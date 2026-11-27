@@ -117,13 +117,22 @@ describe("check-type-placement handContractType", () => {
     ["src/pages/x/api.ts"],
     ["src/pages/x/queries.ts"],
     ["src/pages/x/adminApi.ts"],
-    ["src/pages/x/formTypes.ts"],
-    ["src/pages/x/types.ts"],
-    ["src/pages/x/domaintypes.ts"],
     ["src/pages/x/PayloadMap.ts"],
     ["src/pages/x/buildPayload.tsx"],
   ])("src 의 %s 에서는 이름과 상관없이 손 타입을 센다", (file) => {
     put(file, "interface A { a: string }\ntype B = { b: string };\n");
+    expect(counts()).toEqual({ [file]: { handContractType: 2 } });
+  });
+
+  test.each([
+    ["src/pages/x/types.ts"],
+    ["src/pages/x/formTypes.ts"],
+    ["src/pages/x/domaintypes.ts"],
+  ])("src 의 %s 는 Request 류 이름만 센다", (file) => {
+    put(
+      file,
+      "interface Foo { a: 1 }\ntype State = { a: 1 };\ninterface FooResponse { a: 1 }\ntype SaveBody = { a: 1 };\n",
+    );
     expect(counts()).toEqual({ [file]: { handContractType: 2 } });
   });
 

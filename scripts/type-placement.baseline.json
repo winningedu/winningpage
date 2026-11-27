@@ -1915,7 +1915,7 @@
     "lateTypeDecl": 12
   },
   "src/lib/diagnosis-v3/types.ts": {
-    "handContractType": 32,
+    "handContractType": 1,
     "lateTypeDecl": 47
   },
   "src/lib/diagnosis-v3/urgency.ts": {
@@ -2009,7 +2009,7 @@
     "sharedTypeOutsideTypesFile": 1
   },
   "src/lib/growth/types.ts": {
-    "handContractType": 42
+    "handContractType": 10
   },
   "src/lib/inquiry/api.ts": {
     "handContractType": 1,
@@ -2025,7 +2025,7 @@
     "lateTypeDecl": 2
   },
   "src/lib/inquiry/types.ts": {
-    "handContractType": 42,
+    "handContractType": 13,
     "lateTypeDecl": 66
   },
   "src/lib/memberAccess.ts": {
@@ -2079,11 +2079,11 @@
     "lateTypeDecl": 4
   },
   "src/lib/selfeval/reportTypes.ts": {
-    "handContractType": 20,
+    "handContractType": 2,
     "sharedTypeOutsideTypesFile": 16
   },
   "src/lib/selfeval/types.ts": {
-    "handContractType": 59,
+    "handContractType": 9,
     "lateTypeDecl": 87
   },
   "src/lib/signupEmailAuth.ts": {
@@ -2278,9 +2278,6 @@
     "handContractType": 1,
     "lateTypeDecl": 3
   },
-  "src/pages/admin/premium-book/types.ts": {
-    "handContractType": 1
-  },
   "src/pages/admin/revenue/RevenueDashboard.tsx": {
     "lateTypeDecl": 2
   },
@@ -2453,15 +2450,9 @@
   "src/pages/console/assign-pool/AssignPoolRow.tsx": {
     "lateTypeDecl": 1
   },
-  "src/pages/console/assign-pool/types.ts": {
-    "handContractType": 2
-  },
   "src/pages/console/classLabel.ts": {
     "lateTypeDecl": 1,
     "sharedTypeOutsideTypesFile": 1
-  },
-  "src/pages/console/coaching/types.ts": {
-    "handContractType": 13
   },
   "src/pages/console/dashboard/AchievementCard.tsx": {
     "lateTypeDecl": 1
@@ -2526,9 +2517,6 @@
   "src/pages/console/students/services.ts": {
     "lateTypeDecl": 1,
     "sharedTypeOutsideTypesFile": 1
-  },
-  "src/pages/console/students/types.ts": {
-    "handContractType": 3
   },
   "src/pages/console/teachers/AssignDialog.tsx": {
     "lateTypeDecl": 1

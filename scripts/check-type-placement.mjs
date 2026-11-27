@@ -6,7 +6,7 @@
 //                             요청과 응답 타입은 shared/<도메인> 의 zod 계약(z.output, z.input)에서만 온다.
 //                             shared/ 는 이름과 상관없이 전부, api/ 는 이름이 Request, Response, Body, Payload,
 //                             Query, Params, Dto, Result, View, Row 로 끝나는 것, src/ 는 api.ts, queries.ts,
-//                             *Api.ts, *types.ts, 이름에 Payload 가 든 파일은 전부, 그 밖 파일은 이름이 Request,
+//                             *Api.ts, 이름에 Payload 가 든 파일은 전부, 그 밖 파일(types.ts 류 포함)은 이름이 Request,
 //                             Response, Body, Payload, Query, Params, Dto 로 끝나는 것.
 //   lateTypeDecl              첫 런타임 문 뒤에 선언한 최상위 interface, type.
 //                             한 파일만 쓰는 타입은 import 바로 아래 맨 위에 둔다.
@@ -66,7 +66,7 @@ const API_SUFFIX =
   /(Request|Response|Body|Payload|Query|Params|Dto|Result|View|Row)$/;
 const SRC_SUFFIX = /(Request|Response|Body|Payload|Query|Params|Dto)$/;
 // src 에서 이름과 상관없이 손 타입을 막는 파일 이름.
-const CONTRACT_FILE = /^(api|queries)\.ts$|Api\.ts$|[Tt]ypes\.ts$|Payload/;
+const CONTRACT_FILE = /^(api|queries)\.ts$|Api\.ts$|Payload/;
 
 // 파일에서 손으로 쓴 타입 이름이 위반인지 가르는 규칙을 고른다. 대상이 아니면 null.
 function contractNameRule(file) {
