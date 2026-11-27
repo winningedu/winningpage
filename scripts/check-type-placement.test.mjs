@@ -1,0 +1,162 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+
+const script = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "check-type-placement.mjs",
+);
+
+let root;
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "type-placement-"));
+  execFileSync("git", ["init", "-q"], { cwd: root });
+});
+
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+// 픽스처 파일을 쓰고 git에 올린다(스크립트는 git ls-files 로 대상을 고른다).
+function put(path, content) {
+  const full = join(root, path);
+  mkdirSync(dirname(full), { recursive: true });
+  writeFileSync(full, content);
+  execFileSync("git", ["add", path], { cwd: root });
+}
+
+function run(...args) {
+  const r = spawnSync("node", [script, "--root", root, ...args], {
+    encoding: "utf8",
+  });
+  return { code: r.status, out: `${r.stdout}${r.stderr}` };
+}
+
+function setBaseline(obj) {
+  mkdirSync(join(root, "scripts"), { recursive: true });
+  writeFileSync(
+    join(root, "scripts/type-placement.baseline.json"),
+    `${JSON.stringify(obj, null, 2)}\n`,
+  );
+}
+
+// --update 로 baseline을 만들어 파일별 분류 수를 읽는다.
+function counts() {
+  expect(run("--update").code).toBe(0);
+  return JSON.parse(
+    readFileSync(join(root, "scripts/type-placement.baseline.json"), "utf8"),
+  );
+}
+
+describe("check-type-placement handContractType", () => {
+  test("api/_routes 의 interface 선언은 baseline에 없으면 실패한다", () => {
+    put("api/_routes/a.ts", "interface Body {\n  a: string;\n}\n");
+    const r = run();
+    expect(r.code).toBe(1);
+    expect(r.out).toContain("api/_routes/a.ts");
+    expect(r.out).toContain("handContractType");
+  });
+
+  test.each([
+    ["interface A { a: string }"],
+    ["export interface A { a: string }"],
+    ["type A = { a: string };"],
+    ["export type A = { a: string };"],
+  ])("손으로 쓴 타입을 센다: %s", (code) => {
+    put("src/pages/x/api.ts", `${code}\n`);
+    expect(counts()).toEqual({
+      "src/pages/x/api.ts": { handContractType: 1 },
+    });
+  });
+
+  test.each([
+    ["type A = z.output<typeof schema>;"],
+    ["type A = typeof value;"],
+    ['type A = "a" | "b";'],
+    ["type A = B & C;"],
+    ['export type { A } from "../../shared/x/contract.js";'],
+  ])("파생 타입은 세지 않는다: %s", (code) => {
+    put("api/_routes/a.ts", `${code}\n`);
+    expect(counts()).toEqual({});
+  });
+
+  test("api/_routes 밖, src/**/api.ts 가 아닌 파일, 테스트는 세지 않는다", () => {
+    const code = "interface A { a: string }\n";
+    put("api/_lib/a.ts", code);
+    put("src/pages/x/useApi.ts", code);
+    put("src/pages/x/api.tsx", code);
+    put("api/_routes/a.test.ts", code);
+    put("src/pages/x/api.test.ts", code);
+    put("api/_routes/a.d.ts", code);
+    expect(counts()).toEqual({});
+  });
+});
+
+describe("check-type-placement baseline", () => {
+  test("baseline 이하면 통과하고 초과하면 실패하며, 줄어들면 갱신 힌트를 낸다", () => {
+    put("api/_routes/a.ts", "interface A { a: 1 }\ninterface B { b: 1 }\n");
+    setBaseline({ "api/_routes/a.ts": { handContractType: 2 } });
+    const equal = run();
+    expect(equal.code).toBe(0);
+    expect(equal.out).not.toContain("--update");
+
+    setBaseline({ "api/_routes/a.ts": { handContractType: 1 } });
+    const over = run();
+    expect(over.code).toBe(1);
+    expect(over.out).toContain(
+      "api/_routes/a.ts: handContractType 2 (baseline 1)",
+    );
+
+    setBaseline({ "api/_routes/a.ts": { handContractType: 3 } });
+    const under = run();
+    expect(under.code).toBe(0);
+    expect(under.out).toContain("--update");
+  });
+
+  test("파일이 사라진 baseline 항목은 줄어든 것으로 본다", () => {
+    setBaseline({ "src/gone/api.ts": { handContractType: 1 } });
+    const r = run();
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("--update");
+  });
+
+  test("--update는 0이 아닌 항목만 정렬해서 쓰고 다시 돌려도 같다", () => {
+    put("api/_routes/b.ts", "interface A { a: 1 }\n");
+    put("api/_routes/a.ts", "interface A { a: 1 }\ninterface B { b: 1 }\n");
+    put("api/_routes/clean.ts", "export const a = 1;\n");
+    expect(run("--update").code).toBe(0);
+    const path = join(root, "scripts/type-placement.baseline.json");
+    const first = readFileSync(path, "utf8");
+    expect(first).toBe(
+      `${JSON.stringify(
+        {
+          "api/_routes/a.ts": { handContractType: 2 },
+          "api/_routes/b.ts": { handContractType: 1 },
+        },
+        null,
+        2,
+      )}\n`,
+    );
+    expect(run("--update").code).toBe(0);
+    expect(readFileSync(path, "utf8")).toBe(first);
+    expect(run().code).toBe(0);
+  });
+
+  test("통과해도 분류별 합계를 항상 출력한다", () => {
+    put("api/_routes/a.ts", "interface A { a: 1 }\n");
+    setBaseline({ "api/_routes/a.ts": { handContractType: 1 } });
+    const r = run();
+    expect(r.code).toBe(0);
+    expect(r.out).toMatch(/handContractType:\s+1\b/);
+  });
+});
