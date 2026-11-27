@@ -58,6 +58,13 @@ function counts() {
   );
 }
 
+// sharedTypeOutsideTypesFile 에 걸린 파일 목록.
+function sharedFiles() {
+  return Object.entries(counts())
+    .filter(([, c]) => c.sharedTypeOutsideTypesFile !== undefined)
+    .map(([f]) => f);
+}
+
 describe("check-type-placement handContractType", () => {
   test("api 의 Body 로 끝나는 interface 선언은 baseline에 없으면 실패한다", () => {
     put("api/_routes/a.ts", "interface ABody {\n  a: string;\n}\n");
@@ -289,5 +296,115 @@ describe("check-type-placement sharedTypeOutsideTypesFile", () => {
     expect(counts()).toEqual({
       "src/lib/a.ts": { sharedTypeOutsideTypesFile: 1 },
     });
+  });
+
+  const useA = (spec) =>
+    `import type { A } from "${spec}";\nexport const v: A = x;\n`;
+
+  test("가져오는 파일이 하나뿐이거나 같은 파일이 두 번 가져오면 세지 않는다", () => {
+    put("src/lib/a.ts", "export interface A {\n  a: 1;\n}\n");
+    put("src/lib/b.ts", `${useA("./a")}import type { A as A2 } from "./a";\n`);
+    expect(counts()).toEqual({});
+  });
+
+  test("테스트 파일이 가져오는 것은 세지 않는다", () => {
+    put("src/lib/a.ts", "export interface A {\n  a: 1;\n}\n");
+    put("src/lib/b.ts", useA("./a"));
+    put("src/lib/c.test.ts", useA("./a"));
+    put("src/lib/d.spec.tsx", useA("./a"));
+    expect(counts()).toEqual({});
+  });
+
+  test.each([
+    ["src/lib/types.ts"],
+    ["src/lib/x/types.ts"],
+    ["shared/x/a.ts"],
+    ["src/types/database.types.ts"],
+  ])(
+    "types.ts, shared/, database.types.ts 에 있는 타입은 세지 않는다: %s",
+    (file) => {
+      put(file, "export interface A {\n  a: 1;\n}\n");
+      put(
+        "src/lib/b.ts",
+        useA(`@/${file.replace(/^src\//, "").replace(/\.ts$/, "")}`),
+      );
+      put(
+        "src/lib/c.ts",
+        useA(`@/${file.replace(/^src\//, "").replace(/\.ts$/, "")}`),
+      );
+      const got = counts();
+      expect(got[file]?.sharedTypeOutsideTypesFile).toBeUndefined();
+    },
+  );
+
+  test("@/ 별칭, .js 확장자, 폴더 index, tsx 를 푼다", () => {
+    put("src/lib/a.ts", "export interface A {\n  a: 1;\n}\n");
+    put("src/lib/b.ts", useA("@/lib/a"));
+    put("src/lib/c.ts", useA("./a.js"));
+    put("src/ui/index.tsx", "export type B = string;\n");
+    put(
+      "src/p/d.ts",
+      'import type { B } from "../ui";\nexport const d: B = x;\n',
+    );
+    put(
+      "src/p/e.ts",
+      'import { type B } from "@/ui/index";\nexport const e: B = x;\n',
+    );
+    expect(counts()).toEqual({
+      "src/lib/a.ts": { sharedTypeOutsideTypesFile: 1 },
+      "src/ui/index.tsx": { sharedTypeOutsideTypesFile: 1 },
+    });
+  });
+
+  test("export { A } 로 따로 내보낸 타입과 별칭 import(as)도 센다", () => {
+    put("src/lib/a.ts", "interface A {\n  a: 1;\n}\nexport { A };\n");
+    put(
+      "src/lib/b.ts",
+      'import type { A as X } from "./a";\nexport const v: X = x;\n',
+    );
+    put("src/lib/c.ts", useA("./a"));
+    expect(counts()).toEqual({
+      "src/lib/a.ts": { sharedTypeOutsideTypesFile: 1 },
+    });
+  });
+
+  test("export 하지 않은 타입, 타입이 아닌 export, 다른 이름은 세지 않는다", () => {
+    put(
+      "src/lib/a.ts",
+      "interface Hidden {\n  a: 1;\n}\nexport const A = 1;\nexport type Other = string;\n",
+    );
+    put(
+      "src/lib/b.ts",
+      'import { A, Hidden } from "./a";\nexport const v = A;\n',
+    );
+    put(
+      "src/lib/c.ts",
+      'import { A, Hidden } from "./a";\nexport const w = A;\n',
+    );
+    expect(sharedFiles()).toEqual([]);
+  });
+
+  test("zod 계약 파일(z.output 으로 파생한 타입이 있는 파일)은 세지 않는다", () => {
+    put(
+      "src/lib/contract.ts",
+      "export const S = z.object({});\nexport type A = z.output<typeof S>;\nexport interface Extra {\n  a: 1;\n}\n",
+    );
+    put(
+      "src/lib/b.ts",
+      'import type { A, Extra } from "./contract";\nexport const v = 1;\n',
+    );
+    put(
+      "src/lib/c.ts",
+      'import type { A, Extra } from "./contract";\nexport const w = 1;\n',
+    );
+    expect(sharedFiles()).toEqual([]);
+  });
+
+  test("패키지 import 와 추적하지 않는 파일은 무시하고 죽지 않는다", () => {
+    put(
+      "src/lib/a.ts",
+      'import type { A } from "react";\nimport type { B } from "./missing";\nexport const v = 1;\n',
+    );
+    expect(counts()).toEqual({});
   });
 });
