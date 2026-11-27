@@ -2,8 +2,12 @@
 // 타입 배치 검사: 소유자 규칙(2026-11-27)을 어긴 선언을 센다.
 //
 // 분류:
-//   handContractType          api/_routes/** 와 src/**/api.ts 에서 손으로 쓴 interface, 객체 리터럴 type.
+//   handContractType          손으로 쓴 interface, 객체 리터럴 type 중 계약 타입 자리의 것.
 //                             요청과 응답 타입은 shared/<도메인> 의 zod 계약(z.output, z.input)에서만 온다.
+//                             shared/ 는 이름과 상관없이 전부, api/ 는 이름이 Request, Response, Body, Payload,
+//                             Query, Params, Dto, Result, View, Row 로 끝나는 것, src/ 는 api.ts, queries.ts,
+//                             *Api.ts, *types.ts, 이름에 Payload 가 든 파일은 전부, 그 밖 파일은 이름이 Request,
+//                             Response, Body, Payload, Query, Params, Dto 로 끝나는 것.
 //   lateTypeDecl              첫 런타임 문 뒤에 선언한 최상위 interface, type.
 //                             한 파일만 쓰는 타입은 import 바로 아래 맨 위에 둔다.
 //   sharedTypeOutsideTypesFile
@@ -57,18 +61,36 @@ function lineOf(node, sf) {
   return sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
 }
 
-const isHandContractFile = (file) =>
-  file.startsWith("api/_routes/") || /^src\/.*(^|\/)api\.ts$/.test(file);
+// 이름 끝이 계약 타입을 뜻하는 접미사.
+const API_SUFFIX =
+  /(Request|Response|Body|Payload|Query|Params|Dto|Result|View|Row)$/;
+const SRC_SUFFIX = /(Request|Response|Body|Payload|Query|Params|Dto)$/;
+// src 에서 이름과 상관없이 손 타입을 막는 파일 이름.
+const CONTRACT_FILE = /^(api|queries)\.ts$|Api\.ts$|[Tt]ypes\.ts$|Payload/;
+
+// 파일에서 손으로 쓴 타입 이름이 위반인지 가르는 규칙을 고른다. 대상이 아니면 null.
+function contractNameRule(file) {
+  if (file === "src/types/database.types.ts") return null;
+  if (file.startsWith("shared/")) return () => true;
+  if (file.startsWith("api/")) return (name) => API_SUFFIX.test(name);
+  if (file.startsWith("src/")) {
+    return CONTRACT_FILE.test(posix.basename(file))
+      ? () => true
+      : (name) => SRC_SUFFIX.test(name);
+  }
+  return null;
+}
 
 function handContractType(sf, file) {
-  if (!isHandContractFile(file)) return [];
+  const isViolation = contractNameRule(file);
+  if (isViolation === null) return [];
   const hits = [];
   for (const node of sf.statements) {
     const isHand =
       ts.isInterfaceDeclaration(node) ||
       (ts.isTypeAliasDeclaration(node) && ts.isTypeLiteralNode(node.type));
-    if (isHand) {
-      hits.push({ line: lineOf(node, sf), text: `${node.name.text}` });
+    if (isHand && isViolation(node.name.text)) {
+      hits.push({ line: lineOf(node, sf), text: node.name.text });
     }
   }
   return hits;

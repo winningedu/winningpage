@@ -59,8 +59,8 @@ function counts() {
 }
 
 describe("check-type-placement handContractType", () => {
-  test("api/_routes 의 interface 선언은 baseline에 없으면 실패한다", () => {
-    put("api/_routes/a.ts", "interface Body {\n  a: string;\n}\n");
+  test("api 의 Body 로 끝나는 interface 선언은 baseline에 없으면 실패한다", () => {
+    put("api/_routes/a.ts", "interface ABody {\n  a: string;\n}\n");
     const r = run();
     expect(r.code).toBe(1);
     expect(r.out).toContain("api/_routes/a.ts");
@@ -72,10 +72,61 @@ describe("check-type-placement handContractType", () => {
     ["export interface A { a: string }"],
     ["type A = { a: string };"],
     ["export type A = { a: string };"],
-  ])("손으로 쓴 타입을 센다: %s", (code) => {
-    put("src/pages/x/api.ts", `${code}\n`);
+  ])("shared 에서는 이름과 상관없이 손으로 쓴 타입을 센다: %s", (code) => {
+    put("shared/x/contract.ts", `${code}\n`);
     expect(counts()).toEqual({
-      "src/pages/x/api.ts": { handContractType: 1 },
+      "shared/x/contract.ts": { handContractType: 1 },
+    });
+  });
+
+  test.each([
+    ["Request"],
+    ["Response"],
+    ["Body"],
+    ["Payload"],
+    ["Query"],
+    ["Params"],
+    ["Dto"],
+    ["Result"],
+    ["View"],
+    ["Row"],
+  ])("api 에서는 이름이 %s 로 끝나는 손 타입을 센다", (suffix) => {
+    put(
+      "api/_lib/a.ts",
+      `interface Foo${suffix} { a: 1 }\ntype Bar${suffix} = { a: 1 };\n`,
+    );
+    expect(counts()).toEqual({ "api/_lib/a.ts": { handContractType: 2 } });
+  });
+
+  test("api 의 다른 이름 내부 타입과 파생 타입은 세지 않는다", () => {
+    put(
+      "api/_lib/a.ts",
+      'interface Helper { a: 1 }\ntype Ctx = { a: 1 };\ntype FooBody = z.output<typeof s>;\ntype Bar = "a" | "b";\ntype BodyX = { a: 1 };\n',
+    );
+    expect(counts()).toEqual({});
+  });
+
+  test.each([
+    ["src/pages/x/api.ts"],
+    ["src/pages/x/queries.ts"],
+    ["src/pages/x/adminApi.ts"],
+    ["src/pages/x/formTypes.ts"],
+    ["src/pages/x/types.ts"],
+    ["src/pages/x/domaintypes.ts"],
+    ["src/pages/x/PayloadMap.ts"],
+    ["src/pages/x/buildPayload.tsx"],
+  ])("src 의 %s 에서는 이름과 상관없이 손 타입을 센다", (file) => {
+    put(file, "interface A { a: string }\ntype B = { b: string };\n");
+    expect(counts()).toEqual({ [file]: { handContractType: 2 } });
+  });
+
+  test("src 의 다른 파일은 이름이 Request 류로 끝나는 손 타입만 센다", () => {
+    put(
+      "src/pages/x/Panel.tsx",
+      "interface PanelProps { a: 1 }\ntype State = { a: 1 };\ninterface SaveRequest { a: 1 }\ntype GetResponse = { a: 1 };\ntype SaveBody = { a: 1 };\ntype XPayload = { a: 1 };\ntype XQuery = { a: 1 };\ntype XParams = { a: 1 };\ntype XDto = { a: 1 };\ntype XResult = { a: 1 };\ntype XView = { a: 1 };\ntype XRow = { a: 1 };\n",
+    );
+    expect(counts()).toEqual({
+      "src/pages/x/Panel.tsx": { handContractType: 7 },
     });
   });
 
@@ -85,26 +136,29 @@ describe("check-type-placement handContractType", () => {
     ['type A = "a" | "b";'],
     ["type A = B & C;"],
     ['export type { A } from "../../shared/x/contract.js";'],
-  ])("파생 타입은 세지 않는다: %s", (code) => {
-    put("api/_routes/a.ts", `${code}\n`);
+  ])("파생 타입은 shared 에서도 세지 않는다: %s", (code) => {
+    put("shared/x/contract.ts", `${code}\n`);
     expect(counts()).toEqual({});
   });
 
-  test("api/_routes 밖, src/**/api.ts 가 아닌 파일, 테스트는 세지 않는다", () => {
-    const code = "interface A { a: string }\n";
-    put("api/_lib/a.ts", code);
-    put("src/pages/x/useApi.ts", code);
-    put("src/pages/x/api.tsx", code);
+  test("테스트, 선언 파일, database.types.ts, 다른 최상위 폴더는 세지 않는다", () => {
+    const code = "interface ABody { a: string }\n";
     put("api/_routes/a.test.ts", code);
     put("src/pages/x/api.test.ts", code);
     put("api/_routes/a.d.ts", code);
+    put("shared/x/a.test.ts", code);
+    put("src/types/database.types.ts", code);
+    put("scripts/api.ts", code);
     expect(counts()).toEqual({});
   });
 });
 
 describe("check-type-placement baseline", () => {
   test("baseline 이하면 통과하고 초과하면 실패하며, 줄어들면 갱신 힌트를 낸다", () => {
-    put("api/_routes/a.ts", "interface A { a: 1 }\ninterface B { b: 1 }\n");
+    put(
+      "api/_routes/a.ts",
+      "interface ABody { a: 1 }\ninterface BBody { b: 1 }\n",
+    );
     setBaseline({ "api/_routes/a.ts": { handContractType: 2 } });
     const equal = run();
     expect(equal.code).toBe(0);
@@ -131,8 +185,11 @@ describe("check-type-placement baseline", () => {
   });
 
   test("--update는 0이 아닌 항목만 정렬해서 쓰고 다시 돌려도 같다", () => {
-    put("api/_routes/b.ts", "interface A { a: 1 }\n");
-    put("api/_routes/a.ts", "interface A { a: 1 }\ninterface B { b: 1 }\n");
+    put("api/_routes/b.ts", "interface ABody { a: 1 }\n");
+    put(
+      "api/_routes/a.ts",
+      "interface ABody { a: 1 }\ninterface BBody { b: 1 }\n",
+    );
     put("api/_routes/clean.ts", "export const a = 1;\n");
     expect(run("--update").code).toBe(0);
     const path = join(root, "scripts/type-placement.baseline.json");
@@ -153,7 +210,7 @@ describe("check-type-placement baseline", () => {
   });
 
   test("통과해도 분류별 합계를 항상 출력한다", () => {
-    put("api/_routes/a.ts", "interface A { a: 1 }\n");
+    put("api/_routes/a.ts", "interface ABody { a: 1 }\n");
     setBaseline({ "api/_routes/a.ts": { handContractType: 1 } });
     const r = run();
     expect(r.code).toBe(0);
