@@ -6,6 +6,10 @@
 //                             요청과 응답 타입은 shared/<도메인> 의 zod 계약(z.output, z.input)에서만 온다.
 //   lateTypeDecl              첫 런타임 문 뒤에 선언한 최상위 interface, type.
 //                             한 파일만 쓰는 타입은 import 바로 아래 맨 위에 둔다.
+//   sharedTypeOutsideTypesFile
+//                             types.ts, shared/ 밖 파일에서 export 한 타입을 다른 두 파일 이상이 import 하는 경우(선언마다 1).
+//                             둘 이상이 쓰는 타입은 <도메인>/types.ts, 여러 도메인이 쓰면 shared/ 에 둔다.
+//                             import 그래프는 git 추적 파일의 상대 경로와 @/ 별칭(src/*)만 구문으로 푼다.
 //
 // 검사 대상: git 추적 파일 중 src/, api/, shared/ 아래의 .ts .tsx (.d.ts, 테스트 제외).
 // TypeScript 컴파일러 API로 구문만 읽는다(타입 검사 없음).
@@ -20,13 +24,17 @@
 
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const BASELINE_PATH = "scripts/type-placement.baseline.json";
 
-const CATEGORIES = ["handContractType", "lateTypeDecl"];
+const CATEGORIES = [
+  "handContractType",
+  "lateTypeDecl",
+  "sharedTypeOutsideTypesFile",
+];
 
 const EXEMPT = [
   /\.d\.ts$/,
@@ -90,6 +98,112 @@ function lateTypeDecl(sf) {
   return hits;
 }
 
+const EXTENSIONS = [".ts", ".tsx"];
+
+// import 지정자를 추적 파일 경로로 푼다. 상대 경로와 @/ 별칭만 본다. 못 찾으면 null.
+function resolveImport(from, spec, tracked) {
+  let base;
+  if (spec.startsWith("@/")) base = posix.join("src", spec.slice(2));
+  else if (spec.startsWith(".")) base = posix.join(posix.dirname(from), spec);
+  else return null;
+  const stem = base.replace(/\.(js|jsx|mjs)$/, "");
+  const candidates = [
+    base,
+    ...EXTENSIONS.map((e) => `${stem}${e}`),
+    ...EXTENSIONS.map((e) => `${base}/index${e}`),
+  ];
+  return candidates.find((c) => tracked.has(c)) ?? null;
+}
+
+const hasExportModifier = (node) =>
+  ts.getModifiers(node)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) ??
+  false;
+
+const ZOD_DERIVED = /\bz\.(output|input|infer)\b/;
+
+// 파일이 export 한 타입 선언 이름과 줄. export { A } 로 따로 내보낸 것도 포함한다.
+function exportedTypes(sf) {
+  const decls = sf.statements.filter(isTypeDecl);
+  const named = new Set();
+  for (const node of sf.statements) {
+    if (
+      ts.isExportDeclaration(node) &&
+      node.moduleSpecifier === undefined &&
+      node.exportClause !== undefined &&
+      ts.isNamedExports(node.exportClause)
+    ) {
+      for (const el of node.exportClause.elements) {
+        named.add((el.propertyName ?? el.name).text);
+      }
+    }
+  }
+  return decls
+    .filter((d) => hasExportModifier(d) || named.has(d.name.text))
+    .map((d) => ({ name: d.name.text, line: lineOf(d, sf) }));
+}
+
+const isZodContractFile = (sf) =>
+  sf.statements.some(
+    (n) => ts.isTypeAliasDeclaration(n) && ZOD_DERIVED.test(n.type.getText(sf)),
+  );
+
+const isTypesHome = (file) =>
+  posix.basename(file) === "types.ts" ||
+  file.startsWith("shared/") ||
+  file === "src/types/database.types.ts";
+
+// 파일별로 가져온 이름을 {대상 파일: Set(이름)} 로 모은다.
+function importedNames(file, sf, tracked) {
+  const out = new Map();
+  for (const node of sf.statements) {
+    if (!ts.isImportDeclaration(node)) continue;
+    const bindings = node.importClause?.namedBindings;
+    if (bindings === undefined || !ts.isNamedImports(bindings)) continue;
+    const target = resolveImport(file, node.moduleSpecifier.text, tracked);
+    if (target === null) continue;
+    const names = out.get(target) ?? new Set();
+    for (const el of bindings.elements) {
+      names.add((el.propertyName ?? el.name).text);
+    }
+    out.set(target, names);
+  }
+  return out;
+}
+
+function sharedTypeOutsideTypesFile(parsed) {
+  const tracked = new Set(parsed.keys());
+  // 선언 파일 -> 이름 -> 그 이름을 가져오는 파일 집합
+  const importers = new Map();
+  for (const [file, sf] of parsed) {
+    for (const [target, names] of importedNames(file, sf, tracked)) {
+      if (target === file) continue;
+      const byName = importers.get(target) ?? new Map();
+      for (const name of names) {
+        const set = byName.get(name) ?? new Set();
+        set.add(file);
+        byName.set(name, set);
+      }
+      importers.set(target, byName);
+    }
+  }
+  const hits = new Map();
+  for (const [file, sf] of parsed) {
+    if (isTypesHome(file) || isZodContractFile(sf)) continue;
+    const byName = importers.get(file);
+    if (byName === undefined) continue;
+    const found = exportedTypes(sf).filter(
+      (t) => (byName.get(t.name)?.size ?? 0) >= 2,
+    );
+    if (found.length > 0) {
+      hits.set(
+        file,
+        found.map((t) => ({ line: t.line, text: t.name })),
+      );
+    }
+  }
+  return hits;
+}
+
 export function scan(root) {
   const files = execFileSync("git", ["ls-files"], {
     cwd: root,
@@ -99,14 +213,19 @@ export function scan(root) {
     .filter((f) => /^(src|api|shared)\//.test(f))
     .filter((f) => /\.(ts|tsx)$/.test(f))
     .filter((f) => !EXEMPT.some((re) => re.test(f)));
+  const parsed = new Map(
+    files.map((f) => [f, parse(f, readFileSync(join(root, f), "utf8"))]),
+  );
+  const shared = sharedTypeOutsideTypesFile(parsed);
   const hits = {};
-  for (const file of files) {
-    const sf = parse(file, readFileSync(join(root, file), "utf8"));
+  for (const [file, sf] of parsed) {
     const found = {};
     const hand = handContractType(sf, file);
     if (hand.length > 0) found.handContractType = hand;
     const late = lateTypeDecl(sf);
     if (late.length > 0) found.lateTypeDecl = late;
+    const sharedHits = shared.get(file);
+    if (sharedHits !== undefined) found.sharedTypeOutsideTypesFile = sharedHits;
     if (Object.keys(found).length > 0) hits[file] = found;
   }
   return hits;

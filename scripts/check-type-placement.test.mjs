@@ -217,3 +217,20 @@ describe("check-type-placement lateTypeDecl", () => {
     });
   });
 });
+
+describe("check-type-placement sharedTypeOutsideTypesFile", () => {
+  test("types.ts 가 아닌 파일의 export 타입을 다른 두 파일이 import 하면 센다", () => {
+    put("src/lib/a.ts", "export interface A {\n  a: 1;\n}\n");
+    put(
+      "src/lib/b.ts",
+      'import type { A } from "./a";\nexport const b: A = x;\n',
+    );
+    put(
+      "src/lib/c.ts",
+      'import type { A } from "./a";\nexport const c: A = x;\n',
+    );
+    expect(counts()).toEqual({
+      "src/lib/a.ts": { sharedTypeOutsideTypesFile: 1 },
+    });
+  });
+});
