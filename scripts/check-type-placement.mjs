@@ -22,6 +22,9 @@
 //   longInlineObjectType     매개변수, 반환 타입, 변수 표기, 제네릭 인수 자리의 멤버 4개 이상 인라인 객체 타입.
 //                             최상위 type, interface 선언 안은 제외한다.
 //   runtimeInTypesFile       이름이 types.ts 인 파일의 런타임 문(문장마다 1). 상수는 다른 파일에 둔다.
+//   crossDomainTypesImport   다른 도메인의 types.ts 에서 가져오는 import 선언(선언마다 1).
+//                             도메인 = src/lib, src/pages, src/components, api/_lib, api/_routes 바로 밑 첫 폴더 이름.
+//                             루트에 바로 놓인 파일은 도메인이 없어 대상이 아니다. 같은 도메인과 shared/ 는 허용한다.
 //
 // 검사 대상: git 추적 파일 중 src/, api/, shared/ 아래의 .ts .tsx (.d.ts, 테스트 제외).
 // TypeScript 컴파일러 API로 구문만 읽는다(타입 검사 없음).
@@ -51,6 +54,7 @@ const CATEGORIES = [
   "objectTypeAlias",
   "longInlineObjectType",
   "runtimeInTypesFile",
+  "crossDomainTypesImport",
 ];
 
 const EXEMPT = [
@@ -416,6 +420,50 @@ const SYNTAX_RULES = {
   runtimeInTypesFile,
 };
 
+// 도메인 = 아래 루트 바로 밑 첫 폴더 이름. 루트에 바로 놓인 파일은 도메인이 없다.
+const DOMAIN_ROOTS = [
+  "src/lib/",
+  "src/pages/",
+  "src/components/",
+  "api/_lib/",
+  "api/_routes/",
+];
+
+function domainOf(file) {
+  const root = DOMAIN_ROOTS.find((r) => file.startsWith(r));
+  if (root === undefined) return null;
+  const rest = file.slice(root.length);
+  const slash = rest.indexOf("/");
+  return slash < 0 ? null : rest.slice(0, slash);
+}
+
+// 다른 도메인의 types.ts 에서 가져오는 import 선언(선언마다 1).
+function crossDomainTypesImport(parsed) {
+  const tracked = new Set(parsed.keys());
+  const hits = new Map();
+  for (const [file, sf] of parsed) {
+    const mine = domainOf(file);
+    if (mine === null) continue;
+    for (const node of sf.statements) {
+      if (
+        !ts.isImportDeclaration(node) ||
+        node.importClause === undefined ||
+        !ts.isStringLiteral(node.moduleSpecifier)
+      ) {
+        continue;
+      }
+      const target = resolveImport(file, node.moduleSpecifier.text, tracked);
+      if (target === null || posix.basename(target) !== "types.ts") continue;
+      const theirs = domainOf(target);
+      if (theirs === null || theirs === mine) continue;
+      const list = hits.get(file) ?? [];
+      list.push({ line: lineOf(node, sf), text: node.moduleSpecifier.text });
+      hits.set(file, list);
+    }
+  }
+  return hits;
+}
+
 export function scan(root) {
   const files = execFileSync("git", ["ls-files"], {
     cwd: root,
@@ -428,7 +476,10 @@ export function scan(root) {
   const parsed = new Map(
     files.map((f) => [f, parse(f, readFileSync(join(root, f), "utf8"))]),
   );
-  const shared = sharedTypeOutsideTypesFile(parsed);
+  const graphRules = {
+    sharedTypeOutsideTypesFile: sharedTypeOutsideTypesFile(parsed),
+    crossDomainTypesImport: crossDomainTypesImport(parsed),
+  };
   const hits = {};
   for (const [file, sf] of parsed) {
     const found = {};
@@ -436,8 +487,10 @@ export function scan(root) {
       const list = rule(sf, file);
       if (list.length > 0) found[category] = list;
     }
-    const sharedHits = shared.get(file);
-    if (sharedHits !== undefined) found.sharedTypeOutsideTypesFile = sharedHits;
+    for (const [category, byFile] of Object.entries(graphRules)) {
+      const list = byFile.get(file);
+      if (list !== undefined) found[category] = list;
+    }
     if (Object.keys(found).length > 0) hits[file] = found;
   }
   return hits;

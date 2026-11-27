@@ -634,3 +634,50 @@ describe("check-type-placement runtimeInTypesFile", () => {
     });
   });
 });
+
+describe("check-type-placement crossDomainTypesImport", () => {
+  const types = "export interface A {\n  a: 1;\n}\n";
+  const imp = (spec) =>
+    `import type { A } from "${spec}";\nexport const v: A = x;\n`;
+
+  test("다른 도메인의 types.ts 에서 가져오면 import 선언마다 센다", () => {
+    put("src/lib/inquiry/types.ts", types);
+    put("src/lib/growth/a.ts", imp("../inquiry/types"));
+    put("src/pages/growth/b.tsx", imp("@/lib/inquiry/types"));
+    put("src/components/growth/c.tsx", imp("../../lib/inquiry/types.ts"));
+    expect(countsOf("crossDomainTypesImport")).toEqual({
+      "src/components/growth/c.tsx": { crossDomainTypesImport: 1 },
+      "src/lib/growth/a.ts": { crossDomainTypesImport: 1 },
+      "src/pages/growth/b.tsx": { crossDomainTypesImport: 1 },
+    });
+  });
+
+  test("같은 도메인, shared, types.ts 가 아닌 파일, 폴더 밖 파일은 세지 않는다", () => {
+    put("src/lib/inquiry/types.ts", types);
+    put("src/lib/inquiry/a.ts", imp("./types"));
+    put("src/pages/inquiry/b.tsx", imp("@/lib/inquiry/types"));
+    put("shared/inquiry/types.ts", types);
+    put("src/lib/growth/c.ts", imp("../../../shared/inquiry/types.js"));
+    put("src/lib/inquiry/other.ts", types);
+    put("src/lib/growth/d.ts", imp("../inquiry/other"));
+    put("src/lib/types.ts", types);
+    put("src/lib/growth/e.ts", imp("../types"));
+    put("src/lib/f.ts", imp("./inquiry/types"));
+    expect(countsOf("crossDomainTypesImport")).toEqual({});
+  });
+
+  test("api/_lib 와 api/_routes 도 도메인으로 본다", () => {
+    put("api/_lib/inquiry/types.ts", types);
+    put("api/_routes/growth/a.ts", imp("../../_lib/inquiry/types.js"));
+    put("api/_lib/inquiry/b.ts", imp("./types.js"));
+    expect(countsOf("crossDomainTypesImport")).toEqual({
+      "api/_routes/growth/a.ts": { crossDomainTypesImport: 1 },
+    });
+  });
+
+  test("테스트 파일이 가져오는 것은 세지 않는다", () => {
+    put("src/lib/inquiry/types.ts", types);
+    put("src/lib/growth/a.test.ts", imp("../inquiry/types"));
+    expect(countsOf("crossDomainTypesImport")).toEqual({});
+  });
+});
