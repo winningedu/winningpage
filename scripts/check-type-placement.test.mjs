@@ -681,3 +681,55 @@ describe("check-type-placement crossDomainTypesImport", () => {
     expect(countsOf("crossDomainTypesImport")).toEqual({});
   });
 });
+
+describe("check-type-placement singleUseExportedType", () => {
+  const decl = "export interface A {\n  a: 1;\n}\n";
+  const imp = (spec) =>
+    `import type { A } from "${spec}";\nexport const v: A = x;\n`;
+
+  test("export 한 타입을 다른 파일 정확히 하나만 가져오면 선언마다 센다", () => {
+    put("src/lib/a.ts", `${decl}export type B = string;\n`);
+    put("src/lib/b.ts", imp("./a"));
+    expect(countsOf("singleUseExportedType")).toEqual({
+      "src/lib/a.ts": { singleUseExportedType: 1 },
+    });
+  });
+
+  test("types.ts 에 있어도 하나만 가져오면 센다", () => {
+    put("src/lib/x/types.ts", decl);
+    put("src/lib/x/b.ts", imp("./types"));
+    expect(countsOf("singleUseExportedType")).toEqual({
+      "src/lib/x/types.ts": { singleUseExportedType: 1 },
+    });
+  });
+
+  test("가져오는 파일이 0개, 2개 이상이면 세지 않는다", () => {
+    put("src/lib/a.ts", decl);
+    put("src/lib/c.ts", decl);
+    put("src/lib/d1.ts", imp("./c"));
+    put("src/lib/d2.ts", imp("./c"));
+    expect(countsOf("singleUseExportedType")).toEqual({});
+  });
+
+  test("shared/, zod 계약 파일, database.types.ts 는 세지 않는다", () => {
+    put("shared/x/a.ts", decl);
+    put("src/lib/b.ts", imp("../../shared/x/a.js"));
+    put(
+      "src/lib/contract.ts",
+      "export const S = z.object({});\nexport type Z = z.output<typeof S>;\nexport interface A {\n  a: 1;\n}\n",
+    );
+    put("src/lib/c.ts", imp("./contract"));
+    put("src/types/database.types.ts", decl);
+    put("src/lib/d.ts", imp("@/types/database.types"));
+    expect(countsOf("singleUseExportedType")).toEqual({});
+  });
+
+  test("테스트 파일이 가져오는 것은 세지 않고, 테스트 하나와 소비자 하나면 소비자만 센다", () => {
+    put("src/lib/a.ts", decl);
+    put("src/lib/b.ts", imp("./a"));
+    put("src/lib/c.test.ts", imp("./a"));
+    expect(countsOf("singleUseExportedType")).toEqual({
+      "src/lib/a.ts": { singleUseExportedType: 1 },
+    });
+  });
+});

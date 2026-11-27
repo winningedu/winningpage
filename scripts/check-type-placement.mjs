@@ -25,6 +25,8 @@
 //   crossDomainTypesImport   다른 도메인의 types.ts 에서 가져오는 import 선언(선언마다 1).
 //                             도메인 = src/lib, src/pages, src/components, api/_lib, api/_routes 바로 밑 첫 폴더 이름.
 //                             루트에 바로 놓인 파일은 도메인이 없어 대상이 아니다. 같은 도메인과 shared/ 는 허용한다.
+//   singleUseExportedType    shared/, zod 계약 파일 밖에서 export 한 타입을 다른 파일 정확히 하나만 가져오는 경우(선언마다 1).
+//                             그 타입은 쓰는 파일 맨 위로 옮긴다. src/types/database.types.ts 는 생성 파일이라 제외한다.
 //
 // 검사 대상: git 추적 파일 중 src/, api/, shared/ 아래의 .ts .tsx (.d.ts, 테스트 제외).
 // TypeScript 컴파일러 API로 구문만 읽는다(타입 검사 없음).
@@ -55,6 +57,7 @@ const CATEGORIES = [
   "longInlineObjectType",
   "runtimeInTypesFile",
   "crossDomainTypesImport",
+  "singleUseExportedType",
 ];
 
 const EXEMPT = [
@@ -215,9 +218,9 @@ function importedNames(file, sf, tracked) {
   return out;
 }
 
-function sharedTypeOutsideTypesFile(parsed) {
+// 선언 파일 -> 이름 -> 그 이름을 가져오는 다른 파일 집합
+function buildImporters(parsed) {
   const tracked = new Set(parsed.keys());
-  // 선언 파일 -> 이름 -> 그 이름을 가져오는 파일 집합
   const importers = new Map();
   for (const [file, sf] of parsed) {
     for (const [target, names] of importedNames(file, sf, tracked)) {
@@ -231,13 +234,17 @@ function sharedTypeOutsideTypesFile(parsed) {
       importers.set(target, byName);
     }
   }
+  return importers;
+}
+
+// export 한 타입 중 가져오는 파일 수가 test(n) 을 만족하는 것을 파일별로 모은다.
+function exportedTypeHits(parsed, importers, skip, test) {
   const hits = new Map();
   for (const [file, sf] of parsed) {
-    if (isTypesHome(file) || isZodContractFile(sf)) continue;
-    const byName = importers.get(file);
-    if (byName === undefined) continue;
-    const found = exportedTypes(sf).filter(
-      (t) => (byName.get(t.name)?.size ?? 0) >= 2,
+    if (skip(file, sf)) continue;
+    const byName = importers.get(file) ?? new Map();
+    const found = exportedTypes(sf).filter((t) =>
+      test(byName.get(t.name)?.size ?? 0),
     );
     if (found.length > 0) {
       hits.set(
@@ -248,6 +255,26 @@ function sharedTypeOutsideTypesFile(parsed) {
   }
   return hits;
 }
+
+const sharedTypeOutsideTypesFile = (parsed, importers) =>
+  exportedTypeHits(
+    parsed,
+    importers,
+    (file, sf) => isTypesHome(file) || isZodContractFile(sf),
+    (n) => n >= 2,
+  );
+
+// shared/, zod 계약 파일, 생성 파일 밖에서 export 한 타입을 다른 파일 하나만 가져오면 그 파일 안으로 옮긴다.
+const singleUseExportedType = (parsed, importers) =>
+  exportedTypeHits(
+    parsed,
+    importers,
+    (file, sf) =>
+      file.startsWith("shared/") ||
+      file === "src/types/database.types.ts" ||
+      isZodContractFile(sf),
+    (n) => n === 1,
+  );
 
 const API_ROOTS = new Set(["api", "ky"]);
 
@@ -476,8 +503,10 @@ export function scan(root) {
   const parsed = new Map(
     files.map((f) => [f, parse(f, readFileSync(join(root, f), "utf8"))]),
   );
+  const importers = buildImporters(parsed);
   const graphRules = {
-    sharedTypeOutsideTypesFile: sharedTypeOutsideTypesFile(parsed),
+    sharedTypeOutsideTypesFile: sharedTypeOutsideTypesFile(parsed, importers),
+    singleUseExportedType: singleUseExportedType(parsed, importers),
     crossDomainTypesImport: crossDomainTypesImport(parsed),
   };
   const hits = {};
