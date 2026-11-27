@@ -420,3 +420,44 @@ describe("check-type-placement sharedTypeOutsideTypesFile", () => {
     expect(counts()).toEqual({});
   });
 });
+
+describe("check-type-placement untypedApiParse", () => {
+  test.each([
+    ['api.get("x").json();', 1],
+    ['const a = await api.get("x", { signal }).json();', 1],
+    ['api.post("x", { json: b }).json<Foo>();', 1],
+    ['ky.get("x").json();', 1],
+    ['const a = (await api.get("x").json(schema)) as Foo;', 1],
+    ['const a = (await api.get("x")) as Foo;', 1],
+    ['const a = <Foo>await api.get("x");', 1],
+    ["const a = (await res.json()) as Foo;", 1],
+    ["const a = (await res.json().catch(() => null)) as Foo | null;", 1],
+    ['const a = (await api.get("x").json()) as Foo;', 2],
+  ])("스키마 없는 파싱을 센다: %s", (code, n) => {
+    put("src/lib/a.ts", `${code}\n`);
+    expect(counts()).toEqual({ "src/lib/a.ts": { untypedApiParse: n } });
+  });
+
+  test.each([
+    ['await api.get("x").json(schema);'],
+    ['await api.get("x", { signal }).json(schema);'],
+    ["await res.json();"],
+    ["const a = await res.json().catch(() => null);"],
+    ['await api.delete("x");'],
+    ['const a = (await api.get("x").json(schema)) as const;'],
+    ["const a = (await res.json()) as unknown;"],
+    ["const a = value as Foo;"],
+    ['other.get("x").json();'],
+  ])("파싱이 스키마로 되었거나 API 호출이 아니면 세지 않는다: %s", (code) => {
+    put("src/lib/a.ts", `${code}\n`);
+    expect(counts()).toEqual({});
+  });
+
+  test("src 밖 파일과 테스트는 세지 않는다", () => {
+    const code = 'api.get("x").json();\n';
+    put("api/_lib/a.ts", code);
+    put("shared/x/a.ts", code);
+    put("src/lib/a.test.ts", code);
+    expect(counts()).toEqual({});
+  });
+});

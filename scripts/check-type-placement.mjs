@@ -14,6 +14,8 @@
 //                             types.ts, shared/ 밖 파일에서 export 한 타입을 다른 두 파일 이상이 import 하는 경우(선언마다 1).
 //                             둘 이상이 쓰는 타입은 <도메인>/types.ts, 여러 도메인이 쓰면 shared/ 에 둔다.
 //                             import 그래프는 git 추적 파일의 상대 경로와 @/ 별칭(src/*)만 구문으로 푼다.
+//   untypedApiParse          src/ 의 브라우저 API 호출이 스키마 없이 파싱되는 곳. api, ky 체인의 .json() 과 .json<T>(),
+//                             응답(await api..., .json(...) 결과)에 바로 건 as, <T> 단언. as unknown, as const 는 제외.
 //
 // 검사 대상: git 추적 파일 중 src/, api/, shared/ 아래의 .ts .tsx (.d.ts, 테스트 제외).
 // TypeScript 컴파일러 API로 구문만 읽는다(타입 검사 없음).
@@ -38,6 +40,7 @@ const CATEGORIES = [
   "handContractType",
   "lateTypeDecl",
   "sharedTypeOutsideTypesFile",
+  "untypedApiParse",
 ];
 
 const EXEMPT = [
@@ -55,6 +58,11 @@ function parse(file, text) {
     true,
     /x$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
+}
+
+function visit(node, fn) {
+  fn(node);
+  ts.forEachChild(node, (c) => visit(c, fn));
 }
 
 function lineOf(node, sf) {
@@ -227,6 +235,77 @@ function sharedTypeOutsideTypesFile(parsed) {
   return hits;
 }
 
+const API_ROOTS = new Set(["api", "ky"]);
+
+// 괄호, await, !, as 를 벗기고 호출 체인을 따라 내려가 뿌리 식별자와 호출한 메서드 이름들을 모은다.
+function chainInfo(expr) {
+  const methods = [];
+  let node = expr;
+  for (;;) {
+    if (
+      ts.isParenthesizedExpression(node) ||
+      ts.isAwaitExpression(node) ||
+      ts.isNonNullExpression(node) ||
+      ts.isAsExpression(node) ||
+      ts.isTypeAssertionExpression(node)
+    ) {
+      node = node.expression;
+    } else if (ts.isCallExpression(node)) {
+      if (ts.isPropertyAccessExpression(node.expression)) {
+        methods.push(node.expression.name.text);
+      }
+      node = node.expression;
+    } else if (
+      ts.isPropertyAccessExpression(node) ||
+      ts.isElementAccessExpression(node)
+    ) {
+      node = node.expression;
+    } else break;
+  }
+  return { root: ts.isIdentifier(node) ? node.text : null, methods };
+}
+
+const unwrapParens = (node) =>
+  ts.isParenthesizedExpression(node) ? unwrapParens(node.expression) : node;
+
+// 브라우저 API 응답은 .json(schema) 로 파싱한다. 인수 없는 .json(), 타입 인수 .json<T>(), 응답에 바로 건 as 단언을 센다.
+function untypedApiParse(sf, file) {
+  if (!file.startsWith("src/")) return [];
+  const hits = [];
+  visit(sf, (node) => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === "json"
+    ) {
+      const { root } = chainInfo(node);
+      const untyped =
+        node.arguments.length === 0 || (node.typeArguments?.length ?? 0) > 0;
+      if (API_ROOTS.has(root ?? "") && untyped) {
+        hits.push({ line: lineOf(node, sf), text: ".json 에 스키마 없음" });
+      }
+    }
+    if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) {
+      if (
+        node.type.kind === ts.SyntaxKind.UnknownKeyword ||
+        (ts.isTypeReferenceNode(node.type) &&
+          node.type.typeName.getText(sf) === "const")
+      ) {
+        return;
+      }
+      const inner = unwrapParens(node.expression);
+      const { root, methods } = chainInfo(inner);
+      const awaited = ts.isAwaitExpression(inner);
+      if (methods.includes("json") || (awaited && API_ROOTS.has(root ?? ""))) {
+        hits.push({ line: lineOf(node, sf), text: "응답에 바로 건 단언" });
+      }
+    }
+  });
+  return hits;
+}
+
+const SYNTAX_RULES = { handContractType, lateTypeDecl, untypedApiParse };
+
 export function scan(root) {
   const files = execFileSync("git", ["ls-files"], {
     cwd: root,
@@ -243,10 +322,10 @@ export function scan(root) {
   const hits = {};
   for (const [file, sf] of parsed) {
     const found = {};
-    const hand = handContractType(sf, file);
-    if (hand.length > 0) found.handContractType = hand;
-    const late = lateTypeDecl(sf);
-    if (late.length > 0) found.lateTypeDecl = late;
+    for (const [category, rule] of Object.entries(SYNTAX_RULES)) {
+      const list = rule(sf, file);
+      if (list.length > 0) found[category] = list;
+    }
     const sharedHits = shared.get(file);
     if (sharedHits !== undefined) found.sharedTypeOutsideTypesFile = sharedHits;
     if (Object.keys(found).length > 0) hits[file] = found;
