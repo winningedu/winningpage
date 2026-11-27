@@ -160,3 +160,60 @@ describe("check-type-placement baseline", () => {
     expect(r.out).toMatch(/handContractType:\s+1\b/);
   });
 });
+
+describe("check-type-placement lateTypeDecl", () => {
+  test("첫 런타임 문 뒤의 interface 와 type 선언을 센다", () => {
+    put(
+      "src/lib/a.ts",
+      'import { x } from "./x";\n\nconst a = x;\n\ninterface A {\n  a: 1;\n}\nexport type B = string;\n',
+    );
+    expect(counts()).toEqual({ "src/lib/a.ts": { lateTypeDecl: 2 } });
+  });
+
+  test("런타임 문 앞의 타입과 import, export 선언은 세지 않는다", () => {
+    put(
+      "src/lib/a.ts",
+      'import { x } from "./x";\nexport type { Y } from "./y";\nexport * from "./z";\ninterface A {\n  a: 1;\n}\ntype B = string;\nexport type { A, B };\nexport const a = x;\n',
+    );
+    expect(counts()).toEqual({});
+  });
+
+  test.each([
+    ["const a = 1;"],
+    ["export const a = 1;"],
+    ["function f() {}"],
+    ["export default function f() {}"],
+    ["class C {}"],
+    ["enum E { A }"],
+    ["f();"],
+  ])("런타임 문 뒤의 선언을 센다: %s", (stmt) => {
+    put("src/lib/a.ts", `${stmt}\ntype T = string;\n`);
+    expect(counts()).toEqual({ "src/lib/a.ts": { lateTypeDecl: 1 } });
+  });
+
+  test("함수 안 타입 선언은 최상위가 아니라 세지 않는다", () => {
+    put(
+      "src/lib/a.ts",
+      "const a = 1;\nfunction f() {\n  type T = string;\n}\n",
+    );
+    expect(counts()).toEqual({});
+  });
+
+  test("src, api, shared 의 ts, tsx 만 보고 테스트와 선언 파일은 건너뛴다", () => {
+    const code = "const a = 1;\ntype T = string;\n";
+    put("src/c.tsx", code);
+    put("api/_lib/a.ts", code);
+    put("shared/x/a.ts", code);
+    put("scripts/a.ts", code);
+    put("src/a.js", code);
+    put("src/a.test.ts", code);
+    put("src/a.spec.tsx", code);
+    put("src/__tests__/a.ts", code);
+    put("src/a.d.ts", code);
+    expect(counts()).toEqual({
+      "api/_lib/a.ts": { lateTypeDecl: 1 },
+      "shared/x/a.ts": { lateTypeDecl: 1 },
+      "src/c.tsx": { lateTypeDecl: 1 },
+    });
+  });
+});

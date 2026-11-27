@@ -4,6 +4,8 @@
 // 분류:
 //   handContractType          api/_routes/** 와 src/**/api.ts 에서 손으로 쓴 interface, 객체 리터럴 type.
 //                             요청과 응답 타입은 shared/<도메인> 의 zod 계약(z.output, z.input)에서만 온다.
+//   lateTypeDecl              첫 런타임 문 뒤에 선언한 최상위 interface, type.
+//                             한 파일만 쓰는 타입은 import 바로 아래 맨 위에 둔다.
 //
 // 검사 대상: git 추적 파일 중 src/, api/, shared/ 아래의 .ts .tsx (.d.ts, 테스트 제외).
 // TypeScript 컴파일러 API로 구문만 읽는다(타입 검사 없음).
@@ -24,7 +26,7 @@ import ts from "typescript";
 
 const BASELINE_PATH = "scripts/type-placement.baseline.json";
 
-const CATEGORIES = ["handContractType"];
+const CATEGORIES = ["handContractType", "lateTypeDecl"];
 
 const EXEMPT = [
   /\.d\.ts$/,
@@ -64,6 +66,30 @@ function handContractType(sf, file) {
   return hits;
 }
 
+const isTypeDecl = (node) =>
+  ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node);
+
+// import, export 선언(재수출 포함), 타입 선언, 빈 문장은 런타임 문이 아니다.
+const isRuntimeStatement = (node) =>
+  !(
+    ts.isImportDeclaration(node) ||
+    ts.isExportDeclaration(node) ||
+    ts.isEmptyStatement(node) ||
+    isTypeDecl(node)
+  );
+
+function lateTypeDecl(sf) {
+  const hits = [];
+  let seenRuntime = false;
+  for (const node of sf.statements) {
+    if (isRuntimeStatement(node)) seenRuntime = true;
+    else if (seenRuntime && isTypeDecl(node)) {
+      hits.push({ line: lineOf(node, sf), text: node.name.text });
+    }
+  }
+  return hits;
+}
+
 export function scan(root) {
   const files = execFileSync("git", ["ls-files"], {
     cwd: root,
@@ -79,6 +105,8 @@ export function scan(root) {
     const found = {};
     const hand = handContractType(sf, file);
     if (hand.length > 0) found.handContractType = hand;
+    const late = lateTypeDecl(sf);
+    if (late.length > 0) found.lateTypeDecl = late;
     if (Object.keys(found).length > 0) hits[file] = found;
   }
   return hits;
