@@ -601,3 +601,36 @@ describe("check-type-placement longInlineObjectType", () => {
     });
   });
 });
+
+describe("check-type-placement runtimeInTypesFile", () => {
+  test("types.ts 의 런타임 문을 문장마다 센다", () => {
+    put(
+      "src/lib/x/types.ts",
+      'import type { A } from "./a";\nexport interface B { a: A }\nexport const LIMIT = 3;\nexport function f() {}\nexport enum E { A }\n',
+    );
+    expect(countsOf("runtimeInTypesFile")).toEqual({
+      "src/lib/x/types.ts": { runtimeInTypesFile: 3 },
+    });
+  });
+
+  test("타입만 있는 types.ts 와 이름이 다른 파일은 세지 않는다", () => {
+    put(
+      "src/lib/x/types.ts",
+      'import type { A } from "./a";\nexport type { A };\nexport * from "./b";\nexport interface B { a: A }\n',
+    );
+    put("src/lib/x/formTypes.ts", "export const LIMIT = 3;\n");
+    put("src/lib/x/mytypes.ts", "export const LIMIT = 3;\n");
+    put("src/types/database.types.ts", "export const Json = 1;\n");
+    expect(countsOf("runtimeInTypesFile")).toEqual({});
+  });
+
+  test("api, shared 의 types.ts 도 보고 테스트는 건너뛴다", () => {
+    put("api/_lib/x/types.ts", "export const A = 1;\n");
+    put("shared/x/types.ts", "export const A = 1;\n");
+    put("src/lib/types.test.ts", "export const A = 1;\n");
+    expect(countsOf("runtimeInTypesFile")).toEqual({
+      "api/_lib/x/types.ts": { runtimeInTypesFile: 1 },
+      "shared/x/types.ts": { runtimeInTypesFile: 1 },
+    });
+  });
+});

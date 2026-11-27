@@ -21,6 +21,7 @@
 //                             유니온, 매핑, 조건부, z.infer, z.output 별칭은 대상이 아니다.
 //   longInlineObjectType     매개변수, 반환 타입, 변수 표기, 제네릭 인수 자리의 멤버 4개 이상 인라인 객체 타입.
 //                             최상위 type, interface 선언 안은 제외한다.
+//   runtimeInTypesFile       이름이 types.ts 인 파일의 런타임 문(문장마다 1). 상수는 다른 파일에 둔다.
 //
 // 검사 대상: git 추적 파일 중 src/, api/, shared/ 아래의 .ts .tsx (.d.ts, 테스트 제외).
 // TypeScript 컴파일러 API로 구문만 읽는다(타입 검사 없음).
@@ -49,6 +50,7 @@ const CATEGORIES = [
   "localTypeDecl",
   "objectTypeAlias",
   "longInlineObjectType",
+  "runtimeInTypesFile",
 ];
 
 const EXEMPT = [
@@ -396,6 +398,14 @@ function longInlineObjectType(sf) {
   return hits;
 }
 
+// types.ts 는 타입만 둔다. 런타임 문(상수, 함수, enum 등)은 문장마다 센다.
+function runtimeInTypesFile(sf, file) {
+  if (posix.basename(file) !== "types.ts") return [];
+  return sf.statements
+    .filter(isRuntimeStatement)
+    .map((node) => ({ line: lineOf(node, sf), text: "런타임 문" }));
+}
+
 const SYNTAX_RULES = {
   handContractType,
   lateTypeDecl,
@@ -403,6 +413,7 @@ const SYNTAX_RULES = {
   localTypeDecl,
   objectTypeAlias,
   longInlineObjectType,
+  runtimeInTypesFile,
 };
 
 export function scan(root) {
