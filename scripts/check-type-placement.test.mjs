@@ -264,12 +264,12 @@ describe("check-type-placement lateTypeDecl", () => {
     expect(counts()).toEqual({ "src/lib/a.ts": { lateTypeDecl: 1 } });
   });
 
-  test("함수 안 타입 선언은 최상위가 아니라 세지 않는다", () => {
+  test("함수 안 타입 선언은 최상위가 아니라 lateTypeDecl 로 세지 않는다 (localTypeDecl 로만 센다)", () => {
     put(
       "src/lib/a.ts",
       "const a = 1;\nfunction f() {\n  type T = string;\n}\n",
     );
-    expect(counts()).toEqual({});
+    expect(counts()).toEqual({ "src/lib/a.ts": { localTypeDecl: 1 } });
   });
 
   test("src, api, shared 의 ts, tsx 만 보고 테스트와 선언 파일은 건너뛴다", () => {
@@ -459,5 +459,38 @@ describe("check-type-placement untypedApiParse", () => {
     put("shared/x/a.ts", code);
     put("src/lib/a.test.ts", code);
     expect(counts()).toEqual({});
+  });
+});
+
+describe("check-type-placement localTypeDecl", () => {
+  test.each([
+    ["function f() {\n  interface A { a: 1 }\n}"],
+    ["const f = () => {\n  type A = string;\n};"],
+    ["class C {\n  m() {\n    type A = string;\n  }\n}"],
+    ["if (x) {\n  interface A { a: 1 }\n}"],
+    ["{\n  type A = string;\n}"],
+    ["switch (x) {\n  case 1:\n    type A = string;\n}"],
+  ])("함수, 메서드, 블록 안 타입 선언을 센다: %s", (code) => {
+    put("src/lib/a.ts", `${code}\n`);
+    expect(counts()["src/lib/a.ts"]?.localTypeDecl).toBe(1);
+  });
+
+  test("최상위와 declare global, namespace 안 선언은 세지 않는다", () => {
+    put(
+      "src/lib/a.ts",
+      "interface A { a: 1 }\ntype B = string;\ndeclare global {\n  interface Window { a: 1 }\n}\n",
+    );
+    expect(counts()["src/lib/a.ts"]?.localTypeDecl).toBeUndefined();
+  });
+
+  test("api, shared 도 보고 테스트는 건너뛴다", () => {
+    const code = "function f() {\n  type A = string;\n}\n";
+    put("api/_lib/a.ts", code);
+    put("shared/x/a.ts", code);
+    put("src/a.test.ts", code);
+    const got = counts();
+    expect(got["api/_lib/a.ts"]).toEqual({ localTypeDecl: 1 });
+    expect(got["shared/x/a.ts"]).toEqual({ localTypeDecl: 1 });
+    expect(got["src/a.test.ts"]).toBeUndefined();
   });
 });

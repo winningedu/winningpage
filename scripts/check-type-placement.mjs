@@ -16,6 +16,7 @@
 //                             import 그래프는 git 추적 파일의 상대 경로와 @/ 별칭(src/*)만 구문으로 푼다.
 //   untypedApiParse          src/ 의 브라우저 API 호출이 스키마 없이 파싱되는 곳. api, ky 체인의 .json() 과 .json<T>(),
 //                             응답(await api..., .json(...) 결과)에 바로 건 as, <T> 단언. as unknown, as const 는 제외.
+//   localTypeDecl            함수, 메서드, 블록 안에서 선언한 interface, type(최상위가 아닌 것).
 //
 // 검사 대상: git 추적 파일 중 src/, api/, shared/ 아래의 .ts .tsx (.d.ts, 테스트 제외).
 // TypeScript 컴파일러 API로 구문만 읽는다(타입 검사 없음).
@@ -41,6 +42,7 @@ const CATEGORIES = [
   "lateTypeDecl",
   "sharedTypeOutsideTypesFile",
   "untypedApiParse",
+  "localTypeDecl",
 ];
 
 const EXEMPT = [
@@ -304,7 +306,28 @@ function untypedApiParse(sf, file) {
   return hits;
 }
 
-const SYNTAX_RULES = { handContractType, lateTypeDecl, untypedApiParse };
+// 함수, 메서드, 블록 안에서 선언한 interface 와 type.
+function localTypeDecl(sf) {
+  const hits = [];
+  visit(sf, (node) => {
+    if (
+      isTypeDecl(node) &&
+      (ts.isBlock(node.parent) ||
+        ts.isCaseClause(node.parent) ||
+        ts.isDefaultClause(node.parent))
+    ) {
+      hits.push({ line: lineOf(node, sf), text: node.name.text });
+    }
+  });
+  return hits;
+}
+
+const SYNTAX_RULES = {
+  handContractType,
+  lateTypeDecl,
+  untypedApiParse,
+  localTypeDecl,
+};
 
 export function scan(root) {
   const files = execFileSync("git", ["ls-files"], {
