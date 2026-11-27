@@ -34,6 +34,11 @@ Repo-specific facts and exceptions. General placement and naming rules live in t
 - Browser requests to `/api` use `api` from `src/lib/http/client.ts` (ky, `retry: 0`) inside react-query `useQuery` / `useMutation`. Pass the query `signal`. Request failures (HTTP error, timeout, network) arrive as `ApiError` (`status`, `code`, `detail`, `supportCode`); a response that fails `.json(schema)` throws ky `SchemaValidationError` instead, which means the client and server contracts disagree. Never add new browser `supabase.from` / `rpc` / `storage` calls or new `apiFetch` callers; `apiFetch` goes away when its last caller moves.
 - `shared/http/problem.ts` is the one problem body schema (with `errors` and `zodIssuesToErrors()`), shared by `api/` and `src/`. Common problem codes are `PROBLEM_CODE` in `shared/http/codes.ts`.
 - `npm run check:http-legacy` enforces the HTTP standard against `scripts/http-legacy.baseline.json`; area migrations shrink it to zero; never raise it.
+- 타입 배치 규칙 (소유자 결정 2026-11-27):
+  1. API 요청과 응답 타입은 `shared/<도메인>` 의 zod 계약(`z.output` / `z.input`)에서만 나온다. `shared/` 와 `api/`, `src/` 의 계약 자리에 손으로 쓴 `interface` 나 객체 리터럴 `type` 을 두지 않는다(`handContractType`).
+  2. 한 파일만 쓰는 타입은 그 파일의 import 바로 아래 맨 위에 둔다. 첫 런타임 문 뒤에 선언하지 않는다(`lateTypeDecl`).
+  3. 같은 도메인의 둘 이상 파일이 쓰는 타입은 `<도메인>/types.ts`, 여러 도메인이 쓰면 `shared/` 에 둔다(`sharedTypeOutsideTypesFile`).
+  - `npm run check:type-placement` 가 `scripts/type-placement.baseline.json` 대비 늘어난 것을 막는다. baseline 은 줄이기만 하고 절대 올리지 않는다.
 
 - npm only. Never run pnpm or yarn.
 - No fallback constants. Missing data means do not render, or surface an error.
