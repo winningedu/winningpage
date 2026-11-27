@@ -17,6 +17,8 @@
 //   untypedApiParse          src/ 의 브라우저 API 호출이 스키마 없이 파싱되는 곳. api, ky 체인의 .json() 과 .json<T>(),
 //                             응답(await api..., .json(...) 결과)에 바로 건 as, <T> 단언. as unknown, as const 는 제외.
 //   localTypeDecl            함수, 메서드, 블록 안에서 선언한 interface, type(최상위가 아닌 것).
+//   objectTypeAlias          type X = { ... } 객체 리터럴 별칭. 객체 타입은 interface 로 쓴다(소유자 결정).
+//                             유니온, 매핑, 조건부, z.infer, z.output 별칭은 대상이 아니다.
 //
 // 검사 대상: git 추적 파일 중 src/, api/, shared/ 아래의 .ts .tsx (.d.ts, 테스트 제외).
 // TypeScript 컴파일러 API로 구문만 읽는다(타입 검사 없음).
@@ -43,6 +45,7 @@ const CATEGORIES = [
   "sharedTypeOutsideTypesFile",
   "untypedApiParse",
   "localTypeDecl",
+  "objectTypeAlias",
 ];
 
 const EXEMPT = [
@@ -322,11 +325,23 @@ function localTypeDecl(sf) {
   return hits;
 }
 
+// type X = { ... } 형태의 객체 리터럴 별칭. 객체 타입은 interface 로 쓴다.
+function objectTypeAlias(sf) {
+  const hits = [];
+  visit(sf, (node) => {
+    if (ts.isTypeAliasDeclaration(node) && ts.isTypeLiteralNode(node.type)) {
+      hits.push({ line: lineOf(node, sf), text: node.name.text });
+    }
+  });
+  return hits;
+}
+
 const SYNTAX_RULES = {
   handContractType,
   lateTypeDecl,
   untypedApiParse,
   localTypeDecl,
+  objectTypeAlias,
 };
 
 export function scan(root) {

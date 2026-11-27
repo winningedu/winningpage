@@ -58,6 +58,15 @@ function counts() {
   );
 }
 
+// 한 분류만 남긴 파일별 수.
+function countsOf(category) {
+  const out = {};
+  for (const [file, c] of Object.entries(counts())) {
+    if (c[category] !== undefined) out[file] = { [category]: c[category] };
+  }
+  return out;
+}
+
 // sharedTypeOutsideTypesFile 에 걸린 파일 목록.
 function sharedFiles() {
   return Object.entries(counts())
@@ -81,7 +90,7 @@ describe("check-type-placement handContractType", () => {
     ["export type A = { a: string };"],
   ])("shared 에서는 이름과 상관없이 손으로 쓴 타입을 센다: %s", (code) => {
     put("shared/x/contract.ts", `${code}\n`);
-    expect(counts()).toEqual({
+    expect(countsOf("handContractType")).toEqual({
       "shared/x/contract.ts": { handContractType: 1 },
     });
   });
@@ -102,7 +111,9 @@ describe("check-type-placement handContractType", () => {
       "api/_lib/a.ts",
       `interface Foo${suffix} { a: 1 }\ntype Bar${suffix} = { a: 1 };\n`,
     );
-    expect(counts()).toEqual({ "api/_lib/a.ts": { handContractType: 2 } });
+    expect(countsOf("handContractType")).toEqual({
+      "api/_lib/a.ts": { handContractType: 2 },
+    });
   });
 
   test("api 의 다른 이름 내부 타입과 파생 타입은 세지 않는다", () => {
@@ -110,7 +121,7 @@ describe("check-type-placement handContractType", () => {
       "api/_lib/a.ts",
       'interface Helper { a: 1 }\ntype Ctx = { a: 1 };\ntype FooBody = z.output<typeof s>;\ntype Bar = "a" | "b";\ntype BodyX = { a: 1 };\n',
     );
-    expect(counts()).toEqual({});
+    expect(countsOf("handContractType")).toEqual({});
   });
 
   test.each([
@@ -121,7 +132,9 @@ describe("check-type-placement handContractType", () => {
     ["src/pages/x/buildPayload.tsx"],
   ])("src 의 %s 에서는 이름과 상관없이 손 타입을 센다", (file) => {
     put(file, "interface A { a: string }\ntype B = { b: string };\n");
-    expect(counts()).toEqual({ [file]: { handContractType: 2 } });
+    expect(countsOf("handContractType")).toEqual({
+      [file]: { handContractType: 2 },
+    });
   });
 
   test.each([
@@ -133,7 +146,9 @@ describe("check-type-placement handContractType", () => {
       file,
       "interface Foo { a: 1 }\ntype State = { a: 1 };\ninterface FooResponse { a: 1 }\ntype SaveBody = { a: 1 };\n",
     );
-    expect(counts()).toEqual({ [file]: { handContractType: 2 } });
+    expect(countsOf("handContractType")).toEqual({
+      [file]: { handContractType: 2 },
+    });
   });
 
   test("src 의 다른 파일은 이름이 Request 류로 끝나는 손 타입만 센다", () => {
@@ -141,7 +156,7 @@ describe("check-type-placement handContractType", () => {
       "src/pages/x/Panel.tsx",
       "interface PanelProps { a: 1 }\ntype State = { a: 1 };\ninterface SaveRequest { a: 1 }\ntype GetResponse = { a: 1 };\ntype SaveBody = { a: 1 };\ntype XPayload = { a: 1 };\ntype XQuery = { a: 1 };\ntype XParams = { a: 1 };\ntype XDto = { a: 1 };\ntype XResult = { a: 1 };\ntype XView = { a: 1 };\ntype XRow = { a: 1 };\n",
     );
-    expect(counts()).toEqual({
+    expect(countsOf("handContractType")).toEqual({
       "src/pages/x/Panel.tsx": { handContractType: 7 },
     });
   });
@@ -154,7 +169,7 @@ describe("check-type-placement handContractType", () => {
     ['export type { A } from "../../shared/x/contract.js";'],
   ])("파생 타입은 shared 에서도 세지 않는다: %s", (code) => {
     put("shared/x/contract.ts", `${code}\n`);
-    expect(counts()).toEqual({});
+    expect(countsOf("handContractType")).toEqual({});
   });
 
   test("테스트, 선언 파일, database.types.ts, 다른 최상위 폴더는 세지 않는다", () => {
@@ -165,7 +180,7 @@ describe("check-type-placement handContractType", () => {
     put("shared/x/a.test.ts", code);
     put("src/types/database.types.ts", code);
     put("scripts/api.ts", code);
-    expect(counts()).toEqual({});
+    expect(countsOf("handContractType")).toEqual({});
   });
 });
 
@@ -240,7 +255,9 @@ describe("check-type-placement lateTypeDecl", () => {
       "src/lib/a.ts",
       'import { x } from "./x";\n\nconst a = x;\n\ninterface A {\n  a: 1;\n}\nexport type B = string;\n',
     );
-    expect(counts()).toEqual({ "src/lib/a.ts": { lateTypeDecl: 2 } });
+    expect(countsOf("lateTypeDecl")).toEqual({
+      "src/lib/a.ts": { lateTypeDecl: 2 },
+    });
   });
 
   test("런타임 문 앞의 타입과 import, export 선언은 세지 않는다", () => {
@@ -248,7 +265,7 @@ describe("check-type-placement lateTypeDecl", () => {
       "src/lib/a.ts",
       'import { x } from "./x";\nexport type { Y } from "./y";\nexport * from "./z";\ninterface A {\n  a: 1;\n}\ntype B = string;\nexport type { A, B };\nexport const a = x;\n',
     );
-    expect(counts()).toEqual({});
+    expect(countsOf("lateTypeDecl")).toEqual({});
   });
 
   test.each([
@@ -261,15 +278,17 @@ describe("check-type-placement lateTypeDecl", () => {
     ["f();"],
   ])("런타임 문 뒤의 선언을 센다: %s", (stmt) => {
     put("src/lib/a.ts", `${stmt}\ntype T = string;\n`);
-    expect(counts()).toEqual({ "src/lib/a.ts": { lateTypeDecl: 1 } });
+    expect(countsOf("lateTypeDecl")).toEqual({
+      "src/lib/a.ts": { lateTypeDecl: 1 },
+    });
   });
 
-  test("함수 안 타입 선언은 최상위가 아니라 lateTypeDecl 로 세지 않는다 (localTypeDecl 로만 센다)", () => {
+  test("함수 안 타입 선언은 최상위가 아니라 lateTypeDecl 로 세지 않는다", () => {
     put(
       "src/lib/a.ts",
       "const a = 1;\nfunction f() {\n  type T = string;\n}\n",
     );
-    expect(counts()).toEqual({ "src/lib/a.ts": { localTypeDecl: 1 } });
+    expect(countsOf("lateTypeDecl")).toEqual({});
   });
 
   test("src, api, shared 의 ts, tsx 만 보고 테스트와 선언 파일은 건너뛴다", () => {
@@ -283,7 +302,7 @@ describe("check-type-placement lateTypeDecl", () => {
     put("src/a.spec.tsx", code);
     put("src/__tests__/a.ts", code);
     put("src/a.d.ts", code);
-    expect(counts()).toEqual({
+    expect(countsOf("lateTypeDecl")).toEqual({
       "api/_lib/a.ts": { lateTypeDecl: 1 },
       "shared/x/a.ts": { lateTypeDecl: 1 },
       "src/c.tsx": { lateTypeDecl: 1 },
@@ -302,7 +321,7 @@ describe("check-type-placement sharedTypeOutsideTypesFile", () => {
       "src/lib/c.ts",
       'import type { A } from "./a";\nexport const c: A = x;\n',
     );
-    expect(counts()).toEqual({
+    expect(countsOf("sharedTypeOutsideTypesFile")).toEqual({
       "src/lib/a.ts": { sharedTypeOutsideTypesFile: 1 },
     });
   });
@@ -316,7 +335,7 @@ describe("check-type-placement sharedTypeOutsideTypesFile", () => {
       "src/lib/b.ts",
       `${importA("./a")}import type { A as A2 } from "./a";\n`,
     );
-    expect(counts()).toEqual({});
+    expect(countsOf("sharedTypeOutsideTypesFile")).toEqual({});
   });
 
   test("테스트 파일이 가져오는 것은 세지 않는다", () => {
@@ -324,7 +343,7 @@ describe("check-type-placement sharedTypeOutsideTypesFile", () => {
     put("src/lib/b.ts", importA("./a"));
     put("src/lib/c.test.ts", importA("./a"));
     put("src/lib/d.spec.tsx", importA("./a"));
-    expect(counts()).toEqual({});
+    expect(countsOf("sharedTypeOutsideTypesFile")).toEqual({});
   });
 
   test.each([
@@ -362,7 +381,7 @@ describe("check-type-placement sharedTypeOutsideTypesFile", () => {
       "src/p/e.ts",
       'import { type B } from "@/ui/index";\nexport const e: B = x;\n',
     );
-    expect(counts()).toEqual({
+    expect(countsOf("sharedTypeOutsideTypesFile")).toEqual({
       "src/lib/a.ts": { sharedTypeOutsideTypesFile: 1 },
       "src/ui/index.tsx": { sharedTypeOutsideTypesFile: 1 },
     });
@@ -375,7 +394,7 @@ describe("check-type-placement sharedTypeOutsideTypesFile", () => {
       'import type { A as X } from "./a";\nexport const v: X = x;\n',
     );
     put("src/lib/c.ts", importA("./a"));
-    expect(counts()).toEqual({
+    expect(countsOf("sharedTypeOutsideTypesFile")).toEqual({
       "src/lib/a.ts": { sharedTypeOutsideTypesFile: 1 },
     });
   });
@@ -417,7 +436,7 @@ describe("check-type-placement sharedTypeOutsideTypesFile", () => {
       "src/lib/a.ts",
       'import type { A } from "react";\nimport type { B } from "./missing";\nexport const v = 1;\n',
     );
-    expect(counts()).toEqual({});
+    expect(countsOf("sharedTypeOutsideTypesFile")).toEqual({});
   });
 });
 
@@ -491,6 +510,50 @@ describe("check-type-placement localTypeDecl", () => {
     const got = counts();
     expect(got["api/_lib/a.ts"]).toEqual({ localTypeDecl: 1 });
     expect(got["shared/x/a.ts"]).toEqual({ localTypeDecl: 1 });
+    expect(got["src/a.test.ts"]).toBeUndefined();
+  });
+});
+
+describe("check-type-placement objectTypeAlias", () => {
+  test.each([
+    ["type A = { a: string };", 1],
+    ["export type A = { a: string };", 1],
+    ["type A = {};", 1],
+    ["function f() {\n  type A = { a: string };\n}", 1],
+    ["type A = { a: 1 };\ntype B = { b: 1 };", 2],
+  ])("객체 리터럴 type 별칭을 센다: %s", (code, n) => {
+    put("src/lib/a.ts", `${code}\n`);
+    expect(counts()["src/lib/a.ts"]?.objectTypeAlias).toBe(n);
+  });
+
+  test.each([
+    ["interface A { a: string }"],
+    ['type A = "a" | "b";'],
+    ["type A = { a: 1 } | { b: 1 };"],
+    ["type A = { a: 1 } & B;"],
+    ["type A = { [K in Keys]: string };"],
+    ["type A<T> = T extends string ? 1 : 2;"],
+    ["type A = z.infer<typeof s>;"],
+    ["type A = z.output<typeof s>;"],
+    ["type A = typeof value;"],
+    ["type A = B;"],
+  ])("객체 리터럴 별칭이 아니면 세지 않는다: %s", (code) => {
+    put("src/lib/a.ts", `${code}\n`);
+    expect(counts()["src/lib/a.ts"]?.objectTypeAlias).toBeUndefined();
+  });
+
+  test("src, api, shared 의 tsx 까지 보고 테스트와 다른 폴더는 건너뛴다", () => {
+    const code = "type A = { a: 1 };\n";
+    put("src/c.tsx", code);
+    put("api/_lib/a.ts", code);
+    put("shared/x/a.ts", code);
+    put("scripts/a.ts", code);
+    put("src/a.test.ts", code);
+    const got = counts();
+    expect(got["src/c.tsx"]?.objectTypeAlias).toBe(1);
+    expect(got["api/_lib/a.ts"]?.objectTypeAlias).toBe(1);
+    expect(got["shared/x/a.ts"]?.objectTypeAlias).toBe(1);
+    expect(got["scripts/a.ts"]).toBeUndefined();
     expect(got["src/a.test.ts"]).toBeUndefined();
   });
 });
