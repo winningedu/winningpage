@@ -298,20 +298,23 @@ describe("check-type-placement sharedTypeOutsideTypesFile", () => {
     });
   });
 
-  const useA = (spec) =>
+  const importA = (spec) =>
     `import type { A } from "${spec}";\nexport const v: A = x;\n`;
 
   test("가져오는 파일이 하나뿐이거나 같은 파일이 두 번 가져오면 세지 않는다", () => {
     put("src/lib/a.ts", "export interface A {\n  a: 1;\n}\n");
-    put("src/lib/b.ts", `${useA("./a")}import type { A as A2 } from "./a";\n`);
+    put(
+      "src/lib/b.ts",
+      `${importA("./a")}import type { A as A2 } from "./a";\n`,
+    );
     expect(counts()).toEqual({});
   });
 
   test("테스트 파일이 가져오는 것은 세지 않는다", () => {
     put("src/lib/a.ts", "export interface A {\n  a: 1;\n}\n");
-    put("src/lib/b.ts", useA("./a"));
-    put("src/lib/c.test.ts", useA("./a"));
-    put("src/lib/d.spec.tsx", useA("./a"));
+    put("src/lib/b.ts", importA("./a"));
+    put("src/lib/c.test.ts", importA("./a"));
+    put("src/lib/d.spec.tsx", importA("./a"));
     expect(counts()).toEqual({});
   });
 
@@ -326,11 +329,11 @@ describe("check-type-placement sharedTypeOutsideTypesFile", () => {
       put(file, "export interface A {\n  a: 1;\n}\n");
       put(
         "src/lib/b.ts",
-        useA(`@/${file.replace(/^src\//, "").replace(/\.ts$/, "")}`),
+        importA(`@/${file.replace(/^src\//, "").replace(/\.ts$/, "")}`),
       );
       put(
         "src/lib/c.ts",
-        useA(`@/${file.replace(/^src\//, "").replace(/\.ts$/, "")}`),
+        importA(`@/${file.replace(/^src\//, "").replace(/\.ts$/, "")}`),
       );
       const got = counts();
       expect(got[file]?.sharedTypeOutsideTypesFile).toBeUndefined();
@@ -339,8 +342,8 @@ describe("check-type-placement sharedTypeOutsideTypesFile", () => {
 
   test("@/ 별칭, .js 확장자, 폴더 index, tsx 를 푼다", () => {
     put("src/lib/a.ts", "export interface A {\n  a: 1;\n}\n");
-    put("src/lib/b.ts", useA("@/lib/a"));
-    put("src/lib/c.ts", useA("./a.js"));
+    put("src/lib/b.ts", importA("@/lib/a"));
+    put("src/lib/c.ts", importA("./a.js"));
     put("src/ui/index.tsx", "export type B = string;\n");
     put(
       "src/p/d.ts",
@@ -362,7 +365,7 @@ describe("check-type-placement sharedTypeOutsideTypesFile", () => {
       "src/lib/b.ts",
       'import type { A as X } from "./a";\nexport const v: X = x;\n',
     );
-    put("src/lib/c.ts", useA("./a"));
+    put("src/lib/c.ts", importA("./a"));
     expect(counts()).toEqual({
       "src/lib/a.ts": { sharedTypeOutsideTypesFile: 1 },
     });

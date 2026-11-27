@@ -181,6 +181,7 @@ function importedNames(file, sf, tracked) {
     if (!ts.isImportDeclaration(node)) continue;
     const bindings = node.importClause?.namedBindings;
     if (bindings === undefined || !ts.isNamedImports(bindings)) continue;
+    if (!ts.isStringLiteral(node.moduleSpecifier)) continue;
     const target = resolveImport(file, node.moduleSpecifier.text, tracked);
     if (target === null) continue;
     const names = out.get(target) ?? new Set();
