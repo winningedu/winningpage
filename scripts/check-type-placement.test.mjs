@@ -557,3 +557,47 @@ describe("check-type-placement objectTypeAlias", () => {
     expect(got["src/a.test.ts"]).toBeUndefined();
   });
 });
+
+describe("check-type-placement longInlineObjectType", () => {
+  const four = "{ a: 1; b: 2; c: 3; d: 4 }";
+  const three = "{ a: 1; b: 2; c: 3 }";
+
+  test.each([
+    [`function f(p: ${four}) {}`],
+    [`const f = (p: ${four}) => 1;`],
+    [`function f(): ${four} { return x; }`],
+    [`const f = (): Promise<${four}> => x;`],
+    [`const v: ${four} = x;`],
+    [`const v = useState<${four}>(x);`],
+    [`const v: Array<${four}> = x;`],
+    [`class C {\n  m(p: ${four}) {}\n}`],
+  ])("멤버가 4개 이상인 인라인 객체 타입을 센다: %s", (code) => {
+    put("src/lib/a.ts", `${code}\n`);
+    expect(countsOf("longInlineObjectType")).toEqual({
+      "src/lib/a.ts": { longInlineObjectType: 1 },
+    });
+  });
+
+  test.each([
+    [`function f(p: ${three}) {}`],
+    [`const v: ${three} = x;`],
+    [`type A = ${four};`],
+    [`interface A {\n  p: ${four};\n}`],
+    [`interface A {\n  m(p: ${four}): void;\n}`],
+    [`type A = Promise<${four}>;`],
+    [`function f(p: Foo) {}`],
+  ])("멤버가 3개 이하이거나 타입 선언 안이면 세지 않는다: %s", (code) => {
+    put("src/lib/a.ts", `${code}\n`);
+    expect(countsOf("longInlineObjectType")).toEqual({});
+  });
+
+  test("파라미터 안 중첩 리터럴은 바깥 것만 센다", () => {
+    put(
+      "src/lib/a.ts",
+      `function f(p: { a: ${four}; b: 1; c: 2; d: 3 }, q: ${four}) {}\n`,
+    );
+    expect(countsOf("longInlineObjectType")).toEqual({
+      "src/lib/a.ts": { longInlineObjectType: 2 },
+    });
+  });
+});

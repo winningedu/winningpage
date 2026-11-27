@@ -19,6 +19,8 @@
 //   localTypeDecl            함수, 메서드, 블록 안에서 선언한 interface, type(최상위가 아닌 것).
 //   objectTypeAlias          type X = { ... } 객체 리터럴 별칭. 객체 타입은 interface 로 쓴다(소유자 결정).
 //                             유니온, 매핑, 조건부, z.infer, z.output 별칭은 대상이 아니다.
+//   longInlineObjectType     매개변수, 반환 타입, 변수 표기, 제네릭 인수 자리의 멤버 4개 이상 인라인 객체 타입.
+//                             최상위 type, interface 선언 안은 제외한다.
 //
 // 검사 대상: git 추적 파일 중 src/, api/, shared/ 아래의 .ts .tsx (.d.ts, 테스트 제외).
 // TypeScript 컴파일러 API로 구문만 읽는다(타입 검사 없음).
@@ -46,6 +48,7 @@ const CATEGORIES = [
   "untypedApiParse",
   "localTypeDecl",
   "objectTypeAlias",
+  "longInlineObjectType",
 ];
 
 const EXEMPT = [
@@ -336,12 +339,70 @@ function objectTypeAlias(sf) {
   return hits;
 }
 
+const MAX_INLINE_MEMBERS = 3;
+
+// 인라인 객체 타입이 매개변수, 반환 타입, 변수 타입 표기, 제네릭 인수 자리에 있는지 본다.
+// 유니온, 교차, 배열, 괄호는 건너뛰고 본다.
+function inTypePosition(literal) {
+  let child = literal;
+  let parent = literal.parent;
+  while (
+    ts.isUnionTypeNode(parent) ||
+    ts.isIntersectionTypeNode(parent) ||
+    ts.isArrayTypeNode(parent) ||
+    ts.isParenthesizedTypeNode(parent)
+  ) {
+    child = parent;
+    parent = parent.parent;
+  }
+  if (ts.isParameter(parent) || ts.isVariableDeclaration(parent)) {
+    return parent.type === child;
+  }
+  if (ts.isFunctionLike(parent)) return parent.type === child;
+  if (
+    ts.isTypeReferenceNode(parent) ||
+    ts.isExpressionWithTypeArguments(parent) ||
+    ts.isCallExpression(parent) ||
+    ts.isNewExpression(parent)
+  ) {
+    return parent.typeArguments?.includes(child) ?? false;
+  }
+  return false;
+}
+
+const insideTypeDecl = (node) => {
+  for (let n = node.parent; n !== undefined; n = n.parent) {
+    if (isTypeDecl(n)) return true;
+  }
+  return false;
+};
+
+// 멤버가 4개 이상인 인라인 객체 타입. 이름 붙인 interface 로 뺀다.
+function longInlineObjectType(sf) {
+  const hits = [];
+  visit(sf, (node) => {
+    if (
+      ts.isTypeLiteralNode(node) &&
+      node.members.length > MAX_INLINE_MEMBERS &&
+      !insideTypeDecl(node) &&
+      inTypePosition(node)
+    ) {
+      hits.push({
+        line: lineOf(node, sf),
+        text: `멤버 ${node.members.length}개`,
+      });
+    }
+  });
+  return hits;
+}
+
 const SYNTAX_RULES = {
   handContractType,
   lateTypeDecl,
   untypedApiParse,
   localTypeDecl,
   objectTypeAlias,
+  longInlineObjectType,
 };
 
 export function scan(root) {
