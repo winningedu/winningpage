@@ -27,8 +27,14 @@
 //
 // 핸들러 본문은 DB 에 묶여 단위 테스트는 단계 함수를 가짜로 바꾼다. 규칙은 api/_lib/selfeval/steps/write.ts 에서 검증한다.
 
+import type { z } from "zod";
 import { SELFEVAL_ERROR } from "../../../shared/selfeval/contract.js";
+import type {
+  writeEditResponse,
+  writeGenerateResponse,
+} from "../../../shared/selfeval/write.js";
 import { writeBody } from "../../../shared/selfeval/write.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { callStructured } from "../../_lib/ai/gemini.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
@@ -46,7 +52,6 @@ import {
   runWrite,
   saveEdit,
 } from "../../_lib/selfeval/steps/write.js";
-import type { GenerationSections } from "../../_lib/selfeval/types.js";
 import { detailBody } from "../../_lib/selfeval/view.js";
 
 const guard = user({
@@ -61,6 +66,8 @@ export const write = userFactory
     const startedAt = Date.now();
     const body = c.req.valid("json");
     const { supabaseAdmin: db, user: me } = c.var;
+    // 리포트 읽기는 세션 읽기와 함께 시작한다. 404 와 닫힌 세션 판정이 먼저 응답을 정한다.
+    const reportsRead = startEarly(loadReports(db, me.id, body.sessionId));
     const session = await loadSession(db, me.id, body.sessionId);
     if (session === null) {
       throw selfevalProblem(
@@ -70,7 +77,7 @@ export const write = userFactory
       );
     }
     assertSessionOpen(session, false);
-    const reports = await loadReports(db, me.id, session.id);
+    const reports = await reportsRead;
 
     if (body.action === "generate") {
       const out = await runWrite(db, me.id, session, reports, {
@@ -79,12 +86,19 @@ export const write = userFactory
         startedAt,
       });
       return c.json(
-        outcomeBody(out, (r) => ({
-          report: r.report,
-          charged: r.charged,
-          regenerationsLeft: r.regenerationsLeft,
-          currentStep: r.currentStep,
-        })),
+        outcomeBody(
+          out,
+          (r) =>
+            ({
+              report: r.report,
+              charged: r.charged,
+              regenerationsLeft: r.regenerationsLeft,
+              currentStep: r.currentStep,
+            }) satisfies Omit<
+              z.output<typeof writeGenerateResponse>,
+              "attempts" | "softIssues"
+            >,
+        ),
       );
     }
 
@@ -95,7 +109,7 @@ export const write = userFactory
         currentStep: session.current_step,
       });
     }
-    const base = current.sections as GenerationSections;
+    const base = current.sections;
     const out =
       body.action === "edit"
         ? await saveEdit(db, me.id, session, base, body.paragraphs)
@@ -115,6 +129,12 @@ export const write = userFactory
               base,
               body.sentenceId,
             );
-    return c.json(outcomeBody(out, (r) => ({ report: r.report })));
+    return c.json(
+      outcomeBody(
+        out,
+        (r) =>
+          ({ report: r.report }) satisfies z.output<typeof writeEditResponse>,
+      ),
+    );
   })
   .all("/", methodNotAllowed("POST"));

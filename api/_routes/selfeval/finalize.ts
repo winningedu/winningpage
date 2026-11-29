@@ -17,11 +17,14 @@
 //
 // 핸들러 본문은 DB 에 묶여 단위 테스트는 단계 함수를 가짜로 바꾼다. 규칙은 api/_lib/selfeval/steps/finalize.ts 에서 검증한다.
 
+import type { z } from "zod";
 import { SELFEVAL_ERROR } from "../../../shared/selfeval/contract.js";
+import type { finalizeResponse } from "../../../shared/selfeval/finalize.js";
 import {
   finalizeBody,
   promotedRecord,
 } from "../../../shared/selfeval/finalize.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { completePlanItemFromProgram } from "../../_lib/growth/plan/complete.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
@@ -55,6 +58,8 @@ export const finalize = userFactory
         "활동 기록으로 남길 7항목을 확인해 주세요.",
       );
     }
+    // 리포트 읽기는 세션 읽기와 함께 시작한다. 404 와 닫힌 세션 판정이 먼저 응답을 정한다.
+    const reportsRead = startEarly(loadReports(db, me.id, body.sessionId));
     const session = await loadSession(db, me.id, body.sessionId);
     if (session === null) {
       throw selfevalProblem(
@@ -68,7 +73,7 @@ export const finalize = userFactory
       db,
       me.id,
       session,
-      await loadReports(db, me.id, session.id),
+      await reportsRead,
       {
         sessionId: body.sessionId,
         promoted: promoted.data,
@@ -81,12 +86,16 @@ export const finalize = userFactory
       },
     );
     return c.json(
-      outcomeBody(out, (r) => ({
-        activityRecordId: r.activityRecordId,
-        finalRevision: r.finalRevision,
-        reply: r.reply,
-        currentStep: r.currentStep,
-      })),
+      outcomeBody(
+        out,
+        (r) =>
+          ({
+            activityRecordId: r.activityRecordId,
+            finalRevision: r.finalRevision,
+            reply: r.reply,
+            currentStep: r.currentStep,
+          }) satisfies z.output<typeof finalizeResponse>,
+      ),
     );
   })
   .all("/", methodNotAllowed("POST"));

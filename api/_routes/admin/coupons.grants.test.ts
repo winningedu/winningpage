@@ -11,6 +11,7 @@ import {
   type Respond,
   type Result,
 } from "../../_lib/adminRoute.testkit.js";
+import { gateReads } from "../../_lib/gatedReads.testkit.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
@@ -38,6 +39,7 @@ vi.mock("../../_lib/supabaseUser.js", () => ({
   },
 }));
 
+import { grantResultSchema } from "../../../shared/coupon/contract.js";
 import { app } from "../app.js";
 
 const handler = { app, path: "/api/admin/coupons/:id/grants" };
@@ -158,13 +160,35 @@ describe("GET /api/admin/coupons/:id/grants", () => {
     expect(console.warn).toHaveBeenCalled();
   });
 
-  test("없는 쿠폰은 404 NOT_FOUND 이고 행을 읽지 않는다", async () => {
+  test("쿠폰 확인과 이력 읽기를 함께 시작한다", async () => {
+    setup();
+    const { admin, gate } = gateReads(
+      kit.admin as ReturnType<typeof createAdminFake>,
+      (target) =>
+        target.kind === "from" &&
+        (target.name === "coupons" || target.name === "coupon_grants"),
+    );
+    kit.admin = admin;
+
+    const request = get();
+    await vi.waitFor(() => expect(gate.started.length).toBeGreaterThan(0));
+    await gate.settle();
+    expect([...gate.started].sort()).toEqual([
+      "from:coupon_grants",
+      "from:coupons",
+    ]);
+    gate.release();
+
+    expect((await request).status).toBe(200);
+  });
+
+  test("없는 쿠폰은 이력 읽기를 함께 시작해도 404 NOT_FOUND 이고 이력을 싣지 않는다", async () => {
     tables.coupons = ok(null);
-    const admin = setup();
+    setup();
     const r = await get();
     expect(r.status).toBe(404);
     expect(problemCode(r.body)).toBe("NOT_FOUND");
-    expect(admin.queries.map((q) => q.table)).not.toContain("coupon_grants");
+    expect(r.body).not.toHaveProperty("items");
   });
 
   test.each([["uuid 가 아닌 id", { id: "abc" }]])(
@@ -203,7 +227,16 @@ describe("GET /api/admin/coupons/:id/grants", () => {
 
 describe("POST /api/admin/coupons/:id/grants", () => {
   const USER_ID = U1;
-  const GRANT = { id: 9, coupon_id: COUPON_ID, user_id: USER_ID };
+  const GRANT = {
+    id: 9,
+    coupon_id: COUPON_ID,
+    user_id: USER_ID,
+    granted_at: "2026-11-24T00:00:00Z",
+    granted_by: "admin-1",
+    valid_until: null,
+    revoked_at: null,
+    revoke_reason: null,
+  };
   const post = (
     body: unknown = { userId: USER_ID },
     query: Record<string, string> = { id: COUPON_ID },
@@ -226,6 +259,8 @@ describe("POST /api/admin/coupons/:id/grants", () => {
     const r = await post();
     expect(r.status).toBe(200);
     expect(r.body).toEqual(GRANT);
+    // 브라우저가 검증하는 응답 계약을 지킨다.
+    expect(grantResultSchema.parse(r.body)).toEqual(r.body);
     expect(kit.tokens).toEqual(["admin-token"]);
     expect(userRecorder.rpcCalls).toEqual([
       {

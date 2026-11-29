@@ -19,7 +19,12 @@
 import type { Context } from "hono";
 import type { z } from "zod";
 import { SELFEVAL_ERROR } from "../../../shared/selfeval/contract.js";
-import { sessionBody } from "../../../shared/selfeval/session.js";
+import {
+  sessionBody,
+  type sessionDiscardResponseSchema,
+  type sessionResponseSchema,
+} from "../../../shared/selfeval/session.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { type UserEnv, userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, validationFailed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
@@ -81,8 +86,12 @@ async function create(
 ) {
   const { action: _action, ...basics } = body;
   const input = normalizeBasics(basics);
+  // 세 읽기는 모두 사용자로 정해져 함께 시작하고, 결과는 확인 순서대로 본다(앞선 확인이 응답을 정하면 뒤 읽기는 쓰지 않는다).
+  const quotaRead = startEarly(readSelfevalQuota(db, userId));
+  const openRead = startEarly(loadOpenSession(db, userId));
+  const snapshotRead = startEarly(loadGrowthSnapshot(db, userId));
   // 회차가 0 이면 생성 전에 막는다(명세 No.101). null 은 무제한이라 통과한다.
-  const quota = await readSelfevalQuota(db, userId);
+  const quota = await quotaRead;
   if (quota.quotaRemaining === 0) {
     throw selfevalProblem(
       409,
@@ -91,10 +100,10 @@ async function create(
       tenantReasonExtra(quota.capReason),
     );
   }
-  if ((await loadOpenSession(db, userId)) !== null) {
+  if ((await openRead) !== null) {
     throw await sessionOpenConflict(db, userId);
   }
-  const snapshot = await loadGrowthSnapshot(db, userId);
+  const snapshot = await snapshotRead;
   const plan = validatePlanItem(input, snapshot);
   if (!plan.ok) throw selfevalProblem(400, plan.code, plan.message);
   const inserted = await insertSession(
@@ -102,7 +111,9 @@ async function create(
     buildSessionRow(input, userId, { snapshot }),
   );
   if (!inserted.ok) throw await sessionOpenConflict(db, userId);
-  return c.json({ session: detailBody(inserted.session, [], []).session });
+  return c.json({
+    session: detailBody(inserted.session, [], []).session,
+  } satisfies z.output<typeof sessionResponseSchema>);
 }
 
 async function update(
@@ -131,7 +142,9 @@ async function update(
     ...buildSessionPatch(merged.input, session),
     last_activity_at: new Date().toISOString(),
   });
-  return c.json({ session: detailBody(updated, [], []).session });
+  return c.json({
+    session: detailBody(updated, [], []).session,
+  } satisfies z.output<typeof sessionResponseSchema>);
 }
 
 async function discard(
@@ -158,7 +171,7 @@ async function discard(
       "이미 닫힌 세션이에요.",
     );
   }
-  return c.json({});
+  return c.json({} satisfies z.output<typeof sessionDiscardResponseSchema>);
 }
 
 export const session = userFactory

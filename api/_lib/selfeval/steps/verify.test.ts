@@ -37,6 +37,7 @@ import {
   ANALYSIS_FIELDS,
   type Analysis,
   type GenerationSections,
+  type VerificationSections,
 } from "../types.js";
 import type { SessionActivityWithRecord } from "../view.js";
 import { buildVerifyInput, buildVerifySpec, runVerify } from "./verify.js";
@@ -129,12 +130,28 @@ const sections: GenerationSections = {
   ],
 };
 
+const verificationSections: VerificationSections = {
+  items: [],
+  total: 80,
+  format: [],
+  mandatoryFixes: [],
+  submittable: true,
+  improvements: [],
+  excluded: [],
+  growthFit: null,
+  charCount: { withSpace: 10, withoutSpace: 8 },
+  sentenceCount: 1,
+  clicheDensity: 0,
+  clicheHits: [],
+  numberCount: 0,
+};
+
 const reportRow = (p: Partial<ReportRow>): ReportRow => ({
   id: "g1",
   session_id: "s1",
   report_type: "generation",
   revision: 1,
-  sections,
+  sections: p.report_type === "verification" ? verificationSections : sections,
   char_count: { withSpace: 10, withoutSpace: 8 },
   score: null,
   mandatory_fixes: null,
@@ -591,6 +608,38 @@ describe("runVerify", () => {
     const out = await runVerify(db, "u1", session(), withGen, deps());
     expect(out).toEqual({ kind: "quota_exhausted" });
     expect(mocks.claimStep).not.toHaveBeenCalled();
+  });
+
+  it("성공 뒤 차감과 저장된 리포트 읽기를 함께 시작한다", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mocks.consumeCredit.mockReturnValue(
+      gate.then(() => ({ status: "charged", charged: true })),
+    );
+    mocks.loadReports.mockReturnValue(
+      gate.then(() => [
+        ...withGen,
+        reportRow({
+          id: "v1",
+          report_type: "verification",
+          revision: 1,
+          score: 80,
+          mandatory_fixes: [],
+          created_at: "2026-10-06T00:01:00Z",
+        }),
+      ]),
+    );
+
+    const run = runVerify(db, "u1", session(), withGen, deps());
+    await vi.waitFor(() => {
+      expect(mocks.consumeCredit).toHaveBeenCalledTimes(1);
+      expect(mocks.loadReports).toHaveBeenCalledTimes(1);
+    });
+    release();
+
+    expect(await run).toMatchObject({ kind: "ok" });
   });
 
   it("성공하면 최신 검증 리포트와 차감 여부를 돌려준다", async () => {

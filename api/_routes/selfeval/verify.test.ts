@@ -39,7 +39,21 @@ const ID = "123e4567-e89b-12d3-a456-426614174000";
 const verification = {
   id: "r1",
   revision: 2,
-  sections: { total: 80, items: [], submittable: true },
+  sections: {
+    items: [],
+    total: 80,
+    format: [],
+    mandatoryFixes: [],
+    submittable: true,
+    improvements: [],
+    excluded: [],
+    growthFit: null,
+    charCount: { withSpace: 10, withoutSpace: 8 },
+    sentenceCount: 1,
+    clicheDensity: 0,
+    clicheHits: [],
+    numberCount: 0,
+  },
   score: 80,
   mandatoryFixes: [],
 };
@@ -197,5 +211,41 @@ describe("인증과 메서드", () => {
       code: "INTERNAL_ERROR",
       detail: "자기평가서 검증에 실패했습니다.",
     });
+  });
+});
+
+describe("세션과 리포트 읽기", () => {
+  test("세션 읽기와 리포트 읽기를 함께 시작한다", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    kit.loadSession.mockReturnValue(
+      gate.then(() => ({
+        id: ID,
+        status: "in_progress",
+        current_step: 4,
+        step_state: {},
+      })),
+    );
+    kit.loadReports.mockReturnValue(gate.then(() => []));
+
+    const request = post({ sessionId: ID });
+    await vi.waitFor(() => {
+      expect(kit.loadSession).toHaveBeenCalledTimes(1);
+      expect(kit.loadReports).toHaveBeenCalledTimes(1);
+    });
+    release();
+
+    await request;
+  });
+
+  test("없는 세션은 리포트 읽기가 실패해도 404 이다", async () => {
+    kit.loadSession.mockResolvedValue(null);
+    kit.loadReports.mockRejectedValue(new Error("읽지 않아야 하는 결과"));
+
+    const r = await post({ sessionId: ID });
+
+    expect(r.status).toBe(404);
   });
 });
