@@ -98,7 +98,6 @@ export const routes: Record<string, RouteLoader> = {
   "mentor-apply": () => import("./mentor-apply.js"),
   "mentor-apply-upload-url": () => import("./mentor-apply-upload-url.js"),
   "nice-identity-callback": () => import("./nice-identity-callback.js"),
-  "nice-identity-start": () => import("./nice-identity-start.js"),
   "request-enrollment": () => import("./request-enrollment.js"),
   "reset-password-by-phone": () => import("./reset-password-by-phone.js"),
   "send-phone-code": () => import("./send-phone-code.js"),
