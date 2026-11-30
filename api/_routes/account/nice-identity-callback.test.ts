@@ -1,8 +1,6 @@
 // GET|POST /api/nice-identity-callback 계약 검증.
 // NICE 표준창이 사용자를 돌려보내는 지점이라 응답 모양(상태, Content-Type, Cache-Control, HTML 본문)이 바뀌면 안 된다.
-// 옛 핸들러(api/_routes/nice-identity-callback.ts)와 새 서브앱이 같은 입력에 같은 응답과 같은 DB 호출을 내는지 본다.
 
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createRecorder, type Query } from "../../_lib/adminRoute.testkit.js";
 
@@ -12,7 +10,7 @@ const kit = vi.hoisted(() => ({
   selectError: null as unknown,
   updateError: null as unknown,
   fetchAuthResult: vi.fn(),
-  recorder: null as unknown,
+  recorder: undefined as ReturnType<typeof createRecorder> | undefined,
 }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
@@ -30,7 +28,6 @@ vi.mock("../../_lib/niceIdentity.js", async (importOriginal) => ({
 }));
 
 import { createRootApp } from "../../_lib/hono/root.js";
-import oldHandler from "../nice-identity-callback.js";
 import { niceIdentityCallback } from "./nice-identity-callback.js";
 
 const app = createRootApp().route(
@@ -61,40 +58,6 @@ interface Input {
   json?: Record<string, string>;
 }
 
-async function callOld(input: Input): Promise<Outcome> {
-  const out = { body: "", headers: {} as Record<string, string> };
-  const res = {
-    statusCode: 200,
-    setHeader(key: string, value: string) {
-      out.headers[key.toLowerCase()] = value;
-    },
-    status(code: number) {
-      res.statusCode = code;
-      return res;
-    },
-    json(payload: unknown) {
-      out.headers["content-type"] ??= "application/json; charset=utf-8";
-      out.body = JSON.stringify(payload);
-      return res;
-    },
-    send(payload: string) {
-      out.body = payload;
-      return res;
-    },
-  };
-  const req = {
-    method: input.method ?? "GET",
-    query: input.query ?? {},
-    body: input.form ?? input.json ?? {},
-    headers: {},
-  };
-  await oldHandler(
-    req as unknown as VercelRequest,
-    res as unknown as VercelResponse,
-  );
-  return finish(res.statusCode, out);
-}
-
 async function callNew(input: Input): Promise<Outcome> {
   const search = new URLSearchParams(input.query ?? {}).toString();
   const init: RequestInit = { method: input.method ?? "GET" };
@@ -118,17 +81,20 @@ async function callNew(input: Input): Promise<Outcome> {
   });
 }
 
+function queries(): Query[] {
+  return kit.recorder?.queries ?? [];
+}
+
 function finish(
   status: number,
   out: { body: string; headers: Record<string, string> },
 ): Outcome {
-  const recorder = kit.recorder as ReturnType<typeof createRecorder>;
   return {
     status,
     contentType: out.headers["content-type"] || undefined,
     cacheControl: out.headers["cache-control"] || undefined,
     body: stripScriptComments(out.body),
-    calls: recorder.queries.map(({ table, calls }) => ({ table, calls })),
+    calls: queries().map(({ table, calls }) => ({ table, calls })),
   };
 }
 
@@ -370,15 +336,12 @@ const SCENARIOS: Scenario[] = [
   },
 ];
 
-describe("callback: 옛 핸들러와 같은 응답", () => {
+describe("callback 응답", () => {
   test.each(SCENARIOS)("$name", async (scenario) => {
     scenario.setup?.();
     reset();
-    const before = await callOld(scenario.input);
-    reset();
     const after = await callNew(scenario.input);
 
-    expect(after).toEqual(before);
     expect(after.status).toBe(scenario.status);
     expect(after.contentType).toBe("text/html; charset=utf-8");
     expect(after.cacheControl).toBe("no-store");
@@ -391,11 +354,8 @@ describe("callback: 옛 핸들러와 같은 응답", () => {
   test("NICE_RETURN_URL 도 PUBLIC_SITE_URL 도 없으면 500 JSON", async () => {
     kit.env = {};
     reset();
-    const before = await callOld({ query: OK_QUERY });
-    reset();
     const after = await callNew({ query: OK_QUERY });
 
-    expect(after).toEqual(before);
     expect(after.status).toBe(500);
     expect(JSON.parse(after.body)).toEqual({
       ok: false,
@@ -403,14 +363,101 @@ describe("callback: 옛 핸들러와 같은 응답", () => {
     });
   });
 
-  test("DB 호출이 같다(조회 컬럼, 조건부 갱신, 만료 표시)", async () => {
+  test("성공 HTML 본문", async () => {
+    const after = await callNew({ query: OK_QUERY });
+
+    expect(after.body).toMatchInlineSnapshot(`
+      "<!doctype html>
+      <meta charset="utf-8">
+      <title>본인확인</title>
+      <body style="font:14px/1.6 system-ui,sans-serif;padding:24px;text-align:center">
+      <p>본인확인 결과를 처리하고 있습니다…</p>
+      <script>
+      (function () {
+        var payload = {"type":"nice-identity","ok":true,"verify":"success","rid":"WEreq1","is_under14":"false","age":46,"mobile":"01012345678"};
+        var origin = "https://example.test";
+        try {
+          localStorage.setItem(
+            'winning:nice-identity',
+            JSON.stringify({ at: Date.now(), payload: payload })
+          );
+        } catch (e) {}
+
+        try {
+          if (window.opener && !window.opener.closed) {
+            window.opener.postMessage(payload, origin);
+            window.close();
+            return;
+          }
+        } catch (e) {}
+        location.replace("https://example.test/signup?ok=true&verify=success&rid=WEreq1&is_under14=false&age=46&mobile=01012345678");
+      })();
+      </script>
+      </body>"
+    `);
+  });
+
+  test("성공하면 pending 행만 verified 로 바꾼다", async () => {
+    await callNew({ query: OK_QUERY });
+    const [select, update] = queries();
+
+    expect(select?.calls[0]).toEqual({
+      method: "select",
+      args: ["id, status, purpose, transaction_id, expires_at"],
+    });
+    expect(select?.calls[1]).toEqual({
+      method: "eq",
+      args: ["request_id", "WEreq1"],
+    });
+    expect(update?.calls[0]?.args[0]).toMatchObject({
+      status: "verified",
+      web_transaction_id: "wtx-1",
+      mobile: "010-1234-5678",
+      birth_date: "1980-01-01",
+      is_under14: false,
+      verified_at: "2026-11-30T00:00:00.000Z",
+    });
+    expect(update?.calls.slice(1)).toEqual([
+      { method: "eq", args: ["id", "row-1"] },
+      { method: "eq", args: ["status", "pending"] },
+    ]);
+  });
+
+  test("만료된 요청은 pending 일 때만 expired 로 바꾼다", async () => {
+    kit.row = { ...PENDING_ROW, expires_at: "2026-11-29T00:00:00.000Z" };
     reset();
     await callNew({ query: OK_QUERY });
-    const recorder = kit.recorder as ReturnType<typeof createRecorder>;
 
-    expect(recorder.queries.map((query) => query.table)).toEqual([
-      "identity_verifications",
-      "identity_verifications",
+    expect(queries()[1]?.calls).toEqual([
+      { method: "update", args: [{ status: "expired" }] },
+      { method: "eq", args: ["id", "row-1"] },
+      { method: "eq", args: ["status", "pending"] },
     ]);
+    expect(kit.fetchAuthResult).not.toHaveBeenCalled();
+  });
+
+  test("NICE 조회가 실패하면 failed 와 오류 문구(500자까지)를 남긴다", async () => {
+    kit.fetchAuthResult.mockRejectedValue(new Error("x".repeat(600)));
+    await callNew({ query: OK_QUERY });
+
+    expect(queries()[1]?.calls[0]).toEqual({
+      method: "update",
+      args: [
+        {
+          status: "failed",
+          web_transaction_id: "wtx-1",
+          error_message: "x".repeat(500),
+        },
+      ],
+    });
+  });
+
+  test("GET, POST 외 메서드는 405", async () => {
+    const response = await app.request("/api/nice-identity-callback", {
+      method: "PUT",
+    });
+
+    expect(response.status).toBe(405);
+    expect(response.headers.get("allow")).toBe("GET, HEAD, POST");
   });
 });

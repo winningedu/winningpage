@@ -38,6 +38,7 @@ import {
   type niceIdentityStartResponseSchema,
 } from "../../../shared/account/nice-identity-start.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+import { errorMessage, readErrorProp } from "../../_lib/account/niceError.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";
@@ -78,19 +79,6 @@ function buildReturnUrl(requestNo: string) {
   return built;
 }
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "";
-}
-
-function hasNiceResultCode(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "niceResultCode" in error &&
-    Boolean(error.niceResultCode)
-  );
-}
-
 /**
  * 설정 오류 / NICE가 거절 / NICE에 닿지 못함을 구분한다. 앞의 둘은
  * 재시도해도 그대로라 "잠시 후 다시"라고 안내하면 안 된다.
@@ -103,7 +91,7 @@ function startFailure(error: unknown) {
       NICE_IDENTITY_START_CODE.SERVER_MISCONFIGURED,
     );
   }
-  if (hasNiceResultCode(error)) {
+  if (readErrorProp(error, "niceResultCode")) {
     return new ProblemError(
       500,
       NICE_IDENTITY_START_MESSAGE.CONTACT,
