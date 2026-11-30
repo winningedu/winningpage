@@ -40,13 +40,18 @@ export type DiagnosisSubmitResult =
     };
 
 /** q15 cascade state: display names picked on each step. */
-export interface AdmissionCascadeValue {
-  readonly university?: string;
-  readonly department?: string;
-  readonly admissionType?: string;
-  readonly detailType?: string;
-  readonly subjectReflection?: string;
-}
+export type AdmissionCascadeValue = Readonly<
+  Partial<
+    Record<
+      | "university"
+      | "department"
+      | "admissionType"
+      | "detailType"
+      | "subjectReflection",
+      string
+    >
+  >
+>;
 
 export type AdmissionTargetResult =
   | { ok: true; target: AdmissionTarget }
