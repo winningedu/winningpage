@@ -3,24 +3,23 @@
 // 한도 검사(checkSendLimits)는 DB 밖 협력자라 "쿨타임" 429로 바꿔 끼우고,
 // 번호 중복 검사를 통과했는지(429) 걸렸는지(409)로 판정한다.
 
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
-  callHandler,
   createFakeDb,
   createFakeSupabase,
   type FakeDb,
-} from "../_lib/fakeSupabase.testkit.js";
+} from "../../_lib/fakeSupabase.testkit.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 
-vi.mock("../_lib/supabaseAdmin.js", () => ({
+vi.mock("../../_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-vi.mock("../_lib/phoneCode.js", async (importActual) => ({
-  ...(await importActual<typeof import("../_lib/phoneCode.js")>()),
+vi.mock("../../_lib/phoneCode.js", async (importActual) => ({
+  ...(await importActual<typeof import("../../_lib/phoneCode.js")>()),
   checkSendLimits: async () => ({
     allowed: false,
     reason: "cooldown",
@@ -28,7 +27,10 @@ vi.mock("../_lib/phoneCode.js", async (importActual) => ({
   }),
 }));
 
-import handler from "./send-phone-code.js";
+import { createRootApp } from "../../_lib/hono/root.js";
+import { sendPhoneCode } from "./send-phone-code.js";
+
+const app = createRootApp().route("/api/send-phone-code", sendPhoneCode);
 
 const TENANT_A = "tenant-a";
 const TENANT_B = "tenant-b";
@@ -37,6 +39,8 @@ const CATCH_ALL = "tenant-etc";
 let db: FakeDb;
 
 beforeEach(() => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
   process.env.SITE = "schoolmentor";
   db = createFakeDb({
     tables: {
@@ -64,23 +68,31 @@ beforeEach(() => {
   state.db = createFakeSupabase(db);
 });
 
-const send = (
+const send = async (
   body: Record<string, unknown>,
   headers: Record<string, string> = { "x-forwarded-for": "1.1.1.1" },
-) =>
-  callHandler(handler as never, { phone: "010-1234-5678", ...body }, headers);
+) => {
+  const response = await app.request("/api/send-phone-code", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify({ phone: "010-1234-5678", ...body }),
+  });
+  return { status: response.status, body: await response.json() };
+};
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("send-phone-code 기관별 중복", () => {
   test("tenant 정보가 없으면(위닝) 전체에서 번호를 본다", async () => {
     const res = await send({ purpose: "signup" });
     expect(res.status).toBe(409);
-    expect(res.body).toMatchObject({ reason: "phone_taken" });
+    expect(res.body).toMatchObject({ code: "phone_taken" });
   });
 
   test("같은 기관 코드면 중복으로 막는다", async () => {
     const res = await send({ purpose: "signup", tenant_code: "AAAA" });
     expect(res.status).toBe(409);
-    expect(res.body).toMatchObject({ reason: "phone_taken" });
+    expect(res.body).toMatchObject({ code: "phone_taken" });
     expect(db.rpcCalls[0]).toEqual({
       name: "fn_signup_tenant_lookup",
       args: { p_code: "AAAA", p_ip: "1.1.1.1" },
@@ -96,7 +108,7 @@ describe("send-phone-code 기관별 중복", () => {
   test("모르는 소속코드는 400 tenant_not_found 이고 번호 조회까지 가지 않는다", async () => {
     const res = await send({ purpose: "signup", tenant_code: "ZZZZ" });
     expect(res.status).toBe(400);
-    expect(res.body).toMatchObject({ reason: "tenant_not_found" });
+    expect(res.body).toMatchObject({ code: "tenant_not_found" });
   });
 
   test("catch_all 이면 기타 소속 기관 안에서만 중복을 본다", async () => {
@@ -125,7 +137,7 @@ describe("send-phone-code 기관별 중복", () => {
     };
     const res = await send({ purpose: "signup", tenant_code: "AAAA" });
     expect(res.status).toBe(429);
-    expect(res.body).toMatchObject({ reason: "tenant_code_attempts_exceeded" });
+    expect(res.body).toMatchObject({ code: "tenant_code_attempts_exceeded" });
   });
 
   test("위닝 사이트는 tenant_code 와 catch_all 을 무시하고 전체에서 본다", async () => {
@@ -143,7 +155,7 @@ describe("send-phone-code 기관별 중복", () => {
   test("클라이언트 IP 를 알 수 없으면 400 이고 아무것도 조회하지 않는다", async () => {
     const res = await send({ purpose: "signup", tenant_code: "AAAA" }, {});
     expect(res.status).toBe(400);
-    expect(res.body).toMatchObject({ reason: "client_ip_missing" });
+    expect(res.body).toMatchObject({ code: "client_ip_missing" });
     expect(db.rpcCalls).toHaveLength(0);
   });
 });
