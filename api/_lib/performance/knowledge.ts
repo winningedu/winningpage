@@ -38,27 +38,136 @@
 // `source:'none'`이며, 이때 프롬프트에는 원문 그대로 `관련 위닝DB 항목 없음`이 들어간다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "../../../src/types/database.types.js";
 import type { AiTrace } from "../ai/telemetry/trace.js";
 import { createSupabaseAdmin } from "../supabaseAdmin.js";
 import { embedText } from "./embeddings.js";
 import { buildKnowledgeKeywordQuery } from "./knowledgeKeywords.js";
 import { NO_KNOWLEDGE_TEXT, NO_STUDENT_HISTORY_TEXT } from "./prompts.js";
 
-/** 위닝DB 지식 항목 행 — 이 파일이 실제로 읽는 필드만 담은 최소 형태. */
-export type KnowledgeRow = {
-  id?: string;
-  knowledge_type?: string;
+interface KnowledgeQueryInput {
+  grade?: string | undefined;
+  subject?: string | undefined;
+  career?: string | undefined;
+  selectedTopic?: string | undefined;
+  assessmentInfo?: string | undefined;
+}
+
+interface DynamicKnowledgeOptions {
+  supabase?: SupabaseClient;
   grade?: string;
   subject?: string;
-  career_field?: string;
-  title?: string;
-  content?: string;
-  source?: string;
-  source_link?: string;
-  memo?: string;
+  career?: string;
+  selectedTopic?: string;
+  assessmentInfo?: string;
+  purpose?: "topic" | "resource";
+  maxItems?: number;
+  maxChars?: number;
+  includeOtherSubjects?: boolean;
+  /** 계기판 기록 객체(선택). 검색 동작에는 영향이 없다. */
+  telemetry?: AiTrace;
+}
+
+interface DynamicKnowledge {
+  text: string;
+  source: "hybrid" | "vector" | "keyword" | "none";
+  hitCount: number;
+  injectedChars: number;
+  degraded: boolean;
+  rows: KnowledgeRow[];
+}
+
+interface SearchTraceMeta {
+  rawHits: number | null;
+  topScore: number | null;
+  embedMs: number | null;
+  status: "ok" | "error";
+  errorMessage?: string | null;
+}
+
+interface StudentSessionsOptions {
+  supabase?: SupabaseClient;
+  profileId?: string;
+  grade?: string;
+  subject?: string;
+  career?: string;
+  selectedTopic?: string;
+  assessmentInfo?: string;
+  matchCount?: number;
+  matchThreshold?: number;
+  /** 계기판 기록 객체(선택). 검색 동작에는 영향이 없다. */
+  telemetry?: AiTrace;
+}
+
+/** 위닝DB 지식 항목 행 — 이 파일이 실제로 읽는 필드만 담은 최소 형태. */
+export type KnowledgeRow = Partial<
+  Pick<
+    Database["public"]["Functions"]["match_winning_suhaeng_hybrid"]["Returns"][number],
+    | "id"
+    | "knowledge_type"
+    | "grade"
+    | "subject"
+    | "career_field"
+    | "title"
+    | "content"
+    | "source"
+    | "source_link"
+    | "memo"
+    | "similarity"
+  >
+> & {
   created_at?: string;
-  similarity?: number;
 };
+
+/** `loadByVectorSearch`/`loadByLegacyKeywordSearch`가 공유하는 검색 조건. */
+interface KnowledgeSearchArgs {
+  grade?: string;
+  subject?: string;
+  career?: string;
+  selectedTopic?: string;
+  assessmentInfo?: string;
+  knowledgeType: string;
+  maxItems: number;
+  maxChars: number;
+  includeOtherSubjects?: boolean;
+}
+
+interface KnowledgeSearchOutcome {
+  text: string;
+  hitCount: number;
+  rows: KnowledgeRow[];
+  /** 계기판용: 검색이 돌려준 원 행 수(패킹 전). */
+  rawHits: number;
+  /** 계기판용: 첫 행의 유사도. 키워드 검색은 null. */
+  topScore: number | null;
+  /** 계기판용: 질의 임베딩에 걸린 시간(ms). 키워드 검색은 null. */
+  embedMs: number | null;
+}
+
+/** 질의 임베딩과 그 소요 시간. 하이브리드와 벡터 경로가 한 번 만든 값을 같이 쓴다. */
+interface QueryEmbedding {
+  embedding: number[];
+  embedMs: number;
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// 학생 과거 수행 RAG (원문 `api/_lib/reports.js:162-238`)
+// ─────────────────────────────────────────────────────────────────────
+// 검색 대상이 `assessment_reports`(리포트 4종 각각 임베딩) → `performance_session_vectors`
+// (세션 1건 = 벡터 1개)로 바뀌었다. 외부는 상위 4건이 전부 같은 주제의 리포트 4종으로
+// 채워질 수 있었다(sql/54_performance_app.sql (5) 「이식하지 않는 것」).
+//
+// **소유자 격리는 RPC가 3중으로 한다** — `filter_profile_id` NOT NULL 검사(누락 시 예외),
+// `auth.uid()` 일치 검사, where 절 + SECURITY INVOKER RLS. 호출부의 유일한 책임은
+// **정확한 `profileId`를 넘기는 것**이다.
+
+/** 학생 과거 수행 세션 벡터 행 — 이 파일이 실제로 읽는 필드만 담은 최소 형태. */
+type StudentSessionRow = Partial<
+  Pick<
+    Database["public"]["Functions"]["match_student_performance_sessions"]["Returns"][number],
+    "subject" | "topic_title" | "career_goal" | "summary_text" | "similarity"
+  >
+>;
 
 /** 지식베이스 테이블. `api/_routes/performance/admin-embed.js`의 상수와 같은 값이다. */
 const KNOWLEDGE_TABLE = "winning_assessment_knowledge_items";
@@ -396,31 +505,6 @@ export function resolveFilterSubject({
   return normalizeSubject(subject) || null;
 }
 
-/** `loadByVectorSearch`/`loadByLegacyKeywordSearch`가 공유하는 검색 조건. */
-type KnowledgeSearchArgs = {
-  grade?: string;
-  subject?: string;
-  career?: string;
-  selectedTopic?: string;
-  assessmentInfo?: string;
-  knowledgeType: string;
-  maxItems: number;
-  maxChars: number;
-  includeOtherSubjects?: boolean;
-};
-
-type KnowledgeSearchResult = {
-  text: string;
-  hitCount: number;
-  rows: KnowledgeRow[];
-  /** 계기판용: 검색이 돌려준 원 행 수(패킹 전). */
-  rawHits: number;
-  /** 계기판용: 첫 행의 유사도. 키워드 검색은 null. */
-  topScore: number | null;
-  /** 계기판용: 질의 임베딩에 걸린 시간(ms). 키워드 검색은 null. */
-  embedMs: number | null;
-};
-
 /**
  * 벡터 검색 질의문. 6줄과 안내문 **2500자** 절단은 문자 단위 원문이다(§12.3).
  * 학생 요청 경로와 관리자 검색 테스트가 같은 문자열을 쓰도록 순수 함수로 둔다.
@@ -431,13 +515,7 @@ export function buildKnowledgeQueryText({
   career,
   selectedTopic,
   assessmentInfo,
-}: {
-  grade?: string | undefined;
-  subject?: string | undefined;
-  career?: string | undefined;
-  selectedTopic?: string | undefined;
-  assessmentInfo?: string | undefined;
-}): string {
+}: KnowledgeQueryInput): string {
   return [
     `학년: ${grade || ""}`,
     `현재 과목: ${subject || ""}`,
@@ -468,9 +546,6 @@ export function buildKnowledgeKeywordQueryFor({
     selectedTopic,
   });
 }
-
-/** 질의 임베딩과 그 소요 시간. 하이브리드와 벡터 경로가 한 번 만든 값을 같이 쓴다. */
-type QueryEmbedding = { embedding: number[]; embedMs: number };
 
 /**
  * 질의문 임베딩. 질의문 6줄과 안내문 **2500자** 절단은 문자 단위 원문이다(§12.3).
@@ -514,7 +589,7 @@ function packSearchRows(
   data: KnowledgeRow[] | null,
   { knowledgeType, maxItems, maxChars }: KnowledgeSearchArgs,
   embedMs: number,
-): KnowledgeSearchResult {
+): KnowledgeSearchOutcome {
   const all = data || [];
   const rows = all.slice(0, maxItems);
   const rawHits = all.length;
@@ -549,7 +624,7 @@ async function loadByHybridSearch(
   db: SupabaseClient,
   args: KnowledgeSearchArgs,
   query: QueryEmbedding,
-): Promise<KnowledgeSearchResult> {
+): Promise<KnowledgeSearchOutcome> {
   const { data, error } = await db.rpc("match_winning_suhaeng_hybrid", {
     query_embedding: query.embedding,
     query_keywords: buildKnowledgeKeywordQueryFor(args),
@@ -568,7 +643,7 @@ async function loadByVectorSearch(
   db: SupabaseClient,
   args: KnowledgeSearchArgs,
   query: QueryEmbedding,
-): Promise<KnowledgeSearchResult> {
+): Promise<KnowledgeSearchOutcome> {
   const { data, error } = await db.rpc("match_winning_suhaeng_all_subjects", {
     query_embedding: query.embedding,
     ...knowledgeRpcFilterArgs(args),
@@ -606,7 +681,7 @@ async function loadByLegacyKeywordSearch(
     maxChars,
     includeOtherSubjects,
   }: KnowledgeSearchArgs,
-): Promise<KnowledgeSearchResult> {
+): Promise<KnowledgeSearchOutcome> {
   const normalizedSubject = normalizeSubject(subject);
   const gradeCandidates = getGradeCandidates(grade);
   const subjectParts = String(subject || "")
@@ -734,27 +809,7 @@ export async function loadDynamicAssessmentKnowledge({
   maxChars = TOPIC_MAX_CHARS,
   includeOtherSubjects = true,
   telemetry,
-}: {
-  supabase?: SupabaseClient;
-  grade?: string;
-  subject?: string;
-  career?: string;
-  selectedTopic?: string;
-  assessmentInfo?: string;
-  purpose?: "topic" | "resource";
-  maxItems?: number;
-  maxChars?: number;
-  includeOtherSubjects?: boolean;
-  /** 계기판 기록 객체(선택). 검색 동작에는 영향이 없다. */
-  telemetry?: AiTrace;
-} = {}): Promise<{
-  text: string;
-  source: "hybrid" | "vector" | "keyword" | "none";
-  hitCount: number;
-  injectedChars: number;
-  degraded: boolean;
-  rows: KnowledgeRow[];
-}> {
+}: DynamicKnowledgeOptions = {}): Promise<DynamicKnowledge> {
   const startedAt = Date.now();
   const db = supabase || createSupabaseAdmin();
   const knowledgeType =
@@ -773,23 +828,7 @@ export async function loadDynamicAssessmentKnowledge({
   };
 
   // 세 반환 지점을 한 곳으로 모아 반환 직전에 한 번만 기록한다.
-  const finish = (
-    result: {
-      text: string;
-      source: "hybrid" | "vector" | "keyword" | "none";
-      hitCount: number;
-      injectedChars: number;
-      degraded: boolean;
-      rows: KnowledgeRow[];
-    },
-    meta: {
-      rawHits: number | null;
-      topScore: number | null;
-      embedMs: number | null;
-      status: "ok" | "error";
-      errorMessage?: string | null;
-    },
-  ) => {
+  const finish = (result: DynamicKnowledge, meta: SearchTraceMeta) => {
     try {
       telemetry?.recordSearch({
         kind: "knowledge",
@@ -819,7 +858,7 @@ export async function loadDynamicAssessmentKnowledge({
 
   // 검색 결과 하나를 반환값으로 바꾼다. 행이 없으면 NO_KNOWLEDGE_TEXT 와 source none 이다.
   const finishSearch = (
-    search: KnowledgeSearchResult,
+    search: KnowledgeSearchOutcome,
     source: "hybrid" | "vector",
     degraded: boolean,
   ) =>
@@ -937,26 +976,6 @@ export async function loadDynamicAssessmentKnowledge({
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────
-// 학생 과거 수행 RAG (원문 `api/_lib/reports.js:162-238`)
-// ─────────────────────────────────────────────────────────────────────
-// 검색 대상이 `assessment_reports`(리포트 4종 각각 임베딩) → `performance_session_vectors`
-// (세션 1건 = 벡터 1개)로 바뀌었다. 외부는 상위 4건이 전부 같은 주제의 리포트 4종으로
-// 채워질 수 있었다(sql/54_performance_app.sql (5) 「이식하지 않는 것」).
-//
-// **소유자 격리는 RPC가 3중으로 한다** — `filter_profile_id` NOT NULL 검사(누락 시 예외),
-// `auth.uid()` 일치 검사, where 절 + SECURITY INVOKER RLS. 호출부의 유일한 책임은
-// **정확한 `profileId`를 넘기는 것**이다.
-
-/** 학생 과거 수행 세션 벡터 행 — 이 파일이 실제로 읽는 필드만 담은 최소 형태. */
-type StudentSessionRow = {
-  subject?: string;
-  topic_title?: string;
-  career_goal?: string;
-  summary_text?: string;
-  similarity?: number;
-};
-
 /** 요약 압축. 원문 `reports.js:4-7`. */
 function compactText(text: unknown, max = 1200): string {
   const value = String(text || "")
@@ -988,19 +1007,7 @@ export async function loadRelevantStudentSessions({
   matchCount = 8,
   matchThreshold = STUDENT_HISTORY_MATCH_THRESHOLD,
   telemetry,
-}: {
-  supabase?: SupabaseClient;
-  profileId?: string;
-  grade?: string;
-  subject?: string;
-  career?: string;
-  selectedTopic?: string;
-  assessmentInfo?: string;
-  matchCount?: number;
-  matchThreshold?: number;
-  /** 계기판 기록 객체(선택). 검색 동작에는 영향이 없다. */
-  telemetry?: AiTrace;
-} = {}): Promise<StudentSessionRow[]> {
+}: StudentSessionsOptions = {}): Promise<StudentSessionRow[]> {
   if (!profileId) {
     throw new Error(
       "loadRelevantStudentSessions: profileId가 필요합니다(소유자 격리 필수).",
@@ -1011,13 +1018,7 @@ export async function loadRelevantStudentSessions({
   const startedAt = Date.now();
 
   // 성공과 실패 어느 쪽이든 반환 직전에 한 번 기록한다. 기록 예외는 삼킨다.
-  const record = (meta: {
-    rawHits: number | null;
-    topScore: number | null;
-    embedMs: number | null;
-    status: "ok" | "error";
-    errorMessage?: string | null;
-  }) => {
+  const record = (meta: SearchTraceMeta) => {
     try {
       telemetry?.recordSearch({
         kind: "student_history",

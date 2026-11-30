@@ -34,12 +34,12 @@ import type { ReactNode } from "react";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Message, MessageContent } from "@/components/ui/message";
 
-type UserMessageProps = {
+interface UserMessageProps {
   /** 말풍선 본문. 여러 줄 문자열을 그대로 넘기면 `whitespace-pre-line`이 줄바꿈을 보존한다. */
   children?: ReactNode;
   /** 루트에 추가할 클래스. */
   className?: string;
-};
+}
 
 export default function UserMessage({
   children,

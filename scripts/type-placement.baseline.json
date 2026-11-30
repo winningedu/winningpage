@@ -580,44 +580,6 @@
   "api/_lib/pdf/report.ts": {
     "lateTypeDecl": 4
   },
-  "api/_lib/performance/embeddings.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "api/_lib/performance/guide-structure.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 2
-  },
-  "api/_lib/performance/instantEmbed.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "api/_lib/performance/knowledge.ts": {
-    "handContractType": 3,
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 5,
-    "longInlineObjectType": 7
-  },
-  "api/_lib/performance/knowledgeKeywords.ts": {
-    "longInlineObjectType": 1
-  },
-  "api/_lib/performance/prompts.ts": {
-    "longInlineObjectType": 4
-  },
-  "api/_lib/performance/session-vectors.ts": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 2,
-    "longInlineObjectType": 1
-  },
-  "api/_lib/performance/submission-chars.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "api/_lib/performance/submission-schema.ts": {
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 4
-  },
   "api/_lib/phoneCode.ts": {
     "handContractType": 1,
     "lateTypeDecl": 1,
@@ -786,58 +748,6 @@
     "objectTypeAlias": 1,
     "longInlineObjectType": 1
   },
-  "api/_routes/performance/admin-embed.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "longInlineObjectType": 1
-  },
-  "api/_routes/performance/analyze-guide.ts": {
-    "handContractType": 2,
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 3
-  },
-  "api/_routes/performance/bootstrap.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "api/_routes/performance/design-report.ts": {
-    "handContractType": 3,
-    "lateTypeDecl": 5,
-    "objectTypeAlias": 4
-  },
-  "api/_routes/performance/evaluate.ts": {
-    "handContractType": 2,
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 2,
-    "longInlineObjectType": 1
-  },
-  "api/_routes/performance/finalize.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "api/_routes/performance/recommend-topics.ts": {
-    "handContractType": 2,
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 2
-  },
-  "api/_routes/performance/reports.ts": {
-    "handContractType": 4,
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 4
-  },
-  "api/_routes/performance/session.ts": {
-    "handContractType": 2,
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 3
-  },
-  "api/_routes/performance/submission.ts": {
-    "handContractType": 2,
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 2
-  },
   "api/_routes/request-enrollment.ts": {
     "handContractType": 1,
     "objectTypeAlias": 1
@@ -918,39 +828,6 @@
   },
   "shared/goal/workbooks.ts": {
     "lateTypeDecl": 5
-  },
-  "shared/performance/admin-embed.ts": {
-    "lateTypeDecl": 1
-  },
-  "shared/performance/analyze-guide.ts": {
-    "lateTypeDecl": 1
-  },
-  "shared/performance/design-report.ts": {
-    "lateTypeDecl": 1
-  },
-  "shared/performance/discard-attachment.ts": {
-    "lateTypeDecl": 1
-  },
-  "shared/performance/evaluate.ts": {
-    "lateTypeDecl": 1
-  },
-  "shared/performance/finalize.ts": {
-    "lateTypeDecl": 1
-  },
-  "shared/performance/recommend-topics.ts": {
-    "lateTypeDecl": 1
-  },
-  "shared/performance/reports.ts": {
-    "lateTypeDecl": 1
-  },
-  "shared/performance/session.ts": {
-    "lateTypeDecl": 1
-  },
-  "shared/performance/submission.ts": {
-    "lateTypeDecl": 1
-  },
-  "shared/performance/upload-url.ts": {
-    "lateTypeDecl": 1
   },
   "src/components/Chip.tsx": {
     "lateTypeDecl": 1,
@@ -2081,112 +1958,6 @@
     "lateTypeDecl": 2,
     "objectTypeAlias": 5
   },
-  "src/components/performance/PerformanceSidebar.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/performance/chat/AiAvatar.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/performance/chat/AiMessage.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/performance/chat/ChatTimeline.tsx": {
-    "handContractType": 1,
-    "objectTypeAlias": 3
-  },
-  "src/components/performance/chat/InlineCard.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/performance/chat/UserMessage.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/performance/deriveStepStates.ts": {
-    "handContractType": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/performance/quota/QuotaExhaustedCard.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/performance/report/PerformanceReportSurface.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/performance/report/ReportModalShell.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/performance/report/SectionedReportView.tsx": {
-    "lateTypeDecl": 1,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 2
-  },
-  "src/components/performance/reports/ArtifactChip.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/performance/reports/SavedReportCard.tsx": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 2
-  },
-  "src/components/performance/resume/ResumeChoiceCard.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/components/performance/step1/BasicInfoForm.tsx": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 3
-  },
-  "src/components/performance/step2/GuideUploadCard.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/components/performance/step2/ManualInfoForm.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/performance/step2/PhotoAddTile.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/performance/step2/PhotoThumb.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/performance/step3/MetaTag.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/performance/step3/TopicCard.tsx": {
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 2
-  },
-  "src/components/performance/step3/TopicCardList.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/performance/step3/TopicDetailModal.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/performance/step4/DesignReportModal.tsx": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 3
-  },
-  "src/components/performance/step5/CharCounter.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/performance/step5/EvaluationBranchActions.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 1
-  },
-  "src/components/performance/step5/EvaluationReportModal.tsx": {
-    "lateTypeDecl": 2,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 2
-  },
-  "src/components/performance/step5/SubmissionForm.tsx": {
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 3,
-    "longInlineObjectType": 1
-  },
-  "src/components/performance/step5/useDebouncedAutosave.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
   "src/components/premium/PremiumAcceptanceMarquee.tsx": {
     "objectTypeAlias": 1
   },
@@ -2823,27 +2594,6 @@
     "lateTypeDecl": 1,
     "objectTypeAlias": 1
   },
-  "src/lib/performance/apiClient.ts": {
-    "lateTypeDecl": 1,
-    "sharedTypeOutsideTypesFile": 1
-  },
-  "src/lib/performance/designReport.ts": {
-    "longInlineObjectType": 1
-  },
-  "src/lib/performance/evaluation.ts": {
-    "longInlineObjectType": 2
-  },
-  "src/lib/performance/guideImage.ts": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/lib/performance/submission.ts": {
-    "lateTypeDecl": 1,
-    "longInlineObjectType": 2
-  },
-  "src/lib/performance/topics.ts": {
-    "longInlineObjectType": 1
-  },
   "src/lib/phoneVerification.ts": {
     "lateTypeDecl": 2
   },
@@ -3252,16 +3002,6 @@
   },
   "src/pages/paymentSuccessCopy.ts": {
     "handContractType": 1
-  },
-  "src/pages/performance/PerformanceChatPage.tsx": {
-    "lateTypeDecl": 9,
-    "objectTypeAlias": 7
-  },
-  "src/pages/performance/PerformanceReportsPage.tsx": {
-    "handContractType": 1,
-    "lateTypeDecl": 9,
-    "objectTypeAlias": 6,
-    "longInlineObjectType": 1
   },
   "src/pages/pricing/PricingSelling.tsx": {
     "objectTypeAlias": 3

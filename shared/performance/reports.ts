@@ -3,6 +3,9 @@
 
 import { z } from "zod";
 
+/** 브라우저가 보내는 모양. */
+export type ReportsQueryInput = z.input<typeof reportsQuery>;
+
 // ---------------------------------------------------------------------------
 // 요청
 // ---------------------------------------------------------------------------
@@ -26,9 +29,6 @@ export const reportsQuery = z.object({
     .optional(),
   limit: z.string().optional(),
 });
-
-/** 브라우저가 보내는 모양. */
-export type ReportsQueryInput = z.input<typeof reportsQuery>;
 
 // ---------------------------------------------------------------------------
 // 응답

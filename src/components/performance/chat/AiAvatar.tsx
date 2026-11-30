@@ -11,9 +11,9 @@
 // 옆의 발신자 라벨("위닝 수행평가 서포터")이 이름을 대신하므로 `aria-hidden`을 건다.
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-type AiAvatarProps = {
+interface AiAvatarProps {
   className?: string;
-};
+}
 
 export default function AiAvatar({ className = "" }: AiAvatarProps) {
   return (

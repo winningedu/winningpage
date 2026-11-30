@@ -1,13 +1,83 @@
 import { Loader2 } from "lucide-react";
 import type { ChangeEvent, FormEvent } from "react";
 import { memo, useCallback, useId, useMemo, useRef } from "react";
+import type { z } from "zod";
 import {
   checkFieldsMinLength,
   countFieldChars,
   SUBMISSION_MIN_CHARS,
 } from "@/lib/performance/submission";
+import type { submissionSchemaSchema } from "../../../../shared/performance/submission.js";
 import CharCounter from "./CharCounter";
 import { useDebouncedAutosave } from "./useDebouncedAutosave";
+
+interface SubmissionFieldProps {
+  field: SubmissionField;
+  value: string;
+  onChange: (key: string, value: string) => void;
+  idPrefix: string;
+  readOnly?: boolean;
+}
+
+// QA 행280 — 원래 QA 행281 접수(`중간 저장`이 카드 맨 아래에만 있어 문항형 20필드에서는
+// 스크롤해야 보였다)로 카드 제목 옆에 버튼을 하나 더 뒀었는데, 이번 결정(디자이너 9/4
+// 댓글 + 사용자 확정)으로 수동 버튼 2개(제목 옆·하단 버튼 행)를 전부 없애고 자동 저장으로
+// 바꿨다. 저장이 실제로 대상하는 값은 여전히 **이 폼의 필드 값뿐**이다(`handleSaveDraft`가
+// `fields`를 그대로 `saveSubmission({mode:'draft'})`에 넘긴다 — `PerformanceChatPage.tsx`).
+// 버튼이 있던 카드 제목 옆 자리에는 이제 저장 상태 텍스트(저장 중…/자동 저장됨 HH:MM/
+// 저장 실패 — 다시 시도)만 남는다 — 가시성 문제(스크롤해야 보였다는 원 접수)가 애초에
+// "손으로 눌러야 할 버튼이 안 보인다"는 문제였는데, 자동 저장은 누를 버튼 자체가
+// 없어지므로 그 문제가 구조적으로 사라진다(실패 시 재시도만 예외적으로 누를 수 있다).
+
+type SubmissionField = Pick<ContractField, "key" | "label"> &
+  Partial<Pick<ContractField, "helper" | "example" | "required">>;
+
+export type SubmissionSchema = Partial<
+  Pick<z.output<typeof submissionSchemaSchema>, "type" | "label" | "notice">
+> & { fields?: SubmissionField[] };
+
+type ContractField = z.output<typeof submissionSchemaSchema>["fields"][number];
+
+export type SubmissionFieldValues = Record<string, string>;
+
+interface SubmissionFormProps {
+  /** **서버가 내려준 값 그대로**(`GET /api/performance/submission`의 `schema`). 화면이
+   * 판정하거나 보정하지 않는다. */
+  schema?: SubmissionSchema | null;
+  /** 필드 키 → 작성 값. 호출부가 소유한다(제출 실패·재평가 복원에서 같은 값을 다시 쓰기
+   * 때문이다). */
+  value?: SubmissionFieldValues;
+  /** 값 전체를 새 객체로 돌려준다. */
+  onChange?: (next: SubmissionFieldValues) => void;
+  /** 자동 저장(QA 행280). `useDebouncedAutosave`가 입력이 멈춘 뒤 이 함수를 부른다 —
+   * 더는 버튼 클릭으로 직접 불리지 않는다(실패 상태의 수동 "다시 시도"만 예외). 실패하면
+   * 반드시 reject해야 한다(`PerformanceChatPage.handleSaveDraft` 주석). */
+  onSaveDraft?: (fields: SubmissionFieldValues) => Promise<unknown>;
+  /** `제출하고 평가 리포트 받기`. **클라이언트 게이트를 통과한 경우에만 호출된다**
+   * (서버 검증은 그대로 살아 있다). */
+  onSubmit?: (fields: SubmissionFieldValues) => void;
+  /** 확정 주제. §5.14 `주제*` 칸의 prefill 표시값이고 **제출 필드가 아니다** — 확정 주제는
+   * `performance_sessions.selected_topic_id`가 들고 있어 서버가 직접 읽는다(§8.3). 그래서
+   * 읽기 전용이고 `fields`에 실리지 않는다. */
+  topicTitle?: string | null;
+  /** 자동 저장 진행 중(§6.1 상태 `saving`). */
+  saving?: boolean;
+  /** 제출 진행 중(§6.1 상태 `submitting`). */
+  submitting?: boolean;
+  /** **자동 저장(draft) 실패** 문구(서버가 준 한국어 문구 그대로). 카드 제목 옆 상태
+   * 텍스트(`저장 실패 — 다시 시도`)와 이 값 자체를 알리는 하단 문구를 함께 켠다. 제출
+   * 실패는 여기 실리지 않는다 — 아래 `submitError` 참고(그리핑 원인: 예전엔 두 실패가
+   * 한 상태를 같이 썼는데, 게이트 실패(`SUBMISSION_TOO_SHORT` 등)로 초안은 이미 저장된
+   * 채 제출만 실패한 경우에도 "저장 실패"가 떠 학생이 방금 저장된 글을 잃은 줄
+   * 오인했다). */
+  error?: string | null;
+  /** **제출 실패** 문구. 게이트 실패처럼 초안은 저장됐는데 제출만 안 된 경우가 흔해서
+   * `error`(저장 실패)와 분리했다 — 제출 버튼 아래에 별도 문단으로만 뜨고, 카드 제목
+   * 옆 자동 저장 상태 텍스트에는 영향을 주지 않는다. */
+  submitError?: string | null;
+  /** 마지막 자동 저장 시각(ISO). 저장 성공 피드백에만 쓴다. */
+  savedAt?: string | null;
+}
 
 // STEP5 수행평가 제출폼 — docs/수행평가-상세-명세.md §5.14(`3754:3992` 빈 상태 /
 // `3754:4119` 작성 완료) / §6.1 컴포넌트 표(props `schema`·`value`·`onChange`·
@@ -122,33 +192,6 @@ const SUBMIT_LABEL = "제출하고 평가 리포트 받기";
 const SAVE_STATUS_SAVING = "저장 중…";
 const SAVE_STATUS_ERROR = "저장 실패 — 다시 시도";
 
-// QA 행280 — 원래 QA 행281 접수(`중간 저장`이 카드 맨 아래에만 있어 문항형 20필드에서는
-// 스크롤해야 보였다)로 카드 제목 옆에 버튼을 하나 더 뒀었는데, 이번 결정(디자이너 9/4
-// 댓글 + 사용자 확정)으로 수동 버튼 2개(제목 옆·하단 버튼 행)를 전부 없애고 자동 저장으로
-// 바꿨다. 저장이 실제로 대상하는 값은 여전히 **이 폼의 필드 값뿐**이다(`handleSaveDraft`가
-// `fields`를 그대로 `saveSubmission({mode:'draft'})`에 넘긴다 — `PerformanceChatPage.tsx`).
-// 버튼이 있던 카드 제목 옆 자리에는 이제 저장 상태 텍스트(저장 중…/자동 저장됨 HH:MM/
-// 저장 실패 — 다시 시도)만 남는다 — 가시성 문제(스크롤해야 보였다는 원 접수)가 애초에
-// "손으로 눌러야 할 버튼이 안 보인다"는 문제였는데, 자동 저장은 누를 버튼 자체가
-// 없어지므로 그 문제가 구조적으로 사라진다(실패 시 재시도만 예외적으로 누를 수 있다).
-
-type SubmissionField = {
-  key: string;
-  label: string;
-  helper?: string;
-  example?: string;
-  required?: boolean;
-};
-
-export type SubmissionSchema = {
-  type?: string;
-  label?: string;
-  notice?: string;
-  fields?: SubmissionField[];
-};
-
-export type SubmissionFieldValues = Record<string, string>;
-
 /**
  * 필드 1개. `memo`로 감싼 이유는 문항형 20필드다(파일 상단 ⓑ) — `field`는 스키마 객체라
  * 참조가 안정적이고, `value`는 문자열, `onChange`는 호출부에서 단 한 번 만들어진 함수라
@@ -160,13 +203,7 @@ const SubmissionField = memo(function SubmissionField({
   onChange,
   idPrefix,
   readOnly,
-}: {
-  field: SubmissionField;
-  value: string;
-  onChange: (key: string, value: string) => void;
-  idPrefix: string;
-  readOnly?: boolean;
-}) {
+}: SubmissionFieldProps) {
   const id = `${idPrefix}-${field.key}`;
   const helperId = field.helper ? `${id}-helper` : null;
   const counterId = `${id}-counter`;
@@ -232,45 +269,6 @@ const SubmissionField = memo(function SubmissionField({
     </div>
   );
 });
-
-type SubmissionFormProps = {
-  /** **서버가 내려준 값 그대로**(`GET /api/performance/submission`의 `schema`). 화면이
-   * 판정하거나 보정하지 않는다. */
-  schema?: SubmissionSchema | null;
-  /** 필드 키 → 작성 값. 호출부가 소유한다(제출 실패·재평가 복원에서 같은 값을 다시 쓰기
-   * 때문이다). */
-  value?: SubmissionFieldValues;
-  /** 값 전체를 새 객체로 돌려준다. */
-  onChange?: (next: SubmissionFieldValues) => void;
-  /** 자동 저장(QA 행280). `useDebouncedAutosave`가 입력이 멈춘 뒤 이 함수를 부른다 —
-   * 더는 버튼 클릭으로 직접 불리지 않는다(실패 상태의 수동 "다시 시도"만 예외). 실패하면
-   * 반드시 reject해야 한다(`PerformanceChatPage.handleSaveDraft` 주석). */
-  onSaveDraft?: (fields: SubmissionFieldValues) => Promise<unknown>;
-  /** `제출하고 평가 리포트 받기`. **클라이언트 게이트를 통과한 경우에만 호출된다**
-   * (서버 검증은 그대로 살아 있다). */
-  onSubmit?: (fields: SubmissionFieldValues) => void;
-  /** 확정 주제. §5.14 `주제*` 칸의 prefill 표시값이고 **제출 필드가 아니다** — 확정 주제는
-   * `performance_sessions.selected_topic_id`가 들고 있어 서버가 직접 읽는다(§8.3). 그래서
-   * 읽기 전용이고 `fields`에 실리지 않는다. */
-  topicTitle?: string | null;
-  /** 자동 저장 진행 중(§6.1 상태 `saving`). */
-  saving?: boolean;
-  /** 제출 진행 중(§6.1 상태 `submitting`). */
-  submitting?: boolean;
-  /** **자동 저장(draft) 실패** 문구(서버가 준 한국어 문구 그대로). 카드 제목 옆 상태
-   * 텍스트(`저장 실패 — 다시 시도`)와 이 값 자체를 알리는 하단 문구를 함께 켠다. 제출
-   * 실패는 여기 실리지 않는다 — 아래 `submitError` 참고(그리핑 원인: 예전엔 두 실패가
-   * 한 상태를 같이 썼는데, 게이트 실패(`SUBMISSION_TOO_SHORT` 등)로 초안은 이미 저장된
-   * 채 제출만 실패한 경우에도 "저장 실패"가 떠 학생이 방금 저장된 글을 잃은 줄
-   * 오인했다). */
-  error?: string | null;
-  /** **제출 실패** 문구. 게이트 실패처럼 초안은 저장됐는데 제출만 안 된 경우가 흔해서
-   * `error`(저장 실패)와 분리했다 — 제출 버튼 아래에 별도 문단으로만 뜨고, 카드 제목
-   * 옆 자동 저장 상태 텍스트에는 영향을 주지 않는다. */
-  submitError?: string | null;
-  /** 마지막 자동 저장 시각(ISO). 저장 성공 피드백에만 쓴다. */
-  savedAt?: string | null;
-};
 
 export default function SubmissionForm({
   schema,

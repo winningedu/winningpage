@@ -30,18 +30,6 @@
 //   · 정규화는 `replace(/\s+/g, ' ').trim()` — 개행 100번으로 게이트가 뚫리면 안 된다.
 //   · 길이는 `[...s].length`(코드 포인트) — 이모지 1개가 2자로 세어지지 않게.
 
-/** 제출물 최소 길이(§12.2 Q35 — 임계값 100은 외부 `evaluate-text.js:38`에서 유지). */
-export const SUBMISSION_MIN_CHARS = 100;
-
-/** 필드 값 1개의 글자 수. 시안 카운터가 그대로 렌더하는 수(`{n}자`)다. */
-export function countFieldChars(value: unknown) {
-  return [
-    ...String(value ?? "")
-      .replace(/\s+/g, " ")
-      .trim(),
-  ].length;
-}
-
 /**
  * 필드 목록에 선언된 키만 골라 필드별·합계 글자 수를 낸다.
  *
@@ -60,7 +48,23 @@ export function countFieldChars(value: unknown) {
  * 키가 겹치면 같은 값이 total에 두 번 더해져 100자 게이트가 실제로는 50자가 된다.
  * `perField`는 어차피 객체라 키가 하나로 접히므로, total만 그 모양과 어긋나던 것을 맞춘다.
  */
-type SchemaField = { key: string; label: string; required?: boolean };
+interface SchemaField {
+  key: string;
+  label: string;
+  required?: boolean;
+}
+
+/** 제출물 최소 길이(§12.2 Q35 — 임계값 100은 외부 `evaluate-text.js:38`에서 유지). */
+export const SUBMISSION_MIN_CHARS = 100;
+
+/** 필드 값 1개의 글자 수. 시안 카운터가 그대로 렌더하는 수(`{n}자`)다. */
+export function countFieldChars(value: unknown) {
+  return [
+    ...String(value ?? "")
+      .replace(/\s+/g, " ")
+      .trim(),
+  ].length;
+}
 
 export function countFieldsChars(
   schemaFields: SchemaField[],
@@ -68,7 +72,7 @@ export function countFieldsChars(
 ) {
   const fields = Array.isArray(schemaFields) ? schemaFields : [];
   const source = values && typeof values === "object" ? values : {};
-  const perField = {};
+  const perField: Record<string, number> = {};
   let total = 0;
 
   for (const field of fields) {

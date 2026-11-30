@@ -3,14 +3,14 @@
 
 import { z } from "zod";
 
+/** 브라우저가 보내는 모양. */
+export type DiscardAttachmentBodyInput = z.input<typeof discardAttachmentBody>;
+
 // DB uuid 컬럼에 가므로 형식만 본다(버전 숫자는 보지 않는다).
 export const discardAttachmentBody = z.object({
   sessionId: z.guid(),
   attachmentId: z.guid(),
 });
-
-/** 브라우저가 보내는 모양. */
-export type DiscardAttachmentBodyInput = z.input<typeof discardAttachmentBody>;
 
 export const discardAttachmentResponse = z.looseObject({
   discarded: z.literal(true),

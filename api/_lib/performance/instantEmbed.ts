@@ -16,14 +16,17 @@ import type { AiTrace } from "../ai/telemetry/trace.js";
 import type { createSupabaseAdmin } from "../supabaseAdmin.js";
 import { embedText, getEmbeddingModel } from "./embeddings.js";
 
-const TABLE = "performance_session_vectors";
-
-export type InstantEmbedResult = {
+export interface InstantEmbedOutcome {
   status: "embedded" | "skipped" | "failed";
   reason?: string;
-};
+}
 
-type Deps = { embed?: typeof embedText; telemetry?: AiTrace };
+interface Deps {
+  embed?: typeof embedText;
+  telemetry?: AiTrace;
+}
+
+const TABLE = "performance_session_vectors";
 
 function errorMessage(error: unknown): string {
   return String((error as { message?: string })?.message || error);
@@ -33,7 +36,7 @@ export async function embedSessionVectorNow(
   db: ReturnType<typeof createSupabaseAdmin>,
   sessionId: string,
   deps: Deps = {},
-): Promise<InstantEmbedResult> {
+): Promise<InstantEmbedOutcome> {
   try {
     return await embedPendingRow(db, sessionId, deps);
   } catch (error) {
@@ -52,7 +55,7 @@ async function embedPendingRow(
   db: ReturnType<typeof createSupabaseAdmin>,
   sessionId: string,
   deps: Deps,
-): Promise<InstantEmbedResult> {
+): Promise<InstantEmbedOutcome> {
   const embed = deps.embed ?? embedText;
 
   const { data: row, error: selectError } = await db

@@ -52,6 +52,7 @@ import {
   type sessionWriteResponse,
 } from "../../../shared/performance/session.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
@@ -72,6 +73,52 @@ import {
 import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 import type { UserEnv } from "../../_lib/types.js";
+
+type SessionRow = Pick<
+  Tables<"performance_sessions">,
+  | "id"
+  | "status"
+  | "current_step"
+  | "grade_label"
+  | "semester"
+  | "school_type"
+  | "subject_group"
+  | "subject"
+  | "career_goal"
+  | "previous_topic"
+  | "created_at"
+  | "updated_at"
+> &
+  Partial<
+    Pick<
+      Tables<"performance_sessions">,
+      "guide_input_mode" | "selected_topic_id"
+    >
+  > & {
+    completed_steps: unknown;
+  };
+
+type TopicRow = Pick<
+  Tables<"performance_topics">,
+  "id" | "round" | "idx" | "subtitle" | "selected"
+> & {
+  title: string;
+  tags: unknown;
+  detail: unknown;
+};
+
+interface BasicInfoColumns {
+  grade_label: string;
+  semester: string;
+  subject_group: string;
+  subject: string;
+  career_goal: string;
+  previous_topic: string | null;
+}
+
+type NormalizeBasicInfoResult =
+  | { ok: true; columns: BasicInfoColumns }
+  | { ok: false; code: "INVALID_BASIC_INFO" };
 
 const SERVICE_KEY = "suhaeng";
 
@@ -120,48 +167,6 @@ const GET_SESSION_COLUMNS = [
 // 재개 응답의 "남은 추가 추천" 표시가 틀리던 사고가 있었다. GET은 새 라운드를 만들지
 // 않지만 응답의 `maxRounds`를 클라이언트의 버튼 비활성 판정 재료로 그대로 싣는다.
 const MAX_ROUNDS = TOPIC_MAX_ROUNDS;
-
-type SessionRow = {
-  id: string;
-  status: string;
-  current_step: number;
-  completed_steps: unknown;
-  grade_label: string | null;
-  semester: string | null;
-  school_type: string | null;
-  subject_group: string | null;
-  subject: string | null;
-  career_goal: string | null;
-  previous_topic: string | null;
-  guide_input_mode?: string | null;
-  selected_topic_id?: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-type TopicRow = {
-  id: string;
-  round: number;
-  idx: number;
-  title: string;
-  subtitle: string | null;
-  tags: unknown;
-  detail: unknown;
-  selected: boolean;
-};
-
-type BasicInfoColumns = {
-  grade_label: string;
-  semester: string;
-  subject_group: string;
-  subject: string;
-  career_goal: string;
-  previous_topic: string | null;
-};
-
-type NormalizeBasicInfoResult =
-  | { ok: true; columns: BasicInfoColumns }
-  | { ok: false; code: "INVALID_BASIC_INFO" };
 
 function fail(
   c: Context,

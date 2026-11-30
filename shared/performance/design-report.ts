@@ -4,6 +4,9 @@
 
 import { z } from "zod";
 
+/** 브라우저가 보내는 모양. */
+export type DesignReportBodyInput = z.input<typeof designReportBody>;
+
 export const designReportBody = z.object({
   // DB uuid 컬럼에 가므로 형식만 본다(버전 숫자는 보지 않는다).
   sessionId: z.guid(),
@@ -11,9 +14,6 @@ export const designReportBody = z.object({
   /** true 면 같은 주제라도 모델을 다시 부른다(재생성 예산을 쓴다). */
   regenerate: z.boolean().optional(),
 });
-
-/** 브라우저가 보내는 모양. */
-export type DesignReportBodyInput = z.input<typeof designReportBody>;
 
 export const designReportResponse = z.looseObject({
   reportId: z.string().nullable(),

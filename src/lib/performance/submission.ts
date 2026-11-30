@@ -42,7 +42,23 @@ import {
   submissionSaveResponse,
 } from "../../../shared/performance/submission.js";
 import { api } from "../http/client";
-import { type PerformanceResult, performanceRequest } from "./apiClient";
+import { performanceRequest } from "./apiClient";
+import type { PerformanceResult } from "./types";
+
+interface SaveFailureExtra {
+  saved?: SavedState | null;
+  missingRequired?: string[] | null;
+  field?: unknown;
+  total?: unknown;
+  threshold?: unknown;
+}
+
+interface SaveSubmissionArgs {
+  accessToken: string;
+  sessionId: string;
+  fields: Record<string, string>;
+  mode: "draft" | "submit";
+}
 
 export {
   checkFieldsMinLength,
@@ -50,11 +66,14 @@ export {
   SUBMISSION_MIN_CHARS,
 } from "../../../api/_lib/performance/submission-chars.js";
 
+/** 제출 게이트 실패에 실리는 초안 잔여 상태(`pickSaved`가 만든다). 성공 응답의 제출본과 같은 모양이다. */
+type SavedState = z.output<typeof clientSubmissionSchema>;
+
 const NETWORK_ERROR =
   "네트워크 오류가 발생했어요. 연결을 확인하고 다시 시도해 주세요.";
 
 /** 서버가 문구를 주지 못한 경우(504로 본문이 비는 등)에만 쓰는 폴백. */
-const FALLBACK_MESSAGE = {
+const FALLBACK_MESSAGE: Record<string, string> = {
   NO_ENTITLEMENT: "유료 이용권을 결제하신 뒤 이용할 수 있습니다.",
   NOT_SESSION_OWNER: "세션을 찾을 수 없어요. 처음부터 다시 시작해 주세요.",
   UNAUTHENTICATED: "로그인이 필요합니다.",
@@ -72,9 +91,6 @@ const FALLBACK_MESSAGE = {
 const GENERIC_MESSAGE =
   "제출물을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.";
 
-/** 제출 게이트 실패에 실리는 초안 잔여 상태(`pickSaved`가 만든다). 성공 응답의 제출본과 같은 모양이다. */
-type SavedState = z.output<typeof clientSubmissionSchema>;
-
 /**
  * 화면이 분기에 쓸 수 있는 형태로 실패를 감싼다.
  * `userMessage`는 서버가 준 한국어 문구를 그대로 쓴다 — 서버는 §8.6 공통 규약대로 원
@@ -90,17 +106,7 @@ class SubmissionError extends Error {
   total: unknown;
   threshold: unknown;
 
-  constructor(
-    code: string,
-    message: string,
-    extra: {
-      saved?: SavedState | null;
-      missingRequired?: string[] | null;
-      field?: unknown;
-      total?: unknown;
-      threshold?: unknown;
-    } = {},
-  ) {
+  constructor(code: string, message: string, extra: SaveFailureExtra = {}) {
     super(message);
     this.name = "SubmissionError";
     this.code = code;
@@ -185,12 +191,7 @@ export async function saveSubmission({
   sessionId,
   fields,
   mode,
-}: {
-  accessToken: string;
-  sessionId: string;
-  fields: Record<string, string>;
-  mode: "draft" | "submit";
-}) {
+}: SaveSubmissionArgs) {
   let result: PerformanceResult<z.output<typeof submissionSaveResponse>>;
 
   try {

@@ -77,6 +77,7 @@ import {
   finalizeBody,
   type finalizeResponse,
 } from "../../../shared/performance/finalize.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
@@ -89,6 +90,18 @@ import {
 } from "../../_lib/serviceAccess.js";
 import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+
+type SessionRow = Pick<
+  Tables<"performance_sessions">,
+  "id" | "profile_id" | "status" | "selected_topic_id"
+> & {
+  guide_input_mode?: string;
+  guide_freetext?: string;
+  guide_json?: { mode?: string; text?: string };
+  submission_schema?: NonNullable<
+    Parameters<typeof resolveSessionSubmissionSchema>[0]
+  >["submission_schema"];
+};
 
 const SERVICE_KEY = "suhaeng";
 
@@ -105,19 +118,6 @@ const SESSION_COLUMNS = [
   "submission_schema",
   "selected_topic_id",
 ].join(",");
-
-type SessionRow = {
-  id: string;
-  profile_id: string;
-  status: string;
-  guide_input_mode?: string;
-  guide_freetext?: string;
-  guide_json?: { mode?: string; text?: string };
-  submission_schema?: NonNullable<
-    Parameters<typeof resolveSessionSubmissionSchema>[0]
-  >["submission_schema"];
-  selected_topic_id: string | null;
-};
 
 function fail(
   c: Context,

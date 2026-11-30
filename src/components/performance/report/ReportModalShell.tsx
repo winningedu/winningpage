@@ -70,7 +70,7 @@ import { browserTimeZone } from "@/lib/time/zone";
 //   · 모달을 **자동으로** 여는 호출부가 닫힐 때 포커스를 트리거가 아닌 다른 곳으로 보내야
 //     하면 `finalFocus`로 목적지를 지정한다(Base UI `Dialog.Popup`의 같은 이름 prop 그대로
 //     전달한다 — 지정하지 않으면 열리기 전 포커스였던 요소로 자동 복귀한다).
-type ReportModalShellFooterContext = {
+interface ReportModalShellFooterContext {
   /** 인쇄/PDF 핸들러. 데스크톱은 react-to-print, 모바일·인앱(QA 2차 시트 행39·56)은
    * api/report-pdf.ts 서버 렌더 경로로 내부 분기한다. 함수형 `footer`에서 인쇄
    * 버튼 `onClick`에 그대로 연결한다. */
@@ -79,9 +79,9 @@ type ReportModalShellFooterContext = {
    * 복구된다). 호출부가 버튼 라벨을 "PDF 만드는 중…"으로 바꾸거나 비활성화하는 데
    * 쓸 수 있다 — 선택 사항이라 쓰지 않아도 무방하다. */
   isPreparingPdf: boolean;
-};
+}
 
-type ReportModalShellProps = {
+interface ReportModalShellProps {
   /** 이미 파생된 열림 여부. */
   open: boolean;
   /** 헤더 제목(`<h2>`, 다이얼로그 접근 이름 — Base UI가 `DialogTitle`을 `Popup`에 자동 배선). */
@@ -111,7 +111,7 @@ type ReportModalShellProps = {
   onClose: () => void;
   /** 닫힘 시 포커스 목적지. 자동으로 여는 호출부가 트리거를 특정할 수 없을 때만 넘긴다. */
   finalFocus?: RefObject<HTMLElement | null>;
-};
+}
 
 export default function ReportModalShell({
   open,

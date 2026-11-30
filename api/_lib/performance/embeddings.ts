@@ -35,45 +35,6 @@ import {
 import { embed } from "ai";
 import type { AiTrace } from "../ai/telemetry/trace.js";
 
-/** 코퍼스에 이미 저장된 벡터를 만든 모델. 위 경고 참고. */
-export const DEFAULT_EMBEDDING_MODEL = "gemini-embedding-2";
-
-/** `vector(768)` 컬럼 타입과 일치해야 하는 출력 차원. 위 경고 참고. */
-export const DEFAULT_EMBEDDING_DIMENSION = 768;
-
-let googleProvider: GoogleGenerativeAIProvider | null = null;
-
-/** 키를 호출 시점에 읽고 AI SDK Google 공급자를 처음 쓸 때 만든다. 키가 없으면 그 호출만 실패한다. */
-function getGoogleProvider(): GoogleGenerativeAIProvider {
-  const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
-
-  if (!apiKey) {
-    throw new Error("GEMINI_API_KEY 환경변수가 설정되지 않았습니다.");
-  }
-
-  if (!googleProvider) {
-    googleProvider = createGoogleGenerativeAI({ apiKey });
-  }
-
-  return googleProvider;
-}
-
-/** 지금 임베딩에 쓰는 모델 이름. 갱신 행의 `embedding_model` 컬럼에 그대로 기록한다. */
-export function getEmbeddingModel(): string {
-  return (
-    String(process.env.GEMINI_EMBEDDING_MODEL || "").trim() ||
-    DEFAULT_EMBEDDING_MODEL
-  );
-}
-
-/** 지금 임베딩에 쓰는 출력 차원. */
-export function getEmbeddingDimension(): number {
-  const raw = Number(
-    process.env.GEMINI_EMBEDDING_DIMENSION || DEFAULT_EMBEDDING_DIMENSION,
-  );
-  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_EMBEDDING_DIMENSION;
-}
-
 /**
  * 지식 항목 1건 → 임베딩 대상 텍스트.
  *
@@ -119,7 +80,7 @@ export function getEmbeddingDimension(): number {
  *    빠뜨리면 값이 있는 행에서도 `키워드: `가 빈 채로 조립돼 공식이 다시 어긋난다.
  */
 /** `buildKnowledgeSearchText`가 실제로 읽는 필드만 담은 최소 형태. */
-type KnowledgeSearchTextItem = {
+interface KnowledgeSearchTextItem {
   knowledge_type?: string;
   grade?: string;
   subject?: string;
@@ -130,7 +91,46 @@ type KnowledgeSearchTextItem = {
   source_link?: string;
   keywords?: string;
   memo?: string;
-};
+}
+
+/** 코퍼스에 이미 저장된 벡터를 만든 모델. 위 경고 참고. */
+export const DEFAULT_EMBEDDING_MODEL = "gemini-embedding-2";
+
+/** `vector(768)` 컬럼 타입과 일치해야 하는 출력 차원. 위 경고 참고. */
+export const DEFAULT_EMBEDDING_DIMENSION = 768;
+
+let googleProvider: GoogleGenerativeAIProvider | null = null;
+
+/** 키를 호출 시점에 읽고 AI SDK Google 공급자를 처음 쓸 때 만든다. 키가 없으면 그 호출만 실패한다. */
+function getGoogleProvider(): GoogleGenerativeAIProvider {
+  const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
+
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY 환경변수가 설정되지 않았습니다.");
+  }
+
+  if (!googleProvider) {
+    googleProvider = createGoogleGenerativeAI({ apiKey });
+  }
+
+  return googleProvider;
+}
+
+/** 지금 임베딩에 쓰는 모델 이름. 갱신 행의 `embedding_model` 컬럼에 그대로 기록한다. */
+export function getEmbeddingModel(): string {
+  return (
+    String(process.env.GEMINI_EMBEDDING_MODEL || "").trim() ||
+    DEFAULT_EMBEDDING_MODEL
+  );
+}
+
+/** 지금 임베딩에 쓰는 출력 차원. */
+export function getEmbeddingDimension(): number {
+  const raw = Number(
+    process.env.GEMINI_EMBEDDING_DIMENSION || DEFAULT_EMBEDDING_DIMENSION,
+  );
+  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_EMBEDDING_DIMENSION;
+}
 
 export function buildKnowledgeSearchText(item: KnowledgeSearchTextItem = {}) {
   return [

@@ -35,17 +35,21 @@ import {
 } from "../../../shared/performance/design-report.js";
 import { api } from "../http/client";
 import { entitlementDeniedMessage } from "../tenantBlock";
-import {
-  AI_CALL_TIMEOUT_MS,
-  type PerformanceResult,
-  performanceRequest,
-} from "./apiClient";
+import { AI_CALL_TIMEOUT_MS, performanceRequest } from "./apiClient";
+import type { PerformanceResult } from "./types";
+
+interface DesignReportArgs {
+  accessToken: string;
+  sessionId: string;
+  topicId: string;
+  regenerate?: boolean;
+}
 
 const NETWORK_ERROR =
   "네트워크 오류가 발생했어요. 연결을 확인하고 다시 시도해 주세요.";
 
 /** 서버가 문구를 주지 못한 경우(504로 본문이 비는 등)에만 쓰는 폴백. */
-const FALLBACK_MESSAGE = {
+const FALLBACK_MESSAGE: Record<string, string> = {
   NO_ENTITLEMENT: "유료 이용권을 결제하신 뒤 이용할 수 있습니다.",
   NOT_SESSION_OWNER: "세션을 찾을 수 없어요. 처음부터 다시 시작해 주세요.",
   TOPIC_NOT_IN_SESSION: "이 수행평가의 주제가 아니에요.",
@@ -109,12 +113,7 @@ export async function requestDesignReport({
   sessionId,
   topicId,
   regenerate = false,
-}: {
-  accessToken: string;
-  sessionId: string;
-  topicId: string;
-  regenerate?: boolean;
-}) {
+}: DesignReportArgs) {
   let result: PerformanceResult<z.output<typeof designReportResponse>>;
 
   try {

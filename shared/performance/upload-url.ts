@@ -3,15 +3,15 @@
 
 import { z } from "zod";
 
+/** 브라우저가 보내는 모양. */
+export type UploadUrlBodyInput = z.input<typeof uploadUrlBody>;
+
 // DB uuid 컬럼에 가므로 형식만 본다(버전 숫자는 보지 않는다).
 export const uploadUrlBody = z.object({
   sessionId: z.guid(),
   mimeType: z.string().trim().toLowerCase(),
   byteSize: z.int().positive(),
 });
-
-/** 브라우저가 보내는 모양. */
-export type UploadUrlBodyInput = z.input<typeof uploadUrlBody>;
 
 export const uploadUrlResponse = z.looseObject({
   attachmentId: z.string(),

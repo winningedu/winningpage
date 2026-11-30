@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { Topic } from "./TopicCard";
+import type { Topic } from "../../../lib/performance/types";
 
 // STEP3 주제 상세 모달 — docs/수행평가-상세-명세.md §5.11(`3754:4872` 실측) / §10.2 P9
 // 「범용 모달(ESC/딤/포커스 트랩), `SectionedReportView`, 6섹션 렌더, 확정 버튼은 모달
@@ -47,7 +47,7 @@ import type { Topic } from "./TopicCard";
 // Backdrop 조합으로 그 제약이 해소됐다. 다만 `aria-modal`은 Base UI Popup이 자동 배선하지
 // 않으므로 `DialogContent`에 `aria-modal="true"`를 리터럴로 넘겨 보강한다(`DialogContent`는
 // 알지 못하는 props를 그대로 Popup에 전달한다).
-type TopicDetailModalProps = {
+interface TopicDetailModalProps {
   open: boolean;
   /** `recommend-topics` 응답의 주제 1건. */
   topic?: Topic | null;
@@ -55,7 +55,7 @@ type TopicDetailModalProps = {
   onClose: () => void;
   /** `이 주제로 확정하기` 클릭 시 호출. 여기서 확정 API를 부르지 않는다. */
   onConfirm?: (topic: Topic) => void;
-};
+}
 
 export default function TopicDetailModal({
   open,

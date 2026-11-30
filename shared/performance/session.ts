@@ -3,6 +3,9 @@
 
 import { z } from "zod";
 
+/** 브라우저가 보내는 모양. */
+export type SessionBodyInput = z.input<typeof sessionBody>;
+
 // ---------------------------------------------------------------------------
 // 요청
 // ---------------------------------------------------------------------------
@@ -26,9 +29,6 @@ export const sessionBody = z.object({
   action: z.enum(["create", "resume"]),
   basicInfo: basicInfoSchema.nullish(),
 });
-
-/** 브라우저가 보내는 모양. */
-export type SessionBodyInput = z.input<typeof sessionBody>;
 
 // ---------------------------------------------------------------------------
 // 응답

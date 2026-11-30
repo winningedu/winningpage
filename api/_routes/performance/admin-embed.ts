@@ -31,6 +31,7 @@
 //   500 EMBED_FAILED                   임베딩 실패(detail 은 원인 문구).
 
 import { adminEmbedBody } from "../../../shared/performance/admin-embed.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
 import { performanceTraceContext } from "../../_lib/ai/telemetry/performanceContext.js";
 import { type AiTrace, createAiTrace } from "../../_lib/ai/telemetry/trace.js";
@@ -45,6 +46,34 @@ import {
   getEmbeddingModel,
 } from "../../_lib/performance/embeddings.js";
 import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
+
+interface BackfillOptions {
+  knowledgeType: string;
+  limit: number;
+  force: boolean;
+  telemetry?: AiTrace | undefined;
+}
+
+type KnowledgeItemRow = Pick<
+  Tables<"winning_assessment_knowledge_items">,
+  | "id"
+  | "career_field"
+  | "source"
+  | "source_link"
+  | "keywords"
+  | "memo"
+  | "search_text"
+  | "embedding_model"
+  | "embedding_status"
+  | "embedded_at"
+> & {
+  knowledge_type: string | null;
+  grade: string | null;
+  subject: string | null;
+  title: string | null;
+  content: string | null;
+  embedding: unknown;
+};
 
 const KNOWLEDGE_TABLE = "winning_assessment_knowledge_items";
 
@@ -84,25 +113,6 @@ const SELECT_COLUMNS = [
   "embedding_status",
   "embedded_at",
 ].join(",");
-
-type KnowledgeItemRow = {
-  id: string;
-  knowledge_type: string | null;
-  grade: string | null;
-  subject: string | null;
-  career_field: string | null;
-  title: string | null;
-  content: string | null;
-  source: string | null;
-  source_link: string | null;
-  keywords: string | null;
-  memo: string | null;
-  search_text: string | null;
-  embedding: unknown;
-  embedding_model: string | null;
-  embedding_status: string | null;
-  embedded_at: string | null;
-};
 
 function clampLimit(value: unknown) {
   const parsed = Number(value);
@@ -292,17 +302,7 @@ async function embedOne(
  */
 async function backfill(
   supabaseAdmin: ReturnType<typeof createSupabaseAdmin>,
-  {
-    knowledgeType,
-    limit,
-    force,
-    telemetry,
-  }: {
-    knowledgeType: string;
-    limit: number;
-    force: boolean;
-    telemetry?: AiTrace | undefined;
-  },
+  { knowledgeType, limit, force, telemetry }: BackfillOptions,
 ) {
   let query = supabaseAdmin
     .from(KNOWLEDGE_TABLE)

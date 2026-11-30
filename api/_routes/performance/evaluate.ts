@@ -91,6 +91,7 @@ import {
   type evaluateResponse,
 } from "../../../shared/performance/evaluate.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
 import { generateWithRetry, PERFORMANCE_MODEL } from "../../_lib/ai/gemini.js";
 import {
@@ -142,6 +143,60 @@ import {
 import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
+interface ReportEnvelopeInput {
+  score: number;
+  summary: string;
+  sections: unknown;
+  structure: unknown;
+  submissionId: string;
+  revision: number;
+}
+
+/** 세션 SELECT 컬럼(SESSION_COLUMNS)과 정확히 대응하는 최소 필드 형태. */
+type SessionRow = Pick<
+  Tables<"performance_sessions">,
+  | "id"
+  | "profile_id"
+  | "status"
+  | "grade_label"
+  | "semester"
+  | "school_type"
+  | "subject_group"
+  | "subject"
+  | "career_goal"
+  | "previous_topic"
+  | "guide_input_mode"
+  | "guide_freetext"
+  | "selected_topic_id"
+> & {
+  current_step: number | null;
+  completed_steps: unknown;
+  guide_json: unknown;
+  submission_schema: unknown;
+  evaluation_count: number | null;
+  evaluation_attempt_count: number | null;
+};
+
+/** performance_reports SELECT 컬럼(REPORT_COLUMNS)과 대응하는 최소 필드 형태. */
+type ReportRow = Pick<
+  Tables<"performance_reports">,
+  | "id"
+  | "submission_id"
+  | "report_type"
+  | "score"
+  | "summary"
+  | "model"
+  | "prompt_version"
+> &
+  Partial<Pick<Tables<"performance_reports">, "topic_id">> & {
+    sections: unknown;
+    created_at: string | null;
+    updated_at: string | null;
+  };
+
+/** 모델이 낸 평가 payload(구조 검증 전). */
+type EvaluationPayload = Record<string, unknown>;
+
 const SERVICE_KEY = "suhaeng";
 
 /** 성공한 평가 생성 상한 = 최초 1 + 재평가 2(§9.2 상한 표). */
@@ -188,47 +243,6 @@ const SESSION_COLUMNS = [
 
 const REPORT_COLUMNS =
   "id,submission_id,report_type,sections,score,summary,model,prompt_version,created_at,updated_at";
-
-/** 세션 SELECT 컬럼(SESSION_COLUMNS)과 정확히 대응하는 최소 필드 형태. */
-type SessionRow = {
-  id: string;
-  profile_id: string;
-  status: string;
-  current_step: number | null;
-  completed_steps: unknown;
-  grade_label: string | null;
-  semester: string | null;
-  school_type: string | null;
-  subject_group: string | null;
-  subject: string | null;
-  career_goal: string | null;
-  previous_topic: string | null;
-  guide_input_mode: string | null;
-  guide_freetext: string | null;
-  guide_json: unknown;
-  submission_schema: unknown;
-  selected_topic_id: string | null;
-  evaluation_count: number | null;
-  evaluation_attempt_count: number | null;
-};
-
-/** performance_reports SELECT 컬럼(REPORT_COLUMNS)과 대응하는 최소 필드 형태. */
-type ReportRow = {
-  id: string;
-  submission_id: string | null;
-  report_type: string;
-  sections: unknown;
-  score: number | null;
-  summary: string | null;
-  model: string | null;
-  prompt_version: string | null;
-  created_at: string | null;
-  updated_at: string | null;
-  topic_id?: string | null;
-};
-
-/** 모델이 낸 평가 payload(구조 검증 전). */
-type EvaluationPayload = Record<string, unknown>;
 
 function fail(
   c: Context,
@@ -408,14 +422,7 @@ function buildReportEnvelope({
   structure,
   submissionId,
   revision,
-}: {
-  score: number;
-  summary: string;
-  sections: unknown;
-  structure: unknown;
-  submissionId: string;
-  revision: number;
-}) {
+}: ReportEnvelopeInput) {
   return {
     v: 1,
     type: "evaluation",
@@ -924,7 +931,7 @@ export const evaluate = userFactory
               // ⓓ — 원문은 서버 로그에만 남긴다.
               console.error(
                 "performance/evaluate JSON 파싱 실패:",
-                parseError?.message,
+                parseError instanceof Error ? parseError.message : undefined,
                 rawText.slice(0, 400),
               );
               trace.annotateLastCall(validationOf(false, lastFailure));
