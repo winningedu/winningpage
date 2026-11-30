@@ -1,5 +1,6 @@
 // W7 이용현황이 쓰는 서비스 이름, 비율 계산, 표기 규칙.
 
+import type { ClassRow } from "../../../../shared/console/enrollment/summary.js";
 import { type GradeLabeler, MIXED_GRADE } from "../classLabel";
 import { CONSOLE_BASE } from "../menu";
 
@@ -18,26 +19,7 @@ export const SERVICES = [
 
 type ServiceKey = (typeof SERVICES)[number]["key"];
 
-export interface ClassRow {
-  classId: string;
-  grade: string | null;
-  groupName: string | null;
-  className: string;
-  homeroomName: string | null;
-  total: number;
-  /** 명단만 올라온 가입 전(미가입) 학생 수. 총원에 들지 않는다. */
-  pendingCount: number;
-  capacity: number | null;
-  joined: number;
-  services: Record<ServiceKey, number>;
-  goalRateAvg: number | null;
-}
-
-export interface EnrollmentSummary {
-  asOf: string;
-  orgType: string | null;
-  classes: ClassRow[];
-}
+export type { ClassRow };
 
 export const percent = (count: number, total: number) =>
   total > 0 ? Math.round((count / total) * 100) : 0;

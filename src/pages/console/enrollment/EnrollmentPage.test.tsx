@@ -381,7 +381,7 @@ describe("W7 이용현황", () => {
         return { body: SCHOOL };
       },
       "PATCH /api/console/classes/capacity": {
-        body: { ok: true, updated: 1 },
+        body: { updated: 1 },
       },
     });
     renderRoutes(routes, "/teacher/enrollment");
@@ -417,7 +417,7 @@ describe("W7 이용현황", () => {
   it("비운 칸은 정원 없음으로 보내고, 취소하면 아무것도 보내지 않는다", async () => {
     const calls = stubPage({
       "PATCH /api/console/classes/capacity": {
-        body: { ok: true, updated: 1 },
+        body: { updated: 1 },
       },
     });
     renderRoutes(routes, "/teacher/enrollment");
@@ -473,7 +473,7 @@ describe("W7 이용현황", () => {
 
   it("엑셀 출력은 보이는 범위의 집계 표를 내려받고 출력 기록을 서버에 남긴다", async () => {
     const calls = stubPage({
-      "POST /api/console/enrollment/export": { body: { ok: true } },
+      "POST /api/console/enrollment/export": { body: {} },
     });
     renderRoutes(routes, "/teacher/enrollment");
 
@@ -522,7 +522,7 @@ describe("W7 이용현황", () => {
       throw new Error("write failed");
     });
     stubPage({
-      "POST /api/console/enrollment/export": { body: { ok: true } },
+      "POST /api/console/enrollment/export": { body: {} },
     });
     renderRoutes(routes, "/teacher/enrollment");
 

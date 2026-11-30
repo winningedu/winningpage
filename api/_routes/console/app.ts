@@ -5,6 +5,8 @@ import { consoleFactory } from "../../_lib/hono/factory.js";
 import { classesCapacity } from "./classes/capacity.js";
 import { classesDelete } from "./classes/delete.js";
 import { classes } from "./classes.js";
+import { enrollmentExport } from "./enrollment/export.js";
+import { enrollmentSummary } from "./enrollment/summary.js";
 import { enrollmentRequestsCount } from "./enrollment-requests/count.js";
 import { groupsDelete } from "./groups/delete.js";
 import { groups } from "./groups.js";
@@ -15,6 +17,8 @@ export const consoleApp = consoleFactory
   .route("/classes", classes)
   .route("/classes/capacity", classesCapacity)
   .route("/classes/delete", classesDelete)
+  .route("/enrollment/export", enrollmentExport)
+  .route("/enrollment/summary", enrollmentSummary)
   .route("/enrollment-requests/count", enrollmentRequestsCount)
   .route("/groups", groups)
   .route("/groups/delete", groupsDelete)

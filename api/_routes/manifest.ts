@@ -23,8 +23,6 @@ export const routes: Record<string, RouteLoader> = {
     import("./console/enrollment-requests.js"),
   "console/enrollment-requests/decide": () =>
     import("./console/enrollment-requests/decide.js"),
-  "console/enrollment/export": () => import("./console/enrollment/export.js"),
-  "console/enrollment/summary": () => import("./console/enrollment/summary.js"),
   "console/first-password": () => import("./console/first-password.js"),
   "console/graduates": () => import("./console/graduates.js"),
   "console/memos": () => import("./console/memos.js"),

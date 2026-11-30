@@ -4,7 +4,10 @@
 // 서비스를 하나라도 쓴 학생 수(joined)와 서비스별 이용 인원을 준다. 학생 이름은 담지 않는다(집계만, 교 #40).
 // 학년, 반 조회는 화면이 이 행들을 거른다(요약 합계도 행에서 낸다).
 
+import type { z } from "zod";
+import type { summaryResponseSchema } from "../../../../shared/console/enrollment/summary.js";
 import { ymdIn } from "../../../../src/lib/time/day.js";
+import type { Tables } from "../../../../src/types/database.types.js";
 import {
   compareClassName,
   gradeRank,
@@ -14,15 +17,12 @@ import {
 } from "../../../_lib/console/directory.js";
 import { loadGoalStatus } from "../../../_lib/console/goalStatus.js";
 import { loadPendingStudents } from "../../../_lib/console/rosterPending.js";
-import {
-  loadServiceUsage,
-  SERVICE_KEYS,
-  type ServiceKey,
-} from "../../../_lib/console/serviceUsage.js";
+import { loadServiceUsage } from "../../../_lib/console/serviceUsage.js";
 import { loadScopedStudents } from "../../../_lib/console/studentScope.js";
-import { defineHandler, requireTimeZone } from "../../../_lib/handler.js";
-
-export const config = { runtime: "nodejs" };
+import { consoleAuth } from "../../../_lib/hono/console.js";
+import { consoleFactory } from "../../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../../_lib/hono/problem.js";
+import { TimeZoneRequiredError } from "../../../_lib/timeZone.js";
 
 /** null 을 뺀 값들의 반올림 평균. 값이 없으면 null. */
 function average(values: (number | null)[]): number | null {
@@ -32,42 +32,43 @@ function average(values: (number | null)[]): number | null {
     : Math.round(present.reduce((a, b) => a + b, 0) / present.length);
 }
 
-export default defineHandler({
-  methods: ["GET"],
-  auth: "console",
+const guard = consoleAuth({
   consoleRole: "schoolAdmin",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
   unhandledMessage: "이용현황을 불러오지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/enrollment/summary]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (_req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const admin = ctx.supabaseAdmin;
-    const viewerZone = requireTimeZone(ctx);
+});
+
+export const enrollmentSummary = consoleFactory
+  .createApp()
+  .get("/", guard, async (c) => {
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
+    const viewerZone = c.var.timeZone;
+    if (!viewerZone) throw new TimeZoneRequiredError();
 
     const { schoolYear, orgType } = await loadTenant(admin, actor.tenantId);
     const [students, classes, capacities, assignments, teachers] =
       await Promise.all([
         loadScopedStudents(admin, actor),
         loadClassIndex(admin, actor.tenantId),
-        readAll<{ id: string; capacity: number | null }>(
+        readAll<Pick<Tables<"classes">, "id" | "capacity">>(
           admin,
           "classes",
           "id, capacity",
           (q) =>
             q.eq("tenant_id", actor.tenantId).eq("school_year", schoolYear),
         ),
-        readAll<{ class_id: string; teacher_id: string }>(
+        readAll<
+          Pick<Tables<"teacher_class_assignments">, "class_id" | "teacher_id">
+        >(
           admin,
           "teacher_class_assignments",
           "class_id, teacher_id",
           (q) => q.eq("tenant_id", actor.tenantId),
           "class_id",
         ),
-        readAll<{ id: string; name: string }>(
+        readAll<Pick<Tables<"teachers">, "id" | "name">>(
           admin,
           "teachers",
           "id, name",
@@ -90,7 +91,7 @@ export default defineHandler({
       students.map((s) => s.studentId),
     );
 
-    const capacityOf = new Map(capacities.map((c) => [c.id, c.capacity]));
+    const capacityOf = new Map(capacities.map((cap) => [cap.id, cap.capacity]));
     const teacherName = new Map(teachers.map((t) => [t.id, t.name]));
     const homeroomOf = new Map(
       assignments.map((a) => [
@@ -101,7 +102,7 @@ export default defineHandler({
 
     const rows = [...capacityOf.keys()]
       .map((id) => classes.get(id))
-      .filter((c) => !!c)
+      .filter((cls) => !!cls)
       .sort(
         (a, b) =>
           gradeRank(a.grade) - gradeRank(b.grade) ||
@@ -110,9 +111,14 @@ export default defineHandler({
       )
       .map((cls) => {
         const members = students.filter((s) => s.classId === cls.id);
-        const services = Object.fromEntries(
-          SERVICE_KEYS.map((key) => [key, 0]),
-        ) as Record<ServiceKey, number>;
+        const services = {
+          diagnosis: 0,
+          goal: 0,
+          growth: 0,
+          performance: 0,
+          selfeval: 0,
+          inquiry: 0,
+        };
         let joined = 0;
         for (const s of members) {
           const used = usage.get(s.studentId) ?? [];
@@ -136,8 +142,10 @@ export default defineHandler({
         };
       });
 
-    res
-      .status(200)
-      .json({ asOf: ymdIn(new Date(), viewerZone), orgType, classes: rows });
-  },
-});
+    return c.json({
+      asOf: ymdIn(new Date(), viewerZone),
+      orgType,
+      classes: rows,
+    } satisfies z.output<typeof summaryResponseSchema>);
+  })
+  .all("/", methodNotAllowed("GET"));
