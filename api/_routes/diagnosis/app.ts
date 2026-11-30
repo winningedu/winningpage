@@ -8,6 +8,7 @@ import { admissionTracks } from "./admission-tracks.js";
 import { admissionUniversities } from "./admission-universities.js";
 import { report } from "./report.js";
 import { reports } from "./reports.js";
+import { studentName } from "./student-name.js";
 
 export const diagnosis = publicFactory
   .createApp()
@@ -16,4 +17,5 @@ export const diagnosis = publicFactory
   .route("/admission-tracks", admissionTracks)
   .route("/admission-universities", admissionUniversities)
   .route("/report", report)
-  .route("/reports", reports);
+  .route("/reports", reports)
+  .route("/student-name", studentName);

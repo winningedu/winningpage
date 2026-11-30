@@ -42,7 +42,7 @@
       "destination": "/api/app"
     },
     {
-      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))diagnosis/(?:admission-cuts|admission-departments|admission-tracks|admission-universities|report|reports)/?)",
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))diagnosis/(?:admission-cuts|admission-departments|admission-tracks|admission-universities|report|reports|student-name)/?)",
       "destination": "/api/app"
     },
     {
