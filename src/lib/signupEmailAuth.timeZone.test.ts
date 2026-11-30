@@ -8,7 +8,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("./supabase", () => ({
   supabase: {
-    rpc: vi.fn(async () => ({ data: "available", error: null })),
     auth: {
       signOut: vi.fn(async () => ({ error: null })),
       signUp: mocks.signUp,
@@ -18,6 +17,12 @@ vi.mock("./supabase", () => ({
 vi.mock("./time/zone", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./time/zone")>()),
   browserTimeZone: () => mocks.zone.value,
+}));
+
+vi.mock("./http/client", () => ({
+  api: {
+    post: () => ({ json: async () => ({ state: "available" }) }),
+  },
 }));
 
 import { sendSignupEmailCode } from "./signupEmailAuth";

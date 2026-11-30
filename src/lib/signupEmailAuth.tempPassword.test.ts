@@ -5,11 +5,16 @@ const signUp = vi.hoisted(() => vi.fn(async () => ({ error: null })));
 
 vi.mock("./supabase", () => ({
   supabase: {
-    rpc: async () => ({ data: "available", error: null }),
     auth: {
       signOut: async () => ({ error: null }),
       signUp,
     },
+  },
+}));
+
+vi.mock("./http/client", () => ({
+  api: {
+    post: () => ({ json: async () => ({ state: "available" }) }),
   },
 }));
 

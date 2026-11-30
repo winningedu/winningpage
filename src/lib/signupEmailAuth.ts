@@ -36,7 +36,12 @@
 //   호출해야 한다**. 호출하지 않으면 계정에 임시 비밀번호가 남아 로그인이
 //   불가능해진다.
 
+import {
+  EMAIL_SIGNUP_STATE,
+  emailStateResponseSchema,
+} from "../../shared/signup/email-state.js";
 import { clearAllDrafts } from "./diagnosisDraft";
+import { api } from "./http/client";
 import { supabase } from "./supabase";
 import { browserTimeZone, isValidTimeZone } from "./time/zone";
 
@@ -92,12 +97,7 @@ export function toErrorMessage(error: unknown, fallback: string): string {
 const UNEXPECTED_SEND_ERROR =
   "이메일 인증코드 발송 중 예상하지 못한 문제가 발생했습니다.";
 
-export const EMAIL_STATE = {
-  AVAILABLE: "available",
-  RESUMABLE_UNVERIFIED: "resumable_unverified",
-  RESUMABLE_VERIFIED: "resumable_verified",
-  TAKEN: "taken",
-};
+export const EMAIL_STATE = EMAIL_SIGNUP_STATE;
 
 // verifyOtp에 넘길 타입. 발송에 쓴 API에 따라 달라서 발송 결과로 함께 돌려준다.
 const OTP_MODE = {
@@ -125,12 +125,15 @@ export const MESSAGES = {
 async function checkEmailSignupState(
   email: string,
 ): Promise<{ state?: string; error?: Error }> {
-  const { data, error } = await supabase.rpc("check_email_signup_state", {
-    p_email: email,
-  });
-
-  if (error) return { error };
-  return { state: data };
+  try {
+    const { state } = await api
+      .post("signup/email-state", { json: { email } })
+      .json(emailStateResponseSchema);
+    return { state };
+  } catch (error) {
+    // 읽을 수 있는 문구가 없으면 호출부의 toErrorMessage 가 중복확인 안내로 바꾼다.
+    return { error: error instanceof Error ? error : new Error("") };
+  }
 }
 
 /**
