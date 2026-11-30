@@ -24,8 +24,6 @@ export const routes: Record<string, RouteLoader> = {
   "console/dashboard": () => import("./console/dashboard.js"),
   "console/enrollment-requests": () =>
     import("./console/enrollment-requests.js"),
-  "console/enrollment-requests/count": () =>
-    import("./console/enrollment-requests/count.js"),
   "console/enrollment-requests/decide": () =>
     import("./console/enrollment-requests/decide.js"),
   "console/enrollment/export": () => import("./console/enrollment/export.js"),
