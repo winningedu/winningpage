@@ -10,6 +10,7 @@ import puppeteer, {
   type BrowserContext,
   type Page,
 } from "puppeteer-core";
+import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import {
   acquireWithTimeout,
   createSemaphore,
@@ -124,14 +125,15 @@ export async function renderReportPdf({
       context = isolateContext ? await browser.createBrowserContext() : null;
       page = await (context ?? browser).newPage();
 
-      if (!isolateContext) {
+      // 세 설정은 서로 기다릴 필요가 없어 함께 시작한다. 요청 핸들러 등록과
+      // setContent 는 셋이 모두 끝난 뒤에 한다(인터셉션이 켜지기 전에 요청이 나가면 안 된다).
+      await allInOrder(
         // 컨텍스트 격리를 포기한 대가로, 최소한 이전 요청의 캐시 리소스가
         // 이번 렌더에 섞여 들어가지 않도록 캐시는 꺼 둔다.
-        await page.setCacheEnabled(false);
-      }
-
-      await page.setJavaScriptEnabled(false);
-      await page.setRequestInterception(true);
+        isolateContext ? Promise.resolve() : page.setCacheEnabled(false),
+        page.setJavaScriptEnabled(false),
+        page.setRequestInterception(true),
+      );
       page.on("request", (request) => {
         const url = request.url();
         if (url.startsWith("data:")) {
