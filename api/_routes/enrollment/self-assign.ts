@@ -1,21 +1,26 @@
 // POST /api/enrollment/self-assign  { grade, groupName?, className, number? }
 //
-// 학급이 비어 있는 학생이 스스로 학급과 번호를 정한다(사 #109).
+// 학급이 비어 있는 학생이 스스로 학급과 번호를 정한다(사 #109). 계약은 shared/enrollment/self-assign.ts 다.
 // fn_enrollment_join 은 service_role 전용이다. 학생 id 는 토큰에서, 기관은 학생 프로필에서 서버가 정해
 // 넘기고 본문의 id 는 쓰지 않는다. 이미 학급이 있으면 DB 가 막는다(WC079).
 
+import type { z } from "zod";
+import {
+  selfAssignBody,
+  type selfAssignResponse,
+} from "../../../shared/enrollment/self-assign.js";
 import { normalizeClassName } from "../../_lib/console/className.js";
 import { loadTenant } from "../../_lib/console/directory.js";
-import { sendEnrollmentRpcError } from "../../_lib/console/enrollmentErrors.js";
+import { enrollmentRpcProblem } from "../../_lib/console/enrollmentErrors.js";
 import {
   isEnrollmentGrade,
   isEnrollmentNumber,
 } from "../../_lib/console/enrollmentInput.js";
-import { defineHandler, requireUserId } from "../../_lib/handler.js";
-import { sendError } from "../../_lib/httpResponse.js";
+import { userFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
+import { user } from "../../_lib/hono/user.js";
+import { validate } from "../../_lib/hono/validate.js";
 import { isSchoolmentorSite } from "../../_lib/site.js";
-
-export const config = { runtime: "nodejs" };
 
 interface SelfAssign {
   grade: string;
@@ -24,79 +29,66 @@ interface SelfAssign {
   number: number | null;
 }
 
-function parseBody(body: unknown): SelfAssign | null {
-  const { grade, groupName, className, number } = (body ?? {}) as Record<
-    string,
-    unknown
-  >;
-  if (!isEnrollmentGrade(grade)) return null;
-  if (typeof className !== "string" || className.trim() === "") return null;
-  if (groupName != null && typeof groupName !== "string") return null;
-  if (number != null && !isEnrollmentNumber(number)) return null;
+function parseBody(body: z.output<typeof selfAssignBody>): SelfAssign {
+  const { grade, groupName, className, number } = body;
+  const invalid = () =>
+    new ProblemError(400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
+  if (!isEnrollmentGrade(grade)) throw invalid();
+  if (typeof className !== "string" || className.trim() === "") throw invalid();
+  if (groupName != null && typeof groupName !== "string") throw invalid();
+  if (number != null && !isEnrollmentNumber(number)) throw invalid();
   return {
-    grade: grade as string,
-    groupName: (groupName as string | null | undefined) ?? null,
+    grade,
+    groupName: groupName ?? null,
     className,
-    number: (number as number | null | undefined) ?? null,
+    number: number ?? null,
   };
 }
 
-export default defineHandler({
-  methods: ["POST"],
-  auth: "user",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
+const guard = user({
   unhandledMessage: "반을 정하지 못했습니다.",
-  unhandledCode: "INTERNAL",
-  logLabel: "[enrollment/self-assign]",
+  logLabel: "enrollment/self-assign",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const studentId = requireUserId(ctx);
-    const body = parseBody(req.body);
-    if (!body) {
-      sendError(res, "coded", 400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
+});
+
+export const enrollmentSelfAssign = userFactory
+  .createApp()
+  .post("/", guard, validate("json", selfAssignBody), async (c) => {
+    const studentId = c.var.user.id;
+    const admin = c.var.supabaseAdmin;
+    const body = parseBody(c.req.valid("json"));
     const className = normalizeClassName(body.className);
     if (className === "") {
-      sendError(
-        res,
-        "coded",
+      throw new ProblemError(
         400,
         "반은 숫자나 영문으로 적고, '반' 글자는 빼 주세요",
         "CLASS_INVALID",
       );
-      return;
     }
 
-    const { data: profile, error: profileError } = await ctx.supabaseAdmin
+    const { data: profile, error: profileError } = await admin
       .from("profiles")
       .select("tenant_id")
       .eq("id", studentId)
       .maybeSingle();
     if (profileError) throw new Error("profile lookup failed");
     if (!profile?.tenant_id) {
-      sendError(res, "coded", 404, "기관을 찾을 수 없어요.", "NOT_FOUND");
-      return;
+      throw new ProblemError(404, "기관을 찾을 수 없어요.", "NOT_FOUND");
     }
 
     // 스쿨멘토에서 기타 소속은 반을 직접 정하지 않는다(결정 77, 98.9). 화면만 숨기지 않고 서버도 막는다. 위닝은 그대로다.
     if (
       isSchoolmentorSite() &&
-      (await loadTenant(ctx.supabaseAdmin, profile.tenant_id as string))
-        .isCatchAll
+      (await loadTenant(admin, profile.tenant_id as string)).isCatchAll
     ) {
-      sendError(
-        res,
-        "coded",
+      throw new ProblemError(
         403,
         "기타 소속은 반을 직접 정할 수 없어요.",
         "FORBIDDEN",
       );
-      return;
     }
 
-    const { data, error } = await ctx.supabaseAdmin.rpc("fn_enrollment_join", {
+    const { data, error } = await admin.rpc("fn_enrollment_join", {
       p_student: studentId,
       p_tenant: profile.tenant_id as string,
       p_grade: body.grade,
@@ -105,7 +97,8 @@ export default defineHandler({
       p_number: body.number as number,
     });
     if (error) {
-      if (sendEnrollmentRpcError(res, error)) return;
+      const problem = enrollmentRpcProblem(error);
+      if (problem) throw problem;
       throw new Error("fn_enrollment_join failed");
     }
     const row = (
@@ -115,11 +108,10 @@ export default defineHandler({
     )?.[0];
     if (!row) throw new Error("fn_enrollment_join returned no row");
 
-    res.status(200).json({
-      ok: true,
+    return c.json({
       enrollmentId: row.enrollment_id,
       classId: row.class_id,
       version: row.version,
-    });
-  },
-});
+    } satisfies z.output<typeof selfAssignResponse>);
+  })
+  .all("/", methodNotAllowed("POST"));
