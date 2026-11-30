@@ -111,6 +111,12 @@ export function useSetTenant() {
   });
 }
 
+/** 다른 경로(소속코드 가입 모달 등)가 소속을 바꿨을 때 서버 값을 다시 읽게 한다. */
+export function useRefreshMyTenant() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: KEYS.tenant });
+}
+
 /** 학부모 화면 셋(자녀 목록, 성장 리포트, 학습진단 리포트)이 같은 응답으로 "승인된 자녀인가"를 판정한다. */
 export function useMyChildren() {
   return useQuery({
