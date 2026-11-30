@@ -6,26 +6,22 @@ import {
   P1_CODES,
   P2_CODES,
 } from "../../../src/lib/diagnosis-v3/codes.js";
+import type { DiagnosisV3Scores } from "../../../src/lib/diagnosis-v3/index.js";
 import { numberCell, sheetRows } from "../../../src/lib/diagnosis-v3/sheet.js";
 import { COPY_TEXT } from "../../../src/lib/diagnosis-v3/source/copyText.js";
-import type { DiagnosisV3Scores } from "../../../src/lib/diagnosis-v3/types.js";
-import {
-  type AreaCode,
-  type AreaScores,
-  type DiagnosisAreas,
-  EXECUTION_AREAS,
-  READINESS_AREAS,
-  urgencyOf,
-} from "./coaching.js";
+import { EXECUTION_AREAS, READINESS_AREAS, urgencyOf } from "./coaching.js";
 import type { DiagnosisMeta } from "./coachingData.js";
 import { AREA_NAME, areaState, STRATEGIES } from "./coachingText.js";
 import { stateLabel, URGENCY_LABEL, urgencyOfV3 } from "./diagnosisStatus.js";
+import type { AreaCode, AreaScores, DiagnosisAreas } from "./types.js";
 
 export interface DiagnosisMetric {
   label: string;
   value: string;
   sub?: string;
 }
+
+type V3Page = "page1" | "page2";
 
 const average = (codes: readonly AreaCode[], areas: AreaScores) =>
   Math.round(codes.reduce((sum, c) => sum + areas[c], 0) / codes.length);
@@ -155,8 +151,6 @@ function v2Detail(
     ],
   };
 }
-
-type V3Page = "page1" | "page2";
 
 const v3Bar = (
   group: DiagnosisBar["group"],

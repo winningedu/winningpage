@@ -7,18 +7,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { diffDaysYMD } from "../../../src/lib/goal/calc/index.js";
 import { deriveGradeSystem } from "../../../src/lib/goal/report/aggregate.js";
 import { ymdIn } from "../../../src/lib/time/day.js";
-import {
-  type AreaScores,
-  type CoachingMetrics,
-  type DiagnosisAreas,
-  type DiagnosisTrend,
-  type GradeCurve,
-  type GrowthAxisKey,
-  type GrowthAxisState,
-  mockChangeScore,
-  naesinChangeScore,
-  type TopicFit,
-} from "./coaching.js";
+import type { Tables } from "../../../src/types/database.types.js";
+import { mockChangeScore, naesinChangeScore } from "./coaching.js";
 import { reportAreas, v3ScoresOf } from "./diagnosisStatus.js";
 import { diagnosisViewOf } from "./diagnosisView.js";
 import { readAll } from "./directory.js";
@@ -37,6 +27,83 @@ import {
   SELFEVAL_STEPS,
   selfevalFinished,
 } from "./sessionStatus.js";
+import type {
+  AreaScores,
+  CoachingMetrics,
+  DiagnosisAreas,
+  DiagnosisTrend,
+  GradeCurve,
+  GrowthAxisKey,
+  GrowthAxisState,
+  TopicFit,
+} from "./types.js";
+
+type GoalStudentColumns = Pick<
+  Tables<"goal_students">,
+  | "ideal_university"
+  | "ideal_department"
+  | "min_university"
+  | "min_department"
+  | "study_schedule"
+  | "grade"
+  | "naesin_scores"
+  | "mock_exam_scores"
+>;
+
+type GrowthReportColumns = Pick<
+  Tables<"growth_reports">,
+  "created_at" | "axis_scores" | "sections" | "narrative_theme"
+>;
+
+type InquirySessionColumns = Pick<
+  Tables<"inquiry_sessions">,
+  | "updated_at"
+  | "current_step"
+  | "status"
+  | "selected_topic_id"
+  | "latest_evaluation_id"
+>;
+
+interface DailyRecord extends GoalRecord {
+  reasons?: unknown;
+}
+
+export interface DiagnosisMeta {
+  schoolType: string | null;
+  gpa: string | null;
+  gradeTrend: string | null;
+  diagnosedAt: string | null;
+}
+
+export interface CoachingData {
+  performanceTasks: {
+    title: string | null;
+    subject: string | null;
+    done: boolean;
+    score: number | null;
+  }[];
+  goalFacts: import("./coachingText.js").GoalFacts | null;
+  pendingPerformance: { title: string | null; subject: string | null }[];
+  inquiryTopic: string | null;
+  /** 최신 바로 앞 학습진단(diagnosed_at 순)의 영역 점수. 없거나 읽을 수 없으면 null. */
+  diagnosisPrevious: AreaScores | null;
+  /** 최신 학습진단의 영역 점수(버전 태그). v3 는 metrics.diagnosis 가 아니라 여기에 있다. */
+  diagnosisAreas: DiagnosisAreas | null;
+  /** 최신 바로 앞 학습진단의 영역 점수. 최신과 버전이 같을 때만 담는다. */
+  diagnosisPreviousAreas: DiagnosisAreas | null;
+  /** 최신 학습진단 리포트의 학교 유형, 평균 내신, 성적 흐름, 진단일. */
+  diagnosisMeta: DiagnosisMeta | null;
+  /** 가장 최근에 고친 탐구 세션의 콘솔 단계(6단계 이름). 세션이 없으면 null. */
+  inquiryStage: { step: number; name: string; completed: boolean } | null;
+  /** 가장 최근에 고친 자기평가 세션의 다음 단계. 세션이 없으면 null. */
+  selfevalStage: { step: number; name: string; finished: boolean } | null;
+  growthKeywords: string[];
+  grade: string | null;
+  /** profiles.last_seen_at 그대로(ISO). 기록이 없으면 null. */
+  lastSeenAt: string | null;
+  metrics: CoachingMetrics;
+  targets: { ideal: Target | null; min: Target | null } | null;
+}
 
 const AREA_BY_LABEL: Record<string, keyof AreaScores> = {
   "목표 설정": "GOAL",
@@ -79,10 +146,6 @@ const lastBy = <T>(rows: T[], key: (row: T) => string): T | undefined =>
     undefined,
   );
 
-interface DailyRecord extends GoalRecord {
-  reasons?: unknown;
-}
-
 function diagnosisFrom(
   report: { payload: unknown; snapshot: unknown } | undefined,
 ): CoachingMetrics["diagnosis"] {
@@ -111,13 +174,6 @@ function areaSetFrom(
   if (scores) return { version: "v3", scores };
   const v2 = diagnosisFrom(report);
   return v2 ? { version: "v2", areas: v2.areas } : null;
-}
-
-export interface DiagnosisMeta {
-  schoolType: string | null;
-  gpa: string | null;
-  gradeTrend: string | null;
-  diagnosedAt: string | null;
 }
 
 /** 리포트 payload.student 의 문자열. 비었거나 "미입력"이면 null. */
@@ -264,36 +320,6 @@ function selfevalStageOf(session: { current_step: number; status: string }) {
   };
 }
 
-export interface CoachingData {
-  performanceTasks: {
-    title: string | null;
-    subject: string | null;
-    done: boolean;
-    score: number | null;
-  }[];
-  goalFacts: import("./coachingText.js").GoalFacts | null;
-  pendingPerformance: { title: string | null; subject: string | null }[];
-  inquiryTopic: string | null;
-  /** 최신 바로 앞 학습진단(diagnosed_at 순)의 영역 점수. 없거나 읽을 수 없으면 null. */
-  diagnosisPrevious: AreaScores | null;
-  /** 최신 학습진단의 영역 점수(버전 태그). v3 는 metrics.diagnosis 가 아니라 여기에 있다. */
-  diagnosisAreas: DiagnosisAreas | null;
-  /** 최신 바로 앞 학습진단의 영역 점수. 최신과 버전이 같을 때만 담는다. */
-  diagnosisPreviousAreas: DiagnosisAreas | null;
-  /** 최신 학습진단 리포트의 학교 유형, 평균 내신, 성적 흐름, 진단일. */
-  diagnosisMeta: DiagnosisMeta | null;
-  /** 가장 최근에 고친 탐구 세션의 콘솔 단계(6단계 이름). 세션이 없으면 null. */
-  inquiryStage: { step: number; name: string; completed: boolean } | null;
-  /** 가장 최근에 고친 자기평가 세션의 다음 단계. 세션이 없으면 null. */
-  selfevalStage: { step: number; name: string; finished: boolean } | null;
-  growthKeywords: string[];
-  grade: string | null;
-  /** profiles.last_seen_at 그대로(ISO). 기록이 없으면 null. */
-  lastSeenAt: string | null;
-  metrics: CoachingMetrics;
-  targets: { ideal: Target | null; min: Target | null } | null;
-}
-
 /** 조건이 거짓이면 읽지 않고 빈 목록을 돌려준다. 읽기 여럿을 Promise.all 로 함께 시작할 때 쓴다. */
 const readIf = <T>(
   condition: unknown,
@@ -337,16 +363,7 @@ export async function loadCoachingData(
         )
       : [],
     uses("goal")
-      ? readAll<{
-          ideal_university: string;
-          ideal_department: string;
-          min_university: string;
-          min_department: string;
-          study_schedule: unknown;
-          grade: string;
-          naesin_scores: unknown;
-          mock_exam_scores: unknown;
-        }>(
+      ? readAll<GoalStudentColumns>(
           admin,
           "goal_students",
           "ideal_university, ideal_department, min_university, min_department, study_schedule, grade, naesin_scores, mock_exam_scores",
@@ -363,12 +380,7 @@ export async function loadCoachingData(
         )
       : ([] as DailyRecord[]),
     uses("growth")
-      ? readAll<{
-          created_at: string;
-          axis_scores: unknown;
-          sections: unknown;
-          narrative_theme: string | null;
-        }>(
+      ? readAll<GrowthReportColumns>(
           admin,
           "growth_reports",
           "created_at, axis_scores, sections, narrative_theme",
@@ -392,13 +404,7 @@ export async function loadCoachingData(
           subject: string | null;
         }[]),
     uses("inquiry")
-      ? readAll<{
-          updated_at: string;
-          current_step: number;
-          status: string;
-          selected_topic_id: string | null;
-          latest_evaluation_id: string | null;
-        }>(
+      ? readAll<InquirySessionColumns>(
           admin,
           "inquiry_sessions",
           "updated_at, current_step, status, selected_topic_id, latest_evaluation_id",

@@ -8,15 +8,15 @@ import { useConsoleMe } from "../useConsoleMe";
 import type { ServiceKey } from "./types";
 import { useReport } from "./useCoaching";
 
-const PRINT_RULE =
-  "@media print { .coaching-report-viewer { display: none !important; } }";
-
 interface ReportViewerProps {
   studentId: string;
   service: ServiceKey;
   fallbackTitle: string;
   onClose: () => void;
 }
+
+const PRINT_RULE =
+  "@media print { .coaching-report-viewer { display: none !important; } }";
 
 export default function ReportViewer({
   studentId,

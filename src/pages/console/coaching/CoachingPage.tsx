@@ -26,6 +26,18 @@ import type {
 } from "./types";
 import { useCoaching, useCoachingStudents } from "./useCoaching";
 
+interface StudentPickerProps {
+  students: PickerStudent[];
+  /** 이름 검색 결과(서버가 실명으로 거른다). */
+  found: PickerStudent[];
+  selected: PickerStudent | undefined;
+  admin: boolean;
+  /** 보낸 검색어. */
+  q: string;
+  onSearch: (q: string) => void;
+  onPick: (id: string) => void;
+}
+
 const SERVICE_NAMES: [ServiceKey, string][] = [
   ["diagnosis", "학습진단"],
   ["goal", "목표관리"],
@@ -64,17 +76,7 @@ function StudentPicker({
   q,
   onSearch,
   onPick,
-}: {
-  students: PickerStudent[];
-  /** 이름 검색 결과(서버가 실명으로 거른다). */
-  found: PickerStudent[];
-  selected: PickerStudent | undefined;
-  admin: boolean;
-  /** 보낸 검색어. */
-  q: string;
-  onSearch: (q: string) => void;
-  onPick: (id: string) => void;
-}) {
+}: StudentPickerProps) {
   const gradeLabel = useGradeLabel();
   const [draft, setDraft] = useState(q);
   const grades = GRADE_ORDER.filter((g) => students.some((s) => s.grade === g));
