@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   fireEvent,
   render,
@@ -78,14 +79,16 @@ function LocationProbe() {
 
 function renderSignup() {
   return render(
-    <MemoryRouter initialEntries={["/signup/student"]}>
-      <SignupProvider>
-        <Routes>
-          <Route path="/signup/student" element={<SchoolSignup />} />
-          <Route path="*" element={<LocationProbe />} />
-        </Routes>
-      </SignupProvider>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={["/signup/student"]}>
+        <SignupProvider>
+          <Routes>
+            <Route path="/signup/student" element={<SchoolSignup />} />
+            <Route path="*" element={<LocationProbe />} />
+          </Routes>
+        </SignupProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -93,24 +96,65 @@ function check(name: RegExp) {
   fireEvent.click(screen.getByRole("checkbox", { name }));
 }
 
+// Node 의 Request 는 상대 URL 을 해석하지 못한다. 브라우저처럼 문서 주소를 기준으로 풀어 준다.
+function stubBrowserRequest() {
+  const NodeRequest = Request;
+  vi.stubGlobal(
+    "Request",
+    class extends NodeRequest {
+      constructor(input: RequestInfo | URL, init?: RequestInit) {
+        super(
+          typeof input === "string" ? new URL(input, location.href) : input,
+          init,
+        );
+      }
+    },
+  );
+}
+
 // 경로별 응답을 정해 두는 fetch 대역. 호출 본문은 calls에 쌓인다.
+// api 클라이언트(ky)는 Request 를 넘기고 problem 바디만 오류로 읽으므로, 4xx 이상 응답은 problem 바디로 감싼다.
 type Reply = { status?: number; body: unknown };
-const calls: { url: string; body: Record<string, unknown> }[] = [];
+const calls: {
+  url: string;
+  body: Record<string, unknown>;
+  headers: Headers;
+}[] = [];
 
 function mockApi(routes: Record<string, Reply | ((body: unknown) => Reply)>) {
+  stubBrowserRequest();
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string, init?: RequestInit) => {
-      const body = init?.body ? JSON.parse(String(init.body)) : {};
-      calls.push({ url, body });
+    vi.fn(async (input: string | Request, init?: RequestInit) => {
+      const request = input instanceof Request ? input : null;
+      const url = request ? new URL(request.url).pathname : String(input);
+      const text = request ? await request.clone().text() : init?.body;
+      const body = text ? JSON.parse(String(text)) : {};
+      calls.push({
+        url,
+        body,
+        headers: request ? request.headers : new Headers(),
+      });
       const route = routes[url];
       const reply = typeof route === "function" ? route(body) : route;
       const status = reply?.status ?? 200;
-      return {
-        ok: status < 300,
+      const payload = reply?.body ?? {};
+      if (request && status >= 400) {
+        return new Response(
+          JSON.stringify({
+            type: "about:blank",
+            title: "error",
+            status,
+            detail: "서버 문구",
+            ...(payload as object),
+          }),
+          { status, headers: { "content-type": "application/problem+json" } },
+        );
+      }
+      return new Response(JSON.stringify(payload), {
         status,
-        json: async () => reply?.body ?? {},
-      };
+        headers: { "content-type": "application/json" },
+      });
     }),
   );
 }
@@ -890,15 +934,9 @@ function lastCall(url: string) {
   return calls.filter((call) => call.url === url).at(-1);
 }
 
-// 요청 머리글은 본문과 따로 쌓는다. fetch 대역이 마지막 호출의 머리글을 기억한다.
+// 마지막 제출 요청의 머리글.
 function lastHeaders() {
-  const fetchMock = vi.mocked(globalThis.fetch);
-  const submit = fetchMock.mock.calls
-    .filter(([url]) => url === "/api/signup/school-student")
-    .at(-1);
-  return (submit?.[1] as RequestInit | undefined)?.headers as
-    | Record<string, string>
-    | undefined;
+  return lastCall("/api/signup/school-student")?.headers;
 }
 
 describe("가입 제출과 5단계 완료", () => {
@@ -949,7 +987,7 @@ describe("가입 제출과 5단계 완료", () => {
 
     await screen.findByRole("button", { name: "학습진단 시작하기" });
     expect(applySignupPassword).toHaveBeenCalledWith("abc123!");
-    expect(lastHeaders()).toMatchObject({ Authorization: "Bearer access" });
+    expect(lastHeaders()?.get("authorization")).toBe("Bearer access");
     expect(
       vi.mocked(applySignupPassword).mock.invocationCallOrder[0],
     ).toBeLessThan(

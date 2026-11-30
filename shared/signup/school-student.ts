@@ -4,6 +4,9 @@
 
 import { z } from "zod";
 
+/** 브라우저가 보내는 모양. */
+export type SchoolSignupBody = z.input<typeof schoolStudentBody>;
+
 export const SCHOOL_SIGNUP_ERROR = {
   /** 칸 오류. 칸 이름은 problem 확장 멤버 field 다. */
   VALIDATION: "VALIDATION",
@@ -57,6 +60,12 @@ const isoDate = z.string({ error: INVALID }).refine(
   { error: INVALID },
 );
 
+/** 필수 동의. true 가 아니면 거절한다. */
+const mustBeTrue = z
+  .boolean({ error: INVALID })
+  .refine((value) => value, INVALID)
+  .transform((): true => true);
+
 /** true 만 true 로 읽는다. 그 밖의 값은 false. */
 const flag = z.unknown().transform((value) => value === true);
 
@@ -69,7 +78,8 @@ export const schoolStudentBody = z
     /** 14세 미만은 본인확인(PASS)이 정본이라 없을 수 있다(그때는 identityRequestId 가 있다). */
     birthDate: isoDate.nullish().transform((value) => value ?? null),
     gender: z
-      .enum(["남", "여"], { error: INVALID })
+      .string({ error: INVALID })
+      .refine((value) => value === "남" || value === "여", INVALID)
       .nullish()
       .transform((value) => value ?? null),
     /** null 이면 기타(소속 없음). */
@@ -88,8 +98,8 @@ export const schoolStudentBody = z
     guardianPhone: optionalMobile,
     guardianRelation: optionalText,
     guardianConsent: flag,
-    agreeService: z.literal(true, { error: INVALID }),
-    agreePrivacy: z.literal(true, { error: INVALID }),
+    agreeService: mustBeTrue,
+    agreePrivacy: mustBeTrue,
     agreeMarketing: flag,
     /** 학생 가입약관 4-2 선택 개인정보(privacy_additional). */
     agreePrivacyAdditional: flag,
@@ -103,9 +113,6 @@ export const schoolStudentBody = z
       }
     }
   });
-
-/** 브라우저가 보내는 모양. */
-export type SchoolSignupBody = z.input<typeof schoolStudentBody>;
 
 export const schoolStudentResponseSchema = z.looseObject({
   linkCode: z.string().nullable(),

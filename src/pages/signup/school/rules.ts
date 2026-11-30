@@ -3,7 +3,7 @@
 import type { useSignup } from "@/context/SignupContext";
 import { normalizePhone } from "@/lib/phoneVerification";
 import { normalizeTenantCode } from "@/lib/tenantCode";
-import type { SchoolSignupBody } from "./api";
+import type { SchoolSignupBody } from "../../../../shared/signup/school-student.js";
 
 export { ENROLLMENT_GRADES } from "../../../../api/_lib/console/enrollmentInput";
 

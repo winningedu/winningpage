@@ -4,6 +4,9 @@
 
 import { z } from "zod";
 
+/** 브라우저가 보내는 모양. */
+export type CompleteProfileBody = z.input<typeof completeProfileBody>;
+
 export const SIGNUP_PROFILE_ERROR = {
   /** RPC 가 가입을 거절했다. detail 은 raise 한 문구, sqlstate 는 확장 멤버. */
   REJECTED: "SIGNUP_PROFILE_REJECTED",
@@ -35,8 +38,6 @@ export const completeProfileBody = z.object({
   gender: z.string().optional(),
   orgCode: z.string().optional(),
 });
-
-export type CompleteProfileBody = z.input<typeof completeProfileBody>;
 
 export const completeProfileResponseSchema = z.looseObject({
   linkCode: z.string().nullable(),
