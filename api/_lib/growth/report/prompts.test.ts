@@ -964,7 +964,7 @@ describe("buildStepPrompt", () => {
       expect(b.system).toContain("합격 가능성");
       expect(b.system).toContain("JSON");
       expect(b.maxOutputTokens).toBe(STEP_MAX_OUTPUT_TOKENS[step]);
-      expect(b.responseSchema).toBe(STEP_RESPONSE_SCHEMAS[step]);
+      expect(b.responseSchema).toMatchObject({ type: "object" });
     }
     for (const [step, call] of everyCall) {
       const b = build(step, { call });
@@ -2483,9 +2483,131 @@ describe("4단계 섹션 호출의 활동 목록과 설문 표시", () => {
     expect(user).not.toMatch(/\bq\d+\b/);
   });
 
+  it("활동 11개일 때 a17 근거는 복원 뒤에도 unknown_evidence 로 막힌다", () => {
+    const call: StepCall = { kind: "section", id: "1-6" };
+    const rows = ["a1", "a2", "a17"].map((id) => ({
+      label: "관찰 중심",
+      value: "현상을 먼저 살핀다",
+      evidence_ids: [id],
+    }));
+    const r = parseStepResponse(
+      4,
+      JSON.stringify({
+        sections: [
+          { id: "1-6", status: "ok", evidence_ids: ["a17"], body: { rows } },
+        ],
+      }),
+      ctx,
+      { call },
+    );
+    if (!r.ok) throw new Error(JSON.stringify(r.issues));
+    const issues = validateStepOutput(4, r.output, ctx, { call }).issues;
+    expect(issues.map((i) => i.code)).toContain("unknown_evidence");
+  });
+
   it("설문 답은 근거가 아니고 evidence_ids 는 활동 목록 별칭만 쓰라고 안내한다", () => {
     const { system } = bundle("1-6");
     expect(system).toContain("설문 답은 근거가 아니");
     expect(system).toContain("활동 목록");
+  });
+});
+
+describe("호출별 응답 스키마의 근거 id 열거", () => {
+  const ALIASES = Array.from({ length: 11 }, (_, i) => `a${i + 1}`);
+  const narrative: Narrative = {
+    theme: "열과 에너지 흐름",
+    subthemes: [
+      { grade: "고1", stage: "seed", text: "기초" },
+      { grade: "고2", stage: "flower", text: "심화" },
+      { grade: "고3", stage: "bloom", text: "완성" },
+    ],
+  };
+  const contextWith = (count: number) => {
+    const activities = Array.from({ length: count }, (_, i) =>
+      activity(`act-${i + 1}`),
+    );
+    return makeContext({
+      activities,
+      evidenceIds: activities.map((a) => a.id),
+    });
+  };
+  const prior = {
+    signals: [],
+    narrative,
+    match: { aligned: [], conflicting: [] },
+    consistency: {
+      percent: 50,
+      linked: 1,
+      total: 2,
+      formula: "연결 활동 1건 ÷ 전체 2건 × 100 = 50%",
+      verdict: "splitting" as const,
+      verdictLabel: "갈리는 중",
+      criteria: "기준 문구",
+      smallSample: false,
+    },
+    axes: [],
+  };
+
+  /** 스키마 전체에서 evidence_ids 와 evidenceIds 속성 노드를 모은다. */
+  function evidenceNodes(node: unknown, out: unknown[] = []): unknown[] {
+    if (Array.isArray(node)) {
+      for (const n of node) evidenceNodes(n, out);
+    } else if (typeof node === "object" && node !== null) {
+      for (const [key, value] of Object.entries(node)) {
+        if (key === "evidence_ids" || key === "evidenceIds") out.push(value);
+        else evidenceNodes(value, out);
+      }
+    }
+    return out;
+  }
+
+  const calls: [string, Parameters<typeof buildStepPrompt>[0], StepCall?][] = [
+    ["3단계", 3],
+    ["4단계 1-6", 4, { kind: "section", id: "1-6" }],
+    ["4단계 1-7", 4, { kind: "section", id: "1-7" }],
+    ["4단계 1-2", 4, { kind: "section", id: "1-2" }],
+    ["4단계 match", 4, { kind: "match" }],
+    ["5단계", 5],
+    ["6단계 2-6", 6, { kind: "section", id: "2-6" }],
+    ["7단계 3-5", 7, { kind: "section", id: "3-5" }],
+  ];
+
+  it.each(calls)(
+    "%s 의 근거 필드는 호출의 별칭만 허용한다",
+    (_name, step, call) => {
+      const { responseSchema } = buildStepPrompt(step, {
+        context: contextWith(11),
+        prior,
+        ...(call ? { call } : {}),
+      });
+      const nodes = evidenceNodes(responseSchema);
+      expect(nodes.length).toBeGreaterThan(0);
+      for (const node of nodes)
+        expect(node).toMatchObject({ items: { enum: ALIASES } });
+    },
+  );
+
+  it("공유 기본 스키마는 호출마다 바뀌지 않는다", () => {
+    buildStepPrompt(3, { context: contextWith(11), prior });
+    expect(JSON.stringify(STEP_RESPONSE_SCHEMAS[3])).not.toContain(
+      '"enum":["a1"',
+    );
+  });
+
+  it("활동이 0개면 빈 enum 을 내지 않는다", () => {
+    for (const [, step, call] of calls) {
+      const { responseSchema } = buildStepPrompt(step, {
+        context: contextWith(0),
+        prior,
+        ...(call ? { call } : {}),
+      });
+      for (const node of evidenceNodes(responseSchema)) {
+        expect(node).toMatchObject({
+          type: "array",
+          items: { type: "string" },
+        });
+        expect(JSON.stringify(node)).not.toContain("enum");
+      }
+    }
   });
 });
