@@ -4,8 +4,10 @@
 import { userFactory } from "../../_lib/hono/factory.js";
 import { planItem } from "./plan/item.js";
 import { plan } from "./plan.js";
+import { reports } from "./reports.js";
 
 export const growth = userFactory
   .createApp()
   .route("/plan", plan)
-  .route("/plan/item", planItem);
+  .route("/plan/item", planItem)
+  .route("/reports", reports);

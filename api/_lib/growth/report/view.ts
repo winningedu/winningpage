@@ -1,6 +1,7 @@
 // 저장된 성장설계 리포트의 조회 응답 조립. 순수 모듈이라 DB 와 시계에 닿지 않는다.
 // api/_routes/growth/reports.ts 가 행을 읽어 이 모듈로 응답 본문을 만든다.
 
+import type { Tables } from "../../../../src/types/database.types.js";
 import { AXES, AXIS_NAMES, type AxisEvaluation, weakestAxis } from "../axes.js";
 import {
   type OverviewInput,
@@ -12,24 +13,26 @@ import type { SemesterKey, Track } from "../types.js";
 import { parentView } from "./assemble.js";
 import { nextStep, parseStepState, progress } from "./stepState.js";
 
-export interface StoredReportRow {
-  id: string;
+export type StoredReportRow = Pick<
+  Tables<"growth_reports">,
+  | "id"
+  | "current_step"
+  | "track"
+  | "narrative_theme"
+  | "stage"
+  | "issued_at"
+  | "activity_ids"
+  | "last_activity_at"
+  | "created_at"
+> & {
   status: "draft" | "in_progress" | "completed" | "archived";
-  current_step: number;
-  track: string | null;
-  narrative_theme: string | null;
   grade_subthemes: unknown;
-  stage: string | null;
   axis_scores: unknown;
   consistency: unknown;
   sections: unknown;
   signals: unknown;
-  issued_at: string | null;
-  activity_ids: string[] | null;
   step_state: unknown;
-  last_activity_at: string;
-  created_at: string;
-}
+};
 
 /** 목록과 미완 요약에 필요한 컬럼만. 큰 jsonb 는 읽지 않는다. */
 export type StoredListRow = Pick<
@@ -44,23 +47,25 @@ export type StoredListRow = Pick<
   | "last_activity_at"
 >;
 
-export interface StoredPlanItemRow {
-  id: string;
+export type StoredPlanItemRow = Pick<
+  Tables<"growth_plan_items">,
+  | "id"
+  | "title"
+  | "description"
+  | "axis"
+  | "category"
+  | "period_label"
+  | "deadline"
+  | "done_source_program"
+  | "done_at"
+  | "carried_from_report_id"
+  | "sort_order"
+> & {
   program: "school" | "self" | "deep";
-  title: string;
-  description: string | null;
   priority: "required" | "recommended";
-  axis: string | null;
-  category: string | null;
   period: "course_selection" | "semester" | "vacation";
-  period_label: string | null;
-  deadline: string | null;
   status: "pending" | "done";
-  done_source_program: string | null;
-  done_at: string | null;
-  carried_from_report_id: string | null;
-  sort_order: number;
-}
+};
 
 export interface PlanCounts {
   total: number;
