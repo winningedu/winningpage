@@ -88,13 +88,13 @@ function stubProxy(over: Setup = {}) {
     "POST /api/console/proxy/end": () => {
       if (over.endStatus) return { status: over.endStatus };
       sessionTenant = null;
-      return { body: { ok: true, ended: true } };
+      return { body: { ended: true, sessionId: "ps1" } };
     },
     "POST /api/console/proxy/start": (init) => {
       if (over.startStatus) return { status: over.startStatus };
       sessionTenant = (JSON.parse(String(init.body)) as { tenantId: string })
         .tenantId;
-      return { body: { ok: true, sessionId: "ps2" } };
+      return { body: { sessionId: "ps2" } };
     },
   });
 }

@@ -24,6 +24,7 @@ import MyPage from "./MyPage";
 import {
   type ApiHandler,
   homeroomMe,
+  problem,
   renderRoutes,
   stubApi,
 } from "./testUtils";
@@ -169,7 +170,7 @@ describe("ChangePasswordDialog 입력 검사", () => {
 
 describe("ChangePasswordDialog 서버 응답", () => {
   it("성공하면 두 비밀번호를 보내고 새 세션으로 바꾼 뒤 완료 화면을 보인다", async () => {
-    const calls = stubChange({ body: { ok: true, session: SESSION } });
+    const calls = stubChange({ body: { session: SESSION } });
     renderRoutes(routes, "/teacher/my");
     const dialog = await openDialog();
     fill(dialog, "OldPass123", "NewPass456");
@@ -196,10 +197,7 @@ describe("ChangePasswordDialog 서버 응답", () => {
   });
 
   it("현재 비밀번호가 틀리면(401) 현재 비밀번호 칸에 오류를 보이고 로그아웃하지 않는다", async () => {
-    stubChange({
-      status: 401,
-      body: { error: { code: "INVALID", message: "x" } },
-    });
+    stubChange(problem(401, "INVALID", "x"));
     const { router } = renderRoutes(routes, "/teacher/my");
     const dialog = await openDialog();
     fill(dialog, "WrongPass1", "NewPass456");
@@ -216,7 +214,7 @@ describe("ChangePasswordDialog 서버 응답", () => {
   it.each(["PASSWORD_TOO_SHORT", "PASSWORD_SAME_AS_CURRENT"])(
     "서버가 %s 를 돌려주면 새 비밀번호 오류 문구를 보인다",
     async (code) => {
-      stubChange({ status: 400, body: { error: { code, message: "x" } } });
+      stubChange(problem(400, code, "x"));
       renderRoutes(routes, "/teacher/my");
       const dialog = await openDialog();
       fill(dialog, "OldPass123", "NewPass456");
@@ -228,16 +226,14 @@ describe("ChangePasswordDialog 서버 응답", () => {
   );
 
   it("잠겼으면(429) 서버 문구를 현재 비밀번호 칸에 보이고 Retry-After 동안 저장을 막는다", async () => {
-    stubChange({
-      status: 429,
-      headers: { "Retry-After": "1" },
-      body: {
-        error: {
-          code: "LOCKED",
-          message: "로그인 실패가 많아 약 1초 후에 다시 시도해 주세요.",
-        },
-      },
-    });
+    stubChange(
+      problem(
+        429,
+        "LOCKED",
+        "로그인 실패가 많아 약 1초 후에 다시 시도해 주세요.",
+        { retryAfterSeconds: 1 },
+      ),
+    );
     renderRoutes(routes, "/teacher/my");
     const dialog = await openDialog();
     fill(dialog, "WrongPass1", "NewPass456");
@@ -258,10 +254,7 @@ describe("ChangePasswordDialog 서버 응답", () => {
   });
 
   it("서버 오류면 오류 토스트를 보이고 창은 그대로 둔다", async () => {
-    stubChange({
-      status: 503,
-      body: { error: { code: "RETRY", message: "x" } },
-    });
+    stubChange(problem(503, "RETRY", "x"));
     renderRoutes(routes, "/teacher/my");
     const dialog = await openDialog();
     fill(dialog, "OldPass123", "NewPass456");
@@ -309,7 +302,7 @@ describe("ChangePasswordDialog 서버 응답", () => {
         finishLookup = resolve;
       }),
     );
-    const calls = stubChange({ body: { ok: true, session: SESSION } });
+    const calls = stubChange({ body: { session: SESSION } });
     renderRoutes(routes, "/teacher/my");
     const dialog = await openDialog();
     fill(dialog, "OldPass123", "NewPass456");
@@ -325,7 +318,7 @@ describe("ChangePasswordDialog 서버 응답", () => {
 
   it("유출 조회에 실패해도(unknown) 저장을 막지 않고 보낸다", async () => {
     pwned.check.mockResolvedValue("unknown");
-    const calls = stubChange({ body: { ok: true, session: SESSION } });
+    const calls = stubChange({ body: { session: SESSION } });
     renderRoutes(routes, "/teacher/my");
     const dialog = await openDialog();
     fill(dialog, "OldPass123", "NewPass456");
@@ -338,10 +331,7 @@ describe("ChangePasswordDialog 서버 응답", () => {
   });
 
   it("서버가 PASSWORD_PWNED 를 돌려주면 새 비밀번호 칸에 같은 안내를 보인다", async () => {
-    stubChange({
-      status: 400,
-      body: { error: { code: "PASSWORD_PWNED", message: "x" } },
-    });
+    stubChange(problem(400, "PASSWORD_PWNED", "x"));
     renderRoutes(routes, "/teacher/my");
     const dialog = await openDialog();
     fill(dialog, "OldPass123", "NewPass456");

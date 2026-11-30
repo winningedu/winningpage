@@ -1,9 +1,15 @@
 // W11 ③ 학년그룹 일괄 변경. 붙여넣은 명단을 미리보기하고 적용한다(W11a).
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { site } from "@/config/site";
+import { api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
+import {
+  type SchoolYear,
+  schoolYearResponseSchema,
+} from "../../../../shared/console/school-year.js";
 import { consoleRequest, errorMessage } from "../api";
 import type { GradeLabeler } from "../classLabel";
 import FormatErrorDialog, {
@@ -24,38 +30,6 @@ import RolloverPreviewTable, {
   resultLegend,
 } from "./RolloverPreviewTable";
 import TemplateLink from "./TemplateLink";
-
-interface SchoolYear {
-  toYear: number;
-  /** 서버가 정한다. midyear 는 학년을 두고 그룹, 반, 번호만 바꾸며 몇 번이든 쓸 수 있다. */
-  mode: "rollover" | "midyear";
-  gradeCounts: { grade: string; count: number }[];
-  graduatingGrades: string[];
-}
-
-/** "1학년 150명과 2학년 150명" 처럼 이어 쓴다. */
-function joinCounts(items: string[]): string {
-  const last = items[items.length - 1];
-  return items.length < 2
-    ? (last ?? "")
-    : `${items.slice(0, -1).join(", ")}과 ${last}`;
-}
-
-function targetLine(year: SchoolYear, gradeLabel: GradeLabeler): string | null {
-  const text = (grades: { grade: string; count: number }[]) =>
-    joinCounts(grades.map((g) => `${gradeLabel(g.grade)} ${g.count}명`));
-  const graduating = year.gradeCounts.filter((g) =>
-    year.graduatingGrades.includes(g.grade),
-  );
-  const promoting = year.gradeCounts.filter(
-    (g) => !year.graduatingGrades.includes(g.grade),
-  );
-  const parts = [
-    ...(promoting.length > 0 ? [`${text(promoting)}은 학년 +1`] : []),
-    ...(graduating.length > 0 ? [`${text(graduating)}은 졸업 처리`] : []),
-  ];
-  return parts.length > 0 ? `진급 대상: ${parts.join(", ")}` : null;
-}
 
 interface ApplyRow {
   studentId: string;
@@ -93,6 +67,30 @@ interface ApplyFailure {
   formatErrors: PreviewRow[];
   pendingSkipped: number;
   sentence: string;
+}
+
+/** "1학년 150명과 2학년 150명" 처럼 이어 쓴다. */
+function joinCounts(items: string[]): string {
+  const last = items[items.length - 1];
+  return items.length < 2
+    ? (last ?? "")
+    : `${items.slice(0, -1).join(", ")}과 ${last}`;
+}
+
+function targetLine(year: SchoolYear, gradeLabel: GradeLabeler): string | null {
+  const text = (grades: { grade: string; count: number }[]) =>
+    joinCounts(grades.map((g) => `${gradeLabel(g.grade)} ${g.count}명`));
+  const graduating = year.gradeCounts.filter((g) =>
+    year.graduatingGrades.includes(g.grade),
+  );
+  const promoting = year.gradeCounts.filter(
+    (g) => !year.graduatingGrades.includes(g.grade),
+  );
+  const parts = [
+    ...(promoting.length > 0 ? [`${text(promoting)}은 학년 +1`] : []),
+    ...(graduating.length > 0 ? [`${text(graduating)}은 졸업 처리`] : []),
+  ];
+  return parts.length > 0 ? `진급 대상: ${parts.join(", ")}` : null;
 }
 
 const FORMAT_CELL_LABEL: Record<FormatReason, string> = {
@@ -137,8 +135,17 @@ export default function RolloverSection({
   const [confirming, setConfirming] = useState(false);
   const [applying, setApplying] = useState(false);
   const [previewing, setPreviewing] = useState(false);
-  const [year, setYear] = useState<SchoolYear | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
+  // 넘기기를 적용한 뒤에는 다시 읽어 상태(rolledOver, mode)를 새로 한다. 다시 읽기가 실패해도 이전 값은 남는다.
+  const yearQuery = useQuery({
+    queryKey: ["console", "school-year"],
+    queryFn: ({ signal }) =>
+      api.get("console/school-year", { signal }).json(schoolYearResponseSchema),
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const year: SchoolYear | null = yearQuery.data ?? null;
+  const loadFailed = yearQuery.isError;
+  const load = () => yearQuery.refetch();
   const [failure, setFailure] = useState<ApplyFailure | null>(null);
   const [errorItems, setErrorItems] = useState<FormatErrorItem[]>([]);
 
@@ -152,20 +159,6 @@ export default function RolloverSection({
     setPreview(null);
     setFailure(null);
   }, [text]);
-
-  const load = useCallback(async () => {
-    setLoadFailed(false);
-    try {
-      const res = await consoleRequest("/api/console/school-year");
-      if (res.status !== 200) throw new Error(`school-year ${res.status}`);
-      setYear(res.body as SchoolYear);
-    } catch {
-      setLoadFailed(true);
-    }
-  }, []);
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const runPreview = async () => {
     if (!year) return;

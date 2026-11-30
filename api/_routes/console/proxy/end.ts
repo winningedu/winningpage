@@ -3,42 +3,45 @@
 // 본사 관리자의 열린 대행 세션을 닫는다(설계 5.2절, D10).
 // 권한: 로그인 + HQ 권한 teacherConsoleProxy view 이상(읽기 전용 대행은 view 로 열린다).
 
+import type { z } from "zod";
+import type { proxyEndResponseSchema } from "../../../../shared/console/proxy/end.js";
+import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import {
   hasProxyViewPermission,
   PROXY_RESOURCE_KEY,
 } from "../../../_lib/console/proxy.js";
-import { defineHandler } from "../../../_lib/handler.js";
-import { sendError } from "../../../_lib/httpResponse.js";
+import { userFactory } from "../../../_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
+import { user } from "../../../_lib/hono/user.js";
 
-export const config = { runtime: "nodejs" };
-
-export default defineHandler({
-  methods: ["POST"],
-  auth: "user",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
+const guard = user({
   unhandledMessage: "대행을 종료하지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/proxy/end]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (_req, res, ctx) => {
-    if (
-      !(await hasProxyViewPermission(ctx.supabaseAdmin, ctx.userId as string))
-    ) {
-      sendError(res, "coded", 403, "대행 권한이 없습니다.", "FORBIDDEN");
-      return;
+});
+
+export const proxyEnd = userFactory
+  .createApp()
+  .post("/", guard, async (c) => {
+    const { supabaseAdmin: db, user: me } = c.var;
+    if (!(await hasProxyViewPermission(db, me.id))) {
+      throw new ProblemError(
+        403,
+        "대행 권한이 없습니다.",
+        PROBLEM_CODE.FORBIDDEN,
+      );
     }
 
-    const db = ctx.supabaseAdmin;
     const { data: sessionId, error: endError } = await db.rpc("fn_proxy_end", {
-      p_admin: ctx.userId,
+      p_admin: me.id,
     });
     if (endError) throw new Error("fn_proxy_end failed");
     // 열린 세션이 없으면 이미 끝난 것이다. 다시 불러도 같은 결과로 응답한다.
     if (typeof sessionId !== "string") {
-      res.status(200).json({ ok: true, ended: false });
-      return;
+      return c.json({ ended: false } satisfies z.output<
+        typeof proxyEndResponseSchema
+      >);
     }
 
     const { data: session, error: sessionError } = await db
@@ -52,8 +55,8 @@ export default defineHandler({
     await writeConsoleAuditLog(
       {
         supabaseAdmin: db,
-        userId: ctx.userId,
-        user: ctx.user,
+        userId: me.id,
+        user: me,
         console: {
           kind: "hq_proxy",
           tenantId: session.tenant_id,
@@ -68,6 +71,8 @@ export default defineHandler({
       { action: "proxy_end", resourceKey: PROXY_RESOURCE_KEY },
     );
 
-    res.status(200).json({ ok: true, ended: true, sessionId });
-  },
-});
+    return c.json({ ended: true, sessionId } satisfies z.output<
+      typeof proxyEndResponseSchema
+    >);
+  })
+  .all("/", methodNotAllowed("POST"));

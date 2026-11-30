@@ -1,16 +1,22 @@
 // W2 첫 로그인 새 비밀번호(스펙 2절). 사이드바 없이 사이트 헤더만 있는 카드 한 장.
 // 임시 비밀번호 칸은 가린 읽기 전용 표시일 뿐 서버로 보내지 않는다(결정 46).
 
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
+import { ApiError, api } from "@/lib/http/client";
 import {
   PASSWORD_PWNED_CODE,
   PWNED_PASSWORD_MESSAGE,
 } from "@/lib/pwnedPassword";
 import { supabase } from "@/lib/supabase";
-import { consoleRequest, errorCode } from "./api";
+import { CONSOLE_ERROR } from "../../../shared/console/contract.js";
+import {
+  type FirstPasswordRequest,
+  firstPasswordResponseSchema,
+} from "../../../shared/console/first-password.js";
 import {
   isPasswordRuleCode,
   PASSWORD_MISMATCH_ERROR,
@@ -34,7 +40,7 @@ export default function FirstPasswordPage() {
   const [newPassword, setNewPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<Errors>({});
-  const [saving, setSaving] = useState(false);
+  const [checking, setChecking] = useState(false);
   const pwnedCheck = usePwnedPasswordCheck();
 
   // me 를 다시 읽어 임시 비밀번호 상태가 풀린 것을 가드가 알게 한 뒤 이동한다.
@@ -43,6 +49,57 @@ export default function FirstPasswordPage() {
     navigate("/teacher", { replace: true });
   };
 
+  const setPassword = useMutation({
+    mutationFn: async (body: FirstPasswordRequest) => {
+      const { session } = await api
+        .post("console/first-password", { json: body })
+        .json(firstPasswordResponseSchema);
+      // 서버가 비밀번호를 바꾸면서 기존 세션을 모두 끝냈으므로 응답의 새 세션으로 바꿔 끼운다.
+      const { error } = await supabase.auth.setSession({
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+      });
+      if (error) throw error;
+      await leave();
+    },
+    onError: async (error) => {
+      if (
+        error instanceof ApiError &&
+        error.status === 409 &&
+        error.code === CONSOLE_ERROR.NOT_REQUIRED
+      ) {
+        try {
+          await leave();
+          return;
+        } catch {
+          toast.show({ tone: "Error", message: SAVE_FAILED_MESSAGE });
+          return;
+        }
+      }
+      if (
+        error instanceof ApiError &&
+        error.status === 400 &&
+        error.code === CONSOLE_ERROR.PASSWORD_SAME_AS_TEMP
+      ) {
+        setErrors({ newPassword: "임시 비밀번호와 다르게 써 주세요" });
+      } else if (
+        error instanceof ApiError &&
+        error.status === 400 &&
+        error.code === PASSWORD_PWNED_CODE
+      ) {
+        pwnedCheck.markPwned();
+      } else if (
+        error instanceof ApiError &&
+        error.status === 400 &&
+        isPasswordRuleCode(error.code)
+      ) {
+        setErrors({ newPassword: PASSWORD_RULE_ERROR });
+      } else {
+        toast.show({ tone: "Error", message: SAVE_FAILED_MESSAGE });
+      }
+    },
+  });
+
   const save = async () => {
     const next: Errors = {};
     if (violatesPasswordRule(newPassword))
@@ -50,50 +107,11 @@ export default function FirstPasswordPage() {
     else if (confirm !== newPassword) next.confirm = PASSWORD_MISMATCH_ERROR;
     setErrors(next);
     if (next.newPassword || next.confirm) return;
-    setSaving(true);
-    if (await pwnedCheck.ensureChecked(newPassword)) {
-      setSaving(false);
-      return;
-    }
-
-    try {
-      const res = await consoleRequest("/api/console/first-password", {
-        method: "POST",
-        body: { password: newPassword },
-      });
-      const code = errorCode(res.body);
-      if (res.status === 200) {
-        // 서버가 비밀번호를 바꾸면서 기존 세션을 모두 끝냈으므로 응답의 새 세션으로 바꿔 끼운다.
-        const session = (
-          res.body as {
-            session: { access_token: string; refresh_token: string };
-          }
-        ).session;
-        const { error } = await supabase.auth.setSession({
-          access_token: session.access_token,
-          refresh_token: session.refresh_token,
-        });
-        if (error) throw error;
-        await leave();
-        return;
-      }
-      if (res.status === 409 && code === "NOT_REQUIRED") {
-        await leave();
-        return;
-      }
-      if (res.status === 400 && code === "PASSWORD_SAME_AS_TEMP") {
-        setErrors({ newPassword: "임시 비밀번호와 다르게 써 주세요" });
-      } else if (res.status === 400 && code === PASSWORD_PWNED_CODE) {
-        pwnedCheck.markPwned();
-      } else if (res.status === 400 && isPasswordRuleCode(code)) {
-        setErrors({ newPassword: PASSWORD_RULE_ERROR });
-      } else {
-        toast.show({ tone: "Error", message: SAVE_FAILED_MESSAGE });
-      }
-    } catch {
-      toast.show({ tone: "Error", message: SAVE_FAILED_MESSAGE });
-    }
-    setSaving(false);
+    setChecking(true);
+    const pwned = await pwnedCheck.ensureChecked(newPassword);
+    setChecking(false);
+    if (pwned) return;
+    setPassword.mutate({ password: newPassword });
   };
 
   return (
@@ -150,7 +168,7 @@ export default function FirstPasswordPage() {
         />
         <Button
           type="submit"
-          disabled={saving}
+          disabled={checking || setPassword.isPending}
           className="h-11 w-full rounded-lg bg-primary text-app-label font-semibold text-primary-foreground md:h-10"
         >
           저장

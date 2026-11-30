@@ -21,7 +21,7 @@ vi.mock("@/lib/pwnedPassword", async (importOriginal) => ({
 
 import ConsoleGate from "./ConsoleGate";
 import FirstPasswordPage from "./FirstPasswordPage";
-import { homeroomMe, renderRoutes, stubApi } from "./testUtils";
+import { homeroomMe, problem, renderRoutes, stubApi } from "./testUtils";
 
 const routes = [
   {
@@ -35,7 +35,6 @@ const routes = [
 ];
 
 const OK_BODY = {
-  ok: true,
   session: {
     access_token: "new-access",
     refresh_token: "new-refresh",
@@ -187,10 +186,7 @@ describe("FirstPasswordPage", () => {
   });
 
   it("임시 비밀번호와 같다는 응답이면 새 비밀번호 칸에 오류를 보인다", async () => {
-    stubFirstPassword({
-      status: 400,
-      body: { error: { code: "PASSWORD_SAME_AS_TEMP", message: "x" } },
-    });
+    stubFirstPassword(problem(400, "PASSWORD_SAME_AS_TEMP", "x"));
     renderRoutes(routes, "/teacher/first-password");
     await fill("NewPass123");
 
@@ -202,10 +198,7 @@ describe("FirstPasswordPage", () => {
   });
 
   it("서버가 규칙 위반(PASSWORD_NO_DIGIT)을 돌려주면 디자인 문구를 보인다", async () => {
-    stubFirstPassword({
-      status: 400,
-      body: { error: { code: "PASSWORD_NO_DIGIT", message: "x" } },
-    });
+    stubFirstPassword(problem(400, "PASSWORD_NO_DIGIT", "x"));
     renderRoutes(routes, "/teacher/first-password");
     await fill("NewPass123");
 
@@ -215,10 +208,7 @@ describe("FirstPasswordPage", () => {
   });
 
   it("이미 설정했다는 응답(409 NOT_REQUIRED)이면 대시보드로 보낸다", async () => {
-    stubFirstPassword({
-      status: 409,
-      body: { error: { code: "NOT_REQUIRED", message: "x" } },
-    });
+    stubFirstPassword(problem(409, "NOT_REQUIRED", "x"));
     const { router } = renderRoutes(routes, "/teacher/first-password");
     await fill("NewPass123");
 
@@ -300,10 +290,7 @@ describe("FirstPasswordPage", () => {
   });
 
   it("서버가 PASSWORD_PWNED 를 돌려주면 새 비밀번호 칸에 같은 안내를 보인다", async () => {
-    stubFirstPassword({
-      status: 400,
-      body: { error: { code: "PASSWORD_PWNED", message: "x" } },
-    });
+    stubFirstPassword(problem(400, "PASSWORD_PWNED", "x"));
     renderRoutes(routes, "/teacher/first-password");
     await fill("NewPass123");
 

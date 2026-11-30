@@ -1,16 +1,23 @@
 // W18a 비밀번호 변경 창(스펙 5절). 현재 비밀번호 확인은 서버가 로그인 잠금 흐름으로 처리한다.
 // 이 호출의 401 은 "현재 비밀번호가 틀림"이라 로그아웃으로 처리하지 않는다.
 
+import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
+import { ApiError, api } from "@/lib/http/client";
 import {
   PASSWORD_PWNED_CODE,
   PWNED_PASSWORD_MESSAGE,
 } from "@/lib/pwnedPassword";
 import { supabase } from "@/lib/supabase";
-import { consoleRequest, errorCode, errorMessage } from "./api";
+import {
+  type ChangePasswordRequest,
+  changePasswordResponseSchema,
+  lockedProblemSchema,
+} from "../../../shared/console/change-password.js";
+import { CONSOLE_ERROR } from "../../../shared/console/contract.js";
 import Notice from "./Notice";
 import {
   isPasswordRuleCode,
@@ -46,7 +53,7 @@ export default function ChangePasswordDialog({
   const [newPassword, setNewPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<Errors>({});
-  const [saving, setSaving] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [done, setDone] = useState(false);
   const [retryMs, setRetryMs] = useState(0);
   const pwnedCheck = usePwnedPasswordCheck();
@@ -70,6 +77,41 @@ export default function ChangePasswordDialog({
     onOpenChange(next);
   };
 
+  const change = useMutation({
+    mutationFn: async (body: ChangePasswordRequest) => {
+      const { session } = await api
+        .post("console/change-password", { json: body })
+        .json(changePasswordResponseSchema);
+      const { error } = await supabase.auth.setSession({
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => setDone(true),
+    onError: (error) => {
+      if (!(error instanceof ApiError)) {
+        toast.show({ tone: "Error", message: SAVE_FAILED_MESSAGE });
+      } else if (error.status === 401 && error.code === CONSOLE_ERROR.INVALID) {
+        setErrors({ current: CURRENT_PASSWORD_ERROR });
+      } else if (error.status === 429 && error.code === CONSOLE_ERROR.LOCKED) {
+        setErrors({ current: error.detail });
+        const locked = lockedProblemSchema.safeParse(error.problem);
+        setRetryMs((locked.success ? locked.data.retryAfterSeconds : 0) * 1000);
+      } else if (error.status === 400 && error.code === PASSWORD_PWNED_CODE) {
+        pwnedCheck.markPwned();
+      } else if (
+        error.status === 400 &&
+        (isPasswordRuleCode(error.code) ||
+          error.code === CONSOLE_ERROR.PASSWORD_SAME_AS_CURRENT)
+      ) {
+        setErrors({ newPassword: NEW_PASSWORD_ERROR });
+      } else {
+        toast.show({ tone: "Error", message: SAVE_FAILED_MESSAGE });
+      }
+    },
+  });
+
   const save = async () => {
     const found: Errors = {};
     if (violatesPasswordRule(newPassword) || newPassword === current) {
@@ -79,51 +121,11 @@ export default function ChangePasswordDialog({
     }
     setErrors(found);
     if (found.newPassword || found.confirm) return;
-    setSaving(true);
-    if (await pwnedCheck.ensureChecked(newPassword)) {
-      setSaving(false);
-      return;
-    }
-
-    try {
-      const res = await consoleRequest("/api/console/change-password", {
-        method: "POST",
-        body: { currentPassword: current, newPassword },
-      });
-      const code = errorCode(res.body);
-      if (res.status === 200) {
-        const session = (
-          res.body as {
-            session: { access_token: string; refresh_token: string };
-          }
-        ).session;
-        const { error } = await supabase.auth.setSession({
-          access_token: session.access_token,
-          refresh_token: session.refresh_token,
-        });
-        if (error) throw error;
-        setDone(true);
-      } else if (res.status === 401 && code === "INVALID") {
-        setErrors({ current: CURRENT_PASSWORD_ERROR });
-      } else if (res.status === 429 && code === "LOCKED") {
-        setErrors({
-          current: errorMessage(res.body) ?? CURRENT_PASSWORD_ERROR,
-        });
-        setRetryMs((res.retryAfterSeconds ?? 0) * 1000);
-      } else if (res.status === 400 && code === PASSWORD_PWNED_CODE) {
-        pwnedCheck.markPwned();
-      } else if (
-        res.status === 400 &&
-        (isPasswordRuleCode(code) || code === "PASSWORD_SAME_AS_CURRENT")
-      ) {
-        setErrors({ newPassword: NEW_PASSWORD_ERROR });
-      } else {
-        toast.show({ tone: "Error", message: SAVE_FAILED_MESSAGE });
-      }
-    } catch {
-      toast.show({ tone: "Error", message: SAVE_FAILED_MESSAGE });
-    }
-    setSaving(false);
+    setChecking(true);
+    const pwned = await pwnedCheck.ensureChecked(newPassword);
+    setChecking(false);
+    if (pwned) return;
+    change.mutate({ currentPassword: current, newPassword });
   };
 
   return (
@@ -213,7 +215,7 @@ export default function ChangePasswordDialog({
               </Button>
               <Button
                 type="submit"
-                disabled={saving || retryMs > 0}
+                disabled={checking || change.isPending || retryMs > 0}
                 className="h-10 rounded-lg px-5 text-app-label font-semibold"
               >
                 저장
