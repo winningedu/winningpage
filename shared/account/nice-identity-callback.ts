@@ -43,3 +43,9 @@ export const niceCallbackPayloadSchema = z.object({
   /** 법정대리인(학부모) 휴대폰 번호 프리필용. 숫자만 남긴 원문이고 없으면 빈 문자열이다. */
   mobile: z.string().optional(),
 });
+
+/** localStorage 에 남기는 보조 채널 값. at 은 남긴 시각(ms)이다. */
+export const niceCallbackStoredSchema = z.object({
+  at: z.number(),
+  payload: niceCallbackPayloadSchema,
+});
