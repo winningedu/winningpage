@@ -348,6 +348,102 @@ describe("advanceStep 실패와 종결", () => {
     expect(mocks.terminateReportRpc).not.toHaveBeenCalled();
   });
 
+  describe("같은 검증 실패가 연달아 나오면 시도를 더 쓰지 않는다", () => {
+    const unknown = (message: string, path = "1-6") => ({
+      code: "unknown_evidence",
+      path,
+      message,
+    });
+    const failWith = (issues: ReturnType<typeof unknown>[]) => ({
+      ...failResult("validation"),
+      step: 4,
+      issues,
+    });
+    const rowAfterFailure = (issues: ReturnType<typeof unknown>[]) =>
+      makeRow({
+        ledger_id: "L1",
+        step_state: {
+          steps: {
+            4: { ...emptyStepRecord(), status: "failed", attempts: 2, issues },
+          },
+        },
+      });
+
+    it("직전 시도와 같은 코드와 경로면 종결하고 이용권을 되돌린다", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      mocks.runStep.mockResolvedValue(
+        failWith([unknown('항목 "1-6" 의 근거 a17')]),
+      );
+      mocks.terminateReportRpc.mockResolvedValue({
+        ok: true,
+        reason: "terminated",
+        needsReverse: true,
+      });
+      const out = await advanceStep(
+        db,
+        "u",
+        rowAfterFailure([unknown('항목 "1-6" 의 근거 a18')]),
+        4,
+        deps,
+      );
+      expect(out).toMatchObject({
+        kind: "failure",
+        failure: "validation",
+        terminal: true,
+        repeated: true,
+      });
+      expect(mocks.terminateReportRpc).toHaveBeenCalledWith(
+        db,
+        "u",
+        "r1",
+        4,
+        "4단계 같은 검증 실패 반복",
+      );
+      expect(mocks.reverseCredit).toHaveBeenCalledTimes(1);
+    });
+
+    it("경로가 다르면 종결하지 않는다", async () => {
+      mocks.runStep.mockResolvedValue(failWith([unknown("m", "1-7")]));
+      const out = await advanceStep(
+        db,
+        "u",
+        rowAfterFailure([unknown("m", "1-6")]),
+        4,
+        deps,
+      );
+      expect(out).toMatchObject({ kind: "failure", terminal: false });
+      expect(mocks.terminateReportRpc).not.toHaveBeenCalled();
+    });
+
+    it("첫 실패는 직전 기록이 없어 종결하지 않는다", async () => {
+      mocks.runStep.mockResolvedValue(failWith([unknown("m")]));
+      const out = await advanceStep(
+        db,
+        "u",
+        makeRow({ ledger_id: "L1" }),
+        4,
+        deps,
+      );
+      expect(out).toMatchObject({ kind: "failure", terminal: false });
+      expect(mocks.terminateReportRpc).not.toHaveBeenCalled();
+    });
+
+    it("검증 실패가 아닌 같은 실패는 종결하지 않는다", async () => {
+      mocks.runStep.mockResolvedValue({
+        ...failWith([unknown("m")]),
+        failure: "upstream",
+      });
+      const out = await advanceStep(
+        db,
+        "u",
+        rowAfterFailure([unknown("m")]),
+        4,
+        deps,
+      );
+      expect(out).toMatchObject({ kind: "failure", terminal: false });
+    });
+  });
+
   it("실패 기록이 superseded 면 종결 판정을 하지 않는다", async () => {
     mocks.runStep.mockResolvedValue(failResult("fatal"));
     mocks.finishStep.mockResolvedValue(false);
