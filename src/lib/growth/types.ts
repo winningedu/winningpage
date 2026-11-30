@@ -1,483 +1,160 @@
-// 성장설계 API 응답과 요청 타입, 서버 핸들러 머리 주석과 api/_lib/growth 의 순수 모듈 반환형을
-// 그대로 옮겼다(api/_routes/growth/survey.ts, collect.ts, report.ts, reports.ts, plan.ts, plan/item.ts).
-// 서버 계약이 바뀌면 이 파일만 고친다. 서버 주석에 모양이 없는 큰 jsonb 필드(sections, signals 등)는
-// 화면 담당이 쓰는 시점에 좁히도록 unknown 으로 둔다.
+// 성장설계 API 응답과 요청 타입. 서버와 브라우저가 같이 쓰는 shared/growth 의 zod 계약에서 뽑는다.
+// 계약이 바뀌면 shared/growth 를 고치고 이 파일은 손대지 않는다. 서버 쪽에 모양이 없는 큰 jsonb 필드
+// (sections, signals 등)는 계약에서 unknown 으로 두어 화면 담당이 쓰는 시점에 좁힌다.
 //
-// 모든 성공 본문은 `ok: true` 를 달고 온다. 실패 본문은 apiResult.ts 가 error 로 정규화한다.
+// 성공 본문에는 ok 필드가 없다. 실패는 apiResult.ts 의 ApiResult 로 돌려준다.
+
+import type { z } from "zod";
+import type {
+  AggregateInput,
+  activityViewSchema,
+  collectBody,
+  collectCommitResponseSchema,
+  collectSummaryResponseSchema,
+  collectSummarySchema,
+  collectUploadSchema,
+  currentSemesterSchema,
+  extractResponseSchema,
+  semesterSummarySchema,
+  uploadUrlResponseSchema,
+} from "../../../shared/growth/collect.js";
+import type {
+  highGradeSchema,
+  semesterKeySchema,
+  stepProgressSchema,
+  trackSchema,
+} from "../../../shared/growth/contract.js";
+import type {
+  planBodySchema,
+  planGroupSchema,
+  planItemViewSchema,
+  planProgressSchema,
+  planResponseSchema,
+  programHandoffSchema,
+} from "../../../shared/growth/plan.js";
+import type {
+  planItemBody,
+  planItemResponseSchema,
+} from "../../../shared/growth/plan-item.js";
+import type {
+  reportStepBody,
+  stepResponseSchema,
+} from "../../../shared/growth/report.js";
+import type {
+  childReportsListResponseSchema,
+  lastTerminalSchema,
+  openReportSummarySchema,
+  reportDetailResponseSchema,
+  reportListItemSchema,
+  reportPlanItemSchema,
+  reportsListResponseSchema,
+} from "../../../shared/growth/reports.js";
+import type {
+  activityOverviewSchema,
+  openReportSchema,
+  profileInitialSchema,
+  sourceCountsSchema,
+  surveyAnswersSchema,
+  surveyBootstrapResponseSchema,
+  surveyEntitlementSchema,
+  surveyPickSchema,
+  surveyPostBody,
+  surveyQuestionSchema,
+  surveySaveResponseSchema,
+  surveyValueSchema,
+} from "../../../shared/growth/survey.js";
+
+// ── 결과 ──────────────────────────────────────────────────────────────
+export type ApiResult<T> =
+  | { kind: "ok"; data: T }
+  | {
+      kind: "error";
+      status: number;
+      code: string;
+      message: string;
+      /** code, message, ok, error 를 뺀 나머지 본문 필드(attempts, issues, progress, terminal, open 등). */
+      extra?: Record<string, unknown>;
+    }
+  | { kind: "timeout" };
 
 // ── 공통 ──────────────────────────────────────────────────────────────
-export type Track = "고1" | "고2" | "고3" | "졸업" | "N수";
-export type HighGrade = "고1" | "고2" | "고3";
-export type SemesterKey =
-  | "고1-1"
-  | "고1-2"
-  | "고2-1"
-  | "고2-2"
-  | "고3-1"
-  | "고3-2";
+export type Track = z.output<typeof trackSchema>;
+export type HighGrade = z.output<typeof highGradeSchema>;
+export type SemesterKey = z.output<typeof semesterKeySchema>;
 export type GradeSystem = "five" | "nine";
-type Sufficiency = "enough" | "insufficient" | "none";
 
 // ── 설문 ──────────────────────────────────────────────────────────────
-type SurveyKind = "text" | "choice" | "multi" | "department" | "universities";
-
-export interface SurveyQuestion {
-  key: string;
-  group: string;
-  kind: SurveyKind;
-  options?: readonly string[];
-}
-
-export interface SurveyPick {
-  name: string;
-  source?: "diagnosis" | "activity" | "manual" | "search";
-  custom?: boolean;
-}
-
-export type SurveyValue = string | string[] | SurveyPick | SurveyPick[];
+export type SurveyQuestion = z.output<typeof surveyQuestionSchema>;
+export type SurveyPick = z.output<typeof surveyPickSchema>;
+export type SurveyValue = z.output<typeof surveyValueSchema>;
 /** null 값은 해당 문항 비우기를 뜻한다. */
-export type SurveyAnswers = Record<string, SurveyValue | null>;
-
-export interface SurveyEntitlement {
-  hasAccess: boolean;
-  quotaTotal: number | null;
-  quotaRemaining: number | null;
-  planEndsAt: string | null;
-  planLabel: string | null;
-  /** 스쿨멘토에서만 있다. 기관 거부 사유(한도 소진 포함), 허용이면 null. */
-  tenantReason?: string | null;
-}
-
-/** goal_students 에서 만든 학생 프로필 초기값. 진로는 목표관리에 없어 채우지 않는다. */
-export interface ProfileInitial {
-  department?: string;
-  universities?: string[];
-  grade?: HighGrade;
-  schoolType?: string;
-  source: "goal";
-}
-
-type ResumePhase = "survey" | "collect" | "generating" | "report" | "plan";
-
-interface OpenReportCard {
-  startedAt: string;
-  lastSavedAt: string;
-  stepLabel: string;
-}
-
+export type SurveyAnswers = z.output<typeof surveyAnswersSchema>;
+export type SurveyEntitlement = z.output<typeof surveyEntitlementSchema>;
+export type ProfileInitial = z.output<typeof profileInitialSchema>;
 /** 미완(draft, in_progress) 회차 요약. 시작 화면, 사이드바, 학생 조사 복원이 함께 쓴다. */
-export interface OpenReport {
-  id: string;
-  status: "draft" | "in_progress";
-  /** 0 이면 4단계(리포트 생성) 전, 0 보다 크면 생성이 시작돼 설문이 잠긴다. */
-  currentStep: number;
-  track: string | null;
-  answered: number;
-  total: number;
-  /** 저장된 설문 답 본문. 학생 조사 화면 복원용. */
-  answers: Record<string, unknown>;
-  lastActivityAt: string;
-  startedAt: string;
-  resume: { resumeStep: number; phase: ResumePhase };
-  card: OpenReportCard;
-}
-
-export interface SourceCounts {
-  performance: number;
-  self: number;
-  deep: number;
-  manual: number;
-  upload: number;
-  total: number;
-}
-
-interface GroupCounts {
-  curricular: number;
-  extracurricular: number;
-  unclassified: number;
-}
-
-interface FirstYearSufficiency {
-  count: number;
-  level: Sufficiency;
-  label: string;
-}
-
+export type OpenReport = z.output<typeof openReportSchema>;
+export type SourceCounts = z.output<typeof sourceCountsSchema>;
 /** 시작 화면용 활동 개요. */
-export interface ActivityOverview {
-  total: number;
-  bySource: SourceCounts;
-  byGroup: GroupCounts;
-  firstYear: FirstYearSufficiency;
-}
-
-type SurveyPrefill = Partial<Record<"q5" | "q10" | "q11" | "q24", unknown>> & {
-  filledFrom: "diagnosis";
-};
-
-export interface SurveyBootstrap {
-  ok: true;
-  questions: readonly SurveyQuestion[];
-  entitlement: SurveyEntitlement;
-  /** student_profiles 행. 없으면 null. */
-  profile: Record<string, unknown> | null;
-  profileInitial: ProfileInitial | null;
-  openReport: OpenReport | null;
-  activityOverview: ActivityOverview;
-  reports: { id: string; issuedAt: string; track: string | null }[];
-  archivedCount: number;
-  prefill: {
-    survey: SurveyPrefill | null;
-    autoFilled: { favoriteSubjects: string[]; books: string[] };
-    previousAnswers: unknown;
-  };
-  promotion: {
-    propose: boolean;
-    next: { grade: 2 | 3; semester: 1 } | null;
-  } | null;
-}
-
-export interface SaveSurveyRequest {
-  /** 생략하면 미완 회차를 쓰고, 없으면 첫 저장 때 만든다. */
-  reportId?: string;
-  answers: SurveyAnswers;
-}
-
-export interface SaveSurveyResponse {
-  ok: true;
-  reportId: string;
-  answered: number;
-  total: number;
-  savedAt: string;
-}
+export type ActivityOverview = z.output<typeof activityOverviewSchema>;
+export type SurveyBootstrap = z.output<typeof surveyBootstrapResponseSchema>;
+export type SaveSurveyRequest = z.input<typeof surveyPostBody>;
+export type SaveSurveyResponse = z.output<typeof surveySaveResponseSchema>;
 
 // ── 자료 수집(collect) ────────────────────────────────────────────────
-export interface CurrentSemester {
-  grade: 1 | 2 | 3;
-  semester: 1 | 2;
-}
-
+export type CurrentSemester = z.output<typeof currentSemesterSchema>;
 /** summary 와 commit 이 공유하는 집계 입력. */
-export interface CollectAggregateRequest {
-  track: Track;
-  directGrades?: Partial<Record<SemesterKey, number | null>> | null;
-  current?: CurrentSemester;
-}
-
-export interface UploadRequest {
-  fileName: string;
-  mimeType: string;
-  byteSize: number;
-  gradeLabel: HighGrade;
-  semester: 1 | 2;
-  /** 개인정보 수집 동의. 항상 true 여야 한다. */
-  consent: true;
-}
-
-export interface SemesterRow {
-  key: SemesterKey;
-  count: number;
-  sufficiency: Sufficiency;
-  label: string;
-  notice: string | null;
-}
-
-type UploadStatus = "pending" | "processing" | "ok" | "failed";
-
-export interface CollectUpload {
-  id: string;
-  fileName: string;
-  gradeLabel: HighGrade | null;
-  semester: 1 | 2 | null;
-  status: UploadStatus;
-}
-
-export interface GradeInputSemester {
-  key: SemesterKey;
-  average: number | null;
-  source: "direct" | "goal" | null;
-}
-
-export interface CollectSummary {
-  range: { semesters: SemesterKey[]; description: string };
-  omitted: { ids: string[]; reasons: string[] };
-  bySource: SourceCounts;
-  byGroup: GroupCounts;
-  semesters: SemesterRow[];
-  firstYear: FirstYearSufficiency;
-  uploadsPending: number;
-  uploads: CollectUpload[];
-  uploadQuotaBySemester: Partial<Record<SemesterKey, number>>;
-  analysisActivityIds: string[];
-  gradeInputs: {
-    system: GradeSystem | null;
-    semesters: GradeInputSemester[];
-    note: string | null;
-  };
-  monthlyPlan: boolean;
-  warnings: string[];
-}
-
+export type CollectAggregateRequest = Omit<
+  Extract<z.input<typeof collectBody>, { action: "summary" }>,
+  "action"
+>;
+export type UploadRequest = Omit<
+  Extract<z.input<typeof collectBody>, { action: "upload-url" }>,
+  "action"
+>;
+export type SemesterRow = z.output<typeof semesterSummarySchema>;
+export type CollectUpload = z.output<typeof collectUploadSchema>;
+export type GradeInputSemester = z.output<
+  typeof collectSummarySchema
+>["gradeInputs"]["semesters"][number];
+export type CollectSummary = z.output<typeof collectSummarySchema>;
 /** 활동 선택 화면용 활동 행(planned 제외). */
-export interface ActivityView {
-  id: string;
-  source: "performance" | "deep" | "self" | "manual" | "upload";
-  status: "planned" | "draft" | "confirmed" | "final";
-  gradeLabel: HighGrade | null;
-  semester: 1 | 2 | null;
-  subjectGroup: string | null;
-  subject: string | null;
-  topic: string | null;
-}
-
-export interface CollectSummaryResponse {
-  ok: true;
-  reportId: string;
-  summary: CollectSummary;
-  activities: ActivityView[];
-}
-
-export interface CollectCommitResponse {
-  ok: true;
-  reportId: string;
-  summary: CollectSummary;
-  committed: true;
-}
-
-export interface UploadUrlResult {
-  ok: true;
-  uploadId: string;
-  bucket: string;
-  path: string;
-  token: string;
-  signedUrl: string;
-}
-
-type ExtractField = "topic" | "concept" | "result" | "limitation";
-type Extracted = Record<ExtractField, string | null>;
-
-export interface ExtractResult {
-  ok: true;
-  uploadId: string;
-  /** failed 도 HTTP 200 이다. 사유는 error 에 있다. */
-  status: "ok" | "failed";
-  extracted?: Extracted;
-  error?: string;
-  activityId?: string;
-}
+export type ActivityView = z.output<typeof activityViewSchema>;
+export type CollectSummaryResponse = z.output<
+  typeof collectSummaryResponseSchema
+>;
+export type CollectCommitResponse = z.output<
+  typeof collectCommitResponseSchema
+>;
+export type UploadUrlResult = z.output<typeof uploadUrlResponseSchema>;
+export type ExtractResult = z.output<typeof extractResponseSchema>;
+export type { AggregateInput };
 
 // ── 리포트 생성(report) ───────────────────────────────────────────────
-export interface StepProgress {
+export type StepProgress = z.output<typeof stepProgressSchema>;
+/** 화면은 단계 번호를 number 로 다룬다. 1~8 검사는 서버 계약(reportStepBody)이 한다. */
+export type ReportStepRequest = Omit<z.input<typeof reportStepBody>, "step"> & {
   step: number;
-  label: string;
-  status: "pending" | "running" | "ok" | "failed";
-  attempts: number;
-}
-
-export interface ReportStepRequest {
-  reportId: string;
-  /** 1~8. */
-  step: number;
-}
-
-export interface ReportStepResponse {
-  ok: true;
-  reportId: string;
-  step: number;
-  /** done 은 이미 성공한 단계를 다시 요청한 멱등 응답이다. */
-  result: "ok" | "done";
-  attempts: number;
-  /** 8단계 성공이면 null(모든 단계 완료). */
-  nextStep: number | null;
-  progress: StepProgress[];
-  /** 1단계 성공 직후 차감을 시도했을 때만 실린다. false 면 차감하지 못한 것. */
-  charged?: boolean;
-  /** 8단계 성공 시. */
-  completion?: { issuedAt: string; planItemCount: number };
-}
+};
+export type ReportStepResponse = z.output<typeof stepResponseSchema>;
 
 // ── 저장 리포트(reports) ──────────────────────────────────────────────
-type ReportStatus = "draft" | "in_progress" | "completed" | "archived";
-
-export interface ReportListItem {
-  id: string;
-  status: ReportStatus;
-  track: string | null;
-  issuedAt: string | null;
-  theme: string | null;
-  lastActivityAt: string;
-  plan: { total: number; done: number } | null;
-}
-
-export interface OpenReportSummary {
-  id: string;
-  status: ReportStatus;
-  currentStep: number;
-  track: string | null;
-  progress: StepProgress[];
-  nextStep: number | null;
-  terminal: unknown;
-  lastActivityAt: string;
-}
-
-export interface LastTerminal {
-  reportId: string;
-  reason: string;
-  at: string;
-  step: number;
-}
-
-export interface ReportsList {
-  ok: true;
-  /** 회원 시간대(IANA). 목록과 미완 회차 날짜를 이 시간대로 센다. */
-  timeZone: string;
-  items: ReportListItem[];
-  /** 미완 회차 요약 1건. 생성 화면 재진입용. */
-  open: OpenReportSummary | null;
-  archivedCount: number;
-  lastTerminal: LastTerminal | null;
-}
-
+export type ReportListItem = z.output<typeof reportListItemSchema>;
+export type OpenReportSummary = z.output<typeof openReportSummarySchema>;
+export type LastTerminal = z.output<typeof lastTerminalSchema>;
+export type ReportsList = z.output<typeof reportsListResponseSchema>;
 /** 학부모가 자녀의 완료 회차를 볼 때의 목록 응답. child.name 은 이름이 없으면 null. */
-export interface ChildReportsList {
-  ok: true;
-  /** 자녀의 시간대(IANA). */
-  timeZone: string;
-  items: ReportListItem[];
-  child: { id: string; name: string | null };
-}
-
+export type ChildReportsList = z.output<typeof childReportsListResponseSchema>;
 export type ReportDetailView = "parent";
-
-export interface ReportPlanItem {
-  id: string;
-  [field: string]: unknown;
-}
-
-export interface ReportDetail {
-  ok: true;
-  /** 회원 시간대(IANA). 학부모 열람이면 자녀의 시간대. */
-  timeZone: string;
-  report: {
-    id: string;
-    status: ReportStatus;
-    track: string | null;
-    issuedAt: string | null;
-    currentStep: number;
-    progress: StepProgress[];
-    range: { semesters: SemesterKey[]; description: string } | null;
-    omitted: { ids: string[]; reasons: string[] } | null;
-    narrative: unknown;
-    overview: unknown[];
-    consistency: unknown;
-    axes: unknown;
-    sections: unknown[];
-    /** view=parent 일 때 뺀 성적 민감 섹션 id. */
-    excludedSectionIds: string[];
-    planItems: ReportPlanItem[];
-    lastActivityAt: string;
-  };
-}
+export type ReportPlanItem = z.output<typeof reportPlanItemSchema>;
+export type ReportDetail = z.output<typeof reportDetailResponseSchema>;
 
 // ── 실행계획(plan) ────────────────────────────────────────────────────
-type PlanPeriod = "course_selection" | "semester" | "vacation";
-type PlanPriority = "required" | "recommended";
-export type PlanProgram = "school" | "self" | "deep";
-type PlanDoneSource = "manual" | "self" | "deep";
-type Axis = string;
-
-export interface PlanItemView {
-  id: string;
-  program: PlanProgram;
-  title: string;
-  description: string | null;
-  priority: PlanPriority;
-  axis: Axis | null;
-  category: string | null;
-  period: PlanPeriod;
-  periodLabel: string | null;
-  deadline: string | null;
-  dday: number | null;
-  urgent: boolean;
-  deadlineLabel: string | null;
-  done: boolean;
-  doneSource: PlanDoneSource | null;
-  doneAt: string | null;
-  carried: boolean;
-  carriedFromReportId: string | null;
-  sortOrder: number;
-}
-
-export interface PlanGroup {
-  period: PlanPeriod;
-  label: string;
-  items: PlanItemView[];
-}
-
-export interface PlanProgress {
-  total: number;
-  done: number;
-  remaining: number;
-  percent: number;
-}
-
-export interface ProgramHandoff {
-  reportId: string;
-  itemId: string;
-  program: PlanProgram;
-  theme: string | null;
-  currentGrade: HighGrade | null;
-  stage: string | null;
-  subtheme: string | null;
-  condition: {
-    title: string;
-    description: string | null;
-    axis: Axis | null;
-    category: string | null;
-  };
-}
-
-export interface PlanBody {
-  reportId: string;
-  issuedAt: string | null;
-  track: Track | null;
-  theme: string | null;
-  stage: string | null;
-  currentGrade: HighGrade | null;
-  subtheme: string | null;
-  groups: PlanGroup[];
-  progress: PlanProgress;
-  nextDeadline: unknown;
-  carried: PlanItemView[];
-  avoidRepeats: unknown[];
-  /** 리포트 시점, 현재, 전부 완료 시 지표. 조회 때 계산하며 스냅샷이 깨지면 null. */
-  metrics: unknown;
-  /** self, deep 항목의 프로그램 이동 전달값. 키는 항목 id. */
-  handoffs: Record<string, ProgramHandoff>;
-}
-
-export interface PlanResponse {
-  ok: true;
-  plan: PlanBody;
-}
-
-export type PlanItemAction =
-  | { action: "check"; itemId: string; done: boolean }
-  | { action: "set-deadline"; itemId: string; deadline: string | null };
-
-export type PlanItemChangeResponse =
-  | {
-      ok: true;
-      changed: true;
-      item: PlanItemView;
-      progress: PlanProgress;
-      nextDeadline: unknown;
-      metrics: unknown;
-    }
-  | {
-      ok: true;
-      changed: false;
-      /** already_done, already_pending, same_deadline, duplicate_confirm. */
-      reason: string;
-      item: PlanItemView;
-    };
+export type PlanItemView = z.output<typeof planItemViewSchema>;
+export type PlanProgram = PlanItemView["program"];
+export type PlanGroup = z.output<typeof planGroupSchema>;
+export type PlanProgress = z.output<typeof planProgressSchema>;
+export type ProgramHandoff = z.output<typeof programHandoffSchema>;
+export type PlanBody = z.output<typeof planBodySchema>;
+export type PlanResponse = z.output<typeof planResponseSchema>;
+export type PlanItemAction = z.input<typeof planItemBody>;
+export type PlanItemChangeResponse = z.output<typeof planItemResponseSchema>;

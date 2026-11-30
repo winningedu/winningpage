@@ -10,17 +10,9 @@
 //
 // status 0은 서버에 닿지 못한 실패(네트워크, 세션 없음 등)에 쓴다. 호출 계층이 만든다.
 
-export type ApiResult<T> =
-  | { kind: "ok"; data: T }
-  | {
-      kind: "error";
-      status: number;
-      code: string;
-      message: string;
-      /** code, message, ok, error 를 뺀 나머지 본문 필드(attempts, issues, progress, terminal, open 등). */
-      extra?: Record<string, unknown>;
-    }
-  | { kind: "timeout" };
+import type { ApiResult } from "./types";
+
+export type { ApiResult } from "./types";
 
 export const GENERIC_ERROR_MESSAGE =
   "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.";

@@ -21,10 +21,13 @@ import {
   growthSurveyBootstrapQuery,
 } from "./queries";
 
-// queryFn 은 TanStack 컨텍스트를 받지만 이 팩토리들은 쓰지 않는다.
+// queryFn 은 TanStack 컨텍스트의 signal 을 api 호출로 넘긴다.
+const signal = new AbortController().signal;
 async function run(options: { queryFn?: unknown }) {
-  const fn = options.queryFn as () => Promise<unknown>;
-  return fn();
+  const fn = options.queryFn as (context: {
+    signal: AbortSignal;
+  }) => Promise<unknown>;
+  return fn({ signal });
 }
 
 beforeEach(() => {
@@ -76,9 +79,12 @@ describe("queryFn", () => {
   test("ok 면 data 를 돌려준다", async () => {
     fetchSurveyBootstrapMock.mockResolvedValue({
       kind: "ok",
-      data: { ok: true },
+      data: { archivedCount: 0 },
     });
-    expect(await run(growthSurveyBootstrapQuery("u1"))).toEqual({ ok: true });
+    expect(await run(growthSurveyBootstrapQuery("u1"))).toEqual({
+      archivedCount: 0,
+    });
+    expect(fetchSurveyBootstrapMock).toHaveBeenCalledWith(signal);
   });
 
   test("error 는 GrowthApiError 로 던져 캐시에 성공으로 남지 않는다", async () => {
@@ -105,8 +111,8 @@ describe("queryFn", () => {
   });
 
   test("실행계획은 reportId 를 api 로 넘긴다", async () => {
-    fetchPlanMock.mockResolvedValue({ kind: "ok", data: { ok: true } });
+    fetchPlanMock.mockResolvedValue({ kind: "ok", data: {} });
     await run(growthPlanQuery("u1", "r1"));
-    expect(fetchPlanMock).toHaveBeenCalledWith("r1");
+    expect(fetchPlanMock).toHaveBeenCalledWith("r1", signal);
   });
 });
