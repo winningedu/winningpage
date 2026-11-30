@@ -2,14 +2,16 @@
 // 아이디와 휴대폰 번호로 본인을 확인한 뒤 새 비밀번호를 직접 정한다.
 
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/http/client";
 import TeacherResetPassword from "./TeacherResetPassword";
 
 const mockSend = vi.fn();
 const mockVerify = vi.fn();
-const mockFetch = vi.fn();
+const mockPost = vi.fn();
 
 const mockPwned = vi.fn();
 const PWNED_MESSAGE =
@@ -22,19 +24,37 @@ vi.mock("@/lib/phoneVerification", async (importActual) => ({
   verifyPhoneCode: (...args: unknown[]) => mockVerify(...args),
 }));
 
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: {
+    post: (...args: unknown[]) => ({
+      json: async (schema: { parse: (value: unknown) => unknown }) =>
+        schema.parse(await mockPost(...args)),
+    }),
+  },
+}));
+
 vi.mock("@/lib/pwnedPassword", async (importActual) => ({
   ...(await importActual<typeof import("@/lib/pwnedPassword")>()),
   checkPwnedPassword: (...args: unknown[]) => mockPwned(...args),
 }));
 
 function renderTeacher() {
+  const client = new QueryClient({
+    defaultOptions: { mutations: { retry: false } },
+  });
   return render(
-    <MemoryRouter initialEntries={["/login/find-password"]}>
-      <Routes>
-        <Route path="/login/find-password" element={<TeacherResetPassword />} />
-        <Route path="/login" element={<p>로그인 화면</p>} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={["/login/find-password"]}>
+        <Routes>
+          <Route
+            path="/login/find-password"
+            element={<TeacherResetPassword />}
+          />
+          <Route path="/login" element={<p>로그인 화면</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -58,8 +78,8 @@ async function verifyAndReachPasswordStep() {
   await screen.findByLabelText("새 비밀번호");
 }
 
-function jsonResponse(status: number, body: unknown) {
-  return { status, ok: status < 400, json: async () => body };
+function failure(status: number, code: string, detail: string) {
+  return new ApiError({ status, code, detail });
 }
 
 function fillPasswords(password: string, confirm: string) {
@@ -91,7 +111,6 @@ beforeEach(() => {
   });
   mockVerify.mockResolvedValue({ ok: true });
   mockPwned.mockResolvedValue("ok");
-  vi.stubGlobal("fetch", mockFetch);
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -130,7 +149,7 @@ describe("TeacherResetPassword 휴대폰 인증", () => {
 
 describe("TeacherResetPassword 새 비밀번호", () => {
   it("성공하면 아이디와 번호와 비밀번호를 보내고 로그인 안내를 보여 준다", async () => {
-    mockFetch.mockResolvedValueOnce(jsonResponse(200, { ok: true }));
+    mockPost.mockResolvedValueOnce({});
     await verifyAndReachPasswordStep();
 
     fillPasswords("NewPass123", "NewPass123");
@@ -140,14 +159,13 @@ describe("TeacherResetPassword 새 비밀번호", () => {
         "비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.",
       ),
     ).toBeInTheDocument();
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-    const [url, init] = mockFetch.mock.calls[0] ?? [];
-    expect(url).toBe("/api/auth/teacher-reset-password");
-    expect(init.method).toBe("POST");
-    expect(JSON.parse(init.body)).toEqual({
-      loginId: "ABCD2345XY7Z9K",
-      phone: "01012345678",
-      password: "NewPass123",
+    expect(mockPost).toHaveBeenCalledTimes(1);
+    expect(mockPost).toHaveBeenCalledWith("auth/teacher-reset-password", {
+      json: {
+        loginId: "ABCD2345XY7Z9K",
+        phone: "01012345678",
+        password: "NewPass123",
+      },
     });
     fireEvent.click(screen.getByRole("button", { name: "로그인하러 가기" }));
     expect(await screen.findByText("로그인 화면")).toBeInTheDocument();
@@ -161,7 +179,7 @@ describe("TeacherResetPassword 새 비밀번호", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "8자 이상, 영문과 숫자를 함께 써 주세요",
     );
-    expect(mockFetch).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it("확인 비밀번호가 다르면 서버로 보내지 않고 불일치 문구를 보여 준다", async () => {
@@ -172,20 +190,19 @@ describe("TeacherResetPassword 새 비밀번호", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "새 비밀번호가 서로 다릅니다.",
     );
-    expect(mockFetch).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it("TEACHER_NOT_MATCHED 는 서버 문구를 보여 주고 인증과 입력한 비밀번호를 유지한 채 아이디를 고쳐 다시 보낼 수 있다", async () => {
-    mockFetch
-      .mockResolvedValueOnce(
-        jsonResponse(400, {
-          error: {
-            code: "TEACHER_NOT_MATCHED",
-            message: "아이디와 휴대폰 번호를 다시 확인해 주세요.",
-          },
-        }),
+    mockPost
+      .mockRejectedValueOnce(
+        failure(
+          400,
+          "TEACHER_NOT_MATCHED",
+          "아이디와 휴대폰 번호를 다시 확인해 주세요.",
+        ),
       )
-      .mockResolvedValueOnce(jsonResponse(200, { ok: true }));
+      .mockResolvedValueOnce({});
     await verifyAndReachPasswordStep();
 
     fillPasswords("NewPass123", "NewPass123");
@@ -207,9 +224,8 @@ describe("TeacherResetPassword 새 비밀번호", () => {
         "비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.",
       ),
     ).toBeInTheDocument();
-    expect(JSON.parse(mockFetch.mock.calls[1]?.[1].body)).toMatchObject({
-      loginId: "ZZZZ2345XY7Z9K",
-      phone: "01012345678",
+    expect(mockPost.mock.calls[1]?.[1]).toMatchObject({
+      json: { loginId: "ZZZZ2345XY7Z9K", phone: "01012345678" },
     });
   });
 
@@ -223,7 +239,7 @@ describe("TeacherResetPassword 새 비밀번호", () => {
 
     expectFirstStep();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(mockFetch).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it("처음부터 다시 뒤에도 60초 재전송 대기는 남아 있고 번호는 고쳐 쓸 수 있다", async () => {
@@ -242,13 +258,12 @@ describe("TeacherResetPassword 새 비밀번호", () => {
   });
 
   it("VERIFICATION_EXPIRED 는 서버 문구를 보여 주고 인증번호 단계로 돌아간다", async () => {
-    mockFetch.mockResolvedValueOnce(
-      jsonResponse(400, {
-        error: {
-          code: "VERIFICATION_EXPIRED",
-          message: "인증 시간이 지났어요. 인증번호를 다시 받아 주세요.",
-        },
-      }),
+    mockPost.mockRejectedValueOnce(
+      failure(
+        400,
+        "VERIFICATION_EXPIRED",
+        "인증 시간이 지났어요. 인증번호를 다시 받아 주세요.",
+      ),
     );
     await verifyAndReachPasswordStep();
 
@@ -262,7 +277,7 @@ describe("TeacherResetPassword 새 비밀번호", () => {
   });
 
   it("그 밖의 실패와 네트워크 오류는 저장 실패 문구를 보여 준다", async () => {
-    mockFetch.mockRejectedValueOnce(new Error("offline"));
+    mockPost.mockRejectedValueOnce(new Error("offline"));
     await verifyAndReachPasswordStep();
 
     fillPasswords("NewPass123", "NewPass123");
@@ -273,10 +288,8 @@ describe("TeacherResetPassword 새 비밀번호", () => {
   it("PASSWORD_CHANGED_REVOKE_FAILED 는 바뀐 비밀번호로 보고 안내와 로그인 버튼을 보여 준다", async () => {
     const message =
       "비밀번호는 바뀌었어요. 다른 기기의 로그인은 끊지 못했으니 새 비밀번호로 로그인한 뒤 마이페이지에서 비밀번호를 한 번 더 바꿔 주세요.";
-    mockFetch.mockResolvedValueOnce(
-      jsonResponse(500, {
-        error: { code: "PASSWORD_CHANGED_REVOKE_FAILED", message },
-      }),
+    mockPost.mockRejectedValueOnce(
+      failure(500, "PASSWORD_CHANGED_REVOKE_FAILED", message),
     );
     await verifyAndReachPasswordStep();
 
@@ -300,7 +313,7 @@ describe("TeacherResetPassword 새 비밀번호", () => {
     expect(await screen.findByText(PWNED_MESSAGE)).toBeInTheDocument();
     fillPasswords("NewPass123", "NewPass123");
     await waitFor(() => expect(mockPwned).toHaveBeenCalled());
-    expect(mockFetch).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it("칸을 벗어나지 않고 바로 눌러도 유출된 비밀번호면 안내를 보이고 보내지 않는다", async () => {
@@ -310,12 +323,12 @@ describe("TeacherResetPassword 새 비밀번호", () => {
     fillPasswords("NewPass123", "NewPass123");
 
     expect(await screen.findByText(PWNED_MESSAGE)).toBeInTheDocument();
-    expect(mockFetch).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it("유출 조회에 실패해도(unknown) 제출을 막지 않고 보낸다", async () => {
     mockPwned.mockResolvedValue("unknown");
-    mockFetch.mockResolvedValueOnce(jsonResponse(200, { ok: true }));
+    mockPost.mockResolvedValueOnce({});
     await verifyAndReachPasswordStep();
 
     fillPasswords("NewPass123", "NewPass123");
@@ -325,15 +338,13 @@ describe("TeacherResetPassword 새 비밀번호", () => {
         "비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.",
       ),
     ).toBeInTheDocument();
-    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockPost).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(PWNED_MESSAGE)).toBeNull();
   });
 
   it("서버가 PASSWORD_PWNED 를 돌려주면 새 비밀번호 칸에 같은 안내를 보이고 인증은 유지한다", async () => {
-    mockFetch.mockResolvedValueOnce(
-      jsonResponse(400, {
-        error: { code: "PASSWORD_PWNED", message: PWNED_MESSAGE },
-      }),
+    mockPost.mockRejectedValueOnce(
+      failure(400, "PASSWORD_PWNED", PWNED_MESSAGE),
     );
     await verifyAndReachPasswordStep();
 
