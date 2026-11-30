@@ -22,7 +22,7 @@ export const name = userFactory
     const { data, error } = await c.var.supabaseAdmin
       .from("profiles")
       .select("name")
-      .eq("id", c.var.userId)
+      .eq("id", c.var.user.id)
       .maybeSingle();
     if (error) throw error;
     const value: unknown = data?.name;

@@ -11,6 +11,7 @@
 //   POST   200 { id }    400 VALIDATION_FAILED
 //   DELETE 200 {}        400 VALIDATION_FAILED   id 가 없거나 남의 행이어도 200 이다(RLS 로 막히던 삭제도 오류 없이 0건이었다)
 //
+// QA 이면서 관리자인 계정의 쓰기는 옛 트리거(fn_block_qa_admin_write, WC104)처럼 403 QA_ACCOUNT_READ_ONLY 로 막는다(assertNotQaAdminWrite).
 // 이용권은 보지 않는다. 브라우저 쓰기 때도 RLS 에 이용권 조건이 없었다.
 
 import type { z } from "zod";
@@ -21,6 +22,7 @@ import {
   type manualActivityDeleteResponse,
   type manualActivityResponse,
 } from "../../../shared/growth/manual-activity.js";
+import { assertNotQaAdminWrite } from "../../_lib/adminAuth.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
@@ -37,6 +39,7 @@ export const manualActivity = userFactory
   .post("/", guard, validate("json", manualActivityBody), async (c) => {
     const { supabaseAdmin: db, user: me } = c.var;
     const body = c.req.valid("json");
+    await assertNotQaAdminWrite(db, me.id);
     // 과목 또는 영역 입력은 교과, 자율, 동아리, 진로 네 값으로 정규화해 넣는다. 스키마가 빈 값을 막아 null 은 오지 않는다.
     const group = normalizeActivityGroup(body.subjectGroup);
     if (!group) throw new Error("subjectGroup 이 비어 있어요.");
@@ -70,6 +73,7 @@ export const manualActivity = userFactory
   .delete("/", guard, validate("json", manualActivityDeleteBody), async (c) => {
     const { supabaseAdmin: db, user: me } = c.var;
     const { id } = c.req.valid("json");
+    await assertNotQaAdminWrite(db, me.id);
     const { error } = await db
       .from("activity_records")
       .delete()
