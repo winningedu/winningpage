@@ -11,6 +11,22 @@ import type {
   Track,
 } from "@/lib/growth/api";
 
+interface OverviewCounts {
+  winning: number;
+  upload: number;
+  manual: number;
+  total: number;
+}
+
+interface CreateBlockInput {
+  hasOpenReport: boolean;
+  summaryLoaded: boolean;
+  uploadsPending: number;
+  uploadBusy: boolean;
+  hasGradeErrors: boolean;
+  committing: boolean;
+}
+
 interface SemesterBadge {
   tone: "ok" | "warn" | "none";
   text: string;
@@ -246,14 +262,9 @@ function averageToText(average: number | null): string {
 }
 
 /** "리포트 만들기" 를 막는 첫 사유. 없으면 null. 서버도 UPLOADS_PENDING 으로 한 번 더 막는다. */
-export function createBlockReason(input: {
-  hasOpenReport: boolean;
-  summaryLoaded: boolean;
-  uploadsPending: number;
-  uploadBusy: boolean;
-  hasGradeErrors: boolean;
-  committing: boolean;
-}): CreateBlockReason | null {
+export function createBlockReason(
+  input: CreateBlockInput,
+): CreateBlockReason | null {
   if (!input.hasOpenReport) return "no-report";
   if (input.committing) return "committing";
   if (!input.summaryLoaded) return "loading";
@@ -272,12 +283,7 @@ export function canSkipFirstYear(
 }
 
 /** 저장된 활동 카드와 분석 대상 요약 카드의 묶음 건수. */
-export function buildOverview(by: SourceCounts): {
-  winning: number;
-  upload: number;
-  manual: number;
-  total: number;
-} {
+export function buildOverview(by: SourceCounts): OverviewCounts {
   return {
     winning: by.performance + by.self + by.deep,
     upload: by.upload,

@@ -29,7 +29,6 @@ import {
   UploadDialog,
   type UploadTarget,
 } from "@/components/growth/collect/UploadDialog";
-import type { UploadOutcome } from "@/components/growth/collect/uploadFlow";
 import { useCollectSummary } from "@/components/growth/collect/useCollectSummary";
 import {
   useGrowthScreenStep,
@@ -37,6 +36,7 @@ import {
 } from "@/components/growth/GrowthShellContext";
 import { GROWTH_PATHS } from "@/components/growth/growthPaths";
 import { pickProfileValues } from "@/components/growth/start/startLogic";
+import type { UploadOutcome } from "@/components/growth/types";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

@@ -20,6 +20,13 @@ import type {
 } from "./deriveGrowthSteps";
 import { GROWTH_PATHS } from "./growthPaths";
 
+interface StepGroupProps {
+  headingId: string;
+  title: string;
+  entries: StepEntry[];
+  onNavigate: () => void;
+}
+
 interface StepEntry {
   step: GrowthStep;
   number: number;
@@ -104,17 +111,7 @@ function CheckIcon() {
 // 배열 위치가 아니라 단계 키로 나눠 단계 추가나 순서 변경에 흔들리지 않게 한다.
 const RESULT_STEP_KEYS: readonly GrowthStepKey[] = ["report", "plan"];
 
-function StepGroup({
-  headingId,
-  title,
-  entries,
-  onNavigate,
-}: {
-  headingId: string;
-  title: string;
-  entries: StepEntry[];
-  onNavigate: () => void;
-}) {
+function StepGroup({ headingId, title, entries, onNavigate }: StepGroupProps) {
   return (
     <SidebarGroup role="region" aria-labelledby={headingId} className="px-4">
       <SidebarGroupLabel

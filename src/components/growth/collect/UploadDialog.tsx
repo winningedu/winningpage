@@ -13,6 +13,7 @@ import {
   collectUploadUrl,
   type HighGrade,
 } from "@/lib/growth/api";
+import type { UploadOutcome } from "../types";
 import { uploadToSignedUrl } from "./signedUpload";
 import {
   ACCEPT_ATTRIBUTE,
@@ -21,11 +22,29 @@ import {
   LIMIT_MESSAGE,
   runUpload,
   type UploadDeps,
-  type UploadOutcome,
   type UploadState,
   uploadReducer,
   validateUploadFile,
 } from "./uploadFlow";
+
+interface PhaseActionsProps {
+  state: UploadState;
+  canSubmit: boolean;
+  onCancel: () => void;
+  onSubmit: () => void;
+  onClose: () => void;
+  onRetry: () => void;
+  onAnother: () => void;
+}
+
+interface UploadDialogProps {
+  target: UploadTarget;
+  deps?: UploadDeps;
+  onClose: () => void;
+  /** 업로드가 끝난 뒤(성공, 실패 모두) 부른다. 호출자가 summary 를 다시 부른다. */
+  onSettled: (outcome: UploadOutcome) => void;
+  onBusyChange: (busy: boolean) => void;
+}
 
 export interface UploadTarget {
   title: string;
@@ -50,14 +69,7 @@ export function UploadDialog({
   onClose,
   onSettled,
   onBusyChange,
-}: {
-  target: UploadTarget;
-  deps?: UploadDeps;
-  onClose: () => void;
-  /** 업로드가 끝난 뒤(성공, 실패 모두) 부른다. 호출자가 summary 를 다시 부른다. */
-  onSettled: (outcome: UploadOutcome) => void;
-  onBusyChange: (busy: boolean) => void;
-}) {
+}: UploadDialogProps) {
   const [state, dispatch] = useReducer(uploadReducer, IDLE);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -226,15 +238,7 @@ function PhaseActions({
   onClose,
   onRetry,
   onAnother,
-}: {
-  state: UploadState;
-  canSubmit: boolean;
-  onCancel: () => void;
-  onSubmit: () => void;
-  onClose: () => void;
-  onRetry: () => void;
-  onAnother: () => void;
-}) {
+}: PhaseActionsProps) {
   switch (state.phase) {
     case "idle":
       return (

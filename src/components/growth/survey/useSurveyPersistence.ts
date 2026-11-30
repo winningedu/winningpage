@@ -1,11 +1,8 @@
 import { useCallback, useRef, useState } from "react";
 import { useDebouncedAutosave } from "@/components/performance/step5/useDebouncedAutosave";
 import { type SurveyAnswers, saveSurvey } from "@/lib/growth/api";
-import {
-  classifySaveFailure,
-  type SaveFailure,
-  type SaveState,
-} from "./surveySave";
+import type { SaveFailure, SaveState } from "../types";
+import { classifySaveFailure } from "./surveySave";
 import { diffAnswers } from "./surveyState";
 
 interface Options {

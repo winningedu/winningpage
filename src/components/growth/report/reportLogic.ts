@@ -3,30 +3,7 @@
 // 라벨 문구만 같은 값으로 둔다. 섹션 항목이 title, format, badge 를 스스로 들고 온다.
 
 import { siteWording } from "@/config/wording";
-
-export type SectionFormat =
-  | "table"
-  | "prose"
-  | "diagram"
-  | "bar"
-  | "line"
-  | "list";
-export type SectionBadge = "fact" | "proposal";
-
-export interface SectionView {
-  id: string;
-  part: 1 | 2 | 3;
-  title: string;
-  /** 허용 집합 밖이면 null. 본문 대신 자료 없음을 그린다. */
-  format: SectionFormat | null;
-  /** 서버가 주지 않았거나 모르는 값이면 null. 배지를 그리지 않는다. */
-  badge: SectionBadge | null;
-  status: "ok" | "no_data";
-  evidenceCount: number;
-  body: unknown;
-  reason: string | null;
-  formula: string | null;
-}
+import type { SectionBadge, SectionFormat, SectionView } from "../types";
 
 export interface SectionGroup {
   part: 1 | 2 | 3;

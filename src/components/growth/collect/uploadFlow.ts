@@ -8,6 +8,7 @@ import type {
   UploadRequest,
   UploadUrlResult,
 } from "@/lib/growth/api";
+import type { UploadOutcome } from "../types";
 
 export type UploadState =
   | { phase: "idle" }
@@ -37,9 +38,6 @@ export interface UploadDeps {
   ) => Promise<{ error: unknown }>;
   extract: (uploadId: string) => Promise<ApiResult<ExtractResult>>;
 }
-
-/** unreadable: 추출은 돌았지만 글자를 읽지 못함. 화면은 직접 입력 폼으로 안내한다. */
-export type UploadOutcome = "ok" | "failed" | "limit" | "unreadable";
 
 // 서버 ALLOWED_UPLOAD_MIME, MAX_UPLOAD_BYTES(api/_lib/growth/intake/extraction.ts)와 같아야 한다.
 // api/ 는 클라이언트 번들과 분리돼 import 하지 못해 복제한다. 사전 검사는 UX 용이고 강제는 서버 몫이다.

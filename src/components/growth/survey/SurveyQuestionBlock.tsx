@@ -1,15 +1,28 @@
 import type { SurveyPick, SurveyQuestion, SurveyValue } from "@/lib/growth/api";
 import { SURVEY_LABELS } from "../../../../shared/growth-report/surveyLabels.js";
+import type { AnswerOrigin } from "../types";
 import DepartmentField from "./DepartmentField";
 import { SURVEY_COPY } from "./surveyLabels";
 import { toggleOption } from "./surveySearch";
-import {
-  type AnswerOrigin,
-  isShortAnswer,
-  PREFILL_BADGE,
-  TEXT_MAX,
-} from "./surveyState";
+import { isShortAnswer, PREFILL_BADGE, TEXT_MAX } from "./surveyState";
 import UniversitiesField from "./UniversitiesField";
+
+interface ChipGroupProps {
+  mode: "single" | "multi";
+  labelId: string;
+  options: readonly string[];
+  selected: readonly string[];
+  disabled: boolean;
+  onToggle: (option: string) => void;
+}
+
+interface TextInputProps {
+  labelId: string;
+  value: string;
+  tall: boolean;
+  disabled: boolean;
+  onChange: (value: string) => void;
+}
 
 interface SurveyQuestionBlockProps {
   question: SurveyQuestion;
@@ -130,13 +143,7 @@ function TextInput({
   tall,
   disabled,
   onChange,
-}: {
-  labelId: string;
-  value: string;
-  tall: boolean;
-  disabled: boolean;
-  onChange: (value: string) => void;
-}) {
+}: TextInputProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <textarea
@@ -167,14 +174,7 @@ function ChipGroup({
   selected,
   disabled,
   onToggle,
-}: {
-  mode: "single" | "multi";
-  labelId: string;
-  options: readonly string[];
-  selected: readonly string[];
-  disabled: boolean;
-  onToggle: (option: string) => void;
-}) {
+}: ChipGroupProps) {
   const groupRole = mode === "single" ? "radiogroup" : "group";
   return (
     <div

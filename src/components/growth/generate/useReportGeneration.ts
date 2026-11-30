@@ -4,11 +4,11 @@ import {
   runReportStep,
   type StepProgress,
 } from "@/lib/growth/api";
+import type { GenerationState } from "../types";
 import {
   createGenerationEngine,
   firstPendingStep,
   type GenerationEngineDeps,
-  type GenerationState,
 } from "./generationEngine";
 import { STEP_COUNT } from "./stepLabels";
 

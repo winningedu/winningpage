@@ -8,9 +8,7 @@ import type {
   SurveyQuestion,
   SurveyValue,
 } from "@/lib/growth/api";
-
-/** 프리필 출처. 배지 문구는 PREFILL_BADGE 가 정한다. */
-export type AnswerOrigin = "previous" | "diagnosis" | "activity";
+import type { AnswerOrigin } from "../types";
 
 export interface InitialAnswers {
   answers: SurveyAnswers;

@@ -3,14 +3,10 @@
 // 모양의 출처: api/_lib/growth/report/compute.ts(앱 섹션), prompts.ts(모델 섹션).
 
 import { siteWording } from "@/config/wording";
-import {
-  isRecord,
-  NO_DATA_TEXT,
-  type SectionView,
-  STAGE_LABELS,
-} from "./reportLogic";
+import type { SectionView } from "../types";
+import { isRecord, NO_DATA_TEXT, STAGE_LABELS } from "./reportLogic";
 
-interface TableBody {
+interface TableBodyView {
   kind: "table";
   /** null 이면 label/value 2열 표(헤더 없음). */
   columns: string[] | null;
@@ -29,7 +25,7 @@ export type BodyView =
   | { kind: "empty"; reason: string | null }
   | { kind: "prose"; paragraphs: string[]; note: string | null }
   | { kind: "list"; items: { text: string; evidenceCount: number }[] }
-  | TableBody
+  | TableBodyView
   | { kind: "bars"; bars: { label: string; value: number }[] }
   | {
       kind: "curve";

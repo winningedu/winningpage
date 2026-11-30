@@ -1,11 +1,10 @@
 import { site } from "@/config/site";
 import type { StepProgress } from "@/lib/growth/api";
 import type { TenantBlockReason } from "@/lib/tenantBlock";
-import type { GenerationState } from "./generationEngine";
+import type { GenerationAction, GenerationState } from "../types";
 import { STEP_LABELS } from "./stepLabels";
 
 export type StepBadge = "완료" | "진행 중" | "대기" | "실패";
-export type GenerationAction = "retry" | "start" | "pricing" | "report";
 
 export interface GenerationNotice {
   tone: "info" | "error" | "success";

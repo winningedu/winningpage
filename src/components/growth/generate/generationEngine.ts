@@ -5,8 +5,16 @@ import type {
   ReportsList,
   StepProgress,
 } from "@/lib/growth/api";
-import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
+import { parseTenantReason } from "@/lib/tenantBlock";
+import type { GenerationState } from "../types";
 import { STEP_COUNT } from "./stepLabels";
+
+interface FailureExtra {
+  attempts?: number;
+  issues?: unknown;
+  progress?: StepProgress[];
+  terminal?: boolean;
+}
 
 // 리포트 생성 루프(순수 상태 머신). React 와 타이머, 네트워크를 주입받아 테스트한다.
 // 화면은 useReportGeneration 으로 감싸 쓴다.
@@ -25,31 +33,6 @@ import { STEP_COUNT } from "./stepLabels";
 //   running  --네트워크, 타임아웃, 그 밖의 오류--> failed
 //   failed   --retry--> running(같은 단계)
 //   failed, idle --sync--> 목록의 open.progress 로 진행 갱신(크론이 이어갔을 수 있다)
-
-type GenerationPhase =
-  | "idle"
-  | "running"
-  | "waiting"
-  | "failed"
-  | "terminal"
-  | "done";
-
-export interface GenerationState {
-  phase: GenerationPhase;
-  progress: StepProgress[];
-  /** 지금 실행 중이거나 멈춘 단계(1~8). */
-  currentStep: number;
-  /** 현재 단계의 모델 호출 누계(상한 10). */
-  attempts: number;
-  issues: unknown;
-  /** 마지막 실패의 서버 코드. 네트워크는 NETWORK, 타임아웃은 TIMEOUT. */
-  errorCode: string | null;
-  errorMessage: string | null;
-  /** 마지막 실패 응답의 스쿨멘토 기관 거부 사유. 위닝은 null. */
-  tenantReason: TenantBlockReason | null;
-  charged: boolean | null;
-  completion: { issuedAt: string; planItemCount: number } | null;
-}
 
 export interface GenerationEngineDeps {
   reportId: string;
@@ -85,14 +68,11 @@ const TERMINAL_CODES = new Set([
   "STEP_REPEATED_FAILURE",
 ]);
 
-function readFailureExtra(extra: Record<string, unknown> | undefined): {
-  attempts?: number;
-  issues?: unknown;
-  progress?: StepProgress[];
-  terminal?: boolean;
-} {
+function readFailureExtra(
+  extra: Record<string, unknown> | undefined,
+): FailureExtra {
   if (!extra) return {};
-  const out: ReturnType<typeof readFailureExtra> = {};
+  const out: FailureExtra = {};
   if (typeof extra.attempts === "number") out.attempts = extra.attempts;
   if ("issues" in extra) out.issues = extra.issues;
   if (Array.isArray(extra.progress)) {

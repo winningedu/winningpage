@@ -14,10 +14,11 @@ import {
 import type { SurveyBootstrap } from "@/lib/growth/api";
 import { parseTenantReason } from "@/lib/tenantBlock";
 import { cn } from "@/lib/utils";
+import type { SaveFailure } from "../types";
 import NoEntitlementCard from "./NoEntitlementCard";
 import SurveyProgressCard from "./SurveyProgressCard";
 import SurveyQuestionBlock from "./SurveyQuestionBlock";
-import { prefillBanners, type SaveFailure } from "./surveySave";
+import { prefillBanners } from "./surveySave";
 import {
   answersReducer,
   countAnswered,

@@ -1,5 +1,6 @@
 import { formatKoreanDate } from "@/components/growth/reports/reportsLogic";
 import type { ReportDetail } from "@/lib/growth/api";
+import type { SectionView } from "../types";
 import {
   BADGE_LABELS,
   FORMAT_LABELS,
@@ -9,7 +10,6 @@ import {
   normalizeSections,
   omittedNotice,
   REPORT_NOTICES,
-  type SectionView,
 } from "./reportLogic";
 import SectionBodyView from "./SectionBodyView";
 import { normalizeBody } from "./sectionBody";
