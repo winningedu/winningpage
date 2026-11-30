@@ -18,6 +18,14 @@ import { studentGradesOf, useClasses } from "../useClasses";
 import { useGradeLabel } from "../useConsoleMe";
 import type { StudentItem } from "./StudentListTab";
 
+interface DirectChangeDialogProps {
+  student: StudentItem;
+  onSaved: () => void;
+  /** 다른 분이 먼저 바꿨을 때. 목록을 다시 불러와 student 의 version 이 새로 오게 한다. */
+  onConflict: () => void;
+  onClose: () => void;
+}
+
 const REASONS = [
   ["auto", "자동"],
   ["promotion", "진급"],
@@ -30,14 +38,6 @@ const REASONS = [
 const CONFLICT_MESSAGE = "다른 분이 먼저 바꿨어요. 새로 고침해 주세요";
 const NUMBER_INVALID_MESSAGE = "번호는 1부터 99까지 숫자로 적어 주세요";
 const NONE = { value: "", label: "선택" };
-
-interface DirectChangeDialogProps {
-  student: StudentItem;
-  onSaved: () => void;
-  /** 다른 분이 먼저 바꿨을 때. 목록을 다시 불러와 student 의 version 이 새로 오게 한다. */
-  onConflict: () => void;
-  onClose: () => void;
-}
 
 // 비우면 번호를 지우는 것(null)이고, 적었으면 1부터 99까지 정수(끝의 "번"은 뗀다)만 받는다. 그 밖은 undefined.
 function parseNumber(input: string): number | null | undefined {

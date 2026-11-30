@@ -31,30 +31,6 @@ import RolloverPreviewTable, {
 } from "./RolloverPreviewTable";
 import TemplateLink from "./TemplateLink";
 
-/** "1학년 150명과 2학년 150명" 처럼 이어 쓴다. */
-function joinCounts(items: string[]): string {
-  const last = items[items.length - 1];
-  return items.length < 2
-    ? (last ?? "")
-    : `${items.slice(0, -1).join(", ")}과 ${last}`;
-}
-
-function targetLine(year: SchoolYear, gradeLabel: GradeLabeler): string | null {
-  const text = (grades: { grade: string; count: number }[]) =>
-    joinCounts(grades.map((g) => `${gradeLabel(g.grade)} ${g.count}명`));
-  const graduating = year.gradeCounts.filter((g) =>
-    year.graduatingGrades.includes(g.grade),
-  );
-  const promoting = year.gradeCounts.filter(
-    (g) => !year.graduatingGrades.includes(g.grade),
-  );
-  const parts = [
-    ...(promoting.length > 0 ? [`${text(promoting)}은 학년 +1`] : []),
-    ...(graduating.length > 0 ? [`${text(graduating)}은 졸업 처리`] : []),
-  ];
-  return parts.length > 0 ? `진급 대상: ${parts.join(", ")}` : null;
-}
-
 interface ApplyRow {
   studentId: string;
   groupId: string | null;
@@ -91,6 +67,30 @@ interface ApplyFailure {
   formatErrors: PreviewRow[];
   pendingSkipped: number;
   sentence: string;
+}
+
+/** "1학년 150명과 2학년 150명" 처럼 이어 쓴다. */
+function joinCounts(items: string[]): string {
+  const last = items[items.length - 1];
+  return items.length < 2
+    ? (last ?? "")
+    : `${items.slice(0, -1).join(", ")}과 ${last}`;
+}
+
+function targetLine(year: SchoolYear, gradeLabel: GradeLabeler): string | null {
+  const text = (grades: { grade: string; count: number }[]) =>
+    joinCounts(grades.map((g) => `${gradeLabel(g.grade)} ${g.count}명`));
+  const graduating = year.gradeCounts.filter((g) =>
+    year.graduatingGrades.includes(g.grade),
+  );
+  const promoting = year.gradeCounts.filter(
+    (g) => !year.graduatingGrades.includes(g.grade),
+  );
+  const parts = [
+    ...(promoting.length > 0 ? [`${text(promoting)}은 학년 +1`] : []),
+    ...(graduating.length > 0 ? [`${text(graduating)}은 졸업 처리`] : []),
+  ];
+  return parts.length > 0 ? `진급 대상: ${parts.join(", ")}` : null;
 }
 
 const FORMAT_CELL_LABEL: Record<FormatReason, string> = {

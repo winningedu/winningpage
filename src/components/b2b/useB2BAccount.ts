@@ -12,22 +12,31 @@ import {
 import { meResponseSchema } from "../../../shared/console/me.js";
 import { fetchProfile, getCsatDay } from "../Header";
 
+export type B2BAccount =
+  | { status: "loading" }
+  | { status: "guest" }
+  | (Member<"student"> & { csatDDay: string })
+  | Member<"parent">
+  | Member<"admin">
+  | Member<"other">
+  | Teacher;
+
 // other: 멘토, 유형 미설정, 모르는 유형, 콘솔 조회에 실패한 선생님. 이름 칩만 보이고 D-day는 없다.
 type MemberStatus = "student" | "parent" | "admin" | "other";
 
-type Member<Status extends MemberStatus> = {
+interface Member<Status extends MemberStatus> {
   status: Status;
   name: string;
   memberLabel: string;
   orgName: string | null;
-};
+}
 
-type Teacher = {
+interface Teacher {
   status: "teacher";
   name: string;
   roleLabel: string;
   orgName: string;
-};
+}
 
 type Resolved =
   | Member<"student">
@@ -40,15 +49,6 @@ const TEACHER_ROLE_LABELS: Record<string, string> = {
   homeroom: HOMEROOM_ROLE_LABEL,
   school_admin: ADMIN_ROLE_LABEL,
 };
-
-export type B2BAccount =
-  | { status: "loading" }
-  | { status: "guest" }
-  | (Member<"student"> & { csatDDay: string })
-  | Member<"parent">
-  | Member<"admin">
-  | Member<"other">
-  | Teacher;
 
 // 학생이 소속된 기관 이름. 행이 없으면 null이라 칩을 그리지 않는다.
 async function fetchOrgName(): Promise<string | null> {

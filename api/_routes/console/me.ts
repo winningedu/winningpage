@@ -5,7 +5,11 @@
 // 권한: 로그인한 교사, 학교 관리자, 본사 대행.
 
 import type { z } from "zod";
-import type { meResponseSchema } from "../../../shared/console/me.js";
+import type {
+  ConsoleClass,
+  ConsoleMe,
+  meResponseSchema,
+} from "../../../shared/console/me.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { RpcError } from "../../_lib/console/teacherAccounts.js";
 import { consoleAuth } from "../../_lib/hono/console.js";
@@ -78,12 +82,7 @@ export const me = consoleFactory
     if (tenantError || !tenant)
       throw new RpcError("tenant read", tenantError?.code);
 
-    let teacher: {
-      id: string;
-      loginId: string | null;
-      name: string;
-      role: string;
-    } | null = null;
+    let teacher: ConsoleMe["teacher"] = null;
     if (teacherRead) {
       const { data, error } = await teacherRead;
       if (error || !data) throw new RpcError("teacher read", error?.code);
@@ -95,13 +94,7 @@ export const me = consoleFactory
       };
     }
 
-    const classes: {
-      id: string;
-      grade: string | null;
-      name: string;
-      group: string | null;
-      isPrimary: boolean;
-    }[] = [];
+    const classes: ConsoleClass[] = [];
     if (assignmentRead && classRead) {
       const { data: assignments, error: assignmentError } =
         await assignmentRead;
@@ -137,12 +130,7 @@ export const me = consoleFactory
       }
     }
 
-    let proxySession: {
-      id: string;
-      tenantName: string;
-      expiresAt: string;
-      readOnly: boolean;
-    } | null = null;
+    let proxySession: ConsoleMe["proxySession"] = null;
     if (proxyRead) {
       const { data, error } = await proxyRead;
       if (error || !data) throw new RpcError("proxy session read", error?.code);

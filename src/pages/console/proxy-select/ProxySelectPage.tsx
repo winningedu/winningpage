@@ -20,19 +20,16 @@ import { CONSOLE_ME_KEY } from "../useConsoleMe";
 import ProxyReasonField, { REASONS, type Reason } from "./ProxyReasonField";
 import { useProxyTenants } from "./useProxyTenants";
 
-const START_FAILED = "대행을 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요";
-
-function TenantRow({
-  name,
-  code,
-  checked,
-  onSelect,
-}: {
+interface TenantRowProps {
   name: string;
   code: string;
   checked: boolean;
   onSelect: () => void;
-}) {
+}
+
+const START_FAILED = "대행을 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요";
+
+function TenantRow({ name, code, checked, onSelect }: TenantRowProps) {
   const nameId = useId();
   const codeId = useId();
   return (

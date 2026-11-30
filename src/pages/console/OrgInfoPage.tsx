@@ -28,6 +28,12 @@ import TextField from "./TextField";
 import { useToast } from "./Toast";
 import { useConsoleMe } from "./useConsoleMe";
 
+type FieldKey = (typeof FIELDS)[number]["key"];
+
+type Values = Record<FieldKey, string>;
+
+type Mode = "edit" | "confirm" | "locked";
+
 const MAX_LENGTH = 200;
 const PHONE = /^[0-9-]+$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -65,10 +71,6 @@ const FIELDS = [
     error: "이메일 형식이 맞지 않아요. 예: manager@hanbit.hs.kr",
   },
 ] as const;
-
-type FieldKey = (typeof FIELDS)[number]["key"];
-type Values = Record<FieldKey, string>;
-type Mode = "edit" | "confirm" | "locked";
 
 const ORG_INFO_KEY = ["console", "org-info"] as const;
 

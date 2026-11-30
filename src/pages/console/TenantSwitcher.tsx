@@ -25,21 +25,21 @@ import { useProxyTenants } from "./proxy-select/useProxyTenants";
 import { useToast } from "./Toast";
 import { CONSOLE_ME_KEY } from "./useConsoleMe";
 
+type Outcome = "switched" | "end-failed" | "start-failed";
+
+interface TenantSwitcherProps {
+  current: { id: string; name: string };
+  className?: string;
+}
+
 const SWITCH_FAILED_STATE = { proxySwitchFailed: true } as const;
 const SWITCH_ERROR_MESSAGE = "바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요";
-
-type Outcome = "switched" | "end-failed" | "start-failed";
 
 // 학교마다 다른 콘솔 데이터. me 와 대행 가능 학교 목록은 학교와 무관하다.
 const isTenantData = (query: Query) =>
   query.queryKey[0] === "console" &&
   query.queryKey[1] !== CONSOLE_ME_KEY[1] &&
   query.queryKey[1] !== "proxy-tenants";
-
-interface TenantSwitcherProps {
-  current: { id: string; name: string };
-  className?: string;
-}
 
 export default function TenantSwitcher({
   current,
