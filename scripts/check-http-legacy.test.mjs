@@ -406,6 +406,17 @@ describe("check-http-legacy outsideHandler", () => {
     expect(counts()).toEqual({});
   });
 
+  test("fetch 없는 기본 내보내기는 계속 outsideHandler 로 센다", () => {
+    put("api/cron/a.ts", "export default async function handler() {}\n");
+    put("api/cron/b.ts", "export default { other: 1 };\n");
+    put("api/cron/c.ts", "export const x = { fetch: app.fetch };\n");
+    expect(counts()).toEqual({
+      "api/cron/a.ts": { outsideHandler: 1 },
+      "api/cron/b.ts": { outsideHandler: 1 },
+      "api/cron/c.ts": { outsideHandler: 1 },
+    });
+  });
+
   test("매니페스트가 없거나 없는 파일을 가리켜도 죽지 않는다", () => {
     put("api/_routes/manifest.ts", manifest([["gone", "./gone.js"]]));
     expect(counts()).toEqual({});
