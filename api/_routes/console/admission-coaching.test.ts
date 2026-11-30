@@ -2,8 +2,9 @@
 // 상담 상태와 변경 일자는 counsel_statuses 에서 읽는다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { admissionResponseSchema } from "../../../shared/console/admission-coaching.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -19,10 +20,11 @@ vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./admission-coaching.js";
+import { app } from "../app.js";
 
+const route = { app, path: "/api/console/admission-coaching" };
 const get = (query: Record<string, string> = {}) =>
-  callHandler(handler, undefined, "GET", query);
+  callRoute(route, { method: "GET", query });
 
 const enrollment = (
   student: string,
@@ -171,6 +173,7 @@ describe("GET /api/console/admission-coaching", () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ total: 2, hasGrade3InScope: true });
+    expect(admissionResponseSchema.safeParse(res.body).success).toBe(true);
     const items = (res.body as { items: unknown[] }).items;
     expect(items).toEqual([
       {
@@ -312,8 +315,11 @@ describe("GET /api/console/admission-coaching", () => {
         (i) => i.studentId,
       ),
     ).toEqual(["s4"]);
-    expect((await get({ grade: "고2" })).status).toBe(400);
-    expect((await get({ page: "0" })).status).toBe(400);
+    for (const query of [{ grade: "고2" }, { page: "0" }]) {
+      const r = await get(query);
+      expect(r.status).toBe(400);
+      expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
+    }
   });
 
   test("pages the list", async () => {

@@ -5,6 +5,13 @@
 // hasGrade3InScope 는 범위 안에 중3, 고3 학급이 하나라도 있는지다(없으면 화면이 안내만 보인다, 교 #148).
 // 상담 상태(counselStatus)는 현재 학년도 counsel_statuses 행이 없으면 unset 이고 변경 일자(counselChangedAt)는 null 이다.
 
+import type { z } from "zod";
+import {
+  admissionQuerySchema,
+  type admissionResponseSchema,
+} from "../../../shared/console/admission-coaching.js";
+import type { CounselStatus } from "../../../shared/console/counsel-status.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { loadDiagnosisStatus } from "../../_lib/console/diagnosisStatus.js";
 import {
   loadProfileNames,
@@ -13,64 +20,54 @@ import {
 } from "../../_lib/console/directory.js";
 import { loadGoalStatus } from "../../_lib/console/goalStatus.js";
 import { displayNamesFor } from "../../_lib/console/maskName.js";
-import { paginate, parsePageQuery } from "../../_lib/console/paging.js";
+import { paginate } from "../../_lib/console/paging.js";
 import { scopeQuery } from "../../_lib/console/scope.js";
 import {
   ADMISSION_GRADES,
   loadScopedStudents,
 } from "../../_lib/console/studentScope.js";
-import { defineHandler } from "../../_lib/handler.js";
-import { sendError } from "../../_lib/httpResponse.js";
+import { consoleAuth } from "../../_lib/hono/console.js";
+import { consoleFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { validate } from "../../_lib/hono/validate.js";
 
-export const config = { runtime: "nodejs" };
+type ClassRow = Pick<Tables<"classes">, "id" | "grade">;
 
-function queryValue(raw: string | string[] | undefined): string | undefined {
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  return value === undefined || value === "" ? undefined : value;
-}
+// counsel_statuses.status 는 text 이고 서버가 네 값만 쓴다.
+type CounselRow = Pick<
+  Tables<"counsel_statuses">,
+  "student_id" | "changed_at"
+> & {
+  status: CounselStatus;
+};
 
-export default defineHandler({
-  methods: ["GET"],
-  auth: "console",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
+const guard = consoleAuth({
   unhandledMessage: "입시 상담코칭 목록을 불러오지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/admission-coaching]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const admin = ctx.supabaseAdmin;
+});
 
-    const pageQuery = parsePageQuery(req.query);
-    const grade = queryValue(req.query.grade);
-    if (
-      !pageQuery ||
-      (grade !== undefined &&
-        !(ADMISSION_GRADES as readonly string[]).includes(grade))
-    ) {
-      sendError(res, "coded", 400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
+export const admissionCoaching = consoleFactory
+  .createApp()
+  .get("/", guard, validate("query", admissionQuerySchema), async (c) => {
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
+    const query = c.req.valid("query");
+    const pageQuery = { page: query.page, pageSize: query.pageSize };
 
     const { schoolYear } = await loadTenant(admin, actor.tenantId);
     const [scopedClasses, students] = await Promise.all([
-      readAll<{ id: string; grade: string | null }>(
-        admin,
-        "classes",
-        "id, grade",
-        (q) =>
-          scopeQuery(q, actor, { classColumn: "id" }).eq(
-            "school_year",
-            schoolYear,
-          ),
+      readAll<ClassRow>(admin, "classes", "id, grade", (q) =>
+        scopeQuery(q, actor, { classColumn: "id" }).eq(
+          "school_year",
+          schoolYear,
+        ),
       ),
       loadScopedStudents(admin, actor, {
         grades: ADMISSION_GRADES,
-        grade,
-        groupId: queryValue(req.query.groupId),
-        classId: queryValue(req.query.classId),
+        grade: query.grade,
+        groupId: query.groupId || undefined,
+        classId: query.classId || undefined,
       }),
     ]);
     // 학년 없는 다학년 학급에는 중3, 고3 학생이 있을 수 있어 범위 안으로 센다.
@@ -90,7 +87,7 @@ export default defineHandler({
       ),
       loadGoalStatus(admin, ids, new Date(), { streak: true }),
       loadDiagnosisStatus(admin, ids),
-      readAll<{ student_id: string; status: string; changed_at: string }>(
+      readAll<CounselRow>(
         admin,
         "counsel_statuses",
         "student_id, status, changed_at",
@@ -113,7 +110,7 @@ export default defineHandler({
       })),
     );
 
-    res.status(200).json({
+    return c.json({
       ...paged,
       hasGrade3InScope,
       items: paged.items.map((s) => {
@@ -138,6 +135,6 @@ export default defineHandler({
           counselChangedAt: counselOf.get(s.studentId)?.changed_at ?? null,
         };
       }),
-    });
-  },
-});
+    } satisfies z.output<typeof admissionResponseSchema>);
+  })
+  .all("/", methodNotAllowed("GET"));

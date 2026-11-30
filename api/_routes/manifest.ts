@@ -9,7 +9,6 @@ export const routes: Record<string, RouteLoader> = {
   "check-service-access": () => import("./check-service-access.js"),
   "complete-refund": () => import("./complete-refund.js"),
   "confirm-payment": () => import("./confirm-payment.js"),
-  "console/admission-coaching": () => import("./console/admission-coaching.js"),
   "console/assign-pool": () => import("./console/assign-pool.js"),
   "console/change-password": () => import("./console/change-password.js"),
   "console/classes": () => import("./console/classes.js"),

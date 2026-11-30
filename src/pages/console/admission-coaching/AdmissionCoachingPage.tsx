@@ -18,6 +18,10 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { api } from "@/lib/http/client";
 import {
+  type AdmissionItem,
+  admissionResponseSchema,
+} from "../../../../shared/console/admission-coaching.js";
+import {
   type CounselStatus,
   counselStatusResponseSchema,
 } from "../../../../shared/console/counsel-status.js";
@@ -45,26 +49,6 @@ const ADMISSION_GRADES = ["중3", "고3"];
 const NOT_GRADE3 =
   "담당 반에 중3, 고3 학생이 없습니다. 입시 상담코칭은 입시를 앞둔 중3, 고3 학생을 위한 화면입니다. 다른 학년 학생의 학습코칭은 개인종합코칭에서 볼 수 있습니다";
 
-interface Target {
-  university: string;
-  department: string;
-}
-
-interface AdmissionItem {
-  studentId: string;
-  name: string;
-  grade: string;
-  groupName: string | null;
-  className: string;
-  number: number | null;
-  idealTarget: Target | null;
-  minTarget: Target | null;
-  execScore: number | null;
-  urgency: string | null;
-  counselStatus: CounselStatus;
-  counselChangedAt: string | null;
-}
-
 const SAVE_FAILED = "상담 상태를 저장하지 못했어요. 다시 시도해 주세요";
 
 /** 변경 일자는 브라우저 시간대의 날짜로 "2026.10.28", 없으면 "-". */
@@ -76,7 +60,7 @@ function slot(item: AdmissionItem, academy: boolean) {
   return `${item.groupName ? `${grade}-${item.groupName}` : grade}/${item.className}반`;
 }
 
-const target = (t: Target | null) =>
+const target = (t: AdmissionItem["idealTarget"]) =>
   t ? `${t.university} ${t.department}`.trim() : "미가입";
 
 function Urgency({ value }: { value: string | null }) {
@@ -106,6 +90,7 @@ export default function AdmissionCoachingPage() {
     filters,
     page,
     mobile,
+    admissionResponseSchema,
   );
   const academy = isAcademyOrg(me.tenant.orgType);
   // 학년 없는 다학년 학급에는 중3, 고3 학생이 있을 수 있다.
