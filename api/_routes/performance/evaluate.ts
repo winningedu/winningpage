@@ -142,6 +142,15 @@ import {
 import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
+interface ReportEnvelopeInput {
+  score: number;
+  summary: string;
+  sections: unknown;
+  structure: unknown;
+  submissionId: string;
+  revision: number;
+}
+
 /** 세션 SELECT 컬럼(SESSION_COLUMNS)과 정확히 대응하는 최소 필드 형태. */
 interface SessionRow {
   id: string;
@@ -408,14 +417,7 @@ function buildReportEnvelope({
   structure,
   submissionId,
   revision,
-}: {
-  score: number;
-  summary: string;
-  sections: unknown;
-  structure: unknown;
-  submissionId: string;
-  revision: number;
-}) {
+}: ReportEnvelopeInput) {
   return {
     v: 1,
     type: "evaluation",

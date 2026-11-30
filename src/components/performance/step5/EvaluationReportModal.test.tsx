@@ -52,7 +52,7 @@ import {
   EVALUATION_SCORE_CARD_LABELS,
   EVALUATION_TRIAD_ROW_LABELS,
 } from "../../../../api/_lib/performance/prompts.js";
-import type { EvaluationReport } from "./EvaluationReportModal";
+import type { EvaluationReport } from "../../../lib/performance/types";
 import EvaluationReportModal from "./EvaluationReportModal";
 
 /** 서버가 실제로 내려주는 모양 그대로의 픽스처(`evaluate.js buildEvaluationSections`). */

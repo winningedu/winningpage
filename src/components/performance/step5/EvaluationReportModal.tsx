@@ -6,16 +6,8 @@ import ReportModalShell, {
 import { buildPerformanceReportFileName } from "@/components/performance/report/reportFileName";
 import SectionedReportView, {
   getVisibleSections,
-  type ReportSection,
 } from "@/components/performance/report/SectionedReportView";
-
-export interface EvaluationReport {
-  score: number | null;
-  summary: string;
-  sections: ReportSection[];
-  /** 리포트 저장 시각 ISO(서버 응답). 표지 저장일 칸에 쓴다. */
-  updatedAt?: string | null;
-}
+import type { EvaluationReport } from "@/lib/performance/types";
 
 interface EvaluationReportModalProps {
   open: boolean;

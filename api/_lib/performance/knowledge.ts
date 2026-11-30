@@ -44,6 +44,60 @@ import { embedText } from "./embeddings.js";
 import { buildKnowledgeKeywordQuery } from "./knowledgeKeywords.js";
 import { NO_KNOWLEDGE_TEXT, NO_STUDENT_HISTORY_TEXT } from "./prompts.js";
 
+interface KnowledgeQueryInput {
+  grade?: string | undefined;
+  subject?: string | undefined;
+  career?: string | undefined;
+  selectedTopic?: string | undefined;
+  assessmentInfo?: string | undefined;
+}
+
+interface DynamicKnowledgeOptions {
+  supabase?: SupabaseClient;
+  grade?: string;
+  subject?: string;
+  career?: string;
+  selectedTopic?: string;
+  assessmentInfo?: string;
+  purpose?: "topic" | "resource";
+  maxItems?: number;
+  maxChars?: number;
+  includeOtherSubjects?: boolean;
+  /** 계기판 기록 객체(선택). 검색 동작에는 영향이 없다. */
+  telemetry?: AiTrace;
+}
+
+interface DynamicKnowledge {
+  text: string;
+  source: "hybrid" | "vector" | "keyword" | "none";
+  hitCount: number;
+  injectedChars: number;
+  degraded: boolean;
+  rows: KnowledgeRow[];
+}
+
+interface SearchTraceMeta {
+  rawHits: number | null;
+  topScore: number | null;
+  embedMs: number | null;
+  status: "ok" | "error";
+  errorMessage?: string | null;
+}
+
+interface StudentSessionsOptions {
+  supabase?: SupabaseClient;
+  profileId?: string;
+  grade?: string;
+  subject?: string;
+  career?: string;
+  selectedTopic?: string;
+  assessmentInfo?: string;
+  matchCount?: number;
+  matchThreshold?: number;
+  /** 계기판 기록 객체(선택). 검색 동작에는 영향이 없다. */
+  telemetry?: AiTrace;
+}
+
 /** 위닝DB 지식 항목 행 — 이 파일이 실제로 읽는 필드만 담은 최소 형태. */
 export interface KnowledgeRow {
   id?: string;
@@ -457,13 +511,7 @@ export function buildKnowledgeQueryText({
   career,
   selectedTopic,
   assessmentInfo,
-}: {
-  grade?: string | undefined;
-  subject?: string | undefined;
-  career?: string | undefined;
-  selectedTopic?: string | undefined;
-  assessmentInfo?: string | undefined;
-}): string {
+}: KnowledgeQueryInput): string {
   return [
     `학년: ${grade || ""}`,
     `현재 과목: ${subject || ""}`,
@@ -757,27 +805,7 @@ export async function loadDynamicAssessmentKnowledge({
   maxChars = TOPIC_MAX_CHARS,
   includeOtherSubjects = true,
   telemetry,
-}: {
-  supabase?: SupabaseClient;
-  grade?: string;
-  subject?: string;
-  career?: string;
-  selectedTopic?: string;
-  assessmentInfo?: string;
-  purpose?: "topic" | "resource";
-  maxItems?: number;
-  maxChars?: number;
-  includeOtherSubjects?: boolean;
-  /** 계기판 기록 객체(선택). 검색 동작에는 영향이 없다. */
-  telemetry?: AiTrace;
-} = {}): Promise<{
-  text: string;
-  source: "hybrid" | "vector" | "keyword" | "none";
-  hitCount: number;
-  injectedChars: number;
-  degraded: boolean;
-  rows: KnowledgeRow[];
-}> {
+}: DynamicKnowledgeOptions = {}): Promise<DynamicKnowledge> {
   const startedAt = Date.now();
   const db = supabase || createSupabaseAdmin();
   const knowledgeType =
@@ -796,23 +824,7 @@ export async function loadDynamicAssessmentKnowledge({
   };
 
   // 세 반환 지점을 한 곳으로 모아 반환 직전에 한 번만 기록한다.
-  const finish = (
-    result: {
-      text: string;
-      source: "hybrid" | "vector" | "keyword" | "none";
-      hitCount: number;
-      injectedChars: number;
-      degraded: boolean;
-      rows: KnowledgeRow[];
-    },
-    meta: {
-      rawHits: number | null;
-      topScore: number | null;
-      embedMs: number | null;
-      status: "ok" | "error";
-      errorMessage?: string | null;
-    },
-  ) => {
+  const finish = (result: DynamicKnowledge, meta: SearchTraceMeta) => {
     try {
       telemetry?.recordSearch({
         kind: "knowledge",
@@ -991,19 +1003,7 @@ export async function loadRelevantStudentSessions({
   matchCount = 8,
   matchThreshold = STUDENT_HISTORY_MATCH_THRESHOLD,
   telemetry,
-}: {
-  supabase?: SupabaseClient;
-  profileId?: string;
-  grade?: string;
-  subject?: string;
-  career?: string;
-  selectedTopic?: string;
-  assessmentInfo?: string;
-  matchCount?: number;
-  matchThreshold?: number;
-  /** 계기판 기록 객체(선택). 검색 동작에는 영향이 없다. */
-  telemetry?: AiTrace;
-} = {}): Promise<StudentSessionRow[]> {
+}: StudentSessionsOptions = {}): Promise<StudentSessionRow[]> {
   if (!profileId) {
     throw new Error(
       "loadRelevantStudentSessions: profileId가 필요합니다(소유자 격리 필수).",
@@ -1014,13 +1014,7 @@ export async function loadRelevantStudentSessions({
   const startedAt = Date.now();
 
   // 성공과 실패 어느 쪽이든 반환 직전에 한 번 기록한다. 기록 예외는 삼킨다.
-  const record = (meta: {
-    rawHits: number | null;
-    topScore: number | null;
-    embedMs: number | null;
-    status: "ok" | "error";
-    errorMessage?: string | null;
-  }) => {
+  const record = (meta: SearchTraceMeta) => {
     try {
       telemetry?.recordSearch({
         kind: "student_history",

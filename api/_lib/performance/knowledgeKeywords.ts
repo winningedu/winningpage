@@ -1,3 +1,9 @@
+interface KeywordQueryInput {
+  subject?: string | undefined;
+  normalizedSubject?: string | undefined;
+  career?: string | undefined;
+  selectedTopic?: string | undefined;
+}
 // 수행평가 지식 DB 하이브리드 검색의 단어 검색 질의(PGroonga &@~ 문법)를 만든다.
 //
 // 재료는 과목(원문과 정규화 교과군), 진로, 선택 또는 이전 주제다. 안내문 전문은 넣지 않는다.
@@ -23,12 +29,7 @@ export function buildKnowledgeKeywordQuery({
   normalizedSubject,
   career,
   selectedTopic,
-}: {
-  subject?: string | undefined;
-  normalizedSubject?: string | undefined;
-  career?: string | undefined;
-  selectedTopic?: string | undefined;
-}): string {
+}: KeywordQueryInput): string {
   const seen = new Set<string>();
   const tokens: string[] = [];
 

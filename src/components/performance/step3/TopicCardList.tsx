@@ -1,5 +1,6 @@
 import { trackEvent } from "@/lib/analytics";
-import TopicCard, { type Topic } from "./TopicCard";
+import type { Topic } from "../../../lib/performance/types";
+import TopicCard from "./TopicCard";
 
 // STEP3 추천 주제 3카드 묶음 + `다른 주제 1번 더 추천받기` — docs/수행평가-상세-명세.md §5.10
 // (`3754:3629`/`3754:3744` 실측, QA 행277 — 9/4 시안 갱신으로 버튼 라벨 정정).

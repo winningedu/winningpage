@@ -36,11 +36,16 @@ import {
   parseTenantReason,
   type TenantBlockReason,
 } from "../tenantBlock";
-import {
-  AI_CALL_TIMEOUT_MS,
-  type PerformanceResult,
-  performanceRequest,
-} from "./apiClient";
+import { AI_CALL_TIMEOUT_MS, performanceRequest } from "./apiClient";
+import type { PerformanceResult } from "./types";
+
+interface TopicFailureExtra {
+  quotaRemaining?: number | null;
+  planEndsAt?: string | null;
+  round?: number | null;
+  maxRounds?: number | null;
+  tenantReason?: unknown;
+}
 
 const NETWORK_ERROR =
   "네트워크 오류가 발생했어요. 연결을 확인하고 다시 시도해 주세요.";
@@ -79,17 +84,7 @@ class TopicRequestError extends Error {
   /** 스쿨멘토 기관 거부 사유. 위닝 응답에는 없어 null 이다. */
   tenantReason: TenantBlockReason | null;
 
-  constructor(
-    code: string,
-    message: string,
-    extra: {
-      quotaRemaining?: number | null;
-      planEndsAt?: string | null;
-      round?: number | null;
-      maxRounds?: number | null;
-      tenantReason?: unknown;
-    } = {},
-  ) {
+  constructor(code: string, message: string, extra: TopicFailureExtra = {}) {
     super(message);
     this.name = "TopicRequestError";
     this.code = code;

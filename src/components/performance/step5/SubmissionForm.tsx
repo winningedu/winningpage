@@ -9,6 +9,14 @@ import {
 import CharCounter from "./CharCounter";
 import { useDebouncedAutosave } from "./useDebouncedAutosave";
 
+interface SubmissionFieldProps {
+  field: SubmissionField;
+  value: string;
+  onChange: (key: string, value: string) => void;
+  idPrefix: string;
+  readOnly?: boolean;
+}
+
 // QA 행280 — 원래 QA 행281 접수(`중간 저장`이 카드 맨 아래에만 있어 문항형 20필드에서는
 // 스크롤해야 보였다)로 카드 제목 옆에 버튼을 하나 더 뒀었는데, 이번 결정(디자이너 9/4
 // 댓글 + 사용자 확정)으로 수동 버튼 2개(제목 옆·하단 버튼 행)를 전부 없애고 자동 저장으로
@@ -199,13 +207,7 @@ const SubmissionField = memo(function SubmissionField({
   onChange,
   idPrefix,
   readOnly,
-}: {
-  field: SubmissionField;
-  value: string;
-  onChange: (key: string, value: string) => void;
-  idPrefix: string;
-  readOnly?: boolean;
-}) {
+}: SubmissionFieldProps) {
   const id = `${idPrefix}-${field.key}`;
   const helperId = field.helper ? `${id}-helper` : null;
   const counterId = `${id}-counter`;

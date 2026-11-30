@@ -20,6 +20,23 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+interface SessionVectorPatch {
+  session_id: string;
+  profile_id: string;
+  grade_label: string | null;
+  subject_group: string | null;
+  subject: string | null;
+  career_goal: string | null;
+  topic_title: string | null;
+  summary_text: string | null;
+  search_text: string;
+  content_hash: string;
+  embedding_status?: string;
+  embedding?: null;
+  embedding_error?: null;
+  embedded_at?: null;
+}
+
 /**
  * design-report.js `buildReportEnvelope`가 만드는 저장 봉투의 `sections` 배열
  * (`[{id,label,blocks:[...]}, ...]`)을 사람이 읽는 압축 텍스트로 평탄화한다.
@@ -191,22 +208,7 @@ export async function upsertSessionVectorMetadata({
     );
   }
 
-  const patch: {
-    session_id: string;
-    profile_id: string;
-    grade_label: string | null;
-    subject_group: string | null;
-    subject: string | null;
-    career_goal: string | null;
-    topic_title: string | null;
-    summary_text: string | null;
-    search_text: string;
-    content_hash: string;
-    embedding_status?: string;
-    embedding?: null;
-    embedding_error?: null;
-    embedded_at?: null;
-  } = {
+  const patch: SessionVectorPatch = {
     session_id: sessionId,
     profile_id: profileId,
     grade_label: gradeLabel || null,

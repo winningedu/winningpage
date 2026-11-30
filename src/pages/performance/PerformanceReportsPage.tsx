@@ -8,16 +8,13 @@ import ReportModalShell, {
 } from "@/components/performance/report/ReportModalShell";
 import SectionedReportView, {
   getVisibleSections,
-  type ReportSection,
 } from "@/components/performance/report/SectionedReportView";
 import ArtifactChip from "@/components/performance/reports/ArtifactChip";
 import SavedReportCard, {
   formatSavedAt,
 } from "@/components/performance/reports/SavedReportCard";
 import DesignReportModal from "@/components/performance/step4/DesignReportModal";
-import EvaluationReportModal, {
-  type EvaluationReport,
-} from "@/components/performance/step5/EvaluationReportModal";
+import EvaluationReportModal from "@/components/performance/step5/EvaluationReportModal";
 import { useSession } from "@/context/SessionContext";
 import { useToast } from "@/context/ToastContext";
 import { trackEvent } from "@/lib/analytics";
@@ -27,7 +24,15 @@ import {
   fetchSavedReportsList,
 } from "@/lib/performance/reports";
 import { resumeCtaFor } from "@/lib/performance/resumeCta";
+import type { EvaluationReport, ReportSection } from "@/lib/performance/types";
 import { performanceBootstrapQueryOptions } from "@/lib/queryClient";
+
+interface OpenArtifactArgs {
+  sessionId: string;
+  type: ArtifactType;
+  reportId?: string | null | undefined;
+  topicTitle?: string | undefined;
+}
 
 /** 목록/상세 조회 응답 1건의 세션 요약 — 서버(`api/_routes/performance/reports.js`)가 정규화해
  * 내려준다. 저장소에 별도 공유 타입이 없어 이 화면 안에서만 로컬로 선언한다. */
@@ -446,12 +451,7 @@ export default function PerformanceReportsPage() {
     type,
     reportId,
     topicTitle,
-  }: {
-    sessionId: string;
-    type: ArtifactType;
-    reportId?: string | null | undefined;
-    topicTitle?: string | undefined;
-  }) {
+  }: OpenArtifactArgs) {
     if (!accessToken || !sessionId || !reportId) return;
 
     setViewer({

@@ -21,16 +21,13 @@ import ResumeChoiceCard from "@/components/performance/resume/ResumeChoiceCard";
 import BasicInfoForm from "@/components/performance/step1/BasicInfoForm";
 import GuideUploadCard from "@/components/performance/step2/GuideUploadCard";
 import ManualInfoForm from "@/components/performance/step2/ManualInfoForm";
-import type { Topic } from "@/components/performance/step3/TopicCard";
 import TopicCardList from "@/components/performance/step3/TopicCardList";
 import TopicDetailModal from "@/components/performance/step3/TopicDetailModal";
 import DesignReportModal, {
   type DesignReport,
 } from "@/components/performance/step4/DesignReportModal";
 import EvaluationBranchActions from "@/components/performance/step5/EvaluationBranchActions";
-import EvaluationReportModal, {
-  type EvaluationReport,
-} from "@/components/performance/step5/EvaluationReportModal";
+import EvaluationReportModal from "@/components/performance/step5/EvaluationReportModal";
 import SubmissionForm, {
   type SubmissionFieldValues,
   type SubmissionSchema,
@@ -57,6 +54,7 @@ import {
   saveSubmission,
 } from "@/lib/performance/submission";
 import { recommendTopics } from "@/lib/performance/topics";
+import type { EvaluationReport, Topic } from "@/lib/performance/types";
 import {
   performanceBootstrapQueryOptions,
   queryClient,

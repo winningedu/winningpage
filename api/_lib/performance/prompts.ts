@@ -26,6 +26,54 @@
 
 import { splitPreviousTopics } from "./previous-topics.js";
 
+interface TopicRecommendationInput {
+  gradeLabel?: string;
+  semester?: string;
+  schoolType?: string;
+  subjectGroup?: string;
+  subject?: string;
+  career?: string;
+  previousTopic?: string;
+  assessmentText?: string;
+}
+
+interface DesignReportSystemInput {
+  promptVersion?: string;
+  structureType?: string;
+  structureReason?: string;
+  writingFrame?: string;
+  writingBranch?: string;
+  resourceKnowledgeText?: string;
+  allowedResources?: Array<{ id?: string; title?: string }>;
+  studentHistoryText?: string;
+}
+
+interface DesignReportUserInput {
+  selectedTopic?: string;
+  selectedTopicDetail?: string;
+  gradeLabel?: string;
+  semester?: string;
+  schoolType?: string;
+  subjectGroup?: string;
+  subject?: string;
+  career?: string;
+  previousTopic?: string;
+  assessmentText?: string;
+}
+
+interface EvaluationUserInput {
+  assessmentText?: string;
+  selectedTopic?: string;
+  career?: string;
+  gradeLabel?: string;
+  semester?: string;
+  schoolType?: string;
+  subjectGroup?: string;
+  subject?: string;
+  previousTopic?: string;
+  submissionText?: string;
+}
+
 // ─────────────────────────────────────────────────────────────────────
 // CORE_PRINCIPLES — AI 수행평가 코치 핵심 원칙 6조
 // ─────────────────────────────────────────────────────────────────────
@@ -376,16 +424,7 @@ export function buildTopicRecommendationUser({
   career = "",
   previousTopic = "",
   assessmentText = "",
-}: {
-  gradeLabel?: string;
-  semester?: string;
-  schoolType?: string;
-  subjectGroup?: string;
-  subject?: string;
-  career?: string;
-  previousTopic?: string;
-  assessmentText?: string;
-} = {}) {
+}: TopicRecommendationInput = {}) {
   const gradeText =
     [gradeLabel, semester]
       .map((value) => String(value || "").trim())
@@ -1019,16 +1058,7 @@ export function buildDesignReportSystem({
   resourceKnowledgeText = "",
   allowedResources = [],
   studentHistoryText = "",
-}: {
-  promptVersion?: string;
-  structureType?: string;
-  structureReason?: string;
-  writingFrame?: string;
-  writingBranch?: string;
-  resourceKnowledgeText?: string;
-  allowedResources?: Array<{ id?: string; title?: string }>;
-  studentHistoryText?: string;
-} = {}) {
+}: DesignReportSystemInput = {}) {
   const branchKey = writingBranch || resolveDesignWritingBranch(structureType);
   const branchText =
     DESIGN_WRITING_BRANCHES[branchKey] || DESIGN_WRITING_BRANCHES.report;
@@ -1169,18 +1199,7 @@ export function buildDesignReportUser({
   career = "",
   previousTopic = "",
   assessmentText = "",
-}: {
-  selectedTopic?: string;
-  selectedTopicDetail?: string;
-  gradeLabel?: string;
-  semester?: string;
-  schoolType?: string;
-  subjectGroup?: string;
-  subject?: string;
-  career?: string;
-  previousTopic?: string;
-  assessmentText?: string;
-} = {}) {
+}: DesignReportUserInput = {}) {
   const gradeText =
     [gradeLabel, semester]
       .map((value) => String(value || "").trim())
@@ -1813,18 +1832,7 @@ export function buildEvaluationUser({
   subject = "",
   previousTopic = "",
   submissionText = "",
-}: {
-  assessmentText?: string;
-  selectedTopic?: string;
-  career?: string;
-  gradeLabel?: string;
-  semester?: string;
-  schoolType?: string;
-  subjectGroup?: string;
-  subject?: string;
-  previousTopic?: string;
-  submissionText?: string;
-} = {}) {
+}: EvaluationUserInput = {}) {
   const gradeText =
     [gradeLabel, semester]
       .map((value) => String(value || "").trim())

@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { renderBlock } from "@/components/admission/blocks/renderBlock";
 import type { Block } from "@/lib/admissionDoc";
+import type { ReportSection } from "@/lib/performance/types";
 
 // 리포트류 화면(§5.11 주제 상세 모달 / §5.13 설계 리포트 / §5.16 평가 리포트)이 공유하는
 // "섹션 라벨 + 본문" 렌더러 — docs/수행평가-상세-명세.md §10.2 P9가 `SectionedReportView`
@@ -44,16 +45,6 @@ import type { Block } from "@/lib/admissionDoc";
 // aria-labelledby>`로 묶는다 — 라벨을 `<p>`로만 두면 스크린리더가 라벨과 본문을 구분하지
 // 못한다. 호출부(다이얼로그)의 제목이 `<h2>`이므로 `<h3>`는 그 아래 위계와 자연스럽게
 // 이어진다. `id`는 `useId()` 기반이라 같은 페이지에 여러 인스턴스가 떠도 충돌하지 않는다.
-export interface ReportSection {
-  id?: string;
-  label: string;
-  text?: string;
-  // `renderBlock`(admission 도메인, 이 배치 밖)의 실제 파라미터 타입은 `Block`(판별 유니언)
-  // 이지만, 이 컴포넌트를 호출하는 여러 리포트 모달(§5.13/§5.16, 일부는 이 배치 밖)이
-  // 서버 봉투를 느슨한 객체 배열로만 타입해 넘긴다 — 여기서 `Block[]`로 좁히면 그 호출부들과
-  // 구조적으로 어긋난다. 느슨한 타입을 유지하고 `renderBlock` 호출부에서만 캐스팅한다.
-  blocks?: Record<string, unknown>[];
-}
 
 interface SectionedReportViewProps {
   sections?: ReportSection[];

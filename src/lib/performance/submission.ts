@@ -42,7 +42,23 @@ import {
   submissionSaveResponse,
 } from "../../../shared/performance/submission.js";
 import { api } from "../http/client";
-import { type PerformanceResult, performanceRequest } from "./apiClient";
+import { performanceRequest } from "./apiClient";
+import type { PerformanceResult } from "./types";
+
+interface SaveFailureExtra {
+  saved?: SavedState | null;
+  missingRequired?: string[] | null;
+  field?: unknown;
+  total?: unknown;
+  threshold?: unknown;
+}
+
+interface SaveSubmissionArgs {
+  accessToken: string;
+  sessionId: string;
+  fields: Record<string, string>;
+  mode: "draft" | "submit";
+}
 
 export {
   checkFieldsMinLength,
@@ -90,17 +106,7 @@ class SubmissionError extends Error {
   total: unknown;
   threshold: unknown;
 
-  constructor(
-    code: string,
-    message: string,
-    extra: {
-      saved?: SavedState | null;
-      missingRequired?: string[] | null;
-      field?: unknown;
-      total?: unknown;
-      threshold?: unknown;
-    } = {},
-  ) {
+  constructor(code: string, message: string, extra: SaveFailureExtra = {}) {
     super(message);
     this.name = "SubmissionError";
     this.code = code;
@@ -185,12 +191,7 @@ export async function saveSubmission({
   sessionId,
   fields,
   mode,
-}: {
-  accessToken: string;
-  sessionId: string;
-  fields: Record<string, string>;
-  mode: "draft" | "submit";
-}) {
+}: SaveSubmissionArgs) {
   let result: PerformanceResult<z.output<typeof submissionSaveResponse>>;
 
   try {

@@ -35,11 +35,15 @@ import {
 } from "../../../shared/performance/design-report.js";
 import { api } from "../http/client";
 import { entitlementDeniedMessage } from "../tenantBlock";
-import {
-  AI_CALL_TIMEOUT_MS,
-  type PerformanceResult,
-  performanceRequest,
-} from "./apiClient";
+import { AI_CALL_TIMEOUT_MS, performanceRequest } from "./apiClient";
+import type { PerformanceResult } from "./types";
+
+interface DesignReportArgs {
+  accessToken: string;
+  sessionId: string;
+  topicId: string;
+  regenerate?: boolean;
+}
 
 const NETWORK_ERROR =
   "네트워크 오류가 발생했어요. 연결을 확인하고 다시 시도해 주세요.";
@@ -109,12 +113,7 @@ export async function requestDesignReport({
   sessionId,
   topicId,
   regenerate = false,
-}: {
-  accessToken: string;
-  sessionId: string;
-  topicId: string;
-  regenerate?: boolean;
-}) {
+}: DesignReportArgs) {
   let result: PerformanceResult<z.output<typeof designReportResponse>>;
 
   try {

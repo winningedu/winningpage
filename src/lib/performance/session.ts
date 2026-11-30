@@ -11,7 +11,8 @@
 import type { z } from "zod";
 import { sessionDetailResponse } from "../../../shared/performance/session.js";
 import { api } from "../http/client";
-import { type PerformanceResult, performanceRequest } from "./apiClient";
+import { performanceRequest } from "./apiClient";
+import type { PerformanceResult } from "./types";
 
 type SessionDetail = z.output<typeof sessionDetailResponse>;
 

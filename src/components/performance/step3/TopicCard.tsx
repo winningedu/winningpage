@@ -1,13 +1,6 @@
+import type { Topic } from "@/lib/performance/types";
 import { withDedupedKeys } from "@/lib/reactKeys";
 import MetaTag from "./MetaTag";
-
-export interface Topic {
-  id: string;
-  title: string;
-  subtitle?: string;
-  tags?: string[];
-  detail?: Array<{ id?: string; label: string; text: string }>;
-}
 
 // STEP3 추천 주제 카드 1장 — docs/수행평가-상세-명세.md §5.10(`3754:3629`/`3754:3746` 실측).
 //

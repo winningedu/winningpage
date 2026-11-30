@@ -46,6 +46,13 @@ import {
 } from "../../_lib/performance/embeddings.js";
 import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
 
+interface BackfillOptions {
+  knowledgeType: string;
+  limit: number;
+  force: boolean;
+  telemetry?: AiTrace | undefined;
+}
+
 interface KnowledgeItemRow {
   id: string;
   knowledge_type: string | null;
@@ -292,17 +299,7 @@ async function embedOne(
  */
 async function backfill(
   supabaseAdmin: ReturnType<typeof createSupabaseAdmin>,
-  {
-    knowledgeType,
-    limit,
-    force,
-    telemetry,
-  }: {
-    knowledgeType: string;
-    limit: number;
-    force: boolean;
-    telemetry?: AiTrace | undefined;
-  },
+  { knowledgeType, limit, force, telemetry }: BackfillOptions,
 ) {
   let query = supabaseAdmin
     .from(KNOWLEDGE_TABLE)
