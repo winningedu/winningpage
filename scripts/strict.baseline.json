@@ -1,7 +1,6 @@
 {
   "api/tsconfig.json": {
     "api/_lib/ai/gemini.ts": 1,
-    "api/_lib/console/teacherAccounts.ts": 1,
     "api/_lib/fakeSupabase.testkit.ts": 2,
     "api/_lib/programAccess.ts": 2,
     "api/_lib/qaAccount.ts": 1,
@@ -19,7 +18,6 @@
   },
   "tsconfig.json": {
     "api/_lib/ai/gemini.ts": 1,
-    "api/_lib/console/teacherAccounts.ts": 1,
     "api/_lib/fakeSupabase.testkit.ts": 2,
     "api/_lib/programAccess.ts": 2,
     "api/_lib/qaAccount.ts": 1,
