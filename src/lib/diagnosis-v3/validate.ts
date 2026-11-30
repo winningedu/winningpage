@@ -14,6 +14,8 @@ import {
 import type {
   DiagnosisV3Answers,
   IsoDate,
+  Likert,
+  LikertBlock,
   OptionRow,
   QuestionId,
   TrackCode,
@@ -375,6 +377,36 @@ const isValid = (
   }
 };
 
+const isLikertValue = (value: unknown): value is Likert =>
+  value === 0 || value === 1 || value === 2 || value === 3 || value === 4;
+
+const isLikertBlockShape = (value: unknown): value is LikertBlock =>
+  isRecord(value) &&
+  Array.isArray(value.items) &&
+  value.items.every(isLikertValue) &&
+  isLikertValue(value.verify);
+
+/**
+ * Narrows a record that already passed every check above to the answers type.
+ * It re-reads the required fields (13_문항메타 G) with their real types; the
+ * optional fields were validated per question by isValid.
+ */
+const hasRequiredShape = (value: unknown): value is DiagnosisV3Answers =>
+  isRecord(value) &&
+  typeof value.q1 === "number" &&
+  typeof value.q2 === "number" &&
+  typeof value.q3 === "number" &&
+  typeof value.q4 === "number" &&
+  typeof value.q5 === "number" &&
+  typeof value.q6 === "number" &&
+  isLikertBlockShape(value.q9) &&
+  isLikertBlockShape(value.q11) &&
+  isLikertBlockShape(value.q20) &&
+  isLikertBlockShape(value.q23) &&
+  isRecord(value.q21) &&
+  typeof value.q21.weekday === "number" &&
+  typeof value.q21.weekend === "number";
+
 const KNOWN_KEYS: ReadonlySet<string> = new Set([...QUESTION_IDS, "q3Target"]);
 
 export function validateAnswers(
@@ -449,5 +481,9 @@ export function validateAnswers(
     }
   }
   if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, answers: answers as unknown as DiagnosisV3Answers };
+  if (!hasRequiredShape(answers)) {
+    // unreachable: every field below was checked above
+    return { ok: false, errors: [{ question: "unknown", reason: "invalid" }] };
+  }
+  return { ok: true, answers };
 }
