@@ -12,7 +12,7 @@ export type AiService =
   | "selfeval"
   | "goal";
 
-export type AiTraceContext = {
+export interface AiTraceContext {
   service: AiService;
   feature: string;
   step?: string | null;
@@ -20,11 +20,11 @@ export type AiTraceContext = {
   targetId?: string | null;
   profileId?: string | null;
   promptVersion?: string | null;
-};
+}
 
 type Nullable<T> = T | null | undefined;
 
-export type AiCallEntry = {
+export interface AiCallEntry {
   kind: "generate" | "embed";
   model: string;
   startedAt: number;
@@ -43,9 +43,9 @@ export type AiCallEntry = {
   };
   inputChars?: number | null;
   outputChars?: number | null;
-};
+}
 
-export type AiSearchEntry = {
+export interface AiSearchEntry {
   kind: "knowledge" | "student_history";
   knowledgeType?: string | null;
   threshold?: number | null;
@@ -62,21 +62,21 @@ export type AiSearchEntry = {
   status: "ok" | "error";
   errorMessage?: string | null;
   hitResourceIds?: string[] | null;
-};
+}
 
 type ModelCallRow = Database["public"]["Tables"]["ai_model_calls"]["Insert"];
 type RetrievalRow =
   Database["public"]["Tables"]["ai_retrieval_events"]["Insert"];
 
 /** fork 로 만든 호출 단위 핸들이 부모 ctx 위에 덮어쓸 값. */
-export type AiTraceForkMeta = {
+export interface AiTraceForkMeta {
   step?: string | null;
   callKey?: string | null;
   attempt?: number;
   retryReason?: string | null;
-};
+}
 
-export type AiTrace = {
+export interface AiTrace {
   readonly traceId: string;
   readonly attempt: number;
   /** 부모는 자식 것까지 모든 행, 자식은 자기가 기록한 행이다. */
@@ -99,9 +99,27 @@ export type AiTrace = {
     db: SupabaseClient<Database>,
     opts?: { timeoutMs?: number },
   ): Promise<{ ok: boolean; calls: number; searches: number }>;
-};
+}
 
-export type AiTelemetryOption = { telemetry?: AiTrace };
+export interface AiTelemetryOption {
+  telemetry?: AiTrace;
+}
+
+interface TraceStore {
+  traceId: string;
+  ctx: AiTraceContext;
+  targetId: string | null;
+  calls: ModelCallRow[];
+  searches: RetrievalRow[];
+  flush: AiTrace["flush"];
+}
+
+interface HandleScope {
+  step: string | null;
+  callKey: string | null;
+  attempt: number;
+  retryReason: string | null;
+}
 
 const ERROR_MESSAGE_MAX = 300;
 const DEFAULT_FLUSH_TIMEOUT_MS = 2000;
@@ -112,22 +130,6 @@ function clipMessage(message: string | null | undefined): string | null {
   if (message == null) return null;
   return String(message).slice(0, ERROR_MESSAGE_MAX);
 }
-
-type TraceStore = {
-  traceId: string;
-  ctx: AiTraceContext;
-  targetId: string | null;
-  calls: ModelCallRow[];
-  searches: RetrievalRow[];
-  flush: AiTrace["flush"];
-};
-
-type HandleScope = {
-  step: string | null;
-  callKey: string | null;
-  attempt: number;
-  retryReason: string | null;
-};
 
 export function createAiTrace(
   ctx: AiTraceContext,

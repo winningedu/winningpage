@@ -63,18 +63,32 @@ import {
   type AiSdkCall,
   type GeminiContents,
   type GeminiGenerateConfig,
-  type GeminiGenerateRequest,
-  type GeminiGenerateResponse,
+  type GeminiGenerateInput,
+  type GeminiGenerateOutput,
   type GeminiSchema,
   toAiSdkCall,
   toGeminiResponse,
 } from "./sdkAdapter.js";
 import type { AiTrace } from "./telemetry/trace.js";
 
+/** `callText`/`callVision`이 함께 받는 옵션. 실제로 읽는 필드만 담은 최소 형태. */
+interface GenerateCallOptions {
+  model?: string;
+  temperature?: number;
+  maxOutputTokens?: number;
+  thinkingBudget?: number;
+  retryCount?: number;
+  responseMimeType?: string;
+  responseSchema?: GeminiSchema;
+  abortSignal?: AbortSignal;
+  /** 계기판 기록 객체. config 에는 싣지 않는다. */
+  telemetry?: AiTrace;
+}
+
 export type {
   GeminiContents,
-  GeminiGenerateRequest,
-  GeminiGenerateResponse,
+  GeminiGenerateInput,
+  GeminiGenerateOutput,
 } from "./sdkAdapter.js";
 
 /** 외부 `_lib/config.js:30`의 `MODEL` 상수와 같은 값. 이름은 수행평가 이식 당시 그대로 유지한다(호출부 무수정 원칙). */
@@ -130,7 +144,7 @@ function isRetryableGeminiError(error: unknown): boolean {
 }
 
 /** 요청 contents 와 systemInstruction 의 글자 수. inlineData 파트(base64)는 0 으로 친다. */
-function measureInputChars(request: GeminiGenerateRequest): number {
+function measureInputChars(request: GeminiGenerateInput): number {
   const measure = (value: unknown): number => {
     if (value == null) return 0;
     if (typeof value === "string") return value.length;
@@ -198,7 +212,7 @@ function toOutputOption(plan: AiSdkCall["output"]) {
 async function generateOnce(
   google: GoogleGenerativeAIProvider,
   call: AiSdkCall,
-): Promise<GeminiGenerateResponse> {
+): Promise<GeminiGenerateOutput> {
   const { modelId, output, prompt, messages, ...settings } = call;
   try {
     const result = await generateText({
@@ -240,10 +254,10 @@ async function generateOnce(
  * @param telemetry 계기판 기록 객체(선택). 없으면 기록하지 않는다.
  */
 export async function generateWithRetry(
-  request: GeminiGenerateRequest,
+  request: GeminiGenerateInput,
   retryCount = 2,
   telemetry?: AiTrace,
-): Promise<GeminiGenerateResponse> {
+): Promise<GeminiGenerateOutput> {
   const google = getGoogleProvider();
   const call = toAiSdkCall(request);
   let lastError: unknown;
@@ -306,20 +320,6 @@ export async function generateWithRetry(
 
   throw lastError;
 }
-
-/** `callText`/`callVision`이 함께 받는 옵션. 실제로 읽는 필드만 담은 최소 형태. */
-type GenerateCallOptions = {
-  model?: string;
-  temperature?: number;
-  maxOutputTokens?: number;
-  thinkingBudget?: number;
-  retryCount?: number;
-  responseMimeType?: string;
-  responseSchema?: GeminiSchema;
-  abortSignal?: AbortSignal;
-  /** 계기판 기록 객체. config 에는 싣지 않는다. */
-  telemetry?: AiTrace;
-};
 
 /**
  * `options`에서 생성 설정을 조립한다. `responseMimeType`/`responseSchema`는 **주어졌을 때만**
