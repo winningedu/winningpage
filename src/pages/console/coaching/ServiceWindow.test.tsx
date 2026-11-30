@@ -317,10 +317,11 @@ describe("W9a 서비스 상세 창", () => {
 
   it("창을 읽지 못하면 안내한다", async () => {
     render({
-      "GET /api/console/coaching/service?studentId=s1&service=goal": {
-        status: 404,
-        body: {},
-      },
+      "GET /api/console/coaching/service?studentId=s1&service=goal": problem(
+        404,
+        "SERVICE_NOT_USED",
+        "이용 중인 서비스가 아닙니다.",
+      ),
     });
     const dialog = await openGoal();
     expect(

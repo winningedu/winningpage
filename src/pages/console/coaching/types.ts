@@ -1,17 +1,13 @@
 // GET /api/console/coaching, /api/console/coaching/students 응답. 서버 라우트와 같은 모양이다.
 
+import type { ServiceKey } from "../../../../shared/console/coaching.js";
+
+export type { ServiceDetail } from "../../../../shared/console/coaching/service.js";
 export type {
   PickerStudent,
   StudentList,
 } from "../../../../shared/console/coaching/students.js";
-
-export type ServiceKey =
-  | "diagnosis"
-  | "goal"
-  | "growth"
-  | "performance"
-  | "selfeval"
-  | "inquiry";
+export type { ServiceKey } from "../../../../shared/console/coaching.js";
 
 type VerdictLevel = "good" | "caution" | "risk" | "no_data";
 export type Signal = "focus" | "caution" | "insufficient" | "stable";
@@ -103,34 +99,4 @@ export interface ServiceCard {
   tone: "neutral" | "success" | "warning";
   value: string;
   detail: string;
-}
-
-interface ServiceDetailTable {
-  heading: string;
-  columns: string[];
-  rows: string[][];
-}
-
-interface DiagnosisBar {
-  group: "execution" | "readiness";
-  name: string;
-  score: number;
-  status: string;
-  firstStep: string;
-  /** 목표선(75점). 학습 실행 역량 줄에만 있다. */
-  target?: number;
-}
-
-export interface ServiceDetail {
-  service: ServiceKey;
-  title: string;
-  metrics: { label: string; value: string; sub?: string }[];
-  table: ServiceDetailTable | null;
-  points: string[];
-  /** 학습진단 창: 요약 문장, 12개 영역 줄, 우선순위 표. */
-  summary?: string;
-  bars?: DiagnosisBar[];
-  secondTable?: ServiceDetailTable;
-  /** 목표관리 창: 목표대학 확률은 상담 참고 지표라는 안내. */
-  notice?: string;
 }

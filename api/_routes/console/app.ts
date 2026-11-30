@@ -4,6 +4,7 @@
 import { consoleFactory } from "../../_lib/hono/factory.js";
 import { coachingPrintLog } from "./coaching/print-log.js";
 import { coachingReport } from "./coaching/report.js";
+import { coachingService } from "./coaching/service.js";
 import { coachingStudents } from "./coaching/students.js";
 import { me } from "./me.js";
 import { memosHide } from "./memos/hide.js";
@@ -16,4 +17,5 @@ export const consoleApp = consoleFactory
   .route("/memos", memos)
   .route("/memos/hide", memosHide)
   .route("/coaching/report", coachingReport)
+  .route("/coaching/service", coachingService)
   .route("/me", me);

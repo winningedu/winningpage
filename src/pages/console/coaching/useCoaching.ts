@@ -3,9 +3,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, api } from "@/lib/http/client";
 import { coachingReportResponseSchema } from "../../../../shared/console/coaching/report.js";
+import { coachingServiceResponseSchema } from "../../../../shared/console/coaching/service.js";
 import { coachingStudentsResponseSchema } from "../../../../shared/console/coaching/students.js";
 import { consoleRequest } from "../api";
-import type { Coaching, ServiceDetail, ServiceKey } from "./types";
+import type { Coaching, ServiceKey } from "./types";
 
 /** q 가 있으면 서버가 실명으로 거른 목록이다(학교 관리자 이름 검색, 성과 이름 전체 일치). */
 export function useCoachingStudents(q = "") {
@@ -40,13 +41,15 @@ export function useCoaching(studentId: string | null) {
 export function useServiceDetail(studentId: string, service: ServiceKey) {
   return useQuery({
     queryKey: ["console", "coaching", studentId, "service", service],
-    queryFn: async () => {
-      const res = await consoleRequest(
-        `/api/console/coaching/service?studentId=${encodeURIComponent(studentId)}&service=${service}`,
-      );
-      if (res.status !== 200) throw new Error(`service ${res.status}`);
-      return (res.body as { detail: ServiceDetail }).detail;
-    },
+    queryFn: async ({ signal }) =>
+      (
+        await api
+          .get("console/coaching/service", {
+            signal,
+            searchParams: { studentId, service },
+          })
+          .json(coachingServiceResponseSchema)
+      ).detail,
     retry: false,
   });
 }
