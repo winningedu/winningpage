@@ -3,5 +3,9 @@
 
 import { consoleFactory } from "../../_lib/hono/factory.js";
 import { me } from "./me.js";
+import { teachersName } from "./teachers/name.js";
 
-export const consoleApp = consoleFactory.createApp().route("/me", me);
+export const consoleApp = consoleFactory
+  .createApp()
+  .route("/me", me)
+  .route("/teachers/name", teachersName);

@@ -1,5 +1,6 @@
 // W14와 W16이 함께 쓰는 교사 목록 응답 모양과 표시 규칙.
 
+import { ApiError } from "@/lib/http/client";
 import type { GradeLabeler } from "../classLabel";
 
 type AccountStatus = "active" | "inactive" | "unissued";
@@ -29,6 +30,11 @@ export interface TeacherSummary {
     groupName: string | null;
     name: string;
   }[];
+}
+
+/** 서버가 problem 으로 알린 실패는 그 문구, 응답이 없거나 problem 이 아니면 fallback. */
+export function failureMessage(error: unknown, fallback: string): string {
+  return error instanceof ApiError && error.problem ? error.detail : fallback;
 }
 
 /** 학년 칸. 그룹이 있으면 "1학년-A레벨" 로 같이 적는다(학원, 결정 4). 학년이 null 이면 다학년 학급이다. */
