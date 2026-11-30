@@ -35,7 +35,7 @@ const guard = user({
 export const manualActivity = userFactory
   .createApp()
   .post("/", guard, validate("json", manualActivityBody), async (c) => {
-    const { supabaseAdmin: db, userId } = c.var;
+    const { supabaseAdmin: db, user: me } = c.var;
     const body = c.req.valid("json");
     // 과목 또는 영역 입력은 교과, 자율, 동아리, 진로 네 값으로 정규화해 넣는다. 스키마가 빈 값을 막아 null 은 오지 않는다.
     const group = normalizeActivityGroup(body.subjectGroup);
@@ -43,7 +43,7 @@ export const manualActivity = userFactory
     const { data, error } = await db
       .from("activity_records")
       .insert({
-        profile_id: userId,
+        profile_id: me.id,
         source_program: "manual",
         status: "draft",
         grade_label: body.gradeLabel,
@@ -68,13 +68,13 @@ export const manualActivity = userFactory
     >);
   })
   .delete("/", guard, validate("json", manualActivityDeleteBody), async (c) => {
-    const { supabaseAdmin: db, userId } = c.var;
+    const { supabaseAdmin: db, user: me } = c.var;
     const { id } = c.req.valid("json");
     const { error } = await db
       .from("activity_records")
       .delete()
       .eq("id", id)
-      .eq("profile_id", userId)
+      .eq("profile_id", me.id)
       .eq("source_program", "manual");
     if (error) throw new Error(`activity_records 삭제 실패: ${error.message}`);
     return c.json({} satisfies z.output<typeof manualActivityDeleteResponse>);

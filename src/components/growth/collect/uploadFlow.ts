@@ -32,9 +32,7 @@ export interface UploadDeps {
     upload: UploadRequest,
   ) => Promise<ApiResult<UploadUrlResult>>;
   uploadToStorage: (
-    bucket: string,
-    path: string,
-    token: string,
+    signedUrl: string,
     file: File,
   ) => Promise<{ error: unknown }>;
   extract: (uploadId: string) => Promise<ApiResult<ExtractResult>>;
@@ -138,8 +136,8 @@ export async function runUpload(
   }
 
   dispatch({ type: "url-issued" });
-  const { bucket, path, token, uploadId } = issued.data;
-  const stored = await deps.uploadToStorage(bucket, path, token, file);
+  const { signedUrl, uploadId } = issued.data;
+  const stored = await deps.uploadToStorage(signedUrl, file);
   if (stored.error) {
     // 객체가 없으면 서버가 UPLOAD_OBJECT_MISSING 410 으로 행을 failed 로 닫는다. 결과는 쓰지 않는다.
     await deps.extract(uploadId);

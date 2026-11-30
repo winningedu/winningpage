@@ -35,10 +35,10 @@ const guard = user({
 export const parentChild = userFactory
   .createApp()
   .get("/", guard, validate("query", parentChildQuery), async (c) => {
-    const { supabaseAdmin: db, userId } = c.var;
+    const { supabaseAdmin: db, user: me } = c.var;
     const { childId } = c.req.valid("query");
     try {
-      await assertParentOfChild(db, userId, childId);
+      await assertParentOfChild(db, me.id, childId);
     } catch (error) {
       if (!(error instanceof NotLinkedError)) throw error;
       throw new ProblemError(403, error.message, PARENT_CHILD_ERROR.NOT_LINKED);

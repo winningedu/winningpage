@@ -13,7 +13,7 @@ import {
   collectUploadUrl,
   type HighGrade,
 } from "@/lib/growth/api";
-import { supabase } from "@/lib/supabase";
+import { uploadToSignedUrl } from "./signedUpload";
 import {
   ACCEPT_ATTRIBUTE,
   IDLE,
@@ -36,11 +36,7 @@ export interface UploadTarget {
 
 const realUploadDeps: UploadDeps = {
   requestUploadUrl: collectUploadUrl,
-  // contentType 을 안 주면 Storage 가 text/plain 을 붙여 버킷 MIME 제한에 걸린다(guideUpload.ts 선례).
-  uploadToStorage: (bucket, path, token, file) =>
-    supabase.storage
-      .from(bucket)
-      .uploadToSignedUrl(path, token, file, { contentType: file.type }),
+  uploadToStorage: uploadToSignedUrl,
   extract: collectExtract,
 };
 
