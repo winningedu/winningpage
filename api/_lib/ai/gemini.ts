@@ -114,7 +114,7 @@ function getGoogleProvider(): GoogleGenerativeAIProvider {
   return googleProvider;
 }
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * 재시도할 가치가 있는 과부하성 오류인가.
