@@ -35,6 +35,19 @@ import RolloverPreviewTable, {
 } from "./RolloverPreviewTable";
 import TemplateLink from "./TemplateLink";
 
+interface RolloverSectionProps {
+  text: string;
+  onTextChange: (text: string) => void;
+}
+
+/** 저장하지 못한 줄이 있을 때 적용 뒤에 남기는 결과. 다음 미리보기나 명단 변경까지 보인다. */
+interface ApplyFailure {
+  failed: number;
+  formatErrors: PreviewRow[];
+  pendingSkipped: number;
+  sentence: string;
+}
+
 interface SchoolYear {
   toYear: number;
   /** 서버가 정한다. midyear 는 학년을 두고 그룹, 반, 번호만 바꾸며 몇 번이든 쓸 수 있다. */
@@ -72,19 +85,6 @@ const failureMessage = (error: unknown) =>
   error instanceof ApiError && error.problem
     ? error.detail
     : SAVE_FAILED_MESSAGE;
-
-interface RolloverSectionProps {
-  text: string;
-  onTextChange: (text: string) => void;
-}
-
-/** 저장하지 못한 줄이 있을 때 적용 뒤에 남기는 결과. 다음 미리보기나 명단 변경까지 보인다. */
-interface ApplyFailure {
-  failed: number;
-  formatErrors: PreviewRow[];
-  pendingSkipped: number;
-  sentence: string;
-}
 
 const FORMAT_CELL_LABEL: Record<FormatReason, string> = {
   grade: "학년",

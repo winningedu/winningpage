@@ -4,6 +4,18 @@ import type { ClassRow } from "../../../../shared/console/enrollment/summary.js"
 import { type GradeLabeler, MIXED_GRADE } from "../classLabel";
 import { CONSOLE_BASE } from "../menu";
 
+type ServiceKey = (typeof SERVICES)[number]["key"];
+
+export interface Totals {
+  total: number;
+  /** 미가입 학생 수 합(반별 unenrolledOf 의 합). */
+  pending: number;
+  joined: number;
+  services: Record<ServiceKey, number>;
+  /** 정원을 넣은 반의 총원과 정원 합. 넣은 반이 없으면 null. */
+  capacityRate: { rate: number; excludedClassCount: number } | null;
+}
+
 export const SERVICES = [
   { key: "diagnosis", label: "학습진단", bar: "bg-service-diagnosis-fg" },
   { key: "goal", label: "목표관리", bar: "bg-service-goal-fg" },
@@ -16,8 +28,6 @@ export const SERVICES = [
   },
   { key: "inquiry", label: "심화탐구", bar: "bg-service-research-fg" },
 ] as const;
-
-type ServiceKey = (typeof SERVICES)[number]["key"];
 
 export type { ClassRow };
 
@@ -54,16 +64,6 @@ export const unenrolledOf = (
   r.capacity === null
     ? r.pendingCount
     : Math.max(r.capacity - r.total, r.pendingCount);
-
-export interface Totals {
-  total: number;
-  /** 미가입 학생 수 합(반별 unenrolledOf 의 합). */
-  pending: number;
-  joined: number;
-  services: Record<ServiceKey, number>;
-  /** 정원을 넣은 반의 총원과 정원 합. 넣은 반이 없으면 null. */
-  capacityRate: { rate: number; excludedClassCount: number } | null;
-}
 
 /** 보이는 반들의 합계. 가입률은 정원을 넣은 반만 계산한다(사 #150). */
 export function totalsOf(rows: ClassRow[]): Totals {

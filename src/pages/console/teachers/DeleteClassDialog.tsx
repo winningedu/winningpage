@@ -15,8 +15,6 @@ import TeacherDialog, {
   DialogFooter,
 } from "./TeacherDialog";
 
-const FAILED_MESSAGE = "반을 삭제하지 못했어요. 잠시 뒤 다시 시도해 주세요";
-
 interface DeleteClassDialogProps {
   classId: string;
   /** "중3 1반" 같은 반 표기. */
@@ -24,6 +22,8 @@ interface DeleteClassDialogProps {
   onDeleted: () => void;
   onClose: () => void;
 }
+
+const FAILED_MESSAGE = "반을 삭제하지 못했어요. 잠시 뒤 다시 시도해 주세요";
 
 export default function DeleteClassDialog({
   classId,

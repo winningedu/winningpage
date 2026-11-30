@@ -75,6 +75,29 @@ export interface PreviewInput {
   gradedClasses?: Set<string>;
 }
 
+interface Target {
+  slot: PreviewSlot;
+  groupId: string | null;
+  checkNeeded: boolean;
+}
+
+interface LineFlags {
+  /** 다학년 학급 줄. */
+  mixed: boolean;
+  /** 학년 칸이 이상하거나 같은 학급을 가리키는 줄끼리 엇갈려 사람이 확인해야 하는 줄. */
+  check: boolean;
+}
+
+type LineKind = "grade" | "mixed" | "blank" | "junk";
+
+/** 반영 후보로 모아 둔 줄. 같은 새 반과 번호가 겹치는지 보고 결과를 마저 정한다. */
+interface PendingLine {
+  row: PreviewRow;
+  target: Target;
+  student: PreviewStudent;
+  mixed: boolean;
+}
+
 /** 붙여넣은 글을 줄로 읽는다. 탭이 있으면 탭, 없으면 쉼표로 나누고 머리글 줄(이름으로 시작)은 건너뛴다. */
 export function parseRolloverText(text: string): ParsedLine[] {
   const lines: ParsedLine[] = [];
@@ -242,12 +265,6 @@ function narrow(
   });
 }
 
-interface Target {
-  slot: PreviewSlot;
-  groupId: string | null;
-  checkNeeded: boolean;
-}
-
 function targetOf(
   line: ParsedLine,
   grade: string,
@@ -312,13 +329,6 @@ function classKeyOf(line: ParsedLine, input: PreviewInput): string | null {
 
 const isMixedToken = (cell: string) => cell.replace(/\s/g, "") === "다학년";
 
-interface LineFlags {
-  /** 다학년 학급 줄. */
-  mixed: boolean;
-  /** 학년 칸이 이상하거나 같은 학급을 가리키는 줄끼리 엇갈려 사람이 확인해야 하는 줄. */
-  check: boolean;
-}
-
 /**
  * 줄마다 다학년 여부와 확인 대상 여부를 정한다(학원만, 학교는 모두 평소와 같다).
  * 다학년: 학년 칸이 "다학년", 5칸 줄의 빈 학년 칸, 목표 학급이 이미 다학년(mixedClasses).
@@ -330,9 +340,8 @@ function flagLines(input: PreviewInput): Map<ParsedLine, LineFlags> {
   if (!isAcademy(input.orgType)) return flags;
   const existing = input.mixedClasses ?? new Set<string>();
   const graded = input.gradedClasses ?? new Set<string>();
-  type Kind = "grade" | "mixed" | "blank" | "junk";
   // junk 줄은 형식 오류로 먼저 걸러지므로 학급 묶음에 넣지 않는다.
-  const kindOf = (line: ParsedLine): Kind => {
+  const kindOf = (line: ParsedLine): LineKind => {
     const cell = decidingGradeOf(line);
     if (isGradeCell(cell)) return "grade";
     if (isMixedToken(cell)) return "mixed";
@@ -375,12 +384,7 @@ export function evaluateRolloverPreview(input: PreviewInput): PreviewResponse {
   const lineFlags = flagLines(input);
   const rows: PreviewRow[] = [];
   const pendingRows: PendingRow[] = [];
-  const pending: {
-    row: PreviewRow;
-    target: Target;
-    student: PreviewStudent;
-    mixed: boolean;
-  }[] = [];
+  const pending: PendingLine[] = [];
 
   const sameNameKey = (s: PreviewStudent) =>
     `${s.name}|${s.grade ?? ""}|${s.groupName ?? ""}|${s.className}`;
