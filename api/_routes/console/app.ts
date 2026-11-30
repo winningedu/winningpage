@@ -3,11 +3,13 @@
 
 import { consoleFactory } from "../../_lib/hono/factory.js";
 import { classesDelete } from "./classes/delete.js";
+import { classes } from "./classes.js";
 import { enrollmentRequestsCount } from "./enrollment-requests/count.js";
 import { me } from "./me.js";
 
 export const consoleApp = consoleFactory
   .createApp()
+  .route("/classes", classes)
   .route("/classes/delete", classesDelete)
   .route("/enrollment-requests/count", enrollmentRequestsCount)
   .route("/me", me);
