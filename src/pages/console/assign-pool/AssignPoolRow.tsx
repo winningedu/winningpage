@@ -167,7 +167,7 @@ export default function AssignPoolRow({
       const code = error instanceof ApiError ? error.code : null;
       if (code === "NUMBER_TAKEN" && error instanceof ApiError) {
         setNumberInvalid(true);
-        setMessage(numberTakenMessage(error.problem ?? {}, gradeLabel));
+        setMessage(numberTakenMessage(error, gradeLabel));
       } else if (code === "VERSION_CONFLICT") {
         setMessage(CONFLICT_MESSAGE);
         refetch();

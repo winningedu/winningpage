@@ -15,10 +15,10 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ApiError, api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
+import { numberTakenSchema } from "../../../../shared/console/contract.js";
 import {
   type decideRequestSchema,
   decideResponseSchema,
-  numberTakenSchema,
 } from "../../../../shared/console/enrollment-requests/decide.js";
 import {
   type PendingRequest,

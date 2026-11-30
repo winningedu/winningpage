@@ -17,13 +17,3 @@ export const decideResponseSchema = z.object({
   /** 요청한 자리. */
   to: slotSchema,
 });
-
-/** 409 NUMBER_TAKEN 의 확장 멤버: 그 번호를 쓰는 학생. 가린 이름 여부는 서버가 정한다. */
-export const numberTakenSchema = z.object({
-  occupant: z.object({
-    grade: z.string().nullable(),
-    className: z.string(),
-    number: z.number(),
-    displayName: z.string().nullable(),
-  }),
-});

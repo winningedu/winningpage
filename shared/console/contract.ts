@@ -1,6 +1,8 @@
 // 콘솔 계약의 공통 층: 서버(api/_lib/console, api/_routes/console)와 브라우저(src/pages/console)가 함께 쓰는 도메인 problem code.
 // 요청, 응답 스키마는 경로별 파일(me.ts 등)에 둔다.
 
+import { z } from "zod";
+
 /** 콘솔 인증 미들웨어(api/_lib/hono/console.ts)의 403 code. 공통 코드는 shared/http/codes.ts 다. */
 export const CONSOLE_ERROR = {
   NOT_CONSOLE: "NOT_CONSOLE",
@@ -42,3 +44,13 @@ export const TEACHER_ERROR = {
   IDEMPOTENCY_KEY_MISMATCH: "IDEMPOTENCY_KEY_MISMATCH",
   IN_PROGRESS: "IN_PROGRESS",
 } as const;
+
+/** 학적 저장(students/enrollment, enrollment-requests/decide)의 409 NUMBER_TAKEN 확장 멤버: 그 번호를 쓰는 학생. 가린 이름 여부는 서버가 정한다(결정 30). */
+export const numberTakenSchema = z.object({
+  occupant: z.object({
+    grade: z.string().nullable(),
+    className: z.string(),
+    number: z.number(),
+    displayName: z.string().nullable(),
+  }),
+});

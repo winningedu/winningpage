@@ -164,7 +164,7 @@ export default function DirectChangeDialog({
       onSaved();
     } catch (error) {
       if (error instanceof ApiError && error.code === "NUMBER_TAKEN")
-        setNumberError(numberTakenMessage(error.problem ?? {}, gradeLabel));
+        setNumberError(numberTakenMessage(error, gradeLabel));
       else if (error instanceof ApiError && error.code === "VERSION_CONFLICT") {
         setNotice(CONFLICT_MESSAGE);
         onConflict();
