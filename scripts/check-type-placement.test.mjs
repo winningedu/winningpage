@@ -703,6 +703,35 @@ describe("check-type-placement singleUseExportedType", () => {
     });
   });
 
+  test("같은 파일의 다른 타입이 쓰는 types.ts 타입은 하나만 가져와도 세지 않는다", () => {
+    put(
+      "src/lib/x/types.ts",
+      `${decl}export interface Holder {\n  items: A[];\n}\n`,
+    );
+    put("src/lib/x/b.ts", imp("./types"));
+    expect(countsOf("singleUseExportedType")).toEqual({});
+  });
+
+  test("자기 선언 안에서만 자기를 가리키면(재귀) 하나만 가져올 때 센다", () => {
+    put(
+      "src/lib/x/types.ts",
+      "export interface A {\n  a: 1;\n  children: A[];\n}\n",
+    );
+    put("src/lib/x/b.ts", imp("./types"));
+    expect(countsOf("singleUseExportedType")).toEqual({
+      "src/lib/x/types.ts": { singleUseExportedType: 1 },
+    });
+  });
+
+  test("types.ts 가 아닌 파일도 같은 파일이 그 타입을 쓰면 세지 않는다", () => {
+    put(
+      "src/lib/a.ts",
+      `${decl}export function make(): A {\n  return { a: 1 };\n}\n`,
+    );
+    put("src/lib/b.ts", imp("./a"));
+    expect(countsOf("singleUseExportedType")).toEqual({});
+  });
+
   test("가져오는 파일이 0개, 2개 이상이면 세지 않는다", () => {
     put("src/lib/a.ts", decl);
     put("src/lib/c.ts", decl);
