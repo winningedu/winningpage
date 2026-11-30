@@ -10,6 +10,10 @@ import type {
 } from "@/lib/inquiry/types";
 import { interviewAsset, type LocalAsset } from "./infoLogic";
 
+export type InterviewBuild =
+  | { ok: true; asset: LocalAsset }
+  | { ok: false; reason: string };
+
 export const INTERVIEW_QUESTIONS = [
   "어떤 활동이었나요 (주제 한 줄, 필수)",
   "무엇을 하라는 과제였나요",
@@ -87,10 +91,6 @@ export function selectedGaps(
   if (extra !== "" && !out.includes(extra)) out.push(extra);
   return out;
 }
-
-export type InterviewBuild =
-  | { ok: true; asset: LocalAsset }
-  | { ok: false; reason: string };
 
 export function buildInterviewAsset(
   answers: InterviewAnswers,

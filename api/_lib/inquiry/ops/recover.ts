@@ -9,6 +9,49 @@
 // 성공 시점에 다시 차감된다. 복구 자체는 차감하지 않는다.
 import type { Area } from "../types.js";
 
+export interface RecoverSourceRow {
+  id: string;
+  profile_id: string;
+  status: string;
+  grade_label: string | null;
+  semester: number | null;
+  career: string | null;
+  area: Area;
+  subject: string | null;
+  activity_name: string | null;
+  growth_report_id: string | null;
+  plan_item_id: string | null;
+  generation_state: unknown;
+}
+
+export interface RecoverAssetRow {
+  kind: string;
+  reliability: string;
+  position: number;
+  activity_record_id: string | null;
+  interview_answers: unknown;
+  gaps: string[] | null;
+  oneline_text: string | null;
+}
+
+export interface NewSessionRow {
+  profile_id: string;
+  status: "draft";
+  current_step: 1;
+  grade_label: string | null;
+  semester: number | null;
+  career: string | null;
+  area: Area;
+  subject: string | null;
+  activity_name: string | null;
+  growth_report_id: string | null;
+  plan_item_id: string | null;
+  last_activity_at: string;
+}
+
+/** session_id 는 새 세션 insert 뒤 핸들러가 채운다. */
+export type NewAssetRow = RecoverAssetRow & { profile_id: string };
+
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -23,49 +66,6 @@ export function validateRecoverBody(
     return { ok: false, reason: "sessionId 가 올바르지 않습니다." };
   return { ok: true, sessionId: id.trim() };
 }
-
-export type RecoverSourceRow = {
-  id: string;
-  profile_id: string;
-  status: string;
-  grade_label: string | null;
-  semester: number | null;
-  career: string | null;
-  area: Area;
-  subject: string | null;
-  activity_name: string | null;
-  growth_report_id: string | null;
-  plan_item_id: string | null;
-  generation_state: unknown;
-};
-
-export type RecoverAssetRow = {
-  kind: string;
-  reliability: string;
-  position: number;
-  activity_record_id: string | null;
-  interview_answers: unknown;
-  gaps: string[] | null;
-  oneline_text: string | null;
-};
-
-export type NewSessionRow = {
-  profile_id: string;
-  status: "draft";
-  current_step: 1;
-  grade_label: string | null;
-  semester: number | null;
-  career: string | null;
-  area: Area;
-  subject: string | null;
-  activity_name: string | null;
-  growth_report_id: string | null;
-  plan_item_id: string | null;
-  last_activity_at: string;
-};
-
-/** session_id 는 새 세션 insert 뒤 핸들러가 채운다. */
-export type NewAssetRow = RecoverAssetRow & { profile_id: string };
 
 function asObject(v: unknown): Record<string, unknown> {
   return v && typeof v === "object" && !Array.isArray(v)

@@ -15,6 +15,69 @@ import type {
   SubmissionLabel,
 } from "./types.js";
 
+// ── 8절(No.6, 60) ───────────────────────────────────────────────────────────
+
+export interface SectionMeta {
+  id: SectionId;
+  numeral: string;
+  title: string;
+  group: SectionGroup;
+  /** 권장 분량(자). null 은 제한 없음. */
+  recommendedChars: number | null;
+  /** 입력란 아래 안내 한 줄. */
+  hint: string;
+  /** 입력란 위에 보여주는 가상 작성 예시(2~3줄). */
+  example: string;
+}
+
+// ── 루브릭(No.82, 86~91, 128) ───────────────────────────────────────────────
+
+export interface RubricRequirement {
+  id: string;
+  text: string;
+  /**
+   * 앱이 판정해 모델 판정을 덮어쓰는 결정적 요건(§2 19). 키는 scoring 모듈이 해석한다.
+   * null 이면 모델 판정을 그대로 쓴다.
+   */
+  deterministic:
+    | "intro_min_chars"
+    | "question_single_sentence"
+    | "both_hypotheses"
+    | "source_table_filled"
+    | "no_placeholders"
+    | "sections_filled"
+    | null;
+}
+
+export interface RubricItem {
+  id: RubricItemId;
+  label: string;
+  maxScore: number;
+  requirements: readonly RubricRequirement[];
+}
+
+// ── 핵심 오류(No.85) ────────────────────────────────────────────────────────
+
+export interface CoreErrorMeta {
+  id: CoreErrorId;
+  label: string;
+  capItem: RubricItemId;
+  capLevel: 1 | 2;
+  /** 서버가 판정하는 오류(⑤, ⑥). 나머지는 모델 판정을 받는다. */
+  appJudged: boolean;
+}
+
+// ── 체크리스트 13(No.66, §2 14) ─────────────────────────────────────────────
+
+export interface ChecklistItem {
+  id: string;
+  text: string;
+  rubric: RubricItemId | null;
+  section: SectionId;
+  /** 점수에 반영되지 않는 작성 지침(진로 연결). */
+  guidanceOnly: boolean;
+}
+
 // ── 한도와 기간 ─────────────────────────────────────────────────────────────
 
 /** 미완 세션 만료(No.26, 기본안 90일). */
@@ -39,21 +102,6 @@ export const ONELINE_MAX_CHARS = 200;
 export const MAX_FIX_FIRST = 3;
 /** 7항목 추출 중 수치 문장 상한(§6 10). */
 export const MAX_EXTRACTED_NUMBERS = 10;
-
-// ── 8절(No.6, 60) ───────────────────────────────────────────────────────────
-
-export type SectionMeta = {
-  id: SectionId;
-  numeral: string;
-  title: string;
-  group: SectionGroup;
-  /** 권장 분량(자). null 은 제한 없음. */
-  recommendedChars: number | null;
-  /** 입력란 아래 안내 한 줄. */
-  hint: string;
-  /** 입력란 위에 보여주는 가상 작성 예시(2~3줄). */
-  example: string;
-};
 
 export const SECTIONS: readonly SectionMeta[] = [
   {
@@ -263,32 +311,6 @@ export const INTERVIEW_QUESTIONS: readonly { no: number; text: string }[] = [
   { no: 7, text: "선생님 피드백이나 아쉬웠던 점이 있나요" },
 ];
 
-// ── 루브릭(No.82, 86~91, 128) ───────────────────────────────────────────────
-
-export type RubricRequirement = {
-  id: string;
-  text: string;
-  /**
-   * 앱이 판정해 모델 판정을 덮어쓰는 결정적 요건(§2 19). 키는 scoring 모듈이 해석한다.
-   * null 이면 모델 판정을 그대로 쓴다.
-   */
-  deterministic:
-    | "intro_min_chars"
-    | "question_single_sentence"
-    | "both_hypotheses"
-    | "source_table_filled"
-    | "no_placeholders"
-    | "sections_filled"
-    | null;
-};
-
-export type RubricItem = {
-  id: RubricItemId;
-  label: string;
-  maxScore: number;
-  requirements: readonly RubricRequirement[];
-};
-
 export const RUBRIC: readonly RubricItem[] = [
   {
     id: "linkage",
@@ -461,17 +483,6 @@ export const LEVEL_DESCRIPTIONS: Record<0 | 1 | 2 | 3 | 4, string> = {
   0: "해당 요소가 없음",
 };
 
-// ── 핵심 오류(No.85) ────────────────────────────────────────────────────────
-
-export type CoreErrorMeta = {
-  id: CoreErrorId;
-  label: string;
-  capItem: RubricItemId;
-  capLevel: 1 | 2;
-  /** 서버가 판정하는 오류(⑤, ⑥). 나머지는 모델 판정을 받는다. */
-  appJudged: boolean;
-};
-
 export const CORE_ERRORS: readonly CoreErrorMeta[] = [
   {
     id: "variable_mismatch",
@@ -539,17 +550,6 @@ export const SOURCE_STATUS_LABELS = {
 
 /** 자료 출처표의 출처, 기준 시점 고정값(No.10, 158). */
 export const NEEDS_CHECK = "확인 필요";
-
-// ── 체크리스트 13(No.66, §2 14) ─────────────────────────────────────────────
-
-export type ChecklistItem = {
-  id: string;
-  text: string;
-  rubric: RubricItemId | null;
-  section: SectionId;
-  /** 점수에 반영되지 않는 작성 지침(진로 연결). */
-  guidanceOnly: boolean;
-};
 
 export const CHECKLIST: readonly ChecklistItem[] = [
   {

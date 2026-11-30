@@ -3,6 +3,12 @@ import { type FormState, TEXT_KEYS, type TextKey } from "./finalizeLogic";
 
 type FieldKey = keyof FormState;
 
+interface Props {
+  value: FormState;
+  onChange: (key: FieldKey, text: string) => void;
+  disabled?: boolean;
+}
+
 const FIELDS: {
   key: FieldKey;
   label: string;
@@ -59,12 +65,6 @@ const CONTROL =
 function isTextKey(key: FieldKey): key is TextKey {
   return (TEXT_KEYS as readonly string[]).includes(key);
 }
-
-type Props = {
-  value: FormState;
-  onChange: (key: FieldKey, text: string) => void;
-  disabled?: boolean;
-};
 
 export default function FieldsForm({
   value,

@@ -30,7 +30,23 @@ function declaration(source: string, name: string): string | null {
   const match = new RegExp(`(?:export )?type ${name} =([\\s\\S]*?);`).exec(
     stripped,
   );
-  return match ? (match[1] ?? "").replace(/\s+/g, " ").trim() : null;
+  if (match) return (match[1] ?? "").replace(/\s+/g, " ").trim();
+  const head = new RegExp(`(?:export )?interface ${name}\\s*\\{`).exec(
+    stripped,
+  );
+  if (!head) return null;
+  const open = head.index + head[0].length - 1;
+  let depth = 0;
+  for (let i = open; i < stripped.length; i++) {
+    if (stripped[i] === "{") depth++;
+    if (stripped[i] === "}" && --depth === 0) {
+      return stripped
+        .slice(open, i + 1)
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+  }
+  return null;
 }
 
 const MIRRORED_UNIONS = [

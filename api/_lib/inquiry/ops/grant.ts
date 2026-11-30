@@ -1,3 +1,24 @@
+export interface GrantBody {
+  profileId: string;
+  /** null 이면 무제한. */
+  sessionQuota: number | null;
+  startsAt: string | null;
+  endsAt: string | null;
+}
+
+export interface GrantRow {
+  profile_id: string;
+  program_key: string;
+  granted_by: "admin";
+  granted_by_actor: string;
+  granted_sessions: number | null;
+  granted_months: number | null;
+  validity_days: number | null;
+  paid_amount: number;
+  starts_at: string;
+  expires_at: string | null;
+  memo: string;
+}
 // 관리자 심화탐구 이용권 부여(POST /api/admin/inquiry-grant)의 순수 규칙.
 //
 // program_access_grants 제약에서 나온 규칙(성장설계 ops/grant.ts 와 같은 근거):
@@ -18,14 +39,6 @@ export const INQUIRY_PROGRAM_KEY = "inquiry";
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY_MS = 86_400_000;
-
-export type GrantBody = {
-  profileId: string;
-  /** null 이면 무제한. */
-  sessionQuota: number | null;
-  startsAt: string | null;
-  endsAt: string | null;
-};
 
 function parseIso(v: unknown): string | null | "invalid" {
   if (v === undefined || v === null) return null;
@@ -96,20 +109,6 @@ function coveringMonths(startIso: string, endIso: string): number {
   while (addMonthsUtc(startIso, m) < endIso) m += 1;
   return m;
 }
-
-export type GrantRow = {
-  profile_id: string;
-  program_key: string;
-  granted_by: "admin";
-  granted_by_actor: string;
-  granted_sessions: number | null;
-  granted_months: number | null;
-  validity_days: number | null;
-  paid_amount: number;
-  starts_at: string;
-  expires_at: string | null;
-  memo: string;
-};
 
 export function buildGrantRow(
   body: GrantBody,

@@ -3,13 +3,21 @@ import { SUBMISSION_LABELS } from "@/lib/inquiry/labels";
 import type { ActivityFields, FinalizePreview } from "@/lib/inquiry/types";
 import { AREA_LABELS } from "@/lib/inquiry/types";
 
-export type SummaryRow = {
+export interface SummaryRow {
   key: string;
   label: string;
   value: string;
   badge?: string;
   /** 값이 비어 빨간 글씨로 보여야 할 때. */
   error?: boolean;
+}
+
+export type TextKey = (typeof TEXT_KEYS)[number];
+
+/** 폼 상태. 수치와 자료명은 줄 단위 입력 한 덩어리로 들고 있다. */
+export type FormState = Record<TextKey, string> & {
+  numbers: string;
+  sources: string;
 };
 
 const LIMITATION_MISSING = "추출하지 못했어요. Ⅵ 한계 절이 비어 있어요";
@@ -59,13 +67,6 @@ export const TEXT_KEYS = [
   "result",
   "limitation",
 ] as const;
-export type TextKey = (typeof TEXT_KEYS)[number];
-
-/** 폼 상태. 수치와 자료명은 줄 단위 입력 한 덩어리로 들고 있다. */
-export type FormState = Record<TextKey, string> & {
-  numbers: string;
-  sources: string;
-};
 
 export function initFormState(preview: FinalizePreview): FormState {
   const f = preview.fields;

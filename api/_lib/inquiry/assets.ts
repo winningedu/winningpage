@@ -10,6 +10,10 @@ import type {
   Reliability,
 } from "./types.js";
 
+export type AssetValidation =
+  | { ok: true }
+  | { ok: false; code: string; index?: number };
+
 const UNCLASSIFIED = "미분류";
 
 const RELIABILITY: Record<AssetKind, Reliability> = {
@@ -22,10 +26,6 @@ const RELIABILITY: Record<AssetKind, Reliability> = {
 export function reliabilityOf(kind: AssetKind): Reliability {
   return RELIABILITY[kind];
 }
-
-export type AssetValidation =
-  | { ok: true }
-  | { ok: false; code: string; index?: number };
 
 /** 첫 번째로 잘못된 자산을 알려 준다. 빈 배열은 통과(활동 0건 허용, No.4). */
 export function validateAssetInputs(items: AssetInput[]): AssetValidation {

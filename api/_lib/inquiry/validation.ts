@@ -25,6 +25,59 @@ import type {
 
 export type { ValidationIssue };
 
+export type ParseResult =
+  | { ok: true; value: unknown }
+  | { ok: false; issue: ValidationIssue };
+
+export interface ValidationFailure {
+  ok: false;
+  issues: ValidationIssue[];
+}
+
+// ── 주제 추천(No.48, 49, 53, 55, 125, 146) ──────────────────────────────────
+
+/** 모델이 돌려주는 주제 한 건. 연계 허용값과 적합도는 서버가 정하므로 없다. */
+export type ModelTopic = { linkKind: LinkKind } & Omit<
+  TopicDetail,
+  "path" | "fitReason" | "followUpQuestions"
+> & {
+    path: { from: string; via: string; to: string };
+    fitReason: string | null;
+    followUpQuestions: string[];
+  };
+
+export type TopicsValidation =
+  | { ok: true; topics: ModelTopic[] }
+  | ValidationFailure;
+
+export type DesignValidation =
+  | { ok: true; design: DesignReport }
+  | ValidationFailure;
+
+// ── 평가 리포트(No.84~102, §2 19) ───────────────────────────────────────────
+
+/** 정규화된 모델 평가 응답. 수준과 점수는 scoring 이 계산한다. */
+export interface ValidatedEvaluation {
+  items: {
+    id: RubricItemId;
+    requirements: { id: string; met: boolean; note: string }[];
+    evidence: string;
+  }[];
+  coreErrors: {
+    id: CoreErrorId;
+    location: SectionId;
+    detail: string;
+    quote: string;
+  }[];
+  fixes: FixItem[];
+  sources: { text: string; hasUrlOrCitation: boolean }[];
+  checklist: { id: string; met: boolean }[];
+}
+
+export type EvaluationValidation =
+  | { ok: true; evaluation: ValidatedEvaluation }
+  | ValidationFailure;
+
 /** 금지 산출 사전(§6 14). 공백을 뺀 문자열로 비교한다. */
 export const FORBIDDEN_OUTPUT_PHRASES: readonly string[] = [
   "합격 가능성",
@@ -107,10 +160,6 @@ export function stripCodeFence(raw: string): string {
   return (m ? (m[1] ?? "") : raw).trim();
 }
 
-export type ParseResult =
-  | { ok: true; value: unknown }
-  | { ok: false; issue: ValidationIssue };
-
 /** 코드 울타리를 벗기고 JSON 으로 파싱한다(No.125). */
 export function parseJsonResponse(raw: string): ParseResult {
   try {
@@ -191,26 +240,12 @@ function checkTextRules(
   return issues;
 }
 
-export type ValidationFailure = { ok: false; issues: ValidationIssue[] };
-
 const invalidPayload = (): ValidationFailure => ({
   ok: false,
   issues: [
     { code: "invalid_payload", message: "응답이 올바른 객체 형식이 아니다." },
   ],
 });
-
-// ── 주제 추천(No.48, 49, 53, 55, 125, 146) ──────────────────────────────────
-
-/** 모델이 돌려주는 주제 한 건. 연계 허용값과 적합도는 서버가 정하므로 없다. */
-export type ModelTopic = { linkKind: LinkKind } & Omit<
-  TopicDetail,
-  "path" | "fitReason" | "followUpQuestions"
-> & {
-    path: { from: string; via: string; to: string };
-    fitReason: string | null;
-    followUpQuestions: string[];
-  };
 
 const TOPIC_TEXT_KEYS = [
   "title",
@@ -365,10 +400,6 @@ function readTopic(
     followUpQuestions: followUps,
   };
 }
-
-export type TopicsValidation =
-  | { ok: true; topics: ModelTopic[] }
-  | ValidationFailure;
 
 /** 주제 추천 응답 검증과 정규화. 배열 또는 { topics: [...] } 를 받는다. */
 export function validateTopicsResponse(
@@ -548,10 +579,6 @@ function checkReliabilityPhrase(
   return issues;
 }
 
-export type DesignValidation =
-  | { ok: true; design: DesignReport }
-  | ValidationFailure;
-
 /** 설계 리포트 응답 검증과 정규화. source, asOf 는 서버가 확인 필요로 채운다. */
 export function validateDesignResponse(
   value: unknown,
@@ -682,30 +709,6 @@ export function validateDesignResponse(
     },
   };
 }
-
-// ── 평가 리포트(No.84~102, §2 19) ───────────────────────────────────────────
-
-/** 정규화된 모델 평가 응답. 수준과 점수는 scoring 이 계산한다. */
-export type ValidatedEvaluation = {
-  items: {
-    id: RubricItemId;
-    requirements: { id: string; met: boolean; note: string }[];
-    evidence: string;
-  }[];
-  coreErrors: {
-    id: CoreErrorId;
-    location: SectionId;
-    detail: string;
-    quote: string;
-  }[];
-  fixes: FixItem[];
-  sources: { text: string; hasUrlOrCitation: boolean }[];
-  checklist: { id: string; met: boolean }[];
-};
-
-export type EvaluationValidation =
-  | { ok: true; evaluation: ValidatedEvaluation }
-  | ValidationFailure;
 
 const asString = (v: unknown): string =>
   typeof v === "string" ? v.trim() : "";

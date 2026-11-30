@@ -16,15 +16,6 @@ export type Semester = 1 | 2;
 /** 제출 영역. subject 는 교과, 나머지는 창의적 체험활동 영역. 자기평가와 같은 네 값을 이 도메인이 따로 가진다. */
 export type Area = "subject" | "autonomy" | "club" | "career";
 
-export const AREAS: readonly Area[] = ["subject", "autonomy", "club", "career"];
-
-export const AREA_LABELS: Record<Area, string> = {
-  subject: "교과",
-  autonomy: "자율",
-  club: "동아리",
-  career: "진로",
-};
-
 /** 학년 단계(No.44). 씨앗, 개화, 만개. growth_reports.stage 와 같은 값. */
 export type Stage = "seed" | "flower" | "bloom";
 
@@ -109,7 +100,7 @@ export type InterviewSourceType =
 export type InterviewEnding = "summary" | "claim";
 
 /** 회상 인터뷰 답(No.33). q1 은 필수, 나머지는 선택. */
-export type InterviewAnswers = {
+export interface InterviewAnswers {
   q1: string;
   q2?: InterviewTaskType | null;
   q3?: InterviewSourceType[];
@@ -117,15 +108,15 @@ export type InterviewAnswers = {
   q5?: InterviewEnding | null;
   q6?: string | null;
   q7?: string | null;
-};
+}
 
 /** 빈틈 후보(No.34, 35). source 는 어느 답변에서 나온 추정인지. */
-export type GapCandidate = {
+export interface GapCandidate {
   id: string;
   text: string;
   /** 근거 문항 번호 1~7. */
   source: number;
-};
+}
 
 /** 세션 자산(No.40). position 0 이 기본 출발 활동. */
 export type AssetInput =
@@ -134,7 +125,7 @@ export type AssetInput =
   | { kind: "oneline"; text: string };
 
 /** 출발 활동 후보 한 건(activity_records 요약, No.36). */
-export type RecordCandidate = {
+export interface RecordCandidate {
   id: string;
   sourceProgram: string;
   status: string;
@@ -147,13 +138,13 @@ export type RecordCandidate = {
   limitation: string | null;
   confirmedAt: string | null;
   createdAt: string;
-};
+}
 
 /** 8절 작성본(No.129). 키는 SectionId. */
 export type SubmissionSections = Record<SectionId, string>;
 
 /** 주제 12항목(No.49)과 서버 고정값. */
-type TopicDetail = {
+interface TopicDetail {
   title: string;
   subtitle: string;
   question: string;
@@ -172,43 +163,43 @@ type TopicDetail = {
   fitReason: string | null;
   /** 예비 주제일 때 이전 활동 확인 질문 3개(No.146). */
   followUpQuestions: string[];
-};
+}
 
 /** 설계 리포트 절별 설계(No.60). */
-type SectionPlan = {
+interface SectionPlan {
   id: SectionId;
   role: string;
   must: string[];
   avoid: string[];
   tip: string;
-};
+}
 
 /** 자료 출처표 한 행(No.10). 1차는 source, asOf 가 항상 "확인 필요". */
-type SourceTableRow = {
+interface SourceTableRow {
   item: string;
   source: string;
   asOf: string;
-};
+}
 
 /** 검색 계획 한 행(No.64). */
-type SearchPlanRow = {
+interface SearchPlanRow {
   keyword: string;
   institution: string;
   item: string;
-};
+}
 
 /** 설계 리포트 본문(No.57~70). 상수 부분(루브릭, 체크리스트, 금지)은 저장하지 않고 조회 때 붙인다. */
-type DesignReport = {
+interface DesignReport {
   verifiability: string;
   sections: SectionPlan[];
   sourceTable: SourceTableRow[];
   searchPlan: SearchPlanRow[];
   interpretQuestions: { same: string; different: string; insufficient: string };
   scope: { minimum: string[]; optional: string[] };
-};
+}
 
 /** 평가 항목 하나의 판정(No.83, 94). */
-export type RubricItemResult = {
+export interface RubricItemResult {
   id: RubricItemId;
   level: Level;
   score: number;
@@ -217,32 +208,32 @@ export type RubricItemResult = {
   evidence: string;
   /** 핵심 오류로 상한이 걸렸을 때의 사유. */
   capReason: string | null;
-};
+}
 
-type CoreErrorResult = {
+interface CoreErrorResult {
   id: CoreErrorId;
   location: SectionId;
   detail: string;
   /** 어느 항목의 수준을 몇으로 제한했는지. */
   effect: string;
-};
+}
 
 /** 먼저 고칠 것 한 건(No.95). */
-export type FixItem = {
+export interface FixItem {
   location: SectionId;
   problem: string;
   impact: string;
   action: string;
   check: string;
-};
+}
 
-export type SourceCheck = {
+export interface SourceCheck {
   text: string;
   status: SourceStatus;
-};
+}
 
 /** 평가 리포트 본문(No.81~102). */
-export type EvaluationReport = {
+export interface EvaluationReport {
   total: number;
   label: SubmissionLabel;
   items: RubricItemResult[];
@@ -254,10 +245,10 @@ export type EvaluationReport = {
   sources: SourceCheck[];
   /** 절별 대괄호 자리표시자 개수(No.78). */
   placeholders: Partial<Record<SectionId, number>>;
-};
+}
 
 /** 확정 저장 7항목(No.104). */
-export type ActivityFields = {
+export interface ActivityFields {
   topic: string;
   concept: string;
   method: string;
@@ -265,10 +256,10 @@ export type ActivityFields = {
   limitation: string;
   numbers: string[];
   sources: string[];
-};
+}
 
 /** 성장설계 수신 8종(No.107). */
-type GrowthHandoff = {
+interface GrowthHandoff {
   reportId: string;
   issuedAt: string;
   theme: string | null;
@@ -287,29 +278,33 @@ type GrowthHandoff = {
   stale: boolean;
   /** 세션 학년 단계와 리포트 단계가 다름(No.109, 178). */
   stageMismatch: boolean;
-};
+}
 
 /** 모델 응답 검증 이슈. */
-type ValidationIssue = { code: string; message: string; path?: string };
+interface ValidationIssue {
+  code: string;
+  message: string;
+  path?: string;
+}
 
 // ── 뷰 타입(서버 views.ts 미러, 부록 A) ─────────────────────────────────────
 
 /** 생성 mode 하나의 진행 상태. 서버 session.ts ModeState 와 같다. */
-type ModeState = {
+interface ModeState {
   status: "pending" | "running" | "ok" | "failed";
   attempts: number;
   startedAt: string | null;
   finishedAt: string | null;
   issues: unknown[];
-};
+}
 
 /** 세션 생성 상태. 서버 session.ts parseGenerationState 결과와 같다. */
-type GenerationState = {
+interface GenerationState {
   modes: Record<GenerationMode, ModeState>;
   terminal: { reason: string; at: string; mode: string } | null;
-};
+}
 
-export type SessionView = {
+export interface SessionView {
   id: string;
   status: SessionStatus;
   /** 화면 단계 1~6. */
@@ -334,9 +329,9 @@ export type SessionView = {
   generation: GenerationState;
   lastActivityAt: string;
   completedAt: string | null;
-};
+}
 
-export type AssetView = {
+export interface AssetView {
   id: string;
   kind: AssetKind;
   reliability: Reliability;
@@ -347,9 +342,9 @@ export type AssetView = {
   onelineText: string | null;
   /** 기록은 topic, 인터뷰는 q1, 한 줄은 text. */
   summary: string;
-};
+}
 
-export type TopicView = {
+export interface TopicView {
   id: string;
   round: number;
   idx: 1 | 2 | 3;
@@ -358,16 +353,16 @@ export type TopicView = {
   fit: Fit;
   selected: boolean;
   detail: TopicDetail;
-};
+}
 
 /** serviceAccess readQuotaSnapshot 그대로. null 은 정보 없음(0 이 아니다). */
-export type QuotaView = {
+export interface QuotaView {
   quotaTotal: number | null;
   quotaUsed: number | null;
   quotaRemaining: number | null;
   planEndsAt: string | null;
   planLabel: string | null;
-};
+}
 
 export type HandoffView = GrowthHandoff & {
   autoSelectedPlanItemId: string | null;
@@ -413,7 +408,7 @@ export type DesignView = DesignReport & {
   forbidden: string[];
 };
 
-export type SubmissionView = {
+export interface SubmissionView {
   id: string;
   revision: number;
   sections: SubmissionSections;
@@ -422,7 +417,7 @@ export type SubmissionView = {
   placeholders: Partial<Record<SectionId, number>>;
   isDraft: boolean;
   updatedAt: string;
-};
+}
 
 export type EvaluationView = EvaluationReport & {
   id: string;
@@ -430,7 +425,7 @@ export type EvaluationView = EvaluationReport & {
   createdAt: string;
 };
 
-export type FinalizePreview = {
+export interface FinalizePreview {
   summary: {
     topic: string;
     area: Area;
@@ -446,25 +441,25 @@ export type FinalizePreview = {
   };
   fields: ActivityFields;
   missing: string[];
-};
+}
 
 // ── 요청과 응답(부록 A) ─────────────────────────────────────────────────────
 
 /** 1. POST /api/inquiry/session */
-export type SessionInfo = {
+export interface SessionInfo {
   gradeLabel: GradeLabel;
   semester: Semester;
   career: string;
   area: Area;
   subject: string | null;
   activityName: string | null;
-};
+}
 
 export type SessionRequest =
   | { action: "resume" }
   | { action: "create"; info: SessionInfo };
 
-export type SessionResponse = {
+export interface SessionResponse {
   ok: true;
   session: SessionView | null;
   /** student_profiles 의 학년, 학기, 진로. 없으면 null. */
@@ -481,35 +476,35 @@ export type SessionResponse = {
   topics: TopicView[];
   gradeNote: string | null;
   replyResent: boolean;
-};
+}
 
 /** 2. POST /api/inquiry/assets */
-export type AssetsRequest = {
+export interface AssetsRequest {
   sessionId: string;
   items: AssetInput[];
   planItemId: string | null;
-};
+}
 
-export type AssetsResponse = {
+export interface AssetsResponse {
   ok: true;
   assets: AssetView[];
   warnings: string[];
   planItemId: string | null;
-};
+}
 
 /** 3. POST /api/inquiry/submission */
-export type SubmissionRequest = {
+export interface SubmissionRequest {
   sessionId: string;
   sections: SubmissionSections;
-};
+}
 
-export type SubmissionResponse = {
+export interface SubmissionResponse {
   ok: true;
   submission: SubmissionView;
-};
+}
 
 /** 4. GET /api/inquiry/reports 목록 */
-export type ReportsList = {
+export interface ReportsList {
   ok: true;
   /** 회원 시간대(IANA). 목록 날짜를 이 시간대로 센다. */
   timeZone: string;
@@ -542,10 +537,10 @@ export type ReportsList = {
     lastActivityAt: string;
     terminal: { reason: string; mode: string } | null;
   }[];
-};
+}
 
 /** 4. GET /api/inquiry/reports?sessionId= 상세 */
-export type SessionDetail = {
+export interface SessionDetail {
   ok: true;
   /** 회원 시간대(IANA). 리포트 날짜를 이 시간대로 센다. */
   timeZone: string;
@@ -559,24 +554,24 @@ export type SessionDetail = {
   finalizePreview: FinalizePreview | null;
   final: ActivityFields | null;
   handoff: HandoffView | null;
-};
+}
 
 // ── P4 생성 엔드포인트 계약(부록 B) ─────────────────────────────────────────────────
 
 /** 생성 실패 응답의 공통 extra(ApiResult error 의 extra 로 온다). */
-export type GenerationFailureExtra = {
+export interface GenerationFailureExtra {
   attempts?: number;
   issues?: ValidationIssue[];
   terminal?: boolean;
   generation?: GenerationState;
-};
+}
 
-export type RecommendRequest = {
+export interface RecommendRequest {
   sessionId: string;
   seedTopic?: string | null;
-};
+}
 
-export type RecommendResponse = {
+export interface RecommendResponse {
   ok: true;
   round: number;
   topics: TopicView[];
@@ -586,14 +581,14 @@ export type RecommendResponse = {
   gradeNote: string | null;
   /** 라운드 수와 상태가 갱신된 세션. applyBootstrap({ session }) 으로 그대로 반영한다. */
   session: SessionView;
-};
+}
 
-export type PlanReportRequest = {
+export interface PlanReportRequest {
   sessionId: string;
   topicId: string;
-};
+}
 
-export type PlanReportResponse = {
+export interface PlanReportResponse {
   ok: true;
   design: DesignView;
   topic: TopicView;
@@ -603,29 +598,38 @@ export type PlanReportResponse = {
   designReportId: string;
   /** 주제 선택과 설계 id 가 반영된 세션. */
   session: SessionView;
-};
+}
 
-export type EvaluateRequest = {
+export interface EvaluateRequest {
   sessionId: string;
-};
+}
 
-export type EvaluateResponse = {
+export interface EvaluateResponse {
   ok: true;
   evaluation: EvaluationView;
   submission: SubmissionView;
   session: SessionView;
   attempts: number;
-};
+}
 
-export type FinalizeRequest = {
+export interface FinalizeRequest {
   sessionId: string;
   fields: ActivityFields;
-};
+}
 
-export type FinalizeResponse = {
+export interface FinalizeResponse {
   ok: true;
   status: "completed" | "already_completed";
   activityRecordId: string;
   finalReportId: string;
   replySent: boolean | null;
+}
+
+export const AREAS: readonly Area[] = ["subject", "autonomy", "club", "career"];
+
+export const AREA_LABELS: Record<Area, string> = {
+  subject: "교과",
+  autonomy: "자율",
+  club: "동아리",
+  career: "진로",
 };

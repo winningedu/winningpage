@@ -31,21 +31,39 @@ import {
   validateEvaluationResponse,
 } from "./validation.js";
 
-export type FlowError = {
+export interface FlowError {
   ok: false;
   status: number;
   code: string;
   message: string;
   extra?: Record<string, unknown>;
-};
+}
+
+type PassedCheck = Extract<EvaluationCheck, { ok: true }>;
+
+type PromptInput = Omit<
+  Parameters<typeof buildEvaluationPrompt>[0],
+  "retryNotes"
+>;
+
+export interface EvaluationReportInsert {
+  session_id: string;
+  profile_id: string;
+  report_type: "evaluation";
+  topic_id: string | null;
+  submission_id: string;
+  sections: EvaluationReport;
+  score: number;
+  label: string;
+  model: string;
+  prompt_version: string;
+}
 
 const GATE_MESSAGES = {
   SESSION_NOT_OPEN: "이미 닫힌 세션이에요.",
   SESSION_LOCKED: "이미 확정된 세션이에요.",
   STEP_ORDER: "설계 리포트를 먼저 만들어 주세요.",
 } as const;
-
-type PassedCheck = Extract<EvaluationCheck, { ok: true }>;
 
 /** 평가 전 검사. 모델을 부르기 전에 걸러내므로 실패해도 차감과 시도 횟수에 영향이 없다. */
 export function precheckEvaluation(input: {
@@ -105,11 +123,6 @@ export function precheckEvaluation(input: {
   }
   return { ok: true, check };
 }
-
-type PromptInput = Omit<
-  Parameters<typeof buildEvaluationPrompt>[0],
-  "retryNotes"
->;
 
 /** buildEvaluationPrompt 입력(재요청 메모 제외). 모델에는 자리표시자를 지운 본문을 넘긴다(No.78). */
 export function buildPromptInput(input: {
@@ -197,19 +210,6 @@ export function validateEvaluation(
     value: { ...shaped, coreErrors: dropDeniedCausalErrors(shaped.coreErrors) },
   };
 }
-
-export type EvaluationReportInsert = {
-  session_id: string;
-  profile_id: string;
-  report_type: "evaluation";
-  topic_id: string | null;
-  submission_id: string;
-  sections: EvaluationReport;
-  score: number;
-  label: string;
-  model: string;
-  prompt_version: string;
-};
 
 /** inquiry_reports 평가 행. 서버 계산(buildEvaluation)을 거친 본문만 저장한다. */
 export function buildEvaluationRow(input: {

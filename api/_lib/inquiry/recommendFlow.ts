@@ -23,12 +23,25 @@ import type {
 import type { ModelTopic } from "./validation.js";
 import type { AssetView, RecordRow, SessionRow, TopicRow } from "./views.js";
 
+export interface RecommendBody {
+  sessionId: string;
+  seedTopic: string | null;
+}
+
+type TopicsPromptInput = Parameters<typeof buildTopicsPrompt>[0];
+
+export interface FinalTopic {
+  idx: number;
+  linkKind: LinkKind;
+  linkageType: LinkageType;
+  fit: Fit;
+  detail: TopicDetail;
+}
+
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** 직접 입력한 기준 주제의 길이 상한(한 줄 자산 상한 No.32 와 같은 200자). */
 const SEED_TOPIC_MAX_CHARS = 200;
-
-export type RecommendBody = { sessionId: string; seedTopic: string | null };
 
 /** POST /api/inquiry/recommend-topics 본문 검증. seedTopic 은 trim 하고 비면 null. */
 export function validateRecommendBody(
@@ -136,8 +149,6 @@ export function isProvisional(assets: AssetView[]): boolean {
   return !assets.some(hasSummary);
 }
 
-type TopicsPromptInput = Parameters<typeof buildTopicsPrompt>[0];
-
 /** 성장설계 수신값을 프롬프트용으로 줄인다. 단계는 세션 학년으로 정한다(No.44). */
 export function promptHandoff(
   handoff: HandoffView | null,
@@ -220,14 +231,6 @@ export function buildTopicsInput(args: {
     }),
   };
 }
-
-export type FinalTopic = {
-  idx: number;
-  linkKind: LinkKind;
-  linkageType: LinkageType;
-  fit: Fit;
-  detail: TopicDetail;
-};
 
 /**
  * 응답 주제 3개에 서버 고정값을 붙인다(No.124). 적합도와 연계 허용값은 서버 계산값이고,

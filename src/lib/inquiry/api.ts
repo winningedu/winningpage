@@ -39,14 +39,14 @@ import type {
 export type { ApiResult } from "./apiResult";
 export type * from "./types";
 
-const BASE = "/api/inquiry";
-
-type RequestOptions = {
+interface RequestOptions {
   method: "GET" | "POST";
   body?: unknown;
   /** true 면 AI 호출용 70초 타임아웃 경로를 쓴다. */
   ai?: boolean;
-};
+}
+
+const BASE = "/api/inquiry";
 
 function isTimeout(error: unknown): boolean {
   if (error instanceof ApiFetchTimeoutError) return true;

@@ -3,7 +3,7 @@
 import { HANDOFF_STALE_MONTHS, STAGE_BY_GRADE } from "./constants.js";
 import type { GradeLabel, GrowthHandoff, Stage } from "./types.js";
 
-export type GrowthReportRow = {
+export interface GrowthReportRow {
   id: string;
   status: string;
   issued_at: string | null;
@@ -12,9 +12,9 @@ export type GrowthReportRow = {
   stage: string | null;
   axis_scores: unknown;
   signals: unknown;
-};
+}
 
-export type PlanItemRow = {
+export interface PlanItemRow {
   id: string;
   program: string;
   status: string;
@@ -22,7 +22,7 @@ export type PlanItemRow = {
   description: string | null;
   category: string | null;
   axis: string | null;
-};
+}
 
 const GRADES: readonly GradeLabel[] = ["고1", "고2", "고3"];
 const STAGES: readonly Stage[] = ["seed", "flower", "bloom"];

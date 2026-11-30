@@ -7,6 +7,32 @@ import {
 } from "./constants.js";
 import type { GenerationMode, ScreenStep, SessionStatus } from "./types.js";
 
+export type GateTarget = GenerationMode | "finalize" | "submission";
+
+export type GateFailure = "STEP_ORDER" | "SESSION_LOCKED" | "SESSION_NOT_OPEN";
+
+// ── 생성 상태(§2 11) ────────────────────────────────────────────────────────
+
+export interface ModeState {
+  status: "pending" | "running" | "ok" | "failed";
+  attempts: number;
+  startedAt: string | null;
+  finishedAt: string | null;
+  issues: unknown[];
+}
+
+export interface GenerationState {
+  modes: Record<GenerationMode, ModeState>;
+  terminal: { reason: string; at: string; mode: string } | null;
+}
+
+export type ClaimResult =
+  | { kind: "claimed"; attempts: number }
+  | { kind: "running" }
+  | { kind: "locked" }
+  | { kind: "exhausted"; attempts: number }
+  | { kind: "invalid" };
+
 const DAY_MS = 86_400_000;
 
 /** 마지막 활동 후 90일째 당일부터 만료(No.26, §6 11). */
@@ -53,8 +79,6 @@ export function canEvaluate(
   return { ok: true };
 }
 
-export type GateTarget = GenerationMode | "finalize" | "submission";
-
 /** 동작이 일어나는 화면 단계(No.113~115). */
 export function requiredStepFor(mode: GateTarget): ScreenStep {
   switch (mode) {
@@ -70,8 +94,6 @@ export function requiredStepFor(mode: GateTarget): ScreenStep {
       return 6;
   }
 }
-
-export type GateFailure = "STEP_ORDER" | "SESSION_LOCKED" | "SESSION_NOT_OPEN";
 
 /**
  * 선행 조건과 잠금 판정. 다른 주제로 바꾸려는 경우는 호출 계층이 판정한다.
@@ -127,21 +149,6 @@ export function screenStepFor(session: {
   return 1;
 }
 
-// ── 생성 상태(§2 11) ────────────────────────────────────────────────────────
-
-export type ModeState = {
-  status: "pending" | "running" | "ok" | "failed";
-  attempts: number;
-  startedAt: string | null;
-  finishedAt: string | null;
-  issues: unknown[];
-};
-
-export type GenerationState = {
-  modes: Record<GenerationMode, ModeState>;
-  terminal: { reason: string; at: string; mode: string } | null;
-};
-
 const MODES: readonly GenerationMode[] = [
   "topic_recommendation",
   "design_report",
@@ -195,13 +202,6 @@ export function parseGenerationState(raw: unknown): GenerationState {
     terminal,
   };
 }
-
-export type ClaimResult =
-  | { kind: "claimed"; attempts: number }
-  | { kind: "running" }
-  | { kind: "locked" }
-  | { kind: "exhausted"; attempts: number }
-  | { kind: "invalid" };
 
 /** fn_inquiry_claim_generation 의 반환 jsonb 를 해석한다. */
 export function interpretClaim(raw: unknown): ClaimResult {

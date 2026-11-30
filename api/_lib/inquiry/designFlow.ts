@@ -28,10 +28,20 @@ import {
   type TopicView,
 } from "./views.js";
 
+export interface DesignBody {
+  sessionId: string;
+  topicId: string;
+}
+
+export type DesignDecision =
+  | { kind: "error"; status: number; code: string; message: string }
+  | { kind: "done" }
+  | { kind: "proceed"; retryCharge: boolean };
+
+type DesignPromptInput = Parameters<typeof buildDesignPrompt>[0];
+
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export type DesignBody = { sessionId: string; topicId: string };
 
 /** POST /api/inquiry/plan-report 본문 검증. */
 export function validateDesignBody(
@@ -49,11 +59,6 @@ export function validateDesignBody(
   }
   return { ok: true, body: { sessionId: raw.sessionId, topicId: raw.topicId } };
 }
-
-export type DesignDecision =
-  | { kind: "error"; status: number; code: string; message: string }
-  | { kind: "done" }
-  | { kind: "proceed"; retryCharge: boolean };
 
 /**
  * 생성 전 결정(부록 B 2번). 세션이 열려 있어야 하고, 설계가 이미 있으면 같은 주제는 저장분을 돌려주는
@@ -112,8 +117,6 @@ export function precheckDesign(
   }
   return { ok: true, info };
 }
-
-type DesignPromptInput = Parameters<typeof buildDesignPrompt>[0];
 
 /**
  * buildDesignPrompt 입력(재요청 문구 제외)을 조립한다. 기본 출발 활동은 primaryAsset 이고 신뢰도도 그 값이다. 나머지 출발 활동은 otherAssets 로 넘긴다.

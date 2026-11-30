@@ -8,13 +8,13 @@ import {
   loadReplyPendingSessions,
 } from "./db.js";
 
-export type ReplyDeps = {
+export interface ReplyDeps {
   complete: (
     db: Db,
     userId: string,
     input: CompleteInput,
   ) => Promise<CompleteResult>;
-};
+}
 
 /** 성공(변경 없는 성공 포함)이면 표시를 풀고, 실패면 다음 호출에서 다시 시도하도록 둔다. */
 export function decideReplyOutcome(result: CompleteResult): "clear" | "keep" {

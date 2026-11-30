@@ -46,7 +46,7 @@ import type {
 } from "./types.js";
 
 /** inquiry_sessions 행에서 뷰에 쓰는 컬럼. */
-export type SessionRow = {
+export interface SessionRow {
   id: string;
   status: string;
   grade_label: string | null;
@@ -67,9 +67,9 @@ export type SessionRow = {
   evaluation_count: number;
   last_activity_at: string;
   completed_at: string | null;
-};
+}
 
-export type SessionView = {
+export interface SessionView {
   id: string;
   status: SessionStatus;
   currentStep: ScreenStep;
@@ -91,7 +91,187 @@ export type SessionView = {
   generation: GenerationState;
   lastActivityAt: string;
   completedAt: string | null;
+}
+
+/** inquiry_assets 행. */
+export interface AssetRow {
+  id: string;
+  kind: string;
+  reliability: string;
+  position: number;
+  activity_record_id: string | null;
+  interview_answers: unknown;
+  gaps: string[] | null;
+  oneline_text: string | null;
+}
+
+export interface AssetView {
+  id: string;
+  kind: AssetKind;
+  reliability: Reliability;
+  position: number;
+  activityRecordId: string | null;
+  interviewAnswers: InterviewAnswers | null;
+  gaps: string[];
+  onelineText: string | null;
+  /** 기록은 topic, 인터뷰는 q1, 한 줄은 text. */
+  summary: string | null;
+}
+
+/** inquiry_topics 행. detail 은 서버가 검증해 저장한 TopicDetail 이다. */
+export interface TopicRow {
+  id: string;
+  round: number;
+  idx: number;
+  link_kind: string;
+  linkage_type: string;
+  fit: string;
+  selected: boolean;
+  detail: unknown;
+}
+
+export interface TopicView {
+  id: string;
+  round: number;
+  idx: number;
+  linkKind: LinkKind;
+  linkageType: LinkageType;
+  fit: Fit;
+  selected: boolean;
+  detail: TopicDetail;
+}
+
+/** inquiry_submissions 행. */
+export interface SubmissionRow {
+  id: string;
+  revision: number;
+  sections: unknown;
+  char_counts: unknown;
+  is_draft: boolean;
+  updated_at: string;
+}
+
+export interface SubmissionView {
+  id: string;
+  revision: number;
+  sections: SubmissionSections;
+  /** 저장된 원문 기준 글자 수(화면 카운터). */
+  counts: Record<SectionId, number>;
+  /** 자리표시자를 뺀 글자 수. sections 로 다시 센다. */
+  strippedCounts: Record<SectionId, number>;
+  placeholders: Partial<Record<SectionId, number>>;
+  isDraft: boolean;
+  updatedAt: string;
+}
+
+/** inquiry_reports 행(design, evaluation, final 공통). */
+export interface ReportRow {
+  id: string;
+  report_type: string;
+  topic_id: string | null;
+  submission_id: string | null;
+  sections: unknown;
+  score: number | null;
+  label: string | null;
+  created_at: string;
+}
+
+export type DesignView = DesignReport & {
+  overview: {
+    topicTitle: string;
+    subtitle: string;
+    linkKindLabel: string;
+    startActivity: string | null;
+    startGap: string | null;
+    question: string;
+    hypothesis1: string;
+    hypothesis2: string;
+    fit: Fit;
+    fitLabel: string;
+    fitReason: string | null;
+    stageLabel: string;
+    planItemTitle: string | null;
+  };
+  reliability: Reliability;
+  reliabilityNotice: string | null;
+  lengths: SectionMeta[];
+  checklist: ChecklistItem[];
+  rubricPreview: { id: RubricItemId; label: string; maxScore: number }[];
+  forbidden: string[];
 };
+
+export type EvaluationView = EvaluationReport & {
+  id: string;
+  /** 평가한 작성본의 revision. */
+  revision: number;
+  createdAt: string;
+};
+
+export interface FinalizePreview {
+  summary: {
+    topic: string;
+    area: Area;
+    subject: string | null;
+    activityName: string | null;
+    /** 출발 활동 요약과 연계 유형 라벨. */
+    linkage: string;
+    concepts: string[];
+    limitation: string;
+    score: number;
+    label: SubmissionLabel;
+    planItemTitle: string | null;
+  };
+  fields: ActivityFields;
+  missing: string[];
+}
+
+export interface ReportsListItem {
+  sessionId: string;
+  completedAt: string;
+  area: Area;
+  subject: string | null;
+  activityName: string | null;
+  topicTitle: string;
+  linkKind: LinkKind;
+  score: number;
+  label: SubmissionLabel;
+}
+
+export interface OpenItem {
+  sessionId: string;
+  currentStep: ScreenStep;
+  area: Area;
+  subject: string | null;
+  activityName: string | null;
+  topicTitle: string | null;
+  lastActivityAt: string;
+}
+
+export interface ArchivedItem {
+  sessionId: string;
+  area: Area;
+  subject: string | null;
+  activityName: string | null;
+  topicTitle: string | null;
+  lastActivityAt: string;
+  terminal: { reason: string; mode: string } | null;
+}
+
+/** activity_records 에서 출발 활동 후보에 쓰는 컬럼. */
+export interface RecordRow {
+  id: string;
+  source_program: string;
+  status: string;
+  grade_label: string | null;
+  semester: number | null;
+  subject_group: string | null;
+  subject: string | null;
+  topic: string | null;
+  concept: string | null;
+  limitation: string | null;
+  confirmed_at: string | null;
+  created_at: string;
+}
 
 export function toSessionView(
   row: SessionRow,
@@ -130,31 +310,6 @@ export function toSessionView(
   };
 }
 
-/** inquiry_assets 행. */
-export type AssetRow = {
-  id: string;
-  kind: string;
-  reliability: string;
-  position: number;
-  activity_record_id: string | null;
-  interview_answers: unknown;
-  gaps: string[] | null;
-  oneline_text: string | null;
-};
-
-export type AssetView = {
-  id: string;
-  kind: AssetKind;
-  reliability: Reliability;
-  position: number;
-  activityRecordId: string | null;
-  interviewAnswers: InterviewAnswers | null;
-  gaps: string[];
-  onelineText: string | null;
-  /** 기록은 topic, 인터뷰는 q1, 한 줄은 text. */
-  summary: string | null;
-};
-
 /** recordTopicById 는 activity_records.id 에서 topic 으로 가는 표다. */
 export function toAssetView(
   row: AssetRow,
@@ -184,29 +339,6 @@ export function toAssetView(
   };
 }
 
-/** inquiry_topics 행. detail 은 서버가 검증해 저장한 TopicDetail 이다. */
-export type TopicRow = {
-  id: string;
-  round: number;
-  idx: number;
-  link_kind: string;
-  linkage_type: string;
-  fit: string;
-  selected: boolean;
-  detail: unknown;
-};
-
-export type TopicView = {
-  id: string;
-  round: number;
-  idx: number;
-  linkKind: LinkKind;
-  linkageType: LinkageType;
-  fit: Fit;
-  selected: boolean;
-  detail: TopicDetail;
-};
-
 export function toTopicView(row: TopicRow): TopicView {
   return {
     id: row.id,
@@ -219,29 +351,6 @@ export function toTopicView(row: TopicRow): TopicView {
     detail: row.detail as TopicDetail,
   };
 }
-
-/** inquiry_submissions 행. */
-export type SubmissionRow = {
-  id: string;
-  revision: number;
-  sections: unknown;
-  char_counts: unknown;
-  is_draft: boolean;
-  updated_at: string;
-};
-
-export type SubmissionView = {
-  id: string;
-  revision: number;
-  sections: SubmissionSections;
-  /** 저장된 원문 기준 글자 수(화면 카운터). */
-  counts: Record<SectionId, number>;
-  /** 자리표시자를 뺀 글자 수. sections 로 다시 센다. */
-  strippedCounts: Record<SectionId, number>;
-  placeholders: Partial<Record<SectionId, number>>;
-  isDraft: boolean;
-  updatedAt: string;
-};
 
 export function toSubmissionView(row: SubmissionRow): SubmissionView {
   const sections = normalizeSections(row.sections);
@@ -258,42 +367,6 @@ export function toSubmissionView(row: SubmissionRow): SubmissionView {
     updatedAt: row.updated_at,
   };
 }
-
-/** inquiry_reports 행(design, evaluation, final 공통). */
-export type ReportRow = {
-  id: string;
-  report_type: string;
-  topic_id: string | null;
-  submission_id: string | null;
-  sections: unknown;
-  score: number | null;
-  label: string | null;
-  created_at: string;
-};
-
-export type DesignView = DesignReport & {
-  overview: {
-    topicTitle: string;
-    subtitle: string;
-    linkKindLabel: string;
-    startActivity: string | null;
-    startGap: string | null;
-    question: string;
-    hypothesis1: string;
-    hypothesis2: string;
-    fit: Fit;
-    fitLabel: string;
-    fitReason: string | null;
-    stageLabel: string;
-    planItemTitle: string | null;
-  };
-  reliability: Reliability;
-  reliabilityNotice: string | null;
-  lengths: SectionMeta[];
-  checklist: ChecklistItem[];
-  rubricPreview: { id: RubricItemId; label: string; maxScore: number }[];
-  forbidden: string[];
-};
 
 /** 설계 리포트 본문에 상수 부분(분량, 체크리스트, 평가 기준, 금지)을 조회 때 붙인다. */
 export function toDesignView(
@@ -342,13 +415,6 @@ export function toDesignView(
   };
 }
 
-export type EvaluationView = EvaluationReport & {
-  id: string;
-  /** 평가한 작성본의 revision. */
-  revision: number;
-  createdAt: string;
-};
-
 /** 점수와 라벨은 컬럼이 있으면 컬럼을 따르고, 없으면 본문 값을 쓴다. */
 export function toEvaluationView(
   row: ReportRow,
@@ -364,24 +430,6 @@ export function toEvaluationView(
     createdAt: row.created_at,
   };
 }
-
-export type FinalizePreview = {
-  summary: {
-    topic: string;
-    area: Area;
-    subject: string | null;
-    activityName: string | null;
-    /** 출발 활동 요약과 연계 유형 라벨. */
-    linkage: string;
-    concepts: string[];
-    limitation: string;
-    score: number;
-    label: SubmissionLabel;
-    planItemTitle: string | null;
-  };
-  fields: ActivityFields;
-  missing: string[];
-};
 
 /** 확정 화면 미리보기. 7항목은 작성본에서 뽑고 빈 항목은 missing 으로 알린다. */
 export function buildFinalizePreview(input: {
@@ -420,18 +468,6 @@ export function buildFinalizePreview(input: {
   };
 }
 
-export type ReportsListItem = {
-  sessionId: string;
-  completedAt: string;
-  area: Area;
-  subject: string | null;
-  activityName: string | null;
-  topicTitle: string;
-  linkKind: LinkKind;
-  score: number;
-  label: SubmissionLabel;
-};
-
 /** 완료 세션 한 건. 선택 주제, 최신 평가, 완료 시각이 하나라도 없으면 null 이라 호출부가 거른다. */
 export function toReportsListItem(
   session: SessionRow,
@@ -454,16 +490,6 @@ export function toReportsListItem(
   };
 }
 
-export type OpenItem = {
-  sessionId: string;
-  currentStep: ScreenStep;
-  area: Area;
-  subject: string | null;
-  activityName: string | null;
-  topicTitle: string | null;
-  lastActivityAt: string;
-};
-
 export function toOpenItem(
   session: SessionRow,
   currentStep: ScreenStep,
@@ -479,16 +505,6 @@ export function toOpenItem(
     lastActivityAt: session.last_activity_at,
   };
 }
-
-export type ArchivedItem = {
-  sessionId: string;
-  area: Area;
-  subject: string | null;
-  activityName: string | null;
-  topicTitle: string | null;
-  lastActivityAt: string;
-  terminal: { reason: string; mode: string } | null;
-};
 
 export function toArchivedItem(
   session: SessionRow,
@@ -507,22 +523,6 @@ export function toArchivedItem(
       : null,
   };
 }
-
-/** activity_records 에서 출발 활동 후보에 쓰는 컬럼. */
-export type RecordRow = {
-  id: string;
-  source_program: string;
-  status: string;
-  grade_label: string | null;
-  semester: number | null;
-  subject_group: string | null;
-  subject: string | null;
-  topic: string | null;
-  concept: string | null;
-  limitation: string | null;
-  confirmed_at: string | null;
-  created_at: string;
-};
 
 export function toRecordCandidate(row: RecordRow): RecordCandidate {
   return {

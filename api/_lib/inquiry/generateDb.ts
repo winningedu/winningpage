@@ -18,7 +18,7 @@ import type {
 import type { ReportRow, TopicRow } from "./views.js";
 
 /** inquiry_topics 에 넣을 행. link_kind, linkage_type, fit 은 서버 계산값이다(No.124). */
-export type NewTopicRow = {
+export interface NewTopicRow {
   session_id: string;
   profile_id: string;
   round: number;
@@ -27,7 +27,18 @@ export type NewTopicRow = {
   linkage_type: LinkageType;
   fit: Fit;
   detail: TopicDetail;
-};
+}
+
+/** inquiry_reports(design) 에 넣을 행. */
+export interface NewDesignReportRow {
+  session_id: string;
+  profile_id: string;
+  report_type: "design";
+  topic_id: string;
+  sections: DesignReport;
+  model: string;
+  prompt_version: string;
+}
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -176,17 +187,6 @@ const REPORT_COLUMNS =
 
 /** 리포트 재현용 프롬프트 버전. 프롬프트 문구를 바꾸면 올린다. */
 export const INQUIRY_PROMPT_VERSION = "inquiry-v1";
-
-/** inquiry_reports(design) 에 넣을 행. */
-export type NewDesignReportRow = {
-  session_id: string;
-  profile_id: string;
-  report_type: "design";
-  topic_id: string;
-  sections: DesignReport;
-  model: string;
-  prompt_version: string;
-};
 
 /** 세션의 모든 라운드 주제(제외 목록용). round, idx 순. */
 export async function loadAllTopics(

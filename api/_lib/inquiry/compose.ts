@@ -44,6 +44,13 @@ import {
   toTopicView,
 } from "./views.js";
 
+export interface SessionParts {
+  session: SessionView;
+  assets: AssetView[];
+  topics: TopicView[];
+  draft: SubmissionRow | null;
+}
+
 export function fail(
   res: VercelResponse,
   status: number,
@@ -146,13 +153,6 @@ export async function loadAssetViews(
   const topicById = new Map(records.map((r) => [r.id, r.topic]));
   return rows.map((r) => toAssetView(r, topicById));
 }
-
-export type SessionParts = {
-  session: SessionView;
-  assets: AssetView[];
-  topics: TopicView[];
-  draft: SubmissionRow | null;
-};
 
 /** 세션 행 하나에 딸린 자산, 최신 라운드 주제, 작성본 초안을 읽어 뷰로 묶는다. */
 export async function loadSessionParts(

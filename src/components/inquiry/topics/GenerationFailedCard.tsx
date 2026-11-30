@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { MAX_MODEL_ATTEMPTS } from "@/lib/inquiry/labels";
 
-type Props = {
+interface Props {
   variant: "failed" | "terminal";
   /** 어느 호출이 실패했는지. 제목과 본문 문구가 달라진다. */
   mode: "recommend" | "plan";
@@ -12,7 +12,7 @@ type Props = {
   onRetry: () => void;
   onChangeStart: () => void;
   onRestart: () => void;
-};
+}
 
 function attemptsText(attempts: number | null, subject: string): string {
   if (attempts === null) return `조건에 맞는 ${subject}를 만들지 못했어요.`;

@@ -7,6 +7,12 @@ import { InquiryApiError } from "@/lib/inquiry/queries";
 import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
 import { cn } from "@/lib/utils";
 
+interface Props {
+  error: unknown;
+  message: string;
+  onRetry: () => void;
+}
+
 const INQUIRY_PRICING_PATH = "/pricing?service=inquiry";
 
 export function errorCode(error: unknown): string | null {
@@ -21,8 +27,6 @@ function tenantReasonOfError(error: unknown): TenantBlockReason | null {
     ? parseTenantReason(error.result.extra?.tenantReason)
     : null;
 }
-
-type Props = { error: unknown; message: string; onRetry: () => void };
 
 /** 조회 오류 카드. 이용권이 없으면 이용권 보기 링크, 그 외에는 다시 시도. */
 export default function LoadError({ error, message, onRetry }: Props) {

@@ -19,17 +19,17 @@ import {
   REQUIRED_BADGE,
 } from "./styles";
 
-const GRADES: GradeLabel[] = ["고1", "고2", "고3"];
-const SEMESTERS: Semester[] = [1, 2];
-
-type BasicInfoCardProps = {
+interface BasicInfoCardProps {
   form: InfoForm;
   errors: InfoFormErrors;
   /** 서버가 학년별로 주는 안내(1, 3학년). 없으면 그리지 않는다. */
   gradeNote: string | null;
   disabled: boolean;
   onChange: (patch: Partial<InfoForm>) => void;
-};
+}
+
+const GRADES: GradeLabel[] = ["고1", "고2", "고3"];
+const SEMESTERS: Semester[] = [1, 2];
 
 // 기본 정보 카드: 학년 3, 학기 2, 제출 영역 4 pill, 희망 진로, 교과면 과목명(필수) 아니면 활동명(선택). 학교 유형은 묻지 않는다.
 export default function BasicInfoCard({

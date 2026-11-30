@@ -39,6 +39,15 @@ export type ResponseSchema = NonNullable<
   NonNullable<Parameters<typeof callText>[2]>["responseSchema"]
 >;
 
+// ── 빌더 공통 ───────────────────────────────────────────────────────────────
+
+export interface PromptBundle {
+  system: string;
+  user: string;
+  responseSchema: ResponseSchema;
+  maxOutputTokens: number;
+}
+
 /** 모드별 응답 최대 출력 토큰(§2 26). */
 /** 신뢰도 B, C 설계의 Ⅰ절 must 에 그대로 넣게 하는 문장(No.39). 검증기 RELIABILITY_REQUIRED_RE 와 맞는다. */
 export const RELIABILITY_REQUIRED_SENTENCE =
@@ -308,15 +317,6 @@ export const RESPONSE_SCHEMAS: Record<GenerationMode, ResponseSchema> = {
   topic_recommendation: TOPIC_SCHEMA,
   design_report: DESIGN_SCHEMA,
   evaluation_report: EVALUATION_SCHEMA,
-};
-
-// ── 빌더 공통 ───────────────────────────────────────────────────────────────
-
-export type PromptBundle = {
-  system: string;
-  user: string;
-  responseSchema: ResponseSchema;
-  maxOutputTokens: number;
 };
 
 /** 학생 입력 안의 표지 문자열을 지워 데이터 블록을 벗어나지 못하게 한다(No.16). */

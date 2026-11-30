@@ -7,7 +7,7 @@ import { ymdIn } from "@/lib/time/day";
 
 type ReportStatusKey = "confirmed" | "open" | "archived";
 
-export type ReportRow = {
+export interface ReportRow {
   sessionId: string;
   date: string;
   /** 보관함 과목 칸에 보이는 제출처. 교과는 과목명, 그 외는 영역 라벨(활동명이 있으면 슬래시로 붙임). */
@@ -22,7 +22,7 @@ export type ReportRow = {
   to: string | null;
   /** 이어하기 불가 안내(보관 행). */
   note: string | null;
-};
+}
 
 export type StatusFilter = "all" | ReportStatusKey;
 

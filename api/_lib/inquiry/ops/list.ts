@@ -4,25 +4,68 @@
 import { type GenerationState, parseGenerationState } from "../session.js";
 import { AREA_LABELS, type Area } from "../types.js";
 
+export type SessionStatus = (typeof SESSION_STATUSES)[number];
+
+export interface ListQuery {
+  status: SessionStatus | null;
+  q: string | null;
+  page: number;
+  pageSize: number;
+}
+
+type RawQuery = Record<string, string | string[] | undefined>;
+
+export interface SessionListRow {
+  id: string;
+  profile_id: string;
+  status: string;
+  current_step: number;
+  area: Area;
+  subject: string | null;
+  activity_name: string | null;
+  selected_topic_id: string | null;
+  completed_at: string | null;
+  last_activity_at: string;
+  ledger_id: string | null;
+  ledger_reversed_at: string | null;
+  generation_state: unknown;
+  evaluation_count: number;
+  topic_round_count: number;
+}
+
+export interface ProfileSummary {
+  name: string | null;
+  email: string | null;
+}
+
+export interface SessionListItem {
+  id: string;
+  profileId: string;
+  studentName: string | null;
+  email: string | null;
+  status: string;
+  currentStep: number;
+  subject: string;
+  topicTitle: string | null;
+  completedAt: string | null;
+  lastActivityAt: string;
+  ledgerId: string | null;
+  ledgerReversedAt: string | null;
+  terminal: GenerationState["terminal"];
+  generation: GenerationState;
+  evaluationCount: number;
+  topicRoundCount: number;
+}
+
 export const SESSION_STATUSES = [
   "draft",
   "in_progress",
   "completed",
   "archived",
 ] as const;
-export type SessionStatus = (typeof SESSION_STATUSES)[number];
 
 export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGE_SIZE = 100;
-
-export type ListQuery = {
-  status: SessionStatus | null;
-  q: string | null;
-  page: number;
-  pageSize: number;
-};
-
-type RawQuery = Record<string, string | string[] | undefined>;
 
 function first(v: string | string[] | undefined): string | undefined {
   return Array.isArray(v) ? v[0] : v;
@@ -77,45 +120,6 @@ function submitTargetLabel(row: {
   const label = AREA_LABELS[row.area];
   return row.activity_name ? `${label} / ${row.activity_name}` : label;
 }
-
-export type SessionListRow = {
-  id: string;
-  profile_id: string;
-  status: string;
-  current_step: number;
-  area: Area;
-  subject: string | null;
-  activity_name: string | null;
-  selected_topic_id: string | null;
-  completed_at: string | null;
-  last_activity_at: string;
-  ledger_id: string | null;
-  ledger_reversed_at: string | null;
-  generation_state: unknown;
-  evaluation_count: number;
-  topic_round_count: number;
-};
-
-export type ProfileSummary = { name: string | null; email: string | null };
-
-export type SessionListItem = {
-  id: string;
-  profileId: string;
-  studentName: string | null;
-  email: string | null;
-  status: string;
-  currentStep: number;
-  subject: string;
-  topicTitle: string | null;
-  completedAt: string | null;
-  lastActivityAt: string;
-  ledgerId: string | null;
-  ledgerReversedAt: string | null;
-  terminal: GenerationState["terminal"];
-  generation: GenerationState;
-  evaluationCount: number;
-  topicRoundCount: number;
-};
 
 export function toSessionListItem(
   row: SessionListRow,

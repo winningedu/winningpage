@@ -65,14 +65,14 @@ import {
 } from "../../_lib/inquiry/views.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
-type OpenInfo = {
+interface OpenInfo {
   id: string;
   designReportId: string | null;
   area: Area;
   subject: string | null;
   activityName: string | null;
   assetCount: number;
-};
+}
 
 async function describeOpen(
   db: Db,

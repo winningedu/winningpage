@@ -19,24 +19,71 @@ import type {
 import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
 import { SUBJECT_GROUP } from "../../../../api/_lib/activityGroup.js";
 
-// ── 기본 정보 폼 ──────────────────────────────────────────────────────
-
-const FIELD_MAX_CHARS = 80;
-
-export type InfoForm = {
+export interface InfoForm {
   gradeLabel: GradeLabel | null;
   semester: Semester | null;
   career: string;
   area: Area;
   subject: string;
   activityName: string;
-};
+}
 
 export type InfoFormErrors = Partial<Record<keyof InfoForm, string>>;
 
 export type InfoValidation =
   | { ok: true; value: SessionInfo }
   | { ok: false; errors: InfoFormErrors };
+
+export interface LocalAsset {
+  /** 목록 안에서 유일한 키. 기록은 record:{id}, 나머지는 {kind}:{번호}. */
+  key: string;
+  input: AssetInput;
+  reliability: Reliability;
+  /** 목록에 보일 한 줄. 기록은 주제, 인터뷰는 1번 답, 한 줄은 본문. 없으면 빈 문자열. */
+  summary: string;
+}
+
+// ── 과목 버튼과 필터 ───────────────────────────────────────────────────
+
+export interface SubjectChip {
+  value: string | null;
+  label: string;
+}
+
+export interface RecordGroup {
+  gradeLabel: GradeLabel | null;
+  records: RecordCandidate[];
+}
+
+// ── 성장설계 배너(No.107~109) ───────────────────────────────────────────
+
+export interface GrowthBannerView {
+  theme: string | null;
+  stageLabel: string | null;
+  chips: string[];
+  /** "2026.09.14" 형태 발행일. 읽을 수 없으면 null. */
+  issuedLabel: string | null;
+  notices: string[];
+}
+
+// ── 제출 동작 결정 ──────────────────────────────────────────────────────
+
+export type SubmitDecision =
+  | { kind: "locked" }
+  | { kind: "confirm-empty" }
+  | { kind: "proceed"; createSession: boolean };
+
+// ── 제출 오류 분기 ──────────────────────────────────────────────────────
+
+export type SubmitErrorView =
+  | { kind: "quota"; tenantReason: TenantBlockReason | null }
+  | { kind: "entitlement"; tenantReason: TenantBlockReason | null }
+  | { kind: "locked"; text: string }
+  | { kind: "message"; text: string };
+
+// ── 기본 정보 폼 ──────────────────────────────────────────────────────
+
+const FIELD_MAX_CHARS = 80;
 
 function textError(value: string, emptyMessage: string): string | null {
   const length = value.trim().length;
@@ -110,15 +157,6 @@ export function initialForm({
 // 첫 번째 항목이 출발 활동(primary)이다. "주제 3개 추천받기" 때 한 번에 postAssets 로 보낸다.
 
 const ONELINE_MAX_CHARS = 200;
-
-export type LocalAsset = {
-  /** 목록 안에서 유일한 키. 기록은 record:{id}, 나머지는 {kind}:{번호}. */
-  key: string;
-  input: AssetInput;
-  reliability: Reliability;
-  /** 목록에 보일 한 줄. 기록은 주제, 인터뷰는 1번 답, 한 줄은 본문. 없으면 빈 문자열. */
-  summary: string;
-};
 
 export function recordAsset(record: RecordCandidate): LocalAsset {
   return {
@@ -251,10 +289,6 @@ export function fromAssetViews(views: AssetView[]): LocalAsset[] {
   return out;
 }
 
-// ── 과목 버튼과 필터 ───────────────────────────────────────────────────
-
-export type SubjectChip = { value: string | null; label: string };
-
 /** 서버가 센 subjectCounts 에 "전체" 칩을 앞에 붙인다. 과목 칩은 "이름 건수". */
 export function subjectChips(
   counts: { subject: string; count: number }[],
@@ -278,11 +312,6 @@ export function filterRecords(
   if (subject === null) return records;
   return records.filter((r) => (r.subject?.trim() || UNCLASSIFIED) === subject);
 }
-
-export type RecordGroup = {
-  gradeLabel: GradeLabel | null;
-  records: RecordCandidate[];
-};
 
 const GRADE_ORDER: readonly GradeLabel[] = ["고3", "고2", "고1"];
 
@@ -345,17 +374,6 @@ export function warningMessages(codes: string[]): string[] {
   });
 }
 
-// ── 성장설계 배너(No.107~109) ───────────────────────────────────────────
-
-export type GrowthBannerView = {
-  theme: string | null;
-  stageLabel: string | null;
-  chips: string[];
-  /** "2026.09.14" 형태 발행일. 읽을 수 없으면 null. */
-  issuedLabel: string | null;
-  notices: string[];
-};
-
 function issuedLabelOf(issuedAt: string): string | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(issuedAt);
   return match ? `${match[1]}.${match[2]}.${match[3]}` : null;
@@ -405,13 +423,6 @@ export function initialPlanItemId({
   return handoff.autoSelectedPlanItemId;
 }
 
-// ── 제출 동작 결정 ──────────────────────────────────────────────────────
-
-export type SubmitDecision =
-  | { kind: "locked" }
-  | { kind: "confirm-empty" }
-  | { kind: "proceed"; createSession: boolean };
-
 function sameInfo(
   session: Pick<
     SessionView,
@@ -457,14 +468,6 @@ export function recordPeriod(record: RecordCandidate): string | null {
   const match = /^(\d{4})-(\d{2})/.exec(record.confirmedAt ?? record.createdAt);
   return match ? `${match[1]}-${match[2]}` : null;
 }
-
-// ── 제출 오류 분기 ──────────────────────────────────────────────────────
-
-export type SubmitErrorView =
-  | { kind: "quota"; tenantReason: TenantBlockReason | null }
-  | { kind: "entitlement"; tenantReason: TenantBlockReason | null }
-  | { kind: "locked"; text: string }
-  | { kind: "message"; text: string };
 
 export const LOCKED_MESSAGE =
   "설계 리포트를 만든 뒤에는 출발 활동과 정보를 바꿀 수 없어요. 새 세션은 확정 뒤에 시작할 수 있어요";

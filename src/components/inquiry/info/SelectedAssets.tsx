@@ -2,12 +2,12 @@ import { RELIABILITY_NOTES } from "@/lib/inquiry/labels";
 import type { LocalAsset } from "./infoLogic";
 import { CARD_HINT } from "./styles";
 
-type SelectedAssetsProps = {
+interface SelectedAssetsProps {
   items: LocalAsset[];
   disabled: boolean;
   onRemove: (key: string) => void;
   onMove: (key: string, direction: "up" | "down") => void;
-};
+}
 
 const ROW_BUTTON =
   "rounded px-2 py-1 text-app-caption text-ink-sub outline-none hover:bg-surface-04 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-40";

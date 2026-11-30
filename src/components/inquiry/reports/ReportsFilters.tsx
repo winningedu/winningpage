@@ -1,13 +1,13 @@
 import { useId } from "react";
 import { STATUS_FILTER_OPTIONS, type StatusFilter } from "./reportsLogic";
 
-type Props = {
+interface Props {
   subjects: string[];
   subject: string;
   status: StatusFilter;
   onSubjectChange: (subject: string) => void;
   onStatusChange: (status: StatusFilter) => void;
-};
+}
 
 const SELECT =
   "h-10 w-full min-w-0 rounded-lg border border-border bg-white px-3 text-app-label text-ink-strong md:w-auto md:min-w-[10rem]";

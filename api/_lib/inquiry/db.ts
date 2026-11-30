@@ -17,6 +17,16 @@ import type {
 
 export type Db = SupabaseClient;
 
+export interface NewAssetRow {
+  kind: "record" | "interview" | "oneline";
+  reliability: "A" | "B" | "C";
+  position: number;
+  activity_record_id: string | null;
+  interview_answers: unknown;
+  gaps: string[] | null;
+  oneline_text: string | null;
+}
+
 const PG_UNIQUE_VIOLATION = "23505";
 
 /** DB 오류를 던져 최상위 핸들러가 500 으로 처리하게 한다. */
@@ -239,16 +249,6 @@ export async function loadAssets(db: Db, userId: string, sessionId: string) {
     "inquiry_assets 조회 실패",
   ) as AssetRow[];
 }
-
-export type NewAssetRow = {
-  kind: "record" | "interview" | "oneline";
-  reliability: "A" | "B" | "C";
-  position: number;
-  activity_record_id: string | null;
-  interview_answers: unknown;
-  gaps: string[] | null;
-  oneline_text: string | null;
-};
 
 /** 세션의 자산을 통째로 바꾼다. (session_id, position) 유니크 때문에 지운 뒤 넣는다. */
 export async function replaceAssets(

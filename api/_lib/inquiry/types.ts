@@ -15,15 +15,6 @@ export type Semester = 1 | 2;
 /** 제출 영역. subject 는 교과, 나머지는 창의적 체험활동 영역. 자기평가와 같은 네 값을 이 도메인이 따로 가진다. */
 export type Area = "subject" | "autonomy" | "club" | "career";
 
-export const AREAS: readonly Area[] = ["subject", "autonomy", "club", "career"];
-
-export const AREA_LABELS: Record<Area, string> = {
-  subject: "교과",
-  autonomy: "자율",
-  club: "동아리",
-  career: "진로",
-};
-
 /** 학년 단계(No.44). 씨앗, 개화, 만개. growth_reports.stage 와 같은 값. */
 export type Stage = "seed" | "flower" | "bloom";
 
@@ -115,7 +106,7 @@ export type InterviewSourceType =
 export type InterviewEnding = "summary" | "claim";
 
 /** 회상 인터뷰 답(No.33). q1 은 필수, 나머지는 선택. */
-export type InterviewAnswers = {
+export interface InterviewAnswers {
   q1: string;
   q2?: InterviewTaskType | null;
   q3?: InterviewSourceType[];
@@ -123,15 +114,15 @@ export type InterviewAnswers = {
   q5?: InterviewEnding | null;
   q6?: string | null;
   q7?: string | null;
-};
+}
 
 /** 빈틈 후보(No.34, 35). source 는 어느 답변에서 나온 추정인지. */
-export type GapCandidate = {
+export interface GapCandidate {
   id: string;
   text: string;
   /** 근거 문항 번호 1~7. */
   source: number;
-};
+}
 
 /** 세션 자산(No.40). position 0 이 기본 출발 활동. */
 export type AssetInput =
@@ -140,7 +131,7 @@ export type AssetInput =
   | { kind: "oneline"; text: string };
 
 /** 출발 활동 후보 한 건(activity_records 요약, No.36). */
-export type RecordCandidate = {
+export interface RecordCandidate {
   id: string;
   sourceProgram: string;
   status: string;
@@ -153,13 +144,13 @@ export type RecordCandidate = {
   limitation: string | null;
   confirmedAt: string | null;
   createdAt: string;
-};
+}
 
 /** 8절 작성본(No.129). 키는 SectionId. */
 export type SubmissionSections = Record<SectionId, string>;
 
 /** 주제 12항목(No.49)과 서버 고정값. */
-export type TopicDetail = {
+export interface TopicDetail {
   title: string;
   subtitle: string;
   question: string;
@@ -178,51 +169,51 @@ export type TopicDetail = {
   fitReason: string | null;
   /** 예비 주제일 때 이전 활동 확인 질문 3개(No.146). */
   followUpQuestions: string[];
-};
+}
 
-export type Topic = {
+export interface Topic {
   idx: 1 | 2 | 3;
   linkKind: LinkKind;
   linkageType: LinkageType;
   fit: Fit;
   detail: TopicDetail;
-};
+}
 
 /** 설계 리포트 절별 설계(No.60). */
-export type SectionPlan = {
+export interface SectionPlan {
   id: SectionId;
   role: string;
   must: string[];
   avoid: string[];
   tip: string;
-};
+}
 
 /** 자료 출처표 한 행(No.10). 1차는 source, asOf 가 항상 "확인 필요". */
-export type SourceTableRow = {
+export interface SourceTableRow {
   item: string;
   source: string;
   asOf: string;
-};
+}
 
 /** 검색 계획 한 행(No.64). */
-export type SearchPlanRow = {
+export interface SearchPlanRow {
   keyword: string;
   institution: string;
   item: string;
-};
+}
 
 /** 설계 리포트 본문(No.57~70). 상수 부분(루브릭, 체크리스트, 금지)은 저장하지 않고 조회 때 붙인다. */
-export type DesignReport = {
+export interface DesignReport {
   verifiability: string;
   sections: SectionPlan[];
   sourceTable: SourceTableRow[];
   searchPlan: SearchPlanRow[];
   interpretQuestions: { same: string; different: string; insufficient: string };
   scope: { minimum: string[]; optional: string[] };
-};
+}
 
 /** 평가 항목 하나의 판정(No.83, 94). */
-export type RubricItemResult = {
+export interface RubricItemResult {
   id: RubricItemId;
   level: Level;
   score: number;
@@ -231,32 +222,32 @@ export type RubricItemResult = {
   evidence: string;
   /** 핵심 오류로 상한이 걸렸을 때의 사유. */
   capReason: string | null;
-};
+}
 
-export type CoreErrorResult = {
+export interface CoreErrorResult {
   id: CoreErrorId;
   location: SectionId;
   detail: string;
   /** 어느 항목의 수준을 몇으로 제한했는지. */
   effect: string;
-};
+}
 
 /** 먼저 고칠 것 한 건(No.95). */
-export type FixItem = {
+export interface FixItem {
   location: SectionId;
   problem: string;
   impact: string;
   action: string;
   check: string;
-};
+}
 
-export type SourceCheck = {
+export interface SourceCheck {
   text: string;
   status: SourceStatus;
-};
+}
 
 /** 평가 리포트 본문(No.81~102). */
-export type EvaluationReport = {
+export interface EvaluationReport {
   total: number;
   label: SubmissionLabel;
   items: RubricItemResult[];
@@ -268,10 +259,10 @@ export type EvaluationReport = {
   sources: SourceCheck[];
   /** 절별 대괄호 자리표시자 개수(No.78). */
   placeholders: Partial<Record<SectionId, number>>;
-};
+}
 
 /** 확정 저장 7항목(No.104). */
-export type ActivityFields = {
+export interface ActivityFields {
   topic: string;
   concept: string;
   method: string;
@@ -279,10 +270,10 @@ export type ActivityFields = {
   limitation: string;
   numbers: string[];
   sources: string[];
-};
+}
 
 /** 성장설계 수신 8종(No.107). */
-export type GrowthHandoff = {
+export interface GrowthHandoff {
   reportId: string;
   issuedAt: string;
   theme: string | null;
@@ -301,7 +292,20 @@ export type GrowthHandoff = {
   stale: boolean;
   /** 세션 학년 단계와 리포트 단계가 다름(No.109, 178). */
   stageMismatch: boolean;
-};
+}
 
 /** 모델 응답 검증 이슈. */
-export type ValidationIssue = { code: string; message: string; path?: string };
+export interface ValidationIssue {
+  code: string;
+  message: string;
+  path?: string;
+}
+
+export const AREAS: readonly Area[] = ["subject", "autonomy", "club", "career"];
+
+export const AREA_LABELS: Record<Area, string> = {
+  subject: "교과",
+  autonomy: "자율",
+  club: "동아리",
+  career: "진로",
+};

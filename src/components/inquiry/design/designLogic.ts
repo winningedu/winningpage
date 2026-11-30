@@ -2,6 +2,40 @@
 import { FIT_LABELS } from "@/lib/inquiry/labels";
 import type { DesignView, SectionGroup, SectionId } from "@/lib/inquiry/types";
 
+interface SectionCard {
+  id: SectionId;
+  numeral: string;
+  title: string;
+  length: string;
+  role: string;
+  must: string[];
+  avoid: string[];
+  tip: string;
+}
+
+export interface SectionCardGroup {
+  group: SectionGroup;
+  label: string;
+  cards: SectionCard[];
+}
+
+export interface OverviewRow {
+  label: string;
+  value: string;
+  /** 값 옆 배지(학년 단계 적합도). */
+  badge?: string;
+  /** 값 아래 보조 줄. 어긋남일 때 이유. */
+  extra?: { label: string; value: string } | null;
+}
+
+export interface ChecklistRow {
+  no: number;
+  text: string;
+  /** 평가 항목명과 절. 진로 연결은 작성 지침 표시. */
+  meta: string;
+  guidanceOnly: boolean;
+}
+
 const GROUP_LABELS: Record<SectionGroup, string> = {
   intro: "서론",
   body: "본론",
@@ -25,23 +59,6 @@ export function lengthText(recommendedChars: number | null): string {
     ? "분량 제한 없음"
     : `권장 ${recommendedChars}자 이상`;
 }
-
-type SectionCard = {
-  id: SectionId;
-  numeral: string;
-  title: string;
-  length: string;
-  role: string;
-  must: string[];
-  avoid: string[];
-  tip: string;
-};
-
-export type SectionCardGroup = {
-  group: SectionGroup;
-  label: string;
-  cards: SectionCard[];
-};
 
 /** 8절을 서론, 본론, 결론으로 묶고 절 메타(번호, 제목, 권장 분량)를 붙인다. */
 export function groupSectionCards(design: DesignView): SectionCardGroup[] {
@@ -71,15 +88,6 @@ export function groupSectionCards(design: DesignView): SectionCardGroup[] {
   })).filter((g) => g.cards.length > 0);
 }
 
-export type OverviewRow = {
-  label: string;
-  value: string;
-  /** 값 옆 배지(학년 단계 적합도). */
-  badge?: string;
-  /** 값 아래 보조 줄. 어긋남일 때 이유. */
-  extra?: { label: string; value: string } | null;
-};
-
 /** 탐구 개요 표 행(No.57, 58, 110, 154). 영역 행은 없다. */
 export function buildOverviewRows(design: DesignView): OverviewRow[] {
   const o = design.overview;
@@ -108,14 +116,6 @@ export function buildOverviewRows(design: DesignView): OverviewRow[] {
   }
   return rows;
 }
-
-export type ChecklistRow = {
-  no: number;
-  text: string;
-  /** 평가 항목명과 절. 진로 연결은 작성 지침 표시. */
-  meta: string;
-  guidanceOnly: boolean;
-};
 
 /** 작성 체크리스트 13 행(No.66). 번호는 1부터. */
 export function buildChecklistRows(design: DesignView): ChecklistRow[] {
