@@ -4,10 +4,14 @@
 import type { Db } from "../growth/intake/collectDb.js";
 import type { completePlanItemFromProgram } from "../growth/plan/complete.js";
 import { updateSession } from "./db.js";
-import type { SessionRow } from "./rows.js";
-import type { ReplyPending } from "./types.js";
+import type { ReplyPending, SessionRow } from "./types.js";
 
 type CompleteResult = Awaited<ReturnType<typeof completePlanItemFromProgram>>;
+
+export interface ResendDeps {
+  complete: typeof completePlanItemFromProgram;
+  now: Date;
+}
 
 /** 성공이면 대기를 비우고(null), 실패면 같은 항목으로 오류와 시각만 갱신한다. */
 export function nextReplyState(
@@ -23,11 +27,6 @@ export function nextReplyState(
     lastError: `${result.code}: ${result.message}`,
   };
 }
-
-export type ResendDeps = {
-  complete: typeof completePlanItemFromProgram;
-  now: Date;
-};
 
 export async function resendPendingReplies(
   db: Db,

@@ -1,12 +1,7 @@
 // 검증 결과 화면의 순수 로직(시안 43~51, 명세 No.53~62).
 import type { VerificationSections } from "@/lib/selfeval/types";
 
-export function discriminationLabel(discrimination: number | null): string {
-  if (discrimination === null) return "판별력 없음";
-  return `${discrimination > 0 ? "+" : ""}${discrimination}p`;
-}
-
-export type VerificationSummary = {
+export interface VerificationSummary {
   total: number;
   promptMissing: boolean;
   submittable: boolean;
@@ -17,7 +12,22 @@ export type VerificationSummary = {
   clicheDensity: number;
   numberCount: number;
   sentenceCount: number;
-};
+}
+
+export interface LinkWarningLine {
+  key: string;
+  text: string;
+}
+
+export interface SaveBadge {
+  tone: "ok" | "warning" | "error";
+  label: string;
+}
+
+export function discriminationLabel(discrimination: number | null): string {
+  if (discrimination === null) return "판별력 없음";
+  return `${discrimination > 0 ? "+" : ""}${discrimination}p`;
+}
 
 /** 우측 "검증 요약" 카드의 숫자. 확인 문장은 8항목의 checks 전체다. */
 export function summarizeVerification(
@@ -38,8 +48,6 @@ export function summarizeVerification(
     sentenceCount: sections.sentenceCount,
   };
 }
-
-export type LinkWarningLine = { key: string; text: string };
 
 /**
  * 연계 경고 문장 목록(명세 No.182, 190). 필수 수정과 따로 보여 주고 점수와 저장 판정에는 쓰지 않는다.
@@ -69,8 +77,6 @@ export function linkWarningLines(
     ];
   });
 }
-
-export type SaveBadge = { tone: "ok" | "warning" | "error"; label: string };
 
 /** 검증 요약 카드 배지. 빨간 필수 수정이 우선이고, 노란 확인 필요는 저장을 막지 않는다. */
 export function saveBadge(summary: VerificationSummary): SaveBadge {

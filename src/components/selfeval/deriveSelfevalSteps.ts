@@ -26,22 +26,22 @@ type SelfevalStepKey =
 
 export type SelfevalStepStatus = "done" | "current" | "upcoming" | "locked";
 
-export type SelfevalStepItem = {
+export interface SelfevalStepItem {
   key: SelfevalStepKey;
   label: string;
   status: SelfevalStepStatus;
   /** 이동 경로. 잠겼거나 세션이 없어 경로를 모르면 null. */
   to: string | null;
-};
+}
 
 export type SelfevalScreenStep = 1 | 2 | 3 | 4 | 5 | 6;
 
-export type DeriveSelfevalStepsInput = {
+export interface DeriveSelfevalStepsInput {
   /** 지금 화면의 단계. 보관함처럼 단계 밖 화면이면 null. */
   screenStep: SelfevalScreenStep | null;
   /** 열린(draft, in_progress) 세션. 없으면 null. */
   openSession: { id: string; currentStep: SelfevalStep } | null;
-};
+}
 
 const STEP_DEFS: readonly { key: SelfevalStepKey; label: string }[] = [
   { key: "start", label: "시작" },

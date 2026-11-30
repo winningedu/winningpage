@@ -4,6 +4,8 @@
 
 import { z } from "zod";
 
+export type ReportViewShape = z.output<typeof reportViewSchema>;
+
 /** 꼬리표 문자열. 예: P1, D2, A1, H3. */
 const tagSchema = z.string();
 
@@ -242,5 +244,3 @@ export const reportResponseSchema = z.looseObject({
   reused: z.boolean().optional(),
   report: reportViewSchema,
 });
-
-export type ReportViewShape = z.output<typeof reportViewSchema>;

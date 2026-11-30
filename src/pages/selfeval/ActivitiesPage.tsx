@@ -6,7 +6,6 @@ import { CARD } from "@/components/growth/start/cardStyles";
 import {
   academicYearOf,
   bannerFromSnapshot,
-  type CandidateFilter,
   deriveRoles,
   filterCandidates,
   initialSelection,
@@ -48,13 +47,22 @@ import {
   selfevalSessionQuery,
 } from "@/lib/selfeval/queries";
 import type {
+  CandidateFilter,
   HighGrade,
-  LinkType,
   ManualInput,
   PickLinkResponse,
   PickListResponse,
   SessionView,
 } from "@/lib/selfeval/types";
+
+interface BodyProps {
+  sessionId: string;
+  /** 회원 시간대. 학년도 필터와 카드 날짜 기준. */
+  timeZone: string;
+  pick: PickListResponse;
+  session: SessionView;
+  refetchAll: () => Promise<void>;
+}
 
 // 자기평가서 활동 선택 화면(시안 14~29, 명세 No.26~36, 73, 107~113, 129, 130, 132).
 // 경로: /app/selfeval/s/:sessionId/activities
@@ -131,15 +139,6 @@ export default function ActivitiesPage() {
     </>
   );
 }
-
-type BodyProps = {
-  sessionId: string;
-  /** 회원 시간대. 학년도 필터와 카드 날짜 기준. */
-  timeZone: string;
-  pick: PickListResponse;
-  session: SessionView;
-  refetchAll: () => Promise<void>;
-};
 
 function ActivitiesBody({
   sessionId,
@@ -540,12 +539,9 @@ function ActivitiesBody({
                 onConfirm={(fromId, toId) =>
                   void editLink(() => pickConfirmLink(sessionId, fromId, toId))
                 }
-                onAdd={(input: {
-                  fromId: string;
-                  toId: string;
-                  type: LinkType;
-                  note: string;
-                }) => void editLink(() => pickAddLink(sessionId, input))}
+                onAdd={(input) =>
+                  void editLink(() => pickAddLink(sessionId, input))
+                }
               />
             )}
 

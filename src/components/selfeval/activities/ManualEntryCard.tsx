@@ -11,6 +11,13 @@ import {
   validateManualForm,
 } from "./manualForm";
 
+interface Props {
+  initial: ManualForm;
+  busy: boolean;
+  onCancel: () => void;
+  onSubmit: (input: ManualInput) => void;
+}
+
 // 직접 입력 폼(시안 19, 명세 No.26, 102). 필수는 활동명과 과목 또는 영역뿐이다.
 // 제출하면 이 활동 하나를 핵심으로 확정하고 분석 화면으로 넘어간다(서버 manual 동작).
 
@@ -18,13 +25,6 @@ const TEXTAREA =
   "w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-app-label text-ink-strong outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 const SELECT =
   "h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-app-label text-ink-strong outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
-
-type Props = {
-  initial: ManualForm;
-  busy: boolean;
-  onCancel: () => void;
-  onSubmit: (input: ManualInput) => void;
-};
 
 export default function ManualEntryCard({
   initial,

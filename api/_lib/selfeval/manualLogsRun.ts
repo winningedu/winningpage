@@ -2,6 +2,9 @@
 // 원본 파일은 메모리 바이트로만 모델에 넘기고 저장하지 않는다. 글자를 뽑은 뒤에는 참조를 버린다.
 // 이용 횟수는 쓰지 않는다. 모델 호출 횟수만 세션당 10번으로 막고, 센 값은 DB 에 남긴다.
 
+import type { z } from "zod";
+import type { manualMemoSchema } from "../../../shared/selfeval/manual-logs.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import {
   checkConfirmable,
   detectRecordBook,
@@ -10,18 +13,17 @@ import {
   parseExtraction,
 } from "./manualLogs.js";
 
-export const UPLOAD_ATTEMPT_CAP = 10;
-
-export type MemoRow = {
-  id: string;
-  session_id: string;
-  written_at: string | null;
-  text: string;
-  ocr: boolean;
-  confirmed: boolean;
-  included: boolean;
-  belongs_to: string | null;
-};
+export type MemoRow = Pick<
+  Tables<"selfeval_manual_logs">,
+  | "id"
+  | "session_id"
+  | "written_at"
+  | "text"
+  | "ocr"
+  | "confirmed"
+  | "included"
+  | "belongs_to"
+>;
 
 export type MemoInsert = Pick<
   MemoRow,
@@ -32,7 +34,7 @@ export type MemoPatch = Partial<
   Pick<MemoRow, "written_at" | "text" | "confirmed" | "included">
 >;
 
-export type ManualStore = {
+export interface ManualStore {
   list(sessionId: string): Promise<MemoRow[]>;
   insert(rows: MemoInsert[]): Promise<MemoRow[]>;
   get(sessionId: string, memoId: string): Promise<MemoRow | null>;
@@ -42,29 +44,35 @@ export type ManualStore = {
     patch: MemoPatch,
   ): Promise<MemoRow | null>;
   remove(sessionId: string, memoId: string): Promise<boolean>;
-};
+}
 
-export type ManualDeps = {
+export interface ManualDeps {
   store: ManualStore;
   extractFile(file: { bytes: Buffer; mimeType: string }): Promise<string>;
   extractText(text: string): Promise<string>;
   /** 호출 하나를 센다. 상한 안이면 true, 다 썼으면 false. */
   attempts: { claim(sessionId: string): Promise<boolean> };
-};
+}
 
-export type RunResult = { status: number; body: Record<string, unknown> };
+export interface ManualLogsReply {
+  status: number;
+  body: Record<string, unknown>;
+}
 
-export type MemoView = {
+export type MemoView = z.output<typeof manualMemoSchema>;
+
+interface SessionLike {
   id: string;
-  writtenAt: string | null;
-  text: string;
-  ocr: boolean;
-  confirmed: boolean;
-  included: boolean;
-  nameNotice: boolean;
-};
+  academic_year: number | null;
+}
 
-const err = (status: number, code: string, message: string): RunResult => ({
+export const UPLOAD_ATTEMPT_CAP = 10;
+
+const err = (
+  status: number,
+  code: string,
+  message: string,
+): ManualLogsReply => ({
   status,
   body: { ok: false, code, message },
 });
@@ -84,13 +92,11 @@ export function toView(row: MemoRow, personName = false): MemoView {
   };
 }
 
-type SessionLike = { id: string; academic_year: number | null };
-
 async function upload(
   body: Extract<ManualLogsBody, { action: "upload" }>,
   session: SessionLike,
   deps: ManualDeps,
-): Promise<RunResult> {
+): Promise<ManualLogsReply> {
   if (body.text !== undefined) {
     const word = detectRecordBook(body.text);
     if (word)
@@ -155,7 +161,7 @@ async function update(
   body: Extract<ManualLogsBody, { action: "update" }>,
   session: SessionLike,
   deps: ManualDeps,
-): Promise<RunResult> {
+): Promise<ManualLogsReply> {
   const memo = await deps.store.get(session.id, body.memoId);
   if (!memo) return notFound();
   const merged = {
@@ -185,7 +191,7 @@ export async function runManualLogs(
   body: ManualLogsBody,
   session: SessionLike,
   deps: ManualDeps,
-): Promise<RunResult> {
+): Promise<ManualLogsReply> {
   switch (body.action) {
     case "list": {
       const rows = await deps.store.list(session.id);

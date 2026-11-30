@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  type ActivityRecordRow,
   consumeCredit,
   recordLinkFromRow,
   recordLinkToRow,
   reverseCredit,
   toActivityLike,
 } from "./db.js";
-import type { ActivityRecordRow } from "./rows.js";
 
 function rpcDb(result: unknown) {
   const rpc = vi.fn(async () => ({ data: result, error: null }));

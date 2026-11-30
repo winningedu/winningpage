@@ -26,6 +26,7 @@
 //                             도메인 = src/lib, src/pages, src/components, api/_lib, api/_routes 바로 밑 첫 폴더 이름.
 //                             루트에 바로 놓인 파일은 도메인이 없어 대상이 아니다. 같은 도메인과 shared/ 는 허용한다.
 //   singleUseExportedType    shared/, zod 계약 파일 밖에서 export 한 타입을 다른 파일 정확히 하나만 가져오는 경우(선언마다 1).
+//                             선언한 파일이 자기 선언 밖에서 그 타입을 쓰면 세지 않는다.
 //                             그 타입은 쓰는 파일 맨 위로 옮긴다. src/types/database.types.ts 는 생성 파일이라 제외한다.
 //
 // 검사 대상: git 추적 파일 중 src/, api/, shared/ 아래의 .ts .tsx (.d.ts, 테스트 제외).
@@ -237,14 +238,38 @@ function buildImporters(parsed) {
   return importers;
 }
 
-// export 한 타입 중 가져오는 파일 수가 test(n) 을 만족하는 것을 파일별로 모은다.
+// 파일이 그 타입을 자기 선언 밖에서 가리키는지 본다(다른 타입의 멤버, 함수 표기, extends 등).
+// 자기 선언 안에서만 가리키는 재귀는 쓰는 것으로 치지 않는다.
+function usedInOwnFile(sf, name) {
+  let used = false;
+  const walk = (node, insideOwn) => {
+    if (used) return;
+    const own = insideOwn || (isTypeDecl(node) && node.name.text === name);
+    if (
+      !own &&
+      ts.isIdentifier(node) &&
+      node.text === name &&
+      (ts.isTypeReferenceNode(node.parent) ||
+        ts.isExpressionWithTypeArguments(node.parent) ||
+        ts.isQualifiedName(node.parent))
+    ) {
+      used = true;
+      return;
+    }
+    ts.forEachChild(node, (c) => walk(c, own));
+  };
+  walk(sf, false);
+  return used;
+}
+
+// export 한 타입 중 가져오는 파일 수가 test(n, 타입 이름, 파일) 을 만족하는 것을 파일별로 모은다.
 function exportedTypeHits(parsed, importers, skip, test) {
   const hits = new Map();
   for (const [file, sf] of parsed) {
     if (skip(file, sf)) continue;
     const byName = importers.get(file) ?? new Map();
     const found = exportedTypes(sf).filter((t) =>
-      test(byName.get(t.name)?.size ?? 0),
+      test(byName.get(t.name)?.size ?? 0, t.name, sf),
     );
     if (found.length > 0) {
       hits.set(
@@ -265,6 +290,7 @@ const sharedTypeOutsideTypesFile = (parsed, importers) =>
   );
 
 // shared/, zod 계약 파일, 생성 파일 밖에서 export 한 타입을 다른 파일 하나만 가져오면 그 파일 안으로 옮긴다.
+// 선언한 파일도 그 타입을 쓰면 쓰는 곳이 둘이라 대상이 아니다(옮기면 원래 파일이 다시 가져와야 한다).
 const singleUseExportedType = (parsed, importers) =>
   exportedTypeHits(
     parsed,
@@ -273,7 +299,7 @@ const singleUseExportedType = (parsed, importers) =>
       file.startsWith("shared/") ||
       file === "src/types/database.types.ts" ||
       isZodContractFile(sf),
-    (n) => n === 1,
+    (n, name, sf) => n === 1 && !usedInOwnFile(sf, name),
   );
 
 const API_ROOTS = new Set(["api", "ky"]);

@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { ZodError } from "zod";
-import type { ReportRow, SessionListRow, SessionRow } from "./rows.js";
-import type { ActivityRecordLike, GrowthSnapshot } from "./types.js";
+import type {
+  ActivityRecordLike,
+  GrowthSnapshot,
+  ReportRow,
+  SessionListRow,
+  SessionRow,
+} from "./types.js";
 import { detailBody, entryBody, latestScores, listItem } from "./view.js";
 
 const NOW = new Date("2026-10-06T03:00:00Z");

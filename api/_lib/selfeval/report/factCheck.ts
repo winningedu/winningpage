@@ -5,7 +5,12 @@
 
 import { extractNumbers } from "../text.js";
 import type { StepIssue } from "../types.js";
-import type { ComposeNeed } from "./needs.js";
+import type { ComposeNeed } from "./types.js";
+
+export type ComposeVerdict =
+  | { ok: true; texts: Record<string, string> }
+  /** texts 는 실패한 응답에서도 자기 검사를 통과한 항목이다. */
+  | { ok: false; issues: StepIssue[]; texts: Record<string, string> };
 
 /** 1~2문장 설명의 글자 상한. 프롬프트에도 같은 숫자를 적는다. */
 export const MAX_TEXT_CHARS = 200;
@@ -19,11 +24,6 @@ const QUOTE_PATTERNS: readonly RegExp[] = [
   /\u300c([^\u300d]+)\u300d/g,
   /\u2018([^\u2019]+)\u2019/g,
 ];
-
-export type ComposeVerdict =
-  | { ok: true; texts: Record<string, string> }
-  /** texts 는 실패한 응답에서도 자기 검사를 통과한 항목이다. */
-  | { ok: false; issues: StepIssue[]; texts: Record<string, string> };
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);

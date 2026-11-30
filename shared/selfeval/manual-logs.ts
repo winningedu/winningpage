@@ -3,6 +3,19 @@
 
 import { z } from "zod";
 
+export type ManualLogsInput = z.output<typeof manualLogsBody>;
+
+export type ManualMemo = z.output<typeof manualMemoSchema>;
+export type ManualLogsListResponse = z.output<
+  typeof manualLogsListResponseSchema
+>;
+export type ManualLogsUploadResponse = z.output<
+  typeof manualLogsUploadResponseSchema
+>;
+export type ManualLogsMemoResponse = z.output<
+  typeof manualLogsMemoResponseSchema
+>;
+
 const sessionIdSchema = z.guid();
 const memoIdSchema = z.guid();
 
@@ -35,8 +48,6 @@ export const manualLogsBody = z.discriminatedUnion("action", [
   }),
 ]);
 
-export type ManualLogsInput = z.output<typeof manualLogsBody>;
-
 export const manualMemoSchema = z.looseObject({
   id: z.string(),
   writtenAt: z.string().nullable(),
@@ -64,14 +75,3 @@ export const manualLogsMemoResponseSchema = z.looseObject({
 
 /** delete 의 응답. 돌려줄 값이 없다. */
 export const manualLogsDeleteResponseSchema = z.looseObject({});
-
-export type ManualMemo = z.output<typeof manualMemoSchema>;
-export type ManualLogsListResponse = z.output<
-  typeof manualLogsListResponseSchema
->;
-export type ManualLogsUploadResponse = z.output<
-  typeof manualLogsUploadResponseSchema
->;
-export type ManualLogsMemoResponse = z.output<
-  typeof manualLogsMemoResponseSchema
->;

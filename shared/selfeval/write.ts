@@ -6,6 +6,9 @@ import { sessionStepSchema } from "./contract.js";
 import { generationSectionsSchema } from "./sections.js";
 import { stepIssueSchema } from "./session.js";
 
+/** 브라우저가 보내는 모양. */
+export type WriteBodyInput = z.input<typeof writeBody>;
+
 // ---------------------------------------------------------------------------
 // 요청
 // ---------------------------------------------------------------------------
@@ -40,9 +43,6 @@ export const writeBody = z.discriminatedUnion("action", [
       .max(MAX_REPICKS),
   }),
 ]);
-
-/** 브라우저가 보내는 모양. */
-export type WriteBodyInput = z.input<typeof writeBody>;
 
 // ---------------------------------------------------------------------------
 // 응답

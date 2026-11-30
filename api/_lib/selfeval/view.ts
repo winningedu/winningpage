@@ -9,16 +9,10 @@ import {
 } from "../../../shared/selfeval/session.js";
 import type { QuotaSnapshot } from "../serviceAccess.js";
 import { tenantReasonExtra } from "../tenantUsage.js";
+import { MAX_REGENERATIONS } from "./constants.js";
 import { normalizeSections, type SourceTypeOf } from "./evidence.js";
 import { sourceTypeOfRecord } from "./evidenceSources.js";
 import { bannerSummary } from "./growth.js";
-import type {
-  ReportRow,
-  SessionActivityRow,
-  SessionListRow,
-  SessionRow,
-  StudentProfileRow,
-} from "./rows.js";
 import {
   currentAcademicYear,
   isGrowthStale,
@@ -27,14 +21,50 @@ import {
   routeForStep,
 } from "./session.js";
 import { careerOf } from "./steps/shared.js";
-import {
-  type ActivityRecordLike,
-  type GrowthSnapshot,
-  type HighGrade,
-  MAX_REGENERATIONS,
-  type ReportType,
-  type StepTerminal,
+import type {
+  ActivityRecordLike,
+  GrowthSnapshot,
+  HighGrade,
+  ReportRow,
+  ReportType,
+  SessionActivityRow,
+  SessionListRow,
+  SessionRow,
+  StepTerminal,
+  StudentProfileRow,
 } from "./types.js";
+
+// ---------------------------------------------------------------------------
+// 진입
+// ---------------------------------------------------------------------------
+
+export interface EntryInput {
+  quota: QuotaSnapshot | null;
+  allowed: boolean;
+  /** 스쿨멘토 기관 거부 사유. 위닝은 넘기지 않는다. */
+  tenantReason?: string | null;
+  /** 남은 횟수가 0 인 기관 한도 사유(month_cap, term_cap). 진입 거부 사유가 없을 때 대신 싣는다. */
+  capReason?: string | null | undefined;
+  activityCount: number;
+  open: SessionListRow | null;
+  growth: GrowthSnapshot | null;
+  now: Date;
+  profile: StudentProfileRow | null;
+  replyResent: number;
+  /** 회원(세션 주인)의 시간대(profiles.time_zone). 학년도와 오래됨 판정의 날짜 기준이다. */
+  timeZone: string;
+}
+
+// ---------------------------------------------------------------------------
+// 상세
+// ---------------------------------------------------------------------------
+
+export type SessionActivityWithRecord = SessionActivityRow & {
+  record: ActivityRecordLike;
+};
+
+export type ReportView = z.output<typeof generationReportViewSchema>;
+export type VerificationView = z.output<typeof verificationReportViewSchema>;
 
 const GRADES: readonly HighGrade[] = ["고1", "고2", "고3"];
 
@@ -83,27 +113,6 @@ export function listItem(row: SessionListRow, latestScore: number | null) {
       terminal === null ? null : { reason: terminal.reason, at: terminal.at },
   };
 }
-
-// ---------------------------------------------------------------------------
-// 진입
-// ---------------------------------------------------------------------------
-
-export type EntryInput = {
-  quota: QuotaSnapshot | null;
-  allowed: boolean;
-  /** 스쿨멘토 기관 거부 사유. 위닝은 넘기지 않는다. */
-  tenantReason?: string | null;
-  /** 남은 횟수가 0 인 기관 한도 사유(month_cap, term_cap). 진입 거부 사유가 없을 때 대신 싣는다. */
-  capReason?: string | null | undefined;
-  activityCount: number;
-  open: SessionListRow | null;
-  growth: GrowthSnapshot | null;
-  now: Date;
-  profile: StudentProfileRow | null;
-  replyResent: number;
-  /** 회원(세션 주인)의 시간대(profiles.time_zone). 학년도와 오래됨 판정의 날짜 기준이다. */
-  timeZone: string;
-};
 
 function profileView(profile: StudentProfileRow) {
   const semester: 1 | 2 | null =
@@ -156,17 +165,6 @@ export function entryBody(input: EntryInput) {
     timeZone: input.timeZone,
   };
 }
-
-// ---------------------------------------------------------------------------
-// 상세
-// ---------------------------------------------------------------------------
-
-export type SessionActivityWithRecord = SessionActivityRow & {
-  record: ActivityRecordLike;
-};
-
-export type ReportView = z.output<typeof generationReportViewSchema>;
-export type VerificationView = z.output<typeof verificationReportViewSchema>;
 
 /** 저장된 행의 jsonb 를 계약 스키마로 읽는다. 모양이 맞지 않으면 ZodError 를 던져 응답으로 내보내지 않는다. */
 function reportView(row: ReportRow, typeOf?: SourceTypeOf): ReportView {

@@ -19,16 +19,16 @@ import {
   filledSteps,
 } from "./reportFormat";
 
-const TITLES = REPORT_COVER_PRESETS.selfevalReport.areas as readonly string[];
-const NOT_APPLICABLE = "해당 없음";
-
-type Props = {
+interface Props {
   payload: ReportPayload;
   /** 계정에서 읽은 이름. 없으면 이름 칸과 바닥글 이름을 그리지 않는다. */
   studentName: string | null;
   /** 설명 칸이 비었을 때 다시 만들기(No.201). */
   onRebuild: () => void;
-};
+}
+
+const TITLES = REPORT_COVER_PRESETS.selfevalReport.areas as readonly string[];
+const NOT_APPLICABLE = "해당 없음";
 
 export default function SelfevalReportDocument({
   payload,

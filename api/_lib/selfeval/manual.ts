@@ -1,15 +1,12 @@
 // 직접 입력 활동(명세 No.26, No.112, §2 13). 학생이 폼으로 쓴 값을 activity_records 행과 11항목 분석으로 바꾼다.
 
+import type { Tables } from "../../../src/types/database.types.js";
 import { normalizeActivityGroup } from "../activityGroup.js";
+import { ANALYSIS_FIELDS } from "./constants.js";
 import { extractNumbers } from "./text.js";
-import {
-  ANALYSIS_FIELDS,
-  type Analysis,
-  type AnalysisField,
-  type HighGrade,
-} from "./types.js";
+import type { Analysis, AnalysisField, HighGrade } from "./types.js";
 
-export type ManualInput = {
+export interface ManualInput {
   activityName: string;
   subjectOrArea: string;
   gradeLabel: HighGrade | null;
@@ -22,7 +19,7 @@ export type ManualInput = {
   role: string;
   limitation: string;
   next: string;
-};
+}
 
 export type ManualValidation =
   | { ok: true }
@@ -31,6 +28,25 @@ export type ManualValidation =
       code: "ACTIVITY_NAME_REQUIRED" | "SUBJECT_REQUIRED";
       message: string;
     };
+
+export type ManualRecordInsert = Pick<
+  Tables<"activity_records">,
+  | "profile_id"
+  | "subject_group"
+  | "subject"
+  | "topic"
+  | "concept"
+  | "method"
+  | "result"
+  | "limitation"
+> & {
+  source_program: "manual";
+  status: "draft";
+  grade_label: HighGrade | null;
+  semester: 1 | 2 | null;
+  numbers: string[];
+  sources: string[];
+};
 
 export function validateManualInput(input: ManualInput): ManualValidation {
   if (input.activityName.trim() === "") {
@@ -52,23 +68,6 @@ export function validateManualInput(input: ManualInput): ManualValidation {
 
 const orNull = (s: string): string | null =>
   s.trim() === "" ? null : s.trim();
-
-export type ManualRecordInsert = {
-  profile_id: string;
-  source_program: "manual";
-  status: "draft";
-  grade_label: HighGrade | null;
-  semester: 1 | 2 | null;
-  subject_group: string | null;
-  subject: string | null;
-  topic: string | null;
-  concept: string | null;
-  method: string | null;
-  result: string | null;
-  limitation: string | null;
-  numbers: string[];
-  sources: string[];
-};
 
 export function manualToRecordInsert(
   input: ManualInput,

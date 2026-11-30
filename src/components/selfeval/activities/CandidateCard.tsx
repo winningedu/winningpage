@@ -12,18 +12,7 @@ import {
 } from "./activitiesLogic";
 import { needsConfirmState, UNLINKED_WARNING } from "./linkMapLogic";
 
-// 활동 후보 카드 한 장(시안 14~29, 명세 No.27~32, 36). 값이 없는 줄은 그리지 않는다.
-//   사용 불가: 흐리게 그리고 이유를 보여 준다. 체크 시도는 막지 않고 부모가 안내를 띄운다(시안 15).
-//   이미 사용: 경고 칩을 붙이고 선택은 허용한다(시안 22, 29).
-//   연계: 칩으로 유형, 단계, 강도를 보인다(명세 No.179, 185). 연계 없는 기록을 고르면 경고와 한 줄 입력(children)을 둔다(No.180).
-
-const ROLE_LABEL: Record<ActivityRole, string> = {
-  core: "핵심",
-  support: "보조",
-};
-const SUMMARY_MAX = 90;
-
-type Props = {
+interface Props {
   row: CandidateRow;
   /** 지금 선택에서 이 활동이 맡는 역할. 선택하지 않았으면 null. */
   activityRole: ActivityRole | null;
@@ -36,7 +25,18 @@ type Props = {
   /** 고른 보조 기록이 핵심과 이어지지 않았다. children 으로 설명 입력을 받는다. */
   unlinked: boolean;
   children?: React.ReactNode;
+}
+
+// 활동 후보 카드 한 장(시안 14~29, 명세 No.27~32, 36). 값이 없는 줄은 그리지 않는다.
+//   사용 불가: 흐리게 그리고 이유를 보여 준다. 체크 시도는 막지 않고 부모가 안내를 띄운다(시안 15).
+//   이미 사용: 경고 칩을 붙이고 선택은 허용한다(시안 22, 29).
+//   연계: 칩으로 유형, 단계, 강도를 보인다(명세 No.179, 185). 연계 없는 기록을 고르면 경고와 한 줄 입력(children)을 둔다(No.180).
+
+const ROLE_LABEL: Record<ActivityRole, string> = {
+  core: "핵심",
+  support: "보조",
 };
+const SUMMARY_MAX = 90;
 
 const CHIP = "rounded-md bg-surface-04 px-2 py-0.5 text-app-caption text-ink";
 

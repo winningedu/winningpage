@@ -2,21 +2,26 @@
 // 저장, 승격, 세션 완료는 DB RPC 가 한 트랜잭션으로 하고, 이 모듈은 사전 조건 판정과
 // 성장설계 회신을 맡는다. 요청 본문은 shared/selfeval/finalize.ts 가 검증한다.
 
+import type { z } from "zod";
+import type {
+  finalizeBody,
+  finalizeResponse,
+} from "../../../../shared/selfeval/finalize.js";
 import type { completePlanItemFromProgram } from "../../growth/plan/complete.js";
 import { type Db, finalizeSession, updateSession } from "../db.js";
-import type { ReportRow, SessionRow } from "../rows.js";
-import type { SimpleOutcome } from "../runModelStep.js";
 import { guardStep } from "../session.js";
-import type { PromotedRecord, VerificationSections } from "../types.js";
+import type {
+  PromotedRecord,
+  ReportRow,
+  SessionRow,
+  SimpleOutcome,
+  VerificationSections,
+} from "../types.js";
 import { detailBody } from "../view.js";
 import { isRecord } from "./shared.js";
 
-export type FinalizeBody = {
-  sessionId: string;
+export type FinalizeBody = Omit<z.output<typeof finalizeBody>, "promoted"> & {
   promoted: PromotedRecord;
-  fulfillsPlanItem: boolean;
-  /** 필수 수정이 남은 채 저장하겠다고 학생이 경고를 확인했는지. */
-  acknowledgeMandatory: boolean;
 };
 
 // ---------------------------------------------------------------------------
@@ -28,6 +33,34 @@ export type FinalizeBlock =
   | "VERIFICATION_MISSING"
   | "VERIFICATION_STALE"
   | "NOT_SUBMITTABLE";
+
+// ---------------------------------------------------------------------------
+// 실행
+// ---------------------------------------------------------------------------
+
+export type ReplyStatus =
+  | { status: "sent" }
+  | { status: "skipped" }
+  | { status: "failed"; code: string };
+
+export type FinalizeResult = Pick<
+  z.output<typeof finalizeResponse>,
+  "activityRecordId" | "finalRevision" | "reply" | "currentStep"
+>;
+
+export interface FinalizeDeps {
+  complete: typeof completePlanItemFromProgram;
+  now: () => string;
+}
+
+type FinalizeRpc =
+  | {
+      ok: true;
+      reason: "completed" | "already_completed";
+      activityRecordId: string;
+      finalRevision: number;
+    }
+  | { ok: false; reason: "not_found" | "not_ready" };
 
 /**
  * 최종 저장 가능 여부. 검증 뒤에 본문이 바뀌었으면(편집 또는 재생성) 점수가 지금 글의 것이
@@ -68,36 +101,6 @@ const BLOCK_MESSAGES: Record<Exclude<FinalizeBlock, "STEP_ORDER">, string> = {
   VERIFICATION_STALE: "검증 뒤에 본문이 바뀌었어요. 다시 검증해 주세요.",
   NOT_SUBMITTABLE: "필수 수정이 남아 있어요. 확인 후 다시 저장해 주세요.",
 };
-
-// ---------------------------------------------------------------------------
-// 실행
-// ---------------------------------------------------------------------------
-
-export type ReplyStatus =
-  | { status: "sent" }
-  | { status: "skipped" }
-  | { status: "failed"; code: string };
-
-export type FinalizeResult = {
-  activityRecordId: string;
-  finalRevision: number;
-  reply: ReplyStatus;
-  currentStep: 6;
-};
-
-export type FinalizeDeps = {
-  complete: typeof completePlanItemFromProgram;
-  now: () => string;
-};
-
-type FinalizeRpc =
-  | {
-      ok: true;
-      reason: "completed" | "already_completed";
-      activityRecordId: string;
-      finalRevision: number;
-    }
-  | { ok: false; reason: "not_found" | "not_ready" };
 
 /** 최종 저장 RPC 결과를 정규화한다. 모르는 모양이면 던진다. */
 function interpretFinalize(raw: unknown): FinalizeRpc {

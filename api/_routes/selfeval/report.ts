@@ -40,12 +40,9 @@ import {
   loadSession,
 } from "../../_lib/selfeval/db.js";
 import { loadReportInput } from "../../_lib/selfeval/report/load.js";
-import {
-  runReport,
-  type StoredReport,
-} from "../../_lib/selfeval/report/run.js";
+import { runReport } from "../../_lib/selfeval/report/run.js";
 import { createReportStore } from "../../_lib/selfeval/report/store.js";
-import type { SessionRow } from "../../_lib/selfeval/rows.js";
+import type { SessionRow, StoredReport } from "../../_lib/selfeval/types.js";
 
 const guard = user({
   unhandledMessage: "자기평가서 리포트 처리에 실패했습니다.",

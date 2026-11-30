@@ -16,9 +16,6 @@
     "sharedTypeOutsideTypesFile": 2,
     "objectTypeAlias": 1
   },
-  "api/_lib/admin-sections/sectionTestKit.ts": {
-    "singleUseExportedType": 1
-  },
   "api/_lib/admin-uploads/storageTestKit.ts": {
     "lateTypeDecl": 1,
     "objectTypeAlias": 1
@@ -27,8 +24,7 @@
     "lateTypeDecl": 2
   },
   "api/_lib/adminAuth.ts": {
-    "lateTypeDecl": 2,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 2
   },
   "api/_lib/adminPermission.ts": {
     "lateTypeDecl": 3,
@@ -42,8 +38,7 @@
     "handContractType": 3,
     "lateTypeDecl": 4,
     "objectTypeAlias": 9,
-    "longInlineObjectType": 1,
-    "singleUseExportedType": 6
+    "longInlineObjectType": 1
   },
   "api/_lib/ai/telemetry/ops/calls.ts": {
     "objectTypeAlias": 1
@@ -70,8 +65,7 @@
   "api/_lib/ai/telemetry/trace.ts": {
     "lateTypeDecl": 2,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 8,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 8
   },
   "api/_lib/auth/login.ts": {
     "lateTypeDecl": 4,
@@ -89,13 +83,11 @@
     "lateTypeDecl": 26,
     "sharedTypeOutsideTypesFile": 6,
     "longInlineObjectType": 1,
-    "crossDomainTypesImport": 1,
-    "singleUseExportedType": 11
+    "crossDomainTypesImport": 1
   },
   "api/_lib/console/coachingData.ts": {
     "lateTypeDecl": 3,
-    "longInlineObjectType": 3,
-    "singleUseExportedType": 2
+    "longInlineObjectType": 3
   },
   "api/_lib/console/coachingText.ts": {
     "lateTypeDecl": 4
@@ -104,18 +96,15 @@
     "handContractType": 1,
     "lateTypeDecl": 1,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "api/_lib/console/diagnosisDetail.ts": {
     "lateTypeDecl": 2,
-    "crossDomainTypesImport": 1,
-    "singleUseExportedType": 1
+    "crossDomainTypesImport": 1
   },
   "api/_lib/console/diagnosisStatus.ts": {
     "lateTypeDecl": 1,
-    "crossDomainTypesImport": 1,
-    "singleUseExportedType": 1
+    "crossDomainTypesImport": 1
   },
   "api/_lib/console/diagnosisV3TestKit.ts": {
     "lateTypeDecl": 1,
@@ -127,8 +116,7 @@
   "api/_lib/console/directory.ts": {
     "handContractType": 1,
     "lateTypeDecl": 3,
-    "longInlineObjectType": 1,
-    "singleUseExportedType": 2
+    "longInlineObjectType": 1
   },
   "api/_lib/console/enrollmentErrors.ts": {
     "lateTypeDecl": 2
@@ -139,8 +127,7 @@
   },
   "api/_lib/console/goalStatus.ts": {
     "handContractType": 2,
-    "lateTypeDecl": 4,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 4
   },
   "api/_lib/console/growthStatus.ts": {
     "longInlineObjectType": 1
@@ -153,15 +140,11 @@
     "handContractType": 1,
     "lateTypeDecl": 2
   },
-  "api/_lib/console/reportView.ts": {
-    "singleUseExportedType": 1
-  },
   "api/_lib/console/rolloverPreview.ts": {
     "handContractType": 3,
     "lateTypeDecl": 12,
     "localTypeDecl": 1,
-    "longInlineObjectType": 2,
-    "singleUseExportedType": 1
+    "longInlineObjectType": 2
   },
   "api/_lib/console/rosterPending.ts": {
     "longInlineObjectType": 1
@@ -193,8 +176,7 @@
   "api/_lib/console/teacherAccounts.ts": {
     "handContractType": 2,
     "lateTypeDecl": 6,
-    "longInlineObjectType": 1,
-    "singleUseExportedType": 1
+    "longInlineObjectType": 1
   },
   "api/_lib/console/teacherDirectory.ts": {
     "handContractType": 2,
@@ -220,8 +202,7 @@
   "api/_lib/goal/advice.ts": {
     "handContractType": 2,
     "lateTypeDecl": 9,
-    "objectTypeAlias": 7,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 7
   },
   "api/_lib/goal/cutBackfill.ts": {
     "handContractType": 1,
@@ -248,37 +229,31 @@
   },
   "api/_lib/goal/reportNotify.ts": {
     "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "api/_lib/goal/reportResendPolicy.ts": {
-    "lateTypeDecl": 1,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 1
   },
   "api/_lib/goal/reportSend.ts": {
     "handContractType": 1,
     "lateTypeDecl": 4,
     "objectTypeAlias": 7,
-    "longInlineObjectType": 1,
-    "singleUseExportedType": 4
+    "longInlineObjectType": 1
   },
   "api/_lib/growth/axes.ts": {
     "lateTypeDecl": 4,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 4,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 4
   },
   "api/_lib/growth/consistency.ts": {
     "handContractType": 1,
     "lateTypeDecl": 6,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 4,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 4
   },
   "api/_lib/growth/gradeCurve.ts": {
     "lateTypeDecl": 2,
-    "objectTypeAlias": 4,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 4
   },
   "api/_lib/growth/gradeSystem.ts": {
     "handContractType": 1,
@@ -291,27 +266,23 @@
     "handContractType": 2,
     "lateTypeDecl": 7,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 3,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 3
   },
   "api/_lib/growth/intake/collectDb.ts": {
     "lateTypeDecl": 1,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "api/_lib/growth/intake/collectSummary.ts": {
     "handContractType": 3,
     "lateTypeDecl": 7,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 5,
-    "singleUseExportedType": 3
+    "objectTypeAlias": 5
   },
   "api/_lib/growth/intake/extractOutcome.ts": {
     "handContractType": 1,
     "lateTypeDecl": 2,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 2
   },
   "api/_lib/growth/intake/extractRunner.ts": {
     "lateTypeDecl": 1
@@ -319,8 +290,7 @@
   "api/_lib/growth/intake/extraction.ts": {
     "handContractType": 1,
     "lateTypeDecl": 9,
-    "sharedTypeOutsideTypesFile": 1,
-    "singleUseExportedType": 3
+    "sharedTypeOutsideTypesFile": 1
   },
   "api/_lib/growth/intake/reportSession.ts": {
     "handContractType": 1,
@@ -330,14 +300,12 @@
   },
   "api/_lib/growth/intake/survey.ts": {
     "lateTypeDecl": 1,
-    "sharedTypeOutsideTypesFile": 1,
-    "singleUseExportedType": 1
+    "sharedTypeOutsideTypesFile": 1
   },
   "api/_lib/growth/intake/surveyBootstrap.ts": {
     "handContractType": 2,
     "lateTypeDecl": 7,
-    "objectTypeAlias": 5,
-    "singleUseExportedType": 3
+    "objectTypeAlias": 5
   },
   "api/_lib/growth/linkagePhrases.ts": {
     "handContractType": 1,
@@ -346,21 +314,18 @@
   "api/_lib/growth/ops/grant.ts": {
     "handContractType": 2,
     "lateTypeDecl": 2,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 2
   },
   "api/_lib/growth/ops/list.ts": {
     "handContractType": 2,
     "lateTypeDecl": 6,
     "sharedTypeOutsideTypesFile": 2,
-    "objectTypeAlias": 4,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 4
   },
   "api/_lib/growth/ops/recover.ts": {
     "handContractType": 1,
     "lateTypeDecl": 2,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 2
   },
   "api/_lib/growth/plan/complete.ts": {
     "sharedTypeOutsideTypesFile": 2,
@@ -376,7 +341,7 @@
   "api/_lib/growth/plan/types.ts": {
     "handContractType": 3,
     "objectTypeAlias": 5,
-    "singleUseExportedType": 4
+    "singleUseExportedType": 3
   },
   "api/_lib/growth/plan/view.ts": {
     "lateTypeDecl": 1,
@@ -385,12 +350,10 @@
   },
   "api/_lib/growth/prefill.ts": {
     "lateTypeDecl": 3,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 2
   },
   "api/_lib/growth/projection.ts": {
-    "objectTypeAlias": 5,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 5
   },
   "api/_lib/growth/report/admissionCut.ts": {
     "lateTypeDecl": 1,
@@ -414,13 +377,11 @@
   "api/_lib/growth/report/context.ts": {
     "handContractType": 4,
     "lateTypeDecl": 7,
-    "objectTypeAlias": 6,
-    "singleUseExportedType": 5
+    "objectTypeAlias": 6
   },
   "api/_lib/growth/report/evidenceAlias.ts": {
     "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "api/_lib/growth/report/notify.ts": {
     "longInlineObjectType": 1
@@ -428,30 +389,25 @@
   "api/_lib/growth/report/prompts.ts": {
     "lateTypeDecl": 6,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 3,
-    "singleUseExportedType": 5
+    "objectTypeAlias": 3
   },
   "api/_lib/growth/report/reportBody.ts": {
     "handContractType": 3,
     "lateTypeDecl": 9,
-    "objectTypeAlias": 6,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 6
   },
   "api/_lib/growth/report/reportDb.ts": {
     "lateTypeDecl": 2,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "api/_lib/growth/report/resume.ts": {
     "handContractType": 2,
     "lateTypeDecl": 3,
-    "objectTypeAlias": 3,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 3
   },
   "api/_lib/growth/report/runStep.ts": {
     "lateTypeDecl": 3,
-    "objectTypeAlias": 5,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 5
   },
   "api/_lib/growth/report/stepState.ts": {
     "longInlineObjectType": 1
@@ -459,21 +415,18 @@
   "api/_lib/growth/report/types.ts": {
     "lateTypeDecl": 13,
     "objectTypeAlias": 11,
-    "runtimeInTypesFile": 4,
-    "singleUseExportedType": 3
+    "runtimeInTypesFile": 4
   },
   "api/_lib/growth/report/view.ts": {
     "handContractType": 2,
     "lateTypeDecl": 2,
     "objectTypeAlias": 4,
-    "longInlineObjectType": 3,
-    "singleUseExportedType": 4
+    "longInlineObjectType": 3
   },
   "api/_lib/growth/sections.ts": {
     "handContractType": 1,
     "lateTypeDecl": 9,
-    "sharedTypeOutsideTypesFile": 2,
-    "singleUseExportedType": 2
+    "sharedTypeOutsideTypesFile": 2
   },
   "api/_lib/growth/session.ts": {
     "lateTypeDecl": 1,
@@ -488,27 +441,23 @@
   "api/_lib/growth/tracks.ts": {
     "lateTypeDecl": 4,
     "sharedTypeOutsideTypesFile": 2,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 2
   },
   "api/_lib/growth/validation.ts": {
     "handContractType": 1,
     "lateTypeDecl": 6,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 5,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 5
   },
   "api/_lib/handler.ts": {
     "lateTypeDecl": 3
   },
   "api/_lib/hono/admin.ts": {
-    "lateTypeDecl": 3,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 3
   },
   "api/_lib/hono/factory.ts": {
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 4,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 4
   },
   "api/_lib/hq-dashboard/overview.ts": {
     "handContractType": 2,
@@ -532,15 +481,13 @@
   },
   "api/_lib/inquiry/constants.ts": {
     "lateTypeDecl": 5,
-    "objectTypeAlias": 5,
-    "singleUseExportedType": 4
+    "objectTypeAlias": 5
   },
   "api/_lib/inquiry/db.ts": {
     "handContractType": 1,
     "lateTypeDecl": 1,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "api/_lib/inquiry/designFlow.ts": {
     "handContractType": 1,
@@ -551,8 +498,7 @@
   "api/_lib/inquiry/evaluateFlow.ts": {
     "lateTypeDecl": 3,
     "objectTypeAlias": 2,
-    "longInlineObjectType": 3,
-    "singleUseExportedType": 2
+    "longInlineObjectType": 3
   },
   "api/_lib/inquiry/extract.ts": {
     "lateTypeDecl": 1
@@ -573,8 +519,7 @@
   "api/_lib/inquiry/generateDb.ts": {
     "handContractType": 2,
     "lateTypeDecl": 1,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 2
   },
   "api/_lib/inquiry/growthHandoff.ts": {
     "handContractType": 2,
@@ -591,27 +536,23 @@
     "handContractType": 2,
     "lateTypeDecl": 6,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 4,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 4
   },
   "api/_lib/inquiry/ops/recover.ts": {
     "handContractType": 3,
     "lateTypeDecl": 4,
-    "objectTypeAlias": 3,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 3
   },
   "api/_lib/inquiry/prompts.ts": {
     "lateTypeDecl": 1,
     "objectTypeAlias": 1,
-    "longInlineObjectType": 3,
-    "singleUseExportedType": 1
+    "longInlineObjectType": 3
   },
   "api/_lib/inquiry/recommendFlow.ts": {
     "handContractType": 1,
     "lateTypeDecl": 3,
     "objectTypeAlias": 2,
-    "longInlineObjectType": 1,
-    "singleUseExportedType": 1
+    "longInlineObjectType": 1
   },
   "api/_lib/inquiry/reply.ts": {
     "objectTypeAlias": 1
@@ -623,39 +564,34 @@
   },
   "api/_lib/inquiry/scoring.ts": {
     "objectTypeAlias": 2,
-    "longInlineObjectType": 1,
-    "singleUseExportedType": 2
+    "longInlineObjectType": 1
   },
   "api/_lib/inquiry/session.ts": {
     "lateTypeDecl": 5,
     "sharedTypeOutsideTypesFile": 1,
     "objectTypeAlias": 2,
-    "longInlineObjectType": 2,
-    "singleUseExportedType": 2
+    "longInlineObjectType": 2
   },
   "api/_lib/inquiry/submission.ts": {
-    "lateTypeDecl": 1,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 1
   },
   "api/_lib/inquiry/types.ts": {
     "handContractType": 4,
     "lateTypeDecl": 37,
     "objectTypeAlias": 17,
     "runtimeInTypesFile": 2,
-    "singleUseExportedType": 6
+    "singleUseExportedType": 2
   },
   "api/_lib/inquiry/validation.ts": {
     "lateTypeDecl": 7,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 2
   },
   "api/_lib/inquiry/views.ts": {
     "handContractType": 10,
     "lateTypeDecl": 14,
     "sharedTypeOutsideTypesFile": 7,
     "objectTypeAlias": 14,
-    "longInlineObjectType": 2,
-    "singleUseExportedType": 6
+    "longInlineObjectType": 2
   },
   "api/_lib/knowledge/dedupe.ts": {
     "lateTypeDecl": 2,
@@ -665,8 +601,7 @@
     "handContractType": 2,
     "lateTypeDecl": 8,
     "objectTypeAlias": 4,
-    "longInlineObjectType": 1,
-    "singleUseExportedType": 7
+    "longInlineObjectType": 1
   },
   "api/_lib/knowledge/eval/runner.ts": {
     "lateTypeDecl": 4,
@@ -699,8 +634,7 @@
     "lateTypeDecl": 1
   },
   "api/_lib/pdf/report.ts": {
-    "lateTypeDecl": 4,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 4
   },
   "api/_lib/performance/embeddings.ts": {
     "lateTypeDecl": 1,
@@ -719,8 +653,7 @@
     "handContractType": 3,
     "lateTypeDecl": 4,
     "objectTypeAlias": 5,
-    "longInlineObjectType": 7,
-    "singleUseExportedType": 1
+    "longInlineObjectType": 7
   },
   "api/_lib/performance/knowledgeKeywords.ts": {
     "longInlineObjectType": 1
@@ -749,250 +682,16 @@
   "api/_lib/programAccess.ts": {
     "handContractType": 2,
     "lateTypeDecl": 6,
-    "objectTypeAlias": 5,
-    "singleUseExportedType": 3
+    "objectTypeAlias": 5
   },
   "api/_lib/qaAccount.ts": {
     "lateTypeDecl": 1
   },
-  "api/_lib/selfeval/db.ts": {
-    "lateTypeDecl": 2,
-    "longInlineObjectType": 3
-  },
-  "api/_lib/selfeval/dictionaries.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "api/_lib/selfeval/editLink.ts": {
-    "lateTypeDecl": 1
-  },
-  "api/_lib/selfeval/evidence.ts": {
-    "lateTypeDecl": 5,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 4,
-    "singleUseExportedType": 3
-  },
-  "api/_lib/selfeval/evidenceDb.ts": {
-    "handContractType": 3,
-    "objectTypeAlias": 4
-  },
-  "api/_lib/selfeval/evidenceSources.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 4,
-    "singleUseExportedType": 3
-  },
-  "api/_lib/selfeval/fit.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
-  },
-  "api/_lib/selfeval/format.ts": {
-    "objectTypeAlias": 1
-  },
-  "api/_lib/selfeval/growth.ts": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 3,
-    "longInlineObjectType": 1,
-    "singleUseExportedType": 2
-  },
-  "api/_lib/selfeval/link.ts": {
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 2
-  },
-  "api/_lib/selfeval/linkEdit.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 3
-  },
-  "api/_lib/selfeval/linkGraph.ts": {
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
-  },
-  "api/_lib/selfeval/linkPrompt.ts": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 1
-  },
-  "api/_lib/selfeval/linkSelect.ts": {
-    "objectTypeAlias": 2
-  },
-  "api/_lib/selfeval/linkWrite.ts": {
-    "lateTypeDecl": 3,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 4,
-    "singleUseExportedType": 2
-  },
-  "api/_lib/selfeval/manual.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 2
-  },
-  "api/_lib/selfeval/manualLogs.ts": {
-    "lateTypeDecl": 8,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 1
-  },
-  "api/_lib/selfeval/manualLogsRun.ts": {
-    "handContractType": 3,
-    "lateTypeDecl": 8,
-    "objectTypeAlias": 6,
-    "singleUseExportedType": 2
-  },
-  "api/_lib/selfeval/memoBelongs.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
   "api/_lib/selfeval/ops/list.ts": {
-    "handContractType": 4,
-    "lateTypeDecl": 5,
-    "objectTypeAlias": 5,
-    "singleUseExportedType": 3
+    "handContractType": 4
   },
   "api/_lib/selfeval/ops/recover.ts": {
-    "handContractType": 2,
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 2
-  },
-  "api/_lib/selfeval/pick.ts": {
-    "lateTypeDecl": 1,
-    "longInlineObjectType": 2,
-    "singleUseExportedType": 1
-  },
-  "api/_lib/selfeval/pickList.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "longInlineObjectType": 1,
-    "singleUseExportedType": 1
-  },
-  "api/_lib/selfeval/prompts.ts": {
-    "lateTypeDecl": 3,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 4,
-    "singleUseExportedType": 2
-  },
-  "api/_lib/selfeval/reply.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "api/_lib/selfeval/report/body.ts": {
-    "handContractType": 1,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 3
-  },
-  "api/_lib/selfeval/report/build.ts": {
-    "handContractType": 1,
-    "objectTypeAlias": 1
-  },
-  "api/_lib/selfeval/report/ch02.ts": {
-    "handContractType": 1,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 1
-  },
-  "api/_lib/selfeval/report/ch05.ts": {
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
-  },
-  "api/_lib/selfeval/report/compose.ts": {
-    "lateTypeDecl": 1,
-    "longInlineObjectType": 1
-  },
-  "api/_lib/selfeval/report/factCheck.ts": {
-    "lateTypeDecl": 1
-  },
-  "api/_lib/selfeval/report/inputs.ts": {
-    "sharedTypeOutsideTypesFile": 5,
-    "objectTypeAlias": 6,
-    "singleUseExportedType": 3
-  },
-  "api/_lib/selfeval/report/needs.ts": {
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1
-  },
-  "api/_lib/selfeval/report/rows.ts": {
-    "handContractType": 2,
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 2
-  },
-  "api/_lib/selfeval/report/run.ts": {
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 4,
-    "singleUseExportedType": 2
-  },
-  "api/_lib/selfeval/report/stages.ts": {
-    "longInlineObjectType": 1
-  },
-  "api/_lib/selfeval/report/store.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "api/_lib/selfeval/rows.ts": {
-    "handContractType": 6,
-    "lateTypeDecl": 7,
-    "sharedTypeOutsideTypesFile": 5,
-    "objectTypeAlias": 6,
-    "singleUseExportedType": 2
-  },
-  "api/_lib/selfeval/runModelStep.ts": {
-    "lateTypeDecl": 8,
-    "sharedTypeOutsideTypesFile": 4,
-    "objectTypeAlias": 3
-  },
-  "api/_lib/selfeval/scoring.ts": {
-    "longInlineObjectType": 2
-  },
-  "api/_lib/selfeval/session.ts": {
-    "lateTypeDecl": 3,
-    "longInlineObjectType": 1,
-    "singleUseExportedType": 1
-  },
-  "api/_lib/selfeval/sessionBody.ts": {
-    "lateTypeDecl": 2
-  },
-  "api/_lib/selfeval/steps/analyze.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "api/_lib/selfeval/steps/finalize.ts": {
-    "handContractType": 2,
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 3
-  },
-  "api/_lib/selfeval/steps/link.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 1
-  },
-  "api/_lib/selfeval/steps/verify.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "api/_lib/selfeval/steps/write.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "api/_lib/selfeval/types.ts": {
-    "handContractType": 3,
-    "lateTypeDecl": 52,
-    "objectTypeAlias": 18,
-    "runtimeInTypesFile": 26,
-    "crossDomainTypesImport": 1
-  },
-  "api/_lib/selfeval/validation.ts": {
-    "lateTypeDecl": 5,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1
-  },
-  "api/_lib/selfeval/view.ts": {
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 1
+    "handContractType": 2
   },
   "api/_lib/service-credit/adjust.ts": {
     "handContractType": 2,
@@ -1463,35 +1162,6 @@
   "shared/selfeval-session/contract.ts": {
     "lateTypeDecl": 3
   },
-  "shared/selfeval/analyze.ts": {
-    "lateTypeDecl": 1
-  },
-  "shared/selfeval/contract.ts": {
-    "lateTypeDecl": 1
-  },
-  "shared/selfeval/finalize.ts": {
-    "lateTypeDecl": 1
-  },
-  "shared/selfeval/manual-logs.ts": {
-    "lateTypeDecl": 5
-  },
-  "shared/selfeval/pick.ts": {
-    "lateTypeDecl": 2
-  },
-  "shared/selfeval/report.ts": {
-    "lateTypeDecl": 1
-  },
-  "shared/selfeval/session.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 1
-  },
-  "shared/selfeval/verify.ts": {
-    "lateTypeDecl": 1
-  },
-  "shared/selfeval/write.ts": {
-    "lateTypeDecl": 1
-  },
   "shared/send-message/contract.ts": {
     "lateTypeDecl": 3
   },
@@ -1560,8 +1230,7 @@
   },
   "src/components/admission/AdmissionCaseCard.tsx": {
     "lateTypeDecl": 2,
-    "objectTypeAlias": 3,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 3
   },
   "src/components/admission/AdmissionSurface.tsx": {
     "objectTypeAlias": 1
@@ -1570,8 +1239,7 @@
     "lateTypeDecl": 1
   },
   "src/components/admission/admissionLayout.ts": {
-    "lateTypeDecl": 1,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 1
   },
   "src/components/admission/blocks/EmptyBoxView.tsx": {
     "objectTypeAlias": 1
@@ -1606,8 +1274,7 @@
     "objectTypeAlias": 1
   },
   "src/components/admission/editor/AdmissionBlockEditor.tsx": {
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/components/admission/editor/AdmissionMetaEditModal.tsx": {
     "longInlineObjectType": 1
@@ -1682,12 +1349,10 @@
     "longInlineObjectType": 1
   },
   "src/components/admission/table/AdmissionTable.tsx": {
-    "longInlineObjectType": 1,
-    "singleUseExportedType": 2
+    "longInlineObjectType": 1
   },
   "src/components/admission/table/tableModel.ts": {
-    "sharedTypeOutsideTypesFile": 2,
-    "singleUseExportedType": 1
+    "sharedTypeOutsideTypesFile": 2
   },
   "src/components/auth/AgreementList.tsx": {
     "objectTypeAlias": 2
@@ -1791,8 +1456,7 @@
   },
   "src/components/editor/BlockEditor.tsx": {
     "lateTypeDecl": 4,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 2
   },
   "src/components/editor/ColumnPreviewModal.tsx": {
     "objectTypeAlias": 1
@@ -1811,8 +1475,7 @@
   "src/components/enrollment/api.ts": {
     "handContractType": 4,
     "lateTypeDecl": 6,
-    "untypedApiParse": 1,
-    "singleUseExportedType": 3
+    "untypedApiParse": 1
   },
   "src/components/enrollment/useMyEnrollment.ts": {
     "lateTypeDecl": 1,
@@ -2011,8 +1674,7 @@
   },
   "src/components/goal/plan/EffortWorkbookRow.tsx": {
     "lateTypeDecl": 3,
-    "objectTypeAlias": 4,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 4
   },
   "src/components/goal/plan/ScheduleListCard.tsx": {
     "objectTypeAlias": 2
@@ -2161,45 +1823,38 @@
   "src/components/growth/collect/UploadDialog.tsx": {
     "lateTypeDecl": 1,
     "objectTypeAlias": 1,
-    "longInlineObjectType": 2,
-    "singleUseExportedType": 1
+    "longInlineObjectType": 2
   },
   "src/components/growth/collect/collectLogic.ts": {
     "lateTypeDecl": 5,
     "objectTypeAlias": 2,
-    "longInlineObjectType": 2,
-    "singleUseExportedType": 2
+    "longInlineObjectType": 2
   },
   "src/components/growth/collect/manualActivity.ts": {
     "lateTypeDecl": 4,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 2
   },
   "src/components/growth/collect/uploadFlow.ts": {
     "lateTypeDecl": 4,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 1
   },
   "src/components/growth/collect/useCollectSummary.ts": {
     "lateTypeDecl": 2,
     "objectTypeAlias": 1
   },
   "src/components/growth/deriveGrowthSteps.ts": {
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 4
+    "objectTypeAlias": 2
   },
   "src/components/growth/generate/generateView.ts": {
     "lateTypeDecl": 3,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 1
   },
   "src/components/growth/generate/generationEngine.ts": {
     "sharedTypeOutsideTypesFile": 1,
     "objectTypeAlias": 2,
-    "longInlineObjectType": 1,
-    "singleUseExportedType": 1
+    "longInlineObjectType": 1
   },
   "src/components/growth/parent/parentPlanLogic.ts": {
     "objectTypeAlias": 1
@@ -2226,8 +1881,7 @@
   },
   "src/components/growth/report/sectionBody.ts": {
     "handContractType": 1,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 2
   },
   "src/components/growth/reports/reportsLogic.ts": {
     "lateTypeDecl": 1,
@@ -2258,8 +1912,7 @@
     "handContractType": 1,
     "lateTypeDecl": 7,
     "sharedTypeOutsideTypesFile": 2,
-    "objectTypeAlias": 3,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 3
   },
   "src/components/growth/survey/DepartmentField.tsx": {
     "objectTypeAlias": 1
@@ -2293,8 +1946,7 @@
   },
   "src/components/growth/survey/surveySearch.ts": {
     "lateTypeDecl": 2,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/components/growth/survey/surveyState.ts": {
     "lateTypeDecl": 6,
@@ -2319,8 +1971,7 @@
     "objectTypeAlias": 1
   },
   "src/components/inquiry/deriveInquirySteps.ts": {
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 3
+    "objectTypeAlias": 2
   },
   "src/components/inquiry/design/DesignBody.tsx": {
     "objectTypeAlias": 1,
@@ -2336,8 +1987,7 @@
   },
   "src/components/inquiry/evaluate/evaluateLogic.ts": {
     "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/components/inquiry/finalize/FieldsForm.tsx": {
     "lateTypeDecl": 1,
@@ -2347,8 +1997,7 @@
   "src/components/inquiry/finalize/finalizeLogic.ts": {
     "lateTypeDecl": 2,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 1
   },
   "src/components/inquiry/info/BasicInfoCard.tsx": {
     "lateTypeDecl": 1,
@@ -2392,12 +2041,10 @@
   },
   "src/components/inquiry/reports/reportsLogic.ts": {
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/components/inquiry/stepGuards.ts": {
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 2
   },
   "src/components/inquiry/topics/GeneratingCard.tsx": {
     "lateTypeDecl": 1,
@@ -2432,8 +2079,7 @@
     "objectTypeAlias": 1
   },
   "src/components/inquiry/write/writeLogic.ts": {
-    "lateTypeDecl": 3,
-    "singleUseExportedType": 2
+    "lateTypeDecl": 3
   },
   "src/components/landing/AcceptanceSection.tsx": {
     "lateTypeDecl": 3,
@@ -2473,13 +2119,11 @@
     "objectTypeAlias": 1
   },
   "src/components/landing/services/ServiceCard.tsx": {
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/components/landing/useHomeSectionCopy.ts": {
     "lateTypeDecl": 1,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 2
   },
   "src/components/mentorApply/BenefitSection.tsx": {
     "lateTypeDecl": 1,
@@ -2557,8 +2201,7 @@
     "objectTypeAlias": 1
   },
   "src/components/myMenuItems.ts": {
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/components/mypage/ChangeEmailModal.tsx": {
     "lateTypeDecl": 1,
@@ -2688,8 +2331,7 @@
   },
   "src/components/mypage/paymentRows.ts": {
     "lateTypeDecl": 2,
-    "objectTypeAlias": 5,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 5
   },
   "src/components/performance/PerformanceSidebar.tsx": {
     "lateTypeDecl": 1,
@@ -2703,8 +2345,7 @@
   },
   "src/components/performance/chat/ChatTimeline.tsx": {
     "handContractType": 1,
-    "objectTypeAlias": 3,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 3
   },
   "src/components/performance/chat/InlineCard.tsx": {
     "objectTypeAlias": 1
@@ -2775,8 +2416,7 @@
   },
   "src/components/performance/step4/DesignReportModal.tsx": {
     "lateTypeDecl": 3,
-    "objectTypeAlias": 3,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 3
   },
   "src/components/performance/step5/CharCounter.tsx": {
     "objectTypeAlias": 1
@@ -2793,8 +2433,7 @@
   "src/components/performance/step5/SubmissionForm.tsx": {
     "lateTypeDecl": 4,
     "objectTypeAlias": 3,
-    "longInlineObjectType": 1,
-    "singleUseExportedType": 2
+    "longInlineObjectType": 1
   },
   "src/components/performance/step5/useDebouncedAutosave.ts": {
     "lateTypeDecl": 1,
@@ -2873,8 +2512,7 @@
     "objectTypeAlias": 2
   },
   "src/components/premium/premiumStaticData.ts": {
-    "objectTypeAlias": 4,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 4
   },
   "src/components/premiumBook/BookViewer.tsx": {
     "lateTypeDecl": 3,
@@ -2884,21 +2522,18 @@
   "src/components/premiumBook/bookPairing.ts": {
     "lateTypeDecl": 5,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 4,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 4
   },
   "src/components/pricing/ServiceCatalog.tsx": {
     "lateTypeDecl": 2,
     "objectTypeAlias": 1
   },
   "src/components/renewal/report/AdmissionSection.tsx": {
-    "objectTypeAlias": 3,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 3
   },
   "src/components/renewal/report/DiagnosisReportView.tsx": {
     "lateTypeDecl": 2,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/components/renewal/report/DimensionBarChart.tsx": {
     "objectTypeAlias": 2
@@ -3072,8 +2707,7 @@
   },
   "src/components/renewal/survey/GradeInputGrid.tsx": {
     "lateTypeDecl": 4,
-    "objectTypeAlias": 4,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 4
   },
   "src/components/renewal/survey/LikertMatrix.tsx": {
     "objectTypeAlias": 2
@@ -3105,162 +2739,7 @@
     "objectTypeAlias": 2
   },
   "src/components/report/coverPresets.ts": {
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
-  },
-  "src/components/selfeval/DiscardConfirmModal.tsx": {
     "objectTypeAlias": 1
-  },
-  "src/components/selfeval/GrowthDirectionBanner.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/selfeval/SelfevalShellContext.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/selfeval/SelfevalSidebar.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/selfeval/SessionDetailGate.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/selfeval/activities/CandidateCard.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/selfeval/activities/LinkMap.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/selfeval/activities/LinkNoteForm.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/selfeval/activities/ManualEntryCard.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/selfeval/activities/ManualLogsCard.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/components/selfeval/activities/SourceFilterCard.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/selfeval/activities/activitiesLogic.ts": {
-    "lateTypeDecl": 2,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 2
-  },
-  "src/components/selfeval/activities/linkMapLogic.ts": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 3
-  },
-  "src/components/selfeval/activities/manualForm.ts": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 2
-  },
-  "src/components/selfeval/activities/manualLogsLogic.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/selfeval/analysis/AnalysisTable.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/selfeval/analysis/analysisLogic.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/selfeval/archive/archiveLogic.ts": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
-  },
-  "src/components/selfeval/basics/BasicsFields.tsx": {
-    "longInlineObjectType": 2
-  },
-  "src/components/selfeval/basics/BasicsForm.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "longInlineObjectType": 1
-  },
-  "src/components/selfeval/basics/basicsLogic.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 4,
-    "sharedTypeOutsideTypesFile": 2,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 2
-  },
-  "src/components/selfeval/deriveSelfevalSteps.ts": {
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 3
-  },
-  "src/components/selfeval/report/ReportChapterFrame.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/selfeval/report/SelfevalReportDocument.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/selfeval/report/useSelfevalReport.ts": {
-    "lateTypeDecl": 1
-  },
-  "src/components/selfeval/result/EvidenceRepicker.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/selfeval/result/ReportText.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/selfeval/result/SidePanels.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 2
-  },
-  "src/components/selfeval/result/StepFlowNotice.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/selfeval/result/generationFlow.ts": {
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 2
-  },
-  "src/components/selfeval/result/resultLogic.ts": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 3,
-    "singleUseExportedType": 2
-  },
-  "src/components/selfeval/result/useStepFlow.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/selfeval/selfevalPaths.ts": {
-    "lateTypeDecl": 1,
-    "singleUseExportedType": 1
-  },
-  "src/components/selfeval/start/StartStats.tsx": {
-    "objectTypeAlias": 1,
-    "longInlineObjectType": 1
-  },
-  "src/components/selfeval/start/StudentSummaryCard.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/selfeval/verify/PromoteModal.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/selfeval/verify/VerifySide.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/components/selfeval/verify/promoteDraft.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
-  },
-  "src/components/selfeval/verify/verifyLogic.ts": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 3,
-    "singleUseExportedType": 1
   },
   "src/components/service-start/GuestStartNotice.tsx": {
     "objectTypeAlias": 1
@@ -3322,53 +2801,40 @@
     "sharedTypeOutsideTypesFile": 1
   },
   "src/config/sites.ts": {
-    "sharedTypeOutsideTypesFile": 1,
-    "singleUseExportedType": 2
+    "sharedTypeOutsideTypesFile": 1
   },
   "src/context/GoalOnboardingContext.tsx": {
     "lateTypeDecl": 14,
-    "sharedTypeOutsideTypesFile": 2,
-    "singleUseExportedType": 5
+    "sharedTypeOutsideTypesFile": 2
   },
   "src/context/PerformanceShellContext.tsx": {
     "lateTypeDecl": 1
   },
   "src/context/SignupContext.tsx": {
-    "lateTypeDecl": 8,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 8
   },
   "src/context/ToastContext.tsx": {
     "longInlineObjectType": 1
   },
   "src/data/diagnosisSurveyV3.ts": {
     "lateTypeDecl": 4,
-    "objectTypeAlias": 3,
-    "singleUseExportedType": 2
-  },
-  "src/hooks/useAdmissionCascade.ts": {
-    "singleUseExportedType": 1
+    "objectTypeAlias": 3
   },
   "src/hooks/useFooterOperatorImage.ts": {
     "objectTypeAlias": 2
   },
   "src/hooks/useHomeMentors.ts": {
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 2
   },
   "src/hooks/useNavGroups.ts": {
     "longInlineObjectType": 1
   },
   "src/hooks/usePaymentConfirmation.ts": {
-    "sharedTypeOutsideTypesFile": 4,
-    "singleUseExportedType": 1
+    "sharedTypeOutsideTypesFile": 4
   },
   "src/lib/adminAccessLog.ts": {
     "lateTypeDecl": 2,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 1
-  },
-  "src/lib/adminPermissions.ts": {
-    "singleUseExportedType": 1
+    "objectTypeAlias": 2
   },
   "src/lib/admissionBulkXlsx.ts": {
     "lateTypeDecl": 9,
@@ -3379,8 +2845,7 @@
     "lateTypeDecl": 16,
     "sharedTypeOutsideTypesFile": 6,
     "objectTypeAlias": 14,
-    "longInlineObjectType": 1,
-    "singleUseExportedType": 1
+    "longInlineObjectType": 1
   },
   "src/lib/admissionHtmlImport.ts": {
     "lateTypeDecl": 7,
@@ -3391,8 +2856,7 @@
   },
   "src/lib/admissionResults.ts": {
     "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/lib/admissionResultsBulkXlsx.ts": {
     "handContractType": 1,
@@ -3406,17 +2870,13 @@
   "src/lib/analytics.ts": {
     "lateTypeDecl": 1,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 1
   },
   "src/lib/apiFetch.ts": {
     "lateTypeDecl": 1
   },
   "src/lib/clipboard.ts": {
     "objectTypeAlias": 1
-  },
-  "src/lib/diagnosis-v3/admission.ts": {
-    "singleUseExportedType": 1
   },
   "src/lib/diagnosis-v3/codes.ts": {
     "lateTypeDecl": 10,
@@ -3450,13 +2910,11 @@
   },
   "src/lib/diagnosis-v3/scoring.ts": {
     "lateTypeDecl": 2,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/lib/diagnosis-v3/services.ts": {
     "lateTypeDecl": 3,
-    "objectTypeAlias": 3,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 3
   },
   "src/lib/diagnosis-v3/source/scoreSheets.ts": {
     "sharedTypeOutsideTypesFile": 1,
@@ -3467,15 +2925,13 @@
   },
   "src/lib/diagnosis-v3/temperament.ts": {
     "lateTypeDecl": 12,
-    "objectTypeAlias": 8,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 8
   },
   "src/lib/diagnosis-v3/types.ts": {
     "handContractType": 1,
     "lateTypeDecl": 47,
     "objectTypeAlias": 32,
-    "runtimeInTypesFile": 1,
-    "singleUseExportedType": 14
+    "runtimeInTypesFile": 1
   },
   "src/lib/diagnosis-v3/urgency.ts": {
     "lateTypeDecl": 1,
@@ -3483,14 +2939,12 @@
   },
   "src/lib/diagnosis-v3/validate.ts": {
     "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/lib/diagnosisAccess.ts": {
     "lateTypeDecl": 1,
     "objectTypeAlias": 1,
-    "longInlineObjectType": 1,
-    "singleUseExportedType": 1
+    "longInlineObjectType": 1
   },
   "src/lib/diagnosisAdmissionCascade.ts": {
     "lateTypeDecl": 1,
@@ -3522,8 +2976,7 @@
   "src/lib/diagnosisSubmitApi.ts": {
     "handContractType": 1,
     "lateTypeDecl": 2,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/lib/entitlement.ts": {
     "lateTypeDecl": 2,
@@ -3531,23 +2984,19 @@
     "longInlineObjectType": 1
   },
   "src/lib/goal/calc/bonus.ts": {
-    "lateTypeDecl": 2,
-    "singleUseExportedType": 2
+    "lateTypeDecl": 2
   },
   "src/lib/goal/calc/bonusV2.ts": {
     "lateTypeDecl": 2
   },
   "src/lib/goal/calc/jeongsi.ts": {
-    "lateTypeDecl": 2,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 2
   },
   "src/lib/goal/calc/pipeline.ts": {
-    "lateTypeDecl": 6,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 6
   },
   "src/lib/goal/calc/schedule.ts": {
-    "lateTypeDecl": 5,
-    "singleUseExportedType": 3
+    "lateTypeDecl": 5
   },
   "src/lib/goal/gapToTarget.ts": {
     "lateTypeDecl": 5,
@@ -3556,13 +3005,11 @@
   "src/lib/goal/goalCutBackfill.ts": {
     "handContractType": 2,
     "lateTypeDecl": 12,
-    "sharedTypeOutsideTypesFile": 1,
-    "singleUseExportedType": 4
+    "sharedTypeOutsideTypesFile": 1
   },
   "src/lib/goal/report/aggregate.ts": {
     "lateTypeDecl": 10,
-    "longInlineObjectType": 9,
-    "singleUseExportedType": 2
+    "longInlineObjectType": 9
   },
   "src/lib/goal/report/insights.ts": {
     "lateTypeDecl": 2,
@@ -3574,8 +3021,7 @@
   },
   "src/lib/goal/universitySearch.ts": {
     "lateTypeDecl": 2,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 2
   },
   "src/lib/goal/workbookProgress.ts": {
     "lateTypeDecl": 1,
@@ -3585,15 +3031,13 @@
     "handContractType": 2,
     "lateTypeDecl": 14,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 3
+    "objectTypeAlias": 2
   },
   "src/lib/goalGrades.ts": {
     "lateTypeDecl": 1
   },
   "src/lib/goalPlanUtils.ts": {
-    "lateTypeDecl": 1,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 1
   },
   "src/lib/growth/api.ts": {
     "handContractType": 1,
@@ -3606,7 +3050,7 @@
   "src/lib/growth/types.ts": {
     "handContractType": 10,
     "objectTypeAlias": 41,
-    "singleUseExportedType": 19
+    "singleUseExportedType": 18
   },
   "src/lib/http/client.ts": {
     "longInlineObjectType": 1
@@ -3631,15 +3075,14 @@
   },
   "src/lib/inquiry/submission.ts": {
     "lateTypeDecl": 2,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/lib/inquiry/types.ts": {
     "handContractType": 13,
     "lateTypeDecl": 64,
     "objectTypeAlias": 41,
     "runtimeInTypesFile": 2,
-    "singleUseExportedType": 30
+    "singleUseExportedType": 12
   },
   "src/lib/memberAccess.ts": {
     "sharedTypeOutsideTypesFile": 1
@@ -3652,8 +3095,7 @@
     "lateTypeDecl": 5,
     "sharedTypeOutsideTypesFile": 1,
     "objectTypeAlias": 3,
-    "longInlineObjectType": 1,
-    "singleUseExportedType": 1
+    "longInlineObjectType": 1
   },
   "src/lib/paymentReceiptFormat.ts": {
     "lateTypeDecl": 1,
@@ -3689,8 +3131,7 @@
   "src/lib/products.ts": {
     "lateTypeDecl": 4,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 3,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 3
   },
   "src/lib/pwnedPassword.ts": {
     "lateTypeDecl": 1
@@ -3708,26 +3149,11 @@
   },
   "src/lib/revenueDashboard.ts": {
     "lateTypeDecl": 4,
-    "objectTypeAlias": 5,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 5
   },
   "src/lib/routeMiddlewareCache.ts": {
     "lateTypeDecl": 1,
     "objectTypeAlias": 1
-  },
-  "src/lib/selfeval/api.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 1,
-    "longInlineObjectType": 1
-  },
-  "src/lib/selfeval/types.ts": {
-    "lateTypeDecl": 47,
-    "runtimeInTypesFile": 10,
-    "crossDomainTypesImport": 1
-  },
-  "src/lib/selfeval/verification.ts": {
-    "objectTypeAlias": 2
   },
   "src/lib/signupEmailAuth.ts": {
     "handContractType": 1,
@@ -3782,18 +3208,13 @@
   "src/pages/PremiumApply.tsx": {
     "lateTypeDecl": 3,
     "objectTypeAlias": 2,
-    "longInlineObjectType": 1,
-    "singleUseExportedType": 1
+    "longInlineObjectType": 1
   },
   "src/pages/TeacherResetPassword.tsx": {
     "lateTypeDecl": 1
   },
   "src/pages/admin/access-logs/api.ts": {
-    "handContractType": 1,
-    "singleUseExportedType": 1
-  },
-  "src/pages/admin/adminSectionKeys.ts": {
-    "singleUseExportedType": 1
+    "handContractType": 1
   },
   "src/pages/admin/configs/adminSettings.ts": {
     "lateTypeDecl": 3
@@ -3829,8 +3250,7 @@
   },
   "src/pages/admin/engine/sectionUrl.ts": {
     "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/pages/admin/goal/GoalCutsPanels.tsx": {
     "lateTypeDecl": 1,
@@ -3839,9 +3259,6 @@
   "src/pages/admin/goal/GoalStudentsAdmin.tsx": {
     "lateTypeDecl": 2
   },
-  "src/pages/admin/goal/cutsApi.ts": {
-    "singleUseExportedType": 1
-  },
   "src/pages/admin/goal/cutsBulkXlsx.ts": {
     "handContractType": 1,
     "lateTypeDecl": 8,
@@ -3849,8 +3266,7 @@
     "longInlineObjectType": 1
   },
   "src/pages/admin/goal/reportResendOptions.ts": {
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/pages/admin/growth/GrowthReportsAdmin.tsx": {
     "lateTypeDecl": 1,
@@ -3860,17 +3276,12 @@
     "handContractType": 1
   },
   "src/pages/admin/growth/grantForm.ts": {
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/pages/admin/growth/query.ts": {
     "handContractType": 1,
     "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
-  },
-  "src/pages/admin/growth/row.ts": {
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/pages/admin/hq-dashboard/LoginStats.tsx": {
     "longInlineObjectType": 1
@@ -3881,8 +3292,7 @@
   "src/pages/admin/hq-dashboard/tenantTable.ts": {
     "handContractType": 1,
     "lateTypeDecl": 2,
-    "longInlineObjectType": 1,
-    "singleUseExportedType": 1
+    "longInlineObjectType": 1
   },
   "src/pages/admin/inquiry/InquirySessionsAdmin.tsx": {
     "lateTypeDecl": 1,
@@ -3892,19 +3302,16 @@
     "handContractType": 1
   },
   "src/pages/admin/inquiry/grantForm.ts": {
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/pages/admin/inquiry/query.ts": {
     "handContractType": 1,
     "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/pages/admin/inquiry/row.ts": {
     "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/pages/admin/knowledge/bulk/BulkPanel.tsx": {
     "objectTypeAlias": 1
@@ -3921,12 +3328,10 @@
   },
   "src/pages/admin/knowledge/bulk/flow.ts": {
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/pages/admin/knowledge/bulk/plan.ts": {
-    "lateTypeDecl": 1,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 1
   },
   "src/pages/admin/knowledge/bulk/run.ts": {
     "lateTypeDecl": 2,
@@ -3936,8 +3341,7 @@
   "src/pages/admin/knowledge/bulk/xlsx.ts": {
     "lateTypeDecl": 5,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 5,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 5
   },
   "src/pages/admin/knowledge/evals/EvalsAdmin.tsx": {
     "lateTypeDecl": 1
@@ -3955,8 +3359,7 @@
   "src/pages/admin/knowledge/evals/form.ts": {
     "lateTypeDecl": 9,
     "sharedTypeOutsideTypesFile": 3,
-    "objectTypeAlias": 6,
-    "singleUseExportedType": 5
+    "objectTypeAlias": 6
   },
   "src/pages/admin/knowledge/review/cycle.ts": {
     "lateTypeDecl": 1,
@@ -3967,16 +3370,14 @@
     "objectTypeAlias": 2
   },
   "src/pages/admin/knowledge/search/columns.ts": {
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/pages/admin/landing/SectionCopyPanel.tsx": {
     "lateTypeDecl": 2,
     "objectTypeAlias": 1
   },
   "src/pages/admin/learning-diagnosis/api.ts": {
-    "lateTypeDecl": 1,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 1
   },
   "src/pages/admin/members/MembersAdmin.tsx": {
     "lateTypeDecl": 2,
@@ -4021,14 +3422,12 @@
     "lateTypeDecl": 3
   },
   "src/pages/admin/selfeval/grantForm.ts": {
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/pages/admin/selfeval/query.ts": {
     "handContractType": 1,
     "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 1
   },
   "src/pages/admin/service-credit/ServiceCreditAdjustAdmin.tsx": {
     "lateTypeDecl": 1
@@ -4043,8 +3442,7 @@
   "src/pages/admin/shared/AdminEngine.tsx": {
     "lateTypeDecl": 2,
     "objectTypeAlias": 4,
-    "longInlineObjectType": 4,
-    "singleUseExportedType": 3
+    "longInlineObjectType": 4
   },
   "src/pages/admin/shared/SensitiveActionGate.tsx": {
     "handContractType": 1,
@@ -4097,19 +3495,16 @@
     "objectTypeAlias": 1
   },
   "src/pages/admin/telemetry/pricingForm.ts": {
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 2
+    "objectTypeAlias": 2
   },
   "src/pages/admin/telemetry/query.ts": {
     "handContractType": 1,
     "lateTypeDecl": 3,
     "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 2
   },
   "src/pages/admin/tenants/MoveStudentForm.tsx": {
-    "lateTypeDecl": 2,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 2
   },
   "src/pages/admin/tenants/ServiceSettingsPanel.tsx": {
     "lateTypeDecl": 2
@@ -4118,49 +3513,32 @@
     "lateTypeDecl": 1
   },
   "src/pages/admin/tenants/api.ts": {
-    "lateTypeDecl": 2,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 2
   },
   "src/pages/admin/tenants/contract.ts": {
     "lateTypeDecl": 1
   },
-  "src/pages/admin/tenants/form.ts": {
-    "singleUseExportedType": 1
-  },
-  "src/pages/admin/tenants/purgeQueries.ts": {
-    "singleUseExportedType": 1
-  },
   "src/pages/admin/tenants/serviceSettings.ts": {
-    "lateTypeDecl": 4,
-    "singleUseExportedType": 3
-  },
-  "src/pages/admin/tenants/studentUsage.ts": {
-    "singleUseExportedType": 1
-  },
-  "src/pages/admin/tenants/studentUsageQueries.ts": {
-    "singleUseExportedType": 1
+    "lateTypeDecl": 4
   },
   "src/pages/admin/tenants/tenantQueries.ts": {
-    "lateTypeDecl": 1,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 1
   },
   "src/pages/admin/web-analytics/WebAnalyticsAdmin.tsx": {
     "lateTypeDecl": 1
   },
   "src/pages/admin/web-analytics/api.ts": {
-    "singleUseExportedType": 3
+    "singleUseExportedType": 2
   },
   "src/pages/admission/AdmissionCaseDetail.tsx": {
     "objectTypeAlias": 1
   },
   "src/pages/admission/admissionCaseData.ts": {
-    "lateTypeDecl": 1,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 1
   },
   "src/pages/admissionResults/ComboField.tsx": {
     "sharedTypeOutsideTypesFile": 1,
-    "longInlineObjectType": 1,
-    "singleUseExportedType": 1
+    "longInlineObjectType": 1
   },
   "src/pages/admissionResults/DetailView.tsx": {
     "lateTypeDecl": 7,
@@ -4209,8 +3587,7 @@
     "objectTypeAlias": 2
   },
   "src/pages/column/kind.ts": {
-    "lateTypeDecl": 1,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 1
   },
   "src/pages/console/Chip.tsx": {
     "lateTypeDecl": 1,
@@ -4235,13 +3612,11 @@
     "lateTypeDecl": 2
   },
   "src/pages/console/admission-coaching/StatusToggle.tsx": {
-    "lateTypeDecl": 1,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 1
   },
   "src/pages/console/api.ts": {
     "handContractType": 3,
-    "sharedTypeOutsideTypesFile": 1,
-    "singleUseExportedType": 1
+    "sharedTypeOutsideTypesFile": 1
   },
   "src/pages/console/assign-pool/AssignPoolPage.tsx": {
     "lateTypeDecl": 1,
@@ -4265,7 +3640,7 @@
     "longInlineObjectType": 1
   },
   "src/pages/console/coaching/types.ts": {
-    "singleUseExportedType": 7
+    "singleUseExportedType": 2
   },
   "src/pages/console/dashboard/AchievementCard.tsx": {
     "lateTypeDecl": 1
@@ -4278,8 +3653,7 @@
     "lateTypeDecl": 1
   },
   "src/pages/console/dashboard/useDashboard.ts": {
-    "sharedTypeOutsideTypesFile": 2,
-    "singleUseExportedType": 1
+    "sharedTypeOutsideTypesFile": 2
   },
   "src/pages/console/enrollment/EnrollmentSummaryCards.tsx": {
     "lateTypeDecl": 1
@@ -4290,14 +3664,10 @@
   "src/pages/console/enrollment/format.ts": {
     "lateTypeDecl": 4,
     "sharedTypeOutsideTypesFile": 1,
-    "singleUseExportedType": 2
-  },
-  "src/pages/console/import-setup/RolloverConfirmDialog.tsx": {
     "singleUseExportedType": 1
   },
   "src/pages/console/import-setup/RolloverPreviewTable.tsx": {
-    "lateTypeDecl": 1,
-    "singleUseExportedType": 2
+    "lateTypeDecl": 1
   },
   "src/pages/console/import-setup/RolloverSection.tsx": {
     "lateTypeDecl": 5
@@ -4316,9 +3686,6 @@
   "src/pages/console/sheetFile.ts": {
     "lateTypeDecl": 1
   },
-  "src/pages/console/slotLabel.ts": {
-    "singleUseExportedType": 1
-  },
   "src/pages/console/student-history/DirectChangeDialog.tsx": {
     "lateTypeDecl": 1
   },
@@ -4335,8 +3702,7 @@
     "lateTypeDecl": 1
   },
   "src/pages/console/student-history/StudentListTab.tsx": {
-    "lateTypeDecl": 1,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 1
   },
   "src/pages/console/students/StudentDetailDialog.tsx": {
     "lateTypeDecl": 1
@@ -4344,15 +3710,12 @@
   "src/pages/console/students/StudentEditDialog.tsx": {
     "lateTypeDecl": 1
   },
-  "src/pages/console/students/StudentFilterBar.tsx": {
-    "singleUseExportedType": 1
-  },
   "src/pages/console/students/services.ts": {
     "lateTypeDecl": 1,
     "sharedTypeOutsideTypesFile": 1
   },
   "src/pages/console/students/types.ts": {
-    "singleUseExportedType": 2
+    "singleUseExportedType": 1
   },
   "src/pages/console/teachers/AssignDialog.tsx": {
     "lateTypeDecl": 1
@@ -4397,8 +3760,7 @@
   "src/pages/console/teachers/excelImport.ts": {
     "handContractType": 1,
     "lateTypeDecl": 4,
-    "sharedTypeOutsideTypesFile": 3,
-    "singleUseExportedType": 1
+    "sharedTypeOutsideTypesFile": 3
   },
   "src/pages/console/teachers/issuedFile.ts": {
     "sharedTypeOutsideTypesFile": 1
@@ -4524,21 +3886,6 @@
   "src/pages/renewal/diagnosisReportContents.ts": {
     "objectTypeAlias": 1
   },
-  "src/pages/selfeval/ActivitiesPage.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "longInlineObjectType": 1
-  },
-  "src/pages/selfeval/NewSessionPage.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/selfeval/ResultPage.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/pages/selfeval/testFixtures.ts": {
-    "longInlineObjectType": 1
-  },
   "src/pages/services/Callmentor.tsx": {
     "lateTypeDecl": 2,
     "objectTypeAlias": 2
@@ -4553,8 +3900,7 @@
     "objectTypeAlias": 1
   },
   "src/pages/services/growthLanding/GrowthStepTabs.tsx": {
-    "objectTypeAlias": 2,
-    "singleUseExportedType": 1
+    "objectTypeAlias": 2
   },
   "src/pages/services/selfevalLanding/SelfevalScreenPreview.tsx": {
     "objectTypeAlias": 2
@@ -4594,8 +3940,7 @@
   },
   "src/pages/signup/school/api.ts": {
     "handContractType": 2,
-    "lateTypeDecl": 2,
-    "singleUseExportedType": 1
+    "lateTypeDecl": 2
   },
   "src/pages/signup/school/copy.ts": {
     "lateTypeDecl": 1,

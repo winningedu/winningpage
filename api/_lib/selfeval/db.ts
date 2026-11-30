@@ -1,6 +1,7 @@
 // api/selfeval 이 쓰는 얇은 DB 계층. 판단 로직은 sessionBody, pickBody, view, reply 에 있다.
 // service_role 로 읽고 쓰므로 모든 쿼리에 profile_id 조건을 건다. 단위 테스트는 두지 않는다.
 
+import type { Tables } from "../../../src/types/database.types.js";
 import { must, mustHave } from "../db/must.js";
 import type { Db } from "../growth/intake/collectDb.js";
 import { isSchoolmentorSite } from "../site.js";
@@ -10,15 +11,6 @@ import {
   type GrowthReportRowLike,
   type PlanItemRowLike,
 } from "./growth.js";
-import type {
-  ActivityRecordRow,
-  RecordLinkRow,
-  ReportRow,
-  SessionActivityRow,
-  SessionListRow,
-  SessionRow,
-  StudentProfileRow,
-} from "./rows.js";
 import { type ClaimResult, interpretClaim } from "./session.js";
 import type {
   ActivityRecordLike,
@@ -26,11 +18,91 @@ import type {
   GrowthSnapshot,
   ModelStepKey,
   RecordLink,
+  ReportRow,
+  SessionActivityRow,
+  SessionListRow,
+  SessionRow,
   StepIssue,
+  StudentProfileRow,
 } from "./types.js";
 import type { SessionActivityWithRecord } from "./view.js";
 
+interface FinishStepArgs {
+  ok: boolean;
+  patch?: Record<string, unknown>;
+  issues?: StepIssue[];
+  extraAttempts?: number;
+}
+
+interface FinalizeArgs {
+  promoted: Record<string, unknown>;
+  sections: unknown;
+  charCount: unknown;
+  score: number;
+}
+
+interface ReportInsert {
+  report_type: ReportRow["report_type"];
+  sections: unknown;
+  char_count: unknown;
+  score: number | null;
+  mandatory_fixes: unknown;
+}
+
+type RecordLinkRow = Pick<
+  Tables<"selfeval_record_links">,
+  | "session_id"
+  | "from_record_id"
+  | "to_record_id"
+  | "confirmed"
+  | "deleted"
+  | "note"
+  | "quote_from"
+  | "quote_to"
+> & {
+  link_type: RecordLink["type"];
+  strength: RecordLink["strength"];
+  source: RecordLink["source"];
+};
+
+/** activity_records 에서 읽는 7항목과 식별 컬럼. */
+export type ActivityRecordRow = Pick<
+  Tables<"activity_records">,
+  | "id"
+  | "subject_group"
+  | "subject"
+  | "topic"
+  | "concept"
+  | "method"
+  | "result"
+  | "limitation"
+  | "created_at"
+  | "submitted_at"
+  | "summary"
+  | "reflection"
+  | "parent_record_id"
+  | "course_name"
+> & {
+  source_program: "performance" | "deep" | "self" | "manual" | "upload";
+  status: "planned" | "draft" | "confirmed" | "final";
+  grade_label: "고1" | "고2" | "고3" | null;
+  semester: 1 | 2 | null;
+  numbers: unknown;
+  sources: unknown;
+  record_status: "completed" | "in_progress" | "plan" | null;
+  entry_kind: "performance" | "deep" | "activity" | null;
+};
+
 export type { Db };
+
+export type ReportScoreRow = Pick<
+  ReportRow,
+  "session_id" | "report_type" | "revision" | "score"
+>;
+
+export type TerminateResult =
+  | { ok: true; needsReverse: boolean; ledgerId: string | null }
+  | { ok: false; reason: "not_found" | "not_open" };
 
 const PG_UNIQUE_VIOLATION = "23505";
 
@@ -295,11 +367,6 @@ export async function loadReports(
   ) as ReportRow[];
 }
 
-export type ReportScoreRow = Pick<
-  ReportRow,
-  "session_id" | "report_type" | "revision" | "score"
->;
-
 /** 목록 점수용. 여러 세션의 final, verification 리포트를 한 번의 in 쿼리로 읽는다. */
 export async function loadLatestReportsByType(
   db: Db,
@@ -542,10 +609,6 @@ function rpcData<T>(
   return must(result, `${name} 호출 실패`);
 }
 
-export type TerminateResult =
-  | { ok: true; needsReverse: boolean; ledgerId: string | null }
-  | { ok: false; reason: "not_found" | "not_open" };
-
 export async function terminateSession(
   db: Db,
   userId: string,
@@ -643,12 +706,7 @@ export async function finishStep(
   userId: string,
   sessionId: string,
   step: ModelStepKey,
-  args: {
-    ok: boolean;
-    patch?: Record<string, unknown>;
-    issues?: StepIssue[];
-    extraAttempts?: number;
-  },
+  args: FinishStepArgs,
 ): Promise<boolean> {
   return rpcData(
     await db.rpc("fn_selfeval_finish_step", {
@@ -668,12 +726,7 @@ export async function finalizeSession(
   db: Db,
   userId: string,
   sessionId: string,
-  args: {
-    promoted: Record<string, unknown>;
-    sections: unknown;
-    charCount: unknown;
-    score: number;
-  },
+  args: FinalizeArgs,
 ): Promise<unknown> {
   return rpcData(
     await db.rpc("fn_selfeval_finalize", {
@@ -722,13 +775,7 @@ export async function insertReport(
   db: Db,
   userId: string,
   sessionId: string,
-  row: {
-    report_type: ReportRow["report_type"];
-    sections: unknown;
-    char_count: unknown;
-    score: number | null;
-    mandatory_fixes: unknown;
-  },
+  row: ReportInsert,
 ): Promise<ReportRow> {
   // (session_id, report_type, revision) 유니크라 동시 요청이 같은 revision 을 잡으면 한쪽이
   // 23505 로 진다. 한 번만 다시 읽어 시도한다.

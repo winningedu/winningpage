@@ -27,11 +27,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/context/ToastContext";
 import { discardSession } from "@/lib/selfeval/api";
-import {
-  AREA_LABELS,
-  type Area,
-  type SessionListItem,
-} from "@/lib/selfeval/types";
+import { AREA_LABELS } from "@/lib/selfeval/constants";
+import type { Area, SessionListItem } from "@/lib/selfeval/types";
 
 // 보관함(시안 56~57, 명세 No.66, 126, 127, 15). 경로: /app/selfeval/archive
 // 하단 고지는 SelfevalAppLayout 이 그린다.

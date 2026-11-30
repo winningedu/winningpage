@@ -15,7 +15,6 @@ import {
   sessionResponseSchema,
 } from "../../../shared/selfeval/session.js";
 import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
-import type { SessionRow } from "../../_lib/selfeval/rows.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
@@ -53,6 +52,7 @@ vi.mock("../../_lib/selfeval/access.js", async (importOriginal) => ({
   }),
 }));
 
+import type { SessionRow } from "../../_lib/selfeval/types.js";
 import { app } from "../app.js";
 
 const route = { app, path: "/api/selfeval/session" };

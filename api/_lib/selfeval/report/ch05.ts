@@ -8,17 +8,21 @@ import type {
   ReportNextStepKey,
   ReportTextCard,
 } from "../../../../src/lib/selfeval/reportTypes.js";
-import type { ReadBody } from "./body.js";
-import type { Ch02Result, RecordInfo } from "./ch02.js";
 import { completionText, NEXT_STEP_MAX } from "./copy.js";
-import type { BuildInput, StageSource } from "./inputs.js";
+import type {
+  BodySentences,
+  BuildInput,
+  Ch02Built,
+  RecordInfo,
+  StageSource,
+} from "./types.js";
 
-export type NextStepCandidate = {
+export interface NextStepCandidate {
   key: ReportNextStepKey;
   tag: string;
   /** 검증의 고치면 좋은 곳 문장(verification_fix 만). */
   improvement?: string;
-};
+}
 
 const tagNumber = (tag: string) => Number(tag.slice(1));
 
@@ -36,8 +40,8 @@ function textCard<T>(
 /** 다음 단계 후보(No.169). 후보 순서 ① 에서 ⑤ 로 한 건씩 찾고 4건에서 멈춘다. */
 export function findNextStepCandidates(
   input: BuildInput,
-  body: ReadBody,
-  ch02: Ch02Result,
+  body: BodySentences,
+  ch02: Ch02Built,
 ): NextStepCandidate[] {
   const out: NextStepCandidate[] = [];
   const infos = [...ch02.info.values()];
@@ -127,8 +131,8 @@ function tagCard(infos: RecordInfo[], kind: "performance" | "deep") {
 
 export function buildCh05(
   input: BuildInput,
-  body: ReadBody,
-  ch02: Ch02Result,
+  body: BodySentences,
+  ch02: Ch02Built,
   ch04: ReportCh04 | null,
   text: (id: string) => string | null,
 ): ReportCh05 {

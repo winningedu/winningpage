@@ -3,12 +3,12 @@ import AppModal from "@/components/goal/AppModal";
 // 작성 중인 세션을 파기하고 새로 시작할 때 쓰는 확인 모달(명세 No.70, 시안 04).
 // 이미 차감된 이용 횟수는 파기해도 돌아오지 않으므로(계획서 §2 8) 그 사실을 먼저 알린다.
 
-type Props = {
+interface Props {
   open: boolean;
   busy: boolean;
   onClose: () => void;
   onConfirm: () => void;
-};
+}
 
 export default function DiscardConfirmModal({
   open,

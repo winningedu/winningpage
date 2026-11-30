@@ -5,6 +5,18 @@ import { Input } from "@/components/ui/input";
 import type { MandatoryFix } from "@/lib/selfeval/types";
 import type { PromoteForm } from "./promoteDraft";
 
+interface Props {
+  open: boolean;
+  busy: boolean;
+  initial: PromoteForm;
+  /** 연결된 성장설계 과제 제목. 없으면 체크박스를 그리지 않는다. */
+  planItemTitle: string | null;
+  /** 남은 필수 수정. 1건 이상이면 경고를 그리고 제출 문구를 바꾼다. */
+  mandatoryFixes: Pick<MandatoryFix, "key" | "message">[];
+  onClose: () => void;
+  onSubmit: (form: PromoteForm, fulfillsPlanItem: boolean | undefined) => void;
+}
+
 // 저장 확인 모달(시안 52, 명세 No.43, 63). 활동 기록 저장소에 저장할 7항목을 학생이 확인하고 고친다.
 // 수치와 자료명은 한 줄에 하나씩 적는다.
 
@@ -20,18 +32,6 @@ const FIELDS: {
   { key: "numbers", label: "수치", hint: "한 줄에 하나씩 적어요" },
   { key: "sources", label: "자료명", hint: "한 줄에 하나씩 적어요" },
 ];
-
-type Props = {
-  open: boolean;
-  busy: boolean;
-  initial: PromoteForm;
-  /** 연결된 성장설계 과제 제목. 없으면 체크박스를 그리지 않는다. */
-  planItemTitle: string | null;
-  /** 남은 필수 수정. 1건 이상이면 경고를 그리고 제출 문구를 바꾼다. */
-  mandatoryFixes: Pick<MandatoryFix, "key" | "message">[];
-  onClose: () => void;
-  onSubmit: (form: PromoteForm, fulfillsPlanItem: boolean | undefined) => void;
-};
 
 export default function PromoteModal({
   open,

@@ -8,6 +8,17 @@ import {
 } from "@/lib/selfeval/text";
 import type { PromotedRecord, SessionActivityView } from "@/lib/selfeval/types";
 
+/** 모달 입력 상태. 줄 단위 항목(수치, 자료명)은 줄바꿈으로 이은 문자열로 편집한다. */
+export interface PromoteForm {
+  topic: string;
+  concept: string;
+  method: string;
+  result: string;
+  limitation: string;
+  numbers: string;
+  sources: string;
+}
+
 // 자료명으로 보는 명사 끝(계획서 §2 21).
 const SOURCE_SUFFIXES = [
   "표",
@@ -28,17 +39,6 @@ const NOT_SOURCE_WORDS = new Set([
   "표",
 ]);
 const QUOTED = /"([^"]+)"|'([^']+)'|「([^」]+)」|『([^』]+)』|“([^”]+)”/g;
-
-/** 모달 입력 상태. 줄 단위 항목(수치, 자료명)은 줄바꿈으로 이은 문자열로 편집한다. */
-export type PromoteForm = {
-  topic: string;
-  concept: string;
-  method: string;
-  result: string;
-  limitation: string;
-  numbers: string;
-  sources: string;
-};
 
 function sourcesIn(text: string): string[] {
   const out: string[] = [];

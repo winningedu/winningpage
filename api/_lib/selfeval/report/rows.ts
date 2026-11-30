@@ -1,5 +1,6 @@
 // 리포트 입력 행 변환(명세 No.140, 141, 158). DB 행에서 순수 규칙만 떼어 단위로 검증한다.
 
+import type { Tables } from "../../../../src/types/database.types.js";
 import { recordStatusOf, submittedAtOf } from "../rows.js";
 import { academicYearWindow } from "./date.js";
 import type {
@@ -7,41 +8,42 @@ import type {
   RecordStatus,
   ReportLink,
   ReportRecord,
-} from "./inputs.js";
+} from "./types.js";
 
-export type ActivityRow = {
-  id: string;
+export type ActivityRow = Pick<
+  Tables<"activity_records">,
+  | "id"
+  | "subject"
+  | "course_name"
+  | "topic"
+  | "concept"
+  | "method"
+  | "result"
+  | "limitation"
+  | "summary"
+  | "reflection"
+  | "submitted_at"
+  | "created_at"
+  | "parent_record_id"
+> & {
   source_program: "performance" | "deep" | "self" | "manual" | "upload";
   entry_kind: "performance" | "deep" | "activity" | null;
-  subject: string | null;
-  course_name: string | null;
-  topic: string | null;
-  concept: string | null;
-  method: string | null;
-  result: string | null;
-  limitation: string | null;
   numbers: unknown;
   sources: unknown;
-  summary: string | null;
-  reflection: string | null;
   record_status: RecordStatus | null;
   status: "planned" | "draft" | "confirmed" | "final";
-  submitted_at: string | null;
-  created_at: string;
-  parent_record_id: string | null;
+};
+
+export type LinkRow = Pick<
+  Tables<"selfeval_record_links">,
+  "from_record_id" | "to_record_id" | "confirmed" | "deleted"
+> & {
+  link_type: LinkType;
+  strength: "explicit" | "implicit";
 };
 
 export const ACTIVITY_COLUMNS =
   "id, source_program, entry_kind, subject, course_name, topic, concept, method, result, limitation, numbers, sources, summary, reflection, record_status, status, submitted_at, created_at, parent_record_id";
-
-export type LinkRow = {
-  from_record_id: string;
-  to_record_id: string;
-  link_type: LinkType;
-  strength: "explicit" | "implicit";
-  confirmed: boolean;
-  deleted: boolean;
-};
 
 export const LINK_COLUMNS =
   "from_record_id, to_record_id, link_type, strength, confirmed, deleted";

@@ -1,9 +1,36 @@
 // 학생의 연계 편집 규칙(명세 No.180, 185, 186, 194). 순수 모듈이다. 저장은 호출부가 한다.
 
-import { LINK_TYPES, type LinkType, type RecordLink } from "./types.js";
+import type { z } from "zod";
+import type { pickBody } from "../../../shared/selfeval/pick.js";
+import { LINK_TYPES } from "./constants.js";
+import type { LinkType, RecordLink } from "./types.js";
 
-type Found = { ok: true; link: RecordLink };
-type NotFound = { ok: false; code: "LINK_NOT_FOUND"; message: string };
+interface Found {
+  ok: true;
+  link: RecordLink;
+}
+interface NotFound {
+  ok: false;
+  code: "LINK_NOT_FOUND";
+  message: string;
+}
+
+export type AddLinkRequest = Pick<
+  Extract<z.output<typeof pickBody>, { action: "add-link" }>,
+  "fromId" | "toId" | "type" | "note"
+>;
+
+export type AddLinkResult =
+  | Found
+  | {
+      ok: false;
+      code:
+        | "NOTE_REQUIRED"
+        | "INVALID_LINK_TYPE"
+        | "UNKNOWN_ACTIVITY"
+        | "SAME_ACTIVITY";
+      message: string;
+    };
 
 const samePair = (l: RecordLink, a: string, b: string): boolean =>
   (l.fromId === a && l.toId === b) || (l.fromId === b && l.toId === a);
@@ -38,25 +65,6 @@ export function applyConfirmLink(
     ? { ok: true, link: { ...l, confirmed: true } }
     : NOT_FOUND;
 }
-
-export type AddLinkRequest = {
-  fromId: string;
-  toId: string;
-  type: string;
-  note: string;
-};
-
-export type AddLinkResult =
-  | Found
-  | {
-      ok: false;
-      code:
-        | "NOTE_REQUIRED"
-        | "INVALID_LINK_TYPE"
-        | "UNKNOWN_ACTIVITY"
-        | "SAME_ACTIVITY";
-      message: string;
-    };
 
 /** 학생이 새로 긋는 선. 한 줄 설명이 필요하고 근거는 학생 입력이라 명시, 확인됨으로 저장한다. */
 export function applyAddLink(

@@ -1,22 +1,19 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  LINK_TYPE_LABELS,
-  LINK_TYPES,
-  type LinkType,
-} from "@/lib/selfeval/types";
+import { LINK_TYPE_LABELS } from "@/lib/selfeval/constants";
+import { LINK_TYPES, type LinkType } from "@/lib/selfeval/types";
 
 // 연계 유형과 한 줄 설명을 받는 입력(명세 No.180, 186). 설명이 비어 있으면 보낼 수 없다.
 // 연계 지도의 새 선 긋기와 연계 없는 기록의 설명 입력이 같이 쓴다.
 
-type Props = {
+interface Props {
   submitLabel: string;
   /** 부모 쪽 조건(두 기록 선택 등)이 맞지 않을 때 막는다. */
   disabled?: boolean;
   busy: boolean;
   onSubmit: (input: { type: LinkType; note: string }) => void;
   children?: React.ReactNode;
-};
+}
 
 const FIELD =
   "h-9 rounded-lg border border-line/60 bg-white px-2 text-app-label text-ink";

@@ -1,20 +1,20 @@
 // 본문 생성과 검증에서 쓰는 기록 연계 규칙(명세 No.181~195). 순수 함수만 둔다.
 
+import { LINK_TYPE_LABELS, LINK_TYPES } from "./constants.js";
 import { buildLinkGraph } from "./linkGraph.js";
 import { extractKeywords, extractNumbers } from "./text.js";
-import {
-  type ActivityRecordLike,
-  LINK_TYPE_LABELS,
-  LINK_TYPES,
-  type LinkCheck,
-  type LinkStrength,
-  type LinkType,
-  type RecordLink,
-  type Sentence,
+import type {
+  ActivityRecordLike,
+  LinkCheck,
+  LinkStrength,
+  LinkType,
+  RecordLink,
+  Sentence,
+  SupportLinkState,
 } from "./types.js";
 
 /** selfeval_record_links 한 줄(지운 연결 포함). 유형은 DB 값 그대로라 문자열이다. */
-export type LinkInfo = {
+export interface LinkInfo {
   fromRecordId: string;
   toRecordId: string;
   linkType: string;
@@ -25,7 +25,25 @@ export type LinkInfo = {
   note: string | null;
   quoteFrom: string | null;
   quoteTo: string | null;
-};
+}
+
+export interface LinkTarget {
+  recordId: string;
+  label: string;
+  mode: SupportLinkState["mode"];
+  carried: string[];
+  /** 이 기록을 근거로 인용한 문장 id(본문 순서). */
+  sentenceIds: string[];
+  /** 처음 인용한 문장의 글. 인용한 문장이 없으면 null. */
+  firstText: string | null;
+}
+
+export interface LinkJudgment {
+  recordId: string;
+  linkShown: boolean;
+  /** 그 기록 문장을 빼도 뒤 문장이 성립하면 true. */
+  standsWithout: boolean;
+}
 
 /** 생성 입력에 넘기는 구체물 낱말의 상한(명세 No.189). */
 const MAX_CARRIED_WORDS = 4;
@@ -73,21 +91,6 @@ export function neverLinkedIds(
   const touched = new Set(ends.flat());
   return ids.filter((id) => !touched.has(id));
 }
-
-export type SupportLinkState = {
-  id: string;
-  /** link 는 연계 문장을 쓰고, contribute 는 기여 항목으로만 쓴다. */
-  mode: "link" | "contribute";
-  reason: "linked" | "implicit_unconfirmed" | "no_link";
-  hop: number | null;
-  typeLabel: string | null;
-  strength: LinkStrength | null;
-  confirmed: boolean;
-  /** 연계 선에 적힌 양쪽 인용. */
-  quotes: string[];
-  /** 앞 기록에서 뽑은 구체물 낱말. contribute 면 빈 배열. */
-  carried: string[];
-};
 
 const isLinkType = (v: string): v is LinkType =>
   (LINK_TYPES as readonly string[]).includes(v);
@@ -192,17 +195,6 @@ export function supportLinkStates(
   return out;
 }
 
-export type LinkTarget = {
-  recordId: string;
-  label: string;
-  mode: SupportLinkState["mode"];
-  carried: string[];
-  /** 이 기록을 근거로 인용한 문장 id(본문 순서). */
-  sentenceIds: string[];
-  /** 처음 인용한 문장의 글. 인용한 문장이 없으면 null. */
-  firstText: string | null;
-};
-
 /** 선택한 기록마다 본문이 어떤 문장에서 인용했는지 모은다(명세 No.182). */
 export function linkTargets(
   states: SupportLinkState[],
@@ -227,13 +219,6 @@ export function linkTargets(
 /** 모델이 판정할 대상: 연계 문장을 써야 하고 본문이 실제로 인용한 기록. */
 export const judgedTargets = (targets: LinkTarget[]): LinkTarget[] =>
   targets.filter((t) => t.mode === "link" && t.sentenceIds.length > 0);
-
-export type LinkJudgment = {
-  recordId: string;
-  linkShown: boolean;
-  /** 그 기록 문장을 빼도 뒤 문장이 성립하면 true. */
-  standsWithout: boolean;
-};
 
 /**
  * 연계 경고 목록을 만든다(명세 No.182, 190). 인용한 문장이 없는 기록은 미사용이고, 연계 문장을 써야 하는

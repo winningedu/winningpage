@@ -6,22 +6,7 @@
 // 분석을 같이 가져가므로 활동 선택을 확정한 세션(current_step 2 이상)은 2단계에서 다시 시작한다.
 // 차감은 종결 때 이미 되돌려졌고 새 세션은 ledger_id 가 없어 다음 모델 호출 단계에서 다시 차감된다.
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export function validateRecoverBody(
-  raw: unknown,
-): { ok: true; sessionId: string } | { ok: false; reason: string } {
-  const id =
-    raw && typeof raw === "object"
-      ? (raw as Record<string, unknown>).sessionId
-      : undefined;
-  if (typeof id !== "string" || !UUID_RE.test(id.trim()))
-    return { ok: false, reason: "sessionId 가 올바르지 않습니다." };
-  return { ok: true, sessionId: id.trim() };
-}
-
-export type RecoverSourceRow = {
+export interface RecoverSourceRow {
   id: string;
   profile_id: string;
   status: string;
@@ -42,7 +27,31 @@ export type RecoverSourceRow = {
   growth_snapshot: unknown;
   plan_item_id: string | null;
   step_state: unknown;
-};
+}
+
+export interface RecoverActivityRow {
+  activity_record_id: string;
+  role: string;
+  fit_score: number | null;
+  fit_reasons: unknown;
+  analysis: unknown;
+  analysis_source: string | null;
+}
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function validateRecoverBody(
+  raw: unknown,
+): { ok: true; sessionId: string } | { ok: false; reason: string } {
+  const id =
+    raw && typeof raw === "object"
+      ? (raw as Record<string, unknown>).sessionId
+      : undefined;
+  if (typeof id !== "string" || !UUID_RE.test(id.trim()))
+    return { ok: false, reason: "sessionId 가 올바르지 않습니다." };
+  return { ok: true, sessionId: id.trim() };
+}
 
 function asObject(v: unknown): Record<string, unknown> {
   return v && typeof v === "object" && !Array.isArray(v)
@@ -91,15 +100,6 @@ export function cloneSessionForRecovery(row: RecoverSourceRow, nowIso: string) {
     last_activity_at: nowIso,
   };
 }
-
-export type RecoverActivityRow = {
-  activity_record_id: string;
-  role: string;
-  fit_score: number | null;
-  fit_reasons: unknown;
-  analysis: unknown;
-  analysis_source: string | null;
-};
 
 export function cloneActivitiesForRecovery(
   rows: RecoverActivityRow[],

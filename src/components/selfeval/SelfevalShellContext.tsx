@@ -25,7 +25,7 @@ import type { SelfevalScreenStep } from "./deriveSelfevalSteps";
 
 type Entry = EntryResponse["entry"];
 
-type SelfevalShellValue = {
+interface SelfevalShellValue {
   entry: Entry | null;
   /** 열린(draft, in_progress) 세션. 진입 정보 전이거나 없으면 null. */
   openSession: Entry["openSession"];
@@ -45,7 +45,7 @@ type SelfevalShellValue = {
   setCurrentStep: (step: SelfevalScreenStep | null) => void;
   /** 세션 생성, 파기, 선택 확정 뒤에 호출해 시작 화면과 사이드바를 갱신한다. */
   refetchEntry: () => Promise<void>;
-};
+}
 
 const SelfevalShellContext = createContext<SelfevalShellValue | null>(null);
 

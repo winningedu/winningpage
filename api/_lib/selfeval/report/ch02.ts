@@ -2,7 +2,6 @@
 // 반영도 점, 미반영 이유를 모두 코드가 정한다. 모델 문장은 text(id)로만 들어온다.
 
 import type {
-  ReportCh02,
   ReportCh02Row,
   ReportCh02Subject,
   ReportRecordKind,
@@ -10,34 +9,16 @@ import type {
   ReportTagMap,
   ReportUnreflectedReason,
 } from "../../../../src/lib/selfeval/reportTypes.js";
-import type { ReadBody } from "./body.js";
 import { REASON_LABELS, ROLE_LABELS, recommendText } from "./copy.js";
 import { dotDate } from "./date.js";
-import type { BuildInput, LinkType, ReportRecord } from "./inputs.js";
-
-export type RecordInfo = {
-  record: ReportRecord;
-  tag: string;
-  kind: ReportRecordKind;
-  subject: string;
-  writing: boolean;
-  sentenceNumbers: number[];
-  role: ReportRole;
-  linkType: LinkType | null;
-  /** 그 기록에 붙은 연계(라벨 대상일 때)의 강도와 확인 여부. */
-  linkStrength: "explicit" | "implicit" | null;
-  /** 주로 쓰인 항목(최빈값). */
-  mainItem: string | null;
-};
-
-export type Ch02Result = {
-  ch02: ReportCh02;
-  tagMap: ReportTagMap;
-  info: Map<string, RecordInfo>;
-  /** 수기 id 에서 꼬리표. */
-  memoTags: Map<string, string>;
-  tagOf: (id: string) => string | null;
-};
+import type {
+  BodySentences,
+  BuildInput,
+  Ch02Built,
+  LinkType,
+  RecordInfo,
+  ReportRecord,
+} from "./types.js";
 
 const KIND_LETTER: Record<ReportRecordKind, string> = {
   performance: "P",
@@ -115,9 +96,9 @@ function reasonOf(
 
 export function buildCh02(
   input: BuildInput,
-  body: ReadBody,
+  body: BodySentences,
   text: (id: string) => string | null,
-): Ch02Result {
+): Ch02Built {
   const { session } = input;
   const subjectOf = (r: ReportRecord) => r.subject ?? "";
   const kindOf = (r: ReportRecord) => recordKind(r, session.area);

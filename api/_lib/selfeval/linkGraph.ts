@@ -1,26 +1,28 @@
 // 연계 그래프, 연계 가점, 기여 항목, 선택 건수(명세 No.177~179). 모델 없이 결정론으로 센다.
 
 import {
-  type ActivityRecordLike,
   ANALYSIS_FIELDS,
-  type AnalysisField,
   CHARS_PER_ACTIVITY,
   DEFAULT_TARGET_CHARS,
-  type LinkStrength,
-  type LinkType,
   MAX_SELECTED_ACTIVITIES,
   MIN_SELECTED_ACTIVITIES,
-  type RecordLink,
+} from "./constants.js";
+import type {
+  ActivityRecordLike,
+  AnalysisField,
+  LinkStrength,
+  LinkType,
+  RecordLink,
 } from "./types.js";
 
-export type LinkNode = {
+export interface LinkNode {
   /** 핵심 기록은 0, 핵심과 직접 이어지면 1. */
   hop: number;
   /** 이 기록에 닿은 연계(핵심은 null). */
   type: LinkType | null;
   strength: LinkStrength | null;
   confirmed: boolean;
-};
+}
 
 const edgeRank = (l: RecordLink): number =>
   l.strength === "explicit" || l.confirmed ? 1 : 0;

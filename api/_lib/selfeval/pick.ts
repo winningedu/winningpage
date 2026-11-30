@@ -1,17 +1,45 @@
 // 활동 후보 목록, 자동 선택, 학생 선택 검증(명세 No.27, 28, 31, 33~36, 107, 110, 111).
 // 핵심 활동은 "이번에 쓰는 과목의 기록"이어야 한다는 규칙을 서버에서도 강제한다(No.7, No.33).
 
-import { computeFit, type FitContext } from "./fit.js";
-import { recordStatusOf, submittedAtOf } from "./link.js";
+import type { z } from "zod";
+import type { pickListResponseSchema } from "../../../shared/selfeval/pick.js";
 import {
-  type ActivityRecordLike,
   CANDIDATE_LIMIT,
-  type CandidateRow,
   FALLBACK_SELECT_COUNT,
   FIT_AUTO_SELECT_THRESHOLD,
-} from "./types.js";
+} from "./constants.js";
+import { computeFit, type FitContext } from "./fit.js";
+import { recordStatusOf, submittedAtOf } from "./link.js";
+import type { ActivityRecordLike, CandidateRow } from "./types.js";
+
+interface AutoSelection {
+  coreId: string | null;
+  supportIds: string[];
+  coreMismatch: boolean;
+  noneAboveThreshold: boolean;
+}
+
+type SourceCounts = z.output<typeof pickListResponseSchema>["sourceCounts"];
 
 export type PickContext = FitContext & { usedActivityIds: Set<string> };
+
+export type ApplySelectionResult =
+  | {
+      ok: true;
+      coreId: string;
+      supportIds: string[];
+      coreMismatch: boolean;
+      warnings: string[];
+    }
+  | {
+      ok: false;
+      code:
+        | "CORE_REQUIRED"
+        | "UNAVAILABLE"
+        | "UNKNOWN_ACTIVITY"
+        | "TOO_MANY_SUPPORT";
+      message: string;
+    };
 
 const PLANNED_REASON = "아직 수행하지 않은 계획이라 재료로 쓸 수 없어요";
 const IN_PROGRESS_REASON = "아직 진행 중인 기록이라 근거로 쓸 수 없어요";
@@ -81,12 +109,7 @@ export function autoSelect(
   rows: CandidateRow[],
   // 현재 규칙은 행의 신호만 읽는다. 호출부가 같은 컨텍스트를 넘기도록 시그니처만 맞춘다.
   _ctx?: Omit<PickContext, "others">,
-): {
-  coreId: string | null;
-  supportIds: string[];
-  coreMismatch: boolean;
-  noneAboveThreshold: boolean;
-} {
+): AutoSelection {
   const available = rows.filter((r) => r.fit !== null).sort(byScoreDesc);
   const eligible = available.filter(
     (r) => (r.fit?.score ?? 0) >= FIT_AUTO_SELECT_THRESHOLD,
@@ -112,24 +135,6 @@ export function autoSelect(
     noneAboveThreshold: false,
   };
 }
-
-export type ApplySelectionResult =
-  | {
-      ok: true;
-      coreId: string;
-      supportIds: string[];
-      coreMismatch: boolean;
-      warnings: string[];
-    }
-  | {
-      ok: false;
-      code:
-        | "CORE_REQUIRED"
-        | "UNAVAILABLE"
-        | "UNKNOWN_ACTIVITY"
-        | "TOO_MANY_SUPPORT";
-      message: string;
-    };
 
 export function applySelection(
   rows: CandidateRow[],
@@ -215,12 +220,7 @@ export function assignRoles(
   }));
 }
 
-export function sourceCounts(records: ActivityRecordLike[]): {
-  performance: number;
-  deep: number;
-  manual: number;
-  total: number;
-} {
+export function sourceCounts(records: ActivityRecordLike[]): SourceCounts {
   const out = { performance: 0, deep: 0, manual: 0, total: 0 };
   for (const r of records) {
     if (r.sourceProgram === "self") continue;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_TEXT_CHARS, validateCompose } from "./factCheck.js";
-import type { ComposeNeed } from "./needs.js";
+import type { ComposeNeed } from "./types.js";
 
 const need = (over: Partial<ComposeNeed> = {}): ComposeNeed => ({
   id: "summary:P1",

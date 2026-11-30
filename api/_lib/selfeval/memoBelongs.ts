@@ -12,15 +12,15 @@ import { submittedAtOf } from "./rows.js";
 import { extractKeywords } from "./text.js";
 import type { ActivityRecordLike } from "./types.js";
 
-/** 소속을 정하는 데 필요한 서로 다른 겹침 낱말의 최소 개수. */
-const MIN_SHARED_WORDS = 2;
-
-export type MemoForBelongs = {
+export interface MemoForBelongs {
   id: string;
   writtenAt: string | null;
   text: string;
   belongsTo: string | null;
-};
+}
+
+/** 소속을 정하는 데 필요한 서로 다른 겹침 낱말의 최소 개수. */
+const MIN_SHARED_WORDS = 2;
 
 const dayOf = (r: ActivityRecordLike): string => submittedAtOf(r).slice(0, 10);
 

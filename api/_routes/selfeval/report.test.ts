@@ -4,7 +4,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { reportResponseSchema } from "../../../shared/selfeval/report.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
-import type { StoredReport } from "../../_lib/selfeval/report/run.js";
 import { sampleInput } from "../../_lib/selfeval/report/sample.testkit.js";
 
 const SESSION = "11111111-1111-4111-8111-111111111111";
@@ -67,6 +66,7 @@ vi.mock("../../_lib/ai/gemini.js", () => ({
     (state.model as (...a: unknown[]) => unknown)(...args),
 }));
 
+import type { StoredReport } from "../../_lib/selfeval/types.js";
 import { app } from "../app.js";
 
 const route = { app, path: "/api/selfeval/report" };

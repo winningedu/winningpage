@@ -1,24 +1,56 @@
 // 생성 결과 화면의 순수 로직(시안 36~42, 명세 No.46~52, 117~121). 화면은 이 결과만 그린다.
+
 import {
   ANALYSIS_FIELD_LABELS,
-  type AnalysisField,
   BODY_EVIDENCE_FIELDS,
-  type CharCount,
-  type EvidenceMemoView,
-  type EvidenceSourceType,
-  type GenerationSections,
-  type Sentence,
-  type SessionActivityView,
   TARGET_TOLERANCE,
-  type TargetCharsMode,
+} from "@/lib/selfeval/constants";
+import type {
+  AnalysisField,
+  CharCount,
+  EvidenceMemoView,
+  EvidenceSourceType,
+  GenerationSections,
+  Sentence,
+  SessionActivityView,
+  TargetCharsMode,
 } from "@/lib/selfeval/types";
 
-export type CharChips = {
+export interface CharChips {
   withSpace: number;
   withoutSpace: number;
   /** 목표가 비어 있으면 null(목표 칩을 그리지 않는다). */
   target: { value: number; diff: number; outOfRange: boolean } | null;
-};
+}
+
+export type EvidenceView =
+  | {
+      kind: "activity";
+      sourceType: EvidenceSourceType;
+      activityName: string;
+      fieldLabel: string;
+      /** 기록 원문. 기록에도 분석에도 값이 없으면 null(그 줄을 그리지 않는다). */
+      source: string | null;
+    }
+  | {
+      kind: "memo";
+      writtenAt: string | null;
+      fieldLabel: string;
+      text: string;
+    }
+  | { kind: "student" };
+
+/** 근거 다시 고르기에서 고를 수 있는 묶음. 기록은 값이 있는 항목만, 수기 메모는 네 항목이다. */
+export interface RepickGroup {
+  refId: string;
+  title: string;
+  items: AnalysisField[];
+}
+
+export interface ParagraphSummary {
+  number: number;
+  activityNames: string[];
+}
 
 export function charChips(
   count: CharCount,
@@ -66,23 +98,6 @@ export function textsWithoutSentence(
       .join(" "),
   );
 }
-
-export type EvidenceView =
-  | {
-      kind: "activity";
-      sourceType: EvidenceSourceType;
-      activityName: string;
-      fieldLabel: string;
-      /** 기록 원문. 기록에도 분석에도 값이 없으면 null(그 줄을 그리지 않는다). */
-      source: string | null;
-    }
-  | {
-      kind: "memo";
-      writtenAt: string | null;
-      fieldLabel: string;
-      text: string;
-    }
-  | { kind: "student" };
 
 const RECORD_FIELDS = ["concept", "method", "result", "limitation"] as const;
 
@@ -136,13 +151,6 @@ export function evidenceOf(
   });
 }
 
-/** 근거 다시 고르기에서 고를 수 있는 묶음. 기록은 값이 있는 항목만, 수기 메모는 네 항목이다. */
-export type RepickGroup = {
-  refId: string;
-  title: string;
-  items: AnalysisField[];
-};
-
 const MEMO_ITEMS: AnalysisField[] = [
   "motive",
   "action",
@@ -167,11 +175,6 @@ export function repickGroups(
     })),
   ];
 }
-
-export type ParagraphSummary = {
-  number: number;
-  activityNames: string[];
-};
 
 /** 우측 "문장 근거" 카드. 문단마다 그 문장들이 기댄 활동명을 중복 없이 모은다. */
 export function paragraphSummaries(

@@ -1,6 +1,8 @@
 // 분석 단계(11항목, 계획서 §2 6, 명세 No.37~43). 입력 조립은 순수 함수, 실행은 db 와 deps 를 받는다.
 // 값이 기록에서 왔는지(record), 학생이 쓴 것인지(student)는 서버가 결정론으로 가른다.
 
+import type { z } from "zod";
+import type { analyzeRunResponse } from "../../../../shared/selfeval/analyze.js";
 import { classifyFieldSources, mergeStudentEdits } from "../analysisSources.js";
 import { detectConflicts, resolveConflict } from "../conflict.js";
 import {
@@ -10,32 +12,34 @@ import {
   updateSessionActivityAnalysis,
 } from "../db.js";
 import { buildAnalyzePrompt } from "../prompts.js";
-import type { SessionRow } from "../rows.js";
-import {
-  type ModelStepDeps,
-  type Outcome,
-  runModelStep,
-  type SimpleOutcome,
-  type StepSpec,
-} from "../runModelStep.js";
+import { runModelStep } from "../runModelStep.js";
 import { guardStep } from "../session.js";
 import type {
   ActivityRecordLike,
   Analysis,
   AnalysisField,
   AnalysisSource,
+  ModelStepDeps,
+  Outcome,
+  SessionRow,
+  SimpleOutcome,
+  StepSpec,
 } from "../types.js";
 import { validateAnalyzeResponse } from "../validation.js";
-import { readAnalysis, splitActivities, touchSession } from "./shared.js";
+import {
+  laterStep,
+  readAnalysis,
+  splitActivities,
+  touchSession,
+} from "./shared.js";
+
+export type AnalyzeResult = Pick<
+  z.output<typeof analyzeRunResponse>,
+  "analysis" | "analysisSource" | "currentStep"
+>;
 
 /** 분석 완료 단계. 이 값 이상이어야 분석을 고치거나 충돌을 정할 수 있다. */
 const ANALYZED_STEP = 3;
-
-export type AnalyzeResult = {
-  analysis: Analysis;
-  analysisSource: AnalysisSource;
-  currentStep: number;
-};
 
 // ---------------------------------------------------------------------------
 // 입력 조립(순수)
@@ -85,7 +89,7 @@ export function buildAnalyzeSpec(
         result: {
           analysis,
           analysisSource: "model",
-          currentStep: Math.max(session.current_step, ANALYZED_STEP),
+          currentStep: laterStep(session.current_step, ANALYZED_STEP),
         },
       };
     },
@@ -111,7 +115,7 @@ export async function runAnalyze(
 
   // 직접 입력한 활동은 이미 11항목으로 쪼개 저장돼 있다. 모델 없이 단계만 올린다(명세 No.26).
   if (core.analysis_source === "student") {
-    const currentStep = Math.max(session.current_step, ANALYZED_STEP);
+    const currentStep = laterStep(session.current_step, ANALYZED_STEP);
     if (session.current_step < ANALYZED_STEP) {
       await updateSession(db, userId, session.id, {
         current_step: ANALYZED_STEP,

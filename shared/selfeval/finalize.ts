@@ -3,6 +3,12 @@
 
 import { z } from "zod";
 
+/** 브라우저가 보내는 모양. promoted 는 promotedRecord 의 입력으로 만든다. */
+export type FinalizeBodyInput = Omit<
+  z.input<typeof finalizeBody>,
+  "promoted"
+> & { promoted: z.input<typeof promotedRecord> };
+
 // DB uuid 컬럼에 가므로 형식만 본다(버전 숫자는 보지 않는다).
 const sessionId = z.guid();
 
@@ -34,12 +40,6 @@ export const finalizeBody = z.object({
   /** 필수 수정이 남은 채 저장하겠다고 학생이 경고를 확인했는지. 생략하면 false. */
   acknowledgeMandatory: optionalBoolean(false),
 });
-
-/** 브라우저가 보내는 모양. promoted 는 promotedRecord 의 입력으로 만든다. */
-export type FinalizeBodyInput = Omit<
-  z.input<typeof finalizeBody>,
-  "promoted"
-> & { promoted: z.input<typeof promotedRecord> };
 
 /** 성장설계 회신 결과. failed 는 저장은 유효하고 다음 진입 때 다시 보낸다. */
 const replySchema = z.looseObject({

@@ -11,11 +11,11 @@ import type { GenerationSections } from "@/lib/selfeval/types";
 //   확인 필요 문장(근거 없음 등)  노란 배경(학생이 맞다고 하거나 지우기 전까지)
 // 번호와 칩은 화면 표시일 뿐이다. 복사용 본문은 resultLogic.paragraphTexts 로 문장만 잇는다(명세 No.64).
 
-type Props = {
+interface Props {
   sections: GenerationSections;
   selectedId: string | null;
   onSelect: (sentenceId: string) => void;
-};
+}
 
 export default function ReportText({ sections, selectedId, onSelect }: Props) {
   const numbers = sentenceNumbers(sections);

@@ -4,6 +4,21 @@ import { siteWording } from "@/config/wording";
 import type { SessionActivityView } from "@/lib/selfeval/types";
 import { saveBadge, type VerificationSummary } from "./verifyLogic";
 
+interface WorkProps {
+  charged: boolean | null;
+  quota: { remaining: number | null; total: number | null } | null;
+  /** 적용된 성장설계 방향의 대주제. 없으면 "방향 없이 진행". */
+  direction: string | null;
+  activities: SessionActivityView[];
+}
+
+interface SaveProps {
+  busy: boolean;
+  onSave: () => void;
+  onCopy: () => void;
+  onBack: () => void;
+}
+
 // 검증 화면 우측 세 카드(시안 43, 52): 검증 요약, 이번 작업, 저장.
 
 const BADGE_TONE = {
@@ -51,14 +66,6 @@ export function SummaryCard({ summary }: { summary: VerificationSummary }) {
   );
 }
 
-type WorkProps = {
-  charged: boolean | null;
-  quota: { remaining: number | null; total: number | null } | null;
-  /** 적용된 성장설계 방향의 대주제. 없으면 "방향 없이 진행". */
-  direction: string | null;
-  activities: SessionActivityView[];
-};
-
 export function WorkCard({ charged, quota, direction, activities }: WorkProps) {
   const core = activities.filter((a) => a.role === "core");
   const support = activities.filter((a) => a.role === "support");
@@ -87,13 +94,6 @@ export function WorkCard({ charged, quota, direction, activities }: WorkProps) {
     </aside>
   );
 }
-
-type SaveProps = {
-  busy: boolean;
-  onSave: () => void;
-  onCopy: () => void;
-  onBack: () => void;
-};
 
 export function SaveCard({ busy, onSave, onCopy, onBack }: SaveProps) {
   return (
