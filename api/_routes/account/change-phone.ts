@@ -23,12 +23,14 @@
 //   엔드포인트를 부른다(자리를 비운 사이 남이 번호를 바꾸는 것을 막는 목적,
 //   ChangePasswordModal.jsx 와 동일 근거).
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
 import {
   CHANGE_PHONE_ERROR,
   changePhoneBody,
   type changePhoneResponseSchema,
 } from "../../../shared/account/change-phone.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";
@@ -45,6 +47,39 @@ function toHyphenated(digits: string) {
   if (digits.length === 10)
     return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
   return digits;
+}
+
+/**
+ * 이 번호를 쓰는 가입 완료 계정의 id 를 읽는다.
+ * 번호 유일 인덱스가 기관별로 바뀌어 DB 는 전역 중복을 더 막지 않는다. 직접 본다:
+ * 스쿨멘토는 같은 기관 안(소속 없음은 소속 없는 계정끼리, 인덱스와 같은 기준), 위닝은 전체.
+ */
+async function findPhoneOwnerIds(
+  supabase: SupabaseClient,
+  userId: string,
+  normalized: string,
+): Promise<string[]> {
+  let owners = supabase
+    .from("profiles")
+    .select("id")
+    .not("member_type", "is", null)
+    .or(`phone.eq.${normalized},phone.eq.${toHyphenated(normalized)}`);
+
+  if (isSchoolmentorSite()) {
+    const { data: me, error: meError } = await supabase
+      .from("profiles")
+      .select("tenant_id")
+      .eq("id", userId)
+      .maybeSingle();
+    if (meError) throw meError;
+    owners = me?.tenant_id
+      ? owners.eq("tenant_id", me.tenant_id)
+      : owners.is("tenant_id", null);
+  }
+
+  const { data, error } = await owners;
+  if (error) throw error;
+  return (data ?? []).map((row) => row.id);
 }
 
 const guard = publicRoute({
@@ -102,8 +137,10 @@ export const changePhone = publicFactory
       // 번호까지 바꿀 수 있게 되어 원치 않는 번호로 학부모 번호가 바뀐다.
       const purpose =
         target === "guardian" ? "guardian_change" : "phone_change";
-      const { data: verification, error: verificationError } =
-        await supabaseAdmin
+      // 인증 이력 읽기와 번호 소유자 읽기는 사용자와 번호로 정해져 함께 시작한다.
+      // 결과는 원래 순서(인증 500/400, 번호 409)대로 본다.
+      const verificationRead = startEarly(
+        supabaseAdmin
           .from("phone_verifications")
           .select("id, expires_at")
           .eq("phone", normalized)
@@ -112,7 +149,15 @@ export const changePhone = publicFactory
           .is("consumed_at", null)
           .order("created_at", { ascending: false })
           .limit(1)
-          .maybeSingle();
+          .maybeSingle(),
+      );
+      const ownersRead =
+        target === "self"
+          ? startEarly(findPhoneOwnerIds(supabaseAdmin, userId, normalized))
+          : null;
+
+      const { data: verification, error: verificationError } =
+        await verificationRead;
 
       if (verificationError) {
         console.error("[change-phone] 인증 이력 조회 실패:", verificationError);
@@ -134,30 +179,10 @@ export const changePhone = publicFactory
         );
       }
 
-      // 번호 유일 인덱스가 기관별로 바뀌어 DB 는 전역 중복을 더 막지 않는다. 직접 본다:
-      // 스쿨멘토는 같은 기관 안(소속 없음은 소속 없는 계정끼리, 인덱스와 같은 기준), 위닝은 전체.
-      if (target === "self") {
-        let owners = supabaseAdmin
-          .from("profiles")
-          .select("id")
-          .not("member_type", "is", null)
-          .or(`phone.eq.${normalized},phone.eq.${toHyphenated(normalized)}`);
-
-        if (isSchoolmentorSite()) {
-          const { data: me, error: meError } = await supabaseAdmin
-            .from("profiles")
-            .select("tenant_id")
-            .eq("id", userId)
-            .maybeSingle();
-          if (meError) throw meError;
-          owners = me?.tenant_id
-            ? owners.eq("tenant_id", me.tenant_id)
-            : owners.is("tenant_id", null);
-        }
-
-        const { data: taken, error: takenError } = await owners;
-        if (takenError) throw takenError;
-        if ((taken ?? []).some((row) => row.id !== userId)) {
+      // 본인 번호만 중복을 본다. 학부모 번호는 대상이 아니다.
+      if (ownersRead) {
+        const ownerIds = await ownersRead;
+        if (ownerIds.some((id) => id !== userId)) {
           throw new ProblemError(
             409,
             "이미 사용 중인 휴대폰 번호입니다.",

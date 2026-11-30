@@ -259,3 +259,97 @@ describe("change-phone 반영", () => {
     expect(profile("me")?.phone).toBe("010-0000-0000");
   });
 });
+
+describe("change-phone 읽기 순서", () => {
+  // 인증 이력 읽기와 번호 소유자 읽기는 사용자와 번호로 정해져 함께 시작하고,
+  // 결과는 원래 순서(인증 500/400, 번호 409)대로 본다.
+  function gateReads(tables: string[]) {
+    const supabase = state.db as { from: (table: string) => object };
+    const started: string[] = [];
+    let open: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    const from = supabase.from.bind(supabase);
+    supabase.from = (table: string) => {
+      const query = from(table) as {
+        then: (
+          a: (v: unknown) => unknown,
+          b: (e: unknown) => unknown,
+        ) => unknown;
+      };
+      if (!tables.includes(table)) return query;
+      return new Proxy(query, {
+        get(target, prop, receiver) {
+          if (prop !== "then") return Reflect.get(target, prop, receiver);
+          return (
+            onfulfilled: (v: unknown) => unknown,
+            onrejected: (e: unknown) => unknown,
+          ) => {
+            started.push(table);
+            return gate.then(() => target.then(onfulfilled, onrejected));
+          };
+        },
+      });
+    };
+    return { started, open };
+  }
+
+  test("인증 이력 읽기와 번호 소유자 읽기를 함께 시작한다", async () => {
+    setup({ tenant_id: "t1" }, []);
+    const reads = gateReads(["phone_verifications", "profiles"]);
+
+    const pending = change();
+    await vi.waitFor(() => expect(reads.started).toHaveLength(2));
+    expect(reads.started).toContain("phone_verifications");
+    expect(reads.started).toContain("profiles");
+    reads.open();
+
+    expect((await pending).status).toBe(200);
+  });
+
+  test("인증이 안 됐으면 소유자 읽기가 던져도 400 not_verified 다", async () => {
+    setup({ tenant_id: "t1" }, []);
+    Object.assign(db.tables.phone_verifications?.[0] ?? {}, {
+      verified_at: null,
+    });
+    const supabase = state.db as { from: (table: string) => object };
+    const from = supabase.from.bind(supabase);
+    supabase.from = (table: string) => {
+      if (table === "profiles") throw new Error("owners read failed");
+      return from(table);
+    };
+
+    const res = await change();
+
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ code: "not_verified" });
+  });
+
+  test("인증은 됐고 소유자 읽기가 던지면 500 unknown 이다", async () => {
+    setup({ tenant_id: "t1" }, []);
+    const supabase = state.db as { from: (table: string) => object };
+    const from = supabase.from.bind(supabase);
+    supabase.from = (table: string) => {
+      if (table === "profiles") throw new Error("owners read failed");
+      return from(table);
+    };
+
+    const res = await change();
+
+    expect(res.status).toBe(500);
+    expect(res.body).toMatchObject({
+      code: "unknown",
+      detail: "번호 변경 중 오류가 발생했습니다.",
+    });
+  });
+
+  test("번호가 이미 쓰이고 인증도 안 됐으면 400 이 409 보다 먼저다", async () => {
+    setup({ tenant_id: "t1" }, [other("t1", "010-1234-5678")]);
+    Object.assign(db.tables.phone_verifications?.[0] ?? {}, {
+      verified_at: null,
+    });
+
+    expect((await change()).status).toBe(400);
+  });
+});
