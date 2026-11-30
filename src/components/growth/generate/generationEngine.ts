@@ -17,7 +17,7 @@ import { STEP_COUNT } from "./stepLabels";
 //   running  --STEP_RUNNING--> waiting(3초) --> running(같은 단계), 최대 20회 뒤 failed
 //   running  --STEP_VALIDATION_FAILED / MODEL_UPSTREAM_FAILED / STEP_TIMEOUT-->
 //            terminal(extra.terminal) | failed(retry 로 같은 단계 재호출)
-//   running  --ATTEMPTS_EXHAUSTED / STEP_FATAL--> terminal
+//   running  --ATTEMPTS_EXHAUSTED / STEP_FATAL / STEP_REPEATED_FAILURE--> terminal
 //   running  --REPORT_LOCKED--> 목록 재조회, 이 회차가 완료면 done, 아니면 terminal
 //   running  --NO_ENTITLEMENT--> failed(errorCode 로 이용권 안내)
 //   running  --STEP_ORDER--> 목록 재조회 뒤 첫 미완 단계부터 running
@@ -82,6 +82,7 @@ const TERMINAL_CODES = new Set([
   "ATTEMPTS_EXHAUSTED",
   "REPORT_LOCKED",
   "STEP_FATAL",
+  "STEP_REPEATED_FAILURE",
 ]);
 
 function readFailureExtra(extra: Record<string, unknown> | undefined): {
