@@ -6,7 +6,6 @@
 
 import type { z } from "zod";
 import type {
-  AggregateInput,
   activityViewSchema,
   collectBody,
   collectCommitResponseSchema,
@@ -127,7 +126,6 @@ export type CollectCommitResponse = z.output<
 >;
 export type UploadUrlResult = z.output<typeof uploadUrlResponseSchema>;
 export type ExtractResult = z.output<typeof extractResponseSchema>;
-export type { AggregateInput };
 
 // ── 리포트 생성(report) ───────────────────────────────────────────────
 export type StepProgress = z.output<typeof stepProgressSchema>;
