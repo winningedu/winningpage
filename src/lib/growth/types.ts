@@ -21,24 +21,24 @@ type Sufficiency = "enough" | "insufficient" | "none";
 // ── 설문 ──────────────────────────────────────────────────────────────
 type SurveyKind = "text" | "choice" | "multi" | "department" | "universities";
 
-export type SurveyQuestion = {
+export interface SurveyQuestion {
   key: string;
   group: string;
   kind: SurveyKind;
   options?: readonly string[];
-};
+}
 
-export type SurveyPick = {
+export interface SurveyPick {
   name: string;
   source?: "diagnosis" | "activity" | "manual" | "search";
   custom?: boolean;
-};
+}
 
 export type SurveyValue = string | string[] | SurveyPick | SurveyPick[];
 /** null 값은 해당 문항 비우기를 뜻한다. */
 export type SurveyAnswers = Record<string, SurveyValue | null>;
 
-export type SurveyEntitlement = {
+export interface SurveyEntitlement {
   hasAccess: boolean;
   quotaTotal: number | null;
   quotaRemaining: number | null;
@@ -46,27 +46,27 @@ export type SurveyEntitlement = {
   planLabel: string | null;
   /** 스쿨멘토에서만 있다. 기관 거부 사유(한도 소진 포함), 허용이면 null. */
   tenantReason?: string | null;
-};
+}
 
 /** goal_students 에서 만든 학생 프로필 초기값. 진로는 목표관리에 없어 채우지 않는다. */
-export type ProfileInitial = {
+export interface ProfileInitial {
   department?: string;
   universities?: string[];
   grade?: HighGrade;
   schoolType?: string;
   source: "goal";
-};
+}
 
 type ResumePhase = "survey" | "collect" | "generating" | "report" | "plan";
 
-type OpenReportCard = {
+interface OpenReportCard {
   startedAt: string;
   lastSavedAt: string;
   stepLabel: string;
-};
+}
 
 /** 미완(draft, in_progress) 회차 요약. 시작 화면, 사이드바, 학생 조사 복원이 함께 쓴다. */
-export type OpenReport = {
+export interface OpenReport {
   id: string;
   status: "draft" | "in_progress";
   /** 0 이면 4단계(리포트 생성) 전, 0 보다 크면 생성이 시작돼 설문이 잠긴다. */
@@ -80,42 +80,42 @@ export type OpenReport = {
   startedAt: string;
   resume: { resumeStep: number; phase: ResumePhase };
   card: OpenReportCard;
-};
+}
 
-export type SourceCounts = {
+export interface SourceCounts {
   performance: number;
   self: number;
   deep: number;
   manual: number;
   upload: number;
   total: number;
-};
+}
 
-type GroupCounts = {
+interface GroupCounts {
   curricular: number;
   extracurricular: number;
   unclassified: number;
-};
+}
 
-type FirstYearSufficiency = {
+interface FirstYearSufficiency {
   count: number;
   level: Sufficiency;
   label: string;
-};
+}
 
 /** 시작 화면용 활동 개요. */
-export type ActivityOverview = {
+export interface ActivityOverview {
   total: number;
   bySource: SourceCounts;
   byGroup: GroupCounts;
   firstYear: FirstYearSufficiency;
-};
+}
 
 type SurveyPrefill = Partial<Record<"q5" | "q10" | "q11" | "q24", unknown>> & {
   filledFrom: "diagnosis";
 };
 
-export type SurveyBootstrap = {
+export interface SurveyBootstrap {
   ok: true;
   questions: readonly SurveyQuestion[];
   entitlement: SurveyEntitlement;
@@ -135,33 +135,36 @@ export type SurveyBootstrap = {
     propose: boolean;
     next: { grade: 2 | 3; semester: 1 } | null;
   } | null;
-};
+}
 
-export type SaveSurveyRequest = {
+export interface SaveSurveyRequest {
   /** 생략하면 미완 회차를 쓰고, 없으면 첫 저장 때 만든다. */
   reportId?: string;
   answers: SurveyAnswers;
-};
+}
 
-export type SaveSurveyResponse = {
+export interface SaveSurveyResponse {
   ok: true;
   reportId: string;
   answered: number;
   total: number;
   savedAt: string;
-};
+}
 
 // ── 자료 수집(collect) ────────────────────────────────────────────────
-export type CurrentSemester = { grade: 1 | 2 | 3; semester: 1 | 2 };
+export interface CurrentSemester {
+  grade: 1 | 2 | 3;
+  semester: 1 | 2;
+}
 
 /** summary 와 commit 이 공유하는 집계 입력. */
-export type CollectAggregateRequest = {
+export interface CollectAggregateRequest {
   track: Track;
   directGrades?: Partial<Record<SemesterKey, number | null>> | null;
   current?: CurrentSemester;
-};
+}
 
-export type UploadRequest = {
+export interface UploadRequest {
   fileName: string;
   mimeType: string;
   byteSize: number;
@@ -169,33 +172,33 @@ export type UploadRequest = {
   semester: 1 | 2;
   /** 개인정보 수집 동의. 항상 true 여야 한다. */
   consent: true;
-};
+}
 
-export type SemesterRow = {
+export interface SemesterRow {
   key: SemesterKey;
   count: number;
   sufficiency: Sufficiency;
   label: string;
   notice: string | null;
-};
+}
 
 type UploadStatus = "pending" | "processing" | "ok" | "failed";
 
-export type CollectUpload = {
+export interface CollectUpload {
   id: string;
   fileName: string;
   gradeLabel: HighGrade | null;
   semester: 1 | 2 | null;
   status: UploadStatus;
-};
+}
 
-export type GradeInputSemester = {
+export interface GradeInputSemester {
   key: SemesterKey;
   average: number | null;
   source: "direct" | "goal" | null;
-};
+}
 
-export type CollectSummary = {
+export interface CollectSummary {
   range: { semesters: SemesterKey[]; description: string };
   omitted: { ids: string[]; reasons: string[] };
   bySource: SourceCounts;
@@ -213,10 +216,10 @@ export type CollectSummary = {
   };
   monthlyPlan: boolean;
   warnings: string[];
-};
+}
 
 /** 활동 선택 화면용 활동 행(planned 제외). */
-export type ActivityView = {
+export interface ActivityView {
   id: string;
   source: "performance" | "deep" | "self" | "manual" | "upload";
   status: "planned" | "draft" | "confirmed" | "final";
@@ -225,35 +228,35 @@ export type ActivityView = {
   subjectGroup: string | null;
   subject: string | null;
   topic: string | null;
-};
+}
 
-export type CollectSummaryResponse = {
+export interface CollectSummaryResponse {
   ok: true;
   reportId: string;
   summary: CollectSummary;
   activities: ActivityView[];
-};
+}
 
-export type CollectCommitResponse = {
+export interface CollectCommitResponse {
   ok: true;
   reportId: string;
   summary: CollectSummary;
   committed: true;
-};
+}
 
-export type UploadUrlResult = {
+export interface UploadUrlResult {
   ok: true;
   uploadId: string;
   bucket: string;
   path: string;
   token: string;
   signedUrl: string;
-};
+}
 
 type ExtractField = "topic" | "concept" | "result" | "limitation";
 type Extracted = Record<ExtractField, string | null>;
 
-export type ExtractResult = {
+export interface ExtractResult {
   ok: true;
   uploadId: string;
   /** failed 도 HTTP 200 이다. 사유는 error 에 있다. */
@@ -261,23 +264,23 @@ export type ExtractResult = {
   extracted?: Extracted;
   error?: string;
   activityId?: string;
-};
+}
 
 // ── 리포트 생성(report) ───────────────────────────────────────────────
-export type StepProgress = {
+export interface StepProgress {
   step: number;
   label: string;
   status: "pending" | "running" | "ok" | "failed";
   attempts: number;
-};
+}
 
-export type ReportStepRequest = {
+export interface ReportStepRequest {
   reportId: string;
   /** 1~8. */
   step: number;
-};
+}
 
-export type ReportStepResponse = {
+export interface ReportStepResponse {
   ok: true;
   reportId: string;
   step: number;
@@ -291,12 +294,12 @@ export type ReportStepResponse = {
   charged?: boolean;
   /** 8단계 성공 시. */
   completion?: { issuedAt: string; planItemCount: number };
-};
+}
 
 // ── 저장 리포트(reports) ──────────────────────────────────────────────
 type ReportStatus = "draft" | "in_progress" | "completed" | "archived";
 
-export type ReportListItem = {
+export interface ReportListItem {
   id: string;
   status: ReportStatus;
   track: string | null;
@@ -304,9 +307,9 @@ export type ReportListItem = {
   theme: string | null;
   lastActivityAt: string;
   plan: { total: number; done: number } | null;
-};
+}
 
-export type OpenReportSummary = {
+export interface OpenReportSummary {
   id: string;
   status: ReportStatus;
   currentStep: number;
@@ -315,16 +318,16 @@ export type OpenReportSummary = {
   nextStep: number | null;
   terminal: unknown;
   lastActivityAt: string;
-};
+}
 
-export type LastTerminal = {
+export interface LastTerminal {
   reportId: string;
   reason: string;
   at: string;
   step: number;
-};
+}
 
-export type ReportsList = {
+export interface ReportsList {
   ok: true;
   /** 회원 시간대(IANA). 목록과 미완 회차 날짜를 이 시간대로 센다. */
   timeZone: string;
@@ -333,25 +336,25 @@ export type ReportsList = {
   open: OpenReportSummary | null;
   archivedCount: number;
   lastTerminal: LastTerminal | null;
-};
+}
 
 /** 학부모가 자녀의 완료 회차를 볼 때의 목록 응답. child.name 은 이름이 없으면 null. */
-export type ChildReportsList = {
+export interface ChildReportsList {
   ok: true;
   /** 자녀의 시간대(IANA). */
   timeZone: string;
   items: ReportListItem[];
   child: { id: string; name: string | null };
-};
+}
 
 export type ReportDetailView = "parent";
 
-export type ReportPlanItem = {
+export interface ReportPlanItem {
   id: string;
   [field: string]: unknown;
-};
+}
 
-export type ReportDetail = {
+export interface ReportDetail {
   ok: true;
   /** 회원 시간대(IANA). 학부모 열람이면 자녀의 시간대. */
   timeZone: string;
@@ -374,7 +377,7 @@ export type ReportDetail = {
     planItems: ReportPlanItem[];
     lastActivityAt: string;
   };
-};
+}
 
 // ── 실행계획(plan) ────────────────────────────────────────────────────
 type PlanPeriod = "course_selection" | "semester" | "vacation";
@@ -383,7 +386,7 @@ export type PlanProgram = "school" | "self" | "deep";
 type PlanDoneSource = "manual" | "self" | "deep";
 type Axis = string;
 
-export type PlanItemView = {
+export interface PlanItemView {
   id: string;
   program: PlanProgram;
   title: string;
@@ -403,22 +406,22 @@ export type PlanItemView = {
   carried: boolean;
   carriedFromReportId: string | null;
   sortOrder: number;
-};
+}
 
-export type PlanGroup = {
+export interface PlanGroup {
   period: PlanPeriod;
   label: string;
   items: PlanItemView[];
-};
+}
 
-export type PlanProgress = {
+export interface PlanProgress {
   total: number;
   done: number;
   remaining: number;
   percent: number;
-};
+}
 
-export type ProgramHandoff = {
+export interface ProgramHandoff {
   reportId: string;
   itemId: string;
   program: PlanProgram;
@@ -432,9 +435,9 @@ export type ProgramHandoff = {
     axis: Axis | null;
     category: string | null;
   };
-};
+}
 
-export type PlanBody = {
+export interface PlanBody {
   reportId: string;
   issuedAt: string | null;
   track: Track | null;
@@ -451,9 +454,12 @@ export type PlanBody = {
   metrics: unknown;
   /** self, deep 항목의 프로그램 이동 전달값. 키는 항목 id. */
   handoffs: Record<string, ProgramHandoff>;
-};
+}
 
-export type PlanResponse = { ok: true; plan: PlanBody };
+export interface PlanResponse {
+  ok: true;
+  plan: PlanBody;
+}
 
 export type PlanItemAction =
   | { action: "check"; itemId: string; done: boolean }

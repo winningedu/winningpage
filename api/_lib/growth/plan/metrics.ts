@@ -12,12 +12,12 @@ import type { Axis } from "../types.js";
 import type { PlanItemRow, PlanReportRow } from "./types.js";
 import { currentGradeOf } from "./view.js";
 
-export type MetricSnapshot = {
+export interface MetricSnapshot {
   consistency: { percent: number | null; verdictLabel: string | null };
   axes: { axis: Axis; name: string; count: number; verdictLabel: string }[];
-};
+}
 
-export type PlanMetrics = {
+export interface PlanMetrics {
   atReport: MetricSnapshot;
   now: MetricSnapshot;
   afterAll: MetricSnapshot;
@@ -25,7 +25,9 @@ export type PlanMetrics = {
   changedAxesAfterAll: Axis[];
   /** 지금 대비 전부 완료 시 판정이 더 바뀌는 축. */
   changedAxesRemaining: Axis[];
-};
+}
+
+type Projection = ReturnType<typeof projectCompletion>;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -72,8 +74,6 @@ export function toProjectionItems(rows: PlanItemRow[]): ProjectionItem[] {
     done: row.status === "done",
   }));
 }
-
-type Projection = ReturnType<typeof projectCompletion>;
 
 function snapshotOf(
   projection: Projection,

@@ -22,6 +22,14 @@ import { decideOpenReport, type GrowthReportRow } from "./reportSession.js";
 
 export type Db = SupabaseClient;
 
+export interface UploadClaim {
+  id: string;
+  grade_label: "고1" | "고2" | "고3" | null;
+  semester: 1 | 2 | null;
+  file_name: string;
+  mime_type: string;
+}
+
 const PG_UNIQUE_VIOLATION = "23505";
 
 const REPORT_COLUMNS =
@@ -94,14 +102,6 @@ export async function computeSummary(
   });
   return { summary, rows };
 }
-
-export type UploadClaim = {
-  id: string;
-  grade_label: "고1" | "고2" | "고3" | null;
-  semester: 1 | 2 | null;
-  file_name: string;
-  mime_type: string;
-};
 
 /** pending 인 행만 processing 으로 선점한다. 선점하지 못하면 null. */
 export async function claimUpload(db: Db, userId: string, uploadId: string) {

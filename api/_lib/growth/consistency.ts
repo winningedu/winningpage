@@ -1,21 +1,15 @@
-// 성장설계 "방향 일관성" 지표(명세 No.59~62, 103, 149 / 시안 1-10).
-// 순수 함수만 담는다. DB/네트워크 의존 없음.
-
-/** 사용자 노출 명칭(고정). */
-export const CONSISTENCY_LABEL = "방향 일관성";
-
 /** 연결 신호: 과목 간 연계, 학년 간 연계, 축 일치(No.62). */
 export type LinkSignal = "subject_link" | "grade_link" | "axis_match";
 
-export type ConsistencyActivity = {
+export interface ConsistencyActivity {
   id: string;
   signals: LinkSignal[];
   evidence?: string;
-};
+}
 
 export type ConsistencyVerdict = "clear" | "splitting" | "scattered";
 
-export type ConsistencyResult = {
+export interface ConsistencyResult {
   percent: number | null;
   linked: number;
   total: number;
@@ -24,7 +18,23 @@ export type ConsistencyResult = {
   verdictLabel: string | null;
   criteria: string;
   smallSample: boolean;
-};
+}
+
+export interface LinkedBreakdownItem {
+  id: string;
+  primarySignal: LinkSignal;
+  signals: LinkSignal[];
+}
+
+export interface ConsistencyProjection {
+  percent: number | null;
+  verdict: ConsistencyVerdict | null;
+}
+// 성장설계 "방향 일관성" 지표(명세 No.59~62, 103, 149 / 시안 1-10).
+// 순수 함수만 담는다. DB/네트워크 의존 없음.
+
+/** 사용자 노출 명칭(고정). */
+export const CONSISTENCY_LABEL = "방향 일관성";
 
 /** 판정 구간 경계(No.60). 경계값은 상위 구간. */
 const CLEAR_MIN = 60;
@@ -99,12 +109,6 @@ const SIGNAL_PRIORITY: LinkSignal[] = [
   "grade_link",
 ];
 
-export type LinkedBreakdownItem = {
-  id: string;
-  primarySignal: LinkSignal;
-  signals: LinkSignal[];
-};
-
 /** 연결로 센 활동 목록(시안 1-10 "연결로 센 활동" 표용). */
 export function linkedBreakdown(
   activities: ConsistencyActivity[],
@@ -117,11 +121,6 @@ export function linkedBreakdown(
   }
   return items;
 }
-
-export type ConsistencyProjection = {
-  percent: number | null;
-  verdict: ConsistencyVerdict | null;
-};
 
 /**
  * 완료 시 변화 예측(No.103).

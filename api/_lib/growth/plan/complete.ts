@@ -18,12 +18,12 @@ import {
 } from "./planDb.js";
 import type { PlanItemRow } from "./types.js";
 
-export type CompleteInput = {
+export interface CompleteInput {
   itemId: string;
   program: "self" | "deep";
   refId: string;
   nowIso?: string;
-};
+}
 
 type CompleteFailureCode =
   | "ITEM_NOT_FOUND"

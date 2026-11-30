@@ -2,19 +2,6 @@
 // 순수 함수와 변환만 다루며 네트워크와 Gemini 호출은 호출자가 맡는다.
 import mammoth from "mammoth";
 
-export const ALLOWED_UPLOAD_MIME: Record<string, string> = {
-  "application/pdf": "pdf",
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "text/plain": "txt",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
-    "docx",
-};
-
-// 가정: 명세에 상한이 없어 10MB 로 둔다.
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
-
-const GRADE_LABELS = ["고1", "고2", "고3"] as const;
 export type UploadGradeLabel = (typeof GRADE_LABELS)[number];
 
 export interface UploadRequest {
@@ -33,6 +20,48 @@ export type UploadValidation =
       reason: string;
       code: "UNSUPPORTED_MIME" | "FILE_TOO_LARGE" | "INVALID_BODY";
     };
+export type ExtractionField = (typeof EXTRACTION_FIELDS)[number];
+export type Extracted = Record<ExtractionField, string | null>;
+
+export interface ExtractionPromptInput {
+  fileName: string;
+  gradeLabel: string;
+  semester: number;
+  mode: "vision" | "text";
+  text?: string;
+}
+
+export type ExtractionParse =
+  | { ok: true; extracted: Extracted }
+  | { ok: false; reason: string };
+
+export type UploadText =
+  | { kind: "text"; text: string }
+  | { kind: "binary" }
+  | { kind: "unsupported" };
+
+export interface ActivityRecordFromExtractionInput {
+  profileId: string;
+  uploadId: string;
+  fileName: string;
+  gradeLabel: string;
+  semester: number;
+  extracted: Extracted;
+}
+
+export const ALLOWED_UPLOAD_MIME: Record<string, string> = {
+  "application/pdf": "pdf",
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "text/plain": "txt",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+    "docx",
+};
+
+// 가정: 명세에 상한이 없어 10MB 로 둔다.
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+const GRADE_LABELS = ["고1", "고2", "고3"] as const;
 
 const invalid = (reason: string): UploadValidation => ({
   ok: false,
@@ -122,8 +151,6 @@ export const EXTRACTION_FIELDS = [
   "result",
   "limitation",
 ] as const;
-export type ExtractionField = (typeof EXTRACTION_FIELDS)[number];
-export type Extracted = Record<ExtractionField, string | null>;
 
 const nullableString = { type: ["string", "null"] } as const;
 
@@ -141,14 +168,6 @@ export const EXTRACTION_RESPONSE_SCHEMA = {
 } as const;
 
 const TEXT_LIMIT = 20000;
-
-export interface ExtractionPromptInput {
-  fileName: string;
-  gradeLabel: string;
-  semester: number;
-  mode: "vision" | "text";
-  text?: string;
-}
 
 export function buildExtractionPrompt(input: ExtractionPromptInput): {
   system: string;
@@ -176,10 +195,6 @@ export function buildExtractionPrompt(input: ExtractionPromptInput): {
 }
 
 const VALUE_LIMIT = 1000;
-
-export type ExtractionParse =
-  | { ok: true; extracted: Extracted }
-  | { ok: false; reason: string };
 
 export function parseExtractionResponse(raw: string): ExtractionParse {
   let parsed: unknown;
@@ -211,11 +226,6 @@ export function parseExtractionResponse(raw: string): ExtractionParse {
 const DOCX_MIME =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
-export type UploadText =
-  | { kind: "text"; text: string }
-  | { kind: "binary" }
-  | { kind: "unsupported" };
-
 export async function textFromUpload(input: {
   mimeType: string;
   bytes: Uint8Array;
@@ -241,15 +251,6 @@ export async function textFromUpload(input: {
     return { kind: "binary" };
   }
   return { kind: "unsupported" };
-}
-
-export interface ActivityRecordFromExtractionInput {
-  profileId: string;
-  uploadId: string;
-  fileName: string;
-  gradeLabel: string;
-  semester: number;
-  extracted: Extracted;
 }
 
 export function toActivityRecordFromExtraction(

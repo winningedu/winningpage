@@ -25,6 +25,10 @@ export type SurveyValue = string | string[] | SurveyPick | SurveyPick[];
 // null 값은 patch 에서 해당 문항 비우기를 뜻한다.
 export type SurveyAnswers = Record<string, SurveyValue | null>;
 
+export type SurveyPatchResult =
+  | { ok: true; patch: SurveyAnswers }
+  | { ok: false; reason: string };
+
 const G1 = "최근에 있었던 일";
 const G2 = "진로와 관심";
 const G3 = "해본 것과 하고 싶은 것";
@@ -94,10 +98,6 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
 ];
 
 const QUESTION_BY_KEY = new Map(SURVEY_QUESTIONS.map((q) => [q.key, q]));
-
-export type SurveyPatchResult =
-  | { ok: true; patch: SurveyAnswers }
-  | { ok: false; reason: string };
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);

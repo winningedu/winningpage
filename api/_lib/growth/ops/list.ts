@@ -4,25 +4,65 @@
 import { parseStepState, progress } from "../report/stepState.js";
 import type { StepNumber, StepStatus } from "../report/types.js";
 
+export type ReportStatus = (typeof REPORT_STATUSES)[number];
+
+export interface ListQuery {
+  status: ReportStatus | null;
+  q: string | null;
+  page: number;
+  pageSize: number;
+}
+
+type RawQuery = Record<string, string | string[] | undefined>;
+
+export interface ReportListRow {
+  id: string;
+  profile_id: string;
+  status: string;
+  current_step: number;
+  track: string | null;
+  issued_at: string | null;
+  last_activity_at: string;
+  ledger_id: string | null;
+  ledger_reversed_at: string | null;
+  step_state: unknown;
+}
+
+export interface ProfileSummary {
+  name: string | null;
+  email: string | null;
+}
+
+export interface ReportListItem {
+  id: string;
+  profileId: string;
+  studentName: string | null;
+  email: string | null;
+  status: string;
+  currentStep: number;
+  track: string | null;
+  issuedAt: string | null;
+  lastActivityAt: string;
+  ledgerId: string | null;
+  ledgerReversedAt: string | null;
+  terminal: { reason: string; at: string; step: StepNumber } | null;
+  progress: {
+    step: StepNumber;
+    label: string;
+    status: StepStatus;
+    attempts: number;
+  }[];
+}
+
 export const REPORT_STATUSES = [
   "draft",
   "in_progress",
   "completed",
   "archived",
 ] as const;
-export type ReportStatus = (typeof REPORT_STATUSES)[number];
 
 export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGE_SIZE = 100;
-
-export type ListQuery = {
-  status: ReportStatus | null;
-  q: string | null;
-  page: number;
-  pageSize: number;
-};
-
-type RawQuery = Record<string, string | string[] | undefined>;
 
 function first(v: string | string[] | undefined): string | undefined {
   return Array.isArray(v) ? v[0] : v;
@@ -66,42 +106,6 @@ export function parseListQuery(
 export function escapeIlike(input: string): string {
   return input.replace(/[,()]/g, "").replace(/[\\%_]/g, (c) => `\\${c}`);
 }
-
-export type ReportListRow = {
-  id: string;
-  profile_id: string;
-  status: string;
-  current_step: number;
-  track: string | null;
-  issued_at: string | null;
-  last_activity_at: string;
-  ledger_id: string | null;
-  ledger_reversed_at: string | null;
-  step_state: unknown;
-};
-
-export type ProfileSummary = { name: string | null; email: string | null };
-
-export type ReportListItem = {
-  id: string;
-  profileId: string;
-  studentName: string | null;
-  email: string | null;
-  status: string;
-  currentStep: number;
-  track: string | null;
-  issuedAt: string | null;
-  lastActivityAt: string;
-  ledgerId: string | null;
-  ledgerReversedAt: string | null;
-  terminal: { reason: string; at: string; step: StepNumber } | null;
-  progress: {
-    step: StepNumber;
-    label: string;
-    status: StepStatus;
-    attempts: number;
-  }[];
-};
 
 export function toReportListItem(
   row: ReportListRow,

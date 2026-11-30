@@ -38,17 +38,17 @@ import type {
   UploadUrlResult,
 } from "./types";
 
-export type { ApiResult } from "./apiResult";
-export type * from "./types";
-
-const BASE = "/api/growth";
-
-type RequestOptions = {
+interface RequestOptions {
   method: "GET" | "POST" | "PATCH";
   body?: unknown;
   /** true 면 AI 호출용 70초 타임아웃 경로를 쓴다. */
   ai?: boolean;
-};
+}
+
+export type { ApiResult } from "./apiResult";
+export type * from "./types";
+
+const BASE = "/api/growth";
 
 function isTimeout(error: unknown): boolean {
   if (error instanceof ApiFetchTimeoutError) return true;

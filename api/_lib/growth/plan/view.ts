@@ -12,6 +12,13 @@ import type {
   ProgramHandoff,
 } from "./types.js";
 
+export interface NextDeadline {
+  itemId: string;
+  deadline: string;
+  dday: number;
+  urgent: boolean;
+}
+
 export const PERIOD_LABELS: Record<PlanPeriod, string> = {
   course_selection: "과목 선택 시기",
   semester: "남은 학기",
@@ -98,13 +105,6 @@ export function progress(rows: PlanItemRow[]): {
     percent: total === 0 ? 0 : Math.round((done / total) * 100),
   };
 }
-
-export type NextDeadline = {
-  itemId: string;
-  deadline: string;
-  dday: number;
-  urgent: boolean;
-};
 
 /** 미완료 항목 중 마감이 가장 이른 것. 지난 마감도 후보다. */
 export function nextDeadline(

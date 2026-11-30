@@ -3,6 +3,37 @@
 import type { SemesterKey, Track } from "../types.js";
 import { type UploadRequest, validateUploadRequest } from "./extraction.js";
 
+/** summary 와 commit 이 공유하는 집계 입력. */
+export interface AggregateInput {
+  track: Track;
+  directGrades: Partial<Record<SemesterKey, number | null>> | null;
+  current: { grade: 1 | 2 | 3; semester: 1 | 2 } | undefined;
+}
+
+export type SummaryBody = AggregateInput & { action: "summary" };
+
+export type CommitBody = AggregateInput & { action: "commit" };
+
+export interface UploadUrlBody {
+  action: "upload-url";
+  upload: UploadRequest & { ext: string };
+}
+
+export interface ExtractBody {
+  action: "extract";
+  uploadId: string;
+}
+
+export type CollectBody =
+  | SummaryBody
+  | CommitBody
+  | UploadUrlBody
+  | ExtractBody;
+
+export type CollectValidation =
+  | { ok: true; body: CollectBody }
+  | { ok: false; status: number; code: string; reason: string };
+
 const TRACKS: readonly Track[] = ["고1", "고2", "고3", "졸업", "N수"];
 
 const SEMESTER_KEYS: readonly SemesterKey[] = [
@@ -16,34 +47,6 @@ const SEMESTER_KEYS: readonly SemesterKey[] = [
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** summary 와 commit 이 공유하는 집계 입력. */
-export type AggregateInput = {
-  track: Track;
-  directGrades: Partial<Record<SemesterKey, number | null>> | null;
-  current: { grade: 1 | 2 | 3; semester: 1 | 2 } | undefined;
-};
-
-export type SummaryBody = AggregateInput & { action: "summary" };
-
-export type CommitBody = AggregateInput & { action: "commit" };
-
-export type UploadUrlBody = {
-  action: "upload-url";
-  upload: UploadRequest & { ext: string };
-};
-
-export type ExtractBody = { action: "extract"; uploadId: string };
-
-export type CollectBody =
-  | SummaryBody
-  | CommitBody
-  | UploadUrlBody
-  | ExtractBody;
-
-export type CollectValidation =
-  | { ok: true; body: CollectBody }
-  | { ok: false; status: number; code: string; reason: string };
 
 function parseDirectGrades(
   v: unknown,

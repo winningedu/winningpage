@@ -20,26 +20,12 @@ import type { ValidationIssue } from "../validation.js";
 
 export type StepNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
-export const STEP_NUMBERS: readonly StepNumber[] = [1, 2, 3, 4, 5, 6, 7, 8];
-
-/** 진행 표시 라벨(No.75). 8은 화면 라벨 그대로 둔다. */
-export const STEP_LABELS: Record<StepNumber, string> = {
-  1: "활동 읽기",
-  2: "학년, 과목, 영역별 분류",
-  3: "반복 주제와 흐름 찾기",
-  4: "학생 조사 응답 대조",
-  5: "방향 일관성 계산",
-  6: "위닝 A부터 E 5축 진단",
-  7: "학년별 방향 설계",
-  8: "리포트 확정",
-};
-
 // ---------------------------------------------------------------------------
 // 입력 컨텍스트(회차 고정분 + 조회 결과). DB 행을 받아 context.ts 가 조립한다.
 // ---------------------------------------------------------------------------
 
 /** 분석 재료 활동 1건. activity_records 행에서 필요한 것만 평탄화한다. */
-export type ContextActivity = {
+export interface ContextActivity {
   id: string;
   sourceProgram: "performance" | "deep" | "self" | "manual" | "upload";
   gradeLabel: HighGrade | null;
@@ -52,15 +38,15 @@ export type ContextActivity = {
   text: string;
   /** 교과(curricular) / 창체(extracurricular) / 미분류. */
   group: "curricular" | "extracurricular" | "unclassified";
-};
+}
 
-export type ContextGradeSemester = {
+export interface ContextGradeSemester {
   key: SemesterKey;
   average: number | null;
   source: "direct" | "goal" | null;
-};
+}
 
-export type ContextUniversity = {
+export interface ContextUniversity {
   universityName: string;
   departmentName: string | null;
   /** 희망 학과와 입결 학과의 매칭 단계. approx 는 포함 매칭 후보가 하나뿐일 때의 근사다. */
@@ -69,9 +55,9 @@ export type ContextUniversity = {
   matchedDepartmentName: string | null;
   /** admission_results 에서 찾은 최근 2개년 컷(일반, 추천형 전형의 grade_50, 없으면 grade_70). 없으면 빈 배열. */
   cuts: { year: number; grade: number | null }[];
-};
+}
 
-export type ReportContext = {
+export interface ReportContext {
   reportId: string;
   profileId: string;
   track: Track;
@@ -110,14 +96,14 @@ export type ReportContext = {
     career: string | null;
   } | null;
   nowIso: string;
-};
+}
 
 // ---------------------------------------------------------------------------
 // 단계 산출물
 // ---------------------------------------------------------------------------
 
 /** 1단계: 활동별 신호. 모델이 축과 키워드를 달고, 연계 표현은 앱(linkagePhrases)이 단다. */
-export type ActivitySignal = {
+export interface ActivitySignal {
   activityId: string;
   axes: Axis[];
   /** 탐구 방식 한 단어(예: 자료 분석, 실험, 토론, 독서, 제작). */
@@ -128,10 +114,10 @@ export type ActivitySignal = {
   linkage: ("subject_link" | "grade_link")[];
   /** 한 줄 요약(모델). */
   summary: string;
-};
+}
 
 /** 2단계: 앱 분류 결과. */
-export type Classification = {
+export interface Classification {
   byGrade: { grade: HighGrade; count: number }[];
   bySemester: { key: SemesterKey; count: number }[];
   bySubjectGroup: { subjectGroup: string; count: number }[];
@@ -142,16 +128,16 @@ export type Classification = {
   };
   /** 분석 범위 밖이라 제외된 활동 id(범위 학기 밖). */
   outOfRangeIds: string[];
-};
+}
 
 /** 4단계: 조사 응답 대조. 맞는 신호와 어긋나는 신호(No.57). */
-export type MatchSignals = {
+export interface MatchSignals {
   aligned: { text: string; evidenceIds: string[] }[];
   conflicting: { text: string; evidenceIds: string[] }[];
-};
+}
 
 /** 7단계 실행계획 초안 항목. growth_plan_items 컬럼과 1:1. */
-export type PlanItemDraft = {
+export interface PlanItemDraft {
   program: "school" | "self" | "deep";
   title: string;
   description: string | null;
@@ -162,10 +148,10 @@ export type PlanItemDraft = {
   periodLabel: string | null;
   /** 마감일(YYYY-MM-DD). 과목 선택 시기 외에는 null. 학교 데이터가 없어 1차는 항상 null. */
   deadline: string | null;
-};
+}
 
 /** 모델 단계 응답을 앱이 정규화한 결과. 단계마다 쓰는 필드만 채운다. */
-export type StepOutput = {
+export interface StepOutput {
   step: StepNumber;
   signals?: ActivitySignal[];
   classification?: Classification;
@@ -176,7 +162,7 @@ export type StepOutput = {
   /** 이 단계가 만든 섹션 항목(부분). 8단계에서 전체가 모인다. */
   sections?: SectionItem[];
   planDraft?: PlanItemDraft[];
-};
+}
 
 // ---------------------------------------------------------------------------
 // 단계 상태(growth_reports.step_state jsonb)
@@ -184,7 +170,7 @@ export type StepOutput = {
 
 export type StepStatus = "pending" | "running" | "ok" | "failed";
 
-export type StepRecord = {
+export interface StepRecord {
   status: StepStatus;
   /** 모델 호출 횟수 누계(성공과 실패 합산, No.89). 앱 계산 단계는 요청 횟수. */
   attempts: number;
@@ -192,15 +178,15 @@ export type StepRecord = {
   finishedAt: string | null;
   /** 마지막 실패의 검증 문제 목록. 성공하면 비운다. */
   issues: ValidationIssue[];
-};
+}
 
-export type StepState = {
+export interface StepState {
   steps: Partial<Record<StepNumber, StepRecord>>;
   /** 7단계 산출 실행계획 초안. 8단계가 읽어 growth_plan_items 로 옮긴다. */
   planDraft?: PlanItemDraft[];
   /** 종결 실패. 시도 상한 초과 등으로 회차를 더 진행할 수 없을 때. */
   terminal?: { reason: string; at: string; step: StepNumber };
-};
+}
 
 /** 선점 RPC(fn_growth_claim_step) 반환. */
 export type ClaimResult =
@@ -215,6 +201,20 @@ export type ClaimResult =
   | { kind: "running" }
   /** 시도 상한 초과. */
   | { kind: "exhausted"; attempts: number };
+
+export const STEP_NUMBERS: readonly StepNumber[] = [1, 2, 3, 4, 5, 6, 7, 8];
+
+/** 진행 표시 라벨(No.75). 8은 화면 라벨 그대로 둔다. */
+export const STEP_LABELS: Record<StepNumber, string> = {
+  1: "활동 읽기",
+  2: "학년, 과목, 영역별 분류",
+  3: "반복 주제와 흐름 찾기",
+  4: "학생 조사 응답 대조",
+  5: "방향 일관성 계산",
+  6: "위닝 A부터 E 5축 진단",
+  7: "학년별 방향 설계",
+  8: "리포트 확정",
+};
 
 /** 선점이 신선하다고 보는 시간. 함수 maxDuration(60초) 보다 길게 잡는다. */
 export const CLAIM_STALE_SECONDS = 120;

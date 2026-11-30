@@ -4,11 +4,11 @@
 
 export type LinkageKind = "subject_link" | "grade_link";
 
-export type LinkageResult = {
+export interface LinkageResult {
   linked: boolean;
   kind: LinkageKind | null;
   matched: { a: string | null; b: string | null; c: string | null };
-};
+}
 
 /**
  * A: 과목 신호. 과목명 사전 없이 "명사 + 에서" 와 "수업에서", "시간에" 를 본다.

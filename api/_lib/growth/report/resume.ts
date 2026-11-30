@@ -5,23 +5,32 @@ import type { AdvanceOutcome } from "./advance.js";
 import { nextStep, parseStepState, stepRecord } from "./stepState.js";
 import { CLAIM_STALE_SECONDS, type StepNumber } from "./types.js";
 
-export const RESUME_INTERVAL_MINUTES = 2;
-export const RESUME_STALE_SECONDS = 120;
-export const RESUME_BATCH = 3;
-
-export type ResumeCandidateRow = {
+export interface ResumeCandidateRow {
   id: string;
   profile_id: string;
   status: string;
   step_state: unknown;
   last_activity_at: string;
-};
+}
 
-export type ResumePick = {
+export interface ResumePick {
   reportId: string;
   profileId: string;
   step: StepNumber;
-};
+}
+
+export interface UnreversedRow {
+  id: string;
+  profile_id: string;
+  status: string;
+  step_state: unknown;
+  ledger_id: string | null;
+  ledger_reversed_at: string | null;
+}
+
+export const RESUME_INTERVAL_MINUTES = 2;
+export const RESUME_STALE_SECONDS = 120;
+export const RESUME_BATCH = 3;
 
 export function pickResumable(
   rows: ResumeCandidateRow[],
@@ -59,15 +68,6 @@ export function pickResumable(
   }
   return picks;
 }
-
-export type UnreversedRow = {
-  id: string;
-  profile_id: string;
-  status: string;
-  step_state: unknown;
-  ledger_id: string | null;
-  ledger_reversed_at: string | null;
-};
 
 /**
  * 종결 실패(step_state.terminal)로 archived 됐는데 차감이 되돌려지지 않은 회차.

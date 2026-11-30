@@ -13,11 +13,11 @@ import {
 } from "./extraction.js";
 import { decideExtractionMode, remainingBudgetMs } from "./extractOutcome.js";
 
-export const BUCKET = "growth-uploads";
-
 export type Extraction =
   | { kind: "parsed"; parse: ExtractionParse }
   | { kind: "missing" | "upstream" | "timeout" };
+
+export const BUCKET = "growth-uploads";
 
 export class DeadlineExceeded extends Error {}
 

@@ -5,6 +5,25 @@ import type { HighGrade, SemesterKey } from "./types.js";
 
 type Rec = Record<string, unknown>;
 
+export type SurveyPrefill = Partial<
+  Record<"q5" | "q10" | "q11" | "q24", unknown>
+> & { filledFrom: "diagnosis" };
+
+export interface GoalStudentProfile {
+  career?: undefined;
+  department?: string;
+  universities?: string[];
+  grade?: HighGrade;
+  schoolType?: string;
+  source: "goal";
+}
+
+export interface NaesinSemesterSubjects {
+  key: SemesterKey;
+  examLabel: string;
+  subjects: { name: string; grade: number }[];
+}
+
 const isRec = (v: unknown): v is Rec =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -34,10 +53,6 @@ const nonEmptyText = (v: unknown): string | undefined => {
   return t === "" ? undefined : t;
 };
 
-export type SurveyPrefill = Partial<
-  Record<"q5" | "q10" | "q11" | "q24", unknown>
-> & { filledFrom: "diagnosis" };
-
 /** 무료진단 snapshot 으로 성장설계 설문 초기값(No.34)을 만든다. */
 export function prefillSurveyFromDiagnosis(snapshot: unknown): SurveyPrefill {
   const result: SurveyPrefill = { filledFrom: "diagnosis" };
@@ -61,15 +76,6 @@ export function prefillSurveyFromDiagnosis(snapshot: unknown): SurveyPrefill {
   }
   return result;
 }
-
-export type GoalStudentProfile = {
-  career?: undefined;
-  department?: string;
-  universities?: string[];
-  grade?: HighGrade;
-  schoolType?: string;
-  source: "goal";
-};
 
 const GRADES = ["고1", "고2", "고3"] as const;
 
@@ -97,12 +103,6 @@ export function initialStudentProfileFromGoal(
   if (schoolType) result.schoolType = schoolType;
   return result;
 }
-
-export type NaesinSemesterSubjects = {
-  key: SemesterKey;
-  examLabel: string;
-  subjects: { name: string; grade: number }[];
-};
 
 /** exam.key 를 "고N-M" 으로 바꾼다. 학년(1~3)과 학기(1~2)를 못 찾거나 "중" 접두 키면 undefined. */
 const SEMESTER_PATTERN =

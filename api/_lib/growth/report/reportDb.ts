@@ -31,9 +31,6 @@ import {
 import { interpretClaim } from "./stepState.js";
 import type { ClaimResult, ReportContext, StepNumber } from "./types.js";
 
-const REPORT_COLUMNS =
-  "id, profile_id, status, current_step, track, survey_answers, activity_ids, grade_inputs, narrative_theme, grade_subthemes, stage, axis_scores, consistency, sections, signals, step_state, ledger_id, ledger_reversed_at, created_at";
-
 export type ReportDbRow = ReportRow &
   StoredRow & {
     status: "draft" | "in_progress" | "completed" | "archived";
@@ -41,6 +38,16 @@ export type ReportDbRow = ReportRow &
     ledger_id: string | null;
     ledger_reversed_at: string | null;
   };
+
+export interface CompleteOutcome {
+  ok: boolean;
+  reason: string;
+  issuedAt?: string;
+  planItemCount?: number;
+}
+
+const REPORT_COLUMNS =
+  "id, profile_id, status, current_step, track, survey_answers, activity_ids, grade_inputs, narrative_theme, grade_subthemes, stage, axis_scores, consistency, sections, signals, step_state, ledger_id, ledger_reversed_at, created_at";
 
 export async function loadReportRow(
   db: Db,
@@ -255,13 +262,6 @@ export async function finishStep(
   );
   return result === true;
 }
-
-export type CompleteOutcome = {
-  ok: boolean;
-  reason: string;
-  issuedAt?: string;
-  planItemCount?: number;
-};
 
 export async function completeReport(
   db: Db,

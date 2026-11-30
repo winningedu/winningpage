@@ -7,6 +7,18 @@ export type PlanItemValidation =
   | { ok: true; action: PlanItemAction }
   | { ok: false; reason: string };
 
+export type MutationDecision =
+  | { kind: "update"; patch: Partial<PlanItemRow> }
+  | {
+      kind: "noop";
+      reason:
+        | "already_done"
+        | "already_pending"
+        | "same_deadline"
+        | "duplicate_confirm";
+    }
+  | { kind: "reject"; code: string; message: string };
+
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -64,18 +76,6 @@ export function validatePlanItemBody(raw: unknown): PlanItemValidation {
       return { ok: false, reason: "알 수 없는 action 이에요" };
   }
 }
-
-export type MutationDecision =
-  | { kind: "update"; patch: Partial<PlanItemRow> }
-  | {
-      kind: "noop";
-      reason:
-        | "already_done"
-        | "already_pending"
-        | "same_deadline"
-        | "duplicate_confirm";
-    }
-  | { kind: "reject"; code: string; message: string };
 
 export function decideMutation(
   item: PlanItemRow,

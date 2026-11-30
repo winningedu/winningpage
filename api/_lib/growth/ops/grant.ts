@@ -1,3 +1,23 @@
+export interface GrantBody {
+  profileId: string;
+  sessionQuota: number;
+  months: number | null;
+  endsAt: string | null;
+}
+
+export interface GrantRow {
+  profile_id: string;
+  program_key: string;
+  granted_by: "admin";
+  granted_by_actor: string;
+  granted_sessions: number;
+  granted_months: number | null;
+  validity_days: number | null;
+  paid_amount: number;
+  starts_at: string;
+  expires_at: string | null;
+  memo: string;
+}
 // 관리자 성장설계 이용권 부여(POST /api/admin/growth-grant)의 순수 규칙.
 //
 // program_access_grants 제약(baseline + 20260901001438)에서 나온 규칙:
@@ -14,13 +34,6 @@ export const GROWTH_PROGRAM_KEY = "growth";
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY_MS = 86_400_000;
-
-export type GrantBody = {
-  profileId: string;
-  sessionQuota: number;
-  months: number | null;
-  endsAt: string | null;
-};
 
 export function validateGrantBody(
   raw: unknown,
@@ -84,20 +97,6 @@ export function addMonthsUtc(iso: string, months: number): string {
   d.setUTCDate(Math.min(day, last));
   return d.toISOString();
 }
-
-export type GrantRow = {
-  profile_id: string;
-  program_key: string;
-  granted_by: "admin";
-  granted_by_actor: string;
-  granted_sessions: number;
-  granted_months: number | null;
-  validity_days: number | null;
-  paid_amount: number;
-  starts_at: string;
-  expires_at: string | null;
-  memo: string;
-};
 
 export function buildGrantRow(
   body: GrantBody,

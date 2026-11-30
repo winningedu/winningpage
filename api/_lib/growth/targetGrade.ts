@@ -3,22 +3,39 @@
 
 import type { SemesterKey } from "./types.js";
 
-export type AdmissionCut = { year: number; grade: number | null };
+export interface AdmissionCut {
+  year: number;
+  grade: number | null;
+}
 
-export type AdmissionYearComparison = {
+export interface AdmissionYearComparison {
   year: number;
   cut: number | null;
   diff: number | null;
   diffText: string | null;
-};
+}
 
-export type AdmissionComparison = {
+export interface AdmissionComparison {
   byYear: AdmissionYearComparison[];
   latest: number | null;
   diff: number | null;
   diffText: string | null;
   status: "within" | "gap" | "no_data";
-};
+}
+
+export interface BacksolveResult {
+  requiredAverage: number | null;
+  reachable: boolean | null;
+  basis: string;
+  unitsAssumedEqual: boolean;
+  status: "ok" | "unreachable" | "no_data" | "already_met";
+}
+
+export interface TargetScheduleRow {
+  key: SemesterKey;
+  target: number | null;
+  note: string | null;
+}
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
@@ -66,14 +83,6 @@ export function compareWithAdmission(input: {
 // 입결 옆에 항상 붙이는 고정 고지(No.78, 80).
 export const ADMISSION_DISCLAIMER =
   "입결은 참고 자료일 뿐이며 합격 여부를 가늠하는 값이 아니에요.";
-
-export type BacksolveResult = {
-  requiredAverage: number | null;
-  reachable: boolean | null;
-  basis: string;
-  unitsAssumedEqual: boolean;
-  status: "ok" | "unreachable" | "no_data" | "already_met";
-};
 
 // 목표 등급 역산(No.81, No.156). 남은 학기 공통 평균 x 를 구한다.
 export function backsolveTarget(input: {
@@ -168,12 +177,6 @@ export function backsolveTarget(input: {
     status: "ok",
   };
 }
-
-export type TargetScheduleRow = {
-  key: SemesterKey;
-  target: number | null;
-  note: string | null;
-};
 
 // 3학년 2학기 행에만 붙는 고정 문구(시안 3-10).
 const LAST_SEMESTER_KEY: SemesterKey = "고3-2";

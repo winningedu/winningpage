@@ -13,6 +13,24 @@ import {
   type UploadText,
 } from "./extraction.js";
 
+export interface ExtractOutcomeContext {
+  uploadId: string;
+  profileId: string;
+  fileName: string;
+  gradeLabel: string;
+  semester: number;
+  now: string;
+}
+
+export interface ExtractResponse {
+  ok: true;
+  uploadId: string;
+  status: "ok" | "failed";
+  extracted?: Extracted;
+  error?: string;
+  activityId?: string;
+}
+
 /** 추출 요청 전체(다운로드, 해석, 모델 호출) 마감. 함수 maxDuration 60초 안에 응답을 남긴다. */
 export const EXTRACT_BUDGET_MS = 50_000;
 
@@ -52,24 +70,6 @@ export function decideExtractionMode(
   if (uploadText.kind === "binary") return "vision";
   return "unsupported";
 }
-
-export type ExtractOutcomeContext = {
-  uploadId: string;
-  profileId: string;
-  fileName: string;
-  gradeLabel: string;
-  semester: number;
-  now: string;
-};
-
-export type ExtractResponse = {
-  ok: true;
-  uploadId: string;
-  status: "ok" | "failed";
-  extracted?: Extracted;
-  error?: string;
-  activityId?: string;
-};
 
 /**
  * 파싱 결과를 업로드 행 갱신값, 활동 행, 응답으로 조립한다. activityId 는 insert 뒤 호출자가 붙인다.

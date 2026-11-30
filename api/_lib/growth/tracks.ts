@@ -2,9 +2,23 @@
 
 import type { SemesterKey, Track } from "./types.js";
 
-export type { SemesterKey, Track };
+export interface AnalysisRange {
+  semesters: SemesterKey[];
+  description: string;
+}
 
-export type AnalysisRange = { semesters: SemesterKey[]; description: string };
+export type Sufficiency = "enough" | "insufficient" | "none";
+
+export type PlanPeriod = "course_selection" | "semester" | "vacation";
+export type PlanPriority = "required" | "recommended";
+export interface PlanItem {
+  id: string;
+  period: PlanPeriod;
+  deadline?: string | null;
+  priority: PlanPriority;
+}
+
+export type { SemesterKey, Track };
 
 const ALL_SEMESTERS: SemesterKey[] = [
   "고1-1",
@@ -77,8 +91,6 @@ export function monthlyPlan(track: Track): boolean {
   return track === "고3";
 }
 
-export type Sufficiency = "enough" | "insufficient" | "none";
-
 const SUFFICIENCY_LABELS: Record<Sufficiency, string> = {
   enough: "있음",
   insufficient: "부족",
@@ -115,15 +127,6 @@ export function firstYearSufficiency(
 export function semesterNotice(count: number): string | null {
   return count <= 0 ? "자료 없음, 업로드 권장" : null;
 }
-
-export type PlanPeriod = "course_selection" | "semester" | "vacation";
-export type PlanPriority = "required" | "recommended";
-export type PlanItem = {
-  id: string;
-  period: PlanPeriod;
-  deadline?: string | null;
-  priority: PlanPriority;
-};
 
 const PERIOD_ORDER: Record<PlanPeriod, number> = {
   course_selection: 0,

@@ -3,19 +3,19 @@ import { isExpired } from "../session.js";
 
 export type StepStatus = "pending" | "running" | "done" | "failed";
 
-export type StepStateEntry = {
+export interface StepStateEntry {
   status: StepStatus;
   attempts: number;
   error?: string | null;
   started_at?: string | null;
   finished_at?: string | null;
-};
+}
 
 /** 키는 "1"~"8". */
 export type StepState = Record<string, StepStateEntry>;
 
 /** growth_reports 행의 느슨한 구조적 타입. 날짜는 ISO 문자열. */
-export type GrowthReportRow = {
+export interface GrowthReportRow {
   id: string;
   status: "draft" | "in_progress" | "completed" | "archived";
   current_step: number;
@@ -29,12 +29,24 @@ export type GrowthReportRow = {
   model_attempt_count: number;
   last_activity_at: string;
   issued_at: string;
-};
+}
 
 export type OpenReportDecision =
   | { kind: "reuse"; report: GrowthReportRow }
   | { kind: "expire_and_create"; expiredIds: string[] }
   | { kind: "create" };
+
+export type ResumePhase =
+  | "survey"
+  | "collect"
+  | "generating"
+  | "report"
+  | "plan";
+
+export type StepPatch = Partial<Omit<StepStateEntry, "attempts">> & {
+  /** true 면 attempts 를 1 늘린다. */
+  increment?: boolean;
+};
 
 /** 미완 회차 처리 결정(No.115, 138, 139). 90일 미만 미완이 있으면 최신을 재사용한다. */
 export function decideOpenReport(
@@ -56,13 +68,6 @@ export function decideOpenReport(
   }
   return { kind: "create" };
 }
-
-export type ResumePhase =
-  | "survey"
-  | "collect"
-  | "generating"
-  | "report"
-  | "plan";
 
 const LAST_STEP = 8;
 
@@ -124,11 +129,6 @@ export function summarizeOpenReport(
     stepLabel,
   };
 }
-
-export type StepPatch = Partial<Omit<StepStateEntry, "attempts">> & {
-  /** true 면 attempts 를 1 늘린다. */
-  increment?: boolean;
-};
 
 /** 단계 상태 병합. 입력은 바꾸지 않는다. 신규 단계의 status 는 patch 가 정한다. */
 export function markStepState(

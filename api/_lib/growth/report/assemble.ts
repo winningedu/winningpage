@@ -16,6 +16,58 @@ import type { Axis, Track } from "../types.js";
 import { type ValidationIssue, validateStep } from "../validation.js";
 import type { PlanItemDraft, ReportContext } from "./types.js";
 
+export type AssembleResult =
+  | { ok: true; sections: SectionItem[] }
+  | { ok: false; sections: SectionItem[]; issues: ValidationIssue[] };
+
+/** growth_plan_items insert 행. done_* 컬럼은 넣지 않는다. */
+export interface PlanItemRow {
+  report_id: string;
+  profile_id: string;
+  program: "school" | "self" | "deep";
+  title: string;
+  description: string | null;
+  priority: PlanPriority;
+  axis: Axis | null;
+  category: string | null;
+  period: PlanPeriod;
+  period_label: string | null;
+  deadline: string | null;
+  status: "pending";
+  carried_from_report_id: string | null;
+  sort_order: number;
+}
+
+/** 이전 회차의 pending 항목. */
+export interface CarriedItem {
+  id: string;
+  report_id: string;
+  program: "school" | "self" | "deep";
+  title: string;
+  description: string | null;
+  priority: PlanPriority;
+  axis: Axis | null;
+  category: string | null;
+  period: PlanPeriod;
+  period_label: string | null;
+  deadline: string | null;
+}
+
+type Candidate = PlanItem & { row: Omit<PlanItemRow, "sort_order"> };
+
+export interface ProfileSurveyCopy {
+  profile_id: string;
+  track: Track;
+  survey_answers: Record<string, unknown>;
+  survey_saved_at: string;
+}
+
+export interface CompletionPayload {
+  sections: SectionItem[];
+  planRows: PlanItemRow[];
+  profile: ProfileSurveyCopy;
+}
+
 /** id 로 합친다. 같은 id 는 앱 항목이 이긴다(데이터 섹션은 앱이 정본). 레지스트리 순서, 미등록 id 는 버린다. */
 export function mergeSections(
   modelSections: SectionItem[],
@@ -29,10 +81,6 @@ export function mergeSections(
     return found ? [found] : [];
   });
 }
-
-export type AssembleResult =
-  | { ok: true; sections: SectionItem[] }
-  | { ok: false; sections: SectionItem[]; issues: ValidationIssue[] };
 
 /** 합친 뒤 8단계 검증을 통과시킨다. 실패해도 sections 는 돌려준다(운영 디버그용). */
 export function assembleFinal(
@@ -54,41 +102,6 @@ export function assembleFinal(
     ? { ok: true, sections }
     : { ok: false, sections, issues: result.issues };
 }
-
-/** growth_plan_items insert 행. done_* 컬럼은 넣지 않는다. */
-export type PlanItemRow = {
-  report_id: string;
-  profile_id: string;
-  program: "school" | "self" | "deep";
-  title: string;
-  description: string | null;
-  priority: PlanPriority;
-  axis: Axis | null;
-  category: string | null;
-  period: PlanPeriod;
-  period_label: string | null;
-  deadline: string | null;
-  status: "pending";
-  carried_from_report_id: string | null;
-  sort_order: number;
-};
-
-/** 이전 회차의 pending 항목. */
-export type CarriedItem = {
-  id: string;
-  report_id: string;
-  program: "school" | "self" | "deep";
-  title: string;
-  description: string | null;
-  priority: PlanPriority;
-  axis: Axis | null;
-  category: string | null;
-  period: PlanPeriod;
-  period_label: string | null;
-  deadline: string | null;
-};
-
-type Candidate = PlanItem & { row: Omit<PlanItemRow, "sort_order"> };
 
 const titleKey = (title: string) => title.replace(/\s+/g, "");
 
@@ -170,13 +183,6 @@ export function planRows(
     }));
 }
 
-export type ProfileSurveyCopy = {
-  profile_id: string;
-  track: Track;
-  survey_answers: Record<string, unknown>;
-  survey_saved_at: string;
-};
-
 /** 완료 시 growth_profiles 에 복사할 값. */
 export function profileSurveyCopy(context: ReportContext): ProfileSurveyCopy {
   return {
@@ -186,12 +192,6 @@ export function profileSurveyCopy(context: ReportContext): ProfileSurveyCopy {
     survey_saved_at: context.nowIso,
   };
 }
-
-export type CompletionPayload = {
-  sections: SectionItem[];
-  planRows: PlanItemRow[];
-  profile: ProfileSurveyCopy;
-};
 
 /** 8단계 완료 저장에 필요한 값을 한 덩어리로 묶는다. */
 export function completionPayload(

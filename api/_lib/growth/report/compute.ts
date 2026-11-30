@@ -42,6 +42,26 @@ import type {
   ReportContext,
 } from "./types.js";
 
+// ---------------------------------------------------------------------------
+// 8단계 데이터 섹션
+// ---------------------------------------------------------------------------
+
+export interface AppSectionOutputs {
+  classification: Classification;
+  narrative: Narrative | null | undefined;
+  consistency: ConsistencyResult;
+  axes: AxisEvaluation[];
+  signals: ActivitySignal[];
+  /** 저장된 앞 단계 섹션. 3-1 근거를 1-8 에서 받는 데 쓴다. */
+  sections?: SectionItem[];
+}
+
+interface CurveInfo {
+  points: { key: SemesterKey; average: number }[];
+  summary: CurveSummary;
+  system: "five" | "nine";
+}
+
 const GRADES: readonly HighGrade[] = ["고1", "고2", "고3"];
 const ALL_SEMESTERS: readonly SemesterKey[] = [
   "고1-1",
@@ -178,31 +198,11 @@ export function computeStep6(
   });
 }
 
-// ---------------------------------------------------------------------------
-// 8단계 데이터 섹션
-// ---------------------------------------------------------------------------
-
-export type AppSectionOutputs = {
-  classification: Classification;
-  narrative: Narrative | null | undefined;
-  consistency: ConsistencyResult;
-  axes: AxisEvaluation[];
-  signals: ActivitySignal[];
-  /** 저장된 앞 단계 섹션. 3-1 근거를 1-8 에서 받는 데 쓴다. */
-  sections?: SectionItem[];
-};
-
 const VERDICT_LABEL_KO: Record<CurveVerdict, string> = {
   rising: "상승",
   falling: "하향",
   flat: "유지",
   not_judgeable: "판정 불가",
-};
-
-type CurveInfo = {
-  points: { key: SemesterKey; average: number }[];
-  summary: CurveSummary;
-  system: "five" | "nine";
 };
 
 /** 성적 곡선 계산. 등급 체계가 없거나 평균 있는 학기가 없으면 null. */

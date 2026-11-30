@@ -12,7 +12,7 @@ import type { SemesterKey, Track } from "../types.js";
 import { parentView } from "./assemble.js";
 import { nextStep, parseStepState, progress } from "./stepState.js";
 
-export type StoredReportRow = {
+export interface StoredReportRow {
   id: string;
   status: "draft" | "in_progress" | "completed" | "archived";
   current_step: number;
@@ -29,7 +29,7 @@ export type StoredReportRow = {
   step_state: unknown;
   last_activity_at: string;
   created_at: string;
-};
+}
 
 /** 목록과 미완 요약에 필요한 컬럼만. 큰 jsonb 는 읽지 않는다. */
 export type StoredListRow = Pick<
@@ -44,7 +44,7 @@ export type StoredListRow = Pick<
   | "last_activity_at"
 >;
 
-export type StoredPlanItemRow = {
+export interface StoredPlanItemRow {
   id: string;
   program: "school" | "self" | "deep";
   title: string;
@@ -60,9 +60,31 @@ export type StoredPlanItemRow = {
   done_at: string | null;
   carried_from_report_id: string | null;
   sort_order: number;
-};
+}
 
-export type PlanCounts = { total: number; done: number };
+export interface PlanCounts {
+  total: number;
+  done: number;
+}
+
+// ---------------------------------------------------------------------------
+// 상세 응답 본문
+// ---------------------------------------------------------------------------
+
+export interface DetailActivity {
+  gradeLabel: string | null;
+  semester: number | null;
+}
+
+export type ReportsQuery =
+  | {
+      ok: true;
+      reportId: string | undefined;
+      /** 학부모가 연결 자녀를 지정할 때만 있다. */
+      childId: string | undefined;
+      view: "student" | "parent";
+    }
+  | { ok: false; reason: string };
 
 export function planCounts(items: { status: string }[]): PlanCounts {
   return {
@@ -209,15 +231,6 @@ export function overviewFromStored(input: {
   };
 }
 
-// ---------------------------------------------------------------------------
-// 상세 응답 본문
-// ---------------------------------------------------------------------------
-
-export type DetailActivity = {
-  gradeLabel: string | null;
-  semester: number | null;
-};
-
 /**
  * 완료 회차 상세 본문. parent 가 true 면 성적 민감 섹션을 빼고, 한눈에 카드도
  * 남은 섹션만으로 만들어 성적이 카드로 새지 않게 한다. 일관성과 5축은 그대로 둔다.
@@ -289,16 +302,6 @@ export function detailBody(
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export type ReportsQuery =
-  | {
-      ok: true;
-      reportId: string | undefined;
-      /** 학부모가 연결 자녀를 지정할 때만 있다. */
-      childId: string | undefined;
-      view: "student" | "parent";
-    }
-  | { ok: false; reason: string };
 
 export function parseReportsQuery(
   query: Record<string, unknown>,

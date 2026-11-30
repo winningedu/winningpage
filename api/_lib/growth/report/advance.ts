@@ -42,15 +42,12 @@ import {
   type StepState,
 } from "./types.js";
 
-/** 완료 알림을 기다리는 최대 시간. 8단계 요청 예산 보호용. */
-const NOTIFY_WAIT_MS = 5000;
-
-export type AdvanceDeps = {
+export interface AdvanceDeps {
   callStructured: typeof callStructured;
   now: () => string;
   /** 이 요청이 시작된 시각(Date.now). 단계 예산 계산에 쓴다. */
   startedAt: number;
-};
+}
 
 export type AdvanceOutcome =
   | { kind: "done"; state: StepState }
@@ -84,6 +81,9 @@ export type AdvanceOutcome =
       /** 직전 시도와 같은 검증 실패가 나와 남은 시도를 쓰지 않고 멈췄다. */
       repeated?: true;
     };
+
+/** 완료 알림을 기다리는 최대 시간. 8단계 요청 예산 보호용. */
+const NOTIFY_WAIT_MS = 5000;
 
 /**
  * 회차를 archived 로 닫고 필요하면 차감을 되돌린다. 되돌릴지는 종결 RPC 가

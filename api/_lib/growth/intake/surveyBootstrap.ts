@@ -27,13 +27,86 @@ import {
   validateSurveyPatch,
 } from "./survey.js";
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export type SurveyPostBody = {
+export interface SurveyPostBody {
   reportId: string | undefined;
   patch: SurveyAnswers;
+}
+
+export interface SurveyEntitlement {
+  hasAccess: boolean;
+  quotaTotal: number | null;
+  quotaRemaining: number | null;
+  planEndsAt: string | null;
+  planLabel: string | null;
+  /** 스쿨멘토에서만 있다. 기관 거부 사유(한도 소진 month_cap, term_cap 포함), 허용이면 null. */
+  tenantReason?: string | null;
+}
+
+/** growth_reports 조회 행. 회차 시작 시각(created_at)까지 담는다. */
+export type SurveyReportRow = Omit<GrowthReportRow, "issued_at"> & {
+  issued_at: string | null;
+  created_at: string;
 };
+
+/** activity_records 조회 행. sources 는 자동 채움(도서명 추출)에 쓴다. */
+export type SurveyActivityRow = ActivityRow & { sources: unknown };
+
+export interface SurveyBootstrapInput {
+  entitlement: SurveyEntitlement;
+  /** student_profiles 행. 없으면 null. */
+  profile: Record<string, unknown> | null;
+  /** growth_reports 본인 행 전부. */
+  reports: SurveyReportRow[];
+  /** 최신 diagnosis_reports.snapshot. 없으면 null. */
+  diagnosisSnapshot: unknown;
+  /** goal_students 행. 없으면 null. */
+  goalStudent: unknown;
+  /** activity_records 본인 행 전부(planned 포함). 개요와 자동 채움은 여기서 planned 를 거른다. */
+  activityRows: SurveyActivityRow[];
+  /** app_settings 의 충분도 임계값. */
+  thresholds: { enough: number };
+  /** growth_profiles.survey_answers. 다음 회차 프리필 재료. */
+  previousSurveyAnswers: unknown;
+  nowIso: string;
+  /** 회원 시간대(profiles.time_zone). 학년도 판정에 쓴다. */
+  timeZone: string;
+}
+
+export interface SurveyOpenReport {
+  id: string;
+  status: "draft" | "in_progress";
+  currentStep: number;
+  track: string | null;
+  answered: number;
+  total: number;
+  /** 저장된 설문 답 본문. 학생 조사 화면 복원용. */
+  answers: Record<string, unknown>;
+  lastActivityAt: string;
+  startedAt: string;
+  resume: ReturnType<typeof deriveResumeStep>;
+  card: ReturnType<typeof summarizeOpenReport>;
+}
+
+export interface SurveyBootstrapBody {
+  ok: true;
+  questions: readonly SurveyQuestion[];
+  entitlement: SurveyEntitlement;
+  profile: Record<string, unknown> | null;
+  profileInitial: GoalStudentProfile | null;
+  openReport: SurveyOpenReport | null;
+  activityOverview: ReturnType<typeof buildActivityOverview>;
+  reports: { id: string; issuedAt: string; track: string | null }[];
+  archivedCount: number;
+  prefill: {
+    survey: SurveyPrefill | null;
+    autoFilled: ReturnType<typeof autoFilledFromActivities>;
+    previousAnswers: unknown;
+  };
+  promotion: ReturnType<typeof shouldProposePromotion> | null;
+}
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** POST 바디 형태 검증. 실패 사유는 INVALID_BODY 메시지로 쓴다. */
 export function validateSurveyPostBody(
@@ -53,83 +126,10 @@ export function validateSurveyPostBody(
   return { ok: true, body: { reportId, patch: patchResult.patch } };
 }
 
-export type SurveyEntitlement = {
-  hasAccess: boolean;
-  quotaTotal: number | null;
-  quotaRemaining: number | null;
-  planEndsAt: string | null;
-  planLabel: string | null;
-  /** 스쿨멘토에서만 있다. 기관 거부 사유(한도 소진 month_cap, term_cap 포함), 허용이면 null. */
-  tenantReason?: string | null;
-};
-
-/** growth_reports 조회 행. 회차 시작 시각(created_at)까지 담는다. */
-export type SurveyReportRow = Omit<GrowthReportRow, "issued_at"> & {
-  issued_at: string | null;
-  created_at: string;
-};
-
 // 세션 규칙 함수는 issued_at 을 문자열로 가정한다. 미완 회차는 null 이라 시작 시각으로 채워 넘긴다.
 function asSessionRow(row: SurveyReportRow): GrowthReportRow {
   return { ...row, issued_at: row.issued_at ?? row.created_at };
 }
-
-/** activity_records 조회 행. sources 는 자동 채움(도서명 추출)에 쓴다. */
-export type SurveyActivityRow = ActivityRow & { sources: unknown };
-
-export type SurveyBootstrapInput = {
-  entitlement: SurveyEntitlement;
-  /** student_profiles 행. 없으면 null. */
-  profile: Record<string, unknown> | null;
-  /** growth_reports 본인 행 전부. */
-  reports: SurveyReportRow[];
-  /** 최신 diagnosis_reports.snapshot. 없으면 null. */
-  diagnosisSnapshot: unknown;
-  /** goal_students 행. 없으면 null. */
-  goalStudent: unknown;
-  /** activity_records 본인 행 전부(planned 포함). 개요와 자동 채움은 여기서 planned 를 거른다. */
-  activityRows: SurveyActivityRow[];
-  /** app_settings 의 충분도 임계값. */
-  thresholds: { enough: number };
-  /** growth_profiles.survey_answers. 다음 회차 프리필 재료. */
-  previousSurveyAnswers: unknown;
-  nowIso: string;
-  /** 회원 시간대(profiles.time_zone). 학년도 판정에 쓴다. */
-  timeZone: string;
-};
-
-export type SurveyOpenReport = {
-  id: string;
-  status: "draft" | "in_progress";
-  currentStep: number;
-  track: string | null;
-  answered: number;
-  total: number;
-  /** 저장된 설문 답 본문. 학생 조사 화면 복원용. */
-  answers: Record<string, unknown>;
-  lastActivityAt: string;
-  startedAt: string;
-  resume: ReturnType<typeof deriveResumeStep>;
-  card: ReturnType<typeof summarizeOpenReport>;
-};
-
-export type SurveyBootstrapBody = {
-  ok: true;
-  questions: readonly SurveyQuestion[];
-  entitlement: SurveyEntitlement;
-  profile: Record<string, unknown> | null;
-  profileInitial: GoalStudentProfile | null;
-  openReport: SurveyOpenReport | null;
-  activityOverview: ReturnType<typeof buildActivityOverview>;
-  reports: { id: string; issuedAt: string; track: string | null }[];
-  archivedCount: number;
-  prefill: {
-    survey: SurveyPrefill | null;
-    autoFilled: ReturnType<typeof autoFilledFromActivities>;
-    previousAnswers: unknown;
-  };
-  promotion: ReturnType<typeof shouldProposePromotion> | null;
-};
 
 function nonEmptyObject(v: unknown): Record<string, unknown> | null {
   if (typeof v !== "object" || v === null || Array.isArray(v)) return null;
