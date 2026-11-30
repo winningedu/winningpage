@@ -23,15 +23,6 @@ export interface RouteOptions {
   headers?: Record<string, string>;
 }
 
-/** 인증 없는 라우트(publicRoute() 미들웨어 뒤). DB 클라이언트는 처음 부를 때 만든다. userId 는 토큰을 직접 읽은 핸들러만 채운다. */
-export interface PublicEnv {
-  Variables: BaseVariables & {
-    supabaseAdmin: () => SupabaseClient;
-    /** X-Time-Zone 헤더가 있고 유효할 때만 있다. */
-    timeZone: string | undefined;
-  };
-}
-
 /** 섹션 폼이 파일을 올리는 필드 하나. 키는 엔진 필드 키다(registry.drift.test.ts 가 브라우저 config 와 맞춘다). */
 export interface UploadField {
   kind: "image" | "file";

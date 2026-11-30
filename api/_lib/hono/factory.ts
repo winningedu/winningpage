@@ -5,7 +5,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createFactory } from "hono/factory";
 import type { AdminAuditAction } from "../../../shared/access-log/contract.js";
 import type { readEffectivePermissions } from "../adminPermission.js";
-import type { PublicEnv, UserEnv } from "../types.js";
+import type { UserEnv } from "../types.js";
 
 /** 루트 앱 미들웨어(요청 로그, 오류 처리)가 읽는 값. 라우트 미들웨어가 채운다. */
 export interface BaseVariables {
@@ -46,6 +46,15 @@ export interface AdminEnv {
       | undefined;
     /** 관리자 판정과 권한 키가 정해진 뒤에만 있다. 관리자 앱의 adminAudit 이 응답 뒤에 쓴다. */
     audit: AuditTarget | undefined;
+  };
+}
+
+/** 인증 없는 라우트(publicRoute() 미들웨어 뒤). DB 클라이언트는 처음 부를 때 만든다. userId 는 토큰을 직접 읽은 핸들러만 채운다. */
+export interface PublicEnv {
+  Variables: BaseVariables & {
+    supabaseAdmin: () => SupabaseClient;
+    /** X-Time-Zone 헤더가 있고 유효할 때만 있다. */
+    timeZone: string | undefined;
   };
 }
 
