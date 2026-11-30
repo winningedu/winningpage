@@ -6,18 +6,17 @@
 // 따로 하지 않는다. 권한 없는 attemptId/profileId 로 조회하면 단건은 404(없음과 같다), 목록은 빈 배열이다
 // (에러가 아니다). 화면 쪽 "권한없음" 문구는 그 빈 결과를 보고 판단한다.
 
+import type { z } from "zod";
+import { reportResponse } from "../../shared/diagnosis/report.js";
 import {
-  type DiagnosisReportRow,
-  reportResponse,
-} from "../../shared/diagnosis/report.js";
-import {
-  type DiagnosisReportListItem,
+  type reportListItem,
   reportsResponse,
 } from "../../shared/diagnosis/reports.js";
 import { studentNameResponse } from "../../shared/diagnosis/student-name.js";
 import { api } from "./http/client";
 
-export type { DiagnosisReportListItem, DiagnosisReportRow };
+export type DiagnosisReportRow = z.output<typeof reportResponse>;
+export type DiagnosisReportListItem = z.output<typeof reportListItem>;
 
 /** attempt_id(PK)로 리포트 한 건을 읽는다. FreeDiagnosisReport/ChildDiagnosisReport의
  * `:attemptId` 라우트가 쓴다. 없음, 권한없음, 요청 실패는 모두 null 이다. */

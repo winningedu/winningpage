@@ -5,7 +5,7 @@
 import type { z } from "zod";
 import type { admissionCut } from "../../../shared/diagnosis/admission-cuts.js";
 
-export interface CutRow {
+export interface CutCandidate {
   result_year: number;
   grade_50: number | null;
   grade_70: number | null;
@@ -16,7 +16,7 @@ const isUsableNumber = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
 
 export function pickLatestCut(
-  rows: CutRow[],
+  rows: CutCandidate[],
 ): z.output<typeof admissionCut> | null {
   const withCuts = rows.filter(
     (row) => isUsableNumber(row.grade_50) || isUsableNumber(row.grade_70),

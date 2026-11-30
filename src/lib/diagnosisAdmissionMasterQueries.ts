@@ -11,19 +11,24 @@
  * select('*') 금지 — 대입모집요강 5MB+/57014 timeout 전례(admissionResultsQueries.js 헤더 주석과
  * 동일 규율). 필요한 컬럼만 명시한다.
  */
+import type { z } from "zod";
 import {
-  type AdmissionDepartment,
+  type admissionDepartment,
   admissionDepartmentsResponse,
 } from "../../shared/diagnosis/admission-departments.js";
 import {
-  type AdmissionTrackRow,
+  type admissionTrackRow,
   admissionTracksResponse,
 } from "../../shared/diagnosis/admission-tracks.js";
 import {
-  type AdmissionUniversity,
   admissionUniversitiesResponse,
+  type admissionUniversity,
 } from "../../shared/diagnosis/admission-universities.js";
 import { api } from "./http/client";
+
+type AdmissionUniversity = z.output<typeof admissionUniversity>;
+type AdmissionDepartment = z.output<typeof admissionDepartment>;
+type AdmissionTrackRow = z.output<typeof admissionTrackRow>;
 
 interface QueryResult<T> {
   data: T[];

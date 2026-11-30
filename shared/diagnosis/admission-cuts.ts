@@ -23,5 +23,3 @@ export const admissionCut = z.object({
 export const admissionCutsResponse = z.object({
   cut: admissionCut.nullable(),
 });
-
-export type AdmissionCut = z.output<typeof admissionCut>;

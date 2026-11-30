@@ -12,5 +12,3 @@ export const reportListItem = z.object({
 });
 
 export const reportsResponse = z.object({ items: z.array(reportListItem) });
-
-export type DiagnosisReportListItem = z.output<typeof reportListItem>;

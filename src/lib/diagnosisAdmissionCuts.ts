@@ -26,14 +26,17 @@
  * 추측이 아니라 원본 스크립트의 stage 정의로 확인된 사실이다.
  */
 
+import type { z } from "zod";
 import { ADMISSION_FETCH_ERROR } from "@/data/diagnosisScoringTable.js";
 import {
-  type AdmissionCut,
+  type admissionCut,
   admissionCutsResponse,
 } from "../../shared/diagnosis/admission-cuts.js";
 import { api } from "./http/client";
 
 export { ADMISSION_FETCH_ERROR };
+
+type AdmissionCut = z.output<typeof admissionCut>;
 
 interface AdmissionCutsTarget {
   universityKey: string;

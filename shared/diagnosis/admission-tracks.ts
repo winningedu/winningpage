@@ -21,5 +21,3 @@ export const admissionTrackRow = z.object({
 export const admissionTracksResponse = z.object({
   items: z.array(admissionTrackRow),
 });
-
-export type AdmissionTrackRow = z.output<typeof admissionTrackRow>;
