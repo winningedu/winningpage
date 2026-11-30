@@ -12,8 +12,8 @@ import type {
   planProgressSchema,
   programHandoffSchema,
 } from "../../../../shared/growth/plan.js";
-import type { PlanPeriod, PlanPriority } from "../tracks.js";
-import type { Axis, Track } from "../types.js";
+
+import type { Axis, PlanPeriod, PlanPriority, Track } from "../types.js";
 
 /** 응답용 항목. 마감 상태와 이월 여부를 붙인 모양이다. */
 export type PlanItemView = z.output<typeof planItemViewSchema>;

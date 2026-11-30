@@ -1,6 +1,7 @@
 // 성장설계 활동 업로드의 검증, 추출 프롬프트, 응답 파싱, 활동 행 변환(명세 No.42, 43, 122, 145).
 // 순수 함수와 변환만 다루며 네트워크와 Gemini 호출은 호출자가 맡는다.
 import mammoth from "mammoth";
+import type { ExtractionParse } from "../types.js";
 
 export type UploadGradeLabel = (typeof GRADE_LABELS)[number];
 
@@ -30,10 +31,6 @@ export interface ExtractionPromptInput {
   mode: "vision" | "text";
   text?: string;
 }
-
-export type ExtractionParse =
-  | { ok: true; extracted: Extracted }
-  | { ok: false; reason: string };
 
 export type UploadText =
   | { kind: "text"; text: string }

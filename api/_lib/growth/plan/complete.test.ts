@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Db } from "../intake/collectDb.js";
+import type { Db } from "../../types.js";
 import { completePlanItemFromProgram } from "./complete.js";
 import * as planDb from "./planDb.js";
 import type { PlanItemRow, PlanReportRow } from "./types.js";

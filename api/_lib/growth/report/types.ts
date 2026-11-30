@@ -11,12 +11,19 @@
 //   / 6 axis_scores, sections(2-1~2-10) / 7 sections(3-2~3-7, 3-11~3-13), step_state.planDraft
 //   / 8 sections 전체 확정, status completed, growth_plan_items insert.
 
-import type { AxisEvaluation } from "../axes.js";
-import type { ConsistencyResult } from "../consistency.js";
-import type { Narrative, SectionItem } from "../sections.js";
-import type { PlanPeriod, PlanPriority } from "../tracks.js";
-import type { Axis, HighGrade, SemesterKey, Track } from "../types.js";
-import type { ValidationIssue } from "../validation.js";
+import type {
+  Axis,
+  AxisEvaluation,
+  ConsistencyOutcome,
+  HighGrade,
+  Narrative,
+  PlanPeriod,
+  PlanPriority,
+  SectionItem,
+  SemesterKey,
+  Track,
+  ValidationIssue,
+} from "../types.js";
 
 export type StepNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
@@ -157,7 +164,7 @@ export interface StepOutput {
   classification?: Classification;
   narrative?: Narrative;
   match?: MatchSignals;
-  consistency?: ConsistencyResult;
+  consistency?: ConsistencyOutcome;
   axes?: AxisEvaluation[];
   /** 이 단계가 만든 섹션 항목(부분). 8단계에서 전체가 모인다. */
   sections?: SectionItem[];

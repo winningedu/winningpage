@@ -2,16 +2,15 @@
 import { describe, expect, test } from "vitest";
 import {
   expectedSectionIds,
-  type Narrative,
   overviewCards,
   parentVisibleSections,
   SECTION_FORMATS,
   SECTION_REGISTRY,
-  type SectionItem,
   validateNarrative,
   validateSectionItem,
   validateSections,
 } from "./sections.js";
+import type { Narrative, SectionItem } from "./types.js";
 
 describe("SECTION_REGISTRY", () => {
   test("37항목이고 부별 14/10/13 이다(No.90, No.92~94)", () => {

@@ -56,7 +56,6 @@ import type { UserEnv } from "../../_lib/types.js";
 
 type Db = UserEnv["Variables"]["supabaseAdmin"];
 
-
 const REPORT_COLUMNS =
   "id,status,current_step,track,step_state,survey_answers,activity_ids,grade_inputs,ledger_id,ledger_reversed_at,model_attempt_count,issued_at,last_activity_at,created_at";
 

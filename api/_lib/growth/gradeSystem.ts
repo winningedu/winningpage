@@ -13,7 +13,7 @@ export interface SubjectGrade {
   grade: number | null;
 }
 
-export interface AverageGradeResult {
+export interface AverageGrade {
   average: number | null;
   included: string[];
   excluded: string[];
@@ -25,7 +25,7 @@ export interface SemesterSubjects {
   subjects: SubjectGrade[];
 }
 
-export interface SemesterAverage extends AverageGradeResult {
+export interface SemesterAverage extends AverageGrade {
   key: SemesterKey;
 }
 
@@ -179,7 +179,7 @@ export function isExcludedFromAverage(subjectName: string): boolean {
  * 제외 과목과 등급 null 과목을 뺀 산술평균(소수 둘째 자리 반올림).
  * 성취도를 등급으로 환산하지 않는다(No.154).
  */
-export function averageGrade(subjects: SubjectGrade[]): AverageGradeResult {
+export function averageGrade(subjects: SubjectGrade[]): AverageGrade {
   const included: string[] = [];
   const excluded: string[] = [];
   let sum = 0;

@@ -2,12 +2,13 @@
 
 import { callText, callVision } from "../../ai/gemini.js";
 import type { AiTrace } from "../../ai/telemetry/trace.js";
-import type { Db, UploadClaim } from "./collectDb.js";
+import type { Db } from "../../types.js";
+import type { ExtractionParse } from "../types.js";
+import type { UploadClaim } from "./collectDb.js";
 import {
   buildExtractionPrompt,
   EXTRACTION_MAX_OUTPUT_TOKENS,
   EXTRACTION_RESPONSE_SCHEMA,
-  type ExtractionParse,
   parseExtractionResponse,
   textFromUpload,
 } from "./extraction.js";

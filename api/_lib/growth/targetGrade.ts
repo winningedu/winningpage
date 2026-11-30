@@ -30,7 +30,7 @@ export interface AdmissionComparison {
   status: "within" | "gap" | "no_data";
 }
 
-export interface BacksolveResult {
+export interface Backsolve {
   requiredAverage: number | null;
   reachable: boolean | null;
   basis: string;
@@ -38,7 +38,7 @@ export interface BacksolveResult {
   status: "ok" | "unreachable" | "no_data" | "already_met";
 }
 
-export interface TargetScheduleRow {
+export interface TargetSchedule {
   key: SemesterKey;
   target: number | null;
   note: string | null;
@@ -92,7 +92,7 @@ export const ADMISSION_DISCLAIMER =
   "입결은 참고 자료일 뿐이며 합격 여부를 가늠하는 값이 아니에요.";
 
 // 목표 등급 역산(No.81, No.156). 남은 학기 공통 평균 x 를 구한다.
-export function backsolveTarget(input: BacksolveInput): BacksolveResult {
+export function backsolveTarget(input: BacksolveInput): Backsolve {
   // 전형별 반영 학기 데이터가 없어 지정이 없으면 전 학기를 반영한다(가정).
   // 이수 단위가 없으면 모든 학기를 동일 가중 1 로 본다(가정).
   const counted = input.countedSemesters;
@@ -110,11 +110,11 @@ export function backsolveTarget(input: BacksolveInput): BacksolveResult {
   const all = [...completed, ...remaining];
   const unitsAssumedEqual = all.some((c) => c.units === undefined);
   const noResult = (
-    status: BacksolveResult["status"],
+    status: Backsolve["status"],
     reachable: boolean | null,
     basis: string,
     assumed = unitsAssumedEqual,
-  ): BacksolveResult => ({
+  ): Backsolve => ({
     requiredAverage: null,
     reachable,
     basis,
@@ -188,7 +188,7 @@ const LAST_SEMESTER_NOTE = "교과전형이나 정시를 함께 볼 때만 반�
 export function targetScheduleRows(input: {
   remainingSemesters: { key: SemesterKey }[];
   requiredAverage: number | null;
-}): TargetScheduleRow[] {
+}): TargetSchedule[] {
   return input.remainingSemesters.map((s) => ({
     key: s.key,
     target: input.requiredAverage,

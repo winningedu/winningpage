@@ -1,3 +1,4 @@
+import type { ConsistencyOutcome } from "./types.js";
 /** 연결 신호: 과목 간 연계, 학년 간 연계, 축 일치(No.62). */
 export type LinkSignal = "subject_link" | "grade_link" | "axis_match";
 
@@ -8,17 +9,6 @@ export interface ConsistencyActivity {
 }
 
 export type ConsistencyVerdict = "clear" | "splitting" | "scattered";
-
-export interface ConsistencyResult {
-  percent: number | null;
-  linked: number;
-  total: number;
-  formula: string;
-  verdict: ConsistencyVerdict | null;
-  verdictLabel: string | null;
-  criteria: string;
-  smallSample: boolean;
-}
 
 export interface LinkedBreakdownItem {
   id: string;
@@ -72,7 +62,7 @@ export function countLinked(activities: ConsistencyActivity[]): number {
 
 export function computeConsistency(
   activities: ConsistencyActivity[],
-): ConsistencyResult {
+): ConsistencyOutcome {
   const total = activities.length;
   const linked = countLinked(activities);
   const base = {

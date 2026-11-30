@@ -1,17 +1,17 @@
 // 단계 하나를 실행해 growth_reports 에 반영할 patch 를 만드는 오케스트레이터. 순수 로직이다.
 // 모델 호출과 시각은 deps 로 받고, DB 접근은 핸들러가 한다.
 
-import type { AxisEvaluation } from "../axes.js";
-import type { ConsistencyResult } from "../consistency.js";
 import { DeadlineExceeded, withinBudget } from "../intake/extractRunner.js";
 import { detectLinkage } from "../linkagePhrases.js";
-import {
-  type Narrative,
-  NO_DATA_TEXT,
-  SECTION_REGISTRY,
-  type SectionItem,
-} from "../sections.js";
-import { buildRetryNote, type ValidationIssue } from "../validation.js";
+import { NO_DATA_TEXT, SECTION_REGISTRY } from "../sections.js";
+import type {
+  AxisEvaluation,
+  ConsistencyOutcome,
+  Narrative,
+  SectionItem,
+  ValidationIssue,
+} from "../types.js";
+import { buildRetryNote } from "../validation.js";
 import {
   assembleFinal,
   type CarriedItem,
@@ -113,7 +113,7 @@ export interface ReadStored {
   classification: Classification | null;
   narrative: Narrative | null;
   match: MatchSignals | null;
-  consistency: ConsistencyResult | null;
+  consistency: ConsistencyOutcome | null;
   axes: AxisEvaluation[] | null;
   sections: SectionItem[];
   planDraft: PlanItemDraft[] | null;
@@ -159,7 +159,7 @@ export function readStored(stored: StoredOutputs): ReadStored {
       : null;
   const consistency =
     isRecord(stored.consistency) && typeof stored.consistency.total === "number"
-      ? (stored.consistency as unknown as ConsistencyResult)
+      ? (stored.consistency as unknown as ConsistencyOutcome)
       : null;
   const axes = Array.isArray(stored.axis_scores)
     ? (stored.axis_scores as AxisEvaluation[])
@@ -496,7 +496,7 @@ function noDataSection(id: string, reason: string): SectionItem {
  * 근거는 연계된 활동이고, 연계가 0건이면 분모 활동 전부다.
  */
 function appConsistencySection(
-  c: ConsistencyResult,
+  c: ConsistencyOutcome,
   linkedIds: string[],
   allIds: string[],
 ): SectionItem {

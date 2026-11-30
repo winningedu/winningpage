@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AggregateInput } from "../../../../shared/growth/collect.js";
 import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
 import { must } from "../../db/must.js";
+import type { Db } from "../../types.js";
+import type { ExtractionParse } from "../types.js";
 import {
   GROWTH_SETTING_KEYS,
   parseSufficiencyThresholds,
@@ -14,14 +16,11 @@ import {
   buildCollectSummary,
   type CollectUploadRow,
 } from "./collectSummary.js";
-import type { ExtractionParse } from "./extraction.js";
 import {
   buildExtractOutcome,
   type ExtractOutcomeContext,
 } from "./extractOutcome.js";
 import { decideOpenReport, type GrowthReportRow } from "./reportSession.js";
-
-export type Db = SupabaseClient;
 
 export interface UploadClaim {
   id: string;

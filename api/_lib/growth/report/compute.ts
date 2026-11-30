@@ -3,15 +3,9 @@
 // 순수 함수만 담는다. DB 와 시계에 의존하지 않는다.
 
 import { activityGroupLabel } from "../../activityGroup.js";
-import {
-  AXES,
-  type AxisEvaluation,
-  type AxisEvidence,
-  evaluateAxes,
-} from "../axes.js";
+import { AXES, type AxisEvidence, evaluateAxes } from "../axes.js";
 import {
   type ConsistencyActivity,
-  type ConsistencyResult,
   computeConsistency,
   type LinkSignal,
 } from "../consistency.js";
@@ -22,11 +16,9 @@ import {
 } from "../gradeCurve.js";
 import {
   NARRATIVE_STAGE_LABELS,
-  type Narrative,
   NO_DATA_TEXT,
   SECTION_REGISTRY,
   type SectionDef,
-  type SectionItem,
 } from "../sections.js";
 import {
   ADMISSION_DISCLAIMER,
@@ -34,7 +26,15 @@ import {
   compareWithAdmission,
   targetScheduleRows,
 } from "../targetGrade.js";
-import type { Axis, HighGrade, SemesterKey } from "../types.js";
+import type {
+  Axis,
+  AxisEvaluation,
+  ConsistencyOutcome,
+  HighGrade,
+  Narrative,
+  SectionItem,
+  SemesterKey,
+} from "../types.js";
 import type {
   ActivitySignal,
   Classification,
@@ -49,7 +49,7 @@ import type {
 export interface AppSectionOutputs {
   classification: Classification;
   narrative: Narrative | null | undefined;
-  consistency: ConsistencyResult;
+  consistency: ConsistencyOutcome;
   axes: AxisEvaluation[];
   signals: ActivitySignal[];
   /** 저장된 앞 단계 섹션. 3-1 근거를 1-8 에서 받는 데 쓴다. */
@@ -167,7 +167,7 @@ export function consistencyActivities(
 export function computeStep5(
   context: ReportContext,
   signals: ActivitySignal[],
-): { consistency: ConsistencyResult } {
+): { consistency: ConsistencyOutcome } {
   const consistency = computeConsistency(
     consistencyActivities(context, signals),
   );

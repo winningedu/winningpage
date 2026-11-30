@@ -1,6 +1,7 @@
 // 관리자 성장설계 회차 목록(GET /api/admin/growth-reports)의 순수 규칙.
 // 쿼리 파싱, ilike 이스케이프, 행 변환만 둔다. DB 호출은 핸들러가 한다.
 
+import type { ProfileSummary, ReportListRow } from "../../types.js";
 import { parseStepState, progress } from "../report/stepState.js";
 import type { StepNumber, StepStatus } from "../report/types.js";
 
@@ -14,24 +15,6 @@ export interface ListQuery {
 }
 
 type RawQuery = Record<string, string | string[] | undefined>;
-
-export interface ReportListRow {
-  id: string;
-  profile_id: string;
-  status: string;
-  current_step: number;
-  track: string | null;
-  issued_at: string | null;
-  last_activity_at: string;
-  ledger_id: string | null;
-  ledger_reversed_at: string | null;
-  step_state: unknown;
-}
-
-export interface ProfileSummary {
-  name: string | null;
-  email: string | null;
-}
 
 export interface ReportListItem {
   id: string;

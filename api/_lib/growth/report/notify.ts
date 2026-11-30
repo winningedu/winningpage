@@ -8,7 +8,7 @@ import { ymdIn } from "../../../../src/lib/time/day.js";
 import { must } from "../../db/must.js";
 import { resolveParentRecipients } from "../../goal/reportNotify.js";
 import { sendAndLog } from "../../messaging/alimtalkSend.js";
-import type { Db } from "../intake/collectDb.js";
+import type { Db } from "../../types.js";
 
 interface GrowthDoneVariablesInput {
   studentName: string;

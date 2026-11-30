@@ -39,7 +39,6 @@ import {
   applyOutcome,
   claimUpload,
   computeSummary,
-  type Db,
   findOpenReportId,
   loadUploads,
   updateProcessing,
@@ -63,6 +62,7 @@ import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
+import type { Db } from "../../_lib/types.js";
 
 type UploadBody = Extract<
   z.output<typeof collectBody>,

@@ -3,29 +3,29 @@
 
 import { SURVEY_LABELS } from "../../../../shared/growth-report/surveyLabels.js";
 import type { callText } from "../../ai/gemini.js";
-import {
-  AXIS_NAMES,
-  AXIS_TO_UNIVERSITY_FACTORS,
-  type AxisEvaluation,
-} from "../axes.js";
-import type { ConsistencyResult } from "../consistency.js";
+import { AXIS_NAMES, AXIS_TO_UNIVERSITY_FACTORS } from "../axes.js";
+
 import {
   NARRATIVE_STAGE_LABELS,
-  type Narrative,
   NO_DATA_TEXT,
   SECTION_REGISTRY,
-  type SectionItem,
   validateNarrative,
 } from "../sections.js";
 import { capPlanItems } from "../tracks.js";
-import type { Axis } from "../types.js";
+import type {
+  Axis,
+  AxisEvaluation,
+  ConsistencyOutcome,
+  Narrative,
+  SectionItem,
+  ValidationIssue,
+} from "../types.js";
 import {
   APP_AXIS_ROW_LABELS,
   AXIS_SECTION_IDS,
   EVIDENCE_EXEMPT_SECTION_IDS,
   FORBIDDEN_PHRASES,
-  type StepValidationResult,
-  type ValidationIssue,
+  type StepCheck,
   validateStep,
 } from "../validation.js";
 import {
@@ -98,7 +98,7 @@ export interface StepPromptInput {
     classification?: Classification;
     narrative?: Narrative;
     match?: MatchSignals;
-    consistency?: ConsistencyResult;
+    consistency?: ConsistencyOutcome;
     axes?: AxisEvaluation[];
     /** 1-8 반복 문제의식 항목의 text. 섹션 간 서술이 어긋나지 않게 모든 호출에 싣는다. */
     problems?: string[];
@@ -1519,7 +1519,7 @@ export function validateStepOutput(
   output: StepOutput,
   context: ReportContext,
   extra: { axes?: AxisEvaluation[]; call?: StepCall } = {},
-): StepValidationResult {
+): StepCheck {
   const sections = output.sections ?? [];
   // 나눈 호출이면 그 호출이 만든 것만 검증한다. planDraft 상한은 planDraft 호출이 아니면 보지 않는다.
   const checksPlan =

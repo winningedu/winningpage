@@ -50,7 +50,6 @@ import {
 } from "../../../shared/growth/reports.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { must } from "../../_lib/db/must.js";
-import type { Db } from "../../_lib/growth/intake/collectDb.js";
 import { loadMemberTimeZone } from "../../_lib/growth/memberZone.js";
 import {
   assertParentOfChild,
@@ -71,6 +70,7 @@ import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
+import type { Db } from "../../_lib/types.js";
 
 const LIST_COLUMNS =
   "id, status, track, narrative_theme, issued_at, last_activity_at, step_state, current_step";

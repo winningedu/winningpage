@@ -2,6 +2,7 @@
 
 import type { z } from "zod";
 import type { extractResponseSchema } from "../../../../shared/growth/collect.js";
+import type { ExtractionParse } from "../types.js";
 import {
   type ActivityRow,
   filterMaterialActivities,
@@ -9,7 +10,6 @@ import {
   type UploadRow,
 } from "./collectSummary.js";
 import {
-  type ExtractionParse,
   toActivityRecordFromExtraction,
   type UploadText,
 } from "./extraction.js";

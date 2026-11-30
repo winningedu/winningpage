@@ -6,8 +6,8 @@ import {
   consumeTenantUsage,
   type TenantDenyReason,
 } from "../../tenantUsage.js";
-import type { Db } from "../intake/collectDb.js";
-import type { ValidationIssue } from "../validation.js";
+import type { Db } from "../../types.js";
+import type { ValidationIssue } from "../types.js";
 import {
   CUT_SCREENING_CATEGORIES,
   normalizeUniversityKey,

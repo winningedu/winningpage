@@ -6,8 +6,8 @@ import { createAiTrace } from "../../ai/telemetry/trace.js";
 import { hasPaidServiceAccess, SERVICE_CONFIGS } from "../../serviceAccess.js";
 import { isSchoolmentorSite } from "../../site.js";
 import { type TenantDenyReason, tenantReasonOf } from "../../tenantUsage.js";
-import type { Db } from "../intake/collectDb.js";
-import type { ValidationIssue } from "../validation.js";
+import type { Db } from "../../types.js";
+import type { ValidationIssue } from "../types.js";
 import { notifyGrowthReportDone } from "./notify.js";
 import {
   callModelWith,

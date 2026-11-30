@@ -28,20 +28,6 @@ export interface SectionDef {
 
 type Row = [string, string, SectionFormat];
 
-/** 섹션 항목 런타임 스키마. */
-export interface SectionItem {
-  id: string;
-  title: string;
-  format: SectionFormat;
-  badge: SectionBadge;
-  status: "ok" | "no_data";
-  evidence_ids: string[];
-  survey_refs?: number[];
-  formula?: string;
-  body: unknown;
-  no_data_reason?: string;
-}
-
 export interface ValidationResult {
   ok: boolean;
   errors: string[];
@@ -49,12 +35,6 @@ export interface ValidationResult {
 
 export type NarrativeGrade = HighGrade;
 export type NarrativeStage = "seed" | "flower" | "bloom";
-
-export interface Narrative {
-  theme: string;
-  subthemes: { grade: NarrativeGrade; stage: NarrativeStage; text: string }[];
-  previous?: { theme: string; issuedAt: string; reason: "career_change" };
-}
 
 export interface OverviewInput {
   consistencyPercent: number | null;

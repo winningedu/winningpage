@@ -7,10 +7,10 @@ import { escapeIlike, parseListQuery } from "../../growth/ops/list.js";
 import { parseStepState, progress } from "../session.js";
 import type { StepTerminal } from "../types.js";
 
-export type { ProfileSummary } from "../../growth/ops/list.js";
+export type { ProfileSummary } from "../../types.js";
 export { escapeIlike };
 
-import type { ProfileSummary } from "../../growth/ops/list.js";
+import type { ProfileSummary } from "../../types.js";
 
 export interface SessionsFilter {
   status: "draft" | "in_progress" | "completed" | "archived" | null;

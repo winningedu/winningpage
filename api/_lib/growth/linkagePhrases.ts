@@ -4,7 +4,7 @@
 
 export type LinkageKind = "subject_link" | "grade_link";
 
-export interface LinkageResult {
+export interface Linkage {
   linked: boolean;
   kind: LinkageKind | null;
   matched: { a: string | null; b: string | null; c: string | null };
@@ -39,7 +39,7 @@ export const LINKAGE_C = /이번에|연계하여|연계해|적용하여|적용�
 
 const normalize = (text: string): string => text.replace(/\s+/g, " ").trim();
 
-export function detectLinkage(text: string): LinkageResult {
+export function detectLinkage(text: string): Linkage {
   const t = normalize(text);
   const grade = LINKAGE_A_GRADE.exec(t)?.[0] ?? null;
   const subject = LINKAGE_A_SUBJECT.exec(t)?.[0] ?? null;

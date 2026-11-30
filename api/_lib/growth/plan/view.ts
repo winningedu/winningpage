@@ -2,8 +2,8 @@
 // 오늘 날짜는 todayIso 인자로 받는다.
 
 import { ymdIn } from "../../../../src/lib/time/day.js";
-import { deadlineState, orderPlanPeriods, type PlanPeriod } from "../tracks.js";
-import type { HighGrade, Track } from "../types.js";
+import { deadlineState, orderPlanPeriods } from "../tracks.js";
+import type { HighGrade, PlanPeriod, Track } from "../types.js";
 import type {
   PlanGroup,
   PlanItemRow,

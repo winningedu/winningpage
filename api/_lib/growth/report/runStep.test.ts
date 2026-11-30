@@ -1,10 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { type AiTrace, createAiTrace } from "../../ai/telemetry/trace.js";
-import {
-  expectedSectionIds,
-  NO_DATA_TEXT,
-  type SectionItem,
-} from "../sections.js";
+import { expectedSectionIds, NO_DATA_TEXT } from "../sections.js";
+import type { SectionItem } from "../types.js";
 import { validateStep } from "../validation.js";
 import { buildStepPrompt, stepSectionIds } from "./prompts.js";
 import { callModelWith } from "./reportBody.js";

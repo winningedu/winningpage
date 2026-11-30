@@ -8,7 +8,12 @@
 //     변경 없이 성공(reason already_done).
 //   - 낙관적 잠금에서 경쟁에 지면 CONFLICT 를 돌려 호출측이 다시 부르게 한다.
 
-import type { Db } from "../intake/collectDb.js";
+import type {
+  CompleteFailureCode,
+  CompleteInput,
+  CompleteResult,
+  Db,
+} from "../../types.js";
 import { decideMutation } from "./mutations.js";
 import {
   loadActivityRef,
@@ -17,24 +22,6 @@ import {
   updatePlanItem,
 } from "./planDb.js";
 import type { PlanItemRow } from "./types.js";
-
-export interface CompleteInput {
-  itemId: string;
-  program: "self" | "deep";
-  refId: string;
-  nowIso?: string;
-}
-
-type CompleteFailureCode =
-  | "ITEM_NOT_FOUND"
-  | "REPORT_NOT_COMPLETED"
-  | "REF_NOT_FOUND"
-  | "PROGRAM_MISMATCH"
-  | "CONFLICT";
-
-export type CompleteResult =
-  | { ok: true; changed: boolean; reason?: string; item: PlanItemRow }
-  | { ok: false; code: CompleteFailureCode; message: string };
 
 export async function completePlanItemFromProgram(
   db: Db,

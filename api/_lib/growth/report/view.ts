@@ -4,14 +4,15 @@
 import type { z } from "zod";
 import type { lastTerminalSchema } from "../../../../shared/growth/reports.js";
 import type { Tables } from "../../../../src/types/database.types.js";
-import { AXES, AXIS_NAMES, type AxisEvaluation, weakestAxis } from "../axes.js";
-import {
-  type OverviewInput,
-  overviewCards,
-  type SectionItem,
-} from "../sections.js";
+import { AXES, AXIS_NAMES, weakestAxis } from "../axes.js";
+import { type OverviewInput, overviewCards } from "../sections.js";
 import { analysisRange, omittedSections } from "../tracks.js";
-import type { SemesterKey, Track } from "../types.js";
+import type {
+  AxisEvaluation,
+  SectionItem,
+  SemesterKey,
+  Track,
+} from "../types.js";
 import { parentView } from "./assemble.js";
 import { nextStep, parseStepState, progress } from "./stepState.js";
 

@@ -1,19 +1,16 @@
 // 8단계(앱 조립)의 순수 부분. DB 와 시계에 닿지 않는다.
 
-import {
-  parentVisibleSections,
-  SECTION_REGISTRY,
-  type SectionItem,
-} from "../sections.js";
-import {
-  capPlanItems,
-  orderPlanPeriods,
-  type PlanItem,
-  type PlanPeriod,
-  type PlanPriority,
-} from "../tracks.js";
-import type { Axis, Track } from "../types.js";
-import { type ValidationIssue, validateStep } from "../validation.js";
+import { parentVisibleSections, SECTION_REGISTRY } from "../sections.js";
+import { capPlanItems, orderPlanPeriods, type PlanItem } from "../tracks.js";
+import type {
+  Axis,
+  PlanPeriod,
+  PlanPriority,
+  SectionItem,
+  Track,
+  ValidationIssue,
+} from "../types.js";
+import { validateStep } from "../validation.js";
 import type { PlanItemDraft, ReportContext } from "./types.js";
 
 export type AssembleResult =

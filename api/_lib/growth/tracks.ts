@@ -1,6 +1,6 @@
 // 성장설계 트랙 규칙 모듈(순수 함수). 명세 번호는 각 함수 주석 참고.
 
-import type { SemesterKey, Track } from "./types.js";
+import type { PlanPeriod, PlanPriority, SemesterKey, Track } from "./types.js";
 
 export interface AnalysisRange {
   semesters: SemesterKey[];
@@ -8,9 +8,6 @@ export interface AnalysisRange {
 }
 
 export type Sufficiency = "enough" | "insufficient" | "none";
-
-export type PlanPeriod = "course_selection" | "semester" | "vacation";
-export type PlanPriority = "required" | "recommended";
 export interface PlanItem {
   id: string;
   period: PlanPeriod;
