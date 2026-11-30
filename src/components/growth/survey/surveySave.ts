@@ -1,13 +1,19 @@
 // 학생 조사 자동 저장의 표시 로직(순수). 저장 상태 문구, 실패 분류, 프리필 안내 배너.
 import { siteWording } from "@/config/wording";
 import type { ApiResult } from "@/lib/growth/api";
-import type { AnswerOrigin } from "./surveyState";
+import type { AnswerOrigin, SaveFailure, SaveState } from "../types";
 
-export type SaveState =
-  | { phase: "idle" }
-  | { phase: "saving" }
-  | { phase: "saved"; savedAt: number }
-  | { phase: "error" };
+interface PrefillBannerInput {
+  resumed: boolean;
+  answered: number;
+  nextNumber: number | null;
+  origins: Record<string, AnswerOrigin>;
+}
+
+export interface PrefillBanner {
+  title: string;
+  body: string;
+}
 
 /** 저장 상태 문구. 저장한 적이 없으면 null(가짜 시각을 만들지 않는다). */
 export function saveStatusLabel(state: SaveState, now: number): string | null {
@@ -27,8 +33,6 @@ export function saveStatusLabel(state: SaveState, now: number): string | null {
   }
 }
 
-export type SaveFailure = "locked" | "closed" | "entitlement" | "failed";
-
 export function classifySaveFailure(
   result: Exclude<ApiResult<unknown>, { kind: "ok" }>,
 ): SaveFailure {
@@ -42,8 +46,6 @@ export function classifySaveFailure(
   }
   return "failed";
 }
-
-export type PrefillBanner = { title: string; body: string };
 
 const BANNER_COPY: Record<AnswerOrigin, (n: number) => PrefillBanner> = {
   diagnosis: (n) => ({
@@ -72,12 +74,7 @@ export function prefillBanners({
   answered,
   nextNumber,
   origins,
-}: {
-  resumed: boolean;
-  answered: number;
-  nextNumber: number | null;
-  origins: Record<string, AnswerOrigin>;
-}): PrefillBanner[] {
+}: PrefillBannerInput): PrefillBanner[] {
   if (resumed) {
     const save = "답은 문항마다 자동 저장돼요.";
     return [

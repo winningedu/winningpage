@@ -1,7 +1,11 @@
 import { SECTIONS } from "./submission";
 import type { SubmissionSections } from "./types";
 
-export type BodyEntry = { id: string; heading: string; body: string };
+export interface BodyEntry {
+  id: string;
+  heading: string;
+  body: string;
+}
 
 /** 확정 작성본에서 본문이 있는 절만 Ⅰ~Ⅷ 순서로 뽑는다. 화면과 복사가 같은 목록을 쓴다. */
 export function submissionBodyEntries(

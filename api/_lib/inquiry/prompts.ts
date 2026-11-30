@@ -2,7 +2,6 @@
 // 순수 함수만 둔다. 모델 호출과 저장은 호출자가 맡는다.
 // 프롬프트 문자열에는 금지 문자(em dash, en dash, 가운뎃점, 화살표)와 마크다운 기호를 쓰지 않는다.
 // 모델이 그대로 따라 쓰기 때문이다.
-import type { callText } from "../ai/gemini.js";
 import {
   CHECKLIST,
   CORE_ERRORS,
@@ -22,7 +21,9 @@ import type {
   GenerationMode,
   GradeLabel,
   LinkKind,
+  PromptBundle,
   Reliability,
+  ResponseSchema,
   SectionId,
   Semester,
   TopicDetail,
@@ -35,9 +36,83 @@ import {
   MUST_RANGE,
 } from "./validation.js";
 
-export type ResponseSchema = NonNullable<
-  NonNullable<Parameters<typeof callText>[2]>["responseSchema"]
->;
+// ── 빌더 공통 ───────────────────────────────────────────────────────────────
+
+interface BuildTopicsPromptArgs {
+  grade: GradeLabel;
+  semester: Semester;
+  career: string;
+  area: Area;
+  subject: string | null;
+  activityName: string | null;
+  assets: {
+    kind: AssetKind;
+    reliability: Reliability;
+    summary: string;
+    concept: string | null;
+    limitation: string | null;
+  }[];
+  primaryAssetIndex: number;
+  excludedTitles: string[];
+  seedTopic: string | null;
+  recommendedKinds: LinkKind[];
+  discouragedKinds: LinkKind[];
+  handoff: {
+    theme: string | null;
+    stageLabel: string | null;
+    subthemeText: string | null;
+    weakAxes: string[];
+    planItemTitle: string | null;
+  } | null;
+  retryNotes: string[];
+}
+
+interface BuildDesignPromptArgs {
+  grade: GradeLabel;
+  semester: Semester;
+  career: string;
+  area: Area;
+  subject: string | null;
+  activityName: string | null;
+  topic: TopicDetail & { linkKind: LinkKind; fit: Fit };
+  primaryAsset: {
+    summary: string;
+    concept: string | null;
+    limitation: string | null;
+    reliability: Reliability;
+  };
+  otherAssets: {
+    kind: AssetKind;
+    reliability: Reliability;
+    summary: string;
+    concept: string | null;
+    limitation: string | null;
+  }[];
+  handoff: { stageLabel: string | null; planItemTitle: string | null } | null;
+  retryNotes: string[];
+}
+
+interface BuildEvaluationPromptArgs {
+  grade: GradeLabel;
+  area: Area;
+  subject: string | null;
+  activityName: string | null;
+  topic: {
+    title: string;
+    question: string;
+    hypothesis1: string;
+    hypothesis2: string;
+  };
+  design: {
+    sections: { id: SectionId; must: string[] }[];
+    checklistIds: string[];
+  };
+  submission: Record<SectionId, string>;
+  counts: Record<SectionId, number>;
+  placeholders: Partial<Record<SectionId, number>>;
+  isProvisional: boolean;
+  retryNotes: string[];
+}
 
 /** 모드별 응답 최대 출력 토큰(§2 26). */
 /** 신뢰도 B, C 설계의 Ⅰ절 must 에 그대로 넣게 하는 문장(No.39). 검증기 RELIABILITY_REQUIRED_RE 와 맞는다. */
@@ -310,15 +385,6 @@ export const RESPONSE_SCHEMAS: Record<GenerationMode, ResponseSchema> = {
   evaluation_report: EVALUATION_SCHEMA,
 };
 
-// ── 빌더 공통 ───────────────────────────────────────────────────────────────
-
-export type PromptBundle = {
-  system: string;
-  user: string;
-  responseSchema: ResponseSchema;
-  maxOutputTokens: number;
-};
-
 /** 학생 입력 안의 표지 문자열을 지워 데이터 블록을 벗어나지 못하게 한다(No.16). */
 function sanitize(text: string): string {
   return text.replaceAll(INPUT_START, "").replaceAll(INPUT_END, "").trim();
@@ -377,34 +443,7 @@ path는 경로 도식이다. from은 출발 활동, via는 연계 유형 이름,
 careerLink는 진로를 포부 표현이 아니라 직무의 성격으로 쓴다.
 연계 유형별 적합도와 연계 허용값은 서버가 정한다. 응답에 쓰지 않는다.`;
 
-export function buildTopicsPrompt(input: {
-  grade: GradeLabel;
-  semester: Semester;
-  career: string;
-  area: Area;
-  subject: string | null;
-  activityName: string | null;
-  assets: {
-    kind: AssetKind;
-    reliability: Reliability;
-    summary: string;
-    concept: string | null;
-    limitation: string | null;
-  }[];
-  primaryAssetIndex: number;
-  excludedTitles: string[];
-  seedTopic: string | null;
-  recommendedKinds: LinkKind[];
-  discouragedKinds: LinkKind[];
-  handoff: {
-    theme: string | null;
-    stageLabel: string | null;
-    subthemeText: string | null;
-    weakAxes: string[];
-    planItemTitle: string | null;
-  } | null;
-  retryNotes: string[];
-}): PromptBundle {
+export function buildTopicsPrompt(input: BuildTopicsPromptArgs): PromptBundle {
   const provisional = input.assets.length === 0;
   const studentLines = [
     `학년과 학기: ${input.grade} ${input.semester}학기`,
@@ -499,30 +538,7 @@ const SECTION_GUIDES: Record<SectionId, string> = {
   VIII: "기관, 자료명, 기준 시점, 링크를 학생이 직접 찾아 적게 한다. 하지 않은 조사를 참고 자료로 올리지 않게 한다.",
 };
 
-export function buildDesignPrompt(input: {
-  grade: GradeLabel;
-  semester: Semester;
-  career: string;
-  area: Area;
-  subject: string | null;
-  activityName: string | null;
-  topic: TopicDetail & { linkKind: LinkKind; fit: Fit };
-  primaryAsset: {
-    summary: string;
-    concept: string | null;
-    limitation: string | null;
-    reliability: Reliability;
-  };
-  otherAssets: {
-    kind: AssetKind;
-    reliability: Reliability;
-    summary: string;
-    concept: string | null;
-    limitation: string | null;
-  }[];
-  handoff: { stageLabel: string | null; planItemTitle: string | null } | null;
-  retryNotes: string[];
-}): PromptBundle {
+export function buildDesignPrompt(input: BuildDesignPromptArgs): PromptBundle {
   const t = input.topic;
   const a = input.primaryAsset;
   const studentLines = [
@@ -607,27 +623,9 @@ checklist는 체크리스트 13개 각각의 충족 여부다.
 학생 글에서 "증명했다", "입증했다" 같은 단정이 증거를 넘으면 overclaim 후보로 본다.
 수정 지시는 무엇을 어떻게 고칠지만 쓴다. 학생 대신 완성된 문장을 대신 써 주지 않는다.`;
 
-export function buildEvaluationPrompt(input: {
-  grade: GradeLabel;
-  area: Area;
-  subject: string | null;
-  activityName: string | null;
-  topic: {
-    title: string;
-    question: string;
-    hypothesis1: string;
-    hypothesis2: string;
-  };
-  design: {
-    sections: { id: SectionId; must: string[] }[];
-    checklistIds: string[];
-  };
-  submission: Record<SectionId, string>;
-  counts: Record<SectionId, number>;
-  placeholders: Partial<Record<SectionId, number>>;
-  isProvisional: boolean;
-  retryNotes: string[];
-}): PromptBundle {
+export function buildEvaluationPrompt(
+  input: BuildEvaluationPromptArgs,
+): PromptBundle {
   const studentLines = [
     `학년: ${input.grade}`,
     ...submitTargetLines(input),

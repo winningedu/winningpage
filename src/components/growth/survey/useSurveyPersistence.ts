@@ -1,14 +1,11 @@
 import { useCallback, useRef, useState } from "react";
 import { useDebouncedAutosave } from "@/components/performance/step5/useDebouncedAutosave";
 import { type SurveyAnswers, saveSurvey } from "@/lib/growth/api";
-import {
-  classifySaveFailure,
-  type SaveFailure,
-  type SaveState,
-} from "./surveySave";
+import type { SaveFailure, SaveState } from "../types";
+import { classifySaveFailure } from "./surveySave";
 import { diffAnswers } from "./surveyState";
 
-type Options = {
+interface Options {
   /** 지금 화면의 답. 바뀌면 1.5초 디바운스 뒤 자동 저장한다. */
   answers: SurveyAnswers;
   /** 서버가 이미 가진 답. 이 값과 다른 키만 patch 로 보낸다(프리필 값은 첫 저장 때 함께 간다). */
@@ -16,7 +13,7 @@ type Options = {
   /** 진행 중 회차 id. 없으면 첫 저장이 회차를 만들고 응답의 id 를 이어서 쓴다. */
   reportId: string | undefined;
   enabled: boolean;
-};
+}
 
 /**
  * 학생 조사 자동 저장. 저장은 한 줄로 직렬화하고, 실행 시점에 저장본과 지금 답을 비교하므로

@@ -4,7 +4,7 @@
 // 코드 값만으로 리포트를 만든다(No.201).
 
 import type { callStructured } from "../../ai/gemini.js";
-import type { AiTrace } from "../../ai/telemetry/trace.js";
+import type { AiTrace } from "../../types.js";
 import { MAX_MODEL_ATTEMPTS_PER_STEP } from "../constants.js";
 import { buildRetryNotes } from "../prompts.js";
 import type { PromptBundle } from "../types.js";

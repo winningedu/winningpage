@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
-import type { GenerationAction, GenerationNotice } from "./generateView";
+import type { GenerationAction } from "../types";
+import type { GenerationNotice } from "./generateView";
 
 const LABELS: Record<GenerationAction, string> = {
   retry: "다시 시도",

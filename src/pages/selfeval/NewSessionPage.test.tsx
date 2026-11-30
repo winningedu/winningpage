@@ -39,8 +39,9 @@ vi.mock("@/lib/selfeval/api", () => ({
   fetchEntry: vi.fn(),
   pickList: vi.fn(),
 }));
-vi.mock("@/components/selfeval/basics/profileApi", () => ({
-  saveBasicsProfile: saveProfileMock,
+vi.mock("@/lib/student-profile/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/student-profile/api")>()),
+  saveStudentProfile: saveProfileMock,
 }));
 vi.mock("@/context/SessionContext", () => ({
   useSession: () => ({ userId: "u1" }),
@@ -363,7 +364,7 @@ describe("제출", () => {
         "/app/selfeval/s/s1/activities",
       ),
     );
-    expect(saveProfileMock).toHaveBeenCalledWith("u1", {
+    expect(saveProfileMock).toHaveBeenCalledWith({
       grade: "고2",
       semester: 2,
       career: "데이터 분석가",

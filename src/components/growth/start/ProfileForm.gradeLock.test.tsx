@@ -11,8 +11,8 @@ import {
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryWrapper, stubApi } from "@/components/enrollment/testUtils";
+import type { ProfileValues } from "../types";
 import ProfileForm from "./ProfileForm";
-import type { ProfileValues } from "./startLogic";
 
 const state = vi.hoisted(() => ({ studentEnrollment: true }));
 let calls: ReturnType<typeof stubApi> = [];

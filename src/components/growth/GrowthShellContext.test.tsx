@@ -19,16 +19,12 @@ vi.mock("@/lib/growth/api", () => ({
   fetchPlan: vi.fn(),
 }));
 
-vi.mock("@/lib/supabase", () => ({
-  supabase: {
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({ data: { name: "QA학생" }, error: null }),
-        }),
-      }),
-    }),
-  },
+vi.mock("@/lib/student-profile/api", () => ({
+  studentNameQuery: (userId: string | null) => ({
+    queryKey: ["student-profile", "name", userId],
+    queryFn: async () => "QA학생",
+    enabled: !!userId,
+  }),
 }));
 
 vi.mock("@/context/SessionContext", () => ({
@@ -115,7 +111,7 @@ describe("GrowthShellProvider", () => {
     );
   });
 
-  test("이름은 profiles 에서, 학년은 부트스트랩 프로필에서 읽는다", async () => {
+  test("이름은 학생 프로필 API 에서, 학년은 부트스트랩 프로필에서 읽는다", async () => {
     fetchSurveyBootstrapMock.mockResolvedValue({
       kind: "ok",
       data: {

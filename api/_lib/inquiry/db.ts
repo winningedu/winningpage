@@ -2,20 +2,34 @@
 // service_role 로 읽고 쓰므로 모든 쿼리에 profile_id = userId 를 건다(소유자 격리).
 // 판단과 변환은 전부 순수 함수(views, bootstrap, assets, submission)에 있고 여기엔 두지 않는다.
 
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { SessionInfo } from "./bootstrap.js";
-import type { GrowthReportRow, PlanItemRow } from "./growthHandoff.js";
-import type { SubmissionSections } from "./types.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import type {
+  AssetKind,
   AssetRow,
+  Db,
+  GrowthReportRow,
+  InterviewAnswers,
+  PlanItemRow,
   RecordRow,
+  Reliability,
   ReportRow,
+  SessionInfo,
   SessionRow,
   SubmissionRow,
+  SubmissionSections,
   TopicRow,
-} from "./views.js";
+} from "./types.js";
 
-export type Db = SupabaseClient;
+/** inquiry_assets 에 넣을 행. 신뢰도는 자산 종류에서 서버가 정한다. */
+export type NewAssetRow = Pick<
+  Tables<"inquiry_assets">,
+  "position" | "activity_record_id" | "gaps" | "oneline_text"
+> & {
+  kind: AssetKind;
+  reliability: Reliability;
+  interview_answers: InterviewAnswers | null;
+};
 
 const PG_UNIQUE_VIOLATION = "23505";
 
@@ -240,16 +254,6 @@ export async function loadAssets(db: Db, userId: string, sessionId: string) {
   ) as AssetRow[];
 }
 
-export type NewAssetRow = {
-  kind: "record" | "interview" | "oneline";
-  reliability: "A" | "B" | "C";
-  position: number;
-  activity_record_id: string | null;
-  interview_answers: unknown;
-  gaps: string[] | null;
-  oneline_text: string | null;
-};
-
 /** 세션의 자산을 통째로 바꾼다. (session_id, position) 유니크 때문에 지운 뒤 넣는다. */
 export async function replaceAssets(
   db: Db,
@@ -423,10 +427,12 @@ export async function upsertDraftSubmission(
   sections: SubmissionSections,
   charCounts: Record<string, number>,
 ): Promise<SubmissionRow> {
+  // 새 초안이면 필요한 최대 revision 읽기를 초안 조회와 함께 시작한다. 초안이 있으면 쓰지 않는다.
+  const maxRead = startEarly(maxRevision(db, userId, sessionId));
   const draft = await loadDraftSubmission(db, userId, sessionId);
   if (draft) return updateDraft(db, userId, draft.id, sections, charCounts);
 
-  const revision = (await maxRevision(db, userId, sessionId)) + 1;
+  const revision = (await maxRead) + 1;
   const { data, error } = await db
     .from("inquiry_submissions")
     .insert({

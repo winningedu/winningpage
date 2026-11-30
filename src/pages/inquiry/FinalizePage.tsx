@@ -6,7 +6,6 @@ import FieldsForm from "@/components/inquiry/finalize/FieldsForm";
 import {
   buildSummaryRows,
   canSubmit,
-  type FormState,
   initFormState,
   missingLabels,
   toRequestFields,
@@ -19,6 +18,7 @@ import {
 } from "@/components/inquiry/InquiryShellContext";
 import { INQUIRY_PATHS } from "@/components/inquiry/inquiryPaths";
 import StepGate, { STEP_BODY_CLASS } from "@/components/inquiry/StepGate";
+import type { FormState } from "@/components/inquiry/types";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { site } from "@/config/site";
@@ -30,16 +30,16 @@ import type { FinalizePreview } from "@/lib/inquiry/types";
 import { parseTenantReason, tenantBlockMessage } from "@/lib/tenantBlock";
 import { cn } from "@/lib/utils";
 
+interface SubmitError {
+  message: string;
+  link?: { to: string; label: string };
+}
+
 const TITLE = "이 탐구를 다음 탐구의 재료로";
 const SUBCOPY =
   "확정하면 이 심화탐구가 활동 기록에 쌓여요. 여기서 남긴 한계와 후속 탐구가 다음 심화탐구의 출발점이 돼요";
 const PRICING = "/pricing?service=inquiry";
 const BLOCKED_HINT = "비어 있는 항목을 채우면 저장할 수 있어요";
-
-type SubmitError = {
-  message: string;
-  link?: { to: string; label: string };
-};
 
 function errorFor(result: {
   status: number;

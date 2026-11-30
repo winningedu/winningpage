@@ -1,4 +1,4 @@
-// Hono 앱과 미들웨어의 Env 타입과 팩토리. 인증 모드마다 Env 하나와 팩토리 하나를 둔다(관리자, 로그인 사용자, 콘솔, 인증 없음).
+// Hono 앱과 미들웨어의 Env 타입과 팩토리. 인증 모드마다 Env 하나와 팩토리 하나를 둔다(관리자, 로그인 사용자, 콘솔, 인증 없음, cron).
 // AdminEnv, UserEnv 는 DB 클라이언트를 담아 서버 전용이다. 브라우저와 나누는 것은 shared/ 의 요청, 응답 스키마다.
 
 import type { SupabaseClient, User } from "@supabase/supabase-js";
@@ -57,6 +57,15 @@ export interface ConsoleEnv {
   };
 }
 
+/** Vercel Cron 대상(cronRoute() 미들웨어 뒤). CRON_SECRET 확인을 통과한 핸들러만 읽는다. */
+export interface CronEnv {
+  Variables: BaseVariables & {
+    supabaseAdmin: SupabaseClient;
+    /** X-Time-Zone 헤더가 있고 유효할 때만 있다. */
+    timeZone: string | undefined;
+  };
+}
+
 /** 인증 없는 라우트(publicRoute() 미들웨어 뒤). DB 클라이언트는 처음 부를 때 만든다. userId 는 토큰을 직접 읽은 핸들러만 채운다. */
 export interface PublicEnv {
   Variables: BaseVariables & {
@@ -74,3 +83,4 @@ export const adminFactory = createFactory<AdminEnv>({ defaultAppOptions });
 export const userFactory = createFactory<UserEnv>({ defaultAppOptions });
 export const consoleFactory = createFactory<ConsoleEnv>({ defaultAppOptions });
 export const publicFactory = createFactory<PublicEnv>({ defaultAppOptions });
+export const cronFactory = createFactory<CronEnv>({ defaultAppOptions });

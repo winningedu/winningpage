@@ -1,6 +1,35 @@
 // 성장설계 생성 단계 응답 검증(No.87, No.88, No.89, No.95, No.163).
 // 외부 의존은 sections 모듈의 순수 검증 함수뿐이다.
 import { validateSections } from "./sections.js";
+import type { ValidationIssue } from "./types.js";
+
+/** 1~7단계 부분 산출물의 느슨한 항목 타입. 최종 항목 스키마는 sections.SectionItem 이다. */
+export interface StepSectionDraft {
+  id: string;
+  format?: string;
+  badge?: string;
+  status?: "ok" | "no_data";
+  evidence_ids?: string[];
+  body?: unknown;
+}
+export interface StepCheck {
+  ok: boolean;
+  issues: ValidationIssue[];
+}
+export interface ValidationContext {
+  expectedSectionIds: string[];
+  topicPatterns?: RegExp[];
+  /** 6~8단계: 주어지면 evidence_ids 가 모두 이 목록 안에 있어야 한다. */
+  knownEvidenceIds?: string[];
+  /** 금지 표현 검사에서 통째로 뺄 섹션 id. 앱이 만든 섹션(8단계 조립분)을 넘긴다. */
+  skipTextSectionIds?: string[];
+}
+export type StepNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+
+interface CheckedText {
+  path?: string;
+  text: string;
+}
 
 /** 금지 표현 사전(모든 단계 적용, No.163). */
 export const FORBIDDEN_PHRASES: readonly string[] = [
@@ -47,28 +76,6 @@ export function findForbiddenPhrases(text: string): string[] {
   return FORBIDDEN_PHRASES.filter((p) => compact.includes(stripSpaces(p)));
 }
 
-/** 1~7단계 부분 산출물의 느슨한 항목 타입. 최종 항목 스키마는 sections.SectionItem 이다. */
-export type StepSectionDraft = {
-  id: string;
-  format?: string;
-  badge?: string;
-  status?: "ok" | "no_data";
-  evidence_ids?: string[];
-  body?: unknown;
-};
-
-export type ValidationIssue = { code: string; message: string; path?: string };
-export type StepValidationResult = { ok: boolean; issues: ValidationIssue[] };
-export type ValidationContext = {
-  expectedSectionIds: string[];
-  topicPatterns?: RegExp[];
-  /** 6~8단계: 주어지면 evidence_ids 가 모두 이 목록 안에 있어야 한다. */
-  knownEvidenceIds?: string[];
-  /** 금지 표현 검사에서 통째로 뺄 섹션 id. 앱이 만든 섹션(8단계 조립분)을 넘긴다. */
-  skipTextSectionIds?: string[];
-};
-export type StepNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
-
 /** 객체를 깊이 순회해 모든 문자열을 이어 붙인다(금지 표현 검사용). */
 export function collectText(value: unknown): string {
   if (typeof value === "string") return value;
@@ -96,8 +103,6 @@ export const APP_AXIS_ROW_LABELS: readonly string[] = [
   "근거 활동",
   "대학 평가요소 대응",
 ];
-
-type CheckedText = { path?: string; text: string };
 
 const isRecordLike = (v: unknown): v is Record<string, unknown> =>
   v !== null && typeof v === "object" && !Array.isArray(v);
@@ -138,7 +143,7 @@ export function validateStep(
   step: StepNumber,
   payload: unknown,
   context: ValidationContext,
-): StepValidationResult {
+): StepCheck {
   const issues: ValidationIssue[] = [];
   if (
     payload === null ||

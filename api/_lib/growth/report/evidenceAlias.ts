@@ -1,10 +1,12 @@
 // 모델에게 보이는 활동 id 를 짧은 별칭(a1, a2 ...)으로 바꾸고 응답에서 되돌리는 순수 함수.
 // 별칭 표는 context.activities 순서에서 매번 결정적으로 만들며 저장하지 않는다.
 
-export type AliasTable = {
+export interface AliasTable {
   idToAlias: Map<string, string>;
   aliasToId: Map<string, string>;
-};
+}
+
+type Owner = { found: string[] } | null;
 
 export function buildAliasTable(context: {
   activities: readonly { id: string }[];
@@ -116,8 +118,6 @@ const NO_EVIDENCE_KEYS = new Set(["narrative", "planDraft", "signals"]);
 const EVIDENCE_IDS_ENTRY_KEYS = new Set(["rows", "items"]);
 /** 이 키의 배열 항목은 evidenceIds 를 가진 match 항목이다. */
 const EVIDENCE_IDS_CAMEL_ENTRY_KEYS = new Set(["aligned", "conflicting"]);
-
-type Owner = { found: string[] } | null;
 
 function ownKeyOf(
   obj: Record<string, unknown>,

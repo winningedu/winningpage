@@ -5,30 +5,33 @@ import { AXES, AXIS_NAMES, projectAxes } from "./axes.js";
 import { projectConsistency, VERDICT_LABEL } from "./consistency.js";
 import type { Axis, HighGrade } from "./types.js";
 
-export type ProjectionItem = {
+export interface ProjectionItem {
   id: string;
   axes?: Axis[];
   linksToTheme?: boolean;
   done?: boolean;
-};
+}
 
-export type ProjectionInput = {
+export interface ProjectionInput {
   current: {
     consistency: { linked: number; total: number };
     axisCounts: Record<Axis, number>;
     grade: HighGrade;
   };
   items: ProjectionItem[];
-};
+}
 
-export type ConsistencySnapshot = {
+export interface ConsistencySnapshot {
   percent: number | null;
   verdictLabel: string | null;
-};
+}
 
-export type AxisSnapshot = { count: number; verdictLabel: string };
+export interface AxisSnapshot {
+  count: number;
+  verdictLabel: string;
+}
 
-export type CompletionProjection = {
+export interface CompletionProjection {
   consistency: { before: ConsistencySnapshot; after: ConsistencySnapshot };
   axes: {
     axis: Axis;
@@ -37,7 +40,7 @@ export type CompletionProjection = {
     after: AxisSnapshot;
   }[];
   changedAxes: Axis[];
-};
+}
 
 function snapshotConsistency(
   current: { linked: number; total: number },

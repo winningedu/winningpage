@@ -1,10 +1,10 @@
 // 설계 리포트 흐름의 판단 부분(개발계획 §2 12, 13, 15, 16, 부록 B 2번). DB 와 모델을 모르는 순수 함수다.
 // 주제 선택 검증, 멱등과 잠금 판정, 프롬프트 입력 조립, 응답의 서버 고정값 덮어쓰기를 맡는다.
 
+import type { PlanReportBody } from "../../../shared/inquiry/plan-report.js";
 import { PERFORMANCE_MODEL } from "../ai/gemini.js";
-import type { HandoffView, SessionInfo } from "./bootstrap.js";
 import { NEEDS_CHECK } from "./constants.js";
-import { gateFailure, type PrecheckResult } from "./generate.js";
+import { gateFailure } from "./generate.js";
 import {
   INQUIRY_PROMPT_VERSION,
   type NewDesignReportRow,
@@ -18,25 +18,44 @@ import {
   readSessionInfo,
 } from "./recommendFlow.js";
 import { gateFor } from "./session.js";
-import type { DesignReport, Reliability, ValidationIssue } from "./types.js";
+import type {
+  AssetView,
+  DesignReport,
+  HandoffView,
+  PrecheckResult,
+  RecordRow,
+  Reliability,
+  SessionInfo,
+  SessionRow,
+  TopicView,
+  ValidationIssue,
+} from "./types.js";
 import { validateDesignResponse } from "./validation.js";
-import {
-  type AssetView,
-  primaryAssetOf,
-  type RecordRow,
-  type SessionRow,
-  type TopicView,
-} from "./views.js";
+import { primaryAssetOf } from "./views.js";
+
+export type DesignDecision =
+  | { kind: "error"; status: number; code: string; message: string }
+  | { kind: "done" }
+  | { kind: "proceed"; retryCharge: boolean };
+
+type DesignPromptInput = Parameters<typeof buildDesignPrompt>[0];
+
+interface BuildDesignInputArgs {
+  info: SessionInfo;
+  topic: TopicView;
+  assets: AssetView[];
+  records: RecordRow[];
+  handoff: HandoffView | null;
+  planItemId: string | null;
+}
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type DesignBody = { sessionId: string; topicId: string };
-
 /** POST /api/inquiry/plan-report 본문 검증. */
 export function validateDesignBody(
   body: unknown,
-): { ok: true; body: DesignBody } | { ok: false; reason: string } {
+): { ok: true; body: PlanReportBody } | { ok: false; reason: string } {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return { ok: false, reason: "요청 본문이 올바르지 않아요." };
   }
@@ -49,11 +68,6 @@ export function validateDesignBody(
   }
   return { ok: true, body: { sessionId: raw.sessionId, topicId: raw.topicId } };
 }
-
-export type DesignDecision =
-  | { kind: "error"; status: number; code: string; message: string }
-  | { kind: "done" }
-  | { kind: "proceed"; retryCharge: boolean };
 
 /**
  * 생성 전 결정(부록 B 2번). 세션이 열려 있어야 하고, 설계가 이미 있으면 같은 주제는 저장분을 돌려주는
@@ -113,20 +127,13 @@ export function precheckDesign(
   return { ok: true, info };
 }
 
-type DesignPromptInput = Parameters<typeof buildDesignPrompt>[0];
-
 /**
  * buildDesignPrompt 입력(재요청 문구 제외)을 조립한다. 기본 출발 활동은 primaryAsset 이고 신뢰도도 그 값이다. 나머지 출발 활동은 otherAssets 로 넘긴다.
  * 자산이 없으면 신뢰도 C 로 보고 요약은 주제의 경로 출발점(관심 기반)을 쓴다.
  */
-export function buildDesignInput(args: {
-  info: SessionInfo;
-  topic: TopicView;
-  assets: AssetView[];
-  records: RecordRow[];
-  handoff: HandoffView | null;
-  planItemId: string | null;
-}): Omit<DesignPromptInput, "retryNotes"> {
+export function buildDesignInput(
+  args: BuildDesignInputArgs,
+): Omit<DesignPromptInput, "retryNotes"> {
   const primary = primaryAssetOf(args.assets);
   const recordById = new Map(args.records.map((r) => [r.id, r]));
   const summary =

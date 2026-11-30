@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { CARD, CARD_TITLE } from "../start/cardStyles";
+import type { GenerationState } from "../types";
 import { entitlementStatus } from "./generateView";
-import type { GenerationState } from "./generationEngine";
 
 const PRINCIPLES = [
   "모든 진단에 근거 활동을 연결해요",

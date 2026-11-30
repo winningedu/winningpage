@@ -34,7 +34,7 @@ import { adminEmbedBody } from "../../../shared/performance/admin-embed.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
 import { performanceTraceContext } from "../../_lib/ai/telemetry/performanceContext.js";
-import { type AiTrace, createAiTrace } from "../../_lib/ai/telemetry/trace.js";
+import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";
 import { admin, createAdminApp } from "../../_lib/hono/admin.js";
 import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
@@ -46,6 +46,7 @@ import {
   getEmbeddingModel,
 } from "../../_lib/performance/embeddings.js";
 import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
+import type { AiTrace } from "../../_lib/types.js";
 
 interface BackfillOptions {
   knowledgeType: string;

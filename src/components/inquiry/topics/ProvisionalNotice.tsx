@@ -1,11 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { PROVISIONAL_TOPIC_NOTE } from "@/lib/inquiry/labels";
 
-type Props = {
+interface Props {
   /** 첫 카드의 followUpQuestions. */
   questions: string[];
   onGoInfo: () => void;
-};
+}
 
 export default function ProvisionalNotice({ questions, onGoInfo }: Props) {
   return (

@@ -8,6 +8,12 @@ import {
   TOPIC_MAX_ROUNDS,
 } from "@/lib/inquiry/labels";
 import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
+import type { CallOutcome } from "../types";
+
+export interface TopicBadge {
+  key: "provisional" | "kind" | "fit";
+  label: string;
+}
 
 /** 재추천 상한. */
 export const MAX_RERECOMMENDS = TOPIC_MAX_ROUNDS - 1;
@@ -28,11 +34,6 @@ export function remainingRerecommends(topicRoundCount: number): number {
 }
 
 export const PROVISIONAL_BADGE = "관심 기반 예비 주제, 연계 0점";
-
-export type TopicBadge = {
-  key: "provisional" | "kind" | "fit";
-  label: string;
-};
 
 export function topicBadges(topic: TopicView): TopicBadge[] {
   const badges: TopicBadge[] = [];
@@ -55,17 +56,6 @@ export function reliabilityNoteFor(
 
 export const RUNNING_RETRY_MS = 3000;
 export const MAX_RUNNING_RETRIES = 20;
-
-export type CallOutcome =
-  | { type: "ok" }
-  | { type: "retry" }
-  | { type: "failed"; attempts: number | null; issues: unknown[] }
-  | { type: "terminal" }
-  | { type: "noEntitlement"; tenantReason: TenantBlockReason | null }
-  | { type: "roundLimit" }
-  | { type: "topicNotInRound" }
-  | { type: "sessionLocked" }
-  | { type: "error"; message: string };
 
 const FAILED_CODES = new Set([
   "GENERATION_VALIDATION_FAILED",

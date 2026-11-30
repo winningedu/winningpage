@@ -1,6 +1,12 @@
 // 성장설계 세션 규칙 모듈(순수 함수). 리포트 회차, 만료, 진로 변경, 승급 제안.
 import { schoolYearOf } from "../../../src/lib/time/day.js";
 
+export interface ReportRef {
+  id: string;
+  status: string;
+  issuedAt: string;
+}
+
 const DAY_MS = 86_400_000;
 
 /** 리포트 만료 기본 일수(No.115 기본안). */
@@ -14,8 +20,6 @@ export function isExpired(
 ): boolean {
   return Date.parse(now) - Date.parse(lastActivityAt) >= days * DAY_MS;
 }
-
-export type ReportRef = { id: string; status: string; issuedAt: string };
 
 function latestOf<T extends ReportRef>(
   reports: readonly T[],

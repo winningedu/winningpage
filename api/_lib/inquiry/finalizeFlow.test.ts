@@ -1,6 +1,6 @@
 // 확정 흐름 순수 함수 테스트(부록 B 4번, 개발계획 §2 21, 22).
 import { describe, expect, it } from "vitest";
-import type { CompleteResult } from "../growth/plan/complete.js";
+import type { CompleteResult } from "../types.js";
 import {
   mapFinalizeRpc,
   parseFinalizeBody,

@@ -1,33 +1,21 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-const calls: { method: string; args: unknown[] }[] = [];
-let result: { data: unknown; error: unknown } = { data: [], error: null };
+const mocks = vi.hoisted(() => ({ get: vi.fn() }));
 
-vi.mock("@/lib/supabase", () => {
-  const chain: Record<string, unknown> = {};
-  for (const method of ["select", "ilike", "order"]) {
-    chain[method] = (...args: unknown[]) => {
-      calls.push({ method, args });
-      return chain;
-    };
-  }
-  chain.limit = (...args: unknown[]) => {
-    calls.push({ method: "limit", args });
-    return Promise.resolve(result);
-  };
-  return {
-    supabase: {
-      from: (table: string) => {
-        calls.push({ method: "from", args: [table] });
-        return chain;
-      },
-    },
-  };
-});
+vi.mock("@/lib/http/client", () => ({ api: { get: mocks.get } }));
+
+interface Parse {
+  parse: (value: unknown) => unknown;
+}
+
+const respond = (value: unknown) =>
+  mocks.get.mockReturnValue({
+    json: async (schema: Parse) => schema.parse(value),
+  });
+
+beforeEach(() => mocks.get.mockReset());
 
 import {
-  buildSearchRows,
-  escapeIlike,
   pushUniversity,
   searchDepartments,
   searchOutcome,
@@ -62,26 +50,6 @@ describe("searchOutcome", () => {
   });
 });
 
-describe("buildSearchRows", () => {
-  test("중복과 빈 값을 걷고 등장 순서를 지킨다", () => {
-    expect(
-      buildSearchRows([
-        { name: "도시공학과" },
-        { name: " " },
-        { name: null },
-        { name: "도시공학과" },
-        { name: "도시계획학과" },
-      ]),
-    ).toEqual(["도시공학과", "도시계획학과"]);
-  });
-});
-
-describe("escapeIlike", () => {
-  test("% _ \\ 를 이스케이프한다", () => {
-    expect(escapeIlike("a%b_c\\d")).toBe("a\\%b\\_c\\\\d");
-  });
-});
-
 describe("pushUniversity", () => {
   const a = { name: "서울시립대학교", source: "search" as const };
   const b = { name: "건국대학교", source: "search" as const };
@@ -107,63 +75,41 @@ describe("toggleOption", () => {
 });
 
 describe("searchUniversities", () => {
-  beforeEach(() => {
-    calls.length = 0;
-    result = { data: [], error: null };
-  });
-
-  test("입력을 정규화해 대학 색인 뷰에서 조회한다", async () => {
-    result = {
-      data: [
-        { university_name: "고려대" },
-        { university_name: "고려대(세종)" },
-      ],
-      error: null,
-    };
-    const names = await searchUniversities("고려대학교");
-    expect(names).toEqual(["고려대", "고려대(세종)"]);
-    expect(calls).toContainEqual({
-      method: "from",
-      args: ["admission_result_university_index"],
-    });
-    expect(calls).toContainEqual({
-      method: "ilike",
-      args: ["university_key", "%고려대%"],
+  test("입력 그대로 대학 검색을 부르고 이름 목록을 돌려준다", async () => {
+    respond({ items: ["고려대", "고려대(세종)"] });
+    const signal = new AbortController().signal;
+    expect(await searchUniversities("고려대학교", signal)).toEqual([
+      "고려대",
+      "고려대(세종)",
+    ]);
+    expect(mocks.get).toHaveBeenCalledWith("growth/survey-search", {
+      searchParams: { kind: "university", term: "고려대학교" },
+      signal,
     });
   });
 
-  test("조회 오류는 빈 목록으로 돌려준다", async () => {
-    result = { data: null, error: { message: "boom" } };
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    expect(await searchUniversities("고려")).toEqual([]);
+  test("공백뿐인 검색어는 묻지 않는다", async () => {
+    expect(await searchUniversities("   ")).toEqual([]);
+    expect(mocks.get).not.toHaveBeenCalled();
   });
 });
 
 describe("searchDepartments", () => {
-  beforeEach(() => {
-    calls.length = 0;
-    result = { data: [], error: null };
+  test("앞뒤 공백을 자르고 학과 검색을 부른다", async () => {
+    respond({ items: ["경영학과", "경영학부"] });
+    expect(await searchDepartments(" 경영 ")).toEqual(["경영학과", "경영학부"]);
+    expect(mocks.get).toHaveBeenCalledWith("growth/survey-search", {
+      searchParams: { kind: "department", term: "경영" },
+      signal: undefined,
+    });
   });
 
-  test("학과 색인 뷰에서 조회하고 중복 이름은 한 번만 보인다", async () => {
-    result = {
-      data: [
-        { department_name: "경영학과" },
-        { department_name: "경영학과" },
-        { department_name: "경영학부" },
-      ],
-      error: null,
-    };
-    const names = await searchDepartments("경영");
-    expect(names).toEqual(["경영학과", "경영학부"]);
-    expect(calls).toContainEqual({
-      method: "from",
-      args: ["admission_result_department_index"],
+  test("서버가 실패하면 던진다", async () => {
+    mocks.get.mockReturnValue({
+      json: async () => {
+        throw new Error("boom");
+      },
     });
-    expect(calls).toContainEqual({
-      method: "ilike",
-      args: ["department_name", "%경영%"],
-    });
-    expect(calls).toContainEqual({ method: "limit", args: [400] });
+    await expect(searchDepartments("경영")).rejects.toThrow("boom");
   });
 });

@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { evaluateAxes } from "../axes.js";
 import { computeConsistency } from "../consistency.js";
 import {
-  type Narrative,
   NO_DATA_TEXT,
   SECTION_REGISTRY,
   validateSectionItem,
 } from "../sections.js";
 import { ADMISSION_DISCLAIMER } from "../targetGrade.js";
+import type { Narrative } from "../types.js";
 import {
   appSections,
   axisEvidence,

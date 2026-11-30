@@ -26,7 +26,8 @@ vi.mock("@/components/growth/GrowthShellContext", () => ({
   useGrowthShell: shellMock,
   useGrowthScreenStep: stepMock,
 }));
-vi.mock("@/components/growth/start/profileApi", () => ({
+vi.mock("@/lib/student-profile/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/student-profile/api")>()),
   saveStudentProfile: saveMock,
   promoteGrade: promoteMock,
 }));
@@ -335,7 +336,7 @@ describe("StartPage 학생 정보 입력", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
     await waitFor(() => expect(refetchBootstrap).toHaveBeenCalled());
-    expect(saveMock).toHaveBeenCalledWith("u1", {
+    expect(saveMock).toHaveBeenCalledWith({
       school_type: "특목,자사,영재고",
       admission_year: 2025,
       grade: "고2",
@@ -385,7 +386,7 @@ describe("StartPage 새 학년도 모달", () => {
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "올리기" }));
     await waitFor(() => expect(refetchBootstrap).toHaveBeenCalled());
-    expect(promoteMock).toHaveBeenCalledWith("u1", { grade: 3, semester: 1 });
+    expect(promoteMock).toHaveBeenCalledWith({ grade: 3, semester: 1 });
   });
 
   test("이번엔 그대로를 누르면 닫히고 같은 세션에서는 다시 열리지 않는다", () => {

@@ -14,11 +14,12 @@ import type {
   SurveyBootstrap,
   SurveyEntitlement,
 } from "@/lib/growth/api";
-import { growthProfileNameQuery, pickGradeLabel } from "@/lib/growth/profile";
+import { pickGradeLabel } from "@/lib/growth/profile";
 import {
   GrowthApiError,
   growthSurveyBootstrapQuery,
 } from "@/lib/growth/queries";
+import { studentNameQuery } from "@/lib/student-profile/api";
 import type { GrowthScreenStep } from "./deriveGrowthSteps";
 
 // 성장설계 셸 전역 상태. 시작 화면과 사이드바가 같은 부트스트랩을 읽도록 셸에서 한 번만 받는다
@@ -34,7 +35,7 @@ import type { GrowthScreenStep } from "./deriveGrowthSteps";
 // 유도하지 않는 이유: 리포트 상세와 지난 리포트 목록처럼 경로 접두어가 같아도 단계가 다른
 // 화면이 있어 페이지가 자기 단계를 가장 정확히 안다.
 
-type GrowthShellValue = {
+interface GrowthShellValue {
   bootstrap: SurveyBootstrap | null;
   /** 진행 중(draft, in_progress) 회차. 부트스트랩 전이거나 없으면 null. */
   openReport: OpenReport | null;
@@ -53,7 +54,7 @@ type GrowthShellValue = {
   setCurrentStep: (step: GrowthScreenStep | null) => void;
   /** 설문 저장, 회차 생성, 차감 뒤에 호출해 시작 화면과 사이드바를 갱신한다. */
   refetchBootstrap: () => Promise<void>;
-};
+}
 
 const GrowthShellContext = createContext<GrowthShellValue | null>(null);
 
@@ -63,7 +64,7 @@ export function GrowthShellProvider({ children }: { children: ReactNode }) {
 
   const query = useQuery(growthSurveyBootstrapQuery(userId));
   const { refetch } = query;
-  const { data: studentName = null } = useQuery(growthProfileNameQuery(userId));
+  const { data: studentName = null } = useQuery(studentNameQuery(userId));
   const refetchBootstrap = useCallback(async () => {
     await refetch();
   }, [refetch]);

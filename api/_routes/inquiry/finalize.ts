@@ -1,9 +1,9 @@
 // POST /api/inquiry/finalize
 // Authorization: Bearer <access_token>
 //
-// 심화탐구 확정과 저장 엔드포인트(명세 No.103~106, 25, 111, 179, 180, 개발계획 부록 B 4번).
+// 심화탐구 확정과 저장 엔드포인트(명세 No.103~106, 25, 111, 179, 180, 개발계획 부록 B 4번). 요청, 응답 계약은 shared/inquiry/finalize.ts 다.
 //   요청  { sessionId, fields: ActivityFields }   fields 7항목(텍스트 5개는 비어 있으면 안 된다)
-//   응답 200 { ok, status: "completed" | "already_completed", activityRecordId, finalReportId,
+//   응답 200 { status: "completed" | "already_completed", activityRecordId, finalReportId,
 //              replySent: boolean | null }
 //
 // 계약:
@@ -13,18 +13,25 @@
 //     성공이면 replySent true, 실패면 확정은 유지하고 reply_pending 을 세워 replySent false.
 //     과제가 없으면 replySent null 이다. 회신 실패는 응답을 막지 않는다.
 //
-// 오류: INVALID_BODY 400(extra.missing), NO_ENTITLEMENT 403, SESSION_NOT_FOUND 404, STEP_ORDER 409,
-//       SESSION_NOT_OPEN 409, METHOD_NOT_ALLOWED 405, INTERNAL 500.
+// 오류(problem): INVALID_BODY 400(extra missing), NO_ENTITLEMENT 403, SESSION_NOT_FOUND 404, STEP_ORDER 409,
+//       SESSION_NOT_OPEN 409.
 //
-// 핸들러 본문은 DB 에 묶여 단위 테스트하지 않는다. 판단은 _lib/inquiry/finalizeFlow.ts 에서 검증한다.
+// 요청 본문은 _lib/inquiry/finalizeFlow.ts parseFinalizeBody 가 읽는다(오류 문구가 화면에 그대로 보인다).
+// 판단은 _lib/inquiry/finalizeFlow.ts 에서 검증한다.
 
+import { z } from "zod";
+import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
+import type { FinalizeResponse } from "../../../shared/inquiry/finalize.js";
 import { completePlanItemFromProgram } from "../../_lib/growth/plan/complete.js";
-import { defineHandler, requireUserId } from "../../_lib/handler.js";
+import { userFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { user } from "../../_lib/hono/user.js";
+import { validate } from "../../_lib/hono/validate.js";
 import {
-  fail,
-  NO_ENTITLEMENT_MESSAGE,
+  inquiryProblem,
+  noEntitlement,
   readInquiryAccess,
-  SESSION_NOT_FOUND_MESSAGE,
+  sessionNotFound,
 } from "../../_lib/inquiry/compose.js";
 import { loadSession } from "../../_lib/inquiry/db.js";
 import {
@@ -38,52 +45,32 @@ import {
   replyInputFor,
   replyOutcomeOf,
 } from "../../_lib/inquiry/finalizeFlow.js";
-import type { SessionStatus } from "../../_lib/inquiry/types.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
-export default defineHandler({
-  methods: ["POST"],
-  auth: "user",
-  errorShape: "coded",
-  methodNotAllowedMessage: "POST만 허용됩니다.",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
-  authFailureExtra: { ok: false },
+const guard = user({
   unhandledMessage: "확정하지 못했습니다.",
-  unhandledCode: "INTERNAL",
-  unhandledExtra: { ok: false },
   logLabel: "inquiry/finalize",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const userId = requireUserId(ctx);
-    const db = ctx.supabaseAdmin;
-    const parsed = parseFinalizeBody(req.body);
+});
+
+export const finalize = userFactory
+  .createApp()
+  .post("/", guard, validate("json", z.unknown()), async (c) => {
+    const { supabaseAdmin: db, user: me } = c.var;
+    const userId = me.id;
+    const parsed = parseFinalizeBody(c.req.valid("json"));
     if (!parsed.ok) {
-      fail(
-        res,
+      throw inquiryProblem(
         400,
-        "INVALID_BODY",
+        INQUIRY_ERROR.INVALID_BODY,
         parsed.reason,
         parsed.missing ? { missing: parsed.missing } : {},
       );
-      return;
     }
     const { sessionId, fields } = parsed;
     const access = await readInquiryAccess(db, userId);
-    if (!access.allowed) {
-      fail(
-        res,
-        403,
-        "NO_ENTITLEMENT",
-        NO_ENTITLEMENT_MESSAGE,
-        tenantReasonExtra(access.tenantReason),
-      );
-      return;
-    }
+    if (!access.allowed) throw noEntitlement(access.tenantReason);
     const session = await loadSession(db, userId, sessionId);
-    if (!session) {
-      fail(res, 404, "SESSION_NOT_FOUND", SESSION_NOT_FOUND_MESSAGE);
-      return;
-    }
+    if (!session) throw sessionNotFound();
 
     // 이미 확정된 세션의 재요청은 RPC 가 멱등으로 답하므로 단계 검사를 건너뛴다.
     if (session.status !== "completed") {
@@ -91,11 +78,10 @@ export default defineHandler({
         selectedTopicId: session.selected_topic_id,
         designReportId: session.design_report_id,
         latestEvaluationId: session.latest_evaluation_id,
-        status: session.status as SessionStatus,
+        status: session.status,
       });
       if (!pre.ok) {
-        fail(res, pre.status, pre.code, pre.message, pre.extra);
-        return;
+        throw inquiryProblem(pre.status, pre.code, pre.message, pre.extra);
       }
     }
 
@@ -103,8 +89,12 @@ export default defineHandler({
       await callFinalizeRpc(db, sessionId, userId, fields),
     );
     if (!mapped.ok) {
-      fail(res, mapped.status, mapped.code, mapped.message, mapped.extra);
-      return;
+      throw inquiryProblem(
+        mapped.status,
+        mapped.code,
+        mapped.message,
+        mapped.extra,
+      );
     }
 
     let replySent: boolean | null = null;
@@ -130,14 +120,11 @@ export default defineHandler({
       }
     }
 
-    res.status(200).json({
-      ok: true,
+    return c.json({
       status: mapped.status,
       activityRecordId: mapped.activityRecordId,
       finalReportId: mapped.finalReportId,
       replySent,
-    });
-  },
-});
-
-export const config = { runtime: "nodejs" };
+    } satisfies FinalizeResponse);
+  })
+  .all("/", methodNotAllowed("POST"));

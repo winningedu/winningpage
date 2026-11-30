@@ -109,7 +109,7 @@ describe("DesignPage", () => {
     expect(
       await screen.findByRole("table", { name: "탐구 개요" }),
     ).toBeVisible();
-    expect(detailMock).toHaveBeenCalledWith("s1");
+    expect(detailMock).toHaveBeenCalledWith("s1", expect.any(AbortSignal));
     expect(screen.getByRole("link", { name: "작성 화면으로" })).toHaveAttribute(
       "href",
       "/app/inquiry/write",

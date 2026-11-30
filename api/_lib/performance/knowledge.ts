@@ -39,8 +39,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../../../src/types/database.types.js";
-import type { AiTrace } from "../ai/telemetry/trace.js";
 import { createSupabaseAdmin } from "../supabaseAdmin.js";
+import type { AiTrace } from "../types.js";
 import { embedText } from "./embeddings.js";
 import { buildKnowledgeKeywordQuery } from "./knowledgeKeywords.js";
 import { NO_KNOWLEDGE_TEXT, NO_STUDENT_HISTORY_TEXT } from "./prompts.js";

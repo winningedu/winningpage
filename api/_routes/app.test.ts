@@ -25,7 +25,11 @@ const ADMIN_AUTH_ALLOWLIST: Record<string, ReturnType<typeof routeAuth>> = {
 
 // GET 이 있어도 HEAD 를 받지 않는 경로. Hono 는 HEAD 를 GET 핸들러로 보내므로 라우트가 직접 405 로 막는다.
 // NICE 본인확인 콜백: HEAD 가 NICE 결과를 조회하고 행을 pending 에서 옮기면 사용자의 실제 GET 이 already_processed 가 된다(account/nice-identity-callback.ts).
-const NO_HEAD_PATHS = new Set(["/api/nice-identity-callback"]);
+const NO_HEAD_PATHS = new Set([
+  "/api/nice-identity-callback",
+  // 성장설계 설문 GET 은 만료된 미완 회차를 보관 처리하는 쓰기를 한다(growth/survey.ts).
+  "/api/growth/survey",
+]);
 
 // 경로 패턴을 실제 주소로. 값은 검증 전에 끝나는 검사(405, rewrite)에만 쓰므로 아무 글자나 된다.
 const samplePath = (pattern: string) => pattern.replace(/:[A-Za-z]+/g, "1");
@@ -129,6 +133,11 @@ const MIGRATED_60: string[] = [
   "/api/admin/knowledge-eval",
   "/api/admin/premium-book/apply",
   "/api/goal/admin/cuts/backfill",
+  "/api/growth/collect",
+  "/api/growth/report",
+  "/api/inquiry/evaluate-report",
+  "/api/inquiry/plan-report",
+  "/api/inquiry/recommend-topics",
   "/api/performance/admin-embed",
   "/api/performance/analyze-guide",
   "/api/performance/design-report",

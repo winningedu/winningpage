@@ -1,14 +1,23 @@
 import { cn } from "@/lib/utils";
-import { type FormState, TEXT_KEYS, type TextKey } from "./finalizeLogic";
+import type { FormState, TextKey } from "../types";
+import { TEXT_KEYS } from "./finalizeLogic";
 
 type FieldKey = keyof FormState;
 
-const FIELDS: {
+interface Props {
+  value: FormState;
+  onChange: (key: FieldKey, text: string) => void;
+  disabled?: boolean;
+}
+
+interface FieldSpec {
   key: FieldKey;
   label: string;
   hint: string;
   multiline: boolean;
-}[] = [
+}
+
+const FIELDS: FieldSpec[] = [
   {
     key: "topic",
     label: "주제",
@@ -59,12 +68,6 @@ const CONTROL =
 function isTextKey(key: FieldKey): key is TextKey {
   return (TEXT_KEYS as readonly string[]).includes(key);
 }
-
-type Props = {
-  value: FormState;
-  onChange: (key: FieldKey, text: string) => void;
-  disabled?: boolean;
-};
 
 export default function FieldsForm({
   value,

@@ -4,15 +4,14 @@ import { Button } from "@/components/ui/button";
 import type { SurveyPick } from "@/lib/growth/api";
 import SuggestionList from "./SuggestionList";
 import { SURVEY_COPY } from "./surveyLabels";
-import { searchDepartments } from "./surveySearch";
 import { useSearchSuggestions } from "./useSearchSuggestions";
 
-type DepartmentFieldProps = {
+interface DepartmentFieldProps {
   value: SurveyPick | null;
   onChange: (value: SurveyPick | null) => void;
   disabled: boolean;
   ariaLabel: string;
-};
+}
 
 // 희망 학과(q10). 검색 소스는 admission_results.department_name. 결과가 없으면 직접 입력으로
 // 그대로 저장한다(custom: true, 반영과목 자동 대조가 제한된다).
@@ -25,7 +24,7 @@ export default function DepartmentField({
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const listId = useId();
-  const { results, outcome } = useSearchSuggestions(query, searchDepartments);
+  const { results, outcome } = useSearchSuggestions(query, "department");
 
   const pick = (pick: SurveyPick) => {
     onChange(pick);

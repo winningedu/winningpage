@@ -1,24 +1,18 @@
 // 단계 하나를 실행해 growth_reports 에 반영할 patch 를 만드는 오케스트레이터. 순수 로직이다.
 // 모델 호출과 시각은 deps 로 받고, DB 접근은 핸들러가 한다.
 
-import type { AxisEvaluation } from "../axes.js";
-import type { ConsistencyResult } from "../consistency.js";
 import { DeadlineExceeded, withinBudget } from "../intake/extractRunner.js";
 import { detectLinkage } from "../linkagePhrases.js";
-import {
-  type Narrative,
-  NO_DATA_TEXT,
-  SECTION_REGISTRY,
-  type SectionItem,
-} from "../sections.js";
-import { buildRetryNote, type ValidationIssue } from "../validation.js";
-import {
-  assembleFinal,
-  type CarriedItem,
-  type CompletionPayload,
-  completionPayload,
-  mergeSections,
-} from "./assemble.js";
+import { NO_DATA_TEXT, SECTION_REGISTRY } from "../sections.js";
+import type {
+  AxisEvaluation,
+  ConsistencyOutcome,
+  Narrative,
+  SectionItem,
+  ValidationIssue,
+} from "../types.js";
+import { buildRetryNote } from "../validation.js";
+import { assembleFinal, completionPayload, mergeSections } from "./assemble.js";
 import {
   appSections,
   classify,
@@ -28,9 +22,7 @@ import {
 } from "./compute.js";
 import {
   buildStepPrompt,
-  type ModelStep,
   normalizeAxisSections,
-  type PromptBundle,
   parseStepResponse,
   type SplitStep,
   type StepCall,
@@ -41,15 +33,19 @@ import {
 } from "./prompts.js";
 import type {
   ActivitySignal,
+  CarriedItem,
   Classification,
+  Completion,
   MatchSignals,
+  ModelStep,
   PlanItemDraft,
+  PromptBundle,
   ReportContext,
   StepNumber,
   StepOutput,
 } from "./types.js";
 
-export type StoredOutputs = {
+export interface StoredOutputs {
   /** growth_reports.signals: { byActivity?, classification?, match? } */
   signals: unknown;
   narrative_theme: string | null;
@@ -59,22 +55,22 @@ export type StoredOutputs = {
   axis_scores: unknown;
   sections: unknown;
   planDraft: unknown;
-};
+}
 
 /** 호출 하나의 검증 결과. 계기판이 있으면 그 호출의 행에 붙인다. */
-export type CallAnnotation = {
+export interface CallAnnotation {
   validation: "ok" | "failed";
   issueCodes?: string[];
-};
+}
 
-export type ModelReply = {
+export interface ModelReply {
   text: string;
   finishReason: string | null;
   /** 계기판이 없으면 없다. */
   annotate?: (a: CallAnnotation) => void;
-};
+}
 
-export type RunStepDeps = {
+export interface RunStepDeps {
   /**
    * finishReason 은 출력 한도 잘림(MAX_TOKENS)을 알아채는 데 쓴다.
    * meta.retryReason 은 재요청일 때 직전 문제 코드를 콤마로 이은 값이다.
@@ -89,7 +85,7 @@ export type RunStepDeps = {
   budgetMs: number;
   /** 8단계: 이전 회차 pending 실행계획. */
   carried?: CarriedItem[];
-};
+}
 
 export type RunStepResult =
   | {
@@ -98,7 +94,7 @@ export type RunStepResult =
       output: StepOutput;
       patch: Record<string, unknown>;
       extraAttempts: number;
-      completion?: CompletionPayload;
+      completion?: Completion;
     }
   | {
       ok: false;
@@ -108,22 +104,28 @@ export type RunStepResult =
       failure: "validation" | "upstream" | "timeout" | "fatal";
     };
 
+export interface ReadStored {
+  signals: ActivitySignal[];
+  classification: Classification | null;
+  narrative: Narrative | null;
+  match: MatchSignals | null;
+  consistency: ConsistencyOutcome | null;
+  axes: AxisEvaluation[] | null;
+  sections: SectionItem[];
+  planDraft: PlanItemDraft[] | null;
+}
+
+type ModelCallOutcome =
+  | { ok: true; output: StepOutput; extraAttempts: number }
+  | Extract<RunStepResult, { ok: false }>;
+
+type CallSuccess = Extract<ModelCallOutcome, { ok: true }>;
+
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
 const isSectionLike = (v: unknown): v is SectionItem =>
   isRecord(v) && typeof v.id === "string";
-
-export type ReadStored = {
-  signals: ActivitySignal[];
-  classification: Classification | null;
-  narrative: Narrative | null;
-  match: MatchSignals | null;
-  consistency: ConsistencyResult | null;
-  axes: AxisEvaluation[] | null;
-  sections: SectionItem[];
-  planDraft: PlanItemDraft[] | null;
-};
 
 /** 저장값을 느슨한 타입 가드로 정규화한다. 깨진 값은 null 또는 빈 배열이다. */
 export function readStored(stored: StoredOutputs): ReadStored {
@@ -153,7 +155,7 @@ export function readStored(stored: StoredOutputs): ReadStored {
       : null;
   const consistency =
     isRecord(stored.consistency) && typeof stored.consistency.total === "number"
-      ? (stored.consistency as unknown as ConsistencyResult)
+      ? (stored.consistency as unknown as ConsistencyOutcome)
       : null;
   const axes = Array.isArray(stored.axis_scores)
     ? (stored.axis_scores as AxisEvaluation[])
@@ -191,10 +193,6 @@ const missingPrior = (step: StepNumber, what: string): RunStepResult =>
       message: `${step}단계에 필요한 앞 단계 산출물(${what})이 없습니다.`,
     },
   ]);
-
-type ModelCallOutcome =
-  | { ok: true; output: StepOutput; extraAttempts: number }
-  | Extract<RunStepResult, { ok: false }>;
 
 /** 모델 호출 1회, 검증 실패 시 문제 목록을 붙여 1회 재요청(No.88). */
 async function callWithRetry(
@@ -306,8 +304,6 @@ export const SIGNAL_BATCH_SIZE = 15;
 export const MODEL_CALL_CONCURRENCY = 6;
 
 const FAILURE_SEVERITY = ["validation", "timeout", "upstream"] as const;
-
-type CallSuccess = Extract<ModelCallOutcome, { ok: true }>;
 
 /**
  * 한 단계의 호출들을 동시에(최대 MODEL_CALL_CONCURRENCY) 부르고 입력 순서대로 결과를 모은다.
@@ -496,7 +492,7 @@ function noDataSection(id: string, reason: string): SectionItem {
  * 근거는 연계된 활동이고, 연계가 0건이면 분모 활동 전부다.
  */
 function appConsistencySection(
-  c: ConsistencyResult,
+  c: ConsistencyOutcome,
   linkedIds: string[],
   allIds: string[],
 ): SectionItem {

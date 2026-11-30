@@ -1,9 +1,9 @@
 // POST /api/inquiry/evaluate-report
 // Authorization: Bearer <access_token>
 //
-// 심화탐구 평가 리포트 생성 엔드포인트(명세 No.22, 71, 77, 78, 81~102, 개발계획 부록 B 3번).
+// 심화탐구 평가 리포트 생성 엔드포인트(명세 No.22, 71, 77, 78, 81~102, 개발계획 부록 B 3번). 요청, 응답 계약은 shared/inquiry/evaluate-report.ts 다.
 //   요청  { sessionId }
-//   응답 200 { ok, evaluation: EvaluationView, submission: SubmissionView, session: SessionView, attempts }
+//   응답 200 { evaluation: EvaluationView, submission: SubmissionView, session: SessionView, attempts }
 //
 // 계약:
 //   - 초안 작성본이 없으면 409 NO_SUBMISSION, 빈 절 422 SECTION_EMPTY, 분량 부족 422 SUBMISSION_TOO_SHORT
@@ -13,22 +13,29 @@
 //     모델 실패로 끝나면 초안이 그대로 남아 다시 평가할 수 있다.
 //   - 선점, 재요청, 종결, 되돌림은 공통 러너(_lib/inquiry/generate.ts)가 맡는다.
 //
-// 오류: INVALID_BODY 400, NO_ENTITLEMENT 403, SESSION_NOT_FOUND 404, STEP_ORDER 409, SESSION_NOT_OPEN 409,
+// 오류(problem 바디의 code): INVALID_BODY 400, NO_ENTITLEMENT 403, SESSION_NOT_FOUND 404, STEP_ORDER 409, SESSION_NOT_OPEN 409,
 //       NO_SUBMISSION 409, REEVALUATION_LIMIT 409, GENERATION_RUNNING 409, ATTEMPTS_EXHAUSTED 409,
 //       SECTION_EMPTY 422, SUBMISSION_TOO_SHORT 422, GENERATION_VALIDATION_FAILED 422,
 //       MODEL_UPSTREAM_FAILED 502, GENERATION_TIMEOUT 504, GENERATION_FATAL 500, METHOD_NOT_ALLOWED 405, INTERNAL 500.
 //
 // 핸들러 본문은 DB 와 모델에 묶여 단위 테스트하지 않는다. 판단은 _lib/inquiry/evaluateFlow.ts 에서 검증한다.
 
+import { z } from "zod";
+import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
+import type { EvaluateResponse } from "../../../shared/inquiry/evaluate-report.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { callStructured, PERFORMANCE_MODEL } from "../../_lib/ai/gemini.js";
-import { defineHandler, requireUserId } from "../../_lib/handler.js";
+import { userFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { user } from "../../_lib/hono/user.js";
+import { validate } from "../../_lib/hono/validate.js";
 import { asGradeLabel } from "../../_lib/inquiry/bootstrap.js";
 import {
-  fail,
+  inquiryProblem,
   loadSessionParts,
-  NO_ENTITLEMENT_MESSAGE,
+  noEntitlement,
   readInquiryAccess,
-  SESSION_NOT_FOUND_MESSAGE,
+  sessionNotFound,
 } from "../../_lib/inquiry/compose.js";
 import {
   loadDesignReport,
@@ -58,57 +65,43 @@ import {
 } from "../../_lib/inquiry/generate.js";
 import { buildEvaluationPrompt } from "../../_lib/inquiry/prompts.js";
 import { normalizeSections } from "../../_lib/inquiry/submission.js";
-import type {
-  DesignReport,
-  SessionStatus,
-  TopicDetail,
-} from "../../_lib/inquiry/types.js";
+import type { DesignReport } from "../../_lib/inquiry/types.js";
 import {
   toEvaluationView,
   toSubmissionView,
 } from "../../_lib/inquiry/views.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
-export default defineHandler({
-  methods: ["POST"],
-  auth: "user",
-  errorShape: "coded",
-  methodNotAllowedMessage: "POST만 허용됩니다.",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
-  authFailureExtra: { ok: false },
+const guard = user({
   unhandledMessage: "평가 리포트를 만들지 못했습니다.",
-  unhandledCode: "INTERNAL",
-  unhandledExtra: { ok: false },
   logLabel: "inquiry/evaluate-report",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
+});
+
+export const evaluateReport = userFactory
+  .createApp()
+  .post("/", guard, validate("json", z.unknown()), async (c) => {
     const startedAt = Date.now();
-    const userId = requireUserId(ctx);
-    const db = ctx.supabaseAdmin;
-    const parsed = parseEvaluateBody(req.body);
+    const { supabaseAdmin: db, user: me } = c.var;
+    const userId = me.id;
+    const parsed = parseEvaluateBody(c.req.valid("json"));
     if (!parsed.ok) {
-      fail(res, 400, "INVALID_BODY", parsed.reason);
-      return;
+      throw inquiryProblem(400, INQUIRY_ERROR.INVALID_BODY, parsed.reason);
     }
     const { sessionId } = parsed;
     const access = await readInquiryAccess(db, userId);
-    if (!access.allowed) {
-      fail(
-        res,
-        403,
-        "NO_ENTITLEMENT",
-        NO_ENTITLEMENT_MESSAGE,
-        tenantReasonExtra(access.tenantReason),
-      );
-      return;
-    }
+    if (!access.allowed) throw noEntitlement(access.tenantReason);
     const session = await loadSession(db, userId, sessionId);
-    if (!session) {
-      fail(res, 404, "SESSION_NOT_FOUND", SESSION_NOT_FOUND_MESSAGE);
-      return;
-    }
+    if (!session) throw sessionNotFound();
 
-    const draft = await loadDraftSubmission(db, userId, sessionId);
+    // 주제와 설계 리포트 읽기는 세션 값만 쓰므로 초안 읽기와 함께 시작한다. 사전 검사가 먼저 응답을 정한다.
+    const draftRead = startEarly(loadDraftSubmission(db, userId, sessionId));
+    const topicRead = startEarly(
+      session.selected_topic_id
+        ? loadTopic(db, userId, session.selected_topic_id)
+        : Promise.resolve(null),
+    );
+    const designRead = startEarly(loadDesignReport(db, userId, sessionId));
+    const draft = await draftRead;
     const draftSections = draft ? normalizeSections(draft.sections) : null;
     if (draft && !draftSections) {
       throw new Error(`inquiry_submissions ${draft.id}: sections 형식 오류`);
@@ -118,33 +111,23 @@ export default defineHandler({
         selectedTopicId: session.selected_topic_id,
         designReportId: session.design_report_id,
         latestEvaluationId: session.latest_evaluation_id,
-        status: session.status as SessionStatus,
+        status: session.status,
         evaluationCount: session.evaluation_count,
       },
       draftSections,
     });
     if (!pre.ok) {
-      fail(res, pre.status, pre.code, pre.message, pre.extra);
-      return;
+      throw inquiryProblem(pre.status, pre.code, pre.message, pre.extra);
     }
     // 사전 검사를 통과했으면 초안과 작성본이 있다.
     const submission = mustHave(draft, "inquiry_submissions 초안");
     const sections = mustHave(draftSections, "작성본 8절");
 
-    const topic = mustHave(
-      await loadTopic(
-        db,
-        userId,
-        mustHave(session.selected_topic_id, "선택 주제"),
-      ),
-      "inquiry_topics 선택 주제",
-    );
-    const designRow = mustHave(
-      await loadDesignReport(db, userId, sessionId),
-      "inquiry_reports 설계 리포트",
-    );
+    mustHave(session.selected_topic_id, "선택 주제");
+    const topic = mustHave(await topicRead, "inquiry_topics 선택 주제");
+    const designRow = mustHave(await designRead, "inquiry_reports 설계 리포트");
     const design = designRow.sections as DesignReport;
-    const detail = topic.detail as TopicDetail;
+    const { detail } = topic;
     const grade = mustHave(
       asGradeLabel(session.grade_label),
       "세션 학년(고1~고3)",
@@ -164,9 +147,7 @@ export default defineHandler({
       design,
       sections,
       check: pre.check,
-      linkageType: topic.linkage_type as
-        | "direct"
-        | "interest_based_provisional",
+      linkageType: topic.linkage_type,
     });
     const facts = buildAppFacts({
       sections,
@@ -227,8 +208,12 @@ export default defineHandler({
 
     if (outcome.kind !== "ok") {
       const error = generationErrorOf(outcome);
-      fail(res, error.status, error.code, error.message, error.extra);
-      return;
+      throw inquiryProblem(
+        error.status,
+        error.code,
+        error.message,
+        error.extra,
+      );
     }
     const { report, submission: saved } = outcome.saved;
     // 생성 뒤 세션을 다시 읽어 뷰로 내린다(클라이언트가 재조회 없이 셸 상태를 맞추게, plan-report 와 같음).
@@ -236,14 +221,11 @@ export default defineHandler({
     if (!fresh)
       throw new Error(`inquiry_sessions ${sessionId}: 평가 뒤 행이 없습니다.`);
     const { session: sessionView } = await loadSessionParts(db, userId, fresh);
-    res.status(200).json({
-      ok: true,
+    return c.json({
       evaluation: toEvaluationView(report, saved.revision),
       submission: toSubmissionView(saved),
       session: sessionView,
       attempts: outcome.attempts,
-    });
-  },
-});
-
-export const config = { runtime: "nodejs", maxDuration: 60 };
+    } satisfies EvaluateResponse);
+  })
+  .all("/", methodNotAllowed("POST"));

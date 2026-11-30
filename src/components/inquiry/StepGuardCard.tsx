@@ -3,12 +3,12 @@ import { buttonVariants } from "@/components/ui/button";
 
 // 선행 단계가 끝나지 않아 아직 만들 수 없는 화면에서 본문 대신 그리는 안내 카드(No.113, 114).
 // 무엇이 나오는지(description)와 돌아갈 단계 버튼을 보여 준다.
-type StepGuardCardProps = {
+interface StepGuardCardProps {
   title: string;
   description: string;
   backLabel: string;
   backTo: string;
-};
+}
 
 export default function StepGuardCard({
   title,

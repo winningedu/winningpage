@@ -1,8 +1,41 @@
 // 관리자 성장설계 회차 목록(GET /api/admin/growth-reports)의 순수 규칙.
 // 쿼리 파싱, ilike 이스케이프, 행 변환만 둔다. DB 호출은 핸들러가 한다.
 
+import type { ProfileSummary, ReportListRow } from "../../types.js";
 import { parseStepState, progress } from "../report/stepState.js";
 import type { StepNumber, StepStatus } from "../report/types.js";
+
+export type ReportStatus = (typeof REPORT_STATUSES)[number];
+
+export interface ListFilter {
+  status: ReportStatus | null;
+  q: string | null;
+  page: number;
+  pageSize: number;
+}
+
+type RawQuery = Record<string, string | string[] | undefined>;
+
+export interface ReportListItem {
+  id: string;
+  profileId: string;
+  studentName: string | null;
+  email: string | null;
+  status: string;
+  currentStep: number;
+  track: string | null;
+  issuedAt: string | null;
+  lastActivityAt: string;
+  ledgerId: string | null;
+  ledgerReversedAt: string | null;
+  terminal: { reason: string; at: string; step: StepNumber } | null;
+  progress: {
+    step: StepNumber;
+    label: string;
+    status: StepStatus;
+    attempts: number;
+  }[];
+}
 
 export const REPORT_STATUSES = [
   "draft",
@@ -10,19 +43,9 @@ export const REPORT_STATUSES = [
   "completed",
   "archived",
 ] as const;
-export type ReportStatus = (typeof REPORT_STATUSES)[number];
 
 export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGE_SIZE = 100;
-
-export type ListQuery = {
-  status: ReportStatus | null;
-  q: string | null;
-  page: number;
-  pageSize: number;
-};
-
-type RawQuery = Record<string, string | string[] | undefined>;
 
 function first(v: string | string[] | undefined): string | undefined {
   return Array.isArray(v) ? v[0] : v;
@@ -37,7 +60,7 @@ function positiveInt(raw: string | undefined, fallback: number): number | null {
 
 export function parseListQuery(
   raw: RawQuery,
-): { ok: true; query: ListQuery } | { ok: false; reason: string } {
+): { ok: true; query: ListFilter } | { ok: false; reason: string } {
   const page = positiveInt(first(raw.page), 1);
   if (page === null) return { ok: false, reason: "page 가 올바르지 않습니다." };
   const size = positiveInt(first(raw.pageSize), DEFAULT_PAGE_SIZE);
@@ -66,42 +89,6 @@ export function parseListQuery(
 export function escapeIlike(input: string): string {
   return input.replace(/[,()]/g, "").replace(/[\\%_]/g, (c) => `\\${c}`);
 }
-
-export type ReportListRow = {
-  id: string;
-  profile_id: string;
-  status: string;
-  current_step: number;
-  track: string | null;
-  issued_at: string | null;
-  last_activity_at: string;
-  ledger_id: string | null;
-  ledger_reversed_at: string | null;
-  step_state: unknown;
-};
-
-export type ProfileSummary = { name: string | null; email: string | null };
-
-export type ReportListItem = {
-  id: string;
-  profileId: string;
-  studentName: string | null;
-  email: string | null;
-  status: string;
-  currentStep: number;
-  track: string | null;
-  issuedAt: string | null;
-  lastActivityAt: string;
-  ledgerId: string | null;
-  ledgerReversedAt: string | null;
-  terminal: { reason: string; at: string; step: StepNumber } | null;
-  progress: {
-    step: StepNumber;
-    label: string;
-    status: StepStatus;
-    attempts: number;
-  }[];
-};
 
 export function toReportListItem(
   row: ReportListRow,

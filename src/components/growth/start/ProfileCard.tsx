@@ -3,17 +3,23 @@ import { Button } from "@/components/ui/button";
 import { siteWording } from "@/config/wording";
 import { useSession } from "@/context/SessionContext";
 import { useToast } from "@/context/ToastContext";
+import { saveStudentProfile } from "@/lib/student-profile/api";
+import type { ProfileSavePayload, ProfileValues } from "../types";
 import { CARD, CARD_HINT, CARD_TITLE } from "./cardStyles";
 import ProfileForm from "./ProfileForm";
-import { saveStudentProfile } from "./profileApi";
-import {
-  needsProfileForm,
-  type ProfileSavePayload,
-  type ProfileValues,
-  schoolTypeLabel,
-} from "./startLogic";
+import { needsProfileForm, schoolTypeLabel } from "./startLogic";
 
-type Row = { label: string; value: string };
+interface Row {
+  label: string;
+  value: string;
+}
+
+interface ProfileCardProps {
+  values: ProfileValues;
+  usedInitial: boolean;
+  /** 저장 뒤 부트스트랩을 다시 읽는다. */
+  onSaved: () => Promise<void>;
+}
 
 function buildRows(values: ProfileValues): Row[] {
   const gradeSemester = values.grade
@@ -41,13 +47,6 @@ function buildRows(values: ProfileValues): Row[] {
   return rows.filter((r): r is Row => r !== null);
 }
 
-type ProfileCardProps = {
-  values: ProfileValues;
-  usedInitial: boolean;
-  /** 저장 뒤 부트스트랩을 다시 읽는다. */
-  onSaved: () => Promise<void>;
-};
-
 export default function ProfileCard({
   values,
   usedInitial,
@@ -63,7 +62,7 @@ export default function ProfileCard({
   async function save(payload: ProfileSavePayload) {
     if (!userId) return;
     setSaving(true);
-    const result = await saveStudentProfile(userId, payload);
+    const result = await saveStudentProfile(payload);
     setSaving(false);
     if (!result.ok) {
       toast.error("학생 정보를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");

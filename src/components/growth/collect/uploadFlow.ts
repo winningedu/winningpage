@@ -8,6 +8,36 @@ import type {
   UploadRequest,
   UploadUrlResult,
 } from "@/lib/growth/api";
+import type { UploadOutcome } from "../types";
+
+export type UploadState =
+  | { phase: "idle" }
+  | { phase: "requesting" }
+  | { phase: "uploading" }
+  | { phase: "extracting" }
+  | { phase: "ok"; topic: string | null }
+  | { phase: "failed"; message: string }
+  | { phase: "limit"; message: string };
+
+export type UploadEvent =
+  | { type: "start" }
+  | { type: "url-issued" }
+  | { type: "uploaded" }
+  | { type: "extracted"; topic: string | null }
+  | { type: "failed"; message: string }
+  | { type: "limit"; message: string }
+  | { type: "reset" };
+
+export interface UploadDeps {
+  requestUploadUrl: (
+    upload: UploadRequest,
+  ) => Promise<ApiResult<UploadUrlResult>>;
+  uploadToStorage: (
+    signedUrl: string,
+    file: File,
+  ) => Promise<{ error: unknown }>;
+  extract: (uploadId: string) => Promise<ApiResult<ExtractResult>>;
+}
 
 // 서버 ALLOWED_UPLOAD_MIME, MAX_UPLOAD_BYTES(api/_lib/growth/intake/extraction.ts)와 같아야 한다.
 // api/ 는 클라이언트 번들과 분리돼 import 하지 못해 복제한다. 사전 검사는 UX 용이고 강제는 서버 몫이다.
@@ -38,24 +68,6 @@ export function validateUploadFile(
   if (file.size > MAX_UPLOAD_BYTES) return "파일은 10MB까지 올릴 수 있어요.";
   return null;
 }
-
-export type UploadState =
-  | { phase: "idle" }
-  | { phase: "requesting" }
-  | { phase: "uploading" }
-  | { phase: "extracting" }
-  | { phase: "ok"; topic: string | null }
-  | { phase: "failed"; message: string }
-  | { phase: "limit"; message: string };
-
-export type UploadEvent =
-  | { type: "start" }
-  | { type: "url-issued" }
-  | { type: "uploaded" }
-  | { type: "extracted"; topic: string | null }
-  | { type: "failed"; message: string }
-  | { type: "limit"; message: string }
-  | { type: "reset" };
 
 export const IDLE: UploadState = { phase: "idle" };
 
@@ -88,22 +100,6 @@ export function uploadReducer(
       return { phase: "limit", message: event.message };
   }
 }
-
-export type UploadDeps = {
-  requestUploadUrl: (
-    upload: UploadRequest,
-  ) => Promise<ApiResult<UploadUrlResult>>;
-  uploadToStorage: (
-    bucket: string,
-    path: string,
-    token: string,
-    file: File,
-  ) => Promise<{ error: unknown }>;
-  extract: (uploadId: string) => Promise<ApiResult<ExtractResult>>;
-};
-
-/** unreadable: 추출은 돌았지만 글자를 읽지 못함. 화면은 직접 입력 폼으로 안내한다. */
-export type UploadOutcome = "ok" | "failed" | "limit" | "unreadable";
 
 function errorMessage(result: Exclude<ApiResult<unknown>, { kind: "ok" }>) {
   return result.kind === "timeout" ? TIMEOUT_MESSAGE : result.message;
@@ -138,8 +134,8 @@ export async function runUpload(
   }
 
   dispatch({ type: "url-issued" });
-  const { bucket, path, token, uploadId } = issued.data;
-  const stored = await deps.uploadToStorage(bucket, path, token, file);
+  const { signedUrl, uploadId } = issued.data;
+  const stored = await deps.uploadToStorage(signedUrl, file);
   if (stored.error) {
     // 객체가 없으면 서버가 UPLOAD_OBJECT_MISSING 410 으로 행을 failed 로 닫는다. 결과는 쓰지 않는다.
     await deps.extract(uploadId);

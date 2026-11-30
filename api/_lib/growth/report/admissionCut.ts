@@ -1,14 +1,13 @@
+export interface CutSource {
+  grade_50: number | null;
+  grade_70: number | null;
+  screening_category: string | null;
+}
 // 입결 컷 규칙과 대학, 학과 이름 정규화. 서버 조회와 설문 검색(프런트)이 같은 규칙을 쓰도록
 // 의존 없는 순수 함수로만 둔다.
 
 /** 리포트 입결 비교에 쓰는 전형 구분. 지역인재, 농어촌, 기회균형 등은 제외한다. */
 export const CUT_SCREENING_CATEGORIES = ["일반", "추천형"] as const;
-
-export type CutSource = {
-  grade_50: number | null;
-  grade_70: number | null;
-  screening_category: string | null;
-};
 
 /**
  * 한 행의 컷 등급. 일반, 추천형 전형만 인정하고 grade_50 이 없으면 grade_70 으로 대체한다.

@@ -19,27 +19,24 @@ import {
 // 설계 리포트 본문 렌더러. 설계 리포트 화면(3)과 보관함 상세가 같은 컴포넌트를 쓴다(계획서 §2 37).
 // 마크다운은 렌더하지 않고 문자열 그대로 보여 준다. 계약: 부록 A DesignView.
 
-type Props = {
+interface Props {
   design: DesignView;
   topic: TopicView;
   /** 작성 화면 서랍처럼 좁은 곳에서 여백을 줄인다. */
   compact?: boolean | undefined;
-};
+}
 
-const TH = "px-3 py-2 text-left text-app-label font-semibold text-ink-sub";
-const TD = "px-3 py-2 align-top text-app-label text-ink-strong";
-
-function Card({
-  title,
-  note,
-  compact,
-  children,
-}: {
+interface CardArgs {
   title: string;
   note?: string;
   compact: boolean;
   children: ReactNode;
-}) {
+}
+
+const TH = "px-3 py-2 text-left text-app-label font-semibold text-ink-sub";
+const TD = "px-3 py-2 align-top text-app-label text-ink-strong";
+
+function Card({ title, note, compact, children }: CardArgs) {
   return (
     <section
       aria-label={title}

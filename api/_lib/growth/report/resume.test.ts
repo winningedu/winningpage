@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { AdvanceOutcome } from "./advance.js";
 import {
   pickResumable,
   pickUnreversed,
   type ResumeCandidateRow,
   summarizeOutcome,
 } from "./resume.js";
+import type { AdvanceOutcome } from "./types.js";
 
 const NOW = "2026-10-06T10:00:00.000Z";
 const ago = (sec: number) =>

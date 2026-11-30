@@ -5,10 +5,8 @@ import type {
   ReportsList,
   StepProgress,
 } from "@/lib/growth/api";
-import {
-  createGenerationEngine,
-  type GenerationState,
-} from "./generationEngine";
+import type { GenerationState } from "../types";
+import { createGenerationEngine } from "./generationEngine";
 
 const REPORT_ID = "r1";
 
@@ -28,7 +26,6 @@ function okStep(
   return {
     kind: "ok",
     data: {
-      ok: true,
       reportId: REPORT_ID,
       step,
       result: "ok",
@@ -58,7 +55,6 @@ function openList(done: number): ApiResult<ReportsList> {
   return {
     kind: "ok",
     data: {
-      ok: true,
       timeZone: "Asia/Seoul",
       items: [],
       archivedCount: 0,
@@ -234,7 +230,6 @@ describe("generationEngine", () => {
     const done: ApiResult<ReportsList> = {
       kind: "ok",
       data: {
-        ok: true,
         timeZone: "Asia/Seoul",
         open: null,
         archivedCount: 0,
@@ -264,7 +259,6 @@ describe("generationEngine", () => {
     const empty: ApiResult<ReportsList> = {
       kind: "ok",
       data: {
-        ok: true,
         timeZone: "Asia/Seoul",
         open: null,
         archivedCount: 0,

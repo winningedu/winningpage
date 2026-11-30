@@ -3,22 +3,46 @@
 
 import type { SemesterKey } from "./types.js";
 
-export type AdmissionCut = { year: number; grade: number | null };
+interface BacksolveInput {
+  completed: { key: SemesterKey; average: number; units?: number }[];
+  remainingSemesters: { key: SemesterKey; units?: number }[];
+  targetCut: number;
+  countedSemesters?: SemesterKey[];
+}
 
-export type AdmissionYearComparison = {
+export interface AdmissionCut {
+  year: number;
+  grade: number | null;
+}
+
+export interface AdmissionYearComparison {
   year: number;
   cut: number | null;
   diff: number | null;
   diffText: string | null;
-};
+}
 
-export type AdmissionComparison = {
+export interface AdmissionComparison {
   byYear: AdmissionYearComparison[];
   latest: number | null;
   diff: number | null;
   diffText: string | null;
   status: "within" | "gap" | "no_data";
-};
+}
+
+export interface Backsolve {
+  requiredAverage: number | null;
+  reachable: boolean | null;
+  basis: string;
+  unitsAssumedEqual: boolean;
+  status: "ok" | "unreachable" | "no_data" | "already_met";
+}
+
+export interface TargetSchedule {
+  key: SemesterKey;
+  target: number | null;
+  note: string | null;
+}
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
@@ -67,21 +91,8 @@ export function compareWithAdmission(input: {
 export const ADMISSION_DISCLAIMER =
   "입결은 참고 자료일 뿐이며 합격 여부를 가늠하는 값이 아니에요.";
 
-export type BacksolveResult = {
-  requiredAverage: number | null;
-  reachable: boolean | null;
-  basis: string;
-  unitsAssumedEqual: boolean;
-  status: "ok" | "unreachable" | "no_data" | "already_met";
-};
-
 // 목표 등급 역산(No.81, No.156). 남은 학기 공통 평균 x 를 구한다.
-export function backsolveTarget(input: {
-  completed: { key: SemesterKey; average: number; units?: number }[];
-  remainingSemesters: { key: SemesterKey; units?: number }[];
-  targetCut: number;
-  countedSemesters?: SemesterKey[];
-}): BacksolveResult {
+export function backsolveTarget(input: BacksolveInput): Backsolve {
   // 전형별 반영 학기 데이터가 없어 지정이 없으면 전 학기를 반영한다(가정).
   // 이수 단위가 없으면 모든 학기를 동일 가중 1 로 본다(가정).
   const counted = input.countedSemesters;
@@ -99,11 +110,11 @@ export function backsolveTarget(input: {
   const all = [...completed, ...remaining];
   const unitsAssumedEqual = all.some((c) => c.units === undefined);
   const noResult = (
-    status: BacksolveResult["status"],
+    status: Backsolve["status"],
     reachable: boolean | null,
     basis: string,
     assumed = unitsAssumedEqual,
-  ): BacksolveResult => ({
+  ): Backsolve => ({
     requiredAverage: null,
     reachable,
     basis,
@@ -169,12 +180,6 @@ export function backsolveTarget(input: {
   };
 }
 
-export type TargetScheduleRow = {
-  key: SemesterKey;
-  target: number | null;
-  note: string | null;
-};
-
 // 3학년 2학기 행에만 붙는 고정 문구(시안 3-10).
 const LAST_SEMESTER_KEY: SemesterKey = "고3-2";
 const LAST_SEMESTER_NOTE = "교과전형이나 정시를 함께 볼 때만 반영돼요";
@@ -183,7 +188,7 @@ const LAST_SEMESTER_NOTE = "교과전형이나 정시를 함께 볼 때만 반�
 export function targetScheduleRows(input: {
   remainingSemesters: { key: SemesterKey }[];
   requiredAverage: number | null;
-}): TargetScheduleRow[] {
+}): TargetSchedule[] {
   return input.remainingSemesters.map((s) => ({
     key: s.key,
     target: input.requiredAverage,

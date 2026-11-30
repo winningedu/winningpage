@@ -7,15 +7,19 @@ import {
   RUBRIC,
   SECTIONS,
 } from "./constants.js";
+import type {
+  AssetRow,
+  Reliability,
+  ReportRow,
+  SessionRow,
+  SubmissionRow,
+  TopicDetail,
+  TopicRow,
+} from "./types.js";
 import {
-  type AssetRow,
   buildFinalizePreview,
   primaryAssetOf,
   primaryReliability,
-  type ReportRow,
-  type SessionRow,
-  type SubmissionRow,
-  type TopicRow,
   toArchivedItem,
   toAssetView,
   toDesignView,
@@ -27,6 +31,25 @@ import {
   toSubmissionView,
   toTopicView,
 } from "./views.js";
+
+const detailOf = (over: Partial<TopicDetail> = {}): TopicDetail => ({
+  title: "",
+  subtitle: "",
+  question: "",
+  hypothesis1: "",
+  hypothesis2: "",
+  verifiability: "",
+  concepts: [],
+  methodSteps: [],
+  sourceCandidates: [],
+  reason: "",
+  careerLink: "",
+  nextDirection: "",
+  path: { from: "", via: "", to: "" },
+  fitReason: null,
+  followUpQuestions: [],
+  ...over,
+});
 
 const sessionRow = (over: Partial<SessionRow> = {}): SessionRow => ({
   id: "s1",
@@ -184,7 +207,7 @@ describe("toTopicView", () => {
       linkage_type: "direct",
       fit: "match",
       selected: true,
-      detail: { title: "주제" },
+      detail: detailOf({ title: "주제" }),
     };
     expect(toTopicView(row)).toEqual({
       id: "t1",
@@ -194,7 +217,7 @@ describe("toTopicView", () => {
       linkageType: "direct",
       fit: "match",
       selected: true,
-      detail: { title: "주제" },
+      detail: detailOf({ title: "주제" }),
     });
   });
 });
@@ -216,7 +239,16 @@ describe("toSubmissionView", () => {
     id: "sub1",
     revision: 2,
     sections,
-    char_counts: { I: 99 },
+    char_counts: {
+      I: 99,
+      II: 0,
+      III: 0,
+      IV: 0,
+      V: 0,
+      VI: 0,
+      VII: 0,
+      VIII: 0,
+    },
     is_draft: true,
     updated_at: "2026-10-02T00:00:00.000Z",
   });
@@ -261,7 +293,7 @@ const designTopic = (over: Partial<TopicRow> = {}): TopicRow => ({
   linkage_type: "direct",
   fit: "off",
   selected: true,
-  detail: {
+  detail: detailOf({
     title: "제목",
     subtitle: "부제",
     question: "질문",
@@ -269,7 +301,7 @@ const designTopic = (over: Partial<TopicRow> = {}): TopicRow => ({
     hypothesis2: "가설2",
     fitReason: "학년과 어긋남",
     path: { from: "배양 실험", via: "후속", to: "질문" },
-  },
+  }),
   ...over,
 });
 
@@ -628,7 +660,7 @@ describe("primaryAssetOf / primaryReliability", () => {
   const asset = (
     position: number,
     kind: AssetRow["kind"],
-    reliability: string,
+    reliability: Reliability,
   ) =>
     toAssetView(
       {

@@ -14,7 +14,7 @@ export type PerformanceFeature =
   | "knowledge_eval"
   | "session_vectors";
 
-export function performanceTraceContext(input: {
+interface PerformanceTraceInput {
   feature: PerformanceFeature;
   sessionId?: string | null;
   profileId?: string | null;
@@ -22,7 +22,11 @@ export function performanceTraceContext(input: {
   promptVersion?: string | null;
   targetKind?: string | null;
   targetId?: string | null;
-}): AiTraceContext {
+}
+
+export function performanceTraceContext(
+  input: PerformanceTraceInput,
+): AiTraceContext {
   return {
     service: "performance",
     feature: input.feature,

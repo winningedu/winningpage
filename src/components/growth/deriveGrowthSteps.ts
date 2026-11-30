@@ -30,17 +30,17 @@ export type GrowthStepKey =
 
 export type GrowthStepStatus = "done" | "current" | "upcoming" | "locked";
 
-export type GrowthStep = {
+export interface GrowthStep {
   key: GrowthStepKey;
   label: string;
   status: GrowthStepStatus;
   /** 이동 경로. 잠겼거나 경로를 아직 모르면 null. */
   to: string | null;
-};
+}
 
 export type GrowthScreenStep = 1 | 2 | 3 | 4 | 5 | 6;
 
-export type DeriveGrowthStepsInput = {
+export interface DeriveGrowthStepsInput {
   /** 지금 화면의 단계. 지난 리포트 목록처럼 단계 밖 화면이면 null. */
   screenStep: GrowthScreenStep | null;
   /** 진행 중(draft, in_progress) 회차. 없으면 null. */
@@ -52,7 +52,7 @@ export type DeriveGrowthStepsInput = {
   } | null;
   /** 가장 최근 완료 리포트 id. 완료 리포트가 없으면 null. */
   latestCompletedReportId: string | null;
-};
+}
 
 const STEP_DEFS: readonly { key: GrowthStepKey; label: string }[] = [
   { key: "start", label: "시작" },
