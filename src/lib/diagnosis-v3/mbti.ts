@@ -1,12 +1,21 @@
 // MBTI block (spec rows 111-113, score sheet 19_MBTI데이터, copy sheet 14).
 // Pure TS: sheet constants are read at module load, text lives in COPY_TEXT.
 
-import { AREAS, type AreaCode } from "./codes.js";
+import { AREAS } from "./codes.js";
 import { copy, fill, fillText } from "./copy.js";
 import { roundHalfUp1 } from "./round.js";
 import { numberCell, sheetRows, textCell } from "./sheet.js";
 import { COPY_SHEETS } from "./source/copyText.js";
-import type { DiagnosisV3Scores, MbtiType, Page8 } from "./types.js";
+import type { AreaCode, DiagnosisV3Scores, MbtiType, Page8 } from "./types.js";
+
+export type MbtiScore = NonNullable<DiagnosisV3Scores["mbti"]>;
+
+type LinkKind = "P" | "J" | "F" | "T";
+
+export interface MbtiLink {
+  readonly id: string;
+  readonly score: number;
+}
 
 const mbtiSheet = sheetRows("19_MBTI데이터");
 const mbtiRow = (r: number) => {
@@ -40,8 +49,6 @@ const TYPE_ROWS = new Map(
     ]),
 );
 
-export type MbtiScore = NonNullable<DiagnosisV3Scores["mbti"]>;
-
 /** NONE or no answer gives null (14 r171, spec row 113). */
 export function scoreMbti(
   type: MbtiType | "NONE" | undefined,
@@ -61,8 +68,6 @@ export function scoreMbti(
   };
 }
 
-type LinkKind = "P" | "J" | "F" | "T";
-
 // 14 MBTI_LINK_<x>_LOW rows: C = "<area label> <n> 미만" gives the area and the
 // threshold; the HIGH row of the same letter is the other side of it.
 const LINK_RULES = Object.fromEntries(
@@ -76,8 +81,6 @@ const LINK_RULES = Object.fromEntries(
     return [kind, { area: area.code, below: Number(match[2]) }];
   }),
 ) as Record<LinkKind, { area: AreaCode; below: number }>;
-
-export type MbtiLink = { readonly id: string; readonly score: number };
 
 /**
  * Spec row 112 and 22 r82: the P or J letter and the F or T letter each link

@@ -1,8 +1,9 @@
 // POST /api/enrollment/request-change 계약 검증.
 // 학생 본인 토큰으로 만든 클라이언트로 fn_request_enrollment_change 를 불러 auth.uid() 가 학생이 되게 한다.
 
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { requestChangeResponse } from "../../../shared/enrollment/request-change.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
 
 const state = vi.hoisted(() => ({
   result: { data: "chg-1", error: null } as { data: unknown; error: unknown },
@@ -12,6 +13,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
     auth: {
@@ -39,31 +41,12 @@ vi.mock("../../_lib/supabaseUser.js", () => ({
   },
 }));
 
-import handler from "./request-change.js";
+import { app } from "../app.js";
 
-async function post(body: unknown, authorization = "Bearer student-token") {
-  const captured = { status: 0, body: undefined as unknown };
-  const res = {
-    setHeader: () => {},
-    status(code: number) {
-      captured.status = code;
-      return res;
-    },
-    json(payload: unknown) {
-      captured.body = payload;
-      return res;
-    },
-  } as unknown as VercelResponse;
-  await handler(
-    {
-      method: "POST",
-      headers: { authorization },
-      body,
-    } as unknown as VercelRequest,
-    res,
-  );
-  return captured;
-}
+const route = { app, path: "/api/enrollment/request-change" };
+
+const post = (body: unknown, authorization = "Bearer student-token") =>
+  callRoute(route, { method: "POST", body, headers: { authorization } });
 
 const BODY = { grade: "고2", groupName: "A그룹", className: "3", number: 12 };
 
@@ -75,13 +58,23 @@ beforeEach(() => {
 });
 
 describe("POST /api/enrollment/request-change", () => {
+  test("a request without a bearer token is 401 and calls nothing", async () => {
+    const result = await callRoute(route, {
+      method: "POST",
+      body: BODY,
+      headers: { authorization: "" },
+    });
+
+    expect(result.status).toBe(401);
+    expect(state.userRpc).toEqual([]);
+  });
+
   test("calls the request RPC as the student with the student's own token only", async () => {
     const result = await post(BODY);
 
-    expect(result).toEqual({
-      status: 200,
-      body: { ok: true, changeId: "chg-1" },
-    });
+    expect(result).toMatchObject({ status: 200, body: { changeId: "chg-1" } });
+    expect(requestChangeResponse.safeParse(result.body).success).toBe(true);
+    expect(Object.keys(result.body as object)).not.toContain("ok");
     expect(state.tokens).toEqual(["student-token"]);
     expect(state.userRpc).toEqual([
       {
@@ -128,7 +121,7 @@ describe("POST /api/enrollment/request-change", () => {
     state.result = { data: null, error: { code: pgCode } };
     expect(await post(BODY)).toMatchObject({
       status,
-      body: { error: { code } },
+      body: { code },
     });
   });
 
@@ -143,10 +136,8 @@ describe("POST /api/enrollment/request-change", () => {
       expect(await post({ ...BODY, className })).toMatchObject({
         status: 400,
         body: {
-          error: {
-            code: "CLASS_INVALID",
-            message: "반은 숫자나 영문으로 적고, '반' 글자는 빼 주세요",
-          },
+          code: "CLASS_INVALID",
+          detail: "반은 숫자나 영문으로 적고, '반' 글자는 빼 주세요",
         },
       });
       expect(state.userRpc).toEqual([]);
@@ -167,7 +158,7 @@ describe("POST /api/enrollment/request-change", () => {
   ])("%s is a 400 before the RPC", async (_name, body) => {
     expect(await post(body)).toMatchObject({
       status: 400,
-      body: { error: { code: "BAD_REQUEST" } },
+      body: { code: "BAD_REQUEST" },
     });
     expect(state.userRpc).toEqual([]);
   });

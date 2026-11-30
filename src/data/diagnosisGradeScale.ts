@@ -1207,7 +1207,9 @@ const MID_TO_NINE = [
  * @param {number} [d] 소수 자릿수
  * @returns {number|null} x 가 null·NaN 이면 그대로 반환
  */
-export function roundHalfUp(x, d = 0) {
+export function roundHalfUp(x: number, d?: number): number;
+export function roundHalfUp(x: number | null, d?: number): number | null;
+export function roundHalfUp(x: number | null, d = 0): number | null {
   if (x == null || Number.isNaN(x)) return x;
   const sign = x < 0 ? -1 : 1;
   const abs = Math.abs(x);
@@ -1215,12 +1217,12 @@ export function roundHalfUp(x, d = 0) {
   return (sign * Math.round(shifted)) / 10 ** d;
 }
 
-export function clamp(v, min, max) {
+export function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
 }
 
 /** 숫자로 쓸 수 없는 값(null·undefined·NaN·문자열)인지. 예외 대신 null 을 내기 위한 관문. */
-export function isUsableNumber(v) {
+export function isUsableNumber(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
 }
 
@@ -1230,7 +1232,7 @@ export function isUsableNumber(v) {
  * @param {number|null} raw 1.00~5.00
  * @returns {number|null} 1.55~8.89 (소수 2자리) 또는 null
  */
-export function fiveScaleToNine(raw) {
+export function fiveScaleToNine(raw: number | null): number | null {
   if (!isUsableNumber(raw)) return null;
   // clamp 대상은 스냅 후의 정수 인덱스다. HS5_MIN/MAX 를 raw 단계에서 접으면
   // 4.995 같은 값이 5.00 으로 스냅되기 전에 잘려 1행 밀린다.
@@ -1247,7 +1249,7 @@ export function fiveScaleToNine(raw) {
  * @param {number|null} raw 26.0~100.0
  * @returns {number|null} 2.33~9.00 (소수 2자리) 또는 null
  */
-export function middleAvgToNine(raw) {
+export function middleAvgToNine(raw: number | null): number | null {
   if (!isUsableNumber(raw)) return null;
   const index =
     MID_MAX_SCORE * 10 -

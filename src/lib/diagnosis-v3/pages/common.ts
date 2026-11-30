@@ -1,11 +1,11 @@
 // Helpers shared by the page builders: score bars and the area copy ids of
 // 03, 04 and 05.
 
-import { AREAS, type AreaCode } from "../codes.js";
+import { AREAS } from "../codes.js";
 import { copy, copyCell } from "../copy.js";
 import { AREA_STATE_LABELS, TARGET_SCORE } from "../scoring.js";
 import { COPY_SHEETS } from "../source/copyText.js";
-import type { AreaScore, AreaState, ScoreBar } from "../types.js";
+import type { AreaCode, AreaScore, AreaState, ScoreBar } from "../types.js";
 
 /** 06 r20-r23 labels: PAGE1 labels for PAGE1 and MIND, PAGE2 labels for PAGE2. */
 export function scoreBar(

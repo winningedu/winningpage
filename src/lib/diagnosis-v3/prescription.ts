@@ -1,30 +1,36 @@
 // Prescription tables (20_처방규칙, spec rows 70-74): weak items with a
 // 4-week target answer and a linked plan task, one lever, and strong items.
 
-import {
-  type AreaCode,
-  TRACK_CODES,
-  TRACK_NAMES,
-  type TrackCode,
-} from "./codes.js";
-import { LIKERT_LEVELS, type Likert, SCALE_ITEMS } from "./likert.js";
-import type { Plan } from "./plan.js";
+import { TRACK_CODES, TRACK_NAMES } from "./codes.js";
+import { LIKERT_LEVELS, SCALE_ITEMS } from "./likert.js";
 import { sheetRows, textCell } from "./sheet.js";
 import type {
+  AreaCode,
   DiagnosisV3Answers,
   DiagnosisV3Scores,
   LeverCode,
+  Likert,
+  Plan,
   Prescription,
   PrescriptionItem,
+  TrackCode,
 } from "./types.js";
 
+export interface PrescriptionInput {
+  readonly answers: DiagnosisV3Answers;
+  readonly track: TrackCode;
+  /** area scores of PAGE1 and the track's PAGE2 areas */
+  readonly areaScores: Readonly<Partial<Record<AreaCode, number>>>;
+  readonly plan: Pick<Plan, "columns" | "tasks">;
+}
+
 type Question = PrescriptionItem["question"];
-type ItemRef = {
+interface ItemRef {
   readonly question: Question;
   /** null for q9, the track for q11 */
   readonly track: TrackCode | null;
   readonly no: number;
-};
+}
 
 const rxSheet = sheetRows("20_처방규칙");
 const rxRow = (r: number) => {
@@ -91,14 +97,6 @@ const sameRef = (
   ref.question === question &&
   (ref.track === null || ref.track === track) &&
   ref.no === no;
-
-export type PrescriptionInput = {
-  readonly answers: DiagnosisV3Answers;
-  readonly track: TrackCode;
-  /** area scores of PAGE1 and the track's PAGE2 areas */
-  readonly areaScores: Readonly<Partial<Record<AreaCode, number>>>;
-  readonly plan: Pick<Plan, "columns" | "tasks">;
-};
 
 function prescriptionOf(
   input: PrescriptionInput,

@@ -1,7 +1,10 @@
 import { useState } from "react";
-import type { EnrollmentClass } from "./api";
+import type { z } from "zod";
+import type { enrollmentClass } from "../../../shared/enrollment/me.js";
 import EnrollmentForm from "./EnrollmentForm";
-import type { MyEnrollmentState } from "./useMyEnrollment";
+import type { MyEnrollmentState } from "./types";
+
+type EnrollmentClass = z.output<typeof enrollmentClass>;
 
 const ROW_BOX_CLASS =
   "flex h-13 flex-1 items-center rounded-xl border border-line bg-surface-footer px-5 text-base text-ink-sub";

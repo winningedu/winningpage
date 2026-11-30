@@ -4,18 +4,12 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { stubApi } from "@/components/enrollment/testUtils";
 import MyPage from "./MyPage";
-
-const mockApiFetch = vi.fn();
 
 vi.mock("@/config/site", () => ({
   site: { features: { studentEnrollment: true }, company: {} },
-}));
-
-vi.mock("@/lib/apiFetch", () => ({
-  getAuthHeader: async () => ({ Authorization: "Bearer student-token" }),
-  apiFetch: (...args: unknown[]) => mockApiFetch(...args),
 }));
 
 let mockProfile: Record<string, unknown> = {
@@ -49,7 +43,11 @@ vi.mock("@/lib/supabase", () => {
       from: () => chain,
       rpc: async () => ({ data: null, error: null }),
       auth: {
-        getSession: async () => ({ data: { session: null } }),
+        getSession: async () => ({
+          data: {
+            session: { access_token: "t", user: { id: "student-1" } },
+          },
+        }),
         // JoinTenantModal 이 불러오는 queryClient 가 모듈 로드 때 구독한다.
         onAuthStateChange: () => ({
           data: { subscription: { unsubscribe: () => {} } },
@@ -59,13 +57,9 @@ vi.mock("@/lib/supabase", () => {
   };
 });
 
-function jsonResponse(status: number, body: unknown) {
-  return { status, ok: status < 400, json: async () => body };
-}
-
 const me = (className: string | null, number: number | null) => ({
-  ok: true,
   orgType: "학교",
+  isCatchAll: false,
   enrollment: {
     schoolYear: 2026,
     grade: "고3",
@@ -76,17 +70,25 @@ const me = (className: string | null, number: number | null) => ({
   pending: null,
 });
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 beforeEach(() => {
-  mockApiFetch.mockReset();
   mockProfile = { id: "student-1", name: "학생", member_type: "student" };
 });
 
 describe("MyPage 학적", () => {
   it("학적을 한 번만 읽고, 반과 번호를 입력하면 내 정보 행도 새 반으로 바뀐다", async () => {
-    mockApiFetch
-      .mockResolvedValueOnce(jsonResponse(200, me(null, null)))
-      .mockResolvedValueOnce(jsonResponse(200, { ok: true }))
-      .mockResolvedValueOnce(jsonResponse(200, me("5", 12)));
+    const calls = stubApi({
+      "GET /api/enrollment/me": [
+        { body: me(null, null) },
+        { body: me("5", 12) },
+      ],
+      "POST /api/enrollment/self-assign": {
+        body: { enrollmentId: "e-1", classId: "c-1", version: 1 },
+      },
+    });
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter initialEntries={["/mypage?tab=profile"]}>
@@ -96,7 +98,7 @@ describe("MyPage 학적", () => {
     );
     expect(await screen.findByText("고3 미배정")).toBeInTheDocument();
     expect(
-      mockApiFetch.mock.calls.filter((c) => c[0] === "/api/enrollment/me"),
+      calls.filter((c) => c.key === "GET /api/enrollment/me"),
     ).toHaveLength(1);
 
     fireEvent.change(screen.getByLabelText("반"), { target: { value: "5" } });

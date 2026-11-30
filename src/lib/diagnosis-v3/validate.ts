@@ -2,27 +2,32 @@
 // (13_문항메타 G), option ranges, visibility (13 H, 16), max picks, exclusive
 // options (16 r22-r26) and the q13 date window (06 r55, judge-report R11).
 
-import {
-  QUESTION_IDS,
-  type QuestionId,
-  REQUIRED_QUESTIONS,
-  type TrackCode,
-} from "./codes.js";
+import { QUESTION_IDS, REQUIRED_QUESTIONS } from "./codes.js";
 import { SCALE_ITEMS } from "./likert.js";
-import { OPTIONS, type OptionRow, trackOf } from "./options.js";
+import { OPTIONS, trackOf } from "./options.js";
 import { numberCell, sheetRows, textCell } from "./sheet.js";
 import {
   ACHIEVEMENT_Q4,
   MIDDLE_SUBJECT_CODES,
   middleAverage,
 } from "./subjects.js";
-import type { DiagnosisV3Answers, IsoDate } from "./types.js";
+import type {
+  DiagnosisV3Answers,
+  IsoDate,
+  Likert,
+  LikertBlock,
+  OptionRow,
+  QuestionId,
+  TrackCode,
+} from "./types.js";
 
-export type ValidationError = {
+type MultiChoice = keyof typeof MULTI_CHOICES;
+
+export interface ValidationError {
   /** "unknown": a key that is no 13_문항메타 question (reported once, name not echoed) */
   readonly question: QuestionId | "q3Target" | "unknown";
   readonly reason: "missing" | "invalid" | "hidden" | "too_many";
-};
+}
 
 export type ValidationResult =
   | { readonly ok: true; readonly answers: DiagnosisV3Answers }
@@ -205,7 +210,6 @@ const MULTI_CHOICES = {
   q12: { max: maxPicks("q12"), rows: (track: TrackCode) => OPTIONS.q12[track] },
   q14: { max: maxPicks("q14"), rows: () => OPTIONS.q14 },
 } as const;
-type MultiChoice = keyof typeof MULTI_CHOICES;
 const isMultiChoice = (question: string): question is MultiChoice =>
   Object.hasOwn(MULTI_CHOICES, question);
 
@@ -373,6 +377,36 @@ const isValid = (
   }
 };
 
+const isLikertValue = (value: unknown): value is Likert =>
+  value === 0 || value === 1 || value === 2 || value === 3 || value === 4;
+
+const isLikertBlockShape = (value: unknown): value is LikertBlock =>
+  isRecord(value) &&
+  Array.isArray(value.items) &&
+  value.items.every(isLikertValue) &&
+  isLikertValue(value.verify);
+
+/**
+ * Narrows a record that already passed every check above to the answers type.
+ * It re-reads the required fields (13_문항메타 G) with their real types; the
+ * optional fields were validated per question by isValid.
+ */
+const hasRequiredShape = (value: unknown): value is DiagnosisV3Answers =>
+  isRecord(value) &&
+  typeof value.q1 === "number" &&
+  typeof value.q2 === "number" &&
+  typeof value.q3 === "number" &&
+  typeof value.q4 === "number" &&
+  typeof value.q5 === "number" &&
+  typeof value.q6 === "number" &&
+  isLikertBlockShape(value.q9) &&
+  isLikertBlockShape(value.q11) &&
+  isLikertBlockShape(value.q20) &&
+  isLikertBlockShape(value.q23) &&
+  isRecord(value.q21) &&
+  typeof value.q21.weekday === "number" &&
+  typeof value.q21.weekend === "number";
+
 const KNOWN_KEYS: ReadonlySet<string> = new Set([...QUESTION_IDS, "q3Target"]);
 
 export function validateAnswers(
@@ -447,5 +481,9 @@ export function validateAnswers(
     }
   }
   if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, answers: answers as DiagnosisV3Answers };
+  if (!hasRequiredShape(answers)) {
+    // unreachable: every field below was checked above
+    return { ok: false, errors: [{ question: "unknown", reason: "invalid" }] };
+  }
+  return { ok: true, answers };
 }

@@ -1,26 +1,33 @@
 // Area scores (spec No 32-41; score sheets 01, 02, 03, 05, 06, 16).
 
-import {
-  AREAS,
-  type AreaCode,
-  MIND_CODES,
-  type MindCode,
-  P1_CODES,
-  P2_CODES,
-  type P2Code,
-} from "./codes.js";
-import { type Likert, SCALE_ITEMS, scaleValue } from "./likert.js";
+import { AREAS, MIND_CODES, P1_CODES, P2_CODES } from "./codes.js";
+import { SCALE_ITEMS, scaleValue } from "./likert.js";
 import { OPTIONS, trackOf } from "./options.js";
 import { roundHalfUp1, roundHalfUpInt } from "./round.js";
 import { numberCell, sheetRows, textCell } from "./sheet.js";
 import { orderHighToLow, orderLowToHigh } from "./tie.js";
 import type {
+  AreaCode,
   AreaScore,
   AreaState,
   DiagnosisV3Answers,
   DiagnosisV3Scores,
   GradeLevel,
+  Likert,
+  MindCode,
+  P2Code,
 } from "./types.js";
+
+interface Picks {
+  readonly options: readonly { ordinal: number; area?: AreaCode }[];
+  readonly picked: readonly number[] | undefined;
+}
+
+/** The area fields of DiagnosisV3Scores. */
+export type AreaScores = Pick<
+  DiagnosisV3Scores,
+  "track" | "grade" | "page1" | "mind" | "page2"
+>;
 
 const thresholdRows = sheetRows("06_임계값");
 const thresholdRow = (label: string) => {
@@ -131,11 +138,6 @@ const checkPoints = (checks: number) =>
 // 06 C8 목표 점수.
 export const TARGET_SCORE = numberCell(thresholdRow("목표 점수"), 2);
 
-type Picks = {
-  readonly options: readonly { ordinal: number; area?: AreaCode }[];
-  readonly picked: readonly number[] | undefined;
-};
-
 /** Picks mapped to the area; EXCLUSIVE rows carry no area, so they never count (16 r24). */
 const checksOf = ({ options, picked }: Picks, area: AreaCode) =>
   (picked ?? []).filter(
@@ -214,12 +216,6 @@ const mindOf = (areas: Record<MindCode, AreaScore>) => {
   if (!lowest || !highest) throw new Error("no MIND areas");
   return { areas, lowest, highest };
 };
-
-/** The area fields of DiagnosisV3Scores. */
-export type AreaScores = Pick<
-  DiagnosisV3Scores,
-  "track" | "grade" | "page1" | "mind" | "page2"
->;
 
 export function scoreAreas(answers: DiagnosisV3Answers): AreaScores {
   const track = trackOf(answers.q1);

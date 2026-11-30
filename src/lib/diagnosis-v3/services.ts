@@ -3,27 +3,60 @@
 
 import {
   AREAS,
-  type AreaCode,
   MIND_CODES,
   P1_CODES,
   P2_CODES,
   SERVICE_CODES,
-  type ServiceCode,
   TRACK_NAMES,
-  type TrackCode,
 } from "./codes.js";
 import { OPTIONS, trackOf } from "./options.js";
 import { roundHalfUp1 } from "./round.js";
 import { sheetRows, textCell } from "./sheet.js";
-import type { Ordinal, ServiceFit } from "./types.js";
+import type {
+  AreaCode,
+  Ordinal,
+  ServiceCode,
+  ServiceFit,
+  ServicesResult,
+  TrackCode,
+} from "./types.js";
 
-type ServiceRow = {
+export interface ServiceInput {
+  /** q1 ordinal, keeps 고3 vs N수 apart */
+  readonly grade: Ordinal;
+  readonly diagnosedAt: string;
+  /** null falls back to diagnosedAt (07 B24) */
+  readonly joinedAt: string | null;
+  /** final area scores, PAGE1, track PAGE2 and MIND */
+  readonly areaScores: Readonly<Partial<Record<AreaCode, number>>>;
+  readonly q10: readonly Ordinal[];
+  readonly q12: readonly Ordinal[];
+  readonly q14: readonly Ordinal[];
+  /** 18 TEMP_COUNSEL as computed, before the 07 B34 exclusions */
+  readonly counsel: boolean;
+  readonly reliability: {
+    readonly diagnosis: "SIMPLE" | "MID" | "GOOD";
+    readonly temperament: "CAUTION" | "NORMAL";
+  };
+  /** services the site does not offer; removed before scoring, sorting and the care pin */
+  readonly excludedServices: readonly ServiceCode[];
+}
+
+type Scored = ServiceFit & {
+  /** exact fit = numerator / whole */
+  readonly numerator: number;
+  readonly whole: number;
+  readonly sumScore: number;
+  readonly count: number;
+};
+
+interface ServiceRow {
   readonly code: ServiceCode;
   readonly question: "Q10" | "Q12";
   readonly difficultyKey: string;
   readonly relatedAreas: string;
   readonly q14Items: readonly number[];
-};
+}
 
 const sheet07 = sheetRows("07_서비스");
 const cellAt = (r: number): string => {
@@ -94,38 +127,6 @@ const mappedOrdinals = (track: TrackCode, row: ServiceRow): number[] => {
     .map((option) => option.ordinal);
 };
 
-export type ServiceInput = {
-  /** q1 ordinal, keeps 고3 vs N수 apart */
-  readonly grade: Ordinal;
-  readonly diagnosedAt: string;
-  /** null falls back to diagnosedAt (07 B24) */
-  readonly joinedAt: string | null;
-  /** final area scores, PAGE1, track PAGE2 and MIND */
-  readonly areaScores: Readonly<Partial<Record<AreaCode, number>>>;
-  readonly q10: readonly Ordinal[];
-  readonly q12: readonly Ordinal[];
-  readonly q14: readonly Ordinal[];
-  /** 18 TEMP_COUNSEL as computed, before the 07 B34 exclusions */
-  readonly counsel: boolean;
-  readonly reliability: {
-    readonly diagnosis: "SIMPLE" | "MID" | "GOOD";
-    readonly temperament: "CAUTION" | "NORMAL";
-  };
-  /** services the site does not offer; removed before scoring, sorting and the care pin */
-  readonly excludedServices: readonly ServiceCode[];
-};
-
-export type ServicesResult = {
-  /** 07 C16-C21 candidate scope */
-  readonly scope: "ALL" | "M3" | "NSU" | "G3LATE";
-  /** 2 services; 1 only when exclusions leave a single candidate (중3, N수, 고3후기 without CALL) */
-  readonly ranked: readonly [ServiceFit] | readonly [ServiceFit, ServiceFit];
-  /** 07 B32: the care condition put CALL first */
-  readonly counselPinned: boolean;
-  /** spec row 114: the copy layer prefers the 고3/N수 copy rows when present */
-  readonly preferTrackCopy: boolean;
-};
-
 /** 07 B31 on the exact fit numerator / whole; the rounded fit is display only. */
 const bandOf = (numerator: number, whole: number): ServiceFit["band"] =>
   numerator >= S1_FROM * whole
@@ -133,14 +134,6 @@ const bandOf = (numerator: number, whole: number): ServiceFit["band"] =>
     : numerator >= S2_FROM * whole
       ? "S2"
       : "S3";
-
-type Scored = ServiceFit & {
-  /** exact fit = numerator / whole */
-  readonly numerator: number;
-  readonly whole: number;
-  readonly sumScore: number;
-  readonly count: number;
-};
 
 /** 23 r17-r20: exact fit, then hope, then lower related mean, then code order. */
 const compareFit = (a: Scored, b: Scored): number =>

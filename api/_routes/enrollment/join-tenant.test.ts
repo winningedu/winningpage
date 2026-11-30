@@ -2,8 +2,9 @@
 // 학생 id 는 토큰에서만 정한다. 반은 필수, 번호는 선택(1~99)이다(98.10). 이동은 DB 함수 한 번의 트랜잭션이다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { joinTenantResponse } from "../../../shared/enrollment/join-tenant.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -20,9 +21,11 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./join-tenant.js";
+import { app } from "../app.js";
 
-const post = (body: unknown) => callHandler(handler, body);
+const route = { app, path: "/api/enrollment/join-tenant" };
+
+const post = (body: unknown) => callRoute(route, { method: "POST", body });
 
 const BODY = {
   code: " abc23456 ",
@@ -68,9 +71,9 @@ describe("POST /api/enrollment/join-tenant", () => {
         p_number: 12,
       },
     ]);
+    expect(joinTenantResponse.safeParse(r.body).success).toBe(true);
     expect(r.status).toBe(200);
     expect(r.body).toEqual({
-      ok: true,
       tenantId: "t-1",
       tenantName: "가나학원",
       enrollmentId: "e-1",
@@ -104,7 +107,7 @@ describe("POST /api/enrollment/join-tenant", () => {
 
     expect(await post(body)).toMatchObject({
       status: 400,
-      body: { error: { code } },
+      body: { code },
     });
     expect(join).not.toHaveBeenCalled();
   });
@@ -118,10 +121,8 @@ describe("POST /api/enrollment/join-tenant", () => {
       expect(await post({ ...BODY, className })).toMatchObject({
         status: 400,
         body: {
-          error: {
-            code: "CLASS_INVALID",
-            message: "반은 숫자나 영문으로 적고, '반' 글자는 빼 주세요",
-          },
+          code: "CLASS_INVALID",
+          detail: "반은 숫자나 영문으로 적고, '반' 글자는 빼 주세요",
         },
       });
       expect(join).not.toHaveBeenCalled();
@@ -151,7 +152,7 @@ describe("POST /api/enrollment/join-tenant", () => {
 
     expect(await post(BODY)).toMatchObject({
       status: 404,
-      body: { error: { code: "TENANT_NOT_FOUND" } },
+      body: { code: "TENANT_NOT_FOUND" },
     });
   });
 
@@ -172,8 +173,8 @@ describe("POST /api/enrollment/join-tenant", () => {
     const r = await post(BODY);
 
     expect(r.status).toBe(status);
-    expect(r.body).toMatchObject({ error: { code } });
-    const message = (r.body as { error: { message: string } }).error.message;
+    expect(r.body).toMatchObject({ code });
+    const message = (r.body as { detail: string }).detail;
     expect(message).toMatch(/요\.$/);
     // 번호를 쓰는 다른 학생의 이름은 응답에 싣지 않는다.
     expect(JSON.stringify(r.body)).not.toContain("홍길동");
@@ -194,8 +195,8 @@ describe("POST /api/enrollment/join-tenant", () => {
       const r = await post(BODY);
 
       expect(r.status).toBe(409);
-      expect(r.body).toMatchObject({ error: { code } });
-      const message = (r.body as { error: { message: string } }).error.message;
+      expect(r.body).toMatchObject({ code });
+      const message = (r.body as { detail: string }).detail;
       expect(message).toContain(messagePart);
       // 번호를 쓰는 학생의 이름은 응답에 싣지 않는다.
       expect(JSON.stringify(r.body)).not.toContain("김철수");
@@ -220,7 +221,7 @@ describe("POST /api/enrollment/join-tenant", () => {
 
     expect(await post(BODY)).toMatchObject({
       status: 409,
-      body: { error: { code: "TRY_AGAIN", message } },
+      body: { code: "TRY_AGAIN", detail: message },
     });
   });
 

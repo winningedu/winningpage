@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import type { Likert } from "./likert.js";
 import { sheetRows } from "./sheet.js";
 import {
   representativeTemperament,
@@ -15,6 +14,7 @@ import {
   temperamentRules,
 } from "./temperament.js";
 import { CALC_EXAMPLE } from "./testFixtures.js";
+import type { Likert } from "./types.js";
 
 const dimsOf = (
   scores: readonly number[],

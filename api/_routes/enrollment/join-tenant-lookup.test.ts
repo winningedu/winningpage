@@ -2,8 +2,9 @@
 // 학생 id 는 토큰에서만 정하고, 오답 횟수 제한(1시간 10회, WC068)과 기타 소속 여부(WC098)는 DB 함수가 판정한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { joinTenantLookupResponse } from "../../../shared/enrollment/join-tenant-lookup.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -20,9 +21,11 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./join-tenant-lookup.js";
+import { app } from "../app.js";
 
-const post = (body: unknown) => callHandler(handler, body);
+const route = { app, path: "/api/enrollment/join-tenant-lookup" };
+
+const post = (body: unknown) => callRoute(route, { method: "POST", body });
 
 beforeEach(() => {
   kit.state = createKitState();
@@ -48,8 +51,9 @@ describe("POST /api/enrollment/join-tenant-lookup", () => {
     const r = await post({ code: " abc23456 ", userId: "other" });
 
     expect(calls).toEqual([{ p_user: "student-1", p_code: "abc23456" }]);
+    expect(joinTenantLookupResponse.safeParse(r.body).success).toBe(true);
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ ok: true, name: "가나중학교", orgType: "학교" });
+    expect(r.body).toEqual({ name: "가나중학교", orgType: "학교" });
   });
 
   test("a code that matches no institution is 404 TENANT_NOT_FOUND", async () => {
@@ -61,10 +65,8 @@ describe("POST /api/enrollment/join-tenant-lookup", () => {
     expect(await post({ code: "ZZZZZZZZ" })).toMatchObject({
       status: 404,
       body: {
-        error: {
-          code: "TENANT_NOT_FOUND",
-          message: "소속코드를 다시 확인해 주세요.",
-        },
+        code: "TENANT_NOT_FOUND",
+        detail: "소속코드를 다시 확인해 주세요.",
       },
     });
   });
@@ -81,10 +83,8 @@ describe("POST /api/enrollment/join-tenant-lookup", () => {
     const r = await post({ code: "ABC23456" });
 
     expect(r.status).toBe(status);
-    expect(r.body).toMatchObject({ error: { code } });
-    expect((r.body as { error: { message: string } }).error.message).toMatch(
-      /요\.$/,
-    );
+    expect(r.body).toMatchObject({ code });
+    expect((r.body as { detail: string }).detail).toMatch(/요\.$/);
   });
 
   test("an unknown RPC failure is 500", async () => {

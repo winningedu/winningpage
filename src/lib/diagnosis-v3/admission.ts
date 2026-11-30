@@ -7,30 +7,11 @@ import { roundHalfUpInt } from "./round.js";
 import { sheetRows, textCell } from "./sheet.js";
 import type {
   AdmissionBand,
+  AdmissionResult,
   DiagnosisV3Answers,
   DiagnosisV3Context,
   DiagnosisV3Scores,
 } from "./types.js";
-
-type Computed = Extract<
-  DiagnosisV3Scores["admission"],
-  { readonly status: "COMPUTED" }
-> & {
-  /** 22 r72 numbers; diff = mine - cut in grades, positive means 부족 */
-  /** BAND_PRECISION is appended when there is no 50% cut (spec r81) */
-  readonly precisionNote: boolean;
-  readonly comparison: {
-    readonly cut50?: number;
-    readonly cut70: number;
-    readonly mine: number;
-    readonly diff50?: number;
-    readonly diff70: number;
-  };
-};
-
-export type AdmissionResult =
-  | Exclude<DiagnosisV3Scores["admission"], { readonly status: "COMPUTED" }>
-  | Computed;
 
 const SHEET_08 = sheetRows("08_합격가능성");
 

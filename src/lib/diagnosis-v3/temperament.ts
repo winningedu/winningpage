@@ -1,25 +1,99 @@
 // Temperament engine (spec rows 87-110, score sheet 18_기질설정, copy sheet 13).
 // Pure TS: sheet constants are read at module load, text lives in COPY_TEXT.
 
-import {
-  TEMP_DIMS,
-  TEMP_FACTORS,
-  type TempDim,
-  type TempFactor,
-  TRACK_NAMES,
-  type TrackCode,
-} from "./codes.js";
+import { TEMP_DIMS, TEMP_FACTORS, TRACK_NAMES } from "./codes.js";
 import { copy, fill } from "./copy.js";
-import { type Likert, SCALE_ITEMS, scaleValue } from "./likert.js";
+import { SCALE_ITEMS, scaleValue } from "./likert.js";
 import { roundHalfUpInt } from "./round.js";
 import { numberCell, sheetRows, textCell } from "./sheet.js";
 import type {
   DiagnosisV3Scores,
+  Likert,
   LikertBlock,
   Page9,
   Page10,
+  TempDim,
+  TemperamentResult,
+  TempFactor,
   TempRuleArea,
+  TrackCode,
 } from "./types.js";
+
+type TempLevel = "H" | "M" | "L";
+
+export interface TempDimScore {
+  readonly score: number;
+  readonly level: TempLevel;
+  /** 23 r14: items at the extreme (매우 그렇다, reverse items 전혀) of 5 */
+  readonly extremes: number;
+}
+
+export interface Representative {
+  readonly kind: "single" | "mixed";
+  /** 1st candidate */
+  readonly dim: TempDim;
+  /** 1st and 2nd candidate, set when kind is mixed */
+  readonly dims?: readonly [TempDim, TempDim];
+  /** all four candidates, best first (23 r13-r15 order) */
+  readonly ranked: readonly TempDim[];
+}
+
+interface LabelBand {
+  readonly op: "ge" | "lt" | "else";
+  readonly value: number;
+  readonly label: string;
+}
+
+type SwayCause = "NS" | "SD" | "RD";
+
+export interface TemperamentFactors {
+  readonly scores: Readonly<Record<TempFactor, number>>;
+  /** copy id suffix, TEMP_F_<x>_<label> */
+  readonly labels: Readonly<Record<TempFactor, string>>;
+  readonly names: Readonly<Record<TempFactor, string>>;
+  readonly swayCause: SwayCause;
+}
+
+export interface CrossCheckInput {
+  readonly ha: number;
+  /** q20 item 5 answer before reversal (불안, 18 r29 "Q20-5 원응답") */
+  readonly q20Item5: Likert;
+  readonly sust: number;
+  /** P1_EXEC (학습 수행) area score */
+  readonly exec: number;
+}
+
+/** Values a sheet condition may name: [NS] .. [ST], [F_STAB] .. [F_SUST], area scores. */
+export type ConditionVars = Readonly<Record<string, number>>;
+
+interface RuleRow {
+  readonly id: string;
+  readonly area: TempRuleArea;
+  readonly tracks: readonly string[];
+  readonly condition: string;
+}
+
+export interface CounselInput {
+  readonly HA: number;
+  readonly SD: number;
+  /** MIND_RECV (불안 회복) area score */
+  readonly recv: number;
+}
+
+export interface TemperamentInput {
+  readonly q23: LikertBlock;
+  readonly track: TrackCode;
+  /** q20 item 5 before reversal */
+  readonly q20Item5: Likert;
+  /** P1_EXEC (학습 수행) area score */
+  readonly exec: number;
+  /** MIND_RECV (불안 회복) area score */
+  readonly recv: number;
+  readonly reliability: {
+    readonly diagnosis: "SIMPLE" | "MID" | "GOOD";
+    readonly temperament: "CAUTION" | "NORMAL";
+  };
+}
 
 const tempSheet = sheetRows("18_기질설정");
 const tempRow = (r: number) => {
@@ -27,8 +101,6 @@ const tempRow = (r: number) => {
   if (!row) throw new Error(`missing 18_기질설정 r${r}`);
   return row;
 };
-
-type TempLevel = "H" | "M" | "L";
 
 // 18 r14-r16: 높음 70, 중간 40, 낮음 0 ("이 점수 이상").
 const LEVEL_ROWS: readonly {
@@ -74,13 +146,6 @@ const tempLevelOf = (score: number): TempLevel => {
   return found.level;
 };
 
-export type TempDimScore = {
-  readonly score: number;
-  readonly level: TempLevel;
-  /** 23 r14: items at the extreme (매우 그렇다, reverse items 전혀) of 5 */
-  readonly extremes: number;
-};
-
 /** 18 r6-r12: 5 items per dimension, the 5th reversed (01 Q23); V4 is not part of items. */
 export function temperamentDims(
   q23: LikertBlock,
@@ -120,16 +185,6 @@ const REP_CANDIDATES = textCell(tempRow(18), 2)
 // 18 r19: a gap under this value between 1st and 2nd is 혼합형.
 const MIXED_GAP = numberCell(tempRow(19), 2);
 
-export type Representative = {
-  readonly kind: "single" | "mixed";
-  /** 1st candidate */
-  readonly dim: TempDim;
-  /** 1st and 2nd candidate, set when kind is mixed */
-  readonly dims?: readonly [TempDim, TempDim];
-  /** all four candidates, best first (23 r13-r15 order) */
-  readonly ranked: readonly TempDim[];
-};
-
 /** 18 r18-r19 with the 23 r13-r15 tie rule: score, extreme answers, fixed order. */
 export function representativeTemperament(
   dims: Readonly<Record<TempDim, TempDimScore>>,
@@ -147,12 +202,6 @@ export function representativeTemperament(
     ? { kind: "mixed", dim: first, dims: [first, second], ranked }
     : { kind: "single", dim: first, ranked };
 }
-
-type LabelBand = {
-  readonly op: "ge" | "lt" | "else";
-  readonly value: number;
-  readonly label: string;
-};
 
 /** "61 이상 안정형 / 31 이상 균형형 / 그 외 긴장 민감형 (note)", first segment only. */
 const parseBands = (note: string): readonly LabelBand[] =>
@@ -193,16 +242,6 @@ const labelOf = (factor: TempFactor, score: number): string => {
   );
   if (!band) throw new Error(`no label for ${factor} ${score}`);
   return band.label;
-};
-
-type SwayCause = "NS" | "SD" | "RD";
-
-export type TemperamentFactors = {
-  readonly scores: Readonly<Record<TempFactor, number>>;
-  /** copy id suffix, TEMP_F_<x>_<label> */
-  readonly labels: Readonly<Record<TempFactor, string>>;
-  readonly names: Readonly<Record<TempFactor, string>>;
-  readonly swayCause: SwayCause;
 };
 
 /** 18 r22-r25 formulas on exact integers, half-up (judge-report 3-1). */
@@ -252,15 +291,6 @@ const XCHK_SUST_HIGH = 70;
 const XCHK_EXEC_HIGH = 70;
 const XCHK_EXEC_LOW = 45;
 
-export type CrossCheckInput = {
-  readonly ha: number;
-  /** q20 item 5 answer before reversal (불안, 18 r29 "Q20-5 원응답") */
-  readonly q20Item5: Likert;
-  readonly sust: number;
-  /** P1_EXEC (학습 수행) area score */
-  readonly exec: number;
-};
-
 export function temperamentCrossChecks(input: CrossCheckInput): {
   readonly xchkHa: boolean;
   readonly xchkSust: boolean;
@@ -277,9 +307,6 @@ export function temperamentCrossChecks(input: CrossCheckInput): {
       (input.sust >= XCHK_SUST_HIGH && input.exec < XCHK_EXEC_LOW),
   };
 }
-
-/** Values a sheet condition may name: [NS] .. [ST], [F_STAB] .. [F_SUST], area scores. */
-export type ConditionVars = Readonly<Record<string, number>>;
 
 /** Evaluates 18 conditions: ALWAYS, or comparisons joined by AND or OR (never both). */
 const holds = (condition: string, vars: ConditionVars): boolean => {
@@ -312,13 +339,6 @@ const RULE_AREA_BY_NAME: Readonly<Record<string, TempRuleArea>> = {
 const RULE_AREA_NAMES = Object.fromEntries(
   Object.entries(RULE_AREA_BY_NAME).map(([name, area]) => [area, name]),
 ) as Record<TempRuleArea, string>;
-
-type RuleRow = {
-  readonly id: string;
-  readonly area: TempRuleArea;
-  readonly tracks: readonly string[];
-  readonly condition: string;
-};
 
 const RULES: readonly RuleRow[] = tempSheet
   .filter((row) => row.r >= 32 && row.r <= 48)
@@ -385,13 +405,6 @@ export function temperamentMethods(
 // 18 r27 C: "[HA] >= 70 AND [SD] < 40 AND [불안\u00b7회복] < 40".
 const COUNSEL_CONDITION = textCell(tempRow(27), 2);
 
-export type CounselInput = {
-  readonly HA: number;
-  readonly SD: number;
-  /** MIND_RECV (불안 회복) area score */
-  readonly recv: number;
-};
-
 /** 18 r27 and spec row 91: not applied for SIMPLE or CAUTION (F4, F6) answers. */
 export function temperamentCounsel(
   input: CounselInput,
@@ -412,28 +425,6 @@ export function temperamentCounsel(
     "불안\u00b7회복": input.recv,
   });
 }
-
-export type TemperamentInput = {
-  readonly q23: LikertBlock;
-  readonly track: TrackCode;
-  /** q20 item 5 before reversal */
-  readonly q20Item5: Likert;
-  /** P1_EXEC (학습 수행) area score */
-  readonly exec: number;
-  /** MIND_RECV (불안 회복) area score */
-  readonly recv: number;
-  readonly reliability: {
-    readonly diagnosis: "SIMPLE" | "MID" | "GOOD";
-    readonly temperament: "CAUTION" | "NORMAL";
-  };
-};
-
-export type TemperamentResult = DiagnosisV3Scores["temperament"] & {
-  /** label per factor, the TEMP_F_<x>_<label> copy id suffix */
-  readonly factorLabels: Readonly<Record<TempFactor, string>>;
-  /** 4 candidates best first, for the hero sub line */
-  readonly ranked: readonly TempDim[];
-};
 
 /** The whole temperament block of the scores layer (18, spec rows 87-110). */
 export function scoreTemperament(input: TemperamentInput): TemperamentResult {

@@ -233,6 +233,7 @@ for (let step = 100; step <= 600; step += 1) {
     mine,
     probCuts,
   );
+  if (prob === null) throw new Error("확률이 null 이면 안 된다");
   if (prob > previousProb) monotonicViolations += 1;
   previousProb = prob;
 }
@@ -319,6 +320,7 @@ DELTA_COMBOS.forEach((combo) => {
       mine,
       probCuts,
     );
+    if (probability === null) throw new Error("확률이 null 이면 안 된다");
     producedProbabilities.add(probability);
     if (probability > previous) sweepViolations += 1;
     previous = probability;

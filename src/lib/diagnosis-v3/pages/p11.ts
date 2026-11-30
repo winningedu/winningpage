@@ -3,8 +3,7 @@
 
 import { copy, copyCell, reportCell } from "../copy.js";
 import { buildPlanPage } from "../plan.js";
-import type { Engine } from "../report.js";
-import type { Page11 } from "../types.js";
+import type { Engine, Page11 } from "../types.js";
 
 export function buildPage11(
   engine: Engine,

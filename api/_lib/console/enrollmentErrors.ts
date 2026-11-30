@@ -3,9 +3,7 @@
 // b2b_school_year_rollover 가 정한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { VercelResponse } from "@vercel/node";
 import { ProblemError } from "../hono/problem.js";
-import { type ErrorShape, sendError } from "../httpResponse.js";
 import { QA_ACCOUNT_MESSAGE } from "../qaAccount.js";
 import { consoleMaskName } from "./maskName.js";
 import type { ConsoleActor } from "./types.js";
@@ -177,27 +175,6 @@ export function enrollmentRpcProblem(
         }
       : undefined;
   return new ProblemError(mapped.status, mapped.message, mapped.code, extra);
-}
-
-/** 알려진 코드면 응답을 보내고 true. 아니면 false 라서 호출부가 예외로 던진다. 규칙은 enrollmentRpcProblem 과 같다. */
-export function sendEnrollmentRpcError(
-  res: VercelResponse,
-  error: { code?: string; details?: string | null } | null | undefined,
-  occupant?: OccupantContext,
-  // 기본은 기존 라우트가 쓰는 coded 이고, problem 으로 옮긴 라우트만 바꿔 넘긴다.
-  shape: ErrorShape = "coded",
-): boolean {
-  const problem = enrollmentRpcProblem(error, occupant);
-  if (!problem) return false;
-  sendError(
-    res,
-    shape,
-    problem.status,
-    problem.message,
-    problem.code,
-    problem.extra,
-  );
-  return true;
 }
 
 /** WC077 응답용: 막힌 학급의 학년과 이름을 읽어 점유 정보의 자리를 만든다. 학급이 없으면 undefined. */

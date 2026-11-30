@@ -1,6 +1,5 @@
 import { describe, expect, test } from "vitest";
 import { P1_CODES, P2_CODES } from "./codes.js";
-import type { Likert } from "./likert.js";
 import {
   AREA_STATE_LABELS,
   AUX_PERCENT,
@@ -12,7 +11,7 @@ import {
   TARGET_SCORE,
 } from "./scoring.js";
 import { CALC_EXAMPLE, validAnswers } from "./testFixtures.js";
-import type { DiagnosisV3Answers } from "./types.js";
+import type { DiagnosisV3Answers, Likert } from "./types.js";
 
 const withAnswers = (
   patch: Partial<DiagnosisV3Answers>,
