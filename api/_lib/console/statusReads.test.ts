@@ -3,6 +3,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { createGatedClient } from "./clientTestKit.js";
 import { loadDiagnosisStatus } from "./diagnosisStatus.js";
+import { loadGoalStatus } from "./goalStatus.js";
 import { loadGrowthStatus } from "./growthStatus.js";
 import { loadPerformanceStatus } from "./performanceStatus.js";
 import { loadSelfevalStatus } from "./sessionStatus.js";
@@ -62,6 +63,37 @@ describe("loadPerformanceStatus", () => {
       () => expect(count(gate.tables(), "performance_sessions")).toBe(2),
       { timeout: 300 },
     );
+    gate.release();
+    expect((await pending).size).toBe(0);
+  });
+});
+
+describe("loadGoalStatus", () => {
+  test("reads the goal rows and states while the time zones are loading", async () => {
+    const gate = createGatedClient(["profiles"]);
+    const pending = loadGoalStatus(gate.admin, IDS.slice(0, 5), new Date(), {
+      streak: true,
+    });
+
+    await vi.waitFor(
+      () => {
+        const tables = gate.tables();
+        expect(tables).toContain("goal_students");
+        expect(tables).toContain("goal_student_state");
+      },
+      { timeout: 300 },
+    );
+    gate.release();
+    expect((await pending).size).toBe(0);
+  });
+
+  test("reads the chunks of 100 students together", async () => {
+    const gate = createGatedClient(["profiles#1"]);
+    const pending = loadGoalStatus(gate.admin, IDS);
+
+    await vi.waitFor(() => expect(count(gate.tables(), "profiles")).toBe(2), {
+      timeout: 300,
+    });
     gate.release();
     expect((await pending).size).toBe(0);
   });
