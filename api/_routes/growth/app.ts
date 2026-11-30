@@ -4,8 +4,10 @@
 import { userFactory } from "../../_lib/hono/factory.js";
 import { manualActivity } from "./manual-activity.js";
 import { parentChild } from "./parent-child.js";
+import { surveySearch } from "./survey-search.js";
 
 export const growth = userFactory
   .createApp()
   .route("/manual-activity", manualActivity)
-  .route("/parent-child", parentChild);
+  .route("/parent-child", parentChild)
+  .route("/survey-search", surveySearch);
