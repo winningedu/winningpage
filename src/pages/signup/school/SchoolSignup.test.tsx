@@ -198,8 +198,8 @@ beforeEach(() => {
     mode: "signup",
     resumed: false,
   });
-  vi.mocked(verifySignupEmailCode).mockResolvedValue({ verified: true });
-  vi.mocked(applySignupPassword).mockResolvedValue({ verified: true });
+  vi.mocked(verifySignupEmailCode).mockResolvedValue({ ok: true });
+  vi.mocked(applySignupPassword).mockResolvedValue({ ok: true });
   mockBrowserSession();
 });
 
