@@ -3,6 +3,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { createGatedClient } from "./clientTestKit.js";
 import { loadDiagnosisStatus } from "./diagnosisStatus.js";
+import { loadSelfevalStatus } from "./sessionStatus.js";
 
 const IDS = Array.from({ length: 150 }, (_, i) => `s${i}`);
 const count = (tables: string[], table: string) =>
@@ -15,6 +16,20 @@ describe("loadDiagnosisStatus", () => {
 
     await vi.waitFor(
       () => expect(count(gate.tables(), "diagnosis_reports")).toBe(2),
+      { timeout: 300 },
+    );
+    gate.release();
+    expect((await pending).size).toBe(0);
+  });
+});
+
+describe("loadSelfevalStatus", () => {
+  test("reads the chunks of 100 students together", async () => {
+    const gate = createGatedClient(["selfeval_sessions#1"]);
+    const pending = loadSelfevalStatus(gate.admin, IDS);
+
+    await vi.waitFor(
+      () => expect(count(gate.tables(), "selfeval_sessions")).toBe(2),
       { timeout: 300 },
     );
     gate.release();
