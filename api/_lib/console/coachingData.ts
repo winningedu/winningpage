@@ -294,6 +294,12 @@ export interface CoachingData {
   targets: { ideal: Target | null; min: Target | null } | null;
 }
 
+/** 조건이 거짓이면 읽지 않고 빈 목록을 돌려준다. 읽기 여럿을 Promise.all 로 함께 시작할 때 쓴다. */
+const readIf = <T>(
+  condition: unknown,
+  read: () => Promise<T[]>,
+): Promise<T[]> => (condition ? read() : Promise.resolve([]));
+
 /** 학생 한 명의 서비스별 자료. used 는 서비스 이용 여부(serviceUsage)다. */
 export async function loadCoachingData(
   admin: SupabaseClient,
@@ -305,124 +311,137 @@ export async function loadCoachingData(
 ): Promise<CoachingData> {
   const uses = (key: ServiceKey) => used.includes(key);
 
-  const [diagnosis, goalStudent, records, growth, perf, inquiry, selfeval] =
-    await Promise.all([
-      uses("diagnosis")
-        ? readAll<{
-            diagnosed_at: string;
-            payload: unknown;
-            snapshot: unknown;
-          }>(
-            admin,
-            "diagnosis_reports",
-            "diagnosed_at, payload, snapshot",
-            (q) => q.eq("profile_id", studentId),
-            "attempt_id",
-          )
-        : [],
-      uses("goal")
-        ? readAll<{
-            ideal_university: string;
-            ideal_department: string;
-            min_university: string;
-            min_department: string;
-            study_schedule: unknown;
-            grade: string;
-            naesin_scores: unknown;
-            mock_exam_scores: unknown;
-          }>(
-            admin,
-            "goal_students",
-            "ideal_university, ideal_department, min_university, min_department, study_schedule, grade, naesin_scores, mock_exam_scores",
-            (q) => q.eq("profile_id", studentId),
-            "profile_id",
-          )
-        : [],
-      uses("goal")
-        ? readAll<DailyRecord>(
-            admin,
-            "goal_daily_records",
-            "record_date, target_ideal_hours, target_min_hours, study_hours, reasons",
-            (q) => q.eq("profile_id", studentId),
-          )
-        : ([] as DailyRecord[]),
-      uses("growth")
-        ? readAll<{
-            created_at: string;
-            axis_scores: unknown;
-            sections: unknown;
-            narrative_theme: string | null;
-          }>(
-            admin,
-            "growth_reports",
-            "created_at, axis_scores, sections, narrative_theme",
-            (q) => q.eq("profile_id", studentId).eq("status", "completed"),
-          )
-        : [],
-      uses("performance")
-        ? readAll<{
-            id: string;
-            selected_topic_id: string | null;
-            subject: string | null;
-          }>(
-            admin,
-            "performance_sessions",
-            "id, selected_topic_id, subject",
-            (q) => q.eq("profile_id", studentId),
-          )
-        : ([] as {
-            id: string;
-            selected_topic_id: string | null;
-            subject: string | null;
-          }[]),
-      uses("inquiry")
-        ? readAll<{
-            updated_at: string;
-            current_step: number;
-            status: string;
-            selected_topic_id: string | null;
-            latest_evaluation_id: string | null;
-          }>(
-            admin,
-            "inquiry_sessions",
-            "updated_at, current_step, status, selected_topic_id, latest_evaluation_id",
-            (q) => q.eq("profile_id", studentId),
-          )
-        : [],
-      uses("selfeval")
-        ? readAll<{ created_at: string; score: number | null }>(
-            admin,
-            "selfeval_reports",
-            "created_at, score",
-            (q) =>
-              q.eq("profile_id", studentId).eq("report_type", "verification"),
-          )
-        : ([] as { created_at: string; score: number | null }[]),
-    ]);
-  const seenRows = await readAll<{
-    last_seen_at: string | null;
-    time_zone: string | null;
-  }>(admin, "profiles", "last_seen_at, time_zone", (q) =>
-    q.eq("id", studentId),
-  );
-  const selfevalSessions = uses("selfeval")
-    ? await readAll<{
-        updated_at: string;
-        current_step: number;
-        status: string;
-      }>(admin, "selfeval_sessions", "updated_at, current_step, status", (q) =>
-        q.eq("profile_id", studentId),
-      )
-    : [];
-  const goalState = uses("goal")
-    ? await readAll<{ ideal_susi: number | null; min_susi: number | null }>(
-        admin,
-        "goal_student_state",
-        "ideal_susi, min_susi",
-        (q) => q.eq("profile_id", studentId),
-        "profile_id",
-      )
-    : [];
+  const [
+    diagnosis,
+    goalStudent,
+    records,
+    growth,
+    perf,
+    inquiry,
+    selfeval,
+    seenRows,
+    selfevalSessions,
+    goalState,
+  ] = await Promise.all([
+    uses("diagnosis")
+      ? readAll<{
+          diagnosed_at: string;
+          payload: unknown;
+          snapshot: unknown;
+        }>(
+          admin,
+          "diagnosis_reports",
+          "diagnosed_at, payload, snapshot",
+          (q) => q.eq("profile_id", studentId),
+          "attempt_id",
+        )
+      : [],
+    uses("goal")
+      ? readAll<{
+          ideal_university: string;
+          ideal_department: string;
+          min_university: string;
+          min_department: string;
+          study_schedule: unknown;
+          grade: string;
+          naesin_scores: unknown;
+          mock_exam_scores: unknown;
+        }>(
+          admin,
+          "goal_students",
+          "ideal_university, ideal_department, min_university, min_department, study_schedule, grade, naesin_scores, mock_exam_scores",
+          (q) => q.eq("profile_id", studentId),
+          "profile_id",
+        )
+      : [],
+    uses("goal")
+      ? readAll<DailyRecord>(
+          admin,
+          "goal_daily_records",
+          "record_date, target_ideal_hours, target_min_hours, study_hours, reasons",
+          (q) => q.eq("profile_id", studentId),
+        )
+      : ([] as DailyRecord[]),
+    uses("growth")
+      ? readAll<{
+          created_at: string;
+          axis_scores: unknown;
+          sections: unknown;
+          narrative_theme: string | null;
+        }>(
+          admin,
+          "growth_reports",
+          "created_at, axis_scores, sections, narrative_theme",
+          (q) => q.eq("profile_id", studentId).eq("status", "completed"),
+        )
+      : [],
+    uses("performance")
+      ? readAll<{
+          id: string;
+          selected_topic_id: string | null;
+          subject: string | null;
+        }>(
+          admin,
+          "performance_sessions",
+          "id, selected_topic_id, subject",
+          (q) => q.eq("profile_id", studentId),
+        )
+      : ([] as {
+          id: string;
+          selected_topic_id: string | null;
+          subject: string | null;
+        }[]),
+    uses("inquiry")
+      ? readAll<{
+          updated_at: string;
+          current_step: number;
+          status: string;
+          selected_topic_id: string | null;
+          latest_evaluation_id: string | null;
+        }>(
+          admin,
+          "inquiry_sessions",
+          "updated_at, current_step, status, selected_topic_id, latest_evaluation_id",
+          (q) => q.eq("profile_id", studentId),
+        )
+      : [],
+    uses("selfeval")
+      ? readAll<{ created_at: string; score: number | null }>(
+          admin,
+          "selfeval_reports",
+          "created_at, score",
+          (q) =>
+            q.eq("profile_id", studentId).eq("report_type", "verification"),
+        )
+      : ([] as { created_at: string; score: number | null }[]),
+    readAll<{
+      last_seen_at: string | null;
+      time_zone: string | null;
+    }>(admin, "profiles", "last_seen_at, time_zone", (q) =>
+      q.eq("id", studentId),
+    ),
+    uses("selfeval")
+      ? readAll<{
+          updated_at: string;
+          current_step: number;
+          status: string;
+        }>(
+          admin,
+          "selfeval_sessions",
+          "updated_at, current_step, status",
+          (q) => q.eq("profile_id", studentId),
+        )
+      : [],
+    uses("goal")
+      ? readAll<{ ideal_susi: number | null; min_susi: number | null }>(
+          admin,
+          "goal_student_state",
+          "ideal_susi, min_susi",
+          (q) => q.eq("profile_id", studentId),
+          "profile_id",
+        )
+      : [],
+  ]);
 
   const diagnosesNewestFirst = [...diagnosis].sort((a, b) =>
     b.diagnosed_at.localeCompare(a.diagnosed_at),
@@ -459,49 +478,51 @@ export async function loadCoachingData(
   const system = deriveGradeSystem(grade, today);
 
   const sessionIds = perf.map((s) => s.id);
-  const perfReports = sessionIds.length
-    ? await readAll<{ session_id: string; score: number | null }>(
-        admin,
-        "performance_reports",
-        "session_id, score",
-        (q) => q.in("session_id", sessionIds).eq("report_type", "evaluation"),
-      )
-    : [];
+  const session = lastBy(inquiry, (s) => s.updated_at);
+  const topicIds = perf
+    .map((s) => s.selected_topic_id)
+    .filter((id): id is string => typeof id === "string");
+  const [perfReports, topics, performanceTopics, inquiryReports] =
+    await Promise.all([
+      readIf(sessionIds.length, () =>
+        readAll<{ session_id: string; score: number | null }>(
+          admin,
+          "performance_reports",
+          "session_id, score",
+          (q) => q.in("session_id", sessionIds).eq("report_type", "evaluation"),
+        ),
+      ),
+      readIf(session?.selected_topic_id, () =>
+        readAll<{ fit: string; detail: unknown }>(
+          admin,
+          "inquiry_topics",
+          "fit, detail",
+          (q) => q.eq("id", session?.selected_topic_id as string),
+        ),
+      ),
+      readIf(topicIds.length, () =>
+        readAll<{ id: string; title: string | null }>(
+          admin,
+          "performance_topics",
+          "id, title",
+          (q) => q.in("id", topicIds),
+        ),
+      ),
+      readIf(session?.latest_evaluation_id, () =>
+        readAll<{ score: number | null }>(
+          admin,
+          "inquiry_reports",
+          "score",
+          (q) => q.eq("id", session?.latest_evaluation_id as string),
+        ),
+      ),
+    ]);
   // 피드백 완료 = 평가 리포트가 만들어진 과제(결정 4). 과제마다 점수는 하나만 센다.
   const doneSessions = [...new Set(perfReports.map((r) => r.session_id))];
   const scores = doneSessions
     .map((id) => perfReports.find((r) => r.session_id === id)?.score)
     .filter((s): s is number => typeof s === "number");
-
-  const session = lastBy(inquiry, (s) => s.updated_at);
-  const topics = session?.selected_topic_id
-    ? await readAll<{ fit: string; detail: unknown }>(
-        admin,
-        "inquiry_topics",
-        "fit, detail",
-        (q) => q.eq("id", session.selected_topic_id as string),
-      )
-    : [];
   const pendingSessions = perf.filter((s) => !doneSessions.includes(s.id));
-  const topicIds = perf
-    .map((s) => s.selected_topic_id)
-    .filter((id): id is string => typeof id === "string");
-  const performanceTopics = topicIds.length
-    ? await readAll<{ id: string; title: string | null }>(
-        admin,
-        "performance_topics",
-        "id, title",
-        (q) => q.in("id", topicIds),
-      )
-    : [];
-  const inquiryReports = session?.latest_evaluation_id
-    ? await readAll<{ score: number | null }>(
-        admin,
-        "inquiry_reports",
-        "score",
-        (q) => q.eq("id", session.latest_evaluation_id as string),
-      )
-    : [];
 
   const usedMap = Object.fromEntries(
     (
