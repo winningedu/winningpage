@@ -120,6 +120,16 @@ jobs:
       - name: knip
         run: npm run check:knip
 
+      # 타입 배치 규칙(계약 타입은 zod 계약에서만, 한 파일 타입은 파일 맨 위, 둘 이상이 쓰면
+      # types.ts 나 shared/)을 어긴 선언이 늘면 막는다. baseline 은 줄이기만 한다.
+      - name: type placement
+        run: npm run check:type-placement
+
+      # tsconfig 는 아직 strict 가 아니다. --strict --verbatimModuleSyntax --erasableSyntaxOnly 를
+      # 더해 돌린 오류가 파일별 baseline 보다 늘면 막는다. 0이 되면 tsconfig 에서 옵션을 켠다.
+      - name: strict baseline
+        run: npm run check:strict
+
   # type-coverage 는 타입 검사를 처음부터 다시 해서 38초에서 70초가 걸린다.
   # static 잡에 두면 그 잡이 가장 늦게 끝나므로 따로 떼어 동시에 돌린다.
   type-coverage:

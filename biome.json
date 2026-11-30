@@ -39,7 +39,12 @@
       "react": "recommended"
     },
     "rules": {
-      "preset": "recommended"
+      "preset": "recommended",
+      "style": {
+        "noEnum": "error",
+        "noNamespace": "error",
+        "useImportType": "error"
+      }
     }
   },
   "overrides": [
