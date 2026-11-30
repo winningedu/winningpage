@@ -34,8 +34,6 @@ export const routes: Record<string, RouteLoader> = {
   "console/groups/delete": () => import("./console/groups/delete.js"),
   "console/memos": () => import("./console/memos.js"),
   "console/memos/hide": () => import("./console/memos/hide.js"),
-  "console/org-info": () => import("./console/org-info.js"),
-  "console/org-info/confirm": () => import("./console/org-info/confirm.js"),
   "console/school-year": () => import("./console/school-year.js"),
   "console/school-year/rollover": () =>
     import("./console/school-year/rollover.js"),

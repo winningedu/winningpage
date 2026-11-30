@@ -3,11 +3,23 @@
 // 본사 대행은 확정 전에 같은 칸을 고쳐 저장(PATCH)만 하고 최종확인은 학교 관리자가 한다.
 // 검사 패턴은 서버 api/_routes/console/org-info.ts 와 같다.
 
-import { useCallback, useEffect, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { HOMEPAGE_PREFIX, withoutBareScheme } from "@/lib/homepage";
+import { ApiError, api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import { consoleRequest, errorCode, errorMessage } from "./api";
+import { CONSOLE_ERROR } from "../../../shared/console/contract.js";
+import {
+  type OrgInfoConfirmRequest,
+  orgInfoConfirmResponseSchema,
+} from "../../../shared/console/org-info/confirm.js";
+import {
+  type OrgInfoPatchRequest,
+  orgInfoPatchResponseSchema,
+  orgInfoResponseSchema,
+} from "../../../shared/console/org-info.js";
 import { CONSOLE_BASE, findMenuItem, menuLabel } from "./menu";
 import Notice from "./Notice";
 import PageHeader from "./PageHeader";
@@ -58,11 +70,24 @@ type FieldKey = (typeof FIELDS)[number]["key"];
 type Values = Record<FieldKey, string>;
 type Mode = "edit" | "confirm" | "locked";
 
-interface OrgInfo extends Record<FieldKey, string | null> {
-  tenantId: string;
-  updatedAt: string;
-  code: string;
-  infoConfirmedAt: string | null;
+const ORG_INFO_KEY = ["console", "org-info"] as const;
+
+function isConflict(error: unknown, code: string): error is ApiError {
+  return (
+    error instanceof ApiError && error.status === 409 && error.code === code
+  );
+}
+
+function valuesOf(info: z.output<typeof orgInfoResponseSchema>): Values {
+  return {
+    name: info.name,
+    address: info.address ?? "",
+    mainPhone: info.mainPhone ?? "",
+    contactPhone: info.contactPhone ?? "",
+    contactMobile: info.contactMobile ?? "",
+    homepage: info.homepage ?? "",
+    contactEmail: info.contactEmail ?? "",
+  };
 }
 
 function validate(values: Values): Partial<Record<FieldKey, string>> {
@@ -108,35 +133,47 @@ export default function OrgInfoPage() {
   const [values, setValues] = useState<Values | null>(null);
   const [mode, setMode] = useState<Mode>("edit");
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoadFailed(false);
-    try {
-      const res = await consoleRequest("/api/console/org-info");
-      if (res.status !== 200) throw new Error(`org-info ${res.status}`);
-      const info = res.body as OrgInfo;
-      setCode(info.code);
-      setSeen({ tenantId: info.tenantId, updatedAt: info.updatedAt });
-      const loaded = Object.fromEntries(
-        FIELDS.map((f) => [f.key, info[f.key] ?? ""]),
-      ) as Values;
-      if (!info.infoConfirmedAt && loaded.homepage === "") {
-        loaded.homepage = HOMEPAGE_PREFIX;
-      }
-      setValues(loaded);
-      setMode(info.infoConfirmedAt ? "locked" : "edit");
-      setErrors({});
-    } catch {
-      setLoadFailed(true);
-    }
-  }, []);
+  // 다시 읽을 때마다 새 객체로 받아(structuralSharing 끔) 화면 값을 서버 값으로 되돌린다.
+  const info = useQuery({
+    queryKey: ORG_INFO_KEY,
+    queryFn: ({ signal }) =>
+      api.get("console/org-info", { signal }).json(orgInfoResponseSchema),
+    retry: false,
+    refetchOnWindowFocus: false,
+    gcTime: 0,
+    structuralSharing: false,
+  });
+  const loaded = info.data;
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!loaded) return;
+    setCode(loaded.code);
+    setSeen({ tenantId: loaded.tenantId, updatedAt: loaded.updatedAt });
+    const next = valuesOf(loaded);
+    if (!loaded.infoConfirmedAt && next.homepage === "") {
+      next.homepage = HOMEPAGE_PREFIX;
+    }
+    setValues(next);
+    setMode(loaded.infoConfirmedAt ? "locked" : "edit");
+    setErrors({});
+  }, [loaded]);
+  const load = () => info.refetch();
 
-  if (loadFailed) {
+  const patchInfo = useMutation({
+    mutationFn: (body: OrgInfoPatchRequest) =>
+      api
+        .patch("console/org-info", { json: body })
+        .json(orgInfoPatchResponseSchema),
+  });
+  const confirmInfo = useMutation({
+    mutationFn: (body: OrgInfoConfirmRequest) =>
+      api
+        .post("console/org-info/confirm", { json: body })
+        .json(orgInfoConfirmResponseSchema),
+  });
+  const saving = patchInfo.isPending || confirmInfo.isPending;
+
+  if (info.isError) {
     return (
       <>
         <PageHeader title={title} />
@@ -152,15 +189,19 @@ export default function OrgInfoPage() {
 
   const readOnly = mode !== "edit";
   const locked = mode === "locked";
-  const trimmed = (v: Values) =>
-    Object.fromEntries(FIELDS.map((f) => [f.key, v[f.key].trim()]));
+  const trimmed = (v: Values) => ({
+    name: v.name.trim(),
+    address: v.address.trim(),
+    mainPhone: v.mainPhone.trim(),
+    contactPhone: v.contactPhone.trim(),
+    contactMobile: v.contactMobile.trim(),
+    homepage: v.homepage.trim(),
+    contactEmail: v.contactEmail.trim(),
+  });
 
   // 기관이 바뀐 세션이면 me 를 다시 읽어 화면이 실제 세션을 따르게 한다.
-  const sessionChanged = async (body: unknown) => {
-    toast.show({
-      tone: "Error",
-      message: errorMessage(body) ?? SAVE_FAILED_MESSAGE,
-    });
+  const sessionChanged = async (error: ApiError) => {
+    toast.show({ tone: "Error", message: error.detail });
     await reload();
   };
 
@@ -181,60 +222,47 @@ export default function OrgInfoPage() {
     const found = validate(cleaned);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    setSaving(true);
     try {
-      const patch = await consoleRequest("/api/console/org-info", {
-        method: "PATCH",
-        body: { ...trimmed(cleaned), tenantId: seen.tenantId },
-      });
-      if (patch.status === 409 && errorCode(patch.body) === "SESSION_CHANGED") {
-        await sessionChanged(patch.body);
-        return;
-      }
-      if (
-        patch.status === 409 &&
-        errorCode(patch.body) === "ALREADY_CONFIRMED"
-      ) {
-        await load();
-        return;
-      }
-      if (patch.status !== 200)
-        throw new Error(`org-info patch ${patch.status}`);
-      setSeen({
+      const saved = await patchInfo.mutateAsync({
+        ...trimmed(cleaned),
         tenantId: seen.tenantId,
-        updatedAt: (patch.body as { updatedAt: string }).updatedAt,
       });
+      setSeen({ tenantId: seen.tenantId, updatedAt: saved.updatedAt });
       if (cleaned.homepage === "") {
         setValues({ ...cleaned, homepage: HOMEPAGE_PREFIX });
       }
       toast.show({ tone: "Success", message: "저장했어요" });
-    } catch {
+    } catch (error) {
+      if (isConflict(error, CONSOLE_ERROR.SESSION_CHANGED)) {
+        await sessionChanged(error);
+        return;
+      }
+      if (isConflict(error, CONSOLE_ERROR.ALREADY_CONFIRMED)) {
+        await load();
+        return;
+      }
       toast.show({ tone: "Error", message: SAVE_FAILED_MESSAGE });
-    } finally {
-      setSaving(false);
     }
   };
 
   const finalSave = async () => {
     if (!values || !seen) return;
-    setSaving(true);
+    let saved: { updatedAt: string };
     try {
-      const patch = await consoleRequest("/api/console/org-info", {
-        method: "PATCH",
-        body: { ...trimmed(values), tenantId: seen.tenantId },
+      saved = await patchInfo.mutateAsync({
+        ...trimmed(values),
+        tenantId: seen.tenantId,
       });
-      if (patch.status === 409 && errorCode(patch.body) === "SESSION_CHANGED") {
-        await sessionChanged(patch.body);
+    } catch (error) {
+      if (isConflict(error, CONSOLE_ERROR.SESSION_CHANGED)) {
+        await sessionChanged(error);
         return;
       }
-      if (
-        patch.status === 409 &&
-        errorCode(patch.body) === "ALREADY_CONFIRMED"
-      ) {
+      if (isConflict(error, CONSOLE_ERROR.ALREADY_CONFIRMED)) {
         await load();
         return;
       }
-      if (patch.status === 400) {
+      if (error instanceof ApiError && error.status === 400) {
         const restored =
           values.homepage === ""
             ? { ...values, homepage: HOMEPAGE_PREFIX }
@@ -244,48 +272,31 @@ export default function OrgInfoPage() {
         setErrors(validate(restored));
         return;
       }
-      if (patch.status !== 200)
-        throw new Error(`org-info patch ${patch.status}`);
-      const confirm = await consoleRequest("/api/console/org-info/confirm", {
-        method: "POST",
-        body: {
-          tenantId: seen.tenantId,
-          updatedAt: (patch.body as { updatedAt: string }).updatedAt,
-        },
+      toast.show({ tone: "Error", message: SAVE_FAILED_MESSAGE });
+      return;
+    }
+    try {
+      await confirmInfo.mutateAsync({
+        tenantId: seen.tenantId,
+        updatedAt: saved.updatedAt,
       });
-      if (
-        confirm.status === 409 &&
-        errorCode(confirm.body) === "SESSION_CHANGED"
-      ) {
-        await sessionChanged(confirm.body);
-        return;
-      }
-      if (
-        confirm.status === 409 &&
-        errorCode(confirm.body) === "INFO_CHANGED"
-      ) {
-        toast.show({
-          tone: "Error",
-          message: errorMessage(confirm.body) ?? SAVE_FAILED_MESSAGE,
-        });
-        await load();
-        return;
-      }
-      if (
-        confirm.status === 409 &&
-        errorCode(confirm.body) === "ALREADY_CONFIRMED"
-      ) {
-        await load();
-        return;
-      }
-      if (confirm.status !== 200)
-        throw new Error(`org-info confirm ${confirm.status}`);
       setMode("locked");
       await reload();
-    } catch {
+    } catch (error) {
+      if (isConflict(error, CONSOLE_ERROR.SESSION_CHANGED)) {
+        await sessionChanged(error);
+        return;
+      }
+      if (isConflict(error, CONSOLE_ERROR.INFO_CHANGED)) {
+        toast.show({ tone: "Error", message: error.detail });
+        await load();
+        return;
+      }
+      if (isConflict(error, CONSOLE_ERROR.ALREADY_CONFIRMED)) {
+        await load();
+        return;
+      }
       toast.show({ tone: "Error", message: SAVE_FAILED_MESSAGE });
-    } finally {
-      setSaving(false);
     }
   };
 

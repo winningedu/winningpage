@@ -5,6 +5,8 @@ import { consoleFactory } from "../../_lib/hono/factory.js";
 import { changePassword } from "./change-password.js";
 import { firstPassword } from "./first-password.js";
 import { me } from "./me.js";
+import { orgInfoConfirm } from "./org-info/confirm.js";
+import { orgInfo } from "./org-info.js";
 import { proxyEnd } from "./proxy/end.js";
 import { proxyStart } from "./proxy/start.js";
 import { proxyTenants } from "./proxy/tenants.js";
@@ -14,6 +16,8 @@ export const consoleApp = consoleFactory
   .route("/change-password", changePassword)
   .route("/first-password", firstPassword)
   .route("/me", me)
+  .route("/org-info", orgInfo)
+  .route("/org-info/confirm", orgInfoConfirm)
   .route("/proxy/end", proxyEnd)
   .route("/proxy/start", proxyStart)
   .route("/proxy/tenants", proxyTenants);

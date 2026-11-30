@@ -8,113 +8,104 @@
 // 값은 확정되지 않는다(409 INFO_CHANGED). 기관 id 가 세션 기관과 다르면 409 SESSION_CHANGED.
 // 권한: 학교 관리자만(본사 대행은 본사 화면에서 고친다).
 
+import type { z } from "zod";
+import { CONSOLE_ERROR } from "../../../../shared/console/contract.js";
+import {
+  orgInfoConfirmRequestSchema,
+  type orgInfoConfirmResponseSchema,
+} from "../../../../shared/console/org-info/confirm.js";
+import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { RpcError } from "../../../_lib/console/teacherAccounts.js";
-import { defineHandler } from "../../../_lib/handler.js";
-import { sendError } from "../../../_lib/httpResponse.js";
-
-export const config = { runtime: "nodejs" };
+import { consoleAuth } from "../../../_lib/hono/console.js";
+import { consoleFactory } from "../../../_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
+import { validate } from "../../../_lib/hono/validate.js";
 
 const ORG_INFO_RESOURCE_KEY = "console.org-info";
 
-export default defineHandler({
-  methods: ["POST"],
-  auth: "console",
+const guard = consoleAuth({
   consoleRole: "schoolAdmin",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
   unhandledMessage: "최종확인을 처리하지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/org-info/confirm]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    if (actor.kind !== "school_admin") {
-      sendError(
-        res,
-        "coded",
-        403,
-        "기관 정보는 본사 관리자 화면에서 변경합니다.",
-        "FORBIDDEN",
-      );
-      return;
-    }
-    const { tenantId, updatedAt } = (req.body ?? {}) as Record<string, unknown>;
-    if (
-      typeof tenantId !== "string" ||
-      tenantId === "" ||
-      typeof updatedAt !== "string" ||
-      updatedAt === ""
-    ) {
-      sendError(res, "coded", 400, "입력 항목을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
-    if (tenantId !== actor.tenantId) {
-      sendError(
-        res,
-        "coded",
-        409,
-        "기관이 바뀌었어요. 화면을 새로 고친 뒤 다시 시도해 주세요.",
-        "SESSION_CHANGED",
-      );
-      return;
-    }
-    const admin = ctx.supabaseAdmin;
-
-    const confirmedAt = new Date().toISOString();
-    const { data, error } = await admin
-      .from("tenants")
-      .update({ info_confirmed_at: confirmedAt })
-      .eq("id", actor.tenantId)
-      .is("info_confirmed_at", null)
-      .eq("updated_at", updatedAt)
-      .select("id");
-    if (error) throw new RpcError("tenants org info confirm", error.code);
-    if (!data || data.length === 0) {
-      // 이미 확정됐는지, 검토한 뒤 값이 바뀌었는지를 가른다.
-      const { data: current, error: readError } = await admin
-        .from("tenants")
-        .select("info_confirmed_at")
-        .eq("id", actor.tenantId)
-        .maybeSingle();
-      if (readError || !current) {
-        throw new RpcError("tenants org info read", readError?.code);
-      }
-      if (!current.info_confirmed_at) {
-        sendError(
-          res,
-          "coded",
-          409,
-          "그사이 기관 정보가 바뀌었어요. 내용을 다시 확인해 주세요.",
-          "INFO_CHANGED",
-        );
-        return;
-      }
-      sendError(
-        res,
-        "coded",
-        409,
-        "이미 최종확인이 끝났습니다.",
-        "ALREADY_CONFIRMED",
-      );
-      return;
-    }
-
-    await writeConsoleAuditLog(
-      {
-        supabaseAdmin: admin,
-        userId: ctx.userId,
-        user: ctx.user,
-        console: actor,
-      },
-      {
-        action: "settings_change",
-        resourceKey: ORG_INFO_RESOURCE_KEY,
-        targetId: actor.tenantId,
-        meta: { step: "confirm" },
-      },
-    );
-    res.status(200).json({ ok: true, infoConfirmedAt: confirmedAt });
-  },
 });
+
+export const orgInfoConfirm = consoleFactory
+  .createApp()
+  .post(
+    "/",
+    guard,
+    validate("json", orgInfoConfirmRequestSchema),
+    async (c) => {
+      const actor = c.var.consoleActor;
+      if (actor.kind !== "school_admin") {
+        throw new ProblemError(
+          403,
+          "기관 정보는 본사 관리자 화면에서 변경합니다.",
+          PROBLEM_CODE.FORBIDDEN,
+        );
+      }
+      const { tenantId, updatedAt } = c.req.valid("json");
+      if (tenantId !== actor.tenantId) {
+        throw new ProblemError(
+          409,
+          "기관이 바뀌었어요. 화면을 새로 고친 뒤 다시 시도해 주세요.",
+          CONSOLE_ERROR.SESSION_CHANGED,
+        );
+      }
+      const admin = c.var.supabaseAdmin;
+
+      const confirmedAt = new Date().toISOString();
+      const { data, error } = await admin
+        .from("tenants")
+        .update({ info_confirmed_at: confirmedAt })
+        .eq("id", actor.tenantId)
+        .is("info_confirmed_at", null)
+        .eq("updated_at", updatedAt)
+        .select("id");
+      if (error) throw new RpcError("tenants org info confirm", error.code);
+      if (!data || data.length === 0) {
+        // 이미 확정됐는지, 검토한 뒤 값이 바뀌었는지를 가른다.
+        const { data: current, error: readError } = await admin
+          .from("tenants")
+          .select("info_confirmed_at")
+          .eq("id", actor.tenantId)
+          .maybeSingle();
+        if (readError || !current) {
+          throw new RpcError("tenants org info read", readError?.code);
+        }
+        if (!current.info_confirmed_at) {
+          throw new ProblemError(
+            409,
+            "그사이 기관 정보가 바뀌었어요. 내용을 다시 확인해 주세요.",
+            CONSOLE_ERROR.INFO_CHANGED,
+          );
+        }
+        throw new ProblemError(
+          409,
+          "이미 최종확인이 끝났습니다.",
+          CONSOLE_ERROR.ALREADY_CONFIRMED,
+        );
+      }
+
+      await writeConsoleAuditLog(
+        {
+          supabaseAdmin: admin,
+          userId: c.var.user.id,
+          user: c.var.user,
+          console: actor,
+        },
+        {
+          action: "settings_change",
+          resourceKey: ORG_INFO_RESOURCE_KEY,
+          targetId: actor.tenantId,
+          meta: { step: "confirm" },
+        },
+      );
+      return c.json({ infoConfirmedAt: confirmedAt } satisfies z.output<
+        typeof orgInfoConfirmResponseSchema
+      >);
+    },
+  )
+  .all("/", methodNotAllowed("POST"));
