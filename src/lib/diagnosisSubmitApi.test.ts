@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-const mockApiFetch = vi.fn();
-const mockGetAuthHeader = vi.fn();
-
-vi.mock("./apiFetch", () => ({
-  apiFetch: (...args: unknown[]) => mockApiFetch(...args),
-  getAuthHeader: (...args: unknown[]) => mockGetAuthHeader(...args),
+// ky 클라이언트(@/lib/http/client)는 세션의 토큰을 supabase 에서 읽는다.
+vi.mock("./supabase", () => ({
+  supabase: {
+    auth: { getSession: async () => ({ data: { session: null } }) },
+  },
 }));
 
 const mockUniversities = vi.fn();
@@ -25,68 +24,93 @@ import {
 const ATTEMPT_ID = "98af95da-47bf-4cee-8a2e-7d70d07fb1c9";
 const ANSWERS = { q1: 3 };
 
-function jsonResponse(status: number, body: unknown) {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-  } as Response;
+const fetchMock = vi.fn();
+const bodies = new WeakMap<Request, string>();
+
+// Node 의 Request 는 상대 URL 을 해석하지 못해서 브라우저처럼 문서 주소 기준으로 풀어 준다.
+function stubBrowserRequest() {
+  const NodeRequest = Request;
+  vi.stubGlobal(
+    "Request",
+    class extends NodeRequest {
+      constructor(input: RequestInfo | URL, init?: RequestInit) {
+        super(
+          typeof input === "string" ? new URL(input, location.href) : input,
+          init,
+        );
+      }
+    },
+  );
 }
 
 beforeEach(() => {
-  mockApiFetch.mockReset();
-  mockGetAuthHeader.mockReset();
+  stubBrowserRequest();
+  vi.stubGlobal("fetch", async (request: Request) => {
+    bodies.set(request, await request.clone().text());
+    return fetchMock(request);
+  });
 });
+
+afterEach(() => {
+  fetchMock.mockReset();
+  vi.unstubAllGlobals();
+});
+
+function lastRequest() {
+  const [request] = fetchMock.mock.calls.at(-1) as [Request];
+  return request;
+}
+
+const ok = (body: unknown) =>
+  fetchMock.mockResolvedValue(
+    new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    }),
+  );
+
+const problem = (
+  status: number,
+  code: string,
+  detail: string,
+  extra: Record<string, unknown> = {},
+) =>
+  fetchMock.mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        type: "about:blank",
+        title: "x",
+        status,
+        detail,
+        code,
+        ...extra,
+      }),
+      { status, headers: { "content-type": "application/problem+json" } },
+    ),
+  );
+
+const submit = () =>
+  submitDiagnosisV3({ attemptId: ATTEMPT_ID, answers: ANSWERS });
 
 describe("submitDiagnosisV3", () => {
   test("attemptId와 answers를 /api/diagnosis/submit 에 POST 하고 결과를 돌려준다", async () => {
-    mockGetAuthHeader.mockResolvedValue({ Authorization: "Bearer t" });
-    mockApiFetch.mockResolvedValue(
-      jsonResponse(200, {
-        ok: true,
-        schemaVersion: "2026-11-v3",
-        payload: { pages: [] },
-      }),
-    );
-    const result = await submitDiagnosisV3({
-      attemptId: ATTEMPT_ID,
-      answers: ANSWERS,
-    });
-    expect(result).toEqual({
+    ok({ schemaVersion: "2026-11-v3", payload: { pages: [] } });
+    expect(await submit()).toEqual({
       ok: true,
       schemaVersion: "2026-11-v3",
       payload: { pages: [] },
     });
-    const [url, init] = mockApiFetch.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe("/api/diagnosis/submit");
-    expect(init.method).toBe("POST");
-    expect(init.headers).toMatchObject({ Authorization: "Bearer t" });
-    expect(JSON.parse(String(init.body))).toEqual({
+    expect(new URL(lastRequest().url).pathname).toBe("/api/diagnosis/submit");
+    expect(lastRequest().method).toBe("POST");
+    expect(JSON.parse(bodies.get(lastRequest()) ?? "null")).toEqual({
       attemptId: ATTEMPT_ID,
       answers: ANSWERS,
     });
-  });
-
-  test("세션이 없으면 보내지 않는다", async () => {
-    mockGetAuthHeader.mockResolvedValue(null);
-    const result = await submitDiagnosisV3({
-      attemptId: ATTEMPT_ID,
-      answers: ANSWERS,
-    });
-    expect(result).toEqual({ ok: false, reason: "no-session" });
-    expect(mockApiFetch).not.toHaveBeenCalled();
   });
 
   test("서버 거절은 코드와 함께 rejected 다", async () => {
-    mockGetAuthHeader.mockResolvedValue({ Authorization: "Bearer t" });
-    mockApiFetch.mockResolvedValue(
-      jsonResponse(400, { ok: false, error: { code: "INVALID_ANSWERS" } }),
-    );
-    const result = await submitDiagnosisV3({
-      attemptId: ATTEMPT_ID,
-      answers: ANSWERS,
-    });
-    expect(result).toMatchObject({
+    problem(400, "INVALID_ANSWERS", "답안이 올바르지 않습니다.");
+    expect(await submit()).toMatchObject({
       ok: false,
       reason: "rejected",
       code: "INVALID_ANSWERS",
@@ -94,55 +118,50 @@ describe("submitDiagnosisV3", () => {
   });
 
   test("401 은 세션 만료라 no-session 이다", async () => {
-    mockGetAuthHeader.mockResolvedValue({ Authorization: "Bearer t" });
-    mockApiFetch.mockResolvedValue(
-      jsonResponse(401, {
-        ok: false,
-        error: { code: "UNAUTHORIZED", message: "로그인이 필요합니다." },
-      }),
-    );
-    const result = await submitDiagnosisV3({
-      attemptId: ATTEMPT_ID,
-      answers: ANSWERS,
-    });
-    expect(result).toEqual({ ok: false, reason: "no-session" });
+    problem(401, "UNAUTHENTICATED", "로그인이 필요합니다.");
+    expect(await submit()).toEqual({ ok: false, reason: "no-session" });
   });
 
   test("거절 결과는 상태 코드, 서버 메시지, 문항 오류 목록을 함께 준다", async () => {
-    mockGetAuthHeader.mockResolvedValue({ Authorization: "Bearer t" });
-    const errors = [{ question: "q13", reason: "invalid" }];
-    mockApiFetch.mockResolvedValue(
-      jsonResponse(400, {
-        ok: false,
-        error: {
-          code: "INVALID_ANSWERS",
-          message: "답안이 올바르지 않습니다.",
-        },
-        errors,
-      }),
-    );
-    const result = await submitDiagnosisV3({
-      attemptId: ATTEMPT_ID,
-      answers: ANSWERS,
+    problem(400, "INVALID_ANSWERS", "답안이 올바르지 않습니다.", {
+      errors: [{ path: "q13", message: "invalid" }],
     });
-    expect(result).toEqual({
+    expect(await submit()).toEqual({
       ok: false,
       reason: "rejected",
       status: 400,
       code: "INVALID_ANSWERS",
       message: "답안이 올바르지 않습니다.",
-      errors,
+      errors: [{ question: "q13", reason: "invalid" }],
+    });
+  });
+
+  test("모르는 문항 id 의 오류 목록은 싣지 않는다", async () => {
+    problem(400, "INVALID_ANSWERS", "x", {
+      errors: [{ path: "nope", message: "invalid" }],
+    });
+    expect(await submit()).not.toHaveProperty("errors");
+  });
+
+  test("problem 이 아닌 4xx 는 코드와 메시지가 null 이다", async () => {
+    fetchMock.mockResolvedValue(new Response("<html>", { status: 413 }));
+    expect(await submit()).toEqual({
+      ok: false,
+      reason: "rejected",
+      status: 413,
+      code: null,
+      message: null,
     });
   });
 
   test("fetch 자체가 실패하면 network 다", async () => {
-    mockGetAuthHeader.mockResolvedValue({ Authorization: "Bearer t" });
-    mockApiFetch.mockRejectedValue(new Error("offline"));
-    const result = await submitDiagnosisV3({
-      attemptId: ATTEMPT_ID,
-      answers: ANSWERS,
-    });
-    expect(result).toEqual({ ok: false, reason: "network" });
+    fetchMock.mockRejectedValue(new TypeError("offline"));
+    expect(await submit()).toEqual({ ok: false, reason: "network" });
+  });
+
+  test("계약과 어긋난 200 은 network 처럼 다시 시도하게 한다", async () => {
+    ok({ schemaVersion: 3 });
+    expect(await submit()).toEqual({ ok: false, reason: "network" });
   });
 });
 
