@@ -164,8 +164,9 @@ export function subjectTextId(
   subject: MiddleSubjectCode,
   verdict: SubjectVerdict,
 ): string {
-  const prefix =
-    answers.q6m?.grades[subject] === undefined ? "SUBJ_J1_" : "SUBJ_J_";
+  const hasMock =
+    subject !== "HISTORY" && answers.q6m?.grades[subject] !== undefined;
+  const prefix = hasMock ? "SUBJ_J_" : "SUBJ_J1_";
   const id = `${prefix}${VERDICT_WORDS[verdict]}`;
   if (!(id in COPY_TEXT)) throw new Error(`missing copy ${id}`);
   return id;
