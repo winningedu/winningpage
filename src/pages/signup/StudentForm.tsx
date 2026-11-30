@@ -48,7 +48,6 @@ import { useSignup } from "@/context/SignupContext";
 import { useCooldown } from "@/hooks/useCooldown";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
 import { trackEvent } from "@/lib/analytics";
-import type { SignupProfileRpcResult } from "@/lib/parentLink";
 import {
   DUPLICATE_PHONE_MESSAGE,
   formatPhoneInput,
@@ -73,6 +72,23 @@ import {
 } from "@/lib/signupEmailAuth";
 import { supabase } from "@/lib/supabase";
 import { isValidTenantCodeFormat, normalizeTenantCode } from "@/lib/tenantCode";
+import { useCompleteSignupProfile, useProfileRegistered } from "./api";
+
+type FieldStatus = "default" | "error" | "success";
+
+interface FieldMessage {
+  text: string;
+  status: FieldStatus;
+}
+
+type AgreementKey = keyof ReturnType<typeof useSignup>["agreements"];
+
+interface AgreementItem {
+  key: AgreementKey;
+  label: string;
+  required: boolean;
+  to: string;
+}
 
 // Under14Form(D-2)도 동일 지역 목록(17개 시도 + '기타')을 쓰므로 이 상수를 공유한다.
 export const REGION_OPTIONS = [
@@ -113,7 +129,7 @@ function formatBirthDateDisplay(birthDate8: string) {
 // §3.3 C-1 약관 6행 중 "모두 동의합니다"를 제외한 개별 5항목.
 // identityRequired 키는 스펙 7825(정본) 채택 — 8057/8293의 중복 "개인정보 수집 및 이용"
 // 표기는 오류로 간주(T1 계약 주석 참고).
-const STUDENT_AGREEMENT_ITEMS = [
+const STUDENT_AGREEMENT_ITEMS: AgreementItem[] = [
   {
     key: "service",
     label: "위닝에듀 이용약관",
@@ -147,17 +163,11 @@ const STUDENT_AGREEMENT_ITEMS = [
 ];
 
 const STUDENT_AGREEMENT_KEYS = STUDENT_AGREEMENT_ITEMS.map((item) => item.key);
-const REQUIRED_AGREEMENT_KEYS = [
+const REQUIRED_AGREEMENT_KEYS: AgreementKey[] = [
   "service",
   "privacyRequired",
   "identityRequired",
 ];
-
-type FieldStatus = "default" | "error" | "success";
-interface FieldMessage {
-  text: string;
-  status: FieldStatus;
-}
 
 function isValidEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -244,6 +254,8 @@ export default function StudentForm() {
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState("");
   const pwnedCheck = usePwnedPasswordCheck();
+  const isProfileRegistered = useProfileRegistered();
+  const completeProfile = useCompleteSignupProfile();
   const [phoneMessage, setPhoneMessage] = useState<FieldMessage>({
     text: "",
     status: "default",
@@ -350,7 +362,10 @@ export default function StudentForm() {
   }
 
   function handleToggleAgreement(key: string) {
-    updateAgreements({ [key]: !agreements[key] });
+    const item = STUDENT_AGREEMENT_ITEMS.find(
+      (candidate) => candidate.key === key,
+    );
+    if (item) updateAgreements({ [item.key]: !agreements[item.key] });
   }
 
   // T3(2026-09-03): "학생 명의의 핸드폰이 없어요" 체크 토글.
@@ -706,21 +721,13 @@ export default function StudentForm() {
       const { data: userData } = await supabase.auth.getUser();
       const currentUser = userData.user;
 
-      if (currentUser?.id) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("email, member_type")
-          .eq("id", currentUser.id)
-          .maybeSingle();
-
-        if (profile?.email && profile?.member_type) {
-          updateVerification("email", { verified: false });
-          setEmailMessage({
-            text: "이미 가입된 이메일입니다. 로그인 페이지에서 로그인해 주세요.",
-            status: "error",
-          });
-          return;
-        }
+      if (currentUser?.id && (await isProfileRegistered())) {
+        updateVerification("email", { verified: false });
+        setEmailMessage({
+          text: "이미 가입된 이메일입니다. 로그인 페이지에서 로그인해 주세요.",
+          status: "error",
+        });
+        return;
       }
 
       updateVerification("email", { verified: true });
@@ -866,48 +873,50 @@ export default function StudentForm() {
         return;
       }
 
-      const { data: profileResult, error: profileError } = await supabase.rpc(
-        "complete_signup_profile",
-        {
-          p_name: normalizedName,
-          p_username: normalizedEmail,
-          p_phone: normalizedPhone,
-          p_email: normalizedEmail,
-          p_region: formData.region,
-          p_school_type: formData.schoolType,
-          p_school_name: normalizedSchoolName,
-          p_member_type: "student",
-          p_terms_service_agreed: agreements.service,
-          p_privacy_required_agreed: agreements.privacyRequired,
-          // identityRequired("본인 인증을 위한 정보 수집") — sql/40_auth_signup.sql [7]에서
-          // 파라미터가 추가되어 GAP 해소됨. 서버가 학생에 한해 필수로 검증하고,
-          // 동의 이력은 user_term_agreements에 약관 버전 단위로 기록된다.
-          p_identity_required_agreed: agreements.identityRequired,
-          p_privacy_optional_agreed: agreements.privacyOptional,
-          p_marketing_agreed: agreements.marketing,
-          p_ads_agreed: agreements.ads,
-          // T8(QA 2026-08-22): birthDate는 SignupContext 최상위 상태(StudentBirth 단계에서
-          // 저장한 'YYYYMMDD' 8자리)라 formData가 아니라 여기서 하이픈만 끼워 넣는다.
-          p_birth_date: `${birthDate.slice(0, 4)}-${birthDate.slice(4, 6)}-${birthDate.slice(6, 8)}`,
-          p_gender: formData.gender,
-          // p_org_code는 DEFAULT NULL이 있는 optional 인자다. exactOptionalPropertyTypes
-          // 하에서는 undefined 값을 명시적으로 넣는 것도 금지라 키 자체를 조건부로 스프레드한다
-          // (인자 생략이 명시적 null과 런타임에서 동일하다).
-          ...(formData.orgCode.trim() && {
-            p_org_code: normalizeTenantCode(formData.orgCode),
-          }),
-          // T3(2026-09-03): 학생 명의 번호가 없을 때만 학부모 핸드폰을 보낸다.
-          // p_guardian_consent는 항상 false로 고정한다 — 14세 이상은 법정대리인
-          // 동의(Under14Form의 guardianConsent) 대상이 아니라 단순 연락처 수집이다.
-          ...(formData.noOwnPhone && {
-            p_guardian_phone: normalizePhone(formData.guardianPhone),
-            p_guardian_consent: false,
-          }),
-        },
-      );
+      const profile = await completeProfile.mutateAsync({
+        name: normalizedName,
+        username: normalizedEmail,
+        phone: normalizedPhone,
+        email: normalizedEmail,
+        region: formData.region,
+        schoolType: formData.schoolType,
+        schoolName: normalizedSchoolName,
+        memberType: "student",
+        termsServiceAgreed: agreements.service,
+        privacyRequiredAgreed: agreements.privacyRequired,
+        // identityRequired("본인 인증을 위한 정보 수집") — sql/40_auth_signup.sql [7]에서
+        // 파라미터가 추가되어 GAP 해소됨. 서버가 학생에 한해 필수로 검증하고,
+        // 동의 이력은 user_term_agreements에 약관 버전 단위로 기록된다.
+        identityRequiredAgreed: agreements.identityRequired,
+        privacyOptionalAgreed: agreements.privacyOptional,
+        marketingAgreed: agreements.marketing,
+        adsAgreed: agreements.ads,
+        // T8(QA 2026-08-22): birthDate는 SignupContext 최상위 상태(StudentBirth 단계에서
+        // 저장한 'YYYYMMDD' 8자리)라 formData가 아니라 여기서 하이픈만 끼워 넣는다.
+        birthDate: `${birthDate.slice(0, 4)}-${birthDate.slice(4, 6)}-${birthDate.slice(6, 8)}`,
+        gender: formData.gender,
+        // orgCode는 선택 칸이다. exactOptionalPropertyTypes
+        // 하에서는 undefined 값을 명시적으로 넣는 것도 금지라 키 자체를 조건부로 스프레드한다
+        // (인자 생략이 명시적 null과 런타임에서 동일하다).
+        ...(formData.orgCode.trim() && {
+          orgCode: normalizeTenantCode(formData.orgCode),
+        }),
+        // T3(2026-09-03): 학생 명의 번호가 없을 때만 학부모 핸드폰을 보낸다.
+        // guardianConsent는 항상 false로 고정한다 — 14세 이상은 법정대리인
+        // 동의(Under14Form의 guardianConsent) 대상이 아니라 단순 연락처 수집이다.
+        ...(formData.noOwnPhone && {
+          guardianPhone: normalizePhone(formData.guardianPhone),
+          guardianConsent: false,
+        }),
+      });
 
-      if (profileError) {
-        const errorMessage = String(profileError.message || "").toLowerCase();
+      if (profile.kind === "unreadable") {
+        setFormError(profile.message);
+        return;
+      }
+
+      if (profile.kind === "rejected") {
+        const errorMessage = profile.message.toLowerCase();
 
         if (errorMessage.includes("duplicate_email")) {
           setFormError(
@@ -1016,18 +1025,7 @@ export default function StudentForm() {
         }
 
         setFormError(
-          `회원 정보 저장 중 문제가 발생했습니다: ${profileError.message}`,
-        );
-        return;
-      }
-
-      // 생성 타입은 RPC 반환을 Json으로만 표현한다 — 실제 payload 모양은
-      // SignupProfileRpcResult(src/lib/parentLink.ts) 참고.
-      const signupResult = profileResult as unknown as SignupProfileRpcResult;
-
-      if (!signupResult?.ok) {
-        setFormError(
-          "회원 정보 저장 결과를 확인할 수 없습니다. 다시 시도해 주세요.",
+          `회원 정보 저장 중 문제가 발생했습니다: ${profile.message}`,
         );
         return;
       }
@@ -1035,8 +1033,8 @@ export default function StudentForm() {
       // 연결코드는 RPC가 발급해 응답에 담아준다(sql/40_auth_signup.sql [7] link_code).
       // 이걸 넘기지 않으면 C-2가 화면용 코드를 따로 만들어 보여주게 되는데, 그 코드는
       // DB에 없어서 학부모가 입력해도 link_code_not_found가 난다.
-      if (signupResult.link_code) {
-        setLinkCode(signupResult.link_code);
+      if (profile.linkCode) {
+        setLinkCode(profile.linkCode);
       }
 
       // C-2(StudentComplete) 진입 가드용 완료 플래그 — RPC 성공 직후에만 true로 설정한다.

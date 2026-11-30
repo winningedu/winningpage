@@ -9,9 +9,10 @@ import {
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useSignup } from "@/context/SignupContext";
 import { isValidTenantCodeFormat, normalizeTenantCode } from "@/lib/tenantCode";
-import { lookupTenant } from "./api";
-import { type SubmitError, TENANT_MESSAGES } from "./copy";
+import { useLookupTenant } from "./api";
+import { TENANT_MESSAGES } from "./copy";
 import StepActions from "./StepActions";
+import type { SubmitError } from "./types";
 
 interface TenantStepProps {
   onPrev: () => void;
@@ -27,7 +28,7 @@ export default function TenantStep({
   const { formData, updateFormData, tenant, setTenant, updateVerification } =
     useSignup();
   const [error, setError] = useState("");
-  const [checking, setChecking] = useState(false);
+  const lookup = useLookupTenant();
   const [confirmingCatchAll, setConfirmingCatchAll] = useState(false);
 
   const foundTenant = tenant && !tenant.isCatchAll ? tenant : null;
@@ -68,24 +69,21 @@ export default function TenantStep({
       return;
     }
 
-    setChecking(true);
     setError("");
-    try {
-      const result = await lookupTenant(normalizeTenantCode(formData.orgCode));
+    const result = await lookup.mutateAsync(
+      normalizeTenantCode(formData.orgCode),
+    );
 
-      if (result.ok) {
-        setTenant({ isCatchAll: false, ...result.tenant });
-        return;
-      }
-
-      setError(
-        result.reason === "too_many"
-          ? TENANT_MESSAGES.tooMany
-          : TENANT_MESSAGES.notFound,
-      );
-    } finally {
-      setChecking(false);
+    if (result.ok) {
+      setTenant({ isCatchAll: false, ...result.tenant });
+      return;
     }
+
+    setError(
+      result.reason === "too_many"
+        ? TENANT_MESSAGES.tooMany
+        : TENANT_MESSAGES.notFound,
+    );
   }
 
   return (
@@ -102,7 +100,7 @@ export default function TenantStep({
         onChange={handleCodeChange}
         actionLabel="확인"
         onAction={handleCheck}
-        actionDisabled={checking}
+        actionDisabled={lookup.isPending}
         helperText={helperText}
         status={fieldStatus}
         autoComplete="off"
