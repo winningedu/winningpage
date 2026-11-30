@@ -17,6 +17,7 @@ import {
   labelOf,
   normalizeAnswersOf,
   questionById,
+  requireEntry,
   scoreAreasOf,
 } from "./diagnosisScoringTestFixtures.ts";
 
@@ -30,7 +31,7 @@ import {
 
 // 라벨 → 코드 왕복. 전 그룹을 돌아 서수 계약이 UI·채점 양쪽에서 같은 코드를 내는지 못박는다.
 Object.entries(OPTION_SOURCE_QUESTION).forEach(([group, questionId]) => {
-  const codes = OPTION_CODES[group];
+  const codes = requireEntry(OPTION_CODES, group);
   test(`${questionId} 라벨→코드 왕복 (${codes.length}지)`, () => {
     expect(codes.every((code) => labelOf(questionId, code) != null)).toBe(true);
   });
