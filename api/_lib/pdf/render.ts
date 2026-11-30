@@ -24,6 +24,14 @@ import {
   shouldIsolateContext,
 } from "./report.js";
 
+export interface RenderReportPdfInput {
+  html: string;
+  /** 요청 인터셉션 허용 오리진(SSRF 방지), api/_lib/pdf/report.ts의 isAllowedBaseUrl로
+   * 이미 검증된 값이어야 한다. */
+  baseUrl: string;
+  env: RuntimeEnv;
+}
+
 // 브라우저 인스턴스는 모듈 스코프에 캐시한다 — 서버리스 웜 재사용 시 매 요청마다
 // 콜드 스타트(바이너리 인플레이트 + 프로세스 기동)를 반복하지 않기 위함이다.
 let browserPromise: Promise<Browser> | null = null;
@@ -83,14 +91,6 @@ async function getBrowser(env: RuntimeEnv): Promise<Browser> {
     throw error;
   });
   return browserPromise;
-}
-
-export interface RenderReportPdfInput {
-  html: string;
-  /** 요청 인터셉션 허용 오리진(SSRF 방지), api/_lib/pdf/report.ts의 isAllowedBaseUrl로
-   * 이미 검증된 값이어야 한다. */
-  baseUrl: string;
-  env: RuntimeEnv;
 }
 
 export async function renderReportPdf({
