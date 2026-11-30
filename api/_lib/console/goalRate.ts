@@ -6,11 +6,7 @@
 import { VIRTUAL_DAY_NAMES } from "../../../src/lib/goal/calc/index.js";
 import { addDaysYmd } from "../../../src/lib/time/day.js";
 
-export const GOAL_RATE_LOW_BELOW = 40;
-export const GOAL_RATE_HIGH_FROM = 70;
-
 export type Weekday = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
-const WEEKDAYS: Weekday[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
 /** 하루 기록. 목표가 없는 날은 ideal 0. 시간 단위는 시간(소수 가능). */
 export interface GoalDay {
@@ -40,6 +36,11 @@ export type GoalSchedule = Record<
   string,
   { ideal?: unknown; min?: unknown } | undefined
 >;
+
+export const GOAL_RATE_LOW_BELOW = 40;
+export const GOAL_RATE_HIGH_FROM = 70;
+
+const WEEKDAYS: Weekday[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
 const num = (v: unknown): number => {
   const n = Number(v);

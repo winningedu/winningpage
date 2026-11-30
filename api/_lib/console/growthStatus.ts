@@ -2,6 +2,7 @@
 // 키워드는 저장된 곳이 없어 읽지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { readAll } from "./directory.js";
 
 export interface GrowthStatus {
@@ -9,6 +10,11 @@ export interface GrowthStatus {
   /** 학년별 스토리(학년별 하위 주제) 수. 학년 순서대로. */
   storiesByGrade: { grade: string; count: number }[];
 }
+
+type ReportRow = Pick<
+  Tables<"growth_reports">,
+  "profile_id" | "updated_at" | "narrative_theme"
+> & { grade_subthemes: unknown };
 
 const ID_CHUNK = 100;
 
@@ -42,12 +48,7 @@ export async function loadGrowthStatus(
   // 묶음마다 학생이 겹치지 않아 함께 읽고, 학생별로 가장 늦은 리포트만 남기는 합치기는 순서와 상관없다.
   const pages = await Promise.all(
     chunks.map((chunk) =>
-      readAll<{
-        profile_id: string;
-        updated_at: string;
-        narrative_theme: string | null;
-        grade_subthemes: unknown;
-      }>(
+      readAll<ReportRow>(
         admin,
         "growth_reports",
         "profile_id, updated_at, narrative_theme, grade_subthemes",

@@ -53,6 +53,11 @@ type EnrollmentRow = Pick<
   "student_id" | "grade" | "class_id" | "number" | "version"
 >;
 
+type ProfileRow = Pick<
+  Tables<"profiles">,
+  "id" | "name" | "created_at" | "last_seen_at"
+>;
+
 /** 가입하지 않은 학생의 명단 줄(미회원가입, roster_pending_students). 실제 학생 id 가 없다. */
 type PendingRow = Pick<
   Tables<"roster_pending_students">,
@@ -110,13 +115,11 @@ async function loadProfiles(
   }
   const pages = await Promise.all(
     chunks.map((chunk) =>
-      readAll<{
-        id: string;
-        name: string | null;
-        created_at: string | null;
-        last_seen_at: string | null;
-      }>(admin, "profiles", "id, name, created_at, last_seen_at", (q) =>
-        q.in("id", chunk),
+      readAll<ProfileRow>(
+        admin,
+        "profiles",
+        "id, name, created_at, last_seen_at",
+        (q) => q.in("id", chunk),
       ),
     ),
   );

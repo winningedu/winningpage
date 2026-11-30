@@ -4,6 +4,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { VercelResponse } from "@vercel/node";
+import type { Tables } from "../../../src/types/database.types.js";
 import { sendError } from "../httpResponse.js";
 import type { ConsoleActor } from "./actor.js";
 import {
@@ -20,9 +21,6 @@ import {
   requireInScope,
   scopeQuery,
 } from "./scope.js";
-
-/** 입시를 앞둔 학년(W10 대상). */
-export const ADMISSION_GRADES = ["중3", "고3"] as const;
 
 export interface ScopedStudent {
   studentId: string;
@@ -42,12 +40,15 @@ export interface StudentFilter {
   classId?: string | undefined;
 }
 
-interface EnrollmentRow {
-  student_id: string;
-  grade: string | null;
-  class_id: string | null;
-  number: number | null;
-}
+type EnrollmentRow = Pick<
+  Tables<"student_enrollments">,
+  "student_id" | "grade" | "class_id" | "number"
+>;
+
+export type ScopedEnrollment = EnrollmentRow;
+
+/** 입시를 앞둔 학년(W10 대상). */
+export const ADMISSION_GRADES = ["중3", "고3"] as const;
 
 export async function loadScopedStudents(
   admin: SupabaseClient,
@@ -95,13 +96,6 @@ export async function loadScopedStudents(
       a.studentId.localeCompare(b.studentId),
   );
   return students;
-}
-
-export interface ScopedEnrollment {
-  student_id: string;
-  grade: string | null;
-  class_id: string | null;
-  number: number | null;
 }
 
 /** 범위 안이면 학적을 돌려주고, 학적이 없거나 범위 밖이면 404 NOT_FOUND 를 던진다(Hono 라우트용). */

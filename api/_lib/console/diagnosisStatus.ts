@@ -27,13 +27,13 @@ export interface DiagnosisStatus {
   diagnosedAt: string;
 }
 
-const ID_CHUNK = 100;
-
 export interface Area {
   name: string;
   score: number;
   status: string;
 }
+
+const ID_CHUNK = 100;
 
 function areasOf(value: unknown): Area[] {
   if (!Array.isArray(value)) return [];

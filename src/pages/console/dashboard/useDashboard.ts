@@ -7,13 +7,11 @@ import { dashboardResponseSchema } from "../../../../shared/console/dashboard.js
 export type { DashboardStats } from "../../../../shared/console/dashboard.js";
 export type { ServiceKey } from "../../../../shared/console/students.js";
 
-export interface DashboardFilterValue {
+export function useDashboard(filter: {
   grade: string;
   groupId: string;
   classId: string;
-}
-
-export function useDashboard(filter: DashboardFilterValue) {
+}) {
   return useQuery({
     queryKey: ["console", "dashboard", filter],
     queryFn: ({ signal }) =>

@@ -27,6 +27,14 @@ import { useToast } from "../Toast";
 import { studentGradesOf, useClasses } from "../useClasses";
 import { useGradeLabel } from "../useConsoleMe";
 
+interface DirectChangeDialogProps {
+  student: StudentItem;
+  onSaved: () => void;
+  /** 다른 분이 먼저 바꿨을 때. 목록을 다시 불러와 student 의 version 이 새로 오게 한다. */
+  onConflict: () => void;
+  onClose: () => void;
+}
+
 const REASONS = [
   ["auto", "자동"],
   ["promotion", "진급"],
@@ -37,14 +45,6 @@ const REASONS = [
 ] as const;
 
 const NONE = { value: "", label: "선택" };
-
-interface DirectChangeDialogProps {
-  student: StudentItem;
-  onSaved: () => void;
-  /** 다른 분이 먼저 바꿨을 때. 목록을 다시 불러와 student 의 version 이 새로 오게 한다. */
-  onConflict: () => void;
-  onClose: () => void;
-}
 
 export default function DirectChangeDialog({
   student,

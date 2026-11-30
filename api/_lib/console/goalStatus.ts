@@ -3,6 +3,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDaysYmd, ymdIn } from "../../../src/lib/time/day.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { readAll } from "./directory.js";
 import {
   buildGoalDays,
@@ -12,10 +13,6 @@ import {
   weekWindows,
 } from "./goalRate.js";
 import { loadStudentZones } from "./studentZone.js";
-
-const ID_CHUNK = 100;
-// 연속 기록을 세려고 거슬러 읽는 일수.
-const STREAK_LOOKBACK_DAYS = 365;
 
 export interface Target {
   university: string;
@@ -36,25 +33,27 @@ export interface GoalStatus {
   min: Target | null;
 }
 
+type StudentRow = Pick<
+  Tables<"goal_students">,
+  | "profile_id"
+  | "ideal_university"
+  | "ideal_department"
+  | "min_university"
+  | "min_department"
+> & { study_schedule: GoalSchedule | null };
+
+type RecordRow = GoalRecord & { profile_id: string };
+
+const ID_CHUNK = 100;
+// 연속 기록을 세려고 거슬러 읽는 일수.
+const STREAK_LOOKBACK_DAYS = 365;
+
 function chunked(ids: string[]): string[][] {
   const chunks: string[][] = [];
   for (let i = 0; i < ids.length; i += ID_CHUNK) {
     chunks.push(ids.slice(i, i + ID_CHUNK));
   }
   return chunks;
-}
-
-interface StudentRow {
-  profile_id: string;
-  study_schedule: GoalSchedule | null;
-  ideal_university: string;
-  ideal_department: string;
-  min_university: string;
-  min_department: string;
-}
-
-interface RecordRow extends GoalRecord {
-  profile_id: string;
 }
 
 const COLUMNS =

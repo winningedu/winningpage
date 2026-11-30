@@ -3,9 +3,15 @@
 // 읽을 때 걸러 내므로 줄을 지우지 않는다(다음에 명단을 올리면 통째로 바뀐다).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Tables } from "../../../src/types/database.types.js";
 import type { ConsoleActor } from "./actor.js";
 import { readAll } from "./directory.js";
 import { scopeQuery } from "./scope.js";
+
+type PendingStudent = Pick<
+  Tables<"roster_pending_students">,
+  "id" | "name" | "class_id" | "number"
+>;
 
 export interface PendingRecord {
   id: string;
@@ -55,16 +61,15 @@ export async function loadPendingStudents(
   schoolYear: number,
   active: { studentId: string; classId: string; number: number | null }[],
 ) {
-  const all = await readAll<{
-    id: string;
-    name: string;
-    class_id: string;
-    number: number | null;
-  }>(admin, "roster_pending_students", "id, name, class_id, number", (query) =>
-    scopeQuery(query, actor, { classColumn: "class_id" }).eq(
-      "school_year",
-      schoolYear,
-    ),
+  const all = await readAll<PendingStudent>(
+    admin,
+    "roster_pending_students",
+    "id, name, class_id, number",
+    (query) =>
+      scopeQuery(query, actor, { classColumn: "class_id" }).eq(
+        "school_year",
+        schoolYear,
+      ),
   );
   if (all.length === 0) return [];
   // in 목록이 URL 한도를 넘지 않게 100명씩 읽는다.
