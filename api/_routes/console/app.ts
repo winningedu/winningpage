@@ -5,8 +5,10 @@ import { consoleFactory } from "../../_lib/hono/factory.js";
 import { me } from "./me.js";
 import { teachersAccounts } from "./teachers/accounts.js";
 import { teachersAssignments } from "./teachers/assignments.js";
+import { teachersConnectPreview } from "./teachers/connect-preview.js";
 import { teachersDelete } from "./teachers/delete.js";
 import { teachersIssue } from "./teachers/issue.js";
+import { teachersList } from "./teachers/list.js";
 import { teachersName } from "./teachers/name.js";
 import { teachersRegister } from "./teachers/register.js";
 import { teachersReissue } from "./teachers/reissue.js";
@@ -17,6 +19,8 @@ export const consoleApp = consoleFactory
   .createApp()
   .route("/me", me)
   .route("/teachers/name", teachersName)
+  .route("/teachers/list", teachersList)
+  .route("/teachers/connect-preview", teachersConnectPreview)
   .route("/teachers/issue", teachersIssue)
   .route("/teachers/register", teachersRegister)
   .route("/teachers/delete", teachersDelete)

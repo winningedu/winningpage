@@ -2,38 +2,13 @@
 
 import { ApiError } from "@/lib/http/client";
 import type { AccountItem } from "../../../../shared/console/teachers/accounts.js";
+import type {
+  RosterRow,
+  TeacherSummary,
+} from "../../../../shared/console/teachers/list.js";
 import type { GradeLabeler } from "../classLabel";
 
-export type { AccountItem };
-
-type AccountStatus = "active" | "inactive" | "unissued";
-
-export interface RosterRow {
-  classId: string | null;
-  grade: string | null;
-  groupName: string | null;
-  className: string | null;
-  activeStudents: number;
-  teacher: { id: string; name: string } | null;
-  loginId: string | null;
-  accountStatus: AccountStatus | null;
-  classCount: number;
-}
-
-export interface TeacherSummary {
-  id: string;
-  name: string;
-  role: "homeroom" | "school_admin";
-  status: "active" | "inactive";
-  hasAccount: boolean;
-  activeStudents: number;
-  classes: {
-    grade: string | null;
-    groupId: string | null;
-    groupName: string | null;
-    name: string;
-  }[];
-}
+export type { AccountItem, RosterRow, TeacherSummary };
 
 /** 서버가 problem 으로 알린 실패는 그 문구, 응답이 없거나 problem 이 아니면 fallback. */
 export function failureMessage(error: unknown, fallback: string): string {

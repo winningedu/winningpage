@@ -2,8 +2,9 @@
 // 학생 한 명의 이름, 학년, 그룹, 반, 번호로 가입 결과를 시험한다. 아무것도 쓰지 않는다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { connectPreviewResponseSchema } from "../../../../shared/console/teachers/connect-preview.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -19,10 +20,12 @@ vi.mock("../../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./connect-preview.js";
+import { app } from "../../app.js";
+
+const route = { app, path: "/api/console/teachers/connect-preview" };
 
 const get = (query: Record<string, string>) =>
-  callHandler(handler, undefined, "GET", query);
+  callRoute(route, { method: "GET", query });
 
 const T = "tenant-1";
 const BASE = { name: "김서연", grade: "고2", className: "3반", number: "12" };
@@ -203,6 +206,7 @@ describe("GET /api/console/teachers/connect-preview", () => {
     const r = await get({ ...BASE, name: "정도윤", number: "20" });
 
     expect(r.body).toEqual({ result: "ok", homeroomName: "박지훈" });
+    expect(connectPreviewResponseSchema.safeParse(r.body).success).toBe(true);
   });
 
   test("없는 학급이면 no_class 이고 그룹이 다른 학급도 같은 학급으로 보지 않는다", async () => {
@@ -286,14 +290,27 @@ describe("GET /api/console/teachers/connect-preview", () => {
   });
 
   test("이름, 학년, 반, 번호가 비었거나 번호가 숫자가 아니면 400 이다", async () => {
-    expect((await get({ ...BASE, name: " " })).status).toBe(400);
-    expect((await get({ ...BASE, number: "0" })).status).toBe(400);
-    expect((await get({ ...BASE, grade: "" })).status).toBe(400);
+    for (const query of [
+      { ...BASE, name: " " },
+      { ...BASE, number: "0" },
+      { ...BASE, grade: "" },
+    ]) {
+      const r = await get(query);
+
+      expect(r.status).toBe(400);
+      expect(r.body).toMatchObject({
+        code: "BAD_REQUEST",
+        detail: "이름, 학년, 반, 번호를 확인해 주세요.",
+      });
+    }
   });
 
   test("담임은 403 이다", async () => {
     kit.state.actor = { ...kit.state.actor, kind: "homeroom" };
 
-    expect((await get(BASE)).status).toBe(403);
+    const r = await get(BASE);
+
+    expect(r.status).toBe(403);
+    expect(r.body).toMatchObject({ code: "NOT_SCHOOL_ADMIN" });
   });
 });
