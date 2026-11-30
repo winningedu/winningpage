@@ -1,8 +1,9 @@
 // GET /api/console/students/enrollment-history 계약 검증(W13a 학년도별 이력 창). 이름은 창 제목에 실명으로 쓴다(결정 35).
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { enrollmentHistoryResponseSchema } from "../../../../shared/console/students/enrollment-history.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -13,14 +14,16 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./enrollment-history.js";
+import { app } from "../../app.js";
 
+const route = { app, path: "/api/console/students/enrollment-history" };
 const get = (query: Record<string, string>) =>
-  callHandler(handler, undefined, "GET", query);
+  callRoute(route, { method: "GET", query });
 
 const row = (over: Record<string, unknown>) => ({
   tenant_id: "tenant-1",
@@ -162,6 +165,9 @@ describe("GET /api/console/students/enrollment-history", () => {
       ],
       canOpenCoaching: true,
     });
+    expect(enrollmentHistoryResponseSchema.safeParse(r.body).success).toBe(
+      true,
+    );
   });
 
   test("a student without a class still has a year row with empty class fields", async () => {
@@ -197,7 +203,7 @@ describe("GET /api/console/students/enrollment-history", () => {
     for (const studentId of ["s2", "s3", "s4", "ghost"]) {
       expect(await get({ studentId })).toMatchObject({
         status: 404,
-        body: { error: { code: "NOT_FOUND" } },
+        body: { code: "NOT_FOUND", detail: "대상을 찾을 수 없습니다." },
       });
     }
   });
@@ -207,6 +213,8 @@ describe("GET /api/console/students/enrollment-history", () => {
   });
 
   test("a missing studentId is a 400", async () => {
-    expect((await get({})).status).toBe(400);
+    const r = await get({});
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
   });
 });

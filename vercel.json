@@ -38,7 +38,7 @@
       "destination": "/api/app"
     },
     {
-      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:counsel-status|me|students/flag)/?)",
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:counsel-status|me|students/enrollment-history|students/flag)/?)",
       "destination": "/api/app"
     },
     {
