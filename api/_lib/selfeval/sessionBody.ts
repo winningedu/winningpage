@@ -9,8 +9,7 @@ import {
   type SessionBasics,
   sessionBasicsSchema,
 } from "../../../shared/selfeval/session.js";
-import type { SessionRow } from "./rows.js";
-import type { CareerInfo, GrowthSnapshot } from "./types.js";
+import type { CareerInfo, GrowthSnapshot, SessionRow } from "./types.js";
 
 export type SessionInput = SessionBasics;
 

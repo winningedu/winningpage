@@ -6,8 +6,8 @@ import {
   mergeStudentEdits,
   recordText,
 } from "./analysisSources.js";
+import { ANALYSIS_FIELDS } from "./constants.js";
 import type { ActivityRecordLike, AnalysisField } from "./types.js";
-import { ANALYSIS_FIELDS } from "./types.js";
 
 const record = (o: Partial<ActivityRecordLike> = {}): ActivityRecordLike => ({
   id: "r1",

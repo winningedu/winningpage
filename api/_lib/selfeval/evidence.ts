@@ -2,15 +2,15 @@
 // 저장된 옛 리포트의 근거는 {activityId, field} 단일 객체, {student:true}, null 이었다.
 // 새 모양은 SentenceEvidence 배열이라, 읽는 길목마다 normalizeEvidence 로 같은 모양으로 맞춘다.
 
+import { ANALYSIS_FIELDS, BODY_EVIDENCE_FIELDS } from "./constants.js";
 import { countSentences, extractNumbers } from "./text.js";
-import {
-  ANALYSIS_FIELDS,
-  type AnalysisField,
-  BODY_EVIDENCE_FIELDS,
-  type EvidenceItem,
-  type EvidenceSourceType,
-  type EvidenceWeight,
-  type SentenceEvidence,
+import type {
+  AnalysisField,
+  EvidenceItem,
+  EvidenceSources,
+  EvidenceSourceType,
+  EvidenceWeight,
+  SentenceEvidence,
 } from "./types.js";
 
 /** 기록 id 로 출처 유형을 찾는 함수. 모르는 기록이면 null. */
@@ -19,29 +19,6 @@ export type SourceTypeOf = (activityId: string) => EvidenceSourceType | null;
 // ---------------------------------------------------------------------------
 // 모델이 제안한 근거를 서버가 거른다(명세 No.145, 48, 199, 80, 200, 5, 161)
 // ---------------------------------------------------------------------------
-
-/** 이번 세션에서 근거가 될 수 있는 기록 하나. P, D, A 구분은 sourceTypeOfRecord 가 정한다. */
-export interface RecordEvidenceSource {
-  id: string;
-  sourceType: "P" | "D" | "A";
-  /** record_status 가 completed 인 기록만 근거가 된다(명세 No.200). */
-  completed: boolean;
-  /** 값이 있는 항목의 글. 비운 항목은 넣지 않는다. */
-  itemTexts: Partial<Record<AnalysisField, string>>;
-}
-
-/** 학생이 확인했고 포함으로 둔 수기 메모(명세 No.161). */
-export interface MemoEvidenceSource {
-  id: string;
-  text: string;
-  /** 소속 기록 id. 정하지 못했으면 null(명세 No.188). */
-  belongsTo: string | null;
-}
-
-export interface EvidenceSources {
-  records: RecordEvidenceSource[];
-  memos: MemoEvidenceSource[];
-}
 
 export interface ResolvedEvidence {
   evidence: SentenceEvidence[];

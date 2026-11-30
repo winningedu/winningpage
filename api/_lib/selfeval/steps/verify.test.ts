@@ -29,15 +29,16 @@ vi.mock("../access.js", () => ({
   readSelfevalQuota: mocks.readSelfevalQuota,
 }));
 
+import { ANALYSIS_FIELDS } from "../constants.js";
 import { SCORE_RUBRIC } from "../dictionaries.js";
-import type { SupportLinkState } from "../linkWrite.js";
-import type { ReportRow, SessionRow } from "../rows.js";
-import {
-  type ActivityRecordLike,
-  ANALYSIS_FIELDS,
-  type Analysis,
-  type GenerationSections,
-  type VerificationSections,
+import type {
+  ActivityRecordLike,
+  Analysis,
+  GenerationSections,
+  ReportRow,
+  SessionRow,
+  SupportLinkState,
+  VerificationSections,
 } from "../types.js";
 import type { SessionActivityWithRecord } from "../view.js";
 import { buildVerifyInput, buildVerifySpec, runVerify } from "./verify.js";

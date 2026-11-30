@@ -1,15 +1,14 @@
 // 활동 후보 목록, 자동 선택, 학생 선택 검증(명세 No.27, 28, 31, 33~36, 107, 110, 111).
 // 핵심 활동은 "이번에 쓰는 과목의 기록"이어야 한다는 규칙을 서버에서도 강제한다(No.7, No.33).
 
-import { computeFit, type FitContext } from "./fit.js";
-import { recordStatusOf, submittedAtOf } from "./link.js";
 import {
-  type ActivityRecordLike,
   CANDIDATE_LIMIT,
-  type CandidateRow,
   FALLBACK_SELECT_COUNT,
   FIT_AUTO_SELECT_THRESHOLD,
-} from "./types.js";
+} from "./constants.js";
+import { computeFit, type FitContext } from "./fit.js";
+import { recordStatusOf, submittedAtOf } from "./link.js";
+import type { ActivityRecordLike, CandidateRow } from "./types.js";
 
 export type PickContext = FitContext & { usedActivityIds: Set<string> };
 

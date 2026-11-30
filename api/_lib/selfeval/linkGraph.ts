@@ -1,16 +1,18 @@
 // 연계 그래프, 연계 가점, 기여 항목, 선택 건수(명세 No.177~179). 모델 없이 결정론으로 센다.
 
 import {
-  type ActivityRecordLike,
   ANALYSIS_FIELDS,
-  type AnalysisField,
   CHARS_PER_ACTIVITY,
   DEFAULT_TARGET_CHARS,
-  type LinkStrength,
-  type LinkType,
   MAX_SELECTED_ACTIVITIES,
   MIN_SELECTED_ACTIVITIES,
-  type RecordLink,
+} from "./constants.js";
+import type {
+  ActivityRecordLike,
+  AnalysisField,
+  LinkStrength,
+  LinkType,
+  RecordLink,
 } from "./types.js";
 
 export interface LinkNode {

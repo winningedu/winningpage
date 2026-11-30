@@ -2,13 +2,14 @@
 // 문장 id 와 evidence 는 생성 때 서버가 붙인 것이라, 고친 문장에 옛 근거를 그대로 두면
 // 검증과 표시가 거짓 근거를 가리킨다. 그래서 글자가 같은 문장만 연결을 유지한다.
 
-import {
-  type EvidenceSources,
-  resolveSentenceEvidence,
-  studentEvidence,
-} from "./evidence.js";
+import { resolveSentenceEvidence, studentEvidence } from "./evidence.js";
 import { ensureTerminalPunctuation, splitSentences } from "./text.js";
-import type { GenerationSections, Paragraph, Sentence } from "./types.js";
+import type {
+  EvidenceSources,
+  GenerationSections,
+  Paragraph,
+  Sentence,
+} from "./types.js";
 
 export type RelinkResult =
   | { ok: true; sections: GenerationSections }

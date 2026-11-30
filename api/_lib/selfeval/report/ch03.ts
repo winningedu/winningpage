@@ -6,9 +6,9 @@ import type {
   ReportRelation,
   ReportRole,
 } from "../../../../src/lib/selfeval/reportTypes.js";
-import type { Ch02Result } from "./ch02.js";
 import { RELATION_LABELS, STRENGTH_LABELS } from "./copy.js";
 import { dotDate } from "./date.js";
+import type { Ch02Result } from "./types.js";
 
 const IN_SCOPE: ReadonlySet<ReportRole> = new Set([
   "core",

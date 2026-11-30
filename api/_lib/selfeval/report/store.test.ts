@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import type { StoredReport } from "../types.js";
 import { buildReport } from "./build.js";
-import type { StoredReport } from "./run.js";
 import { sampleInput } from "./sample.testkit.js";
 import { createReportStore, toStored } from "./store.js";
 

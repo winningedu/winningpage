@@ -1,11 +1,7 @@
 // 보관함의 순수 로직(시안 56~57, 명세 No.66, 126, 127, 15).
 import { formatDotDate } from "@/components/selfeval/activities/activitiesLogic";
-import {
-  AREA_LABELS,
-  type Area,
-  type SessionListItem,
-  type SessionStep,
-} from "@/lib/selfeval/types";
+import { AREA_LABELS } from "@/lib/selfeval/constants";
+import type { Area, SessionListItem, SessionStep } from "@/lib/selfeval/types";
 
 export type SessionState =
   | "writing"

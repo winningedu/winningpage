@@ -2,10 +2,10 @@ import { describe, expect, test, vi } from "vitest";
 import type { ApiResult } from "@/lib/selfeval/api";
 import {
   createStepFlow,
-  type FlowState,
   RUNNING_RETRY_LIMIT,
   RUNNING_RETRY_MS,
 } from "./generationFlow";
+import type { FlowState } from "./types";
 
 const ok = <T>(data: T): ApiResult<T> => ({ kind: "ok", data });
 const err = (

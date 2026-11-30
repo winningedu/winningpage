@@ -10,15 +10,6 @@ import {
   type GrowthReportRowLike,
   type PlanItemRowLike,
 } from "./growth.js";
-import type {
-  ActivityRecordRow,
-  RecordLinkRow,
-  ReportRow,
-  SessionActivityRow,
-  SessionListRow,
-  SessionRow,
-  StudentProfileRow,
-} from "./rows.js";
 import { type ClaimResult, interpretClaim } from "./session.js";
 import type {
   ActivityRecordLike,
@@ -26,9 +17,54 @@ import type {
   GrowthSnapshot,
   ModelStepKey,
   RecordLink,
+  ReportRow,
+  SessionActivityRow,
+  SessionListRow,
+  SessionRow,
   StepIssue,
+  StudentProfileRow,
 } from "./types.js";
 import type { SessionActivityWithRecord } from "./view.js";
+
+interface RecordLinkRow {
+  session_id: string;
+  from_record_id: string;
+  to_record_id: string;
+  link_type: RecordLink["type"];
+  strength: RecordLink["strength"];
+  source: RecordLink["source"];
+  confirmed: boolean;
+  deleted: boolean;
+  note: string | null;
+  quote_from: string | null;
+  quote_to: string | null;
+}
+
+/** activity_records 에서 읽는 7항목과 식별 컬럼. */
+export interface ActivityRecordRow {
+  id: string;
+  source_program: "performance" | "deep" | "self" | "manual" | "upload";
+  status: "planned" | "draft" | "confirmed" | "final";
+  grade_label: "고1" | "고2" | "고3" | null;
+  semester: 1 | 2 | null;
+  subject_group: string | null;
+  subject: string | null;
+  topic: string | null;
+  concept: string | null;
+  method: string | null;
+  result: string | null;
+  limitation: string | null;
+  numbers: unknown;
+  sources: unknown;
+  created_at: string;
+  submitted_at: string | null;
+  record_status: "completed" | "in_progress" | "plan" | null;
+  summary: string | null;
+  reflection: string | null;
+  parent_record_id: string | null;
+  course_name: string | null;
+  entry_kind: "performance" | "deep" | "activity" | null;
+}
 
 export type { Db };
 

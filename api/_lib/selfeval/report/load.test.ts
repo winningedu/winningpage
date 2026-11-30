@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { fakeDb } from "../fakeDb.testkit.js";
-import type { SessionRow } from "../rows.js";
+import type { SessionRow } from "../types.js";
 import { loadReportInput } from "./load.js";
 
 const tick = () => new Promise((r) => setTimeout(r, 0));

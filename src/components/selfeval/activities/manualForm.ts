@@ -1,9 +1,5 @@
-import {
-  AREA_LABELS,
-  type Area,
-  type HighGrade,
-  type ManualInput,
-} from "@/lib/selfeval/types";
+import { AREA_LABELS } from "@/lib/selfeval/constants";
+import type { Area, HighGrade, ManualInput } from "@/lib/selfeval/types";
 
 export interface ManualForm {
   activityName: string;

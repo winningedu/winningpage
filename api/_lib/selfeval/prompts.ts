@@ -4,36 +4,33 @@
 // 여기 프롬프트와 validation.ts 검증기 양쪽에서 강제한다. 프롬프트만 믿으면 새어 나온다.
 
 import {
+  ANALYSIS_FIELD_LABELS,
+  ANALYSIS_FIELDS,
+  AREA_LABELS,
+  BODY_EVIDENCE_FIELDS,
+  DEFAULT_TARGET_CHARS,
+  PARAGRAPH_ROLE_LABELS,
+  SHORT_TARGET_MAX,
+  TARGET_TOLERANCE,
+} from "./constants.js";
+import {
   CAUSAL_LINK_PHRASES,
   FORBIDDEN_PHRASES,
   SCORE_RUBRIC,
   SENTENCE_STYLE,
 } from "./dictionaries.js";
-import {
-  type ActivityRecordLike,
-  ANALYSIS_FIELD_LABELS,
-  ANALYSIS_FIELDS,
-  type Analysis,
-  type AnalysisField,
-  AREA_LABELS,
-  type Area,
-  BODY_EVIDENCE_FIELDS,
-  DEFAULT_TARGET_CHARS,
-  type ModelStepKey,
-  PARAGRAPH_ROLE_LABELS,
-  type ParagraphRole,
-  SHORT_TARGET_MAX,
-  TARGET_TOLERANCE,
-  type TargetCharsMode,
+import type {
+  ActivityRecordLike,
+  Analysis,
+  AnalysisField,
+  Area,
+  ModelStepKey,
+  ParagraphRole,
+  PromptBundle,
+  TargetCharsMode,
+  ValidationIssue,
 } from "./types.js";
-import { STAGE_CHECK_TEXTS, type ValidationIssue } from "./validation.js";
-
-export interface PromptBundle {
-  system: string;
-  user: string;
-  responseSchema: Record<string, unknown>;
-  maxOutputTokens: number;
-}
+import { STAGE_CHECK_TEXTS } from "./validation.js";
 
 export interface AnalyzePromptInput {
   record: ActivityRecordLike;

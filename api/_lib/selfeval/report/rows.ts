@@ -7,7 +7,7 @@ import type {
   RecordStatus,
   ReportLink,
   ReportRecord,
-} from "./inputs.js";
+} from "./types.js";
 
 export interface ActivityRow {
   id: string;

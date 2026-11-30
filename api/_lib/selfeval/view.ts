@@ -9,16 +9,10 @@ import {
 } from "../../../shared/selfeval/session.js";
 import type { QuotaSnapshot } from "../serviceAccess.js";
 import { tenantReasonExtra } from "../tenantUsage.js";
+import { MAX_REGENERATIONS } from "./constants.js";
 import { normalizeSections, type SourceTypeOf } from "./evidence.js";
 import { sourceTypeOfRecord } from "./evidenceSources.js";
 import { bannerSummary } from "./growth.js";
-import type {
-  ReportRow,
-  SessionActivityRow,
-  SessionListRow,
-  SessionRow,
-  StudentProfileRow,
-} from "./rows.js";
 import {
   currentAcademicYear,
   isGrowthStale,
@@ -27,13 +21,17 @@ import {
   routeForStep,
 } from "./session.js";
 import { careerOf } from "./steps/shared.js";
-import {
-  type ActivityRecordLike,
-  type GrowthSnapshot,
-  type HighGrade,
-  MAX_REGENERATIONS,
-  type ReportType,
-  type StepTerminal,
+import type {
+  ActivityRecordLike,
+  GrowthSnapshot,
+  HighGrade,
+  ReportRow,
+  ReportType,
+  SessionActivityRow,
+  SessionListRow,
+  SessionRow,
+  StepTerminal,
+  StudentProfileRow,
 } from "./types.js";
 
 // ---------------------------------------------------------------------------

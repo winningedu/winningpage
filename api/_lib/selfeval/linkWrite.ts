@@ -1,16 +1,16 @@
 // 본문 생성과 검증에서 쓰는 기록 연계 규칙(명세 No.181~195). 순수 함수만 둔다.
 
+import { LINK_TYPE_LABELS, LINK_TYPES } from "./constants.js";
 import { buildLinkGraph } from "./linkGraph.js";
 import { extractKeywords, extractNumbers } from "./text.js";
-import {
-  type ActivityRecordLike,
-  LINK_TYPE_LABELS,
-  LINK_TYPES,
-  type LinkCheck,
-  type LinkStrength,
-  type LinkType,
-  type RecordLink,
-  type Sentence,
+import type {
+  ActivityRecordLike,
+  LinkCheck,
+  LinkStrength,
+  LinkType,
+  RecordLink,
+  Sentence,
+  SupportLinkState,
 } from "./types.js";
 
 /** selfeval_record_links 한 줄(지운 연결 포함). 유형은 DB 값 그대로라 문자열이다. */
@@ -25,21 +25,6 @@ export interface LinkInfo {
   note: string | null;
   quoteFrom: string | null;
   quoteTo: string | null;
-}
-
-export interface SupportLinkState {
-  id: string;
-  /** link 는 연계 문장을 쓰고, contribute 는 기여 항목으로만 쓴다. */
-  mode: "link" | "contribute";
-  reason: "linked" | "implicit_unconfirmed" | "no_link";
-  hop: number | null;
-  typeLabel: string | null;
-  strength: LinkStrength | null;
-  confirmed: boolean;
-  /** 연계 선에 적힌 양쪽 인용. */
-  quotes: string[];
-  /** 앞 기록에서 뽑은 구체물 낱말. contribute 면 빈 배열. */
-  carried: string[];
 }
 
 export interface LinkTarget {

@@ -5,7 +5,7 @@
 
 import { extractNumbers } from "../text.js";
 import type { StepIssue } from "../types.js";
-import type { ComposeNeed } from "./needs.js";
+import type { ComposeNeed } from "./types.js";
 
 export type ComposeVerdict =
   | { ok: true; texts: Record<string, string> }

@@ -7,8 +7,7 @@ import { isSchoolmentorSite } from "../../site.js";
 import type { TenantDenyReason } from "../../tenantUsage.js";
 import { hasSelfevalAccess, readSelfevalQuota } from "../access.js";
 import { consumeCredit, type Db, reverseCredit } from "../db.js";
-import type { SessionRow } from "../rows.js";
-import type { Outcome } from "../runModelStep.js";
+import type { Outcome, SessionRow } from "../types.js";
 
 type ChargeRow = Pick<SessionRow, "id" | "ledger_id" | "ledger_reversed_at">;
 

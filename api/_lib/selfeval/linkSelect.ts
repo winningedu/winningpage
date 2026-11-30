@@ -1,5 +1,6 @@
 // 연계 기반 자동 선택과 후보 표시 값(명세 No.32, 144, 179, 195, 196). 순수 모듈이다.
 
+import { FIT_AUTO_SELECT_THRESHOLD, LINK_TYPE_LABELS } from "./constants.js";
 import {
   buildLinkGraph,
   filledKeys,
@@ -9,13 +10,7 @@ import {
   newKeys,
 } from "./linkGraph.js";
 import { autoSelect, isSameSubject } from "./pick.js";
-import {
-  type AnalysisField,
-  type CandidateRow,
-  FIT_AUTO_SELECT_THRESHOLD,
-  LINK_TYPE_LABELS,
-  type RecordLink,
-} from "./types.js";
+import type { AnalysisField, CandidateRow, RecordLink } from "./types.js";
 
 export interface LinkingInput {
   /** 저장된 연계. 연계 확인이 안 됐거나 실패했으면 null. */

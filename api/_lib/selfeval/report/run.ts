@@ -4,28 +4,12 @@
 // 동시 요청은 claimed_at 을 조건으로 한 선점(claim)으로 막고, 선점하지 못하면 모델을 부르지 않는다.
 
 import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
-import type {
-  ReportPayload,
-  ReportTagMap,
-  ReportViewStatus,
-} from "../../../../src/lib/selfeval/reportTypes.js";
 import type { callStructured } from "../../ai/gemini.js";
 import type { AiTrace } from "../../ai/telemetry/trace.js";
-import { STEP_BUDGET_MS } from "../types.js";
+import { STEP_BUDGET_MS, type StoredReport } from "../types.js";
 import { buildReport } from "./build.js";
 import { composeTexts } from "./compose.js";
-import type { BuildInput } from "./inputs.js";
-
-export interface StoredReport {
-  sessionId: string;
-  finalRevision: number;
-  /** 만들지 못한 리포트(failed)는 null. */
-  payload: ReportPayload | null;
-  tagMap: ReportTagMap;
-  status: ReportViewStatus;
-  attempts: number;
-  builtAt: string;
-}
+import type { BuildInput } from "./types.js";
 
 export interface ReportStore {
   read(): Promise<StoredReport | null>;

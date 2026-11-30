@@ -8,13 +8,14 @@ import {
   type LinkPromptInput,
   validateLinkResponse,
 } from "../linkPrompt.js";
-import type { SessionRow } from "../rows.js";
-import {
-  type ModelStepDeps,
-  type Outcome,
-  runModelStep,
-} from "../runModelStep.js";
-import type { CandidateRow, RecordLink } from "../types.js";
+import { runModelStep } from "../runModelStep.js";
+import type {
+  CandidateRow,
+  ModelStepDeps,
+  Outcome,
+  RecordLink,
+  SessionRow,
+} from "../types.js";
 
 export interface LinkStepResult {
   links: RecordLink[];

@@ -19,12 +19,12 @@ import {
   TOPIC_GENERATION_DEFAULTS,
   TOPIC_RECOMMENDATION_SCHEMA,
 } from "../performance/prompts.js";
+import { ANALYSIS_FIELDS } from "../selfeval/constants.js";
 import {
   buildAnalyzePrompt,
   buildVerifyPrompt,
   buildWritePrompt,
 } from "../selfeval/prompts.js";
-import { ANALYSIS_FIELDS } from "../selfeval/types.js";
 import { generateWithRetry } from "./gemini.js";
 
 type Body = Record<string, unknown> & {

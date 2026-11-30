@@ -23,7 +23,7 @@ vi.mock("../db.js", () => ({
   reverseCredit: mocks.reverseCredit,
 }));
 
-import type { SessionRow } from "../rows.js";
+import type { SessionRow } from "../types.js";
 import {
   chargeAfterSuccess,
   checkChargeGate,

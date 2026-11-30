@@ -5,11 +5,12 @@
 
 import type { callStructured } from "../../ai/gemini.js";
 import type { AiTrace } from "../../ai/telemetry/trace.js";
-import { buildRetryNotes, type PromptBundle } from "../prompts.js";
-import { MAX_MODEL_ATTEMPTS_PER_STEP } from "../types.js";
+import { MAX_MODEL_ATTEMPTS_PER_STEP } from "../constants.js";
+import { buildRetryNotes } from "../prompts.js";
+import type { PromptBundle } from "../types.js";
 import { parseModelJson } from "../validation.js";
 import { MAX_TEXT_CHARS, validateCompose } from "./factCheck.js";
-import type { ComposeNeed } from "./needs.js";
+import type { ComposeNeed } from "./types.js";
 
 export type ComposeOutcome =
   | { kind: "ok"; texts: Record<string, string>; attempts: number }

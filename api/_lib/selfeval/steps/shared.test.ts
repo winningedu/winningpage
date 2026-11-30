@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ZodError } from "zod";
-import type { SessionRow } from "../rows.js";
+import type { SessionRow } from "../types.js";
 import type { SessionActivityWithRecord } from "../view.js";
 import {
   activeGrowth,

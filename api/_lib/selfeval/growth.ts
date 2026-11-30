@@ -2,17 +2,16 @@
 // growth_reports 행과 growth_plan_items 행을 세션에 고정할 스냅샷으로 줄이고,
 // 활동 영역과 맞는 계획 항목, 방향 불일치 여부, 배너 요약을 결정론으로 만든다.
 
+import { AREA_LABELS, GROWTH_STAGE_LABELS } from "./constants.js";
 import { extractKeywords } from "./text.js";
-import {
-  AREA_LABELS,
-  type Area,
-  type Axis,
-  GROWTH_STAGE_LABELS,
-  type GrowthPlanItemRef,
-  type GrowthSnapshot,
-  type GrowthStage,
-  type GrowthWeakAxis,
-  type HighGrade,
+import type {
+  Area,
+  Axis,
+  GrowthPlanItemRef,
+  GrowthSnapshot,
+  GrowthStage,
+  GrowthWeakAxis,
+  HighGrade,
 } from "./types.js";
 
 export interface GrowthReportRowLike {

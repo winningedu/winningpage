@@ -2,12 +2,16 @@ import { useId } from "react";
 import GradeLockNote from "@/components/enrollment/GradeLockNote";
 import { useGradeLock } from "@/components/enrollment/useGradeLock";
 import { Input } from "@/components/ui/input";
-import {
-  AREA_LABELS,
-  type Area,
-  type EntryResponse,
-  type TargetCharsMode,
+import { AREA_LABELS } from "@/lib/selfeval/constants";
+import type {
+  Area,
+  EntryResponse,
+  TargetCharsMode,
 } from "@/lib/selfeval/types";
+import type {
+  BasicsErrors,
+  BasicsForm as BasicsFormState,
+} from "../../../lib/selfeval/types";
 import GrowthDirectionBanner from "../GrowthDirectionBanner";
 import {
   CARD_BOX,
@@ -19,8 +23,6 @@ import {
   TEXTAREA,
 } from "./BasicsFields";
 import {
-  type BasicsErrors,
-  type BasicsForm as BasicsFormState,
   GRADE_OPTIONS,
   MAX_UNIVERSITIES,
   SEMESTER_OPTIONS,

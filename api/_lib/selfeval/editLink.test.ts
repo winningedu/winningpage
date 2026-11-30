@@ -6,8 +6,11 @@ import {
   relinkEdited,
   repickEvidence,
 } from "./editLink.js";
-import type { EvidenceSources } from "./evidence.js";
-import type { GenerationSections, SentenceEvidence } from "./types.js";
+import type {
+  EvidenceSources,
+  GenerationSections,
+  SentenceEvidence,
+} from "./types.js";
 
 const evOf = (item: SentenceEvidence["item"]): SentenceEvidence[] => [
   { sourceType: "P", refId: "a1", item, weight: "main" },

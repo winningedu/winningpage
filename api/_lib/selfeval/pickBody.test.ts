@@ -7,11 +7,11 @@ import {
   STEP_AFTER_PICK,
   selectionRows,
 } from "./pickBody.js";
-import type { SessionRow } from "./rows.js";
 import type {
   ActivityRecordLike,
   CandidateRow,
   GrowthSnapshot,
+  SessionRow,
 } from "./types.js";
 
 function session(over: Partial<SessionRow> = {}): SessionRow {

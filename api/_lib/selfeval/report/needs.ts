@@ -5,36 +5,15 @@ import type {
   ReportCh03,
   ReportCh04,
 } from "../../../../src/lib/selfeval/reportTypes.js";
-import type { ReadBody } from "./body.js";
-import type { Ch02Result } from "./ch02.js";
 import type { NextStepCandidate } from "./ch05.js";
 import { circled } from "./copy.js";
-import type { BuildInput, ReportRecord } from "./inputs.js";
-
-export type NeedKind =
-  | "summary"
-  | "reason"
-  | "relation"
-  | "memo"
-  | "memoReason"
-  | "memoRate"
-  | "next";
-
-export interface ComposeNeed {
-  id: string;
-  kind: NeedKind;
-  /** 모델에게 보이는 지시 한 줄. */
-  instruction: string;
-  /** 대조 기준이 되는 원문. 숫자와 인용은 이 안에 있어야 한다. */
-  sources: string[];
-  allowedTags: string[];
-  /** 문장 번호(①)로 가리킬 수 있는 번호. */
-  allowedNumbers: number[];
-  /** 직접 인용 상한(글자). 기록 인용 30자, 관계 설명 인용 15자. */
-  maxQuote: number;
-  requiredTag?: string;
-}
-
+import type {
+  BuildInput,
+  Ch02Result,
+  ComposeNeed,
+  ReadBody,
+  ReportRecord,
+} from "./types.js";
 export const RECORD_QUOTE_MAX = 30;
 /** 한 번의 호출로 요약을 부탁하는 기록 수 상한. 넘는 기록은 요약 줄 없이 그린다. */
 export const MAX_SUMMARY_NEEDS = 20;

@@ -1,7 +1,7 @@
 import { CARD } from "@/components/growth/start/cardStyles";
 import { siteWording } from "@/config/wording";
 import type { HighGrade, SourceCounts } from "@/lib/selfeval/types";
-import type { CandidateFilter } from "./activitiesLogic";
+import type { CandidateFilter } from "../../../lib/selfeval/types";
 
 // "불러온 곳" 카드(시안 14, 20, 명세 No.26, 27). 출처 칩은 개수를 보여 주고 누르면 그 출처만 거른다.
 // 학년도, 학년, 학기, 과목 필터는 후보 20건 안에서 클라이언트가 거른다.

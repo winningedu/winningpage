@@ -1,6 +1,7 @@
 // 학생의 연계 편집 규칙(명세 No.180, 185, 186, 194). 순수 모듈이다. 저장은 호출부가 한다.
 
-import { LINK_TYPES, type LinkType, type RecordLink } from "./types.js";
+import { LINK_TYPES } from "./constants.js";
+import type { LinkType, RecordLink } from "./types.js";
 
 interface Found {
   ok: true;

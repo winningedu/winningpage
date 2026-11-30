@@ -4,10 +4,14 @@
 
 import type { completePlanItemFromProgram } from "../../growth/plan/complete.js";
 import { type Db, finalizeSession, updateSession } from "../db.js";
-import type { ReportRow, SessionRow } from "../rows.js";
-import type { SimpleOutcome } from "../runModelStep.js";
 import { guardStep } from "../session.js";
-import type { PromotedRecord, VerificationSections } from "../types.js";
+import type {
+  PromotedRecord,
+  ReportRow,
+  SessionRow,
+  SimpleOutcome,
+  VerificationSections,
+} from "../types.js";
 import { detailBody } from "../view.js";
 import { isRecord } from "./shared.js";
 

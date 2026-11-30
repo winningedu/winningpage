@@ -5,8 +5,6 @@ import AppModal from "@/components/goal/AppModal";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import BasicsForm from "@/components/selfeval/basics/BasicsForm";
 import {
-  type BasicsErrors,
-  type BasicsForm as BasicsFormState,
   buildCreateInput,
   buildProfilePayload,
   classifySubmitError,
@@ -39,7 +37,12 @@ import {
   updateSession,
 } from "@/lib/selfeval/api";
 import { selfevalSessionQuery } from "@/lib/selfeval/queries";
-import type { EntryResponse, SessionView } from "@/lib/selfeval/types";
+import type {
+  BasicsErrors,
+  BasicsForm as BasicsFormState,
+  EntryResponse,
+  SessionView,
+} from "@/lib/selfeval/types";
 import { tenantBlockMessage } from "@/lib/tenantBlock";
 
 type Entry = EntryResponse["entry"];

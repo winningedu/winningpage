@@ -6,7 +6,6 @@ import { CARD } from "@/components/growth/start/cardStyles";
 import {
   academicYearOf,
   bannerFromSnapshot,
-  type CandidateFilter,
   deriveRoles,
   filterCandidates,
   initialSelection,
@@ -48,6 +47,7 @@ import {
   selfevalSessionQuery,
 } from "@/lib/selfeval/queries";
 import type {
+  CandidateFilter,
   HighGrade,
   LinkType,
   ManualInput,

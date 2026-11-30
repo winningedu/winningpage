@@ -2,10 +2,9 @@
 // 선점, 모델 루프(요청 안 재요청 1회), 종료, 종결을 한곳에 둔다. 성장설계
 // api/_lib/growth/report/runStep.ts 와 advance.ts 를 같은 모양으로 옮긴 것이다.
 // HTTP 를 모르고, 결과는 Outcome 으로 돌려준다. 응답 매핑은 outcomeToHttp 가 맡는다.
-
-import type { callStructured } from "../ai/gemini.js";
 import { type AiTrace, createAiTrace } from "../ai/telemetry/trace.js";
-import { type TenantDenyReason, tenantReasonExtra } from "../tenantUsage.js";
+import { tenantReasonExtra } from "../tenantUsage.js";
+import { MAX_MODEL_ATTEMPTS_PER_STEP } from "./constants.js";
 import type { Db } from "./db.js";
 import {
   claimStep,
@@ -13,83 +12,20 @@ import {
   reverseCredit,
   terminateSession,
 } from "./db.js";
-import type { PromptBundle } from "./prompts.js";
 import { buildRetryNotes } from "./prompts.js";
-import type { SessionRow } from "./rows.js";
 import {
   CLAIM_STALE_SECONDS,
-  MAX_MODEL_ATTEMPTS_PER_STEP,
+  type ModelStepDeps,
   type ModelStepKey,
+  type Outcome,
+  type SessionRow,
   STEP_BUDGET_MS,
+  type StepSpec,
+  type ValidationIssue,
 } from "./types.js";
-import { parseModelJson, type ValidationIssue } from "./validation.js";
+import { parseModelJson } from "./validation.js";
 
 export type StepFailureKind = "validation" | "upstream" | "timeout" | "fatal";
-
-export type Outcome<T> =
-  | {
-      kind: "ok";
-      result: T;
-      /** 이 단계의 모델 호출 누계(선점 때까지의 시도 포함). */
-      attempts: number;
-      softIssues: ValidationIssue[];
-    }
-  | { kind: "locked" }
-  | { kind: "running" }
-  | { kind: "order"; currentStep: number }
-  | { kind: "superseded" }
-  | { kind: "exhausted"; terminal: boolean }
-  | {
-      kind: "failure";
-      failure: StepFailureKind;
-      issues: ValidationIssue[];
-      attempts: number;
-      /** 시도 상한 때문에 세션이 종결(archived)됐는가. */
-      terminal: boolean;
-      /** 이 실패 때문에 차감을 되돌렸는가(검증 단계만 쓴다). */
-      reversed?: boolean;
-    }
-  | { kind: "no_entitlement"; tenantReason?: TenantDenyReason }
-  | { kind: "quota_exhausted"; tenantReason?: TenantDenyReason }
-  | { kind: "regenerate_exhausted" }
-  | {
-      kind: "rejected";
-      status: number;
-      code: string;
-      message: string;
-      extra?: Record<string, unknown>;
-    };
-
-export interface ModelStepDeps {
-  callStructured: typeof callStructured;
-  now: () => string;
-  /** 이 요청이 시작된 시각(Date.now). 단계 예산 계산에 쓴다. */
-  startedAt: number;
-}
-
-export interface StepSpec<T> {
-  /** 재요청 메모를 받아 프롬프트를 만든다. 첫 시도는 빈 배열이다. */
-  build(retryNotes: string[]): PromptBundle;
-  /** soft 사유만 있는 성공은 softIssues 로 알려 첫 시도에만 재요청하게 한다. */
-  validate(value: unknown):
-    | {
-        ok: true;
-        patch: Record<string, unknown>;
-        result: T;
-        softIssues?: ValidationIssue[];
-      }
-    | { ok: false; issues: ValidationIssue[] };
-  /** validate 의 patch 에 덧붙이는 patch(예: regenerate_increment). */
-  patchOnSuccess?: Record<string, unknown>;
-  /** true 면 시도 상한에 닿아도 세션을 종결하지 않는다(연계 판정, 명세 No.196). */
-  keepSession?: boolean;
-  /**
-   * 단계를 ok 로 닫기 전에 결과를 저장한다(연계 저장 등). 던지면 단계는 실패로 닫혀 다시 시도할 수 있다.
-   * 돌려준 값이 단계 결과가 된다.
-   */
-  beforeClose?(result: T): Promise<T>;
-}
-
 type Success<T> = Extract<ReturnType<StepSpec<T>["validate"]>, { ok: true }>;
 
 type LoopResult<T> =
@@ -111,11 +47,6 @@ export interface HttpMapping {
   message: string;
   extra: Record<string, unknown>;
 }
-
-/** 모델을 부르지 않는 단계 조작(분석 저장, 편집 저장 등)의 결과. */
-export type SimpleOutcome<T> =
-  | { kind: "done"; result: T }
-  | Extract<Outcome<never>, { kind: "order" | "rejected" }>;
 
 /** 요청 안에서 모델을 부르는 최대 횟수. 첫 시도와 재요청 1회(명세 No.81). */
 const MAX_TRIES_PER_REQUEST = 2;

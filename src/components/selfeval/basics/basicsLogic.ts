@@ -1,51 +1,19 @@
 import type { ApiResult } from "@/lib/growth/apiResult";
+import { DEFAULT_TARGET_CHARS } from "@/lib/selfeval/constants";
 import type {
-  Area,
+  BasicsErrors,
+  BasicsForm,
   EntryResponse,
   HighGrade,
   SessionInput,
   SessionView,
-  TargetCharsMode,
 } from "@/lib/selfeval/types";
-import { DEFAULT_TARGET_CHARS } from "@/lib/selfeval/types";
 import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
 
 // 기본 입력 화면 순수 로직(명세 No.20~25, 68, 72, 74). 폼 상태는 입력 칸 그대로의 문자열이고,
 // 검증을 통과한 뒤에만 buildCreateInput 으로 서버 바디 모양으로 바꾼다.
 
 type Entry = EntryResponse["entry"];
-
-export interface BasicsForm {
-  academicYear: string;
-  gradeLabel: HighGrade | "";
-  semester: "1" | "2" | "";
-  area: Area;
-  subject: string;
-  activityName: string;
-  schoolPrompt: string;
-  teacherNote: string;
-  targetChars: string;
-  targetCharsMode: TargetCharsMode;
-  career: string;
-  department: string;
-  universities: string[];
-  growthApplied: boolean;
-  planItemId: string | null;
-}
-
-export type BasicsErrors = Partial<
-  Record<
-    | "academicYear"
-    | "gradeLabel"
-    | "semester"
-    | "subject"
-    | "activityName"
-    | "schoolPrompt"
-    | "targetChars"
-    | "universities",
-    string
-  >
->;
 
 /** 학생 공용 프로필(student_profiles)에 올릴 값. 다음 진입 때 이 값이 초기값이 된다. */
 export interface ProfilePayload {

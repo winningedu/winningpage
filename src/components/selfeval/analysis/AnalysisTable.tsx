@@ -1,6 +1,6 @@
 import { useState } from "react";
+import { ANALYSIS_FIELD_LABELS } from "@/lib/selfeval/constants";
 import {
-  ANALYSIS_FIELD_LABELS,
   ANALYSIS_FIELDS,
   type Analysis,
   type AnalysisField,

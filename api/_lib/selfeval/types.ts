@@ -7,6 +7,7 @@
 // 4 생성 성공 / 5 검증 완료 / 6 최종 저장. 모델 호출 단계는 analyze, write, verify 셋이다.
 
 import type { z } from "zod";
+import type { HIGH_GRADES } from "../../../shared/selfeval/contract.js";
 import type {
   charCountSchema,
   evidenceSchema,
@@ -16,9 +17,231 @@ import type {
   sentenceSchema,
   verificationSectionsSchema,
 } from "../../../shared/selfeval/sections.js";
-import type { Axis, HighGrade } from "../growth/types.js";
+import type {
+  ReportPayload,
+  ReportTagMap,
+  ReportViewStatus,
+} from "../../../src/lib/selfeval/reportTypes.js";
+import type { callStructured } from "../ai/gemini.js";
+import type { TenantDenyReason } from "../tenantUsage.js";
+import type { ANALYSIS_FIELDS, LINK_TYPES } from "./constants.js";
+import type { StepFailureKind } from "./runModelStep.js";
 
-export type { Axis, HighGrade };
+// ---------------------------------------------------------------------------
+// 모델이 제안한 근거를 서버가 거른다(명세 No.145, 48, 199, 80, 200, 5, 161)
+// ---------------------------------------------------------------------------
+
+/** 학생이 확인했고 포함으로 둔 수기 메모(명세 No.161). */
+export interface MemoEvidenceSource {
+  id: string;
+  text: string;
+  /** 소속 기록 id. 정하지 못했으면 null(명세 No.188). */
+  belongsTo: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// 모델이 제안한 근거를 서버가 거른다(명세 No.145, 48, 199, 80, 200, 5, 161)
+// ---------------------------------------------------------------------------
+
+/** 이번 세션에서 근거가 될 수 있는 기록 하나. P, D, A 구분은 sourceTypeOfRecord 가 정한다. */
+export interface RecordEvidenceSource {
+  id: string;
+  sourceType: "P" | "D" | "A";
+  /** record_status 가 completed 인 기록만 근거가 된다(명세 No.200). */
+  completed: boolean;
+  /** 값이 있는 항목의 글. 비운 항목은 넣지 않는다. */
+  itemTexts: Partial<Record<AnalysisField, string>>;
+}
+
+export type ValidationIssue = StepIssue;
+
+/** 모델을 부르지 않는 단계 조작(분석 저장, 편집 저장 등)의 결과. */
+export type SimpleOutcome<T> =
+  | { kind: "done"; result: T }
+  | Extract<Outcome<never>, { kind: "order" | "rejected" }>;
+
+export interface StepSpec<T> {
+  /** 재요청 메모를 받아 프롬프트를 만든다. 첫 시도는 빈 배열이다. */
+  build(retryNotes: string[]): PromptBundle;
+  /** soft 사유만 있는 성공은 softIssues 로 알려 첫 시도에만 재요청하게 한다. */
+  validate(value: unknown):
+    | {
+        ok: true;
+        patch: Record<string, unknown>;
+        result: T;
+        softIssues?: ValidationIssue[];
+      }
+    | { ok: false; issues: ValidationIssue[] };
+  /** validate 의 patch 에 덧붙이는 patch(예: regenerate_increment). */
+  patchOnSuccess?: Record<string, unknown>;
+  /** true 면 시도 상한에 닿아도 세션을 종결하지 않는다(연계 판정, 명세 No.196). */
+  keepSession?: boolean;
+  /**
+   * 단계를 ok 로 닫기 전에 결과를 저장한다(연계 저장 등). 던지면 단계는 실패로 닫혀 다시 시도할 수 있다.
+   * 돌려준 값이 단계 결과가 된다.
+   */
+  beforeClose?(result: T): Promise<T>;
+}
+
+export interface ModelStepDeps {
+  callStructured: typeof callStructured;
+  now: () => string;
+  /** 이 요청이 시작된 시각(Date.now). 단계 예산 계산에 쓴다. */
+  startedAt: number;
+}
+
+export type Outcome<T> =
+  | {
+      kind: "ok";
+      result: T;
+      /** 이 단계의 모델 호출 누계(선점 때까지의 시도 포함). */
+      attempts: number;
+      softIssues: ValidationIssue[];
+    }
+  | { kind: "locked" }
+  | { kind: "running" }
+  | { kind: "order"; currentStep: number }
+  | { kind: "superseded" }
+  | { kind: "exhausted"; terminal: boolean }
+  | {
+      kind: "failure";
+      failure: StepFailureKind;
+      issues: ValidationIssue[];
+      attempts: number;
+      /** 시도 상한 때문에 세션이 종결(archived)됐는가. */
+      terminal: boolean;
+      /** 이 실패 때문에 차감을 되돌렸는가(검증 단계만 쓴다). */
+      reversed?: boolean;
+    }
+  | { kind: "no_entitlement"; tenantReason?: TenantDenyReason }
+  | { kind: "quota_exhausted"; tenantReason?: TenantDenyReason }
+  | { kind: "regenerate_exhausted" }
+  | {
+      kind: "rejected";
+      status: number;
+      code: string;
+      message: string;
+      extra?: Record<string, unknown>;
+    };
+
+export interface StudentProfileRow {
+  grade: string | null;
+  semester: number | null;
+  career: string | null;
+  department: string | null;
+  universities: string[];
+}
+
+export interface ReportRow {
+  id: string;
+  session_id: string;
+  report_type: ReportType;
+  revision: number;
+  sections: unknown;
+  char_count: unknown;
+  score: number | null;
+  mandatory_fixes: unknown;
+  created_at: string;
+}
+
+export interface SessionActivityRow {
+  activity_record_id: string;
+  role: "core" | "support";
+  fit_score: number | null;
+  fit_reasons: unknown;
+  analysis: unknown;
+  analysis_source: "model" | "student" | null;
+}
+
+/** 목록용. 큰 jsonb(growth_snapshot, career, school_prompt 등)를 읽지 않는다. */
+export type SessionListRow = Pick<
+  SessionRow,
+  | "id"
+  | "status"
+  | "current_step"
+  | "academic_year"
+  | "semester"
+  | "area"
+  | "subject"
+  | "activity_name"
+  | "step_state"
+  | "last_activity_at"
+  | "completed_at"
+>;
+
+export interface SessionRow {
+  id: string;
+  profile_id: string;
+  status: "draft" | "in_progress" | "completed" | "archived";
+  current_step: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  academic_year: number | null;
+  grade_label: "고1" | "고2" | "고3" | null;
+  semester: 1 | 2 | null;
+  area: "subject" | "autonomy" | "club" | "career" | null;
+  subject: string | null;
+  activity_name: string | null;
+  school_prompt: string | null;
+  teacher_note: string | null;
+  target_chars: number | null;
+  target_chars_mode: "with_space" | "without_space";
+  career: CareerInfo | Record<string, never>;
+  growth_report_id: string | null;
+  growth_applied: boolean;
+  growth_snapshot: GrowthSnapshot | null;
+  plan_item_id: string | null;
+  reply_pending: ReplyPending | null;
+  regenerate_count: number;
+  step_state: unknown;
+  ledger_id: string | null;
+  ledger_reversed_at: string | null;
+  last_activity_at: string;
+  completed_at: string | null;
+  created_at: string;
+}
+
+export interface StoredReport {
+  sessionId: string;
+  finalRevision: number;
+  /** 만들지 못한 리포트(failed)는 null. */
+  payload: ReportPayload | null;
+  tagMap: ReportTagMap;
+  status: ReportViewStatus;
+  attempts: number;
+  builtAt: string;
+}
+
+export interface PromptBundle {
+  system: string;
+  user: string;
+  responseSchema: Record<string, unknown>;
+  maxOutputTokens: number;
+}
+
+export interface SupportLinkState {
+  id: string;
+  /** link 는 연계 문장을 쓰고, contribute 는 기여 항목으로만 쓴다. */
+  mode: "link" | "contribute";
+  reason: "linked" | "implicit_unconfirmed" | "no_link";
+  hop: number | null;
+  typeLabel: string | null;
+  strength: LinkStrength | null;
+  confirmed: boolean;
+  /** 연계 선에 적힌 양쪽 인용. */
+  quotes: string[];
+  /** 앞 기록에서 뽑은 구체물 낱말. contribute 면 빈 배열. */
+  carried: string[];
+}
+
+export interface EvidenceSources {
+  records: RecordEvidenceSource[];
+  memos: MemoEvidenceSource[];
+}
+
+/** 고등학교 학년 라벨. 값은 shared/selfeval/contract.ts 의 HIGH_GRADES 다. */
+export type HighGrade = (typeof HIGH_GRADES)[number];
+
+/** 성장설계 역량 축. */
+export type Axis = "A" | "B" | "C" | "D" | "E";
 
 // ---------------------------------------------------------------------------
 // 세션
@@ -315,104 +538,12 @@ export type PromotedRecord = {
   numbers: string[];
   sources: string[];
 };
-
-export const AREA_LABELS: Record<Area, string> = {
-  subject: "교과",
-  autonomy: "자율",
-  club: "동아리",
-  career: "진로",
-};
-
-export const MODEL_STEP_KEYS: readonly ModelStepKey[] = [
-  "link",
-  "analyze",
-  "write",
-  "verify",
-];
-
-export const GROWTH_STAGE_LABELS: Record<GrowthStage, string> = {
-  seed: "씨앗",
-  flower: "개화",
-  bloom: "만개",
-};
-
 // ---------------------------------------------------------------------------
 // 활동 기록 연계(명세 No.174~196)
 // ---------------------------------------------------------------------------
-
-export const LINK_TYPES = [
-  "inherit",
-  "deepen",
-  "borrow_method",
-  "complement",
-  "background",
-  "area_extend",
-  "grade_continue",
-] as const;
-
-export const LINK_TYPE_LABELS: Record<LinkType, string> = {
-  inherit: "이어받음",
-  deepen: "같은 질문 심화",
-  borrow_method: "방법 빌림",
-  complement: "관점 보완",
-  background: "배경 개념",
-  area_extend: "영역 확장",
-  grade_continue: "학년 이어짐",
-};
-
-/** 창체 영역 자기평가에서 교과 기록이 쓸 수 있는 유형(명세 No.187). */
-export const CREATIVE_SUBJECT_LINK_TYPES: readonly LinkType[] = [
-  "borrow_method",
-  "background",
-  "area_extend",
-];
-
 // ---------------------------------------------------------------------------
 // 11항목 분석(명세 No.37~43)
 // ---------------------------------------------------------------------------
-
-export const ANALYSIS_FIELDS = [
-  "motive",
-  "concept",
-  "action",
-  "method",
-  "result",
-  "role",
-  "collaboration",
-  "learning",
-  "career",
-  "limitation",
-  "next",
-] as const;
-
-/**
- * 본문 생성 입력과 문장 근거로 쓸 수 있는 항목. 다음 단계(next)는 분석에 저장해 두었다가
- * 리포트의 다음 단계 제안에만 쓰므로 본문에는 쓰지 않는다(명세 No.37).
- */
-export const BODY_EVIDENCE_FIELDS: readonly AnalysisField[] =
-  ANALYSIS_FIELDS.filter((f) => f !== "next");
-
-export const ANALYSIS_FIELD_LABELS: Record<AnalysisField, string> = {
-  motive: "계기",
-  concept: "교과 개념",
-  action: "한 일",
-  method: "방법",
-  result: "결과와 근거",
-  role: "역할",
-  collaboration: "협업",
-  learning: "배운 점",
-  career: "진로 연결",
-  limitation: "한계",
-  next: "다음 단계",
-};
-
-export const PARAGRAPH_ROLE_LABELS: Record<ParagraphRole, string> = {
-  link: "연계 발전 지점",
-  process: "과정",
-  judgment: "판단",
-  wrap: "정리",
-};
-
 // ---------------------------------------------------------------------------
 // 상수
 // ---------------------------------------------------------------------------
@@ -423,20 +554,3 @@ export {
   SESSION_EXPIRY_DAYS,
   STEP_BUDGET_MS,
 } from "../../../shared/selfeval/contract.js";
-export const GROWTH_STALE_DAYS = 180;
-export const FIT_AUTO_SELECT_THRESHOLD = 40;
-export const CANDIDATE_LIMIT = 20;
-export const MAX_SELECTED_ACTIVITIES = 8;
-export const MIN_SELECTED_ACTIVITIES = 3;
-export const CHARS_PER_ACTIVITY = 70;
-/** 연계 판정 2차에 넣는 기록 수의 상한. 8건이면 쌍이 28개다(명세 No.184). */
-export const MAX_PAIR_RECORDS = 8;
-export const FALLBACK_SELECT_COUNT = 3;
-export const MAX_REGENERATIONS = 3;
-export const MAX_MODEL_ATTEMPTS_PER_STEP = 10;
-export const DEFAULT_TARGET_CHARS = 500;
-export const TARGET_TOLERANCE = 0.05;
-export const MIN_LENGTH_CHARS = 400;
-export const MIN_SENTENCES = 4;
-export const CLICHE_DENSITY_MAX = 2.0;
-export const SHORT_TARGET_MAX = 300;

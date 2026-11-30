@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ApiResult } from "@/lib/selfeval/api";
-import {
-  createStepFlow,
-  type FlowState,
-  initialFlowState,
-} from "./generationFlow";
+import { createStepFlow, initialFlowState } from "./generationFlow";
+import type { FlowState } from "./types";
 
 interface Options {
   /** false 면 아무것도 부르지 않는다(세션 상세를 읽은 뒤에야 호출 여부를 정할 수 있다). */

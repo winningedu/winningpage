@@ -3,23 +3,25 @@
 // 모델은 후보만 내고, 인정은 acceptLink 가 코드로 정한다.
 
 import {
+  AREA_LABELS,
+  CREATIVE_SUBJECT_LINK_TYPES,
+  LINK_TYPE_LABELS,
+  LINK_TYPES,
+  MAX_PAIR_RECORDS,
+} from "./constants.js";
+import {
   acceptLink,
   type LinkAreaContext,
   type LinkJudgment,
   submittedAtOf,
 } from "./link.js";
-import type { PromptBundle } from "./prompts.js";
-import {
-  type ActivityRecordLike,
-  AREA_LABELS,
-  type Area,
-  CREATIVE_SUBJECT_LINK_TYPES,
-  LINK_TYPE_LABELS,
-  LINK_TYPES,
-  MAX_PAIR_RECORDS,
-  type RecordLink,
+import type {
+  ActivityRecordLike,
+  Area,
+  PromptBundle,
+  RecordLink,
+  ValidationIssue,
 } from "./types.js";
-import type { ValidationIssue } from "./validation.js";
 
 export interface LinkPromptInput {
   core: ActivityRecordLike;

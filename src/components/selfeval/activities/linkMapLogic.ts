@@ -1,9 +1,9 @@
-import {
-  type CandidateRow,
-  LINK_TYPE_LABELS,
-  type LinkStrength,
-  type LinkType,
-  type RecordLink,
+import { LINK_TYPE_LABELS } from "@/lib/selfeval/constants";
+import type {
+  CandidateRow,
+  LinkStrength,
+  LinkType,
+  RecordLink,
 } from "@/lib/selfeval/types";
 
 interface MapEdge {

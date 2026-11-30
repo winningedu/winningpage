@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  type EvidenceSources,
   normalizeEvidence,
   normalizeSections,
   resolveSentenceEvidence,
 } from "./evidence.js";
+import type { EvidenceSources } from "./types.js";
 
 const typeOf = (id: string) => (id === "d1" ? "D" : id === "a1" ? "A" : null);
 

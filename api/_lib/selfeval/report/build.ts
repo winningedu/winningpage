@@ -11,8 +11,8 @@ import { buildCh02 } from "./ch02.js";
 import { buildCh03 } from "./ch03.js";
 import { buildCh04 } from "./ch04.js";
 import { buildCh05, findNextStepCandidates } from "./ch05.js";
-import type { BuildInput } from "./inputs.js";
-import { buildNeeds, type ComposeNeed } from "./needs.js";
+import { buildNeeds } from "./needs.js";
+import type { BuildInput, ComposeNeed } from "./types.js";
 
 export interface BuildResult {
   payload: ReportPayload;

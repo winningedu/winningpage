@@ -1,15 +1,17 @@
 // 활동 기록 연계 판정의 순수 규칙(명세 No.174~187). 모델은 후보만 내고, 인정 여부는 여기서 정한다.
 
-import { recordStatusOf, submittedAtOf } from "./rows.js";
-import { extractKeywords } from "./text.js";
 import {
-  type ActivityRecordLike,
   AREA_LABELS,
-  type Area,
   CREATIVE_SUBJECT_LINK_TYPES,
   LINK_TYPES,
-  type LinkStrength,
-  type LinkType,
+} from "./constants.js";
+import { recordStatusOf, submittedAtOf } from "./rows.js";
+import { extractKeywords } from "./text.js";
+import type {
+  ActivityRecordLike,
+  Area,
+  LinkStrength,
+  LinkType,
 } from "./types.js";
 
 export interface LinkAreaContext {

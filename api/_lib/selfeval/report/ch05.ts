@@ -8,10 +8,14 @@ import type {
   ReportNextStepKey,
   ReportTextCard,
 } from "../../../../src/lib/selfeval/reportTypes.js";
-import type { ReadBody } from "./body.js";
-import type { Ch02Result, RecordInfo } from "./ch02.js";
 import { completionText, NEXT_STEP_MAX } from "./copy.js";
-import type { BuildInput, StageSource } from "./inputs.js";
+import type {
+  BuildInput,
+  Ch02Result,
+  ReadBody,
+  RecordInfo,
+  StageSource,
+} from "./types.js";
 
 export interface NextStepCandidate {
   key: ReportNextStepKey;

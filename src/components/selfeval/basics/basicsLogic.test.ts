@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { EntryResponse } from "@/lib/selfeval/types";
+import type { BasicsForm } from "../../../lib/selfeval/types";
 import {
-  type BasicsForm,
   buildCreateInput,
   buildProfilePayload,
   classifySubmitError,

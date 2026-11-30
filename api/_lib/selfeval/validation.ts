@@ -2,14 +2,15 @@
 // 검증 사유는 hard 와 soft 로 나눈다. hard 는 재요청 뒤에도 실패면 단계 실패이고,
 // soft 는 재요청 사유로만 쓰고 두 번째에도 벗어나면 통과시킨다(분량 오차는 학생이 고칠 수 있다).
 
+import { ANALYSIS_FIELDS, TARGET_TOLERANCE } from "./constants.js";
 import {
   FORBIDDEN_PHRASES,
   SCHOOL_NAME_PATTERN,
   SCORE_RUBRIC,
   SENTENCE_STYLE,
 } from "./dictionaries.js";
-import { type EvidenceSources, resolveSentenceEvidence } from "./evidence.js";
-import type { LinkJudgment, SupportLinkState } from "./linkWrite.js";
+import { resolveSentenceEvidence } from "./evidence.js";
+import type { LinkJudgment } from "./linkWrite.js";
 import {
   containsUniversity,
   countByMode,
@@ -20,23 +21,20 @@ import {
   hasMarkdown,
   normalizeNominalEndings,
 } from "./text.js";
-import {
-  type ActivityRecordLike,
-  ANALYSIS_FIELDS,
-  type AnalysisField,
-  type CharCount,
-  type GenerationSections,
-  type Paragraph,
-  type ScoreCheck,
-  type ScoreItemKey,
-  type Sentence,
-  type StepIssue,
-  TARGET_TOLERANCE,
-  type TargetCharsMode,
+import type {
+  ActivityRecordLike,
+  AnalysisField,
+  CharCount,
+  EvidenceSources,
+  GenerationSections,
+  Paragraph,
+  ScoreCheck,
+  ScoreItemKey,
+  Sentence,
+  SupportLinkState,
+  TargetCharsMode,
+  ValidationIssue,
 } from "./types.js";
-
-export type ValidationIssue = StepIssue;
-
 export type ParseJsonResult =
   | { ok: true; value: unknown }
   | { ok: false; issue: ValidationIssue };

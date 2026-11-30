@@ -3,24 +3,22 @@
 // activity_records 의 새 컬럼(record_status, entry_kind, summary, reflection)은 ActivityRecordLike 에
 // 아직 없어서 RecordExtras 로 따로 받는다.
 
-import type {
-  EvidenceSources,
-  MemoEvidenceSource,
-  RecordEvidenceSource,
-} from "./evidence.js";
+import { BODY_EVIDENCE_FIELDS } from "./constants.js";
 import {
   type LinkInfo,
   neverLinkedIds,
-  type SupportLinkState,
   supportLinkStates,
 } from "./linkWrite.js";
 import { recordStatusOf } from "./rows.js";
-import {
-  type ActivityRecordLike,
-  type Analysis,
-  type AnalysisField,
-  BODY_EVIDENCE_FIELDS,
-  type RecordStatus,
+import type {
+  ActivityRecordLike,
+  Analysis,
+  AnalysisField,
+  EvidenceSources,
+  MemoEvidenceSource,
+  RecordEvidenceSource,
+  RecordStatus,
+  SupportLinkState,
 } from "./types.js";
 import type { SessionActivityWithRecord } from "./view.js";
 

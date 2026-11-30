@@ -2,12 +2,13 @@
 
 import { writtenReportSchema } from "../../../../shared/selfeval/write.js";
 import { type Db, updateSession } from "../db.js";
-import type { ReportRow, SessionRow } from "../rows.js";
 import type {
   ActivityRecordLike,
   Analysis,
   CareerInfo,
   GrowthSnapshot,
+  ReportRow,
+  SessionRow,
 } from "../types.js";
 import type { ReportView, SessionActivityWithRecord } from "../view.js";
 

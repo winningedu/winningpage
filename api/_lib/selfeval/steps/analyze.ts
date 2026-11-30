@@ -10,20 +10,18 @@ import {
   updateSessionActivityAnalysis,
 } from "../db.js";
 import { buildAnalyzePrompt } from "../prompts.js";
-import type { SessionRow } from "../rows.js";
-import {
-  type ModelStepDeps,
-  type Outcome,
-  runModelStep,
-  type SimpleOutcome,
-  type StepSpec,
-} from "../runModelStep.js";
+import { runModelStep } from "../runModelStep.js";
 import { guardStep } from "../session.js";
 import type {
   ActivityRecordLike,
   Analysis,
   AnalysisField,
   AnalysisSource,
+  ModelStepDeps,
+  Outcome,
+  SessionRow,
+  SimpleOutcome,
+  StepSpec,
 } from "../types.js";
 import { validateAnalyzeResponse } from "../validation.js";
 import { readAnalysis, splitActivities, touchSession } from "./shared.js";

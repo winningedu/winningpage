@@ -3,7 +3,7 @@
 
 import type { GrowthSnapshot } from "../types.js";
 import { dotDate } from "./date.js";
-import type { StageSource } from "./inputs.js";
+import type { StageSource } from "./types.js";
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);

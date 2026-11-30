@@ -5,11 +5,9 @@ import type {
   ReportCh01,
   ReportCover,
 } from "../../../../src/lib/selfeval/reportTypes.js";
-import type { ReadBody } from "./body.js";
-import type { Ch02Result } from "./ch02.js";
 import { subjectTitle } from "./copy.js";
 import { coverDate } from "./date.js";
-import type { BuildInput } from "./inputs.js";
+import type { BuildInput, Ch02Result, ReadBody } from "./types.js";
 
 export function buildCover(input: BuildInput): ReportCover {
   const { session } = input;

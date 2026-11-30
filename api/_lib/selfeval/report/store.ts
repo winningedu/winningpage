@@ -6,8 +6,8 @@
 import { reportPayloadSchema } from "../../../../shared/selfeval/report.js";
 import { must } from "../../db/must.js";
 import type { Db } from "../../growth/intake/collectDb.js";
-import { STEP_BUDGET_MS } from "../types.js";
-import type { ReportStore, StoredReport } from "./run.js";
+import { STEP_BUDGET_MS, type StoredReport } from "../types.js";
+import type { ReportStore } from "./run.js";
 
 interface ViewRow {
   session_id: string;

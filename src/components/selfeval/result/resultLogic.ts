@@ -1,16 +1,19 @@
 // 생성 결과 화면의 순수 로직(시안 36~42, 명세 No.46~52, 117~121). 화면은 이 결과만 그린다.
+
 import {
   ANALYSIS_FIELD_LABELS,
-  type AnalysisField,
   BODY_EVIDENCE_FIELDS,
-  type CharCount,
-  type EvidenceMemoView,
-  type EvidenceSourceType,
-  type GenerationSections,
-  type Sentence,
-  type SessionActivityView,
   TARGET_TOLERANCE,
-  type TargetCharsMode,
+} from "@/lib/selfeval/constants";
+import type {
+  AnalysisField,
+  CharCount,
+  EvidenceMemoView,
+  EvidenceSourceType,
+  GenerationSections,
+  Sentence,
+  SessionActivityView,
+  TargetCharsMode,
 } from "@/lib/selfeval/types";
 
 export interface CharChips {

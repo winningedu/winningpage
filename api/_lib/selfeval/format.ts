@@ -2,21 +2,19 @@
 // detail 은 시안 하단 형식 카드처럼 실제 수치를 넣은 한 문장으로 쓴다.
 
 import {
+  CLICHE_DENSITY_MAX,
+  MIN_LENGTH_CHARS,
+  MIN_SENTENCES,
+  TARGET_TOLERANCE,
+} from "./constants.js";
+import {
   clicheDensity,
   containsUniversity,
   countByMode,
   countSentences,
   findPlanExpressions,
 } from "./text.js";
-import {
-  CLICHE_DENSITY_MAX,
-  type FormatCheck,
-  MIN_LENGTH_CHARS,
-  MIN_SENTENCES,
-  type Sentence,
-  TARGET_TOLERANCE,
-  type TargetCharsMode,
-} from "./types.js";
+import type { FormatCheck, Sentence, TargetCharsMode } from "./types.js";
 
 export interface FormatInput {
   text: string;

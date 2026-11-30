@@ -13,7 +13,6 @@ import {
 import { entryResponseSchema } from "../../../shared/selfeval/reports.js";
 import { sessionDetailResponseSchema } from "../../../shared/selfeval/session.js";
 import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
-import type { SessionListRow, SessionRow } from "../../_lib/selfeval/rows.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
@@ -68,6 +67,7 @@ vi.mock("../../_lib/selfeval/reply.js", () => ({
   resendPendingReplies: async () => ({ resent: 1 }),
 }));
 
+import type { SessionListRow, SessionRow } from "../../_lib/selfeval/types.js";
 import { app } from "../app.js";
 
 const route = { app, path: "/api/selfeval/reports" };

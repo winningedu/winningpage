@@ -2,19 +2,19 @@
 // 모델 없이 활동 기록 한 건이 "이번 자기평가서 재료로 얼마나 알맞은가"를 0~100 으로 낸다.
 
 import { overlapRatio } from "./conflict.js";
+import { AREA_LABELS } from "./constants.js";
 import { JUDGMENT_WORDS, SELF_MADE_WORDS } from "./dictionaries.js";
 import { normalizeSubject } from "./growth.js";
 import { submittedAtOf } from "./link.js";
 import { filledKeys, newKeys } from "./linkGraph.js";
 import { extractKeywords, extractNumbers } from "./text.js";
-import {
-  type ActivityRecordLike,
-  AREA_LABELS,
-  type Area,
-  type FitResult,
-  type FitSignal,
-  type FitSignalKey,
-  type GrowthSnapshot,
+import type {
+  ActivityRecordLike,
+  Area,
+  FitResult,
+  FitSignal,
+  FitSignalKey,
+  GrowthSnapshot,
 } from "./types.js";
 
 export interface FitContext {

@@ -7,23 +7,12 @@ import { plainText } from "../editLink.js";
 import { loadEvidenceRows } from "../evidenceDb.js";
 import { buildWriteEvidence } from "../evidenceSources.js";
 import { bannerSummary } from "../growth.js";
-import {
-  buildLinkChecks,
-  judgedTargets,
-  linkTargets,
-  type SupportLinkState,
-} from "../linkWrite.js";
+import { buildLinkChecks, judgedTargets, linkTargets } from "../linkWrite.js";
 import { linkStatusOf } from "../pickList.js";
 import { promoteToRecord } from "../promote.js";
 import { extractPromptKeywords } from "../promptKeywords.js";
 import { buildVerifyPrompt, type VerifyPromptInput } from "../prompts.js";
-import type { ReportRow, SessionRow } from "../rows.js";
-import {
-  type ModelStepDeps,
-  type Outcome,
-  runModelStep,
-  type StepSpec,
-} from "../runModelStep.js";
+import { runModelStep } from "../runModelStep.js";
 import { assembleVerification } from "../scoring.js";
 import { guardStep } from "../session.js";
 import { extractKeywords } from "../text.js";
@@ -31,7 +20,13 @@ import type {
   ActivityRecordLike,
   Analysis,
   GenerationSections,
+  ModelStepDeps,
+  Outcome,
+  ReportRow,
   Sentence,
+  SessionRow,
+  StepSpec,
+  SupportLinkState,
   VerificationSections,
 } from "../types.js";
 import { validateVerifyResponse } from "../validation.js";

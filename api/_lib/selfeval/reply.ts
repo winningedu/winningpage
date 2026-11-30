@@ -4,8 +4,7 @@
 import type { Db } from "../growth/intake/collectDb.js";
 import type { completePlanItemFromProgram } from "../growth/plan/complete.js";
 import { updateSession } from "./db.js";
-import type { SessionRow } from "./rows.js";
-import type { ReplyPending } from "./types.js";
+import type { ReplyPending, SessionRow } from "./types.js";
 
 type CompleteResult = Awaited<ReturnType<typeof completePlanItemFromProgram>>;
 

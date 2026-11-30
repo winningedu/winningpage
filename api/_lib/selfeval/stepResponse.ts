@@ -2,12 +2,8 @@
 // 응답 코드 표는 runModelStep.outcomeToHttp 에 있고, 여기서는 그것을 HTTP 로 내보낸다.
 
 import { ProblemError } from "../hono/problem.js";
-import type { SessionRow } from "./rows.js";
-import {
-  type Outcome,
-  outcomeToHttp,
-  type SimpleOutcome,
-} from "./runModelStep.js";
+import { outcomeToHttp } from "./runModelStep.js";
+import type { Outcome, SessionRow, SimpleOutcome } from "./types.js";
 
 /**
  * 단계 결과를 응답 본문으로 바꾼다. 성공이면 본문(okBody, 모델 단계는 attempts 와 softIssues 를 더함)을 돌려주고,

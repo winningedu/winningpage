@@ -2,11 +2,9 @@
 // 날짜, 원문, 문장 번호, 반영률, 요약 틀은 코드가 만들고 연결 설명과 요약 끝 한 문장만 모델이 쓴다.
 
 import type { ReportCh04 } from "../../../../src/lib/selfeval/reportTypes.js";
-import type { ReadBody } from "./body.js";
-import type { Ch02Result } from "./ch02.js";
 import { memoRateTemplate, REASON_LABELS } from "./copy.js";
 import { dashToDot } from "./date.js";
-import type { BuildInput } from "./inputs.js";
+import type { BuildInput, Ch02Result, ReadBody } from "./types.js";
 
 export function buildCh04(
   input: BuildInput,

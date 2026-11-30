@@ -2,7 +2,7 @@
 // 근거는 리포트에 실린 기록(진행 중이 아닌 것)과 확인한 수기 메모만 남긴다. 옛 저장 모양도 읽는다.
 
 import { normalizeEvidence, sentenceSpan } from "../evidence.js";
-import type { ReportMemo, ReportRecord } from "./inputs.js";
+import type { ReadBody, ReportMemo, ReportRecord } from "./types.js";
 
 export interface EvidenceRef {
   refId: string;
@@ -18,12 +18,6 @@ export interface BodySentence {
   /** 학생이 직접 고친 문장이라 근거가 학생 수정이다. */
   student: boolean;
   needsConfirm: boolean;
-}
-
-export interface ReadBody {
-  sentences: BodySentence[];
-  /** 문단별 문장 목록(같은 객체). */
-  paragraphs: BodySentence[][];
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>

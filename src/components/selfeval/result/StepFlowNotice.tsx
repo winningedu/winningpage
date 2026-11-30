@@ -11,9 +11,9 @@ import { site } from "@/config/site";
 import {
   MAX_MODEL_ATTEMPTS_PER_STEP,
   MAX_REGENERATIONS,
-  type SessionStep,
-} from "@/lib/selfeval/types";
-import type { FlowState } from "./generationFlow";
+} from "@/lib/selfeval/constants";
+import type { SessionStep } from "@/lib/selfeval/types";
+import type { FlowState } from "./types";
 
 // 모델 단계(분석, 생성, 검증)의 진행 중, 실패, 종결, 한도 안내 카드(시안 35, 51).
 // 세 화면이 같은 상태 머신을 쓰므로 문구만 kind 로 갈라 한 곳에서 그린다.

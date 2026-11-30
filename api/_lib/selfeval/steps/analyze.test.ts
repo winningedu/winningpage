@@ -19,12 +19,8 @@ vi.mock("../db.js", () => ({
   updateSessionActivityAnalysis: mocks.updateSessionActivityAnalysis,
 }));
 
-import type { SessionRow } from "../rows.js";
-import {
-  type ActivityRecordLike,
-  ANALYSIS_FIELDS,
-  type Analysis,
-} from "../types.js";
+import { ANALYSIS_FIELDS } from "../constants.js";
+import type { ActivityRecordLike, Analysis, SessionRow } from "../types.js";
 import type { SessionActivityWithRecord } from "../view.js";
 import {
   buildAnalyzeSpec,

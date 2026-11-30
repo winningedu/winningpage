@@ -1,14 +1,17 @@
 import { siteWording } from "@/config/wording";
 import {
-  type ActivityRecordLike,
-  type CandidateRow,
   GROWTH_STAGE_LABELS,
-  type GrowthBanner,
-  type GrowthSnapshot,
-  type HighGrade,
   LINK_TYPE_LABELS,
   MAX_SUPPORT_ACTIVITIES,
-  type PickListResponse,
+} from "@/lib/selfeval/constants";
+import type {
+  ActivityRecordLike,
+  CandidateFilter,
+  CandidateRow,
+  GrowthBanner,
+  GrowthSnapshot,
+  HighGrade,
+  PickListResponse,
 } from "@/lib/selfeval/types";
 import { schoolYearOf, ymdIn } from "@/lib/time/day";
 import { strengthLabel } from "./linkMapLogic";
@@ -22,14 +25,6 @@ export interface DerivedRoles {
   tooMany: boolean;
   /** 이전 자기평가서에서 쓴 활동이 섞여 있다(시안 22, 29). */
   usedWarning: boolean;
-}
-
-export interface CandidateFilter {
-  academicYear?: number | undefined;
-  gradeLabel?: HighGrade | undefined;
-  semester?: 1 | 2 | undefined;
-  subject?: string | undefined;
-  source?: "performance" | "deep" | "manual" | undefined;
 }
 
 // 활동 선택 화면 순수 로직(명세 No.26~36, 107~113). 서버 규칙(api/_lib/selfeval/pick.ts 의
