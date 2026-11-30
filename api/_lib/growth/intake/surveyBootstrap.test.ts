@@ -273,6 +273,28 @@ describe("buildSurveyBootstrap", () => {
   });
 });
 
+describe("buildSurveyBootstrap 이전 회차 답 이월", () => {
+  test("가장 최근 회차가 archived 이고 답이 있으면 growth_profiles 위에 덮어 합친다", () => {
+    const { body } = buildSurveyBootstrap(
+      bootstrapInput({
+        reports: [
+          reportRow({
+            id: REPORT_ID,
+            status: "archived",
+            survey_answers: { q1: "보관된 답", q2: "보관된 둘째" },
+          }),
+        ],
+        previousSurveyAnswers: { q1: "프로필 답", q3: "둘 다" },
+      }),
+    );
+    expect(body.prefill.previousAnswers).toEqual({
+      q1: "보관된 답",
+      q2: "보관된 둘째",
+      q3: "둘 다",
+    });
+  });
+});
+
 describe("buildSurveyBootstrap 시작 화면 카드 값", () => {
   test("저장 활동 개요가 건수, 교과 창체 구분, 1학년 충분도를 담는다", () => {
     const { body } = buildSurveyBootstrap(
