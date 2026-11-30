@@ -14,11 +14,12 @@ import type {
   SurveyBootstrap,
   SurveyEntitlement,
 } from "@/lib/growth/api";
-import { growthProfileNameQuery, pickGradeLabel } from "@/lib/growth/profile";
+import { pickGradeLabel } from "@/lib/growth/profile";
 import {
   GrowthApiError,
   growthSurveyBootstrapQuery,
 } from "@/lib/growth/queries";
+import { studentNameQuery } from "@/lib/student-profile/api";
 import type { GrowthScreenStep } from "./deriveGrowthSteps";
 
 // 성장설계 셸 전역 상태. 시작 화면과 사이드바가 같은 부트스트랩을 읽도록 셸에서 한 번만 받는다
@@ -63,7 +64,7 @@ export function GrowthShellProvider({ children }: { children: ReactNode }) {
 
   const query = useQuery(growthSurveyBootstrapQuery(userId));
   const { refetch } = query;
-  const { data: studentName = null } = useQuery(growthProfileNameQuery(userId));
+  const { data: studentName = null } = useQuery(studentNameQuery(userId));
   const refetchBootstrap = useCallback(async () => {
     await refetch();
   }, [refetch]);

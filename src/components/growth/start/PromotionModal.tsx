@@ -2,7 +2,7 @@ import { useState } from "react";
 import AppModal from "@/components/goal/AppModal";
 import { useSession } from "@/context/SessionContext";
 import { useToast } from "@/context/ToastContext";
-import { promoteGrade } from "./profileApi";
+import { promoteGrade } from "@/lib/student-profile/api";
 
 const DISMISS_KEY = "growth-promotion-dismissed";
 
@@ -45,7 +45,7 @@ export default function PromotionModal({
   async function promote() {
     if (!userId || saving) return;
     setSaving(true);
-    const result = await promoteGrade(userId, next);
+    const result = await promoteGrade(next);
     setSaving(false);
     if (!result.ok) {
       toast.error("학년을 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요.");

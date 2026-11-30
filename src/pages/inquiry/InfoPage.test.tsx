@@ -41,8 +41,9 @@ vi.mock("@/lib/inquiry/api", () => ({
   postSession: h.postSession,
   postAssets: h.postAssets,
 }));
-vi.mock("@/lib/inquiry/profile", () => ({
-  upsertStudentProfile: h.upsert,
+vi.mock("@/lib/student-profile/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/student-profile/api")>()),
+  saveStudentProfile: h.upsert,
 }));
 vi.mock("@/context/SessionContext", () => ({
   useSession: () => ({ userId: "u1" }),
@@ -333,8 +334,8 @@ describe("InfoPage 제출", () => {
     fireEvent.click(SUBMIT());
     await waitFor(() => expect(h.navigate).toHaveBeenCalled());
 
-    expect(h.upsert).toHaveBeenCalledWith("u1", {
-      gradeLabel: "고2",
+    expect(h.upsert).toHaveBeenCalledWith({
+      grade: "고2",
       semester: 2,
       career: "수의예과",
     });
