@@ -5,7 +5,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createFactory } from "hono/factory";
 import type { AdminAuditAction } from "../../../shared/access-log/contract.js";
 import type { readEffectivePermissions } from "../adminPermission.js";
-import type { ConsoleActor } from "../console/actor.js";
+import type { ResolvedConsoleActor } from "../console/actor.js";
 import type { UserEnv } from "../types.js";
 
 /** 루트 앱 미들웨어(요청 로그, 오류 처리)가 읽는 값. 라우트 미들웨어가 채운다. */
@@ -53,7 +53,7 @@ export interface AdminEnv {
 /** 콘솔 라우트(consoleAuth 미들웨어 뒤). 인증과 콘솔 행위자 판정을 통과한 핸들러만 읽는다. */
 export interface ConsoleEnv {
   Variables: UserEnv["Variables"] & {
-    consoleActor: ConsoleActor;
+    consoleActor: ResolvedConsoleActor;
   };
 }
 

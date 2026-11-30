@@ -16,7 +16,7 @@ import { consoleRequest } from "./api";
 import ConsoleGate from "./ConsoleGate";
 import ConsoleLayout from "./ConsoleLayout";
 import ProxySelectPage from "./proxy-select/ProxySelectPage";
-import { adminMe, proxyMe, renderRoutes, stubApi } from "./testUtils";
+import { adminMe, problem, proxyMe, renderRoutes, stubApi } from "./testUtils";
 
 const TENANTS = [
   { id: "t1", code: "SM26HB83", name: "한빛고등학교" },
@@ -71,15 +71,11 @@ function stubProxy(over: Setup = {}) {
   return stubApi({
     "GET /api/console/me": () => {
       const tenant = tenantOf(sessionTenant);
-      if (!tenant)
-        return {
-          status: 403,
-          body: { error: { code: "NOT_CONSOLE", message: "no" } },
-        };
+      if (!tenant) return problem(403, "NOT_CONSOLE", "no");
       return {
         body: {
           ...proxyMe,
-          tenant,
+          tenant: { ...proxyMe.tenant, ...tenant },
           proxySession: { ...proxyMe.proxySession, tenantName: tenant.name },
         },
       };

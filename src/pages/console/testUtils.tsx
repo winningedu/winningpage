@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { vi } from "vitest";
-import type { ConsoleMe } from "./api";
+import type { ConsoleMe } from "../../../shared/console/me.js";
 import { ConsoleMeContext } from "./useConsoleMe";
 
 export const homeroomMe: ConsoleMe = {
@@ -65,27 +65,80 @@ type ApiStub = {
 };
 export type ApiHandler = ApiStub | ((init: RequestInit) => ApiStub);
 
-/** "METHOD /path" 별 응답. 등록하지 않은 요청은 404. 호출 기록을 돌려준다. */
+// Node 의 Request 는 상대 URL 을 해석하지 못한다(브라우저는 location 기준으로 해석). src/lib/http/client.test.ts 와 같은 방법이다.
+function stubBrowserRequest() {
+  const NodeRequest = globalThis.Request;
+  if ("browserStub" in NodeRequest) return;
+  vi.stubGlobal(
+    "Request",
+    class extends NodeRequest {
+      static browserStub = true;
+      constructor(input: RequestInfo | URL, init?: RequestInit) {
+        super(
+          typeof input === "string" ? new URL(input, location.href) : input,
+          init,
+        );
+      }
+    },
+  );
+}
+
+/**
+ * "METHOD /path" 별 응답. 등록하지 않은 요청은 404. 호출 기록을 돌려준다.
+ * apiFetch 의 (주소, init) 호출과 ky(src/lib/http/client.ts)의 Request 호출을 모두 받는다. 키의 경로는 origin 을 뺀 경로와 쿼리다.
+ * 바디는 JSON 이고 Content-Type 은 기본 application/json 이다(ky 가 오류 바디를 JSON 으로 읽는다).
+ */
 export function stubApi(routes: Record<string, ApiHandler>) {
+  stubBrowserRequest();
   const calls: { key: string; body: unknown }[] = [];
   const fetchMock = vi.fn(
     async (input: RequestInfo | URL, init?: RequestInit) => {
-      const method = init?.method ?? "GET";
-      const key = `${method} ${String(input)}`;
-      const handler = routes[key];
-      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      const request = input instanceof Request ? input : null;
+      const method = request?.method ?? init?.method ?? "GET";
+      const url = new URL(
+        request?.url ?? String(input),
+        window.location.origin,
+      );
+      const path = `${url.pathname}${url.search}`;
+      const key = `${method} ${path}`;
+      const text = request ? await request.text() : init?.body;
+      const body = text ? JSON.parse(String(text)) : undefined;
       calls.push({ key, body });
+      const handler = routes[key];
       if (!handler) return new Response("{}", { status: 404 });
       const stub =
-        typeof handler === "function" ? handler(init ?? {}) : handler;
+        typeof handler === "function"
+          ? handler({ method, ...(text ? { body: String(text) } : {}) })
+          : handler;
       return new Response(JSON.stringify(stub.body ?? {}), {
         status: stub.status ?? 200,
-        ...(stub.headers ? { headers: stub.headers } : {}),
+        headers: { "Content-Type": "application/json", ...stub.headers },
       });
     },
   );
   vi.stubGlobal("fetch", fetchMock);
   return calls;
+}
+
+/** 서버 problem 응답 스텁(RFC 9457). 콘솔 라우트의 오류 바디 모양이다. */
+export function problem(
+  status: number,
+  code: string,
+  detail = code,
+  extra: Record<string, unknown> = {},
+): ApiStub {
+  return {
+    status,
+    headers: { "Content-Type": "application/problem+json" },
+    body: {
+      ...extra,
+      type: "about:blank",
+      title: "Error",
+      status,
+      detail,
+      code,
+    },
+  };
 }
 
 export function renderRoutes(

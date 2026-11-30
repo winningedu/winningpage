@@ -10,7 +10,7 @@ vi.mock("@/lib/supabase", () => ({
 
 import ConsoleGate from "../ConsoleGate";
 import { ToastProvider } from "../Toast";
-import { proxyMe, renderRoutes, stubApi } from "../testUtils";
+import { problem, proxyMe, renderRoutes, stubApi } from "../testUtils";
 import ProxySelectPage from "./ProxySelectPage";
 
 const routes = [
@@ -32,10 +32,7 @@ const TENANTS = {
   ],
 };
 
-const NOT_CONSOLE = {
-  status: 403,
-  body: { error: { code: "NOT_CONSOLE", message: "no" } },
-};
+const NOT_CONSOLE = problem(403, "NOT_CONSOLE", "no");
 
 beforeEach(() => {
   mocks.getSession.mockResolvedValue({

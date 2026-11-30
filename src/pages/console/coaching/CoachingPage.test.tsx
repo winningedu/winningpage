@@ -733,15 +733,19 @@ describe("W9 고를 학생 없음, 불러오는 중, 오류", () => {
   });
 
   it("코칭을 불러오는 동안은 골격을 보이고 머리와 필터는 그대로다", async () => {
+    // stubApi 가 Request 를 브라우저처럼 맞춘 뒤 fetch 만 끝나지 않는 응답으로 바꾼다.
+    stubApi({});
+    const urlOf = (input: RequestInfo | URL) =>
+      input instanceof Request ? input.url : String(input);
     vi.stubGlobal(
       "fetch",
       vi.fn((input: RequestInfo | URL) =>
-        String(input).includes("/api/console/coaching?")
+        urlOf(input).includes("/api/console/coaching?")
           ? new Promise(() => {})
           : Promise.resolve(
               new Response(
                 JSON.stringify(
-                  String(input).endsWith("/me")
+                  urlOf(input).endsWith("/me")
                     ? homeroomMe
                     : { students: STUDENTS, defaultStudentId: "s1" },
                 ),

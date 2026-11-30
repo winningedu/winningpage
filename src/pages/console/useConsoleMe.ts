@@ -2,7 +2,12 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
-import { type ConsoleMe, consoleRequest, errorCode } from "./api";
+import { ApiError, api } from "@/lib/http/client";
+import { CONSOLE_ERROR } from "../../../shared/console/contract.js";
+import {
+  type ConsoleMe,
+  meResponseSchema,
+} from "../../../shared/console/me.js";
 import { type GradeLabeler, gradeLabel, isAcademyOrg } from "./classLabel";
 
 type ConsoleMeResult =
@@ -12,19 +17,27 @@ type ConsoleMeResult =
 
 export const CONSOLE_ME_KEY = ["console", "me"] as const;
 
-async function fetchMe(): Promise<ConsoleMeResult> {
-  const res = await consoleRequest("/api/console/me");
-  if (res.status === 401) return { state: "unauth" };
-  if (res.status === 403 && errorCode(res.body) === "NOT_CONSOLE")
-    return { state: "noaccess" };
-  if (res.status !== 200) throw new Error(`console me ${res.status}`);
-  return { state: "ok", me: res.body as ConsoleMe };
+async function fetchMe(signal: AbortSignal): Promise<ConsoleMeResult> {
+  try {
+    const me = await api.get("console/me", { signal }).json(meResponseSchema);
+    return { state: "ok", me };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401)
+      return { state: "unauth" };
+    if (
+      error instanceof ApiError &&
+      error.status === 403 &&
+      error.code === CONSOLE_ERROR.NOT_CONSOLE
+    )
+      return { state: "noaccess" };
+    throw error;
+  }
 }
 
 export function useConsoleMeQuery() {
   return useQuery({
     queryKey: CONSOLE_ME_KEY,
-    queryFn: fetchMe,
+    queryFn: ({ signal }) => fetchMe(signal),
     retry: false,
     refetchOnWindowFocus: false,
   });

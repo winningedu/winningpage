@@ -38,6 +38,10 @@
       "destination": "/api/app"
     },
     {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:me)/?)",
+      "destination": "/api/app"
+    },
+    {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))admin(?:/.*)?)",
       "destination": "/api/app"
     },

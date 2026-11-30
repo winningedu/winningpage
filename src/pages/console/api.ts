@@ -3,36 +3,10 @@
 
 import { apiFetch, getAuthHeader } from "@/lib/apiFetch";
 
-type ConsoleKind = "homeroom" | "school_admin" | "hq_proxy";
-
-export interface ConsoleClass {
-  id: string;
-  grade: string | null;
-  name: string;
-  group: string | null;
-  isPrimary: boolean;
-}
-
-export interface ConsoleMe {
-  kind: ConsoleKind;
-  tenant: { id: string; code: string; name: string; orgType: string };
-  teacher: {
-    id: string;
-    loginId: string | null;
-    name: string;
-    role: string;
-  } | null;
-  classIds: string[];
-  classes: ConsoleClass[];
-  proxySession: {
-    id: string;
-    tenantName: string;
-    expiresAt: string;
-    /** 읽기 전용 사유의 대행. 서버가 쓰기를 403 으로 막는다(결정 116). */
-    readOnly: boolean;
-  } | null;
-  mustChangePassword: boolean;
-}
+export type {
+  ConsoleClass,
+  ConsoleMe,
+} from "../../../shared/console/me.js";
 
 export interface ConsoleResponse {
   status: number;

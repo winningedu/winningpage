@@ -21,6 +21,11 @@ export interface ConsoleActor {
   readOnly: boolean;
 }
 
+/** fn_console_actor 가 돌려준 행위자. 본사 직접(hq)은 감사 로그에만 쓰고 여기 오지 않는다. */
+export type ResolvedConsoleActor = ConsoleActor & {
+  kind: Exclude<ConsoleActorKind, "hq">;
+};
+
 interface ConsoleActorRow {
   kind: string;
   tenant_id: string | null;
@@ -37,7 +42,7 @@ interface ConsoleActorRow {
 export async function resolveConsoleActor(
   admin: SupabaseClient,
   profileId: string,
-): Promise<ConsoleActor | null> {
+): Promise<ResolvedConsoleActor | null> {
   const { data, error } = await admin.rpc("fn_console_actor", {
     p_profile_id: profileId,
   });
@@ -70,7 +75,7 @@ export async function resolveConsoleActor(
   }
 
   return {
-    kind: row.kind as ConsoleActorKind,
+    kind: row.kind as ResolvedConsoleActor["kind"],
     tenantId: row.tenant_id,
     teacherId: row.teacher_id,
     classIds: row.class_ids ?? [],

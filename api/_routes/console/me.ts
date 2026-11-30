@@ -4,25 +4,25 @@
 // 임시 비밀번호 상태를 돌려준다. 임시 비밀번호 상태의 교사도 읽어야 첫 비밀번호 화면으로 보낼 수 있다(allowMustChange).
 // 권한: 로그인한 교사, 학교 관리자, 본사 대행.
 
+import type { z } from "zod";
+import type { meResponseSchema } from "../../../shared/console/me.js";
 import { RpcError } from "../../_lib/console/teacherAccounts.js";
-import { defineHandler } from "../../_lib/handler.js";
+import { consoleAuth } from "../../_lib/hono/console.js";
+import { consoleFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
 
-export const config = { runtime: "nodejs" };
-
-export default defineHandler({
-  methods: ["GET"],
-  auth: "console",
+const guard = consoleAuth({
   allowMustChange: true,
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
   unhandledMessage: "내 정보를 불러오지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/me]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (_req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const admin = ctx.supabaseAdmin;
+});
+
+export const me = consoleFactory
+  .createApp()
+  .get("/", guard, async (c) => {
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
 
     const { data: tenant, error: tenantError } = await admin
       .from("tenants")
@@ -124,7 +124,7 @@ export default defineHandler({
       };
     }
 
-    res.status(200).json({
+    return c.json({
       kind: actor.kind,
       tenant: {
         id: tenant.id,
@@ -137,6 +137,6 @@ export default defineHandler({
       classes,
       proxySession,
       mustChangePassword: actor.mustChangePassword,
-    });
-  },
-});
+    } satisfies z.output<typeof meResponseSchema>);
+  })
+  .all("/", methodNotAllowed("GET"));

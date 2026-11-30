@@ -153,14 +153,15 @@ describe("vercel.json rewrite", () => {
     expect(misrouted).toEqual([]);
   });
 
-  test("안 옮긴 관리자, 자기평가서 경로는 새 진입 함수로 가지 않는다", () => {
+  test("안 옮긴 관리자, 자기평가서, 콘솔 경로는 새 진입 함수로 가지 않는다", () => {
     const keys = [defaultRoutes, routes60]
       .flatMap((routes) => Object.keys(routes))
       .filter(
         (key) =>
           key.startsWith("admin/") ||
           key.startsWith("goal/admin/") ||
-          key.startsWith("selfeval/"),
+          key.startsWith("selfeval/") ||
+          key.startsWith("console/"),
       );
     const hijacked = keys
       .map((key) => `/api/${key.replace(/\[[A-Za-z]+\]/g, "1")}`)
