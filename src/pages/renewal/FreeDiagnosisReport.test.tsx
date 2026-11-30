@@ -15,7 +15,10 @@ import FreeDiagnosisReport from "./FreeDiagnosisReport";
 const { fetchDiagnosisReport } = vi.hoisted(() => ({
   fetchDiagnosisReport: vi.fn(),
 }));
-vi.mock("@/lib/diagnosisReportQueries", () => ({ fetchDiagnosisReport }));
+vi.mock("@/lib/diagnosisReportQueries", () => ({
+  fetchDiagnosisReport,
+  fetchDiagnosisStudentName: async () => "",
+}));
 vi.mock("@/context/AuthProvider", () => ({
   useAuth: () => ({ userId: null }),
 }));

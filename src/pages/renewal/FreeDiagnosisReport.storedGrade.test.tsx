@@ -18,6 +18,7 @@ vi.mock("@/lib/diagnosisReportQueries", () => ({
     payload: oldPayload,
     snapshot: input,
   })),
+  fetchDiagnosisStudentName: async () => "",
 }));
 vi.mock("@/context/AuthProvider", () => ({
   useAuth: () => ({ userId: null }),

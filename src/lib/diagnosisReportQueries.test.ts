@@ -12,6 +12,7 @@ vi.mock("./http/client", async (importOriginal) => ({
 
 import {
   fetchDiagnosisReport,
+  fetchDiagnosisStudentName,
   listDiagnosisReports,
 } from "./diagnosisReportQueries";
 import { ApiError } from "./http/client";
@@ -87,5 +88,23 @@ describe("listDiagnosisReports", () => {
   test("실패하면 빈 배열이다", async () => {
     serverFails(new ApiError({ status: 500, code: "X", detail: "x" }));
     expect(await listDiagnosisReports(PROFILE)).toEqual([]);
+  });
+});
+
+describe("fetchDiagnosisStudentName", () => {
+  test("본인 프로필 이름을 돌려준다", async () => {
+    serverReturns({ name: "김학생" });
+    expect(await fetchDiagnosisStudentName()).toBe("김학생");
+    expect(mocks.get).toHaveBeenCalledWith("diagnosis/student-name");
+  });
+
+  test("이름이 없으면 빈 문자열이다", async () => {
+    serverReturns({ name: null });
+    expect(await fetchDiagnosisStudentName()).toBe("");
+  });
+
+  test("실패해도 빈 문자열이다(파일명만 비는 부가 정보다)", async () => {
+    serverFails(new ApiError({ status: 500, code: "X", detail: "x" }));
+    expect(await fetchDiagnosisStudentName()).toBe("");
   });
 });

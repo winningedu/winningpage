@@ -14,6 +14,7 @@ import {
   type DiagnosisReportListItem,
   reportsResponse,
 } from "../../shared/diagnosis/reports.js";
+import { studentNameResponse } from "../../shared/diagnosis/student-name.js";
 import { api } from "./http/client";
 
 export type { DiagnosisReportListItem, DiagnosisReportRow };
@@ -45,5 +46,18 @@ export async function listDiagnosisReports(
   } catch (error) {
     console.warn("[diagnosis-report] 목록 조회 실패:", error);
     return [];
+  }
+}
+
+/** 로그인한 본인의 프로필 이름. 리포트 PDF 파일명용이라 없거나 실패하면 빈 문자열이다. */
+export async function fetchDiagnosisStudentName(): Promise<string> {
+  try {
+    const { name } = await api
+      .get("diagnosis/student-name")
+      .json(studentNameResponse);
+    return name ?? "";
+  } catch (error) {
+    console.warn("[diagnosis-report] 이름 조회 실패:", error);
+    return "";
   }
 }

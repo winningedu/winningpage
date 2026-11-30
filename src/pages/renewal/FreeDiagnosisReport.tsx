@@ -5,8 +5,8 @@ import { useAuth } from "@/context/AuthProvider";
 import {
   type DiagnosisReportRow,
   fetchDiagnosisReport,
+  fetchDiagnosisStudentName,
 } from "@/lib/diagnosisReportQueries";
-import { supabase } from "@/lib/supabase";
 
 // 입력 없이 이 URL 로 진입했을 때 되돌려보낼 설문 시작점. 라우트 정본(App.jsx)과 같은 경로다.
 const SURVEY_ENTRY_PATH = "/app/learning-diagnosis/survey";
@@ -39,16 +39,9 @@ export default function FreeDiagnosisReport() {
     let alive = true;
     if (!uid) return undefined;
 
-    (async () => {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("name")
-        .eq("id", uid)
-        .maybeSingle();
-
-      if (!alive) return;
-      setStudentName(profile?.name || "");
-    })();
+    fetchDiagnosisStudentName().then((name) => {
+      if (alive) setStudentName(name);
+    });
 
     return () => {
       alive = false;
