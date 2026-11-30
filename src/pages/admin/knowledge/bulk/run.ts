@@ -20,6 +20,26 @@ import {
 } from "./plan";
 import type { KnowledgeParseResult } from "./types";
 
+interface RunDedupeInput {
+  knowledgeType: BulkKnowledgeType;
+  parse: KnowledgeParseResult;
+  dispatch: Dispatch;
+  dedupe: (request: {
+    knowledgeType: BulkKnowledgeType;
+    items: DedupeItem[];
+  }) => Promise<DedupeResult[]>;
+}
+
+interface RunApplyInput {
+  knowledgeType: BulkKnowledgeType;
+  parse: KnowledgeParseResult;
+  selected: ReadonlySet<number>;
+  dispatch: Dispatch;
+  onReload: () => void;
+  bulk: (request: BulkRequest) => Promise<BulkApplyResult>;
+  backfill: () => Promise<BackfillRound>;
+}
+
 type Dispatch = (action: BulkAction) => void;
 
 // 서버 호출은 화면이 react-query useMutation 의 mutateAsync 로 넘긴다(실패는 예외).
@@ -38,15 +58,7 @@ export async function runDedupe({
   parse,
   dispatch,
   dedupe,
-}: {
-  knowledgeType: BulkKnowledgeType;
-  parse: KnowledgeParseResult;
-  dispatch: Dispatch;
-  dedupe: (request: {
-    knowledgeType: BulkKnowledgeType;
-    items: DedupeItem[];
-  }) => Promise<DedupeResult[]>;
-}): Promise<void> {
+}: RunDedupeInput): Promise<void> {
   const items = buildDedupeItems(parse);
   const merged = new Map<number, DedupeResult>();
   const progressText = () => `중복 검사 중 ${merged.size} / ${items.length}행`;
@@ -81,15 +93,7 @@ export async function runApply({
   onReload,
   bulk,
   backfill,
-}: {
-  knowledgeType: BulkKnowledgeType;
-  parse: KnowledgeParseResult;
-  selected: ReadonlySet<number>;
-  dispatch: Dispatch;
-  onReload: () => void;
-  bulk: (request: BulkRequest) => Promise<BulkApplyResult>;
-  backfill: () => Promise<BackfillRound>;
-}): Promise<void> {
+}: RunApplyInput): Promise<void> {
   const requests = buildBulkRequests(
     knowledgeType,
     parse,

@@ -18,6 +18,16 @@ import {
 } from "../../performance/knowledge.js";
 import type { BulkKnowledgeType } from "../dedupe.js";
 
+interface ScoreCombosInput {
+  queries: readonly GoldenQuery[];
+  embeddings: ReadonlyMap<string, number[]>;
+  mode: EvalMode;
+  combos: readonly EvalParams[];
+  search: EvalSearch;
+  deadlineAt: number;
+  now?: () => number;
+}
+
 /** 질의 하나의 채점 결과. ranks 는 기대 자료 순서대로 rankOf 결과다. */
 export interface QueryRanks {
   ranks: readonly (number | null)[];
@@ -283,15 +293,7 @@ export async function scoreCombos({
   search,
   deadlineAt,
   now = Date.now,
-}: {
-  queries: readonly GoldenQuery[];
-  embeddings: ReadonlyMap<string, number[]>;
-  mode: EvalMode;
-  combos: readonly EvalParams[];
-  search: EvalSearch;
-  deadlineAt: number;
-  now?: () => number;
-}): Promise<ComboResult[]> {
+}: ScoreCombosInput): Promise<ComboResult[]> {
   const results: ComboResult[] = [];
   for (const params of combos) {
     if (now() >= deadlineAt) {

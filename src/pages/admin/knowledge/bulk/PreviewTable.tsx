@@ -10,19 +10,21 @@ import {
 import { DedupeMatches, RowCheckbox } from "./DedupeResult";
 import type { DedupeMap, KnowledgeParseResult } from "./types";
 
+interface PreviewTableProps {
+  parse: KnowledgeParseResult;
+  dedupe: DedupeMap | null;
+  selected: ReadonlySet<number>;
+  disabled: boolean;
+  onToggle: (rowNo: number) => void;
+}
+
 export default function PreviewTable({
   parse,
   dedupe,
   selected,
   disabled,
   onToggle,
-}: {
-  parse: KnowledgeParseResult;
-  dedupe: DedupeMap | null;
-  selected: ReadonlySet<number>;
-  disabled: boolean;
-  onToggle: (rowNo: number) => void;
-}) {
+}: PreviewTableProps) {
   const candidates = [...parse.inserts, ...parse.updates];
   return (
     <>

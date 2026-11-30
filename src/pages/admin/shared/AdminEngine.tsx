@@ -52,6 +52,58 @@ import {
   truncateText,
 } from "./csvExport";
 
+interface AdminInputProps {
+  field: AdminField;
+  // 폼 값 타입은 필드 종류(text/number/checkbox/select/date...)마다 달라 공용 렌더러
+  // 경계에서는 좁힐 수 없다 — change()/patch()가 실제로 받는 타입(AdminRow의 값)과 동일하게 any.
+  value: any;
+  onChange: (key: string, value: any) => void;
+  // exactOptionalPropertyTypes: 호출부(config.readOnly)가 boolean | undefined를
+  // 그대로 넘기므로(생략이 아니라 명시적 undefined) undefined도 프로퍼티 타입에 포함한다.
+  disabled?: boolean | undefined;
+}
+
+interface AdmissionDocFieldEditorProps {
+  field: AdminField;
+  form: AdminRow;
+  onPatch: (patch: AdminRow) => void;
+  onDirty: () => void;
+}
+
+interface AdminFormProps<T extends AdminRow = AdminRow> {
+  config: AdminConfigInput<T>;
+  mode: string;
+  row?: T | null;
+  onCancel: () => void;
+  // 비동기 저장(Admin.tsx saveRow)이 Promise 를 돌려주면 끝날 때까지 재진입을 막는다.
+  onSave: (form: T) => unknown;
+  onUpload: AdminUploadHandler<T>;
+  onRemoveFiles: (paths: Iterable<string>) => void;
+  origin?: "form" | "list";
+  initialSection?: string | null;
+  createDefaults?: Partial<T> | null;
+  // 주면 폼 자체의 이탈 가드(beforeunload, 히스토리 항목, 취소 확인)를 끄고 변경 여부만 알린다.
+  // 주소가 있는 화면이 useBlocker 와 useBeforeUnload 로 이탈 확인을 직접 맡을 때 쓴다.
+  onDirtyChange?: (dirty: boolean) => void;
+}
+
+interface AdminTableProps<T extends AdminRow = AdminRow> {
+  config: AdminConfigInput<T>;
+  rows: T[];
+  page: number;
+  setPage: (updater: number | ((prev: number) => number)) => void;
+  // config.serverPaginate(입결 43k행) config만 실어 보낸다 — 나머지 config는
+  // 클라이언트에서 rows.length로 전체 건수를 계산해 없어도 된다.
+  totalCount?: number;
+  onEdit: (row: T) => void;
+  onDelete: (row: T) => void;
+  activeKey?: string;
+  onCompleteRefund?: (row: T) => void;
+  onOpenSection?: (row: T, sectionKey: SectionKey) => void;
+  onOpenMetaEdit?: (row: T) => void;
+  onMarkReviewed?: (row: T) => void;
+}
+
 // Admin.jsx 3단계(렌더러 레지스트리 도입) 추출분 — AdminTable/AdminForm(35개
 // CONFIGS 항목이 공유하는 제네릭 목록·폼 엔진)과 그 전용 헬퍼들이다.
 // PremiumBookAdmin/MentorApplicationsAdmin/GoalStudentsAdmin 등 custom:true
@@ -282,21 +334,7 @@ function optionLabelOf(option: AdminOption): string {
   return typeof option === "string" ? option : option.label;
 }
 
-function AdminInput({
-  field,
-  value,
-  onChange,
-  disabled,
-}: {
-  field: AdminField;
-  // 폼 값 타입은 필드 종류(text/number/checkbox/select/date...)마다 달라 공용 렌더러
-  // 경계에서는 좁힐 수 없다 — change()/patch()가 실제로 받는 타입(AdminRow의 값)과 동일하게 any.
-  value: any;
-  onChange: (key: string, value: any) => void;
-  // exactOptionalPropertyTypes: 호출부(config.readOnly)가 boolean | undefined를
-  // 그대로 넘기므로(생략이 아니라 명시적 undefined) undefined도 프로퍼티 타입에 포함한다.
-  disabled?: boolean | undefined;
-}) {
+function AdminInput({ field, value, onChange, disabled }: AdminInputProps) {
   // field.readOnly: 폼 전체 disabled와 별개로 "이 필드 하나만" 편집 불가로
   // 만든다(예: *_html 미러 — doc이 정본이고 이 필드는 자동 생성값이라
   // 직접 고치면 안 됨). HTML readOnly 속성은 disabled와 달리 값 선택·복사는
@@ -444,12 +482,7 @@ function AdmissionDocFieldEditor({
   form,
   onPatch,
   onDirty,
-}: {
-  field: AdminField;
-  form: AdminRow;
-  onPatch: (patch: AdminRow) => void;
-  onDirty: () => void;
-}) {
+}: AdmissionDocFieldEditorProps) {
   // 이 렌더러는 field.type === 'admissionDoc' 전용이라 sectionKey가 항상 실려 있다
   // (admission.ts 필드 선언 계약) — 호출부 방어는 field.type 분기가 이미 한다.
   const sectionKey = field.sectionKey as SectionKey;
@@ -673,22 +706,7 @@ export function AdminForm<T extends AdminRow = AdminRow>({
   // undefined라 아래 spread가 {}가 되어 기존 동작과 완전히 동일하다.
   createDefaults = null,
   onDirtyChange,
-}: {
-  config: AdminConfigInput<T>;
-  mode: string;
-  row?: T | null;
-  onCancel: () => void;
-  // 비동기 저장(Admin.tsx saveRow)이 Promise 를 돌려주면 끝날 때까지 재진입을 막는다.
-  onSave: (form: T) => unknown;
-  onUpload: AdminUploadHandler<T>;
-  onRemoveFiles: (paths: Iterable<string>) => void;
-  origin?: "form" | "list";
-  initialSection?: string | null;
-  createDefaults?: Partial<T> | null;
-  // 주면 폼 자체의 이탈 가드(beforeunload, 히스토리 항목, 취소 확인)를 끄고 변경 여부만 알린다.
-  // 주소가 있는 화면이 useBlocker 와 useBeforeUnload 로 이탈 확인을 직접 맡을 때 쓴다.
-  onDirtyChange?: (dirty: boolean) => void;
-}) {
+}: AdminFormProps<T>) {
   // config prop 경계는 PremiumBookAdmin.tsx류 개별 페이지 wrapper의 좁은(인덱스
   // 시그니처) config 타입도 받아야 한다(AdminConfigInput 주석 참고) — 본문은
   // 진입 시 1회 캐스팅해 엔진이 실제로 기대하는 형태(AdminConfig<T>)로 다룬다.
@@ -1659,22 +1677,7 @@ export function AdminTable<T extends AdminRow = AdminRow>({
   onOpenSection,
   onOpenMetaEdit,
   onMarkReviewed,
-}: {
-  config: AdminConfigInput<T>;
-  rows: T[];
-  page: number;
-  setPage: (updater: number | ((prev: number) => number)) => void;
-  // config.serverPaginate(입결 43k행) config만 실어 보낸다 — 나머지 config는
-  // 클라이언트에서 rows.length로 전체 건수를 계산해 없어도 된다.
-  totalCount?: number;
-  onEdit: (row: T) => void;
-  onDelete: (row: T) => void;
-  activeKey?: string;
-  onCompleteRefund?: (row: T) => void;
-  onOpenSection?: (row: T, sectionKey: SectionKey) => void;
-  onOpenMetaEdit?: (row: T) => void;
-  onMarkReviewed?: (row: T) => void;
-}) {
+}: AdminTableProps<T>) {
   // config prop 경계는 AdminForm과 동일한 이유로 느슨하다(AdminConfigInput
   // 주석 참고) — 본문은 AdminConfig<T>로 캐스팅해 다룬다.
   const config = rawConfig as AdminConfig<T>;

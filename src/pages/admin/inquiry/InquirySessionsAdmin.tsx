@@ -68,6 +68,14 @@ import {
   terminalLabel,
 } from "./row";
 
+interface SessionDetailDialogProps {
+  open: boolean;
+  row: InquirySessionItem | null;
+  loading: boolean;
+  error: string;
+  onClose: () => void;
+}
+
 interface Props {
   config: { title: string; [key: string]: unknown };
 }
@@ -319,13 +327,7 @@ function SessionDetailDialog({
   loading,
   error,
   onClose,
-}: {
-  open: boolean;
-  row: InquirySessionItem | null;
-  loading: boolean;
-  error: string;
-  onClose: () => void;
-}) {
+}: SessionDetailDialogProps) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { search } = useLocation();

@@ -72,6 +72,37 @@ import type {
   MemberServices,
 } from "../../../../shared/members/detail";
 
+interface ProfilePaneProps {
+  profile: ProfileRow;
+  isParent: boolean;
+  links: LinkedPerson[];
+  unmasked: boolean;
+  phoneOf: (row?: ProfileRow | null) => string;
+  emailOf: (row?: ProfileRow | null) => string;
+  categoryDraft: string;
+  setCategoryDraft: (value: string) => void;
+  onSaveCategory: () => void;
+  savingCategory: boolean;
+  guardianPhoneDraft: string;
+  setGuardianPhoneDraft: (value: string) => void;
+  onSaveGuardianPhone: () => void;
+  savingGuardianPhone: boolean;
+  tenants: { id: string; name: string }[];
+  tenantDraft: string;
+  setTenantDraft: (value: string) => void;
+  onSaveTenant: () => void;
+  savingTenant: boolean;
+  moveForm: ReactNode;
+}
+
+interface MessagePaneProps {
+  messages: MessageLogRow[];
+  draft: string;
+  setDraft: (value: string) => void;
+  onSend: () => void;
+  sending: boolean;
+}
+
 type MessageLogRow = MemberMessages["items"][number];
 
 type OrderRow = MemberOrders["items"][number];
@@ -970,28 +1001,7 @@ function ProfilePane({
   onSaveTenant,
   savingTenant,
   moveForm,
-}: {
-  profile: ProfileRow;
-  isParent: boolean;
-  links: LinkedPerson[];
-  unmasked: boolean;
-  phoneOf: (row?: ProfileRow | null) => string;
-  emailOf: (row?: ProfileRow | null) => string;
-  categoryDraft: string;
-  setCategoryDraft: (value: string) => void;
-  onSaveCategory: () => void;
-  savingCategory: boolean;
-  guardianPhoneDraft: string;
-  setGuardianPhoneDraft: (value: string) => void;
-  onSaveGuardianPhone: () => void;
-  savingGuardianPhone: boolean;
-  tenants: { id: string; name: string }[];
-  tenantDraft: string;
-  setTenantDraft: (value: string) => void;
-  onSaveTenant: () => void;
-  savingTenant: boolean;
-  moveForm: ReactNode;
-}) {
+}: ProfilePaneProps) {
   const address = [profile.address, profile.address_detail]
     .filter(Boolean)
     .join(" ");
@@ -1377,13 +1387,7 @@ function MessagePane({
   setDraft,
   onSend,
   sending,
-}: {
-  messages: MessageLogRow[];
-  draft: string;
-  setDraft: (value: string) => void;
-  onSend: () => void;
-  sending: boolean;
-}) {
+}: MessagePaneProps) {
   const canEdit = useCanEditSection();
   const bytes = smsBytes(draft);
   const isLong = bytes > 90;

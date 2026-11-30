@@ -11,6 +11,7 @@ import {
   type StudentSearchList,
   studentSearchQuery,
 } from "../../../shared/student/contract.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { RouteParamError } from "../../_lib/handler.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
@@ -57,12 +58,7 @@ export const students = adminFactory
 
       return c.json({
         items: (data ?? []).map(
-          (p: {
-            id: string;
-            name: string | null;
-            email: string | null;
-            role: string | null;
-          }) => ({
+          (p: Pick<Tables<"profiles">, "id" | "name" | "email" | "role">) => ({
             id: p.id,
             name: p.name,
             email: p.email,

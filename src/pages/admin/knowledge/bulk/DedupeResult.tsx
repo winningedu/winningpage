@@ -3,6 +3,13 @@
 import type { DedupeResult } from "../../../../../api/_lib/knowledge/dedupe.js";
 import type { DedupeMap } from "./types";
 
+interface RowCheckboxProps {
+  rowNo: number;
+  checked: boolean;
+  disabled: boolean;
+  onToggle: (rowNo: number) => void;
+}
+
 /** 미리보기 설명 끝에 붙는 중복 검사 요약. 검사 전이면 빈 문자열이다. */
 export function dedupeSummary(dedupe: DedupeMap | null): string {
   if (!dedupe) return "";
@@ -17,12 +24,7 @@ export function RowCheckbox({
   checked,
   disabled,
   onToggle,
-}: {
-  rowNo: number;
-  checked: boolean;
-  disabled: boolean;
-  onToggle: (rowNo: number) => void;
-}) {
+}: RowCheckboxProps) {
   return (
     <input
       type="checkbox"

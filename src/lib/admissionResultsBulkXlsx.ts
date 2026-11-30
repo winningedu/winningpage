@@ -42,6 +42,19 @@ import * as XLSX from "xlsx";
 
 import { clean } from "./admissionParsing.js";
 
+interface ResultRowsParsed {
+  rows: ResultPayload[];
+  errors: ErrorEntry[];
+  warnings: WarningEntry[];
+  summary: {
+    willInsert: number;
+    willUpdate: number;
+    willSkip: number;
+    warningCounts: Record<string, number>;
+    errorCounts: Record<string, number>;
+  };
+}
+
 interface TruncationLocation {
   id: unknown;
   rowIndex: number;
@@ -354,18 +367,7 @@ function naturalKeyOf(fields: Record<string, unknown>): string {
 export function parseAdmissionResultRowsFromXlsx(
   workbook: XLSX.WorkBook,
   existingIdSet: Set<number>,
-): {
-  rows: ResultPayload[];
-  errors: ErrorEntry[];
-  warnings: WarningEntry[];
-  summary: {
-    willInsert: number;
-    willUpdate: number;
-    willSkip: number;
-    warningCounts: Record<string, number>;
-    errorCounts: Record<string, number>;
-  };
-} {
+): ResultRowsParsed {
   const sheetName = workbook.SheetNames[0];
   const worksheet = sheetName ? workbook.Sheets[sheetName] : null;
   const errors: ErrorEntry[] = [];

@@ -39,6 +39,19 @@ import {
   GOAL_CUT_RANGE,
 } from "../../../../shared/goal/cutRange.js";
 
+interface CutRowsParsed {
+  rows: CutPayload[];
+  errors: ErrorEntry[];
+  warnings: WarningEntry[];
+  summary: {
+    willInsert: number;
+    willUpdate: number;
+    willSkip: number;
+    warningCounts: Record<string, number>;
+    errorCounts: Record<string, number>;
+  };
+}
+
 // 기존 import 경로(configs/goal.ts 등)를 그대로 쓰도록 다시 내보낸다.
 export { GOAL_CUT_RANGE };
 
@@ -294,18 +307,7 @@ function naturalKeyOf(
 export function parseGoalUniversityCutRowsFromXlsx(
   workbook: XLSX.WorkBook,
   existingCutTypeById: Map<number, string>,
-): {
-  rows: CutPayload[];
-  errors: ErrorEntry[];
-  warnings: WarningEntry[];
-  summary: {
-    willInsert: number;
-    willUpdate: number;
-    willSkip: number;
-    warningCounts: Record<string, number>;
-    errorCounts: Record<string, number>;
-  };
-} {
+): CutRowsParsed {
   const idMap =
     existingCutTypeById instanceof Map
       ? existingCutTypeById

@@ -21,6 +21,51 @@ import type {
   Warning,
 } from "./admissionDoc.js";
 
+interface HeaderColumns {
+  series?: number;
+  college?: number;
+  unit?: number;
+  detail?: number;
+}
+
+interface HeaderColumn {
+  key: string;
+  label: string;
+  col: number;
+  carry: boolean;
+}
+
+interface YearColumnMeta {
+  col: number;
+  year: string;
+  group: string;
+  positionInGroup?: number;
+  groupSize?: number;
+  metric?: string;
+}
+
+interface SelectionRow {
+  type: string;
+  name: string;
+  seats: string;
+  method: string;
+  minimum: string;
+}
+
+interface GroupRow {
+  group: string;
+  unit: string;
+  rawValues: string[];
+  chunks: string[][];
+}
+
+interface TableFragment {
+  type: "table";
+  index: number;
+  className: string;
+  raw: string;
+}
+
 export function clean(value) {
   return String(value || "").trim();
 }
@@ -526,12 +571,7 @@ function findYearHeaderRow(rows) {
 
 function findDescriptorColumns(headerRows) {
   const width = Math.max(0, ...headerRows.map((row) => row.length));
-  const found: {
-    series?: number;
-    college?: number;
-    unit?: number;
-    detail?: number;
-  } = {};
+  const found: HeaderColumns = {};
 
   for (let c = 0; c < width; c += 1) {
     const stack = headerRows
@@ -547,8 +587,7 @@ function findDescriptorColumns(headerRows) {
     });
   }
 
-  const result: { key: string; label: string; col: number; carry: boolean }[] =
-    [];
+  const result: HeaderColumn[] = [];
   if (found.series !== undefined)
     result.push({
       key: "series",
@@ -692,14 +731,7 @@ export function normalizeRecruitmentExactHtml(html, _fallbackText) {
 
   if (!mainDataCols.length) return "";
 
-  const baseMetas: {
-    col: number;
-    year: string;
-    group: string;
-    positionInGroup?: number;
-    groupSize?: number;
-    metric?: string;
-  }[] = mainDataCols.map((col) => ({
+  const baseMetas: YearColumnMeta[] = mainDataCols.map((col) => ({
     col,
     year: clean(yearRow[col]),
     group: sanitizeAdmissionDisplayText(
@@ -1263,13 +1295,7 @@ function parseSelectionMethodRows(lines) {
     .filter(Boolean)
     .filter((line) => !ignored.has(clean(line)));
 
-  const rows: {
-    type: string;
-    name: string;
-    seats: string;
-    method: string;
-    minimum: string;
-  }[] = [];
+  const rows: SelectionRow[] = [];
   let i = 0;
   let currentType = "";
 
@@ -2280,12 +2306,7 @@ function parseRecruitmentRows(lines) {
     (label) => sanitizeAdmissionDisplayText(label) || "전형",
   );
   const data = dataStart >= 0 ? lines.slice(dataStart) : lines;
-  const rows: {
-    group: string;
-    unit: string;
-    rawValues: string[];
-    chunks: string[][];
-  }[] = [];
+  const rows: GroupRow[] = [];
   const footnotes: string[] = [];
   let lastGroup = "";
   let i = 0;
@@ -4146,7 +4167,7 @@ export function importPlainListDocFromHtml(sectionKey, html) {
 // 이상이 형제로 나열된 구조 — 실측 확인, GroupBlock으로 묶여있지 않다).
 function extractOrderedTableFragments(html) {
   const fragments: (
-    | { type: "table"; index: number; className: string; raw: string }
+    | TableFragment
     | { type: "heading"; index: number; text: string }
   )[] = [];
   const tableRe = /<table([^>]*)>([\s\S]*?)<\/table>/gi;

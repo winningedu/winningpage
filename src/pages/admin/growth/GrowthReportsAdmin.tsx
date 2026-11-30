@@ -63,6 +63,14 @@ import {
   terminalLabel,
 } from "./row";
 
+interface ReportDetailDialogProps {
+  open: boolean;
+  row: GrowthReportItem | null;
+  loading: boolean;
+  error: string;
+  onClose: () => void;
+}
+
 interface Props {
   config: { title: string; [key: string]: unknown };
 }
@@ -310,13 +318,7 @@ function ReportDetailDialog({
   loading,
   error,
   onClose,
-}: {
-  open: boolean;
-  row: GrowthReportItem | null;
-  loading: boolean;
-  error: string;
-  onClose: () => void;
-}) {
+}: ReportDetailDialogProps) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { search } = useLocation();

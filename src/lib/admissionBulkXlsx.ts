@@ -129,6 +129,22 @@ import {
   renderDocToHtml,
 } from "./admissionParsing.js";
 
+interface AdmissionRowsParsed {
+  rows: Record<string, unknown>[];
+  errors: ErrorEntry[];
+  warnings: WarningEntry[];
+  summary: {
+    willInsert: number;
+    willUpdate: number;
+    willSkip: number;
+    newYears: number[];
+    newUniversityCount: number;
+    truncatedCellSkipCount: number;
+    warningCounts: Record<string, number>;
+    errorCounts: Record<string, number>;
+  };
+}
+
 interface TruncationLocation {
   id: unknown;
   rowIndex: number;
@@ -482,21 +498,7 @@ function buildCategoryFromXlsxRow(
 export function parseAdmissionRowsFromXlsx(
   workbook: XLSX.WorkBook,
   existingRows: Map<string, ExistingRow>,
-): {
-  rows: Record<string, unknown>[];
-  errors: ErrorEntry[];
-  warnings: WarningEntry[];
-  summary: {
-    willInsert: number;
-    willUpdate: number;
-    willSkip: number;
-    newYears: number[];
-    newUniversityCount: number;
-    truncatedCellSkipCount: number;
-    warningCounts: Record<string, number>;
-    errorCounts: Record<string, number>;
-  };
-} {
+): AdmissionRowsParsed {
   const sheetName = workbook.SheetNames[0];
   const worksheet = sheetName ? workbook.Sheets[sheetName] : null;
   const errors: ErrorEntry[] = [];

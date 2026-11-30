@@ -4,6 +4,13 @@
 import { formatDate } from "@/lib/time/format";
 import type { ContractStatus, HqTenantRow, HqUsageRow } from "./api";
 
+interface TenantTableView {
+  filtered: HqTenantRow[];
+  pageRows: HqTenantRow[];
+  totalPages: number;
+  page: number;
+}
+
 export type SortKey = (typeof SORT_KEYS)[number];
 
 export interface TenantTableParams {
@@ -75,12 +82,7 @@ function compare(a: HqTenantRow, b: HqTenantRow, key: SortKey): number {
 export function applyTenantTable(
   rows: HqTenantRow[],
   params: TenantTableParams,
-): {
-  filtered: HqTenantRow[];
-  pageRows: HqTenantRow[];
-  totalPages: number;
-  page: number;
-} {
+): TenantTableView {
   const q = params.q.trim().toLowerCase();
   const sign = params.dir === "desc" ? -1 : 1;
   const filtered = rows
