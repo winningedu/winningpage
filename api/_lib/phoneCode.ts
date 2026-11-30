@@ -5,6 +5,7 @@
 
 import crypto from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { startEarly } from "../../src/lib/concurrency/startEarly.js";
 import { getEnv } from "./supabaseAdmin.js";
 
 export const CODE_LENGTH = 6;
@@ -132,19 +133,37 @@ export type SendLimitResult = {
   retryAfter?: number;
 };
 
-/** 발송 한도를 검사한다. */
+/**
+ * 발송 한도를 검사한다.
+ *
+ * 읽기는 모두 번호와 IP 로 정해져 함께 시작하고, 판정은 원래 순서(쿨타임, 번호 시간당, 번호 일일,
+ * IP 시간당, IP 일일, 전역)대로 한다. 앞선 판정이 결과를 정하면 뒤 읽기는 쓰지 않는다.
+ */
 export async function checkSendLimits(
   supabase: SupabaseClient,
   { phone, ip }: { phone: string; ip: string | null },
 ): Promise<SendLimitResult> {
-  // 1) 쿨타임 — 가장 최근 발송이 언제였는지
-  const { data: latest, error: latestError } = await supabase
-    .from("phone_verifications")
-    .select("created_at")
-    .eq("phone", phone)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const latestRead = startEarly(
+    supabase
+      .from("phone_verifications")
+      .select("created_at")
+      .eq("phone", phone)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  );
+  const phoneHourRead = startEarly(countSince(supabase, "phone", phone, 3600));
+  const phoneDayRead = startEarly(countSince(supabase, "phone", phone, 86400));
+  const ipHourRead = ip
+    ? startEarly(countSince(supabase, "request_ip", ip, 3600))
+    : null;
+  const ipDayRead = ip
+    ? startEarly(countSince(supabase, "request_ip", ip, 86400))
+    : null;
+  const globalRead = startEarly(countSince(supabase, null, null, 86400));
+
+  // 1) 쿨타임 - 가장 최근 발송이 언제였는지
+  const { data: latest, error: latestError } = await latestRead;
 
   if (latestError) throw latestError;
 
@@ -161,33 +180,27 @@ export async function checkSendLimits(
   }
 
   // 2) 번호 기준 시간당/일일
-  if ((await countSince(supabase, "phone", phone, 3600)) >= MAX_PER_HOUR) {
+  if ((await phoneHourRead) >= MAX_PER_HOUR) {
     return { allowed: false, reason: "hourly_limit", retryAfter: 3600 };
   }
 
-  if ((await countSince(supabase, "phone", phone, 86400)) >= MAX_PER_DAY) {
+  if ((await phoneDayRead) >= MAX_PER_DAY) {
     return { allowed: false, reason: "daily_limit", retryAfter: 86400 };
   }
 
-  // 3) IP 기준 — 번호를 바꿔가며 도배하는 경우
-  if (ip) {
-    if (
-      (await countSince(supabase, "request_ip", ip, 3600)) >= MAX_PER_IP_HOUR
-    ) {
+  // 3) IP 기준 - 번호를 바꿔가며 도배하는 경우
+  if (ipHourRead && ipDayRead) {
+    if ((await ipHourRead) >= MAX_PER_IP_HOUR) {
       return { allowed: false, reason: "ip_hourly_limit", retryAfter: 3600 };
     }
 
-    if (
-      (await countSince(supabase, "request_ip", ip, 86400)) >= MAX_PER_IP_DAY
-    ) {
+    if ((await ipDayRead) >= MAX_PER_IP_DAY) {
       return { allowed: false, reason: "ip_daily_limit", retryAfter: 86400 };
     }
   }
 
   // 4) 전역 일일 상한 (요금 방어선)
-  if (
-    (await countSince(supabase, null, null, 86400)) >= getGlobalDailyLimit()
-  ) {
+  if ((await globalRead) >= getGlobalDailyLimit()) {
     return { allowed: false, reason: "service_daily_limit", retryAfter: 86400 };
   }
 
