@@ -3,6 +3,20 @@ import type { ReactNode } from "react";
 import { useId } from "react";
 import { Dialog, DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 
+type MyPageModalShellSize = keyof typeof SIZE_CLASS;
+
+interface MyPageModalShellProps {
+  open: boolean;
+  onClose?: (() => void) | undefined;
+  labelledBy?: string;
+  className?: string;
+  size?: MyPageModalShellSize;
+  title?: ReactNode;
+  subtitle?: ReactNode;
+  footer?: ReactNode;
+  children?: ReactNode;
+}
+
 // 마이페이지 모달 공용 셸 — shadcn/ui Dialog(Base UI 기반) 위에 패널 스타일만 입힌다.
 // ESC 닫기 / Tab focus trap / 배경 스크롤 잠금 / 딤 클릭 닫기 / 닫힐 때 트리거로
 // 포커스 복귀는 전부 Base UI Dialog가 기본 제공한다 — 예전엔 이 파일이 전부 손으로
@@ -31,20 +45,6 @@ const SIZE_CLASS = { sm: "w-104", md: "w-135" } as const;
 // 헤더 좌우/상단 패딩 — 폭 프리셋마다 기존 두 방언의 패딩이 달랐다(sm: px-6
 // pt-8, md: px-8.75 pt-10). 헤더를 셸로 옮기며 그 패딩값을 그대로 가져온다.
 const HEADER_PADDING = { sm: "px-6 pt-8", md: "px-8.75 pt-10" } as const;
-
-type MyPageModalShellSize = keyof typeof SIZE_CLASS;
-
-type MyPageModalShellProps = {
-  open: boolean;
-  onClose?: (() => void) | undefined;
-  labelledBy?: string;
-  className?: string;
-  size?: MyPageModalShellSize;
-  title?: ReactNode;
-  subtitle?: ReactNode;
-  footer?: ReactNode;
-  children?: ReactNode;
-};
 
 export default function MyPageModalShell({
   open,

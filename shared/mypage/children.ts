@@ -3,6 +3,8 @@
 
 import { z } from "zod";
 
+export type MyChild = z.output<typeof myChild>;
+
 const childService = z.object({
   program_key: z.string(),
   program_name: z.string(),
@@ -28,5 +30,3 @@ export const childrenResponse = z.looseObject({
 
 /** services 는 jsonb 라 서버가 이 스키마로 좁힌다. */
 export const childServices = z.array(childService);
-
-export type MyChild = z.output<typeof myChild>;

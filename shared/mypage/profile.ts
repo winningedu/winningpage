@@ -3,6 +3,8 @@
 
 import { z } from "zod";
 
+export type UpdateProfileBody = z.input<typeof updateProfileBody>;
+
 export const myProfileResponse = z.looseObject({
   id: z.string(),
   name: z.string().nullable(),
@@ -33,8 +35,6 @@ export const updateProfileBody = z
   .refine((body) => Object.keys(body).length > 0, {
     message: "저장할 값이 없습니다.",
   });
-
-export type UpdateProfileBody = z.input<typeof updateProfileBody>;
 
 /** 저장한 칸을 그대로 돌려준다. */
 export const updateProfileResponse = z.looseObject({

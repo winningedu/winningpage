@@ -9,15 +9,15 @@ import { Fragment, type ReactNode } from "react";
 // OrderAmountBreakdown을 같은 <dl> 안에 함께 넣어야 해서, 래퍼는 호출부가
 // 소유하고 여기서는 행(dt/dd 쌍)만 내려준다.
 
-type InfoRow = {
+interface InfoRow {
   key?: string;
   label: string;
   value: ReactNode;
-};
+}
 
-type InfoRowListProps = {
+interface InfoRowListProps {
   rows: InfoRow[];
-};
+}
 
 export default function InfoRowList({ rows }: InfoRowListProps) {
   return (

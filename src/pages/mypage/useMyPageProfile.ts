@@ -3,10 +3,13 @@ import type { NavigateFunction } from "react-router";
 import { useMyProfile } from "@/lib/mypage/hooks";
 import { supabase } from "@/lib/supabase";
 import type { Tables } from "@/types/database.types";
-import type { SessionUser } from "./types";
 
-// 아직 payment 쪽 훅(useMyPageOrders, usePendingOrderCount)이 이 파일에서 가져온다.
-export type { SessionUser } from "./types";
+// payment 쪽 훅(useMyPageOrders, usePendingOrderCount)도 이 타입을 가져간다. 그 파일들이 step 6 에서
+// 정리되면 pages/mypage/types.ts 로 옮긴다.
+export interface SessionUser {
+  id: string;
+  email?: string;
+}
 
 // profiles 테이블 행 — 생성 타입(Tables<"profiles">)에서 파생시켜 null 가능
 // 여부가 실제 스키마와 어긋나지 않게 한다(role만 NOT NULL이라 string).
