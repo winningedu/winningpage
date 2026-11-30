@@ -8,12 +8,15 @@ import {
   useState,
 } from "react";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
-import {
-  linkCodeLabel,
-  type RequestParentLinkRpcResult,
-} from "@/lib/parentLink";
+import { ApiError } from "@/lib/http/client";
+import { useRequestParentLink } from "@/lib/mypage/hooks";
+import { linkCodeLabel } from "@/lib/parentLink";
 import { QA_ACCOUNT_MESSAGE } from "@/lib/qaAccount";
-import { supabase } from "@/lib/supabase";
+
+interface LinkChildModalProps {
+  open: boolean;
+  onClose: () => void;
+}
 
 // 자녀 연결 모달 (Figma 3709:2579 입력 / 3709:2599 완료).
 // 두 화면이 같은 흐름의 앞뒤라 한 컴포넌트에서 단계로 전환한다.
@@ -27,53 +30,40 @@ import { supabase } from "@/lib/supabase";
 const CODE_LENGTH = 6;
 const CODE_ALPHABET = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]$/;
 
-// request_parent_link(sql/40)는 errcode 없이 메시지로만 사유를 던진다.
-// PostgREST 는 그 문구를 error.message 에 그대로 실어 준다.
-const linkErrorText = (codeLabel: string) => ({
+// POST /api/mypage/parent-link 는 request_parent_link(sql/40)가 던진 사유를 problem code 로 돌려준다.
+const linkErrorText = (codeLabel: string): Record<string, string> => ({
   not_a_parent: "학부모 회원만 자녀를 연결할 수 있습니다.",
   invalid_code_format: `${codeLabel} 형식이 올바르지 않습니다.`,
   link_code_not_found: `일치하는 ${codeLabel}가 없습니다. 코드를 다시 확인해 주세요.`,
   cannot_link_self: "본인 계정은 자녀로 연결할 수 없습니다.",
   student_already_linked: "이미 다른 학부모와 연결된 학생입니다.",
   link_already_requested: "이미 연결을 요청한 학생입니다.",
-  // QA 계정 보호(WC103): 메시지 자체가 안내 문구다.
-  [QA_ACCOUNT_MESSAGE]: QA_ACCOUNT_MESSAGE,
+  // QA 계정 보호(WC103): 서버가 QA_ACCOUNT_RESTRICTED 로 돌려주고, 안내 문구는 정해져 있다.
+  QA_ACCOUNT_RESTRICTED: QA_ACCOUNT_MESSAGE,
 });
 const LINK_UNKNOWN_ERROR_TEXT =
   "연결 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.";
 
-function resolveLinkError(error: { message?: string } | null | undefined) {
-  const raw = String(error?.message || "");
-  const texts = linkErrorText(linkCodeLabel());
-  const hit = Object.keys(texts).find((key) => raw.includes(key));
-  return hit ? texts[hit] : LINK_UNKNOWN_ERROR_TEXT;
+function resolveLinkError(error: unknown) {
+  if (!(error instanceof ApiError)) return LINK_UNKNOWN_ERROR_TEXT;
+  return linkErrorText(linkCodeLabel())[error.code] ?? LINK_UNKNOWN_ERROR_TEXT;
 }
 
-type LinkChildModalProps = {
-  open: boolean;
-  onClose: () => void;
-  onLinked?: () => void;
-};
-
-export default function LinkChildModal({
-  open,
-  onClose,
-  onLinked,
-}: LinkChildModalProps) {
+export default function LinkChildModal({ open, onClose }: LinkChildModalProps) {
   const titleId = useId();
   const codeLabel = linkCodeLabel();
   const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
 
   const [chars, setChars] = useState(() => Array(CODE_LENGTH).fill(""));
-  const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const link = useRequestParentLink();
+  const saving = link.isPending;
   // null = 입력 단계, 문자열 = 완료 단계(요청이 전달된 학생 이름).
   const [sentTo, setSentTo] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setChars(Array(CODE_LENGTH).fill(""));
-    setSaving(false);
     setErrorMsg("");
     setSentTo(null);
   }, [open]);
@@ -126,28 +116,19 @@ export default function LinkChildModal({
     inputsRef.current[Math.min(text.length, CODE_LENGTH - 1)]?.focus();
   }
 
-  const handleSubmit = useCallback(async () => {
+  const handleSubmit = useCallback(() => {
     if (!filled || saving) return;
-    setSaving(true);
     setErrorMsg("");
 
-    const { data, error } = await supabase.rpc("request_parent_link", {
-      p_code: code,
+    // { link_id, status, student_name } — 완료 모달 문구에 이름이 필요하다.
+    link.mutate(code, {
+      onSuccess: (result) => setSentTo(result.student_name),
+      onError: (error) => {
+        console.error("자녀 연결 요청 실패:", error);
+        setErrorMsg(resolveLinkError(error));
+      },
     });
-    setSaving(false);
-
-    if (error) {
-      console.error("자녀 연결 요청 실패:", error);
-      setErrorMsg(resolveLinkError(error));
-      return;
-    }
-
-    // { ok, link_id, status, student_name } — 완료 모달 문구에 이름이 필요하다.
-    // 생성 타입은 RPC 반환을 Json으로만 표현해 캐스트가 필요하다(parentLink.ts 참고).
-    const result = data as unknown as RequestParentLinkRpcResult;
-    setSentTo(result?.student_name || "");
-    onLinked?.();
-  }, [filled, saving, code, onLinked]);
+  }, [filled, saving, code, link]);
 
   if (!open) return null;
 
