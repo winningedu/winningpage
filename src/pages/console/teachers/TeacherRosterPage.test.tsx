@@ -458,7 +458,7 @@ describe("W14 등록과 창", () => {
         return { body: listBody(ROWS) };
       },
       "POST /api/console/teachers/delete": {
-        body: { ok: true, deleted: 1, activeStudents: 58 },
+        body: { deleted: 1, activeStudents: 58 },
       },
     });
 

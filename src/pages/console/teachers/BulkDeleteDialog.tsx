@@ -10,18 +10,13 @@ import FilterSelect from "../FilterSelect";
 import Notice from "../Notice";
 import { useGradeLabel } from "../useConsoleMe";
 import { GRADES } from "./ClassRowFields";
-import { DeleteWarning, deleteTeachers } from "./DeleteDialog";
+import { DeleteWarning, useDeleteTeachers } from "./DeleteDialog";
 import { classText, type TeacherSummary } from "./roster";
 import TeacherDialog, {
   CancelButton,
   ConfirmButton,
   DialogFooter,
 } from "./TeacherDialog";
-
-const BLOCKED_MESSAGE =
-  "활성 전체 관리자가 한 명도 남지 않아 삭제할 수 없어요. 다른 전체 관리자를 먼저 지정해 주세요";
-const OWN_LEFT_OUT_MESSAGE = "본인 계정은 삭제할 수 없어서 목록에서 뺐어요";
-const ALL = { value: "", label: "전체" };
 
 type Mode = "select" | "condition";
 
@@ -32,6 +27,11 @@ interface BulkDeleteDialogProps {
   onDeleted: () => void;
   onClose: () => void;
 }
+
+const BLOCKED_MESSAGE =
+  "활성 전체 관리자가 한 명도 남지 않아 삭제할 수 없어요. 다른 전체 관리자를 먼저 지정해 주세요";
+const OWN_LEFT_OUT_MESSAGE = "본인 계정은 삭제할 수 없어서 목록에서 뺐어요";
+const ALL = { value: "", label: "전체" };
 
 /** 같은 학년 안에서 반을 가리는 열쇠. 그룹이 다르면 이름이 같아도 다른 반이다. */
 const keyOf = (c: { groupId: string | null; name: string }) =>
@@ -53,8 +53,7 @@ export default function BulkDeleteDialog({
   const [picked, setPicked] = useState<string[]>([]);
   const [grade, setGrade] = useState("");
   const [classKey, setClassKey] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { remove, error } = useDeleteTeachers(onDeleted);
 
   const candidates = teachers.filter((t) => t.id !== ownId);
   const ownLeftOut = candidates.length < teachers.length;
@@ -101,15 +100,6 @@ export default function BulkDeleteDialog({
     setPicked((prev) =>
       prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id],
     );
-
-  const confirm = async () => {
-    setBusy(true);
-    setError(null);
-    const failure = await deleteTeachers(targets.map((t) => t.id));
-    setBusy(false);
-    if (failure) setError(failure);
-    else onDeleted();
-  };
 
   const tabClass = (active: boolean) =>
     cn(
@@ -230,8 +220,8 @@ export default function BulkDeleteDialog({
         <CancelButton onClick={onClose} />
         <ConfirmButton
           tone="danger"
-          disabled={targets.length === 0 || blocked || busy}
-          onClick={() => void confirm()}
+          disabled={targets.length === 0 || blocked || remove.isPending}
+          onClick={() => remove.mutate(targets.map((t) => t.id))}
         >
           삭제
         </ConfirmButton>

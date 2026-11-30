@@ -9,7 +9,7 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
 
-import { renderRoutes, stubApi } from "../testUtils";
+import { problem, renderRoutes, stubApi } from "../testUtils";
 import BulkDeleteDialog from "./BulkDeleteDialog";
 import DeleteDialog from "./DeleteDialog";
 import type { TeacherSummary } from "./roster";
@@ -44,7 +44,7 @@ describe("W14d 한 명 삭제", () => {
   it("재학생 수와 연결 계정 삭제를 알린 뒤 확인하면 삭제하고 닫는다", async () => {
     const calls = stubApi({
       "POST /api/console/teachers/delete": {
-        body: { ok: true, deleted: 1, activeStudents: 30 },
+        body: { deleted: 1, activeStudents: 30 },
       },
     });
     const onDeleted = vi.fn();
@@ -81,16 +81,11 @@ describe("W14d 한 명 삭제", () => {
 
   it("서버가 막으면 그 문구를 창에 보이고 닫지 않는다", async () => {
     stubApi({
-      "POST /api/console/teachers/delete": {
-        status: 409,
-        body: {
-          error: {
-            code: "LAST_SCHOOL_ADMIN",
-            message:
-              "전체 관리자가 1명뿐이라 바꿀 수 없습니다. 다른 전체 관리자를 먼저 지정해 주세요.",
-          },
-        },
-      },
+      "POST /api/console/teachers/delete": problem(
+        409,
+        "LAST_SCHOOL_ADMIN",
+        "전체 관리자가 1명뿐이라 바꿀 수 없습니다. 다른 전체 관리자를 먼저 지정해 주세요.",
+      ),
     });
     const onDeleted = vi.fn();
     mount(
@@ -140,7 +135,7 @@ describe("W14e 선택 삭제", () => {
   it("체크한 선생님만 대상 인원과 재학생 수 합계로 알리고 한 번에 삭제한다", async () => {
     const calls = stubApi({
       "POST /api/console/teachers/delete": {
-        body: { ok: true, deleted: 2, activeStudents: 59 },
+        body: { deleted: 2, activeStudents: 59 },
       },
     });
     const onDeleted = vi.fn();
@@ -193,7 +188,7 @@ describe("W14e 일괄 삭제", () => {
   it("학년을 고르면 그 학년 반을 맡은 선생님을 대상으로 잡아 삭제한다", async () => {
     const calls = stubApi({
       "POST /api/console/teachers/delete": {
-        body: { ok: true, deleted: 2, activeStudents: 59 },
+        body: { deleted: 2, activeStudents: 59 },
       },
     });
     const onDeleted = vi.fn();
@@ -223,7 +218,9 @@ describe("W14e 일괄 삭제", () => {
 
   it("조건은 학년과 반이고 반을 고르면 그 반을 맡은 선생님만 남는다", async () => {
     const calls = stubApi({
-      "POST /api/console/teachers/delete": { body: { ok: true } },
+      "POST /api/console/teachers/delete": {
+        body: { deleted: 1, activeStudents: 0 },
+      },
     });
     mount(
       <BulkDeleteDialog
@@ -355,7 +352,9 @@ describe("본인 계정 제외", () => {
 
   it("일괄 삭제 조건 결과에서도 본인을 빼고 요청에 본인 id가 없다", async () => {
     const calls = stubApi({
-      "POST /api/console/teachers/delete": { body: { ok: true } },
+      "POST /api/console/teachers/delete": {
+        body: { deleted: 1, activeStudents: 0 },
+      },
     });
     mount(
       <BulkDeleteDialog

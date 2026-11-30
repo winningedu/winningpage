@@ -448,7 +448,9 @@ describe("W16 수정과 삭제", () => {
 
   it("삭제는 반별 재학생 수를 더해 확인 창을 열고 삭제하면 요청을 보낸 뒤 닫는다", async () => {
     const calls = stubPage({
-      "POST /api/console/teachers/delete": { body: { ok: true } },
+      "POST /api/console/teachers/delete": {
+        body: { deleted: 1, activeStudents: 0 },
+      },
     });
 
     renderRoutes(routes, "/teacher/teachers/accounts");

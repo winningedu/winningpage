@@ -4,6 +4,8 @@
 import { consoleFactory } from "../../_lib/hono/factory.js";
 import { me } from "./me.js";
 import { teachersAccounts } from "./teachers/accounts.js";
+import { teachersAssignments } from "./teachers/assignments.js";
+import { teachersDelete } from "./teachers/delete.js";
 import { teachersName } from "./teachers/name.js";
 import { teachersReissue } from "./teachers/reissue.js";
 import { teachersStatus } from "./teachers/status.js";
@@ -13,6 +15,8 @@ export const consoleApp = consoleFactory
   .createApp()
   .route("/me", me)
   .route("/teachers/name", teachersName)
+  .route("/teachers/delete", teachersDelete)
+  .route("/teachers/assignments", teachersAssignments)
   .route("/teachers/unissued", teachersUnissued)
   .route("/teachers/status", teachersStatus)
   .route("/teachers/reissue", teachersReissue)

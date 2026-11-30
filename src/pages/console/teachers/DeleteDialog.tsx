@@ -1,25 +1,43 @@
 // W14d 한 명 삭제 확인 창(교 #118, #204). 재학생 수와 연결 계정 삭제를 알린다. 학생 정보는 남고 담임 표시는 "(미등록)"이 된다.
 
+import { useMutation } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
-import { useState } from "react";
-import { consoleRequest, errorMessage } from "../api";
+import { api } from "@/lib/http/client";
+import {
+  type DeleteRequest,
+  deleteResponseSchema,
+} from "../../../../shared/console/teachers/delete.js";
 import Notice from "../Notice";
-import type { TeacherSummary } from "./roster";
+import { failureMessage, type TeacherSummary } from "./roster";
 import TeacherDialog, {
   CancelButton,
   ConfirmButton,
   DialogFooter,
 } from "./TeacherDialog";
 
+interface DeleteDialogProps {
+  teacher: Pick<TeacherSummary, "id" | "name" | "activeStudents">;
+  onDeleted: () => void;
+  onClose: () => void;
+}
+
 const FAILED_MESSAGE = "선생님을 삭제하지 못했어요. 잠시 뒤 다시 시도해 주세요";
 
-/** 삭제를 보내고 실패하면 창에 보일 문구, 성공하면 null. */
-export async function deleteTeachers(ids: string[]): Promise<string | null> {
-  const res = await consoleRequest("/api/console/teachers/delete", {
-    method: "POST",
-    body: { teacherIds: ids },
+/** 삭제 요청. 실패하면 error 에 창에 보일 문구가 담긴다. */
+export function useDeleteTeachers(onDeleted: () => void) {
+  const remove = useMutation({
+    mutationFn: (teacherIds: DeleteRequest["teacherIds"]) =>
+      api
+        .post("console/teachers/delete", {
+          json: { teacherIds } satisfies DeleteRequest,
+        })
+        .json(deleteResponseSchema),
+    onSuccess: () => onDeleted(),
   });
-  return res.status === 200 ? null : (errorMessage(res.body) ?? FAILED_MESSAGE);
+  const error = remove.error
+    ? failureMessage(remove.error, FAILED_MESSAGE)
+    : null;
+  return { remove, error };
 }
 
 /** 선생님 삭제 창 맨 위 경고(QA 53). 한 명 삭제와 선택, 일괄 삭제가 같이 쓴다. */
@@ -34,28 +52,12 @@ export function DeleteWarning() {
   );
 }
 
-interface DeleteDialogProps {
-  teacher: Pick<TeacherSummary, "id" | "name" | "activeStudents">;
-  onDeleted: () => void;
-  onClose: () => void;
-}
-
 export default function DeleteDialog({
   teacher,
   onDeleted,
   onClose,
 }: DeleteDialogProps) {
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const confirm = async () => {
-    setBusy(true);
-    setError(null);
-    const failure = await deleteTeachers([teacher.id]);
-    setBusy(false);
-    if (failure) setError(failure);
-    else onDeleted();
-  };
+  const { remove, error } = useDeleteTeachers(onDeleted);
 
   return (
     <TeacherDialog
@@ -72,8 +74,8 @@ export default function DeleteDialog({
         <CancelButton onClick={onClose} />
         <ConfirmButton
           tone="danger"
-          disabled={busy}
-          onClick={() => void confirm()}
+          disabled={remove.isPending}
+          onClick={() => remove.mutate([teacher.id])}
         >
           삭제
         </ConfirmButton>
