@@ -3,7 +3,7 @@ import DiagnosisReportView, {
 } from "@/components/renewal/report/DiagnosisReportView";
 import LaterPages from "@/components/renewal/report/v3/LaterPages";
 import ReportV3View from "@/components/renewal/report/v3/ReportV3View";
-import type { DiagnosisV3Payload } from "@/lib/diagnosis-v3/types";
+import type { DiagnosisV3Document } from "@/lib/diagnosis-v3/types";
 import { SCHEMA_VERSION } from "@/lib/diagnosis-v3/version";
 import { withStoredGradeRaw } from "@/lib/diagnosisReport";
 import type { DiagnosisReportRow } from "@/lib/diagnosisReportQueries";
@@ -27,7 +27,7 @@ export default function StoredDiagnosisReport({
   studentName,
 }: StoredDiagnosisReportProps) {
   if (row.schema_version === SCHEMA_VERSION) {
-    const { pages } = row.payload as unknown as DiagnosisV3Payload;
+    const { pages } = row.payload as unknown as DiagnosisV3Document;
     return (
       <ReportV3View
         pages={pages}

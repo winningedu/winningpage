@@ -9,7 +9,7 @@ import {
 import type {
   AreaScore,
   AreaState,
-  DiagnosisV3Payload,
+  DiagnosisV3Document,
   DiagnosisV3Scores,
   MindCode,
   P1Code,
@@ -99,6 +99,6 @@ export function v3Scores(options: V3Options = {}): DiagnosisV3Scores {
 /** The stored report body: only version and scores, which are all the console reads. */
 export const v3Payload = (options: V3Options = {}) =>
   ({ version: SCHEMA_VERSION, scores: v3Scores(options) }) as Pick<
-    DiagnosisV3Payload,
+    DiagnosisV3Document,
     "version" | "scores"
   >;

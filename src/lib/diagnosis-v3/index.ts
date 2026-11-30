@@ -5,7 +5,7 @@ import { buildPages, scoreEngine } from "./report.js";
 import type {
   DiagnosisV3Answers,
   DiagnosisV3Context,
-  DiagnosisV3Payload,
+  DiagnosisV3Document,
 } from "./types.js";
 import { SCHEMA_VERSION } from "./version.js";
 
@@ -19,7 +19,7 @@ export { SCHEMA_VERSION } from "./version.js";
 export function scoreDiagnosisV3(
   answers: DiagnosisV3Answers,
   context: DiagnosisV3Context,
-): DiagnosisV3Payload {
+): DiagnosisV3Document {
   const engine = scoreEngine(answers, context);
   return {
     version: SCHEMA_VERSION,

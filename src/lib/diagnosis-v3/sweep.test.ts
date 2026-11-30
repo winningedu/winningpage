@@ -6,7 +6,7 @@ import { AREAS, TRACK_CODES, TRACK_NAMES } from "./codes.js";
 import {
   type DiagnosisV3Answers,
   type DiagnosisV3Context,
-  type DiagnosisV3Payload,
+  type DiagnosisV3Document,
   type ScheduleEvent,
   scoreDiagnosisV3,
   validateAnswers,
@@ -339,7 +339,7 @@ function generate(rng: Rng, options: GenOptions = {}): Generated {
 const RANDOM_SETS = 600;
 const SEED = 98;
 
-type Run = Generated & { payload: DiagnosisV3Payload };
+type Run = Generated & { payload: DiagnosisV3Document };
 const run = (g: Generated): Run => ({
   ...g,
   payload: scoreDiagnosisV3(g.answers, g.context),

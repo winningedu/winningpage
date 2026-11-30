@@ -1,6 +1,6 @@
 // Shared contract of the v3 diagnosis engine: what the survey sends
 // (DiagnosisV3Answers), what the server adds (DiagnosisV3Context), and what the
-// engine returns (DiagnosisV3Payload = machine scores + render pages).
+// engine returns (DiagnosisV3Document = machine scores + render pages).
 
 import type {
   MIND_CODES,
@@ -1071,7 +1071,7 @@ export interface DiagnosisV3Pages {
   readonly p16: Page16;
 }
 
-export interface DiagnosisV3Payload {
+export interface DiagnosisV3Document {
   readonly version: typeof SCHEMA_VERSION;
   readonly scores: DiagnosisV3Scores;
   readonly pages: DiagnosisV3Pages;

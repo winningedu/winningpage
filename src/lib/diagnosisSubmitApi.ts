@@ -4,7 +4,7 @@
 
 import type {
   AdmissionTarget,
-  DiagnosisV3Payload,
+  DiagnosisV3Document,
   ValidationError,
 } from "@/lib/diagnosis-v3";
 import { apiFetch, getAuthHeader } from "./apiFetch";
@@ -18,7 +18,7 @@ export type DiagnosisSubmitResult =
   | {
       ok: true;
       schemaVersion: string;
-      payload: DiagnosisV3Payload;
+      payload: DiagnosisV3Document;
     }
   | { ok: false; reason: "no-session" | "network" }
   | {
