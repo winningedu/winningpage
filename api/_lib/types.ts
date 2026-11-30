@@ -13,6 +13,16 @@ export interface UserEnv {
   };
 }
 
+/** 라우트 미들웨어(admin(), user(), publicRoute()) 공통 옵션. */
+export interface RouteOptions {
+  /** 미처리 예외(500) 응답 문구. 라우트마다 다르다. */
+  unhandledMessage: string;
+  /** console.error 라벨(응답 바디에는 영향 없음). */
+  logLabel: string;
+  /** 인증보다 먼저 거는 응답 헤더. 401, 403 같은 오류 응답에도 실린다. */
+  headers?: Record<string, string>;
+}
+
 /** 인증 없는 라우트(publicRoute() 미들웨어 뒤). DB 클라이언트는 처음 부를 때 만든다. userId 는 토큰을 직접 읽은 핸들러만 채운다. */
 export interface PublicEnv {
   Variables: BaseVariables & {
