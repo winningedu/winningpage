@@ -68,15 +68,23 @@ import {
   terminalLabel,
 } from "./row";
 
+interface SessionDetailDialogProps {
+  open: boolean;
+  row: InquirySessionItem | null;
+  loading: boolean;
+  error: string;
+  onClose: () => void;
+}
+
+interface Props {
+  config: { title: string; [key: string]: unknown };
+}
+
 function formatDate(value?: string | null) {
   if (!value) return "-";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return String(value);
   return d.toLocaleDateString("ko-KR");
-}
-
-interface Props {
-  config: { title: string; [key: string]: unknown };
 }
 
 // 섹션 라우트가 inquirySessions/* 라 아래 Routes 가 나머지 경로를 맡는다. 목록과 상세는 같은 화면이라
@@ -319,13 +327,7 @@ function SessionDetailDialog({
   loading,
   error,
   onClose,
-}: {
-  open: boolean;
-  row: InquirySessionItem | null;
-  loading: boolean;
-  error: string;
-  onClose: () => void;
-}) {
+}: SessionDetailDialogProps) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { search } = useLocation();

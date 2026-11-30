@@ -1,9 +1,9 @@
 // 이용권 부여 폼 검증과 요청 본문. 기간 필드는 서버 계약 확정 전까지 months(개월)로 가정한다.
-export type GrantFormValues = {
+export interface GrantFormValues {
   profileId: string;
   sessionQuota: string;
   months: string;
-};
+}
 
 function isPositiveInt(value: string): boolean {
   return /^\d+$/.test(value.trim()) && Number(value) >= 1;

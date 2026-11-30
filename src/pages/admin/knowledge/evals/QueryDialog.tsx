@@ -23,12 +23,19 @@ import {
 } from "./api";
 import {
   EMPTY_GOLDEN_DRAFT,
-  type ExpectedResource,
   type GoldenDraft,
-  type GoldenRowInput,
   type KnowledgeType,
   toGoldenRow,
 } from "./form";
+import type { ExpectedResource, GoldenRowInput } from "./types";
+
+interface QueryDialogProps {
+  knowledgeType: KnowledgeType;
+  target: GoldenQuery | null;
+  titles: Record<string, string>;
+  onClose: () => void;
+  onSaved: () => void;
+}
 
 function draftFrom(
   target: GoldenQuery | null,
@@ -55,13 +62,7 @@ export default function QueryDialog({
   titles,
   onClose,
   onSaved,
-}: {
-  knowledgeType: KnowledgeType;
-  target: GoldenQuery | null;
-  titles: Record<string, string>;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
+}: QueryDialogProps) {
   const [draft, setDraft] = useState<GoldenDraft>(() =>
     draftFrom(target, titles),
   );

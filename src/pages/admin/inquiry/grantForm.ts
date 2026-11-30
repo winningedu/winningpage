@@ -3,7 +3,7 @@
 import { addDaysYmd, dayStartUtc } from "@/lib/time/day";
 import { browserTimeZone } from "@/lib/time/zone";
 
-export type InquiryGrantFormValues = {
+export interface InquiryGrantFormValues {
   profileId: string;
   sessionQuota: string;
   unlimited: boolean;
@@ -11,7 +11,7 @@ export type InquiryGrantFormValues = {
   startsOn: string;
   /** YYYY-MM-DD 또는 빈 값(기간 무기한). */
   endsOn: string;
-};
+}
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 

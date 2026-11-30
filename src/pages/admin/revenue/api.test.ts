@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // 매출 행 응답을 실제 ky 클라이언트와 스키마로 검증한다. 화면 테스트는 api 를 통째로 대체해 스키마를 거치지 않는다.
 
+import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock("@/lib/supabase", () => ({
@@ -63,11 +64,7 @@ test("order_item_id 가 bigint 라 숫자로 내려와도 매출 행을 읽는�
     "2026-11-01T00:00:00Z",
     "2026-12-01T00:00:00Z",
   );
-  const rows = await (
-    query.queryFn as (c: {
-      signal: AbortSignal;
-    }) => Promise<{ order_item_id: number }[]>
-  )({ signal: new AbortController().signal });
+  const rows = await new QueryClient().fetchQuery(query);
 
   expect(rows.map((r) => r.order_item_id)).toEqual([1234]);
 });

@@ -2,6 +2,7 @@
 // 평가 실행과 이력은 admin/knowledge-eval, 문제집은 admin/knowledge-eval/queries,
 // 기대 자료 제목은 admin/knowledge-items/titles 다. 브라우저는 DB 를 직접 부르지 않는다.
 
+import type { z } from "zod";
 import { ApiError, api } from "@/lib/http/client";
 import {
   type EvalRun,
@@ -17,18 +18,19 @@ import {
   type SweepResponse,
   sweepResponse,
 } from "../../../../../shared/knowledge-eval/contract.js";
+import type { evalRequestBody } from "../../../../../shared/knowledge-eval/request.js";
 import {
   TITLES_IDS_MAX,
   type TitlesQueryInput,
   titlesResponse,
 } from "../../../../../shared/knowledge-item/contract.js";
-import type {
-  EvalParams,
-  ExpectedResource,
-  GoldenRowInput,
-  KnowledgeType,
-  SweepGrid,
-} from "./form";
+import type { KnowledgeType, SweepGrid } from "./form";
+import type { EvalParams, ExpectedResource, GoldenRowInput } from "./types";
+
+type RunInput = Omit<
+  Extract<z.input<typeof evalRequestBody>, { action: "run" }>,
+  "action"
+>;
 
 export type {
   EvalRun,
@@ -75,12 +77,7 @@ export function fetchRuns(
     .json(runsResponse);
 }
 
-export function postRun(body: {
-  knowledgeType: KnowledgeType;
-  mode: "vector" | "hybrid";
-  params: Partial<EvalParams>;
-  note?: string;
-}): Promise<RunResponse> {
+export function postRun(body: RunInput): Promise<RunResponse> {
   return api
     .post("admin/knowledge-eval", {
       json: { action: "run", ...body },

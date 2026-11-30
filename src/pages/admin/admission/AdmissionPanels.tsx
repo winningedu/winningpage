@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,6 +45,33 @@ import {
 } from "../../../../shared/admission/contract.js";
 import { chunkItemsBySize } from "./chunkItems";
 
+interface AdmissionListSummaryProps {
+  rows: Record<string, unknown>[];
+  onReload?: (() => void) | undefined;
+}
+
+interface AdmissionResultsListSummaryProps {
+  onReload?: (() => void) | undefined;
+}
+
+type WarningTone = "neutral" | "warning" | "info";
+
+interface WarningGroup {
+  key: string;
+  label: string;
+  tone: WarningTone;
+  types: string[];
+}
+
+// catch 변수(unknown)에서 `error?.message || error` 와 같은 값을 만든다.
+function messageOrSelf(error: unknown): unknown {
+  const message =
+    typeof error === "object" && error !== null && "message" in error
+      ? error.message
+      : undefined;
+  return message || error;
+}
+
 // 대입모집요강 공개 노출 연도 표시, 변경(admissionGuidelines의 ListSummary,
 // AcceptanceRateSummary와 같은 확장점, 목록 페이지 헤더에서만 렌더된다.
 // 상세 편집 폼(아코디언)과 완전히 다른 렌더 트리라 폼 무게(input 14개,
@@ -74,7 +101,10 @@ import { chunkItemsBySize } from "./chunkItems";
 // "연도 표시+입력+버튼+다운로드+업로드"가 뒤섞여 복잡해진다는 판단
 // (설계 문서 §2). onReload는 AdminForm의 loadRows를 그대로 받아
 // 엑셀 적용 후 목록을 재조회하는 데 쓴다.
-export function AdmissionListSummary({ rows, onReload }) {
+export function AdmissionListSummary({
+  rows,
+  onReload,
+}: AdmissionListSummaryProps) {
   return (
     <>
       <AdmissionActiveYearSummary rows={rows} />
@@ -89,7 +119,9 @@ const activeYearQuery = queryOptions({
     api.get("admin/admission/active-year", { signal }).json(activeYearSchema),
 });
 
-function AdmissionActiveYearSummary({ rows }) {
+function AdmissionActiveYearSummary({
+  rows,
+}: Pick<AdmissionListSummaryProps, "rows">) {
   const queryClient = useQueryClient();
   const yearQuery = useQuery(activeYearQuery);
   const activeYear = yearQuery.data?.year ?? null;
@@ -219,7 +251,7 @@ function AdmissionActiveYearSummary({ rows }) {
 // "보존" type이 열거형에서 아예 빠졌다, emit된 적 없는 죽은 값이라
 // 정리됐다), 다르면 raw에서 재생성하고 rawChangedRegenerated 경고가
 // 남는다.
-const BULK_XLSX_WARNING_GROUPS = [
+const BULK_XLSX_WARNING_GROUPS: WarningGroup[] = [
   {
     key: "notApplied",
     label: "반영 안 됨 \u2014 기존 값 유지",
@@ -246,7 +278,7 @@ const BULK_XLSX_WARNING_GROUPS = [
   },
 ];
 
-const BULK_XLSX_TONE_CLASS = {
+const BULK_XLSX_TONE_CLASS: Record<WarningTone, string> = {
   neutral: "border-gray-300 bg-gray-50 text-gray-700",
   warning: "border-amber-400 bg-amber-50 text-amber-700",
   info: "border-blue-300 bg-blue-50 text-blue-700",
@@ -263,7 +295,7 @@ const BULK_XLSX_RAW_CATEGORY_KEYS = Object.keys(HWP_SECTION_JSON_KEYS);
 // JSON.stringify({ items }) 크기를 이 값 이하로 나눠 보낸다.
 const GUIDELINES_APPLY_MAX_BYTES = 3 * 1024 * 1024;
 
-function AdmissionBulkXlsxPanel({ rows, onReload }) {
+function AdmissionBulkXlsxPanel({ rows, onReload }: AdmissionListSummaryProps) {
   // view 권한이면 엑셀 업로드와 적용을 그리지 않는다. 다운로드는 읽기라 남긴다.
   const canEdit = useCanEditSection();
   const [exportTruncatedCells, setExportTruncatedCells] = useState<
@@ -306,7 +338,7 @@ function AdmissionBulkXlsxPanel({ rows, onReload }) {
     const map = new Map();
     (rows || []).forEach((row) => {
       const key = `${row.admission_year}::${row.university_key}`;
-      const value = { id: row.id };
+      const value: Record<string, unknown> = { id: row.id };
       Object.values(HWP_SECTION_JSON_KEYS).forEach((jsonColumn) => {
         value[jsonColumn] = row[jsonColumn];
       });
@@ -318,7 +350,7 @@ function AdmissionBulkXlsxPanel({ rows, onReload }) {
     return map;
   }
 
-  function handleFileChange(event) {
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = ""; // 같은 파일을 다시 선택해도 change가 발생하게 리셋
     if (!file) return;
@@ -337,7 +369,7 @@ function AdmissionBulkXlsxPanel({ rows, onReload }) {
         setParseResult(result);
       } catch (err) {
         setParseErrors([
-          `파일을 읽는 중 오류가 발생했습니다: ${err?.message || err}`,
+          `파일을 읽는 중 오류가 발생했습니다: ${messageOrSelf(err)}`,
         ]);
       }
     };
@@ -347,7 +379,7 @@ function AdmissionBulkXlsxPanel({ rows, onReload }) {
     reader.readAsArrayBuffer(file);
   }
 
-  function toggleGroup(key) {
+  function toggleGroup(key: string) {
     setExpandedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
   }
 
@@ -379,7 +411,7 @@ function AdmissionBulkXlsxPanel({ rows, onReload }) {
       setApplying(false);
       reportAdminError(
         `${withChunkRows("엑셀 적용 실패", err)}. 이미 반영된 청크는 되돌려지지 않습니다`,
-        err,
+        err instanceof Error ? err : null,
       );
       if (done > 0) onReload?.();
       return;
@@ -604,7 +636,9 @@ function AdmissionBulkXlsxPanel({ rows, onReload }) {
 // 함께 쌓는데, 입결은 공개 연도 개념이 없다(연도 자체가 result_year 행
 // 값이고 그 축이 이미 데이터로 존재한다). 두 도메인을 한 컴포넌트에
 // 억지로 묶으면 나중에 한쪽만 바뀌어도 다른 쪽 회귀를 걱정해야 한다.
-export function AdmissionResultsListSummary({ onReload }) {
+export function AdmissionResultsListSummary({
+  onReload,
+}: AdmissionResultsListSummaryProps) {
   return <AdmissionResultsBulkXlsxPanel onReload={onReload} />;
 }
 
@@ -641,7 +675,7 @@ const RESULTS_READ_PARALLEL = 4;
 // 전체 재적재 등)에서도 요청 하나가 과도하게 커지지 않게 나눈다.
 const RESULTS_APPLY_CHUNK = RESULTS_BULK_MAX_ITEMS;
 
-const RESULTS_WARNING_GROUPS = [
+const RESULTS_WARNING_GROUPS: WarningGroup[] = [
   {
     key: "allGradesEmpty",
     label: "등급 9종이 전부 비어 있음",
@@ -704,7 +738,9 @@ async function readAllResults(
   return pages.flat();
 }
 
-function AdmissionResultsBulkXlsxPanel({ onReload }) {
+function AdmissionResultsBulkXlsxPanel({
+  onReload,
+}: AdmissionResultsListSummaryProps) {
   // view 권한이면 엑셀 업로드와 적용을 그리지 않는다. 다운로드는 읽기라 남긴다.
   const canEdit = useCanEditSection();
   const queryClient = useQueryClient();
@@ -773,13 +809,13 @@ function AdmissionResultsBulkXlsxPanel({ onReload }) {
         triggerXlsxDownload(workbook, fileName);
       }
     } catch (err) {
-      reportAdminError("엑셀 다운로드 실패", err);
+      reportAdminError("엑셀 다운로드 실패", err instanceof Error ? err : null);
     } finally {
       setFetchProgress(null);
     }
   }
 
-  async function handleFileChange(event) {
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = ""; // 같은 파일을 다시 선택해도 change가 발생하게 리셋
     if (!file) return;
@@ -808,12 +844,12 @@ function AdmissionResultsBulkXlsxPanel({ onReload }) {
     } catch (err) {
       setIdSetProgress(null);
       setParseErrors([
-        `파일을 읽는 중 오류가 발생했습니다: ${err?.message || err}`,
+        `파일을 읽는 중 오류가 발생했습니다: ${messageOrSelf(err)}`,
       ]);
     }
   }
 
-  function toggleGroup(key) {
+  function toggleGroup(key: string) {
     setExpandedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
   }
 
@@ -870,7 +906,7 @@ function AdmissionResultsBulkXlsxPanel({ onReload }) {
       setApplyProgress(null);
       reportAdminError(
         `${withChunkRows("엑셀 적용 실패", err)}. 이미 반영된 청크는 되돌려지지 않습니다`,
-        err,
+        err instanceof Error ? err : null,
       );
       onReload?.();
       return;

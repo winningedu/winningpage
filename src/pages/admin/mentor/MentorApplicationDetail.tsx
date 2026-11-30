@@ -9,22 +9,17 @@ import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
 import { MENTOR_APPLICATION_STATUS_OPTIONS } from "../../../../shared/mentor-application/status.js";
 import {
-  type MentorApplicationRow,
   reportMentorError,
   useLoadErrorToast,
   useMentorApplication,
   useMentorProofUrl,
   useSaveMentorStatus,
 } from "./api";
-import type { MentorApplicationsAdminProps } from "./MentorApplicationsAdmin";
 import { MENTOR_APPLICATIONS_PATH } from "./paths";
-
-// 멘토 신청 상세. 상태 변경과 증빙 파일 열람만 하고 나머지는 읽기 전용이라
-// 제네릭 AdminForm 대신 이 파일에서 그린다.
-
-// 증빙 파일이 "없다"고 안내하는 단일 문구. 경로가 비었을 때와 스토리지에 객체가 없을 때가
-// 어드민 입장에선 같은 상황이라 서버가 같은 PROOF_NOT_FOUND 로 보내고 문구도 하나다(QA 318).
-const PROOF_FILE_MISSING_MESSAGE = "등록된 증빙 파일이 없습니다.";
+import type {
+  MentorApplicationRow,
+  MentorApplicationsAdminProps,
+} from "./types";
 
 // 섹션 구분은 sql/52_mentor_applications.sql 컬럼 주석의 1~5절 순서를 그대로 따른다.
 //   array: true: text[] 컬럼(normalizeArray로 콤마 나열)
@@ -44,6 +39,13 @@ interface MentorApplicationDetailSection {
   title: string;
   fields: MentorApplicationDetailField[];
 }
+
+// 멘토 신청 상세. 상태 변경과 증빙 파일 열람만 하고 나머지는 읽기 전용이라
+// 제네릭 AdminForm 대신 이 파일에서 그린다.
+
+// 증빙 파일이 "없다"고 안내하는 단일 문구. 경로가 비었을 때와 스토리지에 객체가 없을 때가
+// 어드민 입장에선 같은 상황이라 서버가 같은 PROOF_NOT_FOUND 로 보내고 문구도 하나다(QA 318).
+const PROOF_FILE_MISSING_MESSAGE = "등록된 증빙 파일이 없습니다.";
 
 const MENTOR_APPLICATION_DETAIL_SECTIONS: MentorApplicationDetailSection[] = [
   {

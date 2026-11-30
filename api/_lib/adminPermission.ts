@@ -22,6 +22,20 @@ import { getSiteKey } from "./site.js";
 
 export type { AdminLevel };
 
+export interface EffectivePermission {
+  resource_key?: string;
+  level?: string;
+}
+
+/** 한 요청 안에서 fn_admin_effective_permissions 를 한 번만 부르게 하는 읽기. 실패도 그대로 한 번 기억한다. */
+type EffectivePermissionsRead = () => Promise<EffectivePermission[]>;
+
+/** 함께 시작한 메뉴 권한 판정. key 는 키 함수 결과(던지면 400), check 는 그 키의 권한 판정이다. */
+interface MenuCheck {
+  key: Promise<string>;
+  check: Promise<void>;
+}
+
 /** 메뉴 권한 없음. defineHandler 가 403 FORBIDDEN 으로 바꾼다. */
 export class SectionPermissionDeniedError extends Error {
   constructor() {
@@ -29,14 +43,6 @@ export class SectionPermissionDeniedError extends Error {
     this.name = "SectionPermissionDeniedError";
   }
 }
-
-export interface EffectivePermission {
-  resource_key?: string;
-  level?: string;
-}
-
-/** 한 요청 안에서 fn_admin_effective_permissions 를 한 번만 부르게 하는 읽기. 실패도 그대로 한 번 기억한다. */
-export type EffectivePermissionsRead = () => Promise<EffectivePermission[]>;
 
 export function readEffectivePermissions(
   admin: SupabaseClient,
@@ -119,12 +125,6 @@ export async function hasSectionPermission(
       row.resource_key === key &&
       (row.level === "edit" || (level === "view" && row.level === "view")),
   );
-}
-
-/** 함께 시작한 메뉴 권한 판정. key 는 키 함수 결과(던지면 400), check 는 그 키의 권한 판정이다. */
-export interface MenuCheck {
-  key: Promise<string>;
-  check: Promise<void>;
 }
 
 /**

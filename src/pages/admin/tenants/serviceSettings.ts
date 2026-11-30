@@ -1,15 +1,6 @@
 // 기관 서비스 설정 화면의 행 계산(사 #160, #164, #166, 결정 r5, r6). 화면 상태 변환만 하고 DB 는 부르지 않는다.
 // 설정 행이 없는 서비스는 제공 안 함이다(P20). 켤 때 app_settings.b2b_usage_defaults 로 한도를 미리 채운다.
 
-export const SERVICE_PROGRAMS = [
-  { key: "diagnose", label: "학습진단" },
-  { key: "target", label: "목표관리" },
-  { key: "growth", label: "성장설계" },
-  { key: "suhaeng", label: "수행평가" },
-  { key: "inquiry", label: "심화탐구" },
-  { key: "selfeval", label: "자기평가" },
-] as const;
-
 export type ProgramKey = (typeof SERVICE_PROGRAMS)[number]["key"];
 
 export interface UsageDefaults {
@@ -39,6 +30,15 @@ export interface ServiceRowForm {
   monthlyLimit: string;
   termLimit: string;
 }
+
+export const SERVICE_PROGRAMS = [
+  { key: "diagnose", label: "학습진단" },
+  { key: "target", label: "목표관리" },
+  { key: "growth", label: "성장설계" },
+  { key: "suhaeng", label: "수행평가" },
+  { key: "inquiry", label: "심화탐구" },
+  { key: "selfeval", label: "자기평가" },
+] as const;
 
 const text = (value: number | string | null | undefined) =>
   value === null || value === undefined ? "" : String(value);

@@ -3,6 +3,7 @@
 
 import { z } from "zod";
 import { api } from "@/lib/http/client";
+import type { sectionListQuery } from "../../../../shared/sections/contract.js";
 import {
   type SectionValuesBody,
   sectionExportSchema,
@@ -17,7 +18,9 @@ import {
   type UploadPreviewBody,
   uploadPreviewSchema,
 } from "../../../../shared/uploads/preview.js";
-export type SectionPageParams = { page: number; q: string };
+export type SectionPageParams = Required<
+  Pick<z.output<typeof sectionListQuery>, "page" | "q">
+>;
 
 export const sectionKeys = {
   // 섹션 하나의 목록 쿼리 전부(페이지, 검색어 변형 포함)를 무효화할 때 쓴다.

@@ -7,7 +7,7 @@ import {
   INITIAL_BULK_STATE,
   isBulkBusy,
 } from "./flow";
-import type { KnowledgeParseResult } from "./xlsx";
+import type { KnowledgeParseResult } from "./types";
 
 const parse: KnowledgeParseResult = {
   inserts: [{ rowNo: 2, id: null, values: { title: "가" } }],

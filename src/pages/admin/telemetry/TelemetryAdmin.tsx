@@ -18,7 +18,6 @@ import CitationsTab from "./CitationsTab";
 import FilterForm from "./FilterForm";
 import PricingTab from "./PricingTab";
 import {
-  type AiTelemetryTab,
   buildCallsSearch,
   buildCitationsSearch,
   buildSummarySearch,
@@ -28,6 +27,11 @@ import {
   withTab,
 } from "./query";
 import SummaryTab from "./SummaryTab";
+import type { AiTelemetryTab } from "./types";
+
+interface Props {
+  config: { title: string; [key: string]: unknown };
+}
 
 const TABS: { key: AiTelemetryTab; label: string }[] = [
   { key: "summary", label: "요약" },
@@ -35,10 +39,6 @@ const TABS: { key: AiTelemetryTab; label: string }[] = [
   { key: "citations", label: "자료 인용" },
   { key: "pricing", label: "단가" },
 ];
-
-interface Props {
-  config: { title: string; [key: string]: unknown };
-}
 
 export default function TelemetryAdmin({ config }: Props) {
   const [params, setParams] = useSearchParams();

@@ -25,7 +25,7 @@ import {
   type sessionResponseSchema,
 } from "../../../shared/selfeval/session.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import { type UserEnv, userFactory } from "../../_lib/hono/factory.js";
+import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, validationFailed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
@@ -54,6 +54,7 @@ import {
 } from "../../_lib/selfeval/sessionBody.js";
 import { detailBody } from "../../_lib/selfeval/view.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+import type { UserEnv } from "../../_lib/types.js";
 
 type Body = z.output<typeof sessionBody>;
 type CreateBody = Extract<Body, { action: "create" }>;

@@ -23,7 +23,6 @@ import {
   revenueRowsKey,
   revenueRowsQuery,
   revenueServicesQuery,
-  type ServiceTab,
 } from "@/pages/admin/revenue/api";
 import RevenueDashboard from "@/pages/admin/revenue/RevenueDashboard";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
@@ -33,6 +32,9 @@ import { ActionButton } from "@/pages/admin/shared/formFields";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { AdminCardsSkeleton } from "@/pages/admin/shared/skeletons/AdminCardsSkeleton";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
+import type { RevenueServiceTab } from "../../../../shared/revenue/services";
+
+type ServiceTab = RevenueServiceTab;
 
 // ---------------------------------------------------------------------------
 // 매출 및 결제(revenue), Figma 4466:7097.

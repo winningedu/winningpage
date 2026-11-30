@@ -17,17 +17,111 @@ import {
 import type {
   AdmissionDoc,
   Block,
+  Cell,
   SectionKey,
+  TableBlock,
   Warning,
 } from "./admissionDoc.js";
 
-export function clean(value) {
+interface HeaderColumns {
+  series?: number;
+  college?: number;
+  unit?: number;
+  detail?: number;
+}
+
+interface HeaderColumn {
+  key: string;
+  label: string;
+  col: number;
+  carry: boolean;
+}
+
+interface YearColumnMeta {
+  col: number;
+  year: string;
+  group: string;
+  positionInGroup?: number;
+  groupSize?: number;
+  metric?: string;
+}
+
+interface SelectionRow {
+  type: string;
+  name: string;
+  seats: string;
+  method: string;
+  minimum: string;
+}
+
+interface GroupRow {
+  group: string;
+  unit: string;
+  rawValues: string[];
+  chunks: string[][];
+}
+
+interface TableFragment {
+  type: "table";
+  index: number;
+  className: string;
+  raw: string;
+}
+
+interface SectionSpec {
+  key: string;
+  htmlKey?: string | undefined;
+}
+
+interface SpecialUniversityData {
+  displayName: string;
+  summaryRows: string[][];
+  competitionRows?: string[][];
+  changeRows?: string[][];
+  evaluationRows?: string[][];
+}
+
+// 변경 표의 no/title은 doc 셀에서 오면 문자열이 아닐 수 있어 unknown으로 둔다.
+interface ChangeRow {
+  no: unknown;
+  title: unknown;
+  html: string;
+}
+
+interface GradeScoreBlock {
+  metric: string;
+  headers: string[];
+  rows: string[][];
+}
+
+interface TableCell {
+  text: string;
+  className: string;
+  innerHtml: string;
+}
+
+interface HeaderCell extends TableCell {
+  colSpan: number;
+  rowSpan: number;
+}
+
+type EmptyBoxBlock = Extract<Block, { kind: "emptyBox" }>;
+type PreTextBlock = Extract<Block, { kind: "preText" }>;
+type FootnoteBlock = Extract<Block, { kind: "footnote" }>;
+type PlainListBlock = Extract<Block, { kind: "plainList" }>;
+
+// ordered는 admissionDoc의 PlainListBlock 타입에는 없지만 렌더러가 읽는 확장 필드다.
+interface OrderedPlainListBlock extends PlainListBlock {
+  ordered?: boolean | undefined;
+}
+
+export function clean(value: unknown) {
   return String(value || "").trim();
 }
 
 function sanitizeAdmissionDisplayText(
-  value,
-  { keepMajorFootnote = false } = {},
+  value: unknown,
+  { keepMajorFootnote = false }: { keepMajorFootnote?: boolean } = {},
 ) {
   let text = clean(value);
   if (!text) return "";
@@ -54,7 +148,7 @@ function sanitizeAdmissionDisplayText(
   return text;
 }
 
-export function sanitizeAdmissionRenderedHtml(html) {
+export function sanitizeAdmissionRenderedHtml(html: unknown) {
   return (
     String(html || "")
       // 최종 렌더 HTML에도 원표 체크/주석 기호가 남지 않게 한 번 더 막는다.
@@ -75,13 +169,13 @@ export function sanitizeAdmissionRenderedHtml(html) {
   );
 }
 
-export function looksLikeHtml(value) {
+export function looksLikeHtml(value: unknown) {
   return /<\s*(table|div|ul|ol|li|p|h[1-6]|section|article)\b/i.test(
     String(value || ""),
   );
 }
 
-function escapeHtml(value) {
+function escapeHtml(value: unknown) {
   return clean(value)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -96,7 +190,7 @@ function escapeHtml(value) {
 // 판별 근거는 scripts/normalize-admission-html.mjs의 주석과 동일(HWP 원문자 ①②가 보조
 // 평면 PUA-A 코드로 내보내진 케이스만 확정 매핑, 그 외 PUA는 손대지 않는다).
 const KNOWN_PUA_CODEPOINT_MAP = { 983758: "①", 983759: "②" };
-function replaceKnownPuaChars(value) {
+function replaceKnownPuaChars(value: unknown) {
   let text = String(value || "");
   for (const [codePoint, replacement] of Object.entries(
     KNOWN_PUA_CODEPOINT_MAP,
@@ -108,7 +202,7 @@ function replaceKnownPuaChars(value) {
   return text;
 }
 
-function normalizeAdmissionText(value) {
+function normalizeAdmissionText(value: unknown) {
   return (
     replaceKnownPuaChars(clean(value))
       .replace(/\r\n/g, "\n")
@@ -123,7 +217,7 @@ function normalizeAdmissionText(value) {
   );
 }
 
-function splitAdmissionLines(value) {
+function splitAdmissionLines(value: unknown) {
   const normalized = normalizeAdmissionText(value);
   if (!normalized) return [];
 
@@ -140,7 +234,7 @@ function splitAdmissionLines(value) {
     .filter((line) => !Object.values(SECTION_NOTES).includes(line));
 }
 
-const SECTION_NOTES = {
+const SECTION_NOTES: Record<string, string> = {
   previous_year_changes: "",
   selection_method: "",
   minimum_requirements: "",
@@ -149,7 +243,7 @@ const SECTION_NOTES = {
   recruitment_quota: "",
 };
 
-const HWP_SECTION_TITLES = {
+const HWP_SECTION_TITLES: Record<string, string> = {
   previous_year_changes: "1. 전년도와 차이점",
   selection_method: "2. 전형방법",
   minimum_requirements: "3. 최저학력기준",
@@ -176,16 +270,21 @@ export const HWP_SECTION_LABELS = {
   recruitment_quota: "모집인원 및 입결",
 };
 
-function getSectionNumber(sectionKey) {
+// HWP_SECTION_LABELS를 문자열 키로 조회하기 위한 뷰다(키가 SectionKey 밖이면 undefined).
+const HWP_SECTION_LABEL_LOOKUP: Record<string, string> = HWP_SECTION_LABELS;
+
+function getSectionNumber(sectionKey: string) {
   const idx = HWP_SECTION_ORDER.indexOf(sectionKey);
   return idx >= 0 ? String(idx + 1) : "";
 }
 
-export function getSectionTitleText(sectionKey) {
-  return HWP_SECTION_TITLES[sectionKey] || HWP_SECTION_LABELS[sectionKey] || "";
+export function getSectionTitleText(sectionKey: string) {
+  return (
+    HWP_SECTION_TITLES[sectionKey] || HWP_SECTION_LABEL_LOOKUP[sectionKey] || ""
+  );
 }
 
-function stripRepeatedSheetNavigation(value) {
+function stripRepeatedSheetNavigation(value: unknown) {
   return normalizeAdmissionText(value)
     .split("\n")
     .map((line) => clean(line))
@@ -211,12 +310,12 @@ function stripRepeatedSheetNavigation(value) {
     .trim();
 }
 
-function sliceNumberedSection(value, sectionKey) {
+function sliceNumberedSection(value: unknown, sectionKey: string) {
   const text = stripRepeatedSheetNavigation(value);
   if (!text) return "";
 
   const sectionNo = getSectionNumber(sectionKey);
-  const label = HWP_SECTION_LABELS[sectionKey];
+  const label = HWP_SECTION_LABEL_LOOKUP[sectionKey];
   if (!sectionNo || !label) return text;
 
   const escapedLabel = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -237,7 +336,10 @@ function sliceNumberedSection(value, sectionKey) {
   return rest.slice(0, end).trim();
 }
 
-export function hasDifferentNumberedSectionOnly(value, sectionKey) {
+export function hasDifferentNumberedSectionOnly(
+  value: unknown,
+  sectionKey: string,
+) {
   const text = stripRepeatedSheetNavigation(value);
   if (!text) return false;
   const requestedNo = getSectionNumber(sectionKey);
@@ -247,17 +349,25 @@ export function hasDifferentNumberedSectionOnly(value, sectionKey) {
   return found.length > 0 && !found.includes(requestedNo);
 }
 
-function getRowStringValues(row) {
+// DB 행과 xlsx 행처럼 호출부마다 모양이 다른 행에서 문자열 키로 값을 읽는다.
+function readRowField(row: object | null | undefined, key: string): unknown {
+  return row ? Reflect.get(row, key) : undefined;
+}
+
+function getRowStringValues(row: object | null | undefined) {
   if (!row || typeof row !== "object") return [];
   return Object.entries(row)
     .filter(([, value]) => typeof value === "string" && clean(value))
     .map(([key, value]) => ({ key, value }));
 }
 
-export function resolveSectionText(row, section) {
+export function resolveSectionText(
+  row: object | null | undefined,
+  section: SectionSpec,
+) {
   const direct = getSectionText(row, section.key);
   const htmlDirect = section.htmlKey
-    ? stripHtmlToText(row?.[section.htmlKey])
+    ? stripHtmlToText(readRowField(row, section.htmlKey))
     : "";
   const candidates = [
     { key: section.key, value: direct },
@@ -278,7 +388,7 @@ export function resolveSectionText(row, section) {
   return "";
 }
 
-export function withHwpSectionHeading(html, sectionKey) {
+export function withHwpSectionHeading(html: string, sectionKey: string) {
   const heading = getSectionTitleText(sectionKey);
   if (!heading) return html;
   const plain = stripHtmlToText(html);
@@ -286,7 +396,7 @@ export function withHwpSectionHeading(html, sectionKey) {
   return `<div class="admission-hwp-section-title">${escapeHtml(heading)}</div>${html}`;
 }
 
-function isNumericTableValue(line) {
+function isNumericTableValue(line: unknown) {
   const v = clean(line);
   if (!v) return false;
   return (
@@ -298,37 +408,37 @@ function isNumericTableValue(line) {
   );
 }
 
-function isRequirementMark(line) {
+function isRequirementMark(line: unknown) {
   const v = clean(line);
   return /^[◯○●ＸX☆★♥♡❤]+$/.test(v) || /^[1-9]$/.test(v) || /^[-–—]$/.test(v);
 }
 
-function isMinimumResultToken(line) {
+function isMinimumResultToken(line: unknown) {
   const v = clean(line).replace(/\s+/g, "");
   return /^(?:\d+합\d+|\d+개\d+|\d+개등급|\d+등급|한국사\d+|없음|미적용)$/.test(
     v,
   );
 }
 
-function isDateLike(line) {
+function isDateLike(line: unknown) {
   const v = clean(line);
   return /\d{1,2}\.\d{1,2}\.?\s*\([^)]+\)|\d{1,2}\.\d{1,2}\.?|\d{1,2}월|\d{4}\.\d{1,2}\.\d{1,2}/.test(
     v,
   );
 }
 
-function isSelectionType(line) {
+function isSelectionType(line: unknown) {
   return /^(교과|종합|논술|실기|수능|정시|기타)$/.test(clean(line));
 }
 
-function isFootnoteLine(line) {
+function isFootnoteLine(line: unknown) {
   const v = clean(line);
   return /^\([☆★♥♡❤]\)|^[☆★♥♡❤]\s*[:：]|^※|^\*|^주\)|^\([^)]+\)\s*:/.test(v);
 }
 
 function htmlTable(
-  headers,
-  rows,
+  headers: string[],
+  rows: Cell[][],
   options: { compact?: boolean; className?: string } = {},
 ) {
   const compact = options.compact ? " admission-table-compact" : "";
@@ -356,7 +466,7 @@ function htmlTable(
   `;
 }
 
-function decodeBasicHtmlEntities(value) {
+function decodeBasicHtmlEntities(value: unknown) {
   return String(value || "")
     .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&")
@@ -366,7 +476,7 @@ function decodeBasicHtmlEntities(value) {
     .replace(/&#39;/gi, "'");
 }
 
-export function stripHtmlToText(value) {
+export function stripHtmlToText(value: unknown) {
   return clean(
     decodeBasicHtmlEntities(
       String(value || "")
@@ -382,7 +492,7 @@ export function stripHtmlToText(value) {
 // buildGroupNameForColumn/normalizeRecruitmentExactHtml의 colspan 계산이 실제
 // 데이터 컬럼 수와 맞지 않아 전형 그룹 헤더가 옆 전형의 컬럼까지 침범하는 문제가
 // 발생했다(가톨릭관동대/고려대 사례).
-function parseHtmlTableRows(html) {
+function parseHtmlTableRows(html: unknown) {
   const source = String(html || "");
   const rowMatches: string[] = source.match(/<tr[\s\S]*?<\/tr>/gi) || [];
 
@@ -446,18 +556,18 @@ function parseHtmlTableRows(html) {
   return grid.filter((row) => row.some((cell) => clean(cell)));
 }
 
-function padRows(rows) {
+function padRows(rows: string[][]) {
   const width = Math.max(0, ...rows.map((row) => row.length));
   return rows.map((row) =>
     Array.from({ length: width }, (_, idx) => clean(row[idx] || "")),
   );
 }
 
-function isYearHeaderToken(value) {
+function isYearHeaderToken(value: unknown) {
   return /^(27|26|25)$/.test(clean(value));
 }
 
-function isDescriptorHeader(value) {
+function isDescriptorHeader(value: unknown) {
   const v = clean(value).replace(/\s+/g, "");
   return [
     "계열",
@@ -469,14 +579,14 @@ function isDescriptorHeader(value) {
   ].includes(v);
 }
 
-function isMetricHeader(value) {
+function isMetricHeader(value: unknown) {
   const v = clean(value).replace(/\s+/g, "");
   return /^(인원|모집인원|경쟁률|70%\(?등급\)?|70%|50%\(?등급\)?|50%|평균|최저|입결|등급)$/.test(
     v,
   );
 }
 
-function normalizeMetricLabel(value) {
+function normalizeMetricLabel(value: unknown) {
   const v = clean(value).replace(/\s+/g, "");
   if (!v) return "";
   if (v === "모집인원") return "인원";
@@ -487,7 +597,7 @@ function normalizeMetricLabel(value) {
   return "";
 }
 
-function isGroupHeaderCandidate(value) {
+function isGroupHeaderCandidate(value: unknown) {
   const v = clean(value);
   if (!v) return false;
   if (isYearHeaderToken(v) || isDescriptorHeader(v) || isMetricHeader(v))
@@ -501,7 +611,12 @@ function isGroupHeaderCandidate(value) {
   return false;
 }
 
-function getColumnFilledValue(headerRows, rowIdx, colIdx, predicate) {
+function getColumnFilledValue(
+  headerRows: string[][],
+  rowIdx: number,
+  colIdx: number,
+  predicate: (value: string) => boolean,
+) {
   let current = "";
   for (let c = 0; c <= colIdx; c += 1) {
     const candidate = clean(headerRows[rowIdx]?.[c] || "");
@@ -511,7 +626,7 @@ function getColumnFilledValue(headerRows, rowIdx, colIdx, predicate) {
   return "";
 }
 
-function findYearHeaderRow(rows) {
+function findYearHeaderRow(rows: string[][]) {
   let bestIdx = -1;
   let bestCount = 0;
   rows.slice(0, 10).forEach((row, idx) => {
@@ -524,14 +639,9 @@ function findYearHeaderRow(rows) {
   return bestCount >= 3 ? bestIdx : -1;
 }
 
-function findDescriptorColumns(headerRows) {
+function findDescriptorColumns(headerRows: string[][]) {
   const width = Math.max(0, ...headerRows.map((row) => row.length));
-  const found: {
-    series?: number;
-    college?: number;
-    unit?: number;
-    detail?: number;
-  } = {};
+  const found: HeaderColumns = {};
 
   for (let c = 0; c < width; c += 1) {
     const stack = headerRows
@@ -547,8 +657,7 @@ function findDescriptorColumns(headerRows) {
     });
   }
 
-  const result: { key: string; label: string; col: number; carry: boolean }[] =
-    [];
+  const result: HeaderColumn[] = [];
   if (found.series !== undefined)
     result.push({
       key: "series",
@@ -585,11 +694,11 @@ function findDescriptorColumns(headerRows) {
 }
 
 function inferMetricFromHeaders(
-  headerRows,
-  yearRowIdx,
-  colIdx,
-  positionInGroup,
-  groupSize,
+  headerRows: string[][],
+  yearRowIdx: number,
+  colIdx: number,
+  positionInGroup: number,
+  groupSize: number,
 ) {
   for (let r = yearRowIdx - 1; r >= 0; r -= 1) {
     const direct = normalizeMetricLabel(headerRows[r]?.[colIdx] || "");
@@ -613,7 +722,11 @@ function inferMetricFromHeaders(
   return "값";
 }
 
-function buildGroupNameForColumn(headerRows, yearRowIdx, colIdx) {
+function buildGroupNameForColumn(
+  headerRows: string[][],
+  yearRowIdx: number,
+  colIdx: number,
+) {
   const parts: string[] = [];
   for (let r = 0; r < yearRowIdx; r += 1) {
     const value = getColumnFilledValue(
@@ -636,7 +749,7 @@ function buildGroupNameForColumn(headerRows, yearRowIdx, colIdx) {
   return cleaned.join(" - ") || "전형";
 }
 
-function isNumericNoiseCell(value) {
+function isNumericNoiseCell(value: unknown) {
   const v = clean(value).replace(/,/g, "").trim();
   if (!v) return false;
   if (/^[-+]?\d+(?:\.\d+)?(?:\s*\([^)]*\))?$/.test(v)) return true;
@@ -644,7 +757,7 @@ function isNumericNoiseCell(value) {
   return false;
 }
 
-function isValidDescriptorCell(key, value) {
+function isValidDescriptorCell(key: string, value: unknown) {
   const v = clean(value);
   if (!v) return false;
   if (isNumericNoiseCell(v)) return false;
@@ -666,7 +779,10 @@ function isValidDescriptorCell(key, value) {
   return true;
 }
 
-export function normalizeRecruitmentExactHtml(html, _fallbackText) {
+export function normalizeRecruitmentExactHtml(
+  html: unknown,
+  _fallbackText: unknown,
+) {
   if (!/<table/i.test(String(html || ""))) return "";
 
   const rows = padRows(parseHtmlTableRows(html));
@@ -692,14 +808,7 @@ export function normalizeRecruitmentExactHtml(html, _fallbackText) {
 
   if (!mainDataCols.length) return "";
 
-  const baseMetas: {
-    col: number;
-    year: string;
-    group: string;
-    positionInGroup?: number;
-    groupSize?: number;
-    metric?: string;
-  }[] = mainDataCols.map((col) => ({
+  const baseMetas: YearColumnMeta[] = mainDataCols.map((col) => ({
     col,
     year: clean(yearRow[col]),
     group: sanitizeAdmissionDisplayText(
@@ -707,11 +816,11 @@ export function normalizeRecruitmentExactHtml(html, _fallbackText) {
     ),
   }));
 
-  const groupCounts = new Map();
+  const groupCounts = new Map<string, number>();
   baseMetas.forEach((meta) => {
     groupCounts.set(meta.group, (groupCounts.get(meta.group) || 0) + 1);
   });
-  const groupSeen = new Map();
+  const groupSeen = new Map<string, number>();
   baseMetas.forEach((meta) => {
     const seen = groupSeen.get(meta.group) || 0;
     meta.positionInGroup = seen;
@@ -821,7 +930,7 @@ export function normalizeRecruitmentExactHtml(html, _fallbackText) {
   `);
 }
 
-export function normalizeChangeTokenSpacing(text) {
+export function normalizeChangeTokenSpacing(text: unknown) {
   return clean(text)
     .replace(/(\d+)\s*합\s*(\d+)/g, "$1합$2")
     .replace(/([ABC])\s+등급/g, "$1등급")
@@ -830,7 +939,7 @@ export function normalizeChangeTokenSpacing(text) {
     .trim();
 }
 
-function splitSubnumberedChangeItem(text) {
+function splitSubnumberedChangeItem(text: unknown) {
   const raw = clean(text);
   if (!raw) return [];
   const markers = [...raw.matchAll(/(?:^|\s)(\d+)\)\s*/g)];
@@ -853,7 +962,7 @@ function splitSubnumberedChangeItem(text) {
     .filter(Boolean);
 }
 
-function parseChangeRowTitleAndContent(text) {
+function parseChangeRowTitleAndContent(text: unknown) {
   const source = normalizeChangeTokenSpacing(text);
   let title = "주요 변경";
   let content = source;
@@ -910,7 +1019,7 @@ function parseChangeRowTitleAndContent(text) {
   return { title, content };
 }
 
-function buildChangeValueHtml(content) {
+function buildChangeValueHtml(content: unknown) {
   const value = normalizeChangeTokenSpacing(content);
   if (!value) return '<span class="muted">-</span>';
   const normalized = value
@@ -921,7 +1030,7 @@ function buildChangeValueHtml(content) {
   return `<div class="admission-change-plain-cell">${escapeHtml(normalized)}</div>`;
 }
 
-function buildChangeTableHtml(rows) {
+function buildChangeTableHtml(rows: ChangeRow[]) {
   const headers = ["번호", "변경 항목", "변경 내용"];
   return `
     <div class="admission-raw-section-wrap">
@@ -952,7 +1061,7 @@ function buildChangeTableHtml(rows) {
 // 뒤 buildChangeTableHtml에 넘기는 얇은 래퍼로 남는다. "없음" 특수 케이스도
 // 여기서 {no,title,content} 1건으로 통일해 반환한다(원래도 title/no가 이미
 // html이 아닌 값이라 표현에 문제 없다).
-function parseChangeItems(lines) {
+function parseChangeItems(lines: string[]) {
   const cleaned = lines
     .map(clean)
     .filter(Boolean)
@@ -1019,7 +1128,7 @@ function parseChangeItems(lines) {
   });
 }
 
-function buildPreviousYearChangesHtml(lines, _sectionKey) {
+function buildPreviousYearChangesHtml(lines: string[], _sectionKey: string) {
   const items = parseChangeItems(lines);
   const rows = items.map((item) => ({
     no: item.no,
@@ -1030,7 +1139,7 @@ function buildPreviousYearChangesHtml(lines, _sectionKey) {
   return buildChangeTableHtml(rows);
 }
 
-function buildPlainListHtml(lines, sectionKey) {
+function buildPlainListHtml(lines: string[], sectionKey: string) {
   const body: string[] = [];
   let bullets: string[] = [];
 
@@ -1066,20 +1175,20 @@ function buildPlainListHtml(lines, sectionKey) {
   `;
 }
 
-function isSelectionSeatToken(line) {
+function isSelectionSeatToken(line: unknown) {
   const v = clean(line).replace(/[()]/g, "").replace(/\s/g, "");
   if (!v || /^[-–—]$/.test(v)) return false;
   // 1,341처럼 쉼표가 있는 대형 모집인원도 인원값으로 본다.
   return /^\d{1,4}$/.test(v) || /^\d{1,3}(?:,\d{3})+$/.test(v);
 }
 
-function normalizeSelectionSeat(value) {
+function normalizeSelectionSeat(value: unknown) {
   const v = clean(value);
   if (!v || /^[-–—]$/.test(v)) return "-";
   return v;
 }
 
-function looksLikeSelectionMinimumToken(line) {
+function looksLikeSelectionMinimumToken(line: unknown) {
   const v = clean(line);
   if (!v) return false;
   if (/^[-–—]$/.test(v)) return true;
@@ -1112,7 +1221,7 @@ function looksLikeSelectionMinimumToken(line) {
   return false;
 }
 
-function normalizeSelectionMinimum(value) {
+function normalizeSelectionMinimum(value: unknown) {
   const v = clean(value);
   if (!v || /^[-–—]$/.test(v)) return "-";
   const marked = v.match(/^([◯○●]+)(?:\(([^)]+)\))?$/);
@@ -1123,7 +1232,7 @@ function normalizeSelectionMinimum(value) {
   return v.replace(/,/g, "/");
 }
 
-function isSelectionMethodLike(value) {
+function isSelectionMethodLike(value: unknown) {
   const v = clean(value);
   if (!v) return false;
   if (looksLikeSelectionMinimumToken(v)) return false;
@@ -1133,7 +1242,7 @@ function isSelectionMethodLike(value) {
   );
 }
 
-function splitLeadingSelectionMinimumAndMethod(value) {
+function splitLeadingSelectionMinimumAndMethod(value: unknown) {
   const v = clean(value).replace(/ /g, " ");
   if (!v) return { minimum: "", method: "" };
 
@@ -1155,7 +1264,7 @@ function splitLeadingSelectionMinimumAndMethod(value) {
   return { minimum: "", method: "" };
 }
 
-function sanitizeSelectionMethodText(value) {
+function sanitizeSelectionMethodText(value: unknown) {
   const parts = clean(value)
     .split(/\s*\/\s*/g)
     .map((part) => clean(part))
@@ -1168,14 +1277,14 @@ function sanitizeSelectionMethodText(value) {
   return parts.join(" / ");
 }
 
-function normalizeSelectionName(value) {
+function normalizeSelectionName(value: unknown) {
   return clean(value)
     .replace(/가톨릭지도차추천/g, "가톨릭지도자추천")
     .replace(/잠재능력우수자서류/g, "잠재능력우수자서류")
     .replace(/잠재능력우수자면접/g, "잠재능력우수자면접");
 }
 
-function isSelectionNameCandidate(value) {
+function isSelectionNameCandidate(value: unknown) {
   const v = clean(value);
   if (!v) return false;
   if (/^(전형|유형|전형명|인원|최저|전형방법)$/.test(v)) return false;
@@ -1196,7 +1305,7 @@ function isSelectionNameCandidate(value) {
   return true;
 }
 
-function isSelectionRowStart(data, idx) {
+function isSelectionRowStart(data: string[], idx: number) {
   const token = clean(data[idx]);
   if (!isSelectionNameCandidate(token)) return false;
   const next = clean(data[idx + 1]);
@@ -1209,7 +1318,7 @@ function isSelectionRowStart(data, idx) {
   return false;
 }
 
-function buildSelectionMethodTable(rows) {
+function buildSelectionMethodTable(rows: SelectionRow[]) {
   return `
     <div class="admission-scroll-table">
       <table class="admission-data-table admission-selection-table">
@@ -1246,7 +1355,7 @@ function buildSelectionMethodTable(rows) {
 
 // Phase 1 절단면: validRows 확정까지가 순수 파싱, 그 이후(폴백 판정 +
 // 렌더)만 buildSelectionMethodHtml에 남긴다.
-function parseSelectionMethodRows(lines) {
+function parseSelectionMethodRows(lines: string[]) {
   const idx = lines.findIndex((line) => clean(line) === "전형방법");
   const start = idx >= 0 ? idx + 1 : 0;
   const ignored = new Set([
@@ -1263,13 +1372,7 @@ function parseSelectionMethodRows(lines) {
     .filter(Boolean)
     .filter((line) => !ignored.has(clean(line)));
 
-  const rows: {
-    type: string;
-    name: string;
-    seats: string;
-    method: string;
-    minimum: string;
-  }[] = [];
+  const rows: SelectionRow[] = [];
   let i = 0;
   let currentType = "";
 
@@ -1397,7 +1500,7 @@ function parseSelectionMethodRows(lines) {
   return validRows;
 }
 
-function buildSelectionMethodHtml(lines, sectionKey) {
+function buildSelectionMethodHtml(lines: string[], sectionKey: string) {
   const validRows = parseSelectionMethodRows(lines);
   if (!validRows.length) return buildPlainListHtml(lines, sectionKey);
 
@@ -1411,7 +1514,7 @@ function buildSelectionMethodHtml(lines, sectionKey) {
 // Phase 1 절단면: 폴백 판정("없음" 특수 케이스)은 rows로 표현할 수 없는
 // 별도 렌더(빈 박스)라 buildExamScheduleHtml에 남기고, 그 다음 행 추출부만
 // 분리한다.
-function parseExamScheduleRows(lines) {
+function parseExamScheduleRows(lines: string[]) {
   const headerEnd = Math.max(
     lines.findIndex((line) => clean(line) === "날짜"),
     lines.findIndex((line) => clean(line) === "일정"),
@@ -1471,7 +1574,7 @@ function parseExamScheduleRows(lines) {
   return rows;
 }
 
-function buildExamScheduleHtml(lines, sectionKey) {
+function buildExamScheduleHtml(lines: string[], sectionKey: string) {
   if (lines.some((line) => clean(line) === "없음")) {
     return `
       <div class="admission-raw-section-wrap">
@@ -1492,7 +1595,7 @@ function buildExamScheduleHtml(lines, sectionKey) {
   `;
 }
 
-function nextLooksLikeRequirementRow(lines, fromIndex) {
+function nextLooksLikeRequirementRow(lines: string[], fromIndex: number) {
   let hasMark = false;
   for (let k = fromIndex; k < Math.min(lines.length, fromIndex + 10); k += 1) {
     if (isRequirementMark(lines[k])) hasMark = true;
@@ -1501,7 +1604,7 @@ function nextLooksLikeRequirementRow(lines, fromIndex) {
   return false;
 }
 
-function isLikelyMinimumNote(line) {
+function isLikelyMinimumNote(line: unknown) {
   const v = clean(line);
   return (
     /^\(?소수점/.test(v) ||
@@ -1517,7 +1620,7 @@ function isLikelyMinimumNote(line) {
   );
 }
 
-function shouldSkipMinimumNote(line) {
+function shouldSkipMinimumNote(line: unknown) {
   const original = clean(line);
   const v = original.replace(/\s+/g, "");
   // 비고 칸은 실제 설명만 남긴다. 원표의 체크 기호/별표/영역 숫자가 밀린 조각은 비고가 아니다.
@@ -1539,7 +1642,7 @@ function shouldSkipMinimumNote(line) {
   );
 }
 
-function isLikelyAdmissionTypeLabel(line) {
+function isLikelyAdmissionTypeLabel(line: unknown) {
   const v = clean(line);
   if (!v) return false;
   if (/(학과|학부|전공|대학|계열|모집단위)$/.test(v)) return false;
@@ -1548,9 +1651,14 @@ function isLikelyAdmissionTypeLabel(line) {
   );
 }
 
-function subjectLabelForMark(mark, idx, marks, subjectHeaders = []) {
+function subjectLabelForMark(
+  mark: unknown,
+  idx: number,
+  marks: string[],
+  subjectHeaders: string[] = [],
+) {
   const compactLabels = ["국어", "수학", "영어", "탐구"];
-  const fullMap = {
+  const fullMap: Record<string, string> = {
     국: "국어",
     확: "수학(확통)",
     "미/기": "수학(미적분/기하)",
@@ -1578,13 +1686,16 @@ function subjectLabelForMark(mark, idx, marks, subjectHeaders = []) {
   return `${label} ${v}`;
 }
 
-function formatRequirementMarks(marks, subjectHeaders = []) {
+function formatRequirementMarks(
+  marks: string[],
+  subjectHeaders: string[] = [],
+) {
   return marks
     .map((mark, idx) => subjectLabelForMark(mark, idx, marks, subjectHeaders))
     .join(" / ");
 }
 
-function splitMinimumLabel(labelParts, lastType) {
+function splitMinimumLabel(labelParts: string[], lastType: string) {
   const parts = labelParts
     .map((part) => sanitizeAdmissionDisplayText(part))
     .filter(Boolean);
@@ -1617,7 +1728,7 @@ function splitMinimumLabel(labelParts, lastType) {
 // Phase 1 절단면: "없음" 특수 케이스(rows로 표현 불가한 빈 박스 렌더)는
 // buildMinimumRequirementsHtml에 남기고, flush() 완료까지의 행 추출부만
 // 분리한다.
-function parseMinimumRequirementRows(lines) {
+function parseMinimumRequirementRows(lines: string[]) {
   const headerStart = lines.findIndex((line) => clean(line) === "국");
   const headerEnd = lines.findIndex((line) => clean(line) === "비고");
   const subjectHeaders =
@@ -1723,7 +1834,7 @@ function parseMinimumRequirementRows(lines) {
   return rows;
 }
 
-function buildMinimumRequirementsHtml(lines, sectionKey) {
+function buildMinimumRequirementsHtml(lines: string[], sectionKey: string) {
   if (lines.some((line) => clean(line) === "없음")) {
     return `
       <div class="admission-raw-section-wrap">
@@ -1744,7 +1855,7 @@ function buildMinimumRequirementsHtml(lines, sectionKey) {
   `);
 }
 
-function isRecordInfoLabel(line) {
+function isRecordInfoLabel(line: unknown) {
   const v = clean(line);
   return (
     /^(전형명|유형|대상|반영교과|반영과목 수|필수 반영|선택 반영|학년|반영 비율|반영비율|교과점수|산출방법|교과성적|학생부|과목|공통과목 \/ 일반선택과목.*|진로선택과목.*|출결 성적 반영 방법|봉사 점수 반영 방법)$/.test(
@@ -1753,7 +1864,7 @@ function isRecordInfoLabel(line) {
   );
 }
 
-function isGradeHeaderToken(line) {
+function isGradeHeaderToken(line: unknown) {
   const v = clean(line);
   return (
     /^[1-9]$/.test(v) ||
@@ -1768,7 +1879,7 @@ function isGradeHeaderToken(line) {
   );
 }
 
-function studentRecordDisplayLabel(content) {
+function studentRecordDisplayLabel(content: unknown) {
   const v = clean(content);
   if (!v) return "세부 항목";
   if (/^※|^주\)/.test(v)) return "참고";
@@ -1800,7 +1911,7 @@ function studentRecordDisplayLabel(content) {
   return "세부 항목";
 }
 
-function sanitizeStudentRecordRows(rows) {
+function sanitizeStudentRecordRows(rows: string[][]) {
   const out: string[][] = [];
   const seen = new Set();
 
@@ -1822,7 +1933,7 @@ function sanitizeStudentRecordRows(rows) {
   return out;
 }
 
-function normalizeStudentRecordInfoRows(rows) {
+function normalizeStudentRecordInfoRows(rows: string[][]) {
   const normalized: string[][] = [];
   const applyValues: string[] = [];
 
@@ -1876,7 +1987,7 @@ function normalizeStudentRecordInfoRows(rows) {
   return sanitizeStudentRecordRows(normalized);
 }
 
-function buildRecordInfoRows(lines) {
+function buildRecordInfoRows(lines: string[]) {
   const rows: string[][] = [];
   let i = 0;
   while (i < lines.length) {
@@ -1916,8 +2027,8 @@ function buildRecordInfoRows(lines) {
 // buildGradeScoreTables는 그 결과를 renderGradeScoreTable로 렌더하는 얇은
 // 래퍼로 남는다. 템플릿 리터럴의 공백·개행은 골든 바이트 비교 대상이라
 // 원본 그대로 유지한다.
-function buildGradeScoreBlocks(lines) {
-  const blocks: { metric: string; headers: string[]; rows: string[][] }[] = [];
+function buildGradeScoreBlocks(lines: string[]) {
+  const blocks: GradeScoreBlock[] = [];
   let i = 0;
 
   while (i < lines.length) {
@@ -1999,18 +2110,18 @@ function buildGradeScoreBlocks(lines) {
   return blocks;
 }
 
-function renderGradeScoreTable({ metric, headers, rows }) {
+function renderGradeScoreTable({ metric, headers, rows }: GradeScoreBlock) {
   return `
         <div class="admission-subhead">${escapeHtml(metric)} 환산표</div>
         ${htmlTable(["구분", ...headers], rows, { compact: true, className: "admission-data-table admission-score-table" })}
       `;
 }
 
-function buildGradeScoreTables(lines) {
+function buildGradeScoreTables(lines: string[]) {
   return buildGradeScoreBlocks(lines).map(renderGradeScoreTable);
 }
 
-function buildStudentRecordHtml(lines, sectionKey) {
+function buildStudentRecordHtml(lines: string[], sectionKey: string) {
   const firstGradeIdx = lines.findIndex((line) =>
     /^(석차등급|성취도|평균석차등급|원점수|미인정 결석일수|봉사시간)$/.test(
       clean(line),
@@ -2037,13 +2148,13 @@ function buildStudentRecordHtml(lines, sectionKey) {
   `;
 }
 
-function isMajorAdmissionCategory(line) {
+function isMajorAdmissionCategory(line: unknown) {
   return /^(학생부교과|학생부종합|논술|실기|수능|정시|교과|종합)$/.test(
     clean(line),
   );
 }
 
-function scoreRecruitLabel(label, category) {
+function scoreRecruitLabel(label: unknown, category: unknown) {
   const l = clean(label);
   const c = clean(category);
   if (!l || !c) return 0;
@@ -2064,7 +2175,7 @@ function scoreRecruitLabel(label, category) {
   return 0;
 }
 
-function deriveRecruitGroupLabels(headerLines, groupCount) {
+function deriveRecruitGroupLabels(headerLines: string[], groupCount: number) {
   const ignore = new Set([
     "계열",
     "대학",
@@ -2126,7 +2237,9 @@ function deriveRecruitGroupLabels(headerLines, groupCount) {
     });
 
     if (bestScore > 0) {
-      cat = categories[bestIdx];
+      const best = categories[bestIdx];
+      // bestScore > 0이면 bestIdx는 categories 안의 유효한 인덱스라 best 는 항상 있다.
+      if (best) cat = best;
       currentCatIdx = bestIdx;
     } else if (labels.length === groupCount && categories.length) {
       // 제목이 애매한 경우에는 일반적으로 첫 전형은 첫 큰 분류, 이후는 다음 분류로 이어진다.
@@ -2141,23 +2254,23 @@ function deriveRecruitGroupLabels(headerLines, groupCount) {
   return result.slice(0, groupCount);
 }
 
-function toNumberForRecruit(value) {
+function toNumberForRecruit(value: unknown) {
   const v = clean(value).replace(/[(),]/g, "");
   if (!/^-?\d+(?:\.\d+)?$/.test(v)) return null;
   return Number(v);
 }
 
-function isIntegerLike(value) {
+function isIntegerLike(value: unknown) {
   const n = toNumberForRecruit(value);
   return n !== null && Math.abs(n - Math.round(n)) < 0.00001;
 }
 
-function splitRecruitValues(values, groupCount) {
+function splitRecruitValues(values: string[], groupCount: number) {
   if (!groupCount) return [values];
   const n = values.length;
   const memo = new Map<string, { score: number; chunks: string[][] }>();
 
-  const scoreChunk = (chunk, groupIdx) => {
+  const scoreChunk = (chunk: string[], groupIdx: number) => {
     if (!chunk.length) return -100;
     let score = 0;
     if (chunk[0] && isIntegerLike(chunk[0])) score += 3;
@@ -2171,7 +2284,10 @@ function splitRecruitValues(values, groupCount) {
     return score;
   };
 
-  const solve = (idx, g): { score: number; chunks: string[][] } => {
+  const solve = (
+    idx: number,
+    g: number,
+  ): { score: number; chunks: string[][] } => {
     const key = `${idx}:${g}`;
     if (memo.has(key)) return memo.get(key)!;
     if (g === groupCount) {
@@ -2208,7 +2324,7 @@ function splitRecruitValues(values, groupCount) {
   return result.chunks;
 }
 
-function inferSingleRecruitLabel(value) {
+function inferSingleRecruitLabel(value: unknown) {
   const n = toNumberForRecruit(value);
   if (n === null) return "수치";
   // 입결 등급은 보통 1.00~9.00 범위다. 1 미만은 등급으로 보기 어려우므로 경쟁률로 표시한다.
@@ -2219,7 +2335,7 @@ function inferSingleRecruitLabel(value) {
   return "입결";
 }
 
-function recruitChunkLabelMap(chunk) {
+function recruitChunkLabelMap(chunk: string[]) {
   if (chunk.length >= 5)
     return ["27 인원", "26 인원", "26 경쟁률", "25 경쟁률", "26 입결"];
   if (chunk.length === 4) {
@@ -2241,7 +2357,7 @@ function recruitChunkLabelMap(chunk) {
   return [];
 }
 
-function buildRecruitCell(values) {
+function buildRecruitCell(values: string[] | undefined) {
   if (!values?.length) return '<span class="muted">-</span>';
   const labels = recruitChunkLabelMap(values);
   return `<div class="admission-recruit-cell-values">
@@ -2251,7 +2367,7 @@ function buildRecruitCell(values) {
 
 // Phase 1 절단면: 렌더 직전(rows/groupLabels/footnotes 확정)까지가 순수
 // 파싱이다. buildRecruitmentHtml은 이 결과로 폴백 판정 + 렌더만 한다.
-function parseRecruitmentRows(lines) {
+function parseRecruitmentRows(lines: string[]) {
   const pattern = ["27", "26", "26", "25", "26"];
   let dataStart = -1;
   let yearStart = -1;
@@ -2280,12 +2396,7 @@ function parseRecruitmentRows(lines) {
     (label) => sanitizeAdmissionDisplayText(label) || "전형",
   );
   const data = dataStart >= 0 ? lines.slice(dataStart) : lines;
-  const rows: {
-    group: string;
-    unit: string;
-    rawValues: string[];
-    chunks: string[][];
-  }[] = [];
+  const rows: GroupRow[] = [];
   const footnotes: string[] = [];
   let lastGroup = "";
   let i = 0;
@@ -2350,7 +2461,7 @@ function parseRecruitmentRows(lines) {
   return { rows, groupLabels, footnotes };
 }
 
-function buildRecruitmentHtml(lines, sectionKey) {
+function buildRecruitmentHtml(lines: string[], sectionKey: string) {
   const { rows, groupLabels, footnotes } = parseRecruitmentRows(lines);
   if (!rows.length) return buildPlainListHtml(lines, sectionKey);
 
@@ -2382,14 +2493,18 @@ function buildRecruitmentHtml(lines, sectionKey) {
   `);
 }
 
-function specialBlock(title, bodyHtml) {
+// SCIENCE_SPECIAL_DATA를 대학명 문자열로 조회하기 위한 뷰다(없는 이름이면 undefined).
+const SCIENCE_SPECIAL_LOOKUP: Record<string, SpecialUniversityData> =
+  SCIENCE_SPECIAL_DATA;
+
+function specialBlock(title: unknown, bodyHtml: string) {
   return `<section class="admission-special-block"><div class="admission-special-title">${escapeHtml(title)}</div>${bodyHtml}</section>`;
 }
 
-function buildScienceSpecialHtml(universityName) {
+function buildScienceSpecialHtml(universityName: string) {
   const data =
-    SCIENCE_SPECIAL_DATA[universityName] ||
-    SCIENCE_SPECIAL_DATA[removeCampus(universityName)] ||
+    SCIENCE_SPECIAL_LOOKUP[universityName] ||
+    SCIENCE_SPECIAL_LOOKUP[removeCampus(universityName)] ||
     null;
   if (!data) return "";
   return `
@@ -2429,9 +2544,15 @@ function buildAcademySpecialHtml() {
   `;
 }
 
-function buildSpecialCategoryHtml(rawValue, row, universityName) {
+function buildSpecialCategoryHtml(
+  rawValue: unknown,
+  row: object | null | undefined,
+  universityName: unknown,
+) {
   const name = clean(
-    universityName || row?.university_name || row?.university_key,
+    universityName ||
+      readRowField(row, "university_name") ||
+      readRowField(row, "university_key"),
   );
   if (name === "경찰대학") return buildPoliceSpecialHtml();
   if (
@@ -2443,18 +2564,24 @@ function buildSpecialCategoryHtml(rawValue, row, universityName) {
     ].includes(name)
   )
     return buildAcademySpecialHtml();
-  if (SCIENCE_SPECIAL_DATA[name] || SCIENCE_SPECIAL_DATA[removeCampus(name)])
+  if (
+    SCIENCE_SPECIAL_LOOKUP[name] ||
+    SCIENCE_SPECIAL_LOOKUP[removeCampus(name)]
+  )
     return buildScienceSpecialHtml(name);
   return buildPlainListHtml(splitAdmissionLines(rawValue), "selection_method");
 }
 
 export function buildSmartRawHtml(
-  value,
-  sectionKey,
-  row: any = null,
+  value: unknown,
+  sectionKey: string,
+  row: object | null = null,
   universityName = "",
 ) {
-  if (row?.detail_status === "category" && sectionKey === "selection_method") {
+  if (
+    readRowField(row, "detail_status") === "category" &&
+    sectionKey === "selection_method"
+  ) {
     return buildSpecialCategoryHtml(value, row, universityName);
   }
 
@@ -2478,7 +2605,7 @@ export function buildSmartRawHtml(
   return buildPlainListHtml(lines, sectionKey);
 }
 
-function buildSafeTextSectionHtml(value, sectionKey) {
+function buildSafeTextSectionHtml(value: unknown, sectionKey: string) {
   const text = splitAdmissionLines(value)
     .map((line) => sanitizeAdmissionDisplayText(line))
     .filter(Boolean)
@@ -2499,9 +2626,9 @@ function buildSafeTextSectionHtml(value, sectionKey) {
 }
 
 export function buildRawSectionHtml(
-  value,
-  sectionKey,
-  row = null,
+  value: unknown,
+  sectionKey: string,
+  row: object | null = null,
   universityName = "",
 ) {
   if (looksLikeHtml(value)) return sanitizeAdmissionRenderedHtml(value);
@@ -2515,7 +2642,7 @@ export function buildRawSectionHtml(
   );
 }
 
-export function buildRecruitmentResultHtml(value) {
+export function buildRecruitmentResultHtml(value: unknown) {
   return buildSmartRawHtml(value, "recruitment_quota");
 }
 
@@ -2533,8 +2660,8 @@ export const HWP_SECTION_HTML_KEYS = {
 // HWP에서 복사한 원문 전체 텍스트를 "1.~6." 번호 마커 기준으로 6개 카테고리 원문으로 분할한다.
 // 마커를 하나도 찾지 못하면 전 카테고리가 빈 문자열로 반환되며, 호출부는 이를 자동 분할 실패로
 // 간주하고 카테고리별 개별 붙여넣기(fallback) 입력을 안내해야 한다.
-export function splitHwpTextIntoSections(fullText) {
-  const result = {};
+export function splitHwpTextIntoSections(fullText: unknown) {
+  const result: Record<string, string> = {};
   HWP_SECTION_ORDER.forEach((key) => {
     result[key] = sliceNumberedSection(fullText, key);
   });
@@ -2547,9 +2674,9 @@ export function splitHwpTextIntoSections(fullText) {
 // 어드민 파싱 미리보기에서는 buildRecruitmentResultHtml(표 파서)을 직접 사용해
 // 다른 카테고리와 동일하게 표 형태 미리보기를 제공한다.
 export function buildHwpCategoryHtml(
-  sectionKey,
-  rawText,
-  row = null,
+  sectionKey: string,
+  rawText: unknown,
+  row: object | null = null,
   universityName = "",
 ) {
   const value = clean(rawText);
@@ -2584,7 +2711,7 @@ const DOC_GENERATOR_TAG = "admissionParsing@phase2-lib";
 // sanitizeAdmissionDisplayText를, doc 생성 시점(행 확정 직후)으로 옮길 때
 // 쓴다. 문자열만 담는 rows(각 variant 전부 plain string[][])에만 쓴다 —
 // selection/recruit처럼 객체 셀(badge/chips)이 섞인 variant에는 쓰지 않는다.
-function sanitizeTableCellRows(rows) {
+function sanitizeTableCellRows(rows: unknown[][]) {
   return rows.map((row) =>
     row.map((cell) => sanitizeAdmissionDisplayText(cell)),
   );
@@ -2600,7 +2727,7 @@ function sanitizeTableCellRows(rows) {
 // (골든은 "○" 보존, sanitizeAdmissionDisplayText는 위치 무관하게 제거).
 // 이 함수는 문자열 시작 또는 공백 뒤에 오는 마크만 지워 실제 렌더 시점
 // 동작을 정확히 재현한다.
-function stripLeadingAdmissionMarks(text) {
+function stripLeadingAdmissionMarks(text: unknown) {
   return String(text || "")
     .replace(/(^|\s)[◯○●]\s*\d+\s*/g, "$1")
     .replace(/(^|\s)[◯○●☆★♥♡❤]+\s*/g, "$1");
@@ -2635,7 +2762,7 @@ function makeDoc(
 // previous_year_changes: buildPreviousYearChangesHtml 미러. 이 카테고리는
 // 원래도 plainList 폴백이 없다(parseChangeItems가 "없음" 특수 케이스까지
 // 항상 최소 1행을 반환하므로).
-function buildChangeDocBlocks(lines): Block[] {
+function buildChangeDocBlocks(lines: string[]): Block[] {
   const items = parseChangeItems(lines);
   return [
     {
@@ -2663,7 +2790,7 @@ function buildChangeDocBlocks(lines): Block[] {
 
 // selection_method: buildSelectionMethodHtml 미러.
 function buildSelectionDocBlocks(
-  lines,
+  lines: string[],
   sectionKey: SectionKey,
   warnings: Warning[],
 ): Block[] {
@@ -2706,7 +2833,7 @@ function buildSelectionDocBlocks(
 // exam_schedule: buildExamScheduleHtml 미러. "없음" 특수 케이스는 rows로
 // 표현 불가한 별도 렌더(emptyBox)라 그대로 분기 유지.
 function buildExamDocBlocks(
-  lines,
+  lines: string[],
   sectionKey: SectionKey,
   warnings: Warning[],
 ): Block[] {
@@ -2734,7 +2861,7 @@ function buildExamDocBlocks(
 
 // minimum_requirements: buildMinimumRequirementsHtml 미러.
 function buildMinimumDocBlocks(
-  lines,
+  lines: string[],
   sectionKey: SectionKey,
   warnings: Warning[],
 ): Block[] {
@@ -2768,7 +2895,7 @@ function buildMinimumDocBlocks(
 // school_record_method: buildStudentRecordHtml 미러. 이 카테고리는 원래도
 // plainList 폴백이 없다 — infoRows/scoreBlocks가 전부 비어도 그대로
 // 빈 blocks를 반환한다(원본은 빈 wrap을 그대로 반환).
-function buildRecordDocBlocks(lines): Block[] {
+function buildRecordDocBlocks(lines: string[]): Block[] {
   const firstGradeIdx = lines.findIndex((line) =>
     /^(석차등급|성취도|평균석차등급|원점수|미인정 결석일수|봉사시간)$/.test(
       clean(line),
@@ -2813,7 +2940,7 @@ function buildRecordDocBlocks(lines): Block[] {
 
 // recruitment_quota: buildRecruitmentHtml 미러.
 function buildRecruitDocBlocks(
-  lines,
+  lines: string[],
   sectionKey: SectionKey,
   warnings: Warning[],
 ): Block[] {
@@ -2867,7 +2994,10 @@ function buildRecruitDocBlocks(
 // _sectionKey는 일부 호출부(buildSelectionDocBlocks 등)가 관례적으로 넘기지만
 // 실제로는 쓰이지 않는다(원본 JS부터 그랬다 — 타입 전환 시 시그니처만
 // 맞춰 arity 불일치를 해소하고 동작은 그대로 둔다).
-function buildPlainListDocBlocks(lines, _sectionKey?: SectionKey): Block[] {
+function buildPlainListDocBlocks(
+  lines: string[],
+  _sectionKey?: SectionKey,
+): Block[] {
   const items: { type: "bullet" | "subtitle" | "text"; text: string }[] = [];
   let bullets: string[] = [];
 
@@ -2908,7 +3038,7 @@ function buildPlainListDocBlocks(lines, _sectionKey?: SectionKey): Block[] {
 
 // 특수대학 표 헤더 라벨 → Column.role 추정. role은 렌더에 관여하지 않는
 // 문서화용 메타데이터라 매핑이 없으면 'data'로 떨어져도 무해하다.
-const SPECIAL_COLUMN_ROLE_MAP = {
+const SPECIAL_COLUMN_ROLE_MAP: Record<string, string> = {
   구분: "type",
   전형명: "name",
   전형: "type",
@@ -2929,11 +3059,15 @@ const SPECIAL_COLUMN_ROLE_MAP = {
   공군사관학교: "series",
   국군간호사관학교: "series",
 };
-function inferSpecialColumnRole(label) {
+function inferSpecialColumnRole(label: string) {
   return SPECIAL_COLUMN_ROLE_MAP[label] || "data";
 }
 
-function buildSpecialGroupBlock(title, headers, rows): Block {
+function buildSpecialGroupBlock(
+  title: string,
+  headers: string[],
+  rows: unknown[][],
+): Block {
   return {
     kind: "group",
     title,
@@ -2955,10 +3089,10 @@ function buildSpecialGroupBlock(title, headers, rows): Block {
 }
 
 // buildScienceSpecialHtml 미러.
-function buildScienceSpecialDoc(universityName) {
+function buildScienceSpecialDoc(universityName: string) {
   const data =
-    SCIENCE_SPECIAL_DATA[universityName] ||
-    SCIENCE_SPECIAL_DATA[removeCampus(universityName)] ||
+    SCIENCE_SPECIAL_LOOKUP[universityName] ||
+    SCIENCE_SPECIAL_LOOKUP[removeCampus(universityName)] ||
     null;
   if (!data)
     return makeDoc("selection_method", [], { source: "bundled-special" });
@@ -3099,9 +3233,15 @@ function buildAcademySpecialDoc() {
 }
 
 // buildSpecialCategoryHtml 미러.
-export function buildSpecialCategoryDoc(rawValue, row, universityName) {
+export function buildSpecialCategoryDoc(
+  rawValue: unknown,
+  row: object | null | undefined,
+  universityName: unknown,
+) {
   const name = clean(
-    universityName || row?.university_name || row?.university_key,
+    universityName ||
+      readRowField(row, "university_name") ||
+      readRowField(row, "university_key"),
   );
   if (name === "경찰대학") return buildPoliceSpecialDoc();
   if (
@@ -3113,7 +3253,10 @@ export function buildSpecialCategoryDoc(rawValue, row, universityName) {
     ].includes(name)
   )
     return buildAcademySpecialDoc();
-  if (SCIENCE_SPECIAL_DATA[name] || SCIENCE_SPECIAL_DATA[removeCampus(name)])
+  if (
+    SCIENCE_SPECIAL_LOOKUP[name] ||
+    SCIENCE_SPECIAL_LOOKUP[removeCampus(name)]
+  )
     return buildScienceSpecialDoc(name);
   return makeDoc(
     "selection_method",
@@ -3123,12 +3266,15 @@ export function buildSpecialCategoryDoc(rawValue, row, universityName) {
 
 // buildSmartRawHtml 미러.
 function buildSmartRawDoc(
-  value,
-  sectionKey,
-  row: any = null,
+  value: unknown,
+  sectionKey: SectionKey,
+  row: object | null = null,
   universityName = "",
 ) {
-  if (row?.detail_status === "category" && sectionKey === "selection_method") {
+  if (
+    readRowField(row, "detail_status") === "category" &&
+    sectionKey === "selection_method"
+  ) {
     return buildSpecialCategoryDoc(value, row, universityName);
   }
 
@@ -3160,9 +3306,9 @@ function buildSmartRawDoc(
 // RawHtmlBlock{input-was-html} / recruitment_quota → PreTextBlock /
 // 그 외 → buildSmartRawDoc.
 export function buildRawSectionDoc(
-  value,
-  sectionKey,
-  row = null,
+  value: unknown,
+  sectionKey: SectionKey,
+  row: object | null = null,
   universityName = "",
 ) {
   if (looksLikeHtml(value)) {
@@ -3194,9 +3340,9 @@ export function buildRawSectionDoc(
 // (buildRecruitmentResultHtml과 동일) — 어드민이 html과 json을 서로 다른
 // 빌더로 만들면 병행 저장 계약이 이 카테고리에서만 깨진다.
 export function buildHwpCategoryDoc(
-  sectionKey,
-  rawText,
-  row = null,
+  sectionKey: SectionKey,
+  rawText: unknown,
+  row: object | null = null,
   universityName = "",
 ) {
   const value = clean(rawText);
@@ -3219,7 +3365,7 @@ export function buildHwpCategoryDoc(
 // recruit 외곽 틀/special 외곽 틀)만 골든 대조로 바이트를 검증했다.
 // =====================================================================
 
-function renderPlainListBlockHtml(block) {
+function renderPlainListBlockHtml(block: OrderedPlainListBlock) {
   const body: string[] = [];
   let bulletGroup: string[] = [];
   // `ordered` 확장(§8.5, 수행평가 설계 리포트의 `분석 포인트`)을 **React 렌더러와 같은 태그·
@@ -3264,7 +3410,7 @@ function renderPlainListBlockHtml(block) {
   `;
 }
 
-function renderEmptyBoxBlockHtml(block) {
+function renderEmptyBoxBlockHtml(block: EmptyBoxBlock) {
   return `
       <div class="admission-raw-section-wrap">
         <div class="admission-result-note"></div>
@@ -3273,7 +3419,7 @@ function renderEmptyBoxBlockHtml(block) {
     `;
 }
 
-function renderPreTextBlockHtml(block) {
+function renderPreTextBlockHtml(block: PreTextBlock) {
   return `
     <div class="admission-raw-section-wrap">
       <pre class="admission-raw-pre admission-safe-text-block">${escapeHtml(block.text)}</pre>
@@ -3281,7 +3427,7 @@ function renderPreTextBlockHtml(block) {
   `;
 }
 
-function renderChangeBlockHtml(block) {
+function renderChangeBlockHtml(block: TableBlock) {
   const rows = block.rows.map((row) => ({
     no: row[0],
     title: row[1],
@@ -3295,7 +3441,7 @@ function renderChangeBlockHtml(block) {
 // "◯(미술대학, 체육대학 제외)" 같은 마킹 값에 한해 멱등이 아니다(1차: 마킹
 // 매치 → 쉼표 보존, 2차: 마킹 없음 → 쉼표를 슬래시로 치환). doc은 이미
 // 정규화된 최종 텍스트를 저장하므로, 여기서는 재정규화 없이 그대로 쓴다.
-function renderSelectionTable(rows) {
+function renderSelectionTable(rows: Cell[][]) {
   return `
     <div class="admission-scroll-table">
       <table class="admission-data-table admission-selection-table">
@@ -3312,9 +3458,19 @@ function renderSelectionTable(rows) {
           ${rows
             .map((row) => {
               const minimumCell = row[3];
-              const minimum = minimumCell.text;
-              const minimumCls =
-                minimumCell.badge === "minimumNone" ? " none" : " has";
+              // 셀이 없으면 TypeError, 문자열/chips 셀이면 text/badge가 undefined인
+              // 기존 동작을 그대로 유지한다.
+              if (minimumCell === undefined)
+                throw new TypeError("selection 행에 최저 셀이 없다");
+              const minimum =
+                typeof minimumCell === "object" && "text" in minimumCell
+                  ? minimumCell.text
+                  : undefined;
+              const badge =
+                typeof minimumCell === "object" && "badge" in minimumCell
+                  ? minimumCell.badge
+                  : undefined;
+              const minimumCls = badge === "minimumNone" ? " none" : " has";
               return `
               <tr>
                 <td class="selection-type-cell">${escapeHtml(row[0] || "-")}</td>
@@ -3332,7 +3488,7 @@ function renderSelectionTable(rows) {
   `;
 }
 
-function renderSelectionBlockHtml(block) {
+function renderSelectionBlockHtml(block: TableBlock) {
   return `
     <div class="admission-raw-section-wrap">
       ${renderSelectionTable(block.rows)}
@@ -3340,7 +3496,7 @@ function renderSelectionBlockHtml(block) {
   `;
 }
 
-function renderExamBlockHtml(block) {
+function renderExamBlockHtml(block: TableBlock) {
   return `
     <div class="admission-raw-section-wrap">
       <div class="admission-result-note"></div>
@@ -3353,7 +3509,7 @@ function renderExamBlockHtml(block) {
   `;
 }
 
-function renderMinimumBlockHtml(block) {
+function renderMinimumBlockHtml(block: TableBlock) {
   return sanitizeAdmissionRenderedHtml(`
     <div class="admission-raw-section-wrap">
       <div class="admission-result-note"></div>
@@ -3366,9 +3522,9 @@ function renderMinimumBlockHtml(block) {
   `);
 }
 
-function renderRecordBlocksHtml(blocks) {
+function renderRecordBlocksHtml(blocks: Block[]) {
   const recordInfoBlock = blocks.find(
-    (b) => b.kind === "table" && b.variant === "recordInfo",
+    (b): b is TableBlock => b.kind === "table" && b.variant === "recordInfo",
   );
   const infoTable = recordInfoBlock
     ? htmlTable(
@@ -3411,12 +3567,14 @@ function renderRecordBlocksHtml(blocks) {
 // total 함수 — table(variant==='recruit')이 없으면 예외 대신 빈 문자열을
 // 반환한다(호출부인 renderInnerHtmlForDoc이 이미 존재를 확인하고 부르지만,
 // 이 함수가 다른 경로에서 직접 불려도 안전하도록 방어한다).
-function renderRecruitBlocksHtml(blocks) {
+function renderRecruitBlocksHtml(blocks: Block[]) {
   const table = blocks.find(
-    (b) => b.kind === "table" && b.variant === "recruit",
+    (b): b is TableBlock => b.kind === "table" && b.variant === "recruit",
   );
   if (!table) return "";
-  const footnoteBlock = blocks.find((b) => b.kind === "footnote");
+  const footnoteBlock = blocks.find(
+    (b): b is FootnoteBlock => b.kind === "footnote",
+  );
   const groupLabels = table.columns.slice(2).map((c) => c.label);
   const headerCells = table.columns.map((c) => c.label);
 
@@ -3429,9 +3587,11 @@ function renderRecruitBlocksHtml(blocks) {
       ${groupLabels
         .map((_, idx) => {
           const cell = row[2 + idx];
-          const values = cell?.chips
-            ? cell.chips.map((chip) => chip.value)
-            : [];
+          const chips =
+            cell && typeof cell === "object" && "chips" in cell
+              ? cell.chips
+              : undefined;
+          const values = chips ? chips.map((chip) => chip.value) : [];
           return `<td class="recruit-values-cell">${buildRecruitCell(values)}</td>`;
         })
         .join("")}
@@ -3464,7 +3624,7 @@ function renderRecruitBlocksHtml(blocks) {
 // §4.2). RecruitExactTable.jsx(React)의 fixedColumns/groups 처리를
 // 그대로 미러링한다. 실측: 저장 HTML에 admission-result-note/legend div가
 // 없어 여기도 넣지 않는다(다른 recruit variant와 다른 점).
-function renderRecruitExactBlockHtml(table) {
+function renderRecruitExactBlockHtml(table: TableBlock) {
   const fixedCount = table.fixedColumnCount || 0;
   const fixedColumns = table.columns.slice(0, fixedCount);
   const groups = table.groups || [];
@@ -3541,7 +3701,7 @@ function renderRecruitExactBlockHtml(table) {
 // PRIMARY_ADDABLE_KINDS_BY_SECTION.selection_method 참고)은
 // renderFallbackBlockBodyHtml(그 종류를 "이 블록만 있다면" 수준으로
 // 렌더하는 범용 함수, :3115)로 그려 최소한 무시되지 않고 나타나게 한다.
-function renderSpecialBlocksHtml(blocks) {
+function renderSpecialBlocksHtml(blocks: Block[]) {
   const bodyHtml = blocks
     .map((block) => {
       if (block.kind === "note") {
@@ -3597,7 +3757,7 @@ function renderSpecialBlocksHtml(blocks) {
 // View 컴포넌트가 쓰는 클래스와 동일 — NoteView/FootnoteView/HeadingView
 // 재현). 모르는 kind나 필수 값이 빈 블록은 빈 문자열(스킵)만 반환하고
 // 절대 던지지 않는다.
-function renderFallbackBlockBodyHtml(block) {
+function renderFallbackBlockBodyHtml(block: Block) {
   switch (block.kind) {
     case "note":
       return block.text
@@ -3674,7 +3834,11 @@ function renderFallbackBlockBodyHtml(block) {
 // 있는 블록만 최대한 렌더하고, 무엇을 못 찾아서 폴백으로 왔는지 HTML
 // 주석으로 남긴다(sanitizeAdmissionRenderedHtml은 정규식 치환이라 주석을
 // 지우지 않는다 — 진단용, 실데이터 경로는 안 타므로 골든 무영향).
-function renderFallbackBlocksHtml(blocks, sectionKey, reason) {
+function renderFallbackBlocksHtml(
+  blocks: Block[],
+  sectionKey: string,
+  reason: string,
+) {
   const bodies = blocks.map(renderFallbackBlockBodyHtml).filter(Boolean);
   return sanitizeAdmissionRenderedHtml(`
     <div class="admission-raw-section-wrap">
@@ -3687,28 +3851,26 @@ function renderFallbackBlocksHtml(blocks, sectionKey, reason) {
 // buildSmartRawHtml 미러(렌더 쪽) — sectionKey별로 buildXxxHtml이 만들던
 // "안쪽" HTML(자체 admission-raw-section-wrap 포함, heading/최종 sanitize
 // 제외)을 doc.blocks에서 재현한다.
-function renderInnerHtmlForDoc(doc, sectionKey) {
+function renderInnerHtmlForDoc(doc: AdmissionDoc, sectionKey: string) {
   const { blocks, wrapModifier } = doc;
   if (!blocks.length) return "";
 
   if (wrapModifier === "special") return renderSpecialBlocksHtml(blocks);
-  if (blocks.length === 1 && blocks[0].kind === "emptyBox")
-    return renderEmptyBoxBlockHtml(blocks[0]);
-  if (blocks.length === 1 && blocks[0].kind === "plainList")
-    return renderPlainListBlockHtml(blocks[0]);
-  if (blocks.length === 1 && blocks[0].kind === "preText")
-    return renderPreTextBlockHtml(blocks[0]);
+  const only = blocks.length === 1 ? blocks[0] : undefined;
+  if (only?.kind === "emptyBox") return renderEmptyBoxBlockHtml(only);
+  if (only?.kind === "plainList") return renderPlainListBlockHtml(only);
+  if (only?.kind === "preText") return renderPreTextBlockHtml(only);
 
   if (sectionKey === "previous_year_changes") {
     const table = blocks.find(
-      (b) => b.kind === "table" && b.variant === "change",
+      (b): b is TableBlock => b.kind === "table" && b.variant === "change",
     );
     if (table) return renderChangeBlockHtml(table);
     return renderFallbackBlocksHtml(blocks, sectionKey, "change 표 블록 없음");
   }
   if (sectionKey === "selection_method") {
     const table = blocks.find(
-      (b) => b.kind === "table" && b.variant === "selection",
+      (b): b is TableBlock => b.kind === "table" && b.variant === "selection",
     );
     if (table) return renderSelectionBlockHtml(table);
     return renderFallbackBlocksHtml(
@@ -3719,26 +3881,28 @@ function renderInnerHtmlForDoc(doc, sectionKey) {
   }
   if (sectionKey === "exam_schedule") {
     const table = blocks.find(
-      (b) => b.kind === "table" && b.variant === "exam",
+      (b): b is TableBlock => b.kind === "table" && b.variant === "exam",
     );
     if (table) return renderExamBlockHtml(table);
     return renderFallbackBlocksHtml(blocks, sectionKey, "exam 표 블록 없음");
   }
   if (sectionKey === "minimum_requirements") {
     const table = blocks.find(
-      (b) => b.kind === "table" && b.variant === "minimum",
+      (b): b is TableBlock => b.kind === "table" && b.variant === "minimum",
     );
     if (table) return renderMinimumBlockHtml(table);
     return renderFallbackBlocksHtml(blocks, sectionKey, "minimum 표 블록 없음");
   }
   if (sectionKey === "school_record_method") {
-    const hasRecognizedShape = blocks.some(
-      (b, idx) =>
+    const hasRecognizedShape = blocks.some((b, idx) => {
+      const next = blocks[idx + 1];
+      return (
         (b.kind === "table" && b.variant === "recordInfo") ||
         (b.kind === "heading" &&
-          blocks[idx + 1]?.kind === "table" &&
-          blocks[idx + 1]?.variant === "score"),
-    );
+          next?.kind === "table" &&
+          next.variant === "score")
+      );
+    });
     if (hasRecognizedShape) return renderRecordBlocksHtml(blocks);
     return renderFallbackBlocksHtml(
       blocks,
@@ -3748,7 +3912,7 @@ function renderInnerHtmlForDoc(doc, sectionKey) {
   }
   if (sectionKey === "recruitment_quota") {
     const table = blocks.find(
-      (b) =>
+      (b): b is TableBlock =>
         b.kind === "table" &&
         (b.variant === "recruit" || b.variant === "recruitExact"),
     );
@@ -3773,18 +3937,25 @@ function renderInnerHtmlForDoc(doc, sectionKey) {
  * @param {import('./admissionDoc.js').SectionKey} sectionKey
  * @returns {string}
  */
-export function renderDocToHtml(doc, sectionKey) {
-  if (!doc || !Array.isArray(doc.blocks)) return "";
+// DB에서 읽은 임의 값이 와도 던지지 않도록 blocks 배열을 가진 객체인지 먼저 본다.
+function hasBlocksArray(doc: unknown): doc is AdmissionDoc {
+  return (
+    typeof doc === "object" &&
+    doc !== null &&
+    "blocks" in doc &&
+    Array.isArray(doc.blocks)
+  );
+}
+
+export function renderDocToHtml(doc: unknown, sectionKey: string) {
+  if (!hasBlocksArray(doc)) return "";
 
   // buildRawSectionHtml의 looksLikeHtml 분기는 heading wrap도 거치지 않고
   // 값 자체를 그대로 sanitizeAdmissionRenderedHtml만 적용해 반환한다 —
   // 이 분기만 예외적으로 상단에서 처리한다.
-  if (
-    doc.blocks.length === 1 &&
-    doc.blocks[0].kind === "rawHtml" &&
-    doc.blocks[0].reason === "input-was-html"
-  ) {
-    return sanitizeAdmissionRenderedHtml(doc.blocks[0].html);
+  const only = doc.blocks.length === 1 ? doc.blocks[0] : undefined;
+  if (only?.kind === "rawHtml" && only.reason === "input-was-html") {
+    return sanitizeAdmissionRenderedHtml(only.html);
   }
 
   const inner = renderInnerHtmlForDoc(doc, sectionKey);
@@ -3805,7 +3976,7 @@ export function renderDocToHtml(doc, sectionKey) {
 // rawHtml을 유지해야 한다는 신호).
 // =====================================================================
 
-function extractSpanAttrs(openTag) {
+function extractSpanAttrs(openTag: string) {
   const colSpan = Math.max(
     1,
     parseInt(
@@ -3823,19 +3994,20 @@ function extractSpanAttrs(openTag) {
   return { colSpan, rowSpan };
 }
 
-function extractClassAttr(openTag) {
+function extractClassAttr(openTag: string) {
   const m = openTag.match(/class\s*=\s*["']([^"']*)["']/i);
-  return m ? m[1] : "";
+  // 정규식의 캡처 그룹은 하나뿐이라 매치되면 항상 존재한다.
+  return m ? m[1]! : "";
 }
 
-function extractCellInnerHtml(cellHtml) {
+function extractCellInnerHtml(cellHtml: string) {
   return cellHtml.replace(/^<t[hd][^>]*>/i, "").replace(/<\/t[hd]>\s*$/i, "");
 }
 
 // <thead> 안의 <th> 셀을 행별로 {text, className, innerHtml, colSpan, rowSpan}
 // 배열로 추출한다. 그리드로 펼치지 않는다 — groups/fixedColumnCount 도출에
 // span 원본값이 그대로 필요하기 때문이다.
-function extractHeaderRows(theadHtml) {
+function extractHeaderRows(theadHtml: unknown): HeaderCell[][] {
   const rowMatches = String(theadHtml || "").match(/<tr[\s\S]*?<\/tr>/gi) || [];
   return rowMatches.map((rowHtml) => {
     const cellMatches = rowHtml.match(/<th[\s\S]*?<\/th>/gi) || [];
@@ -3859,10 +4031,11 @@ function extractHeaderRows(theadHtml) {
 // ⚠ 현재 실제 2단 헤더 HTML 샘플로 검증되지 않았다(이번 커밋 대상인
 // previous_year_changes/selection_method는 둘 다 1행 헤더) — recruitment_
 // quota 임포트 착수 시 재검증 필요.
-function deriveHeaderGroups(headerRows) {
+function deriveHeaderGroups(headerRows: HeaderCell[][]) {
   if (headerRows.length !== 2)
     return { groups: undefined, fixedColumnCount: undefined };
-  const firstRow = headerRows[0];
+  // length === 2로 이미 확인했다.
+  const firstRow = headerRows[0] || [];
   const groups: { name: string; count: number }[] = [];
   let fixedColumnCount = 0;
   firstRow.forEach((cell) => {
@@ -3878,7 +4051,7 @@ function deriveHeaderGroups(headerRows) {
 // <tbody> 안의 <tr>/<td>를 행별로 {text, className, innerHtml} 배열로
 // 추출한다(직사각형 가정 — 펼치지 않는다). colspan/rowspan>1인 셀을
 // 하나라도 발견하면 hasMerge=true로 표시한다(방어적 감지 — 실측상 0건).
-function extractBodyRows(tbodyHtml) {
+function extractBodyRows(tbodyHtml: unknown) {
   const rowMatches = String(tbodyHtml || "").match(/<tr[\s\S]*?<\/tr>/gi) || [];
   let hasMerge = false;
   const rows = rowMatches
@@ -3905,7 +4078,7 @@ function extractBodyRows(tbodyHtml) {
  * @param {string} html
  * @returns {{headerRows: object[][], bodyRows: object[][], hasBodyMerge: boolean, groups?: {name:string,count:number}[], fixedColumnCount?: number}}
  */
-function parseHtmlTableGrid(html) {
+function parseHtmlTableGrid(html: unknown) {
   const source = String(html || "");
   const theadMatch = source.match(/<thead[^>]*>([\s\S]*?)<\/thead>/i);
   const tbodyMatch = source.match(/<tbody[^>]*>([\s\S]*?)<\/tbody>/i);
@@ -3924,7 +4097,7 @@ function parseHtmlTableGrid(html) {
 // 폴백을 결정한다. buildChangeTableHtml(:941)의 클래스 계약을 그대로
 // 소비한다: change-no-cell/change-title-cell/change-content-cell(내부
 // div.admission-change-plain-cell 또는 빈 값이면 span.muted).
-export function importChangeDocFromHtml(html) {
+export function importChangeDocFromHtml(html: unknown): AdmissionDoc | null {
   const grid = parseHtmlTableGrid(html);
   if (grid.hasBodyMerge || !grid.bodyRows.length) return null;
 
@@ -3932,6 +4105,8 @@ export function importChangeDocFromHtml(html) {
   for (const row of grid.bodyRows) {
     if (row.length !== 3) return null;
     const [noCell, titleCell, contentCell] = row;
+    // row.length === 3으로 이미 확인했다.
+    if (!noCell || !titleCell || !contentCell) return null;
     rows.push([noCell.text, titleCell.text, contentCell.text]);
   }
 
@@ -3961,20 +4136,24 @@ export function importChangeDocFromHtml(html) {
 // selection-type-cell/selection-name-cell/selection-seat-cell/
 // selection-minimum-cell(내부 span.admission-minimum-badge.has|none)/
 // selection-method-cell.
-export function importSelectionDocFromHtml(html) {
+export function importSelectionDocFromHtml(html: unknown): AdmissionDoc | null {
   const grid = parseHtmlTableGrid(html);
   if (grid.hasBodyMerge || !grid.bodyRows.length) return null;
 
-  const rows: (string | { text: string; badge: string })[][] = [];
+  const rows: Cell[][] = [];
   for (const row of grid.bodyRows) {
     if (row.length !== 5) return null;
     const [typeCell, nameCell, seatsCell, minimumCell, methodCell] = row;
+    // row.length === 5로 이미 확인했다.
+    if (!typeCell || !nameCell || !seatsCell || !minimumCell || !methodCell)
+      return null;
     const badgeMatch = minimumCell.innerHtml.match(
       /admission-minimum-badge\s+(has|none)/i,
     );
     const badge = (() => {
       if (badgeMatch)
-        return badgeMatch[1].toLowerCase() === "has"
+        // 정규식의 캡처 그룹은 하나뿐이라 매치되면 항상 존재한다.
+        return (badgeMatch[1] ?? "").toLowerCase() === "has"
           ? "minimumHas"
           : "minimumNone";
       return minimumCell.text === "-" ? "minimumNone" : "minimumHas";
@@ -4015,12 +4194,12 @@ export function importSelectionDocFromHtml(html) {
 // <span class="muted">-</span>로 렌더한다. 그 셀의 stripHtmlToText 결과는
 // "-"(muted span의 텍스트 콘텐츠)라 리터럴 "-"와 구분이 안 된다 — doc에는
 // ''(빈 문자열)으로 저장해야 렌더러가 다시 muted span을 재현한다.
-function cellValueOrMuted(cell) {
+function cellValueOrMuted(cell: TableCell) {
   return /class="muted"/.test(cell.innerHtml) ? "" : cell.text;
 }
 
 // exam_schedule legacy HTML → TableBlock{variant:'exam'} doc.
-export function importExamDocFromHtml(html) {
+export function importExamDocFromHtml(html: unknown): AdmissionDoc | null {
   const grid = parseHtmlTableGrid(html);
   if (grid.hasBodyMerge || !grid.bodyRows.length) return null;
   const rows: string[][] = [];
@@ -4050,7 +4229,7 @@ export function importExamDocFromHtml(html) {
 }
 
 // minimum_requirements legacy HTML → TableBlock{variant:'minimum'} doc.
-export function importMinimumDocFromHtml(html) {
+export function importMinimumDocFromHtml(html: unknown): AdmissionDoc | null {
   const grid = parseHtmlTableGrid(html);
   if (grid.hasBodyMerge || !grid.bodyRows.length) return null;
   const rows: string[][] = [];
@@ -4083,7 +4262,10 @@ export function importMinimumDocFromHtml(html) {
 
 // admission-empty-box(수능 최저학력기준 없음 / 대학별고사일 없음) 단독
 // wrap → EmptyBoxBlock doc. table 임포터가 실패했을 때 시도한다.
-export function importEmptyBoxDocFromHtml(sectionKey, html) {
+export function importEmptyBoxDocFromHtml(
+  sectionKey: SectionKey,
+  html: unknown,
+): AdmissionDoc | null {
   const source = String(html || "");
   const m = source.match(/<div class="admission-empty-box">([\s\S]*?)<\/div>/i);
   if (!m) return null;
@@ -4102,7 +4284,10 @@ export function importEmptyBoxDocFromHtml(sectionKey, html) {
 // admission-readable-body(admission-bullet-list/admission-subtitle-line/
 // admission-text-line) → PlainListBlock doc. table/emptyBox 임포터가
 // 모두 실패했을 때 마지막으로 시도한다.
-export function importPlainListDocFromHtml(sectionKey, html) {
+export function importPlainListDocFromHtml(
+  sectionKey: SectionKey,
+  html: unknown,
+): AdmissionDoc | null {
   const source = String(html || "");
   const bodyMatch = source.match(
     /<div class="admission-readable-body">([\s\S]*?)<\/div>\s*<\/div>\s*$/i,
@@ -4111,7 +4296,7 @@ export function importPlainListDocFromHtml(sectionKey, html) {
   // 정규식의 캡처 그룹은 하나뿐이라 매치되면 항상 존재한다.
   const bodyHtml = bodyMatch[1]!;
 
-  const items: { type: string; text: string }[] = [];
+  const items: PlainListBlock["items"] = [];
   const nodeRe =
     /<ul class="admission-bullet-list">([\s\S]*?)<\/ul>|<div class="admission-subtitle-line">([\s\S]*?)<\/div>|<div class="admission-text-line">([\s\S]*?)<\/div>/gi;
   for (const m of bodyHtml.matchAll(nodeRe)) {
@@ -4144,9 +4329,9 @@ export function importPlainListDocFromHtml(sectionKey, html) {
 // school_record_method 전용 — <table>과 <div class="admission-subhead">를
 // 문서 등장 순서대로 추출한다(recordInfo 0~1개 + (heading,score) 쌍 0개
 // 이상이 형제로 나열된 구조 — 실측 확인, GroupBlock으로 묶여있지 않다).
-function extractOrderedTableFragments(html) {
+function extractOrderedTableFragments(html: string) {
   const fragments: (
-    | { type: "table"; index: number; className: string; raw: string }
+    | TableFragment
     | { type: "heading"; index: number; text: string }
   )[] = [];
   const tableRe = /<table([^>]*)>([\s\S]*?)<\/table>/gi;
@@ -4155,7 +4340,8 @@ function extractOrderedTableFragments(html) {
       type: "table",
       // matchAll 결과의 index는 항상 매치 위치를 가리킨다.
       index: m.index ?? 0,
-      className: extractClassAttr(m[1]),
+      // 정규식의 캡처 그룹은 하나뿐이라 매치되면 항상 존재한다.
+      className: extractClassAttr(m[1] ?? ""),
       raw: m[0],
     });
   }
@@ -4174,7 +4360,7 @@ function extractOrderedTableFragments(html) {
 // school_record_method legacy HTML → [TableBlock{recordInfo}?, (HeadingBlock,
 // TableBlock{score})...] doc. buildRecordDocBlocks(생성기)와 동일한 blocks
 // 모양을 만들어 기존 renderRecordBlocksHtml을 그대로 재사용해 렌더한다.
-export function importRecordDocFromHtml(html) {
+export function importRecordDocFromHtml(html: string): AdmissionDoc | null {
   const fragments = extractOrderedTableFragments(html);
   if (!fragments.length) return null;
 
@@ -4244,7 +4430,9 @@ export function importRecordDocFromHtml(html) {
 // recruitment_quota — admission-normalized-recruit-table(2단 헤더, 저장
 // HTML 207건 중 200건) → TableBlock{variant:'recruitExact'} doc. 이 커밋
 // 이전에는 groups/fixedColumnCount 경로가 실검증된 적이 없다.
-export function importRecruitExactDocFromHtml(html) {
+export function importRecruitExactDocFromHtml(
+  html: unknown,
+): AdmissionDoc | null {
   if (!/admission-normalized-recruit-table/.test(String(html || "")))
     return null;
   const grid = parseHtmlTableGrid(html);
@@ -4263,7 +4451,10 @@ export function importRecruitExactDocFromHtml(html) {
   // 어긋나면 needsReview로 보내고 절대 강행하지 않는다.
   if (grid.bodyRows.some((row) => row.length !== totalColumns)) return null;
 
-  const fixedHeaderCells = grid.headerRows[0].filter((c) => c.rowSpan >= 2);
+  // headerRows.length === 2로 이미 확인했다.
+  const fixedHeaderCells = (grid.headerRows[0] || []).filter(
+    (c) => c.rowSpan >= 2,
+  );
   const metricHeaderCells = grid.headerRows[1] || [];
   if (
     fixedHeaderCells.length !== fixedCount ||
@@ -4305,7 +4496,9 @@ export function importRecruitExactDocFromHtml(html) {
 // 207건 중 7건 — admission-normalized-recruit-table 도입 전 구버전).
 // buildRecruitCell(:2164)이 만드는 <div class="admission-recruit-cell-values">
 // <span><b>라벨</b>값</span>...</div> 구조를 역파싱한다.
-export function importRecruitLegacyDocFromHtml(html) {
+export function importRecruitLegacyDocFromHtml(
+  html: unknown,
+): AdmissionDoc | null {
   const source = String(html || "");
   if (
     !/admission-recruit-table\b/.test(source) ||
@@ -4317,7 +4510,11 @@ export function importRecruitLegacyDocFromHtml(html) {
     return null;
 
   const headerCells = grid.headerRows[0];
-  if (headerCells.length < 3) return null;
+  // headerRows.length가 0이 아님을 위에서 확인했다.
+  if (!headerCells || headerCells.length < 3) return null;
+  const groupHeader = headerCells[0];
+  const unitHeader = headerCells[1];
+  if (!groupHeader || !unitHeader) return null;
   const groupLabels = headerCells.slice(2).map((c) => c.text);
 
   const chipRe = /<span><b>([^<]*)<\/b>([^<]*)<\/span>/g;
@@ -4325,6 +4522,8 @@ export function importRecruitLegacyDocFromHtml(html) {
   for (const row of grid.bodyRows) {
     if (row.length !== headerCells.length) return null;
     const [groupCell, unitCell, ...valueCells] = row;
+    // row.length === headerCells.length(3 이상)로 이미 확인했다.
+    if (!groupCell || !unitCell) return null;
     const seriesCells: ({
       chips: { label: string; value: string }[];
     } | null)[] = valueCells.map((cell) => {
@@ -4353,8 +4552,8 @@ export function importRecruitLegacyDocFromHtml(html) {
       kind: "table",
       variant: "recruit",
       columns: [
-        { role: "group", label: headerCells[0].text },
-        { role: "unit", label: headerCells[1].text },
+        { role: "group", label: groupHeader.text },
+        { role: "unit", label: unitHeader.text },
         ...groupLabels.map((label) => ({ role: "series", label })),
       ],
       rows,
@@ -4384,7 +4583,7 @@ export function importRecruitLegacyDocFromHtml(html) {
 
 const LEGACY_IMPORT_GENERATOR_TAG = "import-legacy-admission-html@phase5";
 
-export function normalizeName(value) {
+export function normalizeName(value: unknown) {
   return clean(value)
     .replace(/\s+/g, "")
     .replace(/[［[]/g, "(")
@@ -4392,43 +4591,48 @@ export function normalizeName(value) {
     .toLowerCase();
 }
 
-function removeCampus(value) {
+function removeCampus(value: unknown) {
   return clean(value).replace(/\([^)]*\)/g, "");
 }
 
-export function getFirstUrl(row, keys) {
+export function getFirstUrl(row: object | null | undefined, keys: string[]) {
   if (!row) return "";
 
   for (const key of keys) {
-    const value = clean(row[key]);
+    const value = clean(readRowField(row, key));
     if (value) return value;
   }
 
   return "";
 }
 
-export function getSectionText(row, key) {
-  return clean(row?.[key]);
+export function getSectionText(row: object | null | undefined, key: string) {
+  return clean(readRowField(row, key));
 }
 
-function getFullResourceName(row) {
-  const name = clean(row?.university_name || row?.name);
-  const campus = clean(row?.campus);
+function getFullResourceName(row: object | null | undefined) {
+  const name = clean(
+    readRowField(row, "university_name") || readRowField(row, "name"),
+  );
+  const campus = clean(readRowField(row, "campus"));
 
   if (!name) return "";
   if (!campus || name.includes("(")) return name;
   return `${name}(${campus})`;
 }
 
-export function buildResourceIndex(rows) {
+// exactMap/uniqueBaseMap의 값 타입은 일부러 좁히지 않는다. 호출부가
+// ReturnType<typeof buildResourceIndex>로 색인 타입을 받아 쓰고, findResourceRow가
+// 돌려주는 행을 자기 행 타입으로 쓰기 때문이다.
+export function buildResourceIndex(rows: object[]) {
   const exactMap = new Map();
   const baseBucket = new Map();
 
   rows.forEach((row) => {
     const names = [
-      row?.university_key,
-      row?.university_name,
-      row?.name,
+      readRowField(row, "university_key"),
+      readRowField(row, "university_name"),
+      readRowField(row, "name"),
       getFullResourceName(row),
     ]
       .map(clean)
@@ -4438,7 +4642,9 @@ export function buildResourceIndex(rows) {
       exactMap.set(normalizeName(name), row);
     });
 
-    const baseName = removeCampus(row?.university_name || row?.name);
+    const baseName = removeCampus(
+      readRowField(row, "university_name") || readRowField(row, "name"),
+    );
     const baseKey = normalizeName(baseName);
     if (baseKey) {
       if (!baseBucket.has(baseKey)) baseBucket.set(baseKey, []);
@@ -4454,7 +4660,10 @@ export function buildResourceIndex(rows) {
   return { exactMap, uniqueBaseMap };
 }
 
-export function findResourceRow(university, resourceIndex) {
+export function findResourceRow(
+  university: { name: unknown },
+  resourceIndex: ReturnType<typeof buildResourceIndex>,
+) {
   const exactKey = normalizeName(university.name);
   const exact = resourceIndex.exactMap.get(exactKey);
   if (exact) return exact;
@@ -4467,12 +4676,15 @@ export function findResourceRow(university, resourceIndex) {
 // 중복 제거한다. 과거에는 admissionHwpSections.json 데이터를 여기서 우선
 // 병합했으나, 해당 데이터는 이미 DB의 *_html(6종)/raw(6종) 컬럼으로 적재되어
 // 있으므로 더 이상 JSON을 참조하지 않는다.
-export function mergeHwpResourceRows(rows) {
-  const mergedMap = new Map();
+export function mergeHwpResourceRows<T extends object>(
+  rows: T[] | null | undefined,
+) {
+  const mergedMap = new Map<string, T>();
 
   (rows || []).forEach((row) => {
     const fullName =
-      getFullResourceName(row) || clean(row?.university_name || row?.name);
+      getFullResourceName(row) ||
+      clean(readRowField(row, "university_name") || readRowField(row, "name"));
     const key = normalizeName(fullName);
     if (key) mergedMap.set(key, row);
   });

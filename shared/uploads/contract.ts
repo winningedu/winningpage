@@ -2,6 +2,13 @@
 
 import { z } from "zod";
 
+/** 브라우저가 보내는 모양. */
+export type IssueUploadInput = z.input<typeof issueUploadBody>;
+
+export type RemoveUploadsInput = z.input<typeof removeUploadsBody>;
+
+export type IssuedUpload = z.output<typeof issuedUploadSchema>;
+
 /** DELETE 한 번에 지울 수 있는 경로 수. */
 export const UPLOAD_REMOVE_MAX_PATHS = 100;
 
@@ -14,21 +21,14 @@ export const issueUploadBody = z.object({
   size: z.number().int().positive(),
 });
 
-/** 브라우저가 보내는 모양. */
-export type IssueUploadInput = z.input<typeof issueUploadBody>;
-
 /** DELETE 본문. 섹션 업로드 폴더 아래 경로만 받는다(그 규칙은 서버가 본다). */
 export const removeUploadsBody = z.object({
   section: z.string(),
   paths: z.array(z.string()).min(1).max(UPLOAD_REMOVE_MAX_PATHS),
 });
 
-export type RemoveUploadsInput = z.input<typeof removeUploadsBody>;
-
 /** POST 201 응답. */
 export const issuedUploadSchema = z.object({
   path: z.string(),
   uploadUrl: z.string(),
 });
-
-export type IssuedUpload = z.output<typeof issuedUploadSchema>;

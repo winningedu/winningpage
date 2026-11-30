@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import type { FieldOption } from "@/pages/admin/shared/csvExport";
+import type { FieldOption } from "@/pages/admin/types";
 import {
   BannerFormPreview,
   bannerFormToPayload,
@@ -12,14 +12,6 @@ import {
   mentorFormValidate,
   mentorRowToForm,
 } from "./mentorStrategiesForm";
-
-// DB 저장값은 영문 키 그대로 유지하고 화면 표기만 한글로 바꾼다(다른 select 옵션과 동일 관례).
-const PREMIUM_CONSULT_STATUS_OPTIONS: FieldOption[] = [
-  { value: "new", label: "신규" },
-  { value: "contacted", label: "연락함" },
-  { value: "done", label: "완료" },
-  { value: "cancelled", label: "취소" },
-];
 
 interface MainImageSpec {
   width?: number;
@@ -127,6 +119,14 @@ interface MainCustomConfig
 }
 
 type MainConfig = MainCrudConfig | MainCustomConfig;
+
+// DB 저장값은 영문 키 그대로 유지하고 화면 표기만 한글로 바꾼다(다른 select 옵션과 동일 관례).
+const PREMIUM_CONSULT_STATUS_OPTIONS: FieldOption[] = [
+  { value: "new", label: "신규" },
+  { value: "contacted", label: "연락함" },
+  { value: "done", label: "완료" },
+  { value: "cancelled", label: "취소" },
+];
 
 export const mainConfigs: Record<string, MainConfig> = {
   popups: {

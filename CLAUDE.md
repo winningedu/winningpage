@@ -10,6 +10,7 @@ Repo-specific facts and exceptions. General placement and naming rules live in t
 - `shared/` holds the contract layer used by both the browser and `api/`: per-domain request and response zod schemas, their types, codes, and limits (`shared/<domain>/`). No React, no DOM, no Node-only modules (`node:*`), no DB client, no `@/` alias; relative imports with `.js`. `shared/` imports nothing from `src/` or `api/`. `src/` never imports `api/`; the files that still do are a frozen allowlist in `shared/boundaries.test.ts` that only shrinks.
 - `src/lib/diagnosis-v3/` is the pure-TS diagnosis engine shared by the browser and `api/` (no React, no `@/` alias, relative imports with `.js`).
 - `src/lib/concurrency/` holds the read helpers shared by the browser and `api/` (`allInOrder`, `mapBounded`, `startEarly`): start independent reads together, then check results in the original order so error priority stays the same. Same rules as above.
+- `api/_lib/types.ts` holds server types used by two or more api domains that never cross HTTP (for example `UserEnv`, `UploadField`). A type that crosses HTTP comes from a `shared/` zod schema; a type used by one domain stays in that domain.
 - Cross-domain import example: growth reads `../_lib/goal/repo.js`. Never hoist it to hide the dependency.
 - Six camelCase folders are legacy (`mentorApply`, `routeGuards`, `admissionResults`, `premiumBook`, `growthLanding`, `selfevalLanding`). Never add more.
 - Admin menu keys (`aiTelemetry`, `knowledgeEvals`) are DB keys and may be camelCase. Keep them separate from folder names.

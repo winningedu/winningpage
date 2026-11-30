@@ -3,6 +3,10 @@
 
 import { z } from "zod";
 
+export type MemberRow = z.output<typeof memberRowSchema>;
+
+export type MembersList = z.output<typeof membersListSchema>;
+
 const text = z.string().nullish();
 const flag = z.boolean().nullish();
 
@@ -38,11 +42,7 @@ export const memberRowSchema = z.looseObject({
   sms_agreed: flag,
 });
 
-export type MemberRow = z.output<typeof memberRowSchema>;
-
 /** GET /api/admin/members 응답. 최신순. */
 export const membersListSchema = z.object({
   items: z.array(memberRowSchema),
 });
-
-export type MembersList = z.output<typeof membersListSchema>;

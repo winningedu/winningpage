@@ -29,6 +29,15 @@ import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import type { LoginSource, LoginStatsResponse } from "./api";
 import { formatByMemberType, SOURCE_LABEL } from "./labels";
 
+interface StatCardProps {
+  label: string;
+  value: string;
+  from: string;
+  to: string;
+  source?: LoginSource;
+  note?: string;
+}
+
 const GRAIN_LABEL = { day: "일", week: "주", month: "달" } as const;
 
 function SourceBadge({ source }: { source: LoginSource }) {
@@ -50,14 +59,7 @@ export function StatCard({
   to,
   source,
   note,
-}: {
-  label: string;
-  value: string;
-  from: string;
-  to: string;
-  source?: LoginSource;
-  note?: string;
-}) {
+}: StatCardProps) {
   return (
     <section aria-label={label}>
       <Card size="sm">

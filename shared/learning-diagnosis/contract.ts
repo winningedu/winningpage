@@ -3,6 +3,18 @@
 import { z } from "zod";
 import { uuidId } from "../http/params.js";
 
+/** 브라우저가 보내는 모양. */
+export type QuestionInput = z.input<typeof questionBody>;
+export type OptionCreateInput = z.input<typeof optionCreateBody>;
+export type OptionPatchInput = z.input<typeof optionPatchBody>;
+export type ProgramInput = z.input<typeof programBody>;
+export type QuestionRow = z.infer<typeof questionSchema>;
+export type OptionRow = z.infer<typeof optionSchema>;
+export type ProgramRow = z.infer<typeof programSchema>;
+export type QuestionList = z.output<typeof questionListSchema>;
+export type OptionList = z.output<typeof optionListSchema>;
+export type ProgramList = z.output<typeof programListSchema>;
+
 // ---------------------------------------------------------------------------
 // 요청
 // ---------------------------------------------------------------------------
@@ -53,12 +65,6 @@ export const programBody = z.strictObject({
   sort_order: z.int(),
 });
 
-/** 브라우저가 보내는 모양. */
-export type QuestionInput = z.input<typeof questionBody>;
-export type OptionCreateInput = z.input<typeof optionCreateBody>;
-export type OptionPatchInput = z.input<typeof optionPatchBody>;
-export type ProgramInput = z.input<typeof programBody>;
-
 // ---------------------------------------------------------------------------
 // 응답
 // ---------------------------------------------------------------------------
@@ -73,7 +79,6 @@ export const questionSchema = z.looseObject({
   is_active: z.boolean().nullable(),
   sort_order: z.number().nullable(),
 });
-export type QuestionRow = z.infer<typeof questionSchema>;
 
 // program_ids 는 text[] 컬럼이라 문자열 배열이거나 null 이다.
 export const optionSchema = z.looseObject({
@@ -85,7 +90,6 @@ export const optionSchema = z.looseObject({
   is_active: z.boolean().nullable(),
   sort_order: z.number().nullable(),
 });
-export type OptionRow = z.infer<typeof optionSchema>;
 
 export const programSchema = z.looseObject({
   id: z.string(),
@@ -100,11 +104,7 @@ export const programSchema = z.looseObject({
   is_active: z.boolean().nullable(),
   sort_order: z.number().nullable(),
 });
-export type ProgramRow = z.infer<typeof programSchema>;
 
 export const questionListSchema = z.object({ items: z.array(questionSchema) });
 export const optionListSchema = z.object({ items: z.array(optionSchema) });
 export const programListSchema = z.object({ items: z.array(programSchema) });
-export type QuestionList = z.output<typeof questionListSchema>;
-export type OptionList = z.output<typeof optionListSchema>;
-export type ProgramList = z.output<typeof programListSchema>;

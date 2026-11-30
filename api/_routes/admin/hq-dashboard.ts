@@ -45,6 +45,7 @@ import {
 import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import { addDaysYmd } from "../../../src/lib/time/day.js";
+import type { Database } from "../../../src/types/database.types.js";
 import { hasSectionPermission } from "../../_lib/adminPermission.js";
 import { fetchAllRows } from "../../_lib/console/paging.js";
 import { admin } from "../../_lib/hono/admin.js";
@@ -63,54 +64,56 @@ type Grain = LoginStatsResponse["grain"];
 type MauMode = LoginStatsResponse["mauMode"];
 type Source = LoginStatsResponse["dau"]["source"];
 
-interface DbUsageRow {
-  tenant_id: string;
-  program_key: string;
-  provided: boolean;
+type DbUsageRow = Pick<
+  Database["public"]["Functions"]["fn_hq_tenant_usage"]["Returns"][number],
+  | "tenant_id"
+  | "program_key"
+  | "provided"
+  | "month_used"
+  | "month_capped_students"
+  | "term_used"
+  | "term_capped_students"
+> & {
   month_limit: number | null;
   term_limit: number | null;
-  month_used: number;
-  month_capped_students: number;
-  term_used: number;
-  term_capped_students: number;
   term_resets_on: string | null;
-}
+};
 
-interface BucketRow {
-  bucket_start: string;
-  bucket_end: string;
+type BucketRow = Pick<
+  Database["public"]["Functions"]["fn_hq_login_buckets"]["Returns"][number],
+  "bucket_start" | "bucket_end" | "members"
+> & {
   source: Source;
-  members: number;
   by_member_type: Record<string, number>;
-}
+};
 
-interface LogRow {
-  profile_id: string;
-  login_date: string;
-  first_seen_at: string;
+type LogRow = Pick<
+  Database["public"]["Functions"]["fn_hq_login_log"]["Returns"][number],
+  "profile_id" | "login_date" | "first_seen_at" | "total_count"
+> & {
   name: string | null;
   member_type: string | null;
   tenant_name: string | null;
-  total_count: number;
-}
+};
 
-interface SummaryRow {
-  member_total: number;
+type SummaryRow = Pick<
+  Database["public"]["Functions"]["fn_hq_b2c_summary"]["Returns"][number],
+  | "member_total"
+  | "paying_members"
+  | "order_count"
+  | "paid_amount"
+  | "refunded_amount"
+  | "net_amount"
+> & {
   by_member_type: Record<string, number>;
-  paying_members: number;
-  order_count: number;
-  paid_amount: number;
-  refunded_amount: number;
-  net_amount: number;
-}
+};
 
-interface TrendRow {
-  bucket_start: string;
-  bucket_end: string;
-  signups: number;
+type TrendRow = Pick<
+  Database["public"]["Functions"]["fn_hq_trend_buckets"]["Returns"][number],
+  "bucket_start" | "bucket_end" | "signups" | "paid_orders"
+> & {
   signups_by_member_type: Record<string, number>;
-  paid_orders: number;
-}
+};
 
 // 여러 날의 출처를 하나로 모은다. 모두 실측이면 실측, 모두 기록 없음이면 기록 없음, 나머지는 추정.
 function combineSources(sources: Source[]): Source {

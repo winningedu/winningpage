@@ -24,6 +24,26 @@ interface Scopable<Q> {
   eq(column: string, value: unknown): Q;
 }
 
+type Values = Record<string, unknown>;
+
+export type PayloadResult =
+  | { ok: true; payload: Values }
+  | { ok: false; unknownKeys: string[]; badCategory?: true };
+
+export interface MappedDbError {
+  status: number;
+  code: string;
+  detail: string;
+  /** 컬럼 이름(23514 는 제약 이름)만. 값은 절대 싣지 않는다. */
+  columns: string[];
+}
+
+interface DbErrorLike {
+  code?: string;
+  message?: string;
+  details?: string;
+}
+
 /**
  * 한 행 읽기, 수정, 삭제에 섹션 소속 조건(고정 구분, 고정 값)을 건다. 같은 테이블을 나눠 쓰는 섹션
  * (지식 DB 두 종류, 수시와 정시 글)이 id 만 알면 서로의 행을 읽고 지우지 못하게 한다. 목록과 같은 조건이다.
@@ -94,12 +114,6 @@ export function buildListQuery(
 
   return query;
 }
-
-type Values = Record<string, unknown>;
-
-export type PayloadResult =
-  | { ok: true; payload: Values }
-  | { ok: false; unknownKeys: string[]; badCategory?: true };
 
 /**
  * 쓰기 값을 saveRow 와 같은 순서로 정리한다(계약 1~4번).
@@ -179,14 +193,6 @@ export async function shiftSortOrder(
   }
 }
 
-export interface MappedDbError {
-  status: number;
-  code: string;
-  detail: string;
-  /** 컬럼 이름(23514 는 제약 이름)만. 값은 절대 싣지 않는다. */
-  columns: string[];
-}
-
 // 유니크 인덱스가 식이면 details 에 coalesce(title, ''::text) 처럼 식이 실린다. 첫 식별자를 컬럼으로 본다.
 const SQL_NOISE = new Set([
   "coalesce",
@@ -225,12 +231,6 @@ function uniqueKeyColumns(details: string | undefined): string[] {
     const token = names.find((name) => !SQL_NOISE.has(name.toLowerCase()));
     return token ? [token] : [];
   });
-}
-
-interface DbErrorLike {
-  code?: string;
-  message?: string;
-  details?: string;
 }
 
 /**

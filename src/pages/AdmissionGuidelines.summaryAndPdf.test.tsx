@@ -55,25 +55,25 @@ async function loadHarness(): Promise<Harness> {
   const src = fs.readFileSync(path.join(REPO_ROOT, PAGE_REL), "utf8");
   const infoSections = sliceOnce(
     src,
-    "const INFO_SECTIONS = [",
+    "const INFO_SECTION_DEFS",
     "\nconst LINK_SECTIONS",
     "INFO_SECTIONS",
   );
   const linkSections = sliceOnce(
     src,
-    "const LINK_SECTIONS = [",
+    "const LINK_SECTIONS",
     "\n];",
     "LINK_SECTIONS",
   );
   const categoryInfoSections = sliceOnce(
     src,
-    "const CATEGORY_INFO_SECTIONS = [",
+    "const CATEGORY_INFO_SECTIONS",
     "\n];",
     "CATEGORY_INFO_SECTIONS",
   );
   const sectionHasContent = sliceOnce(
     src,
-    "function sectionHasContent(row, section) {",
+    "function sectionHasContent(",
     "\n}\n",
     "sectionHasContent",
   );
@@ -85,7 +85,7 @@ async function loadHarness(): Promise<Harness> {
   );
   const externalUrl = sliceOnce(
     src,
-    "function externalUrl(value) {",
+    "function externalUrl(",
     "\nfunction ",
     "externalUrl",
   );
@@ -103,7 +103,7 @@ async function loadHarness(): Promise<Harness> {
   );
   const rowFn = sliceOnce(
     src,
-    "function UniversityResourceRow({ university, row, onOpenInfo }) {",
+    "function UniversityResourceRow(",
     "\nfunction UniversityResourceTable(",
     "UniversityResourceRow",
   );

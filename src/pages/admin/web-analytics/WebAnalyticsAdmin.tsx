@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import type { AnalyticsEventMap, AnalyticsEventName } from "@/lib/analytics";
 import { ApiError } from "@/lib/http/client";
 import { addDaysYmd, ymdIn } from "@/lib/time/day";
 import { browserTimeZone } from "@/lib/time/zone";
@@ -19,13 +20,34 @@ import { ActionButton, Field } from "@/pages/admin/shared/formFields";
 import { AdminCardsSkeleton } from "@/pages/admin/shared/skeletons/AdminCardsSkeleton";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import {
-  type WebAnalyticsEventName,
-  type WebAnalyticsProperty,
-  type WebAnalyticsPropertyValue,
   type WebAnalyticsRange,
   type WebAnalyticsReport,
   webAnalyticsQueryOptions,
 } from "./api";
+
+// 이벤트 이름과 속성 키는 shared/web-analytics/events.ts 의 목록이 정본이고, 속성 값 타입은 수집 쪽 src/lib/analytics.ts 가 정한다(서버 report.test.ts 가 맞춰 잠근다).
+type EventProperties = {
+  [K in AnalyticsEventName]: AnalyticsEventMap[K] extends undefined
+    ? never
+    : keyof AnalyticsEventMap[K];
+};
+
+type WebAnalyticsProperty = EventProperties[AnalyticsEventName];
+
+/** 속성 하나가 가질 수 있는 값 전체(여러 이벤트에 걸친 합집합). */
+type WebAnalyticsPropertyValue<P extends WebAnalyticsProperty> = {
+  [K in AnalyticsEventName]: NonNullable<AnalyticsEventMap[K]> extends Record<
+    P,
+    infer V extends string
+  >
+    ? V
+    : never;
+}[AnalyticsEventName];
+
+// 이벤트 이름과 속성 키는 shared/web-analytics/events.ts 의 목록이 정본이고, 속성 값 타입은 수집 쪽 src/lib/analytics.ts 가 정한다(서버 report.test.ts 가 맞춰 잠근다).
+type WebAnalyticsEventName = AnalyticsEventName;
+
+type Breakdown = WebAnalyticsReport["events"][number]["breakdowns"][number];
 
 // ---------------------------------------------------------------------------
 // 본사 방문 분석(계획 10번, 분석 grill Q11, Q12). Vercel Web Analytics 를 서버 라우트로 읽어
@@ -127,8 +149,6 @@ const VALUE_LABELS: {
   },
   step: { topics: "주제", result: "결과" },
 };
-
-type Breakdown = WebAnalyticsReport["events"][number]["breakdowns"][number];
 
 // 예: "방식: pdf 6, copy 3"
 function breakdownText(breakdown: Breakdown): string {

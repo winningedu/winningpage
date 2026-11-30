@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { type ChangeEvent, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,6 +44,31 @@ import {
   parseGoalUniversityCutRowsFromXlsx,
 } from "./cutsBulkXlsx";
 
+// ---------------------------------------------------------------------
+// H-3 엑셀 일괄 왕복
+// ---------------------------------------------------------------------
+
+interface Progress {
+  done: number;
+  total: number;
+}
+
+interface GoalCutsWarningGroup {
+  key: string;
+  label: string;
+  tone: "danger" | "warning" | "neutral";
+  types: string[];
+}
+
+interface GoalCutsBackfillPanelProps {
+  onReload?: () => void;
+}
+
+interface GoalCutsListSummaryProps {
+  onReload?: (() => void) | undefined;
+  mutationSeq: number;
+}
+
 // =====================================================================
 // 목표관리 대학 컷(goal_university_cuts), CONFIGS.goalUniversityCuts 의
 // ListSummary 진입점과 그 3블록.
@@ -62,7 +87,7 @@ import {
 // 한 번에 서버로 보내는 최대 행 수. 서버 bulk 라우트의 상한(500)과 같다.
 const GOAL_CUTS_APPLY_CHUNK = 500;
 
-const GOAL_CUTS_WARNING_GROUPS = [
+const GOAL_CUTS_WARNING_GROUPS: GoalCutsWarningGroup[] = [
   {
     key: "jungsiLooksLikeGrade",
     label: "🔴 정시 컷에 9 이하 값 \u2014 내신 등급 혼입 의심",
@@ -178,7 +203,7 @@ function mayHavePartialWrite(error: unknown): boolean {
   );
 }
 
-function GoalCutsBackfillPanel({ onReload }) {
+function GoalCutsBackfillPanel({ onReload }: GoalCutsBackfillPanelProps) {
   const [yearMode, setYearMode] = useState<GoalBackfillYearMode>("prefer2026");
   const [preserveMode, setPreserveMode] = useState<PreserveMode>("preserve");
   const [orphanMode, setOrphanMode] = useState<OrphanMode>("keep");
@@ -555,12 +580,6 @@ function GoalCutsBackfillPanel({ onReload }) {
   );
 }
 
-// ---------------------------------------------------------------------
-// H-3 엑셀 일괄 왕복
-// ---------------------------------------------------------------------
-
-type Progress = { done: number; total: number };
-
 function GoalCutsBulkXlsxPanel({
   onReload,
   totalRowCount,
@@ -704,7 +723,7 @@ function GoalCutsBulkXlsxPanel({
     download.mutate(downloadScope);
   }
 
-  function handleFileChange(event) {
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = ""; // 같은 파일을 다시 선택해도 change 가 발생하게 리셋
     if (!file) return;
@@ -716,7 +735,7 @@ function GoalCutsBulkXlsxPanel({
     verify.mutate(file);
   }
 
-  function toggleGroup(key) {
+  function toggleGroup(key: string) {
     setExpandedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
   }
 
@@ -985,7 +1004,10 @@ function GoalCutsBulkXlsxPanel({
 //
 // props 는 { rows, onReload, mutationSeq } 지만 rows 는 쓰지 않는다,
 // serverPaginate 탭이라 현재 페이지 10행뿐이다.
-export function GoalCutsListSummary({ onReload, mutationSeq }) {
+export function GoalCutsListSummary({
+  onReload,
+  mutationSeq,
+}: GoalCutsListSummaryProps) {
   const canEdit = useCanEditSection();
   // 백필, 엑셀 적용 후 H-1 현황 요약도 같이 갱신되게 하는 토큰.
   const [refreshToken, setRefreshToken] = useState(0);

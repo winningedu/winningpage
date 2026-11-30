@@ -14,6 +14,10 @@ import RunTab from "./RunTab";
 
 type Tab = "golden" | "run" | "history";
 
+interface Props {
+  config: { title: string; [key: string]: unknown };
+}
+
 const TABS: { key: Tab; label: string }[] = [
   { key: "golden", label: "기준 문제집" },
   { key: "run", label: "평가 실행" },
@@ -36,10 +40,6 @@ const isKnowledgeType = (value: string | null): value is KnowledgeType =>
 
 const GUIDE =
   "문제집은 30문항부터 시작하고, 운영 검색 설정 변경은 이 결과를 근거로 별도로 결정합니다.";
-
-interface Props {
-  config: { title: string; [key: string]: unknown };
-}
 
 export default function EvalsAdmin({ config }: Props) {
   const canEdit = useCanEditSection();

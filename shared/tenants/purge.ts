@@ -3,6 +3,19 @@
 
 import { z } from "zod";
 
+export type PurgeErrorCode = (typeof PURGE_ERROR)[keyof typeof PURGE_ERROR];
+
+/** 브라우저가 보내는 모양. */
+export type MemberPurgeInput = z.input<typeof memberPurgeBody>;
+
+export type PurgePreview = z.output<typeof purgePreviewSchema>;
+
+export type PurgeResult = z.output<typeof purgeResultSchema>;
+
+export type PurgeLogEntry = z.output<typeof purgeLogEntrySchema>;
+
+export type PurgeLogs = z.output<typeof purgeLogsSchema>;
+
 /** 삭제 대상 학생 번호를 한 번에 받는 최대 수. */
 export const MEMBER_PURGE_MAX_TARGETS = 5000;
 /** 삭제 로그를 최근 순으로 읽는 행 수. */
@@ -12,8 +25,6 @@ export const PURGE_LOG_LIMIT = 200;
 export const PURGE_ERROR = {
   NOT_YET: "NOT_YET",
 } as const;
-
-export type PurgeErrorCode = (typeof PURGE_ERROR)[keyof typeof PURGE_ERROR];
 
 // ---------------------------------------------------------------------------
 // 요청
@@ -28,9 +39,6 @@ export const memberPurgeBody = z.object({
     .max(MEMBER_PURGE_MAX_TARGETS)
     .refine((ids) => new Set(ids).size === ids.length),
 });
-
-/** 브라우저가 보내는 모양. */
-export type MemberPurgeInput = z.input<typeof memberPurgeBody>;
 
 export const memberPurgePreviewQuery = z.object({ tenantId: z.guid() });
 
@@ -59,16 +67,12 @@ export const purgePreviewSchema = z.object({
   ),
 });
 
-export type PurgePreview = z.output<typeof purgePreviewSchema>;
-
 export const purgeResultSchema = z.object({
   deleted: z.number(),
   excluded: z.number(),
   skipped: z.number(),
   notProcessed: z.number(),
 });
-
-export type PurgeResult = z.output<typeof purgeResultSchema>;
 
 export const purgeLogEntrySchema = z.object({
   id: z.string(),
@@ -84,10 +88,6 @@ export const purgeLogEntrySchema = z.object({
   memberIds: z.array(z.string()),
 });
 
-export type PurgeLogEntry = z.output<typeof purgeLogEntrySchema>;
-
 export const purgeLogsSchema = z.object({
   items: z.array(purgeLogEntrySchema),
 });
-
-export type PurgeLogs = z.output<typeof purgeLogsSchema>;

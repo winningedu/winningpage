@@ -8,13 +8,9 @@ import {
   revenueResponseSchema,
 } from "../../../../shared/revenue/contract.js";
 import { revenuePendingSchema } from "../../../../shared/revenue/pending.js";
-import {
-  type RevenueServiceTab,
-  revenueServicesSchema,
-} from "../../../../shared/revenue/services.js";
+import { revenueServicesSchema } from "../../../../shared/revenue/services.js";
 
 export type { RevenueRow };
-export type ServiceTab = RevenueServiceTab;
 
 const revenueKey = ["admin", "revenue"] as const;
 export const revenueRowsKey = [...revenueKey, "rows"] as const;

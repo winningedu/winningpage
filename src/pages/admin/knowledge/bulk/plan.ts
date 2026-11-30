@@ -8,7 +8,9 @@ import {
   KNOWLEDGE_TEXT_FIELDS,
 } from "../../../../../api/_lib/knowledge/dedupe.js";
 import type { KnowledgeBulkInput } from "../../../../../shared/knowledge/request.js";
-import type { KnowledgeParseResult } from "./xlsx";
+import type { KnowledgeParseResult } from "./types";
+
+export type BulkRequest = KnowledgeBulkInput;
 
 /**
  * 중복 검사 뒤 기본 체크 상태. 정확 일치가 있는 행은 같은 자료를 두 번 넣는 것이라
@@ -35,8 +37,6 @@ export function chunk<T>(items: T[], size: number): T[][] {
   }
   return out;
 }
-
-export type BulkRequest = KnowledgeBulkInput;
 
 /**
  * 체크한 행으로 api/admin/knowledge-bulk 요청 본문 목록을 만든다. 신규와 수정을 합쳐

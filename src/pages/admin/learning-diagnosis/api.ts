@@ -15,6 +15,15 @@ import {
   questionSchema,
 } from "../../../../shared/learning-diagnosis/contract.js";
 
+export type DiagnosisWrite =
+  | { method: "post"; path: "questions"; json: QuestionInput }
+  | { method: "patch"; path: `questions/${string}`; json: QuestionInput }
+  | { method: "post"; path: "options"; json: OptionCreateInput }
+  | { method: "patch"; path: `options/${string}`; json: OptionPatchInput }
+  | { method: "post"; path: "programs"; json: ProgramInput }
+  | { method: "patch"; path: `programs/${string}`; json: ProgramInput }
+  | { method: "delete"; path: string };
+
 const BASE = "admin/learning-diagnosis";
 
 const keys = {
@@ -44,15 +53,6 @@ export function useDiagnosisLists() {
       Promise.all([questions.refetch(), options.refetch(), programs.refetch()]),
   };
 }
-
-export type DiagnosisWrite =
-  | { method: "post"; path: "questions"; json: QuestionInput }
-  | { method: "patch"; path: `questions/${string}`; json: QuestionInput }
-  | { method: "post"; path: "options"; json: OptionCreateInput }
-  | { method: "patch"; path: `options/${string}`; json: OptionPatchInput }
-  | { method: "post"; path: "programs"; json: ProgramInput }
-  | { method: "patch"; path: `programs/${string}`; json: ProgramInput }
-  | { method: "delete"; path: string };
 
 /** 등록, 수정, 삭제 한 가지로 모은 쓰기. 끝나면 세 목록을 다시 받는다. */
 export function useDiagnosisWrite() {

@@ -5,7 +5,6 @@ import { useEffect } from "react";
 import { api } from "@/lib/http/client";
 import { toastError } from "@/pages/admin/shared/adminToast";
 import {
-  type MentorApplication,
   mentorApplicationListSchema,
   mentorApplicationSchema,
 } from "../../../../shared/mentor-application/contract.js";
@@ -13,9 +12,6 @@ import {
   type ApplicationStatusInput,
   proofUrlSchema,
 } from "../../../../shared/mentor-application/detail.js";
-
-export type MentorApplicationRow = MentorApplication;
-
 export const keys = {
   all: ["admin", "mentor-applications"] as const,
   list: () => [...keys.all, "list"] as const,

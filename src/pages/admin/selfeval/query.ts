@@ -2,18 +2,18 @@
 // 새로고침과 뒤로가기에서 그대로 남는다. 입력 중인 검색어(draft)는 화면 state 다.
 import { SELFEVAL_STATUS_OPTIONS } from "./row";
 
-const SELFEVAL_SESSIONS_PAGE_SIZE = 20;
-
-export type SelfevalSessionsQuery = {
+export interface SelfevalSessionsSearch {
   status: string;
   q: string;
   page: number;
   pageSize: number;
-};
+}
+
+const SELFEVAL_SESSIONS_PAGE_SIZE = 20;
 
 export function parseSelfevalSessionsQuery(
   params: URLSearchParams,
-): SelfevalSessionsQuery {
+): SelfevalSessionsSearch {
   const status = params.get("status") ?? "";
   const page = Number(params.get("page"));
   return {
@@ -52,7 +52,7 @@ export function patchSelfevalSessionsParams(
 }
 
 export function selfevalSessionsRequestParams(
-  state: SelfevalSessionsQuery,
+  state: SelfevalSessionsSearch,
 ): Record<string, string> {
   return {
     ...(state.status ? { status: state.status } : {}),

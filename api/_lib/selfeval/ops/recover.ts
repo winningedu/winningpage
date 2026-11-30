@@ -1,3 +1,4 @@
+import type { Tables } from "../../../../src/types/database.types.js";
 // 관리자 실패 세션 복구(POST /api/admin/selfeval-recover)의 순수 규칙.
 //
 // 복구는 새 draft 세션을 만든다. 종결된 원본(archived + step_state.terminal, 학생 파기
@@ -6,37 +7,38 @@
 // 분석을 같이 가져가므로 활동 선택을 확정한 세션(current_step 2 이상)은 2단계에서 다시 시작한다.
 // 차감은 종결 때 이미 되돌려졌고 새 세션은 ledger_id 가 없어 다음 모델 호출 단계에서 다시 차감된다.
 
-export interface RecoverSourceRow {
-  id: string;
-  profile_id: string;
-  status: string;
-  current_step: number;
-  academic_year: number | null;
-  grade_label: string | null;
-  semester: number | null;
-  area: string | null;
-  subject: string | null;
-  activity_name: string | null;
-  school_prompt: string | null;
-  teacher_note: string | null;
-  target_chars: number | null;
-  target_chars_mode: string;
+export type RecoverSourceRow = Pick<
+  Tables<"selfeval_sessions">,
+  | "id"
+  | "profile_id"
+  | "status"
+  | "current_step"
+  | "academic_year"
+  | "grade_label"
+  | "semester"
+  | "area"
+  | "subject"
+  | "activity_name"
+  | "school_prompt"
+  | "teacher_note"
+  | "target_chars"
+  | "target_chars_mode"
+  | "growth_report_id"
+  | "growth_applied"
+  | "plan_item_id"
+> & {
   career: unknown;
-  growth_report_id: string | null;
-  growth_applied: boolean;
   growth_snapshot: unknown;
-  plan_item_id: string | null;
   step_state: unknown;
-}
+};
 
-export interface RecoverActivityRow {
-  activity_record_id: string;
-  role: string;
-  fit_score: number | null;
+export type RecoverActivityRow = Pick<
+  Tables<"selfeval_session_activities">,
+  "activity_record_id" | "role" | "fit_score" | "analysis_source"
+> & {
   fit_reasons: unknown;
   analysis: unknown;
-  analysis_source: string | null;
-}
+};
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

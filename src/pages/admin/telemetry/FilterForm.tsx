@@ -6,7 +6,8 @@ import {
   TextInput,
 } from "@/pages/admin/shared/formFields";
 import { KIND_OPTIONS, SERVICE_OPTIONS, STATUS_OPTIONS } from "./format";
-import type { AiTelemetryFilters, AiTelemetryTab } from "./query";
+import type { AiTelemetryFilters } from "./query";
+import type { AiTelemetryTab } from "./types";
 
 // 입력 중인 값(draft)만 들고, 조회를 눌러야 onSubmit 으로 올린다. 적용된 값이 바뀌면 부모가 key 로 다시 만든다.
 export default function FilterForm({

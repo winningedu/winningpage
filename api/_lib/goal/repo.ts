@@ -21,13 +21,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Context } from "hono";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import { addDaysYmd, dayStartUtc, ymdIn } from "../../../src/lib/time/day.js";
-import type { UserEnv } from "../hono/factory.js";
 import {
   clean,
   hasPaidServiceAccess,
   SERVICE_CONFIGS,
 } from "../serviceAccess.js";
 import { type TenantDenyReason, tenantReasonOf } from "../tenantUsage.js";
+import type { UserEnv } from "../types.js";
 
 // DB 행은 Database 생성 타입이 없어 열 이름만 알 수 있고 값 타입은 신뢰할 수 없다
 // (numeric 이 문자열로 오는 드라이버 편차가 §"값 변환 헬퍼" 주석에 그대로 적혀 있다).

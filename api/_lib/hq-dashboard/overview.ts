@@ -2,6 +2,9 @@
 // fn_hq_tenant_students 가 정본이고(Q9 학생 수 규칙, 기본 제외 Q3), 목표 실행률은 콘솔과 같은 goalRate.ts 계산을 쓴다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { z } from "zod";
+import type { hqTenantRowSchema } from "../../../shared/hq-dashboard/contract.js";
+import type { Database } from "../../../src/types/database.types.js";
 import { loadGoalStatus } from "../console/goalStatus.js";
 import { fetchAllRows } from "../console/paging.js";
 
@@ -14,41 +17,51 @@ export type ContractStatus =
   | "grace"
   | "expired";
 
-export interface TenantOverviewRow {
-  tenantId: string;
-  name: string;
-  region: string;
-  orgType: string;
-  contractStartDate: string | null;
-  contractEndDate: string | null;
-  graceEnd: string | null;
-  trialStartDate: string | null;
-  trialEndDate: string | null;
-  /** trial 은 시범기간 안이고 계약 기간(active, ending_soon) 밖인 기관(결정 117). */
-  contractStatus: ContractStatus;
-  studentCount: number;
-  /** 학적이 없는 학생(위닝 옛 학생). 화면은 "학년, 반 미상"으로 보인다. */
-  studentWithoutEnrollmentCount: number;
-  teacherCount: number;
-  /** 마지막 활동 순간(ISO). 센 회원의 last_seen_at 과 로그인 15분 칸 중 늦은 것. */
-  lastActivityAt: string | null;
-}
+export type TenantOverviewRow = Omit<
+  z.output<typeof hqTenantRowSchema>,
+  "goalRateAverage" | "goalUserCount"
+>;
 
-interface DbOverviewRow {
-  tenant_id: string;
-  name: string;
-  region: string;
-  org_type: string;
+type DbOverviewRow = Pick<
+  Database["public"]["Functions"]["fn_hq_tenant_overview"]["Returns"][number],
+  | "tenant_id"
+  | "name"
+  | "region"
+  | "org_type"
+  | "student_count"
+  | "student_without_enrollment_count"
+  | "teacher_count"
+> & {
   contract_start_date: string | null;
   contract_end_date: string | null;
   grace_end: string | null;
   trial_start_date: string | null;
   trial_end_date: string | null;
   contract_status: ContractStatus;
-  student_count: number;
-  student_without_enrollment_count: number;
-  teacher_count: number;
   last_activity_at: string | null;
+};
+
+export interface TenantSummary {
+  tenantCount: number;
+  studentCount: number;
+  studentWithoutEnrollmentCount: number;
+  teacherCount: number;
+  contracts: {
+    trial: number;
+    none: number;
+    upcoming: number;
+    active: number;
+    endingSoon: number;
+    grace: number;
+    expired: number;
+  };
+}
+
+export interface TenantGoal {
+  /** 목표관리 학생의 주간 달성율 평균(반올림). 달성율이 있는 학생이 없으면 null. */
+  average: number | null;
+  /** 목표관리를 쓰는 학생 수(goal_students 행). */
+  userCount: number;
 }
 
 /** PostgREST 는 timestamptz 를 +00:00 로 주므로 ISO Z 로 맞춘다. */
@@ -80,22 +93,6 @@ export async function loadTenantOverview(
     teacherCount: row.teacher_count,
     lastActivityAt: toIsoZ(row.last_activity_at),
   }));
-}
-
-export interface TenantSummary {
-  tenantCount: number;
-  studentCount: number;
-  studentWithoutEnrollmentCount: number;
-  teacherCount: number;
-  contracts: {
-    trial: number;
-    none: number;
-    upcoming: number;
-    active: number;
-    endingSoon: number;
-    grace: number;
-    expired: number;
-  };
 }
 
 const CONTRACT_KEYS: Record<ContractStatus, keyof TenantSummary["contracts"]> =
@@ -135,13 +132,6 @@ export function summarizeTenants(rows: TenantOverviewRow[]): TenantSummary {
     teacherCount,
     contracts,
   };
-}
-
-export interface TenantGoal {
-  /** 목표관리 학생의 주간 달성율 평균(반올림). 달성율이 있는 학생이 없으면 null. */
-  average: number | null;
-  /** 목표관리를 쓰는 학생 수(goal_students 행). */
-  userCount: number;
 }
 
 const GOAL_CHUNK = 100;

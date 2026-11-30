@@ -1,6 +1,24 @@
 // AI 호출 계기판 조회 상태. 입력 중인 필터(draft)와 조회에 적용된 필터(applied)를 나눈다.
 import { addDaysYmd, ymdIn } from "@/lib/time/day";
 import { browserTimeZone } from "@/lib/time/zone";
+import type { AiTelemetryTab } from "@/pages/admin/telemetry/types";
+
+export interface AiTelemetryFilters {
+  from: string;
+  to: string;
+  service: string;
+  feature: string;
+  status: string;
+  retriedOnly: boolean;
+  kind: string;
+}
+
+export interface AiTelemetrySearch {
+  tab: AiTelemetryTab;
+  applied: AiTelemetryFilters;
+  page: number;
+  pageSize: number;
+}
 
 const AI_TELEMETRY_PAGE_SIZE = 20;
 const DEFAULT_SPAN_DAYS = 29;
@@ -10,25 +28,6 @@ export function defaultRange(now: Date): { from: string; to: string } {
   const to = ymdIn(now, browserTimeZone());
   return { from: addDaysYmd(to, -DEFAULT_SPAN_DAYS), to };
 }
-
-export type AiTelemetryTab = "summary" | "calls" | "citations" | "pricing";
-
-export type AiTelemetryFilters = {
-  from: string;
-  to: string;
-  service: string;
-  feature: string;
-  status: string;
-  retriedOnly: boolean;
-  kind: string;
-};
-
-export type AiTelemetryQuery = {
-  tab: AiTelemetryTab;
-  applied: AiTelemetryFilters;
-  page: number;
-  pageSize: number;
-};
 
 const TABS: readonly AiTelemetryTab[] = [
   "summary",
@@ -54,7 +53,7 @@ const PARAM = {
 export function readQuery(
   params: URLSearchParams,
   now: Date,
-): AiTelemetryQuery {
+): AiTelemetrySearch {
   const range = defaultRange(now);
   const tab = params.get(PARAM.tab);
   const page = Number(params.get(PARAM.page));
@@ -124,14 +123,14 @@ function baseParams(view: string, f: AiTelemetryFilters): URLSearchParams {
   return params;
 }
 
-export function buildSummarySearch(state: AiTelemetryQuery): string {
+export function buildSummarySearch(state: AiTelemetrySearch): string {
   const f = state.applied;
   const params = baseParams("summary", f);
   if (f.service) params.set("service", f.service);
   return params.toString();
 }
 
-export function buildCallsSearch(state: AiTelemetryQuery): string {
+export function buildCallsSearch(state: AiTelemetrySearch): string {
   const f = state.applied;
   const params = baseParams("calls", f);
   if (f.service) params.set("service", f.service);
@@ -144,6 +143,6 @@ export function buildCallsSearch(state: AiTelemetryQuery): string {
   return params.toString();
 }
 
-export function buildCitationsSearch(state: AiTelemetryQuery): string {
+export function buildCitationsSearch(state: AiTelemetrySearch): string {
   return baseParams("citations", state.applied).toString();
 }

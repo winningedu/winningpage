@@ -1,15 +1,13 @@
 // 엑셀 일괄 등록 패널의 단계 전이. 화면(BulkPanel.tsx)은 호출 순서만 들고,
 // 지금 어느 단계이고 다음에 어디로 갈 수 있는지는 여기서 정한다.
 
-import type { DedupeResult } from "../../../../../api/_lib/knowledge/dedupe.js";
-import type { KnowledgeParseResult } from "./xlsx";
+import type { KnowledgeParseResult } from "./types";
+import type { DedupeMap } from "./types.js";
 
-export type DedupeMap = ReadonlyMap<number, DedupeResult>;
-
-type Draft = {
+interface Draft {
   parse: KnowledgeParseResult;
   selected: ReadonlySet<number>;
-};
+}
 
 export type BulkState =
   | { phase: "idle" }

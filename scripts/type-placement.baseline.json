@@ -1,34 +1,6 @@
 {
-  "api/_lib/accessLog/adminWrite.ts": {
-    "sharedTypeOutsideTypesFile": 1
-  },
-  "api/_lib/accessLog/describe.ts": {
-    "lateTypeDecl": 1
-  },
   "api/_lib/activityGroup.ts": {
     "lateTypeDecl": 1
-  },
-  "api/_lib/admin-sections/query.ts": {
-    "lateTypeDecl": 4
-  },
-  "api/_lib/admin-sections/registry.ts": {
-    "lateTypeDecl": 5,
-    "sharedTypeOutsideTypesFile": 2,
-    "objectTypeAlias": 1
-  },
-  "api/_lib/admin-uploads/storageTestKit.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "api/_lib/admin-uploads/tmp.ts": {
-    "lateTypeDecl": 2
-  },
-  "api/_lib/adminAuth.ts": {
-    "lateTypeDecl": 2
-  },
-  "api/_lib/adminPermission.ts": {
-    "lateTypeDecl": 3,
-    "sharedTypeOutsideTypesFile": 2
   },
   "api/_lib/ai/gemini.ts": {
     "lateTypeDecl": 1,
@@ -452,17 +424,6 @@
   "api/_lib/handler.ts": {
     "lateTypeDecl": 3
   },
-  "api/_lib/hono/admin.ts": {
-    "lateTypeDecl": 3
-  },
-  "api/_lib/hono/factory.ts": {
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 4
-  },
-  "api/_lib/hq-dashboard/overview.ts": {
-    "handContractType": 2,
-    "lateTypeDecl": 2
-  },
   "api/_lib/httpResponse.ts": {
     "sharedTypeOutsideTypesFile": 1
   },
@@ -593,23 +554,6 @@
     "objectTypeAlias": 14,
     "longInlineObjectType": 2
   },
-  "api/_lib/knowledge/dedupe.ts": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "api/_lib/knowledge/eval/metrics.ts": {
-    "handContractType": 2,
-    "lateTypeDecl": 8,
-    "objectTypeAlias": 4,
-    "longInlineObjectType": 1
-  },
-  "api/_lib/knowledge/eval/runner.ts": {
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 1
-  },
-  "api/_lib/members/membersTestKit.ts": {
-    "lateTypeDecl": 1
-  },
   "api/_lib/messaging/aligo.ts": {
     "handContractType": 2,
     "lateTypeDecl": 3,
@@ -687,25 +631,6 @@
   "api/_lib/qaAccount.ts": {
     "lateTypeDecl": 1
   },
-  "api/_lib/selfeval/ops/list.ts": {
-    "handContractType": 4
-  },
-  "api/_lib/selfeval/ops/recover.ts": {
-    "handContractType": 2
-  },
-  "api/_lib/service-credit/adjust.ts": {
-    "handContractType": 2,
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 3
-  },
-  "api/_lib/service-credit/programs.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "api/_lib/service-credit/summary.ts": {
-    "handContractType": 1,
-    "objectTypeAlias": 1
-  },
   "api/_lib/serviceAccess.ts": {
     "handContractType": 2,
     "lateTypeDecl": 3,
@@ -720,35 +645,6 @@
     "lateTypeDecl": 2,
     "sharedTypeOutsideTypesFile": 1,
     "objectTypeAlias": 4
-  },
-  "api/_lib/web-analytics/report.ts": {
-    "lateTypeDecl": 2
-  },
-  "api/_routes/admin/access-logs.ts": {
-    "handContractType": 3
-  },
-  "api/_routes/admin/hq-dashboard.ts": {
-    "handContractType": 5
-  },
-  "api/_routes/admin/members-detail.ts": {
-    "localTypeDecl": 1
-  },
-  "api/_routes/admin/premium-book.ts": {
-    "lateTypeDecl": 1
-  },
-  "api/_routes/admin/students.ts": {
-    "longInlineObjectType": 1
-  },
-  "api/_routes/admin/tenants-purge.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 1
-  },
-  "api/_routes/admin/tenants-school-admins.ts": {
-    "handContractType": 1
-  },
-  "api/_routes/admin/tenants-students.ts": {
-    "handContractType": 2,
-    "lateTypeDecl": 2
   },
   "api/_routes/complete-refund.ts": {
     "handContractType": 2,
@@ -978,26 +874,6 @@
     "objectTypeAlias": 1,
     "longInlineObjectType": 1
   },
-  "shared/access-log/contract.ts": {
-    "lateTypeDecl": 6
-  },
-  "shared/admin-me/contract.ts": {
-    "lateTypeDecl": 2
-  },
-  "shared/admin-permission/menu.ts": {
-    "lateTypeDecl": 2
-  },
-  "shared/admission/contract.ts": {
-    "lateTypeDecl": 10
-  },
-  "shared/ai-telemetry/contract.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 12,
-    "objectTypeAlias": 1
-  },
-  "shared/coupon/contract.ts": {
-    "lateTypeDecl": 15
-  },
   "shared/goal/admin-cuts.ts": {
     "lateTypeDecl": 7
   },
@@ -1043,65 +919,6 @@
   "shared/goal/workbooks.ts": {
     "lateTypeDecl": 5
   },
-  "shared/growth-ops/contract.ts": {
-    "lateTypeDecl": 4
-  },
-  "shared/growth-report/contract.ts": {
-    "lateTypeDecl": 2
-  },
-  "shared/home-section-copy/contract.ts": {
-    "lateTypeDecl": 3
-  },
-  "shared/hq-dashboard/contract.ts": {
-    "lateTypeDecl": 16
-  },
-  "shared/http/codes.ts": {
-    "lateTypeDecl": 1
-  },
-  "shared/http/problem.ts": {
-    "lateTypeDecl": 2
-  },
-  "shared/inquiry-ops/contract.ts": {
-    "lateTypeDecl": 4
-  },
-  "shared/inquiry-session/contract.ts": {
-    "lateTypeDecl": 2
-  },
-  "shared/invite-member/contract.ts": {
-    "lateTypeDecl": 4
-  },
-  "shared/knowledge-eval/contract.ts": {
-    "lateTypeDecl": 10
-  },
-  "shared/knowledge-eval/request.ts": {
-    "lateTypeDecl": 3
-  },
-  "shared/knowledge-item/contract.ts": {
-    "lateTypeDecl": 2
-  },
-  "shared/knowledge/contract.ts": {
-    "lateTypeDecl": 10
-  },
-  "shared/knowledge/request.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 9,
-    "objectTypeAlias": 1
-  },
-  "shared/learning-diagnosis/contract.ts": {
-    "lateTypeDecl": 10
-  },
-  "shared/members/contract.ts": {
-    "lateTypeDecl": 2
-  },
-  "shared/members/detail.ts": {
-    "lateTypeDecl": 7
-  },
-  "shared/mentor-application/contract.ts": {
-    "lateTypeDecl": 2
-  },
-  "shared/mentor-application/detail.ts": {
-    "lateTypeDecl": 2
-  },
   "shared/performance/admin-embed.ts": {
     "lateTypeDecl": 1
   },
@@ -1134,75 +951,6 @@
   },
   "shared/performance/upload-url.ts": {
     "lateTypeDecl": 1
-  },
-  "shared/premium-book/contract.ts": {
-    "lateTypeDecl": 5
-  },
-  "shared/program-quota/contract.ts": {
-    "lateTypeDecl": 1
-  },
-  "shared/revenue/contract.ts": {
-    "lateTypeDecl": 3
-  },
-  "shared/revenue/pending.ts": {
-    "lateTypeDecl": 1
-  },
-  "shared/revenue/services.ts": {
-    "lateTypeDecl": 2
-  },
-  "shared/roles/contract.ts": {
-    "lateTypeDecl": 4
-  },
-  "shared/sections/contract.ts": {
-    "lateTypeDecl": 6
-  },
-  "shared/selfeval-ops/contract.ts": {
-    "lateTypeDecl": 4
-  },
-  "shared/selfeval-session/contract.ts": {
-    "lateTypeDecl": 3
-  },
-  "shared/send-message/contract.ts": {
-    "lateTypeDecl": 3
-  },
-  "shared/service-credit/contract.ts": {
-    "lateTypeDecl": 4
-  },
-  "shared/staff/contract.ts": {
-    "lateTypeDecl": 7
-  },
-  "shared/staff/detail.ts": {
-    "lateTypeDecl": 4
-  },
-  "shared/student/contract.ts": {
-    "lateTypeDecl": 3
-  },
-  "shared/tenant-options/contract.ts": {
-    "lateTypeDecl": 2
-  },
-  "shared/tenants/contract.ts": {
-    "lateTypeDecl": 3
-  },
-  "shared/tenants/detail.ts": {
-    "lateTypeDecl": 7
-  },
-  "shared/tenants/purge.ts": {
-    "lateTypeDecl": 6
-  },
-  "shared/tenants/school-admins.ts": {
-    "lateTypeDecl": 3
-  },
-  "shared/tenants/students.ts": {
-    "lateTypeDecl": 6
-  },
-  "shared/uploads/contract.ts": {
-    "lateTypeDecl": 3
-  },
-  "shared/uploads/preview.ts": {
-    "lateTypeDecl": 3
-  },
-  "shared/web-analytics/contract.ts": {
-    "lateTypeDecl": 4
   },
   "src/components/Chip.tsx": {
     "lateTypeDecl": 1,
@@ -2832,36 +2580,10 @@
   "src/hooks/usePaymentConfirmation.ts": {
     "sharedTypeOutsideTypesFile": 4
   },
-  "src/lib/adminAccessLog.ts": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/lib/admissionBulkXlsx.ts": {
-    "lateTypeDecl": 9,
-    "objectTypeAlias": 5,
-    "longInlineObjectType": 1
-  },
   "src/lib/admissionDoc.ts": {
     "lateTypeDecl": 16,
     "sharedTypeOutsideTypesFile": 6,
     "objectTypeAlias": 14,
-    "longInlineObjectType": 1
-  },
-  "src/lib/admissionHtmlImport.ts": {
-    "lateTypeDecl": 7,
-    "objectTypeAlias": 1
-  },
-  "src/lib/admissionParsing.ts": {
-    "longInlineObjectType": 6
-  },
-  "src/lib/admissionResults.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/lib/admissionResultsBulkXlsx.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 8,
-    "objectTypeAlias": 5,
     "longInlineObjectType": 1
   },
   "src/lib/admissionResultsQueries.ts": {
@@ -3125,9 +2847,6 @@
   "src/lib/phoneVerification.ts": {
     "lateTypeDecl": 2
   },
-  "src/lib/plainTextToBlocks.ts": {
-    "objectTypeAlias": 1
-  },
   "src/lib/products.ts": {
     "lateTypeDecl": 4,
     "sharedTypeOutsideTypesFile": 1,
@@ -3147,10 +2866,6 @@
   "src/lib/report/downloadReportPdf.ts": {
     "lateTypeDecl": 1
   },
-  "src/lib/revenueDashboard.ts": {
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 5
-  },
   "src/lib/routeMiddlewareCache.ts": {
     "lateTypeDecl": 1,
     "objectTypeAlias": 1
@@ -3166,14 +2881,6 @@
   },
   "src/lib/tenantBlock.ts": {
     "sharedTypeOutsideTypesFile": 1
-  },
-  "src/pages/Admin.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/pages/AdmissionGuidelines.tsx": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 2
   },
   "src/pages/CompanyNews.tsx": {
     "lateTypeDecl": 3
@@ -3212,323 +2919,6 @@
   },
   "src/pages/TeacherResetPassword.tsx": {
     "lateTypeDecl": 1
-  },
-  "src/pages/admin/access-logs/api.ts": {
-    "handContractType": 1
-  },
-  "src/pages/admin/configs/adminSettings.ts": {
-    "lateTypeDecl": 3
-  },
-  "src/pages/admin/configs/admissionGuidelinesForm.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admin/configs/bannersForm.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admin/configs/goal.ts": {
-    "lateTypeDecl": 6
-  },
-  "src/pages/admin/configs/main.ts": {
-    "lateTypeDecl": 6
-  },
-  "src/pages/admin/configs/mentorStrategiesForm.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admin/configs/revenue.ts": {
-    "lateTypeDecl": 5
-  },
-  "src/pages/admin/coupons/fakeApi.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 3
-  },
-  "src/pages/admin/coupons/form.ts": {
-    "sharedTypeOutsideTypesFile": 1
-  },
-  "src/pages/admin/engine/api.ts": {
-    "handContractType": 1,
-    "objectTypeAlias": 1
-  },
-  "src/pages/admin/engine/sectionUrl.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/pages/admin/goal/GoalCutsPanels.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/pages/admin/goal/GoalStudentsAdmin.tsx": {
-    "lateTypeDecl": 2
-  },
-  "src/pages/admin/goal/cutsBulkXlsx.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 8,
-    "objectTypeAlias": 5,
-    "longInlineObjectType": 1
-  },
-  "src/pages/admin/goal/reportResendOptions.ts": {
-    "objectTypeAlias": 1
-  },
-  "src/pages/admin/growth/GrowthReportsAdmin.tsx": {
-    "lateTypeDecl": 1,
-    "longInlineObjectType": 1
-  },
-  "src/pages/admin/growth/fakeApi.ts": {
-    "handContractType": 1
-  },
-  "src/pages/admin/growth/grantForm.ts": {
-    "objectTypeAlias": 1
-  },
-  "src/pages/admin/growth/query.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/pages/admin/hq-dashboard/LoginStats.tsx": {
-    "longInlineObjectType": 1
-  },
-  "src/pages/admin/hq-dashboard/filters.ts": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admin/hq-dashboard/tenantTable.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 2,
-    "longInlineObjectType": 1
-  },
-  "src/pages/admin/inquiry/InquirySessionsAdmin.tsx": {
-    "lateTypeDecl": 1,
-    "longInlineObjectType": 1
-  },
-  "src/pages/admin/inquiry/fakeApi.ts": {
-    "handContractType": 1
-  },
-  "src/pages/admin/inquiry/grantForm.ts": {
-    "objectTypeAlias": 1
-  },
-  "src/pages/admin/inquiry/query.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/pages/admin/inquiry/row.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/pages/admin/knowledge/bulk/BulkPanel.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/pages/admin/knowledge/bulk/DedupeResult.tsx": {
-    "longInlineObjectType": 1
-  },
-  "src/pages/admin/knowledge/bulk/PreviewTable.tsx": {
-    "longInlineObjectType": 1
-  },
-  "src/pages/admin/knowledge/bulk/backfillLoop.ts": {
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 2
-  },
-  "src/pages/admin/knowledge/bulk/flow.ts": {
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1
-  },
-  "src/pages/admin/knowledge/bulk/plan.ts": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admin/knowledge/bulk/run.ts": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 1,
-    "longInlineObjectType": 2
-  },
-  "src/pages/admin/knowledge/bulk/xlsx.ts": {
-    "lateTypeDecl": 5,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 5
-  },
-  "src/pages/admin/knowledge/evals/EvalsAdmin.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admin/knowledge/evals/QueryDialog.tsx": {
-    "longInlineObjectType": 1
-  },
-  "src/pages/admin/knowledge/evals/api.ts": {
-    "longInlineObjectType": 1
-  },
-  "src/pages/admin/knowledge/evals/fakeApi.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 3
-  },
-  "src/pages/admin/knowledge/evals/form.ts": {
-    "lateTypeDecl": 9,
-    "sharedTypeOutsideTypesFile": 3,
-    "objectTypeAlias": 6
-  },
-  "src/pages/admin/knowledge/review/cycle.ts": {
-    "lateTypeDecl": 1,
-    "sharedTypeOutsideTypesFile": 1
-  },
-  "src/pages/admin/knowledge/search/SearchPreview.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/pages/admin/knowledge/search/columns.ts": {
-    "objectTypeAlias": 1
-  },
-  "src/pages/admin/landing/SectionCopyPanel.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 1
-  },
-  "src/pages/admin/learning-diagnosis/api.ts": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admin/members/MembersAdmin.tsx": {
-    "lateTypeDecl": 2,
-    "longInlineObjectType": 2
-  },
-  "src/pages/admin/members/api.ts": {
-    "lateTypeDecl": 5,
-    "singleUseExportedType": 5
-  },
-  "src/pages/admin/mentor/MentorApplicationDetail.tsx": {
-    "lateTypeDecl": 2
-  },
-  "src/pages/admin/mentor/MentorApplicationsAdmin.tsx": {
-    "sharedTypeOutsideTypesFile": 1
-  },
-  "src/pages/admin/mentor/api.ts": {
-    "sharedTypeOutsideTypesFile": 1
-  },
-  "src/pages/admin/premium-book/PremiumBookFormPage.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admin/premium-book/api.ts": {
-    "lateTypeDecl": 1,
-    "sharedTypeOutsideTypesFile": 1
-  },
-  "src/pages/admin/premium-book/fakeApi.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 3
-  },
-  "src/pages/admin/revenue/RevenueDashboard.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/pages/admin/revenue/api.ts": {
-    "singleUseExportedType": 1
-  },
-  "src/pages/admin/selfeval/SelfevalSessionsAdmin.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admin/selfeval/fakeApi.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 3
-  },
-  "src/pages/admin/selfeval/grantForm.ts": {
-    "objectTypeAlias": 1
-  },
-  "src/pages/admin/selfeval/query.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/pages/admin/service-credit/ServiceCreditAdjustAdmin.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admin/service-credit/fakeApi.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 3
-  },
-  "src/pages/admin/service-credit/testKit.tsx": {
-    "longInlineObjectType": 1
-  },
-  "src/pages/admin/shared/AdminEngine.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 4,
-    "longInlineObjectType": 4
-  },
-  "src/pages/admin/shared/SensitiveActionGate.tsx": {
-    "handContractType": 1,
-    "objectTypeAlias": 2
-  },
-  "src/pages/admin/shared/csvExport.ts": {
-    "lateTypeDecl": 1,
-    "sharedTypeOutsideTypesFile": 1
-  },
-  "src/pages/admin/shared/fakeApi.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 3
-  },
-  "src/pages/admin/shared/formFields.tsx": {
-    "lateTypeDecl": 8
-  },
-  "src/pages/admin/shared/skeletons/AdminTableSkeleton.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admin/staff/AdminRolesAdmin.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admin/staff/InvitePanel.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admin/staff/MemberDetail.tsx": {
-    "lateTypeDecl": 3
-  },
-  "src/pages/admin/staff/RoleEditor.tsx": {
-    "lateTypeDecl": 2
-  },
-  "src/pages/admin/staff/levels.ts": {
-    "lateTypeDecl": 1,
-    "sharedTypeOutsideTypesFile": 1
-  },
-  "src/pages/admin/telemetry/CallsTab.tsx": {
-    "longInlineObjectType": 1
-  },
-  "src/pages/admin/telemetry/SummaryTab.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admin/telemetry/TelemetryAdmin.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admin/telemetry/fakeApi.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 3
-  },
-  "src/pages/admin/telemetry/format.ts": {
-    "objectTypeAlias": 1
-  },
-  "src/pages/admin/telemetry/pricingForm.ts": {
-    "objectTypeAlias": 2
-  },
-  "src/pages/admin/telemetry/query.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 3,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 2
-  },
-  "src/pages/admin/tenants/MoveStudentForm.tsx": {
-    "lateTypeDecl": 2
-  },
-  "src/pages/admin/tenants/ServiceSettingsPanel.tsx": {
-    "lateTypeDecl": 2
-  },
-  "src/pages/admin/tenants/TenantsAdmin.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admin/tenants/api.ts": {
-    "lateTypeDecl": 2
-  },
-  "src/pages/admin/tenants/contract.ts": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admin/tenants/serviceSettings.ts": {
-    "lateTypeDecl": 4
-  },
-  "src/pages/admin/tenants/tenantQueries.ts": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admin/web-analytics/WebAnalyticsAdmin.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admin/web-analytics/api.ts": {
-    "singleUseExportedType": 2
   },
   "src/pages/admission/AdmissionCaseDetail.tsx": {
     "objectTypeAlias": 1

@@ -12,7 +12,7 @@
 
 import { ymdIn } from "./time/day";
 
-export type RevenueRowLike = {
+export interface RevenueRowLike {
   paid_at: string | null;
   item_name: string | null;
   list_amount: number | null;
@@ -20,7 +20,33 @@ export type RevenueRowLike = {
   paid_amount: number | null;
   refunded_amount: number | null;
   net_amount: number | null;
-};
+}
+
+export interface RevenueKpi {
+  key: string;
+  label: string;
+  value: number;
+  sub: string;
+  tone: "primary" | "warning" | "info" | "danger" | "success";
+}
+
+export interface DailyTrendPoint {
+  ymd: string;
+  paid: number;
+  refund: number;
+}
+
+export interface ProgramShare {
+  name: string;
+  amount: number;
+  pct: number;
+}
+
+export interface SummaryRow {
+  label: string;
+  count: number;
+  amount: number;
+}
 
 const num = (value: number | null | undefined) => Number(value ?? 0);
 const sum = (rows: RevenueRowLike[], pick: (row: RevenueRowLike) => number) =>
@@ -31,14 +57,6 @@ export function percent(part: number, whole: number): number {
   if (!whole) return 0;
   return Math.round((part / whole) * 1000) / 10;
 }
-
-export type RevenueKpi = {
-  key: string;
-  label: string;
-  value: number;
-  sub: string;
-  tone: "primary" | "warning" | "info" | "danger" | "success";
-};
 
 /** 파일18 상단 KPI 5칸. 라벨·부연 문구까지 원본을 따른다. */
 export function buildRevenueKpis(
@@ -91,8 +109,6 @@ export function buildRevenueKpis(
   ];
 }
 
-export type DailyTrendPoint = { ymd: string; paid: number; refund: number };
-
 /**
  * 일별 실납부·환불 추이. 날짜는 넘겨받은 시간대(보는 사람의 브라우저 시간대)
  * 기준이다 — UTC 로 자르면 한국에서는 매일 09:00 이전 결제가 전날로 밀린다.
@@ -115,8 +131,6 @@ export function buildDailyTrend(
   return [...byDay.values()].sort((a, b) => a.ymd.localeCompare(b.ymd));
 }
 
-export type ProgramShare = { name: string; amount: number; pct: number };
-
 /** 프로그램별 실납부 비중. 금액 큰 순. */
 export function buildProgramShare(rows: RevenueRowLike[]): ProgramShare[] {
   const byProgram = new Map<string, number>();
@@ -132,8 +146,6 @@ export function buildProgramShare(rows: RevenueRowLike[]): ProgramShare[] {
     .map(([name, amount]) => ({ name, amount, pct: percent(amount, total) }))
     .sort((a, b) => b.amount - a.amount);
 }
-
-export type SummaryRow = { label: string; count: number; amount: number };
 
 /**
  * 항목별 집계 요약. 파일18은 5행(매출조정·매출취소 포함)이지만 그 둘은 원장

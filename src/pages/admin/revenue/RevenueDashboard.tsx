@@ -17,6 +17,21 @@ import {
 } from "@/lib/revenueDashboard";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 
+interface RevenuePending {
+  /** 환불 신청 중 아직 승인/반려가 안 난 건. */
+  approvalWaiting: number;
+  /** 승인은 났고 실제 환불 처리가 안 끝난 건. */
+  processWaiting: number;
+}
+
+interface Props {
+  rows: RevenueRowLike[];
+  pending: RevenuePending;
+  /** 일별 추이를 자를 시간대. 화면과 같은 값을 써야 한다. */
+  timeZone: string;
+  periodLabel: string;
+}
+
 // ---------------------------------------------------------------------------
 // 매출 총괄 대시보드 (QA 274) — 파일18 「위닝에듀 정산관리」의 정산 총괄표.
 //
@@ -42,21 +57,6 @@ const TONE_COLOR: Record<string, string> = {
 function formatMoney(value: number): string {
   return `${Math.round(value).toLocaleString("ko-KR")}원`;
 }
-
-type RevenuePending = {
-  /** 환불 신청 중 아직 승인/반려가 안 난 건. */
-  approvalWaiting: number;
-  /** 승인은 났고 실제 환불 처리가 안 끝난 건. */
-  processWaiting: number;
-};
-
-type Props = {
-  rows: RevenueRowLike[];
-  pending: RevenuePending;
-  /** 일별 추이를 자를 시간대. 화면과 같은 값을 써야 한다. */
-  timeZone: string;
-  periodLabel: string;
-};
 
 export default function RevenueDashboard({
   rows,

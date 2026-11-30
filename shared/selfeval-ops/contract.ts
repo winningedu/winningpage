@@ -4,6 +4,17 @@
 import { z } from "zod";
 import { quotaSnapshotSchema } from "../program-quota/contract.js";
 
+/** 브라우저가 보내는 모양. */
+export type SelfevalGrantInput = z.input<typeof selfevalGrantBody>;
+
+export type SelfevalRecoverInput = z.input<typeof selfevalRecoverBody>;
+
+export type SelfevalGrantResult = z.output<typeof selfevalGrantResultSchema>;
+
+export type SelfevalRecoverResult = z.output<
+  typeof selfevalRecoverResultSchema
+>;
+
 /** 도메인 오류 코드(problem 의 code). */
 export const SELFEVAL_OPS_ERROR = {
   /** 모양은 맞지만 값 규칙을 어긴 본문. */
@@ -28,13 +39,8 @@ export const selfevalGrantBody = z.object({
   endsAt: z.string().nullish(),
 });
 
-/** 브라우저가 보내는 모양. */
-export type SelfevalGrantInput = z.input<typeof selfevalGrantBody>;
-
 /** POST selfeval-recover 본문. */
 export const selfevalRecoverBody = z.object({ sessionId: z.string() });
-
-export type SelfevalRecoverInput = z.input<typeof selfevalRecoverBody>;
 
 // ---------------------------------------------------------------------------
 // 응답
@@ -46,13 +52,7 @@ export const selfevalGrantResultSchema = z.object({
   quota: quotaSnapshotSchema,
 });
 
-export type SelfevalGrantResult = z.output<typeof selfevalGrantResultSchema>;
-
 /** 200 응답. */
 export const selfevalRecoverResultSchema = z.object({
   newSessionId: z.string(),
 });
-
-export type SelfevalRecoverResult = z.output<
-  typeof selfevalRecoverResultSchema
->;

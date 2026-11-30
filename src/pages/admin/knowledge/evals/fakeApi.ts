@@ -1,6 +1,14 @@
 // 평가 화면 테스트용 @/lib/http/client 대체. vi.mock 팩토리가 이 파일을 불러오므로 컴포넌트를 import 하지 않는다.
 
+import type { Options } from "ky";
 import type { ZodType } from "zod";
+
+type Method = "GET" | "POST" | "PATCH";
+export type RequestOptions = Pick<Options, "json" | "signal"> & {
+  searchParams?: Record<string, string>;
+  timeout?: number;
+};
+type Handler = (options: RequestOptions) => unknown;
 
 export class FakeApiError extends Error {
   readonly status: number | null;
@@ -13,15 +21,6 @@ export class FakeApiError extends Error {
     this.detail = detail;
   }
 }
-
-type Method = "GET" | "POST" | "PATCH";
-export interface RequestOptions {
-  searchParams?: Record<string, string>;
-  json?: unknown;
-  signal?: AbortSignal;
-  timeout?: number;
-}
-type Handler = (options: RequestOptions) => unknown;
 
 export const calls: {
   method: Method;

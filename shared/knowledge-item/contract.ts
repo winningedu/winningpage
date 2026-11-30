@@ -3,6 +3,8 @@
 
 import { z } from "zod";
 import { knowledgeTypeSchema } from "../knowledge-eval/contract.js";
+export type TitlesQueryInput = z.input<typeof titlesQuery>;
+export type TitlesResponse = z.output<typeof titlesResponse>;
 
 /** 한 번에 읽는 id 수 상한. 브라우저는 이 수씩 나눠 부른다. */
 export const TITLES_IDS_MAX = 200;
@@ -29,10 +31,8 @@ export const titlesQuery = z.union([
       .transform((text) => (text ?? "").trim()),
   }),
 ]);
-export type TitlesQueryInput = z.input<typeof titlesQuery>;
 
 /** 200 { items }. title 이 비면 "". */
 export const titlesResponse = z.object({
   items: z.array(z.object({ id: z.string(), title: z.string() })),
 });
-export type TitlesResponse = z.output<typeof titlesResponse>;

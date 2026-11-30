@@ -3,14 +3,22 @@
 import {
   DEFAULT_REVIEW_STALE_MONTHS,
   REVIEW_STALE_MONTH_OPTIONS,
-  type ReviewStaleMonths,
 } from "../knowledge/review/cycle";
+import type { ReviewStaleMonths } from "../types";
 import { parseListPageAndQ } from "./sectionList";
 
 export type SectionView =
   | { kind: "list" }
   | { kind: "new" }
   | { kind: "edit"; id: string };
+
+export interface ListUrlState {
+  page: number;
+  q: string;
+  filter: string;
+  stale: boolean;
+  months: ReviewStaleMonths;
+}
 
 export function sectionPath(
   key: string,
@@ -36,14 +44,6 @@ export function parseSectionView(pathname: string, key: string): SectionView {
     return { kind: "list" };
   }
 }
-
-export type ListUrlState = {
-  page: number;
-  q: string;
-  filter: string;
-  stale: boolean;
-  months: ReviewStaleMonths;
-};
 
 // 알아볼 수 없는 값은 없는 것으로 친다(기본값). 기본값은 주소에 쓰지 않는다.
 export function parseListSearch(params: URLSearchParams): ListUrlState {

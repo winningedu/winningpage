@@ -3,6 +3,13 @@
 
 import { z } from "zod";
 
+/** 발급 화면이 보내는 모양. */
+export type IssueSchoolAdminInput = z.input<typeof issueSchoolAdminBody>;
+
+export type SchoolAdminList = z.output<typeof schoolAdminListSchema>;
+
+export type IssuedSchoolAdmin = z.output<typeof issuedSchoolAdminSchema>;
+
 /** 기관 하나의 학교 관리자를 읽는 행 수. */
 export const SCHOOL_ADMIN_LIMIT = 200;
 
@@ -60,9 +67,6 @@ export const issueSchoolAdminBody = z.object({
     .nullish()
     .transform((value) => value ?? undefined),
 });
-
-/** 발급 화면이 보내는 모양. */
-export type IssueSchoolAdminInput = z.input<typeof issueSchoolAdminBody>;
 export const schoolAdminsQuery = z.object({ tenantId: z.guid() });
 
 // ---------------------------------------------------------------------------
@@ -87,8 +91,6 @@ export const schoolAdminListSchema = z.object({
   ),
 });
 
-export type SchoolAdminList = z.output<typeof schoolAdminListSchema>;
-
 /** 서버가 registerResponseBody 에서 ok 를 뺀 그대로 보낸다. tempPassword 는 이번에 새로 발급한 경우에만 있다. */
 export const issuedSchoolAdminSchema = z.object({
   teacherId: z.string(),
@@ -97,5 +99,3 @@ export const issuedSchoolAdminSchema = z.object({
   tempPassword: z.string().optional(),
   sendStatus: z.enum(["sent", "failed", "skipped"]).optional(),
 });
-
-export type IssuedSchoolAdmin = z.output<typeof issuedSchoolAdminSchema>;

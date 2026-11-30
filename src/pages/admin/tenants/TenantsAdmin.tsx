@@ -98,6 +98,10 @@ interface CreateForm {
   tier: string;
 }
 
+interface TenantsAdminProps {
+  config: { title: string; searchPlaceholder: string; [key: string]: unknown };
+}
+
 function emptyForm(): CreateForm {
   return { name: "", region: "서울", org_type: "기관", tier: "W" };
 }
@@ -107,10 +111,6 @@ function formatDate(value?: string | null) {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return String(value);
   return d.toLocaleDateString("ko-KR");
-}
-
-interface TenantsAdminProps {
-  config: { title: string; searchPlaceholder: string; [key: string]: unknown };
 }
 
 const HEAD = "whitespace-normal px-3 py-3 text-left font-semibold";

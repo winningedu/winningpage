@@ -13,13 +13,15 @@ import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSke
 import { useListSkeleton } from "@/pages/admin/shared/useListSkeleton";
 import {
   keys,
-  type MentorApplicationRow,
   useLoadErrorToast,
   useMentorApplicationList,
   useResetMentorList,
 } from "./api";
-import type { MentorApplicationsAdminProps } from "./MentorApplicationsAdmin";
 import { MENTOR_APPLICATIONS_PATH } from "./paths";
+import type {
+  MentorApplicationRow,
+  MentorApplicationsAdminProps,
+} from "./types";
 
 export default function MentorApplicationList({
   config,

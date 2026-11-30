@@ -15,7 +15,6 @@ import {
 import { errorText, postSweep, type SweepResponse } from "./api";
 import ErrorBox from "./ErrorBox";
 import {
-  type EvalParams,
   isSameParams,
   type KnowledgeType,
   type SweepDraft,
@@ -24,6 +23,7 @@ import {
 } from "./form";
 import { formatMetric, formatParams, RECALL_KS } from "./format";
 import { Td, Th } from "./TableCells";
+import type { EvalParams } from "./types";
 
 const EMPTY_SWEEP_DRAFT: SweepDraft = {
   rrfK: "",

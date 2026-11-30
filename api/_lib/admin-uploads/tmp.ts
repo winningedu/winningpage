@@ -3,10 +3,22 @@
 
 import type { Context } from "hono";
 import { UPLOAD_ERROR } from "../../../shared/uploads/preview.js";
-import type { UploadField } from "../admin-sections/registry.js";
 import { uploadRulesFor } from "../admin-sections/uploadRules.js";
 import { RouteParamError } from "../handler.js";
 import { ProblemError } from "../hono/problem.js";
+import type { UploadField } from "../types.js";
+
+export interface ParsedTempName {
+  uuid: string;
+  fieldKey: string;
+  safeName: string;
+  ext: string;
+}
+
+export interface UploadRejection {
+  path: string;
+  message: string;
+}
 
 export const TMP_BUCKET = "admin-uploads-tmp";
 
@@ -105,13 +117,6 @@ export function buildTempName(input: {
   return `${input.uuid}.${input.fieldKey}.${safeBaseName(input.fileName)}.${ext}`;
 }
 
-export interface ParsedTempName {
-  uuid: string;
-  fieldKey: string;
-  safeName: string;
-  ext: string;
-}
-
 const TEMP_NAME =
   /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.([A-Za-z0-9_]+)\.([A-Za-z0-9_-]{1,50})\.([a-z0-9]{1,10})$/;
 
@@ -131,11 +136,6 @@ export function parseTempName(name: string): ParsedTempName | null {
 /** 저장 때 banners 에 놓을 경로. */
 export function destinationPath(folder: string, parsed: ParsedTempName) {
   return `${folder}/${parsed.uuid}-${parsed.safeName}.${parsed.ext}`;
-}
-
-export interface UploadRejection {
-  path: string;
-  message: string;
 }
 
 const BAD_TYPE = "올릴 수 없는 파일 형식입니다.";

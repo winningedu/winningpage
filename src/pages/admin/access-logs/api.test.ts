@@ -6,7 +6,8 @@ const http = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@/lib/time/zone", () => ({ browserTimeZone: () => zone.value }));
 vi.mock("@/lib/http/client", () => ({ api: { get: http.get } }));
 
-import { type AccessLogFilter, accessLogsQueryOptions } from "./api";
+import { accessLogsQueryOptions } from "./api";
+import type { AccessLogFilter } from "./types";
 
 const PAGE = { items: [], page: 1, hasNext: false };
 

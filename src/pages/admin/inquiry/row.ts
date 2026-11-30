@@ -4,6 +4,14 @@ import type { InquirySession } from "../../../../shared/inquiry-session/contract
 export type InquirySessionItem = InquirySession;
 export type InquiryTerminal = NonNullable<InquirySession["terminal"]>;
 
+export interface InquiryModeRow {
+  mode: string;
+  label: string;
+  status: string;
+  attempts: number;
+  issues: string[];
+}
+
 const INQUIRY_STEP_COUNT = 6;
 
 export const INQUIRY_STATUS_OPTIONS = [
@@ -60,14 +68,6 @@ export function canRecover(
 function issueText(issue: unknown): string {
   return typeof issue === "string" ? issue : JSON.stringify(issue);
 }
-
-export type InquiryModeRow = {
-  mode: string;
-  label: string;
-  status: string;
-  attempts: number;
-  issues: string[];
-};
 
 export function modeRows(row: InquirySessionItem): InquiryModeRow[] {
   return MODE_LABELS.map(([mode, label]) => {

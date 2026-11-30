@@ -13,11 +13,11 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import type { z } from "zod";
+import type { AdminAuditAction } from "../../shared/access-log/contract.js";
 import type { AdminMenuKey } from "../../shared/admin-permission/menu.js";
 import { PROBLEM_CODE } from "../../shared/http/codes.js";
 import { zodIssuesToErrors } from "../../shared/http/problem.js";
 import {
-  type AdminAuditAction,
   isAuditableMethod,
   scheduleAdminAudit,
 } from "./accessLog/adminWrite.js";
@@ -29,7 +29,6 @@ import {
 import {
   type AdminLevel,
   assertSectionPermission,
-  type MenuCheck,
   SectionPermissionDeniedError,
   startMenuCheck,
 } from "./adminPermission.js";
@@ -417,7 +416,7 @@ export function defineHandler<
         // VercelRequest.headers(IncomingHttpHeaders)와는 형태만 다를 뿐 실사용
         // (단일 문자열 헤더 읽기)은 호환된다(기존 admin-embed.ts 등과 동일 캐스트).
         // 메뉴 권한 판정은 관리자 판정과 함께 시작하고, 결과는 관리자 판정을 통과한 뒤에만 본다.
-        let menu: MenuCheck | undefined;
+        let menu: ReturnType<typeof startMenuCheck> | undefined;
         const permission = opts.permission;
         const admin = await resolveAdmin(
           ctx.supabaseAdmin,

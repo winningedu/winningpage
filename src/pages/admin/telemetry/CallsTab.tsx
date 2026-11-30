@@ -19,17 +19,19 @@ import {
 } from "./format";
 import { Th } from "./TableCells";
 
+interface CallsTabProps {
+  data: CallsPage;
+  page: number;
+  pageSize: number;
+  onPage: (page: number) => void;
+}
+
 export default function CallsTab({
   data,
   page,
   pageSize,
   onPage,
-}: {
-  data: CallsPage;
-  page: number;
-  pageSize: number;
-  onPage: (page: number) => void;
-}) {
+}: CallsTabProps) {
   const [selected, setSelected] = useState<CallItem | null>(null);
   const lastPage = Math.max(1, Math.ceil(data.total / pageSize));
 

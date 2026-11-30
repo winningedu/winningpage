@@ -6,7 +6,7 @@ import {
   UNLIMITED_FALLBACK,
   UNLIMITED_LABEL,
 } from "./copy";
-import type { CouponForm } from "./form";
+import type { CouponForm } from "./types";
 
 // 3상태 컨트롤: [∞] / [값] 라디오 + 값 입력. 값 모드가 아니면 입력을 비활성화해
 // "무제한인데 숫자가 남아 있는" 화면을 만들지 않는다. disabled=true 면(현재는

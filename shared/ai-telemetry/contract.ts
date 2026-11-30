@@ -3,6 +3,22 @@
 
 import { z } from "zod";
 
+export type ModelPricing = z.output<typeof modelPricingSchema>;
+
+export type PricingTable = Record<string, ModelPricing>;
+
+/** 브라우저가 보내는 모양. */
+export type PricingBodyInput = z.input<typeof pricingBody>;
+export type SummaryTotals = z.infer<typeof summaryMetricsSchema>;
+export type SummaryItem = z.infer<typeof summaryItemSchema>;
+export type SummaryResponse = z.infer<typeof summarySchema>;
+export type CallItem = z.infer<typeof callItemSchema>;
+export type CallsPage = z.infer<typeof callsPageSchema>;
+export type CitationItem = z.infer<typeof citationItemSchema>;
+export type Citations = z.infer<typeof citationsSchema>;
+export type PricingResponse = z.infer<typeof pricingSchema>;
+export type PricingSaved = z.infer<typeof pricingSavedSchema>;
+
 export const AI_VIEWS = ["summary", "calls", "citations", "pricing"] as const;
 
 /** 모델 단가표에 둘 수 있는 모델 수와 모델명 길이 한도. */
@@ -31,14 +47,6 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 function isRate(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v) && v >= 0;
 }
-
-export type ModelPricing = {
-  input_usd_per_1m: number;
-  output_usd_per_1m: number;
-  cached_input_usd_per_1m: number;
-};
-
-export type PricingTable = Record<string, ModelPricing>;
 
 export function toModelPricing(v: unknown): ModelPricing | null {
   if (!isRecord(v)) return null;
@@ -100,9 +108,6 @@ export const pricingBody = z
     return { pricing: parsed.table };
   });
 
-/** 브라우저가 보내는 모양. */
-export type PricingBodyInput = z.input<typeof pricingBody>;
-
 // ---------------------------------------------------------------------------
 // 응답
 // ---------------------------------------------------------------------------
@@ -128,13 +133,11 @@ export const summaryMetricsSchema = z.object({
   costUsd: nullableNumber,
   models: z.array(z.string()),
 });
-export type SummaryTotals = z.infer<typeof summaryMetricsSchema>;
 
 export const summaryItemSchema = summaryMetricsSchema.extend({
   day: z.string(),
   service: z.string(),
 });
-export type SummaryItem = z.infer<typeof summaryItemSchema>;
 
 export const summarySchema = z.object({
   from: z.string(),
@@ -143,7 +146,6 @@ export const summarySchema = z.object({
   totals: summaryMetricsSchema,
   pricingConfigured: z.boolean(),
 });
-export type SummaryResponse = z.infer<typeof summarySchema>;
 
 export const callItemSchema = z.object({
   id: z.string(),
@@ -181,7 +183,6 @@ export const callItemSchema = z.object({
   validation: nullableString,
   issueCodes: z.array(z.string()),
 });
-export type CallItem = z.infer<typeof callItemSchema>;
 
 export const callsPageSchema = z.object({
   items: z.array(callItemSchema),
@@ -189,7 +190,6 @@ export const callsPageSchema = z.object({
   page: z.number(),
   pageSize: z.number(),
 });
-export type CallsPage = z.infer<typeof callsPageSchema>;
 
 export const citationItemSchema = z.object({
   resourceId: z.string(),
@@ -201,10 +201,8 @@ export const citationItemSchema = z.object({
   lastHitAt: nullableString,
   lastCitedAt: nullableString,
 });
-export type CitationItem = z.infer<typeof citationItemSchema>;
 
 export const citationsSchema = z.object({ items: z.array(citationItemSchema) });
-export type Citations = z.infer<typeof citationsSchema>;
 
 export const modelPricingSchema = z.object({
   input_usd_per_1m: z.number(),
@@ -217,10 +215,8 @@ export const pricingSchema = z.object({
   pricing: z.record(z.string(), modelPricingSchema),
   updatedAt: nullableString,
 });
-export type PricingResponse = z.infer<typeof pricingSchema>;
 
 /** 단가표 저장 응답. */
 export const pricingSavedSchema = z.object({
   pricing: z.record(z.string(), modelPricingSchema),
 });
-export type PricingSaved = z.infer<typeof pricingSavedSchema>;

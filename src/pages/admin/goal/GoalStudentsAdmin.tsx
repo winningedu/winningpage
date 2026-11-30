@@ -101,6 +101,37 @@ interface GoalStudentsAdminConfig {
   [key: string]: unknown;
 }
 
+interface GoalStudentsAdminProps {
+  config: GoalStudentsAdminConfig;
+  // AdminSectionRoute(Admin.tsx)가 넘기는 콜백 계약(§4-3-C-4 원클릭 컷 만들기) — 옵션이며
+  // 미제공 시 canCreateCut이 false가 되어 버튼 자체를 렌더하지 않는다. "이동 + 프리필"을
+  // 한 호출로 묶는다 — 라우팅 계층 전환(react-router v8) 이후 이동은 실제 <Route>
+  // 전환(다른 컴포넌트 인스턴스로 마운트)이라, 이동과 프리필을 별개 호출 두 번으로
+  // 나누면 두 번째 호출이 이미 사라진 인스턴스에 걸린다.
+  onNavigateWithPrefill?: (
+    key: string,
+    payload: Record<string, unknown>,
+  ) => void;
+}
+
+// api/_routes/goal/admin/resend-report.ts 의 ResendReportResponse와 같은 모양이다(그
+// 서버 타입은 api/ 전용 tsconfig 아래라 여기서 직접 import하지 않는다 — 대신
+// 이 화면이 실제로 읽는 필드만 로컬로 좁게 선언한다).
+interface GoalStudentDetailProps {
+  profileId: string;
+  onBack: () => void;
+  // exactOptionalPropertyTypes: 호출부(위 686 부근)가 부모 prop(onNavigateWithPrefill?,
+  // 값은 boolean이 아니라 함수 | undefined)을 그대로 전달하므로 undefined도 명시한다.
+  onNavigateWithPrefill?:
+    | ((key: string, payload: Record<string, unknown>) => void)
+    | undefined;
+}
+
+// CONDITION_MULTIPLIER 에 없는 키가 와도 `?? "?"` 로 물러나던 조회를 그대로 둔다.
+function isConditionKey(key: string): key is keyof typeof CONDITION_MULTIPLIER {
+  return key in CONDITION_MULTIPLIER;
+}
+
 // goal_students.status. sql/55 의 CHECK 제약과 동일 집합.
 // awaiting_cuts = 온보딩은 제출했으나 컷이 없어 확률이 산출되지 않은 상태.
 const GOAL_STUDENT_STATUS_OPTIONS: { value: string; label: string }[] = [
@@ -417,19 +448,6 @@ function GoalCard({
       <div>{children}</div>
     </div>
   );
-}
-
-interface GoalStudentsAdminProps {
-  config: GoalStudentsAdminConfig;
-  // AdminSectionRoute(Admin.tsx)가 넘기는 콜백 계약(§4-3-C-4 원클릭 컷 만들기) — 옵션이며
-  // 미제공 시 canCreateCut이 false가 되어 버튼 자체를 렌더하지 않는다. "이동 + 프리필"을
-  // 한 호출로 묶는다 — 라우팅 계층 전환(react-router v8) 이후 이동은 실제 <Route>
-  // 전환(다른 컴포넌트 인스턴스로 마운트)이라, 이동과 프리필을 별개 호출 두 번으로
-  // 나누면 두 번째 호출이 이미 사라진 인스턴스에 걸린다.
-  onNavigateWithPrefill?: (
-    key: string,
-    payload: Record<string, unknown>,
-  ) => void;
 }
 
 // 목록 상태(page, q, filter)는 URL 검색 파라미터에 둔다. 상세(/admin/goalStudents/:id)로 갔다가
@@ -943,19 +961,6 @@ function GoalProbabilityChart({ logs }: { logs: GoalProbabilityLogRow[] }) {
 
 const GOAL_RECORD_PAGE = 30;
 
-// api/_routes/goal/admin/resend-report.ts 의 ResendReportResponse와 같은 모양이다(그
-// 서버 타입은 api/ 전용 tsconfig 아래라 여기서 직접 import하지 않는다 — 대신
-// 이 화면이 실제로 읽는 필드만 로컬로 좁게 선언한다).
-interface GoalStudentDetailProps {
-  profileId: string;
-  onBack: () => void;
-  // exactOptionalPropertyTypes: 호출부(위 686 부근)가 부모 prop(onNavigateWithPrefill?,
-  // 값은 boolean이 아니라 함수 | undefined)을 그대로 전달하므로 undefined도 명시한다.
-  onNavigateWithPrefill?:
-    | ((key: string, payload: Record<string, unknown>) => void)
-    | undefined;
-}
-
 // GoalStudentsAdmin.test.tsx가 학생 전환 시 재발송 상태 초기화를 profileId prop
 // 교체(rerender)로 직접 검증할 수 있도록 named export한다(default export는
 // GoalStudentsAdmin 그대로 유지).
@@ -1084,7 +1089,10 @@ export function GoalStudentDetail({
       );
     } catch (error) {
       console.error("goal/admin/reset-student 실패:", error);
-      reportAdminError("온보딩 리셋 실패", error);
+      reportAdminError(
+        "온보딩 리셋 실패",
+        typeof error === "object" ? error : null,
+      );
     }
   }
 
@@ -2031,7 +2039,9 @@ export function GoalStudentDetail({
                           {record.body_condition}
                           <span className="block text-muted-foreground">
                             x
-                            {CONDITION_MULTIPLIER[record.body_condition] ?? "?"}
+                            {isConditionKey(record.body_condition)
+                              ? CONDITION_MULTIPLIER[record.body_condition]
+                              : "?"}
                           </span>
                         </>
                       ) : (

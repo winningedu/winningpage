@@ -29,7 +29,7 @@ import type { entryResponseSchema } from "../../../shared/selfeval/reports.js";
 import { reportsQuery } from "../../../shared/selfeval/reports.js";
 import type { sessionDetailResponseSchema } from "../../../shared/selfeval/session.js";
 import { completePlanItemFromProgram } from "../../_lib/growth/plan/complete.js";
-import { type UserEnv, userFactory } from "../../_lib/hono/factory.js";
+import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
@@ -59,6 +59,7 @@ import {
   latestScores,
   listItem,
 } from "../../_lib/selfeval/view.js";
+import type { UserEnv } from "../../_lib/types.js";
 
 const guard = user({
   unhandledMessage: "자기평가서를 불러오지 못했습니다.",

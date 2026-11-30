@@ -22,15 +22,8 @@ import {
   type RoleWithPermissions,
   roleKeys,
 } from "./api";
-import {
-  LEVEL_CHOICES,
-  type LevelDraft,
-  sameDraft,
-  toDraft,
-  toItems,
-} from "./levels";
-
-const ROLES_PATH = "/admin/adminRoles";
+import { LEVEL_CHOICES, sameDraft, toDraft, toItems } from "./levels";
+import type { LevelDraft } from "./types";
 
 // 접근 수준은 라디오 3종이다. "선택 안 함"은 별도 상태가 아니라 **행이 없는 것**이고,
 // 그때 최종 권한은 접근 불가다(규칙 3: default deny). 그래서 UI 에서도 4번째 칸
@@ -41,6 +34,13 @@ const ROLES_PATH = "/admin/adminRoles";
 interface Props {
   config: { title: string };
 }
+
+interface EditorProps {
+  role: RoleWithPermissions | null;
+  resources: Resource[];
+}
+
+const ROLES_PATH = "/admin/adminRoles";
 
 // 주소의 :roleId 로 묶음을 불러온다(새로고침해도 같은 화면이 열린다). new 는 빈 묶음이다.
 export function RoleEditorRoute({ config }: Props) {
@@ -94,11 +94,6 @@ export function RoleEditorRoute({ config }: Props) {
       resources={options.data.resources}
     />
   );
-}
-
-interface EditorProps {
-  role: RoleWithPermissions | null;
-  resources: Resource[];
 }
 
 function RoleEditor({ role, resources }: EditorProps) {

@@ -40,13 +40,6 @@ import { getBearerToken } from "./serviceAccess.js";
 
 export { getBearerToken };
 
-/** resolveAdmin 계열 실패의 problem code. 판정은 code 없이 status 와 detail 만 주므로 problem 응답에서만 채운다. 500 은 code 없이 INTERNAL_ERROR 가 된다. */
-export function adminProblemCode(status: number): string | undefined {
-  if (status === 401) return PROBLEM_CODE.UNAUTHENTICATED;
-  if (status === 403) return PROBLEM_CODE.FORBIDDEN;
-  return undefined;
-}
-
 /** resolveAdmin 단계별 걸린 시간(ms). 돈 단계만 채운다. 로그용이라 판정에는 쓰지 않는다. */
 export interface AdminAuthTimings {
   getUser?: number;
@@ -57,6 +50,13 @@ export interface AdminAuthTimings {
 export type AdminResolution =
   | { ok: true; userId: string; email: string | null }
   | { ok: false; status: number; detail: string; code?: string };
+
+/** resolveAdmin 계열 실패의 problem code. 판정은 code 없이 status 와 detail 만 주므로 problem 응답에서만 채운다. 500 은 code 없이 INTERNAL_ERROR 가 된다. */
+export function adminProblemCode(status: number): string | undefined {
+  if (status === 401) return PROBLEM_CODE.UNAUTHENTICATED;
+  if (status === 403) return PROBLEM_CODE.FORBIDDEN;
+  return undefined;
+}
 
 // QA 본사 관리자는 읽기만 된다. 관리자임이 확인된 뒤에만 부르므로 여기서 QA 이면 곧 QA 관리자다.
 async function rejectQaWrite(

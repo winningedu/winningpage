@@ -2,6 +2,21 @@
 
 import { z } from "zod";
 
+export type AdminAuditAction = "create" | "update" | "delete" | "view";
+
+export type AccessLogKind = (typeof ACCESS_LOG_KINDS)[number];
+
+export type AccessLogWriteAction = (typeof ACCESS_LOG_WRITE_ACTIONS)[number];
+
+/** 브라우저가 보내는 모양. */
+export type AccessLogWriteInput = z.input<typeof accessLogWriteBody>;
+
+export type AccessLogEntry = z.output<typeof accessLogEntrySchema>;
+
+export type AccessLogPage = z.output<typeof accessLogPageSchema>;
+
+export type AccessLogCreated = z.output<typeof accessLogCreatedSchema>;
+
 /** 접근 로그 한 줄의 구분. 화면 필터와 응답의 kind 가 같은 목록이다. */
 export const ACCESS_LOG_KINDS = [
   "view",
@@ -12,15 +27,11 @@ export const ACCESS_LOG_KINDS = [
   "proxy",
 ] as const;
 
-export type AccessLogKind = (typeof ACCESS_LOG_KINDS)[number];
-
 /** 한 쪽에 돌려주는 줄 수. */
 export const ACCESS_LOG_PAGE_SIZE = 50;
 
 /** 반출 게이트가 남기는 접근 기록의 동작. */
 export const ACCESS_LOG_WRITE_ACTIONS = ["download", "unmask"] as const;
-
-export type AccessLogWriteAction = (typeof ACCESS_LOG_WRITE_ACTIONS)[number];
 
 // ---------------------------------------------------------------------------
 // 요청
@@ -65,9 +76,6 @@ export const accessLogWriteBody = z.object({
   targetId: z.string().optional(),
 });
 
-/** 브라우저가 보내는 모양. */
-export type AccessLogWriteInput = z.input<typeof accessLogWriteBody>;
-
 // ---------------------------------------------------------------------------
 // 응답
 // ---------------------------------------------------------------------------
@@ -89,20 +97,14 @@ export const accessLogEntrySchema = z.object({
   isProxy: z.boolean(),
 });
 
-export type AccessLogEntry = z.output<typeof accessLogEntrySchema>;
-
 export const accessLogPageSchema = z.object({
   items: z.array(accessLogEntrySchema),
   page: z.number(),
   hasNext: z.boolean(),
 });
 
-export type AccessLogPage = z.output<typeof accessLogPageSchema>;
-
 /** 201 응답. */
 export const accessLogCreatedSchema = z.object({
   id: z.string(),
   createdAt: z.string(),
 });
-
-export type AccessLogCreated = z.output<typeof accessLogCreatedSchema>;

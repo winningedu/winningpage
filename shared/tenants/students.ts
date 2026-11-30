@@ -4,6 +4,20 @@
 import { z } from "zod";
 import { usageLimit } from "./detail.js";
 
+export type StudentMoveErrorCode =
+  (typeof STUDENT_MOVE_ERROR)[keyof typeof STUDENT_MOVE_ERROR];
+
+/** 브라우저가 보내는 모양. */
+export type MoveStudentInput = z.input<typeof moveStudentBody>;
+
+/** 브라우저가 보내는 모양. */
+export type PutStudentUsageInput = z.input<typeof putStudentUsageBody>;
+
+export type MovedStudent = z.output<typeof movedStudentSchema>;
+
+export type StudentUsage = z.output<typeof studentUsageSchema>;
+export type StudentUsageSaved = z.output<typeof studentUsageSavedSchema>;
+
 /** 학생 이용 횟수 조정을 한 번에 저장하는 최대 행 수. */
 export const STUDENT_USAGE_MAX_ROWS = 5000;
 
@@ -12,9 +26,6 @@ export const STUDENT_MOVE_ERROR = {
   TENANT_NOT_FOUND: "TENANT_NOT_FOUND",
   OTHER_TENANT_ENROLLMENT: "OTHER_TENANT_ENROLLMENT",
 } as const;
-
-export type StudentMoveErrorCode =
-  (typeof STUDENT_MOVE_ERROR)[keyof typeof STUDENT_MOVE_ERROR];
 
 // ---------------------------------------------------------------------------
 // 요청
@@ -41,9 +52,6 @@ export const moveStudentBody = z.object({
     .optional()
     .transform((value) => value ?? null),
 });
-
-/** 브라우저가 보내는 모양. */
-export type MoveStudentInput = z.input<typeof moveStudentBody>;
 
 export const studentUsageQuery = z.object({ profileId: z.guid() });
 
@@ -75,9 +83,6 @@ export const putStudentUsageBody = z.object({
     .max(STUDENT_USAGE_MAX_ROWS),
 });
 
-/** 브라우저가 보내는 모양. */
-export type PutStudentUsageInput = z.input<typeof putStudentUsageBody>;
-
 // ---------------------------------------------------------------------------
 // 응답
 // ---------------------------------------------------------------------------
@@ -87,8 +92,6 @@ export const movedStudentSchema = z.object({
   tenantId: z.string(),
   enrollmentId: z.string(),
 });
-
-export type MovedStudent = z.output<typeof movedStudentSchema>;
 
 export const studentUsageSchema = z.object({
   tenant: z
@@ -124,7 +127,4 @@ export const studentUsageSchema = z.object({
   ),
 });
 
-export type StudentUsage = z.output<typeof studentUsageSchema>;
-
 export const studentUsageSavedSchema = z.object({ saved: z.number() });
-export type StudentUsageSaved = z.output<typeof studentUsageSavedSchema>;

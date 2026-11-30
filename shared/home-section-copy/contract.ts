@@ -2,10 +2,12 @@
 // 본문 스키마로 검증하고, 브라우저(src/pages/admin/landing/SectionCopyPanel.tsx)는 응답 스키마로 검증한다.
 
 import { z } from "zod";
+export type SectionKey = (typeof SECTION_KEYS)[number];
+export type SectionCopyInput = z.input<typeof sectionCopyBody>;
+export type SectionCopy = z.output<typeof sectionCopy>;
 
 /** 섹션 키. 모르는 키는 권한 판정 전에 400 이다. */
 export const SECTION_KEYS = ["services", "mentor", "acceptance"] as const;
-export type SectionKey = (typeof SECTION_KEYS)[number];
 
 const invalid = { error: "입력값을 확인해 주세요." };
 
@@ -18,7 +20,6 @@ export const sectionCopyBody = z.object(
   },
   invalid,
 );
-export type SectionCopyInput = z.input<typeof sectionCopyBody>;
 
 /** home_section_copy 한 행. GET 과 PUT 의 200 이 같은 모양이다. 행이 아직 없으면 GET 은 404 다. */
 export const sectionCopy = z.object({
@@ -27,4 +28,3 @@ export const sectionCopy = z.object({
   title_main: z.string(),
   title_sub: z.string().nullable(),
 });
-export type SectionCopy = z.output<typeof sectionCopy>;

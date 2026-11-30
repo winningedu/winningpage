@@ -1,6 +1,10 @@
 // 어드민 메뉴 키 목록과 권한 레벨. 화면(라우트, 사이드바, 권한 맵)과 서버(permission.key, 감사 행)가 같은 목록을 쓴다.
 // admin_resources 시드의 resource_key 와 같은 키다. 둘이 어긋나면 화면은 있는데 권한을 못 주거나 권한 화면에 유령 항목이 뜬다.
 
+export type AdminMenuKey = (typeof ADMIN_MENU_KEYS)[number];
+
+export type AdminLevel = (typeof ADMIN_LEVELS)[number];
+
 export const ADMIN_MENU_KEYS = [
   // 통계
   "hqDashboard",
@@ -78,11 +82,7 @@ export const ADMIN_MENU_KEYS = [
   "adminAccessLogs",
 ] as const;
 
-export type AdminMenuKey = (typeof ADMIN_MENU_KEYS)[number];
-
 export const ADMIN_LEVELS = ["view", "edit"] as const;
-
-export type AdminLevel = (typeof ADMIN_LEVELS)[number];
 
 export function isAdminLevel(value: string): value is AdminLevel {
   return (ADMIN_LEVELS as readonly string[]).includes(value);

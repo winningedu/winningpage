@@ -3,6 +3,12 @@
 
 import { z } from "zod";
 
+/** 브라우저가 보내는 모양. */
+export type AdjustInput = z.input<typeof adjustBody>;
+export type ServiceCreditRow = z.infer<typeof serviceCreditRowSchema>;
+export type ServiceCreditSummary = z.infer<typeof serviceCreditSummarySchema>;
+export type AdjustResult = z.infer<typeof adjustResultSchema>;
+
 /** 서비스 이용횟수 라우트의 도메인 problem code. 공통 코드는 shared/http/codes.ts 다. */
 export const SERVICE_CREDIT_ERROR = {
   PROFILE_NOT_FOUND: "PROFILE_NOT_FOUND",
@@ -32,9 +38,6 @@ export const adjustBody = z.object({
   reason: z.string(),
 });
 
-/** 브라우저가 보내는 모양. */
-export type AdjustInput = z.input<typeof adjustBody>;
-
 // ---------------------------------------------------------------------------
 // 응답
 // ---------------------------------------------------------------------------
@@ -50,7 +53,6 @@ export const serviceCreditRowSchema = z.object({
   quotaRemaining: z.number().nullable(),
   expiresAt: z.string().nullable(),
 });
-export type ServiceCreditRow = z.infer<typeof serviceCreditRowSchema>;
 
 export const serviceCreditSummarySchema = z.object({
   student: z.object({
@@ -60,7 +62,5 @@ export const serviceCreditSummarySchema = z.object({
   }),
   items: z.array(serviceCreditRowSchema),
 });
-export type ServiceCreditSummary = z.infer<typeof serviceCreditSummarySchema>;
 
 export const adjustResultSchema = z.object({ credit: serviceCreditRowSchema });
-export type AdjustResult = z.infer<typeof adjustResultSchema>;

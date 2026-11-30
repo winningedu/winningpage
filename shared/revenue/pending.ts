@@ -3,10 +3,10 @@
 
 import { z } from "zod";
 
+export type RevenuePending = z.output<typeof revenuePendingSchema>;
+
 /** approvalWaiting 은 승인 전, processWaiting 은 승인됐지만 실제 환불이 끝나지 않은 건이다. */
 export const revenuePendingSchema = z.object({
   approvalWaiting: z.number(),
   processWaiting: z.number(),
 });
-
-export type RevenuePending = z.output<typeof revenuePendingSchema>;

@@ -26,12 +26,30 @@ import {
   type PurgeResult,
   purgeLogsQuery,
 } from "../../../shared/tenants/purge.js";
+import type { Database, Tables } from "../../../src/types/database.types.js";
 import { maskName } from "../../_lib/console/maskName.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { isSchoolmentorSite } from "../../_lib/site.js";
+
+type PurgePreviewRows =
+  Database["public"]["Functions"]["fn_member_purge_preview"]["Returns"];
+
+type PurgeLogRow = Pick<
+  Tables<"admin_access_logs">,
+  "id" | "created_at" | "actor_login_id" | "actor_email" | "tenant_id"
+> & {
+  meta: {
+    contract_end_date?: string;
+    deleted_count?: number;
+    excluded_count?: number;
+    skipped_count?: number;
+    member_ids?: string[];
+  };
+  tenants: { code: string; name: string } | null;
+};
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -45,22 +63,6 @@ function dayNumberToYmd(day: number): string {
 
 const siteNotFound = () =>
   new ProblemError(404, "찾을 수 없어요.", PROBLEM_CODE.NOT_FOUND);
-
-interface PurgeLogRow {
-  id: string;
-  created_at: string;
-  actor_login_id: string | null;
-  actor_email: string | null;
-  tenant_id: string | null;
-  meta: {
-    contract_end_date?: string;
-    deleted_count?: number;
-    excluded_count?: number;
-    skipped_count?: number;
-    member_ids?: string[];
-  };
-  tenants: { code: string; name: string } | null;
-}
 
 const memberPurgeGuard = admin({
   permission: { key: "memberPurge" },
@@ -137,7 +139,7 @@ export const tenantsPurge = adminFactory
         { p_tenant: tenantId },
       );
       if (error) throw new Error("member purge preview failed");
-      const rows = data ?? [];
+      const rows: PurgePreviewRows = data ?? [];
       const first = rows[0];
 
       const graceEnd = first?.grace_end ?? null;

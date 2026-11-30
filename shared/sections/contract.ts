@@ -3,6 +3,15 @@
 
 import { z } from "zod";
 
+export type SectionErrorCode =
+  (typeof SECTION_ERROR)[keyof typeof SECTION_ERROR];
+
+export type SectionListQuery = z.input<typeof sectionListQuery>;
+export type SectionValuesBody = z.input<typeof sectionValuesBody>;
+export type SectionRow = z.output<typeof sectionRowSchema>;
+export type SectionList = z.output<typeof sectionListSchema>;
+export type SectionExport = z.output<typeof sectionExportSchema>;
+
 /** 목록과 내보내기 검색어 길이 한도. 비싼 쿼리를 못 보내게 막는다. */
 export const SECTION_SEARCH_MAX_LENGTH = 100;
 /** 내보내기 시작 위치 한도(입결 43,170행의 수십 배). */
@@ -14,9 +23,6 @@ export const SECTION_ERROR = {
   DB_NOT_NULL_VIOLATION: "DB_NOT_NULL_VIOLATION",
   DB_CHECK_VIOLATION: "DB_CHECK_VIOLATION",
 } as const;
-
-export type SectionErrorCode =
-  (typeof SECTION_ERROR)[keyof typeof SECTION_ERROR];
 
 // ---------------------------------------------------------------------------
 // 요청
@@ -58,9 +64,3 @@ export const sectionExportSchema = z.object({
   items: z.array(sectionRowSchema),
   next: z.number().nullable(),
 });
-
-export type SectionListQuery = z.input<typeof sectionListQuery>;
-export type SectionValuesBody = z.input<typeof sectionValuesBody>;
-export type SectionRow = z.output<typeof sectionRowSchema>;
-export type SectionList = z.output<typeof sectionListSchema>;
-export type SectionExport = z.output<typeof sectionExportSchema>;
