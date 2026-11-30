@@ -1,6 +1,7 @@
 // api/selfeval 이 쓰는 얇은 DB 계층. 판단 로직은 sessionBody, pickBody, view, reply 에 있다.
 // service_role 로 읽고 쓰므로 모든 쿼리에 profile_id 조건을 건다. 단위 테스트는 두지 않는다.
 
+import type { Tables } from "../../../src/types/database.types.js";
 import { must, mustHave } from "../db/must.js";
 import type { Db } from "../growth/intake/collectDb.js";
 import { isSchoolmentorSite } from "../site.js";
@@ -48,45 +49,49 @@ interface ReportInsert {
   mandatory_fixes: unknown;
 }
 
-interface RecordLinkRow {
-  session_id: string;
-  from_record_id: string;
-  to_record_id: string;
+type RecordLinkRow = Pick<
+  Tables<"selfeval_record_links">,
+  | "session_id"
+  | "from_record_id"
+  | "to_record_id"
+  | "confirmed"
+  | "deleted"
+  | "note"
+  | "quote_from"
+  | "quote_to"
+> & {
   link_type: RecordLink["type"];
   strength: RecordLink["strength"];
   source: RecordLink["source"];
-  confirmed: boolean;
-  deleted: boolean;
-  note: string | null;
-  quote_from: string | null;
-  quote_to: string | null;
-}
+};
 
 /** activity_records 에서 읽는 7항목과 식별 컬럼. */
-export interface ActivityRecordRow {
-  id: string;
+export type ActivityRecordRow = Pick<
+  Tables<"activity_records">,
+  | "id"
+  | "subject_group"
+  | "subject"
+  | "topic"
+  | "concept"
+  | "method"
+  | "result"
+  | "limitation"
+  | "created_at"
+  | "submitted_at"
+  | "summary"
+  | "reflection"
+  | "parent_record_id"
+  | "course_name"
+> & {
   source_program: "performance" | "deep" | "self" | "manual" | "upload";
   status: "planned" | "draft" | "confirmed" | "final";
   grade_label: "고1" | "고2" | "고3" | null;
   semester: 1 | 2 | null;
-  subject_group: string | null;
-  subject: string | null;
-  topic: string | null;
-  concept: string | null;
-  method: string | null;
-  result: string | null;
-  limitation: string | null;
   numbers: unknown;
   sources: unknown;
-  created_at: string;
-  submitted_at: string | null;
   record_status: "completed" | "in_progress" | "plan" | null;
-  summary: string | null;
-  reflection: string | null;
-  parent_record_id: string | null;
-  course_name: string | null;
   entry_kind: "performance" | "deep" | "activity" | null;
-}
+};
 
 export type { Db };
 

@@ -2,6 +2,7 @@
 // 원본 파일은 메모리 바이트로만 모델에 넘기고 저장하지 않는다. 글자를 뽑은 뒤에는 참조를 버린다.
 // 이용 횟수는 쓰지 않는다. 모델 호출 횟수만 세션당 10번으로 막고, 센 값은 DB 에 남긴다.
 
+import type { Tables } from "../../../src/types/database.types.js";
 import {
   checkConfirmable,
   detectRecordBook,
@@ -10,16 +11,17 @@ import {
   parseExtraction,
 } from "./manualLogs.js";
 
-export interface MemoRow {
-  id: string;
-  session_id: string;
-  written_at: string | null;
-  text: string;
-  ocr: boolean;
-  confirmed: boolean;
-  included: boolean;
-  belongs_to: string | null;
-}
+export type MemoRow = Pick<
+  Tables<"selfeval_manual_logs">,
+  | "id"
+  | "session_id"
+  | "written_at"
+  | "text"
+  | "ocr"
+  | "confirmed"
+  | "included"
+  | "belongs_to"
+>;
 
 export type MemoInsert = Pick<
   MemoRow,

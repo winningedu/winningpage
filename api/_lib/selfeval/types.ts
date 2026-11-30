@@ -22,6 +22,7 @@ import type {
   ReportTagMap,
   ReportViewStatus,
 } from "../../../src/lib/selfeval/reportTypes.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import type { callStructured } from "../ai/gemini.js";
 import type { TenantDenyReason } from "../tenantUsage.js";
 import type { ANALYSIS_FIELDS, LINK_TYPES } from "./constants.js";
@@ -124,34 +125,30 @@ export type Outcome<T> =
       extra?: Record<string, unknown>;
     };
 
-export interface StudentProfileRow {
-  grade: string | null;
-  semester: number | null;
-  career: string | null;
-  department: string | null;
-  universities: string[];
-}
+export type StudentProfileRow = Pick<
+  Tables<"student_profiles">,
+  "grade" | "semester" | "career" | "department" | "universities"
+>;
 
-export interface ReportRow {
-  id: string;
-  session_id: string;
+export type ReportRow = Pick<
+  Tables<"selfeval_reports">,
+  "id" | "session_id" | "revision" | "score" | "created_at"
+> & {
   report_type: ReportType;
-  revision: number;
   sections: unknown;
   char_count: unknown;
-  score: number | null;
   mandatory_fixes: unknown;
-  created_at: string;
-}
+};
 
-export interface SessionActivityRow {
-  activity_record_id: string;
+export type SessionActivityRow = Pick<
+  Tables<"selfeval_session_activities">,
+  "activity_record_id" | "fit_score"
+> & {
   role: "core" | "support";
-  fit_score: number | null;
   fit_reasons: unknown;
   analysis: unknown;
   analysis_source: "model" | "student" | null;
-}
+};
 
 /** 목록용. 큰 jsonb(growth_snapshot, career, school_prompt 등)를 읽지 않는다. */
 export type SessionListRow = Pick<
@@ -169,35 +166,37 @@ export type SessionListRow = Pick<
   | "completed_at"
 >;
 
-export interface SessionRow {
-  id: string;
-  profile_id: string;
+export type SessionRow = Pick<
+  Tables<"selfeval_sessions">,
+  | "id"
+  | "profile_id"
+  | "academic_year"
+  | "subject"
+  | "activity_name"
+  | "school_prompt"
+  | "teacher_note"
+  | "target_chars"
+  | "growth_report_id"
+  | "growth_applied"
+  | "plan_item_id"
+  | "regenerate_count"
+  | "ledger_id"
+  | "ledger_reversed_at"
+  | "last_activity_at"
+  | "completed_at"
+  | "created_at"
+> & {
   status: "draft" | "in_progress" | "completed" | "archived";
   current_step: 0 | 1 | 2 | 3 | 4 | 5 | 6;
-  academic_year: number | null;
   grade_label: "고1" | "고2" | "고3" | null;
   semester: 1 | 2 | null;
   area: "subject" | "autonomy" | "club" | "career" | null;
-  subject: string | null;
-  activity_name: string | null;
-  school_prompt: string | null;
-  teacher_note: string | null;
-  target_chars: number | null;
   target_chars_mode: "with_space" | "without_space";
   career: CareerInfo | Record<string, never>;
-  growth_report_id: string | null;
-  growth_applied: boolean;
   growth_snapshot: GrowthSnapshot | null;
-  plan_item_id: string | null;
   reply_pending: ReplyPending | null;
-  regenerate_count: number;
   step_state: unknown;
-  ledger_id: string | null;
-  ledger_reversed_at: string | null;
-  last_activity_at: string;
-  completed_at: string | null;
-  created_at: string;
-}
+};
 
 export interface StoredReport {
   sessionId: string;

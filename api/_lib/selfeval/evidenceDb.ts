@@ -2,6 +2,7 @@
 // activity_records 의 새 컬럼, 기록 연결, 수기 메모를 읽는다. service_role 로 읽으므로 모든 쿼리에
 // 세션 또는 profile_id 조건을 건다. 단위 테스트는 두지 않는다(db.ts 와 같은 약속).
 
+import type { Tables } from "../../../src/types/database.types.js";
 import { must, mustRead } from "../db/must.js";
 import type { Db } from "../growth/intake/collectDb.js";
 import type { LinkInfo, MemoRow, RecordExtras } from "./evidenceSources.js";
@@ -13,35 +14,32 @@ export interface EvidenceRows {
   memos: MemoRow[];
 }
 
-interface ExtraDbRow {
-  id: string;
+type ExtraDbRow = Pick<
+  Tables<"activity_records">,
+  "id" | "entry_kind" | "summary" | "reflection"
+> & {
   record_status: RecordStatus | null;
-  entry_kind: string | null;
-  summary: string | null;
-  reflection: string | null;
-}
+};
 
-interface LinkDbRow {
-  from_record_id: string;
-  to_record_id: string;
-  link_type: string;
+type LinkDbRow = Pick<
+  Tables<"selfeval_record_links">,
+  | "from_record_id"
+  | "to_record_id"
+  | "link_type"
+  | "confirmed"
+  | "deleted"
+  | "note"
+  | "quote_from"
+  | "quote_to"
+> & {
   strength: "explicit" | "implicit";
   source: "model" | "student";
-  confirmed: boolean;
-  deleted: boolean;
-  note: string | null;
-  quote_from: string | null;
-  quote_to: string | null;
-}
+};
 
-interface MemoDbRow {
-  id: string;
-  written_at: string | null;
-  text: string;
-  confirmed: boolean;
-  included: boolean;
-  belongs_to: string | null;
-}
+type MemoDbRow = Pick<
+  Tables<"selfeval_manual_logs">,
+  "id" | "written_at" | "text" | "confirmed" | "included" | "belongs_to"
+>;
 
 /** 학생이 확인했고 포함으로 둔 이 세션의 수기 메모. 화면이 문장 근거로 고르게 한다. */
 export async function loadIncludedMemos(

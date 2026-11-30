@@ -4,21 +4,20 @@
 // 단계 예산보다 오래된 선점은 중단된 요청으로 보고 다시 잡을 수 있다. 끝내면 claimed_at 을 비운다.
 
 import { reportPayloadSchema } from "../../../../shared/selfeval/report.js";
+import type { Tables } from "../../../../src/types/database.types.js";
 import { must } from "../../db/must.js";
 import type { Db } from "../../growth/intake/collectDb.js";
 import { STEP_BUDGET_MS, type StoredReport } from "../types.js";
 import type { ReportStore } from "./run.js";
 
-interface ViewRow {
-  session_id: string;
-  final_revision: number;
+type ViewRow = Pick<
+  Tables<"selfeval_report_views">,
+  "session_id" | "final_revision" | "attempts" | "built_at" | "claimed_at"
+> & {
   payload: unknown;
   tag_map: unknown;
   status: "ready" | "failed";
-  attempts: number;
-  built_at: string;
-  claimed_at: string | null;
-}
+};
 
 const PG_UNIQUE_VIOLATION = "23505";
 const COLUMNS =
