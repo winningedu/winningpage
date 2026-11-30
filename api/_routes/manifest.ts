@@ -92,7 +92,6 @@ export const routes: Record<string, RouteLoader> = {
   "inquiry/reports": () => import("./inquiry/reports.js"),
   "inquiry/session": () => import("./inquiry/session.js"),
   "inquiry/submission": () => import("./inquiry/submission.js"),
-  "lookup-child": () => import("./lookup-child.js"),
   "mentor-apply": () => import("./mentor-apply.js"),
   "mentor-apply-upload-url": () => import("./mentor-apply-upload-url.js"),
   "nice-identity-callback": () => import("./nice-identity-callback.js"),
