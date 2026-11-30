@@ -14,6 +14,8 @@ import { graduates } from "./graduates.js";
 import { groupsDelete } from "./groups/delete.js";
 import { groups } from "./groups.js";
 import { me } from "./me.js";
+import { schoolYearRolloverPreview } from "./school-year/rollover/preview.js";
+import { schoolYearRollover } from "./school-year/rollover.js";
 
 export const consoleApp = consoleFactory
   .createApp()
@@ -28,4 +30,6 @@ export const consoleApp = consoleFactory
   .route("/graduates", graduates)
   .route("/groups", groups)
   .route("/groups/delete", groupsDelete)
-  .route("/me", me);
+  .route("/me", me)
+  .route("/school-year/rollover", schoolYearRollover)
+  .route("/school-year/rollover/preview", schoolYearRolloverPreview);

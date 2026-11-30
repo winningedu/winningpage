@@ -28,10 +28,6 @@ export const routes: Record<string, RouteLoader> = {
   "console/proxy/start": () => import("./console/proxy/start.js"),
   "console/proxy/tenants": () => import("./console/proxy/tenants.js"),
   "console/school-year": () => import("./console/school-year.js"),
-  "console/school-year/rollover": () =>
-    import("./console/school-year/rollover.js"),
-  "console/school-year/rollover/preview": () =>
-    import("./console/school-year/rollover/preview.js"),
   "console/service-status": () => import("./console/service-status.js"),
   "console/students": () => import("./console/students.js"),
   "console/students/detail": () => import("./console/students/detail.js"),

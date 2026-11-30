@@ -510,7 +510,6 @@ describe("ImportSetupPage 미리보기 형식 오류", () => {
     await previewIt({
       "POST /api/console/school-year/rollover": {
         body: {
-          ok: true,
           mode: "rollover",
           graduated: 150,
           promoted: 300,
@@ -518,6 +517,7 @@ describe("ImportSetupPage 미리보기 형식 오류", () => {
           assigned: 297,
           pendingStored: 0,
           pendingSkipped: 2,
+          pendingDeleted: 0,
         },
       },
     });
@@ -544,7 +544,6 @@ describe("ImportSetupPage 미리보기 형식 오류", () => {
       {
         "POST /api/console/school-year/rollover": {
           body: {
-            ok: true,
             mode: "rollover",
             graduated: 150,
             promoted: 300,
@@ -552,6 +551,7 @@ describe("ImportSetupPage 미리보기 형식 오류", () => {
             assigned: 297,
             pendingStored: 0,
             pendingSkipped: 0,
+            pendingDeleted: 0,
           },
         },
       },
@@ -581,7 +581,6 @@ describe("ImportSetupPage 미리보기 형식 오류", () => {
       {
         "POST /api/console/school-year/rollover": {
           body: {
-            ok: true,
             mode: "rollover",
             graduated: 1,
             promoted: 1,
@@ -589,6 +588,7 @@ describe("ImportSetupPage 미리보기 형식 오류", () => {
             assigned: 1,
             pendingStored: 0,
             pendingSkipped: 0,
+            pendingDeleted: 0,
           },
         },
       },
@@ -663,7 +663,6 @@ describe("ImportSetupPage 미리보기 학원", () => {
       {
         "POST /api/console/school-year/rollover": {
           body: {
-            ok: true,
             graduated: 0,
             promoted: 1,
             skipped: 0,
@@ -714,7 +713,8 @@ function holdPreview() {
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const res = await original(input, init);
-      if (String(input).endsWith("rollover/preview")) await gate;
+      const url = input instanceof Request ? input.url : String(input);
+      if (url.endsWith("rollover/preview")) await gate;
       return res;
     }),
   );
@@ -779,12 +779,11 @@ describe("ImportSetupPage 미리보기 중 입력", () => {
 describe("ImportSetupPage 미리보기 실패", () => {
   it("서버가 거절하면 서버 문구를 토스트로 보이고 표를 그리지 않는다", async () => {
     await previewIt({
-      "POST /api/console/school-year/rollover/preview": {
-        status: 400,
-        body: {
-          error: { code: "BAD_REQUEST", message: "입력 값을 확인해 주세요." },
-        },
-      },
+      "POST /api/console/school-year/rollover/preview": problem(
+        400,
+        "BAD_REQUEST",
+        "입력 값을 확인해 주세요.",
+      ),
     });
 
     expect(await screen.findByText("입력 값을 확인해 주세요.")).toBeTruthy();
@@ -824,7 +823,6 @@ describe("ImportSetupPage W11a 적용 확인", () => {
     const calls = await previewIt({
       "POST /api/console/school-year/rollover": {
         body: {
-          ok: true,
           mode: "rollover",
           graduated: 150,
           promoted: 300,
@@ -832,6 +830,7 @@ describe("ImportSetupPage W11a 적용 확인", () => {
           assigned: 297,
           pendingStored: 4,
           pendingSkipped: 1,
+          pendingDeleted: 0,
         },
       },
     });
@@ -872,7 +871,6 @@ describe("ImportSetupPage W11a 적용 확인", () => {
     await previewIt({
       "POST /api/console/school-year/rollover": {
         body: {
-          ok: true,
           mode: "rollover",
           graduated: 0,
           promoted: 0,
@@ -880,6 +878,7 @@ describe("ImportSetupPage W11a 적용 확인", () => {
           assigned: 0,
           pendingStored: 0,
           pendingSkipped: 0,
+          pendingDeleted: 0,
         },
       },
     });
@@ -897,12 +896,11 @@ describe("ImportSetupPage W11a 적용 확인", () => {
 
   it("적용이 실패하면 창을 열어 둔 채 서버 문구를 토스트로 보인다", async () => {
     await previewIt({
-      "POST /api/console/school-year/rollover": {
-        status: 409,
-        body: {
-          error: { code: "NUMBER_TAKEN", message: "이미 사용 중인 번호예요." },
-        },
-      },
+      "POST /api/console/school-year/rollover": problem(
+        409,
+        "NUMBER_TAKEN",
+        "이미 사용 중인 번호예요.",
+      ),
     });
 
     fireEvent.click(await screen.findByRole("button", { name: "적용" }));
@@ -982,12 +980,12 @@ describe("ImportSetupPage 학기 중 적용", () => {
     const calls = await midyearPreview({
       "POST /api/console/school-year/rollover": {
         body: {
-          ok: true,
           mode: "midyear",
           updated: 2,
           skipped: 0,
           pendingStored: 1,
           pendingSkipped: 0,
+          pendingDeleted: 0,
         },
       },
     });

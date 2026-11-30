@@ -38,7 +38,7 @@
       "destination": "/api/app"
     },
     {
-      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:classes|classes/capacity|classes/delete|enrollment-requests|enrollment-requests/count|enrollment-requests/decide|enrollment/export|enrollment/summary|graduates|groups|groups/delete|me)/?)",
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:classes|classes/capacity|classes/delete|enrollment-requests|enrollment-requests/count|enrollment-requests/decide|enrollment/export|enrollment/summary|graduates|groups|groups/delete|me|school-year/rollover|school-year/rollover/preview)/?)",
       "destination": "/api/app"
     },
     {
