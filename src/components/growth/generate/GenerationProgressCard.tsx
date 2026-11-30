@@ -1,7 +1,7 @@
 import { Check, Loader2 } from "lucide-react";
 import { CARD, CARD_TITLE } from "../start/cardStyles";
+import type { GenerationState } from "../types";
 import { completedCount, type StepBadge, stepBadge } from "./generateView";
-import type { GenerationState } from "./generationEngine";
 import { STEP_COUNT, STEP_LABELS } from "./stepLabels";
 
 const BADGE_STYLE: Record<StepBadge, string> = {

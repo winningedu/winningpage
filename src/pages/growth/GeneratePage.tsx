@@ -13,13 +13,13 @@ import {
 } from "@/components/growth/generate/GenerationSideCards";
 import {
   describeGeneration,
-  type GenerationAction,
   PRICING_PATH,
   tenantBlockOf,
 } from "@/components/growth/generate/generateView";
 import { STEP_COUNT } from "@/components/growth/generate/stepLabels";
 import { useReportGeneration } from "@/components/growth/generate/useReportGeneration";
 import { GROWTH_PATHS } from "@/components/growth/growthPaths";
+import type { GenerationAction } from "@/components/growth/types";
 import ServiceBlockedNotice from "@/components/service/ServiceBlockedNotice";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";

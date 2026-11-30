@@ -20,6 +20,27 @@ import type {
 } from "./deriveGrowthSteps";
 import { GROWTH_PATHS } from "./growthPaths";
 
+interface StepGroupProps {
+  headingId: string;
+  title: string;
+  entries: StepEntry[];
+  onNavigate: () => void;
+}
+
+interface StepEntry {
+  step: GrowthStep;
+  number: number;
+}
+
+interface GrowthSidebarProps {
+  /** 로그인 학생 이름. 없으면 이름 줄을 그리지 않는다. */
+  studentName?: string | null;
+  /** 학년 라벨(고1 등). 없으면 학년 줄을 그리지 않는다. */
+  gradeLabel?: string | null;
+  /** deriveGrowthSteps 결과. */
+  steps: GrowthStep[];
+}
+
 // 성장설계 앱 좌측 고정 사이드바. 상단 학생 표시, 메뉴 2항목, 진행단계 4스텝과 설계결과 2스텝으로 구성한다.
 // 수행평가 사이드바(PerformanceSidebar.tsx)와 같은 구조와 토큰을 쓴다(같은 AppShellSidebar 위).
 //
@@ -90,19 +111,7 @@ function CheckIcon() {
 // 배열 위치가 아니라 단계 키로 나눠 단계 추가나 순서 변경에 흔들리지 않게 한다.
 const RESULT_STEP_KEYS: readonly GrowthStepKey[] = ["report", "plan"];
 
-type StepEntry = { step: GrowthStep; number: number };
-
-function StepGroup({
-  headingId,
-  title,
-  entries,
-  onNavigate,
-}: {
-  headingId: string;
-  title: string;
-  entries: StepEntry[];
-  onNavigate: () => void;
-}) {
+function StepGroup({ headingId, title, entries, onNavigate }: StepGroupProps) {
   return (
     <SidebarGroup role="region" aria-labelledby={headingId} className="px-4">
       <SidebarGroupLabel
@@ -166,15 +175,6 @@ function StepGroup({
     </SidebarGroup>
   );
 }
-
-type GrowthSidebarProps = {
-  /** 로그인 학생 이름. 없으면 이름 줄을 그리지 않는다. */
-  studentName?: string | null;
-  /** 학년 라벨(고1 등). 없으면 학년 줄을 그리지 않는다. */
-  gradeLabel?: string | null;
-  /** deriveGrowthSteps 결과. */
-  steps: GrowthStep[];
-};
 
 export default function GrowthSidebar({
   studentName = null,

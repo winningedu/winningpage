@@ -13,7 +13,8 @@ import {
   collectUploadUrl,
   type HighGrade,
 } from "@/lib/growth/api";
-import { supabase } from "@/lib/supabase";
+import type { UploadOutcome } from "../types";
+import { uploadToSignedUrl } from "./signedUpload";
 import {
   ACCEPT_ATTRIBUTE,
   IDLE,
@@ -21,31 +22,45 @@ import {
   LIMIT_MESSAGE,
   runUpload,
   type UploadDeps,
-  type UploadOutcome,
   type UploadState,
   uploadReducer,
   validateUploadFile,
 } from "./uploadFlow";
 
+interface PhaseActionsProps {
+  state: UploadState;
+  canSubmit: boolean;
+  onCancel: () => void;
+  onSubmit: () => void;
+  onClose: () => void;
+  onRetry: () => void;
+  onAnother: () => void;
+}
+
+interface UploadDialogProps {
+  target: UploadTarget;
+  deps?: UploadDeps;
+  onClose: () => void;
+  /** 업로드가 끝난 뒤(성공, 실패 모두) 부른다. 호출자가 summary 를 다시 부른다. */
+  onSettled: (outcome: UploadOutcome) => void;
+  onBusyChange: (busy: boolean) => void;
+}
+
+export interface UploadTarget {
+  title: string;
+  gradeLabel: HighGrade;
+  semester: 1 | 2;
+  uploadsLeft: number | null;
+}
+
 const realUploadDeps: UploadDeps = {
   requestUploadUrl: collectUploadUrl,
-  // contentType 을 안 주면 Storage 가 text/plain 을 붙여 버킷 MIME 제한에 걸린다(guideUpload.ts 선례).
-  uploadToStorage: (bucket, path, token, file) =>
-    supabase.storage
-      .from(bucket)
-      .uploadToSignedUrl(path, token, file, { contentType: file.type }),
+  uploadToStorage: uploadToSignedUrl,
   extract: collectExtract,
 };
 
 const CONSENT_TEXT =
   "올린 자료를 열람하고 주제, 개념, 결과, 한계만 뽑아 분석에 쓰는 것에 동의해요. 원문은 보관하지 않아요.";
-
-export type UploadTarget = {
-  title: string;
-  gradeLabel: HighGrade;
-  semester: 1 | 2;
-  uploadsLeft: number | null;
-};
 
 /** 파일 추가 모달(시안 646:2436). 한 번에 한 파일을 올리고 추출까지 이어서 한다. */
 export function UploadDialog({
@@ -54,14 +69,7 @@ export function UploadDialog({
   onClose,
   onSettled,
   onBusyChange,
-}: {
-  target: UploadTarget;
-  deps?: UploadDeps;
-  onClose: () => void;
-  /** 업로드가 끝난 뒤(성공, 실패 모두) 부른다. 호출자가 summary 를 다시 부른다. */
-  onSettled: (outcome: UploadOutcome) => void;
-  onBusyChange: (busy: boolean) => void;
-}) {
+}: UploadDialogProps) {
   const [state, dispatch] = useReducer(uploadReducer, IDLE);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -230,15 +238,7 @@ function PhaseActions({
   onClose,
   onRetry,
   onAnother,
-}: {
-  state: UploadState;
-  canSubmit: boolean;
-  onCancel: () => void;
-  onSubmit: () => void;
-  onClose: () => void;
-  onRetry: () => void;
-  onAnother: () => void;
-}) {
+}: PhaseActionsProps) {
   switch (state.phase) {
     case "idle":
       return (

@@ -29,7 +29,6 @@ import {
   UploadDialog,
   type UploadTarget,
 } from "@/components/growth/collect/UploadDialog";
-import type { UploadOutcome } from "@/components/growth/collect/uploadFlow";
 import { useCollectSummary } from "@/components/growth/collect/useCollectSummary";
 import {
   useGrowthScreenStep,
@@ -37,6 +36,7 @@ import {
 } from "@/components/growth/GrowthShellContext";
 import { GROWTH_PATHS } from "@/components/growth/growthPaths";
 import { pickProfileValues } from "@/components/growth/start/startLogic";
+import type { UploadOutcome } from "@/components/growth/types";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -46,7 +46,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useSession } from "@/context/SessionContext";
 import {
   collectCommit,
   collectExtract,
@@ -70,7 +69,6 @@ const BLOCK_TEXT: Partial<Record<string, string>> = {
 export default function CollectPage() {
   useGrowthScreenStep(3);
   const navigate = useNavigate();
-  const { userId } = useSession();
   const { bootstrap, openReport, isBootstrapLoading, refetchBootstrap } =
     useGrowthShell();
 
@@ -282,7 +280,6 @@ export default function CollectPage() {
               }
             />
             <ManualActivityCard
-              userId={userId}
               manualActivities={manualActivities}
               onChanged={() => void refresh()}
               sectionRef={manualRef}

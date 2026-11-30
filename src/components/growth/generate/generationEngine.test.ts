@@ -5,10 +5,8 @@ import type {
   ReportsList,
   StepProgress,
 } from "@/lib/growth/api";
-import {
-  createGenerationEngine,
-  type GenerationState,
-} from "./generationEngine";
+import type { GenerationState } from "../types";
+import { createGenerationEngine } from "./generationEngine";
 
 const REPORT_ID = "r1";
 

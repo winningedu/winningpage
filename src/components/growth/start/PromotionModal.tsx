@@ -4,6 +4,11 @@ import { useSession } from "@/context/SessionContext";
 import { useToast } from "@/context/ToastContext";
 import { promoteGrade } from "@/lib/student-profile/api";
 
+interface PromotionModalProps {
+  next: { grade: 2 | 3; semester: 1 };
+  onPromoted: () => Promise<void>;
+}
+
 const DISMISS_KEY = "growth-promotion-dismissed";
 
 function readDismissed(): boolean {
@@ -21,11 +26,6 @@ function writeDismissed() {
     // 저장소를 못 쓰면 이번 화면에서만 닫힌다.
   }
 }
-
-type PromotionModalProps = {
-  next: { grade: 2 | 3; semester: 1 };
-  onPromoted: () => Promise<void>;
-};
 
 /** 새 학년도 첫 진입 모달. 세션당 한 번만 연다(닫으면 sessionStorage 에 기록). */
 export default function PromotionModal({

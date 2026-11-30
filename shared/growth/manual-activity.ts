@@ -1,0 +1,29 @@
+// 성장설계 활동 직접 입력 계약(명세 No.41). POST /api/growth/manual-activity 로 한 행을 넣고,
+// DELETE /api/growth/manual-activity 로 본인이 넣은 직접 입력 행을 지운다.
+// 글자 수 한도는 화면 검사(src/components/growth/collect/manualActivity.ts)와 같다. 정본은 이 스키마다.
+
+import { z } from "zod";
+
+export const MANUAL_SHORT_MAX = 100;
+export const MANUAL_LONG_MAX = 1000;
+
+const required = (max: number) => z.string().trim().min(1).max(max);
+const optional = z.string().max(MANUAL_LONG_MAX).nullable();
+
+export const manualActivityBody = z.object({
+  gradeLabel: z.enum(["고1", "고2", "고3"]),
+  semester: z.union([z.literal(1), z.literal(2)]),
+  /** 과목 또는 영역 입력. 서버가 교과, 자율, 동아리, 진로 네 값으로 나눠 넣는다. */
+  subjectGroup: required(MANUAL_SHORT_MAX),
+  topic: required(MANUAL_SHORT_MAX),
+  concept: optional,
+  method: optional,
+  result: optional,
+  limitation: optional,
+});
+
+export const manualActivityResponse = z.object({ id: z.guid() });
+
+export const manualActivityDeleteBody = z.object({ id: z.guid() });
+
+export const manualActivityDeleteResponse = z.object({});

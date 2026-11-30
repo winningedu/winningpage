@@ -149,12 +149,7 @@ describe("업로드 실행 흐름", () => {
       semester: 2,
       consent: true,
     });
-    expect(deps.uploadToStorage).toHaveBeenCalledWith(
-      "b",
-      "p",
-      "t",
-      request.file,
-    );
+    expect(deps.uploadToStorage).toHaveBeenCalledWith("s", request.file);
     expect(deps.extract).toHaveBeenCalledWith("up1");
     expect(events).toEqual([
       { type: "start" },

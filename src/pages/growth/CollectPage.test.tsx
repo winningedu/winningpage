@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -18,9 +19,6 @@ vi.mock("@/lib/growth/api", () => ({
 }));
 vi.mock("@/lib/supabase", () => ({ supabase: { from: vi.fn(), storage: {} } }));
 vi.mock("react-router", () => ({ useNavigate: () => mocks.navigate }));
-vi.mock("@/context/SessionContext", () => ({
-  useSession: () => ({ userId: "u1" }),
-}));
 vi.mock("@/components/goal/GoalPageHeader", () => ({
   default: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
@@ -30,6 +28,14 @@ vi.mock("@/components/growth/GrowthShellContext", () => ({
 }));
 
 import CollectPage from "./CollectPage";
+
+function renderPage() {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <CollectPage />
+    </QueryClientProvider>,
+  );
+}
 
 const sourceCounts = (total: number) => ({
   performance: total,
@@ -103,7 +109,7 @@ beforeEach(() => {
 describe("CollectPage", () => {
   test("열린 회차가 없으면 학생 조사로 가는 버튼만 보인다", () => {
     mocks.shell = { ...mocks.shell, openReport: null };
-    render(<CollectPage />);
+    renderPage();
     fireEvent.click(screen.getByRole("button", { name: "학생 조사로 가기" }));
     expect(mocks.navigate).toHaveBeenCalledWith("/app/growth/survey");
     expect(mocks.collectSummary).not.toHaveBeenCalled();
@@ -111,7 +117,7 @@ describe("CollectPage", () => {
 
   test("프로필 학년으로 트랙을 고르고 서버 범위 설명과 집계를 보여 준다", async () => {
     ready();
-    render(<CollectPage />);
+    renderPage();
     expect(
       await screen.findByText(
         "고2를 골랐어요. 1학년 전체와 2학년 현재까지가 분석 범위예요.",
@@ -128,7 +134,7 @@ describe("CollectPage", () => {
 
   test("성적 칸은 서버 평균을 채우고 범위 밖 값은 오류를 보인다", async () => {
     ready();
-    render(<CollectPage />);
+    renderPage();
     const input = (await screen.findByLabelText(
       "1학년 1학기",
     )) as HTMLInputElement;
@@ -157,7 +163,7 @@ describe("CollectPage", () => {
         },
       ],
     });
-    render(<CollectPage />);
+    renderPage();
     await screen.findByText("저장된 활동");
     expect(
       (
@@ -190,7 +196,7 @@ describe("CollectPage", () => {
       code: "UPLOAD_OBJECT_MISSING",
       message: "없음",
     });
-    render(<CollectPage />);
+    renderPage();
     const button = await screen.findByRole("button", {
       name: "stuck.pdf 다시 처리",
     });
@@ -206,7 +212,7 @@ describe("CollectPage", () => {
 
   test("1학년 자료가 충분하면 1학년 자료 없이 진행 버튼이 없다", async () => {
     ready({ firstYear: { count: 9, level: "enough", label: "있음" } });
-    render(<CollectPage />);
+    renderPage();
     await screen.findByText("저장된 활동");
     expect(
       screen.queryByRole("button", { name: "1학년 자료 없이 진행" }),
@@ -219,7 +225,7 @@ describe("CollectPage", () => {
       kind: "ok",
       data: { ok: true, reportId: "r1", summary: summary(), committed: true },
     });
-    render(<CollectPage />);
+    renderPage();
     await screen.findByText("저장된 활동");
     fireEvent.click(
       screen.getByRole("button", { name: "1학년 자료 없이 진행" }),
@@ -239,7 +245,7 @@ describe("CollectPage", () => {
       kind: "ok",
       data: { ok: true, reportId: "r1", summary: summary(), committed: true },
     });
-    render(<CollectPage />);
+    renderPage();
     await screen.findByText("저장된 활동");
     fireEvent.click(screen.getByRole("button", { name: "리포트 만들기" }));
     await waitFor(() =>
@@ -261,7 +267,7 @@ describe("CollectPage", () => {
       code: "REPORT_LOCKED",
       message: "잠김",
     });
-    render(<CollectPage />);
+    renderPage();
     await screen.findByText("저장된 활동");
     fireEvent.click(screen.getByRole("button", { name: "리포트 만들기" }));
     fireEvent.click(
