@@ -1,7 +1,8 @@
 // GET /api/console/enrollment-requests/count 계약 검증. W13 배지는 범위 안의 열린 신청 수다.
 
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { countResponseSchema } from "../../../../shared/console/enrollment-requests/count.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 
 type Row = Record<string, unknown>;
 
@@ -13,6 +14,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
     auth: {
@@ -55,30 +57,13 @@ vi.mock("../../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
-import handler from "./count.js";
+import { app } from "../../app.js";
 
-async function get(): Promise<{ status: number; body: unknown }> {
-  const captured = { status: 0, body: undefined as unknown };
-  const res = {
-    setHeader: () => {},
-    status(code: number) {
-      captured.status = code;
-      return res;
-    },
-    json(payload: unknown) {
-      captured.body = payload;
-      return res;
-    },
-  } as unknown as VercelResponse;
-  await handler(
-    {
-      method: "GET",
-      headers: { authorization: "Bearer token" },
-    } as unknown as VercelRequest,
-    res,
+const get = () =>
+  callRoute(
+    { app, path: "/api/console/enrollment-requests/count" },
+    { method: "GET" },
   );
-  return captured;
-}
 
 const BASE_ACTOR = {
   tenant_id: "tenant-1",
@@ -103,17 +88,27 @@ beforeEach(() => {
 describe("GET /api/console/enrollment-requests/count", () => {
   test("homeroom counts only pending requests into own classes", async () => {
     state.actor = { ...BASE_ACTOR, kind: "homeroom", class_ids: ["class-A"] };
-    expect(await get()).toEqual({ status: 200, body: { count: 2 } });
+    const r = await get();
+    expect(r).toMatchObject({ status: 200, body: { count: 2 } });
+    expect(r.headers["cache-control"]).toBe("no-store");
+  });
+
+  test("the success body parses with the response schema and carries no ok field", async () => {
+    state.actor = { ...BASE_ACTOR, kind: "school_admin", class_ids: [] };
+    const r = await get();
+    expect(countResponseSchema.parse(r.body)).toEqual({ count: 4 });
+    expect(r.body).toEqual({ count: 4 });
   });
 
   test("school admin counts every pending request in the tenant and nothing from other tenants", async () => {
     state.actor = { ...BASE_ACTOR, kind: "school_admin", class_ids: [] };
-    expect(await get()).toEqual({ status: 200, body: { count: 4 } });
+    expect(await get()).toMatchObject({ status: 200, body: { count: 4 } });
   });
 
   test("a failed count is a 500, and a read of the badge writes no audit row", async () => {
     state.actor = { ...BASE_ACTOR, kind: "school_admin", class_ids: [] };
     state.countError = { message: "boom" };
+    vi.spyOn(console, "error").mockImplementation(() => {});
     expect((await get()).status).toBe(500);
     expect(state.inserts).toEqual([]);
   });

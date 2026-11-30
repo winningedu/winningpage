@@ -1,8 +1,9 @@
 // GET /api/console/groups 계약 검증(W11 그룹 관리 목록). 재학생 수는 fn_group_soft_delete 와 같은 규칙으로 센다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { groupsResponseSchema } from "../../../shared/console/groups.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -13,13 +14,15 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./groups.js";
+import { app } from "../app.js";
 
-const get = () => callHandler(handler, undefined, "GET");
+const route = { app, path: "/api/console/groups" };
+const get = () => callRoute(route, { method: "GET" });
 
 const enrollment = (
   classId: string | null,
@@ -101,6 +104,8 @@ describe("GET /api/console/groups", () => {
     const r = await get();
 
     expect(r.status).toBe(200);
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(groupsResponseSchema.safeParse(r.body).success).toBe(true);
     expect(r.body).toEqual({
       groups: [
         { id: "g-a", name: "A레벨", studentCount: 3 },

@@ -4,24 +4,50 @@
 import { consoleFactory } from "../../_lib/hono/factory.js";
 import { assignPool } from "./assign-pool.js";
 import { changePassword } from "./change-password.js";
+import { classesCapacity } from "./classes/capacity.js";
+import { classesDelete } from "./classes/delete.js";
+import { classes } from "./classes.js";
+import { enrollmentExport } from "./enrollment/export.js";
+import { enrollmentSummary } from "./enrollment/summary.js";
+import { enrollmentRequestsCount } from "./enrollment-requests/count.js";
+import { enrollmentRequestsDecide } from "./enrollment-requests/decide.js";
+import { enrollmentRequests } from "./enrollment-requests.js";
 import { firstPassword } from "./first-password.js";
+import { graduates } from "./graduates.js";
+import { groupsDelete } from "./groups/delete.js";
+import { groups } from "./groups.js";
 import { me } from "./me.js";
 import { orgInfoConfirm } from "./org-info/confirm.js";
 import { orgInfo } from "./org-info.js";
 import { proxyEnd } from "./proxy/end.js";
 import { proxyStart } from "./proxy/start.js";
 import { proxyTenants } from "./proxy/tenants.js";
+import { schoolYearRolloverPreview } from "./school-year/rollover/preview.js";
+import { schoolYearRollover } from "./school-year/rollover.js";
 import { schoolYearStatus } from "./school-year.js";
 
 export const consoleApp = consoleFactory
   .createApp()
   .route("/assign-pool", assignPool)
   .route("/change-password", changePassword)
+  .route("/classes", classes)
+  .route("/classes/capacity", classesCapacity)
+  .route("/classes/delete", classesDelete)
+  .route("/enrollment-requests", enrollmentRequests)
+  .route("/enrollment-requests/count", enrollmentRequestsCount)
+  .route("/enrollment-requests/decide", enrollmentRequestsDecide)
+  .route("/enrollment/export", enrollmentExport)
+  .route("/enrollment/summary", enrollmentSummary)
   .route("/first-password", firstPassword)
+  .route("/graduates", graduates)
+  .route("/groups", groups)
+  .route("/groups/delete", groupsDelete)
   .route("/me", me)
   .route("/org-info", orgInfo)
   .route("/org-info/confirm", orgInfoConfirm)
   .route("/proxy/end", proxyEnd)
   .route("/proxy/start", proxyStart)
   .route("/proxy/tenants", proxyTenants)
-  .route("/school-year", schoolYearStatus);
+  .route("/school-year", schoolYearStatus)
+  .route("/school-year/rollover", schoolYearRollover)
+  .route("/school-year/rollover/preview", schoolYearRolloverPreview);

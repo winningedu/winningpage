@@ -1,8 +1,9 @@
 // PATCH /api/console/classes/capacity 계약 검증(W7 정원 입력, 사 #150). 학교 관리자 전용, 값은 절대값이라 다시 보내도 같다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { capacityResponseSchema } from "../../../../shared/console/classes/capacity.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -13,13 +14,15 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./capacity.js";
+import { app } from "../../app.js";
 
-const patch = (body: unknown) => callHandler(handler, body, "PATCH");
+const route = { app, path: "/api/console/classes/capacity" };
+const patch = (body: unknown) => callRoute(route, { method: "PATCH", body });
 
 const CLASSES = [
   { id: "c-1", tenant_id: "tenant-1", school_year: 2026, capacity: 30 },
@@ -47,7 +50,10 @@ describe("PATCH /api/console/classes/capacity", () => {
       ],
     });
 
-    expect(res).toMatchObject({ status: 200, body: { ok: true, updated: 2 } });
+    expect(res).toMatchObject({ status: 200, body: { updated: 2 } });
+    expect(res.body).toEqual({ updated: 2 });
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(capacityResponseSchema.parse(res.body)).toEqual({ updated: 2 });
     expect(capacityUpdates()).toEqual([
       {
         table: "classes",
@@ -112,7 +118,7 @@ describe("PATCH /api/console/classes/capacity", () => {
   test("replaying the same values writes nothing and logs nothing", async () => {
     const res = await patch({ items: [{ classId: "c-1", capacity: 30 }] });
 
-    expect(res).toMatchObject({ status: 200, body: { ok: true, updated: 0 } });
+    expect(res).toMatchObject({ status: 200, body: { updated: 0 } });
     expect(capacityUpdates()).toEqual([]);
     expect(kit.state.inserts).toEqual([]);
   });
@@ -125,7 +131,10 @@ describe("PATCH /api/console/classes/capacity", () => {
           { classId, capacity: 10 },
         ],
       });
-      expect(res.status).toBe(404);
+      expect(res).toMatchObject({
+        status: 404,
+        body: { code: "NOT_FOUND", detail: "대상을 찾을 수 없습니다." },
+      });
     }
     expect(capacityUpdates()).toEqual([]);
   });
@@ -146,7 +155,10 @@ describe("PATCH /api/console/classes/capacity", () => {
       {},
     ];
     for (const body of bad) {
-      expect((await patch(body)).status).toBe(400);
+      expect(await patch(body)).toMatchObject({
+        status: 400,
+        body: { code: "VALIDATION_FAILED" },
+      });
     }
     expect(capacityUpdates()).toEqual([]);
   });

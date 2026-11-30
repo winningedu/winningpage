@@ -10,9 +10,6 @@ export const routes: Record<string, RouteLoader> = {
   "complete-refund": () => import("./complete-refund.js"),
   "confirm-payment": () => import("./confirm-payment.js"),
   "console/admission-coaching": () => import("./console/admission-coaching.js"),
-  "console/classes": () => import("./console/classes.js"),
-  "console/classes/capacity": () => import("./console/classes/capacity.js"),
-  "console/classes/delete": () => import("./console/classes/delete.js"),
   "console/coaching": () => import("./console/coaching.js"),
   "console/coaching/print-log": () => import("./console/coaching/print-log.js"),
   "console/coaching/report": () => import("./console/coaching/report.js"),
@@ -20,23 +17,8 @@ export const routes: Record<string, RouteLoader> = {
   "console/coaching/students": () => import("./console/coaching/students.js"),
   "console/counsel-status": () => import("./console/counsel-status.js"),
   "console/dashboard": () => import("./console/dashboard.js"),
-  "console/enrollment-requests": () =>
-    import("./console/enrollment-requests.js"),
-  "console/enrollment-requests/count": () =>
-    import("./console/enrollment-requests/count.js"),
-  "console/enrollment-requests/decide": () =>
-    import("./console/enrollment-requests/decide.js"),
-  "console/enrollment/export": () => import("./console/enrollment/export.js"),
-  "console/enrollment/summary": () => import("./console/enrollment/summary.js"),
-  "console/graduates": () => import("./console/graduates.js"),
-  "console/groups": () => import("./console/groups.js"),
-  "console/groups/delete": () => import("./console/groups/delete.js"),
   "console/memos": () => import("./console/memos.js"),
   "console/memos/hide": () => import("./console/memos/hide.js"),
-  "console/school-year/rollover": () =>
-    import("./console/school-year/rollover.js"),
-  "console/school-year/rollover/preview": () =>
-    import("./console/school-year/rollover/preview.js"),
   "console/service-status": () => import("./console/service-status.js"),
   "console/students": () => import("./console/students.js"),
   "console/students/detail": () => import("./console/students/detail.js"),

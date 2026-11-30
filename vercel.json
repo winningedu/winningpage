@@ -38,7 +38,7 @@
       "destination": "/api/app"
     },
     {
-      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:assign-pool|change-password|first-password|me|org-info|org-info/confirm|proxy/end|proxy/start|proxy/tenants|school-year)/?)",
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:assign-pool|change-password|classes|classes/capacity|classes/delete|enrollment-requests|enrollment-requests/count|enrollment-requests/decide|enrollment/export|enrollment/summary|first-password|graduates|groups|groups/delete|me|org-info|org-info/confirm|proxy/end|proxy/start|proxy/tenants|school-year|school-year/rollover|school-year/rollover/preview)/?)",
       "destination": "/api/app"
     },
     {

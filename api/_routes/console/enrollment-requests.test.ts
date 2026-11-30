@@ -1,8 +1,9 @@
 // GET /api/console/enrollment-requests 계약 검증(W13 승인 대기 목록). 범위는 count 와 같고, 이름은 담임만 그대로 본다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { requestsResponseSchema } from "../../../shared/console/enrollment-requests.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -18,10 +19,11 @@ vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./enrollment-requests.js";
+import { app } from "../app.js";
 
+const route = { app, path: "/api/console/enrollment-requests" };
 const get = (query: Record<string, string> = {}) =>
-  callHandler(handler, undefined, "GET", query);
+  callRoute(route, { method: "GET", query });
 
 const pending = (id: string, over: Record<string, unknown> = {}) => ({
   id,
@@ -118,6 +120,8 @@ describe("GET /api/console/enrollment-requests", () => {
     const r = await get();
 
     expect(r.status).toBe(200);
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(requestsResponseSchema.safeParse(r.body).success).toBe(true);
     expect(ids(r)).toEqual(["early", "other-class", "no-target", "late"]);
     expect(r.body).toMatchObject({ total: 4, page: 1, pageCount: 1 });
     expect((r.body as { items: unknown[] }).items[0]).toEqual({
@@ -197,6 +201,10 @@ describe("GET /api/console/enrollment-requests", () => {
   });
 
   test("a malformed page is a 400", async () => {
-    expect((await get({ page: "0" })).status).toBe(400);
+    expect(await get({ page: "0" })).toMatchObject({
+      status: 400,
+      body: { code: "VALIDATION_FAILED" },
+    });
+    expect((await get({ pageSize: "x" })).status).toBe(400);
   });
 });

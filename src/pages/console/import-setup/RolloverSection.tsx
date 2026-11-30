@@ -1,16 +1,27 @@
 // W11 ③ 학년그룹 일괄 변경. 붙여넣은 명단을 미리보기하고 적용한다(W11a).
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { site } from "@/config/site";
-import { api } from "@/lib/http/client";
+import { ApiError, api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
+import {
+  type FormatReason,
+  type PreviewResponse,
+  type PreviewRow,
+  type previewRequestSchema,
+  previewResponseSchema,
+} from "../../../../shared/console/school-year/rollover/preview.js";
+import {
+  type rolloverRequestSchema,
+  rolloverResponseSchema,
+} from "../../../../shared/console/school-year/rollover.js";
 import {
   type SchoolYear,
   schoolYearResponseSchema,
 } from "../../../../shared/console/school-year.js";
-import { consoleRequest, errorMessage } from "../api";
 import type { GradeLabeler } from "../classLabel";
 import FormatErrorDialog, {
   dropSubject,
@@ -20,41 +31,12 @@ import Notice from "../Notice";
 import { SAVE_FAILED_MESSAGE } from "../passwordRule";
 import { useToast } from "../Toast";
 import { useGradeLabel, useIsAcademy } from "../useConsoleMe";
-import RolloverConfirmDialog, {
-  type RolloverSummary,
-} from "./RolloverConfirmDialog";
+import RolloverConfirmDialog from "./RolloverConfirmDialog";
 import RolloverPreviewTable, {
   FORMAT_REASON_LABEL,
-  type FormatReason,
-  type PreviewRow,
   resultLegend,
 } from "./RolloverPreviewTable";
 import TemplateLink from "./TemplateLink";
-
-interface ApplyRow {
-  studentId: string;
-  groupId: string | null;
-  className: string;
-  number: number | null;
-  mixed?: boolean;
-}
-
-interface PendingRow {
-  name: string;
-  grade: string | null;
-  groupId: string | null;
-  className: string | null;
-  number: number | null;
-  mixed?: boolean;
-}
-
-interface Preview {
-  rows: PreviewRow[];
-  applyRows: ApplyRow[];
-  /** 가입하지 않은 학생의 명단 줄. 적용하면 학생 목록에 미회원가입으로 저장된다. */
-  pendingRows: PendingRow[];
-  summary: RolloverSummary;
-}
 
 interface RolloverSectionProps {
   text: string;
@@ -68,6 +50,12 @@ interface ApplyFailure {
   pendingSkipped: number;
   sentence: string;
 }
+
+// 서버가 problem 으로 답한 실패는 그 문구를, 응답이 없거나 problem 이 아니면 저장 실패 문구를 보인다.
+const failureMessage = (error: unknown) =>
+  error instanceof ApiError && error.problem
+    ? error.detail
+    : SAVE_FAILED_MESSAGE;
 
 /** "1학년 150명과 2학년 150명" 처럼 이어 쓴다. */
 function joinCounts(items: string[]): string {
@@ -131,10 +119,8 @@ export default function RolloverSection({
   const gradeLabel = useGradeLabel();
   const academy = useIsAcademy();
   const toast = useToast();
-  const [preview, setPreview] = useState<Preview | null>(null);
+  const [preview, setPreview] = useState<PreviewResponse | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const [applying, setApplying] = useState(false);
-  const [previewing, setPreviewing] = useState(false);
   // 넘기기를 적용한 뒤에는 다시 읽어 상태(rolledOver, mode)를 새로 한다. 다시 읽기가 실패해도 이전 값은 남는다.
   const yearQuery = useQuery({
     queryKey: ["console", "school-year"],
@@ -160,63 +146,54 @@ export default function RolloverSection({
     setFailure(null);
   }, [text]);
 
+  const previewRequest = useMutation({
+    mutationFn: (json: z.input<typeof previewRequestSchema>) =>
+      api
+        .post("console/school-year/rollover/preview", { json })
+        .json(previewResponseSchema),
+  });
+  const applyRequest = useMutation({
+    mutationFn: (json: z.input<typeof rolloverRequestSchema>) =>
+      api
+        .post("console/school-year/rollover", { json })
+        .json(rolloverResponseSchema),
+  });
+  const previewing = previewRequest.isPending;
+  const applying = applyRequest.isPending;
+
   const runPreview = async () => {
     if (!year) return;
     const requested = text;
     setFailure(null);
-    setPreviewing(true);
     try {
-      const res = await consoleRequest(
-        "/api/console/school-year/rollover/preview",
-        { method: "POST", body: { toYear: year.toYear, text: requested } },
-      );
+      const body = await previewRequest.mutateAsync({
+        toYear: year.toYear,
+        text: requested,
+      });
       // 기다리는 사이 ① 올리기로 명단이 바뀌었으면 낡은 응답은 버린다.
       if (requested !== textRef.current) return;
-      if (res.status !== 200) {
-        toast.show({
-          tone: "Error",
-          message: errorMessage(res.body) ?? SAVE_FAILED_MESSAGE,
-        });
-        return;
-      }
-      const body = res.body as Preview;
       setPreview(body);
       setErrorItems(formatErrorItems(body.rows));
-    } catch {
-      toast.show({ tone: "Error", message: SAVE_FAILED_MESSAGE });
-    } finally {
-      setPreviewing(false);
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        error.status !== null &&
+        requested !== textRef.current
+      ) {
+        return;
+      }
+      toast.show({ tone: "Error", message: failureMessage(error) });
     }
   };
 
-  const apply = async (current: Preview) => {
+  const apply = async (current: PreviewResponse) => {
     if (!year) return;
-    setApplying(true);
     try {
-      const res = await consoleRequest("/api/console/school-year/rollover", {
-        method: "POST",
-        body: {
-          toYear: year.toYear,
-          rows: current.applyRows,
-          pendingRows: current.pendingRows,
-        },
+      const done = await applyRequest.mutateAsync({
+        toYear: year.toYear,
+        rows: current.applyRows,
+        pendingRows: current.pendingRows,
       });
-      if (res.status !== 200) {
-        toast.show({
-          tone: "Error",
-          message: errorMessage(res.body) ?? SAVE_FAILED_MESSAGE,
-        });
-        return;
-      }
-      const done = res.body as {
-        mode: "rollover" | "midyear";
-        graduated: number;
-        promoted: number;
-        assigned: number;
-        updated: number;
-        pendingStored: number;
-        pendingSkipped: number;
-      };
       setConfirming(false);
       setPreview(null);
       await load();
@@ -268,10 +245,8 @@ export default function RolloverSection({
       report(
         `학년도 전환을 적용했어요. 학년 +1 ${done.assigned}명, 졸업 처리 ${done.graduated}명, 반영하지 못한 ${done.promoted - done.assigned}명은 미배정 목록에서 확인해 주세요${pendingSentence(done)}`,
       );
-    } catch {
-      toast.show({ tone: "Error", message: SAVE_FAILED_MESSAGE });
-    } finally {
-      setApplying(false);
+    } catch (error) {
+      toast.show({ tone: "Error", message: failureMessage(error) });
     }
   };
 

@@ -2,8 +2,9 @@
 // 검사와 삭제는 fn_class_delete 한 문장이라, 그 사이에 학생이 들어와도 비어 있지 않은 반은 지워지지 않는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { deleteResponseSchema } from "../../../../shared/console/classes/delete.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -14,13 +15,15 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./delete.js";
+import { app } from "../../app.js";
 
-const post = (body: unknown) => callHandler(handler, body, "POST");
+const route = { app, path: "/api/console/classes/delete" };
+const post = (body: unknown) => callRoute(route, { method: "POST", body });
 
 const CLASSES = [
   { id: "c-1", tenant_id: "tenant-1", grade: "중3", name: "1반" },
@@ -47,7 +50,9 @@ describe("POST /api/console/classes/delete", () => {
   test("deletes an empty class in one rpc call and records an audit entry with its id, grade and name", async () => {
     const res = await post({ classId: "c-1" });
 
-    expect(res).toMatchObject({ status: 200, body: { ok: true } });
+    expect(res).toMatchObject({ status: 200, body: {} });
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(deleteResponseSchema.parse(res.body)).toEqual({});
     expect(kit.state.events.filter((e) => e === "rpc:fn_class_delete")).toEqual(
       ["rpc:fn_class_delete"],
     );
@@ -69,7 +74,10 @@ describe("POST /api/console/classes/delete", () => {
 
     expect(res).toMatchObject({
       status: 409,
-      body: { error: { code: "CLASS_NOT_EMPTY" } },
+      body: {
+        code: "CLASS_NOT_EMPTY",
+        detail: "학생이나 담당 선생님이 있는 반은 삭제할 수 없어요.",
+      },
     });
     expect(audits()).toEqual([]);
   });
@@ -80,7 +88,10 @@ describe("POST /api/console/classes/delete", () => {
     for (const classId of ["ghost", "c-x"]) {
       expect(await post({ classId })).toMatchObject({
         status: 404,
-        body: { error: { code: "CLASS_NOT_FOUND" } },
+        body: {
+          code: "CLASS_NOT_FOUND",
+          detail: "이미 삭제되었거나 없는 반이에요.",
+        },
       });
     }
     expect(audits()).toEqual([]);
@@ -119,7 +130,10 @@ describe("POST /api/console/classes/delete", () => {
 
   test("rejects a missing or non-string classId with 400", async () => {
     for (const body of [{}, { classId: "" }, { classId: 3 }, null]) {
-      expect((await post(body)).status).toBe(400);
+      expect(await post(body)).toMatchObject({
+        status: 400,
+        body: { code: "VALIDATION_FAILED" },
+      });
     }
     expect(kit.state.events).not.toContain("rpc:fn_class_delete");
   });

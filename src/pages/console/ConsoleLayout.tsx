@@ -7,8 +7,8 @@ import { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { api } from "@/lib/http/client";
+import { countResponseSchema } from "../../../shared/console/enrollment-requests/count.js";
 import { proxyEndResponseSchema } from "../../../shared/console/proxy/end.js";
-import { consoleRequest } from "./api";
 import ConsoleBar from "./ConsoleBar";
 import ConsoleNav from "./ConsoleNav";
 import { CONSOLE_BASE, canOpen, findMenuItem, menuLabel } from "./menu";
@@ -22,11 +22,10 @@ export const PENDING_COUNT_KEY = ["console", "pending-count"] as const;
 const MAX_TIMER_MS = 2 ** 31 - 1;
 const PROXY_PICK_PATH = `${CONSOLE_BASE}/proxy`;
 
-async function fetchPendingCount(): Promise<number> {
-  const res = await consoleRequest("/api/console/enrollment-requests/count");
-  const count = (res.body as { count?: unknown } | null)?.count;
-  if (res.status !== 200 || typeof count !== "number")
-    throw new Error("pending count unavailable");
+async function fetchPendingCount(signal: AbortSignal): Promise<number> {
+  const { count } = await api
+    .get("console/enrollment-requests/count", { signal })
+    .json(countResponseSchema);
   return count;
 }
 
@@ -41,7 +40,7 @@ export default function ConsoleLayout() {
   // 읽지 못하면 배지를 그리지 않는다(기본값을 만들어 내지 않는다).
   const pending = useQuery({
     queryKey: PENDING_COUNT_KEY,
-    queryFn: fetchPendingCount,
+    queryFn: ({ signal }) => fetchPendingCount(signal),
     retry: false,
   });
 

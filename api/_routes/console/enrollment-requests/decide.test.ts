@@ -1,8 +1,9 @@
 // POST /api/console/enrollment-requests/decide 계약 검증.
 // 승인자 판정(도착 학급 담임, 없으면 학교 관리자나 대행)은 fn_decide_enrollment_change 가 한다. 여기서는 위임과 매핑, 로그를 본다.
 
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { decideResponseSchema } from "../../../../shared/console/enrollment-requests/decide.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 
 type Row = Record<string, unknown>;
 
@@ -15,6 +16,9 @@ const state = vi.hoisted(() => ({
     error: unknown;
   },
   logError: null as unknown,
+  /** 읽기 순서 검사용: maybeSingle 로 시작한 테이블과, profiles 읽기를 쥐고 있는 deferred. */
+  started: [] as string[],
+  profileGate: null as Promise<void> | null,
   rpcCalls: [] as { name: string; args: Record<string, unknown> }[],
   inserts: [] as { table: string; row: Row }[],
 }));
@@ -47,8 +51,10 @@ vi.mock("../../../_lib/supabaseAdmin.js", async (importOriginal) => ({
           filters.push((r) => String(r[col]) === String(val));
           return chain;
         },
-        maybeSingle: () =>
-          Promise.resolve({
+        maybeSingle: async () => {
+          state.started.push(table);
+          if (table === "profiles") await state.profileGate;
+          return {
             data:
               table === "enrollment_changes"
                 ? (state.changes.find((r) => filters.every((f) => f(r))) ??
@@ -59,7 +65,8 @@ vi.mock("../../../_lib/supabaseAdmin.js", async (importOriginal) => ({
                       filters.every((f) => f(r)),
                     ) ?? null),
             error: null,
-          }),
+          };
+        },
         insert: (row: Row) => {
           state.inserts.push({ table, row });
           return Promise.resolve({ error: state.logError });
@@ -70,33 +77,13 @@ vi.mock("../../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   }),
 }));
 
-import handler from "./decide.js";
+import { app } from "../../app.js";
 
-type Captured = { status: number; body: unknown };
-
-async function post(body: unknown): Promise<Captured> {
-  const captured: Captured = { status: 0, body: undefined };
-  const res = {
-    setHeader: () => {},
-    status(code: number) {
-      captured.status = code;
-      return res;
-    },
-    json(payload: unknown) {
-      captured.body = payload;
-      return res;
-    },
-  } as unknown as VercelResponse;
-  await handler(
-    {
-      method: "POST",
-      headers: { authorization: "Bearer token" },
-      body,
-    } as unknown as VercelRequest,
-    res,
+const post = (body: unknown) =>
+  callRoute(
+    { app, path: "/api/console/enrollment-requests/decide" },
+    { method: "POST", body },
   );
-  return captured;
-}
 
 const HOMEROOM = {
   kind: "homeroom",
@@ -145,6 +132,8 @@ beforeEach(() => {
   };
   state.decideResult = { data: "applied", error: null };
   state.logError = null;
+  state.started = [];
+  state.profileGate = null;
   state.rpcCalls = [];
   state.inserts = [];
 });
@@ -153,15 +142,14 @@ describe("POST /api/console/enrollment-requests/decide", () => {
   test("approve calls the RPC with the signed-in actor and logs the decision", async () => {
     const result = await post({ changeId: "chg-1", approve: true });
 
-    expect(result).toEqual({
-      status: 200,
-      body: {
-        ok: true,
-        status: "applied",
-        studentName: "김하늘",
-        to: { grade: "고2", groupName: "A레벨", className: "3", number: 7 },
-      },
+    expect(result).toMatchObject({ status: 200 });
+    expect(result.headers["cache-control"]).toBe("no-store");
+    expect(result.body).toEqual({
+      status: "applied",
+      studentName: "김하늘",
+      to: { grade: "고2", groupName: "A레벨", className: "3", number: 7 },
     });
+    expect(decideResponseSchema.safeParse(result.body).success).toBe(true);
     expect(decideCall()?.args).toEqual({
       p_change_id: "chg-1",
       p_approve: true,
@@ -198,7 +186,8 @@ describe("POST /api/console/enrollment-requests/decide", () => {
     expect(await post({ changeId: "chg-1", approve: true })).toMatchObject({
       status: 409,
       body: {
-        error: { code: "NUMBER_TAKEN" },
+        code: "NUMBER_TAKEN",
+        detail: "이미 사용 중인 번호예요.",
         occupant: { ...holder, displayName: "윤하린" },
       },
     });
@@ -218,7 +207,7 @@ describe("POST /api/console/enrollment-requests/decide", () => {
       rejectReason: "번호가 맞지 않아요",
     });
 
-    expect(result.body).toMatchObject({ ok: true, status: "rejected" });
+    expect(result.body).toMatchObject({ status: "rejected" });
     expect(decideCall()?.args.p_reject_reason).toBe("번호가 맞지 않아요");
     expect(
       state.inserts.find((i) => i.table === "admin_access_logs")?.row,
@@ -230,7 +219,10 @@ describe("POST /api/console/enrollment-requests/decide", () => {
       const result = await post({ changeId, approve: true });
       expect(result).toMatchObject({
         status: 404,
-        body: { error: { code: "REQUEST_NOT_FOUND" } },
+        body: {
+          code: "REQUEST_NOT_FOUND",
+          detail: "신청을 찾을 수 없거나 이미 처리됐어요.",
+        },
       });
     }
     expect(decideCall()).toBeUndefined();
@@ -248,7 +240,7 @@ describe("POST /api/console/enrollment-requests/decide", () => {
 
     const result = await post({ changeId: "chg-1", approve: false });
 
-    expect(result).toMatchObject({ status, body: { error: { code } } });
+    expect(result).toMatchObject({ status, body: { code } });
     expect(state.inserts).toEqual([]);
   });
 
@@ -262,13 +254,37 @@ describe("POST /api/console/enrollment-requests/decide", () => {
   ])("%s is a 400", async (_name, body) => {
     expect(await post(body)).toMatchObject({
       status: 400,
-      body: { error: { code: "BAD_REQUEST" } },
+      body: { code: "VALIDATION_FAILED" },
     });
     expect(decideCall()).toBeUndefined();
   });
 
   test("a failed audit write fails the request (500)", async () => {
     state.logError = { message: "db down" };
+    vi.spyOn(console, "error").mockImplementation(() => {});
     expect((await post({ changeId: "chg-1", approve: true })).status).toBe(500);
+  });
+});
+
+describe("POST /api/console/enrollment-requests/decide read order", () => {
+  test("the student name read and the slot label read start together, before the decision runs", async () => {
+    let release: () => void = () => {};
+    state.profileGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    const response = post({ changeId: "chg-1", approve: true });
+
+    await vi.waitFor(() => {
+      expect(state.started).toEqual(
+        expect.arrayContaining(["profiles", "classes"]),
+      );
+    });
+    expect(decideCall()).toBeUndefined();
+    release();
+    expect(await response).toMatchObject({
+      status: 200,
+      body: { studentName: "김하늘" },
+    });
   });
 });

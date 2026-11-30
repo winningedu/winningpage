@@ -15,6 +15,7 @@ import {
   type ApiHandler,
   adminMe,
   homeroomMe,
+  problem,
   renderRoutes,
   stubApi,
 } from "../testUtils";
@@ -186,7 +187,11 @@ describe("W13 승인", () => {
       [DECIDE]: () => {
         approved = true;
         return {
-          body: { ok: true, status: "approved", studentName: "김서연", to: {} },
+          body: {
+            status: "approved",
+            studentName: "김서연",
+            to: slot("3", 12),
+          },
         };
       },
     });
@@ -220,21 +225,14 @@ describe("W13 승인 오류", () => {
         [PENDING_URL]: {
           body: pendingBody([request(1, { studentName: "김*연" })]),
         },
-        [DECIDE]: {
-          status: 409,
-          body: {
-            error: {
-              code: "NUMBER_TAKEN",
-              message: "이미 사용 중인 번호예요.",
-            },
-            occupant: {
-              grade: "고2",
-              className: "3",
-              number: 7,
-              displayName: "윤*린",
-            },
+        [DECIDE]: problem(409, "NUMBER_TAKEN", "이미 사용 중인 번호예요.", {
+          occupant: {
+            grade: "고2",
+            className: "3",
+            number: 7,
+            displayName: "윤*린",
           },
-        },
+        }),
       },
       adminMe,
     );
@@ -253,15 +251,11 @@ describe("W13 승인 오류", () => {
 
   it("다른 분이 먼저 처리했으면 안내를 보이고 목록을 다시 불러온다", async () => {
     const calls = stubPage({
-      [DECIDE]: {
-        status: 409,
-        body: {
-          error: {
-            code: "VERSION_CONFLICT",
-            message: "다른 분이 먼저 바꿨어요. 새로 고침해 주세요.",
-          },
-        },
-      },
+      [DECIDE]: problem(
+        409,
+        "VERSION_CONFLICT",
+        "다른 분이 먼저 바꿨어요. 새로 고침해 주세요.",
+      ),
     });
     renderRoutes(routes, "/teacher/student-history");
     await screen.findByText("승인 대기 2건");
@@ -337,7 +331,11 @@ describe("W13c 거절 확정", () => {
   it("앞뒤 공백을 뺀 사유를 보내고 창을 닫고 알림을 띄운다", async () => {
     const calls = stubPage({
       [DECIDE]: {
-        body: { ok: true, status: "rejected", studentName: "김서연", to: {} },
+        body: {
+          status: "rejected",
+          studentName: "김서연",
+          to: slot("3", 12),
+        },
       },
     });
     renderRoutes(routes, "/teacher/student-history");
@@ -358,10 +356,7 @@ describe("W13c 거절 확정", () => {
 
   it("이미 처리된 신청이면 창을 닫고 안내를 보인다", async () => {
     stubPage({
-      [DECIDE]: {
-        status: 404,
-        body: { error: { code: "REQUEST_NOT_FOUND", message: "없어요" } },
-      },
+      [DECIDE]: problem(404, "REQUEST_NOT_FOUND", "없어요"),
     });
     renderRoutes(routes, "/teacher/student-history");
     const dialog = await openReject();
@@ -376,10 +371,7 @@ describe("W13c 거절 확정", () => {
 
   it("서버가 사유를 비었다고 하면 확정을 막는 상태가 된다", async () => {
     stubPage({
-      [DECIDE]: {
-        status: 400,
-        body: { error: { code: "REJECT_REASON_REQUIRED", message: "x" } },
-      },
+      [DECIDE]: problem(400, "REJECT_REASON_REQUIRED", "x"),
     });
     renderRoutes(routes, "/teacher/student-history");
     const dialog = await openReject();
@@ -922,6 +914,7 @@ describe("W13 빵부스러기", () => {
       {
         "GET /api/console/graduates?year=2025&page=1": {
           body: {
+            year: 2025,
             years: [2025],
             total: 0,
             page: 1,

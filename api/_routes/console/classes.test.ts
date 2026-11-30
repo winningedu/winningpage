@@ -1,8 +1,9 @@
 // GET /api/console/classes 계약 검증(W13 필터, W13b 선택지, 담임 없는 반 안내). 담임은 담당 학급만 본다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { classesResponseSchema } from "../../../shared/console/classes.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -13,14 +14,16 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./classes.js";
+import { app } from "../app.js";
 
+const route = { app, path: "/api/console/classes" };
 const get = (query: Record<string, string> = {}) =>
-  callHandler(handler, undefined, "GET", query);
+  callRoute(route, { method: "GET", query });
 
 const CLASSES = [
   {
@@ -81,6 +84,8 @@ describe("GET /api/console/classes", () => {
     const r = await get();
 
     expect(r.status).toBe(200);
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(classesResponseSchema.safeParse(r.body).success).toBe(true);
     expect(r.body).toEqual({
       classes: [
         {
@@ -163,6 +168,9 @@ describe("GET /api/console/classes", () => {
   });
 
   test("a malformed year is a 400", async () => {
-    expect((await get({ year: "next" })).status).toBe(400);
+    expect(await get({ year: "next" })).toMatchObject({
+      status: 400,
+      body: { code: "VALIDATION_FAILED" },
+    });
   });
 });
