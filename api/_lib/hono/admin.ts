@@ -34,18 +34,10 @@ import { getBearerToken } from "../serviceAccess.js";
 import { createSupabaseAdmin } from "../supabaseAdmin.js";
 import { createSupabaseUserClient } from "../supabaseUser.js";
 import { readTimeZone } from "../timeZone.js";
+import type { RouteOptions } from "../types.js";
 import { type AdminEnv, adminFactory } from "./factory.js";
 import { ProblemError, qaBlocked } from "./problem.js";
 import { nodeHeaders, rawPath } from "./request.js";
-
-export interface RouteOptions {
-  /** 미처리 예외(500) 응답 문구. 라우트마다 다르다. */
-  unhandledMessage: string;
-  /** console.error 라벨(응답 바디에는 영향 없음). */
-  logLabel: string;
-  /** 인증보다 먼저 거는 응답 헤더. 401, 403 같은 오류 응답에도 실린다. */
-  headers?: Record<string, string>;
-}
 
 export interface AdminRouteOptions extends RouteOptions {
   /**
@@ -65,10 +57,11 @@ export interface AdminRouteOptions extends RouteOptions {
   audit?: false | { action: AdminAuditAction };
 }
 
-/** 인증 미들웨어가 거는 것. "menu" 는 메뉴 권한 판정까지, "none" 은 관리자 판정만 한다. */
+/** 인증 미들웨어가 거는 것. "menu" 는 메뉴 권한 판정까지, "none" 은 관리자 판정만 한다. auth "none" 은 인증 없는 공개 라우트(public.ts)다. */
 export type RouteAuth =
   | { auth: "admin"; permission: "menu" | "none" }
-  | { auth: "user" };
+  | { auth: "user" }
+  | { auth: "none" };
 
 /** 응답이 정해진 뒤 감사 행을 예약한다(성공, 실패 모두). HEAD 는 감사 대상이 아니다. 적재 실패는 응답에 닿지 않는다. */
 const adminAudit = adminFactory.createMiddleware(async (c, next) => {

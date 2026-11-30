@@ -3,11 +3,16 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 vi.mock("./supabase", () => ({
   supabase: {
-    rpc: async () => ({ data: "available", error: null }),
     auth: {
       signOut: async () => ({ error: null }),
       signUp: async () => ({ error: null }),
     },
+  },
+}));
+
+vi.mock("./http/client", () => ({
+  api: {
+    post: () => ({ json: async () => ({ state: "available" }) }),
   },
 }));
 

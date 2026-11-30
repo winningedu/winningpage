@@ -14,8 +14,10 @@
 //   (api/_routes/lookup-child.js 주석). 그래서 학부모 가입 직후 세션을 유지해야 한다 —
 //   가입 후 signOut 하면 이 화면에서 not_authenticated로 떨어진다.
 
+import { lookupChildResponse } from "../../shared/account/lookup-child.js";
 import { site } from "../config/site";
-import { apiFetch, getAuthHeader } from "./apiFetch";
+import { getAuthHeader } from "./apiFetch";
+import { ApiError, api } from "./http/client";
 import { QA_ACCOUNT_MESSAGE } from "./qaAccount";
 import { supabase } from "./supabase";
 
@@ -70,17 +72,6 @@ const messages = (): Record<string, string> => ({
 type ParentLinkFail = { ok: false; reason: string; message: string };
 
 /**
- * complete_signup_profile RPC(jsonb 반환)의 성공 payload 모양.
- * 생성 타입(database.types.ts)은 RPC 반환을 Json으로만 표현해 .ok/.link_code
- * 접근이 막힌다 — StudentForm/Under14Form/ParentForm/ProfileTab(reissue_link_code도
- * 같은 모양)이 호출 직후 이 타입으로 한 번 캐스트해 공유한다.
- */
-export type SignupProfileRpcResult = {
-  ok: boolean;
-  link_code?: string | null;
-};
-
-/**
  * request_parent_link RPC(jsonb 반환)의 성공 payload 모양. 위와 같은 이유로
  * LinkChildModal.tsx도 이 타입을 공유한다.
  */
@@ -129,49 +120,31 @@ export async function lookupChild(code: string): Promise<LookupChildResult> {
   // 토큰이 없으면 서버가 401을 줄 게 뻔하다. 한도만 축내지 않도록 미리 끊는다.
   if (!authHeader) return fail("not_authenticated");
 
-  let response: Response;
-  let payload: {
-    ok?: boolean;
-    reason?: string;
-    detail?: string;
-    child?: {
-      name?: string;
-      school?: string;
-      school_type?: string;
-      grade?: any;
-    };
-    already_linked?: boolean;
-  };
-
   try {
-    response = await apiFetch("/api/lookup-child", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...authHeader,
+    const payload = await api
+      .post("lookup-child", { json: { code: normalized } })
+      .json(lookupChildResponse);
+
+    return {
+      ok: true,
+      child: {
+        name: payload.child.name,
+        school: payload.child.school,
+        schoolType: payload.child.school_type,
+        // 서버에 학년 컬럼이 아직 없어 항상 null이다(api/_routes/account/lookup-child.ts 주석).
+        grade: payload.child.grade,
       },
-      body: JSON.stringify({ code: normalized }),
-    });
-    payload = await response.json();
-  } catch {
-    return fail("network");
+      alreadyLinked: payload.already_linked,
+    };
+  } catch (error) {
+    if (error instanceof ApiError) {
+      // 서버가 problem 으로 답한 실패는 code 가 곧 reason 이다. 응답이 없었거나 problem 이 아니면 연결 문제로 본다.
+      if (error.problem) return fail(error.code, error.detail);
+      return fail("network");
+    }
+    // 응답 모양이 계약과 다른 경우 등.
+    return fail("unknown");
   }
-
-  if (!response.ok || !payload?.ok) {
-    return fail(payload?.reason || "unknown", payload?.detail);
-  }
-
-  return {
-    ok: true,
-    child: {
-      name: payload.child?.name || "",
-      school: payload.child?.school || "",
-      schoolType: payload.child?.school_type || "",
-      // 서버에 학년 컬럼이 아직 없어 항상 null이다(api/_routes/lookup-child.js 주석).
-      grade: payload.child?.grade ?? null,
-    },
-    alreadyLinked: Boolean(payload.already_linked),
-  };
 }
 
 /**

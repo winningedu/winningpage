@@ -13,21 +13,22 @@ import { PWNED_PASSWORD_MESSAGE } from "@/lib/pwnedPassword";
 import { normalizeTenantCode } from "@/lib/tenantCode";
 import { runIdentityVerification } from "../identityVerification";
 import { isValidPassword } from "../StudentForm";
-import { INFO_MESSAGES, type SubmitError } from "./copy";
+import { INFO_MESSAGES } from "./copy";
 import EmailVerifyField from "./EmailVerifyField";
 import Notice from "./Notice";
 import PhoneVerifyField from "./PhoneVerifyField";
 import { ENROLLMENT_GRADES, isValidClassNumber } from "./rules";
 import StepActions from "./StepActions";
-
-const GENDER_OPTIONS = ["남", "여"];
-const SCHOOL_ORG_TYPE = "학교";
+import type { SubmitError } from "./types";
 
 interface StudentInfoStepProps {
   onPrev: () => void;
   onNext: () => void;
   submitError: SubmitError | null;
 }
+
+const GENDER_OPTIONS = ["남", "여"];
+const SCHOOL_ORG_TYPE = "학교";
 
 export default function StudentInfoStep({
   onPrev,

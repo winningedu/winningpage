@@ -6,6 +6,7 @@
 // (useSearchParams는 라우트 매칭과 무관하게 location.search만 읽는다).
 
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,7 +18,7 @@ const mockOnAuthStateChange = vi.fn();
 const mockVerifyOtp = vi.fn();
 const mockUpdateUser = vi.fn();
 const mockSignOut = vi.fn();
-const mockRpc = vi.fn();
+const mockPost = vi.fn();
 const mockCheckPwnedPassword = vi.fn();
 
 // 네트워크 조회만 목으로 바꾼다. 메시지와 에러 판별은 실제 모듈을 쓴다.
@@ -35,15 +36,29 @@ vi.mock("@/lib/supabase", () => ({
       updateUser: (...args: unknown[]) => mockUpdateUser(...args),
       signOut: (...args: unknown[]) => mockSignOut(...args),
     },
-    rpc: (...args: unknown[]) => mockRpc(...args),
+  },
+}));
+
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: {
+    post: (...args: unknown[]) => ({
+      json: async (schema: { parse: (value: unknown) => unknown }) =>
+        schema.parse(await mockPost(...args)),
+    }),
   },
 }));
 
 function renderResetPassword(initialEntry: string) {
+  const client = new QueryClient({
+    defaultOptions: { mutations: { retry: false } },
+  });
   return render(
-    <MemoryRouter initialEntries={[initialEntry]}>
-      <ResetPassword />
-    </MemoryRouter>,
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <ResetPassword />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -54,7 +69,7 @@ describe("ResetPassword — token_hash 모드", () => {
     mockVerifyOtp.mockReset();
     mockUpdateUser.mockReset();
     mockSignOut.mockReset();
-    mockRpc.mockReset();
+    mockPost.mockReset();
     mockCheckPwnedPassword.mockReset();
     mockCheckPwnedPassword.mockResolvedValue("ok");
 
@@ -87,7 +102,7 @@ describe("ResetPassword — token_hash 모드", () => {
     fireEvent.click(screen.getByRole("button", { name: "비밀번호 변경하기" }));
   }
 
-  it("제출하면 verifyOtp로 세션을 만든 뒤 updateUser·rpc·signOut을 순서대로 호출하고 완료 화면을 보여준다", async () => {
+  it("제출하면 verifyOtp로 세션을 만든 뒤 updateUser, 활성화 요청, signOut을 순서대로 호출하고 완료 화면을 보여준다", async () => {
     const callOrder: string[] = [];
     mockVerifyOtp.mockImplementation(async () => {
       callOrder.push("verifyOtp");
@@ -97,9 +112,9 @@ describe("ResetPassword — token_hash 모드", () => {
       callOrder.push("updateUser");
       return { error: null };
     });
-    mockRpc.mockImplementation(async () => {
-      callOrder.push("rpc");
-      return { error: null };
+    mockPost.mockImplementation(async () => {
+      callOrder.push("activate");
+      return { status: "active" };
     });
     mockSignOut.mockImplementation(async () => {
       callOrder.push("signOut");
@@ -121,15 +136,38 @@ describe("ResetPassword — token_hash 모드", () => {
       type: "recovery",
     });
     expect(mockUpdateUser).toHaveBeenCalledWith({ password: "New!pass2" });
-    expect(mockRpc).toHaveBeenCalledWith("fn_activate_admin_member");
+    expect(mockPost).toHaveBeenCalledWith("admin/me/activate");
     expect(mockSignOut).toHaveBeenCalled();
-    expect(callOrder).toEqual(["verifyOtp", "updateUser", "rpc", "signOut"]);
+    expect(callOrder).toEqual([
+      "verifyOtp",
+      "updateUser",
+      "activate",
+      "signOut",
+    ]);
+  });
+
+  it("관리자 활성화 요청이 실패해도 완료 화면을 보여주고 로그아웃한다", async () => {
+    mockVerifyOtp.mockResolvedValue({ error: null });
+    mockUpdateUser.mockResolvedValue({ error: null });
+    mockPost.mockRejectedValue(new Error("activate failed"));
+    mockSignOut.mockResolvedValue({ error: null });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    renderResetPassword(
+      "/login/reset-password?token_hash=abc123&type=recovery",
+    );
+
+    await fillAndSubmitPassword();
+
+    await waitFor(() =>
+      expect(screen.getByText("비밀번호가 변경됐어요")).toBeInTheDocument(),
+    );
+    expect(mockSignOut).toHaveBeenCalled();
   });
 
   it("재설정을 마치고 로그아웃하면 학습진단 초안만 모두 지운다", async () => {
     mockVerifyOtp.mockResolvedValue({ error: null });
     mockUpdateUser.mockResolvedValue({ error: null });
-    mockRpc.mockResolvedValue({ error: null });
+    mockPost.mockResolvedValue({ status: "active" });
     mockSignOut.mockResolvedValue({ error: null });
     localStorage.setItem("diagnosis-draft:u1", "{}");
     localStorage.setItem("diagnosis-draft:u2", "{}");
@@ -170,7 +208,7 @@ describe("ResetPassword — token_hash 모드", () => {
     mockCheckPwnedPassword.mockResolvedValue("unknown");
     mockVerifyOtp.mockResolvedValue({ error: null });
     mockUpdateUser.mockResolvedValue({ error: null });
-    mockRpc.mockResolvedValue({ error: null });
+    mockPost.mockResolvedValue({ status: "active" });
     mockSignOut.mockResolvedValue({ error: null });
     renderResetPassword(
       "/login/reset-password?token_hash=abc123&type=recovery",
@@ -205,7 +243,7 @@ describe("ResetPassword — token_hash 모드", () => {
       "aria-invalid",
       "true",
     );
-    expect(mockRpc).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it("새 비밀번호 입력칸을 벗어났을 때 유출된 비밀번호면 그 칸 아래에 안내를 보여준다", async () => {
@@ -277,7 +315,7 @@ describe("ResetPassword — 레거시(해시 링크) 폴백", () => {
     mockVerifyOtp.mockReset();
     mockUpdateUser.mockReset();
     mockSignOut.mockReset();
-    mockRpc.mockReset();
+    mockPost.mockReset();
     mockCheckPwnedPassword.mockReset();
     mockCheckPwnedPassword.mockResolvedValue("ok");
     window.location.hash = "";

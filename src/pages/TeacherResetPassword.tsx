@@ -1,6 +1,7 @@
 // 선생님 비밀번호 찾기(스쿨멘토, 결정 103). FindPassword.tsx 의 "선생님" 탭 내용이다.
 // 아이디와 휴대폰 번호로 본인을 확인(휴대폰 인증, reset_password 목적)한 뒤 새 비밀번호를 직접 정한다.
 // 서버: POST /api/auth/teacher-reset-password.
+import { useMutation } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -11,6 +12,7 @@ import {
 } from "@/components/auth";
 import { useCooldown } from "@/hooks/useCooldown";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
+import { ApiError, api } from "@/lib/http/client";
 import {
   isValidMobile,
   normalizePhone,
@@ -23,6 +25,10 @@ import {
   PWNED_PASSWORD_MESSAGE,
 } from "@/lib/pwnedPassword";
 import {
+  TEACHER_RESET_ERROR,
+  teacherResetPasswordResponseSchema,
+} from "../../shared/auth/teacher-reset-password.js";
+import {
   PASSWORD_MISMATCH_ERROR,
   PASSWORD_RULE_ERROR,
   SAVE_FAILED_MESSAGE,
@@ -30,12 +36,6 @@ import {
 } from "./console/passwordRule";
 
 type FieldStatus = "default" | "error" | "success";
-
-// 서버가 문구를 정해 주는 두 실패(결정 103). 그 밖의 실패는 저장 실패 문구로 보여 준다.
-const VERIFICATION_EXPIRED = "VERIFICATION_EXPIRED";
-const TEACHER_NOT_MATCHED = "TEACHER_NOT_MATCHED";
-// 비밀번호는 바뀌었지만 다른 기기 로그아웃에 실패했다. 다시 시도할 오류가 아니라 바뀐 것으로 다룬다.
-const PASSWORD_CHANGED_REVOKE_FAILED = "PASSWORD_CHANGED_REVOKE_FAILED";
 
 type ResetOutcome =
   | { kind: "ok" }
@@ -45,38 +45,30 @@ type ResetOutcome =
   | { kind: "pwned" }
   | { kind: "failed" };
 
-async function requestReset(
-  loginId: string,
-  phone: string,
-  password: string,
-): Promise<ResetOutcome> {
-  try {
-    const response = await fetch("/api/auth/teacher-reset-password", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        loginId: loginId.trim().toUpperCase(),
-        phone: normalizePhone(phone),
-        password,
-      }),
-    });
-    const payload = await response.json();
-    if (response.ok && payload?.ok) return { kind: "ok" };
+// 서버가 문구를 정해 주는 두 실패(결정 103). 그 밖의 실패는 저장 실패 문구로 보여 준다.
+// 비밀번호는 바뀌었지만 다른 기기 로그아웃에 실패한 PASSWORD_CHANGED_REVOKE_FAILED 는 다시 시도할 오류가 아니라 바뀐 것으로 다룬다.
+function postReset(credentials: {
+  loginId: string;
+  phone: string;
+  password: string;
+}) {
+  return api
+    .post("auth/teacher-reset-password", { json: credentials })
+    .json(teacherResetPasswordResponseSchema);
+}
 
-    const code = payload?.error?.code;
-    // 서버(Supabase)가 유출된 비밀번호로 거부했다. 인증은 서버가 풀어 두어 다른 비밀번호만 다시 입력하면 된다.
-    if (code === PASSWORD_PWNED_CODE) return { kind: "pwned" };
-    const message = payload?.error?.message;
-    if (typeof message === "string") {
-      if (code === VERIFICATION_EXPIRED) return { kind: "expired", message };
-      if (code === TEACHER_NOT_MATCHED) return { kind: "not_matched", message };
-      if (code === PASSWORD_CHANGED_REVOKE_FAILED)
-        return { kind: "changed_revoke_failed", message };
-    }
-    return { kind: "failed" };
-  } catch {
-    return { kind: "failed" };
-  }
+function outcomeOf(error: unknown): ResetOutcome {
+  if (!(error instanceof ApiError)) return { kind: "failed" };
+  // 서버(Supabase)가 유출된 비밀번호로 거부했다. 인증은 서버가 풀어 두어 다른 비밀번호만 다시 입력하면 된다.
+  if (error.code === PASSWORD_PWNED_CODE) return { kind: "pwned" };
+  const message = error.detail;
+  if (error.code === TEACHER_RESET_ERROR.VERIFICATION_EXPIRED)
+    return { kind: "expired", message };
+  if (error.code === TEACHER_RESET_ERROR.TEACHER_NOT_MATCHED)
+    return { kind: "not_matched", message };
+  if (error.code === TEACHER_RESET_ERROR.PASSWORD_CHANGED_REVOKE_FAILED)
+    return { kind: "changed_revoke_failed", message };
+  return { kind: "failed" };
 }
 
 export default function TeacherResetPassword() {
@@ -103,6 +95,7 @@ export default function TeacherResetPassword() {
   // 비밀번호는 바뀌었지만 다른 기기 로그아웃은 실패한 경우의 안내. 성공 문구 대신 보여 준다.
   const [doneNotice, setDoneNotice] = useState("");
   const pwnedCheck = usePwnedPasswordCheck();
+  const reset = useMutation({ mutationFn: postReset });
 
   // 첫 단계로 돌아간다. 아이디와 번호는 그대로 두어 고쳐 쓸 수 있고, 인증은 새로 받는다.
   // 재전송 대기(60초)는 그대로 둔다. 풀면 이 버튼으로 발송 제한을 피해 갈 수 있다.
@@ -134,7 +127,13 @@ export default function TeacherResetPassword() {
       setSubmitting(false);
       return;
     }
-    const outcome = await requestReset(loginId, phone, password);
+    const outcome = await reset
+      .mutateAsync({
+        loginId: loginId.trim().toUpperCase(),
+        phone: normalizePhone(phone),
+        password,
+      })
+      .then((): ResetOutcome => ({ kind: "ok" }), outcomeOf);
     setSubmitting(false);
 
     if (outcome.kind === "ok") {

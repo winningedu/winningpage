@@ -4,6 +4,11 @@ import { AgreementList, AuthTitle } from "@/components/auth";
 import { useSignup } from "@/context/SignupContext";
 import StepActions from "./StepActions";
 
+interface TermsStepProps {
+  onPrev: () => void;
+  onNext: () => void;
+}
+
 const AGREEMENT_ITEMS = [
   {
     key: "service",
@@ -26,11 +31,6 @@ const AGREEMENT_ITEMS = [
 ] as const;
 
 const AGREEMENT_KEYS: string[] = AGREEMENT_ITEMS.map((item) => item.key);
-
-interface TermsStepProps {
-  onPrev: () => void;
-  onNext: () => void;
-}
 
 export default function TermsStep({ onPrev, onNext }: TermsStepProps) {
   const { agreements, updateAgreements, setAllAgreements } = useSignup();

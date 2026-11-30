@@ -12,12 +12,20 @@ const mocks = vi.hoisted(() => {
     checkPwnedPassword: vi.fn(),
     applySignupPassword: vi.fn(),
     getUser: vi.fn(),
-    rpc: vi.fn(),
-    apiFetch: vi.fn(),
+    completeProfile: vi.fn(),
+    signupWelcome: vi.fn(),
   };
 });
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+
+vi.mock("../api", () => ({
+  useProfileRegistered: () => async () => false,
+  useCompleteSignupProfile: () => ({
+    mutateAsync: mocks.completeProfile,
+  }),
+  useSignupWelcome: () => ({ mutate: mocks.signupWelcome }),
+}));
 
 vi.mock("@/lib/pwnedPassword", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/pwnedPassword")>()),
@@ -29,16 +37,9 @@ vi.mock("@/lib/signupEmailAuth", async (importOriginal) => ({
   applySignupPassword: mocks.applySignupPassword,
 }));
 
-vi.mock("@/lib/apiFetch", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/apiFetch")>()),
-  apiFetch: mocks.apiFetch,
-  getAuthHeader: vi.fn().mockResolvedValue({}),
-}));
-
 vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: { getUser: mocks.getUser },
-    rpc: mocks.rpc,
   },
 }));
 
@@ -100,8 +101,7 @@ beforeEach(() => {
     data: { user: { id: "u1", email: "a@example.com" } },
     error: null,
   });
-  mocks.apiFetch.mockResolvedValue({ ok: true, json: async () => ({}) });
-  mocks.rpc.mockResolvedValue({ data: { ok: true }, error: null });
+  mocks.completeProfile.mockResolvedValue({ kind: "done", linkCode: null });
 });
 
 describe("ParentForm 유출 비밀번호", () => {
@@ -126,7 +126,7 @@ describe("ParentForm 유출 비밀번호", () => {
 
     expect(await screen.findByText(PWNED_MESSAGE)).toBeTruthy();
     expect(mocks.applySignupPassword).not.toHaveBeenCalled();
-    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.completeProfile).not.toHaveBeenCalled();
   });
 
   it("가입이 저장되면 signup_complete 이벤트를 parent로 보낸다", async () => {
@@ -143,13 +143,16 @@ describe("ParentForm 유출 비밀번호", () => {
   });
 
   it("저장이 실패하면 signup_complete 이벤트를 보내지 않는다", async () => {
-    mocks.rpc.mockResolvedValue({ data: null, error: new Error("fail") });
+    mocks.completeProfile.mockResolvedValue({
+      kind: "rejected",
+      message: "fail",
+    });
     const input = renderForm();
 
     fireEvent.change(input, { target: { value: PASSWORD } });
     fireEvent.click(screen.getByRole("button", { name: "가입 완료하기" }));
 
-    await waitFor(() => expect(mocks.rpc).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.completeProfile).toHaveBeenCalled());
     expect(trackEvent).not.toHaveBeenCalled();
   });
 
@@ -160,7 +163,7 @@ describe("ParentForm 유출 비밀번호", () => {
     fireEvent.change(input, { target: { value: PASSWORD } });
     fireEvent.click(screen.getByRole("button", { name: "가입 완료하기" }));
 
-    await waitFor(() => expect(mocks.rpc).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.completeProfile).toHaveBeenCalled());
     expect(screen.queryByText(PWNED_MESSAGE)).toBeNull();
   });
 
@@ -178,7 +181,7 @@ describe("ParentForm 유출 비밀번호", () => {
 
     expect(await screen.findByText(PWNED_MESSAGE)).toBeTruthy();
     expect(screen.queryByText(/비밀번호 설정에 실패했습니다/)).toBeNull();
-    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.completeProfile).not.toHaveBeenCalled();
   });
 
   it("그 밖의 저장 오류는 기존 실패 문구를 보인다", async () => {
@@ -192,5 +195,63 @@ describe("ParentForm 유출 비밀번호", () => {
       await screen.findByText(/비밀번호 설정에 실패했습니다/),
     ).toBeTruthy();
     expect(screen.queryByText(PWNED_MESSAGE)).toBeNull();
+  });
+
+  it("학부모 가입은 학생 전용 칸을 빈 문자열로 보낸다", async () => {
+    const input = renderForm();
+
+    fireEvent.change(input, { target: { value: PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "가입 완료하기" }));
+
+    await waitFor(() => expect(mocks.completeProfile).toHaveBeenCalled());
+    expect(mocks.completeProfile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        memberType: "parent",
+        region: "",
+        schoolType: "",
+        schoolName: "",
+        birthDate: "1980-01-01",
+        identityRequiredAgreed: false,
+      }),
+    );
+  });
+
+  it("서버가 전달한 거절 문구(not_authenticated)를 화면 문구로 바꾼다", async () => {
+    mocks.completeProfile.mockResolvedValue({
+      kind: "rejected",
+      message: "not_authenticated",
+    });
+    const input = renderForm();
+
+    fireEvent.change(input, { target: { value: PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "가입 완료하기" }));
+
+    expect(
+      await screen.findByText(
+        "로그인 세션이 만료되었습니다. 이메일 인증을 다시 진행해 주세요.",
+      ),
+    ).toBeTruthy();
+  });
+  it("가입이 저장되면 가입 축하 안내를 요청한다", async () => {
+    const input = renderForm();
+
+    fireEvent.change(input, { target: { value: PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "가입 완료하기" }));
+
+    await waitFor(() => expect(mocks.signupWelcome).toHaveBeenCalledTimes(1));
+  });
+
+  it("저장이 거절되면 가입 축하 안내를 요청하지 않는다", async () => {
+    mocks.completeProfile.mockResolvedValue({
+      kind: "rejected",
+      message: "fail",
+    });
+    const input = renderForm();
+
+    fireEvent.change(input, { target: { value: PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "가입 완료하기" }));
+
+    await waitFor(() => expect(mocks.completeProfile).toHaveBeenCalled());
+    expect(mocks.signupWelcome).not.toHaveBeenCalled();
   });
 });

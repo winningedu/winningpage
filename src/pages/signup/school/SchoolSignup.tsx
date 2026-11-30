@@ -5,23 +5,18 @@ import { useNavigate } from "react-router";
 import { AuthLayout } from "@/components/auth";
 import { type SchoolStep, useSignup } from "@/context/SignupContext";
 import { trackEvent } from "@/lib/analytics";
-import { getAuthHeader } from "@/lib/apiFetch";
 import { isPwnedPasswordError } from "@/lib/pwnedPassword";
 import { applySignupPassword } from "@/lib/signupEmailAuth";
 import { supabase } from "@/lib/supabase";
-import { submitSchoolSignup } from "./api";
+import { useSubmitSchoolSignup } from "./api";
 import CompleteStep from "./CompleteStep";
-import {
-  GENERIC_SUBMIT_ERROR,
-  SUBMIT_ERRORS,
-  type SubmitError,
-  validationError,
-} from "./copy";
+import { GENERIC_SUBMIT_ERROR, SUBMIT_ERRORS, validationError } from "./copy";
 import GuardianStep from "./GuardianStep";
 import { buildSignupBody } from "./rules";
 import StudentInfoStep from "./StudentInfoStep";
 import TenantStep from "./TenantStep";
 import TermsStep from "./TermsStep";
+import type { SubmitError } from "./types";
 
 const STEP_TITLES = [
   "약관 동의",
@@ -49,6 +44,7 @@ export default function SchoolSignup() {
   // 소속 없이 3, 4단계가 저장돼 있으면(새로고침 등) 소속 확인부터 다시 한다.
   const schoolStep =
     (savedStep === 3 || savedStep === 4) && !tenant ? 2 : savedStep;
+  const submitSignup = useSubmitSchoolSignup();
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<SubmitError | null>(null);
 
@@ -148,16 +144,8 @@ export default function SchoolSignup() {
         return;
       }
 
-      const authHeader = await getAuthHeader();
-
-      if (!authHeader) {
-        showSubmitError("UNAUTHENTICATED");
-        return;
-      }
-
-      const result = await submitSchoolSignup(
+      const result = await submitSignup.mutateAsync(
         buildSignupBody(signup, withGuardian),
-        authHeader,
       );
 
       // 같은 계정으로 이미 가입이 끝났다. 다시 보낸 요청이므로 성공으로 본다.

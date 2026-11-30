@@ -11,12 +11,11 @@ import AgreementRow from "@/components/auth/AgreementRow";
 import { useSignup } from "@/context/SignupContext";
 import { formatPhoneInput } from "@/lib/phoneVerification";
 import { fetchIdentityMobile } from "../identityVerification";
-import { GUARDIAN_MESSAGES, type SubmitError } from "./copy";
+import { GUARDIAN_MESSAGES } from "./copy";
 import Notice from "./Notice";
 import PhoneVerifyField from "./PhoneVerifyField";
 import StepActions from "./StepActions";
-
-const RELATION_OPTIONS = ["아버지", "어머니", "기타"];
+import type { SubmitError } from "./types";
 
 interface GuardianStepProps {
   onPrev: () => void;
@@ -25,6 +24,8 @@ interface GuardianStepProps {
   submitting: boolean;
   submitError: SubmitError | null;
 }
+
+const RELATION_OPTIONS = ["아버지", "어머니", "기타"];
 
 export default function GuardianStep({
   onPrev,

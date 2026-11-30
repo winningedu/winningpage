@@ -3,7 +3,17 @@
 import type { useSignup } from "@/context/SignupContext";
 import { normalizePhone } from "@/lib/phoneVerification";
 import { normalizeTenantCode } from "@/lib/tenantCode";
-import type { SchoolSignupBody } from "./api";
+import type { SchoolSignupBody } from "../../../../shared/signup/school-student.js";
+
+type SignupSnapshot = Pick<
+  ReturnType<typeof useSignup>,
+  | "formData"
+  | "agreements"
+  | "tenant"
+  | "birthDate"
+  | "isUnder14"
+  | "verification"
+>;
 
 export { ENROLLMENT_GRADES } from "../../../../api/_lib/console/enrollmentInput";
 
@@ -17,16 +27,6 @@ export function isValidClassNumber(value: string) {
 export function isValidEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
-
-type SignupSnapshot = Pick<
-  ReturnType<typeof useSignup>,
-  | "formData"
-  | "agreements"
-  | "tenant"
-  | "birthDate"
-  | "isUnder14"
-  | "verification"
->;
 
 const SCHOOL_ORG_TYPE = "학교";
 
