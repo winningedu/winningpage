@@ -20,7 +20,6 @@ export const routes: Record<string, RouteLoader> = {
   "console/counsel-status": () => import("./console/counsel-status.js"),
   "console/dashboard": () => import("./console/dashboard.js"),
   "console/first-password": () => import("./console/first-password.js"),
-  "console/graduates": () => import("./console/graduates.js"),
   "console/memos": () => import("./console/memos.js"),
   "console/memos/hide": () => import("./console/memos/hide.js"),
   "console/org-info": () => import("./console/org-info.js"),

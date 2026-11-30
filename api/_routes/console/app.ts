@@ -10,6 +10,7 @@ import { enrollmentSummary } from "./enrollment/summary.js";
 import { enrollmentRequestsCount } from "./enrollment-requests/count.js";
 import { enrollmentRequestsDecide } from "./enrollment-requests/decide.js";
 import { enrollmentRequests } from "./enrollment-requests.js";
+import { graduates } from "./graduates.js";
 import { groupsDelete } from "./groups/delete.js";
 import { groups } from "./groups.js";
 import { me } from "./me.js";
@@ -24,6 +25,7 @@ export const consoleApp = consoleFactory
   .route("/enrollment-requests", enrollmentRequests)
   .route("/enrollment-requests/count", enrollmentRequestsCount)
   .route("/enrollment-requests/decide", enrollmentRequestsDecide)
+  .route("/graduates", graduates)
   .route("/groups", groups)
   .route("/groups/delete", groupsDelete)
   .route("/me", me);

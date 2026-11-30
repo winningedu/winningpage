@@ -914,6 +914,7 @@ describe("W13 빵부스러기", () => {
       {
         "GET /api/console/graduates?year=2025&page=1": {
           body: {
+            year: 2025,
             years: [2025],
             total: 0,
             page: 1,

@@ -13,6 +13,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
+import {
+  type GraduateItem,
+  graduatesResponseSchema,
+} from "../../../../shared/console/graduates.js";
 import type { GradeLabeler } from "../classLabel";
 import FilterSelect from "../FilterSelect";
 import LoadMore from "../LoadMore";
@@ -27,22 +31,6 @@ import HistoryDialog from "./HistoryDialog";
 
 const PAGE_SIZE = 50;
 const FOOTNOTE = "졸업생의 학년과 반 이력은 졸업 후 2년 동안 보관해요.";
-
-interface GraduateItem {
-  studentId: string;
-  name: string;
-  graduatedYear: number;
-  last: {
-    grade: string | null;
-    className: string | null;
-    number: number | null;
-  };
-  history: {
-    schoolYear: number;
-    grade: string | null;
-    className: string | null;
-  }[];
-}
 
 const lastLabel = (g: GraduateItem, gradeLabel: GradeLabeler) =>
   slotLabel({ ...g.last, groupName: null }, gradeLabel);
@@ -114,7 +102,13 @@ export default function GraduatesTab({ onYear }: GraduatesTabProps) {
   const list = usePagedList<
     GraduateItem,
     { year: number | null; years: number[] }
-  >("/api/console/graduates", { year: urlYear, q }, page, mobile);
+  >(
+    "/api/console/graduates",
+    { year: urlYear, q },
+    page,
+    mobile,
+    graduatesResponseSchema,
+  );
 
   const serverYear = list.data?.year;
   useEffect(() => {
