@@ -115,6 +115,14 @@ export const niceIdentityStart = publicFactory
       const { purpose } = c.req.valid("json");
       const headers = nodeHeaders(c);
       const ip = getClientIp({ headers });
+      // IP 가 없으면 .eq("request_ip", null) 이 아무 행도 세지 않아 시간당 한도가 열린다. 어떤 DB, NICE 호출보다 먼저 막는다.
+      if (!ip) {
+        throw new ProblemError(
+          400,
+          NICE_IDENTITY_START_MESSAGE.CLIENT_IP_MISSING,
+          NICE_IDENTITY_START_CODE.CLIENT_IP_MISSING,
+        );
+      }
 
       try {
         const supabase = c.var.supabaseAdmin();

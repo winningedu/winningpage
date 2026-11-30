@@ -71,7 +71,11 @@ function useDb(setup: Setup = {}) {
 function post(body: unknown, headers: Record<string, string> = {}) {
   return app.request("/api/nice-identity-start", {
     method: "POST",
-    headers: { "content-type": "application/json", ...headers },
+    headers: {
+      "content-type": "application/json",
+      "x-forwarded-for": "203.0.113.50",
+      ...headers,
+    },
     body: JSON.stringify(body),
   });
 }
@@ -99,6 +103,20 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("POST /api/nice-identity-start", () => {
+  test("x-forwarded-for 가 없으면 400 client_ip_missing 이고 DB 와 NICE 를 부르지 않는다", async () => {
+    const recorder = useDb({});
+    const response = await post({}, { "x-forwarded-for": "" });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      status: 400,
+      code: "client_ip_missing",
+      detail: "요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+    });
+    expect(recorder.queries).toEqual([]);
+    expect(kit.issueAuthUrl).not.toHaveBeenCalled();
+  });
+
   test("토큰 없이도 표준창 URL 을 돌려주고 user_id null 의 pending 행을 남긴다(ok 필드 없음)", async () => {
     const recorder = useDb();
 

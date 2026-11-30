@@ -20,10 +20,13 @@ export const NICE_IDENTITY_START_CODE = {
   SERVER_MISCONFIGURED: "server_misconfigured",
   VENDOR_REJECTED: "vendor_rejected",
   VENDOR_UNAVAILABLE: "vendor_unavailable",
+  CLIENT_IP_MISSING: "client_ip_missing",
 } as const;
 
 export const NICE_IDENTITY_START_MESSAGE = {
   RATE_LIMITED: "본인확인 요청이 많습니다. 잠시 후 다시 시도해 주세요.",
+  /** IP 를 못 읽으면 IP 별 한도를 셀 수 없어 막는다. send-phone-code 와 같은 문구다. */
+  CLIENT_IP_MISSING: "요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.",
   RETRY: "본인확인을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.",
   CONTACT:
     "본인확인을 시작하지 못했습니다. 문제가 계속되면 고객센터로 문의해 주세요.",
