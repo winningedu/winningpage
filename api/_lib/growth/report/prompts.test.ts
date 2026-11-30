@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NO_DATA_TEXT } from "../sections.js";
+import { type Narrative, NO_DATA_TEXT } from "../sections.js";
 import {
   buildStepPrompt,
   MATCH_CALL_MAX_OUTPUT_TOKENS,
@@ -2429,5 +2429,63 @@ describe("새 스키마 응답 파싱", () => {
     expect(parse(7, "3-11", { items })).toEqual(items);
     const rows = [{ label: "과학", value: "역할", evidence_ids: ["a1"] }];
     expect(parse(4, "1-6", { rows })).toEqual({ rows });
+  });
+});
+
+describe("4단계 섹션 호출의 활동 목록과 설문 표시", () => {
+  const activities = Array.from({ length: 11 }, (_, i) =>
+    activity(`act-${i + 1}`, { topic: `주제 ${i + 1}` }),
+  );
+  const ctx = makeContext({
+    activities,
+    evidenceIds: activities.map((a) => a.id),
+    survey: { q17: "동아리에서 만든 로봇 팔 프로젝트", q5: "고민 중" },
+  });
+  const signals: ActivitySignal[] = activities.map((a) => ({
+    activityId: a.id,
+    axes: ["A"],
+    method: "실험",
+    keywords: [],
+    linkage: [],
+    summary: `${a.id} 요약`,
+  }));
+  const narrative: Narrative = {
+    theme: "열과 에너지 흐름",
+    subthemes: [
+      { grade: "고1", stage: "seed", text: "기초" },
+      { grade: "고2", stage: "flower", text: "심화" },
+      { grade: "고3", stage: "bloom", text: "완성" },
+    ],
+  };
+  const bundle = (id: string) =>
+    buildStepPrompt(4, {
+      context: ctx,
+      prior: {
+        signals,
+        narrative,
+      },
+      call: { kind: "section", id },
+    });
+
+  it("활동 목록에 a1 부터 a11 별칭이 있다", () => {
+    const { user } = bundle("1-6");
+    expect(user).toContain("[활동 목록]");
+    for (let i = 1; i <= 11; i++) expect(user).toContain(`"id": "a${i}"`);
+    expect(user).not.toContain('"id": "a12"');
+  });
+
+  it("설문은 문항 제목과 답으로 보이고 qN key 가 없다", () => {
+    const { user } = bundle("1-6");
+    expect(user).toContain(
+      "활동 하나를 골라 막힌 점, 한 일, 결과를 적어 주세요",
+    );
+    expect(user).toContain("동아리에서 만든 로봇 팔 프로젝트");
+    expect(user).not.toMatch(/\bq\d+\b/);
+  });
+
+  it("설문 답은 근거가 아니고 evidence_ids 는 활동 목록 별칭만 쓰라고 안내한다", () => {
+    const { system } = bundle("1-6");
+    expect(system).toContain("설문 답은 근거가 아니");
+    expect(system).toContain("활동 목록");
   });
 });

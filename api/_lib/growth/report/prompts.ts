@@ -1,6 +1,7 @@
 // 성장설계 리포트 모델 단계(1, 3, 4, 5, 6, 7)의 프롬프트 조립, 응답 파싱, 앱 검증.
 // 순수 함수만 둔다. 모델 호출과 저장은 호출자가 맡는다.
 
+import { SURVEY_LABELS } from "../../../../shared/growth-report/surveyLabels.js";
 import type { callText } from "../../ai/gemini.js";
 import {
   AXIS_NAMES,
@@ -526,6 +527,16 @@ function activityBrief(
   };
 }
 
+/** 설문 답을 문항 제목 기준으로 바꾼다. 모델이 qN key 를 활동 별칭으로 착각하지 않게 key 는 싣지 않는다. */
+function surveyBrief(survey: ReportContext["survey"]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, answer] of Object.entries(survey)) {
+    const title = SURVEY_LABELS[key]?.title;
+    if (title !== undefined) out[title] = answer;
+  }
+  return out;
+}
+
 function signalBrief(signals: ActivitySignal[], table: AliasTable) {
   return signals.map((s) => ({
     activityId: toAlias(table, s.activityId),
@@ -585,6 +596,7 @@ function callRules(step: SplitStep, call: StepCall): string {
       "4단계: 학생 조사 응답 대조",
       "설문 답과 활동 신호를 대조해 match.aligned(맞는 신호)와 match.conflicting(어긋나는 신호)을 쓴다. 각 항목은 text 와 evidenceIds 를 가진다.",
       "어긋남은 학생을 탓하지 않고 확인된 차이로만 쓴다.",
+      "설문 답은 근거가 아니다. evidenceIds 에는 활동 목록의 별칭만 쓴다.",
     ].join("\n");
   }
   if (call.kind === "planDraft") {
@@ -602,6 +614,7 @@ function callRules(step: SplitStep, call: StepCall): string {
       return [
         "4단계: 학생 조사 응답 대조",
         "설문 답과 활동 신호를 읽고 지정한 항목 하나만 쓴다. sections 에는 그 항목 하나만 담는다.",
+        "설문 답은 근거가 아니다. evidence_ids 에는 활동 목록의 별칭(a1, a2 ...)만 쓰고 설문 문항이나 답을 가리키지 않는다.",
       ].join("\n");
     case 6: {
       const lines = [
@@ -698,7 +711,7 @@ function stepUser(
         career === "" && c.kind === "section" && c.id === "1-2"
           ? "\n설문의 진로 답이 비어 있으므로 항목 1-2 는 no_data 로 둔다."
           : "";
-      return `${head}\n\n${sharedInput(step, prior, table)}\n\n[설문 전체 답]\n${json({ career: context.profile.career, survey: context.survey })}${note}\n\n[활동 신호]\n${json(signalBrief(signals, table))}${guide(c)}`;
+      return `${head}\n\n${sharedInput(step, prior, table)}\n\n[설문 전체 답]\n${json({ career: context.profile.career, survey: surveyBrief(context.survey) })}${note}\n\n[활동 목록]\n${json(context.activities.map(brief))}\n\n[활동 신호]\n${json(signalBrief(signals, table))}${guide(c)}`;
     }
     case 5: {
       const signals = need(prior.signals, step, "signals");
