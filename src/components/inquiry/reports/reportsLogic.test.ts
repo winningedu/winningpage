@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { INQUIRY_PATHS } from "@/components/inquiry/inquiryPaths";
-import type { ReportsList } from "@/lib/inquiry/types";
+import type { ReportsListResponse } from "@/lib/inquiry/types";
 import {
   applyFilters,
   buildReportRows,
@@ -10,9 +10,8 @@ import {
   subjectFilterOptions,
 } from "./reportsLogic";
 
-function list(over: Partial<ReportsList> = {}): ReportsList {
+function list(over: Partial<ReportsListResponse> = {}): ReportsListResponse {
   return {
-    ok: true,
     timeZone: "Asia/Seoul",
     items: [
       {
@@ -80,7 +79,9 @@ describe("buildReportRows 제출 영역", () => {
     const base = list();
     const rows = buildReportRows({
       ...base,
-      items: [{ ...(base.items[0] as ReportsList["items"][number]), ...club }],
+      items: [
+        { ...(base.items[0] as ReportsListResponse["items"][number]), ...club },
+      ],
       open: null,
       archived: [],
     });

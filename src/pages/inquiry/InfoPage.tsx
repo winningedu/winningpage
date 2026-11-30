@@ -13,18 +13,14 @@ import {
   addAsset,
   decideSubmit,
   fromAssetViews,
-  type InfoForm,
-  type InfoFormErrors,
   initialForm,
   initialPlanItemId,
   LOCKED_MESSAGE,
-  type LocalAsset,
   localWarnings,
   moveAsset,
   nextKey,
   onelineAsset,
   removeAsset,
-  type SubmitErrorView,
   submitErrorView,
   toAssetInputs,
   toggleRecord,
@@ -40,6 +36,12 @@ import SubmitError from "@/components/inquiry/info/SubmitError";
 import { CARD, CARD_HINT, CARD_TITLE } from "@/components/inquiry/info/styles";
 import Warnings from "@/components/inquiry/info/Warnings";
 import { INQUIRY_PATHS } from "@/components/inquiry/inquiryPaths";
+import type {
+  InfoForm,
+  InfoFormErrors,
+  LocalAsset,
+  SubmitErrorView,
+} from "@/components/inquiry/types";
 import ServiceBlockedNotice from "@/components/service/ServiceBlockedNotice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";

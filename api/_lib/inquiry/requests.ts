@@ -1,5 +1,8 @@
 // assets, submission, reports 요청 본문과 쿼리 검증, 자산 행 변환(부록 A 2~4번). 순수 함수만 둔다.
 // 여기서는 모양만 본다. 값의 의미 검증(빈틈 1개, 한 줄 길이 등)은 assets.ts validateAssetInputs 가 한다.
+
+import type { AssetsBody } from "../../../shared/inquiry/assets.js";
+import type { SubmissionBody } from "../../../shared/inquiry/submission.js";
 import { reliabilityOf } from "./assets.js";
 import {
   INTERVIEW_ENDING_LABELS,
@@ -18,17 +21,6 @@ import type {
 } from "./types.js";
 
 type Parsed<T> = { ok: true; body: T } | { ok: false; reason: string };
-
-export interface AssetsBody {
-  sessionId: string;
-  items: AssetInput[];
-  planItemId: string | null;
-}
-
-export interface SubmissionBody {
-  sessionId: string;
-  sections: SubmissionSections;
-}
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

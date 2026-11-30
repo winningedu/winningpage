@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
-import { type FormState, TEXT_KEYS, type TextKey } from "./finalizeLogic";
+import type { FormState } from "../types";
+import { TEXT_KEYS, type TextKey } from "./finalizeLogic";
 
 type FieldKey = keyof FormState;
 

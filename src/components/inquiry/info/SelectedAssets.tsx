@@ -1,5 +1,5 @@
 import { RELIABILITY_NOTES } from "@/lib/inquiry/labels";
-import type { LocalAsset } from "./infoLogic";
+import type { LocalAsset } from "../types";
 import { CARD_HINT } from "./styles";
 
 interface SelectedAssetsProps {

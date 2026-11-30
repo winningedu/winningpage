@@ -1,43 +1,23 @@
 // 세션 응답 조립의 판단 부분(부록 A 1번). DB 없이 입력만 보고 결정하는 순수 함수다.
-import {
-  buildHandoff,
-  type GrowthReportRow,
-  type PlanItemRow,
-  pickLatestCompleted,
-} from "./growthHandoff.js";
+
+import { AREAS } from "../../../shared/inquiry/contract.js";
+import type { SessionBody } from "../../../shared/inquiry/session.js";
+import { buildHandoff, pickLatestCompleted } from "./growthHandoff.js";
 import { canStartNewSession } from "./session.js";
-import {
-  AREAS,
-  type Area,
-  type GradeLabel,
-  type GrowthHandoff,
-  type Semester,
+import type {
+  Area,
+  GradeLabel,
+  GrowthReportRow,
+  HandoffView,
+  PlanItemRow,
+  SessionInfo,
 } from "./types.js";
-
-export interface SessionInfo {
-  gradeLabel: GradeLabel;
-  semester: Semester;
-  career: string;
-  area: Area;
-  /** 교과일 때만 값이 있다. */
-  subject: string | null;
-  /** 교과가 아닐 때만 값이 있고 비워도 된다. */
-  activityName: string | null;
-}
-
-export type SessionBody =
-  | { action: "resume" }
-  | { action: "create"; info: SessionInfo };
 
 export type CreateDecision =
   | { kind: "create" }
   | { kind: "reuse"; sessionId: string; clearAssets: boolean }
   | { kind: "locked" }
   | { kind: "quota_exhausted" };
-
-export type HandoffView = GrowthHandoff & {
-  autoSelectedPlanItemId: string | null;
-};
 
 interface BuildHandoffForSessionArgs {
   reports: GrowthReportRow[];

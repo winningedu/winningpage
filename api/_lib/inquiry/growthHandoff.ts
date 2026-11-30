@@ -1,28 +1,13 @@
 // 성장설계 수신 8종 조립(명세 No.107~109, 111, 178, 181, 개발계획 §1 과제 매칭, §2 23, §6 12, 13).
 // DB 행은 인자로 받는다. axis_scores 는 성장설계 AxisEvaluation[](axis, verdict, optional)로 저장된다.
 import { HANDOFF_STALE_MONTHS, STAGE_BY_GRADE } from "./constants.js";
-import type { GradeLabel, GrowthHandoff, Stage } from "./types.js";
-
-export interface GrowthReportRow {
-  id: string;
-  status: string;
-  issued_at: string | null;
-  narrative_theme: string | null;
-  grade_subthemes: unknown;
-  stage: string | null;
-  axis_scores: unknown;
-  signals: unknown;
-}
-
-export interface PlanItemRow {
-  id: string;
-  program: string;
-  status: string;
-  title: string;
-  description: string | null;
-  category: string | null;
-  axis: string | null;
-}
+import type {
+  GradeLabel,
+  GrowthHandoff,
+  GrowthReportRow,
+  PlanItemRow,
+  Stage,
+} from "./types.js";
 
 interface BuildHandoffArgs {
   report: GrowthReportRow;

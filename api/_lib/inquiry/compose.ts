@@ -17,13 +17,8 @@ import {
   type TenantDenyReason,
   tenantReasonOf,
 } from "../tenantUsage.js";
+import { asGradeLabel, buildHandoffForSession } from "./bootstrap.js";
 import {
-  asGradeLabel,
-  buildHandoffForSession,
-  type HandoffView,
-} from "./bootstrap.js";
-import {
-  type Db,
   loadAssets,
   loadDraftSubmission,
   loadGrowthReports,
@@ -32,17 +27,17 @@ import {
   loadRecordsByIds,
 } from "./db.js";
 import { pickLatestCompleted } from "./growthHandoff.js";
-import type { Area } from "./types.js";
-import {
-  type AssetView,
-  type SessionRow,
-  type SessionView,
-  type SubmissionRow,
-  type TopicView,
-  toAssetView,
-  toSessionView,
-  toTopicView,
-} from "./views.js";
+import type {
+  Area,
+  AssetView,
+  Db,
+  HandoffView,
+  SessionRow,
+  SessionView,
+  SubmissionRow,
+  TopicView,
+} from "./types.js";
+import { toAssetView, toSessionView, toTopicView } from "./views.js";
 
 export interface SessionParts {
   session: SessionView;

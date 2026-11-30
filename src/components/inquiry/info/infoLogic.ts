@@ -1,6 +1,7 @@
 // 정보 입력 화면(1단계)의 순수 로직. 화면 컴포넌트는 이 파일의 결과만 그린다.
 // 계약: docs/deep-inquiry-dev-plan.md 부록 A(session, assets), 부록 C, §0-3.
 
+import type { z } from "zod";
 import { type ApiResult, GENERIC_ERROR_MESSAGE } from "@/lib/inquiry/apiResult";
 import { STAGE_LABELS } from "@/lib/inquiry/labels";
 import type {
@@ -18,30 +19,20 @@ import type {
 } from "@/lib/inquiry/types";
 import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
 import { SUBJECT_GROUP } from "../../../../api/_lib/activityGroup.js";
-
-export interface InfoForm {
-  gradeLabel: GradeLabel | null;
-  semester: Semester | null;
-  career: string;
-  area: Area;
-  subject: string;
-  activityName: string;
-}
-
-export type InfoFormErrors = Partial<Record<keyof InfoForm, string>>;
+import {
+  gradeLabelSchema,
+  semesterSchema,
+} from "../../../../shared/inquiry/contract.js";
+import type {
+  InfoForm,
+  InfoFormErrors,
+  LocalAsset,
+  SubmitErrorView,
+} from "../types";
 
 export type InfoValidation =
   | { ok: true; value: SessionInfo }
   | { ok: false; errors: InfoFormErrors };
-
-export interface LocalAsset {
-  /** 목록 안에서 유일한 키. 기록은 record:{id}, 나머지는 {kind}:{번호}. */
-  key: string;
-  input: AssetInput;
-  reliability: Reliability;
-  /** 목록에 보일 한 줄. 기록은 주제, 인터뷰는 1번 답, 한 줄은 본문. 없으면 빈 문자열. */
-  summary: string;
-}
 
 // ── 과목 버튼과 필터 ───────────────────────────────────────────────────
 
@@ -72,14 +63,6 @@ export type SubmitDecision =
   | { kind: "locked" }
   | { kind: "confirm-empty" }
   | { kind: "proceed"; createSession: boolean };
-
-// ── 제출 오류 분기 ──────────────────────────────────────────────────────
-
-export type SubmitErrorView =
-  | { kind: "quota"; tenantReason: TenantBlockReason | null }
-  | { kind: "entitlement"; tenantReason: TenantBlockReason | null }
-  | { kind: "locked"; text: string }
-  | { kind: "message"; text: string };
 
 interface DecideSubmitArgs {
   session: SessionView | null;
@@ -135,6 +118,12 @@ export function validateInfoForm(form: InfoForm): InfoValidation {
   };
 }
 
+/** 프로필 값은 졸업, N수 같은 학년도 담을 수 있어 폼이 받는 값일 때만 쓴다. */
+function parsedOrNull<T>(schema: z.ZodType<T>, value: unknown): T | null {
+  const parsed = schema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
 /** 폼 초기값. 열린 세션 값이 student_profiles 값보다 먼저다. 값이 없으면 비운다. */
 export function initialForm({
   session,
@@ -145,14 +134,17 @@ export function initialForm({
     "gradeLabel" | "semester" | "career" | "area" | "subject" | "activityName"
   > | null;
   profile: {
-    gradeLabel: GradeLabel | null;
-    semester: Semester | null;
+    gradeLabel: string | null;
+    semester: number | null;
     career: string | null;
   } | null;
 }): InfoForm {
   return {
-    gradeLabel: session?.gradeLabel ?? profile?.gradeLabel ?? null,
-    semester: session?.semester ?? profile?.semester ?? null,
+    gradeLabel:
+      session?.gradeLabel ??
+      parsedOrNull(gradeLabelSchema, profile?.gradeLabel),
+    semester:
+      session?.semester ?? parsedOrNull(semesterSchema, profile?.semester),
     career: session?.career ?? profile?.career ?? "",
     area: session?.area ?? "subject",
     subject: session?.subject ?? "",
@@ -269,7 +261,7 @@ export function fromAssetViews(views: AssetView[]): LocalAsset[] {
         key: `record:${view.activityRecordId}`,
         input: { kind: "record", activityRecordId: view.activityRecordId },
         reliability: view.reliability,
-        summary: view.summary,
+        summary: view.summary ?? "",
       });
     } else if (view.kind === "oneline") {
       if (!view.onelineText) continue;
@@ -277,7 +269,7 @@ export function fromAssetViews(views: AssetView[]): LocalAsset[] {
         key: nextKey(out, "oneline"),
         input: { kind: "oneline", text: view.onelineText },
         reliability: view.reliability,
-        summary: view.summary,
+        summary: view.summary ?? "",
       });
     } else {
       if (!view.interviewAnswers) continue;
@@ -289,7 +281,7 @@ export function fromAssetViews(views: AssetView[]): LocalAsset[] {
           gaps: view.gaps,
         },
         reliability: view.reliability,
-        summary: view.summary,
+        summary: view.summary ?? "",
       });
     }
   }

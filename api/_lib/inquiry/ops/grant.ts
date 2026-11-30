@@ -1,4 +1,5 @@
-export interface GrantBody {
+import type { Tables } from "../../../../src/types/database.types.js";
+export interface GrantTerms {
   profileId: string;
   /** null 이면 무제한. */
   sessionQuota: number | null;
@@ -6,19 +7,19 @@ export interface GrantBody {
   endsAt: string | null;
 }
 
-export interface GrantRow {
-  profile_id: string;
-  program_key: string;
-  granted_by: "admin";
-  granted_by_actor: string;
-  granted_sessions: number | null;
-  granted_months: number | null;
-  validity_days: number | null;
-  paid_amount: number;
-  starts_at: string;
-  expires_at: string | null;
-  memo: string;
-}
+export type GrantRow = Pick<
+  Tables<"program_access_grants">,
+  | "profile_id"
+  | "program_key"
+  | "granted_by_actor"
+  | "granted_sessions"
+  | "granted_months"
+  | "validity_days"
+  | "paid_amount"
+  | "starts_at"
+  | "expires_at"
+  | "memo"
+> & { granted_by: "admin" };
 // 관리자 심화탐구 이용권 부여(POST /api/admin/inquiry-grant)의 순수 규칙.
 //
 // program_access_grants 제약에서 나온 규칙(성장설계 ops/grant.ts 와 같은 근거):
@@ -48,7 +49,7 @@ function parseIso(v: unknown): string | null | "invalid" {
 
 export function validateGrantBody(
   raw: unknown,
-): { ok: true; body: GrantBody } | { ok: false; reason: string } {
+): { ok: true; body: GrantTerms } | { ok: false; reason: string } {
   if (!raw || typeof raw !== "object" || Array.isArray(raw))
     return { ok: false, reason: "요청 본문이 올바르지 않습니다." };
   const b = raw as Record<string, unknown>;
@@ -111,7 +112,7 @@ function coveringMonths(startIso: string, endIso: string): number {
 }
 
 export function buildGrantRow(
-  body: GrantBody,
+  body: GrantTerms,
   actorId: string,
   nowIso: string,
 ): GrantRow {

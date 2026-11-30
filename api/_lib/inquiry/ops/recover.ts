@@ -1,3 +1,4 @@
+import type { Tables } from "../../../../src/types/database.types.js";
 // 관리자 실패 세션 복구(POST /api/admin/inquiry-recover)의 순수 규칙.
 //
 // 복구는 새 세션을 만든다. 종결된 원본(archived + generation_state.terminal)은 건드리지 않고
@@ -9,45 +10,44 @@
 // 성공 시점에 다시 차감된다. 복구 자체는 차감하지 않는다.
 import type { Area } from "../types.js";
 
-export interface RecoverSourceRow {
-  id: string;
-  profile_id: string;
-  status: string;
-  grade_label: string | null;
-  semester: number | null;
-  career: string | null;
-  area: Area;
-  subject: string | null;
-  activity_name: string | null;
-  growth_report_id: string | null;
-  plan_item_id: string | null;
-  generation_state: unknown;
-}
+export type RecoverSourceRow = Pick<
+  Tables<"inquiry_sessions">,
+  | "id"
+  | "profile_id"
+  | "status"
+  | "grade_label"
+  | "semester"
+  | "career"
+  | "subject"
+  | "activity_name"
+  | "growth_report_id"
+  | "plan_item_id"
+  | "generation_state"
+> & { area: Area };
 
-export interface RecoverAssetRow {
-  kind: string;
-  reliability: string;
-  position: number;
-  activity_record_id: string | null;
-  interview_answers: unknown;
-  gaps: string[] | null;
-  oneline_text: string | null;
-}
+export type RecoverAssetRow = Pick<
+  Tables<"inquiry_assets">,
+  | "kind"
+  | "reliability"
+  | "position"
+  | "activity_record_id"
+  | "interview_answers"
+  | "gaps"
+  | "oneline_text"
+>;
 
-export interface NewSessionRow {
-  profile_id: string;
-  status: "draft";
-  current_step: 1;
-  grade_label: string | null;
-  semester: number | null;
-  career: string | null;
-  area: Area;
-  subject: string | null;
-  activity_name: string | null;
-  growth_report_id: string | null;
-  plan_item_id: string | null;
-  last_activity_at: string;
-}
+export type NewSessionRow = Pick<
+  Tables<"inquiry_sessions">,
+  | "profile_id"
+  | "grade_label"
+  | "semester"
+  | "career"
+  | "subject"
+  | "activity_name"
+  | "growth_report_id"
+  | "plan_item_id"
+  | "last_activity_at"
+> & { status: "draft"; current_step: 1; area: Area };
 
 /** session_id 는 새 세션 insert 뒤 핸들러가 채운다. */
 export type NewAssetRow = RecoverAssetRow & { profile_id: string };

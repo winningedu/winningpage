@@ -5,26 +5,19 @@ import {
   SESSION_EXPIRY_DAYS,
   TOPIC_MAX_ROUNDS,
 } from "./constants.js";
-import type { GenerationMode, ScreenStep, SessionStatus } from "./types.js";
+import type {
+  GenerationMode,
+  GenerationState,
+  ModeState,
+  ScreenStep,
+  SessionStatus,
+} from "./types.js";
 
 export type GateTarget = GenerationMode | "finalize" | "submission";
 
 export type GateFailure = "STEP_ORDER" | "SESSION_LOCKED" | "SESSION_NOT_OPEN";
 
 // ── 생성 상태(§2 11) ────────────────────────────────────────────────────────
-
-export interface ModeState {
-  status: "pending" | "running" | "ok" | "failed";
-  attempts: number;
-  startedAt: string | null;
-  finishedAt: string | null;
-  issues: unknown[];
-}
-
-export interface GenerationState {
-  modes: Record<GenerationMode, ModeState>;
-  terminal: { reason: string; at: string; mode: string } | null;
-}
 
 export type ClaimResult =
   | { kind: "claimed"; attempts: number }

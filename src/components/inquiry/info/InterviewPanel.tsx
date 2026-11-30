@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { gapCandidates } from "@/lib/inquiry/gaps";
 import type { InterviewAnswers } from "@/lib/inquiry/types";
-import type { LocalAsset } from "./infoLogic";
+import type { LocalAsset } from "../types";
 import {
   buildInterviewAsset,
   candidateOrigin,

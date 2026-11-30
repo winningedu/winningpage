@@ -41,7 +41,6 @@ import {
 } from "../../_lib/inquiry/compose.js";
 import { loadRecordsByIds, loadSession } from "../../_lib/inquiry/db.js";
 import {
-  type GenerationSpec,
   generationErrorOf,
   retryNotesFor,
   runGeneration,
@@ -64,8 +63,9 @@ import {
   validateRecommendBody,
 } from "../../_lib/inquiry/recommendFlow.js";
 import { gradeNote } from "../../_lib/inquiry/stage.js";
+import type { GenerationSpec, TopicRow } from "../../_lib/inquiry/types.js";
 import { validateTopicsResponse } from "../../_lib/inquiry/validation.js";
-import { type TopicRow, toTopicView } from "../../_lib/inquiry/views.js";
+import { toTopicView } from "../../_lib/inquiry/views.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
 const NOT_CHARGED_NOTE = " 이용 횟수는 차감되지 않았어요.";

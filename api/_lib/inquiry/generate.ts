@@ -9,21 +9,26 @@ import {
   DeadlineExceeded,
   withinBudget,
 } from "../growth/intake/extractRunner.js";
-import { type Db, loadSession } from "./db.js";
+import { loadSession } from "./db.js";
 import {
   claimGeneration,
   finishGeneration,
   reverseCredit,
   terminateSession,
 } from "./generateDb.js";
-import type { PromptBundle } from "./prompts.js";
 import {
   type GateFailure,
-  type GenerationState,
   parseGenerationState,
   shouldTerminate,
 } from "./session.js";
-import type { GenerationMode, ValidationIssue } from "./types.js";
+import type {
+  Db,
+  GenerationMode,
+  GenerationSpec,
+  GenerationState,
+  PromptBundle,
+  ValidationIssue,
+} from "./types.js";
 import {
   buildRetryNote,
   parseJsonResponse,
@@ -37,30 +42,6 @@ export interface GenerationDeps {
   now: () => string;
   /** 이 요청이 시작된 시각(Date.now). 예산 계산에 쓴다. */
   startedAt: number;
-}
-
-export type PrecheckResult =
-  | { ok: true }
-  | {
-      ok: false;
-      status: number;
-      code: string;
-      message: string;
-      extra?: Record<string, unknown>;
-    };
-
-export interface GenerationSpec<TParsed, TSaved> {
-  mode: GenerationMode;
-  /** 선행 조건 검사(gateFor 와 mode 별 상한). 실패면 러너가 그 오류를 그대로 돌려준다. */
-  precheck: () => PrecheckResult;
-  prompt: PromptBundle;
-  validate: (
-    value: unknown,
-  ) => { ok: true; value: TParsed } | { ok: false; issues: ValidationIssue[] };
-  /** 재요청 프롬프트. truncated 면 TRUNCATED_RETRY_NOTE, 아니면 buildRetryNote(issues) 를 user 끝에 붙인다. */
-  retryPrompt: (issues: ValidationIssue[], truncated: boolean) => PromptBundle;
-  /** 검증 통과분 저장(service_role insert, 세션 포인터와 current_step 갱신). 실패는 fatal. */
-  persist: (value: TParsed, attempts: number) => Promise<TSaved>;
 }
 
 export type GenerationOutcome<TSaved> =

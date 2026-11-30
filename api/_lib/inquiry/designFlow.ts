@@ -1,10 +1,10 @@
 // 설계 리포트 흐름의 판단 부분(개발계획 §2 12, 13, 15, 16, 부록 B 2번). DB 와 모델을 모르는 순수 함수다.
 // 주제 선택 검증, 멱등과 잠금 판정, 프롬프트 입력 조립, 응답의 서버 고정값 덮어쓰기를 맡는다.
 
+import type { PlanReportBody } from "../../../shared/inquiry/plan-report.js";
 import { PERFORMANCE_MODEL } from "../ai/gemini.js";
-import type { HandoffView, SessionInfo } from "./bootstrap.js";
 import { NEEDS_CHECK } from "./constants.js";
-import { gateFailure, type PrecheckResult } from "./generate.js";
+import { gateFailure } from "./generate.js";
 import {
   INQUIRY_PROMPT_VERSION,
   type NewDesignReportRow,
@@ -18,20 +18,20 @@ import {
   readSessionInfo,
 } from "./recommendFlow.js";
 import { gateFor } from "./session.js";
-import type { DesignReport, Reliability, ValidationIssue } from "./types.js";
+import type {
+  AssetView,
+  DesignReport,
+  HandoffView,
+  PrecheckResult,
+  RecordRow,
+  Reliability,
+  SessionInfo,
+  SessionRow,
+  TopicView,
+  ValidationIssue,
+} from "./types.js";
 import { validateDesignResponse } from "./validation.js";
-import {
-  type AssetView,
-  primaryAssetOf,
-  type RecordRow,
-  type SessionRow,
-  type TopicView,
-} from "./views.js";
-
-export interface DesignBody {
-  sessionId: string;
-  topicId: string;
-}
+import { primaryAssetOf } from "./views.js";
 
 export type DesignDecision =
   | { kind: "error"; status: number; code: string; message: string }
@@ -55,7 +55,7 @@ const UUID_RE =
 /** POST /api/inquiry/plan-report 본문 검증. */
 export function validateDesignBody(
   body: unknown,
-): { ok: true; body: DesignBody } | { ok: false; reason: string } {
+): { ok: true; body: PlanReportBody } | { ok: false; reason: string } {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return { ok: false, reason: "요청 본문이 올바르지 않아요." };
   }

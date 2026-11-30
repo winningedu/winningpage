@@ -3,7 +3,9 @@
 // 서버 쪽 문구를 바꾸면 이 파일도 같이 바꾼다(테스트가 어긋남을 잡는다).
 
 import { siteWording } from "@/config/wording";
+import { AREA_LABELS } from "../../../shared/inquiry/contract.js";
 import type {
+  Area,
   CoreErrorId,
   Fit,
   LinkKind,
@@ -13,7 +15,6 @@ import type {
   Stage,
   SubmissionLabel,
 } from "./types";
-import { AREA_LABELS, type Area } from "./types";
 
 export const LINK_KIND_LABELS: Record<LinkKind, string> = {
   followup: "후속형",

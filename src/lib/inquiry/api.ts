@@ -18,21 +18,21 @@ import {
   normalizeApiResult,
 } from "./apiResult";
 import type {
-  AssetsRequest,
+  AssetsBody,
   AssetsResponse,
-  EvaluateRequest,
+  EvaluateBody,
   EvaluateResponse,
-  FinalizeRequest,
+  FinalizeBody,
   FinalizeResponse,
-  PlanReportRequest,
+  PlanReportBody,
   PlanReportResponse,
-  RecommendRequest,
+  RecommendBody,
   RecommendResponse,
-  ReportsList,
-  SessionDetail,
-  SessionRequest,
+  ReportsDetailResponse,
+  ReportsListResponse,
+  SessionBody,
   SessionResponse,
-  SubmissionRequest,
+  SubmissionBody,
   SubmissionResponse,
 } from "./types";
 
@@ -107,7 +107,7 @@ async function request<T>(
 
 // ── 세션, 자산, 작성본 ────────────────────────────────────────────────
 /** 화면 1 부트스트랩. resume 은 열린 세션 조회, create 는 정보 입력 제출. */
-export function postSession(req: SessionRequest) {
+export function postSession(req: SessionBody) {
   return request<SessionResponse>(`${BASE}/session`, {
     method: "POST",
     body: req,
@@ -115,7 +115,7 @@ export function postSession(req: SessionRequest) {
 }
 
 /** 세션의 선택 자산 집합을 통째로 교체한다. */
-export function postAssets(req: AssetsRequest) {
+export function postAssets(req: AssetsBody) {
   return request<AssetsResponse>(`${BASE}/assets`, {
     method: "POST",
     body: req,
@@ -123,7 +123,7 @@ export function postAssets(req: AssetsRequest) {
 }
 
 /** draft 작성본 저장(60초 자동 저장과 수동 저장 공용). */
-export function postSubmission(req: SubmissionRequest) {
+export function postSubmission(req: SubmissionBody) {
   return request<SubmissionResponse>(`${BASE}/submission`, {
     method: "POST",
     body: req,
@@ -132,12 +132,12 @@ export function postSubmission(req: SubmissionRequest) {
 
 // ── 조회 ──────────────────────────────────────────────────────────────
 export function fetchReports() {
-  return request<ReportsList>(`${BASE}/reports`, { method: "GET" });
+  return request<ReportsListResponse>(`${BASE}/reports`, { method: "GET" });
 }
 
 export function fetchSessionDetail(sessionId: string) {
   const query = new URLSearchParams({ sessionId });
-  return request<SessionDetail>(`${BASE}/reports?${query.toString()}`, {
+  return request<ReportsDetailResponse>(`${BASE}/reports?${query.toString()}`, {
     method: "GET",
   });
 }
@@ -146,7 +146,7 @@ export function fetchSessionDetail(sessionId: string) {
 // 생성 3개는 ai 가 true 일 때 70초 타임아웃 경로를 탄다. 생성 실패 extra 는 GenerationFailureExtra.
 
 /** 주제 3개 추천. 라운드 상한은 서버가 막는다(409 ROUND_LIMIT). */
-export function recommendTopics(req: RecommendRequest, ai = true) {
+export function recommendTopics(req: RecommendBody, ai = true) {
   return request<RecommendResponse>(`${BASE}/recommend-topics`, {
     method: "POST",
     body: req,
@@ -155,7 +155,7 @@ export function recommendTopics(req: RecommendRequest, ai = true) {
 }
 
 /** 주제 확정과 설계 리포트 생성. 같은 주제로 다시 부르면 저장분을 돌려준다(result "done"). */
-export function createPlanReport(req: PlanReportRequest, ai = true) {
+export function createPlanReport(req: PlanReportBody, ai = true) {
   return request<PlanReportResponse>(`${BASE}/plan-report`, {
     method: "POST",
     body: req,
@@ -164,7 +164,7 @@ export function createPlanReport(req: PlanReportRequest, ai = true) {
 }
 
 /** draft 작성본을 확정하고 평가 리포트를 만든다. */
-export function evaluateReport(req: EvaluateRequest, ai = true) {
+export function evaluateReport(req: EvaluateBody, ai = true) {
   return request<EvaluateResponse>(`${BASE}/evaluate-report`, {
     method: "POST",
     body: req,
@@ -173,7 +173,7 @@ export function evaluateReport(req: EvaluateRequest, ai = true) {
 }
 
 /** 7항목 확정과 활동 기록 저장. 모델 호출이 없어 기본 타임아웃이다. */
-export function finalizeSession(req: FinalizeRequest) {
+export function finalizeSession(req: FinalizeBody) {
   return request<FinalizeResponse>(`${BASE}/finalize`, {
     method: "POST",
     body: req,

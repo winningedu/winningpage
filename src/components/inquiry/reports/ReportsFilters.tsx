@@ -1,5 +1,6 @@
 import { useId } from "react";
-import { STATUS_FILTER_OPTIONS, type StatusFilter } from "./reportsLogic";
+import type { StatusFilter } from "../types";
+import { STATUS_FILTER_OPTIONS } from "./reportsLogic";
 
 interface Props {
   subjects: string[];

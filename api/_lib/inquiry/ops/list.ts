@@ -1,12 +1,16 @@
 // 관리자 심화탐구 세션 목록(GET /api/admin/inquiry-sessions)의 순수 규칙.
 // 쿼리 파싱, ilike 이스케이프, 행 변환만 둔다. DB 호출은 핸들러가 한다.
 
-import { type GenerationState, parseGenerationState } from "../session.js";
-import { AREA_LABELS, type Area } from "../types.js";
+import { AREA_LABELS } from "../../../../shared/inquiry/contract.js";
+import type { Tables } from "../../../../src/types/database.types.js";
+import { parseGenerationState } from "../session.js";
+import type { Area, GenerationState, SessionListRow } from "../types.js";
+
+export type { SessionListRow };
 
 export type SessionStatus = (typeof SESSION_STATUSES)[number];
 
-export interface ListQuery {
+export interface ListFilters {
   status: SessionStatus | null;
   q: string | null;
   page: number;
@@ -14,24 +18,6 @@ export interface ListQuery {
 }
 
 type RawQuery = Record<string, string | string[] | undefined>;
-
-export interface SessionListRow {
-  id: string;
-  profile_id: string;
-  status: string;
-  current_step: number;
-  area: Area;
-  subject: string | null;
-  activity_name: string | null;
-  selected_topic_id: string | null;
-  completed_at: string | null;
-  last_activity_at: string;
-  ledger_id: string | null;
-  ledger_reversed_at: string | null;
-  generation_state: unknown;
-  evaluation_count: number;
-  topic_round_count: number;
-}
 
 export interface ProfileSummary {
   name: string | null;
@@ -80,7 +66,7 @@ function positiveInt(raw: string | undefined, fallback: number): number | null {
 
 export function parseListQuery(
   raw: RawQuery,
-): { ok: true; query: ListQuery } | { ok: false; reason: string } {
+): { ok: true; query: ListFilters } | { ok: false; reason: string } {
   const page = positiveInt(first(raw.page), 1);
   if (page === null) return { ok: false, reason: "page 가 올바르지 않습니다." };
   const size = positiveInt(first(raw.pageSize), DEFAULT_PAGE_SIZE);

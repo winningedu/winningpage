@@ -13,7 +13,6 @@ import ProvisionalNotice from "@/components/inquiry/topics/ProvisionalNotice";
 import SeedTopicInput from "@/components/inquiry/topics/SeedTopicInput";
 import TopicCard from "@/components/inquiry/topics/TopicCard";
 import {
-  type CallOutcome,
   classifyCall,
   MAX_RERECOMMENDS,
   PLAN_LINES,
@@ -22,6 +21,7 @@ import {
   remainingRerecommends,
   shouldStartRecommend,
 } from "@/components/inquiry/topics/topicsLogic";
+import type { CallOutcome } from "@/components/inquiry/types";
 import ServiceBlockedNotice from "@/components/service/ServiceBlockedNotice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";

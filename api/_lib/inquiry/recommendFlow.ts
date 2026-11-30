@@ -1,32 +1,36 @@
 // 주제 추천 흐름의 판단 부분(개발계획 §2 9, 10, 24, 부록 B 1번). DB 와 모델을 모르는 순수 함수다.
 // 선행 조건, 프롬프트 입력 조립, 응답에 서버 고정값 붙이기, 차감 결정을 맡는다.
 
-import {
-  asGradeLabel,
-  type HandoffView,
-  type SessionInfo,
-} from "./bootstrap.js";
+import type { RecommendBody } from "../../../shared/inquiry/recommend-topics.js";
+import { asGradeLabel } from "./bootstrap.js";
+
+/** 검증과 정규화를 거친 요청. seedTopic 은 trim 하고 비면 null 이다. */
+type ParsedRecommend = Omit<RecommendBody, "seedTopic"> & {
+  seedTopic: string | null;
+};
+
 import { STAGE_LINK_RULES, TOPIC_MAX_ROUNDS } from "./constants.js";
-import { gateFailure, type PrecheckResult } from "./generate.js";
+import { gateFailure } from "./generate.js";
 import type { NewTopicRow } from "./generateDb.js";
 import type { buildTopicsPrompt } from "./prompts.js";
 import { gateFor, nextRound } from "./session.js";
 import { fitFor, sortTopicsByFit, stageLabel, stageOf } from "./stage.js";
 import type {
+  AssetView,
   Fit,
   GradeLabel,
+  HandoffView,
   LinkageType,
   LinkKind,
+  PrecheckResult,
+  RecordRow,
+  SessionInfo,
+  SessionRow,
   SessionStatus,
   TopicDetail,
+  TopicRow,
 } from "./types.js";
 import type { ModelTopic } from "./validation.js";
-import type { AssetView, RecordRow, SessionRow, TopicRow } from "./views.js";
-
-export interface RecommendBody {
-  sessionId: string;
-  seedTopic: string | null;
-}
 
 type TopicsPromptInput = Parameters<typeof buildTopicsPrompt>[0];
 
@@ -56,7 +60,7 @@ const SEED_TOPIC_MAX_CHARS = 200;
 /** POST /api/inquiry/recommend-topics 본문 검증. seedTopic 은 trim 하고 비면 null. */
 export function validateRecommendBody(
   body: unknown,
-): { ok: true; body: RecommendBody } | { ok: false; reason: string } {
+): { ok: true; body: ParsedRecommend } | { ok: false; reason: string } {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return { ok: false, reason: "요청 본문이 올바르지 않아요." };
   }

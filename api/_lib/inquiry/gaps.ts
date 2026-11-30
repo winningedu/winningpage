@@ -1,9 +1,17 @@
 // 회상 인터뷰 빈틈 후보 규칙(명세 No.34, 35, 초안 No.49 표). 모델을 부르지 않는 순수 함수다.
-import type { GapCandidate, InterviewAnswers } from "./types.js";
+import type { InterviewAnswers } from "./types.js";
 
 export type InterviewValidation =
   | { ok: true }
   | { ok: false; code: "Q1_REQUIRED" | "GAPS_REQUIRED" };
+
+/** 빈틈 후보(No.34, 35). source 는 어느 답변에서 나온 추정인지. */
+export interface GapCandidate {
+  id: string;
+  text: string;
+  /** 근거 문항 번호 1~7. */
+  source: number;
+}
 
 const hasText = (value: string | null | undefined): value is string =>
   typeof value === "string" && value.trim() !== "";

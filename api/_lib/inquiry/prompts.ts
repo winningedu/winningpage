@@ -2,7 +2,6 @@
 // 순수 함수만 둔다. 모델 호출과 저장은 호출자가 맡는다.
 // 프롬프트 문자열에는 금지 문자(em dash, en dash, 가운뎃점, 화살표)와 마크다운 기호를 쓰지 않는다.
 // 모델이 그대로 따라 쓰기 때문이다.
-import type { callText } from "../ai/gemini.js";
 import {
   CHECKLIST,
   CORE_ERRORS,
@@ -22,7 +21,9 @@ import type {
   GenerationMode,
   GradeLabel,
   LinkKind,
+  PromptBundle,
   Reliability,
+  ResponseSchema,
   SectionId,
   Semester,
   TopicDetail,
@@ -35,18 +36,7 @@ import {
   MUST_RANGE,
 } from "./validation.js";
 
-export type ResponseSchema = NonNullable<
-  NonNullable<Parameters<typeof callText>[2]>["responseSchema"]
->;
-
 // ── 빌더 공통 ───────────────────────────────────────────────────────────────
-
-export interface PromptBundle {
-  system: string;
-  user: string;
-  responseSchema: ResponseSchema;
-  maxOutputTokens: number;
-}
 
 interface BuildTopicsPromptArgs {
   grade: GradeLabel;

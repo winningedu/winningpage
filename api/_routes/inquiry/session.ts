@@ -33,7 +33,6 @@ import {
 import {
   asGradeLabel,
   decideCreate,
-  type SessionInfo,
   validateSessionBody,
 } from "../../_lib/inquiry/bootstrap.js";
 import {
@@ -44,25 +43,12 @@ import {
   readInquiryAccess,
   readInquiryQuota,
 } from "../../_lib/inquiry/compose.js";
-import {
-  createSession,
-  type Db,
-  loadAssets,
-  loadGrowthReports,
-  loadOpenSession,
-  loadRecordCandidates,
-  loadStudentProfile,
-  replaceAssets,
-  updateSessionInfo,
-} from "../../_lib/inquiry/db.js";
+import { createSession, loadAssets, loadGrowthReports, loadOpenSession, loadRecordCandidates, loadStudentProfile, replaceAssets, updateSessionInfo } from "../../_lib/inquiry/db.js";
 import { pickLatestCompleted } from "../../_lib/inquiry/growthHandoff.js";
 import { resendPendingReplies } from "../../_lib/inquiry/reply.js";
 import { gradeNote } from "../../_lib/inquiry/stage.js";
-import type { Area } from "../../_lib/inquiry/types.js";
-import {
-  type SessionRow,
-  toRecordCandidate,
-} from "../../_lib/inquiry/views.js";
+import type { Area, SessionInfo, SessionRow, Db } from "../../_lib/inquiry/types.js";
+import { toRecordCandidate } from "../../_lib/inquiry/views.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
 interface OpenInfo {

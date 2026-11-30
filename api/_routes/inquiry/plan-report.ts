@@ -37,7 +37,6 @@ import {
   NO_ENTITLEMENT_MESSAGE,
   SESSION_NOT_FOUND_MESSAGE,
 } from "../../_lib/inquiry/compose.js";
-import type { Db } from "../../_lib/inquiry/db.js";
 import {
   loadDesignReport,
   loadLatestRoundTopics,
@@ -55,7 +54,6 @@ import {
   validateDesignBody,
 } from "../../_lib/inquiry/designFlow.js";
 import {
-  type GenerationSpec,
   generationErrorOf,
   retryNotesFor,
   runGeneration,
@@ -68,14 +66,10 @@ import {
 import { buildDesignPrompt } from "../../_lib/inquiry/prompts.js";
 import { parseGenerationState } from "../../_lib/inquiry/session.js";
 import { stageLabel, stageOf } from "../../_lib/inquiry/stage.js";
-import type { DesignReport } from "../../_lib/inquiry/types.js";
+import type { AssetView, DesignReport, GenerationSpec, ReportRow, SessionRow, TopicView, Db } from "../../_lib/inquiry/types.js";
 import {
-  type AssetView,
   primaryAssetOf,
   primaryReliability,
-  type ReportRow,
-  type SessionRow,
-  type TopicView,
   toDesignView,
   toTopicView,
 } from "../../_lib/inquiry/views.js";

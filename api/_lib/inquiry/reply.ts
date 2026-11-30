@@ -3,10 +3,10 @@
 import type { CompleteInput, CompleteResult } from "../growth/plan/complete.js";
 import {
   clearReplyPending,
-  type Db,
   loadActivityRecordForSession,
   loadReplyPendingSessions,
 } from "./db.js";
+import type { Db } from "./types.js";
 
 export interface ReplyDeps {
   complete: (

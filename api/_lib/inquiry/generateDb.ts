@@ -2,43 +2,44 @@
 // 판단은 generate.ts, recommendFlow.ts, designFlow.ts 의 순수 함수에 있고 여기엔 두지 않는다.
 // RPC 는 마이그레이션 20261006111506(차감, 되돌림), 20261006111507(선점, 종료, 종결)의 시그니처를 따른다.
 
+import type { Tables } from "../../../src/types/database.types.js";
 import { isSchoolmentorSite } from "../site.js";
 import { consumeTenantUsage, type TenantDenyReason } from "../tenantUsage.js";
-import { type Db, must, mustHave } from "./db.js";
+import { must, mustHave } from "./db.js";
 import { type ClaimResult, interpretClaim } from "./session.js";
 import type {
+  Db,
   DesignReport,
   Fit,
   GenerationMode,
   LinkageType,
   LinkKind,
+  ReportRow,
   TopicDetail,
+  TopicRow,
   ValidationIssue,
 } from "./types.js";
-import type { ReportRow, TopicRow } from "./views.js";
 
 /** inquiry_topics 에 넣을 행. link_kind, linkage_type, fit 은 서버 계산값이다(No.124). */
-export interface NewTopicRow {
-  session_id: string;
-  profile_id: string;
-  round: number;
-  idx: number;
+export type NewTopicRow = Pick<
+  Tables<"inquiry_topics">,
+  "session_id" | "profile_id" | "round" | "idx"
+> & {
   link_kind: LinkKind;
   linkage_type: LinkageType;
   fit: Fit;
   detail: TopicDetail;
-}
+};
 
 /** inquiry_reports(design) 에 넣을 행. */
-export interface NewDesignReportRow {
-  session_id: string;
-  profile_id: string;
+export type NewDesignReportRow = Pick<
+  Tables<"inquiry_reports">,
+  "session_id" | "profile_id" | "model" | "prompt_version"
+> & {
   report_type: "design";
   topic_id: string;
   sections: DesignReport;
-  model: string;
-  prompt_version: string;
-}
+};
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);

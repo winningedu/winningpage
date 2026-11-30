@@ -2,30 +2,33 @@
 // service_role 로 읽고 쓰므로 모든 쿼리에 profile_id = userId 를 건다(소유자 격리).
 // 판단과 변환은 전부 순수 함수(views, bootstrap, assets, submission)에 있고 여기엔 두지 않는다.
 
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { SessionInfo } from "./bootstrap.js";
-import type { GrowthReportRow, PlanItemRow } from "./growthHandoff.js";
-import type { SubmissionSections } from "./types.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import type {
+  AssetKind,
   AssetRow,
+  Db,
+  GrowthReportRow,
+  InterviewAnswers,
+  PlanItemRow,
   RecordRow,
+  Reliability,
   ReportRow,
+  SessionInfo,
   SessionRow,
   SubmissionRow,
+  SubmissionSections,
   TopicRow,
-} from "./views.js";
+} from "./types.js";
 
-export type Db = SupabaseClient;
-
-export interface NewAssetRow {
-  kind: "record" | "interview" | "oneline";
-  reliability: "A" | "B" | "C";
-  position: number;
-  activity_record_id: string | null;
-  interview_answers: unknown;
-  gaps: string[] | null;
-  oneline_text: string | null;
-}
+/** inquiry_assets 에 넣을 행. 신뢰도는 자산 종류에서 서버가 정한다. */
+export type NewAssetRow = Pick<
+  Tables<"inquiry_assets">,
+  "position" | "activity_record_id" | "gaps" | "oneline_text"
+> & {
+  kind: AssetKind;
+  reliability: Reliability;
+  interview_answers: InterviewAnswers | null;
+};
 
 const PG_UNIQUE_VIOLATION = "23505";
 

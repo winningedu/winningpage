@@ -8,7 +8,8 @@ import type {
   InterviewSourceType,
   InterviewTaskType,
 } from "@/lib/inquiry/types";
-import { interviewAsset, type LocalAsset } from "./infoLogic";
+import type { LocalAsset } from "../types";
+import { interviewAsset } from "./infoLogic";
 
 export type InterviewBuild =
   | { ok: true; asset: LocalAsset }

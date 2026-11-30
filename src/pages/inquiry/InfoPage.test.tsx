@@ -67,7 +67,6 @@ const QUOTA = {
 
 function bootstrap(overrides: Partial<SessionResponse> = {}): SessionResponse {
   return {
-    ok: true,
     session: null,
     profile: { gradeLabel: "고2", semester: 2, career: "수의예과" },
     quota: QUOTA,

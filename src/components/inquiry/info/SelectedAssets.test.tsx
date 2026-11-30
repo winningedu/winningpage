@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { RELIABILITY_NOTES } from "@/lib/inquiry/labels";
-import { type LocalAsset, onelineAsset } from "./infoLogic";
+import type { LocalAsset } from "../types";
+import { onelineAsset } from "./infoLogic";
 import SelectedAssets from "./SelectedAssets";
 
 const REC: LocalAsset = {

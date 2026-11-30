@@ -6,7 +6,6 @@ import FieldsForm from "@/components/inquiry/finalize/FieldsForm";
 import {
   buildSummaryRows,
   canSubmit,
-  type FormState,
   initFormState,
   missingLabels,
   toRequestFields,
@@ -19,6 +18,7 @@ import {
 } from "@/components/inquiry/InquiryShellContext";
 import { INQUIRY_PATHS } from "@/components/inquiry/inquiryPaths";
 import StepGate, { STEP_BODY_CLASS } from "@/components/inquiry/StepGate";
+import type { FormState } from "@/components/inquiry/types";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { site } from "@/config/site";

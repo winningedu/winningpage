@@ -41,34 +41,14 @@ import {
   readInquiryAccess,
   SESSION_NOT_FOUND_MESSAGE,
 } from "../../_lib/inquiry/compose.js";
-import {
-  type Db,
-  listArchivedSessions,
-  listCompletedSessions,
-  loadDraftSubmission,
-  loadLatestRoundTopics,
-  loadLatestSubmission,
-  loadOpenSession,
-  loadPlanItem,
-  loadReport,
-  loadReportsByIds,
-  loadSession,
-  loadSubmission,
-  loadTopic,
-  loadTopicsByIds,
-} from "../../_lib/inquiry/db.js";
+import { listArchivedSessions, listCompletedSessions, loadDraftSubmission, loadLatestRoundTopics, loadLatestSubmission, loadOpenSession, loadPlanItem, loadReport, loadReportsByIds, loadSession, loadSubmission, loadTopic, loadTopicsByIds } from "../../_lib/inquiry/db.js";
 import { parseReportsQuery } from "../../_lib/inquiry/requests.js";
 import { stageLabel, stageOf } from "../../_lib/inquiry/stage.js";
-import type { ActivityFields } from "../../_lib/inquiry/types.js";
+import type { ActivityFields, DesignView, EvaluationView, FinalizePreview, OpenItem, SessionRow, Db } from "../../_lib/inquiry/types.js";
 import {
   buildFinalizePreview,
-  type DesignView,
-  type EvaluationView,
-  type FinalizePreview,
-  type OpenItem,
   primaryAssetOf,
   primaryReliability,
-  type SessionRow,
   toArchivedItem,
   toDesignView,
   toEvaluationView,

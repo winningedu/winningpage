@@ -1,7 +1,8 @@
 // 확정 화면 순수 함수: 6항목 표 행, 7항목 폼 상태, 제출 판정과 제출 바디.
 import { SUBMISSION_LABELS } from "@/lib/inquiry/labels";
 import type { ActivityFields, FinalizePreview } from "@/lib/inquiry/types";
-import { AREA_LABELS } from "@/lib/inquiry/types";
+import { AREA_LABELS } from "../../../../shared/inquiry/contract.js";
+import type { FormState } from "../types";
 
 export interface SummaryRow {
   key: string;
@@ -13,12 +14,6 @@ export interface SummaryRow {
 }
 
 export type TextKey = (typeof TEXT_KEYS)[number];
-
-/** 폼 상태. 수치와 자료명은 줄 단위 입력 한 덩어리로 들고 있다. */
-export type FormState = Record<TextKey, string> & {
-  numbers: string;
-  sources: string;
-};
 
 const LIMITATION_MISSING = "추출하지 못했어요. Ⅵ 한계 절이 비어 있어요";
 

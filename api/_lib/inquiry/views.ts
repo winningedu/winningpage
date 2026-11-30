@@ -1,6 +1,12 @@
 // 심화탐구 뷰 변환(부록 A 공용 뷰 타입). DB 행을 받아 응답용 뷰로 바꾸는 순수 함수만 둔다.
-// 클라이언트 src/lib/inquiry/types.ts 가 이 타입을 그대로 미러한다.
+// 응답 뷰 타입은 shared/inquiry 의 zod 스키마에서 오고, 서버와 브라우저가 같은 계약을 쓴다.
 
+import type {
+  ArchivedItem,
+  OpenItem,
+  ReportsListItem,
+} from "../../../shared/inquiry/reports.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import {
   CHECKLIST,
   type ChecklistItem,
@@ -13,11 +19,7 @@ import {
   type SectionMeta,
 } from "./constants.js";
 import { extractActivityFields } from "./extract.js";
-import {
-  type GenerationState,
-  parseGenerationState,
-  screenStepFor,
-} from "./session.js";
+import { parseGenerationState, screenStepFor } from "./session.js";
 import {
   countChars,
   countPlaceholders,
@@ -28,250 +30,37 @@ import type {
   ActivityFields,
   Area,
   AssetKind,
+  AssetRow,
+  AssetView,
   DesignReport,
+  DesignView,
   EvaluationReport,
+  EvaluationView,
+  FinalizePreview,
   Fit,
+  GenerationState,
+  GradeLabel,
   InterviewAnswers,
   LinkageType,
   LinkKind,
   RecordCandidate,
+  RecordRow,
   Reliability,
-  RubricItemId,
+  ReportRow,
   ScreenStep,
   SectionId,
+  Semester,
+  SessionRow,
   SessionStatus,
+  SessionView,
   SubmissionLabel,
+  SubmissionRow,
   SubmissionSections,
+  SubmissionView,
   TopicDetail,
+  TopicRow,
+  TopicView,
 } from "./types.js";
-
-/** inquiry_sessions 행에서 뷰에 쓰는 컬럼. */
-export interface SessionRow {
-  id: string;
-  status: string;
-  grade_label: string | null;
-  semester: number | null;
-  career: string | null;
-  area: Area;
-  subject: string | null;
-  activity_name: string | null;
-  growth_report_id: string | null;
-  plan_item_id: string | null;
-  reply_pending: boolean;
-  selected_topic_id: string | null;
-  design_report_id: string | null;
-  latest_evaluation_id: string | null;
-  final_report_id: string | null;
-  generation_state: unknown;
-  topic_round_count: number;
-  evaluation_count: number;
-  last_activity_at: string;
-  completed_at: string | null;
-}
-
-export interface SessionView {
-  id: string;
-  status: SessionStatus;
-  currentStep: ScreenStep;
-  gradeLabel: string | null;
-  semester: number | null;
-  career: string | null;
-  area: Area;
-  subject: string | null;
-  activityName: string | null;
-  growthReportId: string | null;
-  planItemId: string | null;
-  replyPending: boolean;
-  selectedTopicId: string | null;
-  designReportId: string | null;
-  latestEvaluationId: string | null;
-  finalReportId: string | null;
-  topicRoundCount: number;
-  evaluationCount: number;
-  generation: GenerationState;
-  lastActivityAt: string;
-  completedAt: string | null;
-}
-
-/** inquiry_assets 행. */
-export interface AssetRow {
-  id: string;
-  kind: string;
-  reliability: string;
-  position: number;
-  activity_record_id: string | null;
-  interview_answers: unknown;
-  gaps: string[] | null;
-  oneline_text: string | null;
-}
-
-export interface AssetView {
-  id: string;
-  kind: AssetKind;
-  reliability: Reliability;
-  position: number;
-  activityRecordId: string | null;
-  interviewAnswers: InterviewAnswers | null;
-  gaps: string[];
-  onelineText: string | null;
-  /** 기록은 topic, 인터뷰는 q1, 한 줄은 text. */
-  summary: string | null;
-}
-
-/** inquiry_topics 행. detail 은 서버가 검증해 저장한 TopicDetail 이다. */
-export interface TopicRow {
-  id: string;
-  round: number;
-  idx: number;
-  link_kind: string;
-  linkage_type: string;
-  fit: string;
-  selected: boolean;
-  detail: unknown;
-}
-
-export interface TopicView {
-  id: string;
-  round: number;
-  idx: number;
-  linkKind: LinkKind;
-  linkageType: LinkageType;
-  fit: Fit;
-  selected: boolean;
-  detail: TopicDetail;
-}
-
-/** inquiry_submissions 행. */
-export interface SubmissionRow {
-  id: string;
-  revision: number;
-  sections: unknown;
-  char_counts: unknown;
-  is_draft: boolean;
-  updated_at: string;
-}
-
-export interface SubmissionView {
-  id: string;
-  revision: number;
-  sections: SubmissionSections;
-  /** 저장된 원문 기준 글자 수(화면 카운터). */
-  counts: Record<SectionId, number>;
-  /** 자리표시자를 뺀 글자 수. sections 로 다시 센다. */
-  strippedCounts: Record<SectionId, number>;
-  placeholders: Partial<Record<SectionId, number>>;
-  isDraft: boolean;
-  updatedAt: string;
-}
-
-/** inquiry_reports 행(design, evaluation, final 공통). */
-export interface ReportRow {
-  id: string;
-  report_type: string;
-  topic_id: string | null;
-  submission_id: string | null;
-  sections: unknown;
-  score: number | null;
-  label: string | null;
-  created_at: string;
-}
-
-export type DesignView = DesignReport & {
-  overview: {
-    topicTitle: string;
-    subtitle: string;
-    linkKindLabel: string;
-    startActivity: string | null;
-    startGap: string | null;
-    question: string;
-    hypothesis1: string;
-    hypothesis2: string;
-    fit: Fit;
-    fitLabel: string;
-    fitReason: string | null;
-    stageLabel: string;
-    planItemTitle: string | null;
-  };
-  reliability: Reliability;
-  reliabilityNotice: string | null;
-  lengths: SectionMeta[];
-  checklist: ChecklistItem[];
-  rubricPreview: { id: RubricItemId; label: string; maxScore: number }[];
-  forbidden: string[];
-};
-
-export type EvaluationView = EvaluationReport & {
-  id: string;
-  /** 평가한 작성본의 revision. */
-  revision: number;
-  createdAt: string;
-};
-
-export interface FinalizePreview {
-  summary: {
-    topic: string;
-    area: Area;
-    subject: string | null;
-    activityName: string | null;
-    /** 출발 활동 요약과 연계 유형 라벨. */
-    linkage: string;
-    concepts: string[];
-    limitation: string;
-    score: number;
-    label: SubmissionLabel;
-    planItemTitle: string | null;
-  };
-  fields: ActivityFields;
-  missing: string[];
-}
-
-export interface ReportsListItem {
-  sessionId: string;
-  completedAt: string;
-  area: Area;
-  subject: string | null;
-  activityName: string | null;
-  topicTitle: string;
-  linkKind: LinkKind;
-  score: number;
-  label: SubmissionLabel;
-}
-
-export interface OpenItem {
-  sessionId: string;
-  currentStep: ScreenStep;
-  area: Area;
-  subject: string | null;
-  activityName: string | null;
-  topicTitle: string | null;
-  lastActivityAt: string;
-}
-
-export interface ArchivedItem {
-  sessionId: string;
-  area: Area;
-  subject: string | null;
-  activityName: string | null;
-  topicTitle: string | null;
-  lastActivityAt: string;
-  terminal: { reason: string; mode: string } | null;
-}
-
-/** activity_records 에서 출발 활동 후보에 쓰는 컬럼. */
-export interface RecordRow {
-  id: string;
-  source_program: string;
-  status: string;
-  grade_label: string | null;
-  semester: number | null;
-  subject_group: string | null;
-  subject: string | null;
-  topic: string | null;
-  concept: string | null;
-  limitation: string | null;
-  confirmed_at: string | null;
-  created_at: string;
-}
 
 interface ToDesignViewCtxArgs {
   topic: TopicView;
@@ -297,7 +86,7 @@ export function toSessionView(
   row: SessionRow,
   flags: { hasTopics: boolean; hasSubmissionDraft: boolean },
 ): SessionView {
-  const status = row.status as SessionStatus;
+  const { status } = row;
   return {
     id: row.id,
     status,
@@ -335,9 +124,8 @@ export function toAssetView(
   row: AssetRow,
   recordTopicById: ReadonlyMap<string, string | null>,
 ): AssetView {
-  const kind = row.kind as AssetKind;
-  const answers =
-    kind === "interview" ? (row.interview_answers as InterviewAnswers) : null;
+  const { kind } = row;
+  const answers = kind === "interview" ? row.interview_answers : null;
   let summary: string | null = null;
   if (kind === "record" && row.activity_record_id) {
     summary = recordTopicById.get(row.activity_record_id) ?? null;
@@ -349,7 +137,7 @@ export function toAssetView(
   return {
     id: row.id,
     kind,
-    reliability: row.reliability as Reliability,
+    reliability: row.reliability,
     position: row.position,
     activityRecordId: row.activity_record_id,
     interviewAnswers: answers,
@@ -364,11 +152,11 @@ export function toTopicView(row: TopicRow): TopicView {
     id: row.id,
     round: row.round,
     idx: row.idx,
-    linkKind: row.link_kind as LinkKind,
-    linkageType: row.linkage_type as LinkageType,
-    fit: row.fit as Fit,
+    linkKind: row.link_kind,
+    linkageType: row.linkage_type,
+    fit: row.fit,
     selected: row.selected,
-    detail: row.detail as TopicDetail,
+    detail: row.detail,
   };
 }
 
@@ -380,7 +168,7 @@ export function toSubmissionView(row: SubmissionRow): SubmissionView {
     id: row.id,
     revision: row.revision,
     sections,
-    counts: row.char_counts as Record<SectionId, number>,
+    counts: row.char_counts,
     strippedCounts: countChars(stripPlaceholders(sections)),
     placeholders: countPlaceholders(sections),
     isDraft: row.is_draft,
@@ -438,7 +226,7 @@ export function toEvaluationView(
   return {
     ...body,
     total: row.score ?? body.total,
-    label: (row.label as SubmissionLabel | null) ?? body.label,
+    label: row.label ?? body.label,
     id: row.id,
     revision: submissionRevision,
     createdAt: row.created_at,
@@ -492,7 +280,7 @@ export function toReportsListItem(
     topicTitle: view.detail.title,
     linkKind: view.linkKind,
     score: evaluation.score ?? body.total,
-    label: (evaluation.label as SubmissionLabel | null) ?? body.label,
+    label: evaluation.label ?? body.label,
   };
 }
 

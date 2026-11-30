@@ -8,22 +8,12 @@ import {
   TOPIC_MAX_ROUNDS,
 } from "@/lib/inquiry/labels";
 import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
+import type { CallOutcome } from "../types";
 
 export interface TopicBadge {
   key: "provisional" | "kind" | "fit";
   label: string;
 }
-
-export type CallOutcome =
-  | { type: "ok" }
-  | { type: "retry" }
-  | { type: "failed"; attempts: number | null; issues: unknown[] }
-  | { type: "terminal" }
-  | { type: "noEntitlement"; tenantReason: TenantBlockReason | null }
-  | { type: "roundLimit" }
-  | { type: "topicNotInRound" }
-  | { type: "sessionLocked" }
-  | { type: "error"; message: string };
 
 /** 재추천 상한. */
 export const MAX_RERECOMMENDS = TOPIC_MAX_ROUNDS - 1;
