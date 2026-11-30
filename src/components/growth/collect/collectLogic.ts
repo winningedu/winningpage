@@ -11,6 +11,46 @@ import type {
   Track,
 } from "@/lib/growth/api";
 
+interface SemesterBadge {
+  tone: "ok" | "warn" | "none";
+  text: string;
+}
+
+export interface SemesterItem {
+  key: SemesterKey;
+  /** "1학년 2학기". */
+  title: string;
+  count: number;
+  /** 서버 분석 범위 안 학기. 밖이면 화면이 흐리게 그린다. */
+  inRange: boolean;
+  badge: SemesterBadge | null;
+  /** 자료가 충분하지 않아 "N학년 N학기 자료 추가" 영역을 보여 줄 학기. */
+  recommendUpload: boolean;
+  /** 이 학기에 더 올릴 수 있는 파일 수. 서버가 주지 않았으면 null. */
+  uploadsLeft: number | null;
+}
+
+export type GradeValidation =
+  | { status: "empty" }
+  | { status: "ok"; value: number }
+  | { status: "error"; message: string };
+
+// ── 리포트 만들기 ─────────────────────────────────────────────────────
+
+export type CreateBlockReason =
+  | "no-report"
+  | "loading"
+  | "uploading"
+  | "pending-uploads"
+  | "invalid-grades"
+  | "committing";
+
+export type CommitFailure =
+  | { kind: "uploads-pending" }
+  | { kind: "locked" }
+  | { kind: "no-report" }
+  | { kind: "other"; message: string };
+
 export const TRACKS: readonly Track[] = ["고1", "고2", "고3", "졸업", "N수"];
 
 /** 프로필 학년이 트랙 5종 중 하나면 그 값, 아니면 null(선택을 요구한다). */
@@ -60,22 +100,6 @@ const ALL_SEMESTERS: readonly SemesterKey[] = [
   "고3-1",
   "고3-2",
 ];
-
-type SemesterBadge = { tone: "ok" | "warn" | "none"; text: string };
-
-export type SemesterItem = {
-  key: SemesterKey;
-  /** "1학년 2학기". */
-  title: string;
-  count: number;
-  /** 서버 분석 범위 안 학기. 밖이면 화면이 흐리게 그린다. */
-  inRange: boolean;
-  badge: SemesterBadge | null;
-  /** 자료가 충분하지 않아 "N학년 N학기 자료 추가" 영역을 보여 줄 학기. */
-  recommendUpload: boolean;
-  /** 이 학기에 더 올릴 수 있는 파일 수. 서버가 주지 않았으면 null. */
-  uploadsLeft: number | null;
-};
 
 /** "고2-1" 에서 학년(2). */
 export function gradeOfKey(key: SemesterKey): 1 | 2 | 3 {
@@ -138,11 +162,6 @@ export function buildSemesterItems(
 const NO_SYSTEM_NOTICE = "입학 연도를 입력하면 등급 체계가 정해져요";
 
 const GRADE_MAX: Record<GradeSystem, 5 | 9> = { five: 5, nine: 9 };
-
-export type GradeValidation =
-  | { status: "empty" }
-  | { status: "ok"; value: number }
-  | { status: "error"; message: string };
 
 /** 평균 등급 입력 한 칸 검증(No.75): 체계별 1~5 또는 1~9, 소수 첫째 자리까지. */
 export function validateGradeInput(
@@ -226,16 +245,6 @@ function averageToText(average: number | null): string {
   return average === null ? "" : String(Math.round(average * 10) / 10);
 }
 
-// ── 리포트 만들기 ─────────────────────────────────────────────────────
-
-export type CreateBlockReason =
-  | "no-report"
-  | "loading"
-  | "uploading"
-  | "pending-uploads"
-  | "invalid-grades"
-  | "committing";
-
 /** "리포트 만들기" 를 막는 첫 사유. 없으면 null. 서버도 UPLOADS_PENDING 으로 한 번 더 막는다. */
 export function createBlockReason(input: {
   hasOpenReport: boolean;
@@ -276,12 +285,6 @@ export function buildOverview(by: SourceCounts): {
     total: by.total,
   };
 }
-
-export type CommitFailure =
-  | { kind: "uploads-pending" }
-  | { kind: "locked" }
-  | { kind: "no-report" }
-  | { kind: "other"; message: string };
 
 const TIMEOUT_MESSAGE = "응답이 늦어지고 있어요. 잠시 뒤 다시 시도해 주세요.";
 

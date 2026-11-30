@@ -2,14 +2,14 @@ import { useEffect, useState } from "react";
 import GoalProgressBar from "@/components/goal/GoalProgressBar";
 import { type SaveState, saveStatusLabel } from "./surveySave";
 
-const TICK_MS = 30_000;
-
-type SurveyProgressCardProps = {
+interface SurveyProgressCardProps {
   answered: number;
   total: number;
   saveState: SaveState;
   onRetry: () => void;
-};
+}
+
+const TICK_MS = 30_000;
 
 export default function SurveyProgressCard({
   answered,

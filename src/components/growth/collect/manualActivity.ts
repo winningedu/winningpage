@@ -6,10 +6,7 @@ import type { HighGrade } from "@/lib/growth/api";
 import { supabase } from "@/lib/supabase";
 import { normalizeActivityGroup } from "../../../../api/_lib/activityGroup.js";
 
-export const GRADE_OPTIONS: readonly HighGrade[] = ["고1", "고2", "고3"];
-export const SEMESTER_OPTIONS = ["1", "2"] as const;
-
-export type ManualForm = {
+export interface ManualForm {
   gradeLabel: HighGrade | "";
   semester: "1" | "2" | "";
   subjectGroup: string;
@@ -18,7 +15,25 @@ export type ManualForm = {
   method: string;
   result: string;
   limitation: string;
-};
+}
+
+export interface ManualValue {
+  gradeLabel: HighGrade;
+  semester: 1 | 2;
+  subjectGroup: string;
+  topic: string;
+  concept: string | null;
+  method: string | null;
+  result: string | null;
+  limitation: string | null;
+}
+
+export type ManualField = keyof ManualForm;
+
+export type MutationResult = { ok: true } | { ok: false; message: string };
+
+export const GRADE_OPTIONS: readonly HighGrade[] = ["고1", "고2", "고3"];
+export const SEMESTER_OPTIONS = ["1", "2"] as const;
 
 export const EMPTY_MANUAL_FORM: ManualForm = {
   gradeLabel: "",
@@ -30,19 +45,6 @@ export const EMPTY_MANUAL_FORM: ManualForm = {
   result: "",
   limitation: "",
 };
-
-export type ManualValue = {
-  gradeLabel: HighGrade;
-  semester: 1 | 2;
-  subjectGroup: string;
-  topic: string;
-  concept: string | null;
-  method: string | null;
-  result: string | null;
-  limitation: string | null;
-};
-
-export type ManualField = keyof ManualForm;
 
 const MAX_SHORT = 100;
 const MAX_LONG = 1000;
@@ -103,8 +105,6 @@ export function validateManualForm(
     },
   };
 }
-
-export type MutationResult = { ok: true } | { ok: false; message: string };
 
 export async function insertManualActivity(
   profileId: string,

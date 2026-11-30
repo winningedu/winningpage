@@ -11,14 +11,14 @@ import {
 } from "./surveyState";
 import UniversitiesField from "./UniversitiesField";
 
-type SurveyQuestionBlockProps = {
+interface SurveyQuestionBlockProps {
   question: SurveyQuestion;
   number: number;
   value: SurveyValue | null | undefined;
   origin: AnswerOrigin | undefined;
   disabled: boolean;
   onChange: (key: string, value: SurveyValue | null) => void;
-};
+}
 
 // 긴 서술형(q17)만 입력 칸을 높게 둔다(시안 632:302).
 const TALL_TEXT_KEYS: ReadonlySet<string> = new Set(["q17"]);

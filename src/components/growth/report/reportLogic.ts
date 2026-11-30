@@ -13,6 +13,45 @@ export type SectionFormat =
   | "list";
 export type SectionBadge = "fact" | "proposal";
 
+export interface SectionView {
+  id: string;
+  part: 1 | 2 | 3;
+  title: string;
+  /** 허용 집합 밖이면 null. 본문 대신 자료 없음을 그린다. */
+  format: SectionFormat | null;
+  /** 서버가 주지 않았거나 모르는 값이면 null. 배지를 그리지 않는다. */
+  badge: SectionBadge | null;
+  status: "ok" | "no_data";
+  evidenceCount: number;
+  body: unknown;
+  reason: string | null;
+  formula: string | null;
+}
+
+export interface SectionGroup {
+  part: 1 | 2 | 3;
+  title: string;
+  sections: SectionView[];
+}
+
+export interface NarrativeView {
+  theme: string;
+  subthemes: { label: string; text: string }[];
+  previous: { theme: string; issuedAt: string | null } | null;
+}
+
+export interface OverviewCardView {
+  key: string;
+  label: string;
+  value: string;
+  sub: string | null;
+}
+
+export interface OmittedNotice {
+  message: string;
+  ids: string[];
+}
+
 export const FORMAT_LABELS: Record<SectionFormat, string> = {
   table: "표",
   prose: "서술",
@@ -33,21 +72,6 @@ export const PART_TITLES: Record<1 | 2 | 3, string> = {
   1: "1부 지금까지 무엇을 했는가",
   2: siteWording("2부 위닝 A부터 E 5축 진단"),
   3: "3부 남은 기간 설계",
-};
-
-export type SectionView = {
-  id: string;
-  part: 1 | 2 | 3;
-  title: string;
-  /** 허용 집합 밖이면 null. 본문 대신 자료 없음을 그린다. */
-  format: SectionFormat | null;
-  /** 서버가 주지 않았거나 모르는 값이면 null. 배지를 그리지 않는다. */
-  badge: SectionBadge | null;
-  status: "ok" | "no_data";
-  evidenceCount: number;
-  body: unknown;
-  reason: string | null;
-  formula: string | null;
 };
 
 export function isRecord(v: unknown): v is Record<string, unknown> {
@@ -108,12 +132,6 @@ export function normalizeSections(raw: unknown): SectionView[] {
   return out;
 }
 
-export type SectionGroup = {
-  part: 1 | 2 | 3;
-  title: string;
-  sections: SectionView[];
-};
-
 /** 1부, 2부, 3부 순서로 묶는다. 항목이 없는 부는 만들지 않는다. */
 export function groupSectionsByPart(sections: SectionView[]): SectionGroup[] {
   return ([1, 2, 3] as const).flatMap((part) => {
@@ -132,12 +150,6 @@ export const STAGE_LABELS: Record<string, string> = {
   seed: "씨앗",
   flower: "개화",
   bloom: "만개",
-};
-
-export type NarrativeView = {
-  theme: string;
-  subthemes: { label: string; text: string }[];
-  previous: { theme: string; issuedAt: string | null } | null;
 };
 
 const nonEmpty = (v: unknown): string | null =>
@@ -170,13 +182,6 @@ export function normalizeNarrative(raw: unknown): NarrativeView | null {
   };
 }
 
-export type OverviewCardView = {
-  key: string;
-  label: string;
-  value: string;
-  sub: string | null;
-};
-
 /** 한눈에 카드. label 과 value 가 문자열인 것만 그대로 그린다. */
 export function normalizeOverview(raw: unknown): OverviewCardView[] {
   if (!Array.isArray(raw)) return [];
@@ -196,8 +201,6 @@ export function normalizeOverview(raw: unknown): OverviewCardView[] {
       : [];
   });
 }
-
-export type OmittedNotice = { message: string; ids: string[] };
 
 /** 제외 항목 안내. 학부모 열람이면 성적 민감 항목을 뺐다는 문구, 아니면 서버 사유. */
 export function omittedNotice(input: {

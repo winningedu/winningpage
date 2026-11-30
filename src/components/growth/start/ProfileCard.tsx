@@ -13,7 +13,17 @@ import {
   schoolTypeLabel,
 } from "./startLogic";
 
-type Row = { label: string; value: string };
+interface Row {
+  label: string;
+  value: string;
+}
+
+interface ProfileCardProps {
+  values: ProfileValues;
+  usedInitial: boolean;
+  /** 저장 뒤 부트스트랩을 다시 읽는다. */
+  onSaved: () => Promise<void>;
+}
 
 function buildRows(values: ProfileValues): Row[] {
   const gradeSemester = values.grade
@@ -40,13 +50,6 @@ function buildRows(values: ProfileValues): Row[] {
   ];
   return rows.filter((r): r is Row => r !== null);
 }
-
-type ProfileCardProps = {
-  values: ProfileValues;
-  usedInitial: boolean;
-  /** 저장 뒤 부트스트랩을 다시 읽는다. */
-  onSaved: () => Promise<void>;
-};
 
 export default function ProfileCard({
   values,

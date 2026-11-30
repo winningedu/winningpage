@@ -3,12 +3,12 @@ import { siteWording } from "@/config/wording";
 import type { ProgramHandoff } from "@/lib/growth/api";
 import { buildHandoffRows, handoffSubtitle } from "./planLogic";
 
-type Props = {
+interface Props {
   handoff: ProgramHandoff | null;
   issuedAt: string | null;
   onClose: () => void;
   onConfirm: (handoff: ProgramHandoff) => void;
-};
+}
 
 const SERVICE_NAME = { self: "자기평가서", deep: "심화탐구" } as const;
 

@@ -7,6 +7,45 @@ import { formatKoreanDate } from "@/lib/growth/format";
 import { formatDateTime } from "@/lib/time/format";
 import { GROWTH_PATHS } from "../growthPaths";
 
+export type StartMode = "start" | "resume" | "blocked";
+
+type SchoolType = (typeof SCHOOL_TYPES)[number];
+type Grade = (typeof GRADES)[number];
+
+export interface ProfileValues {
+  schoolType: SchoolType | null;
+  admissionYear: number | null;
+  grade: Grade | null;
+  semester: 1 | 2 | null;
+  career: string | null;
+  department: string | null;
+  universities: string[];
+}
+
+export interface ProfileFormState {
+  schoolType: string;
+  admissionYear: string;
+  grade: string;
+  semester: string;
+  career: string;
+  department: string;
+  universities: string[];
+}
+
+export interface ProfileSavePayload {
+  school_type: SchoolType;
+  admission_year: number;
+  grade: Grade;
+  semester: 1 | 2;
+  career: string | null;
+  department: string | null;
+  universities: string[];
+}
+
+export type ProfileValidation =
+  | { ok: true; value: ProfileSavePayload }
+  | { ok: false; reason: string };
+
 /** 미완 회차의 이어하기 목적지. */
 export function resumeTarget(openReport: OpenReport): string {
   switch (openReport.resume.phase) {
@@ -22,8 +61,6 @@ export function resumeTarget(openReport: OpenReport): string {
       return GROWTH_PATHS.survey;
   }
 }
-
-export type StartMode = "start" | "resume" | "blocked";
 
 /** 주 버튼 상태. 미완 회차가 있으면 이용권과 무관하게 이어하기를 허용한다. */
 export function deriveStartMode({
@@ -49,23 +86,10 @@ export const SEMESTERS = [1, 2] as const;
 const MIN_ADMISSION_YEAR = 2015;
 export const MAX_UNIVERSITIES = 2;
 
-type SchoolType = (typeof SCHOOL_TYPES)[number];
-type Grade = (typeof GRADES)[number];
-
 /** 쉼표 뒤 공백을 넣어 읽기 쉽게 보여 준다. */
 export function schoolTypeLabel(schoolType: string): string {
   return schoolType.replaceAll(",", ", ");
 }
-
-export type ProfileValues = {
-  schoolType: SchoolType | null;
-  admissionYear: number | null;
-  grade: Grade | null;
-  semester: 1 | 2 | null;
-  career: string | null;
-  department: string | null;
-  universities: string[];
-};
 
 function pickText(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -148,16 +172,6 @@ export function needsProfileForm(values: ProfileValues): boolean {
   );
 }
 
-export type ProfileFormState = {
-  schoolType: string;
-  admissionYear: string;
-  grade: string;
-  semester: string;
-  career: string;
-  department: string;
-  universities: string[];
-};
-
 export function toFormState(values: ProfileValues): ProfileFormState {
   return {
     schoolType: values.schoolType ?? "",
@@ -173,20 +187,6 @@ export function toFormState(values: ProfileValues): ProfileFormState {
     ),
   };
 }
-
-export type ProfileSavePayload = {
-  school_type: SchoolType;
-  admission_year: number;
-  grade: Grade;
-  semester: 1 | 2;
-  career: string | null;
-  department: string | null;
-  universities: string[];
-};
-
-export type ProfileValidation =
-  | { ok: true; value: ProfileSavePayload }
-  | { ok: false; reason: string };
 
 /** currentYear 는 호출부가 넘긴다(테스트에서 시계를 고정하기 위해). */
 export function validateProfileForm(

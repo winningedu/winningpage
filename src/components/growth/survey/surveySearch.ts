@@ -7,12 +7,21 @@ import { supabase } from "@/lib/supabase";
 import { normalizeUniversityKey } from "../../../../api/_lib/growth/report/admissionCut";
 import { UNIVERSITY_MAX } from "./surveyState";
 
+export type SearchOutcome = "idle" | "loading" | "results" | "empty";
+
+interface SearchSource {
+  view:
+    | "admission_result_department_index"
+    | "admission_result_university_index";
+  column: "department_name" | "university_name";
+  /** ilike 로 거르는 열. 생략하면 표시 열(column)로 거른다. */
+  filterColumn?: "department_name" | "university_name" | "university_key";
+}
+
 export const SEARCH_DEBOUNCE_MS = 300;
 // 같은 학과가 연도, 전형마다 여러 행이라 distinct 후 목록 길이를 넉넉히 확보하려면 행을 더 읽어야 한다.
 const SEARCH_ROW_LIMIT = 400;
 const SEARCH_RESULT_MAX = 12;
-
-export type SearchOutcome = "idle" | "loading" | "results" | "empty";
 
 /** 검색 상태를 화면 분기로 줄인다. empty 는 "직접 입력" 분기다(No.31, 시안 645:2057). */
 export function searchOutcome({
@@ -69,15 +78,6 @@ export function toggleOption(
     ? list.filter((v) => v !== option)
     : [...list, option];
 }
-
-type SearchSource = {
-  view:
-    | "admission_result_department_index"
-    | "admission_result_university_index";
-  column: "department_name" | "university_name";
-  /** ilike 로 거르는 열. 생략하면 표시 열(column)로 거른다. */
-  filterColumn?: "department_name" | "university_name" | "university_key";
-};
 
 const DEPARTMENT_SOURCE: SearchSource = {
   view: "admission_result_department_index",

@@ -14,6 +14,11 @@ import {
 import SectionBodyView from "./SectionBodyView";
 import { normalizeBody } from "./sectionBody";
 
+interface Props {
+  detail: ReportDetail;
+  parentView?: boolean;
+}
+
 const CARD =
   "rounded-xl border border-border bg-white p-6 print:break-inside-avoid";
 
@@ -47,8 +52,6 @@ function SectionCard({ section }: { section: SectionView }) {
     </section>
   );
 }
-
-type Props = { detail: ReportDetail; parentView?: boolean };
 
 /** 리포트 본문. 학생 화면(ReportPage)과 학부모 열람이 같이 쓴다. */
 export default function ReportBody({ detail, parentView = false }: Props) {

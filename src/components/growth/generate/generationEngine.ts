@@ -34,7 +34,7 @@ type GenerationPhase =
   | "terminal"
   | "done";
 
-export type GenerationState = {
+export interface GenerationState {
   phase: GenerationPhase;
   progress: StepProgress[];
   /** 지금 실행 중이거나 멈춘 단계(1~8). */
@@ -49,16 +49,16 @@ export type GenerationState = {
   tenantReason: TenantBlockReason | null;
   charged: boolean | null;
   completion: { issuedAt: string; planItemCount: number } | null;
-};
+}
 
-export type GenerationEngineDeps = {
+export interface GenerationEngineDeps {
   reportId: string;
   initialProgress: StepProgress[];
   runStep: (req: ReportStepRequest) => Promise<ApiResult<ReportStepResponse>>;
   fetchOpen: () => Promise<ApiResult<ReportsList>>;
   sleep: (ms: number) => Promise<void>;
   onState: (state: GenerationState) => void;
-};
+}
 
 const RUNNING_RETRY_MS = 3000;
 const RUNNING_RETRY_LIMIT = 20;

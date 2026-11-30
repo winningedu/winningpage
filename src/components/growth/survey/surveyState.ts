@@ -9,11 +9,39 @@ import type {
   SurveyValue,
 } from "@/lib/growth/api";
 
-export const TEXT_MAX = 2000;
-export const UNIVERSITY_MAX = 2;
-
 /** 프리필 출처. 배지 문구는 PREFILL_BADGE 가 정한다. */
 export type AnswerOrigin = "previous" | "diagnosis" | "activity";
+
+export interface InitialAnswers {
+  answers: SurveyAnswers;
+  origins: Record<string, AnswerOrigin>;
+}
+
+interface InitialInput {
+  questions: readonly SurveyQuestion[];
+  openReport: Pick<
+    NonNullable<SurveyBootstrap["openReport"]>,
+    "answers"
+  > | null;
+  prefill: SurveyBootstrap["prefill"];
+}
+
+// ── 답 상태 리듀서 ────────────────────────────────────────────────────
+export type AnswersState = InitialAnswers;
+
+export interface AnswersAction {
+  type: "change";
+  key: string;
+  value: SurveyValue | null;
+}
+
+export interface QuestionGroup {
+  name: string;
+  items: { q: SurveyQuestion; n: number }[];
+}
+
+export const TEXT_MAX = 2000;
+export const UNIVERSITY_MAX = 2;
 
 export const PREFILL_BADGE: Readonly<Record<AnswerOrigin, string>> = {
   diagnosis: siteWording("무료진단에서 가져옴"),
@@ -73,20 +101,6 @@ function sanitizeRecord(
   return out;
 }
 
-export type InitialAnswers = {
-  answers: SurveyAnswers;
-  origins: Record<string, AnswerOrigin>;
-};
-
-type InitialInput = {
-  questions: readonly SurveyQuestion[];
-  openReport: Pick<
-    NonNullable<SurveyBootstrap["openReport"]>,
-    "answers"
-  > | null;
-  prefill: SurveyBootstrap["prefill"];
-};
-
 /**
  * 초기 답. 진행 중 회차에 저장된 답이 있으면 그대로 복원한다(No.144).
  * 없으면 이전 회차, 무료진단, 활동에서 확인된 값 순으로 비어 있는 키만 채운다(No.33, 34, 143).
@@ -119,15 +133,6 @@ export function initialAnswers({
   });
   return { answers, origins };
 }
-
-// ── 답 상태 리듀서 ────────────────────────────────────────────────────
-export type AnswersState = InitialAnswers;
-
-export type AnswersAction = {
-  type: "change";
-  key: string;
-  value: SurveyValue | null;
-};
 
 function isEmptyValue(value: unknown): boolean {
   if (value === null || value === undefined) return true;
@@ -208,11 +213,6 @@ export function diffAnswers(
   }
   return patch;
 }
-
-export type QuestionGroup = {
-  name: string;
-  items: { q: SurveyQuestion; n: number }[];
-};
 
 /** 그룹은 서버가 준 순서대로 한 번씩 묶는다. 번호는 전체 순서의 1부터다. */
 export function groupQuestions(

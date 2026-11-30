@@ -10,7 +10,7 @@ import {
   STAGE_LABELS,
 } from "./reportLogic";
 
-type TableBody = {
+interface TableBody {
   kind: "table";
   /** null 이면 label/value 2열 표(헤더 없음). */
   columns: string[] | null;
@@ -18,9 +18,12 @@ type TableBody = {
   note: string | null;
   /** 3-10 도달 어려움. */
   unreachable: boolean;
-};
+}
 
-type CurvePoint = { key: string; average: number };
+interface CurvePoint {
+  key: string;
+  average: number;
+}
 
 export type BodyView =
   | { kind: "empty"; reason: string | null }

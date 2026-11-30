@@ -9,6 +9,13 @@ export type SaveState =
   | { phase: "saved"; savedAt: number }
   | { phase: "error" };
 
+export type SaveFailure = "locked" | "closed" | "entitlement" | "failed";
+
+export interface PrefillBanner {
+  title: string;
+  body: string;
+}
+
 /** 저장 상태 문구. 저장한 적이 없으면 null(가짜 시각을 만들지 않는다). */
 export function saveStatusLabel(state: SaveState, now: number): string | null {
   switch (state.phase) {
@@ -27,8 +34,6 @@ export function saveStatusLabel(state: SaveState, now: number): string | null {
   }
 }
 
-export type SaveFailure = "locked" | "closed" | "entitlement" | "failed";
-
 export function classifySaveFailure(
   result: Exclude<ApiResult<unknown>, { kind: "ok" }>,
 ): SaveFailure {
@@ -42,8 +47,6 @@ export function classifySaveFailure(
   }
   return "failed";
 }
-
-export type PrefillBanner = { title: string; body: string };
 
 const BANNER_COPY: Record<AnswerOrigin, (n: number) => PrefillBanner> = {
   diagnosis: (n) => ({
