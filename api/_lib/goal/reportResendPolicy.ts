@@ -20,6 +20,14 @@
 //             기준일은 그 달의 마지막 날이다.
 import { addDaysYmd } from "../../../src/lib/time/day.js";
 
+// QA — *DispatchYmd 함수들은 "날짜"까지만 알려준다. 재발송 검증(resend-report.ts)이
+// 이 날짜만 보고 "오늘 = 발송일이면 통과"로 판정하면, 크론이 실제로 도는
+// 시각(daily 22:00 · weekly 08:00 · monthly 23:00, 전부 수신자 현지 시각) 전에도
+// 재발송을 허용해 버린다 — 관리자가 재발송한 직후 크론이 또 자동 발송해 학부모가
+// 2통을 받는 사고로 이어진다. dispatchAt은 그 시·분까지 포함한 발송 "시각" 하나를
+// UTC Date로 돌려준다.
+export type ReportKind = "daily" | "weekly" | "monthly";
+
 export const MAX_RESEND_DAYS_AGO = 14;
 
 /** 일간 리포트(periodKey=YYYY-MM-DD)의 자동 발송일. */
@@ -45,14 +53,6 @@ export function monthlyReportDispatchYmd(monthKey: string): string {
   // 다음 달 1일에서 하루를 빼면 이번 달 마지막 날.
   return addDaysYmd(nextMonthStart, -1);
 }
-
-// QA — *DispatchYmd 함수들은 "날짜"까지만 알려준다. 재발송 검증(resend-report.ts)이
-// 이 날짜만 보고 "오늘 = 발송일이면 통과"로 판정하면, 크론이 실제로 도는
-// 시각(daily 22:00 · weekly 08:00 · monthly 23:00, 전부 수신자 현지 시각) 전에도
-// 재발송을 허용해 버린다 — 관리자가 재발송한 직후 크론이 또 자동 발송해 학부모가
-// 2통을 받는 사고로 이어진다. dispatchAt은 그 시·분까지 포함한 발송 "시각" 하나를
-// UTC Date로 돌려준다.
-export type ReportKind = "daily" | "weekly" | "monthly";
 
 const DISPATCH_LOCAL_TIME: Record<
   ReportKind,

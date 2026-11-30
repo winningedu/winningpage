@@ -6,6 +6,15 @@ import type {
 } from "@/lib/goalApi";
 import { formatCooldownUnlockLabel } from "@/lib/goalPlanUtils";
 
+interface RecordCooldownSummaryProps {
+  cooldown: GoalRecordCooldown;
+  summary: GoalRecordSummary | null;
+  tomorrowTargets: GoalTomorrowTargets;
+  /** 학생 시간대(GET /api/goal/student timeZone). */
+  timeZone: string;
+  className?: string;
+}
+
 // QA3 행305 — 12시간 쿨다운 중(cooldown.active) 입력 폼 대신 보여주는 요약 패널.
 // "오늘의 공부 기록" 페이지(DailyRecord.tsx)와 대시보드 "오늘의 목표" 카드
 // (TodayGoalCard.tsx) 둘 다 같은 GET /api/goal/daily-record 응답(cooldown/
@@ -22,15 +31,6 @@ function formatDeltaPct(value: number | null) {
   const sign = value >= 0 ? "+" : "";
   return `${sign}${value.toFixed(2)}%p`;
 }
-
-type RecordCooldownSummaryProps = {
-  cooldown: GoalRecordCooldown;
-  summary: GoalRecordSummary | null;
-  tomorrowTargets: GoalTomorrowTargets;
-  /** 학생 시간대(GET /api/goal/student timeZone). */
-  timeZone: string;
-  className?: string;
-};
 
 export default function RecordCooldownSummary({
   cooldown,

@@ -16,12 +16,39 @@ import {
 } from "../../../src/lib/goal/goalCutBackfill.js";
 import { GOAL_CUTS_READ_CHUNK, GOAL_CUTS_TABLE, readChunks } from "./cuts.js";
 
+export type PreserveMode = "preserve" | "overwrite";
+
+export interface GoalCutExistingRow {
+  id: number;
+  cut_type: string;
+  university_key: string;
+  university_name: string;
+  department_key: string;
+  department_name: string;
+  source: string;
+  is_active: boolean;
+  note?: string | null;
+}
+
+export interface BackfillPlan {
+  stats: GoalCutBackfillStats;
+  sourceRowCount: number;
+  analysis: {
+    overlapCount: number;
+    manualCount: number;
+    inactiveCount: number;
+    notedCount: number;
+    preservedCount: number;
+    nameAxisCount: number;
+  };
+  applyPayloads: GoalCutBackfillPayload[];
+  orphanIds: number[];
+}
+
 const SOURCE_TABLE = "admission_results";
 // upsert, update 배치 크기. 백필 최대 산출이 13,000행대라 27회 요청이 된다.
 export const GOAL_CUTS_BACKFILL_CHUNK = 500;
 const CONFLICT_COLUMNS = "cut_type,university_key,department_key";
-
-export type PreserveMode = "preserve" | "overwrite";
 
 function buildSourceQuery(
   client: SupabaseClient,
@@ -119,18 +146,6 @@ export async function fetchJungsiBackfillSourceRows(
     },
     (done) => onProgress?.({ done, total }),
   );
-}
-
-export interface GoalCutExistingRow {
-  id: number;
-  cut_type: string;
-  university_key: string;
-  university_name: string;
-  department_key: string;
-  department_name: string;
-  source: string;
-  is_active: boolean;
-  note?: string | null;
 }
 
 // id 오름차순으로 청크 반복해 전량을 읽는다(order 없이 range 만 반복하면 경계에서 행이 겹치거나 빠진다).
@@ -255,21 +270,6 @@ export function analyzeGoalCutBackfillAgainstExisting(
     nameAxisKeys,
     orphanIds,
   };
-}
-
-export interface BackfillPlan {
-  stats: GoalCutBackfillStats;
-  sourceRowCount: number;
-  analysis: {
-    overlapCount: number;
-    manualCount: number;
-    inactiveCount: number;
-    notedCount: number;
-    preservedCount: number;
-    nameAxisCount: number;
-  };
-  applyPayloads: GoalCutBackfillPayload[];
-  orphanIds: number[];
 }
 
 // 미리보기와 반영이 같은 함수를 쓴다. 반영은 이 계획을 다시 계산해 쓰므로 "확인한 N행"과 "반영하는 N행"이 어긋나지 않는다.

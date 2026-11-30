@@ -33,7 +33,7 @@ import {
 // meta 라벨 양옆에 화살표 2개를 GoalPageHeader의 actions 슬롯(Schedules.jsx 선례)에 얹는다.
 // 오늘 요일 강조도 같은 이유로 신설이다(WeekdayPlanBoard.jsx todayKey prop).
 // goal_plan_tasks 행(camelCase) — goalApi.js fetchGoalPlanTasks 계약.
-type PlanTask = {
+interface PlanTask {
   id: string | number;
   planDate: string;
   title: string;
@@ -46,7 +46,7 @@ type PlanTask = {
   pageFrom?: number | null;
   pageTo?: number | null;
   workbookTitle?: string | null;
-};
+}
 
 type PlanTasksResult =
   | { kind: "success"; tasks: PlanTask[] }

@@ -3,6 +3,13 @@
 import { z } from "zod";
 import { emptyResponse, withNotAllowed } from "./gate.js";
 
+/** 브라우저가 보내는 모양. */
+export type ScheduleCreateInput = z.input<typeof scheduleCreateBody>;
+export type ScheduleUpdateInput = z.input<typeof scheduleUpdateBody>;
+export type ScheduleDeleteInput = z.input<typeof scheduleDeleteBody>;
+
+export type GoalSchedule = z.output<typeof scheduleSchema>;
+
 /** sql/74_goal_schedules.sql goal_schedules_category_check 와 같은 4종. */
 export const SCHEDULE_CATEGORIES = [
   "performance",
@@ -39,11 +46,6 @@ export const scheduleCreateBody = z.object(fields);
 export const scheduleUpdateBody = z.object({ id, ...fields });
 export const scheduleDeleteBody = z.object({ id });
 
-/** 브라우저가 보내는 모양. */
-export type ScheduleCreateInput = z.input<typeof scheduleCreateBody>;
-export type ScheduleUpdateInput = z.input<typeof scheduleUpdateBody>;
-export type ScheduleDeleteInput = z.input<typeof scheduleDeleteBody>;
-
 export const scheduleSchema = z.object({
   id: z.number(),
   title: z.string(),
@@ -57,5 +59,3 @@ export const schedulesListResponse = withNotAllowed(
 );
 export const scheduleResponse = z.object({ schedule: scheduleSchema });
 export const scheduleDeleteResponse = emptyResponse;
-
-export type GoalSchedule = z.output<typeof scheduleSchema>;

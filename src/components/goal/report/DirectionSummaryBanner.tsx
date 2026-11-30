@@ -1,10 +1,10 @@
 // 학습방향 리포트 요약 배너(1340×145, part-13 §67·§72) — 연한 민트 배경 카드. 메타(회차·평균·
 // 등급제) → 유형명 → 진단 문단 3단 구성.
-type DirectionSummaryBannerProps = {
+interface DirectionSummaryBannerProps {
   meta?: string;
   typeLabel?: string;
   body?: string;
-};
+}
 
 export default function DirectionSummaryBanner({
   meta,

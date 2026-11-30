@@ -27,7 +27,7 @@ import { ymdIn } from "@/lib/time/day";
 //
 // goal_plan_tasks 행(camelCase, api/_lib/goal/repo.ts buildPlanTaskPayload), goalApi.js 헤더 주석 참고.
 // status가 단일 원본(QA 행305) — done은 하위 호환 파생값이라 이 컴포넌트는 읽지 않는다.
-type PlanTask = {
+interface PlanTask {
   id: number | string;
   planDate: string;
   title: string;
@@ -40,7 +40,7 @@ type PlanTask = {
   pageFrom?: number | null;
   pageTo?: number | null;
   workbookTitle?: string | null;
-};
+}
 
 type PlanTasksResult =
   | { kind: "success"; tasks: PlanTask[] }

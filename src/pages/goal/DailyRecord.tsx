@@ -35,6 +35,14 @@ import {
 import { goalDailyRecordQueryOptions } from "@/lib/queryClient";
 import { goalNotAllowedMessage } from "@/lib/tenantBlock";
 
+// 오늘의 공부 기록(#26). 시안 실측 콘텐츠 폭은 1190px(74.375rem, part-09 §156)이지만 앱 공통 폭
+// 통일 원칙(00-INDEX.md §5-2 `PageHeader`, tailwind.config.js `max-w-goal-content` 83.75rem)에
+// 따라 83.75rem 컨테이너 안에서 레이아웃한다. 시안 실측 폭은 이 주석으로만 남긴다.
+interface DailyRecordBanner {
+  tone: "info" | "success" | "error";
+  message: string;
+}
+
 // 코드값 → 라벨(studyRecordOptions.js 옵션 그대로) / 라벨 → 코드값(GET 응답 프리필용, 서버는
 // api/_routes/goal/daily-record.js 가 한글 라벨로 저장하므로 역매핑이 필요하다).
 const TASK_CODE_BY_LABEL = Object.fromEntries(
@@ -43,14 +51,6 @@ const TASK_CODE_BY_LABEL = Object.fromEntries(
 const REASON_CODE_BY_LABEL = Object.fromEntries(
   DISTURBANCE_OPTIONS.map((o) => [o.label, o.value]),
 );
-
-// 오늘의 공부 기록(#26). 시안 실측 콘텐츠 폭은 1190px(74.375rem, part-09 §156)이지만 앱 공통 폭
-// 통일 원칙(00-INDEX.md §5-2 `PageHeader`, tailwind.config.js `max-w-goal-content` 83.75rem)에
-// 따라 83.75rem 컨테이너 안에서 레이아웃한다. 시안 실측 폭은 이 주석으로만 남긴다.
-type DailyRecordBanner = {
-  tone: "info" | "success" | "error";
-  message: string;
-};
 
 const HIGHLIGHT_AUTO_DISMISS_MS = 2000;
 

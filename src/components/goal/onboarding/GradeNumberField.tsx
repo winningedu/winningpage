@@ -3,7 +3,7 @@
 // + 라벨만(접미 없음). 두 변형 모두 이 컴포넌트 하나로 처리한다(width/suffix/label prop 분기).
 import type { ChangeEventHandler, ReactNode } from "react";
 
-type GradeNumberFieldProps = {
+interface GradeNumberFieldProps {
   label?: ReactNode;
   value?: string | number;
   onChange?: ChangeEventHandler<HTMLInputElement>;
@@ -11,7 +11,7 @@ type GradeNumberFieldProps = {
   suffix?: ReactNode;
   width?: string;
   placeholder?: string;
-};
+}
 
 export default function GradeNumberField({
   label,

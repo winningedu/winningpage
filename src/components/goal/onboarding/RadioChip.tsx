@@ -1,11 +1,11 @@
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 
-type RadioChipProps = {
+interface RadioChipProps {
   label?: ReactNode;
   selected?: boolean;
   onClick?: () => void;
-};
+}
 
 // 라디오 칩 — docs/figma-goal/00-INDEX.md §5-3 `RadioChip`. 높이 68px(4.25rem), hug 폭(라벨
 // 길이에 따라 자연 폭), 간격은 부모가 gap-[0.75rem](12px)로 준다(part-01 구현 노트).

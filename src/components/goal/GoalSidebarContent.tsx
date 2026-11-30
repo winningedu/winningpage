@@ -15,7 +15,7 @@ import {
 import type { GoalStudentPayload } from "@/lib/goalApi";
 import { GOAL_NAV_FOOTER, GOAL_NAV_GROUPS } from "./goalNavItems";
 
-type GoalSidebarContentProps = {
+interface GoalSidebarContentProps {
   profile: GoalStudentPayload["profile"] | null;
   navBadgeData: {
     scheduleCount: number;
@@ -27,7 +27,7 @@ type GoalSidebarContentProps = {
   // 전환 시 스스로 닫히지 않으므로(offcanvas Sheet는 명시적 onOpenChange로만 닫힌다)
   // 이 콜백이 여전히 필요하다.
   onNavigate?: () => void;
-};
+}
 
 // 경로 활성 판정 — 시안·이전 구현(NavLink 기본 매칭)과 같은 규칙이다: `end`면
 // 정확히 일치, 아니면 prefix까지 포함. 수행평가 사이드바(PerformanceSidebar.tsx)가

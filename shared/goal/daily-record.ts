@@ -4,6 +4,15 @@
 import { z } from "zod";
 import { withNotAllowed } from "./gate.js";
 
+/** 브라우저가 보내는 모양. */
+export type DailyRecordInput = z.input<typeof dailyRecordBody>;
+
+export type GoalProbsBlock = z.output<typeof goalProbs>;
+export type GoalDailyRecord = z.output<typeof dailyRecordPayload>;
+export type GoalRecordCooldown = z.output<typeof recordCooldown>;
+export type GoalRecordSummary = z.output<typeof recordSummary>;
+export type GoalTomorrowTargets = z.output<typeof tomorrowTargets>;
+
 /** 학습 항목 코드. api/_routes/goal/daily-record.ts TASK_LABELS 의 키와 같다(daily-record.route.test.ts 가 맞는지 본다). */
 export const TASK_CODES = [
   "concept",
@@ -42,9 +51,6 @@ export const dailyRecordBody = z.object({
   tasks: z.array(z.enum(TASK_CODES)).optional(),
   memo: z.string().optional(),
 });
-
-/** 브라우저가 보내는 모양. */
-export type DailyRecordInput = z.input<typeof dailyRecordBody>;
 
 const nullableNumber = z.number().nullable();
 
@@ -114,9 +120,3 @@ export const dailyRecordPostResponse = z.object({
   probs: goalProbs,
   recordCount: z.number(),
 });
-
-export type GoalProbsBlock = z.output<typeof goalProbs>;
-export type GoalDailyRecord = z.output<typeof dailyRecordPayload>;
-export type GoalRecordCooldown = z.output<typeof recordCooldown>;
-export type GoalRecordSummary = z.output<typeof recordSummary>;
-export type GoalTomorrowTargets = z.output<typeof tomorrowTargets>;

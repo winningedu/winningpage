@@ -10,6 +10,25 @@ import {
 import { CHART_COLORS, CHART_FONT_SIZE } from "@/components/charts/chartTheme";
 import GoalCard from "@/components/goal/GoalCard";
 
+// goal_probability_logs 이력 1건 — api/_routes/goal/student.js probabilityHistory 원소.
+interface AchievementPoint {
+  recordedAt: string;
+  idealSusi?: number | null;
+  idealJungsi?: number | null;
+  minSusi?: number | null;
+  minJungsi?: number | null;
+}
+
+interface ChartTooltipProps {
+  active?: boolean;
+  payload?: Array<{ dataKey?: string; value?: number }>;
+  label?: string;
+}
+
+interface AchievementChartProps {
+  data?: AchievementPoint[] | null;
+}
+
 // "학업 성취도 변화 추이" 카드(1076×408 = 67.25rem×25.5rem) — 4012:22399 정본(재조사,
 // docs/figma-goal/resurvey/4012-22399-목표관리-대시보드.md §학업 성취도 변화 추이).
 // 국/수/영 3계열 막대 시안(#15/#20, 예전 part-05)은 폐기됐다 — 그 시안은 회차별 과목
@@ -53,21 +72,6 @@ function formatPercent(value: number) {
   return `${value.toFixed(1)}%`;
 }
 
-// goal_probability_logs 이력 1건 — api/_routes/goal/student.js probabilityHistory 원소.
-type AchievementPoint = {
-  recordedAt: string;
-  idealSusi?: number | null;
-  idealJungsi?: number | null;
-  minSusi?: number | null;
-  minJungsi?: number | null;
-};
-
-type ChartTooltipProps = {
-  active?: boolean;
-  payload?: Array<{ dataKey?: string; value?: number }>;
-  label?: string;
-};
-
 function ChartTooltip({ active, payload, label }: ChartTooltipProps) {
   if (!active || !payload?.length) return null;
 
@@ -97,10 +101,6 @@ function ChartTooltip({ active, payload, label }: ChartTooltipProps) {
     </div>
   );
 }
-
-type AchievementChartProps = {
-  data?: AchievementPoint[] | null;
-};
 
 export default function AchievementChart({ data }: AchievementChartProps) {
   const history = Array.isArray(data) ? data : [];

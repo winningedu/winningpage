@@ -16,20 +16,20 @@
 
 import { supabase } from "@/lib/supabase";
 
+export interface UniversityOption {
+  name: string;
+  departments: string[];
+}
+
+interface CutRow {
+  university_name: string | null;
+  department_name: string | null;
+}
+
 const TABLE = "goal_university_cuts";
 const SEARCH_LIMIT = 500;
 // 단일 대학의 학과 수 상한 — dev DB 최대 관측치(서울대학교 85)에 여유를 둔 값.
 const EXACT_LIMIT = 300;
-
-export type UniversityOption = {
-  name: string;
-  departments: string[];
-};
-
-type CutRow = {
-  university_name: string | null;
-  department_name: string | null;
-};
 
 /** ilike 패턴 특수문자(%, _, \) 이스케이프 — 사용자 입력을 그대로 패턴에 꽂아도 안전하게. */
 function escapeIlikePattern(input: string): string {

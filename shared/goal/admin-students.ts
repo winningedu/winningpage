@@ -2,6 +2,19 @@
 // 행은 컬럼이 많은 테이블과 뷰라 화면이 읽는 필드만 적고 나머지는 looseObject 로 연다(파생 컬럼 rate_*, base_*, cum_* 등).
 
 import { z } from "zod";
+export type GoalStudentFilter = (typeof GOAL_STUDENT_FILTERS)[number];
+
+export type GoalStudentRow = z.output<typeof goalStudentRowSchema>;
+export type GoalStateRow = z.output<typeof goalStateRowSchema>;
+export type GoalProfileRow = z.output<typeof goalProfileRowSchema>;
+export type GoalListRow = z.output<typeof goalListRowSchema>;
+export type GoalProbabilityLogRow = z.output<
+  typeof goalProbabilityLogRowSchema
+>;
+export type GoalDailyRecordRow = z.output<typeof goalDailyRecordRowSchema>;
+export type GoalUniversityCutRow = z.output<typeof goalUniversityCutRowSchema>;
+export type ResendReportResult = z.output<typeof resendReportResponse>;
+export type GoalListParams = Required<z.output<typeof goalStudentsQuery>>;
 
 // ---------------------------------------------------------------------------
 // 요청
@@ -14,7 +27,6 @@ export const GOAL_STUDENT_FILTERS = [
   "noRecord",
   "paused",
 ] as const;
-export type GoalStudentFilter = (typeof GOAL_STUDENT_FILTERS)[number];
 
 export const goalStudentsQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -177,15 +189,3 @@ export const resendReportResponse = z.object({
     }),
   ),
 });
-
-export type GoalStudentRow = z.output<typeof goalStudentRowSchema>;
-export type GoalStateRow = z.output<typeof goalStateRowSchema>;
-export type GoalProfileRow = z.output<typeof goalProfileRowSchema>;
-export type GoalListRow = z.output<typeof goalListRowSchema>;
-export type GoalProbabilityLogRow = z.output<
-  typeof goalProbabilityLogRowSchema
->;
-export type GoalDailyRecordRow = z.output<typeof goalDailyRecordRowSchema>;
-export type GoalUniversityCutRow = z.output<typeof goalUniversityCutRowSchema>;
-export type ResendReportResult = z.output<typeof resendReportResponse>;
-export type GoalListParams = Required<z.output<typeof goalStudentsQuery>>;

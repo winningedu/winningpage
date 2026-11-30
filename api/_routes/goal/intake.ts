@@ -73,6 +73,46 @@ import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
+type RawMockRounds = Record<
+  string,
+  {
+    kor: { grade: string; pct: number | null };
+    math: { grade: string; pct: number | null };
+    eng: { grade: string };
+    tam1: { grade: string; pct: number | null };
+    tam2: { grade: string; pct: number | null };
+  }
+>;
+
+type ResolvedMockRounds = Record<
+  string,
+  {
+    kor: { grade: string; pct: number };
+    math: { grade: string; pct: number };
+    eng: { grade: string };
+    tam1: { grade: string; pct: number };
+    tam2: { grade: string; pct: number };
+  }
+>;
+
+export interface EngineDerivedInput {
+  /** SCHOOL_TYPE_MAP을 거친 라벨("일반고"/"특목고") — 코드값이 아니다. */
+  schoolType: string;
+  /** 학생이 실제로 고른 학년("고1"/"고2"/"고3") — '중3' 치환 전. */
+  gradeLabel: string;
+  naesinAllNone: boolean;
+  currentScore: number;
+  currentMogo: number;
+  lastNaesinExam: string;
+  lastMogoExam: string;
+  remainNaesin: number | null;
+  remainMogo: number | null;
+  weeklySchedule: ReturnType<typeof calculateWeekSchedule>;
+  ideal: { university: string; department: string };
+  min: { university: string; department: string };
+  now: Date;
+}
+
 /** 온보딩 원점(학생 현지 날짜). 수시 컷이 없는 awaiting_cuts 행은 원점을 두지 않는다. */
 export function resolveActualStartDate(
   hasSusiCuts: boolean,
@@ -955,28 +995,6 @@ function gradeToPercentile(rawGrade) {
   return Math.round((band.min + band.max) / 2);
 }
 
-type RawMockRounds = Record<
-  string,
-  {
-    kor: { grade: string; pct: number | null };
-    math: { grade: string; pct: number | null };
-    eng: { grade: string };
-    tam1: { grade: string; pct: number | null };
-    tam2: { grade: string; pct: number | null };
-  }
->;
-
-type ResolvedMockRounds = Record<
-  string,
-  {
-    kor: { grade: string; pct: number };
-    math: { grade: string; pct: number };
-    eng: { grade: string };
-    tam1: { grade: string; pct: number };
-    tam2: { grade: string; pct: number };
-  }
->;
-
 /**
  * 회차별 pct(사용자가 고른 백분위 칩)를 확정한다 — pct가 있으면 그대로, 없으면(칩을 안
  * 골랐으면) gradeToPercentile 밴드 중앙값으로 대체한다.
@@ -1184,24 +1202,6 @@ export async function regenerateDirectionReports(
     });
   }
 }
-
-export type EngineDerivedInput = {
-  /** SCHOOL_TYPE_MAP을 거친 라벨("일반고"/"특목고") — 코드값이 아니다. */
-  schoolType: string;
-  /** 학생이 실제로 고른 학년("고1"/"고2"/"고3") — '중3' 치환 전. */
-  gradeLabel: string;
-  naesinAllNone: boolean;
-  currentScore: number;
-  currentMogo: number;
-  lastNaesinExam: string;
-  lastMogoExam: string;
-  remainNaesin: number | null;
-  remainMogo: number | null;
-  weeklySchedule: ReturnType<typeof calculateWeekSchedule>;
-  ideal: { university: string; department: string };
-  min: { university: string; department: string };
-  now: Date;
-};
 
 /**
  * 목표 대학 컷 조회 → 계산 엔진 호출 → 저장용 확률 스냅샷까지, "합격가능성 계산

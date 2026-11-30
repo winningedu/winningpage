@@ -46,12 +46,12 @@ import { goalNotAllowedMessage } from "@/lib/tenantBlock";
 //   그 가드를 추가했다 — GoalGaugeCard.jsx 참고). 확률과 무관한 단순 뺄셈이라 calc를
 //   쓰지 않는다.
 // api/_routes/goal/grades.js 회차 레코드 shape.
-type GradeRecord = {
+interface GradeRecord {
   term: string;
   value: number;
   subjects?: Record<string, number | string>;
   [key: string]: unknown;
-};
+}
 
 type GradesState =
   | { status: "loading" }

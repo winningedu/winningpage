@@ -4,7 +4,7 @@ import type { ChangeEventHandler, ReactNode } from "react";
 // 같은 시각적 패턴(라벨 위 / 인풋 / 접미사 우측 절대배치)을 따르되, 등급(1~9 텍스트)이
 // 아니라 0~30 범위 시각을 0.5h 스텝으로 받는다는 점이 다르다 — <input type="number">를
 // 써서 네이티브 스텝퍼(위/아래 화살표)를 그대로 활용한다.
-type TimeNumberFieldProps = {
+interface TimeNumberFieldProps {
   label?: ReactNode;
   value: number;
   onChange: (value: number) => void;
@@ -12,7 +12,7 @@ type TimeNumberFieldProps = {
   max?: number;
   step?: number;
   suffix?: ReactNode;
-};
+}
 
 export default function TimeNumberField({
   label,

@@ -7,22 +7,25 @@ import AddNaesinGradeModal from "@/components/goal/modals/AddNaesinGradeModal";
 import { addGoalGrade } from "@/lib/goalApi";
 import { goalNotAllowedMessage } from "@/lib/tenantBlock";
 
-type NaesinCardData = {
+interface NaesinCardData {
   round: string;
   metricLabel: string;
   metricValue: ReactNode;
   // QA 행295·306 — 과목별 조언 데이터 소스가 없어(Dashboard.tsx mapNaesin) 옵셔널로
   // 두고, 없으면 "학습 조언" 블록 자체를 렌더하지 않는다(no-fallback-constants).
   advice?: string;
-};
+}
 
-type NaesinCardProps = {
+interface NaesinCardProps {
   data: NaesinCardData;
   /** 학생 시간대(GET /api/goal/student timeZone). */
   timeZone: string;
-};
+}
 
-type SubmitOutcome = { ok: boolean; detail?: string };
+interface SubmitOutcome {
+  ok: boolean;
+  detail?: string;
+}
 
 // "내신" 카드(530×364, part-07 #20 정본 기준) — 모의고사 카드와 짝을 이루는 2열 레이아웃.
 // #20 카피 전문에는 내신 카드에 D-day가 없다 — mapNaesin()도 dday를 만들지 않고, 이

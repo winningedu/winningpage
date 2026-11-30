@@ -55,18 +55,21 @@ import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
-type WorkbookLinkPatch = {
+interface WorkbookLinkPatch {
   workbook_id: number | null;
   page_from: number | null;
   page_to: number | null;
-};
+}
 
 type WorkbookLinkFields = Pick<
   z.output<typeof planTaskUpdateBody>,
   "workbookId" | "pageFrom" | "pageTo"
 >;
 
-type RuleFailure = { status: number; body: { detail: string } };
+interface RuleFailure {
+  status: number;
+  body: { detail: string };
+}
 
 // 도메인 규칙 실패(상태와 문구를 그대로 지킨다).
 function fail(status: number, detail: string): RuleFailure {

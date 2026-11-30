@@ -1,14 +1,17 @@
 import type { KeyboardEvent } from "react";
 import { useId, useRef } from "react";
 
-type SegmentedChipOption = { value: string; label: string };
+interface SegmentedChipOption {
+  value: string;
+  label: string;
+}
 
-type SegmentedChipGroupProps = {
+interface SegmentedChipGroupProps {
   options: SegmentedChipOption[];
   value: string;
   onChange: (value: string) => void;
   ariaLabel?: string;
-};
+}
 
 // 모달 내 단일 선택 라디오 그룹(세그먼트 칩) — docs/figma-goal/00-INDEX.md §5-4 `SegmentedChipGroup`.
 // 시안 실측 폭은 80×39 ×5 / 99×39 ×4 / 81×39 ×4로 모달마다 다르지만, 폭을 고정하지 말고

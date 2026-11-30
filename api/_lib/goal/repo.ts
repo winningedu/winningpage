@@ -40,6 +40,114 @@ import type { UserEnv } from "../types.js";
 type Row = any;
 
 // ---------------------------------------------------------------------------
+// 인증 · 이용권 게이트
+// ---------------------------------------------------------------------------
+
+export interface GoalSessionResult {
+  supabaseAdmin: SupabaseClient;
+  profileId: string;
+  allowed: boolean;
+  /** 스쿨멘토 기관 거부 사유. 위닝은 null 이다. */
+  tenantReason: TenantDenyReason | null;
+}
+
+export interface ProbabilityHistoryEntry {
+  recordedAt: string;
+  idealSusi: number | null;
+  idealJungsi: number | null;
+  minSusi: number | null;
+  minJungsi: number | null;
+}
+
+export interface TargetCutsInput {
+  schoolCutType: string;
+  ideal: { university: string; department: string };
+  min: { university: string; department: string };
+}
+
+export interface TargetCuts {
+  idealNaesin: number | null;
+  idealJungsi: number | null;
+  minNaesin: number | null;
+  minJungsi: number | null;
+}
+
+export interface ProbabilitySnapshot {
+  idealSusi: number | null;
+  idealJungsi: number | null;
+  minSusi: number | null;
+  minJungsi: number | null;
+}
+
+export type ProbabilityLogReason = "intake" | "daily_record" | "score_update";
+
+export type PlanTaskStatus = "pending" | "done" | "fail";
+
+export interface PlanTaskPayload {
+  id: unknown;
+  planDate: string | null;
+  title: unknown;
+  subject: string;
+  durationMinutes: number;
+  status: PlanTaskStatus;
+  done: boolean;
+  sortOrder: number;
+  // 문제집 연결(QA 행286-B), 셋 다 선택 — 연결이 없으면 workbookId는 null,
+  // pageFrom/pageTo도 null, workbookTitle도 null.
+  workbookId: unknown;
+  pageFrom: number | null;
+  pageTo: number | null;
+  // fetchPlanTasks의 임베드 조인(workbook:goal_workbooks(title))에서만 채워진다 —
+  // insertPlanTask/updatePlanTask 직후의 단건 반환 행에는 없을 수 있어 그때는 null.
+  workbookTitle: string | null;
+}
+
+export interface TargetsPayload {
+  ideal: {
+    university: string;
+    department: string;
+    naesinCut: number | null;
+    jungsiCut: number | null;
+  };
+  min: {
+    university: string;
+    department: string;
+    naesinCut: number | null;
+    jungsiCut: number | null;
+  };
+}
+
+export interface WorkbookPayload {
+  id: unknown;
+  subject: unknown;
+  title: unknown;
+  totalPages: number | null;
+  currentPage: number | null;
+  status: unknown;
+  // "책장에 꽂기" 수동 전이(Figma 4026:6046) — null이면 status='done'이어도 아직
+  // BookStack으로 안 옮겨진 상태(공부 중인 책 목록에 "완독! 책장에 꽂기" 버튼과 함께 남는다).
+  shelvedAt: string | null;
+}
+
+export type SchedulePayload = {
+  id: unknown;
+  title: unknown;
+  category: unknown;
+  dueDate: string | null;
+  memo: unknown;
+} | null;
+
+export interface TimerDaySummary {
+  date: string;
+  running: { subject: unknown; startedAt: unknown } | null;
+  subjects: { subject: string; seconds: number }[];
+  totalSeconds: number;
+}
+
+export type AdviceCacheSource = "intake" | "daily";
+export type AdviceCacheOrigin = "ai" | "rule";
+
+// ---------------------------------------------------------------------------
 // 테이블 · 공통 상수
 // ---------------------------------------------------------------------------
 
@@ -101,18 +209,6 @@ export function ymd(value: unknown): string | null {
   if (!value) return null;
   return String(value).slice(0, 10);
 }
-
-// ---------------------------------------------------------------------------
-// 인증 · 이용권 게이트
-// ---------------------------------------------------------------------------
-
-export type GoalSessionResult = {
-  supabaseAdmin: SupabaseClient;
-  profileId: string;
-  allowed: boolean;
-  /** 스쿨멘토 기관 거부 사유. 위닝은 null 이다. */
-  tenantReason: TenantDenyReason | null;
-};
 
 /**
  * 요청자 본인의 이용권 판정. 인증은 라우트 앞의 user() 미들웨어가 끝냈다(토큰 없음, 무효는 401).
@@ -257,14 +353,6 @@ export async function fetchStudentStateRow(
   return data || null;
 }
 
-export type ProbabilityHistoryEntry = {
-  recordedAt: string;
-  idealSusi: number | null;
-  idealJungsi: number | null;
-  minSusi: number | null;
-  minJungsi: number | null;
-};
-
 /**
  * 확률 스냅샷 이력 — 오래된 순으로 전부 반환한다(대시보드 "학업 성취도 변화 추이" 차트 전용).
  * appendProbabilityLog()가 직전 행과 4값이 전부 같으면 건너뛰므로, 여기 담기는 행은
@@ -335,19 +423,6 @@ export async function fetchUniversityCut(
   if (error) throw error;
   return num((data as Row | null)?.avg_cut);
 }
-
-export type TargetCutsInput = {
-  schoolCutType: string;
-  ideal: { university: string; department: string };
-  min: { university: string; department: string };
-};
-
-export type TargetCuts = {
-  idealNaesin: number | null;
-  idealJungsi: number | null;
-  minNaesin: number | null;
-  minJungsi: number | null;
-};
 
 /**
  * 목표 대학 컷 4종을 한 번에 조회한다.
@@ -690,15 +765,6 @@ export async function upsertDailyRecord(
   return data;
 }
 
-export type ProbabilitySnapshot = {
-  idealSusi: number | null;
-  idealJungsi: number | null;
-  minSusi: number | null;
-  minJungsi: number | null;
-};
-
-export type ProbabilityLogReason = "intake" | "daily_record" | "score_update";
-
 /**
  * 확률 스냅샷 append.
  *
@@ -848,31 +914,10 @@ export async function deletePlanTask(
   return Boolean(data);
 }
 
-export type PlanTaskStatus = "pending" | "done" | "fail";
-
 /** status 컬럼 값을 3종으로 좁힌다 — 알 수 없는/누락 값은 pending으로 방어한다. */
 export function normalizePlanTaskStatus(value: unknown): PlanTaskStatus {
   return value === "done" || value === "fail" ? value : "pending";
 }
-
-export type PlanTaskPayload = {
-  id: unknown;
-  planDate: string | null;
-  title: unknown;
-  subject: string;
-  durationMinutes: number;
-  status: PlanTaskStatus;
-  done: boolean;
-  sortOrder: number;
-  // 문제집 연결(QA 행286-B), 셋 다 선택 — 연결이 없으면 workbookId는 null,
-  // pageFrom/pageTo도 null, workbookTitle도 null.
-  workbookId: unknown;
-  pageFrom: number | null;
-  pageTo: number | null;
-  // fetchPlanTasks의 임베드 조인(workbook:goal_workbooks(title))에서만 채워진다 —
-  // insertPlanTask/updatePlanTask 직후의 단건 반환 행에는 없을 수 있어 그때는 null.
-  workbookTitle: string | null;
-};
 
 /**
  * goal_plan_tasks 행 → API 카멜 케이스. subject 는 한글 라벨로 되돌린다.
@@ -927,21 +972,6 @@ export function listMissingCuts(row: Row): string[] {
   };
   return CUT_KEYS.filter((key) => stored[key as keyof TargetCuts] === null);
 }
-
-export type TargetsPayload = {
-  ideal: {
-    university: string;
-    department: string;
-    naesinCut: number | null;
-    jungsiCut: number | null;
-  };
-  min: {
-    university: string;
-    department: string;
-    naesinCut: number | null;
-    jungsiCut: number | null;
-  };
-};
 
 /**
  * targets 블록. 온보딩 미완료(awaiting_cuts) 응답에도 그대로 실린다.
@@ -1202,18 +1232,6 @@ export async function deleteWorkbookOwned(
   return Boolean(data);
 }
 
-export type WorkbookPayload = {
-  id: unknown;
-  subject: unknown;
-  title: unknown;
-  totalPages: number | null;
-  currentPage: number | null;
-  status: unknown;
-  // "책장에 꽂기" 수동 전이(Figma 4026:6046) — null이면 status='done'이어도 아직
-  // BookStack으로 안 옮겨진 상태(공부 중인 책 목록에 "완독! 책장에 꽂기" 버튼과 함께 남는다).
-  shelvedAt: string | null;
-};
-
 /** DB 스네이크 → API 카멜. subject는 id 그대로 실어 보낸다(한글 라벨 변환은 프론트 subjectTokens.js 담당). */
 export function buildWorkbookPayload(row: Row): WorkbookPayload {
   return {
@@ -1308,14 +1326,6 @@ export async function deleteSchedule(
   if (error) throw error;
   return Boolean(data);
 }
-
-export type SchedulePayload = {
-  id: unknown;
-  title: unknown;
-  category: unknown;
-  dueDate: string | null;
-  memo: unknown;
-} | null;
 
 /** DB 행(snake) → API 응답(camel). */
 export function buildSchedulePayload(row: Row | null): SchedulePayload {
@@ -1734,13 +1744,6 @@ export async function touchTimerHeartbeat(
   return data;
 }
 
-export type TimerDaySummary = {
-  date: string;
-  running: { subject: unknown; startedAt: unknown } | null;
-  subjects: { subject: string; seconds: number }[];
-  totalSeconds: number;
-};
-
 /**
  * GET 응답용 오늘(학생 현지) 요약. reconcile 을 먼저 거친 뒤, 오늘 날짜로 마감된
  * 세션만 과목별로 합산한다 — 진행 중 세션의 경과분은 서버가 더하지 않는다
@@ -1910,9 +1913,6 @@ export async function addTimerSubject(
 // ---------------------------------------------------------------------------
 
 export const TABLE_ADVICE_CACHE = "goal_advice_cache";
-
-export type AdviceCacheSource = "intake" | "daily";
-export type AdviceCacheOrigin = "ai" | "rule";
 
 /** (profile_id, source, generated_for) 1행. 없으면 null(오늘 아직 생성 안 함 = 캐시 미스). */
 export async function fetchAdviceCache(

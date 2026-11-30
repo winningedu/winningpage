@@ -7,6 +7,19 @@ import {
   type UniversityOption,
 } from "@/lib/goal/universitySearch";
 
+interface UniversityChoice {
+  university: string;
+  department: string;
+}
+
+interface UniversitySelectProps {
+  value: UniversityChoice;
+  onChange: (partial: Partial<UniversityChoice>) => void;
+  target: "upper" | "lower"; // 접근성 라벨 분기용, 시각 차이는 없음(part-02 §5)
+  universityPlaceholder?: string;
+  departmentPlaceholder?: string;
+}
+
 // 대학 검색 콤보박스 + 학과 셀렉트 — docs/figma-goal/00-INDEX.md §5-3 `UniversitySelect`.
 // 상한(2단계)・하한(3단계) 두 스텝이 이 컴포넌트 하나를 `target` prop만 바꿔 공유한다
 // (part-02 part-01 구현 노트: "상한/하한 두 스텝을 하나의 UniversitySelectStep 컴포넌트로").
@@ -17,19 +30,6 @@ import {
 // 대체한다(mock 삭제 후속 UoW, 2026-08-20). 온보딩 제출(intake.js)은 대학명 문자열을
 // 그대로 받는 계약이라 이 배선 전환으로 바뀌지 않는다.
 const SEARCH_DEBOUNCE_MS = 300;
-
-type UniversityChoice = {
-  university: string;
-  department: string;
-};
-
-type UniversitySelectProps = {
-  value: UniversityChoice;
-  onChange: (partial: Partial<UniversityChoice>) => void;
-  target: "upper" | "lower"; // 접근성 라벨 분기용, 시각 차이는 없음(part-02 §5)
-  universityPlaceholder?: string;
-  departmentPlaceholder?: string;
-};
 
 export default function UniversitySelect({
   value,

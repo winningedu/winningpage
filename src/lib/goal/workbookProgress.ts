@@ -1,6 +1,10 @@
 // "나의 노력" 문제집 진도 계산 — 순수 함수만 모아 EffortWorkbookRow/BookStack이 공유한다
 // (api/_routes/goal/workbooks.ts 응답 shape과 무관하게 클라이언트 어디서든 같은 규칙으로 계산하도록).
 
+interface ShelvedBook {
+  shelvedAt: string | null;
+}
+
 /**
  * 달성률(%) — totalPages가 0/null/undefined면(방어적 상황, DB CHECK상 실제로는 항상
  * >0) 0으로 나누기를 피해 0%로 접는다. currentPage가 totalPages를 넘으면 100%로
@@ -19,8 +23,6 @@ export function computeAchievementRate(
   const current = Math.max(0, currentPage ?? 0);
   return Math.min(100, Math.floor((current / total) * 100));
 }
-
-type ShelvedBook = { shelvedAt: string | null };
 
 /**
  * BookStack 정렬 — 최신 완독이 배열 맨 앞(스택 렌더 시 맨 위)에 오도록 shelvedAt

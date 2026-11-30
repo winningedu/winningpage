@@ -14,6 +14,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDaysYmd, ymdIn } from "../../../src/lib/time/day.js";
 import { localHourIn, type ReportKind } from "./reportResendPolicy.js";
 
+export interface ReportRecipient {
+  studentProfileId: string;
+  studentName: string;
+  parentProfileId: string;
+  parentPhone: string;
+}
+
 /** 알림톡 발송 현지 시각(시). 일간 22시, 주간·월간 08시. */
 const SEND_HOUR = { daily: 22, weekly: 8, monthly: 8 } as const;
 
@@ -143,13 +150,6 @@ export function achievementRate(
   if (!Number.isFinite(t) || t <= 0) return 0;
   return Math.round((a / t) * 100);
 }
-
-export type ReportRecipient = {
-  studentProfileId: string;
-  studentName: string;
-  parentProfileId: string;
-  parentPhone: string;
-};
 
 /**
  * 학생 id 목록 → 그 학생의 승인된 학부모 연락처.

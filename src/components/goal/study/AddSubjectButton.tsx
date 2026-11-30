@@ -2,10 +2,10 @@
 // 동일한 라운드(rounded-xl)의 점선 테두리 버튼 — 시안에 없는 신규 UI라 카드 톤에
 // 맞춰 새로 만들었다(추정). 카탈로그(TIMER_SUBJECT_CATALOG) 과목이 전부 노출 중이면
 // 더 추가할 여지가 없어 disabled로 막는다(호출부 Timer.tsx가 판단).
-type AddSubjectButtonProps = {
+interface AddSubjectButtonProps {
   onClick: () => void;
   disabled?: boolean;
-};
+}
 
 export default function AddSubjectButton({
   onClick,

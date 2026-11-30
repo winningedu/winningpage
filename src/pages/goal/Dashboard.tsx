@@ -45,6 +45,97 @@ import {
 import { ymdIn } from "@/lib/time/day";
 import { browserTimeZone } from "@/lib/time/zone";
 
+// ---------------------------------------------------------------------------
+// GET /api/goal/student → 4개 실데이터 카드(TargetUniversityRail/MockExamCard/
+// NaesinCard/TodayGoalCard) prop 매핑. api/_lib/goal/repo.ts buildStudentPayload()
+// 반환 shape을 기준으로 한다(임무 지시 "서버 계약" 절 그대로, 코드로 재확인 완료).
+//
+// 확률 스케일 확인: src/lib/goal/calc/pipeline.test.js가 idealSusi===100(포화)을
+// 검증하므로 probs.* 는 0~100 스케일이다 — TargetUniversityRail의 susiRate/jeongsiRate
+// (GoalProgressBar max=100, `{value}%`로 직접 렌더)와 스케일이 이미 일치해 변환은
+// "반올림"뿐이다(소수점 노출 방지, 표시 목적).
+// ---------------------------------------------------------------------------
+
+// api/_lib/goal/repo.ts buildStudentPayload() 반환 shape 중 이 페이지가 실제로 읽는 필드만.
+interface GoalStudent {
+  /** 학생 시간대(IANA). GET /api/goal/student 가 내려준다. */
+  timeZone: string;
+  jungsiAvailable: boolean;
+  targets: {
+    ideal: {
+      university: string;
+      department: string;
+      naesinCut: number | null;
+      jungsiCut: number | null;
+    };
+    min: {
+      university: string;
+      department: string;
+      naesinCut: number | null;
+      jungsiCut: number | null;
+    };
+  };
+  probs: {
+    idealSusi?: number | null;
+    idealJungsi?: number | null;
+    minSusi?: number | null;
+    minJungsi?: number | null;
+  };
+  weeklySchedule?: Record<string, { ideal: number; min: number }>;
+  scores: {
+    lastMogoExam?: string | null;
+    currentMogo?: number | null;
+    lastNaesinExam?: string | null;
+    convertedGrade?: number | null;
+  };
+  probabilityHistory: Array<{
+    recordedAt: string;
+    idealSusi?: number | null;
+    idealJungsi?: number | null;
+    minSusi?: number | null;
+    minJungsi?: number | null;
+  }>;
+}
+
+// QA3 행305 — cooldown/summary/tomorrowTargets는 GET /api/goal/daily-record가
+// 함께 내려주는 12시간 쿨다운 배선. TodayGoalCard도 이 페이지가 넘겨주는
+// mapTodayGoal() 결과로만 잠금 상태를 안다(자체 재조회 없음). 후속(사이드바 뱃지
+// 실배선) — goalApi.ts의 FetchTodayGoalRecordResult를 그대로 쓴다(로컬 사본을
+// 따로 두지 않는다 — GoalSidebar.tsx도 같은 타입을 공유하는 goalDailyRecordQueryOptions
+// 캐시를 구독하므로 shape이 어긋나면 즉시 타입 에러로 드러난다).
+type DailyRecordResult = FetchTodayGoalRecordResult;
+
+type RankingResult =
+  | {
+      kind: "ok";
+      visible: boolean;
+      top: Array<{ rank: number; name: string; hours: number }>;
+      me: { rank: number; name: string; hours: number } | null;
+    }
+  | { kind: "no-session" | "not-allowed" | "error" };
+
+interface ScheduleItem {
+  id?: number | string;
+  title: string;
+  dueDate: string;
+  memo?: string | null;
+}
+
+type GoalStudentResult =
+  | { kind: "onboarded"; student: GoalStudent }
+  | {
+      kind:
+        | "no-session"
+        | "error"
+        | "not-allowed"
+        | "not-onboarded"
+        | "awaiting-cuts";
+    };
+
+type SchedulesResult =
+  | { kind: "success"; schedules: ScheduleItem[] }
+  | { kind: "no-session" | "not-allowed" | "error" };
+
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 // QA 행303-1 — 저장 완료 배너 자동 소멸 시간. DailyRecord.tsx의
 // HIGHLIGHT_AUTO_DISMISS_MS(2초)보다 길게 둔다 — 이동 직후 읽을 시간이 필요하다.
@@ -115,97 +206,6 @@ export function pickWelcomeHeadline(args: {
   const { summary, intakeFor, today, ruleHeadline } = args;
   return summary && intakeFor === today ? summary : ruleHeadline;
 }
-
-// ---------------------------------------------------------------------------
-// GET /api/goal/student → 4개 실데이터 카드(TargetUniversityRail/MockExamCard/
-// NaesinCard/TodayGoalCard) prop 매핑. api/_lib/goal/repo.ts buildStudentPayload()
-// 반환 shape을 기준으로 한다(임무 지시 "서버 계약" 절 그대로, 코드로 재확인 완료).
-//
-// 확률 스케일 확인: src/lib/goal/calc/pipeline.test.js가 idealSusi===100(포화)을
-// 검증하므로 probs.* 는 0~100 스케일이다 — TargetUniversityRail의 susiRate/jeongsiRate
-// (GoalProgressBar max=100, `{value}%`로 직접 렌더)와 스케일이 이미 일치해 변환은
-// "반올림"뿐이다(소수점 노출 방지, 표시 목적).
-// ---------------------------------------------------------------------------
-
-// api/_lib/goal/repo.ts buildStudentPayload() 반환 shape 중 이 페이지가 실제로 읽는 필드만.
-type GoalStudent = {
-  /** 학생 시간대(IANA). GET /api/goal/student 가 내려준다. */
-  timeZone: string;
-  jungsiAvailable: boolean;
-  targets: {
-    ideal: {
-      university: string;
-      department: string;
-      naesinCut: number | null;
-      jungsiCut: number | null;
-    };
-    min: {
-      university: string;
-      department: string;
-      naesinCut: number | null;
-      jungsiCut: number | null;
-    };
-  };
-  probs: {
-    idealSusi?: number | null;
-    idealJungsi?: number | null;
-    minSusi?: number | null;
-    minJungsi?: number | null;
-  };
-  weeklySchedule?: Record<string, { ideal: number; min: number }>;
-  scores: {
-    lastMogoExam?: string | null;
-    currentMogo?: number | null;
-    lastNaesinExam?: string | null;
-    convertedGrade?: number | null;
-  };
-  probabilityHistory: Array<{
-    recordedAt: string;
-    idealSusi?: number | null;
-    idealJungsi?: number | null;
-    minSusi?: number | null;
-    minJungsi?: number | null;
-  }>;
-};
-
-// QA3 행305 — cooldown/summary/tomorrowTargets는 GET /api/goal/daily-record가
-// 함께 내려주는 12시간 쿨다운 배선. TodayGoalCard도 이 페이지가 넘겨주는
-// mapTodayGoal() 결과로만 잠금 상태를 안다(자체 재조회 없음). 후속(사이드바 뱃지
-// 실배선) — goalApi.ts의 FetchTodayGoalRecordResult를 그대로 쓴다(로컬 사본을
-// 따로 두지 않는다 — GoalSidebar.tsx도 같은 타입을 공유하는 goalDailyRecordQueryOptions
-// 캐시를 구독하므로 shape이 어긋나면 즉시 타입 에러로 드러난다).
-type DailyRecordResult = FetchTodayGoalRecordResult;
-
-type RankingResult =
-  | {
-      kind: "ok";
-      visible: boolean;
-      top: Array<{ rank: number; name: string; hours: number }>;
-      me: { rank: number; name: string; hours: number } | null;
-    }
-  | { kind: "no-session" | "not-allowed" | "error" };
-
-type ScheduleItem = {
-  id?: number | string;
-  title: string;
-  dueDate: string;
-  memo?: string | null;
-};
-
-type GoalStudentResult =
-  | { kind: "onboarded"; student: GoalStudent }
-  | {
-      kind:
-        | "no-session"
-        | "error"
-        | "not-allowed"
-        | "not-onboarded"
-        | "awaiting-cuts";
-    };
-
-type SchedulesResult =
-  | { kind: "success"; schedules: ScheduleItem[] }
-  | { kind: "no-session" | "not-allowed" | "error" };
 
 /**
  * 주어진 시각이 속한 학생 시간대 요일의 student.weeklySchedule 항목. 오늘의 목표 카드(같은

@@ -3,14 +3,21 @@ import GoalCard from "@/components/goal/GoalCard";
 import InsightBox from "@/components/goal/InsightBox";
 import StatProgressRow from "./StatProgressRow";
 
-type StatRow = { label: string; value: number; unit?: string };
-type CardTip = { variant?: string; text?: ReactNode };
+interface StatRow {
+  label: string;
+  value: number;
+  unit?: string;
+}
+interface CardTip {
+  variant?: string;
+  text?: ReactNode;
+}
 
-type CoreItemsCardProps = {
+interface CoreItemsCardProps {
   title?: ReactNode;
   rows: StatRow[];
   tip?: CardTip | null | undefined;
-};
+}
 
 // Row3 카드① `완료한 핵심 학습 항목` — 주간 1행 / 월간 3행(part-11 §265, part-12 §125 결함9 정정 반영).
 export default function CoreItemsCard({

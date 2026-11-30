@@ -16,6 +16,128 @@
 
 import { ymdIn } from "../../time/day.js";
 
+// ---------------------------------------------------------------------------
+// 1) 주간 목표 합계 — student.mjs:444-458
+// ---------------------------------------------------------------------------
+
+// 요일별 목표(ideal/min) 1행.
+export interface DaySchedule {
+  ideal?: number | string;
+  min?: number | string;
+}
+
+// ---------------------------------------------------------------------------
+// 4) 하루 가용 학습시간 — IntakeForm.tsx:990-1003 (참조 구현)
+// ---------------------------------------------------------------------------
+
+/**
+ * 하루치 생활 패턴에서 자습 가능 시간을 뽑는다. **원본의 요일별 입력 계약을 그대로 쓴다.**
+ * 우리 온보딩(공통 스테퍼 4개)에는 이 계약에 맞는 입력이 없다 — 근사가 필요하면
+ * `calcAvailableHoursApprox` 를 쓸 것. 이 함수는 파리티 기준(참조 구현)으로만 남긴다.
+ *
+ * 계산: (취침 − 기상) − 1.5(식사·정리) − 학교체류 + 등교전여유 − Σ(학원시간 + 1)
+ *
+ * NOTE(target-parity): 학교 항에서 `+ (schoolStart - wake)` 를 더한다. 등교 전 시간을
+ *   자습 가능으로 되돌려주는 항인데, **기상이 등교보다 늦으면(schoolStart < wake) 음수가 되어
+ *   오히려 가용시간을 깎는다.** clamp 이 없다. 원본 그대로 둔다.
+ *
+ * NOTE(target-parity): 학원 1건마다 `+1` 을 더 빼는데(이동시간 추정) 이 상수는 원본에
+ *   설명이 없다. 학원 시각쌍이 유효할 때만 적용된다. 원본 그대로 둔다.
+ *
+ * NOTE(target-parity): `day` 가 null 이거나 `day.academies` 가 없으면 TypeError 가 난다.
+ *   방어 코드가 없다. 원본 그대로 둔다.
+ *
+ * @param hasSchool 등교일 여부(원본 DAYS_CONFIG 상 월~금 true, 토·일 false)
+ * @returns 0 이상, 소수 1자리
+ */
+export interface AcademySlot {
+  start: string | number;
+  end: string | number;
+}
+
+export interface DayPattern {
+  wake: string | number;
+  sleep: string | number;
+  // 원본에는 없는 필드(신설, QA 행293) — calculateWeekSchedule 이 요일별 고정
+  // DAYS_CONFIG 대신 이 값으로 등교일 여부를 결정할 수 있게 한다. 비어 있으면
+  // calculateWeekSchedule 이 원본 그대로 DAYS_CONFIG(월~금 true)로 대체한다.
+  hasSchool?: boolean;
+  schoolStart?: string | number;
+  schoolEnd?: string | number;
+  academies: AcademySlot[];
+}
+
+/**
+ * 요일 7행의 이상/최소 목표를 산출한다.
+ * 기본값은 `가용시간 × 대학배율`이고, 학생이 이미 하고 있는 자습시간이 그보다 크면
+ * 계산값을 버리고 `현재자습 +0.5 / +1.0` 으로 덮어쓴다.
+ *
+ * NOTE(target-parity): 배율표(§getStudyMultiplier)는 이상/최소 대학을 독립적으로 조회한다.
+ *   **최소 목표 대학의 배율이 이상 목표 대학보다 높으면 목표가 역전된다**
+ *   (예: 이상=한밭대 0.46, 최소=서울대 의예과 0.90 → ideal 2.5h < min 5.0h).
+ *   검증·clamp 이 없다. 원본 그대로 둔다.
+ *
+ * NOTE(target-parity): 현재자습시간 오버라이드에 상한(clamp)이 없다. 현재자습이 가용시간과
+ *   같거나 크면 목표가 **가용시간을 넘는다**(예: 가용 15.5h·현재자습 15h → min 15.5h, ideal 16h).
+ *   원본 그대로 둔다.
+ *
+ * NOTE(target-parity): 원본은 React `useCallback` 이 `form` 을 클로저로 잡는다. 여기서는
+ *   순수 함수로 만들기 위해 `form` 을 인자로 받는다(본문 로직은 동일).
+ *
+ * @returns 요일 7행
+ */
+export interface WeekScheduleForm {
+  idealUniv: string;
+  idealDept: string;
+  minUniv: string;
+  minDept: string;
+  weekSchedule: Record<string, DayPattern>;
+  selfStudyHours: Record<string, string | number>;
+  // 신설(원본에 없음, QA 행293) — 학원 이동시간 공제. 생략하면 calcAvailableHours 기본값(1h,
+  // 원본 파리티)을 그대로 쓴다. 기존 호출부(파이프라인 골든 테스트 등)는 이 필드를 넘기지
+  // 않으므로 동작이 바뀌지 않는다.
+  commuteHours?: number;
+}
+
+// ---------------------------------------------------------------------------
+// 6) 우리 온보딩용 근사 어댑터 — 원본에 없음 (신설)
+// ---------------------------------------------------------------------------
+
+/**
+ * 우리 온보딩(시안 #10, 공통 스테퍼 4개)의 입력으로 하루 가용시간을 근사한다.
+ * 원본 `calcAvailableHours` 의 요일별 계약(요일 7개 × 기상·취침·등하교 시각·학원 N쌍)은
+ * 채택하지 않았으므로(사용자 확정), 아래 매핑으로 근사한다.
+ *
+ * 매핑 규칙 (docs/figma-goal/calc-spec.md §2.2-(8)):
+ *   - 기상/취침: 공통 1벌을 전 요일에 동일 적용
+ *   - 학교 체류: 지속시간(시간)으로 받고 등교일(월~금)에만 차감, 토·일은 0
+ *   - 학원·과외: 지속시간 총량을 요일 구분 없이 전 요일 동일 차감
+ *
+ *   가용 = (취침 − 기상) − 학교체류(등교일만) − 학원시간
+ *
+ * 원본 대비 빠지는 항 3가지: ① 식사·정리 −1.5h ② 학원 1건당 이동시간 −1h
+ * ③ 등교 전 자습 가능 시간 +(등교시각 − 기상). 그래서 결과가 어긋난다.
+ *
+ * **오차(clamp 이전 원식 기준)** = 근사 − 원본 = `1.5 + (유효 학원 건수 × 1) − 등교전자습시간`
+ *   검증샘플(기상7·취침24·학교8~16·학원17~19 1건) → 근사 7.0h, 원본 5.5h, 오차 +1.5h.
+ *   즉 학원이 많을수록 근사가 더 과대추정하고, 등교 전 여유가 클수록 과소추정 쪽으로 간다.
+ *   (calc-spec.md 는 이 식의 부호를 뒤집어 `등교전자습 − 1.5 − 학원건수` 로 적었다. 문서가 틀렸다 —
+ *    같은 문서의 수치 예시 +1.5h 및 결론 서술과도 어긋난다.)
+ *
+ * 원본과 맞춘 부분: 결과를 소수 1자리로 반올림하고 0 미만은 0으로 clamp 한다.
+ * 입력이 비정상(NaN, 취침 ≤ 기상)이면 0을 돌려주는 것도 원본과 동일하다.
+ *
+ * 우리 온보딩 `dailySchedule` (DAILY_SCHEDULE_FIELDS 의 4개 키)
+ * @param hasSchool 등교일 여부. 토·일은 false 로 부른다.
+ * @returns 0 이상, 소수 1자리
+ */
+export interface DailyScheduleSteppers {
+  wakeUpHour?: string | number;
+  sleepHour?: string | number;
+  schoolStayHours?: string | number;
+  academyHours?: string | number;
+}
+
 // target/api/student.mjs:7 — 인덱스 0=월 … 6=일
 export const VIRTUAL_DAY_NAMES = [
   "monday",
@@ -84,16 +206,6 @@ function addDaysYMD(ymd: unknown, days: unknown, now = new Date()) {
   const [y, m, d] = s.split("-").map(Number);
   const dt = new Date(Date.UTC(y!, m! - 1, d! + Number(days || 0)));
   return dt.toISOString().slice(0, 10); // tz-literal-ok: Date.UTC 기준 달력 계산이라 시간대와 무관하다
-}
-
-// ---------------------------------------------------------------------------
-// 1) 주간 목표 합계 — student.mjs:444-458
-// ---------------------------------------------------------------------------
-
-// 요일별 목표(ideal/min) 1행.
-export interface DaySchedule {
-  ideal?: number | string;
-  min?: number | string;
 }
 
 /**
@@ -289,47 +401,6 @@ export function getStudyMultiplier(university: string, department: string) {
   return 0.46;
 }
 
-// ---------------------------------------------------------------------------
-// 4) 하루 가용 학습시간 — IntakeForm.tsx:990-1003 (참조 구현)
-// ---------------------------------------------------------------------------
-
-/**
- * 하루치 생활 패턴에서 자습 가능 시간을 뽑는다. **원본의 요일별 입력 계약을 그대로 쓴다.**
- * 우리 온보딩(공통 스테퍼 4개)에는 이 계약에 맞는 입력이 없다 — 근사가 필요하면
- * `calcAvailableHoursApprox` 를 쓸 것. 이 함수는 파리티 기준(참조 구현)으로만 남긴다.
- *
- * 계산: (취침 − 기상) − 1.5(식사·정리) − 학교체류 + 등교전여유 − Σ(학원시간 + 1)
- *
- * NOTE(target-parity): 학교 항에서 `+ (schoolStart - wake)` 를 더한다. 등교 전 시간을
- *   자습 가능으로 되돌려주는 항인데, **기상이 등교보다 늦으면(schoolStart < wake) 음수가 되어
- *   오히려 가용시간을 깎는다.** clamp 이 없다. 원본 그대로 둔다.
- *
- * NOTE(target-parity): 학원 1건마다 `+1` 을 더 빼는데(이동시간 추정) 이 상수는 원본에
- *   설명이 없다. 학원 시각쌍이 유효할 때만 적용된다. 원본 그대로 둔다.
- *
- * NOTE(target-parity): `day` 가 null 이거나 `day.academies` 가 없으면 TypeError 가 난다.
- *   방어 코드가 없다. 원본 그대로 둔다.
- *
- * @param hasSchool 등교일 여부(원본 DAYS_CONFIG 상 월~금 true, 토·일 false)
- * @returns 0 이상, 소수 1자리
- */
-export interface AcademySlot {
-  start: string | number;
-  end: string | number;
-}
-
-export interface DayPattern {
-  wake: string | number;
-  sleep: string | number;
-  // 원본에는 없는 필드(신설, QA 행293) — calculateWeekSchedule 이 요일별 고정
-  // DAYS_CONFIG 대신 이 값으로 등교일 여부를 결정할 수 있게 한다. 비어 있으면
-  // calculateWeekSchedule 이 원본 그대로 DAYS_CONFIG(월~금 true)로 대체한다.
-  hasSchool?: boolean;
-  schoolStart?: string | number;
-  schoolEnd?: string | number;
-  academies: AcademySlot[];
-}
-
 // 학원 1건당 이동시간 공제(원본은 1h 고정, target/components/IntakeForm.tsx:997).
 // QA 행293 — 사용자 결정(2026-09-02)으로 우리 앱은 0.5h 를 쓴다. 원본과 다른 상수이므로
 // calcAvailableHours 세 번째 인자로만 넘긴다 — 함수 기본값(1)은 원본 파리티로 그대로
@@ -383,38 +454,6 @@ const DAYS_CONFIG = [
   { key: "sunday", hasSchool: false },
 ];
 
-/**
- * 요일 7행의 이상/최소 목표를 산출한다.
- * 기본값은 `가용시간 × 대학배율`이고, 학생이 이미 하고 있는 자습시간이 그보다 크면
- * 계산값을 버리고 `현재자습 +0.5 / +1.0` 으로 덮어쓴다.
- *
- * NOTE(target-parity): 배율표(§getStudyMultiplier)는 이상/최소 대학을 독립적으로 조회한다.
- *   **최소 목표 대학의 배율이 이상 목표 대학보다 높으면 목표가 역전된다**
- *   (예: 이상=한밭대 0.46, 최소=서울대 의예과 0.90 → ideal 2.5h < min 5.0h).
- *   검증·clamp 이 없다. 원본 그대로 둔다.
- *
- * NOTE(target-parity): 현재자습시간 오버라이드에 상한(clamp)이 없다. 현재자습이 가용시간과
- *   같거나 크면 목표가 **가용시간을 넘는다**(예: 가용 15.5h·현재자습 15h → min 15.5h, ideal 16h).
- *   원본 그대로 둔다.
- *
- * NOTE(target-parity): 원본은 React `useCallback` 이 `form` 을 클로저로 잡는다. 여기서는
- *   순수 함수로 만들기 위해 `form` 을 인자로 받는다(본문 로직은 동일).
- *
- * @returns 요일 7행
- */
-export interface WeekScheduleForm {
-  idealUniv: string;
-  idealDept: string;
-  minUniv: string;
-  minDept: string;
-  weekSchedule: Record<string, DayPattern>;
-  selfStudyHours: Record<string, string | number>;
-  // 신설(원본에 없음, QA 행293) — 학원 이동시간 공제. 생략하면 calcAvailableHours 기본값(1h,
-  // 원본 파리티)을 그대로 쓴다. 기존 호출부(파이프라인 골든 테스트 등)는 이 필드를 넘기지
-  // 않으므로 동작이 바뀌지 않는다.
-  commuteHours?: number;
-}
-
 export function calculateWeekSchedule(form: WeekScheduleForm) {
   const idealMult = getStudyMultiplier(form.idealUniv, form.idealDept);
   const minMult = getStudyMultiplier(form.minUniv, form.minDept);
@@ -459,45 +498,6 @@ export function calculateWeekSchedule(form: WeekScheduleForm) {
   });
 
   return result;
-}
-
-// ---------------------------------------------------------------------------
-// 6) 우리 온보딩용 근사 어댑터 — 원본에 없음 (신설)
-// ---------------------------------------------------------------------------
-
-/**
- * 우리 온보딩(시안 #10, 공통 스테퍼 4개)의 입력으로 하루 가용시간을 근사한다.
- * 원본 `calcAvailableHours` 의 요일별 계약(요일 7개 × 기상·취침·등하교 시각·학원 N쌍)은
- * 채택하지 않았으므로(사용자 확정), 아래 매핑으로 근사한다.
- *
- * 매핑 규칙 (docs/figma-goal/calc-spec.md §2.2-(8)):
- *   - 기상/취침: 공통 1벌을 전 요일에 동일 적용
- *   - 학교 체류: 지속시간(시간)으로 받고 등교일(월~금)에만 차감, 토·일은 0
- *   - 학원·과외: 지속시간 총량을 요일 구분 없이 전 요일 동일 차감
- *
- *   가용 = (취침 − 기상) − 학교체류(등교일만) − 학원시간
- *
- * 원본 대비 빠지는 항 3가지: ① 식사·정리 −1.5h ② 학원 1건당 이동시간 −1h
- * ③ 등교 전 자습 가능 시간 +(등교시각 − 기상). 그래서 결과가 어긋난다.
- *
- * **오차(clamp 이전 원식 기준)** = 근사 − 원본 = `1.5 + (유효 학원 건수 × 1) − 등교전자습시간`
- *   검증샘플(기상7·취침24·학교8~16·학원17~19 1건) → 근사 7.0h, 원본 5.5h, 오차 +1.5h.
- *   즉 학원이 많을수록 근사가 더 과대추정하고, 등교 전 여유가 클수록 과소추정 쪽으로 간다.
- *   (calc-spec.md 는 이 식의 부호를 뒤집어 `등교전자습 − 1.5 − 학원건수` 로 적었다. 문서가 틀렸다 —
- *    같은 문서의 수치 예시 +1.5h 및 결론 서술과도 어긋난다.)
- *
- * 원본과 맞춘 부분: 결과를 소수 1자리로 반올림하고 0 미만은 0으로 clamp 한다.
- * 입력이 비정상(NaN, 취침 ≤ 기상)이면 0을 돌려주는 것도 원본과 동일하다.
- *
- * 우리 온보딩 `dailySchedule` (DAILY_SCHEDULE_FIELDS 의 4개 키)
- * @param hasSchool 등교일 여부. 토·일은 false 로 부른다.
- * @returns 0 이상, 소수 1자리
- */
-export interface DailyScheduleSteppers {
-  wakeUpHour?: string | number;
-  sleepHour?: string | number;
-  schoolStayHours?: string | number;
-  academyHours?: string | number;
 }
 
 export function calcAvailableHoursApprox(

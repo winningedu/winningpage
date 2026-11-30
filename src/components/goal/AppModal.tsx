@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
-type AppModalProps = {
+interface AppModalProps {
   open: boolean;
   onClose: () => void;
   title?: ReactNode;
@@ -22,7 +22,7 @@ type AppModalProps = {
   onSubmit?: () => void;
   submitDisabled?: boolean;
   className?: string;
-};
+}
 
 // 목표관리 앱 모달 6종 공용 셸 — docs/figma-goal/00-INDEX.md §5-4 `AppModal` / §6-3 "모달 규격(전 6종 공통)".
 // 이번 범위는 3종(과제 추가/중요일정 등록/모의고사 성적 추가)이지만, 폭 33.125rem + 좌우패딩

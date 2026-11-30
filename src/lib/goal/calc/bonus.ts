@@ -25,6 +25,25 @@
 import { ymdIn } from "../../time/day.js";
 import { browserTimeZone } from "../../time/zone.js";
 
+// calcStudentBonusRates 반환 4종.
+export interface StudentBonusRates {
+  idealSusiBonus: number;
+  idealJungsiBonus: number;
+  minSusiBonus: number;
+  minJungsiBonus: number;
+}
+
+// calculateDailyBonus 반환값. 4종 + 하위호환 별칭 3종.
+export interface DailyBonusResult {
+  calculatedBonus: number;
+  idealSusiBonus: number;
+  idealJungsiBonus: number;
+  minSusiBonus: number;
+  minJungsiBonus: number;
+  susiBonus: number;
+  jungsiBonus: number;
+}
+
 // 성취도(자기평가) 배수. 원본 App.tsx:22-24.
 export const ACHIEVEMENT_MULTIPLIER = {
   full: 1.0,
@@ -67,25 +86,6 @@ function round4Server(v: unknown) {
 // NOTE(target-parity): 같은 이름의 round4 가 원본에 두 벌 있고 NaN 처리가 서로 다르다. 통일하지 않는다.
 function round4Client(v: number) {
   return Math.round(v * 10000) / 10000;
-}
-
-// calcStudentBonusRates 반환 4종.
-export interface StudentBonusRates {
-  idealSusiBonus: number;
-  idealJungsiBonus: number;
-  minSusiBonus: number;
-  minJungsiBonus: number;
-}
-
-// calculateDailyBonus 반환값. 4종 + 하위호환 별칭 3종.
-export interface DailyBonusResult {
-  calculatedBonus: number;
-  idealSusiBonus: number;
-  idealJungsiBonus: number;
-  minSusiBonus: number;
-  minJungsiBonus: number;
-  susiBonus: number;
-  jungsiBonus: number;
 }
 
 /**

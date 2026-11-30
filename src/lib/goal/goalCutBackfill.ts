@@ -7,23 +7,7 @@
 
 import { normalizeUniversityName } from "./universityNameNormalize.js";
 
-// 🔴 백필 소스 필터의 핵심 축. 기회균형·농어촌·지역인재·특성화고·특수교육은
-// **지원 자격이 제한된 전형**이라 일반 학생 기준으로 쓰면 컷이 비현실적으로
-// 완화된다. 반면 추천형(학교장추천 등)은 자격제한 전형이 아니고, 일반·교과와
-// 둘 다 있는 쌍의 평균 차이가 +0.059등급으로 사실상 동일하다 — 배제하면
-// 762쌍이 종합 컷으로 폴백돼 normal 컷이 오히려 느슨해진다(명세 §3-D3).
-export const GOAL_BACKFILL_SCREENING_CATEGORIES = ["일반", "추천형"];
-
 export type GoalBackfillYearMode = "prefer2026" | "only2026" | "only2025";
-
-export const GOAL_BACKFILL_YEAR_MODES: {
-  value: GoalBackfillYearMode;
-  label: string;
-}[] = [
-  { value: "prefer2026", label: "2026 우선(없으면 2025)" },
-  { value: "only2026", label: "2026만" },
-  { value: "only2025", label: "2025만" },
-];
 
 // admission_results 소스 행 — 서버 cutBackfill.ts 의 소스 조회 select 절
 // "university_name, department_name, main_track, grade_70, result_year" 그대로.
@@ -33,36 +17,6 @@ export interface GoalBackfillSourceRow {
   main_track: string | null;
   grade_70: number | string | null;
   result_year: number | string | null;
-}
-
-function goalCutAverage(values: number[]): number | null {
-  if (!values.length) return null;
-  const sum = values.reduce((acc, v) => acc + v, 0);
-  return Math.round((sum / values.length) * 100) / 100;
-}
-
-function goalCutQuantile(sorted: number[], q: number): number | null {
-  if (!sorted.length) return null;
-  const pos = (sorted.length - 1) * q;
-  const lo = Math.floor(pos);
-  const hi = Math.ceil(pos);
-  // pos는 0~sorted.length-1 범위이므로 lo/hi 모두 유효 인덱스다.
-  if (lo === hi) return sorted[lo]!;
-  return (
-    Math.round((sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (pos - lo)) * 100) /
-    100
-  );
-}
-
-// goal_university_cuts_key(cut_type, university_key, department_key)와 같은 축.
-// \u0000(NUL) 로 잇는 이유는 그 문자가 값에 섞일 수 없기 때문이다('::' 는 학과명에
-// 나타날 수 있다).
-export function goalCutConflictKey(
-  cutType: string,
-  universityKey: string,
-  departmentKey: string,
-): string {
-  return `${cutType}\u0000${universityKey}\u0000${departmentKey}`;
 }
 
 type GoalCutType = "normal" | "special";
@@ -111,6 +65,121 @@ interface GoalCutBackfillPairEntry {
   uni: string;
   dept: string;
   years: Map<number, { gyogwa: number[]; jonghap: number[] }>;
+}
+
+// ---------------------------------------------------------------------------
+// jungsi(정시) 백필 — 행296·332(QA3 §9-5 결정3). normal/special과 소스 필터·
+// 집계축이 다르므로 별도 함수로 둔다(억지로 한 함수에 합치면 두 축의 조건이
+// 서로 새는 위험이 더 크다).
+//
+//   - grade_70(내신 등급) 대신 percentile(모의고사 백분위)을 쓴다. 2026-09-02
+//     dev 실측으로는 0행이지만(향후 xlsx 업로드로 채워질 컬럼,
+//     admissionResultsBulkXlsx.ts가 이미 수용한다), 데이터가 들어오는 즉시
+//     동작하도록 지금 이 경로를 열어 둔다 — 폴백 상수로 메우지 않는다.
+//   - screening_category 필터가 없다. 일반/추천형만 남기는 위 필터는 "지원
+//     자격 제한 전형이 수시 컷을 완화시키는" 문제였고(§3-D3), 정시는 수능
+//     성적만으로 지원하는 전형이라 같은 왜곡 축이 없다.
+//   - main_track(교과/종합) 구분이 없다 — jungsi 컷은 (대학, 학과)당 1개다.
+//   - 연도 폴백은 yearMode 파라미터가 아니라 "그 쌍에서 percentile이 있는
+//     가장 최근 result_year"를 그때그때 고른다(팀장 지시).
+//   - 같은 (쌍, 연도)에 행이 여럿이면 평균(소수 2자리, goalCutAverage 재사용).
+// ---------------------------------------------------------------------------
+
+// admission_results 소스 행 — 서버 cutBackfill.ts 의 정시 소스 조회 select 절
+// "university_name, department_name, percentile, result_year" 그대로.
+export interface GoalJungsiBackfillSourceRow {
+  university_name: string | null;
+  department_name: string | null;
+  percentile: number | string | null;
+  result_year: number | string | null;
+}
+
+// goal_university_cuts upsert payload — cut_type이 항상 'jungsi'인 것만 다르고
+// 나머지 7개 키는 GoalCutBackfillPayload와 동일한 규약(§ computeGoalCutBackfill
+// 머리말 "정확히 8개 키" 주석과 동일한 이유).
+interface GoalJungsiCutBackfillPayload {
+  cut_type: "jungsi";
+  university_key: string;
+  university_name: string;
+  department_key: string;
+  department_name: string;
+  avg_cut: number;
+  source: "admission_results";
+  source_year: number;
+}
+
+interface GoalJungsiCutBackfillStats {
+  universityCount: number;
+  pairCount: number;
+  totalRows: number;
+  excludedStarPairs: number;
+  excludedEmptyPairs: number;
+  mergedCount: number;
+  distribution: {
+    min: number | null;
+    p25: number | null;
+    median: number | null;
+    p75: number | null;
+    max: number | null;
+  };
+  samples: GoalJungsiCutBackfillPayload[];
+}
+
+export interface GoalJungsiCutBackfillResult {
+  payloads: GoalJungsiCutBackfillPayload[];
+  stats: GoalJungsiCutBackfillStats;
+}
+
+interface GoalJungsiBackfillPairEntry {
+  uni: string;
+  dept: string;
+  years: Map<number, number[]>;
+}
+
+// 🔴 백필 소스 필터의 핵심 축. 기회균형·농어촌·지역인재·특성화고·특수교육은
+// **지원 자격이 제한된 전형**이라 일반 학생 기준으로 쓰면 컷이 비현실적으로
+// 완화된다. 반면 추천형(학교장추천 등)은 자격제한 전형이 아니고, 일반·교과와
+// 둘 다 있는 쌍의 평균 차이가 +0.059등급으로 사실상 동일하다 — 배제하면
+// 762쌍이 종합 컷으로 폴백돼 normal 컷이 오히려 느슨해진다(명세 §3-D3).
+export const GOAL_BACKFILL_SCREENING_CATEGORIES = ["일반", "추천형"];
+
+export const GOAL_BACKFILL_YEAR_MODES: {
+  value: GoalBackfillYearMode;
+  label: string;
+}[] = [
+  { value: "prefer2026", label: "2026 우선(없으면 2025)" },
+  { value: "only2026", label: "2026만" },
+  { value: "only2025", label: "2025만" },
+];
+
+function goalCutAverage(values: number[]): number | null {
+  if (!values.length) return null;
+  const sum = values.reduce((acc, v) => acc + v, 0);
+  return Math.round((sum / values.length) * 100) / 100;
+}
+
+function goalCutQuantile(sorted: number[], q: number): number | null {
+  if (!sorted.length) return null;
+  const pos = (sorted.length - 1) * q;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  // pos는 0~sorted.length-1 범위이므로 lo/hi 모두 유효 인덱스다.
+  if (lo === hi) return sorted[lo]!;
+  return (
+    Math.round((sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (pos - lo)) * 100) /
+    100
+  );
+}
+
+// goal_university_cuts_key(cut_type, university_key, department_key)와 같은 축.
+// \u0000(NUL) 로 잇는 이유는 그 문자가 값에 섞일 수 없기 때문이다('::' 는 학과명에
+// 나타날 수 있다).
+export function goalCutConflictKey(
+  cutType: string,
+  universityKey: string,
+  departmentKey: string,
+): string {
+  return `${cutType}\u0000${universityKey}\u0000${departmentKey}`;
 }
 
 // 입결 소스 행 → 백필 payload + 미리보기 통계. 순수 함수다(DB 접근 없음).
@@ -302,75 +371,6 @@ export function computeGoalCutBackfill(
       samples,
     },
   };
-}
-
-// ---------------------------------------------------------------------------
-// jungsi(정시) 백필 — 행296·332(QA3 §9-5 결정3). normal/special과 소스 필터·
-// 집계축이 다르므로 별도 함수로 둔다(억지로 한 함수에 합치면 두 축의 조건이
-// 서로 새는 위험이 더 크다).
-//
-//   - grade_70(내신 등급) 대신 percentile(모의고사 백분위)을 쓴다. 2026-09-02
-//     dev 실측으로는 0행이지만(향후 xlsx 업로드로 채워질 컬럼,
-//     admissionResultsBulkXlsx.ts가 이미 수용한다), 데이터가 들어오는 즉시
-//     동작하도록 지금 이 경로를 열어 둔다 — 폴백 상수로 메우지 않는다.
-//   - screening_category 필터가 없다. 일반/추천형만 남기는 위 필터는 "지원
-//     자격 제한 전형이 수시 컷을 완화시키는" 문제였고(§3-D3), 정시는 수능
-//     성적만으로 지원하는 전형이라 같은 왜곡 축이 없다.
-//   - main_track(교과/종합) 구분이 없다 — jungsi 컷은 (대학, 학과)당 1개다.
-//   - 연도 폴백은 yearMode 파라미터가 아니라 "그 쌍에서 percentile이 있는
-//     가장 최근 result_year"를 그때그때 고른다(팀장 지시).
-//   - 같은 (쌍, 연도)에 행이 여럿이면 평균(소수 2자리, goalCutAverage 재사용).
-// ---------------------------------------------------------------------------
-
-// admission_results 소스 행 — 서버 cutBackfill.ts 의 정시 소스 조회 select 절
-// "university_name, department_name, percentile, result_year" 그대로.
-export interface GoalJungsiBackfillSourceRow {
-  university_name: string | null;
-  department_name: string | null;
-  percentile: number | string | null;
-  result_year: number | string | null;
-}
-
-// goal_university_cuts upsert payload — cut_type이 항상 'jungsi'인 것만 다르고
-// 나머지 7개 키는 GoalCutBackfillPayload와 동일한 규약(§ computeGoalCutBackfill
-// 머리말 "정확히 8개 키" 주석과 동일한 이유).
-interface GoalJungsiCutBackfillPayload {
-  cut_type: "jungsi";
-  university_key: string;
-  university_name: string;
-  department_key: string;
-  department_name: string;
-  avg_cut: number;
-  source: "admission_results";
-  source_year: number;
-}
-
-interface GoalJungsiCutBackfillStats {
-  universityCount: number;
-  pairCount: number;
-  totalRows: number;
-  excludedStarPairs: number;
-  excludedEmptyPairs: number;
-  mergedCount: number;
-  distribution: {
-    min: number | null;
-    p25: number | null;
-    median: number | null;
-    p75: number | null;
-    max: number | null;
-  };
-  samples: GoalJungsiCutBackfillPayload[];
-}
-
-export interface GoalJungsiCutBackfillResult {
-  payloads: GoalJungsiCutBackfillPayload[];
-  stats: GoalJungsiCutBackfillStats;
-}
-
-interface GoalJungsiBackfillPairEntry {
-  uni: string;
-  dept: string;
-  years: Map<number, number[]>;
 }
 
 // jungsi 입결 소스 행 → 백필 payload + 미리보기 통계. 순수 함수다(DB 접근 없음).

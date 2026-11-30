@@ -16,13 +16,13 @@
 import type { ReactNode } from "react";
 import { useCondensedOnScroll } from "@/components/goal/useCondensedOnScroll";
 
-type GoalPageHeaderProps = {
+interface GoalPageHeaderProps {
   title: ReactNode;
   meta?: ReactNode;
   subcopy?: ReactNode;
   actions?: ReactNode;
   maxWidthClassName?: string;
-};
+}
 
 export default function GoalPageHeader({
   title,

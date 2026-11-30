@@ -42,6 +42,21 @@ interface DirectionSubject {
 }
 
 // ---------------------------------------------------------------------------
+// 카드 하단 InsightBox 팁 — 카드별로 1개씩(variant 4종: info/warn/success/time)
+// ---------------------------------------------------------------------------
+
+export interface InsightTip {
+  variant: "info" | "warn" | "success" | "time";
+  text: string;
+}
+
+interface ConditionTile {
+  label: string;
+  value: string;
+  avg: string;
+}
+
+// ---------------------------------------------------------------------------
 // 히어로 카드 문단
 // ---------------------------------------------------------------------------
 
@@ -114,15 +129,6 @@ export function buildHeroNarrative({
 
   return `${toneSentence} ${periodWord} 총 공부 시간은 ${timeLabel}입니다. 최소 목표 달성률은 ${minRate}%, 이상 목표 달성률은 ${idealRate}%입니다.`;
 }
-
-// ---------------------------------------------------------------------------
-// 카드 하단 InsightBox 팁 — 카드별로 1개씩(variant 4종: info/warn/success/time)
-// ---------------------------------------------------------------------------
-
-export type InsightTip = {
-  variant: "info" | "warn" | "success" | "time";
-  text: string;
-};
 
 /** 과목별(타이머) 학습 비중 카드 팁. */
 export function buildSubjectShareTip(subjectShare: SubjectShare): InsightTip {
@@ -205,12 +211,6 @@ export function buildCoreItemsTip(rows: LabeledValue[]): InsightTip {
     variant: "success",
     text: `${rows.map((r) => r.label).join("·")}이(가) 함께 이어졌습니다. 이 균형을 유지하면 좋습니다.`,
   };
-}
-
-interface ConditionTile {
-  label: string;
-  value: string;
-  avg: string;
 }
 
 /** 컨디션별 학습량 카드 팁. */

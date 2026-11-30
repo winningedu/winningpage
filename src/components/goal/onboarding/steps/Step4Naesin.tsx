@@ -14,6 +14,34 @@ import {
   useGoalOnboarding,
 } from "@/context/GoalOnboardingContext";
 
+interface NaesinGroupEditorProps {
+  label: string;
+  group: NaesinGroupState;
+  onAvgChange: (avg: string) => void;
+  onSubjectsChange: (subjects: { name: string; grade: string }[]) => void;
+}
+
+export interface NaesinScoreFieldsProps {
+  /** 4단계는 학년을 이미 고른 뒤에만 진입해 항상 채워져 있다(온보딩). 내 정보 수정은
+   * 학생의 기존 행에서 넘긴다 — 이 화면으로는 학년 자체를 바꿀 수 없다. */
+  grade: "g1" | "g2" | "g3";
+  naesin: NaesinState;
+  onLastExamChange: (key: string) => void;
+  onOverallChange: (value: string) => void;
+  onPriorNaesinGradeChange: (value: string) => void;
+  onGroupAvgChange: (examKey: string, groupKey: string, avg: string) => void;
+  onGroupSubjectsChange: (
+    examKey: string,
+    groupKey: string,
+    subjects: { name: string; grade: string }[],
+  ) => void;
+}
+
+interface Step4NaesinProps {
+  goPrev: () => void;
+  goNext: () => void;
+}
+
 // QA 행290 재설계 — qa3-held-high-design.md §2. 원본(target 앱 IntakeForm.tsx)
 // 은 "마지막으로 본 시험 1개 선택 + 그 시험까지의 전체 평균 등급 + 최근 3시험 × 6과목군
 // 편집기"였다. 우리 구 4단계(고정 4회차 × 단일 등급 체크박스)를 그 구조로 교체한다.
@@ -74,13 +102,6 @@ function isValidPrior(raw: string, grade: "g1" | "g2" | "g3") {
   const copy = PRIOR_NAESIN_COPY[grade];
   return copy.isScore ? isValidScore100(raw) : isValidGrade(raw, 9);
 }
-
-type NaesinGroupEditorProps = {
-  label: string;
-  group: NaesinGroupState;
-  onAvgChange: (avg: string) => void;
-  onSubjectsChange: (subjects: { name: string; grade: string }[]) => void;
-};
 
 // 과목군 1행 — 군 평균 직접 입력 또는 "세부 과목 펼치기"로 {과목명, 등급} N행을 추가하면
 // 군 평균이 단순 평균(round2)으로 자동 갱신된다(원본 NaesinSubjectEditor 규칙 그대로,
@@ -192,22 +213,6 @@ export function isNaesinInputValid(
     ? isValidPrior(naesin.priorNaesinGrade, grade)
     : isValidGrade(naesin.overall, scaleMax);
 }
-
-export type NaesinScoreFieldsProps = {
-  /** 4단계는 학년을 이미 고른 뒤에만 진입해 항상 채워져 있다(온보딩). 내 정보 수정은
-   * 학생의 기존 행에서 넘긴다 — 이 화면으로는 학년 자체를 바꿀 수 없다. */
-  grade: "g1" | "g2" | "g3";
-  naesin: NaesinState;
-  onLastExamChange: (key: string) => void;
-  onOverallChange: (value: string) => void;
-  onPriorNaesinGradeChange: (value: string) => void;
-  onGroupAvgChange: (examKey: string, groupKey: string, avg: string) => void;
-  onGroupSubjectsChange: (
-    examKey: string,
-    groupKey: string,
-    subjects: { name: string; grade: string }[],
-  ) => void;
-};
 
 /**
  * 내신 성적 입력 필드 일체(마지막 시험 선택 → 없음 특례 또는 전체 평균 → 최근 시험별
@@ -347,11 +352,6 @@ export function NaesinScoreFields({
     </>
   );
 }
-
-type Step4NaesinProps = {
-  goPrev: () => void;
-  goNext: () => void;
-};
 
 export default function Step4Naesin({ goPrev, goNext }: Step4NaesinProps) {
   const {

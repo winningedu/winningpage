@@ -8,6 +8,20 @@ import {
   WORKBOOK_SUBJECT_IDS,
 } from "@/components/goal/subjectTokens";
 
+interface AddWorkbookModalSubmitPayload {
+  subject: string;
+  title: string;
+  currentPage: number;
+  totalPage: number;
+}
+
+interface AddWorkbookModalProps {
+  open: boolean;
+  onClose: () => void;
+  initialSubject?: string | null;
+  onSubmit: (payload: AddWorkbookModalSubmitPayload) => Promise<boolean>;
+}
+
 // 문제집 등록 모달 — docs/figma-goal/part-11.md #31 (530×468 = 33.125rem × 29.25rem).
 // 트리거: 「나의 노력」 과목 카드 `+ 문제집 추가`(과목 프리셀렉트) / 헤더
 // `+ 과목 추가하기`(프리셀렉트 없음). 신규 등록 전용이다 — 진도 수정(제목/현재·전체
@@ -29,20 +43,6 @@ const SUBJECT_OPTIONS = WORKBOOK_SUBJECT_IDS.map((id) => {
 // 시안(#31) 실측 표시값 — 현재/전체 페이지 기본값(part-11 §117).
 const DEFAULT_CURRENT_PAGE = "0";
 const DEFAULT_TOTAL_PAGE = "240";
-
-type AddWorkbookModalSubmitPayload = {
-  subject: string;
-  title: string;
-  currentPage: number;
-  totalPage: number;
-};
-
-type AddWorkbookModalProps = {
-  open: boolean;
-  onClose: () => void;
-  initialSubject?: string | null;
-  onSubmit: (payload: AddWorkbookModalSubmitPayload) => Promise<boolean>;
-};
 
 export default function AddWorkbookModal({
   open,

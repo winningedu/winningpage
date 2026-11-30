@@ -6,11 +6,11 @@
 // 있지 않다 → 선택 시 시각 스펙은 별도 정의 필요"). 앱의 라디오 칩 패턴(파랑 보더 + `surface.03`
 // 배경, `SegmentedChipGroup.jsx` 참고)을 pill(`radius-button 99`, part-09 §248)로 옮겨 준용한다
 // (추정).
-type SelectChipProps = {
+interface SelectChipProps {
   label: string;
   selected?: boolean;
   onClick?: () => void;
-};
+}
 
 export default function SelectChip({
   label,

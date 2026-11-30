@@ -24,6 +24,11 @@ import { generateGoalAdvice, submitGoalIntake } from "@/lib/goalApi";
 import { queryClient } from "@/lib/queryClient";
 import { tenantBlockMessage } from "@/lib/tenantBlock";
 
+interface SubmitErrorBanner {
+  tone: "info" | "error";
+  message: string;
+}
+
 // 로컬 E2E 버그(팀장 지시) — GoalOnboardingContext는 naesin.exams/mockExam.rounds에
 // FLOW 전체 키(내신 12개・모의고사 14개)를 항상 빈 객체로 채워 들고 있다가(다른 시험/
 // 회차를 다시 고르면 이전에 입력해 둔 값이 사라지지 않게 하려는 설계, 각 buildInitial*
@@ -106,11 +111,6 @@ const STEP_ORDER = [
 
 // 계산 로딩 연출 지속 시간(ms) — 시안 #11엔 로딩 시간이 명시돼 있지 않아 임의값(추정).
 const CALCULATING_DURATION_MS = 1400;
-
-type SubmitErrorBanner = {
-  tone: "info" | "error";
-  message: string;
-};
 
 export default function Onboarding() {
   return (

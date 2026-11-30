@@ -9,13 +9,22 @@ import GoalProgressBar from "@/components/goal/GoalProgressBar";
 //
 // ⚠︎ 라벨 %와 채움 폭이 시안에서 불일치한다(part-08 §333) → GoalProgressBar가 value/max 비례로
 // 계산하므로 여기서는 절대 px를 다루지 않는다.
-type RateRowProps = {
+interface RateRowProps {
   label: string;
   value: number;
   dotClassName: string;
   fillClassName: string;
   available?: boolean | undefined;
-};
+}
+
+interface TargetUniversityCardProps {
+  label: string;
+  university: string;
+  department: string;
+  susiRate: number;
+  jeongsiRate: number;
+  jungsiAvailable?: boolean | undefined;
+}
 
 // available=false(정시 컷 미확보)면 라벨·자리는 그대로 두고 값만 "미산출"로 바꾼다 —
 // 대시보드 TargetUniversityRail의 RateRow와 같은 규약(null과 0%를 시각적으로 구분).
@@ -54,15 +63,6 @@ function RateRow({
     </div>
   );
 }
-
-type TargetUniversityCardProps = {
-  label: string;
-  university: string;
-  department: string;
-  susiRate: number;
-  jeongsiRate: number;
-  jungsiAvailable?: boolean | undefined;
-};
 
 export default function TargetUniversityCard({
   label,

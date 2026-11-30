@@ -29,10 +29,10 @@ import {
 // 유효한 하루 일정(기상7·취침24·평일 등교 8.5~16.5)으로 채워져 있어 별도 검증 없이도
 // "다음"을 누르면 온보딩이 완료된다. "다음" 클릭은 Onboarding.tsx의 onFinish(계산 로딩
 // 오버레이 → 대시보드 이동)로 연결된다.
-type Step7DailyScheduleProps = {
+interface Step7DailyScheduleProps {
   goPrev: () => void;
   onFinish: () => void;
-};
+}
 
 const DAY_TABS = WEEKDAY_OPTIONS.map(({ key, label }) => ({
   value: key,

@@ -10,6 +10,24 @@ import {
 } from "@/lib/goalApi";
 import { goalNotAllowedMessage } from "@/lib/tenantBlock";
 
+interface ScheduleInitial {
+  id?: number | string;
+  scheduleType?: string | null;
+  title?: string;
+  dueDate?: string;
+  // Schedules.tsx의 원본 schedule.memo가 null일 수 있다(API 계약) — 아래 프리필 로직이
+  // 이미 `?? EMPTY_FORM.memo`로 방어하고 있어 null도 안전하다.
+  memo?: string | null;
+}
+
+interface AddScheduleFullModalProps {
+  open: boolean;
+  onClose: () => void;
+  initial?: ScheduleInitial | null;
+  onSaved?: (schedule: unknown) => void;
+  onDeleted?: (id: number | string) => void;
+}
+
 // 중요일정 등록·수정 모달(624px 버전) — docs/figma-goal/part-14.md #40 (530×624 = 33.125rem ×
 // 39rem, **모달 정본** — 화면별 지침 §3 확정 사항). 대시보드 진입용 AddScheduleModal(#19,
 // 530×574, modals/AddScheduleModal.jsx — 읽기 전용, 정본 아님)과는 별개 파일이다.
@@ -39,24 +57,6 @@ const EMPTY_FORM: {
   dueDate: string;
   memo: string;
 } = { scheduleType: null, title: "", dueDate: "", memo: "" };
-
-type ScheduleInitial = {
-  id?: number | string;
-  scheduleType?: string | null;
-  title?: string;
-  dueDate?: string;
-  // Schedules.tsx의 원본 schedule.memo가 null일 수 있다(API 계약) — 아래 프리필 로직이
-  // 이미 `?? EMPTY_FORM.memo`로 방어하고 있어 null도 안전하다.
-  memo?: string | null;
-};
-
-type AddScheduleFullModalProps = {
-  open: boolean;
-  onClose: () => void;
-  initial?: ScheduleInitial | null;
-  onSaved?: (schedule: unknown) => void;
-  onDeleted?: (id: number | string) => void;
-};
 
 // initial.id가 있으면 수정, 없으면 신규 등록 — Schedules.jsx의 openCreate/openEdit이 이 규약을 만든다.
 export default function AddScheduleFullModal({

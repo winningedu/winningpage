@@ -4,6 +4,9 @@
 import { z } from "zod";
 import { withNotAllowed } from "./gate.js";
 
+export type GoalStudentPayload = z.output<typeof studentPayload>;
+export type GoalTargets = z.output<typeof goalTargets>;
+
 const nullableNumber = z.number().nullable();
 
 const targetBlock = z.object({
@@ -92,6 +95,3 @@ export const notOnboardedPayload = z.object({ onboarded: z.literal(false) });
 export const studentResponse = withNotAllowed(
   z.union([studentPayload, awaitingCutsPayload, notOnboardedPayload]),
 );
-
-export type GoalStudentPayload = z.output<typeof studentPayload>;
-export type GoalTargets = z.output<typeof goalTargets>;

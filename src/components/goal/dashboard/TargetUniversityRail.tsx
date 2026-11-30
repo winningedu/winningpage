@@ -8,13 +8,29 @@ import GoalProgressBar from "@/components/goal/GoalProgressBar";
 // "미산출"로 바꾼다. 카드를 숨기면 학생이 "정시는 원래 없는 기능"으로 오해한다(임무 지시).
 // null(미산출)과 0%(가망 없음)는 반드시 시각적으로 구분돼야 하므로, 점·게이지 채움색도
 // 회색 톤으로 낮춰 "값이 없다"를 값(0%)과 구분한다.
-type RateRowProps = {
+interface RateRowProps {
   label: string;
   value: number;
   dotClassName: string;
   fillClassName: string;
   available?: boolean | undefined;
-};
+}
+
+interface UniversityCardProps {
+  label: string;
+  university: string;
+  department: string;
+  susiRate: number;
+  jeongsiRate: number;
+  jungsiAvailable?: boolean | undefined;
+}
+
+interface TargetUniversityRailProps {
+  data: {
+    upper: UniversityCardProps;
+    lower: UniversityCardProps;
+  };
+}
 
 function RateRow({
   label,
@@ -62,15 +78,6 @@ function RateRow({
   );
 }
 
-type UniversityCardProps = {
-  label: string;
-  university: string;
-  department: string;
-  susiRate: number;
-  jeongsiRate: number;
-  jungsiAvailable?: boolean | undefined;
-};
-
 function UniversityCard({
   label,
   university,
@@ -107,13 +114,6 @@ function UniversityCard({
     </GoalCard>
   );
 }
-
-type TargetUniversityRailProps = {
-  data: {
-    upper: UniversityCardProps;
-    lower: UniversityCardProps;
-  };
-};
 
 export default function TargetUniversityRail({
   data,

@@ -14,6 +14,28 @@ import {
 } from "@/context/GoalOnboardingContext";
 import { getPercentileChips } from "@/lib/goal/calc/index.js";
 
+type PercentileSubjectKey = "kor" | "math" | "tam1" | "tam2";
+
+export interface MockExamScoreFieldsProps {
+  /** 5단계는 학년을 이미 고른 뒤에만 진입해 항상 채워져 있다(온보딩). 내 정보 수정은
+   * 학생의 기존 행에서 넘긴다 — 이 화면으로는 학년 자체를 바꿀 수 없다. */
+  grade: "g1" | "g2" | "g3";
+  mockExam: MockState;
+  onLastRoundChange: (key: string) => void;
+  onTrackChange: (track: "과탐" | "사탐") => void;
+  onSubjectChange: (
+    roundKey: string,
+    subjectKey: PercentileSubjectKey,
+    patch: { grade?: string; pct?: string },
+  ) => void;
+  onEnglishGradeChange: (roundKey: string, grade: string) => void;
+}
+
+interface Step5MockExamProps {
+  goPrev: () => void;
+  goNext: () => void;
+}
+
 // QA 행291 재설계 — qa3-held-high-design.md §3. 원본(target 앱 IntakeForm.tsx)은
 // "마지막으로 본 모의고사 1개 선택(학년별 시퀀스, 고3은 5・7모 포함 6회) + 최근 3회차 ×
 // 국/수/영/탐구1/탐구2 등급 + 백분위 칩(컷/안정/최고) + 탐구 트랙(과탐/사탐)"이었다. 우리 구
@@ -38,8 +60,6 @@ function stablePercentile(gradeStr: string): string {
   const stable = chips.find((chip) => chip.label.includes("안정"));
   return stable ? String(stable.value) : "";
 }
-
-type PercentileSubjectKey = "kor" | "math" | "tam1" | "tam2";
 
 /**
  * "다음"/"저장" 버튼 활성 조건 — 온보딩(Step5MockExam)과 내 정보 수정(Profile.tsx
@@ -73,21 +93,6 @@ export function isMockExamInputValid(
     isValidGrade(selectedRound.tam2.grade)
   );
 }
-
-export type MockExamScoreFieldsProps = {
-  /** 5단계는 학년을 이미 고른 뒤에만 진입해 항상 채워져 있다(온보딩). 내 정보 수정은
-   * 학생의 기존 행에서 넘긴다 — 이 화면으로는 학년 자체를 바꿀 수 없다. */
-  grade: "g1" | "g2" | "g3";
-  mockExam: MockState;
-  onLastRoundChange: (key: string) => void;
-  onTrackChange: (track: "과탐" | "사탐") => void;
-  onSubjectChange: (
-    roundKey: string,
-    subjectKey: PercentileSubjectKey,
-    patch: { grade?: string; pct?: string },
-  ) => void;
-  onEnglishGradeChange: (roundKey: string, grade: string) => void;
-};
 
 /**
  * 모의고사 성적 입력 필드 일체(마지막 회차 선택 → 없음 안내 또는 탐구 트랙+최근
@@ -284,11 +289,6 @@ export function MockExamScoreFields({
     </>
   );
 }
-
-type Step5MockExamProps = {
-  goPrev: () => void;
-  goNext: () => void;
-};
 
 export default function Step5MockExam({ goPrev, goNext }: Step5MockExamProps) {
   const {

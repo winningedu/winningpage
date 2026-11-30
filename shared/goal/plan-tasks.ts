@@ -4,6 +4,13 @@
 import { z } from "zod";
 import { emptyResponse, withNotAllowed } from "./gate.js";
 
+/** 브라우저가 보내는 모양. */
+export type PlanTaskCreateInput = z.input<typeof planTaskCreateBody>;
+export type PlanTaskUpdateInput = z.input<typeof planTaskUpdateBody>;
+export type PlanTasksQueryInput = z.input<typeof planTasksQuery>;
+
+export type GoalPlanTask = z.output<typeof planTaskSchema>;
+
 /** 과목 한글 라벨. api/_lib/goal/repo.ts SUBJECT_LABEL_TO_CODE 의 키와 같다(plan-tasks.test.ts 가 맞는지 본다). */
 export const PLAN_TASK_SUBJECT_LABELS = [
   "국어",
@@ -67,11 +74,6 @@ export const planTaskUpdateBody = z.object({
 
 export const planTaskDeleteBody = z.object({ id });
 
-/** 브라우저가 보내는 모양. */
-export type PlanTaskCreateInput = z.input<typeof planTaskCreateBody>;
-export type PlanTaskUpdateInput = z.input<typeof planTaskUpdateBody>;
-export type PlanTasksQueryInput = z.input<typeof planTasksQuery>;
-
 export const planTaskSchema = z.object({
   id: z.number(),
   planDate: z.string(),
@@ -94,5 +96,3 @@ export const planTasksListResponse = withNotAllowed(
 );
 export const planTaskResponse = z.object({ task: planTaskSchema });
 export const planTaskDeleteResponse = emptyResponse;
-
-export type GoalPlanTask = z.output<typeof planTaskSchema>;

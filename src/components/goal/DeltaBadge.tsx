@@ -13,6 +13,12 @@
 // 지표 성격을 알고 tone을 명시적으로 넘기도록 강제한다.
 import type { ReactNode } from "react";
 
+interface DeltaBadgeProps {
+  value?: ReactNode;
+  direction?: "up" | "down" | "flat";
+  tone?: "positive" | "negative" | "neutral";
+}
+
 const DIRECTION_GLYPH: Record<string, string> = {
   up: "▲",
   down: "▼", // (추정) 시안에 없음
@@ -23,12 +29,6 @@ const TONE_CLASS: Record<string, string> = {
   positive: "bg-goal-insight-success text-[#2E9E4C]", // (추정) 연초록 — insight.success와 동일 계열
   negative: "bg-[#FCE4E4] text-[#D14343]", // (추정) 연빨강 — GoalDdayBadge red 톤 재사용
   neutral: "bg-[#F0F0F0] text-ink-sub", // (추정) 회색
-};
-
-type DeltaBadgeProps = {
-  value?: ReactNode;
-  direction?: "up" | "down" | "flat";
-  tone?: "positive" | "negative" | "neutral";
 };
 
 export default function DeltaBadge({

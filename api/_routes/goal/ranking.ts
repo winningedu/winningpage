@@ -41,14 +41,18 @@ import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
+// api/_lib/goal/repo.ts가 아직 .js(JSDoc 전용)라 세부 행 타입을 내보내지 않는다, 이 파일
+// 로컬에서만 쓰는 최소 shape. Stage3(api/_lib/goal/repo.ts 자체 전환)에서 정본을 옮긴다.
+interface RankedRow {
+  profileId: string;
+  name: string;
+  hours: number;
+}
+type RankedRowWithRank = RankedRow & { rank: number };
+
 const TABLE_RANKING_STUDENTS = "goal_students";
 const TABLE_RANKING_RECORDS = "goal_daily_records";
 const TABLE_PROFILES = "profiles";
-
-// api/_lib/goal/repo.ts가 아직 .js(JSDoc 전용)라 세부 행 타입을 내보내지 않는다, 이 파일
-// 로컬에서만 쓰는 최소 shape. Stage3(api/_lib/goal/repo.ts 자체 전환)에서 정본을 옮긴다.
-type RankedRow = { profileId: string; name: string; hours: number };
-type RankedRowWithRank = RankedRow & { rank: number };
 
 /**
  * "홍O동" 마스킹. 성(첫 글자)과 끝 글자는 유지, 가운데는 전부 O.

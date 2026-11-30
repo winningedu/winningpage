@@ -3,13 +3,16 @@ import VerticalBarChart from "./VerticalBarChart";
 
 // Row1 카드② — 주간 `요일별 공부 시간`(결함4 정정 제목) / 월간 `주차별 공부 시간`.
 // 축 종류(요일 7 / 주차 4)만 데이터로 갈리고 카드 구조는 동일.
-type BarItem = { label: string; value: number };
+interface BarItem {
+  label: string;
+  value: number;
+}
 
-type StudyTimeBarChartCardProps = {
+interface StudyTimeBarChartCardProps {
   title?: string | undefined;
   bars: BarItem[];
   unit?: string | undefined;
-};
+}
 
 export default function StudyTimeBarChartCard({
   title,
