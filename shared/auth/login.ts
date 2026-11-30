@@ -13,7 +13,12 @@ export const LOGIN_ERROR = {
   LOCKED: "LOCKED",
   EMAIL_NOT_CONFIRMED: "EMAIL_NOT_CONFIRMED",
   RETRY: "RETRY",
+  CLIENT_IP_MISSING: "CLIENT_IP_MISSING",
 } as const;
+
+/** 요청 IP 를 못 읽으면 잠금 열쇠(계정, IP 쌍)를 만들 수 없어 막는다. send-phone-code 와 같은 문구다. */
+export const LOGIN_CLIENT_IP_MISSING_MESSAGE =
+  "요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.";
 
 const message = { error: LOGIN_BAD_REQUEST_MESSAGE };
 

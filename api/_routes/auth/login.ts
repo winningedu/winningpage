@@ -9,6 +9,8 @@
 
 import type { z } from "zod";
 import {
+  LOGIN_CLIENT_IP_MISSING_MESSAGE,
+  LOGIN_ERROR,
   loginBody,
   type loginResponseSchema,
 } from "../../../shared/auth/login.js";
@@ -31,6 +33,14 @@ export const login = publicFactory
   .post("/", guard, validate("json", loginBody), async (c) => {
     const { identifier, password } = c.req.valid("json");
     const ip = getClientIp({ headers: nodeHeaders(c) });
+    // IP 가 없으면 쌍 열쇠가 빈 문자열 하나로 모여 모든 요청이 같은 잠금 칸을 쓴다. 어떤 DB, Auth 호출보다 먼저 막는다.
+    if (!ip) {
+      throw new ProblemError(
+        400,
+        LOGIN_CLIENT_IP_MISSING_MESSAGE,
+        LOGIN_ERROR.CLIENT_IP_MISSING,
+      );
+    }
     const authClient = createLoginAuthClient(ip);
 
     const result = await attemptLogin(c.var.supabaseAdmin(), {

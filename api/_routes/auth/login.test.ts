@@ -89,7 +89,11 @@ async function login(
 ): Promise<Captured> {
   const response = await app.request("/api/auth/login", {
     method: "POST",
-    headers: { "content-type": "application/json", ...headers },
+    headers: {
+      "content-type": "application/json",
+      "x-forwarded-for": "203.0.113.50",
+      ...headers,
+    },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   const retryAfter = response.headers.get("retry-after");
@@ -146,6 +150,22 @@ beforeEach(() => {
 });
 
 describe("POST /api/auth/login", () => {
+  test("x-forwarded-for 가 없으면 400 CLIENT_IP_MISSING 이고 DB 와 GoTrue 를 부르지 않는다", async () => {
+    const result = await login(
+      { identifier: "stu@example.com", password: "pw-1234" },
+      { "x-forwarded-for": "" },
+    );
+
+    expect(result.status).toBe(400);
+    expect(result.body).toMatchObject({
+      status: 400,
+      code: "CLIENT_IP_MISSING",
+      detail: "요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+    });
+    expect(state.rpc).not.toHaveBeenCalled();
+    expect(state.signIn).not.toHaveBeenCalled();
+  });
+
   test("틀린 비밀번호는 401 INVALID 와 실패 횟수 문구를 주고 end(invalid)를 부른다", async () => {
     state.beginResult = {
       data: [
