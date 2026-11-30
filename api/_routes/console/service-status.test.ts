@@ -10,13 +10,20 @@ import {
   matchRows,
   schoolAdminActor,
 } from "../../_lib/console/consoleTestKit.js";
+import {
+  gateReads,
+  type ReadGate,
+} from "../../_lib/console/readGateTestKit.js";
 
-const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
+const kit = vi.hoisted(() => ({
+  state: null as unknown as KitState,
+  gate: null as ReadGate | null,
+}));
 
 vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
-  createSupabaseAdmin: () => createFakeAdmin(kit.state),
+  createSupabaseAdmin: () => kit.gate?.admin ?? createFakeAdmin(kit.state),
 }));
 
 import { app } from "../app.js";
@@ -85,6 +92,7 @@ afterEach(() => {
 });
 
 beforeEach(() => {
+  kit.gate = null;
   vi.stubEnv("SITE", "schoolmentor");
   kit.state = createKitState();
   kit.state.actor = schoolAdminActor({ kind: "homeroom", class_ids: ["c-A"] });
@@ -347,6 +355,23 @@ describe("GET /api/console/service-status (diagnosis)", () => {
     };
     expect(body).toMatchObject({ total: 3, page: 2, pageCount: 2 });
     expect(body.items.map((i) => i.studentId)).toEqual(["s4"]);
+  });
+
+  test("reads the tenant org type while the scoped students are still loading", async () => {
+    kit.gate = gateReads(createFakeAdmin(kit.state), ["tenants#1"]);
+    const pending = get();
+
+    await vi.waitFor(
+      () => {
+        const tenantReads = kit.state.reads.filter(
+          (r) => r.table === "tenants",
+        );
+        expect(tenantReads.length).toBeGreaterThanOrEqual(2);
+      },
+      { timeout: 300 },
+    );
+    kit.gate.release();
+    expect((await pending).status).toBe(200);
   });
 
   test("an unknown service or a bad page is 400", async () => {

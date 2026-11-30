@@ -44,11 +44,15 @@ export const serviceStatus = consoleFactory
     const pageQuery = { page: query.page, pageSize: query.pageSize };
     const q = query.q?.trim().toLowerCase() || undefined;
 
-    const students = await loadScopedStudents(admin, actor, {
-      grade: query.grade || undefined,
-      groupId: query.groupId || undefined,
-      classId: query.classId || undefined,
-    });
+    // 기관 읽기(orgType)는 학생 읽기와 서로 필요하지 않아 함께 시작한다.
+    const [students, { orgType }] = await Promise.all([
+      loadScopedStudents(admin, actor, {
+        grade: query.grade || undefined,
+        groupId: query.groupId || undefined,
+        classId: query.classId || undefined,
+      }),
+      loadTenant(admin, actor.tenantId),
+    ]);
     const ids = students.map((s) => s.studentId);
     const [names, usage] = await Promise.all([
       loadProfileNames(admin, ids),
@@ -75,7 +79,6 @@ export const serviceStatus = consoleFactory
       service,
       paged.items.map((s) => s.studentId),
     );
-    const { orgType } = await loadTenant(admin, actor.tenantId);
     return c.json({
       ...paged,
       asOf: ymdIn(new Date(), viewerZone),
