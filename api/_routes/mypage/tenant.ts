@@ -10,7 +10,7 @@
 //
 //   GET  200 { tenant }   401   500
 //   POST 200 { name}   400 VALIDATION_FAILED   401   403 QA_ACCOUNT_RESTRICTED   404 tenant_code_not_found
-//        409 tenant_already_set   429 too_many_tenant_attempts   500
+//        409 tenant_already_set   409 tenant_other_enrollment   429 too_many_tenant_attempts   500
 
 import type { z } from "zod";
 import {
@@ -59,6 +59,13 @@ export const tenant = userFactory
           409,
           "이미 소속이 설정되어 있어요.",
           TENANT_ERROR.ALREADY_SET,
+        );
+      }
+      if (error.code === "WC100") {
+        throw new ProblemError(
+          409,
+          "저장에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+          TENANT_ERROR.OTHER_ENROLLMENT,
         );
       }
       if (error.code === "WC068") {

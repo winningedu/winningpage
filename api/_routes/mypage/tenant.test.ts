@@ -149,6 +149,18 @@ describe("POST /api/mypage/tenant", () => {
     expect(r.body).toMatchObject({ code: "tenant_already_set" });
   });
 
+  test("WC100 은 409 tenant_other_enrollment 다", async () => {
+    kit.rpc.fn_set_my_tenant = {
+      data: null,
+      error: rpcError("other_tenant_enrollment", "WC100"),
+    };
+
+    const r = await call("POST", { code: "ABCD2345" });
+
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ code: "tenant_other_enrollment" });
+  });
+
   test("WC068 은 429 too_many_tenant_attempts 다", async () => {
     kit.rpc.fn_set_my_tenant = {
       data: null,
