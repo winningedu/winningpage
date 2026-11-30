@@ -42,7 +42,7 @@ export interface SubjectGradeItem {
   groupLabel?: NaesinSubjectGroup;
 }
 
-export interface LearningDirectionReportPayload {
+export interface DirectionReportDocument {
   kind: ReportKind;
   sourceType: DirectionSourceType;
   sourceLabel: string;
@@ -128,7 +128,7 @@ export interface BuildGoalDirectionReportArgs {
 }
 
 export interface BuiltDirectionReport {
-  payload: LearningDirectionReportPayload;
+  payload: DirectionReportDocument;
   snapshot: unknown;
 }
 
@@ -467,7 +467,7 @@ export const decideStudentType = (
 
 export function assembleDirectionReport(
   args: AssembleReportInput,
-): LearningDirectionReportPayload {
+): DirectionReportDocument {
   const calculatedOverallAverage = average(
     args.subjectAverage.map((s) => s.grade),
   );

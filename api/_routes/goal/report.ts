@@ -72,7 +72,7 @@ import { addDaysYmd, dayStartUtc, ymdIn } from "../../../src/lib/time/day.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import {
   buildGoalDirectionReport,
-  type LearningDirectionReportPayload,
+  type DirectionReportDocument,
   type ReportKind,
 } from "../../_lib/goal/directionReport.js";
 import { goalFail } from "../../_lib/goal/problem.js";
@@ -139,8 +139,7 @@ interface DirectionReportArgs {
   timeZone: string;
 }
 
-type DirectionSubjectReport =
-  LearningDirectionReportPayload["subjectReports"][number];
+type DirectionSubjectReport = DirectionReportDocument["subjectReports"][number];
 
 function formatHoursMinutesLabel(hoursFloat: number) {
   const totalMinutes = Math.round(hoursFloat * 60);
