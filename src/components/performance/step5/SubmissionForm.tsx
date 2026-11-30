@@ -1,11 +1,13 @@
 import { Loader2 } from "lucide-react";
 import type { ChangeEvent, FormEvent } from "react";
 import { memo, useCallback, useId, useMemo, useRef } from "react";
+import type { z } from "zod";
 import {
   checkFieldsMinLength,
   countFieldChars,
   SUBMISSION_MIN_CHARS,
 } from "@/lib/performance/submission";
+import type { submissionSchemaSchema } from "../../../../shared/performance/submission.js";
 import CharCounter from "./CharCounter";
 import { useDebouncedAutosave } from "./useDebouncedAutosave";
 
@@ -27,20 +29,14 @@ interface SubmissionFieldProps {
 // "손으로 눌러야 할 버튼이 안 보인다"는 문제였는데, 자동 저장은 누를 버튼 자체가
 // 없어지므로 그 문제가 구조적으로 사라진다(실패 시 재시도만 예외적으로 누를 수 있다).
 
-type SubmissionField = {
-  key: string;
-  label: string;
-  helper?: string;
-  example?: string;
-  required?: boolean;
-};
+type SubmissionField = Pick<ContractField, "key" | "label"> &
+  Partial<Pick<ContractField, "helper" | "example" | "required">>;
 
-export type SubmissionSchema = {
-  type?: string;
-  label?: string;
-  notice?: string;
-  fields?: SubmissionField[];
-};
+export type SubmissionSchema = Partial<
+  Pick<z.output<typeof submissionSchemaSchema>, "type" | "label" | "notice">
+> & { fields?: SubmissionField[] };
+
+type ContractField = z.output<typeof submissionSchemaSchema>["fields"][number];
 
 export type SubmissionFieldValues = Record<string, string>;
 

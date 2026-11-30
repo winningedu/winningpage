@@ -27,7 +27,7 @@ export const submissionBody = z.object({
 
 const nullableText = z.string().nullable();
 
-/** 서버가 판정한 제출 스키마. 항목 목록의 키와 이름만 고정하고 안내문, 예시 등은 화면이 읽는다. */
+/** 서버가 판정한 제출 스키마. 서버는 정규화한 뒤 보내므로 항목마다 안내문(helper)과 예시(example)가 문자열로 있다(예시가 없던 옛 저장본은 빈 문자열). */
 export const submissionSchemaSchema = z.looseObject({
   type: z.string(),
   label: z.string(),
@@ -36,6 +36,8 @@ export const submissionSchemaSchema = z.looseObject({
     z.looseObject({
       key: z.string(),
       label: z.string(),
+      helper: z.string(),
+      example: z.string(),
       required: z.boolean(),
     }),
   ),

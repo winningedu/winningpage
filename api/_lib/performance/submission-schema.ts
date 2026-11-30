@@ -101,6 +101,8 @@
 //        `100자`처럼 **분량 조건이 아닌 맥락의 "N자"**도 잡는다(`index.html:2113`).
 //        오탐 방향이 "분량형으로 잡힌다"라 피해가 작고, 고치면 판정이 갈리므로 둔다.
 
+import type { z } from "zod";
+import type { submissionSchemaSchema } from "../../../shared/performance/submission.js";
 import {
   extractAnswerQuestions,
   guideTextFromSession,
@@ -125,22 +127,16 @@ export {
  * `required`는 전 8종에서 항상 `true`지만 인자를 남긴다 — `normalizeSubmissionSchema`가
  * DB에서 읽어온 값에 `required:false`가 섞여 있어도 그대로 보존해야 하기 때문이다.
  */
-export type SubmissionField = {
-  key: string;
-  label: string;
-  helper: string;
-  /** 학생이 따라 쓸 수 있는 가상 작성 예시(2~3줄). 이전 배포본이 저장한 값에는 없을 수 있어 빈 문자열이다. */
-  example: string;
-  required: boolean;
-};
+export type SubmissionField = Pick<
+  z.output<typeof submissionSchemaSchema>["fields"][number],
+  "key" | "label" | "helper" | "example" | "required"
+>;
 
 /** 제출 스키마 8종의 공통 모양. */
-export type SubmissionSchema = {
-  type: string;
-  label: string;
-  notice: string;
-  fields: SubmissionField[];
-};
+export type SubmissionSchema = Pick<
+  z.output<typeof submissionSchemaSchema>,
+  "type" | "label" | "notice"
+> & { fields: SubmissionField[] };
 
 /**
  * DB/외부에서 읽어온 스키마를 신뢰 가능한 형태로 정규화 — `index.html:2231-2244` 이식.
