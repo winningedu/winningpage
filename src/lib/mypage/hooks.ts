@@ -121,6 +121,22 @@ export function useMyChildren() {
   });
 }
 
+/**
+ * 학부모 리포트 화면의 열람 게이트. 이 학생이 내 승인된 자녀면 그 행, 아니면 null, 읽는 중이면 undefined.
+ * 읽기에 실패해도 null 이다(화면은 권한 없음 안내를 보여 준다).
+ */
+export function useApprovedChild(studentId: string | undefined) {
+  const query = useMyChildren();
+  if (query.isPending) return undefined;
+  if (query.isError) return null;
+  return (
+    query.data.items.find(
+      (row) =>
+        row.student_profile_id === studentId && row.link_status === "approved",
+    ) ?? null
+  );
+}
+
 export function useRequestParentLink() {
   const queryClient = useQueryClient();
   return useMutation({

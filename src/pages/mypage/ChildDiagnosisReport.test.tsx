@@ -1,5 +1,6 @@
 // Parent view: same version branching as the self route, plus the child gate.
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it, vi } from "vitest";
@@ -14,31 +15,41 @@ const { fetchDiagnosisReport } = vi.hoisted(() => ({
   fetchDiagnosisReport: vi.fn(),
 }));
 vi.mock("@/lib/diagnosisReportQueries", () => ({ fetchDiagnosisReport }));
-vi.mock("@/lib/supabase", () => ({
-  supabase: {
-    rpc: async () => ({
-      data: [
-        {
-          student_profile_id: "s1",
-          student_name: "child",
-          link_status: "approved",
-        },
-      ],
-      error: null,
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: {
+    get: () => ({
+      json: async (schema: { parse: (value: unknown) => unknown }) =>
+        schema.parse({
+          items: [
+            {
+              link_id: "l1",
+              student_profile_id: "s1",
+              link_status: "approved",
+              linked_at: null,
+              student_name: "child",
+              school_type: null,
+              school_name: null,
+              services: [],
+            },
+          ],
+        }),
     }),
   },
 }));
 
 function renderRoute() {
   return render(
-    <MemoryRouter initialEntries={["/c/s1/r/a1"]}>
-      <Routes>
-        <Route
-          path="/c/:studentId/r/:attemptId"
-          element={<ChildDiagnosisReport />}
-        />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={["/c/s1/r/a1"]}>
+        <Routes>
+          <Route
+            path="/c/:studentId/r/:attemptId"
+            element={<ChildDiagnosisReport />}
+          />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 

@@ -5,7 +5,7 @@ import {
   type DiagnosisReportRow,
   fetchDiagnosisReport,
 } from "@/lib/diagnosisReportQueries";
-import { supabase } from "@/lib/supabase";
+import { useApprovedChild } from "@/lib/mypage/hooks";
 
 // 학부모가 자녀의 학습진단 리포트 한 건을 여는 뷰어. 진입: ChildDiagnosisReports(목록)의
 // "리포트 보기" 링크.
@@ -26,45 +26,11 @@ import { supabase } from "@/lib/supabase";
 // "뒤로가기, 자녀 이름" 같은 셸 없이 완결된 A4 인쇄 문서라 이 페이지는 게이트만 하고
 // 그 외에는 아무것도 얹지 않는다(FreeDiagnosisReport와 동일한 원칙).
 
-type ParentChildRow = {
-  student_profile_id: string;
-  student_name: string;
-  link_status: string;
-};
-
 export default function ChildDiagnosisReport() {
   const { studentId, attemptId } = useParams();
 
   // undefined 로딩 / null 권한없음 — ChildReport.tsx·ChildDiagnosisReports.tsx와 동일.
-  const [child, setChild] = useState<ParentChildRow | null | undefined>(
-    undefined,
-  );
-
-  useEffect(() => {
-    let alive = true;
-
-    (async () => {
-      const { data, error } = await supabase.rpc("fn_parent_children");
-      if (!alive) return;
-
-      if (error) {
-        console.error("자녀 조회 실패:", error);
-        setChild(null);
-        return;
-      }
-
-      const found = (data || []).find(
-        (row) =>
-          row.student_profile_id === studentId &&
-          row.link_status === "approved",
-      );
-      setChild(found || null);
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, [studentId]);
+  const child = useApprovedChild(studentId);
 
   const [report, setReport] = useState<DiagnosisReportRow | null | undefined>(
     undefined,
