@@ -3,10 +3,6 @@
 
 import type { PlanItemAction, PlanItemRow } from "./types.js";
 
-export type PlanItemValidation =
-  | { ok: true; action: PlanItemAction }
-  | { ok: false; reason: string };
-
 export type MutationDecision =
   | { kind: "update"; patch: Partial<PlanItemRow> }
   | {
@@ -18,64 +14,6 @@ export type MutationDecision =
         | "duplicate_confirm";
     }
   | { kind: "reject"; code: string; message: string };
-
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-function isUuid(value: unknown): value is string {
-  return typeof value === "string" && UUID_RE.test(value);
-}
-
-function isRealDate(value: unknown): value is string {
-  if (typeof value !== "string") return false;
-  const match = DATE_RE.exec(value);
-  if (!match) return false;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-  );
-}
-
-export function validatePlanItemBody(raw: unknown): PlanItemValidation {
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
-    return { ok: false, reason: "본문이 객체가 아니에요" };
-  }
-  const body = raw as Record<string, unknown>;
-  if (!isUuid(body.itemId)) {
-    return { ok: false, reason: "itemId 가 올바르지 않아요" };
-  }
-  const itemId = body.itemId;
-
-  switch (body.action) {
-    case "check":
-      if (typeof body.done !== "boolean") {
-        return { ok: false, reason: "done 은 true 또는 false 여야 해요" };
-      }
-      return { ok: true, action: { action: "check", itemId, done: body.done } };
-    case "set-deadline":
-      if (body.deadline !== null && !isRealDate(body.deadline)) {
-        return {
-          ok: false,
-          reason: "deadline 은 null 또는 실제 날짜(YYYY-MM-DD)여야 해요",
-        };
-      }
-      return {
-        ok: true,
-        action: { action: "set-deadline", itemId, deadline: body.deadline },
-      };
-    case "program-done":
-      // 하위 프로그램이 서버 간으로만 부르는 액션이다(complete.ts). HTTP 로는 받지 않는다.
-      return { ok: false, reason: "허용되지 않는 액션" };
-    default:
-      return { ok: false, reason: "알 수 없는 action 이에요" };
-  }
-}
 
 export function decideMutation(
   item: PlanItemRow,
