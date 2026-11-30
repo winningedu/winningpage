@@ -2,10 +2,6 @@ import type { RouteLoader } from "./dispatch.js";
 
 // 라우트 키(/api/ 뒤 경로)별 핸들러 지연 로더. 정적 문자열 지정자여야 Vercel 파일 추적기가 따라간다.
 export const routes: Record<string, RouteLoader> = {
-  "auth/login": () => import("./auth/login.js"),
-  "auth/teacher-reset-password": () =>
-    import("./auth/teacher-reset-password.js"),
-  "change-phone": () => import("./change-phone.js"),
   "complete-refund": () => import("./complete-refund.js"),
   "confirm-payment": () => import("./confirm-payment.js"),
   "console/admission-coaching": () => import("./console/admission-coaching.js"),
@@ -82,7 +78,6 @@ export const routes: Record<string, RouteLoader> = {
   "enrollment/me": () => import("./enrollment/me.js"),
   "enrollment/request-change": () => import("./enrollment/request-change.js"),
   "enrollment/self-assign": () => import("./enrollment/self-assign.js"),
-  "find-account-by-phone": () => import("./find-account-by-phone.js"),
   "growth/plan": () => import("./growth/plan.js"),
   "growth/plan/item": () => import("./growth/plan/item.js"),
   "growth/reports": () => import("./growth/reports.js"),
@@ -95,11 +90,5 @@ export const routes: Record<string, RouteLoader> = {
   "mentor-apply": () => import("./mentor-apply.js"),
   "mentor-apply-upload-url": () => import("./mentor-apply-upload-url.js"),
   "request-enrollment": () => import("./request-enrollment.js"),
-  "reset-password-by-phone": () => import("./reset-password-by-phone.js"),
-  "send-phone-code": () => import("./send-phone-code.js"),
-  "signup-welcome": () => import("./signup-welcome.js"),
-  "signup/school-student": () => import("./signup/school-student.js"),
-  "signup/tenant-lookup": () => import("./signup/tenant-lookup.js"),
   "toss-webhook": () => import("./toss-webhook.js"),
-  "verify-phone-code": () => import("./verify-phone-code.js"),
 };

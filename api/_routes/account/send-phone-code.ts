@@ -1,4 +1,5 @@
 // POST /api/send-phone-code  { phone, purpose?, tenant_code?, catch_all? }
+// 요청, 응답 계약은 shared/account/send-phone-code.ts 다. 오류는 problem 이고 code 가 옛 reason 값이다.
 //
 // 휴대폰 인증번호를 발송하고 해시만 DB에 남긴다. 평문 코드는 어디에도 저장하지
 // 않으며 응답에도 포함하지 않는다.
@@ -12,7 +13,7 @@
 // phone_verifications.verified_at 조회 후 consumed_at으로 소비). 그래서 이 단계를
 // 건너뛰고 가입을 완료할 수는 없다.
 //
-// 가입 목적 발송은 이미 가입에 쓰인 번호를 먼저 걸러낸다(reason:'phone_taken').
+// 가입 목적 발송은 이미 가입에 쓰인 번호를 먼저 걸러낸다(code phone_taken).
 // 최종 판정은 아니다 — 동시 가입 경합은 profiles의 unique 인덱스와 가입 RPC의
 // duplicate_phone이 잡는다.
 //
@@ -21,14 +22,25 @@
 // 같이 보내면 그 기관 안에서만 중복을 본다. 위닝은 보내도 무시하고 전체에서 본다.
 // 기관 id는 클라이언트에서 받지 않는다 — 코드를 서버가 fn_signup_tenant_lookup으로 푼다.
 
-import type { VercelResponse } from "@vercel/node";
-import { defineHandler } from "../_lib/handler.js";
-import { sendError } from "../_lib/httpResponse.js";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { z } from "zod";
+import {
+  SEND_PHONE_CODE_ERROR,
+  sendPhoneCodeBody,
+  sendPhoneCodePurposeSchema,
+  type sendPhoneCodeResponseSchema,
+} from "../../../shared/account/send-phone-code.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+import { publicFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
+import { publicRoute } from "../../_lib/hono/public.js";
+import { nodeHeaders } from "../../_lib/hono/request.js";
+import { validate } from "../../_lib/hono/validate.js";
 import {
   getChannel,
   isDryRun,
   sendVerificationCode,
-} from "../_lib/messaging/aligo.js";
+} from "../../_lib/messaging/aligo.js";
 import {
   CODE_TTL_SECONDS,
   COOLDOWN_SECONDS,
@@ -39,38 +51,15 @@ import {
   isValidMobile,
   maskPhone,
   normalizePhone,
-} from "../_lib/phoneCode.js";
-import { lookupSignupTenant } from "../_lib/signup/tenant.js";
-import { isSchoolmentorSite } from "../_lib/site.js";
-import type { createSupabaseAdmin } from "../_lib/supabaseAdmin.js";
+} from "../../_lib/phoneCode.js";
+import { lookupSignupTenant } from "../../_lib/signup/tenant.js";
+import { isSchoolmentorSite } from "../../_lib/site.js";
 
-// Fixie 프록시(undici ProxyAgent)를 쓰므로 Edge 런타임에서는 동작하지 않는다.
-export const config = { runtime: "nodejs" };
-
-const ALLOWED_PURPOSES = [
-  "signup",
-  "parent_signup",
-  "phone_change",
-  "mentor_apply",
-  // 아이디(이메일) 찾기(QA 지시 2026-08-21) — /api/find-account-by-phone이
-  // 이 purpose로 인증된 요청만 받는다. 계정이 '있어야' 정상 시나리오라
-  // SIGNUP_PURPOSES에는 넣지 않는다(중복 번호 차단 대상 아님).
-  "find_account",
-  // 비밀번호 찾기의 휴대폰 인증 경로(QA 시트 147·209행, 2026-09-02) —
-  // /api/reset-password-by-phone이 이 purpose로 인증된 요청만 받는다.
-  // find_account와 같은 이유로 SIGNUP_PURPOSES에 넣지 않는다.
-  "reset_password",
-  // 학생이 본인 명의 휴대폰이 없어 학부모 번호를 profiles.guardian_phone에
-  // 저장하는 가입 경로(2026-09-03) — 학부모 번호도 SMS 인증한다. 학부모 본인은
-  // 이미 다른 계정으로 가입돼 있을 수 있는 게 정상 시나리오라 SIGNUP_PURPOSES에는
-  // 넣지 않는다(phone_taken 중복 차단 대상이 아니다 — find_account/reset_password와
-  // 같은 이유).
-  "guardian_signup",
-  // 마이페이지에서 학부모 번호(guardian_phone)를 바꾸는 경로(2026-09-03) —
-  // phone_change와 동일하게 로그인한 본인의 기존 학부모 번호가 자기 자신과
-  // 중복으로 잡힐 수 있어 SIGNUP_PURPOSES에 넣지 않는다.
-  "guardian_change",
-];
+type TenantScope =
+  | { kind: "global" }
+  | { kind: "tenant"; tenantId: string }
+  | { kind: "unknown" }
+  | { kind: "attempts_exceeded" };
 
 // 가입 목적의 발송만 중복 번호를 막는다. 'phone_change'는 로그인한 본인의 번호가
 // 자기 자신과 중복으로 잡히는데, 이 엔드포인트는 인증이 없어서 본인을 구분할 수 없다.
@@ -102,7 +91,7 @@ function toHyphenated(digits: string) {
  * 아니다(sql/40_auth_signup.sql [9]와 같은 판정 기준).
  */
 async function isPhoneTaken(
-  supabase: ReturnType<typeof createSupabaseAdmin>,
+  supabase: SupabaseClient,
   phone: string,
   tenantId?: string,
 ) {
@@ -126,25 +115,19 @@ async function isPhoneTaken(
   return Array.isArray(data) && data.length > 0;
 }
 
-type TenantScope =
-  | { kind: "global" }
-  | { kind: "tenant"; tenantId: string }
-  | { kind: "unknown" }
-  | { kind: "attempts_exceeded" };
-
 /**
  * 가입 중복 검사 범위를 정한다. tenant_code는 fn_signup_tenant_lookup(IP당 실패 한도
  * 포함)으로, catch_all은 is_catch_all 기관으로 푼다. 둘 다 없으면 전체(위닝)다.
  */
 async function resolveTenantScope(
-  supabase: ReturnType<typeof createSupabaseAdmin>,
-  body: { tenant_code?: unknown; catch_all?: unknown } | undefined,
+  supabase: SupabaseClient,
+  body: { tenant_code?: string | undefined; catch_all?: boolean | undefined },
   ip: string,
 ): Promise<TenantScope> {
   // 기관별 범위는 스쿨멘토만 쓴다. 위닝은 보내도 무시하고 전체에서 본다.
   if (!isSchoolmentorSite()) return { kind: "global" };
 
-  if (body?.catch_all === true) {
+  if (body.catch_all === true) {
     const { data, error } = await supabase
       .from("tenants")
       .select("id")
@@ -157,7 +140,7 @@ async function resolveTenantScope(
       : { kind: "unknown" };
   }
 
-  if (typeof body?.tenant_code === "string") {
+  if (body.tenant_code !== undefined) {
     const found = await lookupSignupTenant(supabase, body.tenant_code, ip);
     if (found.ok) return { kind: "tenant", tenantId: found.tenant.id };
     return found.reason === "rate_limited"
@@ -168,84 +151,76 @@ async function resolveTenantScope(
   return { kind: "global" };
 }
 
-const LIMIT_MESSAGES = {
+const IP_HOURLY_MESSAGE = "요청이 많습니다. 잠시 후 다시 시도해 주세요.";
+
+const LIMIT_MESSAGES: Record<string, string> = {
   cooldown: "잠시 후에 다시 시도해 주세요.",
   hourly_limit: "인증번호 요청이 많습니다. 1시간 후에 다시 시도해 주세요.",
   daily_limit: "오늘 요청 가능한 횟수를 초과했습니다. 내일 다시 시도해 주세요.",
-  ip_hourly_limit: "요청이 많습니다. 잠시 후 다시 시도해 주세요.",
+  ip_hourly_limit: IP_HOURLY_MESSAGE,
   ip_daily_limit: "요청이 많습니다. 내일 다시 시도해 주세요.",
   service_daily_limit:
     "일시적으로 인증번호 발송이 어렵습니다. 고객센터로 문의해 주세요.",
 };
 
-function fail(
-  res: VercelResponse,
-  status: number,
-  reason: string,
-  message: string,
-  extra: Record<string, unknown> = {},
-) {
-  sendError(res, "okDetail", status, message, undefined, { reason, ...extra });
-}
-
-export default defineHandler({
-  methods: ["POST"],
-  auth: "none",
-  errorShape: "okDetail",
+const guard = publicRoute({
   unhandledMessage: "인증번호 발송 중 오류가 발생했습니다.",
   logLabel: "send-phone-code",
-  handler: async (req, res, ctx) => {
-    const phone = normalizePhone(req.body?.phone);
-    const purpose: string = ALLOWED_PURPOSES.includes(req.body?.purpose)
-      ? req.body.purpose
-      : "signup";
+});
+
+export const sendPhoneCode = publicFactory
+  .createApp()
+  .post("/", guard, validate("json", sendPhoneCodeBody), async (c) => {
+    const body = c.req.valid("json");
+    const phone = normalizePhone(body.phone);
+    const parsedPurpose = sendPhoneCodePurposeSchema.safeParse(body.purpose);
+    const purpose = parsedPurpose.success ? parsedPurpose.data : "signup";
 
     if (!isValidMobile(phone)) {
-      return fail(
-        res,
+      throw new ProblemError(
         400,
-        "invalid_phone",
         "휴대폰 번호 형식이 올바르지 않습니다.",
+        SEND_PHONE_CODE_ERROR.INVALID_PHONE,
       );
     }
 
-    const ip = getClientIp(req);
+    const ip = getClientIp({ headers: nodeHeaders(c) });
 
     if (!ip) {
-      return fail(
-        res,
+      throw new ProblemError(
         400,
-        "client_ip_missing",
         "요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        SEND_PHONE_CODE_ERROR.CLIENT_IP_MISSING,
       );
     }
 
     try {
-      const supabase = ctx.supabaseAdmin;
+      const supabase = c.var.supabaseAdmin();
+
+      // 한도 읽기는 번호와 IP 만 필요하다. 소속 확인, 번호 중복 조회와 함께 시작하고 결과는 원래 순서(소속, 번호, 한도)대로 본다.
+      const limitRead = startEarly(checkSendLimits(supabase, { phone, ip }));
 
       // 한도 검사보다 먼저 본다. 어차피 가입할 수 없는 번호에 문자 요금과
       // 쿨타임을 쓸 이유가 없다.
       const scope: TenantScope =
         purpose === "signup"
-          ? await resolveTenantScope(supabase, req.body, ip)
+          ? await resolveTenantScope(supabase, body, ip)
           : { kind: "global" };
 
       if (scope.kind === "unknown") {
-        return fail(
-          res,
+        throw new ProblemError(
           400,
-          "tenant_not_found",
           "소속코드를 다시 확인해 주세요.",
+          SEND_PHONE_CODE_ERROR.TENANT_NOT_FOUND,
         );
       }
 
       if (scope.kind === "attempts_exceeded") {
-        res.setHeader("Retry-After", "3600");
-        return fail(
-          res,
+        c.header("Retry-After", "3600");
+        throw new ProblemError(
           429,
-          "tenant_code_attempts_exceeded",
-          LIMIT_MESSAGES.ip_hourly_limit,
+          IP_HOURLY_MESSAGE,
+          SEND_PHONE_CODE_ERROR.TENANT_CODE_ATTEMPTS_EXCEEDED,
         );
       }
 
@@ -257,29 +232,26 @@ export default defineHandler({
           scope.kind === "tenant" ? scope.tenantId : undefined,
         ))
       ) {
-        return void res.status(409).json({
-          ok: false,
-          reason: "phone_taken",
-          detail: "중복된 전화번호입니다.",
-        });
+        throw new ProblemError(
+          409,
+          "중복된 전화번호입니다.",
+          SEND_PHONE_CODE_ERROR.PHONE_TAKEN,
+        );
       }
 
-      const limit = await checkSendLimits(supabase, { phone, ip });
+      const limit = await limitRead;
 
       if (!limit.allowed) {
         // Retry-After는 초 단위 표준 헤더다. 프론트가 쿨타임 표시에 쓸 수 있다.
-        res.setHeader(
-          "Retry-After",
-          String(limit.retryAfter || COOLDOWN_SECONDS),
+        const retryAfter = limit.retryAfter || COOLDOWN_SECONDS;
+        c.header("Retry-After", String(retryAfter));
+        throw new ProblemError(
+          429,
+          (limit.reason && LIMIT_MESSAGES[limit.reason]) ||
+            "잠시 후에 다시 시도해 주세요.",
+          limit.reason ?? SEND_PHONE_CODE_ERROR.UNKNOWN,
+          { retry_after: retryAfter },
         );
-
-        return void res.status(429).json({
-          ok: false,
-          reason: limit.reason,
-          retry_after: limit.retryAfter || COOLDOWN_SECONDS,
-          detail:
-            LIMIT_MESSAGES[limit.reason!] || "잠시 후에 다시 시도해 주세요.",
-        });
       }
 
       const code = generateCode();
@@ -296,11 +268,11 @@ export default defineHandler({
             `code=${result.providerCode} message=${result.providerMessage}`,
         );
 
-        return void res.status(502).json({
-          ok: false,
-          reason: "send_failed",
-          detail: "인증번호 발송에 실패했습니다. 잠시 후 다시 시도해 주세요.",
-        });
+        throw new ProblemError(
+          502,
+          "인증번호 발송에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+          SEND_PHONE_CODE_ERROR.SEND_FAILED,
+        );
       }
 
       const { error: insertError } = await supabase
@@ -318,35 +290,37 @@ export default defineHandler({
         // 검증할 수 없으므로 재발송을 유도한다.
         console.error("[send-phone-code] 인증 기록 저장 실패:", insertError);
 
-        return void res.status(500).json({
-          ok: false,
-          reason: "store_failed",
-          detail: "인증번호 처리 중 문제가 발생했습니다. 다시 시도해 주세요.",
-        });
+        throw new ProblemError(
+          500,
+          "인증번호 처리 중 문제가 발생했습니다. 다시 시도해 주세요.",
+          SEND_PHONE_CODE_ERROR.STORE_FAILED,
+        );
       }
 
-      return void res.status(200).json({
-        ok: true,
+      return c.json({
         expires_in: CODE_TTL_SECONDS,
         cooldown: COOLDOWN_SECONDS,
         // 운영에서는 항상 false여야 한다. true면 문자가 실제로 안 나간 것이다.
         dry_run: Boolean(result.dryRun),
         channel: getChannel(),
-      });
+      } satisfies z.output<typeof sendPhoneCodeResponseSchema>);
     } catch (error) {
+      if (error instanceof ProblemError) throw error;
       console.error("[send-phone-code] 오류:", error);
 
-      // 설정 누락(프록시·키·시크릿)은 개발자가 봐야 할 오류라 구분해 남긴다.
+      // 설정 누락(프록시, 키, 시크릿)은 개발자가 봐야 할 오류라 구분해 남긴다.
       const isConfigError =
         /환경변수|FIXIE_URL|PHONE_CODE_SECRET/.test(
-          String(error?.message || ""),
+          error instanceof Error ? error.message : String(error),
         ) && !isDryRun();
 
-      return void res.status(500).json({
-        ok: false,
-        reason: isConfigError ? "server_misconfigured" : "unknown",
-        detail: "인증번호 발송 중 오류가 발생했습니다.",
-      });
+      throw new ProblemError(
+        500,
+        "인증번호 발송 중 오류가 발생했습니다.",
+        isConfigError
+          ? SEND_PHONE_CODE_ERROR.SERVER_MISCONFIGURED
+          : SEND_PHONE_CODE_ERROR.UNKNOWN,
+      );
     }
-  },
-});
+  })
+  .all("/", methodNotAllowed("POST"));

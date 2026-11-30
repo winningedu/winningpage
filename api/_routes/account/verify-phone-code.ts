@@ -13,49 +13,55 @@
 //   때 엉뚱한 목적의 코드로 통과되는 것을 막는다. 미제공 시 기존 동작(번호만
 //   보고 최신 미소비 건을 대상으로 함)을 그대로 유지한다.
 
-import { defineHandler } from "../_lib/handler.js";
+import type { z } from "zod";
+import {
+  VERIFY_PHONE_CODE_ERROR,
+  verifyPhoneCodeBody,
+  type verifyPhoneCodeResponseSchema,
+} from "../../../shared/account/verify-phone-code.js";
+import { publicFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
+import { publicRoute } from "../../_lib/hono/public.js";
+import { validate } from "../../_lib/hono/validate.js";
 import {
   hashCode,
   isValidMobile,
   MAX_VERIFY_ATTEMPTS,
   normalizePhone,
   safeCompareHash,
-} from "../_lib/phoneCode.js";
+} from "../../_lib/phoneCode.js";
 
-export const config = { runtime: "nodejs" };
-
-export default defineHandler({
-  methods: ["POST"],
-  auth: "none",
-  errorShape: "okDetail",
+const guard = publicRoute({
   unhandledMessage: "인증번호 확인 중 오류가 발생했습니다.",
   logLabel: "verify-phone-code",
-  handler: async (req, res, ctx) => {
-    const phone = normalizePhone(req.body?.phone);
-    const code = String(req.body?.code || "").trim();
-    const purpose =
-      typeof req.body?.purpose === "string" && req.body.purpose
-        ? req.body.purpose
-        : undefined;
+});
+
+export const verifyPhoneCode = publicFactory
+  .createApp()
+  .post("/", guard, validate("json", verifyPhoneCodeBody), async (c) => {
+    const body = c.req.valid("json");
+    const phone = normalizePhone(body.phone);
+    const code = body.code.trim();
+    const purpose = body.purpose || undefined;
 
     if (!isValidMobile(phone)) {
-      return void res.status(400).json({
-        ok: false,
-        reason: "invalid_phone",
-        detail: "휴대폰 번호 형식이 올바르지 않습니다.",
-      });
+      throw new ProblemError(
+        400,
+        "휴대폰 번호 형식이 올바르지 않습니다.",
+        VERIFY_PHONE_CODE_ERROR.INVALID_PHONE,
+      );
     }
 
     if (!/^[0-9]{6}$/.test(code)) {
-      return void res.status(400).json({
-        ok: false,
-        reason: "invalid_code_format",
-        detail: "인증번호 6자리를 입력해 주세요.",
-      });
+      throw new ProblemError(
+        400,
+        "인증번호 6자리를 입력해 주세요.",
+        VERIFY_PHONE_CODE_ERROR.INVALID_CODE_FORMAT,
+      );
     }
 
     try {
-      const supabase = ctx.supabaseAdmin;
+      const supabase = c.var.supabaseAdmin();
 
       // 아직 사용되지 않은 가장 최근 발송 건만 대상으로 한다.
       // 재발송했다면 이전 코드는 자동으로 무효가 된다.
@@ -73,56 +79,57 @@ export default defineHandler({
       if (selectError) throw selectError;
 
       if (!row) {
-        return void res.status(400).json({
-          ok: false,
-          reason: "code_not_found",
-          detail: "인증번호를 먼저 요청해 주세요.",
-        });
+        throw new ProblemError(
+          400,
+          "인증번호를 먼저 요청해 주세요.",
+          VERIFY_PHONE_CODE_ERROR.CODE_NOT_FOUND,
+        );
       }
 
       if (purpose && row.purpose !== purpose) {
-        return void res.status(400).json({
-          ok: false,
-          reason: "purpose_mismatch",
-          detail: "인증번호를 먼저 요청해 주세요.",
-        });
+        throw new ProblemError(
+          400,
+          "인증번호를 먼저 요청해 주세요.",
+          VERIFY_PHONE_CODE_ERROR.PURPOSE_MISMATCH,
+        );
       }
 
       if (new Date(row.expires_at).getTime() < Date.now()) {
-        return void res.status(400).json({
-          ok: false,
-          reason: "code_expired",
-          detail: "인증번호가 만료되었습니다. 다시 요청해 주세요.",
-        });
+        throw new ProblemError(
+          400,
+          "인증번호가 만료되었습니다. 다시 요청해 주세요.",
+          VERIFY_PHONE_CODE_ERROR.CODE_EXPIRED,
+        );
       }
 
       if (row.attempt_count >= MAX_VERIFY_ATTEMPTS) {
-        return void res.status(429).json({
-          ok: false,
-          reason: "too_many_attempts",
-          detail: "시도 횟수를 초과했습니다. 인증번호를 다시 요청해 주세요.",
-        });
+        throw new ProblemError(
+          429,
+          "시도 횟수를 초과했습니다. 인증번호를 다시 요청해 주세요.",
+          VERIFY_PHONE_CODE_ERROR.TOO_MANY_ATTEMPTS,
+        );
       }
+
+      const attemptCount = row.attempt_count + 1;
 
       // 비교 전에 시도 횟수를 먼저 올린다. 나중에 올리면 요청을 중단하는 방식으로
       // 카운트를 회피하면서 무제한으로 대입할 수 있다.
       const { error: bumpError } = await supabase
         .from("phone_verifications")
-        .update({ attempt_count: row.attempt_count + 1 })
+        .update({ attempt_count: attemptCount })
         .eq("id", row.id);
 
       if (bumpError) throw bumpError;
 
       if (!safeCompareHash(row.code_hash, hashCode(phone, code))) {
-        return void res.status(400).json({
-          ok: false,
-          reason: "code_mismatch",
-          remaining_attempts: Math.max(
-            0,
-            MAX_VERIFY_ATTEMPTS - (row.attempt_count + 1),
-          ),
-          detail: "인증번호가 일치하지 않습니다.",
-        });
+        throw new ProblemError(
+          400,
+          "인증번호가 일치하지 않습니다.",
+          VERIFY_PHONE_CODE_ERROR.CODE_MISMATCH,
+          {
+            remaining_attempts: Math.max(0, MAX_VERIFY_ATTEMPTS - attemptCount),
+          },
+        );
       }
 
       // verified_at만 찍는다. consumed_at은 실제 가입 완료 시점에 찍어야
@@ -134,15 +141,18 @@ export default defineHandler({
 
       if (updateError) throw updateError;
 
-      return void res.status(200).json({ ok: true, verified: true });
+      return c.json({
+        verified: true,
+      } satisfies z.output<typeof verifyPhoneCodeResponseSchema>);
     } catch (error) {
+      if (error instanceof ProblemError) throw error;
       console.error("[verify-phone-code] 오류:", error);
 
-      return void res.status(500).json({
-        ok: false,
-        reason: "unknown",
-        detail: "인증번호 확인 중 오류가 발생했습니다.",
-      });
+      throw new ProblemError(
+        500,
+        "인증번호 확인 중 오류가 발생했습니다.",
+        VERIFY_PHONE_CODE_ERROR.UNKNOWN,
+      );
     }
-  },
-});
+  })
+  .all("/", methodNotAllowed("POST"));

@@ -1,7 +1,9 @@
+import { useMutation } from "@tanstack/react-query";
 import { useCallback, useEffect, useId, useState } from "react";
+import type { z } from "zod";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useCooldown } from "@/hooks/useCooldown";
-import { apiFetch, getAuthHeader } from "@/lib/apiFetch";
+import { ApiError, api } from "@/lib/http/client";
 import {
   isValidMobile,
   normalizePhone,
@@ -9,7 +11,19 @@ import {
   verifyPhoneCode,
 } from "@/lib/phoneVerification";
 import { supabase } from "@/lib/supabase";
+import {
+  type changePhoneBody,
+  changePhoneResponseSchema,
+} from "../../../shared/account/change-phone.js";
 import MyPageModalShell from "./MyPageModalShell";
+
+interface ChangePhoneModalProps {
+  open: boolean;
+  currentPhone?: string;
+  target?: "self" | "guardian";
+  onClose: () => void;
+  onChanged?: (phone: string) => void;
+}
 
 // 휴대폰 번호 변경 (Figma 3973:15330 입력 / 3973:16090 인증번호 / 3973:16297 확인
 // / 3973:16478 완료). 4단계 — ChangeEmailModal.jsx/ChangePasswordModal.jsx 와 같은
@@ -46,14 +60,6 @@ const RESEND_COOLDOWN_SECONDS = 60;
 const FIELD_CLASS =
   "h-13 w-full rounded-xl border border-line px-4 text-[0.9375rem] text-ink outline-hidden focus:border-accent";
 
-type ChangePhoneModalProps = {
-  open: boolean;
-  currentPhone?: string;
-  target?: "self" | "guardian";
-  onClose: () => void;
-  onChanged?: (phone: string) => void;
-};
-
 export default function ChangePhoneModal({
   open,
   currentPhone,
@@ -81,7 +87,14 @@ export default function ChangePhoneModal({
   const [authenticating, setAuthenticating] = useState(false);
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
-  const [confirming, setConfirming] = useState(false);
+  const {
+    mutateAsync: changePhone,
+    isPending: isConfirming,
+    reset: resetChangePhone,
+  } = useMutation({
+    mutationFn: (json: z.input<typeof changePhoneBody>) =>
+      api.post("change-phone", { json }).json(changePhoneResponseSchema),
+  });
   const [errorMsg, setErrorMsg] = useState("");
   const [requested, setRequested] = useState(false);
 
@@ -96,10 +109,10 @@ export default function ChangePhoneModal({
     setAuthenticating(false);
     setSending(false);
     setVerifying(false);
-    setConfirming(false);
+    resetChangePhone();
     setErrorMsg("");
     setRequested(false);
-  }, [open]);
+  }, [open, resetChangePhone]);
 
   const normalizedNext = normalizePhone(nextPhone);
   const phoneValid =
@@ -186,53 +199,35 @@ export default function ChangePhoneModal({
     setStep("confirm");
   }, [verifying, code, nextPhone, PHONE_PURPOSE]);
 
-  // 최종 확정 — api/_routes/change-phone.js.
+  // 최종 확정 - api/_routes/account/change-phone.ts.
   const submit = useCallback(async () => {
-    if (confirming) return;
-    setConfirming(true);
+    if (isConfirming) return;
     setErrorMsg("");
 
-    const authHeader = await getAuthHeader();
-    if (!authHeader) {
-      setConfirming(false);
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData?.session?.access_token) {
       setStep("verify");
       setErrorMsg("로그인 정보를 확인할 수 없어요. 다시 로그인해 주세요.");
       return;
     }
 
     try {
-      const res = await apiFetch("/api/change-phone", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...authHeader,
-        },
-        body: JSON.stringify({
-          phone: nextPhone,
-          ...(isGuardian ? { target: "guardian" } : {}),
-        }),
+      const result = await changePhone({
+        phone: nextPhone,
+        ...(isGuardian ? { target: "guardian" as const } : {}),
       });
-      const payload = await res.json();
-      setConfirming(false);
-
-      if (!res.ok || !payload?.ok) {
-        setStep("verify");
-        setErrorMsg(
-          payload?.detail ||
-            "번호 변경에 실패했어요. 잠시 후 다시 시도해 주세요.",
-        );
+      setStep("done");
+      onChanged?.(result.phone);
+    } catch (err) {
+      setStep("verify");
+      if (err instanceof ApiError && err.problem) {
+        setErrorMsg(err.problem.errors?.[0]?.message ?? err.detail);
         return;
       }
-
-      setStep("done");
-      onChanged?.(payload.phone || nextPhone);
-    } catch (err) {
       console.error("휴대폰 번호 변경 요청 실패:", err);
-      setConfirming(false);
-      setStep("verify");
       setErrorMsg("번호 변경에 실패했어요. 잠시 후 다시 시도해 주세요.");
     }
-  }, [confirming, nextPhone, onChanged, isGuardian]);
+  }, [isConfirming, changePhone, nextPhone, onChanged, isGuardian]);
 
   if (!open) return null;
 
@@ -369,10 +364,10 @@ export default function ChangePhoneModal({
             <button
               type="button"
               onClick={submit}
-              disabled={confirming}
+              disabled={isConfirming}
               className="h-12 rounded-xl bg-primary text-[0.875rem] font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
             >
-              {confirming ? "변경 중..." : "변경할게요"}
+              {isConfirming ? "변경 중..." : "변경할게요"}
             </button>
           </div>
         </div>
