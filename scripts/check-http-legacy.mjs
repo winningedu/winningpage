@@ -270,6 +270,20 @@ function isHonoFile(file, text) {
   return /from\s+["'](hono(\/[^"']*)?|[^"']*_lib\/hono\/[^"']*)["']/.test(text);
 }
 
+// Hono 진입 함수: export default { fetch: app.fetch } (객체 리터럴의 fetch 속성).
+function isFetchObjectDefaultExport(node) {
+  return (
+    ts.isExportAssignment(node) &&
+    !node.isExportEquals &&
+    ts.isObjectLiteralExpression(node.expression) &&
+    node.expression.properties.some(
+      (p) =>
+        (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) &&
+        p.name.getText() === "fetch",
+    )
+  );
+}
+
 function analyze(file, text) {
   const sf = ts.createSourceFile(
     file,
@@ -283,6 +297,7 @@ function analyze(file, text) {
   const found = {};
   let callsDefineHandler = false;
   visit(sf, (node) => {
+    if (isFetchObjectDefaultExport(node)) callsDefineHandler = true;
     if (!ts.isCallExpression(node)) return;
     if (node.expression.getText(sf) === "defineHandler") {
       callsDefineHandler = true;
