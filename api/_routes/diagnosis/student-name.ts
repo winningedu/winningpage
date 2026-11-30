@@ -14,6 +14,7 @@ import { user } from "../../_lib/hono/user.js";
 const guard = user({
   unhandledMessage: "이름을 불러오지 못했습니다.",
   logLabel: "diagnosis/student-name",
+  headers: { "Cache-Control": "no-store" },
 });
 
 export const studentName = userFactory
