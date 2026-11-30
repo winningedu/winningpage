@@ -4,6 +4,14 @@
 // 열람마다 report_view 접근 로그를 남기고(교 #66) 남기지 못하면 500 이라 리포트를 보여 주지 않는다.
 // 범위는 코칭 조회와 같다. 목표관리는 저장된 리포트가 없어 404 NO_REPORT 다.
 
+import type { z } from "zod";
+import {
+  coachingReportQuerySchema,
+  type coachingReportResponseSchema,
+} from "../../../../shared/console/coaching/report.js";
+import type { ServiceKey } from "../../../../shared/console/coaching.js";
+import { COACHING_ERROR } from "../../../../shared/console/contract.js";
+import type { Tables } from "../../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { readAll, readLatest } from "../../../_lib/console/directory.js";
 import {
@@ -11,19 +19,15 @@ import {
   type ReportSection,
   reportSections,
 } from "../../../_lib/console/reportView.js";
-import {
-  loadServiceUsage,
-  SERVICE_KEYS,
-  type ServiceKey,
-} from "../../../_lib/console/serviceUsage.js";
-import { loadScopedEnrollment } from "../../../_lib/console/studentScope.js";
-import { defineHandler } from "../../../_lib/handler.js";
-import { sendError } from "../../../_lib/httpResponse.js";
+import { loadServiceUsage } from "../../../_lib/console/serviceUsage.js";
+import { requireScopedEnrollment } from "../../../_lib/console/studentScope.js";
+import { consoleAuth } from "../../../_lib/hono/console.js";
+import { consoleFactory } from "../../../_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
+import { validate } from "../../../_lib/hono/validate.js";
 
-export const config = { runtime: "nodejs" };
-
-const first = (raw: string | string[] | undefined) =>
-  Array.isArray(raw) ? raw[0] : raw;
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const TITLE: Record<ServiceKey, string> = {
   diagnosis: "학습진단 리포트",
@@ -41,17 +45,16 @@ async function loadReport(
 ): Promise<{ summary: string; sections: ReportSection[] } | null> {
   switch (service) {
     case "diagnosis": {
-      const row = await readLatest<{ payload: unknown }>(
-        admin,
-        "diagnosis_reports",
-        "payload",
-        (q) => q.eq("profile_id", studentId),
+      const row = await readLatest<
+        Pick<Tables<"diagnosis_reports">, "payload">
+      >(admin, "diagnosis_reports", "payload", (q) =>
+        q.eq("profile_id", studentId),
       );
-      const payload = row?.payload as Record<string, unknown> | undefined;
+      const payload = isRecord(row?.payload) ? row.payload : undefined;
       if (!payload) return null;
-      const readiness = payload.readiness as
-        | Record<string, unknown>
-        | undefined;
+      const readiness = isRecord(payload.readiness)
+        ? payload.readiness
+        : undefined;
       const sections = [
         { title: "요약", text: flattenText(payload.headlineLines) },
         {
@@ -62,7 +65,7 @@ async function loadReport(
       return { summary: "", sections };
     }
     case "growth": {
-      const row = await readLatest<{ sections: unknown }>(
+      const row = await readLatest<Pick<Tables<"growth_reports">, "sections">>(
         admin,
         "growth_reports",
         "sections",
@@ -73,18 +76,16 @@ async function loadReport(
         : null;
     }
     case "performance": {
-      const sessions = await readAll<{ id: string }>(
-        admin,
-        "performance_sessions",
-        "id",
-        (q) => q.eq("profile_id", studentId),
+      const sessions = await readAll<
+        Pick<Tables<"performance_sessions">, "id">
+      >(admin, "performance_sessions", "id", (q) =>
+        q.eq("profile_id", studentId),
       );
       const ids = sessions.map((s) => s.id);
       if (ids.length === 0) return null;
-      const row = await readLatest<{
-        summary: string | null;
-        sections: unknown;
-      }>(admin, "performance_reports", "summary, sections", (q) =>
+      const row = await readLatest<
+        Pick<Tables<"performance_reports">, "summary" | "sections">
+      >(admin, "performance_reports", "summary, sections", (q) =>
         q.in("session_id", ids).eq("report_type", "evaluation"),
       );
       return row
@@ -92,7 +93,7 @@ async function loadReport(
         : null;
     }
     case "inquiry": {
-      const row = await readLatest<{ sections: unknown }>(
+      const row = await readLatest<Pick<Tables<"inquiry_reports">, "sections">>(
         admin,
         "inquiry_reports",
         "sections",
@@ -103,11 +104,10 @@ async function loadReport(
         : null;
     }
     case "selfeval": {
-      const row = await readLatest<{ sections: unknown }>(
-        admin,
-        "selfeval_reports",
-        "sections",
-        (q) => q.eq("profile_id", studentId),
+      const row = await readLatest<
+        Pick<Tables<"selfeval_reports">, "sections">
+      >(admin, "selfeval_reports", "sections", (q) =>
+        q.eq("profile_id", studentId),
       );
       return row
         ? { summary: "", sections: reportSections(row.sections) }
@@ -118,27 +118,19 @@ async function loadReport(
   }
 }
 
-export default defineHandler({
-  methods: ["GET"],
-  auth: "console",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
+const guard = consoleAuth({
   unhandledMessage: "리포트를 불러오지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/coaching/report]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const admin = ctx.supabaseAdmin;
+});
 
-    const studentId = first(req.query.studentId);
-    const service = first(req.query.service) as ServiceKey | undefined;
-    if (!studentId || !service || !SERVICE_KEYS.includes(service)) {
-      sendError(res, "coded", 400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
-    if (!(await loadScopedEnrollment(admin, res, actor, studentId))) return;
+export const coachingReport = consoleFactory
+  .createApp()
+  .get("/", guard, validate("query", coachingReportQuerySchema), async (c) => {
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
+    const { studentId, service } = c.req.valid("query");
+    await requireScopedEnrollment(admin, actor, studentId);
 
     const used =
       (await loadServiceUsage(admin, [studentId])).get(studentId) ?? [];
@@ -146,12 +138,15 @@ export default defineHandler({
       ? await loadReport(admin, service, studentId)
       : null;
     if (!report || (report.summary === "" && report.sections.length === 0)) {
-      sendError(res, "coded", 404, "열람할 리포트가 없습니다.", "NO_REPORT");
-      return;
+      throw new ProblemError(
+        404,
+        "열람할 리포트가 없습니다.",
+        COACHING_ERROR.NO_REPORT,
+      );
     }
 
     await writeConsoleAuditLog(
-      { ...ctx, console: actor },
+      { ...c.var, console: actor },
       {
         action: "report_view",
         resourceKey: "coachingReport",
@@ -159,6 +154,9 @@ export default defineHandler({
         meta: { service },
       },
     );
-    res.status(200).json({ title: TITLE[service], ...report });
-  },
-});
+    return c.json({
+      title: TITLE[service],
+      ...report,
+    } satisfies z.output<typeof coachingReportResponseSchema>);
+  })
+  .all("/", methodNotAllowed("GET"));

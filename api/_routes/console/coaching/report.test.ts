@@ -1,8 +1,9 @@
 // GET /api/console/coaching/report 계약 검증(W9b 리포트 보기 전용). 글만 돌려주고 열람마다 report_view 를 남긴다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { coachingReportResponseSchema } from "../../../../shared/console/coaching/report.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -13,14 +14,16 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./report.js";
+import { app } from "../../app.js";
 
+const route = { app, path: "/api/console/coaching/report" };
 const get = (query: Record<string, string>) =>
-  callHandler(handler, undefined, "GET", query);
+  callRoute(route, { method: "GET", query });
 
 const enrollment = (over: Record<string, unknown>) => ({
   tenant_id: "tenant-1",
@@ -208,8 +211,12 @@ const audits = () =>
 
 describe("GET /api/console/coaching/report", () => {
   test("a bad service or a missing student is 400", async () => {
-    expect((await get({ studentId: "s1", service: "x" })).status).toBe(400);
-    expect((await get({ service: "diagnosis" })).status).toBe(400);
+    const badService = await get({ studentId: "s1", service: "x" });
+    expect(badService.status).toBe(400);
+    expect(badService.body).toMatchObject({ code: "VALIDATION_FAILED" });
+    const noStudent = await get({ service: "diagnosis" });
+    expect(noStudent.status).toBe(400);
+    expect(noStudent.body).toMatchObject({ code: "VALIDATION_FAILED" });
   });
 
   test("a student out of scope is 404 and leaves no record", async () => {
@@ -218,9 +225,9 @@ describe("GET /api/console/coaching/report", () => {
       class_ids: ["c-A"],
       teacher_id: "t",
     });
-    expect((await get({ studentId: "s2", service: "diagnosis" })).status).toBe(
-      404,
-    );
+    const r = await get({ studentId: "s2", service: "diagnosis" });
+    expect(r.status).toBe(404);
+    expect(r.body).toMatchObject({ code: "NOT_FOUND" });
     expect(audits()).toEqual([]);
   });
 
@@ -248,7 +255,8 @@ describe("GET /api/console/coaching/report", () => {
       );
     const r = await get({ studentId: "s1", service: "diagnosis" });
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(coachingReportResponseSchema.parse(r.body)).toEqual({
       title: "학습진단 리포트",
       summary: "",
       sections: [
@@ -297,7 +305,7 @@ describe("GET /api/console/coaching/report", () => {
         f,
       );
     const r = await get({ studentId: "s1", service: "performance" });
-    expect(r.body).toEqual({
+    expect(coachingReportResponseSchema.parse(r.body)).toEqual({
       title: "수행평가 리포트",
       summary: "수행평가 종합 의견",
       sections: [{ title: "보완할 점", text: "근거를 더 쓰세요" }],
@@ -305,11 +313,13 @@ describe("GET /api/console/coaching/report", () => {
   });
 
   test("goal has no stored report, and a service the student does not use has none either", async () => {
-    expect((await get({ studentId: "s1", service: "goal" })).status).toBe(404);
-    expect(
-      (await get({ studentId: "s1", service: "selfeval" })).body,
-    ).toMatchObject({
-      error: { code: "NO_REPORT" },
+    const goal = await get({ studentId: "s1", service: "goal" });
+    expect(goal.status).toBe(404);
+    expect(goal.body).toMatchObject({ code: "NO_REPORT" });
+    const selfeval = await get({ studentId: "s1", service: "selfeval" });
+    expect(selfeval.body).toMatchObject({
+      code: "NO_REPORT",
+      detail: "열람할 리포트가 없습니다.",
     });
     expect(audits()).toEqual([]);
   });
@@ -370,8 +380,14 @@ describe("GET /api/console/coaching/report", () => {
         ],
         f,
       );
+    vi.spyOn(console, "error").mockImplementation(() => {});
     expect((await get({ studentId: "s1", service: "diagnosis" })).status).toBe(
       500,
     );
+  });
+
+  test("POST is 405", async () => {
+    const r = await callRoute(route, { method: "POST", body: {} });
+    expect(r.status).toBe(405);
   });
 });

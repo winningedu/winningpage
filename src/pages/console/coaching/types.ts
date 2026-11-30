@@ -134,9 +134,3 @@ export interface ServiceDetail {
   /** 목표관리 창: 목표대학 확률은 상담 참고 지표라는 안내. */
   notice?: string;
 }
-
-export interface ReportView {
-  title: string;
-  summary: string;
-  sections: { title: string; text: string }[];
-}

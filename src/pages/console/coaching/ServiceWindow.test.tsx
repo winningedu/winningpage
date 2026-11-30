@@ -14,6 +14,7 @@ import ConsoleLayout from "../ConsoleLayout";
 import {
   type ApiHandler,
   homeroomMe,
+  problem,
   renderRoutes,
   stubApi,
 } from "../testUtils";
@@ -399,10 +400,11 @@ describe("W9b 리포트 보기 전용", () => {
 
   it("리포트가 없으면 안내한다", async () => {
     render({
-      "GET /api/console/coaching/report?studentId=s1&service=goal": {
-        status: 404,
-        body: { error: { code: "NO_REPORT" } },
-      },
+      "GET /api/console/coaching/report?studentId=s1&service=goal": problem(
+        404,
+        "NO_REPORT",
+        "열람할 리포트가 없습니다.",
+      ),
     });
     const dialog = await openGoal();
 
@@ -415,10 +417,10 @@ describe("W9b 리포트 보기 전용", () => {
 
   it("리포트를 읽지 못하면 다시 시도하라고 안내한다", async () => {
     render({
-      "GET /api/console/coaching/report?studentId=s1&service=goal": {
-        status: 500,
-        body: {},
-      },
+      "GET /api/console/coaching/report?studentId=s1&service=goal": problem(
+        500,
+        "INTERNAL_ERROR",
+      ),
     });
     const dialog = await openGoal();
 

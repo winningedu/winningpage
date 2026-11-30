@@ -11,17 +11,19 @@ import { useReport } from "./useCoaching";
 const PRINT_RULE =
   "@media print { .coaching-report-viewer { display: none !important; } }";
 
+interface ReportViewerProps {
+  studentId: string;
+  service: ServiceKey;
+  fallbackTitle: string;
+  onClose: () => void;
+}
+
 export default function ReportViewer({
   studentId,
   service,
   fallbackTitle,
   onClose,
-}: {
-  studentId: string;
-  service: ServiceKey;
-  fallbackTitle: string;
-  onClose: () => void;
-}) {
+}: ReportViewerProps) {
   const { me } = useConsoleMe();
   const report = useReport(studentId, service);
   const mark =

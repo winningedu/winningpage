@@ -1,10 +1,11 @@
 // W9 자료. 학생 목록과 학생 한 명의 코칭 결과를 따로 읽는다(목록이 먼저 와야 처음 열 학생이 정해진다).
 
 import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/http/client";
+import { ApiError, api } from "@/lib/http/client";
+import { coachingReportResponseSchema } from "../../../../shared/console/coaching/report.js";
 import { coachingStudentsResponseSchema } from "../../../../shared/console/coaching/students.js";
 import { consoleRequest } from "../api";
-import type { Coaching, ReportView, ServiceDetail, ServiceKey } from "./types";
+import type { Coaching, ServiceDetail, ServiceKey } from "./types";
 
 /** q 가 있으면 서버가 실명으로 거른 목록이다(학교 관리자 이름 검색, 성과 이름 전체 일치). */
 export function useCoachingStudents(q = "") {
@@ -56,13 +57,18 @@ export function useReport(studentId: string, service: ServiceKey) {
     queryKey: ["console", "coaching", studentId, "report", service],
     gcTime: 0,
     staleTime: 0,
-    queryFn: async () => {
-      const res = await consoleRequest(
-        `/api/console/coaching/report?studentId=${encodeURIComponent(studentId)}&service=${service}`,
-      );
-      if (res.status === 404) return null;
-      if (res.status !== 200) throw new Error(`report ${res.status}`);
-      return res.body as ReportView;
+    queryFn: async ({ signal }) => {
+      try {
+        return await api
+          .get("console/coaching/report", {
+            signal,
+            searchParams: { studentId, service },
+          })
+          .json(coachingReportResponseSchema);
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
     },
     retry: false,
     refetchOnWindowFocus: false,
