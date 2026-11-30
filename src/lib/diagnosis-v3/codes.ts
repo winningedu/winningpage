@@ -3,16 +3,7 @@
 // Labels, weights and option rows are read from SCORE_SHEETS at module load.
 
 import { numberCell, sheetRows, textCell } from "./sheet.js";
-
-export type TrackCode = (typeof TRACK_CODES)[number];
-
-export type P1Code = (typeof P1_CODES)[number];
-
-export type P2Code = (typeof P2_CODES)[TrackCode][number];
-
-export type MindCode = (typeof MIND_CODES)[number];
-
-export type AreaCode = P1Code | P2Code | MindCode;
+import type { AreaCode, QuestionId, TrackCode } from "./types.js";
 
 export interface AreaInfo {
   readonly code: AreaCode;
@@ -25,14 +16,6 @@ export interface AreaInfo {
   /** 05 E: weight in percent */
   readonly weight: number;
 }
-
-export type TempDim = (typeof TEMP_DIMS)[number];
-
-export type TempFactor = (typeof TEMP_FACTORS)[number];
-
-export type ServiceCode = (typeof SERVICE_CODES)[number];
-
-export type QuestionId = (typeof QUESTION_IDS)[number];
 
 export const TRACK_CODES = ["M3", "H12", "H3"] as const;
 

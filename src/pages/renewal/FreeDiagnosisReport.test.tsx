@@ -7,7 +7,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { laterPages } from "@/components/renewal/report/v3/laterPagesFixture";
 import { FRONT_PAGES } from "@/components/renewal/report/v3/testPages";
-import { SCHEMA_VERSION } from "@/lib/diagnosis-v3/types";
+import { SCHEMA_VERSION } from "@/lib/diagnosis-v3/version";
 import { buildReport } from "@/lib/diagnosisReport";
 import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
 import FreeDiagnosisReport from "./FreeDiagnosisReport";

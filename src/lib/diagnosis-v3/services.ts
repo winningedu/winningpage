@@ -3,19 +3,23 @@
 
 import {
   AREAS,
-  type AreaCode,
   MIND_CODES,
   P1_CODES,
   P2_CODES,
   SERVICE_CODES,
-  type ServiceCode,
   TRACK_NAMES,
-  type TrackCode,
 } from "./codes.js";
 import { OPTIONS, trackOf } from "./options.js";
 import { roundHalfUp1 } from "./round.js";
 import { sheetRows, textCell } from "./sheet.js";
-import type { Ordinal, ServiceFit } from "./types.js";
+import type {
+  AreaCode,
+  Ordinal,
+  ServiceCode,
+  ServiceFit,
+  ServicesResult,
+  TrackCode,
+} from "./types.js";
 
 export interface ServiceInput {
   /** q1 ordinal, keeps 고3 vs N수 apart */
@@ -36,17 +40,6 @@ export interface ServiceInput {
   };
   /** services the site does not offer; removed before scoring, sorting and the care pin */
   readonly excludedServices: readonly ServiceCode[];
-}
-
-export interface ServicesResult {
-  /** 07 C16-C21 candidate scope */
-  readonly scope: "ALL" | "M3" | "NSU" | "G3LATE";
-  /** 2 services; 1 only when exclusions leave a single candidate (중3, N수, 고3후기 without CALL) */
-  readonly ranked: readonly [ServiceFit] | readonly [ServiceFit, ServiceFit];
-  /** 07 B32: the care condition put CALL first */
-  readonly counselPinned: boolean;
-  /** spec row 114: the copy layer prefers the 고3/N수 copy rows when present */
-  readonly preferTrackCopy: boolean;
 }
 
 type Scored = ServiceFit & {

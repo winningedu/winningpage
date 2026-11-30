@@ -1,25 +1,21 @@
 // Area scores (spec No 32-41; score sheets 01, 02, 03, 05, 06, 16).
 
-import {
-  AREAS,
-  type AreaCode,
-  MIND_CODES,
-  type MindCode,
-  P1_CODES,
-  P2_CODES,
-  type P2Code,
-} from "./codes.js";
-import { type Likert, SCALE_ITEMS, scaleValue } from "./likert.js";
+import { AREAS, MIND_CODES, P1_CODES, P2_CODES } from "./codes.js";
+import { SCALE_ITEMS, scaleValue } from "./likert.js";
 import { OPTIONS, trackOf } from "./options.js";
 import { roundHalfUp1, roundHalfUpInt } from "./round.js";
 import { numberCell, sheetRows, textCell } from "./sheet.js";
 import { orderHighToLow, orderLowToHigh } from "./tie.js";
 import type {
+  AreaCode,
   AreaScore,
   AreaState,
   DiagnosisV3Answers,
   DiagnosisV3Scores,
   GradeLevel,
+  Likert,
+  MindCode,
+  P2Code,
 } from "./types.js";
 
 interface Picks {

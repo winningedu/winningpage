@@ -1,8 +1,7 @@
 // Engine assembly: every scoring module runs once here (scores layer), then
 // the page builders turn the same results into 22_리포트요소 display text.
 
-import { type AdmissionResult, computeAdmission } from "./admission.js";
-import type { AreaCode } from "./codes.js";
+import { computeAdmission } from "./admission.js";
 import { judgeExamOps } from "./examOps.js";
 import { mbtiPage8, scoreMbti } from "./mbti.js";
 import { buildCover } from "./pages/cover.js";
@@ -19,33 +18,27 @@ import { buildPlan, buildPlannerPages } from "./plan.js";
 import { buildPrescriptions } from "./prescription.js";
 import { scoreReliability } from "./reliability.js";
 import { scoreAreas } from "./scoring.js";
-import { recommendServices, type ServicesResult } from "./services.js";
+import { recommendServices } from "./services.js";
 import { studentType } from "./studentType.js";
 import { judgeSubjects } from "./subjects.js";
 import {
   scoreTemperament,
-  type TemperamentResult,
   temperamentPage9,
   temperamentPage10,
 } from "./temperament.js";
 import type {
+  AdmissionResult,
+  AreaCode,
   AreaScore,
   DiagnosisV3Answers,
   DiagnosisV3Context,
   DiagnosisV3Pages,
   DiagnosisV3Scores,
+  Engine,
+  ServicesResult,
+  TemperamentResult,
 } from "./types.js";
 import { scoreUrgency } from "./urgency.js";
-
-/** Scores plus the module results the page builders need beyond the scores layer. */
-export interface Engine {
-  readonly answers: DiagnosisV3Answers;
-  readonly context: DiagnosisV3Context;
-  readonly scores: DiagnosisV3Scores;
-  readonly temperament: TemperamentResult;
-  readonly admission: AdmissionResult;
-  readonly services: ServicesResult;
-}
 
 export function scoreEngine(
   answers: DiagnosisV3Answers,

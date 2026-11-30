@@ -1,4 +1,5 @@
-import { SCORE_SHEETS, type SheetRow } from "./source/scoreSheets.js";
+import { SCORE_SHEETS } from "./source/scoreSheets.js";
+import type { SheetRow } from "./types.js";
 
 export type { SheetRow };
 

@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import type { P1Code, P2Code } from "./codes.js";
 import {
   buildPlan,
   buildPlannerPages,
@@ -9,6 +8,7 @@ import {
 } from "./plan.js";
 import { COPY_TEXT } from "./source/copyText.js";
 import { CALC_EXAMPLE } from "./testFixtures.js";
+import type { P1Code, P2Code } from "./types.js";
 
 // 계산 예시 A13 and A18-A23: page orders low to high after the 23 tie rule.
 const CALC_P1: readonly P1Code[] = [

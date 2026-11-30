@@ -2,13 +2,7 @@
 // seeded pseudo-random answer sets built through the same option tables.
 
 import { describe, expect, it, vi } from "vitest";
-import {
-  AREAS,
-  type AreaCode,
-  TRACK_CODES,
-  TRACK_NAMES,
-  type TrackCode,
-} from "./codes.js";
+import { AREAS, TRACK_CODES, TRACK_NAMES } from "./codes.js";
 import {
   type DiagnosisV3Answers,
   type DiagnosisV3Context,
@@ -17,13 +11,13 @@ import {
   scoreDiagnosisV3,
   validateAnswers,
 } from "./index.js";
-import type { Likert } from "./likert.js";
 import { SCALE_ITEMS } from "./likert.js";
 import { OPTIONS, trackOf } from "./options.js";
 import { AREA_STATE_LABELS, areaState } from "./scoring.js";
 import { COPY_SHEETS, COPY_TEXT } from "./source/copyText.js";
 import { SCORE_SHEETS } from "./source/scoreSheets.js";
 import { MIDDLE_SUBJECT_CODES } from "./subjects.js";
+import type { AreaCode, Likert, TrackCode } from "./types.js";
 
 vi.setConfig({ testTimeout: 60_000 });
 

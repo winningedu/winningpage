@@ -1,24 +1,22 @@
 // Temperament engine (spec rows 87-110, score sheet 18_기질설정, copy sheet 13).
 // Pure TS: sheet constants are read at module load, text lives in COPY_TEXT.
 
-import {
-  TEMP_DIMS,
-  TEMP_FACTORS,
-  type TempDim,
-  type TempFactor,
-  TRACK_NAMES,
-  type TrackCode,
-} from "./codes.js";
+import { TEMP_DIMS, TEMP_FACTORS, TRACK_NAMES } from "./codes.js";
 import { copy, fill } from "./copy.js";
-import { type Likert, SCALE_ITEMS, scaleValue } from "./likert.js";
+import { SCALE_ITEMS, scaleValue } from "./likert.js";
 import { roundHalfUpInt } from "./round.js";
 import { numberCell, sheetRows, textCell } from "./sheet.js";
 import type {
   DiagnosisV3Scores,
+  Likert,
   LikertBlock,
   Page9,
   Page10,
+  TempDim,
+  TemperamentResult,
+  TempFactor,
   TempRuleArea,
+  TrackCode,
 } from "./types.js";
 
 type TempLevel = "H" | "M" | "L";
@@ -96,13 +94,6 @@ export interface TemperamentInput {
     readonly temperament: "CAUTION" | "NORMAL";
   };
 }
-
-export type TemperamentResult = DiagnosisV3Scores["temperament"] & {
-  /** label per factor, the TEMP_F_<x>_<label> copy id suffix */
-  readonly factorLabels: Readonly<Record<TempFactor, string>>;
-  /** 4 candidates best first, for the hero sub line */
-  readonly ranked: readonly TempDim[];
-};
 
 const tempSheet = sheetRows("18_기질설정");
 const tempRow = (r: number) => {

@@ -5,16 +5,13 @@ import {
   AREAS,
   byTrack,
   MIND_CODES,
-  type MindCode,
   P1_CODES,
-  type P1Code,
   P2_CODES,
-  type P2Code,
   TEMP_DIMS,
-  type TempDim,
   TRACK_NAMES,
 } from "./codes.js";
 import { numberCell, sheetRows, textCell } from "./sheet.js";
+import type { Likert, MindCode, P1Code, P2Code, TempDim } from "./types.js";
 
 export interface ScaleItem<A> {
   /** 01 C: item number, also the answer array index + 1 */
@@ -24,8 +21,6 @@ export interface ScaleItem<A> {
   /** 01 F = Y */
   readonly reverse: boolean;
 }
-
-export type Likert = 0 | 1 | 2 | 3 | 4;
 
 const scaleSheet = sheetRows("01_척도문항");
 

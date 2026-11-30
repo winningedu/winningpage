@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { EXAM_ITEM, EXAM_OPTION, judgeExamOps } from "./examOps.js";
-import type { Likert } from "./likert.js";
 import { OPTIONS } from "./options.js";
 import { CALC_EXAMPLE } from "./testFixtures.js";
+import type { Likert } from "./types.js";
 
 describe("judgeExamOps (21 C35)", () => {
   test("calc example: 8-15 대체로 and no 10번 15 pick is OK", () => {

@@ -1,21 +1,19 @@
 // Prescription tables (20_처방규칙, spec rows 70-74): weak items with a
 // 4-week target answer and a linked plan task, one lever, and strong items.
 
-import {
-  type AreaCode,
-  TRACK_CODES,
-  TRACK_NAMES,
-  type TrackCode,
-} from "./codes.js";
-import { LIKERT_LEVELS, type Likert, SCALE_ITEMS } from "./likert.js";
-import type { Plan } from "./plan.js";
+import { TRACK_CODES, TRACK_NAMES } from "./codes.js";
+import { LIKERT_LEVELS, SCALE_ITEMS } from "./likert.js";
 import { sheetRows, textCell } from "./sheet.js";
 import type {
+  AreaCode,
   DiagnosisV3Answers,
   DiagnosisV3Scores,
   LeverCode,
+  Likert,
+  Plan,
   Prescription,
   PrescriptionItem,
+  TrackCode,
 } from "./types.js";
 
 export interface PrescriptionInput {

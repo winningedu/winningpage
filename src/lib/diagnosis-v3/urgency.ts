@@ -2,9 +2,10 @@
 // r38-r44 (low area bonus, levels). Spec row 86, judge-report R11: the
 // diagnosis day is Day 1.
 
-import { type AreaCode, MIND_CODES } from "./codes.js";
+import { MIND_CODES } from "./codes.js";
 import { numberCell, sheetRows, textCell } from "./sheet.js";
 import type {
+  AreaCode,
   DiagnosisV3Answers,
   DiagnosisV3Scores,
   IsoDate,

@@ -3,10 +3,8 @@ import DiagnosisReportView, {
 } from "@/components/renewal/report/DiagnosisReportView";
 import LaterPages from "@/components/renewal/report/v3/LaterPages";
 import ReportV3View from "@/components/renewal/report/v3/ReportV3View";
-import {
-  type DiagnosisV3Payload,
-  SCHEMA_VERSION,
-} from "@/lib/diagnosis-v3/types";
+import type { DiagnosisV3Payload } from "@/lib/diagnosis-v3/types";
+import { SCHEMA_VERSION } from "@/lib/diagnosis-v3/version";
 import { withStoredGradeRaw } from "@/lib/diagnosisReport";
 import type { DiagnosisReportRow } from "@/lib/diagnosisReportQueries";
 

@@ -1,8 +1,8 @@
 // Response reliability F1..F6 and verdicts (17_신뢰도, spec No 42-47).
 
-import { LIKERT_LEVELS, type Likert } from "./likert.js";
+import { LIKERT_LEVELS } from "./likert.js";
 import { sheetRows, textCell } from "./sheet.js";
-import type { DiagnosisV3Answers, DiagnosisV3Scores } from "./types.js";
+import type { DiagnosisV3Answers, DiagnosisV3Scores, Likert } from "./types.js";
 
 type Reliability = DiagnosisV3Scores["reliability"];
 

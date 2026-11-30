@@ -3,20 +3,20 @@
 
 import {
   MIND_CODES,
-  type MindCode,
   P1_CODES,
-  type P1Code,
   P2_CODES,
-  type P2Code,
-  type TrackCode,
 } from "../../../src/lib/diagnosis-v3/codes.js";
-import {
-  type AreaScore,
-  type AreaState,
-  type DiagnosisV3Payload,
-  type DiagnosisV3Scores,
-  SCHEMA_VERSION,
+import type {
+  AreaScore,
+  AreaState,
+  DiagnosisV3Payload,
+  DiagnosisV3Scores,
+  MindCode,
+  P1Code,
+  P2Code,
+  TrackCode,
 } from "../../../src/lib/diagnosis-v3/types.js";
+import { SCHEMA_VERSION } from "../../../src/lib/diagnosis-v3/version.js";
 
 export interface V3Options {
   track?: TrackCode;

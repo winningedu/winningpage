@@ -15,7 +15,6 @@ import {
 } from "../examOps.js";
 import { LIKERT_LEVELS } from "../likert.js";
 import { OPTIONS, trackOf } from "../options.js";
-import type { Engine } from "../report.js";
 import {
   ACHIEVEMENT_Q4,
   belowTableSubjects,
@@ -23,7 +22,12 @@ import {
   SUBJECT_CODES,
   subjectTextId,
 } from "../subjects.js";
-import type { MiddleSubjectCode, MockSubjectCode, Page3 } from "../types.js";
+import type {
+  Engine,
+  MiddleSubjectCode,
+  MockSubjectCode,
+  Page3,
+} from "../types.js";
 import { gpaText, trendText } from "./p1.js";
 
 // 13 F12 subjects plus 한국사 (types MockSubjectCode, judge-report R3)

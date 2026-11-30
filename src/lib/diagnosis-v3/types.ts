@@ -3,16 +3,102 @@
 // engine returns (DiagnosisV3Payload = machine scores + render pages).
 
 import type {
-  AreaCode,
-  MindCode,
-  P1Code,
-  P2Code,
-  ServiceCode,
-  TempDim,
-  TempFactor,
-  TrackCode,
+  MIND_CODES,
+  P1_CODES,
+  P2_CODES,
+  QUESTION_IDS,
+  SERVICE_CODES,
+  TEMP_DIMS,
+  TEMP_FACTORS,
+  TRACK_CODES,
 } from "./codes.js";
-import type { Likert } from "./likert.js";
+import type { SCHEMA_VERSION } from "./version.js";
+
+export type TrackCode = (typeof TRACK_CODES)[number];
+
+export type P1Code = (typeof P1_CODES)[number];
+
+export type P2Code = (typeof P2_CODES)[TrackCode][number];
+
+export type MindCode = (typeof MIND_CODES)[number];
+
+export type AreaCode = P1Code | P2Code | MindCode;
+
+export type TempDim = (typeof TEMP_DIMS)[number];
+
+export type TempFactor = (typeof TEMP_FACTORS)[number];
+
+export type ServiceCode = (typeof SERVICE_CODES)[number];
+
+export type QuestionId = (typeof QUESTION_IDS)[number];
+
+export type Likert = 0 | 1 | 2 | 3 | 4;
+
+export interface OptionRow {
+  readonly ordinal: number;
+  readonly label: string;
+  /** 14 D code; for q4 and q5 the 16 C value; null for q2 */
+  readonly code: string | null;
+  /** q10 and q12: the area an AREA: code maps to */
+  readonly area?: AreaCode;
+  /** 14 code EXCLUSIVE */
+  readonly exclusive: boolean;
+}
+
+export type Plan = DiagnosisV3Scores["plan"];
+
+type Computed = Extract<
+  DiagnosisV3Scores["admission"],
+  { readonly status: "COMPUTED" }
+> & {
+  /** 22 r72 numbers; diff = mine - cut in grades, positive means 부족 */
+  /** BAND_PRECISION is appended when there is no 50% cut (spec r81) */
+  readonly precisionNote: boolean;
+  readonly comparison: {
+    readonly cut50?: number;
+    readonly cut70: number;
+    readonly mine: number;
+    readonly diff50?: number;
+    readonly diff70: number;
+  };
+};
+
+export type AdmissionResult =
+  | Exclude<DiagnosisV3Scores["admission"], { readonly status: "COMPUTED" }>
+  | Computed;
+
+export interface ServicesResult {
+  /** 07 C16-C21 candidate scope */
+  readonly scope: "ALL" | "M3" | "NSU" | "G3LATE";
+  /** 2 services; 1 only when exclusions leave a single candidate (중3, N수, 고3후기 without CALL) */
+  readonly ranked: readonly [ServiceFit] | readonly [ServiceFit, ServiceFit];
+  /** 07 B32: the care condition put CALL first */
+  readonly counselPinned: boolean;
+  /** spec row 114: the copy layer prefers the 고3/N수 copy rows when present */
+  readonly preferTrackCopy: boolean;
+}
+
+export type TemperamentResult = DiagnosisV3Scores["temperament"] & {
+  /** label per factor, the TEMP_F_<x>_<label> copy id suffix */
+  readonly factorLabels: Readonly<Record<TempFactor, string>>;
+  /** 4 candidates best first, for the hero sub line */
+  readonly ranked: readonly TempDim[];
+};
+
+/** Scores plus the module results the page builders need beyond the scores layer. */
+export interface Engine {
+  readonly answers: DiagnosisV3Answers;
+  readonly context: DiagnosisV3Context;
+  readonly scores: DiagnosisV3Scores;
+  readonly temperament: TemperamentResult;
+  readonly admission: AdmissionResult;
+  readonly services: ServicesResult;
+}
+
+export interface SheetRow {
+  readonly r: number;
+  readonly c: readonly (string | number | null)[];
+}
 
 /** YYYY-MM-DD, a calendar date in the member's profiles.time_zone. */
 export type IsoDate = string;
@@ -990,5 +1076,3 @@ export interface DiagnosisV3Payload {
   readonly scores: DiagnosisV3Scores;
   readonly pages: DiagnosisV3Pages;
 }
-
-export const SCHEMA_VERSION = "2026-11-v3";

@@ -9,9 +9,9 @@ import {
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { statementsFor } from "@/data/diagnosisSurveyV3";
-import type { QuestionId } from "@/lib/diagnosis-v3/codes";
 import { LIKERT_LEVELS } from "@/lib/diagnosis-v3/likert";
 import { OPTIONS } from "@/lib/diagnosis-v3/options";
+import type { QuestionId } from "@/lib/diagnosis-v3/types";
 import { q23Order } from "@/lib/renewalSurvey";
 import type { CascadeLevel } from "./CascadingSelect";
 import SurveyQuestionList from "./SurveyQuestionList";

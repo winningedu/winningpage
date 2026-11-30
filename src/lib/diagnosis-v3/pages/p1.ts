@@ -11,11 +11,11 @@ import {
 } from "../copy.js";
 import { OPTIONS, trackOf } from "../options.js";
 import { dateOfDay, formatDue, WEEKS } from "../plan.js";
-import type { Engine } from "../report.js";
 import { TARGET_SCORE } from "../scoring.js";
 import type {
   AreaScore,
   DiagnosisV3Answers,
+  Engine,
   Page1,
   TextBlock,
 } from "../types.js";
