@@ -66,7 +66,15 @@ import {
 import { buildDesignPrompt } from "../../_lib/inquiry/prompts.js";
 import { parseGenerationState } from "../../_lib/inquiry/session.js";
 import { stageLabel, stageOf } from "../../_lib/inquiry/stage.js";
-import type { AssetView, DesignReport, GenerationSpec, ReportRow, SessionRow, TopicView, Db } from "../../_lib/inquiry/types.js";
+import type {
+  AssetView,
+  Db,
+  DesignReport,
+  GenerationSpec,
+  ReportRow,
+  SessionRow,
+  TopicView,
+} from "../../_lib/inquiry/types.js";
 import {
   primaryAssetOf,
   primaryReliability,

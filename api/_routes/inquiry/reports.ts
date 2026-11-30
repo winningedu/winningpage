@@ -1,18 +1,18 @@
 // GET /api/inquiry/reports
 // Authorization: Bearer <access_token>
 //
-// 심화탐구 저장 리포트 조회 엔드포인트(명세 No.116~118, 개발계획 부록 A 4번).
+// 심화탐구 저장 리포트 조회 엔드포인트(명세 No.116~118, 개발계획 부록 A 4번). 요청, 응답 계약은 shared/inquiry/reports.ts 다.
 // 목록과 상세를 한 GET 라우트로 묶는다(growth/reports.ts 와 같은 관례).
 //
 //   ① 목록 `GET /api/inquiry/reports`
-//      200 { ok, timeZone(회원 IANA 시간대), items: [{ sessionId, completedAt, subject, topicTitle, linkKind, score, label }],
+//      200 { timeZone(회원 IANA 시간대), items: [{ sessionId, completedAt, subject, topicTitle, linkKind, score, label }],
 //            open: { sessionId, currentStep, subject, topicTitle|null, lastActivityAt }|null,
 //            archived: [{ sessionId, subject, topicTitle|null, lastActivityAt,
 //                         terminal: { reason, mode }|null }] }
 //      items 는 완료(completed) 세션만 completedAt 내림차순이다. archived 는 종결 사유가 있으면
 //      terminal 에 담고 없으면(만료) null 이다.
 //   ② 상세 `GET /api/inquiry/reports?sessionId=<uuid>`
-//      200 { ok, timeZone, session: SessionView, assets: AssetView[], topics: TopicView[](최신 라운드),
+//      200 { timeZone, session: SessionView, assets: AssetView[], topics: TopicView[](최신 라운드),
 //            topic: TopicView|null(선택), design: DesignView|null,
 //            submission: SubmissionView|null(초안 우선, 없으면 최신 revision),
 //            evaluation: EvaluationView|null, finalizePreview: FinalizePreview|null,
@@ -22,29 +22,56 @@
 //   400 INVALID_QUERY
 //   403 NO_ENTITLEMENT
 //   404 SESSION_NOT_FOUND   (없는 세션과 남의 세션을 같은 응답으로 묶는다)
-//   405 METHOD_NOT_ALLOWED / 500 INTERNAL
 //
 // 소유자 격리: service_role 로 읽으므로 모든 쿼리에 profile_id = userId 를 건다.
+// 부수 효과가 없는 읽기라 HEAD 도 GET 과 같게 답한다.
 //
-// 핸들러 본문은 DB 에 묶여 단위 테스트하지 않는다. 조립 규칙은 _lib/inquiry/views.ts 의
-// 순수 함수로 검증한다.
+// 조립 규칙은 _lib/inquiry/views.ts 의 순수 함수로 검증한다.
 
-import type { VercelResponse } from "@vercel/node";
+import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
+import type {
+  ReportsDetailResponse,
+  ReportsListResponse,
+} from "../../../shared/inquiry/reports.js";
 import { loadMemberTimeZone } from "../../_lib/growth/memberZone.js";
-import { defineHandler, requireUserId } from "../../_lib/handler.js";
+import { userFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { user } from "../../_lib/hono/user.js";
 import { asGradeLabel } from "../../_lib/inquiry/bootstrap.js";
 import {
-  fail,
+  inquiryProblem,
   loadHandoffView,
   loadSessionParts,
-  NO_ENTITLEMENT_MESSAGE,
+  noEntitlement,
   readInquiryAccess,
-  SESSION_NOT_FOUND_MESSAGE,
+  sessionNotFound,
 } from "../../_lib/inquiry/compose.js";
-import { listArchivedSessions, listCompletedSessions, loadDraftSubmission, loadLatestRoundTopics, loadLatestSubmission, loadOpenSession, loadPlanItem, loadReport, loadReportsByIds, loadSession, loadSubmission, loadTopic, loadTopicsByIds } from "../../_lib/inquiry/db.js";
+import {
+  listArchivedSessions,
+  listCompletedSessions,
+  loadDraftSubmission,
+  loadLatestRoundTopics,
+  loadLatestSubmission,
+  loadOpenSession,
+  loadPlanItem,
+  loadReport,
+  loadReportsByIds,
+  loadSession,
+  loadSubmission,
+  loadTopic,
+  loadTopicsByIds,
+} from "../../_lib/inquiry/db.js";
 import { parseReportsQuery } from "../../_lib/inquiry/requests.js";
 import { stageLabel, stageOf } from "../../_lib/inquiry/stage.js";
-import type { ActivityFields, DesignView, EvaluationView, FinalizePreview, OpenItem, SessionRow, Db } from "../../_lib/inquiry/types.js";
+import type {
+  ActivityFields,
+  Db,
+  DesignView,
+  EvaluationView,
+  FinalizePreview,
+  OpenItem,
+  SessionRow,
+} from "../../_lib/inquiry/types.js";
 import {
   buildFinalizePreview,
   primaryAssetOf,
@@ -58,9 +85,17 @@ import {
   toSubmissionView,
   toTopicView,
 } from "../../_lib/inquiry/views.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
-async function handleList(res: VercelResponse, db: Db, userId: string) {
+const guard = user({
+  unhandledMessage: "심화탐구 리포트를 불러오지 못했습니다.",
+  logLabel: "inquiry/reports",
+  headers: { "Cache-Control": "no-store" },
+});
+
+async function handleList(
+  db: Db,
+  userId: string,
+): Promise<ReportsListResponse> {
   const [completed, archived, openRow] = await Promise.all([
     listCompletedSessions(db, userId),
     listArchivedSessions(db, userId),
@@ -119,27 +154,22 @@ async function handleList(res: VercelResponse, db: Db, userId: string) {
     open = toOpenItem(openRow, currentStep, titleOf(openRow));
   }
 
-  res.status(200).json({
-    ok: true,
+  return {
     timeZone: await loadMemberTimeZone(db, userId),
     items,
     open,
     archived: archived.map((row) => toArchivedItem(row, titleOf(row))),
-  });
+  };
 }
 
 async function handleDetail(
-  res: VercelResponse,
   db: Db,
   userId: string,
   sessionId: string,
   nowIso: string,
-) {
+): Promise<ReportsDetailResponse> {
   const row = await loadSession(db, userId, sessionId);
-  if (!row) {
-    fail(res, 404, "SESSION_NOT_FOUND", SESSION_NOT_FOUND_MESSAGE);
-    return;
-  }
+  if (!row) throw sessionNotFound();
   const { session, assets, topics, draft } = await loadSessionParts(
     db,
     userId,
@@ -206,8 +236,7 @@ async function handleDetail(
     ? await loadReport(db, userId, row.final_report_id)
     : null;
 
-  res.status(200).json({
-    ok: true,
+  return {
     timeZone: await loadMemberTimeZone(db, userId),
     session,
     assets,
@@ -223,52 +252,33 @@ async function handleDetail(
       target: row,
       nowIso,
     }),
-  });
+  };
 }
 
-export default defineHandler({
-  methods: ["GET"],
-  auth: "user",
-  errorShape: "coded",
-  methodNotAllowedMessage: "GET만 허용됩니다.",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
-  authFailureExtra: { ok: false },
-  unhandledMessage: "심화탐구 리포트를 불러오지 못했습니다.",
-  unhandledCode: "INTERNAL",
-  unhandledExtra: { ok: false },
-  logLabel: "inquiry/reports",
-  headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const userId = requireUserId(ctx);
-    const db = ctx.supabaseAdmin;
-    const query = parseReportsQuery(req.query ?? {});
+export const reports = userFactory
+  .createApp()
+  .get("/", guard, async (c) => {
+    const { supabaseAdmin: db, user: me } = c.var;
+    const userId = me.id;
+    // 같은 키가 둘 이상이면 배열로 넘겨 sessionId 검사가 거절하게 한다.
+    const query = parseReportsQuery(
+      Object.fromEntries(
+        Object.entries(c.req.queries()).map(([key, values]) => [
+          key,
+          values.length === 1 ? values[0] : values,
+        ]),
+      ),
+    );
     if (!query.ok) {
-      fail(res, 400, "INVALID_QUERY", query.reason);
-      return;
+      throw inquiryProblem(400, INQUIRY_ERROR.INVALID_QUERY, query.reason);
     }
     const access = await readInquiryAccess(db, userId);
-    if (!access.allowed) {
-      fail(
-        res,
-        403,
-        "NO_ENTITLEMENT",
-        NO_ENTITLEMENT_MESSAGE,
-        tenantReasonExtra(access.tenantReason),
-      );
-      return;
-    }
+    if (!access.allowed) throw noEntitlement(access.tenantReason);
     if (query.sessionId === undefined) {
-      await handleList(res, db, userId);
-      return;
+      return c.json(await handleList(db, userId));
     }
-    await handleDetail(
-      res,
-      db,
-      userId,
-      query.sessionId,
-      new Date().toISOString(),
+    return c.json(
+      await handleDetail(db, userId, query.sessionId, new Date().toISOString()),
     );
-  },
-});
-
-export const config = { runtime: "nodejs" };
+  })
+  .all("/", methodNotAllowed("GET"));
