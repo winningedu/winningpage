@@ -8,16 +8,11 @@ import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import { useListSkeleton } from "@/pages/admin/shared/useListSkeleton";
-import {
-  type PremiumBookPageRow,
-  premiumBookKeys,
-  useDeletePage,
-  usePageList,
-} from "./api";
+import { premiumBookKeys, useDeletePage, usePageList } from "./api";
 import { Heading } from "./Heading";
 import { PdfPanel } from "./PdfPanel";
 import { PREMIUM_BOOK_PATH } from "./paths";
-import type { PremiumBookAdminConfig } from "./types";
+import type { PremiumBookAdminConfig, PremiumBookPageRow } from "./types";
 import { useLoadErrorToast } from "./useLoadErrorToast";
 
 // 목록 화면. 쪽 번호는 주소 검색값 page 에 두어 폼에서 뒤로 와도 같은 쪽이 열린다.

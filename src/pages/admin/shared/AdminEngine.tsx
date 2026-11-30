@@ -38,13 +38,13 @@ import { plainTextToBlocks } from "@/lib/plainTextToBlocks";
 import { withDedupedKeys } from "@/lib/reactKeys";
 import { putSignedUpload } from "@/lib/storage/signedUpload";
 import { issueUpload, previewUpload, removeUploads } from "../engine/api";
+import type { FieldOption } from "../types";
 import AdminPagination from "./AdminPagination";
 import { AdminTableFrame } from "./AdminTableFrame";
 import { reportAdminError } from "./adminErrors";
 import { toastSuccess, toastWarning } from "./adminToast";
 import { confirmAdmin } from "./confirmAdmin";
 import {
-  type FieldOption,
   formatListValue,
   formatValue,
   getFileNameFromUrl,

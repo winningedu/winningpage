@@ -54,7 +54,7 @@ import {
   reportsQuery,
 } from "../../../shared/performance/reports.js";
 import type { Json } from "../../../src/types/database.types.js";
-import { type UserEnv, userFactory } from "../../_lib/hono/factory.js";
+import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
@@ -64,6 +64,7 @@ import {
 } from "../../_lib/serviceAccess.js";
 import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+import type { UserEnv } from "../../_lib/types.js";
 
 type ReportsQuery = z.output<typeof reportsQuery>;
 type ReportsList = z.input<typeof reportsListResponse>;

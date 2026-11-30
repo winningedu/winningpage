@@ -8,8 +8,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { DedupeMatches, RowCheckbox } from "./DedupeResult";
-import type { DedupeMap } from "./flow";
-import type { KnowledgeParseResult } from "./xlsx";
+import type { DedupeMap, KnowledgeParseResult } from "./types";
 
 export default function PreviewTable({
   parse,

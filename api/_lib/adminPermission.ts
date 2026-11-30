@@ -28,10 +28,10 @@ export interface EffectivePermission {
 }
 
 /** 한 요청 안에서 fn_admin_effective_permissions 를 한 번만 부르게 하는 읽기. 실패도 그대로 한 번 기억한다. */
-export type EffectivePermissionsRead = () => Promise<EffectivePermission[]>;
+type EffectivePermissionsRead = () => Promise<EffectivePermission[]>;
 
 /** 함께 시작한 메뉴 권한 판정. key 는 키 함수 결과(던지면 400), check 는 그 키의 권한 판정이다. */
-export interface MenuCheck {
+interface MenuCheck {
   key: Promise<string>;
   check: Promise<void>;
 }

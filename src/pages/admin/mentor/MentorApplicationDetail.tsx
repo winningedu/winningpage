@@ -9,15 +9,17 @@ import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
 import { MENTOR_APPLICATION_STATUS_OPTIONS } from "../../../../shared/mentor-application/status.js";
 import {
-  type MentorApplicationRow,
   reportMentorError,
   useLoadErrorToast,
   useMentorApplication,
   useMentorProofUrl,
   useSaveMentorStatus,
 } from "./api";
-import type { MentorApplicationsAdminProps } from "./MentorApplicationsAdmin";
 import { MENTOR_APPLICATIONS_PATH } from "./paths";
+import type {
+  MentorApplicationRow,
+  MentorApplicationsAdminProps,
+} from "./types";
 
 // 섹션 구분은 sql/52_mentor_applications.sql 컬럼 주석의 1~5절 순서를 그대로 따른다.
 //   array: true: text[] 컬럼(normalizeArray로 콤마 나열)

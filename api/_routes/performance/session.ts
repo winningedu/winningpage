@@ -52,7 +52,7 @@ import {
   type sessionWriteResponse,
 } from "../../../shared/performance/session.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
-import { type UserEnv, userFactory } from "../../_lib/hono/factory.js";
+import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
@@ -71,6 +71,7 @@ import {
 } from "../../_lib/serviceAccess.js";
 import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+import type { UserEnv } from "../../_lib/types.js";
 
 const SERVICE_KEY = "suhaeng";
 

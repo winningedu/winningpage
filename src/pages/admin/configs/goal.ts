@@ -1,6 +1,6 @@
 import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
-import type { FieldOption } from "@/pages/admin/shared/csvExport";
 import { GOAL_CUT_SOURCE_OPTIONS } from "@/pages/admin/shared/formFields";
+import type { FieldOption } from "@/pages/admin/types";
 import { GOAL_CUT_RANGE } from "../goal/cutsBulkXlsx";
 
 // GOAL_CUT_RANGE(sql/55 의 goal_university_cuts_avg_cut_check 미러)는 여기서

@@ -2,7 +2,7 @@ import { site } from "@/config/site";
 import { FAQ_CATEGORIES } from "@/data/faqCategories";
 import { blocksToPlainText } from "@/lib/blockToPlainText";
 import { parseYoutubeVideoId } from "@/lib/youtube";
-import type { FieldOption } from "@/pages/admin/shared/csvExport";
+import type { FieldOption } from "@/pages/admin/types";
 import { fetchColumnCategories } from "@/pages/column/columnData";
 
 interface BoardColumn {

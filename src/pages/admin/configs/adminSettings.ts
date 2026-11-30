@@ -1,5 +1,5 @@
 import { site } from "@/config/site";
-import type { FieldOption } from "@/pages/admin/shared/csvExport";
+import type { FieldOption } from "@/pages/admin/types";
 
 interface AdminSettingsColumn {
   key: string;

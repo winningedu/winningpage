@@ -132,7 +132,6 @@ import EvalsAdmin from "./admin/knowledge/evals/EvalsAdmin";
 import {
   isStaleReview,
   REVIEW_STALE_MONTH_OPTIONS,
-  type ReviewStaleMonths,
 } from "./admin/knowledge/review/cycle";
 import SearchPreview from "./admin/knowledge/search/SearchPreview";
 import SectionCopyPanel from "./admin/landing/SectionCopyPanel";
@@ -165,6 +164,7 @@ import {
 } from "./admin/shared/csvExport";
 import { useUnsavedGuard } from "./admin/shared/useUnsavedGuard";
 import TelemetryAdmin from "./admin/telemetry/TelemetryAdmin";
+import type { ReviewStaleMonths } from "./admin/types";
 import WebAnalyticsAdmin from "./admin/web-analytics/WebAnalyticsAdmin";
 
 // 어드민 대분류 — 노션 「관리자 페이지 > 메뉴 및 기능 정리」 기획표(2026-08-22

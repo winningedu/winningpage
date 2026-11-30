@@ -29,7 +29,7 @@ import {
 } from "../../../shared/selfeval/report.js";
 import { callStructured } from "../../_lib/ai/gemini.js";
 import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";
-import { type UserEnv, userFactory } from "../../_lib/hono/factory.js";
+import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
@@ -43,6 +43,7 @@ import { loadReportInput } from "../../_lib/selfeval/report/load.js";
 import { runReport } from "../../_lib/selfeval/report/run.js";
 import { createReportStore } from "../../_lib/selfeval/report/store.js";
 import type { SessionRow, StoredReport } from "../../_lib/selfeval/types.js";
+import type { UserEnv } from "../../_lib/types.js";
 
 const guard = user({
   unhandledMessage: "자기평가서 리포트 처리에 실패했습니다.",

@@ -1,9 +1,8 @@
 import { formatDate } from "@/lib/time/format";
 import { browserTimeZone } from "@/lib/time/zone";
+import type { FieldOption } from "@/pages/admin/types";
 
 // CONFIGS 필드/컬럼이 공유하는 select 옵션 형태 — 문자열 그대로거나 {value,label}.
-export type FieldOption = string | { value: string; label: string };
-
 // column.type/field.type은 이 저장소 전체 CONFIGS(다른 배치 소유분 포함)가 쓰는
 // 문자열이라 여기서 리터럴 유니온으로 좁히지 않는다 — formatValue/csvBody는
 // 어떤 config의 컬럼이 와도 동작해야 하는 범용 포매터다.

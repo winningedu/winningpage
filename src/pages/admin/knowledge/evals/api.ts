@@ -22,13 +22,8 @@ import {
   type TitlesQueryInput,
   titlesResponse,
 } from "../../../../../shared/knowledge-item/contract.js";
-import type {
-  EvalParams,
-  ExpectedResource,
-  GoldenRowInput,
-  KnowledgeType,
-  SweepGrid,
-} from "./form";
+import type { KnowledgeType, SweepGrid } from "./form";
+import type { EvalParams, ExpectedResource, GoldenRowInput } from "./types";
 
 export type {
   EvalRun,

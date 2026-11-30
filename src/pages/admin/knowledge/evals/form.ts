@@ -1,10 +1,10 @@
 // 지식 검색 품질 평가 화면의 입력 변환과 표 계산. 화면 컴포넌트는 EvalsAdmin.tsx.
 
 import type {
-  GoldenCreateInput,
   KnowledgeType,
   SweepResponse,
 } from "../../../../../shared/knowledge-eval/contract.js";
+import type { EvalParams, ExpectedResource, GoldenRowInput } from "./types.js";
 
 /** 서버 EvalParams 와 같은 키. */
 export type EvalParamKey =
@@ -13,9 +13,6 @@ export type EvalParamKey =
   | "fullTextWeight"
   | "semanticWeight"
   | "matchCount";
-
-export type EvalParams = Record<EvalParamKey, number>;
-
 export type ParamDraft = Record<EvalParamKey, string>;
 
 export interface SweepDraft {
@@ -45,12 +42,6 @@ export interface MetricDiffRow {
   diff: number | null;
 }
 
-/** 기대 자료로 고른 지식 항목. 제목은 화면 표시용이고 저장은 id 만 한다. */
-export interface ExpectedResource {
-  id: string;
-  title: string;
-}
-
 export interface GoldenDraft {
   grade: string;
   subject: string;
@@ -60,9 +51,6 @@ export interface GoldenDraft {
   note: string;
   expected: ExpectedResource[];
 }
-
-/** 기준 문제집 추가 본문(서버 계약 goldenCreateBody 의 입력). */
-export type GoldenRowInput = GoldenCreateInput;
 
 export const PARAM_FIELDS: { key: EvalParamKey; label: string }[] = [
   { key: "matchThreshold", label: "threshold" },

@@ -29,7 +29,8 @@ import {
   staffKeys,
   staffStatusSchema,
 } from "./api";
-import { LEVEL_CHOICES, type LevelDraft, sameDraft, toDraft } from "./levels";
+import { LEVEL_CHOICES, sameDraft, toDraft } from "./levels";
+import type { LevelDraft } from "./types";
 
 type Tab = "info" | "perm";
 interface Props {

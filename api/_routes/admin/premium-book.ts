@@ -11,7 +11,6 @@ import {
   pageIdParams,
 } from "../../../shared/premium-book/contract.js";
 import { mapBounded } from "../../../src/lib/concurrency/mapBounded.js";
-import type { UploadField } from "../../_lib/admin-sections/registry.js";
 import {
   PUBLIC_BUCKET,
   parseTempName,
@@ -37,6 +36,7 @@ import {
   PREMIUM_BOOK_PAGE,
   PREMIUM_BOOK_PDF,
 } from "../../_lib/premium-book/uploads.js";
+import type { UploadField } from "../../_lib/types.js";
 
 interface Plan {
   tmpName: string;

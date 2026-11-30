@@ -4,7 +4,8 @@ import {
   PREMIUM_BOOK_SECTION,
   PREMIUM_BOOK_UPLOADS,
 } from "../premium-book/uploads.js";
-import { getSection, type UploadField } from "./registry.js";
+import type { UploadField } from "../types.js";
+import { getSection } from "./registry.js";
 
 type UploadRules = Readonly<Record<string, UploadField>>;
 

@@ -5,13 +5,9 @@ import { api } from "@/lib/http/client";
 import {
   type ApplyInput,
   type PageInput,
-  type PremiumBookPage,
   pageListSchema,
   pageSchema,
 } from "../../../../shared/premium-book/contract.js";
-
-export type PremiumBookPageRow = PremiumBookPage;
-
 /** 서버가 받는 두 컬럼. 이미지는 임시 읽기 URL 이어도 되고 서버가 저장 때 공개 URL 로 바꾼다. */
 export type PagePayload = PageInput;
 

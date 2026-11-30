@@ -8,7 +8,8 @@ import type {
   DedupeResult,
 } from "../../../../../api/_lib/knowledge/dedupe.js";
 import { errorMessage } from "../errorMessage";
-import { type BackfillRound, runBackfillUntilDone } from "./backfillLoop";
+import type { BackfillRound } from "../types";
+import { runBackfillUntilDone } from "./backfillLoop";
 import type { BulkAction } from "./flow";
 import {
   type BulkRequest,
@@ -17,7 +18,7 @@ import {
   chunk,
   defaultSelection,
 } from "./plan";
-import type { KnowledgeParseResult } from "./xlsx";
+import type { KnowledgeParseResult } from "./types";
 
 type Dispatch = (action: BulkAction) => void;
 

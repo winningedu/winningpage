@@ -3,8 +3,8 @@
 import {
   DEFAULT_REVIEW_STALE_MONTHS,
   REVIEW_STALE_MONTH_OPTIONS,
-  type ReviewStaleMonths,
 } from "../knowledge/review/cycle";
+import type { ReviewStaleMonths } from "../types";
 import { parseListPageAndQ } from "./sectionList";
 
 export type SectionView =

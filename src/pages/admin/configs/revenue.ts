@@ -1,5 +1,5 @@
 import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
-import type { FieldOption } from "@/pages/admin/shared/csvExport";
+import type { FieldOption } from "@/pages/admin/types";
 
 // payments.status DB CHECK 값(pending|paid|failed|refunded|cancelled)과 화면
 // 라벨을 분리한다 — 저장은 영문, 표시는 한글. 한국어를 값으로 넣어 CHECK

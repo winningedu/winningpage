@@ -36,12 +36,7 @@ import {
   fetchMemberServices,
   fetchMembers,
   fetchTenantOptions,
-  type LinkedPerson,
-  type MessageLogRow,
   memberKeys,
-  type OrderRow,
-  type ProfileRow,
-  type ProgramAccessRow,
   patchMember,
   putMemberTenant,
   sendMemberMessage,
@@ -69,6 +64,23 @@ import { useUnsavedGuard } from "@/pages/admin/shared/useUnsavedGuard";
 import MoveStudentForm, {
   type MoveTarget,
 } from "@/pages/admin/tenants/MoveStudentForm";
+import type { MemberRow } from "../../../../shared/members/contract";
+import type {
+  MemberLinks,
+  MemberMessages,
+  MemberOrders,
+  MemberServices,
+} from "../../../../shared/members/detail";
+
+type MessageLogRow = MemberMessages["items"][number];
+
+type OrderRow = MemberOrders["items"][number];
+
+type ProgramAccessRow = MemberServices["items"][number];
+
+type LinkedPerson = MemberLinks["items"][number];
+
+type ProfileRow = MemberRow;
 
 // ---------------------------------------------------------------------------
 // 회원 관리(members) — 목록 + 고객 상세.

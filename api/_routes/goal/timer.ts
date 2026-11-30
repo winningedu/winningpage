@@ -41,11 +41,12 @@ import {
   touchTimerHeartbeat,
   upsertSubjectTarget,
 } from "../../_lib/goal/repo.js";
-import { type UserEnv, userFactory } from "../../_lib/hono/factory.js";
+import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+import type { UserEnv } from "../../_lib/types.js";
 
 // repo.ts 가 세부 세션 행 타입을 내보내지 않아 이 파일이 읽는 subject, started_at 만 둔다.
 type TimerSessionRow = { subject: string; started_at: string } | null;

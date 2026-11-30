@@ -7,10 +7,10 @@
 
 import type { Context, MiddlewareHandler } from "hono";
 import { routePath } from "hono/route";
+import type { AdminAuditAction } from "../../../shared/access-log/contract.js";
 import type { AdminMenuKey } from "../../../shared/admin-permission/menu.js";
 import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import {
-  type AdminAuditAction,
   isAuditableMethod,
   scheduleAdminAudit,
 } from "../accessLog/adminWrite.js";
@@ -22,8 +22,6 @@ import {
 import {
   type AdminLevel,
   assertSectionPermission,
-  type EffectivePermissionsRead,
-  type MenuCheck,
   readEffectivePermissions,
   SectionPermissionDeniedError,
   startMenuCheck,
@@ -177,8 +175,8 @@ export const admin = (options: AdminRouteOptions) =>
       const startedAt = performance.now();
       const steps: AdminAuthTimings & { permission?: number } = {};
       // 메뉴 권한 판정은 관리자 판정과 함께 시작하고, 결과는 관리자 판정을 통과한 뒤에만 본다.
-      let menu: MenuCheck | undefined;
-      let effective: EffectivePermissionsRead | undefined;
+      let menu: ReturnType<typeof startMenuCheck> | undefined;
+      let effective: ReturnType<typeof readEffectivePermissions> | undefined;
       const permission = options.permission;
       try {
         const resolved = await resolveAdmin(

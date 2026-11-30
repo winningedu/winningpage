@@ -1,5 +1,5 @@
-import type { FieldOption } from "@/pages/admin/shared/csvExport";
 import { MENTOR_APPLICATION_STATUS_OPTIONS } from "@/pages/admin/shared/formFields";
+import type { FieldOption } from "@/pages/admin/types";
 
 interface MemberColumn {
   key: string;

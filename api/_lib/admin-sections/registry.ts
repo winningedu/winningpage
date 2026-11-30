@@ -4,20 +4,10 @@
 // 메뉴 권한 키는 섹션 키 그대로다(별칭, 최고 관리자 전용 키는 adminPermission.ts 가 알아서 푼다).
 
 import type { Database } from "../../../src/types/database.types.js";
+import type { UploadField } from "../types.js";
 
 type Tables = Database["public"]["Tables"];
 type Views = Database["public"]["Views"];
-
-/** 섹션 폼이 파일을 올리는 필드 하나. 키는 엔진 필드 키다(registry.drift.test.ts 가 브라우저 config 와 맞춘다). */
-export interface UploadField {
-  kind: "image" | "file";
-  /** 저장 때 banners 버킷에서 옮겨 갈 폴더. */
-  folder: string;
-  /** 허용 확장자(점 없이 소문자). 파일 필드에만 쓴다. */
-  accept?: readonly string[];
-  /** 필드별 크기 한도(byte). 없으면 MAX_UPLOAD_BYTES. */
-  maxBytes?: number;
-}
 
 export interface SectionEntry {
   table: string;

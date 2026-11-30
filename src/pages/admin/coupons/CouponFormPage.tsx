@@ -41,7 +41,6 @@ import {
   UNSAVED_CONFIRM_TEXT,
 } from "./copy";
 import {
-  type CouponForm,
   emptyForm,
   FORM_KEYS,
   formToPayload,
@@ -52,6 +51,7 @@ import {
 } from "./form";
 import { NullableField } from "./NullableField";
 import { COUPONS_PATH } from "./paths";
+import type { CouponForm } from "./types";
 
 // 주소로 열리는 등록(new)과 수정(:id/edit) 화면. 수정은 새로고침해도 id 로 쿠폰을 다시 받는다.
 export default function CouponFormPage() {

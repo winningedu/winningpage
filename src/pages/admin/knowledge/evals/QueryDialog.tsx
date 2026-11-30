@@ -23,12 +23,11 @@ import {
 } from "./api";
 import {
   EMPTY_GOLDEN_DRAFT,
-  type ExpectedResource,
   type GoldenDraft,
-  type GoldenRowInput,
   type KnowledgeType,
   toGoldenRow,
 } from "./form";
+import type { ExpectedResource, GoldenRowInput } from "./types";
 
 function draftFrom(
   target: GoldenQuery | null,

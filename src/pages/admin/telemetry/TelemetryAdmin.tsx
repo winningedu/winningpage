@@ -18,7 +18,6 @@ import CitationsTab from "./CitationsTab";
 import FilterForm from "./FilterForm";
 import PricingTab from "./PricingTab";
 import {
-  type AiTelemetryTab,
   buildCallsSearch,
   buildCitationsSearch,
   buildSummarySearch,
@@ -28,6 +27,7 @@ import {
   withTab,
 } from "./query";
 import SummaryTab from "./SummaryTab";
+import type { AiTelemetryTab } from "./types";
 
 interface Props {
   config: { title: string; [key: string]: unknown };

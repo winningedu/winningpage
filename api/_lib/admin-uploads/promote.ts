@@ -3,7 +3,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mapBounded } from "../../../src/lib/concurrency/mapBounded.js";
-import type { SectionEntry } from "../admin-sections/registry.js";
+import type { getSection } from "../admin-sections/registry.js";
+
 import { RouteParamError } from "../handler.js";
 import {
   destinationPath,
@@ -14,6 +15,11 @@ import {
   uploadExpired,
   validateUpload,
 } from "./tmp.js";
+
+type SectionUploads = Pick<
+  NonNullable<ReturnType<typeof getSection>>,
+  "uploads"
+>;
 
 /** 저장하려는 임시 파일이 사라졌다(2시간 URL 만료나 24시간 정리). 라우트가 409 UPLOAD_EXPIRED 로 바꾼다. */
 export class UploadExpiredError extends Error {
@@ -65,7 +71,7 @@ function replaceUrls(value: unknown, urls: Map<string, string>): unknown {
  */
 export async function promoteTempUploads<T>(
   admin: SupabaseClient,
-  entry: Pick<SectionEntry, "uploads">,
+  entry: SectionUploads,
   payload: T,
 ): Promise<T> {
   const names = new Set<string>();
@@ -122,7 +128,7 @@ export async function promoteTempUploads<T>(
 /** 라우트용 묶음: 만료면 409 UPLOAD_EXPIRED 를 던지고, 아니면 바뀐 payload 를 돌려준다. 쓰기 쿼리 전에 불러 만료 때 DB 를 건드리지 않는다. */
 export async function promoteForSave<T>(
   admin: SupabaseClient,
-  entry: Pick<SectionEntry, "uploads">,
+  entry: SectionUploads,
   payload: T,
 ): Promise<T> {
   try {

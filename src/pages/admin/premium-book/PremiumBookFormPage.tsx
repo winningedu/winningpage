@@ -17,10 +17,10 @@ import { reportAdminError } from "@/pages/admin/shared/adminErrors";
 import { toastSuccess } from "@/pages/admin/shared/adminToast";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
-import { type PremiumBookPageRow, usePage, useSavePage } from "./api";
+import { usePage, useSavePage } from "./api";
 import { Heading } from "./Heading";
 import { PREMIUM_BOOK_PATH } from "./paths";
-import type { PremiumBookAdminConfig } from "./types";
+import type { PremiumBookAdminConfig, PremiumBookPageRow } from "./types";
 import { useLoadErrorToast } from "./useLoadErrorToast";
 
 interface PremiumBookPageFormValues {

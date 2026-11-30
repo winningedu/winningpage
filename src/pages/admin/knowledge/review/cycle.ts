@@ -1,8 +1,7 @@
 // 지식 DB 자료 관리 주기(last_reviewed_at)의 판단 순수 함수.
 
 import { formatValue } from "@/pages/admin/shared/csvExport";
-
-export type ReviewStaleMonths = (typeof REVIEW_STALE_MONTH_OPTIONS)[number];
+import type { ReviewStaleMonths } from "@/pages/admin/types";
 
 /** 미검토 기준 개월 수 선택지. */
 export const REVIEW_STALE_MONTH_OPTIONS = [3, 6, 12] as const;
