@@ -3,6 +3,7 @@
 
 import { consoleFactory } from "../../_lib/hono/factory.js";
 import { counselStatus } from "./counsel-status.js";
+import { dashboard } from "./dashboard.js";
 import { me } from "./me.js";
 import { studentsDetail } from "./students/detail.js";
 import { studentsEnrollment } from "./students/enrollment.js";
@@ -18,4 +19,5 @@ export const consoleApp = consoleFactory
   .route("/students/enrollment-history", studentsEnrollmentHistory)
   .route("/students/detail", studentsDetail)
   .route("/students/history", studentsHistory)
-  .route("/students/enrollment", studentsEnrollment);
+  .route("/students/enrollment", studentsEnrollment)
+  .route("/dashboard", dashboard);

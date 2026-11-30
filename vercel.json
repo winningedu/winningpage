@@ -38,7 +38,7 @@
       "destination": "/api/app"
     },
     {
-      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:counsel-status|me|students/detail|students/enrollment|students/enrollment-history|students/flag|students/history)/?)",
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:counsel-status|dashboard|me|students/detail|students/enrollment|students/enrollment-history|students/flag|students/history)/?)",
       "destination": "/api/app"
     },
     {

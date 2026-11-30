@@ -2,8 +2,9 @@
 // 담임은 담당 학급만, 학교 관리자와 본사 대행은 기관 전체를 집계한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { dashboardResponseSchema } from "../../../shared/console/dashboard.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -14,17 +15,23 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { withTimeZone } from "../../_lib/console/zoneTestKit.js";
-import handler from "./dashboard.js";
+import { app } from "../app.js";
 
+const route = { app, path: "/api/console/dashboard" };
 const get = (
   query: Record<string, string> = {},
   zone: string | null = "Asia/Seoul",
-) => callHandler(withTimeZone(handler, zone), undefined, "GET", query);
+) =>
+  callRoute(route, {
+    method: "GET",
+    query,
+    headers: zone === null ? {} : { "x-time-zone": zone },
+  });
 
 const CLASSES = [
   {
@@ -174,6 +181,7 @@ describe("GET /api/console/dashboard", () => {
         { key: "inquiry", count: 0 },
       ],
     });
+    expect(dashboardResponseSchema.safeParse(r.body).success).toBe(true);
   });
   test("weekly goal rate uses the 7 days ending yesterday (KST), not Monday to today", async () => {
     // 오늘 11-04 의 오늘 기록은 빼고, 10-28 ~ 11-03 만 센다.
@@ -206,9 +214,7 @@ describe("GET /api/console/dashboard", () => {
   test("without X-Time-Zone the answer is 400 TIME_ZONE_REQUIRED", async () => {
     const r = await get({}, null);
     expect(r.status).toBe(400);
-    expect((r.body as { error: { code: string } }).error.code).toBe(
-      "TIME_ZONE_REQUIRED",
-    );
+    expect(r.body).toMatchObject({ code: "TIME_ZONE_REQUIRED" });
   });
 
   test("a homeroom is counted over the classes assigned to them only", async () => {
@@ -233,6 +239,10 @@ describe("GET /api/console/dashboard", () => {
     const r = await get({ classId: "c-5" });
 
     expect(r.status).toBe(404);
+    expect(r.body).toMatchObject({
+      code: "NOT_FOUND",
+      detail: "대상을 찾을 수 없습니다.",
+    });
   });
 
   test("classId, grade and groupId narrow the scope", async () => {
@@ -363,5 +373,6 @@ describe("GET /api/console/dashboard", () => {
   test("an unknown grade is a 400", async () => {
     const r = await get({ grade: "고9" });
     expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
   });
 });
