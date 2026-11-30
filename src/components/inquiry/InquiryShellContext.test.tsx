@@ -104,7 +104,10 @@ describe("InquiryShellProvider", () => {
     });
     const { result } = renderHook(() => useInquiryShell(), { wrapper });
     await waitFor(() => expect(result.current.session?.id).toBe("s1"));
-    expect(postSessionMock).toHaveBeenCalledWith({ action: "resume" });
+    expect(postSessionMock).toHaveBeenCalledWith(
+      { action: "resume" },
+      expect.any(AbortSignal),
+    );
     expect(result.current.quota).toEqual(QUOTA);
     expect(result.current.assets).toHaveLength(1);
     expect(result.current.isBootstrapLoading).toBe(false);
