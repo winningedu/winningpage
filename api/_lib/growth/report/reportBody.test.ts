@@ -10,6 +10,7 @@ import {
   interpretTerminate,
   isCharged,
   needsReverse,
+  REPEATED_FAILURE_ERROR,
   REPORT_MODEL_TEMPERATURE,
   shouldTerminate,
   stepResponse,
@@ -113,6 +114,17 @@ describe("failureErrorOf", () => {
     ["fatal", 500, "STEP_FATAL"],
   ] as const)("%s", (failure, status, code) => {
     expect(failureErrorOf(failure)).toMatchObject({ status, code });
+  });
+});
+
+describe("REPEATED_FAILURE_ERROR", () => {
+  it("같은 검증 실패 반복 종결은 전용 코드와 내부 검증 문구 없는 안내를 쓴다", () => {
+    expect(REPEATED_FAILURE_ERROR).toMatchObject({
+      status: 422,
+      code: "STEP_REPEATED_FAILURE",
+    });
+    expect(REPEATED_FAILURE_ERROR.message).toContain("이용권은 복구됐어요");
+    expect(REPEATED_FAILURE_ERROR.message).not.toContain("근거 id");
   });
 });
 

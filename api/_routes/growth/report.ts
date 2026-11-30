@@ -40,7 +40,8 @@
 // terminal: true 로 회차가 종결된다.
 // 창을 닫아도 크론(api/cron/growth-resume, 2분 간격)이 멈춘 회차의 다음 단계를 이어간다(No.79).
 //
-// 종결 규칙: fatal 이거나 그 단계 시도가 상한에 닿으면 회차를 archived 로 닫고
+// 종결 규칙: fatal 이거나, 그 단계 시도가 상한에 닿거나, 같은 검증 실패가 연달아 나오면(422 STEP_REPEATED_FAILURE)
+// 회차를 archived 로 닫고
 // step_state.terminal 을 남기며, 차감한 이력이 있고 되돌리지 않았다면 되돌린다
 // (종결 RPC 가 잠금 안에서 판단한다).
 // 완료(completed) 회차는 되돌리지 않는다(reverse_growth_credit 이 거절).
@@ -57,6 +58,7 @@ import {
 import {
   claimErrorOf,
   failureErrorOf,
+  REPEATED_FAILURE_ERROR,
   stepResponse,
   validateReportBody,
 } from "../../_lib/growth/report/reportBody.js";
@@ -146,6 +148,14 @@ function respond(
       );
       return;
     case "failure": {
+      if (outcome.repeated) {
+        const e = REPEATED_FAILURE_ERROR;
+        fail(res, e.status, e.code, e.message, {
+          terminal: true,
+          progress: progress(outcome.state),
+        });
+        return;
+      }
       const e = failureErrorOf(outcome.failure);
       if (outcome.terminal) {
         fail(res, e.status, e.code, e.message, {
