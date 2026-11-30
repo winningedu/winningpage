@@ -122,6 +122,9 @@ function listBody(items: unknown[], extra: Record<string, unknown> = {}) {
     pageSize: 50,
     pageCount: 1,
     orgType: "학교",
+    specialExecRatePct: 40,
+    specialInactiveDays: 7,
+    specialFeedbackWaitDays: 14,
     items,
     ...extra,
   };
@@ -282,7 +285,9 @@ describe("W6 학생 관리 상태", () => {
     stubPage();
     const respond = globalThis.fetch;
     vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
-      String(input).includes("/api/console/students")
+      (input instanceof Request ? input.url : String(input)).includes(
+        "/api/console/students",
+      )
         ? new Promise<Response>(() => {})
         : respond(input, init),
     );

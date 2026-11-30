@@ -12,6 +12,7 @@ import { studentsEnrollment } from "./students/enrollment.js";
 import { studentsEnrollmentHistory } from "./students/enrollment-history.js";
 import { studentsFlag } from "./students/flag.js";
 import { studentsHistory } from "./students/history.js";
+import { students } from "./students.js";
 
 export const consoleApp = consoleFactory
   .createApp()
@@ -24,4 +25,5 @@ export const consoleApp = consoleFactory
   .route("/students/enrollment", studentsEnrollment)
   .route("/dashboard", dashboard)
   .route("/service-status", serviceStatus)
-  .route("/admission-coaching", admissionCoaching);
+  .route("/admission-coaching", admissionCoaching)
+  .route("/students", students);

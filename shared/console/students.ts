@@ -4,6 +4,7 @@
 import { z } from "zod";
 
 export type ServiceKey = z.output<typeof serviceKeySchema>;
+export type SpecialReason = z.output<typeof specialReasonSchema>;
 export type StudentRow = z.output<typeof studentRowSchema>;
 export type StudentListResponse = z.output<typeof studentListResponseSchema>;
 

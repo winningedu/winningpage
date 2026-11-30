@@ -2,7 +2,11 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
-  callHandler,
+  serviceKeySchema,
+  studentListResponseSchema,
+} from "../../../shared/console/students.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import {
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -20,13 +24,20 @@ vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
 
 import { ymdIn } from "../../../src/lib/time/day.js";
 import { weekWindows } from "../../_lib/console/goalRate.js";
-import { withTimeZone } from "../../_lib/console/zoneTestKit.js";
-import handler from "./students.js";
+import { SERVICE_KEYS } from "../../_lib/console/serviceUsage.js";
+import { app } from "../app.js";
+
+const route = { app, path: "/api/console/students" };
 
 const get = (
   query: Record<string, string> = {},
   zone: string | null = "Asia/Seoul",
-) => callHandler(withTimeZone(handler, zone), undefined, "GET", query);
+) =>
+  callRoute(route, {
+    method: "GET",
+    query,
+    headers: zone === null ? {} : { "x-time-zone": zone },
+  });
 
 const row = (over: Record<string, unknown>) => ({
   tenant_id: "tenant-1",
@@ -165,6 +176,7 @@ describe("GET /api/console/students", () => {
     const r = await get();
 
     expect(r.status).toBe(200);
+    expect(studentListResponseSchema.safeParse(r.body).success).toBe(true);
     expect(ids(r)).toEqual(["s3", "s2", "s1", "s4"]);
     expect(items(r).map((i) => i.displayName)).toEqual([
       "박*준",
@@ -300,7 +312,13 @@ describe("GET /api/console/students", () => {
   });
 
   test("an unknown tab is a 400", async () => {
-    expect((await get({ tab: "nope" })).status).toBe(400);
+    const r = await get({ tab: "nope" });
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
+  });
+
+  test("the service key schema lists the server's service keys in order", () => {
+    expect(serviceKeySchema.options).toEqual([...SERVICE_KEYS]);
   });
 
   test("a homeroom asking for another teacher's class gets 404", async () => {
@@ -309,7 +327,12 @@ describe("GET /api/console/students", () => {
       class_ids: ["c-A"],
     });
 
-    expect((await get({ classId: "c-G" })).status).toBe(404);
+    const r = await get({ classId: "c-G" });
+    expect(r.status).toBe(404);
+    expect(r.body).toMatchObject({
+      code: "NOT_FOUND",
+      detail: "대상을 찾을 수 없습니다.",
+    });
   });
 
   test("pageSize and page slice the list", async () => {
@@ -365,6 +388,7 @@ describe("GET /api/console/students", () => {
     test("sit in the list by grade, class and number with the masked name and no actions, hidden once the student joined, and count in scopeTotal", async () => {
       const r = await get();
 
+      expect(studentListResponseSchema.safeParse(r.body).success).toBe(true);
       expect(ids(r)).toEqual(["p3", "s3", "s2", "p1", "s1", "s4"]);
       expect(pendingItems(r).map((i) => i.displayName)).toEqual([
         "최*도",
@@ -412,7 +436,9 @@ describe("GET /api/console/students", () => {
   });
 
   test("a malformed page is a 400", async () => {
-    expect((await get({ page: "x" })).status).toBe(400);
+    const r = await get({ page: "x" });
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
   });
 
   test("urgency comes from the lowest of the 12 area scores in the latest stored report (under 45 very high, 60 high, 70 mid, else low)", async () => {
@@ -1019,9 +1045,7 @@ describe("GET /api/console/students special students", () => {
       const r = await get({}, null);
 
       expect(r.status).toBe(400);
-      expect((r.body as { error: { code: string } }).error.code).toBe(
-        "TIME_ZONE_REQUIRED",
-      );
+      expect(r.body).toMatchObject({ code: "TIME_ZONE_REQUIRED" });
     });
 
     test("the tenant's inactive days replace the default 7", async () => {
