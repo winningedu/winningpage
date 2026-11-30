@@ -46,7 +46,7 @@
       "destination": "/api/app"
     },
     {
-      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))(?:auth/(?:login|teacher-reset-password)|change-phone|check-service-access|delete-account|find-account-by-phone|lookup-child|nice-identity-callback|nice-identity-result|nice-identity-start|reset-password-by-phone|send-phone-code|session-check|verify-phone-code)/?)",
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))(?:auth/(?:login|teacher-reset-password)|signup/(?:complete-profile|email-state|profile-status|school-student|tenant-lookup)|change-phone|check-service-access|delete-account|find-account-by-phone|lookup-child|nice-identity-callback|nice-identity-result|nice-identity-start|reset-password-by-phone|send-phone-code|session-check|signup-welcome|verify-phone-code)/?)",
       "destination": "/api/app"
     },
     {

@@ -13,6 +13,7 @@ import { niceIdentityStart } from "./nice-identity-start.js";
 import { resetPasswordByPhone } from "./reset-password-by-phone.js";
 import { sendPhoneCode } from "./send-phone-code.js";
 import { sessionCheck } from "./session-check.js";
+import { signupWelcome } from "./signup-welcome.js";
 import { verifyPhoneCode } from "./verify-phone-code.js";
 
 export const account = publicFactory
@@ -28,4 +29,5 @@ export const account = publicFactory
   .route("/reset-password-by-phone", resetPasswordByPhone)
   .route("/send-phone-code", sendPhoneCode)
   .route("/session-check", sessionCheck)
+  .route("/signup-welcome", signupWelcome)
   .route("/verify-phone-code", verifyPhoneCode);
