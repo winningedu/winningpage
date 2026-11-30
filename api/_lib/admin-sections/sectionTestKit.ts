@@ -3,7 +3,8 @@
 // 인증과 권한(rpc)은 그 가짜를 쓰고 섹션 테이블만 여기서 실제 행에 필터를 적용해 흉내 낸다.
 // 호출 기록(calls)으로 "어떤 쿼리를 걸었는지"도 단언할 수 있다.
 
-import { createFakeAdmin, type KitState } from "../console/consoleTestKit.js";
+import { createFakeAdmin } from "../console/consoleTestKit.js";
+import type { KitState } from "../console/types.js";
 
 type Row = Record<string, unknown>;
 type Op = "select" | "insert" | "update" | "delete";

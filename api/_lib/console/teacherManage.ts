@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { TEACHER_ERROR } from "../../../shared/console/contract.js";
 import { ProblemError } from "../hono/problem.js";
 import type { AlimtalkSendOutcome } from "../messaging/alimtalkSend.js";
-import { type ConsoleAuditCtx, writeConsoleAuditLog } from "./audit.js";
+import { writeConsoleAuditLog } from "./audit.js";
 import {
   generateTempPassword,
   hashTempPassword,
@@ -15,6 +15,7 @@ import {
   TEACHERS_RESOURCE_KEY,
   teacherDbProblem,
 } from "./teacherAccounts.js";
+import type { ConsoleAuditCtx } from "./types.js";
 
 export type ReissueResult =
   | {

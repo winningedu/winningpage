@@ -17,13 +17,14 @@ import {
 } from "./coaching.js";
 import type { CoachingData } from "./coachingData.js";
 import { URGENCY_LABEL } from "./diagnosisStatus.js";
-import type { GoalDay, GoalWeek } from "./goalRate.js";
 import type {
   AreaCode,
   AreaScores,
   CoachingMetrics,
   DiagnosisOverview,
   DiagnosisViewArea,
+  GoalDay,
+  GoalWeek,
 } from "./types.js";
 
 export interface GoalFacts {

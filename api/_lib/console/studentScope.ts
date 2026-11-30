@@ -4,7 +4,6 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Tables } from "../../../src/types/database.types.js";
-import type { ConsoleActor } from "./actor.js";
 import {
   compareClassName,
   gradeRank,
@@ -14,6 +13,7 @@ import {
 } from "./directory.js";
 import { gradeFilterMatches } from "./enrollmentInput.js";
 import { assertInScope, outOfScope, scopeQuery } from "./scope.js";
+import type { ConsoleActor } from "./types.js";
 
 export interface ScopedStudent {
   studentId: string;

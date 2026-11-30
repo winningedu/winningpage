@@ -7,9 +7,9 @@ import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
-  type KitState,
   schoolAdminActor,
 } from "../../../_lib/console/consoleTestKit.js";
+import type { KitState } from "../../../_lib/console/types.js";
 
 function deferred() {
   let release: () => void = () => {};

@@ -4,7 +4,11 @@
 // 500 을 내고, 남기지 못한 변경은 성공으로 끝나지 않는다. 임시 비밀번호는 meta 에 넣지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { ConsoleActor, ConsoleActorKind } from "./actor.js";
+import type {
+  ConsoleActor,
+  ConsoleActorKind,
+  ConsoleAuditCtx,
+} from "./types.js";
 
 export type ConsoleAuditAction =
   | "view"
@@ -28,13 +32,6 @@ export interface ConsoleAuditEntry {
   rowCount?: number | undefined;
   reason?: string | undefined;
   meta?: Record<string, unknown> | undefined;
-}
-
-export interface ConsoleAuditCtx {
-  supabaseAdmin: SupabaseClient;
-  userId?: string | undefined;
-  user?: { email?: string | null | undefined } | undefined;
-  console: ConsoleActor;
 }
 
 const ACTOR_KIND: Record<ConsoleActorKind, string> = {

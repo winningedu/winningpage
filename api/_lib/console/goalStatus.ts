@@ -5,14 +5,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDaysYmd, ymdIn } from "../../../src/lib/time/day.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { readAll } from "./directory.js";
-import {
-  buildGoalDays,
-  type GoalRecord,
-  type GoalSchedule,
-  summarizeGoalWeek,
-  weekWindows,
-} from "./goalRate.js";
+import { buildGoalDays, summarizeGoalWeek, weekWindows } from "./goalRate.js";
 import { loadStudentZones } from "./studentZone.js";
+import type { GoalRecord, GoalSchedule } from "./types.js";
 
 export interface Target {
   university: string;

@@ -15,7 +15,7 @@ import type {
 } from "../../../shared/console/teachers/import-preview.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import type { Tables } from "../../../src/types/database.types.js";
-import { type ConsoleAuditCtx, writeConsoleAuditLog } from "./audit.js";
+import { writeConsoleAuditLog } from "./audit.js";
 import { normalizeClassName } from "./className.js";
 import {
   type RegisterInput,
@@ -23,6 +23,7 @@ import {
   registerTeacherWithAccount,
   TEACHERS_RESOURCE_KEY,
 } from "./teacherAccounts.js";
+import type { ConsoleAuditCtx } from "./types.js";
 
 type ImportRowInput = z.output<typeof importRowSchema>;
 type ImportRequest = z.output<typeof importRequestSchema>;

@@ -5,10 +5,10 @@ import { loadCoachingData } from "./coachingData.js";
 import {
   createFakeAdmin,
   createKitState,
-  type KitState,
   matchRows,
 } from "./consoleTestKit.js";
 import { v3Payload } from "./diagnosisV3TestKit.js";
+import type { KitState } from "./types.js";
 
 let kit: KitState;
 

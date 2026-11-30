@@ -1,21 +1,18 @@
 // 콘솔 읽기 목록 공용 도우미. 범위 안의 행을 끝까지 읽은 뒤 서버에서 이름을 가리고 나눈다.
 // Supabase(max_rows 1000)는 한 번에 1000행까지만 주므로 range 로 이어 읽는다.
 
-export const PAGE_SIZE_DEFAULT = 50;
-export const PAGE_SIZE_MAX = 50;
-const FETCH_CHUNK = 1000;
+import type { PageQuery } from "../../../shared/console/students.js";
 
-export interface PageQuery {
-  page: number;
-  pageSize: number;
-}
-
-export interface Paged<T> {
+interface Paged<T> {
   total: number;
   page: number;
   pageCount: number;
   items: T[];
 }
+
+export const PAGE_SIZE_DEFAULT = 50;
+export const PAGE_SIZE_MAX = 50;
+const FETCH_CHUNK = 1000;
 
 function positiveInt(raw: string | string[] | undefined): number | null {
   const value = Array.isArray(raw) ? raw[0] : raw;

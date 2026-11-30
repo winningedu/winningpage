@@ -19,11 +19,9 @@ import {
   loadProfileNames,
 } from "../../_lib/console/directory.js";
 import { displayNameFor } from "../../_lib/console/maskName.js";
-import {
-  loadServiceUsage,
-  type ServiceKey,
-} from "../../_lib/console/serviceUsage.js";
+import { loadServiceUsage } from "../../_lib/console/serviceUsage.js";
 import { requireScopedEnrollment } from "../../_lib/console/studentScope.js";
+import type { ServiceKey } from "../../_lib/console/types.js";
 import { consoleAuth } from "../../_lib/hono/console.js";
 import { consoleFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

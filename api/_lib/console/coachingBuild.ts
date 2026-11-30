@@ -15,7 +15,7 @@ import {
 } from "./coaching.js";
 import { loadCoachingData } from "./coachingData.js";
 import { buildCoachingText } from "./coachingText.js";
-import type { ServiceKey } from "./serviceUsage.js";
+import type { ServiceKey } from "./types.js";
 
 export async function buildCoaching(
   admin: SupabaseClient,

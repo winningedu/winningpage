@@ -22,9 +22,9 @@ import {
 import {
   loadServiceUsage,
   SERVICE_KEYS,
-  type ServiceKey,
 } from "../../../_lib/console/serviceUsage.js";
 import { requireScopedEnrollment } from "../../../_lib/console/studentScope.js";
+import type { ServiceKey } from "../../../_lib/console/types.js";
 import { consoleAuth } from "../../../_lib/hono/console.js";
 import { consoleFactory } from "../../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../../_lib/hono/problem.js";

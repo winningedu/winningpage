@@ -4,8 +4,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { summarizeReport } from "./diagnosisStatus.js";
-import { type ReadQuery, readAll } from "./directory.js";
-import type { ServiceKey } from "./serviceUsage.js";
+import { type ReadBuilder, readAll } from "./directory.js";
+import type { ServiceKey } from "./types.js";
 
 export type ServiceSummaries = Record<ServiceKey, string | null>;
 
@@ -62,7 +62,7 @@ export async function loadServiceSummaries(
   admin: SupabaseClient,
   studentId: string,
 ): Promise<ServiceSummaries> {
-  const mine = <R>(q: ReadQuery<R>) => q.eq("profile_id", studentId);
+  const mine = <R>(q: ReadBuilder<R>) => q.eq("profile_id", studentId);
   const [reports, goal, growth, performance, selfeval, inquiry] =
     await Promise.all([
       readAll<{ diagnosed_at: string; payload: unknown }>(

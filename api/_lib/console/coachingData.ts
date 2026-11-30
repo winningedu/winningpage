@@ -12,16 +12,8 @@ import { mockChangeScore, naesinChangeScore } from "./coaching.js";
 import { reportAreas, v3ScoresOf } from "./diagnosisStatus.js";
 import { diagnosisViewOf } from "./diagnosisView.js";
 import { readAll } from "./directory.js";
-import {
-  buildGoalDays,
-  type GoalDay,
-  type GoalRecord,
-  type GoalSchedule,
-  summarizeGoalWeek,
-  weekWindows,
-} from "./goalRate.js";
+import { buildGoalDays, summarizeGoalWeek, weekWindows } from "./goalRate.js";
 import { type Target, target } from "./goalStatus.js";
-import type { ServiceKey } from "./serviceUsage.js";
 import {
   INQUIRY_STEPS,
   SELFEVAL_STEPS,
@@ -32,9 +24,13 @@ import type {
   CoachingMetrics,
   DiagnosisAreas,
   DiagnosisTrend,
+  GoalDay,
+  GoalRecord,
+  GoalSchedule,
   GradeCurve,
   GrowthAxisKey,
   GrowthAxisState,
+  ServiceKey,
   TopicFit,
 } from "./types.js";
 

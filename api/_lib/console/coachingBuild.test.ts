@@ -5,9 +5,9 @@ import type { TextFacts } from "./coachingText.js";
 import {
   createFakeAdmin,
   createKitState,
-  type KitState,
   matchRows,
 } from "./consoleTestKit.js";
+import type { KitState } from "./types.js";
 
 const seen = vi.hoisted(() => ({ facts: null as unknown as TextFacts }));
 

@@ -3,15 +3,20 @@
 
 import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import { ProblemError } from "../hono/problem.js";
-import type { ConsoleActor } from "./actor.js";
+import type { ConsoleActor } from "./types.js";
 
-interface ScopableQuery<Q> {
+export interface ScopeTarget {
+  tenantId: string | null;
+  classId?: string | null;
+}
+
+interface ScopableBuilder<Q> {
   eq(column: string, value: string): Q;
   in(column: string, values: string[]): Q;
 }
 
 /** 기관으로 거르고, 담임이면 담당 학급으로 한 번 더 거른다. */
-export function scopeQuery<Q extends ScopableQuery<Q>>(
+export function scopeQuery<Q extends ScopableBuilder<Q>>(
   query: Q,
   actor: ConsoleActor,
   options: { classColumn: string },
@@ -20,11 +25,6 @@ export function scopeQuery<Q extends ScopableQuery<Q>>(
   return actor.kind === "homeroom"
     ? tenantScoped.in(options.classColumn, actor.classIds)
     : tenantScoped;
-}
-
-export interface ScopeTarget {
-  tenantId: string | null;
-  classId?: string | null;
 }
 
 export function isInScope(actor: ConsoleActor, target: ScopeTarget): boolean {

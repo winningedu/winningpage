@@ -6,17 +6,17 @@ import {
   urgencyOfLowest,
   urgencyOfV3,
 } from "./diagnosisStatus.js";
-import type { GoalWeek } from "./goalRate.js";
-import type { ServiceKey } from "./serviceUsage.js";
 import type {
   AreaCode,
   AreaScores,
   CoachingMetrics,
   DiagnosisAreas,
   DiagnosisTrend,
+  GoalWeek,
   GradeCurve,
   GrowthAxisKey,
   GrowthAxisState,
+  ServiceKey,
   TopicFit,
 } from "./types.js";
 

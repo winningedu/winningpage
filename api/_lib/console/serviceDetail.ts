@@ -5,8 +5,7 @@ import type { ServiceDetail } from "../../../shared/console/coaching/service.js"
 import { AXIS_NAMES } from "../growth/axes.js";
 import type { buildCoaching } from "./coachingBuild.js";
 import { diagnosisDetail } from "./diagnosisDetail.js";
-import type { GoalDay } from "./goalRate.js";
-import type { ServiceKey } from "./serviceUsage.js";
+import type { GoalDay, ServiceKey } from "./types.js";
 
 type Built = Awaited<ReturnType<typeof buildCoaching>>;
 

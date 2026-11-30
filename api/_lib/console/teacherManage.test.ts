@@ -1,13 +1,9 @@
 // 임시 비밀번호 재발송 규칙(결정 16, 사 #148) 검증. 발송 기록을 보는지는 sendLogWired 로 가른다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { ConsoleActor } from "./actor.js";
-import {
-  createFakeAdmin,
-  createKitState,
-  type KitState,
-} from "./consoleTestKit.js";
+import { createFakeAdmin, createKitState } from "./consoleTestKit.js";
 import { reissueTeacherAccount } from "./teacherManage.js";
+import type { ConsoleActor, KitState } from "./types.js";
 
 const kit = { state: null as unknown as KitState };
 

@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createFakeAdmin,
   createKitState,
-  type KitState,
 } from "../../_lib/console/consoleTestKit.js";
+import type { KitState } from "../../_lib/console/types.js";
 import { callHandler } from "../../_lib/tenantRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));

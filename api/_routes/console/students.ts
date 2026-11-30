@@ -34,14 +34,12 @@ import { loadPerformanceStatus } from "../../_lib/console/performanceStatus.js";
 import { hiddenPendingIds } from "../../_lib/console/rosterPending.js";
 import { assertInScope, scopeQuery } from "../../_lib/console/scope.js";
 import { serviceFlags } from "../../_lib/console/serviceSummary.js";
-import {
-  loadServiceUsage,
-  type ServiceKey,
-} from "../../_lib/console/serviceUsage.js";
+import { loadServiceUsage } from "../../_lib/console/serviceUsage.js";
 import {
   resolveThresholds,
   specialReasonsOf,
 } from "../../_lib/console/special.js";
+import type { ServiceKey } from "../../_lib/console/types.js";
 import { consoleAuth } from "../../_lib/hono/console.js";
 import { consoleFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

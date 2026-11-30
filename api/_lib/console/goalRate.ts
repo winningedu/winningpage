@@ -5,37 +5,9 @@
 
 import { VIRTUAL_DAY_NAMES } from "../../../src/lib/goal/calc/index.js";
 import { addDaysYmd } from "../../../src/lib/time/day.js";
+import type { GoalDay, GoalRecord, GoalSchedule, GoalWeek } from "./types.js";
 
-export type Weekday = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
-
-/** 하루 기록. 목표가 없는 날은 ideal 0. 시간 단위는 시간(소수 가능). */
-export interface GoalDay {
-  date: string;
-  weekday: Weekday;
-  ideal: number;
-  min: number;
-  actual: number;
-}
-
-export interface GoalWeek {
-  setDays: number;
-  metDays: number;
-  /** 목표 설정일이 없으면 null. */
-  achievementPct: number | null;
-}
-
-export interface GoalRecord {
-  record_date: string;
-  study_hours: number;
-  target_ideal_hours: number;
-  target_min_hours: number;
-}
-
-/** goal_students.study_schedule 의 요일별 목표(monday ~ sunday). */
-export type GoalSchedule = Record<
-  string,
-  { ideal?: unknown; min?: unknown } | undefined
->;
+type Weekday = GoalDay["weekday"];
 
 export const GOAL_RATE_LOW_BELOW = 40;
 export const GOAL_RATE_HIGH_FROM = 70;

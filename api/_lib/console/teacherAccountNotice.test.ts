@@ -7,18 +7,14 @@ vi.mock("../messaging/alimtalkSend.js", () => ({
   sendAndLog: mocks.sendAndLog,
 }));
 
-import type { ConsoleActor } from "./actor.js";
-import {
-  createFakeAdmin,
-  createKitState,
-  type KitState,
-} from "./consoleTestKit.js";
+import { createFakeAdmin, createKitState } from "./consoleTestKit.js";
 import {
   issueAccountForExistingTeacher,
   registerResponseBody,
   registerTeacherWithAccount,
 } from "./teacherAccounts.js";
 import { reissueTeacherAccount } from "./teacherManage.js";
+import type { ConsoleActor, KitState } from "./types.js";
 
 const kit = { state: null as unknown as KitState };
 

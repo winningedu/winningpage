@@ -30,8 +30,8 @@ import {
 } from "./coachingText.js";
 import { v3Scores } from "./diagnosisV3TestKit.js";
 import { diagnosisViewOf } from "./diagnosisView.js";
-import { type GoalDay, summarizeGoalWeek } from "./goalRate.js";
-import type { AreaScores, CoachingMetrics } from "./types.js";
+import { summarizeGoalWeek } from "./goalRate.js";
+import type { AreaScores, CoachingMetrics, GoalDay } from "./types.js";
 
 const day = (
   date: string,

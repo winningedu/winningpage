@@ -7,7 +7,6 @@ import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
-  type KitState,
   matchRows,
   schoolAdminActor,
 } from "../../_lib/console/consoleTestKit.js";
@@ -15,6 +14,7 @@ import {
   gateReads,
   type ReadGate,
 } from "../../_lib/console/readGateTestKit.js";
+import type { KitState } from "../../_lib/console/types.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

@@ -5,8 +5,8 @@ import { loadDiagnosisStatus } from "./diagnosisStatus.js";
 import { loadGoalStatus } from "./goalStatus.js";
 import { loadGrowthStatus } from "./growthStatus.js";
 import { loadPerformanceStatus } from "./performanceStatus.js";
-import type { ServiceKey } from "./serviceUsage.js";
 import { loadInquiryStatus, loadSelfevalStatus } from "./sessionStatus.js";
+import type { ServiceKey } from "./types.js";
 
 type Detail = Record<string, unknown>;
 

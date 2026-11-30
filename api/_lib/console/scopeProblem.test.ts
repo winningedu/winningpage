@@ -2,10 +2,10 @@
 
 import { describe, expect, test } from "vitest";
 import { ProblemError } from "../hono/problem.js";
-import type { ConsoleActor } from "./actor.js";
 import { assertInScope } from "./scope.js";
 import { RpcError } from "./teacherAccounts.js";
 import { AuthSyncError, teacherProblem } from "./teacherManage.js";
+import type { ConsoleActor } from "./types.js";
 
 const homeroom: ConsoleActor = {
   kind: "homeroom",

@@ -10,8 +10,9 @@ import {
   type AlimtalkSendOutcome,
   sendAndLog,
 } from "../messaging/alimtalkSend.js";
-import { type ConsoleAuditCtx, writeConsoleAuditLog } from "./audit.js";
+import { writeConsoleAuditLog } from "./audit.js";
 import { loadTenant } from "./directory.js";
+import type { ConsoleAuditCtx } from "./types.js";
 
 interface ScryptOptions {
   N: number;

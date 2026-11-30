@@ -4,10 +4,10 @@ import { beforeEach, describe, expect, test } from "vitest";
 import {
   createFakeAdmin,
   createKitState,
-  type KitState,
   matchRows,
 } from "./consoleTestKit.js";
 import { loadGoalStatus } from "./goalStatus.js";
+import type { KitState } from "./types.js";
 
 // 서울은 11-11 05:00, 로스앤젤레스는 11-10 12:00 이다.
 const NOW = new Date("2026-11-10T20:00:00Z");

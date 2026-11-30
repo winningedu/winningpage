@@ -3,6 +3,7 @@
 
 import { z } from "zod";
 
+export type PageQuery = z.output<typeof pageQuerySchema>;
 export type ServiceKey = z.output<typeof serviceKeySchema>;
 export type SpecialReason = z.output<typeof specialReasonSchema>;
 export type StudentRow = z.output<typeof studentRowSchema>;

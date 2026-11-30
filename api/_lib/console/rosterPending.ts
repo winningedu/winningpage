@@ -4,9 +4,9 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Tables } from "../../../src/types/database.types.js";
-import type { ConsoleActor } from "./actor.js";
 import { readAll } from "./directory.js";
 import { scopeQuery } from "./scope.js";
+import type { ConsoleActor } from "./types.js";
 
 type PendingStudent = Pick<
   Tables<"roster_pending_students">,

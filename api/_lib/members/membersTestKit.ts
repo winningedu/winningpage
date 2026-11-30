@@ -6,7 +6,7 @@ import {
   type SectionDb,
   seedAdmin,
 } from "../admin-sections/sectionTestKit.js";
-import type { KitState } from "../console/consoleTestKit.js";
+import type { KitState } from "../console/types.js";
 
 type Row = Record<string, unknown>;
 
