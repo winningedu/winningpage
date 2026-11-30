@@ -3,9 +3,9 @@ import { Button } from "@/components/ui/button";
 import { siteWording } from "@/config/wording";
 import { useSession } from "@/context/SessionContext";
 import { useToast } from "@/context/ToastContext";
+import { saveStudentProfile } from "@/lib/student-profile/api";
 import { CARD, CARD_HINT, CARD_TITLE } from "./cardStyles";
 import ProfileForm from "./ProfileForm";
-import { saveStudentProfile } from "./profileApi";
 import {
   needsProfileForm,
   type ProfileSavePayload,
@@ -63,7 +63,7 @@ export default function ProfileCard({
   async function save(payload: ProfileSavePayload) {
     if (!userId) return;
     setSaving(true);
-    const result = await saveStudentProfile(userId, payload);
+    const result = await saveStudentProfile(payload);
     setSaving(false);
     if (!result.ok) {
       toast.error("학생 정보를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");

@@ -17,7 +17,6 @@ import {
   clearHandoff,
   readHandoffItemId,
 } from "@/components/selfeval/basics/handoff";
-import { saveBasicsProfile } from "@/components/selfeval/basics/profileApi";
 import {
   useSelfevalScreenStep,
   useSelfevalShell,
@@ -43,6 +42,7 @@ import type {
   EntryResponse,
   SessionView,
 } from "@/lib/selfeval/types";
+import { saveStudentProfile } from "@/lib/student-profile/api";
 import { tenantBlockMessage } from "@/lib/tenantBlock";
 
 type Entry = EntryResponse["entry"];
@@ -217,7 +217,7 @@ function BasicsBody({
     setSubmitting(true);
     // 학생 공용 프로필을 먼저 올린다. 다음 진입 때 이 값이 초기값이 된다. 실패해도 작성은 계속한다.
     if (userId) {
-      const saved = await saveBasicsProfile(userId, buildProfilePayload(form));
+      const saved = await saveStudentProfile(buildProfilePayload(form));
       if (!saved.ok) {
         toast.error(
           "학생 정보를 저장하지 못했어요. 자기평가서는 계속 만들 수 있어요.",

@@ -17,16 +17,12 @@ vi.mock("@/lib/inquiry/api", () => ({
   fetchSessionDetail: vi.fn(),
 }));
 
-vi.mock("@/lib/supabase", () => ({
-  supabase: {
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({ data: { name: "QA학생" }, error: null }),
-        }),
-      }),
-    }),
-  },
+vi.mock("@/lib/student-profile/api", () => ({
+  studentNameQuery: (userId: string | null) => ({
+    queryKey: ["student-profile", "name", userId],
+    queryFn: async () => "QA학생",
+    enabled: !!userId,
+  }),
 }));
 
 vi.mock("@/context/SessionContext", () => ({
@@ -121,7 +117,7 @@ describe("InquiryShellProvider", () => {
     await waitFor(() => expect(result.current.gradeLabel).toBe("고3"));
   });
 
-  test("이름은 profiles 에서 읽는다", async () => {
+  test("이름은 학생 프로필 API 에서 읽는다", async () => {
     postSessionMock.mockResolvedValue({ kind: "ok", data: response() });
     const { result } = renderHook(() => useInquiryShell(), { wrapper });
     await waitFor(() => expect(result.current.studentName).toBe("QA학생"));

@@ -9,7 +9,6 @@ import {
   useState,
 } from "react";
 import { useSession } from "@/context/SessionContext";
-import { inquiryProfileNameQuery } from "@/lib/inquiry/profile";
 import {
   InquiryApiError,
   inquiryQueryKeys,
@@ -24,6 +23,7 @@ import type {
   SessionView,
   TopicView,
 } from "@/lib/inquiry/types";
+import { studentNameQuery } from "@/lib/student-profile/api";
 import type { InquiryScreenStep } from "./deriveInquirySteps";
 
 // 심화탐구 셸 전역 상태(계약: 부록 C). 정보 입력 화면과 사이드바가 같은 부트스트랩을 읽도록
@@ -71,9 +71,7 @@ export function InquiryShellProvider({ children }: { children: ReactNode }) {
 
   const query = useQuery(inquirySessionQuery(userId));
   const { refetch } = query;
-  const { data: studentName = null } = useQuery(
-    inquiryProfileNameQuery(userId),
-  );
+  const { data: studentName = null } = useQuery(studentNameQuery(userId));
 
   const refetchBootstrap = useCallback(async () => {
     await refetch();
