@@ -8,6 +8,8 @@ import {
 } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useSearchParams } from "react-router";
+import type { z } from "zod";
+import { api } from "@/lib/http/client";
 import { consoleRequest } from "./api";
 
 export const CONSOLE_LIST_KEY = ["console", "list"] as const;
@@ -32,7 +34,15 @@ function listUrl(
   return `${path}?${query}`;
 }
 
-async function fetchPage<P>(url: string): Promise<P> {
+// schema 를 넘긴 목록은 api 클라이언트로 읽고 응답을 검증한다. 넘기지 않은 목록은 Hono 로 옮기기 전 경로다(옮기면 schema 를 넘긴다).
+async function fetchPage<P>(
+  url: string,
+  signal: AbortSignal,
+  schema: z.ZodType<P> | undefined,
+): Promise<P> {
+  if (schema) {
+    return api.get(url.replace(/^\/api\//, ""), { signal }).json(schema);
+  }
   const res = await consoleRequest(url);
   if (res.status !== 200) throw new Error(`${url} ${res.status}`);
   return res.body as P;
@@ -44,18 +54,20 @@ export function usePagedList<T, X extends object = object>(
   params: Record<string, string | undefined>,
   page: number,
   mobile: boolean,
+  schema?: z.ZodType<Paged<T> & X>,
 ) {
   const single = useQuery({
     queryKey: [...CONSOLE_LIST_KEY, listUrl(path, params, page)],
-    queryFn: () => fetchPage<Paged<T> & X>(listUrl(path, params, page)),
+    queryFn: ({ signal }) =>
+      fetchPage<Paged<T> & X>(listUrl(path, params, page), signal, schema),
     retry: false,
     placeholderData: keepPreviousData,
     enabled: !mobile,
   });
   const more = useInfiniteQuery({
     queryKey: [...CONSOLE_LIST_KEY, "more", listUrl(path, params, 1)],
-    queryFn: ({ pageParam }) =>
-      fetchPage<Paged<T> & X>(listUrl(path, params, pageParam)),
+    queryFn: ({ pageParam, signal }) =>
+      fetchPage<Paged<T> & X>(listUrl(path, params, pageParam), signal, schema),
     initialPageParam: 1,
     getNextPageParam: (last) =>
       last.page < last.pageCount ? last.page + 1 : undefined,
