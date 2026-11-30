@@ -15,3 +15,5 @@ export const admissionDepartment = z.object({
 export const admissionDepartmentsResponse = z.object({
   items: z.array(admissionDepartment),
 });
+
+export type AdmissionDepartment = z.output<typeof admissionDepartment>;

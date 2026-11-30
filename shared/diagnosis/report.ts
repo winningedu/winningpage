@@ -15,3 +15,5 @@ export const reportResponse = z.object({
   payload: z.unknown(),
   snapshot: z.unknown(),
 });
+
+export type DiagnosisReportRow = z.output<typeof reportResponse>;
