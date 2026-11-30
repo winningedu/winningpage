@@ -4,7 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Tables } from "../../../src/types/database.types.js";
 import type { ConsoleActor } from "./actor.js";
-import { type ReadQuery, readAll } from "./directory.js";
+import { readAll } from "./directory.js";
 
 type MemoRow = Pick<
   Tables<"teacher_memos">,
@@ -30,7 +30,7 @@ const PROXY_AUTHOR_NAME = "본사 대행";
 /** 조건을 건 메모를 id 순으로 끝까지 읽는다. */
 export function readMemos(
   admin: SupabaseClient,
-  where: (query: ReadQuery<MemoRow>) => ReadQuery<MemoRow>,
+  where: Parameters<typeof readAll<MemoRow>>[3],
 ): Promise<MemoRow[]> {
   return readAll<MemoRow>(admin, "teacher_memos", MEMO_COLUMNS, where);
 }

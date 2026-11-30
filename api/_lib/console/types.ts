@@ -2,7 +2,6 @@
 
 import type { DiagnosisV3Scores } from "../../../src/lib/diagnosis-v3/index.js";
 import type { EXECUTION_AREAS, READINESS_AREAS } from "./coaching.js";
-import type { Urgency } from "./diagnosisStatus.js";
 import type { GoalWeek } from "./goalRate.js";
 import type { ServiceKey } from "./serviceUsage.js";
 
@@ -49,7 +48,7 @@ export interface DiagnosisViewArea {
 
 /** 학습진단의 버전 공통 값. v2 는 12영역 라벨에서, v3 는 payload.scores 에서 채운다. */
 export interface DiagnosisOverview {
-  urgency: Urgency;
+  urgency: "very_high" | "high" | "mid" | "low";
   /** 학습 실행 역량: v2 는 1쪽 6영역 평균, v3 는 1쪽 총점. */
   executionAvg: number;
   /** 학교생활 준비도: v2 는 2쪽 6영역 평균, v3 는 2쪽 총점. */
