@@ -289,14 +289,17 @@ export const students = consoleFactory
       at ? diffDaysYMD(ymdIn(at, viewerZone), today) : null;
     const extrasOf = async (rows: EnrollmentRow[]) => {
       const ids = rows.map((e) => e.student_id);
-      await ensureServices(ids);
-      const [diagnosis, rates, flagged, performance] = await Promise.all([
+      // 진단 현황과 특이학생 지정은 id 만 있으면 읽을 수 있어 서비스 이용 읽기와 함께 시작한다.
+      const [, diagnosis, flagged] = await Promise.all([
+        ensureServices(ids),
         loadDiagnosisStatus(admin, ids),
+        loadFlagged(admin, actor.tenantId),
+      ]);
+      const [rates, performance] = await Promise.all([
         loadWeeklyRates(
           admin,
           ids.filter((id) => usedOf(id).includes("goal")),
         ),
-        loadFlagged(admin, actor.tenantId),
         loadPerformanceStatus(
           admin,
           ids.filter((id) => usedOf(id).includes("performance")),

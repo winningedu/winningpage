@@ -353,6 +353,23 @@ describe("GET /api/console/students", () => {
     expect((await pending).status).toBe(200);
   });
 
+  test("reads the diagnosis status and the flags while the service usage is still loading", async () => {
+    kit.gate = gateReads(createFakeAdmin(kit.state), ["diagnosis_attempts"]);
+    const pending = get();
+
+    await vi.waitFor(
+      () => {
+        const started = kit.state.reads.map((r) => r.table);
+        expect(started).toContain("diagnosis_attempts");
+        expect(started).toContain("diagnosis_reports");
+        expect(started).toContain("student_flags");
+      },
+      { timeout: 300 },
+    );
+    kit.gate.release();
+    expect((await pending).status).toBe(200);
+  });
+
   test("an unknown tab is a 400", async () => {
     const r = await get({ tab: "nope" });
     expect(r.status).toBe(400);
