@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readEntitlement } from "./survey.js";
+import { readEntitlement } from "./entitlement.js";
 
 const row = (over: Record<string, unknown> = {}) => ({
   allowed: true,
@@ -25,7 +25,7 @@ function fakeDb(tenant: Record<string, unknown>) {
 
 afterEach(() => vi.unstubAllEnvs());
 
-describe("growth/survey readEntitlement 스쿨멘토", () => {
+describe("readEntitlement 스쿨멘토", () => {
   it("진입 거부는 hasAccess false 와 tenantReason", async () => {
     vi.stubEnv("SITE", "schoolmentor");
     const { db } = fakeDb(row({ allowed: false, deny_reason: "disabled" }));

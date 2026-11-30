@@ -50,7 +50,7 @@
       "destination": "/api/app"
     },
     {
-      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))growth/(?:plan|plan/item|reports)/?)",
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))growth/(?:plan|plan/item|reports|survey)/?)",
       "destination": "/api/app"
     },
     {

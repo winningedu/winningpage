@@ -15,7 +15,6 @@ export const routes: Record<string, RouteLoader> = {
   "enrollment/me": () => import("./enrollment/me.js"),
   "enrollment/request-change": () => import("./enrollment/request-change.js"),
   "enrollment/self-assign": () => import("./enrollment/self-assign.js"),
-  "growth/survey": () => import("./growth/survey.js"),
   "inquiry/assets": () => import("./inquiry/assets.js"),
   "inquiry/finalize": () => import("./inquiry/finalize.js"),
   "inquiry/reports": () => import("./inquiry/reports.js"),
