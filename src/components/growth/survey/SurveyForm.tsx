@@ -14,10 +14,11 @@ import {
 import type { SurveyBootstrap } from "@/lib/growth/api";
 import { parseTenantReason } from "@/lib/tenantBlock";
 import { cn } from "@/lib/utils";
+import type { SaveFailure } from "../types";
 import NoEntitlementCard from "./NoEntitlementCard";
 import SurveyProgressCard from "./SurveyProgressCard";
 import SurveyQuestionBlock from "./SurveyQuestionBlock";
-import { prefillBanners, type SaveFailure } from "./surveySave";
+import { prefillBanners } from "./surveySave";
 import {
   answersReducer,
   countAnswered,
@@ -27,13 +28,18 @@ import {
 } from "./surveyState";
 import { useSurveyPersistence } from "./useSurveyPersistence";
 
-const LOCKED_MESSAGE = "리포트 생성이 시작된 회차는 설문을 바꿀 수 없어요";
-const CLOSED_MESSAGE = "이 회차는 닫혔어요. 시작 화면에서 다시 시작해 주세요";
-
 type FormState =
   | { kind: "active" }
   | { kind: "locked"; reason: "generating" | "closed" }
   | { kind: "noEntitlement" };
+
+interface SurveyFormProps {
+  bootstrap: SurveyBootstrap;
+  refetchBootstrap: () => Promise<void>;
+}
+
+const LOCKED_MESSAGE = "리포트 생성이 시작된 회차는 설문을 바꿀 수 없어요";
+const CLOSED_MESSAGE = "이 회차는 닫혔어요. 시작 화면에서 다시 시작해 주세요";
 
 function formStateOf(
   lockedByServer: boolean,
@@ -45,11 +51,6 @@ function formStateOf(
   if (failure === "entitlement") return { kind: "noEntitlement" };
   return { kind: "active" };
 }
-
-type SurveyFormProps = {
-  bootstrap: SurveyBootstrap;
-  refetchBootstrap: () => Promise<void>;
-};
 
 /** 부트스트랩이 준비된 뒤에만 마운트한다. 초기 답은 마운트 때 한 번만 계산한다. */
 export default function SurveyForm({

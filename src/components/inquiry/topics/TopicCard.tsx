@@ -4,7 +4,7 @@ import type { Reliability, TopicView } from "@/lib/inquiry/api";
 import { LINK_KIND_LABELS } from "@/lib/inquiry/labels";
 import { reliabilityNoteFor, topicBadges } from "./topicsLogic";
 
-type Props = {
+interface Props {
   topic: TopicView;
   /** 카드 번호(1부터). */
   number: number;
@@ -14,7 +14,7 @@ type Props = {
   /** 출발 활동(primary 자산)의 신뢰도. 자산이 없으면 null. */
   reliability: Reliability | null;
   onSelect: () => void;
-};
+}
 
 export default function TopicCard({
   topic,

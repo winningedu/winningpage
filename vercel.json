@@ -50,12 +50,32 @@
       "destination": "/api/app"
     },
     {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))inquiry/(?:assets|finalize|reports|session|submission)/?)",
+      "destination": "/api/app"
+    },
+    {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))inquiry/(?:evaluate-report|plan-report|recommend-topics)/?)",
+      "destination": "/api/app-60"
+    },
+    {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))growth/(?:collect|report)/?)",
+      "destination": "/api/app-60"
+    },
+    {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))growth/(?:plan|plan/item|reports|survey)/?)",
+      "destination": "/api/app"
+    },
+    {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))(?:auth/(?:login|teacher-reset-password)|signup/(?:complete-profile|email-state|profile-status|school-student|tenant-lookup)|change-phone|check-service-access|delete-account|find-account-by-phone|lookup-child|nice-identity-callback|nice-identity-result|nice-identity-start|reset-password-by-phone|send-phone-code|session-check|signup-welcome|verify-phone-code)/?)",
       "destination": "/api/app"
     },
     {
-      "source": "/api/((?:growth/collect|growth/report|inquiry/evaluate-report|inquiry/plan-report|inquiry/recommend-topics)/?)",
-      "destination": "/api/router-60"
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))student-profile(?:/(?:name|promote))?/?)",
+      "destination": "/api/app"
+    },
+    {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))growth/(?:manual-activity|parent-child|survey-search)/?)",
+      "destination": "/api/app"
     },
     {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$)).*)",

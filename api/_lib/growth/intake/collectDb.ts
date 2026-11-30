@@ -1,26 +1,36 @@
 // api/growth/collect 가 쓰는 DB 조회와 갱신 보조. 핸들러에서 분리한 얇은 계층이다.
 
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { AggregateInput } from "../../../../shared/growth/collect.js";
+import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
 import { must } from "../../db/must.js";
+import type { Db } from "../../types.js";
+import type {
+  ActivityRow,
+  ExtractionParse,
+  GrowthReportRow,
+} from "../types.js";
 import {
   GROWTH_SETTING_KEYS,
   parseSufficiencyThresholds,
   readGrowthSetting,
 } from "./appSettings.js";
-import type { AggregateInput } from "./collectBody.js";
 import {
-  type ActivityRow,
   buildCollectSummary,
   type CollectUploadRow,
 } from "./collectSummary.js";
-import type { ExtractionParse } from "./extraction.js";
 import {
   buildExtractOutcome,
   type ExtractOutcomeContext,
 } from "./extractOutcome.js";
-import { decideOpenReport, type GrowthReportRow } from "./reportSession.js";
+import { decideOpenReport } from "./reportSession.js";
 
-export type Db = SupabaseClient;
+export interface UploadClaim {
+  id: string;
+  grade_label: "고1" | "고2" | "고3" | null;
+  semester: 1 | 2 | null;
+  file_name: string;
+  mime_type: string;
+}
 
 const PG_UNIQUE_VIOLATION = "23505";
 
@@ -43,45 +53,53 @@ export async function computeSummary(
   userId: string,
   body: AggregateInput,
 ) {
-  const thresholds = await readGrowthSetting(
-    async (key) =>
-      must(
-        await db
-          .from("app_settings")
-          .select("value")
-          .eq("key", key)
-          .maybeSingle(),
-        "app_settings 조회 실패",
-      ),
-    GROWTH_SETTING_KEYS.sufficiencyThresholds,
-    parseSufficiencyThresholds,
+  // 다섯 읽기는 모두 사용자나 고정 키로 정해져 함께 시작하고, 결과는 읽던 순서대로 본다(설정 오류가 가장 먼저 나온다).
+  const thresholdsRead = startEarly(
+    readGrowthSetting(
+      async (key) =>
+        must(
+          await db
+            .from("app_settings")
+            .select("value")
+            .eq("key", key)
+            .maybeSingle(),
+          "app_settings 조회 실패",
+        ),
+      GROWTH_SETTING_KEYS.sufficiencyThresholds,
+      parseSufficiencyThresholds,
+    ),
   );
-  const rows = must(
-    await db
+  const rowsRead = startEarly(
+    db
       .from("activity_records")
       .select(
         "id, source_program, status, grade_label, semester, subject_group, subject, topic",
       )
       .eq("profile_id", userId),
-    "activity_records 조회 실패",
-  ) as (ActivityRow & { topic: string | null })[];
-  const uploads = await loadUploads(db, userId);
-  const profile = must(
-    await db
+  );
+  const uploadsRead = startEarly(loadUploads(db, userId));
+  const profileRead = startEarly(
+    db
       .from("student_profiles")
       .select("admission_year")
       .eq("profile_id", userId)
       .maybeSingle(),
-    "student_profiles 조회 실패",
   );
-  const goal = must(
-    await db
+  const goalRead = startEarly(
+    db
       .from("goal_students")
       .select("naesin_scores")
       .eq("profile_id", userId)
       .maybeSingle(),
-    "goal_students 조회 실패",
   );
+  const thresholds = await thresholdsRead;
+  const rows = must(
+    await rowsRead,
+    "activity_records 조회 실패",
+  ) as (ActivityRow & { topic: string | null })[];
+  const uploads = await uploadsRead;
+  const profile = must(await profileRead, "student_profiles 조회 실패");
+  const goal = must(await goalRead, "goal_students 조회 실패");
   const summary = buildCollectSummary({
     track: body.track,
     current: body.current,
@@ -94,14 +112,6 @@ export async function computeSummary(
   });
   return { summary, rows };
 }
-
-export type UploadClaim = {
-  id: string;
-  grade_label: "고1" | "고2" | "고3" | null;
-  semester: 1 | 2 | null;
-  file_name: string;
-  mime_type: string;
-};
 
 /** pending 인 행만 processing 으로 선점한다. 선점하지 못하면 null. */
 export async function claimUpload(db: Db, userId: string, uploadId: string) {

@@ -2,12 +2,12 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-const MAX_SEED_LENGTH = 80;
-
-type Props = {
+interface Props {
   disabled: boolean;
   onSubmit: (seedTopic: string) => void;
-};
+}
+
+const MAX_SEED_LENGTH = 80;
 
 export default function SeedTopicInput({ disabled, onSubmit }: Props) {
   const [value, setValue] = useState("");

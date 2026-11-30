@@ -1,16 +1,15 @@
 // 8단계 조립 순수 함수 테스트.
 import { describe, expect, test } from "vitest";
-import type { SectionItem } from "../sections.js";
+import type { SectionItem } from "../types.js";
 import {
   assembleFinal,
-  type CarriedItem,
   completionPayload,
   mergeSections,
   parentView,
   planRows,
   profileSurveyCopy,
 } from "./assemble.js";
-import type { PlanItemDraft, ReportContext } from "./types.js";
+import type { CarriedItem, PlanItemDraft, ReportContext } from "./types.js";
 
 function item(id: string, over: Partial<SectionItem> = {}): SectionItem {
   return {

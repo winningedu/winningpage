@@ -50,13 +50,14 @@
 //   자체가 또 실패해도 로그만 남기고 원래 루프는 계속 돈다.
 
 import { performanceTraceContext } from "../_lib/ai/telemetry/performanceContext.js";
-import { type AiTrace, createAiTrace } from "../_lib/ai/telemetry/trace.js";
+import { createAiTrace } from "../_lib/ai/telemetry/trace.js";
 import { defineHandler } from "../_lib/handler.js";
 import {
   embedText,
   getEmbeddingModel,
 } from "../_lib/performance/embeddings.js";
 import type { createSupabaseAdmin } from "../_lib/supabaseAdmin.js";
+import type { AiTrace } from "../_lib/types.js";
 
 const TABLE = "performance_session_vectors";
 

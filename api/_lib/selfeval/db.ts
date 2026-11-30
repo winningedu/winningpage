@@ -3,9 +3,9 @@
 
 import type { Tables } from "../../../src/types/database.types.js";
 import { must, mustHave } from "../db/must.js";
-import type { Db } from "../growth/intake/collectDb.js";
 import { isSchoolmentorSite } from "../site.js";
 import { consumeTenantUsage } from "../tenantUsage.js";
+import type { Db } from "../types.js";
 import {
   extractGrowthSnapshot,
   type GrowthReportRowLike,

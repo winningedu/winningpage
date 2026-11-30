@@ -5,18 +5,25 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ymdIn } from "@/lib/time/day";
 import { browserTimeZone } from "@/lib/time/zone";
+import type { ProfileSavePayload, ProfileValues } from "../types";
 import {
   GRADES,
   MAX_UNIVERSITIES,
   type ProfileFormState,
-  type ProfileSavePayload,
-  type ProfileValues,
   SCHOOL_TYPES,
   SEMESTERS,
   schoolTypeLabel,
   toFormState,
   validateProfileForm,
 } from "./startLogic";
+
+interface ProfileFormProps {
+  values: ProfileValues;
+  saving: boolean;
+  /** 이미 저장된 정보가 있어 되돌아갈 수 있을 때만 넘긴다. */
+  onCancel?: () => void;
+  onSubmit: (payload: ProfileSavePayload) => void;
+}
 
 // 슬롯 번호는 고정이라 순서가 바뀌지 않는다.
 const UNIVERSITY_SLOTS = Array.from({ length: MAX_UNIVERSITIES }, (_, i) => i);
@@ -42,14 +49,6 @@ function Field({
     </div>
   );
 }
-
-type ProfileFormProps = {
-  values: ProfileValues;
-  saving: boolean;
-  /** 이미 저장된 정보가 있어 되돌아갈 수 있을 때만 넘긴다. */
-  onCancel?: () => void;
-  onSubmit: (payload: ProfileSavePayload) => void;
-};
 
 export default function ProfileForm({
   values,

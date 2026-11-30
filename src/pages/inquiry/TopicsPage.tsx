@@ -13,7 +13,6 @@ import ProvisionalNotice from "@/components/inquiry/topics/ProvisionalNotice";
 import SeedTopicInput from "@/components/inquiry/topics/SeedTopicInput";
 import TopicCard from "@/components/inquiry/topics/TopicCard";
 import {
-  type CallOutcome,
   classifyCall,
   MAX_RERECOMMENDS,
   PLAN_LINES,
@@ -22,6 +21,7 @@ import {
   remainingRerecommends,
   shouldStartRecommend,
 } from "@/components/inquiry/topics/topicsLogic";
+import type { CallOutcome } from "@/components/inquiry/types";
 import ServiceBlockedNotice from "@/components/service/ServiceBlockedNotice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -36,13 +36,6 @@ import {
 } from "@/lib/inquiry/api";
 import type { TenantBlockReason } from "@/lib/tenantBlock";
 
-// 경로: /app/inquiry/topics (화면 2, 주제 추천)
-// 진입 시 location.state.startRecommend 가 참이거나 주제가 비어 있으면 추천을 부른다(부록 C).
-// 생성 호출 오류는 topicsLogic.classifyCall 이 부록 C 공통 표대로 가른다.
-
-const BODY = "flex w-full max-w-goal-content flex-col gap-4 px-4 pb-6 md:px-12";
-const PRICING_PATH = "/pricing?service=inquiry";
-
 type Mode = "recommend" | "plan";
 
 type Phase =
@@ -51,6 +44,13 @@ type Phase =
   | { type: "failed"; mode: Mode; attempts: number | null }
   | { type: "terminal" }
   | { type: "noEntitlement"; tenantReason: TenantBlockReason | null };
+
+// 경로: /app/inquiry/topics (화면 2, 주제 추천)
+// 진입 시 location.state.startRecommend 가 참이거나 주제가 비어 있으면 추천을 부른다(부록 C).
+// 생성 호출 오류는 topicsLogic.classifyCall 이 부록 C 공통 표대로 가른다.
+
+const BODY = "flex w-full max-w-goal-content flex-col gap-4 px-4 pb-6 md:px-12";
+const PRICING_PATH = "/pricing?service=inquiry";
 
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));

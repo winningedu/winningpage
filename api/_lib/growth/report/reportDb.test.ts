@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import type { Db } from "../intake/collectDb.js";
+import type { Db } from "../../types.js";
 import {
   ADMISSION_PAGE_SIZE,
   consumeCredit,

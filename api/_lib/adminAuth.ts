@@ -35,6 +35,7 @@ import {
   isReadMethod,
   QA_ACCOUNT_MESSAGE,
   QA_ACCOUNT_READ_ONLY_CODE,
+  QaBlockedError,
 } from "./qaAccount.js";
 import { getBearerToken } from "./serviceAccess.js";
 
@@ -56,6 +57,39 @@ export function adminProblemCode(status: number): string | undefined {
   if (status === 401) return PROBLEM_CODE.UNAUTHENTICATED;
   if (status === 403) return PROBLEM_CODE.FORBIDDEN;
   return undefined;
+}
+
+/** is_admin() 의 술어: profiles 행의 role 이 'admin' 하나. 조건을 더하지 않는다(파일 머리 주석). */
+function isAdminProfile(profile: { role?: unknown } | null): boolean {
+  return !!profile && String(profile.role || "") === "admin";
+}
+
+/**
+ * 브라우저 쓰기를 옮긴 사용자 라우트용. 옛 경로에서 DB 트리거 fn_block_qa_admin_write(WC104)가 하던 차단을 서비스 역할 경로에 다시 건다:
+ * QA 계정(isQaAccount, 스위치가 꺼져 있으면 조회도 없이 통과)이면서 관리자면 403 QA_ACCOUNT_READ_ONLY.
+ * 관리자 판정은 트리거와 같다: is_admin()(resolveAdmin 과 같은 술어) 또는 fn_is_active_admin(활성 admin_members 행).
+ * 인증 뒤, 쓰기 전에 부른다.
+ */
+export async function assertNotQaAdminWrite(
+  supabaseAdmin: SupabaseClient,
+  userId: string,
+): Promise<void> {
+  if (!(await isQaAccount(supabaseAdmin, userId))) return;
+  const { data, error } = await supabaseAdmin
+    .from("profiles")
+    .select("role")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  if (isAdminProfile(data)) throw new QaBlockedError(QA_ACCOUNT_READ_ONLY_CODE);
+  const { data: activeAdmin, error: activeError } = await supabaseAdmin.rpc(
+    "fn_is_active_admin",
+    { p_profile_id: userId },
+  );
+  if (activeError) throw activeError;
+  if (activeAdmin === true) {
+    throw new QaBlockedError(QA_ACCOUNT_READ_ONLY_CODE);
+  }
 }
 
 // QA 본사 관리자는 읽기만 된다. 관리자임이 확인된 뒤에만 부르므로 여기서 QA 이면 곧 QA 관리자다.
@@ -137,7 +171,7 @@ export async function resolveAdmin(
     };
   }
 
-  if (!profile || String(profile.role || "") !== "admin") {
+  if (!isAdminProfile(profile)) {
     return { ok: false, status: 403, detail: "관리자 권한이 필요합니다." };
   }
 

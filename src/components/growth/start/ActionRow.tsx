@@ -5,7 +5,7 @@ import { trackEvent } from "@/lib/analytics";
 import type { TenantBlockReason } from "@/lib/tenantBlock";
 import type { StartMode } from "./startLogic";
 
-type ActionRowProps = {
+interface ActionRowProps {
   mode: StartMode;
   canViewReports: boolean;
   onViewReports: () => void;
@@ -15,7 +15,7 @@ type ActionRowProps = {
   tenantReason?: TenantBlockReason | null;
   /** 소속코드 입력을 마친 뒤 이용 가능 여부를 다시 읽는다. */
   onJoined?: () => void;
-};
+}
 
 export default function ActionRow({
   mode,

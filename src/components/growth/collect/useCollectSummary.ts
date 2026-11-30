@@ -10,8 +10,6 @@ import {
   type Track,
 } from "@/lib/growth/api";
 
-const SUMMARY_DEBOUNCE_MS = 500;
-
 export type CollectSummaryStatus =
   | "idle"
   | "loading"
@@ -19,11 +17,13 @@ export type CollectSummaryStatus =
   | "no-report"
   | "error";
 
-export type CollectSummaryInput = {
+export interface CollectSummaryInput {
   track: Track | null;
   current: CurrentSemester | undefined;
   directGrades: Partial<Record<SemesterKey, number>>;
-};
+}
+
+const SUMMARY_DEBOUNCE_MS = 500;
 
 export function useCollectSummary(input: CollectSummaryInput) {
   const [summary, setSummary] = useState<CollectSummary | null>(null);

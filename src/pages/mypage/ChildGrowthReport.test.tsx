@@ -9,7 +9,33 @@ const { rpcMock, fetchDetailMock } = vi.hoisted(() => ({
   fetchDetailMock: vi.fn(),
 }));
 
-vi.mock("@/lib/supabase", () => ({ supabase: { rpc: rpcMock } }));
+vi.mock("@/lib/http/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/http/client")>();
+  return {
+    ...actual,
+    // 서버 라우트(GET /api/growth/parent-child)가 연결(approved)된 자녀만 이름을 주는 것을 rpcMock 의 연결 행으로 흉내 낸다.
+    api: {
+      get: (_path: string, options: { searchParams: { childId: string } }) => ({
+        json: async (schema: { parse: (value: unknown) => unknown }) => {
+          const { data } = await rpcMock();
+          const found = (data ?? []).find(
+            (row: { student_profile_id: string; link_status: string }) =>
+              row.student_profile_id === options.searchParams.childId &&
+              row.link_status === "approved",
+          );
+          if (!found) {
+            throw new actual.ApiError({
+              status: 403,
+              code: "NOT_LINKED",
+              detail: "연결된 자녀가 아니에요.",
+            });
+          }
+          return schema.parse({ childName: found.student_name });
+        },
+      }),
+    },
+  };
+});
 vi.mock("@/context/AuthProvider", () => ({
   useAuth: () => ({ userId: "parent1" }),
 }));

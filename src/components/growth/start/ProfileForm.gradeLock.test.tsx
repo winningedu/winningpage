@@ -10,8 +10,8 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ProfileValues } from "../types";
 import ProfileForm from "./ProfileForm";
-import type { ProfileValues } from "./startLogic";
 
 const state = vi.hoisted(() => ({ studentEnrollment: true }));
 const mockApiFetch = vi.fn();

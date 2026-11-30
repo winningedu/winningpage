@@ -1,19 +1,39 @@
 // 성장설계 성적 곡선 판정, 보정(No.61, 76, 77). 순수 함수만.
 import type { GradeSystem, SemesterKey } from "./types.js";
 
-export type { GradeSystem };
 export type CurveVerdict = "rising" | "falling" | "flat" | "not_judgeable";
 
-export type SemesterAverage = { key: SemesterKey; average: number | null };
+export interface SemesterAverage {
+  key: SemesterKey;
+  average: number | null;
+}
 
-export type CurveJudgement = {
+export interface CurveJudgement {
   verdict: CurveVerdict;
   delta: number | null;
   from: number | null;
   to: number | null;
   threshold: number;
   basis: string;
-};
+}
+
+export interface EstimateAdjustment {
+  estimate: number | null;
+  // null 은 자료 없음, 0 은 보정 없음.
+  correction: number | null;
+  label: string;
+}
+
+export interface CurveSummary {
+  actual: number | null;
+  estimate: number | null;
+  verdict: CurveVerdict;
+  correction: number | null;
+  basis: string;
+  thresholdText: string;
+}
+
+export type { GradeSystem };
 
 const THRESHOLD: Record<GradeSystem, number> = { nine: 0.5, five: 0.25 };
 
@@ -85,13 +105,6 @@ const SYSTEM_LABEL: Record<GradeSystem, string> = {
   nine: "9등급제",
 };
 
-export type EstimateAdjustment = {
-  estimate: number | null;
-  // null 은 자료 없음, 0 은 보정 없음.
-  correction: number | null;
-  label: string;
-};
-
 export function adjustEstimate(input: {
   actualAverage: number | null;
   verdict: CurveVerdict;
@@ -118,15 +131,6 @@ export function adjustEstimate(input: {
   }
   return { estimate: input.actualAverage, correction: 0, label: "" };
 }
-
-export type CurveSummary = {
-  actual: number | null;
-  estimate: number | null;
-  verdict: CurveVerdict;
-  correction: number | null;
-  basis: string;
-  thresholdText: string;
-};
 
 export function curveSummary(input: {
   system: GradeSystem;

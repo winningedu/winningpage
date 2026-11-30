@@ -93,12 +93,14 @@ describe.each([
   it("ManualActivityCard 설명", async () => {
     await setSite(strip);
     const { ManualActivityCard } = await import("./collect/ManualActivityCard");
+    // resetModules 로 모듈을 다시 불러오므로 react-query 도 같은 복사본에서 가져온다.
+    const { QueryClient, QueryClientProvider } = await import(
+      "@tanstack/react-query"
+    );
     render(
-      <ManualActivityCard
-        userId="u1"
-        manualActivities={[]}
-        onChanged={() => {}}
-      />,
+      <QueryClientProvider client={new QueryClient()}>
+        <ManualActivityCard manualActivities={[]} onChanged={() => {}} />
+      </QueryClientProvider>,
     );
 
     expect(

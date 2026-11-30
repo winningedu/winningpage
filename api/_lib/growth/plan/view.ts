@@ -2,15 +2,23 @@
 // 오늘 날짜는 todayIso 인자로 받는다.
 
 import { ymdIn } from "../../../../src/lib/time/day.js";
-import { deadlineState, orderPlanPeriods, type PlanPeriod } from "../tracks.js";
-import type { HighGrade, Track } from "../types.js";
+import { deadlineState, orderPlanPeriods } from "../tracks.js";
+import type { HighGrade, PlanPeriod, Track } from "../types.js";
 import type {
   PlanGroup,
   PlanItemRow,
   PlanItemView,
+  PlanProgress,
   PlanReportRow,
   ProgramHandoff,
 } from "./types.js";
+
+export interface NextDeadline {
+  itemId: string;
+  deadline: string;
+  dday: number;
+  urgent: boolean;
+}
 
 export const PERIOD_LABELS: Record<PlanPeriod, string> = {
   course_selection: "과목 선택 시기",
@@ -83,12 +91,7 @@ export function groupItems(rows: PlanItemRow[], todayIso: string): PlanGroup[] {
   return groups;
 }
 
-export function progress(rows: PlanItemRow[]): {
-  total: number;
-  done: number;
-  remaining: number;
-  percent: number;
-} {
+export function progress(rows: PlanItemRow[]): PlanProgress {
   const total = rows.length;
   const done = rows.filter((r) => r.status === "done").length;
   return {
@@ -98,13 +101,6 @@ export function progress(rows: PlanItemRow[]): {
     percent: total === 0 ? 0 : Math.round((done / total) * 100),
   };
 }
-
-export type NextDeadline = {
-  itemId: string;
-  deadline: string;
-  dday: number;
-  urgent: boolean;
-};
 
 /** 미완료 항목 중 마감이 가장 이른 것. 지난 마감도 후보다. */
 export function nextDeadline(

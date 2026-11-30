@@ -7,10 +7,8 @@
 // 강제 종료하고, `error.code = 'TIMEOUT'`을 실어 던진다 — 각 호출부의 기존 catch(error)
 // 블록이 이 에러도 똑같이 잡아 기존 실패 카드로 흡수한다(신규 UI 불필요).
 //
-// fetchWithTimeout 은 아직 옮기지 않은 심화탐구, 성장설계 api 가 쓴다. 수행평가 호출부는 ky 클라이언트에
-// AI_CALL_TIMEOUT_MS 를 timeout 으로 넘기고 실패는 아래 performanceRequest 로 읽는다.
+// 수행평가 호출부는 ky 클라이언트에 AI_CALL_TIMEOUT_MS 를 timeout 으로 넘기고 실패는 아래 performanceRequest 로 읽는다.
 
-import { ApiFetchTimeoutError, apiFetch } from "../apiFetch";
 import { ApiError } from "../http/client";
 import type { PerformanceResult } from "./types";
 
@@ -19,28 +17,6 @@ export const DEFAULT_TIMEOUT_MS = 30000;
 
 /** AI 호출처럼 서버 `maxDuration: 60`이 걸린 엔드포인트에 쓰는 넉넉한 timeout. */
 export const AI_CALL_TIMEOUT_MS = 70000;
-
-export async function fetchWithTimeout(
-  url: string,
-  options: RequestInit = {},
-  timeoutMs: number = DEFAULT_TIMEOUT_MS,
-): Promise<Response> {
-  try {
-    return await apiFetch(url, options, { timeoutMs });
-  } catch (error) {
-    if (error instanceof ApiFetchTimeoutError) {
-      const timeoutError = new Error(
-        "요청이 시간 내에 끝나지 않았어요.",
-      ) as Error & {
-        code?: string;
-      };
-      timeoutError.code = "TIMEOUT";
-      timeoutError.cause = error;
-      throw timeoutError;
-    }
-    throw error;
-  }
-}
 
 const PROBLEM_MEMBERS = new Set([
   "type",

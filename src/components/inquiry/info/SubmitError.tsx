@@ -3,7 +3,7 @@ import ServiceBlockedNotice from "@/components/service/ServiceBlockedNotice";
 import { buttonVariants } from "@/components/ui/button";
 import { site } from "@/config/site";
 import { trackEvent } from "@/lib/analytics";
-import type { SubmitErrorView } from "./infoLogic";
+import type { SubmitErrorView } from "../types";
 
 const PRICING = "/pricing?service=inquiry";
 const BOX =

@@ -14,7 +14,6 @@ import {
   reportIdParams,
   reportListQuery,
 } from "../../../shared/growth-report/contract.js";
-import type { ReportListRow } from "../../_lib/growth/ops/list.js";
 import { escapeIlike, parseListQuery } from "../../_lib/growth/ops/list.js";
 import {
   REPORT_COLUMNS,
@@ -28,6 +27,7 @@ import {
   ProblemError,
 } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
+import type { ReportListRow } from "../../_lib/types.js";
 
 // 검색어에 맞는 프로필 id 상한. 넘으면 검색어를 좁혀 달라는 뜻이라 초과분은 버린다.
 const MAX_SEARCH_PROFILES = 500;

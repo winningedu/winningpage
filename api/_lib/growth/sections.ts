@@ -14,6 +14,59 @@ export type SectionFormat =
 /** 배지 2종(No.5): 확인된 사실 / 제안. */
 export type SectionBadge = "fact" | "proposal";
 
+export interface SectionDef {
+  id: string;
+  part: 1 | 2 | 3;
+  title: string;
+  format: SectionFormat;
+  badge: SectionBadge;
+  /** 외부 데이터 의존 항목. 자료가 없으면 no_data 로 유지한다(No.87). */
+  externalData: boolean;
+  /** 성적 민감 항목. 학부모 열람에서 제외한다(No.112). */
+  gradeSensitive: boolean;
+}
+
+type Row = [string, string, SectionFormat];
+
+export interface SectionsCheck {
+  ok: boolean;
+  errors: string[];
+}
+
+export type NarrativeGrade = HighGrade;
+export type NarrativeStage = "seed" | "flower" | "bloom";
+
+export interface OverviewInput {
+  consistencyPercent: number | null;
+  consistencyLabel: string | null;
+  axesConfirmed: number | null;
+  axesTotal: number | null;
+  /** 가장 부족한 축 안내 문구. 없으면 "A부터 E 확인됨" 카드의 sub 를 생략한다. */
+  weakestAxisText?: string | null;
+  estimate: string | null;
+  actual: string | null;
+  curveLabel: string | null;
+  /** 권장과목 이수 수(분자). "권장과목 이수" 카드에 쓴다. */
+  recommendedDone: number | null;
+  /** 권장과목 전체 수(분모). "권장과목 이수" 카드에 쓴다. */
+  recommendedTotal: number | null;
+  brokenSemester: string | null;
+  activityCount: number | null;
+}
+
+export interface OverviewCard {
+  key:
+    | "consistency"
+    | "axes"
+    | "estimate"
+    | "recommendedCourses"
+    | "brokenSemester"
+    | "activities";
+  label: string;
+  value: string;
+  sub?: string;
+}
+
 export const SECTION_FORMATS: readonly SectionFormat[] = [
   "table",
   "prose",
@@ -37,22 +90,8 @@ export const SECTION_BADGE_LABELS: Record<SectionBadge, string> = {
   proposal: "제안",
 };
 
-export interface SectionDef {
-  id: string;
-  part: 1 | 2 | 3;
-  title: string;
-  format: SectionFormat;
-  badge: SectionBadge;
-  /** 외부 데이터 의존 항목. 자료가 없으면 no_data 로 유지한다(No.87). */
-  externalData: boolean;
-  /** 성적 민감 항목. 학부모 열람에서 제외한다(No.112). */
-  gradeSensitive: boolean;
-}
-
 const EXTERNAL = new Set(["1-14", "3-8", "3-9", "3-10"]);
 const GRADE_SENSITIVE = new Set(["1-12", "1-13", "1-14", "3-10"]);
-
-type Row = [string, string, SectionFormat];
 
 const PART1: Row[] = [
   ["1-1", "학생 프로필", "table"],
@@ -119,26 +158,7 @@ export const SECTION_REGISTRY: readonly SectionDef[] = [
   ...build(PART3, 3),
 ];
 
-/** 섹션 항목 런타임 스키마. */
-export interface SectionItem {
-  id: string;
-  title: string;
-  format: SectionFormat;
-  badge: SectionBadge;
-  status: "ok" | "no_data";
-  evidence_ids: string[];
-  survey_refs?: number[];
-  formula?: string;
-  body: unknown;
-  no_data_reason?: string;
-}
-
-export interface ValidationResult {
-  ok: boolean;
-  errors: string[];
-}
-
-const result = (errors: string[]): ValidationResult => ({
+const result = (errors: string[]): SectionsCheck => ({
   ok: errors.length === 0,
   errors,
 });
@@ -147,7 +167,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** 단일 항목의 모양 검증. 레지스트리 대조는 validateSections 가 맡는다. */
-export function validateSectionItem(value: unknown): ValidationResult {
+export function validateSectionItem(value: unknown): SectionsCheck {
   if (!isRecord(value)) return result(["항목이 객체가 아님"]);
   const errors: string[] = [];
   const id = typeof value.id === "string" && value.id !== "" ? value.id : null;
@@ -197,7 +217,7 @@ export function validateSectionItem(value: unknown): ValidationResult {
 export function validateSections(
   items: unknown[],
   expectedIds: string[],
-): ValidationResult {
+): SectionsCheck {
   const errors: string[] = [];
   const seen = new Set<string>();
   for (const item of items) {
@@ -227,15 +247,6 @@ export function expectedSectionIds(options: { omit: string[] }): string[] {
   return SECTION_REGISTRY.map((s) => s.id).filter((id) => !omit.has(id));
 }
 
-export type NarrativeGrade = HighGrade;
-export type NarrativeStage = "seed" | "flower" | "bloom";
-
-export interface Narrative {
-  theme: string;
-  subthemes: { grade: NarrativeGrade; stage: NarrativeStage; text: string }[];
-  previous?: { theme: string; issuedAt: string; reason: "career_change" };
-}
-
 /** 단계 라벨(No.52): 씨앗/개화/만개. */
 export const NARRATIVE_STAGE_LABELS: Record<NarrativeStage, string> = {
   seed: "씨앗",
@@ -251,7 +262,7 @@ const STAGE_BY_GRADE: Record<NarrativeGrade, NarrativeStage> = {
 };
 
 /** 서사 검증: theme 비어있지 않음, 하위 주제 3개, 학년 중복 없음, 단계 짝(No.52, No.56). */
-export function validateNarrative(value: unknown): ValidationResult {
+export function validateNarrative(value: unknown): SectionsCheck {
   if (!isRecord(value)) return result(["서사가 객체가 아님"]);
   const errors: string[] = [];
   if (typeof value.theme !== "string" || value.theme.trim() === "")
@@ -308,37 +319,6 @@ export function parentVisibleSections<T extends { id: string }>(
 }
 
 export const NO_DATA_TEXT = "자료 없음";
-
-export interface OverviewInput {
-  consistencyPercent: number | null;
-  consistencyLabel: string | null;
-  axesConfirmed: number | null;
-  axesTotal: number | null;
-  /** 가장 부족한 축 안내 문구. 없으면 "A부터 E 확인됨" 카드의 sub 를 생략한다. */
-  weakestAxisText?: string | null;
-  estimate: string | null;
-  actual: string | null;
-  curveLabel: string | null;
-  /** 권장과목 이수 수(분자). "권장과목 이수" 카드에 쓴다. */
-  recommendedDone: number | null;
-  /** 권장과목 전체 수(분모). "권장과목 이수" 카드에 쓴다. */
-  recommendedTotal: number | null;
-  brokenSemester: string | null;
-  activityCount: number | null;
-}
-
-export interface OverviewCard {
-  key:
-    | "consistency"
-    | "axes"
-    | "estimate"
-    | "recommendedCourses"
-    | "brokenSemester"
-    | "activities";
-  label: string;
-  value: string;
-  sub?: string;
-}
 
 /** 시안 "한눈에" 6카드. 필요한 값이 null 이면 값 대신 "자료 없음"(No.87). */
 export function overviewCards(input: OverviewInput): OverviewCard[] {

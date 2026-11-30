@@ -1,10 +1,10 @@
 // POST /api/inquiry/session
 // Authorization: Bearer <access_token>
 //
-// 심화탐구 세션 부트스트랩 엔드포인트(명세 No.20, 21, 118, 개발계획 부록 A 1번).
+// 심화탐구 세션 부트스트랩 엔드포인트(명세 No.20, 21, 118, 개발계획 부록 A 1번). 요청, 응답 계약은 shared/inquiry/session.ts 다.
 //   요청  { action: "resume" } 또는
 //         { action: "create", info: { gradeLabel, semester, career, area, subject, activityName } }
-//   응답 200 { ok, session: SessionView|null, profile: { gradeLabel, semester, career }|null,
+//   응답 200 { session: SessionView|null, profile: { gradeLabel, semester, career }|null,
 //             quota: QuotaView, handoff: HandoffView|null, records: RecordCandidate[],
 //             subjectCounts, assets: AssetView[], topics: TopicView[], gradeNote: string|null,
 //             replyResent: boolean }
@@ -16,16 +16,22 @@
 //     자산이 있고 과목이 바뀌면 자산을 비운다). 없으면 잔여 회차가 0 일 때 QUOTA_EXHAUSTED 다.
 //     차감은 첫 추천 성공 때 하며 여기서는 하지 않는다. student_profiles 는 쓰지 않는다.
 //
-// 오류: INVALID_BODY 400, NO_ENTITLEMENT 403, SESSION_LOCKED 409, QUOTA_EXHAUSTED 429,
-//       METHOD_NOT_ALLOWED 405, INTERNAL 500.
+// 오류(problem): INVALID_BODY 400, NO_ENTITLEMENT 403, SESSION_LOCKED 409, QUOTA_EXHAUSTED 429.
 //   스쿨멘토는 403, 429 에 tenantReason(catch_all|disabled|outside_period|grace, 429 는 month_cap|term_cap)이 더 실린다.
 //
-// 핸들러 본문은 DB 에 묶여 단위 테스트하지 않는다. 판단은 _lib/inquiry/bootstrap.ts, views.ts,
-// reply.ts 의 순수 함수로 검증한다.
+// 요청 본문은 api/_lib/inquiry/bootstrap.ts validateSessionBody 가 읽는다(오류 문구가 화면에 그대로 보인다).
+// 판단은 _lib/inquiry/bootstrap.ts, views.ts, reply.ts 의 순수 함수로 검증한다.
 
-import type { VercelResponse } from "@vercel/node";
+import { z } from "zod";
+import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
+import type { SessionResponse } from "../../../shared/inquiry/session.js";
+import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { completePlanItemFromProgram } from "../../_lib/growth/plan/complete.js";
-import { defineHandler, requireUserId } from "../../_lib/handler.js";
+import { userFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { user } from "../../_lib/hono/user.js";
+import { validate } from "../../_lib/hono/validate.js";
 import {
   sortRecordCandidates,
   subjectCounts,
@@ -33,20 +39,19 @@ import {
 import {
   asGradeLabel,
   decideCreate,
-  type SessionInfo,
   validateSessionBody,
 } from "../../_lib/inquiry/bootstrap.js";
 import {
-  fail,
-  loadHandoffView,
+  buildHandoffView,
+  inquiryProblem,
+  loadHandoffSource,
   loadSessionParts,
-  NO_ENTITLEMENT_MESSAGE,
+  noEntitlement,
   readInquiryAccess,
   readInquiryQuota,
 } from "../../_lib/inquiry/compose.js";
 import {
   createSession,
-  type Db,
   loadAssets,
   loadGrowthReports,
   loadOpenSession,
@@ -58,21 +63,45 @@ import {
 import { pickLatestCompleted } from "../../_lib/inquiry/growthHandoff.js";
 import { resendPendingReplies } from "../../_lib/inquiry/reply.js";
 import { gradeNote } from "../../_lib/inquiry/stage.js";
-import type { Area } from "../../_lib/inquiry/types.js";
-import {
-  type SessionRow,
-  toRecordCandidate,
-} from "../../_lib/inquiry/views.js";
+import type {
+  Area,
+  Db,
+  GrowthReportRow,
+  SessionInfo,
+  SessionRow,
+} from "../../_lib/inquiry/types.js";
+import { toRecordCandidate } from "../../_lib/inquiry/views.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
-type OpenInfo = {
+interface OpenInfo {
   id: string;
   designReportId: string | null;
   area: Area;
   subject: string | null;
   activityName: string | null;
   assetCount: number;
-};
+}
+
+interface CreatedSession {
+  row: SessionRow;
+  /** 이 요청에서 이미 읽은 성장설계 회차. 수신 조립이 다시 읽지 않는다. */
+  reports: GrowthReportRow[];
+}
+
+interface CreateArgs {
+  db: Db;
+  userId: string;
+  info: SessionInfo;
+  quotaRemaining: number | null;
+  capReason: "month_cap" | "term_cap" | null | undefined;
+  nowIso: string;
+}
+
+const guard = user({
+  unhandledMessage: "심화탐구 세션을 불러오지 못했습니다.",
+  logLabel: "inquiry/session",
+  headers: { "Cache-Control": "no-store" },
+});
 
 async function describeOpen(
   db: Db,
@@ -90,16 +119,11 @@ async function describeOpen(
   };
 }
 
-/** create 요청을 처리해 응답에 쓸 세션 행을 돌려준다. 막힌 경우는 응답까지 보내고 null 이다. */
-async function applyCreate(
-  res: VercelResponse,
-  db: Db,
-  userId: string,
-  info: SessionInfo,
-  quotaRemaining: number | null,
-  capReason: "month_cap" | "term_cap" | null | undefined,
-  nowIso: string,
-): Promise<SessionRow | null> {
+/** create 요청을 처리해 응답에 쓸 세션 행을 돌려준다. 막힌 경우는 problem 을 던진다. */
+async function applyCreate(args: CreateArgs): Promise<CreatedSession> {
+  const { db, userId, info, quotaRemaining, capReason, nowIso } = args;
+  // 성장설계 회차는 열린 세션 판단과 함께 읽기 시작한다. 막힌 경우에는 쓰지 않고 버린다.
+  const reportsRead = startEarly(loadGrowthReports(db, userId));
   // 동시 요청이 먼저 세션을 만들면 insert 가 null 을 돌려주므로 한 번 더 판단한다.
   for (let attempt = 0; attempt < 2; attempt++) {
     const open = await loadOpenSession(db, userId);
@@ -109,30 +133,27 @@ async function applyCreate(
       info,
     });
     if (decision.kind === "locked") {
-      fail(
-        res,
+      throw inquiryProblem(
         409,
-        "SESSION_LOCKED",
+        INQUIRY_ERROR.SESSION_LOCKED,
         "설계 리포트가 만들어진 뒤에는 기본 정보를 바꿀 수 없어요.",
       );
-      return null;
     }
     if (decision.kind === "quota_exhausted") {
-      fail(
-        res,
+      throw inquiryProblem(
         429,
-        "QUOTA_EXHAUSTED",
+        INQUIRY_ERROR.QUOTA_EXHAUSTED,
         "남은 이용 횟수가 없어요. 이용권을 확인해 주세요.",
         tenantReasonExtra(capReason),
       );
-      return null;
     }
     if (decision.kind === "reuse" && decision.clearAssets) {
       await replaceAssets(db, userId, decision.sessionId, []);
     }
-    const latest = pickLatestCompleted(await loadGrowthReports(db, userId));
+    const reports = await reportsRead;
+    const latest = pickLatestCompleted(reports);
     if (decision.kind === "reuse") {
-      return updateSessionInfo(
+      const row = await updateSessionInfo(
         db,
         userId,
         decision.sessionId,
@@ -140,6 +161,7 @@ async function applyCreate(
         latest?.id ?? null,
         nowIso,
       );
+      return { row, reports };
     }
     const created = await createSession(
       db,
@@ -148,76 +170,57 @@ async function applyCreate(
       latest?.id ?? null,
       nowIso,
     );
-    if (created) return created;
+    if (created) return { row: created, reports };
   }
   throw new Error("inquiry_sessions 생성 경쟁이 해소되지 않았습니다.");
 }
 
-export default defineHandler({
-  methods: ["POST"],
-  auth: "user",
-  errorShape: "coded",
-  methodNotAllowedMessage: "POST만 허용됩니다.",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
-  authFailureExtra: { ok: false },
-  unhandledMessage: "심화탐구 세션을 불러오지 못했습니다.",
-  unhandledCode: "INTERNAL",
-  unhandledExtra: { ok: false },
-  logLabel: "inquiry/session",
-  headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const userId = requireUserId(ctx);
-    const db = ctx.supabaseAdmin;
-    const body = validateSessionBody(req.body);
+export const session = userFactory
+  .createApp()
+  .post("/", guard, validate("json", z.unknown()), async (c) => {
+    const { supabaseAdmin: db, user: me } = c.var;
+    const userId = me.id;
+    const body = validateSessionBody(c.req.valid("json"));
     if (!body.ok) {
-      fail(res, 400, "INVALID_BODY", body.reason);
-      return;
+      throw inquiryProblem(400, INQUIRY_ERROR.INVALID_BODY, body.reason);
     }
     const access = await readInquiryAccess(db, userId);
-    if (!access.allowed) {
-      fail(
-        res,
-        403,
-        "NO_ENTITLEMENT",
-        NO_ENTITLEMENT_MESSAGE,
-        tenantReasonExtra(access.tenantReason),
-      );
-      return;
-    }
+    if (!access.allowed) throw noEntitlement(access.tenantReason);
 
     const nowIso = new Date().toISOString();
-    const replyResent = await resendPendingReplies(db, userId, {
-      complete: completePlanItemFromProgram,
-    });
-    const quota = await readInquiryQuota(db, userId);
+    // 회신 재전송(쓰기)과 이용 횟수 읽기는 서로 기다릴 필요가 없다.
+    const [replyResent, quota] = await allInOrder(
+      resendPendingReplies(db, userId, {
+        complete: completePlanItemFromProgram,
+      }),
+      readInquiryQuota(db, userId),
+    );
 
-    let row: SessionRow | null;
-    if (body.body.action === "create") {
-      row = await applyCreate(
-        res,
-        db,
-        userId,
-        body.body.info,
-        quota.quotaRemaining,
-        quota.capReason,
-        nowIso,
-      );
-      if (!row) return;
-    } else {
-      row = await loadOpenSession(db, userId);
-    }
+    const created =
+      body.body.action === "create"
+        ? await applyCreate({
+            db,
+            userId,
+            info: body.body.info,
+            quotaRemaining: quota.quotaRemaining,
+            capReason: quota.capReason,
+            nowIso,
+          })
+        : null;
+    const row = created ? created.row : await loadOpenSession(db, userId);
 
-    const [profile, recordRows, parts] = await Promise.all([
+    // 수신 읽기는 학년을 몰라도 되므로 프로필, 후보, 세션 부품과 함께 시작한다. 조립만 프로필 뒤에 한다.
+    const [profile, recordRows, parts, handoffSource] = await allInOrder(
       loadStudentProfile(db, userId),
       loadRecordCandidates(db, userId),
       row ? loadSessionParts(db, userId, row) : Promise.resolve(null),
-    ]);
+      loadHandoffSource(db, userId, created?.reports),
+    );
     const records = recordRows.map(toRecordCandidate);
     // 학년은 세션 값이 우선이고 없으면 공용 프로필 값이다. 졸업과 N수는 학년으로 읽지 않는다.
     const grade = asGradeLabel(row?.grade_label ?? profile?.grade);
 
-    res.status(200).json({
-      ok: true,
+    return c.json({
       session: parts?.session ?? null,
       profile: profile
         ? {
@@ -233,7 +236,7 @@ export default defineHandler({
         planEndsAt: quota.planEndsAt,
         planLabel: quota.planLabel,
       },
-      handoff: await loadHandoffView(db, userId, {
+      handoff: buildHandoffView(handoffSource, {
         grade,
         target: row,
         nowIso,
@@ -244,8 +247,6 @@ export default defineHandler({
       topics: parts?.topics ?? [],
       gradeNote: grade ? gradeNote(grade) : null,
       replyResent,
-    });
-  },
-});
-
-export const config = { runtime: "nodejs" };
+    } satisfies SessionResponse);
+  })
+  .all("/", methodNotAllowed("POST"));

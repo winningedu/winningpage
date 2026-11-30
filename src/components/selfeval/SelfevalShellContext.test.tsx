@@ -17,16 +17,12 @@ vi.mock("@/lib/selfeval/api", () => ({
   pickList: vi.fn(),
 }));
 
-vi.mock("@/lib/supabase", () => ({
-  supabase: {
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({ data: { name: "QA학생" }, error: null }),
-        }),
-      }),
-    }),
-  },
+vi.mock("@/lib/student-profile/api", () => ({
+  studentNameQuery: (userId: string | null) => ({
+    queryKey: ["student-profile", "name", userId],
+    queryFn: async () => "QA학생",
+    enabled: !!userId,
+  }),
 }));
 
 vi.mock("@/context/SessionContext", () => ({
@@ -115,7 +111,7 @@ describe("SelfevalShellProvider", () => {
     );
   });
 
-  test("이름은 profiles 에서, 학년은 진입 정보 프로필에서 읽는다", async () => {
+  test("이름은 학생 프로필 API 에서, 학년은 진입 정보 프로필에서 읽는다", async () => {
     fetchEntryMock.mockResolvedValue(
       entryResponse({
         profile: {

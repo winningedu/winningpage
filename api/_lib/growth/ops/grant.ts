@@ -1,3 +1,26 @@
+import type { Tables } from "../../../../src/types/database.types.js";
+export interface GrantInput {
+  profileId: string;
+  sessionQuota: number;
+  months: number | null;
+  endsAt: string | null;
+}
+
+export type GrantRow = Pick<
+  Tables<"program_access_grants">,
+  | "profile_id"
+  | "program_key"
+  | "granted_months"
+  | "validity_days"
+  | "paid_amount"
+  | "starts_at"
+  | "expires_at"
+> & {
+  granted_by: "admin";
+  granted_by_actor: string;
+  granted_sessions: number;
+  memo: string;
+};
 // 관리자 성장설계 이용권 부여(POST /api/admin/growth-grant)의 순수 규칙.
 //
 // program_access_grants 제약(baseline + 20260901001438)에서 나온 규칙:
@@ -15,16 +38,9 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY_MS = 86_400_000;
 
-export type GrantBody = {
-  profileId: string;
-  sessionQuota: number;
-  months: number | null;
-  endsAt: string | null;
-};
-
 export function validateGrantBody(
   raw: unknown,
-): { ok: true; body: GrantBody } | { ok: false; reason: string } {
+): { ok: true; body: GrantInput } | { ok: false; reason: string } {
   if (!raw || typeof raw !== "object" || Array.isArray(raw))
     return { ok: false, reason: "요청 본문이 올바르지 않습니다." };
   const b = raw as Record<string, unknown>;
@@ -85,22 +101,8 @@ export function addMonthsUtc(iso: string, months: number): string {
   return d.toISOString();
 }
 
-export type GrantRow = {
-  profile_id: string;
-  program_key: string;
-  granted_by: "admin";
-  granted_by_actor: string;
-  granted_sessions: number;
-  granted_months: number | null;
-  validity_days: number | null;
-  paid_amount: number;
-  starts_at: string;
-  expires_at: string | null;
-  memo: string;
-};
-
 export function buildGrantRow(
-  body: GrantBody,
+  body: GrantInput,
   actorId: string,
   nowIso: string,
 ): GrantRow {

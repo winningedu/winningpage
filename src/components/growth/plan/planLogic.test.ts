@@ -58,7 +58,9 @@ function plan(items: PlanItemView[], carried: PlanItemView[] = []): PlanBody {
     stage: "개화",
     currentGrade: "고2",
     subtheme: "소주제",
-    groups: [{ period: "semester", label: "남은 학기", items }],
+    groups: [
+      { period: "semester", label: "남은 학기", periodLabel: null, items },
+    ],
     progress: {
       total: items.length,
       done: 0,
@@ -144,23 +146,31 @@ describe("낙관적 갱신과 롤백", () => {
       doneAt: "srv",
     });
     const next = applyServerChange(base, {
-      ok: true,
       changed: true,
       item: serverItem,
       progress: { total: 9, done: 4, remaining: 5, percent: 44 },
       metrics: { marker: 1 },
-      nextDeadline: { itemId: "a" },
+      nextDeadline: {
+        itemId: "a",
+        deadline: "2026-12-01",
+        dday: 3,
+        urgent: false,
+      },
     });
     expect(next.groups[0]?.items[0]?.doneAt).toBe("srv");
     expect(next.progress.percent).toBe(44);
     expect(next.metrics).toEqual({ marker: 1 });
-    expect(next.nextDeadline).toEqual({ itemId: "a" });
+    expect(next.nextDeadline).toEqual({
+      itemId: "a",
+      deadline: "2026-12-01",
+      dday: 3,
+      urgent: false,
+    });
   });
 
   it("변경 없음 응답은 항목만 맞추고 지표는 건드리지 않는다", () => {
     const base = plan([item({ id: "a" })]);
     const next = applyServerChange(base, {
-      ok: true,
       changed: false,
       reason: "already_done",
       item: item({ id: "a", done: true, doneSource: "manual" }),
@@ -283,6 +293,7 @@ describe("항목 표시", () => {
       groupPeriodLabel({
         period: "semester",
         label: "남은 학기",
+        periodLabel: null,
         items: [
           item({ periodLabel: null }),
           item({ periodLabel: "2026년 11월" }),

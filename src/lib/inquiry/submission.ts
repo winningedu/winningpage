@@ -3,10 +3,7 @@
 // submission.test.ts 가 서버 파일과 같은 결과인지 대조한다. 서버를 바꾸면 이 파일도 같이 바꾼다.
 import type { SectionGroup, SectionId, SubmissionSections } from "./types";
 
-/** 평가 최소 분량(Ⅰ~Ⅶ 합계, No.77). 서버 MIN_SUBMISSION_CHARS 와 같다. */
-export const MIN_SUBMISSION_CHARS = 300;
-
-export type SectionMeta = {
+export interface SectionMeta {
   id: SectionId;
   numeral: string;
   title: string;
@@ -16,7 +13,20 @@ export type SectionMeta = {
   hint: string;
   /** 입력란 위에 보여주는 가상 작성 예시(2~3줄). 서버 SECTIONS 와 같다. */
   example: string;
-};
+}
+
+export type EvaluationCheck =
+  | {
+      ok: true;
+      counts: Record<SectionId, number>;
+      strippedCounts: Record<SectionId, number>;
+      placeholders: Partial<Record<SectionId, number>>;
+    }
+  | { ok: false; code: "SECTION_EMPTY"; sections: SectionId[] }
+  | { ok: false; code: "SUBMISSION_TOO_SHORT"; total: number };
+
+/** 평가 최소 분량(Ⅰ~Ⅶ 합계, No.77). 서버 MIN_SUBMISSION_CHARS 와 같다. */
+export const MIN_SUBMISSION_CHARS = 300;
 
 /** 8절 메타. 서버 SECTIONS 와 같다. */
 export const SECTIONS: readonly SectionMeta[] = [
@@ -168,16 +178,6 @@ export function stripPlaceholders(
 ): SubmissionSections {
   return recordOfSections((id) => sections[id].replace(PLACEHOLDER_RE, ""));
 }
-
-export type EvaluationCheck =
-  | {
-      ok: true;
-      counts: Record<SectionId, number>;
-      strippedCounts: Record<SectionId, number>;
-      placeholders: Partial<Record<SectionId, number>>;
-    }
-  | { ok: false; code: "SECTION_EMPTY"; sections: SectionId[] }
-  | { ok: false; code: "SUBMISSION_TOO_SHORT"; total: number };
 
 /** 평가 전 검사. 자리표시자를 뺀 본문으로 빈 절을 먼저, 그다음 최소 분량을 판정한다. */
 export function checkSubmissionForEvaluation(

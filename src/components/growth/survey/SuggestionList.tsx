@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
-type SuggestionListProps = {
+interface SuggestionListProps {
   label: string;
   names: readonly string[];
   loading: boolean;
   /** 결과가 없을 때 목록 안에 그리는 안내와 직접 입력 버튼. */
   empty: ReactNode | null;
   onPick: (name: string) => void;
-};
+}
 
 // 목록은 입력 바로 아래 오버레이다. absolute 는 ScrollArea 밖의 일반 래퍼가 맡는다
 // (overlayscrollbars.css 가 layer 밖이라 ScrollArea 루트의 absolute 는 무시된다).

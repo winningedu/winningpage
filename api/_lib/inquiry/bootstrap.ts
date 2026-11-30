@@ -1,18 +1,32 @@
 // 세션 응답 조립의 판단 부분(부록 A 1번). DB 없이 입력만 보고 결정하는 순수 함수다.
-import {
-  buildHandoff,
-  type GrowthReportRow,
-  type PlanItemRow,
-  pickLatestCompleted,
-} from "./growthHandoff.js";
+
+import { AREAS } from "../../../shared/inquiry/contract.js";
+import type { SessionBody } from "../../../shared/inquiry/session.js";
+import { buildHandoff, pickLatestCompleted } from "./growthHandoff.js";
 import { canStartNewSession } from "./session.js";
-import {
-  AREAS,
-  type Area,
-  type GradeLabel,
-  type GrowthHandoff,
-  type Semester,
+import type {
+  Area,
+  GradeLabel,
+  GrowthReportRow,
+  HandoffView,
+  PlanItemRow,
+  SessionInfo,
 } from "./types.js";
+
+export type CreateDecision =
+  | { kind: "create" }
+  | { kind: "reuse"; sessionId: string; clearAssets: boolean }
+  | { kind: "locked" }
+  | { kind: "quota_exhausted" };
+
+interface BuildHandoffForSessionArgs {
+  reports: GrowthReportRow[];
+  planItems: PlanItemRow[];
+  sessionGrade: GradeLabel | null;
+  /** 세션의 제출 영역과 과목. 세션이 없으면 null. */
+  target: { area: Area; subject: string | null } | null;
+  nowIso: string;
+}
 
 const GRADE_LABELS: readonly GradeLabel[] = ["고1", "고2", "고3"];
 const MAX_TEXT_CHARS = 80;
@@ -23,21 +37,6 @@ export function asGradeLabel(
 ): GradeLabel | null {
   return GRADE_LABELS.find((g) => g === value) ?? null;
 }
-
-export type SessionInfo = {
-  gradeLabel: GradeLabel;
-  semester: Semester;
-  career: string;
-  area: Area;
-  /** 교과일 때만 값이 있다. */
-  subject: string | null;
-  /** 교과가 아닐 때만 값이 있고 비워도 된다. */
-  activityName: string | null;
-};
-
-export type SessionBody =
-  | { action: "resume" }
-  | { action: "create"; info: SessionInfo };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -121,12 +120,6 @@ export function validateSessionBody(
   };
 }
 
-export type CreateDecision =
-  | { kind: "create" }
-  | { kind: "reuse"; sessionId: string; clearAssets: boolean }
-  | { kind: "locked" }
-  | { kind: "quota_exhausted" };
-
 /**
  * create 요청의 처리 방식(부록 A 1번). 열린 세션이 있으면 설계 전까지 info 만 갱신한다.
  * 자산이 이미 있고 제출 영역, 과목, 활동명 중 하나라도 바뀌면 자산을 비운다. 없으면 잔여 회차로 새로 만들 수 있는지 본다.
@@ -163,23 +156,14 @@ export function decideCreate(input: {
   return gate.ok ? { kind: "create" } : { kind: "quota_exhausted" };
 }
 
-export type HandoffView = GrowthHandoff & {
-  autoSelectedPlanItemId: string | null;
-};
-
 /**
  * 최신 완료 성장설계 회차의 수신 8종(부록 A 1번). 완료 회차가 없거나 학년을 알 수 없으면 null 이다.
  * 학년이 없으면 단계 불일치를 계산할 수 없어 폴백 값을 만들지 않고 비운다.
  * 과제 자동 선택은 과목 매칭이라 영역이 교과일 때만 시도한다.
  */
-export function buildHandoffForSession(input: {
-  reports: GrowthReportRow[];
-  planItems: PlanItemRow[];
-  sessionGrade: GradeLabel | null;
-  /** 세션의 제출 영역과 과목. 세션이 없으면 null. */
-  target: { area: Area; subject: string | null } | null;
-  nowIso: string;
-}): HandoffView | null {
+export function buildHandoffForSession(
+  input: BuildHandoffForSessionArgs,
+): HandoffView | null {
   if (!input.sessionGrade) return null;
   const report = pickLatestCompleted(input.reports);
   if (!report) return null;

@@ -1,28 +1,28 @@
 // POST /api/growth/report
 // Authorization: Bearer <access_token>
 //
-// 성장설계 리포트 생성 엔드포인트. 요청 한 번에 한 단계(1~8)를 실행한다(명세 No.75, No.89).
+// 성장설계 리포트 생성 엔드포인트. 요청 한 번에 한 단계(1~8)를 실행한다(명세 No.75, No.89). 요청, 응답 계약은 shared/growth/report.ts 다.
 // 클라이언트는 응답의 nextStep 으로 다음 단계를 이어서 부른다.
 //
 // 요청  { reportId: uuid, step: 1~8 }
-// 응답  200 { ok: true, reportId, step, result: "ok" | "done", attempts, nextStep, progress,
+// 응답  200 { reportId, step, result: "ok" | "done", attempts, nextStep, progress,
 //             charged?, completion? }
 //         result "done" 은 이미 성공한 단계를 다시 요청한 멱등 응답이다(저장분 유지).
 //         charged 는 1단계 성공 직후 차감을 시도했을 때만 실린다(false 면 차감하지 못한 것).
 //         completion 은 8단계 성공 시 { issuedAt, planItemCount }. 이때 result 는 "ok", nextStep 은
 //         null 이다(모든 단계 완료). 이미 완료된 회차의 8단계 재요청은 result "done" 이다.
 //         progress 는 8단계 { step, label, status, attempts } 목록이다.
-//       실패 응답은 모두 { ok: false, code, message, ... } 이고 모델 실패류에는
-//         attempts, issues, progress 가, 종결 시에는 terminal: true 가 함께 실린다.
+//       실패 응답은 모두 problem 바디(code 포함)이고 모델 실패류에는
+//         attempts, issues, progress 가, 종결 시에는 terminal: true 가 확장 멤버로 함께 실린다.
 //
 // 오류 코드
-//   INVALID_BODY 400, REPORT_NOT_FOUND 404, NO_ENTITLEMENT 403(1단계 선점 전),
+//   VALIDATION_FAILED 400, REPORT_NOT_FOUND 404, NO_ENTITLEMENT 403(1단계 선점 전),
 //   REPORT_LOCKED 409(draft, in_progress 가 아님), STEP_ORDER 409(앞 단계 미완),
 //   STEP_RUNNING 409(같은 단계 실행 중), ATTEMPTS_EXHAUSTED 409(시도 상한, 회차 종결),
 //   REPORT_NOT_READY 409(8단계인데 1~7단계 산출이 비어 있음),
 //   STEP_SUPERSEDED 409(다른 요청이 같은 단계를 먼저 닫음),
 //   STEP_VALIDATION_FAILED 422, MODEL_UPSTREAM_FAILED 502, STEP_TIMEOUT 504,
-//   STEP_FATAL 500(복구 불가, 회차 종결), STEP_REPEATED_FAILURE 422(같은 검증 실패 반복, 회차 종결), CONTEXT_ERROR 500(입력 조립 실패), INTERNAL 500.
+//   STEP_FATAL 500(복구 불가, 회차 종결), STEP_REPEATED_FAILURE 422(같은 검증 실패 반복, 회차 종결), CONTEXT_ERROR 500(입력 조립 실패).
 //
 // 차감 시점(No.14): 1단계가 성공한 직후 회차 1개를 한 번만 차감한다(consume_growth_credit).
 // 이미 차감된 회차(ledger_id 있음)의 재시도는 다시 차감하지 않는다. 2단계 이상인데 차감 이력이
@@ -49,162 +49,136 @@
 // 핸들러는 바디 검증, 회차 조회, advanceStep 호출, 결과의 HTTP 매핑만 한다. 단계 진행 규칙은
 // _lib/growth/report/advance 에, 판단 로직은 _lib/growth/report/reportBody 에 있고 거기서 검증한다.
 
-import type { VercelResponse } from "@vercel/node";
-import { callStructured } from "../../_lib/ai/gemini.js";
+import type { z } from "zod";
+import { GROWTH_ERROR } from "../../../shared/growth/contract.js";
 import {
-  type AdvanceOutcome,
-  advanceStep,
-} from "../../_lib/growth/report/advance.js";
+  reportStepBody,
+  type stepResponseSchema,
+} from "../../../shared/growth/report.js";
+import { callStructured } from "../../_lib/ai/gemini.js";
+import { advanceStep } from "../../_lib/growth/report/advance.js";
 import {
   claimErrorOf,
   failureErrorOf,
   REPEATED_FAILURE_ERROR,
   stepResponse,
-  validateReportBody,
 } from "../../_lib/growth/report/reportBody.js";
 import { loadReportRow } from "../../_lib/growth/report/reportDb.js";
 import { progress } from "../../_lib/growth/report/stepState.js";
-import type { StepNumber } from "../../_lib/growth/report/types.js";
-import { defineHandler, requireUserId } from "../../_lib/handler.js";
-import { sendError } from "../../_lib/httpResponse.js";
+import type {
+  AdvanceOutcome,
+  StepNumber,
+} from "../../_lib/growth/report/types.js";
+import { userFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
+import { user } from "../../_lib/hono/user.js";
+import { validate } from "../../_lib/hono/validate.js";
 
-function fail(
-  res: VercelResponse,
-  status: number,
-  code: string,
-  message: string,
-  extra: Record<string, unknown> = {},
-) {
-  sendError(res, "coded", status, message, code, { ok: false, ...extra });
-}
+const guard = user({
+  unhandledMessage: "성장설계 리포트 생성에 실패했습니다.",
+  logLabel: "growth/report",
+  headers: { "Cache-Control": "no-store" },
+});
 
+/** 진행 결과를 성공 본문이나 오류로 옮긴다. 오류는 던지지 않고 돌려준다. */
 function respond(
-  res: VercelResponse,
   reportId: string,
   step: StepNumber,
   outcome: AdvanceOutcome,
-) {
+): z.output<typeof stepResponseSchema> | ProblemError {
   switch (outcome.kind) {
     case "done":
-      res.status(200).json(
-        stepResponse({
-          reportId,
-          step,
-          state: outcome.state,
-          result: "done",
-        }),
-      );
-      return;
+      return stepResponse({
+        reportId,
+        step,
+        state: outcome.state,
+        result: "done",
+      });
     case "ok":
-      res.status(200).json(
-        stepResponse({
-          reportId,
-          step,
-          state: outcome.state,
-          result: "ok",
-          ...(outcome.charged !== undefined && { charged: outcome.charged }),
-          ...(outcome.completion !== undefined && {
-            completion: outcome.completion,
-          }),
+      return stepResponse({
+        reportId,
+        step,
+        state: outcome.state,
+        result: "ok",
+        ...(outcome.charged !== undefined && { charged: outcome.charged }),
+        ...(outcome.completion !== undefined && {
+          completion: outcome.completion,
         }),
-      );
-      return;
+      });
     case "claim_error": {
       const e = claimErrorOf(outcome.claim);
-      fail(res, e.status, e.code, e.message, {
+      return new ProblemError(e.status, e.message, e.code, {
         progress: progress(outcome.state),
         ...(outcome.terminal && { terminal: true }),
       });
-      return;
     }
     case "no_entitlement":
-      fail(
-        res,
+      return new ProblemError(
         403,
-        "NO_ENTITLEMENT",
         "성장설계 이용권이 필요해요.",
+        "NO_ENTITLEMENT",
         outcome.tenantReason
           ? { tenantReason: outcome.tenantReason }
           : undefined,
       );
-      return;
     case "context_error":
-      fail(res, 500, "CONTEXT_ERROR", "리포트 입력을 준비하지 못했어요.");
-      return;
+      return new ProblemError(
+        500,
+        "리포트 입력을 준비하지 못했어요.",
+        "CONTEXT_ERROR",
+      );
     case "not_ready":
-      fail(
-        res,
+      return new ProblemError(
         409,
-        "REPORT_NOT_READY",
         "앞 단계 산출물이 아직 준비되지 않았어요.",
+        "REPORT_NOT_READY",
       );
-      return;
     case "superseded":
-      fail(
-        res,
+      return new ProblemError(
         409,
-        "STEP_SUPERSEDED",
         "다른 요청이 이미 이 단계를 처리했어요.",
+        "STEP_SUPERSEDED",
       );
-      return;
     case "failure": {
       if (outcome.repeated) {
         const e = REPEATED_FAILURE_ERROR;
-        fail(res, e.status, e.code, e.message, {
+        return new ProblemError(e.status, e.message, e.code, {
           terminal: true,
           progress: progress(outcome.state),
         });
-        return;
       }
       const e = failureErrorOf(outcome.failure);
       if (outcome.terminal) {
-        fail(res, e.status, e.code, e.message, {
+        return new ProblemError(e.status, e.message, e.code, {
           terminal: true,
           issues: outcome.issues,
           progress: progress(outcome.state),
         });
-        return;
       }
-      fail(res, e.status, e.code, e.message, {
+      return new ProblemError(e.status, e.message, e.code, {
         attempts: outcome.state.steps[step]?.attempts,
         issues: outcome.issues,
         progress: progress(outcome.state),
       });
-      return;
     }
   }
 }
 
-export const config = { runtime: "nodejs", maxDuration: 60 };
-
-export default defineHandler({
-  methods: ["POST"],
-  auth: "user",
-  errorShape: "coded",
-  methodNotAllowedMessage: "POST만 허용됩니다.",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
-  authFailureExtra: { ok: false },
-  unhandledMessage: "성장설계 리포트 생성에 실패했습니다.",
-  unhandledCode: "INTERNAL",
-  unhandledExtra: { ok: false },
-  logLabel: "growth/report",
-  headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
+export const report = userFactory
+  .createApp()
+  .post("/", guard, validate("json", reportStepBody), async (c) => {
     const startedAt = Date.now();
-    const userId = requireUserId(ctx);
-    const db = ctx.supabaseAdmin;
-
-    const validated = validateReportBody(req.body);
-    if (!validated.ok) {
-      fail(res, 400, "INVALID_BODY", validated.reason);
-      return;
-    }
-    const { reportId, step } = validated.body;
+    const { reportId, step } = c.req.valid("json");
+    const { supabaseAdmin: db, user: me } = c.var;
+    const userId = me.id;
 
     const row = await loadReportRow(db, userId, reportId);
     if (!row) {
-      fail(res, 404, "REPORT_NOT_FOUND", "리포트 회차를 찾을 수 없어요.");
-      return;
+      throw new ProblemError(
+        404,
+        "리포트 회차를 찾을 수 없어요.",
+        GROWTH_ERROR.REPORT_NOT_FOUND,
+      );
     }
 
     const outcome = await advanceStep(db, userId, row, step, {
@@ -212,6 +186,8 @@ export default defineHandler({
       now: () => new Date().toISOString(),
       startedAt,
     });
-    respond(res, reportId, step, outcome);
-  },
-});
+    const result = respond(reportId, step, outcome);
+    if (result instanceof ProblemError) throw result;
+    return c.json(result);
+  })
+  .all("/", methodNotAllowed("POST"));

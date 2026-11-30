@@ -52,6 +52,33 @@ import type {
 import type { TenantBlockReason } from "@/lib/tenantBlock";
 import { cn } from "@/lib/utils";
 
+interface DrawerControl {
+  drawerOpen: boolean;
+  onDrawerOpenChange: (open: boolean) => void;
+  onToggleDrawer: () => void;
+}
+
+type Phase =
+  | { type: "idle" }
+  | { type: "running" }
+  | { type: "failed"; attempts: number | null }
+  | { type: "terminal" }
+  | { type: "noEntitlement"; tenantReason: TenantBlockReason | null }
+  | { type: "reevaluationLimit" };
+
+type Notice =
+  | { type: "empty"; message: string; sections: SectionId[] }
+  | { type: "tooShort"; total: number | null }
+  | { type: "saveFailed" }
+  | { type: "error"; message: string };
+
+type FormProps = {
+  session: SessionView;
+  design: DesignView;
+  topic: TopicView;
+  initial: SubmissionSections;
+} & DrawerControl;
+
 // 경로: /app/inquiry/write (화면 4, 보고서 작성)
 // 8절을 쓰고 60초마다(더티일 때만) 자동 저장한다. 제출은 저장 뒤 evaluateReport 를 부른다(부록 B 3, C).
 
@@ -96,12 +123,6 @@ export default function WritePage() {
     </StepGate>
   );
 }
-
-type DrawerControl = {
-  drawerOpen: boolean;
-  onDrawerOpenChange: (open: boolean) => void;
-  onToggleDrawer: () => void;
-};
 
 // 서랍(28rem)은 화면 오른쪽에 붙고 본문 안쪽 오른쪽 패딩(3rem)이 이미 비어 있다.
 // 그래서 폼이 비울 폭은 25rem 이고, 컨테이너(83.75rem) 오른쪽 바깥 여백이 있으면 그만큼 더 줄인다.
@@ -184,20 +205,6 @@ function WriteContent(drawer: DrawerControl) {
   );
 }
 
-type Phase =
-  | { type: "idle" }
-  | { type: "running" }
-  | { type: "failed"; attempts: number | null }
-  | { type: "terminal" }
-  | { type: "noEntitlement"; tenantReason: TenantBlockReason | null }
-  | { type: "reevaluationLimit" };
-
-type Notice =
-  | { type: "empty"; message: string; sections: SectionId[] }
-  | { type: "tooShort"; total: number | null }
-  | { type: "saveFailed" }
-  | { type: "error"; message: string };
-
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -206,13 +213,6 @@ const GROUPS = [
   { group: "body", label: "본론" },
   { group: "conclusion", label: "결론" },
 ] as const;
-
-type FormProps = {
-  session: SessionView;
-  design: DesignView;
-  topic: TopicView;
-  initial: SubmissionSections;
-} & DrawerControl;
 
 function WriteForm({
   session,

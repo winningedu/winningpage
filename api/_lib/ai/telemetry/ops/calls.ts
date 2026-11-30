@@ -4,7 +4,7 @@ import type { Database } from "../../../../../src/types/database.types.js";
 
 export type CallRow = Database["public"]["Tables"]["ai_model_calls"]["Row"];
 
-export type CallListItem = {
+export interface CallListItem {
   id: string;
   createdAt: string;
   startedAt: string;
@@ -39,7 +39,7 @@ export type CallListItem = {
   latencyMs: number;
   validation: string | null;
   issueCodes: string[];
-};
+}
 
 export function toCallListItem(row: CallRow): CallListItem {
   return {

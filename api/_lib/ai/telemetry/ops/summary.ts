@@ -7,7 +7,7 @@ import { estimateCostUsd, type PricingTable } from "../pricing.js";
 export type DailySummaryRow =
   Database["public"]["Functions"]["fn_ai_telemetry_daily_summary"]["Returns"][number];
 
-export type SummaryMetrics = {
+export interface SummaryMetrics {
   calls: number;
   okCalls: number;
   errorCalls: number;
@@ -23,12 +23,19 @@ export type SummaryMetrics = {
   p95Ms: number | null;
   costUsd: number | null;
   models: string[];
-};
+}
 
 export type DailySummaryItem = SummaryMetrics & {
   day: string;
   service: string;
 };
+
+interface Part {
+  calls: number;
+  p50: number | null;
+  p95: number | null;
+  cost: number | null;
+}
 
 function ratio(num: number, den: number): number | null {
   return den > 0 ? Math.round((num / den) * 10_000) / 10_000 : null;
@@ -37,13 +44,6 @@ function ratio(num: number, den: number): number | null {
 function round6(n: number): number {
   return Math.round(n * 1_000_000) / 1_000_000;
 }
-
-type Part = {
-  calls: number;
-  p50: number | null;
-  p95: number | null;
-  cost: number | null;
-};
 
 // 부분 합산 결과로 공통 지표를 만든다. 일자별 묶음과 전체 합계가 같은 규칙을 쓴다.
 function build(

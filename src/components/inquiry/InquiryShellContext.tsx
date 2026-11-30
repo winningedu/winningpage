@@ -9,7 +9,6 @@ import {
   useState,
 } from "react";
 import { useSession } from "@/context/SessionContext";
-import { inquiryProfileNameQuery } from "@/lib/inquiry/profile";
 import {
   InquiryApiError,
   inquiryQueryKeys,
@@ -24,6 +23,7 @@ import type {
   SessionView,
   TopicView,
 } from "@/lib/inquiry/types";
+import { studentNameQuery } from "@/lib/student-profile/api";
 import type { InquiryScreenStep } from "./deriveInquirySteps";
 
 // 심화탐구 셸 전역 상태(계약: 부록 C). 정보 입력 화면과 사이드바가 같은 부트스트랩을 읽도록
@@ -31,7 +31,7 @@ import type { InquiryScreenStep } from "./deriveInquirySteps";
 // 변경 응답(세션 생성, 자산 저장)은 applyBootstrap 으로 캐시에 즉시 반영한다.
 // 화면 단계(currentStep)는 각 페이지가 useInquiryScreenStep(n) 으로 올린다.
 
-type InquiryShellValue = {
+interface InquiryShellValue {
   bootstrap: SessionResponse | null;
   session: SessionView | null;
   quota: QuotaView | null;
@@ -53,7 +53,7 @@ type InquiryShellValue = {
   refetchBootstrap: () => Promise<void>;
   /** 변경 응답을 부트스트랩 캐시에 즉시 합친다. 캐시가 없으면 무동작. */
   applyBootstrap: (partial: Partial<SessionResponse>) => void;
-};
+}
 
 const InquiryShellContext = createContext<InquiryShellValue | null>(null);
 
@@ -71,9 +71,7 @@ export function InquiryShellProvider({ children }: { children: ReactNode }) {
 
   const query = useQuery(inquirySessionQuery(userId));
   const { refetch } = query;
-  const { data: studentName = null } = useQuery(
-    inquiryProfileNameQuery(userId),
-  );
+  const { data: studentName = null } = useQuery(studentNameQuery(userId));
 
   const refetchBootstrap = useCallback(async () => {
     await refetch();

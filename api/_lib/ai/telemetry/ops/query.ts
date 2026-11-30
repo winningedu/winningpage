@@ -8,6 +8,23 @@ import {
   ymdIn,
 } from "../../../../../src/lib/time/day.js";
 
+export type AiService = (typeof AI_SERVICES)[number];
+export type AiView = (typeof AI_VIEWS)[number];
+
+type RawQuery = Record<string, unknown>;
+
+export interface CallsFilter {
+  from: Date;
+  to: Date;
+  service: AiService | null;
+  feature: string | null;
+  status: "ok" | "error" | null;
+  retried: boolean;
+  kind: "generate" | "embed" | null;
+  page: number;
+  pageSize: number;
+}
+
 export const AI_SERVICES = [
   "performance",
   "growth",
@@ -15,10 +32,8 @@ export const AI_SERVICES = [
   "selfeval",
   "goal",
 ] as const;
-export type AiService = (typeof AI_SERVICES)[number];
 
 export { AI_VIEWS };
-export type AiView = (typeof AI_VIEWS)[number];
 
 const DAY_MS = 86_400_000;
 const DEFAULT_DAYS = 30;
@@ -26,8 +41,6 @@ const MAX_DAYS = 366;
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
 const MAX_FEATURE_LENGTH = 64;
-
-type RawQuery = Record<string, unknown>;
 
 function first(v: unknown): string | undefined {
   const x = Array.isArray(v) ? v[0] : v;
@@ -88,18 +101,6 @@ export function parseView(value: unknown): AiView | null {
   return (AI_VIEWS as readonly string[]).includes(v) ? (v as AiView) : null;
 }
 
-export type CallsQuery = {
-  from: Date;
-  to: Date;
-  service: AiService | null;
-  feature: string | null;
-  status: "ok" | "error" | null;
-  retried: boolean;
-  kind: "generate" | "embed" | null;
-  page: number;
-  pageSize: number;
-};
-
 function intInRange(
   raw: string | undefined,
   fallback: number,
@@ -126,7 +127,7 @@ export function parseCallsQuery(
   query: RawQuery,
   now: Date,
   tz: string,
-): { ok: true; query: CallsQuery } | { ok: false; reason: string } {
+): { ok: true; query: CallsFilter } | { ok: false; reason: string } {
   const range = parseRange(query, now, tz);
   if (!range.ok) return range;
   const service = parseServiceFilter(query.service);

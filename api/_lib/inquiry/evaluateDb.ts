@@ -1,10 +1,9 @@
 // 평가, 확정, 만료 보관이 쓰는 DB 호출(부록 B 3~5번). 판단은 evaluateFlow, finalizeFlow 에 있다.
 // db.ts 와 같은 규칙으로 service_role 에 소유자 조건(profile_id)을 건다.
 
-import { type Db, must, mustHave } from "./db.js";
+import { must, mustHave } from "./db.js";
 import type { EvaluationReportInsert } from "./evaluateFlow.js";
-import type { ActivityFields } from "./types.js";
-import type { ReportRow, SubmissionRow } from "./views.js";
+import type { ActivityFields, Db, ReportRow, SubmissionRow } from "./types.js";
 
 const SUBMISSION_COLUMNS =
   "id, revision, sections, char_counts, is_draft, updated_at";

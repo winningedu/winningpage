@@ -28,16 +28,12 @@ vi.mock("@/lib/selfeval/api", () => ({
   pickList: vi.fn(),
 }));
 
-vi.mock("@/lib/supabase", () => ({
-  supabase: {
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({ data: { name: "QA학생" }, error: null }),
-        }),
-      }),
-    }),
-  },
+vi.mock("@/lib/student-profile/api", () => ({
+  studentNameQuery: (userId: string | null) => ({
+    queryKey: ["student-profile", "name", userId],
+    queryFn: async () => "QA학생",
+    enabled: !!userId,
+  }),
 }));
 
 vi.mock("@/context/SessionContext", () => ({

@@ -4,10 +4,10 @@ import { Input } from "@/components/ui/input";
 import { validateOneline } from "./infoLogic";
 import { FIELD_ERROR, INPUT_CLASS } from "./styles";
 
-type OnelineInputProps = {
+interface OnelineInputProps {
   disabled: boolean;
   onAdd: (text: string) => void;
-};
+}
 
 // 주제 한 줄 입력(No.32). 엔터 또는 추가 버튼으로 선택 자산에 한 줄을 더한다. 200자 안.
 export default function OnelineInput({ disabled, onAdd }: OnelineInputProps) {

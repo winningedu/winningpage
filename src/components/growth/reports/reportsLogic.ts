@@ -6,6 +6,11 @@ import type {
 import { formatKoreanDate as formatKoreanDateIn } from "@/lib/growth/format";
 import { GROWTH_PATHS } from "../growthPaths";
 
+export interface OpenCardView {
+  statusLabel: "작성 중" | "생성 중";
+  progressLabel: string;
+}
+
 /**
  * 미완 회차의 이어하기 목적지.
  * 목록 응답의 open 에는 설문 답 수가 없어 설문 완료 여부를 알 수 없다. 생성이 시작되기 전이면
@@ -14,11 +19,6 @@ import { GROWTH_PATHS } from "../growthPaths";
 export function openTarget(open: OpenReportSummary): string {
   return open.currentStep > 0 ? GROWTH_PATHS.generate : GROWTH_PATHS.survey;
 }
-
-export type OpenCardView = {
-  statusLabel: "작성 중" | "생성 중";
-  progressLabel: string;
-};
 
 export function deriveOpenCard(open: OpenReportSummary): OpenCardView {
   if (open.currentStep === 0) {

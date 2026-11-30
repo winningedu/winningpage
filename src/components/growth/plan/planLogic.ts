@@ -11,6 +11,50 @@ import type {
 import { browserTimeZone } from "@/lib/time/zone";
 import { formatKoreanDate } from "../reports/reportsLogic";
 
+// ── 오류 분기 ─────────────────────────────────────────────────────────
+export interface CheckFailure {
+  /** 낙관적 갱신을 되돌리는지. 모든 실패에서 true 다. */
+  rollback: true;
+  /** 서버 상태를 다시 불러오는지. */
+  refetch: boolean;
+  message: string;
+}
+
+export interface HandoffRow {
+  label: string;
+  value: string;
+}
+
+type StorageLike = Pick<Storage, "setItem">;
+
+// ── 이월 ──────────────────────────────────────────────────────────────
+export interface CarriedSection {
+  count: number;
+  items: PlanItemView[];
+}
+
+// ── 완료하면 달라지는 것 ──────────────────────────────────────────────
+interface Snapshot {
+  consistency: { percent: number | null; verdictLabel: string | null };
+  axes: { axis: string; name: string; count: number; verdictLabel: string }[];
+}
+
+interface ParsedMetrics {
+  now: Snapshot;
+  afterAll: Snapshot;
+  changedAxesRemaining: string[];
+}
+
+export interface ChangeRow {
+  key: string;
+  label: string;
+  now: string;
+  after: string;
+  /** 판정 라벨이 지금과 완료 후에 따로 있으면 채운다. */
+  nowVerdict: string | null;
+  afterVerdict: string | null;
+}
+
 // 실행계획 화면의 순수 로직. 화면 컴포넌트는 이 파일의 결과만 그린다.
 
 // ── 라벨 ──────────────────────────────────────────────────────────────
@@ -117,15 +161,6 @@ export function applyServerChange(
     nextDeadline: response.nextDeadline,
   };
 }
-
-// ── 오류 분기 ─────────────────────────────────────────────────────────
-export type CheckFailure = {
-  /** 낙관적 갱신을 되돌리는지. 모든 실패에서 true 다. */
-  rollback: true;
-  /** 서버 상태를 다시 불러오는지. */
-  refetch: boolean;
-  message: string;
-};
 
 export function checkFailureOutcome(code: string | null): CheckFailure {
   switch (code) {
@@ -258,8 +293,6 @@ export function handoffSubtitle(name: string): string {
     : `${head} 해당 프로그램에서 진행한 뒤 여기서 직접 체크해 완료해요.`;
 }
 
-export type HandoffRow = { label: string; value: string };
-
 /** 이동 모달의 "함께 넘어가는 값" 목록. 값이 없는 줄은 만들지 않는다. */
 export function buildHandoffRows(
   handoff: ProgramHandoff,
@@ -285,8 +318,6 @@ export function buildHandoffRows(
   return rows;
 }
 
-type StorageLike = Pick<Storage, "setItem">;
-
 /** 전달값을 sessionStorage 에 JSON 으로 보관한다. 저장소를 못 쓰는 환경에서는 false. */
 export function storeHandoff(
   handoff: ProgramHandoff,
@@ -301,29 +332,11 @@ export function storeHandoff(
   }
 }
 
-// ── 이월 ──────────────────────────────────────────────────────────────
-export type CarriedSection = {
-  count: number;
-  items: PlanItemView[];
-};
-
 /** 이월 과제가 없으면 null. 상단 접이식 카드의 데이터다. */
 export function carriedSection(plan: PlanBody): CarriedSection | null {
   if (plan.carried.length === 0) return null;
   return { count: plan.carried.length, items: plan.carried };
 }
-
-// ── 완료하면 달라지는 것 ──────────────────────────────────────────────
-type Snapshot = {
-  consistency: { percent: number | null; verdictLabel: string | null };
-  axes: { axis: string; name: string; count: number; verdictLabel: string }[];
-};
-
-type ParsedMetrics = {
-  now: Snapshot;
-  afterAll: Snapshot;
-  changedAxesRemaining: string[];
-};
 
 function parseSnapshot(value: unknown): Snapshot | null {
   if (!isRecord(value) || !isRecord(value.consistency)) return null;
@@ -364,16 +377,6 @@ function parseMetrics(value: unknown): ParsedMetrics | null {
     : [];
   return { now, afterAll, changedAxesRemaining: remaining };
 }
-
-export type ChangeRow = {
-  key: string;
-  label: string;
-  now: string;
-  after: string;
-  /** 판정 라벨이 지금과 완료 후에 따로 있으면 채운다. */
-  nowVerdict: string | null;
-  afterVerdict: string | null;
-};
 
 function percentText(s: Snapshot): string | null {
   return s.consistency.percent === null ? null : `${s.consistency.percent}%`;

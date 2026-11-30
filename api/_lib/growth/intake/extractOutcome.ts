@@ -1,17 +1,26 @@
 // 업로드 추출 결과 조립과 시간, 상한 판단(순수 함수). DB, Storage, 모델 호출은 핸들러가 맡는다.
 
+import type { z } from "zod";
+import type { extractResponseSchema } from "../../../../shared/growth/collect.js";
+import type { ActivityRow, ExtractionParse } from "../types.js";
 import {
-  type ActivityRow,
   filterMaterialActivities,
   UPLOAD_LIMIT_PER_SEMESTER,
   type UploadRow,
 } from "./collectSummary.js";
 import {
-  type Extracted,
-  type ExtractionParse,
   toActivityRecordFromExtraction,
   type UploadText,
 } from "./extraction.js";
+
+export interface ExtractOutcomeContext {
+  uploadId: string;
+  profileId: string;
+  fileName: string;
+  gradeLabel: string;
+  semester: number;
+  now: string;
+}
 
 /** 추출 요청 전체(다운로드, 해석, 모델 호출) 마감. 함수 maxDuration 60초 안에 응답을 남긴다. */
 export const EXTRACT_BUDGET_MS = 50_000;
@@ -53,24 +62,6 @@ export function decideExtractionMode(
   return "unsupported";
 }
 
-export type ExtractOutcomeContext = {
-  uploadId: string;
-  profileId: string;
-  fileName: string;
-  gradeLabel: string;
-  semester: number;
-  now: string;
-};
-
-export type ExtractResponse = {
-  ok: true;
-  uploadId: string;
-  status: "ok" | "failed";
-  extracted?: Extracted;
-  error?: string;
-  activityId?: string;
-};
-
 /**
  * 파싱 결과를 업로드 행 갱신값, 활동 행, 응답으로 조립한다. activityId 는 insert 뒤 호출자가 붙인다.
  * 상태 전이: pending(업로드 등록) 다음 processing(추출 선점) 다음 ok 또는 failed.
@@ -89,11 +80,10 @@ export function buildExtractOutcome(
       },
       activityRow: null,
       response: {
-        ok: true,
         uploadId: ctx.uploadId,
         status: "failed",
         error: parse.reason,
-      } satisfies ExtractResponse,
+      } satisfies z.output<typeof extractResponseSchema>,
     };
   }
   return {
@@ -111,11 +101,10 @@ export function buildExtractOutcome(
       extracted: parse.extracted,
     }),
     response: {
-      ok: true,
       uploadId: ctx.uploadId,
       status: "ok",
       extracted: parse.extracted,
-    } satisfies ExtractResponse,
+    } satisfies z.output<typeof extractResponseSchema>,
   };
 }
 

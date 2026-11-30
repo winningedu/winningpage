@@ -7,9 +7,12 @@ import { admin } from "./admin/app.js";
 import { auth } from "./auth/app.js";
 import { consoleApp } from "./console/app.js";
 import { goal } from "./goal/app.js";
+import { growth } from "./growth/app.js";
+import { inquiry } from "./inquiry/app.js";
 import { performance } from "./performance/app.js";
 import { selfeval } from "./selfeval/app.js";
 import { signup } from "./signup/app.js";
+import { studentProfile } from "./student-profile/app.js";
 
 export const app = createRootApp()
   .route("/api", account)
@@ -17,6 +20,9 @@ export const app = createRootApp()
   .route("/api/auth", auth)
   .route("/api/console", consoleApp)
   .route("/api/goal", goal)
+  .route("/api/growth", growth)
+  .route("/api/inquiry", inquiry)
   .route("/api/performance", performance)
   .route("/api/selfeval", selfeval)
-  .route("/api/signup", signup);
+  .route("/api/signup", signup)
+  .route("/api/student-profile", studentProfile);

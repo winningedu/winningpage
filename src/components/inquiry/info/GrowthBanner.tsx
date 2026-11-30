@@ -5,12 +5,20 @@ import { siteWording } from "@/config/wording";
 import type { HandoffView } from "@/lib/inquiry/types";
 import { growthBannerView } from "./infoLogic";
 
-type GrowthBannerProps = {
+interface GrowthBannerProps {
   handoff: HandoffView | null;
   selectedPlanItemId: string | null;
   disabled: boolean;
   onSelectPlanItem: (id: string | null) => void;
-};
+}
+
+interface PlanItemRadioArgs {
+  name: string;
+  label: string;
+  checked: boolean;
+  disabled: boolean;
+  onSelect: () => void;
+}
 
 // 성장설계 연동 배너(No.107~109)와 과제 후보 선택. 연동 값이 없으면 아무것도 그리지 않는다.
 // 오래된 리포트는 안내와 성장설계로 가는 링크만 둔다(심화탐구가 재발행을 시킬 수 없다).
@@ -114,13 +122,7 @@ function PlanItemRadio({
   checked,
   disabled,
   onSelect,
-}: {
-  name: string;
-  label: string;
-  checked: boolean;
-  disabled: boolean;
-  onSelect: () => void;
-}) {
+}: PlanItemRadioArgs) {
   return (
     <label className="flex items-center gap-2 text-app-label">
       <input

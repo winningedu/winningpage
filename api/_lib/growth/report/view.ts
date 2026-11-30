@@ -1,34 +1,50 @@
 // 저장된 성장설계 리포트의 조회 응답 조립. 순수 모듈이라 DB 와 시계에 닿지 않는다.
 // api/_routes/growth/reports.ts 가 행을 읽어 이 모듈로 응답 본문을 만든다.
 
-import { AXES, AXIS_NAMES, type AxisEvaluation, weakestAxis } from "../axes.js";
-import {
-  type OverviewInput,
-  overviewCards,
-  type SectionItem,
-} from "../sections.js";
+import type { z } from "zod";
+import type { lastTerminalSchema } from "../../../../shared/growth/reports.js";
+import type { Tables } from "../../../../src/types/database.types.js";
+import { AXES, AXIS_NAMES, weakestAxis } from "../axes.js";
+import { type OverviewInput, overviewCards } from "../sections.js";
 import { analysisRange, omittedSections } from "../tracks.js";
-import type { SemesterKey, Track } from "../types.js";
+import type {
+  AxisEvaluation,
+  SectionItem,
+  SemesterKey,
+  Track,
+} from "../types.js";
 import { parentView } from "./assemble.js";
 import { nextStep, parseStepState, progress } from "./stepState.js";
 
-export type StoredReportRow = {
-  id: string;
+type LastTerminal = z.output<typeof lastTerminalSchema>;
+
+interface StoredOverviewInput {
+  track: Track | null;
+  consistency: unknown;
+  axes: unknown;
+  sections: unknown;
+  activities: { gradeLabel: string | null; semester: number | null }[];
+}
+
+export type StoredReportRow = Pick<
+  Tables<"growth_reports">,
+  | "id"
+  | "current_step"
+  | "track"
+  | "narrative_theme"
+  | "stage"
+  | "issued_at"
+  | "activity_ids"
+  | "last_activity_at"
+  | "created_at"
+> & {
   status: "draft" | "in_progress" | "completed" | "archived";
-  current_step: number;
-  track: string | null;
-  narrative_theme: string | null;
   grade_subthemes: unknown;
-  stage: string | null;
   axis_scores: unknown;
   consistency: unknown;
   sections: unknown;
   signals: unknown;
-  issued_at: string | null;
-  activity_ids: string[] | null;
   step_state: unknown;
-  last_activity_at: string;
-  created_at: string;
 };
 
 /** 목록과 미완 요약에 필요한 컬럼만. 큰 jsonb 는 읽지 않는다. */
@@ -44,25 +60,49 @@ export type StoredListRow = Pick<
   | "last_activity_at"
 >;
 
-export type StoredPlanItemRow = {
-  id: string;
+export type StoredPlanItemRow = Pick<
+  Tables<"growth_plan_items">,
+  | "id"
+  | "title"
+  | "description"
+  | "axis"
+  | "category"
+  | "period_label"
+  | "deadline"
+  | "done_source_program"
+  | "done_at"
+  | "carried_from_report_id"
+  | "sort_order"
+> & {
   program: "school" | "self" | "deep";
-  title: string;
-  description: string | null;
   priority: "required" | "recommended";
-  axis: string | null;
-  category: string | null;
   period: "course_selection" | "semester" | "vacation";
-  period_label: string | null;
-  deadline: string | null;
   status: "pending" | "done";
-  done_source_program: string | null;
-  done_at: string | null;
-  carried_from_report_id: string | null;
-  sort_order: number;
 };
 
-export type PlanCounts = { total: number; done: number };
+export interface PlanCounts {
+  total: number;
+  done: number;
+}
+
+// ---------------------------------------------------------------------------
+// 상세 응답 본문
+// ---------------------------------------------------------------------------
+
+export interface DetailActivity {
+  gradeLabel: string | null;
+  semester: number | null;
+}
+
+export type ReportsQuery =
+  | {
+      ok: true;
+      reportId: string | undefined;
+      /** 학부모가 연결 자녀를 지정할 때만 있다. */
+      childId: string | undefined;
+      view: "student" | "parent";
+    }
+  | { ok: false; reason: string };
 
 export function planCounts(items: { status: string }[]): PlanCounts {
   return {
@@ -99,18 +139,8 @@ export function openSummary(row: StoredListRow) {
 }
 
 /** 종결 사유를 가진 archived 중 가장 최근 1건. 90일 만료 archived 와 구분한다. */
-export function lastTerminalOf(rows: StoredListRow[]): {
-  reportId: string;
-  reason: string;
-  at: string;
-  step: number;
-} | null {
-  let best: {
-    reportId: string;
-    reason: string;
-    at: string;
-    step: number;
-  } | null = null;
+export function lastTerminalOf(rows: StoredListRow[]): LastTerminal | null {
+  let best: LastTerminal | null = null;
   for (const r of rows) {
     if (r.status !== "archived") continue;
     const t = parseStepState(r.step_state).terminal;
@@ -171,13 +201,7 @@ function brokenSemesterOf(
   return first ?? null;
 }
 
-export function overviewFromStored(input: {
-  track: Track | null;
-  consistency: unknown;
-  axes: unknown;
-  sections: unknown;
-  activities: { gradeLabel: string | null; semester: number | null }[];
-}): OverviewInput {
+export function overviewFromStored(input: StoredOverviewInput): OverviewInput {
   const consistency = isObject(input.consistency) ? input.consistency : null;
   const percent = consistency?.percent;
   const axes = asAxes(input.axes);
@@ -208,15 +232,6 @@ export function overviewFromStored(input: {
     activityCount: input.activities.length,
   };
 }
-
-// ---------------------------------------------------------------------------
-// 상세 응답 본문
-// ---------------------------------------------------------------------------
-
-export type DetailActivity = {
-  gradeLabel: string | null;
-  semester: number | null;
-};
 
 /**
  * 완료 회차 상세 본문. parent 가 true 면 성적 민감 섹션을 빼고, 한눈에 카드도
@@ -289,16 +304,6 @@ export function detailBody(
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export type ReportsQuery =
-  | {
-      ok: true;
-      reportId: string | undefined;
-      /** 학부모가 연결 자녀를 지정할 때만 있다. */
-      childId: string | undefined;
-      view: "student" | "parent";
-    }
-  | { ok: false; reason: string };
 
 export function parseReportsQuery(
   query: Record<string, unknown>,

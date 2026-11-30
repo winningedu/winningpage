@@ -11,6 +11,13 @@ import {
   summaryLine,
 } from "./evaluateLogic";
 
+type FixRow = ReturnType<typeof buildFixRows>[number];
+
+interface Props {
+  evaluation: EvaluationView;
+  compact?: boolean;
+}
+
 // 평가 리포트 본문. 평가 화면과 보관함 상세가 같은 컴포넌트를 쓴다(계획서 §2 37).
 // 마크다운은 렌더하지 않고 서버가 준 문장을 그대로 텍스트로 그린다.
 const CARD = "rounded-xl border border-border bg-white p-6";
@@ -24,8 +31,6 @@ const TONE_CLASS: Record<LevelTone, string> = {
   mid: "bg-surface-02 text-primary",
   low: "bg-error/10 text-error",
 };
-
-type FixRow = ReturnType<typeof buildFixRows>[number];
 
 function FixTable({ label, rows }: { label: string; rows: FixRow[] }) {
   return (
@@ -70,8 +75,6 @@ function FixTable({ label, rows }: { label: string; rows: FixRow[] }) {
     </div>
   );
 }
-
-type Props = { evaluation: EvaluationView; compact?: boolean };
 
 export default function EvaluationBody({ evaluation, compact = false }: Props) {
   const rubricRows = buildRubricRows(evaluation.items);
