@@ -14,7 +14,6 @@ import {
   RpcError,
   readIssueDedupeKey,
   sendTeacherAccountNotice,
-  sendTeacherDbError,
   TEACHERS_RESOURCE_KEY,
   teacherDbProblem,
 } from "./teacherAccounts.js";
@@ -123,11 +122,10 @@ export function teacherProblem(error: unknown): ProblemError | undefined {
 
 /** 교사 관리 라우트의 예상된 실패(DB 규칙 위반, Auth 동기화 실패)를 응답으로 바꾼다. 그 밖의 에러는 false. */
 export function sendTeacherError(res: VercelResponse, error: unknown): boolean {
-  if (error instanceof AuthSyncError) {
-    sendError(res, "coded", 502, AUTH_SYNC_FAILED_MESSAGE, "AUTH_SYNC_FAILED");
-    return true;
-  }
-  return sendTeacherDbError(res, error);
+  const problem = teacherProblem(error);
+  if (!problem) return false;
+  sendError(res, "coded", problem.status, problem.message, problem.code);
+  return true;
 }
 
 // 교사 계정 알림톡 발송을 연결했는지(개발팀 결정 16). 연결하기 전에는 발송 기록이 없으므로 비밀번호를

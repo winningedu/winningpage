@@ -4,10 +4,8 @@
 import { randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { VercelResponse } from "@vercel/node";
 import { MAX_PASSWORD_LENGTH, SYNTHETIC_DOMAIN } from "../auth/login.js";
 import { ProblemError } from "../hono/problem.js";
-import { type ErrorShape, sendError } from "../httpResponse.js";
 import {
   type AlimtalkSendOutcome,
   sendAndLog,
@@ -500,18 +498,6 @@ export function teacherDbProblem(error: unknown): ProblemError | undefined {
   const mapped = DB_ERRORS[error.code];
   if (!mapped) return undefined;
   return new ProblemError(mapped.status, mapped.message, mapped.code);
-}
-
-/** DB 함수가 규칙 위반으로 낸 에러면 코드별 응답을 보내고 true. 그 밖의 에러는 false(호출부가 다시 던진다). shape 는 기존 호출부가 coded 라 기본값이다. */
-export function sendTeacherDbError(
-  res: VercelResponse,
-  error: unknown,
-  shape: ErrorShape = "coded",
-): boolean {
-  const problem = teacherDbProblem(error);
-  if (!problem) return false;
-  sendError(res, shape, problem.status, problem.message, problem.code);
-  return true;
 }
 
 /** 학급 목록(생략하면 빈 목록). 배열이 아니거나 학년, 이름이 비면 null. 학년이 null 이면 다학년 학급이다. */
