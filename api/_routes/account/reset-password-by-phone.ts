@@ -75,7 +75,7 @@ interface ChooseCandidate extends MatchedAccount {
   tenantName: string | null;
 }
 
-interface ProfileRow {
+interface ProfileMatch {
   id: string;
   email: string | null;
   username: string | null;
@@ -167,7 +167,7 @@ async function findAllAccountsByPhone(
     .not("member_type", "is", null)
     .or(`phone.eq.${phone},phone.eq.${toHyphenated(phone)}`)
     .order("created_at", { ascending: true })
-    .returns<ProfileRow[]>();
+    .returns<ProfileMatch[]>();
 
   if (error) throw error;
   return (data ?? [])
