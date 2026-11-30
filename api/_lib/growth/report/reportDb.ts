@@ -1,5 +1,6 @@
 // api/growth/report 가 쓰는 얇은 DB 계층. 판단 로직은 reportBody, stepState, context 에 있다.
 
+import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
 import { must, mustHave } from "../../db/must.js";
 import { isSchoolmentorSite } from "../../site.js";
 import {
@@ -52,6 +53,9 @@ export interface CompleteOutcome {
   planItemCount?: number;
 }
 
+/** 직전 완료 회차(issued_at 최신 1건). */
+type PreviousCompleted = Awaited<ReturnType<typeof loadPreviousCompleted>>;
+
 const REPORT_COLUMNS =
   "id, profile_id, status, current_step, track, survey_answers, activity_ids, grade_inputs, narrative_theme, grade_subthemes, stage, axis_scores, consistency, sections, signals, step_state, ledger_id, ledger_reversed_at, created_at";
 
@@ -75,8 +79,7 @@ export async function loadReportRow(
 const ACTIVITY_COLUMNS =
   "id, source_program, status, grade_label, semester, subject_group, subject, topic, concept, method, result, limitation";
 
-/** 직전 완료 회차(issued_at 최신 1건). */
-async function loadPreviousCompleted(db: Db, userId: string) {
+export async function loadPreviousCompleted(db: Db, userId: string) {
   const rows = must(
     await db
       .from("growth_reports")
@@ -154,26 +157,41 @@ export async function loadContextInputs(
   userId: string,
   row: ReportDbRow,
   nowIso: string,
+  /** 이미 시작한 직전 완료 회차 읽기. 없으면 여기서 시작한다(8단계가 같은 읽기를 함께 쓴다). */
+  previous: Promise<PreviousCompleted> = startEarly(
+    loadPreviousCompleted(db, userId),
+  ),
 ): Promise<ReportContext> {
-  const activities =
+  // 활동, 프로필, 직전 완료 회차는 서로 기다릴 필요가 없어 함께 시작하고, 결과는 읽던 순서대로 본다.
+  // 입결은 프로필의 희망 대학이 필요해 프로필 뒤에 읽는다.
+  const activitiesRead =
     row.activity_ids.length === 0
-      ? []
-      : (must(
-          await db
+      ? null
+      : startEarly(
+          db
             .from("activity_records")
             .select(ACTIVITY_COLUMNS)
             .eq("profile_id", userId)
             .in("id", row.activity_ids),
-          "activity_records 조회 실패",
-        ) as ActivityRecordRow[]);
-  const profile = must(
-    await db
+        );
+  const profileRead = startEarly(
+    db
       .from("student_profiles")
       .select(
         "school_type, admission_year, grade, semester, career, department, universities",
       )
       .eq("profile_id", userId)
       .maybeSingle(),
+  );
+
+  const activities = activitiesRead
+    ? (must(
+        await activitiesRead,
+        "activity_records 조회 실패",
+      ) as ActivityRecordRow[])
+    : [];
+  const profile = must(
+    await profileRead,
     "student_profiles 조회 실패",
   ) as StudentProfileRow | null;
 
@@ -186,7 +204,7 @@ export async function loadContextInputs(
   const targets = universityTargets(survey, profile);
   const admissionRows = await loadAdmissionRows(db, targets);
 
-  const prev = await loadPreviousCompleted(db, userId);
+  const prev = await previous;
   const previousReport: PreviousReportRow | null = prev
     ? {
         narrative_theme: prev.narrative_theme,

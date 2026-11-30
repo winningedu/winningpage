@@ -143,3 +143,29 @@ describe("completePlanItemFromProgram", () => {
     expect(planDb.updatePlanItem).not.toHaveBeenCalled();
   });
 });
+
+describe("completePlanItemFromProgram 읽기 겹치기", () => {
+  it("항목이 정해지기 전에 산출물 참조 읽기를 시작한다", async () => {
+    arrange(row());
+    vi.mocked(planDb.updatePlanItem).mockResolvedValue(row({ status: "done" }));
+    let releaseItem: (value: PlanItemRow | null) => void = () => {};
+    vi.mocked(planDb.loadPlanItem).mockReturnValue(
+      new Promise((resolve) => {
+        releaseItem = resolve;
+      }),
+    );
+    const pending = completePlanItemFromProgram(db, "u1", input);
+    await vi.waitFor(() => expect(planDb.loadActivityRef).toHaveBeenCalled());
+    releaseItem(row());
+    expect((await pending).ok).toBe(true);
+  });
+
+  it("항목이 없으면 참조 읽기가 실패해도 ITEM_NOT_FOUND 가 응답이다", async () => {
+    arrange(null);
+    vi.mocked(planDb.loadActivityRef).mockRejectedValue(new Error("ref down"));
+    expect(await completePlanItemFromProgram(db, "u1", input)).toMatchObject({
+      ok: false,
+      code: "ITEM_NOT_FOUND",
+    });
+  });
+});

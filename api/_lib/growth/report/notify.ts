@@ -4,6 +4,7 @@
 //
 // 버튼 주소는 템플릿이 사이트 www 와 경로 변수(학생ID, 리포트ID)로 만든다(승인본 UO_3143).
 
+import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
 import { ymdIn } from "../../../../src/lib/time/day.js";
 import { must } from "../../db/must.js";
 import { resolveParentRecipients } from "../../goal/reportNotify.js";
@@ -43,29 +44,30 @@ export async function notifyGrowthReportDone(
   studentId: string,
   reportId: string,
 ): Promise<GrowthNotifyOutcome> {
-  const recipients = await resolveParentRecipients(db, [studentId]);
-  if (recipients.length === 0) return { sent: false, reason: "no_parent" };
-
-  const row = must(
-    await db
+  // 발행일과 학생 시간대는 학부모 조회와 상관없이 정해지므로 함께 시작한다. 학부모가 없으면 쓰지 않고, 오류는 읽던 순서대로 낸다.
+  const issuedRead = startEarly(
+    db
       .from("growth_reports")
       .select("issued_at")
       .eq("id", reportId)
       .eq("profile_id", studentId)
       .maybeSingle(),
-    "growth_reports 조회 실패",
-  ) as { issued_at: string | null } | null;
+  );
+  const zoneRead = startEarly(
+    db.from("profiles").select("time_zone").eq("id", studentId).maybeSingle(),
+  );
+  const recipients = await resolveParentRecipients(db, [studentId]);
+  if (recipients.length === 0) return { sent: false, reason: "no_parent" };
+
+  const row = must(await issuedRead, "growth_reports 조회 실패") as {
+    issued_at: string | null;
+  } | null;
   if (!row?.issued_at) throw new Error("완료된 회차의 발행일을 찾지 못했어요.");
 
   // 발행일 문구는 리포트 주인인 학생의 시간대 기준이다.
-  const student = must(
-    await db
-      .from("profiles")
-      .select("time_zone")
-      .eq("id", studentId)
-      .maybeSingle(),
-    "profiles 조회 실패",
-  ) as { time_zone: string } | null;
+  const student = must(await zoneRead, "profiles 조회 실패") as {
+    time_zone: string;
+  } | null;
   if (!student) throw new Error("학생 프로필을 찾지 못했어요.");
 
   for (const r of recipients) {
