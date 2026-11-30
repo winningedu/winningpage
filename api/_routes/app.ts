@@ -7,6 +7,7 @@ import { admin } from "./admin/app.js";
 import { auth } from "./auth/app.js";
 import { consoleApp } from "./console/app.js";
 import { diagnosis } from "./diagnosis/app.js";
+import { enrollment } from "./enrollment/app.js";
 import { goal } from "./goal/app.js";
 import { performance } from "./performance/app.js";
 import { selfeval } from "./selfeval/app.js";
@@ -18,6 +19,7 @@ export const app = createRootApp()
   .route("/api/auth", auth)
   .route("/api/console", consoleApp)
   .route("/api/diagnosis", diagnosis)
+  .route("/api/enrollment", enrollment)
   .route("/api/goal", goal)
   .route("/api/performance", performance)
   .route("/api/selfeval", selfeval)

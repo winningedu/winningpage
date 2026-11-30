@@ -1,21 +1,31 @@
-import { useCallback, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useCallback } from "react";
 import { site } from "@/config/site";
-import { fetchMyEnrollment, type MyEnrollment } from "./api";
+import { api } from "@/lib/http/client";
+import { meResponse } from "../../../shared/enrollment/me.js";
+import { requireSession } from "./requireSession";
+import type { MyEnrollmentState } from "./types";
+
+export type { MyEnrollmentState };
 
 /** 학적 기능이 켜진 사이트에서만 올해 학적을 읽는다. 읽기 전이나 실패면 data 는 null. */
-export function useMyEnrollment() {
-  const [data, setData] = useState<MyEnrollment | null>(null);
+export function useMyEnrollment(): MyEnrollmentState {
+  const query = useQuery({
+    queryKey: ["enrollment", "me"],
+    enabled: site.features.studentEnrollment,
+    // 불러오지 못하면 화면은 아무것도 그리지 않는다. 다시 시도는 reload 만 한다.
+    retry: false,
+    refetchOnWindowFocus: false,
+    queryFn: async ({ signal }) => {
+      await requireSession();
+      return api.get("enrollment/me", { signal }).json(meResponse);
+    },
+  });
+  const { refetch } = query;
 
   const reload = useCallback(async () => {
-    if (!site.features.studentEnrollment) return;
-    setData(await fetchMyEnrollment().catch(() => null));
-  }, []);
+    await refetch();
+  }, [refetch]);
 
-  useEffect(() => {
-    void reload();
-  }, [reload]);
-
-  return { data, reload };
+  return { data: query.isError ? null : (query.data ?? null), reload };
 }
-
-export type MyEnrollmentState = ReturnType<typeof useMyEnrollment>;
