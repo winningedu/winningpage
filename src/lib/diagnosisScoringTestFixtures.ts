@@ -97,8 +97,10 @@ const caseById = new Map(EXAMPLE_CASES.map((item) => [item.id, item]));
 /** scoreAreas 는 소스에서 반환 타입 주석 없이 `{}` 리터럴로 시작해 TS 가 빈 객체 타입으로
  * 추론한다(생산 코드는 결과를 이름으로 읽지 않고 그대로 전달만 해 지금까지 드러나지 않았다).
  * 테스트는 영역 코드로 직접 읽으므로 여기서 한 번만 캐스팅해 호출부마다 반복하지 않는다. */
-export function scoreAreasOf(input: unknown): Record<string, number> {
-  return scoreAreas(input) as Record<string, number>;
+export function scoreAreasOf(
+  input: Parameters<typeof scoreAreas>[0],
+): Record<string, number> {
+  return scoreAreas(input);
 }
 
 /** normalizeAnswers 도 scoreAreasOf 와 같은 이유로 반환 타입이 `{}` 로 좁혀진다. DiagnosisInput

@@ -116,7 +116,7 @@ interface BuildReportCtx {
 
 interface RankedService {
   code: string;
-  name: string;
+  name: string | undefined;
   fit: number;
   // rankServices(diagnosisScoring.js)의 실제 추론 타입은 리터럴 유니온으로 좁혀지지 않고
   // string으로 넓혀진다(그 파일은 변환 대상 밖) 그대로 맞춘다.
@@ -465,7 +465,7 @@ function buildLearningAxes(areaScores: AreaScores) {
 function buildSummaryCards(
   page1Overall: number,
   page2Overall: number,
-  gap: { reached: boolean; gap: number; lowestName: string },
+  gap: { reached: boolean; gap: number; lowestName: string | undefined },
 ) {
   return [
     {
@@ -532,12 +532,13 @@ function buildReadinessSummary(areaScores: AreaScores, page2Overall: number) {
   const sorted = sortByScoreAsc(PAGE2_AREAS, areaScores);
   const lowCode = sorted[0];
   const highCode = sorted[sorted.length - 1];
-  const lowScore = areaScores[lowCode] ?? 0;
-  const highScore = areaScores[highCode] ?? 0;
-  const highState = stateOf(highScore);
   const fallback = [levelCopy(2, levelOf(page2Overall))].filter(
     (line) => line != null,
   );
+  if (lowCode == null || highCode == null) return fallback;
+  const lowScore = areaScores[lowCode] ?? 0;
+  const highScore = areaScores[highCode] ?? 0;
+  const highState = stateOf(highScore);
 
   // 동점 판정은 **점수**로 한다. 코드 동일성(highCode === lowCode)은 원소가 6개라 절대 성립하지
   // 않는 죽은 분기였고, 그 탓에 6영역이 모두 같은 점수인 응답에서 두 영역을 우열로 서술했다.
