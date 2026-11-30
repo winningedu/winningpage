@@ -1,8 +1,9 @@
 // POST /api/console/coaching/print-log 계약 검증(교 #234). 코칭 PDF 를 열 때 접근 로그를 남긴다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { printLogResponseSchema } from "../../../../shared/console/coaching/print-log.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -13,13 +14,15 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./print-log.js";
+import { app } from "../../app.js";
 
-const post = (body: unknown) => callHandler(handler, body, "POST");
+const route = { app, path: "/api/console/coaching/print-log" };
+const post = (body: unknown) => callRoute(route, { method: "POST", body });
 
 beforeEach(() => {
   kit.state = createKitState();
@@ -59,6 +62,8 @@ describe("POST /api/console/coaching/print-log", () => {
   test("writes one export audit record for the student", async () => {
     const r = await post({ studentId: "s1" });
     expect(r.status).toBe(200);
+    expect(printLogResponseSchema.parse(r.body)).toEqual({});
+    expect(r.headers["cache-control"]).toBe("no-store");
     const logs = kit.state.inserts.filter(
       (i) => i.table === "admin_access_logs",
     );
@@ -77,18 +82,39 @@ describe("POST /api/console/coaching/print-log", () => {
     expect((await post({ studentId: "s2" })).status).toBe(200);
   });
 
-  test("a student out of scope is 404 and leaves no record", async () => {
-    expect((await post({ studentId: "s2" })).status).toBe(404);
+  test("a read-only proxy may still print (the POST changes no data)", async () => {
+    kit.state.actor = {
+      ...schoolAdminActor(),
+      kind: "hq_proxy",
+      teacher_id: null,
+      proxy_session_id: "ps-1",
+    };
+    kit.state.rows.proxy_sessions = () => ({ reason: "read_only" });
+    expect((await post({ studentId: "s1" })).status).toBe(200);
+  });
+
+  test("a student out of scope is 404 NOT_FOUND and leaves no record", async () => {
+    const r = await post({ studentId: "s2" });
+    expect(r.status).toBe(404);
+    expect(r.body).toMatchObject({ code: "NOT_FOUND" });
     expect(kit.state.inserts).toEqual([]);
   });
 
-  test("a missing studentId is 400", async () => {
-    expect((await post({})).status).toBe(400);
+  test("a missing studentId is 400 VALIDATION_FAILED", async () => {
+    const r = await post({});
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
     expect(kit.state.inserts).toEqual([]);
   });
 
   test("a failed audit write is a 500, so a print is never unrecorded", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     kit.state.insertErrors.admin_access_logs = { code: "XX000" };
     expect((await post({ studentId: "s1" })).status).toBe(500);
+  });
+
+  test("GET is 405", async () => {
+    const r = await callRoute(route, { method: "GET" });
+    expect(r.status).toBe(405);
   });
 });

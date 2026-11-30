@@ -14,7 +14,13 @@ vi.mock("@/lib/time/zone", async (orig) => ({
 }));
 
 import type { ConsoleMe } from "../api";
-import { homeroomMe, proxyMe, renderRoutes, stubApi } from "../testUtils";
+import {
+  homeroomMe,
+  problem,
+  proxyMe,
+  renderRoutes,
+  stubApi,
+} from "../testUtils";
 import { ConsoleMeContext } from "../useConsoleMe";
 import CoachingPrintPage from "./CoachingPrintPage";
 import type { Coaching } from "./types";
@@ -114,7 +120,7 @@ describe("W9c 코칭 PDF", () => {
     const calls = stubApi({
       "GET /api/console/me": { body: homeroomMe },
       "GET /api/console/coaching?studentId=s1": { body: DATA },
-      "POST /api/console/coaching/print-log": { body: { ok: true } },
+      "POST /api/console/coaching/print-log": { body: {} },
     });
 
     const { container } = renderRoutes(routes, "/print?studentId=s1");
@@ -141,7 +147,7 @@ describe("W9c 코칭 PDF", () => {
     stubApi({
       "GET /api/console/me": { body: homeroomMe },
       "GET /api/console/coaching?studentId=s1": { body: DATA },
-      "POST /api/console/coaching/print-log": { body: { ok: true } },
+      "POST /api/console/coaching/print-log": { body: {} },
     });
 
     const { container } = renderRoutes(routes, "/print?studentId=s1");
@@ -178,7 +184,7 @@ describe("W9c 코칭 PDF", () => {
     stubApi({
       "GET /api/console/me": { body: homeroomMe },
       "GET /api/console/coaching?studentId=s1": { body: withTargets(34) },
-      "POST /api/console/coaching/print-log": { body: { ok: true } },
+      "POST /api/console/coaching/print-log": { body: {} },
     });
 
     const first = renderRoutes(routes, "/print?studentId=s1");
@@ -190,7 +196,7 @@ describe("W9c 코칭 PDF", () => {
     stubApi({
       "GET /api/console/me": { body: homeroomMe },
       "GET /api/console/coaching?studentId=s1": { body: withTargets(null) },
-      "POST /api/console/coaching/print-log": { body: { ok: true } },
+      "POST /api/console/coaching/print-log": { body: {} },
     });
     renderRoutes(routes, "/print?studentId=s1");
 
@@ -202,7 +208,7 @@ describe("W9c 코칭 PDF", () => {
     stubApi({
       "GET /api/console/me": { body: proxyMe },
       "GET /api/console/coaching?studentId=s1": { body: DATA },
-      "POST /api/console/coaching/print-log": { body: { ok: true } },
+      "POST /api/console/coaching/print-log": { body: {} },
     });
 
     renderRoutes(routesFor(proxyMe), "/print?studentId=s1");
@@ -218,7 +224,7 @@ describe("W9c 코칭 PDF", () => {
     stubApi({
       "GET /api/console/me": { body: homeroomMe },
       "GET /api/console/coaching?studentId=s1": { body: data },
-      "POST /api/console/coaching/print-log": { body: { ok: true } },
+      "POST /api/console/coaching/print-log": { body: {} },
     });
 
     renderRoutes(routes, "/print?studentId=s1");
@@ -236,7 +242,7 @@ describe("W9c 코칭 PDF", () => {
     stubApi({
       "GET /api/console/me": { body: homeroomMe },
       "GET /api/console/coaching?studentId=s1": { body: data },
-      "POST /api/console/coaching/print-log": { body: { ok: true } },
+      "POST /api/console/coaching/print-log": { body: {} },
     });
 
     renderRoutes(routes, "/print?studentId=s1");
@@ -248,7 +254,7 @@ describe("W9c 코칭 PDF", () => {
     stubApi({
       "GET /api/console/me": { body: homeroomMe },
       "GET /api/console/coaching?studentId=s1": { body: DATA },
-      "POST /api/console/coaching/print-log": { body: { ok: true } },
+      "POST /api/console/coaching/print-log": { body: {} },
     });
 
     const { container } = renderRoutes(routes, "/print?studentId=s1");
@@ -266,7 +272,7 @@ describe("W9c 코칭 PDF", () => {
     stubApi({
       "GET /api/console/me": { body: homeroomMe },
       "GET /api/console/coaching?studentId=s1": { body: DATA },
-      "POST /api/console/coaching/print-log": { body: { ok: true } },
+      "POST /api/console/coaching/print-log": { body: {} },
     });
 
     const { container } = renderRoutes(routes, "/print?studentId=s1");
@@ -301,7 +307,7 @@ describe("W9c 코칭 PDF", () => {
     stubApi({
       "GET /api/console/me": { body: homeroomMe },
       "GET /api/console/coaching?studentId=s1": { body: DATA },
-      "POST /api/console/coaching/print-log": { status: 500, body: {} },
+      "POST /api/console/coaching/print-log": problem(500, "INTERNAL_ERROR"),
     });
 
     renderRoutes(routes, "/print?studentId=s1");
