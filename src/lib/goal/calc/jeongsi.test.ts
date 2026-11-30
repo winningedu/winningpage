@@ -26,10 +26,11 @@ import {
   getPercentileChips,
   getTimeFactorPercentile,
   getWeightedEffortAmount,
+  type JeongsiMogoRound,
 } from "./jeongsi.ts";
 
 // 부동소수 비교 헬퍼. NaN 은 NaN 끼리만 같다고 본다(원본이 NaN 을 뱉는 케이스가 있다).
-function assertClose(actual, expected, label) {
+function assertClose(actual: unknown, expected: unknown, label: string) {
   if (Number.isNaN(expected)) {
     expect(
       Number.isNaN(actual),
@@ -38,7 +39,7 @@ function assertClose(actual, expected, label) {
     return;
   }
   expect(
-    Math.abs(actual - expected) < 1e-9,
+    Math.abs(Number(actual) - Number(expected)) < 1e-9,
     `${label}: 기대 ${expected}, 실제 ${actual}`,
   ).toBeTruthy();
 }
@@ -378,7 +379,13 @@ const FIXTURES = {
 };
 
 // calcJeongsiCompositeFE 입력 픽스처. 이름은 FIXTURES.composite 의 첫 항목과 짝을 이룬다.
-function subj(kor, math, eng, e1, e2) {
+function subj(
+  kor: number | null | undefined,
+  math: number | null | undefined,
+  eng: string,
+  e1: number | null | undefined,
+  e2: number | null | undefined,
+) {
   return {
     kor: { grade: "", percentile: kor },
     math: { grade: "", percentile: math },
@@ -390,7 +397,7 @@ function subj(kor, math, eng, e1, e2) {
   };
 }
 
-const COMPOSITE_INPUTS = {
+const COMPOSITE_INPUTS: Record<string, Record<string, JeongsiMogoRound>> = {
   empty: {},
   "single-full": { a: subj(96, 89, "2", 77, 60) },
   "single-noeng": { a: subj(96, 89, "", 77, 60) },
@@ -578,6 +585,7 @@ test("calcJeongsiCompositeFE: 골든 픽스처", () => {
   for (const [name, expected] of FIXTURES.composite) {
     const input = COMPOSITE_INPUTS[name as string];
     expect(input, `입력 픽스처 누락: ${name}`).not.toBe(undefined);
+    if (input === undefined) continue;
     assertClose(calcJeongsiCompositeFE(input), expected, `composite(${name})`);
   }
 });

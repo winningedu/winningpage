@@ -13,9 +13,8 @@ import { goalStudentQueryOptions } from "@/lib/queryClient";
 type ReportPeriod = (typeof VALID_PERIODS)[number];
 
 type GoalReportResult =
-  | { kind: "success"; report: GrowthReportData }
-  | { kind: "awaiting-cuts" }
-  | { kind: "error" };
+  | Exclude<Awaited<ReturnType<typeof fetchGoalReport>>, { kind: "success" }>
+  | { kind: "success"; report: GrowthReportData };
 
 const VALID_PERIODS = ["weekly", "monthly"] as const;
 
@@ -83,7 +82,7 @@ export default function GrowthReport() {
   useEffect(() => {
     let alive = true;
     setResult(null);
-    fetchGoalReport(period, at).then((r: GoalReportResult) => {
+    fetchGoalReport(period, at).then((r) => {
       if (alive) setResult(r);
     });
     return () => {

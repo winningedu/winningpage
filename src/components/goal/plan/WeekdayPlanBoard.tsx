@@ -4,6 +4,8 @@ import {
   WEEKDAY_BG_CLASS,
 } from "@/components/goal/weekdayTokens";
 
+type WeekdayKey = keyof typeof WEEKDAY_BG_CLASS;
+
 interface PlanTask {
   id: string | number;
   subject: string;
@@ -41,7 +43,7 @@ interface WeekdayPlanBoardProps {
 // y=419부터)를 그대로 따랐다.
 //
 // WEEKDAY_BG_CLASS/WEEKDAY_ACCENT는 공용 상수 모듈(weekdayTokens.js)로 분리했다(코드 검수 NIT §6).
-const DAY_KEY: Record<string, string> = {
+const DAY_KEY: Record<string, WeekdayKey> = {
   월요일: "mon",
   화요일: "tue",
   수요일: "wed",

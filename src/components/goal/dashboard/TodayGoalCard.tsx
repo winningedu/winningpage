@@ -135,7 +135,7 @@ export default function TodayGoalCard({
     setPendingHours(clampHours(parsed));
   };
 
-  const handleQuickAdd = (hours) => {
+  const handleQuickAdd = (hours: number) => {
     setPendingHours((prev) => clampHours(prev + hours));
   };
 

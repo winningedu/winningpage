@@ -29,11 +29,8 @@ interface DirectionReportData {
 }
 
 type DirectionReportResult =
-  | { kind: "success"; report: DirectionReportData }
-  | { kind: "awaiting-cuts" }
-  | { kind: "not-onboarded" }
-  | { kind: "no-session" }
-  | { kind: "error" };
+  | Exclude<Awaited<ReturnType<typeof fetchGoalReport>>, { kind: "success" }>
+  | { kind: "success"; report: DirectionReportData };
 
 const VALID_TABS = ["naesin", "jeongsi"] as const;
 
@@ -56,11 +53,9 @@ export default function DirectionReport() {
   useEffect(() => {
     let alive = true;
     setResult(null);
-    fetchGoalReport("direction", reportIdParam, tab).then(
-      (r: DirectionReportResult) => {
-        if (alive) setResult(r);
-      },
-    );
+    fetchGoalReport("direction", reportIdParam, tab).then((r) => {
+      if (alive) setResult(r);
+    });
     return () => {
       alive = false;
     };

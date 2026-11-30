@@ -21,9 +21,10 @@ import { ymdIn } from "../../time/day.js";
 // ---------------------------------------------------------------------------
 
 // 요일별 목표(ideal/min) 1행.
+// toNum 이 숫자가 아닌 값(null, undefined, 빈 문자열)을 0 으로 읽으므로 입력 타입도 그 범위를 받는다.
 export interface DaySchedule {
-  ideal?: number | string;
-  min?: number | string;
+  ideal?: number | string | null | undefined;
+  min?: number | string | null | undefined;
 }
 
 // ---------------------------------------------------------------------------

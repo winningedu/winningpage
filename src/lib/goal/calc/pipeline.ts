@@ -478,7 +478,8 @@ export function applyDailyRecord(
   };
 
   // student.mjs:1034-1037 — round1 을 거치지 않는 순수 min/max 클램프.
-  const clamp = (base, delta) => Math.min(100, Math.max(0, base + delta));
+  const clamp = (base: number, delta: number) =>
+    Math.min(100, Math.max(0, base + delta));
 
   return {
     ...state,

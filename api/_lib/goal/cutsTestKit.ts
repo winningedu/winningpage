@@ -41,16 +41,20 @@ const order = (a: unknown, b: unknown) =>
     : String(a).localeCompare(String(b));
 
 class Builder {
+  private db: CutsDb;
+  private table: string;
   private call: CutsCall;
   private returning = false;
 
   constructor(
-    private db: CutsDb,
+    db: CutsDb,
     op: Op,
-    private table: string,
+    table: string,
     values?: Row | Row[],
     onConflict?: string,
   ) {
+    this.db = db;
+    this.table = table;
     this.call = {
       table,
       op,

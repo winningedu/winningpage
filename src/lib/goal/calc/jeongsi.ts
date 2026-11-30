@@ -31,7 +31,7 @@
 // calcJeongsiCompositeFE 입력 회차 1건의 과목 점수.
 interface JeongsiSubjectScore {
   grade?: unknown;
-  percentile?: number | null;
+  percentile?: number | null | undefined;
 }
 
 // mogoScores 형태: Record<회차키, {

@@ -250,8 +250,11 @@ export function calculateDailyBonus(
   }
 
   // NOTE(target-parity): 성취도 미지값은 0배(=증분 0), 집중도 미지값은 1배로 기본값이 서로 다르다.
-  const achMult = ACHIEVEMENT_MULTIPLIER[achievement] ?? 0;
-  const focMult = FOCUS_MULTIPLIER[focus] ?? 1;
+  const achievementMultipliers: Record<string, number | undefined> =
+    ACHIEVEMENT_MULTIPLIER;
+  const focusMultipliers: Record<string, number | undefined> = FOCUS_MULTIPLIER;
+  const achMult = achievementMultipliers[achievement] ?? 0;
+  const focMult = focusMultipliers[focus] ?? 1;
 
   // NOTE(target-parity): 목표 시간이 0 이하면 달성률을 100%로 간주한다(분모 0 회피).
   const idealRate =

@@ -13,7 +13,7 @@ import { resolveSubjectId } from "@/components/goal/subjectTokens";
 import { fetchGoalWorkbooks } from "@/lib/goalApi";
 
 interface AddTaskModalSubmission {
-  subject: string | null;
+  subject: string;
   taskText: string;
   duration: string;
   schedule: string;
@@ -196,9 +196,9 @@ export default function AddTaskModal({
     onClose();
   }
 
-  function buildPayload(): AddTaskModalSubmission {
+  function buildPayload(selectedSubject: string): AddTaskModalSubmission {
     return {
-      subject,
+      subject: selectedSubject,
       taskText,
       duration,
       schedule,
@@ -215,8 +215,8 @@ export default function AddTaskModal({
   }
 
   async function handleSubmit() {
-    if (!canSubmit) return;
-    const payload = buildPayload();
+    if (!canSubmit || !subject) return;
+    const payload = buildPayload(subject);
 
     if (!onSubmit) {
       // onSubmit 미지정 호출부 방어선 — 정상 경로에선 도달하지 않는다(모든 호출부가 배선 완료).

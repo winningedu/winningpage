@@ -119,7 +119,9 @@ export function calculateDailyBonusV2({
   const iRateMult = getAchievementRateMultiplier(idealRate);
   const mRateMult = getAchievementRateMultiplier(minRate);
 
-  const conditionMult = CONDITION_MULTIPLIER[condition] ?? 1.0;
+  const conditionMultipliers: Record<string, number | undefined> =
+    CONDITION_MULTIPLIER;
+  const conditionMult = conditionMultipliers[condition] ?? 1.0;
 
   let iSusi = idealSusiRate * iRateMult * conditionMult;
   let iJungsi = idealJungsiRate * iRateMult * conditionMult;

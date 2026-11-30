@@ -26,8 +26,14 @@ import {
   toYMD,
 } from "./virtualDate.ts";
 
+interface OutExpectation {
+  value?: unknown;
+  nan?: boolean;
+  throws?: string;
+}
+
 // 결과가 { value } | { nan } | { throws } 중 무엇이든 동일하게 검증하는 헬퍼
-function assertOut(fn, expected, label) {
+function assertOut(fn: () => unknown, expected: OutExpectation, label: string) {
   if (expected.throws) {
     const errorClass = (
       globalThis as unknown as Record<string, new (...args: unknown[]) => Error>

@@ -39,7 +39,7 @@ function computeGauge({ value, remaining, lowerIsBetter }: ComputeGaugeArgs) {
   if (lowerIsBetter) {
     const SCALE_MIN = 1;
     const SCALE_MAX = 9;
-    const toFillPct = (v) =>
+    const toFillPct = (v: number) =>
       clamp(((SCALE_MAX - v) / (SCALE_MAX - SCALE_MIN)) * 100);
     if (remaining == null)
       return { fillPct: toFillPct(value), targetPct: null };

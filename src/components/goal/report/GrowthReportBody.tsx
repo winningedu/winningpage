@@ -144,6 +144,10 @@ interface GrowthReportBodyProps {
   onPeriodKeyChange?: ((key: string) => void) | undefined;
 }
 
+function isReportPeriod(value: string): value is "weekly" | "monthly" {
+  return value === "weekly" || value === "monthly";
+}
+
 const PERIOD_TABS = [
   { value: "weekly", label: "주간" },
   { value: "monthly", label: "월간" },
@@ -240,7 +244,9 @@ export default function GrowthReportBody({
           <GoalTabs
             tabs={PERIOD_TABS}
             value={period}
-            onChange={onPeriodChange}
+            onChange={(value) => {
+              if (isReportPeriod(value)) onPeriodChange(value);
+            }}
             ariaLabel="리포트 기간"
             gap="0.5rem"
             variant="boxed"

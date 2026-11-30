@@ -9,6 +9,7 @@ import {
   updateGoalSchedule,
 } from "@/lib/goalApi";
 import { goalNotAllowedMessage } from "@/lib/tenantBlock";
+import type { GoalSchedule } from "../../../../shared/goal/schedules.js";
 
 interface ScheduleForm {
   scheduleType: string | null;
@@ -31,7 +32,7 @@ interface AddScheduleFullModalProps {
   open: boolean;
   onClose: () => void;
   initial?: ScheduleInitial | null;
-  onSaved?: (schedule: unknown) => void;
+  onSaved?: (schedule?: GoalSchedule) => void;
   onDeleted?: (id: number | string) => void;
 }
 

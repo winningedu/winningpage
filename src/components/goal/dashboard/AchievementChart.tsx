@@ -10,6 +10,18 @@ import {
 import { CHART_COLORS, CHART_FONT_SIZE } from "@/components/charts/chartTheme";
 import GoalCard from "@/components/goal/GoalCard";
 
+type AchievementSeriesKey =
+  | "idealSusi"
+  | "idealJungsi"
+  | "minSusi"
+  | "minJungsi";
+
+interface AchievementSeries {
+  key: AchievementSeriesKey;
+  label: string;
+  color: string;
+}
+
 // goal_probability_logs 이력 1건 — api/_routes/goal/student.js probabilityHistory 원소.
 interface AchievementPoint {
   recordedAt: string;
@@ -47,7 +59,7 @@ interface AchievementChartProps {
 // TargetUniversityRail의 수시=파랑/정시=초록 색 정체성을 그대로 이어받아, 각 계열 안에서
 // 이상(진하게)·최소(연하게)로 톤만 가른다 — 수시 파랑 계열(이상 진한 파랑/최소 연한 파랑),
 // 정시 초록 계열(이상 진한 초록/최소 연한 초록).
-const SERIES = [
+const SERIES: AchievementSeries[] = [
   { key: "idealSusi", label: "이상_수시", color: "#1D63B3" },
   { key: "idealJungsi", label: "이상_정시", color: "#2E8B57" },
   { key: "minSusi", label: "최소_수시", color: "#5AA6F0" },
