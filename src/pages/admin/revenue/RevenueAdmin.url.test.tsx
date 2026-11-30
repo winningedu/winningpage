@@ -160,7 +160,7 @@ test("URL 의 service, from, to 로 새로고침하면 그 탭과 기간으로 �
 });
 
 test("새로고침은 이번 달과 선택 기간을 다시 조회한다", async () => {
-  renderAt("/admin/revenue?from=2026-11-01&to=2026-11-30");
+  renderAt("/admin/revenue?from=2025-01-01&to=2025-01-31");
   await screen.findByText("목표결제자");
   const before = revenueCalls().length;
 
