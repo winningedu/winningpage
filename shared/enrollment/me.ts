@@ -3,12 +3,15 @@
 
 import { z } from "zod";
 
-const classFields = {
+/** 학년, 그룹, 반, 번호. 학년도 전환으로 비워진 학생이면 className 과 number 는 null 이다. */
+export const enrollmentClass = z.object({
   grade: z.string().nullable(),
   groupName: z.string().nullable(),
   className: z.string().nullable(),
   number: z.number().nullable(),
-};
+});
+
+const classFields = enrollmentClass.shape;
 
 export const meResponse = z.looseObject({
   orgType: z.string().nullable(),

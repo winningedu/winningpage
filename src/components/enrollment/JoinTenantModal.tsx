@@ -13,18 +13,22 @@ import {
   CLASS_NAME_INVALID_MESSAGE,
   normalizeClassName,
 } from "../../../api/_lib/console/className";
-import { joinTenant, lookupJoinTenant, SUBMIT_FAILED } from "./api";
+import {
+  enrollmentErrorMessage,
+  useJoinTenant,
+  useLookupJoinTenant,
+} from "./useEnrollmentMutations";
 
 // 기타 소속 학생이 소속코드로 기관을 옮기는 모달(결정 96, 98, 99).
 // 서비스 막힘 화면과 마이페이지가 같이 연다. 끝나면 onJoined 에 새 기관 이름을 넘기고 닫는다.
 // 단계: 코드 입력, 기관 이름 확인, 학적 입력. 그룹은 학교가 아닌 기관만, 반은 필수, 번호는 선택(1~99)이다.
 type Step = "code" | "confirm" | "fields";
 
-export type JoinTenantModalProps = {
+export interface JoinTenantModalProps {
   open: boolean;
   onClose: () => void;
   onJoined?: (tenantName: string) => void;
-};
+}
 
 const FIELD_CLASS =
   "h-13 w-full rounded-xl border border-line px-4 text-[0.9375rem] text-ink outline-hidden focus:border-accent";
@@ -46,7 +50,9 @@ export default function JoinTenantModal({
   const [groupName, setGroupName] = useState("");
   const [className, setClassName] = useState("");
   const [number, setNumber] = useState("");
-  const [busy, setBusy] = useState(false);
+  const lookup = useLookupJoinTenant();
+  const join = useJoinTenant();
+  const busy = lookup.isPending || join.isPending;
   const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
@@ -58,7 +64,6 @@ export default function JoinTenantModal({
     setGroupName("");
     setClassName("");
     setNumber("");
-    setBusy(false);
     setErrorMsg("");
   }, [open]);
 
@@ -67,29 +72,22 @@ export default function JoinTenantModal({
     setStep(next);
   };
 
-  const handleLookup = async () => {
+  const handleLookup = () => {
     if (!isValidTenantCodeFormat(code)) {
       setErrorMsg(TENANT_MESSAGES.notFound);
       return;
     }
-    setBusy(true);
     setErrorMsg("");
-    try {
-      const result = await lookupJoinTenant(normalizeTenantCode(code));
-      if (!result.ok) {
-        setErrorMsg(result.message);
-        return;
-      }
-      setTenant({ name: result.name, orgType: result.orgType });
-      setStep("confirm");
-    } catch {
-      setErrorMsg(SUBMIT_FAILED);
-    } finally {
-      setBusy(false);
-    }
+    lookup.mutate(normalizeTenantCode(code), {
+      onSuccess: (result) => {
+        setTenant({ name: result.name, orgType: result.orgType });
+        setStep("confirm");
+      },
+      onError: (error) => setErrorMsg(enrollmentErrorMessage(error)),
+    });
   };
 
-  const handleJoin = async () => {
+  const handleJoin = () => {
     if (!grade) {
       setErrorMsg("학년을 선택해 주세요.");
       return;
@@ -107,30 +105,26 @@ export default function JoinTenantModal({
       setErrorMsg("번호는 1에서 99까지 숫자로 입력해 주세요.");
       return;
     }
-    setBusy(true);
     setErrorMsg("");
-    try {
-      const result = await joinTenant({
+    join.mutate(
+      {
         code: normalizeTenantCode(code),
         grade,
         ...(tenant?.orgType !== "학교" &&
           groupName.trim() && { groupName: groupName.trim() }),
         className: normalizedClass,
         ...(number.trim() && { number: Number(number.trim()) }),
-      });
-      if (!result.ok) {
-        setErrorMsg(result.message);
-        return;
-      }
-      // 어디서 열었든 옮기고 나면 캐시된 이용권 판정(catch_all)이 낡았으므로 모달이 직접 다시 읽게 한다.
-      queryClient.invalidateQueries({ queryKey: ["entitlement"] });
-      onJoined?.(result.tenantName);
-      onClose();
-    } catch {
-      setErrorMsg(SUBMIT_FAILED);
-    } finally {
-      setBusy(false);
-    }
+      },
+      {
+        onSuccess: (result) => {
+          // 어디서 열었든 옮기고 나면 캐시된 이용권 판정(catch_all)이 낡았으므로 모달이 직접 다시 읽게 한다.
+          queryClient.invalidateQueries({ queryKey: ["entitlement"] });
+          onJoined?.(result.tenantName);
+          onClose();
+        },
+        onError: (error) => setErrorMsg(enrollmentErrorMessage(error)),
+      },
+    );
   };
 
   if (!open) return null;

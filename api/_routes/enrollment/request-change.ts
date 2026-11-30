@@ -21,7 +21,7 @@ import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
 
-interface ChangeRequest {
+interface ChangeFields {
   grade: string | null;
   groupName: string | null;
   className: string | null;
@@ -34,7 +34,7 @@ function blankToNull(value: string | null | undefined): string | null {
   return trimmed ? trimmed : null;
 }
 
-function parseBody(body: z.output<typeof requestChangeBody>): ChangeRequest {
+function parseBody(body: z.output<typeof requestChangeBody>): ChangeFields {
   const { grade, groupName, className, number } = body;
   const invalid = () =>
     new ProblemError(400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
@@ -42,7 +42,7 @@ function parseBody(body: z.output<typeof requestChangeBody>): ChangeRequest {
   if (groupName != null && typeof groupName !== "string") throw invalid();
   if (className != null && typeof className !== "string") throw invalid();
   if (number != null && !isEnrollmentNumber(number)) throw invalid();
-  const parsed: ChangeRequest = {
+  const parsed: ChangeFields = {
     grade: grade ?? null,
     groupName: blankToNull(groupName),
     className: blankToNull(className),
