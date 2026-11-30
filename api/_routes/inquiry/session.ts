@@ -82,7 +82,7 @@ interface OpenInfo {
   assetCount: number;
 }
 
-interface CreateResult {
+interface CreatedSession {
   row: SessionRow;
   /** 이 요청에서 이미 읽은 성장설계 회차. 수신 조립이 다시 읽지 않는다. */
   reports: GrowthReportRow[];
@@ -120,7 +120,7 @@ async function describeOpen(
 }
 
 /** create 요청을 처리해 응답에 쓸 세션 행을 돌려준다. 막힌 경우는 problem 을 던진다. */
-async function applyCreate(args: CreateArgs): Promise<CreateResult> {
+async function applyCreate(args: CreateArgs): Promise<CreatedSession> {
   const { db, userId, info, quotaRemaining, capReason, nowIso } = args;
   // 성장설계 회차는 열린 세션 판단과 함께 읽기 시작한다. 막힌 경우에는 쓰지 않고 버린다.
   const reportsRead = startEarly(loadGrowthReports(db, userId));
