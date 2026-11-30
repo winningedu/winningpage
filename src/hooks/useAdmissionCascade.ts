@@ -23,6 +23,19 @@ import {
   fetchAdmissionUniversities,
 } from "@/lib/diagnosisAdmissionMasterQueries";
 
+interface CutsTarget {
+  universityKey: string;
+  departmentKey: string;
+  mainTrack: string;
+  admissionTrack: string;
+  subjectReflection: string | null;
+}
+
+interface RowsResult<T> {
+  data: T[];
+  error: unknown;
+}
+
 // diagnosisAdmissionMasterQueries.ts의 UniversityRow/DepartmentRow가 집계 뷰
 // 컬럼이라 string | null이다(그쪽 주석 참고), 그 셰이프를 그대로 좁혀 받는다.
 interface UniversityRow {
@@ -66,19 +79,6 @@ interface CutsData {
 }
 
 const EMPTY_ROWS: never[] = [];
-
-interface CutsTarget {
-  universityKey: string;
-  departmentKey: string;
-  mainTrack: string;
-  admissionTrack: string;
-  subjectReflection: string | null;
-}
-
-interface RowsResult<T> {
-  data: T[];
-  error: unknown;
-}
 
 // 조회 실패는 { data, error } 값으로 오므로 던져서 react-query 의 error 상태로 올린다.
 async function unwrapRows<T>(pending: Promise<RowsResult<T>>): Promise<T[]> {

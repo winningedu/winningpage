@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { skipToken, useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
 import StoredDiagnosisReport from "@/components/renewal/report/StoredDiagnosisReport";
 import { useAuth } from "@/context/AuthProvider";
 import {
-  type DiagnosisReportRow,
   fetchDiagnosisReport,
   fetchDiagnosisStudentName,
 } from "@/lib/diagnosisReportQueries";
@@ -31,39 +31,27 @@ export default function FreeDiagnosisReport() {
 
   // QA 행 103: 설문에는 이름 수집 문항이 없어 저장 payload 에 이름이 없을 수 있다. 이 페이지
   // 진입은 로그인 필수(diagnosisRoutes.tsx)라 profiles.name 으로 PDF 파일명을 채운다.
-  const [studentName, setStudentName] = useState("");
   // 세션은 AuthProvider(전역 단일 구독)에서 읽는다(명세 B-3 §4).
   const { userId: uid } = useAuth();
 
-  useEffect(() => {
-    let alive = true;
-    if (!uid) return undefined;
+  const { data: studentName = "" } = useQuery({
+    queryKey: ["diagnosis", "student-name", uid],
+    queryFn: uid
+      ? ({ signal }) => fetchDiagnosisStudentName(signal)
+      : skipToken,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
 
-    fetchDiagnosisStudentName().then((name) => {
-      if (alive) setStudentName(name);
-    });
-
-    return () => {
-      alive = false;
-    };
-  }, [uid]);
-
-  // undefined 로딩 / null 없음(또는 권한없음, RLS가 조용히 빈 결과로 막는다).
-  const [row, setRow] = useState<DiagnosisReportRow | null | undefined>(
-    undefined,
-  );
-
-  useEffect(() => {
-    if (!attemptId) return undefined;
-    let alive = true;
-    setRow(undefined);
-    fetchDiagnosisReport(attemptId).then((found) => {
-      if (alive) setRow(found);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [attemptId]);
+  // undefined 로딩 / null 없음(또는 권한없음, 서버가 같은 404 로 막는다).
+  const { data: row } = useQuery({
+    queryKey: ["diagnosis", "report", attemptId],
+    queryFn: attemptId
+      ? ({ signal }) => fetchDiagnosisReport(attemptId, signal)
+      : skipToken,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
 
   // 904f474c (QA row 341): after seeing the just-submitted report, Back must not return
   // to the survey. The shell replaces the survey entry; this absorbs one Back and keeps the

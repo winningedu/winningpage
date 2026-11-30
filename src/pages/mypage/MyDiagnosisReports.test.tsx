@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -16,9 +17,15 @@ import MyDiagnosisReports from "./MyDiagnosisReports";
 
 function renderPage() {
   return render(
-    <MemoryRouter>
-      <MyDiagnosisReports />
-    </MemoryRouter>,
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <MemoryRouter>
+        <MyDiagnosisReports />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -50,7 +57,7 @@ describe("MyDiagnosisReports (학생 본인 학습진단 리포트 목록)", () 
     renderPage();
 
     const links = await screen.findAllByRole("link", { name: /회차 학습진단/ });
-    expect(listMock).toHaveBeenCalledWith("student-1");
+    expect(listMock).toHaveBeenCalledWith("student-1", expect.any(AbortSignal));
     expect(links.map((l) => l.getAttribute("href"))).toEqual([
       "/learning-diagnosis/report/a3",
       "/learning-diagnosis/report/a2",

@@ -172,7 +172,8 @@ describe("컷 조회와 오류 신호", () => {
     const { result, rerender } = render(FULL);
     await waitFor(() => expect(result.current.cutsError).toBe(true));
 
-    rerender({ value: { ...FULL, detailType: undefined } });
+    const { detailType: _omitted, ...incomplete } = FULL;
+    rerender({ value: incomplete });
     await waitFor(() => expect(result.current.cutsError).toBe(false));
     expect(result.current.cuts).toBeNull();
   });

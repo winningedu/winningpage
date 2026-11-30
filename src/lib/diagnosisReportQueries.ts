@@ -22,10 +22,11 @@ export type DiagnosisReportListItem = z.output<typeof reportListItem>;
  * `:attemptId` 라우트가 쓴다. 없음, 권한없음, 요청 실패는 모두 null 이다. */
 export async function fetchDiagnosisReport(
   attemptId: string,
+  signal?: AbortSignal,
 ): Promise<DiagnosisReportRow | null> {
   try {
     return await api
-      .get("diagnosis/report", { searchParams: { attemptId } })
+      .get("diagnosis/report", { searchParams: { attemptId }, signal })
       .json(reportResponse);
   } catch (error) {
     console.warn("[diagnosis-report] 단건 조회 실패:", error);
@@ -36,10 +37,11 @@ export async function fetchDiagnosisReport(
 /** 프로필의 리포트 목록(최신순), payload 제외. ChildDiagnosisReports, MyDiagnosisReports 목록과 MyServicesTab 이 쓴다. */
 export async function listDiagnosisReports(
   profileId: string,
+  signal?: AbortSignal,
 ): Promise<DiagnosisReportListItem[]> {
   try {
     const { items } = await api
-      .get("diagnosis/reports", { searchParams: { profileId } })
+      .get("diagnosis/reports", { searchParams: { profileId }, signal })
       .json(reportsResponse);
     return items;
   } catch (error) {
@@ -49,10 +51,12 @@ export async function listDiagnosisReports(
 }
 
 /** 로그인한 본인의 프로필 이름. 리포트 PDF 파일명용이라 없거나 실패하면 빈 문자열이다. */
-export async function fetchDiagnosisStudentName(): Promise<string> {
+export async function fetchDiagnosisStudentName(
+  signal?: AbortSignal,
+): Promise<string> {
   try {
     const { name } = await api
-      .get("diagnosis/student-name")
+      .get("diagnosis/student-name", { signal })
       .json(studentNameResponse);
     return name ?? "";
   } catch (error) {

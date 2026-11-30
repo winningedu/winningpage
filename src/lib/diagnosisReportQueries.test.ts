@@ -95,7 +95,9 @@ describe("fetchDiagnosisStudentName", () => {
   test("본인 프로필 이름을 돌려준다", async () => {
     serverReturns({ name: "김학생" });
     expect(await fetchDiagnosisStudentName()).toBe("김학생");
-    expect(mocks.get).toHaveBeenCalledWith("diagnosis/student-name");
+    expect(mocks.get).toHaveBeenCalledWith("diagnosis/student-name", {
+      signal: undefined,
+    });
   });
 
   test("이름이 없으면 빈 문자열이다", async () => {
@@ -106,5 +108,22 @@ describe("fetchDiagnosisStudentName", () => {
   test("실패해도 빈 문자열이다(파일명만 비는 부가 정보다)", async () => {
     serverFails(new ApiError({ status: 500, code: "X", detail: "x" }));
     expect(await fetchDiagnosisStudentName()).toBe("");
+  });
+});
+
+describe("취소 신호", () => {
+  test("세 조회 모두 받은 signal 을 api 에 넘긴다", async () => {
+    const { signal } = new AbortController();
+    serverReturns({ items: [] });
+    await listDiagnosisReports(PROFILE, signal);
+    serverReturns(row);
+    await fetchDiagnosisReport(ATTEMPT, signal);
+    serverReturns({ name: null });
+    await fetchDiagnosisStudentName(signal);
+    expect(mocks.get.mock.calls.map((call) => call[1]?.signal)).toEqual([
+      signal,
+      signal,
+      signal,
+    ]);
   });
 });
