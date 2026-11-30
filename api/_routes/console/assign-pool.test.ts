@@ -1,8 +1,9 @@
 // GET /api/console/assign-pool 계약 검증(W12 미배정 목록). 학교 관리자, 본사 대행, 담임이 같은 풀을 실명으로 보고 동명 재학생을 함께 받는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { assignPoolResponseSchema } from "../../../shared/console/assign-pool.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -13,14 +14,18 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./assign-pool.js";
+import { app } from "../app.js";
 
 const get = (query: Record<string, string> = {}) =>
-  callHandler(handler, undefined, "GET", query);
+  callRoute(
+    { app, path: "/api/console/assign-pool" },
+    { method: "GET", query },
+  );
 
 const row = (over: Record<string, unknown>) => ({
   tenant_id: "tenant-1",
@@ -109,9 +114,8 @@ beforeEach(() => {
     matchRows([{ id: "i1", profile_id: "e2" }], f);
 });
 
-type PoolRow = { studentId: string };
-const ids = (r: { body: unknown }) =>
-  (r.body as { items: PoolRow[] }).items.map((i) => i.studentId);
+const listOf = (r: { body: unknown }) => assignPoolResponseSchema.parse(r.body);
+const ids = (r: { body: unknown }) => listOf(r).items.map((i) => i.studentId);
 
 describe("GET /api/console/assign-pool", () => {
   test("lists current active students with no grade or no class, with real names and their version", async () => {
@@ -120,11 +124,7 @@ describe("GET /api/console/assign-pool", () => {
     expect(r.status).toBe(200);
     expect(ids(r).sort()).toEqual(["p1", "p2", "p3"]);
     expect(r.body).toMatchObject({ total: 3, page: 1, pageSize: 50 });
-    expect(
-      (r.body as { items: { studentId: string }[] }).items.find(
-        (i) => i.studentId === "p1",
-      ),
-    ).toMatchObject({
+    expect(listOf(r).items.find((i) => i.studentId === "p1")).toMatchObject({
       name: "김하늘",
       enrollmentVersion: 4,
       grade: null,
@@ -133,15 +133,7 @@ describe("GET /api/console/assign-pool", () => {
 
   test("a pool student carries the same-name enrolled students with their slot and used service count", async () => {
     const r = await get({ q: "김하늘" });
-    const p1 = (
-      r.body as {
-        items: {
-          studentId: string;
-          sameNameCount: number;
-          sameNameEnrolled: unknown[];
-        }[];
-      }
-    ).items[0];
+    const p1 = listOf(r).items[0];
 
     expect(p1?.studentId).toBe("p1");
     expect(p1?.sameNameCount).toBe(2);
@@ -210,7 +202,7 @@ describe("GET /api/console/assign-pool", () => {
     expect(r.body).toMatchObject({ total: 3, page: 2, pageSize: 2 });
     const bad = await get({ page: "x" });
     expect(bad.status).toBe(400);
-    expect(bad.body).toMatchObject({ status: 400, code: "BAD_REQUEST" });
+    expect(bad.body).toMatchObject({ status: 400, code: "VALIDATION_FAILED" });
   });
 
   test("pool students with the same name keep the plain real name", async () => {
@@ -225,22 +217,14 @@ describe("GET /api/console/assign-pool", () => {
       );
 
     const r = await get();
-    const names = (
-      r.body as { items: { studentId: string; name: string }[] }
-    ).items.map((i) => i.name);
+    const names = listOf(r).items.map((i) => i.name);
 
     expect(names.sort()).toEqual(["김하늘", "김하늘", "전지윤"]);
   });
 
   test("classId narrows only the same-name enrolled lookup, pool membership is unchanged", async () => {
     const r = await get({ q: "김하늘", classId: "c-G" });
-    const body = r.body as {
-      items: {
-        studentId: string;
-        sameNameCount: number;
-        sameNameEnrolled: { className: string }[];
-      }[];
-    };
+    const body = listOf(r);
 
     expect(r.status).toBe(200);
     expect(body.items.map((i) => i.studentId)).toEqual(["p1"]);
@@ -301,7 +285,7 @@ describe("GET /api/console/assign-pool: 확인 필요 학생", () => {
 
   test("lists unconfirmed students first, with the class they typed", async () => {
     const r = await get();
-    const body = r.body as { total: number; items: Record<string, unknown>[] };
+    const body = listOf(r);
 
     expect(r.status).toBe(200);
     expect(body.total).toBe(5);
@@ -353,7 +337,7 @@ describe("GET /api/console/assign-pool: 확인 필요 학생", () => {
       class_ids: ["c-A"],
     });
     const r = await get();
-    const items = (r.body as { items: Record<string, unknown>[] }).items;
+    const items = listOf(r).items;
     expect(items.find((i) => i.studentId === "u1")?.canConfirm).toBe(false);
     expect(items.find((i) => i.studentId === "u2")?.canConfirm).toBe(true);
   });
@@ -368,9 +352,7 @@ describe("GET /api/console/assign-pool: 확인 필요 학생", () => {
         f,
       );
     const r = await get({ q: "김하늘" });
-    const u1 = (
-      r.body as { items: { studentId: string; sameNameCount: number }[] }
-    ).items.find((i) => i.studentId === "u1");
+    const u1 = listOf(r).items.find((i) => i.studentId === "u1");
     expect(u1?.sameNameCount).toBe(1);
   });
 });

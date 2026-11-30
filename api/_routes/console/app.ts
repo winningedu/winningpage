@@ -2,6 +2,7 @@
 // 라우트마다 하위 앱을 여기서 .route() 로 잇는다. Hono 로 옮긴 경로는 vercel.json 에서 /api/app 진입 함수로 보낸다(api/_routes/app.test.ts 가 본다).
 
 import { consoleFactory } from "../../_lib/hono/factory.js";
+import { assignPool } from "./assign-pool.js";
 import { changePassword } from "./change-password.js";
 import { firstPassword } from "./first-password.js";
 import { me } from "./me.js";
@@ -14,6 +15,7 @@ import { schoolYearStatus } from "./school-year.js";
 
 export const consoleApp = consoleFactory
   .createApp()
+  .route("/assign-pool", assignPool)
   .route("/change-password", changePassword)
   .route("/first-password", firstPassword)
   .route("/me", me)

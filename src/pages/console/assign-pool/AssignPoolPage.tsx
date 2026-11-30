@@ -14,6 +14,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
+import {
+  assignPoolResponseSchema,
+  type PoolStudent,
+} from "../../../../shared/console/assign-pool.js";
 import EmptyMessage from "../EmptyMessage";
 import FilterSelect from "../FilterSelect";
 import LoadMore from "../LoadMore";
@@ -31,7 +35,6 @@ import { usePagedList } from "../usePagedList";
 import { filterKey, usePageParam } from "../usePageParam";
 import AssignPoolRow from "./AssignPoolRow";
 import SameNameCheck from "./SameNameCheck";
-import type { PoolStudent } from "./types";
 
 const PAGE_SIZE = 50;
 const EMPTY_MESSAGE =
@@ -119,6 +122,7 @@ export default function AssignPoolPage() {
     filters,
     page,
     mobile,
+    assignPoolResponseSchema,
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const data = list.data;

@@ -3,14 +3,19 @@
 // 확인 필요 학생(명단과 다른 반으로 가입)은 표시와 가입 때 적은 반을 보이고, 확인 버튼으로 그 반을 그대로 인정하거나
 // 배치로 반을 바꾼다. 담임은 담당 반 학생만 확인, 배치한다(canConfirm).
 
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { ApiError, api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import { problemSchema } from "../../../../shared/http/problem.js";
+import {
+  type AssignPoolConfirmRequest,
+  assignPoolConfirmResponseSchema,
+  type PoolStudent,
+} from "../../../../shared/console/assign-pool.js";
 import { consoleRequest, errorCode, errorMessage } from "../api";
 import Chip from "../Chip";
 import {
@@ -31,7 +36,6 @@ import {
 } from "../useClasses";
 import { useGradeLabel } from "../useConsoleMe";
 import { CONSOLE_LIST_KEY } from "../usePagedList";
-import type { PoolStudent } from "./types";
 
 const ALREADY_ASSIGNED_MESSAGE = "이미 반이 정해져 있어요.";
 const NOT_OWN_CLASS_MESSAGE = "담당 반 학생만 확인하고 배치할 수 있어요";
@@ -154,35 +158,39 @@ export default function AssignPoolRow({
     setSaving(false);
   };
 
-  const confirm = async () => {
-    setMessage(null);
-    setSaving(true);
-    try {
-      const res = await consoleRequest("/api/console/assign-pool", {
-        method: "POST",
-        body: {
-          studentId: student.studentId,
-          expectedVersion: student.enrollmentVersion,
-        },
+  const confirmStudent = useMutation({
+    mutationFn: (body: AssignPoolConfirmRequest) =>
+      api
+        .post("console/assign-pool", { json: body })
+        .json(assignPoolConfirmResponseSchema),
+    onSuccess: () => {
+      toast.show({
+        tone: "Success",
+        message: `${student.name} 학생의 반을 확인했어요`,
       });
-      if (res.status === 200) {
-        toast.show({
-          tone: "Success",
-          message: `${student.name} 학생의 반을 확인했어요`,
-        });
-        refetch();
-        return;
-      }
-      const problem = problemSchema.safeParse(res.body);
-      if (problem.success && problem.data.code === "VERSION_CONFLICT") {
+      refetch();
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === "VERSION_CONFLICT") {
         setMessage(CONFLICT_MESSAGE);
         refetch();
-      } else
-        setMessage(problem.success ? problem.data.detail : SAVE_FAILED_MESSAGE);
-    } catch {
-      setMessage(SAVE_FAILED_MESSAGE);
-    }
-    setSaving(false);
+      } else {
+        setMessage(
+          error instanceof ApiError && error.problem
+            ? error.detail
+            : SAVE_FAILED_MESSAGE,
+        );
+      }
+    },
+  });
+  const busy = saving || confirmStudent.isPending;
+
+  const confirm = () => {
+    setMessage(null);
+    confirmStudent.mutate({
+      studentId: student.studentId,
+      expectedVersion: student.enrollmentVersion,
+    });
   };
 
   const gradeSelect = (
@@ -252,7 +260,7 @@ export default function AssignPoolRow({
   const assignButton = (
     <Button
       type="button"
-      disabled={grade === "" || classId === "" || saving || locked}
+      disabled={grade === "" || classId === "" || busy || locked}
       onClick={() => void assign()}
       className={cn(
         "rounded-lg text-app-label font-semibold disabled:opacity-40",
@@ -266,10 +274,10 @@ export default function AssignPoolRow({
     <Button
       type="button"
       variant="outline"
-      disabled={saving || locked}
+      disabled={busy || locked}
       onClick={(e) => {
         e.stopPropagation();
-        void confirm();
+        confirm();
       }}
       className={cn(
         "rounded-lg text-app-label font-semibold disabled:opacity-40",
