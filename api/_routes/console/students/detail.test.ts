@@ -10,13 +10,20 @@ import {
   matchRows,
   schoolAdminActor,
 } from "../../../_lib/console/consoleTestKit.js";
+import {
+  gateReads,
+  type ReadGate,
+} from "../../../_lib/console/readGateTestKit.js";
 
-const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
+const kit = vi.hoisted(() => ({
+  state: null as unknown as KitState,
+  gate: null as ReadGate | null,
+}));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
-  createSupabaseAdmin: () => createFakeAdmin(kit.state),
+  createSupabaseAdmin: () => kit.gate?.admin ?? createFakeAdmin(kit.state),
 }));
 
 import { app } from "../../app.js";
@@ -82,6 +89,7 @@ const USAGE: Record<string, Record<string, unknown>> = {
 };
 
 beforeEach(() => {
+  kit.gate = null;
   kit.state = createKitState();
   kit.state.actor = schoolAdminActor();
   kit.state.rows.tenants = () => ({ school_year: 2026, org_type: "학교" });
@@ -194,6 +202,23 @@ describe("GET /api/console/students/detail", () => {
         }),
       },
     ]);
+  });
+
+  test("starts the all-years enrollment read together with the other detail reads", async () => {
+    kit.gate = gateReads(createFakeAdmin(kit.state), ["student_enrollments#2"]);
+    const pending = get();
+
+    await vi.waitFor(
+      () => {
+        const started = kit.state.reads.map((r) => r.table);
+        expect(started).toContain("classes");
+        expect(started).toContain("profiles");
+        expect(started).toContain("student_flags");
+      },
+      { timeout: 300 },
+    );
+    kit.gate.release();
+    expect((await pending).status).toBe(200);
   });
 
   test("a missing studentId is a 400 and writes no log", async () => {

@@ -62,14 +62,9 @@ export const studentsDetail = consoleFactory
     const { studentId } = c.req.valid("query");
 
     const current = await requireScopedEnrollment(admin, actor, studentId);
-    const rows = await readAll<EnrollmentRow>(
-      admin,
-      "student_enrollments",
-      "school_year, grade, class_id, number",
-      (q) => q.eq("tenant_id", actor.tenantId).eq("student_id", studentId),
-    );
 
     const [
+      rows,
       classes,
       profiles,
       used,
@@ -78,6 +73,12 @@ export const studentsDetail = consoleFactory
       flags,
       homeroomName,
     ] = await Promise.all([
+      readAll<EnrollmentRow>(
+        admin,
+        "student_enrollments",
+        "school_year, grade, class_id, number",
+        (q) => q.eq("tenant_id", actor.tenantId).eq("student_id", studentId),
+      ),
       loadClassIndex(admin, actor.tenantId),
       readAll<Pick<Tables<"profiles">, "name" | "created_at" | "last_seen_at">>(
         admin,
