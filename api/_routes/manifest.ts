@@ -107,5 +107,4 @@ export const routes: Record<string, RouteLoader> = {
   "signup/school-student": () => import("./signup/school-student.js"),
   "signup/tenant-lookup": () => import("./signup/tenant-lookup.js"),
   "toss-webhook": () => import("./toss-webhook.js"),
-  "verify-phone-code": () => import("./verify-phone-code.js"),
 };
