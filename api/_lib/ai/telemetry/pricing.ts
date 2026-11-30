@@ -10,6 +10,13 @@ import {
   validatePricingBody,
 } from "../../../../shared/ai-telemetry/contract.js";
 
+export interface TokenUsage {
+  promptTokens: number | null;
+  outputTokens: number | null;
+  cachedTokens: number | null;
+  thoughtsTokens: number | null;
+}
+
 export type { ModelPricing, PricingTable };
 export { MAX_MODEL_NAME, MAX_MODELS, validatePricingBody };
 
@@ -28,13 +35,6 @@ export function parsePricingTable(raw: unknown): PricingTable {
   }
   return table;
 }
-
-export type TokenUsage = {
-  promptTokens: number | null;
-  outputTokens: number | null;
-  cachedTokens: number | null;
-  thoughtsTokens: number | null;
-};
 
 export function estimateCostUsd(
   model: string,
