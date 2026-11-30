@@ -52,8 +52,8 @@ import {
   truncateText,
 } from "./csvExport";
 
-interface AdminInputProps {
-  field: AdminField;
+interface AdminInputProps<T extends AdminRow = AdminRow> {
+  field: AdminField<T>;
   // 폼 값 타입은 필드 종류(text/number/checkbox/select/date...)마다 달라 공용 렌더러
   // 경계에서는 좁힐 수 없다 — change()/patch()가 실제로 받는 타입(AdminRow의 값)과 동일하게 any.
   value: any;
@@ -63,8 +63,8 @@ interface AdminInputProps {
   disabled?: boolean | undefined;
 }
 
-interface AdmissionDocFieldEditorProps {
-  field: AdminField;
+interface AdmissionDocFieldEditorProps<T extends AdminRow = AdminRow> {
+  field: AdminField<T>;
   form: AdminRow;
   onPatch: (patch: AdminRow) => void;
   onDirty: () => void;
@@ -304,8 +304,8 @@ export type AdminConfigInput<T extends AdminRow = AdminRow> =
 // 만들지 않아 폼 높이 9,873px / input 502개를 3,744px / 14개로 줄인 것 — 은
 // 그대로 유지된다: 카테고리 필드는 이제 폼이 아니라 모달이 마운트하고,
 // 모달은 한 번에 최대 1개만 열린다(modalSection이 단일 값).
-type FieldRenderItem =
-  | { type: "field"; field: AdminField }
+type FieldRenderItem<T extends AdminRow = AdminRow> =
+  | { type: "field"; field: AdminField<T> }
   | {
       type: "header";
       groupKey: SectionKey;
@@ -334,7 +334,12 @@ function optionLabelOf(option: AdminOption): string {
   return typeof option === "string" ? option : option.label;
 }
 
-function AdminInput({ field, value, onChange, disabled }: AdminInputProps) {
+function AdminInput<T extends AdminRow = AdminRow>({
+  field,
+  value,
+  onChange,
+  disabled,
+}: AdminInputProps<T>) {
   // field.readOnly: 폼 전체 disabled와 별개로 "이 필드 하나만" 편집 불가로
   // 만든다(예: *_html 미러 — doc이 정본이고 이 필드는 자동 생성값이라
   // 직접 고치면 안 됨). HTML readOnly 속성은 disabled와 달리 값 선택·복사는
@@ -477,12 +482,12 @@ function AdminInput({ field, value, onChange, disabled }: AdminInputProps) {
 // 해야 doc만 고치고 html이 낡는 사고(2026-08-06에 실제로 있었던 결함,
 // 27b397e에서 "파싱 실행" 경로는 고쳤지만 편집기 경로는 이번에 처음
 // 배선된다)가 편집기에서도 재발하지 않는다.
-function AdmissionDocFieldEditor({
+function AdmissionDocFieldEditor<T extends AdminRow = AdminRow>({
   field,
   form,
   onPatch,
   onDirty,
-}: AdmissionDocFieldEditorProps) {
+}: AdmissionDocFieldEditorProps<T>) {
   // 이 렌더러는 field.type === 'admissionDoc' 전용이라 sectionKey가 항상 실려 있다
   // (admission.ts 필드 선언 계약) — 호출부 방어는 field.type 분기가 이미 한다.
   const sectionKey = field.sectionKey as SectionKey;
@@ -590,7 +595,9 @@ function summarizeHwpSection(sectionKey: SectionKey, form: AdminRow) {
       ? "원문 있음(문서 미생성)"
       : "내용 없음";
   }
-  const tableBlocks = blocks.filter((block) => block.kind === "table");
+  const tableBlocks = blocks.filter(
+    (block: { kind?: unknown }) => block.kind === "table",
+  );
   const parts: string[] = [];
   if (tableBlocks.length) {
     const first = tableBlocks[0];
@@ -603,11 +610,11 @@ function summarizeHwpSection(sectionKey: SectionKey, form: AdminRow) {
   return parts.join(" · ") || `블록 ${blocks.length}개`;
 }
 
-function buildFieldRenderItems(
-  fields: AdminField[],
+function buildFieldRenderItems<T extends AdminRow = AdminRow>(
+  fields: AdminField<T>[],
   form: AdminRow,
-): FieldRenderItem[] {
-  const items: FieldRenderItem[] = [];
+): FieldRenderItem<T>[] {
+  const items: FieldRenderItem<T>[] = [];
   const seenGroups = new Set<SectionKey>();
   fields.forEach((field) => {
     if (!field.group) {
@@ -674,7 +681,7 @@ function AdmissionGroupField({
   field,
   children,
 }: {
-  field: AdminField;
+  field: Pick<AdminField, "type" | "group">;
   children: ReactNode;
 }) {
   if (field.type !== "admissionDoc") return null;
@@ -927,7 +934,7 @@ export function AdminForm<T extends AdminRow = AdminRow>({
     setForm((prev) => ({ ...prev, [key]: value }) as T);
   }
 
-  function patch(values: Partial<T>) {
+  function patch(values: AdminRow) {
     setDirty(true);
     setForm((prev) => ({ ...prev, ...values }) as T);
   }
@@ -2099,9 +2106,9 @@ export function bannerPathFromUrl(url: unknown): string | null {
 // blockEditor는 의도적으로 제외한다 — 본문 삽입 이미지는 주간 GC가 수거하는 별도
 // 경로다(고아 방지 스펙 1). multiImage/multiFile 항목은 문자열(URL) 또는
 // {url,...} 객체 두 형태를 다 가질 수 있다(AdminFileListItem 타입 주석과 동일 계약).
-export function collectBannerPaths(
+export function collectBannerPaths<T extends AdminRow = AdminRow>(
   source: AdminRow | null | undefined,
-  fields: Partial<AdminField>[] | null | undefined,
+  fields: Partial<AdminField<T>>[] | null | undefined,
 ): Set<string> {
   const paths = new Set<string>();
   if (!source || !fields) return paths;
@@ -2168,7 +2175,9 @@ function validateMaxMB(file: File, maxMB: number | undefined) {
 }
 
 // 압축 적용 대상 필드인지 판정: field.compress === true이고 file/multiFile 타입이 아님
-function isCompressibleField(field: Partial<AdminField> = {}) {
+function isCompressibleField<T extends AdminRow = AdminRow>(
+  field: Partial<AdminField<T>> = {},
+) {
   return (
     field.compress === true &&
     field.type !== "file" &&
@@ -2231,7 +2240,10 @@ async function validateImageSpec(
 
 // 500KB 초과 이미지 canvas 재인코딩 (치수 유지, png→png / jpeg 품질 0.85)
 // 재인코딩 결과가 원본보다 작을 때만 교체. field.compress === true인 필드만 대상 (옵트인).
-async function maybeCompressImage(file: File, field: Partial<AdminField> = {}) {
+async function maybeCompressImage<T extends AdminRow = AdminRow>(
+  file: File,
+  field: Partial<AdminField<T>> = {},
+) {
   if (!isCompressibleField(field)) return file;
   if (file.type !== "image/png" && file.type !== "image/jpeg") return file;
   if (file.size <= COMPRESS_THRESHOLD_BYTES) return file;
@@ -2282,9 +2294,9 @@ function toFileList(files: UploadInput): File[] {
 }
 
 // 파일 하나의 업로드 전 준비(규격 검사, 압축, 압축 뒤 용량 검사). 올리면 안 되면 null.
-async function prepareUploadFile(
+async function prepareUploadFile<T extends AdminRow = AdminRow>(
   rawFile: File,
-  field: Partial<AdminField>,
+  field: Partial<AdminField<T>>,
 ): Promise<File | null> {
   const willCompress = isCompressibleField(field);
 
@@ -2322,10 +2334,10 @@ function warnPartialUpload(total: number, succeeded: number) {
 
 // 섹션 엔진 업로드. 서버가 임시 버킷 주소를 발급하고 브라우저가 PUT 한 뒤,
 // 폼에는 임시 읽기 주소를 넣는다(저장 때 서버가 banners 로 옮기고 주소를 바꾼다).
-export async function uploadSectionFiles(
+export async function uploadSectionFiles<T extends AdminRow = AdminRow>(
   sectionKey: string,
   files: UploadInput,
-  field: Partial<AdminField> = {},
+  field: Partial<AdminField<T>> = {},
 ): Promise<AdminUploadedFile[]> {
   const fileList = toFileList(files);
   if (fileList.length === 0) return [];

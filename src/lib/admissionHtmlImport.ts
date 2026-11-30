@@ -37,7 +37,7 @@
 // needsReview로 반환한다.
 // =====================================================================
 
-import type { AdmissionDoc } from "./admissionDoc.js";
+import type { AdmissionDoc, SectionKey } from "./admissionDoc.js";
 import { stableStringifyDoc } from "./admissionDoc.js";
 import {
   buildSpecialCategoryDoc,
@@ -53,6 +53,23 @@ import {
   importSelectionDocFromHtml,
   renderDocToHtml,
 } from "./admissionParsing.js";
+
+// DOM 동형 비교 결과. ok=false면 어디서 왜 달랐는지를 싣는다.
+interface DomCompareOk {
+  ok: true;
+}
+interface DomCompareFail {
+  ok: false;
+  reason: string;
+  path: string;
+}
+type DomCompareResult = DomCompareOk | DomCompareFail;
+
+// importCell이 읽는 최소 행 정보(DB 행 전체든 이 두 필드만 있는 객체든 받는다).
+interface ImportCellRow {
+  university_name: string;
+  detail_status?: string | null;
+}
 
 // parseMiniHtml이 만드는 경량 DOM 노드 타입(실제 DOM Node를 흉내낸
 // 순수 객체 — React/DOM 의존 없음, 파일 머리말 참고).
@@ -100,68 +117,80 @@ type ImportCandidateResult =
 // needsReview(강행 금지).
 const IMPORTER_CHAINS = {
   previous_year_changes: [
-    { name: "table", run: (html) => importChangeDocFromHtml(html) },
+    { name: "table", run: (html: string) => importChangeDocFromHtml(html) },
     {
       name: "plainList",
-      run: (html) => importPlainListDocFromHtml("previous_year_changes", html),
+      run: (html: string) =>
+        importPlainListDocFromHtml("previous_year_changes", html),
     },
   ],
   selection_method: [
-    { name: "table", run: (html) => importSelectionDocFromHtml(html) },
+    { name: "table", run: (html: string) => importSelectionDocFromHtml(html) },
     {
       name: "plainList",
-      run: (html) => importPlainListDocFromHtml("selection_method", html),
+      run: (html: string) =>
+        importPlainListDocFromHtml("selection_method", html),
     },
   ],
   minimum_requirements: [
-    { name: "table", run: (html) => importMinimumDocFromHtml(html) },
+    { name: "table", run: (html: string) => importMinimumDocFromHtml(html) },
     {
       name: "emptyBox",
-      run: (html) => importEmptyBoxDocFromHtml("minimum_requirements", html),
+      run: (html: string) =>
+        importEmptyBoxDocFromHtml("minimum_requirements", html),
     },
     {
       name: "plainList",
-      run: (html) => importPlainListDocFromHtml("minimum_requirements", html),
+      run: (html: string) =>
+        importPlainListDocFromHtml("minimum_requirements", html),
     },
   ],
   exam_schedule: [
-    { name: "table", run: (html) => importExamDocFromHtml(html) },
+    { name: "table", run: (html: string) => importExamDocFromHtml(html) },
     {
       name: "emptyBox",
-      run: (html) => importEmptyBoxDocFromHtml("exam_schedule", html),
+      run: (html: string) => importEmptyBoxDocFromHtml("exam_schedule", html),
     },
     {
       name: "plainList",
-      run: (html) => importPlainListDocFromHtml("exam_schedule", html),
+      run: (html: string) => importPlainListDocFromHtml("exam_schedule", html),
     },
   ],
   school_record_method: [
-    { name: "record", run: (html) => importRecordDocFromHtml(html) },
+    { name: "record", run: (html: string) => importRecordDocFromHtml(html) },
     {
       name: "emptyBox",
-      run: (html) => importEmptyBoxDocFromHtml("school_record_method", html),
+      run: (html: string) =>
+        importEmptyBoxDocFromHtml("school_record_method", html),
     },
     {
       name: "plainList",
-      run: (html) => importPlainListDocFromHtml("school_record_method", html),
+      run: (html: string) =>
+        importPlainListDocFromHtml("school_record_method", html),
     },
   ],
   recruitment_quota: [
     {
       name: "recruitExact",
-      run: (html) => importRecruitExactDocFromHtml(html),
+      run: (html: string) => importRecruitExactDocFromHtml(html),
     },
     {
       name: "recruitLegacy",
-      run: (html) => importRecruitLegacyDocFromHtml(html),
+      run: (html: string) => importRecruitLegacyDocFromHtml(html),
     },
     {
       name: "plainList",
-      run: (html) => importPlainListDocFromHtml("recruitment_quota", html),
+      run: (html: string) =>
+        importPlainListDocFromHtml("recruitment_quota", html),
     },
   ],
 };
 export const SUPPORTED_CATEGORY_KEYS = Object.keys(IMPORTER_CHAINS);
+
+// sectionKey는 호출부가 넘기는 임의 문자열이라 키 존재를 먼저 좁힌다.
+function isChainKey(key: string): key is keyof typeof IMPORTER_CHAINS {
+  return key in IMPORTER_CHAINS;
+}
 
 // -----------------------------------------------------------------------
 // DOM 동형성 비교기 — scripts/verify-admission-doc-equivalence.mjs의
@@ -186,7 +215,7 @@ const VOID_ELEMENTS = new Set([
   "wbr",
 ]);
 
-function decodeEntities(str) {
+function decodeEntities(str: string) {
   return String(str)
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
@@ -304,7 +333,7 @@ function parseMiniHtml(html: string): { body: MiniElementNode } {
   return { body: root };
 }
 
-function normalizeWhitespaceText(text) {
+function normalizeWhitespaceText(text: string) {
   return String(text || "")
     .replace(/\s+/g, " ")
     .trim();
@@ -312,7 +341,7 @@ function normalizeWhitespaceText(text) {
 
 // 빈 admission-result-note/admission-recruit-legend는 renderDocToHtml만
 // 낸다(SECTION_NOTES가 항상 ''). Gate B와 동일한 허용 diff.
-function isAllowedEmptyDiffNode(node) {
+function isAllowedEmptyDiffNode(node: MiniNode) {
   if (node.nodeType !== 1) return false;
   if (node.tagName.toLowerCase() !== "div") return false;
   const classAttr = node.attributes.find(
@@ -344,7 +373,7 @@ function collectSignificantChildren(node: MiniElementNode): SignificantChild[] {
   return result;
 }
 
-function normalizeAttrs(node): Record<string, string> {
+function normalizeAttrs(node: MiniElementNode): Record<string, string> {
   const attrs: Record<string, string> = {};
   node.attributes.forEach((a) => {
     const name = a.name.toLowerCase();
@@ -357,7 +386,7 @@ function normalizeAttrs(node): Record<string, string> {
   return attrs;
 }
 
-function truncateForReport(text, context = 100) {
+function truncateForReport(text: string, context = 100) {
   const s = String(text ?? "");
   if (s.length <= context * 2) return s;
   return `${s.slice(0, context)}…(${s.length - context * 2}자 생략)…${s.slice(-context)}`;
@@ -376,7 +405,7 @@ function truncateForReport(text, context = 100) {
 //
 // 이 허용은 <table> class 한정이다 — 다른 태그·다른 속성에는 적용하지
 // 않는다(진짜 불일치를 가리는 일반 규칙으로 확대하지 않는다).
-function tableClassCompatible(classA, classB) {
+function tableClassCompatible(classA: string, classB: string) {
   const setA = new Set(classA.split(" ").filter(Boolean));
   const setB = new Set(classB.split(" ").filter(Boolean));
   if (!setA.has("admission-data-table") || !setB.has("admission-data-table"))
@@ -387,7 +416,11 @@ function tableClassCompatible(classA, classB) {
   return true;
 }
 
-function compareElementNodes(a, b, pathLabel) {
+function compareElementNodes(
+  a: MiniElementNode,
+  b: MiniElementNode,
+  pathLabel: string,
+): DomCompareResult {
   const tagA = a.tagName.toLowerCase();
   const tagB = b.tagName.toLowerCase();
   if (tagA !== tagB) {
@@ -463,7 +496,7 @@ function compareElementNodes(a, b, pathLabel) {
 // 임포트한 doc을 renderDocToHtml로 재렌더한 결과와 원본 dbHtml을 형제
 // 목록으로 비교한다(둘 다 admission-hwp-section-title + admission-raw-
 // section-wrap 형제 구조).
-function compareDomEquivalence(htmlA, htmlB) {
+function compareDomEquivalence(htmlA: string, htmlB: string): DomCompareResult {
   const treeA = parseMiniHtml(htmlA);
   const treeB = parseMiniHtml(htmlB);
   const childrenA = collectSignificantChildren(treeA.body);
@@ -523,12 +556,13 @@ function compareDomEquivalence(htmlA, htmlB) {
 // 중첩이 이미 현재 상태이고, 임포트 후에도 동일하게 유지된다(구조가
 // 바뀌지 않음).
 // -----------------------------------------------------------------------
-function stripLeadingTableWrap(html) {
+function stripLeadingTableWrap(html: string) {
   const m =
     /^\s*<div class="admission-table-wrap">\s*([\s\S]*)<\/div>\s*$/.exec(html);
-  return m ? m[1] : html;
+  // 그룹1은 선택 그룹이 아니라 매치 시 항상 캡처된다(빈 문자열 가능).
+  return m ? (m[1] ?? html) : html;
 }
-function stripLeadingHeading(html) {
+function stripLeadingHeading(html: string) {
   return html.replace(
     /^\s*<div class="admission-hwp-section-title">[\s\S]*?<\/div>\s*/,
     "",
@@ -538,7 +572,10 @@ function stripLeadingHeading(html) {
 // 엑셀 업로드 파서)가 재사용한다 — 현재/신규 json을 renderDocToHtml로
 // 재렌더한 결과와 html을 같은 허용 diff 기준으로 비교하기 위함(기준이
 // 다르면 "드리프트"·"임포트 실패" 판정이 지점마다 어긋난다).
-export function compareStoredHtmlEquivalence(rendered, stored) {
+export function compareStoredHtmlEquivalence(
+  rendered: string,
+  stored: string,
+): DomCompareResult {
   const storedHasHeading = /^\s*<div class="admission-hwp-section-title">/.test(
     stored,
   );
@@ -564,12 +601,19 @@ export function compareStoredHtmlEquivalence(rendered, stored) {
   return compareDomEquivalence(normalizedRendered, normalizedStored);
 }
 
+// catch 변수는 unknown이다. 예전 `err.message`와 같게 message 속성만 읽는다.
+function thrownMessage(err: unknown): unknown {
+  return typeof err === "object" && err !== null && "message" in err
+    ? err.message
+    : undefined;
+}
+
 function tryCandidate(
   buildDoc: () => AdmissionDoc | null,
-  sectionKey,
-  html,
-  universityName,
-  candidateName,
+  sectionKey: SectionKey,
+  html: string,
+  universityName: string,
+  candidateName: string,
 ): ImportCandidateResult {
   let doc: AdmissionDoc | null;
   try {
@@ -577,7 +621,7 @@ function tryCandidate(
   } catch (err) {
     return {
       classification: "needsReview",
-      reason: `${candidateName}: 예외 ${err.message}`,
+      reason: `${candidateName}: 예외 ${thrownMessage(err)}`,
       kind: "exception",
     };
   }
@@ -603,7 +647,7 @@ function tryCandidate(
   } catch (err) {
     return {
       classification: "needsReview",
-      reason: `${candidateName}: 재렌더 예외 ${err.message}`,
+      reason: `${candidateName}: 재렌더 예외 ${thrownMessage(err)}`,
       kind: "render-exception",
     };
   }
@@ -626,7 +670,11 @@ function tryCandidate(
 // 넘겨도 되고, 이 두 필드만 있는 객체를 넘겨도 된다 — 엑셀 업로드처럼
 // DB 행이 아직 없는 신규 삽입 경로에서도 그대로 쓸 수 있게 하기 위함).
 // -----------------------------------------------------------------------
-export function importCell(sectionKey, dbHtml, row) {
+export function importCell(
+  sectionKey: string,
+  dbHtml: unknown,
+  row: ImportCellRow,
+) {
   const html = clean(dbHtml);
   const universityName = row.university_name;
 
@@ -646,7 +694,8 @@ export function importCell(sectionKey, dbHtml, row) {
 
   if (!html) return { classification: "skip" };
 
-  const chain = IMPORTER_CHAINS[sectionKey] || [];
+  if (!isChainKey(sectionKey)) return { classification: "skip" };
+  const chain = IMPORTER_CHAINS[sectionKey];
   if (!chain.length) return { classification: "skip" };
 
   const attempts: string[] = [];

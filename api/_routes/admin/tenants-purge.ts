@@ -26,13 +26,16 @@ import {
   type PurgeResult,
   purgeLogsQuery,
 } from "../../../shared/tenants/purge.js";
-import type { Tables } from "../../../src/types/database.types.js";
+import type { Database, Tables } from "../../../src/types/database.types.js";
 import { maskName } from "../../_lib/console/maskName.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { isSchoolmentorSite } from "../../_lib/site.js";
+
+type PurgePreviewRows =
+  Database["public"]["Functions"]["fn_member_purge_preview"]["Returns"];
 
 type PurgeLogRow = Pick<
   Tables<"admin_access_logs">,
@@ -136,7 +139,7 @@ export const tenantsPurge = adminFactory
         { p_tenant: tenantId },
       );
       if (error) throw new Error("member purge preview failed");
-      const rows = data ?? [];
+      const rows: PurgePreviewRows = data ?? [];
       const first = rows[0];
 
       const graceEnd = first?.grace_end ?? null;

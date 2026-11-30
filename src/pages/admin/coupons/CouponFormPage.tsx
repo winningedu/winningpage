@@ -53,6 +53,13 @@ import { NullableField } from "./NullableField";
 import { COUPONS_PATH } from "./paths";
 import type { CouponForm } from "./types";
 
+type NullableFormKey = "valid_until" | "max_uses_per_user" | "max_redemptions";
+
+// NULLABLE_KEYS 의 세 필드만 `${key}_mode` 짝이 있다.
+function isNullableFormKey(key: keyof CouponForm): key is NullableFormKey {
+  return NULLABLE_KEYS.includes(key);
+}
+
 // 주소로 열리는 등록(new)과 수정(:id/edit) 화면. 수정은 새로고침해도 id 로 쿠폰을 다시 받는다.
 export default function CouponFormPage() {
   const { id } = useParams();
@@ -454,7 +461,7 @@ function CouponFormView({
                 </div>
               )}
 
-              {NULLABLE_KEYS.includes(key) && (
+              {isNullableFormKey(key) && (
                 <NullableField
                   fieldKey={key}
                   type={key === "valid_until" ? "date" : "number"}

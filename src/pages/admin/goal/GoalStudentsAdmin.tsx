@@ -127,6 +127,11 @@ interface GoalStudentDetailProps {
     | undefined;
 }
 
+// CONDITION_MULTIPLIER 에 없는 키가 와도 `?? "?"` 로 물러나던 조회를 그대로 둔다.
+function isConditionKey(key: string): key is keyof typeof CONDITION_MULTIPLIER {
+  return key in CONDITION_MULTIPLIER;
+}
+
 // goal_students.status. sql/55 의 CHECK 제약과 동일 집합.
 // awaiting_cuts = 온보딩은 제출했으나 컷이 없어 확률이 산출되지 않은 상태.
 const GOAL_STUDENT_STATUS_OPTIONS: { value: string; label: string }[] = [
@@ -1084,7 +1089,10 @@ export function GoalStudentDetail({
       );
     } catch (error) {
       console.error("goal/admin/reset-student 실패:", error);
-      reportAdminError("온보딩 리셋 실패", error);
+      reportAdminError(
+        "온보딩 리셋 실패",
+        typeof error === "object" ? error : null,
+      );
     }
   }
 
@@ -2031,7 +2039,9 @@ export function GoalStudentDetail({
                           {record.body_condition}
                           <span className="block text-muted-foreground">
                             x
-                            {CONDITION_MULTIPLIER[record.body_condition] ?? "?"}
+                            {isConditionKey(record.body_condition)
+                              ? CONDITION_MULTIPLIER[record.body_condition]
+                              : "?"}
                           </span>
                         </>
                       ) : (

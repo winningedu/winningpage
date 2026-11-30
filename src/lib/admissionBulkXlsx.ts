@@ -116,7 +116,7 @@
 // =====================================================================
 
 import * as XLSX from "xlsx";
-import type { AdmissionDoc } from "./admissionDoc.js";
+import type { AdmissionDoc, SectionKey } from "./admissionDoc.js";
 import {
   HWP_SECTION_JSON_KEYS,
   shouldSkipForRegression,
@@ -240,7 +240,11 @@ export const ADMISSION_GUIDELINE_BULK_XLSX_COLUMNS = [
 ];
 
 // 6개 카테고리 → raw 컬럼명(1:1, ADMISSION_GUIDELINE_BULK_XLSX_COLUMNS의 컬럼명과 동일하다).
-const CATEGORY_KEYS = Object.keys(HWP_SECTION_JSON_KEYS);
+const CATEGORY_KEYS = Object.keys(HWP_SECTION_JSON_KEYS).filter(isSectionKey);
+
+function isSectionKey(key: string): key is SectionKey {
+  return key in HWP_SECTION_JSON_KEYS;
+}
 
 // 메타데이터 컬럼(콘텐츠 카테고리 6종 제외) 중 잘림 마커를 검사할 대상.
 // admission_year/university_key/id/is_active/created_at/updated_at은
@@ -402,7 +406,7 @@ function parseBooleanCell(value: unknown, fallback = true): boolean {
 //     기존 행) 비교 대상이 없다 — raw에서 그냥 생성한다("generated-
 //     from-raw", 경고 불필요).
 function buildCategoryFromXlsxRow(
-  sectionKey: string,
+  sectionKey: SectionKey,
   rawText: string,
   existingDoc: AdmissionDoc | undefined,
   existingRawText: unknown,

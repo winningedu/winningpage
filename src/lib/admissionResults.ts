@@ -12,6 +12,28 @@
 
 import { site } from "@/config/site";
 
+// Δ 계산이 읽는 최소 모양. buildYearCell 결과든 { year, value, cut } 객체든 받는다.
+interface DeltaPoint {
+  year?: unknown;
+  value?: unknown;
+  cut?: unknown;
+}
+
+interface CategoryInfo {
+  key: string;
+  label: string;
+}
+
+interface CategoryRule extends CategoryInfo {
+  test: (row: AdmissionResultRow) => boolean;
+}
+
+// pickInitialCategoryKey가 읽는 탭의 최소 모양.
+interface CategoryTab {
+  key: string;
+  count: number;
+}
+
 // ---------------------------------------------------------------------------
 // 행 셰이프 — admissionResultsQueries.ts의 ADMISSION_RESULT_COLUMNS select 절 그대로.
 // pickGrade가 `grade_${cut}` 동적 키로 훑으므로 인덱스 시그니처를 함께 둔다.
@@ -131,7 +153,7 @@ function rowsOfYear(
 // 85/90%컷까지 4단으로 확장했다(§8.4 Tier 1) — 50·70이 둘 다 없어 '-'였던 59행에
 // 값이 새로 생긴다. cut은 "어느 컷에서 온 값인가"라는 출처이며, Δ 계산이 두 연도의
 // cut을 비교해 "컷 기준 상이" 상태를 만든다.
-export function pickGrade(row) {
+export function pickGrade(row: AdmissionResultRow | null | undefined) {
   if (!row) return { value: null, cut: null };
   for (const cut of GRADE_CUTS) {
     const value = toNumber(row[`grade_${cut}`]);
@@ -141,26 +163,26 @@ export function pickGrade(row) {
 }
 
 // 등급 수치 + 컷 라벨 조합. 소수 자리는 항상 2자리 고정(시안 전 사례가 2자리).
-function formatGradeWithCut(value, cut) {
+function formatGradeWithCut(value: unknown, cut: number | null) {
   const num = toNumber(value);
   if (num == null) return EMPTY_CELL;
   return cut == null ? num.toFixed(2) : `${num.toFixed(2)} (${cut})`;
 }
 
 // 행 1개짜리 표 셀 문자열.
-export function formatGradeCell(row) {
+export function formatGradeCell(row: AdmissionResultRow | null | undefined) {
   const { value, cut } = pickGrade(row);
   return formatGradeWithCut(value, cut);
 }
 
 // 가중평균 값처럼 컷 라벨이 없는 등급 수치용 포맷.
-export function formatGradeValue(value) {
+export function formatGradeValue(value: unknown) {
   const num = toNumber(value);
   return num == null ? EMPTY_CELL : num.toFixed(2);
 }
 
 // "2026 모집" 셀. 분할모집(진성 중복 29행)이 있으므로 호출부는 합계를 넘긴다.
-function formatQuota(value) {
+function formatQuota(value: unknown) {
   const num = toNumber(value);
   return num == null ? EMPTY_CELL : String(num);
 }
@@ -170,7 +192,7 @@ function formatQuota(value) {
 // 것으로 보이며, `0.00 : 1`이 정상값처럼 노출되면 오정보다. 적재 단계에서 이미
 // null로 바뀌지만 어드민 기본값(quota 0 / competition_rate 0) 경로가 남아 있어
 // 렌더 레이어에서도 한 번 더 막는다.
-export function formatCompetitionRate(value) {
+export function formatCompetitionRate(value: unknown) {
   const num = toNumber(value);
   if (num == null || num <= 0) return EMPTY_CELL;
   return `${num.toFixed(2)} : 1`;
@@ -188,7 +210,7 @@ export function formatCompetitionRate(value) {
 // 표기하면 오정보이므로, 호출부가 라벨을 동적으로 만들 수 있어야 한다.
 // cut / cuts는 표시 등급의 출처다. 한 덩어리 안에 컷 기준이 섞이면 cuts.length > 1이
 // 되고, cut은 최초로 등장한(= 우선순위가 가장 높은 행의) 컷을 대표값으로 쓴다.
-function weightedGrade(rows) {
+function weightedGrade(rows: AdmissionResultRow[] | null | undefined) {
   let numerator = 0;
   let denominator = 0;
   let sampleN = 0;
@@ -230,7 +252,7 @@ function weightedGrade(rows) {
 }
 
 // 요약 카드 라벨. 표본이 1개년뿐일 때 "가중평균" 단어를 쓰지 않는 것이 핵심 규칙.
-function summaryCardLabel(track, years) {
+function summaryCardLabel(track: unknown, years: number[] | null | undefined) {
   const name = trimmed(track);
   const list = years ?? [];
   if (list.length >= 2) return `${name} · ${list.length}개년 가중평균`;
@@ -240,7 +262,10 @@ function summaryCardLabel(track, years) {
 
 // 한 연도 몫의 셀 1개. 표 셀과 카드 시계열이 같은 규칙을 쓰도록 한 곳에 모은다.
 // 같은 연도에 행이 여럿이면(분할모집 29행) 임의의 1행을 고르지 않고 가중평균한다.
-function buildYearCell(rows, year) {
+function buildYearCell(
+  rows: AdmissionResultRow[] | null | undefined,
+  year: number,
+) {
   const yearRows = rowsOfYear(rows, year);
   if (yearRows.length === 0) {
     return {
@@ -280,7 +305,7 @@ function buildYearCell(rows, year) {
 }
 
 // 그 연도 행들의 모집인원 합계. 분할모집에서 절반만 보이던 결함 수정(HTML 469).
-function sumQuota(rows, year) {
+function sumQuota(rows: AdmissionResultRow[] | null | undefined, year: number) {
   let total: number | null = null;
   for (const row of rowsOfYear(rows, year)) {
     const quota = toNumber(row.quota);
@@ -292,7 +317,10 @@ function sumQuota(rows, year) {
 
 // 그 연도 행들의 경쟁률 평균. 합계가 아니라 평균이다(HTML 470, 476).
 // 0은 결측 승격(Q2)이라 평균 계산에서 아예 뺀다.
-function averageCompetitionRate(rows, year) {
+function averageCompetitionRate(
+  rows: AdmissionResultRow[] | null | undefined,
+  year: number,
+) {
   let total = 0;
   let count = 0;
   for (const row of rowsOfYear(rows, year)) {
@@ -350,7 +378,10 @@ export const CUT_MISMATCH_NOTE = "컷 기준 상이";
 //   note         CUT_MISMATCH_NOTE | null
 //   cutMismatch  boolean
 //   availableYear  INCOMPARABLE일 때 값이 있는 쪽 연도 | null
-export function computeDelta(previous, current) {
+export function computeDelta(
+  previous: DeltaPoint | null | undefined,
+  current: DeltaPoint | null | undefined,
+) {
   const previousValue = toNumber(previous?.value);
   const currentValue = toNumber(current?.value);
   const previousYear = toNumber(previous?.year);
@@ -431,7 +462,9 @@ export function computeDelta(previous, current) {
 
 // 연도 시계열(오름차순 연도 축) → Δ. 축의 첫 연도와 마지막 연도를 비교한다.
 // 2개년 축에서는 (2025, 2026)이 그대로 잡힌다.
-export function computeDeltaFromSeries(series) {
+export function computeDeltaFromSeries(
+  series: DeltaPoint[] | null | undefined,
+) {
   const list = [...(series ?? [])].sort(
     (a, b) => (toNumber(a?.year) ?? 0) - (toNumber(b?.year) ?? 0),
   );
@@ -452,7 +485,7 @@ export function computeDeltaFromSeries(series) {
 // ⚠ 과거 opportunity 규칙에 `특수교육`이 들어 있어 특수교육 706행이 전량 기회균형
 // 탭으로 흡수되는 버그가 있었다. 축이 11종이 된 지금은 특수교육이 독립 탭이므로
 // opportunity 정규식에서 제거하고, 좁은 규칙을 먼저 두어 넓은 규칙이 삼키지 못하게 한다.
-const CATEGORY_RULES = [
+const CATEGORY_RULES: CategoryRule[] = [
   {
     key: "overseas",
     label: "재외국민",
@@ -518,7 +551,7 @@ const ETC_CATEGORY = { key: "etc", label: "기타" };
 // screening_category 컬럼값 → 탭 키 매핑. 컬럼값을 그대로 신뢰하는 유일한 경로다.
 // 원자료 11종 전부를 덮는다(과거 6종만 덮어 7,192행 16.7%가 정규식 fallback으로
 // 잘못 내려가던 결함 해소). '기타'는 정규식으로는 도달할 수 없고 컬럼값으로만 온다.
-const SCREENING_CATEGORY_MAP = {
+const SCREENING_CATEGORY_MAP: Record<string, CategoryInfo> = {
   일반: FALLBACK_CATEGORY,
   추천형: { key: "recommend", label: "추천형" },
   지역인재: { key: "regional", label: "지역인재" },
@@ -562,7 +595,7 @@ const CATEGORY_LABELS = {
   ...Object.fromEntries(CATEGORY_RULES.map((rule) => [rule.key, rule.label])),
 };
 
-export function categorize(row) {
+export function categorize(row: AdmissionResultRow | null | undefined) {
   if (!row) return FALLBACK_CATEGORY;
 
   const screening = trimmed(row.screening_category);
@@ -583,7 +616,9 @@ export function categorize(row) {
 // 추론으로 대신 분류함"의 감시다 — screening_category 컬럼값을 정상적으로 신뢰한 행(정상
 // 적으로 '일반'으로 분류된 행 포함)은 여기 잡히지 않는다. 실데이터 적재 후 이 목록을 보고
 // screening_category 적재 누락 여부나 CATEGORY_RULES 보정 필요 여부를 판단한다.
-export function collectFallbackAdmissionTracks(rows) {
+export function collectFallbackAdmissionTracks(
+  rows: AdmissionResultRow[] | null | undefined,
+) {
   const seen = new Set();
   for (const row of rows ?? []) {
     if (!row) continue;
@@ -608,7 +643,7 @@ export function collectFallbackAdmissionTracks(rows) {
 //
 // 규칙: '일반' 행이 있으면 '일반'만으로 평균. 없으면 모집인원 가중 최다 유형을 골라
 // 그 유형만으로 평균하고, 어느 기준으로 냈는지 basis를 함께 반환한다.
-function pickSummaryBasis(rows) {
+function pickSummaryBasis(rows: AdmissionResultRow[] | null | undefined) {
   const list = rows ?? [];
   const general = list.filter(
     (row) => categorize(row).key === FALLBACK_CATEGORY.key,
@@ -663,7 +698,7 @@ function pickSummaryBasis(rows) {
 // 표시하고, 화면이 "등급 미제공" 사유 문구를 붙인다. 카드를 통째로 지워 버리면
 // "그 중심전형으로 모집은 하는데 등급만 없다"는 사실이 화면에서 사라진다.
 export function buildTrackSummaries(
-  rows,
+  rows: AdmissionResultRow[] | null | undefined,
   { limit = 4, years = RESULT_YEARS } = {},
 ) {
   const scoped = filterToYears(rows, years); // 축 밖 연도 방어 (이중 방어 — buildDetailModel 진입부와 함께)
@@ -730,14 +765,20 @@ export function buildTrackSummaries(
 
 // 연도축 시계열. 한 연도에 여러 행이 있으면 그 연도의 가중평균을 쓴다.
 // 셀 3상태(값 / 미공개 / 행 부재)를 그대로 실어 화면이 "-"와 "미공개"를 구분할 수 있게 한다.
-function buildTrackSeries(rows, { years = RESULT_YEARS } = {}) {
+function buildTrackSeries(
+  rows: AdmissionResultRow[] | null | undefined,
+  { years = RESULT_YEARS } = {},
+) {
   return years.map((year) => buildYearCell(rows, year));
 }
 
 // 전형 1개 = 표 1행. 그룹키는 (중심전형, 전형명)이다 — HTML 454와 동일 축.
 // admission_track 단독으로 묶으면 같은 전형명의 교과/종합 2행(983그룹)이 1행으로
 // 뭉개지고 등급이 있는 쪽만 임의 채택돼 값 절반이 조용히 사라진다.
-export function buildTableRows(rows, { years = RESULT_YEARS } = {}) {
+export function buildTableRows(
+  rows: AdmissionResultRow[] | null | undefined,
+  { years = RESULT_YEARS } = {},
+) {
   const scoped = filterToYears(rows, years); // 축 밖 연도 방어 (이중 방어 — buildDetailModel 진입부와 함께)
   const buckets = new Map();
 
@@ -758,8 +799,9 @@ export function buildTableRows(rows, { years = RESULT_YEARS } = {}) {
       ACTIVE_RESULT_YEAR,
     );
     const subjectReflection =
-      groupRows.map((row) => trimmed(row.subject_reflection)).find(Boolean) ??
-      "";
+      groupRows
+        .map((row: AdmissionResultRow) => trimmed(row.subject_reflection))
+        .find(Boolean) ?? "";
     const { key: categoryKey, label: categoryLabel } = categorize(groupRows[0]);
 
     return {
@@ -787,7 +829,10 @@ export function buildTableRows(rows, { years = RESULT_YEARS } = {}) {
 
 // 탭 = 행이 1개 이상 존재하는 카테고리만. count는 그 탭의 표 행 수
 // (= (중심전형, 전형명) distinct 개수)다.
-export function buildCategories(rows, { years = RESULT_YEARS } = {}) {
+export function buildCategories(
+  rows: AdmissionResultRow[] | null | undefined,
+  { years = RESULT_YEARS } = {},
+) {
   const buckets = new Map();
 
   for (const row of rows ?? []) {
@@ -815,23 +860,27 @@ export function buildCategories(rows, { years = RESULT_YEARS } = {}) {
 // 초기 활성 탭 = '일반' 우선, 없으면 건수 최다(동률이면 CATEGORY_ORDER 상 앞선 것).
 // 탭이 6→11종이 되면서 "행수 최다"만 보면 지역인재·농어촌이 기본 선택되는 모집단위가
 // 생긴다. 사용자가 먼저 보고 싶은 것은 언제나 일반 전형이므로 '일반'을 우선한다.
-export function pickInitialCategoryKey(categories) {
+export function pickInitialCategoryKey(
+  categories: CategoryTab[] | null | undefined,
+) {
   const list = categories ?? [];
-  if (list.length === 0) return null;
+  // list[0]은 길이 0 검사와 같은 조건이다(noUncheckedIndexedAccess가 undefined를 섞는다).
+  const first = list[0];
+  if (!first) return null;
   const general = list.find(
     (category) => category.key === FALLBACK_CATEGORY.key,
   );
   if (general) return general.key;
   return list.reduce(
     (best, current) => (current.count > best.count ? current : best),
-    list[0],
+    first,
   ).key;
 }
 
 // 상세 화면이 필요로 하는 집계 전체를 한 번에 만든다. 탭 전환 시 재요청 없이
 // 이 결과를 useMemo로 잡아 두고 클라이언트에서 필터한다.
 export function buildDetailModel(
-  rows,
+  rows: AdmissionResultRow[] | null | undefined,
   { years = RESULT_YEARS, summaryLimit = 4 } = {},
 ) {
   // 축 밖 연도 방어 — 조회 단계(.in('result_year', RESULT_YEARS))와 이중 방어.

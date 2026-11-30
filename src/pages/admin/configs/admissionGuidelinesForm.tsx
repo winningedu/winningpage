@@ -2,7 +2,7 @@ import { useState } from "react";
 import AdmissionSectionView from "@/components/admission/AdmissionSectionView";
 import SafeHtml from "@/components/admission/SafeHtml";
 import { Button } from "@/components/ui/button";
-import type { AdmissionDoc } from "@/lib/admissionDoc";
+import type { AdmissionDoc, SectionKey } from "@/lib/admissionDoc";
 import {
   HWP_SECTION_JSON_KEYS,
   isEmptyDoc,
@@ -46,6 +46,14 @@ interface AdmissionParsingPreviewProps {
 const ADMISSION_EXISTING_WRAP_RE =
   /admission-existing-html|admission-raw-section-wrap/;
 
+// HWP_SECTION_ORDER 는 string[] 이라 키로 Record<SectionKey, ...> 를 조회하려면 좁혀야 한다.
+// 같은 여섯 키라 걸러지는 항목은 없다.
+function isSectionKey(key: string): key is SectionKey {
+  return key in HWP_SECTION_JSON_KEYS;
+}
+
+const SECTION_ORDER = HWP_SECTION_ORDER.filter(isSectionKey);
+
 // admissionGuidelines 저장 직전 가드: 이미 존재하던 행을 수정하면서(신규 등록은 대상 아님)
 // 공개 페이지가 실제로 렌더하는 *_html/*_json 필드 중 하나라도 원래 값과 달라지면, 어떤
 // 카테고리가 바뀌는지 목록으로 보여주고 확인을 받는다. 취소하면 저장을 막는다.
@@ -60,7 +68,7 @@ export async function admissionGuidelinesValidate(
 ): Promise<string | null> {
   if (!row) return null;
 
-  const changedLabels = HWP_SECTION_ORDER.filter((key: string) => {
+  const changedLabels = SECTION_ORDER.filter((key: SectionKey) => {
     const htmlKey = HWP_SECTION_HTML_KEYS[key];
     const jsonKey =
       HWP_SECTION_JSON_KEYS[key as keyof typeof HWP_SECTION_JSON_KEYS];
@@ -71,7 +79,7 @@ export async function admissionGuidelinesValidate(
       stableStringifyDoc((form[jsonKey] as AdmissionDoc | null) ?? null) !==
       stableStringifyDoc((row[jsonKey] as AdmissionDoc | null) ?? null);
     return htmlChanged || docChanged;
-  }).map((key: string) => HWP_SECTION_LABELS[key]);
+  }).map((key: SectionKey) => HWP_SECTION_LABELS[key]);
 
   if (changedLabels.length === 0) return null;
 
@@ -135,7 +143,7 @@ export function AdmissionParsingPreview({
     const skipped: string[] = [];
     const docFailures: { label: string; errors: string[] }[] = [];
 
-    HWP_SECTION_ORDER.forEach((key: string) => {
+    SECTION_ORDER.forEach((key: SectionKey) => {
       const htmlKey = HWP_SECTION_HTML_KEYS[key];
       const jsonKey =
         HWP_SECTION_JSON_KEYS[key as keyof typeof HWP_SECTION_JSON_KEYS];
@@ -215,7 +223,7 @@ export function AdmissionParsingPreview({
     }
 
     const sections = splitHwpTextIntoSections(hwpSource);
-    const found = HWP_SECTION_ORDER.some((key: string) =>
+    const found = SECTION_ORDER.some((key: SectionKey) =>
       cleanAdmissionText(sections[key]),
     );
 
@@ -229,7 +237,7 @@ export function AdmissionParsingPreview({
     }
 
     const rawPatch: Record<string, unknown> = {};
-    HWP_SECTION_ORDER.forEach((key: string) => {
+    SECTION_ORDER.forEach((key: SectionKey) => {
       if (cleanAdmissionText(sections[key])) rawPatch[key] = sections[key];
     });
     const mergedRaw = { ...form, ...rawPatch };
@@ -309,7 +317,7 @@ export function AdmissionParsingPreview({
           전수조사로 확인). data-section은 카테고리별로 다르므로 아래 map 안 개별 항목에
           붙인다(minimum_requirements/exam_schedule 폭 규칙이 카테고리 단위이기 때문). */}
       <div className="mt-4 space-y-4 border-t border-border pt-4">
-        {HWP_SECTION_ORDER.map((key: string) => {
+        {SECTION_ORDER.map((key: SectionKey) => {
           const html = form[HWP_SECTION_HTML_KEYS[key]] as string | undefined;
           const doc = isDocRenderEnabled()
             ? (form[

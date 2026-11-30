@@ -26,8 +26,11 @@ const TOP_PAGES_LIMIT = 10;
 const GROUP_LIMIT = 100;
 
 export class WebAnalyticsUpstreamError extends Error {
-  constructor(readonly status: number) {
+  readonly status: number;
+
+  constructor(status: number) {
     super(`vercel web analytics responded ${status}`);
+    this.status = status;
   }
 }
 

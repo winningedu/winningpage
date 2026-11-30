@@ -45,13 +45,12 @@ class Builder {
   private call: SectionCall;
   private returning = false;
   private mode: "many" | "single" | "maybeSingle" = "many";
+  private db: SectionDb;
+  private table: string;
 
-  constructor(
-    private db: SectionDb,
-    private table: string,
-    op: Op,
-    values?: Row,
-  ) {
+  constructor(db: SectionDb, table: string, op: Op, values?: Row) {
+    this.db = db;
+    this.table = table;
     this.call = {
       table,
       op,
