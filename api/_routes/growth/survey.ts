@@ -6,8 +6,8 @@
 //   POST 문항별 자동 저장(No.28, No.144). 미완 회차가 없으면 첫 저장 때 만든다.
 //
 // 계약:
-//   - 직접 입력 활동은 클라이언트가 activity_records 에 RLS 로 직접 쓰고,
-//     student_profiles 초기값(profileInitial)도 클라이언트가 저장한다.
+//   - 직접 입력 활동은 /api/growth/manual-activity 가, student_profiles 초기값(profileInitial) 저장은
+//     /api/student-profile 이 맡는다(서비스 역할이라 RLS 대신 라우트가 본인 행 범위를 건다).
 //   - 클라이언트는 설문 저장을 직렬화하지 않아도 된다(RPC 가 답을 원자 병합한다).
 //   - current_step 이 0 보다 큰 회차는 REPORT_LOCKED(409)로 막는다.
 //

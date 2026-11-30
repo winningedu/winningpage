@@ -22,25 +22,45 @@ import { app } from "./app.js";
 const ME = "11111111-1111-4111-8111-111111111111";
 const WRITE_TABLES = ["student_profiles", "activity_records"];
 
-function setup({ qa, role }: { qa: boolean; role: string }) {
+function setup({
+  qa,
+  role,
+  activeAdmin = false,
+}: {
+  qa: boolean;
+  role: string;
+  activeAdmin?: boolean;
+}) {
   const ok: Respond = () => ({
     data: [{ id: "r1", profile_id: ME }],
     error: null,
   });
-  const recorder = createRecorder({
-    qa_accounts: () => ({ data: qa ? { profile_id: ME } : null, error: null }),
-    profiles: () => ({ data: { role }, error: null }),
-    student_profiles: ok,
-    activity_records: () => ({
-      data: { id: "33333333-3333-4333-8333-333333333333" },
-      error: null,
-    }),
-  });
+  const recorder = createRecorder(
+    {
+      qa_accounts: () => ({
+        data: qa ? { profile_id: ME } : null,
+        error: null,
+      }),
+      profiles: () => ({ data: { role }, error: null }),
+      student_profiles: ok,
+      activity_records: () => ({
+        data: { id: "33333333-3333-4333-8333-333333333333" },
+        error: null,
+      }),
+    },
+    {
+      fn_is_active_admin: (args) => ({
+        data: activeAdmin && args.p_profile_id === ME,
+        error: null,
+      }),
+    },
+  );
   kit.supabase = {
     auth: {
       getUser: async () => ({ data: { user: { id: ME } }, error: null }),
     },
     from: recorder.from,
+    rpc: recorder.rpc,
   };
   return recorder;
 }
@@ -109,6 +129,15 @@ describe.each(WRITES)("$name", ({ path, method, body }) => {
       code: "QA_ACCOUNT_READ_ONLY",
       detail: "QA 계정이라 이 기능은 작동하지 않아요.",
     });
+    expect(wrote(recorder)).toBe(false);
+  });
+
+  test("QA 이고 role 은 관리자가 아니어도 활성 admin_members 면 403 이다(fn_is_active_admin)", async () => {
+    vi.stubEnv("QA_ACCOUNT_GUARD_ENABLED", "true");
+    const recorder = setup({ qa: true, role: "user", activeAdmin: true });
+    const res = await call();
+    expect(res.status).toBe(403);
+    expect(res.body).toMatchObject({ code: "QA_ACCOUNT_READ_ONLY" });
     expect(wrote(recorder)).toBe(false);
   });
 
