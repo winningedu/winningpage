@@ -39,6 +39,7 @@
 // =====================================================================
 
 import * as XLSX from "xlsx";
+import type { ResultRow } from "../../shared/admission/resultRow.js";
 
 import { clean } from "./admissionParsing.js";
 
@@ -116,37 +117,7 @@ interface WarningEntry {
   reason: string;
 }
 
-type ResultPayload = {
-  result_year: number;
-  university_key: string;
-  university_name: string;
-  department_key: string;
-  department_name: string;
-  main_track: string | null;
-  screening_category: string | null;
-  admission_track: string;
-  grade_50: number | null;
-  grade_70: number | null;
-  grade_85: number | null;
-  grade_90: number | null;
-  grade_avg: number | null;
-  grade_min: number | null;
-  grade_avg10: number | null;
-  grade_min10: number | null;
-  grade_first_avg: number | null;
-  converted_score: number | null;
-  percentile: number | null;
-  quota: number | null;
-  competition_rate: number | null;
-  waitlist_rank: string | null;
-  subject_reflection: string | null;
-  variant_seq: number;
-  source_sheet: string | null;
-  source_row: number | null;
-  note: string | null;
-  is_active: boolean;
-  id?: number;
-};
+type ResultPayload = ResultRow;
 
 export const ADMISSION_RESULTS_BULK_XLSX_COLUMNS = [
   "id",

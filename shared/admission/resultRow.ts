@@ -6,6 +6,26 @@
 
 import { z } from "zod";
 
+/** 행 하나의 정적 타입. 런타임 스키마(resultRowSchema)를 만드는 아래 열 목록과 같은 목록에서 나온다. */
+export type ResultRow = Record<(typeof REQUIRED_TEXT_COLUMNS)[number], string> &
+  Record<
+    | (typeof NULLABLE_TEXT_COLUMNS)[number]
+    | "main_track"
+    | "screening_category",
+    string | null
+  > &
+  Record<
+    | (typeof NULLABLE_INTEGER_COLUMNS)[number]
+    | (typeof GRADE_COLUMNS)[number]
+    | "competition_rate"
+    | "converted_score"
+    | "percentile",
+    number | null
+  > &
+  Record<"result_year" | "variant_seq", number> &
+  Record<"is_active", boolean> &
+  Partial<Record<"id", number>>;
+
 export const RESULT_OPTIONS = {
   mainTrack: ["교과", "종합", "논술", "실기", "기타"],
   screeningCategory: [
@@ -35,7 +55,7 @@ const GRADE_COLUMNS = [
   "grade_avg10",
   "grade_min10",
   "grade_first_avg",
-];
+] as const;
 const GRADE_RANGE_LIMIT = 100;
 const COMPETITION_RATE_RANGE_LIMIT = 10000;
 const REQUIRED_TEXT_COLUMNS = [
@@ -44,14 +64,14 @@ const REQUIRED_TEXT_COLUMNS = [
   "department_key",
   "department_name",
   "admission_track",
-];
+] as const;
 const NULLABLE_TEXT_COLUMNS = [
   "waitlist_rank",
   "subject_reflection",
   "source_sheet",
   "note",
-];
-const NULLABLE_INTEGER_COLUMNS = ["quota", "source_row"];
+] as const;
+const NULLABLE_INTEGER_COLUMNS = ["quota", "source_row"] as const;
 
 const show = (value: unknown): string => {
   if (value === undefined) return "";
