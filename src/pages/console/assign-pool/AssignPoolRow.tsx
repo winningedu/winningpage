@@ -37,6 +37,22 @@ import {
 import { useGradeLabel } from "../useConsoleMe";
 import { CONSOLE_LIST_KEY } from "../usePagedList";
 
+interface CellSelectProps {
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  disabled?: boolean;
+  onChange: (value: string) => void;
+}
+
+interface AssignPoolRowProps {
+  student: PoolStudent;
+  classes: ClassOption[];
+  selected: boolean;
+  mobile: boolean;
+  onSelect: () => void;
+}
+
 const ALREADY_ASSIGNED_MESSAGE = "이미 반이 정해져 있어요.";
 const NOT_OWN_CLASS_MESSAGE = "담당 반 학생만 확인하고 배치할 수 있어요";
 
@@ -46,13 +62,7 @@ function CellSelect({
   options,
   disabled,
   onChange,
-}: {
-  label: string;
-  value: string;
-  options: { value: string; label: string }[];
-  disabled?: boolean;
-  onChange: (value: string) => void;
-}) {
+}: CellSelectProps) {
   return (
     <div
       className={cn(
@@ -79,14 +89,6 @@ function CellSelect({
       />
     </div>
   );
-}
-
-interface AssignPoolRowProps {
-  student: PoolStudent;
-  classes: ClassOption[];
-  selected: boolean;
-  mobile: boolean;
-  onSelect: () => void;
 }
 
 export default function AssignPoolRow({

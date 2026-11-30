@@ -36,11 +36,15 @@ import { filterKey, usePageParam } from "../usePageParam";
 import AssignPoolRow from "./AssignPoolRow";
 import SameNameCheck from "./SameNameCheck";
 
+interface FilterValues {
+  grade: string;
+  classId: string;
+  q: string;
+}
+
 const PAGE_SIZE = 50;
 const EMPTY_MESSAGE =
   "미배정 학생이 없어요. 반 없이 가입했거나 명단과 다른 반으로 가입한 학생, 학년도 전환에서 반을 비운 학생이 생기면 여기에 나타나요";
-
-type FilterValues = { grade: string; classId: string; q: string };
 
 const ALL = { value: "", label: "전체" };
 
