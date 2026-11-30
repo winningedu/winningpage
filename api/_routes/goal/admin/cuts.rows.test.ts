@@ -3,8 +3,10 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { cutsRowsResponse } from "../../../../shared/goal/admin-cuts.js";
 import { seedAdmin } from "../../../_lib/admin-sections/sectionTestKit.js";
-import { createKitState } from "../../../_lib/console/consoleTestKit.js";
-import type { KitState } from "../../../_lib/console/types.js";
+import {
+  createKitState,
+  type KitState,
+} from "../../../_lib/console/consoleTestKit.js";
 import {
   type CutsDb,
   createCutsAdmin,

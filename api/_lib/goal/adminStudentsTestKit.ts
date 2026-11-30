@@ -1,8 +1,7 @@
 // 목표관리 학생 라우트 테스트용 메모리 DB. 테스트 파일에서만 import 한다.
 // 인증과 권한(rpc)은 consoleTestKit 가짜를 쓰고, goal_* 와 profiles 읽기만 실제 행에 필터를 걸어 흉내 낸다.
 
-import { createFakeAdmin } from "../console/consoleTestKit.js";
-import type { KitState } from "../console/types.js";
+import { createFakeAdmin, type KitState } from "../console/consoleTestKit.js";
 
 type Row = Record<string, unknown>;
 type Kind = "eq" | "in" | "lt";

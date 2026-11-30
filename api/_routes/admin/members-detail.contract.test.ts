@@ -17,8 +17,8 @@ import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
+  type KitState,
 } from "../../_lib/console/consoleTestKit.js";
-import type { KitState } from "../../_lib/console/types.js";
 import { MEMBER_ID, seedMembersDb } from "../../_lib/members/membersTestKit.js";
 
 const kit = vi.hoisted(() => ({

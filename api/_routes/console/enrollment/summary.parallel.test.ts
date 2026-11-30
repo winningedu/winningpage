@@ -4,12 +4,12 @@
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
   schoolAdminActor,
 } from "../../../_lib/console/consoleTestKit.js";
-import type { KitState } from "../../../_lib/console/types.js";
 
 function deferred() {
   let release: () => void = () => {};

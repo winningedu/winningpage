@@ -9,8 +9,8 @@ import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
+  type KitState,
 } from "../../_lib/console/consoleTestKit.js";
-import type { KitState } from "../../_lib/console/types.js";
 import {
   MEMBER_ID,
   OTHER_ID,

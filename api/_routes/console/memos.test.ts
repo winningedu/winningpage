@@ -6,13 +6,13 @@ import {
   memosResponseSchema,
 } from "../../../shared/console/memos.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
   matchRows,
   schoolAdminActor,
 } from "../../_lib/console/consoleTestKit.js";
-import type { KitState } from "../../_lib/console/types.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

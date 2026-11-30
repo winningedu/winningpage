@@ -2,8 +2,11 @@
 
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { createFakeAdmin, createKitState } from "./console/consoleTestKit.js";
-import type { KitState } from "./console/types.js";
+import {
+  createFakeAdmin,
+  createKitState,
+  type KitState,
+} from "./console/consoleTestKit.js";
 import type { ErrorShape } from "./httpResponse.js";
 
 const kit = vi.hoisted(() => ({

@@ -6,8 +6,10 @@ import {
   type SectionDb,
 } from "../../_lib/admin-sections/sectionTestKit.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
-import { createKitState } from "../../_lib/console/consoleTestKit.js";
-import type { KitState } from "../../_lib/console/types.js";
+import {
+  createKitState,
+  type KitState,
+} from "../../_lib/console/consoleTestKit.js";
 import {
   MEMBER_ID,
   OTHER_ID,

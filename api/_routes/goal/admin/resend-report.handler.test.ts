@@ -5,8 +5,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { resendReportResponse } from "../../../../shared/goal/admin-students.js";
 import { seedAdmin } from "../../../_lib/admin-sections/sectionTestKit.js";
-import { createKitState } from "../../../_lib/console/consoleTestKit.js";
-import type { KitState } from "../../../_lib/console/types.js";
+import {
+  createKitState,
+  type KitState,
+} from "../../../_lib/console/consoleTestKit.js";
 import {
   createGoalAdmin,
   createGoalDb,

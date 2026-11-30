@@ -5,8 +5,8 @@ import {
   callHandler,
   createFakeAdmin,
   createKitState,
+  type KitState,
 } from "../_lib/console/consoleTestKit.js";
-import type { KitState } from "../_lib/console/types.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

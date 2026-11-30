@@ -4,7 +4,75 @@
 
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { vi } from "vitest";
-import type { KitState } from "./types.js";
+
+export interface KitState {
+  /** auth.getUser(token) 를 부른 횟수. 이미 아는 사용자를 또 읽지 않는지 본다. */
+  getUserCalls: number;
+  user: { id: string; email: string } | null;
+  actor: {
+    kind: string;
+    tenant_id: string | null;
+    teacher_id: string | null;
+    class_ids: string[];
+    proxy_session_id: string | null;
+    must_change_password: boolean | null;
+  };
+  rpc: Record<
+    string,
+    (args: Record<string, unknown>) => { data?: unknown; error?: unknown }
+  >;
+  /** select().eq()/in()/maybeSingle() 가 돌려줄 값. 필터는 컬럼별 값(배열 가능). */
+  rows: Record<string, (filters: Record<string, unknown>) => unknown>;
+  inserts: { table: string; row: Record<string, unknown> }[];
+  /** upsert() 로 쓴 행과 충돌 열. 에러는 insertErrors 를 따른다. */
+  upserts: {
+    table: string;
+    row: Record<string, unknown>;
+    onConflict: string | undefined;
+  }[];
+  insertError: unknown;
+  /** 테이블별 insert 에러. 있으면 insertError 보다 먼저 쓴다. */
+  insertErrors: Record<string, unknown>;
+  updates: {
+    table: string;
+    values: Record<string, unknown>;
+    filters: Record<string, unknown>;
+  }[];
+  /** 테이블별 update 에러. 필터를 받아 에러를 돌려주면 그 update 가 실패한다. */
+  updateErrors: Record<
+    string,
+    (filters: Record<string, unknown>) => unknown | undefined
+  >;
+  /** 테이블별 delete 에러. 있으면 그 테이블의 delete 가 실패한다. */
+  deleteErrors: Record<string, unknown>;
+  /** is(), not() 으로 건 조건. eq 와 달리 filters 에 섞지 않고 따로 쌓는다(기존 matchRows 가 모르는 키라서). */
+  nullFilters: { table: string; method: "is" | "not"; args: unknown[] }[];
+  /** delete() 를 건 테이블과 필터. */
+  deletes: { table: string; filters: Record<string, unknown> }[];
+  /** order() 로 정렬한 열. id 열이 없는 테이블을 id 로 정렬하는 실수를 테스트가 잡는 데 쓴다. */
+  orders: { table: string; column: string }[];
+  /** from() 마다 한 건. order(열, { ascending }) 와 limit(n) 을 건 경우 값이 채워진다. */
+  reads: {
+    table: string;
+    orderBy?: { column: string; ascending: boolean };
+    /** select(열 목록)에 준 문자열. */
+    select?: string;
+    /** select(열, 옵션)의 두 번째 인자. count, head 확인용. */
+    selectOptions?: { count?: string; head?: boolean };
+    limit?: number;
+    /** range(from, to) 를 건 경우의 양 끝(포함). */
+    range?: { from: number; to: number };
+  }[];
+  /** 호출 순서. "rpc:이름", "auth:동작", "insert:테이블". */
+  events: string[];
+  auth: {
+    createUser: ReturnType<typeof vi.fn>;
+    listUsers: ReturnType<typeof vi.fn>;
+    getUserById: ReturnType<typeof vi.fn>;
+    updateUserById: ReturnType<typeof vi.fn>;
+    deleteUser: ReturnType<typeof vi.fn>;
+  };
+}
 
 export interface Captured {
   status: number;

@@ -11,8 +11,10 @@ import {
 } from "../../_lib/admin-sections/sectionTestKit.js";
 import { createFakeStorage } from "../../_lib/admin-uploads/storageTestKit.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
-import { createKitState } from "../../_lib/console/consoleTestKit.js";
-import type { KitState } from "../../_lib/console/types.js";
+import {
+  createKitState,
+  type KitState,
+} from "../../_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
