@@ -72,17 +72,6 @@ const messages = (): Record<string, string> => ({
 type ParentLinkFail = { ok: false; reason: string; message: string };
 
 /**
- * complete_signup_profile RPC(jsonb 반환)의 성공 payload 모양.
- * 생성 타입(database.types.ts)은 RPC 반환을 Json으로만 표현해 .ok/.link_code
- * 접근이 막힌다 — StudentForm/Under14Form/ParentForm/ProfileTab(reissue_link_code도
- * 같은 모양)이 호출 직후 이 타입으로 한 번 캐스트해 공유한다.
- */
-export type SignupProfileRpcResult = {
-  ok: boolean;
-  link_code?: string | null;
-};
-
-/**
  * request_parent_link RPC(jsonb 반환)의 성공 payload 모양. 위와 같은 이유로
  * LinkChildModal.tsx도 이 타입을 공유한다.
  */
