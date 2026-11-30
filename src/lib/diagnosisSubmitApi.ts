@@ -59,7 +59,7 @@ export type AdmissionTargetResult =
 
 // The wire payload is open (stored jsonb); the engine type narrows it here.
 const submitResponse = diagnosisSubmitResponse.extend({
-  payload: z.custom<DiagnosisV3Payload>(
+  payload: z.custom<DiagnosisV3Document>(
     (value) =>
       typeof value === "object" && value !== null && !Array.isArray(value),
   ),
