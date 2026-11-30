@@ -6,7 +6,6 @@ export const routes: Record<string, RouteLoader> = {
   "auth/teacher-reset-password": () =>
     import("./auth/teacher-reset-password.js"),
   "change-phone": () => import("./change-phone.js"),
-  "check-service-access": () => import("./check-service-access.js"),
   "complete-refund": () => import("./complete-refund.js"),
   "confirm-payment": () => import("./confirm-payment.js"),
   "console/admission-coaching": () => import("./console/admission-coaching.js"),
