@@ -396,13 +396,15 @@ export const recommendTopics = userFactory
 
     // ── STEP1/STEP2 선행 조건. 여기서 막지 않으면 `미입력`투성이 프롬프트가 회차를
     //    태우고 쓸모없는 주제 3건을 돌려준다. 둘 다 **무차감**이다.
-    const missingBasic = [
-      "grade_label",
-      "semester",
-      "subject_group",
-      "subject",
-      "career_goal",
-    ].find((column) => !String(sessionRow[column] || "").trim());
+    const missingBasic = (
+      [
+        "grade_label",
+        "semester",
+        "subject_group",
+        "subject",
+        "career_goal",
+      ] satisfies Array<keyof SessionRow>
+    ).find((column) => !String(sessionRow[column] || "").trim());
 
     if (missingBasic) {
       return fail(
@@ -875,7 +877,7 @@ export const recommendTopics = userFactory
             // ⓓ — 원문은 서버 로그에만 남긴다. 응답 본문에는 싣지 않는다.
             console.error(
               "performance/recommend-topics JSON 파싱 실패:",
-              parseError?.message,
+              parseError instanceof Error ? parseError.message : undefined,
               rawText.slice(0, 400),
             );
             trace.annotateLastCall(validationOf(false, lastFailure));

@@ -65,6 +65,12 @@ interface SectionsReport {
 /** 상세 조회의 `evaluation` 필드 — `EvaluationReport`에 같은 `reportId`가 곁들여진다. */
 type EvaluationDetailReport = EvaluationReport & { reportId?: string };
 
+// 화면이 catch 에서 읽는 실패 필드. `ReportsError`(src/lib/performance/reports.ts)가 싣는 멤버다.
+interface ThrownFields {
+  code?: string;
+  userMessage?: string;
+}
+
 interface SavedReportDetail {
   session: SavedReportListItem;
   design?: SectionsReport | null;
@@ -152,6 +158,10 @@ interface ViewerStatusOverlayProps {
 //   옵션은 로드된 항목의 `subjectGroup`에서 유도한다(별도 마스터 목록 API가 없다).
 
 const SUBJECT_GROUP_ALL = "";
+
+function isThrownFields(error: unknown): error is ThrownFields {
+  return typeof error === "object" && error !== null;
+}
 
 function buildMeta({
   gradeLabel,
@@ -356,14 +366,15 @@ export default function PerformanceReportsPage() {
         setItems(Array.isArray(data?.items) ? data.items : []);
         setNextCursor(data?.nextCursor || null);
       } catch (error) {
+        const failure = isThrownFields(error) ? error : null;
         if (!alive) return;
         console.error(
           "[performance] 저장 리포트 목록 조회 실패:",
-          error?.code,
+          failure?.code,
           error,
         );
         setListError(
-          error?.userMessage ||
+          failure?.userMessage ||
             "저장 리포트를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
         );
       } finally {
@@ -396,14 +407,15 @@ export default function PerformanceReportsPage() {
         detailCacheRef.current.set(routeSessionId, data);
         setDetail(data);
       } catch (error) {
+        const failure = isThrownFields(error) ? error : null;
         if (!alive) return;
         console.error(
           "[performance] 저장 리포트 상세 조회 실패:",
-          error?.code,
+          failure?.code,
           error,
         );
         setDetailError(
-          error?.userMessage ||
+          failure?.userMessage ||
             "저장 리포트를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
         );
       } finally {
@@ -431,13 +443,14 @@ export default function PerformanceReportsPage() {
       ]);
       setNextCursor(data?.nextCursor || null);
     } catch (error) {
+      const failure = isThrownFields(error) ? error : null;
       console.error(
         "[performance] 저장 리포트 추가 조회 실패:",
-        error?.code,
+        failure?.code,
         error,
       );
       setListError(
-        error?.userMessage ||
+        failure?.userMessage ||
           "목록을 더 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
       );
     } finally {
@@ -486,7 +499,12 @@ export default function PerformanceReportsPage() {
         error: null,
       });
     } catch (error) {
-      console.error("[performance] 리포트 뷰어 조회 실패:", error?.code, error);
+      const failure = isThrownFields(error) ? error : null;
+      console.error(
+        "[performance] 리포트 뷰어 조회 실패:",
+        failure?.code,
+        error,
+      );
       setViewer({
         type,
         sessionId,
@@ -494,7 +512,7 @@ export default function PerformanceReportsPage() {
         report: null,
         loading: false,
         error:
-          error?.userMessage ||
+          failure?.userMessage ||
           "리포트를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
       });
     }

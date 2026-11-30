@@ -619,7 +619,7 @@ function buildResourceBlocks(resources: ResourceCard[]) {
     ];
   }
 
-  const labelOf = (key) =>
+  const labelOf = (key: string) =>
     DESIGN_RESOURCE_CARD_FIELDS.find((field) => field.key === key)?.label ||
     key;
 
@@ -1051,13 +1051,15 @@ export const designReport = userFactory
 
       // ── STEP1/STEP2 선행 조건. 없으면 `미입력`투성이 프롬프트가 쓸모없는 리포트를
       //    만들고 그것이 그대로 저장된다. 둘 다 무차감이다.
-      const missingBasic = [
-        "grade_label",
-        "semester",
-        "subject_group",
-        "subject",
-        "career_goal",
-      ].find((column) => !trimmed(sessionRow[column]));
+      const missingBasic = (
+        [
+          "grade_label",
+          "semester",
+          "subject_group",
+          "subject",
+          "career_goal",
+        ] satisfies Array<keyof SessionRow>
+      ).find((column) => !trimmed(sessionRow[column]));
 
       if (missingBasic) {
         return fail(
@@ -1388,7 +1390,7 @@ export const designReport = userFactory
               // ⓓ — 원문은 서버 로그에만 남긴다.
               console.error(
                 "performance/design-report JSON 파싱 실패:",
-                parseError?.message,
+                parseError instanceof Error ? parseError.message : undefined,
                 rawText.slice(0, 400),
               );
               trace.annotateLastCall(validationOf(false, lastFailure));

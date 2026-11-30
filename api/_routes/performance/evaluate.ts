@@ -931,7 +931,7 @@ export const evaluate = userFactory
               // ⓓ — 원문은 서버 로그에만 남긴다.
               console.error(
                 "performance/evaluate JSON 파싱 실패:",
-                parseError?.message,
+                parseError instanceof Error ? parseError.message : undefined,
                 rawText.slice(0, 400),
               );
               trace.annotateLastCall(validationOf(false, lastFailure));

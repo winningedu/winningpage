@@ -72,7 +72,7 @@ export function countFieldsChars(
 ) {
   const fields = Array.isArray(schemaFields) ? schemaFields : [];
   const source = values && typeof values === "object" ? values : {};
-  const perField = {};
+  const perField: Record<string, number> = {};
   let total = 0;
 
   for (const field of fields) {

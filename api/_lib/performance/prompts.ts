@@ -190,7 +190,7 @@ export const GUIDE_EXTRACTION_USER_PROMPT =
  *
  * @param {number} pageCount 이미지 장수
  */
-export function buildGuideExtractionUserPrompt(pageCount) {
+export function buildGuideExtractionUserPrompt(pageCount: number) {
   if (!(pageCount > 1)) return GUIDE_EXTRACTION_USER_PROMPT;
 
   return [
@@ -933,8 +933,9 @@ export const DESIGN_CONCLUSION_DEFAULT_ROWS = Object.freeze([
  * 분기 선택 헤더 줄(`문항별 답변형이면:` 등)은 **원문 그대로 남긴다** — 주입된 분기에
  * 대해서는 참인 조건문이고, 지우면 그 아래 항목이 무슨 형식의 것인지 모델이 알 수 없다.
  */
-export const DESIGN_WRITING_BRANCHES = Object.freeze({
-  question: `
+export const DESIGN_WRITING_BRANCHES: Readonly<Record<string, string>> =
+  Object.freeze({
+    question: `
 문항별 답변형이면:
 문항 1. [문항 내용]
 - 답변 방향:
@@ -951,7 +952,7 @@ export const DESIGN_WRITING_BRANCHES = Object.freeze({
 - 피해야 할 점:
 `.trim(),
 
-  report: `
+    report: `
 보고서형이면:
 서론 구성 방향
 - 역할:
@@ -971,12 +972,12 @@ export const DESIGN_WRITING_BRANCHES = Object.freeze({
 - 피해야 할 점:
 `.trim(),
 
-  other: `
+    other: `
 카드뉴스/발표/칼럼/독서감상문 등 다른 형식이면:
 - 해당 형식의 항목명에 맞춰 3~5개 작성 단계를 제시한다.
 - 서론/본론/결론이라는 명칭을 억지로 쓰지 않는다.
 `.trim(),
-});
+  });
 
 /**
  * `inferAssessmentStructure`(원문 `find-resources.js:241-299`)의 7유형 → 분기 키.
@@ -987,7 +988,9 @@ export const DESIGN_WRITING_BRANCHES = Object.freeze({
  * 때만 기본 보고서 구조를 사용한다`)가 정한 기본값이 곧 판정 함수의 기본 반환
  * `기본 보고서형`(`:295`)이기 때문이다.
  */
-export const DESIGN_WRITING_BRANCH_BY_STRUCTURE_TYPE = Object.freeze({
+export const DESIGN_WRITING_BRANCH_BY_STRUCTURE_TYPE: Readonly<
+  Record<string, string>
+> = Object.freeze({
   "문항별 답변형": "question",
   카드뉴스·홍보물형: "other",
   발표·PPT형: "other",

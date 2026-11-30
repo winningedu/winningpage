@@ -51,7 +51,7 @@ const NETWORK_ERROR =
   "네트워크 오류가 발생했어요. 연결을 확인하고 다시 시도해 주세요.";
 
 /** 서버가 문구를 주지 못한 경우(504로 본문이 비는 등)에만 쓰는 폴백. */
-const FALLBACK_MESSAGE = {
+const FALLBACK_MESSAGE: Record<string, string> = {
   QUOTA_EXHAUSTED: "이용 가능한 횟수를 모두 사용했어요.",
   ROUND_LIMIT: "주제 추천은 최대 3회까지 받을 수 있어요.",
   // 429 — 성공 라운드 상한(ROUND_LIMIT)과 **다른 축**이다. 실패로 끝난 모델 호출까지
