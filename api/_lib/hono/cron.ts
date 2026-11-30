@@ -53,20 +53,19 @@ const rejectHead = cronFactory.createMiddleware(async (c, next) => {
 });
 
 /**
- * cron 대상 파일 하나의 진입 함수. vercel.json crons 경로(path)로 오는 GET 만 받는다.
- * 파일은 api/ 바로 밑 단독 진입으로 남고(CLAUDE.md), export default 로 이 값을 내보낸다.
+ * cron 대상 파일 하나의 Hono 앱. vercel.json crons 경로(path)로 오는 GET 만 받는다.
+ * 파일은 api/ 바로 밑 단독 진입으로 남고(CLAUDE.md), export default { fetch: app.fetch } 로 내보낸다.
  */
-export function cronEntry(
+export function cronApp(
   path: string,
   guard: ReturnType<typeof cronRoute>,
   handler: Handler<CronEnv>,
 ) {
-  const app = createRootApp().route(
+  return createRootApp().route(
     path,
     cronFactory
       .createApp()
       .get("/", rejectHead, guard, handler)
       .all("/", methodNotAllowed("GET")),
   );
-  return { fetch: app.fetch };
 }

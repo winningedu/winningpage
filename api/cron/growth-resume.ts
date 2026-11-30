@@ -21,7 +21,7 @@ import {
   summarizeOutcome,
   type UnreversedRow,
 } from "../_lib/growth/report/resume.js";
-import { cronEntry, cronRoute } from "../_lib/hono/cron.js";
+import { cronApp, cronRoute } from "../_lib/hono/cron.js";
 
 interface ResumedEntry {
   reportId: string;
@@ -41,7 +41,7 @@ const guard = cronRoute({
   logLabel: "cron/growth-resume",
 });
 
-export default cronEntry("/api/cron/growth-resume", guard, async (c) => {
+const app = cronApp("/api/cron/growth-resume", guard, async (c) => {
   const db = c.var.supabaseAdmin;
   const startedAt = Date.now();
   const now = () => new Date().toISOString();
@@ -130,3 +130,5 @@ export default cronEntry("/api/cron/growth-resume", guard, async (c) => {
   );
   return c.json({ resumed, reversed, reverseFailed, tookMs });
 });
+
+export default { fetch: app.fetch };

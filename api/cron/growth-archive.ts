@@ -10,7 +10,7 @@ import { allInOrder } from "../../src/lib/concurrency/allInOrder.js";
 import type { Tables } from "../../src/types/database.types.js";
 import { ALLOWED_UPLOAD_MIME } from "../_lib/growth/intake/extraction.js";
 import { REPORT_EXPIRY_DAYS } from "../_lib/growth/session.js";
-import { cronEntry, cronRoute } from "../_lib/hono/cron.js";
+import { cronApp, cronRoute } from "../_lib/hono/cron.js";
 
 type StaleUpload = Pick<
   Tables<"growth_uploads">,
@@ -25,7 +25,7 @@ const guard = cronRoute({
   logLabel: "cron/growth-archive",
 });
 
-export default cronEntry("/api/cron/growth-archive", guard, async (c) => {
+const app = cronApp("/api/cron/growth-archive", guard, async (c) => {
   const db = c.var.supabaseAdmin;
   const cutoff = new Date(
     Date.now() - REPORT_EXPIRY_DAYS * 86_400_000,
@@ -95,3 +95,5 @@ export default cronEntry("/api/cron/growth-archive", guard, async (c) => {
 
   return c.json({ archived: ids.length, ids, uploadsSwept });
 });
+
+export default { fetch: app.fetch };

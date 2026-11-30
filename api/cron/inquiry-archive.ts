@@ -7,7 +7,7 @@
 // 시각: 19:20 UTC (vercel.json crons "20 19 * * *").
 // 응답: 200 { archived, ids }, 실패는 problem(401 UNAUTHORIZED, 500).
 
-import { cronEntry, cronRoute } from "../_lib/hono/cron.js";
+import { cronApp, cronRoute } from "../_lib/hono/cron.js";
 import { archiveExpiredSessions } from "../_lib/inquiry/evaluateDb.js";
 import { expiryCutoffIso } from "../_lib/inquiry/session.js";
 
@@ -19,9 +19,11 @@ const guard = cronRoute({
   logLabel: "cron/inquiry-archive",
 });
 
-export default cronEntry("/api/cron/inquiry-archive", guard, async (c) => {
+const app = cronApp("/api/cron/inquiry-archive", guard, async (c) => {
   const cutoff = expiryCutoffIso(new Date().toISOString());
   const ids = await archiveExpiredSessions(c.var.supabaseAdmin, cutoff);
   console.log(`cron/inquiry-archive cutoff=${cutoff} 보관 ${ids.length}건`);
   return c.json({ archived: ids.length, ids });
 });
+
+export default { fetch: app.fetch };
