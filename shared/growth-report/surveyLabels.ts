@@ -3,12 +3,9 @@
 // 선택지 순서와 값은 서버 options 와 같아야 한다(저장 값이 곧 선택지 문자열이라서).
 // surveyLabels.test.ts 가 서버 문항 key, options 와의 1:1 일치를 검증한다.
 
-export interface SurveyLabel {
-  title: string;
-  options?: readonly string[];
-}
-
-export const SURVEY_LABELS: Readonly<Record<string, SurveyLabel>> = {
+export const SURVEY_LABELS: Readonly<
+  Record<string, { title: string; options?: readonly string[] }>
+> = {
   q1: { title: "새로운 내용을 배울 때 무엇부터 했나요?" },
   q2: { title: "자료와 사람들의 요구가 달랐을 때 무엇을 확인했나요?" },
   q3: {
