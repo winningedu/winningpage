@@ -62,6 +62,7 @@ export type RouteAuth =
   | { auth: "admin"; permission: "menu" | "none" }
   | { auth: "user" }
   | { auth: "console" }
+  | { auth: "cron" }
   | { auth: "none" };
 
 /** 응답이 정해진 뒤 감사 행을 예약한다(성공, 실패 모두). HEAD 는 감사 대상이 아니다. 적재 실패는 응답에 닿지 않는다. */
