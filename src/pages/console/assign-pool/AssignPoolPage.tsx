@@ -36,11 +36,7 @@ import { filterKey, usePageParam } from "../usePageParam";
 import AssignPoolRow from "./AssignPoolRow";
 import SameNameCheck from "./SameNameCheck";
 
-interface FilterValues {
-  grade: string;
-  classId: string;
-  q: string;
-}
+type FilterValues = Record<"grade" | "classId" | "q", string>;
 
 const PAGE_SIZE = 50;
 const EMPTY_MESSAGE =
