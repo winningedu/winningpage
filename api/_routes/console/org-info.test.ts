@@ -2,10 +2,14 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
-  callHandler,
+  orgInfoPatchResponseSchema,
+  orgInfoResponseSchema,
+} from "../../../shared/console/org-info.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../_lib/console/consoleTestKit.js";
+import {
   createFakeAdmin,
   createKitState,
-  type KitState,
   schoolAdminActor,
 } from "../../_lib/console/consoleTestKit.js";
 
@@ -16,6 +20,7 @@ const kit = vi.hoisted(() => ({
 
 // 키트의 가짜 쿼리 빌더에는 .is() 가 없어 .eq() 와 같은 필터 기록으로 대신한다.
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => {
     const fake = createFakeAdmin(kit.state);
@@ -29,12 +34,14 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   },
 }));
 
-import handler from "./org-info.js";
+import { app } from "../app.js";
+
+const route = { app, path: "/api/console/org-info" };
 
 // 화면이 그린 기관 id(tenantId)는 모든 호출자가 싣는다. 기본값은 세션 기관과 같다.
 const patch = (body: Record<string, unknown>, tenantId: unknown = "tenant-1") =>
-  callHandler(handler, { tenantId, ...body }, "PATCH");
-const get = () => callHandler(handler, undefined, "GET");
+  callRoute(route, { method: "PATCH", body: { tenantId, ...body } });
+const get = () => callRoute(route, { method: "GET" });
 
 const TENANT = {
   id: "tenant-1",
@@ -88,6 +95,8 @@ describe("GET /api/console/org-info", () => {
       contactEmail: null,
       infoConfirmedAt: null,
     });
+    expect(orgInfoResponseSchema.safeParse(r.body).success).toBe(true);
+    expect(r.headers["cache-control"]).toBe("no-store");
   });
 });
 
@@ -104,10 +113,8 @@ describe("PATCH /api/console/org-info", () => {
     });
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({
-      ok: true,
-      updatedAt: "2026-11-05T00:30:00.654321+00:00",
-    });
+    expect(r.body).toEqual({ updatedAt: "2026-11-05T00:30:00.654321+00:00" });
+    expect(orgInfoPatchResponseSchema.safeParse(r.body).success).toBe(true);
     expect(kit.state.updates).toEqual([
       {
         table: "tenants",
@@ -161,7 +168,7 @@ describe("PATCH /api/console/org-info", () => {
     const r = await patch(body);
 
     expect(r.status).toBe(400);
-    expect(r.body).toMatchObject({ error: { code: "BAD_REQUEST" } });
+    expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
     expect(kit.state.updates).toHaveLength(0);
   });
 
@@ -171,7 +178,7 @@ describe("PATCH /api/console/org-info", () => {
     const r = await patch({ address: "새 주소" });
 
     expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ error: { code: "ALREADY_CONFIRMED" } });
+    expect(r.body).toMatchObject({ code: "ALREADY_CONFIRMED" });
     expect(kit.state.inserts).toHaveLength(0);
   });
 
@@ -181,7 +188,7 @@ describe("PATCH /api/console/org-info", () => {
     const r = await patch({ address: "a" });
 
     expect(r.status).toBe(403);
-    expect(r.body).toMatchObject({ error: { code: "NOT_SCHOOL_ADMIN" } });
+    expect(r.body).toMatchObject({ code: "NOT_SCHOOL_ADMIN" });
   });
 
   test("본사 대행은 세션 기관 행만 고치고 감사 로그를 본사 직원 이름과 대행 세션 id 로 남긴다", async () => {
@@ -224,7 +231,7 @@ describe("PATCH /api/console/org-info", () => {
     const r = await patch({ address: "새 주소" });
 
     expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ error: { code: "ALREADY_CONFIRMED" } });
+    expect(r.body).toMatchObject({ code: "ALREADY_CONFIRMED" });
     expect(kit.state.inserts).toHaveLength(0);
   });
 
@@ -246,7 +253,7 @@ describe("PATCH /api/console/org-info", () => {
     const r = await patch({ address: "a" }, "tenant-1");
 
     expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ error: { code: "SESSION_CHANGED" } });
+    expect(r.body).toMatchObject({ code: "SESSION_CHANGED" });
     expect(kit.state.updates).toHaveLength(0);
     expect(kit.state.inserts).toHaveLength(0);
   });
@@ -262,7 +269,10 @@ describe("PATCH /api/console/org-info", () => {
   });
 
   test("기관 id 가 본문에 없으면 400 이고 저장하지 않는다", async () => {
-    const r = await callHandler(handler, { address: "a" }, "PATCH");
+    const r = await callRoute(route, {
+      method: "PATCH",
+      body: { address: "a" },
+    });
 
     expect(r.status).toBe(400);
     expect(kit.state.updates).toHaveLength(0);
@@ -276,7 +286,7 @@ describe("PATCH /api/console/org-info", () => {
     const r = await patch({ address: "a" }, id);
 
     expect(r.status).toBe(400);
-    expect(r.body).toMatchObject({ error: { code: "BAD_REQUEST" } });
+    expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
     expect(kit.state.updates).toHaveLength(0);
   });
 
@@ -291,7 +301,7 @@ describe("PATCH /api/console/org-info", () => {
     const r = await patch({ address: "a" });
 
     expect(r.status).toBe(403);
-    expect(r.body).toMatchObject({ error: { code: "NOT_CONSOLE" } });
+    expect(r.body).toMatchObject({ code: "NOT_CONSOLE" });
     expect(kit.state.updates).toHaveLength(0);
     expect(kit.state.inserts).toHaveLength(0);
   });
@@ -302,6 +312,6 @@ describe("PATCH /api/console/org-info", () => {
     const r = await patch({ address: "a" });
 
     expect(r.status).toBe(403);
-    expect(r.body).toMatchObject({ error: { code: "MUST_CHANGE_PASSWORD" } });
+    expect(r.body).toMatchObject({ code: "MUST_CHANGE_PASSWORD" });
   });
 });

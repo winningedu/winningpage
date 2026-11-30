@@ -1,30 +1,27 @@
 // W9a 학습진단 상세 창의 내용. 서비스 상세(serviceDetail.ts)의 학습진단 창이 이 한 곳에서 받아 쓴다.
 
+import type { DiagnosisBar } from "../../../shared/console/coaching/service.js";
 import {
   AREAS,
   P1_CODES,
   P2_CODES,
 } from "../../../src/lib/diagnosis-v3/codes.js";
+import type { DiagnosisV3Scores } from "../../../src/lib/diagnosis-v3/index.js";
 import { numberCell, sheetRows } from "../../../src/lib/diagnosis-v3/sheet.js";
 import { COPY_TEXT } from "../../../src/lib/diagnosis-v3/source/copyText.js";
-import type { DiagnosisV3Scores } from "../../../src/lib/diagnosis-v3/types.js";
-import {
-  type AreaCode,
-  type AreaScores,
-  type DiagnosisAreas,
-  EXECUTION_AREAS,
-  READINESS_AREAS,
-  urgencyOf,
-} from "./coaching.js";
+import { EXECUTION_AREAS, READINESS_AREAS, urgencyOf } from "./coaching.js";
 import type { DiagnosisMeta } from "./coachingData.js";
 import { AREA_NAME, areaState, STRATEGIES } from "./coachingText.js";
 import { stateLabel, URGENCY_LABEL, urgencyOfV3 } from "./diagnosisStatus.js";
+import type { AreaCode, AreaScores, DiagnosisAreas } from "./types.js";
 
 export interface DiagnosisMetric {
   label: string;
   value: string;
   sub?: string;
 }
+
+type V3Page = "page1" | "page2";
 
 const average = (codes: readonly AreaCode[], areas: AreaScores) =>
   Math.round(codes.reduce((sum, c) => sum + areas[c], 0) / codes.length);
@@ -93,16 +90,6 @@ function withFacts(urgent: string, meta: DiagnosisMeta | null): string {
   return facts.length > 0 ? `${facts.join(", ")}. ${urgent}` : urgent;
 }
 
-export interface DiagnosisBar {
-  group: "execution" | "readiness";
-  name: string;
-  score: number;
-  status: string;
-  firstStep: string;
-  /** 목표선(75점). 학습 실행 역량 줄에만 있다. */
-  target?: number;
-}
-
 const barOf = (
   group: DiagnosisBar["group"],
   code: AreaCode,
@@ -164,8 +151,6 @@ function v2Detail(
     ],
   };
 }
-
-type V3Page = "page1" | "page2";
 
 const v3Bar = (
   group: DiagnosisBar["group"],

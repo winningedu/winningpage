@@ -8,6 +8,13 @@
 // 임시 비밀번호가 변경 강제 없이 계속 유효해진다. 이 순서면 실패해도 변경 강제가 남아 같은 요청을 다시 보내면 된다.
 // 권한: 로그인한 교사(임시 비밀번호 상태 허용, allowMustChange).
 
+import type { z } from "zod";
+import { CONSOLE_ERROR } from "../../../shared/console/contract.js";
+import {
+  firstPasswordRequestSchema,
+  type firstPasswordResponseSchema,
+} from "../../../shared/console/first-password.js";
+import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import { createLoginAuthClient } from "../../_lib/auth/login.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
 import {
@@ -20,10 +27,13 @@ import {
 } from "../../_lib/console/teacherAccounts.js";
 import {
   AuthSyncError,
-  sendTeacherError,
+  teacherProblem,
 } from "../../_lib/console/teacherManage.js";
-import { defineHandler } from "../../_lib/handler.js";
-import { sendError } from "../../_lib/httpResponse.js";
+import { consoleAuth } from "../../_lib/hono/console.js";
+import { consoleFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
+import { nodeHeaders } from "../../_lib/hono/request.js";
+import { validate } from "../../_lib/hono/validate.js";
 import { getClientIp } from "../../_lib/phoneCode.js";
 import {
   isPwnedAuthError,
@@ -31,59 +41,38 @@ import {
   PWNED_PASSWORD_MESSAGE,
 } from "../../_lib/pwnedPassword.js";
 
-export const config = { runtime: "nodejs" };
-
-export default defineHandler({
-  methods: ["POST"],
-  auth: "console",
+const guard = consoleAuth({
   allowMustChange: true,
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
   unhandledMessage: "비밀번호를 설정하지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/first-password]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
+});
+
+export const firstPassword = consoleFactory
+  .createApp()
+  .post("/", guard, validate("json", firstPasswordRequestSchema), async (c) => {
+    const actor = c.var.consoleActor;
     const loginId = actor.loginId;
     if (!actor.teacherId || !loginId) {
-      sendError(
-        res,
-        "coded",
+      throw new ProblemError(
         403,
         "선생님 계정만 사용할 수 있습니다.",
-        "FORBIDDEN",
+        PROBLEM_CODE.FORBIDDEN,
       );
-      return;
     }
     if (!actor.mustChangePassword) {
-      sendError(
-        res,
-        "coded",
+      throw new ProblemError(
         409,
         "이미 비밀번호를 설정한 계정입니다.",
-        "NOT_REQUIRED",
+        CONSOLE_ERROR.NOT_REQUIRED,
       );
-      return;
     }
-    const { password } = (req.body ?? {}) as Record<string, unknown>;
-    if (typeof password !== "string") {
-      sendError(res, "coded", 400, "비밀번호를 입력해 주세요.", "BAD_REQUEST");
-      return;
-    }
+    const { password } = c.req.valid("json");
     const violation = checkNewPassword(password);
     if (violation) {
-      sendError(
-        res,
-        "coded",
-        400,
-        PASSWORD_RULE_MESSAGES[violation],
-        violation,
-      );
-      return;
+      throw new ProblemError(400, PASSWORD_RULE_MESSAGES[violation], violation);
     }
-    const admin = ctx.supabaseAdmin;
+    const admin = c.var.supabaseAdmin;
 
     const { data: teacher, error: readError } = await admin
       .from("teachers")
@@ -96,37 +85,33 @@ export default defineHandler({
       teacher.temp_password_hash &&
       (await verifyTempPassword(password, teacher.temp_password_hash))
     ) {
-      sendError(
-        res,
-        "coded",
+      throw new ProblemError(
         400,
         "임시 비밀번호와 다른 비밀번호를 입력해 주세요.",
-        "PASSWORD_SAME_AS_TEMP",
+        CONSOLE_ERROR.PASSWORD_SAME_AS_TEMP,
       );
-      return;
     }
 
     try {
       const { error: authError } = await admin.auth.admin.updateUserById(
-        ctx.userId as string,
+        c.var.user.id,
         { password },
       );
       if (authError && isPwnedAuthError(authError)) {
-        sendError(
-          res,
-          "coded",
+        throw new ProblemError(
           400,
           PWNED_PASSWORD_MESSAGE,
           PASSWORD_PWNED_CODE,
         );
-        return;
       }
       if (authError) throw new AuthSyncError("password");
 
       // 교체로 모든 세션이 끝났으므로 새 비밀번호로 다시 로그인해 새 세션만 남긴다. DB 임시 상태 해제보다
       // 먼저 해서 실패해도 변경 강제가 남아 같은 요청을 다시 보내면 된다.
       const { data: signedIn, error: signInError } =
-        await createLoginAuthClient(getClientIp(req)).auth.signInWithPassword({
+        await createLoginAuthClient(
+          getClientIp({ headers: nodeHeaders(c) }),
+        ).auth.signInWithPassword({
           email: syntheticEmail(loginId),
           password,
         });
@@ -147,8 +132,8 @@ export default defineHandler({
       await writeConsoleAuditLog(
         {
           supabaseAdmin: admin,
-          userId: ctx.userId,
-          user: ctx.user,
+          userId: c.var.user.id,
+          user: c.var.user,
           console: actor,
         },
         {
@@ -158,17 +143,15 @@ export default defineHandler({
           meta: { kind: "first" },
         },
       );
-      res.status(200).json({
-        ok: true,
+      return c.json({
         session: {
           access_token: session.access_token,
           refresh_token: session.refresh_token,
           expires_at: session.expires_at ?? 0,
         },
-      });
+      } satisfies z.output<typeof firstPasswordResponseSchema>);
     } catch (error) {
-      if (sendTeacherError(res, error)) return;
-      throw error;
+      throw teacherProblem(error) ?? error;
     }
-  },
-});
+  })
+  .all("/", methodNotAllowed("POST"));

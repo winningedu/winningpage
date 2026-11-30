@@ -1,6 +1,7 @@
 // 성장설계 리포트 모델 단계(1, 3, 4, 5, 6, 7)의 프롬프트 조립, 응답 파싱, 앱 검증.
 // 순수 함수만 둔다. 모델 호출과 저장은 호출자가 맡는다.
 
+import { SURVEY_LABELS } from "../../../../shared/growth-report/surveyLabels.js";
 import type { callText } from "../../ai/gemini.js";
 import {
   AXIS_NAMES,
@@ -134,6 +135,23 @@ export function stepCalls(
 
 const strings = { type: "array", items: { type: "string" } } as const;
 
+/**
+ * 근거 id 배열 스키마. 호출이 보여 준 별칭을 enum 으로 묶어 모델이 그 밖의 값을 못 내게 한다.
+ * 활동이 0개면 빈 enum 을 Gemini 가 거절하므로 enum 없이 둔다(앱 검증이 맡는다).
+ */
+function evidenceIdsSchema(aliases: readonly string[]) {
+  if (aliases.length === 0) return strings;
+  return {
+    type: "array",
+    items: { type: "string", enum: [...aliases] },
+  } as const;
+}
+
+/** 호출이 활동 목록에 보여 주는 별칭 전부(a1 ~ aN). */
+function aliasesOf(context: ReportContext): string[] {
+  return [...buildAliasTable(context).aliasToId.keys()];
+}
+
 const SIGNALS_SCHEMA = {
   type: "object",
   properties: {
@@ -168,13 +186,13 @@ const BUILDUP_ROW_FIELDS = [
   "evidence_ids",
 ] as const;
 
-function strictObject(fields: readonly string[]) {
+function strictObject(fields: readonly string[], aliases: readonly string[]) {
   return {
     type: "object",
     properties: Object.fromEntries(
       fields.map((f) => [
         f,
-        f === "evidence_ids" ? strings : { type: "string" },
+        f === "evidence_ids" ? evidenceIdsSchema(aliases) : { type: "string" },
       ]),
     ),
     required: [...fields],
@@ -183,7 +201,7 @@ function strictObject(fields: readonly string[]) {
 }
 
 /** 형식별 본문 스키마. table 은 rows, prose 는 text, list 는 items 만 필수다. */
-function bodySchemaFor(format: string, id: string) {
+function bodySchemaFor(format: string, id: string, aliases: readonly string[]) {
   switch (format) {
     case "table":
       return {
@@ -191,7 +209,10 @@ function bodySchemaFor(format: string, id: string) {
         properties: {
           rows: {
             type: "array",
-            items: strictObject(id === "3-5" ? BUILDUP_ROW_FIELDS : ROW_FIELDS),
+            items: strictObject(
+              id === "3-5" ? BUILDUP_ROW_FIELDS : ROW_FIELDS,
+              aliases,
+            ),
           },
         },
         required: ["rows"],
@@ -208,7 +229,7 @@ function bodySchemaFor(format: string, id: string) {
         properties: {
           items: {
             type: "array",
-            items: strictObject(["text", "evidence_ids"]),
+            items: strictObject(["text", "evidence_ids"], aliases),
           },
         },
         required: ["items"],
@@ -221,7 +242,7 @@ function bodySchemaFor(format: string, id: string) {
 }
 
 /** 섹션 id 의 형식에 맞춘 sections 배열 스키마. */
-function sectionsSchemaFor(id: string) {
+function sectionsSchemaFor(id: string, aliases: readonly string[]) {
   const format = SECTION_REGISTRY.find((d) => d.id === id)?.format ?? "";
   return {
     type: "array",
@@ -230,8 +251,8 @@ function sectionsSchemaFor(id: string) {
       properties: {
         id: { type: "string" },
         status: { type: "string", enum: ["ok", "no_data"] },
-        evidence_ids: strings,
-        body: bodySchemaFor(format, id),
+        evidence_ids: evidenceIdsSchema(aliases),
+        body: bodySchemaFor(format, id, aliases),
         no_data_reason: { type: "string" },
       },
       required: ["id", "status", "evidence_ids"],
@@ -270,15 +291,20 @@ const narrativeSchema = {
   required: ["theme", "subthemes"],
 } as const;
 
-const matchListSchema = {
-  type: "array",
-  items: {
-    type: "object",
-    properties: { text: { type: "string" }, evidenceIds: strings },
-    required: ["text", "evidenceIds"],
-    propertyOrdering: ["text", "evidenceIds"],
-  },
-} as const;
+function matchListSchema(aliases: readonly string[]) {
+  return {
+    type: "array",
+    items: {
+      type: "object",
+      properties: {
+        text: { type: "string" },
+        evidenceIds: evidenceIdsSchema(aliases),
+      },
+      required: ["text", "evidenceIds"],
+      propertyOrdering: ["text", "evidenceIds"],
+    },
+  } as const;
+}
 
 const planDraftSchema = {
   type: "array",
@@ -311,50 +337,74 @@ const planDraftSchema = {
   },
 } as const;
 
-const matchSchema = {
-  type: "object",
-  properties: { aligned: matchListSchema, conflicting: matchListSchema },
-  required: ["aligned", "conflicting"],
-} as const;
-
-export const STEP_RESPONSE_SCHEMAS = {
-  1: SIGNALS_SCHEMA,
-  3: {
+function matchSchema(aliases: readonly string[]) {
+  return {
     type: "object",
     properties: {
-      narrative: narrativeSchema,
-      sections: sectionsSchemaFor("1-8"),
+      aligned: matchListSchema(aliases),
+      conflicting: matchListSchema(aliases),
     },
-    required: ["narrative", "sections"],
-  },
-  5: {
-    type: "object",
-    properties: { sections: sectionsSchemaFor("1-9") },
-    required: ["sections"],
-  },
-} as Record<1 | 3 | 5, ResponseSchema>;
+    required: ["aligned", "conflicting"],
+  } as const;
+}
+
+/** 단일 호출 단계(1, 3, 5)의 응답 스키마. 근거 id 는 aliases 로 묶는다(1단계는 근거 배열이 없다). */
+function stepResponseSchema(
+  step: 1 | 3 | 5,
+  aliases: readonly string[],
+): ResponseSchema {
+  switch (step) {
+    case 1:
+      return SIGNALS_SCHEMA;
+    case 3:
+      return {
+        type: "object",
+        properties: {
+          narrative: narrativeSchema,
+          sections: sectionsSchemaFor("1-8", aliases),
+        },
+        required: ["narrative", "sections"],
+      };
+    case 5:
+      return {
+        type: "object",
+        properties: { sections: sectionsSchemaFor("1-9", aliases) },
+        required: ["sections"],
+      };
+  }
+}
+
+/** 별칭 열거가 없는 기본 스키마. 실제 호출은 호출마다 별칭을 묶어 만든 스키마를 쓴다. */
+export const STEP_RESPONSE_SCHEMAS: Record<1 | 3 | 5, ResponseSchema> = {
+  1: stepResponseSchema(1, []),
+  3: stepResponseSchema(3, []),
+  5: stepResponseSchema(5, []),
+};
 
 /** 나눈 호출 종류별 응답 스키마. 섹션 호출은 그 섹션 형식의 { sections }(항목 1개는 프롬프트로 지시, 스키마에 maxItems 는 쓰지 않는다), match 와 planDraft 호출은 그 필드 하나만 받는다. */
-function callResponseSchema(call: StepCall): ResponseSchema {
+function callResponseSchema(
+  call: StepCall,
+  aliases: readonly string[],
+): ResponseSchema {
   switch (call.kind) {
     case "section":
       return {
         type: "object",
-        properties: { sections: sectionsSchemaFor(call.id) },
+        properties: { sections: sectionsSchemaFor(call.id, aliases) },
         required: ["sections"],
-      } as ResponseSchema;
+      };
     case "match":
       return {
         type: "object",
-        properties: { match: matchSchema },
+        properties: { match: matchSchema(aliases) },
         required: ["match"],
-      } as ResponseSchema;
+      };
     case "planDraft":
       return {
         type: "object",
         properties: { planDraft: planDraftSchema },
         required: ["planDraft"],
-      } as ResponseSchema;
+      };
   }
 }
 
@@ -526,6 +576,16 @@ function activityBrief(
   };
 }
 
+/** 설문 답을 문항 제목 기준으로 바꾼다. 모델이 qN key 를 활동 별칭으로 착각하지 않게 key 는 싣지 않는다. */
+function surveyBrief(survey: ReportContext["survey"]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, answer] of Object.entries(survey)) {
+    const title = SURVEY_LABELS[key]?.title;
+    if (title !== undefined) out[title] = answer;
+  }
+  return out;
+}
+
 function signalBrief(signals: ActivitySignal[], table: AliasTable) {
   return signals.map((s) => ({
     activityId: toAlias(table, s.activityId),
@@ -585,6 +645,7 @@ function callRules(step: SplitStep, call: StepCall): string {
       "4단계: 학생 조사 응답 대조",
       "설문 답과 활동 신호를 대조해 match.aligned(맞는 신호)와 match.conflicting(어긋나는 신호)을 쓴다. 각 항목은 text 와 evidenceIds 를 가진다.",
       "어긋남은 학생을 탓하지 않고 확인된 차이로만 쓴다.",
+      "설문 답은 근거가 아니다. evidenceIds 에는 활동 목록의 별칭만 쓴다.",
     ].join("\n");
   }
   if (call.kind === "planDraft") {
@@ -602,6 +663,7 @@ function callRules(step: SplitStep, call: StepCall): string {
       return [
         "4단계: 학생 조사 응답 대조",
         "설문 답과 활동 신호를 읽고 지정한 항목 하나만 쓴다. sections 에는 그 항목 하나만 담는다.",
+        "설문 답은 근거가 아니다. evidence_ids 에는 활동 목록의 별칭(a1, a2 ...)만 쓰고 설문 문항이나 답을 가리키지 않는다.",
       ].join("\n");
     case 6: {
       const lines = [
@@ -698,7 +760,7 @@ function stepUser(
         career === "" && c.kind === "section" && c.id === "1-2"
           ? "\n설문의 진로 답이 비어 있으므로 항목 1-2 는 no_data 로 둔다."
           : "";
-      return `${head}\n\n${sharedInput(step, prior, table)}\n\n[설문 전체 답]\n${json({ career: context.profile.career, survey: context.survey })}${note}\n\n[활동 신호]\n${json(signalBrief(signals, table))}${guide(c)}`;
+      return `${head}\n\n${sharedInput(step, prior, table)}\n\n[설문 전체 답]\n${json({ career: context.profile.career, survey: surveyBrief(context.survey) })}${note}\n\n[활동 목록]\n${json(context.activities.map(brief))}\n\n[활동 신호]\n${json(signalBrief(signals, table))}${guide(c)}`;
     }
     case 5: {
       const signals = need(prior.signals, step, "signals");
@@ -771,7 +833,7 @@ export function buildStepPrompt(
     return {
       system: `${COMMON_RULES}\n\n${callRules(step, call)}`,
       user,
-      responseSchema: callResponseSchema(call),
+      responseSchema: callResponseSchema(call, aliasesOf(input.context)),
       maxOutputTokens: callMaxOutputTokens(call),
       callInfo: info(
         call.kind,
@@ -782,7 +844,7 @@ export function buildStepPrompt(
   return {
     system: `${COMMON_RULES}\n\n${STEP_RULES[step]}`,
     user,
-    responseSchema: STEP_RESPONSE_SCHEMAS[step],
+    responseSchema: stepResponseSchema(step, aliasesOf(input.context)),
     maxOutputTokens: STEP_MAX_OUTPUT_TOKENS[step],
     callInfo:
       step === 1

@@ -5,62 +5,74 @@
 // years 는 필터와 상관없이 보이는 졸업 학년도 전부다.
 // 졸업 학년도는 졸업 학적 행의 학년도다. 이름은 서버에서 가리고 q 는 실명 부분 일치다.
 
+import type { z } from "zod";
+import {
+  graduatesQuerySchema,
+  type graduatesResponseSchema,
+} from "../../../shared/console/graduates.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import {
   loadClassIndex,
   loadProfileNames,
   readAll,
 } from "../../_lib/console/directory.js";
 import { displayNamesFor } from "../../_lib/console/maskName.js";
-import { paginate, parsePageQuery } from "../../_lib/console/paging.js";
+import {
+  PAGE_SIZE_DEFAULT,
+  PAGE_SIZE_MAX,
+  paginate,
+} from "../../_lib/console/paging.js";
 import { queryValue } from "../../_lib/console/query.js";
-import { defineHandler } from "../../_lib/handler.js";
-import { sendError } from "../../_lib/httpResponse.js";
+import { consoleAuth } from "../../_lib/hono/console.js";
+import { consoleFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { validate } from "../../_lib/hono/validate.js";
 
-export const config = { runtime: "nodejs" };
-
-interface EnrollmentRow {
-  student_id: string;
-  school_year: number;
-  status: string;
-  grade: string | null;
-  class_id: string | null;
-  number: number | null;
-  graduated_at: string | null;
-}
-
-export default defineHandler({
-  methods: ["GET"],
-  auth: "console",
+const guard = consoleAuth({
   consoleRole: "schoolAdmin",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
   unhandledMessage: "졸업생 목록을 불러오지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/graduates]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const admin = ctx.supabaseAdmin;
+});
 
-    const pageQuery = parsePageQuery(req.query);
-    const rawYear = queryValue(req.query.year);
-    if (!pageQuery || (rawYear !== undefined && !/^\d{4}$/.test(rawYear))) {
-      sendError(res, "coded", 400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
+export const graduates = consoleFactory
+  .createApp()
+  .get("/", guard, validate("query", graduatesQuerySchema), async (c) => {
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
+
+    const query = c.req.valid("query");
+    const pageQuery = {
+      page: Number(query.page ?? 1),
+      pageSize: Math.min(
+        Number(query.pageSize ?? PAGE_SIZE_DEFAULT),
+        PAGE_SIZE_MAX,
+      ),
+    };
+    const rawYear = queryValue(query.year);
     const requestedYear = rawYear ? Number(rawYear) : undefined;
-    const q = queryValue(req.query.q)?.trim().toLowerCase();
+    const q = queryValue(query.q)?.trim().toLowerCase();
 
     const cutoff = new Date();
     cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 2);
 
     const [rows, classes] = await Promise.all([
-      readAll<EnrollmentRow>(
+      readAll<
+        Pick<
+          Tables<"student_enrollments">,
+          | "student_id"
+          | "school_year"
+          | "status"
+          | "grade"
+          | "class_id"
+          | "number"
+          | "graduated_at"
+        >
+      >(
         admin,
         "student_enrollments",
         "student_id, school_year, status, grade, class_id, number, graduated_at",
-        (query) => query.eq("tenant_id", actor.tenantId),
+        (builder) => builder.eq("tenant_id", actor.tenantId),
       ),
       loadClassIndex(admin, actor.tenantId),
     ]);
@@ -109,7 +121,7 @@ export default defineHandler({
     const className = (classId: string | null) =>
       (classId ? classes.get(classId)?.name : undefined) ?? null;
 
-    res.status(200).json({
+    return c.json({
       year: year ?? null,
       years,
       ...paged,
@@ -131,6 +143,6 @@ export default defineHandler({
             className: className(r.class_id),
           })),
       })),
-    });
-  },
-});
+    } satisfies z.output<typeof graduatesResponseSchema>);
+  })
+  .all("/", methodNotAllowed("GET"));

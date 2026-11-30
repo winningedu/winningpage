@@ -1,25 +1,11 @@
 // W9a 서비스 상세 창의 내용. 서비스마다 모양을 맞춰 화면이 한 가지로 그린다.
 // 지표(metrics), 표(table), 상담 포인트(points)만 쓰고, 없는 자료는 그 칸을 만들지 않는다.
 
+import type { ServiceDetail } from "../../../shared/console/coaching/service.js";
 import { AXIS_NAMES } from "../growth/axes.js";
 import type { buildCoaching } from "./coachingBuild.js";
-import { type DiagnosisBar, diagnosisDetail } from "./diagnosisDetail.js";
-import type { GoalDay } from "./goalRate.js";
-import type { ServiceKey } from "./serviceUsage.js";
-
-export interface ServiceDetail {
-  service: ServiceKey;
-  title: string;
-  metrics: { label: string; value: string; sub?: string }[];
-  table: { heading: string; columns: string[]; rows: string[][] } | null;
-  points: string[];
-  /** 학습진단 창: 요약 문장, 영역 줄, 우선순위 표. */
-  summary?: string;
-  bars?: DiagnosisBar[];
-  secondTable?: { heading: string; columns: string[]; rows: string[][] };
-  /** 창 아래에 붙는 안내(목표관리 창). */
-  notice?: string;
-}
+import { diagnosisDetail } from "./diagnosisDetail.js";
+import type { GoalDay, ServiceKey } from "./types.js";
 
 type Built = Awaited<ReturnType<typeof buildCoaching>>;
 

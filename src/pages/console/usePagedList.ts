@@ -8,9 +8,8 @@ import {
 } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useSearchParams } from "react-router";
-import { consoleRequest } from "./api";
-
-export const CONSOLE_LIST_KEY = ["console", "list"] as const;
+import type { z } from "zod";
+import { api } from "@/lib/http/client";
 
 export interface Paged<T> {
   total: number;
@@ -18,6 +17,8 @@ export interface Paged<T> {
   pageCount: number;
   items: T[];
 }
+
+export const CONSOLE_LIST_KEY = ["console", "list"] as const;
 
 function listUrl(
   path: string,
@@ -32,10 +33,13 @@ function listUrl(
   return `${path}?${query}`;
 }
 
-async function fetchPage<P>(url: string): Promise<P> {
-  const res = await consoleRequest(url);
-  if (res.status !== 200) throw new Error(`${url} ${res.status}`);
-  return res.body as P;
+// 응답 스키마로 검증한다. 경로는 "/api/console/..." 로 받아 api 클라이언트의 접두어를 뗀다.
+function fetchPage<P>(
+  url: string,
+  signal: AbortSignal,
+  schema: z.ZodType<P>,
+): Promise<P> {
+  return api.get(url.replace(/^\/api\//, ""), { signal }).json(schema);
 }
 
 // X 는 목록과 함께 오는 덧붙은 값(졸업생의 years)이다.
@@ -44,18 +48,20 @@ export function usePagedList<T, X extends object = object>(
   params: Record<string, string | undefined>,
   page: number,
   mobile: boolean,
+  schema: z.ZodType<Paged<T> & X>,
 ) {
   const single = useQuery({
     queryKey: [...CONSOLE_LIST_KEY, listUrl(path, params, page)],
-    queryFn: () => fetchPage<Paged<T> & X>(listUrl(path, params, page)),
+    queryFn: ({ signal }) =>
+      fetchPage<Paged<T> & X>(listUrl(path, params, page), signal, schema),
     retry: false,
     placeholderData: keepPreviousData,
     enabled: !mobile,
   });
   const more = useInfiniteQuery({
     queryKey: [...CONSOLE_LIST_KEY, "more", listUrl(path, params, 1)],
-    queryFn: ({ pageParam }) =>
-      fetchPage<Paged<T> & X>(listUrl(path, params, pageParam)),
+    queryFn: ({ pageParam, signal }) =>
+      fetchPage<Paged<T> & X>(listUrl(path, params, pageParam), signal, schema),
     initialPageParam: 1,
     getNextPageParam: (last) =>
       last.page < last.pageCount ? last.page + 1 : undefined,

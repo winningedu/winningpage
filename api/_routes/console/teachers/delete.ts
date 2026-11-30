@@ -6,7 +6,13 @@
 // 본인 계정이 하나라도 끼면 DB 가 WC108 로 거절하고, 409 SELF_CHANGE 로 요청 전체가 실패한다.
 // 권한: 학교 관리자 또는 본사 대행.
 
+import type { z } from "zod";
+import {
+  deleteRequestSchema,
+  type deleteResponseSchema,
+} from "../../../../shared/console/teachers/delete.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
+import { outOfScope } from "../../../_lib/console/scope.js";
 import {
   RpcError,
   TEACHERS_RESOURCE_KEY,
@@ -14,67 +20,47 @@ import {
 import {
   deleteAuthUser,
   loadTeachersInScope,
-  sendTeacherError,
+  teacherProblem,
 } from "../../../_lib/console/teacherManage.js";
-import { defineHandler } from "../../../_lib/handler.js";
-import { sendError } from "../../../_lib/httpResponse.js";
+import { consoleAuth } from "../../../_lib/hono/console.js";
+import { consoleFactory } from "../../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../../_lib/hono/problem.js";
+import { validate } from "../../../_lib/hono/validate.js";
 
-export const config = { runtime: "nodejs" };
-
-interface DeletedRow {
+interface SoftDeletedTeacher {
   teacher_id: string;
   profile_id: string | null;
   active_students: number | string;
 }
 
-export default defineHandler({
-  methods: ["POST"],
-  auth: "console",
+const guard = consoleAuth({
   consoleRole: "schoolAdmin",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
   unhandledMessage: "선생님을 삭제하지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/teachers/delete]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const { teacherIds } = (req.body ?? {}) as Record<string, unknown>;
-    if (
-      !Array.isArray(teacherIds) ||
-      teacherIds.length === 0 ||
-      !teacherIds.every((id) => typeof id === "string" && id !== "")
-    ) {
-      sendError(
-        res,
-        "coded",
-        400,
-        "삭제할 선생님을 선택해 주세요.",
-        "BAD_REQUEST",
-      );
-      return;
-    }
-    const ids = [...new Set(teacherIds as string[])];
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const admin = ctx.supabaseAdmin;
+});
+
+export const teachersDelete = consoleFactory
+  .createApp()
+  .post("/", guard, validate("json", deleteRequestSchema), async (c) => {
+    const ids = [...new Set(c.req.valid("json").teacherIds)];
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
 
     // 삭제된 교사도 허용한다: Auth 삭제가 끊긴 뒤 같은 요청을 다시 보내는 재시도 경로다.
     const scoped = await loadTeachersInScope(admin, actor.tenantId, ids, {
       allowDeleted: true,
     });
-    if (!scoped) {
-      sendError(res, "coded", 404, "대상을 찾을 수 없습니다.", "NOT_FOUND");
-      return;
-    }
+    if (!scoped) throw outOfScope();
 
     try {
       const { data, error } = await admin.rpc("fn_teacher_soft_delete", {
         p_teacher_ids: ids,
-        p_actor: ctx.userId,
+        p_actor: c.var.userId,
         p_tenant: actor.tenantId,
       });
       if (error) throw new RpcError("fn_teacher_soft_delete", error.code);
-      const rows = (data ?? []) as DeletedRow[];
+      const rows: SoftDeletedTeacher[] = data ?? [];
       const activeStudents = rows.reduce(
         (sum, row) => sum + Number(row.active_students),
         0,
@@ -83,8 +69,8 @@ export default defineHandler({
       await writeConsoleAuditLog(
         {
           supabaseAdmin: admin,
-          userId: ctx.userId,
-          user: ctx.user,
+          userId: c.var.userId,
+          user: c.var.user,
           console: actor,
         },
         {
@@ -98,10 +84,12 @@ export default defineHandler({
       for (const row of rows) {
         if (row.profile_id) await deleteAuthUser(admin, row.profile_id);
       }
-      res.status(200).json({ ok: true, deleted: rows.length, activeStudents });
+      return c.json({
+        deleted: rows.length,
+        activeStudents,
+      } satisfies z.output<typeof deleteResponseSchema>);
     } catch (error) {
-      if (sendTeacherError(res, error)) return;
-      throw error;
+      throw teacherProblem(error) ?? error;
     }
-  },
-});
+  })
+  .all("/", methodNotAllowed("POST"));

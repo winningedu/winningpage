@@ -9,7 +9,7 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
 
-import { renderRoutes, stubApi } from "../testUtils";
+import { problem, renderRoutes, stubApi } from "../testUtils";
 import AssignDialog from "./AssignDialog";
 import type { AccountItem } from "./roster";
 
@@ -94,7 +94,7 @@ describe("W16a 담당 표", () => {
   it("추가 담당을 해제하면 그 반만 지우는 요청을 보내고 목록을 다시 읽게 한다", async () => {
     const calls = stubApi({
       "GET /api/console/groups": { body: { groups: [] } },
-      "POST /api/console/teachers/assignments": { body: { ok: true } },
+      "POST /api/console/teachers/assignments": { body: {} },
     });
     const { onChanged } = open();
 
@@ -111,7 +111,7 @@ describe("W16a 담당 표", () => {
   it("주 담당을 해제하면 남는 첫 반을 주 담당으로 함께 보낸다", async () => {
     const calls = stubApi({
       "GET /api/console/groups": { body: { groups: [] } },
-      "POST /api/console/teachers/assignments": { body: { ok: true } },
+      "POST /api/console/teachers/assignments": { body: {} },
     });
     open();
 
@@ -147,15 +147,11 @@ describe("W16a 반 추가", () => {
   it("학년과 반을 넣어 추가하면 add 로 보내고 담임 선생님이 있는 반이면 서버 문구를 창에 보인다", async () => {
     const calls = stubApi({
       "GET /api/console/groups": { body: { groups: [] } },
-      "POST /api/console/teachers/assignments": {
-        status: 409,
-        body: {
-          error: {
-            code: "CLASS_TAKEN",
-            message: "다른 선생님이 이미 담임 선생님인 반입니다.",
-          },
-        },
-      },
+      "POST /api/console/teachers/assignments": problem(
+        409,
+        "CLASS_TAKEN",
+        "다른 선생님이 이미 담임 선생님인 반입니다.",
+      ),
     });
     const { onChanged } = open();
 

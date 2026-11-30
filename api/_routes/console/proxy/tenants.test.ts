@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
     auth: {
@@ -39,10 +40,12 @@ vi.mock("../../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
-import { callHandler } from "../../../_lib/console/consoleTestKit.js";
-import handler from "./tenants.js";
+import { proxyTenantsResponseSchema } from "../../../../shared/console/proxy/tenants.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
+import { app } from "../../app.js";
 
-const get = () => callHandler(handler, undefined, "GET");
+const get = () =>
+  callRoute({ app, path: "/api/console/proxy/tenants" }, { method: "GET" });
 
 beforeEach(() => {
   state.permissions = [{ resource_key: "teacherConsoleProxy", level: "edit" }];
@@ -64,6 +67,7 @@ describe("GET /api/console/proxy/tenants", () => {
         { id: "t2", code: "SM26HM41", name: "한빛수학학원" },
       ],
     });
+    expect(proxyTenantsResponseSchema.safeParse(r.body).success).toBe(true);
     expect(state.filters).toEqual({ is_catch_all: false });
   });
 
@@ -85,6 +89,6 @@ describe("GET /api/console/proxy/tenants", () => {
     const r = await get();
 
     expect(r.status).toBe(403);
-    expect(r.body).toMatchObject({ error: { code: "FORBIDDEN" } });
+    expect(r.body).toMatchObject({ code: "FORBIDDEN" });
   });
 });

@@ -5,25 +5,56 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ENROLLMENT_GRADES } from "./enrollmentInput.js";
 import { fetchAllRows } from "./paging.js";
 
-export interface ReadQuery<Row>
+export interface TenantInfo {
+  schoolYear: number;
+  timeZone: string;
+  orgType: string | null;
+  isCatchAll: boolean;
+}
+
+export interface ClassInfo {
+  id: string;
+  schoolYear: number;
+  grade: string | null;
+  groupId: string | null;
+  groupName: string | null;
+  name: string;
+}
+
+export interface SlotLabel {
+  grade: string | null;
+  groupName: string | null;
+  className: string | null;
+  number: number | null;
+}
+
+interface ClassRecord {
+  id: string;
+  school_year: number;
+  grade: string | null;
+  group_id: string | null;
+  name: string;
+}
+
+export interface ReadBuilder<Row>
   extends PromiseLike<{
     data: Row[] | null;
     error: unknown;
   }> {
-  eq(column: string, value: string | number): ReadQuery<Row>;
-  in(column: string, values: string[]): ReadQuery<Row>;
-  gte(column: string, value: string | number): ReadQuery<Row>;
-  order(column: string, options?: { ascending: boolean }): ReadQuery<Row>;
-  limit(count: number): ReadQuery<Row>;
-  range(from: number, to: number): ReadQuery<Row>;
+  eq(column: string, value: string | number): ReadBuilder<Row>;
+  in(column: string, values: string[]): ReadBuilder<Row>;
+  gte(column: string, value: string | number): ReadBuilder<Row>;
+  order(column: string, options?: { ascending: boolean }): ReadBuilder<Row>;
+  limit(count: number): ReadBuilder<Row>;
+  range(from: number, to: number): ReadBuilder<Row>;
 }
 
 export function readQuery<Row>(
   admin: SupabaseClient,
   table: string,
   columns: string,
-): ReadQuery<Row> {
-  return admin.from(table).select(columns) as unknown as ReadQuery<Row>;
+): ReadBuilder<Row> {
+  return admin.from(table).select(columns) as unknown as ReadBuilder<Row>;
 }
 
 /**
@@ -34,7 +65,7 @@ export function readAll<Row>(
   admin: SupabaseClient,
   table: string,
   columns: string,
-  where: (query: ReadQuery<Row>) => ReadQuery<Row>,
+  where: (query: ReadBuilder<Row>) => ReadBuilder<Row>,
   orderBy = "id",
 ): Promise<Row[]> {
   return fetchAllRows<Row>((from, to) =>
@@ -49,20 +80,13 @@ export async function readLatest<Row>(
   admin: SupabaseClient,
   table: string,
   columns: string,
-  where: (query: ReadQuery<Row>) => ReadQuery<Row>,
+  where: (query: ReadBuilder<Row>) => ReadBuilder<Row>,
 ): Promise<Row | undefined> {
   const { data, error } = await where(readQuery<Row>(admin, table, columns))
     .order("created_at", { ascending: false })
     .limit(1);
   if (error) throw new Error(`${table} latest read failed`);
   return data?.[0];
-}
-
-export interface TenantInfo {
-  schoolYear: number;
-  timeZone: string;
-  orgType: string | null;
-  isCatchAll: boolean;
 }
 
 export async function loadTenant(
@@ -149,29 +173,17 @@ export function compareClassName(a: string, b: string): number {
   return a.localeCompare(b, "ko", { numeric: true });
 }
 
-export interface ClassInfo {
-  id: string;
-  schoolYear: number;
-  grade: string | null;
-  groupId: string | null;
-  groupName: string | null;
-  name: string;
-}
-
 /** 기관의 모든 학년도 학급을 id 로 찾게 모은다(이력은 지난 학년도 학급도 가리킨다). */
 export async function loadClassIndex(
   admin: SupabaseClient,
   tenantId: string,
 ): Promise<Map<string, ClassInfo>> {
   const [classes, groupNames] = await Promise.all([
-    readAll<{
-      id: string;
-      school_year: number;
-      grade: string | null;
-      group_id: string | null;
-      name: string;
-    }>(admin, "classes", "id, school_year, grade, group_id, name", (q) =>
-      q.eq("tenant_id", tenantId),
+    readAll<ClassRecord>(
+      admin,
+      "classes",
+      "id, school_year, grade, group_id, name",
+      (q) => q.eq("tenant_id", tenantId),
     ),
     loadGroupNames(admin, tenantId),
   ]);
@@ -215,13 +227,6 @@ export async function loadProfileNames(
   return new Map(
     pages.flat().map((p) => [p.id, p.name ?? ""] as [string, string]),
   );
-}
-
-export interface SlotLabel {
-  grade: string | null;
-  groupName: string | null;
-  className: string | null;
-  number: number | null;
 }
 
 /** 학급 하나의 표기(그룹, 반 이름)를 읽어 학년, 번호와 묶는다. 학급이 없으면 그룹과 반은 null. */

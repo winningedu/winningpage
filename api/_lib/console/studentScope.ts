@@ -3,9 +3,7 @@
 // 한 명 열기(W9 코칭, 메모, 서비스 상세): 현재 학년도 재학생만 열린다. 졸업생과 지난 담임의 옛 학급은 범위 밖이라 404 다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { VercelResponse } from "@vercel/node";
-import { sendError } from "../httpResponse.js";
-import type { ConsoleActor } from "./actor.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import {
   compareClassName,
   gradeRank,
@@ -14,10 +12,8 @@ import {
   readAll,
 } from "./directory.js";
 import { gradeFilterMatches } from "./enrollmentInput.js";
-import { requireInScope, scopeQuery } from "./scope.js";
-
-/** 입시를 앞둔 학년(W10 대상). */
-export const ADMISSION_GRADES = ["중3", "고3"] as const;
+import { assertInScope, outOfScope, scopeQuery } from "./scope.js";
+import type { ConsoleActor } from "./types.js";
 
 export interface ScopedStudent {
   studentId: string;
@@ -37,12 +33,15 @@ export interface StudentFilter {
   classId?: string | undefined;
 }
 
-interface EnrollmentRow {
-  student_id: string;
-  grade: string | null;
-  class_id: string | null;
-  number: number | null;
-}
+type EnrollmentRow = Pick<
+  Tables<"student_enrollments">,
+  "student_id" | "grade" | "class_id" | "number"
+>;
+
+export type ScopedEnrollment = EnrollmentRow;
+
+/** 입시를 앞둔 학년(W10 대상). */
+export const ADMISSION_GRADES = ["중3", "고3"] as const;
 
 export async function loadScopedStudents(
   admin: SupabaseClient,
@@ -92,20 +91,12 @@ export async function loadScopedStudents(
   return students;
 }
 
-export interface ScopedEnrollment {
-  student_id: string;
-  grade: string | null;
-  class_id: string | null;
-  number: number | null;
-}
-
-/** 범위 안이면 학적을, 아니면 404 를 보내고 null 을 돌려준다. 호출부는 null 일 때 바로 return 한다. */
-export async function loadScopedEnrollment(
+/** 범위 안이면 학적을 돌려주고, 학적이 없거나 범위 밖이면 404 NOT_FOUND 를 던진다(Hono 라우트용). */
+export async function requireScopedEnrollment(
   admin: SupabaseClient,
-  res: VercelResponse,
   actor: ConsoleActor,
   studentId: string,
-): Promise<ScopedEnrollment | null> {
+): Promise<ScopedEnrollment> {
   const { schoolYear } = await loadTenant(admin, actor.tenantId);
   const [enrollment] = await readAll<ScopedEnrollment>(
     admin,
@@ -118,13 +109,11 @@ export async function loadScopedEnrollment(
         .eq("school_year", schoolYear)
         .eq("status", "active"),
   );
-  if (!enrollment) {
-    sendError(res, "coded", 404, "대상을 찾을 수 없습니다.", "NOT_FOUND");
-    return null;
-  }
-  const inScope = requireInScope(res, "coded", actor, {
+  // 학적이 없는 경우도 범위 밖과 같은 404 다(다른 기관의 id 가 있는지 알려 주지 않는다).
+  if (!enrollment) throw outOfScope();
+  assertInScope(actor, {
     tenantId: actor.tenantId,
     classId: enrollment.class_id,
   });
-  return inScope ? enrollment : null;
+  return enrollment;
 }

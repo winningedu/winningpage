@@ -22,7 +22,7 @@
 //   REPORT_NOT_READY 409(8단계인데 1~7단계 산출이 비어 있음),
 //   STEP_SUPERSEDED 409(다른 요청이 같은 단계를 먼저 닫음),
 //   STEP_VALIDATION_FAILED 422, MODEL_UPSTREAM_FAILED 502, STEP_TIMEOUT 504,
-//   STEP_FATAL 500(복구 불가, 회차 종결), CONTEXT_ERROR 500(입력 조립 실패), INTERNAL 500.
+//   STEP_FATAL 500(복구 불가, 회차 종결), STEP_REPEATED_FAILURE 422(같은 검증 실패 반복, 회차 종결), CONTEXT_ERROR 500(입력 조립 실패), INTERNAL 500.
 //
 // 차감 시점(No.14): 1단계가 성공한 직후 회차 1개를 한 번만 차감한다(consume_growth_credit).
 // 이미 차감된 회차(ledger_id 있음)의 재시도는 다시 차감하지 않는다. 2단계 이상인데 차감 이력이
@@ -40,7 +40,8 @@
 // terminal: true 로 회차가 종결된다.
 // 창을 닫아도 크론(api/cron/growth-resume, 2분 간격)이 멈춘 회차의 다음 단계를 이어간다(No.79).
 //
-// 종결 규칙: fatal 이거나 그 단계 시도가 상한에 닿으면 회차를 archived 로 닫고
+// 종결 규칙: fatal 이거나, 그 단계 시도가 상한에 닿거나, 같은 검증 실패가 연달아 나오면(422 STEP_REPEATED_FAILURE)
+// 회차를 archived 로 닫고
 // step_state.terminal 을 남기며, 차감한 이력이 있고 되돌리지 않았다면 되돌린다
 // (종결 RPC 가 잠금 안에서 판단한다).
 // 완료(completed) 회차는 되돌리지 않는다(reverse_growth_credit 이 거절).
@@ -57,6 +58,7 @@ import {
 import {
   claimErrorOf,
   failureErrorOf,
+  REPEATED_FAILURE_ERROR,
   stepResponse,
   validateReportBody,
 } from "../../_lib/growth/report/reportBody.js";
@@ -146,6 +148,14 @@ function respond(
       );
       return;
     case "failure": {
+      if (outcome.repeated) {
+        const e = REPEATED_FAILURE_ERROR;
+        fail(res, e.status, e.code, e.message, {
+          terminal: true,
+          progress: progress(outcome.state),
+        });
+        return;
+      }
       const e = failureErrorOf(outcome.failure);
       if (outcome.terminal) {
         fail(res, e.status, e.code, e.message, {

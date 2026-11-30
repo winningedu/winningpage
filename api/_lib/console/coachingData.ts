@@ -7,36 +7,99 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { diffDaysYMD } from "../../../src/lib/goal/calc/index.js";
 import { deriveGradeSystem } from "../../../src/lib/goal/report/aggregate.js";
 import { ymdIn } from "../../../src/lib/time/day.js";
-import {
-  type AreaScores,
-  type CoachingMetrics,
-  type DiagnosisAreas,
-  type DiagnosisTrend,
-  type GradeCurve,
-  type GrowthAxisKey,
-  type GrowthAxisState,
-  mockChangeScore,
-  naesinChangeScore,
-  type TopicFit,
-} from "./coaching.js";
+import type { Tables } from "../../../src/types/database.types.js";
+import { mockChangeScore, naesinChangeScore } from "./coaching.js";
 import { reportAreas, v3ScoresOf } from "./diagnosisStatus.js";
 import { diagnosisViewOf } from "./diagnosisView.js";
 import { readAll } from "./directory.js";
-import {
-  buildGoalDays,
-  type GoalDay,
-  type GoalRecord,
-  type GoalSchedule,
-  summarizeGoalWeek,
-  weekWindows,
-} from "./goalRate.js";
+import { buildGoalDays, summarizeGoalWeek, weekWindows } from "./goalRate.js";
 import { type Target, target } from "./goalStatus.js";
-import type { ServiceKey } from "./serviceUsage.js";
 import {
   INQUIRY_STEPS,
   SELFEVAL_STEPS,
   selfevalFinished,
 } from "./sessionStatus.js";
+import type {
+  AreaScores,
+  CoachingMetrics,
+  DiagnosisAreas,
+  DiagnosisTrend,
+  GoalDay,
+  GoalRecord,
+  GoalSchedule,
+  GradeCurve,
+  GrowthAxisKey,
+  GrowthAxisState,
+  ServiceKey,
+  TopicFit,
+} from "./types.js";
+
+type GoalStudentColumns = Pick<
+  Tables<"goal_students">,
+  | "ideal_university"
+  | "ideal_department"
+  | "min_university"
+  | "min_department"
+  | "study_schedule"
+  | "grade"
+  | "naesin_scores"
+  | "mock_exam_scores"
+>;
+
+type GrowthReportColumns = Pick<
+  Tables<"growth_reports">,
+  "created_at" | "axis_scores" | "sections" | "narrative_theme"
+>;
+
+type InquirySessionColumns = Pick<
+  Tables<"inquiry_sessions">,
+  | "updated_at"
+  | "current_step"
+  | "status"
+  | "selected_topic_id"
+  | "latest_evaluation_id"
+>;
+
+interface DailyRecord extends GoalRecord {
+  reasons?: unknown;
+}
+
+export interface DiagnosisMeta {
+  schoolType: string | null;
+  gpa: string | null;
+  gradeTrend: string | null;
+  diagnosedAt: string | null;
+}
+
+export interface CoachingData {
+  performanceTasks: {
+    title: string | null;
+    subject: string | null;
+    done: boolean;
+    score: number | null;
+  }[];
+  goalFacts: import("./coachingText.js").GoalFacts | null;
+  pendingPerformance: { title: string | null; subject: string | null }[];
+  inquiryTopic: string | null;
+  /** 최신 바로 앞 학습진단(diagnosed_at 순)의 영역 점수. 없거나 읽을 수 없으면 null. */
+  diagnosisPrevious: AreaScores | null;
+  /** 최신 학습진단의 영역 점수(버전 태그). v3 는 metrics.diagnosis 가 아니라 여기에 있다. */
+  diagnosisAreas: DiagnosisAreas | null;
+  /** 최신 바로 앞 학습진단의 영역 점수. 최신과 버전이 같을 때만 담는다. */
+  diagnosisPreviousAreas: DiagnosisAreas | null;
+  /** 최신 학습진단 리포트의 학교 유형, 평균 내신, 성적 흐름, 진단일. */
+  diagnosisMeta: DiagnosisMeta | null;
+  /** 가장 최근에 고친 탐구 세션의 콘솔 단계(6단계 이름). 세션이 없으면 null. */
+  inquiryStage: { step: number; name: string; completed: boolean } | null;
+  /** 가장 최근에 고친 자기평가 세션의 다음 단계. 세션이 없으면 null. */
+  selfevalStage: { step: number; name: string; finished: boolean } | null;
+  growthKeywords: string[];
+  grade: string | null;
+  /** profiles.last_seen_at 그대로(ISO). 기록이 없으면 null. */
+  lastSeenAt: string | null;
+  metrics: CoachingMetrics;
+  targets: { ideal: Target | null; min: Target | null } | null;
+}
 
 const AREA_BY_LABEL: Record<string, keyof AreaScores> = {
   "목표 설정": "GOAL",
@@ -79,10 +142,6 @@ const lastBy = <T>(rows: T[], key: (row: T) => string): T | undefined =>
     undefined,
   );
 
-interface DailyRecord extends GoalRecord {
-  reasons?: unknown;
-}
-
 function diagnosisFrom(
   report: { payload: unknown; snapshot: unknown } | undefined,
 ): CoachingMetrics["diagnosis"] {
@@ -111,13 +170,6 @@ function areaSetFrom(
   if (scores) return { version: "v3", scores };
   const v2 = diagnosisFrom(report);
   return v2 ? { version: "v2", areas: v2.areas } : null;
-}
-
-export interface DiagnosisMeta {
-  schoolType: string | null;
-  gpa: string | null;
-  gradeTrend: string | null;
-  diagnosedAt: string | null;
 }
 
 /** 리포트 payload.student 의 문자열. 비었거나 "미입력"이면 null. */
@@ -264,35 +316,11 @@ function selfevalStageOf(session: { current_step: number; status: string }) {
   };
 }
 
-export interface CoachingData {
-  performanceTasks: {
-    title: string | null;
-    subject: string | null;
-    done: boolean;
-    score: number | null;
-  }[];
-  goalFacts: import("./coachingText.js").GoalFacts | null;
-  pendingPerformance: { title: string | null; subject: string | null }[];
-  inquiryTopic: string | null;
-  /** 최신 바로 앞 학습진단(diagnosed_at 순)의 영역 점수. 없거나 읽을 수 없으면 null. */
-  diagnosisPrevious: AreaScores | null;
-  /** 최신 학습진단의 영역 점수(버전 태그). v3 는 metrics.diagnosis 가 아니라 여기에 있다. */
-  diagnosisAreas: DiagnosisAreas | null;
-  /** 최신 바로 앞 학습진단의 영역 점수. 최신과 버전이 같을 때만 담는다. */
-  diagnosisPreviousAreas: DiagnosisAreas | null;
-  /** 최신 학습진단 리포트의 학교 유형, 평균 내신, 성적 흐름, 진단일. */
-  diagnosisMeta: DiagnosisMeta | null;
-  /** 가장 최근에 고친 탐구 세션의 콘솔 단계(6단계 이름). 세션이 없으면 null. */
-  inquiryStage: { step: number; name: string; completed: boolean } | null;
-  /** 가장 최근에 고친 자기평가 세션의 다음 단계. 세션이 없으면 null. */
-  selfevalStage: { step: number; name: string; finished: boolean } | null;
-  growthKeywords: string[];
-  grade: string | null;
-  /** profiles.last_seen_at 그대로(ISO). 기록이 없으면 null. */
-  lastSeenAt: string | null;
-  metrics: CoachingMetrics;
-  targets: { ideal: Target | null; min: Target | null } | null;
-}
+/** 조건이 거짓이면 읽지 않고 빈 목록을 돌려준다. 읽기 여럿을 Promise.all 로 함께 시작할 때 쓴다. */
+const readIf = <T>(
+  condition: unknown,
+  read: () => Promise<T[]>,
+): Promise<T[]> => (condition ? read() : Promise.resolve([]));
 
 /** 학생 한 명의 서비스별 자료. used 는 서비스 이용 여부(serviceUsage)다. */
 export async function loadCoachingData(
@@ -305,124 +333,117 @@ export async function loadCoachingData(
 ): Promise<CoachingData> {
   const uses = (key: ServiceKey) => used.includes(key);
 
-  const [diagnosis, goalStudent, records, growth, perf, inquiry, selfeval] =
-    await Promise.all([
-      uses("diagnosis")
-        ? readAll<{
-            diagnosed_at: string;
-            payload: unknown;
-            snapshot: unknown;
-          }>(
-            admin,
-            "diagnosis_reports",
-            "diagnosed_at, payload, snapshot",
-            (q) => q.eq("profile_id", studentId),
-            "attempt_id",
-          )
-        : [],
-      uses("goal")
-        ? readAll<{
-            ideal_university: string;
-            ideal_department: string;
-            min_university: string;
-            min_department: string;
-            study_schedule: unknown;
-            grade: string;
-            naesin_scores: unknown;
-            mock_exam_scores: unknown;
-          }>(
-            admin,
-            "goal_students",
-            "ideal_university, ideal_department, min_university, min_department, study_schedule, grade, naesin_scores, mock_exam_scores",
-            (q) => q.eq("profile_id", studentId),
-            "profile_id",
-          )
-        : [],
-      uses("goal")
-        ? readAll<DailyRecord>(
-            admin,
-            "goal_daily_records",
-            "record_date, target_ideal_hours, target_min_hours, study_hours, reasons",
-            (q) => q.eq("profile_id", studentId),
-          )
-        : ([] as DailyRecord[]),
-      uses("growth")
-        ? readAll<{
-            created_at: string;
-            axis_scores: unknown;
-            sections: unknown;
-            narrative_theme: string | null;
-          }>(
-            admin,
-            "growth_reports",
-            "created_at, axis_scores, sections, narrative_theme",
-            (q) => q.eq("profile_id", studentId).eq("status", "completed"),
-          )
-        : [],
-      uses("performance")
-        ? readAll<{
-            id: string;
-            selected_topic_id: string | null;
-            subject: string | null;
-          }>(
-            admin,
-            "performance_sessions",
-            "id, selected_topic_id, subject",
-            (q) => q.eq("profile_id", studentId),
-          )
-        : ([] as {
-            id: string;
-            selected_topic_id: string | null;
-            subject: string | null;
-          }[]),
-      uses("inquiry")
-        ? readAll<{
-            updated_at: string;
-            current_step: number;
-            status: string;
-            selected_topic_id: string | null;
-            latest_evaluation_id: string | null;
-          }>(
-            admin,
-            "inquiry_sessions",
-            "updated_at, current_step, status, selected_topic_id, latest_evaluation_id",
-            (q) => q.eq("profile_id", studentId),
-          )
-        : [],
-      uses("selfeval")
-        ? readAll<{ created_at: string; score: number | null }>(
-            admin,
-            "selfeval_reports",
-            "created_at, score",
-            (q) =>
-              q.eq("profile_id", studentId).eq("report_type", "verification"),
-          )
-        : ([] as { created_at: string; score: number | null }[]),
-    ]);
-  const seenRows = await readAll<{
-    last_seen_at: string | null;
-    time_zone: string | null;
-  }>(admin, "profiles", "last_seen_at, time_zone", (q) =>
-    q.eq("id", studentId),
-  );
-  const selfevalSessions = uses("selfeval")
-    ? await readAll<{
-        updated_at: string;
-        current_step: number;
-        status: string;
-      }>(admin, "selfeval_sessions", "updated_at, current_step, status", (q) =>
-        q.eq("profile_id", studentId),
-      )
-    : [];
-  const goalState = uses("goal")
-    ? await readAll<{ ideal_susi: number | null; min_susi: number | null }>(
-        admin,
-        "goal_student_state",
-        "ideal_susi, min_susi",
-        (q) => q.eq("profile_id", studentId),
-        "profile_id",
-      )
-    : [];
+  const [
+    diagnosis,
+    goalStudent,
+    records,
+    growth,
+    perf,
+    inquiry,
+    selfeval,
+    seenRows,
+    selfevalSessions,
+    goalState,
+  ] = await Promise.all([
+    uses("diagnosis")
+      ? readAll<{
+          diagnosed_at: string;
+          payload: unknown;
+          snapshot: unknown;
+        }>(
+          admin,
+          "diagnosis_reports",
+          "diagnosed_at, payload, snapshot",
+          (q) => q.eq("profile_id", studentId),
+          "attempt_id",
+        )
+      : [],
+    uses("goal")
+      ? readAll<GoalStudentColumns>(
+          admin,
+          "goal_students",
+          "ideal_university, ideal_department, min_university, min_department, study_schedule, grade, naesin_scores, mock_exam_scores",
+          (q) => q.eq("profile_id", studentId),
+          "profile_id",
+        )
+      : [],
+    uses("goal")
+      ? readAll<DailyRecord>(
+          admin,
+          "goal_daily_records",
+          "record_date, target_ideal_hours, target_min_hours, study_hours, reasons",
+          (q) => q.eq("profile_id", studentId),
+        )
+      : ([] as DailyRecord[]),
+    uses("growth")
+      ? readAll<GrowthReportColumns>(
+          admin,
+          "growth_reports",
+          "created_at, axis_scores, sections, narrative_theme",
+          (q) => q.eq("profile_id", studentId).eq("status", "completed"),
+        )
+      : [],
+    uses("performance")
+      ? readAll<{
+          id: string;
+          selected_topic_id: string | null;
+          subject: string | null;
+        }>(
+          admin,
+          "performance_sessions",
+          "id, selected_topic_id, subject",
+          (q) => q.eq("profile_id", studentId),
+        )
+      : ([] as {
+          id: string;
+          selected_topic_id: string | null;
+          subject: string | null;
+        }[]),
+    uses("inquiry")
+      ? readAll<InquirySessionColumns>(
+          admin,
+          "inquiry_sessions",
+          "updated_at, current_step, status, selected_topic_id, latest_evaluation_id",
+          (q) => q.eq("profile_id", studentId),
+        )
+      : [],
+    uses("selfeval")
+      ? readAll<{ created_at: string; score: number | null }>(
+          admin,
+          "selfeval_reports",
+          "created_at, score",
+          (q) =>
+            q.eq("profile_id", studentId).eq("report_type", "verification"),
+        )
+      : ([] as { created_at: string; score: number | null }[]),
+    readAll<{
+      last_seen_at: string | null;
+      time_zone: string | null;
+    }>(admin, "profiles", "last_seen_at, time_zone", (q) =>
+      q.eq("id", studentId),
+    ),
+    uses("selfeval")
+      ? readAll<{
+          updated_at: string;
+          current_step: number;
+          status: string;
+        }>(
+          admin,
+          "selfeval_sessions",
+          "updated_at, current_step, status",
+          (q) => q.eq("profile_id", studentId),
+        )
+      : [],
+    uses("goal")
+      ? readAll<{ ideal_susi: number | null; min_susi: number | null }>(
+          admin,
+          "goal_student_state",
+          "ideal_susi, min_susi",
+          (q) => q.eq("profile_id", studentId),
+          "profile_id",
+        )
+      : [],
+  ]);
 
   const diagnosesNewestFirst = [...diagnosis].sort((a, b) =>
     b.diagnosed_at.localeCompare(a.diagnosed_at),
@@ -459,49 +480,51 @@ export async function loadCoachingData(
   const system = deriveGradeSystem(grade, today);
 
   const sessionIds = perf.map((s) => s.id);
-  const perfReports = sessionIds.length
-    ? await readAll<{ session_id: string; score: number | null }>(
-        admin,
-        "performance_reports",
-        "session_id, score",
-        (q) => q.in("session_id", sessionIds).eq("report_type", "evaluation"),
-      )
-    : [];
+  const session = lastBy(inquiry, (s) => s.updated_at);
+  const topicIds = perf
+    .map((s) => s.selected_topic_id)
+    .filter((id): id is string => typeof id === "string");
+  const [perfReports, topics, performanceTopics, inquiryReports] =
+    await Promise.all([
+      readIf(sessionIds.length, () =>
+        readAll<{ session_id: string; score: number | null }>(
+          admin,
+          "performance_reports",
+          "session_id, score",
+          (q) => q.in("session_id", sessionIds).eq("report_type", "evaluation"),
+        ),
+      ),
+      readIf(session?.selected_topic_id, () =>
+        readAll<{ fit: string; detail: unknown }>(
+          admin,
+          "inquiry_topics",
+          "fit, detail",
+          (q) => q.eq("id", session?.selected_topic_id as string),
+        ),
+      ),
+      readIf(topicIds.length, () =>
+        readAll<{ id: string; title: string | null }>(
+          admin,
+          "performance_topics",
+          "id, title",
+          (q) => q.in("id", topicIds),
+        ),
+      ),
+      readIf(session?.latest_evaluation_id, () =>
+        readAll<{ score: number | null }>(
+          admin,
+          "inquiry_reports",
+          "score",
+          (q) => q.eq("id", session?.latest_evaluation_id as string),
+        ),
+      ),
+    ]);
   // 피드백 완료 = 평가 리포트가 만들어진 과제(결정 4). 과제마다 점수는 하나만 센다.
   const doneSessions = [...new Set(perfReports.map((r) => r.session_id))];
   const scores = doneSessions
     .map((id) => perfReports.find((r) => r.session_id === id)?.score)
     .filter((s): s is number => typeof s === "number");
-
-  const session = lastBy(inquiry, (s) => s.updated_at);
-  const topics = session?.selected_topic_id
-    ? await readAll<{ fit: string; detail: unknown }>(
-        admin,
-        "inquiry_topics",
-        "fit, detail",
-        (q) => q.eq("id", session.selected_topic_id as string),
-      )
-    : [];
   const pendingSessions = perf.filter((s) => !doneSessions.includes(s.id));
-  const topicIds = perf
-    .map((s) => s.selected_topic_id)
-    .filter((id): id is string => typeof id === "string");
-  const performanceTopics = topicIds.length
-    ? await readAll<{ id: string; title: string | null }>(
-        admin,
-        "performance_topics",
-        "id, title",
-        (q) => q.in("id", topicIds),
-      )
-    : [];
-  const inquiryReports = session?.latest_evaluation_id
-    ? await readAll<{ score: number | null }>(
-        admin,
-        "inquiry_reports",
-        "score",
-        (q) => q.eq("id", session.latest_evaluation_id as string),
-      )
-    : [];
 
   const usedMap = Object.fromEntries(
     (

@@ -7,8 +7,20 @@ import type { VercelResponse } from "@vercel/node";
 import { ProblemError } from "../hono/problem.js";
 import { type ErrorShape, sendError } from "../httpResponse.js";
 import { QA_ACCOUNT_MESSAGE } from "../qaAccount.js";
-import type { ConsoleActor } from "./actor.js";
 import { consoleMaskName } from "./maskName.js";
+import type { ConsoleActor } from "./types.js";
+
+export interface OccupantSlot {
+  grade: string | null;
+  className: string | null;
+  number: number | null;
+}
+
+/** WC077 응답에 실을 점유 학생 정보. slot 은 막힌 학급과 번호, maskName 이면 이름을 가린다. */
+export interface OccupantContext {
+  slot: OccupantSlot;
+  maskName: boolean;
+}
 
 interface Mapped {
   status: number;
@@ -141,18 +153,6 @@ const MAPPED: Record<string, Mapped> = {
   "22023": INVALID_CLASS,
   "23514": INVALID_CLASS,
 };
-
-export interface OccupantSlot {
-  grade: string | null;
-  className: string | null;
-  number: number | null;
-}
-
-/** WC077 응답에 실을 점유 학생 정보. slot 은 막힌 학급과 번호, maskName 이면 이름을 가린다. */
-export interface OccupantContext {
-  slot: OccupantSlot;
-  maskName: boolean;
-}
 
 /**
  * 알려진 코드면 그 응답을 담은 ProblemError 를, 아니면 undefined 를 돌려준다(Hono 라우트는 받아서 던진다).

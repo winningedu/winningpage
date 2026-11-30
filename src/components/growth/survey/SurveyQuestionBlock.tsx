@@ -1,6 +1,7 @@
 import type { SurveyPick, SurveyQuestion, SurveyValue } from "@/lib/growth/api";
+import { SURVEY_LABELS } from "../../../../shared/growth-report/surveyLabels.js";
 import DepartmentField from "./DepartmentField";
-import { SURVEY_COPY, SURVEY_LABELS } from "./surveyLabels";
+import { SURVEY_COPY } from "./surveyLabels";
 import { toggleOption } from "./surveySearch";
 import {
   type AnswerOrigin,

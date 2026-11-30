@@ -1,7 +1,8 @@
 // 서비스 6종 아이콘과 "n/6". 쓴 서비스는 서비스 색, 안 쓴 서비스는 회색이다.
 
 import { cn } from "@/lib/utils";
-import { SERVICES, type ServiceKey } from "./services";
+import { SERVICES } from "./services";
+import type { ServiceKey } from "./types";
 
 interface ServiceIconsProps {
   services: Record<ServiceKey, boolean>;

@@ -7,10 +7,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseAdmin } from "../supabaseAdmin.js";
 import { readTimeZone } from "../timeZone.js";
-import type { RouteOptions } from "../types.js";
 import { registered } from "./admin.js";
 import { publicFactory } from "./factory.js";
 import { nodeHeaders } from "./request.js";
+import type { RouteOptions } from "./types.js";
 
 export const publicRoute = (options: RouteOptions) =>
   registered(

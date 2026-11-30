@@ -42,6 +42,7 @@ const picker = (over: Partial<PickerStudent>): PickerStudent => ({
   studentId: "s1",
   name: "김서연",
   grade: "고2",
+  groupId: null,
   groupName: null,
   classId: "c3",
   className: "3",
@@ -96,6 +97,8 @@ const coaching = (over: Partial<Coaching> = {}): Coaching => ({
   },
   signal: "caution",
   signalSubLine: "실행 주의, 학습역량 주의, 연계 주의",
+  goalWeek: null,
+  diagnosisUrgency: null,
   coachingType: { code: "F1", name: "연결 보강" },
   summary: "6축 중 4축 산출, 평균 69점으로 보완이 필요한 축이 있습니다.",
   axes: [
@@ -733,15 +736,19 @@ describe("W9 고를 학생 없음, 불러오는 중, 오류", () => {
   });
 
   it("코칭을 불러오는 동안은 골격을 보이고 머리와 필터는 그대로다", async () => {
+    // stubApi 가 Request 를 브라우저처럼 맞춘 뒤 fetch 만 끝나지 않는 응답으로 바꾼다.
+    stubApi({});
+    const urlOf = (input: RequestInfo | URL) =>
+      input instanceof Request ? input.url : String(input);
     vi.stubGlobal(
       "fetch",
       vi.fn((input: RequestInfo | URL) =>
-        String(input).includes("/api/console/coaching?")
+        urlOf(input).includes("/api/console/coaching?")
           ? new Promise(() => {})
           : Promise.resolve(
               new Response(
                 JSON.stringify(
-                  String(input).endsWith("/me")
+                  urlOf(input).endsWith("/me")
                     ? homeroomMe
                     : { students: STUDENTS, defaultStudentId: "s1" },
                 ),

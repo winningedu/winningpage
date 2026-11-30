@@ -1,32 +1,42 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthProvider";
 import { cleanText } from "@/hooks/useNavGroups";
-import { apiFetch, getAuthHeader } from "@/lib/apiFetch";
 import { clearAllDrafts } from "@/lib/diagnosisDraft";
+import { api } from "@/lib/http/client";
 import { classifyMember, getMemberLabel } from "@/lib/memberAccess";
 import { supabase } from "@/lib/supabase";
 import {
   ADMIN_ROLE_LABEL,
   HOMEROOM_ROLE_LABEL,
 } from "@/pages/console/roleLabel";
+import { meResponseSchema } from "../../../shared/console/me.js";
 import { fetchProfile, getCsatDay } from "../Header";
+
+export type B2BAccount =
+  | { status: "loading" }
+  | { status: "guest" }
+  | (Member<"student"> & { csatDDay: string })
+  | Member<"parent">
+  | Member<"admin">
+  | Member<"other">
+  | Teacher;
 
 // other: 멘토, 유형 미설정, 모르는 유형, 콘솔 조회에 실패한 선생님. 이름 칩만 보이고 D-day는 없다.
 type MemberStatus = "student" | "parent" | "admin" | "other";
 
-type Member<Status extends MemberStatus> = {
+interface Member<Status extends MemberStatus> {
   status: Status;
   name: string;
   memberLabel: string;
   orgName: string | null;
-};
+}
 
-type Teacher = {
+interface Teacher {
   status: "teacher";
   name: string;
   roleLabel: string;
   orgName: string;
-};
+}
 
 type Resolved =
   | Member<"student">
@@ -40,15 +50,6 @@ const TEACHER_ROLE_LABELS: Record<string, string> = {
   school_admin: ADMIN_ROLE_LABEL,
 };
 
-export type B2BAccount =
-  | { status: "loading" }
-  | { status: "guest" }
-  | (Member<"student"> & { csatDDay: string })
-  | Member<"parent">
-  | Member<"admin">
-  | Member<"other">
-  | Teacher;
-
 // 학생이 소속된 기관 이름. 행이 없으면 null이라 칩을 그리지 않는다.
 async function fetchOrgName(): Promise<string | null> {
   const { data, error } = await supabase.rpc("fn_my_tenant");
@@ -58,12 +59,8 @@ async function fetchOrgName(): Promise<string | null> {
 
 // 선생님 콘솔 계정이면 이름, 역할, 기관을 돌려준다. 401, 403 등 실패는 null(이름 칩만 보인다).
 async function fetchTeacher(): Promise<Teacher | null> {
-  const headers = await getAuthHeader();
-  if (!headers) return null;
-  const res = await apiFetch("/api/console/me", { headers });
-  if (!res.ok) return null;
-  const body = await res.json();
-  if (!body?.teacher || !body?.tenant) return null;
+  const body = await api.get("console/me").json(meResponseSchema);
+  if (!body.teacher) return null;
   return {
     status: "teacher",
     name: body.teacher.name,

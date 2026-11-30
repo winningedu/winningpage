@@ -12,11 +12,14 @@ vi.mock("@/lib/supabase", () => ({
 }));
 vi.mock("./useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
 
-import { consoleRequest } from "./api";
+import { z } from "zod";
+import { api } from "@/lib/http/client";
 import ConsoleGate from "./ConsoleGate";
 import ConsoleLayout from "./ConsoleLayout";
 import ProxySelectPage from "./proxy-select/ProxySelectPage";
-import { adminMe, proxyMe, renderRoutes, stubApi } from "./testUtils";
+import { adminMe, problem, proxyMe, renderRoutes, stubApi } from "./testUtils";
+
+const schoolSchema = z.object({ name: z.string() });
 
 const TENANTS = [
   { id: "t1", code: "SM26HB83", name: "한빛고등학교" },
@@ -27,8 +30,8 @@ function SchoolPage() {
   const [draft, setDraft] = useState("");
   const data = useQuery({
     queryKey: ["console", "list", "school"],
-    queryFn: async () =>
-      (await consoleRequest("/api/console/school")).body as { name: string },
+    queryFn: ({ signal }) =>
+      api.get("console/school", { signal }).json(schoolSchema),
   });
   return (
     <>
@@ -71,15 +74,11 @@ function stubProxy(over: Setup = {}) {
   return stubApi({
     "GET /api/console/me": () => {
       const tenant = tenantOf(sessionTenant);
-      if (!tenant)
-        return {
-          status: 403,
-          body: { error: { code: "NOT_CONSOLE", message: "no" } },
-        };
+      if (!tenant) return problem(403, "NOT_CONSOLE", "no");
       return {
         body: {
           ...proxyMe,
-          tenant,
+          tenant: { ...proxyMe.tenant, ...tenant },
           proxySession: { ...proxyMe.proxySession, tenantName: tenant.name },
         },
       };
@@ -92,13 +91,13 @@ function stubProxy(over: Setup = {}) {
     "POST /api/console/proxy/end": () => {
       if (over.endStatus) return { status: over.endStatus };
       sessionTenant = null;
-      return { body: { ok: true, ended: true } };
+      return { body: { ended: true, sessionId: "ps1" } };
     },
     "POST /api/console/proxy/start": (init) => {
       if (over.startStatus) return { status: over.startStatus };
       sessionTenant = (JSON.parse(String(init.body)) as { tenantId: string })
         .tenantId;
-      return { body: { ok: true, sessionId: "ps2" } };
+      return { body: { sessionId: "ps2" } };
     },
   });
 }

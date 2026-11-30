@@ -1,11 +1,12 @@
 // POST /api/console/school-year/rollover/preview 계약 검증(W11 ③ 미리보기). 읽기만 하고 아무것도 쓰지 않는다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { previewResponseSchema } from "../../../../../shared/console/school-year/rollover/preview.js";
+import { callRoute } from "../../../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../../../_lib/console/consoleTestKit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
-  type KitState,
   matchRows,
   schoolAdminActor,
 } from "../../../../_lib/console/consoleTestKit.js";
@@ -20,9 +21,13 @@ vi.mock("../../../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./preview.js";
+import { app } from "../../../app.js";
 
-const post = (body: unknown) => callHandler(handler, body);
+const post = (body: unknown) =>
+  callRoute(
+    { app, path: "/api/console/school-year/rollover/preview" },
+    { method: "POST", body },
+  );
 
 // 2027-03-05 KST 는 2027학년도다. 기관(2026)은 달력보다 뒤라 넘기기 방식이다.
 const rolloverDay = () =>
@@ -162,6 +167,8 @@ describe("POST /api/console/school-year/rollover/preview", () => {
     const r = await post({ toYear: 2027, text: TEXT });
 
     expect(r.status).toBe(200);
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(previewResponseSchema.safeParse(r.body).success).toBe(true);
     expect(r.body).toEqual({
       rows: [
         {
@@ -463,13 +470,15 @@ describe("POST /api/console/school-year/rollover/preview", () => {
     });
 
     test("the next year is refused here, and the tenant's own year is refused while a rollover is due", async () => {
-      expect((await post({ toYear: 2027, text: MIDYEAR_TEXT })).status).toBe(
-        400,
-      );
+      expect(await post({ toYear: 2027, text: MIDYEAR_TEXT })).toMatchObject({
+        status: 400,
+        body: { code: "BAD_REQUEST" },
+      });
       rolloverDay();
-      expect((await post({ toYear: 2026, text: MIDYEAR_TEXT })).status).toBe(
-        400,
-      );
+      expect(await post({ toYear: 2026, text: MIDYEAR_TEXT })).toMatchObject({
+        status: 400,
+        body: { code: "BAD_REQUEST" },
+      });
     });
   });
 
@@ -493,18 +502,26 @@ describe("POST /api/console/school-year/rollover/preview", () => {
 
   test.each([
     ["no text", { toYear: 2027 }],
-    ["empty text", { toYear: 2027, text: "  \n " }],
     ["text not a string", { toYear: 2027, text: 3 }],
     ["no toYear", { text: TEXT }],
+  ])("%s is a 400 VALIDATION_FAILED", async (_n, body) => {
+    expect(await post(body)).toMatchObject({
+      status: 400,
+      body: { code: "VALIDATION_FAILED" },
+    });
+  });
+
+  test.each([
+    ["empty text", { toYear: 2027, text: "  \n " }],
     [
       "a toYear that is not the tenant's next year",
       { toYear: 2028, text: TEXT },
     ],
     ["too many rows", { toYear: 2027, text: "김하늘,,,,\n".repeat(3001) }],
-  ])("%s is a 400", async (_n, body) => {
+  ])("%s is a 400 with the old code and text", async (_n, body) => {
     expect(await post(body)).toMatchObject({
       status: 400,
-      body: { error: { code: "BAD_REQUEST" } },
+      body: { code: "BAD_REQUEST", detail: "입력 값을 확인해 주세요." },
     });
   });
 });

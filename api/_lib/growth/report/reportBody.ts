@@ -119,6 +119,14 @@ const FAILURE_ERRORS: Record<StepFailure, CodedError> = {
   },
 };
 
+/** 같은 검증 실패가 연달아 나와 회차를 멈춘 경우. 내부 검증 문구는 싣지 않는다. */
+export const REPEATED_FAILURE_ERROR: CodedError = {
+  status: 422,
+  code: "STEP_REPEATED_FAILURE",
+  message:
+    "리포트를 만드는 중 문제가 확인되어 이 회차를 멈췄어요. 이용권은 복구됐어요. 운영팀이 확인할게요.",
+};
+
 export function failureErrorOf(failure: StepFailure): CodedError {
   return FAILURE_ERRORS[failure];
 }

@@ -14,6 +14,7 @@ import ConsoleLayout from "../ConsoleLayout";
 import {
   type ApiHandler,
   adminMe,
+  problem,
   proxyMe,
   renderRoutes,
   stubApi,
@@ -458,7 +459,7 @@ describe("W14 등록과 창", () => {
         return { body: listBody(ROWS) };
       },
       "POST /api/console/teachers/delete": {
-        body: { ok: true, deleted: 1, activeStudents: 58 },
+        body: { deleted: 1, activeStudents: 58 },
       },
     });
 
@@ -551,7 +552,7 @@ describe("QA 51 빈 반 삭제", () => {
         classCalls += 1;
         return { body: { classes: [] } };
       },
-      [DELETE_URL]: { body: { ok: true } },
+      [DELETE_URL]: { body: {} },
     });
 
     renderRoutes(routes, "/teacher/teachers");
@@ -578,15 +579,7 @@ describe("QA 51 빈 반 삭제", () => {
   it("서버가 막으면(409) 그 문구를 창에 보이고 닫지 않는다", async () => {
     stubPage({
       [LIST_URL]: { body: listBody([EMPTY]) },
-      [DELETE_URL]: {
-        status: 409,
-        body: {
-          error: {
-            code: "CLASS_NOT_EMPTY",
-            message: "비어 있지 않은 반이에요",
-          },
-        },
-      },
+      [DELETE_URL]: problem(409, "CLASS_NOT_EMPTY", "비어 있지 않은 반이에요"),
     });
 
     renderRoutes(routes, "/teacher/teachers");
@@ -605,10 +598,7 @@ describe("QA 51 빈 반 삭제", () => {
   it("이미 지워진 반(404)은 삭제된 것으로 보고 창을 닫는다", async () => {
     stubPage({
       [LIST_URL]: { body: listBody([EMPTY]) },
-      [DELETE_URL]: {
-        status: 404,
-        body: { error: { code: "CLASS_NOT_FOUND", message: "없는 반이에요" } },
-      },
+      [DELETE_URL]: problem(404, "CLASS_NOT_FOUND", "없는 반이에요"),
     });
 
     renderRoutes(routes, "/teacher/teachers");

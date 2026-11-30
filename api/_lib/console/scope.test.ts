@@ -1,9 +1,8 @@
 // 콘솔 범위 도우미 계약 검증: 기관과 담당 학급으로 거르고, 범위 밖 대상은 404 로 숨긴다.
 
-import type { VercelResponse } from "@vercel/node";
 import { describe, expect, test } from "vitest";
-import type { ConsoleActor } from "./actor.js";
-import { isInScope, requireInScope, scopeQuery } from "./scope.js";
+import { isInScope, scopeQuery } from "./scope.js";
+import type { ConsoleActor } from "./types.js";
 
 const HOMEROOM: ConsoleActor = {
   kind: "homeroom",
@@ -69,43 +68,5 @@ describe("isInScope", () => {
     expect(isInScope(HOMEROOM, { tenantId: "tenant-1", classId: null })).toBe(
       false,
     );
-  });
-});
-
-describe("requireInScope", () => {
-  function fakeRes() {
-    const out = { status: 0, body: undefined as unknown };
-    const res = {
-      status(code: number) {
-        out.status = code;
-        return res;
-      },
-      json(payload: unknown) {
-        out.body = payload;
-        return res;
-      },
-    } as unknown as VercelResponse;
-    return { out, res };
-  }
-
-  test("다른 기관 대상 id 는 404 를 보내고 false 를 돌려준다", () => {
-    const { out, res } = fakeRes();
-
-    const ok = requireInScope(res, "coded", ADMIN, { tenantId: "tenant-2" });
-
-    expect(ok).toBe(false);
-    expect(out.status).toBe(404);
-    expect(out.body).toEqual({
-      error: { code: "NOT_FOUND", message: "대상을 찾을 수 없습니다." },
-    });
-  });
-
-  test("범위 안이면 응답 없이 true 를 돌려준다", () => {
-    const { out, res } = fakeRes();
-
-    expect(requireInScope(res, "coded", ADMIN, { tenantId: "tenant-1" })).toBe(
-      true,
-    );
-    expect(out.status).toBe(0);
   });
 });

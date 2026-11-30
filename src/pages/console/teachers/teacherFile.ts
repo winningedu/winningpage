@@ -2,6 +2,7 @@
 // 붙여넣은 글과 같은 parseTeacherLines 로 행을 만든다(교 #122). 첫 시트만 읽고 머리글(첫 칸 "교사명")은 건너뛴다.
 
 import { readSheetLines } from "../sheetFile";
+import type { TeacherFileRow } from "./types";
 
 export const EMPTY_TEACHER_MESSAGE =
   "엑셀 파일을 읽을 수 없어요. .xlsx, .xls, .csv 파일인지 확인하거나, 엑셀에서 복사한 명단을 붙여넣어 보세요";
@@ -15,14 +16,6 @@ const MAX_TEACHER_ROWS = 200;
 const WIDTH = 5;
 // 양식 머리글 첫 칸. 옛 양식(교사명)으로 만든 파일도 읽는다.
 const HEADER_FIRST_CELLS = ["선생님 이름", "교사명"];
-
-export interface TeacherFileRow {
-  name: string;
-  phone: string;
-  grade: string;
-  group: string;
-  className: string;
-}
 
 export async function readTeacherFile(file: File): Promise<string> {
   const rows = await readSheetLines(file, {

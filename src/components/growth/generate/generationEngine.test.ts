@@ -220,7 +220,7 @@ describe("generationEngine", () => {
     },
   );
 
-  test.each(["ATTEMPTS_EXHAUSTED", "STEP_FATAL"])(
+  test.each(["ATTEMPTS_EXHAUSTED", "STEP_FATAL", "STEP_REPEATED_FAILURE"])(
     "%s 는 terminal 이다",
     async (code) => {
       const { engine, states } = setup([errStep(code)]);

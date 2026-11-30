@@ -7,8 +7,9 @@ import {
   within,
 } from "@testing-library/react";
 import { MemoryRouter, type RouteObject } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CONSOLE_BASE } from "@/pages/console/menu";
+import { homeroomMe, problem, stubApi } from "@/pages/console/testUtils";
 import teacherConsoleRoutes from "@/routes/teacherConsoleRoutes";
 import Header from "./Header";
 import { NAV_LEFT } from "./navGrid";
@@ -41,11 +42,17 @@ vi.mock("@/config/site", () => ({
 }));
 
 const mockSignOut = vi.fn(async () => ({ error: null }));
-const mockApiFetch = vi.fn();
-vi.mock("@/lib/apiFetch", () => ({
-  getAuthHeader: async () => ({ Authorization: "Bearer t" }),
-  apiFetch: (...args: unknown[]) => mockApiFetch(...args),
-}));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+function meBody(name: string, role: string) {
+  return {
+    ...homeroomMe,
+    teacher: { id: "teacher-1", loginId: null, name, role },
+  };
+}
 
 vi.mock("@/hooks/useSignupEnabled", () => ({
   useSignupEnabled: () => true,
@@ -64,6 +71,7 @@ vi.mock("@/lib/supabase", () => ({
     }),
     rpc: async () => ({ data: mockTenantRows, error: null }),
     auth: {
+      getSession: async () => ({ data: { session: null } }),
       signOut: (...args: unknown[]) => mockSignOut(...(args as [])),
       onAuthStateChange: () => ({
         data: { subscription: { unsubscribe: () => {} } },
@@ -162,13 +170,8 @@ describe("b2b Header 선생님 상태", () => {
       member_type: "teacher",
       role: "user",
     };
-    mockApiFetch.mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({
-        teacher: { name: "박지훈", role: "homeroom" },
-        tenant: { name: "한빛고등학교" },
-      }),
+    stubApi({
+      "GET /api/console/me": { body: meBody("박지훈", "homeroom") },
     });
     mockUseAuth.mockReturnValue({
       session: { user: { id: "u2", email: "t@test.com" } },
@@ -202,13 +205,8 @@ describe("b2b Header 선생님 상태", () => {
       member_type: "teacher",
       role: "user",
     };
-    mockApiFetch.mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({
-        teacher: { name: "최민수", role: "school_admin" },
-        tenant: { name: "한빛고등학교" },
-      }),
+    stubApi({
+      "GET /api/console/me": { body: meBody("최민수", "school_admin") },
     });
     mockUseAuth.mockReturnValue({
       session: { user: { id: "u2", email: "t@test.com" } },
@@ -230,13 +228,8 @@ describe("b2b Header 선생님 상태", () => {
       member_type: "teacher",
       role: "user",
     };
-    mockApiFetch.mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({
-        teacher: { name: "박지훈", role: "homeroom" },
-        tenant: { name: "한빛고등학교" },
-      }),
+    stubApi({
+      "GET /api/console/me": { body: meBody("박지훈", "homeroom") },
     });
     mockUseAuth.mockReturnValue({
       session: { user: { id: "u2", email: "t@test.com" } },
@@ -266,7 +259,13 @@ describe("b2b Header 선생님 조회 실패와 로그아웃", () => {
       role: "user",
     };
     mockTenantRows = [];
-    mockApiFetch.mockResolvedValue({ ok: false, status: 403 });
+    stubApi({
+      "GET /api/console/me": problem(
+        403,
+        "NOT_CONSOLE",
+        "선생님 화면 권한이 없습니다.",
+      ),
+    });
     mockUseAuth.mockReturnValue({
       session: { user: { id: "u3", email: "x@test.com" } },
       user: { id: "u3", email: "x@test.com" },
@@ -291,10 +290,10 @@ describe("b2b Header 선생님 조회 실패와 로그아웃", () => {
 
 describe("b2b Header 멘토회원", () => {
   it("멘토회원은 콘솔을 조회하지 않고 수능 D-day 없이 이름 칩만 보인다", async () => {
-    mockApiFetch.mockClear();
+    const calls = stubApi({});
     await renderAs({ member_type: "mentor", role: "user" });
 
-    expect(mockApiFetch).not.toHaveBeenCalled();
+    expect(calls.filter((c) => c.key.includes("/api/console/me"))).toEqual([]);
     expect(screen.queryByText(/^수능 D/)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "선생님 화면" }),

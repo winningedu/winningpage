@@ -2,11 +2,12 @@
 // 계정이 있는 교사만, 학교 관리자 먼저 이어서 학년과 반 순으로 싣는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { accountsResponseSchema } from "../../../../shared/console/teachers/accounts.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
-  type KitState,
   matchRows,
   schoolAdminActor,
 } from "../../../_lib/console/consoleTestKit.js";
@@ -14,11 +15,14 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./accounts.js";
+import { app } from "../../app.js";
+
+const route = { app, path: "/api/console/teachers/accounts" };
 
 const T = "tenant-1";
 const TEACHERS = [
@@ -148,14 +152,14 @@ beforeEach(() => {
 });
 
 const get = (query: Record<string, string> = {}) =>
-  callHandler(handler, undefined, "GET", query);
+  callRoute(route, { method: "GET", query });
 
 describe("GET /api/console/teachers/accounts", () => {
   test("계정이 있는 교사만 학교 관리자 먼저, 이어서 학년과 반 순으로 담당 학급과 상태를 싣는다", async () => {
     const r = await get();
 
     expect(r.status).toBe(200);
-    const body = r.body as { items: Record<string, unknown>[]; total: number };
+    const body = accountsResponseSchema.parse(r.body);
     expect(body.total).toBe(3);
     expect(body.items.map((i) => i.id)).toEqual(["t-choi", "t-park", "t-free"]);
     expect(body.items[0]).toMatchObject({
@@ -187,7 +191,7 @@ describe("GET /api/console/teachers/accounts", () => {
   test("등록일은 교사 행이 만들어진 시각(UTC ISO)이다", async () => {
     const r = await get();
 
-    const body = r.body as { items: Record<string, unknown>[] };
+    const body = accountsResponseSchema.parse(r.body);
     expect(body.items.map((i) => [i.id, i.createdAt])).toEqual([
       ["t-choi", "2026-02-20T00:30:00.000Z"],
       ["t-park", "2026-02-25T00:30:00.000Z"],
@@ -210,7 +214,7 @@ describe("GET /api/console/teachers/accounts", () => {
 
     const r = await get();
 
-    const body = r.body as { items: Record<string, unknown>[] };
+    const body = accountsResponseSchema.parse(r.body);
     expect(body.items.map((i) => [i.id, i.lastLoginAt])).toEqual([
       ["t-choi", null],
       ["t-park", "2026-11-03T08:15:00Z"],
@@ -222,6 +226,28 @@ describe("GET /api/console/teachers/accounts", () => {
   test("담임은 403 이다", async () => {
     kit.state.actor = { ...kit.state.actor, kind: "homeroom" };
 
-    expect((await get()).status).toBe(403);
+    const r = await get();
+
+    expect(r.status).toBe(403);
+    expect(r.body).toMatchObject({ code: "NOT_SCHOOL_ADMIN" });
+  });
+
+  test.each([["0"], ["x"], ["1.5"]])(
+    "page 가 %s 이면 400 VALIDATION_FAILED 이다",
+    async (page) => {
+      const r = await get({ page });
+
+      expect(r.status).toBe(400);
+      expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
+    },
+  );
+
+  test("pageSize 는 최대 50 으로 줄인다", async () => {
+    const r = await get({ pageSize: "500" });
+
+    expect(accountsResponseSchema.parse(r.body)).toMatchObject({
+      page: 1,
+      pageCount: 1,
+    });
   });
 });

@@ -1,7 +1,8 @@
 // POST /api/console/groups 계약 검증. 그룹 만들기는 학교 관리자만, 기관은 행위자에서 정한다.
 
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { createGroupResponseSchema } from "../../../shared/console/groups.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
 
 type Row = Record<string, unknown>;
 
@@ -13,6 +14,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
     auth: {
@@ -53,31 +55,10 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
-import handler from "./groups.js";
+import { app } from "../app.js";
 
-async function post(body: unknown) {
-  const captured = { status: 0, body: undefined as unknown };
-  const res = {
-    setHeader: () => {},
-    status(code: number) {
-      captured.status = code;
-      return res;
-    },
-    json(payload: unknown) {
-      captured.body = payload;
-      return res;
-    },
-  } as unknown as VercelResponse;
-  await handler(
-    {
-      method: "POST",
-      headers: { authorization: "Bearer token" },
-      body,
-    } as unknown as VercelRequest,
-    res,
-  );
-  return captured;
-}
+const post = (body: unknown) =>
+  callRoute({ app, path: "/api/console/groups" }, { method: "POST", body });
 
 const SCHOOL_ADMIN = {
   kind: "school_admin",
@@ -102,9 +83,11 @@ describe("POST /api/console/groups", () => {
   test("creates a group in the actor's tenant with a trimmed name and logs it", async () => {
     const result = await post({ name: "  A그룹 ", tenantId: "other" });
 
-    expect(result).toEqual({
-      status: 200,
-      body: { ok: true, groupId: "group-1" },
+    expect(result).toMatchObject({ status: 200, body: { groupId: "group-1" } });
+    expect(result.body).toEqual({ groupId: "group-1" });
+    expect(result.headers["cache-control"]).toBe("no-store");
+    expect(createGroupResponseSchema.parse(result.body)).toEqual({
+      groupId: "group-1",
     });
     expect(groupInsert()).toEqual({ tenant_id: "tenant-1", name: "A그룹" });
     expect(
@@ -128,9 +111,7 @@ describe("POST /api/console/groups", () => {
     state.insertError = { code: "23505" };
     expect(await post({ name: "A그룹" })).toMatchObject({
       status: 409,
-      body: {
-        error: { code: "GROUP_EXISTS", message: "이미 있는 그룹 이름이에요." },
-      },
+      body: { code: "GROUP_EXISTS", detail: "이미 있는 그룹 이름이에요." },
     });
     expect(state.inserts.map((i) => i.table)).toEqual(["class_groups"]);
   });
@@ -142,18 +123,14 @@ describe("POST /api/console/groups", () => {
   ])("a %s name is a 400", async (_n, body) => {
     expect(await post(body)).toMatchObject({
       status: 400,
-      body: {
-        error: {
-          code: "BAD_REQUEST",
-          message: "그룹 이름을 입력해 주세요.",
-        },
-      },
+      body: { code: "VALIDATION_FAILED" },
     });
     expect(state.inserts).toEqual([]);
   });
 
   test("a failed audit write fails the request (500)", async () => {
     state.logError = { message: "db down" };
+    vi.spyOn(console, "error").mockImplementation(() => {});
     expect((await post({ name: "A그룹" })).status).toBe(500);
   });
 });

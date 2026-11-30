@@ -1,11 +1,12 @@
 // POST /api/console/assign-pool 계약 검증. 확인 필요 학생을 확인하면 미배정 목록에서 빠진다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { assignPoolConfirmResponseSchema } from "../../../shared/console/assign-pool.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
-  type KitState,
   schoolAdminActor,
 } from "../../_lib/console/consoleTestKit.js";
 
@@ -17,9 +18,13 @@ vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./assign-pool.js";
+import { app } from "../app.js";
 
-const post = (body: unknown) => callHandler(handler, body, "POST");
+const post = (body: unknown) =>
+  callRoute(
+    { app, path: "/api/console/assign-pool" },
+    { method: "POST", body },
+  );
 const confirmArgs: Record<string, unknown>[] = [];
 
 beforeEach(() => {
@@ -44,6 +49,9 @@ describe("POST /api/console/assign-pool", () => {
 
     expect(r.status).toBe(200);
     expect(r.body).toEqual({ version: 3, changed: true });
+    expect(assignPoolConfirmResponseSchema.safeParse(r.body).success).toBe(
+      true,
+    );
     expect(confirmArgs).toEqual([
       {
         p_student: "s1",
@@ -93,6 +101,12 @@ describe("POST /api/console/assign-pool", () => {
     expect(r.status).toBe(status);
     expect(r.body).toMatchObject({ status, code: errorCode });
     expect(audits()).toHaveLength(0);
+  });
+
+  test("a malformed body answers the validation problem code", async () => {
+    const r = await post({ studentId: "s1", expectedVersion: "2" });
+
+    expect(r.body).toMatchObject({ status: 400, code: "VALIDATION_FAILED" });
   });
 
   test.each([

@@ -1,15 +1,7 @@
 // W10 상담 상태 고르기(교 #51, 결정 2). 4가지 중 하나가 눌려 있고 다른 것을 누르면 그 값으로 바뀐다.
 
 import { cn } from "@/lib/utils";
-
-export type CounselStatus = "unset" | "scheduled" | "done" | "needed";
-
-const OPTIONS: { value: CounselStatus; label: string }[] = [
-  { value: "unset", label: "미지정" },
-  { value: "scheduled", label: "상담예정" },
-  { value: "done", label: "상담완료" },
-  { value: "needed", label: "상담필요" },
-];
+import type { CounselStatus } from "../../../../shared/console/counsel-status.js";
 
 interface StatusToggleProps {
   value: CounselStatus;
@@ -17,6 +9,13 @@ interface StatusToggleProps {
   disabled?: boolean;
   label: string;
 }
+
+const OPTIONS: { value: CounselStatus; label: string }[] = [
+  { value: "unset", label: "미지정" },
+  { value: "scheduled", label: "상담예정" },
+  { value: "done", label: "상담완료" },
+  { value: "needed", label: "상담필요" },
+];
 
 export default function StatusToggle({
   value,

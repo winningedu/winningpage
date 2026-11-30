@@ -2,15 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-
-export interface FormatErrorItem {
-  /** 줄 번호. 0 이면 줄 없이 이유만 보인다. */
-  row: number;
-  name: string;
-  cell: string;
-  value: string;
-  message: string;
-}
+import type { FormatErrorItem } from "./types";
 
 interface FormatErrorDialogProps {
   open: boolean;

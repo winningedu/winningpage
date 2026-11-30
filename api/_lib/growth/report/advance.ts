@@ -29,7 +29,12 @@ import {
   terminateReportRpc,
 } from "./reportDb.js";
 import { runStep } from "./runStep.js";
-import { parseStepState, terminalReasonFor } from "./stepState.js";
+import {
+  parseStepState,
+  sameIssueSet,
+  stepRecord,
+  terminalReasonFor,
+} from "./stepState.js";
 import {
   type ClaimResult,
   STEP_BUDGET_MS,
@@ -76,6 +81,8 @@ export type AdvanceOutcome =
       issues: ValidationIssue[];
       state: StepState;
       terminal: boolean;
+      /** 직전 시도와 같은 검증 실패가 나와 남은 시도를 쓰지 않고 멈췄다. */
+      repeated?: true;
     };
 
 /**
@@ -87,7 +94,7 @@ export async function terminateAndReverse(
   userId: string,
   reportId: string,
   step: StepNumber,
-  kind: "exhausted" | "fatal",
+  kind: "exhausted" | "fatal" | "repeated",
 ): Promise<void> {
   const t = await terminateReportRpc(
     db,
@@ -366,21 +373,33 @@ export async function advanceStep(
     // 다른 요청이 이 단계를 가져갔으면 그 요청이 결과를 정한다. 종결 판정을 하지 않는다.
     if (!closed) return { kind: "superseded" };
     const state = await freshState(db, userId, row);
-    const terminal = shouldTerminate(state, step, result.failure);
-    if (terminal)
-      await terminateAndReverse(
-        db,
-        userId,
-        reportId,
-        step,
-        result.failure === "fatal" ? "fatal" : "exhausted",
+    // 직전 시도(선점 전 행에 남은 기록)와 같은 검증 실패면 남은 시도를 써도 같은 결과라 멈춘다.
+    const repeated =
+      result.failure === "validation" &&
+      sameIssueSet(
+        stepRecord(parseStepState(row.step_state), step).issues,
+        result.issues,
       );
+    if (repeated)
+      console.warn(
+        `growth/report ${step}단계 같은 검증 실패가 반복돼 회차를 멈춥니다:`,
+        reportId,
+        JSON.stringify(result.issues),
+      );
+    const terminal = repeated || shouldTerminate(state, step, result.failure);
+    if (terminal) {
+      let kind: "exhausted" | "fatal" | "repeated" = "exhausted";
+      if (result.failure === "fatal") kind = "fatal";
+      else if (repeated) kind = "repeated";
+      await terminateAndReverse(db, userId, reportId, step, kind);
+    }
     return {
       kind: "failure",
       failure: result.failure,
       issues: result.issues,
       state,
       terminal,
+      ...(repeated && { repeated: true as const }),
     };
   } catch (e) {
     try {

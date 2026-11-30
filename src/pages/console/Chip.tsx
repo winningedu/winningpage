@@ -1,16 +1,11 @@
 import { cn } from "@/lib/utils";
+import type { ChipTone } from "./types";
 
-export type ChipTone =
-  | "Info"
-  | "Neutral"
-  | "Danger"
-  | "Warning"
-  | "Success"
-  | "Badge"
-  | "Primary"
-  | "Disabled"
-  | "Outline"
-  | "Caution";
+interface ChipProps {
+  tone: ChipTone;
+  size?: "Default" | "Lg";
+  children: React.ReactNode;
+}
 
 const TONES: Record<ChipTone, string> = {
   Info: "bg-surface-info text-primary font-semibold",
@@ -24,12 +19,6 @@ const TONES: Record<ChipTone, string> = {
   Outline: "bg-background text-ink font-medium",
   Caution: "bg-surface-caution text-ink font-medium",
 };
-
-interface ChipProps {
-  tone: ChipTone;
-  size?: "Default" | "Lg";
-  children: React.ReactNode;
-}
 
 export default function Chip({ tone, size = "Default", children }: ChipProps) {
   if (size === "Lg" && tone === "Caution") {

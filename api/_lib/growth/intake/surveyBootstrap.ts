@@ -136,6 +136,30 @@ function nonEmptyObject(v: unknown): Record<string, unknown> | null {
   return Object.keys(v).length > 0 ? (v as Record<string, unknown>) : null;
 }
 
+// 새 회차 프리필 재료. 가장 최근 회차가 archived 이고 답이 있으면 그 답을 growth_profiles 답 위에 덮어 합친다.
+function carriedAnswers(
+  reports: SurveyReportRow[],
+  expiredIds: string[],
+  profileAnswers: unknown,
+): Record<string, unknown> | null {
+  const base = nonEmptyObject(profileAnswers);
+  const latest = reports.reduce<SurveyReportRow | null>(
+    (a, r) =>
+      a === null ||
+      Date.parse(r.last_activity_at) > Date.parse(a.last_activity_at)
+        ? r
+        : a,
+    null,
+  );
+  // 이번 조회에서 만료되는 회차는 곧 archived 가 되므로 같은 것으로 본다.
+  const archived =
+    latest !== null &&
+    (latest.status === "archived" || expiredIds.includes(latest.id))
+      ? nonEmptyObject(latest.survey_answers)
+      : null;
+  return archived ? { ...base, ...archived } : base;
+}
+
 const GRADE_NUMBER = { 고1: 1, 고2: 2, 고3: 3 } as const;
 
 // 학년(고1~고3)과 학기가 모두 있을 때만 판정한다. 값을 지어내지 않는다.
@@ -237,7 +261,11 @@ export function buildSurveyBootstrap(input: SurveyBootstrapInput): {
       autoFilled: autoFilledFromActivities(material),
       previousAnswers: open
         ? null
-        : nonEmptyObject(input.previousSurveyAnswers),
+        : carriedAnswers(
+            input.reports,
+            expiredIds,
+            input.previousSurveyAnswers,
+          ),
     },
     promotion: promotionOf(input.profile, input.nowIso, input.timeZone),
   };

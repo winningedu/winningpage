@@ -33,37 +33,7 @@ export type GenerationNotice = {
   action: GenerationAction | null;
   /** "n / 10". 실패류에만 있다. */
   attemptsLabel: string | null;
-  issues: string[];
 };
-
-export function summarizeIssues(issues: unknown): string[] {
-  if (!Array.isArray(issues)) return [];
-  const out: string[] = [];
-  for (const issue of issues) {
-    let text: string | null = null;
-    if (typeof issue === "string") text = issue;
-    else if (typeof issue === "object" && issue !== null) {
-      const o = issue as Record<string, unknown>;
-      for (const key of ["message", "reason", "description"]) {
-        if (typeof o[key] === "string") {
-          text = o[key] as string;
-          break;
-        }
-      }
-    }
-    if (text && text.trim() !== "") {
-      const path =
-        typeof issue === "object" && issue !== null
-          ? (issue as Record<string, unknown>).path
-          : undefined;
-      const where =
-        typeof path === "string" && path !== "" ? `${path} 항목: ` : "";
-      out.push(`${where}${text.trim()}`);
-    }
-    if (out.length === 3) break;
-  }
-  return out;
-}
 
 function stepName(step: number): string {
   return `${step}단계 ${STEP_LABELS[step] ?? ""}`.trim();
@@ -74,7 +44,7 @@ export function describeGeneration(
   state: GenerationState,
   resumedDone: number,
 ): GenerationNotice | null {
-  const base = { action: null, attemptsLabel: null, issues: [] as string[] };
+  const base = { action: null, attemptsLabel: null };
   const attemptsLabel =
     state.attempts > 0 ? `${state.attempts} / ${MAX_ATTEMPTS}` : null;
   const code = state.errorCode;
@@ -124,7 +94,6 @@ export function describeGeneration(
           body: "검증에 걸려 다시 요청했지만 통과하지 못했어요. 다시 시도해 주세요.",
           action: "retry",
           attemptsLabel,
-          issues: summarizeIssues(state.issues),
         };
       }
       return {
@@ -133,7 +102,6 @@ export function describeGeneration(
         body: `다시 시도하면 ${state.currentStep}단계부터 이어서 만들어요.`,
         action: "retry",
         attemptsLabel,
-        issues: [],
       };
     }
     case "terminal": {
@@ -161,13 +129,21 @@ export function describeGeneration(
           action: "start",
         };
       }
+      if (code === "STEP_REPEATED_FAILURE") {
+        return {
+          ...base,
+          tone: "error",
+          title: "리포트를 만드는 중 문제가 확인되어 이 회차를 멈췄어요",
+          body: `${money} 운영팀이 확인할게요.`,
+          action: "start",
+        };
+      }
       return {
         tone: "error",
         title: "시도 횟수 10회를 모두 썼어요",
         body: `이 회차는 더 진행할 수 없어요. ${money}`,
         action: "start",
         attemptsLabel,
-        issues: [],
       };
     }
   }

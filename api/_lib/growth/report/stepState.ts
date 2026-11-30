@@ -133,10 +133,31 @@ export function interpretClaim(raw: unknown): ClaimResult {
 
 /** 운영 기록용 종결 사유. 사용자 안내 문구가 아니다. */
 export function terminalReasonFor(
-  kind: "exhausted" | "fatal",
+  kind: "exhausted" | "fatal" | "repeated",
   step: StepNumber,
 ): string {
-  return kind === "exhausted"
-    ? `${step}단계 시도 상한 초과`
-    : `${step}단계 복구 불가 오류`;
+  switch (kind) {
+    case "exhausted":
+      return `${step}단계 시도 상한 초과`;
+    case "fatal":
+      return `${step}단계 복구 불가 오류`;
+    case "repeated":
+      return `${step}단계 같은 검증 실패 반복`;
+  }
+}
+
+/** 문제 하나의 비교 키. 메시지는 모델 응답 값이 섞여 매번 달라질 수 있어 코드와 경로만 쓴다. */
+function issueKey(issue: ValidationIssue): string {
+  return `${issue.code}\u0000${issue.path ?? ""}`;
+}
+
+/** 두 시도의 검증 문제가 코드와 경로 기준으로 같은 집합인지. 어느 쪽이든 비어 있으면 같다고 보지 않는다. */
+export function sameIssueSet(
+  a: readonly ValidationIssue[],
+  b: readonly ValidationIssue[],
+): boolean {
+  if (a.length === 0 || b.length === 0) return false;
+  const left = new Set(a.map(issueKey));
+  const right = new Set(b.map(issueKey));
+  return left.size === right.size && [...left].every((k) => right.has(k));
 }

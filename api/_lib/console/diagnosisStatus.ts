@@ -27,13 +27,13 @@ export interface DiagnosisStatus {
   diagnosedAt: string;
 }
 
-const ID_CHUNK = 100;
-
 export interface Area {
   name: string;
   score: number;
   status: string;
 }
+
+const ID_CHUNK = 100;
 
 function areasOf(value: unknown): Area[] {
   if (!Array.isArray(value)) return [];
@@ -171,27 +171,33 @@ export async function loadDiagnosisStatus(
   studentIds: string[],
 ): Promise<Map<string, DiagnosisStatus>> {
   const latest = new Map<string, { diagnosedAt: string; payload: unknown }>();
+  const chunks: string[][] = [];
   for (let i = 0; i < studentIds.length; i += ID_CHUNK) {
-    const chunk = studentIds.slice(i, i + ID_CHUNK);
-    const rows = await readAll<{
-      profile_id: string;
-      diagnosed_at: string;
-      payload: unknown;
-    }>(
-      admin,
-      "diagnosis_reports",
-      "profile_id, diagnosed_at, payload",
-      (q) => q.in("profile_id", chunk),
-      "attempt_id",
-    );
-    for (const r of rows) {
-      const seen = latest.get(r.profile_id);
-      if (!seen || r.diagnosed_at > seen.diagnosedAt) {
-        latest.set(r.profile_id, {
-          diagnosedAt: r.diagnosed_at,
-          payload: r.payload,
-        });
-      }
+    chunks.push(studentIds.slice(i, i + ID_CHUNK));
+  }
+  // 묶음마다 학생이 겹치지 않아 함께 읽고, 학생별로 가장 늦은 진단일만 남기는 합치기는 순서와 상관없다.
+  const pages = await Promise.all(
+    chunks.map((chunk) =>
+      readAll<{
+        profile_id: string;
+        diagnosed_at: string;
+        payload: unknown;
+      }>(
+        admin,
+        "diagnosis_reports",
+        "profile_id, diagnosed_at, payload",
+        (q) => q.in("profile_id", chunk),
+        "attempt_id",
+      ),
+    ),
+  );
+  for (const r of pages.flat()) {
+    const seen = latest.get(r.profile_id);
+    if (!seen || r.diagnosed_at > seen.diagnosedAt) {
+      latest.set(r.profile_id, {
+        diagnosedAt: r.diagnosed_at,
+        payload: r.payload,
+      });
     }
   }
   return new Map(

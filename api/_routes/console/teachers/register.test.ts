@@ -1,47 +1,26 @@
 // POST /api/console/teachers/register 계약 검증(W14b). 가짜 service_role 클라이언트는 consoleTestKit.
 
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { registerResponseSchema } from "../../../../shared/console/teachers/register.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
-  type KitState,
 } from "../../../_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./register.js";
+import { app } from "../../app.js";
 
-type Captured = { status: number; body: unknown };
-
-async function post(body: unknown): Promise<Captured> {
-  const captured: Captured = { status: 0, body: undefined };
-  const res = {
-    setHeader: () => {},
-    status(code: number) {
-      captured.status = code;
-      return res;
-    },
-    json(payload: unknown) {
-      captured.body = payload;
-      return res;
-    },
-  } as unknown as VercelResponse;
-  await handler(
-    {
-      method: "POST",
-      headers: { authorization: "Bearer token" },
-      body,
-    } as unknown as VercelRequest,
-    res,
-  );
-  return captured;
-}
+const route = { app, path: "/api/console/teachers/register" };
+const post = (body: unknown) => callRoute(route, { method: "POST", body });
 
 const VALID = {
   name: "김교사",
@@ -133,7 +112,7 @@ describe("POST /api/console/teachers/register mixed-grade class", () => {
       const r = await post(MIXED);
 
       expect(r.status).toBe(409);
-      expect(r.body).toMatchObject({ error: { code, message } });
+      expect(r.body).toMatchObject({ code, detail: message });
     },
   );
 
@@ -151,9 +130,8 @@ describe("POST /api/console/teachers/register", () => {
     const r = await post(VALID);
 
     expect(r.status).toBe(200);
-    const body = r.body as Record<string, unknown>;
+    const body = registerResponseSchema.parse(r.body);
     expect(body).toMatchObject({
-      ok: true,
       teacherId: "teacher-1",
       loginId: "ABCD2345XY7Z9K",
       verdict: "created",
@@ -229,11 +207,11 @@ describe("POST /api/console/teachers/register", () => {
 
     expect(r.status).toBe(200);
     expect(r.body).toEqual({
-      ok: true,
       teacherId: "teacher-1",
       loginId: "ABCD2345XY7Z9K",
       verdict: "classes_added",
     });
+    expect(registerResponseSchema.safeParse(r.body).success).toBe(true);
     expect(kit.state.auth.createUser).not.toHaveBeenCalled();
     expect(kit.state.inserts[0]?.row).toMatchObject({ action: "update" });
   });
@@ -263,7 +241,7 @@ describe("POST /api/console/teachers/register", () => {
     const r = await post(VALID);
 
     expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ error: { code: "PHONE_IN_USE" } });
+    expect(r.body).toMatchObject({ code: "PHONE_IN_USE" });
     expect(kit.state.auth.createUser).not.toHaveBeenCalled();
   });
 
@@ -285,7 +263,8 @@ describe("POST /api/console/teachers/register", () => {
 
     expect(r.status).toBe(409);
     expect(r.body).toMatchObject({
-      error: { code: "PHONE_IN_USE" },
+      code: "PHONE_IN_USE",
+      detail: "다른 이름의 선생님이 이미 쓰는 전화번호입니다.",
       existingLoginId: "SM26HB83K7MPQ3",
     });
     expect(queried.at(-1)).toMatchObject({
@@ -303,7 +282,7 @@ describe("POST /api/console/teachers/register", () => {
     const r = await post(VALID);
 
     expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ error: { code: "CLASS_TAKEN" } });
+    expect(r.body).toMatchObject({ code: "CLASS_TAKEN" });
   });
 
   test.each(["22023", "23514"])(
@@ -317,22 +296,41 @@ describe("POST /api/console/teachers/register", () => {
       const r = await post(VALID);
 
       expect(r.status).toBe(400);
-      expect(r.body).toMatchObject({ error: { code: "INVALID_CLASS" } });
+      expect(r.body).toMatchObject({ code: "INVALID_CLASS" });
     },
   );
 
   test.each([
     ["이름 누락", { ...VALID, name: " " }],
     ["전화번호 형식 오류", { ...VALID, phone: "02-123-4567" }],
+    ["학년이 빈 학급", { ...VALID, classes: [{ grade: "", name: "3반" }] }],
+  ])(
+    "%s 이면 400 BAD_REQUEST 이고 아무것도 만들지 않는다",
+    async (_label, body) => {
+      const r = await post(body);
+
+      expect(r.status).toBe(400);
+      expect(r.body).toMatchObject({
+        code: "BAD_REQUEST",
+        detail: "이름, 전화번호, 반을 확인해 주세요.",
+      });
+      expect(kit.state.events).not.toContain("rpc:fn_teacher_register");
+    },
+  );
+
+  test.each([
     ["학급 배열이 아님", { ...VALID, classes: "3반" }],
     ["학급에 학년 누락", { ...VALID, classes: [{ name: "3반" }] }],
-  ])("%s 이면 400 이고 아무것도 만들지 않는다", async (_label, body) => {
-    const r = await post(body);
+  ])(
+    "%s 이면 400 VALIDATION_FAILED 이고 아무것도 만들지 않는다",
+    async (_label, body) => {
+      const r = await post(body);
 
-    expect(r.status).toBe(400);
-    expect(r.body).toMatchObject({ error: { code: "BAD_REQUEST" } });
-    expect(kit.state.events).not.toContain("rpc:fn_teacher_register");
-  });
+      expect(r.status).toBe(400);
+      expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
+      expect(kit.state.events).not.toContain("rpc:fn_teacher_register");
+    },
+  );
 
   test("담임은 403 NOT_SCHOOL_ADMIN 이다", async () => {
     kit.state.actor = { ...kit.state.actor, kind: "homeroom" };
@@ -340,7 +338,7 @@ describe("POST /api/console/teachers/register", () => {
     const r = await post(VALID);
 
     expect(r.status).toBe(403);
-    expect(r.body).toMatchObject({ error: { code: "NOT_SCHOOL_ADMIN" } });
+    expect(r.body).toMatchObject({ code: "NOT_SCHOOL_ADMIN" });
   });
 
   test("감사 로그를 남기지 못하면 성공으로 끝나지 않고 500 이다", async () => {

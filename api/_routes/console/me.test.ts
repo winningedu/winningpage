@@ -1,23 +1,26 @@
 // GET /api/console/me 계약 검증. 콘솔 셸이 역할, 기관, 대행 배너, 임시 비밀번호 상태를 한 번에 읽는다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { meResponseSchema } from "../../../shared/console/me.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
-  type KitState,
 } from "../../_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./me.js";
+import { app } from "../app.js";
 
-const get = () => callHandler(handler, undefined, "GET");
+const route = { app, path: "/api/console/me" };
+const get = () => callRoute(route, { method: "GET" });
 
 beforeEach(() => {
   kit.state = createKitState();
@@ -99,7 +102,8 @@ describe("GET /api/console/me", () => {
       proxySession: null,
       mustChangePassword: false,
     });
-    expect(r.headers["Cache-Control"]).toBe("no-store");
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(meResponseSchema.safeParse(r.body).success).toBe(true);
   });
 
   test("학원 기관이면 tenant.orgType 이 학원이다", async () => {
@@ -199,7 +203,7 @@ describe("GET /api/console/me", () => {
   });
 
   test("GET 이 아니면 405", async () => {
-    const r = await callHandler(handler, {}, "POST");
+    const r = await callRoute(route, { method: "POST", body: {} });
 
     expect(r.status).toBe(405);
   });

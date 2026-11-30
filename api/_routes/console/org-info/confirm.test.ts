@@ -1,11 +1,12 @@
 // POST /api/console/org-info/confirm 계약 검증(W17, 교 #230, #231). 최종확인은 한 번만 되고 이후 기관 정보는 조회 전용이다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { orgInfoConfirmResponseSchema } from "../../../../shared/console/org-info/confirm.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
-  type KitState,
   schoolAdminActor,
 } from "../../../_lib/console/consoleTestKit.js";
 
@@ -17,6 +18,7 @@ const kit = vi.hoisted(() => ({
 
 // 키트의 가짜 쿼리 빌더에는 .is() 가 없어 .eq() 와 같은 필터 기록으로 대신한다.
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => {
     const fake = createFakeAdmin(kit.state);
@@ -30,12 +32,17 @@ vi.mock("../../../_lib/supabaseAdmin.js", () => ({
   },
 }));
 
-import handler from "./confirm.js";
+import { app } from "../../app.js";
+
+const route = { app, path: "/api/console/org-info/confirm" };
 
 const REVIEWED = "2026-11-05T00:30:00.654321+00:00";
 // 관리자가 검토한 화면의 기관 id 와 갱신 시각을 싣는다.
 const post = (body: Record<string, unknown> = {}) =>
-  callHandler(handler, { tenantId: "tenant-1", updatedAt: REVIEWED, ...body });
+  callRoute(route, {
+    method: "POST",
+    body: { tenantId: "tenant-1", updatedAt: REVIEWED, ...body },
+  });
 
 beforeEach(() => {
   kit.state = createKitState();
@@ -65,10 +72,8 @@ describe("POST /api/console/org-info/confirm", () => {
     const r = await post();
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({
-      ok: true,
-      infoConfirmedAt: "2026-11-05T01:00:00.000Z",
-    });
+    expect(r.body).toEqual({ infoConfirmedAt: "2026-11-05T01:00:00.000Z" });
+    expect(orgInfoConfirmResponseSchema.safeParse(r.body).success).toBe(true);
     expect(kit.state.updates).toEqual([
       {
         table: "tenants",
@@ -95,7 +100,7 @@ describe("POST /api/console/org-info/confirm", () => {
     const r = await post();
 
     expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ error: { code: "ALREADY_CONFIRMED" } });
+    expect(r.body).toMatchObject({ code: "ALREADY_CONFIRMED" });
     expect(kit.state.inserts).toHaveLength(0);
   });
 
@@ -105,7 +110,7 @@ describe("POST /api/console/org-info/confirm", () => {
     const r = await post();
 
     expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ error: { code: "INFO_CHANGED" } });
+    expect(r.body).toMatchObject({ code: "INFO_CHANGED" });
     expect(kit.state.inserts).toHaveLength(0);
   });
 
@@ -113,7 +118,7 @@ describe("POST /api/console/org-info/confirm", () => {
     const r = await post({ tenantId: "tenant-2" });
 
     expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ error: { code: "SESSION_CHANGED" } });
+    expect(r.body).toMatchObject({ code: "SESSION_CHANGED" });
     expect(kit.state.updates).toHaveLength(0);
   });
 
@@ -134,6 +139,7 @@ describe("POST /api/console/org-info/confirm", () => {
     const r = await post();
 
     expect(r.status).toBe(403);
+    expect(r.body).toMatchObject({ code: "NOT_SCHOOL_ADMIN" });
     expect(kit.state.updates).toHaveLength(0);
   });
 
@@ -148,16 +154,14 @@ describe("POST /api/console/org-info/confirm", () => {
 
     expect(r.status).toBe(403);
     expect(r.body).toMatchObject({
-      error: {
-        code: "FORBIDDEN",
-        message: "기관 정보는 본사 관리자 화면에서 변경합니다.",
-      },
+      code: "FORBIDDEN",
+      detail: "기관 정보는 본사 관리자 화면에서 변경합니다.",
     });
     expect(kit.state.updates).toHaveLength(0);
   });
 
   test("POST 가 아니면 405", async () => {
-    const r = await callHandler(handler, undefined, "GET");
+    const r = await callRoute(route, { method: "GET" });
 
     expect(r.status).toBe(405);
   });

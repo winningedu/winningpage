@@ -2,23 +2,27 @@
 // 가짜 service_role 클라이언트는 consoleTestKit.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { importResponseSchema } from "../../../../shared/console/teachers/import.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
-  type KitState,
 } from "../../../_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./import.js";
+import { app } from "../../app.js";
 
-const post = (body: unknown) => callHandler(handler, body);
+const route = { app, path: "/api/console/teachers/import" };
+
+const post = (body: unknown) => callRoute(route, { method: "POST", body });
 
 const REQUEST_ID = "11111111-1111-4111-8111-111111111111";
 
@@ -40,22 +44,6 @@ const row = (over: Partial<Row> = {}): Row => ({
 
 const run = (rows: Row[], over: Record<string, unknown> = {}) =>
   post({ requestId: REQUEST_ID, chunkIndex: 1, mode: "skip", rows, ...over });
-
-interface Body {
-  ok: boolean;
-  replayed?: boolean;
-  runId?: string;
-  counts: {
-    total: number;
-    created: number;
-    updated: number;
-    accounts: number;
-    errors: number;
-    skipped: number;
-  };
-  rows: { index: number; verdict: string; applied: boolean }[];
-  accounts: { loginId: string; tempPassword: string; rowIndexes: number[] }[];
-}
 
 const registerCalls: Record<string, unknown>[] = [];
 const claimCalls: Record<string, unknown>[] = [];
@@ -115,7 +103,7 @@ describe("POST /api/console/teachers/import", () => {
     const r = await run([row()]);
 
     expect(r.status).toBe(200);
-    const body = r.body as Body;
+    const body = importResponseSchema.parse(r.body);
     expect(body.rows).toEqual([{ index: 0, verdict: "new", applied: true }]);
     expect(body.counts).toMatchObject({
       total: 1,
@@ -147,7 +135,7 @@ describe("POST /api/console/teachers/import", () => {
     ])("%s 이면 형식 오류이고 등록하지 않는다", async (_label, bad) => {
       const r = await run([bad, row({ name: "박교사", phone: "01022223333" })]);
 
-      const body = r.body as Body;
+      const body = importResponseSchema.parse(r.body);
       expect(r.status).toBe(200);
       expect(body.rows[0]).toEqual({
         index: 0,
@@ -162,7 +150,9 @@ describe("POST /api/console/teachers/import", () => {
     test("학년과 반이 모두 없는 행(담임이 아닌 교사)은 유효하다", async () => {
       const r = await run([row({ grade: "", className: "" })]);
 
-      expect((r.body as Body).rows[0]).toMatchObject({ verdict: "new" });
+      expect(importResponseSchema.parse(r.body).rows[0]).toMatchObject({
+        verdict: "new",
+      });
       expect(registerCalls[0]).toMatchObject({ p_classes: [] });
     });
 
@@ -178,7 +168,7 @@ describe("POST /api/console/teachers/import", () => {
         row({ group: "alpha", name: "나", phone: "01000000002" }),
       ]);
 
-      const body = r.body as Body;
+      const body = importResponseSchema.parse(r.body);
       expect(body.rows[0]).toMatchObject({
         verdict: "group_not_registered",
         applied: false,
@@ -192,7 +182,9 @@ describe("POST /api/console/teachers/import", () => {
     test("학교는 그룹을 쓰지 않으므로 그룹이 있으면 등록되지 않은 그룹 오류이다", async () => {
       const r = await run([row({ group: "Alpha" })]);
 
-      expect((r.body as Body).rows[0]?.verdict).toBe("group_not_registered");
+      expect(importResponseSchema.parse(r.body).rows[0]?.verdict).toBe(
+        "group_not_registered",
+      );
     });
 
     test("파일 안에서 같은 학급이 두 번 나오면 두 번째 행만 학급 중복이고, 표기가 달라도(03, 3반) 같은 학급이다", async () => {
@@ -202,7 +194,7 @@ describe("POST /api/console/teachers/import", () => {
         row({ name: "다", phone: "01000000003", className: "4" }),
       ]);
 
-      const body = r.body as Body;
+      const body = importResponseSchema.parse(r.body);
       expect(body.rows.map((x) => x.verdict)).toEqual([
         "new",
         "class_duplicate",
@@ -224,7 +216,7 @@ describe("POST /api/console/teachers/import", () => {
 
       const r = await run([row()]);
 
-      expect((r.body as Body).rows[0]).toEqual({
+      expect(importResponseSchema.parse(r.body).rows[0]).toEqual({
         index: 0,
         verdict: "phone_conflict",
         applied: false,
@@ -238,10 +230,9 @@ describe("POST /api/console/teachers/import", () => {
         row({ name: "나", className: "2" }),
       ]);
 
-      expect((r.body as Body).rows.map((x) => x.verdict)).toEqual([
-        "new",
-        "phone_conflict",
-      ]);
+      expect(
+        importResponseSchema.parse(r.body).rows.map((x) => x.verdict),
+      ).toEqual(["new", "phone_conflict"]);
     });
 
     test("삭제된 교사의 전화번호는 충돌로 보지 않는다", async () => {
@@ -256,7 +247,7 @@ describe("POST /api/console/teachers/import", () => {
 
       const r = await run([row()]);
 
-      expect((r.body as Body).rows[0]?.verdict).toBe("new");
+      expect(importResponseSchema.parse(r.body).rows[0]?.verdict).toBe("new");
     });
   });
 
@@ -296,7 +287,7 @@ describe("POST /api/console/teachers/import", () => {
 
       const r = await run([row()]);
 
-      expect((r.body as Body).rows[0]).toEqual({
+      expect(importResponseSchema.parse(r.body).rows[0]).toEqual({
         index: 0,
         verdict: "same_name_other",
         applied: true,
@@ -310,7 +301,7 @@ describe("POST /api/console/teachers/import", () => {
         row({ phone: "01000000002", className: "2" }),
       ]);
 
-      const body = r.body as Body;
+      const body = importResponseSchema.parse(r.body);
       expect(body.rows.map((x) => x.verdict)).toEqual([
         "same_name_other",
         "same_name_other",
@@ -326,7 +317,7 @@ describe("POST /api/console/teachers/import", () => {
         row({ name: "박교사", phone: "01055556666", className: "3" }),
       ]);
 
-      const body = r.body as Body;
+      const body = importResponseSchema.parse(r.body);
       expect(body.rows.map((x) => x.verdict)).toEqual([
         "shared_login",
         "shared_login",
@@ -346,7 +337,7 @@ describe("POST /api/console/teachers/import", () => {
 
       const r = await run([row()], { mode: "overwrite" });
 
-      const body = r.body as Body;
+      const body = importResponseSchema.parse(r.body);
       expect(body.rows[0]).toEqual({
         index: 0,
         verdict: "same",
@@ -364,7 +355,7 @@ describe("POST /api/console/teachers/import", () => {
 
       const r = await run([row({ grade: "", className: "" })]);
 
-      expect((r.body as Body).rows[0]?.verdict).toBe("same");
+      expect(importResponseSchema.parse(r.body).rows[0]?.verdict).toBe("same");
       expect(registerCalls).toHaveLength(0);
     });
 
@@ -383,7 +374,7 @@ describe("POST /api/console/teachers/import", () => {
 
       const r = await run([row()]);
 
-      const body = r.body as Body;
+      const body = importResponseSchema.parse(r.body);
       expect(body.rows[0]).toMatchObject({ verdict: "new", applied: true });
       expect(body.counts).toMatchObject({ created: 0, accounts: 0 });
       expect(body.accounts).toEqual([]);
@@ -394,7 +385,7 @@ describe("POST /api/console/teachers/import", () => {
 
       const r = await run([row()], { mode: "skip" });
 
-      const body = r.body as Body;
+      const body = importResponseSchema.parse(r.body);
       expect(body.rows[0]).toEqual({
         index: 0,
         verdict: "changed",
@@ -415,7 +406,7 @@ describe("POST /api/console/teachers/import", () => {
 
       const r = await run([row()], { mode: "overwrite" });
 
-      const body = r.body as Body;
+      const body = importResponseSchema.parse(r.body);
       expect(body.rows[0]).toEqual({
         index: 0,
         verdict: "changed",
@@ -444,7 +435,7 @@ describe("POST /api/console/teachers/import", () => {
       const r = await run([row()], { mode: "overwrite" });
 
       expect(r.status).toBe(404);
-      expect(r.body).toMatchObject({ error: { code: "NOT_FOUND" } });
+      expect(r.body).toMatchObject({ code: "NOT_FOUND" });
     });
   });
 
@@ -528,7 +519,8 @@ describe("POST /api/console/teachers/import", () => {
 
       const r = await run([row()]);
 
-      const password = (r.body as Body).accounts[0]?.tempPassword as string;
+      const password = importResponseSchema.parse(r.body).accounts[0]
+        ?.tempPassword;
       expect(JSON.stringify(kit.state.inserts)).not.toContain(password);
       expect(JSON.stringify(kit.state.updates)).not.toContain(password);
       expect(JSON.stringify(kit.state.updates)).not.toContain("01011112222");
@@ -545,7 +537,6 @@ describe("POST /api/console/teachers/import", () => {
 
       expect(r.status).toBe(200);
       expect(r.body).toMatchObject({
-        ok: true,
         replayed: true,
         runId: "run-1",
         counts: {
@@ -570,7 +561,7 @@ describe("POST /api/console/teachers/import", () => {
       const r = await run([row()]);
 
       expect(r.status).toBe(409);
-      expect(r.body).toMatchObject({ error: { code: "REQUEST_ID_IN_USE" } });
+      expect(r.body).toMatchObject({ code: "REQUEST_ID_IN_USE" });
       expect(kit.state.events).not.toContain("rpc:fn_teacher_register");
     });
 
@@ -579,7 +570,7 @@ describe("POST /api/console/teachers/import", () => {
 
       const r = await run([row()]);
 
-      const body = r.body as Body;
+      const body = importResponseSchema.parse(r.body);
       expect(body.replayed).toBe(false);
       expect(body.runId).toBe("run-1");
       expect(registerCalls).toHaveLength(1);
@@ -593,7 +584,9 @@ describe("POST /api/console/teachers/import", () => {
 
       expect(r.status).toBe(400);
       expect(r.body).toMatchObject({
-        error: { code: "IDEMPOTENCY_KEY_MISMATCH" },
+        code: "IDEMPOTENCY_KEY_MISMATCH",
+        detail:
+          "같은 요청 번호와 순번에 다른 내용을 보냈습니다. 새로 시도해 주세요.",
       });
       expect(registerCalls).toHaveLength(0);
       expect(kit.state.updates).toHaveLength(0);
@@ -605,7 +598,7 @@ describe("POST /api/console/teachers/import", () => {
       const r = await run([row()]);
 
       expect(r.status).toBe(409);
-      expect(r.body).toMatchObject({ error: { code: "IN_PROGRESS" } });
+      expect(r.body).toMatchObject({ code: "IN_PROGRESS" });
       expect(registerCalls).toHaveLength(0);
       expect(kit.state.updates).toHaveLength(0);
     });
@@ -668,18 +661,21 @@ describe("POST /api/console/teachers/import", () => {
         },
       ],
       ["행에 이름 필드가 없음", { rows: [{ phone: "01011112222" }] }],
-    ])("%s 이면 400 이고 아무것도 만들지 않는다", async (_label, over) => {
-      const r = await post({
-        requestId: REQUEST_ID,
-        mode: "skip",
-        rows: [row()],
-        ...over,
-      });
+    ])(
+      "%s 이면 400 VALIDATION_FAILED 이고 아무것도 만들지 않는다",
+      async (_label, over) => {
+        const r = await post({
+          requestId: REQUEST_ID,
+          mode: "skip",
+          rows: [row()],
+          ...over,
+        });
 
-      expect(r.status).toBe(400);
-      expect(r.body).toMatchObject({ error: { code: "BAD_REQUEST" } });
-      expect(kit.state.inserts).toHaveLength(0);
-    });
+        expect(r.status).toBe(400);
+        expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
+        expect(kit.state.inserts).toHaveLength(0);
+      },
+    );
 
     test("담임은 403 NOT_SCHOOL_ADMIN 이다", async () => {
       kit.state.actor = { ...kit.state.actor, kind: "homeroom" };
@@ -687,7 +683,7 @@ describe("POST /api/console/teachers/import", () => {
       const r = await run([row()]);
 
       expect(r.status).toBe(403);
-      expect(r.body).toMatchObject({ error: { code: "NOT_SCHOOL_ADMIN" } });
+      expect(r.body).toMatchObject({ code: "NOT_SCHOOL_ADMIN" });
       expect(kit.state.inserts).toHaveLength(0);
     });
 
@@ -700,7 +696,7 @@ describe("POST /api/console/teachers/import", () => {
       const r = await run([row()]);
 
       expect(r.status).toBe(409);
-      expect(r.body).toMatchObject({ error: { code: "CLASS_TAKEN" } });
+      expect(r.body).toMatchObject({ code: "CLASS_TAKEN" });
     });
   });
 });

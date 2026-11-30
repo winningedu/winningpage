@@ -10,7 +10,7 @@ vi.mock("@/lib/supabase", () => ({
 
 import ConsoleGate from "../ConsoleGate";
 import { ToastProvider } from "../Toast";
-import { proxyMe, renderRoutes, stubApi } from "../testUtils";
+import { problem, proxyMe, renderRoutes, stubApi } from "../testUtils";
 import ProxySelectPage from "./ProxySelectPage";
 
 const routes = [
@@ -32,10 +32,7 @@ const TENANTS = {
   ],
 };
 
-const NOT_CONSOLE = {
-  status: 403,
-  body: { error: { code: "NOT_CONSOLE", message: "no" } },
-};
+const NOT_CONSOLE = problem(403, "NOT_CONSOLE", "no");
 
 beforeEach(() => {
   mocks.getSession.mockResolvedValue({
@@ -122,10 +119,7 @@ describe("ProxySelectPage", () => {
   it("대행 권한이 없는 계정은 기관 고르기로 가지 않고 이용 권한 없음 안내를 본다", async () => {
     stubApi({
       "GET /api/console/me": NOT_CONSOLE,
-      "GET /api/console/proxy/tenants": {
-        status: 403,
-        body: { error: { code: "FORBIDDEN", message: "no" } },
-      },
+      "GET /api/console/proxy/tenants": problem(403, "FORBIDDEN", "no"),
     });
 
     renderRoutes(routes, "/teacher");
@@ -164,7 +158,7 @@ describe("ProxySelectPage", () => {
       "GET /api/console/proxy/tenants": { body: TENANTS },
       "POST /api/console/proxy/start": () => {
         started = true;
-        return { body: { ok: true, sessionId: "ps1" } };
+        return { body: { sessionId: "ps1" } };
       },
     });
 
@@ -188,7 +182,7 @@ describe("ProxySelectPage", () => {
       "GET /api/console/proxy/tenants": { body: TENANTS },
       "POST /api/console/proxy/start": () => {
         started = true;
-        return { body: { ok: true, sessionId: "ps1" } };
+        return { body: { sessionId: "ps1" } };
       },
     });
 
@@ -211,7 +205,7 @@ describe("ProxySelectPage", () => {
       "GET /api/console/proxy/tenants": { body: TENANTS },
       "POST /api/console/proxy/start": () => {
         started = true;
-        return { body: { ok: true, sessionId: "ps1" } };
+        return { body: { sessionId: "ps1" } };
       },
     });
 
@@ -262,10 +256,7 @@ describe("ProxySelectPage", () => {
     stubApi({
       "GET /api/console/me": NOT_CONSOLE,
       "GET /api/console/proxy/tenants": { body: TENANTS },
-      "POST /api/console/proxy/start": {
-        status: 500,
-        body: { error: { code: "INTERNAL", message: "x" } },
-      },
+      "POST /api/console/proxy/start": problem(500, "INTERNAL_ERROR", "x"),
     });
 
     const { router } = renderRoutes(routes, "/teacher/proxy");

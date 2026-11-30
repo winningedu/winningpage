@@ -1,23 +1,26 @@
 // POST /api/console/teachers/reissue 계약 검증. 비밀번호 설정 전이고 마지막 발송이 실패했거나 발송 기록이 없는 계정에만 새 임시 비밀번호를 준다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { reissueResponseSchema } from "../../../../shared/console/teachers/reissue.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
-  type KitState,
 } from "../../../_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./reissue.js";
+import { app } from "../../app.js";
 
-const post = (body: unknown) => callHandler(handler, body);
+const route = { app, path: "/api/console/teachers/reissue" };
+const post = (body: unknown) => callRoute(route, { method: "POST", body });
 
 const TEACHER = {
   id: "teacher-1",
@@ -50,7 +53,7 @@ describe("POST /api/console/teachers/reissue", () => {
     const r = await post({ teacherId: "teacher-1" });
 
     expect(r.status).toBe(200);
-    const password = (r.body as { tempPassword: string }).tempPassword;
+    const password = reissueResponseSchema.parse(r.body).tempPassword;
     expect(password).toHaveLength(10);
     expect(attachArgs).toMatchObject({
       p_teacher_id: "teacher-1",
@@ -90,7 +93,11 @@ describe("POST /api/console/teachers/reissue", () => {
     const r = await post({ teacherId: "teacher-1" });
 
     expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ error: { code: "IN_PROGRESS" } });
+    expect(r.body).toMatchObject({
+      code: "IN_PROGRESS",
+      detail:
+        "같은 계정의 임시 비밀번호를 다시 발급하고 있습니다. 잠시 뒤 다시 시도해 주세요.",
+    });
     expect(kit.state.events).not.toContain("rpc:fn_teacher_attach_account");
     expect(kit.state.events).not.toContain("rpc:fn_teacher_reissue_release");
     expect(kit.state.auth.updateUserById).not.toHaveBeenCalled();
@@ -138,7 +145,7 @@ describe("POST /api/console/teachers/reissue", () => {
       const r = await post({ teacherId: "teacher-1" });
 
       expect(r.status).toBe(409);
-      expect(r.body).toMatchObject({ error: { code } });
+      expect(r.body).toMatchObject({ code });
       expect(kit.state.events).not.toContain("rpc:fn_teacher_attach_account");
       expect(kit.state.auth.updateUserById).not.toHaveBeenCalled();
     },
@@ -150,7 +157,7 @@ describe("POST /api/console/teachers/reissue", () => {
     const r = await post({ teacherId: "teacher-1" });
 
     expect(r.status).toBe(200);
-    const password = (r.body as { tempPassword: string }).tempPassword;
+    const password = reissueResponseSchema.parse(r.body).tempPassword;
     expect(password).toHaveLength(10);
     expect(kit.state.auth.updateUserById).toHaveBeenCalledWith("profile-t1", {
       password,
@@ -174,7 +181,7 @@ describe("POST /api/console/teachers/reissue", () => {
       const r = await post({ teacherId: "teacher-1" });
 
       expect([404, 409]).toContain(r.status);
-      expect(r.body).toMatchObject({ error: { code } });
+      expect(r.body).toMatchObject({ code });
       expect(kit.state.events).not.toContain("rpc:fn_teacher_attach_account");
       expect(kit.state.auth.updateUserById).not.toHaveBeenCalled();
     },
@@ -186,7 +193,7 @@ describe("POST /api/console/teachers/reissue", () => {
     const r = await post({ teacherId: "teacher-1" });
 
     expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ error: { code: "SEND_NOT_FAILED" } });
+    expect(r.body).toMatchObject({ code: "SEND_NOT_FAILED" });
     expect(kit.state.auth.updateUserById).not.toHaveBeenCalled();
   });
 
@@ -199,7 +206,7 @@ describe("POST /api/console/teachers/reissue", () => {
     const r = await post({ teacherId: "teacher-1" });
 
     expect(r.status).toBe(502);
-    expect(r.body).toMatchObject({ error: { code: "AUTH_SYNC_FAILED" } });
+    expect(r.body).toMatchObject({ code: "AUTH_SYNC_FAILED" });
     expect(JSON.stringify(r.body)).not.toContain("tempPassword");
   });
 
@@ -217,13 +224,15 @@ describe("POST /api/console/teachers/reissue", () => {
       const r = await post({ teacherId: "teacher-1" });
 
       expect(r.status).toBe(409);
-      expect(r.body).toMatchObject({ error: { code } });
+      expect(r.body).toMatchObject({ code });
       expect(kit.state.auth.updateUserById).not.toHaveBeenCalled();
     },
   );
 
   test("교사 누락은 400, 담임은 403", async () => {
-    expect((await post({})).status).toBe(400);
+    const invalid = await post({});
+    expect(invalid.status).toBe(400);
+    expect(invalid.body).toMatchObject({ code: "VALIDATION_FAILED" });
 
     kit.state.actor = { ...kit.state.actor, kind: "homeroom" };
     expect((await post({ teacherId: "teacher-1" })).status).toBe(403);

@@ -16,20 +16,20 @@
 // 다학년과 실제 학년으로 갈리면 그 줄 모두 확인 대상이다. 다학년 줄은 학년으로 학생을 좁히지 않고(이름으로 찾음) 학생의
 // 학년은 그대로 두거나(학기 중) 한 학년 올린다(넘기기).
 
+import {
+  type ApplyRow,
+  cleanName,
+  type FormatReason,
+  MAX_CLASS_NAME_LENGTH,
+  MAX_NAME_LENGTH,
+  type PendingRow,
+  type PreviewResponse,
+  type PreviewRow,
+  type PreviewSlot,
+  ROLLOVER_GRADES,
+} from "../../../shared/console/school-year/rollover/preview.js";
 import { normalizeClassName } from "./className.js";
 import { consoleMaskName, consoleNamesMasked } from "./maskName.js";
-
-/** 한 번에 읽는 명단 줄 수의 한도(미리보기와 적용이 같이 쓴다). */
-export const MAX_ROWS = 3000;
-/** 가입 전 줄의 이름과 반 이름 길이 한도(적용이 같은 한도로 막는다). */
-export const MAX_NAME_LENGTH = 50;
-export const MAX_CLASS_NAME_LENGTH = 30;
-
-/** 제어 문자와 서식 문자(보이지 않는 글자)를 뺀 이름. */
-export const cleanName = (name: string) =>
-  name.replace(/[\p{Cc}\p{Cf}]/gu, "").trim();
-
-export const ROLLOVER_GRADES = ["중1", "중2", "중3", "고1", "고2", "고3"];
 
 export interface ParsedCells {
   grade: string;
@@ -58,67 +58,6 @@ export interface PreviewStudent {
   mixedClass?: boolean;
 }
 
-export type PreviewResult =
-  | "applied"
-  | "student_not_found"
-  | "graduating"
-  | "check_target"
-  | "duplicate_target"
-  | "same_name"
-  | "no_homeroom"
-  | "class_changed"
-  | "format_error";
-
-/** 형식 오류가 난 칸. */
-export type FormatReason = "grade" | "class" | "group";
-
-export interface PreviewSlot {
-  /** 다학년 학급이면 null. */
-  grade: string | null;
-  groupName: string | null;
-  className: string | null;
-  number: number | null;
-  /** 다학년 학급이면 true(아니면 키가 없다). */
-  mixed?: boolean;
-}
-
-export interface PreviewRow {
-  line: number;
-  displayName: string;
-  from: PreviewSlot | null;
-  to: PreviewSlot | null;
-  studentId: string | null;
-  result: PreviewResult;
-  /** 반이 바뀌는 줄(class_changed)에서 새 반에 담임이 없을 때. 두 사실을 같이 보인다. */
-  noHomeroom?: boolean;
-  /** 형식 오류(format_error) 줄에서 틀린 칸. */
-  reasons?: FormatReason[];
-  /** 형식 오류 줄에서 틀린 칸마다 사람이 적은 글 그대로. */
-  values?: Partial<Record<FormatReason, string>>;
-}
-
-export interface ApplyRow {
-  studentId: string;
-  groupId: string | null;
-  className: string;
-  number: number | null;
-  /** 학기 중 방식에서만. 미리보기 때의 학적 version. */
-  version?: number;
-  /** 다학년 학급 줄이면 true(아니면 키가 없다). */
-  mixed?: boolean;
-}
-
-/** 가입하지 않은 학생의 명단 줄. 학년, 반, 그룹이 틀린 줄은 미리보기가 형식 오류로 돌려 여기에 담지 않는다. 다학년 줄의 학년만 null 일 수 있다. */
-export interface PendingRow {
-  name: string;
-  grade: string | null;
-  groupId: string | null;
-  className: string | null;
-  number: number | null;
-  /** 다학년 학급 줄이면 true(아니면 키가 없다). 학년은 줄에 적힌 실제 학년이거나 null 이다. */
-  mixed?: boolean;
-}
-
 export interface PreviewInput {
   /** rollover 는 학년 +1 과 졸업, midyear 는 학년을 두고 그룹, 반, 번호만 바꾼다(서버가 정한다). */
   mode: "rollover" | "midyear";
@@ -134,6 +73,29 @@ export interface PreviewInput {
   mixedClasses?: Set<string>;
   /** 새 학년도에 이미 있는 학년 학급(학년이 있는 학급): 같은 형식의 키. 같은 이름의 다학년 학급은 만들 수 없어 확인 대상이다. */
   gradedClasses?: Set<string>;
+}
+
+interface Target {
+  slot: PreviewSlot;
+  groupId: string | null;
+  checkNeeded: boolean;
+}
+
+interface LineFlags {
+  /** 다학년 학급 줄. */
+  mixed: boolean;
+  /** 학년 칸이 이상하거나 같은 학급을 가리키는 줄끼리 엇갈려 사람이 확인해야 하는 줄. */
+  check: boolean;
+}
+
+type LineKind = "grade" | "mixed" | "blank" | "junk";
+
+/** 반영 후보로 모아 둔 줄. 같은 새 반과 번호가 겹치는지 보고 결과를 마저 정한다. */
+interface PendingLine {
+  row: PreviewRow;
+  target: Target;
+  student: PreviewStudent;
+  mixed: boolean;
 }
 
 /** 붙여넣은 글을 줄로 읽는다. 탭이 있으면 탭, 없으면 쉼표로 나누고 머리글 줄(이름으로 시작)은 건너뛴다. */
@@ -303,12 +265,6 @@ function narrow(
   });
 }
 
-interface Target {
-  slot: PreviewSlot;
-  groupId: string | null;
-  checkNeeded: boolean;
-}
-
 function targetOf(
   line: ParsedLine,
   grade: string,
@@ -373,13 +329,6 @@ function classKeyOf(line: ParsedLine, input: PreviewInput): string | null {
 
 const isMixedToken = (cell: string) => cell.replace(/\s/g, "") === "다학년";
 
-interface LineFlags {
-  /** 다학년 학급 줄. */
-  mixed: boolean;
-  /** 학년 칸이 이상하거나 같은 학급을 가리키는 줄끼리 엇갈려 사람이 확인해야 하는 줄. */
-  check: boolean;
-}
-
 /**
  * 줄마다 다학년 여부와 확인 대상 여부를 정한다(학원만, 학교는 모두 평소와 같다).
  * 다학년: 학년 칸이 "다학년", 5칸 줄의 빈 학년 칸, 목표 학급이 이미 다학년(mixedClasses).
@@ -391,9 +340,8 @@ function flagLines(input: PreviewInput): Map<ParsedLine, LineFlags> {
   if (!isAcademy(input.orgType)) return flags;
   const existing = input.mixedClasses ?? new Set<string>();
   const graded = input.gradedClasses ?? new Set<string>();
-  type Kind = "grade" | "mixed" | "blank" | "junk";
   // junk 줄은 형식 오류로 먼저 걸러지므로 학급 묶음에 넣지 않는다.
-  const kindOf = (line: ParsedLine): Kind => {
+  const kindOf = (line: ParsedLine): LineKind => {
     const cell = decidingGradeOf(line);
     if (isGradeCell(cell)) return "grade";
     if (isMixedToken(cell)) return "mixed";
@@ -430,23 +378,13 @@ function flagLines(input: PreviewInput): Map<ParsedLine, LineFlags> {
   return flags;
 }
 
-export function evaluateRolloverPreview(input: PreviewInput): {
-  rows: PreviewRow[];
-  applyRows: ApplyRow[];
-  pendingRows: PendingRow[];
-  summary: { graduate: number; promote: number; waiting: number };
-} {
+export function evaluateRolloverPreview(input: PreviewInput): PreviewResponse {
   const midyear = input.mode === "midyear";
   const academy = isAcademy(input.orgType);
   const lineFlags = flagLines(input);
   const rows: PreviewRow[] = [];
   const pendingRows: PendingRow[] = [];
-  const pending: {
-    row: PreviewRow;
-    target: Target;
-    student: PreviewStudent;
-    mixed: boolean;
-  }[] = [];
+  const pending: PendingLine[] = [];
 
   const sameNameKey = (s: PreviewStudent) =>
     `${s.name}|${s.grade ?? ""}|${s.groupName ?? ""}|${s.className}`;

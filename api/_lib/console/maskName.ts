@@ -2,7 +2,7 @@
 // Figma 프레임 기준으로 성 다음 한 글자만 가리고 나머지는 그대로 둔다("김하늘" 은 "김*늘").
 
 import { getSiteKey } from "../site.js";
-import type { ConsoleActorKind } from "./actor.js";
+import type { ConsoleActorKind } from "./types.js";
 
 export function maskName(name: string): string {
   const chars = Array.from(name);

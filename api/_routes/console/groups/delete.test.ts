@@ -1,7 +1,8 @@
 // POST /api/console/groups/delete 계약 검증. 다른 기관의 그룹 id 는 404, 재학생이 있으면 409.
 
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { deleteGroupResponseSchema } from "../../../../shared/console/groups/delete.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 
 type Row = Record<string, unknown>;
 
@@ -18,6 +19,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
     auth: {
@@ -59,31 +61,13 @@ vi.mock("../../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
-import handler from "./delete.js";
+import { app } from "../../app.js";
 
-async function post(body: unknown) {
-  const captured = { status: 0, body: undefined as unknown };
-  const res = {
-    setHeader: () => {},
-    status(code: number) {
-      captured.status = code;
-      return res;
-    },
-    json(payload: unknown) {
-      captured.body = payload;
-      return res;
-    },
-  } as unknown as VercelResponse;
-  await handler(
-    {
-      method: "POST",
-      headers: { authorization: "Bearer token" },
-      body,
-    } as unknown as VercelRequest,
-    res,
+const post = (body: unknown) =>
+  callRoute(
+    { app, path: "/api/console/groups/delete" },
+    { method: "POST", body },
   );
-  return captured;
-}
 
 const SCHOOL_ADMIN = {
   kind: "school_admin",
@@ -111,10 +95,10 @@ beforeEach(() => {
 
 describe("POST /api/console/groups/delete", () => {
   test("soft-deletes a group of the tenant and logs it", async () => {
-    expect(await post({ groupId: "group-1" })).toEqual({
-      status: 200,
-      body: { ok: true },
-    });
+    const result = await post({ groupId: "group-1" });
+    expect(result).toMatchObject({ status: 200, body: {} });
+    expect(result.headers["cache-control"]).toBe("no-store");
+    expect(deleteGroupResponseSchema.parse(result.body)).toEqual({});
     expect(deleteCall()?.args).toEqual({
       p_group: "group-1",
       p_actor: "user-1",
@@ -135,9 +119,7 @@ describe("POST /api/console/groups/delete", () => {
     for (const groupId of ["group-x", "ghost"]) {
       expect(await post({ groupId })).toMatchObject({
         status: 404,
-        body: {
-          error: { code: "NOT_FOUND", message: "그룹을 찾을 수 없어요." },
-        },
+        body: { code: "NOT_FOUND", detail: "그룹을 찾을 수 없어요." },
       });
     }
     expect(deleteCall()).toBeUndefined();
@@ -148,7 +130,10 @@ describe("POST /api/console/groups/delete", () => {
     state.deleteResult = { data: null, error: { code: "WC086" } };
     expect(await post({ groupId: "group-1" })).toMatchObject({
       status: 409,
-      body: { error: { code: "GROUP_HAS_STUDENTS" } },
+      body: {
+        code: "GROUP_HAS_STUDENTS",
+        detail: "재학생이 있는 그룹은 삭제할 수 없어요.",
+      },
     });
     expect(state.inserts).toEqual([]);
   });
@@ -162,12 +147,13 @@ describe("POST /api/console/groups/delete", () => {
   test("a missing group id is a 400", async () => {
     expect(await post({})).toMatchObject({
       status: 400,
-      body: { error: { code: "BAD_REQUEST" } },
+      body: { code: "VALIDATION_FAILED" },
     });
   });
 
   test("a failed audit write fails the request (500)", async () => {
     state.logError = { message: "db down" };
+    vi.spyOn(console, "error").mockImplementation(() => {});
     expect((await post({ groupId: "group-1" })).status).toBe(500);
   });
 });

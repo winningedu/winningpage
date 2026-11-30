@@ -32,7 +32,8 @@ import {
   SectionPermissionDeniedError,
   startMenuCheck,
 } from "./adminPermission.js";
-import { type ConsoleActor, resolveConsoleActor } from "./console/actor.js";
+import { resolveConsoleActor } from "./console/actor.js";
+import type { ConsoleActor } from "./console/types.js";
 import { isAuthorizedCron } from "./cronAuth.js";
 import { resolveUser } from "./httpAuth.js";
 import { assertMethod } from "./httpMethod.js";

@@ -1,11 +1,12 @@
 // POST /api/console/first-password 계약 검증(W2). 임시 비밀번호 상태의 계정만 쓸 수 있다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { firstPasswordResponseSchema } from "../../../shared/console/first-password.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
-  type KitState,
 } from "../../_lib/console/consoleTestKit.js";
 import { hashTempPassword } from "../../_lib/console/teacherAccounts.js";
 
@@ -16,7 +17,7 @@ const kit = vi.hoisted(() => ({
 }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
-  getEnv: () => "env-value",
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
@@ -30,9 +31,13 @@ vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({ auth: { signInWithPassword: kit.signIn } }),
 }));
 
-import handler from "./first-password.js";
+import { app } from "../app.js";
 
-const post = (body: unknown) => callHandler(handler, body);
+const post = (body: unknown) =>
+  callRoute(
+    { app, path: "/api/console/first-password" },
+    { method: "POST", body },
+  );
 
 const SESSION = {
   access_token: "new-access",
@@ -96,7 +101,8 @@ describe("POST /api/console/first-password", () => {
     const r = await post({ password: "NewPass123" });
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ ok: true, session: SESSION });
+    expect(r.body).toEqual({ session: SESSION });
+    expect(firstPasswordResponseSchema.safeParse(r.body).success).toBe(true);
     expect(kit.state.auth.updateUserById).toHaveBeenCalledWith("profile-1", {
       password: "NewPass123",
     });
@@ -139,7 +145,7 @@ describe("POST /api/console/first-password", () => {
     const r = await post({ password: "NewPass123" });
 
     expect(r.status).toBe(502);
-    expect(r.body).toMatchObject({ error: { code: "AUTH_SYNC_FAILED" } });
+    expect(r.body).toMatchObject({ code: "AUTH_SYNC_FAILED" });
     expect(kit.signOut).not.toHaveBeenCalled();
     expect(kit.state.events).not.toContain("rpc:fn_teacher_password_set");
   });
@@ -150,7 +156,7 @@ describe("POST /api/console/first-password", () => {
     const r = await post({ password: "NewPass123" });
 
     expect(r.status).toBe(502);
-    expect(r.body).toMatchObject({ error: { code: "AUTH_SYNC_FAILED" } });
+    expect(r.body).toMatchObject({ code: "AUTH_SYNC_FAILED" });
     expect(kit.state.events).not.toContain("rpc:fn_teacher_password_set");
   });
 
@@ -165,15 +171,19 @@ describe("POST /api/console/first-password", () => {
       const r = await post({ password });
 
       expect(r.status).toBe(400);
-      expect(r.body).toMatchObject({ error: { code } });
+      expect(r.body).toMatchObject({ code });
       expect(kit.state.auth.updateUserById).not.toHaveBeenCalled();
       expect(kit.state.events).not.toContain("rpc:fn_teacher_password_set");
     },
   );
 
-  test("비밀번호가 없거나 문자열이 아니면 400 BAD_REQUEST", async () => {
-    expect((await post({})).status).toBe(400);
-    expect((await post({ password: 12345678 })).status).toBe(400);
+  test("비밀번호가 없거나 문자열이 아니면 400 VALIDATION_FAILED", async () => {
+    const missing = await post({});
+    const wrongType = await post({ password: 12345678 });
+
+    expect(missing.status).toBe(400);
+    expect(missing.body).toMatchObject({ code: "VALIDATION_FAILED" });
+    expect(wrongType.status).toBe(400);
   });
 
   test("임시 비밀번호 상태가 아닌 교사는 409 NOT_REQUIRED", async () => {
@@ -182,7 +192,7 @@ describe("POST /api/console/first-password", () => {
     const r = await post({ password: "NewPass123" });
 
     expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ error: { code: "NOT_REQUIRED" } });
+    expect(r.body).toMatchObject({ code: "NOT_REQUIRED" });
     expect(kit.state.auth.updateUserById).not.toHaveBeenCalled();
   });
 
@@ -198,7 +208,7 @@ describe("POST /api/console/first-password", () => {
     const r = await post({ password: "NewPass123" });
 
     expect(r.status).toBe(403);
-    expect(r.body).toMatchObject({ error: { code: "FORBIDDEN" } });
+    expect(r.body).toMatchObject({ code: "FORBIDDEN" });
   });
 
   test("Auth 교체가 실패하면 502 이고 DB 임시 상태는 그대로다", async () => {
@@ -224,10 +234,8 @@ describe("POST /api/console/first-password", () => {
 
     expect(r.status).toBe(400);
     expect(r.body).toMatchObject({
-      error: {
-        code: "PASSWORD_PWNED",
-        message: "유출된 적 있는 비밀번호예요. 다른 비밀번호를 입력해 주세요.",
-      },
+      code: "PASSWORD_PWNED",
+      detail: "유출된 적 있는 비밀번호예요. 다른 비밀번호를 입력해 주세요.",
     });
     expect(kit.signOut).not.toHaveBeenCalled();
     expect(kit.state.events).not.toContain("rpc:fn_teacher_password_set");

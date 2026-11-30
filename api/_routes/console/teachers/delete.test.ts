@@ -1,23 +1,27 @@
 // POST /api/console/teachers/delete 계약 검증. DB 삭제를 먼저 커밋하고 Auth 사용자 삭제는 그 뒤에 한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { deleteResponseSchema } from "../../../../shared/console/teachers/delete.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
-  type KitState,
 } from "../../../_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./delete.js";
+import { app } from "../../app.js";
 
-const post = (body: unknown) => callHandler(handler, body);
+const route = { app, path: "/api/console/teachers/delete" };
+
+const post = (body: unknown) => callRoute(route, { method: "POST", body });
 
 const ROWS = [
   { id: "t1", tenant_id: "tenant-1", profile_id: "p1", deleted_at: null },
@@ -57,7 +61,8 @@ describe("POST /api/console/teachers/delete", () => {
     const r = await post({ teacherIds: ["t1", "t2"] });
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ ok: true, deleted: 2, activeStudents: 28 });
+    expect(r.body).toEqual({ deleted: 2, activeStudents: 28 });
+    expect(deleteResponseSchema.safeParse(r.body).success).toBe(true);
     expect(args).toEqual({
       p_teacher_ids: ["t1", "t2"],
       p_actor: "profile-1",
@@ -101,10 +106,8 @@ describe("POST /api/console/teachers/delete", () => {
 
     expect(r.status).toBe(409);
     expect(r.body).toMatchObject({
-      error: {
-        code: "SELF_CHANGE",
-        message: "본인 계정은 삭제할 수 없습니다.",
-      },
+      code: "SELF_CHANGE",
+      detail: "본인 계정은 삭제할 수 없습니다.",
     });
     expect(kit.state.inserts).toHaveLength(0);
     expect(kit.state.auth.deleteUser).not.toHaveBeenCalled();
@@ -119,7 +122,7 @@ describe("POST /api/console/teachers/delete", () => {
     const r = await post({ teacherIds: ["t1"] });
 
     expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ error: { code: "LAST_SCHOOL_ADMIN" } });
+    expect(r.body).toMatchObject({ code: "LAST_SCHOOL_ADMIN" });
     expect(kit.state.auth.deleteUser).not.toHaveBeenCalled();
     expect(kit.state.inserts).toHaveLength(0);
   });
@@ -133,7 +136,7 @@ describe("POST /api/console/teachers/delete", () => {
     const r = await post({ teacherIds: ["t1"] });
 
     expect(r.status).toBe(502);
-    expect(r.body).toMatchObject({ error: { code: "AUTH_SYNC_FAILED" } });
+    expect(r.body).toMatchObject({ code: "AUTH_SYNC_FAILED" });
     expect(kit.state.inserts).toHaveLength(1);
   });
 
@@ -150,8 +153,11 @@ describe("POST /api/console/teachers/delete", () => {
     ["빈 배열", { teacherIds: [] }],
     ["배열이 아님", { teacherIds: "t1" }],
     ["문자열이 아닌 id", { teacherIds: [1] }],
-  ])("%s 이면 400", async (_label, body) => {
-    expect((await post(body)).status).toBe(400);
+  ])("%s 이면 400 VALIDATION_FAILED", async (_label, body) => {
+    const r = await post(body);
+
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
     expect(kit.state.events).not.toContain("rpc:fn_teacher_soft_delete");
   });
 

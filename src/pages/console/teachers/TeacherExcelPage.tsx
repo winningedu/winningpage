@@ -2,16 +2,19 @@
 // 흐름: 양식 내려받기, 올리기 또는 붙여넣기, 행 판정 미리보기, 적용(덮어쓰기 또는 건너뛰기), 결과와 안내 파일(교 #121~#125).
 // 휴대폰(768 미만)은 PC 전용 안내만 보인다(결정 8). 미리보기는 서버가 판정만 하고 쓰지 않으며, 적용 때 서버가 다시 판정한다.
 
+import { useMutation } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import { consoleRequest, errorMessage } from "../api";
-import FormatErrorDialog, {
-  dropSubject,
-  type FormatErrorItem,
-} from "../FormatErrorDialog";
+import {
+  type ImportPreviewRequest,
+  importPreviewResponseSchema,
+} from "../../../../shared/console/teachers/import-preview.js";
+import FormatErrorDialog, { dropSubject } from "../FormatErrorDialog";
 import PageHeader from "../PageHeader";
+import type { FormatErrorItem } from "../types";
 import ExcelPreview from "./ExcelPreview";
 import ExcelUpload from "./ExcelUpload";
 import {
@@ -25,11 +28,19 @@ import {
   type Verdict,
 } from "./excelImport";
 import IssuedPanel from "./IssuedPanel";
-import {
-  EMPTY_TEACHER_MESSAGE,
-  parseTeacherLines,
-  type TeacherFileRow,
-} from "./teacherFile";
+import { failureMessage } from "./roster";
+import { EMPTY_TEACHER_MESSAGE, parseTeacherLines } from "./teacherFile";
+import type { TeacherFileRow } from "./types";
+
+type Phase =
+  | { step: "input" }
+  | {
+      step: "preview";
+      rows: TeacherFileRow[];
+      verdicts: Verdict[];
+      reasons: Reason[][];
+    }
+  | { step: "done"; totals: ApplyTotals; errors: number };
 
 const PC_ONLY = "선생님 엑셀 일괄업로드는 PC나 태블릿에서 할 수 있어요";
 const PREVIEW_FAILED = "미리보기를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요";
@@ -74,22 +85,11 @@ function formatErrorItems(
   );
 }
 
-type Phase =
-  | { step: "input" }
-  | {
-      step: "preview";
-      rows: TeacherFileRow[];
-      verdicts: Verdict[];
-      reasons: Reason[][];
-    }
-  | { step: "done"; totals: ApplyTotals; errors: number };
-
 export default function TeacherExcelPage() {
   const mobile = useIsMobile();
   const [phase, setPhase] = useState<Phase>({ step: "input" });
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<ApplyMode>("skip");
   const [applyError, setApplyError] = useState<string | null>(null);
   const [errorItems, setErrorItems] = useState<FormatErrorItem[]>([]);
@@ -106,66 +106,70 @@ export default function TeacherExcelPage() {
     totals.current = EMPTY_TOTALS;
   };
 
-  const upload = async () => {
+  const preview = useMutation({
+    mutationFn: (rows: TeacherFileRow[]) =>
+      api
+        .post("console/teachers/import-preview", {
+          json: { rows } satisfies ImportPreviewRequest,
+        })
+        .json(importPreviewResponseSchema),
+    onMutate: () => setError(null),
+    onSuccess: ({ rows: judged }, rows) => {
+      requestId.current = crypto.randomUUID();
+      totals.current = EMPTY_TOTALS;
+      setApplyError(null);
+      const reasons = judged.map((v) => v.reasons ?? []);
+      setPhase({
+        step: "preview",
+        rows,
+        verdicts: judged.map((v) => v.verdict),
+        reasons,
+      });
+      setErrorItems(formatErrorItems(rows, reasons));
+    },
+    onError: (e) => setError(failureMessage(e, PREVIEW_FAILED)),
+  });
+
+  const applying = useMutation({
+    mutationFn: (sendable: TeacherFileRow[]) =>
+      applyRows(sendable, mode, requestId.current, totals.current),
+    onMutate: () => setApplyError(null),
+    onSuccess: (result) => {
+      totals.current = result.totals;
+      if (result.error) {
+        setApplyError(result.error);
+        return;
+      }
+      setPhase((current) =>
+        current.step === "preview"
+          ? {
+              step: "done",
+              totals: result.totals,
+              errors: current.verdicts.filter(isErrorVerdict).length,
+            }
+          : current,
+      );
+    },
+  });
+  const busy = preview.isPending || applying.isPending;
+
+  const upload = () => {
     const rows = parseTeacherLines(text);
     if (rows.length === 0) {
       setError(EMPTY_TEACHER_MESSAGE);
       return;
     }
-    setBusy(true);
-    setError(null);
-    const res = await consoleRequest("/api/console/teachers/import-preview", {
-      method: "POST",
-      body: { rows },
-    });
-    setBusy(false);
-    const verdicts = (
-      res.body as {
-        rows?: { index: number; verdict: Verdict; reasons?: Reason[] }[];
-      } | null
-    )?.rows;
-    if (res.status !== 200 || !verdicts) {
-      setError(errorMessage(res.body) ?? PREVIEW_FAILED);
-      return;
-    }
-    requestId.current = crypto.randomUUID();
-    totals.current = EMPTY_TOTALS;
-    setApplyError(null);
-    const reasons = verdicts.map((v) => v.reasons ?? []);
-    setPhase({
-      step: "preview",
-      rows,
-      verdicts: verdicts.map((v) => v.verdict),
-      reasons,
-    });
-    setErrorItems(formatErrorItems(rows, reasons));
+    preview.mutate(rows);
   };
 
-  const apply = async () => {
+  const apply = () => {
     if (phase.step !== "preview") return;
-    setBusy(true);
-    setApplyError(null);
     // 오류 행은 서버도 건너뛰지만, 청크가 갈라져 학급 중복 판정이 어긋나지 않도록 보내지 않는다.
-    const sendable = phase.rows.filter(
-      (_, i) => !isErrorVerdict(phase.verdicts[i] as Verdict),
+    applying.mutate(
+      phase.rows.filter(
+        (_, i) => !isErrorVerdict(phase.verdicts[i] as Verdict),
+      ),
     );
-    const result = await applyRows(
-      sendable,
-      mode,
-      requestId.current,
-      totals.current,
-    );
-    totals.current = result.totals;
-    setBusy(false);
-    if (result.error) {
-      setApplyError(result.error);
-      return;
-    }
-    setPhase({
-      step: "done",
-      totals: result.totals,
-      errors: phase.verdicts.filter(isErrorVerdict).length,
-    });
   };
 
   return (
@@ -188,7 +192,7 @@ export default function TeacherExcelPage() {
               error={error}
               busy={busy}
               onText={setText}
-              onUpload={() => void upload()}
+              onUpload={upload}
             />
           )}
           {phase.step === "preview" && (
@@ -200,7 +204,7 @@ export default function TeacherExcelPage() {
               busy={busy}
               error={applyError}
               onMode={setMode}
-              onApply={() => void apply()}
+              onApply={apply}
               onCancel={reset}
             />
           )}

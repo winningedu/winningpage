@@ -5,6 +5,11 @@
 // 여는 일은 접근 로그에 남기고(결정 66) 남기지 못하면 500 이다.
 // 이름은 담임만 실명이고 그 밖에는 서버에서 가린다. 자료가 없는 지표는 판정에서 빠진다(결정 4).
 
+import type { z } from "zod";
+import {
+  coachingQuerySchema,
+  type coachingResponseSchema,
+} from "../../../shared/console/coaching.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
 import { summaryLine, urgencyOfAreas } from "../../_lib/console/coaching.js";
 import { buildCoaching } from "../../_lib/console/coachingBuild.js";
@@ -14,58 +19,51 @@ import {
   loadProfileNames,
 } from "../../_lib/console/directory.js";
 import { displayNameFor } from "../../_lib/console/maskName.js";
-import {
-  loadServiceUsage,
-  SERVICE_KEYS,
-} from "../../_lib/console/serviceUsage.js";
-import { loadScopedEnrollment } from "../../_lib/console/studentScope.js";
-import { defineHandler, requireTimeZone } from "../../_lib/handler.js";
-import { sendError } from "../../_lib/httpResponse.js";
+import { loadServiceUsage } from "../../_lib/console/serviceUsage.js";
+import { requireScopedEnrollment } from "../../_lib/console/studentScope.js";
+import type { ServiceKey } from "../../_lib/console/types.js";
+import { consoleAuth } from "../../_lib/hono/console.js";
+import { consoleFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { validate } from "../../_lib/hono/validate.js";
+import { TimeZoneRequiredError } from "../../_lib/timeZone.js";
 
-export const config = { runtime: "nodejs" };
-
-export default defineHandler({
-  methods: ["GET"],
-  auth: "console",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
+const guard = consoleAuth({
   unhandledMessage: "개인종합코칭을 불러오지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/coaching]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const admin = ctx.supabaseAdmin;
-    const viewerZone = requireTimeZone(ctx);
+});
 
-    const raw = Array.isArray(req.query.studentId)
-      ? req.query.studentId[0]
-      : req.query.studentId;
-    if (!raw) {
-      sendError(res, "coded", 400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
-    const studentId = raw;
+/** 강점과 약점은 점수가 있는 축에서만 고른다. 축 객체는 그대로 내려간다. */
+function scoredAxis<T extends { score: number | null }>(
+  axis: T | null,
+): (T & { score: number }) | null {
+  return axis !== null && axis.score !== null
+    ? { ...axis, score: axis.score }
+    : null;
+}
 
-    const enrollment = await loadScopedEnrollment(admin, res, actor, studentId);
-    if (!enrollment) return;
+export const coaching = consoleFactory
+  .createApp()
+  .get("/", guard, validate("query", coachingQuerySchema), async (c) => {
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
+    const viewerZone = c.var.timeZone;
+    if (!viewerZone) throw new TimeZoneRequiredError();
 
-    const [classes, names, usage] = await Promise.all([
+    const { studentId } = c.req.valid("query");
+    const enrollment = await requireScopedEnrollment(admin, actor, studentId);
+
+    const [classes, names, usage, homeroomName] = await Promise.all([
       loadClassIndex(admin, actor.tenantId),
       loadProfileNames(admin, [studentId]),
       loadServiceUsage(admin, [studentId]),
+      loadHomeroomName(admin, actor.tenantId, enrollment.class_id),
     ]);
     const used = usage.get(studentId) ?? [];
     const cls = enrollment.class_id
       ? classes.get(enrollment.class_id)
       : undefined;
-
-    const homeroomName = await loadHomeroomName(
-      admin,
-      actor.tenantId,
-      enrollment.class_id,
-    );
 
     const built = await buildCoaching(
       admin,
@@ -86,13 +84,15 @@ export default defineHandler({
       week,
     } = built;
     const { serviceCards, ...rest } = text;
+    const serviceState = (key: ServiceKey) =>
+      used.includes(key) ? "using" : "not_joined";
 
     await writeConsoleAuditLog(
-      { ...ctx, console: actor },
+      { ...c.var, console: actor },
       { action: "view", resourceKey: "coaching", targetId: studentId },
     );
 
-    res.status(200).json({
+    return c.json({
       text: rest,
       serviceCards,
       student: {
@@ -104,12 +104,14 @@ export default defineHandler({
         number: enrollment.number,
         homeroomName,
         servicesUsed: used.length,
-        services: Object.fromEntries(
-          SERVICE_KEYS.map((k) => [
-            k,
-            used.includes(k) ? "using" : "not_joined",
-          ]),
-        ),
+        services: {
+          diagnosis: serviceState("diagnosis"),
+          goal: serviceState("goal"),
+          growth: serviceState("growth"),
+          performance: serviceState("performance"),
+          selfeval: serviceState("selfeval"),
+          inquiry: serviceState("inquiry"),
+        },
         targets,
         lastSeenAt,
       },
@@ -120,12 +122,12 @@ export default defineHandler({
       summary: summaryLine(axesResult),
       axes: axesResult.axes,
       highlights: {
-        strongest: axesResult.strongest,
-        weakest: axesResult.weakest,
+        strongest: scoredAxis(axesResult.strongest),
+        weakest: scoredAxis(axesResult.weakest),
       },
       competencies,
       goalWeek: week ?? null,
       diagnosisUrgency: diagnosisAreas ? urgencyOfAreas(diagnosisAreas) : null,
-    });
-  },
-});
+    } satisfies z.output<typeof coachingResponseSchema>);
+  })
+  .all("/", methodNotAllowed("GET"));

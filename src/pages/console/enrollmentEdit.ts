@@ -1,8 +1,9 @@
 // W6b, W12 가 함께 쓰는 학적 저장 도우미. 번호 입력 해석과 번호 중복 문구.
 
-import { errorMessage } from "./api";
-import type { GradeLabeler } from "./classLabel";
+import type { ApiError } from "@/lib/http/client";
+import { numberTakenSchema } from "../../../shared/console/contract.js";
 import { SAVE_FAILED_MESSAGE } from "./passwordRule";
+import type { GradeLabeler } from "./types";
 
 export const CONFLICT_MESSAGE = "다른 분이 먼저 바꿨어요. 새로 고침해 주세요";
 export const NUMBER_INVALID_MESSAGE = "번호는 1부터 99까지 숫자로 적어 주세요";
@@ -16,20 +17,17 @@ export function parseNumber(input: string): number | null | undefined {
   return value >= 1 ? value : undefined;
 }
 
-/** 서버가 번호를 쓰는 학생(occupant)을 실어 보낸다. 가린 이름 여부는 서버가 정한다(결정 30). */
+/**
+ * 서버가 번호를 쓰는 학생(occupant)을 실어 보낸다. 가린 이름 여부는 서버가 정한다(결정 30).
+ * occupant 가 없으면 서버 문구를, 서버 응답(problem)이 없으면 저장 실패 문구를 쓴다.
+ */
 export function numberTakenMessage(
-  body: unknown,
+  error: ApiError,
   gradeLabel: GradeLabeler,
 ): string {
-  const { occupant } = body as {
-    occupant?: {
-      grade: string | null;
-      className: string;
-      number: number;
-      displayName: string | null;
-    };
-  };
-  if (!occupant) return errorMessage(body) ?? SAVE_FAILED_MESSAGE;
+  const taken = numberTakenSchema.safeParse(error.problem);
+  if (!taken.success) return error.problem ? error.detail : SAVE_FAILED_MESSAGE;
+  const { occupant } = taken.data;
   const place = `${gradeLabel(occupant.grade)} ${occupant.className}반 ${occupant.number}번`;
   const holder = occupant.displayName ? `, ${occupant.displayName}` : "";
   return `이미 사용 중인 번호예요(${place}${holder}). 다른 번호를 골라 주세요`;

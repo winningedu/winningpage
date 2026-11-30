@@ -3,11 +3,11 @@
 // 대행 시작, 종료(본사 관리자 auth:"user")뿐이어야 한다. 새 쓰기 라우트는 따로 손대지 않아도 막힌다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
-  type KitState,
 } from "../../_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
@@ -18,13 +18,21 @@ vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { routes } from "../manifest.js";
-import { routes as routes60 } from "../manifest-60.js";
+import { app } from "../app.js";
 
-const CONSOLE_ROUTES = Object.entries({ ...routes, ...routes60 })
-  .filter(([path]) => path.startsWith("console/"))
-  .sort(([a], [b]) => a.localeCompare(b));
+// Hono 콘솔 앱의 경로 전부(경로 키는 "console/..." 로 맞춘다).
+const CONSOLE_PATHS = [
+  ...new Set(
+    app.routes
+      .map((route) => route.path)
+      .filter((path) => path.startsWith("/api/console/"))
+      .map((path) => path.slice("/api/".length)),
+  ),
+].sort((a, b) => a.localeCompare(b));
 const WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
+
+const callWrite = (path: string, method: string, body: unknown) =>
+  callRoute({ app, path: `/api/${path}` }, { method, body });
 
 beforeEach(() => {
   vi.stubEnv("SITE", "schoolmentor");
@@ -50,12 +58,9 @@ afterEach(() => {
 describe("읽기 전용 대행의 쓰기 메서드", () => {
   test("허용 4개와 대행 시작, 종료만 라우트 본문까지 가고 나머지는 403 READ_ONLY_PROXY 다", async () => {
     const passed: string[] = [];
-    for (const [path, load] of CONSOLE_ROUTES) {
-      const handler = (await load()).default as Parameters<
-        typeof callHandler
-      >[0];
+    for (const path of CONSOLE_PATHS) {
       for (const method of WRITE_METHODS) {
-        const r = await callHandler(handler, {}, method);
+        const r = await callWrite(path, method, {});
         if (r.status === 405) continue;
         // coded 는 error.code, problem+json 은 최상위 code 에 싣는다.
         const body = r.body as
@@ -78,9 +83,10 @@ describe("읽기 전용 대행의 쓰기 메서드", () => {
   });
 
   test("막힌 쓰기는 데이터를 하나도 쓰지 않는다", async () => {
-    const students = (await import("./students/flag.js")).default;
-
-    const r = await callHandler(students, { studentId: "s1", flag: true });
+    const r = await callWrite("console/students/flag", "POST", {
+      studentId: "s1",
+      flag: true,
+    });
 
     expect(r.status).toBe(403);
     expect(kit.state.inserts).toEqual([]);

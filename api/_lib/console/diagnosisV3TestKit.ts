@@ -18,6 +18,15 @@ import {
   SCHEMA_VERSION,
 } from "../../../src/lib/diagnosis-v3/types.js";
 
+export interface V3Options {
+  track?: TrackCode;
+  page1?: Partial<Record<P1Code, number>>;
+  page2?: Partial<Record<string, number>>;
+  level?: "L1" | "L2" | "L3" | "L4";
+  total1?: number;
+  total2?: number;
+}
+
 // 06_임계값 r20-r23: state thresholds 70, 60, 45 (kept in sync by diagnosisStatus.test.ts).
 const stateOf = (score: number): AreaState =>
   score >= 70 ? "TOP" : score >= 60 ? "MID" : score >= 45 ? "LOW" : "WEAK";
@@ -33,15 +42,6 @@ const areaScore = (score: number): AreaScore => ({
 
 const byScoreAsc = <C extends string>(scores: Record<C, number>): C[] =>
   (Object.keys(scores) as C[]).sort((a, b) => scores[a] - scores[b]);
-
-export interface V3Options {
-  track?: TrackCode;
-  page1?: Partial<Record<P1Code, number>>;
-  page2?: Partial<Record<string, number>>;
-  level?: "L1" | "L2" | "L3" | "L4";
-  total1?: number;
-  total2?: number;
-}
 
 const P1_BASE: Record<P1Code, number> = {
   P1_GOAL: 64,

@@ -1,11 +1,3 @@
-// 엑셀 첫 시트를 브라우저에서 읽어 칸 줄로 돌려준다(명단 W11, 교사 W15 가 함께 쓴다). 서버 주소 없이 읽는다.
-// 머리글 줄(첫 칸이 header)과 빈 줄은 버리고, 칸은 앞뒤 공백을 자르고 width 칸까지만 남긴다.
-
-const MAX_FILE_BYTES = 2 * 1024 * 1024;
-// 빈 줄은 한도에 세지 않으므로 읽는 줄은 따로 막는다(압축을 푼 뒤 부풀어 오르는 파일 대비).
-const MAX_SCAN_ROWS = 10000;
-const ACCEPTED_FILE = /\.(xlsx|xls|csv)$/i;
-
 export interface SheetOptions {
   /** 남길 칸 수. */
   width: number;
@@ -16,6 +8,14 @@ export interface SheetOptions {
   /** unreadable 은 읽을 수 없거나 읽을 줄이 없을 때, tooLarge 는 파일과 읽는 줄이 너무 클 때, tooMany 는 maxRows 를 넘을 때. */
   messages: { unreadable: string; tooLarge: string; tooMany: string };
 }
+
+// 엑셀 첫 시트를 브라우저에서 읽어 칸 줄로 돌려준다(명단 W11, 교사 W15 가 함께 쓴다). 서버 주소 없이 읽는다.
+// 머리글 줄(첫 칸이 header)과 빈 줄은 버리고, 칸은 앞뒤 공백을 자르고 width 칸까지만 남긴다.
+
+const MAX_FILE_BYTES = 2 * 1024 * 1024;
+// 빈 줄은 한도에 세지 않으므로 읽는 줄은 따로 막는다(압축을 푼 뒤 부풀어 오르는 파일 대비).
+const MAX_SCAN_ROWS = 10000;
+const ACCEPTED_FILE = /\.(xlsx|xls|csv)$/i;
 
 export async function readSheetLines(
   file: File,

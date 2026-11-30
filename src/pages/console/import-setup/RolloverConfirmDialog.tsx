@@ -2,20 +2,15 @@
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import type { PreviewResponse } from "../../../../shared/console/school-year/rollover/preview.js";
 import Notice from "../Notice";
-
-export interface RolloverSummary {
-  graduate: number;
-  promote: number;
-  waiting: number;
-}
 
 interface RolloverConfirmDialogProps {
   open: boolean;
   /** midyear 는 학년을 두고 그룹, 반, 번호만 바꾼다. changeCount 는 그때 명단에서 찾은 학생 수(바뀌지 않는 학생도 든다). */
   mode: "rollover" | "midyear";
   changeCount: number;
-  summary: RolloverSummary;
+  summary: PreviewResponse["summary"];
   applying: boolean;
   onCancel: () => void;
   onConfirm: () => void;

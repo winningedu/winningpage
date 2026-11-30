@@ -1,24 +1,28 @@
 // POST /api/console/teachers/import-preview 계약 검증(W15 미리보기). 행 판정만 하고 아무것도 쓰지 않는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { importPreviewResponseSchema } from "../../../../shared/console/teachers/import-preview.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
-  type KitState,
   schoolAdminActor,
 } from "../../../_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./import-preview.js";
+import { app } from "../../app.js";
 
-const post = (body: unknown) => callHandler(handler, body);
+const route = { app, path: "/api/console/teachers/import-preview" };
+
+const post = (body: unknown) => callRoute(route, { method: "POST", body });
 
 const row = (over: Record<string, string> = {}) => ({
   name: "김교사",
@@ -139,10 +143,10 @@ describe("POST /api/console/teachers/import-preview", () => {
       });
 
       expect(
-        (same.body as { rows: { verdict: string }[] }).rows[0]?.verdict,
+        importPreviewResponseSchema.parse(same.body).rows[0]?.verdict,
       ).toBe("same");
       expect(
-        (other.body as { rows: { verdict: string }[] }).rows[0]?.verdict,
+        importPreviewResponseSchema.parse(other.body).rows[0]?.verdict,
       ).toBe("changed");
     });
 
@@ -162,7 +166,7 @@ describe("POST /api/console/teachers/import-preview", () => {
       });
 
       expect(
-        (r.body as { rows: { verdict: string }[] }).rows.map((x) => x.verdict),
+        importPreviewResponseSchema.parse(r.body).rows.map((x) => x.verdict),
       ).toEqual(["new", "class_duplicate"]);
     });
 
@@ -177,7 +181,7 @@ describe("POST /api/console/teachers/import-preview", () => {
 
       const r = await post({ rows: [row({ className: "B" })] });
 
-      expect((r.body as { rows: { verdict: string }[] }).rows[0]?.verdict).toBe(
+      expect(importPreviewResponseSchema.parse(r.body).rows[0]?.verdict).toBe(
         "same",
       );
     });
@@ -186,7 +190,7 @@ describe("POST /api/console/teachers/import-preview", () => {
   describe("형식 오류(결정 118): 학년은 중1~고3, 반은 글자나 숫자, 어긋난 칸을 reasons 로 알린다", () => {
     const verdictOf = async (over: Record<string, string>) => {
       const r = await post({ rows: [row(over)] });
-      return (r.body as { rows: Record<string, unknown>[] }).rows[0];
+      return importPreviewResponseSchema.parse(r.body).rows[0];
     };
 
     test.each([["반"], ["0"], ["00반"], [" 0 반"], [""]])(
@@ -289,18 +293,18 @@ describe("POST /api/console/teachers/import-preview", () => {
         })),
       );
       expect(
-        (good.body as { rows: { verdict: string }[] }).rows.map(
-          (x) => x.verdict,
-        ),
+        importPreviewResponseSchema.parse(good.body).rows.map((x) => x.verdict),
       ).toEqual(["new", "new", "new", "new"]);
     });
   });
 
   test("행이 없거나 200개를 넘으면 400 이다", async () => {
-    expect((await post({ rows: [] })).status).toBe(400);
-    expect(
-      (await post({ rows: Array.from({ length: 201 }, () => row()) })).status,
-    ).toBe(400);
+    for (const rows of [[], Array.from({ length: 201 }, () => row())]) {
+      const r = await post({ rows });
+
+      expect(r.status).toBe(400);
+      expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
+    }
   });
 
   test("담임은 403 이다", async () => {

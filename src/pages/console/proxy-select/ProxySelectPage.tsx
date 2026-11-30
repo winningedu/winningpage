@@ -2,33 +2,35 @@
 // 사이드바 없이 사이트 헤더만 있는 카드 한 장이다. 시작하면 me 를 다시 읽어 대시보드(대행 띠)로 간다.
 // 본사 대시보드의 기관 행은 ?tenant=<id>&reason=read_only 로 들어와 미리 골라 두고, 시작은 사용자가 누른다(Q4).
 
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
+import { api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import { consoleRequest } from "../api";
+import {
+  type ProxyStartRequest,
+  proxyStartResponseSchema,
+} from "../../../../shared/console/proxy/start.js";
 import EmptyMessage from "../EmptyMessage";
 import Notice from "../Notice";
 import TextField from "../TextField";
 import { useToast } from "../Toast";
+import type { Reason } from "../types";
 import { CONSOLE_ME_KEY } from "../useConsoleMe";
-import ProxyReasonField, { REASONS, type Reason } from "./ProxyReasonField";
+import ProxyReasonField, { REASONS } from "./ProxyReasonField";
 import { useProxyTenants } from "./useProxyTenants";
 
-const START_FAILED = "대행을 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요";
-
-function TenantRow({
-  name,
-  code,
-  checked,
-  onSelect,
-}: {
+interface TenantRowProps {
   name: string;
   code: string;
   checked: boolean;
   onSelect: () => void;
-}) {
+}
+
+const START_FAILED = "대행을 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요";
+
+function TenantRow({ name, code, checked, onSelect }: TenantRowProps) {
   const nameId = useId();
   const codeId = useId();
   return (
@@ -75,7 +77,6 @@ export default function ProxySelectPage() {
   const [reason, setReason] = useState<Reason | null>(
     REASONS.find((r) => r.value === searchParams.get("reason"))?.value ?? null,
   );
-  const [starting, setStarting] = useState(false);
 
   // 방금 끝낸 대행 세션이 me 에 남아 있지 않게 다시 읽는다.
   useEffect(() => {
@@ -92,21 +93,21 @@ export default function ProxySelectPage() {
   // 주소로 받은 기관이 목록에 없으면 고르지 않은 것으로 본다.
   const tenantChosen = (tenants.data ?? []).some((t) => t.id === tenantId);
 
-  const start = async () => {
-    if (!tenantChosen || !tenantId || !reason) return;
-    setStarting(true);
-    try {
-      const res = await consoleRequest("/api/console/proxy/start", {
-        method: "POST",
-        body: { tenantId, reason },
-      });
-      if (res.status !== 200) throw new Error(`proxy start ${res.status}`);
+  const startProxy = useMutation({
+    mutationFn: (body: ProxyStartRequest) =>
+      api
+        .post("console/proxy/start", { json: body })
+        .json(proxyStartResponseSchema),
+    onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: CONSOLE_ME_KEY });
       navigate("/teacher", { replace: true });
-    } catch {
-      toast.show({ tone: "Error", message: START_FAILED });
-      setStarting(false);
-    }
+    },
+    onError: () => toast.show({ tone: "Error", message: START_FAILED }),
+  });
+
+  const start = () => {
+    if (!tenantChosen || !tenantId || !reason) return;
+    startProxy.mutate({ tenantId, reason });
   };
 
   return (
@@ -114,7 +115,7 @@ export default function ProxySelectPage() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          void start();
+          start();
         }}
         className="flex w-full max-w-[40rem] flex-col gap-6 rounded-2xl border border-border bg-card p-6 md:p-8"
       >
@@ -174,7 +175,7 @@ export default function ProxySelectPage() {
 
         <Button
           type="submit"
-          disabled={!tenantChosen || !reason || starting}
+          disabled={!tenantChosen || !reason || startProxy.isPending}
           className="h-11 rounded-lg text-app-body font-semibold"
         >
           대행 시작

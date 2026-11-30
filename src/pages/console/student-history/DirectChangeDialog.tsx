@@ -1,12 +1,24 @@
 // W13b 학생 정보 직접 변경 창(관리자). 학년, 그룹, 반, 번호를 고치고 이력 사유를 남긴다.
 // 그룹은 반 선택지를 거르는 용도이고 서버에는 반(classId)만 보낸다. 바뀐 것이 없으면 저장을 막는다.
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { consoleRequest, errorCode, errorMessage } from "../api";
-import type { GradeLabeler } from "../classLabel";
+import { ApiError, api } from "@/lib/http/client";
+import { schoolYearResponseSchema } from "../../../../shared/console/school-year.js";
+import {
+  enrollmentRequestSchema,
+  enrollmentResponseSchema,
+} from "../../../../shared/console/students/enrollment.js";
+import type { StudentItem } from "../../../../shared/console/students/history.js";
+import {
+  CONFLICT_MESSAGE,
+  NUMBER_INVALID_MESSAGE,
+  numberTakenMessage,
+  parseNumber,
+} from "../enrollmentEdit";
 import FilterSelect from "../FilterSelect";
 import Notice from "../Notice";
 import { SAVE_FAILED_MESSAGE } from "../passwordRule";
@@ -14,7 +26,22 @@ import TextField from "../TextField";
 import { useToast } from "../Toast";
 import { studentGradesOf, useClasses } from "../useClasses";
 import { useGradeLabel } from "../useConsoleMe";
-import type { StudentItem } from "./StudentListTab";
+
+interface DirectChangeDialogProps {
+  student: StudentItem;
+  onSaved: () => void;
+  /** 다른 분이 먼저 바꿨을 때. 목록을 다시 불러와 student 의 version 이 새로 오게 한다. */
+  onConflict: () => void;
+  onClose: () => void;
+}
+
+interface DirectChangeDialogProps {
+  student: StudentItem;
+  onSaved: () => void;
+  /** 다른 분이 먼저 바꿨을 때. 목록을 다시 불러와 student 의 version 이 새로 오게 한다. */
+  onConflict: () => void;
+  onClose: () => void;
+}
 
 const REASONS = [
   ["auto", "자동"],
@@ -25,41 +52,7 @@ const REASONS = [
   ["correction", "정정"],
 ] as const;
 
-const CONFLICT_MESSAGE = "다른 분이 먼저 바꿨어요. 새로 고침해 주세요";
-const NUMBER_INVALID_MESSAGE = "번호는 1부터 99까지 숫자로 적어 주세요";
 const NONE = { value: "", label: "선택" };
-
-interface DirectChangeDialogProps {
-  student: StudentItem;
-  onSaved: () => void;
-  /** 다른 분이 먼저 바꿨을 때. 목록을 다시 불러와 student 의 version 이 새로 오게 한다. */
-  onConflict: () => void;
-  onClose: () => void;
-}
-
-// 비우면 번호를 지우는 것(null)이고, 적었으면 1부터 99까지 정수(끝의 "번"은 뗀다)만 받는다. 그 밖은 undefined.
-function parseNumber(input: string): number | null | undefined {
-  const text = input.trim().replace(/번$/, "").trim();
-  if (text === "") return null;
-  if (!/^\d{1,2}$/.test(text)) return undefined;
-  const value = Number(text);
-  return value >= 1 ? value : undefined;
-}
-
-function numberTakenMessage(body: unknown, gradeLabel: GradeLabeler): string {
-  const { occupant } = body as {
-    occupant?: {
-      grade: string | null;
-      className: string;
-      number: number;
-      displayName: string | null;
-    };
-  };
-  if (!occupant) return errorMessage(body) ?? SAVE_FAILED_MESSAGE;
-  const place = `${gradeLabel(occupant.grade)} ${occupant.className}반 ${occupant.number}번`;
-  const holder = occupant.displayName ? `, ${occupant.displayName}` : "";
-  return `이미 사용 중인 번호예요(${place}${holder}). 다른 번호를 골라 주세요`;
-}
 
 export default function DirectChangeDialog({
   student,
@@ -83,16 +76,22 @@ export default function DirectChangeDialog({
   const [number, setNumber] = useState(initial.number);
   const [pickedYear, setPickedYear] = useState<number | null>(null);
   const [reason, setReason] = useState("");
-  const [saving, setSaving] = useState(false);
+  const saveEnrollment = useMutation({
+    mutationFn: (body: z.input<typeof enrollmentRequestSchema>) =>
+      api
+        .patch("console/students/enrollment", { json: body })
+        .json(enrollmentResponseSchema),
+  });
   const [numberError, setNumberError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const schoolYear = useQuery({
-    queryKey: ["console", "school-year"],
-    queryFn: async () => {
-      const res = await consoleRequest("/api/console/school-year");
-      if (res.status !== 200) throw new Error(`school-year ${res.status}`);
-      return (res.body as { schoolYear: number }).schoolYear;
+    queryKey: ["console", "school-year", "current"],
+    queryFn: async ({ signal }) => {
+      const body = await api
+        .get("console/school-year", { signal })
+        .json(schoolYearResponseSchema.pick({ schoolYear: true }));
+      return body.schoolYear;
     },
     retry: false,
   });
@@ -146,41 +145,36 @@ export default function DirectChangeDialog({
       setNumberError(NUMBER_INVALID_MESSAGE);
       return;
     }
-    setSaving(true);
     setNumberError(null);
     setNotice(null);
     try {
-      const res = await consoleRequest("/api/console/students/enrollment", {
-        method: "PATCH",
-        body: {
-          studentId: student.studentId,
-          expectedVersion: enrollment.version,
-          grade: grade || null,
-          classId: classId || null,
-          number: parsedNumber,
-          reason: reason || null,
-          applyYear,
-        },
+      await saveEnrollment.mutateAsync({
+        studentId: student.studentId,
+        expectedVersion: enrollment.version,
+        grade: enrollmentRequestSchema.shape.grade.parse(grade || null),
+        classId: classId || null,
+        number: parsedNumber,
+        reason: enrollmentRequestSchema.shape.reason.parse(reason || null),
+        applyYear,
       });
-      const code = errorCode(res.body);
-      if (res.status === 200) {
-        toast.show({
-          tone: "Success",
-          message: `${student.name} 학생 정보를 바꿨어요`,
-        });
-        onSaved();
-        return;
-      }
-      if (code === "NUMBER_TAKEN")
-        setNumberError(numberTakenMessage(res.body, gradeLabel));
-      else if (code === "VERSION_CONFLICT") {
+      toast.show({
+        tone: "Success",
+        message: `${student.name} 학생 정보를 바꿨어요`,
+      });
+      onSaved();
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "NUMBER_TAKEN")
+        setNumberError(numberTakenMessage(error, gradeLabel));
+      else if (error instanceof ApiError && error.code === "VERSION_CONFLICT") {
         setNotice(CONFLICT_MESSAGE);
         onConflict();
-      } else setNotice(errorMessage(res.body) ?? SAVE_FAILED_MESSAGE);
-    } catch {
-      setNotice(SAVE_FAILED_MESSAGE);
+      } else
+        setNotice(
+          error instanceof ApiError
+            ? (error.problem?.detail ?? SAVE_FAILED_MESSAGE)
+            : SAVE_FAILED_MESSAGE,
+        );
     }
-    setSaving(false);
   };
 
   const current = [
@@ -296,7 +290,9 @@ export default function DirectChangeDialog({
           </Button>
           <Button
             type="button"
-            disabled={!ready || !changed || classId === "" || saving}
+            disabled={
+              !ready || !changed || classId === "" || saveEnrollment.isPending
+            }
             onClick={() => void save()}
             className="h-10 rounded-lg px-5 text-app-label font-semibold disabled:opacity-40"
           >

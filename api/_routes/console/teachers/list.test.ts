@@ -2,11 +2,12 @@
 // 담당 학급마다 한 줄, 담임 없는 학급은 teacher null, 학교 관리자만 읽는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { listResponseSchema } from "../../../../shared/console/teachers/list.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
-  type KitState,
   matchRows,
   schoolAdminActor,
 } from "../../../_lib/console/consoleTestKit.js";
@@ -14,14 +15,17 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./list.js";
+import { app } from "../../app.js";
+
+const route = { app, path: "/api/console/teachers/list" };
 
 const get = (query: Record<string, string> = {}) =>
-  callHandler(handler, undefined, "GET", query);
+  callRoute(route, { method: "GET", query });
 
 const T = "tenant-1";
 const TEACHERS = [
@@ -147,7 +151,7 @@ describe("GET /api/console/teachers/list", () => {
     const r = await get();
 
     expect(r.status).toBe(200);
-    const body = r.body as { items: Record<string, unknown>[]; total: number };
+    const body = listResponseSchema.parse(r.body);
     expect(body.total).toBe(5);
     expect(body.items.map((i) => i.classId)).toEqual([
       "c-1-1",
@@ -182,10 +186,7 @@ describe("GET /api/console/teachers/list", () => {
   test("학년으로 거르면 그 학년 학급만 남고 학급 없는 담임 줄은 빠진다", async () => {
     const r = await get({ grade: "고2" });
 
-    const body = r.body as {
-      items: { classId: string | null }[];
-      total: number;
-    };
+    const body = listResponseSchema.parse(r.body);
     expect(body.items.map((i) => i.classId)).toEqual(["c-2-3", "c-2-5"]);
     expect(body.total).toBe(2);
   });
@@ -243,7 +244,7 @@ describe("GET /api/console/teachers/list", () => {
   test("teachers 는 삭제되지 않은 학교 관리자까지 재학생 수 합계와 담당 학급을 싣는다", async () => {
     const r = await get();
 
-    const body = r.body as { teachers: Record<string, unknown>[] };
+    const body = listResponseSchema.parse(r.body);
     expect(body.teachers.map((t) => t.id).sort()).toEqual([
       "t-choi",
       "t-free",
@@ -269,10 +270,16 @@ describe("GET /api/console/teachers/list", () => {
   test("담임은 403 이다", async () => {
     kit.state.actor = { ...kit.state.actor, kind: "homeroom" };
 
-    expect((await get()).status).toBe(403);
+    const r = await get();
+
+    expect(r.status).toBe(403);
+    expect(r.body).toMatchObject({ code: "NOT_SCHOOL_ADMIN" });
   });
 
-  test("page 형식이 틀리면 400 이다", async () => {
-    expect((await get({ page: "0" })).status).toBe(400);
+  test("page 형식이 틀리면 400 VALIDATION_FAILED 이다", async () => {
+    const r = await get({ page: "0" });
+
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
   });
 });
