@@ -97,6 +97,8 @@ async function handleList(
   db: Db,
   userId: string,
 ): Promise<ReportsListResponse> {
+  // 시간대 읽기는 목록 읽기에 기대지 않으므로 함께 시작하고 응답을 만들 때 결과를 본다.
+  const timeZoneRead = startEarly(loadMemberTimeZone(db, userId));
   const [completed, archived, openRow] = await Promise.all([
     listCompletedSessions(db, userId),
     listArchivedSessions(db, userId),
@@ -156,7 +158,7 @@ async function handleList(
   }
 
   return {
-    timeZone: await loadMemberTimeZone(db, userId),
+    timeZone: await timeZoneRead,
     items,
     open,
     archived: archived.map((row) => toArchivedItem(row, titleOf(row))),

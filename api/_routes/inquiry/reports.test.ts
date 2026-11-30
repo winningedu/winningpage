@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   loadOpenSession: vi.fn(),
   listCompletedSessions: vi.fn(),
   listArchivedSessions: vi.fn(),
+  loadMemberTimeZone: vi.fn(),
   loadSessionParts: vi.fn(),
   loadTopic: vi.fn(),
   loadReport: vi.fn(),
@@ -26,7 +27,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 vi.mock("../../_lib/growth/memberZone.js", () => ({
-  loadMemberTimeZone: async () => "Asia/Seoul",
+  loadMemberTimeZone: mocks.loadMemberTimeZone,
 }));
 vi.mock("../../_lib/inquiry/compose.js", async (importActual) => ({
   ...(await importActual<typeof import("../../_lib/inquiry/compose.js")>()),
@@ -66,6 +67,7 @@ beforeEach(() => {
   mocks.listCompletedSessions.mockResolvedValue([]);
   mocks.listArchivedSessions.mockResolvedValue([]);
   mocks.loadOpenSession.mockResolvedValue(null);
+  mocks.loadMemberTimeZone.mockResolvedValue("Asia/Seoul");
 });
 
 describe("inquiry/reports", () => {
@@ -178,5 +180,22 @@ describe("inquiry/reports 상세 읽기 시작 순서", () => {
     mocks.loadReport.mockRejectedValue(new Error("report down"));
     const res = await get({ sessionId: SID });
     expect(res.status).toBe(500);
+  });
+});
+
+describe("inquiry/reports 목록 읽기 시작 순서", () => {
+  it("목록 읽기가 끝나기 전에 시간대 읽기를 시작한다", async () => {
+    let release!: () => void;
+    mocks.listCompletedSessions.mockReturnValue(
+      new Promise((resolve) => {
+        release = () => resolve([]);
+      }),
+    );
+    const pending = get();
+    await vi.waitFor(() => expect(mocks.loadMemberTimeZone).toHaveBeenCalled());
+    release();
+    const res = await pending;
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ timeZone: "Asia/Seoul" });
   });
 });
