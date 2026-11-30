@@ -3,6 +3,7 @@
 // 상담 상태는 4가지 중 하나를 눌러 정하고(교 #51, 결정 2) 바로 보이게 한 뒤 저장하며, 저장하지 못하면 되돌리고 토스트로 알린다.
 // 필터와 쪽은 쿼리스트링에 둔다.
 
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { consoleRequest } from "../api";
+import { api } from "@/lib/http/client";
+import {
+  type CounselStatus,
+  counselStatusResponseSchema,
+} from "../../../../shared/console/counsel-status.js";
 import Chip from "../Chip";
 import { isAcademyOrg } from "../classLabel";
 import { dateOf } from "../date";
@@ -33,7 +38,7 @@ import { useConsoleMe } from "../useConsoleMe";
 import { usePagedList } from "../usePagedList";
 import { filterKey, usePageParam } from "../usePageParam";
 import AdmissionFilters from "./AdmissionFilters";
-import StatusToggle, { type CounselStatus } from "./StatusToggle";
+import StatusToggle from "./StatusToggle";
 
 const PAGE_SIZE = 50;
 const ADMISSION_GRADES = ["중3", "고3"];
@@ -121,6 +126,12 @@ export default function AdmissionCoachingPage() {
     Record<string, { status: CounselStatus; changedAt: string | null }>
   >({});
   const [saving, setSaving] = useState<Set<string>>(new Set());
+  const saveStatus = useMutation({
+    mutationFn: (input: { studentId: string; status: CounselStatus }) =>
+      api
+        .put("console/counsel-status", { json: input })
+        .json(counselStatusResponseSchema),
+  });
   const counselOf = (item: AdmissionItem) =>
     edits[item.studentId] ?? {
       status: item.counselStatus,
@@ -133,25 +144,25 @@ export default function AdmissionCoachingPage() {
       [item.studentId]: { status, changedAt: before.changedAt },
     }));
     setSaving((s) => new Set(s).add(item.studentId));
-    const res = await consoleRequest("/api/console/counsel-status", {
-      method: "PUT",
-      body: { studentId: item.studentId, status },
-    });
-    setSaving((s) => {
-      const next = new Set(s);
-      next.delete(item.studentId);
-      return next;
-    });
-    if (res.status === 200) {
-      const saved = res.body as { changedAt: string | null };
+    try {
+      const saved = await saveStatus.mutateAsync({
+        studentId: item.studentId,
+        status,
+      });
       setEdits((e) => ({
         ...e,
         [item.studentId]: { status, changedAt: saved.changedAt },
       }));
-      return;
+    } catch {
+      setEdits((e) => ({ ...e, [item.studentId]: before }));
+      toast.show({ tone: "Error", message: SAVE_FAILED });
+    } finally {
+      setSaving((s) => {
+        const next = new Set(s);
+        next.delete(item.studentId);
+        return next;
+      });
     }
-    setEdits((e) => ({ ...e, [item.studentId]: before }));
-    toast.show({ tone: "Error", message: SAVE_FAILED });
   };
   const statusToggle = (item: AdmissionItem) => (
     <StatusToggle

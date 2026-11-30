@@ -1,8 +1,9 @@
 // PUT /api/console/counsel-status 계약 검증(W10 상담 상태, 교 #51, 결정 2). 상태는 절대값으로 정한다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { counselStatusResponseSchema } from "../../../shared/console/counsel-status.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -13,13 +14,15 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./counsel-status.js";
+import { app } from "../app.js";
 
-const put = (body: unknown) => callHandler(handler, body, "PUT");
+const route = { app, path: "/api/console/counsel-status" };
+const put = (body: unknown) => callRoute(route, { method: "PUT", body });
 
 const enrollment = (student_id: string, class_id: string, grade: string) => ({
   tenant_id: "tenant-1",
@@ -81,10 +84,10 @@ describe("PUT /api/console/counsel-status", () => {
 
     expect(r.status).toBe(200);
     expect(r.body).toEqual({
-      ok: true,
       status: "scheduled",
       changedAt: "2026-11-05T00:00:00Z",
     });
+    expect(counselStatusResponseSchema.safeParse(r.body).success).toBe(true);
     expect(setCalls).toEqual([
       {
         p_tenant_id: "tenant-1",
@@ -130,7 +133,6 @@ describe("PUT /api/console/counsel-status", () => {
     const r = await put({ studentId: "s1", status: "done" });
 
     expect(r.body).toEqual({
-      ok: true,
       status: "done",
       changedAt: "2026-11-01T00:00:00Z",
     });
@@ -150,7 +152,7 @@ describe("PUT /api/console/counsel-status", () => {
     const r = await put({ studentId: "s1", status: "unset" });
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ ok: true, status: "unset", changedAt: null });
+    expect(r.body).toEqual({ status: "unset", changedAt: null });
   });
 
   test("a student of another class, another tenant, not in grade 3, out of the current year or nobody is 404 and writes nothing", async () => {
@@ -166,7 +168,12 @@ describe("PUT /api/console/counsel-status", () => {
         f,
       );
     for (const studentId of ["s2", "s3", "s4", "s5", "nobody"]) {
-      expect((await put({ studentId, status: "done" })).status).toBe(404);
+      const r = await put({ studentId, status: "done" });
+      expect(r.status).toBe(404);
+      expect(r.body).toMatchObject({
+        code: "NOT_FOUND",
+        detail: "대상을 찾을 수 없습니다.",
+      });
     }
     expect(setCalls).toEqual([]);
     expect(kit.state.inserts).toEqual([]);
@@ -179,10 +186,17 @@ describe("PUT /api/console/counsel-status", () => {
   });
 
   test("an unknown status or a missing student id is 400", async () => {
-    expect((await put({ studentId: "s1", status: "later" })).status).toBe(400);
-    expect((await put({ studentId: "s1" })).status).toBe(400);
-    expect((await put({ status: "done" })).status).toBe(400);
-    expect((await put({ studentId: "", status: "done" })).status).toBe(400);
+    const bodies = [
+      { studentId: "s1", status: "later" },
+      { studentId: "s1" },
+      { status: "done" },
+      { studentId: "", status: "done" },
+    ];
+    for (const body of bodies) {
+      const r = await put(body);
+      expect(r.status).toBe(400);
+      expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
+    }
   });
 
   test("a failing audit write or database write fails the request", async () => {
@@ -198,6 +212,8 @@ describe("PUT /api/console/counsel-status", () => {
   });
 
   test("other methods are refused", async () => {
-    expect((await callHandler(handler, {}, "POST")).status).toBe(405);
+    const r = await callRoute(route, { method: "POST", body: {} });
+    expect(r.status).toBe(405);
+    expect(r.headers.allow).toBe("PUT");
   });
 });
