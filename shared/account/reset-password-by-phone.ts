@@ -32,6 +32,11 @@ export const resetPasswordResponseSchema = z.discriminatedUnion("found", [
   }),
 ]);
 
+/** 409 multiple_accounts 의 확장 멤버. 학부모 번호로 등록된 계정이 여럿이라 이메일 재설정으로 안내한다. */
+export const multipleAccountsProblemSchema = z.looseObject({
+  masked_emails: z.array(z.string()),
+});
+
 /** 409 choose_account 의 확장 멤버. 번호로 가입한 계정이 여럿이라 고르게 한다. maskedId 는 가린 이메일, 선생님만 가린 로그인 아이디다. */
 export const chooseAccountProblemSchema = z.looseObject({
   accounts: z.array(
