@@ -1,5 +1,7 @@
 // 업로드 추출 결과 조립과 시간, 상한 판단(순수 함수). DB, Storage, 모델 호출은 핸들러가 맡는다.
 
+import type { z } from "zod";
+import type { extractResponseSchema } from "../../../../shared/growth/collect.js";
 import {
   type ActivityRow,
   filterMaterialActivities,
@@ -20,15 +22,6 @@ export interface ExtractOutcomeContext {
   gradeLabel: string;
   semester: number;
   now: string;
-}
-
-export interface ExtractResponse {
-  ok: true;
-  uploadId: string;
-  status: "ok" | "failed";
-  extracted?: Extracted;
-  error?: string;
-  activityId?: string;
 }
 
 /** 추출 요청 전체(다운로드, 해석, 모델 호출) 마감. 함수 maxDuration 60초 안에 응답을 남긴다. */
@@ -89,11 +82,10 @@ export function buildExtractOutcome(
       },
       activityRow: null,
       response: {
-        ok: true,
         uploadId: ctx.uploadId,
         status: "failed",
         error: parse.reason,
-      } satisfies ExtractResponse,
+      } satisfies z.output<typeof extractResponseSchema>,
     };
   }
   return {
@@ -111,11 +103,10 @@ export function buildExtractOutcome(
       extracted: parse.extracted,
     }),
     response: {
-      ok: true,
       uploadId: ctx.uploadId,
       status: "ok",
       extracted: parse.extracted,
-    } satisfies ExtractResponse,
+    } satisfies z.output<typeof extractResponseSchema>,
   };
 }
 

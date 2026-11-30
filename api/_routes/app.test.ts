@@ -133,6 +133,8 @@ const MIGRATED_60: string[] = [
   "/api/admin/knowledge-eval",
   "/api/admin/premium-book/apply",
   "/api/goal/admin/cuts/backfill",
+  "/api/growth/collect",
+  "/api/growth/report",
   "/api/performance/admin-embed",
   "/api/performance/analyze-guide",
   "/api/performance/design-report",

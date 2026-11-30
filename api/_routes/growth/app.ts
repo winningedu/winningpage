@@ -2,6 +2,7 @@
 // 라우트마다 하위 앱을 여기서 .route() 로 잇는다. 옮긴 경로는 vercel.json 에서 /api/app(collect, report 는 /api/app-60)으로 보낸다(api/_routes/app.test.ts 가 본다).
 
 import { userFactory } from "../../_lib/hono/factory.js";
+import { collect } from "./collect.js";
 import { planItem } from "./plan/item.js";
 import { plan } from "./plan.js";
 import { reports } from "./reports.js";
@@ -9,6 +10,7 @@ import { survey } from "./survey.js";
 
 export const growth = userFactory
   .createApp()
+  .route("/collect", collect)
   .route("/plan", plan)
   .route("/plan/item", planItem)
   .route("/reports", reports)
