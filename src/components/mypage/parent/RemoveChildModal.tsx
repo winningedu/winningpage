@@ -12,7 +12,7 @@ interface RemoveChildModalProps {
 
 // 자녀 삭제(연결 해제) 확인 모달 (Figma 3709:2630).
 //
-// 실제 처리는 DELETE /api/mypage/parent-link/:linkId(revoke_parent_link RPC, sql/40) — 행을 지우지 않고 status 를
+// 실제 처리는 DELETE /api/mypage/parent-link/:linkId(revoke_parent_link RPC, sql/40), 행을 지우지 않고 status 를
 // revoked 로 바꾼다. 그래서 나중에 자녀가 다시 연결코드를 주면 재연결이
 // 가능하다. "삭제"라는 라벨은 시안 문구를 따른 것이고, 데이터는 남는다.
 export default function RemoveChildModal({

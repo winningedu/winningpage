@@ -120,7 +120,7 @@ export default function LinkChildModal({ open, onClose }: LinkChildModalProps) {
     if (!filled || saving) return;
     setErrorMsg("");
 
-    // { link_id, status, student_name } — 완료 모달 문구에 이름이 필요하다.
+    // { link_id, status, student_name }, 완료 모달 문구에 이름이 필요하다.
     link.mutate(code, {
       onSuccess: (result) => setSentTo(result.student_name),
       onError: (error) => {

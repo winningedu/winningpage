@@ -14,9 +14,9 @@
 //     quotaTotal: int|null,
 //     planEndsAt: string|null,
 //   }
-//   401 UNAUTHENTICATED           — 토큰 없음/무효.
-//   405 METHOD_NOT_ALLOWED        — POST 아님.
-//   500 INTERNAL_ERROR            — 서버 설정 누락 등 예외.
+//   401 UNAUTHENTICATED, 토큰 없음/무효.
+//   405 METHOD_NOT_ALLOWED, POST 아님.
+//   500 INTERNAL_ERROR, 서버 설정 누락 등 예외.
 //   (오류는 problem 바디, 계약은 shared/diagnosis/access.ts. 200 에는 ok 필드가 없다.)
 //
 // ⚠️ 이 응답은 안내용이다. 실제 차단 권위는 api/_routes/diagnosis/consume.ts가 부르는

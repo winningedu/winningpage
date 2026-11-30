@@ -10,7 +10,7 @@ import { useApprovedChild } from "@/lib/mypage/hooks";
 type ReportPeriod = (typeof VALID_PERIODS)[number];
 
 // fetchGoalReport()의 discriminated union 중 이 화면이 실제로 구분해 보여줄 상태만
-// 좁혀 재선언한다(GrowthReport.tsx와 같은 관례) — not-onboarded/not-allowed는 학부모
+// 좁혀 재선언한다(GrowthReport.tsx와 같은 관례), not-onboarded/not-allowed는 학부모
 // 관점에서 같은 안내("자녀가 아직 시작하지 않음")이므로 여기서 하나로 합친다.
 type ChildReportResult =
   | { kind: "success"; report: GrowthReportData }
@@ -25,7 +25,7 @@ type ChildReportResult =
 // ── 권한 판정 ─────────────────────────────────────────────────────────
 // 비로그인은 이 컴포넌트가 아니라 라우트 가드가 먼저 막는다(mypageRoutes.ts의
 // requireAuthMiddleware가 /login?redirect=원래경로로 보낸다). 여기서는 로그인은
-// 됐지만 이 자녀와 연결되지 않은 경우만 다룬다 — GET /api/mypage/children(fn_parent_children, sql/73)이 UI
+// 됐지만 이 자녀와 연결되지 않은 경우만 다룬다, GET /api/mypage/children(fn_parent_children, sql/73)이 UI
 // 게이트다 — 반환 목록에 이 studentId가 approved로
 // 없으면 화면 진입 자체를 막는다(아래 child===null). 진짜 방어선은 api/_routes/goal/report.ts가
 // studentId 쿼리를 받을 때 서버에서 fn_is_linked_pair로 다시 확인하는 쪽이다(403

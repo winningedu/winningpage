@@ -40,7 +40,7 @@ interface ProfileUser {
 }
 
 // 생성 타입(Tables<"profiles">)에서 파생시켜 null 가능 여부가 실제 스키마와
-// 어긋나지 않게 한다. 전부 optional인 이유 — 이 prop은 마이페이지 셸
+// 어긋나지 않게 한다. 전부 optional인 이유, 이 prop은 마이페이지 셸
 // (useMyPageProfile.Profile, 컬럼 집합이 다름)이 넘겨주는데, 셸이 어떤 컬럼을
 // select 했는지 이 컴포넌트가 강제할 수 없다(birth_date/gender는 이 컴포넌트가
 // GET /api/mypage/profile 로 직접 다시 읽어 보강한다. 소속은 org_code가 아니라
@@ -206,10 +206,10 @@ export default function ProfileTab({
   });
   const [savingSchool, setSavingSchool] = useState(false);
 
-  // 학부모 연동 상태 — undefined 로딩중, null 연결 없음, 행 있음(연결 또는 요청).
-  // 학부모 연결 상태 — GET /api/mypage/student-parent(fn_student_parent, sql/77, SECURITY DEFINER)가 profiles RLS
+  // 학부모 연동 상태, undefined 로딩중, null 연결 없음, 행 있음(연결 또는 요청).
+  // 학부모 연결 상태, GET /api/mypage/student-parent(fn_student_parent, sql/77, SECURITY DEFINER)가 profiles RLS
   // (profiles_select_own)로는 못 읽는 학부모 이름까지 좁게 우회해 돌려준다(PaymentsTab.tsx가 같은 RPC 를 쓴다).
-  // RPC가 approved를 먼저 정렬해 돌려준다 — 첫 행만 쓴다. 읽기에 실패하면 연결 없음으로 본다.
+  // RPC가 approved를 먼저 정렬해 돌려준다, 첫 행만 쓴다. 읽기에 실패하면 연결 없음으로 본다.
   const studentParentQuery = useStudentParent(Boolean(profileId) && !isParent);
   const [unlinked, setUnlinked] = useState(false);
   const parentLink = unlinked
@@ -222,7 +222,7 @@ export default function ProfileTab({
   // 연결 해제 재확인 모달(비밀번호 재인증 포함, UnlinkParentModal.tsx) 열림 여부.
   const [unlinkOpen, setUnlinkOpen] = useState(false);
 
-  // 내 연결코드 — GET /api/mypage/link-code(student_link_codes 활성 코드 1건, RLS: 본인 조회만 허용).
+  // 내 연결코드, GET /api/mypage/link-code(student_link_codes 활성 코드 1건, RLS: 본인 조회만 허용).
   const linkCodeQuery = useLinkCode(!isParent && Boolean(profileId));
   const linkCode = linkCodeQuery.data?.code ?? "";
   const reissue = useReissueLinkCode();
@@ -230,7 +230,7 @@ export default function ProfileTab({
   const updateProfile = useUpdateProfile();
 
   // profile prop은 마이페이지 셸(다른 에이전트가 동시 작업 중)이 어떤 컬럼을 select 했는지에
-  // 따라 형태가 달라질 수 있어, 이 탭에 필요한 컬럼(학교·수신동의 2종)을 GET /api/mypage/profile 로
+  // 따라 형태가 달라질 수 있어, 이 탭에 필요한 컬럼(학교, 수신동의 2종)을 GET /api/mypage/profile 로
   // 직접 다시 읽어 보강한다. 실패해도 화면은 profile prop 값으로 그대로 동작한다.
   // 처음 읽은 값만 채운다(저장한 값은 캐시가 따라가므로, 다시 읽은 값으로 고르는 중인 시간대를 덮지 않는다).
   const profileQuery = useMyProfile(Boolean(profileId));
@@ -263,7 +263,7 @@ export default function ProfileTab({
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
-  // 공용 저장 헬퍼 — PATCH /api/mypage/profile 로 받은 칸만 저장한다(서버가 id 를 토큰의 사용자로 정한다).
+  // 공용 저장 헬퍼, PATCH /api/mypage/profile 로 받은 칸만 저장한다(서버가 id 를 토큰의 사용자로 정한다).
   async function persistProfile(fields: UpdateProfileBody) {
     // 호출부는 전부 profileId가 로드된 뒤에만 노출되는 버튼이라 실질적으로는 항상 참이다.
     if (!profileId) return false;
@@ -327,7 +327,7 @@ export default function ProfileTab({
     if (!ok) setToggles((prev) => ({ ...prev, [key]: !value }));
   }
 
-  // 연결코드 재발급 — POST /api/mypage/link-code(sql/40_auth_signup.sql의 reissue_link_code RPC).
+  // 연결코드 재발급, POST /api/mypage/link-code(sql/40_auth_signup.sql의 reissue_link_code RPC).
   function handleReissueCode() {
     if (reissuing) return;
     reissue.mutate(undefined, {

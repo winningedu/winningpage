@@ -81,7 +81,7 @@ export async function checkDiagnosisAccess(): Promise<DiagnosisAccessResult> {
     };
   } catch (error) {
     console.warn(
-      "[diagnosisAccess] /api/diagnosis/access 실패 — fail-open으로 진입 허용:",
+      "[diagnosisAccess] /api/diagnosis/access 실패, fail-open으로 진입 허용:",
       error,
     );
     return accessUnverified();

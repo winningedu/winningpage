@@ -9,14 +9,14 @@
 //
 // 응답 규격(계약은 shared/diagnosis/consume.ts, 오류는 problem 바디이고 200 에는 ok 필드가 없다)
 //
-//   → 200 { status:'free_used'|'charged'|'already_recorded', charged,
+//   응답 200 { status:'free_used'|'charged'|'already_recorded', charged,
 //           quotaRemaining, quotaTotal, planEndsAt }
 //   → 400 INVALID_ATTEMPT_ID
 //   → 401 UNAUTHENTICATED
 //   → 403 NO_ENTITLEMENT / ENTITLEMENT_EXPIRED
 //   → 405 METHOD_NOT_ALLOWED
 //   → 409 QUOTA_EXHAUSTED / ATTEMPT_CONFLICT
-//   → 500 INTERNAL_ERROR
+//   응답 500 INTERNAL_ERROR
 //   스쿨멘토(SITE=schoolmentor)는 fn_consume_tenant_diagnosis 로 기관 한도에서 센다. 코드는 같고
 //   403, 409 응답에 tenantReason(catch_all|disabled|outside_period|grace|month_cap|term_cap)이 더 실린다.
 //   catch_all, disabled 는 403 NO_ENTITLEMENT, outside_period, grace 는 403 ENTITLEMENT_EXPIRED,

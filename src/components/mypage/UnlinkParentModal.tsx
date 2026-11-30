@@ -70,8 +70,8 @@ export default function UnlinkParentModal({
       return;
     }
 
-    // 2) 실제 연결 해제 — DELETE /api/mypage/parent-link/:linkId(sql/40_auth_signup.sql의
-    //    revoke_parent_link RPC, 본인 소유 링크만 revoked 처리, 실제 삭제 아님·재요청 가능).
+    // 2) 실제 연결 해제, DELETE /api/mypage/parent-link/:linkId(sql/40_auth_signup.sql의
+    //    revoke_parent_link RPC, 본인 소유 링크만 revoked 처리, 실제 삭제 아님, 재요청 가능).
     try {
       await revoke.mutateAsync(linkId);
     } catch (error) {

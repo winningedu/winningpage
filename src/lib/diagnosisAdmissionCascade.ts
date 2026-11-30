@@ -14,7 +14,7 @@ interface SusiResultRow {
   subject_reflection?: string | null;
 }
 
-/** subject_reflection 이 없는(=null·공백) 행을 화면에 표시할 때 쓰는 문구(선택 UI 에 null 을 그릴 수 없다). */
+/** subject_reflection 이 없는(=null, 공백) 행을 화면에 표시할 때 쓰는 문구(선택 UI 에 null 을 그릴 수 없다). */
 export const NO_SUBJECT_REFLECTION_LABEL = "전체";
 
 function trimmed(value: unknown) {

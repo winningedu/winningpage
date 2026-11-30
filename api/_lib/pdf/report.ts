@@ -5,7 +5,7 @@
 // 대신 통합 검증한다).
 
 export interface SanitizePrintHtmlOptions {
-  /** isAllowedBaseUrl로 이미 검증된 baseUrl의 origin — CSP의 img-src/style-src/
+  /** isAllowedBaseUrl로 이미 검증된 baseUrl의 origin, CSP의 img-src/style-src/
    * font-src에 'self' 대신 이 값을 명시한다. */
   baseOrigin: string;
 }
@@ -21,12 +21,12 @@ export interface RuntimeEnv {
 // 메모리 압박으로 죽는다, api/_lib/pdf/render.ts가 이 세마포어로 동시 렌더 수를
 // 제한한다. 순수 로직만 여기 둔다(브라우저 자체는 vitest로 검증할 수 없다).
 export interface Semaphore {
-  /** 슬롯을 획득하면 release 함수를 담은 프라미스를 반환한다 — 슬롯이 꽉 찼으면
+  /** 슬롯을 획득하면 release 함수를 담은 프라미스를 반환한다, 슬롯이 꽉 찼으면
    * 다른 acquire가 release를 부를 때까지 대기한다(선입선출 큐). */
   acquire(): Promise<() => void>;
 }
 
-// 사용자별(요청 body의 인증된 userId 기준) 인메모리 슬라이딩 윈도우 속도 제한 —
+// 사용자별(요청 body의 인증된 userId 기준) 인메모리 슬라이딩 윈도우 속도 제한,
 // 인스턴스 로컬이라 인스턴스가 여러 개면 한도가 인스턴스 수만큼 느슨해질 수
 // 있지만, 한 인스턴스가 무한정 렌더를 받는 남용을 막는 1차 방어선이다.
 export interface RateLimiter {
