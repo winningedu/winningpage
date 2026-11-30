@@ -7,6 +7,7 @@ import { admin } from "./admin/app.js";
 import { auth } from "./auth/app.js";
 import { consoleApp } from "./console/app.js";
 import { goal } from "./goal/app.js";
+import { mypage } from "./mypage/app.js";
 import { performance } from "./performance/app.js";
 import { selfeval } from "./selfeval/app.js";
 import { signup } from "./signup/app.js";
@@ -17,6 +18,7 @@ export const app = createRootApp()
   .route("/api/auth", auth)
   .route("/api/console", consoleApp)
   .route("/api/goal", goal)
+  .route("/api/mypage", mypage)
   .route("/api/performance", performance)
   .route("/api/selfeval", selfeval)
   .route("/api/signup", signup);
