@@ -6,6 +6,7 @@ import { coachingPrintLog } from "./coaching/print-log.js";
 import { coachingReport } from "./coaching/report.js";
 import { coachingService } from "./coaching/service.js";
 import { coachingStudents } from "./coaching/students.js";
+import { coaching } from "./coaching.js";
 import { me } from "./me.js";
 import { memosHide } from "./memos/hide.js";
 import { memos } from "./memos.js";
@@ -18,4 +19,5 @@ export const consoleApp = consoleFactory
   .route("/memos/hide", memosHide)
   .route("/coaching/report", coachingReport)
   .route("/coaching/service", coachingService)
+  .route("/coaching", coaching)
   .route("/me", me);

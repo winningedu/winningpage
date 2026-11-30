@@ -1,8 +1,9 @@
 // GET /api/console/coaching 계약 검증(W9). 범위, 이름 가림, 서비스 자료에서 판정까지 이어지는 값.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { coachingResponseSchema } from "../../../shared/console/coaching.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -12,20 +13,30 @@ import {
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/supabaseAdmin.js")>()),
+vi.mock("../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
 import { v3Payload } from "../../_lib/console/diagnosisV3TestKit.js";
-import { withTimeZone } from "../../_lib/console/zoneTestKit.js";
-import handler from "./coaching.js";
+import { app } from "../app.js";
 
+const route = { app, path: "/api/console/coaching" };
 const get = (
   query: Record<string, string> = { studentId: "s1" },
   zone: string | null = "Asia/Seoul",
-) => callHandler(withTimeZone(handler, zone), undefined, "GET", query);
+) =>
+  callRoute(route, {
+    method: "GET",
+    query,
+    ...(zone === null ? {} : { headers: { "x-time-zone": zone } }),
+  });
+const bodyOf = async (query?: Record<string, string>) => {
+  const r = await get(query);
+  expect(r.status).toBe(200);
+  return coachingResponseSchema.parse(r.body);
+};
 
 const enrollment = (over: Record<string, unknown>) => ({
   tenant_id: "tenant-1",
@@ -215,35 +226,24 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-type Body = {
-  student: Record<string, unknown>;
-  axes: { key: string; score: number | null; status: string }[];
-  verdicts: Record<string, { level: string; reason?: string }>;
-  signal: string;
-  signalSubLine: string;
-  coachingType: { code: string };
-  summary: string;
-  goalWeek: Record<string, unknown>;
-  competencies: { key: string; score: number | null }[];
-};
-
 describe("GET /api/console/coaching", () => {
   test("without X-Time-Zone the answer is 400 TIME_ZONE_REQUIRED", async () => {
     const r = await get({ studentId: "s1" }, null);
 
     expect(r.status).toBe(400);
-    expect((r.body as { error: { code: string } }).error.code).toBe(
-      "TIME_ZONE_REQUIRED",
-    );
+    expect(r.body).toMatchObject({ code: "TIME_ZONE_REQUIRED" });
   });
 
   test("a missing studentId is a 400", async () => {
-    expect((await get({})).status).toBe(400);
+    const r = await get({});
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
   });
 
   test("opening a student leaves a view audit record and a failing audit write fails the request", async () => {
     const r = await get({ studentId: "s1" });
     expect(r.status).toBe(200);
+    expect(r.headers["cache-control"]).toBe("no-store");
     expect(
       kit.state.inserts.filter((i) => i.table === "admin_access_logs"),
     ).toEqual([
@@ -257,6 +257,7 @@ describe("GET /api/console/coaching", () => {
       },
     ]);
 
+    vi.spyOn(console, "error").mockImplementation(() => {});
     kit.state.insertErrors.admin_access_logs = { message: "down" };
     expect((await get({ studentId: "s1" })).status).toBe(500);
   });
@@ -267,7 +268,9 @@ describe("GET /api/console/coaching", () => {
   });
 
   test("a student of another tenant, a graduate and an unknown id are 404", async () => {
-    expect((await get({ studentId: "s9" })).status).toBe(404);
+    const other = await get({ studentId: "s9" });
+    expect(other.status).toBe(404);
+    expect(other.body).toMatchObject({ code: "NOT_FOUND" });
     expect((await get({ studentId: "s5" })).status).toBe(404);
     expect((await get({ studentId: "nobody" })).status).toBe(404);
   });
@@ -279,14 +282,14 @@ describe("GET /api/console/coaching", () => {
     });
     const own = await get({ studentId: "s1" });
     expect(own.status).toBe(200);
-    expect((own.body as Body).student.name).toBe("김서연");
+    expect(coachingResponseSchema.parse(own.body).student.name).toBe("김서연");
     expect((await get({ studentId: "s2" })).status).toBe(404);
   });
 
   test("a school admin sees a masked name and the identity block of the student", async () => {
     const r = await get();
     expect(r.status).toBe(200);
-    expect((r.body as Body).student).toMatchObject({
+    expect(coachingResponseSchema.parse(r.body).student).toMatchObject({
       id: "s1",
       name: "김*연",
       grade: "고2",
@@ -314,11 +317,11 @@ describe("GET /api/console/coaching", () => {
       kit.state.rows.goal_student_state = (f) =>
         matchRows(row ? [{ profile_id: "s1", ...row }] : [], f);
     };
-    const targetsOf = async () =>
-      ((await get()).body as Body).student.targets as Record<
-        string,
-        Record<string, unknown> | null
-      >;
+    const targetsOf = async () => {
+      const { targets } = (await bodyOf()).student;
+      if (!targets) throw new Error("targets missing");
+      return targets;
+    };
 
     test("the susi probabilities of the goal state are rounded to integers on each target", async () => {
       state({ ideal_susi: 33.6, min_susi: 61.2 });
@@ -350,7 +353,7 @@ describe("GET /api/console/coaching", () => {
     });
 
     test("a student without the goal service has no targets and the state is not read", async () => {
-      const body = (await get({ studentId: "s3" })).body as Body;
+      const body = await bodyOf({ studentId: "s3" });
       expect(body.student.targets).toBeNull();
       expect(kit.state.reads.map((r) => r.table)).not.toContain(
         "goal_student_state",
@@ -359,7 +362,7 @@ describe("GET /api/console/coaching", () => {
   });
 
   test("the goal week, the verdicts, the axes and the signal come from the services' own data", async () => {
-    const body = (await get()).body as Body;
+    const body = await bodyOf();
     expect(body.goalWeek).toMatchObject({ setDays: 6, metDays: 4 });
     expect(body.verdicts.execution).toEqual({ level: "caution" });
     expect(body.verdicts.learning).toEqual({ level: "caution" });
@@ -401,7 +404,7 @@ describe("GET /api/console/coaching", () => {
     test("7 days since the last access is risk 미접속 and type C1, even when the week has no target days", async () => {
       seenAt("2026-10-26T23:50:00+09:00");
       kit.state.rows.goal_daily_records = () => [];
-      const body = (await get()).body as Body;
+      const body = await bodyOf();
       expect(body.verdicts.execution).toEqual({
         level: "risk",
         reason: "미접속",
@@ -411,27 +414,23 @@ describe("GET /api/console/coaching", () => {
 
     test("7 days since the last access with target days in the week is 미접속 and C1, and the goal opinion keeps its details", async () => {
       seenAt("2026-10-26T23:50:00+09:00");
-      const r = await get();
-      const body = r.body as Body;
+      const body = await bodyOf();
       expect(body.verdicts.execution).toEqual({
         level: "risk",
         reason: "미접속",
       });
       expect(body.coachingType.code).toBe("C1");
-      expect(
-        (r.body as { text: { goalOpinion: { details: unknown } } }).text
-          .goalOpinion.details,
-      ).not.toBeNull();
+      expect(body.text.goalOpinion?.details).not.toBeNull();
     });
 
     test("6 days since the last access is not 미접속, and a missing record skips the rule", async () => {
       seenAt("2026-10-27T00:10:00+09:00");
-      expect(((await get()).body as Body).verdicts.execution).toEqual({
+      expect((await bodyOf()).verdicts.execution).toEqual({
         level: "caution",
       });
 
       seenAt(null);
-      const body = (await get()).body as Body;
+      const body = await bodyOf();
       expect(body.verdicts.execution).toEqual({ level: "caution" });
       expect(body.student.lastSeenAt).toBeNull();
     });
@@ -450,7 +449,7 @@ describe("GET /api/console/coaching", () => {
           ],
           f,
         );
-      const body = (await get({ studentId: "s3" })).body as Body;
+      const body = await bodyOf({ studentId: "s3" });
       expect(body.verdicts.execution).toEqual({ level: "no_data" });
       expect(body.coachingType.code).not.toBe("C1");
     });
@@ -468,13 +467,11 @@ describe("GET /api/console/coaching", () => {
           study_hours: 2,
         },
       ];
-      const r = await get();
-      const json = JSON.stringify(r.body);
+      const body = await bodyOf();
+      const json = JSON.stringify(body);
       expect(json).toContain("최근 10일간 접속 기록이 없습니다");
       expect(json).not.toContain("Infinity");
-      expect(
-        (r.body as { text: { goalOpinion: unknown } }).text.goalOpinion,
-      ).toEqual({
+      expect(body.text.goalOpinion).toEqual({
         summary:
           "최근 10일간 접속 기록이 없습니다. 실행이 어려웠던 이유를 학생 말로 먼저 듣고, 최소 목표시간만 지키는 것부터 다시 시작하세요.",
         details: null,
@@ -483,16 +480,14 @@ describe("GET /api/console/coaching", () => {
 
     test("the response carries the raw last access time of the student", async () => {
       seenAt("2026-10-26T14:50:00.000Z");
-      expect(((await get()).body as Body).student.lastSeenAt).toBe(
+      expect((await bodyOf()).student.lastSeenAt).toBe(
         "2026-10-26T14:50:00.000Z",
       );
     });
   });
 
   test("diagnosisUrgency of a v2 student stays the console rule on the lowest area (60 is mid)", async () => {
-    expect(
-      ((await get()).body as { diagnosisUrgency: string }).diagnosisUrgency,
-    ).toBe("mid");
+    expect((await bodyOf()).diagnosisUrgency).toBe("mid");
   });
 
   test("diagnosisUrgency of a v3 student is the urgency step the engine stored", async () => {
@@ -509,12 +504,11 @@ describe("GET /api/console/coaching", () => {
         ],
         f,
       );
-    const body = (await get()).body as { diagnosisUrgency: string };
-    expect(body.diagnosisUrgency).toBe("very_high");
+    expect((await bodyOf()).diagnosisUrgency).toBe("very_high");
   });
 
   test("a student who uses nothing has no scored axis and insufficient data", async () => {
-    const body = (await get({ studentId: "s3" })).body as Body;
+    const body = await bodyOf({ studentId: "s3" });
     expect(body.axes.every((a) => a.score === null)).toBe(true);
     expect(body.signal).toBe("insufficient");
     expect(body.verdicts.execution).toEqual({ level: "no_data" });
@@ -560,7 +554,7 @@ describe("GET /api/console/coaching", () => {
         ],
         f,
       );
-    const body = (await get()).body as Body;
+    const body = await bodyOf();
     const comp = Object.fromEntries(body.competencies.map((c) => [c.key, c]));
     // 탐구: 판정 주의 25 + 60 x 1/2 = 55, 주제 적합도 50, 탐구 심화 80 -> 62
     expect(comp.inquiry?.score).toBe(62);
@@ -600,7 +594,7 @@ describe("GET /api/console/coaching", () => {
         ],
         f,
       );
-    const body = (await get()).body as Body;
+    const body = await bodyOf();
     const potential = body.competencies.find((c) => c.key === "potential");
     // 5등급제(2028학년도 대입): 3 -> 2 는 90, 백분위 80 -> 84 는 60, 학습진단 성적 흐름 상승 80
     expect(potential).toMatchObject({ score: 77, basisUsed: 3 });
@@ -632,31 +626,18 @@ describe("GET /api/console/coaching", () => {
         [{ id: "it1", fit: "보통", detail: { title: "도시 열섬 완화 방안" } }],
         f,
       );
-    const body = (await get()).body as Body & {
-      text: {
-        weaknesses: string[];
-        studyMethods: string[];
-        careerPlan: { label: string; items: string[] }[];
-        goalOpinion: { summary: string; details: { distractions: string } };
-      };
-      serviceCards: {
-        service: string;
-        state: string;
-        chip: string;
-        value: string;
-      }[];
-    };
+    const body = await bodyOf();
     expect(body.text.weaknesses[0]).toBe(
       "목표시간 달성율 72%, 최소 충족 4/6일: 계획 조정 필요",
     );
     expect(body.text.weaknesses).toHaveLength(3);
-    expect(body.text.careerPlan[0]?.items).toContain(
+    expect(body.text.careerPlan?.[0]?.items).toContain(
       "수행평가 '통계로 본 우리 동네'(수학) 피드백 반영 후 재제출",
     );
     expect(body.text.studyMethods[2]).toBe(
       "수학 수행평가 피드백을 다음 제출 전 체크리스트로 만들기",
     );
-    expect(body.text.goalOpinion.summary).toContain("목표시간 달성율 72%");
+    expect(body.text.goalOpinion?.summary).toContain("목표시간 달성율 72%");
     const cards = Object.fromEntries(
       body.serviceCards.map((c) => [c.service, c]),
     );
@@ -673,5 +654,10 @@ describe("GET /api/console/coaching", () => {
       value: "제출 2건",
       chip: "피드백 대기",
     });
+  });
+
+  test("POST is 405", async () => {
+    const r = await callRoute(route, { method: "POST", body: {} });
+    expect(r.status).toBe(405);
   });
 });
