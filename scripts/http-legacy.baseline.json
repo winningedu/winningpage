@@ -8,9 +8,6 @@
   "api/_lib/httpMethod.ts": {
     "legacyError": 1
   },
-  "api/_lib/inquiry/compose.ts": {
-    "legacyError": 1
-  },
   "api/_lib/qaAccount.ts": {
     "legacyError": 1
   },
@@ -73,74 +70,6 @@
     "okSuccess": 1,
     "legacyHandler": 1
   },
-  "api/_routes/growth/collect.ts": {
-    "legacyError": 2,
-    "okSuccess": 3,
-    "legacyHandler": 1
-  },
-  "api/_routes/growth/plan.ts": {
-    "legacyError": 2,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/growth/plan/item.ts": {
-    "legacyError": 2,
-    "okSuccess": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/growth/report.ts": {
-    "legacyError": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/growth/reports.ts": {
-    "legacyError": 2,
-    "okSuccess": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/growth/survey.ts": {
-    "legacyError": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/inquiry/assets.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/inquiry/evaluate-report.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/inquiry/finalize.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/inquiry/plan-report.ts": {
-    "legacyError": 1,
-    "okSuccess": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/inquiry/recommend-topics.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/inquiry/reports.ts": {
-    "legacyError": 1,
-    "okSuccess": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/inquiry/session.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/inquiry/submission.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
   "api/_routes/mentor-apply-upload-url.ts": {
     "legacyError": 3,
     "okSuccess": 1,
@@ -176,21 +105,6 @@
   "api/cron/daily-report.ts": {
     "legacyError": 1,
     "okSuccess": 2,
-    "legacyHandler": 1
-  },
-  "api/cron/growth-archive.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/cron/growth-resume.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/cron/inquiry-archive.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
     "legacyHandler": 1
   },
   "api/cron/monthly-report.ts": {
@@ -234,21 +148,6 @@
   },
   "src/components/enrollment/api.ts": {
     "legacyFetch": 2
-  },
-  "src/components/growth/collect/UploadDialog.tsx": {
-    "browserDb": 1
-  },
-  "src/components/growth/collect/manualActivity.ts": {
-    "browserDb": 2
-  },
-  "src/components/growth/parent/useParentChild.ts": {
-    "browserDb": 1
-  },
-  "src/components/growth/start/profileApi.ts": {
-    "browserDb": 2
-  },
-  "src/components/growth/survey/surveySearch.ts": {
-    "browserDb": 1
   },
   "src/components/landing/useHomeColumns.ts": {
     "browserDb": 1
@@ -305,9 +204,6 @@
   "src/components/premiumBook/usePremiumBookPages.ts": {
     "browserDb": 1
   },
-  "src/components/selfeval/basics/profileApi.ts": {
-    "browserDb": 1
-  },
   "src/hooks/useFooterOperatorImage.ts": {
     "browserDb": 2
   },
@@ -359,26 +255,11 @@
   "src/lib/goal/universitySearch.ts": {
     "browserDb": 2
   },
-  "src/lib/growth/api.ts": {
-    "legacyFetch": 1
-  },
-  "src/lib/growth/profile.ts": {
-    "browserDb": 1
-  },
-  "src/lib/inquiry/api.ts": {
-    "legacyFetch": 1
-  },
-  "src/lib/inquiry/profile.ts": {
-    "browserDb": 1
-  },
   "src/lib/paidServiceAccess.ts": {
     "legacyFetch": 1
   },
   "src/lib/parentLink.ts": {
     "browserDb": 2
-  },
-  "src/lib/performance/apiClient.ts": {
-    "legacyFetch": 1
   },
   "src/lib/performance/guideUpload.ts": {
     "browserDb": 1
