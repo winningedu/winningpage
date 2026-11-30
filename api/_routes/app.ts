@@ -10,6 +10,7 @@ import { goal } from "./goal/app.js";
 import { performance } from "./performance/app.js";
 import { selfeval } from "./selfeval/app.js";
 import { signup } from "./signup/app.js";
+import { studentProfile } from "./student-profile/app.js";
 
 export const app = createRootApp()
   .route("/api", account)
@@ -19,4 +20,5 @@ export const app = createRootApp()
   .route("/api/goal", goal)
   .route("/api/performance", performance)
   .route("/api/selfeval", selfeval)
-  .route("/api/signup", signup);
+  .route("/api/signup", signup)
+  .route("/api/student-profile", studentProfile);
