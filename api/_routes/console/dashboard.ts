@@ -57,16 +57,25 @@ export const dashboard = consoleFactory
     const classId = query.classId || undefined;
 
     const { schoolYear } = await loadTenant(admin, actor.tenantId);
-    const classes = await readAll<ClassRow>(
-      admin,
-      "classes",
-      "id, grade, group_id",
-      (q) =>
+    // 학급 읽기와 학적 읽기는 서로 필요하지 않아 함께 시작한다. 담당 밖 classId 의 404 는 둘이 끝난 뒤 가린다.
+    const [classes, enrollments] = await Promise.all([
+      readAll<ClassRow>(admin, "classes", "id, grade, group_id", (q) =>
         scopeQuery(q, actor, { classColumn: "id" }).eq(
           "school_year",
           schoolYear,
         ),
-    );
+      ),
+      readAll<EnrollmentRow>(
+        admin,
+        "student_enrollments",
+        "student_id, class_id, grade",
+        (q) =>
+          q
+            .eq("tenant_id", actor.tenantId)
+            .eq("school_year", schoolYear)
+            .eq("status", "active"),
+      ),
+    ]);
     if (classId !== undefined && !classes.some((c) => c.id === classId)) {
       throw outOfScope();
     }
@@ -83,16 +92,6 @@ export const dashboard = consoleFactory
     );
 
     const classGradeById = new Map(classes.map((c) => [c.id, c.grade]));
-    const enrollments = await readAll<EnrollmentRow>(
-      admin,
-      "student_enrollments",
-      "student_id, class_id, grade",
-      (q) =>
-        q
-          .eq("tenant_id", actor.tenantId)
-          .eq("school_year", schoolYear)
-          .eq("status", "active"),
-    );
     const studentIds = enrollments
       .filter(
         (e) =>

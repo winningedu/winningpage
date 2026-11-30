@@ -11,13 +11,20 @@ import {
   matchRows,
   schoolAdminActor,
 } from "../../_lib/console/consoleTestKit.js";
+import {
+  gateReads,
+  type ReadGate,
+} from "../../_lib/console/readGateTestKit.js";
 
-const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
+const kit = vi.hoisted(() => ({
+  state: null as unknown as KitState,
+  gate: null as ReadGate | null,
+}));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
-  createSupabaseAdmin: () => createFakeAdmin(kit.state),
+  createSupabaseAdmin: () => kit.gate?.admin ?? createFakeAdmin(kit.state),
 }));
 
 import { app } from "../app.js";
@@ -118,6 +125,7 @@ const daily = (
 });
 
 beforeEach(() => {
+  kit.gate = null;
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-04T03:00:00Z"));
   kit.state = createKitState();
@@ -183,6 +191,22 @@ describe("GET /api/console/dashboard", () => {
     });
     expect(dashboardResponseSchema.safeParse(r.body).success).toBe(true);
   });
+  test("reads the classes and the enrollments together", async () => {
+    kit.gate = gateReads(createFakeAdmin(kit.state), ["classes"]);
+    const pending = get();
+
+    await vi.waitFor(
+      () => {
+        const started = kit.state.reads.map((r) => r.table);
+        expect(started).toContain("classes");
+        expect(started).toContain("student_enrollments");
+      },
+      { timeout: 300 },
+    );
+    kit.gate.release();
+    expect((await pending).status).toBe(200);
+  });
+
   test("weekly goal rate uses the 7 days ending yesterday (KST), not Monday to today", async () => {
     // 오늘 11-04 의 오늘 기록은 빼고, 10-28 ~ 11-03 만 센다.
     kit.state.rows.goal_daily_records = (f) =>
