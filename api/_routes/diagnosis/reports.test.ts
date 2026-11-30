@@ -182,6 +182,18 @@ describe("GET /api/diagnosis/report", () => {
     });
   });
 
+  test("200 응답은 no-store 다", async () => {
+    state.viewer = STUDENT;
+    const res = await app.request(
+      `/api/diagnosis/report?attemptId=${ATTEMPT}`,
+      {
+        headers: { authorization: "Bearer t" },
+      },
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
   test("승인된 연결의 학부모는 자녀 한 건을 받는다", async () => {
     setup({ linked: true });
     state.viewer = PARENT;

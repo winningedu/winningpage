@@ -19,6 +19,7 @@ import { validate } from "../../_lib/hono/validate.js";
 const guard = user({
   unhandledMessage: "학습진단 리포트를 불러오지 못했습니다.",
   logLabel: "diagnosis/report",
+  headers: { "Cache-Control": "no-store" },
 });
 
 export const report = userFactory
