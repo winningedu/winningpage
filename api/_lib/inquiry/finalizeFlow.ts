@@ -10,6 +10,22 @@ export type FinalizeBodyResult =
   | { ok: true; sessionId: string; fields: ActivityFields }
   | { ok: false; reason: string; missing?: string[] };
 
+export type FinalizeMapped =
+  | {
+      ok: true;
+      status: "completed" | "already_completed";
+      activityRecordId: string | null;
+      finalReportId: string | null;
+    }
+  | FlowError;
+
+interface PrecheckFinalizeArgs {
+  selectedTopicId: string | null;
+  designReportId: string | null;
+  latestEvaluationId: string | null;
+  status: SessionStatus;
+}
+
 /** 요청 본문 { sessionId, fields }. 7항목 검증은 validateFinalFields 가 한다. */
 export function parseFinalizeBody(body: unknown): FinalizeBodyResult {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
@@ -31,12 +47,9 @@ export function parseFinalizeBody(body: unknown): FinalizeBodyResult {
 }
 
 /** 확정 전 단계 검사. 평가가 있어야 하고 세션이 열려 있어야 한다. */
-export function precheckFinalize(session: {
-  selectedTopicId: string | null;
-  designReportId: string | null;
-  latestEvaluationId: string | null;
-  status: SessionStatus;
-}): { ok: true } | FlowError {
+export function precheckFinalize(
+  session: PrecheckFinalizeArgs,
+): { ok: true } | FlowError {
   const gate = gateFor(session, "finalize");
   if (gate.ok) return { ok: true };
   return {
@@ -49,15 +62,6 @@ export function precheckFinalize(session: {
         : "이미 닫힌 세션이에요.",
   };
 }
-
-export type FinalizeMapped =
-  | {
-      ok: true;
-      status: "completed" | "already_completed";
-      activityRecordId: string | null;
-      finalReportId: string | null;
-    }
-  | FlowError;
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);

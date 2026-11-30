@@ -7,6 +7,18 @@ import {
 } from "./constants.js";
 import type { SectionId, SubmissionSections } from "./types.js";
 
+export type EvaluationCheck =
+  | {
+      ok: true;
+      /** 원문 기준 글자 수(화면 카운터용). */
+      counts: Record<SectionId, number>;
+      /** 자리표시자를 뺀 글자 수(판정용). */
+      strippedCounts: Record<SectionId, number>;
+      placeholders: Partial<Record<SectionId, number>>;
+    }
+  | { ok: false; code: "SECTION_EMPTY"; sections: SectionId[] }
+  | { ok: false; code: "SUBMISSION_TOO_SHORT"; total: number };
+
 /** 대괄호 사이 1~40자, 줄바꿈 없음(§6 5). 수식 대괄호 오탐은 감수한다. */
 export const PLACEHOLDER_RE = /\[[^[\]\r\n]{1,40}\]/g;
 
@@ -60,18 +72,6 @@ export function stripPlaceholders(
 ): SubmissionSections {
   return recordOfSections((id) => sections[id].replace(PLACEHOLDER_RE, ""));
 }
-
-export type EvaluationCheck =
-  | {
-      ok: true;
-      /** 원문 기준 글자 수(화면 카운터용). */
-      counts: Record<SectionId, number>;
-      /** 자리표시자를 뺀 글자 수(판정용). */
-      strippedCounts: Record<SectionId, number>;
-      placeholders: Partial<Record<SectionId, number>>;
-    }
-  | { ok: false; code: "SECTION_EMPTY"; sections: SectionId[] }
-  | { ok: false; code: "SUBMISSION_TOO_SHORT"; total: number };
 
 /**
  * 평가 전 검사. 자리표시자를 뺀 본문으로 빈 절을 먼저, 그다음 최소 분량을 판정한다(No.71, 77, 78).

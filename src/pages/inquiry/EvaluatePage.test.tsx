@@ -106,7 +106,7 @@ describe("EvaluatePage", () => {
     expect(stepMock).toHaveBeenCalledWith(5);
     expect(await screen.findByRole("region", { name: "총점" })).toBeVisible();
     expect(screen.getByText("수정 필요")).toBeVisible();
-    expect(fetchDetailMock).toHaveBeenCalledWith("s1");
+    expect(fetchDetailMock).toHaveBeenCalledWith("s1", expect.any(AbortSignal));
   });
 
   test("작성 화면과 확정 화면으로 가는 링크가 있다", async () => {

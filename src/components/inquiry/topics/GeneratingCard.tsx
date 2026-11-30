@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { nextLineIndex } from "./topicsLogic";
 
-const LINE_INTERVAL_MS = 2500;
-
-type Props = {
+interface Props {
   title: string;
   lines: readonly string[];
-};
+}
+
+const LINE_INTERVAL_MS = 2500;
 
 export default function GeneratingCard({ title, lines }: Props) {
   const [index, setIndex] = useState(0);

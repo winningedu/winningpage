@@ -1,28 +1,21 @@
 // 성장설계 수신 8종 조립(명세 No.107~109, 111, 178, 181, 개발계획 §1 과제 매칭, §2 23, §6 12, 13).
 // DB 행은 인자로 받는다. axis_scores 는 성장설계 AxisEvaluation[](axis, verdict, optional)로 저장된다.
 import { HANDOFF_STALE_MONTHS, STAGE_BY_GRADE } from "./constants.js";
-import type { GradeLabel, GrowthHandoff, Stage } from "./types.js";
+import type {
+  GradeLabel,
+  GrowthHandoff,
+  GrowthReportRow,
+  PlanItemRow,
+  Stage,
+} from "./types.js";
 
-export type GrowthReportRow = {
-  id: string;
-  status: string;
-  issued_at: string | null;
-  narrative_theme: string | null;
-  grade_subthemes: unknown;
-  stage: string | null;
-  axis_scores: unknown;
-  signals: unknown;
-};
-
-export type PlanItemRow = {
-  id: string;
-  program: string;
-  status: string;
-  title: string;
-  description: string | null;
-  category: string | null;
-  axis: string | null;
-};
+interface BuildHandoffArgs {
+  report: GrowthReportRow;
+  planItems: PlanItemRow[];
+  sessionGrade: GradeLabel;
+  subject: string | null;
+  nowIso: string;
+}
 
 const GRADES: readonly GradeLabel[] = ["고1", "고2", "고3"];
 const STAGES: readonly Stage[] = ["seed", "flower", "bloom"];
@@ -116,13 +109,9 @@ export function matchPlanItems(
   };
 }
 
-export function buildHandoff(input: {
-  report: GrowthReportRow;
-  planItems: PlanItemRow[];
-  sessionGrade: GradeLabel;
-  subject: string | null;
-  nowIso: string;
-}): GrowthHandoff & { autoSelectedPlanItemId: string | null } {
+export function buildHandoff(
+  input: BuildHandoffArgs,
+): GrowthHandoff & { autoSelectedPlanItemId: string | null } {
   const { report } = input;
   if (!report.issued_at) throw new Error("발행일 없는 회차는 수신할 수 없다");
   const stage = parseStage(report.stage);

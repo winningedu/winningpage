@@ -5,7 +5,42 @@ import {
   SESSION_EXPIRY_DAYS,
   TOPIC_MAX_ROUNDS,
 } from "./constants.js";
-import type { GenerationMode, ScreenStep, SessionStatus } from "./types.js";
+import type {
+  GenerationMode,
+  GenerationState,
+  ModeState,
+  ScreenStep,
+  SessionStatus,
+} from "./types.js";
+
+export type GateTarget = GenerationMode | "finalize" | "submission";
+
+export type GateFailure = "STEP_ORDER" | "SESSION_LOCKED" | "SESSION_NOT_OPEN";
+
+// ── 생성 상태(§2 11) ────────────────────────────────────────────────────────
+
+export type ClaimResult =
+  | { kind: "claimed"; attempts: number }
+  | { kind: "running" }
+  | { kind: "locked" }
+  | { kind: "exhausted"; attempts: number }
+  | { kind: "invalid" };
+
+interface GateForSessionArgs {
+  selectedTopicId: string | null;
+  designReportId: string | null;
+  latestEvaluationId: string | null;
+  status: SessionStatus;
+}
+
+interface ScreenStepForArgs {
+  status: SessionStatus;
+  selectedTopicId: string | null;
+  designReportId: string | null;
+  latestEvaluationId: string | null;
+  hasSubmissionDraft: boolean;
+  hasTopics: boolean;
+}
 
 const DAY_MS = 86_400_000;
 
@@ -53,8 +88,6 @@ export function canEvaluate(
   return { ok: true };
 }
 
-export type GateTarget = GenerationMode | "finalize" | "submission";
-
 /** 동작이 일어나는 화면 단계(No.113~115). */
 export function requiredStepFor(mode: GateTarget): ScreenStep {
   switch (mode) {
@@ -71,19 +104,12 @@ export function requiredStepFor(mode: GateTarget): ScreenStep {
   }
 }
 
-export type GateFailure = "STEP_ORDER" | "SESSION_LOCKED" | "SESSION_NOT_OPEN";
-
 /**
  * 선행 조건과 잠금 판정. 다른 주제로 바꾸려는 경우는 호출 계층이 판정한다.
  * design_report 는 주제가 이미 있는지만 본다(선택은 같은 호출에서 함께 온다).
  */
 export function gateFor(
-  session: {
-    selectedTopicId: string | null;
-    designReportId: string | null;
-    latestEvaluationId: string | null;
-    status: SessionStatus;
-  },
+  session: GateForSessionArgs,
   target: GateTarget | "assets",
 ): { ok: true } | { ok: false; code: GateFailure } {
   if (session.status !== "draft" && session.status !== "in_progress") {
@@ -112,35 +138,13 @@ export function gateFor(
 }
 
 /** 이어하기 화면 결정. 설계가 있으면 작성 화면(4)이다. */
-export function screenStepFor(session: {
-  status: SessionStatus;
-  selectedTopicId: string | null;
-  designReportId: string | null;
-  latestEvaluationId: string | null;
-  hasSubmissionDraft: boolean;
-  hasTopics: boolean;
-}): ScreenStep {
+export function screenStepFor(session: ScreenStepForArgs): ScreenStep {
   if (session.status === "completed") return 6;
   if (session.latestEvaluationId) return 5;
   if (session.hasSubmissionDraft || session.designReportId) return 4;
   if (session.hasTopics || session.selectedTopicId) return 2;
   return 1;
 }
-
-// ── 생성 상태(§2 11) ────────────────────────────────────────────────────────
-
-export type ModeState = {
-  status: "pending" | "running" | "ok" | "failed";
-  attempts: number;
-  startedAt: string | null;
-  finishedAt: string | null;
-  issues: unknown[];
-};
-
-export type GenerationState = {
-  modes: Record<GenerationMode, ModeState>;
-  terminal: { reason: string; at: string; mode: string } | null;
-};
 
 const MODES: readonly GenerationMode[] = [
   "topic_recommendation",
@@ -195,13 +199,6 @@ export function parseGenerationState(raw: unknown): GenerationState {
     terminal,
   };
 }
-
-export type ClaimResult =
-  | { kind: "claimed"; attempts: number }
-  | { kind: "running" }
-  | { kind: "locked" }
-  | { kind: "exhausted"; attempts: number }
-  | { kind: "invalid" };
 
 /** fn_inquiry_claim_generation 의 반환 jsonb 를 해석한다. */
 export function interpretClaim(raw: unknown): ClaimResult {

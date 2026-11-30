@@ -1,7 +1,8 @@
 // 정보 입력 화면(1단계)의 순수 로직. 화면 컴포넌트는 이 파일의 결과만 그린다.
 // 계약: docs/deep-inquiry-dev-plan.md 부록 A(session, assets), 부록 C, §0-3.
 
-import { GENERIC_ERROR_MESSAGE } from "@/lib/inquiry/apiResult";
+import type { z } from "zod";
+import { type ApiResult, GENERIC_ERROR_MESSAGE } from "@/lib/inquiry/apiResult";
 import { STAGE_LABELS } from "@/lib/inquiry/labels";
 import type {
   Area,
@@ -18,25 +19,61 @@ import type {
 } from "@/lib/inquiry/types";
 import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
 import { SUBJECT_GROUP } from "../../../../api/_lib/activityGroup.js";
-
-// ── 기본 정보 폼 ──────────────────────────────────────────────────────
-
-const FIELD_MAX_CHARS = 80;
-
-export type InfoForm = {
-  gradeLabel: GradeLabel | null;
-  semester: Semester | null;
-  career: string;
-  area: Area;
-  subject: string;
-  activityName: string;
-};
-
-export type InfoFormErrors = Partial<Record<keyof InfoForm, string>>;
+import {
+  gradeLabelSchema,
+  semesterSchema,
+} from "../../../../shared/inquiry/contract.js";
+import type {
+  InfoForm,
+  InfoFormErrors,
+  LocalAsset,
+  SubmitErrorView,
+} from "../types";
 
 export type InfoValidation =
   | { ok: true; value: SessionInfo }
   | { ok: false; errors: InfoFormErrors };
+
+// ── 과목 버튼과 필터 ───────────────────────────────────────────────────
+
+export interface SubjectChip {
+  value: string | null;
+  label: string;
+}
+
+export interface RecordGroup {
+  gradeLabel: GradeLabel | null;
+  records: RecordCandidate[];
+}
+
+// ── 성장설계 배너(No.107~109) ───────────────────────────────────────────
+
+export interface GrowthBannerView {
+  theme: string | null;
+  stageLabel: string | null;
+  chips: string[];
+  /** "2026.09.14" 형태 발행일. 읽을 수 없으면 null. */
+  issuedLabel: string | null;
+  notices: string[];
+}
+
+// ── 제출 동작 결정 ──────────────────────────────────────────────────────
+
+export type SubmitDecision =
+  | { kind: "locked" }
+  | { kind: "confirm-empty" }
+  | { kind: "proceed"; createSession: boolean };
+
+interface DecideSubmitArgs {
+  session: SessionView | null;
+  info: SessionInfo;
+  assetCount: number;
+  emptyConfirmed: boolean;
+}
+
+// ── 기본 정보 폼 ──────────────────────────────────────────────────────
+
+const FIELD_MAX_CHARS = 80;
 
 function textError(value: string, emptyMessage: string): string | null {
   const length = value.trim().length;
@@ -81,6 +118,12 @@ export function validateInfoForm(form: InfoForm): InfoValidation {
   };
 }
 
+/** 프로필 값은 졸업, N수 같은 학년도 담을 수 있어 폼이 받는 값일 때만 쓴다. */
+function parsedOrNull<T>(schema: z.ZodType<T>, value: unknown): T | null {
+  const parsed = schema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
 /** 폼 초기값. 열린 세션 값이 student_profiles 값보다 먼저다. 값이 없으면 비운다. */
 export function initialForm({
   session,
@@ -91,14 +134,17 @@ export function initialForm({
     "gradeLabel" | "semester" | "career" | "area" | "subject" | "activityName"
   > | null;
   profile: {
-    gradeLabel: GradeLabel | null;
-    semester: Semester | null;
+    gradeLabel: string | null;
+    semester: number | null;
     career: string | null;
   } | null;
 }): InfoForm {
   return {
-    gradeLabel: session?.gradeLabel ?? profile?.gradeLabel ?? null,
-    semester: session?.semester ?? profile?.semester ?? null,
+    gradeLabel:
+      session?.gradeLabel ??
+      parsedOrNull(gradeLabelSchema, profile?.gradeLabel),
+    semester:
+      session?.semester ?? parsedOrNull(semesterSchema, profile?.semester),
     career: session?.career ?? profile?.career ?? "",
     area: session?.area ?? "subject",
     subject: session?.subject ?? "",
@@ -110,15 +156,6 @@ export function initialForm({
 // 첫 번째 항목이 출발 활동(primary)이다. "주제 3개 추천받기" 때 한 번에 postAssets 로 보낸다.
 
 const ONELINE_MAX_CHARS = 200;
-
-export type LocalAsset = {
-  /** 목록 안에서 유일한 키. 기록은 record:{id}, 나머지는 {kind}:{번호}. */
-  key: string;
-  input: AssetInput;
-  reliability: Reliability;
-  /** 목록에 보일 한 줄. 기록은 주제, 인터뷰는 1번 답, 한 줄은 본문. 없으면 빈 문자열. */
-  summary: string;
-};
 
 export function recordAsset(record: RecordCandidate): LocalAsset {
   return {
@@ -224,7 +261,7 @@ export function fromAssetViews(views: AssetView[]): LocalAsset[] {
         key: `record:${view.activityRecordId}`,
         input: { kind: "record", activityRecordId: view.activityRecordId },
         reliability: view.reliability,
-        summary: view.summary,
+        summary: view.summary ?? "",
       });
     } else if (view.kind === "oneline") {
       if (!view.onelineText) continue;
@@ -232,7 +269,7 @@ export function fromAssetViews(views: AssetView[]): LocalAsset[] {
         key: nextKey(out, "oneline"),
         input: { kind: "oneline", text: view.onelineText },
         reliability: view.reliability,
-        summary: view.summary,
+        summary: view.summary ?? "",
       });
     } else {
       if (!view.interviewAnswers) continue;
@@ -244,16 +281,12 @@ export function fromAssetViews(views: AssetView[]): LocalAsset[] {
           gaps: view.gaps,
         },
         reliability: view.reliability,
-        summary: view.summary,
+        summary: view.summary ?? "",
       });
     }
   }
   return out;
 }
-
-// ── 과목 버튼과 필터 ───────────────────────────────────────────────────
-
-export type SubjectChip = { value: string | null; label: string };
 
 /** 서버가 센 subjectCounts 에 "전체" 칩을 앞에 붙인다. 과목 칩은 "이름 건수". */
 export function subjectChips(
@@ -278,11 +311,6 @@ export function filterRecords(
   if (subject === null) return records;
   return records.filter((r) => (r.subject?.trim() || UNCLASSIFIED) === subject);
 }
-
-export type RecordGroup = {
-  gradeLabel: GradeLabel | null;
-  records: RecordCandidate[];
-};
 
 const GRADE_ORDER: readonly GradeLabel[] = ["고3", "고2", "고1"];
 
@@ -345,17 +373,6 @@ export function warningMessages(codes: string[]): string[] {
   });
 }
 
-// ── 성장설계 배너(No.107~109) ───────────────────────────────────────────
-
-export type GrowthBannerView = {
-  theme: string | null;
-  stageLabel: string | null;
-  chips: string[];
-  /** "2026.09.14" 형태 발행일. 읽을 수 없으면 null. */
-  issuedLabel: string | null;
-  notices: string[];
-};
-
 function issuedLabelOf(issuedAt: string): string | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(issuedAt);
   return match ? `${match[1]}.${match[2]}.${match[3]}` : null;
@@ -405,13 +422,6 @@ export function initialPlanItemId({
   return handoff.autoSelectedPlanItemId;
 }
 
-// ── 제출 동작 결정 ──────────────────────────────────────────────────────
-
-export type SubmitDecision =
-  | { kind: "locked" }
-  | { kind: "confirm-empty" }
-  | { kind: "proceed"; createSession: boolean };
-
 function sameInfo(
   session: Pick<
     SessionView,
@@ -438,12 +448,7 @@ export function decideSubmit({
   info,
   assetCount,
   emptyConfirmed,
-}: {
-  session: SessionView | null;
-  info: SessionInfo;
-  assetCount: number;
-  emptyConfirmed: boolean;
-}): SubmitDecision {
+}: DecideSubmitArgs): SubmitDecision {
   if (session?.designReportId) return { kind: "locked" };
   if (assetCount === 0 && !emptyConfirmed) return { kind: "confirm-empty" };
   return {
@@ -458,14 +463,6 @@ export function recordPeriod(record: RecordCandidate): string | null {
   return match ? `${match[1]}-${match[2]}` : null;
 }
 
-// ── 제출 오류 분기 ──────────────────────────────────────────────────────
-
-export type SubmitErrorView =
-  | { kind: "quota"; tenantReason: TenantBlockReason | null }
-  | { kind: "entitlement"; tenantReason: TenantBlockReason | null }
-  | { kind: "locked"; text: string }
-  | { kind: "message"; text: string };
-
 export const LOCKED_MESSAGE =
   "설계 리포트를 만든 뒤에는 출발 활동과 정보를 바꿀 수 없어요. 새 세션은 확정 뒤에 시작할 수 있어요";
 
@@ -473,15 +470,7 @@ const TIMEOUT_MESSAGE = "응답이 늦어지고 있어요. 잠시 뒤 다시 시
 
 /** postSession, postAssets 의 실패 결과를 화면 분기로 바꾼다. */
 export function submitErrorView(
-  result:
-    | { kind: "timeout" }
-    | {
-        kind: "error";
-        status: number;
-        code: string;
-        message: string;
-        extra?: Record<string, unknown> | undefined;
-      },
+  result: Exclude<ApiResult<never>, { kind: "ok" }>,
 ): SubmitErrorView {
   if (result.kind === "timeout")
     return { kind: "message", text: TIMEOUT_MESSAGE };

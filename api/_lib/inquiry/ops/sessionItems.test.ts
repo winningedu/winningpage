@@ -7,7 +7,7 @@ import {
   createKitState,
 } from "../../console/consoleTestKit.js";
 import { gateReads } from "../../gatedReads.testkit.js";
-import type { SessionListRow } from "./list.js";
+import type { SessionListRow } from "../types.js";
 import { toSessionItems } from "./sessionItems.js";
 
 const row = (id: string, topic: string | null) =>

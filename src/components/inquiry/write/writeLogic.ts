@@ -1,9 +1,6 @@
 // 보고서 작성 화면의 순수 로직(절 행, 더티 판정, 자동 저장 주기, 저장 문구, 제출 전 검사, 평가 호출 분기).
 // 글자 수와 평가 전 검사는 서버와 같은 규칙의 사본 src/lib/inquiry/submission.ts 를 쓴다.
-import {
-  type CallOutcome,
-  classifyCall,
-} from "@/components/inquiry/topics/topicsLogic";
+import { classifyCall } from "@/components/inquiry/topics/topicsLogic";
 import type { ApiResult } from "@/lib/inquiry/api";
 import {
   checkSubmissionForEvaluation,
@@ -18,6 +15,34 @@ import type {
   SubmissionSections,
   SubmissionView,
 } from "@/lib/inquiry/types";
+import type { CallOutcome } from "../types";
+
+export type SectionRow = SectionMeta & {
+  count: number;
+  counter: string;
+  /** 권장 대비 부족한 글자 수. 권장이 없으면 null. */
+  shortage: number | null;
+  short: boolean;
+  /** 설계 리포트의 절 역할 한 문장. 리포트에 없으면 빈 문자열. */
+  role: string;
+  /** 설계 리포트의 작성 요령 한 줄. 리포트에 없으면 빈 문자열. */
+  tip: string;
+};
+
+// ── 제출 전 검사(서버와 같은 규칙, 모델 호출 없음) ─────────────────────────
+
+export type Precheck =
+  | { kind: "ok"; placeholders: Partial<Record<SectionId, number>> }
+  | { kind: "empty"; sections: SectionId[] }
+  | { kind: "tooShort"; total: number };
+
+// ── 평가 호출 결과 분기 ───────────────────────────────────────────────────
+
+export type EvaluateOutcome =
+  | CallOutcome
+  | { type: "sectionEmpty" }
+  | { type: "tooShort" }
+  | { type: "reevaluationLimit" };
 
 /** 자동 저장 주기(No.75). */
 export const AUTOSAVE_MS = 60_000;
@@ -46,18 +71,6 @@ export function initialSections(
 ): SubmissionSections {
   return submission ? { ...submission.sections } : EMPTY_SECTIONS();
 }
-
-export type SectionRow = SectionMeta & {
-  count: number;
-  counter: string;
-  /** 권장 대비 부족한 글자 수. 권장이 없으면 null. */
-  shortage: number | null;
-  short: boolean;
-  /** 설계 리포트의 절 역할 한 문장. 리포트에 없으면 빈 문자열. */
-  role: string;
-  /** 설계 리포트의 작성 요령 한 줄. 리포트에 없으면 빈 문자열. */
-  tip: string;
-};
 
 export function buildSectionRows(
   sections: SubmissionSections,
@@ -117,13 +130,6 @@ export function saveStatusText(input: {
     : `${base}. 마지막 저장 ${time}`;
 }
 
-// ── 제출 전 검사(서버와 같은 규칙, 모델 호출 없음) ─────────────────────────
-
-export type Precheck =
-  | { kind: "ok"; placeholders: Partial<Record<SectionId, number>> }
-  | { kind: "empty"; sections: SectionId[] }
-  | { kind: "tooShort"; total: number };
-
 export function precheck(sections: SubmissionSections): Precheck {
   const check = checkSubmissionForEvaluation(sections);
   if (check.ok) return { kind: "ok", placeholders: check.placeholders };
@@ -154,14 +160,6 @@ export function placeholderSummary(
     return n ? [`${s.numeral}절 ${n}곳`] : [];
   }).join(", ");
 }
-
-// ── 평가 호출 결과 분기 ───────────────────────────────────────────────────
-
-export type EvaluateOutcome =
-  | CallOutcome
-  | { type: "sectionEmpty" }
-  | { type: "tooShort" }
-  | { type: "reevaluationLimit" };
 
 /** evaluate-report 응답을 화면 분기로 바꾼다. 생성 공통 분기는 classifyCall 을 따른다. */
 export function classifyEvaluate(

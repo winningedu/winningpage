@@ -4,7 +4,4 @@ import type { RouteLoader } from "./dispatch.js";
 export const routes: Record<string, RouteLoader> = {
   "growth/collect": () => import("./growth/collect.js"),
   "growth/report": () => import("./growth/report.js"),
-  "inquiry/evaluate-report": () => import("./inquiry/evaluate-report.js"),
-  "inquiry/plan-report": () => import("./inquiry/plan-report.js"),
-  "inquiry/recommend-topics": () => import("./inquiry/recommend-topics.js"),
 };

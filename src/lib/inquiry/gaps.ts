@@ -3,6 +3,10 @@
 // 서버와 같은 출력인지 대조한다. 규칙을 바꾸면 서버 파일도 같이 바꾼다.
 import type { GapCandidate, InterviewAnswers } from "./types";
 
+export type InterviewValidation =
+  | { ok: true }
+  | { ok: false; code: "Q1_REQUIRED" | "GAPS_REQUIRED" };
+
 const hasText = (value: string | null | undefined): value is string =>
   typeof value === "string" && value.trim() !== "";
 
@@ -54,10 +58,6 @@ export function gapCandidates(answers: InterviewAnswers): GapCandidate[] {
   }
   return result;
 }
-
-export type InterviewValidation =
-  | { ok: true }
-  | { ok: false; code: "Q1_REQUIRED" | "GAPS_REQUIRED" };
 
 /** 1번 필수, 빈틈 1개 이상 선택(No.35). 선택 0개면 저장하지 않는다. */
 export function validateInterview(

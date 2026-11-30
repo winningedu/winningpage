@@ -3,19 +3,19 @@
 // 작성은 설계 리포트, 평가는 평가 리포트 또는 작성본(currentStep 5 이상), 확정은 평가 리포트가 있어야 한다.
 import { INQUIRY_PATHS } from "./inquiryPaths";
 
-export type GuardSession = {
+export interface GuardSession {
   currentStep: number;
   selectedTopicId: string | null;
   designReportId: string | null;
   latestEvaluationId: string | null;
-};
+}
 
-export type StepGuard = {
+export interface StepGuard {
   title: string;
   description: string;
   backLabel: string;
   backTo: string;
-};
+}
 
 export type GuardedStep = 3 | 4 | 5 | 6;
 

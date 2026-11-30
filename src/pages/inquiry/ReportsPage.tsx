@@ -10,9 +10,9 @@ import {
   ALL_SUBJECTS,
   applyFilters,
   buildReportRows,
-  type StatusFilter,
   subjectFilterOptions,
 } from "@/components/inquiry/reports/reportsLogic";
+import type { StatusFilter } from "@/components/inquiry/types";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/context/SessionContext";
 import { inquiryReportsQuery } from "@/lib/inquiry/queries";

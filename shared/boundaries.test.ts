@@ -53,7 +53,6 @@ const SRC_TO_API_ALLOWLIST = new Set([
   "src/lib/inquiry/gaps.test.ts",
   "src/lib/inquiry/labels.test.ts",
   "src/lib/inquiry/submission.test.ts",
-  "src/lib/inquiry/types.test.ts",
   "src/lib/performance/submission.ts",
   "src/lib/selfeval/evidence.test.ts",
   "src/lib/time/day.test.ts",

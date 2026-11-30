@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import type { InfoForm } from "../types";
 import BasicInfoCard from "./BasicInfoCard";
-import type { InfoForm } from "./infoLogic";
 
 const FORM: InfoForm = {
   gradeLabel: "고2",

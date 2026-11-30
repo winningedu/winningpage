@@ -48,7 +48,8 @@ const INQUIRY_STALE_MS = 15_000;
 export function inquirySessionQuery(userId: string | null) {
   return queryOptions({
     queryKey: inquiryQueryKeys.session(userId),
-    queryFn: async () => unwrap(await postSession({ action: "resume" })),
+    queryFn: async ({ signal }) =>
+      unwrap(await postSession({ action: "resume" }, signal)),
     staleTime: INQUIRY_STALE_MS,
     enabled: !!userId,
     retry: 0,
@@ -58,7 +59,7 @@ export function inquirySessionQuery(userId: string | null) {
 export function inquiryReportsQuery(userId: string | null) {
   return queryOptions({
     queryKey: inquiryQueryKeys.reports(userId),
-    queryFn: async () => unwrap(await fetchReports()),
+    queryFn: async ({ signal }) => unwrap(await fetchReports(signal)),
     staleTime: INQUIRY_STALE_MS,
     enabled: !!userId,
     retry: 0,
@@ -71,7 +72,8 @@ export function inquirySessionDetailQuery(
 ) {
   return queryOptions({
     queryKey: inquiryQueryKeys.sessionDetail(userId, sessionId),
-    queryFn: async () => unwrap(await fetchSessionDetail(sessionId as string)),
+    queryFn: async ({ signal }) =>
+      unwrap(await fetchSessionDetail(sessionId as string, signal)),
     staleTime: INQUIRY_STALE_MS,
     enabled: !!userId && !!sessionId,
     retry: 0,

@@ -8,7 +8,12 @@ import type {
   InterviewSourceType,
   InterviewTaskType,
 } from "@/lib/inquiry/types";
-import { interviewAsset, type LocalAsset } from "./infoLogic";
+import type { LocalAsset } from "../types";
+import { interviewAsset } from "./infoLogic";
+
+export type InterviewBuild =
+  | { ok: true; asset: LocalAsset }
+  | { ok: false; reason: string };
 
 export const INTERVIEW_QUESTIONS = [
   "어떤 활동이었나요 (주제 한 줄, 필수)",
@@ -87,10 +92,6 @@ export function selectedGaps(
   if (extra !== "" && !out.includes(extra)) out.push(extra);
   return out;
 }
-
-export type InterviewBuild =
-  | { ok: true; asset: LocalAsset }
-  | { ok: false; reason: string };
 
 export function buildInterviewAsset(
   answers: InterviewAnswers,

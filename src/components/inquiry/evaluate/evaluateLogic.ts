@@ -19,6 +19,16 @@ import type {
 
 export type LevelTone = "good" | "mid" | "low";
 
+export interface RubricRow {
+  id: RubricItemResult["id"];
+  label: string;
+  scoreText: string;
+  levelText: string;
+  tone: LevelTone;
+  metText: string;
+  capReason: string | null;
+}
+
 export function summaryLine(coreErrorCount: number): string {
   return coreErrorCount > 0
     ? `핵심 오류 ${coreErrorCount}건이 있어요. 총점과 관계없이 제출 전에 반드시 고쳐야 해요`
@@ -30,16 +40,6 @@ export function levelTone(level: Level): LevelTone {
   if (level === 3) return "mid";
   return "low";
 }
-
-export type RubricRow = {
-  id: RubricItemResult["id"];
-  label: string;
-  scoreText: string;
-  levelText: string;
-  tone: LevelTone;
-  metText: string;
-  capReason: string | null;
-};
 
 export function buildRubricRows(items: RubricItemResult[]): RubricRow[] {
   return items.map((it) => {

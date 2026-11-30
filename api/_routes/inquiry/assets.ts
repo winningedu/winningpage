@@ -1,12 +1,12 @@
 // POST /api/inquiry/assets
 // Authorization: Bearer <access_token>
 //
-// 심화탐구 출발 자산 저장 엔드포인트(명세 No.31, 36~43, 개발계획 부록 A 2번).
+// 심화탐구 출발 자산 저장 엔드포인트(명세 No.31, 36~43, 개발계획 부록 A 2번). 요청, 응답 계약은 shared/inquiry/assets.ts 다.
 //   요청  { sessionId, items: AssetInput[], planItemId: string|null }
 //         AssetInput = { kind:"record", activityRecordId }
 //                    | { kind:"interview", answers, gaps }
 //                    | { kind:"oneline", text }
-//   응답 200 { ok, assets: AssetView[], warnings: string[], planItemId }
+//   응답 200 { assets: AssetView[], warnings: string[], planItemId }
 //
 // 계약:
 //   - 기존 자산을 전부 지우고 items 순서(position 0 이 기본 출발 활동)대로 다시 넣는다.
@@ -14,23 +14,30 @@
 //   - warnings 는 NO_SUBJECT_ASSET, LINK_MATERIAL_LACKING 중 해당하는 코드다.
 //   - planItemId 는 본인의 성장설계 심화탐구 과제(program deep, status pending)여야 한다.
 //
-// 오류: INVALID_BODY 400 (자산 검증 실패면 extra { code, index }), NO_ENTITLEMENT 403,
+// 오류(problem): INVALID_BODY 400 (자산 검증 실패면 extra assetCode, index), NO_ENTITLEMENT 403,
 //       RECORD_NOT_FOUND 404, PLAN_ITEM_NOT_FOUND 404, SESSION_NOT_FOUND 404,
-//       SESSION_NOT_OPEN 409, SESSION_LOCKED 409, METHOD_NOT_ALLOWED 405, INTERNAL 500.
+//       SESSION_NOT_OPEN 409, SESSION_LOCKED 409.
 //
-// 핸들러 본문은 DB 에 묶여 단위 테스트하지 않는다. 판단은 _lib/inquiry/requests.ts, assets.ts,
-// session.ts, views.ts 의 순수 함수로 검증한다.
+// 요청 본문은 _lib/inquiry/requests.ts validateAssetsBody 가 읽는다(오류 문구가 화면에 그대로 보인다).
+// 판단은 _lib/inquiry/requests.ts, assets.ts, session.ts, views.ts 의 순수 함수로 검증한다.
 
-import { defineHandler, requireUserId } from "../../_lib/handler.js";
+import { z } from "zod";
+import type { AssetsResponse } from "../../../shared/inquiry/assets.js";
+import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+import { userFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { user } from "../../_lib/hono/user.js";
+import { validate } from "../../_lib/hono/validate.js";
 import {
   assetWarnings,
   validateAssetInputs,
 } from "../../_lib/inquiry/assets.js";
 import {
-  fail,
-  NO_ENTITLEMENT_MESSAGE,
+  inquiryProblem,
+  noEntitlement,
   readInquiryAccess,
-  SESSION_NOT_FOUND_MESSAGE,
+  sessionNotFound,
 } from "../../_lib/inquiry/compose.js";
 import {
   loadPlanItem,
@@ -44,9 +51,7 @@ import {
   validateAssetsBody,
 } from "../../_lib/inquiry/requests.js";
 import { gateFor } from "../../_lib/inquiry/session.js";
-import type { SessionStatus } from "../../_lib/inquiry/types.js";
 import { toAssetView, toRecordCandidate } from "../../_lib/inquiry/views.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
 const GATE_MESSAGES = {
   SESSION_NOT_OPEN: "이미 닫힌 세션이에요.",
@@ -54,84 +59,78 @@ const GATE_MESSAGES = {
   STEP_ORDER: "이전 단계를 먼저 끝내 주세요.",
 } as const;
 
-export default defineHandler({
-  methods: ["POST"],
-  auth: "user",
-  errorShape: "coded",
-  methodNotAllowedMessage: "POST만 허용됩니다.",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
-  authFailureExtra: { ok: false },
+const guard = user({
   unhandledMessage: "출발 활동을 저장하지 못했습니다.",
-  unhandledCode: "INTERNAL",
-  unhandledExtra: { ok: false },
   logLabel: "inquiry/assets",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const userId = requireUserId(ctx);
-    const db = ctx.supabaseAdmin;
-    const parsed = validateAssetsBody(req.body);
+});
+
+export const assets = userFactory
+  .createApp()
+  .post("/", guard, validate("json", z.unknown()), async (c) => {
+    const { supabaseAdmin: db, user: me } = c.var;
+    const userId = me.id;
+    const parsed = validateAssetsBody(c.req.valid("json"));
     if (!parsed.ok) {
-      fail(res, 400, "INVALID_BODY", parsed.reason);
-      return;
+      throw inquiryProblem(400, INQUIRY_ERROR.INVALID_BODY, parsed.reason);
     }
     const { sessionId, items, planItemId } = parsed.body;
     const access = await readInquiryAccess(db, userId);
-    if (!access.allowed) {
-      fail(
-        res,
-        403,
-        "NO_ENTITLEMENT",
-        NO_ENTITLEMENT_MESSAGE,
-        tenantReasonExtra(access.tenantReason),
-      );
-      return;
-    }
+    if (!access.allowed) throw noEntitlement(access.tenantReason);
 
     const session = await loadSession(db, userId, sessionId);
-    if (!session) {
-      fail(res, 404, "SESSION_NOT_FOUND", SESSION_NOT_FOUND_MESSAGE);
-      return;
-    }
+    if (!session) throw sessionNotFound();
     const gate = gateFor(
       {
         selectedTopicId: session.selected_topic_id,
         designReportId: session.design_report_id,
         latestEvaluationId: session.latest_evaluation_id,
-        status: session.status as SessionStatus,
+        status: session.status,
       },
       "assets",
     );
-    if (!gate.ok) {
-      fail(res, 409, gate.code, GATE_MESSAGES[gate.code]);
-      return;
-    }
+    if (!gate.ok)
+      throw inquiryProblem(409, gate.code, GATE_MESSAGES[gate.code]);
 
     const validation = validateAssetInputs(items);
     if (!validation.ok) {
-      fail(res, 400, "INVALID_BODY", "출발 활동 입력이 올바르지 않아요.", {
-        code: validation.code,
-        index: validation.index,
-      });
-      return;
+      throw inquiryProblem(
+        400,
+        INQUIRY_ERROR.INVALID_BODY,
+        "출발 활동 입력이 올바르지 않아요.",
+        { assetCode: validation.code, index: validation.index },
+      );
     }
 
     const recordIds = items.flatMap((i) =>
       i.kind === "record" ? [i.activityRecordId] : [],
+    );
+    // 과제 읽기는 본문의 planItemId 만 쓰므로 기록 읽기와 함께 시작한다. 결과는 원래 순서(기록, 과제)대로 본다.
+    const planItemRead = startEarly(
+      planItemId === null
+        ? Promise.resolve(null)
+        : loadPlanItem(db, userId, planItemId),
     );
     const recordRows = await loadRecordsByIds(db, userId, recordIds);
     const usable = new Map(
       recordRows.filter((r) => r.status !== "planned").map((r) => [r.id, r]),
     );
     if (recordIds.some((id) => !usable.has(id))) {
-      fail(res, 404, "RECORD_NOT_FOUND", "활동 기록을 찾을 수 없어요.");
-      return;
+      throw inquiryProblem(
+        404,
+        INQUIRY_ERROR.RECORD_NOT_FOUND,
+        "활동 기록을 찾을 수 없어요.",
+      );
     }
 
     if (planItemId !== null) {
-      const item = await loadPlanItem(db, userId, planItemId);
+      const item = await planItemRead;
       if (item?.program !== "deep" || item.status !== "pending") {
-        fail(res, 404, "PLAN_ITEM_NOT_FOUND", "과제를 찾을 수 없어요.");
-        return;
+        throw inquiryProblem(
+          404,
+          INQUIRY_ERROR.PLAN_ITEM_NOT_FOUND,
+          "과제를 찾을 수 없어요.",
+        );
       }
     }
 
@@ -145,8 +144,7 @@ export default defineHandler({
     await updatePlanItem(db, userId, sessionId, planItemId, nowIso);
 
     const topicById = new Map([...usable.values()].map((r) => [r.id, r.topic]));
-    res.status(200).json({
-      ok: true,
+    return c.json({
       assets: saved.map((row) => toAssetView(row, topicById)),
       warnings: assetWarnings(
         items,
@@ -154,8 +152,6 @@ export default defineHandler({
         session.area,
       ),
       planItemId,
-    });
-  },
-});
-
-export const config = { runtime: "nodejs" };
+    } satisfies AssetsResponse);
+  })
+  .all("/", methodNotAllowed("POST"));

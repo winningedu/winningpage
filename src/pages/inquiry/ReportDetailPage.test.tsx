@@ -135,7 +135,7 @@ describe("ReportDetailPage", () => {
     });
     expect(headings).toHaveLength(2);
     expect(headings[0]).toBeVisible();
-    expect(fetchDetailMock).toHaveBeenCalledWith("s1");
+    expect(fetchDetailMock).toHaveBeenCalledWith("s1", expect.any(AbortSignal));
     expect(
       screen.getByText(
         "2026.10.01 확정. 설계 리포트와 평가 리포트를 함께 봐요",

@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { gapCandidates } from "@/lib/inquiry/gaps";
 import type { InterviewAnswers } from "@/lib/inquiry/types";
-import type { LocalAsset } from "./infoLogic";
+import type { LocalAsset } from "../types";
 import {
   buildInterviewAsset,
   candidateOrigin,
@@ -16,12 +16,12 @@ import {
 } from "./interviewLogic";
 import { FIELD_ERROR, INPUT_CLASS, PILL_OFF, PILL_ON } from "./styles";
 
-type InterviewPanelProps = {
+interface InterviewPanelProps {
   disabled: boolean;
   /** 저장할 때 붙일 자산 key(목록 안에서 겹치지 않는 값). */
   assetKey: string;
   onSave: (asset: LocalAsset) => void;
-};
+}
 
 const EMPTY: InterviewAnswers = { q1: "", q3: [] };
 const QUESTION = "text-app-label font-semibold text-ink-strong";

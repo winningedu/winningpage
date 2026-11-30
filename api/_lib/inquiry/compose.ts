@@ -1,8 +1,8 @@
-// 심화탐구 핸들러 4종이 같이 쓰는 DB 묶음 조회와 응답 보조. 핸들러와 같은 이유로 단위 테스트하지 않고,
+// 심화탐구 라우트가 같이 쓰는 DB 묶음 조회와 problem 보조. 라우트와 같은 이유로 단위 테스트하지 않고,
 // 판단은 bootstrap, views, assets 의 순수 함수에 둔다.
 
-import type { VercelResponse } from "@vercel/node";
-import { sendError } from "../httpResponse.js";
+import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
+import { ProblemError } from "../hono/problem.js";
 import {
   findProgramAccessRow,
   hasPaidServiceAccess,
@@ -15,15 +15,11 @@ import {
   readTenantQuota,
   readTenantUsage,
   type TenantDenyReason,
+  tenantReasonExtra,
   tenantReasonOf,
 } from "../tenantUsage.js";
+import { asGradeLabel, buildHandoffForSession } from "./bootstrap.js";
 import {
-  asGradeLabel,
-  buildHandoffForSession,
-  type HandoffView,
-} from "./bootstrap.js";
-import {
-  type Db,
   loadAssets,
   loadDraftSubmission,
   loadGrowthReports,
@@ -32,31 +28,58 @@ import {
   loadRecordsByIds,
 } from "./db.js";
 import { pickLatestCompleted } from "./growthHandoff.js";
-import type { Area } from "./types.js";
-import {
-  type AssetView,
-  type SessionRow,
-  type SessionView,
-  type SubmissionRow,
-  type TopicView,
-  toAssetView,
-  toSessionView,
-  toTopicView,
-} from "./views.js";
+import type {
+  Area,
+  AssetView,
+  Db,
+  GrowthReportRow,
+  HandoffView,
+  PlanItemRow,
+  SessionRow,
+  SessionView,
+  SubmissionRow,
+  TopicView,
+} from "./types.js";
+import { toAssetView, toSessionView, toTopicView } from "./views.js";
 
-export function fail(
-  res: VercelResponse,
+export interface SessionParts {
+  session: SessionView;
+  assets: AssetView[];
+  topics: TopicView[];
+  draft: SubmissionRow | null;
+}
+
+/** 라우트가 던지는 도메인 problem. extra 는 problem 확장 멤버다(code, status 같은 표준 이름은 쓸 수 없다). */
+export function inquiryProblem(
   status: number,
   code: string,
   message: string,
-  extra: Record<string, unknown> = {},
-) {
-  sendError(res, "coded", status, message, code, { ok: false, ...extra });
+  extra?: Record<string, unknown>,
+): ProblemError {
+  return new ProblemError(status, message, code, extra);
 }
 
 export const NO_ENTITLEMENT_MESSAGE =
   "이용권이 없어요. 심화탐구는 이용권 1회로 세션 하나를 진행해요.";
 export const SESSION_NOT_FOUND_MESSAGE = "세션을 찾을 수 없어요.";
+
+/** 이용권이 없을 때의 403. tenantReason 은 스쿨멘토에서만 실린다. */
+export function noEntitlement(tenantReason: unknown): ProblemError {
+  return inquiryProblem(
+    403,
+    INQUIRY_ERROR.NO_ENTITLEMENT,
+    NO_ENTITLEMENT_MESSAGE,
+    tenantReasonExtra(tenantReason),
+  );
+}
+
+export function sessionNotFound(): ProblemError {
+  return inquiryProblem(
+    404,
+    INQUIRY_ERROR.SESSION_NOT_FOUND,
+    SESSION_NOT_FOUND_MESSAGE,
+  );
+}
 
 function inquiryConfig() {
   const config = SERVICE_CONFIGS.inquiry;
@@ -111,6 +134,49 @@ export async function readInquiryQuota(
   return quota;
 }
 
+/** 수신 조립에 필요한 성장설계 읽기 결과. 완료 회차가 없으면 null. */
+export interface HandoffSource {
+  reports: GrowthReportRow[];
+  planItems: PlanItemRow[];
+}
+
+/**
+ * 최신 완료 성장설계 회차와 그 회차의 대기 중 심화탐구 과제를 읽는다. 학년을 몰라도 읽을 수 있어 다른 읽기와 함께 시작한다.
+ * 같은 요청에서 성장설계 회차를 이미 읽었으면 knownReports 로 다시 읽지 않는다.
+ */
+export async function loadHandoffSource(
+  db: Db,
+  userId: string,
+  knownReports?: GrowthReportRow[],
+): Promise<HandoffSource | null> {
+  const reports = knownReports ?? (await loadGrowthReports(db, userId));
+  const latest = pickLatestCompleted(reports);
+  if (!latest) return null;
+  return {
+    reports,
+    planItems: await loadPendingDeepPlanItems(db, userId, latest.id),
+  };
+}
+
+/** 읽은 결과에서 수신 8종을 만든다. 완료 회차나 학년이 없으면 null. */
+export function buildHandoffView(
+  source: HandoffSource | null,
+  input: {
+    grade: string | null;
+    target: { area: Area; subject: string | null } | null;
+    nowIso: string;
+  },
+): HandoffView | null {
+  if (!source) return null;
+  return buildHandoffForSession({
+    reports: source.reports,
+    planItems: source.planItems,
+    sessionGrade: asGradeLabel(input.grade),
+    target: input.target,
+    nowIso: input.nowIso,
+  });
+}
+
 /** 최신 완료 성장설계 회차의 수신 8종. 완료 회차나 학년이 없으면 null. */
 export async function loadHandoffView(
   db: Db,
@@ -121,16 +187,7 @@ export async function loadHandoffView(
     nowIso: string;
   },
 ): Promise<HandoffView | null> {
-  const reports = await loadGrowthReports(db, userId);
-  const latest = pickLatestCompleted(reports);
-  if (!latest) return null;
-  return buildHandoffForSession({
-    reports,
-    planItems: await loadPendingDeepPlanItems(db, userId, latest.id),
-    sessionGrade: asGradeLabel(input.grade),
-    target: input.target,
-    nowIso: input.nowIso,
-  });
+  return buildHandoffView(await loadHandoffSource(db, userId), input);
 }
 
 export async function loadAssetViews(
@@ -146,13 +203,6 @@ export async function loadAssetViews(
   const topicById = new Map(records.map((r) => [r.id, r.topic]));
   return rows.map((r) => toAssetView(r, topicById));
 }
-
-export type SessionParts = {
-  session: SessionView;
-  assets: AssetView[];
-  topics: TopicView[];
-  draft: SubmissionRow | null;
-};
 
 /** 세션 행 하나에 딸린 자산, 최신 라운드 주제, 작성본 초안을 읽어 뷰로 묶는다. */
 export async function loadSessionParts(

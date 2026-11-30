@@ -6,18 +6,18 @@ import { site } from "@/config/site";
 import { MAX_MODEL_ATTEMPTS } from "@/lib/inquiry/labels";
 import type { TenantBlockReason } from "@/lib/tenantBlock";
 
+type Props =
+  | { variant: "failed"; attempts: number | null; onRetry: () => void }
+  | { variant: "terminal" }
+  | { variant: "noEntitlement"; tenantReason?: TenantBlockReason | null }
+  | { variant: "reevaluationLimit" };
+
 // 평가 호출이 끝나지 못했을 때의 안내 카드 4종(부록 C 오류 분기 공통).
 const CARD = "rounded-xl border border-line/60 bg-white px-6 py-6";
 const TITLE = "text-app-card-title font-bold text-ink-strong";
 const LINK = "mt-4 h-10 px-5 text-app-label";
 
 const PRICING_PATH = "/pricing?service=inquiry";
-
-type Props =
-  | { variant: "failed"; attempts: number | null; onRetry: () => void }
-  | { variant: "terminal" }
-  | { variant: "noEntitlement"; tenantReason?: TenantBlockReason | null }
-  | { variant: "reevaluationLimit" };
 
 export default function EvaluateStatusCard(props: Props) {
   switch (props.variant) {
