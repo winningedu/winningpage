@@ -16,15 +16,15 @@
 // 역피라미드 형태가 안 읽힘). border-border/bg-surface-muted(전역 토큰, index.css)로
 // 바꿔 카드 배경과 눈에 띄게 대비를 준다.
 
-const ROW_HEIGHT_REM = 1.5;
-const ROW_GAP_REM = 0.25;
-const MARKER_SIZE_REM = 1.25;
-
-type GoalGradePyramidProps = {
+interface GoalGradePyramidProps {
   subjectLabel: string;
   grade: number | null | undefined;
   scaleMax: 5 | 9;
-};
+}
+
+const ROW_HEIGHT_REM = 1.5;
+const ROW_GAP_REM = 0.25;
+const MARKER_SIZE_REM = 1.25;
 
 export default function GoalGradePyramid({
   subjectLabel,

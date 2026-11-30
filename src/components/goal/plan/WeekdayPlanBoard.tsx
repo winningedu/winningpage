@@ -4,7 +4,9 @@ import {
   WEEKDAY_BG_CLASS,
 } from "@/components/goal/weekdayTokens";
 
-type PlanTask = {
+type WeekdayKey = keyof typeof WEEKDAY_BG_CLASS;
+
+interface PlanTask {
   id: string | number;
   subject: string;
   title: string;
@@ -12,23 +14,23 @@ type PlanTask = {
   workbookTitle?: string | null;
   pageFrom?: number | null;
   pageTo?: number | null;
-};
+}
 
-type PlanDay = {
+interface PlanDay {
   day: string;
   date: string | number;
   dateYmd: string;
   tasks: PlanTask[];
-};
+}
 
-type WeekdayPlanBoardProps = {
+interface WeekdayPlanBoardProps {
   days: PlanDay[];
   onAddTask: (day: string, dateYmd: string) => void;
   // 행280/행321(계획) — 주간학습계획표 전용 삭제. 대시보드 레일(StudyPlanRail.tsx)에는
   // 삭제가 없다(행305 이후 그쪽 ✕는 "미달성 표시" 전용) — 여기서만 실제 DELETE를 낸다.
   onDeleteTask: (task: PlanTask) => void;
   todayKey?: string | null;
-};
+}
 
 // 주간 학습 계획표 보드 — docs/figma-goal/part-09.md #27(빈) / part-10.md #29(채움) 정본 그리드.
 // #29가 그리드 규격의 정본이다(화면별 지침 §2 확정 사항): 개방형 1194px(74.625rem) =
@@ -41,7 +43,7 @@ type WeekdayPlanBoardProps = {
 // y=419부터)를 그대로 따랐다.
 //
 // WEEKDAY_BG_CLASS/WEEKDAY_ACCENT는 공용 상수 모듈(weekdayTokens.js)로 분리했다(코드 검수 NIT §6).
-const DAY_KEY: Record<string, string> = {
+const DAY_KEY: Record<string, WeekdayKey> = {
   월요일: "mon",
   화요일: "tue",
   수요일: "wed",

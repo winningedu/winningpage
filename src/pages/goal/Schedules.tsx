@@ -16,15 +16,23 @@ import { fetchGoalSchedules } from "@/lib/goalApi";
 // 더 이상 쓰지 않는다.
 
 // api/_lib/goal/repo.ts buildSchedulePayload() 반환 shape.
-type Schedule = {
+interface Schedule {
   id: string | number;
   title: string;
   category: string;
   dueDate: string;
   memo?: string | null;
-};
+}
 
 type DisplaySchedule = Schedule & { dday: string; meta: string };
+
+interface EditingSchedule {
+  id?: string | number;
+  scheduleType?: string | null;
+  title?: string;
+  dueDate?: string;
+  memo?: string | null;
+}
 
 /** GET 응답(id/title/category/dueDate/memo) → 카드가 요구하는 표시 shape(dday/meta 계산 포함). */
 function toDisplaySchedule(
@@ -38,14 +46,6 @@ function toDisplaySchedule(
     meta: formatScheduleMeta(schedule.dueDate, schedule.memo),
   };
 }
-
-type EditingSchedule = {
-  id?: string | number;
-  scheduleType?: string | null;
-  title?: string;
-  dueDate?: string;
-  memo?: string | null;
-};
 
 // 학생 시간대가 오기 전에는 D-day를 계산하지 않는다.
 export default function Schedules() {

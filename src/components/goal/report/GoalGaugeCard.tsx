@@ -16,11 +16,22 @@ import GoalProgressBar from "@/components/goal/GoalProgressBar";
 // remaining 이 없으면(목표 컷 데이터 미확보 — 성적 관리 실데이터 배선에서 처음 나온 경우다,
 // targets.*.naesinCut/jungsiCut 이 null 일 수 있다) 목표 마커를 계산할 수 없다. targetPct를
 // null 로 두어 호출부가 마커·목표 텍스트를 아예 생략하게 한다(가짜 목표를 그리지 않는다).
-type ComputeGaugeArgs = {
+interface ComputeGaugeArgs {
   value: number;
   remaining?: number | null | undefined;
   lowerIsBetter?: boolean;
-};
+}
+
+interface GoalGaugeCardProps {
+  label: string;
+  round?: string;
+  value: number;
+  unit?: string;
+  delta?: number | null;
+  targetLabel?: string;
+  remaining?: number | null;
+  lowerIsBetter?: boolean;
+}
 
 function computeGauge({ value, remaining, lowerIsBetter }: ComputeGaugeArgs) {
   const clamp = (n: number) => Math.min(100, Math.max(0, n));
@@ -28,7 +39,7 @@ function computeGauge({ value, remaining, lowerIsBetter }: ComputeGaugeArgs) {
   if (lowerIsBetter) {
     const SCALE_MIN = 1;
     const SCALE_MAX = 9;
-    const toFillPct = (v) =>
+    const toFillPct = (v: number) =>
       clamp(((SCALE_MAX - v) / (SCALE_MAX - SCALE_MIN)) * 100);
     if (remaining == null)
       return { fillPct: toFillPct(value), targetPct: null };
@@ -40,17 +51,6 @@ function computeGauge({ value, remaining, lowerIsBetter }: ComputeGaugeArgs) {
   const target = value + remaining;
   return { fillPct: clamp(value), targetPct: clamp(target) };
 }
-
-type GoalGaugeCardProps = {
-  label: string;
-  round?: string;
-  value: number;
-  unit?: string;
-  delta?: number | null;
-  targetLabel?: string;
-  remaining?: number | null;
-  lowerIsBetter?: boolean;
-};
 
 export default function GoalGaugeCard({
   label,

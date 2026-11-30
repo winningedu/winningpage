@@ -31,13 +31,13 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 // books/completedBooks는 문자열 배열이 아니라 {id, title, ...} 객체 배열이다(실데이터
 // 배선, goalApi.ts fetchGoalWorkbooks 응답).
 
-type CompletedBook = {
+interface CompletedBook {
   id: string | number;
   title: string;
   shelvedAt: string | null;
-};
+}
 
-type EffortSubjectCardProps = {
+interface EffortSubjectCardProps {
   subject: string;
   completed?: number;
   books?: EffortBook[];
@@ -65,7 +65,7 @@ type EffortSubjectCardProps = {
   ) => Promise<boolean>;
   onDeleteBook?: (id: string | number) => Promise<boolean>;
   onShelveBook?: (id: string | number) => Promise<boolean>;
-};
+}
 
 export default function EffortSubjectCard({
   subject,

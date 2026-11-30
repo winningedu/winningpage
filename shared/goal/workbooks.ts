@@ -4,6 +4,14 @@
 import { z } from "zod";
 import { emptyResponse, withNotAllowed } from "./gate.js";
 
+/** 브라우저가 보내는 모양. */
+export type WorkbookCreateInput = z.input<typeof workbookCreateBody>;
+export type WorkbookUpdateInput = z.input<typeof workbookUpdateBody>;
+export type WorkbookPutInput = z.input<typeof workbookPutBody>;
+export type WorkbookDeleteInput = z.input<typeof workbookDeleteBody>;
+
+export type GoalWorkbook = z.output<typeof workbookSchema>;
+
 /** sql/76_goal_workbooks.sql goal_workbooks_subject_check 와 같은 5종. */
 export const WORKBOOK_SUBJECTS = [
   "korean",
@@ -46,12 +54,6 @@ export const workbookPutBody = z.union([
 ]);
 export const workbookDeleteBody = z.object({ id });
 
-/** 브라우저가 보내는 모양. */
-export type WorkbookCreateInput = z.input<typeof workbookCreateBody>;
-export type WorkbookUpdateInput = z.input<typeof workbookUpdateBody>;
-export type WorkbookPutInput = z.input<typeof workbookPutBody>;
-export type WorkbookDeleteInput = z.input<typeof workbookDeleteBody>;
-
 export const workbookSchema = z.object({
   id: z.number(),
   subject: z.string(),
@@ -68,5 +70,3 @@ export const workbooksListResponse = withNotAllowed(
 );
 export const workbookResponse = z.object({ workbook: workbookSchema });
 export const workbookDeleteResponse = emptyResponse;
-
-export type GoalWorkbook = z.output<typeof workbookSchema>;

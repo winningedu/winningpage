@@ -37,27 +37,26 @@ import StudyTimeBarChartCard from "./StudyTimeBarChartCard";
 import SubjectShareCard from "./SubjectShareCard";
 import TimeSlotEfficiencyCard from "./TimeSlotEfficiencyCard";
 
-const PERIOD_TABS = [
-  { value: "weekly", label: "주간" },
-  { value: "monthly", label: "월간" },
-];
-
 // 자식 카드가 그대로 요구하는 shape 그대로 재사용한다(각 카드 .tsx의 Props 타입 참고) —
 // api/_routes/goal/report.js buildGrowthReport() 반환값이 이 모양과 이미 일치한다는 전제(임무 지시
 // "mock 제거" 절)를 그대로 타입으로 옮긴다.
-type StatRow = { label: string; value: number; unit?: string };
+interface StatRow {
+  label: string;
+  value: number;
+  unit?: string;
+}
 type CardTip = { variant?: string; text?: ReactNode } | null;
-type AdmissionRate = {
+interface AdmissionRate {
   delta: { direction: "up" | "down"; value: string };
   rate: number;
-};
-type AdmissionBlock = {
+}
+interface AdmissionBlock {
   university: string;
   susi: AdmissionRate;
   jeongsi: AdmissionRate;
-};
+}
 
-export type GrowthReport = {
+export interface GrowthReport {
   heading?: string;
   periodLabel?: string;
   periodOptions?: ReportPeriodOption[];
@@ -125,9 +124,9 @@ export type GrowthReport = {
   } | null;
   mentorComment?: { writtenAt?: string; body?: ReactNode } | null;
   admission: { upper: AdmissionBlock; lower: AdmissionBlock };
-};
+}
 
-type GrowthReportBodyProps = {
+interface GrowthReportBodyProps {
   period: "weekly" | "monthly";
   onPeriodChange: (period: "weekly" | "monthly") => void;
   report: GrowthReport;
@@ -143,7 +142,16 @@ type GrowthReportBodyProps = {
   /** 지금 보여 주는 리포트의 기간 키(주간 = 월요일 YMD, 월간 = YYYY-MM). */
   activePeriod?: string | undefined;
   onPeriodKeyChange?: ((key: string) => void) | undefined;
-};
+}
+
+function isReportPeriod(value: string): value is "weekly" | "monthly" {
+  return value === "weekly" || value === "monthly";
+}
+
+const PERIOD_TABS = [
+  { value: "weekly", label: "주간" },
+  { value: "monthly", label: "월간" },
+];
 
 // 성장 리포트 본문(#33 주간 / #34 월간) — parent-view-spec.md §1-3/§4 원칙에 따라 셸과 완전히
 // 분리된 재사용 컴포넌트다. 이번 범위는 학생 뷰(GoalAppLayout)만 이 컴포넌트를 감싸지만, 나중에
@@ -236,7 +244,9 @@ export default function GrowthReportBody({
           <GoalTabs
             tabs={PERIOD_TABS}
             value={period}
-            onChange={onPeriodChange}
+            onChange={(value) => {
+              if (isReportPeriod(value)) onPeriodChange(value);
+            }}
             ariaLabel="리포트 기간"
             gap="0.5rem"
             variant="boxed"

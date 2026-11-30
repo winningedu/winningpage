@@ -4,14 +4,13 @@ import GoalCard from "@/components/goal/GoalCard";
 import DirectionReportBody from "@/components/goal/report/DirectionReportBody";
 import { fetchGoalReport } from "@/lib/goalApi";
 
-const VALID_TABS = ["naesin", "jeongsi"] as const;
 type DirectionTab = (typeof VALID_TABS)[number];
 
 // DirectionReportBody.tsx의 DirectionReport 타입과 동일한 shape — api/_routes/goal/report.js
 // buildDirectionReport()가 만드는 그대로다(GrowthReport.tsx의 동일 패턴 참고).
 // activePeriod/periodChips[].value는 이제 회차 옵션 키가 아니라 저장된
 // goal_direction_reports 행의 id 문자열이다(QA 행301, 파라미터명도 reportId로 통일).
-type DirectionReportData = {
+interface DirectionReportData {
   heading?: string;
   meta?: string;
   periodChips: Array<{ value: string; label: string }>;
@@ -27,14 +26,13 @@ type DirectionReportData = {
     materials?: string[];
     grade?: number | null;
   }>;
-};
+}
 
 type DirectionReportResult =
-  | { kind: "success"; report: DirectionReportData }
-  | { kind: "awaiting-cuts" }
-  | { kind: "not-onboarded" }
-  | { kind: "no-session" }
-  | { kind: "error" };
+  | Exclude<Awaited<ReturnType<typeof fetchGoalReport>>, { kind: "success" }>
+  | { kind: "success"; report: DirectionReportData };
+
+const VALID_TABS = ["naesin", "jeongsi"] as const;
 
 // 학습방향 리포트 라우트(#37 내신 탭 / #38 정시 탭) — fetch 훅을 여기서 소유한다
 // (DirectionReportBody는 mock을 뗀 순수 프레젠테이션). 쿼리 파라미터 `tab`(내신/정시)과
@@ -55,11 +53,9 @@ export default function DirectionReport() {
   useEffect(() => {
     let alive = true;
     setResult(null);
-    fetchGoalReport("direction", reportIdParam, tab).then(
-      (r: DirectionReportResult) => {
-        if (alive) setResult(r);
-      },
-    );
+    fetchGoalReport("direction", reportIdParam, tab).then((r) => {
+      if (alive) setResult(r);
+    });
     return () => {
       alive = false;
     };

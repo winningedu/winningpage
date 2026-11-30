@@ -35,7 +35,7 @@ interface GoalFieldResolveResult {
   label?: string;
   min?: number;
   max?: number;
-  step?: string;
+  step?: "any";
   placeholder?: string;
 }
 
@@ -72,6 +72,7 @@ interface GoalUniversityCutsConfig {
     row?: GoalCutRow | null,
   ) => string | null | Promise<string | null>;
   defaults: Record<string, unknown>;
+  [key: string]: unknown;
 }
 
 // goalStudents: custom:true 컴포넌트(GoalStudentsAdmin, 다른 배치 소유)가 4~6소스
@@ -83,6 +84,7 @@ interface GoalStudentsConfig {
   searchPlaceholder: string;
   readOnly: true;
   noCreate: true;
+  [key: string]: unknown;
 }
 
 // ---------------------------------------------------------------------

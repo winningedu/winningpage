@@ -1,3 +1,5 @@
+import type { z } from "zod";
+import type { advicePayload } from "../../../shared/goal/advice.js";
 // 목표관리 AI 조언(QA 행295·306) — 프롬프트 조립 · 컴플라이언스 후처리 · 규칙 기반
 // 폴백을 담은 순수 함수 모음. DB I/O·Gemini 호출은 전혀 하지 않는다(api/_routes/goal/advice.ts
 // 가 이 모듈의 결과를 캐시·응답에 배선한다) — 그래서 전부 결정적으로 단위 테스트할 수
@@ -14,17 +16,9 @@
 // 로테이션 — submitCount % 5(관점·내일 계획 모드는 결정적), 학과 테마는 랜덤(원본과 동일)
 // ---------------------------------------------------------------------------
 
-export const ADVICE_THEMES = [
-  "학습전략",
-  "멘탈 관리",
-  "동기부여",
-  "생기부 관리",
-  "과목별 보완",
-] as const;
-
 export type AdviceTheme = (typeof ADVICE_THEMES)[number];
 
-export type PlanMode = {
+export interface PlanMode {
   key:
     | "time_allocation"
     | "weak_subject"
@@ -32,7 +26,85 @@ export type PlanMode = {
     | "wrong_answer"
     | "condition_control";
   instruction: string;
-};
+}
+
+export type MajorTheme = (typeof MAJOR_THEMES)[number];
+
+// ---------------------------------------------------------------------------
+// 프롬프트 입력 — api/_routes/goal/advice.ts 가 DB 행을 이 모양으로 정규화해 넘긴다.
+// ---------------------------------------------------------------------------
+
+export interface AdviceStudentContext {
+  schoolType: string;
+  grade: string;
+  currentScore: number | null;
+  currentMogo: number | null;
+  convertedGrade: number | null;
+  idealName: string;
+  minName: string;
+  idealSusi: number | null;
+  idealJungsi: number | null;
+  minSusi: number | null;
+  minJungsi: number | null;
+  jungsiAvailable: boolean;
+  /** 학습방향 요약(있으면) — api/_routes/goal/advice.ts 가 buildNaesinSubjectMetrics 등으로 best-effort 산출. */
+  studentType: { title: string; summary: string; weakSubjects: string } | null;
+}
+
+/** source='daily' 전용 — 오늘 기록 참고 데이터. */
+export interface AdviceTodayContext {
+  studyHours: number;
+  /** 이상 목표 시간 대비 달성률(%), 목표 시간이 0이면 null. */
+  achievementRate: number | null;
+  /** CONDITION_LABELS 한글 라벨, 미제출이면 ''. */
+  condition: string;
+  /** TASK_LABELS 한글 라벨 배열. */
+  tasks: string[];
+  /** REASON_LABELS 한글 라벨 배열. */
+  reasons: string[];
+  memo: string;
+}
+
+export interface AdviceTomorrowContext {
+  dayNameKr: string;
+  idealHours: number;
+  minHours: number;
+  /** buildTomorrowPlan()과 동일한 과목별 배분(빈 배열 허용). */
+  planItems: { subject: string; duration: string }[];
+}
+
+export interface AdvicePromptInput {
+  source: "intake" | "daily";
+  student: AdviceStudentContext;
+  /** source='daily'일 때만 채운다. */
+  today: AdviceTodayContext | null;
+  tomorrow: AdviceTomorrowContext;
+  /** 최근 3일(오늘 제외) 기록 요약 — 표현 반복 방지용. 자료 없으면 ''. */
+  recentUsedText: string;
+  adviceTheme: AdviceTheme;
+  planMode: PlanMode;
+  majorTheme: MajorTheme;
+}
+
+export interface AdviceModelOutput {
+  todayAdvice: string;
+  tomorrowPlan: string;
+  majorTips: { department: string; text: string }[];
+}
+
+// ---------------------------------------------------------------------------
+// 최종 payload 조립 — api/_routes/goal/advice.ts가 캐시에 저장하고 클라이언트에 돌려주는 shape.
+// ---------------------------------------------------------------------------
+
+export type AdvicePayload = z.output<typeof advicePayload>;
+
+export const ADVICE_THEMES = [
+  "학습전략",
+  "멘탈 관리",
+  "동기부여",
+  "생기부 관리",
+  "과목별 보완",
+] as const;
 
 // App.tsx:1114-1138 원문 그대로 이식.
 export const PLAN_MODES: PlanMode[] = [
@@ -70,8 +142,6 @@ export const MAJOR_THEMES = [
   "학과에서 요구하는 역량",
 ] as const;
 
-export type MajorTheme = (typeof MAJOR_THEMES)[number];
-
 /** submitCount(goal_daily_records 누적 제출 수) 기준 결정적 로테이션. */
 export function pickAdviceTheme(submitCount: number): AdviceTheme {
   const idx = Math.max(0, Math.trunc(submitCount)) % ADVICE_THEMES.length;
@@ -95,62 +165,6 @@ export function pickMajorTheme(rand: () => number = Math.random): MajorTheme {
   );
   return MAJOR_THEMES[idx] as MajorTheme;
 }
-
-// ---------------------------------------------------------------------------
-// 프롬프트 입력 — api/_routes/goal/advice.ts 가 DB 행을 이 모양으로 정규화해 넘긴다.
-// ---------------------------------------------------------------------------
-
-export type AdviceStudentContext = {
-  schoolType: string;
-  grade: string;
-  currentScore: number | null;
-  currentMogo: number | null;
-  convertedGrade: number | null;
-  idealName: string;
-  minName: string;
-  idealSusi: number | null;
-  idealJungsi: number | null;
-  minSusi: number | null;
-  minJungsi: number | null;
-  jungsiAvailable: boolean;
-  /** 학습방향 요약(있으면) — api/_routes/goal/advice.ts 가 buildNaesinSubjectMetrics 등으로 best-effort 산출. */
-  studentType: { title: string; summary: string; weakSubjects: string } | null;
-};
-
-/** source='daily' 전용 — 오늘 기록 참고 데이터. */
-export type AdviceTodayContext = {
-  studyHours: number;
-  /** 이상 목표 시간 대비 달성률(%), 목표 시간이 0이면 null. */
-  achievementRate: number | null;
-  /** CONDITION_LABELS 한글 라벨, 미제출이면 ''. */
-  condition: string;
-  /** TASK_LABELS 한글 라벨 배열. */
-  tasks: string[];
-  /** REASON_LABELS 한글 라벨 배열. */
-  reasons: string[];
-  memo: string;
-};
-
-export type AdviceTomorrowContext = {
-  dayNameKr: string;
-  idealHours: number;
-  minHours: number;
-  /** buildTomorrowPlan()과 동일한 과목별 배분(빈 배열 허용). */
-  planItems: { subject: string; duration: string }[];
-};
-
-export type AdvicePromptInput = {
-  source: "intake" | "daily";
-  student: AdviceStudentContext;
-  /** source='daily'일 때만 채운다. */
-  today: AdviceTodayContext | null;
-  tomorrow: AdviceTomorrowContext;
-  /** 최근 3일(오늘 제외) 기록 요약 — 표현 반복 방지용. 자료 없으면 ''. */
-  recentUsedText: string;
-  adviceTheme: AdviceTheme;
-  planMode: PlanMode;
-  majorTheme: MajorTheme;
-};
 
 const naOr = (value: unknown, unit = ""): string =>
   value === null || value === undefined || value === ""
@@ -343,12 +357,6 @@ export const ADVICE_RESPONSE_SCHEMA = {
   propertyOrdering: ["todayAdvice", "tomorrowPlan", "majorTips"],
 };
 
-export type AdviceModelResult = {
-  todayAdvice: string;
-  tomorrowPlan: string;
-  majorTips: { department: string; text: string }[];
-};
-
 // ---------------------------------------------------------------------------
 // 후처리 — App.tsx:1323-1348 이식 + 고객사 컴플라이언스 필터(Dashboard.tsx:44-52 주석 반영)
 // ---------------------------------------------------------------------------
@@ -521,7 +529,7 @@ function buildRuleMajorTips(
 }
 
 /** Gemini 실패/키 미설정 시 사용하는 규칙 기반 폴백. origin:'rule'로 표시된다. */
-export function buildRuleFallback(input: AdvicePromptInput): AdviceModelResult {
+export function buildRuleFallback(input: AdvicePromptInput): AdviceModelOutput {
   const todayAdvice =
     input.source === "daily" && input.today
       ? buildRuleTodayAdviceDaily(input.student, input.today)
@@ -533,18 +541,6 @@ export function buildRuleFallback(input: AdvicePromptInput): AdviceModelResult {
     majorTips: buildRuleMajorTips(input.student),
   };
 }
-
-// ---------------------------------------------------------------------------
-// 최종 payload 조립 — api/_routes/goal/advice.ts가 캐시에 저장하고 클라이언트에 돌려주는 shape.
-// ---------------------------------------------------------------------------
-
-export type AdvicePayload = {
-  source: "intake" | "daily";
-  origin: "ai" | "rule";
-  probabilitySummary: string;
-  sections: { label: string; body: string }[];
-  majorTips: { department: string; text: string }[];
-};
 
 const SECTION_LABELS: Record<
   "intake" | "daily",
@@ -573,7 +569,7 @@ export function buildProbabilitySummary(student: AdviceStudentContext): string {
  */
 export function buildAdvicePayload(
   input: AdvicePromptInput,
-  result: AdviceModelResult,
+  result: AdviceModelOutput,
   origin: "ai" | "rule",
 ): AdvicePayload {
   const labels = SECTION_LABELS[input.source];

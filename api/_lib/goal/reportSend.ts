@@ -37,39 +37,81 @@ import {
 } from "./reportNotify.js";
 import { MAX_RESEND_DAYS_AGO } from "./reportResendPolicy.js";
 
+interface DailyReportVariablesInput {
+  studentName: string;
+  date: string;
+  record: DailyReportRecordLike;
+  plan: { total: number; done: number };
+}
+
 export { MAX_RESEND_DAYS_AGO };
 
-export type ReportSendOutcome = {
+export interface ReportSendOutcome {
   parentProfileId: string;
   phone: string;
   status: "sent" | "failed" | "skipped";
   reason?: string;
-};
+}
 
-export type ReportSendResult = {
+export interface ReportSendSummary {
   studentProfileId: string;
   /** true면 승인된 학부모 연결이 없어 outcomes 가 비어 있다(에러 아님). */
   noParent: boolean;
   outcomes: ReportSendOutcome[];
-};
+}
 
-export type ReportSendOptions = {
+export interface ReportSendOptions {
   /**
    * dedupeKey 뒤에 `:<suffix>` 로 덧붙는 값. 관리자 수동 재발송이 자동 발송의
    * dedupe와 충돌하지 않게 하기 위한 용도다(예: `resend:1735689600000`).
    * 지정하지 않으면(크론) 원래 dedupeKey 그대로 나간다.
    */
   dedupeSuffix?: string;
-};
+}
 
 /** 로더 옵션. */
-export type ReportLoadOptions = {
+export interface ReportLoadOptions {
   /**
    * studentIds 를 준 경우에도 그 기간에 기록이 있는 학생만 남긴다. 크론이
    * 시간대별로 고른 학생에 쓴다(관리자 재발송은 기록 없어도 허용이라 끈다).
    */
   requireRecords?: boolean;
-};
+}
+
+// ── 일간 ────────────────────────────────────────────────────────────────
+
+export type DailyReportRecordLike = {
+  study_hours?: number | null;
+  target_ideal_hours?: number | null;
+  target_min_hours?: number | null;
+  tasks?: string[] | null;
+  body_condition?: string | null;
+  memo?: string | null;
+} | null;
+
+export interface DailyReportInput {
+  studentProfileId: string;
+  date: string;
+  record: DailyReportRecordLike;
+  plan: { total: number; done: number };
+  recipients: ReportRecipient[];
+}
+
+// ── 주간 ────────────────────────────────────────────────────────────────
+
+export interface WeeklyReportInput {
+  studentProfileId: string;
+  weekStart: string;
+  recipients: ReportRecipient[];
+}
+
+// ── 월간 ────────────────────────────────────────────────────────────────
+
+export interface MonthlyReportInput {
+  studentProfileId: string;
+  monthKey: string;
+  recipients: ReportRecipient[];
+}
 
 /** studentIds → { studentProfileId: 그 학생의 승인된 학부모 목록 } 배치 조회. */
 async function groupRecipientsByStudent(
@@ -95,7 +137,7 @@ async function sendToRecipients(
   templateKey: "dailyReport" | "weeklyReport" | "monthlyReport",
   meta: Record<string, unknown>,
   options: ReportSendOptions,
-): Promise<ReportSendResult> {
+): Promise<ReportSendSummary> {
   if (recipients.length === 0) {
     return { studentProfileId, noParent: true, outcomes: [] };
   }
@@ -129,25 +171,6 @@ async function sendToRecipients(
   return { studentProfileId, noParent: false, outcomes };
 }
 
-// ── 일간 ────────────────────────────────────────────────────────────────
-
-export type DailyReportRecordLike = {
-  study_hours?: number | null;
-  target_ideal_hours?: number | null;
-  target_min_hours?: number | null;
-  tasks?: string[] | null;
-  body_condition?: string | null;
-  memo?: string | null;
-} | null;
-
-export type DailyReportInput = {
-  studentProfileId: string;
-  date: string;
-  record: DailyReportRecordLike;
-  plan: { total: number; done: number };
-  recipients: ReportRecipient[];
-};
-
 export function buildDailyReportDedupeKey(
   parentProfileId: string,
   studentProfileId: string,
@@ -158,12 +181,9 @@ export function buildDailyReportDedupeKey(
   return suffix ? `${base}:${suffix}` : base;
 }
 
-export function buildDailyReportVariables(params: {
-  studentName: string;
-  date: string;
-  record: DailyReportRecordLike;
-  plan: { total: number; done: number };
-}): Record<string, string> {
+export function buildDailyReportVariables(
+  params: DailyReportVariablesInput,
+): Record<string, string> {
   const { studentName, date, record, plan } = params;
   const [, month, day] = date.split("-");
 
@@ -293,7 +313,7 @@ export async function sendDailyReport(
   supabaseAdmin: SupabaseClient,
   input: DailyReportInput,
   options: ReportSendOptions = {},
-): Promise<ReportSendResult> {
+): Promise<ReportSendSummary> {
   const { studentProfileId, date, record, plan, recipients } = input;
   return sendToRecipients(
     supabaseAdmin,
@@ -313,14 +333,6 @@ export async function sendDailyReport(
     options,
   );
 }
-
-// ── 주간 ────────────────────────────────────────────────────────────────
-
-export type WeeklyReportInput = {
-  studentProfileId: string;
-  weekStart: string;
-  recipients: ReportRecipient[];
-};
 
 export function buildWeeklyReportDedupeKey(
   parentProfileId: string,
@@ -409,7 +421,7 @@ export async function sendWeeklyReport(
   supabaseAdmin: SupabaseClient,
   input: WeeklyReportInput,
   options: ReportSendOptions = {},
-): Promise<ReportSendResult> {
+): Promise<ReportSendSummary> {
   const { studentProfileId, weekStart, recipients } = input;
   const weekEnd = addDaysYmd(weekStart, 6);
 
@@ -436,14 +448,6 @@ export async function sendWeeklyReport(
 function daysInMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
-
-// ── 월간 ────────────────────────────────────────────────────────────────
-
-export type MonthlyReportInput = {
-  studentProfileId: string;
-  monthKey: string;
-  recipients: ReportRecipient[];
-};
 
 export function buildMonthlyReportDedupeKey(
   parentProfileId: string,
@@ -532,7 +536,7 @@ export async function sendMonthlyReport(
   supabaseAdmin: SupabaseClient,
   input: MonthlyReportInput,
   options: ReportSendOptions = {},
-): Promise<ReportSendResult> {
+): Promise<ReportSendSummary> {
   const { studentProfileId, monthKey, recipients } = input;
   const [yearPart, monthPart] = monthKey.split("-");
   const year = Number(yearPart);

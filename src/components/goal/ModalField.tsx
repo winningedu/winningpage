@@ -1,9 +1,13 @@
 import type { ChangeEventHandler, ReactNode } from "react";
 import { useId } from "react";
 
-type ModalFieldOption = { value: string; label: string; disabled?: boolean };
+interface ModalFieldOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
 
-type ModalFieldProps = {
+interface ModalFieldProps {
   label: ReactNode;
   variant?: "text" | "number" | "select" | "date";
   value?: string | number;
@@ -17,7 +21,7 @@ type ModalFieldProps = {
   // 행286-B 후속) 등, 필드별로 짧은 캡션이 필요한 호출부만 쓴다.
   hint?: ReactNode;
   [key: string]: unknown;
-};
+}
 
 // 모달 폼 필드 프리미티브 — docs/figma-goal/00-INDEX.md §5-4 `ModalField`.
 // 라벨(h21) + 컨트롤(h39), 라벨→컨트롤 간격 27px(1.6875rem). text/number/select 3변형을 지원한다.

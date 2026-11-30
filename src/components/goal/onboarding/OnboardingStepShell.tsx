@@ -2,14 +2,20 @@ import type { ReactNode } from "react";
 import { useAuth } from "@/context/AuthProvider";
 import OnboardingProgress from "./OnboardingProgress";
 
-type OnboardingUser = {
+interface OnboardingUser {
   user_metadata?: {
     name?: string;
     full_name?: string;
     student_name?: string;
   };
   email?: string;
-};
+}
+
+interface OnboardingStepShellProps {
+  current: number;
+  total: number;
+  children?: ReactNode;
+}
 
 // 로그인 사용자 이름 추출 — api/_routes/create-service-ticket.js의 getUserName()과 동일한 우선순위
 // (user_metadata.name → full_name → student_name → email)를 프런트에서 재사용할 별도 헬퍼가
@@ -20,12 +26,6 @@ function getUserDisplayName(user?: OnboardingUser | null) {
     meta.name || meta.full_name || meta.student_name || user?.email || "",
   ).trim();
 }
-
-type OnboardingStepShellProps = {
-  current: number;
-  total: number;
-  children?: ReactNode;
-};
 
 // 온보딩 7스텝 공통 셸 — docs/figma-goal/00-INDEX.md §3 G1 / §5-3 `OnboardingStepShell`.
 // 구조: 아이브로우("목표 관리 프로그램") → 인사 헤딩(2줄) → 진행 바 → 카드 스택 → 버튼 행.

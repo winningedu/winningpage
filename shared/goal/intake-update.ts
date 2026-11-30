@@ -9,6 +9,9 @@ import {
   targetUniversity,
 } from "./intake.js";
 
+/** 브라우저가 보내는 모양. */
+export type IntakeUpdateInput = z.input<typeof intakeUpdateBody>;
+
 /**
  * 다른 학생의 id 를 실어 보내는 변조를 서버가 403 으로 막는다. 정상 호출은 싣지 않는다.
  */
@@ -24,8 +27,5 @@ export const intakeUpdateBody = z.discriminatedUnion("section", [
   z.object({ section: z.literal("naesin"), profileId, naesin: naesinInput }),
   z.object({ section: z.literal("mock"), profileId, mockExam: mockExamInput }),
 ]);
-
-/** 브라우저가 보내는 모양. */
-export type IntakeUpdateInput = z.input<typeof intakeUpdateBody>;
 
 export const intakeUpdateResponse = z.object({ student: intakeStudent });

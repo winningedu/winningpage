@@ -3,19 +3,6 @@ import { useState } from "react";
 import GoalProgressBar from "@/components/goal/GoalProgressBar";
 import { getSubjectStrongClass } from "@/components/goal/subjectTokens";
 
-function pad(n: number) {
-  return String(n).padStart(2, "0");
-}
-
-// HH:MM:SS 표기 — part-09 §120~123 (`00:50:12` 등). 초 단위 경과값을 그대로 조판한다.
-export function formatClock(totalSeconds: number) {
-  const safeSeconds = Math.max(0, Math.floor(totalSeconds));
-  const h = Math.floor(safeSeconds / 3600);
-  const m = Math.floor((safeSeconds % 3600) / 60);
-  const s = safeSeconds % 60;
-  return `${pad(h)}:${pad(m)}:${pad(s)}`;
-}
-
 // 열공 타이머(#25) 과목 카드(420×241 = 26.25rem×15.0625rem). part-09 §66~76 내부 스펙,
 // §132~134 상태/인터랙션(진행 중=진한 숫자+`일시정지`, 그 외=옅은 숫자+`시작`).
 //
@@ -34,7 +21,7 @@ export function formatClock(totalSeconds: number) {
 // 목표 시간 인라인 편집(연필 아이콘) — 학생이 과목별 목표를 자율 설정한다(임무 지시 확정).
 // isDefaultTarget이 true면 아직 저장된 값이 없어 "요일 목표 총합÷과목 수" 파생값을 보여주는
 // 중이라는 뜻 — 라벨에 `(기본값)`을 붙여 저장된 값과 구분한다.
-type SubjectTimerCardProps = {
+interface SubjectTimerCardProps {
   label: string;
   colorKey: string;
   targetHours: number;
@@ -43,7 +30,20 @@ type SubjectTimerCardProps = {
   running: boolean;
   onToggle?: () => void;
   onTargetChange?: (hours: number) => void;
-};
+}
+
+function pad(n: number) {
+  return String(n).padStart(2, "0");
+}
+
+// HH:MM:SS 표기 — part-09 §120~123 (`00:50:12` 등). 초 단위 경과값을 그대로 조판한다.
+export function formatClock(totalSeconds: number) {
+  const safeSeconds = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(safeSeconds / 3600);
+  const m = Math.floor((safeSeconds % 3600) / 60);
+  const s = safeSeconds % 60;
+  return `${pad(h)}:${pad(m)}:${pad(s)}`;
+}
 
 export default function SubjectTimerCard({
   label,

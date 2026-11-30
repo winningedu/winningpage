@@ -15,7 +15,7 @@ import GoalGradePyramid from "./GoalGradePyramid";
 // materials(추천 교재/자료), D13 보류가 QA 행301에서 해제됐다(api/_lib/goal/directionReport.ts
 // getBooks가 채운다). 여전히 선택 prop으로 남겨 빈 배열이면 그 섹션 자체를 렌더하지 않는다
 // (빈 타이틀+빈 wrap 잔여물 방지 — 원본 규칙 유지).
-type SubjectDirectionCardProps = {
+interface SubjectDirectionCardProps {
   name: string;
   zoneLabel?: string;
   badge?: string;
@@ -23,7 +23,7 @@ type SubjectDirectionCardProps = {
   materials?: string[];
   grade?: number | null;
   scaleMax?: 5 | 9 | undefined;
-};
+}
 
 export default function SubjectDirectionCard({
   name,

@@ -10,12 +10,12 @@ import {
 // 카탈로그 8종 중 아직 카드로 노출되지 않은 과목만 칩으로 골라 추가한다. AppModal
 // 셸(과제 추가 모달 AddTaskModal과 동일 패턴)을 그대로 재사용한다 — 이 모달은 저장
 // 폼이 아니라 "고르면 바로 추가"라 하단 취소/완료 버튼은 둘 다 닫기 역할만 한다.
-type AddSubjectModalProps = {
+interface AddSubjectModalProps {
   open: boolean;
   onClose: () => void;
   visibleSubjects: string[];
   onAdd: (subject: string) => Promise<void>;
-};
+}
 
 export default function AddSubjectModal({
   open,

@@ -30,7 +30,7 @@ import {
 } from "./bonus.ts";
 
 // 부동소수 비교. NaN 은 NaN 끼리 같은 것으로 본다(원본이 NaN 을 그대로 흘리는 경로가 있다).
-function assertClose(actual, expected, label) {
+function assertClose(actual: unknown, expected: unknown, label: string) {
   if (Number.isNaN(expected)) {
     expect(
       Number.isNaN(actual),
@@ -39,17 +39,26 @@ function assertClose(actual, expected, label) {
     return;
   }
   expect(
-    Math.abs(actual - expected) < 1e-9,
+    Math.abs(Number(actual) - Number(expected)) < 1e-9,
     `${label}: 기대 ${expected}, 실제 ${actual}`,
   ).toBeTruthy();
 }
 
-function assertBonusEqual(actual, expected, label) {
+function assertBonusEqual(
+  actual: object,
+  expected: object | undefined,
+  label: string,
+) {
+  if (expected === undefined) {
+    throw new TypeError(`${label}: 기대 픽스처가 없다`);
+  }
   expect(Object.keys(actual).sort(), `${label}: 반환 키 집합 불일치`).toEqual(
     Object.keys(expected).sort(),
   );
+  const actualValues: Record<string, unknown> = { ...actual };
+  const expectedValues: Record<string, unknown> = { ...expected };
   for (const key of Object.keys(expected)) {
-    assertClose(actual[key], expected[key], `${label}.${key}`);
+    assertClose(actualValues[key], expectedValues[key], `${label}.${key}`);
   }
 }
 
@@ -411,7 +420,7 @@ const EXPECTED_CSBR = [
 
 test("calcStudentBonusRates: 골든 픽스처", () => {
   let i = 0;
-  const check = (label, result) => {
+  const check = (label: string, result: object) => {
     assertBonusEqual(result, EXPECTED_CSBR[i], `[${i}] ${label}`);
     i += 1;
   };

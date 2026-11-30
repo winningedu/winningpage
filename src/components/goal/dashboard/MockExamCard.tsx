@@ -9,6 +9,7 @@ import AddMockExamGradeModal from "@/components/goal/modals/AddMockExamGradeModa
 import { addGoalGrade, fetchGoalGrades } from "@/lib/goalApi";
 import { recentHistory } from "@/lib/goalGrades";
 import { goalNotAllowedMessage } from "@/lib/tenantBlock";
+import type { GoalGradeRecord } from "../../../../shared/goal/grades.js";
 
 // "모의고사" 카드(530×364 = 33.125rem×22.75rem, part-07 #20 정본 기준). 저장 후에는
 // 4022:5403 변형으로 전환된다 — 하단이 "학습 조언"에서 "기록한 성적"(최근 3건, 회차/백분위/
@@ -19,7 +20,7 @@ import { goalNotAllowedMessage } from "@/lib/tenantBlock";
 // 끌어올리지 않는다). Dashboard.jsx가 이미 fetchGoalStudent()를 한 번 부르지만 그 응답에는
 // 회차별 기록이 없다(goal_students 원본 컬럼이 아니라 grades.js가 파생한 값이라서) — 별도
 // 조회가 불가피하다.
-type MockExamCardData = {
+interface MockExamCardData {
   round: string;
   dday?: string | number;
   metricLabel: string;
@@ -27,23 +28,24 @@ type MockExamCardData = {
   // QA 행295·306 — 과목별 조언 데이터 소스가 없어(Dashboard.tsx mapMockExam) 옵셔널로
   // 두고, 없으면 "학습 조언" 블록 자체를 렌더하지 않는다(no-fallback-constants).
   advice?: string;
-};
+}
 
 // api/_routes/goal/grades.js 회차 기록 — mockRecords 원소. recentHistory()가 delta 를 파생시켜 붙인다.
 // (index signature 대신 실제 쓰는 필드만 선언 — goalApi.ts 의 GoalGradeRecord 는 index
 // signature 가 없어 구조적 할당 시 인덱스 시그니처 요구가 오히려 막힌다, 판단 지점)
-type MockGradeRecord = {
-  term: string;
-  value: number;
+type MockGradeRecord = Pick<GoalGradeRecord, "term" | "value"> & {
   delta?: number | null;
 };
 
-type MockExamCardProps = {
+interface MockExamCardProps {
   data: MockExamCardData;
-};
+}
 
 // onSubmit이 반환하는 저장 결과 — AddMockExamGradeModal의 onSubmit 계약과 동일.
-type SubmitOutcome = { ok: boolean; detail?: string };
+interface SubmitOutcome {
+  ok: boolean;
+  detail?: string;
+}
 
 export default function MockExamCard({ data }: MockExamCardProps) {
   const [modalOpen, setModalOpen] = useState(false);

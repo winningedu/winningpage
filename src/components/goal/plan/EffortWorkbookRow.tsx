@@ -21,26 +21,20 @@ import { computeAchievementRate } from "@/lib/goal/workbookProgress";
 // shelved_at이 채워진다(수동 전이, supabase/migrations/
 // 20260902043539_goal_workbooks_shelved_at.sql).
 
-export type EffortBook = {
+export interface EffortBook {
   id: string | number;
   title: string;
   currentPage: number | null;
   totalPages: number | null;
-};
+}
 
-type ConnectedPlanTask = {
+interface ConnectedPlanTask {
   id: string | number;
   title: string;
   status: "pending" | "done" | "fail";
-};
+}
 
-const CONNECTED_TASK_GLYPH: Record<ConnectedPlanTask["status"], string> = {
-  done: "✓",
-  fail: "✕",
-  pending: "대기",
-};
-
-type EffortWorkbookRowProps = {
+interface EffortWorkbookRowProps {
   book: EffortBook;
   // 과목 id(korean/math/english/science/etc) — 진행바 채움/완독 버튼 색 계산용.
   subject: string;
@@ -53,6 +47,19 @@ type EffortWorkbookRowProps = {
   ) => Promise<boolean>;
   onDelete: (id: string | number) => Promise<boolean>;
   onShelve: (id: string | number) => Promise<boolean>;
+}
+
+type SaveState = "idle" | "saving" | "saved" | "error";
+
+interface Patch {
+  title?: string;
+  currentPage?: number;
+}
+
+const CONNECTED_TASK_GLYPH: Record<ConnectedPlanTask["status"], string> = {
+  done: "✓",
+  fail: "✕",
+  pending: "대기",
 };
 
 /** 키 입력이 멈춘 뒤 자동 저장까지의 지연. */
@@ -60,15 +67,11 @@ const AUTOSAVE_DELAY_MS = 600;
 /** "저장됨" 표시가 다시 idle로 돌아가기까지 유지되는 시간. */
 const SAVED_LABEL_HOLD_MS = 1500;
 
-type SaveState = "idle" | "saving" | "saved" | "error";
-
 const SAVE_STATE_LABEL: Record<Exclude<SaveState, "idle">, string> = {
   saving: "저장 중…",
   saved: "저장됨",
   error: "저장 실패 — 다시 시도",
 };
-
-type Patch = { title?: string; currentPage?: number };
 
 export default function EffortWorkbookRow({
   book,

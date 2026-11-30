@@ -4,10 +4,10 @@ import WizardActions from "@/components/goal/onboarding/WizardActions";
 import { useGoalOnboarding } from "@/context/GoalOnboardingContext";
 
 // 2단계 — docs/figma-goal/part-01.md #3 + part-02.md #4. 상한(이상) 목표 대학.
-type Step2UpperUniversityProps = {
+interface Step2UpperUniversityProps {
   goPrev: () => void;
   goNext: () => void;
-};
+}
 
 export default function Step2UpperUniversity({
   goPrev,

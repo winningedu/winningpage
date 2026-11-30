@@ -3,15 +3,15 @@
 // (연보라) 등 라벨+값 2줄 파스텔 필. 정확한 HEX는 변수 미연결이라 00-INDEX §6-1 실측값을 그대로 씀.
 import type { ReactNode } from "react";
 
-const TONE_CLASS: Record<string, string> = {
-  blue: "bg-[#E7F0FB] text-[#1D5FBF]", // 모의고사(part-05 §63 실측)
-  purple: "bg-[#E0DDF4] text-[#5B4E9E]", // 내신(part-05 §63 실측)
-};
-
-type GoalStatChipProps = {
+interface GoalStatChipProps {
   label?: ReactNode;
   value?: ReactNode;
   tone?: string;
+}
+
+const TONE_CLASS: Record<string, string> = {
+  blue: "bg-[#E7F0FB] text-[#1D5FBF]", // 모의고사(part-05 §63 실측)
+  purple: "bg-[#E0DDF4] text-[#5B4E9E]", // 내신(part-05 §63 실측)
 };
 
 export default function GoalStatChip({

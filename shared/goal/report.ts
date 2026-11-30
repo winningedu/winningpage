@@ -5,6 +5,11 @@
 import { z } from "zod";
 import { withNotAllowed } from "./gate.js";
 
+/** 브라우저가 보내는 모양. */
+export type ReportQueryInput = z.input<typeof reportQuery>;
+
+export type GoalReportPayload = z.output<typeof reportPayload>;
+
 export const REPORT_TYPES = ["weekly", "monthly", "direction"] as const;
 export const REPORT_TRACKS = ["naesin", "jeongsi"] as const;
 
@@ -21,13 +26,8 @@ export const reportQuery = z.object({
   studentId: z.guid().optional(),
 });
 
-/** 브라우저가 보내는 모양. */
-export type ReportQueryInput = z.input<typeof reportQuery>;
-
 export const reportPayload = z.looseObject({ activePeriod: z.string() });
 
 export const reportResponse = withNotAllowed(
   z.object({ report: reportPayload }),
 );
-
-export type GoalReportPayload = z.output<typeof reportPayload>;

@@ -1,3 +1,7 @@
+interface GoalDdayBadgeProps {
+  dday?: string | number | null;
+}
+
 // 목표관리 앱 D-day 뱃지 — docs/figma-goal/00-INDEX.md §5-4 `DdayBadge`.
 // 색 스케일은 시안에 규칙이 명시돼 있지 않다(part-07 §262 "임박도 따라 색이 바뀌는 규칙(추정)").
 // #20 실측 3건(D-3=빨강 / D-9=주황 / D-21=파랑)에서 역산한 임계값(≤7 레드, ≤14 앰버)을
@@ -16,10 +20,6 @@ const TONE_CLASS: Record<string, string> = {
   red: "bg-[#FCE4E4] text-[#D14343]",
   amber: "bg-[#FDECD2] text-[#B9740D]",
   gray: "bg-[#EDEDED] text-ink-sub",
-};
-
-type GoalDdayBadgeProps = {
-  dday?: string | number | null;
 };
 
 export default function GoalDdayBadge({ dday }: GoalDdayBadgeProps) {

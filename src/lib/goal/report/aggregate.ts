@@ -18,7 +18,64 @@ import type { DaySchedule } from "../calc/schedule.js";
 import { getEffectiveScheduleTarget } from "../calc/schedule.js";
 import { addDaysYMD, getMondayYMD } from "../calc/virtualDate.js";
 
-const MS_PER_DAY = 86400000;
+interface ReportPeriod {
+  periodKey: string;
+  start: string;
+  end: string;
+  periodLabel: string;
+}
+
+interface EffectiveWindowInput {
+  periodStart: string;
+  periodEnd: string;
+  actualStartDate?: string | null | undefined;
+  nowYmd: string;
+}
+
+interface AchievementRate {
+  idealRate: number;
+  minRate: number;
+  idealTargetHours: number;
+  minTargetHours: number;
+}
+
+interface CompletionScoreInput {
+  idealRate: number;
+  recordDays: number;
+  elapsedDays: number;
+  doneTasks: number;
+  totalTasks: number;
+}
+
+interface PlanTaskCompletion {
+  done: number;
+  fail: number;
+  pending: number;
+  total: number;
+}
+
+interface CohortPercentile {
+  insufficientSample: boolean;
+  rank: number | null;
+  total: number;
+  topPercent: number | null;
+}
+
+interface MonthlyWeeksInput {
+  records: GoalDailyRecordRow[];
+  student: GoalStudentRow;
+  monthStart: string;
+  monthEnd: string;
+  nowYmd: string;
+}
+
+interface NaesinSubjectMetric {
+  name: string;
+  zoneLabel: string;
+  zone: GoalDirectionZone;
+  badge: string;
+  grade: number;
+}
 
 // goal_students 행 — 이 파일이 실제로 읽는 필드만(온보딩 컷 4종 + 시작일 +
 // getEffectiveScheduleTarget/calc/schedule.js 에 그대로 넘기는 study_schedule).
@@ -61,6 +118,46 @@ export interface GoalScoreEntry {
     science?: number | string | null;
   } | null;
 }
+
+export interface ReportPeriodOption {
+  value: string;
+  label: string;
+}
+
+export interface EffectiveWindow {
+  start: string | null | undefined;
+  end: string | null | undefined;
+  elapsedDays: number;
+}
+
+export interface MonthlyWeekBar {
+  label: string;
+  weekLabel: string;
+  hours: number;
+  idealRate: number;
+  minRate: number;
+}
+
+// ---------------------------------------------------------------------------
+// D-합격가능성 델타(goal_probability_logs 스냅샷 차)
+// ---------------------------------------------------------------------------
+
+interface AdmissionProbSnapshot {
+  startValue: number | null | undefined;
+  endValue: number | null | undefined;
+}
+
+// goal_probability_logs 스냅샷 행(susi/jungsi 4계열) — ideal/min × susi/jungsi.
+interface GoalProbabilityLogRow {
+  ideal_susi?: number | null;
+  ideal_jungsi?: number | null;
+  min_susi?: number | null;
+  min_jungsi?: number | null;
+}
+
+export type GoalDirectionZone = "strong" | "improve" | "focus";
+
+const MS_PER_DAY = 86400000;
 
 // ---------------------------------------------------------------------------
 // 공통 숫자 헬퍼
@@ -163,7 +260,7 @@ export function diffDaysInclusive(
 export function resolveWeeklyPeriod(
   periodParam: string | null | undefined,
   nowYmd: string,
-): { periodKey: string; start: string; end: string; periodLabel: string } {
+): ReportPeriod {
   const anchor = isValidYmd(periodParam) ? periodParam : nowYmd;
   const start = getMondayYMD(anchor);
   const end = addDaysYMD(start, 6);
@@ -176,16 +273,11 @@ export function resolveWeeklyPeriod(
 export function resolveMonthlyPeriod(
   periodParam: string | null | undefined,
   nowYmd: string,
-): { periodKey: string; start: string; end: string; periodLabel: string } {
+): ReportPeriod {
   const ym = isValidYm(periodParam) ? periodParam : nowYmd.slice(0, 7);
   const start = `${ym}-01`;
   const end = lastDayOfMonthYmd(ym);
   return { periodKey: ym, start, end, periodLabel: `${start} ~ ${end}` };
-}
-
-export interface ReportPeriodOption {
-  value: string;
-  label: string;
 }
 
 function mdLabel(ymd: string, withYear: boolean): string {
@@ -242,12 +334,6 @@ export function listReportPeriodOptions(
   return options;
 }
 
-export interface EffectiveWindow {
-  start: string | null | undefined;
-  end: string | null | undefined;
-  elapsedDays: number;
-}
-
 /**
  * 달성률·완성도 분모가 쓰는 유효 구간 — max(기간 시작, actual_start_date) ~
  * min(기간 끝, 오늘). actual_start_date 가 없으면(온보딩 직후 등) 기간 시작을 그대로 쓴다.
@@ -258,12 +344,7 @@ export function computeEffectiveWindow({
   periodEnd,
   actualStartDate,
   nowYmd,
-}: {
-  periodStart: string;
-  periodEnd: string;
-  actualStartDate?: string | null | undefined;
-  nowYmd: string;
-}): EffectiveWindow {
+}: EffectiveWindowInput): EffectiveWindow {
   const start = maxYmd(periodStart, actualStartDate || periodStart);
   const end = minYmd(periodEnd, nowYmd);
   if (!start || !end || start > end)
@@ -312,12 +393,7 @@ export function computeAchievementRate({
   totalStudyHours: number;
   student: GoalStudentRow;
   effectiveWindow: EffectiveWindow;
-}): {
-  idealRate: number;
-  minRate: number;
-  idealTargetHours: number;
-  minTargetHours: number;
-} {
+}): AchievementRate {
   if (!effectiveWindow.start || !effectiveWindow.end) {
     return { idealRate: 0, minRate: 0, idealTargetHours: 0, minTargetHours: 0 };
   }
@@ -357,13 +433,7 @@ export function computeCompletionScore({
   elapsedDays,
   doneTasks,
   totalTasks,
-}: {
-  idealRate: number;
-  recordDays: number;
-  elapsedDays: number;
-  doneTasks: number;
-  totalTasks: number;
-}): number {
+}: CompletionScoreInput): number {
   const achievementAxis = clamp0to100(idealRate);
   const consistencyAxis =
     elapsedDays > 0 ? clamp0to100((recordDays / elapsedDays) * 100) : 0;
@@ -385,12 +455,9 @@ export function computeCompletionScore({
  * 없는 값이면 pending으로 방어한다(api/_lib/goal/repo.ts normalizePlanTaskStatus와
  * 동일 규칙 — 이 파일은 supabase를 모르므로 값만 다시 좁혀 쓴다).
  */
-export function summarizePlanTaskCompletion(tasks: { status?: unknown }[]): {
-  done: number;
-  fail: number;
-  pending: number;
-  total: number;
-} {
+export function summarizePlanTaskCompletion(
+  tasks: { status?: unknown }[],
+): PlanTaskCompletion {
   let done = 0;
   let fail = 0;
   let pending = 0;
@@ -429,12 +496,7 @@ export function sumHoursByProfile(
 export function computeCohortPercentile(
   selfProfileId: string,
   cohortHours: { profileId: string; hours: number }[] | null | undefined,
-): {
-  insufficientSample: boolean;
-  rank: number | null;
-  total: number;
-  topPercent: number | null;
-} {
+): CohortPercentile {
   if (!Array.isArray(cohortHours) || cohortHours.length < 2) {
     return {
       insufficientSample: true,
@@ -673,14 +735,6 @@ export function buildWeeklyStudyTimeBars(
   });
 }
 
-export interface MonthlyWeekBar {
-  label: string;
-  weekLabel: string;
-  hours: number;
-  idealRate: number;
-  minRate: number;
-}
-
 /**
  * 월간 리포트 — 월 전체에 걸치는 달력 주차(월~일) 단위 막대 + 주차별 이상/최소 달성률.
  * 월 경계를 걸치는 주는 그 달에 속한 날짜만 합산한다(달력 월 기준 리포트이므로).
@@ -693,13 +747,7 @@ export function buildMonthlyWeeks({
   monthStart,
   monthEnd,
   nowYmd,
-}: {
-  records: GoalDailyRecordRow[];
-  student: GoalStudentRow;
-  monthStart: string;
-  monthEnd: string;
-  nowYmd: string;
-}): MonthlyWeekBar[] {
+}: MonthlyWeeksInput): MonthlyWeekBar[] {
   const hoursByDate: Record<string, number> = {};
   for (const record of records) {
     if (!record.record_date) continue;
@@ -754,15 +802,6 @@ export function buildMonthlyWeeks({
   return weeks;
 }
 
-// ---------------------------------------------------------------------------
-// D-합격가능성 델타(goal_probability_logs 스냅샷 차)
-// ---------------------------------------------------------------------------
-
-interface AdmissionProbSnapshot {
-  startValue: number | null | undefined;
-  endValue: number | null | undefined;
-}
-
 /**
  * 기간 시작·끝 확률 스냅샷의 차(각 스냅샷 자체가 이미 clamp(0,100)된 값이므로
  * 델타를 다시 clamp하지 않는다 — Σdelta 누적이 아니라 두 시점 값의 단순 차).
@@ -789,14 +828,6 @@ function buildAdmissionBlock(
     susi: toDelta(susiSnapshot),
     jeongsi: toDelta(jeongsiSnapshot),
   };
-}
-
-// goal_probability_logs 스냅샷 행(susi/jungsi 4계열) — ideal/min × susi/jungsi.
-interface GoalProbabilityLogRow {
-  ideal_susi?: number | null;
-  ideal_jungsi?: number | null;
-  min_susi?: number | null;
-  min_jungsi?: number | null;
 }
 
 export function computeAdmissionDelta({
@@ -888,8 +919,6 @@ export function percentileToGrade(percentile: number): number {
   return p >= 96 ? 1 : 9;
 }
 
-export type GoalDirectionZone = "strong" | "improve" | "focus";
-
 /** 내신 과목군 구간(등급 낮을수록 우세) — 이상 목표선 이내=강점 유지, 최소 목표선 이내=보완 필요, 밖=집중 보완. */
 export function classifyNaesinZone(
   subjectGrade: number,
@@ -927,13 +956,7 @@ const ZONE_LABELS: Record<GoalDirectionZone, string> = {
 export function buildNaesinSubjectMetrics(
   student: GoalStudentRow,
   entry: GoalScoreEntry | null | undefined,
-): {
-  name: string;
-  zoneLabel: string;
-  zone: GoalDirectionZone;
-  badge: string;
-  grade: number;
-}[] {
+): NaesinSubjectMetric[] {
   const idealCut = toNum(student.ideal_naesin_cut, null);
   const minCut = toNum(student.min_naesin_cut, null);
   const hasSubjects = entry?.subjects && typeof entry.subjects === "object";

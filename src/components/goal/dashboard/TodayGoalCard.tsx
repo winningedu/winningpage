@@ -20,14 +20,39 @@ import { goalNotAllowedMessage } from "@/lib/tenantBlock";
 // QA3 행305 — 버튼 문구 "기록 수정"은 제거했다(12시간 쿨다운 도입으로 "수정" 개념
 // 자체가 없다 — 잠금이 아니면 항상 "기록 저장", 잠금 중이면 폼 자체가 사라지고
 // 이 카드도 RecordCooldownSummary 요약 패널로 바뀐다).
-type GoalRateRowProps = {
+interface GoalRateRowProps {
   label: string;
   value: number;
   dotClassName: string;
   fillClassName: string;
   achievedHours: number;
   targetHours: number;
-};
+}
+
+// 부모 Dashboard가 채운 표시용 데이터 — Dashboard.jsx의 mapTodayGoal() 결과.
+interface TodayGoalData {
+  studyHours: number;
+  quickAddOptions: number[];
+  upperGoalRate: number;
+  lowerGoalRate: number;
+  upperTargetHours: number;
+  lowerTargetHours: number;
+  // QA3 행305 — 12시간 쿨다운 배선. cooldown이 null이면 잠금 없음(한 번도
+  // 제출한 적 없는 학생 포함).
+  cooldown: GoalRecordCooldown | null;
+  summary: GoalRecordSummary | null;
+  tomorrowTargets: GoalTomorrowTargets;
+}
+
+interface TodayGoalCardProps {
+  data: TodayGoalData;
+  /** 학생 시간대(GET /api/goal/student timeZone). */
+  timeZone: string;
+  /** 저장 성공 시 호출. Dashboard의 기존 데이터 훅을 다시 실행해 게이지(upperGoalRate/
+   *  lowerGoalRate)·확률을 최신화하는 역할은 이 카드가 아니라 상위 리로드 콜백이 진다
+   *  (단일 진실 공급원을 Dashboard 쪽에 유지). */
+  onSaved?: () => void;
+}
 
 // 0.1h 단위 반올림 표시(임무 지시) — round1(src/lib/goalGrades.ts)과 같은 계산이지만
 // 이 카드는 grades 도메인과 무관해 이 파일 안에 별도로 둔다(house 패턴, api/_routes/goal/grades.ts
@@ -83,31 +108,6 @@ function clampHours(hours: number) {
   return Math.min(24, Math.max(0, Math.round(hours * 10) / 10));
 }
 
-// 부모 Dashboard가 채운 표시용 데이터 — Dashboard.jsx의 mapTodayGoal() 결과.
-type TodayGoalData = {
-  studyHours: number;
-  quickAddOptions: number[];
-  upperGoalRate: number;
-  lowerGoalRate: number;
-  upperTargetHours: number;
-  lowerTargetHours: number;
-  // QA3 행305 — 12시간 쿨다운 배선. cooldown이 null이면 잠금 없음(한 번도
-  // 제출한 적 없는 학생 포함).
-  cooldown: GoalRecordCooldown | null;
-  summary: GoalRecordSummary | null;
-  tomorrowTargets: GoalTomorrowTargets;
-};
-
-type TodayGoalCardProps = {
-  data: TodayGoalData;
-  /** 학생 시간대(GET /api/goal/student timeZone). */
-  timeZone: string;
-  /** 저장 성공 시 호출. Dashboard의 기존 데이터 훅을 다시 실행해 게이지(upperGoalRate/
-   *  lowerGoalRate)·확률을 최신화하는 역할은 이 카드가 아니라 상위 리로드 콜백이 진다
-   *  (단일 진실 공급원을 Dashboard 쪽에 유지). */
-  onSaved?: () => void;
-};
-
 export default function TodayGoalCard({
   data,
   timeZone,
@@ -135,7 +135,7 @@ export default function TodayGoalCard({
     setPendingHours(clampHours(parsed));
   };
 
-  const handleQuickAdd = (hours) => {
+  const handleQuickAdd = (hours: number) => {
     setPendingHours((prev) => clampHours(prev + hours));
   };
 

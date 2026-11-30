@@ -9,17 +9,17 @@
 // SVG 아이콘 컴포넌트로 교체 검토가 필요하다. 지금은 시안 그대로 이모지 텍스트를 쓴다.
 import type { ReactNode } from "react";
 
+interface InsightBoxProps {
+  variant?: string;
+  children?: ReactNode;
+  className?: string;
+}
+
 const VARIANT: Record<string, { icon: string; bgClass: string }> = {
   info: { icon: "💡", bgClass: "bg-goal-insight-info" }, // 시안 386×69
   warn: { icon: "🚨", bgClass: "bg-goal-insight-warn" }, // 시안 386×81
   success: { icon: "✅", bgClass: "bg-goal-insight-success" }, // 시안 386×100
   time: { icon: "⌚️", bgClass: "bg-goal-insight-time" }, // 시안 386×80
-};
-
-type InsightBoxProps = {
-  variant?: string;
-  children?: ReactNode;
-  className?: string;
 };
 
 export default function InsightBox({

@@ -26,6 +26,13 @@ import {
 import { goalStudentQueryOptions } from "@/lib/queryClient";
 import { goalNotAllowedMessage } from "@/lib/tenantBlock";
 
+interface GradeEntryDraft {
+  term: string;
+  enteredAt?: string;
+  examDate?: string;
+  subjects: Record<string, string>;
+}
+
 // 성적 관리(#35) + 내신/모의고사 성적 추가 모달(#36, 4022:5216) — 실데이터 배선.
 //
 // 두 엔드포인트를 함께 쓴다:
@@ -46,12 +53,12 @@ import { goalNotAllowedMessage } from "@/lib/tenantBlock";
 //   그 가드를 추가했다 — GoalGaugeCard.jsx 참고). 확률과 무관한 단순 뺄셈이라 calc를
 //   쓰지 않는다.
 // api/_routes/goal/grades.js 회차 레코드 shape.
-type GradeRecord = {
+interface GradeRecord {
   term: string;
   value: number;
   subjects?: Record<string, number | string>;
   [key: string]: unknown;
-};
+}
 
 type GradesState =
   | { status: "loading" }
@@ -156,12 +163,7 @@ export default function Grades() {
 
   async function handleSaveGrade(
     type: "naesin" | "mock",
-    entry: {
-      term: string;
-      enteredAt?: string;
-      examDate?: string;
-      subjects: Record<string, string>;
-    },
+    entry: GradeEntryDraft,
   ) {
     // addGoalGrade의 JSDoc 계약은 subjects 4과목 키를 명시하지만, 두 모달(AddNaesinGradeModal/
     // AddMockExamGradeModal)이 넘기는 entry는 항상 그 4키를 가진 Record<string,string>이다 —
@@ -188,12 +190,7 @@ export default function Grades() {
   async function handleUpdateGrade(
     type: "naesin" | "mock",
     originalTerm: string,
-    entry: {
-      term: string;
-      enteredAt?: string;
-      examDate?: string;
-      subjects: Record<string, string>;
-    },
+    entry: GradeEntryDraft,
   ) {
     const result = await updateGoalGrade(
       type,

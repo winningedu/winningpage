@@ -8,6 +8,15 @@
 // 뱃지 폭은 문구 길이에 따른 hug(파란 pill, 좌우 패딩 고정)로 하드코딩하지 않는다.
 import type { ReactNode } from "react";
 
+// adviceType: 'daily' | 'ai' — 뱃지 문구만 갈린다. dateLabel/headline은 목업에서 주입(고정 카피 아님).
+// className: 부모(Dashboard)가 그리드 배치(col/row-start)를 주입할 수 있도록 허용.
+interface DashboardPageHeaderProps {
+  adviceType?: "daily" | "ai";
+  dateLabel?: ReactNode;
+  headline?: ReactNode;
+  className?: string;
+}
+
 const BADGE_LABEL: Record<string, string> = {
   daily: "일일 분석 조언",
   ai: "입시분석 조언",
@@ -32,15 +41,6 @@ function SparkleIcon() {
     </svg>
   );
 }
-
-// adviceType: 'daily' | 'ai' — 뱃지 문구만 갈린다. dateLabel/headline은 목업에서 주입(고정 카피 아님).
-// className: 부모(Dashboard)가 그리드 배치(col/row-start)를 주입할 수 있도록 허용.
-type DashboardPageHeaderProps = {
-  adviceType?: "daily" | "ai";
-  dateLabel?: ReactNode;
-  headline?: ReactNode;
-  className?: string;
-};
 
 export default function DashboardPageHeader({
   adviceType = "ai",

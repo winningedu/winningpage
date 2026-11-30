@@ -4,6 +4,29 @@ import GoalCardHeader from "@/components/goal/GoalCardHeader";
 import GoalEmptyState from "@/components/goal/GoalEmptyState";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
+// goalGrades.js toTableRows() 반환 원소.
+interface GoalTableRow {
+  term: string;
+  korean?: number | string;
+  math?: number | string;
+  english?: number | string;
+  science?: number | string;
+  average: number;
+}
+
+interface GoalTableProps {
+  title?: string;
+  rows: GoalTableRow[];
+  // 설문 입력 점수처럼 회차 기록이 아닌 읽기 전용 첫 행. 증감 계산과 수정/삭제에서 빠진다.
+  baselineRow?: GoalTableRow | null;
+  onAddRound?: () => void;
+  lowerIsBetter?: boolean;
+  onEditRow?: (term: string) => void;
+  // 삭제 자체는 부모(react-query invalidate 소유)가 실행한다 — 이 컴포넌트는 2단계
+  // 확인 UI만 소유하고, 확정 클릭에서 곧장 onDeleteRow를 호출한다.
+  onDeleteRow?: (term: string) => void;
+}
+
 const COLUMNS = [
   { key: "term", label: "회차" },
   { key: "korean", label: "국어" },
@@ -41,29 +64,6 @@ const COLUMNS = [
 function inferLowerIsBetter(title?: string) {
   return typeof title === "string" && title.includes("내신");
 }
-
-// goalGrades.js toTableRows() 반환 원소.
-type GoalTableRow = {
-  term: string;
-  korean?: number | string;
-  math?: number | string;
-  english?: number | string;
-  science?: number | string;
-  average: number;
-};
-
-type GoalTableProps = {
-  title?: string;
-  rows: GoalTableRow[];
-  // 설문 입력 점수처럼 회차 기록이 아닌 읽기 전용 첫 행. 증감 계산과 수정/삭제에서 빠진다.
-  baselineRow?: GoalTableRow | null;
-  onAddRound?: () => void;
-  lowerIsBetter?: boolean;
-  onEditRow?: (term: string) => void;
-  // 삭제 자체는 부모(react-query invalidate 소유)가 실행한다 — 이 컴포넌트는 2단계
-  // 확인 UI만 소유하고, 확정 클릭에서 곧장 onDeleteRow를 호출한다.
-  onDeleteRow?: (term: string) => void;
-};
 
 export default function GoalTable({
   title,

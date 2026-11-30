@@ -2,15 +2,19 @@ import type { KeyboardEvent } from "react";
 import { useRef } from "react";
 import GoalCard from "@/components/goal/GoalCard";
 
-type ConditionOption = { value: string; label: string; emoji?: string };
+interface ConditionOption {
+  value: string;
+  label: string;
+  emoji?: string;
+}
 
-type ConditionSectionProps = {
+interface ConditionSectionProps {
   options: ConditionOption[];
   // 미선택 초기 상태(DailyRecord.tsx의 condition state)를 null로 표현한다 — 비교(===)만
   // 하므로 null도 안전하게 처리된다(아무 것도 선택되지 않은 상태와 동일).
   value: string | null;
   onChange: (value: string) => void;
-};
+}
 
 // 섹션2 "오늘의 컨디션"(639×265) — 단일 선택 라디오 타일 4개(139×143). part-09 §176~180.
 // 선택됨 스타일이 시안에 없어(part-09 §239~240) `SegmentedChipGroup.jsx`의 선택 패턴(파랑 보더 +

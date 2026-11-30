@@ -1,16 +1,19 @@
 import type { KeyboardEvent } from "react";
 import { useRef } from "react";
 
-type GoalTab = { value: string; label: string };
+interface GoalTab {
+  value: string;
+  label: string;
+}
 
-type GoalTabsProps = {
+interface GoalTabsProps {
   tabs: GoalTab[];
   value: string;
   onChange: (value: string) => void;
   ariaLabel?: string;
   gap?: string;
   variant?: "text" | "boxed";
-};
+}
 
 // 목표관리 앱 텍스트 탭 — docs/figma-goal/00-INDEX.md §5-4 (표에 별도 행 없음, part-11 §213/
 // part-13 §65 실측). 사용처 2곳:

@@ -8,14 +8,14 @@
 // 추가한다(type=number, step 0.1). 값은 항상 소수 1자리로 반올림한다(round1, QA 행293에서
 // round2→round1로 변경) — 슬라이더 step 누적(0.1+0.2 부동소수점 오차)과 숫자 입력 둘 다
 // 이 경로를 거친다.
-type SliderRowProps = {
+interface SliderRowProps {
   label: string;
   value: number;
   onChange: (value: number) => void;
   min?: number;
   max?: number;
   step?: number;
-};
+}
 
 // QA 행293 — 0.1시간 단위 표시・저장은 소수 1자리로 반올림한다(원본 계산 모듈
 // round1과 동일 규칙, src/lib/goal/calc/primitives.ts round1). 이전에는 round2(2자리)

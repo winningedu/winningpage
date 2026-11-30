@@ -38,22 +38,6 @@ import {
   TASK_NAESIN,
 } from "./bonus.js";
 
-// 컨디션 배수 — 신시안 "오늘의 컨디션" 4지선다(part-09 §180,
-// src/components/goal/studyRecordOptions.js CONDITION_OPTIONS)와 값 도메인이 정확히 같다.
-// sql/73_goal_daily_record_v2.sql 의 body_condition CHECK 도 이 4값 + 빈 문자열이다.
-export const CONDITION_MULTIPLIER = {
-  great: 1.1,
-  normal: 1.0,
-  tired: 0.9,
-  exhausted: 0.8,
-};
-
-// bonus.js round4Client(65-67행)와 동일 구현. bonus.js 는 이 헬퍼를 export 하지
-// 않으므로(index.js 배럴 주석 — round4 계열은 통합하지 않는다) 여기서 별도로 둔다.
-function round4(v: number) {
-  return Math.round(v * 10000) / 10000;
-}
-
 // calculateDailyBonusV2 입력.
 interface DailyBonusV2Input {
   idealSusiRate: number;
@@ -73,6 +57,22 @@ interface DailyBonusV2Result {
   idealJungsiBonus: number;
   minSusiBonus: number;
   minJungsiBonus: number;
+}
+
+// 컨디션 배수 — 신시안 "오늘의 컨디션" 4지선다(part-09 §180,
+// src/components/goal/studyRecordOptions.js CONDITION_OPTIONS)와 값 도메인이 정확히 같다.
+// sql/73_goal_daily_record_v2.sql 의 body_condition CHECK 도 이 4값 + 빈 문자열이다.
+export const CONDITION_MULTIPLIER = {
+  great: 1.1,
+  normal: 1.0,
+  tired: 0.9,
+  exhausted: 0.8,
+};
+
+// bonus.js round4Client(65-67행)와 동일 구현. bonus.js 는 이 헬퍼를 export 하지
+// 않으므로(index.js 배럴 주석 — round4 계열은 통합하지 않는다) 여기서 별도로 둔다.
+function round4(v: number) {
+  return Math.round(v * 10000) / 10000;
 }
 
 /**
@@ -119,7 +119,9 @@ export function calculateDailyBonusV2({
   const iRateMult = getAchievementRateMultiplier(idealRate);
   const mRateMult = getAchievementRateMultiplier(minRate);
 
-  const conditionMult = CONDITION_MULTIPLIER[condition] ?? 1.0;
+  const conditionMultipliers: Record<string, number | undefined> =
+    CONDITION_MULTIPLIER;
+  const conditionMult = conditionMultipliers[condition] ?? 1.0;
 
   let iSusi = idealSusiRate * iRateMult * conditionMult;
   let iJungsi = idealJungsiRate * iRateMult * conditionMult;

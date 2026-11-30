@@ -36,7 +36,7 @@ export interface JungsiRecalcInput {
   now?: Date;
 }
 
-export interface JungsiRecalcResult {
+export interface JungsiRecalc {
   idealJungsi: number;
   minJungsi: number;
   idealJungsiBonus: number;
@@ -48,9 +48,7 @@ export interface JungsiRecalcResult {
  * 이고 컷 쌍(이상·최소)이 모두 있을 때만 이 함수를 부른다 — pipeline.ts:341-348
  * 과 같은 "currentMogo <= 0 이면 0" 게이트는 방어적으로만 여기 남긴다.
  */
-export function computeJungsiRecalc(
-  input: JungsiRecalcInput,
-): JungsiRecalcResult {
+export function computeJungsiRecalc(input: JungsiRecalcInput): JungsiRecalc {
   const {
     grade,
     currentMogo,

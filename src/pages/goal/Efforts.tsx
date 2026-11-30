@@ -25,6 +25,39 @@ import {
 import { goalStudentQueryOptions, queryClient } from "@/lib/queryClient";
 import { ymdIn } from "@/lib/time/day";
 
+interface WorkbookDraft {
+  subject: string;
+  title: string;
+  currentPage: number;
+  totalPage: number;
+}
+
+// api/_lib/goal/repo.ts buildWorkbookPayload() 반환 shape.
+interface Workbook {
+  id: string | number;
+  subject: string;
+  title: string;
+  // goalApi.ts의 GoalWorkbook과 동일하게 null 가능(서버 실값) — 이 파일에서는 상태 저장과
+  // 필터링(subject/status)에만 쓰여 null이어도 안전하다.
+  totalPages: number | null;
+  currentPage: number | null;
+  // api/_lib/goal/repo.ts computeWorkbookStatus() 반환값 그대로("in_progress"가 아니라
+  // "reading" — 이전 주석이 실제 서버 값과 어긋나 있었다).
+  status: "reading" | "done" | string;
+  // "책장에 꽂기" 수동 전이(Figma 4026:6046) — null이면 status='done'이어도 아직
+  // BookStack으로 안 옮겨진 상태. 카드 그리드는 이제 status가 아니라 이 필드로
+  // "공부 중인 책"과 "완독 책장"을 나눈다.
+  shelvedAt: string | null;
+}
+
+// 오늘 이 문제집에 연결된 계획 과제(QA 행286-B) — EffortWorkbookRow가 제목+상태만
+// 보여주는 소형 목록에 쓴다.
+interface ConnectedTask {
+  id: string | number;
+  title: string;
+  status: "pending" | "done" | "fail";
+}
+
 // 나의 노력 — Figma 4026:6046(디자이너 시안 재구현).
 // 실데이터 배선(mockEfforts 제거) — src/data/goalPlanMock.js의 mockEfforts/mockEffortsEmpty는
 // 더 이상 이 화면이 쓰지 않는다(디자인 참고용으로만 파일에 남겨둔다, 소비처 재확인 후 정리는
@@ -55,32 +88,6 @@ const SHELVE_ROW_EXIT_MS = 350;
 // 비우기까지의 지연 — 애니메이션 지속시간(600ms)보다 여유를 두어(300ms 버퍼)
 // 느린 프레임에서도 애니메이션 도중 클래스가 빠지지 않게 한다.
 const SHELVE_DROP_RESET_MS = 900;
-
-// api/_lib/goal/repo.ts buildWorkbookPayload() 반환 shape.
-type Workbook = {
-  id: string | number;
-  subject: string;
-  title: string;
-  // goalApi.ts의 GoalWorkbook과 동일하게 null 가능(서버 실값) — 이 파일에서는 상태 저장과
-  // 필터링(subject/status)에만 쓰여 null이어도 안전하다.
-  totalPages: number | null;
-  currentPage: number | null;
-  // api/_lib/goal/repo.ts computeWorkbookStatus() 반환값 그대로("in_progress"가 아니라
-  // "reading" — 이전 주석이 실제 서버 값과 어긋나 있었다).
-  status: "reading" | "done" | string;
-  // "책장에 꽂기" 수동 전이(Figma 4026:6046) — null이면 status='done'이어도 아직
-  // BookStack으로 안 옮겨진 상태. 카드 그리드는 이제 status가 아니라 이 필드로
-  // "공부 중인 책"과 "완독 책장"을 나눈다.
-  shelvedAt: string | null;
-};
-
-// 오늘 이 문제집에 연결된 계획 과제(QA 행286-B) — EffortWorkbookRow가 제목+상태만
-// 보여주는 소형 목록에 쓴다.
-type ConnectedTask = {
-  id: string | number;
-  title: string;
-  status: "pending" | "done" | "fail";
-};
 
 export default function Efforts() {
   const { userId } = useAuth();
@@ -200,12 +207,7 @@ export default function Efforts() {
     title,
     currentPage,
     totalPage,
-  }: {
-    subject: string;
-    title: string;
-    currentPage: number;
-    totalPage: number;
-  }) {
+  }: WorkbookDraft) {
     const outcome = await createGoalWorkbook({
       subject,
       title,

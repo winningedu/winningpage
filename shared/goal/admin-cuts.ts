@@ -4,6 +4,18 @@
 import { z } from "zod";
 import { GOAL_CUT_RANGE } from "./cutRange.js";
 
+export type GoalBackfillYearMode = z.output<typeof backfillYearModeSchema>;
+
+export type CutRow = z.output<typeof cutRowShape>;
+
+export type BackfillPreviewQuery = z.input<typeof backfillPreviewQuery>;
+export type BackfillApplyBody = z.input<typeof backfillApplyBody>;
+export type PreserveMode = z.output<typeof backfillPreserveModeSchema>;
+export type OrphanMode = z.output<typeof backfillOrphanModeSchema>;
+
+export type CutsSummary = z.output<typeof cutsSummaryResponse>;
+export type BackfillPreview = z.output<typeof backfillPreviewResponse>;
+
 // ---------------------------------------------------------------------------
 // 요청
 // ---------------------------------------------------------------------------
@@ -71,8 +83,6 @@ export const cutRowSchema = z.preprocess(
   }),
 );
 
-export type CutRow = z.output<typeof cutRowShape>;
-
 export const cutsBulkBody = z.object({
   rows: z
     .array(cutRowSchema)
@@ -114,11 +124,6 @@ export const backfillApplyBody = z.object({
   expectedApplyCount: z.number().int().min(0),
   expectedOrphanCount: z.number().int().min(0),
 });
-
-export type BackfillPreviewQuery = z.input<typeof backfillPreviewQuery>;
-export type BackfillApplyBody = z.input<typeof backfillApplyBody>;
-export type PreserveMode = z.output<typeof backfillPreserveModeSchema>;
-export type OrphanMode = z.output<typeof backfillOrphanModeSchema>;
 
 /** 미리보기 이후 건수가 바뀌어 반영하지 않았다(409). 확장 멤버 applyCount, orphanCount. */
 export const BACKFILL_PREVIEW_STALE = "BACKFILL_PREVIEW_STALE";
@@ -205,6 +210,3 @@ export const backfillApplyResponse = z.object({
   applied: count,
   deactivated: count,
 });
-
-export type CutsSummary = z.output<typeof cutsSummaryResponse>;
-export type BackfillPreview = z.output<typeof backfillPreviewResponse>;

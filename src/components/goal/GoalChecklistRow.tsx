@@ -1,3 +1,14 @@
+interface GoalChecklistRowProps {
+  index?: number;
+  text?: string;
+  // 연결된 문제집 캡션(QA 행286-B, 선택) — "책제목 p.10–20" 형태. 없으면(undefined)
+  // 캡션 줄 자체를 렌더하지 않아 기존 단일 행 높이가 그대로 유지된다.
+  caption?: string;
+  status?: "done" | "fail" | "pending";
+  onCheck?: () => void;
+  onFail?: () => void;
+}
+
 // 목표관리 앱 체크리스트 행 — docs/figma-goal/00-INDEX.md §5-4 `ChecklistRow`.
 // `{순번, 텍스트, 상태: done | fail | pending}` + 체크/X 20×20 액션 2개. 상태별 규칙(part-07
 // §256~260 실측):
@@ -29,17 +40,6 @@ const STATUS_LABEL: Record<string, string> = {
   done: "완료",
   fail: "미실행",
   pending: "대기",
-};
-
-type GoalChecklistRowProps = {
-  index?: number;
-  text?: string;
-  // 연결된 문제집 캡션(QA 행286-B, 선택) — "책제목 p.10–20" 형태. 없으면(undefined)
-  // 캡션 줄 자체를 렌더하지 않아 기존 단일 행 높이가 그대로 유지된다.
-  caption?: string;
-  status?: "done" | "fail" | "pending";
-  onCheck?: () => void;
-  onFail?: () => void;
 };
 
 export default function GoalChecklistRow({
