@@ -55,9 +55,7 @@ const newApp = createRootApp().route(
   PATH,
   cronFactory
     .createApp()
-    .get("/", guard, async (c) =>
-      c.json(behavior(c.var.timeZone)),
-    )
+    .get("/", guard, async (c) => c.json(behavior(c.var.timeZone)))
     .all("/", methodNotAllowed("GET")),
 );
 

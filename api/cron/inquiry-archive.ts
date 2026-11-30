@@ -5,24 +5,23 @@
 // 만료 세션의 차감은 되돌리지 않는다. 되돌림은 생성 실패 종결에만 쓴다.
 //
 // 시각: 19:20 UTC (vercel.json crons "20 19 * * *").
+// 응답: 200 { archived, ids }, 실패는 problem(401 UNAUTHORIZED, 500).
 
-import { defineHandler } from "../_lib/handler.js";
+import { cronEntry, cronRoute } from "../_lib/hono/cron.js";
 import { archiveExpiredSessions } from "../_lib/inquiry/evaluateDb.js";
 import { expiryCutoffIso } from "../_lib/inquiry/session.js";
 
 export const config = { runtime: "nodejs" };
 
-export default defineHandler({
-  methods: ["GET"],
-  auth: "cron",
-  errorShape: "detail",
+const guard = cronRoute({
   authFailureMessage: "Unauthorized",
   unhandledMessage: "심화탐구 미완 세션 보관 처리 중 오류가 발생했습니다.",
   logLabel: "cron/inquiry-archive",
-  handler: async (_req, res, ctx) => {
-    const cutoff = expiryCutoffIso(new Date().toISOString());
-    const ids = await archiveExpiredSessions(ctx.supabaseAdmin, cutoff);
-    console.log(`cron/inquiry-archive cutoff=${cutoff} 보관 ${ids.length}건`);
-    res.status(200).json({ ok: true, archived: ids.length, ids });
-  },
+});
+
+export default cronEntry("/api/cron/inquiry-archive", guard, async (c) => {
+  const cutoff = expiryCutoffIso(new Date().toISOString());
+  const ids = await archiveExpiredSessions(c.var.supabaseAdmin, cutoff);
+  console.log(`cron/inquiry-archive cutoff=${cutoff} 보관 ${ids.length}건`);
+  return c.json({ archived: ids.length, ids });
 });
