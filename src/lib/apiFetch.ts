@@ -24,7 +24,7 @@ const DEFAULT_TIMEOUT_MS = 15000;
 
 /** apiFetch가 타임아웃으로 요청을 중단했을 때만 던지는 에러 — 호출부가 이 타입으로
  * "재시도 가능한 실패"를 판별한다(그 외 네트워크 실패는 원래 fetch가 던지는 그대로 전파). */
-export class ApiFetchTimeoutError extends Error {
+class ApiFetchTimeoutError extends Error {
   code = "TIMEOUT" as const;
 
   constructor(message = "요청이 시간 내에 끝나지 않았어요.") {
