@@ -22,7 +22,6 @@ export const routes: Record<string, RouteLoader> = {
   "inquiry/assets": () => import("./inquiry/assets.js"),
   "inquiry/finalize": () => import("./inquiry/finalize.js"),
   "inquiry/reports": () => import("./inquiry/reports.js"),
-  "inquiry/session": () => import("./inquiry/session.js"),
   "inquiry/submission": () => import("./inquiry/submission.js"),
   "mentor-apply": () => import("./mentor-apply.js"),
   "mentor-apply-upload-url": () => import("./mentor-apply-upload-url.js"),

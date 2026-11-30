@@ -1,7 +1,9 @@
-// 심화탐구 핸들러 4종이 같이 쓰는 DB 묶음 조회와 응답 보조. 핸들러와 같은 이유로 단위 테스트하지 않고,
+// 심화탐구 라우트가 같이 쓰는 DB 묶음 조회와 problem 보조. 라우트와 같은 이유로 단위 테스트하지 않고,
 // 판단은 bootstrap, views, assets 의 순수 함수에 둔다.
 
 import type { VercelResponse } from "@vercel/node";
+import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
+import { ProblemError } from "../hono/problem.js";
 import { sendError } from "../httpResponse.js";
 import {
   findProgramAccessRow,
@@ -15,6 +17,7 @@ import {
   readTenantQuota,
   readTenantUsage,
   type TenantDenyReason,
+  tenantReasonExtra,
   tenantReasonOf,
 } from "../tenantUsage.js";
 import { asGradeLabel, buildHandoffForSession } from "./bootstrap.js";
@@ -46,19 +49,37 @@ export interface SessionParts {
   draft: SubmissionRow | null;
 }
 
-export function fail(
-  res: VercelResponse,
+/** 라우트가 던지는 도메인 problem. extra 는 problem 확장 멤버다(code, status 같은 표준 이름은 쓸 수 없다). */
+export function inquiryProblem(
   status: number,
   code: string,
   message: string,
-  extra: Record<string, unknown> = {},
-) {
-  sendError(res, "coded", status, message, code, { ok: false, ...extra });
+  extra?: Record<string, unknown>,
+): ProblemError {
+  return new ProblemError(status, message, code, extra);
 }
 
 export const NO_ENTITLEMENT_MESSAGE =
   "이용권이 없어요. 심화탐구는 이용권 1회로 세션 하나를 진행해요.";
 export const SESSION_NOT_FOUND_MESSAGE = "세션을 찾을 수 없어요.";
+
+/** 이용권이 없을 때의 403. tenantReason 은 스쿨멘토에서만 실린다. */
+export function noEntitlement(tenantReason: unknown): ProblemError {
+  return inquiryProblem(
+    403,
+    INQUIRY_ERROR.NO_ENTITLEMENT,
+    NO_ENTITLEMENT_MESSAGE,
+    tenantReasonExtra(tenantReason),
+  );
+}
+
+export function sessionNotFound(): ProblemError {
+  return inquiryProblem(
+    404,
+    INQUIRY_ERROR.SESSION_NOT_FOUND,
+    SESSION_NOT_FOUND_MESSAGE,
+  );
+}
 
 function inquiryConfig() {
   const config = SERVICE_CONFIGS.inquiry;
@@ -169,4 +190,15 @@ export async function loadSessionParts(
     topics: topicRows.map(toTopicView),
     draft,
   };
+}
+
+/** 아직 defineHandler 인 라우트가 쓴다(옮기는 중). 마지막 라우트를 옮기면 지운다. */
+export function fail(
+  res: VercelResponse,
+  status: number,
+  code: string,
+  message: string,
+  extra: Record<string, unknown> = {},
+) {
+  sendError(res, "coded", status, message, code, { ok: false, ...extra });
 }
