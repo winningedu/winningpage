@@ -1,8 +1,9 @@
 // POST /api/console/teachers/status 계약 검증(활성, 비활성). Auth 정지는 DB 커밋 뒤에 한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { statusResponseSchema } from "../../../../shared/console/teachers/status.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -11,13 +12,15 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./status.js";
+import { app } from "../../app.js";
 
-const post = (body: unknown) => callHandler(handler, body);
+const route = { app, path: "/api/console/teachers/status" };
+const post = (body: unknown) => callRoute(route, { method: "POST", body });
 
 let setStatusArgs: Record<string, unknown> = {};
 
@@ -49,7 +52,8 @@ describe("POST /api/console/teachers/status", () => {
     const r = await post({ teacherId: "teacher-1", status: "inactive" });
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ ok: true });
+    expect(r.body).toEqual({});
+    expect(statusResponseSchema.safeParse(r.body).success).toBe(true);
     expect(
       kit.state.events.filter((e) => e !== "rpc:fn_console_actor"),
     ).toEqual([
@@ -92,7 +96,10 @@ describe("POST /api/console/teachers/status", () => {
     const r = await post({ teacherId: "teacher-1", status: "inactive" });
 
     expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ error: { code: "SELF_CHANGE" } });
+    expect(r.body).toMatchObject({
+      code: "SELF_CHANGE",
+      detail: "본인 계정의 상태는 바꿀 수 없습니다.",
+    });
     expect(kit.state.auth.updateUserById).not.toHaveBeenCalled();
     expect(kit.state.inserts).toHaveLength(0);
   });
@@ -106,7 +113,7 @@ describe("POST /api/console/teachers/status", () => {
     const r = await post({ teacherId: "teacher-1", status: "inactive" });
 
     expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ error: { code: "LAST_SCHOOL_ADMIN" } });
+    expect(r.body).toMatchObject({ code: "LAST_SCHOOL_ADMIN" });
   });
 
   test("계정이 없는 교사는 Auth 호출 없이 성공한다", async () => {
@@ -143,7 +150,7 @@ describe("POST /api/console/teachers/status", () => {
     const r = await post({ teacherId: "teacher-1", status: "inactive" });
 
     expect(r.status).toBe(502);
-    expect(r.body).toMatchObject({ error: { code: "AUTH_SYNC_FAILED" } });
+    expect(r.body).toMatchObject({ code: "AUTH_SYNC_FAILED" });
     expect(kit.state.inserts).toHaveLength(1);
   });
 

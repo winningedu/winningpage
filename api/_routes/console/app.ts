@@ -3,9 +3,17 @@
 
 import { consoleFactory } from "../../_lib/hono/factory.js";
 import { me } from "./me.js";
+import { teachersAccounts } from "./teachers/accounts.js";
 import { teachersName } from "./teachers/name.js";
+import { teachersReissue } from "./teachers/reissue.js";
+import { teachersStatus } from "./teachers/status.js";
+import { teachersUnissued } from "./teachers/unissued.js";
 
 export const consoleApp = consoleFactory
   .createApp()
   .route("/me", me)
-  .route("/teachers/name", teachersName);
+  .route("/teachers/name", teachersName)
+  .route("/teachers/unissued", teachersUnissued)
+  .route("/teachers/status", teachersStatus)
+  .route("/teachers/reissue", teachersReissue)
+  .route("/teachers/accounts", teachersAccounts);

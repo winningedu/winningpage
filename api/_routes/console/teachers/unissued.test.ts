@@ -2,8 +2,9 @@
 // 교사 정보는 있고 계정이 없는 담임만, 전화번호는 뒷 네 자리만 싣는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { unissuedResponseSchema } from "../../../../shared/console/teachers/unissued.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -14,11 +15,14 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./unissued.js";
+import { app } from "../../app.js";
+
+const route = { app, path: "/api/console/teachers/unissued" };
 
 const T = "tenant-1";
 const TEACHERS = [
@@ -140,13 +144,14 @@ beforeEach(() => {
   kit.state.rows.student_enrollments = (f) => matchRows(ENROLLMENTS, f);
 });
 
-const get = () => callHandler(handler, undefined, "GET");
+const get = () => callRoute(route, { method: "GET" });
 
 describe("GET /api/console/teachers/unissued", () => {
   test("계정이 없는 담임만 이름, 첫 학급, 전화번호 뒷 네 자리로 싣고 전체 번호는 싣지 않는다", async () => {
     const r = await get();
 
     expect(r.status).toBe(200);
+    expect(unissuedResponseSchema.safeParse(r.body).success).toBe(true);
     expect(r.body).toEqual({
       items: [
         {
@@ -162,6 +167,9 @@ describe("GET /api/console/teachers/unissued", () => {
   test("담임은 403 이다", async () => {
     kit.state.actor = { ...kit.state.actor, kind: "homeroom" };
 
-    expect((await get()).status).toBe(403);
+    const r = await get();
+
+    expect(r.status).toBe(403);
+    expect(r.body).toMatchObject({ code: "NOT_SCHOOL_ADMIN" });
   });
 });

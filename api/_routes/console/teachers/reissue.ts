@@ -5,77 +5,78 @@
 // 새 해시를 저장하고 Auth 비밀번호를 바꿔 옛 임시 비밀번호를 무효로 한다. 평문은 응답에 한 번만 싣는다.
 // 권한: 학교 관리자 또는 본사 대행.
 
+import type { z } from "zod";
+import { TEACHER_ERROR } from "../../../../shared/console/contract.js";
+import {
+  reissueRequestSchema,
+  type reissueResponseSchema,
+} from "../../../../shared/console/teachers/reissue.js";
+import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
 import {
   reissueTeacherAccount,
-  sendTeacherError,
+  teacherProblem,
 } from "../../../_lib/console/teacherManage.js";
-import { defineHandler } from "../../../_lib/handler.js";
-import { sendError } from "../../../_lib/httpResponse.js";
-
-export const config = { runtime: "nodejs" };
+import { consoleAuth } from "../../../_lib/hono/console.js";
+import { consoleFactory } from "../../../_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
+import { validate } from "../../../_lib/hono/validate.js";
 
 const REISSUE_REFUSALS = {
-  not_found: [404, "대상을 찾을 수 없습니다.", "NOT_FOUND"],
+  not_found: [404, "대상을 찾을 수 없습니다.", PROBLEM_CODE.NOT_FOUND],
   no_account: [
     409,
     "계정이 아직 없습니다. 계정을 먼저 발급해 주세요.",
-    "NO_ACCOUNT",
+    TEACHER_ERROR.NO_ACCOUNT,
   ],
   password_set: [
     409,
     "이미 비밀번호를 설정한 계정은 임시 비밀번호를 다시 발급할 수 없습니다.",
-    "PASSWORD_ALREADY_SET",
+    TEACHER_ERROR.PASSWORD_ALREADY_SET,
   ],
   busy: [
     409,
     "같은 계정의 임시 비밀번호를 다시 발급하고 있습니다. 잠시 뒤 다시 시도해 주세요.",
-    "IN_PROGRESS",
+    TEACHER_ERROR.IN_PROGRESS,
   ],
   send_not_failed: [
     409,
     "마지막 발송이 실패한 경우에만 다시 발급할 수 있습니다.",
-    "SEND_NOT_FAILED",
+    TEACHER_ERROR.SEND_NOT_FAILED,
   ],
 } as const;
 
-export default defineHandler({
-  methods: ["POST"],
-  auth: "console",
+const guard = consoleAuth({
   consoleRole: "schoolAdmin",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
   unhandledMessage: "임시 비밀번호를 다시 발급하지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/teachers/reissue]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const { teacherId } = (req.body ?? {}) as Record<string, unknown>;
-    if (typeof teacherId !== "string" || teacherId === "") {
-      sendError(res, "coded", 400, "대상을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
+});
 
+export const teachersReissue = consoleFactory
+  .createApp()
+  .post("/", guard, validate("json", reissueRequestSchema), async (c) => {
+    const { teacherId } = c.req.valid("json");
+
+    let result: Awaited<ReturnType<typeof reissueTeacherAccount>>;
     try {
-      const result = await reissueTeacherAccount(
+      result = await reissueTeacherAccount(
         {
-          supabaseAdmin: ctx.supabaseAdmin,
-          userId: ctx.userId,
-          user: ctx.user,
-          console: actor,
+          supabaseAdmin: c.var.supabaseAdmin,
+          userId: c.var.userId,
+          user: c.var.user,
+          console: c.var.consoleActor,
         },
         teacherId,
       );
-      if (result.status !== "reissued") {
-        const [status, message, code] = REISSUE_REFUSALS[result.status];
-        sendError(res, "coded", status, message, code);
-        return;
-      }
-      res.status(200).json({ ok: true, tempPassword: result.tempPassword });
     } catch (error) {
-      if (sendTeacherError(res, error)) return;
-      throw error;
+      throw teacherProblem(error) ?? error;
     }
-  },
-});
+    if (result.status !== "reissued") {
+      const [status, message, code] = REISSUE_REFUSALS[result.status];
+      throw new ProblemError(status, message, code);
+    }
+    return c.json({
+      tempPassword: result.tempPassword,
+    } satisfies z.output<typeof reissueResponseSchema>);
+  })
+  .all("/", methodNotAllowed("POST"));

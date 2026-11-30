@@ -55,7 +55,6 @@ export const routes: Record<string, RouteLoader> = {
     import("./console/students/enrollment-history.js"),
   "console/students/flag": () => import("./console/students/flag.js"),
   "console/students/history": () => import("./console/students/history.js"),
-  "console/teachers/accounts": () => import("./console/teachers/accounts.js"),
   "console/teachers/assignments": () =>
     import("./console/teachers/assignments.js"),
   "console/teachers/connect-preview": () =>
@@ -67,9 +66,6 @@ export const routes: Record<string, RouteLoader> = {
   "console/teachers/issue": () => import("./console/teachers/issue.js"),
   "console/teachers/list": () => import("./console/teachers/list.js"),
   "console/teachers/register": () => import("./console/teachers/register.js"),
-  "console/teachers/reissue": () => import("./console/teachers/reissue.js"),
-  "console/teachers/status": () => import("./console/teachers/status.js"),
-  "console/teachers/unissued": () => import("./console/teachers/unissued.js"),
   "create-consult-request": () => import("./create-consult-request.js"),
   "create-service-ticket": () => import("./create-service-ticket.js"),
   "delete-account": () => import("./delete-account.js"),

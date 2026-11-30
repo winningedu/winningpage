@@ -6,16 +6,32 @@
 // phoneLast4 는 재발급 안내 파일(교 #125)에 쓴다. 전화번호 전체는 싣지 않는다.
 // 권한: 학교 관리자 또는 본사 대행.
 
-import { paginate, parsePageQuery } from "../../../_lib/console/paging.js";
+import type { z } from "zod";
+import {
+  accountsQuerySchema,
+  type accountsResponseSchema,
+} from "../../../../shared/console/teachers/accounts.js";
+import {
+  PAGE_SIZE_DEFAULT,
+  PAGE_SIZE_MAX,
+  paginate,
+} from "../../../_lib/console/paging.js";
 import {
   compareClasses,
   type DirectoryTeacher,
   loadTeacherDirectory,
 } from "../../../_lib/console/teacherDirectory.js";
-import { defineHandler } from "../../../_lib/handler.js";
-import { sendError } from "../../../_lib/httpResponse.js";
+import { consoleAuth } from "../../../_lib/hono/console.js";
+import { consoleFactory } from "../../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../../_lib/hono/problem.js";
+import { validate } from "../../../_lib/hono/validate.js";
 
-export const config = { runtime: "nodejs" };
+// 계정이 있으면 로그인 아이디도 있다(발급이 둘을 함께 붙인다). 둘 다 있는 교사만 싣는다.
+function hasAccountWithLogin(
+  t: DirectoryTeacher,
+): t is DirectoryTeacher & { loginId: string } {
+  return t.hasAccount && t.loginId !== null;
+}
 
 // 학급이 없으면 맨 뒤. 담당 학급 중 가장 앞선 학급으로 순서를 정한다.
 function compareTeachers(a: DirectoryTeacher, b: DirectoryTeacher): number {
@@ -26,37 +42,32 @@ function compareTeachers(a: DirectoryTeacher, b: DirectoryTeacher): number {
   return a.name.localeCompare(b.name, "ko");
 }
 
-export default defineHandler({
-  methods: ["GET"],
-  auth: "console",
+const guard = consoleAuth({
   consoleRole: "schoolAdmin",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
   unhandledMessage: "선생님 계정 목록을 불러오지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/teachers/accounts]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const paging = parsePageQuery(req.query);
-    if (!paging) {
-      sendError(res, "coded", 400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
+});
+
+export const teachersAccounts = consoleFactory
+  .createApp()
+  .get("/", guard, validate("query", accountsQuerySchema), async (c) => {
+    const { page = 1, pageSize = PAGE_SIZE_DEFAULT } = c.req.valid("query");
     const { teachers } = await loadTeacherDirectory(
-      ctx.supabaseAdmin,
-      actor.tenantId,
+      c.var.supabaseAdmin,
+      c.var.consoleActor.tenantId,
     );
-    const accounts = teachers.filter((t) => t.hasAccount).sort(compareTeachers);
-    const pageOfAccounts = paginate(accounts, paging);
+    const accounts = teachers.filter(hasAccountWithLogin).sort(compareTeachers);
+    const pageOfAccounts = paginate(accounts, {
+      page,
+      pageSize: Math.min(pageSize, PAGE_SIZE_MAX),
+    });
     // 한 쪽(최대 50명)만 Auth 에서 읽는다. 읽지 못한 행은 null 이라 화면이 비워 둔다.
     const lastLogins = await Promise.all(
       pageOfAccounts.items.map(async (t) => {
         if (!t.profileId) return null;
-        const { data, error } = await ctx.supabaseAdmin.auth.admin.getUserById(
-          t.profileId,
-        );
+        const { data, error } =
+          await c.var.supabaseAdmin.auth.admin.getUserById(t.profileId);
         return error ? null : (data.user?.last_sign_in_at ?? null);
       }),
     );
@@ -70,16 +81,19 @@ export default defineHandler({
       passwordSet: t.passwordSet,
       createdAt: new Date(t.createdAt).toISOString(),
       lastLoginAt: lastLogins[i] ?? null,
-      classes: t.classes.map((c) => ({
-        id: c.id,
-        grade: c.grade,
-        groupId: c.groupId,
-        groupName: c.groupName,
-        name: c.name,
-        isPrimary: c.isPrimary,
-        activeStudents: c.activeStudents,
+      classes: t.classes.map((cls) => ({
+        id: cls.id,
+        grade: cls.grade,
+        groupId: cls.groupId,
+        groupName: cls.groupName,
+        name: cls.name,
+        isPrimary: cls.isPrimary,
+        activeStudents: cls.activeStudents,
       })),
     }));
-    res.status(200).json({ ...pageOfAccounts, items });
-  },
-});
+    return c.json({
+      ...pageOfAccounts,
+      items,
+    } satisfies z.output<typeof accountsResponseSchema>);
+  })
+  .all("/", methodNotAllowed("GET"));
