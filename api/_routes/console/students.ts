@@ -157,24 +157,31 @@ export const students = consoleFactory
     // 담임이 담당 밖 학급을 지정하면 그 학급이 있는지 알려 주지 않는다.
     if (classId) assertInScope(actor, { tenantId: actor.tenantId, classId });
 
-    const { schoolYear, orgType } = await loadTenant(admin, actor.tenantId);
-    const { data: threshold, error: thresholdError } = await admin
-      .from("tenants")
-      .select(
-        "special_exec_rate_pct, special_inactive_days, special_feedback_wait_days",
-      )
-      .eq("id", actor.tenantId)
-      .maybeSingle();
-    if (thresholdError) throw new Error("tenant threshold lookup failed");
-    const thresholds = resolveThresholds(threshold);
-    const [current, classes] = await Promise.all([
-      readAll<EnrollmentRow>(admin, "student_enrollments", COLUMNS, (query) =>
+    // 기관 행, 기준값(같은 행의 다른 열), 학급 목록은 서로 필요하지 않아 함께 시작한다.
+    const [{ schoolYear, orgType }, thresholdRead, classes] = await Promise.all(
+      [
+        loadTenant(admin, actor.tenantId),
+        admin
+          .from("tenants")
+          .select(
+            "special_exec_rate_pct, special_inactive_days, special_feedback_wait_days",
+          )
+          .eq("id", actor.tenantId)
+          .maybeSingle(),
+        loadClassIndex(admin, actor.tenantId),
+      ],
+    );
+    if (thresholdRead.error) throw new Error("tenant threshold lookup failed");
+    const thresholds = resolveThresholds(thresholdRead.data);
+    const current = await readAll<EnrollmentRow>(
+      admin,
+      "student_enrollments",
+      COLUMNS,
+      (query) =>
         scopeQuery(query, actor, { classColumn: "class_id" })
           .eq("school_year", schoolYear)
           .eq("status", "active"),
-      ),
-      loadClassIndex(admin, actor.tenantId),
-    ]);
+    );
     const profiles = await loadProfiles(
       admin,
       current.map((e) => e.student_id),

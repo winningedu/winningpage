@@ -13,13 +13,20 @@ import {
   matchRows,
   schoolAdminActor,
 } from "../../_lib/console/consoleTestKit.js";
+import {
+  gateReads,
+  type ReadGate,
+} from "../../_lib/console/readGateTestKit.js";
 
-const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
+const kit = vi.hoisted(() => ({
+  state: null as unknown as KitState,
+  gate: null as ReadGate | null,
+}));
 
 vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
-  createSupabaseAdmin: () => createFakeAdmin(kit.state),
+  createSupabaseAdmin: () => kit.gate?.admin ?? createFakeAdmin(kit.state),
 }));
 
 import { ymdIn } from "../../../src/lib/time/day.js";
@@ -91,6 +98,7 @@ afterEach(() => {
 });
 
 beforeEach(() => {
+  kit.gate = null;
   vi.stubEnv("SITE", "schoolmentor");
   kit.state = createKitState();
   kit.state.actor = schoolAdminActor();
@@ -309,6 +317,24 @@ describe("GET /api/console/students", () => {
     expect(ids(await get({ tab: "inquiry" }))).toEqual(["s2"]);
     expect(ids(await get({ tab: "none" }))).toEqual(["s3", "s4"]);
     expect(ids(await get({ tab: "all" }))).toHaveLength(4);
+  });
+
+  test("reads the tenant thresholds and the class index while the tenant row is still loading", async () => {
+    kit.gate = gateReads(createFakeAdmin(kit.state), ["tenants#1"]);
+    const pending = get();
+
+    await vi.waitFor(
+      () => {
+        const started = kit.state.reads.map((r) => r.table);
+        expect(started.filter((t) => t === "tenants").length).toBeGreaterThan(
+          1,
+        );
+        expect(started).toContain("classes");
+      },
+      { timeout: 300 },
+    );
+    kit.gate.release();
+    expect((await pending).status).toBe(200);
   });
 
   test("an unknown tab is a 400", async () => {
