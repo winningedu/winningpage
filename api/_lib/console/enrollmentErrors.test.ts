@@ -1,8 +1,7 @@
 // 학적 RPC 에러 코드를 코드가 붙은 HTTP 에러로 바꾸는 규칙 검증.
 
-import type { VercelResponse } from "@vercel/node";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { sendEnrollmentRpcError } from "./enrollmentErrors.js";
+import { enrollmentRpcProblem } from "./enrollmentErrors.js";
 
 const SLOT = { grade: "고2", className: "3", number: 7 };
 
@@ -14,6 +13,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+// ProblemError 를 옛 테스트가 읽던 모양(error 안의 code, message, 점유 정보는 최상위)으로 푼다.
 function run(
   error: { code?: string; details?: string | null } | null,
   slot?: {
@@ -23,31 +23,20 @@ function run(
   },
   maskName = false,
 ) {
-  const captured: { status: number; body: unknown } = {
-    status: 0,
-    body: undefined,
+  const problem = enrollmentRpcProblem(error, slot && { slot, maskName });
+  return {
+    handled: problem !== undefined,
+    status: problem?.status ?? 0,
+    body: problem && {
+      error: { code: problem.code, message: problem.message },
+      ...problem.extra,
+    },
   };
-  const res = {
-    status(code: number) {
-      captured.status = code;
-      return res;
-    },
-    json(payload: unknown) {
-      captured.body = payload;
-      return res;
-    },
-  } as unknown as VercelResponse;
-  const handled = sendEnrollmentRpcError(
-    res,
-    error,
-    slot && { slot, maskName },
-  );
-  return { handled, ...captured };
 }
 
 const body = (code: string, message: string) => ({ error: { code, message } });
 
-describe("sendEnrollmentRpcError", () => {
+describe("enrollmentRpcProblem", () => {
   test.each([
     ["WC077", 409, "NUMBER_TAKEN", "이미 사용 중인 번호예요."],
     [
@@ -167,63 +156,31 @@ describe("sendEnrollmentRpcError", () => {
   });
 });
 
-describe("sendEnrollmentRpcError problem 응답", () => {
-  function runProblem(
-    error: { code?: string; details?: string | null },
-    occupant?: Parameters<typeof sendEnrollmentRpcError>[2],
-  ) {
-    const captured = {
-      status: 0,
-      body: undefined as unknown,
-      headers: {} as Record<string, string>,
-    };
-    const res = {
-      setHeader: (key: string, value: string) => {
-        captured.headers[key] = value;
-      },
-      status(code: number) {
-        captured.status = code;
-        return res;
-      },
-      end(payload: string) {
-        captured.body = JSON.parse(payload);
-        return res;
-      },
-    } as unknown as VercelResponse;
-    const handled = sendEnrollmentRpcError(res, error, occupant, "problem");
-    return { handled, ...captured };
-  }
+describe("enrollmentRpcProblem 오류 객체", () => {
+  test("같은 상태와 코드와 문구를 ProblemError 로 낸다", () => {
+    const problem = enrollmentRpcProblem({ code: "WC096" });
 
-  test("같은 상태와 코드와 문구를 problem 바디로 낸다", () => {
-    const r = runProblem({ code: "WC096" });
-
-    expect(r.handled).toBe(true);
-    expect(r.status).toBe(409);
-    expect(r.headers["Content-Type"]).toBe("application/problem+json");
-    expect(r.body).toMatchObject({
+    expect(problem).toMatchObject({
       status: 409,
       code: "PHONE_TAKEN",
-      detail:
+      message:
         "이 기관에 같은 휴대폰 번호로 가입한 계정이 있어요. 선생님께 문의해 주세요.",
     });
   });
 
-  test("WC077 점유 정보는 최상위 키로 싣고 이름은 가린다", () => {
-    const r = runProblem(
+  test("WC077 점유 정보는 extra 에 싣고 이름은 가린다", () => {
+    const problem = enrollmentRpcProblem(
       { code: "WC077", details: "김하늘" },
       { slot: SLOT, maskName: true },
     );
 
-    expect(r.body).toMatchObject({
+    expect(problem).toMatchObject({
       code: "NUMBER_TAKEN",
-      occupant: { ...SLOT, displayName: "김*늘" },
+      extra: { occupant: { ...SLOT, displayName: "김*늘" } },
     });
   });
 
-  test("모르는 코드는 false 이고 아무것도 보내지 않는다", () => {
-    const r = runProblem({ code: "XX000" });
-
-    expect(r.handled).toBe(false);
-    expect(r.status).toBe(0);
+  test("모르는 코드는 undefined 를 돌려준다", () => {
+    expect(enrollmentRpcProblem({ code: "XX000" })).toBeUndefined();
   });
 });
