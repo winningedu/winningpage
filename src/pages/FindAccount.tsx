@@ -5,8 +5,10 @@
 // 통과해야만 서버가 마스킹된 이메일을 알려준다(/api/find-account-by-phone).
 // 원본 이메일은 어떤 응답에도 담기지 않는다 — 서버가 마스킹까지 끝낸 문자열만
 // 내려준다.
+import { useMutation } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import type { z } from "zod";
 import {
   AuthLayout,
   AuthTitle,
@@ -18,6 +20,7 @@ import {
 import { site } from "@/config/site";
 import { useCooldown } from "@/hooks/useCooldown";
 import { useSignupEnabled } from "@/hooks/useSignupEnabled";
+import { ApiError, api } from "@/lib/http/client";
 import {
   isValidMobile,
   normalizePhone,
@@ -25,6 +28,7 @@ import {
   sendPhoneCode,
   verifyPhoneCode,
 } from "@/lib/phoneVerification";
+import { findAccountByPhoneResponseSchema } from "../../shared/account/find-account-by-phone.js";
 
 type FieldStatus = "default" | "error" | "success";
 interface FieldMessage {
@@ -37,8 +41,8 @@ type LookupResult =
       kind: "found";
       maskedEmails: string[];
       accounts: {
-        maskedEmail?: string;
-        maskedId?: string;
+        maskedEmail?: string | undefined;
+        maskedId?: string | undefined;
         tenantName: string | null;
       }[];
       via: "phone" | "guardian_phone";
@@ -46,42 +50,33 @@ type LookupResult =
   | { kind: "not_found" }
   | { kind: "error"; message: string };
 
-async function fetchMaskedEmail(phone: string): Promise<LookupResult> {
-  try {
-    const response = await fetch("/api/find-account-by-phone", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone: normalizePhone(phone) }),
-    });
-    const payload = await response.json();
+function postFindAccount(phone: string) {
+  return api
+    .post("find-account-by-phone", { json: { phone } })
+    .json(findAccountByPhoneResponseSchema);
+}
 
-    if (!response.ok || !payload?.ok) {
-      return {
-        kind: "error",
-        message:
-          payload?.detail ||
-          "계정 조회 중 문제가 발생했습니다. 처음부터 다시 시도해 주세요.",
-      };
-    }
+function toLookupResult(
+  response: z.output<typeof findAccountByPhoneResponseSchema>,
+): LookupResult {
+  if (!response.found) return { kind: "not_found" };
+  return {
+    kind: "found",
+    maskedEmails: response.masked_emails,
+    accounts: response.accounts,
+    via: response.via,
+  };
+}
 
-    if (!payload.found) return { kind: "not_found" };
-
-    const maskedEmails: string[] = Array.isArray(payload.masked_emails)
-      ? payload.masked_emails
-      : [payload.masked_email];
-
-    return {
-      kind: "found",
-      maskedEmails,
-      accounts: Array.isArray(payload.accounts) ? payload.accounts : [],
-      via: payload.via === "guardian_phone" ? "guardian_phone" : "phone",
-    };
-  } catch {
-    return {
-      kind: "error",
-      message: "연결 상태를 확인한 뒤 다시 시도해 주세요.",
-    };
+function toLookupError(error: unknown): LookupResult {
+  // 서버가 답한 실패는 그 문구를, 응답이 없었던 실패(네트워크, 시간 초과)는 연결 안내를 보여 준다.
+  if (error instanceof ApiError && error.status !== null) {
+    return { kind: "error", message: error.detail };
   }
+  return {
+    kind: "error",
+    message: "연결 상태를 확인한 뒤 다시 시도해 주세요.",
+  };
 }
 
 // 스쿨멘토는 소속이 다른 계정이 같은 번호에 여러 개일 수 있어 가린 이메일과 소속
@@ -106,6 +101,9 @@ export default function FindAccount() {
   // 서버가 시도를 세므로 같은 코드를 두 번 보내지 않는다(StudentForm과 동일 관례).
   const lastPhoneAttempt = useRef("");
 
+  const { mutateAsync: lookupAccount } = useMutation({
+    mutationFn: postFindAccount,
+  });
   const [looking, setLooking] = useState(false);
   const [result, setResult] = useState<LookupResult | null>(null);
 
@@ -198,16 +196,18 @@ export default function FindAccount() {
     let cancelled = false;
     setLooking(true);
 
-    fetchMaskedEmail(phone).then((lookupResult) => {
-      if (cancelled) return;
-      setLooking(false);
-      setResult(lookupResult);
-    });
+    lookupAccount(normalizePhone(phone))
+      .then(toLookupResult, toLookupError)
+      .then((lookupResult) => {
+        if (cancelled) return;
+        setLooking(false);
+        setResult(lookupResult);
+      });
 
     return () => {
       cancelled = true;
     };
-  }, [phoneVerified, phone]);
+  }, [phoneVerified, phone, lookupAccount]);
 
   const showAccounts =
     isSchoolmentor ||
