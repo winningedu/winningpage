@@ -1,8 +1,9 @@
 // POST /api/console/teachers/issue 계약 검증(W16b). 가짜 service_role 클라이언트는 consoleTestKit.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { issueResponseSchema } from "../../../../shared/console/teachers/issue.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -11,13 +12,16 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./issue.js";
+import { app } from "../../app.js";
 
-const post = (body: unknown) => callHandler(handler, body);
+const route = { app, path: "/api/console/teachers/issue" };
+
+const post = (body: unknown) => callRoute(route, { method: "POST", body });
 
 const ISSUED_AT = "2026-11-05T05:00:00Z";
 
@@ -44,9 +48,8 @@ describe("POST /api/console/teachers/issue", () => {
     const r = await post({ teacherId: "teacher-1" });
 
     expect(r.status).toBe(200);
-    const body = r.body as Record<string, unknown>;
+    const body = issueResponseSchema.parse(r.body);
     expect(body).toMatchObject({
-      ok: true,
       teacherId: "teacher-1",
       loginId: "ABCD2345XY7Z9K",
     });
@@ -62,7 +65,7 @@ describe("POST /api/console/teachers/issue", () => {
       tenant_id: "tenant-1",
     });
     expect(JSON.stringify(kit.state.inserts)).not.toContain(
-      body.tempPassword as string,
+      body.tempPassword ?? "",
     );
   });
 
@@ -75,7 +78,7 @@ describe("POST /api/console/teachers/issue", () => {
     const r = await post({ teacherId: "teacher-1" });
 
     expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ error: { code: "ACCOUNT_EXISTS" } });
+    expect(r.body).toMatchObject({ code: "ACCOUNT_EXISTS" });
     expect(kit.state.auth.createUser).not.toHaveBeenCalled();
   });
 
@@ -90,7 +93,7 @@ describe("POST /api/console/teachers/issue", () => {
     const r = await post({ teacherId: "teacher-1" });
 
     expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ error: { code: "ACCOUNT_EXISTS" } });
+    expect(r.body).toMatchObject({ code: "ACCOUNT_EXISTS" });
     expect(kit.state.auth.createUser).not.toHaveBeenCalled();
   });
 
@@ -167,7 +170,6 @@ describe("POST /api/console/teachers/issue", () => {
 
     expect(r.status).toBe(200);
     expect(r.body).toEqual({
-      ok: true,
       teacherId: "teacher-3",
       loginId: "ABCD2345XY7Z9K",
       verdict: "promoted",
@@ -193,22 +195,39 @@ describe("POST /api/console/teachers/issue", () => {
     });
 
     expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ error: { code: "PHONE_IN_USE" } });
+    expect(r.body).toMatchObject({ code: "PHONE_IN_USE" });
+  });
+
+  test("관리자 발급에 전화번호 오류가 있으면 400 BAD_REQUEST 이다", async () => {
+    const r = await post({ role: "school_admin", name: "박", phone: "123" });
+
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({
+      code: "BAD_REQUEST",
+      detail: "이름과 전화번호를 확인해 주세요.",
+    });
+  });
+
+  test("교사 id 가 빈 문자열이면 400 BAD_REQUEST 이다", async () => {
+    const r = await post({ teacherId: "" });
+
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({
+      code: "BAD_REQUEST",
+      detail: "발급 대상을 확인해 주세요.",
+    });
   });
 
   test.each([
     ["본문 없음", undefined],
     ["teacherId 가 문자열이 아님", { teacherId: 5 }],
-    [
-      "관리자 발급에 전화번호 오류",
-      { role: "school_admin", name: "박", phone: "123" },
-    ],
     ["허용 밖 role", { role: "homeroom", name: "박", phone: "01099998888" }],
-  ])("%s 이면 400", async (_label, body) => {
+    ["담임 발급에 role 이 붙음", { teacherId: "teacher-1", role: "homeroom" }],
+  ])("%s 이면 400 VALIDATION_FAILED", async (_label, body) => {
     const r = await post(body);
 
     expect(r.status).toBe(400);
-    expect(r.body).toMatchObject({ error: { code: "BAD_REQUEST" } });
+    expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
   });
 
   test("담임은 403 이다", async () => {

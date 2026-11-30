@@ -16,7 +16,7 @@ vi.mock("./issuedFile", async (importOriginal) => ({
   downloadIssuedFile: mocks.download,
 }));
 
-import { renderRoutes, stubApi } from "../testUtils";
+import { problem, renderRoutes, stubApi } from "../testUtils";
 import IssueDialog from "./IssueDialog";
 
 const UNISSUED = {
@@ -70,7 +70,6 @@ describe("W16b 담임 선생님용", () => {
       "GET /api/console/teachers/unissued": { body: UNISSUED },
       "POST /api/console/teachers/issue": {
         body: {
-          ok: true,
           teacherId: "t-lee",
           loginId: "SM26HB83W5ZQ7H",
           tempPassword: "Ab3!xYz9Qk",
@@ -131,7 +130,6 @@ describe("W16b 전체 관리자용", () => {
       "GET /api/console/teachers/unissued": { body: UNISSUED },
       "POST /api/console/teachers/issue": {
         body: {
-          ok: true,
           teacherId: "t-new",
           loginId: "SM26HB83H4KD9R",
           tempPassword: "Zz9?mmNn2P",
@@ -193,12 +191,11 @@ describe("W16b 오류와 미리 고른 선생님", () => {
   it("행에서 열면 그 선생님이 골라져 있고 서버 거절 문구를 창에 보인다", async () => {
     stubApi({
       "GET /api/console/teachers/unissued": { body: UNISSUED },
-      "POST /api/console/teachers/issue": {
-        status: 409,
-        body: {
-          error: { code: "ACCOUNT_EXISTS", message: "이미 계정이 있습니다." },
-        },
-      },
+      "POST /api/console/teachers/issue": problem(
+        409,
+        "ACCOUNT_EXISTS",
+        "이미 계정이 있습니다.",
+      ),
     });
     open({ teacherId: "t-jin" });
 

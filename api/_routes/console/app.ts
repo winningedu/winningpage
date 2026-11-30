@@ -6,7 +6,9 @@ import { me } from "./me.js";
 import { teachersAccounts } from "./teachers/accounts.js";
 import { teachersAssignments } from "./teachers/assignments.js";
 import { teachersDelete } from "./teachers/delete.js";
+import { teachersIssue } from "./teachers/issue.js";
 import { teachersName } from "./teachers/name.js";
+import { teachersRegister } from "./teachers/register.js";
 import { teachersReissue } from "./teachers/reissue.js";
 import { teachersStatus } from "./teachers/status.js";
 import { teachersUnissued } from "./teachers/unissued.js";
@@ -15,6 +17,8 @@ export const consoleApp = consoleFactory
   .createApp()
   .route("/me", me)
   .route("/teachers/name", teachersName)
+  .route("/teachers/issue", teachersIssue)
+  .route("/teachers/register", teachersRegister)
   .route("/teachers/delete", teachersDelete)
   .route("/teachers/assignments", teachersAssignments)
   .route("/teachers/unissued", teachersUnissued)

@@ -60,9 +60,7 @@ export const routes: Record<string, RouteLoader> = {
   "console/teachers/import": () => import("./console/teachers/import.js"),
   "console/teachers/import-preview": () =>
     import("./console/teachers/import-preview.js"),
-  "console/teachers/issue": () => import("./console/teachers/issue.js"),
   "console/teachers/list": () => import("./console/teachers/list.js"),
-  "console/teachers/register": () => import("./console/teachers/register.js"),
   "create-consult-request": () => import("./create-consult-request.js"),
   "create-service-ticket": () => import("./create-service-ticket.js"),
   "delete-account": () => import("./delete-account.js"),

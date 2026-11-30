@@ -38,7 +38,7 @@
       "destination": "/api/app"
     },
     {
-      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:me|teachers/accounts|teachers/assignments|teachers/delete|teachers/name|teachers/reissue|teachers/status|teachers/unissued)/?)",
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:me|teachers/accounts|teachers/assignments|teachers/delete|teachers/issue|teachers/name|teachers/register|teachers/reissue|teachers/status|teachers/unissued)/?)",
       "destination": "/api/app"
     },
     {
