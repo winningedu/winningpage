@@ -1,8 +1,9 @@
 // GET /api/console/service-status 계약 검증(W8 서비스별 현황표). 고른 서비스를 쓰는 학생만, 담임은 담당 학급의 실명, 관리자는 전교의 가린 이름.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { serviceStatusResponseSchema } from "../../../shared/console/service-status.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -18,16 +19,17 @@ vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { withTimeZone } from "../../_lib/console/zoneTestKit.js";
-import handler from "./service-status.js";
+import { app } from "../app.js";
 
+const route = { app, path: "/api/console/service-status" };
 const get = (
   query: Record<string, string> = {},
   zone: string | null = "Asia/Seoul",
 ) =>
-  callHandler(withTimeZone(handler, zone), undefined, "GET", {
-    service: "diagnosis",
-    ...query,
+  callRoute(route, {
+    method: "GET",
+    query: { service: "diagnosis", ...query },
+    headers: zone === null ? {} : { "x-time-zone": zone },
   });
 
 const enrollment = (student: string, classId: string, number: number) => ({
@@ -348,8 +350,11 @@ describe("GET /api/console/service-status (diagnosis)", () => {
   });
 
   test("an unknown service or a bad page is 400", async () => {
-    expect((await get({ service: "nope" })).status).toBe(400);
-    expect((await get({ page: "0" })).status).toBe(400);
+    for (const query of [{ service: "nope" }, { page: "0" }]) {
+      const r = await get(query);
+      expect(r.status).toBe(400);
+      expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
+    }
   });
 
   test("a student whose report has no area scores gets null summary values", async () => {
@@ -719,6 +724,9 @@ describe("GET /api/console/service-status (diagnosis)", () => {
     const la = await get({}, "America/Los_Angeles");
 
     expect(seoul.body).toMatchObject({ asOf: "2026-11-06", orgType: "학교" });
+    expect(serviceStatusResponseSchema.safeParse(seoul.body).success).toBe(
+      true,
+    );
     expect(la.body).toMatchObject({ asOf: "2026-11-05" });
   });
 
@@ -726,8 +734,6 @@ describe("GET /api/console/service-status (diagnosis)", () => {
     const res = await get({}, null);
 
     expect(res.status).toBe(400);
-    expect((res.body as { error: { code: string } }).error.code).toBe(
-      "TIME_ZONE_REQUIRED",
-    );
+    expect(res.body).toMatchObject({ code: "TIME_ZONE_REQUIRED" });
   });
 });

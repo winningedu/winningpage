@@ -4,57 +4,50 @@
 // 담임은 담당 학급만, 학교 관리자와 본사 대행은 전교를 본다. 이름은 담임만 실명이고 그 밖에는 서버에서 가린다.
 // q 는 담임만 실명 부분 일치, 그 밖에는 성과 이름 전체 일치다(결정 61). 서비스별 열 값(detail)은 쪽에 보이는 학생만 읽는다. asOf 는 집계 기준일(보는 사람 시간대의 오늘)이다.
 
+import type { z } from "zod";
+import {
+  serviceStatusQuerySchema,
+  type serviceStatusResponseSchema,
+} from "../../../shared/console/service-status.js";
 import { ymdIn } from "../../../src/lib/time/day.js";
 import { loadProfileNames, loadTenant } from "../../_lib/console/directory.js";
 import {
   displayNamesFor,
   nameMatchesQuery,
 } from "../../_lib/console/maskName.js";
-import { paginate, parsePageQuery } from "../../_lib/console/paging.js";
-import { queryValue } from "../../_lib/console/query.js";
+import { paginate } from "../../_lib/console/paging.js";
 import { loadServiceDetail } from "../../_lib/console/serviceStatus.js";
-import {
-  loadServiceUsage,
-  SERVICE_KEYS,
-  type ServiceKey,
-} from "../../_lib/console/serviceUsage.js";
+import { loadServiceUsage } from "../../_lib/console/serviceUsage.js";
 import { loadScopedStudents } from "../../_lib/console/studentScope.js";
-import { defineHandler, requireTimeZone } from "../../_lib/handler.js";
-import { sendError } from "../../_lib/httpResponse.js";
+import { consoleAuth } from "../../_lib/hono/console.js";
+import { consoleFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { validate } from "../../_lib/hono/validate.js";
+import { TimeZoneRequiredError } from "../../_lib/timeZone.js";
 
-export const config = { runtime: "nodejs" };
-
-export default defineHandler({
-  methods: ["GET"],
-  auth: "console",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
+const guard = consoleAuth({
   unhandledMessage: "서비스별 현황표를 불러오지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/service-status]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const admin = ctx.supabaseAdmin;
-    const viewerZone = requireTimeZone(ctx);
+});
 
-    const service = queryValue(req.query.service);
-    const pageQuery = parsePageQuery(req.query);
-    if (
-      !pageQuery ||
-      !service ||
-      !(SERVICE_KEYS as readonly string[]).includes(service)
-    ) {
-      sendError(res, "coded", 400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
-    const q = queryValue(req.query.q)?.trim().toLowerCase();
+export const serviceStatus = consoleFactory
+  .createApp()
+  .get("/", guard, validate("query", serviceStatusQuerySchema), async (c) => {
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
+    const viewerZone = c.var.timeZone;
+    if (!viewerZone) throw new TimeZoneRequiredError();
+
+    const query = c.req.valid("query");
+    const service = query.service;
+    const pageQuery = { page: query.page, pageSize: query.pageSize };
+    const q = query.q?.trim().toLowerCase() || undefined;
 
     const students = await loadScopedStudents(admin, actor, {
-      grade: queryValue(req.query.grade),
-      groupId: queryValue(req.query.groupId),
-      classId: queryValue(req.query.classId),
+      grade: query.grade || undefined,
+      groupId: query.groupId || undefined,
+      classId: query.classId || undefined,
     });
     const ids = students.map((s) => s.studentId);
     const [names, usage] = await Promise.all([
@@ -71,7 +64,7 @@ export default defineHandler({
       })),
     );
     const matches = students
-      .filter((s) => usage.get(s.studentId)?.includes(service as ServiceKey))
+      .filter((s) => usage.get(s.studentId)?.includes(service))
       .filter(
         (s) => !q || nameMatchesQuery(actor, names.get(s.studentId) ?? "", q),
       );
@@ -79,11 +72,11 @@ export default defineHandler({
     const paged = paginate(matches, pageQuery);
     const detail = await loadServiceDetail(
       admin,
-      service as ServiceKey,
+      service,
       paged.items.map((s) => s.studentId),
     );
     const { orgType } = await loadTenant(admin, actor.tenantId);
-    res.status(200).json({
+    return c.json({
       ...paged,
       asOf: ymdIn(new Date(), viewerZone),
       orgType,
@@ -96,6 +89,6 @@ export default defineHandler({
         number: s.number,
         detail: detail.get(s.studentId) ?? null,
       })),
-    });
-  },
-});
+    } satisfies z.output<typeof serviceStatusResponseSchema>);
+  })
+  .all("/", methodNotAllowed("GET"));
