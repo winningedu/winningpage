@@ -2,7 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { ConsoleMe } from "./api";
+import type { ConsoleMe } from "../../../shared/console/me.js";
 import { type GradeLabeler, primaryClass } from "./classLabel";
 import { useConsoleMe, useGradeLabel } from "./useConsoleMe";
 

@@ -12,11 +12,14 @@ vi.mock("@/lib/supabase", () => ({
 }));
 vi.mock("./useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
 
-import { consoleRequest } from "./api";
+import { z } from "zod";
+import { api } from "@/lib/http/client";
 import ConsoleGate from "./ConsoleGate";
 import ConsoleLayout from "./ConsoleLayout";
 import ProxySelectPage from "./proxy-select/ProxySelectPage";
 import { adminMe, problem, proxyMe, renderRoutes, stubApi } from "./testUtils";
+
+const schoolSchema = z.object({ name: z.string() });
 
 const TENANTS = [
   { id: "t1", code: "SM26HB83", name: "한빛고등학교" },
@@ -27,8 +30,8 @@ function SchoolPage() {
   const [draft, setDraft] = useState("");
   const data = useQuery({
     queryKey: ["console", "list", "school"],
-    queryFn: async () =>
-      (await consoleRequest("/api/console/school")).body as { name: string },
+    queryFn: ({ signal }) =>
+      api.get("console/school", { signal }).json(schoolSchema),
   });
   return (
     <>

@@ -10,7 +10,6 @@ import { useEffect } from "react";
 import { useSearchParams } from "react-router";
 import type { z } from "zod";
 import { api } from "@/lib/http/client";
-import { consoleRequest } from "./api";
 
 export const CONSOLE_LIST_KEY = ["console", "list"] as const;
 
@@ -34,18 +33,13 @@ function listUrl(
   return `${path}?${query}`;
 }
 
-// schema 를 넘긴 목록은 api 클라이언트로 읽고 응답을 검증한다. 넘기지 않은 목록은 Hono 로 옮기기 전 경로다(옮기면 schema 를 넘긴다).
-async function fetchPage<P>(
+// 응답 스키마로 검증한다. 경로는 "/api/console/..." 로 받아 api 클라이언트의 접두어를 뗀다.
+function fetchPage<P>(
   url: string,
   signal: AbortSignal,
-  schema: z.ZodType<P> | undefined,
+  schema: z.ZodType<P>,
 ): Promise<P> {
-  if (schema) {
-    return api.get(url.replace(/^\/api\//, ""), { signal }).json(schema);
-  }
-  const res = await consoleRequest(url);
-  if (res.status !== 200) throw new Error(`${url} ${res.status}`);
-  return res.body as P;
+  return api.get(url.replace(/^\/api\//, ""), { signal }).json(schema);
 }
 
 // X 는 목록과 함께 오는 덧붙은 값(졸업생의 years)이다.
@@ -54,7 +48,7 @@ export function usePagedList<T, X extends object = object>(
   params: Record<string, string | undefined>,
   page: number,
   mobile: boolean,
-  schema?: z.ZodType<Paged<T> & X>,
+  schema: z.ZodType<Paged<T> & X>,
 ) {
   const single = useQuery({
     queryKey: [...CONSOLE_LIST_KEY, listUrl(path, params, page)],

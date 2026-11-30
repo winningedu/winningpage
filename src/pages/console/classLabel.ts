@@ -1,7 +1,7 @@
 // 학급 표시 규칙(스펙 1.6). 학교는 "고2" 를 "2학년", 학원은 "고2" 그대로. 학년 없는 학급은 "다학년".
 // 반 이름 "3" 은 "3반". 그룹이 있으면 앞에 붙인다.
 
-import type { ConsoleClass } from "./api";
+import type { ConsoleClass } from "../../../shared/console/me.js";
 
 /** 목록 필터에서 다학년(학년 없는 학급)을 가리키는 값. API 의 grade=mixed 와 같다. */
 export const MIXED_GRADE = "mixed";
