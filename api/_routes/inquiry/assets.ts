@@ -24,6 +24,7 @@
 import { z } from "zod";
 import type { AssetsResponse } from "../../../shared/inquiry/assets.js";
 import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
@@ -104,6 +105,12 @@ export const assets = userFactory
     const recordIds = items.flatMap((i) =>
       i.kind === "record" ? [i.activityRecordId] : [],
     );
+    // 과제 읽기는 본문의 planItemId 만 쓰므로 기록 읽기와 함께 시작한다. 결과는 원래 순서(기록, 과제)대로 본다.
+    const planItemRead = startEarly(
+      planItemId === null
+        ? Promise.resolve(null)
+        : loadPlanItem(db, userId, planItemId),
+    );
     const recordRows = await loadRecordsByIds(db, userId, recordIds);
     const usable = new Map(
       recordRows.filter((r) => r.status !== "planned").map((r) => [r.id, r]),
@@ -117,7 +124,7 @@ export const assets = userFactory
     }
 
     if (planItemId !== null) {
-      const item = await loadPlanItem(db, userId, planItemId);
+      const item = await planItemRead;
       if (item?.program !== "deep" || item.status !== "pending") {
         throw inquiryProblem(
           404,

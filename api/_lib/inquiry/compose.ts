@@ -32,7 +32,9 @@ import type {
   Area,
   AssetView,
   Db,
+  GrowthReportRow,
   HandoffView,
+  PlanItemRow,
   SessionRow,
   SessionView,
   SubmissionRow,
@@ -132,6 +134,49 @@ export async function readInquiryQuota(
   return quota;
 }
 
+/** 수신 조립에 필요한 성장설계 읽기 결과. 완료 회차가 없으면 null. */
+export interface HandoffSource {
+  reports: GrowthReportRow[];
+  planItems: PlanItemRow[];
+}
+
+/**
+ * 최신 완료 성장설계 회차와 그 회차의 대기 중 심화탐구 과제를 읽는다. 학년을 몰라도 읽을 수 있어 다른 읽기와 함께 시작한다.
+ * 같은 요청에서 성장설계 회차를 이미 읽었으면 knownReports 로 다시 읽지 않는다.
+ */
+export async function loadHandoffSource(
+  db: Db,
+  userId: string,
+  knownReports?: GrowthReportRow[],
+): Promise<HandoffSource | null> {
+  const reports = knownReports ?? (await loadGrowthReports(db, userId));
+  const latest = pickLatestCompleted(reports);
+  if (!latest) return null;
+  return {
+    reports,
+    planItems: await loadPendingDeepPlanItems(db, userId, latest.id),
+  };
+}
+
+/** 읽은 결과에서 수신 8종을 만든다. 완료 회차나 학년이 없으면 null. */
+export function buildHandoffView(
+  source: HandoffSource | null,
+  input: {
+    grade: string | null;
+    target: { area: Area; subject: string | null } | null;
+    nowIso: string;
+  },
+): HandoffView | null {
+  if (!source) return null;
+  return buildHandoffForSession({
+    reports: source.reports,
+    planItems: source.planItems,
+    sessionGrade: asGradeLabel(input.grade),
+    target: input.target,
+    nowIso: input.nowIso,
+  });
+}
+
 /** 최신 완료 성장설계 회차의 수신 8종. 완료 회차나 학년이 없으면 null. */
 export async function loadHandoffView(
   db: Db,
@@ -142,16 +187,7 @@ export async function loadHandoffView(
     nowIso: string;
   },
 ): Promise<HandoffView | null> {
-  const reports = await loadGrowthReports(db, userId);
-  const latest = pickLatestCompleted(reports);
-  if (!latest) return null;
-  return buildHandoffForSession({
-    reports,
-    planItems: await loadPendingDeepPlanItems(db, userId, latest.id),
-    sessionGrade: asGradeLabel(input.grade),
-    target: input.target,
-    nowIso: input.nowIso,
-  });
+  return buildHandoffView(await loadHandoffSource(db, userId), input);
 }
 
 export async function loadAssetViews(

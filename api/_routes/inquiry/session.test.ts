@@ -8,7 +8,11 @@ const mocks = vi.hoisted(() => ({
   readInquiryAccess: vi.fn(),
   readInquiryQuota: vi.fn(),
   loadOpenSession: vi.fn(),
-  loadHandoffView: vi.fn(),
+  loadGrowthReports: vi.fn(),
+  loadStudentProfile: vi.fn(),
+  resendPendingReplies: vi.fn(),
+  createSession: vi.fn(),
+  loadSessionParts: vi.fn(),
 }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
@@ -24,21 +28,21 @@ vi.mock("../../_lib/inquiry/compose.js", async (importActual) => ({
   ...(await importActual<typeof import("../../_lib/inquiry/compose.js")>()),
   readInquiryAccess: mocks.readInquiryAccess,
   readInquiryQuota: mocks.readInquiryQuota,
-  loadHandoffView: mocks.loadHandoffView,
-  loadSessionParts: vi.fn(),
+  loadSessionParts: mocks.loadSessionParts,
 }));
 vi.mock("../../_lib/inquiry/db.js", () => ({
-  createSession: vi.fn(),
+  createSession: mocks.createSession,
   loadAssets: vi.fn(async () => []),
-  loadGrowthReports: vi.fn(async () => []),
+  loadGrowthReports: mocks.loadGrowthReports,
   loadOpenSession: mocks.loadOpenSession,
+  loadPendingDeepPlanItems: vi.fn(async () => []),
   loadRecordCandidates: vi.fn(async () => []),
-  loadStudentProfile: vi.fn(async () => null),
+  loadStudentProfile: mocks.loadStudentProfile,
   replaceAssets: vi.fn(),
   updateSessionInfo: vi.fn(),
 }));
 vi.mock("../../_lib/inquiry/reply.js", () => ({
-  resendPendingReplies: vi.fn(async () => false),
+  resendPendingReplies: mocks.resendPendingReplies,
 }));
 
 import { app } from "../app.js";
@@ -72,7 +76,9 @@ beforeEach(() => {
   });
   mocks.readInquiryQuota.mockResolvedValue(EMPTY_QUOTA);
   mocks.loadOpenSession.mockResolvedValue(null);
-  mocks.loadHandoffView.mockResolvedValue(null);
+  mocks.loadGrowthReports.mockResolvedValue([]);
+  mocks.loadStudentProfile.mockResolvedValue(null);
+  mocks.resendPendingReplies.mockResolvedValue(false);
 });
 
 describe("inquiry/session 이용 게이트", () => {
@@ -158,5 +164,73 @@ describe("inquiry/session 요청과 응답", () => {
     const res = await callRoute(route, { method: "GET" });
     expect(res.status).toBe(405);
     expect(res.headers.allow).toBe("POST");
+  });
+});
+
+const deferred = <T>() => {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+};
+
+describe("inquiry/session 읽기 시작 순서", () => {
+  it("회신 재전송과 이용 횟수 읽기를 함께 시작한다", async () => {
+    const resend = deferred<boolean>();
+    mocks.resendPendingReplies.mockReturnValue(resend.promise);
+    const pending = post({ action: "resume" });
+    await vi.waitFor(() => expect(mocks.readInquiryQuota).toHaveBeenCalled());
+    resend.resolve(true);
+    const res = await pending;
+    expect(res.body).toMatchObject({ replyResent: true });
+  });
+
+  it("성장설계 수신 읽기는 프로필 읽기가 끝나기 전에 시작한다", async () => {
+    const profile = deferred<null>();
+    mocks.loadStudentProfile.mockReturnValue(profile.promise);
+    const pending = post({ action: "resume" });
+    await vi.waitFor(() => expect(mocks.loadGrowthReports).toHaveBeenCalled());
+    profile.resolve(null);
+    expect((await pending).status).toBe(200);
+  });
+
+  it("새 세션 생성은 성장설계 회차를 한 번만 읽는다(수신 조립이 다시 읽지 않는다)", async () => {
+    const row = {
+      id: "s1",
+      status: "draft",
+      grade_label: "고2",
+      semester: 1,
+      career: "교사",
+      area: "subject",
+      subject: "수학",
+      activity_name: null,
+      growth_report_id: null,
+      plan_item_id: null,
+      reply_pending: false,
+      selected_topic_id: null,
+      design_report_id: null,
+      latest_evaluation_id: null,
+      final_report_id: null,
+      generation_state: {},
+      topic_round_count: 0,
+      evaluation_count: 0,
+      last_activity_at: "2026-11-30T00:00:00.000Z",
+      completed_at: null,
+    };
+    mocks.readInquiryQuota.mockResolvedValue({
+      ...EMPTY_QUOTA,
+      quotaRemaining: 2,
+    });
+    mocks.createSession.mockResolvedValue(row);
+    mocks.loadSessionParts.mockResolvedValue({
+      session: { id: "s1" },
+      assets: [],
+      topics: [],
+      draft: null,
+    });
+    const res = await post({ action: "create", info: INFO });
+    expect(res.status).toBe(200);
+    expect(mocks.loadGrowthReports).toHaveBeenCalledTimes(1);
   });
 });

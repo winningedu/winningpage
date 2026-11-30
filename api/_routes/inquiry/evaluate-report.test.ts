@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   readInquiryAccess: vi.fn(),
   loadSession: vi.fn(),
   loadDraftSubmission: vi.fn(),
+  loadTopic: vi.fn(),
+  loadDesignReport: vi.fn(),
   runGeneration: vi.fn(),
 }));
 
@@ -31,10 +33,10 @@ vi.mock("../../_lib/inquiry/compose.js", async (importActual) => ({
 }));
 vi.mock("../../_lib/inquiry/db.js", async (importActual) => ({
   ...(await importActual<typeof import("../../_lib/inquiry/db.js")>()),
-  loadDesignReport: vi.fn(),
+  loadDesignReport: mocks.loadDesignReport,
   loadDraftSubmission: mocks.loadDraftSubmission,
   loadSession: mocks.loadSession,
-  loadTopic: vi.fn(),
+  loadTopic: mocks.loadTopic,
 }));
 vi.mock("../../_lib/inquiry/generate.js", async (importActual) => ({
   ...(await importActual<typeof import("../../_lib/inquiry/generate.js")>()),
@@ -129,5 +131,31 @@ describe("evaluate-report", () => {
     const res = await callRoute(route, { method: "GET" });
     expect(res.status).toBe(405);
     expect(res.headers.allow).toBe("POST");
+  });
+});
+
+describe("evaluate-report 읽기 시작 순서", () => {
+  it("초안 읽기가 끝나기 전에 주제와 설계 리포트 읽기를 시작한다", async () => {
+    let release!: () => void;
+    mocks.loadDraftSubmission.mockReturnValue(
+      new Promise((resolve) => {
+        release = () => resolve(null);
+      }),
+    );
+    mocks.loadTopic.mockResolvedValue(null);
+    mocks.loadDesignReport.mockResolvedValue(null);
+    const pending = run();
+    await vi.waitFor(() => expect(mocks.loadDesignReport).toHaveBeenCalled());
+    expect(mocks.loadTopic).toHaveBeenCalledTimes(1);
+    release();
+    expect((await pending).status).toBe(409);
+  });
+
+  it("초안이 없으면 주제 읽기가 실패해도 응답은 NO_SUBMISSION 이다", async () => {
+    mocks.loadTopic.mockRejectedValue(new Error("topic down"));
+    mocks.loadDesignReport.mockRejectedValue(new Error("design down"));
+    const res = await run();
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({ code: "NO_SUBMISSION" });
   });
 });

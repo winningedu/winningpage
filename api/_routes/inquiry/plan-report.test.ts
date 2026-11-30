@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   runGeneration: vi.fn(),
   generationErrorOf: vi.fn(),
   consumeCredit: vi.fn(),
+  loadLatestRoundTopics: vi.fn(),
+  loadAssetViews: vi.fn(),
 }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
@@ -27,13 +29,13 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
 vi.mock("../../_lib/ai/gemini.js", () => ({ callStructured: vi.fn() }));
 vi.mock("../../_lib/inquiry/compose.js", async (importActual) => ({
   ...(await importActual<typeof import("../../_lib/inquiry/compose.js")>()),
-  loadAssetViews: vi.fn(async () => []),
+  loadAssetViews: mocks.loadAssetViews,
   loadHandoffView: mocks.loadHandoffView,
   loadSessionParts: vi.fn(),
 }));
 vi.mock("../../_lib/inquiry/db.js", () => ({
   loadDesignReport: vi.fn(),
-  loadLatestRoundTopics: vi.fn(async () => [{ id: TID }]),
+  loadLatestRoundTopics: mocks.loadLatestRoundTopics,
   loadPlanItem: vi.fn(),
   loadRecordsByIds: vi.fn(async () => []),
   loadSession: mocks.loadSession,
@@ -105,6 +107,8 @@ const run = (body: unknown = { sessionId: SID, topicId: TID }) =>
 beforeEach(() => {
   for (const m of Object.values(mocks)) m.mockReset();
   mocks.loadSession.mockResolvedValue(sessionRow);
+  mocks.loadLatestRoundTopics.mockResolvedValue([{ id: TID }]);
+  mocks.loadAssetViews.mockResolvedValue([]);
   mocks.runGeneration.mockResolvedValue({ kind: "validation_failed" });
   mocks.generationErrorOf.mockReturnValue({
     status: 422,
@@ -173,5 +177,30 @@ describe("plan-report 오류 응답", () => {
     const res = await callRoute(route, { method: "GET" });
     expect(res.status).toBe(405);
     expect(res.headers.allow).toBe("POST");
+  });
+});
+
+describe("plan-report 읽기 시작 순서", () => {
+  it("세션 읽기가 끝나기 전에 최신 주제와 자산 읽기를 시작한다", async () => {
+    let release!: () => void;
+    mocks.loadSession.mockReturnValue(
+      new Promise((resolve) => {
+        release = () => resolve(null);
+      }),
+    );
+    const pending = run();
+    await vi.waitFor(() => expect(mocks.loadAssetViews).toHaveBeenCalled());
+    expect(mocks.loadLatestRoundTopics).toHaveBeenCalledTimes(1);
+    release();
+    expect((await pending).status).toBe(404);
+  });
+
+  it("세션이 없으면 다른 읽기가 실패해도 응답은 SESSION_NOT_FOUND 이다", async () => {
+    mocks.loadSession.mockResolvedValue(null);
+    mocks.loadLatestRoundTopics.mockRejectedValue(new Error("topics down"));
+    mocks.loadAssetViews.mockRejectedValue(new Error("assets down"));
+    const res = await run();
+    expect(res.status).toBe(404);
+    expect(res.body).toMatchObject({ code: "SESSION_NOT_FOUND" });
   });
 });

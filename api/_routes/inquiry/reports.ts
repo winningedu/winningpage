@@ -33,6 +33,7 @@ import type {
   ReportsDetailResponse,
   ReportsListResponse,
 } from "../../../shared/inquiry/reports.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { loadMemberTimeZone } from "../../_lib/growth/memberZone.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
@@ -162,6 +163,16 @@ async function handleList(
   };
 }
 
+/** 평가 리포트와 그 리포트가 평가한 작성본. 작성본은 리포트의 submission_id 가 있어야 읽는다. */
+async function loadEvaluated(db: Db, userId: string, reportId: string | null) {
+  if (!reportId) return null;
+  const report = await loadReport(db, userId, reportId);
+  const evaluated = report?.submission_id
+    ? await loadSubmission(db, userId, report.submission_id)
+    : null;
+  return { report, evaluated };
+}
+
 async function handleDetail(
   db: Db,
   userId: string,
@@ -170,24 +181,50 @@ async function handleDetail(
 ): Promise<ReportsDetailResponse> {
   const row = await loadSession(db, userId, sessionId);
   if (!row) throw sessionNotFound();
-  const { session, assets, topics, draft } = await loadSessionParts(
-    db,
-    userId,
-    row,
+
+  // 아래 읽기는 모두 세션 행의 값만 쓰므로 함께 시작한다. 결과는 원래 순서대로 보아 오류 우선순위를 지킨다.
+  const partsRead = startEarly(loadSessionParts(db, userId, row));
+  const topicRead = startEarly(
+    row.selected_topic_id
+      ? loadTopic(db, userId, row.selected_topic_id)
+      : Promise.resolve(null),
+  );
+  const planItemRead = startEarly(
+    row.plan_item_id
+      ? loadPlanItem(db, userId, row.plan_item_id)
+      : Promise.resolve(null),
+  );
+  const designReportRead = startEarly(
+    row.design_report_id
+      ? loadReport(db, userId, row.design_report_id)
+      : Promise.resolve(null),
+  );
+  const evaluatedRead = startEarly(
+    loadEvaluated(db, userId, row.latest_evaluation_id),
+  );
+  const finalReportRead = startEarly(
+    row.final_report_id
+      ? loadReport(db, userId, row.final_report_id)
+      : Promise.resolve(null),
+  );
+  const timeZoneRead = startEarly(loadMemberTimeZone(db, userId));
+  const handoffRead = startEarly(
+    loadHandoffView(db, userId, {
+      grade: row.grade_label,
+      target: row,
+      nowIso,
+    }),
   );
 
-  const topicRow = row.selected_topic_id
-    ? await loadTopic(db, userId, row.selected_topic_id)
-    : null;
+  const { session, assets, topics, draft } = await partsRead;
+  const topicRow = await topicRead;
   const topic = topicRow ? toTopicView(topicRow) : null;
   const primary = primaryAssetOf(assets);
-  const planItem = row.plan_item_id
-    ? await loadPlanItem(db, userId, row.plan_item_id)
-    : null;
+  const planItem = await planItemRead;
 
   let design: DesignView | null = null;
   if (row.design_report_id && topic) {
-    const report = await loadReport(db, userId, row.design_report_id);
+    const report = await designReportRead;
     const grade = asGradeLabel(row.grade_label);
     if (report && !grade) {
       throw new Error(`inquiry_sessions ${row.id}: grade_label 이 없습니다.`);
@@ -210,10 +247,9 @@ async function handleDetail(
   let evaluation: EvaluationView | null = null;
   let finalizePreview: FinalizePreview | null = null;
   if (row.latest_evaluation_id) {
-    const report = await loadReport(db, userId, row.latest_evaluation_id);
-    const evaluated = report?.submission_id
-      ? await loadSubmission(db, userId, report.submission_id)
-      : null;
+    const found = await evaluatedRead;
+    const report = found?.report ?? null;
+    const evaluated = found?.evaluated ?? null;
     if (report && evaluated) {
       evaluation = toEvaluationView(report, evaluated.revision);
       if (topic) {
@@ -232,12 +268,10 @@ async function handleDetail(
     }
   }
 
-  const finalReport = row.final_report_id
-    ? await loadReport(db, userId, row.final_report_id)
-    : null;
+  const finalReport = await finalReportRead;
 
   return {
-    timeZone: await loadMemberTimeZone(db, userId),
+    timeZone: await timeZoneRead,
     session,
     assets,
     topics,
@@ -247,11 +281,7 @@ async function handleDetail(
     evaluation,
     finalizePreview,
     final: finalReport ? (finalReport.sections as ActivityFields) : null,
-    handoff: await loadHandoffView(db, userId, {
-      grade: row.grade_label,
-      target: row,
-      nowIso,
-    }),
+    handoff: await handoffRead,
   };
 }
 

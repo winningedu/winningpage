@@ -8,6 +8,7 @@ const SID = "123e4567-e89b-12d3-a456-426614174000";
 const mocks = vi.hoisted(() => ({
   readInquiryAccess: vi.fn(),
   loadSession: vi.fn(),
+  loadPlanItem: vi.fn(),
   loadRecordsByIds: vi.fn(),
   replaceAssets: vi.fn(),
   updatePlanItem: vi.fn(),
@@ -27,7 +28,7 @@ vi.mock("../../_lib/inquiry/compose.js", async (importActual) => ({
   readInquiryAccess: mocks.readInquiryAccess,
 }));
 vi.mock("../../_lib/inquiry/db.js", () => ({
-  loadPlanItem: vi.fn(),
+  loadPlanItem: mocks.loadPlanItem,
   loadRecordsByIds: mocks.loadRecordsByIds,
   loadSession: mocks.loadSession,
   replaceAssets: mocks.replaceAssets,
@@ -195,5 +196,48 @@ describe("inquiry/assets 자산 검증과 저장", () => {
         }),
       ],
     );
+  });
+});
+
+describe("inquiry/assets 읽기 시작 순서", () => {
+  const deferred = <T>() => {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>((r) => {
+      resolve = r;
+    });
+    return { promise, resolve };
+  };
+
+  it("기록 읽기가 끝나기 전에 과제 읽기를 시작한다", async () => {
+    const records = deferred<unknown[]>();
+    mocks.loadRecordsByIds.mockReturnValue(records.promise);
+    mocks.loadPlanItem.mockResolvedValue({
+      program: "deep",
+      status: "pending",
+    });
+    const pending = post({
+      sessionId: SID,
+      items: [{ kind: "record", activityRecordId: "r1" }],
+      planItemId: "p1",
+    });
+    await vi.waitFor(() => expect(mocks.loadPlanItem).toHaveBeenCalled());
+    expect(mocks.loadRecordsByIds).toHaveBeenCalledTimes(1);
+    records.resolve([]);
+    const res = await pending;
+    // 기록이 없으면 과제 판정보다 RECORD_NOT_FOUND 가 먼저다.
+    expect(res.status).toBe(404);
+    expect(res.body).toMatchObject({ code: "RECORD_NOT_FOUND" });
+  });
+
+  it("과제 읽기가 실패해도 기록이 없으면 응답은 RECORD_NOT_FOUND 이다", async () => {
+    mocks.loadRecordsByIds.mockResolvedValue([]);
+    mocks.loadPlanItem.mockRejectedValue(new Error("db down"));
+    const res = await post({
+      sessionId: SID,
+      items: [{ kind: "record", activityRecordId: "r1" }],
+      planItemId: "p1",
+    });
+    expect(res.status).toBe(404);
+    expect(res.body).toMatchObject({ code: "RECORD_NOT_FOUND" });
   });
 });

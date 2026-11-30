@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   runGeneration: vi.fn(),
   readInquiryAccess: vi.fn(),
   generationErrorOf: vi.fn(),
+  loadAssetViews: vi.fn(),
+  loadAllTopics: vi.fn(),
 }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
@@ -27,7 +29,7 @@ vi.mock("../../_lib/ai/gemini.js", () => ({ callStructured: vi.fn() }));
 vi.mock("../../_lib/inquiry/compose.js", async (importActual) => ({
   ...(await importActual<typeof import("../../_lib/inquiry/compose.js")>()),
   readInquiryAccess: mocks.readInquiryAccess,
-  loadAssetViews: vi.fn(async () => []),
+  loadAssetViews: mocks.loadAssetViews,
   loadHandoffView: mocks.loadHandoffView,
   loadSessionParts: vi.fn(),
   readInquiryQuota: vi.fn(),
@@ -43,7 +45,7 @@ vi.mock("../../_lib/inquiry/generate.js", () => ({
 }));
 vi.mock("../../_lib/inquiry/generateDb.js", () => ({
   consumeCredit: vi.fn(),
-  loadAllTopics: vi.fn(async () => []),
+  loadAllTopics: mocks.loadAllTopics,
   markSessionInProgress: vi.fn(),
   saveTopicRound: vi.fn(),
 }));
@@ -97,6 +99,8 @@ const run = (body: unknown = { sessionId: SID }) =>
 beforeEach(() => {
   for (const m of Object.values(mocks)) m.mockReset();
   mocks.loadSession.mockResolvedValue(sessionRow);
+  mocks.loadAssetViews.mockResolvedValue([]);
+  mocks.loadAllTopics.mockResolvedValue([]);
   mocks.readInquiryAccess.mockResolvedValue({
     allowed: true,
     tenantReason: null,
@@ -204,5 +208,23 @@ describe("recommend-topics 오류 응답", () => {
     const res = await callRoute(route, { method: "GET" });
     expect(res.status).toBe(405);
     expect(res.headers.allow).toBe("POST");
+  });
+});
+
+describe("recommend-topics 읽기 시작 순서", () => {
+  it("자산 읽기가 끝나기 전에 이전 주제와 수신 읽기를 시작한다", async () => {
+    let release!: () => void;
+    mocks.loadAssetViews.mockReturnValue(
+      new Promise((resolve) => {
+        release = () => resolve([]);
+      }),
+    );
+    mocks.loadHandoffView.mockResolvedValue(null);
+    const pending = run();
+    await vi.waitFor(() => expect(mocks.loadAllTopics).toHaveBeenCalled());
+    expect(mocks.loadHandoffView).toHaveBeenCalledTimes(1);
+    release();
+    await pending;
+    expect(mocks.buildTopicsInputSpy).toHaveBeenCalledTimes(1);
   });
 });

@@ -29,6 +29,8 @@
 import { z } from "zod";
 import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
 import type { PlanReportResponse } from "../../../shared/inquiry/plan-report.js";
+import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { callStructured } from "../../_lib/ai/gemini.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
@@ -138,10 +140,14 @@ export const planReport = userFactory
     }
     const { sessionId, topicId } = body.body;
 
-    const row = await loadSession(db, userId, sessionId);
+    // 최신 라운드 주제와 자산 읽기는 sessionId 만 쓰므로 세션 읽기와 함께 시작한다. 결과는 원래 순서대로 본다.
+    const rowRead = startEarly(loadSession(db, userId, sessionId));
+    const latestRead = startEarly(loadLatestRoundTopics(db, userId, sessionId));
+    const assetsRead = startEarly(loadAssetViews(db, userId, sessionId));
+    const row = await rowRead;
     if (!row) throw sessionNotFound();
 
-    const latest = await loadLatestRoundTopics(db, userId, sessionId);
+    const latest = await latestRead;
     const decision = decideDesign({
       session: row,
       topicId,
@@ -151,7 +157,7 @@ export const planReport = userFactory
       throw inquiryProblem(decision.status, decision.code, decision.message);
     }
 
-    const assets = await loadAssetViews(db, userId, sessionId);
+    const assets = await assetsRead;
 
     if (decision.kind === "done") {
       const [report, topicRow] = await Promise.all([
@@ -164,11 +170,15 @@ export const planReport = userFactory
         );
       }
       const topic = toTopicView(topicRow);
+      const [design, parts] = await allInOrder(
+        designViewOf(db, userId, row, report, topic, assets),
+        loadSessionParts(db, userId, row),
+      );
       return c.json({
-        design: await designViewOf(db, userId, row, report, topic, assets),
+        design,
         topic,
         designReportId: report.id,
-        session: (await loadSessionParts(db, userId, row)).session,
+        session: parts.session,
         attempts: parseGenerationState(row.generation_state).modes.design_report
           .attempts,
         result: "done",
@@ -249,8 +259,9 @@ export const planReport = userFactory
       throw inquiryProblem(e.status, e.code, e.message, e.extra);
     }
 
-    return c.json({
-      design: await designViewOf(
+    // 설계 뷰의 과제 읽기와 갱신된 세션 읽기는 서로 기다릴 필요가 없다.
+    const [design, freshSession] = await allInOrder(
+      designViewOf(
         db,
         userId,
         row,
@@ -258,9 +269,13 @@ export const planReport = userFactory
         { ...topic, selected: true },
         assets,
       ),
+      freshSessionView(db, userId, sessionId),
+    );
+    return c.json({
+      design,
       topic: { ...topic, selected: true },
       designReportId: outcome.saved.id,
-      session: await freshSessionView(db, userId, sessionId),
+      session: freshSession,
       attempts: outcome.attempts,
       result: "ok",
     } satisfies PlanReportResponse);

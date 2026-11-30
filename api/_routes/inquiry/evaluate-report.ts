@@ -23,6 +23,7 @@
 import { z } from "zod";
 import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
 import type { EvaluateResponse } from "../../../shared/inquiry/evaluate-report.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { callStructured, PERFORMANCE_MODEL } from "../../_lib/ai/gemini.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
@@ -92,7 +93,15 @@ export const evaluateReport = userFactory
     const session = await loadSession(db, userId, sessionId);
     if (!session) throw sessionNotFound();
 
-    const draft = await loadDraftSubmission(db, userId, sessionId);
+    // 주제와 설계 리포트 읽기는 세션 값만 쓰므로 초안 읽기와 함께 시작한다. 사전 검사가 먼저 응답을 정한다.
+    const draftRead = startEarly(loadDraftSubmission(db, userId, sessionId));
+    const topicRead = startEarly(
+      session.selected_topic_id
+        ? loadTopic(db, userId, session.selected_topic_id)
+        : Promise.resolve(null),
+    );
+    const designRead = startEarly(loadDesignReport(db, userId, sessionId));
+    const draft = await draftRead;
     const draftSections = draft ? normalizeSections(draft.sections) : null;
     if (draft && !draftSections) {
       throw new Error(`inquiry_submissions ${draft.id}: sections 형식 오류`);
@@ -114,18 +123,9 @@ export const evaluateReport = userFactory
     const submission = mustHave(draft, "inquiry_submissions 초안");
     const sections = mustHave(draftSections, "작성본 8절");
 
-    const topic = mustHave(
-      await loadTopic(
-        db,
-        userId,
-        mustHave(session.selected_topic_id, "선택 주제"),
-      ),
-      "inquiry_topics 선택 주제",
-    );
-    const designRow = mustHave(
-      await loadDesignReport(db, userId, sessionId),
-      "inquiry_reports 설계 리포트",
-    );
+    mustHave(session.selected_topic_id, "선택 주제");
+    const topic = mustHave(await topicRead, "inquiry_topics 선택 주제");
+    const designRow = mustHave(await designRead, "inquiry_reports 설계 리포트");
     const design = designRow.sections as DesignReport;
     const { detail } = topic;
     const grade = mustHave(

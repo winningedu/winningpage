@@ -30,6 +30,8 @@
 import { z } from "zod";
 import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
 import type { RecommendResponse } from "../../../shared/inquiry/recommend-topics.js";
+import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { callStructured } from "../../_lib/ai/gemini.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
@@ -111,20 +113,26 @@ export const recommendTopics = userFactory
     if (access && !access.allowed) throw noEntitlement(access.tenantReason);
 
     const nowIso = new Date().toISOString();
-    const assets = await loadAssetViews(db, userId, sessionId);
-    const [records, previous, handoff] = await Promise.all([
-      loadRecordsByIds(
-        db,
-        userId,
-        assets.flatMap((a) => (a.activityRecordId ? [a.activityRecordId] : [])),
-      ),
-      loadAllTopics(db, userId, sessionId),
+    // 이전 주제와 수신 읽기는 자산에 기대지 않으므로 자산 읽기와 함께 시작한다. 기록 읽기만 자산 뒤에 한다.
+    const assetsRead = startEarly(loadAssetViews(db, userId, sessionId));
+    const previousRead = startEarly(loadAllTopics(db, userId, sessionId));
+    const handoffRead = startEarly(
       loadHandoffView(db, userId, {
         grade: info.gradeLabel,
         target: info,
         nowIso,
       }),
-    ]);
+    );
+    const assets = await assetsRead;
+    const [records, previous, handoff] = await allInOrder(
+      loadRecordsByIds(
+        db,
+        userId,
+        assets.flatMap((a) => (a.activityRecordId ? [a.activityRecordId] : [])),
+      ),
+      previousRead,
+      handoffRead,
+    );
     const excludedTitles = previous.map(
       (t) => (t.detail as { title: string }).title,
     );
@@ -197,18 +205,21 @@ export const recommendTopics = userFactory
       );
     }
 
+    // 이용 횟수 읽기는 갱신된 세션에 기대지 않으므로 세션 읽기와 함께 시작한다.
+    const quotaRead = startEarly(readInquiryQuota(db, userId));
     const fresh = await loadSession(db, userId, sessionId);
     if (!fresh) {
       throw new Error(`inquiry_sessions ${sessionId}: 생성 뒤 행이 없습니다.`);
     }
+    const partsRead = startEarly(loadSessionParts(db, userId, fresh));
     return c.json({
       round,
       topics: outcome.saved.topics.map(toTopicView),
       charged: outcome.saved.charged,
-      quota: await readInquiryQuota(db, userId),
+      quota: await quotaRead,
       attempts: outcome.attempts,
       gradeNote: gradeNote(info.gradeLabel),
-      session: (await loadSessionParts(db, userId, fresh)).session,
+      session: (await partsRead).session,
     } satisfies RecommendResponse);
   })
   .all("/", methodNotAllowed("POST"));

@@ -2,6 +2,7 @@
 // service_role 로 읽고 쓰므로 모든 쿼리에 profile_id = userId 를 건다(소유자 격리).
 // 판단과 변환은 전부 순수 함수(views, bootstrap, assets, submission)에 있고 여기엔 두지 않는다.
 
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import type {
   AssetKind,
@@ -426,10 +427,12 @@ export async function upsertDraftSubmission(
   sections: SubmissionSections,
   charCounts: Record<string, number>,
 ): Promise<SubmissionRow> {
+  // 새 초안이면 필요한 최대 revision 읽기를 초안 조회와 함께 시작한다. 초안이 있으면 쓰지 않는다.
+  const maxRead = startEarly(maxRevision(db, userId, sessionId));
   const draft = await loadDraftSubmission(db, userId, sessionId);
   if (draft) return updateDraft(db, userId, draft.id, sections, charCounts);
 
-  const revision = (await maxRevision(db, userId, sessionId)) + 1;
+  const revision = (await maxRead) + 1;
   const { data, error } = await db
     .from("inquiry_submissions")
     .insert({

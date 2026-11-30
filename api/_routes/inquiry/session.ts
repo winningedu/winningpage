@@ -25,6 +25,8 @@
 import { z } from "zod";
 import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
 import type { SessionResponse } from "../../../shared/inquiry/session.js";
+import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { completePlanItemFromProgram } from "../../_lib/growth/plan/complete.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
@@ -40,8 +42,9 @@ import {
   validateSessionBody,
 } from "../../_lib/inquiry/bootstrap.js";
 import {
+  buildHandoffView,
   inquiryProblem,
-  loadHandoffView,
+  loadHandoffSource,
   loadSessionParts,
   noEntitlement,
   readInquiryAccess,
@@ -63,6 +66,7 @@ import { gradeNote } from "../../_lib/inquiry/stage.js";
 import type {
   Area,
   Db,
+  GrowthReportRow,
   SessionInfo,
   SessionRow,
 } from "../../_lib/inquiry/types.js";
@@ -76,6 +80,12 @@ interface OpenInfo {
   subject: string | null;
   activityName: string | null;
   assetCount: number;
+}
+
+interface CreateResult {
+  row: SessionRow;
+  /** 이 요청에서 이미 읽은 성장설계 회차. 수신 조립이 다시 읽지 않는다. */
+  reports: GrowthReportRow[];
 }
 
 interface CreateArgs {
@@ -110,8 +120,10 @@ async function describeOpen(
 }
 
 /** create 요청을 처리해 응답에 쓸 세션 행을 돌려준다. 막힌 경우는 problem 을 던진다. */
-async function applyCreate(args: CreateArgs): Promise<SessionRow> {
+async function applyCreate(args: CreateArgs): Promise<CreateResult> {
   const { db, userId, info, quotaRemaining, capReason, nowIso } = args;
+  // 성장설계 회차는 열린 세션 판단과 함께 읽기 시작한다. 막힌 경우에는 쓰지 않고 버린다.
+  const reportsRead = startEarly(loadGrowthReports(db, userId));
   // 동시 요청이 먼저 세션을 만들면 insert 가 null 을 돌려주므로 한 번 더 판단한다.
   for (let attempt = 0; attempt < 2; attempt++) {
     const open = await loadOpenSession(db, userId);
@@ -138,9 +150,10 @@ async function applyCreate(args: CreateArgs): Promise<SessionRow> {
     if (decision.kind === "reuse" && decision.clearAssets) {
       await replaceAssets(db, userId, decision.sessionId, []);
     }
-    const latest = pickLatestCompleted(await loadGrowthReports(db, userId));
+    const reports = await reportsRead;
+    const latest = pickLatestCompleted(reports);
     if (decision.kind === "reuse") {
-      return updateSessionInfo(
+      const row = await updateSessionInfo(
         db,
         userId,
         decision.sessionId,
@@ -148,6 +161,7 @@ async function applyCreate(args: CreateArgs): Promise<SessionRow> {
         latest?.id ?? null,
         nowIso,
       );
+      return { row, reports };
     }
     const created = await createSession(
       db,
@@ -156,7 +170,7 @@ async function applyCreate(args: CreateArgs): Promise<SessionRow> {
       latest?.id ?? null,
       nowIso,
     );
-    if (created) return created;
+    if (created) return { row: created, reports };
   }
   throw new Error("inquiry_sessions 생성 경쟁이 해소되지 않았습니다.");
 }
@@ -174,12 +188,15 @@ export const session = userFactory
     if (!access.allowed) throw noEntitlement(access.tenantReason);
 
     const nowIso = new Date().toISOString();
-    const replyResent = await resendPendingReplies(db, userId, {
-      complete: completePlanItemFromProgram,
-    });
-    const quota = await readInquiryQuota(db, userId);
+    // 회신 재전송(쓰기)과 이용 횟수 읽기는 서로 기다릴 필요가 없다.
+    const [replyResent, quota] = await allInOrder(
+      resendPendingReplies(db, userId, {
+        complete: completePlanItemFromProgram,
+      }),
+      readInquiryQuota(db, userId),
+    );
 
-    const row =
+    const created =
       body.body.action === "create"
         ? await applyCreate({
             db,
@@ -189,13 +206,16 @@ export const session = userFactory
             capReason: quota.capReason,
             nowIso,
           })
-        : await loadOpenSession(db, userId);
+        : null;
+    const row = created ? created.row : await loadOpenSession(db, userId);
 
-    const [profile, recordRows, parts] = await Promise.all([
+    // 수신 읽기는 학년을 몰라도 되므로 프로필, 후보, 세션 부품과 함께 시작한다. 조립만 프로필 뒤에 한다.
+    const [profile, recordRows, parts, handoffSource] = await allInOrder(
       loadStudentProfile(db, userId),
       loadRecordCandidates(db, userId),
       row ? loadSessionParts(db, userId, row) : Promise.resolve(null),
-    ]);
+      loadHandoffSource(db, userId, created?.reports),
+    );
     const records = recordRows.map(toRecordCandidate);
     // 학년은 세션 값이 우선이고 없으면 공용 프로필 값이다. 졸업과 N수는 학년으로 읽지 않는다.
     const grade = asGradeLabel(row?.grade_label ?? profile?.grade);
@@ -216,7 +236,7 @@ export const session = userFactory
         planEndsAt: quota.planEndsAt,
         planLabel: quota.planLabel,
       },
-      handoff: await loadHandoffView(db, userId, {
+      handoff: buildHandoffView(handoffSource, {
         grade,
         target: row,
         nowIso,

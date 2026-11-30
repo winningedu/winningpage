@@ -11,6 +11,9 @@ const mocks = vi.hoisted(() => ({
   loadOpenSession: vi.fn(),
   listCompletedSessions: vi.fn(),
   listArchivedSessions: vi.fn(),
+  loadSessionParts: vi.fn(),
+  loadTopic: vi.fn(),
+  loadReport: vi.fn(),
 }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
@@ -28,6 +31,8 @@ vi.mock("../../_lib/growth/memberZone.js", () => ({
 vi.mock("../../_lib/inquiry/compose.js", async (importActual) => ({
   ...(await importActual<typeof import("../../_lib/inquiry/compose.js")>()),
   readInquiryAccess: mocks.readInquiryAccess,
+  loadHandoffView: vi.fn(async () => null),
+  loadSessionParts: mocks.loadSessionParts,
 }));
 vi.mock("../../_lib/inquiry/db.js", () => ({
   listArchivedSessions: mocks.listArchivedSessions,
@@ -37,11 +42,11 @@ vi.mock("../../_lib/inquiry/db.js", () => ({
   loadLatestSubmission: vi.fn(),
   loadOpenSession: mocks.loadOpenSession,
   loadPlanItem: vi.fn(),
-  loadReport: vi.fn(),
+  loadReport: mocks.loadReport,
   loadReportsByIds: vi.fn(async () => []),
   loadSession: mocks.loadSession,
   loadSubmission: vi.fn(),
-  loadTopic: vi.fn(),
+  loadTopic: mocks.loadTopic,
   loadTopicsByIds: vi.fn(async () => []),
 }));
 
@@ -116,5 +121,62 @@ describe("inquiry/reports", () => {
     const res = await callRoute(route, { method: "POST", body: {} });
     expect(res.status).toBe(405);
     expect(res.headers.allow).toBe("GET, HEAD");
+  });
+});
+
+describe("inquiry/reports 상세 읽기 시작 순서", () => {
+  const row = {
+    id: SID,
+    status: "completed",
+    grade_label: "고2",
+    semester: 1,
+    career: "의사",
+    area: "subject",
+    subject: "생명과학",
+    activity_name: null,
+    growth_report_id: null,
+    plan_item_id: null,
+    reply_pending: false,
+    selected_topic_id: "t1",
+    design_report_id: "d1",
+    latest_evaluation_id: "e1",
+    final_report_id: "f1",
+    generation_state: {},
+    topic_round_count: 1,
+    evaluation_count: 1,
+    last_activity_at: "2026-11-30T00:00:00.000Z",
+    completed_at: "2026-11-30T00:00:00.000Z",
+  };
+  const parts = {
+    session: { id: SID },
+    assets: [],
+    topics: [],
+    draft: { id: "sub1" },
+  };
+
+  it("세션 부품, 주제, 리포트 읽기를 앞선 읽기가 끝나기 전에 모두 시작한다", async () => {
+    mocks.loadSession.mockResolvedValue(row);
+    let release!: () => void;
+    mocks.loadSessionParts.mockReturnValue(
+      new Promise((resolve) => {
+        release = () => resolve(parts);
+      }),
+    );
+    mocks.loadTopic.mockResolvedValue(null);
+    mocks.loadReport.mockResolvedValue(null);
+    const pending = get({ sessionId: SID });
+    await vi.waitFor(() => expect(mocks.loadReport).toHaveBeenCalledTimes(3));
+    expect(mocks.loadTopic).toHaveBeenCalledTimes(1);
+    release();
+    await pending;
+  });
+
+  it("세션 부품 읽기가 실패하면 다른 읽기가 실패해도 그 오류가 응답이 된다", async () => {
+    mocks.loadSession.mockResolvedValue(row);
+    mocks.loadSessionParts.mockRejectedValue(new Error("parts down"));
+    mocks.loadTopic.mockRejectedValue(new Error("topic down"));
+    mocks.loadReport.mockRejectedValue(new Error("report down"));
+    const res = await get({ sessionId: SID });
+    expect(res.status).toBe(500);
   });
 });
