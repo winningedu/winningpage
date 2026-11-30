@@ -1,18 +1,22 @@
+import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { siteWording } from "@/config/wording";
 import type { ActivityView } from "@/lib/growth/api";
-import { activityGroupLabel } from "../../../../api/_lib/activityGroup.js";
+import { activityGroupLabel } from "../../../../shared/activity/group.js";
 import { CollectSection, NoticeBox } from "./CollectSection";
 import {
-  deleteManualActivity,
+  DELETE_FAILED_MESSAGE,
   EMPTY_MANUAL_FORM,
   GRADE_OPTIONS,
-  insertManualActivity,
   type ManualField,
   type ManualForm,
+  type ManualValue,
+  removeManualActivity,
+  SAVE_FAILED_MESSAGE,
   SEMESTER_OPTIONS,
+  saveManualActivity,
   validateManualForm,
 } from "./manualActivity";
 
@@ -43,14 +47,12 @@ function Field({
   );
 }
 
-/** 활동 직접 입력 카드(No.41). 저장한 직접 입력 행은 본인 RLS 로 삭제할 수 있다. */
+/** 활동 직접 입력 카드(No.41). 저장한 직접 입력 행은 본인이 삭제할 수 있다(서버가 본인 manual 행만 지운다). */
 export function ManualActivityCard({
-  userId,
   manualActivities,
   onChanged,
   sectionRef,
 }: {
-  userId: string | null;
   manualActivities: ActivityView[];
   /** 추가나 삭제가 끝난 뒤 summary 를 다시 부른다. */
   onChanged: () => void;
@@ -61,43 +63,39 @@ export function ManualActivityCard({
     {},
   );
   const [message, setMessage] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+
+  const save = useMutation({
+    mutationFn: (value: ManualValue) => saveManualActivity(value),
+    onSuccess: () => {
+      setForm(EMPTY_MANUAL_FORM);
+      onChanged();
+    },
+    onError: () => setMessage(SAVE_FAILED_MESSAGE),
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => removeManualActivity(id),
+    onSuccess: onChanged,
+    onError: () => setMessage(DELETE_FAILED_MESSAGE),
+  });
 
   const set = <K extends ManualField>(field: K, value: ManualForm[K]) =>
     setForm((prev) => ({ ...prev, [field]: value }));
 
-  const submit = async () => {
-    if (saving) return;
+  const submit = () => {
+    if (save.isPending) return;
     setMessage(null);
     const checked = validateManualForm(form);
     if (!checked.ok) {
       setErrors(checked.errors);
       return;
     }
-    if (userId === null) {
-      setMessage("로그인 정보를 확인하지 못했어요. 다시 로그인해 주세요.");
-      return;
-    }
     setErrors({});
-    setSaving(true);
-    const result = await insertManualActivity(userId, checked.value);
-    setSaving(false);
-    if (!result.ok) {
-      setMessage(result.message);
-      return;
-    }
-    setForm(EMPTY_MANUAL_FORM);
-    onChanged();
+    save.mutate(checked.value);
   };
 
-  const remove = async (id: string) => {
+  const removeActivity = (id: string) => {
     setMessage(null);
-    const result = await deleteManualActivity(id);
-    if (!result.ok) {
-      setMessage(result.message);
-      return;
-    }
-    onChanged();
+    remove.mutate(id);
   };
 
   const text = (field: ManualField, label: string) => (
@@ -196,7 +194,7 @@ export function ManualActivityCard({
           type="button"
           variant="outline"
           size="lg"
-          disabled={saving}
+          disabled={save.isPending}
           onClick={submit}
         >
           활동 추가
@@ -225,7 +223,8 @@ export function ManualActivityCard({
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={() => remove(a.id)}
+                disabled={remove.isPending}
+                onClick={() => removeActivity(a.id)}
                 aria-label={`${a.topic ?? "직접 입력 활동"} 삭제`}
               >
                 삭제

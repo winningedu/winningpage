@@ -14,13 +14,13 @@
 // 이용권은 보지 않는다. 브라우저 쓰기 때도 RLS 에 이용권 조건이 없었다.
 
 import type { z } from "zod";
+import { normalizeActivityGroup } from "../../../shared/activity/group.js";
 import {
   manualActivityBody,
   manualActivityDeleteBody,
   type manualActivityDeleteResponse,
   type manualActivityResponse,
 } from "../../../shared/growth/manual-activity.js";
-import { normalizeActivityGroup } from "../../_lib/activityGroup.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

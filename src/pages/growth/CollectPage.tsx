@@ -46,7 +46,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useSession } from "@/context/SessionContext";
 import {
   collectCommit,
   collectExtract,
@@ -70,7 +69,6 @@ const BLOCK_TEXT: Partial<Record<string, string>> = {
 export default function CollectPage() {
   useGrowthScreenStep(3);
   const navigate = useNavigate();
-  const { userId } = useSession();
   const { bootstrap, openReport, isBootstrapLoading, refetchBootstrap } =
     useGrowthShell();
 
@@ -282,7 +280,6 @@ export default function CollectPage() {
               }
             />
             <ManualActivityCard
-              userId={userId}
               manualActivities={manualActivities}
               onChanged={() => void refresh()}
               sectionRef={manualRef}
