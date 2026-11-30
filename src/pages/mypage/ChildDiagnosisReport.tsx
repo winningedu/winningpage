@@ -1,10 +1,7 @@
-import { useEffect, useState } from "react";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import StoredDiagnosisReport from "@/components/renewal/report/StoredDiagnosisReport";
-import {
-  type DiagnosisReportRow,
-  fetchDiagnosisReport,
-} from "@/lib/diagnosisReportQueries";
+import { fetchDiagnosisReport } from "@/lib/diagnosisReportQueries";
 import { useApprovedChild } from "@/lib/mypage/hooks";
 
 // 학부모가 자녀의 학습진단 리포트 한 건을 여는 뷰어. 진입: ChildDiagnosisReports(목록)의
@@ -32,27 +29,19 @@ export default function ChildDiagnosisReport() {
   // undefined 로딩 / null 권한없음 — ChildReport.tsx·ChildDiagnosisReports.tsx와 동일.
   const child = useApprovedChild(studentId);
 
-  const [report, setReport] = useState<DiagnosisReportRow | null | undefined>(
-    undefined,
-  );
-
-  useEffect(() => {
-    if (!child || !attemptId) return;
-
-    let alive = true;
-    setReport(undefined);
-    fetchDiagnosisReport(attemptId).then((row) => {
-      if (!alive) return;
-      // profile_id가 이 화면의 자녀와 다르면(권한 판정 위 주석 참고) 없음으로 취급한다.
-      setReport(
-        row && row.profile_id === child.student_profile_id ? row : null,
-      );
-    });
-
-    return () => {
-      alive = false;
-    };
-  }, [child, attemptId]);
+  // 승인된 자녀로 확정된 뒤에만 읽는다. undefined 는 로딩, null 은 없음이다.
+  const { data: report } = useQuery({
+    queryKey: ["diagnosis", "report", attemptId],
+    queryFn:
+      child && attemptId
+        ? ({ signal }) => fetchDiagnosisReport(attemptId, signal)
+        : skipToken,
+    // profile_id가 이 화면의 자녀와 다르면(권한 판정 위 주석 참고) 없음으로 취급한다.
+    select: (row) =>
+      row && row.profile_id === child?.student_profile_id ? row : null,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
 
   if (child === undefined) {
     return (

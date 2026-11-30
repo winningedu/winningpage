@@ -68,6 +68,12 @@ describe("ChildDiagnosisReport", () => {
       },
     });
     const { container } = renderRoute();
+    await waitFor(() =>
+      expect(fetchDiagnosisReport).toHaveBeenCalledWith(
+        "a1",
+        expect.any(AbortSignal),
+      ),
+    );
 
     await waitFor(() =>
       expect(container.querySelectorAll(".fd-report-sheet")).toHaveLength(18),
