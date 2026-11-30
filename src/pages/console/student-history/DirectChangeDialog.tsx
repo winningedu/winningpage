@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import type { StudentItem } from "../../../../shared/console/students/history.js";
 import { consoleRequest, errorCode, errorMessage } from "../api";
 import type { GradeLabeler } from "../classLabel";
 import FilterSelect from "../FilterSelect";
@@ -14,7 +15,6 @@ import TextField from "../TextField";
 import { useToast } from "../Toast";
 import { studentGradesOf, useClasses } from "../useClasses";
 import { useGradeLabel } from "../useConsoleMe";
-import type { StudentItem } from "./StudentListTab";
 
 const REASONS = [
   ["auto", "자동"],
