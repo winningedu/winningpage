@@ -11,14 +11,14 @@ import { useSearchParams } from "react-router";
 import type { z } from "zod";
 import { api } from "@/lib/http/client";
 
-export const CONSOLE_LIST_KEY = ["console", "list"] as const;
-
 export interface Paged<T> {
   total: number;
   page: number;
   pageCount: number;
   items: T[];
 }
+
+export const CONSOLE_LIST_KEY = ["console", "list"] as const;
 
 function listUrl(
   path: string,

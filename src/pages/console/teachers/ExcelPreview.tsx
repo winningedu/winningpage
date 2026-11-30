@@ -10,8 +10,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import Chip, { type ChipTone } from "../Chip";
+import Chip from "../Chip";
 import Notice from "../Notice";
+import type { ChipTone } from "../types";
 import {
   type ApplyMode,
   isErrorVerdict,
@@ -20,19 +21,7 @@ import {
   VERDICT_LABEL,
   type Verdict,
 } from "./excelImport";
-import type { TeacherFileRow } from "./teacherFile";
-
-const TONE: Record<Verdict, ChipTone> = {
-  format_error: "Danger",
-  group_not_registered: "Danger",
-  class_duplicate: "Danger",
-  phone_conflict: "Danger",
-  same_name_other: "Info",
-  shared_login: "Info",
-  same: "Neutral",
-  changed: "Warning",
-  new: "Success",
-};
+import type { TeacherFileRow } from "./types";
 
 interface ExcelPreviewProps {
   rows: TeacherFileRow[];
@@ -46,6 +35,18 @@ interface ExcelPreviewProps {
   onApply: () => void;
   onCancel: () => void;
 }
+
+const TONE: Record<Verdict, ChipTone> = {
+  format_error: "Danger",
+  group_not_registered: "Danger",
+  class_duplicate: "Danger",
+  phone_conflict: "Danger",
+  same_name_other: "Info",
+  shared_login: "Info",
+  same: "Neutral",
+  changed: "Warning",
+  new: "Success",
+};
 
 export default function ExcelPreview({
   rows,

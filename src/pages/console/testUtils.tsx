@@ -8,6 +8,14 @@ import { vi } from "vitest";
 import type { ConsoleMe } from "../../../shared/console/me.js";
 import { ConsoleMeContext } from "./useConsoleMe";
 
+interface ApiStub {
+  status?: number;
+  body?: unknown;
+  headers?: Record<string, string>;
+}
+
+export type ApiHandler = ApiStub | ((init: RequestInit) => ApiStub);
+
 export const homeroomMe: ConsoleMe = {
   kind: "homeroom",
   tenant: {
@@ -57,13 +65,6 @@ export const proxyMe: ConsoleMe = {
     readOnly: false,
   },
 };
-
-type ApiStub = {
-  status?: number;
-  body?: unknown;
-  headers?: Record<string, string>;
-};
-export type ApiHandler = ApiStub | ((init: RequestInit) => ApiStub);
 
 // Node 의 Request 는 상대 URL 을 해석하지 못한다(브라우저는 location 기준으로 해석). src/lib/http/client.test.ts 와 같은 방법이다.
 function stubBrowserRequest() {

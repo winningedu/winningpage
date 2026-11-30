@@ -20,9 +20,10 @@ import {
 } from "../../../shared/console/proxy/start.js";
 import { PROXY_SELECT_PATH } from "./ConsoleGate";
 import { CONSOLE_BASE, findMenuItem } from "./menu";
-import ProxyReasonField, { type Reason } from "./proxy-select/ProxyReasonField";
+import ProxyReasonField from "./proxy-select/ProxyReasonField";
 import { useProxyTenants } from "./proxy-select/useProxyTenants";
 import { useToast } from "./Toast";
+import type { Reason } from "./types";
 import { CONSOLE_ME_KEY } from "./useConsoleMe";
 
 type Outcome = "switched" | "end-failed" | "start-failed";

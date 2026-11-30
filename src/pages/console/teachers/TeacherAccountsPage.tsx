@@ -27,13 +27,13 @@ import {
   statusResponseSchema,
 } from "../../../../shared/console/teachers/status.js";
 import Chip from "../Chip";
-import type { GradeLabeler } from "../classLabel";
 import EmptyMessage from "../EmptyMessage";
 import LoadMore from "../LoadMore";
 import Notice from "../Notice";
 import PageHeader from "../PageHeader";
 import Pagination from "../Pagination";
 import { ADMIN_ROLE_LABEL, HOMEROOM_ROLE_LABEL } from "../roleLabel";
+import type { GradeLabeler } from "../types";
 import { useConsoleMe, useGradeLabel } from "../useConsoleMe";
 import { CONSOLE_LIST_KEY, usePagedList } from "../usePagedList";
 import { usePageParam } from "../usePageParam";
@@ -42,7 +42,6 @@ import DeleteDialog from "./DeleteDialog";
 import EditNameDialog from "./EditNameDialog";
 import IssueDialog from "./IssueDialog";
 import IssuedPanel from "./IssuedPanel";
-import type { IssuedRow } from "./issuedFile";
 import MoreMenu from "./MoreMenu";
 import {
   type AccountItem,
@@ -52,6 +51,7 @@ import {
   registeredDateText,
 } from "./roster";
 import TeacherDialog from "./TeacherDialog";
+import type { IssuedRow } from "./types";
 
 const PAGE_SIZE = 50;
 const SELF_MESSAGE = "본인 계정은 비활성화할 수 없어요";

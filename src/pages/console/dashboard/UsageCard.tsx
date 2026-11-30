@@ -3,13 +3,13 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { percent } from "./format";
 
-const RADIUS = 45;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-
 interface UsageCardProps {
   /** null 이면 불러오는 중(뼈대). */
   usage: { usingCount: number; totalCount: number } | null;
 }
+
+const RADIUS = 45;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export default function UsageCard({ usage }: UsageCardProps) {
   const ratio = usage ? percent(usage.usingCount, usage.totalCount) : 0;

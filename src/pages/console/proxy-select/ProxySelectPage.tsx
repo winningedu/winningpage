@@ -16,8 +16,9 @@ import EmptyMessage from "../EmptyMessage";
 import Notice from "../Notice";
 import TextField from "../TextField";
 import { useToast } from "../Toast";
+import type { Reason } from "../types";
 import { CONSOLE_ME_KEY } from "../useConsoleMe";
-import ProxyReasonField, { REASONS, type Reason } from "./ProxyReasonField";
+import ProxyReasonField, { REASONS } from "./ProxyReasonField";
 import { useProxyTenants } from "./useProxyTenants";
 
 interface TenantRowProps {

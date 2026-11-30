@@ -3,8 +3,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const NUMBER_WINDOW = 5;
-
 interface PaginationProps {
   page: number;
   pageCount: number;
@@ -12,6 +10,8 @@ interface PaginationProps {
   pageSize: number;
   onChange: (page: number) => void;
 }
+
+const NUMBER_WINDOW = 5;
 
 export default function Pagination({
   page,

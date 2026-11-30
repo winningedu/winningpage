@@ -15,13 +15,13 @@ import { ADMIN_ROLE_LABEL, HOMEROOM_ROLE_LABEL } from "../roleLabel";
 import TextField from "../TextField";
 import { useGradeLabel } from "../useConsoleMe";
 import IssuedPanel from "./IssuedPanel";
-import type { IssuedRow } from "./issuedFile";
 import { classText, failureMessage } from "./roster";
 import TeacherDialog, {
   CancelButton,
   ConfirmButton,
   DialogFooter,
 } from "./TeacherDialog";
+import type { IssuedRow } from "./types";
 
 interface IssueDialogProps {
   /** W14 행의 발급 버튼에서 열면 그 선생님을 미리 고른다. */

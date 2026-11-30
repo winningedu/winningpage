@@ -13,17 +13,14 @@ import {
 import Notice from "../Notice";
 import { useGradeLabel, useIsAcademy } from "../useConsoleMe";
 import { useGroups } from "../useGroups";
-import ClassRowFields, {
-  type ClassInput,
-  EMPTY_CLASS,
-  toClassBody,
-} from "./ClassRowFields";
+import ClassRowFields, { EMPTY_CLASS, toClassBody } from "./ClassRowFields";
 import { type AccountItem, failureMessage, gradeGroupLabel } from "./roster";
 import TeacherDialog, {
   CancelButton,
   ConfirmButton,
   DialogFooter,
 } from "./TeacherDialog";
+import type { ClassInput } from "./types";
 
 interface AssignDialogProps {
   /** 계정 목록의 최신 행. 바뀐 뒤 부모가 다시 읽어 내려준다. */

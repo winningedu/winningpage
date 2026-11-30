@@ -17,13 +17,13 @@ import {
   type StudentItem,
   studentHistoryResponseSchema,
 } from "../../../../shared/console/students/history.js";
-import type { GradeLabeler } from "../classLabel";
 import EmptyMessage from "../EmptyMessage";
 import LoadMore from "../LoadMore";
 import NameCell from "../NameCell";
 import Notice from "../Notice";
 import Pagination from "../Pagination";
 import { slotLabel } from "../slotLabel";
+import type { GradeLabeler } from "../types";
 import { useClasses } from "../useClasses";
 import { useConsoleMe, useGradeLabel } from "../useConsoleMe";
 import { CONSOLE_LIST_KEY, usePagedList } from "../usePagedList";

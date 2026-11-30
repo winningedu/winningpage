@@ -12,11 +12,9 @@ import {
   type ImportPreviewRequest,
   importPreviewResponseSchema,
 } from "../../../../shared/console/teachers/import-preview.js";
-import FormatErrorDialog, {
-  dropSubject,
-  type FormatErrorItem,
-} from "../FormatErrorDialog";
+import FormatErrorDialog, { dropSubject } from "../FormatErrorDialog";
 import PageHeader from "../PageHeader";
+import type { FormatErrorItem } from "../types";
 import ExcelPreview from "./ExcelPreview";
 import ExcelUpload from "./ExcelUpload";
 import {
@@ -31,11 +29,8 @@ import {
 } from "./excelImport";
 import IssuedPanel from "./IssuedPanel";
 import { failureMessage } from "./roster";
-import {
-  EMPTY_TEACHER_MESSAGE,
-  parseTeacherLines,
-  type TeacherFileRow,
-} from "./teacherFile";
+import { EMPTY_TEACHER_MESSAGE, parseTeacherLines } from "./teacherFile";
+import type { TeacherFileRow } from "./types";
 
 type Phase =
   | { step: "input" }

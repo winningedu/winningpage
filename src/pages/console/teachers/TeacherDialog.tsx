@@ -12,6 +12,13 @@ interface TeacherDialogProps {
   children: React.ReactNode;
 }
 
+interface ConfirmButtonProps {
+  onClick: () => void;
+  disabled?: boolean;
+  tone?: "primary" | "danger";
+  children: string;
+}
+
 export default function TeacherDialog({
   title,
   onClose,
@@ -65,12 +72,7 @@ export function ConfirmButton({
   disabled,
   tone = "primary",
   children,
-}: {
-  onClick: () => void;
-  disabled?: boolean;
-  tone?: "primary" | "danger";
-  children: string;
-}) {
+}: ConfirmButtonProps) {
   return (
     <Button
       type="button"

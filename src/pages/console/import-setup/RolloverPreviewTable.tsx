@@ -14,9 +14,9 @@ import type {
   PreviewRow,
   PreviewSlot,
 } from "../../../../shared/console/school-year/rollover/preview.js";
-import Chip, { type ChipTone } from "../Chip";
-import type { GradeLabeler } from "../classLabel";
+import Chip from "../Chip";
 import { REASON_LABEL, VERDICT_LABEL } from "../teachers/excelImport";
+import type { ChipTone, GradeLabeler } from "../types";
 import { useGradeLabel, useIsAcademy } from "../useConsoleMe";
 
 /** 형식 오류 이유 문장. 선생님 엑셀과 같은 말을 쓴다. */

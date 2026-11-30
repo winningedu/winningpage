@@ -22,14 +22,11 @@ import {
   type SchoolYear,
   schoolYearResponseSchema,
 } from "../../../../shared/console/school-year.js";
-import type { GradeLabeler } from "../classLabel";
-import FormatErrorDialog, {
-  dropSubject,
-  type FormatErrorItem,
-} from "../FormatErrorDialog";
+import FormatErrorDialog, { dropSubject } from "../FormatErrorDialog";
 import Notice from "../Notice";
 import { SAVE_FAILED_MESSAGE } from "../passwordRule";
 import { useToast } from "../Toast";
+import type { FormatErrorItem, GradeLabeler } from "../types";
 import { useGradeLabel, useIsAcademy } from "../useConsoleMe";
 import RolloverConfirmDialog from "./RolloverConfirmDialog";
 import RolloverPreviewTable, {

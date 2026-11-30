@@ -1,8 +1,8 @@
 // W7 엑셀 출력 표(교 #40). 제목, 조회 조건, 서비스별 이용 인원, 반별 표와 합계 행만 담고 학생 이름은 담지 않는다.
 
 import { site } from "@/config/site";
-import type { GradeLabeler } from "../classLabel";
 import { dotDate } from "../date";
+import type { GradeLabeler } from "../types";
 import {
   type ClassRow,
   gradeGroupLabel,
@@ -14,6 +14,14 @@ import {
 
 type Cell = string | number;
 
+interface EnrollmentGridInput {
+  rows: ClassRow[];
+  filter: { grade: string; class: string };
+  asOf: string;
+  scopeLabel: string;
+  gradeLabel: GradeLabeler;
+}
+
 // 엑셀이 수식으로 읽는 첫 글자(= + - @ 탭 줄바꿈)는 글자로 보이게 작은따옴표를 앞에 붙인다.
 const FORMULA_START = /^[=+\-@\t\r]/;
 const safe = (text: string) => (FORMULA_START.test(text) ? `'${text}` : text);
@@ -21,13 +29,7 @@ const safe = (text: string) => (FORMULA_START.test(text) ? `'${text}` : text);
 const countWithRate = (count: number, total: number) =>
   `${count}명 (${percent(count, total)}%)`;
 
-export function buildEnrollmentGrid(input: {
-  rows: ClassRow[];
-  filter: { grade: string; class: string };
-  asOf: string;
-  scopeLabel: string;
-  gradeLabel: GradeLabeler;
-}): Cell[][] {
+export function buildEnrollmentGrid(input: EnrollmentGridInput): Cell[][] {
   const { rows, filter, asOf, scopeLabel, gradeLabel } = input;
   const totals = totalsOf(rows);
   const capacitySum = rows.reduce((sum, r) => sum + (r.capacity ?? 0), 0);

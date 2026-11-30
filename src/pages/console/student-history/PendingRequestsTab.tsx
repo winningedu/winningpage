@@ -26,7 +26,6 @@ import {
 } from "../../../../shared/console/enrollment-requests.js";
 import Chip from "../Chip";
 import { PENDING_COUNT_KEY } from "../ConsoleLayout";
-import type { GradeLabeler } from "../classLabel";
 import EmptyMessage from "../EmptyMessage";
 import LoadMore from "../LoadMore";
 import NameCell from "../NameCell";
@@ -35,6 +34,7 @@ import Pagination from "../Pagination";
 import { SAVE_FAILED_MESSAGE } from "../passwordRule";
 import { slotLabel } from "../slotLabel";
 import { useToast } from "../Toast";
+import type { GradeLabeler } from "../types";
 import { useGradeLabel } from "../useConsoleMe";
 import { CONSOLE_LIST_KEY, usePagedList } from "../usePagedList";
 import { usePageParam } from "../usePageParam";

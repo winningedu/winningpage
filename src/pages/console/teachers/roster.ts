@@ -6,7 +6,7 @@ import type {
   RosterRow,
   TeacherSummary,
 } from "../../../../shared/console/teachers/list.js";
-import type { GradeLabeler } from "../classLabel";
+import type { GradeLabeler } from "../types";
 
 export type { AccountItem, RosterRow, TeacherSummary };
 

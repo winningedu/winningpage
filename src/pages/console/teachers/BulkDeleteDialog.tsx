@@ -5,9 +5,9 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import type { GradeLabeler } from "../classLabel";
 import FilterSelect from "../FilterSelect";
 import Notice from "../Notice";
+import type { GradeLabeler } from "../types";
 import { useGradeLabel } from "../useConsoleMe";
 import { GRADES } from "./ClassRowFields";
 import { DeleteWarning, useDeleteTeachers } from "./DeleteDialog";

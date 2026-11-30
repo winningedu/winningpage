@@ -25,7 +25,8 @@ import Notice from "../Notice";
 import { slotLabel } from "../slotLabel";
 import { useGradeLabel } from "../useConsoleMe";
 import { CONSOLE_LIST_KEY } from "../usePagedList";
-import { SERVICES, type ServiceKey } from "./services";
+import { SERVICES } from "./services";
+import type { ServiceKey } from "./types";
 
 interface StudentDetailDialogProps {
   studentId: string;

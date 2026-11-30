@@ -14,19 +14,15 @@ import Notice from "../Notice";
 import TextField from "../TextField";
 import { useGradeLabel, useIsAcademy } from "../useConsoleMe";
 import { useGroups } from "../useGroups";
-import ClassRowFields, {
-  type ClassInput,
-  EMPTY_CLASS,
-  toClassBody,
-} from "./ClassRowFields";
+import ClassRowFields, { EMPTY_CLASS, toClassBody } from "./ClassRowFields";
 import IssuedPanel from "./IssuedPanel";
-import type { IssuedRow } from "./issuedFile";
 import { classText, failureMessage, type TeacherSummary } from "./roster";
 import TeacherDialog, {
   CancelButton,
   ConfirmButton,
   DialogFooter,
 } from "./TeacherDialog";
+import type { ClassInput, IssuedRow } from "./types";
 
 interface RegisterDialogProps {
   /** 같은 이름 안내를 위한 이미 등록된 선생님들. */

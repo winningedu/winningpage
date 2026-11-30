@@ -17,13 +17,13 @@ import {
   type GraduateItem,
   graduatesResponseSchema,
 } from "../../../../shared/console/graduates.js";
-import type { GradeLabeler } from "../classLabel";
 import FilterSelect from "../FilterSelect";
 import LoadMore from "../LoadMore";
 import NameCell from "../NameCell";
 import Notice from "../Notice";
 import Pagination from "../Pagination";
 import { slotLabel } from "../slotLabel";
+import type { GradeLabeler } from "../types";
 import { useGradeLabel } from "../useConsoleMe";
 import { usePagedList } from "../usePagedList";
 import { filterKey, usePageParam } from "../usePageParam";

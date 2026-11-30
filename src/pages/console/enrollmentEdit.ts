@@ -2,8 +2,8 @@
 
 import type { ApiError } from "@/lib/http/client";
 import { numberTakenSchema } from "../../../shared/console/contract.js";
-import type { GradeLabeler } from "./classLabel";
 import { SAVE_FAILED_MESSAGE } from "./passwordRule";
+import type { GradeLabeler } from "./types";
 
 export const CONFLICT_MESSAGE = "다른 분이 먼저 바꿨어요. 새로 고침해 주세요";
 export const NUMBER_INVALID_MESSAGE = "번호는 1부터 99까지 숫자로 적어 주세요";

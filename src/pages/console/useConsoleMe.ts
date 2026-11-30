@@ -8,12 +8,19 @@ import {
   type ConsoleMe,
   meResponseSchema,
 } from "../../../shared/console/me.js";
-import { type GradeLabeler, gradeLabel, isAcademyOrg } from "./classLabel";
+import { gradeLabel, isAcademyOrg } from "./classLabel";
+import type { GradeLabeler } from "./types";
 
 type ConsoleMeResult =
   | { state: "ok"; me: ConsoleMe }
   | { state: "unauth" }
   | { state: "noaccess" };
+
+interface ConsoleMeContextValue {
+  me: ConsoleMe;
+  /** 기관명처럼 바뀐 값을 다시 읽는다(교 #231). */
+  reload: () => Promise<void>;
+}
 
 export const CONSOLE_ME_KEY = ["console", "me"] as const;
 
@@ -41,12 +48,6 @@ export function useConsoleMeQuery() {
     retry: false,
     refetchOnWindowFocus: false,
   });
-}
-
-interface ConsoleMeContextValue {
-  me: ConsoleMe;
-  /** 기관명처럼 바뀐 값을 다시 읽는다(교 #231). */
-  reload: () => Promise<void>;
 }
 
 export const ConsoleMeContext = createContext<ConsoleMeContextValue | null>(

@@ -10,9 +10,8 @@ import type {
   ImportReason,
   ImportVerdict,
 } from "../../../../shared/console/teachers/import-preview.js";
-import type { IssuedRow } from "./issuedFile";
 import { failureMessage } from "./roster";
-import type { TeacherFileRow } from "./teacherFile";
+import type { IssuedRow, TeacherFileRow } from "./types";
 
 export type {
   ImportMode as ApplyMode,

@@ -1,3 +1,5 @@
+import type { SERVICES } from "./services";
+
 export type {
   SpecialReason,
   StudentRow,
@@ -8,3 +10,5 @@ export interface SpecialThresholds {
   inactiveDays: number;
   feedbackWaitDays: number;
 }
+
+export type ServiceKey = (typeof SERVICES)[number]["key"];
