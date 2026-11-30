@@ -6,7 +6,6 @@ export const routes: Record<string, RouteLoader> = {
   "confirm-payment": () => import("./confirm-payment.js"),
   "create-consult-request": () => import("./create-consult-request.js"),
   "create-service-ticket": () => import("./create-service-ticket.js"),
-  "diagnosis/access": () => import("./diagnosis/access.js"),
   "diagnosis/consume": () => import("./diagnosis/consume.js"),
   "diagnosis/submit": () => import("./diagnosis/submit.js"),
   "enrollment/join-tenant": () => import("./enrollment/join-tenant.js"),
