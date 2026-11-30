@@ -62,6 +62,19 @@ describe("OrgCodeModal", () => {
     ).toBeInTheDocument();
   });
 
+  it("올해 학적이 다른 기관에 있으면 옛 화면처럼 일반 실패 문구를 보인다", async () => {
+    failWith(409, "tenant_other_enrollment");
+    renderModal();
+
+    submit();
+
+    expect(
+      await screen.findByText(
+        "저장에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("코드를 정규화해 /api/mypage/tenant 로 보내고 소속명을 알린 뒤 닫는다", async () => {
     mocks.post.mockResolvedValue({ name: "가온학원" });
     const onChanged = vi.fn();
