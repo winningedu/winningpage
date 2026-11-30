@@ -171,9 +171,6 @@
     "handContractType": 1,
     "objectTypeAlias": 1
   },
-  "api/_lib/goal/directionReport.ts": {
-    "handContractType": 1
-  },
   "api/_lib/growth/axes.ts": {
     "lateTypeDecl": 4,
     "sharedTypeOutsideTypesFile": 1,
@@ -1908,10 +1905,6 @@
   },
   "src/config/sites.ts": {
     "sharedTypeOutsideTypesFile": 1
-  },
-  "src/context/GoalOnboardingContext.tsx": {
-    "lateTypeDecl": 14,
-    "sharedTypeOutsideTypesFile": 2
   },
   "src/context/PerformanceShellContext.tsx": {
     "lateTypeDecl": 1
