@@ -18,10 +18,7 @@ import {
   PAGE_SIZE_MAX,
   paginate,
 } from "../../../_lib/console/paging.js";
-import {
-  type DirectoryTeacher,
-  loadTeacherDirectory,
-} from "../../../_lib/console/teacherDirectory.js";
+import { loadTeacherDirectory } from "../../../_lib/console/teacherDirectory.js";
 import { consoleAuth } from "../../../_lib/hono/console.js";
 import { consoleFactory } from "../../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../../_lib/hono/problem.js";
@@ -29,7 +26,10 @@ import { validate } from "../../../_lib/hono/validate.js";
 
 type AccountStatus = z.output<typeof accountStatusSchema>;
 
-function accountStatusOf(t: DirectoryTeacher): AccountStatus {
+function accountStatusOf(t: {
+  hasAccount: boolean;
+  status: "active" | "inactive";
+}): AccountStatus {
   if (!t.hasAccount) return "unissued";
   return t.status;
 }

@@ -15,11 +15,75 @@ import {
 import { type ConsoleAuditCtx, writeConsoleAuditLog } from "./audit.js";
 import { loadTenant } from "./directory.js";
 
+interface ScryptOptions {
+  N: number;
+  r: number;
+  p: number;
+  maxmem: number;
+}
+
+export interface IssuedAccount {
+  profileId: string;
+  /** 한 번만 돌려주고 저장하거나 로그에 남기지 않는다. */
+  tempPassword: string;
+  /** 알림톡 발송 중복 방지 열쇠(설계 5.2절 4번). */
+  dedupeKey: string;
+}
+
+export interface RegisterInput {
+  tenantId: string;
+  name: string;
+  /** 숫자만(01012345678). */
+  phone: string;
+  role: "homeroom" | "school_admin";
+  classes: {
+    grade: string | null;
+    name: string;
+    group_id?: string | undefined;
+  }[];
+  /** 학교 관리자 발급 항목(사 #159-q3). 값이 있는 칸만 저장한다. */
+  position?: string | undefined;
+  email?: string | undefined;
+  landline?: string | undefined;
+}
+
+export interface RegisterOutcome {
+  teacherId: string;
+  loginId: string;
+  verdict: string;
+  /** 이번 호출에서 계정을 새로 만들었거나 임시 비밀번호를 다시 준 경우에만 있다. */
+  issued: IssuedAccount | null;
+  /** 계정 안내 알림톡 결과. 발급하지 않았으면 null. */
+  send: AlimtalkSendOutcome | null;
+}
+
+export interface ParsedRegistration {
+  name: string;
+  phone: string;
+  classes: RegisterInput["classes"];
+}
+
+export type IssueExistingResult =
+  | { status: "not_found" }
+  | { status: "account_exists" }
+  | {
+      status: "issued";
+      loginId: string;
+      issued: IssuedAccount;
+      send: AlimtalkSendOutcome;
+    };
+
+export type PasswordRuleViolation =
+  | "PASSWORD_TOO_SHORT"
+  | "PASSWORD_TOO_LONG"
+  | "PASSWORD_NO_LETTER"
+  | "PASSWORD_NO_DIGIT";
+
 const scryptAsync = promisify(scrypt) as (
   password: string,
   salt: Buffer,
   keylen: number,
-  options: { N: number; r: number; p: number; maxmem: number },
+  options: ScryptOptions,
 ) => Promise<Buffer>;
 
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz";
@@ -154,14 +218,6 @@ export class RpcError extends Error {
   }
 }
 
-export interface IssuedAccount {
-  profileId: string;
-  /** 한 번만 돌려주고 저장하거나 로그에 남기지 않는다. */
-  tempPassword: string;
-  /** 알림톡 발송 중복 방지 열쇠(설계 5.2절 4번). */
-  dedupeKey: string;
-}
-
 /**
  * 임시 비밀번호를 만들고 Auth 사용자(없으면 생성)를 연결한다. DB 행은 이미 있어야 하고(fn_teacher_register),
  * Auth 쪽 호출은 DB 변경 뒤에 한다. 재시도해도 같은 합성 이메일이라 사용자가 둘이 되지 않는다.
@@ -270,33 +326,6 @@ export async function sendTeacherAccountNotice(
   }
 }
 
-export interface RegisterInput {
-  tenantId: string;
-  name: string;
-  /** 숫자만(01012345678). */
-  phone: string;
-  role: "homeroom" | "school_admin";
-  classes: {
-    grade: string | null;
-    name: string;
-    group_id?: string | undefined;
-  }[];
-  /** 학교 관리자 발급 항목(사 #159-q3). 값이 있는 칸만 저장한다. */
-  position?: string | undefined;
-  email?: string | undefined;
-  landline?: string | undefined;
-}
-
-export interface RegisterResult {
-  teacherId: string;
-  loginId: string;
-  verdict: string;
-  /** 이번 호출에서 계정을 새로 만들었거나 임시 비밀번호를 다시 준 경우에만 있다. */
-  issued: IssuedAccount | null;
-  /** 계정 안내 알림톡 결과. 발급하지 않았으면 null. */
-  send: AlimtalkSendOutcome | null;
-}
-
 /**
  * 등록(같은 사람이면 학급만 추가 또는 승격) 뒤 계정이 없으면 발급하고 감사 로그를 남긴다.
  * 순서: DB 등록(한 트랜잭션) -> Auth 사용자 -> attach -> 감사 로그. 계정이 이미 있는 같은 사람은 계정을 건드리지 않는다.
@@ -305,7 +334,7 @@ export interface RegisterResult {
 export async function registerTeacherWithAccount(
   ctx: ConsoleAuditCtx,
   input: RegisterInput,
-): Promise<RegisterResult> {
+): Promise<RegisterOutcome> {
   const admin = ctx.supabaseAdmin;
   const { data, error } = await admin.rpc("fn_teacher_register", {
     p_tenant_id: input.tenantId,
@@ -485,12 +514,6 @@ export function sendTeacherDbError(
   return true;
 }
 
-export interface ParsedRegisterBody {
-  name: string;
-  phone: string;
-  classes: RegisterInput["classes"];
-}
-
 /** 학급 목록(생략하면 빈 목록). 배열이 아니거나 학년, 이름이 비면 null. 학년이 null 이면 다학년 학급이다. */
 export function parseClassRows(
   classes: unknown,
@@ -525,7 +548,7 @@ export async function hasMixedClassForSchool(
 }
 
 /** 이름, 전화번호(숫자만으로 정규화, 01 로 시작 10 또는 11자리), 학급 목록(생략 가능)을 검증한다. */
-export function parseRegisterBody(body: unknown): ParsedRegisterBody | null {
+export function parseRegisterBody(body: unknown): ParsedRegistration | null {
   const { name, phone, classes } = (body ?? {}) as Record<string, unknown>;
   if (typeof name !== "string" || name.trim() === "") return null;
   if (typeof phone !== "string") return null;
@@ -535,16 +558,6 @@ export function parseRegisterBody(body: unknown): ParsedRegisterBody | null {
   if (!parsed) return null;
   return { name: name.trim(), phone: digits, classes: parsed };
 }
-
-export type IssueExistingResult =
-  | { status: "not_found" }
-  | { status: "account_exists" }
-  | {
-      status: "issued";
-      loginId: string;
-      issued: IssuedAccount;
-      send: AlimtalkSendOutcome;
-    };
 
 /**
  * 이미 등록된 교사(계정 없음)에게 계정을 발급한다(W16b). 다른 기관이거나 삭제된 교사는 not_found 로
@@ -594,7 +607,7 @@ export async function issueAccountForExistingTeacher(
 }
 
 /** 등록 응답 본문. 임시 비밀번호와 안내 발송 결과(sendStatus)는 이번에 새로 발급한 경우에만 싣는다. */
-export function registerResponseBody(result: RegisterResult) {
+export function registerResponseBody(result: RegisterOutcome) {
   return {
     ok: true,
     teacherId: result.teacherId,
@@ -604,12 +617,6 @@ export function registerResponseBody(result: RegisterResult) {
     ...(result.send ? { sendStatus: result.send.status } : {}),
   };
 }
-
-export type PasswordRuleViolation =
-  | "PASSWORD_TOO_SHORT"
-  | "PASSWORD_TOO_LONG"
-  | "PASSWORD_NO_LETTER"
-  | "PASSWORD_NO_DIGIT";
 
 export const PASSWORD_RULE_MESSAGES: Record<PasswordRuleViolation, string> = {
   PASSWORD_TOO_SHORT: "비밀번호는 8자 이상이어야 합니다.",

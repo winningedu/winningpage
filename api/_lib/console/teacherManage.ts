@@ -19,6 +19,17 @@ import {
   teacherDbProblem,
 } from "./teacherAccounts.js";
 
+export type ReissueResult =
+  | {
+      status:
+        | "not_found"
+        | "no_account"
+        | "password_set"
+        | "send_not_failed"
+        | "busy";
+    }
+  | { status: "reissued"; tempPassword: string; send: AlimtalkSendOutcome };
+
 export interface ScopedTeacher {
   id: string;
   profileId: string | null;
@@ -118,17 +129,6 @@ export function sendTeacherError(res: VercelResponse, error: unknown): boolean {
   }
   return sendTeacherDbError(res, error);
 }
-
-export type ReissueResult =
-  | {
-      status:
-        | "not_found"
-        | "no_account"
-        | "password_set"
-        | "send_not_failed"
-        | "busy";
-    }
-  | { status: "reissued"; tempPassword: string; send: AlimtalkSendOutcome };
 
 // 교사 계정 알림톡 발송을 연결했는지(개발팀 결정 16). 연결하기 전에는 발송 기록이 없으므로 비밀번호를
 // 아직 정하지 않은 교사면 재발송을 허용하고, 연결한 뒤에는 마지막 발송이 실패이거나 발송 기록이 없을 때 허용한다.
