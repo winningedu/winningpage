@@ -62,6 +62,15 @@ interface FieldMessage {
   status: FieldStatus;
 }
 
+type AgreementKey = keyof ReturnType<typeof useSignup>["agreements"];
+
+interface AgreementItem {
+  key: AgreementKey;
+  label: string;
+  required: boolean;
+  to: string;
+}
+
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/;
 
@@ -74,8 +83,12 @@ const GENDER_OPTIONS = ["남", "여"];
 const PARENT_SIGNUP_ENABLED =
   import.meta.env.VITE_PARENT_SIGNUP_ENABLED === "true";
 
-const AGREEMENT_KEYS = ["service", "privacyRequired", "marketing"];
-const AGREEMENT_LABELS = [
+const AGREEMENT_KEYS: AgreementKey[] = [
+  "service",
+  "privacyRequired",
+  "marketing",
+];
+const AGREEMENT_LABELS: AgreementItem[] = [
   {
     key: "service",
     label: "위닝에듀 이용약관",
@@ -795,7 +808,12 @@ export default function ParentForm() {
           }))}
           allChecked={allChecked}
           onToggleAll={() => setAllAgreements(!allChecked, AGREEMENT_KEYS)}
-          onToggleItem={(key) => updateAgreements({ [key]: !agreements[key] })}
+          onToggleItem={(key) => {
+            const item = AGREEMENT_LABELS.find(
+              (candidate) => candidate.key === key,
+            );
+            if (item) updateAgreements({ [item.key]: !agreements[item.key] });
+          }}
         />
       </div>
 

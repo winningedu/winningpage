@@ -81,6 +81,15 @@ interface FieldMessage {
   status: FieldStatus;
 }
 
+type AgreementKey = keyof ReturnType<typeof useSignup>["agreements"];
+
+interface AgreementItem {
+  key: AgreementKey;
+  label: string;
+  required: boolean;
+  to: string;
+}
+
 // Under14Form(D-2)도 동일 지역 목록(17개 시도 + '기타')을 쓰므로 이 상수를 공유한다.
 export const REGION_OPTIONS = [
   "서울",
@@ -120,7 +129,7 @@ function formatBirthDateDisplay(birthDate8: string) {
 // §3.3 C-1 약관 6행 중 "모두 동의합니다"를 제외한 개별 5항목.
 // identityRequired 키는 스펙 7825(정본) 채택 — 8057/8293의 중복 "개인정보 수집 및 이용"
 // 표기는 오류로 간주(T1 계약 주석 참고).
-const STUDENT_AGREEMENT_ITEMS = [
+const STUDENT_AGREEMENT_ITEMS: AgreementItem[] = [
   {
     key: "service",
     label: "위닝에듀 이용약관",
@@ -154,7 +163,7 @@ const STUDENT_AGREEMENT_ITEMS = [
 ];
 
 const STUDENT_AGREEMENT_KEYS = STUDENT_AGREEMENT_ITEMS.map((item) => item.key);
-const REQUIRED_AGREEMENT_KEYS = [
+const REQUIRED_AGREEMENT_KEYS: AgreementKey[] = [
   "service",
   "privacyRequired",
   "identityRequired",
@@ -353,7 +362,10 @@ export default function StudentForm() {
   }
 
   function handleToggleAgreement(key: string) {
-    updateAgreements({ [key]: !agreements[key] });
+    const item = STUDENT_AGREEMENT_ITEMS.find(
+      (candidate) => candidate.key === key,
+    );
+    if (item) updateAgreements({ [item.key]: !agreements[item.key] });
   }
 
   // T3(2026-09-03): "학생 명의의 핸드폰이 없어요" 체크 토글.

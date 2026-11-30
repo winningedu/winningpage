@@ -59,6 +59,15 @@ interface FieldMessage {
   status: FieldStatus;
 }
 
+type AgreementKey = keyof ReturnType<typeof useSignup>["agreements"];
+
+interface AgreementItem {
+  key: AgreementKey;
+  label: string;
+  required: boolean;
+  to: string;
+}
+
 // AS-IS 재학구분 enum(§2.2: "초·중·고·N수생·기타") 그대로 채택.
 const SCHOOL_TYPE_OPTIONS = ["초등학교", "중학교", "고등학교", "N수생", "기타"];
 
@@ -168,7 +177,7 @@ function getFriendlyEmailError(errorMessage?: string) {
 
 // §3.3 C-1 약관 6행 중 7825 정본 기준(본인 인증을 위한 정보 수집) — §5.2 약관 라우트 표
 // (/terms/student/{service|privacy|identity|marketing|promotion}) 그대로 매핑.
-const STUDENT_AGREEMENT_ITEMS = [
+const STUDENT_AGREEMENT_ITEMS: AgreementItem[] = [
   {
     key: "service",
     label: "위닝에듀 이용약관",
@@ -860,7 +869,12 @@ export default function Under14Form() {
           }))}
           allChecked={allChecked}
           onToggleAll={() => setAllAgreements(!allChecked, requiredKeys)}
-          onToggleItem={(key) => updateAgreements({ [key]: !agreements[key] })}
+          onToggleItem={(key) => {
+            const item = STUDENT_AGREEMENT_ITEMS.find(
+              (candidate) => candidate.key === key,
+            );
+            if (item) updateAgreements({ [item.key]: !agreements[item.key] });
+          }}
         />
       </section>
 
