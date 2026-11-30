@@ -8,8 +8,12 @@
 // (routeMiddlewareCache.ts의 모듈 레벨 Map과 동일한 이유).
 import { QueryClient, queryOptions } from "@tanstack/react-query";
 import type { z } from "zod";
+import {
+  SESSION_CHECK_CODE,
+  sessionCheckResponse,
+} from "../../shared/account/session-check.js";
 import { bootstrapResponse } from "../../shared/performance/bootstrap.js";
-import { apiFetch, getAuthHeader } from "./apiFetch";
+import { getAuthHeader } from "./apiFetch";
 import { fetchEntitlement } from "./entitlement";
 import { fetchGoalStudent, fetchTodayGoalRecord } from "./goalApi";
 import { ApiError, api } from "./http/client";
@@ -169,7 +173,7 @@ export function goalDailyRecordQueryOptions(userId: string | null) {
 // 실패·서버 오류까지도 전부 "unknown"(조용히 무시)으로 뭉개고 "kicked" 단
 // 하나만 소비처(SessionKickGuard)가 반응해야 하는 신호로 남긴다.
 //   ok      — 세션 유효.
-//   kicked  — 서버가 이 세션을 명시적으로 폐기함(api/_routes/session-check.ts의
+//   kicked  — 서버가 이 세션을 명시적으로 폐기함(api/_routes/account/session-check.ts의
 //             SESSION_REVOKED). 이것만 킥 확정.
 //   unknown — 그 외 전부(토큰 없음, 일반 401, 네트워크 오류, 타임아웃 등).
 export type SessionCheckResult = "ok" | "kicked" | "unknown";
@@ -183,32 +187,26 @@ export type SessionCheckResult = "ok" | "kicked" | "unknown";
 export function sessionCheckQueryOptions(userId: string | null) {
   return queryOptions({
     queryKey: ["session-check", userId] as const,
-    queryFn: async (): Promise<SessionCheckResult> => {
+    queryFn: async ({ signal }): Promise<SessionCheckResult> => {
       const authHeader = await getAuthHeader();
-      // 로컬에 세션 자체가 없으면 물어볼 대상이 없다 — enabled:!!userId로 보통
+      // 로컬에 세션 자체가 없으면 물어볼 대상이 없다. enabled:!!userId로 보통
       // 걸러지지만, userId와 getAuthHeader() 사이에 짧은 경쟁(세션 만료 등)이
       // 있을 수 있어 한 번 더 방어한다.
       if (!authHeader) return "unknown";
 
       try {
-        const response = await apiFetch("/api/session-check", {
-          method: "GET",
-          headers: { ...authHeader },
-        });
-
-        if (response.ok) return "ok";
-        if (response.status !== 401) return "unknown";
-
-        let body: { error?: { code?: string } } = {};
-        try {
-          body = await response.json();
-        } catch {
-          body = {};
-        }
-        return body?.error?.code === "SESSION_REVOKED" ? "kicked" : "unknown";
+        await api.get("session-check", { signal }).json(sessionCheckResponse);
+        return "ok";
       } catch (error) {
+        // 서버가 이 세션을 명시적으로 폐기한 401 만 킥이다. 그 밖의 HTTP 응답은 조용히 unknown 이다.
+        if (error instanceof ApiError && error.status !== null) {
+          return error.status === 401 &&
+            error.code === SESSION_CHECK_CODE.SESSION_REVOKED
+            ? "kicked"
+            : "unknown";
+        }
         // 이 실패는 "unknown"으로 조용히 삼켜지고 킥 판정에 영향을 주지
-        // 않는다(오탐 방지가 최우선) — 그 무해함을 로그 레벨에도 반영해
+        // 않는다(오탐 방지가 최우선). 그 무해함을 로그 레벨에도 반영해
         // error가 아니라 warn으로 남긴다.
         console.warn("[session-check] 호출 오류(무시):", error);
         return "unknown";
