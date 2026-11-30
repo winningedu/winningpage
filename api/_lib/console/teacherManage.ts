@@ -3,6 +3,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { VercelResponse } from "@vercel/node";
+import { ProblemError } from "../hono/problem.js";
 import { sendError } from "../httpResponse.js";
 import type { AlimtalkSendOutcome } from "../messaging/alimtalkSend.js";
 import { type ConsoleAuditCtx, writeConsoleAuditLog } from "./audit.js";
@@ -14,6 +15,7 @@ import {
   sendTeacherAccountNotice,
   sendTeacherDbError,
   TEACHERS_RESOURCE_KEY,
+  teacherDbProblem,
 } from "./teacherAccounts.js";
 
 export interface ScopedTeacher {
@@ -92,16 +94,21 @@ export class AuthSyncError extends Error {
   }
 }
 
+const AUTH_SYNC_FAILED_MESSAGE =
+  "변경은 저장됐지만 로그인 계정 반영을 마치지 못했습니다. 같은 요청을 다시 보내 주세요.";
+
+/** 교사 관리 라우트의 예상된 실패(DB 규칙 위반, Auth 동기화 실패)면 그 응답을 담은 ProblemError, 그 밖의 에러는 undefined(Hono 라우트는 받아서 던진다). */
+export function teacherProblem(error: unknown): ProblemError | undefined {
+  if (error instanceof AuthSyncError) {
+    return new ProblemError(502, AUTH_SYNC_FAILED_MESSAGE, "AUTH_SYNC_FAILED");
+  }
+  return teacherDbProblem(error);
+}
+
 /** 교사 관리 라우트의 예상된 실패(DB 규칙 위반, Auth 동기화 실패)를 응답으로 바꾼다. 그 밖의 에러는 false. */
 export function sendTeacherError(res: VercelResponse, error: unknown): boolean {
   if (error instanceof AuthSyncError) {
-    sendError(
-      res,
-      "coded",
-      502,
-      "변경은 저장됐지만 로그인 계정 반영을 마치지 못했습니다. 같은 요청을 다시 보내 주세요.",
-      "AUTH_SYNC_FAILED",
-    );
+    sendError(res, "coded", 502, AUTH_SYNC_FAILED_MESSAGE, "AUTH_SYNC_FAILED");
     return true;
   }
   return sendTeacherDbError(res, error);

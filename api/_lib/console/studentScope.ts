@@ -14,7 +14,12 @@ import {
   readAll,
 } from "./directory.js";
 import { gradeFilterMatches } from "./enrollmentInput.js";
-import { requireInScope, scopeQuery } from "./scope.js";
+import {
+  assertInScope,
+  outOfScope,
+  requireInScope,
+  scopeQuery,
+} from "./scope.js";
 
 /** 입시를 앞둔 학년(W10 대상). */
 export const ADMISSION_GRADES = ["중3", "고3"] as const;
@@ -97,6 +102,33 @@ export interface ScopedEnrollment {
   grade: string | null;
   class_id: string | null;
   number: number | null;
+}
+
+/** 범위 안이면 학적을 돌려주고, 학적이 없거나 범위 밖이면 404 NOT_FOUND 를 던진다(Hono 라우트용). */
+export async function requireScopedEnrollment(
+  admin: SupabaseClient,
+  actor: ConsoleActor,
+  studentId: string,
+): Promise<ScopedEnrollment> {
+  const { schoolYear } = await loadTenant(admin, actor.tenantId);
+  const [enrollment] = await readAll<ScopedEnrollment>(
+    admin,
+    "student_enrollments",
+    "student_id, grade, class_id, number",
+    (q) =>
+      q
+        .eq("tenant_id", actor.tenantId)
+        .eq("student_id", studentId)
+        .eq("school_year", schoolYear)
+        .eq("status", "active"),
+  );
+  // 학적이 없는 경우도 범위 밖과 같은 404 다(다른 기관의 id 가 있는지 알려 주지 않는다).
+  if (!enrollment) throw outOfScope();
+  assertInScope(actor, {
+    tenantId: actor.tenantId,
+    classId: enrollment.class_id,
+  });
+  return enrollment;
 }
 
 /** 범위 안이면 학적을, 아니면 404 를 보내고 null 을 돌려준다. 호출부는 null 일 때 바로 return 한다. */
