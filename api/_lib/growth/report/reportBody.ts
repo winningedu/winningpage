@@ -12,18 +12,12 @@ import {
   stepRecord,
 } from "./stepState.js";
 import type { ClaimResult, StepNumber, StepState } from "./types.js";
-import { STEP_NUMBERS } from "./types.js";
-
-export interface ReportBody {
-  reportId: string;
-  step: StepNumber;
-}
 
 export interface StepResponseInput {
   reportId: string;
   step: StepNumber;
   state: StepState;
-  result: "ok" | "done" | "failed";
+  result: "ok" | "done";
   issues?: ValidationIssue[];
   charged?: boolean;
   completion?: { issuedAt: string; planItemCount: number };
@@ -81,29 +75,9 @@ export interface TerminateOutcome {
   needsReverse: boolean;
 }
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export function validateReportBody(
-  raw: unknown,
-): { ok: true; body: ReportBody } | { ok: false; reason: string } {
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw))
-    return { ok: false, reason: "요청 본문이 올바르지 않아요." };
-  const { reportId, step } = raw as Record<string, unknown>;
-  if (typeof reportId !== "string" || !UUID_RE.test(reportId))
-    return { ok: false, reason: "reportId 오류" };
-  if (
-    typeof step !== "number" ||
-    !(STEP_NUMBERS as readonly number[]).includes(step)
-  )
-    return { ok: false, reason: "step 은 1~8 정수여야 해요." };
-  return { ok: true, body: { reportId, step: step as StepNumber } };
-}
-
 export function stepResponse(input: StepResponseInput) {
   const { state } = input;
   return {
-    ok: true as const,
     reportId: input.reportId,
     step: input.step,
     result: input.result,

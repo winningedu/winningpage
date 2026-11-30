@@ -5,6 +5,7 @@ import { userFactory } from "../../_lib/hono/factory.js";
 import { collect } from "./collect.js";
 import { planItem } from "./plan/item.js";
 import { plan } from "./plan.js";
+import { report } from "./report.js";
 import { reports } from "./reports.js";
 import { survey } from "./survey.js";
 
@@ -13,5 +14,6 @@ export const growth = userFactory
   .route("/collect", collect)
   .route("/plan", plan)
   .route("/plan/item", planItem)
+  .route("/report", report)
   .route("/reports", reports)
   .route("/survey", survey);

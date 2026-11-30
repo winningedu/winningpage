@@ -15,35 +15,11 @@ import {
   shouldTerminate,
   stepResponse,
   toStoredOutputs,
-  validateReportBody,
 } from "./reportBody.js";
 import { emptyStepRecord } from "./stepState.js";
 import type { StepState } from "./types.js";
 
 const ID = "6f1c2a4e-1b2d-4c3e-8f9a-0123456789ab";
-
-describe("validateReportBody", () => {
-  it("올바른 reportId 와 step 을 받는다", () => {
-    expect(validateReportBody({ reportId: ID, step: 3 })).toEqual({
-      ok: true,
-      body: { reportId: ID, step: 3 },
-    });
-  });
-
-  it.each([
-    [null],
-    ["x"],
-    [{ step: 1 }],
-    [{ reportId: "abc", step: 1 }],
-    [{ reportId: ID, step: 0 }],
-    [{ reportId: ID, step: 9 }],
-    [{ reportId: ID, step: 1.5 }],
-    [{ reportId: ID, step: "2" }],
-  ])("잘못된 바디는 거부한다 %#", (raw) => {
-    const r = validateReportBody(raw);
-    expect(r.ok).toBe(false);
-  });
-});
 
 describe("stepResponse", () => {
   const state: StepState = {
@@ -54,12 +30,11 @@ describe("stepResponse", () => {
   };
 
   it("해당 단계 시도 횟수, 다음 단계, 진행 목록을 싣는다", () => {
-    const r = stepResponse({ reportId: ID, step: 2, state, result: "failed" });
+    const r = stepResponse({ reportId: ID, step: 2, state, result: "done" });
     expect(r).toMatchObject({
-      ok: true,
       reportId: ID,
       step: 2,
-      result: "failed",
+      result: "done",
       attempts: 2,
       nextStep: 2,
     });
