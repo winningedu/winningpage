@@ -215,7 +215,7 @@ export default function SurveyForm({
           disabled={navigating}
           onClick={onNext}
         >
-          활동 선택으로
+          {navigating ? "저장 중..." : "활동 선택으로"}
         </Button>
       </div>
 

@@ -1,13 +1,35 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { SURVEY_QUESTIONS } from "../../../api/_lib/growth/intake/survey.js";
 
-const { saveSurveyMock, shell, searchDepartmentsMock } = vi.hoisted(() => ({
-  saveSurveyMock: vi.fn(),
-  shell: { current: {} as Record<string, unknown> },
-  searchDepartmentsMock: vi.fn(),
-}));
+const { saveSurveyMock, shell, searchDepartmentsMock, navigateSpy } =
+  vi.hoisted(() => ({
+    saveSurveyMock: vi.fn(),
+    navigateSpy: vi.fn(),
+    shell: { current: {} as Record<string, unknown> },
+    searchDepartmentsMock: vi.fn(),
+  }));
+
+vi.mock("react-router", async (orig) => {
+  const actual = await orig<typeof import("react-router")>();
+  return {
+    ...actual,
+    useNavigate: () => {
+      const navigate = actual.useNavigate();
+      return (...args: Parameters<typeof navigate>) => {
+        navigateSpy(...args);
+        return navigate(...args);
+      };
+    },
+  };
+});
 
 vi.mock("@/lib/growth/api", () => ({ saveSurvey: saveSurveyMock }));
 vi.mock("@/components/growth/survey/surveySearch", async (orig) => ({
@@ -61,6 +83,7 @@ describe("SurveyPage", () => {
   beforeEach(() => {
     saveSurveyMock.mockReset();
     searchDepartmentsMock.mockReset();
+    navigateSpy.mockReset();
   });
 
   test("5개 그룹과 24문항, 진행 문구를 그린다", async () => {
@@ -155,6 +178,47 @@ describe("SurveyPage", () => {
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "넘어가기" }));
     expect(await screen.findByText("활동 선택 화면")).toBeTruthy();
+  });
+
+  test("자동 저장이 진행 중일 때 넘어가면 저장 중 문구를 바로 보이고 이동은 한 번만 한다", async () => {
+    setShell(bootstrap());
+    let finishSave: (value: unknown) => void = () => {};
+    saveSurveyMock.mockReturnValue(
+      new Promise((resolve) => {
+        finishSave = resolve;
+      }),
+    );
+    renderPage();
+    const radio = await screen.findByRole("radio", { name: "정해짐" });
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(radio);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(saveSurveyMock).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(screen.getByRole("button", { name: "활동 선택으로" }));
+      fireEvent.click(screen.getByRole("button", { name: "넘어가기" }));
+
+      const pending = screen.getByRole("button", { name: "저장 중..." });
+      expect((pending as HTMLButtonElement).disabled).toBe(true);
+      expect(
+        screen.queryByRole("button", { name: "활동 선택으로" }),
+      ).toBeNull();
+      fireEvent.click(pending);
+      expect(navigateSpy).not.toHaveBeenCalled();
+
+      await act(async () => {
+        finishSave({ kind: "ok", data: { reportId: "r1" } });
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      expect(screen.getByText("활동 선택 화면")).toBeTruthy();
+      expect(saveSurveyMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("저장이 실패하면 활동 선택으로 넘어가지 않는다", async () => {
