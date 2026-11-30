@@ -11,7 +11,7 @@ import { SCALE_ITEMS } from "@/lib/diagnosis-v3/likert";
 import { OPTIONS, type OptionRow } from "@/lib/diagnosis-v3/options";
 import { numberCell, sheetRows, textCell } from "@/lib/diagnosis-v3/sheet";
 
-export type SurveyV3Question = {
+export interface SurveyV3Question {
   readonly id: QuestionId;
   /** 13 B */
   readonly page: number;
@@ -31,7 +31,7 @@ export type SurveyV3Question = {
   readonly chip: boolean;
   /** 13 F 최대 N */
   readonly maxPicks: number | undefined;
-};
+}
 
 type SurveyV3Kind =
   | "single"
@@ -158,7 +158,10 @@ export const SCHEDULE_FIELD_LABELS = (() => {
   return { kind, date, subject };
 })();
 
-export type GradeField = { readonly key: string; readonly label: string };
+export interface GradeField {
+  readonly key: string;
+  readonly label: string;
+}
 
 const q8sLabel = (ordinal: number) => {
   const option = OPTIONS.q8s.find((o) => o.ordinal === ordinal);
@@ -245,7 +248,10 @@ export const Q3_TARGET_LABELS = (() => {
   return { university: match[1], major: match[2] };
 })();
 
-export type Statement = { readonly key: string; readonly text: string };
+export interface Statement {
+  readonly key: string;
+  readonly text: string;
+}
 
 type LikertQuestion = keyof typeof SCALE_ITEMS;
 

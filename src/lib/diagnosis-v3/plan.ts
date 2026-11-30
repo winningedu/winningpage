@@ -21,7 +21,7 @@ type ExamOps = DiagnosisV3Scores["examOps"];
 export type Plan = DiagnosisV3Scores["plan"];
 type Week = PlanTask["week"];
 
-export type PlanInput = {
+export interface PlanInput {
   readonly diagnosedAt: IsoDate;
   /** PAGE1 stages, low to high (23 rule) */
   readonly page1Order: readonly P1Code[];
@@ -31,7 +31,7 @@ export type PlanInput = {
   readonly examOps: ExamOps;
   /** q21 weekday ordinal */
   readonly weekdayLoad: Ordinal;
-};
+}
 
 const planSheet = sheetRows("21_4주플랜");
 

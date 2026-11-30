@@ -17,13 +17,13 @@ import { roundHalfUp1 } from "./round.js";
 import { sheetRows, textCell } from "./sheet.js";
 import type { Ordinal, ServiceFit } from "./types.js";
 
-type ServiceRow = {
+interface ServiceRow {
   readonly code: ServiceCode;
   readonly question: "Q10" | "Q12";
   readonly difficultyKey: string;
   readonly relatedAreas: string;
   readonly q14Items: readonly number[];
-};
+}
 
 const sheet07 = sheetRows("07_서비스");
 const cellAt = (r: number): string => {
@@ -94,7 +94,7 @@ const mappedOrdinals = (track: TrackCode, row: ServiceRow): number[] => {
     .map((option) => option.ordinal);
 };
 
-export type ServiceInput = {
+export interface ServiceInput {
   /** q1 ordinal, keeps 고3 vs N수 apart */
   readonly grade: Ordinal;
   readonly diagnosedAt: string;
@@ -113,9 +113,9 @@ export type ServiceInput = {
   };
   /** services the site does not offer; removed before scoring, sorting and the care pin */
   readonly excludedServices: readonly ServiceCode[];
-};
+}
 
-export type ServicesResult = {
+export interface ServicesResult {
   /** 07 C16-C21 candidate scope */
   readonly scope: "ALL" | "M3" | "NSU" | "G3LATE";
   /** 2 services; 1 only when exclusions leave a single candidate (중3, N수, 고3후기 without CALL) */
@@ -124,7 +124,7 @@ export type ServicesResult = {
   readonly counselPinned: boolean;
   /** spec row 114: the copy layer prefers the 고3/N수 copy rows when present */
   readonly preferTrackCopy: boolean;
-};
+}
 
 /** 07 B31 on the exact fit numerator / whole; the rounded fit is display only. */
 const bandOf = (numerator: number, whole: number): ServiceFit["band"] =>

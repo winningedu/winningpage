@@ -17,7 +17,7 @@ import {
 } from "./codes.js";
 import { numberCell, sheetRows, textCell } from "./sheet.js";
 
-export type OptionRow = {
+export interface OptionRow {
   readonly ordinal: number;
   readonly label: string;
   /** 14 D code; for q4 and q5 the 16 C value; null for q2 */
@@ -26,7 +26,7 @@ export type OptionRow = {
   readonly area?: AreaCode;
   /** 14 code EXCLUSIVE */
   readonly exclusive: boolean;
-};
+}
 
 const choiceRows = sheetRows("14_선택지코드").filter(
   (row) => typeof row.c[1] === "number",

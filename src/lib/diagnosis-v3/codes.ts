@@ -42,7 +42,7 @@ export type MindCode = (typeof MIND_CODES)[number];
 
 export type AreaCode = P1Code | P2Code | MindCode;
 
-export type AreaInfo = {
+export interface AreaInfo {
   readonly code: AreaCode;
   /** 05 B: area name, also the label used by 14 AREA: codes */
   readonly label: string;
@@ -52,7 +52,7 @@ export type AreaInfo = {
   readonly aux: string;
   /** 05 E: weight in percent */
   readonly weight: number;
-};
+}
 
 const areaRows = sheetRows("05_영역설정").filter((row) =>
   /^(P1|H12|H3|M3|MIND)_/.test(String(row.c[2])),

@@ -38,14 +38,14 @@ import type {
 import { scoreUrgency } from "./urgency.js";
 
 /** Scores plus the module results the page builders need beyond the scores layer. */
-export type Engine = {
+export interface Engine {
   readonly answers: DiagnosisV3Answers;
   readonly context: DiagnosisV3Context;
   readonly scores: DiagnosisV3Scores;
   readonly temperament: TemperamentResult;
   readonly admission: AdmissionResult;
   readonly services: ServicesResult;
-};
+}
 
 export function scoreEngine(
   answers: DiagnosisV3Answers,

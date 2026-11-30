@@ -77,7 +77,10 @@ const LINK_RULES = Object.fromEntries(
   }),
 ) as Record<LinkKind, { area: AreaCode; below: number }>;
 
-export type MbtiLink = { readonly id: string; readonly score: number };
+export interface MbtiLink {
+  readonly id: string;
+  readonly score: number;
+}
 
 /**
  * Spec row 112 and 22 r82: the P or J letter and the F or T letter each link

@@ -131,10 +131,10 @@ const checkPoints = (checks: number) =>
 // 06 C8 목표 점수.
 export const TARGET_SCORE = numberCell(thresholdRow("목표 점수"), 2);
 
-type Picks = {
+interface Picks {
   readonly options: readonly { ordinal: number; area?: AreaCode }[];
   readonly picked: readonly number[] | undefined;
-};
+}
 
 /** Picks mapped to the area; EXCLUSIVE rows carry no area, so they never count (16 r24). */
 const checksOf = ({ options, picked }: Picks, area: AreaCode) =>

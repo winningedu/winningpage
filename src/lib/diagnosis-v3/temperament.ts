@@ -74,12 +74,12 @@ const tempLevelOf = (score: number): TempLevel => {
   return found.level;
 };
 
-export type TempDimScore = {
+export interface TempDimScore {
   readonly score: number;
   readonly level: TempLevel;
   /** 23 r14: items at the extreme (매우 그렇다, reverse items 전혀) of 5 */
   readonly extremes: number;
-};
+}
 
 /** 18 r6-r12: 5 items per dimension, the 5th reversed (01 Q23); V4 is not part of items. */
 export function temperamentDims(
@@ -120,7 +120,7 @@ const REP_CANDIDATES = textCell(tempRow(18), 2)
 // 18 r19: a gap under this value between 1st and 2nd is 혼합형.
 const MIXED_GAP = numberCell(tempRow(19), 2);
 
-export type Representative = {
+export interface Representative {
   readonly kind: "single" | "mixed";
   /** 1st candidate */
   readonly dim: TempDim;
@@ -128,7 +128,7 @@ export type Representative = {
   readonly dims?: readonly [TempDim, TempDim];
   /** all four candidates, best first (23 r13-r15 order) */
   readonly ranked: readonly TempDim[];
-};
+}
 
 /** 18 r18-r19 with the 23 r13-r15 tie rule: score, extreme answers, fixed order. */
 export function representativeTemperament(
@@ -148,11 +148,11 @@ export function representativeTemperament(
     : { kind: "single", dim: first, ranked };
 }
 
-type LabelBand = {
+interface LabelBand {
   readonly op: "ge" | "lt" | "else";
   readonly value: number;
   readonly label: string;
-};
+}
 
 /** "61 이상 안정형 / 31 이상 균형형 / 그 외 긴장 민감형 (note)", first segment only. */
 const parseBands = (note: string): readonly LabelBand[] =>
@@ -197,13 +197,13 @@ const labelOf = (factor: TempFactor, score: number): string => {
 
 type SwayCause = "NS" | "SD" | "RD";
 
-export type TemperamentFactors = {
+export interface TemperamentFactors {
   readonly scores: Readonly<Record<TempFactor, number>>;
   /** copy id suffix, TEMP_F_<x>_<label> */
   readonly labels: Readonly<Record<TempFactor, string>>;
   readonly names: Readonly<Record<TempFactor, string>>;
   readonly swayCause: SwayCause;
-};
+}
 
 /** 18 r22-r25 formulas on exact integers, half-up (judge-report 3-1). */
 export function temperamentFactors(
@@ -252,14 +252,14 @@ const XCHK_SUST_HIGH = 70;
 const XCHK_EXEC_HIGH = 70;
 const XCHK_EXEC_LOW = 45;
 
-export type CrossCheckInput = {
+export interface CrossCheckInput {
   readonly ha: number;
   /** q20 item 5 answer before reversal (불안, 18 r29 "Q20-5 원응답") */
   readonly q20Item5: Likert;
   readonly sust: number;
   /** P1_EXEC (학습 수행) area score */
   readonly exec: number;
-};
+}
 
 export function temperamentCrossChecks(input: CrossCheckInput): {
   readonly xchkHa: boolean;
@@ -313,12 +313,12 @@ const RULE_AREA_NAMES = Object.fromEntries(
   Object.entries(RULE_AREA_BY_NAME).map(([name, area]) => [area, name]),
 ) as Record<TempRuleArea, string>;
 
-type RuleRow = {
+interface RuleRow {
   readonly id: string;
   readonly area: TempRuleArea;
   readonly tracks: readonly string[];
   readonly condition: string;
-};
+}
 
 const RULES: readonly RuleRow[] = tempSheet
   .filter((row) => row.r >= 32 && row.r <= 48)
@@ -385,12 +385,12 @@ export function temperamentMethods(
 // 18 r27 C: "[HA] >= 70 AND [SD] < 40 AND [불안\u00b7회복] < 40".
 const COUNSEL_CONDITION = textCell(tempRow(27), 2);
 
-export type CounselInput = {
+export interface CounselInput {
   readonly HA: number;
   readonly SD: number;
   /** MIND_RECV (불안 회복) area score */
   readonly recv: number;
-};
+}
 
 /** 18 r27 and spec row 91: not applied for SIMPLE or CAUTION (F4, F6) answers. */
 export function temperamentCounsel(
@@ -413,7 +413,7 @@ export function temperamentCounsel(
   });
 }
 
-export type TemperamentInput = {
+export interface TemperamentInput {
   readonly q23: LikertBlock;
   readonly track: TrackCode;
   /** q20 item 5 before reversal */
@@ -426,7 +426,7 @@ export type TemperamentInput = {
     readonly diagnosis: "SIMPLE" | "MID" | "GOOD";
     readonly temperament: "CAUTION" | "NORMAL";
   };
-};
+}
 
 export type TemperamentResult = DiagnosisV3Scores["temperament"] & {
   /** label per factor, the TEMP_F_<x>_<label> copy id suffix */

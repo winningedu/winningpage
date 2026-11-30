@@ -18,11 +18,11 @@ import {
 } from "./subjects.js";
 import type { DiagnosisV3Answers, IsoDate } from "./types.js";
 
-export type ValidationError = {
+export interface ValidationError {
   /** "unknown": a key that is no 13_문항메타 question (reported once, name not echoed) */
   readonly question: QuestionId | "q3Target" | "unknown";
   readonly reason: "missing" | "invalid" | "hidden" | "too_many";
-};
+}
 
 export type ValidationResult =
   | { readonly ok: true; readonly answers: DiagnosisV3Answers }
@@ -447,5 +447,5 @@ export function validateAnswers(
     }
   }
   if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, answers: answers as DiagnosisV3Answers };
+  return { ok: true, answers: answers as unknown as DiagnosisV3Answers };
 }

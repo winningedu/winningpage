@@ -30,11 +30,11 @@ export type IsoDate = string;
 export type Ordinal = number;
 
 /** Likert items by item number (index = No - 1) plus the trailing check item. */
-export type LikertBlock = {
+export interface LikertBlock {
   readonly items: readonly Likert[];
   /** 17_신뢰도 V1 (q9), V3 (q20), V2 (q11), V4 (q23) */
   readonly verify: Likert;
-};
+}
 
 /** q6s subjects, 13 F12 (국, 수, 영, 사, 과). */
 export type SubjectCode = "KOR" | "MATH" | "ENG" | "SOC" | "SCI";
@@ -46,11 +46,11 @@ export type MockSubjectCode = SubjectCode | "HIST";
 /** 14_선택지코드 q13 EVENT: codes that carry a date. */
 export type EventKind = "EXAM" | "PERF" | "MOCK" | "APPLY" | "ETC";
 
-export type ScheduleEvent = {
+export interface ScheduleEvent {
   readonly kind: EventKind;
   readonly date: IsoDate;
   readonly subject?: string;
-};
+}
 
 /** 14_선택지코드 q22 MBTI: codes without the prefix. */
 export type MbtiType =
@@ -72,19 +72,19 @@ export type MbtiType =
   | "ENFJ";
 
 /** q15 4-step cascade, the admission_results natural key. */
-export type AdmissionTarget = {
+export interface AdmissionTarget {
   readonly universityKey: string;
   readonly departmentKey: string;
   readonly mainTrack: string;
   readonly admissionTrack: string;
   readonly subjectReflection: string | null;
-};
+}
 
 /**
  * Answer payload keyed by 13_문항메타 question id. Optional fields are
  * optional questions or hidden ones; a hidden question must be absent.
  */
-export type DiagnosisV3Answers = {
+export interface DiagnosisV3Answers {
   readonly q1: Ordinal;
   readonly q2: Ordinal;
   readonly q3: Ordinal;
@@ -134,13 +134,13 @@ export type DiagnosisV3Answers = {
   readonly q22?: MbtiType | "NONE";
   /** 35 items by item number (not display order) + V4 */
   readonly q23: LikertBlock;
-};
+}
 
 // ---------------------------------------------------------------------------
 // Context (server inputs)
 // ---------------------------------------------------------------------------
 
-export type DiagnosisV3Context = {
+export interface DiagnosisV3Context {
   readonly diagnosedAt: IsoDate;
   /** profiles.created_at as a date in the member's time zone; null falls back to diagnosedAt (07 B24) */
   readonly joinedAt: IsoDate | null;
@@ -157,7 +157,7 @@ export type DiagnosisV3Context = {
   readonly studentName: string | null;
   /** service codes the site does not offer (Schoolmentor: CALL); dropped from the 16p ranking */
   readonly excludedServices: readonly ServiceCode[];
-};
+}
 
 // ---------------------------------------------------------------------------
 // Scores (machine layer, code keys only)
@@ -169,7 +169,7 @@ export type GradeLevel = "L1" | "L2" | "L3" | "L4" | "L5";
 /** 06 r20-r23 area state: TOP 70+, MID 60+, LOW 45+, WEAK below. */
 export type AreaState = "TOP" | "MID" | "LOW" | "WEAK";
 
-export type AreaScore = {
+export interface AreaScore {
   readonly score: number;
   readonly state: AreaState;
   readonly level: GradeLevel;
@@ -179,7 +179,7 @@ export type AreaScore = {
   readonly checks: number;
   /** lowest scale value after reversal (23 r8) */
   readonly minItem: number;
-};
+}
 
 /** 06 r25-r33: TYPE_1..TYPE_9 copy ids. */
 export type StudentType = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
@@ -212,7 +212,7 @@ export type LeverCode =
   | "LEVER_H12_DEEP"
   | "LEVER_H12_REC";
 
-export type ServiceFit = {
+export interface ServiceFit {
   readonly code: ServiceCode;
   /** difficulty + hope + deficit, one decimal */
   readonly fit: number;
@@ -223,9 +223,9 @@ export type ServiceFit = {
   readonly relatedMean: number;
   /** 07 B31: S1 80+, S2 65+, S3 below */
   readonly band: "S1" | "S2" | "S3";
-};
+}
 
-export type PlanTask = {
+export interface PlanTask {
   readonly date: IsoDate;
   /** Day 1 = diagnosedAt */
   readonly day: number;
@@ -238,16 +238,16 @@ export type PlanTask = {
   readonly column?: 1 | 2 | 3;
   readonly area?: AreaCode;
   readonly event?: ScheduleEvent;
-};
+}
 
-export type PrescriptionItem = {
+export interface PrescriptionItem {
   readonly question: "q9" | "q11";
   readonly no: number;
   readonly area: AreaCode;
   readonly answer: Likert;
-};
+}
 
-export type Prescription = {
+export interface Prescription {
   readonly lever: LeverCode | null;
   readonly weak: readonly (PrescriptionItem & {
     readonly target: Likert;
@@ -257,9 +257,9 @@ export type Prescription = {
       | { readonly kind: "act"; readonly actId: string };
   })[];
   readonly strong: readonly PrescriptionItem[];
-};
+}
 
-export type DiagnosisV3Scores = {
+export interface DiagnosisV3Scores {
   readonly track: TrackCode;
   /** q1 ordinal, keeps 고3 vs N수 and 고1 vs 고2 apart */
   readonly grade: Ordinal;
@@ -381,7 +381,7 @@ export type DiagnosisV3Scores = {
     readonly page1: Prescription;
     readonly page2: Prescription;
   };
-};
+}
 
 // ---------------------------------------------------------------------------
 // Pages (render layer): final display strings per 22_리포트요소 row. A hidden
@@ -389,7 +389,7 @@ export type DiagnosisV3Scores = {
 // strings keep their source markup (for example <br>) as COPY_TEXT has it.
 // ---------------------------------------------------------------------------
 
-export type ScoreBar = {
+export interface ScoreBar {
   readonly code: AreaCode;
   readonly label: string;
   readonly score: number;
@@ -397,11 +397,14 @@ export type ScoreBar = {
   readonly state: string;
   /** 06 r20-r23 state code behind the label; the view colors by it (15 r17) */
   readonly stateCode: AreaState;
-};
+}
 
-export type TextBlock = { readonly heading: string; readonly body: string };
+export interface TextBlock {
+  readonly heading: string;
+  readonly body: string;
+}
 
-export type PrescriptionTable = {
+export interface PrescriptionTable {
   /** RX_INTRO */
   readonly intro: string;
   /** LEVER_* when a lever fired */
@@ -422,9 +425,9 @@ export type PrescriptionTable = {
     readonly question: string;
     readonly answer: string;
   }[];
-};
+}
 
-export type CoverPage = {
+export interface CoverPage {
   /** 22 r6; absent when the profile has no name */
   readonly studentName?: string;
   /** 22 r6 */
@@ -439,9 +442,9 @@ export type CoverPage = {
   readonly headline: string;
   readonly stages: readonly (ScoreBar & { readonly broken: boolean })[];
   readonly basis: string;
-};
+}
 
-export type Page1 = {
+export interface Page1 {
   /** 22 r9 TYPE_n_HEAD / SINCERITY_HEAD */
   readonly title: string;
   /** 22 r10, absent when SIMPLE */
@@ -500,14 +503,14 @@ export type Page1 = {
   readonly traits: readonly [TextBlock, TextBlock, TextBlock];
   /** 22 r27 ONE_TITLE and actions */
   readonly one: { readonly title: string; readonly actions: readonly string[] };
-};
+}
 
-type LadderRung = {
+interface LadderRung {
   readonly source: string;
   readonly text: string;
-};
+}
 
-export type Page2 = {
+export interface Page2 {
   /** 22 r30 */
   readonly title: string;
   /** 22 r31 */
@@ -553,9 +556,9 @@ export type Page2 = {
   };
   /** 22 r36: cell tip, ladder tip */
   readonly tips: readonly [string, string];
-};
+}
 
-export type Page3 = {
+export interface Page3 {
   /** 22 r38 */
   readonly title: string;
   /** 22 r39 */
@@ -604,9 +607,9 @@ export type Page3 = {
     readonly answer: string;
     readonly examRoom?: string;
   };
-};
+}
 
-export type Page4 = {
+export interface Page4 {
   /** 22 r48 */
   readonly title: string;
   /** 22 r49 CYC_LEAD */
@@ -626,9 +629,9 @@ export type Page4 = {
   readonly why?: TextBlock;
   /** 22 r53 */
   readonly rx: PrescriptionTable;
-};
+}
 
-export type Page5 = {
+export interface Page5 {
   /** 22 r55 */
   readonly title: string;
   /** 22 r56 */
@@ -663,9 +666,9 @@ export type Page5 = {
         }[];
       }
     | { readonly kind: "skipped"; readonly text: string };
-};
+}
 
-export type Page6 = {
+export interface Page6 {
   /** 22 r63 */
   readonly title: string;
   /** 22 r64 */
@@ -691,9 +694,9 @@ export type Page6 = {
   readonly weaknesses: readonly TextBlock[];
   /** 22 r69 */
   readonly rx: PrescriptionTable;
-};
+}
 
-export type Page7 = {
+export interface Page7 {
   /** 22 r71 */
   readonly title: string;
   /** 17 ADM_LEAD (17 r115 항상), the PDF p8 lead (judge-report R6 b) */
@@ -741,9 +744,9 @@ export type Page7 = {
   };
   /** 22 r77 ADMISSION_NOTE, PROB_NOTE */
   readonly notes: readonly [string, string];
-};
+}
 
-export type Page8 = {
+export interface Page8 {
   /** 22 r79-r82 or 22 r83 */
   readonly mbti:
     | {
@@ -781,9 +784,9 @@ export type Page8 = {
       };
   /** 22 r84 */
   readonly disclaimer: string;
-};
+}
 
-export type Page9 = {
+export interface Page9 {
   /** 22 r86 */
   readonly title: string;
   /** 22 r87 TEMP_LEAD */
@@ -829,9 +832,9 @@ export type Page9 = {
   readonly lowReliability?: string;
   /** 22 r94 */
   readonly protect: string;
-};
+}
 
-export type Page10 = {
+export interface Page10 {
   /** 22 r96 TEMP_ADM_HEAD */
   readonly title: string;
   /** 22 r96 TEMP_ADMIT_INTRO */
@@ -855,9 +858,9 @@ export type Page10 = {
     | { readonly kind: "hidden"; readonly text: string };
   /** 22 r99 */
   readonly methods: readonly string[];
-};
+}
 
-export type Page11 = {
+export interface Page11 {
   /** 22 r101 PLAN_HEAD */
   readonly title: string;
   /** 22 r101 PLAN_LEAD */
@@ -902,9 +905,9 @@ export type Page11 = {
   readonly styleTips?: readonly string[];
   /** 22 r107 */
   readonly checkpoints: readonly string[];
-};
+}
 
-export type PlannerPage = {
+export interface PlannerPage {
   /** 22 r109 */
   readonly week: 1 | 2 | 3 | 4;
   readonly goal: string;
@@ -927,18 +930,18 @@ export type PlannerPage = {
   }[];
   /** 22 r113 */
   readonly slip: readonly string[];
-};
+}
 
-export type ServiceCard = {
+export interface ServiceCard {
   readonly code: ServiceCode;
   readonly name: string;
   /** SVC_RANK1_PREFIX / SVC_RANK2_PREFIX / SVC_CALL_TEMP_PREFIX */
   readonly prefix: string;
   readonly text: string;
   readonly tags: readonly string[];
-};
+}
 
-export type Page16 = {
+export interface Page16 {
   /** 22 r115 */
   readonly title: string;
   /** 17 SVC_LEAD (17 r168 항상), the PDF p17 lead (judge-report R6 b) */
@@ -959,9 +962,9 @@ export type Page16 = {
   readonly reading: readonly string[];
   /** 22 r121 REPORT_BASIS, REPORT_LIMIT */
   readonly footer: readonly [string, string];
-};
+}
 
-export type DiagnosisV3Pages = {
+export interface DiagnosisV3Pages {
   readonly cover: CoverPage;
   readonly p1: Page1;
   readonly p2: Page2;
@@ -980,10 +983,10 @@ export type DiagnosisV3Pages = {
   readonly p14: PlannerPage;
   readonly p15: PlannerPage;
   readonly p16: Page16;
-};
+}
 
-export type DiagnosisV3Payload = {
+export interface DiagnosisV3Payload {
   readonly version: typeof SCHEMA_VERSION;
   readonly scores: DiagnosisV3Scores;
   readonly pages: DiagnosisV3Pages;
-};
+}

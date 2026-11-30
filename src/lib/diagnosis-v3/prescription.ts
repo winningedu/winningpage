@@ -19,12 +19,12 @@ import type {
 } from "./types.js";
 
 type Question = PrescriptionItem["question"];
-type ItemRef = {
+interface ItemRef {
   readonly question: Question;
   /** null for q9, the track for q11 */
   readonly track: TrackCode | null;
   readonly no: number;
-};
+}
 
 const rxSheet = sheetRows("20_처방규칙");
 const rxRow = (r: number) => {
@@ -92,13 +92,13 @@ const sameRef = (
   (ref.track === null || ref.track === track) &&
   ref.no === no;
 
-export type PrescriptionInput = {
+export interface PrescriptionInput {
   readonly answers: DiagnosisV3Answers;
   readonly track: TrackCode;
   /** area scores of PAGE1 and the track's PAGE2 areas */
   readonly areaScores: Readonly<Partial<Record<AreaCode, number>>>;
   readonly plan: Pick<Plan, "columns" | "tasks">;
-};
+}
 
 function prescriptionOf(
   input: PrescriptionInput,

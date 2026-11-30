@@ -35,14 +35,14 @@ export const LIKERT_LEVELS: readonly { label: string; score: number }[] = (
   })
   .sort((a, b) => a.score - b.score);
 
-export type ScaleItem<A> = {
+export interface ScaleItem<A> {
   /** 01 C: item number, also the answer array index + 1 */
   readonly no: number;
   readonly area: A;
   readonly text: string;
   /** 01 F = Y */
   readonly reverse: boolean;
-};
+}
 
 const itemsOf = <A extends string>(
   qid: string,
