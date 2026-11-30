@@ -3,21 +3,21 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
-  callHandler,
   createFakeDb,
   createFakeSupabase,
   type FakeDb,
-} from "../_lib/fakeSupabase.testkit.js";
+} from "../../_lib/fakeSupabase.testkit.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 
-vi.mock("../_lib/supabaseAdmin.js", () => ({
+vi.mock("../../_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-import handler from "./check-service-access.js";
+import { createRootApp } from "../../_lib/hono/root.js";
+import { checkServiceAccess } from "./check-service-access.js";
 
 let db: FakeDb;
 
@@ -60,10 +60,29 @@ function setup(row: Record<string, unknown> = tenantRow()) {
   state.db = supabase;
 }
 
-const check = (service_key = "growth") =>
-  callHandler(handler as never, { service_key }, { authorization: "Bearer t" });
+const app = createRootApp().route(
+  "/api/check-service-access",
+  checkServiceAccess,
+);
 
-beforeEach(() => vi.spyOn(console, "warn").mockImplementation(() => {}));
+const post = async (
+  body: unknown,
+  headers: Record<string, string> = { authorization: "Bearer t" },
+) => {
+  const res = await app.request("/api/check-service-access", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+  return { status: res.status, body: await res.json(), res };
+};
+
+const check = (service_key = "growth") => post({ service_key });
+
+beforeEach(() => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.spyOn(console, "log").mockImplementation(() => {});
+});
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -87,6 +106,53 @@ describe("check-service-access 위닝", () => {
   });
 });
 
+describe("check-service-access 입력과 인증", () => {
+  beforeEach(() => {
+    vi.stubEnv("SITE", "winning");
+    setup();
+  });
+
+  test("알 수 없는 service_key 는 토큰이 없어도 401 이 아니라 400 이다(검사 순서)", async () => {
+    const res = await post({ service_key: "nope" }, {});
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({
+      detail: "알 수 없는 서비스입니다.",
+      code: "UNKNOWN_SERVICE",
+    });
+  });
+
+  test("service_key 가 문자열이 아니면 요청 형식 400 이고 문구는 errors 에 담긴다", async () => {
+    const res = await post({});
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({
+      code: "VALIDATION_FAILED",
+      errors: [{ path: "service_key", message: "알 수 없는 서비스입니다." }],
+    });
+  });
+
+  test("토큰이 없으면 401 UNAUTHENTICATED 이다", async () => {
+    const res = await post({ service_key: "growth" }, {});
+    expect(res.status).toBe(401);
+    expect(res.body).toMatchObject({
+      detail: "로그인이 필요합니다.",
+      code: "UNAUTHENTICATED",
+    });
+  });
+
+  test("POST 가 아니면 405 이다", async () => {
+    const res = await app.request("/api/check-service-access");
+    expect(res.status).toBe(405);
+    expect(res.headers.get("allow")).toBe("POST");
+  });
+
+  test("판정 응답에는 ok 필드가 없다", async () => {
+    const res = await check();
+    expect(res.status).toBe(200);
+    expect(res.body).not.toHaveProperty("ok");
+    expect(res.body).toMatchObject({ allowed: true });
+  });
+});
+
 describe("check-service-access 스쿨멘토", () => {
   beforeEach(() => vi.stubEnv("SITE", "schoolmentor"));
 
@@ -100,6 +166,10 @@ describe("check-service-access 스쿨멘토", () => {
     expect(res.status).toBe(500);
     expect(res.body).not.toMatchObject({ allowed: true });
     expect(res.body).not.toHaveProperty("tenantReason");
+    expect(res.body).toMatchObject({
+      detail: "이용권 확인 중 오류가 발생했습니다.",
+      code: "INTERNAL_ERROR",
+    });
   });
 
   test("허용이고 한도가 없으면 무제한과 null 사유", async () => {

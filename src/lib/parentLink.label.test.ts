@@ -6,29 +6,46 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   site: { key: "winning", features: { studentEnrollment: true } },
   rpc: vi.fn(),
-  apiFetch: vi.fn(),
+  post: vi.fn(),
 }));
 
 vi.mock("../config/site", () => ({ site: mocks.site }));
 vi.mock("./supabase", () => ({ supabase: { rpc: mocks.rpc } }));
 vi.mock("./apiFetch", () => ({
-  apiFetch: mocks.apiFetch,
   getAuthHeader: async () => ({ Authorization: "Bearer t" }),
 }));
+vi.mock("./http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./http/client")>()),
+  api: { post: mocks.post },
+}));
 
+import { ApiError } from "./http/client";
 import { linkCodeLabel, lookupChild, requestParentLink } from "./parentLink";
 
+// 서버 문구(detail)는 사이트 이름을 이미 담고 있다. 여기서는 detail 이 비었을 때 클라이언트가 고르는 문구를 본다.
 function serverSays(reason: string) {
-  mocks.apiFetch.mockResolvedValue({
-    ok: false,
-    json: async () => ({ ok: false, reason }),
+  mocks.post.mockReturnValue({
+    json: async () => {
+      throw new ApiError({
+        status: 400,
+        code: reason,
+        detail: "",
+        problem: {
+          type: "about:blank",
+          title: "t",
+          status: 400,
+          detail: "",
+          code: reason,
+        },
+      });
+    },
   });
 }
 
 describe("parentLink 코드 명칭", () => {
   beforeEach(() => {
     mocks.rpc.mockReset();
-    mocks.apiFetch.mockReset();
+    mocks.post.mockReset();
   });
 
   test("스쿨멘토는 학생 고유코드로 안내한다", async () => {
