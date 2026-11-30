@@ -11,7 +11,7 @@ import CatchAllTenantField from "@/components/enrollment/CatchAllTenantField";
 import ChangeRequestSection from "@/components/enrollment/ChangeRequestSection";
 import type { MyEnrollmentState } from "@/components/enrollment/useMyEnrollment";
 import { site } from "@/config/site";
-import { linkCodeLabel, type SignupProfileRpcResult } from "@/lib/parentLink";
+import { linkCodeLabel } from "@/lib/parentLink";
 import { supabase } from "@/lib/supabase";
 import { isValidTimeZone } from "@/lib/time/zone";
 import type { Tables } from "@/types/database.types";
@@ -24,6 +24,12 @@ import ProfileField from "./ProfileField";
 import ToggleRow from "./ToggleRow";
 import UnlinkParentModal from "./UnlinkParentModal";
 import WithdrawModal from "./WithdrawModal";
+
+/** reissue_link_code RPC(jsonb 반환)의 성공 payload 모양. 생성 타입은 RPC 반환을 Json 으로만 표현한다. */
+interface SignupProfileRpcResult {
+  ok: boolean;
+  link_code?: string | null;
+}
 
 // `profiles.school_type`의 실제 값 집합 — 이 필드는 코드값이 아니라 한글 원문을 그대로
 // 저장한다(정본). `PerformanceChatPage`가 STEP1 요약에서 오염값 방어용 화이트리스트로
@@ -424,7 +430,7 @@ export default function ProfileTab({
       return;
     }
     // 생성 타입은 RPC 반환을 Json으로만 표현한다 — 실제 payload 모양은
-    // SignupProfileRpcResult(src/lib/parentLink.ts, reissue_link_code도 { ok, link_code } 형태).
+    // SignupProfileRpcResult(위, reissue_link_code도 { ok, link_code } 형태).
     const result = data as unknown as SignupProfileRpcResult;
     if (result?.link_code) setLinkCode(result.link_code);
   }

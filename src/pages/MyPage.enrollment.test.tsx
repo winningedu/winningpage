@@ -1,6 +1,7 @@
 // 마이페이지의 학적 두 조각(입력 안내, 내 정보 학년/반/번호 행)은 학적을 한 번만 읽어 같이 쓴다(사 #109, #110).
 
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -87,9 +88,11 @@ describe("MyPage 학적", () => {
       .mockResolvedValueOnce(jsonResponse(200, { ok: true }))
       .mockResolvedValueOnce(jsonResponse(200, me("5", 12)));
     render(
-      <MemoryRouter initialEntries={["/mypage?tab=profile"]}>
-        <MyPage />
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/mypage?tab=profile"]}>
+          <MyPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
     expect(await screen.findByText("고3 미배정")).toBeInTheDocument();
     expect(
@@ -111,9 +114,11 @@ describe("MyPage 학적", () => {
 describe("MyPage 회원 유형별 탭", () => {
   function renderMyPage() {
     return render(
-      <MemoryRouter initialEntries={["/mypage?tab=profile"]}>
-        <MyPage />
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/mypage?tab=profile"]}>
+          <MyPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
   }
 

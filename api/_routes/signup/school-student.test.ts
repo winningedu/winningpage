@@ -23,14 +23,33 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { callSignup } from "../../_lib/signup/signupTestKit.js";
-import handler from "./school-student.js";
+import { createRootApp } from "../../_lib/hono/root.js";
+import { schoolStudent } from "./school-student.js";
+
+const app = createRootApp().route("/api/signup/school-student", schoolStudent);
+
+interface Reply {
+  status: number;
+  body: Record<string, unknown>;
+}
+
+async function request(
+  body: unknown,
+  headers: Record<string, string>,
+): Promise<Reply> {
+  const response = await app.request("/api/signup/school-student", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+  return { status: response.status, body: await response.json() };
+}
 
 const AUTHED = {
   "x-forwarded-for": "9.9.9.9",
   authorization: "Bearer good-token",
 };
-const post = (body: unknown) => callSignup(handler, body, AUTHED);
+const post = (body: unknown) => request(body, AUTHED);
 
 const TENANT = { id: "t-1", name: "가나중학교", org_type: "학교" };
 const SIGNUP_OK = {
@@ -95,7 +114,7 @@ describe("POST /api/signup/school-student", () => {
   test("토큰이 없으면 401 UNAUTHENTICATED 이고 가입 확정을 부르지 않는다", async () => {
     happyPath();
 
-    const r = await callSignup(handler, BODY, { "x-forwarded-for": "9.9.9.9" });
+    const r = await request(BODY, { "x-forwarded-for": "9.9.9.9" });
 
     expect(r.status).toBe(401);
     expect(r.body).toMatchObject({ code: "UNAUTHENTICATED" });
@@ -120,9 +139,9 @@ describe("POST /api/signup/school-student", () => {
     const r = await post(BODY);
 
     expect(r.status).toBe(403);
-    expect(r.body).toEqual({
+    expect(r.body).toMatchObject({
       code: "EMAIL_NOT_VERIFIED",
-      message: "이메일 인증을 먼저 완료해 주세요.",
+      detail: "이메일 인증을 먼저 완료해 주세요.",
     });
     expect(kit.state.events).not.toContain("rpc:fn_student_signup");
   });
@@ -158,9 +177,7 @@ describe("POST /api/signup/school-student", () => {
   test("요청 IP 를 알 수 없으면 400 CLIENT_IP_MISSING 이고 가입 확정을 부르지 않는다", async () => {
     happyPath();
 
-    const r = await callSignup(handler, BODY, {
-      authorization: "Bearer good-token",
-    });
+    const r = await request(BODY, { authorization: "Bearer good-token" });
 
     expect(r.status).toBe(400);
     expect(r.body).toMatchObject({ code: "CLIENT_IP_MISSING" });
@@ -185,7 +202,10 @@ describe("POST /api/signup/school-student", () => {
       const r = await post({ ...BODY, ...over });
 
       expect(r.status).toBe(400);
-      expect(r.body).toMatchObject({ code: "VALIDATION", field });
+      expect(r.body).toMatchObject({
+        code: "VALIDATION_FAILED",
+        errors: [{ path: field, message: "입력한 내용을 확인해 주세요." }],
+      });
       expect(kit.state.events).not.toContain("rpc:fn_student_signup");
     },
   );
@@ -286,7 +306,7 @@ describe("POST /api/signup/school-student", () => {
       expect(r.status).toBe(400);
       expect(r.body).toMatchObject({
         code: "CLASS_INVALID",
-        message: "반은 숫자나 영문으로 적고, '반' 글자는 빼 주세요",
+        detail: "반은 숫자나 영문으로 적고, '반' 글자는 빼 주세요",
         field: "className",
       });
       expect(kit.state.events).not.toContain("rpc:fn_student_signup");
@@ -418,7 +438,7 @@ describe("POST /api/signup/school-student", () => {
       const r = await post({ ...BODY, name: " 홍길동 " });
 
       expect(r.status).toBe(409);
-      expect(r.body).toEqual({ code, message });
+      expect(r.body).toMatchObject({ code, detail: message });
     },
   );
 
@@ -462,9 +482,7 @@ describe("POST /api/signup/school-student", () => {
 
       expect(r.status).toBe(status);
       expect(r.body).toMatchObject({ code });
-      expect((r.body as { message: string }).message).toEqual(
-        expect.any(String),
-      );
+      expect(r.body.detail).toEqual(expect.any(String));
       if (field) expect(r.body).toMatchObject({ field });
     },
   );
@@ -504,9 +522,9 @@ describe("POST /api/signup/school-student", () => {
       const r = await post(BODY);
 
       expect(r.status).toBe(409);
-      expect(r.body).toEqual({
+      expect(r.body).toMatchObject({
         code: "TRY_AGAIN",
-        message: "잠시 뒤 다시 시도해 주세요.",
+        detail: "잠시 뒤 다시 시도해 주세요.",
       });
     },
   );

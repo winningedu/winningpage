@@ -1,3 +1,4 @@
+import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import {
@@ -10,7 +11,9 @@ import {
 import { site } from "@/config/site";
 import { useRedirectIfAuthenticated } from "@/hooks/useRedirectIfAuthenticated";
 import { useSignupEnabled } from "@/hooks/useSignupEnabled";
+import { ApiError, api } from "@/lib/http/client";
 import { supabase } from "@/lib/supabase";
+import { loginResponseSchema } from "../../shared/auth/login.js";
 
 // 오픈 리다이렉트 방지: 같은 사이트 내부 경로만 허용
 function safeRedirect(value: string | null) {
@@ -62,42 +65,19 @@ function writeSavedLoginId(identifier: string | null) {
 
 const SERVER_LOGIN_FALLBACK_MESSAGE = "잠시 후 다시 시도해 주세요.";
 
-// 서버 로그인(POST /api/auth/login) 응답. 실패 문구는 서버가 정한 그대로 보여 준다.
-type ServerLoginResult =
-  | {
-      ok: true;
-      accessToken: string;
-      refreshToken: string;
-      mustChangePassword: boolean;
-      isTeacher: boolean;
-    }
-  | { ok: false; message: string };
+// 서버 로그인(POST /api/auth/login). 실패 문구는 서버가 정한 그대로 보여 준다.
+async function postServerLogin(credentials: {
+  identifier: string;
+  password: string;
+}) {
+  return api
+    .post("auth/login", { json: credentials })
+    .json(loginResponseSchema);
+}
 
-async function postServerLogin(
-  identifier: string,
-  password: string,
-): Promise<ServerLoginResult> {
-  const response = await fetch("/api/auth/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ identifier, password }),
-  });
-  const body = await response.json().catch(() => null);
-
-  if (!response.ok || !body?.session) {
-    return {
-      ok: false,
-      message: body?.error?.message || SERVER_LOGIN_FALLBACK_MESSAGE,
-    };
-  }
-
-  return {
-    ok: true,
-    accessToken: body.session.access_token,
-    refreshToken: body.session.refresh_token,
-    mustChangePassword: body.mustChangePassword === true,
-    isTeacher: body.isTeacher === true,
-  };
+// 검증 실패(400)는 사유를 errors 에 담아 오므로 첫 문구를 우선한다.
+function loginFailureMessage(error: ApiError) {
+  return error.problem?.errors?.[0]?.message ?? error.detail;
 }
 
 export default function Login() {
@@ -114,6 +94,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const serverLogin = useMutation({ mutationFn: postServerLogin });
   // 이미 로그인된 사용자에게 로그인 폼이 잠깐 노출되는 것을 막는 게이트.
   const sessionChecking = useRedirectIfAuthenticated(redirectTo);
 
@@ -127,7 +108,7 @@ export default function Login() {
 
     try {
       const result = await Promise.race([
-        postServerLogin(email, password),
+        serverLogin.mutateAsync({ identifier: email, password }),
         new Promise<never>((_, reject) => {
           window.setTimeout(
             () => reject(new Error("login_timeout")),
@@ -136,15 +117,9 @@ export default function Login() {
         }),
       ]);
 
-      if (!result.ok) {
-        setMessage(result.message);
-        setLoading(false);
-        return;
-      }
-
       const { error: sessionError } = await supabase.auth.setSession({
-        access_token: result.accessToken,
-        refresh_token: result.refreshToken,
+        access_token: result.session.access_token,
+        refresh_token: result.session.refresh_token,
       });
       if (sessionError) {
         setMessage(SERVER_LOGIN_FALLBACK_MESSAGE);
@@ -169,9 +144,16 @@ export default function Login() {
       window.location.replace(redirectTo);
       return;
     } catch (error) {
+      // 서버가 답한 실패(잠금, 틀린 비밀번호 등)는 그 문구를 그대로 보여 준다.
+      if (error instanceof ApiError && error.status !== null) {
+        setMessage(loginFailureMessage(error));
+        setLoading(false);
+        return;
+      }
+
       console.error("로그인 처리 오류:", error);
 
-      if (error?.message === "login_timeout") {
+      if (error instanceof Error && error.message === "login_timeout") {
         setMessage(
           "로그인 응답이 지연되고 있습니다. 새로고침 후 다시 시도해 주세요.",
         );

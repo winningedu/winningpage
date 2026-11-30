@@ -2,9 +2,11 @@
 // chooseAccount 를 보내 409 choose_account 면 계정을 고르게 한다.
 
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/http/client";
 import { PWNED_PASSWORD_MESSAGE } from "@/lib/pwnedPassword";
 import FindPassword from "./FindPassword";
 
@@ -13,7 +15,7 @@ const state = vi.hoisted(() => ({
   pwnedResult: "safe" as "safe" | "pwned" | "unknown",
   pwnedGate: null as Promise<void> | null,
 }));
-const mockFetch = vi.fn();
+const mockPost = vi.fn();
 
 vi.mock("@/config/site", () => ({
   site: {
@@ -28,6 +30,16 @@ vi.mock("@/hooks/useSignupEnabled", () => ({ useSignupEnabled: () => false }));
 // 재전송 대기(60초)를 끄고 다시 인증하는 흐름을 바로 확인한다.
 vi.mock("@/hooks/useCooldown", () => ({
   useCooldown: () => ({ active: false, remaining: 0, start: () => {} }),
+}));
+
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: {
+    post: (...args: unknown[]) => ({
+      json: async (schema: { parse: (value: unknown) => unknown }) =>
+        schema.parse(await mockPost(...args)),
+    }),
+  },
 }));
 
 vi.mock("@/lib/pwnedPassword", async (importActual) => ({
@@ -51,28 +63,54 @@ vi.mock("@/lib/phoneVerification", async (importActual) => ({
   verifyPhoneCode: async () => ({ ok: true }),
 }));
 
-const chooseResponse = {
-  status: 409,
-  ok: false,
-  json: async () => ({
-    ok: false,
-    code: "choose_account",
+// 서버의 problem 응답. extra 는 확장 멤버(accounts 등)다.
+function apiError(
+  status: number,
+  code: string,
+  detail: string,
+  extra: Record<string, unknown> = {},
+) {
+  return new ApiError({
+    status,
+    code,
+    detail,
+    problem: {
+      ...extra,
+      type: "about:blank",
+      title: "Error",
+      status,
+      detail,
+      code,
+    },
+  });
+}
+
+const chooseError = apiError(
+  409,
+  "choose_account",
+  "이 번호로 가입한 계정이 여러 개예요. 계정을 골라 주세요.",
+  {
     accounts: [
       { accountId: "p1", maskedId: "kim*****", tenantName: "한빛중학교" },
       { accountId: "p2", maskedId: "abc*", tenantName: "새봄학원" },
     ],
-  }),
-};
+  },
+);
 
 function requestBody(call: number) {
-  return JSON.parse(mockFetch.mock.calls[call]?.[1]?.body as string);
+  return mockPost.mock.calls[call]?.[1]?.json;
 }
 
 async function verifyPhone() {
+  const client = new QueryClient({
+    defaultOptions: { mutations: { retry: false } },
+  });
   render(
-    <MemoryRouter>
-      <FindPassword />
-    </MemoryRouter>,
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <FindPassword />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
   fireEvent.change(screen.getByLabelText("전화번호"), {
     target: { value: "01012345678" },
@@ -86,21 +124,13 @@ async function verifyPhone() {
 beforeEach(() => {
   state.pwnedResult = "safe";
   state.pwnedGate = null;
-  mockFetch.mockReset();
-  vi.stubGlobal("fetch", mockFetch);
+  mockPost.mockReset();
 });
 
-afterEach(() => vi.unstubAllGlobals());
-
-const changedResponse = {
-  status: 200,
-  ok: true,
-  json: async () => ({
-    ok: true,
-    found: true,
-    masked_email: "ab****@ex***.com",
-    via: "phone",
-  }),
+const changed = {
+  found: true,
+  masked_email: "ab****@ex***.com",
+  via: "phone",
 };
 
 const NEW_PASSWORD = "NewPass123!";
@@ -127,7 +157,7 @@ describe("FindPassword 스쿨멘토 새 비밀번호 직접 정하기", () => {
         "영문, 숫자, 특수문자를 모두 포함해 6자 이상 입력해 주세요.",
       ),
     ).toBeInTheDocument();
-    expect(mockFetch).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it("두 칸을 모두 채우기 전에는 버튼이 눌리지 않는다", async () => {
@@ -152,7 +182,7 @@ describe("FindPassword 스쿨멘토 새 비밀번호 직접 정하기", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "영문, 숫자, 특수문자를 모두 포함해 6자 이상 입력해 주세요.",
     );
-    expect(mockFetch).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it("두 비밀번호가 다르면 불일치 문구를 보여주고 요청하지 않는다", async () => {
@@ -163,14 +193,14 @@ describe("FindPassword 스쿨멘토 새 비밀번호 직접 정하기", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "비밀번호가 서로 달라요.",
     );
-    expect(mockFetch).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it.each(["schoolmentor", "winning"])(
     "%s 에서 성공하면 바뀐 계정의 마스킹 이메일을 보여주고 학부모 안내는 숨긴다",
     async (siteKey) => {
       state.siteKey = siteKey;
-      mockFetch.mockResolvedValueOnce(changedResponse);
+      mockPost.mockResolvedValueOnce(changed);
       await verifyPhone();
       await submitNewPassword();
 
@@ -185,14 +215,10 @@ describe("FindPassword 스쿨멘토 새 비밀번호 직접 정하기", () => {
 
   it("학부모 핸드폰으로 찾은 계정이면 그 사실을 함께 알려 준다", async () => {
     state.siteKey = "winning";
-    mockFetch.mockResolvedValueOnce({
-      ...changedResponse,
-      json: async () => ({
-        ok: true,
-        found: true,
-        masked_email: "ch****@ex***.com",
-        via: "guardian_phone",
-      }),
+    mockPost.mockResolvedValueOnce({
+      found: true,
+      masked_email: "ch****@ex***.com",
+      via: "guardian_phone",
     });
     await verifyPhone();
     await submitNewPassword();
@@ -205,7 +231,7 @@ describe("FindPassword 스쿨멘토 새 비밀번호 직접 정하기", () => {
 
   it("chooseAccount 와 password 를 보내고 성공하면 완료 화면을 보여준다(임시비밀번호 없음)", async () => {
     state.siteKey = "schoolmentor";
-    mockFetch.mockResolvedValueOnce(changedResponse);
+    mockPost.mockResolvedValueOnce(changed);
     await verifyPhone();
     await submitNewPassword();
 
@@ -227,9 +253,7 @@ describe("FindPassword 스쿨멘토 새 비밀번호 직접 정하기", () => {
 
   it("409 면 계정 카드를 보여주고, 고르면 같은 비밀번호와 accountId 로 다시 요청한다", async () => {
     state.siteKey = "schoolmentor";
-    mockFetch
-      .mockResolvedValueOnce(chooseResponse)
-      .mockResolvedValueOnce(changedResponse);
+    mockPost.mockRejectedValueOnce(chooseError).mockResolvedValueOnce(changed);
     await verifyPhone();
     await submitNewPassword();
 
@@ -261,7 +285,7 @@ describe("FindPassword 스쿨멘토 새 비밀번호 직접 정하기", () => {
       "aria-invalid",
       "true",
     );
-    expect(mockFetch).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it("칸을 벗어날 때 유출 여부를 확인해 안내를 보여준다", async () => {
@@ -281,7 +305,7 @@ describe("FindPassword 스쿨멘토 새 비밀번호 직접 정하기", () => {
     state.pwnedGate = new Promise((resolve) => {
       finishLookup = resolve;
     });
-    mockFetch.mockResolvedValue(changedResponse);
+    mockPost.mockResolvedValue(changed);
     await verifyPhone();
     fireEvent.change(await screen.findByLabelText("새 비밀번호"), {
       target: { value: NEW_PASSWORD },
@@ -300,13 +324,13 @@ describe("FindPassword 스쿨멘토 새 비밀번호 직접 정하기", () => {
         "비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.",
       ),
     ).toBeInTheDocument();
-    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockPost).toHaveBeenCalledTimes(1);
   });
 
   it("조회에 실패해도(unknown) 막지 않고 요청한다", async () => {
     state.siteKey = "schoolmentor";
     state.pwnedResult = "unknown";
-    mockFetch.mockResolvedValueOnce(changedResponse);
+    mockPost.mockResolvedValueOnce(changed);
     await verifyPhone();
     await submitNewPassword();
 
@@ -319,15 +343,9 @@ describe("FindPassword 스쿨멘토 새 비밀번호 직접 정하기", () => {
 
   it("서버가 password_pwned 로 거부하면 같은 안내를 새 비밀번호 칸 아래에 보여준다", async () => {
     state.siteKey = "schoolmentor";
-    mockFetch.mockResolvedValueOnce({
-      status: 400,
-      ok: false,
-      json: async () => ({
-        ok: false,
-        reason: "password_pwned",
-        detail: PWNED_PASSWORD_MESSAGE,
-      }),
-    });
+    mockPost.mockRejectedValueOnce(
+      apiError(400, "password_pwned", PWNED_PASSWORD_MESSAGE),
+    );
     await verifyPhone();
     await submitNewPassword();
 
@@ -341,15 +359,13 @@ describe("FindPassword 스쿨멘토 새 비밀번호 직접 정하기", () => {
 
   it("서버가 실패를 알리면 detail 을 보여주고 다시 시도할 수 있게 입력 칸을 둔다", async () => {
     state.siteKey = "schoolmentor";
-    mockFetch.mockResolvedValueOnce({
-      status: 500,
-      ok: false,
-      json: async () => ({
-        ok: false,
-        reason: "update_failed",
-        detail: "비밀번호 재설정에 실패했습니다. 다시 시도해 주세요.",
-      }),
-    });
+    mockPost.mockRejectedValueOnce(
+      apiError(
+        500,
+        "update_failed",
+        "비밀번호 재설정에 실패했습니다. 다시 시도해 주세요.",
+      ),
+    );
     await verifyPhone();
     await submitNewPassword();
 
@@ -362,17 +378,31 @@ describe("FindPassword 스쿨멘토 새 비밀번호 직접 정하기", () => {
     ).toBeInTheDocument();
   });
 
+  it("학부모 번호 계정이 여러 개라는 409 면 안내와 가린 이메일 목록을 보여주고 이메일 재설정으로 안내한다", async () => {
+    state.siteKey = "schoolmentor";
+    const detail =
+      "학부모 번호로 여러 계정이 등록돼 있습니다. 이메일로 비밀번호를 재설정해 주세요.";
+    mockPost.mockRejectedValueOnce(
+      apiError(409, "multiple_accounts", detail, {
+        masked_emails: ["ki****@ex***.com", "ab****@ex***.com"],
+      }),
+    );
+    await verifyPhone();
+    await submitNewPassword();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(detail);
+    expect(screen.getByText("ki****@ex***.com")).toBeInTheDocument();
+    expect(screen.getByText("ab****@ex***.com")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "이메일로 재설정하기" }),
+    ).toBeInTheDocument();
+  });
+
   it("인증 시간이 지났다는 401 이면 전화번호 단계로 돌아가 detail 을 보여주고 비밀번호 칸을 지운다", async () => {
     state.siteKey = "schoolmentor";
-    mockFetch.mockResolvedValueOnce({
-      status: 401,
-      ok: false,
-      json: async () => ({
-        ok: false,
-        reason: "phone_not_verified",
-        detail: "휴대폰 인증을 먼저 완료해 주세요.",
-      }),
-    });
+    mockPost.mockRejectedValueOnce(
+      apiError(401, "phone_not_verified", "휴대폰 인증을 먼저 완료해 주세요."),
+    );
     await verifyPhone();
     await submitNewPassword();
 
@@ -388,15 +418,9 @@ describe("FindPassword 스쿨멘토 새 비밀번호 직접 정하기", () => {
 
   it("인증을 다시 마치면 비밀번호 칸이 비어 있고 지난 오류 문구는 사라진다", async () => {
     state.siteKey = "schoolmentor";
-    mockFetch.mockResolvedValueOnce({
-      status: 401,
-      ok: false,
-      json: async () => ({
-        ok: false,
-        reason: "phone_not_verified",
-        detail: "휴대폰 인증을 먼저 완료해 주세요.",
-      }),
-    });
+    mockPost.mockRejectedValueOnce(
+      apiError(401, "phone_not_verified", "휴대폰 인증을 먼저 완료해 주세요."),
+    );
     await verifyPhone();
     await submitNewPassword();
     await screen.findByLabelText("전화번호");
@@ -414,15 +438,7 @@ describe("FindPassword 스쿨멘토 새 비밀번호 직접 정하기", () => {
   it("비밀번호는 바뀌었지만 세션 정리에 실패하면(revoke_failed) 완료 화면에 안내문을 보여준다", async () => {
     state.siteKey = "schoolmentor";
     const notice = "비밀번호는 바뀌었어요. 다른 기기의 로그인은 끊지 못했어요.";
-    mockFetch.mockResolvedValueOnce({
-      status: 500,
-      ok: false,
-      json: async () => ({
-        ok: false,
-        reason: "revoke_failed",
-        detail: notice,
-      }),
-    });
+    mockPost.mockRejectedValueOnce(apiError(500, "revoke_failed", notice));
     await verifyPhone();
     await submitNewPassword();
 
@@ -444,12 +460,12 @@ describe("FindPassword 위닝 휴대폰 경로(스쿨멘토와 같은 경로)", 
 
     expect(await screen.findByLabelText("새 비밀번호")).toBeInTheDocument();
     expect(screen.getByLabelText("새 비밀번호 확인")).toBeInTheDocument();
-    expect(mockFetch).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it("chooseAccount 와 password 를 보내고 성공하면 완료 화면을 보여준다(임시비밀번호 없음)", async () => {
     state.siteKey = "winning";
-    mockFetch.mockResolvedValueOnce(changedResponse);
+    mockPost.mockResolvedValueOnce(changed);
     await verifyPhone();
     await submitNewPassword();
 
@@ -468,9 +484,7 @@ describe("FindPassword 위닝 휴대폰 경로(스쿨멘토와 같은 경로)", 
 
   it("409 면 계정 카드를 보여주고, 고르면 accountId 로 다시 요청한다", async () => {
     state.siteKey = "winning";
-    mockFetch
-      .mockResolvedValueOnce(chooseResponse)
-      .mockResolvedValueOnce(changedResponse);
+    mockPost.mockRejectedValueOnce(chooseError).mockResolvedValueOnce(changed);
     await verifyPhone();
     await submitNewPassword();
 
@@ -486,15 +500,9 @@ describe("FindPassword 위닝 휴대폰 경로(스쿨멘토와 같은 경로)", 
 
   it("서버가 password_pwned 로 거부하면 새 비밀번호 칸 아래에 안내를 보여준다", async () => {
     state.siteKey = "winning";
-    mockFetch.mockResolvedValueOnce({
-      status: 400,
-      ok: false,
-      json: async () => ({
-        ok: false,
-        reason: "password_pwned",
-        detail: PWNED_PASSWORD_MESSAGE,
-      }),
-    });
+    mockPost.mockRejectedValueOnce(
+      apiError(400, "password_pwned", PWNED_PASSWORD_MESSAGE),
+    );
     await verifyPhone();
     await submitNewPassword();
 

@@ -39,10 +39,6 @@
     "sharedTypeOutsideTypesFile": 1,
     "objectTypeAlias": 8
   },
-  "api/_lib/auth/login.ts": {
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 2
-  },
   "api/_lib/console/consoleTestKit.ts": {
     "sharedTypeOutsideTypesFile": 1
   },
@@ -443,9 +439,6 @@
     "sharedTypeOutsideTypesFile": 1,
     "objectTypeAlias": 4
   },
-  "api/_lib/signup/schoolStudent.ts": {
-    "lateTypeDecl": 2
-  },
   "api/_lib/tenantUsage.ts": {
     "handContractType": 1,
     "lateTypeDecl": 2,
@@ -479,10 +472,6 @@
   "api/_routes/enrollment/self-assign.ts": {
     "lateTypeDecl": 1
   },
-  "api/_routes/find-account-by-phone.ts": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
   "api/_routes/growth/survey.ts": {
     "lateTypeDecl": 1
   },
@@ -493,23 +482,9 @@
     "lateTypeDecl": 2,
     "objectTypeAlias": 2
   },
-  "api/_routes/nice-identity-callback.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "longInlineObjectType": 1
-  },
   "api/_routes/request-enrollment.ts": {
     "handContractType": 1,
     "objectTypeAlias": 1
-  },
-  "api/_routes/reset-password-by-phone.ts": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 1,
-    "longInlineObjectType": 1
-  },
-  "api/_routes/send-phone-code.ts": {
-    "lateTypeDecl": 1
   },
   "api/_routes/toss-webhook.ts": {
     "lateTypeDecl": 1,
@@ -1225,10 +1200,6 @@
     "lateTypeDecl": 1,
     "objectTypeAlias": 1
   },
-  "src/components/mypage/ChangePhoneModal.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
   "src/components/mypage/LinkCodeRow.tsx": {
     "lateTypeDecl": 1,
     "objectTypeAlias": 1
@@ -1926,17 +1897,12 @@
     "objectTypeAlias": 3
   },
   "src/lib/parentLink.ts": {
-    "lateTypeDecl": 5,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 3,
-    "longInlineObjectType": 1
+    "lateTypeDecl": 4,
+    "objectTypeAlias": 2
   },
   "src/lib/paymentReceiptFormat.ts": {
     "lateTypeDecl": 1,
     "objectTypeAlias": 1
-  },
-  "src/lib/phoneVerification.ts": {
-    "lateTypeDecl": 2
   },
   "src/lib/products.ts": {
     "lateTypeDecl": 4,
@@ -1961,12 +1927,6 @@
     "lateTypeDecl": 1,
     "objectTypeAlias": 1
   },
-  "src/lib/signupEmailAuth.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "longInlineObjectType": 1
-  },
   "src/lib/staleWhileRevalidateQuery.ts": {
     "objectTypeAlias": 2
   },
@@ -1984,9 +1944,6 @@
     "lateTypeDecl": 1,
     "objectTypeAlias": 1
   },
-  "src/pages/FindPassword.tsx": {
-    "lateTypeDecl": 4
-  },
   "src/pages/Home.tsx": {
     "lateTypeDecl": 6,
     "objectTypeAlias": 6,
@@ -1996,9 +1953,6 @@
     "lateTypeDecl": 1,
     "objectTypeAlias": 1
   },
-  "src/pages/Login.tsx": {
-    "lateTypeDecl": 1
-  },
   "src/pages/PaymentSuccess.tsx": {
     "lateTypeDecl": 1,
     "longInlineObjectType": 1
@@ -2007,9 +1961,6 @@
     "lateTypeDecl": 3,
     "objectTypeAlias": 2,
     "longInlineObjectType": 1
-  },
-  "src/pages/TeacherResetPassword.tsx": {
-    "lateTypeDecl": 1
   },
   "src/pages/admission/AdmissionCaseDetail.tsx": {
     "objectTypeAlias": 1
@@ -2132,50 +2083,6 @@
   },
   "src/pages/services/selfevalLanding/SelfevalScreenPreview.tsx": {
     "objectTypeAlias": 2
-  },
-  "src/pages/signup/StudentForm.tsx": {
-    "lateTypeDecl": 2
-  },
-  "src/pages/signup/Under14Form.tsx": {
-    "lateTypeDecl": 2
-  },
-  "src/pages/signup/identityVerification.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 2,
-    "longInlineObjectType": 1
-  },
-  "src/pages/signup/parent/LinkChoice.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/pages/signup/parent/LinkCode.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/signup/parent/ParentForm.tsx": {
-    "lateTypeDecl": 2
-  },
-  "src/pages/signup/school/EmailVerifyField.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/signup/school/GuardianStep.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/signup/school/StudentInfoStep.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/signup/school/TermsStep.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/signup/school/api.ts": {
-    "handContractType": 2,
-    "lateTypeDecl": 2
-  },
-  "src/pages/signup/school/copy.ts": {
-    "lateTypeDecl": 1,
-    "sharedTypeOutsideTypesFile": 1
-  },
-  "src/pages/signup/school/rules.ts": {
-    "lateTypeDecl": 1
   },
   "src/pages/special/SpecialHighschoolCases.tsx": {
     "lateTypeDecl": 1,

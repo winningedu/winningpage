@@ -2,15 +2,21 @@
 // 공통 층(원문 경로 검사, 요청 로그, JSON charset, notFound, onError)은 createRootApp 이 걸고, 영역 앱은 .route() 로 붙인다.
 
 import { createRootApp } from "../_lib/hono/root.js";
+import { account } from "./account/app.js";
 import { admin } from "./admin/app.js";
+import { auth } from "./auth/app.js";
 import { consoleApp } from "./console/app.js";
 import { goal } from "./goal/app.js";
 import { performance } from "./performance/app.js";
 import { selfeval } from "./selfeval/app.js";
+import { signup } from "./signup/app.js";
 
 export const app = createRootApp()
+  .route("/api", account)
   .route("/api/admin", admin)
+  .route("/api/auth", auth)
   .route("/api/console", consoleApp)
   .route("/api/goal", goal)
   .route("/api/performance", performance)
-  .route("/api/selfeval", selfeval);
+  .route("/api/selfeval", selfeval)
+  .route("/api/signup", signup);

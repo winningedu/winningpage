@@ -19,6 +19,7 @@
 
 import type { IncomingHttpHeaders } from "node:http";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { startEarly } from "../../src/lib/concurrency/startEarly.js";
 import { isSchoolmentorSite } from "./site.js";
 import {
   PROGRAM_KEY_BY_SERVICE,
@@ -589,11 +590,15 @@ export async function hasPaidServiceAccess(
     return { allowed: true, reason: null };
   }
 
-  const byProgramAccess = await checkProgramAccessTable(
-    supabaseAdmin,
-    userId,
-    config,
+  // 두 판정은 서로 기다릴 이유가 없어 함께 시작하고, 결과는 옛 순서대로 본다. program_access 가 열면 enrollments 의
+  // 결과(실패 포함)는 쓰지 않는다.
+  const programAccessCheck = startEarly(
+    checkProgramAccessTable(supabaseAdmin, userId, config),
   );
+  const enrollmentCheck = startEarly(
+    checkEnrollmentPayment(supabaseAdmin, userId, config),
+  );
+  const byProgramAccess = await programAccessCheck;
   if (byProgramAccess.allowed) return { allowed: true, reason: null };
 
   // ⚠ 이 경로는 기간 만료를 집행하지 않는다. enrollments(오프라인 수강)에는
@@ -601,11 +606,7 @@ export async function hasPaidServiceAccess(
   //    영구 입장이 성립한다. dev 실측 0행이라 현재 미발현이지만 구조적 구멍이다.
   //    오프라인 수강의 기간 정책은 미결 항목이며 이번 범위 밖이다
   //    (sql/64 파일 말미 "남겨 둔 것" 참고).
-  const byEnrollment = await checkEnrollmentPayment(
-    supabaseAdmin,
-    userId,
-    config,
-  );
+  const byEnrollment = await enrollmentCheck;
   if (byEnrollment) return { allowed: true, reason: null };
 
   // program_access 쪽 판정이 만료였다면 enrollments 는 그 사유를 뒤집지 못한다

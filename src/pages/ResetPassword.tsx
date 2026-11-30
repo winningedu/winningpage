@@ -20,6 +20,7 @@
 //   실패를 나타내는 해시를 바로 돌려주면) "링크가 유효하지 않다"는 안내로 전환한다.
 //
 // 메일 템플릿이 ①로 전면 교체되기 전까지는 ②를 폴백으로 유지해야 한다.
+import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import {
@@ -31,11 +32,13 @@ import {
 } from "@/components/auth";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
 import { clearAllDrafts } from "@/lib/diagnosisDraft";
+import { api } from "@/lib/http/client";
 import {
   isPwnedPasswordError,
   PWNED_PASSWORD_MESSAGE,
 } from "@/lib/pwnedPassword";
 import { supabase } from "@/lib/supabase";
+import { adminActivationSchema } from "../../shared/admin-me/contract.js";
 
 const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/;
 // 이메일 링크 클릭 → 이 페이지 로드 → Supabase가 세션을 만드는 데 걸리는 시간을
@@ -86,6 +89,10 @@ export default function ResetPassword() {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const pwnedCheck = usePwnedPasswordCheck();
+  // 초대받은 관리자의 활성화(POST /api/admin/me/activate). 호출자 토큰으로 fn_activate_admin_member 를 부른다.
+  const activateAdmin = useMutation({
+    mutationFn: () => api.post("admin/me/activate").json(adminActivationSchema),
+  });
 
   useEffect(() => {
     readyRef.current = ready;
@@ -215,10 +222,9 @@ export default function ResetPassword() {
       //
       //   ⚠️ signOut 보다 먼저 불러야 한다. 로그아웃한 뒤엔 auth.uid() 가 없어
       //     함수가 not_authenticated 로 거부한다.
-      const { error: activateError } = await supabase.rpc(
-        "fn_activate_admin_member",
-      );
-      if (activateError) {
+      try {
+        await activateAdmin.mutateAsync();
+      } catch (activateError) {
         // 실패해도 비밀번호는 이미 바뀌었으므로 화면 흐름은 막지 않는다.
         // 관리자라면 /admin 에 들어갈 때 미들웨어가 한 번 더 시도한다.
         console.error("관리자 초대 활성화 실패:", activateError);

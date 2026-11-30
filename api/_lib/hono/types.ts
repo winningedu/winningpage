@@ -1,4 +1,4 @@
-// Hono 인증 미들웨어(admin.ts, user.ts, console.ts)가 함께 쓰는 서버 타입.
+// Hono 인증 미들웨어(admin.ts, user.ts, console.ts, public.ts)가 함께 쓰는 서버 타입.
 
 export interface RouteOptions {
   /** 미처리 예외(500) 응답 문구. 라우트마다 다르다. */

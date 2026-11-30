@@ -28,8 +28,6 @@ import { useSignup } from "@/context/SignupContext";
 import { useCooldown } from "@/hooks/useCooldown";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
 import { trackEvent } from "@/lib/analytics";
-import { apiFetch, getAuthHeader } from "@/lib/apiFetch";
-import type { SignupProfileRpcResult } from "@/lib/parentLink";
 import {
   DUPLICATE_PHONE_MESSAGE,
   formatPhoneInput,
@@ -55,6 +53,23 @@ import {
 import { supabase } from "@/lib/supabase";
 import { isValidTenantCodeFormat, normalizeTenantCode } from "@/lib/tenantCode";
 import { isValidBirthDate } from "@/lib/validators";
+import { useCompleteSignupProfile, useSignupWelcome } from "../api";
+
+type FieldStatus = "default" | "error" | "success";
+
+interface FieldMessage {
+  text: string;
+  status: FieldStatus;
+}
+
+type AgreementKey = keyof ReturnType<typeof useSignup>["agreements"];
+
+interface AgreementItem {
+  key: AgreementKey;
+  label: string;
+  required: boolean;
+  to: string;
+}
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/;
@@ -63,19 +78,17 @@ const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/;
 // 통일한다(StudentForm.tsx의 동명 상수와 동일한 값 — 파일 소유권이 갈려 각자 둔다).
 const GENDER_OPTIONS = ["남", "여"];
 
-type FieldStatus = "default" | "error" | "success";
-interface FieldMessage {
-  text: string;
-  status: FieldStatus;
-}
-
 // 실계정을 만드는 화면이라 배포 노출은 플래그로 통제한다.
 // (VITE_PARENT_SIGNUP_ENABLED='true')
 const PARENT_SIGNUP_ENABLED =
   import.meta.env.VITE_PARENT_SIGNUP_ENABLED === "true";
 
-const AGREEMENT_KEYS = ["service", "privacyRequired", "marketing"];
-const AGREEMENT_LABELS = [
+const AGREEMENT_KEYS: AgreementKey[] = [
+  "service",
+  "privacyRequired",
+  "marketing",
+];
+const AGREEMENT_LABELS: AgreementItem[] = [
   {
     key: "service",
     label: "위닝에듀 이용약관",
@@ -174,6 +187,8 @@ export default function ParentForm() {
   });
   const [passwordError, setPasswordError] = useState("");
   const pwnedCheck = usePwnedPasswordCheck();
+  const completeProfile = useCompleteSignupProfile();
+  const signupWelcome = useSignupWelcome();
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -512,60 +527,50 @@ export default function ParentForm() {
         return;
       }
 
-      const { data: result, error } = await supabase.rpc(
-        "complete_signup_profile",
-        {
-          p_name: formData.name.trim(),
-          p_username: normalizedEmail,
-          p_phone: normalizedPhone,
-          p_email: normalizedEmail,
-          // 학부모 폼은 지역/재학구분/학교명을 받지 않는다 → sql/40 [13]에서
-          // 이 셋을 학생 전용 필수로 바꿨다.
-          // 세 인자 모두 DEFAULT가 없어 PostgREST가 값을 요구하지만, 함수 본문이
-          // coalesce(p_region, '')로 NULL을 받아준다(supabase/migrations/20260825093735_signup_identity_fields.sql:88-90).
-          // 생성 타입은 DEFAULT 유무로만 nullable을 추정해 명시적 null 전달을 못 표현한다.
-          p_region: null as unknown as string,
-          p_school_type: null as unknown as string,
-          p_school_name: null as unknown as string,
-          p_member_type: "parent",
-          p_terms_service_agreed: agreements.service,
-          p_privacy_required_agreed: agreements.privacyRequired,
-          // 아래 셋은 학부모 폼에 체크박스가 없다. 받지 않은 동의를 true로 보내면 안 된다.
-          p_identity_required_agreed: false,
-          p_privacy_optional_agreed: false,
-          p_marketing_agreed: agreements.marketing,
-          p_ads_agreed: false,
-          // T8(QA 2026-08-22): 생년월일·성별 필수, 소속코드는 선택.
-          p_birth_date: `${formData.parentBirthDate.slice(0, 4)}-${formData.parentBirthDate.slice(4, 6)}-${formData.parentBirthDate.slice(6, 8)}`,
-          p_gender: formData.gender,
-          // p_org_code는 DEFAULT NULL이 있는 optional 인자다. exactOptionalPropertyTypes
-          // 하에서는 undefined 값을 명시적으로 넣는 것도 금지라 키 자체를 조건부로 스프레드한다
-          // (인자 생략이 명시적 null과 런타임에서 동일하다).
-          ...(formData.orgCode.trim() && {
-            p_org_code: normalizeTenantCode(formData.orgCode),
-          }),
-        },
-      );
+      const profile = await completeProfile.mutateAsync({
+        name: formData.name.trim(),
+        username: normalizedEmail,
+        phone: normalizedPhone,
+        email: normalizedEmail,
+        // 학부모 폼은 지역/재학구분/학교명을 받지 않는다, 그다음 sql/40 [13]에서
+        // 이 셋을 학생 전용 필수로 바꿨다.
+        // 세 칸 모두 DEFAULT가 없어 값을 보내야 한다. 함수 본문이 trim(coalesce(값, ''))로 읽으므로
+        // 빈 문자열은 NULL 과 같다(supabase/migrations/20261123153447_utc_drop_legacy_kst.sql complete_signup_profile).
+        region: "",
+        schoolType: "",
+        schoolName: "",
+        memberType: "parent",
+        termsServiceAgreed: agreements.service,
+        privacyRequiredAgreed: agreements.privacyRequired,
+        // 아래 셋은 학부모 폼에 체크박스가 없다. 받지 않은 동의를 true로 보내면 안 된다.
+        identityRequiredAgreed: false,
+        privacyOptionalAgreed: false,
+        marketingAgreed: agreements.marketing,
+        adsAgreed: false,
+        // T8(QA 2026-08-22): 생년월일, 성별 필수, 소속코드는 선택.
+        birthDate: `${formData.parentBirthDate.slice(0, 4)}-${formData.parentBirthDate.slice(4, 6)}-${formData.parentBirthDate.slice(6, 8)}`,
+        gender: formData.gender,
+        // orgCode는 선택 칸이다. exactOptionalPropertyTypes
+        // 하에서는 undefined 값을 명시적으로 넣는 것도 금지라 키 자체를 조건부로 스프레드한다
+        // (인자 생략이 명시적 null과 런타임에서 동일하다).
+        ...(formData.orgCode.trim() && {
+          orgCode: normalizeTenantCode(formData.orgCode),
+        }),
+      });
 
-      if (error) {
-        const message = String(error.message || "").toLowerCase();
+      if (profile.kind === "unreadable") {
+        setFormError(profile.message);
+        return;
+      }
+
+      if (profile.kind === "rejected") {
+        const message = profile.message.toLowerCase();
         const matched = RPC_ERRORS.find(([code]) => message.includes(code));
 
         setFormError(
           matched
             ? matched[1]
-            : `회원 정보 저장 중 문제가 발생했습니다: ${error.message}`,
-        );
-        return;
-      }
-
-      // 생성 타입은 RPC 반환을 Json으로만 표현한다 — 실제 payload 모양은
-      // SignupProfileRpcResult(src/lib/parentLink.ts) 참고.
-      const signupResult = result as unknown as SignupProfileRpcResult;
-
-      if (!signupResult?.ok) {
-        setFormError(
-          "회원 정보 저장 결과를 확인할 수 없습니다. 다시 시도해 주세요.",
+            : `회원 정보 저장 중 문제가 발생했습니다: ${profile.message}`,
         );
         return;
       }
@@ -577,21 +582,8 @@ export default function ParentForm() {
       // 2026-08-25 회의 확정). 기다리지 않는다 — 알리고 왕복이 몇 초 걸릴 수
       // 있고, 문자가 늦거나 실패해도 가입은 이미 끝났다. 서버가 member_type 을
       // 한 번 더 확인하고 중복 발송도 막으므로 여기서 조건을 더 걸지 않는다
-      // (api/_routes/signup-welcome.ts 상단 주석).
-      void (async () => {
-        try {
-          const authHeader = await getAuthHeader();
-          if (!authHeader) return;
-
-          await apiFetch("/api/signup-welcome", {
-            method: "POST",
-            headers: authHeader,
-          });
-        } catch (error) {
-          // 화면에 띄우지 않는다 — 사용자가 할 수 있는 게 없다.
-          console.error("가입 축하 알림톡 요청 실패:", error);
-        }
-      })();
+      // (api/_routes/account/signup-welcome.ts 상단 주석).
+      signupWelcome.mutate();
 
       // ⚠️ 여기서 signOut 하지 않는다 — 파일 상단 주석 참고.
       navigate("/signup/parent/link");
@@ -816,7 +808,12 @@ export default function ParentForm() {
           }))}
           allChecked={allChecked}
           onToggleAll={() => setAllAgreements(!allChecked, AGREEMENT_KEYS)}
-          onToggleItem={(key) => updateAgreements({ [key]: !agreements[key] })}
+          onToggleItem={(key) => {
+            const item = AGREEMENT_LABELS.find(
+              (candidate) => candidate.key === key,
+            );
+            if (item) updateAgreements({ [item.key]: !agreements[item.key] });
+          }}
         />
       </div>
 

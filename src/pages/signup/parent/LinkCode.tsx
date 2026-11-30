@@ -30,14 +30,14 @@ import {
   requestParentLink,
 } from "@/lib/parentLink";
 
-const LOOKUP_DEBOUNCE_MS = 400;
-
 interface ChildPreview {
   name: string;
   school: string;
   schoolType: string;
   grade?: string;
 }
+
+const LOOKUP_DEBOUNCE_MS = 400;
 
 export default function LinkCode() {
   const navigate = useNavigate();

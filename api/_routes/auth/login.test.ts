@@ -1,11 +1,10 @@
 // POST /api/auth/login 계약 검증(스쿨멘토 서버 로그인, 실패 잠금).
 //
-// defineHandler 가 만든 핸들러를 가짜 req/res 로 직접 호출한다. 관리자 클라이언트
+// Hono 서브앱을 루트 앱에 붙여 app.request 로 부른다. 관리자 클라이언트
 // (begin/end rpc, profiles 조회)는 createSupabaseAdmin 모킹으로, GoTrue 비밀번호
 // 로그인은 @supabase/supabase-js 의 createClient 모킹으로 바꿔 끼운다.
 
 import { createHash } from "node:crypto";
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -73,7 +72,10 @@ vi.mock("@supabase/supabase-js", () => ({
   },
 }));
 
-import handler from "./login.js";
+import { createRootApp } from "../../_lib/hono/root.js";
+import { login as loginRoute } from "./login.js";
+
+const app = createRootApp().route("/api/auth/login", loginRoute);
 
 type Captured = {
   status: number;
@@ -85,25 +87,21 @@ async function login(
   body: unknown,
   headers: Record<string, string> = {},
 ): Promise<Captured> {
-  const captured: Captured = { status: 0, body: undefined, headers: {} };
-  const res = {
-    setHeader: (k: string, v: string) => {
-      captured.headers[k] = v;
+  const response = await app.request("/api/auth/login", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-forwarded-for": "203.0.113.50",
+      ...headers,
     },
-    status(code: number) {
-      captured.status = code;
-      return res;
-    },
-    json(payload: unknown) {
-      captured.body = payload;
-      return res;
-    },
-  } as unknown as VercelResponse;
-  await handler(
-    { method: "POST", headers, body } as unknown as VercelRequest,
-    res,
-  );
-  return captured;
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const retryAfter = response.headers.get("retry-after");
+  return {
+    status: response.status,
+    body: await response.json(),
+    headers: retryAfter === null ? {} : { "Retry-After": retryAfter },
+  };
 }
 
 const DECOY_EMAIL = "login-decoy-00000000@teacher.schoolmentor.kr";
@@ -152,6 +150,22 @@ beforeEach(() => {
 });
 
 describe("POST /api/auth/login", () => {
+  test("x-forwarded-for 가 없으면 400 CLIENT_IP_MISSING 이고 DB 와 GoTrue 를 부르지 않는다", async () => {
+    const result = await login(
+      { identifier: "stu@example.com", password: "pw-1234" },
+      { "x-forwarded-for": "" },
+    );
+
+    expect(result.status).toBe(400);
+    expect(result.body).toMatchObject({
+      status: 400,
+      code: "CLIENT_IP_MISSING",
+      detail: "요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+    });
+    expect(state.rpc).not.toHaveBeenCalled();
+    expect(state.signIn).not.toHaveBeenCalled();
+  });
+
   test("틀린 비밀번호는 401 INVALID 와 실패 횟수 문구를 주고 end(invalid)를 부른다", async () => {
     state.beginResult = {
       data: [
@@ -168,11 +182,9 @@ describe("POST /api/auth/login", () => {
     const r = await login({ identifier: "kim01", password: "wrong" });
 
     expect(r.status).toBe(401);
-    expect(r.body).toEqual({
-      error: {
-        code: "INVALID",
-        message: "아이디 또는 비밀번호가 올바르지 않습니다. (실패 2/5회)",
-      },
+    expect(r.body).toMatchObject({
+      code: "INVALID",
+      detail: "아이디 또는 비밀번호가 올바르지 않습니다. (실패 2/5회)",
       failCount: 2,
     });
     expect(state.rpc).toHaveBeenCalledWith("fn_login_lock_end", {
@@ -266,12 +278,10 @@ describe("POST /api/auth/login", () => {
     const r = await login({ identifier: "kim01", password: "pw" });
 
     expect(r.status).toBe(429);
-    expect(r.body).toEqual({
-      error: {
-        code: "LOCKED",
-        message:
-          "로그인에 5회 연속 실패하여 10분 동안 로그인할 수 없습니다. 약 6분 후에 다시 시도해 주세요.",
-      },
+    expect(r.body).toMatchObject({
+      code: "LOCKED",
+      detail:
+        "로그인에 5회 연속 실패하여 10분 동안 로그인할 수 없습니다. 약 6분 후에 다시 시도해 주세요.",
     });
     expect(r.headers["Retry-After"]).toBe("301");
     expect(state.signIn).not.toHaveBeenCalled();
@@ -296,8 +306,9 @@ describe("POST /api/auth/login", () => {
       const r = await login({ identifier: "kim01", password: "pw" });
 
       expect(r.status).toBe(503);
-      expect(r.body).toEqual({
-        error: { code: "RETRY", message: "잠시 후 다시 시도해 주세요." },
+      expect(r.body).toMatchObject({
+        code: "RETRY",
+        detail: "잠시 후 다시 시도해 주세요.",
       });
       expect(state.rpc).toHaveBeenLastCalledWith("fn_login_lock_end", {
         p_account_hash: expect.any(String),
@@ -318,11 +329,9 @@ describe("POST /api/auth/login", () => {
     const r = await login({ identifier: "kim01", password: "pw" });
 
     expect(r.status).toBe(401);
-    expect(r.body).toEqual({
-      error: {
-        code: "INVALID",
-        message: "아이디 또는 비밀번호가 올바르지 않습니다. (실패 1/5회)",
-      },
+    expect(r.body).toMatchObject({
+      code: "INVALID",
+      detail: "아이디 또는 비밀번호가 올바르지 않습니다. (실패 1/5회)",
       failCount: 1,
     });
     expect(state.rpc).toHaveBeenLastCalledWith("fn_login_lock_end", {
@@ -342,11 +351,8 @@ describe("POST /api/auth/login", () => {
       },
     };
     const NOT_CONFIRMED_BODY = {
-      error: {
-        code: "EMAIL_NOT_CONFIRMED",
-        message:
-          "가입이 끝나지 않은 이메일입니다. 회원가입을 다시 진행해 주세요.",
-      },
+      code: "EMAIL_NOT_CONFIRMED",
+      detail: "가입이 끝나지 않은 이메일입니다. 회원가입을 다시 진행해 주세요.",
     };
 
     test("403 EMAIL_NOT_CONFIRMED 를 주고 end(error)로 이번 시도를 세지 않는다", async () => {
@@ -366,7 +372,7 @@ describe("POST /api/auth/login", () => {
       const r = await login({ identifier: "stu@example.com", password: "pw" });
 
       expect(r.status).toBe(403);
-      expect(r.body).toEqual(NOT_CONFIRMED_BODY);
+      expect(r.body).toMatchObject(NOT_CONFIRMED_BODY);
       expect(state.rpc).toHaveBeenLastCalledWith("fn_login_lock_end", {
         p_account_hash: expect.any(String),
         p_pair_hash: expect.any(String),
@@ -393,7 +399,7 @@ describe("POST /api/auth/login", () => {
       const r = await login({ identifier: "stu@example.com", password: "pw" });
 
       expect(r.status).toBe(403);
-      expect(r.body).toEqual(NOT_CONFIRMED_BODY);
+      expect(r.body).toMatchObject(NOT_CONFIRMED_BODY);
       expect(r.headers["Retry-After"]).toBeUndefined();
       expect(state.rpc).toHaveBeenLastCalledWith("fn_login_lock_end", {
         p_account_hash: expect.any(String),
@@ -410,7 +416,7 @@ describe("POST /api/auth/login", () => {
       const r = await login({ identifier: "stu@example.com", password: "bad" });
 
       expect(r.status).toBe(401);
-      expect(r.body).toMatchObject({ error: { code: "INVALID" } });
+      expect(r.body).toMatchObject({ code: "INVALID" });
       expect(state.rpc).toHaveBeenLastCalledWith("fn_login_lock_end", {
         p_account_hash: expect.any(String),
         p_pair_hash: expect.any(String),
@@ -425,7 +431,7 @@ describe("POST /api/auth/login", () => {
       const r = await login({ identifier: "nobody", password: "pw" });
 
       expect(r.status).toBe(401);
-      expect(r.body).toMatchObject({ error: { code: "INVALID" } });
+      expect(r.body).toMatchObject({ code: "INVALID" });
       expect(state.rpc).toHaveBeenLastCalledWith("fn_login_lock_end", {
         p_account_hash: expect.any(String),
         p_pair_hash: expect.any(String),
@@ -461,11 +467,9 @@ describe("POST /api/auth/login", () => {
     });
 
     expect(r.status).toBe(401);
-    expect(r.body).toEqual({
-      error: {
-        code: "INVALID",
-        message: "아이디 또는 비밀번호가 올바르지 않습니다. (실패 1/5회)",
-      },
+    expect(r.body).toMatchObject({
+      code: "INVALID",
+      detail: "아이디 또는 비밀번호가 올바르지 않습니다. (실패 1/5회)",
       failCount: 1,
     });
     expect(state.signIn).toHaveBeenCalledTimes(1);
@@ -601,12 +605,10 @@ describe("POST /api/auth/login", () => {
     const r = await login({ identifier: "kim01", password: "bad" });
 
     expect(r.status).toBe(429);
-    expect(r.body).toEqual({
-      error: {
-        code: "LOCKED",
-        message:
-          "로그인에 5회 연속 실패하여 10분 동안 로그인할 수 없습니다. 약 10분 후에 다시 시도해 주세요.",
-      },
+    expect(r.body).toMatchObject({
+      code: "LOCKED",
+      detail:
+        "로그인에 5회 연속 실패하여 10분 동안 로그인할 수 없습니다. 약 10분 후에 다시 시도해 주세요.",
     });
     expect(r.headers["Retry-After"]).toBe("600");
   });
@@ -627,12 +629,10 @@ describe("POST /api/auth/login", () => {
     const r = await login({ identifier: "kim01", password: "bad" });
 
     expect(r.status).toBe(429);
-    expect(r.body).toEqual({
-      error: {
-        code: "LOCKED",
-        message:
-          "로그인에 5회 연속 실패하여 10분 동안 로그인할 수 없습니다. 약 10분 후에 다시 시도해 주세요.",
-      },
+    expect(r.body).toMatchObject({
+      code: "LOCKED",
+      detail:
+        "로그인에 5회 연속 실패하여 10분 동안 로그인할 수 없습니다. 약 10분 후에 다시 시도해 주세요.",
     });
     expect(r.headers["Retry-After"]).toBe("600");
   });
@@ -670,6 +670,13 @@ describe("POST /api/auth/login", () => {
     const r = await login(body);
 
     expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
+    // 본문이 없으면 깨진 JSON 이라 필드 오류가 없다.
+    if (body !== undefined) {
+      expect(r.body).toMatchObject({
+        errors: [{ message: "아이디와 비밀번호를 입력해 주세요." }],
+      });
+    }
     expect(state.rpc).not.toHaveBeenCalled();
     expect(state.signIn).not.toHaveBeenCalled();
   });

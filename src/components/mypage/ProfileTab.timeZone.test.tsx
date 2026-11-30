@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -49,14 +50,16 @@ const enrollment = {} as never;
 
 function renderTab() {
   return render(
-    <MemoryRouter>
-      <ProfileTab
-        user={{ id: "u1", email: "a@example.com" } as never}
-        profile={{ id: "u1", name: "김학부모" }}
-        isParent
-        enrollment={enrollment}
-      />
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <ProfileTab
+          user={{ id: "u1", email: "a@example.com" } as never}
+          profile={{ id: "u1", name: "김학부모" }}
+          isParent
+          enrollment={enrollment}
+        />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 

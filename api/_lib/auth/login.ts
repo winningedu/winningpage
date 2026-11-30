@@ -5,7 +5,54 @@
 
 import { createHash } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { MAX_PASSWORD_LENGTH } from "../../../shared/auth/login.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { getEnv } from "../supabaseAdmin.js";
+
+export interface LoginFailure {
+  ok: false;
+  status: number;
+  code: string;
+  message: string;
+  extra?: Record<string, unknown>;
+  retryAfterSeconds?: number;
+}
+
+export interface LoginSuccess {
+  ok: true;
+  session: { access_token: string; refresh_token: string; expires_at: number };
+  mustChangePassword: boolean;
+  isTeacher: boolean;
+}
+
+export type LoginResult = LoginSuccess | LoginFailure;
+
+export interface LoginInput {
+  identifier: string;
+  password: string;
+  /** 요청자 IP(getClientIp). 실패는 (계정, IP) 쌍마다 센다. */
+  ip: string | null;
+  signIn: (
+    email: string,
+    password: string,
+  ) => Promise<{
+    data: {
+      user: { id: string } | null;
+      session: {
+        access_token: string;
+        refresh_token: string;
+        expires_at?: number;
+      } | null;
+    };
+    error: {
+      status?: number | undefined;
+      code?: string | undefined;
+      message?: string | undefined;
+    } | null;
+  }>;
+}
+
+export { MAX_PASSWORD_LENGTH };
 
 export const SYNTHETIC_DOMAIN = "teacher.schoolmentor.kr";
 export const MAX_FAILS = 5;
@@ -42,49 +89,6 @@ function isServerSideError(error: { status?: number | undefined }): boolean {
   return !status || status === 429 || status >= 500;
 }
 
-export type LoginFailure = {
-  ok: false;
-  status: number;
-  code: string;
-  message: string;
-  extra?: Record<string, unknown>;
-  retryAfterSeconds?: number;
-};
-
-export type LoginSuccess = {
-  ok: true;
-  session: { access_token: string; refresh_token: string; expires_at: number };
-  mustChangePassword: boolean;
-  isTeacher: boolean;
-};
-
-export type LoginResult = LoginSuccess | LoginFailure;
-
-export interface LoginInput {
-  identifier: string;
-  password: string;
-  /** 요청자 IP(getClientIp). 실패는 (계정, IP) 쌍마다 센다. */
-  ip: string | null;
-  signIn: (
-    email: string,
-    password: string,
-  ) => Promise<{
-    data: {
-      user: { id: string } | null;
-      session: {
-        access_token: string;
-        refresh_token: string;
-        expires_at?: number;
-      } | null;
-    };
-    error: {
-      status?: number | undefined;
-      code?: string | undefined;
-      message?: string | undefined;
-    } | null;
-  }>;
-}
-
 /** GoTrue 비밀번호 로그인용 서버 클라이언트. 요청자 IP 를 Sb-Forwarded-For 로 넘겨 인증 서버의 IP 제한이 사용자별로 걸리게 한다. */
 export function createLoginAuthClient(ip: string | null | undefined) {
   return createClient(
@@ -94,24 +98,6 @@ export function createLoginAuthClient(ip: string | null | undefined) {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { headers: ip ? { "Sb-Forwarded-For": ip } : {} },
     },
-  );
-}
-
-export const MAX_IDENTIFIER_LENGTH = 100;
-export const MAX_PASSWORD_LENGTH = 256;
-
-export function isValidLoginBody(
-  body: unknown,
-): body is { identifier: string; password: string } {
-  if (!body || typeof body !== "object") return false;
-  const { identifier, password } = body as Record<string, unknown>;
-  return (
-    typeof identifier === "string" &&
-    typeof password === "string" &&
-    identifier.trim().length > 0 &&
-    identifier.length <= MAX_IDENTIFIER_LENGTH &&
-    password.length > 0 &&
-    password.length <= MAX_PASSWORD_LENGTH
   );
 }
 
@@ -237,12 +223,17 @@ export async function attemptLogin(
   }
 
   if (!error && signed.session && signed.user) {
-    await end("success");
-    const { data: teacher } = await admin
-      .from("teachers")
-      .select("must_change_password")
-      .eq("profile_id", signed.user.id)
-      .maybeSingle();
+    // 잠금 해제와 교사 행 읽기는 서로 기다리지 않아 함께 시작한다. 해제는 성공 경로마다 부른다.
+    const ended = startEarly(end("success"));
+    const teacherRead = startEarly(
+      admin
+        .from("teachers")
+        .select("must_change_password")
+        .eq("profile_id", signed.user.id)
+        .maybeSingle(),
+    );
+    await ended;
+    const { data: teacher } = await teacherRead;
     return {
       ok: true,
       session: {

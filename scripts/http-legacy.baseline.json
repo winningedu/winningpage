@@ -14,24 +14,6 @@
   "api/_lib/qaAccount.ts": {
     "legacyError": 1
   },
-  "api/_routes/auth/login.ts": {
-    "legacyError": 3,
-    "legacyHandler": 1
-  },
-  "api/_routes/auth/teacher-reset-password.ts": {
-    "legacyError": 9,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/change-phone.ts": {
-    "legacyError": 7,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/check-service-access.ts": {
-    "legacyError": 4,
-    "legacyHandler": 1
-  },
   "api/_routes/complete-refund.ts": {
     "legacyHandler": 1
   },
@@ -47,11 +29,6 @@
   "api/_routes/create-service-ticket.ts": {
     "legacyError": 7,
     "okSuccess": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/delete-account.ts": {
-    "legacyError": 8,
-    "okSuccess": 1,
     "legacyHandler": 1
   },
   "api/_routes/diagnosis/access.ts": {
@@ -94,11 +71,6 @@
   "api/_routes/enrollment/self-assign.ts": {
     "legacyError": 5,
     "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/find-account-by-phone.ts": {
-    "legacyError": 4,
-    "okSuccess": 2,
     "legacyHandler": 1
   },
   "api/_routes/growth/collect.ts": {
@@ -169,11 +141,6 @@
     "okSuccess": 1,
     "legacyHandler": 1
   },
-  "api/_routes/lookup-child.ts": {
-    "legacyError": 9,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
   "api/_routes/mentor-apply-upload-url.ts": {
     "legacyError": 3,
     "okSuccess": 1,
@@ -184,61 +151,14 @@
     "okSuccess": 1,
     "legacyHandler": 1
   },
-  "api/_routes/nice-identity-callback.ts": {
-    "legacyError": 3,
-    "outsideHandler": 1
-  },
-  "api/_routes/nice-identity-result.ts": {
-    "legacyError": 3,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/nice-identity-start.ts": {
-    "legacyError": 3,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
   "api/_routes/request-enrollment.ts": {
     "legacyError": 22,
-    "legacyHandler": 1
-  },
-  "api/_routes/reset-password-by-phone.ts": {
-    "legacyError": 12,
-    "okSuccess": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/send-phone-code.ts": {
-    "legacyError": 7,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/session-check.ts": {
-    "legacyError": 3,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/signup-welcome.ts": {
-    "legacyError": 5,
-    "outsideHandler": 1,
-    "okSuccess": 3
-  },
-  "api/_routes/signup/school-student.ts": {
-    "legacyError": 11,
-    "legacyHandler": 1
-  },
-  "api/_routes/signup/tenant-lookup.ts": {
-    "legacyError": 6,
     "legacyHandler": 1
   },
   "api/_routes/toss-webhook.ts": {
     "legacyError": 6,
     "outsideHandler": 1,
     "okSuccess": 2
-  },
-  "api/_routes/verify-phone-code.ts": {
-    "legacyError": 9,
-    "okSuccess": 1,
-    "legacyHandler": 1
   },
   "api/cron/admin-uploads-tmp-cleanup.ts": {
     "legacyHandler": 1
@@ -343,9 +263,6 @@
   "src/components/mentorApply/MentorFaq.tsx": {
     "browserDb": 2
   },
-  "src/components/mypage/ChangePhoneModal.tsx": {
-    "legacyFetch": 1
-  },
   "src/components/mypage/MyServicesTab.tsx": {
     "browserDb": 2
   },
@@ -363,9 +280,6 @@
   },
   "src/components/mypage/UnlinkParentModal.tsx": {
     "browserDb": 1
-  },
-  "src/components/mypage/WithdrawModal.tsx": {
-    "legacyFetch": 1
   },
   "src/components/mypage/bundleComposition.ts": {
     "browserDb": 1
@@ -461,8 +375,7 @@
     "legacyFetch": 1
   },
   "src/lib/parentLink.ts": {
-    "browserDb": 2,
-    "legacyFetch": 1
+    "browserDb": 2
   },
   "src/lib/performance/apiClient.ts": {
     "legacyFetch": 1
@@ -470,19 +383,10 @@
   "src/lib/performance/guideUpload.ts": {
     "browserDb": 1
   },
-  "src/lib/phoneVerification.ts": {
-    "legacyFetch": 1
-  },
   "src/lib/products.ts": {
     "browserDb": 2
   },
   "src/lib/programEntry.ts": {
-    "browserDb": 1
-  },
-  "src/lib/queryClient.ts": {
-    "legacyFetch": 1
-  },
-  "src/lib/signupEmailAuth.ts": {
     "browserDb": 1
   },
   "src/pages/AdmissionBoard.tsx": {
@@ -503,25 +407,10 @@
   "src/pages/Faq.tsx": {
     "browserDb": 1
   },
-  "src/pages/FindAccount.tsx": {
-    "legacyFetch": 1
-  },
-  "src/pages/FindPassword.tsx": {
-    "legacyFetch": 1
-  },
   "src/pages/Home.tsx": {
     "browserDb": 7
   },
-  "src/pages/Login.tsx": {
-    "legacyFetch": 1
-  },
   "src/pages/PremiumApply.tsx": {
-    "legacyFetch": 1
-  },
-  "src/pages/ResetPassword.tsx": {
-    "browserDb": 1
-  },
-  "src/pages/TeacherResetPassword.tsx": {
     "legacyFetch": 1
   },
   "src/pages/admission/admissionCaseData.ts": {
@@ -572,25 +461,6 @@
   },
   "src/pages/services/Callmentor.tsx": {
     "browserDb": 1
-  },
-  "src/pages/signup/StudentForm.tsx": {
-    "browserDb": 2
-  },
-  "src/pages/signup/Under14Form.tsx": {
-    "browserDb": 2
-  },
-  "src/pages/signup/identityVerification.ts": {
-    "legacyFetch": 2
-  },
-  "src/pages/signup/parent/ParentForm.tsx": {
-    "browserDb": 1,
-    "legacyFetch": 1
-  },
-  "src/pages/signup/school/EmailVerifyField.tsx": {
-    "browserDb": 1
-  },
-  "src/pages/signup/school/api.ts": {
-    "legacyFetch": 1
   },
   "src/pages/special/specialHighschoolData.ts": {
     "browserDb": 1
