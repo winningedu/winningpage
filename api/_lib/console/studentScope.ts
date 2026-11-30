@@ -3,9 +3,7 @@
 // 한 명 열기(W9 코칭, 메모, 서비스 상세): 현재 학년도 재학생만 열린다. 졸업생과 지난 담임의 옛 학급은 범위 밖이라 404 다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { VercelResponse } from "@vercel/node";
 import type { Tables } from "../../../src/types/database.types.js";
-import { sendError } from "../httpResponse.js";
 import type { ConsoleActor } from "./actor.js";
 import {
   compareClassName,
@@ -15,12 +13,7 @@ import {
   readAll,
 } from "./directory.js";
 import { gradeFilterMatches } from "./enrollmentInput.js";
-import {
-  assertInScope,
-  outOfScope,
-  requireInScope,
-  scopeQuery,
-} from "./scope.js";
+import { assertInScope, outOfScope, scopeQuery } from "./scope.js";
 
 export interface ScopedStudent {
   studentId: string;
@@ -123,34 +116,4 @@ export async function requireScopedEnrollment(
     classId: enrollment.class_id,
   });
   return enrollment;
-}
-
-/** 범위 안이면 학적을, 아니면 404 를 보내고 null 을 돌려준다. 호출부는 null 일 때 바로 return 한다. */
-export async function loadScopedEnrollment(
-  admin: SupabaseClient,
-  res: VercelResponse,
-  actor: ConsoleActor,
-  studentId: string,
-): Promise<ScopedEnrollment | null> {
-  const { schoolYear } = await loadTenant(admin, actor.tenantId);
-  const [enrollment] = await readAll<ScopedEnrollment>(
-    admin,
-    "student_enrollments",
-    "student_id, grade, class_id, number",
-    (q) =>
-      q
-        .eq("tenant_id", actor.tenantId)
-        .eq("student_id", studentId)
-        .eq("school_year", schoolYear)
-        .eq("status", "active"),
-  );
-  if (!enrollment) {
-    sendError(res, "coded", 404, "대상을 찾을 수 없습니다.", "NOT_FOUND");
-    return null;
-  }
-  const inScope = requireInScope(res, "coded", actor, {
-    tenantId: actor.tenantId,
-    classId: enrollment.class_id,
-  });
-  return inScope ? enrollment : null;
 }

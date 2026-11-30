@@ -5,7 +5,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -20,35 +19,20 @@ vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
 }));
 
 import { app } from "../app.js";
-import { routes } from "../manifest.js";
-import { routes as routes60 } from "../manifest-60.js";
 
-// 아직 매니페스트에 있는 콘솔 라우트와 Hono 콘솔 앱으로 옮긴 경로를 함께 본다(경로 키는 "console/..." 로 맞춘다).
-const LEGACY_ROUTES = new Map(
-  Object.entries({ ...routes, ...routes60 }).filter(([path]) =>
-    path.startsWith("console/"),
-  ),
-);
-const HONO_PATHS = new Set(
-  app.routes
-    .map((route) => route.path)
-    .filter((path) => path.startsWith("/api/console/"))
-    .map((path) => path.slice("/api/".length)),
-);
+// Hono 콘솔 앱의 경로 전부(경로 키는 "console/..." 로 맞춘다).
 const CONSOLE_PATHS = [
-  ...new Set([...LEGACY_ROUTES.keys(), ...HONO_PATHS]),
+  ...new Set(
+    app.routes
+      .map((route) => route.path)
+      .filter((path) => path.startsWith("/api/console/"))
+      .map((path) => path.slice("/api/".length)),
+  ),
 ].sort((a, b) => a.localeCompare(b));
 const WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
 
-async function callWrite(path: string, method: string, body: unknown) {
-  if (HONO_PATHS.has(path)) {
-    return callRoute({ app, path: `/api/${path}` }, { method, body });
-  }
-  const load = LEGACY_ROUTES.get(path);
-  if (!load) throw new Error(`no console route ${path}`);
-  const handler = (await load()).default as Parameters<typeof callHandler>[0];
-  return callHandler(handler, body, method);
-}
+const callWrite = (path: string, method: string, body: unknown) =>
+  callRoute({ app, path: `/api/${path}` }, { method, body });
 
 beforeEach(() => {
   vi.stubEnv("SITE", "schoolmentor");

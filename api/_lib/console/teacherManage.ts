@@ -2,10 +2,8 @@
 // DB 가 기준이고 Auth 는 커밋 뒤에 따라간다. Auth 호출이 실패해도 DB 는 되돌리지 않으며, 같은 요청을 다시 보내 마무리한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { VercelResponse } from "@vercel/node";
 import { TEACHER_ERROR } from "../../../shared/console/contract.js";
 import { ProblemError } from "../hono/problem.js";
-import { sendError } from "../httpResponse.js";
 import type { AlimtalkSendOutcome } from "../messaging/alimtalkSend.js";
 import { type ConsoleAuditCtx, writeConsoleAuditLog } from "./audit.js";
 import {
@@ -118,14 +116,6 @@ export function teacherProblem(error: unknown): ProblemError | undefined {
     return new ProblemError(502, AUTH_SYNC_FAILED_MESSAGE, "AUTH_SYNC_FAILED");
   }
   return teacherDbProblem(error);
-}
-
-/** 교사 관리 라우트의 예상된 실패(DB 규칙 위반, Auth 동기화 실패)를 응답으로 바꾼다. 그 밖의 에러는 false. */
-export function sendTeacherError(res: VercelResponse, error: unknown): boolean {
-  const problem = teacherProblem(error);
-  if (!problem) return false;
-  sendError(res, "coded", problem.status, problem.message, problem.code);
-  return true;
 }
 
 // 교사 계정 알림톡 발송을 연결했는지(개발팀 결정 16). 연결하기 전에는 발송 기록이 없으므로 비밀번호를
