@@ -127,7 +127,7 @@ export interface BuildGoalDirectionReportArgs {
   gradePercentile?: Record<number, { min: number; max: number }>;
 }
 
-export interface BuildGoalDirectionReportResult {
+export interface BuiltDirectionReport {
   payload: LearningDirectionReportPayload;
   snapshot: unknown;
 }
@@ -727,7 +727,7 @@ export function resolveJungsiSubjectAverage(
 /** report.ts/grades.ts/intake.ts 공용 진입점 — 입력 shape 판단 + 원본 포팅 로직 조립을 한 번에 한다. */
 export function buildGoalDirectionReport(
   args: BuildGoalDirectionReportArgs,
-): BuildGoalDirectionReportResult {
+): BuiltDirectionReport {
   if (args.kind === "naesin") {
     const resolved = resolveNaesinSubjectAverage(
       args.naesinScores,

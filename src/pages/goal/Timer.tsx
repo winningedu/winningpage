@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { z } from "zod";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import AddSubjectButton from "@/components/goal/study/AddSubjectButton";
 import AddSubjectModal from "@/components/goal/study/AddSubjectModal";
@@ -25,6 +26,7 @@ import {
 } from "@/lib/goalApi";
 import { goalStudentQueryOptions } from "@/lib/queryClient";
 import { ymdIn } from "@/lib/time/day";
+import type { timerSummary } from "../../../shared/goal/timer.js";
 
 // 열공 타이머(#25) 기본 4과목 스톱워치 2×2(420×241) + 전체 합계 바(860×100) + 오늘 세션
 // 기록 패널(420×382). part-09 §45~144. QA B9(2026-08-27)로 "+ 과목 추가"가 생겨 카드
@@ -37,15 +39,7 @@ import { ymdIn } from "@/lib/time/day";
 // setInterval이 하는 일은 화면 갱신 트리거(tick)뿐이고, 실제 누적은 항상 서버 재조회로
 // 확정된다(폴링·visibilitychange·start/stop 직후 reload).
 // GET /api/goal/timer 응답(camelCase) — api/_routes/goal/timer.js 헤더 주석 참고.
-interface GoalTimerSummaryBody {
-  date: string;
-  serverNow: string;
-  running: { subject: string; startedAt: string } | null;
-  subjects: Array<{ subject: string; seconds: number }>;
-  totalSeconds: number;
-  targets: Array<{ subject: string; targetHours: number }>;
-  visibleSubjects: string[];
-}
+type GoalTimerSummaryBody = z.output<typeof timerSummary>;
 
 interface TimerSummary {
   date: string;

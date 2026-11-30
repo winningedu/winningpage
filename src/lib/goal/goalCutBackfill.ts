@@ -5,7 +5,10 @@
 // 않는다** — 복제하면 두 경로의 산출이 갈라지는 드리프트가 생긴다.
 // 소스 조회는 DB 접근이라 서버 모듈로 옮겼다. 이 파일은 DB 를 만지지 않는다.
 
-import type { GoalBackfillYearMode } from "../../../shared/goal/admin-cuts.js";
+import type {
+  CutRow,
+  GoalBackfillYearMode,
+} from "../../../shared/goal/admin-cuts.js";
 import { normalizeUniversityName } from "./universityNameNormalize.js";
 
 // admission_results 소스 행 — 서버 cutBackfill.ts 의 소스 조회 select 절
@@ -22,16 +25,15 @@ type GoalCutType = "normal" | "special";
 
 // goal_university_cuts upsert payload — 아래 computeGoalCutBackfill 헤더 주석의
 // "정확히 8개 키" 규약과 동일.
-export interface GoalCutBackfillPayload {
+export type GoalCutBackfillPayload = Pick<
+  CutRow,
+  "university_key" | "university_name" | "department_key" | "department_name"
+> & {
   cut_type: GoalCutType;
-  university_key: string;
-  university_name: string;
-  department_key: string;
-  department_name: string;
   avg_cut: number;
   source: "admission_results";
   source_year: number;
-}
+};
 
 export interface GoalCutBackfillStats {
   universityCount: number;
@@ -96,16 +98,9 @@ export interface GoalJungsiBackfillSourceRow {
 // goal_university_cuts upsert payload — cut_type이 항상 'jungsi'인 것만 다르고
 // 나머지 7개 키는 GoalCutBackfillPayload와 동일한 규약(§ computeGoalCutBackfill
 // 머리말 "정확히 8개 키" 주석과 동일한 이유).
-interface GoalJungsiCutBackfillPayload {
+type GoalJungsiCutBackfillPayload = Omit<GoalCutBackfillPayload, "cut_type"> & {
   cut_type: "jungsi";
-  university_key: string;
-  university_name: string;
-  department_key: string;
-  department_name: string;
-  avg_cut: number;
-  source: "admission_results";
-  source_year: number;
-}
+};
 
 interface GoalJungsiCutBackfillStats {
   universityCount: number;

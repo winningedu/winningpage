@@ -2,16 +2,16 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mapBounded } from "../../../src/lib/concurrency/mapBounded.js";
+import type { Tables } from "../../../src/types/database.types.js";
 
-export interface GoalCutOptionRow {
-  university_key: string;
-  university_name: string;
-  department_key: string;
-  department_name: string;
+export type GoalCutOptionRow = Pick<
+  Tables<"goal_university_options">,
+  "university_key" | "university_name" | "department_key" | "department_name"
+> & {
   has_normal: boolean;
   has_special: boolean;
   has_jungsi: boolean;
-}
+};
 
 export const GOAL_CUTS_TABLE = "goal_university_cuts";
 // (대학, 학과) 단위로 접힌 뷰. has_normal, has_special, has_jungsi 플래그를 준다.

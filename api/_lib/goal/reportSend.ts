@@ -53,7 +53,7 @@ export interface ReportSendOutcome {
   reason?: string;
 }
 
-export interface ReportSendResult {
+export interface ReportSendSummary {
   studentProfileId: string;
   /** true면 승인된 학부모 연결이 없어 outcomes 가 비어 있다(에러 아님). */
   noParent: boolean;
@@ -137,7 +137,7 @@ async function sendToRecipients(
   templateKey: "dailyReport" | "weeklyReport" | "monthlyReport",
   meta: Record<string, unknown>,
   options: ReportSendOptions,
-): Promise<ReportSendResult> {
+): Promise<ReportSendSummary> {
   if (recipients.length === 0) {
     return { studentProfileId, noParent: true, outcomes: [] };
   }
@@ -313,7 +313,7 @@ export async function sendDailyReport(
   supabaseAdmin: SupabaseClient,
   input: DailyReportInput,
   options: ReportSendOptions = {},
-): Promise<ReportSendResult> {
+): Promise<ReportSendSummary> {
   const { studentProfileId, date, record, plan, recipients } = input;
   return sendToRecipients(
     supabaseAdmin,
@@ -421,7 +421,7 @@ export async function sendWeeklyReport(
   supabaseAdmin: SupabaseClient,
   input: WeeklyReportInput,
   options: ReportSendOptions = {},
-): Promise<ReportSendResult> {
+): Promise<ReportSendSummary> {
   const { studentProfileId, weekStart, recipients } = input;
   const weekEnd = addDaysYmd(weekStart, 6);
 
@@ -536,7 +536,7 @@ export async function sendMonthlyReport(
   supabaseAdmin: SupabaseClient,
   input: MonthlyReportInput,
   options: ReportSendOptions = {},
-): Promise<ReportSendResult> {
+): Promise<ReportSendSummary> {
   const { studentProfileId, monthKey, recipients } = input;
   const [yearPart, monthPart] = monthKey.split("-");
   const year = Number(yearPart);

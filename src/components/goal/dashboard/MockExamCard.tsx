@@ -9,6 +9,7 @@ import AddMockExamGradeModal from "@/components/goal/modals/AddMockExamGradeModa
 import { addGoalGrade, fetchGoalGrades } from "@/lib/goalApi";
 import { recentHistory } from "@/lib/goalGrades";
 import { goalNotAllowedMessage } from "@/lib/tenantBlock";
+import type { GoalGradeRecord } from "../../../../shared/goal/grades.js";
 
 // "모의고사" 카드(530×364 = 33.125rem×22.75rem, part-07 #20 정본 기준). 저장 후에는
 // 4022:5403 변형으로 전환된다 — 하단이 "학습 조언"에서 "기록한 성적"(최근 3건, 회차/백분위/
@@ -32,9 +33,7 @@ interface MockExamCardData {
 // api/_routes/goal/grades.js 회차 기록 — mockRecords 원소. recentHistory()가 delta 를 파생시켜 붙인다.
 // (index signature 대신 실제 쓰는 필드만 선언 — goalApi.ts 의 GoalGradeRecord 는 index
 // signature 가 없어 구조적 할당 시 인덱스 시그니처 요구가 오히려 막힌다, 판단 지점)
-type MockGradeRecord = {
-  term: string;
-  value: number;
+type MockGradeRecord = Pick<GoalGradeRecord, "term" | "value"> & {
   delta?: number | null;
 };
 

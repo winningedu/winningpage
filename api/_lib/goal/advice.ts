@@ -1,3 +1,5 @@
+import type { z } from "zod";
+import type { advicePayload } from "../../../shared/goal/advice.js";
 // 목표관리 AI 조언(QA 행295·306) — 프롬프트 조립 · 컴플라이언스 후처리 · 규칙 기반
 // 폴백을 담은 순수 함수 모음. DB I/O·Gemini 호출은 전혀 하지 않는다(api/_routes/goal/advice.ts
 // 가 이 모듈의 결과를 캐시·응답에 배선한다) — 그래서 전부 결정적으로 단위 테스트할 수
@@ -84,7 +86,7 @@ export interface AdvicePromptInput {
   majorTheme: MajorTheme;
 }
 
-export interface AdviceModelResult {
+export interface AdviceModelOutput {
   todayAdvice: string;
   tomorrowPlan: string;
   majorTips: { department: string; text: string }[];
@@ -94,13 +96,7 @@ export interface AdviceModelResult {
 // 최종 payload 조립 — api/_routes/goal/advice.ts가 캐시에 저장하고 클라이언트에 돌려주는 shape.
 // ---------------------------------------------------------------------------
 
-export type AdvicePayload = {
-  source: "intake" | "daily";
-  origin: "ai" | "rule";
-  probabilitySummary: string;
-  sections: { label: string; body: string }[];
-  majorTips: { department: string; text: string }[];
-};
+export type AdvicePayload = z.output<typeof advicePayload>;
 
 export const ADVICE_THEMES = [
   "학습전략",
@@ -533,7 +529,7 @@ function buildRuleMajorTips(
 }
 
 /** Gemini 실패/키 미설정 시 사용하는 규칙 기반 폴백. origin:'rule'로 표시된다. */
-export function buildRuleFallback(input: AdvicePromptInput): AdviceModelResult {
+export function buildRuleFallback(input: AdvicePromptInput): AdviceModelOutput {
   const todayAdvice =
     input.source === "daily" && input.today
       ? buildRuleTodayAdviceDaily(input.student, input.today)
@@ -573,7 +569,7 @@ export function buildProbabilitySummary(student: AdviceStudentContext): string {
  */
 export function buildAdvicePayload(
   input: AdvicePromptInput,
-  result: AdviceModelResult,
+  result: AdviceModelOutput,
   origin: "ai" | "rule",
 ): AdvicePayload {
   const labels = SECTION_LABELS[input.source];

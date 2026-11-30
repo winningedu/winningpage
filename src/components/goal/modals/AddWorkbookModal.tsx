@@ -8,7 +8,7 @@ import {
   WORKBOOK_SUBJECT_IDS,
 } from "@/components/goal/subjectTokens";
 
-interface AddWorkbookModalSubmitPayload {
+interface AddWorkbookModalSubmission {
   subject: string;
   title: string;
   currentPage: number;
@@ -19,7 +19,7 @@ interface AddWorkbookModalProps {
   open: boolean;
   onClose: () => void;
   initialSubject?: string | null;
-  onSubmit: (payload: AddWorkbookModalSubmitPayload) => Promise<boolean>;
+  onSubmit: (payload: AddWorkbookModalSubmission) => Promise<boolean>;
 }
 
 // 문제집 등록 모달 — docs/figma-goal/part-11.md #31 (530×468 = 33.125rem × 29.25rem).

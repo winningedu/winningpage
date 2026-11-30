@@ -14,21 +14,24 @@ import {
   type GoalJungsiBackfillSourceRow,
   goalCutConflictKey,
 } from "../../../src/lib/goal/goalCutBackfill.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { GOAL_CUTS_READ_CHUNK, GOAL_CUTS_TABLE, readChunks } from "./cuts.js";
 
 export type PreserveMode = "preserve" | "overwrite";
 
-export interface GoalCutExistingRow {
-  id: number;
-  cut_type: string;
-  university_key: string;
-  university_name: string;
-  department_key: string;
-  department_name: string;
-  source: string;
-  is_active: boolean;
-  note?: string | null;
-}
+export type GoalCutExistingRow = Pick<
+  Tables<"goal_university_cuts">,
+  | "id"
+  | "cut_type"
+  | "university_key"
+  | "university_name"
+  | "department_key"
+  | "department_name"
+  | "is_active"
+> &
+  Partial<Pick<Tables<"goal_university_cuts">, "note">> & {
+    source: string;
+  };
 
 export interface BackfillPlan {
   stats: GoalCutBackfillStats;

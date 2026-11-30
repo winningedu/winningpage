@@ -19,6 +19,10 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Context } from "hono";
+import type { z } from "zod";
+import type { planTaskSchema } from "../../../shared/goal/plan-tasks.js";
+import type { goalTargets } from "../../../shared/goal/student.js";
+import type { workbookSchema } from "../../../shared/goal/workbooks.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import { addDaysYmd, dayStartUtc, ymdIn } from "../../../src/lib/time/day.js";
 import {
@@ -68,7 +72,7 @@ type Row = any;
 // 인증 · 이용권 게이트
 // ---------------------------------------------------------------------------
 
-export interface GoalSessionResult {
+export interface GoalSessionContext {
   supabaseAdmin: SupabaseClient;
   profileId: string;
   allowed: boolean;
@@ -108,51 +112,17 @@ export type ProbabilityLogReason = "intake" | "daily_record" | "score_update";
 
 export type PlanTaskStatus = "pending" | "done" | "fail";
 
-export interface PlanTaskPayload {
-  id: unknown;
+/** 응답 계약의 할 일 모양. planDate 는 행에 날짜가 없으면 null 이라 서버 쪽 타입만 넓다. */
+export type PlanTaskPayload = Omit<
+  z.output<typeof planTaskSchema>,
+  "planDate"
+> & {
   planDate: string | null;
-  title: unknown;
-  subject: string;
-  durationMinutes: number;
-  status: PlanTaskStatus;
-  done: boolean;
-  sortOrder: number;
-  // 문제집 연결(QA 행286-B), 셋 다 선택 — 연결이 없으면 workbookId는 null,
-  // pageFrom/pageTo도 null, workbookTitle도 null.
-  workbookId: unknown;
-  pageFrom: number | null;
-  pageTo: number | null;
-  // fetchPlanTasks의 임베드 조인(workbook:goal_workbooks(title))에서만 채워진다 —
-  // insertPlanTask/updatePlanTask 직후의 단건 반환 행에는 없을 수 있어 그때는 null.
-  workbookTitle: string | null;
-}
+};
 
-export interface TargetsPayload {
-  ideal: {
-    university: string;
-    department: string;
-    naesinCut: number | null;
-    jungsiCut: number | null;
-  };
-  min: {
-    university: string;
-    department: string;
-    naesinCut: number | null;
-    jungsiCut: number | null;
-  };
-}
+export type TargetsPayload = z.output<typeof goalTargets>;
 
-export interface WorkbookPayload {
-  id: unknown;
-  subject: unknown;
-  title: unknown;
-  totalPages: number | null;
-  currentPage: number | null;
-  status: unknown;
-  // "책장에 꽂기" 수동 전이(Figma 4026:6046) — null이면 status='done'이어도 아직
-  // BookStack으로 안 옮겨진 상태(공부 중인 책 목록에 "완독! 책장에 꽂기" 버튼과 함께 남는다).
-  shelvedAt: string | null;
-}
+export type WorkbookPayload = z.output<typeof workbookSchema>;
 
 export type SchedulePayload = {
   id: unknown;
@@ -247,7 +217,7 @@ export function ymd(value: unknown): string | null {
  */
 export async function openGoalSession(
   c: Context<UserEnv>,
-): Promise<GoalSessionResult> {
+): Promise<GoalSessionContext> {
   const supabaseAdmin = c.var.supabaseAdmin;
   const profileId = c.var.user.id;
   // hasPaidServiceAccess는 { allowed, reason } 을 돌려준다(api/_lib/serviceAccess.js
@@ -270,7 +240,7 @@ export async function openGoalSession(
 }
 
 /** 판정 결과에서 DB 클라이언트와 본인 id 만 꺼낸다. */
-export function narrowGoalSession(session: GoalSessionResult): {
+export function narrowGoalSession(session: GoalSessionContext): {
   supabaseAdmin: SupabaseClient;
   profileId: string;
 } {

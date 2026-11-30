@@ -41,7 +41,7 @@ import { callText } from "../../_lib/ai/gemini.js";
 import { type AiTrace, createAiTrace } from "../../_lib/ai/telemetry/trace.js";
 import {
   ADVICE_RESPONSE_SCHEMA,
-  type AdviceModelResult,
+  type AdviceModelOutput,
   type AdvicePromptInput,
   buildAdvicePayload,
   buildAdvicePrompt,
@@ -343,7 +343,7 @@ async function buildPromptInput(
 export async function generateAdviceModelResult(
   prompt: string,
   telemetry: AiTrace,
-): Promise<AdviceModelResult> {
+): Promise<AdviceModelOutput> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), ADVICE_TIMEOUT_MS);
 
@@ -429,7 +429,7 @@ async function generateAndCacheAdvice(
     profileId,
   });
   let origin: "ai" | "rule" = "ai";
-  let modelResult: AdviceModelResult;
+  let modelResult: AdviceModelOutput;
   try {
     const prompt = buildAdvicePrompt(input);
     modelResult = await generateAdviceModelResult(prompt, trace);

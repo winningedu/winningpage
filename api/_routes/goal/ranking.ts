@@ -43,12 +43,12 @@ import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
 // api/_lib/goal/repo.ts가 아직 .js(JSDoc 전용)라 세부 행 타입을 내보내지 않는다, 이 파일
 // 로컬에서만 쓰는 최소 shape. Stage3(api/_lib/goal/repo.ts 자체 전환)에서 정본을 옮긴다.
-interface RankedRow {
+interface RankedStudent {
   profileId: string;
   name: string;
   hours: number;
 }
-type RankedRowWithRank = RankedRow & { rank: number };
+type RankedRowWithRank = RankedStudent & { rank: number };
 
 const TABLE_RANKING_STUDENTS = "goal_students";
 const TABLE_RANKING_RECORDS = "goal_daily_records";
@@ -73,7 +73,7 @@ export function maskName(name: string | null | undefined) {
  * study_hours desc 정렬된 배열에 competition ranking(동률 동순위, 다음 순위는
  * 인원수만큼 건너뜀 — 1,2,2,4)을 매긴다.
  */
-export function assignRanks(sortedRows: RankedRow[]): RankedRowWithRank[] {
+export function assignRanks(sortedRows: RankedStudent[]): RankedRowWithRank[] {
   let rank = 0;
   let prevHours: number | null = null;
   return sortedRows.map((row, index) => {

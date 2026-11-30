@@ -12,7 +12,7 @@ import SegmentedChipGroup from "@/components/goal/SegmentedChipGroup";
 import { resolveSubjectId } from "@/components/goal/subjectTokens";
 import { fetchGoalWorkbooks } from "@/lib/goalApi";
 
-interface AddTaskModalSubmitPayload {
+interface AddTaskModalSubmission {
   subject: string | null;
   taskText: string;
   duration: string;
@@ -40,7 +40,7 @@ interface AddTaskModalProps {
   open: boolean;
   onClose: () => void;
   day?: string;
-  onSubmit?: (payload: AddTaskModalSubmitPayload) => void | Promise<void>;
+  onSubmit?: (payload: AddTaskModalSubmission) => void | Promise<void>;
 }
 
 // 과제 추가 모달 — docs/figma-goal/part-06.md #16 (530×468 = 33.125rem × 29.25rem, 높이는 주석용).
@@ -196,7 +196,7 @@ export default function AddTaskModal({
     onClose();
   }
 
-  function buildPayload(): AddTaskModalSubmitPayload {
+  function buildPayload(): AddTaskModalSubmission {
     return {
       subject,
       taskText,
