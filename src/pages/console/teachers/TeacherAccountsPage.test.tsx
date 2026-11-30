@@ -21,6 +21,7 @@ import ConsoleLayout from "../ConsoleLayout";
 import {
   type ApiHandler,
   adminMe,
+  problem,
   proxyMe,
   renderRoutes,
   stubApi,
@@ -58,6 +59,7 @@ const ITEMS = [
     name: "최민정",
     role: "school_admin",
     phoneLast4: "5678",
+    lastLoginAt: null,
     createdAt: new Date(2026, 1, 20, 12).toISOString(),
     loginId: "SM26HB83R4TXW9",
     status: "active",
@@ -81,6 +83,7 @@ const ITEMS = [
     name: "최유나",
     role: "homeroom",
     phoneLast4: "2468",
+    lastLoginAt: null,
     createdAt: new Date(2026, 9, 30, 12).toISOString(),
     loginId: "SM26HB83Y6GH2E",
     status: "inactive",
@@ -192,7 +195,7 @@ describe("W16 상태 전환", () => {
 
   it("활성 계정은 비활성화하고 비활성 계정은 활성화하는 요청을 보낸다", async () => {
     const calls = stubPage({
-      "POST /api/console/teachers/status": { body: { ok: true } },
+      "POST /api/console/teachers/status": { body: {} },
     });
 
     renderRoutes(routes, "/teacher/teachers/accounts");
@@ -219,15 +222,11 @@ describe("W16 상태 전환", () => {
 
   it("본인 계정을 비활성화하려 하면 막았다는 안내를 표 위에 보인다", async () => {
     stubPage({
-      "POST /api/console/teachers/status": {
-        status: 409,
-        body: {
-          error: {
-            code: "SELF_CHANGE",
-            message: "본인 계정의 상태는 바꿀 수 없습니다.",
-          },
-        },
-      },
+      "POST /api/console/teachers/status": problem(
+        409,
+        "SELF_CHANGE",
+        "본인 계정의 상태는 바꿀 수 없습니다.",
+      ),
     });
 
     renderRoutes(routes, "/teacher/teachers/accounts");
@@ -282,7 +281,7 @@ describe("W16 담당 변경, 신규 발급, 재발급", () => {
   it("비밀번호를 아직 정하지 않은 계정만 재발급 버튼이 있고 누르면 안내 파일을 한 번 내려받는다", async () => {
     const calls = stubPage({
       "POST /api/console/teachers/reissue": {
-        body: { ok: true, tempPassword: "Ab3!xYz9Qk" },
+        body: { tempPassword: "Ab3!xYz9Qk" },
       },
     });
 
@@ -374,7 +373,7 @@ describe("W16 휴대폰", () => {
   it("더보기의 비활성화는 상태 요청을 보내고 삭제는 확인 창을 연다", async () => {
     useMobileScreen();
     const calls = stubPage({
-      "POST /api/console/teachers/status": { body: { ok: true } },
+      "POST /api/console/teachers/status": { body: {} },
     });
 
     renderRoutes(routes, "/teacher/teachers/accounts");
@@ -398,6 +397,7 @@ const OWN = {
   name: "본인관리자",
   role: "school_admin",
   phoneLast4: "1111",
+  lastLoginAt: null,
   createdAt: new Date(2026, 1, 20, 12).toISOString(),
   loginId: "SM26HB83R4TXW9",
   status: "active",
@@ -426,7 +426,7 @@ describe("W16 수정과 삭제", () => {
 
   it("수정은 이름 창을 열고 저장하면 이름을 바꾸는 요청을 보낸 뒤 닫는다", async () => {
     const calls = stubPage({
-      "PATCH /api/console/teachers/name": { body: { ok: true } },
+      "PATCH /api/console/teachers/name": { body: {} },
     });
 
     renderRoutes(routes, "/teacher/teachers/accounts");
@@ -448,7 +448,9 @@ describe("W16 수정과 삭제", () => {
 
   it("삭제는 반별 재학생 수를 더해 확인 창을 열고 삭제하면 요청을 보낸 뒤 닫는다", async () => {
     const calls = stubPage({
-      "POST /api/console/teachers/delete": { body: { ok: true } },
+      "POST /api/console/teachers/delete": {
+        body: { deleted: 1, activeStudents: 0 },
+      },
     });
 
     renderRoutes(routes, "/teacher/teachers/accounts");

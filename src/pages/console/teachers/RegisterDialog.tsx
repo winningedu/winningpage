@@ -2,9 +2,14 @@
 // 같은 이름과 전화번호면 새 아이디 없이 담당 반만 추가하고(same-person, class-added), 이름만 같으면 다른 선생님이다(same-name).
 // 전화번호만 같거나 이미 담임이 있는 학급은 서버가 거절하고 그 문구를 창에 보인다(error).
 
+import { useMutation } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { consoleRequest, errorMessage } from "../api";
+import { ApiError, api } from "@/lib/http/client";
+import {
+  type RegisterRequest,
+  registerResponseSchema,
+} from "../../../../shared/console/teachers/register.js";
 import Notice from "../Notice";
 import TextField from "../TextField";
 import { useGradeLabel, useIsAcademy } from "../useConsoleMe";
@@ -16,21 +21,12 @@ import ClassRowFields, {
 } from "./ClassRowFields";
 import IssuedPanel from "./IssuedPanel";
 import type { IssuedRow } from "./issuedFile";
-import { classText, type TeacherSummary } from "./roster";
+import { classText, failureMessage, type TeacherSummary } from "./roster";
 import TeacherDialog, {
   CancelButton,
   ConfirmButton,
   DialogFooter,
 } from "./TeacherDialog";
-
-const FAILED_MESSAGE = "선생님을 등록하지 못했어요. 잠시 뒤 다시 시도해 주세요";
-const CLASS_INCOMPLETE_MESSAGE = "학년과 반을 함께 입력해 주세요";
-
-interface RegisterResponse {
-  loginId: string;
-  verdict: string;
-  tempPassword?: string;
-}
 
 interface RegisterDialogProps {
   /** 같은 이름 안내를 위한 이미 등록된 선생님들. */
@@ -38,6 +34,9 @@ interface RegisterDialogProps {
   onDone: () => void;
   onClose: () => void;
 }
+
+const FAILED_MESSAGE = "선생님을 등록하지 못했어요. 잠시 뒤 다시 시도해 주세요";
+const CLASS_INCOMPLETE_MESSAGE = "학년과 반을 함께 입력해 주세요";
 
 const withBan = (name: string) => (name.endsWith("반") ? name : `${name}반`);
 
@@ -55,7 +54,6 @@ export default function RegisterDialog({
     { id: 0, value: EMPTY_CLASS },
   ]);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [issued, setIssued] = useState<IssuedRow[] | null>(null);
   /** 같은 선생님이라 반만 더했을 때의 결과 문구. */
   const [added, setAdded] = useState<string | null>(null);
@@ -65,58 +63,61 @@ export default function RegisterDialog({
     (t) => t.name === name.trim() && name.trim() !== "",
   );
 
-  const submit = async () => {
+  const register = useMutation({
+    mutationFn: (body: RegisterRequest) =>
+      api
+        .post("console/teachers/register", { json: body })
+        .json(registerResponseSchema),
+    onMutate: () => setError(null),
+    onSuccess: (result, body) => {
+      const classes = body.classes ?? [];
+      onDone();
+      if (!result.tempPassword) {
+        const groupName = (id?: string) =>
+          groups.data?.find((g) => g.id === id)?.name ?? null;
+        const labels = classes.map((c) =>
+          classText(
+            { grade: c.grade, groupName: groupName(c.groupId), name: c.name },
+            gradeLabel,
+          ),
+        );
+        setAdded(
+          labels.length > 0
+            ? `${body.name} 선생님의 담당 반에 ${labels.join(", ")}을 추가했어요. 새 아이디는 만들지 않았어요`
+            : "이미 등록된 선생님이라 새 아이디는 만들지 않았어요",
+        );
+        return;
+      }
+      setIssued([
+        {
+          name: body.name,
+          phoneLast4: body.phone.replace(/\D/g, "").slice(-4),
+          grade: classes.map((c) => gradeLabel(c.grade)).join(", "),
+          className: classes.map((c) => withBan(c.name)).join(", "),
+          loginId: result.loginId,
+          tempPassword: result.tempPassword,
+        },
+      ]);
+    },
+    onError: (e) => {
+      const message = failureMessage(e, FAILED_MESSAGE);
+      const existingLoginId =
+        e instanceof ApiError ? e.problem?.existingLoginId : undefined;
+      setError(
+        typeof existingLoginId === "string"
+          ? `${message} 기존 아이디는 ${existingLoginId} 예요`
+          : message,
+      );
+    },
+  });
+
+  const submit = () => {
     const classes = toClassBody(rows.map((r) => r.value));
     if (!classes) {
       setError(CLASS_INCOMPLETE_MESSAGE);
       return;
     }
-    setBusy(true);
-    setError(null);
-    const res = await consoleRequest("/api/console/teachers/register", {
-      method: "POST",
-      body: { name: name.trim(), phone: phone.trim(), classes },
-    });
-    setBusy(false);
-    const body = res.body as RegisterResponse | null;
-    if (res.status !== 200 || !body) {
-      const message = errorMessage(res.body) ?? FAILED_MESSAGE;
-      const existing = (res.body as { existingLoginId?: unknown } | null)
-        ?.existingLoginId;
-      setError(
-        typeof existing === "string"
-          ? `${message} 기존 아이디는 ${existing} 예요`
-          : message,
-      );
-      return;
-    }
-    onDone();
-    if (!body.tempPassword) {
-      const groupName = (id?: string) =>
-        groups.data?.find((g) => g.id === id)?.name ?? null;
-      const labels = classes.map((c) =>
-        classText(
-          { grade: c.grade, groupName: groupName(c.groupId), name: c.name },
-          gradeLabel,
-        ),
-      );
-      setAdded(
-        labels.length > 0
-          ? `${name.trim()} 선생님의 담당 반에 ${labels.join(", ")}을 추가했어요. 새 아이디는 만들지 않았어요`
-          : "이미 등록된 선생님이라 새 아이디는 만들지 않았어요",
-      );
-      return;
-    }
-    setIssued([
-      {
-        name: name.trim(),
-        phoneLast4: phone.replace(/\D/g, "").slice(-4),
-        grade: classes.map((c) => gradeLabel(c.grade)).join(", "),
-        className: classes.map((c) => withBan(c.name)).join(", "),
-        loginId: body.loginId,
-        tempPassword: body.tempPassword,
-      },
-    ]);
+    register.mutate({ name: name.trim(), phone: phone.trim(), classes });
   };
 
   if (issued) {
@@ -197,8 +198,10 @@ export default function RegisterDialog({
       <DialogFooter>
         <CancelButton onClick={onClose} />
         <ConfirmButton
-          disabled={name.trim() === "" || phone.trim() === "" || busy}
-          onClick={() => void submit()}
+          disabled={
+            name.trim() === "" || phone.trim() === "" || register.isPending
+          }
+          onClick={submit}
         >
           등록
         </ConfirmButton>

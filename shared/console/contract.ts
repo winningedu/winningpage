@@ -28,3 +28,17 @@ export const COACHING_ERROR = {
   NO_REPORT: "NO_REPORT",
   SERVICE_NOT_USED: "SERVICE_NOT_USED",
 } as const;
+
+/** 교사 관리 라우트(api/_routes/console/teachers)가 직접 던지는 code. DB 규칙 위반 code 는 api/_lib/console/teacherAccounts.ts 가 매긴다. */
+export const TEACHER_ERROR = {
+  BAD_REQUEST: "BAD_REQUEST",
+  SELF_CHANGE: "SELF_CHANGE",
+  ACCOUNT_EXISTS: "ACCOUNT_EXISTS",
+  NO_ACCOUNT: "NO_ACCOUNT",
+  PASSWORD_ALREADY_SET: "PASSWORD_ALREADY_SET",
+  SEND_NOT_FAILED: "SEND_NOT_FAILED",
+  PHONE_IN_USE: "PHONE_IN_USE",
+  REQUEST_ID_IN_USE: "REQUEST_ID_IN_USE",
+  IDEMPOTENCY_KEY_MISMATCH: "IDEMPOTENCY_KEY_MISMATCH",
+  IN_PROGRESS: "IN_PROGRESS",
+} as const;

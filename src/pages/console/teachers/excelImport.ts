@@ -1,21 +1,35 @@
 // W15 판정 이름과 적용(청크 전송). 서버 판정 9종의 화면 이름, 오류 여부와 20행씩 나눠 보내는 적용 순서를 둔다.
 
-import { consoleRequest, errorMessage } from "../api";
+import { api } from "@/lib/http/client";
+import {
+  type ImportMode,
+  type ImportRequest,
+  importResponseSchema,
+} from "../../../../shared/console/teachers/import.js";
+import type {
+  ImportReason,
+  ImportVerdict,
+} from "../../../../shared/console/teachers/import-preview.js";
 import type { IssuedRow } from "./issuedFile";
+import { failureMessage } from "./roster";
 import type { TeacherFileRow } from "./teacherFile";
 
-export type Verdict =
-  | "format_error"
-  | "group_not_registered"
-  | "class_duplicate"
-  | "phone_conflict"
-  | "same_name_other"
-  | "shared_login"
-  | "same"
-  | "changed"
-  | "new";
+export type {
+  ImportMode as ApplyMode,
+  ImportReason as Reason,
+  ImportVerdict as Verdict,
+};
 
-export const VERDICT_LABEL: Record<Verdict, string> = {
+export interface ApplyTotals {
+  created: number;
+  updated: number;
+  accounts: number;
+  files: IssuedRow[];
+  /** 끝낸 청크 수. 다시 적용하면 그 뒤부터 보낸다. */
+  chunksDone: number;
+}
+
+export const VERDICT_LABEL: Record<ImportVerdict, string> = {
   format_error: "형식 오류",
   group_not_registered: "등록되지 않은 그룹",
   class_duplicate: "파일 안 반 중복",
@@ -27,22 +41,14 @@ export const VERDICT_LABEL: Record<Verdict, string> = {
   new: "신규",
 };
 
-const ERRORS: Verdict[] = [
+const ERRORS: ImportVerdict[] = [
   "format_error",
   "group_not_registered",
   "class_duplicate",
   "phone_conflict",
 ];
 
-/** 서버가 형식 오류 행에 싣는 어긋난 칸(ImportReason). */
-export type Reason =
-  | "name"
-  | "phone"
-  | "grade"
-  | "class"
-  | "group_without_class";
-
-export const REASON_LABEL: Record<Reason, string> = {
+export const REASON_LABEL: Record<ImportReason, string> = {
   name: "이름을 적어요",
   phone: "전화번호를 확인해 주세요",
   grade: "학년은 중1~고3 중에서 골라 적어요",
@@ -50,23 +56,12 @@ export const REASON_LABEL: Record<Reason, string> = {
   group_without_class: "그룹을 적었다면 학년과 반도 적어요",
 };
 
-export const isErrorVerdict = (v: Verdict) => ERRORS.includes(v);
-
-export type ApplyMode = "overwrite" | "skip";
+export const isErrorVerdict = (v: ImportVerdict) => ERRORS.includes(v);
 
 /** 서버가 청크 하나에 받는 행 수(MAX_IMPORT_ROWS)와 같다. */
 const CHUNK = 20;
 const FAILED_MESSAGE =
   "일부만 적용됐어요. 같은 화면에서 다시 적용하면 이어서 처리해요";
-
-export interface ApplyTotals {
-  created: number;
-  updated: number;
-  accounts: number;
-  files: IssuedRow[];
-  /** 끝낸 청크 수. 다시 적용하면 그 뒤부터 보낸다. */
-  chunksDone: number;
-}
 
 export const EMPTY_TOTALS: ApplyTotals = {
   created: 0,
@@ -76,12 +71,10 @@ export const EMPTY_TOTALS: ApplyTotals = {
   chunksDone: 0,
 };
 
-const last4 = (phone: string) => phone.replace(/\D/g, "").slice(-4);
+const sendChunk = (json: ImportRequest) =>
+  api.post("console/teachers/import", { json }).json(importResponseSchema);
 
-interface ImportResponse {
-  counts: { created: number; updated: number; accounts: number };
-  accounts: { loginId: string; tempPassword: string; rowIndexes: number[] }[];
-}
+const last4 = (phone: string) => phone.replace(/\D/g, "").slice(-4);
 
 /**
  * 오류가 아닌 행만 20행씩 순서대로 보낸다. 같은 requestId 와 순번은 서버가 한 번만 처리하므로
@@ -89,20 +82,23 @@ interface ImportResponse {
  */
 export async function applyRows(
   rows: TeacherFileRow[],
-  mode: ApplyMode,
+  mode: ImportMode,
   requestId: string,
   from: ApplyTotals,
 ): Promise<{ totals: ApplyTotals; error: string | null }> {
   const totals: ApplyTotals = { ...from, files: [...from.files] };
   for (let i = totals.chunksDone * CHUNK; i < rows.length; i += CHUNK) {
     const chunk = rows.slice(i, i + CHUNK);
-    const res = await consoleRequest("/api/console/teachers/import", {
-      method: "POST",
-      body: { requestId, chunkIndex: totals.chunksDone + 1, mode, rows: chunk },
-    });
-    const body = res.body as ImportResponse | null;
-    if (res.status !== 200 || !body) {
-      return { totals, error: errorMessage(res.body) ?? FAILED_MESSAGE };
+    let body: Awaited<ReturnType<typeof sendChunk>>;
+    try {
+      body = await sendChunk({
+        requestId,
+        chunkIndex: totals.chunksDone + 1,
+        mode,
+        rows: chunk,
+      });
+    } catch (error) {
+      return { totals, error: failureMessage(error, FAILED_MESSAGE) };
     }
     totals.created += body.counts.created;
     totals.updated += body.counts.updated;

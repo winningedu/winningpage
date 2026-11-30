@@ -42,6 +42,19 @@ import { studentsEnrollmentHistory } from "./students/enrollment-history.js";
 import { studentsFlag } from "./students/flag.js";
 import { studentsHistory } from "./students/history.js";
 import { students } from "./students.js";
+import { teachersAccounts } from "./teachers/accounts.js";
+import { teachersAssignments } from "./teachers/assignments.js";
+import { teachersConnectPreview } from "./teachers/connect-preview.js";
+import { teachersDelete } from "./teachers/delete.js";
+import { teachersImport } from "./teachers/import.js";
+import { teachersImportPreview } from "./teachers/import-preview.js";
+import { teachersIssue } from "./teachers/issue.js";
+import { teachersList } from "./teachers/list.js";
+import { teachersName } from "./teachers/name.js";
+import { teachersRegister } from "./teachers/register.js";
+import { teachersReissue } from "./teachers/reissue.js";
+import { teachersStatus } from "./teachers/status.js";
+import { teachersUnissued } from "./teachers/unissued.js";
 
 export const consoleApp = consoleFactory
   .createApp()
@@ -84,4 +97,17 @@ export const consoleApp = consoleFactory
   .route("/students/enrollment", studentsEnrollment)
   .route("/students/enrollment-history", studentsEnrollmentHistory)
   .route("/students/flag", studentsFlag)
-  .route("/students/history", studentsHistory);
+  .route("/students/history", studentsHistory)
+  .route("/teachers/accounts", teachersAccounts)
+  .route("/teachers/assignments", teachersAssignments)
+  .route("/teachers/connect-preview", teachersConnectPreview)
+  .route("/teachers/delete", teachersDelete)
+  .route("/teachers/import", teachersImport)
+  .route("/teachers/import-preview", teachersImportPreview)
+  .route("/teachers/issue", teachersIssue)
+  .route("/teachers/list", teachersList)
+  .route("/teachers/name", teachersName)
+  .route("/teachers/register", teachersRegister)
+  .route("/teachers/reissue", teachersReissue)
+  .route("/teachers/status", teachersStatus)
+  .route("/teachers/unissued", teachersUnissued);

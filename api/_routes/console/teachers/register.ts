@@ -4,67 +4,56 @@
 // 새 계정을 만들면 임시 비밀번호를 응답에 한 번만 싣는다(안내 파일용). 저장하거나 로그에 남기지 않는다.
 // 권한: 학교 관리자 또는 본사 대행.
 
+import type { z } from "zod";
+import { TEACHER_ERROR } from "../../../../shared/console/contract.js";
+import {
+  registerRequestSchema,
+  type registerResponseSchema,
+} from "../../../../shared/console/teachers/register.js";
+import type { Tables } from "../../../../src/types/database.types.js";
 import {
   hasMixedClassForSchool,
   parseRegisterBody,
   RpcError,
   registerResponseBody,
   registerTeacherWithAccount,
-  sendTeacherDbError,
+  teacherDbProblem,
 } from "../../../_lib/console/teacherAccounts.js";
-import { defineHandler } from "../../../_lib/handler.js";
-import { sendError } from "../../../_lib/httpResponse.js";
+import { badRequest } from "../../../_lib/console/teacherManage.js";
+import { consoleAuth } from "../../../_lib/hono/console.js";
+import { consoleFactory } from "../../../_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
+import { validate } from "../../../_lib/hono/validate.js";
 
-export const config = { runtime: "nodejs" };
+type ExistingPhoneHolder = Pick<Tables<"teachers">, "login_id" | "deleted_at">;
 
-export default defineHandler({
-  methods: ["POST"],
-  auth: "console",
+const INVALID_MESSAGE = "이름, 전화번호, 반을 확인해 주세요.";
+
+const guard = consoleAuth({
   consoleRole: "schoolAdmin",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
   unhandledMessage: "선생님을 등록하지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/teachers/register]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const body = parseRegisterBody(req.body);
-    if (!body) {
-      sendError(
-        res,
-        "coded",
-        400,
-        "이름, 전화번호, 반을 확인해 주세요.",
-        "BAD_REQUEST",
-      );
-      return;
-    }
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    if (
-      await hasMixedClassForSchool(
-        ctx.supabaseAdmin,
-        actor.tenantId,
-        body.classes,
-      )
-    ) {
-      sendError(
-        res,
-        "coded",
-        400,
-        "이름, 전화번호, 반을 확인해 주세요.",
-        "BAD_REQUEST",
-      );
-      return;
+});
+
+export const teachersRegister = consoleFactory
+  .createApp()
+  .post("/", guard, validate("json", registerRequestSchema), async (c) => {
+    const body = parseRegisterBody(c.req.valid("json"));
+    if (!body) throw badRequest(INVALID_MESSAGE);
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
+    if (await hasMixedClassForSchool(admin, actor.tenantId, body.classes)) {
+      throw badRequest(INVALID_MESSAGE);
     }
 
     let result: Awaited<ReturnType<typeof registerTeacherWithAccount>>;
     try {
       result = await registerTeacherWithAccount(
         {
-          supabaseAdmin: ctx.supabaseAdmin,
-          userId: ctx.userId,
-          user: ctx.user,
+          supabaseAdmin: admin,
+          userId: c.var.userId,
+          user: c.var.user,
           console: actor,
         },
         { tenantId: actor.tenantId, role: "homeroom", ...body },
@@ -73,31 +62,24 @@ export default defineHandler({
       // 전화번호가 다른 이름의 선생님과 겹치면 그 선생님의 아이디를 함께 알린다(W14b error, 사 #124).
       // 이 라우트는 학교 관리자 전용이고 같은 기관의 교사만 찾으므로 다른 기관 정보는 새지 않는다.
       if (error instanceof RpcError && error.code === "WC075") {
-        const { data } = await ctx.supabaseAdmin
+        const { data } = await admin
           .from("teachers")
           .select("login_id, deleted_at")
           .eq("tenant_id", actor.tenantId)
           .eq("phone", body.phone);
-        const existing = (
-          (data ?? []) as {
-            login_id: string | null;
-            deleted_at: string | null;
-          }[]
-        ).find((t) => !t.deleted_at && t.login_id);
-        sendError(
-          res,
-          "coded",
+        const holders: ExistingPhoneHolder[] = data ?? [];
+        const existing = holders.find((t) => !t.deleted_at && t.login_id);
+        throw new ProblemError(
           409,
           "다른 이름의 선생님이 이미 쓰는 전화번호입니다.",
-          "PHONE_IN_USE",
+          TEACHER_ERROR.PHONE_IN_USE,
           existing ? { existingLoginId: existing.login_id } : undefined,
         );
-        return;
       }
-      if (sendTeacherDbError(res, error)) return;
-      throw error;
+      throw teacherDbProblem(error) ?? error;
     }
 
-    res.status(200).json(registerResponseBody(result));
-  },
-});
+    const { ok: _ok, ...created } = registerResponseBody(result);
+    return c.json(created satisfies z.output<typeof registerResponseSchema>);
+  })
+  .all("/", methodNotAllowed("POST"));

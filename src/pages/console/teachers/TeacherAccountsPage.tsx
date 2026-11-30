@@ -3,7 +3,7 @@
 // 휴대폰 카드는 수정과 담당 변경/추가를 보이고 나머지는 더보기 메뉴에 둔다. 본인 카드는 더보기가 없다.
 // PC 표에 이름 수정과 삭제 버튼을 둔다. 로그인한 본인 행은 삭제와 비활성화 버튼을 감춘다.
 
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +15,17 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { consoleRequest, errorCode, errorMessage } from "../api";
+import { ApiError, api } from "@/lib/http/client";
+import { TEACHER_ERROR } from "../../../../shared/console/contract.js";
+import { accountsResponseSchema } from "../../../../shared/console/teachers/accounts.js";
+import {
+  type ReissueRequest,
+  reissueResponseSchema,
+} from "../../../../shared/console/teachers/reissue.js";
+import {
+  type StatusRequest,
+  statusResponseSchema,
+} from "../../../../shared/console/teachers/status.js";
 import Chip from "../Chip";
 import type { GradeLabeler } from "../classLabel";
 import EmptyMessage from "../EmptyMessage";
@@ -37,6 +47,7 @@ import MoreMenu from "./MoreMenu";
 import {
   type AccountItem,
   classText,
+  failureMessage,
   lastLoginText,
   registeredDateText,
 } from "./roster";
@@ -68,6 +79,7 @@ export default function TeacherAccountsPage() {
     {},
     page,
     mobile,
+    accountsResponseSchema,
   );
   const [error, setError] = useState<string | null>(null);
   const [assignId, setAssignId] = useState<string | null>(null);
@@ -86,50 +98,50 @@ export default function TeacherAccountsPage() {
     refresh();
   };
 
-  const toggleStatus = async (t: AccountItem) => {
-    setError(null);
-    const res = await consoleRequest("/api/console/teachers/status", {
-      method: "POST",
-      body: {
-        teacherId: t.id,
-        status: t.status === "active" ? "inactive" : "active",
-      },
-    });
-    if (res.status === 200) {
-      refresh();
-      return;
-    }
-    setError(
-      errorCode(res.body) === "SELF_CHANGE"
-        ? SELF_MESSAGE
-        : (errorMessage(res.body) ?? FAILED_MESSAGE),
-    );
-  };
+  const toggleStatus = useMutation({
+    mutationFn: (t: AccountItem) =>
+      api
+        .post("console/teachers/status", {
+          json: {
+            teacherId: t.id,
+            status: t.status === "active" ? "inactive" : "active",
+          } satisfies StatusRequest,
+        })
+        .json(statusResponseSchema),
+    onMutate: () => setError(null),
+    onSuccess: refresh,
+    onError: (e) =>
+      setError(
+        e instanceof ApiError && e.code === TEACHER_ERROR.SELF_CHANGE
+          ? SELF_MESSAGE
+          : failureMessage(e, FAILED_MESSAGE),
+      ),
+  });
 
-  const reissue = async (t: AccountItem) => {
-    setError(null);
-    const res = await consoleRequest("/api/console/teachers/reissue", {
-      method: "POST",
-      body: { teacherId: t.id },
-    });
-    const temp = (res.body as { tempPassword?: string } | null)?.tempPassword;
-    if (res.status !== 200 || !temp) {
-      setError(errorMessage(res.body) ?? FAILED_MESSAGE);
-      return;
-    }
-    const first = t.classes[0];
-    setReissued([
-      {
-        name: t.name,
-        phoneLast4: t.phoneLast4,
-        grade: first ? gradeLabel(first.grade) : "",
-        className: first ? `${first.name}반` : "",
-        loginId: t.loginId,
-        tempPassword: temp,
-      },
-    ]);
-    refresh();
-  };
+  const reissue = useMutation({
+    mutationFn: (t: AccountItem) =>
+      api
+        .post("console/teachers/reissue", {
+          json: { teacherId: t.id } satisfies ReissueRequest,
+        })
+        .json(reissueResponseSchema),
+    onMutate: () => setError(null),
+    onSuccess: ({ tempPassword }, t) => {
+      const first = t.classes[0];
+      setReissued([
+        {
+          name: t.name,
+          phoneLast4: t.phoneLast4,
+          grade: first ? gradeLabel(first.grade) : "",
+          className: first ? `${first.name}반` : "",
+          loginId: t.loginId,
+          tempPassword,
+        },
+      ]);
+      refresh();
+    },
+    onError: (e) => setError(failureMessage(e, FAILED_MESSAGE)),
+  });
 
   const assignTarget = list.data?.items.find((t) => t.id === assignId);
   const editTarget = list.data?.items.find((t) => t.id === editId);
@@ -223,13 +235,13 @@ export default function TeacherAccountsPage() {
                               : [
                                   {
                                     label: "임시 비밀번호 재발급",
-                                    onSelect: () => void reissue(t),
+                                    onSelect: () => reissue.mutate(t),
                                   },
                                 ]),
                             {
                               label:
                                 t.status === "active" ? "비활성화" : "활성화",
-                              onSelect: () => void toggleStatus(t),
+                              onSelect: () => toggleStatus.mutate(t),
                             },
                             {
                               label: "삭제",
@@ -277,7 +289,8 @@ export default function TeacherAccountsPage() {
                           {t.id !== ownId && (
                             <Button
                               type="button"
-                              onClick={() => void toggleStatus(t)}
+                              disabled={toggleStatus.isPending}
+                              onClick={() => toggleStatus.mutate(t)}
                               className={small}
                             >
                               {t.status === "active" ? "비활성화" : "활성화"}
@@ -309,7 +322,8 @@ export default function TeacherAccountsPage() {
                           {!t.passwordSet && (
                             <Button
                               type="button"
-                              onClick={() => void reissue(t)}
+                              disabled={reissue.isPending}
+                              onClick={() => reissue.mutate(t)}
                               className={small}
                             >
                               임시 비밀번호 재발급

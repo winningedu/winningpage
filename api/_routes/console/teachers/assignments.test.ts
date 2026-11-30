@@ -1,8 +1,9 @@
 // POST /api/console/teachers/assignments 계약 검증(W16a). 담당 학급을 더하고, 지우고, 주담당을 정한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { assignmentsResponseSchema } from "../../../../shared/console/teachers/assignments.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -11,13 +12,16 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./assignments.js";
+import { app } from "../../app.js";
 
-const post = (body: unknown) => callHandler(handler, body);
+const route = { app, path: "/api/console/teachers/assignments" };
+
+const post = (body: unknown) => callRoute(route, { method: "POST", body });
 
 beforeEach(() => {
   kit.state = createKitState();
@@ -66,9 +70,7 @@ describe("POST /api/console/teachers/assignments mixed-grade class", () => {
     });
 
     expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({
-      error: { code: "MIXED_CLASS_NAME_TAKEN" },
-    });
+    expect(r.body).toMatchObject({ code: "MIXED_CLASS_NAME_TAKEN" });
     expect(kit.state.inserts).toHaveLength(0);
   });
 
@@ -104,7 +106,8 @@ describe("POST /api/console/teachers/assignments", () => {
     });
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ ok: true });
+    expect(r.body).toEqual({});
+    expect(assignmentsResponseSchema.safeParse(r.body).success).toBe(true);
     expect(args).toEqual({
       p_teacher_id: "teacher-1",
       p_add: [{ grade: "고1", name: "3반", group_id: "group-1" }],
@@ -163,17 +166,21 @@ describe("POST /api/console/teachers/assignments", () => {
       });
 
       expect(r.status).toBe(status);
-      expect(r.body).toMatchObject({ error: { code, message } });
+      expect(r.body).toMatchObject({ code, detail: message });
       expect(kit.state.inserts).toHaveLength(0);
     },
   );
 
-  test("요청이 올바르지 않으면 400 이고 선생님 화면 용어로 안내한다", async () => {
-    const r = await post({ add: [] });
+  test("반 입력이 비었으면 400 BAD_REQUEST 이고 선생님 화면 용어로 안내한다", async () => {
+    const r = await post({
+      teacherId: "teacher-1",
+      add: [{ grade: "", name: "3" }],
+    });
 
     expect(r.status).toBe(400);
     expect(r.body).toMatchObject({
-      error: { message: "대상과 반을 확인해 주세요." },
+      code: "BAD_REQUEST",
+      detail: "대상과 반을 확인해 주세요.",
     });
   });
 
@@ -204,8 +211,11 @@ describe("POST /api/console/teachers/assignments", () => {
       "primaryClassId 가 문자열이 아님",
       { teacherId: "teacher-1", primaryClassId: 5 },
     ],
-  ])("%s 이면 400", async (_label, body) => {
-    expect((await post(body)).status).toBe(400);
+  ])("%s 이면 400 VALIDATION_FAILED", async (_label, body) => {
+    const r = await post(body);
+
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
   });
 
   test("담임은 403 이다", async () => {

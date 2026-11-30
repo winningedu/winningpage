@@ -2,9 +2,14 @@
 // 해제와 추가는 각각 한 번의 요청이다. 담임의 마지막 학급은 막고(서버도 막는다), 주 담당을 해제하면
 // 남는 첫 학급을 주 담당으로 함께 보낸다. 다른 선생님이 담임인 학급은 서버가 거절하고 그 문구를 보인다.
 
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { consoleRequest, errorMessage } from "../api";
+import { api } from "@/lib/http/client";
+import {
+  type AssignmentsRequest,
+  assignmentsResponseSchema,
+} from "../../../../shared/console/teachers/assignments.js";
 import Notice from "../Notice";
 import { useGradeLabel, useIsAcademy } from "../useConsoleMe";
 import { useGroups } from "../useGroups";
@@ -13,16 +18,12 @@ import ClassRowFields, {
   EMPTY_CLASS,
   toClassBody,
 } from "./ClassRowFields";
-import { type AccountItem, gradeGroupLabel } from "./roster";
+import { type AccountItem, failureMessage, gradeGroupLabel } from "./roster";
 import TeacherDialog, {
   CancelButton,
   ConfirmButton,
   DialogFooter,
 } from "./TeacherDialog";
-
-const FAILED_MESSAGE = "담당 반을 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요";
-const LAST_CLASS_MESSAGE =
-  "담임 선생님은 담당 반이 1개 이상 있어야 해서 마지막 반은 해제할 수 없어요";
 
 interface AssignDialogProps {
   /** 계정 목록의 최신 행. 바뀐 뒤 부모가 다시 읽어 내려준다. */
@@ -30,6 +31,10 @@ interface AssignDialogProps {
   onChanged: () => void;
   onClose: () => void;
 }
+
+const FAILED_MESSAGE = "담당 반을 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요";
+const LAST_CLASS_MESSAGE =
+  "담임 선생님은 담당 반이 1개 이상 있어야 해서 마지막 반은 해제할 수 없어요";
 
 export default function AssignDialog({
   teacher,
@@ -40,41 +45,37 @@ export default function AssignDialog({
   const academy = useIsAcademy();
   const groups = useGroups();
   const [row, setRow] = useState<ClassInput>(EMPTY_CLASS);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const lastClass = teacher.role === "homeroom" && teacher.classes.length === 1;
   const incomplete = (row.grade === "") !== (row.name.trim() === "");
   const filled = row.grade !== "" && row.name.trim() !== "";
 
-  const send = async (body: Record<string, unknown>): Promise<boolean> => {
-    setBusy(true);
-    setError(null);
-    const res = await consoleRequest("/api/console/teachers/assignments", {
-      method: "POST",
-      body: { teacherId: teacher.id, ...body },
-    });
-    setBusy(false);
-    if (res.status !== 200) {
-      setError(errorMessage(res.body) ?? FAILED_MESSAGE);
-      return false;
-    }
-    onChanged();
-    return true;
-  };
+  const assign = useMutation({
+    mutationFn: (body: Omit<AssignmentsRequest, "teacherId">) =>
+      api
+        .post("console/teachers/assignments", {
+          json: { teacherId: teacher.id, ...body } satisfies AssignmentsRequest,
+        })
+        .json(assignmentsResponseSchema),
+    onSuccess: () => onChanged(),
+  });
+  const error = assign.error
+    ? failureMessage(assign.error, FAILED_MESSAGE)
+    : null;
+  const busy = assign.isPending;
 
   const release = (classId: string) => {
     const target = teacher.classes.find((c) => c.id === classId);
     const next = teacher.classes.find((c) => c.id !== classId);
-    void send({
+    assign.mutate({
       removeClassIds: [classId],
       ...(target?.isPrimary && next ? { primaryClassId: next.id } : {}),
     });
   };
 
-  const add = async () => {
+  const add = () => {
     const classes = toClassBody([row]);
     if (!classes) return;
-    if (await send({ add: classes })) setRow(EMPTY_CLASS);
+    assign.mutate({ add: classes }, { onSuccess: () => setRow(EMPTY_CLASS) });
   };
 
   return (
@@ -137,10 +138,7 @@ export default function AssignDialog({
       </div>
       <DialogFooter>
         <CancelButton onClick={onClose}>닫기</CancelButton>
-        <ConfirmButton
-          disabled={!filled || incomplete || busy}
-          onClick={() => void add()}
-        >
+        <ConfirmButton disabled={!filled || incomplete || busy} onClick={add}>
           추가
         </ConfirmButton>
       </DialogFooter>

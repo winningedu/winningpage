@@ -1,8 +1,9 @@
 // PATCH /api/console/teachers/name 계약 검증. 이름만 바꾸고 로그인 아이디는 건드리지 않는다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { nameResponseSchema } from "../../../../shared/console/teachers/name.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -11,13 +12,15 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./name.js";
+import { app } from "../../app.js";
 
-const patch = (body: unknown) => callHandler(handler, body, "PATCH");
+const route = { app, path: "/api/console/teachers/name" };
+const patch = (body: unknown) => callRoute(route, { method: "PATCH", body });
 
 beforeEach(() => {
   kit.state = createKitState();
@@ -40,7 +43,9 @@ describe("PATCH /api/console/teachers/name", () => {
     const r = await patch({ teacherId: "teacher-1", name: " 김새이름 " });
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ ok: true });
+    expect(r.body).toEqual({});
+    expect(nameResponseSchema.safeParse(r.body).success).toBe(true);
+    expect(r.headers["cache-control"]).toBe("no-store");
     const teacherUpdate = kit.state.updates.find((u) => u.table === "teachers");
     expect(teacherUpdate).toEqual({
       table: "teachers",
@@ -70,6 +75,10 @@ describe("PATCH /api/console/teachers/name", () => {
     const r = await patch({ teacherId: "teacher-1", name: "김새이름" });
 
     expect(r.status).toBe(404);
+    expect(r.body).toMatchObject({
+      code: "NOT_FOUND",
+      detail: "대상을 찾을 수 없습니다.",
+    });
     expect(kit.state.updates).toHaveLength(0);
   });
 
@@ -77,15 +86,19 @@ describe("PATCH /api/console/teachers/name", () => {
     ["빈 이름", { teacherId: "teacher-1", name: "  " }],
     ["교사 누락", { name: "김새이름" }],
   ])("%s 이면 400", async (_label, body) => {
-    expect((await patch(body)).status).toBe(400);
+    const r = await patch(body);
+
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
     expect(kit.state.updates).toHaveLength(0);
   });
 
   test("담임은 403 이다", async () => {
     kit.state.actor = { ...kit.state.actor, kind: "homeroom" };
 
-    expect(
-      (await patch({ teacherId: "teacher-1", name: "김새이름" })).status,
-    ).toBe(403);
+    const r = await patch({ teacherId: "teacher-1", name: "김새이름" });
+
+    expect(r.status).toBe(403);
+    expect(r.body).toMatchObject({ code: "NOT_SCHOOL_ADMIN" });
   });
 });

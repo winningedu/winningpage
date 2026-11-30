@@ -15,7 +15,7 @@ vi.mock("./issuedFile", async (importOriginal) => ({
   downloadIssuedFile: mocks.download,
 }));
 
-import { homeroomMe, renderRoutes, stubApi } from "../testUtils";
+import { homeroomMe, problem, renderRoutes, stubApi } from "../testUtils";
 import RegisterDialog from "./RegisterDialog";
 
 const GROUPS = { groups: [{ id: "g-a", name: "A레벨", studentCount: 3 }] };
@@ -78,7 +78,6 @@ describe("W14b 개별 등록 다학년", () => {
       "GET /api/console/groups": { body: GROUPS },
       "POST /api/console/teachers/register": {
         body: {
-          ok: true,
           teacherId: "t-new",
           loginId: "SM26HB83W2RF7H",
           verdict: "created",
@@ -134,7 +133,6 @@ describe("W14b 개별 등록", () => {
       "GET /api/console/groups": { body: GROUPS },
       "POST /api/console/teachers/register": {
         body: {
-          ok: true,
           teacherId: "t-new",
           loginId: "SM26HB83W2RF7H",
           verdict: "created",
@@ -194,7 +192,6 @@ describe("W14b 결과 상태", () => {
       "GET /api/console/groups": { body: GROUPS },
       "POST /api/console/teachers/register": {
         body: {
-          ok: true,
           teacherId: "t-park",
           loginId: "SM26HB83K7MPQ2",
           verdict: "classes_added",
@@ -228,16 +225,12 @@ describe("W14b 결과 상태", () => {
   it("서버가 전화번호 중복이나 담임 선생님 있는 반을 거절하면 그 문구를 창에 보이고 입력은 남는다", async () => {
     stubApi({
       "GET /api/console/groups": { body: GROUPS },
-      "POST /api/console/teachers/register": {
-        status: 409,
-        body: {
-          error: {
-            code: "PHONE_IN_USE",
-            message: "다른 이름의 선생님이 이미 쓰는 전화번호입니다.",
-          },
-          existingLoginId: "SM26HB83K7MPQ2",
-        },
-      },
+      "POST /api/console/teachers/register": problem(
+        409,
+        "PHONE_IN_USE",
+        "다른 이름의 선생님이 이미 쓰는 전화번호입니다.",
+        { existingLoginId: "SM26HB83K7MPQ2" },
+      ),
     });
     open();
 
@@ -272,7 +265,6 @@ describe("W14b 결과 상태", () => {
       "GET /api/console/groups": { body: GROUPS },
       "POST /api/console/teachers/register": {
         body: {
-          ok: true,
           teacherId: "t",
           loginId: "SM26HB83AAAAAA",
           verdict: "classes_added",

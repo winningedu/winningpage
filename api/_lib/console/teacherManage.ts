@@ -3,6 +3,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { VercelResponse } from "@vercel/node";
+import { TEACHER_ERROR } from "../../../shared/console/contract.js";
 import { ProblemError } from "../hono/problem.js";
 import { sendError } from "../httpResponse.js";
 import type { AlimtalkSendOutcome } from "../messaging/alimtalkSend.js";
@@ -13,10 +14,20 @@ import {
   RpcError,
   readIssueDedupeKey,
   sendTeacherAccountNotice,
-  sendTeacherDbError,
   TEACHERS_RESOURCE_KEY,
   teacherDbProblem,
 } from "./teacherAccounts.js";
+
+export type ReissueResult =
+  | {
+      status:
+        | "not_found"
+        | "no_account"
+        | "password_set"
+        | "send_not_failed"
+        | "busy";
+    }
+  | { status: "reissued"; tempPassword: string; send: AlimtalkSendOutcome };
 
 export interface ScopedTeacher {
   id: string;
@@ -97,6 +108,10 @@ export class AuthSyncError extends Error {
 const AUTH_SYNC_FAILED_MESSAGE =
   "변경은 저장됐지만 로그인 계정 반영을 마치지 못했습니다. 같은 요청을 다시 보내 주세요.";
 
+/** 요청 내용이 규칙에 맞지 않을 때 던지는 400 BAD_REQUEST. 문구는 화면이 그대로 보인다. */
+export const badRequest = (message: string) =>
+  new ProblemError(400, message, TEACHER_ERROR.BAD_REQUEST);
+
 /** 교사 관리 라우트의 예상된 실패(DB 규칙 위반, Auth 동기화 실패)면 그 응답을 담은 ProblemError, 그 밖의 에러는 undefined(Hono 라우트는 받아서 던진다). */
 export function teacherProblem(error: unknown): ProblemError | undefined {
   if (error instanceof AuthSyncError) {
@@ -107,23 +122,11 @@ export function teacherProblem(error: unknown): ProblemError | undefined {
 
 /** 교사 관리 라우트의 예상된 실패(DB 규칙 위반, Auth 동기화 실패)를 응답으로 바꾼다. 그 밖의 에러는 false. */
 export function sendTeacherError(res: VercelResponse, error: unknown): boolean {
-  if (error instanceof AuthSyncError) {
-    sendError(res, "coded", 502, AUTH_SYNC_FAILED_MESSAGE, "AUTH_SYNC_FAILED");
-    return true;
-  }
-  return sendTeacherDbError(res, error);
+  const problem = teacherProblem(error);
+  if (!problem) return false;
+  sendError(res, "coded", problem.status, problem.message, problem.code);
+  return true;
 }
-
-export type ReissueResult =
-  | {
-      status:
-        | "not_found"
-        | "no_account"
-        | "password_set"
-        | "send_not_failed"
-        | "busy";
-    }
-  | { status: "reissued"; tempPassword: string; send: AlimtalkSendOutcome };
 
 // 교사 계정 알림톡 발송을 연결했는지(개발팀 결정 16). 연결하기 전에는 발송 기록이 없으므로 비밀번호를
 // 아직 정하지 않은 교사면 재발송을 허용하고, 연결한 뒤에는 마지막 발송이 실패이거나 발송 기록이 없을 때 허용한다.

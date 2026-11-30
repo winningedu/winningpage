@@ -9,22 +9,6 @@ export const routes: Record<string, RouteLoader> = {
   "check-service-access": () => import("./check-service-access.js"),
   "complete-refund": () => import("./complete-refund.js"),
   "confirm-payment": () => import("./confirm-payment.js"),
-  "console/teachers/accounts": () => import("./console/teachers/accounts.js"),
-  "console/teachers/assignments": () =>
-    import("./console/teachers/assignments.js"),
-  "console/teachers/connect-preview": () =>
-    import("./console/teachers/connect-preview.js"),
-  "console/teachers/delete": () => import("./console/teachers/delete.js"),
-  "console/teachers/import": () => import("./console/teachers/import.js"),
-  "console/teachers/import-preview": () =>
-    import("./console/teachers/import-preview.js"),
-  "console/teachers/issue": () => import("./console/teachers/issue.js"),
-  "console/teachers/list": () => import("./console/teachers/list.js"),
-  "console/teachers/name": () => import("./console/teachers/name.js"),
-  "console/teachers/register": () => import("./console/teachers/register.js"),
-  "console/teachers/reissue": () => import("./console/teachers/reissue.js"),
-  "console/teachers/status": () => import("./console/teachers/status.js"),
-  "console/teachers/unissued": () => import("./console/teachers/unissued.js"),
   "create-consult-request": () => import("./create-consult-request.js"),
   "create-service-ticket": () => import("./create-service-ticket.js"),
   "delete-account": () => import("./delete-account.js"),

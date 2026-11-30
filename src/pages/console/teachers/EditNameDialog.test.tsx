@@ -8,7 +8,7 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
 
-import { renderRoutes, stubApi } from "../testUtils";
+import { problem, renderRoutes, stubApi } from "../testUtils";
 import EditNameDialog from "./EditNameDialog";
 
 function open() {
@@ -46,7 +46,7 @@ afterEach(() => {
 describe("W14c 이름 수정", () => {
   it("이름을 바꿔 저장하면 PATCH 로 보내고 저장됨을 알린다", async () => {
     const calls = stubApi({
-      "PATCH /api/console/teachers/name": { body: { ok: true } },
+      "PATCH /api/console/teachers/name": { body: {} },
     });
     const { onSaved } = open();
 
@@ -63,12 +63,11 @@ describe("W14c 이름 수정", () => {
 
   it("서버가 거절하면 문구를 창에 보이고 닫지 않는다", async () => {
     stubApi({
-      "PATCH /api/console/teachers/name": {
-        status: 404,
-        body: {
-          error: { code: "NOT_FOUND", message: "대상을 찾을 수 없습니다." },
-        },
-      },
+      "PATCH /api/console/teachers/name": problem(
+        404,
+        "NOT_FOUND",
+        "대상을 찾을 수 없습니다.",
+      ),
     });
     const { onSaved } = open();
 
