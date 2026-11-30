@@ -13,10 +13,11 @@ import { AUTH_REQUIRED_MESSAGE } from "../httpResponse.js";
 import { isReadMethod } from "../qaAccount.js";
 import { createSupabaseAdmin } from "../supabaseAdmin.js";
 import { readTimeZone } from "../timeZone.js";
-import { type RouteOptions, registered } from "./admin.js";
+import { registered } from "./admin.js";
 import { consoleFactory } from "./factory.js";
 import { ProblemError } from "./problem.js";
 import { nodeHeaders } from "./request.js";
+import type { RouteOptions } from "./types.js";
 
 export interface ConsoleRouteOptions extends RouteOptions {
   /** "schoolAdmin" 이면 담임을 403 으로 막는다(대행은 통과). */

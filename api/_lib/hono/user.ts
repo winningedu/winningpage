@@ -8,10 +8,11 @@ import { resolveUser } from "../httpAuth.js";
 import { AUTH_REQUIRED_MESSAGE } from "../httpResponse.js";
 import { createSupabaseAdmin } from "../supabaseAdmin.js";
 import { readTimeZone } from "../timeZone.js";
-import { type RouteOptions, registered } from "./admin.js";
+import { registered } from "./admin.js";
 import { userFactory } from "./factory.js";
 import { ProblemError } from "./problem.js";
 import { nodeHeaders } from "./request.js";
+import type { RouteOptions } from "./types.js";
 
 export const user = (options: RouteOptions) =>
   registered(

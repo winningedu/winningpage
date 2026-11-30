@@ -2,6 +2,9 @@
 
 import { z } from "zod";
 
+export type ConsoleMe = z.output<typeof meResponseSchema>;
+export type ConsoleClass = z.output<typeof consoleClassSchema>;
+
 export const consoleKindSchema = z.enum([
   "homeroom",
   "school_admin",
@@ -45,6 +48,3 @@ export const meResponseSchema = z.object({
     .nullable(),
   mustChangePassword: z.boolean(),
 });
-
-export type ConsoleMe = z.output<typeof meResponseSchema>;
-export type ConsoleClass = z.output<typeof consoleClassSchema>;
