@@ -42,6 +42,7 @@ const picker = (over: Partial<PickerStudent>): PickerStudent => ({
   studentId: "s1",
   name: "김서연",
   grade: "고2",
+  groupId: null,
   groupName: null,
   classId: "c3",
   className: "3",

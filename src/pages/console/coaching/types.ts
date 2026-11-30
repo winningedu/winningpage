@@ -1,5 +1,10 @@
 // GET /api/console/coaching, /api/console/coaching/students 응답. 서버 라우트와 같은 모양이다.
 
+export type {
+  PickerStudent,
+  StudentList,
+} from "../../../../shared/console/coaching/students.js";
+
 export type ServiceKey =
   | "diagnosis"
   | "goal"
@@ -10,23 +15,6 @@ export type ServiceKey =
 
 type VerdictLevel = "good" | "caution" | "risk" | "no_data";
 export type Signal = "focus" | "caution" | "insufficient" | "stable";
-
-export interface PickerStudent {
-  studentId: string;
-  name: string;
-  grade: string | null;
-  groupName: string | null;
-  classId: string | null;
-  className: string | null;
-  number: number | null;
-  usesDiagnosis: boolean;
-  usesGoal: boolean;
-}
-
-export interface StudentList {
-  students: PickerStudent[];
-  defaultStudentId: string | null;
-}
 
 export interface Axis {
   key: string;

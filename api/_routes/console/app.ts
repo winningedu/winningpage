@@ -3,9 +3,11 @@
 
 import { consoleFactory } from "../../_lib/hono/factory.js";
 import { coachingPrintLog } from "./coaching/print-log.js";
+import { coachingStudents } from "./coaching/students.js";
 import { me } from "./me.js";
 
 export const consoleApp = consoleFactory
   .createApp()
   .route("/coaching/print-log", coachingPrintLog)
+  .route("/coaching/students", coachingStudents)
   .route("/me", me);
