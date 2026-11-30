@@ -7,6 +7,7 @@
 // 함께 모킹한다(이 화면과 무관한 값이라 null로 고정).
 
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -28,10 +29,15 @@ vi.mock("@/lib/appSettings", () => ({
 }));
 
 function renderFindPassword() {
+  const client = new QueryClient({
+    defaultOptions: { mutations: { retry: false } },
+  });
   render(
-    <MemoryRouter>
-      <FindPassword />
-    </MemoryRouter>,
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <FindPassword />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 

@@ -1,6 +1,7 @@
 // FindPassword.tsx 최상단 학생/선생님 탭 - 두 사이트 모두 보인다.
 
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -21,10 +22,15 @@ vi.mock("@/hooks/useSignupEnabled", () => ({ useSignupEnabled: () => false }));
 vi.mock("@/lib/supabase", () => ({ supabase: { auth: {} } }));
 
 function renderFindPassword() {
+  const client = new QueryClient({
+    defaultOptions: { mutations: { retry: false } },
+  });
   render(
-    <MemoryRouter>
-      <FindPassword />
-    </MemoryRouter>,
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <FindPassword />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 

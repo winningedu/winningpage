@@ -2,43 +2,38 @@
 //
 // 스쿨멘토와 위닝에듀가 함께 쓰는 서버 로그인. 아이디(또는 이메일)로 로그인하고 연속 실패를 센다.
 // 설계: schoolmentor-notes/design-data-foundation.md 4절, 5.2절.
+//
+//   200 { session, mustChangePassword, isTeacher }
+//   400 VALIDATION_FAILED
+//   401 INVALID { failCount } / 403 EMAIL_NOT_CONFIRMED / 429 LOCKED (Retry-After) / 503 RETRY
 
+import type { z } from "zod";
 import {
-  attemptLogin,
-  createLoginAuthClient,
-  isValidLoginBody,
-} from "../../_lib/auth/login.js";
-import { defineHandler } from "../../_lib/handler.js";
-import { sendError } from "../../_lib/httpResponse.js";
+  loginBody,
+  type loginResponseSchema,
+} from "../../../shared/auth/login.js";
+import { attemptLogin, createLoginAuthClient } from "../../_lib/auth/login.js";
+import { publicFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
+import { publicRoute } from "../../_lib/hono/public.js";
+import { nodeHeaders } from "../../_lib/hono/request.js";
+import { validate } from "../../_lib/hono/validate.js";
 import { getClientIp } from "../../_lib/phoneCode.js";
 
-export const config = { runtime: "nodejs" };
-
-export default defineHandler({
-  methods: ["POST"],
-  auth: "none",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
+const guard = publicRoute({
   unhandledMessage: "잠시 후 다시 시도해 주세요.",
-  unhandledCode: "RETRY",
   logLabel: "[auth/login]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    if (!isValidLoginBody(req.body)) {
-      sendError(
-        res,
-        "coded",
-        400,
-        "아이디와 비밀번호를 입력해 주세요.",
-        "BAD_REQUEST",
-      );
-      return;
-    }
-    const { identifier, password } = req.body;
-    const ip = getClientIp(req);
+});
+
+export const login = publicFactory
+  .createApp()
+  .post("/", guard, validate("json", loginBody), async (c) => {
+    const { identifier, password } = c.req.valid("json");
+    const ip = getClientIp({ headers: nodeHeaders(c) });
     const authClient = createLoginAuthClient(ip);
 
-    const result = await attemptLogin(ctx.supabaseAdmin, {
+    const result = await attemptLogin(c.var.supabaseAdmin(), {
       identifier,
       password,
       ip,
@@ -46,24 +41,21 @@ export default defineHandler({
         authClient.auth.signInWithPassword({ email, password: pw }),
     });
 
-    if (result.ok) {
-      res.status(200).json({
-        session: result.session,
-        mustChangePassword: result.mustChangePassword,
-        isTeacher: result.isTeacher,
-      });
-    } else {
+    if (!result.ok) {
       if (result.retryAfterSeconds !== undefined) {
-        res.setHeader("Retry-After", String(result.retryAfterSeconds));
+        c.header("Retry-After", String(result.retryAfterSeconds));
       }
-      sendError(
-        res,
-        "coded",
+      throw new ProblemError(
         result.status,
         result.message,
         result.code,
         result.extra,
       );
     }
-  },
-});
+    return c.json({
+      session: result.session,
+      mustChangePassword: result.mustChangePassword,
+      isTeacher: result.isTeacher,
+    } satisfies z.output<typeof loginResponseSchema>);
+  })
+  .all("/", methodNotAllowed("POST"));

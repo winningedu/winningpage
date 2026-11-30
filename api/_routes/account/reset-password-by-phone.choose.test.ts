@@ -3,18 +3,17 @@
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
-  callHandler,
   createFakeDb,
   createFakeSupabase,
   type FakeDb,
-} from "../_lib/fakeSupabase.testkit.js";
+} from "../../_lib/fakeSupabase.testkit.js";
 
 const state = vi.hoisted(() => ({
   db: null as unknown,
   signIn: vi.fn(),
 }));
 
-vi.mock("../_lib/supabaseAdmin.js", () => ({
+vi.mock("../../_lib/supabaseAdmin.js", () => ({
   getEnv: (...names: string[]) =>
     process.env[names[0] as string] ?? "env-value",
   isSupabaseConfigError: () => false,
@@ -25,16 +24,35 @@ vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({ auth: { signInWithPassword: state.signIn } }),
 }));
 
-import { hashParam } from "../_lib/auth/login.js";
-import { PWNED_PASSWORD_MESSAGE } from "../_lib/pwnedPassword.js";
-import handler from "./reset-password-by-phone.js";
+import { hashParam } from "../../_lib/auth/login.js";
+import { createRootApp } from "../../_lib/hono/root.js";
+import { PWNED_PASSWORD_MESSAGE } from "../../_lib/pwnedPassword.js";
+import { resetPasswordByPhone } from "./reset-password-by-phone.js";
+
+const app = createRootApp().route(
+  "/api/reset-password-by-phone",
+  resetPasswordByPhone,
+);
+
+async function callRoute(body: Record<string, unknown>) {
+  const response = await app.request("/api/reset-password-by-phone", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return {
+    status: response.status,
+    body: await response.json(),
+    headers: Object.fromEntries(response.headers.entries()),
+  };
+}
 
 let db: FakeDb;
 
 const NEW_PASSWORD = "NewPass123!";
 
 const reset = (extra: Record<string, unknown> = {}) =>
-  callHandler(handler as never, {
+  callRoute({
     phone: "010-1234-5678",
     password: NEW_PASSWORD,
     ...extra,
@@ -187,7 +205,7 @@ describe("reset-password-by-phone chooseAccount", () => {
     });
     const res = await reset({ accountId: "p1" });
     expect(res.status).toBe(401);
-    expect(res.body).toMatchObject({ reason: "phone_not_verified" });
+    expect(res.body).toMatchObject({ code: "phone_not_verified" });
     expect(db.passwordUpdates).toEqual([]);
   });
 
@@ -199,7 +217,7 @@ describe("reset-password-by-phone chooseAccount", () => {
     ).auth.admin.updateUserById = async () => ({ error: new Error("boom") });
     const res = await reset({ accountId: "p1" });
     expect(res.status).toBe(500);
-    expect(res.body).toMatchObject({ reason: "update_failed" });
+    expect(res.body).toMatchObject({ code: "update_failed" });
     expect(verification()?.consumed_at).toBeNull();
   });
 });
@@ -213,9 +231,8 @@ describe("reset-password-by-phone 새 비밀번호 직접 설정", () => {
   ])("%s 400 invalid_password 이고 DB 를 읽지 않는다", async (_name, extra) => {
     const res = await reset(extra);
     expect(res.status).toBe(400);
-    expect(res.body).toEqual({
-      ok: false,
-      reason: "invalid_password",
+    expect(res.body).toMatchObject({
+      code: "invalid_password",
       detail: "영문, 숫자, 특수문자를 모두 포함해 6자 이상 입력해 주세요.",
     });
     expect(verification()?.consumed_at).toBeNull();
@@ -239,7 +256,6 @@ describe("reset-password-by-phone 새 비밀번호 직접 설정", () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
-      ok: true,
       found: true,
       masked_email: "se****@ex***.com",
       via: "phone",
@@ -323,7 +339,7 @@ describe("reset-password-by-phone 새 비밀번호 직접 설정", () => {
     });
 
     expect(res.status).toBe(500);
-    expect(res.body).toMatchObject({ ok: false, reason: "revoke_failed" });
+    expect(res.body).toMatchObject({ code: "revoke_failed" });
     expect(db.passwordUpdates).toEqual([{ id: "p1", password: NEW_PASSWORD }]);
     expect(verification()?.consumed_at).not.toBeNull();
     expect(db.tables.login_attempts).toHaveLength(1);
@@ -339,7 +355,7 @@ describe("reset-password-by-phone 새 비밀번호 직접 설정", () => {
     const res = await reset({ accountId: "p1", password: NEW_PASSWORD });
 
     expect(res.status).toBe(500);
-    expect(res.body).toMatchObject({ reason: "update_failed" });
+    expect(res.body).toMatchObject({ code: "update_failed" });
     expect(verification()?.consumed_at).toBeNull();
     expect(state.signIn).not.toHaveBeenCalled();
   });
@@ -356,9 +372,8 @@ describe("reset-password-by-phone 새 비밀번호 직접 설정", () => {
     const res = await reset({ accountId: "p1", password: NEW_PASSWORD });
 
     expect(res.status).toBe(400);
-    expect(res.body).toEqual({
-      ok: false,
-      reason: "password_pwned",
+    expect(res.body).toMatchObject({
+      code: "password_pwned",
       detail: PWNED_PASSWORD_MESSAGE,
     });
     expect(verification()?.consumed_at).toBeNull();
@@ -370,6 +385,70 @@ describe("reset-password-by-phone 응답 헤더", () => {
   test("응답에 Cache-Control: no-store 를 싣는다", async () => {
     const res = await reset();
 
-    expect(res.headers["Cache-Control"]).toBe("no-store");
+    expect(res.headers["cache-control"]).toBe("no-store");
+  });
+});
+
+describe("reset-password-by-phone 실패 응답", () => {
+  test("번호가 휴대폰 형식이 아니면 400 invalid_phone", async () => {
+    const res = await reset({ phone: "123" });
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({
+      code: "invalid_phone",
+      detail: "휴대폰 번호 형식이 올바르지 않습니다.",
+    });
+  });
+
+  test("계정이 이 번호의 계정 목록에 없으면 400 account_not_found 이고 인증을 소비하지 않는다", async () => {
+    const res = await reset({ accountId: "someone-else" });
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({
+      code: "account_not_found",
+      detail: "선택한 계정을 찾을 수 없습니다.",
+    });
+    expect(verification()?.consumed_at).toBeNull();
+  });
+
+  test("학부모 번호 계정이 여럿이면 409 multiple_accounts 와 가린 이메일 목록", async () => {
+    db.tables.profiles = [
+      {
+        id: "k1",
+        email: "kid1@example.com",
+        phone: null,
+        guardian_phone: "01012345678",
+        member_type: "student",
+      },
+      {
+        id: "k2",
+        email: "kid2@example.com",
+        phone: null,
+        guardian_phone: "01012345678",
+        member_type: "student",
+      },
+    ];
+    const res = await reset();
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({
+      code: "multiple_accounts",
+      masked_emails: ["ki****@ex***.com", "ki****@ex***.com"],
+    });
+    expect(verification()?.consumed_at).toBeNull();
+  });
+
+  test("이 번호의 계정이 하나도 없으면 found false 이고 인증을 소비하지 않는다", async () => {
+    db.tables.profiles = [];
+    const res = await reset();
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      found: false,
+      detail: "해당 번호로 등록된 계정이 없습니다.",
+    });
+    expect(verification()?.consumed_at).toBeNull();
+  });
+
+  test("POST 가 아니면 405 와 Allow", async () => {
+    const response = await app.request("/api/reset-password-by-phone");
+    expect(response.status).toBe(405);
+    expect(response.headers.get("allow")).toBe("POST");
   });
 });
