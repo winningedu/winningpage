@@ -4,7 +4,11 @@ import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CompleteProfileBody } from "../../../shared/signup/complete-profile.js";
-import { useCompleteSignupProfile, useProfileRegistered } from "./api";
+import {
+  useCompleteSignupProfile,
+  useProfileRegistered,
+  useSignupWelcome,
+} from "./api";
 
 const getSession = vi.fn();
 vi.mock("@/lib/supabase", () => ({
@@ -182,5 +186,38 @@ describe("useCompleteSignupProfile", () => {
       kind: "rejected",
       message: "잠시 후 다시 시도해 주세요.",
     });
+  });
+});
+
+describe("useSignupWelcome", () => {
+  it("본문 없이 POST 로 부르고 토큰을 싣는다", async () => {
+    const spy = stubFetch(() =>
+      json({ skipped: false, send: "sent", grantedCount: 2 }),
+    );
+    const { result } = renderHook(() => useSignupWelcome(), { wrapper });
+
+    let value: unknown = null;
+    await act(async () => {
+      value = await result.current.mutateAsync();
+    });
+
+    const request = spy.mock.calls[0]?.[0];
+    expect(new URL(request?.url ?? "").pathname).toBe("/api/signup-welcome");
+    expect(request?.method).toBe("POST");
+    expect(request?.headers.get("authorization")).toBe("Bearer access");
+    expect(value).toMatchObject({ skipped: false, send: "sent" });
+  });
+
+  it("실패해도 화면에는 올리지 않고 콘솔에만 남긴다", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    stubFetch(() => problem(500, "INTERNAL_ERROR", "처리하지 못했어요."));
+    const { result } = renderHook(() => useSignupWelcome(), { wrapper });
+
+    await act(async () => {
+      result.current.mutate();
+    });
+
+    await vi.waitFor(() => expect(log).toHaveBeenCalled());
+    log.mockRestore();
   });
 });

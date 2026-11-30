@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "@/lib/http/client";
+import { signupWelcomeResponseSchema } from "../../../shared/account/signup-welcome.js";
 import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import {
   type CompleteProfileBody,
@@ -65,4 +66,16 @@ async function completeSignupProfile(
 
 export function useCompleteSignupProfile() {
   return useMutation({ mutationFn: completeSignupProfile });
+}
+
+/**
+ * 학부모 가입 직후 축하 쿠폰과 안내 알림톡을 요청한다. 기다리지 않고 실패도 화면에 올리지 않는다.
+ * 컴포넌트가 이동으로 사라져도 실패는 남도록 오류 처리는 훅 옵션에 둔다.
+ */
+export function useSignupWelcome() {
+  return useMutation({
+    mutationFn: () =>
+      api.post("signup-welcome").json(signupWelcomeResponseSchema),
+    onError: (error) => console.error("가입 축하 알림톡 요청 실패:", error),
+  });
 }

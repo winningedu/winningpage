@@ -28,7 +28,6 @@ import { useSignup } from "@/context/SignupContext";
 import { useCooldown } from "@/hooks/useCooldown";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
 import { trackEvent } from "@/lib/analytics";
-import { apiFetch, getAuthHeader } from "@/lib/apiFetch";
 import {
   DUPLICATE_PHONE_MESSAGE,
   formatPhoneInput,
@@ -54,7 +53,7 @@ import {
 import { supabase } from "@/lib/supabase";
 import { isValidTenantCodeFormat, normalizeTenantCode } from "@/lib/tenantCode";
 import { isValidBirthDate } from "@/lib/validators";
-import { useCompleteSignupProfile } from "../api";
+import { useCompleteSignupProfile, useSignupWelcome } from "../api";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/;
@@ -175,6 +174,7 @@ export default function ParentForm() {
   const [passwordError, setPasswordError] = useState("");
   const pwnedCheck = usePwnedPasswordCheck();
   const completeProfile = useCompleteSignupProfile();
+  const signupWelcome = useSignupWelcome();
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -568,21 +568,8 @@ export default function ParentForm() {
       // 2026-08-25 회의 확정). 기다리지 않는다 — 알리고 왕복이 몇 초 걸릴 수
       // 있고, 문자가 늦거나 실패해도 가입은 이미 끝났다. 서버가 member_type 을
       // 한 번 더 확인하고 중복 발송도 막으므로 여기서 조건을 더 걸지 않는다
-      // (api/_routes/signup-welcome.ts 상단 주석).
-      void (async () => {
-        try {
-          const authHeader = await getAuthHeader();
-          if (!authHeader) return;
-
-          await apiFetch("/api/signup-welcome", {
-            method: "POST",
-            headers: authHeader,
-          });
-        } catch (error) {
-          // 화면에 띄우지 않는다 — 사용자가 할 수 있는 게 없다.
-          console.error("가입 축하 알림톡 요청 실패:", error);
-        }
-      })();
+      // (api/_routes/account/signup-welcome.ts 상단 주석).
+      signupWelcome.mutate();
 
       // ⚠️ 여기서 signOut 하지 않는다 — 파일 상단 주석 참고.
       navigate("/signup/parent/link");

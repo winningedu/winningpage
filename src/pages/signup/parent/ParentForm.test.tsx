@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => {
     applySignupPassword: vi.fn(),
     getUser: vi.fn(),
     completeProfile: vi.fn(),
-    apiFetch: vi.fn(),
+    signupWelcome: vi.fn(),
   };
 });
 
@@ -24,6 +24,7 @@ vi.mock("../api", () => ({
   useCompleteSignupProfile: () => ({
     mutateAsync: mocks.completeProfile,
   }),
+  useSignupWelcome: () => ({ mutate: mocks.signupWelcome }),
 }));
 
 vi.mock("@/lib/pwnedPassword", async (importOriginal) => ({
@@ -34,12 +35,6 @@ vi.mock("@/lib/pwnedPassword", async (importOriginal) => ({
 vi.mock("@/lib/signupEmailAuth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/signupEmailAuth")>()),
   applySignupPassword: mocks.applySignupPassword,
-}));
-
-vi.mock("@/lib/apiFetch", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/apiFetch")>()),
-  apiFetch: mocks.apiFetch,
-  getAuthHeader: vi.fn().mockResolvedValue({}),
 }));
 
 vi.mock("@/lib/supabase", () => ({
@@ -106,7 +101,6 @@ beforeEach(() => {
     data: { user: { id: "u1", email: "a@example.com" } },
     error: null,
   });
-  mocks.apiFetch.mockResolvedValue({ ok: true, json: async () => ({}) });
   mocks.completeProfile.mockResolvedValue({ kind: "done", linkCode: null });
 });
 
@@ -237,5 +231,27 @@ describe("ParentForm 유출 비밀번호", () => {
         "로그인 세션이 만료되었습니다. 이메일 인증을 다시 진행해 주세요.",
       ),
     ).toBeTruthy();
+  });
+  it("가입이 저장되면 가입 축하 안내를 요청한다", async () => {
+    const input = renderForm();
+
+    fireEvent.change(input, { target: { value: PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "가입 완료하기" }));
+
+    await waitFor(() => expect(mocks.signupWelcome).toHaveBeenCalledTimes(1));
+  });
+
+  it("저장이 거절되면 가입 축하 안내를 요청하지 않는다", async () => {
+    mocks.completeProfile.mockResolvedValue({
+      kind: "rejected",
+      message: "fail",
+    });
+    const input = renderForm();
+
+    fireEvent.change(input, { target: { value: PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "가입 완료하기" }));
+
+    await waitFor(() => expect(mocks.completeProfile).toHaveBeenCalled());
+    expect(mocks.signupWelcome).not.toHaveBeenCalled();
   });
 });
