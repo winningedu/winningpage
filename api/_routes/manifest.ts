@@ -74,7 +74,6 @@ export const routes: Record<string, RouteLoader> = {
   "console/teachers/unissued": () => import("./console/teachers/unissued.js"),
   "create-consult-request": () => import("./create-consult-request.js"),
   "create-service-ticket": () => import("./create-service-ticket.js"),
-  "delete-account": () => import("./delete-account.js"),
   "diagnosis/access": () => import("./diagnosis/access.js"),
   "diagnosis/consume": () => import("./diagnosis/consume.js"),
   "diagnosis/submit": () => import("./diagnosis/submit.js"),
