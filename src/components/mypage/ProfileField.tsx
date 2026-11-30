@@ -8,7 +8,7 @@
 import type { FocusEventHandler, ReactNode } from "react";
 import { useId } from "react";
 
-type ProfileFieldProps = {
+interface ProfileFieldProps {
   label?: ReactNode;
   value?: string;
   onChange?: (value: string) => void;
@@ -27,7 +27,7 @@ type ProfileFieldProps = {
   children?: ReactNode;
   actions?: ReactNode;
   className?: string;
-};
+}
 
 export default function ProfileField({
   label,

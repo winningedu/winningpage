@@ -8,6 +8,13 @@ import {
 import { supabase } from "@/lib/supabase";
 import MyPageModalShell from "./MyPageModalShell";
 
+interface ChangePasswordModalProps {
+  open: boolean;
+  email?: string;
+  onClose: () => void;
+  onChanged?: () => void;
+}
+
 // 비밀번호 변경 (Figma 3633:2219 입력 / 3633:2611 확인 / 3633:2792 완료).
 //
 // 3단계 — 입력 → "정말 변경하시겠어요?" → "변경이 완료됐어요".
@@ -32,13 +39,6 @@ const PASSWORD_HINT = "영문·숫자·특수문자 포함 6자 이상";
 
 const FIELD_CLASS =
   "h-13 w-full rounded-xl border border-line px-4 text-[0.9375rem] text-ink outline-hidden focus:border-accent";
-
-type ChangePasswordModalProps = {
-  open: boolean;
-  email?: string;
-  onClose: () => void;
-  onChanged?: () => void;
-};
 
 export default function ChangePasswordModal({
   open,

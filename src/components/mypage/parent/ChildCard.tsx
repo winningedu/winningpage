@@ -20,6 +20,14 @@
 //    수락 전(pending)에는 볼 것이 없으므로 카드 전체가 안내 문구로 대체된다.
 
 import { Link } from "react-router";
+import type { MyChild } from "../../../../shared/mypage/children.js";
+
+type ChildService = MyChild["services"][number];
+
+interface ChildCardProps {
+  child: MyChild;
+  onRemove?: (child: MyChild) => void;
+}
 
 const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
   approved: { label: "연결됨", cls: "bg-performance-chip text-accent" },
@@ -48,14 +56,6 @@ function formatLinkedAt(iso: string | null | undefined) {
 
 // 기간권은 만료일, 회차권은 잔여 횟수로 표시한다. 둘 다 있으면(예: 3개월
 // 6회권) 회차를 우선한다 — 소진 단위가 회차이기 때문이다.
-type ChildService = {
-  program_key: string;
-  program_name: string;
-  remaining?: number | null;
-  unlimited_period?: boolean;
-  expires_at?: string | null;
-};
-
 function serviceStatusText(service: ChildService) {
   if (service.remaining !== null && service.remaining !== undefined) {
     return `잔여 ${service.remaining}회`;
@@ -75,22 +75,6 @@ function serviceStatusText(service: ChildService) {
   return "이용중";
 }
 
-export type Child = {
-  link_id: string;
-  link_status: "approved" | "pending";
-  student_name: string;
-  school_name?: string | null;
-  school_type?: string | null;
-  services?: ChildService[];
-  linked_at?: string | null;
-  student_profile_id: string;
-};
-
-type ChildCardProps = {
-  child: Child;
-  onRemove?: (child: Child) => void;
-};
-
 export default function ChildCard({ child, onRemove }: ChildCardProps) {
   // STATUS_BADGE.pending은 위 리터럴에 항상 정의돼 있다(Record<string,...> 인덱스
   // 시그니처 때문에 타입만 optional로 보인다).
@@ -98,7 +82,7 @@ export default function ChildCard({ child, onRemove }: ChildCardProps) {
   const subtitle = [child.school_name, child.school_type]
     .filter(Boolean)
     .join(" · ");
-  const services = Array.isArray(child.services) ? child.services : [];
+  const services = child.services;
 
   return (
     <div className="flex w-full flex-col rounded-2xl border border-line bg-white p-8.25">

@@ -1,0 +1,77 @@
+// 마이페이지 라우트 테스트 공용 가짜. 호출자 토큰의 클라이언트(createSupabaseUserClient)가 받은 호출을 모으고, 미리 정한 결과를 돌려준다.
+// 인증용 관리자 클라이언트(auth.getUser)는 토큰 "good-token" 만 사용자 "me" 로 받아 준다.
+
+export const GOOD_TOKEN = "good-token";
+export const ME = "me";
+
+export interface UserCall {
+  token: string;
+  kind: "rpc" | "from";
+  name: string;
+  args?: unknown;
+  chain: [method: string, args: unknown[]][];
+}
+
+interface Result {
+  data: unknown;
+  /** supabase-js 의 PostgrestError 는 Error 를 잇고 code 를 가진다. */
+  error: (Error & { code?: string }) | null;
+}
+
+export const kit = {
+  calls: [] as UserCall[],
+  rpc: {} as Record<string, Result>,
+  rows: {} as Record<string, Result>,
+  writes: {} as Record<string, Result>,
+  reset() {
+    kit.calls = [];
+    kit.rpc = {};
+    kit.rows = {};
+    kit.writes = {};
+  },
+};
+
+const OK: Result = { data: null, error: null };
+
+export function createUserClient(token: string) {
+  return {
+    rpc: async (name: string, args?: unknown) => {
+      kit.calls.push({ token, kind: "rpc", name, args, chain: [] });
+      return kit.rpc[name] ?? OK;
+    },
+    from: (table: string) => {
+      const call: UserCall = { token, kind: "from", name: table, chain: [] };
+      kit.calls.push(call);
+      const builder = {
+        select: (...args: unknown[]) => {
+          call.chain.push(["select", args]);
+          return builder;
+        },
+        eq: (...args: unknown[]) => {
+          call.chain.push(["eq", args]);
+          return builder;
+        },
+        maybeSingle: async () => {
+          call.chain.push(["maybeSingle", []]);
+          return kit.rows[table] ?? OK;
+        },
+        upsert: async (...args: unknown[]) => {
+          call.chain.push(["upsert", args]);
+          return kit.writes[table] ?? OK;
+        },
+      };
+      return builder;
+    },
+  };
+}
+
+export function createAuthAdmin() {
+  return {
+    auth: {
+      getUser: async (token: string) =>
+        token === GOOD_TOKEN
+          ? { data: { user: { id: ME } }, error: null }
+          : { data: { user: null }, error: { message: "bad" } },
+    },
+  };
+}
