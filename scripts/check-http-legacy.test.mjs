@@ -397,6 +397,15 @@ describe("check-http-legacy outsideHandler", () => {
     });
   });
 
+  test("기본 내보내기가 fetch 를 가진 객체인 단독 엔드포인트(Hono)는 outsideHandler 로 세지 않는다", () => {
+    put(
+      "api/cron/hono.ts",
+      "const app = new Hono();\nexport default { fetch: app.fetch };\n",
+    );
+    put("api/report-pdf.ts", "export default { fetch: pdf.fetch };\n");
+    expect(counts()).toEqual({});
+  });
+
   test("매니페스트가 없거나 없는 파일을 가리켜도 죽지 않는다", () => {
     put("api/_routes/manifest.ts", manifest([["gone", "./gone.js"]]));
     expect(counts()).toEqual({});
