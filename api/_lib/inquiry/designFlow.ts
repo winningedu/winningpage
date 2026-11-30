@@ -40,6 +40,15 @@ export type DesignDecision =
 
 type DesignPromptInput = Parameters<typeof buildDesignPrompt>[0];
 
+interface BuildDesignInputArgs {
+  info: SessionInfo;
+  topic: TopicView;
+  assets: AssetView[];
+  records: RecordRow[];
+  handoff: HandoffView | null;
+  planItemId: string | null;
+}
+
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -122,14 +131,9 @@ export function precheckDesign(
  * buildDesignPrompt 입력(재요청 문구 제외)을 조립한다. 기본 출발 활동은 primaryAsset 이고 신뢰도도 그 값이다. 나머지 출발 활동은 otherAssets 로 넘긴다.
  * 자산이 없으면 신뢰도 C 로 보고 요약은 주제의 경로 출발점(관심 기반)을 쓴다.
  */
-export function buildDesignInput(args: {
-  info: SessionInfo;
-  topic: TopicView;
-  assets: AssetView[];
-  records: RecordRow[];
-  handoff: HandoffView | null;
-  planItemId: string | null;
-}): Omit<DesignPromptInput, "retryNotes"> {
+export function buildDesignInput(
+  args: BuildDesignInputArgs,
+): Omit<DesignPromptInput, "retryNotes"> {
   const primary = primaryAssetOf(args.assets);
   const recordById = new Map(args.records.map((r) => [r.id, r]));
   const summary =

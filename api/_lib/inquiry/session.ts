@@ -33,6 +33,22 @@ export type ClaimResult =
   | { kind: "exhausted"; attempts: number }
   | { kind: "invalid" };
 
+interface GateForSessionArgs {
+  selectedTopicId: string | null;
+  designReportId: string | null;
+  latestEvaluationId: string | null;
+  status: SessionStatus;
+}
+
+interface ScreenStepForArgs {
+  status: SessionStatus;
+  selectedTopicId: string | null;
+  designReportId: string | null;
+  latestEvaluationId: string | null;
+  hasSubmissionDraft: boolean;
+  hasTopics: boolean;
+}
+
 const DAY_MS = 86_400_000;
 
 /** 마지막 활동 후 90일째 당일부터 만료(No.26, §6 11). */
@@ -100,12 +116,7 @@ export function requiredStepFor(mode: GateTarget): ScreenStep {
  * design_report 는 주제가 이미 있는지만 본다(선택은 같은 호출에서 함께 온다).
  */
 export function gateFor(
-  session: {
-    selectedTopicId: string | null;
-    designReportId: string | null;
-    latestEvaluationId: string | null;
-    status: SessionStatus;
-  },
+  session: GateForSessionArgs,
   target: GateTarget | "assets",
 ): { ok: true } | { ok: false; code: GateFailure } {
   if (session.status !== "draft" && session.status !== "in_progress") {
@@ -134,14 +145,7 @@ export function gateFor(
 }
 
 /** 이어하기 화면 결정. 설계가 있으면 작성 화면(4)이다. */
-export function screenStepFor(session: {
-  status: SessionStatus;
-  selectedTopicId: string | null;
-  designReportId: string | null;
-  latestEvaluationId: string | null;
-  hasSubmissionDraft: boolean;
-  hasTopics: boolean;
-}): ScreenStep {
+export function screenStepFor(session: ScreenStepForArgs): ScreenStep {
   if (session.status === "completed") return 6;
   if (session.latestEvaluationId) return 5;
   if (session.hasSubmissionDraft || session.designReportId) return 4;

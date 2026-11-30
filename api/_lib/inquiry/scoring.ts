@@ -62,6 +62,13 @@ export interface AppFacts {
 
 type DeterministicKey = NonNullable<RubricRequirement["deterministic"]>;
 
+interface LabelForArgs {
+  total: number;
+  coreErrorCount: number;
+  anyLevelAtMost2: boolean;
+  evaluable: boolean;
+}
+
 const QUESTION_MAX_CHARS = 150;
 const FILLED_SECTIONS: readonly SectionId[] = [
   "I",
@@ -78,12 +85,7 @@ export function scoreOf(maxScore: number, level: Level): number {
   return Math.round((maxScore * level * 10) / 4) / 10;
 }
 
-export function labelFor(input: {
-  total: number;
-  coreErrorCount: number;
-  anyLevelAtMost2: boolean;
-  evaluable: boolean;
-}): SubmissionLabel {
+export function labelFor(input: LabelForArgs): SubmissionLabel {
   if (!input.evaluable) return "not_evaluable";
   if (input.coreErrorCount >= 1) return "major_revision_needed";
   if (input.anyLevelAtMost2 || input.total < REVISION_NEEDED_BELOW_TOTAL) {

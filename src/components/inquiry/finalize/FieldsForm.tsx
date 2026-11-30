@@ -9,12 +9,14 @@ interface Props {
   disabled?: boolean;
 }
 
-const FIELDS: {
+interface FieldSpec {
   key: FieldKey;
   label: string;
   hint: string;
   multiline: boolean;
-}[] = [
+}
+
+const FIELDS: FieldSpec[] = [
   {
     key: "topic",
     label: "주제",

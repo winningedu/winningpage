@@ -26,20 +26,17 @@ interface Props {
   compact?: boolean | undefined;
 }
 
-const TH = "px-3 py-2 text-left text-app-label font-semibold text-ink-sub";
-const TD = "px-3 py-2 align-top text-app-label text-ink-strong";
-
-function Card({
-  title,
-  note,
-  compact,
-  children,
-}: {
+interface CardArgs {
   title: string;
   note?: string;
   compact: boolean;
   children: ReactNode;
-}) {
+}
+
+const TH = "px-3 py-2 text-left text-app-label font-semibold text-ink-sub";
+const TD = "px-3 py-2 align-top text-app-label text-ink-strong";
+
+function Card({ title, note, compact, children }: CardArgs) {
   return (
     <section
       aria-label={title}

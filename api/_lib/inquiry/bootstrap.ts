@@ -39,6 +39,15 @@ export type HandoffView = GrowthHandoff & {
   autoSelectedPlanItemId: string | null;
 };
 
+interface BuildHandoffForSessionArgs {
+  reports: GrowthReportRow[];
+  planItems: PlanItemRow[];
+  sessionGrade: GradeLabel | null;
+  /** 세션의 제출 영역과 과목. 세션이 없으면 null. */
+  target: { area: Area; subject: string | null } | null;
+  nowIso: string;
+}
+
 const GRADE_LABELS: readonly GradeLabel[] = ["고1", "고2", "고3"];
 const MAX_TEXT_CHARS = 80;
 
@@ -172,14 +181,9 @@ export function decideCreate(input: {
  * 학년이 없으면 단계 불일치를 계산할 수 없어 폴백 값을 만들지 않고 비운다.
  * 과제 자동 선택은 과목 매칭이라 영역이 교과일 때만 시도한다.
  */
-export function buildHandoffForSession(input: {
-  reports: GrowthReportRow[];
-  planItems: PlanItemRow[];
-  sessionGrade: GradeLabel | null;
-  /** 세션의 제출 영역과 과목. 세션이 없으면 null. */
-  target: { area: Area; subject: string | null } | null;
-  nowIso: string;
-}): HandoffView | null {
+export function buildHandoffForSession(
+  input: BuildHandoffForSessionArgs,
+): HandoffView | null {
   if (!input.sessionGrade) return null;
   const report = pickLatestCompleted(input.reports);
   if (!report) return null;

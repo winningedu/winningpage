@@ -1,7 +1,7 @@
 // 정보 입력 화면(1단계)의 순수 로직. 화면 컴포넌트는 이 파일의 결과만 그린다.
 // 계약: docs/deep-inquiry-dev-plan.md 부록 A(session, assets), 부록 C, §0-3.
 
-import { GENERIC_ERROR_MESSAGE } from "@/lib/inquiry/apiResult";
+import { type ApiResult, GENERIC_ERROR_MESSAGE } from "@/lib/inquiry/apiResult";
 import { STAGE_LABELS } from "@/lib/inquiry/labels";
 import type {
   Area,
@@ -80,6 +80,13 @@ export type SubmitErrorView =
   | { kind: "entitlement"; tenantReason: TenantBlockReason | null }
   | { kind: "locked"; text: string }
   | { kind: "message"; text: string };
+
+interface DecideSubmitArgs {
+  session: SessionView | null;
+  info: SessionInfo;
+  assetCount: number;
+  emptyConfirmed: boolean;
+}
 
 // ── 기본 정보 폼 ──────────────────────────────────────────────────────
 
@@ -449,12 +456,7 @@ export function decideSubmit({
   info,
   assetCount,
   emptyConfirmed,
-}: {
-  session: SessionView | null;
-  info: SessionInfo;
-  assetCount: number;
-  emptyConfirmed: boolean;
-}): SubmitDecision {
+}: DecideSubmitArgs): SubmitDecision {
   if (session?.designReportId) return { kind: "locked" };
   if (assetCount === 0 && !emptyConfirmed) return { kind: "confirm-empty" };
   return {
@@ -476,15 +478,7 @@ const TIMEOUT_MESSAGE = "응답이 늦어지고 있어요. 잠시 뒤 다시 시
 
 /** postSession, postAssets 의 실패 결과를 화면 분기로 바꾼다. */
 export function submitErrorView(
-  result:
-    | { kind: "timeout" }
-    | {
-        kind: "error";
-        status: number;
-        code: string;
-        message: string;
-        extra?: Record<string, unknown> | undefined;
-      },
+  result: Exclude<ApiResult<never>, { kind: "ok" }>,
 ): SubmitErrorView {
   if (result.kind === "timeout")
     return { kind: "message", text: TIMEOUT_MESSAGE };

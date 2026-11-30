@@ -24,6 +24,14 @@ export interface PlanItemRow {
   axis: string | null;
 }
 
+interface BuildHandoffArgs {
+  report: GrowthReportRow;
+  planItems: PlanItemRow[];
+  sessionGrade: GradeLabel;
+  subject: string | null;
+  nowIso: string;
+}
+
 const GRADES: readonly GradeLabel[] = ["고1", "고2", "고3"];
 const STAGES: readonly Stage[] = ["seed", "flower", "bloom"];
 const AXIS_CODES = ["A", "B", "C", "D", "E"];
@@ -116,13 +124,9 @@ export function matchPlanItems(
   };
 }
 
-export function buildHandoff(input: {
-  report: GrowthReportRow;
-  planItems: PlanItemRow[];
-  sessionGrade: GradeLabel;
-  subject: string | null;
-  nowIso: string;
-}): GrowthHandoff & { autoSelectedPlanItemId: string | null } {
+export function buildHandoff(
+  input: BuildHandoffArgs,
+): GrowthHandoff & { autoSelectedPlanItemId: string | null } {
   const { report } = input;
   if (!report.issued_at) throw new Error("발행일 없는 회차는 수신할 수 없다");
   const stage = parseStage(report.stage);

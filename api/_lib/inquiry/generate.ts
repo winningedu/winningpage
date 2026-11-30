@@ -110,6 +110,20 @@ interface Retryable {
 
 type CallResult<TParsed> = { ok: true; value: TParsed } | Failed | Retryable;
 
+interface GateFailureOut {
+  ok: false;
+  status: 409;
+  code: GateFailure;
+  message: string;
+}
+
+interface GenerationErrorOfOut {
+  status: number;
+  code: string;
+  message: string;
+  extra: Record<string, unknown>;
+}
+
 /** 요청 하나의 모델 호출 총 예산(부록 B). maxDuration 60초 안에서 저장과 응답 여유를 남긴다. */
 export const GENERATION_BUDGET_MS = 50_000;
 
@@ -150,12 +164,7 @@ const GATE_MESSAGES: Record<GateFailure, string> = {
 };
 
 /** session.ts gateFor 실패를 precheck 실패 모양(409)으로 바꾼다. */
-export function gateFailure(code: GateFailure): {
-  ok: false;
-  status: 409;
-  code: GateFailure;
-  message: string;
-} {
+export function gateFailure(code: GateFailure): GateFailureOut {
   return { ok: false, status: 409, code, message: GATE_MESSAGES[code] };
 }
 
@@ -451,12 +460,7 @@ const FAILURE_ERRORS: Record<
 /** ok 가 아닌 outcome 을 HTTP 오류로 매핑한다(부록 B-1). ok 는 호출자가 직접 응답한다. */
 export function generationErrorOf(
   outcome: Exclude<GenerationOutcome<unknown>, { kind: "ok" }>,
-): {
-  status: number;
-  code: string;
-  message: string;
-  extra: Record<string, unknown>;
-} {
+): GenerationErrorOfOut {
   switch (outcome.kind) {
     case "precheck":
       return {

@@ -38,6 +38,16 @@ export interface FinalTopic {
   detail: TopicDetail;
 }
 
+interface BuildTopicsInputArgs {
+  info: SessionInfo;
+  assets: AssetView[];
+  records: RecordRow[];
+  excludedTitles: string[];
+  seedTopic: string | null;
+  handoff: HandoffView | null;
+  planItemId: string | null;
+}
+
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** 직접 입력한 기준 주제의 길이 상한(한 줄 자산 상한 No.32 와 같은 200자). */
@@ -193,15 +203,9 @@ export function assetMaterial(
  * buildTopicsPrompt 입력(재요청 문구 제외)을 조립한다. 요약이 없는 자산은 쓰지 않고,
  * 쓸 자산이 없으면 예비 주제로 보낸다. 인터뷰의 한계 칸에는 학생이 고른 빈틈을 싣는다.
  */
-export function buildTopicsInput(args: {
-  info: SessionInfo;
-  assets: AssetView[];
-  records: RecordRow[];
-  excludedTitles: string[];
-  seedTopic: string | null;
-  handoff: HandoffView | null;
-  planItemId: string | null;
-}): Omit<TopicsPromptInput, "retryNotes"> {
+export function buildTopicsInput(
+  args: BuildTopicsInputArgs,
+): Omit<TopicsPromptInput, "retryNotes"> {
   const recordById = new Map(args.records.map((r) => [r.id, r]));
   const sorted = [...args.assets]
     .sort((a, b) => a.position - b.position)

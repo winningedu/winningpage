@@ -273,6 +273,26 @@ export interface RecordRow {
   created_at: string;
 }
 
+interface ToDesignViewCtxArgs {
+  topic: TopicView;
+  primaryAsset: AssetView | null;
+  reliability: Reliability;
+  planItemTitle: string | null;
+  stageLabel: string;
+}
+
+interface BuildFinalizePreviewArgs {
+  topic: TopicView;
+  area: Area;
+  subject: string | null;
+  activityName: string | null;
+  primaryAsset: AssetView | null;
+  evaluation: EvaluationView;
+  planItemTitle: string | null;
+  submissionSections: SubmissionSections;
+  concepts: string[];
+}
+
 export function toSessionView(
   row: SessionRow,
   flags: { hasTopics: boolean; hasSubmissionDraft: boolean },
@@ -371,13 +391,7 @@ export function toSubmissionView(row: SubmissionRow): SubmissionView {
 /** 설계 리포트 본문에 상수 부분(분량, 체크리스트, 평가 기준, 금지)을 조회 때 붙인다. */
 export function toDesignView(
   row: ReportRow,
-  ctx: {
-    topic: TopicView;
-    primaryAsset: AssetView | null;
-    reliability: Reliability;
-    planItemTitle: string | null;
-    stageLabel: string;
-  },
+  ctx: ToDesignViewCtxArgs,
 ): DesignView {
   const { topic, primaryAsset } = ctx;
   const { detail } = topic;
@@ -432,17 +446,9 @@ export function toEvaluationView(
 }
 
 /** 확정 화면 미리보기. 7항목은 작성본에서 뽑고 빈 항목은 missing 으로 알린다. */
-export function buildFinalizePreview(input: {
-  topic: TopicView;
-  area: Area;
-  subject: string | null;
-  activityName: string | null;
-  primaryAsset: AssetView | null;
-  evaluation: EvaluationView;
-  planItemTitle: string | null;
-  submissionSections: SubmissionSections;
-  concepts: string[];
-}): FinalizePreview {
+export function buildFinalizePreview(
+  input: BuildFinalizePreviewArgs,
+): FinalizePreview {
   const { topic, primaryAsset, evaluation } = input;
   const { fields, missing } = extractActivityFields({
     topicTitle: topic.detail.title,

@@ -28,6 +28,14 @@ interface BasicInfoCardProps {
   onChange: (patch: Partial<InfoForm>) => void;
 }
 
+interface PillRadioArgs {
+  name: string;
+  label: string;
+  checked: boolean;
+  disabled: boolean;
+  onSelect: () => void;
+}
+
 const GRADES: GradeLabel[] = ["고1", "고2", "고3"];
 const SEMESTERS: Semester[] = [1, 2];
 
@@ -214,13 +222,7 @@ function PillRadio({
   checked,
   disabled,
   onSelect,
-}: {
-  name: string;
-  label: string;
-  checked: boolean;
-  disabled: boolean;
-  onSelect: () => void;
-}) {
+}: PillRadioArgs) {
   return (
     <label
       className={`${checked ? PILL_ON : PILL_OFF} cursor-pointer has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-disabled:cursor-not-allowed has-disabled:opacity-50`}

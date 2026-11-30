@@ -59,6 +59,36 @@ export interface EvaluationReportInsert {
   prompt_version: string;
 }
 
+interface BuildPromptInputArgs {
+  grade: GradeLabel;
+  area: Area;
+  subject: string | null;
+  activityName: string | null;
+  topic: PromptInput["topic"];
+  design: { sections: SectionPlan[] };
+  sections: SubmissionSections;
+  check: PassedCheck;
+  linkageType: LinkageType;
+}
+
+interface BuildAppFactsArgs {
+  sections: SubmissionSections;
+  check: PassedCheck;
+  designSourceTableRows: number;
+  isProvisional: boolean;
+}
+
+interface BuildEvaluationRowArgs {
+  sessionId: string;
+  userId: string;
+  submissionId: string;
+  topicId: string | null;
+  model: string;
+  promptVersion: string;
+  evaluation: ModelEvaluation;
+  facts: AppFacts;
+}
+
 const GATE_MESSAGES = {
   SESSION_NOT_OPEN: "이미 닫힌 세션이에요.",
   SESSION_LOCKED: "이미 확정된 세션이에요.",
@@ -125,17 +155,7 @@ export function precheckEvaluation(input: {
 }
 
 /** buildEvaluationPrompt 입력(재요청 메모 제외). 모델에는 자리표시자를 지운 본문을 넘긴다(No.78). */
-export function buildPromptInput(input: {
-  grade: GradeLabel;
-  area: Area;
-  subject: string | null;
-  activityName: string | null;
-  topic: PromptInput["topic"];
-  design: { sections: SectionPlan[] };
-  sections: SubmissionSections;
-  check: PassedCheck;
-  linkageType: LinkageType;
-}): PromptInput {
+export function buildPromptInput(input: BuildPromptInputArgs): PromptInput {
   return {
     grade: input.grade,
     area: input.area,
@@ -162,12 +182,7 @@ export function retryNotesFor(
 }
 
 /** 점수 계산에 쓰는 앱 사실. 글자 수는 판정용이라 자리표시자를 뺀 값이다. */
-export function buildAppFacts(input: {
-  sections: SubmissionSections;
-  check: PassedCheck;
-  designSourceTableRows: number;
-  isProvisional: boolean;
-}): AppFacts {
+export function buildAppFacts(input: BuildAppFactsArgs): AppFacts {
   const intro = SECTIONS.find((s) => s.id === "I")?.recommendedChars;
   if (intro == null) throw new Error("SECTIONS 의 I 절 권장 분량이 없습니다.");
   const { sections } = input;
@@ -212,16 +227,9 @@ export function validateEvaluation(
 }
 
 /** inquiry_reports 평가 행. 서버 계산(buildEvaluation)을 거친 본문만 저장한다. */
-export function buildEvaluationRow(input: {
-  sessionId: string;
-  userId: string;
-  submissionId: string;
-  topicId: string | null;
-  model: string;
-  promptVersion: string;
-  evaluation: ModelEvaluation;
-  facts: AppFacts;
-}): EvaluationReportInsert {
+export function buildEvaluationRow(
+  input: BuildEvaluationRowArgs,
+): EvaluationReportInsert {
   const report = buildEvaluation(input.evaluation, input.facts);
   return {
     session_id: input.sessionId,
