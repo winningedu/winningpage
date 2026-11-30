@@ -11,12 +11,31 @@ import {
   schoolAdminActor,
 } from "../../_lib/console/consoleTestKit.js";
 
-const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
+const kit = vi.hoisted(() => ({
+  state: null as unknown as KitState,
+  /** 표 이름별로 읽기 결과를 붙잡아 두는 약속. 풀리기 전에는 그 표의 읽기가 끝나지 않는다. */
+  gates: {} as Record<string, Promise<void>>,
+}));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
-  createSupabaseAdmin: () => createFakeAdmin(kit.state),
+  createSupabaseAdmin: () => {
+    const admin = createFakeAdmin(kit.state);
+    return {
+      ...admin,
+      from: (table: string) => {
+        const chain = admin.from(table);
+        const gate = kit.gates[table];
+        const range = chain.range;
+        if (gate && typeof range === "function") {
+          chain.range = (from: number, to: number) =>
+            gate.then(() => range(from, to));
+        }
+        return chain;
+      },
+    };
+  },
 }));
 
 import { v3Payload } from "../../_lib/console/diagnosisV3TestKit.js";
@@ -224,6 +243,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  kit.gates = {};
 });
 
 describe("GET /api/console/coaching", () => {
@@ -659,5 +679,24 @@ describe("GET /api/console/coaching", () => {
   test("POST is 405", async () => {
     const r = await callRoute(route, { method: "POST", body: {} });
     expect(r.status).toBe(405);
+  });
+
+  test("the homeroom name read starts together with the class, name and usage reads", async () => {
+    let release = () => {};
+    kit.gates.profiles = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const pending = get();
+
+    try {
+      await vi.waitFor(() =>
+        expect(kit.state.reads.map((r) => r.table)).toContain(
+          "teacher_class_assignments",
+        ),
+      );
+    } finally {
+      release();
+    }
+    expect((await pending).status).toBe(200);
   });
 });

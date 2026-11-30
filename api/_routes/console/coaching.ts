@@ -56,21 +56,16 @@ export const coaching = consoleFactory
     const { studentId } = c.req.valid("query");
     const enrollment = await requireScopedEnrollment(admin, actor, studentId);
 
-    const [classes, names, usage] = await Promise.all([
+    const [classes, names, usage, homeroomName] = await Promise.all([
       loadClassIndex(admin, actor.tenantId),
       loadProfileNames(admin, [studentId]),
       loadServiceUsage(admin, [studentId]),
+      loadHomeroomName(admin, actor.tenantId, enrollment.class_id),
     ]);
     const used = usage.get(studentId) ?? [];
     const cls = enrollment.class_id
       ? classes.get(enrollment.class_id)
       : undefined;
-
-    const homeroomName = await loadHomeroomName(
-      admin,
-      actor.tenantId,
-      enrollment.class_id,
-    );
 
     const built = await buildCoaching(
       admin,
