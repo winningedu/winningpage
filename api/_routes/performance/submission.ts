@@ -97,6 +97,44 @@ import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
 type ClientSubmission = z.input<typeof clientSubmissionSchema>;
 
+interface SessionRow {
+  id: string;
+  profile_id: string;
+  status: string;
+  current_step: number | null;
+  completed_steps: unknown;
+  guide_input_mode?: string;
+  guide_freetext?: string;
+  guide_json?: { mode?: string; text?: string };
+  submission_format?: string | null;
+  submission_schema?: NonNullable<
+    Parameters<typeof resolveSessionSubmissionSchema>[0]
+  >["submission_schema"];
+  selected_topic_id: string | null;
+}
+
+interface SubmissionRow {
+  id: string;
+  revision: number;
+  fields: unknown;
+  char_counts: unknown;
+  is_draft: boolean;
+  is_final: boolean;
+  finalized_at: string | null;
+  finalize_reason: string | null;
+  submitted_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+type Schema = ReturnType<typeof resolveSessionSubmissionSchema>["schema"];
+
+type NormalizeFieldsResult =
+  | { ok: true; fields: Record<string, string> }
+  | { ok: false; code: "UNKNOWN_FIELD"; field: string }
+  | { ok: false; code: "FIELD_TOO_LARGE"; field: string; label: string }
+  | { ok: false; code: "SUBMISSION_TOO_LARGE" };
+
 const SERVICE_KEY = "suhaeng";
 
 /** 세션당 제출본 최대 revision 수 = 최초 1 + 재평가 2(§9.2 상한 표). */
@@ -129,44 +167,6 @@ const SESSION_COLUMNS = [
 
 const SUBMISSION_COLUMNS =
   "id,revision,fields,char_counts,is_draft,is_final,finalized_at,finalize_reason,submitted_at,created_at,updated_at";
-
-type SessionRow = {
-  id: string;
-  profile_id: string;
-  status: string;
-  current_step: number | null;
-  completed_steps: unknown;
-  guide_input_mode?: string;
-  guide_freetext?: string;
-  guide_json?: { mode?: string; text?: string };
-  submission_format?: string | null;
-  submission_schema?: NonNullable<
-    Parameters<typeof resolveSessionSubmissionSchema>[0]
-  >["submission_schema"];
-  selected_topic_id: string | null;
-};
-
-type SubmissionRow = {
-  id: string;
-  revision: number;
-  fields: unknown;
-  char_counts: unknown;
-  is_draft: boolean;
-  is_final: boolean;
-  finalized_at: string | null;
-  finalize_reason: string | null;
-  submitted_at: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-type Schema = ReturnType<typeof resolveSessionSubmissionSchema>["schema"];
-
-type NormalizeFieldsResult =
-  | { ok: true; fields: Record<string, string> }
-  | { ok: false; code: "UNKNOWN_FIELD"; field: string }
-  | { ok: false; code: "FIELD_TOO_LARGE"; field: string; label: string }
-  | { ok: false; code: "SUBMISSION_TOO_LARGE" };
 
 function fail(
   c: Context,

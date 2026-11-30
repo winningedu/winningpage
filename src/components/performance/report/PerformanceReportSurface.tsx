@@ -59,12 +59,12 @@
 // 붙여 둔다(라벨만 페이지 끝에 남는 고아 방지).
 import type { ReactNode } from "react";
 
-type PerformanceReportSurfaceProps = {
+interface PerformanceReportSurfaceProps {
   /** 블록 뷰(`renderBlock`) 출력 또는 그것을 감싼 `SectionedReportView`. */
   children?: ReactNode;
   /** 래퍼에 추가할 클래스. */
   className?: string;
-};
+}
 
 export default function PerformanceReportSurface({
   children,

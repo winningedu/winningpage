@@ -4,6 +4,9 @@
 
 import { z } from "zod";
 
+/** 브라우저가 보내는 모양. */
+export type SubmissionBodyInput = z.input<typeof submissionBody>;
+
 // ---------------------------------------------------------------------------
 // 요청
 // ---------------------------------------------------------------------------
@@ -17,9 +20,6 @@ export const submissionBody = z.object({
   fields: z.record(z.string(), z.string()),
   mode: z.enum(["draft", "submit"]),
 });
-
-/** 브라우저가 보내는 모양. */
-export type SubmissionBodyInput = z.input<typeof submissionBody>;
 
 // ---------------------------------------------------------------------------
 // 응답

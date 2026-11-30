@@ -3,6 +3,19 @@ import { site } from "@/config/site";
 import { trackEvent } from "@/lib/analytics";
 import { type TenantBlockReason, tenantBlockMessage } from "@/lib/tenantBlock";
 
+/**
+ * @param {string|null} [planEndsAt] 409 응답이 함께 준 이용권 만료일(ISO). **제안** — §5.20
+ *   표에는 이 줄이 없지만 계약이 값을 내려보내는 이상 화면에서 쓰이지 않으면 사용자는
+ *   "이용권이 끝난 것"과 "회차만 소진된 것"을 구분할 수 없다. 값이 없으면 줄 자체를 뺀다.
+ * @param {() => void} [onDismiss] `나중에 하기`. 카드만 닫고 STEP1~2 입력 상태는 그대로 둔다.
+ */
+interface QuotaExhaustedCardProps {
+  planEndsAt?: string | null;
+  onDismiss?: () => void;
+  /** 스쿨멘토 기관 한도 사유. 사이트 스위치가 켜졌을 때만 쓴다. */
+  tenantReason?: TenantBlockReason | null;
+}
+
 // 회차 소진 인라인 카드 (표면 B) — docs/수행평가-상세-명세.md §5.20 / §9.3 / §8.6.
 //
 // **시안이 없는 화면이다.** 24개 노드 어디에도 회차가 0인 사용자의 표면이 없어(§5.20 단정)
@@ -83,19 +96,6 @@ function formatPlanEndsAt(value?: string | null) {
     day: "numeric",
   });
 }
-
-/**
- * @param {string|null} [planEndsAt] 409 응답이 함께 준 이용권 만료일(ISO). **제안** — §5.20
- *   표에는 이 줄이 없지만 계약이 값을 내려보내는 이상 화면에서 쓰이지 않으면 사용자는
- *   "이용권이 끝난 것"과 "회차만 소진된 것"을 구분할 수 없다. 값이 없으면 줄 자체를 뺀다.
- * @param {() => void} [onDismiss] `나중에 하기`. 카드만 닫고 STEP1~2 입력 상태는 그대로 둔다.
- */
-type QuotaExhaustedCardProps = {
-  planEndsAt?: string | null;
-  onDismiss?: () => void;
-  /** 스쿨멘토 기관 한도 사유. 사이트 스위치가 켜졌을 때만 쓴다. */
-  tenantReason?: TenantBlockReason | null;
-};
 
 export default function QuotaExhaustedCard({
   planEndsAt = null,

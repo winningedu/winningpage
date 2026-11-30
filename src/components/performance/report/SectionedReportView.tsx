@@ -44,7 +44,7 @@ import type { Block } from "@/lib/admissionDoc";
 // aria-labelledby>`로 묶는다 — 라벨을 `<p>`로만 두면 스크린리더가 라벨과 본문을 구분하지
 // 못한다. 호출부(다이얼로그)의 제목이 `<h2>`이므로 `<h3>`는 그 아래 위계와 자연스럽게
 // 이어진다. `id`는 `useId()` 기반이라 같은 페이지에 여러 인스턴스가 떠도 충돌하지 않는다.
-export type ReportSection = {
+export interface ReportSection {
   id?: string;
   label: string;
   text?: string;
@@ -53,7 +53,13 @@ export type ReportSection = {
   // 서버 봉투를 느슨한 객체 배열로만 타입해 넘긴다 — 여기서 `Block[]`로 좁히면 그 호출부들과
   // 구조적으로 어긋난다. 느슨한 타입을 유지하고 `renderBlock` 호출부에서만 캐스팅한다.
   blocks?: Record<string, unknown>[];
-};
+}
+
+interface SectionedReportViewProps {
+  sections?: ReportSection[];
+  /** 섹션 목록 루트에 추가할 클래스. */
+  className?: string;
+}
 
 /** 본문이 실재하는가 — `blocks`(우선) 또는 `text`. */
 function hasBody(section?: Partial<ReportSection> | null) {
@@ -77,12 +83,6 @@ export function getVisibleSections(
       hasBody(section),
   );
 }
-
-type SectionedReportViewProps = {
-  sections?: ReportSection[];
-  /** 섹션 목록 루트에 추가할 클래스. */
-  className?: string;
-};
 
 export default function SectionedReportView({
   sections = [],

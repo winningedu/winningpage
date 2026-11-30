@@ -73,6 +73,48 @@ import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 import type { UserEnv } from "../../_lib/types.js";
 
+interface SessionRow {
+  id: string;
+  status: string;
+  current_step: number;
+  completed_steps: unknown;
+  grade_label: string | null;
+  semester: string | null;
+  school_type: string | null;
+  subject_group: string | null;
+  subject: string | null;
+  career_goal: string | null;
+  previous_topic: string | null;
+  guide_input_mode?: string | null;
+  selected_topic_id?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface TopicRow {
+  id: string;
+  round: number;
+  idx: number;
+  title: string;
+  subtitle: string | null;
+  tags: unknown;
+  detail: unknown;
+  selected: boolean;
+}
+
+interface BasicInfoColumns {
+  grade_label: string;
+  semester: string;
+  subject_group: string;
+  subject: string;
+  career_goal: string;
+  previous_topic: string | null;
+}
+
+type NormalizeBasicInfoResult =
+  | { ok: true; columns: BasicInfoColumns }
+  | { ok: false; code: "INVALID_BASIC_INFO" };
+
 const SERVICE_KEY = "suhaeng";
 
 // 미차감 후보로 볼 상태. completed/archived는 이미 끝났거나 사용자가 치운 세션이라
@@ -120,48 +162,6 @@ const GET_SESSION_COLUMNS = [
 // 재개 응답의 "남은 추가 추천" 표시가 틀리던 사고가 있었다. GET은 새 라운드를 만들지
 // 않지만 응답의 `maxRounds`를 클라이언트의 버튼 비활성 판정 재료로 그대로 싣는다.
 const MAX_ROUNDS = TOPIC_MAX_ROUNDS;
-
-type SessionRow = {
-  id: string;
-  status: string;
-  current_step: number;
-  completed_steps: unknown;
-  grade_label: string | null;
-  semester: string | null;
-  school_type: string | null;
-  subject_group: string | null;
-  subject: string | null;
-  career_goal: string | null;
-  previous_topic: string | null;
-  guide_input_mode?: string | null;
-  selected_topic_id?: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-type TopicRow = {
-  id: string;
-  round: number;
-  idx: number;
-  title: string;
-  subtitle: string | null;
-  tags: unknown;
-  detail: unknown;
-  selected: boolean;
-};
-
-type BasicInfoColumns = {
-  grade_label: string;
-  semester: string;
-  subject_group: string;
-  subject: string;
-  career_goal: string;
-  previous_topic: string | null;
-};
-
-type NormalizeBasicInfoResult =
-  | { ok: true; columns: BasicInfoColumns }
-  | { ok: false; code: "INVALID_BASIC_INFO" };
 
 function fail(
   c: Context,

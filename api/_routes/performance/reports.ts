@@ -70,6 +70,66 @@ type ReportsQuery = z.output<typeof reportsQuery>;
 type ReportsList = z.input<typeof reportsListResponse>;
 type ReportDetail = z.input<typeof reportDetailResponse>;
 
+interface ListRow {
+  session_id: string;
+  topic_title: string | null;
+  grade_label: string | null;
+  subject_group: string | null;
+  subject: string | null;
+  career_goal: string | null;
+  updated_at: string;
+  has_design: boolean;
+  has_evaluation: boolean;
+  has_final: boolean;
+  design_report_id: string | null;
+  evaluation_report_id: string | null;
+  final_report_id: string | null;
+}
+
+interface SessionRow {
+  id: string;
+  status: string;
+  grade_label: string | null;
+  semester: string | null;
+  subject_group: string | null;
+  subject: string | null;
+  career_goal: string | null;
+  selected_topic_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface ReportRow {
+  id: string;
+  report_type: string;
+  topic_id: string | null;
+  submission_id: string | null;
+  // jsonb 컬럼(생성 타입은 Json). 런타임에는 항상 객체 봉투를 담지만(위
+  // 파일 주석의 finalize/design-report/evaluate 관례), toXReport()들은 이미
+  // typeof 가드 뒤에서 Record<string, unknown>으로 다시 캐스트해 읽는다.
+  sections: Json | null;
+  score: number | null;
+  summary: string | null;
+  model: string | null;
+  prompt_version: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface SubmissionRow {
+  id: string;
+  revision: number;
+  fields: unknown;
+  char_counts: unknown;
+  is_draft: boolean;
+  is_final: boolean;
+  finalized_at: string | null;
+  finalize_reason: string | null;
+  submitted_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 const SERVICE_KEY = "suhaeng";
 
 const LIST_LIMIT_DEFAULT = 20;
@@ -109,66 +169,6 @@ const REPORT_COLUMNS =
 
 const SUBMISSION_COLUMNS =
   "id,revision,fields,char_counts,is_draft,is_final,finalized_at,finalize_reason,submitted_at,created_at,updated_at";
-
-type ListRow = {
-  session_id: string;
-  topic_title: string | null;
-  grade_label: string | null;
-  subject_group: string | null;
-  subject: string | null;
-  career_goal: string | null;
-  updated_at: string;
-  has_design: boolean;
-  has_evaluation: boolean;
-  has_final: boolean;
-  design_report_id: string | null;
-  evaluation_report_id: string | null;
-  final_report_id: string | null;
-};
-
-type SessionRow = {
-  id: string;
-  status: string;
-  grade_label: string | null;
-  semester: string | null;
-  subject_group: string | null;
-  subject: string | null;
-  career_goal: string | null;
-  selected_topic_id: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-type ReportRow = {
-  id: string;
-  report_type: string;
-  topic_id: string | null;
-  submission_id: string | null;
-  // jsonb 컬럼(생성 타입은 Json). 런타임에는 항상 객체 봉투를 담지만(위
-  // 파일 주석의 finalize/design-report/evaluate 관례), toXReport()들은 이미
-  // typeof 가드 뒤에서 Record<string, unknown>으로 다시 캐스트해 읽는다.
-  sections: Json | null;
-  score: number | null;
-  summary: string | null;
-  model: string | null;
-  prompt_version: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-type SubmissionRow = {
-  id: string;
-  revision: number;
-  fields: unknown;
-  char_counts: unknown;
-  is_draft: boolean;
-  is_final: boolean;
-  finalized_at: string | null;
-  finalize_reason: string | null;
-  submitted_at: string | null;
-  created_at: string;
-  updated_at: string;
-};
 
 function fail(
   c: Context,

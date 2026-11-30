@@ -20,14 +20,6 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-/** 요약 압축. `knowledge.js:compactText`와 같은 방식(로컬 정의, export 안 함). */
-function compactText(text: unknown, max = 1200): string {
-  const value = String(text || "")
-    .replace(/\s+/g, " ")
-    .trim();
-  return value.length > max ? `${value.slice(0, max)}...` : value;
-}
-
 /**
  * design-report.js `buildReportEnvelope`가 만드는 저장 봉투의 `sections` 배열
  * (`[{id,label,blocks:[...]}, ...]`)을 사람이 읽는 압축 텍스트로 평탄화한다.
@@ -57,7 +49,31 @@ type ReportBlock =
   | { kind: "group"; title?: string; children?: ReportBlock[] }
   | { kind: string; [key: string]: unknown };
 
-type ReportSection = { id?: string; label?: string; blocks?: ReportBlock[] };
+interface ReportSection {
+  id?: string;
+  label?: string;
+  blocks?: ReportBlock[];
+}
+
+/**
+ * `embeddings.js:buildKnowledgeSearchText`와 같은 라벨-줄 패턴으로 임베딩 입력을 조립한다.
+ */
+interface SessionVectorSearchTextInput {
+  gradeLabel?: string;
+  subjectGroup?: string;
+  subject?: string;
+  careerGoal?: string;
+  topicTitle?: string;
+  summaryText?: string;
+}
+
+/** 요약 압축. `knowledge.js:compactText`와 같은 방식(로컬 정의, export 안 함). */
+function compactText(text: unknown, max = 1200): string {
+  const value = String(text || "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return value.length > max ? `${value.slice(0, max)}...` : value;
+}
 
 export function flattenReportSectionsToText(
   sections: ReportSection[] = [],
@@ -94,18 +110,6 @@ export function flattenReportSectionsToText(
     )
     .join("\n");
 }
-
-/**
- * `embeddings.js:buildKnowledgeSearchText`와 같은 라벨-줄 패턴으로 임베딩 입력을 조립한다.
- */
-type SessionVectorSearchTextInput = {
-  gradeLabel?: string;
-  subjectGroup?: string;
-  subject?: string;
-  careerGoal?: string;
-  topicTitle?: string;
-  summaryText?: string;
-};
 
 export function buildSessionVectorSearchText({
   gradeLabel,

@@ -142,6 +142,47 @@ import {
 import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
+/** 세션 SELECT 컬럼(SESSION_COLUMNS)과 정확히 대응하는 최소 필드 형태. */
+interface SessionRow {
+  id: string;
+  profile_id: string;
+  status: string;
+  current_step: number | null;
+  completed_steps: unknown;
+  grade_label: string | null;
+  semester: string | null;
+  school_type: string | null;
+  subject_group: string | null;
+  subject: string | null;
+  career_goal: string | null;
+  previous_topic: string | null;
+  guide_input_mode: string | null;
+  guide_freetext: string | null;
+  guide_json: unknown;
+  submission_schema: unknown;
+  selected_topic_id: string | null;
+  evaluation_count: number | null;
+  evaluation_attempt_count: number | null;
+}
+
+/** performance_reports SELECT 컬럼(REPORT_COLUMNS)과 대응하는 최소 필드 형태. */
+interface ReportRow {
+  id: string;
+  submission_id: string | null;
+  report_type: string;
+  sections: unknown;
+  score: number | null;
+  summary: string | null;
+  model: string | null;
+  prompt_version: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  topic_id?: string | null;
+}
+
+/** 모델이 낸 평가 payload(구조 검증 전). */
+type EvaluationPayload = Record<string, unknown>;
+
 const SERVICE_KEY = "suhaeng";
 
 /** 성공한 평가 생성 상한 = 최초 1 + 재평가 2(§9.2 상한 표). */
@@ -188,47 +229,6 @@ const SESSION_COLUMNS = [
 
 const REPORT_COLUMNS =
   "id,submission_id,report_type,sections,score,summary,model,prompt_version,created_at,updated_at";
-
-/** 세션 SELECT 컬럼(SESSION_COLUMNS)과 정확히 대응하는 최소 필드 형태. */
-type SessionRow = {
-  id: string;
-  profile_id: string;
-  status: string;
-  current_step: number | null;
-  completed_steps: unknown;
-  grade_label: string | null;
-  semester: string | null;
-  school_type: string | null;
-  subject_group: string | null;
-  subject: string | null;
-  career_goal: string | null;
-  previous_topic: string | null;
-  guide_input_mode: string | null;
-  guide_freetext: string | null;
-  guide_json: unknown;
-  submission_schema: unknown;
-  selected_topic_id: string | null;
-  evaluation_count: number | null;
-  evaluation_attempt_count: number | null;
-};
-
-/** performance_reports SELECT 컬럼(REPORT_COLUMNS)과 대응하는 최소 필드 형태. */
-type ReportRow = {
-  id: string;
-  submission_id: string | null;
-  report_type: string;
-  sections: unknown;
-  score: number | null;
-  summary: string | null;
-  model: string | null;
-  prompt_version: string | null;
-  created_at: string | null;
-  updated_at: string | null;
-  topic_id?: string | null;
-};
-
-/** 모델이 낸 평가 payload(구조 검증 전). */
-type EvaluationPayload = Record<string, unknown>;
 
 function fail(
   c: Context,

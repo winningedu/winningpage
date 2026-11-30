@@ -109,6 +109,41 @@ import {
 import { isSchoolmentorSite } from "../../_lib/site.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
+/** 세션 SELECT 컬럼(§ SESSION_COLUMNS)과 정확히 대응하는 최소 필드 형태. */
+interface SessionRow {
+  id: string;
+  profile_id: string;
+  status: string;
+  current_step: number | null;
+  completed_steps: unknown;
+  grade_label: string | null;
+  semester: string | null;
+  school_type: string | null;
+  subject_group: string | null;
+  subject: string | null;
+  career_goal: string | null;
+  previous_topic: string | null;
+  guide_input_mode: string | null;
+  guide_freetext: string | null;
+  guide_json: unknown;
+  topic_attempt_count: number | null;
+}
+
+/** performance_topics 저장/조회 행. */
+interface TopicRow {
+  id: string;
+  round: number;
+  idx: number;
+  title: string;
+  subtitle: string;
+  tags: unknown;
+  detail: unknown;
+  selected: boolean;
+}
+
+/** 모델이 낸 주제 1건(구조 검증 전). 키 존재만 스키마가 보장하므로 값은 unknown으로 받는다. */
+type ModelTopic = Record<string, unknown>;
+
 const SERVICE_KEY = "suhaeng";
 
 // 라운드 상한 값·조정 근거(QA 행278)는 `../_lib/performance/topic-rounds.js`
@@ -169,41 +204,6 @@ const SESSION_COLUMNS = [
   // `analyze-guide.js`의 `guide_analysis_count`(sql/55)와 같은 선행 조건이다.
   "topic_attempt_count",
 ].join(",");
-
-/** 세션 SELECT 컬럼(§ SESSION_COLUMNS)과 정확히 대응하는 최소 필드 형태. */
-type SessionRow = {
-  id: string;
-  profile_id: string;
-  status: string;
-  current_step: number | null;
-  completed_steps: unknown;
-  grade_label: string | null;
-  semester: string | null;
-  school_type: string | null;
-  subject_group: string | null;
-  subject: string | null;
-  career_goal: string | null;
-  previous_topic: string | null;
-  guide_input_mode: string | null;
-  guide_freetext: string | null;
-  guide_json: unknown;
-  topic_attempt_count: number | null;
-};
-
-/** performance_topics 저장/조회 행. */
-type TopicRow = {
-  id: string;
-  round: number;
-  idx: number;
-  title: string;
-  subtitle: string;
-  tags: unknown;
-  detail: unknown;
-  selected: boolean;
-};
-
-/** 모델이 낸 주제 1건(구조 검증 전). 키 존재만 스키마가 보장하므로 값은 unknown으로 받는다. */
-type ModelTopic = Record<string, unknown>;
 
 function fail(
   c: Context,

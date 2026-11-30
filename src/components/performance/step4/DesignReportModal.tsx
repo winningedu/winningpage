@@ -7,6 +7,33 @@ import SectionedReportView, {
   getVisibleSections,
 } from "@/components/performance/report/SectionedReportView";
 
+interface DesignReportSection {
+  id?: string;
+  label: string;
+  blocks?: Record<string, unknown>[];
+  text?: string;
+}
+
+export interface DesignReport {
+  sections: DesignReportSection[];
+  /** 리포트 저장 시각 ISO(서버 응답). 표지 저장일 칸에 쓴다. */
+  updatedAt?: string | null;
+}
+
+interface DesignReportModalProps {
+  open: boolean;
+  /** `design-report` 응답. 섹션 순서는 서버가 `DESIGN_REPORT_SECTIONS`로 이미 정렬해 내려준다. */
+  report?: DesignReport | null;
+  /** 확정한 주제 제목. 헤더 부제 + PDF 파일명 첫 조각으로 쓴다. */
+  topicTitle?: string | undefined;
+  /** 로그인 학생 이름. PDF 파일명 둘째 조각(QA 행354). 없으면 그 조각만 빠진다. */
+  studentName?: string | null;
+  /** 리포트가 속한 세션의 학년 원본("고2" 등). 표지 학년 칸. 없으면 그 칸이 빠진다. */
+  studentGrade?: string | null;
+  /** ESC·딤 클릭·`창 닫고 작성하기` 공통 핸들러. */
+  onClose: () => void;
+}
+
 // STEP4 설계 리포트 전체보기 모달 — docs/수행평가-상세-명세.md §5.13(`3754:4722` 실측) /
 // §10.2 P10 「대형 모달, PDF/인쇄(`@media print`)」.
 //
@@ -34,33 +61,6 @@ const CLOSE_LABEL = "창 닫고 작성하기";
 /** PDF 파일명의 "리포트이름" 조각(QA 행354, `reportFileName.ts`). 모달 제목(`MODAL_TITLE`)과
  * 별개다 — 파일명 관례는 고객 요청 원문 "구성설계리포트"를 그대로 쓴다. */
 const REPORT_FILE_NAME_LABEL = "구성설계리포트";
-
-type DesignReportSection = {
-  id?: string;
-  label: string;
-  blocks?: Record<string, unknown>[];
-  text?: string;
-};
-
-export type DesignReport = {
-  sections: DesignReportSection[];
-  /** 리포트 저장 시각 ISO(서버 응답). 표지 저장일 칸에 쓴다. */
-  updatedAt?: string | null;
-};
-
-type DesignReportModalProps = {
-  open: boolean;
-  /** `design-report` 응답. 섹션 순서는 서버가 `DESIGN_REPORT_SECTIONS`로 이미 정렬해 내려준다. */
-  report?: DesignReport | null;
-  /** 확정한 주제 제목. 헤더 부제 + PDF 파일명 첫 조각으로 쓴다. */
-  topicTitle?: string | undefined;
-  /** 로그인 학생 이름. PDF 파일명 둘째 조각(QA 행354). 없으면 그 조각만 빠진다. */
-  studentName?: string | null;
-  /** 리포트가 속한 세션의 학년 원본("고2" 등). 표지 학년 칸. 없으면 그 칸이 빠진다. */
-  studentGrade?: string | null;
-  /** ESC·딤 클릭·`창 닫고 작성하기` 공통 핸들러. */
-  onClose: () => void;
-};
 
 export default function DesignReportModal({
   open,

@@ -73,6 +73,69 @@ import {
 
 type PerformanceSession = z.output<typeof sessionSchema>;
 
+// bootstrap.ts summaryOf가 실제로 내려주는 값은 DB 컬럼 원본이라 값 없음이 null로
+// 온다(undefined가 아니다) — performanceBootstrapQueryOptions(src/lib/queryClient.ts)의
+// PerformanceBootstrapPayload와 필드 형태를 맞춘다.
+interface LastSessionSummary {
+  sessionId: string;
+  gradeLabel: string | null;
+  semester: string | null;
+  subjectGroup: string | null;
+  subject: string | null;
+  selectedTopicTitle: string | null;
+}
+
+// `handleConfirmTopic`(전체 `Topic`)과 `handleResumeConfirmedTopic`(`{id, title: string|null}`,
+// 위 JSDoc)이 함께 채운다 — 후자가 title을 모를 수 있어(§5.4 ⓐ 분기) `Topic.title: string`보다
+// 넓혀 둔다.
+interface ConfirmedTopic {
+  id: string;
+  title: string | null;
+}
+
+interface DesignErrorState {
+  code: string;
+  message: string;
+  confirmedTopicId: string | null;
+}
+
+interface EvaluationErrorState {
+  code: string;
+  message: string;
+}
+
+type FinalizeActionKind = "confirm" | "new_assessment";
+interface FinalizeResultState {
+  action: FinalizeActionKind;
+  keptPointer: boolean;
+}
+interface FinalizeErrorState {
+  action: FinalizeActionKind;
+  message: string;
+}
+
+// ── §5.4 재방문 분기 상태 — `entryMode`/`resumeBusy`/`resumeError`/`resumeContinueNotice`
+// 4종을 하나의 리듀서로 묶는다. 전이 지점이 여러 핸들러에 흩어져 있던 탓에
+// `handleBackToResumeChoice`가 재개 선택 카드로 돌아가면서 지난 `resolveSessionEntry`
+// 실패의 `resumeError`/`resumeContinueNotice`를 지우지 않는 버그가 있었다 — `backToChoice`
+// 액션이 그 두 값을 명시적으로 초기화해 원천 차단한다.
+interface EntryState {
+  mode: "pending" | "choice" | "chat";
+  resumeBusy: boolean;
+  resumeError: string | null;
+  resumeContinueNotice: string | null;
+}
+
+type EntryAction =
+  | { type: "enterChoice" }
+  | { type: "enterChat" }
+  | { type: "resumeStart" }
+  | { type: "resumeSuccess" }
+  | { type: "resumeFail"; message: string; hasLastSession: boolean }
+  | { type: "backToChoice" }
+  | { type: "setContinueNotice"; notice: string | null }
+  | { type: "clearContinueNotice" };
+
 // STEP1~STEP5 채팅 화면 — docs/수행평가-상세-명세.md §5.5(`3754:3206`) / §5.6(`3754:3261`) /
 // §5.7(`3754:3315`) / §5.8(`3754:3370`·`3754:3431`) / §5.9(`3754:3562`·`3754:3493`) /
 // §5.10(`3754:3629`·`3754:3746`) / §5.12·§5.13(설계) / §5.14(제출폼 `3754:3992`·`3754:4119`) /
@@ -379,57 +442,6 @@ function buildResumeChoiceCopy(profileName, lastSession) {
 // 말풍선을 재생하지 않는다(저장된 안내문 원문·업로드 장수를 bootstrap이 안 준다, 위
 // 파일 상단 주석). 대신 다리 역할의 안내 한 줄만 남긴다.
 const RESUME_CONTINUE_COPY = "이전 진행 기록을 불러왔어요. 이어서 진행할게요.";
-
-// bootstrap.ts summaryOf가 실제로 내려주는 값은 DB 컬럼 원본이라 값 없음이 null로
-// 온다(undefined가 아니다) — performanceBootstrapQueryOptions(src/lib/queryClient.ts)의
-// PerformanceBootstrapPayload와 필드 형태를 맞춘다.
-type LastSessionSummary = {
-  sessionId: string;
-  gradeLabel: string | null;
-  semester: string | null;
-  subjectGroup: string | null;
-  subject: string | null;
-  selectedTopicTitle: string | null;
-};
-
-// `handleConfirmTopic`(전체 `Topic`)과 `handleResumeConfirmedTopic`(`{id, title: string|null}`,
-// 위 JSDoc)이 함께 채운다 — 후자가 title을 모를 수 있어(§5.4 ⓐ 분기) `Topic.title: string`보다
-// 넓혀 둔다.
-type ConfirmedTopic = { id: string; title: string | null };
-
-type DesignErrorState = {
-  code: string;
-  message: string;
-  confirmedTopicId: string | null;
-};
-
-type EvaluationErrorState = { code: string; message: string };
-
-type FinalizeActionKind = "confirm" | "new_assessment";
-type FinalizeResultState = { action: FinalizeActionKind; keptPointer: boolean };
-type FinalizeErrorState = { action: FinalizeActionKind; message: string };
-
-// ── §5.4 재방문 분기 상태 — `entryMode`/`resumeBusy`/`resumeError`/`resumeContinueNotice`
-// 4종을 하나의 리듀서로 묶는다. 전이 지점이 여러 핸들러에 흩어져 있던 탓에
-// `handleBackToResumeChoice`가 재개 선택 카드로 돌아가면서 지난 `resolveSessionEntry`
-// 실패의 `resumeError`/`resumeContinueNotice`를 지우지 않는 버그가 있었다 — `backToChoice`
-// 액션이 그 두 값을 명시적으로 초기화해 원천 차단한다.
-type EntryState = {
-  mode: "pending" | "choice" | "chat";
-  resumeBusy: boolean;
-  resumeError: string | null;
-  resumeContinueNotice: string | null;
-};
-
-type EntryAction =
-  | { type: "enterChoice" }
-  | { type: "enterChat" }
-  | { type: "resumeStart" }
-  | { type: "resumeSuccess" }
-  | { type: "resumeFail"; message: string; hasLastSession: boolean }
-  | { type: "backToChoice" }
-  | { type: "setContinueNotice"; notice: string | null }
-  | { type: "clearContinueNotice" };
 
 const initialEntryState: EntryState = {
   mode: "pending",

@@ -3,6 +3,9 @@
 
 import { z } from "zod";
 
+/** 브라우저가 보내는 모양. */
+export type FinalizeBodyInput = z.input<typeof finalizeBody>;
+
 export const finalizeBody = z.object({
   // DB uuid 컬럼에 가므로 형식만 본다(버전 숫자는 보지 않는다).
   sessionId: z.guid(),
@@ -10,9 +13,6 @@ export const finalizeBody = z.object({
   /** 생략하면 confirm 이다. new_assessment 는 다음 세션까지 준비한다. */
   action: z.enum(["confirm", "new_assessment"]).default("confirm"),
 });
-
-/** 브라우저가 보내는 모양. */
-export type FinalizeBodyInput = z.input<typeof finalizeBody>;
 
 export const finalizeResponse = z.looseObject({
   submission: z.looseObject({

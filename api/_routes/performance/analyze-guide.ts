@@ -136,6 +136,36 @@ import {
   UNSUPPORTED_MIME_MESSAGE,
 } from "./upload-url.js";
 
+type SupabaseAdmin = ReturnType<typeof createSupabaseAdmin>;
+
+interface SessionRow {
+  id: string;
+  status: string;
+  current_step: number | null;
+  completed_steps: unknown;
+  guide_json: {
+    mode?: string;
+    promptVersion?: string;
+    model?: string;
+    [key: string]: unknown;
+  } | null;
+  guide_analysis_count: number | null;
+}
+
+interface AttachmentRow {
+  id: string;
+  storage_path: string | null;
+  ocr_status: string;
+  deleted_at: string | null;
+}
+
+interface MeasuredItem {
+  id: string;
+  path: string;
+  size: number;
+  mimeType: string;
+}
+
 const SERVICE_KEY = "suhaeng";
 
 /**
@@ -150,36 +180,6 @@ const MAX_ANALYSIS_PER_SESSION = 10;
  * 전에 `markAttachmentsFailed` + 502 응답을 반드시 돌려줄 여유(다운로드/마감 처리)를 남긴다.
  */
 const VISION_TIMEOUT_MS = 45 * 1000;
-
-type SupabaseAdmin = ReturnType<typeof createSupabaseAdmin>;
-
-type SessionRow = {
-  id: string;
-  status: string;
-  current_step: number | null;
-  completed_steps: unknown;
-  guide_json: {
-    mode?: string;
-    promptVersion?: string;
-    model?: string;
-    [key: string]: unknown;
-  } | null;
-  guide_analysis_count: number | null;
-};
-
-type AttachmentRow = {
-  id: string;
-  storage_path: string | null;
-  ocr_status: string;
-  deleted_at: string | null;
-};
-
-type MeasuredItem = {
-  id: string;
-  path: string;
-  size: number;
-  mimeType: string;
-};
 
 function fail(
   c: Context,

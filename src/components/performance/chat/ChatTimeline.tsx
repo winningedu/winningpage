@@ -62,12 +62,12 @@ import UserMessage from "./UserMessage";
 // 무관하다. 이 트레이싱만으로 충분해 수동 `scrollToEnd` 이펙트(`FollowLatestMessage`,
 // `useMessageScroller().scrollToEnd`)는 두지 않는다 — Provider 컨텍스트 API 밖에서
 // 뷰포트 DOM을 직접 건드리는 우회는 애초에 쓰지 않았다.
-type PerformanceChatMessagePayload = {
+interface PerformanceChatMessagePayload {
   title?: string;
   subtitle?: string;
   label?: string;
   bubbleMaxWidthClassName?: string;
-};
+}
 
 /**
  * `focusRef` 쓰는 이유는 전부 같다 — **직전에 포커스를 갖고 있던 노드가 같은 커밋에서
@@ -81,7 +81,7 @@ type PerformanceChatMessagePayload = {
  * 내포)가 같은 내용을 다시 읽으면 중복 낭독이 되기 때문이다(ARIA 중첩 live region 규칙상
  * 자식의 `aria-live="off"`가 조상의 `polite`를 그 서브트리에 한해 무효화한다).
  */
-export type PerformanceChatMessage = {
+export interface PerformanceChatMessage {
   /** 리스트 key 겸 스크롤 대상 식별자. */
   id: string | number;
   /** 기본 `'ai'`. `kind='text'`일 때만 분기에 쓰인다. */
@@ -102,15 +102,15 @@ export type PerformanceChatMessage = {
    * **이 항목의 래퍼**가 목적지가 된다. 어느 쪽이든 `tabIndex={-1}`을 함께 준다
    * (프로그램 포커스만 받고 Tab 순서에는 끼지 않는다). */
   focusRef?: MutableRefObject<HTMLDivElement | null> | undefined;
-};
+}
 
-type ChatTimelineProps = {
+interface ChatTimelineProps {
   messages?: PerformanceChatMessage[];
   /** `messages` 생략 시 그대로 렌더. */
   children?: ReactNode;
   /** 루트에 추가할 클래스. */
   className?: string;
-};
+}
 
 export default function ChatTimeline({
   messages,

@@ -46,6 +46,25 @@ import {
 } from "../../_lib/performance/embeddings.js";
 import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
 
+interface KnowledgeItemRow {
+  id: string;
+  knowledge_type: string | null;
+  grade: string | null;
+  subject: string | null;
+  career_field: string | null;
+  title: string | null;
+  content: string | null;
+  source: string | null;
+  source_link: string | null;
+  keywords: string | null;
+  memo: string | null;
+  search_text: string | null;
+  embedding: unknown;
+  embedding_model: string | null;
+  embedding_status: string | null;
+  embedded_at: string | null;
+}
+
 const KNOWLEDGE_TABLE = "winning_assessment_knowledge_items";
 
 // 임베딩 대상 화이트리스트. `student_record_pattern`이 빠진 것은 누락이 아니라
@@ -84,25 +103,6 @@ const SELECT_COLUMNS = [
   "embedding_status",
   "embedded_at",
 ].join(",");
-
-type KnowledgeItemRow = {
-  id: string;
-  knowledge_type: string | null;
-  grade: string | null;
-  subject: string | null;
-  career_field: string | null;
-  title: string | null;
-  content: string | null;
-  source: string | null;
-  source_link: string | null;
-  keywords: string | null;
-  memo: string | null;
-  search_text: string | null;
-  embedding: unknown;
-  embedding_model: string | null;
-  embedding_status: string | null;
-  embedded_at: string | null;
-};
 
 function clampLimit(value: unknown) {
   const parsed = Number(value);

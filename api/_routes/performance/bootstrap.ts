@@ -59,6 +59,30 @@ import {
 } from "../../_lib/serviceAccess.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
+interface SessionRow {
+  id: string;
+  status: string;
+  current_step: number;
+  completed_steps: number[] | null;
+  grade_label: string | null;
+  semester: string | null;
+  school_type: string | null;
+  subject_group: string | null;
+  subject: string | null;
+  career_goal: string | null;
+  previous_topic: string | null;
+  guide_input_mode: string | null;
+  selected_topic_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface SessionSummaryContext {
+  charged: boolean;
+  topicTitle: string | null | undefined;
+  reportTypes: Set<string>;
+}
+
 // 이용권 조회 키. 신규 자산은 performance 네이밍이지만 이 값은 운영 DB의
 // `program_access.program_key`와 `SERVICE_CONFIGS`에 이미 박혀 있어 개명
 // 대상이 아니다(명세서 §1.4, sql/54_performance_app.sql (4-b)).
@@ -103,30 +127,6 @@ const SESSION_COLUMNS = [
   "created_at",
   "updated_at",
 ].join(",");
-
-type SessionRow = {
-  id: string;
-  status: string;
-  current_step: number;
-  completed_steps: number[] | null;
-  grade_label: string | null;
-  semester: string | null;
-  school_type: string | null;
-  subject_group: string | null;
-  subject: string | null;
-  career_goal: string | null;
-  previous_topic: string | null;
-  guide_input_mode: string | null;
-  selected_topic_id: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-type SessionSummaryContext = {
-  charged: boolean;
-  topicTitle: string | null | undefined;
-  reportTypes: Set<string>;
-};
 
 /**
  * 재개 지점. 명세서 §5.4 제안은 `session.last_completed_step + 1`인데,

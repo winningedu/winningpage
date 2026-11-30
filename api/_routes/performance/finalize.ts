@@ -90,6 +90,19 @@ import {
 import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
+interface SessionRow {
+  id: string;
+  profile_id: string;
+  status: string;
+  guide_input_mode?: string;
+  guide_freetext?: string;
+  guide_json?: { mode?: string; text?: string };
+  submission_schema?: NonNullable<
+    Parameters<typeof resolveSessionSubmissionSchema>[0]
+  >["submission_schema"];
+  selected_topic_id: string | null;
+}
+
 const SERVICE_KEY = "suhaeng";
 
 /** 미차감 후보로 볼 상태. `session.js`의 `UNCHARGED_CANDIDATE_STATUSES`와 같은 축이다. */
@@ -105,19 +118,6 @@ const SESSION_COLUMNS = [
   "submission_schema",
   "selected_topic_id",
 ].join(",");
-
-type SessionRow = {
-  id: string;
-  profile_id: string;
-  status: string;
-  guide_input_mode?: string;
-  guide_freetext?: string;
-  guide_json?: { mode?: string; text?: string };
-  submission_schema?: NonNullable<
-    Parameters<typeof resolveSessionSubmissionSchema>[0]
-  >["submission_schema"];
-  selected_topic_id: string | null;
-};
 
 function fail(
   c: Context,

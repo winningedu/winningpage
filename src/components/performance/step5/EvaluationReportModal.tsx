@@ -9,6 +9,28 @@ import SectionedReportView, {
   type ReportSection,
 } from "@/components/performance/report/SectionedReportView";
 
+export interface EvaluationReport {
+  score: number | null;
+  summary: string;
+  sections: ReportSection[];
+  /** 리포트 저장 시각 ISO(서버 응답). 표지 저장일 칸에 쓴다. */
+  updatedAt?: string | null;
+}
+
+interface EvaluationReportModalProps {
+  open: boolean;
+  /** `POST /api/performance/evaluate` 응답의 `report` 그대로. */
+  report?: EvaluationReport | null;
+  /** 확정 주제. 헤더 부제 + PDF 파일명 첫 조각. */
+  topicTitle?: string | undefined;
+  /** 로그인 학생 이름. PDF 파일명 둘째 조각(QA 행354). 없으면 그 조각만 빠진다. */
+  studentName?: string | null;
+  /** 리포트가 속한 세션의 학년 원본("고2" 등). 표지 학년 칸. 없으면 그 칸이 빠진다. */
+  studentGrade?: string | null;
+  /** ESC·딤 클릭·`다음 단계 선택하기` 공통 핸들러. */
+  onClose: () => void;
+}
+
 // STEP5 평가 리포트 모달 — docs/수행평가-상세-명세.md §5.16(`3754:4512` 실측) / §8.5 렌더 계약.
 //
 // **껍데기는 `ReportModalShell`이 갖는다** — §7.3 표 L1456이 `4512`(평가)와 `4722`(설계)를
@@ -74,28 +96,6 @@ const SUMMARY_ROW_LABEL = "총평";
 
 /** 만점. 프롬프트 원문 `- 예상 점수: X점 / 100점`(`evaluate-text.js:120`)의 100이다. */
 const MAX_SCORE = 100;
-
-export type EvaluationReport = {
-  score: number | null;
-  summary: string;
-  sections: ReportSection[];
-  /** 리포트 저장 시각 ISO(서버 응답). 표지 저장일 칸에 쓴다. */
-  updatedAt?: string | null;
-};
-
-type EvaluationReportModalProps = {
-  open: boolean;
-  /** `POST /api/performance/evaluate` 응답의 `report` 그대로. */
-  report?: EvaluationReport | null;
-  /** 확정 주제. 헤더 부제 + PDF 파일명 첫 조각. */
-  topicTitle?: string | undefined;
-  /** 로그인 학생 이름. PDF 파일명 둘째 조각(QA 행354). 없으면 그 조각만 빠진다. */
-  studentName?: string | null;
-  /** 리포트가 속한 세션의 학년 원본("고2" 등). 표지 학년 칸. 없으면 그 칸이 빠진다. */
-  studentGrade?: string | null;
-  /** ESC·딤 클릭·`다음 단계 선택하기` 공통 핸들러. */
-  onClose: () => void;
-};
 
 export default function EvaluationReportModal({
   open,

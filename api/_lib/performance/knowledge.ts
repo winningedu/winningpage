@@ -45,7 +45,7 @@ import { buildKnowledgeKeywordQuery } from "./knowledgeKeywords.js";
 import { NO_KNOWLEDGE_TEXT, NO_STUDENT_HISTORY_TEXT } from "./prompts.js";
 
 /** 위닝DB 지식 항목 행 — 이 파일이 실제로 읽는 필드만 담은 최소 형태. */
-export type KnowledgeRow = {
+export interface KnowledgeRow {
   id?: string;
   knowledge_type?: string;
   grade?: string;
@@ -58,7 +58,58 @@ export type KnowledgeRow = {
   memo?: string;
   created_at?: string;
   similarity?: number;
-};
+}
+
+/** `loadByVectorSearch`/`loadByLegacyKeywordSearch`가 공유하는 검색 조건. */
+interface KnowledgeSearchArgs {
+  grade?: string;
+  subject?: string;
+  career?: string;
+  selectedTopic?: string;
+  assessmentInfo?: string;
+  knowledgeType: string;
+  maxItems: number;
+  maxChars: number;
+  includeOtherSubjects?: boolean;
+}
+
+interface KnowledgeSearchResult {
+  text: string;
+  hitCount: number;
+  rows: KnowledgeRow[];
+  /** 계기판용: 검색이 돌려준 원 행 수(패킹 전). */
+  rawHits: number;
+  /** 계기판용: 첫 행의 유사도. 키워드 검색은 null. */
+  topScore: number | null;
+  /** 계기판용: 질의 임베딩에 걸린 시간(ms). 키워드 검색은 null. */
+  embedMs: number | null;
+}
+
+/** 질의 임베딩과 그 소요 시간. 하이브리드와 벡터 경로가 한 번 만든 값을 같이 쓴다. */
+interface QueryEmbedding {
+  embedding: number[];
+  embedMs: number;
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// 학생 과거 수행 RAG (원문 `api/_lib/reports.js:162-238`)
+// ─────────────────────────────────────────────────────────────────────
+// 검색 대상이 `assessment_reports`(리포트 4종 각각 임베딩) → `performance_session_vectors`
+// (세션 1건 = 벡터 1개)로 바뀌었다. 외부는 상위 4건이 전부 같은 주제의 리포트 4종으로
+// 채워질 수 있었다(sql/54_performance_app.sql (5) 「이식하지 않는 것」).
+//
+// **소유자 격리는 RPC가 3중으로 한다** — `filter_profile_id` NOT NULL 검사(누락 시 예외),
+// `auth.uid()` 일치 검사, where 절 + SECURITY INVOKER RLS. 호출부의 유일한 책임은
+// **정확한 `profileId`를 넘기는 것**이다.
+
+/** 학생 과거 수행 세션 벡터 행 — 이 파일이 실제로 읽는 필드만 담은 최소 형태. */
+interface StudentSessionRow {
+  subject?: string;
+  topic_title?: string;
+  career_goal?: string;
+  summary_text?: string;
+  similarity?: number;
+}
 
 /** 지식베이스 테이블. `api/_routes/performance/admin-embed.js`의 상수와 같은 값이다. */
 const KNOWLEDGE_TABLE = "winning_assessment_knowledge_items";
@@ -396,31 +447,6 @@ export function resolveFilterSubject({
   return normalizeSubject(subject) || null;
 }
 
-/** `loadByVectorSearch`/`loadByLegacyKeywordSearch`가 공유하는 검색 조건. */
-type KnowledgeSearchArgs = {
-  grade?: string;
-  subject?: string;
-  career?: string;
-  selectedTopic?: string;
-  assessmentInfo?: string;
-  knowledgeType: string;
-  maxItems: number;
-  maxChars: number;
-  includeOtherSubjects?: boolean;
-};
-
-type KnowledgeSearchResult = {
-  text: string;
-  hitCount: number;
-  rows: KnowledgeRow[];
-  /** 계기판용: 검색이 돌려준 원 행 수(패킹 전). */
-  rawHits: number;
-  /** 계기판용: 첫 행의 유사도. 키워드 검색은 null. */
-  topScore: number | null;
-  /** 계기판용: 질의 임베딩에 걸린 시간(ms). 키워드 검색은 null. */
-  embedMs: number | null;
-};
-
 /**
  * 벡터 검색 질의문. 6줄과 안내문 **2500자** 절단은 문자 단위 원문이다(§12.3).
  * 학생 요청 경로와 관리자 검색 테스트가 같은 문자열을 쓰도록 순수 함수로 둔다.
@@ -468,9 +494,6 @@ export function buildKnowledgeKeywordQueryFor({
     selectedTopic,
   });
 }
-
-/** 질의 임베딩과 그 소요 시간. 하이브리드와 벡터 경로가 한 번 만든 값을 같이 쓴다. */
-type QueryEmbedding = { embedding: number[]; embedMs: number };
 
 /**
  * 질의문 임베딩. 질의문 6줄과 안내문 **2500자** 절단은 문자 단위 원문이다(§12.3).
@@ -936,26 +959,6 @@ export async function loadDynamicAssessmentKnowledge({
     );
   }
 }
-
-// ─────────────────────────────────────────────────────────────────────
-// 학생 과거 수행 RAG (원문 `api/_lib/reports.js:162-238`)
-// ─────────────────────────────────────────────────────────────────────
-// 검색 대상이 `assessment_reports`(리포트 4종 각각 임베딩) → `performance_session_vectors`
-// (세션 1건 = 벡터 1개)로 바뀌었다. 외부는 상위 4건이 전부 같은 주제의 리포트 4종으로
-// 채워질 수 있었다(sql/54_performance_app.sql (5) 「이식하지 않는 것」).
-//
-// **소유자 격리는 RPC가 3중으로 한다** — `filter_profile_id` NOT NULL 검사(누락 시 예외),
-// `auth.uid()` 일치 검사, where 절 + SECURITY INVOKER RLS. 호출부의 유일한 책임은
-// **정확한 `profileId`를 넘기는 것**이다.
-
-/** 학생 과거 수행 세션 벡터 행 — 이 파일이 실제로 읽는 필드만 담은 최소 형태. */
-type StudentSessionRow = {
-  subject?: string;
-  topic_title?: string;
-  career_goal?: string;
-  summary_text?: string;
-  similarity?: number;
-};
 
 /** 요약 압축. 원문 `reports.js:4-7`. */
 function compactText(text: unknown, max = 1200): string {

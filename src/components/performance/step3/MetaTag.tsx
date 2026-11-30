@@ -14,10 +14,10 @@
 // (§5.10 결정) 여기에 별도 인터랙션을 얹으면 중첩 클릭 대상이 생긴다.
 import type { ReactNode } from "react";
 
-type MetaTagProps = {
+interface MetaTagProps {
   /** 칩 라벨. */
   children?: ReactNode;
-};
+}
 
 // QA 지적 — 라벨은 BasicInfoForm.tsx의 자유 입력값(진로・직접 입력 과목)에서 오고, 그
 // 필드들은 이제 maxLength로 길이를 막지만(BasicInfoForm.tsx 주석) 그건 신규 입력에만

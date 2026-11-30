@@ -50,6 +50,9 @@ export {
   SUBMISSION_MIN_CHARS,
 } from "../../../api/_lib/performance/submission-chars.js";
 
+/** 제출 게이트 실패에 실리는 초안 잔여 상태(`pickSaved`가 만든다). 성공 응답의 제출본과 같은 모양이다. */
+type SavedState = z.output<typeof clientSubmissionSchema>;
+
 const NETWORK_ERROR =
   "네트워크 오류가 발생했어요. 연결을 확인하고 다시 시도해 주세요.";
 
@@ -71,9 +74,6 @@ const FALLBACK_MESSAGE = {
 
 const GENERIC_MESSAGE =
   "제출물을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.";
-
-/** 제출 게이트 실패에 실리는 초안 잔여 상태(`pickSaved`가 만든다). 성공 응답의 제출본과 같은 모양이다. */
-type SavedState = z.output<typeof clientSubmissionSchema>;
 
 /**
  * 화면이 분기에 쓸 수 있는 형태로 실패를 감싼다.

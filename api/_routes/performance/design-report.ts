@@ -221,6 +221,65 @@ import {
 import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
+/** 세션 SELECT 컬럼(SESSION_COLUMNS)과 정확히 대응하는 최소 필드 형태. */
+interface SessionRow {
+  id: string;
+  profile_id: string;
+  status: string;
+  current_step: number | null;
+  completed_steps: unknown;
+  grade_label: string | null;
+  semester: string | null;
+  school_type: string | null;
+  subject_group: string | null;
+  subject: string | null;
+  career_goal: string | null;
+  previous_topic: string | null;
+  guide_input_mode: string | null;
+  guide_freetext: string | null;
+  guide_json: unknown;
+  selected_topic_id: string | null;
+  design_generation_count: number | null;
+  design_attempt_count: number | null;
+}
+
+/** performance_reports SELECT 컬럼(REPORT_COLUMNS)과 대응하는 최소 필드 형태. */
+interface ReportRow {
+  id: string;
+  topic_id: string | null;
+  sections: unknown;
+  model: string | null;
+  prompt_version: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+/** 위닝DB 후보 자료 행 — 이 파일이 실제로 읽는 필드만. */
+type KnowledgeRow = Record<string, unknown> & {
+  id?: string;
+  title?: string;
+  source?: string;
+  source_link?: string;
+};
+
+/** `kvRow`/`keyValueBlock`이 다루는 행 계약(§8.5). */
+interface KeyValueRow {
+  label: string;
+  content: string;
+  href?: string;
+}
+
+/** `resolveChosenResources`가 만드는 자료 카드(§8.5 자료 카드 필드 표). */
+interface ResourceCard {
+  id: unknown;
+  title: string;
+  source: string;
+  link: string;
+  coreConcepts: string;
+  usePoint: string;
+  caution: string;
+}
+
 const SERVICE_KEY = "suhaeng";
 
 /**
@@ -305,61 +364,6 @@ const SESSION_COLUMNS = [
 
 const REPORT_COLUMNS =
   "id,topic_id,sections,model,prompt_version,created_at,updated_at";
-
-/** 세션 SELECT 컬럼(SESSION_COLUMNS)과 정확히 대응하는 최소 필드 형태. */
-type SessionRow = {
-  id: string;
-  profile_id: string;
-  status: string;
-  current_step: number | null;
-  completed_steps: unknown;
-  grade_label: string | null;
-  semester: string | null;
-  school_type: string | null;
-  subject_group: string | null;
-  subject: string | null;
-  career_goal: string | null;
-  previous_topic: string | null;
-  guide_input_mode: string | null;
-  guide_freetext: string | null;
-  guide_json: unknown;
-  selected_topic_id: string | null;
-  design_generation_count: number | null;
-  design_attempt_count: number | null;
-};
-
-/** performance_reports SELECT 컬럼(REPORT_COLUMNS)과 대응하는 최소 필드 형태. */
-type ReportRow = {
-  id: string;
-  topic_id: string | null;
-  sections: unknown;
-  model: string | null;
-  prompt_version: string | null;
-  created_at: string | null;
-  updated_at: string | null;
-};
-
-/** 위닝DB 후보 자료 행 — 이 파일이 실제로 읽는 필드만. */
-type KnowledgeRow = Record<string, unknown> & {
-  id?: string;
-  title?: string;
-  source?: string;
-  source_link?: string;
-};
-
-/** `kvRow`/`keyValueBlock`이 다루는 행 계약(§8.5). */
-type KeyValueRow = { label: string; content: string; href?: string };
-
-/** `resolveChosenResources`가 만드는 자료 카드(§8.5 자료 카드 필드 표). */
-type ResourceCard = {
-  id: unknown;
-  title: string;
-  source: string;
-  link: string;
-  coreConcepts: string;
-  usePoint: string;
-  caution: string;
-};
 
 function fail(
   c: Context,

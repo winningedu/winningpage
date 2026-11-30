@@ -17,6 +17,24 @@ import {
 import PhotoAddTile from "./PhotoAddTile";
 import PhotoThumb from "./PhotoThumb";
 
+interface GuidePhoto {
+  id: string;
+  file: File;
+  /** 미리보기용 objectURL. 반드시 해제해야 한다. */
+  url: string;
+}
+
+interface GuideUploadCardProps {
+  /** `분석 시작하기` — 전처리까지 끝난 파일 배열 */
+  onSubmit?: (files: File[]) => void;
+  /** `안내문 없이 시작하기`(§5.8 직접 입력 분기로 전환) */
+  onSkip?: () => void;
+  /** 업로드/분석 진행 중이면 두 버튼과 파일 선택을 잠근다 */
+  submitting?: boolean;
+  /** 호출부(업로드·분석) 실패 메시지 */
+  submitError?: string | null;
+}
+
 // STEP2 안내문 업로드 카드 — docs/수행평가-상세-명세.md §5.6(`3754:3261`) / §5.7(`3754:3315`).
 //
 // ── 실측 (§5.6 「컴포넌트」)
@@ -84,24 +102,6 @@ const attachedStatus = (count: number) => `사진 ${count}장이 첨부되었습
 //   본문(0.875rem)보다 한 단계 작은 0.75rem `#808080`을 준다.
 const RETENTION_NOTICE =
   "업로드한 안내문은 분석 목적으로만 사용되며 90일 후 자동 삭제됩니다.";
-
-type GuidePhoto = {
-  id: string;
-  file: File;
-  /** 미리보기용 objectURL. 반드시 해제해야 한다. */
-  url: string;
-};
-
-type GuideUploadCardProps = {
-  /** `분석 시작하기` — 전처리까지 끝난 파일 배열 */
-  onSubmit?: (files: File[]) => void;
-  /** `안내문 없이 시작하기`(§5.8 직접 입력 분기로 전환) */
-  onSkip?: () => void;
-  /** 업로드/분석 진행 중이면 두 버튼과 파일 선택을 잠근다 */
-  submitting?: boolean;
-  /** 호출부(업로드·분석) 실패 메시지 */
-  submitError?: string | null;
-};
 
 export default function GuideUploadCard({
   onSubmit,

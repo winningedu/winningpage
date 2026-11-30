@@ -16,14 +16,17 @@ import type { AiTrace } from "../ai/telemetry/trace.js";
 import type { createSupabaseAdmin } from "../supabaseAdmin.js";
 import { embedText, getEmbeddingModel } from "./embeddings.js";
 
-const TABLE = "performance_session_vectors";
-
-export type InstantEmbedResult = {
+export interface InstantEmbedResult {
   status: "embedded" | "skipped" | "failed";
   reason?: string;
-};
+}
 
-type Deps = { embed?: typeof embedText; telemetry?: AiTrace };
+interface Deps {
+  embed?: typeof embedText;
+  telemetry?: AiTrace;
+}
+
+const TABLE = "performance_session_vectors";
 
 function errorMessage(error: unknown): string {
   return String((error as { message?: string })?.message || error);
