@@ -1,7 +1,7 @@
 // W6a 학생 상세 창. 실명 제목, 학년과 반 이력, 서비스 이용, 월과 학기 사용 횟수를 읽기만 한다.
 // 여는 일은 서버가 접근 로그에 남긴다(교 #36). 범위 밖 학생은 서버가 404 를 주므로 불러오기 실패로 다룬다.
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
+import { flagResponseSchema } from "../../../../shared/console/students/flag.js";
 import { consoleRequest } from "../api";
 import { daysAgoText } from "../date";
 import { CONSOLE_BASE } from "../menu";
@@ -99,29 +101,28 @@ export default function StudentDetailDialog({
   const queryClient = useQueryClient();
   const detail = query.data;
   const [flagOverride, setFlagOverride] = useState<boolean | null>(null);
-  const [flagging, setFlagging] = useState(false);
+  const flagMutation = useMutation({
+    mutationFn: (flagging: boolean) =>
+      flagging
+        ? api
+            .post("console/students/flag", { json: { studentId } })
+            .json(flagResponseSchema)
+        : api
+            .delete("console/students/flag", { searchParams: { studentId } })
+            .json(flagResponseSchema),
+  });
   const [flagError, setFlagError] = useState(false);
   const flagged = flagOverride ?? detail?.flagged ?? false;
 
   const toggleFlag = async () => {
-    setFlagging(true);
     setFlagError(false);
     try {
-      const res = await consoleRequest(
-        flagged
-          ? `/api/console/students/flag?studentId=${encodeURIComponent(studentId)}`
-          : "/api/console/students/flag",
-        flagged
-          ? { method: "DELETE" }
-          : { method: "POST", body: { studentId } },
-      );
-      if (res.status !== 200) throw new Error(`flag ${res.status}`);
+      await flagMutation.mutateAsync(!flagged);
       setFlagOverride(!flagged);
       void queryClient.invalidateQueries({ queryKey: CONSOLE_LIST_KEY });
     } catch {
       setFlagError(true);
     }
-    setFlagging(false);
   };
   const usageOf = (key: ServiceKey) => detail?.usage.find((u) => u.key === key);
 
@@ -268,7 +269,7 @@ export default function StudentDetailDialog({
           <Button
             type="button"
             variant="outline"
-            disabled={!detail || flagging}
+            disabled={!detail || flagMutation.isPending}
             onClick={() => void toggleFlag()}
             className="mr-auto h-10 rounded-lg border-line px-5 text-app-label font-semibold text-primary disabled:opacity-40"
           >

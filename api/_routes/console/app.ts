@@ -4,8 +4,10 @@
 import { consoleFactory } from "../../_lib/hono/factory.js";
 import { counselStatus } from "./counsel-status.js";
 import { me } from "./me.js";
+import { studentsFlag } from "./students/flag.js";
 
 export const consoleApp = consoleFactory
   .createApp()
   .route("/me", me)
-  .route("/counsel-status", counselStatus);
+  .route("/counsel-status", counselStatus)
+  .route("/students/flag", studentsFlag);

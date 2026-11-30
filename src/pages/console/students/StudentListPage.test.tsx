@@ -1051,7 +1051,7 @@ describe("W6 특이학생", () => {
       [DETAIL_URL]: () => ({ body: { ...detail, flagged } }),
       "POST /api/console/students/flag": () => {
         flagged = true;
-        return { body: { ok: true, flagged: true } };
+        return { body: { flagged: true } };
       },
     });
     renderRoutes(routes, "/teacher/students");
@@ -1075,7 +1075,7 @@ describe("W6 특이학생", () => {
     const calls = stubPage({
       [DETAIL_URL]: { body: { ...detail, flagged: true } },
       "DELETE /api/console/students/flag?studentId=s1": {
-        body: { ok: true, flagged: false },
+        body: { flagged: false },
       },
     });
     renderRoutes(routes, "/teacher/students");
