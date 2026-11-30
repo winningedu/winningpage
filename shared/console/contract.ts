@@ -1,0 +1,10 @@
+// 콘솔 계약의 공통 층: 서버(api/_lib/console, api/_routes/console)와 브라우저(src/pages/console)가 함께 쓰는 도메인 problem code.
+// 요청, 응답 스키마는 경로별 파일(me.ts 등)에 둔다.
+
+/** 콘솔 인증 미들웨어(api/_lib/hono/console.ts)의 403 code. 공통 코드는 shared/http/codes.ts 다. */
+export const CONSOLE_ERROR = {
+  NOT_CONSOLE: "NOT_CONSOLE",
+  MUST_CHANGE_PASSWORD: "MUST_CHANGE_PASSWORD",
+  NOT_SCHOOL_ADMIN: "NOT_SCHOOL_ADMIN",
+  READ_ONLY_PROXY: "READ_ONLY_PROXY",
+} as const;

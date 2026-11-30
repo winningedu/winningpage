@@ -68,7 +68,8 @@ export interface AdminRouteOptions extends RouteOptions {
 /** 인증 미들웨어가 거는 것. "menu" 는 메뉴 권한 판정까지, "none" 은 관리자 판정만 한다. */
 export type RouteAuth =
   | { auth: "admin"; permission: "menu" | "none" }
-  | { auth: "user" };
+  | { auth: "user" }
+  | { auth: "console" };
 
 /** 응답이 정해진 뒤 감사 행을 예약한다(성공, 실패 모두). HEAD 는 감사 대상이 아니다. 적재 실패는 응답에 닿지 않는다. */
 const adminAudit = adminFactory.createMiddleware(async (c, next) => {

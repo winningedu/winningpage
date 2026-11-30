@@ -1,10 +1,11 @@
-// Hono 앱과 미들웨어의 Env 타입과 팩토리. 인증 모드마다 Env 하나와 팩토리 하나를 둔다(관리자, 로그인 사용자).
+// Hono 앱과 미들웨어의 Env 타입과 팩토리. 인증 모드마다 Env 하나와 팩토리 하나를 둔다(관리자, 로그인 사용자, 콘솔).
 // AdminEnv, UserEnv 는 DB 클라이언트를 담아 서버 전용이다. 브라우저와 나누는 것은 shared/ 의 요청, 응답 스키마다.
 
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createFactory } from "hono/factory";
 import type { AdminAuditAction } from "../../../shared/access-log/contract.js";
 import type { readEffectivePermissions } from "../adminPermission.js";
+import type { ConsoleActor } from "../console/actor.js";
 import type { UserEnv } from "../types.js";
 
 /** 루트 앱 미들웨어(요청 로그, 오류 처리)가 읽는 값. 라우트 미들웨어가 채운다. */
@@ -49,9 +50,17 @@ export interface AdminEnv {
   };
 }
 
+/** 콘솔 라우트(consoleAuth 미들웨어 뒤). 인증과 콘솔 행위자 판정을 통과한 핸들러만 읽는다. */
+export interface ConsoleEnv {
+  Variables: UserEnv["Variables"] & {
+    consoleActor: ConsoleActor;
+  };
+}
+
 // 끝 슬래시 주소(/x/)는 /x 와 다른 경로다. 어떤 라우트와도 맞지 않아 problem 404 가 된다(405 도 아니다).
 const defaultAppOptions = { strict: true };
 
 export const baseFactory = createFactory<BaseEnv>({ defaultAppOptions });
 export const adminFactory = createFactory<AdminEnv>({ defaultAppOptions });
 export const userFactory = createFactory<UserEnv>({ defaultAppOptions });
+export const consoleFactory = createFactory<ConsoleEnv>({ defaultAppOptions });
