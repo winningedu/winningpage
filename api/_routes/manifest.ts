@@ -90,5 +90,8 @@ export const routes: Record<string, RouteLoader> = {
   "mentor-apply": () => import("./mentor-apply.js"),
   "mentor-apply-upload-url": () => import("./mentor-apply-upload-url.js"),
   "request-enrollment": () => import("./request-enrollment.js"),
+  "signup-welcome": () => import("./signup-welcome.js"),
+  "signup/school-student": () => import("./signup/school-student.js"),
+  "signup/tenant-lookup": () => import("./signup/tenant-lookup.js"),
   "toss-webhook": () => import("./toss-webhook.js"),
 };
