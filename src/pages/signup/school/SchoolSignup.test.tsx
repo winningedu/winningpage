@@ -198,8 +198,8 @@ beforeEach(() => {
     mode: "signup",
     resumed: false,
   });
-  vi.mocked(verifySignupEmailCode).mockResolvedValue({ ok: true });
-  vi.mocked(applySignupPassword).mockResolvedValue({ ok: true });
+  vi.mocked(verifySignupEmailCode).mockResolvedValue({ verified: true });
+  vi.mocked(applySignupPassword).mockResolvedValue({ verified: true });
   mockBrowserSession();
 });
 
@@ -350,8 +350,10 @@ describe("2단계 소속 확인", () => {
   });
 });
 
-const SEND_OK = { body: { ok: true, expires_in: 180, cooldown: 60 } };
-const VERIFY_OK = { body: { ok: true } };
+const SEND_OK = {
+  body: { expires_in: 180, cooldown: 60, dry_run: false, channel: "sms" },
+};
+const VERIFY_OK = { body: { verified: true } };
 const SIGNUP_OK = {
   body: { linkCode: "LINK12", tenantName: "새빛중학교" },
 };
@@ -575,9 +577,9 @@ describe("3단계 휴대폰 인증", () => {
     calls.length = 0;
     mockApi({
       "/api/send-phone-code": {
-        body: { ok: true, expires_in: 180, cooldown: 60 },
+        body: { expires_in: 180, cooldown: 60, dry_run: false, channel: "sms" },
       },
-      "/api/verify-phone-code": { body: { ok: true } },
+      "/api/verify-phone-code": { body: { verified: true } },
     });
 
     type("휴대폰번호", "01012345678");
@@ -607,7 +609,7 @@ describe("3단계 휴대폰 인증", () => {
     mockApi({
       "/api/send-phone-code": {
         status: 409,
-        body: { ok: false, reason: "phone_taken" },
+        body: { code: "phone_taken" },
       },
     });
 
@@ -629,7 +631,7 @@ describe("3단계 휴대폰 인증", () => {
   it("기타 소속은 catch_all로 보낸다", async () => {
     mockApi({
       "/api/send-phone-code": {
-        body: { ok: true, expires_in: 180, cooldown: 60 },
+        body: { expires_in: 180, cooldown: 60, dry_run: false, channel: "sms" },
       },
     });
     renderSignup();
@@ -652,9 +654,9 @@ describe("3단계 휴대폰 인증", () => {
     await goToStudentInfo();
     mockApi({
       "/api/send-phone-code": {
-        body: { ok: true, expires_in: 180, cooldown: 60 },
+        body: { expires_in: 180, cooldown: 60, dry_run: false, channel: "sms" },
       },
-      "/api/verify-phone-code": { body: { ok: true } },
+      "/api/verify-phone-code": { body: { verified: true } },
       "/api/signup/tenant-lookup": { body: { ...TENANT, tenantId: "t-2" } },
     });
     type("휴대폰번호", "01012345678");
