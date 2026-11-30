@@ -16,10 +16,9 @@ import Step7DailySchedule from "@/components/goal/onboarding/steps/Step7DailySch
 import { site } from "@/config/site";
 import {
   GoalOnboardingProvider,
-  type MockRoundState,
-  type NaesinExamState,
   useGoalOnboarding,
 } from "@/context/GoalOnboardingContext";
+import type { MockRoundState, NaesinExamState } from "@/lib/goal/types";
 import { generateGoalAdvice, submitGoalIntake } from "@/lib/goalApi";
 import { queryClient } from "@/lib/queryClient";
 import { tenantBlockMessage } from "@/lib/tenantBlock";

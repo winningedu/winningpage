@@ -8,11 +8,9 @@ import {
 import QuestionCard from "@/components/goal/onboarding/QuestionCard";
 import type { FlowEntry } from "@/components/goal/onboarding/types";
 import WizardActions from "@/components/goal/onboarding/WizardActions";
-import {
-  type MockState,
-  useGoalOnboarding,
-} from "@/context/GoalOnboardingContext";
+import { useGoalOnboarding } from "@/context/GoalOnboardingContext";
 import { getPercentileChips } from "@/lib/goal/calc/index.js";
+import type { MockState } from "@/lib/goal/types";
 
 type PercentileSubjectKey = "kor" | "math" | "tam1" | "tam2";
 

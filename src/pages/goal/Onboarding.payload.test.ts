@@ -3,10 +3,7 @@ import {
   MOCK_FLOW,
   NAESIN_EXAM_FLOW,
 } from "@/components/goal/onboarding/onboardingOptions";
-import type {
-  MockRoundState,
-  NaesinExamState,
-} from "@/context/GoalOnboardingContext";
+import type { MockRoundState, NaesinExamState } from "@/lib/goal/types";
 import { buildMockRoundsPayload, buildNaesinExamsPayload } from "./Onboarding";
 
 // 로컬 E2E 버그(팀장 지시) — 서버 방어(api/_routes/goal/intake.ts 표시 창 검증)와 별개로
