@@ -21,8 +21,10 @@
 //   계정 존재 여부를 노출하지 않는 원칙(자세한 이유는 @/lib/authErrors의
 //   isServerFailure 주석 참고)은 이 경로만 해당한다 — 휴대폰 경로는 OTP로 번호 소유를 이미
 //   증명했으므로 그 원칙의 예외다(find-account-by-phone.ts와 동일 논리).
+import { useMutation } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import type { z } from "zod";
 import {
   AuthLayout,
   AuthTitle,
@@ -36,6 +38,7 @@ import { useCooldown } from "@/hooks/useCooldown";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
 import { useSignupEnabled } from "@/hooks/useSignupEnabled";
 import { isRateLimited, isServerFailure } from "@/lib/authErrors";
+import { ApiError, api } from "@/lib/http/client";
 import {
   isValidMobile,
   normalizePhone,
@@ -45,15 +48,15 @@ import {
 } from "@/lib/phoneVerification";
 import { PWNED_PASSWORD_MESSAGE } from "@/lib/pwnedPassword";
 import { supabase } from "@/lib/supabase";
+import {
+  chooseAccountProblemSchema,
+  multipleAccountsProblemSchema,
+  RESET_PASSWORD_ERROR,
+  resetPasswordResponseSchema,
+} from "../../shared/account/reset-password-by-phone.js";
 import { isValidPassword } from "./signup/StudentForm";
 import { INFO_MESSAGES } from "./signup/school/copy";
 import TeacherResetPassword from "./TeacherResetPassword";
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const RESEND_COOLDOWN_SECONDS = 60;
-// Supabase 대시보드의 mailer_otp_exp(초 단위, 기본 1800 = 30분)와 같은 값이다.
-// 그 설정을 바꾸면 이 분 단위 안내 문구도 같이 바꿔야 어긋나지 않는다.
-const RESET_LINK_TTL_MINUTES = 30;
 
 type FindMethod = "phone" | "email";
 type Audience = "student" | "teacher";
@@ -76,78 +79,91 @@ type PhoneResetResult =
   | { kind: "multiple_accounts"; maskedEmails: string[]; message: string }
   | { kind: "error"; message: string };
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RESEND_COOLDOWN_SECONDS = 60;
+// Supabase 대시보드의 mailer_otp_exp(초 단위, 기본 1800 = 30분)와 같은 값이다.
+// 그 설정을 바꾸면 이 분 단위 안내 문구도 같이 바꿔야 어긋나지 않는다.
+const RESET_LINK_TTL_MINUTES = 30;
+
 // 소속이 다르면 같은 번호로 계정이 여러 개라 chooseAccount 를 보내 서버가
 // 계정 목록(409 choose_account)을 주게 하고, 회원이 직접 정한 새 비밀번호(password)를 함께 보낸다.
-async function requestPhoneReset(
-  phone: string,
-  password: string,
-  accountId?: string,
-): Promise<PhoneResetResult> {
-  try {
-    const response = await fetch("/api/reset-password-by-phone", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        phone: normalizePhone(phone),
+function postPhoneReset(request: {
+  phone: string;
+  password: string;
+  accountId?: string;
+}) {
+  return api
+    .post("reset-password-by-phone", {
+      json: {
+        phone: normalizePhone(request.phone),
         chooseAccount: true,
-        ...(accountId && { accountId }),
-        password,
-      }),
-    });
-    const payload = await response.json();
+        ...(request.accountId && { accountId: request.accountId }),
+        password: request.password,
+      },
+    })
+    .json(resetPasswordResponseSchema);
+}
 
-    if (response.status === 409 && payload?.code === "choose_account") {
-      return {
-        kind: "choose_account",
-        accounts: Array.isArray(payload.accounts) ? payload.accounts : [],
-      };
-    }
+function toPhoneResetResult(
+  response: z.output<typeof resetPasswordResponseSchema>,
+): PhoneResetResult {
+  if (!response.found) return { kind: "not_found" };
+  return {
+    kind: "changed",
+    maskedEmail: response.masked_email,
+    via: response.via,
+  };
+}
 
-    if (response.status === 409 && payload?.reason === "multiple_accounts") {
-      return {
-        kind: "multiple_accounts",
-        maskedEmails: Array.isArray(payload.masked_emails)
-          ? payload.masked_emails
-          : [],
-        message: payload.detail,
-      };
-    }
-
-    if (typeof payload?.detail === "string") {
-      // 비밀번호를 정하는 사이 인증 창(10분)이 지났다. 인증부터 다시 받게 한다.
-      if (response.status === 401 && payload.reason === "phone_not_verified") {
-        return { kind: "expired", message: payload.detail };
-      }
-      // 정한 비밀번호가 유출 목록에 있다. 새 비밀번호 칸에 안내를 보여준다.
-      if (payload.reason === "password_pwned") return { kind: "pwned" };
-      // 비밀번호는 바뀌었지만 다른 기기 로그아웃에 실패했다. 다시 시도할 오류가 아니라 바뀐 것으로 다룬다.
-      if (payload.reason === "revoke_failed") {
-        return { kind: "changed_revoke_failed", message: payload.detail };
-      }
-    }
-
-    if (!response.ok || !payload?.ok) {
-      return {
-        kind: "error",
-        message:
-          payload?.detail ||
-          "비밀번호 재설정 중 문제가 발생했습니다. 처음부터 다시 시도해 주세요.",
-      };
-    }
-
-    if (!payload.found) return { kind: "not_found" };
-
-    return {
-      kind: "changed",
-      maskedEmail: payload.masked_email,
-      via: payload.via,
-    };
-  } catch {
+function toPhoneResetFailure(error: unknown): PhoneResetResult {
+  // 응답이 없던 실패(네트워크, 시간 초과)는 연결 안내를 보여 준다.
+  if (!(error instanceof ApiError) || error.status === null) {
     return {
       kind: "error",
       message: "연결 상태를 확인한 뒤 다시 시도해 주세요.",
     };
   }
+
+  if (
+    error.status === 409 &&
+    error.code === RESET_PASSWORD_ERROR.CHOOSE_ACCOUNT
+  ) {
+    const parsed = chooseAccountProblemSchema.safeParse(error.problem);
+    return {
+      kind: "choose_account",
+      accounts: parsed.success ? parsed.data.accounts : [],
+    };
+  }
+
+  if (
+    error.status === 409 &&
+    error.code === RESET_PASSWORD_ERROR.MULTIPLE_ACCOUNTS
+  ) {
+    const parsed = multipleAccountsProblemSchema.safeParse(error.problem);
+    return {
+      kind: "multiple_accounts",
+      maskedEmails: parsed.success ? parsed.data.masked_emails : [],
+      message: error.detail,
+    };
+  }
+
+  // 비밀번호를 정하는 사이 인증 창(10분)이 지났다. 인증부터 다시 받게 한다.
+  if (
+    error.status === 401 &&
+    error.code === RESET_PASSWORD_ERROR.PHONE_NOT_VERIFIED
+  ) {
+    return { kind: "expired", message: error.detail };
+  }
+  // 정한 비밀번호가 유출 목록에 있다. 새 비밀번호 칸에 안내를 보여준다.
+  if (error.code === RESET_PASSWORD_ERROR.PASSWORD_PWNED) {
+    return { kind: "pwned" };
+  }
+  // 비밀번호는 바뀌었지만 다른 기기 로그아웃에 실패했다. 다시 시도할 오류가 아니라 바뀐 것으로 다룬다.
+  if (error.code === RESET_PASSWORD_ERROR.REVOKE_FAILED) {
+    return { kind: "changed_revoke_failed", message: error.detail };
+  }
+
+  return { kind: "error", message: error.detail };
 }
 
 // 최상단 탭(두 사이트 공통). 선생님은 아이디와 휴대폰으로 본인을 확인하는 별도 화면이다(결정 103).
@@ -282,6 +298,7 @@ export default function FindPassword() {
   // 서버가 시도를 세므로 같은 코드를 두 번 보내지 않는다(FindAccount.tsx와 동일 관례).
   const lastPhoneAttempt = useRef("");
 
+  const phoneReset = useMutation({ mutationFn: postPhoneReset });
   const [resetting, setResetting] = useState(false);
   const [resetResult, setResetResult] = useState<PhoneResetResult | null>(null);
   // 회원이 새 비밀번호를 직접 정한다. 계정 고르기 뒤 다시 보낼 수 있게 상태로 둔다.
@@ -415,14 +432,20 @@ export default function FindPassword() {
 
     setResetResult(null);
 
-    requestPhoneReset(phone, newPassword).then(showResetResult);
+    phoneReset
+      .mutateAsync({ phone, password: newPassword })
+      .then(toPhoneResetResult, toPhoneResetFailure)
+      .then(showResetResult);
   }
 
   function chooseAccount(accountId: string) {
     setResetting(true);
     setResetResult(null);
 
-    requestPhoneReset(phone, newPassword, accountId).then(showResetResult);
+    phoneReset
+      .mutateAsync({ phone, password: newPassword, accountId })
+      .then(toPhoneResetResult, toPhoneResetFailure)
+      .then(showResetResult);
   }
 
   function switchMethod(next: FindMethod) {

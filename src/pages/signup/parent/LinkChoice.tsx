@@ -19,9 +19,9 @@ import {
 import { useSignup } from "@/context/SignupContext";
 import { linkCodeLabel } from "@/lib/parentLink";
 
-type LinkChoiceProps = {
+interface LinkChoiceProps {
   mode?: "initial" | "add";
-};
+}
 
 export default function LinkChoice({ mode = "initial" }: LinkChoiceProps) {
   const navigate = useNavigate();

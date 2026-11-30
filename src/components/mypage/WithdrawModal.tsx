@@ -8,11 +8,14 @@
 //
 // 2단계 확인(QA 시트 지시) — 사유 선택 화면 자체는 위 시안을 그대로 두고, "탈퇴 진행"을
 // 누르면 그 뒤에 안내(notice) → 최종 재확인(confirm) 두 단계를 추가로 거친다. 실제
-// 삭제(api/_routes/delete-account.ts → fn_delete_account)는 confirm 단계에서만 호출된다.
+// 삭제(api/_routes/account/delete-account.ts 가 fn_delete_account 를 부른다)는 confirm 단계에서만 호출된다.
+import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { apiFetch, getAuthHeader } from "@/lib/apiFetch";
+import { getAuthHeader } from "@/lib/apiFetch";
 import { clearAllDrafts } from "@/lib/diagnosisDraft";
+import { ApiError, api } from "@/lib/http/client";
 import { supabase } from "@/lib/supabase";
+import { deleteAccountResponse } from "../../../shared/account/delete-account.js";
 
 const ETC_REASON = "기타 사유 (직접 입력)";
 
@@ -33,6 +36,10 @@ const NOTICE =
 const FINAL_NOTICE_TEXT =
   "탈퇴 시에 회원정보 및 학업활동, 결과리포트 등이 파기되어 복구할 수 없습니다. 신중하게 선택하여 주십시요";
 
+const NO_SESSION_MESSAGE =
+  "로그인 정보를 확인할 수 없어요. 다시 로그인해 주세요.";
+const FAILED_MESSAGE = "탈퇴 처리에 실패했어요. 잠시 후 다시 시도해 주세요.";
+
 type Step = "reasons" | "notice" | "confirm" | "done";
 
 type WithdrawModalProps = {
@@ -45,8 +52,38 @@ export default function WithdrawModal({ open, onClose }: WithdrawModalProps) {
   const [reason, setReason] = useState("");
   const [etcText, setEtcText] = useState("");
   const [agreeChecked, setAgreeChecked] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+
+  const withdraw = useMutation({
+    mutationFn: async (withdrawReason: string) => {
+      if (!(await getAuthHeader())) {
+        throw new ApiError({
+          status: 401,
+          code: "not_authenticated",
+          detail: NO_SESSION_MESSAGE,
+        });
+      }
+      // 탈퇴 사유는 참고용이다. 서버는 신원 확인만 토큰으로 하고 사유는 저장하지
+      // 않는다(정책상 사유 보존 테이블이 없다, 판단 필요 시 후속 작업).
+      await api
+        .post("delete-account", { json: { reason: withdrawReason } })
+        .json(deleteAccountResponse);
+
+      // 공용 PC에 탈퇴한 계정의 학습진단 초안이 남지 않게 지운다.
+      clearAllDrafts();
+      await supabase.auth.signOut({ scope: "local" });
+    },
+    onSuccess: () => setStep("done"),
+    onError: (err) => {
+      console.error("회원 탈퇴 요청 실패:", err);
+      // 서버가 응답한 실패는 그 문구를, 응답이 없었거나 읽지 못한 실패는 일반 문구를 보여 준다.
+      setErrorMsg(
+        err instanceof ApiError && err.status !== null
+          ? err.detail
+          : FAILED_MESSAGE,
+      );
+    },
+  });
 
   // 배경 스크롤 잠금 + ESC 닫기(완료 화면에서는 ESC로 닫혀도 실질적으로 안전 — 이미
   // 탈퇴 처리가 끝난 뒤라 되돌릴 상태가 없다).
@@ -81,7 +118,7 @@ export default function WithdrawModal({ open, onClose }: WithdrawModalProps) {
     setReason("");
     setEtcText("");
     setAgreeChecked(false);
-    setSubmitting(false);
+    withdraw.reset();
     setErrorMsg("");
   }
 
@@ -90,52 +127,10 @@ export default function WithdrawModal({ open, onClose }: WithdrawModalProps) {
     onClose?.();
   }
 
-  async function handleFinalWithdraw() {
-    if (!agreeChecked || submitting) return;
-    setSubmitting(true);
+  function handleFinalWithdraw() {
+    if (!agreeChecked || withdraw.isPending) return;
     setErrorMsg("");
-
-    const authHeader = await getAuthHeader();
-    if (!authHeader) {
-      setSubmitting(false);
-      setErrorMsg("로그인 정보를 확인할 수 없어요. 다시 로그인해 주세요.");
-      return;
-    }
-
-    try {
-      const res = await apiFetch("/api/delete-account", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...authHeader,
-        },
-        // 탈퇴 사유는 참고용 — 서버는 신원 확인만 토큰으로 하고 사유는 저장하지
-        // 않는다(정책상 사유 보존 테이블이 없다, 판단 필요 시 후속 작업).
-        body: JSON.stringify({
-          reason: reason === ETC_REASON ? etcText.trim() : reason,
-        }),
-      });
-      const payload = await res.json();
-
-      if (!res.ok || !payload?.ok) {
-        setSubmitting(false);
-        setErrorMsg(
-          payload?.detail ||
-            "탈퇴 처리에 실패했어요. 잠시 후 다시 시도해 주세요.",
-        );
-        return;
-      }
-
-      // 공용 PC에 탈퇴한 계정의 학습진단 초안이 남지 않게 지운다.
-      clearAllDrafts();
-      await supabase.auth.signOut({ scope: "local" });
-      setSubmitting(false);
-      setStep("done");
-    } catch (err) {
-      console.error("회원 탈퇴 요청 실패:", err);
-      setSubmitting(false);
-      setErrorMsg("탈퇴 처리에 실패했어요. 잠시 후 다시 시도해 주세요.");
-    }
+    withdraw.mutate(reason === ETC_REASON ? etcText.trim() : reason);
   }
 
   function handleDoneConfirm() {
@@ -309,7 +304,7 @@ export default function WithdrawModal({ open, onClose }: WithdrawModalProps) {
               <button
                 type="button"
                 onClick={closeAndReset}
-                disabled={submitting}
+                disabled={withdraw.isPending}
                 className="h-12 rounded-xl bg-surface-footer text-sm font-semibold text-ink-sub transition hover:bg-line/30 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 취소
@@ -317,14 +312,14 @@ export default function WithdrawModal({ open, onClose }: WithdrawModalProps) {
               <button
                 type="button"
                 onClick={handleFinalWithdraw}
-                disabled={!agreeChecked || submitting}
+                disabled={!agreeChecked || withdraw.isPending}
                 className={`h-12 rounded-xl text-sm font-semibold text-white transition ${
-                  agreeChecked && !submitting
+                  agreeChecked && !withdraw.isPending
                     ? "bg-error hover:bg-error/90"
                     : "cursor-not-allowed bg-line"
                 }`}
               >
-                {submitting ? "처리 중..." : "탈퇴하기"}
+                {withdraw.isPending ? "처리 중..." : "탈퇴하기"}
               </button>
             </div>
           </>

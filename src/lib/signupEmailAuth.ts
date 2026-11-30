@@ -36,9 +36,29 @@
 //   호출해야 한다**. 호출하지 않으면 계정에 임시 비밀번호가 남아 로그인이
 //   불가능해진다.
 
+import {
+  EMAIL_SIGNUP_STATE,
+  emailStateResponseSchema,
+} from "../../shared/signup/email-state.js";
 import { clearAllDrafts } from "./diagnosisDraft";
+import { api } from "./http/client";
 import { supabase } from "./supabase";
 import { browserTimeZone, isValidTimeZone } from "./time/zone";
+
+interface SendSignupEmailCodeInput {
+  /** 정규화된(소문자, trim) 이메일 */
+  email: string;
+  name: string;
+  /** 'student' | 'parent' | 'mentor' */
+  memberType: string;
+}
+
+interface SendSignupEmailCodeResult {
+  state?: string | undefined;
+  mode?: string;
+  resumed?: boolean;
+  error?: Error;
+}
 
 /**
  * 사람에게 읽히지 않는 message 값들. 형식은 문자열이라 truthy 검사를 통과하지만
@@ -92,12 +112,7 @@ export function toErrorMessage(error: unknown, fallback: string): string {
 const UNEXPECTED_SEND_ERROR =
   "이메일 인증코드 발송 중 예상하지 못한 문제가 발생했습니다.";
 
-export const EMAIL_STATE = {
-  AVAILABLE: "available",
-  RESUMABLE_UNVERIFIED: "resumable_unverified",
-  RESUMABLE_VERIFIED: "resumable_verified",
-  TAKEN: "taken",
-};
+export const EMAIL_STATE = EMAIL_SIGNUP_STATE;
 
 // verifyOtp에 넘길 타입. 발송에 쓴 API에 따라 달라서 발송 결과로 함께 돌려준다.
 const OTP_MODE = {
@@ -125,12 +140,15 @@ export const MESSAGES = {
 async function checkEmailSignupState(
   email: string,
 ): Promise<{ state?: string; error?: Error }> {
-  const { data, error } = await supabase.rpc("check_email_signup_state", {
-    p_email: email,
-  });
-
-  if (error) return { error };
-  return { state: data };
+  try {
+    const { state } = await api
+      .post("signup/email-state", { json: { email } })
+      .json(emailStateResponseSchema);
+    return { state };
+  } catch (error) {
+    // 읽을 수 있는 문구가 없으면 호출부의 toErrorMessage 가 중복확인 안내로 바꾼다.
+    return { error: error instanceof Error ? error : new Error("") };
+  }
 }
 
 /**
@@ -150,14 +168,6 @@ function generateTempPassword() {
   return `Aa1!${body}`;
 }
 
-type SendSignupEmailCodeParams = {
-  /** 정규화된(소문자·trim) 이메일 */
-  email: string;
-  name: string;
-  /** 'student' | 'parent' | 'mentor' */
-  memberType: string;
-};
-
 /**
  * 인증코드를 발송한다. 상태에 따라 신규 가입/이어가기를 알아서 고른다.
  * state가 'taken'이면 발송하지 않는다. mode는 검증 단계에 그대로 넘긴다.
@@ -166,12 +176,7 @@ export async function sendSignupEmailCode({
   email,
   name,
   memberType,
-}: SendSignupEmailCodeParams): Promise<{
-  state?: string | undefined;
-  mode?: string;
-  resumed?: boolean;
-  error?: Error;
-}> {
+}: SendSignupEmailCodeInput): Promise<SendSignupEmailCodeResult> {
   // 이 함수 안에서 무엇이 던져지든(네트워크 예외, 예상 밖의 비-Error 값 등) 호출부에는
   // 항상 message가 채워진 Error만 넘긴다 — QA 2026-08-21 "이메일 인증번호 보내기"가
   // 붉은 "{}"만 남기던 버그 대응. 호출부 네 화면(StudentForm/ParentForm/Under14Form/

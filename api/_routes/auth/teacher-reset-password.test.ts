@@ -2,7 +2,6 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -26,13 +25,26 @@ vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({ auth: { signInWithPassword: kit.signIn } }),
 }));
 
-import handler from "./teacher-reset-password.js";
+import { createRootApp } from "../../_lib/hono/root.js";
+import { teacherResetPassword } from "./teacher-reset-password.js";
+
+const app = createRootApp().route(
+  "/api/auth/teacher-reset-password",
+  teacherResetPassword,
+);
 
 const LOGIN_ID = "ABCD2345XY7Z9K";
 const PHONE = "01012345678";
 const PW = "NewPass123";
 
-const post = (body: unknown) => callHandler(handler, body);
+async function post(body: unknown) {
+  const response = await app.request("/api/auth/teacher-reset-password", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return { status: response.status, body: await response.json() };
+}
 
 const TEACHER = {
   id: "teacher-1",
@@ -83,27 +95,41 @@ describe("POST /api/auth/teacher-reset-password", () => {
     const r = await post({ loginId: LOGIN_ID, phone: PHONE, password: PW });
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ ok: true });
+    expect(r.body).toEqual({});
     expect(kit.state.auth.updateUserById).toHaveBeenCalledWith("profile-1", {
       password: PW,
     });
   });
 
   test.each([
-    ["아이디 형식이 틀리면", { loginId: "abc", phone: PHONE, password: PW }],
+    [
+      "아이디 형식이 틀리면",
+      { loginId: "abc", phone: PHONE, password: PW },
+      "VALIDATION_FAILED",
+    ],
     [
       "휴대폰 번호 형식이 틀리면",
       { loginId: LOGIN_ID, phone: "123", password: PW },
+      "VALIDATION_FAILED",
     ],
     [
       "비밀번호에 숫자가 없으면",
       { loginId: LOGIN_ID, phone: PHONE, password: "OnlyLetters" },
+      "PASSWORD_NO_DIGIT",
     ],
-    ["본문이 비어 있으면", {}],
-  ])("%s 400 이고 아무것도 읽지 않는다", async (_name, body) => {
+    ["본문이 비어 있으면", {}, "VALIDATION_FAILED"],
+  ])("%s 400 이고 아무것도 읽지 않는다", async (_name, body, code) => {
     const r = await post(body);
 
     expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code });
+    if (code === "VALIDATION_FAILED") {
+      expect(r.body).toMatchObject({
+        errors: expect.arrayContaining([
+          expect.objectContaining({ message: "입력한 내용을 확인해 주세요." }),
+        ]),
+      });
+    }
     expect(kit.state.reads).toEqual([]);
   });
 
@@ -114,11 +140,9 @@ describe("POST /api/auth/teacher-reset-password", () => {
       password: "OnlyLetters",
     });
 
-    expect(r.body).toEqual({
-      error: {
-        code: "PASSWORD_NO_DIGIT",
-        message: "비밀번호에 숫자를 포함해 주세요.",
-      },
+    expect(r.body).toMatchObject({
+      code: "PASSWORD_NO_DIGIT",
+      detail: "비밀번호에 숫자를 포함해 주세요.",
     });
   });
 
@@ -148,11 +172,9 @@ describe("POST /api/auth/teacher-reset-password", () => {
     const r = await post({ loginId: LOGIN_ID, phone: PHONE, password: PW });
 
     expect(r.status).toBe(400);
-    expect(r.body).toEqual({
-      error: {
-        code: "VERIFICATION_EXPIRED",
-        message: "인증 시간이 지났어요. 인증번호를 다시 받아 주세요.",
-      },
+    expect(r.body).toMatchObject({
+      code: "VERIFICATION_EXPIRED",
+      detail: "인증 시간이 지났어요. 인증번호를 다시 받아 주세요.",
     });
   });
 
@@ -164,7 +186,7 @@ describe("POST /api/auth/teacher-reset-password", () => {
 
     const r = await post({ loginId: LOGIN_ID, phone: PHONE, password: PW });
 
-    expect(r.body).toMatchObject({ error: { code: "VERIFICATION_EXPIRED" } });
+    expect(r.body).toMatchObject({ code: "VERIFICATION_EXPIRED" });
     expect(kit.state.reads.map((x) => x.table)).toEqual([
       "phone_verifications",
     ]);
@@ -200,11 +222,9 @@ describe("POST /api/auth/teacher-reset-password", () => {
       });
 
       expect(r.status).toBe(400);
-      expect(r.body).toEqual({
-        error: {
-          code: "TEACHER_NOT_MATCHED",
-          message: "아이디와 휴대폰 번호를 다시 확인해 주세요.",
-        },
+      expect(r.body).toMatchObject({
+        code: "TEACHER_NOT_MATCHED",
+        detail: "아이디와 휴대폰 번호를 다시 확인해 주세요.",
       });
       expect(kit.state.updates).toEqual([]);
       expect(kit.state.auth.updateUserById).not.toHaveBeenCalled();
@@ -221,7 +241,7 @@ describe("POST /api/auth/teacher-reset-password", () => {
     const r = await post({ loginId: LOGIN_ID, phone: PHONE, password: PW });
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ ok: true });
+    expect(r.body).toEqual({});
     expect(kit.state.auth.updateUserById).toHaveBeenCalledWith("profile-1", {
       password: PW,
     });
@@ -275,7 +295,7 @@ describe("POST /api/auth/teacher-reset-password", () => {
     const r = await post({ loginId: LOGIN_ID, phone: PHONE, password: PW });
 
     expect(r.status).toBe(500);
-    expect(r.body).toMatchObject({ error: { code: "SAVE_FAILED" } });
+    expect(r.body).toMatchObject({ code: "SAVE_FAILED" });
     expect(kit.state.updates.map((u) => u.values)).toEqual([
       { consumed_at: expect.any(String) },
       { consumed_at: null },
@@ -294,10 +314,8 @@ describe("POST /api/auth/teacher-reset-password", () => {
 
     expect(r.status).toBe(400);
     expect(r.body).toMatchObject({
-      error: {
-        code: "PASSWORD_PWNED",
-        message: "유출된 적 있는 비밀번호예요. 다른 비밀번호를 입력해 주세요.",
-      },
+      code: "PASSWORD_PWNED",
+      detail: "유출된 적 있는 비밀번호예요. 다른 비밀번호를 입력해 주세요.",
     });
     expect(kit.state.updates.map((u) => u.values)).toEqual([
       { consumed_at: expect.any(String) },
@@ -314,7 +332,7 @@ describe("POST /api/auth/teacher-reset-password", () => {
     const r = await post({ loginId: LOGIN_ID, phone: PHONE, password: PW });
 
     expect(r.status).toBe(400);
-    expect(r.body).toMatchObject({ error: { code: "VERIFICATION_EXPIRED" } });
+    expect(r.body).toMatchObject({ code: "VERIFICATION_EXPIRED" });
     expect(kit.state.auth.updateUserById).not.toHaveBeenCalled();
   });
 
@@ -338,12 +356,10 @@ describe("POST /api/auth/teacher-reset-password", () => {
       const r = await post({ loginId: LOGIN_ID, phone: PHONE, password: PW });
 
       expect(r.status).toBe(500);
-      expect(r.body).toEqual({
-        error: {
-          code: "PASSWORD_CHANGED_REVOKE_FAILED",
-          message:
-            "비밀번호는 바뀌었어요. 다른 기기의 로그인은 끊지 못했으니 새 비밀번호로 로그인한 뒤 마이페이지에서 비밀번호를 한 번 더 바꿔 주세요.",
-        },
+      expect(r.body).toMatchObject({
+        code: "PASSWORD_CHANGED_REVOKE_FAILED",
+        detail:
+          "비밀번호는 바뀌었어요. 다른 기기의 로그인은 끊지 못했으니 새 비밀번호로 로그인한 뒤 마이페이지에서 비밀번호를 한 번 더 바꿔 주세요.",
       });
       expect(kit.state.updates.map((u) => u.values)).toEqual([
         { consumed_at: expect.any(String) },
@@ -370,7 +386,7 @@ describe("POST /api/auth/teacher-reset-password", () => {
       const r = await post({ loginId: LOGIN_ID, phone: PHONE, password: PW });
 
       expect(r.status).toBe(200);
-      expect(r.body).toEqual({ ok: true });
+      expect(r.body).toEqual({});
       allLaterStepsRan();
     });
 
@@ -381,7 +397,7 @@ describe("POST /api/auth/teacher-reset-password", () => {
       const r = await post({ loginId: LOGIN_ID, phone: PHONE, password: PW });
 
       expect(r.status).toBe(200);
-      expect(r.body).toEqual({ ok: true });
+      expect(r.body).toEqual({});
       allLaterStepsRan();
     });
   });

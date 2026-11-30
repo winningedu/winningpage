@@ -13,6 +13,30 @@
 //   같은 코드를 반복해서 보내지 않도록 주의해야 한다 — 자동 검증을 걸어두면
 //   지웠다 다시 입력하는 것만으로 시도가 깎인다.
 
+import type { z } from "zod";
+import {
+  sendLimitExtraSchema,
+  type sendPhoneCodeBody,
+  type sendPhoneCodePurposeSchema,
+  sendPhoneCodeResponseSchema,
+} from "../../shared/account/send-phone-code.js";
+import {
+  codeMismatchExtraSchema,
+  type verifyPhoneCodeBody,
+  verifyPhoneCodeResponseSchema,
+} from "../../shared/account/verify-phone-code.js";
+import { ApiError, api } from "./http/client";
+
+export type SendPhoneCodeResult =
+  | { ok: true; expiresIn: number; cooldown: number; dryRun: boolean }
+  | { ok: false; reason: string; message: string; retryAfter?: number };
+
+export type VerifyPhoneCodeResult =
+  | { ok: true }
+  | { ok: false; reason: string; message: string; remainingAttempts?: number };
+
+type SendPhoneCodePurpose = z.output<typeof sendPhoneCodePurposeSchema>;
+
 // 이미 가입에 쓰인 번호일 때의 문구. 발송 API(reason:'phone_taken')와 가입 RPC
 // (duplicate_phone) 양쪽에서 같은 말을 해야 해서 상수로 뽑아 export한다.
 export const DUPLICATE_PHONE_MESSAGE = "중복된 전화번호입니다.";
@@ -22,16 +46,8 @@ export const DUPLICATE_PHONE_MESSAGE = "중복된 전화번호입니다.";
 // 이유로 signupEmailAuth.ts에서도 상수로 뽑아 export한 전례를 따른다).
 export const PHONE_RESEND_COOLDOWN_SECONDS = 60;
 
-const MESSAGES: Record<string, string> = {
+const MESSAGES = {
   invalid_phone: "휴대폰 번호 형식이 올바르지 않습니다.",
-  phone_taken: DUPLICATE_PHONE_MESSAGE,
-  invalid_code_format: "인증번호 6자리를 입력해 주세요.",
-  code_not_found: "인증번호를 먼저 요청해 주세요.",
-  code_expired: "인증번호가 만료되었습니다. 다시 요청해 주세요.",
-  code_mismatch: "인증번호가 일치하지 않습니다.",
-  purpose_mismatch: "인증번호를 먼저 요청해 주세요.",
-  too_many_attempts: "시도 횟수를 초과했습니다. 인증번호를 다시 요청해 주세요.",
-  send_failed: "인증번호 발송에 실패했습니다. 잠시 후 다시 시도해 주세요.",
   network: "연결 상태를 확인한 뒤 다시 시도해 주세요.",
   unknown: "잠시 후 다시 시도해 주세요.",
 };
@@ -61,27 +77,32 @@ export function formatPhoneInput(raw: unknown) {
   return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
 }
 
-async function postJson(url: string, body: unknown) {
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const payload = await response.json();
-    return { response, payload };
-  } catch {
-    return { response: null, payload: null };
+/**
+ * 요청 실패를 화면이 비교하는 reason 과 message 로 바꾼다.
+ * problem 이면 code 가 reason, 필드 오류가 있으면 그 문구, 없으면 detail 이 message 다.
+ * 응답이 없으면 network, problem 이 아닌 응답과 계약이 어긋난 응답은 unknown 이다.
+ */
+function toFailure(error: unknown): {
+  reason: string;
+  message: string;
+  problem?: ApiError["problem"];
+} {
+  if (error instanceof ApiError) {
+    if (error.status === null) {
+      return { reason: "network", message: MESSAGES.network };
+    }
+    if (!error.problem) {
+      return { reason: "unknown", message: MESSAGES.unknown };
+    }
+    return {
+      reason: error.code,
+      message: error.problem.errors?.[0]?.message ?? error.detail,
+      problem: error.problem,
+    };
   }
+  console.error("[phoneVerification] 응답을 읽지 못했어요:", error);
+  return { reason: "unknown", message: MESSAGES.unknown };
 }
-
-export type SendPhoneCodeResult =
-  | { ok: true; expiresIn: number; cooldown: number; dryRun: boolean }
-  | { ok: false; reason: string; message: string; retryAfter?: number };
-
-export type VerifyPhoneCodeResult =
-  | { ok: true }
-  | { ok: false; reason: string; message: string; remainingAttempts?: number };
 
 /**
  * 인증번호를 발송한다.
@@ -92,15 +113,7 @@ export type VerifyPhoneCodeResult =
  */
 export async function sendPhoneCode(
   phone: unknown,
-  purpose:
-    | "signup"
-    | "parent_signup"
-    | "phone_change"
-    | "mentor_apply"
-    | "find_account"
-    | "reset_password"
-    | "guardian_signup"
-    | "guardian_change" = "parent_signup",
+  purpose: SendPhoneCodePurpose = "parent_signup",
   // 스쿨멘토 가입(2026-11-06): 번호 중복을 소속 안에서만 보게 하는 범위. 위닝 호출부는 넘기지 않는다.
   scope: { tenantCode?: string; catchAll?: boolean } = {},
 ): Promise<SendPhoneCodeResult> {
@@ -110,41 +123,40 @@ export async function sendPhoneCode(
     return {
       ok: false,
       reason: "invalid_phone",
-      // MESSAGES는 Record<string,string>이라 인덱스 시그니처상 undefined 가능 취급되지만
-      // invalid_phone 키는 항상 정의돼 있다.
-      message: MESSAGES.invalid_phone!,
+      message: MESSAGES.invalid_phone,
     };
   }
 
-  const { response, payload } = await postJson("/api/send-phone-code", {
+  const json: z.input<typeof sendPhoneCodeBody> = {
     phone: normalized,
     purpose,
     ...(scope.tenantCode ? { tenant_code: scope.tenantCode } : {}),
     ...(scope.catchAll ? { catch_all: true } : {}),
-  });
+  };
 
-  if (!response)
-    // network 키는 항상 정의돼 있다.
-    return { ok: false, reason: "network", message: MESSAGES.network! };
+  try {
+    const payload = await api
+      .post("send-phone-code", { json })
+      .json(sendPhoneCodeResponseSchema);
 
-  if (!response.ok || !payload?.ok) {
-    const reason = payload?.reason || "unknown";
+    return {
+      ok: true,
+      expiresIn: payload.expires_in,
+      cooldown: payload.cooldown,
+      // 운영에서 true면 문자가 실제로 안 나간 것이다(ALIGO_TEST_MODE/DRY_RUN).
+      dryRun: payload.dry_run,
+    };
+  } catch (error) {
+    const { reason, message, problem } = toFailure(error);
+    const limit = sendLimitExtraSchema.safeParse(problem);
+
     return {
       ok: false,
       reason,
-      // 한도 관련 문구는 서버가 남은 시간까지 담아 보내므로 그대로 쓴다.
-      message: payload?.detail || MESSAGES[reason] || MESSAGES.unknown,
-      retryAfter: payload?.retry_after,
+      message,
+      ...(limit.success ? { retryAfter: limit.data.retry_after } : {}),
     };
   }
-
-  return {
-    ok: true,
-    expiresIn: payload.expires_in,
-    cooldown: payload.cooldown,
-    // 운영에서 true면 문자가 실제로 안 나간 것이다(ALIGO_TEST_MODE/DRY_RUN).
-    dryRun: Boolean(payload.dry_run),
-  };
 }
 
 /**
@@ -163,29 +175,36 @@ export async function verifyPhoneCode(
   const normalized = normalizePhone(phone);
   const trimmed = String(code || "").trim();
 
-  const { response, payload } = await postJson("/api/verify-phone-code", {
+  const json: z.input<typeof verifyPhoneCodeBody> = {
     phone: normalized,
     code: trimmed,
     ...(purpose ? { purpose } : {}),
-  });
+  };
 
-  if (!response)
-    // network 키는 항상 정의돼 있다.
-    return { ok: false, reason: "network", message: MESSAGES.network! };
+  try {
+    await api
+      .post("verify-phone-code", { json })
+      .json(verifyPhoneCodeResponseSchema);
+    return { ok: true };
+  } catch (error) {
+    const failure = toFailure(error);
+    const mismatch = codeMismatchExtraSchema.safeParse(failure.problem);
+    const remaining = mismatch.success
+      ? mismatch.data.remaining_attempts
+      : undefined;
 
-  if (!response.ok || !payload?.ok) {
-    const reason = payload?.reason || "unknown";
-    const remaining = payload?.remaining_attempts;
-
-    let message = payload?.detail || MESSAGES[reason] || MESSAGES.unknown;
     // 남은 기회를 알려주지 않으면 사용자가 몇 번 더 시도할 수 있는지 모른 채
     // 갑자기 차단된다.
-    if (reason === "code_mismatch" && Number.isInteger(remaining)) {
-      message = `인증번호가 일치하지 않습니다. (${remaining}회 남음)`;
-    }
+    const message =
+      failure.reason === "code_mismatch" && remaining !== undefined
+        ? `인증번호가 일치하지 않습니다. (${remaining}회 남음)`
+        : failure.message;
 
-    return { ok: false, reason, message, remainingAttempts: remaining };
+    return {
+      ok: false,
+      reason: failure.reason,
+      message,
+      ...(remaining !== undefined ? { remainingAttempts: remaining } : {}),
+    };
   }
-
-  return { ok: true };
 }

@@ -1,30 +1,61 @@
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import WithdrawModal from "./WithdrawModal";
 
+const mocks = vi.hoisted(() => ({
+  post: vi.fn(),
+  authHeader: vi.fn(),
+  signOut: vi.fn(),
+}));
+
 vi.mock("@/lib/apiFetch", () => ({
-  apiFetch: async () => ({ ok: true, json: async () => ({ ok: true }) }),
-  getAuthHeader: async () => ({ Authorization: "Bearer t" }),
+  getAuthHeader: mocks.authHeader,
+}));
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: { post: mocks.post },
 }));
 vi.mock("@/lib/supabase", () => ({
-  supabase: { auth: { signOut: async () => ({ error: null }) } },
+  supabase: { auth: { signOut: mocks.signOut } },
 }));
+
+import { ApiError } from "@/lib/http/client";
+
+function renderModal() {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <WithdrawModal open />
+    </QueryClientProvider>,
+  );
+}
+
+function goToConfirm() {
+  fireEvent.click(screen.getByText("서비스를 자주 이용하지 않아서"));
+  fireEvent.click(screen.getByRole("button", { name: "탈퇴 진행" }));
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+  fireEvent.click(screen.getByRole("checkbox"));
+}
 
 beforeEach(() => {
   localStorage.clear();
+  mocks.post.mockReset();
+  mocks.post.mockReturnValue({ json: async () => ({ mode: "deleted" }) });
+  mocks.authHeader.mockReset();
+  mocks.authHeader.mockResolvedValue({ Authorization: "Bearer t" });
+  mocks.signOut.mockReset();
+  mocks.signOut.mockResolvedValue({ error: null });
+  vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 describe("WithdrawModal 학습진단 초안", () => {
   it("탈퇴가 끝나면 이 기기의 학습진단 초안을 지우고 다른 키는 둔다", async () => {
     localStorage.setItem("diagnosis-draft:u1", "{}");
     localStorage.setItem("other-key", "keep");
-    render(<WithdrawModal open />);
+    renderModal();
 
-    fireEvent.click(screen.getByText("서비스를 자주 이용하지 않아서"));
-    fireEvent.click(screen.getByRole("button", { name: "탈퇴 진행" }));
-    fireEvent.click(screen.getByRole("button", { name: "다음" }));
-    fireEvent.click(screen.getByRole("checkbox"));
+    goToConfirm();
     fireEvent.click(screen.getByRole("button", { name: "탈퇴하기" }));
 
     await screen.findByText("탈퇴가 완료됐어요");
@@ -32,5 +63,91 @@ describe("WithdrawModal 학습진단 초안", () => {
       expect(localStorage.getItem("diagnosis-draft:u1")).toBeNull(),
     );
     expect(localStorage.getItem("other-key")).toBe("keep");
+  });
+});
+
+describe("WithdrawModal 탈퇴 요청", () => {
+  it("delete-account 에 사유를 보내고 끝나면 로컬 세션을 정리한다", async () => {
+    renderModal();
+
+    goToConfirm();
+    fireEvent.click(screen.getByRole("button", { name: "탈퇴하기" }));
+
+    await screen.findByText("탈퇴가 완료됐어요");
+    expect(mocks.post).toHaveBeenCalledWith("delete-account", {
+      json: { reason: "서비스를 자주 이용하지 않아서" },
+    });
+    expect(mocks.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it("요청하는 동안 탈퇴하기 버튼이 눌리지 않고 처리 중으로 바뀐다", async () => {
+    let finish: () => void = () => {};
+    mocks.post.mockReturnValue({
+      json: () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ mode: "deleted" });
+        }),
+    });
+    renderModal();
+
+    goToConfirm();
+    fireEvent.click(screen.getByRole("button", { name: "탈퇴하기" }));
+
+    expect(
+      await screen.findByRole("button", { name: "처리 중..." }),
+    ).toBeDisabled();
+    finish();
+    await screen.findByText("탈퇴가 완료됐어요");
+  });
+
+  it("서버 오류의 detail 을 보여 주고 로그아웃하지 않는다", async () => {
+    mocks.post.mockReturnValue({
+      json: async () => {
+        throw new ApiError({
+          status: 500,
+          code: "unknown",
+          detail: "탈퇴 처리 중 오류가 발생했습니다. 다시 시도해 주세요.",
+        });
+      },
+    });
+    renderModal();
+
+    goToConfirm();
+    fireEvent.click(screen.getByRole("button", { name: "탈퇴하기" }));
+
+    await screen.findByText(
+      "탈퇴 처리 중 오류가 발생했습니다. 다시 시도해 주세요.",
+    );
+    expect(mocks.signOut).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "탈퇴하기" })).toBeEnabled();
+  });
+
+  it("네트워크 실패는 일반 안내 문구를 보여 준다", async () => {
+    mocks.post.mockReturnValue({
+      json: async () => {
+        throw new ApiError({ status: null, code: "NETWORK", detail: "n" });
+      },
+    });
+    renderModal();
+
+    goToConfirm();
+    fireEvent.click(screen.getByRole("button", { name: "탈퇴하기" }));
+
+    await screen.findByText(
+      "탈퇴 처리에 실패했어요. 잠시 후 다시 시도해 주세요.",
+    );
+  });
+
+  it("로컬 세션이 없으면 요청하지 않고 다시 로그인하라고 안내한다", async () => {
+    mocks.authHeader.mockResolvedValue(null);
+    renderModal();
+
+    goToConfirm();
+    fireEvent.click(screen.getByRole("button", { name: "탈퇴하기" }));
+
+    await screen.findByText(
+      "로그인 정보를 확인할 수 없어요. 다시 로그인해 주세요.",
+    );
+    expect(mocks.post).not.toHaveBeenCalled();
   });
 });

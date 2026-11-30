@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   fireEvent,
   render,
@@ -33,7 +34,6 @@ vi.mock("@/lib/supabase", () => ({
   supabase: {
     rpc: vi.fn(),
     auth: { getUser: vi.fn(), getSession: vi.fn() },
-    from: vi.fn(),
   },
 }));
 
@@ -65,11 +65,6 @@ function mockBrowserSession(sessionEmail: string | null = VERIFIED_EMAIL) {
     },
     error: null,
   } as never);
-  vi.mocked(supabase.from).mockReturnValue({
-    select: () => ({
-      eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }),
-    }),
-  } as never);
 }
 
 function LocationProbe() {
@@ -78,14 +73,16 @@ function LocationProbe() {
 
 function renderSignup() {
   return render(
-    <MemoryRouter initialEntries={["/signup/student"]}>
-      <SignupProvider>
-        <Routes>
-          <Route path="/signup/student" element={<SchoolSignup />} />
-          <Route path="*" element={<LocationProbe />} />
-        </Routes>
-      </SignupProvider>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={["/signup/student"]}>
+        <SignupProvider>
+          <Routes>
+            <Route path="/signup/student" element={<SchoolSignup />} />
+            <Route path="*" element={<LocationProbe />} />
+          </Routes>
+        </SignupProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -93,24 +90,74 @@ function check(name: RegExp) {
   fireEvent.click(screen.getByRole("checkbox", { name }));
 }
 
+// Node 의 Request 는 상대 URL 을 해석하지 못한다. 브라우저처럼 문서 주소를 기준으로 풀어 준다.
+function stubBrowserRequest() {
+  const NodeRequest = Request;
+  vi.stubGlobal(
+    "Request",
+    class extends NodeRequest {
+      constructor(input: RequestInfo | URL, init?: RequestInit) {
+        super(
+          typeof input === "string" ? new URL(input, location.href) : input,
+          init,
+        );
+      }
+    },
+  );
+}
+
 // 경로별 응답을 정해 두는 fetch 대역. 호출 본문은 calls에 쌓인다.
+// api 클라이언트(ky)는 Request 를 넘기고 problem 바디만 오류로 읽으므로, 4xx 이상 응답은 problem 바디로 감싼다.
 type Reply = { status?: number; body: unknown };
-const calls: { url: string; body: Record<string, unknown> }[] = [];
+// 인증한 계정의 프로필 확인 응답. 기본은 아직 가입 전이다.
+let profileStatus: { email: string | null; memberType: string | null } = {
+  email: null,
+  memberType: null,
+};
+const calls: {
+  url: string;
+  body: Record<string, unknown>;
+  headers: Headers;
+}[] = [];
 
 function mockApi(routes: Record<string, Reply | ((body: unknown) => Reply)>) {
+  stubBrowserRequest();
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string, init?: RequestInit) => {
-      const body = init?.body ? JSON.parse(String(init.body)) : {};
-      calls.push({ url, body });
-      const route = routes[url];
+    vi.fn(async (input: string | Request, init?: RequestInit) => {
+      const request = input instanceof Request ? input : null;
+      const url = request ? new URL(request.url).pathname : String(input);
+      const text = request ? await request.clone().text() : init?.body;
+      const body = text ? JSON.parse(String(text)) : {};
+      calls.push({
+        url,
+        body,
+        headers: request ? request.headers : new Headers(),
+      });
+      const route =
+        routes[url] ??
+        (url === "/api/signup/profile-status"
+          ? { body: profileStatus }
+          : undefined);
       const reply = typeof route === "function" ? route(body) : route;
       const status = reply?.status ?? 200;
-      return {
-        ok: status < 300,
+      const payload = reply?.body ?? {};
+      if (request && status >= 400) {
+        return new Response(
+          JSON.stringify({
+            type: "about:blank",
+            title: "error",
+            status,
+            detail: "서버 문구",
+            ...(payload as object),
+          }),
+          { status, headers: { "content-type": "application/problem+json" } },
+        );
+      }
+      return new Response(JSON.stringify(payload), {
         status,
-        json: async () => reply?.body ?? {},
-      };
+        headers: { "content-type": "application/json" },
+      });
     }),
   );
 }
@@ -140,6 +187,7 @@ const TENANT = { tenantId: "t-1", name: "새빛중학교", orgType: "학교" };
 beforeEach(() => {
   window.sessionStorage.clear();
   calls.length = 0;
+  profileStatus = { email: null, memberType: null };
   vi.mocked(sendSignupEmailCode).mockReset();
   vi.mocked(verifySignupEmailCode).mockReset();
   vi.mocked(applySignupPassword).mockReset();
@@ -302,8 +350,10 @@ describe("2단계 소속 확인", () => {
   });
 });
 
-const SEND_OK = { body: { ok: true, expires_in: 180, cooldown: 60 } };
-const VERIFY_OK = { body: { ok: true } };
+const SEND_OK = {
+  body: { expires_in: 180, cooldown: 60, dry_run: false, channel: "sms" },
+};
+const VERIFY_OK = { body: { verified: true } };
 const SIGNUP_OK = {
   body: { linkCode: "LINK12", tenantName: "새빛중학교" },
 };
@@ -489,16 +539,7 @@ describe("3단계 이메일 인증", () => {
   });
 
   it("인증한 계정이 이미 회원 프로필을 가졌으면 인증으로 인정하지 않는다", async () => {
-    vi.mocked(supabase.from).mockReturnValue({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({
-            data: { email: "a@b.co", member_type: "student" },
-            error: null,
-          }),
-        }),
-      }),
-    } as never);
+    profileStatus = { email: "a@b.co", memberType: "student" };
     await goToStudentInfo();
     type("이메일", "a@b.co");
     clickActionOf("이메일");
@@ -536,9 +577,9 @@ describe("3단계 휴대폰 인증", () => {
     calls.length = 0;
     mockApi({
       "/api/send-phone-code": {
-        body: { ok: true, expires_in: 180, cooldown: 60 },
+        body: { expires_in: 180, cooldown: 60, dry_run: false, channel: "sms" },
       },
-      "/api/verify-phone-code": { body: { ok: true } },
+      "/api/verify-phone-code": { body: { verified: true } },
     });
 
     type("휴대폰번호", "01012345678");
@@ -568,7 +609,7 @@ describe("3단계 휴대폰 인증", () => {
     mockApi({
       "/api/send-phone-code": {
         status: 409,
-        body: { ok: false, reason: "phone_taken" },
+        body: { code: "phone_taken" },
       },
     });
 
@@ -590,7 +631,7 @@ describe("3단계 휴대폰 인증", () => {
   it("기타 소속은 catch_all로 보낸다", async () => {
     mockApi({
       "/api/send-phone-code": {
-        body: { ok: true, expires_in: 180, cooldown: 60 },
+        body: { expires_in: 180, cooldown: 60, dry_run: false, channel: "sms" },
       },
     });
     renderSignup();
@@ -613,9 +654,9 @@ describe("3단계 휴대폰 인증", () => {
     await goToStudentInfo();
     mockApi({
       "/api/send-phone-code": {
-        body: { ok: true, expires_in: 180, cooldown: 60 },
+        body: { expires_in: 180, cooldown: 60, dry_run: false, channel: "sms" },
       },
-      "/api/verify-phone-code": { body: { ok: true } },
+      "/api/verify-phone-code": { body: { verified: true } },
       "/api/signup/tenant-lookup": { body: { ...TENANT, tenantId: "t-2" } },
     });
     type("휴대폰번호", "01012345678");
@@ -890,15 +931,9 @@ function lastCall(url: string) {
   return calls.filter((call) => call.url === url).at(-1);
 }
 
-// 요청 머리글은 본문과 따로 쌓는다. fetch 대역이 마지막 호출의 머리글을 기억한다.
+// 마지막 제출 요청의 머리글.
 function lastHeaders() {
-  const fetchMock = vi.mocked(globalThis.fetch);
-  const submit = fetchMock.mock.calls
-    .filter(([url]) => url === "/api/signup/school-student")
-    .at(-1);
-  return (submit?.[1] as RequestInit | undefined)?.headers as
-    | Record<string, string>
-    | undefined;
+  return lastCall("/api/signup/school-student")?.headers;
 }
 
 describe("가입 제출과 5단계 완료", () => {
@@ -949,7 +984,7 @@ describe("가입 제출과 5단계 완료", () => {
 
     await screen.findByRole("button", { name: "학습진단 시작하기" });
     expect(applySignupPassword).toHaveBeenCalledWith("abc123!");
-    expect(lastHeaders()).toMatchObject({ Authorization: "Bearer access" });
+    expect(lastHeaders()?.get("authorization")).toBe("Bearer access");
     expect(
       vi.mocked(applySignupPassword).mock.invocationCallOrder[0],
     ).toBeLessThan(

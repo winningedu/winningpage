@@ -1,12 +1,14 @@
 // Login.tsx 회귀 테스트 - 서버 로그인(스쿨멘토, 위닝에듀).
 //
 // @/config/site 와 @/lib/supabase 는 ResetPassword.test.tsx 관례대로 vi.mock 하고,
-// 서버 로그인은 fetch 를 가로챈다.
+// 서버 로그인은 @/lib/http/client 의 api 를 가로챈다(응답은 실제 zod 스키마로 한 번 더 통과시킨다).
 
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/http/client";
 import Login from "./Login";
 
 const state = vi.hoisted(() => ({
@@ -16,7 +18,7 @@ const state = vi.hoisted(() => ({
 const mockGetSession = vi.fn();
 const mockSetSession = vi.fn();
 const mockSignInWithPassword = vi.fn();
-const mockFetch = vi.fn();
+const mockPost = vi.fn();
 const mockReplace = vi.fn();
 
 vi.mock("@/config/site", () => ({
@@ -27,6 +29,16 @@ vi.mock("@/config/site", () => ({
     get brandName() {
       return state.site === "winning" ? "위닝에듀" : "스쿨멘토";
     },
+  },
+}));
+
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: {
+    post: (...args: unknown[]) => ({
+      json: async (schema: { parse: (value: unknown) => unknown }) =>
+        schema.parse(await mockPost(...args)),
+    }),
   },
 }));
 
@@ -46,21 +58,26 @@ vi.mock("@/lib/supabase", () => ({
 }));
 
 function renderLogin(entry = "/login") {
+  const client = new QueryClient({
+    defaultOptions: { mutations: { retry: false } },
+  });
   return render(
-    <MemoryRouter initialEntries={[entry]}>
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route
-          path="/teacher/first-password"
-          element={<p>첫 비밀번호 설정 화면</p>}
-        />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[entry]}>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route
+            path="/teacher/first-password"
+            element={<p>첫 비밀번호 설정 화면</p>}
+          />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
-function jsonResponse(status: number, body: unknown) {
-  return { status, ok: status < 400, json: async () => body };
+function failure(status: number, code: string, detail: string) {
+  return new ApiError({ status, code, detail });
 }
 
 beforeEach(() => {
@@ -70,7 +87,6 @@ beforeEach(() => {
   localStorage.clear();
   mockGetSession.mockResolvedValue({ data: { session: null } });
   mockSetSession.mockResolvedValue({ data: {}, error: null });
-  vi.stubGlobal("fetch", mockFetch);
   Object.defineProperty(window, "location", {
     configurable: true,
     value: {
@@ -101,16 +117,12 @@ function fillAndSubmit(identifier = "kim01", password = "pw1234") {
 const OK_BODY = {
   session: { access_token: "at", refresh_token: "rt", expires_at: 99 },
   mustChangePassword: false,
+  isTeacher: false,
 };
 
 describe("Login - 스쿨멘토 서버 로그인", () => {
   it("아이디 입력창(text)에 서버 로그인을 보내고 세션을 심은 뒤 이동한다", async () => {
-    mockFetch.mockResolvedValue(
-      jsonResponse(200, {
-        session: { access_token: "at", refresh_token: "rt", expires_at: 99 },
-        mustChangePassword: false,
-      }),
-    );
+    mockPost.mockResolvedValue(OK_BODY);
     renderLogin();
 
     const id = await screen.findByPlaceholderText(
@@ -124,13 +136,9 @@ describe("Login - 스쿨멘토 서버 로그인", () => {
     fireEvent.click(screen.getByRole("button", { name: "로그인" }));
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
-    expect(mockFetch).toHaveBeenCalledWith(
-      "/api/auth/login",
-      expect.objectContaining({
-        method: "POST",
-        body: JSON.stringify({ identifier: " Kim01 ", password: "pw1234" }),
-      }),
-    );
+    expect(mockPost).toHaveBeenCalledWith("auth/login", {
+      json: { identifier: " Kim01 ", password: "pw1234" },
+    });
     expect(mockSetSession).toHaveBeenCalledWith({
       access_token: "at",
       refresh_token: "rt",
@@ -140,9 +148,7 @@ describe("Login - 스쿨멘토 서버 로그인", () => {
 
   it("서버가 준 실패 문구를 그대로 보여 주고 세션을 심지 않는다", async () => {
     const message = "아이디 또는 비밀번호가 올바르지 않습니다. (실패 2/5회)";
-    mockFetch.mockResolvedValue(
-      jsonResponse(401, { error: { code: "INVALID", message }, failCount: 2 }),
-    );
+    mockPost.mockRejectedValue(failure(401, "INVALID", message));
     renderLogin();
     await screen.findByPlaceholderText("아이디 또는 이메일을 입력해 주세요.");
 
@@ -156,9 +162,7 @@ describe("Login - 스쿨멘토 서버 로그인", () => {
   it("가입 미완료 이메일(403 EMAIL_NOT_CONFIRMED) 문구도 서버가 준 그대로 보여 준다", async () => {
     const message =
       "가입이 끝나지 않은 이메일입니다. 회원가입을 다시 진행해 주세요.";
-    mockFetch.mockResolvedValue(
-      jsonResponse(403, { error: { code: "EMAIL_NOT_CONFIRMED", message } }),
-    );
+    mockPost.mockRejectedValue(failure(403, "EMAIL_NOT_CONFIRMED", message));
     renderLogin();
     await screen.findByPlaceholderText("아이디 또는 이메일을 입력해 주세요.");
 
@@ -168,14 +172,38 @@ describe("Login - 스쿨멘토 서버 로그인", () => {
     expect(mockSetSession).not.toHaveBeenCalled();
   });
 
-  it("mustChangePassword 면 첫 비밀번호 설정 화면으로 이동한다", async () => {
-    mockFetch.mockResolvedValue(
-      jsonResponse(200, {
-        ...OK_BODY,
-        mustChangePassword: true,
-        isTeacher: true,
+  it("검증 실패(400)는 사유 문구(errors 첫 항목)를 보여 준다", async () => {
+    const reason = "아이디와 비밀번호를 입력해 주세요.";
+    mockPost.mockRejectedValue(
+      new ApiError({
+        status: 400,
+        code: "VALIDATION_FAILED",
+        detail: "요청 값이 올바르지 않아요.",
+        problem: {
+          type: "about:blank",
+          title: "Bad Request",
+          status: 400,
+          detail: "요청 값이 올바르지 않아요.",
+          code: "VALIDATION_FAILED",
+          errors: [{ path: "identifier", message: reason }],
+        },
       }),
     );
+    renderLogin();
+    await screen.findByPlaceholderText("아이디 또는 이메일을 입력해 주세요.");
+
+    fillAndSubmit();
+
+    expect(await screen.findByText(reason)).toBeInTheDocument();
+    expect(mockSetSession).not.toHaveBeenCalled();
+  });
+
+  it("mustChangePassword 면 첫 비밀번호 설정 화면으로 이동한다", async () => {
+    mockPost.mockResolvedValue({
+      ...OK_BODY,
+      mustChangePassword: true,
+      isTeacher: true,
+    });
     renderLogin();
     await screen.findByPlaceholderText("아이디 또는 이메일을 입력해 주세요.");
 
@@ -188,9 +216,7 @@ describe("Login - 스쿨멘토 서버 로그인", () => {
   });
 
   it("교사는 redirect 가 없으면 교사 콘솔로 이동한다", async () => {
-    mockFetch.mockResolvedValue(
-      jsonResponse(200, { ...OK_BODY, isTeacher: true }),
-    );
+    mockPost.mockResolvedValue({ ...OK_BODY, isTeacher: true });
     renderLogin();
     await screen.findByPlaceholderText("아이디 또는 이메일을 입력해 주세요.");
 
@@ -200,9 +226,7 @@ describe("Login - 스쿨멘토 서버 로그인", () => {
   });
 
   it("교사는 redirect 가 교사 콘솔 안이면 그대로 따른다", async () => {
-    mockFetch.mockResolvedValue(
-      jsonResponse(200, { ...OK_BODY, isTeacher: true }),
-    );
+    mockPost.mockResolvedValue({ ...OK_BODY, isTeacher: true });
     renderLogin("/login?redirect=/teacher/students");
     await screen.findByPlaceholderText("아이디 또는 이메일을 입력해 주세요.");
 
@@ -214,9 +238,7 @@ describe("Login - 스쿨멘토 서버 로그인", () => {
   });
 
   it("교사는 redirect 가 교사 콘솔 밖이면 교사 콘솔로 이동한다", async () => {
-    mockFetch.mockResolvedValue(
-      jsonResponse(200, { ...OK_BODY, isTeacher: true }),
-    );
+    mockPost.mockResolvedValue({ ...OK_BODY, isTeacher: true });
     renderLogin("/login?redirect=/mypage");
     await screen.findByPlaceholderText("아이디 또는 이메일을 입력해 주세요.");
 
@@ -226,9 +248,7 @@ describe("Login - 스쿨멘토 서버 로그인", () => {
   });
 
   it("교사가 아닌 계정은 redirect 를 그대로 따른다", async () => {
-    mockFetch.mockResolvedValue(
-      jsonResponse(200, { ...OK_BODY, isTeacher: false }),
-    );
+    mockPost.mockResolvedValue({ ...OK_BODY, isTeacher: false });
     renderLogin("/login?redirect=/mypage");
     await screen.findByPlaceholderText("아이디 또는 이메일을 입력해 주세요.");
 
@@ -238,7 +258,7 @@ describe("Login - 스쿨멘토 서버 로그인", () => {
   });
 
   it("아이디 저장을 켜고 성공하면 아이디만 localStorage 에 남긴다", async () => {
-    mockFetch.mockResolvedValue(jsonResponse(200, OK_BODY));
+    mockPost.mockResolvedValue(OK_BODY);
     renderLogin();
     await screen.findByPlaceholderText("아이디 또는 이메일을 입력해 주세요.");
 
@@ -267,7 +287,7 @@ describe("Login - 스쿨멘토 서버 로그인", () => {
 
   it("체크를 끄고 성공하면 저장된 아이디를 지운다", async () => {
     localStorage.setItem("schoolmentor.savedLoginId", "kim01");
-    mockFetch.mockResolvedValue(jsonResponse(200, OK_BODY));
+    mockPost.mockResolvedValue(OK_BODY);
     renderLogin();
     await screen.findByPlaceholderText("아이디 또는 이메일을 입력해 주세요.");
 
@@ -279,7 +299,7 @@ describe("Login - 스쿨멘토 서버 로그인", () => {
   });
 
   it("localStorage 가 막혀 있어도 로그인은 진행된다", async () => {
-    mockFetch.mockResolvedValue(jsonResponse(200, OK_BODY));
+    mockPost.mockResolvedValue(OK_BODY);
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("blocked");
     });
@@ -329,13 +349,11 @@ describe("Login - 위닝에듀 서버 로그인", () => {
   });
 
   it("아이디 입력창을 보이고 /api/auth/login 으로 로그인한다", async () => {
-    mockFetch.mockResolvedValue(
-      jsonResponse(200, {
-        session: { access_token: "at", refresh_token: "rt" },
-        mustChangePassword: false,
-        isTeacher: false,
-      }),
-    );
+    mockPost.mockResolvedValue({
+      session: { access_token: "at", refresh_token: "rt", expires_at: 99 },
+      mustChangePassword: false,
+      isTeacher: false,
+    });
     renderLogin();
 
     const id = await screen.findByPlaceholderText(
@@ -355,7 +373,7 @@ describe("Login - 위닝에듀 서버 로그인", () => {
     fireEvent.click(screen.getByRole("button", { name: "로그인" }));
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
-    expect(mockFetch.mock.calls[0]?.[0]).toBe("/api/auth/login");
+    expect(mockPost.mock.calls[0]?.[0]).toBe("auth/login");
     expect(mockSetSession).toHaveBeenCalledWith({
       access_token: "at",
       refresh_token: "rt",
