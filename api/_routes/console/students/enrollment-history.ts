@@ -56,8 +56,8 @@ export const studentsEnrollmentHistory = consoleFactory
       );
       if (!visible) throw outOfScope();
 
-      const { schoolYear } = await loadTenant(admin, actor.tenantId);
-      const [classes, names, services] = await Promise.all([
+      const [{ schoolYear }, classes, names, services] = await Promise.all([
+        loadTenant(admin, actor.tenantId),
         loadClassIndex(admin, actor.tenantId),
         loadProfileNames(admin, [studentId]),
         loadServiceUsage(admin, [studentId]),
