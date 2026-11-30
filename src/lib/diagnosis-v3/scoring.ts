@@ -22,6 +22,17 @@ import type {
   GradeLevel,
 } from "./types.js";
 
+interface Picks {
+  readonly options: readonly { ordinal: number; area?: AreaCode }[];
+  readonly picked: readonly number[] | undefined;
+}
+
+/** The area fields of DiagnosisV3Scores. */
+export type AreaScores = Pick<
+  DiagnosisV3Scores,
+  "track" | "grade" | "page1" | "mind" | "page2"
+>;
+
 const thresholdRows = sheetRows("06_임계값");
 const thresholdRow = (label: string) => {
   const row = thresholdRows.find((r) => r.c[1] === label);
@@ -131,11 +142,6 @@ const checkPoints = (checks: number) =>
 // 06 C8 목표 점수.
 export const TARGET_SCORE = numberCell(thresholdRow("목표 점수"), 2);
 
-interface Picks {
-  readonly options: readonly { ordinal: number; area?: AreaCode }[];
-  readonly picked: readonly number[] | undefined;
-}
-
 /** Picks mapped to the area; EXCLUSIVE rows carry no area, so they never count (16 r24). */
 const checksOf = ({ options, picked }: Picks, area: AreaCode) =>
   (picked ?? []).filter(
@@ -214,12 +220,6 @@ const mindOf = (areas: Record<MindCode, AreaScore>) => {
   if (!lowest || !highest) throw new Error("no MIND areas");
   return { areas, lowest, highest };
 };
-
-/** The area fields of DiagnosisV3Scores. */
-export type AreaScores = Pick<
-  DiagnosisV3Scores,
-  "track" | "grade" | "page1" | "mind" | "page2"
->;
 
 export function scoreAreas(answers: DiagnosisV3Answers): AreaScores {
   const track = trackOf(answers.q1);

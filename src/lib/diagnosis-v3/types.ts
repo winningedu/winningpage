@@ -14,8 +14,6 @@ import type {
 } from "./codes.js";
 import type { Likert } from "./likert.js";
 
-export const SCHEMA_VERSION = "2026-11-v3";
-
 /** YYYY-MM-DD, a calendar date in the member's profiles.time_zone. */
 export type IsoDate = string;
 
@@ -38,8 +36,10 @@ export interface LikertBlock {
 
 /** q6s subjects, 13 F12 (국, 수, 영, 사, 과). */
 export type SubjectCode = "KOR" | "MATH" | "ENG" | "SOC" | "SCI";
+
 /** 중학교 3학년 q6s adds 역사 (customer answer 2026-11-24 학습진단 5번); not the mock 한국사 key HIST. */
 export type MiddleSubjectCode = SubjectCode | "HISTORY";
+
 /** q6m adds 한국사 (judge-report R3: input only, not judged). */
 export type MockSubjectCode = SubjectCode | "HIST";
 
@@ -990,3 +990,5 @@ export interface DiagnosisV3Payload {
   readonly scores: DiagnosisV3Scores;
   readonly pages: DiagnosisV3Pages;
 }
+
+export const SCHEMA_VERSION = "2026-11-v3";

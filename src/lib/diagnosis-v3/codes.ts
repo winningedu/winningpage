@@ -4,8 +4,37 @@
 
 import { numberCell, sheetRows, textCell } from "./sheet.js";
 
-export const TRACK_CODES = ["M3", "H12", "H3"] as const;
 export type TrackCode = (typeof TRACK_CODES)[number];
+
+export type P1Code = (typeof P1_CODES)[number];
+
+export type P2Code = (typeof P2_CODES)[TrackCode][number];
+
+export type MindCode = (typeof MIND_CODES)[number];
+
+export type AreaCode = P1Code | P2Code | MindCode;
+
+export interface AreaInfo {
+  readonly code: AreaCode;
+  /** 05 B: area name, also the label used by 14 AREA: codes */
+  readonly label: string;
+  /** 05 A: sheet group name (PAGE1 공통, a track name, MIND 공통) */
+  readonly group: string;
+  /** 05 D: aux component key (Q03_goal, Q10, Q12, 없음) */
+  readonly aux: string;
+  /** 05 E: weight in percent */
+  readonly weight: number;
+}
+
+export type TempDim = (typeof TEMP_DIMS)[number];
+
+export type TempFactor = (typeof TEMP_FACTORS)[number];
+
+export type ServiceCode = (typeof SERVICE_CODES)[number];
+
+export type QuestionId = (typeof QUESTION_IDS)[number];
+
+export const TRACK_CODES = ["M3", "H12", "H3"] as const;
 
 /** One value per track. */
 export const byTrack = <T>(
@@ -26,7 +55,6 @@ export const P1_CODES = [
   "P1_PATT",
   "P1_ADJ",
 ] as const;
-export type P1Code = (typeof P1_CODES)[number];
 
 // 05_영역설정 C12-C29, display order per track.
 export const P2_CODES = {
@@ -34,25 +62,9 @@ export const P2_CODES = {
   H3: ["H3_GPA", "H3_CSAT", "H3_FIT", "H3_TYPE", "H3_REC", "H3_APPLY"],
   M3: ["M3_KOR", "M3_MATH", "M3_ENG", "M3_HABIT", "M3_PATH", "M3_PREP"],
 } as const;
-export type P2Code = (typeof P2_CODES)[TrackCode][number];
 
 // 05_영역설정 C30-C32.
 export const MIND_CODES = ["MIND_EFF", "MIND_GROW", "MIND_RECV"] as const;
-export type MindCode = (typeof MIND_CODES)[number];
-
-export type AreaCode = P1Code | P2Code | MindCode;
-
-export interface AreaInfo {
-  readonly code: AreaCode;
-  /** 05 B: area name, also the label used by 14 AREA: codes */
-  readonly label: string;
-  /** 05 A: sheet group name (PAGE1 공통, a track name, MIND 공통) */
-  readonly group: string;
-  /** 05 D: aux component key (Q03_goal, Q10, Q12, 없음) */
-  readonly aux: string;
-  /** 05 E: weight in percent */
-  readonly weight: number;
-}
 
 const areaRows = sheetRows("05_영역설정").filter((row) =>
   /^(P1|H12|H3|M3|MIND)_/.test(String(row.c[2])),
@@ -79,11 +91,9 @@ export const TRACK_NAMES: Readonly<Record<TrackCode, string>> = byTrack(
 
 // 18_기질설정 B6-B12.
 export const TEMP_DIMS = ["NS", "HA", "RD", "PS", "SD", "CO", "ST"] as const;
-export type TempDim = (typeof TEMP_DIMS)[number];
 
 // 18_기질설정 B22-B25.
 export const TEMP_FACTORS = ["F_STAB", "F_SWAY", "F_PRESS", "F_SUST"] as const;
-export type TempFactor = (typeof TEMP_FACTORS)[number];
 
 // 23_동점규칙 D20, also the 07_서비스 row order. Tie order is this order.
 export const SERVICE_CODES = [
@@ -94,7 +104,6 @@ export const SERVICE_CODES = [
   "GROW",
   "CALL",
 ] as const;
-export type ServiceCode = (typeof SERVICE_CODES)[number];
 
 // 13_문항메타 A5-A32, screen order.
 export const QUESTION_IDS = [
@@ -126,7 +135,6 @@ export const QUESTION_IDS = [
   "q22",
   "q23",
 ] as const;
-export type QuestionId = (typeof QUESTION_IDS)[number];
 
 /** 13_문항메타 G column = 필수, screen order. */
 export const REQUIRED_QUESTIONS: readonly QuestionId[] = sheetRows(

@@ -18,6 +18,14 @@ import type {
   PrescriptionItem,
 } from "./types.js";
 
+export interface PrescriptionInput {
+  readonly answers: DiagnosisV3Answers;
+  readonly track: TrackCode;
+  /** area scores of PAGE1 and the track's PAGE2 areas */
+  readonly areaScores: Readonly<Partial<Record<AreaCode, number>>>;
+  readonly plan: Pick<Plan, "columns" | "tasks">;
+}
+
 type Question = PrescriptionItem["question"];
 interface ItemRef {
   readonly question: Question;
@@ -91,14 +99,6 @@ const sameRef = (
   ref.question === question &&
   (ref.track === null || ref.track === track) &&
   ref.no === no;
-
-export interface PrescriptionInput {
-  readonly answers: DiagnosisV3Answers;
-  readonly track: TrackCode;
-  /** area scores of PAGE1 and the track's PAGE2 areas */
-  readonly areaScores: Readonly<Partial<Record<AreaCode, number>>>;
-  readonly plan: Pick<Plan, "columns" | "tasks">;
-}
 
 function prescriptionOf(
   input: PrescriptionInput,

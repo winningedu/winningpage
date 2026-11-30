@@ -18,6 +18,8 @@ import {
 } from "./subjects.js";
 import type { DiagnosisV3Answers, IsoDate } from "./types.js";
 
+type MultiChoice = keyof typeof MULTI_CHOICES;
+
 export interface ValidationError {
   /** "unknown": a key that is no 13_문항메타 question (reported once, name not echoed) */
   readonly question: QuestionId | "q3Target" | "unknown";
@@ -205,7 +207,6 @@ const MULTI_CHOICES = {
   q12: { max: maxPicks("q12"), rows: (track: TrackCode) => OPTIONS.q12[track] },
   q14: { max: maxPicks("q14"), rows: () => OPTIONS.q14 },
 } as const;
-type MultiChoice = keyof typeof MULTI_CHOICES;
 const isMultiChoice = (question: string): question is MultiChoice =>
   Object.hasOwn(MULTI_CHOICES, question);
 

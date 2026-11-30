@@ -11,6 +11,23 @@ import { SCALE_ITEMS } from "@/lib/diagnosis-v3/likert";
 import { OPTIONS, type OptionRow } from "@/lib/diagnosis-v3/options";
 import { numberCell, sheetRows, textCell } from "@/lib/diagnosis-v3/sheet";
 
+export type ChoiceQuestion = Exclude<
+  keyof typeof OPTIONS,
+  "q21Weekday" | "q21Weekend"
+>;
+
+export interface GradeField {
+  readonly key: string;
+  readonly label: string;
+}
+
+export interface Statement {
+  readonly key: string;
+  readonly text: string;
+}
+
+type LikertQuestion = keyof typeof SCALE_ITEMS;
+
 export interface SurveyV3Question {
   readonly id: QuestionId;
   /** 13 B */
@@ -126,11 +143,6 @@ export const SURVEY_V3_QUESTIONS: readonly SurveyV3Question[] =
     };
   });
 
-export type ChoiceQuestion = Exclude<
-  keyof typeof OPTIONS,
-  "q21Weekday" | "q21Weekend"
->;
-
 /**
  * 14_선택지코드 rows (q2 13 H6, q4 and q5 16). q12 rows depend on the track;
  * before q1 is answered (track null) q12 has none.
@@ -157,11 +169,6 @@ export const SCHEDULE_FIELD_LABELS = (() => {
   if (!kind || !date || !subject) throw new Error("missing 13 F24 fields");
   return { kind, date, subject };
 })();
-
-export interface GradeField {
-  readonly key: string;
-  readonly label: string;
-}
 
 const q8sLabel = (ordinal: number) => {
   const option = OPTIONS.q8s.find((o) => o.ordinal === ordinal);
@@ -247,13 +254,6 @@ export const Q3_TARGET_LABELS = (() => {
   if (!match?.[1] || !match[2]) throw new Error("missing 13 H7 target labels");
   return { university: match[1], major: match[2] };
 })();
-
-export interface Statement {
-  readonly key: string;
-  readonly text: string;
-}
-
-type LikertQuestion = keyof typeof SCALE_ITEMS;
 
 // 17_신뢰도 A6-A9: the check item that closes each scale question.
 const VERIFY_CODES: Readonly<Record<LikertQuestion, string>> = {

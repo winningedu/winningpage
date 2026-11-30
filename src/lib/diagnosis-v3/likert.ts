@@ -16,6 +16,15 @@ import {
 } from "./codes.js";
 import { numberCell, sheetRows, textCell } from "./sheet.js";
 
+export interface ScaleItem<A> {
+  /** 01 C: item number, also the answer array index + 1 */
+  readonly no: number;
+  readonly area: A;
+  readonly text: string;
+  /** 01 F = Y */
+  readonly reverse: boolean;
+}
+
 export type Likert = 0 | 1 | 2 | 3 | 4;
 
 const scaleSheet = sheetRows("01_척도문항");
@@ -34,15 +43,6 @@ export const LIKERT_LEVELS: readonly { label: string; score: number }[] = (
     return { label: match[1], score: Number(match[2]) };
   })
   .sort((a, b) => a.score - b.score);
-
-export interface ScaleItem<A> {
-  /** 01 C: item number, also the answer array index + 1 */
-  readonly no: number;
-  readonly area: A;
-  readonly text: string;
-  /** 01 F = Y */
-  readonly reverse: boolean;
-}
 
 const itemsOf = <A extends string>(
   qid: string,

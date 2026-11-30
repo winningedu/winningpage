@@ -12,6 +12,8 @@ import type {
   SubjectVerdict,
 } from "./types.js";
 
+type Grades = Readonly<Partial<Record<MiddleSubjectCode, number>>>;
+
 /** 13 F12 order (국, 수, 영, 사, 과), also the q8s ordinals 1..5 (14 r33-r37). */
 export const SUBJECT_CODES: readonly SubjectCode[] = [
   "KOR",
@@ -58,8 +60,6 @@ const VERDICT_WORDS: Readonly<Record<SubjectVerdict, string>> = {
   STRENGTH: "강점",
   KEEP: "유지",
 };
-
-type Grades = Readonly<Partial<Record<MiddleSubjectCode, number>>>;
 
 /**
  * 16 r8: q4 성취평가제 takes 원점수 (12 r5-r9), where larger is better, so the
