@@ -97,6 +97,26 @@ describe("initialAnswers", () => {
     });
   });
 
+  test("이월된 이전 회차 답은 모두 지난 회차 답 출처로 채운다", () => {
+    const result = initialAnswers({
+      ...base,
+      prefill: {
+        ...base.prefill,
+        previousAnswers: { q1: "보관된 답", q3: "둘 다", q5: "탐색 중" },
+      },
+    });
+    expect(result.answers).toEqual({
+      q1: "보관된 답",
+      q3: "둘 다",
+      q5: "탐색 중",
+    });
+    expect(result.origins).toEqual({
+      q1: "previous",
+      q3: "previous",
+      q5: "previous",
+    });
+  });
+
   test("형식이 틀린 프리필 값은 채우지 않는다", () => {
     const result = initialAnswers({
       ...base,

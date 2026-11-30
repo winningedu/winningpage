@@ -273,6 +273,100 @@ describe("buildSurveyBootstrap", () => {
   });
 });
 
+describe("buildSurveyBootstrap 이전 회차 답 이월", () => {
+  test("가장 최근 회차가 archived 이고 답이 있으면 growth_profiles 위에 덮어 합친다", () => {
+    const { body } = buildSurveyBootstrap(
+      bootstrapInput({
+        reports: [
+          reportRow({
+            id: REPORT_ID,
+            status: "archived",
+            survey_answers: { q1: "보관된 답", q2: "보관된 둘째" },
+          }),
+        ],
+        previousSurveyAnswers: { q1: "프로필 답", q3: "둘 다" },
+      }),
+    );
+    expect(body.prefill.previousAnswers).toEqual({
+      q1: "보관된 답",
+      q2: "보관된 둘째",
+      q3: "둘 다",
+    });
+  });
+  test("이번 조회에서 만료되어 archived 로 바뀔 최근 회차의 답도 이월한다", () => {
+    const { body, expiredIds } = buildSurveyBootstrap(
+      bootstrapInput({
+        reports: [
+          reportRow({
+            id: REPORT_ID,
+            survey_answers: { q1: "만료된 답" },
+            last_activity_at: "2026-06-01T00:00:00.000Z",
+          }),
+        ],
+        previousSurveyAnswers: { q3: "둘 다" },
+      }),
+    );
+    expect(expiredIds).toEqual([REPORT_ID]);
+    expect(body.prefill.previousAnswers).toEqual({
+      q1: "만료된 답",
+      q3: "둘 다",
+    });
+  });
+  test("가장 최근 회차가 completed 이면 growth_profiles 답만 쓴다", () => {
+    const { body } = buildSurveyBootstrap(
+      bootstrapInput({
+        reports: [
+          reportRow({
+            id: REPORT_ID,
+            status: "archived",
+            survey_answers: { q2: "오래된 보관 답" },
+            last_activity_at: "2026-09-01T00:00:00.000Z",
+          }),
+          reportRow({
+            id: "1c7f4d3f-6e2b-4d4c-9bae-2a3e4d5c6b7a",
+            status: "completed",
+            survey_answers: { q1: "완료 답" },
+            issued_at: "2026-10-01T00:00:00.000Z",
+            last_activity_at: "2026-10-01T00:00:00.000Z",
+          }),
+        ],
+        previousSurveyAnswers: { q3: "둘 다" },
+      }),
+    );
+    expect(body.prefill.previousAnswers).toEqual({ q3: "둘 다" });
+  });
+
+  test("archived 회차의 답이 비어 있으면 growth_profiles 답으로 돌아간다", () => {
+    const { body } = buildSurveyBootstrap(
+      bootstrapInput({
+        reports: [
+          reportRow({ id: REPORT_ID, status: "archived", survey_answers: {} }),
+        ],
+        previousSurveyAnswers: { q3: "둘 다" },
+      }),
+    );
+    expect(body.prefill.previousAnswers).toEqual({ q3: "둘 다" });
+  });
+
+  test("미완 회차가 있으면 archived 답이 있어도 이월하지 않는다", () => {
+    const { body } = buildSurveyBootstrap(
+      bootstrapInput({
+        reports: [
+          reportRow({ id: REPORT_ID, survey_answers: { q1: "진행 중" } }),
+          reportRow({
+            id: "1c7f4d3f-6e2b-4d4c-9bae-2a3e4d5c6b7a",
+            status: "archived",
+            survey_answers: { q2: "보관" },
+            last_activity_at: "2026-09-01T00:00:00.000Z",
+          }),
+        ],
+        previousSurveyAnswers: { q3: "둘 다" },
+      }),
+    );
+    expect(body.prefill.previousAnswers).toBeNull();
+  });
+});
+
 describe("buildSurveyBootstrap 시작 화면 카드 값", () => {
   test("저장 활동 개요가 건수, 교과 창체 구분, 1학년 충분도를 담는다", () => {
     const { body } = buildSurveyBootstrap(
