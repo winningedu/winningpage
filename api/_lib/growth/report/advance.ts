@@ -5,9 +5,8 @@ import type { callStructured } from "../../ai/gemini.js";
 import { createAiTrace } from "../../ai/telemetry/trace.js";
 import { hasPaidServiceAccess, SERVICE_CONFIGS } from "../../serviceAccess.js";
 import { isSchoolmentorSite } from "../../site.js";
-import { type TenantDenyReason, tenantReasonOf } from "../../tenantUsage.js";
+import { tenantReasonOf } from "../../tenantUsage.js";
 import type { Db } from "../../types.js";
-import type { ValidationIssue } from "../types.js";
 import { notifyGrowthReportDone } from "./notify.js";
 import {
   callModelWith,
@@ -35,12 +34,8 @@ import {
   stepRecord,
   terminalReasonFor,
 } from "./stepState.js";
-import {
-  type ClaimResult,
-  STEP_BUDGET_MS,
-  type StepNumber,
-  type StepState,
-} from "./types.js";
+import { STEP_BUDGET_MS } from "./steps.js";
+import type { AdvanceOutcome, StepNumber, StepState } from "./types.js";
 
 export interface AdvanceDeps {
   callStructured: typeof callStructured;
@@ -48,39 +43,6 @@ export interface AdvanceDeps {
   /** 이 요청이 시작된 시각(Date.now). 단계 예산 계산에 쓴다. */
   startedAt: number;
 }
-
-export type AdvanceOutcome =
-  | { kind: "done"; state: StepState }
-  | {
-      kind: "ok";
-      state: StepState;
-      charged?: boolean;
-      completion?: { issuedAt: string; planItemCount: number };
-    }
-  | {
-      kind: "claim_error";
-      claim: Exclude<ClaimResult, { kind: "claimed" } | { kind: "done" }>;
-      state: StepState;
-      terminal: boolean;
-    }
-  | {
-      kind: "no_entitlement";
-      reason: string;
-      /** 스쿨멘토에서만 있다(catch_all, disabled, outside_period, grace, month_cap, term_cap). */
-      tenantReason?: TenantDenyReason;
-    }
-  | { kind: "context_error" }
-  | { kind: "superseded" }
-  | { kind: "not_ready" }
-  | {
-      kind: "failure";
-      failure: "validation" | "upstream" | "timeout" | "fatal";
-      issues: ValidationIssue[];
-      state: StepState;
-      terminal: boolean;
-      /** 직전 시도와 같은 검증 실패가 나와 남은 시도를 쓰지 않고 멈췄다. */
-      repeated?: true;
-    };
 
 /** 완료 알림을 기다리는 최대 시간. 8단계 요청 예산 보호용. */
 const NOTIFY_WAIT_MS = 5000;

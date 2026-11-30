@@ -11,23 +11,16 @@ import {
   prefillSurveyFromDiagnosis,
 } from "../prefill.js";
 import { shouldProposePromotion } from "../session.js";
+import type { ActivityRow, GrowthReportRow, SurveyAnswers } from "../types.js";
 import { buildActivityOverview } from "./activityOverview.js";
-import {
-  type ActivityRow,
-  filterMaterialActivities,
-} from "./collectSummary.js";
+import { filterMaterialActivities } from "./collectSummary.js";
 import type { SurveyEntitlement } from "./entitlement.js";
 import {
   decideOpenReport,
   deriveResumeStep,
-  type GrowthReportRow,
   summarizeOpenReport,
 } from "./reportSession.js";
-import {
-  countAnswered,
-  SURVEY_QUESTIONS,
-  type SurveyAnswers,
-} from "./survey.js";
+import { countAnswered, SURVEY_QUESTIONS } from "./survey.js";
 
 /** growth_reports 조회 행. 회차 시작 시각(created_at)까지 담는다. */
 export type SurveyReportRow = Omit<GrowthReportRow, "issued_at"> & {

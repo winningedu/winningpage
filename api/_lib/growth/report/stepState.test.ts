@@ -10,7 +10,8 @@ import {
   stepRecord,
   terminalReasonFor,
 } from "./stepState.js";
-import { STEP_LABELS, type StepNumber, type StepState } from "./types.js";
+import { STEP_LABELS } from "./steps.js";
+import type { StepNumber, StepState } from "./types.js";
 
 function okThrough(...steps: number[]): StepState {
   const state: StepState = { steps: {} };

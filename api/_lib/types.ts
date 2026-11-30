@@ -1,5 +1,6 @@
 // HTTP 를 넘지 않고 api 도메인 둘 이상이 쓰는 서버 타입. 한 도메인만 쓰는 타입은 그 도메인에, HTTP 를 넘는 타입은 shared/ 의 zod 스키마에 둔다.
 import type { SupabaseClient, User } from "@supabase/supabase-js";
+import type { Tables } from "../../src/types/database.types.js";
 import type { PlanItemRow } from "./growth/plan/types.js";
 import type { BaseVariables } from "./hono/factory.js";
 
@@ -45,18 +46,18 @@ export type CompleteResult =
   | { ok: true; changed: boolean; reason?: string; item: PlanItemRow }
   | { ok: false; code: CompleteFailureCode; message: string };
 
-export interface ReportListRow {
-  id: string;
-  profile_id: string;
-  status: string;
-  current_step: number;
-  track: string | null;
-  issued_at: string | null;
-  last_activity_at: string;
-  ledger_id: string | null;
-  ledger_reversed_at: string | null;
-  step_state: unknown;
-}
+export type ReportListRow = Pick<
+  Tables<"growth_reports">,
+  | "id"
+  | "profile_id"
+  | "status"
+  | "current_step"
+  | "track"
+  | "issued_at"
+  | "last_activity_at"
+  | "ledger_id"
+  | "ledger_reversed_at"
+> & { step_state: unknown };
 
 export interface ProfileSummary {
   name: string | null;

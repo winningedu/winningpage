@@ -1,5 +1,6 @@
 // 성장설계 자료 수집 요약(순수 함수). 시안 활동 선택 화면과 명세 No.37~51, No.121 을 따른다.
 
+import type { Tables } from "../../../../src/types/database.types.js";
 import { EXTRACURRICULAR_GROUPS } from "../../activityGroup.js";
 import { deriveGradeSystem, semesterAverages } from "../gradeSystem.js";
 import { semesterSubjectsFromNaesin } from "../prefill.js";
@@ -13,7 +14,7 @@ import {
   sufficiency,
   sufficiencyLabel,
 } from "../tracks.js";
-import type { GradeSystem, SemesterKey, Track } from "../types.js";
+import type { ActivityRow, GradeSystem, SemesterKey, Track } from "../types.js";
 
 export type ActivitySource =
   | "performance"
@@ -21,22 +22,10 @@ export type ActivitySource =
   | "self"
   | "manual"
   | "upload";
-export type ActivityStatus = "planned" | "draft" | "confirmed" | "final";
-
-/** activity_records 행 중 집계에 필요한 열만 느슨하게 받는다. */
-export interface ActivityRow {
-  id: string;
-  source_program: ActivitySource;
-  status: ActivityStatus;
-  grade_label: "고1" | "고2" | "고3" | null;
-  semester: 1 | 2 | null;
-  subject_group: string | null;
-  subject: string | null;
-}
 
 export type SourceCounts = Record<ActivitySource, number> & { total: number };
 
-export interface SemesterRow {
+export interface SemesterEntry {
   key: SemesterKey;
   count: number;
   sufficiency: Sufficiency;
@@ -52,12 +41,11 @@ export interface GradeInputSemester {
 
 export type UploadStatus = "pending" | "processing" | "ok" | "failed";
 
-export interface UploadRow {
-  id: string;
+export type UploadRow = Pick<Tables<"growth_uploads">, "id"> & {
   grade_label: "고1" | "고2" | "고3" | null;
   semester: 1 | 2 | null;
   extraction_status: UploadStatus;
-}
+};
 
 /** 파일 목록 표시용으로 파일명까지 받는 업로드 행. */
 export type CollectUploadRow = UploadRow & { file_name: string };
@@ -150,7 +138,7 @@ export function semesterRows(
   bySemester: Partial<Record<SemesterKey, number>>,
   thresholds: { enough: number },
   current?: { grade: 1 | 2 | 3; semester: 1 | 2 },
-): SemesterRow[] {
+): SemesterEntry[] {
   return analysisRange(track, current).semesters.map((key) => {
     const count = bySemester[key] ?? 0;
     const level = sufficiency(count, thresholds);

@@ -34,7 +34,6 @@ import {
 import { readEntitlement } from "../../_lib/growth/intake/entitlement.js";
 import {
   countAnswered,
-  type SurveyAnswers,
   validateSurveyPatch,
 } from "../../_lib/growth/intake/survey.js";
 import {
@@ -47,6 +46,7 @@ import {
   stripNullKeys,
 } from "../../_lib/growth/intake/surveyBootstrap.js";
 import { loadMemberTimeZone } from "../../_lib/growth/memberZone.js";
+import type { SurveyAnswers } from "../../_lib/growth/types.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { ProblemError, problemResponse } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

@@ -9,7 +9,6 @@ import type { SectionItem } from "../types.js";
 import { computeStep6 } from "./compute.js";
 import {
   buildStepPrompt,
-  type ModelStep,
   STEP_MAX_OUTPUT_TOKENS,
   stepSectionIds,
 } from "./prompts.js";
@@ -19,7 +18,7 @@ import {
   runStep,
   type StoredOutputs,
 } from "./runStep.js";
-import type { ContextActivity, ReportContext } from "./types.js";
+import type { ContextActivity, ModelStep, ReportContext } from "./types.js";
 
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 

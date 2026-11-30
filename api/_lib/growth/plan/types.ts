@@ -12,6 +12,7 @@ import type {
   planProgressSchema,
   programHandoffSchema,
 } from "../../../../shared/growth/plan.js";
+import type { Tables } from "../../../../src/types/database.types.js";
 
 import type { Axis, PlanPeriod, PlanPriority, Track } from "../types.js";
 
@@ -26,42 +27,41 @@ export type PlanProgram = "school" | "self" | "deep";
 export type PlanDoneSource = "manual" | "self" | "deep";
 
 /** growth_plan_items 행. 컬럼명 그대로. */
-export interface PlanItemRow {
-  id: string;
-  report_id: string;
-  profile_id: string;
+export type PlanItemRow = Pick<
+  Tables<"growth_plan_items">,
+  | "id"
+  | "report_id"
+  | "profile_id"
+  | "title"
+  | "description"
+  | "category"
+  | "period_label"
+  | "deadline"
+  | "done_ref_id"
+  | "done_at"
+  | "carried_from_report_id"
+  | "sort_order"
+  | "updated_at"
+> & {
   program: PlanProgram;
-  title: string;
-  description: string | null;
   priority: PlanPriority;
   axis: Axis | null;
-  category: string | null;
   period: PlanPeriod;
-  period_label: string | null;
-  deadline: string | null;
   status: "pending" | "done";
   done_source_program: PlanDoneSource | null;
-  done_ref_id: string | null;
-  done_at: string | null;
-  carried_from_report_id: string | null;
-  sort_order: number;
-  updated_at: string;
-}
+};
 
 /** 실행계획이 딸린 리포트 행에서 필요한 컬럼. */
-export interface PlanReportRow {
-  id: string;
-  profile_id: string;
-  status: string;
+export type PlanReportRow = Pick<
+  Tables<"growth_reports">,
+  "id" | "profile_id" | "status" | "narrative_theme" | "stage" | "issued_at"
+> & {
   track: Track | null;
-  narrative_theme: string | null;
   grade_subthemes: unknown;
-  stage: string | null;
   consistency: unknown;
   axis_scores: unknown;
   sections: unknown;
-  issued_at: string | null;
-}
+};
 
 /** 항목 상태 변경 액션. program-done 은 서버 간 함수(complete.ts)만 쓰고 HTTP 바디로는 받지 않는다. */
 export type PlanItemAction =

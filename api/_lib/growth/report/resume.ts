@@ -1,17 +1,16 @@
 // 성장설계 리포트 이어가기 크론(growth-resume)의 순수 판정 함수.
 // DB 와 모델을 모른다. 어떤 회차를 이어갈지, 되돌림이 필요한지를 가려낸다.
 
-import type { AdvanceOutcome } from "./advance.js";
-import { nextStep, parseStepState, stepRecord } from "./stepState.js";
-import { CLAIM_STALE_SECONDS, type StepNumber } from "./types.js";
+import type { Tables } from "../../../../src/types/database.types.js";
 
-export interface ResumeCandidateRow {
-  id: string;
-  profile_id: string;
-  status: string;
-  step_state: unknown;
-  last_activity_at: string;
-}
+import { nextStep, parseStepState, stepRecord } from "./stepState.js";
+import { CLAIM_STALE_SECONDS } from "./steps.js";
+import type { AdvanceOutcome, StepNumber } from "./types.js";
+
+export type ResumeCandidateRow = Pick<
+  Tables<"growth_reports">,
+  "id" | "profile_id" | "status" | "last_activity_at"
+> & { step_state: unknown };
 
 export interface ResumePick {
   reportId: string;
@@ -19,14 +18,10 @@ export interface ResumePick {
   step: StepNumber;
 }
 
-export interface UnreversedRow {
-  id: string;
-  profile_id: string;
-  status: string;
-  step_state: unknown;
-  ledger_id: string | null;
-  ledger_reversed_at: string | null;
-}
+export type UnreversedRow = Pick<
+  Tables<"growth_reports">,
+  "id" | "profile_id" | "status" | "ledger_id" | "ledger_reversed_at"
+> & { step_state: unknown };
 
 export const RESUME_INTERVAL_MINUTES = 2;
 export const RESUME_STALE_SECONDS = 120;

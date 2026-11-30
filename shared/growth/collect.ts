@@ -22,7 +22,6 @@ export type AggregateInput = Extract<
   { action: "summary" | "commit" }
 >;
 
-
 const semesterNumberSchema = z.union([z.literal(1), z.literal(2)]);
 
 export const currentSemesterSchema = z.object({

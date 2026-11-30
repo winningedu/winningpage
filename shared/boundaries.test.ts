@@ -52,7 +52,6 @@ const SRC_TO_API_ALLOWLIST = new Set([
   "src/components/performance/step2/ManualInfoForm.tsx",
   "src/components/performance/step5/EvaluationReportModal.test.tsx",
   "src/components/performance/step5/SubmissionForm.test.tsx",
-  "src/lib/growth/uploadContract.test.ts",
   "src/lib/inquiry/gaps.test.ts",
   "src/lib/inquiry/labels.test.ts",
   "src/lib/inquiry/submission.test.ts",

@@ -2,9 +2,8 @@
 
 import type { z } from "zod";
 import type { extractResponseSchema } from "../../../../shared/growth/collect.js";
-import type { ExtractionParse } from "../types.js";
+import type { ActivityRow, ExtractionParse } from "../types.js";
 import {
-  type ActivityRow,
   filterMaterialActivities,
   UPLOAD_LIMIT_PER_SEMESTER,
   type UploadRow,

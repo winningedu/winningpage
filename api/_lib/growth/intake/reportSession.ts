@@ -1,5 +1,5 @@
-// 성장설계 회차 세션 규칙(순수 함수). 미완 회차 재사용, 이어하기 단계, 단계 상태 병합.
 import { isExpired } from "../session.js";
+import type { GrowthReportRow } from "../types.js";
 
 export type StepStatus = "pending" | "running" | "done" | "failed";
 
@@ -13,23 +13,6 @@ export interface StepStateEntry {
 
 /** 키는 "1"~"8". */
 export type StepState = Record<string, StepStateEntry>;
-
-/** growth_reports 행의 느슨한 구조적 타입. 날짜는 ISO 문자열. */
-export interface GrowthReportRow {
-  id: string;
-  status: "draft" | "in_progress" | "completed" | "archived";
-  current_step: number;
-  track: string | null;
-  step_state: unknown;
-  survey_answers: unknown;
-  activity_ids: string[];
-  grade_inputs: unknown;
-  ledger_id: string | null;
-  ledger_reversed_at: string | null;
-  model_attempt_count: number;
-  last_activity_at: string;
-  issued_at: string;
-}
 
 export type OpenReportDecision =
   | { kind: "reuse"; report: GrowthReportRow }

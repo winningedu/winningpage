@@ -56,10 +56,7 @@ import {
   type stepResponseSchema,
 } from "../../../shared/growth/report.js";
 import { callStructured } from "../../_lib/ai/gemini.js";
-import {
-  type AdvanceOutcome,
-  advanceStep,
-} from "../../_lib/growth/report/advance.js";
+import { advanceStep } from "../../_lib/growth/report/advance.js";
 import {
   claimErrorOf,
   failureErrorOf,
@@ -68,7 +65,10 @@ import {
 } from "../../_lib/growth/report/reportBody.js";
 import { loadReportRow } from "../../_lib/growth/report/reportDb.js";
 import { progress } from "../../_lib/growth/report/stepState.js";
-import type { StepNumber } from "../../_lib/growth/report/types.js";
+import type {
+  AdvanceOutcome,
+  StepNumber,
+} from "../../_lib/growth/report/types.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

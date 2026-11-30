@@ -4,8 +4,8 @@
 import type { z } from "zod";
 import type { activityOverviewSchema } from "../../../../shared/growth/survey.js";
 import { firstYearSufficiency } from "../tracks.js";
+import type { ActivityRow } from "../types.js";
 import {
-  type ActivityRow,
   countByGroup,
   countBySemester,
   countBySource,

@@ -1,8 +1,9 @@
 // api/growth/report 의 순수 보조: 바디 검증, 응답과 오류 조립, 종결 판정, 모델 어댑터.
 
+import type { Tables } from "../../../../src/types/database.types.js";
 import type { AiTrace } from "../../ai/telemetry/trace.js";
 import type { ValidationIssue } from "../types.js";
-import type { CallInfo, PromptBundle } from "./prompts.js";
+
 import type { RunStepDeps, StoredOutputs } from "./runStep.js";
 import {
   isExhausted,
@@ -11,7 +12,13 @@ import {
   progress,
   stepRecord,
 } from "./stepState.js";
-import type { ClaimResult, StepNumber, StepState } from "./types.js";
+import type {
+  CallInfo,
+  ClaimResult,
+  PromptBundle,
+  StepNumber,
+  StepState,
+} from "./types.js";
 
 export interface StepResponseInput {
   reportId: string;
@@ -32,16 +39,17 @@ export interface CodedError {
 export type StepFailure = "validation" | "upstream" | "timeout" | "fatal";
 
 /** growth_reports 행 중 단계 산출 컬럼. */
-export interface StoredRow {
+export type StoredRow = Pick<
+  Tables<"growth_reports">,
+  "narrative_theme" | "stage"
+> & {
   signals: unknown;
-  narrative_theme: string | null;
   grade_subthemes: unknown;
-  stage: string | null;
   consistency: unknown;
   axis_scores: unknown;
   sections: unknown;
   step_state: unknown;
-}
+};
 
 type CallStructured = (
   system: string,
@@ -57,11 +65,10 @@ type CallStructured = (
 ) => Promise<{ text: string; finishReason: string | null }>;
 
 /** 차감 판단에 쓰는 행 필드. */
-export interface ChargeRow {
-  ledger_id: string | null;
-  ledger_reversed_at: string | null;
-  status: "draft" | "in_progress" | "completed" | "archived";
-}
+export type ChargeRow = Pick<
+  Tables<"growth_reports">,
+  "ledger_id" | "ledger_reversed_at"
+> & { status: "draft" | "in_progress" | "completed" | "archived" };
 
 export type ChargeGate =
   | "check_access"

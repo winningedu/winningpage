@@ -37,15 +37,16 @@ import {
 } from "./evidenceAlias.js";
 import type {
   ActivitySignal,
+  CallInfo,
   Classification,
   ContextActivity,
   MatchSignals,
+  ModelStep,
   PlanItemDraft,
+  PromptBundle,
   ReportContext,
   StepOutput,
 } from "./types.js";
-
-export type ModelStep = 1 | 3 | 4 | 5 | 6 | 7;
 
 export type ResponseSchema = NonNullable<
   NonNullable<Parameters<typeof callText>[2]>["responseSchema"]
@@ -59,28 +60,6 @@ export type StepCall =
   | { kind: "section"; id: string }
   | { kind: "match" }
   | { kind: "planDraft" };
-
-/**
- * 모델 호출 하나가 무엇인지 알리는 정보. 호출 기록(계기판)을 붙일 때 읽는다.
- * kind 는 1단계 묶음 batch, 4, 6, 7단계 섹션 section, match, planDraft, 나뉘지 않은 3, 5단계 step 이다.
- * sectionId 는 section 호출에서만, batchIndex(0부터)는 batch 호출에서만 값이 있다.
- * attempt 는 첫 호출 0, 같은 요청 안 재요청 1이다.
- */
-export interface CallInfo {
-  step: ModelStep;
-  kind: "batch" | "section" | "match" | "planDraft" | "step";
-  sectionId: string | null;
-  batchIndex: number | null;
-  attempt: 0 | 1;
-}
-
-export interface PromptBundle {
-  system: string;
-  user: string;
-  responseSchema: ResponseSchema;
-  maxOutputTokens: number;
-  callInfo: CallInfo;
-}
 
 export interface StepPromptInput {
   context: ReportContext;

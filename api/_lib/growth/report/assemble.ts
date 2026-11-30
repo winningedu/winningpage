@@ -11,14 +11,19 @@ import type {
   ValidationIssue,
 } from "../types.js";
 import { validateStep } from "../validation.js";
-import type { PlanItemDraft, ReportContext } from "./types.js";
+import type {
+  CarriedItem,
+  Completion,
+  PlanItemDraft,
+  ReportContext,
+} from "./types.js";
 
 export type AssembleResult =
   | { ok: true; sections: SectionItem[] }
   | { ok: false; sections: SectionItem[]; issues: ValidationIssue[] };
 
 /** growth_plan_items insert 행. done_* 컬럼은 넣지 않는다. */
-export interface PlanItemRow {
+export interface PlanItemInsert {
   report_id: string;
   profile_id: string;
   program: "school" | "self" | "deep";
@@ -35,34 +40,13 @@ export interface PlanItemRow {
   sort_order: number;
 }
 
-/** 이전 회차의 pending 항목. */
-export interface CarriedItem {
-  id: string;
-  report_id: string;
-  program: "school" | "self" | "deep";
-  title: string;
-  description: string | null;
-  priority: PlanPriority;
-  axis: Axis | null;
-  category: string | null;
-  period: PlanPeriod;
-  period_label: string | null;
-  deadline: string | null;
-}
-
-type Candidate = PlanItem & { row: Omit<PlanItemRow, "sort_order"> };
+type Candidate = PlanItem & { row: Omit<PlanItemInsert, "sort_order"> };
 
 export interface ProfileSurveyCopy {
   profile_id: string;
   track: Track;
   survey_answers: Record<string, unknown>;
   survey_saved_at: string;
-}
-
-export interface CompletionPayload {
-  sections: SectionItem[];
-  planRows: PlanItemRow[];
-  profile: ProfileSurveyCopy;
 }
 
 /** id 로 합친다. 같은 id 는 앱 항목이 이긴다(데이터 섹션은 앱이 정본). 레지스트리 순서, 미등록 id 는 버린다. */
@@ -111,7 +95,7 @@ export function planRows(
   context: ReportContext,
   planDraft: PlanItemDraft[],
   carried: CarriedItem[],
-): PlanItemRow[] {
+): PlanItemInsert[] {
   const seen = new Set(carried.map((c) => titleKey(c.title)));
   const fromCarried: Candidate[] = carried.map((c) => ({
     id: `carried:${c.id}`,
@@ -196,7 +180,7 @@ export function completionPayload(
   sections: SectionItem[],
   planDraft: PlanItemDraft[],
   carried: CarriedItem[],
-): CompletionPayload {
+): Completion {
   return {
     sections,
     planRows: planRows(context, planDraft, carried),

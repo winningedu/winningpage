@@ -1,15 +1,15 @@
 // 리포트 생성 8단계가 공통으로 쓰는 ReportContext 를 DB 조회 행에서 조립한다(순수 함수).
 // DB, fetch, 현재 시각 조회는 하지 않는다. 시각은 인자(nowIso)로 받는다.
 
+import type { Tables } from "../../../../src/types/database.types.js";
 import {
-  type ActivityRow,
   countByGroup,
   filterMaterialActivities,
 } from "../intake/collectSummary.js";
 import { expectedSectionIds } from "../sections.js";
 import { careerChanged } from "../session.js";
 import { analysisRange, omittedSections } from "../tracks.js";
-import type { HighGrade, Track } from "../types.js";
+import type { ActivityRow, HighGrade, Track } from "../types.js";
 import {
   admissionCutValue,
   normalizeDepartmentKey,
@@ -32,26 +32,25 @@ export type ActivityRecordRow = ActivityRow & {
 };
 
 /** student_profiles 행 중 컨텍스트에 필요한 열(student_profiles 마이그레이션 컬럼명 그대로). */
-export interface StudentProfileRow {
-  school_type: string | null;
-  admission_year: number | null;
+export type StudentProfileRow = Pick<
+  Tables<"student_profiles">,
+  "school_type" | "admission_year" | "career" | "department" | "universities"
+> & {
   grade: "고1" | "고2" | "고3" | "졸업" | "N수" | null;
   semester: 1 | 2 | null;
-  career: string | null;
-  department: string | null;
-  universities: string[];
-}
+};
 
 /** admission_results 행 중 컨텍스트에 필요한 열(생성 타입의 Row 컬럼명 그대로). */
-export interface AdmissionRow {
-  university_name: string;
-  department_name: string;
-  result_year: number;
-  main_track: string | null;
-  grade_50: number | null;
-  grade_70: number | null;
-  screening_category: string | null;
-}
+export type AdmissionRow = Pick<
+  Tables<"admission_results">,
+  | "university_name"
+  | "department_name"
+  | "result_year"
+  | "main_track"
+  | "grade_50"
+  | "grade_70"
+  | "screening_category"
+>;
 
 export interface UniversityCuts {
   universityName: string;
@@ -62,22 +61,20 @@ export interface UniversityCuts {
 type CutRow = AdmissionRow & { cut: number };
 
 /** growth_reports 행 중 컨텍스트에 필요한 열. */
-export interface ReportRow {
-  id: string;
-  profile_id: string;
+export type ReportRow = Pick<
+  Tables<"growth_reports">,
+  "id" | "profile_id" | "activity_ids" | "created_at"
+> & {
   track: Track | null;
   survey_answers: unknown;
-  activity_ids: string[];
   /** P3 commit 이 저장한 buildGradeInputs 출력({system, semesters, note}). */
   grade_inputs: unknown;
-  created_at: string;
-}
+};
 
-export interface PreviousReportRow {
+export type PreviousReportRow = Record<"issued_at", string> & {
   narrative_theme: unknown;
-  issued_at: string;
   survey_answers: unknown;
-}
+};
 
 export interface BuildReportContextInput {
   report: ReportRow;

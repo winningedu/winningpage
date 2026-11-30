@@ -3,15 +3,14 @@
 
 import type { ValidationIssue } from "../types.js";
 import { canRetry } from "../validation.js";
-import {
-  type ClaimResult,
-  type PlanItemDraft,
-  STEP_LABELS,
-  STEP_NUMBERS,
-  type StepNumber,
-  type StepRecord,
-  type StepState,
-  type StepStatus,
+import { STEP_LABELS, STEP_NUMBERS } from "./steps.js";
+import type {
+  ClaimResult,
+  PlanItemDraft,
+  StepNumber,
+  StepRecord,
+  StepState,
+  StepStatus,
 } from "./types.js";
 
 interface StepProgressLine {

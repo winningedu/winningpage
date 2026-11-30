@@ -7,7 +7,7 @@ import type { StepNumber, StepStatus } from "../report/types.js";
 
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
 
-export interface ListQuery {
+export interface ListFilter {
   status: ReportStatus | null;
   q: string | null;
   page: number;
@@ -60,7 +60,7 @@ function positiveInt(raw: string | undefined, fallback: number): number | null {
 
 export function parseListQuery(
   raw: RawQuery,
-): { ok: true; query: ListQuery } | { ok: false; reason: string } {
+): { ok: true; query: ListFilter } | { ok: false; reason: string } {
   const page = positiveInt(first(raw.page), 1);
   if (page === null) return { ok: false, reason: "page 가 올바르지 않습니다." };
   const size = positiveInt(first(raw.pageSize), DEFAULT_PAGE_SIZE);

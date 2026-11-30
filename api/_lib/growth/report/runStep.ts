@@ -12,13 +12,7 @@ import type {
   ValidationIssue,
 } from "../types.js";
 import { buildRetryNote } from "../validation.js";
-import {
-  assembleFinal,
-  type CarriedItem,
-  type CompletionPayload,
-  completionPayload,
-  mergeSections,
-} from "./assemble.js";
+import { assembleFinal, completionPayload, mergeSections } from "./assemble.js";
 import {
   appSections,
   classify,
@@ -28,9 +22,7 @@ import {
 } from "./compute.js";
 import {
   buildStepPrompt,
-  type ModelStep,
   normalizeAxisSections,
-  type PromptBundle,
   parseStepResponse,
   type SplitStep,
   type StepCall,
@@ -41,9 +33,13 @@ import {
 } from "./prompts.js";
 import type {
   ActivitySignal,
+  CarriedItem,
   Classification,
+  Completion,
   MatchSignals,
+  ModelStep,
   PlanItemDraft,
+  PromptBundle,
   ReportContext,
   StepNumber,
   StepOutput,
@@ -98,7 +94,7 @@ export type RunStepResult =
       output: StepOutput;
       patch: Record<string, unknown>;
       extraAttempts: number;
-      completion?: CompletionPayload;
+      completion?: Completion;
     }
   | {
       ok: false;

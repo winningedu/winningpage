@@ -28,7 +28,7 @@ export interface SectionDef {
 
 type Row = [string, string, SectionFormat];
 
-export interface ValidationResult {
+export interface SectionsCheck {
   ok: boolean;
   errors: string[];
 }
@@ -158,7 +158,7 @@ export const SECTION_REGISTRY: readonly SectionDef[] = [
   ...build(PART3, 3),
 ];
 
-const result = (errors: string[]): ValidationResult => ({
+const result = (errors: string[]): SectionsCheck => ({
   ok: errors.length === 0,
   errors,
 });
@@ -167,7 +167,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** 단일 항목의 모양 검증. 레지스트리 대조는 validateSections 가 맡는다. */
-export function validateSectionItem(value: unknown): ValidationResult {
+export function validateSectionItem(value: unknown): SectionsCheck {
   if (!isRecord(value)) return result(["항목이 객체가 아님"]);
   const errors: string[] = [];
   const id = typeof value.id === "string" && value.id !== "" ? value.id : null;
@@ -217,7 +217,7 @@ export function validateSectionItem(value: unknown): ValidationResult {
 export function validateSections(
   items: unknown[],
   expectedIds: string[],
-): ValidationResult {
+): SectionsCheck {
   const errors: string[] = [];
   const seen = new Set<string>();
   for (const item of items) {
@@ -262,7 +262,7 @@ const STAGE_BY_GRADE: Record<NarrativeGrade, NarrativeStage> = {
 };
 
 /** 서사 검증: theme 비어있지 않음, 하위 주제 3개, 학년 중복 없음, 단계 짝(No.52, No.56). */
-export function validateNarrative(value: unknown): ValidationResult {
+export function validateNarrative(value: unknown): SectionsCheck {
   if (!isRecord(value)) return result(["서사가 객체가 아님"]);
   const errors: string[] = [];
   if (typeof value.theme !== "string" || value.theme.trim() === "")

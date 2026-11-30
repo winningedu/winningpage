@@ -1,29 +1,12 @@
 // 성장설계 학생 조사 24문항 정의와 검증, 병합, 답변 집계(명세 No.30, 35, 36, 142).
 // 순수 함수만 다루며 DB와 네트워크에 의존하지 않는다.
 
-export type SurveyKind =
-  | "text"
-  | "choice"
-  | "multi"
-  | "department"
-  | "universities";
-
-export interface SurveyQuestion {
-  key: string;
-  group: string;
-  kind: SurveyKind;
-  options?: readonly string[];
-}
-
-export interface SurveyPick {
-  name: string;
-  source?: "diagnosis" | "activity" | "manual" | "search";
-  custom?: boolean;
-}
-
-export type SurveyValue = string | string[] | SurveyPick | SurveyPick[];
-// null 값은 patch 에서 해당 문항 비우기를 뜻한다.
-export type SurveyAnswers = Record<string, SurveyValue | null>;
+import type {
+  SurveyAnswers,
+  SurveyPick,
+  SurveyQuestion,
+  SurveyValue,
+} from "../types.js";
 
 export type SurveyPatchResult =
   | { ok: true; patch: SurveyAnswers }

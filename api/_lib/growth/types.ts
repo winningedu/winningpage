@@ -1,7 +1,16 @@
 // 성장설계 공용 타입. 여러 모듈이 같은 유니온을 각자 정의하지 않도록 한곳에 둔다.
 
+import type { z } from "zod";
+import type {
+  surveyAnswersSchema,
+  surveyPickSchema,
+  surveyQuestionSchema,
+  surveyValueSchema,
+} from "../../../shared/growth/survey.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import type { AxisVerdict } from "./axes.js";
 import type { ConsistencyVerdict } from "./consistency.js";
+import type { ActivitySource } from "./intake/collectSummary.js";
 import type { Extracted } from "./intake/extraction.js";
 import type {
   NarrativeGrade,
@@ -88,3 +97,41 @@ export interface ConsistencyOutcome {
   criteria: string;
   smallSample: boolean;
 }
+
+export type SurveyQuestion = z.output<typeof surveyQuestionSchema>;
+export type SurveyPick = z.output<typeof surveyPickSchema>;
+export type SurveyValue = z.output<typeof surveyValueSchema>;
+/** null 값은 patch 에서 해당 문항 비우기를 뜻한다. */
+export type SurveyAnswers = z.output<typeof surveyAnswersSchema>;
+
+/** activity_records 행 중 집계에 필요한 열만 느슨하게 받는다. */
+export type ActivityRow = Pick<
+  Tables<"activity_records">,
+  "id" | "subject_group" | "subject"
+> & {
+  source_program: ActivitySource;
+  status: ActivityStatus;
+  grade_label: "고1" | "고2" | "고3" | null;
+  semester: 1 | 2 | null;
+};
+
+/** growth_reports 행의 느슨한 구조적 타입. 날짜는 ISO 문자열. */
+export type GrowthReportRow = Pick<
+  Tables<"growth_reports">,
+  | "id"
+  | "current_step"
+  | "track"
+  | "activity_ids"
+  | "ledger_id"
+  | "ledger_reversed_at"
+  | "model_attempt_count"
+  | "last_activity_at"
+> & {
+  status: "draft" | "in_progress" | "completed" | "archived";
+  step_state: unknown;
+  survey_answers: unknown;
+  grade_inputs: unknown;
+  issued_at: string;
+};
+
+export type ActivityStatus = "planned" | "draft" | "confirmed" | "final";

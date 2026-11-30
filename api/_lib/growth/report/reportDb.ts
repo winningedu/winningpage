@@ -12,7 +12,7 @@ import {
   CUT_SCREENING_CATEGORIES,
   normalizeUniversityKey,
 } from "./admissionCut.js";
-import type { CarriedItem, CompletionPayload } from "./assemble.js";
+
 import {
   type ActivityRecordRow,
   type AdmissionRow,
@@ -29,7 +29,13 @@ import {
   type TerminateOutcome,
 } from "./reportBody.js";
 import { interpretClaim } from "./stepState.js";
-import type { ClaimResult, ReportContext, StepNumber } from "./types.js";
+import type {
+  CarriedItem,
+  ClaimResult,
+  Completion,
+  ReportContext,
+  StepNumber,
+} from "./types.js";
 
 export type ReportDbRow = ReportRow &
   StoredRow & {
@@ -267,7 +273,7 @@ export async function completeReport(
   db: Db,
   userId: string,
   reportId: string,
-  completion: CompletionPayload,
+  completion: Completion,
 ): Promise<CompleteOutcome> {
   const planItems = completion.planRows.map(
     ({ report_id: _r, profile_id: _p, ...rest }) => rest,

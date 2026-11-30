@@ -1,13 +1,12 @@
-export interface RecoverSourceRow {
-  id: string;
-  profile_id: string;
-  status: string;
-  track: string | null;
+import type { Tables } from "../../../../src/types/database.types.js";
+export type RecoverSourceRow = Pick<
+  Tables<"growth_reports">,
+  "id" | "profile_id" | "status" | "track" | "activity_ids"
+> & {
   survey_answers: unknown;
-  activity_ids: string[];
   grade_inputs: unknown;
   step_state: unknown;
-}
+};
 
 export interface RecoveryInsert {
   profile_id: string;

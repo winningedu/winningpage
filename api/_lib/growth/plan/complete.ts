@@ -21,7 +21,6 @@ import {
   loadPlanReport,
   updatePlanItem,
 } from "./planDb.js";
-import type { PlanItemRow } from "./types.js";
 
 export async function completePlanItemFromProgram(
   db: Db,

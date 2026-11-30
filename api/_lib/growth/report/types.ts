@@ -11,6 +11,7 @@
 //   / 6 axis_scores, sections(2-1~2-10) / 7 sections(3-2~3-7, 3-11~3-13), step_state.planDraft
 //   / 8 sections 전체 확정, status completed, growth_plan_items insert.
 
+import type { TenantDenyReason } from "../../tenantUsage.js";
 import type {
   Axis,
   AxisEvaluation,
@@ -24,6 +25,8 @@ import type {
   Track,
   ValidationIssue,
 } from "../types.js";
+import type { PlanItemInsert, ProfileSurveyCopy } from "./assemble.js";
+import type { ResponseSchema } from "./prompts.js";
 
 export type StepNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
@@ -209,22 +212,80 @@ export type ClaimResult =
   /** 시도 상한 초과. */
   | { kind: "exhausted"; attempts: number };
 
-export const STEP_NUMBERS: readonly StepNumber[] = [1, 2, 3, 4, 5, 6, 7, 8];
+export type AdvanceOutcome =
+  | { kind: "done"; state: StepState }
+  | {
+      kind: "ok";
+      state: StepState;
+      charged?: boolean;
+      completion?: { issuedAt: string; planItemCount: number };
+    }
+  | {
+      kind: "claim_error";
+      claim: Exclude<ClaimResult, { kind: "claimed" } | { kind: "done" }>;
+      state: StepState;
+      terminal: boolean;
+    }
+  | {
+      kind: "no_entitlement";
+      reason: string;
+      /** 스쿨멘토에서만 있다(catch_all, disabled, outside_period, grace, month_cap, term_cap). */
+      tenantReason?: TenantDenyReason;
+    }
+  | { kind: "context_error" }
+  | { kind: "superseded" }
+  | { kind: "not_ready" }
+  | {
+      kind: "failure";
+      failure: "validation" | "upstream" | "timeout" | "fatal";
+      issues: ValidationIssue[];
+      state: StepState;
+      terminal: boolean;
+      /** 직전 시도와 같은 검증 실패가 나와 남은 시도를 쓰지 않고 멈췄다. */
+      repeated?: true;
+    };
 
-/** 진행 표시 라벨(No.75). 8은 화면 라벨 그대로 둔다. */
-export const STEP_LABELS: Record<StepNumber, string> = {
-  1: "활동 읽기",
-  2: "학년, 과목, 영역별 분류",
-  3: "반복 주제와 흐름 찾기",
-  4: "학생 조사 응답 대조",
-  5: "방향 일관성 계산",
-  6: "위닝 A부터 E 5축 진단",
-  7: "학년별 방향 설계",
-  8: "리포트 확정",
-};
+/** 이전 회차의 pending 항목. */
+export interface CarriedItem {
+  id: string;
+  report_id: string;
+  program: "school" | "self" | "deep";
+  title: string;
+  description: string | null;
+  priority: PlanPriority;
+  axis: Axis | null;
+  category: string | null;
+  period: PlanPeriod;
+  period_label: string | null;
+  deadline: string | null;
+}
 
-/** 선점이 신선하다고 보는 시간. 함수 maxDuration(60초) 보다 길게 잡는다. */
-export const CLAIM_STALE_SECONDS = 120;
+export interface Completion {
+  sections: SectionItem[];
+  planRows: PlanItemInsert[];
+  profile: ProfileSurveyCopy;
+}
 
-/** 단계 하나의 전체 시간 예산(ms). 수집 extract 와 같은 50초. */
-export const STEP_BUDGET_MS = 50_000;
+export interface PromptBundle {
+  system: string;
+  user: string;
+  responseSchema: ResponseSchema;
+  maxOutputTokens: number;
+  callInfo: CallInfo;
+}
+
+/**
+ * 모델 호출 하나가 무엇인지 알리는 정보. 호출 기록(계기판)을 붙일 때 읽는다.
+ * kind 는 1단계 묶음 batch, 4, 6, 7단계 섹션 section, match, planDraft, 나뉘지 않은 3, 5단계 step 이다.
+ * sectionId 는 section 호출에서만, batchIndex(0부터)는 batch 호출에서만 값이 있다.
+ * attempt 는 첫 호출 0, 같은 요청 안 재요청 1이다.
+ */
+export interface CallInfo {
+  step: ModelStep;
+  kind: "batch" | "section" | "match" | "planDraft" | "step";
+  sectionId: string | null;
+  batchIndex: number | null;
+  attempt: 0 | 1;
+}
+
+export type ModelStep = 1 | 3 | 4 | 5 | 6 | 7;
