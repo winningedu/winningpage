@@ -2,8 +2,10 @@
 // 라우트마다 하위 앱을 여기서 .route() 로 잇는다. 인증이 있는 라우트와 없는 라우트가 섞여 있어 기본 팩토리를 쓴다.
 
 import { baseFactory } from "../../_lib/hono/factory.js";
+import { schoolStudent } from "./school-student.js";
 import { tenantLookup } from "./tenant-lookup.js";
 
 export const signup = baseFactory
   .createApp()
+  .route("/school-student", schoolStudent)
   .route("/tenant-lookup", tenantLookup);
