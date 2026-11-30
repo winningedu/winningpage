@@ -1,14 +1,24 @@
 // 코칭 판정 엔진(W9). 서비스 자료를 받아 판정, 6축 점수, 5대 역량, 종합 신호를 만드는 순수 함수 모음.
 // 문구표(코칭 판정 문구표)와 6축 역량 연결표의 행을 그대로 옮긴다. 자료가 없는 지표는 분모에서 뺀다(결정 4).
 
-import type { DiagnosisV3Scores } from "../../../src/lib/diagnosis-v3/types.js";
 import {
   type Urgency,
   urgencyOfLowest,
   urgencyOfV3,
 } from "./diagnosisStatus.js";
-import type { GoalWeek } from "./goalRate.js";
-import type { ServiceKey } from "./serviceUsage.js";
+import type {
+  AreaCode,
+  AreaScores,
+  CoachingMetrics,
+  DiagnosisAreas,
+  DiagnosisTrend,
+  GoalWeek,
+  GradeCurve,
+  GrowthAxisKey,
+  GrowthAxisState,
+  ServiceKey,
+  TopicFit,
+} from "./types.js";
 
 export type VerdictLevel = "good" | "caution" | "risk" | "no_data";
 
@@ -22,6 +32,130 @@ export interface ExecutionInput {
   /** 마지막 접속 뒤 지난 날. 접속 기록을 읽지 못하면 없다(규칙 ⑵ 를 건너뛴다). */
   daysSinceLastSeen?: number | null;
   week?: GoalWeek;
+}
+
+/** 긴급도는 v2 는 영역 점수에서(areas), v3 는 엔진이 저장한 단계(urgency)로 받는다. */
+export type LearningInput = {
+  /** 학습 실행 역량: v2 는 1쪽 6영역 평균, v3 는 1쪽 총점. */
+  executionAvg: number;
+} & ({ areas: AreaScores } | { urgency: Urgency });
+
+export type ServiceLabel =
+  | "학습진단"
+  | "목표관리"
+  | "성장설계"
+  | "수행평가"
+  | "자기평가"
+  | "심화탐구";
+
+export interface Indicator {
+  service: ServiceLabel;
+  name: string;
+  /** 0~100. 자료가 없으면 null 이고 평균에서 빠진다. */
+  score: number | null;
+}
+
+export type Indicators = ReturnType<typeof indicatorsOf>;
+
+export type IndicatorKey = keyof Indicators;
+
+export type AxisKey =
+  | "execution"
+  | "readiness"
+  | "careerLink"
+  | "performance"
+  | "inquiry"
+  | "selfAssessment";
+
+interface CompetencyDef {
+  key: CompetencyKey;
+  name: string;
+  indicators: IndicatorKey[];
+  /** 점수를 못 낼 때 화면에 대신 쓰는 말(연결표 r37-q1). */
+  fallback?: string;
+}
+
+interface AxisDef {
+  key: AxisKey;
+  name: string;
+  /** 이 축을 만드는 주 서비스. 하나도 안 쓰면 "미이용"이다. */
+  mainServices: { key: ServiceKey; label: ServiceLabel }[];
+  indicators: IndicatorKey[];
+  /** 주 서비스가 이용 중이어도 결과가 나오기 전이면 점수 없이 "평가 전"인 축(연결표 r16, r18). */
+  evaluatedBy?: IndicatorKey;
+}
+
+export interface AxisOutcome {
+  key: AxisKey;
+  name: string;
+  score: number | null;
+  status: "scored" | "not_used" | "before_eval";
+  /** 미이용일 때, 쓰지 않는 주 서비스. */
+  missingServices: ServiceLabel[];
+  /** 점수를 만든 지표 중 가장 낮은 것(점수가 같으면 앞의 지표). */
+  cause: Indicator | null;
+  /** cause 가 어느 지표인지(상담 문구를 고르는 키). */
+  causeKey?: IndicatorKey | null;
+}
+
+export interface AxesOutcome {
+  axes: AxisOutcome[];
+  strongest: AxisOutcome | null;
+  weakest: AxisOutcome | null;
+}
+
+export type CompetencyKey =
+  | "academic"
+  | "career"
+  | "inquiry"
+  | "community"
+  | "potential";
+
+export interface Competency {
+  key: CompetencyKey;
+  name: string;
+  score: number | null;
+  basisUsed: number;
+  basisTotal: number;
+  /** 점수에 쓴 근거. "서비스 지표" 모양. */
+  evidence: string[];
+  /** 점수를 만든 근거 중 가장 낮은 것(문구표 r179). */
+  lowest: Indicator | null;
+  fallback?: string;
+}
+
+export type Signal = "focus" | "caution" | "insufficient" | "stable";
+
+export interface Verdicts {
+  execution: Verdict;
+  learning: Verdict;
+  linkage: Verdict;
+}
+
+export type CoachingTypeCode =
+  | "C1"
+  | "C2"
+  | "C3"
+  | "E1"
+  | "D1"
+  | "D2"
+  | "E2"
+  | "K"
+  | "F1"
+  | "H"
+  | "I"
+  | "J"
+  | "A"
+  | "B"
+  | "F2"
+  | "G1"
+  | "G2";
+
+export interface CoachingTypeInput {
+  verdicts: Verdicts;
+  axes: AxisOutcome[];
+  achievementPct: number | null;
+  usesInquiry: boolean;
 }
 
 /** 판정 축 ① 실행(문구표 r2~r8, 순서대로 첫 일치). */
@@ -57,18 +191,6 @@ export const READINESS_AREAS = [
   "RECORD",
   "STRATEGY",
 ] as const;
-export type AreaCode =
-  | (typeof EXECUTION_AREAS)[number]
-  | (typeof READINESS_AREAS)[number];
-export type AreaScores = Record<AreaCode, number>;
-
-/**
- * 버전 태그가 있는 영역 점수. 영역 집합이 버전과 트랙마다 달라(v2 는 12영역 고정, v3 는 공통 7 + 트랙 6 + MIND 3)
- * 한 타입으로 묶지 않는다. 버전이 다른 두 값은 서로 비교하지 않는다.
- */
-export type DiagnosisAreas =
-  | { version: "v2"; areas: AreaScores }
-  | { version: "v3"; scores: DiagnosisV3Scores };
 
 /** 긴급도 4단계(결정 3, 36). 단계 기준은 diagnosisStatus.ts 한 곳이다. */
 export function urgencyOf(areas: AreaScores): Urgency {
@@ -78,12 +200,6 @@ export function urgencyOf(areas: AreaScores): Urgency {
 /** 긴급도. v3 는 엔진이 저장한 단계를 쓰고, v2 는 콘솔 규칙(urgencyOf)을 쓴다. */
 export const urgencyOfAreas = (set: DiagnosisAreas): Urgency =>
   set.version === "v3" ? urgencyOfV3(set.scores) : urgencyOf(set.areas);
-
-/** 긴급도는 v2 는 영역 점수에서(areas), v3 는 엔진이 저장한 단계(urgency)로 받는다. */
-export type LearningInput = {
-  /** 학습 실행 역량: v2 는 1쪽 6영역 평균, v3 는 1쪽 총점. */
-  executionAvg: number;
-} & ({ areas: AreaScores } | { urgency: Urgency });
 
 /** 판정 축 ② 학습역량(문구표 r9~r12). 긴급도 높음은 높음과 매우 높음이다. */
 export function learningVerdict(input: LearningInput | null): Verdict {
@@ -109,81 +225,6 @@ export function linkageVerdict(careerLinkScore: number | null): Verdict {
 }
 
 // ---- 6축 -------------------------------------------------------------------------------------
-
-export type GrowthAxisKey = "A" | "B" | "C" | "D" | "E";
-export type GradeCurve = "rising" | "flat" | "falling" | "not_judgeable";
-export type TopicFit = "fit" | "normal" | "off";
-/** 학습진단 성적 흐름 코드 중 점수에 쓰는 것. 비교 자료 부족은 null 로 보낸다(결정 4). */
-export type DiagnosisTrend = "up" | "flat" | "partial_down";
-
-/** 성장설계 한 축의 판정과 기록 건수(연결표 r27). 고1 B 처럼 없어도 되는 항목은 optional. */
-export interface GrowthAxisState {
-  verdict: "confirmed" | "caution" | "none";
-  count: number;
-  required: number;
-  optional?: boolean;
-}
-
-/** 학습진단 한 영역. 버전과 상관없이 소비처가 읽는 값만 담는다(이름, 점수, 쪽, 상태 이름, 보강 단계 문구). */
-export interface DiagnosisViewArea {
-  name: string;
-  score: number;
-  group: "execution" | "readiness";
-  state: string;
-  /** 영역의 첫 단계, 둘째 단계 순서. */
-  steps: string[];
-}
-
-/** 학습진단의 버전 공통 값. v2 는 12영역 라벨에서, v3 는 payload.scores 에서 채운다. */
-export interface DiagnosisView {
-  urgency: Urgency;
-  /** 학습 실행 역량: v2 는 1쪽 6영역 평균, v3 는 1쪽 총점. */
-  executionAvg: number;
-  /** 학교생활 준비도: v2 는 2쪽 6영역 평균, v3 는 2쪽 총점. */
-  readinessAvg: number;
-  /** 1쪽 영역 뒤에 2쪽 영역 순서. */
-  areas: DiagnosisViewArea[];
-}
-
-/** 서비스별 자료. 서비스를 쓰지 않으면 null. 자료가 없는 지표는 이 모양에 아예 없다(결정 4). */
-export interface CoachingMetrics {
-  used: Record<ServiceKey, boolean>;
-  diagnosis: { areas: AreaScores; trend: DiagnosisTrend | null } | null;
-  /** 버전 공통 학습진단 값. 없으면 diagnosis(v2)에서 읽는다. v3 는 이 값만 있다. */
-  diagnosisView?: DiagnosisView | null;
-  goal: {
-    week: GoalWeek;
-    /** 입력 내신 변화, 입력 모의고사 백분위 변화(연결표 r41, r42)를 0~100 으로 바꾼 값. */
-    naesinChangeScore: number | null;
-    mockChangeScore: number | null;
-  } | null;
-  growth: {
-    axes: Record<GrowthAxisKey, GrowthAxisState | null>;
-    curve: GradeCurve | null;
-  } | null;
-  performance: {
-    avgScore: number | null;
-    tasks: number;
-    feedbackDone: number;
-  } | null;
-  inquiry: { topicFit: TopicFit | null; reportScore: number | null } | null;
-  selfeval: { verifyScore: number | null } | null;
-}
-
-export type ServiceLabel =
-  | "학습진단"
-  | "목표관리"
-  | "성장설계"
-  | "수행평가"
-  | "자기평가"
-  | "심화탐구";
-
-export interface Indicator {
-  service: ServiceLabel;
-  name: string;
-  /** 0~100. 자료가 없으면 null 이고 평균에서 빠진다. */
-  score: number | null;
-}
 
 const roundHalfUp = (value: number) => Math.floor(value + 0.5);
 const clamp100 = (value: number) => Math.min(100, Math.max(0, value));
@@ -312,27 +353,6 @@ export function indicatorsOf(m: CoachingMetrics) {
   };
 }
 
-export type Indicators = ReturnType<typeof indicatorsOf>;
-export type IndicatorKey = keyof Indicators;
-
-export type AxisKey =
-  | "execution"
-  | "readiness"
-  | "careerLink"
-  | "performance"
-  | "inquiry"
-  | "selfAssessment";
-
-interface AxisDef {
-  key: AxisKey;
-  name: string;
-  /** 이 축을 만드는 주 서비스. 하나도 안 쓰면 "미이용"이다. */
-  mainServices: { key: ServiceKey; label: ServiceLabel }[];
-  indicators: IndicatorKey[];
-  /** 주 서비스가 이용 중이어도 결과가 나오기 전이면 점수 없이 "평가 전"인 축(연결표 r16, r18). */
-  evaluatedBy?: IndicatorKey;
-}
-
 const SERVICE_LABEL: Record<ServiceKey, ServiceLabel> = {
   diagnosis: "학습진단",
   goal: "목표관리",
@@ -386,29 +406,10 @@ export const AXIS_DEFS: AxisDef[] = [
   },
 ];
 
-export interface AxisResult {
-  key: AxisKey;
-  name: string;
-  score: number | null;
-  status: "scored" | "not_used" | "before_eval";
-  /** 미이용일 때, 쓰지 않는 주 서비스. */
-  missingServices: ServiceLabel[];
-  /** 점수를 만든 지표 중 가장 낮은 것(점수가 같으면 앞의 지표). */
-  cause: Indicator | null;
-  /** cause 가 어느 지표인지(상담 문구를 고르는 키). */
-  causeKey?: IndicatorKey | null;
-}
-
-export interface AxesResult {
-  axes: AxisResult[];
-  strongest: AxisResult | null;
-  weakest: AxisResult | null;
-}
-
 /** 6축 점수와 상태(연결표 r2~r19). 점수는 있는 지표의 평균을 사사오입한 정수다. */
-export function computeAxes(m: CoachingMetrics): AxesResult {
+export function computeAxes(m: CoachingMetrics): AxesOutcome {
   const indicators = indicatorsOf(m);
-  const axes = AXIS_DEFS.map((def): AxisResult => {
+  const axes = AXIS_DEFS.map((def): AxisOutcome => {
     const missingServices = def.mainServices
       .filter((s) => !m.used[s.key])
       .map((s) => s.label);
@@ -449,7 +450,7 @@ export function computeAxes(m: CoachingMetrics): AxesResult {
   });
   const scored = axes.filter((a) => a.status === "scored");
   const pick = (better: (a: number, b: number) => boolean) =>
-    scored.reduce<AxisResult | null>(
+    scored.reduce<AxisOutcome | null>(
       (best, a) =>
         best === null || better(a.score as number, best.score as number)
           ? a
@@ -465,20 +466,7 @@ export function computeAxes(m: CoachingMetrics): AxesResult {
 
 // ---- 5대 역량 ----------------------------------------------------------------------------------
 
-export type CompetencyKey =
-  | "academic"
-  | "career"
-  | "inquiry"
-  | "community"
-  | "potential";
-
-const COMPETENCY_DEFS: {
-  key: CompetencyKey;
-  name: string;
-  indicators: IndicatorKey[];
-  /** 점수를 못 낼 때 화면에 대신 쓰는 말(연결표 r37-q1). */
-  fallback?: string;
-}[] = [
+const COMPETENCY_DEFS: CompetencyDef[] = [
   {
     key: "academic",
     name: "학업역량",
@@ -525,19 +513,6 @@ const COMPETENCY_DEFS: {
   },
 ];
 
-export interface Competency {
-  key: CompetencyKey;
-  name: string;
-  score: number | null;
-  basisUsed: number;
-  basisTotal: number;
-  /** 점수에 쓴 근거. "서비스 지표" 모양. */
-  evidence: string[];
-  /** 점수를 만든 근거 중 가장 낮은 것(문구표 r179). */
-  lowest: Indicator | null;
-  fallback?: string;
-}
-
 /** 대학 평가 5대 역량(연결표 r23~r42). 근거 수는 쓴 지표 수와 전체 지표 수다. */
 export function computeCompetencies(m: CoachingMetrics): Competency[] {
   const indicators = indicatorsOf(m);
@@ -564,14 +539,6 @@ export function computeCompetencies(m: CoachingMetrics): Competency[] {
 }
 
 // ---- 종합 신호와 문장 --------------------------------------------------------------------------
-
-export type Signal = "focus" | "caution" | "insufficient" | "stable";
-
-export interface Verdicts {
-  execution: Verdict;
-  learning: Verdict;
-  linkage: Verdict;
-}
 
 const VERDICT_LABEL: Record<VerdictLevel, string> = {
   good: "양호",
@@ -637,7 +604,7 @@ function topicParticle(word: string): "은" | "는" {
 }
 
 /** 한줄 진단(문구표 r180~r183). 산출 축 수에 따라 세 문장 중 하나에 빈 축 문구가 붙는다. */
-export function summaryLine(result: AxesResult): string {
+export function summaryLine(result: AxesOutcome): string {
   const scored = result.axes.filter((a) => a.status === "scored");
   const unused = result.axes.filter((a) => a.status === "not_used");
   const beforeEval = result.axes.filter((a) => a.status === "before_eval");
@@ -645,7 +612,7 @@ export function summaryLine(result: AxesResult): string {
   if (scored.length === 0 || !strongest || !weakest) {
     return "6종 서비스 결과가 아직 없어 6축 종합 진단을 산출할 수 없습니다.";
   }
-  const causeText = (a: AxisResult) =>
+  const causeText = (a: AxisOutcome) =>
     a.cause
       ? `${a.cause.service} ${a.cause.name} ${roundHalfUp(a.cause.score as number)}점`
       : "";
@@ -664,7 +631,7 @@ export function summaryLine(result: AxesResult): string {
     head = `6축 중 ${scored.length}축 산출, 평균 ${avg}점으로 ${level}. 가장 강한 축은 ${strongest.name}(${strongest.score}점), 가장 약한 축은 ${weakest.name}(${weakest.score}점, 원인 ${causeText(weakest)})입니다.`;
   }
 
-  const names = (axes: AxisResult[]) => axes.map((a) => a.name).join(", ");
+  const names = (axes: AxisOutcome[]) => axes.map((a) => a.name).join(", ");
   const parts = [head];
   if (unused.length > 0) {
     const services = [...new Set(unused.flatMap((a) => a.missingServices))];
@@ -681,25 +648,6 @@ export function summaryLine(result: AxesResult): string {
 }
 
 // ---- 코칭 유형 ---------------------------------------------------------------------------------
-
-export type CoachingTypeCode =
-  | "C1"
-  | "C2"
-  | "C3"
-  | "E1"
-  | "D1"
-  | "D2"
-  | "E2"
-  | "K"
-  | "F1"
-  | "H"
-  | "I"
-  | "J"
-  | "A"
-  | "B"
-  | "F2"
-  | "G1"
-  | "G2";
 
 const TYPE_NAME: Record<CoachingTypeCode, string> = {
   C1: "이탈 복귀",
@@ -734,13 +682,6 @@ const WEAK_AXIS_TYPE: Record<
   selfAssessment: "J",
 };
 
-export interface CoachingTypeInput {
-  verdicts: Verdicts;
-  axes: AxisResult[];
-  achievementPct: number | null;
-  usesInquiry: boolean;
-}
-
 /** 코칭 유형(문구표 r23~r90, 판정 순서 r91): 실행 위험, 학습역량 위험, 70점 미만 최저 축, 그 밖 순서. */
 export function coachingTypeOf(input: CoachingTypeInput) {
   const { verdicts, axes, achievementPct } = input;
@@ -759,7 +700,7 @@ export function coachingTypeOf(input: CoachingTypeInput) {
   const under70 = axes.filter(
     (a) => a.status === "scored" && (a.score as number) < 70,
   );
-  const lowest = under70.reduce<AxisResult | null>(
+  const lowest = under70.reduce<AxisOutcome | null>(
     (best, a) =>
       best === null || (a.score as number) < (best.score as number) ? a : best,
     null,

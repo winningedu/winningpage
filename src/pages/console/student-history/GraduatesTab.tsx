@@ -13,36 +13,36 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
-import type { GradeLabeler } from "../classLabel";
+import {
+  type GraduateItem,
+  graduatesResponseSchema,
+} from "../../../../shared/console/graduates.js";
 import FilterSelect from "../FilterSelect";
 import LoadMore from "../LoadMore";
 import NameCell from "../NameCell";
 import Notice from "../Notice";
 import Pagination from "../Pagination";
 import { slotLabel } from "../slotLabel";
+import type { GradeLabeler } from "../types";
 import { useGradeLabel } from "../useConsoleMe";
 import { usePagedList } from "../usePagedList";
 import { filterKey, usePageParam } from "../usePageParam";
 import HistoryDialog from "./HistoryDialog";
 
+interface GraduateFiltersProps {
+  years: number[];
+  initialYear: string;
+  initialQ: string;
+  onSearch: (values: { year: string; q: string }) => void;
+}
+
+interface GraduatesTabProps {
+  /** 서버가 쓴 졸업 학년도(졸업생이 없으면 null). 화면 머리의 빵부스러기에 쓴다. */
+  onYear: (year: number | null) => void;
+}
+
 const PAGE_SIZE = 50;
 const FOOTNOTE = "졸업생의 학년과 반 이력은 졸업 후 2년 동안 보관해요.";
-
-interface GraduateItem {
-  studentId: string;
-  name: string;
-  graduatedYear: number;
-  last: {
-    grade: string | null;
-    className: string | null;
-    number: number | null;
-  };
-  history: {
-    schoolYear: number;
-    grade: string | null;
-    className: string | null;
-  }[];
-}
 
 const lastLabel = (g: GraduateItem, gradeLabel: GradeLabeler) =>
   slotLabel({ ...g.last, groupName: null }, gradeLabel);
@@ -53,13 +53,6 @@ const historyLabel = (g: GraduateItem, gradeLabel: GradeLabeler) =>
         `${h.schoolYear} ${slotLabel({ ...h, groupName: null, number: null }, gradeLabel)}`,
     )
     .join(" / ");
-
-interface GraduateFiltersProps {
-  years: number[];
-  initialYear: string;
-  initialQ: string;
-  onSearch: (values: { year: string; q: string }) => void;
-}
 
 // 값을 고르는 동안은 칸에만 두고 "검색"을 눌러야 조회한다. 주소가 바뀌면 key 로 다시 만들어 칸을 맞춘다.
 function GraduateFilters({
@@ -98,11 +91,6 @@ function GraduateFilters({
   );
 }
 
-interface GraduatesTabProps {
-  /** 서버가 쓴 졸업 학년도(졸업생이 없으면 null). 화면 머리의 빵부스러기에 쓴다. */
-  onYear: (year: number | null) => void;
-}
-
 export default function GraduatesTab({ onYear }: GraduatesTabProps) {
   const gradeLabel = useGradeLabel();
   const mobile = useIsMobile();
@@ -114,7 +102,13 @@ export default function GraduatesTab({ onYear }: GraduatesTabProps) {
   const list = usePagedList<
     GraduateItem,
     { year: number | null; years: number[] }
-  >("/api/console/graduates", { year: urlYear, q }, page, mobile);
+  >(
+    "/api/console/graduates",
+    { year: urlYear, q },
+    page,
+    mobile,
+    graduatesResponseSchema,
+  );
 
   const serverYear = list.data?.year;
   useEffect(() => {

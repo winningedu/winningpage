@@ -5,74 +5,60 @@
 // 담임의 마지막 학급 제거는 막고, 다른 교사가 이미 담임인 학급은 409 다.
 // 권한: 학교 관리자 또는 본사 대행.
 
+import type { z } from "zod";
+import {
+  assignmentsRequestSchema,
+  type assignmentsResponseSchema,
+} from "../../../../shared/console/teachers/assignments.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
+import { outOfScope } from "../../../_lib/console/scope.js";
 import {
   hasMixedClassForSchool,
   parseClassRows,
   RpcError,
 } from "../../../_lib/console/teacherAccounts.js";
 import {
+  badRequest,
   loadTeachersInScope,
-  sendTeacherError,
+  teacherProblem,
 } from "../../../_lib/console/teacherManage.js";
-import { defineHandler } from "../../../_lib/handler.js";
-import { sendError } from "../../../_lib/httpResponse.js";
-
-export const config = { runtime: "nodejs" };
+import { consoleAuth } from "../../../_lib/hono/console.js";
+import { consoleFactory } from "../../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../../_lib/hono/problem.js";
+import { validate } from "../../../_lib/hono/validate.js";
 
 const ASSIGNMENTS_RESOURCE_KEY = "console.teacher_assignments";
+const INVALID_MESSAGE = "대상과 반을 확인해 주세요.";
 
-function isStringArray(value: unknown): value is string[] {
-  return (
-    Array.isArray(value) &&
-    value.every((v) => typeof v === "string" && v !== "")
-  );
-}
-
-export default defineHandler({
-  methods: ["POST"],
-  auth: "console",
+const guard = consoleAuth({
   consoleRole: "schoolAdmin",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
   unhandledMessage: "담당 반을 바꾸지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/teachers/assignments]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const raw = (req.body ?? {}) as Record<string, unknown>;
-    const add = parseClassRows(raw.add);
-    const removeClassIds = raw.removeClassIds ?? [];
-    const primary = raw.primaryClassId ?? null;
-    if (
-      typeof raw.teacherId !== "string" ||
-      raw.teacherId === "" ||
-      !add ||
-      !isStringArray(removeClassIds) ||
-      (primary !== null && typeof primary !== "string")
-    ) {
-      sendError(res, "coded", 400, "대상과 반을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const admin = ctx.supabaseAdmin;
+});
+
+export const teachersAssignments = consoleFactory
+  .createApp()
+  .post("/", guard, validate("json", assignmentsRequestSchema), async (c) => {
+    const body = c.req.valid("json");
+    const add = parseClassRows(body.add);
+    if (!add) throw badRequest(INVALID_MESSAGE);
+    const removeClassIds = body.removeClassIds ?? [];
+    const primary = body.primaryClassId ?? null;
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
     if (await hasMixedClassForSchool(admin, actor.tenantId, add)) {
-      sendError(res, "coded", 400, "대상과 반을 확인해 주세요.", "BAD_REQUEST");
-      return;
+      throw badRequest(INVALID_MESSAGE);
     }
 
     const scoped = await loadTeachersInScope(admin, actor.tenantId, [
-      raw.teacherId,
+      body.teacherId,
     ]);
-    if (!scoped) {
-      sendError(res, "coded", 404, "대상을 찾을 수 없습니다.", "NOT_FOUND");
-      return;
-    }
+    if (!scoped) throw outOfScope();
 
     try {
       const { error } = await admin.rpc("fn_assignment_set", {
-        p_teacher_id: raw.teacherId,
+        p_teacher_id: body.teacherId,
         p_add: add,
         p_remove_class_ids: removeClassIds,
         p_primary: primary,
@@ -83,14 +69,14 @@ export default defineHandler({
       await writeConsoleAuditLog(
         {
           supabaseAdmin: admin,
-          userId: ctx.userId,
-          user: ctx.user,
+          userId: c.var.userId,
+          user: c.var.user,
           console: actor,
         },
         {
           action: "update",
           resourceKey: ASSIGNMENTS_RESOURCE_KEY,
-          targetId: raw.teacherId,
+          targetId: body.teacherId,
           meta: {
             added: add.length,
             removed: removeClassIds.length,
@@ -98,10 +84,9 @@ export default defineHandler({
           },
         },
       );
-      res.status(200).json({ ok: true });
+      return c.json({} satisfies z.output<typeof assignmentsResponseSchema>);
     } catch (error) {
-      if (sendTeacherError(res, error)) return;
-      throw error;
+      throw teacherProblem(error) ?? error;
     }
-  },
-});
+  })
+  .all("/", methodNotAllowed("POST"));

@@ -1,7 +1,7 @@
 // W6a 학생 상세 창. 실명 제목, 학년과 반 이력, 서비스 이용, 월과 학기 사용 횟수를 읽기만 한다.
 // 여는 일은 서버가 접근 로그에 남긴다(교 #36). 범위 밖 학생은 서버가 404 를 주므로 불러오기 실패로 다룬다.
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -15,54 +15,28 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import { consoleRequest } from "../api";
+import { studentDetailResponseSchema } from "../../../../shared/console/students/detail.js";
+import { flagResponseSchema } from "../../../../shared/console/students/flag.js";
 import { daysAgoText } from "../date";
 import { CONSOLE_BASE } from "../menu";
 import Notice from "../Notice";
 import { slotLabel } from "../slotLabel";
 import { useGradeLabel } from "../useConsoleMe";
 import { CONSOLE_LIST_KEY } from "../usePagedList";
-import { SERVICES, type ServiceKey } from "./services";
+import { SERVICES } from "./services";
+import type { ServiceKey } from "./types";
 
-interface Slot {
-  grade: string | null;
-  groupName: string | null;
-  className: string | null;
-  number: number | null;
-}
-
-interface StudentDetail {
+interface StudentDetailDialogProps {
   studentId: string;
-  name: string;
-  flagged: boolean;
-  lastSeenAt: string | null;
-  enrollment: Slot & { homeroomName: string | null };
-  summaries: Record<ServiceKey, string | null>;
-  history: (Slot & { schoolYear: number })[];
-  services: Record<ServiceKey, boolean>;
-  usage: {
-    key: ServiceKey;
-    monthUsed: number | null;
-    monthLimit: number | null;
-    monthRemaining: number | null;
-    termLimit: number | null;
-    termRemaining: number | null;
-  }[];
+  onClose: () => void;
 }
 
 const NOT_APPLICABLE = "해당 없음";
 const USAGE_CAPTION =
   "이번 달 남은 횟수는 매월 1일에, 학기 남은 횟수는 학기가 바뀔 때 새로 채워져요. 횟수는 본사에서 정하고 여기서는 볼 수만 있어요.";
 const LOG_NOTICE = "학생 정보를 연 기록이 남아요";
-
-async function fetchDetail(studentId: string): Promise<StudentDetail> {
-  const res = await consoleRequest(
-    `/api/console/students/detail?studentId=${encodeURIComponent(studentId)}`,
-  );
-  if (res.status !== 200) throw new Error(`student detail ${res.status}`);
-  return res.body as StudentDetail;
-}
 
 function Block({
   title,
@@ -79,11 +53,6 @@ function Block({
   );
 }
 
-interface StudentDetailDialogProps {
-  studentId: string;
-  onClose: () => void;
-}
-
 export default function StudentDetailDialog({
   studentId,
   onClose,
@@ -92,36 +61,38 @@ export default function StudentDetailDialog({
   const navigate = useNavigate();
   const query = useQuery({
     queryKey: ["console", "student-detail", studentId],
-    queryFn: () => fetchDetail(studentId),
+    queryFn: ({ signal }) =>
+      api
+        .get("console/students/detail", { signal, searchParams: { studentId } })
+        .json(studentDetailResponseSchema),
     retry: false,
     gcTime: 0,
   });
   const queryClient = useQueryClient();
   const detail = query.data;
   const [flagOverride, setFlagOverride] = useState<boolean | null>(null);
-  const [flagging, setFlagging] = useState(false);
+  const flagMutation = useMutation({
+    mutationFn: (flagging: boolean) =>
+      flagging
+        ? api
+            .post("console/students/flag", { json: { studentId } })
+            .json(flagResponseSchema)
+        : api
+            .delete("console/students/flag", { searchParams: { studentId } })
+            .json(flagResponseSchema),
+  });
   const [flagError, setFlagError] = useState(false);
   const flagged = flagOverride ?? detail?.flagged ?? false;
 
   const toggleFlag = async () => {
-    setFlagging(true);
     setFlagError(false);
     try {
-      const res = await consoleRequest(
-        flagged
-          ? `/api/console/students/flag?studentId=${encodeURIComponent(studentId)}`
-          : "/api/console/students/flag",
-        flagged
-          ? { method: "DELETE" }
-          : { method: "POST", body: { studentId } },
-      );
-      if (res.status !== 200) throw new Error(`flag ${res.status}`);
+      await flagMutation.mutateAsync(!flagged);
       setFlagOverride(!flagged);
       void queryClient.invalidateQueries({ queryKey: CONSOLE_LIST_KEY });
     } catch {
       setFlagError(true);
     }
-    setFlagging(false);
   };
   const usageOf = (key: ServiceKey) => detail?.usage.find((u) => u.key === key);
 
@@ -268,7 +239,7 @@ export default function StudentDetailDialog({
           <Button
             type="button"
             variant="outline"
-            disabled={!detail || flagging}
+            disabled={!detail || flagMutation.isPending}
             onClick={() => void toggleFlag()}
             className="mr-auto h-10 rounded-lg border-line px-5 text-app-label font-semibold text-primary disabled:opacity-40"
           >

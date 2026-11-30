@@ -2,31 +2,49 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
-  callHandler,
+  serviceKeySchema,
+  studentListResponseSchema,
+} from "../../../shared/console/students.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../_lib/console/consoleTestKit.js";
+import {
   createFakeAdmin,
   createKitState,
-  type KitState,
   matchRows,
   schoolAdminActor,
 } from "../../_lib/console/consoleTestKit.js";
+import {
+  gateReads,
+  type ReadGate,
+} from "../../_lib/console/readGateTestKit.js";
 
-const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
+const kit = vi.hoisted(() => ({
+  state: null as unknown as KitState,
+  gate: null as ReadGate | null,
+}));
 
 vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
-  createSupabaseAdmin: () => createFakeAdmin(kit.state),
+  createSupabaseAdmin: () => kit.gate?.admin ?? createFakeAdmin(kit.state),
 }));
 
 import { ymdIn } from "../../../src/lib/time/day.js";
 import { weekWindows } from "../../_lib/console/goalRate.js";
-import { withTimeZone } from "../../_lib/console/zoneTestKit.js";
-import handler from "./students.js";
+import { SERVICE_KEYS } from "../../_lib/console/serviceUsage.js";
+import { app } from "../app.js";
+
+const route = { app, path: "/api/console/students" };
 
 const get = (
   query: Record<string, string> = {},
   zone: string | null = "Asia/Seoul",
-) => callHandler(withTimeZone(handler, zone), undefined, "GET", query);
+) =>
+  callRoute(route, {
+    method: "GET",
+    query,
+    headers: zone === null ? {} : { "x-time-zone": zone },
+  });
 
 const row = (over: Record<string, unknown>) => ({
   tenant_id: "tenant-1",
@@ -80,6 +98,7 @@ afterEach(() => {
 });
 
 beforeEach(() => {
+  kit.gate = null;
   vi.stubEnv("SITE", "schoolmentor");
   kit.state = createKitState();
   kit.state.actor = schoolAdminActor();
@@ -165,6 +184,7 @@ describe("GET /api/console/students", () => {
     const r = await get();
 
     expect(r.status).toBe(200);
+    expect(studentListResponseSchema.safeParse(r.body).success).toBe(true);
     expect(ids(r)).toEqual(["s3", "s2", "s1", "s4"]);
     expect(items(r).map((i) => i.displayName)).toEqual([
       "박*준",
@@ -299,8 +319,65 @@ describe("GET /api/console/students", () => {
     expect(ids(await get({ tab: "all" }))).toHaveLength(4);
   });
 
+  test("reads the tenant thresholds and the class index while the tenant row is still loading", async () => {
+    kit.gate = gateReads(createFakeAdmin(kit.state), ["tenants#1"]);
+    const pending = get();
+
+    await vi.waitFor(
+      () => {
+        const started = kit.state.reads.map((r) => r.table);
+        expect(started.filter((t) => t === "tenants").length).toBeGreaterThan(
+          1,
+        );
+        expect(started).toContain("classes");
+      },
+      { timeout: 300 },
+    );
+    kit.gate.release();
+    expect((await pending).status).toBe(200);
+  });
+
+  test("reads the pending roster rows while the enrollments are still loading", async () => {
+    kit.gate = gateReads(createFakeAdmin(kit.state), ["student_enrollments"]);
+    const pending = get();
+
+    await vi.waitFor(
+      () => {
+        const started = kit.state.reads.map((r) => r.table);
+        expect(started).toContain("student_enrollments");
+        expect(started).toContain("roster_pending_students");
+      },
+      { timeout: 300 },
+    );
+    kit.gate.release();
+    expect((await pending).status).toBe(200);
+  });
+
+  test("reads the diagnosis status and the flags while the service usage is still loading", async () => {
+    kit.gate = gateReads(createFakeAdmin(kit.state), ["diagnosis_attempts"]);
+    const pending = get();
+
+    await vi.waitFor(
+      () => {
+        const started = kit.state.reads.map((r) => r.table);
+        expect(started).toContain("diagnosis_attempts");
+        expect(started).toContain("diagnosis_reports");
+        expect(started).toContain("student_flags");
+      },
+      { timeout: 300 },
+    );
+    kit.gate.release();
+    expect((await pending).status).toBe(200);
+  });
+
   test("an unknown tab is a 400", async () => {
-    expect((await get({ tab: "nope" })).status).toBe(400);
+    const r = await get({ tab: "nope" });
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
+  });
+
+  test("the service key schema lists the server's service keys in order", () => {
+    expect(serviceKeySchema.options).toEqual([...SERVICE_KEYS]);
   });
 
   test("a homeroom asking for another teacher's class gets 404", async () => {
@@ -309,7 +386,12 @@ describe("GET /api/console/students", () => {
       class_ids: ["c-A"],
     });
 
-    expect((await get({ classId: "c-G" })).status).toBe(404);
+    const r = await get({ classId: "c-G" });
+    expect(r.status).toBe(404);
+    expect(r.body).toMatchObject({
+      code: "NOT_FOUND",
+      detail: "대상을 찾을 수 없습니다.",
+    });
   });
 
   test("pageSize and page slice the list", async () => {
@@ -365,6 +447,7 @@ describe("GET /api/console/students", () => {
     test("sit in the list by grade, class and number with the masked name and no actions, hidden once the student joined, and count in scopeTotal", async () => {
       const r = await get();
 
+      expect(studentListResponseSchema.safeParse(r.body).success).toBe(true);
       expect(ids(r)).toEqual(["p3", "s3", "s2", "p1", "s1", "s4"]);
       expect(pendingItems(r).map((i) => i.displayName)).toEqual([
         "최*도",
@@ -412,7 +495,9 @@ describe("GET /api/console/students", () => {
   });
 
   test("a malformed page is a 400", async () => {
-    expect((await get({ page: "x" })).status).toBe(400);
+    const r = await get({ page: "x" });
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
   });
 
   test("urgency comes from the lowest of the 12 area scores in the latest stored report (under 45 very high, 60 high, 70 mid, else low)", async () => {
@@ -1019,9 +1104,7 @@ describe("GET /api/console/students special students", () => {
       const r = await get({}, null);
 
       expect(r.status).toBe(400);
-      expect((r.body as { error: { code: string } }).error.code).toBe(
-        "TIME_ZONE_REQUIRED",
-      );
+      expect(r.body).toMatchObject({ code: "TIME_ZONE_REQUIRED" });
     });
 
     test("the tenant's inactive days replace the default 7", async () => {

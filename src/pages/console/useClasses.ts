@@ -1,17 +1,14 @@
 // 학급 목록(필터와 W13b 선택지). year 가 없으면 서버가 기관의 현재 학년도를 쓴다.
 
 import { useQuery } from "@tanstack/react-query";
-import { consoleRequest } from "./api";
+import { api } from "@/lib/http/client";
+import {
+  type ClassOption,
+  classesResponseSchema,
+} from "../../../shared/console/classes.js";
 import { MIXED_GRADE } from "./classLabel";
 
-export interface ClassOption {
-  id: string;
-  grade: string | null;
-  groupId: string | null;
-  groupName: string | null;
-  name: string;
-  hasHomeroom: boolean;
-}
+export type { ClassOption };
 
 // 서버의 학년 CHECK 와 같은 순서다.
 const GRADE_ORDER = ["중1", "중2", "중3", "고1", "고2", "고3"];
@@ -19,12 +16,14 @@ const GRADE_ORDER = ["중1", "중2", "중3", "고1", "고2", "고3"];
 export function useClasses(year?: number) {
   return useQuery({
     queryKey: ["console", "classes", year ?? "current"],
-    queryFn: async () => {
-      const res = await consoleRequest(
-        `/api/console/classes${year ? `?year=${year}` : ""}`,
-      );
-      if (res.status !== 200) throw new Error(`classes ${res.status}`);
-      return (res.body as { classes: ClassOption[] }).classes;
+    queryFn: async ({ signal }) => {
+      const { classes } = await api
+        .get("console/classes", {
+          signal,
+          ...(year && { searchParams: { year } }),
+        })
+        .json(classesResponseSchema);
+      return classes;
     },
     retry: false,
   });

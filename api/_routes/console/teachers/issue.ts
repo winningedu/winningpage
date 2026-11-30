@@ -5,51 +5,48 @@
 // W16b. 임시 비밀번호는 응답에 한 번만 싣고 저장하거나 로그에 남기지 않는다.
 // 권한: 학교 관리자 또는 본사 대행.
 
+import type { z } from "zod";
+import { TEACHER_ERROR } from "../../../../shared/console/contract.js";
+import {
+  issueRequestSchema,
+  type issueResponseSchema,
+} from "../../../../shared/console/teachers/issue.js";
+import { outOfScope } from "../../../_lib/console/scope.js";
 import {
   issueAccountForExistingTeacher,
   parseRegisterBody,
   registerResponseBody,
   registerTeacherWithAccount,
-  sendTeacherDbError,
+  teacherDbProblem,
 } from "../../../_lib/console/teacherAccounts.js";
-import { defineHandler } from "../../../_lib/handler.js";
-import { sendError } from "../../../_lib/httpResponse.js";
+import { badRequest } from "../../../_lib/console/teacherManage.js";
+import { consoleAuth } from "../../../_lib/hono/console.js";
+import { consoleFactory } from "../../../_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
+import { validate } from "../../../_lib/hono/validate.js";
 
-export const config = { runtime: "nodejs" };
-
-export default defineHandler({
-  methods: ["POST"],
-  auth: "console",
+const guard = consoleAuth({
   consoleRole: "schoolAdmin",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
   unhandledMessage: "계정을 발급하지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/teachers/issue]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
+});
+
+export const teachersIssue = consoleFactory
+  .createApp()
+  .post("/", guard, validate("json", issueRequestSchema), async (c) => {
+    const actor = c.var.consoleActor;
     const auditCtx = {
-      supabaseAdmin: ctx.supabaseAdmin,
-      userId: ctx.userId,
-      user: ctx.user,
+      supabaseAdmin: c.var.supabaseAdmin,
+      userId: c.var.userId,
+      user: c.var.user,
       console: actor,
     };
-    const raw = (req.body ?? {}) as Record<string, unknown>;
+    const raw = c.req.valid("json");
 
     if (raw.role === "school_admin") {
       const body = parseRegisterBody(raw);
-      if (!body) {
-        sendError(
-          res,
-          "coded",
-          400,
-          "이름과 전화번호를 확인해 주세요.",
-          "BAD_REQUEST",
-        );
-        return;
-      }
+      if (!body) throw badRequest("이름과 전화번호를 확인해 주세요.");
       try {
         const result = await registerTeacherWithAccount(auditCtx, {
           tenantId: actor.tenantId,
@@ -58,39 +55,30 @@ export default defineHandler({
           phone: body.phone,
           classes: [],
         });
-        res.status(200).json(registerResponseBody(result));
+        const { ok: _ok, ...created } = registerResponseBody(result);
+        return c.json(created satisfies z.output<typeof issueResponseSchema>);
       } catch (error) {
-        if (sendTeacherDbError(res, error)) return;
-        throw error;
+        throw teacherDbProblem(error) ?? error;
       }
-      return;
     }
 
-    if (
-      typeof raw.teacherId !== "string" ||
-      raw.teacherId === "" ||
-      raw.role !== undefined
-    ) {
-      sendError(res, "coded", 400, "발급 대상을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
+    if (raw.teacherId === "") throw badRequest("발급 대상을 확인해 주세요.");
     const result = await issueAccountForExistingTeacher(
       auditCtx,
       raw.teacherId,
     );
-    if (result.status === "not_found") {
-      sendError(res, "coded", 404, "대상을 찾을 수 없습니다.", "NOT_FOUND");
-      return;
-    }
+    if (result.status === "not_found") throw outOfScope();
     if (result.status === "account_exists") {
-      sendError(res, "coded", 409, "이미 계정이 있습니다.", "ACCOUNT_EXISTS");
-      return;
+      throw new ProblemError(
+        409,
+        "이미 계정이 있습니다.",
+        TEACHER_ERROR.ACCOUNT_EXISTS,
+      );
     }
-    res.status(200).json({
-      ok: true,
+    return c.json({
       teacherId: raw.teacherId,
       loginId: result.loginId,
       tempPassword: result.issued.tempPassword,
-    });
-  },
-});
+    } satisfies z.output<typeof issueResponseSchema>);
+  })
+  .all("/", methodNotAllowed("POST"));

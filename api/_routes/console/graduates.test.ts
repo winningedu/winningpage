@@ -1,11 +1,12 @@
 // GET /api/console/graduates 계약 검증(W13 졸업생 탭). 졸업 후 2년 안만 보이고(결정 9) 이름은 가린다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { graduatesResponseSchema } from "../../../shared/console/graduates.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
-  type KitState,
   matchRows,
   schoolAdminActor,
 } from "../../_lib/console/consoleTestKit.js";
@@ -18,10 +19,11 @@ vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./graduates.js";
+import { app } from "../app.js";
 
+const route = { app, path: "/api/console/graduates" };
 const get = (query: Record<string, string> = {}) =>
-  callHandler(handler, undefined, "GET", query);
+  callRoute(route, { method: "GET", query });
 
 const row = (over: Record<string, unknown>) => ({
   tenant_id: "tenant-1",
@@ -145,6 +147,8 @@ describe("GET /api/console/graduates", () => {
     const r = await get();
 
     expect(r.status).toBe(200);
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(graduatesResponseSchema.safeParse(r.body).success).toBe(true);
     expect(ids(r)).toEqual(["s1", "s6"]);
     expect(r.body).toMatchObject({
       year: 2025,
@@ -239,6 +243,16 @@ describe("GET /api/console/graduates", () => {
   });
 
   test("a malformed year is a 400", async () => {
-    expect((await get({ year: "abc" })).status).toBe(400);
+    expect(await get({ year: "abc" })).toMatchObject({
+      status: 400,
+      body: { code: "VALIDATION_FAILED" },
+    });
+  });
+
+  test("an empty year or q counts as absent, like the list URL builder that skips empty values", async () => {
+    const r = await get({ year: "", q: "" });
+
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ year: 2025 });
   });
 });

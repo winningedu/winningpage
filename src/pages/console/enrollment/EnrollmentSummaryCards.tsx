@@ -2,13 +2,13 @@
 
 import { percent, SERVICES, type Totals } from "./format";
 
-const RADIUS = 56;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-
 interface Props {
   totals: Totals;
   scopeLabel: string;
 }
+
+const RADIUS = 56;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export default function EnrollmentSummaryCards({ totals, scopeLabel }: Props) {
   const ratio = percent(totals.joined, totals.total);

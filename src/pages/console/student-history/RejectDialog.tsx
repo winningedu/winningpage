@@ -5,13 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import Notice from "../Notice";
 
-const MAX_LENGTH = 200;
-
 interface RejectDialogProps {
   /** 거절을 보낸다. null 이면 처리됨, "blank" 면 사유 없음, 그 밖의 문자열은 창에 보일 오류다. */
   onConfirm: (reason: string) => Promise<"blank" | string | null>;
   onClose: () => void;
 }
+
+const MAX_LENGTH = 200;
 
 export default function RejectDialog({
   onConfirm,

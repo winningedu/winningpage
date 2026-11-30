@@ -9,7 +9,7 @@ vi.mock("@/lib/supabase", () => ({
 }));
 
 import ConsoleGate from "./ConsoleGate";
-import { homeroomMe, renderRoutes, stubApi } from "./testUtils";
+import { homeroomMe, problem, renderRoutes, stubApi } from "./testUtils";
 
 const routes = [
   {
@@ -36,7 +36,14 @@ afterEach(() => {
 describe("ConsoleGate", () => {
   it("로그인하지 않았으면 /login 으로 보낸다", async () => {
     mocks.getSession.mockResolvedValue({ data: { session: null } });
-    stubApi({});
+    // 세션이 없으면 Authorization 없이 보내고 서버가 401 로 답한다.
+    stubApi({
+      "GET /api/console/me": problem(
+        401,
+        "UNAUTHENTICATED",
+        "로그인이 필요합니다.",
+      ),
+    });
 
     const { router } = renderRoutes(routes, "/teacher/my");
 
@@ -49,10 +56,7 @@ describe("ConsoleGate", () => {
 
   it("콘솔 권한이 없는 계정은 접근 불가 안내를 본다", async () => {
     stubApi({
-      "GET /api/console/me": {
-        status: 403,
-        body: { error: { code: "NOT_CONSOLE", message: "no" } },
-      },
+      "GET /api/console/me": problem(403, "NOT_CONSOLE", "no"),
     });
 
     renderRoutes(routes, "/teacher/my");
@@ -63,10 +67,7 @@ describe("ConsoleGate", () => {
 
   it("대행 학교 목록 조회가 실패해도 다시 시도하라는 안내를 보여 준다", async () => {
     stubApi({
-      "GET /api/console/me": {
-        status: 403,
-        body: { error: { code: "NOT_CONSOLE", message: "no" } },
-      },
+      "GET /api/console/me": problem(403, "NOT_CONSOLE", "no"),
       "GET /api/console/proxy/tenants": () => {
         throw new TypeError("network");
       },

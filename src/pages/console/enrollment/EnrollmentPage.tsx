@@ -1,11 +1,22 @@
 // W7 이용현황. 교사 콘솔 /teacher/enrollment. 담임은 셸(ConsoleLayout)이 대시보드로 돌려보낸다.
 // 학년, 반 조회는 서버가 준 전체 반 행을 화면에서 거른다(요약 합계도 보이는 행에서 낸다).
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { consoleRequest } from "../api";
+import { api } from "@/lib/http/client";
+import {
+  type capacityRequestSchema,
+  capacityResponseSchema,
+  MAX_CAPACITY,
+} from "../../../../shared/console/classes/capacity.js";
+import {
+  type exportRequestSchema,
+  exportResponseSchema,
+} from "../../../../shared/console/enrollment/export.js";
+import { summaryResponseSchema } from "../../../../shared/console/enrollment/summary.js";
 import { MIXED_GRADE } from "../classLabel";
 import { dotDate } from "../date";
 import EmptyMessage from "../EmptyMessage";
@@ -20,17 +31,10 @@ import ClassCards from "./ClassCards";
 import ClassTable from "./ClassTable";
 import EnrollmentSummaryCards from "./EnrollmentSummaryCards";
 import { buildEnrollmentGrid, downloadEnrollmentXlsx } from "./exportGrid";
-import { type EnrollmentSummary, totalsOf } from "./format";
+import { totalsOf } from "./format";
 
 const SUMMARY_KEY = ["console", "enrollment-summary"] as const;
 
-async function fetchSummary(): Promise<EnrollmentSummary> {
-  const res = await consoleRequest("/api/console/enrollment/summary");
-  if (res.status !== 200) throw new Error(`enrollment summary ${res.status}`);
-  return res.body as EnrollmentSummary;
-}
-
-const MAX_CAPACITY = 32767;
 const PAGE_SIZE = 50;
 const MOBILE_STEP = 20;
 
@@ -48,13 +52,15 @@ export default function EnrollmentPage() {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [edits, setEdits] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
   const mobile = useIsMobile();
   const [page, setPage] = useState(1);
   const [shown, setShown] = useState(MOBILE_STEP);
   const summary = useQuery({
     queryKey: SUMMARY_KEY,
-    queryFn: fetchSummary,
+    queryFn: ({ signal }) =>
+      api
+        .get("console/enrollment/summary", { signal })
+        .json(summaryResponseSchema),
     retry: false,
   });
   const [grade, setGrade] = useState("");
@@ -106,7 +112,24 @@ export default function EnrollmentPage() {
     setEditing(true);
   };
 
-  const save = async () => {
+  const saveCapacity = useMutation({
+    mutationFn: (json: z.input<typeof capacityRequestSchema>) =>
+      api
+        .patch("console/classes/capacity", { json })
+        .json(capacityResponseSchema),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: SUMMARY_KEY });
+      setEditing(false);
+      toast.show({ tone: "Success", message: "정원을 저장했어요" });
+    },
+    onError: () =>
+      toast.show({
+        tone: "Error",
+        message: "정원을 저장하지 못했어요. 다시 시도해 주세요",
+      }),
+  });
+
+  const save = () => {
     const items = parsed
       .filter((p) => p.cap.value !== p.row.capacity)
       .map((p) => ({ classId: p.row.classId, capacity: p.cap.value }));
@@ -114,35 +137,19 @@ export default function EnrollmentPage() {
       setEditing(false);
       return;
     }
-    setSaving(true);
-    try {
-      const res = await consoleRequest("/api/console/classes/capacity", {
-        method: "PATCH",
-        body: { items },
-      });
-      if (res.status !== 200) throw new Error(`capacity ${res.status}`);
-      await queryClient.invalidateQueries({ queryKey: SUMMARY_KEY });
-      setEditing(false);
-      toast.show({ tone: "Success", message: "정원을 저장했어요" });
-    } catch {
-      toast.show({
-        tone: "Error",
-        message: "정원을 저장하지 못했어요. 다시 시도해 주세요",
-      });
-    } finally {
-      setSaving(false);
-    }
+    saveCapacity.mutate({ items });
   };
 
   // 출력 기록을 먼저 남긴 뒤에만 파일을 내려받는다(기록 없는 출력이 없게, 교 #227).
-  const exportXlsx = async () => {
-    if (!data) return;
-    try {
-      const res = await consoleRequest("/api/console/enrollment/export", {
-        method: "POST",
-        body: { classCount: rows.length },
-      });
-      if (res.status !== 200) throw new Error(`export log ${res.status}`);
+  const exportXlsx = useMutation({
+    mutationFn: async () => {
+      if (!data) return;
+      const json: z.input<typeof exportRequestSchema> = {
+        classCount: rows.length,
+      };
+      await api
+        .post("console/enrollment/export", { json })
+        .json(exportResponseSchema);
       await downloadEnrollmentXlsx(
         buildEnrollmentGrid({
           rows,
@@ -156,13 +163,13 @@ export default function EnrollmentPage() {
         }),
         data.asOf,
       );
-    } catch {
+    },
+    onError: () =>
       toast.show({
         tone: "Error",
         message: "엑셀을 만들지 못했어요. 다시 시도해 주세요",
-      });
-    }
-  };
+      }),
+  });
 
   const actions = editing ? (
     <div className="flex gap-2">
@@ -176,8 +183,8 @@ export default function EnrollmentPage() {
       </Button>
       <Button
         type="button"
-        disabled={invalid || saving}
-        onClick={() => void save()}
+        disabled={invalid || saveCapacity.isPending}
+        onClick={save}
         className="h-10 rounded-lg px-4 text-app-label font-semibold"
       >
         저장
@@ -189,7 +196,8 @@ export default function EnrollmentPage() {
         <Button
           type="button"
           variant="outline"
-          onClick={() => void exportXlsx()}
+          disabled={exportXlsx.isPending}
+          onClick={() => exportXlsx.mutate()}
           className="h-10 rounded-lg px-4 text-app-label font-semibold"
         >
           엑셀 출력

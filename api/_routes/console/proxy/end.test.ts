@@ -1,7 +1,8 @@
 // POST /api/console/proxy/end 계약 검증. 관리자 클라이언트는 createSupabaseAdmin 모킹으로 바꿔 끼운다.
 
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { proxyEndResponseSchema } from "../../../../shared/console/proxy/end.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 
 const state = vi.hoisted(() => ({
   permissions: [] as { resource_key: string; level: string }[],
@@ -16,6 +17,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
     auth: {
@@ -45,33 +47,13 @@ vi.mock("../../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
-import handler from "./end.js";
+import { app } from "../../app.js";
 
-type Captured = { status: number; body: unknown };
-
-async function end(): Promise<Captured> {
-  const captured: Captured = { status: 0, body: undefined };
-  const res = {
-    setHeader: () => {},
-    status(code: number) {
-      captured.status = code;
-      return res;
-    },
-    json(payload: unknown) {
-      captured.body = payload;
-      return res;
-    },
-  } as unknown as VercelResponse;
-  await handler(
-    {
-      method: "POST",
-      headers: { authorization: "Bearer token" },
-      body: {},
-    } as unknown as VercelRequest,
-    res,
+const end = () =>
+  callRoute(
+    { app, path: "/api/console/proxy/end" },
+    { method: "POST", body: {} },
   );
-  return captured;
-}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -102,7 +84,7 @@ describe("POST /api/console/proxy/end", () => {
     const r = await end();
 
     expect(r.status).toBe(403);
-    expect(r.body).toMatchObject({ error: { code: "FORBIDDEN" } });
+    expect(r.body).toMatchObject({ code: "FORBIDDEN" });
     expect(state.rpc).not.toHaveBeenCalledWith(
       "fn_proxy_end",
       expect.anything(),
@@ -113,7 +95,8 @@ describe("POST /api/console/proxy/end", () => {
     const r = await end();
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ ok: true, ended: true, sessionId: "session-1" });
+    expect(r.body).toEqual({ ended: true, sessionId: "session-1" });
+    expect(proxyEndResponseSchema.safeParse(r.body).success).toBe(true);
     expect(state.rpc).toHaveBeenCalledWith("fn_proxy_end", {
       p_admin: "admin-1",
     });
@@ -137,7 +120,8 @@ describe("POST /api/console/proxy/end", () => {
     const r = await end();
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ ok: true, ended: false });
+    expect(r.body).toEqual({ ended: false });
+    expect(proxyEndResponseSchema.safeParse(r.body).success).toBe(true);
     expect(state.inserts).toHaveLength(0);
   });
 

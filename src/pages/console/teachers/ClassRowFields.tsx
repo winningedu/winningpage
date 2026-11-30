@@ -5,14 +5,17 @@ import { normalizeClassName } from "../../../../api/_lib/console/className";
 import { MIXED_GRADE } from "../classLabel";
 import FilterSelect from "../FilterSelect";
 import TextField from "../TextField";
+import type { ClassInput } from "./types";
+
+interface ClassRowFieldsProps {
+  value: ClassInput;
+  groups: { id: string; name: string }[];
+  /** 학원만 다학년을 고를 수 있다. */
+  academy: boolean;
+  onChange: (value: ClassInput) => void;
+}
 
 export const GRADES = ["중1", "중2", "중3", "고1", "고2", "고3"] as const;
-
-export interface ClassInput {
-  grade: string;
-  groupId: string;
-  name: string;
-}
 
 export const EMPTY_CLASS: ClassInput = { grade: "", groupId: "", name: "" };
 
@@ -32,14 +35,6 @@ export function toClassBody(
 }
 
 const MIXED_HELPER = "학년이 섞여 있으면 다학년을 선택하여 주세요";
-
-interface ClassRowFieldsProps {
-  value: ClassInput;
-  groups: { id: string; name: string }[];
-  /** 학원만 다학년을 고를 수 있다. */
-  academy: boolean;
-  onChange: (value: ClassInput) => void;
-}
 
 export default function ClassRowFields({
   value,

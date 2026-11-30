@@ -1,8 +1,13 @@
 // PATCH /api/console/students/enrollment 계약 검증.
 // 관리자 클라이언트는 createSupabaseAdmin 모킹으로 바꿔 끼우고, 조회는 eq/in 필터를 실제로 적용하는 메모리 표로 흉내 낸다.
 
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  enrollmentGradeSchema,
+  enrollmentResponseSchema,
+} from "../../../../shared/console/students/enrollment.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
+import { ENROLLMENT_GRADES } from "../../../_lib/console/enrollmentInput.js";
 
 type Row = Record<string, unknown>;
 
@@ -76,33 +81,10 @@ vi.mock("../../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   }),
 }));
 
-import handler from "./enrollment.js";
+import { app } from "../../app.js";
 
-type Captured = { status: number; body: unknown };
-
-async function patch(body: unknown): Promise<Captured> {
-  const captured: Captured = { status: 0, body: undefined };
-  const res = {
-    setHeader: () => {},
-    status(code: number) {
-      captured.status = code;
-      return res;
-    },
-    json(payload: unknown) {
-      captured.body = payload;
-      return res;
-    },
-  } as unknown as VercelResponse;
-  await handler(
-    {
-      method: "PATCH",
-      headers: { authorization: "Bearer token" },
-      body,
-    } as unknown as VercelRequest,
-    res,
-  );
-  return captured;
-}
+const route = { app, path: "/api/console/students/enrollment" };
+const patch = (body: unknown) => callRoute(route, { method: "PATCH", body });
 
 const HOMEROOM = {
   kind: "homeroom",
@@ -201,14 +183,19 @@ beforeEach(() => {
   state.inserts = [];
 });
 
+describe("the request schema", () => {
+  test("its grade list is the server's enrollment grade list", () => {
+    expect(enrollmentGradeSchema.options).toEqual([...ENROLLMENT_GRADES]);
+  });
+});
+
 describe("PATCH /api/console/students/enrollment", () => {
   test("homeroom edits an own-class student as homeroom_edit and the change is logged", async () => {
     const result = await patch(BODY);
 
-    expect(result).toEqual({
-      status: 200,
-      body: { ok: true, enrollmentId: "enr-1", version: 4 },
-    });
+    expect(result.status).toBe(200);
+    expect(result.body).toEqual({ enrollmentId: "enr-1", version: 4 });
+    expect(enrollmentResponseSchema.safeParse(result.body).success).toBe(true);
     expect(updateCall()?.args).toEqual({
       p_student: "student-1",
       p_expected_version: 3,
@@ -244,11 +231,10 @@ describe("PATCH /api/console/students/enrollment", () => {
     for (const studentId of ["student-2", "student-4", "student-5", "ghost"]) {
       state.rpcCalls = [];
       const result = await patch({ ...BODY, studentId });
-      expect(result).toEqual({
-        status: 404,
-        body: {
-          error: { code: "NOT_FOUND", message: "대상을 찾을 수 없습니다." },
-        },
+      expect(result.status).toBe(404);
+      expect(result.body).toMatchObject({
+        code: "NOT_FOUND",
+        detail: "대상을 찾을 수 없습니다.",
       });
       expect(updateCall()).toBeUndefined();
     }
@@ -258,11 +244,10 @@ describe("PATCH /api/console/students/enrollment", () => {
   test("homeroom cannot move a student into a class outside own classes (404, no RPC, no log)", async () => {
     const result = await patch({ ...BODY, classId: "class-Z" });
 
-    expect(result).toEqual({
-      status: 404,
-      body: {
-        error: { code: "NOT_FOUND", message: "대상을 찾을 수 없습니다." },
-      },
+    expect(result.status).toBe(404);
+    expect(result.body).toMatchObject({
+      code: "NOT_FOUND",
+      detail: "대상을 찾을 수 없습니다.",
     });
     expect(updateCall()).toBeUndefined();
     expect(state.inserts).toEqual([]);
@@ -359,13 +344,15 @@ describe("PATCH /api/console/students/enrollment", () => {
   test("applyYear other than the current or next school year is a 400 before the RPC", async () => {
     state.actor = SCHOOL_ADMIN;
     for (const applyYear of [2025, 2028]) {
-      expect(
-        await patch({ ...BODY, studentId: "student-2", applyYear }),
-      ).toEqual({
-        status: 400,
-        body: {
-          error: { code: "BAD_REQUEST", message: "입력 값을 확인해 주세요." },
-        },
+      const result = await patch({
+        ...BODY,
+        studentId: "student-2",
+        applyYear,
+      });
+      expect(result.status).toBe(400);
+      expect(result.body).toMatchObject({
+        code: "BAD_REQUEST",
+        detail: "입력 값을 확인해 주세요.",
       });
     }
     expect(updateCall()).toBeUndefined();
@@ -392,13 +379,13 @@ describe("PATCH /api/console/students/enrollment", () => {
     state.updateResult = { data: null, error: { code: "WC078" } };
     expect(await patch(BODY)).toMatchObject({
       status: 409,
-      body: { error: { code: "VERSION_CONFLICT" } },
+      body: { code: "VERSION_CONFLICT" },
     });
 
     state.updateResult = { data: null, error: { code: "WC077" } };
     expect(await patch(BODY)).toMatchObject({
       status: 409,
-      body: { error: { code: "NUMBER_TAKEN" } },
+      body: { code: "NUMBER_TAKEN" },
     });
     expect(state.inserts).toEqual([]);
   });
@@ -413,7 +400,7 @@ describe("PATCH /api/console/students/enrollment", () => {
     expect(await patch(BODY)).toMatchObject({
       status: 409,
       body: {
-        error: { code: "NUMBER_TAKEN" },
+        code: "NUMBER_TAKEN",
         occupant: { ...holder, displayName: "윤하린" },
       },
     });
@@ -444,7 +431,7 @@ describe("PATCH /api/console/students/enrollment", () => {
     const result = await patch(body);
     expect(result).toMatchObject({
       status: 400,
-      body: { error: { code: "BAD_REQUEST" } },
+      body: { code: "VALIDATION_FAILED" },
     });
     expect(updateCall()).toBeUndefined();
   });

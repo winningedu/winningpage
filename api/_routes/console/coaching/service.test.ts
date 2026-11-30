@@ -1,11 +1,12 @@
 // GET /api/console/coaching/service 계약 검증(W9a 서비스 상세 창). 서비스마다 같은 모양, 범위는 코칭 조회와 같다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { coachingServiceResponseSchema } from "../../../../shared/console/coaching/service.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
-  type KitState,
   matchRows,
   schoolAdminActor,
 } from "../../../_lib/console/consoleTestKit.js";
@@ -13,17 +14,23 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { withTimeZone } from "../../../_lib/console/zoneTestKit.js";
-import handler from "./service.js";
+import { app } from "../../app.js";
 
+const route = { app, path: "/api/console/coaching/service" };
 const get = (
   query: Record<string, string>,
   zone: string | null = "Asia/Seoul",
-) => callHandler(withTimeZone(handler, zone), undefined, "GET", query);
+) =>
+  callRoute(route, {
+    method: "GET",
+    query,
+    ...(zone === null ? {} : { headers: { "x-time-zone": zone } }),
+  });
 
 const enrollment = (over: Record<string, unknown>) => ({
   tenant_id: "tenant-1",
@@ -231,37 +238,33 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-type Detail = {
-  title: string;
-  metrics: { label: string; value: string; sub?: string }[];
-  table: { columns: string[]; rows: string[][] } | null;
-  points: string[];
-  summary?: string | null;
-  bars?: { group: string; name: string; target?: number }[];
-  secondTable?: { heading: string; rows: string[][] };
-  notice?: string;
+const detailOf = async (service: string) => {
+  const r = await get({ studentId: "s1", service });
+  expect(r.status).toBe(200);
+  return coachingServiceResponseSchema.parse(r.body).detail;
 };
-const detailOf = async (service: string) =>
-  ((await get({ studentId: "s1", service })).body as { detail: Detail }).detail;
 
 describe("GET /api/console/coaching/service", () => {
   test("without X-Time-Zone the answer is 400 TIME_ZONE_REQUIRED", async () => {
     const r = await get({ studentId: "s1", service: "goal" }, null);
 
     expect(r.status).toBe(400);
-    expect((r.body as { error: { code: string } }).error.code).toBe(
-      "TIME_ZONE_REQUIRED",
-    );
+    expect(r.body).toMatchObject({ code: "TIME_ZONE_REQUIRED" });
   });
 
   test("a bad service name or a missing student is 400", async () => {
-    expect((await get({ studentId: "s1", service: "x" })).status).toBe(400);
-    expect((await get({ service: "goal" })).status).toBe(400);
+    const badService = await get({ studentId: "s1", service: "x" });
+    expect(badService.status).toBe(400);
+    expect(badService.body).toMatchObject({ code: "VALIDATION_FAILED" });
+    const noStudent = await get({ service: "goal" });
+    expect(noStudent.status).toBe(400);
+    expect(noStudent.body).toMatchObject({ code: "VALIDATION_FAILED" });
   });
 
   test("opening a service detail leaves a view audit record, a failing audit write fails the request, and a rejected request leaves none", async () => {
     const r = await get({ studentId: "s1", service: "goal" });
     expect(r.status).toBe(200);
+    expect(r.headers["cache-control"]).toBe("no-store");
     expect(
       kit.state.inserts.filter((i) => i.table === "admin_access_logs"),
     ).toEqual([
@@ -277,12 +280,15 @@ describe("GET /api/console/coaching/service", () => {
     ]);
 
     kit.state.inserts.length = 0;
-    expect((await get({ studentId: "s9", service: "goal" })).status).toBe(404);
+    const outside = await get({ studentId: "s9", service: "goal" });
+    expect(outside.status).toBe(404);
+    expect(outside.body).toMatchObject({ code: "NOT_FOUND" });
     expect((await get({ studentId: "s1", service: "growth" })).status).toBe(
       404,
     );
     expect(kit.state.inserts).toEqual([]);
 
+    vi.spyOn(console, "error").mockImplementation(() => {});
     kit.state.insertErrors.admin_access_logs = { message: "down" };
     expect((await get({ studentId: "s1", service: "goal" })).status).toBe(500);
   });
@@ -296,7 +302,10 @@ describe("GET /api/console/coaching/service", () => {
     expect((await get({ studentId: "s2", service: "goal" })).status).toBe(404);
     const r = await get({ studentId: "s1", service: "growth" });
     expect(r.status).toBe(404);
-    expect(r.body).toMatchObject({ error: { code: "SERVICE_NOT_USED" } });
+    expect(r.body).toMatchObject({
+      code: "SERVICE_NOT_USED",
+      detail: "이용 중인 서비스가 아닙니다.",
+    });
   });
 
   test("goal: metrics, the 14 day table and the counsel point", async () => {
@@ -420,7 +429,10 @@ describe("GET /api/console/coaching/service", () => {
       );
     const r = await get({ studentId: "s1", service: "diagnosis" });
     expect(r.status).toBe(404);
-    expect(r.body).toMatchObject({ error: { code: "SERVICE_NOT_USED" } });
+    expect(r.body).toMatchObject({
+      code: "SERVICE_NOT_USED",
+      detail: "이용 중인 서비스가 아닙니다.",
+    });
   });
 
   test("performance: counts, average and the list with the feedback state", async () => {
@@ -487,5 +499,10 @@ describe("GET /api/console/coaching/service", () => {
     expect((await detailOf("selfeval")).metrics).toEqual([
       { label: "검증 결과", value: "90점" },
     ]);
+  });
+
+  test("POST is 405", async () => {
+    const r = await callRoute(route, { method: "POST", body: {} });
+    expect(r.status).toBe(405);
   });
 });

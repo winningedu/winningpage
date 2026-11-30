@@ -6,6 +6,10 @@ import { useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-mobile";
+import {
+  type StudentListResponse,
+  studentListResponseSchema,
+} from "../../../../shared/console/students.js";
 import { MIXED_GRADE, primaryClass } from "../classLabel";
 import EmptyMessage from "../EmptyMessage";
 import LoadMore from "../LoadMore";
@@ -24,7 +28,12 @@ import StudentEditDialog from "./StudentEditDialog";
 import StudentFilterBar, { type StudentFilterValues } from "./StudentFilterBar";
 import StudentTable from "./StudentTable";
 import { SERVICES } from "./services";
-import type { SpecialThresholds, StudentListExtra, StudentRow } from "./types";
+import type { SpecialThresholds, StudentRow } from "./types";
+
+type ListExtra = Omit<
+  StudentListResponse,
+  "items" | "total" | "page" | "pageCount"
+>;
 
 const PAGE_SIZE = 50;
 const TABS = [
@@ -34,7 +43,7 @@ const TABS = [
 ];
 const SKELETON_ROWS = 8;
 
-const specialThresholds = (d: StudentListExtra): SpecialThresholds => ({
+const specialThresholds = (d: ListExtra): SpecialThresholds => ({
   execRatePct: d.specialExecRatePct,
   inactiveDays: d.specialInactiveDays,
   feedbackWaitDays: d.specialFeedbackWaitDays,
@@ -93,7 +102,7 @@ export default function StudentListPage() {
     q: searchParams.get("q") ?? "",
   };
   const special = searchParams.get("special") === "1";
-  const list = usePagedList<StudentRow, StudentListExtra>(
+  const list = usePagedList<StudentRow, ListExtra>(
     "/api/console/students",
     {
       tab: tab === "all" ? undefined : tab,
@@ -105,6 +114,7 @@ export default function StudentListPage() {
     },
     page,
     mobile,
+    studentListResponseSchema,
   );
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);

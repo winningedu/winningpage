@@ -1,7 +1,21 @@
 // W7 이용현황이 쓰는 서비스 이름, 비율 계산, 표기 규칙.
 
-import { type GradeLabeler, MIXED_GRADE } from "../classLabel";
+import type { ClassRow } from "../../../../shared/console/enrollment/summary.js";
+import { MIXED_GRADE } from "../classLabel";
 import { CONSOLE_BASE } from "../menu";
+import type { GradeLabeler } from "../types";
+
+type ServiceKey = (typeof SERVICES)[number]["key"];
+
+export interface Totals {
+  total: number;
+  /** 미가입 학생 수 합(반별 unenrolledOf 의 합). */
+  pending: number;
+  joined: number;
+  services: Record<ServiceKey, number>;
+  /** 정원을 넣은 반의 총원과 정원 합. 넣은 반이 없으면 null. */
+  capacityRate: { rate: number; excludedClassCount: number } | null;
+}
 
 export const SERVICES = [
   { key: "diagnosis", label: "학습진단", bar: "bg-service-diagnosis-fg" },
@@ -16,28 +30,7 @@ export const SERVICES = [
   { key: "inquiry", label: "심화탐구", bar: "bg-service-research-fg" },
 ] as const;
 
-type ServiceKey = (typeof SERVICES)[number]["key"];
-
-export interface ClassRow {
-  classId: string;
-  grade: string | null;
-  groupName: string | null;
-  className: string;
-  homeroomName: string | null;
-  total: number;
-  /** 명단만 올라온 가입 전(미가입) 학생 수. 총원에 들지 않는다. */
-  pendingCount: number;
-  capacity: number | null;
-  joined: number;
-  services: Record<ServiceKey, number>;
-  goalRateAvg: number | null;
-}
-
-export interface EnrollmentSummary {
-  asOf: string;
-  orgType: string | null;
-  classes: ClassRow[];
-}
+export type { ClassRow };
 
 export const percent = (count: number, total: number) =>
   total > 0 ? Math.round((count / total) * 100) : 0;
@@ -72,16 +65,6 @@ export const unenrolledOf = (
   r.capacity === null
     ? r.pendingCount
     : Math.max(r.capacity - r.total, r.pendingCount);
-
-export interface Totals {
-  total: number;
-  /** 미가입 학생 수 합(반별 unenrolledOf 의 합). */
-  pending: number;
-  joined: number;
-  services: Record<ServiceKey, number>;
-  /** 정원을 넣은 반의 총원과 정원 합. 넣은 반이 없으면 null. */
-  capacityRate: { rate: number; excludedClassCount: number } | null;
-}
 
 /** 보이는 반들의 합계. 가입률은 정원을 넣은 반만 계산한다(사 #150). */
 export function totalsOf(rows: ClassRow[]): Totals {

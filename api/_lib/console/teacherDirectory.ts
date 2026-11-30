@@ -2,6 +2,7 @@
 // 학급별 재학생 수를 한 번에 모은다. 필터와 정렬은 라우트가 한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Tables } from "../../../src/types/database.types.js";
 import {
   compareClassName,
   gradeRank,
@@ -36,7 +37,7 @@ export interface DirectoryTeacher {
   classes: DirectoryClass[];
 }
 
-export interface DirectoryClassRow {
+export interface DirectoryClassSummary {
   id: string;
   grade: string | null;
   groupId: string | null;
@@ -48,23 +49,30 @@ export interface DirectoryClassRow {
 export interface TeacherDirectory {
   teachers: DirectoryTeacher[];
   /** 올해의 모든 학급(담임이 없는 학급 포함), 학년, 그룹, 반 순. */
-  classes: DirectoryClassRow[];
+  classes: DirectoryClassSummary[];
   /** 학급 id 의 담임. */
   holderByClassId: Map<string, DirectoryTeacher>;
 }
 
-interface TeacherRow {
-  id: string;
-  name: string;
-  phone: string;
+type StoredTeacher = Pick<
+  Tables<"teachers">,
+  | "id"
+  | "name"
+  | "phone"
+  | "login_id"
+  | "profile_id"
+  | "password_set_at"
+  | "created_at"
+  | "deleted_at"
+> & {
   role: "homeroom" | "school_admin";
   status: "active" | "inactive";
-  login_id: string | null;
-  profile_id: string | null;
-  password_set_at: string | null;
-  created_at: string;
-  deleted_at: string | null;
-}
+};
+
+type DirectoryClassRecord = Pick<
+  Tables<"classes">,
+  "id" | "grade" | "group_id" | "name"
+>;
 
 export function compareClasses(
   a: { grade: string | null; groupName: string | null; name: string },
@@ -84,19 +92,17 @@ export async function loadTeacherDirectory(
   const { schoolYear } = await loadTenant(admin, tenantId);
   const [teacherRows, classRows, assignments, enrollments, groupNames] =
     await Promise.all([
-      readAll<TeacherRow>(
+      readAll<StoredTeacher>(
         admin,
         "teachers",
         "id, name, phone, role, status, login_id, profile_id, password_set_at, created_at, deleted_at",
         (q) => q.eq("tenant_id", tenantId),
       ),
-      readAll<{
-        id: string;
-        grade: string | null;
-        group_id: string | null;
-        name: string;
-      }>(admin, "classes", "id, grade, group_id, name", (q) =>
-        q.eq("tenant_id", tenantId).eq("school_year", schoolYear),
+      readAll<DirectoryClassRecord>(
+        admin,
+        "classes",
+        "id, grade, group_id, name",
+        (q) => q.eq("tenant_id", tenantId).eq("school_year", schoolYear),
       ),
       readAll<{ teacher_id: string; class_id: string; is_primary: boolean }>(
         admin,
@@ -123,7 +129,7 @@ export async function loadTeacherDirectory(
     if (e.class_id)
       students.set(e.class_id, (students.get(e.class_id) ?? 0) + 1);
   }
-  const classes: DirectoryClassRow[] = classRows
+  const classes: DirectoryClassSummary[] = classRows
     .map((c) => ({
       id: c.id,
       grade: c.grade,
@@ -153,7 +159,7 @@ export async function loadTeacherDirectory(
       createdAt: t.created_at,
       classes: assignments
         .filter((a) => a.teacher_id === t.id && classById.has(a.class_id))
-        .map((a) => classById.get(a.class_id) as DirectoryClassRow)
+        .map((a) => classById.get(a.class_id) as DirectoryClassSummary)
         .sort(compareClasses)
         .map((c) => ({
           ...c,

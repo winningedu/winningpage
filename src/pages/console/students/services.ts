@@ -47,5 +47,3 @@ export const SERVICES = [
     color: "text-service-research-fg",
   },
 ] as const;
-
-export type ServiceKey = (typeof SERVICES)[number]["key"];

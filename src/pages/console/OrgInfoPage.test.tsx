@@ -15,6 +15,7 @@ import OrgInfoPage from "./OrgInfoPage";
 import {
   type ApiHandler,
   adminMe,
+  problem,
   proxyMe,
   renderRoutes,
   stubApi,
@@ -69,10 +70,10 @@ function stubOrg(
     "GET /api/console/me": { body: over.me ?? adminMe },
     "GET /api/console/org-info": { body: { ...ORG, ...over.org } },
     "PATCH /api/console/org-info": over.patch ?? {
-      body: { ok: true, updatedAt: SAVED_AT },
+      body: { updatedAt: SAVED_AT },
     },
     "POST /api/console/org-info/confirm": over.confirm ?? {
-      body: { ok: true, infoConfirmedAt: "2026-11-05T00:00:00Z" },
+      body: { infoConfirmedAt: "2026-11-05T00:00:00Z" },
     },
     "GET /api/console/enrollment-requests/count": { body: { count: 0 } },
   });
@@ -311,10 +312,7 @@ describe("OrgInfoPage 최종확인", () => {
 
   it("저장 요청이 400 이면 입력 단계로 돌아가 다시 검사한다", async () => {
     stubOrg({
-      patch: {
-        status: 400,
-        body: { error: { code: "BAD_REQUEST", message: "x" } },
-      },
+      patch: problem(400, "VALIDATION_FAILED", "x"),
     });
     renderRoutes(routes, "/teacher/org-info");
     await field("기관명(필수)");
@@ -331,10 +329,7 @@ describe("OrgInfoPage 최종확인", () => {
   it("저장 요청이 400 으로 입력 단계에 돌아와도 빈 홈페이지에는 http:// 가 다시 채워진다", async () => {
     stubOrg({
       org: { homepage: null } as never,
-      patch: {
-        status: 400,
-        body: { error: { code: "BAD_REQUEST", message: "x" } },
-      },
+      patch: problem(400, "VALIDATION_FAILED", "x"),
     });
     renderRoutes(routes, "/teacher/org-info");
     await field("홈페이지 주소");
@@ -360,10 +355,7 @@ describe("OrgInfoPage 최종확인", () => {
       }),
       "PATCH /api/console/org-info": () => {
         confirmed = true;
-        return {
-          status: 409,
-          body: { error: { code: "ALREADY_CONFIRMED", message: "x" } },
-        };
+        return problem(409, "ALREADY_CONFIRMED", "x");
       },
       "GET /api/console/enrollment-requests/count": { body: { count: 0 } },
     });
@@ -382,16 +374,11 @@ describe("OrgInfoPage 최종확인", () => {
 
   it("기관이 바뀐 세션이라는 응답(SESSION_CHANGED)이면 안내를 보이고 me 를 다시 읽는다", async () => {
     const calls = stubOrg({
-      patch: {
-        status: 409,
-        body: {
-          error: {
-            code: "SESSION_CHANGED",
-            message:
-              "기관이 바뀌었어요. 화면을 새로 고친 뒤 다시 시도해 주세요.",
-          },
-        },
-      },
+      patch: problem(
+        409,
+        "SESSION_CHANGED",
+        "기관이 바뀌었어요. 화면을 새로 고친 뒤 다시 시도해 주세요.",
+      ),
     });
     renderRoutes(routes, "/teacher/org-info");
     await field("기관명(필수)");
@@ -425,18 +412,13 @@ describe("OrgInfoPage 최종확인", () => {
         };
       },
       "PATCH /api/console/org-info": {
-        body: { ok: true, updatedAt: SAVED_AT },
+        body: { updatedAt: SAVED_AT },
       },
-      "POST /api/console/org-info/confirm": {
-        status: 409,
-        body: {
-          error: {
-            code: "INFO_CHANGED",
-            message:
-              "그사이 기관 정보가 바뀌었어요. 내용을 다시 확인해 주세요.",
-          },
-        },
-      },
+      "POST /api/console/org-info/confirm": problem(
+        409,
+        "INFO_CHANGED",
+        "그사이 기관 정보가 바뀌었어요. 내용을 다시 확인해 주세요.",
+      ),
       "GET /api/console/enrollment-requests/count": { body: { count: 0 } },
     });
     renderRoutes(routes, "/teacher/org-info");
@@ -533,16 +515,11 @@ describe("OrgInfoPage 본사 대행 저장", () => {
   it("다른 탭에서 학교를 바꿔 SESSION_CHANGED 가 오면 안내를 보이고 me 를 다시 읽는다", async () => {
     const calls = stubOrg({
       me: proxyMe,
-      patch: {
-        status: 409,
-        body: {
-          error: {
-            code: "SESSION_CHANGED",
-            message:
-              "기관이 바뀌었어요. 화면을 새로 고친 뒤 다시 시도해 주세요.",
-          },
-        },
-      },
+      patch: problem(
+        409,
+        "SESSION_CHANGED",
+        "기관이 바뀌었어요. 화면을 새로 고친 뒤 다시 시도해 주세요.",
+      ),
     });
     renderRoutes(routes, "/teacher/org-info");
     fireEvent.change(await field("주소"), { target: { value: "새 주소" } });
@@ -583,10 +560,7 @@ describe("OrgInfoPage 본사 대행 저장", () => {
       }),
       "PATCH /api/console/org-info": () => {
         confirmed = true;
-        return {
-          status: 409,
-          body: { error: { code: "ALREADY_CONFIRMED", message: "x" } },
-        };
+        return problem(409, "ALREADY_CONFIRMED", "x");
       },
       "GET /api/console/enrollment-requests/count": { body: { count: 0 } },
     });

@@ -4,16 +4,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { percent } from "./format";
 import type { DashboardStats } from "./useDashboard";
 
+interface AchievementCardProps {
+  /** null 이면 불러오는 중(뼈대). */
+  goal: DashboardStats["goal"] | null;
+}
+
 const TILES = [
   { key: "low", label: "40% 미만", dot: "bg-level-low" },
   { key: "mid", label: "40~69%", dot: "bg-level-mid" },
   { key: "high", label: "70% 이상", dot: "bg-level-high" },
 ] as const;
-
-interface AchievementCardProps {
-  /** null 이면 불러오는 중(뼈대). */
-  goal: DashboardStats["goal"] | null;
-}
 
 export default function AchievementCard({ goal }: AchievementCardProps) {
   return (

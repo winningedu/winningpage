@@ -5,87 +5,50 @@
 // 학급별 update 는 따로 커밋되므로 중간에 실패하면 일부만 반영될 수 있다. 그때는 저장된 학급의 접근 로그를 남긴 뒤 오류를 돌려주고(결정 67),
 // 절대값이라 같은 요청을 다시 보내 마무리한다. 접근 로그는 변경 뒤에 쓴다(결정 18).
 
+import type { z } from "zod";
+import {
+  capacityRequestSchema,
+  type capacityResponseSchema,
+} from "../../../../shared/console/classes/capacity.js";
+import type { Tables } from "../../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { loadTenant, readAll } from "../../../_lib/console/directory.js";
-import { defineHandler } from "../../../_lib/handler.js";
-import { sendError } from "../../../_lib/httpResponse.js";
+import { outOfScope } from "../../../_lib/console/scope.js";
+import { consoleAuth } from "../../../_lib/hono/console.js";
+import { consoleFactory } from "../../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../../_lib/hono/problem.js";
+import { validate } from "../../../_lib/hono/validate.js";
 
-export const config = { runtime: "nodejs" };
-
-const MAX_ITEMS = 500;
-const MAX_CAPACITY = 32767;
-
-interface Item {
-  classId: string;
-  capacity: number | null;
-}
-
-function parseItems(body: unknown): Item[] | null {
-  const raw = (body as { items?: unknown } | null)?.items;
-  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_ITEMS) {
-    return null;
-  }
-  const items: Item[] = [];
-  for (const entry of raw) {
-    const { classId, capacity } = (entry ?? {}) as Record<string, unknown>;
-    if (typeof classId !== "string" || classId === "") return null;
-    if (capacity !== null) {
-      if (
-        typeof capacity !== "number" ||
-        !Number.isInteger(capacity) ||
-        capacity < 1 ||
-        capacity > MAX_CAPACITY
-      ) {
-        return null;
-      }
-    }
-    items.push({ classId, capacity });
-  }
-  return new Set(items.map((i) => i.classId)).size === items.length
-    ? items
-    : null;
-}
-
-export default defineHandler({
-  methods: ["PATCH"],
-  auth: "console",
+const guard = consoleAuth({
   consoleRole: "schoolAdmin",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
   unhandledMessage: "정원을 저장하지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/classes/capacity]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const admin = ctx.supabaseAdmin;
+});
 
-    const items = parseItems(req.body);
-    if (!items) {
-      sendError(res, "coded", 400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
+export const classesCapacity = consoleFactory
+  .createApp()
+  .patch("/", guard, validate("json", capacityRequestSchema), async (c) => {
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
+    const { items } = c.req.valid("json");
 
     const { schoolYear } = await loadTenant(admin, actor.tenantId);
     const current = new Map(
       (
-        await readAll<{ id: string; capacity: number | null }>(
+        await readAll<Pick<Tables<"classes">, "id" | "capacity">>(
           admin,
           "classes",
           "id, capacity",
           (q) =>
             q.eq("tenant_id", actor.tenantId).eq("school_year", schoolYear),
         )
-      ).map((c) => [c.id, c.capacity]),
+      ).map((cls) => [cls.id, cls.capacity]),
     );
-    if (items.some((i) => !current.has(i.classId))) {
-      sendError(res, "coded", 404, "대상을 찾을 수 없습니다.", "NOT_FOUND");
-      return;
-    }
+    if (items.some((i) => !current.has(i.classId))) throw outOfScope();
 
     const changed = items.filter((i) => current.get(i.classId) !== i.capacity);
-    const saved: Item[] = [];
+    const saved: typeof items = [];
     let failure: Error | null = null;
     for (const item of changed) {
       const { error } = await admin
@@ -102,7 +65,7 @@ export default defineHandler({
     // 일부만 저장돼도 저장된 학급은 기록을 남긴 뒤 오류를 돌려준다(결정 67). 다시 보내면 나머지가 들어간다.
     if (saved.length > 0) {
       await writeConsoleAuditLog(
-        { ...ctx, console: actor },
+        { ...c.var, console: actor },
         {
           action: "update",
           resourceKey: "classCapacity",
@@ -112,6 +75,8 @@ export default defineHandler({
       );
     }
     if (failure) throw failure;
-    res.status(200).json({ ok: true, updated: saved.length });
-  },
-});
+    return c.json({ updated: saved.length } satisfies z.output<
+      typeof capacityResponseSchema
+    >);
+  })
+  .all("/", methodNotAllowed("PATCH"));

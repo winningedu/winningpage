@@ -2,8 +2,6 @@
 
 import { describe, expect, test } from "vitest";
 import {
-  type AreaScores,
-  type CoachingMetrics,
   type CoachingTypeCode,
   computeAxes,
   computeCompetencies,
@@ -20,9 +18,10 @@ import {
 } from "./coachingText.js";
 import { diagnosisDetail } from "./diagnosisDetail.js";
 import { findForbiddenClaims, strings } from "./forbiddenClaims.js";
-import { type GoalDay, summarizeGoalWeek } from "./goalRate.js";
+import { summarizeGoalWeek } from "./goalRate.js";
 import { serviceDetail } from "./serviceDetail.js";
 import { INQUIRY_STEPS, SELFEVAL_STEPS } from "./sessionStatus.js";
+import type { AreaScores, CoachingMetrics, GoalDay } from "./types.js";
 
 describe("findForbiddenClaims 문구 판정", () => {
   test.each([

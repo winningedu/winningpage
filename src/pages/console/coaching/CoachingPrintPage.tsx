@@ -2,9 +2,14 @@
 // A4 두 쪽: 1쪽 학생과 한줄 진단과 5대 역량, 2쪽 6축. 교사 메모는 넣지 않는다(결정 3).
 // @page 는 클래스로 스코프가 안 되므로 이 화면이 열려 있는 동안에만 <style> 로 둔다(학습진단 리포트와 같은 방식).
 
+import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { consoleRequest } from "../api";
+import { api } from "@/lib/http/client";
+import {
+  type PrintLogRequest,
+  printLogResponseSchema,
+} from "../../../../shared/console/coaching/print-log.js";
 import { dateTimeOf } from "../date";
 import EmptyMessage from "../EmptyMessage";
 import { useConsoleMe, useGradeLabel } from "../useConsoleMe";
@@ -40,22 +45,24 @@ export default function CoachingPrintPage() {
   const { me } = useConsoleMe();
   const [printedAt] = useState(() => dateTimeOf(new Date()));
 
-  const [logFailed, setLogFailed] = useState(false);
+  const printLog = useMutation({
+    mutationFn: (json: PrintLogRequest) =>
+      api
+        .post("console/coaching/print-log", { json })
+        .json(printLogResponseSchema),
+    onSuccess: () => window.print(),
+  });
+  const { mutate: logPrint } = printLog;
 
   // 자료를 읽으면 인쇄 기록을 먼저 남기고, 남긴 뒤에만 인쇄 창을 한 번 연다(교 #234).
   useEffect(() => {
     if (!data || printed.current) return;
     printed.current = true;
-    consoleRequest("/api/console/coaching/print-log", {
-      method: "POST",
-      body: { studentId: data.student.id },
-    }).then((res) => {
-      if (res.status === 200) window.print();
-      else setLogFailed(true);
-    });
-  }, [data]);
+    logPrint({ studentId: data.student.id });
+  }, [data, logPrint]);
 
-  if (logFailed) return <EmptyMessage body="인쇄 기록을 남기지 못했어요" />;
+  if (printLog.isError)
+    return <EmptyMessage body="인쇄 기록을 남기지 못했어요" />;
   if (isError)
     return (
       <EmptyMessage body="개인종합코칭을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요" />

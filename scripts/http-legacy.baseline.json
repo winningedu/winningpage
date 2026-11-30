@@ -2,18 +2,6 @@
   "api/_lib/console/enrollmentErrors.ts": {
     "legacyError": 1
   },
-  "api/_lib/console/scope.ts": {
-    "legacyError": 1
-  },
-  "api/_lib/console/studentScope.ts": {
-    "legacyError": 1
-  },
-  "api/_lib/console/teacherAccounts.ts": {
-    "legacyError": 1
-  },
-  "api/_lib/console/teacherManage.ts": {
-    "legacyError": 1
-  },
   "api/_lib/handler.ts": {
     "legacyError": 12
   },
@@ -32,242 +20,6 @@
   "api/_routes/confirm-payment.ts": {
     "legacyError": 16,
     "outsideHandler": 1
-  },
-  "api/_routes/console/admission-coaching.ts": {
-    "legacyError": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/assign-pool.ts": {
-    "legacyHandler": 1
-  },
-  "api/_routes/console/change-password.ts": {
-    "legacyError": 7,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/classes.ts": {
-    "legacyError": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/classes/capacity.ts": {
-    "legacyError": 3,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/classes/delete.ts": {
-    "legacyError": 4,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/coaching.ts": {
-    "legacyError": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/coaching/print-log.ts": {
-    "legacyError": 2,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/coaching/report.ts": {
-    "legacyError": 3,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/coaching/service.ts": {
-    "legacyError": 3,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/coaching/students.ts": {
-    "legacyError": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/counsel-status.ts": {
-    "legacyError": 3,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/dashboard.ts": {
-    "legacyError": 3,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/enrollment-requests.ts": {
-    "legacyError": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/enrollment-requests/count.ts": {
-    "legacyError": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/enrollment-requests/decide.ts": {
-    "legacyError": 3,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/enrollment/export.ts": {
-    "legacyError": 2,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/enrollment/summary.ts": {
-    "legacyError": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/first-password.ts": {
-    "legacyError": 7,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/graduates.ts": {
-    "legacyError": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/groups.ts": {
-    "legacyError": 3,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/groups/delete.ts": {
-    "legacyError": 3,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/me.ts": {
-    "legacyError": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/memos.ts": {
-    "legacyError": 4,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/memos/hide.ts": {
-    "legacyError": 5,
-    "okSuccess": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/org-info.ts": {
-    "legacyError": 4,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/org-info/confirm.ts": {
-    "legacyError": 6,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/proxy/end.ts": {
-    "legacyError": 2,
-    "okSuccess": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/proxy/start.ts": {
-    "legacyError": 4,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/proxy/tenants.ts": {
-    "legacyError": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/school-year.ts": {
-    "legacyError": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/school-year/rollover.ts": {
-    "legacyError": 2,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/school-year/rollover/preview.ts": {
-    "legacyError": 3,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/service-status.ts": {
-    "legacyError": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/students.ts": {
-    "legacyError": 3,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/students/detail.ts": {
-    "legacyError": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/students/enrollment-history.ts": {
-    "legacyError": 3,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/students/enrollment.ts": {
-    "legacyError": 4,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/students/flag.ts": {
-    "legacyError": 2,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/students/history.ts": {
-    "legacyError": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/teachers/accounts.ts": {
-    "legacyError": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/teachers/assignments.ts": {
-    "legacyError": 4,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/teachers/connect-preview.ts": {
-    "legacyError": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/teachers/delete.ts": {
-    "legacyError": 3,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/teachers/import-preview.ts": {
-    "legacyError": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/teachers/import.ts": {
-    "legacyError": 5,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/teachers/issue.ts": {
-    "legacyError": 5,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/teachers/list.ts": {
-    "legacyError": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/teachers/name.ts": {
-    "legacyError": 3,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/teachers/register.ts": {
-    "legacyError": 4,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/teachers/reissue.ts": {
-    "legacyError": 3,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/teachers/status.ts": {
-    "legacyError": 3,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/console/teachers/unissued.ts": {
-    "legacyError": 1,
-    "legacyHandler": 1
   },
   "api/_routes/create-consult-request.ts": {
     "legacyError": 10,
@@ -478,8 +230,7 @@
     "browserDb": 3
   },
   "src/components/b2b/useB2BAccount.ts": {
-    "browserDb": 1,
-    "legacyFetch": 1
+    "browserDb": 1
   },
   "src/components/enrollment/api.ts": {
     "legacyFetch": 2
@@ -683,9 +434,6 @@
   },
   "src/pages/column/columnData.ts": {
     "browserDb": 3
-  },
-  "src/pages/console/api.ts": {
-    "legacyFetch": 1
   },
   "src/pages/mypage/ChildDiagnosisReport.tsx": {
     "browserDb": 1

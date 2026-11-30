@@ -20,6 +20,7 @@ import {
   type ApiHandler,
   adminMe,
   homeroomMe,
+  problem,
   renderRoutes,
   stubApi,
 } from "../testUtils";
@@ -327,7 +328,6 @@ describe("W10 입시 상담코칭", () => {
     const calls = stubPage({
       "PUT /api/console/counsel-status": {
         body: {
-          ok: true,
           status: "scheduled",
           changedAt: "2026-11-04T15:30:00Z",
         },
@@ -362,7 +362,11 @@ describe("W10 입시 상담코칭", () => {
 
   it("저장하지 못하면 이전 상태로 되돌리고 토스트로 알린다", async () => {
     stubPage({
-      "PUT /api/console/counsel-status": { status: 500, body: {} },
+      "PUT /api/console/counsel-status": problem(
+        500,
+        "INTERNAL_ERROR",
+        "상담 상태를 저장하지 못했습니다.",
+      ),
     });
     renderRoutes(routes, "/teacher/admission-coaching");
     const row = await screen.findByRole("row", { name: /정민서/ });

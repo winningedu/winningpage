@@ -6,12 +6,12 @@ import { useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import Chip, { type ChipTone } from "../Chip";
-import type { GradeLabeler } from "../classLabel";
+import Chip from "../Chip";
 import { dateOf } from "../date";
 import EmptyMessage from "../EmptyMessage";
 import FilterSelect from "../FilterSelect";
 import PageHeader from "../PageHeader";
+import type { ChipTone, GradeLabeler } from "../types";
 import { useConsoleMe, useGradeLabel } from "../useConsoleMe";
 import CoachingRadar, { axisStatusText } from "./CoachingRadar";
 import { GoalOpinionCard, Narrative, ServiceCards } from "./CoachingSections";
@@ -25,6 +25,18 @@ import type {
   Target,
 } from "./types";
 import { useCoaching, useCoachingStudents } from "./useCoaching";
+
+interface StudentPickerProps {
+  students: PickerStudent[];
+  /** 이름 검색 결과(서버가 실명으로 거른다). */
+  found: PickerStudent[];
+  selected: PickerStudent | undefined;
+  admin: boolean;
+  /** 보낸 검색어. */
+  q: string;
+  onSearch: (q: string) => void;
+  onPick: (id: string) => void;
+}
 
 const SERVICE_NAMES: [ServiceKey, string][] = [
   ["diagnosis", "학습진단"],
@@ -64,17 +76,7 @@ function StudentPicker({
   q,
   onSearch,
   onPick,
-}: {
-  students: PickerStudent[];
-  /** 이름 검색 결과(서버가 실명으로 거른다). */
-  found: PickerStudent[];
-  selected: PickerStudent | undefined;
-  admin: boolean;
-  /** 보낸 검색어. */
-  q: string;
-  onSearch: (q: string) => void;
-  onPick: (id: string) => void;
-}) {
+}: StudentPickerProps) {
   const gradeLabel = useGradeLabel();
   const [draft, setDraft] = useState(q);
   const grades = GRADE_ORDER.filter((g) => students.some((s) => s.grade === g));

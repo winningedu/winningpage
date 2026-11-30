@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
+import { listResponseSchema } from "../../../../shared/console/teachers/list.js";
 import Chip from "../Chip";
 import EmptyMessage from "../EmptyMessage";
 import FilterSelect from "../FilterSelect";
@@ -43,6 +44,21 @@ import {
   type RosterRow,
   type TeacherSummary,
 } from "./roster";
+
+type DialogState =
+  | { kind: "choice" }
+  | { kind: "register" }
+  | { kind: "bulk" }
+  | { kind: "edit" | "delete"; teacherId: string }
+  | { kind: "deleteClass"; row: RosterRow }
+  | { kind: "issue"; teacherId?: string };
+
+interface RowActionsProps {
+  row: RosterRow;
+  ownId: string | undefined;
+  className: string;
+  onOpen: (dialog: DialogState) => void;
+}
 
 const PAGE_SIZE = 50;
 const ALL = { value: "", label: "전체" };
@@ -83,30 +99,12 @@ function LoginCell({
   );
 }
 
-type DialogState =
-  | { kind: "choice" }
-  | { kind: "register" }
-  | { kind: "bulk" }
-  | { kind: "edit" | "delete"; teacherId: string }
-  | { kind: "deleteClass"; row: RosterRow }
-  | { kind: "issue"; teacherId?: string };
-
 /** 선생님이 없고 재학생도 없는 반. 이 행만 반 삭제(W14f)를 둔다. */
 const emptyClass = (row: RosterRow) =>
   !row.teacher && row.classId !== null && row.activeStudents === 0;
 
 /** 행의 수정, 삭제 버튼. PC 표와 휴대폰 카드가 같은 규칙을 쓴다. 본인 행은 삭제가 없다. */
-function RowActions({
-  row,
-  ownId,
-  className,
-  onOpen,
-}: {
-  row: RosterRow;
-  ownId: string | undefined;
-  className: string;
-  onOpen: (dialog: DialogState) => void;
-}) {
+function RowActions({ row, ownId, className, onOpen }: RowActionsProps) {
   if (!row.teacher) {
     return emptyClass(row) ? (
       <Button
@@ -169,6 +167,7 @@ export default function TeacherRosterPage() {
     filters,
     page,
     mobile,
+    listResponseSchema,
   );
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);

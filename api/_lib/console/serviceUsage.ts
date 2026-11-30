@@ -3,6 +3,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readAll } from "./directory.js";
+import type { ServiceKey } from "./types.js";
 
 export const SERVICE_KEYS = [
   "diagnosis",
@@ -12,8 +13,6 @@ export const SERVICE_KEYS = [
   "selfeval",
   "inquiry",
 ] as const;
-
-export type ServiceKey = (typeof SERVICE_KEYS)[number];
 
 // id 열이 없는 테이블은 profile_id 로 정렬한다.
 const SOURCES: { key: ServiceKey; table: string; orderBy: string }[] = [

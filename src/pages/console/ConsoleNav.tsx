@@ -2,7 +2,7 @@
 
 import { Link } from "react-router";
 import { cn } from "@/lib/utils";
-import type { ConsoleMe } from "./api";
+import type { ConsoleMe } from "../../../shared/console/me.js";
 import Chip from "./Chip";
 import {
   classLabel,

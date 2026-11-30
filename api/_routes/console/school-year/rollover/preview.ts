@@ -7,6 +7,11 @@
 // (롤오버 RPC 가 한 해씩만 올린다), 학기 중 방식이면 기관의 학년도이고 몇 번이든 부를 수 있다.
 
 import {
+  MAX_ROWS,
+  previewRequestSchema,
+} from "../../../../../shared/console/school-year/rollover/preview.js";
+import type { Tables } from "../../../../../src/types/database.types.js";
+import {
   loadClassIndex,
   loadHomeroomClassIds,
   loadProfileNames,
@@ -15,62 +20,55 @@ import {
 } from "../../../../_lib/console/directory.js";
 import {
   evaluateRolloverPreview,
-  MAX_ROWS,
   type PreviewStudent,
   parseRolloverText,
 } from "../../../../_lib/console/rolloverPreview.js";
 import { rosterModeOf } from "../../../../_lib/console/schoolYear.js";
-import { defineHandler } from "../../../../_lib/handler.js";
-import { sendError } from "../../../../_lib/httpResponse.js";
+import { consoleAuth } from "../../../../_lib/hono/console.js";
+import { consoleFactory } from "../../../../_lib/hono/factory.js";
+import {
+  methodNotAllowed,
+  ProblemError,
+} from "../../../../_lib/hono/problem.js";
+import { validate } from "../../../../_lib/hono/validate.js";
 
-export const config = { runtime: "nodejs" };
-
-export default defineHandler({
-  methods: ["POST"],
-  auth: "console",
+const guard = consoleAuth({
   // 데이터를 바꾸지 않는 POST 라 읽기 전용 대행에서도 연다(결정 116).
   allowReadOnlyProxy: true,
   consoleRole: "schoolAdmin",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
   unhandledMessage: "미리보기를 만들지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/school-year/rollover/preview]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const admin = ctx.supabaseAdmin;
+});
 
-    const { toYear, text } = (req.body ?? {}) as Record<string, unknown>;
-    const lines = typeof text === "string" ? parseRolloverText(text) : [];
-    if (
-      !Number.isInteger(toYear) ||
-      lines.length === 0 ||
-      lines.length > MAX_ROWS
-    ) {
-      sendError(res, "coded", 400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
+// 화면이 읽는 문구와 code 는 예전 그대로다(학년도가 그 사이 넘어갔을 때 이 토스트가 뜬다).
+const badRequest = () =>
+  new ProblemError(400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
+
+export const schoolYearRolloverPreview = consoleFactory
+  .createApp()
+  .post("/", guard, validate("json", previewRequestSchema), async (c) => {
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
+
+    const { toYear, text } = c.req.valid("json");
+    const lines = parseRolloverText(text);
+    if (lines.length === 0 || lines.length > MAX_ROWS) throw badRequest();
 
     const { schoolYear, timeZone, orgType } = await loadTenant(
       admin,
       actor.tenantId,
     );
     const { mode, toYear: expectedYear } = rosterModeOf(schoolYear, timeZone);
-    if (toYear !== expectedYear) {
-      sendError(res, "coded", 400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
+    if (toYear !== expectedYear) throw badRequest();
 
     const [enrollments, classes, groups, homerooms] = await Promise.all([
-      readAll<{
-        student_id: string;
-        grade: string | null;
-        class_id: string | null;
-        number: number | null;
-        version: number;
-      }>(
+      readAll<
+        Pick<
+          Tables<"student_enrollments">,
+          "student_id" | "grade" | "class_id" | "number" | "version"
+        >
+      >(
         admin,
         "student_enrollments",
         "student_id, grade, class_id, number, version",
@@ -81,7 +79,7 @@ export default defineHandler({
             .eq("status", "active"),
       ),
       loadClassIndex(admin, actor.tenantId),
-      readAll<{ id: string; name: string; deleted_at: string | null }>(
+      readAll<Pick<Tables<"class_groups">, "id" | "name" | "deleted_at">>(
         admin,
         "class_groups",
         "id, name, deleted_at",
@@ -109,15 +107,15 @@ export default defineHandler({
     });
     const homeroomClasses = new Set(
       [...classes.values()]
-        .filter((c) => c.schoolYear === toYear && homerooms.has(c.id))
-        .map((c) => `${c.grade ?? ""}|${c.groupId ?? ""}|${c.name}`),
+        .filter((cls) => cls.schoolYear === toYear && homerooms.has(cls.id))
+        .map((cls) => `${cls.grade ?? ""}|${cls.groupId ?? ""}|${cls.name}`),
     );
-    const keyOf = (c: { groupId: string | null; name: string }) =>
-      `${c.groupId ?? ""}|${c.name.toLowerCase()}`;
+    const keyOf = (cls: { groupId: string | null; name: string }) =>
+      `${cls.groupId ?? ""}|${cls.name.toLowerCase()}`;
     // 새 학년도에 이미 있는 학년 학급. 같은 그룹과 이름의 다학년 학급은 만들 수 없어(DB 가 막는다) 다학년 줄은 확인 대상이다.
     const gradedClasses = new Set(
       [...classes.values()]
-        .filter((c) => c.schoolYear === toYear && c.grade !== null)
+        .filter((cls) => cls.schoolYear === toYear && cls.grade !== null)
         .map(keyOf),
     );
     // 이미 다학년인 학급(학년 없음): 새 학년도 것과, 올해 것은 같은 이름의 학년 학급이 새 학년도에 없을 때만 넣는다.
@@ -125,15 +123,16 @@ export default defineHandler({
     const mixedClasses = new Set(
       [...classes.values()]
         .filter(
-          (c) =>
-            c.grade === null &&
-            (c.schoolYear === toYear ||
-              (c.schoolYear === schoolYear && !gradedClasses.has(keyOf(c)))),
+          (cls) =>
+            cls.grade === null &&
+            (cls.schoolYear === toYear ||
+              (cls.schoolYear === schoolYear &&
+                !gradedClasses.has(keyOf(cls)))),
         )
         .map(keyOf),
     );
 
-    res.status(200).json(
+    return c.json(
       evaluateRolloverPreview({
         mode,
         lines,
@@ -150,5 +149,5 @@ export default defineHandler({
         gradedClasses,
       }),
     );
-  },
-});
+  })
+  .all("/", methodNotAllowed("POST"));

@@ -11,12 +11,12 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 
-const TOAST_MS = 3000;
-
 interface ToastMessage {
   tone: "Success" | "Error";
   message: string;
 }
+
+const TOAST_MS = 3000;
 
 const ToastContext = createContext<{ show: (t: ToastMessage) => void } | null>(
   null,

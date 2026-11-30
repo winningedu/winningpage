@@ -8,32 +8,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import Chip, { type ChipTone } from "../Chip";
-import type { GradeLabeler } from "../classLabel";
+import type {
+  FormatReason,
+  PreviewResult,
+  PreviewRow,
+  PreviewSlot,
+} from "../../../../shared/console/school-year/rollover/preview.js";
+import Chip from "../Chip";
 import { REASON_LABEL, VERDICT_LABEL } from "../teachers/excelImport";
+import type { ChipTone, GradeLabeler } from "../types";
 import { useGradeLabel, useIsAcademy } from "../useConsoleMe";
-
-interface PreviewSlot {
-  grade: string | null;
-  groupName: string | null;
-  className: string | null;
-  number: number | null;
-  /** 다학년 학급이면 true. */
-  mixed?: boolean;
-}
-
-export type PreviewResult =
-  | "applied"
-  | "student_not_found"
-  | "graduating"
-  | "check_target"
-  | "duplicate_target"
-  | "same_name"
-  | "no_homeroom"
-  | "class_changed"
-  | "format_error";
-
-export type FormatReason = "grade" | "class" | "group";
 
 /** 형식 오류 이유 문장. 선생님 엑셀과 같은 말을 쓴다. */
 export const FORMAT_REASON_LABEL: Record<FormatReason, string> = {
@@ -41,20 +25,6 @@ export const FORMAT_REASON_LABEL: Record<FormatReason, string> = {
   class: REASON_LABEL.class,
   group: VERDICT_LABEL.group_not_registered,
 };
-
-export interface PreviewRow {
-  line: number;
-  displayName: string;
-  from: PreviewSlot | null;
-  to: PreviewSlot | null;
-  result: PreviewResult;
-  /** 반이 바뀌는 줄에서 새 반에 담임이 없을 때. 반 변경 칩 옆에 담임 없음 칩도 보인다. */
-  noHomeroom?: boolean;
-  /** 형식 오류 줄에서 틀린 칸. */
-  reasons?: FormatReason[];
-  /** 형식 오류 줄에서 틀린 칸마다 사람이 적은 글 그대로. */
-  values?: Partial<Record<FormatReason, string>>;
-}
 
 const RESULTS: Record<PreviewResult, { label: string; tone: ChipTone }> = {
   applied: { label: "반영", tone: "Success" },

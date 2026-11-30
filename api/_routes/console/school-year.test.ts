@@ -1,11 +1,12 @@
 // GET /api/console/school-year 계약 검증(W11, 결정 32). 학년도 넘기기를 이미 했는지 화면이 알 수 있어야 한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { schoolYearResponseSchema } from "../../../shared/console/school-year.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
-  type KitState,
   matchRows,
   schoolAdminActor,
 } from "../../_lib/console/consoleTestKit.js";
@@ -20,13 +21,15 @@ const kit = vi.hoisted(() => ({
 }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./school-year.js";
+import { app } from "../app.js";
 
-const get = () => callHandler(handler, undefined, "GET");
+const route = { app, path: "/api/console/school-year" };
+const get = () => callRoute(route, { method: "GET" });
 
 const active = (grade: string | null, schoolYear = 2025) => ({
   tenant_id: "tenant-1",
@@ -106,6 +109,7 @@ describe("GET /api/console/school-year", () => {
       ],
       graduatingGrades: ["고3"],
     });
+    expect(schoolYearResponseSchema.safeParse(r.body).success).toBe(true);
   });
 
   test("after the rollover: rolledOver is true and the last run is reported with its time and counts", async () => {
@@ -127,6 +131,7 @@ describe("GET /api/console/school-year", () => {
         promoted: 2,
       },
     });
+    expect(schoolYearResponseSchema.safeParse(r.body).success).toBe(true);
   });
 
   test("reports which way a roster upload works: rollover while behind the calendar, midyear once at it", async () => {
@@ -196,6 +201,9 @@ describe("GET /api/console/school-year", () => {
       kind: "homeroom",
       class_ids: ["c-1"],
     });
-    expect((await get()).status).toBe(403);
+    const r = await get();
+
+    expect(r.status).toBe(403);
+    expect(r.body).toMatchObject({ code: "NOT_SCHOOL_ADMIN" });
   });
 });

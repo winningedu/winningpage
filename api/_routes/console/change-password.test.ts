@@ -2,10 +2,14 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
-  callHandler,
+  changePasswordResponseSchema,
+  lockedProblemSchema,
+} from "../../../shared/console/change-password.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../_lib/console/consoleTestKit.js";
+import {
   createFakeAdmin,
   createKitState,
-  type KitState,
 } from "../../_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({
@@ -15,7 +19,7 @@ const kit = vi.hoisted(() => ({
 }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
-  getEnv: () => "env-value",
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
@@ -30,9 +34,13 @@ vi.mock("@supabase/supabase-js", () => ({
 }));
 
 import { hashParam, pairHashParam } from "../../_lib/auth/login.js";
-import handler from "./change-password.js";
+import { app } from "../app.js";
 
-const post = (body: unknown) => callHandler(handler, body);
+const post = (body: unknown) =>
+  callRoute(
+    { app, path: "/api/console/change-password" },
+    { method: "POST", body },
+  );
 
 const SESSION = {
   access_token: "access",
@@ -91,10 +99,8 @@ describe("POST /api/console/change-password", () => {
 
     expect(r.status).toBe(400);
     expect(r.body).toMatchObject({
-      error: {
-        code: "PASSWORD_SAME_AS_CURRENT",
-        message: "현재 비밀번호와 다른 비밀번호를 입력해 주세요.",
-      },
+      code: "PASSWORD_SAME_AS_CURRENT",
+      detail: "현재 비밀번호와 다른 비밀번호를 입력해 주세요.",
     });
     expect(kit.signIn).not.toHaveBeenCalled();
     expect(kit.state.auth.updateUserById).not.toHaveBeenCalled();
@@ -133,7 +139,8 @@ describe("POST /api/console/change-password", () => {
     });
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ ok: true, session: SESSION });
+    expect(r.body).toEqual({ session: SESSION });
+    expect(changePasswordResponseSchema.safeParse(r.body).success).toBe(true);
     expect(kit.signIn).toHaveBeenNthCalledWith(1, {
       email: "abcd2345xy7z9k@teacher.schoolmentor.kr",
       password: "OldPass123",
@@ -212,7 +219,7 @@ describe("POST /api/console/change-password", () => {
 
     expect(r.status).toBe(401);
     expect(r.body).toMatchObject({
-      error: { code: "INVALID" },
+      code: "INVALID",
       failCount: 2,
     });
     expect(ended).toHaveLength(1);
@@ -268,8 +275,9 @@ describe("POST /api/console/change-password", () => {
     });
 
     expect(r.status).toBe(429);
-    expect(r.body).toMatchObject({ error: { code: "LOCKED" } });
-    expect(r.headers["Retry-After"]).toBe("540");
+    expect(r.body).toMatchObject({ code: "LOCKED", retryAfterSeconds: 540 });
+    expect(lockedProblemSchema.safeParse(r.body).success).toBe(true);
+    expect(r.headers["retry-after"]).toBe("540");
     expect(kit.signIn).not.toHaveBeenCalled();
     expect(kit.state.auth.updateUserById).not.toHaveBeenCalled();
   });
@@ -284,7 +292,7 @@ describe("POST /api/console/change-password", () => {
       const r = await post({ currentPassword: "OldPass123", newPassword });
 
       expect(r.status).toBe(400);
-      expect(r.body).toMatchObject({ error: { code } });
+      expect(r.body).toMatchObject({ code });
       expect(kit.state.events).not.toContain("rpc:fn_login_lock_begin");
     },
   );
@@ -303,7 +311,7 @@ describe("POST /api/console/change-password", () => {
     });
 
     expect(r.status).toBe(403);
-    expect(r.body).toMatchObject({ error: { code: "FORBIDDEN" } });
+    expect(r.body).toMatchObject({ code: "FORBIDDEN" });
   });
 
   test("임시 비밀번호 상태의 계정은 403 MUST_CHANGE_PASSWORD(첫 비밀번호 라우트를 써야 한다)", async () => {
@@ -315,7 +323,7 @@ describe("POST /api/console/change-password", () => {
     });
 
     expect(r.status).toBe(403);
-    expect(r.body).toMatchObject({ error: { code: "MUST_CHANGE_PASSWORD" } });
+    expect(r.body).toMatchObject({ code: "MUST_CHANGE_PASSWORD" });
   });
 
   test("유출된 새 비밀번호면 400 PASSWORD_PWNED 이고 이후 단계를 실행하지 않는다", async () => {
@@ -331,10 +339,8 @@ describe("POST /api/console/change-password", () => {
 
     expect(r.status).toBe(400);
     expect(r.body).toMatchObject({
-      error: {
-        code: "PASSWORD_PWNED",
-        message: "유출된 적 있는 비밀번호예요. 다른 비밀번호를 입력해 주세요.",
-      },
+      code: "PASSWORD_PWNED",
+      detail: "유출된 적 있는 비밀번호예요. 다른 비밀번호를 입력해 주세요.",
     });
     expect(kit.signIn).toHaveBeenCalledTimes(1);
     expect(kit.signOut).not.toHaveBeenCalled();

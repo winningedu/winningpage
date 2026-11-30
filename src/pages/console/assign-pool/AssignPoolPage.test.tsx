@@ -15,6 +15,7 @@ import {
   type ApiHandler,
   adminMe,
   homeroomMe,
+  problem,
   renderRoutes,
   stubApi,
 } from "../testUtils";
@@ -333,7 +334,7 @@ describe("W12 배치", () => {
     const calls = stubPage({
       [PATCH_URL]: () => {
         placed = true;
-        return { body: { ok: true, enrollmentId: "e1", version: 5 } };
+        return { body: { enrollmentId: "e1", version: 5 } };
       },
       [LIST_URL]: () => ({
         body: listBody(placed ? [poolStudent("p2")] : [p1, poolStudent("p2")]),
@@ -363,7 +364,7 @@ describe("W12 배치", () => {
 
   it("번호를 비워 배치하면 번호 없이 보낸다", async () => {
     const calls = stubPage({
-      [PATCH_URL]: { body: { ok: true, enrollmentId: "e1", version: 5 } },
+      [PATCH_URL]: { body: { enrollmentId: "e1", version: 5 } },
     });
     renderRoutes(routes, "/teacher/unassigned");
     const row = (await screen.findByText("김*늘")).closest("tr") as HTMLElement;
@@ -380,18 +381,14 @@ describe("W12 배치", () => {
 
   it("번호가 이미 쓰이면 가린 이름과 함께 그 행의 이름 아래에 보이고 다른 행은 그대로 쓸 수 있다", async () => {
     stubPage({
-      [PATCH_URL]: {
-        status: 409,
-        body: {
-          error: { code: "NUMBER_TAKEN", message: "이미 사용 중인 번호예요." },
-          occupant: {
-            grade: "고2",
-            className: "3",
-            number: 7,
-            displayName: "윤*린",
-          },
+      [PATCH_URL]: problem(409, "NUMBER_TAKEN", "이미 사용 중인 번호예요.", {
+        occupant: {
+          grade: "고2",
+          className: "3",
+          number: 7,
+          displayName: "윤*린",
         },
-      },
+      }),
     });
     renderRoutes(routes, "/teacher/unassigned");
     const row = (await screen.findByText("김*늘")).closest("tr") as HTMLElement;
@@ -415,15 +412,7 @@ describe("W12 배치", () => {
 
   it("다른 분이 먼저 바꿨거나 이미 배정됐으면 안내를 보이고 목록을 다시 읽는다", async () => {
     const calls = stubPage({
-      [PATCH_URL]: {
-        status: 409,
-        body: {
-          error: {
-            code: "ALREADY_ASSIGNED",
-            message: "이미 반이 정해져 있어요.",
-          },
-        },
-      },
+      [PATCH_URL]: problem(409, "ALREADY_ASSIGNED", "이미 반이 정해져 있어요."),
     });
     renderRoutes(routes, "/teacher/unassigned");
     const row = (await screen.findByText("김*늘")).closest("tr") as HTMLElement;

@@ -1,22 +1,23 @@
 // W14 학생 가입 연결 미리보기(교 #119, 결정 6). 학생 한 명의 이름, 학년그룹, 그룹, 반, 번호로 가입 결과를 시험한다.
 // 결과는 이미 가입, 번호 사용 중, 정상 연결 세 가지이고 없는 학급은 따로 알린다. 아무것도 저장하지 않는다.
 
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { consoleRequest } from "../api";
+import { api } from "@/lib/http/client";
+import {
+  type ConnectPreviewResult,
+  connectPreviewResponseSchema,
+} from "../../../../shared/console/teachers/connect-preview.js";
 import FilterSelect from "../FilterSelect";
 import TextField from "../TextField";
 import { useGroups } from "../useGroups";
 import { GRADES } from "./ClassRowFields";
 
-type Result =
-  | { result: "ok" | "already_signed_up" | "no_class"; homeroomName?: string }
-  | { result: "number_taken"; homeroomName?: string; holderName: string };
-
 const FAILED_MESSAGE =
   "연결 결과를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요";
 
-function messageOf(r: Result): string {
+function messageOf(r: ConnectPreviewResult): string {
   switch (r.result) {
     case "ok":
       return `정상 연결돼요. ${r.homeroomName ?? "담임"} 선생님 반으로 이어져요`;
@@ -38,9 +39,6 @@ export default function ConnectPreviewPanel() {
     className: "",
     number: "",
   });
-  const [outcome, setOutcome] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
   const change = (patch: Partial<typeof values>) =>
     setValues((prev) => ({ ...prev, ...patch }));
   const ready =
@@ -49,27 +47,21 @@ export default function ConnectPreviewPanel() {
     values.className.trim() !== "" &&
     values.number.trim() !== "";
 
-  const check = async () => {
-    setBusy(true);
-    setOutcome(null);
-    setFailed(false);
-    const query = new URLSearchParams({
+  const preview = useMutation({
+    mutationFn: (searchParams: Record<string, string>) =>
+      api
+        .get("console/teachers/connect-preview", { searchParams })
+        .json(connectPreviewResponseSchema),
+  });
+
+  const check = () =>
+    preview.mutate({
       name: values.name.trim(),
       grade: values.grade,
       ...(values.groupId ? { groupId: values.groupId } : {}),
       className: values.className.trim(),
       number: values.number.trim(),
     });
-    const res = await consoleRequest(
-      `/api/console/teachers/connect-preview?${query}`,
-    );
-    setBusy(false);
-    if (res.status !== 200) {
-      setFailed(true);
-      return;
-    }
-    setOutcome(messageOf(res.body as Result));
-  };
 
   return (
     <section
@@ -123,22 +115,22 @@ export default function ConnectPreviewPanel() {
         />
         <Button
           type="button"
-          disabled={!ready || busy}
-          onClick={() => void check()}
+          disabled={!ready || preview.isPending}
+          onClick={check}
           className="h-10 rounded-lg px-5 text-app-label font-semibold disabled:opacity-40"
         >
           확인
         </Button>
       </div>
-      {outcome && (
+      {preview.data && (
         <p
           role="status"
           className="text-app-label font-semibold text-ink-strong"
         >
-          {outcome}
+          {messageOf(preview.data)}
         </p>
       )}
-      {failed && (
+      {preview.isError && (
         <p role="alert" className="text-app-label text-ink-danger">
           {FAILED_MESSAGE}
         </p>

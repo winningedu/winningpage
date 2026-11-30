@@ -13,13 +13,17 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
-import type { GradeLabeler } from "../classLabel";
+import {
+  type StudentItem,
+  studentHistoryResponseSchema,
+} from "../../../../shared/console/students/history.js";
 import EmptyMessage from "../EmptyMessage";
 import LoadMore from "../LoadMore";
 import NameCell from "../NameCell";
 import Notice from "../Notice";
 import Pagination from "../Pagination";
 import { slotLabel } from "../slotLabel";
+import type { GradeLabeler } from "../types";
 import { useClasses } from "../useClasses";
 import { useConsoleMe, useGradeLabel } from "../useConsoleMe";
 import { CONSOLE_LIST_KEY, usePagedList } from "../usePagedList";
@@ -30,29 +34,6 @@ import StudentFilters from "./StudentFilters";
 
 const PAGE_SIZE = 50;
 const FOOTNOTE = "담임 선생님은 현재 반만, 전체 관리자는 전체가 보여요";
-
-export interface StudentItem {
-  studentId: string;
-  name: string;
-  grade: string | null;
-  groupName: string | null;
-  history: {
-    schoolYear: number;
-    grade: string | null;
-    groupName: string | null;
-    className: string | null;
-  }[];
-  servicesUsed: number;
-  servicesTotal: number;
-  enrollment: {
-    grade: string | null;
-    groupId: string | null;
-    classId: string | null;
-    className: string | null;
-    number: number | null;
-    version: number;
-  };
-}
 
 const historyLabel = (item: StudentItem, gradeLabel: GradeLabeler) =>
   item.history
@@ -93,6 +74,7 @@ export default function StudentListTab() {
     filters,
     page,
     mobile,
+    studentHistoryResponseSchema,
   );
   const admin = me.kind !== "homeroom";
   const direct = list.data?.items.find((i) => i.studentId === directId);

@@ -4,61 +4,46 @@
 // 계정이 있으면 프로필 이름도 맞춘다(화면 표시용 사본이라 같은 트랜잭션이 아니어도 된다).
 // 권한: 학교 관리자 또는 본사 대행.
 
+import type { z } from "zod";
+import {
+  nameRequestSchema,
+  type nameResponseSchema,
+} from "../../../../shared/console/teachers/name.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
+import { outOfScope } from "../../../_lib/console/scope.js";
 import {
   RpcError,
   TEACHERS_RESOURCE_KEY,
 } from "../../../_lib/console/teacherAccounts.js";
 import { loadTeachersInScope } from "../../../_lib/console/teacherManage.js";
-import { defineHandler } from "../../../_lib/handler.js";
-import { sendError } from "../../../_lib/httpResponse.js";
+import { consoleAuth } from "../../../_lib/hono/console.js";
+import { consoleFactory } from "../../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../../_lib/hono/problem.js";
+import { validate } from "../../../_lib/hono/validate.js";
 
-export const config = { runtime: "nodejs" };
-
-export default defineHandler({
-  methods: ["PATCH"],
-  auth: "console",
+const guard = consoleAuth({
   consoleRole: "schoolAdmin",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
   unhandledMessage: "이름을 바꾸지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/teachers/name]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const { teacherId, name } = (req.body ?? {}) as Record<string, unknown>;
-    if (
-      typeof teacherId !== "string" ||
-      teacherId === "" ||
-      typeof name !== "string" ||
-      name.trim() === ""
-    ) {
-      sendError(
-        res,
-        "coded",
-        400,
-        "대상과 이름을 확인해 주세요.",
-        "BAD_REQUEST",
-      );
-      return;
-    }
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const admin = ctx.supabaseAdmin;
+});
+
+export const teachersName = consoleFactory
+  .createApp()
+  .patch("/", guard, validate("json", nameRequestSchema), async (c) => {
+    const { teacherId, name } = c.req.valid("json");
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
 
     const scoped = await loadTeachersInScope(admin, actor.tenantId, [
       teacherId,
     ]);
     const teacher = scoped?.[0];
-    if (!teacher) {
-      sendError(res, "coded", 404, "대상을 찾을 수 없습니다.", "NOT_FOUND");
-      return;
-    }
+    if (!teacher) throw outOfScope();
 
-    const trimmed = name.trim();
     const { error } = await admin
       .from("teachers")
-      .update({ name: trimmed })
+      .update({ name })
       .eq("id", teacherId)
       .eq("tenant_id", actor.tenantId);
     if (error) throw new RpcError("teachers name update", error.code);
@@ -66,7 +51,7 @@ export default defineHandler({
     if (teacher.profileId) {
       const { error: profileError } = await admin
         .from("profiles")
-        .update({ name: trimmed })
+        .update({ name })
         .eq("id", teacher.profileId);
       if (profileError)
         throw new RpcError("profiles name update", profileError.code);
@@ -75,8 +60,8 @@ export default defineHandler({
     await writeConsoleAuditLog(
       {
         supabaseAdmin: admin,
-        userId: ctx.userId,
-        user: ctx.user,
+        userId: c.var.userId,
+        user: c.var.user,
         console: actor,
       },
       {
@@ -86,6 +71,6 @@ export default defineHandler({
         meta: { field: "name" },
       },
     );
-    res.status(200).json({ ok: true });
-  },
-});
+    return c.json({} satisfies z.output<typeof nameResponseSchema>);
+  })
+  .all("/", methodNotAllowed("PATCH"));

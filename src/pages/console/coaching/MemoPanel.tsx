@@ -6,30 +6,25 @@ import { ChevronDown } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import { consoleRequest } from "../api";
+import { memoHideResponseSchema } from "../../../../shared/console/memos/hide.js";
+import {
+  type MemoSaveRequest,
+  memoSaveResponseSchema,
+  memosResponseSchema,
+} from "../../../../shared/console/memos.js";
 import { dateOf } from "../date";
 import Notice from "../Notice";
 
-interface Memo {
-  id: string;
-  body: string;
-  createdAt: string;
-  authorName: string;
-  canDelete: boolean;
-}
-
-function DeleteDialog({
-  busy,
-  error,
-  onConfirm,
-  onClose,
-}: {
+interface DeleteDialogProps {
   busy: boolean;
   error: boolean;
   onConfirm: () => void;
   onClose: () => void;
-}) {
+}
+
+function DeleteDialog({ busy, error, onConfirm, onClose }: DeleteDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
@@ -86,24 +81,24 @@ export default function MemoPanel({
 
   const list = useQuery({
     queryKey: key,
-    queryFn: async () => {
-      const res = await consoleRequest(
-        `/api/console/memos?studentId=${encodeURIComponent(studentId)}`,
-      );
-      if (res.status !== 200) throw new Error(`memos ${res.status}`);
-      return (res.body as { memos: Memo[] }).memos;
-    },
+    queryFn: async ({ signal }) =>
+      (
+        await api
+          .get("console/memos", { signal, searchParams: { studentId } })
+          .json(memosResponseSchema)
+      ).memos,
     retry: false,
   });
 
   const save = useMutation({
     mutationFn: async () => {
       requestId.current ??= crypto.randomUUID();
-      const res = await consoleRequest("/api/console/memos", {
-        method: "POST",
-        body: { studentId, body: text, requestId: requestId.current },
-      });
-      if (res.status !== 200) throw new Error(`memo save ${res.status}`);
+      const json: MemoSaveRequest = {
+        studentId,
+        body: text,
+        requestId: requestId.current,
+      };
+      await api.post("console/memos", { json }).json(memoSaveResponseSchema);
     },
     onSuccess: async () => {
       requestId.current = null;
@@ -116,11 +111,9 @@ export default function MemoPanel({
 
   const hide = useMutation({
     mutationFn: async (memoId: string) => {
-      const res = await consoleRequest("/api/console/memos/hide", {
-        method: "POST",
-        body: { memoId },
-      });
-      if (res.status !== 200) throw new Error(`memo hide ${res.status}`);
+      await api
+        .post("console/memos/hide", { json: { memoId } })
+        .json(memoHideResponseSchema);
     },
     onSuccess: async () => {
       setDeleting(null);

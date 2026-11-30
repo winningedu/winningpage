@@ -1,11 +1,12 @@
 // GET /api/console/enrollment/summary 계약 검증(W7 이용현황). 학교 관리자 전용, 반별 총원과 서비스별 이용 인원.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { summaryResponseSchema } from "../../../../shared/console/enrollment/summary.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
-  type KitState,
   matchRows,
   schoolAdminActor,
 } from "../../../_lib/console/consoleTestKit.js";
@@ -13,17 +14,23 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { withTimeZone } from "../../../_lib/console/zoneTestKit.js";
-import handler from "./summary.js";
+import { app } from "../../app.js";
 
+const route = { app, path: "/api/console/enrollment/summary" };
 const get = (
   query: Record<string, string> = {},
   zone: string | null = "Asia/Seoul",
-) => callHandler(withTimeZone(handler, zone), undefined, "GET", query);
+) =>
+  callRoute(route, {
+    method: "GET",
+    query,
+    ...(zone && { headers: { "X-Time-Zone": zone } }),
+  });
 
 const enrollment = (
   student: string,
@@ -182,6 +189,8 @@ describe("GET /api/console/enrollment/summary", () => {
     const res = await get();
 
     expect(res.status).toBe(200);
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(summaryResponseSchema.safeParse(res.body).success).toBe(true);
     const body = res.body as { classes: Record<string, unknown>[] };
     expect(body.classes).toEqual([
       expect.objectContaining({
@@ -272,9 +281,7 @@ describe("GET /api/console/enrollment/summary", () => {
     const res = await get({}, null);
 
     expect(res.status).toBe(400);
-    expect((res.body as { error: { code: string } }).error.code).toBe(
-      "TIME_ZONE_REQUIRED",
-    );
+    expect(res.body).toMatchObject({ code: "TIME_ZONE_REQUIRED" });
   });
 
   test("orgType tells the screen whether the tenant is a school or an academy", async () => {

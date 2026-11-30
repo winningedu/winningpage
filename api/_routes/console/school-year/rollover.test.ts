@@ -1,7 +1,8 @@
 // POST /api/console/school-year/rollover 계약 검증. 학교 관리자(대행 포함)만, 기관은 행위자에서 정한다.
 
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { rolloverResponseSchema } from "../../../../shared/console/school-year/rollover.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 
 type Row = Record<string, unknown>;
 
@@ -29,6 +30,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
     auth: {
@@ -69,31 +71,13 @@ vi.mock("../../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
-import handler from "./rollover.js";
+import { app } from "../../app.js";
 
-async function post(body: unknown) {
-  const captured = { status: 0, body: undefined as unknown };
-  const res = {
-    setHeader: () => {},
-    status(code: number) {
-      captured.status = code;
-      return res;
-    },
-    json(payload: unknown) {
-      captured.body = payload;
-      return res;
-    },
-  } as unknown as VercelResponse;
-  await handler(
-    {
-      method: "POST",
-      headers: { authorization: "Bearer token" },
-      body,
-    } as unknown as VercelRequest,
-    res,
+const post = (body: unknown) =>
+  callRoute(
+    { app, path: "/api/console/school-year/rollover" },
+    { method: "POST", body },
   );
-  return captured;
-}
 
 const SCHOOL_ADMIN = {
   kind: "school_admin",
@@ -149,7 +133,10 @@ describe("POST /api/console/school-year/rollover", () => {
 
     state.timeZone = "America/Los_Angeles";
     state.rpcCalls = [];
-    expect((await post({ toYear: 2027 })).status).toBe(400);
+    expect(await post({ toYear: 2027 })).toMatchObject({
+      status: 400,
+      body: { code: "BAD_REQUEST", detail: "입력 값을 확인해 주세요." },
+    });
     expect(rolloverCall()).toBeUndefined();
     expect((await post({ toYear: 2026 })).status).toBe(200);
     expect(midyearCall()).toBeDefined();
@@ -164,20 +151,19 @@ describe("POST /api/console/school-year/rollover", () => {
       ],
     });
 
-    expect(result).toEqual({
-      status: 200,
-      body: {
-        ok: true,
-        graduated: 5,
-        promoted: 20,
-        skipped: 1,
-        assigned: 18,
-        mode: "rollover",
-        pendingStored: 2,
-        pendingSkipped: 1,
-        pendingDeleted: 3,
-      },
+    expect(result.status).toBe(200);
+    expect(result.headers["cache-control"]).toBe("no-store");
+    expect(result.body).toEqual({
+      graduated: 5,
+      promoted: 20,
+      skipped: 1,
+      assigned: 18,
+      mode: "rollover",
+      pendingStored: 2,
+      pendingSkipped: 1,
+      pendingDeleted: 3,
     });
+    expect(rolloverResponseSchema.safeParse(result.body).success).toBe(true);
     expect(rolloverCall()?.args).toEqual({
       p_tenant: "tenant-1",
       p_to_year: 2027,
@@ -301,8 +287,14 @@ describe("POST /api/console/school-year/rollover", () => {
         pendingRows: [{ name: "홍길동", className: "3", mixed: true }],
       });
 
-      expect(rows.status).toBe(400);
-      expect(pending.status).toBe(400);
+      expect(rows).toMatchObject({
+        status: 400,
+        body: { code: "BAD_REQUEST" },
+      });
+      expect(pending).toMatchObject({
+        status: 400,
+        body: { code: "BAD_REQUEST" },
+      });
       expect(rolloverCall()).toBeUndefined();
     });
 
@@ -390,18 +382,16 @@ describe("POST /api/console/school-year/rollover", () => {
         ],
       });
 
-      expect(result).toEqual({
-        status: 200,
-        body: {
-          ok: true,
-          mode: "midyear",
-          updated: 4,
-          skipped: 1,
-          pendingStored: 2,
-          pendingSkipped: 0,
-          pendingDeleted: 6,
-        },
+      expect(result.status).toBe(200);
+      expect(result.body).toEqual({
+        mode: "midyear",
+        updated: 4,
+        skipped: 1,
+        pendingStored: 2,
+        pendingSkipped: 0,
+        pendingDeleted: 6,
       });
+      expect(rolloverResponseSchema.safeParse(result.body).success).toBe(true);
       expect(midyearCall()?.args).toEqual({
         p_tenant: "tenant-1",
         p_rows: [
@@ -453,7 +443,7 @@ describe("POST /api/console/school-year/rollover", () => {
         }),
       ).toMatchObject({
         status: 409,
-        body: { error: { code: "SCHOOL_YEAR_CHANGED" } },
+        body: { code: "SCHOOL_YEAR_CHANGED" },
       });
     });
 
@@ -466,16 +456,14 @@ describe("POST /api/console/school-year/rollover", () => {
         }),
       ).toMatchObject({
         status: 409,
-        body: { error: { code: "VERSION_CONFLICT" } },
+        body: { code: "VERSION_CONFLICT" },
       });
       expect(
-        (
-          await post({
-            toYear: 2026,
-            rows: [{ studentId: "s-1", className: "3" }],
-          })
-        ).status,
-      ).toBe(400);
+        await post({
+          toYear: 2026,
+          rows: [{ studentId: "s-1", className: "3" }],
+        }),
+      ).toMatchObject({ status: 400, body: { code: "BAD_REQUEST" } });
     });
   });
 
@@ -558,7 +546,7 @@ describe("POST /api/console/school-year/rollover", () => {
     state.actor = { ...SCHOOL_ADMIN, kind: "homeroom", class_ids: ["c-1"] };
     expect(await post({ toYear: 2027 })).toMatchObject({
       status: 403,
-      body: { error: { code: "NOT_SCHOOL_ADMIN" } },
+      body: { code: "NOT_SCHOOL_ADMIN" },
     });
     expect(rolloverCall()).toBeUndefined();
   });
@@ -586,7 +574,7 @@ describe("POST /api/console/school-year/rollover", () => {
     state.result = { data: null, error: { code: "WC077" } };
     expect(await post({ toYear: 2027 })).toMatchObject({
       status: 409,
-      body: { error: { code: "NUMBER_TAKEN" } },
+      body: { code: "NUMBER_TAKEN" },
     });
     expect(state.inserts).toEqual([]);
   });
@@ -603,13 +591,14 @@ describe("POST /api/console/school-year/rollover", () => {
   ])("%s is a 400", async (_name, body) => {
     expect(await post(body)).toMatchObject({
       status: 400,
-      body: { error: { code: "BAD_REQUEST" } },
+      body: { code: "VALIDATION_FAILED" },
     });
     expect(rolloverCall()).toBeUndefined();
   });
 
   test("a failed audit write fails the request (500)", async () => {
     state.logError = { message: "db down" };
+    vi.spyOn(console, "error").mockImplementation(() => {});
     expect((await post({ toYear: 2027 })).status).toBe(500);
   });
 });

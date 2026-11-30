@@ -1,27 +1,29 @@
 // GET /api/console/coaching/students 계약 검증(W9 학생 고르기). 범위 안 재학생과 처음 열 학생.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { coachingStudentsResponseSchema } from "../../../../shared/console/coaching/students.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
-  type KitState,
   matchRows,
   schoolAdminActor,
 } from "../../../_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../_lib/supabaseAdmin.js")>()),
+vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./students.js";
+import { app } from "../../app.js";
 
+const route = { app, path: "/api/console/coaching/students" };
 const get = (query: Record<string, string> = {}) =>
-  callHandler(handler, undefined, "GET", query);
+  callRoute(route, { method: "GET", query });
 
 const row = (over: Record<string, unknown>) => ({
   tenant_id: "tenant-1",
@@ -33,15 +35,10 @@ const row = (over: Record<string, unknown>) => ({
   ...over,
 });
 
-type Body = {
-  students: {
-    studentId: string;
-    name: string;
-    classId: string | null;
-    usesDiagnosis: boolean;
-    usesGoal: boolean;
-  }[];
-  defaultStudentId: string | null;
+const ok = async (query: Record<string, string> = {}) => {
+  const r = await get(query);
+  expect(r.status).toBe(200);
+  return coachingStudentsResponseSchema.parse(r.body);
 };
 
 // 이름 가림은 사이트가 정한다. 가린 이름을 검증하는 이 파일은 스쿨멘토로 고정한다.
@@ -122,7 +119,8 @@ describe("GET /api/console/coaching/students", () => {
   test("a school admin gets the tenant's active students by grade, class and number with masked names", async () => {
     const r = await get();
     expect(r.status).toBe(200);
-    const body = r.body as Body;
+    expect(r.headers["cache-control"]).toBe("no-store");
+    const body = coachingStudentsResponseSchema.parse(r.body);
     expect(body.students.map((s) => s.studentId)).toEqual(["s2", "s1", "s3"]);
     expect(body.students.map((s) => s.name)).toEqual([
       "윤*린",
@@ -149,7 +147,7 @@ describe("GET /api/console/coaching/students", () => {
         ],
         f,
       );
-    const body = (await get()).body as Body;
+    const body = await ok();
     expect(
       Object.fromEntries(body.students.map((s) => [s.studentId, s.name])),
     ).toEqual({ s1: "김*연*", s2: "김*연*", s3: "김*연" });
@@ -160,16 +158,16 @@ describe("GET /api/console/coaching/students", () => {
       kind: "homeroom",
       class_ids: ["c-B"],
     });
-    const body = (await get()).body as Body;
+    const body = await ok();
     expect(body.students.map((s) => [s.studentId, s.name])).toEqual([
       ["s3", "이서준"],
     ]);
   });
 
   test("the first student to open is the first one who uses both the diagnosis and the goal service, else the first student", async () => {
-    expect(((await get()).body as Body).defaultStudentId).toBe("s1");
+    expect((await ok()).defaultStudentId).toBe("s1");
     kit.state.rows.goal_students = () => [];
-    expect(((await get()).body as Body).defaultStudentId).toBe("s2");
+    expect((await ok()).defaultStudentId).toBe("s2");
   });
 
   test("no student leaves the default empty", async () => {
@@ -177,26 +175,26 @@ describe("GET /api/console/coaching/students", () => {
       kind: "homeroom",
       class_ids: ["c-none"],
     });
-    const body = (await get()).body as Body;
+    const body = await ok();
     expect(body).toEqual({ students: [], defaultStudentId: null });
   });
 
   test("q matches the real name on the server before the name is masked", async () => {
-    const body = (await get({ q: "이서준" })).body as Body;
+    const body = await ok({ q: "이서준" });
     expect(body.students.map((s) => [s.studentId, s.name])).toEqual([
       ["s3", "이*준"],
     ]);
-    const none = (await get({ q: "없는이름" })).body as Body;
+    const none = await ok({ q: "없는이름" });
     expect(none).toEqual({ students: [], defaultStudentId: null });
   });
 
   test("a non-homeroom actor's q matches only the exact full name, a homeroom keeps the partial match (decision 61)", async () => {
-    expect(((await get({ q: "서준" })).body as Body).students).toEqual([]);
+    expect((await ok({ q: "서준" })).students).toEqual([]);
     kit.state.actor = schoolAdminActor({
       kind: "homeroom",
       class_ids: ["c-B"],
     });
-    const body = (await get({ q: "서준" })).body as Body;
+    const body = await ok({ q: "서준" });
     expect(body.students.map((s) => s.studentId)).toEqual(["s3"]);
   });
 
@@ -205,7 +203,17 @@ describe("GET /api/console/coaching/students", () => {
       kind: "homeroom",
       class_ids: ["c-B"],
     });
-    const body = (await get({ q: "서연" })).body as Body;
+    const body = await ok({ q: "서연" });
     expect(body.students).toEqual([]);
+  });
+
+  test("an empty q lists everyone like no q", async () => {
+    const body = await ok({ q: "" });
+    expect(body.students.map((s) => s.studentId)).toEqual(["s2", "s1", "s3"]);
+  });
+
+  test("POST is 405", async () => {
+    const r = await callRoute(route, { method: "POST", body: {} });
+    expect(r.status).toBe(405);
   });
 });

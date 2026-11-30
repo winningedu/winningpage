@@ -5,8 +5,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { vi } from "vitest";
 
-type Result = { data?: unknown; error?: unknown };
-
 export interface KitState {
   /** auth.getUser(token) 를 부른 횟수. 이미 아는 사용자를 또 읽지 않는지 본다. */
   getUserCalls: number;
@@ -19,7 +17,10 @@ export interface KitState {
     proxy_session_id: string | null;
     must_change_password: boolean | null;
   };
-  rpc: Record<string, (args: Record<string, unknown>) => Result>;
+  rpc: Record<
+    string,
+    (args: Record<string, unknown>) => { data?: unknown; error?: unknown }
+  >;
   /** select().eq()/in()/maybeSingle() 가 돌려줄 값. 필터는 컬럼별 값(배열 가능). */
   rows: Record<string, (filters: Record<string, unknown>) => unknown>;
   inserts: { table: string; row: Record<string, unknown> }[];
@@ -71,6 +72,12 @@ export interface KitState {
     updateUserById: ReturnType<typeof vi.fn>;
     deleteUser: ReturnType<typeof vi.fn>;
   };
+}
+
+export interface Captured {
+  status: number;
+  body: unknown;
+  headers: Record<string, string>;
 }
 
 /**
@@ -326,12 +333,6 @@ export function createFakeAdmin(state: KitState) {
       return chain;
     },
   };
-}
-
-export interface Captured {
-  status: number;
-  body: unknown;
-  headers: Record<string, string>;
 }
 
 /** defineHandler 가 돌려준 핸들러를 Bearer 토큰 요청으로 한 번 부르고 응답을 모은다. */

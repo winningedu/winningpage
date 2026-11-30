@@ -12,9 +12,17 @@
 // 권한은 풀 배치와 같다: 학교 관리자와 본사 대행은 기관 전체, 담임은 담당 반 학생만(범위 밖은 404), 읽기 전용 대행은
 // 공통 처리부가 POST 만 막는다(GET 은 읽힌다). version 검사와 이력(enrollment_changes kind confirm)은 fn_enrollment_confirm 이
 // 한 트랜잭션으로 한다. 이미 확인된 학생은 바꾸지 않고 200 changed false 로 끝난다(멱등, 감사 로그도 남기지 않는다).
-// 응답: 200 { version, changed }. 오류는 problem+json 의 code: 400 BAD_REQUEST, 404 NOT_FOUND(WC081),
+// 응답: 200 { version, changed }. 오류는 problem+json 의 code: 400 VALIDATION_FAILED, 404 NOT_FOUND(WC081),
 // 409 VERSION_CONFLICT(WC078), 403 READ_ONLY_PROXY.
 
+import type { z } from "zod";
+import {
+  assignPoolConfirmRequestSchema,
+  type assignPoolConfirmResponseSchema,
+  assignPoolQuerySchema,
+  type assignPoolResponseSchema,
+} from "../../../shared/console/assign-pool.js";
+import type { Database, Tables } from "../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
 import {
   gradeRank,
@@ -23,106 +31,46 @@ import {
   loadTenant,
   readAll,
 } from "../../_lib/console/directory.js";
-import { sendEnrollmentRpcError } from "../../_lib/console/enrollmentErrors.js";
-import { paginate, parsePageQuery } from "../../_lib/console/paging.js";
-import { queryValue } from "../../_lib/console/query.js";
+import { enrollmentRpcProblem } from "../../_lib/console/enrollmentErrors.js";
+import {
+  PAGE_SIZE_DEFAULT,
+  PAGE_SIZE_MAX,
+  paginate,
+} from "../../_lib/console/paging.js";
 import {
   loadServiceUsage,
   SERVICE_KEYS,
 } from "../../_lib/console/serviceUsage.js";
-import { defineHandler } from "../../_lib/handler.js";
-import { sendError } from "../../_lib/httpResponse.js";
+import { consoleAuth } from "../../_lib/hono/console.js";
+import { consoleFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { validate } from "../../_lib/hono/validate.js";
 
-export const config = { runtime: "nodejs" };
-
-interface EnrollmentRow {
-  student_id: string;
-  grade: string | null;
-  class_id: string | null;
-  number: number | null;
-  version: number;
-  needs_confirm: boolean;
-}
+type EnrollmentRow = Pick<
+  Tables<"student_enrollments">,
+  "student_id" | "grade" | "class_id" | "number" | "version" | "needs_confirm"
+>;
+type ConfirmRows =
+  Database["public"]["Functions"]["fn_enrollment_confirm"]["Returns"];
 
 const COLUMNS = "student_id, grade, class_id, number, version, needs_confirm";
 
-export default defineHandler({
-  methods: ["GET", "POST"],
-  auth: "console",
-  errorShape: "problem",
+const guard = consoleAuth({
   unhandledMessage: "미배정 목록을 처리하지 못했습니다.",
   logLabel: "[console/assign-pool]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    if (req.method === "POST") {
-      const { studentId, expectedVersion } = (req.body ?? {}) as Record<
-        string,
-        unknown
-      >;
-      if (
-        typeof studentId !== "string" ||
-        studentId === "" ||
-        !Number.isInteger(expectedVersion)
-      ) {
-        sendError(
-          res,
-          "problem",
-          400,
-          "입력 값을 확인해 주세요.",
-          "BAD_REQUEST",
-        );
-        return;
-      }
+});
 
-      const { data, error } = await ctx.supabaseAdmin.rpc(
-        "fn_enrollment_confirm",
-        {
-          p_student: studentId,
-          p_expected_version: expectedVersion as number,
-          p_actor: ctx.userId,
-          p_tenant: actor.tenantId,
-          p_allowed_class_ids:
-            actor.kind === "homeroom" ? actor.classIds : null,
-        },
-      );
-      if (error) {
-        if (sendEnrollmentRpcError(res, error, undefined, "problem")) return;
-        throw new Error("fn_enrollment_confirm failed");
-      }
-      const row = (
-        data as
-          | { enrollment_id: string; version: number; changed: boolean }[]
-          | null
-      )?.[0];
-      if (!row) throw new Error("fn_enrollment_confirm returned no row");
-
-      if (row.changed) {
-        await writeConsoleAuditLog(
-          { ...ctx, supabaseAdmin: ctx.supabaseAdmin, console: actor },
-          {
-            action: "update",
-            resourceKey: "studentEnrollment",
-            targetId: studentId,
-            meta: { kind: "confirm", version: row.version },
-          },
-        );
-      }
-
-      res.status(200).json({ version: row.version, changed: row.changed });
-      return;
-    }
-    const admin = ctx.supabaseAdmin;
-
-    const pageQuery = parsePageQuery(req.query);
-    if (!pageQuery) {
-      sendError(res, "problem", 400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
-    const grade = queryValue(req.query.grade);
-    const classId = queryValue(req.query.classId);
-    const q = queryValue(req.query.q)?.trim().toLowerCase();
+export const assignPool = consoleFactory
+  .createApp()
+  .get("/", guard, validate("query", assignPoolQuerySchema), async (c) => {
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
+    const { grade, classId, q, ...paging } = c.req.valid("query");
+    const pageQuery = {
+      page: paging.page ?? 1,
+      pageSize: Math.min(paging.pageSize ?? PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX),
+    };
 
     const { schoolYear } = await loadTenant(admin, actor.tenantId);
     const [current, classes] = await Promise.all([
@@ -170,7 +118,7 @@ export default defineHandler({
       ),
     );
 
-    res.status(200).json({
+    return c.json({
       total: paged.total,
       page: paged.page,
       pageSize: pageQuery.pageSize,
@@ -206,6 +154,58 @@ export default defineHandler({
           }),
         };
       }),
-    });
-  },
-});
+    } satisfies z.output<typeof assignPoolResponseSchema>);
+  })
+  .post(
+    "/",
+    guard,
+    validate("json", assignPoolConfirmRequestSchema),
+    async (c) => {
+      const actor = c.var.consoleActor;
+      const { studentId, expectedVersion } = c.req.valid("json");
+
+      const { data, error } = await c.var.supabaseAdmin.rpc(
+        "fn_enrollment_confirm",
+        {
+          p_student: studentId,
+          p_expected_version: expectedVersion,
+          p_actor: c.var.user.id,
+          p_tenant: actor.tenantId,
+          p_allowed_class_ids:
+            actor.kind === "homeroom" ? actor.classIds : null,
+        },
+      );
+      if (error) {
+        throw (
+          enrollmentRpcProblem(error) ??
+          new Error("fn_enrollment_confirm failed")
+        );
+      }
+      const rows: ConfirmRows | null = data;
+      const row = rows?.[0];
+      if (!row) throw new Error("fn_enrollment_confirm returned no row");
+
+      if (row.changed) {
+        await writeConsoleAuditLog(
+          {
+            supabaseAdmin: c.var.supabaseAdmin,
+            userId: c.var.user.id,
+            user: c.var.user,
+            console: actor,
+          },
+          {
+            action: "update",
+            resourceKey: "studentEnrollment",
+            targetId: studentId,
+            meta: { kind: "confirm", version: row.version },
+          },
+        );
+      }
+
+      return c.json({
+        version: row.version,
+        changed: row.changed,
+      } satisfies z.output<typeof assignPoolConfirmResponseSchema>);
+    },
+  )
+  .all("/", methodNotAllowed("GET", "POST"));

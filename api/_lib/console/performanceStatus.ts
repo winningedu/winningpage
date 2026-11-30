@@ -3,15 +3,8 @@
 // 단계 이름은 위닝에듀 운영 구조(5단계)를 따른다(결정 14).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { readAll } from "./directory.js";
-
-export const PERFORMANCE_STEPS = [
-  "기본 정보",
-  "안내문 입력",
-  "주제 추천",
-  "설계 리포트",
-  "작성과 평가",
-] as const;
 
 export interface PerformanceStatus {
   step: number;
@@ -23,24 +16,31 @@ export interface PerformanceStatus {
   lastSubmittedAt: string | null;
 }
 
-const ID_CHUNK = 100;
+type SessionRow = Pick<
+  Tables<"performance_sessions">,
+  "id" | "profile_id" | "current_step" | "updated_at"
+>;
 
-interface SessionRow {
-  id: string;
-  profile_id: string;
-  current_step: number;
-  updated_at: string;
-}
+export const PERFORMANCE_STEPS = [
+  "기본 정보",
+  "안내문 입력",
+  "주제 추천",
+  "설계 리포트",
+  "작성과 평가",
+] as const;
+
+const ID_CHUNK = 100;
 
 async function inChunks<T>(
   ids: string[],
   read: (chunk: string[]) => Promise<T[]>,
 ): Promise<T[]> {
-  const rows: T[] = [];
+  const chunks: string[][] = [];
   for (let i = 0; i < ids.length; i += ID_CHUNK) {
-    rows.push(...(await read(ids.slice(i, i + ID_CHUNK))));
+    chunks.push(ids.slice(i, i + ID_CHUNK));
   }
-  return rows;
+  // 묶음마다 행이 겹치지 않아 함께 읽고, 묶음 순서대로 이어 붙인다.
+  return (await Promise.all(chunks.map(read))).flat();
 }
 
 /** 세션이 있는 학생만 맵에 담는다. */

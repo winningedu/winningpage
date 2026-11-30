@@ -3,15 +3,10 @@
 // 자료가 없어 만들 수 없는 문장은 null 이나 빈 목록이고, 화면은 그 칸을 그리지 않는다.
 
 import {
-  type AreaCode,
-  type AreaScores,
-  type AxesResult,
+  type AxesOutcome,
   type AxisKey,
-  type AxisResult,
-  type CoachingMetrics,
+  type AxisOutcome,
   type Competency,
-  type DiagnosisView,
-  type DiagnosisViewArea,
   EXECUTION_AREAS,
   hasFinalConsonant,
   type IndicatorKey,
@@ -22,7 +17,79 @@ import {
 } from "./coaching.js";
 import type { CoachingData } from "./coachingData.js";
 import { URGENCY_LABEL } from "./diagnosisStatus.js";
-import type { GoalDay, GoalWeek } from "./goalRate.js";
+import type {
+  AreaCode,
+  AreaScores,
+  CoachingMetrics,
+  DiagnosisOverview,
+  DiagnosisViewArea,
+  GoalDay,
+  GoalWeek,
+} from "./types.js";
+
+export interface GoalFacts {
+  week: GoalWeek;
+  lastWeek: GoalWeek | null;
+  /** 지난주 7일(서비스 상세의 14일 표용), 최근 날짜부터. */
+  previousDays?: GoalDay[];
+  /** 최근 7일, 최근 날짜부터. date 는 YYYY-MM-DD. */
+  days: GoalDay[];
+  /** 최근 목표일부터 거꾸로 이어진 최소 목표 충족일 수. */
+  streak: number;
+  daysSinceLastSeen: number | null;
+  /** 이번 주에 학생이 기록한 방해 요인(기록마다 한 번씩). */
+  reasons: string[];
+  lastWeekAvgActual: number | null;
+}
+
+export interface TextFacts {
+  grade: string | null;
+  month: number;
+  /** 목표학과. 없으면 "관심 분야"를 쓴다(교 #83). */
+  department: string | null;
+  metrics: CoachingMetrics;
+  axes: AxesOutcome;
+  competencies: Competency[];
+  verdicts: Verdicts;
+  type: { code: string; name: string };
+  goal: GoalFacts | null;
+  /** 피드백 대기 수행평가. */
+  pendingPerformance: { title: string | null; subject: string | null }[];
+  inquiryTopic: string | null;
+  inquiryStage: CoachingData["inquiryStage"];
+  selfevalStage: CoachingData["selfevalStage"];
+  /** 목표대학과 수시 확률(%). 목표관리를 안 쓰면 null. */
+  targets: CoachingData["targets"];
+  growthKeywords: string[];
+  /** 같은 등급제일 때 학습진단 평균 내신과 목표관리 입력 내신. */
+  gradeCheck: { diagnosis: number; goalInput: number } | null;
+}
+
+export interface GoalOpinion {
+  summary: string;
+  details: {
+    recordFlow: string;
+    weekdayPattern: string;
+    distractions: string;
+    questions: string[];
+  } | null;
+}
+
+export interface ServiceCard {
+  service:
+    | "diagnosis"
+    | "goal"
+    | "growth"
+    | "performance"
+    | "selfeval"
+    | "inquiry";
+  name: string;
+  state: "using" | "not_joined" | "no_goal";
+  chip: string;
+  tone: "neutral" | "success" | "warning";
+  value: string;
+  detail: string;
+}
 
 export const AREA_NAME: Record<AreaCode, string> = {
   GOAL: "목표 설정",
@@ -136,44 +203,6 @@ export function areaState(code: AreaCode, score: number): string {
   ] as string;
 }
 
-export interface GoalFacts {
-  week: GoalWeek;
-  lastWeek: GoalWeek | null;
-  /** 지난주 7일(서비스 상세의 14일 표용), 최근 날짜부터. */
-  previousDays?: GoalDay[];
-  /** 최근 7일, 최근 날짜부터. date 는 YYYY-MM-DD. */
-  days: GoalDay[];
-  /** 최근 목표일부터 거꾸로 이어진 최소 목표 충족일 수. */
-  streak: number;
-  daysSinceLastSeen: number | null;
-  /** 이번 주에 학생이 기록한 방해 요인(기록마다 한 번씩). */
-  reasons: string[];
-  lastWeekAvgActual: number | null;
-}
-
-export interface TextFacts {
-  grade: string | null;
-  month: number;
-  /** 목표학과. 없으면 "관심 분야"를 쓴다(교 #83). */
-  department: string | null;
-  metrics: CoachingMetrics;
-  axes: AxesResult;
-  competencies: Competency[];
-  verdicts: Verdicts;
-  type: { code: string; name: string };
-  goal: GoalFacts | null;
-  /** 피드백 대기 수행평가. */
-  pendingPerformance: { title: string | null; subject: string | null }[];
-  inquiryTopic: string | null;
-  inquiryStage: CoachingData["inquiryStage"];
-  selfevalStage: CoachingData["selfevalStage"];
-  /** 목표대학과 수시 확률(%). 목표관리를 안 쓰면 null. */
-  targets: CoachingData["targets"];
-  growthKeywords: string[];
-  /** 같은 등급제일 때 학습진단 평균 내신과 목표관리 입력 내신. */
-  gradeCheck: { diagnosis: number; goalInput: number } | null;
-}
-
 const withParticle = (word: string, a: string, b: string) =>
   `${word}${hasFinalConsonant(word) ? a : b}`;
 const pct = (n: number) => Math.round(n);
@@ -199,7 +228,7 @@ const vs = (f: TextFacts, form: "paren" | "list") =>
   vsLastWeek(ach(f), f.goal?.lastWeek?.achievementPct ?? null, form);
 
 /** v2 영역 점수를 버전 공통 값으로. 이름, 상태, 보강 단계는 v2 표(AREA_NAME, areaState, STRATEGIES)에서 온다. */
-export function v2View(areas: AreaScores): DiagnosisView {
+export function v2View(areas: AreaScores): DiagnosisOverview {
   const part = (
     codes: readonly AreaCode[],
     group: DiagnosisViewArea["group"],
@@ -225,7 +254,7 @@ export function v2View(areas: AreaScores): DiagnosisView {
 }
 
 /** 소비처가 읽는 학습진단 값. 미응시면 null. */
-export const viewOf = (m: CoachingMetrics): DiagnosisView | null =>
+export const viewOf = (m: CoachingMetrics): DiagnosisOverview | null =>
   m.diagnosisView ?? (m.diagnosis ? v2View(m.diagnosis.areas) : null);
 
 function lowestArea(
@@ -973,7 +1002,7 @@ export function counselPoints(f: TextFacts): string[] {
   const excluded = EXCLUDED_AXIS[f.type.code];
   const under = f.axes.axes
     .filter(
-      (a): a is AxisResult & { score: number } =>
+      (a): a is AxisOutcome & { score: number } =>
         a.status === "scored" && (a.score as number) < 70 && a.key !== excluded,
     )
     .sort((a, b) => a.score - b.score);
@@ -1026,16 +1055,6 @@ const DISTRACTION_ADVICE: Record<string, string> = {
 const md = (date: string) =>
   `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
 const ratio = (d: GoalDay) => (d.actual / d.ideal) * 100;
-
-export interface GoalOpinion {
-  summary: string;
-  details: {
-    recordFlow: string;
-    weekdayPattern: string;
-    distractions: string;
-    questions: string[];
-  } | null;
-}
 
 /** 목표관리 상담 의견(문구표 r150~r158)과 상세(r185~r201). 미이용과 목표 없음은 한 줄만. */
 export function goalOpinion(f: TextFacts): GoalOpinion | null {
@@ -1144,22 +1163,6 @@ export function goalOpinion(f: TextFacts): GoalOpinion | null {
 }
 
 // ---- 서비스별 요약 카드 --------------------------------------------------------------------
-
-export interface ServiceCard {
-  service:
-    | "diagnosis"
-    | "goal"
-    | "growth"
-    | "performance"
-    | "selfeval"
-    | "inquiry";
-  name: string;
-  state: "using" | "not_joined" | "no_goal";
-  chip: string;
-  tone: "neutral" | "success" | "warning";
-  value: string;
-  detail: string;
-}
 
 /** "이상 가나대 경영학과 34%". 확률이 없으면(미산출) 퍼센트만 뺀다. 목표가 없으면 빈 문자열. */
 function targetLabel(

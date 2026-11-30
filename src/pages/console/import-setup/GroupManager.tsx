@@ -1,91 +1,67 @@
 // W11 그룹 관리. 등록된 그룹을 보여주고 추가, 삭제한다.
 
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { consoleRequest, errorMessage } from "../api";
+import { ApiError, api } from "@/lib/http/client";
+import {
+  type deleteGroupRequestSchema,
+  deleteGroupResponseSchema,
+} from "../../../../shared/console/groups/delete.js";
+import {
+  type ConsoleGroup,
+  type createGroupRequestSchema,
+  createGroupResponseSchema,
+} from "../../../../shared/console/groups.js";
 import Chip from "../Chip";
 import Notice from "../Notice";
 import { SAVE_FAILED_MESSAGE } from "../passwordRule";
 import TextField from "../TextField";
 import { useToast } from "../Toast";
+import { GROUPS_KEY, useGroups } from "../useGroups";
 
-interface Group {
-  id: string;
-  name: string;
-  studentCount: number;
-}
+// 서버가 problem 으로 답한 실패는 그 문구를, 응답이 없거나 problem 이 아니면 저장 실패 문구를 보인다.
+const failureMessage = (error: unknown) =>
+  error instanceof ApiError && error.problem
+    ? error.detail
+    : SAVE_FAILED_MESSAGE;
 
 export default function GroupManager() {
   const toast = useToast();
+  const queryClient = useQueryClient();
   const [name, setName] = useState("");
-  const [adding, setAdding] = useState(false);
-  const [target, setTarget] = useState<Group | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const [target, setTarget] = useState<ConsoleGroup | null>(null);
   const blocked = target !== null && target.studentCount > 0;
-  const [groups, setGroups] = useState<Group[] | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const list = useGroups();
+  const groups = list.data;
+  const loadFailed = list.isError;
 
-  const load = useCallback(async () => {
-    setLoadFailed(false);
-    try {
-      const res = await consoleRequest("/api/console/groups");
-      if (res.status !== 200) throw new Error(`groups ${res.status}`);
-      setGroups((res.body as { groups: Group[] }).groups);
-    } catch {
-      setLoadFailed(true);
-    }
-  }, []);
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const add = async () => {
-    setAdding(true);
-    try {
-      const res = await consoleRequest("/api/console/groups", {
-        method: "POST",
-        body: { name: name.trim() },
-      });
-      if (res.status !== 200) {
-        toast.show({
-          tone: "Error",
-          message: errorMessage(res.body) ?? SAVE_FAILED_MESSAGE,
-        });
-        return;
-      }
+  const add = useMutation({
+    mutationFn: (json: z.input<typeof createGroupRequestSchema>) =>
+      api.post("console/groups", { json }).json(createGroupResponseSchema),
+    onSuccess: async () => {
       setName("");
-      await load();
-    } catch {
-      toast.show({ tone: "Error", message: SAVE_FAILED_MESSAGE });
-    } finally {
-      setAdding(false);
-    }
-  };
+      await queryClient.invalidateQueries({ queryKey: GROUPS_KEY });
+    },
+    onError: (error) =>
+      toast.show({ tone: "Error", message: failureMessage(error) }),
+  });
 
-  const remove = async (group: Group) => {
-    setDeleting(true);
-    try {
-      const res = await consoleRequest("/api/console/groups/delete", {
-        method: "POST",
-        body: { groupId: group.id },
-      });
-      if (res.status !== 200) {
-        toast.show({
-          tone: "Error",
-          message: errorMessage(res.body) ?? SAVE_FAILED_MESSAGE,
-        });
-        return;
-      }
+  const remove = useMutation({
+    mutationFn: (json: z.input<typeof deleteGroupRequestSchema>) =>
+      api
+        .post("console/groups/delete", { json })
+        .json(deleteGroupResponseSchema),
+    onSuccess: async () => {
       setTarget(null);
-      await load();
-    } catch {
-      toast.show({ tone: "Error", message: SAVE_FAILED_MESSAGE });
-    } finally {
-      setDeleting(false);
-    }
-  };
+      await queryClient.invalidateQueries({ queryKey: GROUPS_KEY });
+    },
+    onError: (error) =>
+      toast.show({ tone: "Error", message: failureMessage(error) }),
+  });
 
   return (
     <section className="flex flex-col gap-4 md:border-t md:border-line md:pt-8">
@@ -106,8 +82,8 @@ export default function GroupManager() {
         <Button
           type="button"
           variant="outline"
-          disabled={adding || name.trim() === ""}
-          onClick={() => void add()}
+          disabled={add.isPending || name.trim() === ""}
+          onClick={() => add.mutate({ name: name.trim() })}
           className="h-11 rounded-lg border-line px-5 text-app-label font-semibold text-primary max-md:w-full md:h-10"
         >
           추가
@@ -169,8 +145,8 @@ export default function GroupManager() {
                 </Button>
                 <Button
                   type="button"
-                  disabled={deleting || blocked}
-                  onClick={() => void remove(target)}
+                  disabled={remove.isPending || blocked}
+                  onClick={() => remove.mutate({ groupId: target.id })}
                   className="h-10 rounded-lg bg-error px-5 text-app-label font-semibold text-primary-foreground disabled:opacity-40"
                 >
                   삭제

@@ -6,60 +6,46 @@
 // 현재 학년도 행을 정한다. 같은 상태를 다시 보내면 상태 행은 쓰지 않아 변경 일자가 움직이지 않고 같은 성공이다(감사 기록에는 unchanged 로 남긴다).
 // 이전 값 읽기와 쓰기는 fn_set_counsel_status 한 번이라 동시 요청에도 감사 기록의 from 이 맞고, 접근 로그를 남기지 못하면 500 이다.
 
+import type { z } from "zod";
+import {
+  counselStatusRequestSchema,
+  type counselStatusResponseSchema,
+} from "../../../shared/console/counsel-status.js";
+import type { Database } from "../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
 import { loadTenant } from "../../_lib/console/directory.js";
+import { outOfScope } from "../../_lib/console/scope.js";
 import {
   ADMISSION_GRADES,
-  loadScopedEnrollment,
+  requireScopedEnrollment,
 } from "../../_lib/console/studentScope.js";
-import { defineHandler } from "../../_lib/handler.js";
-import { sendError } from "../../_lib/httpResponse.js";
+import { consoleAuth } from "../../_lib/hono/console.js";
+import { consoleFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { validate } from "../../_lib/hono/validate.js";
 
-export const config = { runtime: "nodejs" };
+type SetCounselStatusRow =
+  Database["public"]["Functions"]["fn_set_counsel_status"]["Returns"][number];
 
-export const COUNSEL_STATUSES = [
-  "unset",
-  "scheduled",
-  "done",
-  "needed",
-] as const;
-type CounselStatus = (typeof COUNSEL_STATUSES)[number];
-
-export default defineHandler({
-  methods: ["PUT"],
-  auth: "console",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
+const guard = consoleAuth({
   unhandledMessage: "상담 상태를 저장하지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/counsel-status]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const admin = ctx.supabaseAdmin;
+});
 
-    const body = req.body as { studentId?: unknown; status?: unknown } | null;
-    const studentId = body?.studentId;
-    const status = body?.status;
-    if (
-      typeof studentId !== "string" ||
-      studentId === "" ||
-      !(COUNSEL_STATUSES as readonly unknown[]).includes(status)
-    ) {
-      sendError(res, "coded", 400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
-    const next = status as CounselStatus;
+export const counselStatus = consoleFactory
+  .createApp()
+  .put("/", guard, validate("json", counselStatusRequestSchema), async (c) => {
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
+    const { studentId, status: next } = c.req.valid("json");
 
-    const enrollment = await loadScopedEnrollment(admin, res, actor, studentId);
-    if (!enrollment) return;
+    const enrollment = await requireScopedEnrollment(admin, actor, studentId);
     if (
       !enrollment.grade ||
       !(ADMISSION_GRADES as readonly string[]).includes(enrollment.grade)
     ) {
-      sendError(res, "coded", 404, "대상을 찾을 수 없습니다.", "NOT_FOUND");
-      return;
+      throw outOfScope();
     }
 
     // 이전 값을 읽고 바꾸는 일을 DB 함수 한 번에 한다. 동시 요청이 같은 이전 값을 읽어 감사 기록이 어긋나지 않는다.
@@ -71,21 +57,20 @@ export default defineHandler({
       p_status: next,
       p_changed_by: actor.teacherId,
     });
-    const result = (
-      data as
-        | {
-            previous_status: CounselStatus;
-            status_changed_at: string | null;
-          }[]
-        | null
-    )?.[0];
+    const rows: SetCounselStatusRow[] | null = data;
+    const result = rows?.[0];
     if (error || !result) throw new Error("counsel status set failed");
 
     // 바뀐 것이 없으면 행은 그대로이고, 앞선 요청이 감사 기록에서 실패했을 수 있어 기록은 다시 남긴다.
-    const before = result.previous_status;
-    const changedAt = result.status_changed_at;
+    const before: string = result.previous_status;
+    const changedAt: string | null = result.status_changed_at;
     await writeConsoleAuditLog(
-      { ...ctx, supabaseAdmin: admin, console: actor },
+      {
+        supabaseAdmin: admin,
+        userId: c.var.userId,
+        user: c.var.user,
+        console: actor,
+      },
       {
         action: "update",
         resourceKey: "counselStatus",
@@ -96,6 +81,9 @@ export default defineHandler({
             : { from: before, to: next },
       },
     );
-    res.status(200).json({ ok: true, status: next, changedAt });
-  },
-});
+    return c.json({
+      status: next,
+      changedAt,
+    } satisfies z.output<typeof counselStatusResponseSchema>);
+  })
+  .all("/", methodNotAllowed("PUT"));

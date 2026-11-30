@@ -2,16 +2,34 @@
 // 수행평가의 "피드백 대기"처럼 저장된 자료가 없는 항목은 싣지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { summarizeReport } from "./diagnosisStatus.js";
-import { type ReadQuery, readAll } from "./directory.js";
-import type { ServiceKey } from "./serviceUsage.js";
+import { type ReadBuilder, readAll } from "./directory.js";
+import type { ServiceKey } from "./types.js";
 
 export type ServiceSummaries = Record<ServiceKey, string | null>;
 
-interface SessionRow {
+interface SessionLike {
   status: string;
   created_at?: string;
 }
+
+type GoalTargetRow = Pick<
+  Tables<"goal_students">,
+  "ideal_university" | "ideal_department" | "min_university" | "min_department"
+>;
+
+/** 쓴 서비스 키 목록을 서비스마다 true, false 인 맵으로 바꾼다. */
+export const serviceFlags = (
+  used: readonly ServiceKey[],
+): Record<ServiceKey, boolean> => ({
+  diagnosis: used.includes("diagnosis"),
+  goal: used.includes("goal"),
+  growth: used.includes("growth"),
+  performance: used.includes("performance"),
+  selfeval: used.includes("selfeval"),
+  inquiry: used.includes("inquiry"),
+});
 
 const INQUIRY_STATUS: Record<string, string> = {
   draft: "작성 전",
@@ -25,7 +43,7 @@ const latest = <T extends { created_at?: string }>(rows: T[]): T | undefined =>
   )[0];
 
 // 제출(completed)과 진행 중(in_progress) 건수. 둘 다 0 이면 요약하지 않는다.
-function sessionCounts(rows: SessionRow[]): string | null {
+function sessionCounts(rows: SessionLike[]): string | null {
   const done = rows.filter((r) => r.status === "completed").length;
   const going = rows.filter((r) => r.status === "in_progress").length;
   const parts = [
@@ -44,7 +62,7 @@ export async function loadServiceSummaries(
   admin: SupabaseClient,
   studentId: string,
 ): Promise<ServiceSummaries> {
-  const mine = <R>(q: ReadQuery<R>) => q.eq("profile_id", studentId);
+  const mine = <R>(q: ReadBuilder<R>) => q.eq("profile_id", studentId);
   const [reports, goal, growth, performance, selfeval, inquiry] =
     await Promise.all([
       readAll<{ diagnosed_at: string; payload: unknown }>(
@@ -54,12 +72,7 @@ export async function loadServiceSummaries(
         mine,
         "attempt_id",
       ),
-      readAll<{
-        ideal_university: string;
-        ideal_department: string;
-        min_university: string;
-        min_department: string;
-      }>(
+      readAll<GoalTargetRow>(
         admin,
         "goal_students",
         "ideal_university, ideal_department, min_university, min_department",
@@ -72,9 +85,9 @@ export async function loadServiceSummaries(
         "narrative_theme, created_at",
         mine,
       ),
-      readAll<SessionRow>(admin, "performance_sessions", "status", mine),
-      readAll<SessionRow>(admin, "selfeval_sessions", "status", mine),
-      readAll<SessionRow>(
+      readAll<SessionLike>(admin, "performance_sessions", "status", mine),
+      readAll<SessionLike>(admin, "selfeval_sessions", "status", mine),
+      readAll<SessionLike>(
         admin,
         "inquiry_sessions",
         "status, created_at",

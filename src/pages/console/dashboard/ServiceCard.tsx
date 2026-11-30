@@ -12,14 +12,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { percent } from "./format";
 import type { DashboardStats, ServiceKey } from "./useDashboard";
 
-// 서비스 고정 색(교 #12)은 막대와 아이콘이 같은 토큰을 쓴다. Tailwind 가 읽도록 클래스 이름을 모두 적는다.
-const SERVICES: {
+interface ServiceBar {
   key: ServiceKey;
   name: string;
   Icon: typeof Target;
   text: string;
   bar: string;
-}[] = [
+}
+
+interface ServiceCardProps {
+  /** null 이면 불러오는 중(뼈대). */
+  stats: Pick<DashboardStats, "services" | "usage"> | null;
+  caption: string;
+}
+
+// 서비스 고정 색(교 #12)은 막대와 아이콘이 같은 토큰을 쓴다. Tailwind 가 읽도록 클래스 이름을 모두 적는다.
+const SERVICES: ServiceBar[] = [
   {
     key: "diagnosis",
     name: "학습진단",
@@ -63,12 +71,6 @@ const SERVICES: {
     bar: "bg-service-research-fg",
   },
 ];
-
-interface ServiceCardProps {
-  /** null 이면 불러오는 중(뼈대). */
-  stats: Pick<DashboardStats, "services" | "usage"> | null;
-  caption: string;
-}
 
 export default function ServiceCard({ stats, caption }: ServiceCardProps) {
   const countOf = (key: ServiceKey) =>

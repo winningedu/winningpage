@@ -1,11 +1,12 @@
 // POST, DELETE /api/console/students/flag 계약 검증(W6a 특이학생 지정과 해제, 사 #147).
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { flagResponseSchema } from "../../../../shared/console/students/flag.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
+import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
-  type KitState,
   matchRows,
   schoolAdminActor,
 } from "../../../_lib/console/consoleTestKit.js";
@@ -13,16 +14,18 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./flag.js";
+import { app } from "../../app.js";
 
+const route = { app, path: "/api/console/students/flag" };
 const call = (method: "POST" | "DELETE", studentId = "s1") =>
   method === "POST"
-    ? callHandler(handler, studentId ? { studentId } : {}, "POST")
-    : callHandler(handler, undefined, "DELETE", studentId ? { studentId } : {});
+    ? callRoute(route, { method, body: studentId ? { studentId } : {} })
+    : callRoute(route, { method, query: studentId ? { studentId } : {} });
 
 const ENROLLMENTS = [
   {
@@ -64,7 +67,8 @@ describe("POST /api/console/students/flag", () => {
     const r = await call("POST");
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ ok: true, flagged: true });
+    expect(r.body).toEqual({ flagged: true });
+    expect(flagResponseSchema.safeParse(r.body).success).toBe(true);
     expect(kit.state.upserts).toEqual([
       {
         table: "student_flags",
@@ -102,9 +106,11 @@ describe("POST /api/console/students/flag", () => {
   });
 
   test("a student of another class, another tenant or nobody is 404 and writes nothing", async () => {
-    expect((await call("POST", "s2")).status).toBe(404);
-    expect((await call("POST", "s3")).status).toBe(404);
-    expect((await call("POST", "nobody")).status).toBe(404);
+    for (const studentId of ["s2", "s3", "nobody"]) {
+      const r = await call("POST", studentId);
+      expect(r.status).toBe(404);
+      expect(r.body).toMatchObject({ code: "NOT_FOUND" });
+    }
     expect(kit.state.upserts).toEqual([]);
     expect(kit.state.inserts).toEqual([]);
   });
@@ -113,7 +119,10 @@ describe("POST /api/console/students/flag", () => {
     kit.state.actor = schoolAdminActor();
 
     expect((await call("POST", "s2")).status).toBe(200);
-    expect((await call("POST", "")).status).toBe(400);
+    const missing = await call("POST", "");
+    expect(missing.status).toBe(400);
+    expect(missing.body).toMatchObject({ code: "VALIDATION_FAILED" });
+    expect((await call("DELETE", "")).status).toBe(400);
   });
 
   test("a failing audit write fails the request", async () => {
@@ -129,12 +138,21 @@ describe("POST /api/console/students/flag", () => {
   });
 });
 
+describe("other methods", () => {
+  test("are refused with the allowed methods", async () => {
+    const r = await callRoute(route, { method: "GET" });
+
+    expect(r.status).toBe(405);
+    expect(r.headers.allow).toBe("DELETE, POST");
+  });
+});
+
 describe("DELETE /api/console/students/flag", () => {
   test("removes the flag of a student in scope scoped to the tenant and audits it", async () => {
     const r = await call("DELETE");
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ ok: true, flagged: false });
+    expect(r.body).toEqual({ flagged: false });
     expect(kit.state.deletes).toEqual([
       {
         table: "student_flags",
