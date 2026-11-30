@@ -3,7 +3,9 @@
 
 import { userFactory } from "../../_lib/hono/factory.js";
 import { diagnosisAccess } from "./access.js";
+import { diagnosisConsume } from "./consume.js";
 
 export const diagnosis = userFactory
   .createApp()
-  .route("/access", diagnosisAccess);
+  .route("/access", diagnosisAccess)
+  .route("/consume", diagnosisConsume);
