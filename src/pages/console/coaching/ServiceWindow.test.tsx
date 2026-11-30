@@ -14,6 +14,7 @@ import ConsoleLayout from "../ConsoleLayout";
 import {
   type ApiHandler,
   homeroomMe,
+  problem,
   renderRoutes,
   stubApi,
 } from "../testUtils";
@@ -51,6 +52,7 @@ const coaching = {
     className: "3",
     number: 1,
     homeroomName: "박지훈",
+    lastSeenAt: null,
     servicesUsed: 6,
     services: using,
     targets: null,
@@ -62,6 +64,8 @@ const coaching = {
   },
   signal: "caution",
   signalSubLine: "실행 주의, 학습역량 주의, 연계 주의",
+  goalWeek: null,
+  diagnosisUrgency: null,
   coachingType: { code: "F1", name: "연결 보강" },
   summary: "요약",
   axes: [],
@@ -316,10 +320,11 @@ describe("W9a 서비스 상세 창", () => {
 
   it("창을 읽지 못하면 안내한다", async () => {
     render({
-      "GET /api/console/coaching/service?studentId=s1&service=goal": {
-        status: 404,
-        body: {},
-      },
+      "GET /api/console/coaching/service?studentId=s1&service=goal": problem(
+        404,
+        "SERVICE_NOT_USED",
+        "이용 중인 서비스가 아닙니다.",
+      ),
     });
     const dialog = await openGoal();
     expect(
@@ -399,10 +404,11 @@ describe("W9b 리포트 보기 전용", () => {
 
   it("리포트가 없으면 안내한다", async () => {
     render({
-      "GET /api/console/coaching/report?studentId=s1&service=goal": {
-        status: 404,
-        body: { error: { code: "NO_REPORT" } },
-      },
+      "GET /api/console/coaching/report?studentId=s1&service=goal": problem(
+        404,
+        "NO_REPORT",
+        "열람할 리포트가 없습니다.",
+      ),
     });
     const dialog = await openGoal();
 
@@ -415,10 +421,10 @@ describe("W9b 리포트 보기 전용", () => {
 
   it("리포트를 읽지 못하면 다시 시도하라고 안내한다", async () => {
     render({
-      "GET /api/console/coaching/report?studentId=s1&service=goal": {
-        status: 500,
-        body: {},
-      },
+      "GET /api/console/coaching/report?studentId=s1&service=goal": problem(
+        500,
+        "INTERNAL_ERROR",
+      ),
     });
     const dialog = await openGoal();
 

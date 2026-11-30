@@ -1,6 +1,6 @@
 // 코칭 자료 읽기(W9). 문구와 상세 창이 쓸 서비스 상태 사실이 서비스 테이블에서 바르게 읽히는지 본다.
 
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { loadCoachingData } from "./coachingData.js";
 import {
   createFakeAdmin,
@@ -12,12 +12,41 @@ import { v3Payload } from "./diagnosisV3TestKit.js";
 
 let kit: KitState;
 
+// 표의 읽기 결과를 gate 가 풀릴 때까지 붙잡는다(읽기 시작 순서를 보는 테스트용).
+function holdReads(
+  admin: ReturnType<typeof createFakeAdmin>,
+  gates: Record<string, Promise<void>>,
+) {
+  return {
+    ...admin,
+    from: (table: string) => {
+      const chain = admin.from(table);
+      const gate = gates[table];
+      const range = chain.range;
+      if (gate && typeof range === "function") {
+        chain.range = (from: number, to: number) =>
+          gate.then(() => range(from, to));
+      }
+      return chain;
+    },
+  };
+}
+
 const load = (
   used: Parameters<typeof loadCoachingData>[2],
   viewerZone = "Asia/Seoul",
   now?: Date,
+  gates: Record<string, Promise<void>> = {},
 ) =>
-  loadCoachingData(createFakeAdmin(kit) as never, "s1", used, viewerZone, now);
+  loadCoachingData(
+    holdReads(createFakeAdmin(kit), gates) as never,
+    "s1",
+    used,
+    viewerZone,
+    now,
+  );
+
+const readTables = () => kit.reads.map((r) => r.table);
 
 const inquiry = (rows: Record<string, unknown>[]) => {
   kit.rows.inquiry_sessions = (f) =>
@@ -362,5 +391,97 @@ describe("time zones", () => {
       (await load(["goal"], "America/Los_Angeles", now)).goalFacts
         ?.daysSinceLastSeen,
     ).toBe(6);
+  });
+});
+
+describe("reads that do not depend on each other start together", () => {
+  const emptyTables = (tables: string[]) => {
+    for (const table of tables) kit.rows[table] = () => [];
+  };
+  const deferred = () => {
+    let release = () => {};
+    const promise = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return { promise, release };
+  };
+
+  test("the profile, self-assessment session and goal state reads start while the first batch is still pending", async () => {
+    emptyTables([
+      "diagnosis_reports",
+      "goal_students",
+      "goal_daily_records",
+      "selfeval_reports",
+      "selfeval_sessions",
+      "goal_student_state",
+    ]);
+    kit.rows.profiles = () => [
+      { id: "s1", last_seen_at: null, time_zone: "Asia/Seoul" },
+    ];
+    const gate = deferred();
+    const loading = load(
+      ["diagnosis", "goal", "selfeval"],
+      "Asia/Seoul",
+      undefined,
+      { diagnosis_reports: gate.promise },
+    );
+
+    try {
+      await vi.waitFor(() =>
+        expect(readTables()).toEqual(
+          expect.arrayContaining([
+            "profiles",
+            "selfeval_sessions",
+            "goal_student_state",
+          ]),
+        ),
+      );
+    } finally {
+      gate.release();
+      await loading;
+    }
+  });
+
+  test("the evaluation reports, topics and inquiry report reads start while the first of them is still pending", async () => {
+    emptyTables([
+      "performance_reports",
+      "performance_topics",
+      "inquiry_topics",
+      "inquiry_reports",
+    ]);
+    kit.rows.profiles = () => [
+      { id: "s1", last_seen_at: null, time_zone: "Asia/Seoul" },
+    ];
+    kit.rows.performance_sessions = () => [
+      { id: "p1", selected_topic_id: "pt1", subject: "수학" },
+    ];
+    inquiry([
+      {
+        updated_at: "2026-11-05",
+        current_step: 4,
+        status: "in_progress",
+        selected_topic_id: "t1",
+        latest_evaluation_id: "ie1",
+      },
+    ]);
+    const gate = deferred();
+    const loading = load(["performance", "inquiry"], "Asia/Seoul", undefined, {
+      performance_reports: gate.promise,
+    });
+
+    try {
+      await vi.waitFor(() =>
+        expect(readTables()).toEqual(
+          expect.arrayContaining([
+            "inquiry_topics",
+            "performance_topics",
+            "inquiry_reports",
+          ]),
+        ),
+      );
+    } finally {
+      gate.release();
+      await loading;
+    }
   });
 });

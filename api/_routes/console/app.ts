@@ -8,6 +8,11 @@ import { changePassword } from "./change-password.js";
 import { classesCapacity } from "./classes/capacity.js";
 import { classesDelete } from "./classes/delete.js";
 import { classes } from "./classes.js";
+import { coachingPrintLog } from "./coaching/print-log.js";
+import { coachingReport } from "./coaching/report.js";
+import { coachingService } from "./coaching/service.js";
+import { coachingStudents } from "./coaching/students.js";
+import { coaching } from "./coaching.js";
 import { counselStatus } from "./counsel-status.js";
 import { dashboard } from "./dashboard.js";
 import { enrollmentExport } from "./enrollment/export.js";
@@ -20,6 +25,8 @@ import { graduates } from "./graduates.js";
 import { groupsDelete } from "./groups/delete.js";
 import { groups } from "./groups.js";
 import { me } from "./me.js";
+import { memosHide } from "./memos/hide.js";
+import { memos } from "./memos.js";
 import { orgInfoConfirm } from "./org-info/confirm.js";
 import { orgInfo } from "./org-info.js";
 import { proxyEnd } from "./proxy/end.js";
@@ -44,6 +51,11 @@ export const consoleApp = consoleFactory
   .route("/classes", classes)
   .route("/classes/capacity", classesCapacity)
   .route("/classes/delete", classesDelete)
+  .route("/coaching", coaching)
+  .route("/coaching/print-log", coachingPrintLog)
+  .route("/coaching/report", coachingReport)
+  .route("/coaching/service", coachingService)
+  .route("/coaching/students", coachingStudents)
   .route("/counsel-status", counselStatus)
   .route("/dashboard", dashboard)
   .route("/enrollment-requests", enrollmentRequests)
@@ -56,6 +68,8 @@ export const consoleApp = consoleFactory
   .route("/groups", groups)
   .route("/groups/delete", groupsDelete)
   .route("/me", me)
+  .route("/memos", memos)
+  .route("/memos/hide", memosHide)
   .route("/org-info", orgInfo)
   .route("/org-info/confirm", orgInfoConfirm)
   .route("/proxy/end", proxyEnd)

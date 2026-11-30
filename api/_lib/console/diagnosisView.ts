@@ -1,23 +1,23 @@
-// 학습진단 버전 공통 값(DiagnosisView)을 만든다. 코칭 문구와 지표가 v2 와 v3 를 가리지 않고 이 값을 읽는다.
+// 학습진단 버전 공통 값(DiagnosisOverview)을 만든다. 코칭 문구와 지표가 v2 와 v3 를 가리지 않고 이 값을 읽는다.
 
 import {
   AREAS,
   P1_CODES,
   P2_CODES,
 } from "../../../src/lib/diagnosis-v3/codes.js";
-import { COPY_TEXT } from "../../../src/lib/diagnosis-v3/source/copyText.js";
 import type {
   AreaScore,
   DiagnosisV3Scores,
-} from "../../../src/lib/diagnosis-v3/types.js";
-import {
-  type DiagnosisAreas,
-  type DiagnosisView,
-  type DiagnosisViewArea,
-  urgencyOfAreas,
-} from "./coaching.js";
+} from "../../../src/lib/diagnosis-v3/index.js";
+import { COPY_TEXT } from "../../../src/lib/diagnosis-v3/source/copyText.js";
+import { urgencyOfAreas } from "./coaching.js";
 import { v2View } from "./coachingText.js";
 import { stateLabel } from "./diagnosisStatus.js";
+import type {
+  DiagnosisAreas,
+  DiagnosisOverview,
+  DiagnosisViewArea,
+} from "./types.js";
 
 /** 03_영역문구 AREA_<code>_ACT1~ACT4: 영역의 보강 단계 네 개. 문구가 없으면 오류다. */
 function stepsOf(code: keyof typeof AREAS): string[] {
@@ -44,7 +44,7 @@ const v3Area = (
 
 function v3View(
   set: Extract<DiagnosisAreas, { version: "v3" }>,
-): DiagnosisView {
+): DiagnosisOverview {
   const s: DiagnosisV3Scores = set.scores;
   const page2 = P2_CODES[s.track].flatMap((c) => {
     const area = s.page2.areas[c];
@@ -61,5 +61,5 @@ function v3View(
   };
 }
 
-export const diagnosisViewOf = (set: DiagnosisAreas): DiagnosisView =>
+export const diagnosisViewOf = (set: DiagnosisAreas): DiagnosisOverview =>
   set.version === "v3" ? v3View(set) : v2View(set.areas);

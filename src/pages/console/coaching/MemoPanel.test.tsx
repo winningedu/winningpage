@@ -8,7 +8,7 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
 
-import { type ApiHandler, renderRoutes, stubApi } from "../testUtils";
+import { type ApiHandler, problem, renderRoutes, stubApi } from "../testUtils";
 import MemoPanel from "./MemoPanel";
 
 const LIST_URL = "GET /api/console/memos?studentId=s1";
@@ -127,7 +127,7 @@ describe("선생님 메모 패널", () => {
   });
 
   it("저장이 실패하면 안내를 보이고 입력은 남긴다", async () => {
-    render({ "POST /api/console/memos": { status: 500, body: {} } });
+    render({ "POST /api/console/memos": problem(500, "INTERNAL_ERROR") });
     await screen.findByText("진로 상담 필요");
 
     fireEvent.change(screen.getByLabelText("메모"), {
@@ -147,7 +147,7 @@ describe("선생님 메모 패널", () => {
 
   it("저장이 실패한 뒤 내용을 고쳐 다시 저장하면 새 요청 번호를 쓴다", async () => {
     const calls = render({
-      "POST /api/console/memos": { status: 500, body: {} },
+      "POST /api/console/memos": problem(500, "INTERNAL_ERROR"),
     });
     await screen.findByText("진로 상담 필요");
     const field = screen.getByLabelText("메모");
@@ -221,7 +221,7 @@ describe("W9d 메모 삭제 확인", () => {
       [LIST_URL]: () => ({ body: { memos: hidden ? [memos[1]] : memos } }),
       "POST /api/console/memos/hide": () => {
         hidden = true;
-        return { body: { ok: true } };
+        return { body: {} };
       },
     });
     await screen.findByText("진로 상담 필요");
@@ -243,7 +243,7 @@ describe("W9d 메모 삭제 확인", () => {
   });
 
   it("삭제가 실패하면 다시 시도하라는 안내를 보인다", async () => {
-    render({ "POST /api/console/memos/hide": { status: 500, body: {} } });
+    render({ "POST /api/console/memos/hide": problem(500, "INTERNAL_ERROR") });
     await screen.findByText("진로 상담 필요");
 
     fireEvent.click(screen.getByRole("button", { name: "삭제" }));

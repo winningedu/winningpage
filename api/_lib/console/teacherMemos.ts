@@ -2,30 +2,37 @@
 // 작성자는 교사 또는 본사 대행 세션 중 하나다(결정 63). 대행 메모의 작성자 이름은 PROXY_AUTHOR_NAME 이다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Tables } from "../../../src/types/database.types.js";
 import type { ConsoleActor } from "./actor.js";
 import { readAll } from "./directory.js";
 
-export interface MemoRow {
-  id: string;
-  student_id: string;
-  author_teacher_id: string | null;
-  proxy_session_id: string | null;
-  body: string;
-  request_id: string;
-  created_at: string;
-  hidden_at: string | null;
-}
+type MemoRow = Pick<
+  Tables<"teacher_memos">,
+  | "id"
+  | "student_id"
+  | "author_teacher_id"
+  | "proxy_session_id"
+  | "body"
+  | "request_id"
+  | "created_at"
+  | "hidden_at"
+>;
 
-export const MEMO_COLUMNS =
-  "id, student_id, author_teacher_id, proxy_session_id, body, request_id, created_at, hidden_at";
-export const PROXY_AUTHOR_NAME = "본사 대행";
-export const MEMO_MAX_LENGTH = 2000;
-export const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export interface MemoAuthor {
+interface MemoAuthor {
   column: "author_teacher_id" | "proxy_session_id";
   id: string;
+}
+
+const MEMO_COLUMNS =
+  "id, student_id, author_teacher_id, proxy_session_id, body, request_id, created_at, hidden_at";
+const PROXY_AUTHOR_NAME = "본사 대행";
+
+/** 조건을 건 메모를 id 순으로 끝까지 읽는다. */
+export function readMemos(
+  admin: SupabaseClient,
+  where: Parameters<typeof readAll<MemoRow>>[3],
+): Promise<MemoRow[]> {
+  return readAll<MemoRow>(admin, "teacher_memos", MEMO_COLUMNS, where);
 }
 
 /** 이 요청이 메모 작성자로 쓰는 값. 교사도 대행 세션도 아니면 null. */

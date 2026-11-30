@@ -3,8 +3,6 @@
 import { describe, expect, test } from "vitest";
 import { COPY_TEXT } from "../../../src/lib/diagnosis-v3/source/copyText.js";
 import {
-  type AreaScores,
-  type CoachingMetrics,
   coachingTypeOf,
   computeAxes,
   computeCompetencies,
@@ -33,6 +31,7 @@ import {
 import { v3Scores } from "./diagnosisV3TestKit.js";
 import { diagnosisViewOf } from "./diagnosisView.js";
 import { type GoalDay, summarizeGoalWeek } from "./goalRate.js";
+import type { AreaScores, CoachingMetrics } from "./types.js";
 
 const day = (
   date: string,

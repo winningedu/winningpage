@@ -8,6 +8,13 @@ import { useConsoleMe } from "../useConsoleMe";
 import type { ServiceKey } from "./types";
 import { useReport } from "./useCoaching";
 
+interface ReportViewerProps {
+  studentId: string;
+  service: ServiceKey;
+  fallbackTitle: string;
+  onClose: () => void;
+}
+
 const PRINT_RULE =
   "@media print { .coaching-report-viewer { display: none !important; } }";
 
@@ -16,12 +23,7 @@ export default function ReportViewer({
   service,
   fallbackTitle,
   onClose,
-}: {
-  studentId: string;
-  service: ServiceKey;
-  fallbackTitle: string;
-  onClose: () => void;
-}) {
+}: ReportViewerProps) {
   const { me } = useConsoleMe();
   const report = useReport(studentId, service);
   const mark =

@@ -4,8 +4,7 @@ import { describe, expect, test } from "vitest";
 import {
   AXIS_DEFS,
   type AxisKey,
-  type AxisResult,
-  type CoachingMetrics,
+  type AxisOutcome,
   coachingTypeOf,
   computeAxes,
   computeCompetencies,
@@ -22,6 +21,7 @@ import {
   type VerdictLevel,
 } from "./coaching.js";
 import { v3Payload } from "./diagnosisV3TestKit.js";
+import type { CoachingMetrics } from "./types.js";
 
 describe("executionVerdict (문구표 r2~r8, first match wins)", () => {
   const week = (setDays: number, metDays: number, achievementPct: number) => ({
@@ -526,8 +526,8 @@ describe("summaryLine (문구표 r180~r183, r204)", () => {
     name: string,
     score: number | null,
     status: "scored" | "not_used" | "before_eval",
-    extra: Partial<AxisResult> = {},
-  ): AxisResult => ({
+    extra: Partial<AxisOutcome> = {},
+  ): AxisOutcome => ({
     key,
     name,
     score,
@@ -536,7 +536,7 @@ describe("summaryLine (문구표 r180~r183, r204)", () => {
     cause: null,
     ...extra,
   });
-  const pick = (axes: AxisResult[]) => {
+  const pick = (axes: AxisOutcome[]) => {
     const scored = axes.filter((a) => a.status === "scored");
     return {
       axes,
@@ -633,7 +633,7 @@ describe("coachingTypeOf (문구표 r91 판정 순서)", () => {
       status: (scores[d.key] ?? null) === null ? "not_used" : "scored",
       missingServices: [],
       cause: null,
-    })) as AxisResult[];
+    })) as AxisOutcome[];
   const input = (over: Partial<Parameters<typeof coachingTypeOf>[0]> = {}) => ({
     verdicts: verdicts("good", "good", "good"),
     axes: axes({ execution: 80, readiness: 80 }),

@@ -5,46 +5,39 @@
 // 학생이 쓰지 않는 서비스는 404 SERVICE_NOT_USED 다(그 카드에는 상세 버튼이 없다).
 // 여는 일은 접근 로그에 남기고(결정 66) 남기지 못하면 500 이다.
 
+import type { z } from "zod";
+import {
+  coachingServiceQuerySchema,
+  type coachingServiceResponseSchema,
+} from "../../../../shared/console/coaching/service.js";
+import { COACHING_ERROR } from "../../../../shared/console/contract.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { buildCoaching } from "../../../_lib/console/coachingBuild.js";
 import { serviceDetail } from "../../../_lib/console/serviceDetail.js";
-import {
-  loadServiceUsage,
-  SERVICE_KEYS,
-  type ServiceKey,
-} from "../../../_lib/console/serviceUsage.js";
-import { loadScopedEnrollment } from "../../../_lib/console/studentScope.js";
-import { defineHandler, requireTimeZone } from "../../../_lib/handler.js";
-import { sendError } from "../../../_lib/httpResponse.js";
+import { loadServiceUsage } from "../../../_lib/console/serviceUsage.js";
+import { requireScopedEnrollment } from "../../../_lib/console/studentScope.js";
+import { consoleAuth } from "../../../_lib/hono/console.js";
+import { consoleFactory } from "../../../_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
+import { validate } from "../../../_lib/hono/validate.js";
+import { TimeZoneRequiredError } from "../../../_lib/timeZone.js";
 
-export const config = { runtime: "nodejs" };
-
-const first = (raw: string | string[] | undefined) =>
-  Array.isArray(raw) ? raw[0] : raw;
-
-export default defineHandler({
-  methods: ["GET"],
-  auth: "console",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
+const guard = consoleAuth({
   unhandledMessage: "서비스 상세를 불러오지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/coaching/service]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const admin = ctx.supabaseAdmin;
-    const viewerZone = requireTimeZone(ctx);
+});
 
-    const studentId = first(req.query.studentId);
-    const service = first(req.query.service) as ServiceKey | undefined;
-    if (!studentId || !service || !SERVICE_KEYS.includes(service)) {
-      sendError(res, "coded", 400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
-    const enrollment = await loadScopedEnrollment(admin, res, actor, studentId);
-    if (!enrollment) return;
+export const coachingService = consoleFactory
+  .createApp()
+  .get("/", guard, validate("query", coachingServiceQuerySchema), async (c) => {
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
+    const viewerZone = c.var.timeZone;
+    if (!viewerZone) throw new TimeZoneRequiredError();
+
+    const { studentId, service } = c.req.valid("query");
+    const enrollment = await requireScopedEnrollment(admin, actor, studentId);
 
     const used =
       (await loadServiceUsage(admin, [studentId])).get(studentId) ?? [];
@@ -61,17 +54,14 @@ export default defineHandler({
         )
       : null;
     if (!detail) {
-      sendError(
-        res,
-        "coded",
+      throw new ProblemError(
         404,
         "이용 중인 서비스가 아닙니다.",
-        "SERVICE_NOT_USED",
+        COACHING_ERROR.SERVICE_NOT_USED,
       );
-      return;
     }
     await writeConsoleAuditLog(
-      { ...ctx, console: actor },
+      { ...c.var, console: actor },
       {
         action: "view",
         resourceKey: "coachingService",
@@ -79,6 +69,8 @@ export default defineHandler({
         meta: { service },
       },
     );
-    res.status(200).json({ detail });
-  },
-});
+    return c.json({ detail } satisfies z.output<
+      typeof coachingServiceResponseSchema
+    >);
+  })
+  .all("/", methodNotAllowed("GET"));
