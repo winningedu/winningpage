@@ -12,6 +12,7 @@ import {
   verifySignupEmailCode,
 } from "@/lib/signupEmailAuth";
 import { supabase } from "@/lib/supabase";
+import { useProfileRegistered } from "../api";
 import { EMAIL_MESSAGES } from "./copy";
 import { isValidEmail } from "./rules";
 
@@ -56,6 +57,7 @@ export default function EmailVerifyField({
   const [sending, setSending] = useState(false);
   const cooldown = useCooldown(EMAIL_RESEND_COOLDOWN_SECONDS);
   const lastAttempt = useRef("");
+  const isProfileRegistered = useProfileRegistered();
 
   async function handleSend() {
     if (sending) return;
@@ -156,18 +158,10 @@ export default function EmailVerifyField({
     const { data: userData } = await supabase.auth.getUser();
     const currentUser = userData.user;
 
-    if (currentUser?.id) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("email, member_type")
-        .eq("id", currentUser.id)
-        .maybeSingle();
-
-      if (profile?.email && profile?.member_type) {
-        onStateChange({ verified: false });
-        setMessage({ text: MESSAGES.taken, isError: true });
-        return;
-      }
+    if (currentUser?.id && (await isProfileRegistered())) {
+      onStateChange({ verified: false });
+      setMessage({ text: MESSAGES.taken, isError: true });
+      return;
     }
 
     onStateChange({ verified: true });

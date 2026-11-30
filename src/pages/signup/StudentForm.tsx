@@ -73,6 +73,7 @@ import {
 } from "@/lib/signupEmailAuth";
 import { supabase } from "@/lib/supabase";
 import { isValidTenantCodeFormat, normalizeTenantCode } from "@/lib/tenantCode";
+import { useProfileRegistered } from "./api";
 
 // Under14Form(D-2)도 동일 지역 목록(17개 시도 + '기타')을 쓰므로 이 상수를 공유한다.
 export const REGION_OPTIONS = [
@@ -244,6 +245,7 @@ export default function StudentForm() {
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState("");
   const pwnedCheck = usePwnedPasswordCheck();
+  const isProfileRegistered = useProfileRegistered();
   const [phoneMessage, setPhoneMessage] = useState<FieldMessage>({
     text: "",
     status: "default",
@@ -706,21 +708,13 @@ export default function StudentForm() {
       const { data: userData } = await supabase.auth.getUser();
       const currentUser = userData.user;
 
-      if (currentUser?.id) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("email, member_type")
-          .eq("id", currentUser.id)
-          .maybeSingle();
-
-        if (profile?.email && profile?.member_type) {
-          updateVerification("email", { verified: false });
-          setEmailMessage({
-            text: "이미 가입된 이메일입니다. 로그인 페이지에서 로그인해 주세요.",
-            status: "error",
-          });
-          return;
-        }
+      if (currentUser?.id && (await isProfileRegistered())) {
+        updateVerification("email", { verified: false });
+        setEmailMessage({
+          text: "이미 가입된 이메일입니다. 로그인 페이지에서 로그인해 주세요.",
+          status: "error",
+        });
+        return;
       }
 
       updateVerification("email", { verified: true });

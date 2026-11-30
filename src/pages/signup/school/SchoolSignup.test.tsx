@@ -34,7 +34,6 @@ vi.mock("@/lib/supabase", () => ({
   supabase: {
     rpc: vi.fn(),
     auth: { getUser: vi.fn(), getSession: vi.fn() },
-    from: vi.fn(),
   },
 }));
 
@@ -65,11 +64,6 @@ function mockBrowserSession(sessionEmail: string | null = VERIFIED_EMAIL) {
       session: { access_token: "access", user: { id: "u-1" } },
     },
     error: null,
-  } as never);
-  vi.mocked(supabase.from).mockReturnValue({
-    select: () => ({
-      eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }),
-    }),
   } as never);
 }
 
@@ -115,6 +109,11 @@ function stubBrowserRequest() {
 // 경로별 응답을 정해 두는 fetch 대역. 호출 본문은 calls에 쌓인다.
 // api 클라이언트(ky)는 Request 를 넘기고 problem 바디만 오류로 읽으므로, 4xx 이상 응답은 problem 바디로 감싼다.
 type Reply = { status?: number; body: unknown };
+// 인증한 계정의 프로필 확인 응답. 기본은 아직 가입 전이다.
+let profileStatus: { email: string | null; memberType: string | null } = {
+  email: null,
+  memberType: null,
+};
 const calls: {
   url: string;
   body: Record<string, unknown>;
@@ -135,7 +134,11 @@ function mockApi(routes: Record<string, Reply | ((body: unknown) => Reply)>) {
         body,
         headers: request ? request.headers : new Headers(),
       });
-      const route = routes[url];
+      const route =
+        routes[url] ??
+        (url === "/api/signup/profile-status"
+          ? { body: profileStatus }
+          : undefined);
       const reply = typeof route === "function" ? route(body) : route;
       const status = reply?.status ?? 200;
       const payload = reply?.body ?? {};
@@ -184,6 +187,7 @@ const TENANT = { tenantId: "t-1", name: "새빛중학교", orgType: "학교" };
 beforeEach(() => {
   window.sessionStorage.clear();
   calls.length = 0;
+  profileStatus = { email: null, memberType: null };
   vi.mocked(sendSignupEmailCode).mockReset();
   vi.mocked(verifySignupEmailCode).mockReset();
   vi.mocked(applySignupPassword).mockReset();
@@ -533,16 +537,7 @@ describe("3단계 이메일 인증", () => {
   });
 
   it("인증한 계정이 이미 회원 프로필을 가졌으면 인증으로 인정하지 않는다", async () => {
-    vi.mocked(supabase.from).mockReturnValue({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({
-            data: { email: "a@b.co", member_type: "student" },
-            error: null,
-          }),
-        }),
-      }),
-    } as never);
+    profileStatus = { email: "a@b.co", memberType: "student" };
     await goToStudentInfo();
     type("이메일", "a@b.co");
     clickActionOf("이메일");

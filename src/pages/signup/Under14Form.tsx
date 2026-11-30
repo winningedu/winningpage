@@ -47,6 +47,7 @@ import {
 } from "@/lib/signupEmailAuth";
 import { supabase } from "@/lib/supabase";
 import { isValidTenantCodeFormat, normalizeTenantCode } from "@/lib/tenantCode";
+import { useProfileRegistered } from "./api";
 import { fetchIdentityMobile } from "./identityVerification";
 // AS-IS Signup.jsx(§2.2)의 17개 시도 + '기타' select 관례를 StudentForm(C-1)과 공유한다
 // (§3.3 C-1 예시 데이터 "울산"과 표기 형식 일치 — "울산광역시"가 아닌 "울산").
@@ -259,6 +260,7 @@ export default function Under14Form() {
     ? isValidPassword(formData.password)
     : null;
   const pwnedCheck = usePwnedPasswordCheck();
+  const isProfileRegistered = useProfileRegistered();
 
   // §3.2 흐름: S1(생년월일) -> U0(PASS 안내) -> U1(이 화면). 학생 유형이 아니거나, 플래그가
   // off이거나, 법정대리인 PASS 인증을 아직 마치지 않은 상태로 직접 URL 진입 시 순서대로 되돌린다.
@@ -438,21 +440,13 @@ export default function Under14Form() {
       const { data: userData } = await supabase.auth.getUser();
       const currentUser = userData.user;
 
-      if (currentUser?.id) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("email, member_type")
-          .eq("id", currentUser.id)
-          .maybeSingle();
-
-        if (profile?.email && profile?.member_type) {
-          updateVerification("email", { verified: false });
-          setEmailMessage({
-            text: "이미 가입된 이메일입니다. 로그인 페이지에서 로그인해 주세요.",
-            status: "error",
-          });
-          return;
-        }
+      if (currentUser?.id && (await isProfileRegistered())) {
+        updateVerification("email", { verified: false });
+        setEmailMessage({
+          text: "이미 가입된 이메일입니다. 로그인 페이지에서 로그인해 주세요.",
+          status: "error",
+        });
+        return;
       }
 
       updateVerification("email", { verified: true });

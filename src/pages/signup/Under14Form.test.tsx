@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
 import { MemoryRouter } from "react-router";
@@ -83,12 +84,14 @@ function Seed() {
 
 function renderForm() {
   render(
-    <MemoryRouter>
-      <SignupProvider>
-        <Seed />
-        <Under14Form />
-      </SignupProvider>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <SignupProvider>
+          <Seed />
+          <Under14Form />
+        </SignupProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
   return screen.getByLabelText(/^비밀번호/) as HTMLInputElement;
 }
