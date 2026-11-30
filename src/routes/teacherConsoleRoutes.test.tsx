@@ -14,7 +14,12 @@ vi.mock("@/components/Header", () => ({
 }));
 vi.mock("@/pages/console/useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
 
-import { adminMe, homeroomMe, stubApi } from "@/pages/console/testUtils";
+import {
+  adminMe,
+  homeroomMe,
+  problem,
+  stubApi,
+} from "@/pages/console/testUtils";
 import teacherConsoleRoutes from "./teacherConsoleRoutes";
 
 function renderAt(path: string) {
@@ -51,7 +56,14 @@ afterEach(() => {
 describe("teacherConsoleRoutes", () => {
   it("로그인하지 않았으면 /login 으로 간다", async () => {
     mocks.getSession.mockResolvedValue({ data: { session: null } });
-    stubApi({});
+    // 세션이 없으면 Authorization 없이 보내고 서버가 401 로 답한다.
+    stubApi({
+      "GET /api/console/me": problem(
+        401,
+        "UNAUTHENTICATED",
+        "로그인이 필요합니다.",
+      ),
+    });
 
     const router = renderAt("/teacher/my");
 
@@ -141,10 +153,7 @@ describe("teacherConsoleRoutes", () => {
 
   it("대행 권한이 있는 본사 관리자는 /teacher 에서 사이드바 없는 기관 고르기를 본다", async () => {
     stubApi({
-      "GET /api/console/me": {
-        status: 403,
-        body: { error: { code: "NOT_CONSOLE", message: "no" } },
-      },
+      "GET /api/console/me": problem(403, "NOT_CONSOLE", "no"),
       "GET /api/console/proxy/tenants": {
         body: {
           tenants: [{ id: "t1", code: "SM26HB83", name: "한빛고등학교" }],
