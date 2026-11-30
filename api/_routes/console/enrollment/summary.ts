@@ -6,6 +6,8 @@
 
 import type { z } from "zod";
 import type { summaryResponseSchema } from "../../../../shared/console/enrollment/summary.js";
+import { allInOrder } from "../../../../src/lib/concurrency/allInOrder.js";
+import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
 import { ymdIn } from "../../../../src/lib/time/day.js";
 import type { Tables } from "../../../../src/types/database.types.js";
 import {
@@ -47,48 +49,49 @@ export const enrollmentSummary = consoleFactory
     const viewerZone = c.var.timeZone;
     if (!viewerZone) throw new TimeZoneRequiredError();
 
+    // 서로 기다릴 필요 없는 읽기는 함께 시작하고, 결과는 예전 차례대로 본다(오류 우선순위가 그대로다).
+    // 학생, 학급, 담임 읽기는 기관 정보를 기다리지 않고, 정원 읽기만 학년도가 필요하다.
+    const studentsRead = startEarly(loadScopedStudents(admin, actor));
+    const classesRead = startEarly(loadClassIndex(admin, actor.tenantId));
+    const assignmentsRead = startEarly(
+      readAll<
+        Pick<Tables<"teacher_class_assignments">, "class_id" | "teacher_id">
+      >(
+        admin,
+        "teacher_class_assignments",
+        "class_id, teacher_id",
+        (q) => q.eq("tenant_id", actor.tenantId),
+        "class_id",
+      ),
+    );
+    const teachersRead = startEarly(
+      readAll<Pick<Tables<"teachers">, "id" | "name">>(
+        admin,
+        "teachers",
+        "id, name",
+        (q) => q.eq("tenant_id", actor.tenantId),
+      ),
+    );
     const { schoolYear, orgType } = await loadTenant(admin, actor.tenantId);
+    const capacitiesRead = readAll<Pick<Tables<"classes">, "id" | "capacity">>(
+      admin,
+      "classes",
+      "id, capacity",
+      (q) => q.eq("tenant_id", actor.tenantId).eq("school_year", schoolYear),
+    );
     const [students, classes, capacities, assignments, teachers] =
-      await Promise.all([
-        loadScopedStudents(admin, actor),
-        loadClassIndex(admin, actor.tenantId),
-        readAll<Pick<Tables<"classes">, "id" | "capacity">>(
-          admin,
-          "classes",
-          "id, capacity",
-          (q) =>
-            q.eq("tenant_id", actor.tenantId).eq("school_year", schoolYear),
-        ),
-        readAll<
-          Pick<Tables<"teacher_class_assignments">, "class_id" | "teacher_id">
-        >(
-          admin,
-          "teacher_class_assignments",
-          "class_id, teacher_id",
-          (q) => q.eq("tenant_id", actor.tenantId),
-          "class_id",
-        ),
-        readAll<Pick<Tables<"teachers">, "id" | "name">>(
-          admin,
-          "teachers",
-          "id, name",
-          (q) => q.eq("tenant_id", actor.tenantId),
-        ),
-      ]);
-    const pending = await loadPendingStudents(
-      admin,
-      actor,
-      schoolYear,
-      students,
-    );
-    const usage = await loadServiceUsage(
-      admin,
-      students.map((s) => s.studentId),
-    );
-
-    const goal = await loadGoalStatus(
-      admin,
-      students.map((s) => s.studentId),
+      await allInOrder(
+        studentsRead,
+        classesRead,
+        capacitiesRead,
+        assignmentsRead,
+        teachersRead,
+      );
+    const studentIds = students.map((s) => s.studentId);
+    const [pending, usage, goal] = await allInOrder(
+      loadPendingStudents(admin, actor, schoolYear, students),
+      loadServiceUsage(admin, studentIds),
+      loadGoalStatus(admin, studentIds),
     );
 
     const capacityOf = new Map(capacities.map((cap) => [cap.id, cap.capacity]));
