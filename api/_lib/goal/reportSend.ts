@@ -37,6 +37,13 @@ import {
 } from "./reportNotify.js";
 import { MAX_RESEND_DAYS_AGO } from "./reportResendPolicy.js";
 
+interface DailyReportVariablesInput {
+  studentName: string;
+  date: string;
+  record: DailyReportRecordLike;
+  plan: { total: number; done: number };
+}
+
 export { MAX_RESEND_DAYS_AGO };
 
 export interface ReportSendOutcome {
@@ -174,12 +181,9 @@ export function buildDailyReportDedupeKey(
   return suffix ? `${base}:${suffix}` : base;
 }
 
-export function buildDailyReportVariables(params: {
-  studentName: string;
-  date: string;
-  record: DailyReportRecordLike;
-  plan: { total: number; done: number };
-}): Record<string, string> {
+export function buildDailyReportVariables(
+  params: DailyReportVariablesInput,
+): Record<string, string> {
   const { studentName, date, record, plan } = params;
   const [, month, day] = date.split("-");
 

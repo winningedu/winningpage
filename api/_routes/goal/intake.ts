@@ -73,6 +73,35 @@ import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
+type MockRoundInput = Record<
+  "kor" | "math" | "tam1" | "tam2",
+  { grade: string; pct: number | null }
+> &
+  Record<"eng", { grade: string }>;
+
+interface MogoRoundScores {
+  kor: { percentile: number };
+  math: { percentile: number };
+  eng: string;
+  exp1: { percentile: number };
+  exp2: { percentile: number };
+}
+
+interface WeeklyScheduleInput {
+  ideal: { university: string; department: string };
+  min: { university: string; department: string };
+  studyHours: Record<string, number>;
+  weekSchedule: Record<string, DayPattern>;
+}
+
+interface DirectionSourceFields {
+  grade: string | null;
+  naesin_scores: unknown;
+  mock_exam_scores: unknown;
+  converted_grade: number | null;
+  current_mogo: number | null;
+}
+
 type RawMockRounds = Record<
   string,
   {
@@ -568,16 +597,7 @@ export function validateMockExamInput(
 
   // 값이 하나라도 있는 회차는 국/수/영/탐구1/탐구2 전부 채워야 한다(부분 회차는 종합
   // 백분위 계산을 왜곡한다 — buildMogoScores 주석 참고).
-  const mockRounds: Record<
-    string,
-    {
-      kor: { grade: string; pct: number | null };
-      math: { grade: string; pct: number | null };
-      eng: { grade: string };
-      tam1: { grade: string; pct: number | null };
-      tam2: { grade: string; pct: number | null };
-    }
-  > = {};
+  const mockRounds: Record<string, MockRoundInput> = {};
   // MOCK_FLOW(학년 순) 순서로 순회한다 — Object.entries(body 원본)는 클라이언트가 보낸
   // JSON 키 순서를 그대로 따르는데, calcJeongsiCompositeFE(jeongsi.js:195-212)의 영어
   // 점수는 "마지막으로 값이 있는 회차가 덮어쓴다"는 규칙이 Object.values() 순회 순서에
@@ -1051,16 +1071,7 @@ function resolveMockRoundPercentiles(
  *    전 회차가 없으면(mockAllNone) 이 함수 자체를 호출하지 않는다(deriveMogo 참고).
  */
 function buildMogoScores(resolvedMockRounds: ResolvedMockRounds) {
-  const scores: Record<
-    string,
-    {
-      kor: { percentile: number };
-      math: { percentile: number };
-      eng: string;
-      exp1: { percentile: number };
-      exp2: { percentile: number };
-    }
-  > = {};
+  const scores: Record<string, MogoRoundScores> = {};
 
   for (const [key, round] of Object.entries(resolvedMockRounds)) {
     scores[key] = {
@@ -1136,12 +1147,7 @@ export function buildWeeklySchedule({
   min,
   studyHours,
   weekSchedule,
-}: {
-  ideal: { university: string; department: string };
-  min: { university: string; department: string };
-  studyHours: Record<string, number>;
-  weekSchedule: Record<string, DayPattern>;
-}) {
+}: WeeklyScheduleInput) {
   const selfStudyHours: Record<string, number> = {};
   for (const { short, long } of WEEKDAYS) {
     selfStudyHours[long] = studyHours[short]!;
@@ -1170,13 +1176,7 @@ export function buildWeeklySchedule({
 export async function regenerateDirectionReports(
   supabaseAdmin: SupabaseClient,
   profileId: string,
-  savedRow: {
-    grade: string | null;
-    naesin_scores: unknown;
-    mock_exam_scores: unknown;
-    converted_grade: number | null;
-    current_mogo: number | null;
-  },
+  savedRow: DirectionSourceFields,
 ): Promise<void> {
   for (const kind of ["naesin", "jungsi"] as const) {
     const legacyEntry =

@@ -1,12 +1,12 @@
 import { useMemo } from "react";
 import GradeNumberField from "@/components/goal/onboarding/GradeNumberField";
 import {
-  type FlowEntry,
   flowLabel,
   MOCK_FLOW,
   MOCK_SUBJECTS,
 } from "@/components/goal/onboarding/onboardingOptions";
 import QuestionCard from "@/components/goal/onboarding/QuestionCard";
+import type { FlowEntry } from "@/components/goal/onboarding/types";
 import WizardActions from "@/components/goal/onboarding/WizardActions";
 import {
   type MockState,

@@ -25,6 +25,13 @@ import {
 import { goalStudentQueryOptions, queryClient } from "@/lib/queryClient";
 import { ymdIn } from "@/lib/time/day";
 
+interface WorkbookDraft {
+  subject: string;
+  title: string;
+  currentPage: number;
+  totalPage: number;
+}
+
 // api/_lib/goal/repo.ts buildWorkbookPayload() 반환 shape.
 interface Workbook {
   id: string | number;
@@ -200,12 +207,7 @@ export default function Efforts() {
     title,
     currentPage,
     totalPage,
-  }: {
-    subject: string;
-    title: string;
-    currentPage: number;
-    totalPage: number;
-  }) {
+  }: WorkbookDraft) {
     const outcome = await createGoalWorkbook({
       subject,
       title,

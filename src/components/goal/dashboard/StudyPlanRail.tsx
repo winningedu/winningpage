@@ -22,6 +22,17 @@ import {
 } from "@/lib/goalPlanUtils";
 import { ymdIn } from "@/lib/time/day";
 
+interface PlanTaskDraft {
+  subject: string;
+  taskText: string;
+  duration: string;
+  schedule: string;
+  weekdays?: number[];
+  workbookId?: number;
+  pageFrom?: number;
+  pageTo?: number;
+}
+
 // 우측 레일 "OO요일 나의 학습 계획하기" 카드 — 데이터 유무에 따라 194↔342 가변(part-07 §272).
 // 절대 좌표 대신 flex column + gap 20px(부모 GoalDashboard 레일 스택)로 쌓는다.
 //
@@ -125,16 +136,7 @@ export default function StudyPlanRail({
     workbookId,
     pageFrom,
     pageTo,
-  }: {
-    subject: string;
-    taskText: string;
-    duration: string;
-    schedule: string;
-    weekdays?: number[];
-    workbookId?: number;
-    pageFrom?: number;
-    pageTo?: number;
-  }) {
+  }: PlanTaskDraft) {
     // "선택요일반복"은 이번 주 중 고른 요일의 날짜만 만든다(미래 주 생성 없음).
     const targetDates =
       schedule === "오늘만"

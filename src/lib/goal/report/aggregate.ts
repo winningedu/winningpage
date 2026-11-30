@@ -18,6 +18,65 @@ import type { DaySchedule } from "../calc/schedule.js";
 import { getEffectiveScheduleTarget } from "../calc/schedule.js";
 import { addDaysYMD, getMondayYMD } from "../calc/virtualDate.js";
 
+interface ReportPeriod {
+  periodKey: string;
+  start: string;
+  end: string;
+  periodLabel: string;
+}
+
+interface EffectiveWindowInput {
+  periodStart: string;
+  periodEnd: string;
+  actualStartDate?: string | null | undefined;
+  nowYmd: string;
+}
+
+interface AchievementRate {
+  idealRate: number;
+  minRate: number;
+  idealTargetHours: number;
+  minTargetHours: number;
+}
+
+interface CompletionScoreInput {
+  idealRate: number;
+  recordDays: number;
+  elapsedDays: number;
+  doneTasks: number;
+  totalTasks: number;
+}
+
+interface PlanTaskCompletion {
+  done: number;
+  fail: number;
+  pending: number;
+  total: number;
+}
+
+interface CohortPercentile {
+  insufficientSample: boolean;
+  rank: number | null;
+  total: number;
+  topPercent: number | null;
+}
+
+interface MonthlyWeeksInput {
+  records: GoalDailyRecordRow[];
+  student: GoalStudentRow;
+  monthStart: string;
+  monthEnd: string;
+  nowYmd: string;
+}
+
+interface NaesinSubjectMetric {
+  name: string;
+  zoneLabel: string;
+  zone: GoalDirectionZone;
+  badge: string;
+  grade: number;
+}
+
 // goal_students 행 — 이 파일이 실제로 읽는 필드만(온보딩 컷 4종 + 시작일 +
 // getEffectiveScheduleTarget/calc/schedule.js 에 그대로 넘기는 study_schedule).
 // 그 외 컬럼(확률·target 대학 등)은 이 모듈이 쓰지 않아 index signature 로 열어 둔다.
@@ -201,7 +260,7 @@ export function diffDaysInclusive(
 export function resolveWeeklyPeriod(
   periodParam: string | null | undefined,
   nowYmd: string,
-): { periodKey: string; start: string; end: string; periodLabel: string } {
+): ReportPeriod {
   const anchor = isValidYmd(periodParam) ? periodParam : nowYmd;
   const start = getMondayYMD(anchor);
   const end = addDaysYMD(start, 6);
@@ -214,7 +273,7 @@ export function resolveWeeklyPeriod(
 export function resolveMonthlyPeriod(
   periodParam: string | null | undefined,
   nowYmd: string,
-): { periodKey: string; start: string; end: string; periodLabel: string } {
+): ReportPeriod {
   const ym = isValidYm(periodParam) ? periodParam : nowYmd.slice(0, 7);
   const start = `${ym}-01`;
   const end = lastDayOfMonthYmd(ym);
@@ -285,12 +344,7 @@ export function computeEffectiveWindow({
   periodEnd,
   actualStartDate,
   nowYmd,
-}: {
-  periodStart: string;
-  periodEnd: string;
-  actualStartDate?: string | null | undefined;
-  nowYmd: string;
-}): EffectiveWindow {
+}: EffectiveWindowInput): EffectiveWindow {
   const start = maxYmd(periodStart, actualStartDate || periodStart);
   const end = minYmd(periodEnd, nowYmd);
   if (!start || !end || start > end)
@@ -339,12 +393,7 @@ export function computeAchievementRate({
   totalStudyHours: number;
   student: GoalStudentRow;
   effectiveWindow: EffectiveWindow;
-}): {
-  idealRate: number;
-  minRate: number;
-  idealTargetHours: number;
-  minTargetHours: number;
-} {
+}): AchievementRate {
   if (!effectiveWindow.start || !effectiveWindow.end) {
     return { idealRate: 0, minRate: 0, idealTargetHours: 0, minTargetHours: 0 };
   }
@@ -384,13 +433,7 @@ export function computeCompletionScore({
   elapsedDays,
   doneTasks,
   totalTasks,
-}: {
-  idealRate: number;
-  recordDays: number;
-  elapsedDays: number;
-  doneTasks: number;
-  totalTasks: number;
-}): number {
+}: CompletionScoreInput): number {
   const achievementAxis = clamp0to100(idealRate);
   const consistencyAxis =
     elapsedDays > 0 ? clamp0to100((recordDays / elapsedDays) * 100) : 0;
@@ -412,12 +455,9 @@ export function computeCompletionScore({
  * 없는 값이면 pending으로 방어한다(api/_lib/goal/repo.ts normalizePlanTaskStatus와
  * 동일 규칙 — 이 파일은 supabase를 모르므로 값만 다시 좁혀 쓴다).
  */
-export function summarizePlanTaskCompletion(tasks: { status?: unknown }[]): {
-  done: number;
-  fail: number;
-  pending: number;
-  total: number;
-} {
+export function summarizePlanTaskCompletion(
+  tasks: { status?: unknown }[],
+): PlanTaskCompletion {
   let done = 0;
   let fail = 0;
   let pending = 0;
@@ -456,12 +496,7 @@ export function sumHoursByProfile(
 export function computeCohortPercentile(
   selfProfileId: string,
   cohortHours: { profileId: string; hours: number }[] | null | undefined,
-): {
-  insufficientSample: boolean;
-  rank: number | null;
-  total: number;
-  topPercent: number | null;
-} {
+): CohortPercentile {
   if (!Array.isArray(cohortHours) || cohortHours.length < 2) {
     return {
       insufficientSample: true,
@@ -712,13 +747,7 @@ export function buildMonthlyWeeks({
   monthStart,
   monthEnd,
   nowYmd,
-}: {
-  records: GoalDailyRecordRow[];
-  student: GoalStudentRow;
-  monthStart: string;
-  monthEnd: string;
-  nowYmd: string;
-}): MonthlyWeekBar[] {
+}: MonthlyWeeksInput): MonthlyWeekBar[] {
   const hoursByDate: Record<string, number> = {};
   for (const record of records) {
     if (!record.record_date) continue;
@@ -927,13 +956,7 @@ const ZONE_LABELS: Record<GoalDirectionZone, string> = {
 export function buildNaesinSubjectMetrics(
   student: GoalStudentRow,
   entry: GoalScoreEntry | null | undefined,
-): {
-  name: string;
-  zoneLabel: string;
-  zone: GoalDirectionZone;
-  badge: string;
-  grade: number;
-}[] {
+): NaesinSubjectMetric[] {
   const idealCut = toNum(student.ideal_naesin_cut, null);
   const minCut = toNum(student.min_naesin_cut, null);
   const hasSubjects = entry?.subjects && typeof entry.subjects === "object";

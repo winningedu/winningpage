@@ -1,18 +1,26 @@
 import { useMemo, useState } from "react";
 import GradeNumberField from "@/components/goal/onboarding/GradeNumberField";
 import {
-  type FlowEntry,
   flowLabel,
   NAESIN_EXAM_FLOW,
   NAESIN_SUBJECT_GROUPS,
 } from "@/components/goal/onboarding/onboardingOptions";
 import QuestionCard from "@/components/goal/onboarding/QuestionCard";
+import type { FlowEntry } from "@/components/goal/onboarding/types";
 import WizardActions from "@/components/goal/onboarding/WizardActions";
 import {
   type NaesinGroupState,
   type NaesinState,
   useGoalOnboarding,
 } from "@/context/GoalOnboardingContext";
+
+interface PriorNaesinCopy {
+  label: string;
+  suffix: string;
+  bannerTitle: string;
+  bannerBody: string;
+  isScore: boolean;
+}
 
 interface NaesinGroupEditorProps {
   label: string;
@@ -63,16 +71,7 @@ function isValidScore100(raw: string) {
 
 // 내신 "아직 없음" 특례 문구·도메인 — 고1은 중학교 평균 원점수(0~100), 고2・고3은 이전
 // 학년까지의 내신 평균 등급(1~9, 9등급제 — 기존 흐름 유지, 설계안 §2 결정④번 항목).
-const PRIOR_NAESIN_COPY: Record<
-  "g1" | "g2" | "g3",
-  {
-    label: string;
-    suffix: string;
-    bannerTitle: string;
-    bannerBody: string;
-    isScore: boolean;
-  }
-> = {
+const PRIOR_NAESIN_COPY: Record<"g1" | "g2" | "g3", PriorNaesinCopy> = {
   g1: {
     label: "중학교 내신 평균 점수",
     suffix: "점",

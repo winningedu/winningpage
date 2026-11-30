@@ -9,6 +9,35 @@
 
 import { round1 } from "./aggregate.js";
 
+interface HeroNarrativeInput {
+  period: "weekly" | "monthly";
+  totalStudyHours: number;
+  idealRate: number;
+  minRate: number;
+  completionScore: number;
+  recordDays: number;
+  elapsedDays: number;
+  periodStart: string;
+  periodEnd: string;
+  nowYmd: string;
+}
+
+interface MonthlyLearningTypeInput {
+  idealRate: number;
+  minRate: number;
+  recordDays: number;
+  elapsedDays: number;
+  bestWeek: MonthlyWeekLike | null | undefined;
+}
+
+interface DirectionSummaryInput {
+  track: "naesin" | "jeongsi";
+  subjects: DirectionSubject[];
+  avgValue: number;
+  idealCut: number | null | undefined;
+  minCut: number | null | undefined;
+}
+
 // 아래 타입들은 aggregate.ts 가 실제로 만드는 값 shape 을 이 파일이 쓰는 필드만 최소로
 // 옮겨 적은 것이다(호출부 report.ts 는 두 모듈을 그대로 이어붙여 호출하므로 구조적
 // 호환이면 충분하다 — GrowthReport.tsx 등 기존 호출부의 "로컬 재선언" 관례와 동일).
@@ -87,18 +116,7 @@ export function buildHeroNarrative({
   periodStart,
   periodEnd,
   nowYmd,
-}: {
-  period: "weekly" | "monthly";
-  totalStudyHours: number;
-  idealRate: number;
-  minRate: number;
-  completionScore: number;
-  recordDays: number;
-  elapsedDays: number;
-  periodStart: string;
-  periodEnd: string;
-  nowYmd: string;
-}): string {
+}: HeroNarrativeInput): string {
   const periodWord = period === "monthly" ? "이번 달" : "이번 주";
   const timeLabel = formatHoursMinutes(totalStudyHours);
 
@@ -251,13 +269,7 @@ export function buildMonthlyLearningType({
   recordDays,
   elapsedDays,
   bestWeek,
-}: {
-  idealRate: number;
-  minRate: number;
-  recordDays: number;
-  elapsedDays: number;
-  bestWeek: MonthlyWeekLike | null | undefined;
-}): { badge: string; body: string } {
+}: MonthlyLearningTypeInput): { badge: string; body: string } {
   const consistencyRatio = elapsedDays > 0 ? recordDays / elapsedDays : 0;
   const isConsistent = consistencyRatio >= 0.7;
   const isVolumeShort = minRate < 100;
@@ -375,13 +387,7 @@ export function buildDirectionSummary({
   avgValue,
   idealCut,
   minCut,
-}: {
-  track: "naesin" | "jeongsi";
-  subjects: DirectionSubject[];
-  avgValue: number;
-  idealCut: number | null | undefined;
-  minCut: number | null | undefined;
-}): { typeLabel: string; body: string } {
+}: DirectionSummaryInput): { typeLabel: string; body: string } {
   const typeLabel = buildDirectionTypeLabel(subjects);
   const worst =
     track === "naesin"

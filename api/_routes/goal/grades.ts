@@ -76,6 +76,13 @@ import { validate } from "../../_lib/hono/validate.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 import type { UserEnv } from "../../_lib/types.js";
 
+interface GradeRecordInput {
+  term: string;
+  examDate?: string;
+  enteredAt?: string;
+  recordedAt?: string;
+}
+
 // api/_lib/goal/repo.ts(.js, Stage3 대상)의 openGoalSession 반환 shape은 JSDoc으로만 선언돼
 // 있다 — handleGet/handlePost가 공유하는 세션 매개변수 타입을 그 함수에서 그대로
 // 추론해 재사용한다(중복 선언 없이 api/_lib/goal/repo.ts JSDoc이 바뀌면 여기도 함께 따라간다).
@@ -224,15 +231,7 @@ function examOrderKey(record: {
  * "배열 마지막 = 최신"으로 가정하기 때문에(읽기 시에도 다시 정렬하지만, 저장 시점부터
  * 정렬해 두면 새 데이터는 애초에 어긋나지 않는다).
  */
-export function upsertRecord(
-  records: unknown,
-  record: {
-    term: string;
-    examDate?: string;
-    enteredAt?: string;
-    recordedAt?: string;
-  },
-) {
+export function upsertRecord(records: unknown, record: GradeRecordInput) {
   const list = Array.isArray(records) ? records : [];
   const index = findRecordIndex(list, record.term);
   const next =
@@ -265,12 +264,7 @@ export function findRecordIndex(records: unknown, term: string) {
 export function replaceRecord(
   records: unknown,
   originalTerm: string,
-  record: {
-    term: string;
-    examDate?: string;
-    enteredAt?: string;
-    recordedAt?: string;
-  },
+  record: GradeRecordInput,
 ) {
   const list = Array.isArray(records) ? records : [];
   const index = findRecordIndex(list, originalTerm);

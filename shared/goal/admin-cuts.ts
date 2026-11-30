@@ -4,6 +4,8 @@
 import { z } from "zod";
 import { GOAL_CUT_RANGE } from "./cutRange.js";
 
+export type GoalBackfillYearMode = z.output<typeof backfillYearModeSchema>;
+
 export type CutRow = z.output<typeof cutRowShape>;
 
 export type BackfillPreviewQuery = z.input<typeof backfillPreviewQuery>;

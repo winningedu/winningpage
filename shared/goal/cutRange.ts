@@ -6,7 +6,7 @@ export type CutType = "normal" | "special" | "jungsi";
 // goal_university_cuts_avg_cut_check 의 미러. normal, special 은 내신 등급, jungsi 는 백분위다.
 export const GOAL_CUT_RANGE: Record<
   CutType,
-  { min: number; max: number; unit: string; label: string }
+  Record<"min" | "max", number> & Record<"unit" | "label", string>
 > = {
   normal: {
     min: 1,

@@ -26,6 +26,13 @@ import {
 import { goalStudentQueryOptions } from "@/lib/queryClient";
 import { goalNotAllowedMessage } from "@/lib/tenantBlock";
 
+interface GradeEntryDraft {
+  term: string;
+  enteredAt?: string;
+  examDate?: string;
+  subjects: Record<string, string>;
+}
+
 // 성적 관리(#35) + 내신/모의고사 성적 추가 모달(#36, 4022:5216) — 실데이터 배선.
 //
 // 두 엔드포인트를 함께 쓴다:
@@ -156,12 +163,7 @@ export default function Grades() {
 
   async function handleSaveGrade(
     type: "naesin" | "mock",
-    entry: {
-      term: string;
-      enteredAt?: string;
-      examDate?: string;
-      subjects: Record<string, string>;
-    },
+    entry: GradeEntryDraft,
   ) {
     // addGoalGrade의 JSDoc 계약은 subjects 4과목 키를 명시하지만, 두 모달(AddNaesinGradeModal/
     // AddMockExamGradeModal)이 넘기는 entry는 항상 그 4키를 가진 Record<string,string>이다 —
@@ -188,12 +190,7 @@ export default function Grades() {
   async function handleUpdateGrade(
     type: "naesin" | "mock",
     originalTerm: string,
-    entry: {
-      term: string;
-      enteredAt?: string;
-      examDate?: string;
-      subjects: Record<string, string>;
-    },
+    entry: GradeEntryDraft,
   ) {
     const result = await updateGoalGrade(
       type,

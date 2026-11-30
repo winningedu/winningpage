@@ -9,10 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  GOAL_BACKFILL_YEAR_MODES,
-  type GoalBackfillYearMode,
-} from "@/lib/goal/goalCutBackfill";
+import { GOAL_BACKFILL_YEAR_MODES } from "@/lib/goal/goalCutBackfill";
 import { ApiError } from "@/lib/http/client";
 import { withDedupedKeys } from "@/lib/reactKeys";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
@@ -25,6 +22,7 @@ import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
 import { pad2, triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
+import type { GoalBackfillYearMode } from "../../../../shared/goal/admin-cuts";
 import {
   applyBackfill,
   type BackfillPreview,

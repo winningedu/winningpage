@@ -10,6 +10,13 @@ import {
 } from "@/lib/goalApi";
 import { goalNotAllowedMessage } from "@/lib/tenantBlock";
 
+interface ScheduleForm {
+  scheduleType: string | null;
+  title: string;
+  dueDate: string;
+  memo: string;
+}
+
 interface ScheduleInitial {
   id?: number | string;
   scheduleType?: string | null;
@@ -51,12 +58,12 @@ const SCHEDULE_TYPE_OPTIONS = SCHEDULE_CATEGORIES.map(({ code, label }) => ({
   label,
 }));
 
-const EMPTY_FORM: {
-  scheduleType: string | null;
-  title: string;
-  dueDate: string;
-  memo: string;
-} = { scheduleType: null, title: "", dueDate: "", memo: "" };
+const EMPTY_FORM: ScheduleForm = {
+  scheduleType: null,
+  title: "",
+  dueDate: "",
+  memo: "",
+};
 
 // initial.id가 있으면 수정, 없으면 신규 등록 — Schedules.jsx의 openCreate/openEdit이 이 규약을 만든다.
 export default function AddScheduleFullModal({

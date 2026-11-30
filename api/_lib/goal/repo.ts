@@ -29,6 +29,31 @@ import {
 import { type TenantDenyReason, tenantReasonOf } from "../tenantUsage.js";
 import type { UserEnv } from "../types.js";
 
+interface JungsiProbPatch {
+  ideal_jungsi_cut: number;
+  min_jungsi_cut: number;
+  base_ideal_jungsi: number;
+  base_min_jungsi: number;
+  rate_ideal_jungsi: number;
+  rate_min_jungsi: number;
+}
+
+interface DirectionReportSave {
+  kind: "naesin" | "jungsi";
+  sourceType: "intake" | "naesin" | "mogo";
+  sourceLabel: string;
+  payload: unknown;
+  snapshot: unknown;
+}
+
+interface AdviceCacheUpsert {
+  profile_id: string;
+  source: AdviceCacheSource;
+  generated_for: string;
+  origin: AdviceCacheOrigin;
+  payload: Record<string, unknown>;
+}
+
 // DB 행은 Database 생성 타입이 없어 열 이름만 알 수 있고 값 타입은 신뢰할 수 없다
 // (numeric 이 문자열로 오는 드라이버 편차가 §"값 변환 헬퍼" 주석에 그대로 적혀 있다).
 // api/goal/*.ts 소비처들은 이미 이 행을 `row.foo || 기본값` 식으로 넓게 duck-typing
@@ -1381,14 +1406,7 @@ export async function updateStudentGrades(
 export async function updateStudentJungsiProb(
   supabaseAdmin: SupabaseClient,
   profileId: string,
-  patch: {
-    ideal_jungsi_cut: number;
-    min_jungsi_cut: number;
-    base_ideal_jungsi: number;
-    base_min_jungsi: number;
-    rate_ideal_jungsi: number;
-    rate_min_jungsi: number;
-  },
+  patch: JungsiProbPatch,
 ): Promise<Row> {
   const { data, error } = await supabaseAdmin
     .from(TABLE_STUDENTS)
@@ -1416,19 +1434,7 @@ export const TABLE_DIRECTION_REPORTS = "goal_direction_reports";
 export async function saveGoalDirectionReport(
   supabaseAdmin: SupabaseClient,
   profileId: string,
-  {
-    kind,
-    sourceType,
-    sourceLabel,
-    payload,
-    snapshot,
-  }: {
-    kind: "naesin" | "jungsi";
-    sourceType: "intake" | "naesin" | "mogo";
-    sourceLabel: string;
-    payload: unknown;
-    snapshot: unknown;
-  },
+  { kind, sourceType, sourceLabel, payload, snapshot }: DirectionReportSave,
 ): Promise<Row> {
   const { data, error } = await supabaseAdmin
     .from(TABLE_DIRECTION_REPORTS)
@@ -1965,13 +1971,7 @@ export async function fetchLatestAdviceCache(
  */
 export async function upsertAdviceCache(
   supabaseAdmin: SupabaseClient,
-  payload: {
-    profile_id: string;
-    source: AdviceCacheSource;
-    generated_for: string;
-    origin: AdviceCacheOrigin;
-    payload: Record<string, unknown>;
-  },
+  payload: AdviceCacheUpsert,
 ): Promise<Row> {
   const { data, error } = await supabaseAdmin
     .from(TABLE_ADVICE_CACHE)

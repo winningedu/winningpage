@@ -1,3 +1,9 @@
+interface SubjectAverageItem {
+  key: string;
+  label: string;
+  src: { grade?: number | null; pct?: number | null } | undefined;
+  track?: InquiryTrack;
+}
 // 학습방향 리포트(#37 내신 / #38 정시) 빌더 — QA 행301.
 //
 // 원본 target/lib/learningDirectionReport.ts 를 그대로 이식한다(100% 규칙 기반,
@@ -657,12 +663,7 @@ export function resolveJungsiSubjectAverage(
     scores.track === "사탐" ? "사탐" : scores.track === "과탐" ? "과탐" : "";
 
   if (round) {
-    const items: {
-      key: string;
-      label: string;
-      src: { grade?: number | null; pct?: number | null } | undefined;
-      track?: InquiryTrack;
-    }[] = [
+    const items: SubjectAverageItem[] = [
       { key: "korean", label: "국어", src: round.kor },
       { key: "math", label: "수학", src: round.math },
       { key: "english", label: "영어", src: round.eng },

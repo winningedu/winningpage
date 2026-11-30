@@ -5,9 +5,8 @@
 // 않는다** — 복제하면 두 경로의 산출이 갈라지는 드리프트가 생긴다.
 // 소스 조회는 DB 접근이라 서버 모듈로 옮겼다. 이 파일은 DB 를 만지지 않는다.
 
+import type { GoalBackfillYearMode } from "../../../shared/goal/admin-cuts.js";
 import { normalizeUniversityName } from "./universityNameNormalize.js";
-
-export type GoalBackfillYearMode = "prefer2026" | "only2026" | "only2025";
 
 // admission_results 소스 행 — 서버 cutBackfill.ts 의 소스 조회 select 절
 // "university_name, department_name, main_track, grade_70, result_year" 그대로.

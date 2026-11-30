@@ -45,6 +45,13 @@ import {
 import { ymdIn } from "@/lib/time/day";
 import { browserTimeZone } from "@/lib/time/zone";
 
+interface WelcomeHeadlineArgs {
+  summary: string | null | undefined;
+  intakeFor: string | null | undefined;
+  today: string;
+  ruleHeadline: string;
+}
+
 // ---------------------------------------------------------------------------
 // GET /api/goal/student → 4개 실데이터 카드(TargetUniversityRail/MockExamCard/
 // NaesinCard/TodayGoalCard) prop 매핑. api/_lib/goal/repo.ts buildStudentPayload()
@@ -197,12 +204,7 @@ export function buildTodayHeadline(
  * 돌려주므로(QA 행70), intake.probabilitySummary 는 intakeFor 가 오늘(KST)일 때만
  * 규칙 기반 헤드라인보다 우선한다. 그 외에는 규칙 기반 헤드라인이다.
  */
-export function pickWelcomeHeadline(args: {
-  summary: string | null | undefined;
-  intakeFor: string | null | undefined;
-  today: string;
-  ruleHeadline: string;
-}): string {
+export function pickWelcomeHeadline(args: WelcomeHeadlineArgs): string {
   const { summary, intakeFor, today, ruleHeadline } = args;
   return summary && intakeFor === today ? summary : ruleHeadline;
 }
