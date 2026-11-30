@@ -197,7 +197,9 @@ describe("ConsoleLayout 본사 대행 띠", () => {
   it("대행 중이면 기관명 띠를 보이고 종료를 누르면 대행 종료 후 기관 고르기로 보낸다", async () => {
     const calls = stubApi({
       "GET /api/console/me": { body: proxyMe },
-      "POST /api/console/proxy/end": { body: { ok: true, ended: true } },
+      "POST /api/console/proxy/end": {
+        body: { ended: true, sessionId: "ps1" },
+      },
       ...countOk,
     });
 

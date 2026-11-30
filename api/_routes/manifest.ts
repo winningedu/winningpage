@@ -38,9 +38,6 @@ export const routes: Record<string, RouteLoader> = {
   "console/memos/hide": () => import("./console/memos/hide.js"),
   "console/org-info": () => import("./console/org-info.js"),
   "console/org-info/confirm": () => import("./console/org-info/confirm.js"),
-  "console/proxy/end": () => import("./console/proxy/end.js"),
-  "console/proxy/start": () => import("./console/proxy/start.js"),
-  "console/proxy/tenants": () => import("./console/proxy/tenants.js"),
   "console/school-year": () => import("./console/school-year.js"),
   "console/school-year/rollover": () =>
     import("./console/school-year/rollover.js"),

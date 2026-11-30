@@ -3,5 +3,13 @@
 
 import { consoleFactory } from "../../_lib/hono/factory.js";
 import { me } from "./me.js";
+import { proxyEnd } from "./proxy/end.js";
+import { proxyStart } from "./proxy/start.js";
+import { proxyTenants } from "./proxy/tenants.js";
 
-export const consoleApp = consoleFactory.createApp().route("/me", me);
+export const consoleApp = consoleFactory
+  .createApp()
+  .route("/me", me)
+  .route("/proxy/end", proxyEnd)
+  .route("/proxy/start", proxyStart)
+  .route("/proxy/tenants", proxyTenants);

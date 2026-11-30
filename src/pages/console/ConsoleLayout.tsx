@@ -1,11 +1,13 @@
 // 콘솔 셸. 대행 띠, 역할별 사이드바(1024 이상) 또는 서랍(1023 이하), 본문 outlet.
 // 유휴 로그아웃은 이 셸에서만 건다(P22). 사이트 헤더는 라우트 쪽 ConsoleHeaderFrame 이 그린다.
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { api } from "@/lib/http/client";
+import { proxyEndResponseSchema } from "../../../shared/console/proxy/end.js";
 import { consoleRequest } from "./api";
 import ConsoleBar from "./ConsoleBar";
 import ConsoleNav from "./ConsoleNav";
@@ -34,7 +36,6 @@ export default function ConsoleLayout() {
   const navigate = useNavigate();
   const toast = useToast();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [ending, setEnding] = useState(false);
   useIdleLogout();
 
   // 읽지 못하면 배지를 그리지 않는다(기본값을 만들어 내지 않는다).
@@ -58,28 +59,22 @@ export default function ConsoleLayout() {
     return () => window.clearTimeout(timer);
   }, [expiresAt, navigate]);
 
+  const endProxy = useMutation({
+    mutationFn: () =>
+      api.post("console/proxy/end").json(proxyEndResponseSchema),
+    onSuccess: () => navigate(PROXY_PICK_PATH),
+    onError: () =>
+      toast.show({
+        tone: "Error",
+        message: "종료하지 못했어요. 잠시 뒤 다시 시도해 주세요",
+      }),
+  });
+
   const item = findMenuItem(pathname);
   const blocked = item !== null && !canOpen(item, me.kind);
   if (blocked && !item.noPermissionView) {
     return <Navigate to={CONSOLE_BASE} replace />;
   }
-
-  const endProxy = async () => {
-    setEnding(true);
-    try {
-      const res = await consoleRequest("/api/console/proxy/end", {
-        method: "POST",
-      });
-      if (res.status !== 200) throw new Error(`proxy end ${res.status}`);
-      navigate(PROXY_PICK_PATH);
-    } catch {
-      toast.show({
-        tone: "Error",
-        message: "종료하지 못했어요. 잠시 뒤 다시 시도해 주세요",
-      });
-      setEnding(false);
-    }
-  };
 
   const nav = (onNavigate?: () => void) => (
     <ConsoleNav
@@ -96,8 +91,8 @@ export default function ConsoleLayout() {
         <ProxyBanner
           tenantName={me.proxySession.tenantName}
           readOnly={me.proxySession.readOnly}
-          onEnd={() => void endProxy()}
-          ending={ending}
+          onEnd={() => endProxy.mutate()}
+          ending={endProxy.isPending}
         />
       )}
       <div className="lg:flex">

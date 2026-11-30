@@ -3,7 +3,6 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -18,14 +17,11 @@ vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
 }));
 
 import { app } from "../app.js";
-import startProxy from "../console/proxy/start.js";
 
 const QA_BODY = {
   detail: "QA 계정이라 이 기능은 작동하지 않아요.",
   code: "QA_ACCOUNT_READ_ONLY",
 };
-
-const ROUTES = [["console/proxy/start", startProxy]] as const;
 
 // Hono 로 옮긴 라우트는 루트 앱으로 부른다.
 const HONO_ROUTES = [
@@ -74,14 +70,21 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe.each(ROUTES)("%s", (_name, handler) => {
+describe("console/proxy/start", () => {
   test("QA 본사 관리자는 403 QA_ACCOUNT_READ_ONLY 이고 아무것도 쓰지 않는다", async () => {
     kit.state.rows.qa_accounts = () => ({ profile_id: "hq-1" });
 
-    const r = await callHandler(handler, WRITE_BODY);
+    const response = await app.request("/api/console/proxy/start", {
+      method: "POST",
+      headers: {
+        authorization: "Bearer token",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(WRITE_BODY),
+    });
 
-    expect(r.status).toBe(403);
-    expect(r.body).toEqual(expect.objectContaining(QA_BODY));
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual(expect.objectContaining(QA_BODY));
     expect(kit.state.inserts).toEqual([]);
     expect(
       kit.state.events.filter((e) => e.startsWith("rpc:fn_proxy")),

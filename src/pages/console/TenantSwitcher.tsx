@@ -2,7 +2,7 @@
 // 다른 학교를 고를 때마다 사유를 새로 받아 대행을 끝내고(proxy/end) 다시 시작한다(proxy/start).
 // 새 대행이 열리면 이전 학교의 콘솔 데이터를 모두 비우고, 열지 못하면 학교 고르기로 보낸다.
 
-import { type Query, useQueryClient } from "@tanstack/react-query";
+import { type Query, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,12 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { consoleRequest } from "./api";
+import { ApiError, api } from "@/lib/http/client";
+import { proxyEndResponseSchema } from "../../../shared/console/proxy/end.js";
+import {
+  type ProxyStartRequest,
+  proxyStartResponseSchema,
+} from "../../../shared/console/proxy/start.js";
 import { PROXY_SELECT_PATH } from "./ConsoleGate";
 import { CONSOLE_BASE, findMenuItem } from "./menu";
 import ProxyReasonField, { type Reason } from "./proxy-select/ProxyReasonField";
@@ -21,6 +26,9 @@ import { useToast } from "./Toast";
 import { CONSOLE_ME_KEY } from "./useConsoleMe";
 
 const SWITCH_FAILED_STATE = { proxySwitchFailed: true } as const;
+const SWITCH_ERROR_MESSAGE = "바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요";
+
+type Outcome = "switched" | "end-failed" | "start-failed";
 
 // 학교마다 다른 콘솔 데이터. me 와 대행 가능 학교 목록은 학교와 무관하다.
 const isTenantData = (query: Query) =>
@@ -46,38 +54,41 @@ export default function TenantSwitcher({
     null,
   );
   const [reason, setReason] = useState<Reason | null>(null);
-  const [switching, setSwitching] = useState(false);
-
-  const list = tenants.data;
-  if (!list?.some((t) => t.id === current.id)) {
-    return <p className={className}>{current.name}</p>;
-  }
 
   const close = () => {
     setTarget(null);
     setReason(null);
   };
 
-  const change = async () => {
-    if (!target || !reason) return;
-    setSwitching(true);
-    try {
-      const ended = await consoleRequest("/api/console/proxy/end", {
-        method: "POST",
-      });
-      if (ended.status !== 200) {
-        toast.show({
-          tone: "Error",
-          message: "바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요",
-        });
-        return;
+  const switchTenant = useMutation({
+    mutationFn: async (body: ProxyStartRequest): Promise<Outcome> => {
+      try {
+        await api.post("console/proxy/end").json(proxyEndResponseSchema);
+      } catch {
+        return "end-failed";
       }
       await queryClient.cancelQueries();
-      const started = await consoleRequest("/api/console/proxy/start", {
-        method: "POST",
-        body: { tenantId: target.id, reason },
-      });
-      if (started.status !== 200) {
+      try {
+        await api
+          .post("console/proxy/start", { json: body })
+          .json(proxyStartResponseSchema);
+      } catch (error) {
+        // 서버가 거절한 시작만 기관 고르기로 보낸다. 응답이 없던 실패는 오류 알림이다.
+        if (error instanceof ApiError && error.status !== null) {
+          return "start-failed";
+        }
+        throw error;
+      }
+      await queryClient.resetQueries({ predicate: isTenantData });
+      await queryClient.invalidateQueries({ queryKey: CONSOLE_ME_KEY });
+      return "switched";
+    },
+    onSuccess: (outcome) => {
+      if (outcome === "end-failed") {
+        toast.show({ tone: "Error", message: SWITCH_ERROR_MESSAGE });
+        return;
+      }
+      if (outcome === "start-failed") {
         queryClient.removeQueries({ predicate: isTenantData });
         close();
         navigate(PROXY_SELECT_PATH, {
@@ -86,8 +97,6 @@ export default function TenantSwitcher({
         });
         return;
       }
-      await queryClient.resetQueries({ predicate: isTenantData });
-      await queryClient.invalidateQueries({ queryKey: CONSOLE_ME_KEY });
       close();
       // 학생 상세처럼 학교에 묶인 주소는 새 학교에서 열 수 없어 콘솔 홈으로 간다.
       navigate(
@@ -96,15 +105,21 @@ export default function TenantSwitcher({
           replace: true,
         },
       );
-    } catch {
-      toast.show({
-        tone: "Error",
-        message: "바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요",
-      });
-    } finally {
-      setSwitching(false);
-    }
+    },
+    onError: () => toast.show({ tone: "Error", message: SWITCH_ERROR_MESSAGE }),
+  });
+  const switching = switchTenant.isPending;
+
+  const change = () => {
+    if (!target || !reason) return;
+    switchTenant.mutate({ tenantId: target.id, reason });
   };
+
+  const list = tenants.data;
+
+  if (!list?.some((t) => t.id === current.id)) {
+    return <p className={className}>{current.name}</p>;
+  }
 
   return (
     <>
@@ -149,7 +164,7 @@ export default function TenantSwitcher({
             <Button
               type="button"
               disabled={!reason || switching}
-              onClick={() => void change()}
+              onClick={change}
             >
               바꾸기
             </Button>
