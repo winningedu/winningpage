@@ -3,30 +3,40 @@
 // W6a 학생 상세. 이름은 실명으로 보인다(목록에서만 가린다, 결정 35). 담임은 담당 학급 학생만 읽고
 // 범위 밖과 다른 기관의 학생은 404 로 숨긴다. 여는 일은 접근 로그에 남긴다(교 #36).
 
+import type { z } from "zod";
+import {
+  studentDetailQuerySchema,
+  type studentDetailResponseSchema,
+} from "../../../../shared/console/students/detail.js";
+import type { Database, Tables } from "../../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import {
   loadClassIndex,
   loadHomeroomName,
   readAll,
 } from "../../../_lib/console/directory.js";
-import { loadServiceSummaries } from "../../../_lib/console/serviceSummary.js";
+import {
+  loadServiceSummaries,
+  serviceFlags,
+} from "../../../_lib/console/serviceSummary.js";
 import {
   loadServiceUsage,
   SERVICE_KEYS,
   type ServiceKey,
 } from "../../../_lib/console/serviceUsage.js";
-import { loadScopedEnrollment } from "../../../_lib/console/studentScope.js";
-import { defineHandler } from "../../../_lib/handler.js";
-import { sendError } from "../../../_lib/httpResponse.js";
+import { requireScopedEnrollment } from "../../../_lib/console/studentScope.js";
+import { consoleAuth } from "../../../_lib/hono/console.js";
+import { consoleFactory } from "../../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../../_lib/hono/problem.js";
+import { validate } from "../../../_lib/hono/validate.js";
 
-export const config = { runtime: "nodejs" };
+type EnrollmentRow = Pick<
+  Tables<"student_enrollments">,
+  "school_year" | "grade" | "class_id" | "number"
+>;
 
-interface EnrollmentRow {
-  school_year: number;
-  grade: string | null;
-  class_id: string | null;
-  number: number | null;
-}
+type UsageStateRow =
+  Database["public"]["Functions"]["fn_tenant_usage_state"]["Returns"][number];
 
 // 서비스 키와 이용 한도 테이블의 program_key 가 다른 서비스.
 const PROGRAM_KEY: Record<ServiceKey, string> = {
@@ -38,39 +48,20 @@ const PROGRAM_KEY: Record<ServiceKey, string> = {
   inquiry: "inquiry",
 };
 
-interface UsageStateRow {
-  month_used: number | null;
-  month_limit: number | null;
-  month_remaining: number | null;
-  term_used: number | null;
-  term_limit: number | null;
-  term_remaining: number | null;
-}
-
-export default defineHandler({
-  methods: ["GET"],
-  auth: "console",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
+const guard = consoleAuth({
   unhandledMessage: "학생 정보를 불러오지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/students/detail]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const admin = ctx.supabaseAdmin;
+});
 
-    const studentId = Array.isArray(req.query.studentId)
-      ? req.query.studentId[0]
-      : req.query.studentId;
-    if (!studentId) {
-      sendError(res, "coded", 400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
+export const studentsDetail = consoleFactory
+  .createApp()
+  .get("/", guard, validate("query", studentDetailQuerySchema), async (c) => {
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
+    const { studentId } = c.req.valid("query");
 
-    const current = await loadScopedEnrollment(admin, res, actor, studentId);
-    if (!current) return;
+    const current = await requireScopedEnrollment(admin, actor, studentId);
     const rows = await readAll<EnrollmentRow>(
       admin,
       "student_enrollments",
@@ -88,12 +79,11 @@ export default defineHandler({
       homeroomName,
     ] = await Promise.all([
       loadClassIndex(admin, actor.tenantId),
-      readAll<{
-        name: string | null;
-        created_at: string | null;
-        last_seen_at: string | null;
-      }>(admin, "profiles", "name, created_at, last_seen_at", (q) =>
-        q.eq("id", studentId),
+      readAll<Pick<Tables<"profiles">, "name" | "created_at" | "last_seen_at">>(
+        admin,
+        "profiles",
+        "name, created_at, last_seen_at",
+        (q) => q.eq("id", studentId),
       ),
       loadServiceUsage(admin, [studentId]),
       Promise.all(
@@ -103,7 +93,8 @@ export default defineHandler({
             p_program_key: PROGRAM_KEY[key],
           });
           if (error) throw new Error("usage state lookup failed");
-          return (data as UsageStateRow[] | null)?.[0];
+          const states: UsageStateRow[] | null = data;
+          return states?.[0];
         }),
       ),
       loadServiceSummaries(admin, studentId),
@@ -128,11 +119,16 @@ export default defineHandler({
     };
 
     await writeConsoleAuditLog(
-      { ...ctx, supabaseAdmin: admin, console: actor },
+      {
+        supabaseAdmin: admin,
+        userId: c.var.userId,
+        user: c.var.user,
+        console: actor,
+      },
       { action: "view", resourceKey: "studentDetail", targetId: studentId },
     );
 
-    res.status(200).json({
+    return c.json({
       studentId,
       name: profile?.name ?? "",
       joinedAt: profile?.created_at
@@ -145,12 +141,7 @@ export default defineHandler({
       history: [...rows]
         .sort((a, b) => b.school_year - a.school_year)
         .map((r) => ({ schoolYear: r.school_year, ...slotOf(r) })),
-      services: Object.fromEntries(
-        SERVICE_KEYS.map((key) => [
-          key,
-          (used.get(studentId) ?? []).includes(key),
-        ]),
-      ),
+      services: serviceFlags(used.get(studentId) ?? []),
       usage: SERVICE_KEYS.map((key, i) => {
         const state = usageStates[i];
         return {
@@ -163,6 +154,6 @@ export default defineHandler({
           termRemaining: state?.term_remaining ?? null,
         };
       }),
-    });
-  },
-});
+    } satisfies z.output<typeof studentDetailResponseSchema>);
+  })
+  .all("/", methodNotAllowed("GET"));

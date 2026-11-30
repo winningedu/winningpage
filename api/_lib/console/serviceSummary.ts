@@ -8,6 +8,18 @@ import type { ServiceKey } from "./serviceUsage.js";
 
 export type ServiceSummaries = Record<ServiceKey, string | null>;
 
+/** 쓴 서비스 키 목록을 서비스마다 true, false 인 맵으로 바꾼다. */
+export const serviceFlags = (
+  used: readonly ServiceKey[],
+): Record<ServiceKey, boolean> => ({
+  diagnosis: used.includes("diagnosis"),
+  goal: used.includes("goal"),
+  growth: used.includes("growth"),
+  performance: used.includes("performance"),
+  selfeval: used.includes("selfeval"),
+  inquiry: used.includes("inquiry"),
+});
+
 interface SessionRow {
   status: string;
   created_at?: string;

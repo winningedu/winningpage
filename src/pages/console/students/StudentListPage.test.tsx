@@ -487,6 +487,7 @@ const detail = {
   studentId: "s1",
   name: "김서연",
   joinedAt: "2026-03-02T12:00:00Z",
+  lastSeenAt: null,
   flagged: false,
   summaries: {
     diagnosis: "학교생활 준비도 71",

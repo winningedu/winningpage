@@ -17,8 +17,8 @@ import {
 } from "@/components/ui/table";
 import { api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
+import { studentDetailResponseSchema } from "../../../../shared/console/students/detail.js";
 import { flagResponseSchema } from "../../../../shared/console/students/flag.js";
-import { consoleRequest } from "../api";
 import { daysAgoText } from "../date";
 import { CONSOLE_BASE } from "../menu";
 import Notice from "../Notice";
@@ -27,44 +27,15 @@ import { useGradeLabel } from "../useConsoleMe";
 import { CONSOLE_LIST_KEY } from "../usePagedList";
 import { SERVICES, type ServiceKey } from "./services";
 
-interface Slot {
-  grade: string | null;
-  groupName: string | null;
-  className: string | null;
-  number: number | null;
-}
-
-interface StudentDetail {
+interface StudentDetailDialogProps {
   studentId: string;
-  name: string;
-  flagged: boolean;
-  lastSeenAt: string | null;
-  enrollment: Slot & { homeroomName: string | null };
-  summaries: Record<ServiceKey, string | null>;
-  history: (Slot & { schoolYear: number })[];
-  services: Record<ServiceKey, boolean>;
-  usage: {
-    key: ServiceKey;
-    monthUsed: number | null;
-    monthLimit: number | null;
-    monthRemaining: number | null;
-    termLimit: number | null;
-    termRemaining: number | null;
-  }[];
+  onClose: () => void;
 }
 
 const NOT_APPLICABLE = "해당 없음";
 const USAGE_CAPTION =
   "이번 달 남은 횟수는 매월 1일에, 학기 남은 횟수는 학기가 바뀔 때 새로 채워져요. 횟수는 본사에서 정하고 여기서는 볼 수만 있어요.";
 const LOG_NOTICE = "학생 정보를 연 기록이 남아요";
-
-async function fetchDetail(studentId: string): Promise<StudentDetail> {
-  const res = await consoleRequest(
-    `/api/console/students/detail?studentId=${encodeURIComponent(studentId)}`,
-  );
-  if (res.status !== 200) throw new Error(`student detail ${res.status}`);
-  return res.body as StudentDetail;
-}
 
 function Block({
   title,
@@ -81,11 +52,6 @@ function Block({
   );
 }
 
-interface StudentDetailDialogProps {
-  studentId: string;
-  onClose: () => void;
-}
-
 export default function StudentDetailDialog({
   studentId,
   onClose,
@@ -94,7 +60,10 @@ export default function StudentDetailDialog({
   const navigate = useNavigate();
   const query = useQuery({
     queryKey: ["console", "student-detail", studentId],
-    queryFn: () => fetchDetail(studentId),
+    queryFn: ({ signal }) =>
+      api
+        .get("console/students/detail", { signal, searchParams: { studentId } })
+        .json(studentDetailResponseSchema),
     retry: false,
     gcTime: 0,
   });

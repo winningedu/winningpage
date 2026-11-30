@@ -1,8 +1,9 @@
 // GET /api/console/students/detail 계약 검증(W6a 학생 상세). 실명으로 보이고 여는 일은 접근 로그에 남는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { studentDetailResponseSchema } from "../../../../shared/console/students/detail.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -13,14 +14,16 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./detail.js";
+import { app } from "../../app.js";
 
+const route = { app, path: "/api/console/students/detail" };
 const get = (query: Record<string, string> = { studentId: "s1" }) =>
-  callHandler(handler, undefined, "GET", query);
+  callRoute(route, { method: "GET", query });
 
 const ENROLLMENTS = [
   {
@@ -174,6 +177,7 @@ describe("GET /api/console/students/detail", () => {
         { schoolYear: 2025, grade: "고1", className: "5", number: 4 },
       ],
     });
+    expect(studentDetailResponseSchema.safeParse(r.body).success).toBe(true);
   });
 
   test("opening a student writes a view record to the access log", async () => {
@@ -193,12 +197,19 @@ describe("GET /api/console/students/detail", () => {
   });
 
   test("a missing studentId is a 400 and writes no log", async () => {
-    expect((await get({})).status).toBe(400);
+    const r = await get({});
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
     expect(kit.state.inserts).toEqual([]);
   });
 
   test("an unknown student, another tenant's student and a homeroom's out-of-class student are 404 and not logged", async () => {
-    expect((await get({ studentId: "nobody" })).status).toBe(404);
+    const missing = await get({ studentId: "nobody" });
+    expect(missing.status).toBe(404);
+    expect(missing.body).toMatchObject({
+      code: "NOT_FOUND",
+      detail: "대상을 찾을 수 없습니다.",
+    });
     kit.state.actor = schoolAdminActor({
       kind: "homeroom",
       class_ids: ["c-A"],
