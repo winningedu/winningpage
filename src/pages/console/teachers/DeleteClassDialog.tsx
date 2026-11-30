@@ -2,7 +2,12 @@
 // 이미 지워진 반(404)은 내가 누른 삭제가 끝난 것과 같아서 성공으로 닫는다.
 
 import { useMutation } from "@tanstack/react-query";
-import { consoleRequest, errorMessage } from "../api";
+import type { z } from "zod";
+import { ApiError, api } from "@/lib/http/client";
+import {
+  type deleteRequestSchema,
+  deleteResponseSchema,
+} from "../../../../shared/console/classes/delete.js";
 import Notice from "../Notice";
 import TeacherDialog, {
   CancelButton,
@@ -28,12 +33,18 @@ export default function DeleteClassDialog({
 }: DeleteClassDialogProps) {
   const remove = useMutation({
     mutationFn: async () => {
-      const res = await consoleRequest("/api/console/classes/delete", {
-        method: "POST",
-        body: { classId },
-      });
-      if (res.status !== 200 && res.status !== 404) {
-        throw new Error(errorMessage(res.body) ?? FAILED_MESSAGE);
+      const json: z.input<typeof deleteRequestSchema> = { classId };
+      try {
+        await api
+          .post("console/classes/delete", { json })
+          .json(deleteResponseSchema);
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return;
+        throw new Error(
+          error instanceof ApiError && error.problem
+            ? error.detail
+            : FAILED_MESSAGE,
+        );
       }
     },
     onSuccess: onDeleted,

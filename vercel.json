@@ -38,7 +38,7 @@
       "destination": "/api/app"
     },
     {
-      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:enrollment-requests/count|me)/?)",
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:classes/delete|enrollment-requests/count|me)/?)",
       "destination": "/api/app"
     },
     {
