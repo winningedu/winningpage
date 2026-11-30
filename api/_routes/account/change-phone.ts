@@ -1,24 +1,24 @@
 // POST /api/change-phone  { phone, target? }
 //
-// 마이페이지 "휴대폰 번호를 변경해요" 플로우(Figma 3973:15330 다음 16090 다음 16297 다음 16478)
-// 마지막 단계, 인증번호 검증까지 끝난 번호를 실제로 profiles.phone 에 반영한다.
+// 마이페이지 "휴대폰 번호를 변경해요" 플로우(Figma 3973:15330→16090→16297→16478)
+// 마지막 단계 — 인증번호 검증까지 끝난 번호를 실제로 profiles.phone 에 반영한다.
 //
 // target(선택, 기본 'self', 2026-09-03)
 //   'guardian'이면 본인 번호가 아니라 profiles.guardian_phone(학부모 번호)을
-//   바꾼다, purpose 'guardian_change'로 인증된 건만 받는다. 'self'(기본)는
+//   바꾼다 — purpose 'guardian_change'로 인증된 건만 받는다. 'self'(기본)는
 //   기존 동작 그대로 profiles.phone을 purpose 'phone_change'로 바꾼다.
 //
 // 왜 서버 API 인가
 //   phone_verifications 는 RLS 전면 거부 + 권한 회수 테이블이다(sql/40_auth_signup.sql
-//   [6] 주석, "이 파일과 라우트만 service_role로 그 테이블에 접근한다"). 클라이언트가
+//   [6] 주석 — "이 파일과 라우트만 service_role로 그 테이블에 접근한다"). 클라이언트가
 //   supabase.from('profiles').update({ phone }) 을 직접 부르면 인증번호 확인 여부와
 //   무관하게 통과된다(profiles RLS 는 본인 행 수정만 확인하지 인증 이력을 보지
-//   않는다), 그래서 "검증된 번호로만 바뀐다"를 강제하려면 이 라우트가 필요하다.
+//   않는다) — 그래서 "검증된 번호로만 바뀐다"를 강제하려면 이 라우트가 필요하다.
 //   ChangeEmailModal 은 Supabase Auth 의 verifyOtp 가 이 검증을 대신 해주지만,
 //   휴대폰은 profiles 의 커스텀 컬럼이라 대응하는 Auth 내장 플로우가 없다.
 //
 // 신뢰 경계
-//   본인 확인은 세션 토큰(Authorization) 하나다, 현재 비밀번호 재확인은
+//   본인 확인은 세션 토큰(Authorization) 하나다 — 현재 비밀번호 재확인은
 //   ChangePhoneModal.jsx 가 이미 signInWithPassword 로 먼저 해 둔 뒤에만 이
 //   엔드포인트를 부른다(자리를 비운 사이 남이 번호를 바꾸는 것을 막는 목적,
 //   ChangePasswordModal.jsx 와 동일 근거).

@@ -17,48 +17,48 @@ import {
 } from "../../../shared/account/change-phone.js";
 import MyPageModalShell from "./MyPageModalShell";
 
+interface ChangePhoneModalProps {
+  open: boolean;
+  currentPhone?: string;
+  target?: "self" | "guardian";
+  onClose: () => void;
+  onChanged?: (phone: string) => void;
+}
+
 // 휴대폰 번호 변경 (Figma 3973:15330 입력 / 3973:16090 인증번호 / 3973:16297 확인
-// / 3973:16478 완료). 4단계, ChangeEmailModal.jsx/ChangePasswordModal.jsx 와 같은
-// step 골격(form 다음 verify 다음 confirm 다음 done), 발송 검증은 PhoneVerifyField.jsx
+// / 3973:16478 완료). 4단계 — ChangeEmailModal.jsx/ChangePasswordModal.jsx 와 같은
+// step 골격(form → verify → confirm → done), 발송·검증은 PhoneVerifyField.jsx
 // (멘토신청)와 같은 헬퍼(src/lib/phoneVerification.js sendPhoneCode/verifyPhoneCode)
-// 를 재사용한다, 새 호출 규약을 만들지 않는다.
+// 를 재사용한다 — 새 호출 규약을 만들지 않는다.
 //
 // purpose 는 'phone_change'다(api/_routes/send-phone-code.js ALLOWED_PURPOSES 에 이미
-// 있던 목적, 이 화면이 처음 소비한다). 'signup' 계열이 아니라서 이미 가입된
+// 있던 목적 — 이 화면이 처음 소비한다). 'signup' 계열이 아니라서 이미 가입된
 // 본인 번호를 phone_taken 으로 거절하는 SIGNUP_PURPOSES 분기를 타지 않는다.
 //
-// target(2026-09-03, 학부모 핸드폰), 기본 'self'는 기존 동작 그대로 본인
+// target(2026-09-03, 학부모 핸드폰) — 기본 'self'는 기존 동작 그대로 본인
 // profiles.phone을 바꾼다. 'guardian'이면 profiles.guardian_phone을 바꾸는
 // 화면으로, purpose가 'guardian_change'로 바뀌고(같은 번호로 본인 번호 변경과
 // 동시에 진행 중이어도 purpose_mismatch가 걸러준다) api/_routes/change-phone.ts 호출
-// body에 target:'guardian'을 함께 보낸다. 단계 흐름(auth 다음 form 다음 verify  다음
-// confirm 다음 done)과 본인확인(비밀번호) 게이트는 target과 무관하게 동일하다.
+// body에 target:'guardian'을 함께 보낸다. 단계 흐름(auth → form → verify →
+// confirm → done)과 본인확인(비밀번호) 게이트는 target과 무관하게 동일하다.
 //
 // 인증 채널은 시안 문구 그대로 카카오톡이다, api/_lib/messaging/aligo.ts 기본 채널이
 // 알림톡(카카오)이라 문구와 실제 발송 채널이 일치한다.
 //
 // 완료 처리는 api/_routes/change-phone.js 서버 라우트를 거친다. phone_verifications 는
 // RLS 전면 거부 테이블이라(sql/40 [6]) 클라이언트가 인증 여부를 스스로 확인할
-// 수 없고, 그 라우트가 "검증된 번호로만 바뀐다"를 강제한다, 그 파일 상단 주석
+// 수 없고, 그 라우트가 "검증된 번호로만 바뀐다"를 강제한다 — 그 파일 상단 주석
 // 참고.
 //
 // 본인확인(현재 비밀번호)은 시안대로 별도 게이트 화면(3973:15526, step === "auth")
-// 으로 분리했다, 새 번호 입력보다 먼저 비밀번호를 확인해 통과해야 form 단계로
+// 으로 분리했다 — 새 번호 입력보다 먼저 비밀번호를 확인해 통과해야 form 단계로
 // 넘어간다(QA 행240, 2026-09). signInWithPassword 검증 로직 자체는 그대로이고
-// 실행 시점만 auth 단계로 옮겼다, 자리를 비운 사이 남이 번호를 바꾸는 것을 막는
+// 실행 시점만 auth 단계로 옮겼다 — 자리를 비운 사이 남이 번호를 바꾸는 것을 막는
 // 목적(세션만 있으면 통과되는 구멍을 메운다)은 동일하다.
 const RESEND_COOLDOWN_SECONDS = 60;
 
 const FIELD_CLASS =
   "h-13 w-full rounded-xl border border-line px-4 text-[0.9375rem] text-ink outline-hidden focus:border-accent";
-
-type ChangePhoneModalProps = {
-  open: boolean;
-  currentPhone?: string;
-  target?: "self" | "guardian";
-  onClose: () => void;
-  onChanged?: (phone: string) => void;
-};
 
 export default function ChangePhoneModal({
   open,
@@ -68,7 +68,7 @@ export default function ChangePhoneModal({
   onChanged,
 }: ChangePhoneModalProps) {
   const isGuardian = target === "guardian";
-  // 화면 문구용 명사, "휴대폰 번호" / "학부모 핸드폰"는 조사(을/를, 이/가)가
+  // 화면 문구용 명사 — "휴대폰 번호" / "학부모 핸드폰"는 조사(을/를, 이/가)가
   // 갈려서 각 자리에서 완성 문장을 따로 만든다(아래 사용처 참고).
   const phoneNoun = isGuardian ? "학부모 핸드폰" : "휴대폰 번호";
   const phoneTitle = isGuardian
@@ -120,7 +120,7 @@ export default function ChangePhoneModal({
     normalizedNext !== normalizePhone(currentPhone || "");
   const canSendPhoneCode = phoneValid && !sending && !cooldown.active;
 
-  // 본인 확인(auth 단계), ChangePasswordModal.jsx 와 같은 방식(같은 계정으로
+  // 본인 확인(auth 단계) — ChangePasswordModal.jsx 와 같은 방식(같은 계정으로
   // signInWithPassword 를 태워 맞는지 확인, 세션은 갱신될 뿐 깨지지 않는다).
   // 여기를 통과해야만 새 번호 입력(form)으로 넘어간다.
   const confirmAuth = useCallback(async () => {
@@ -159,7 +159,7 @@ export default function ChangePhoneModal({
     setStep("form");
   }, [authenticating, password]);
 
-  // 인증번호 발송, auth 단계에서 본인 확인이 끝났으므로 여기서는 재검증 없이
+  // 인증번호 발송 — auth 단계에서 본인 확인이 끝났으므로 여기서는 재검증 없이
   // sendPhoneCode만 태운다.
   const sendCode = useCallback(async () => {
     if (sending || !phoneValid) return;
@@ -382,7 +382,7 @@ export default function ChangePhoneModal({
       : "인증번호 보내기";
 
   // form / verify 두 단계는 번호 입력칸(수정 가능 ↔ 읽기전용)이 뒤바뀌어
-  // 사실상 서로 다른 화면이다, confirm/done 처럼 단계별로 완전히 갈라서
+  // 사실상 서로 다른 화면이다 — confirm/done 처럼 단계별로 완전히 갈라서
   // 렌더한다(같은 파일 안 기존 관례). 본인확인(비밀번호)은 이제 auth 단계가
   // 끝내고 왔으므로 여기는 새 번호 입력만 받는다.
   if (step === "form") {

@@ -99,7 +99,7 @@ async function passAuthStep() {
   );
 }
 
-describe("ChangePhoneModal, 본인 확인 게이트(QA 행240)", () => {
+describe("ChangePhoneModal — 본인 확인 게이트(QA 행240)", () => {
   beforeEach(() => {
     mockGetSession.mockReset();
     mockSignInWithPassword.mockReset();
@@ -163,9 +163,9 @@ describe("ChangePhoneModal, 본인 확인 게이트(QA 행240)", () => {
   });
 });
 
-// 학부모 핸드폰(target="guardian", 2026-09-03), 자기 번호(target 기본값)와
-// 같은 4단계 흐름을 타되 문구 purpose change-phone 요청 body가 갈린다.
-describe("ChangePhoneModal, 학부모 핸드폰 타겟(target='guardian')", () => {
+// 학부모 핸드폰(target="guardian", 2026-09-03) — 자기 번호(target 기본값)와
+// 같은 4단계 흐름을 타되 문구·purpose·change-phone 요청 body가 갈린다.
+describe("ChangePhoneModal — 학부모 핸드폰 타겟(target='guardian')", () => {
   beforeEach(() => {
     mockGetSession.mockReset();
     mockSignInWithPassword.mockReset();
@@ -175,7 +175,7 @@ describe("ChangePhoneModal, 학부모 핸드폰 타겟(target='guardian')", () =
     mockSignInWithPassword.mockResolvedValue({ error: null });
   });
 
-  it("타이틀 라벨이 학부모 핸드폰으로 바뀐다", async () => {
+  it("타이틀·라벨이 학부모 핸드폰으로 바뀐다", async () => {
     render(
       <ChangePhoneModal
         open

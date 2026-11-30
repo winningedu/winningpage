@@ -6,21 +6,21 @@
 //
 // 인증이 필요 없는(로그인 전) 엔드포인트다. 학부모 가입은 계정을 만들기 전에
 // 휴대폰 인증을 하기 때문이다. 대신 실제 요금이 나가는 API이므로 한도를
-// 4겹으로 건다, 번호별 쿨타임/시간당/일일, IP별, 전역 일일 상한.
+// 4겹으로 건다 — 번호별 쿨타임/시간당/일일, IP별, 전역 일일 상한.
 // (api/_lib/phoneCode.js checkSendLimits)
 //
-// 인증 성공 사실은 가입 RPC가 다시 확인한다(sql/40_auth_signup.sql [14]/[15] ,
+// 인증 성공 사실은 가입 RPC가 다시 확인한다(sql/40_auth_signup.sql [14]/[15] —
 // phone_verifications.verified_at 조회 후 consumed_at으로 소비). 그래서 이 단계를
 // 건너뛰고 가입을 완료할 수는 없다.
 //
 // 가입 목적 발송은 이미 가입에 쓰인 번호를 먼저 걸러낸다(code phone_taken).
-// 최종 판정은 아니다, 동시 가입 경합은 profiles의 unique 인덱스와 가입 RPC의
+// 최종 판정은 아니다 — 동시 가입 경합은 profiles의 unique 인덱스와 가입 RPC의
 // duplicate_phone이 잡는다.
 //
 // 스쿨멘토 가입(2026-11-06)은 번호 유일성이 기관 안에서만이다(profiles_tenant_phone_
 // unique_idx). 스쿨멘토에서 purpose 'signup'에 tenant_code(소속코드) 또는 catch_all:true(기타 소속)를
 // 같이 보내면 그 기관 안에서만 중복을 본다. 위닝은 보내도 무시하고 전체에서 본다.
-// 기관 id는 클라이언트에서 받지 않는다, 코드를 서버가 fn_signup_tenant_lookup으로 푼다.
+// 기관 id는 클라이언트에서 받지 않는다 — 코드를 서버가 fn_signup_tenant_lookup으로 푼다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
@@ -63,7 +63,7 @@ type TenantScope =
 
 // 가입 목적의 발송만 중복 번호를 막는다. 'phone_change'는 로그인한 본인의 번호가
 // 자기 자신과 중복으로 잡히는데, 이 엔드포인트는 인증이 없어서 본인을 구분할 수 없다.
-// 'mentor_apply'(멘토 지원서 본인인증)도 여기 넣으면 안 된다, 지원은 비회원 기준이지만
+// 'mentor_apply'(멘토 지원서 본인인증)도 여기 넣으면 안 된다 — 지원은 비회원 기준이지만
 // 이미 위닝에듀 회원인 대학생이 지원하는 경우가 정상 시나리오이고, 넣는 순간 그 번호가
 // isPhoneTaken에 걸려 409 'phone_taken'으로 거절돼 지원 자체가 막힌다.
 const SIGNUP_PURPOSES = ["signup", "parent_signup"];
