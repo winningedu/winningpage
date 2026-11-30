@@ -5,60 +5,79 @@
 // grade, groupId, classId 로 좁힌다. 담당 밖 classId 는 404 로 숨긴다. 학생 이름은 내보내지 않는다.
 // 주간 목표시간 달성율은 goalRate.ts 한 곳의 계산을 쓴다(교 #5, 결정 59).
 
+import type { z } from "zod";
+import {
+  dashboardQuerySchema,
+  type dashboardResponseSchema,
+} from "../../../shared/console/dashboard.js";
 import { ymdIn } from "../../../src/lib/time/day.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { loadTenant, readAll } from "../../_lib/console/directory.js";
 import {
   gradeFilterMatches,
-  isGradeFilter,
   MIXED_GRADE,
 } from "../../_lib/console/enrollmentInput.js";
 import { rateBucket } from "../../_lib/console/goalRate.js";
 import { loadGoalStatus } from "../../_lib/console/goalStatus.js";
-import { queryValue } from "../../_lib/console/query.js";
-import { scopeQuery } from "../../_lib/console/scope.js";
+import { outOfScope, scopeQuery } from "../../_lib/console/scope.js";
 import {
   loadServiceUsage,
   SERVICE_KEYS,
 } from "../../_lib/console/serviceUsage.js";
-import { defineHandler, requireTimeZone } from "../../_lib/handler.js";
-import { sendError } from "../../_lib/httpResponse.js";
+import { consoleAuth } from "../../_lib/hono/console.js";
+import { consoleFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { validate } from "../../_lib/hono/validate.js";
+import { TimeZoneRequiredError } from "../../_lib/timeZone.js";
 
-export const config = { runtime: "nodejs" };
+type ClassRow = Pick<Tables<"classes">, "id" | "grade" | "group_id">;
 
-export default defineHandler({
-  methods: ["GET"],
-  auth: "console",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
+type EnrollmentRow = Pick<
+  Tables<"student_enrollments">,
+  "student_id" | "class_id" | "grade"
+>;
+
+const guard = consoleAuth({
   unhandledMessage: "대시보드를 불러오지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/dashboard]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const admin = ctx.supabaseAdmin;
-    const viewerZone = requireTimeZone(ctx);
+});
 
-    const grade = queryValue(req.query.grade);
-    const groupId = queryValue(req.query.groupId);
-    const classId = queryValue(req.query.classId);
-    if (grade !== undefined && !isGradeFilter(grade)) {
-      sendError(res, "coded", 400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
+export const dashboard = consoleFactory
+  .createApp()
+  .get("/", guard, validate("query", dashboardQuerySchema), async (c) => {
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
+    const viewerZone = c.var.timeZone;
+    if (!viewerZone) throw new TimeZoneRequiredError();
+
+    const query = c.req.valid("query");
+    const grade = query.grade;
+    const groupId = query.groupId || undefined;
+    const classId = query.classId || undefined;
 
     const { schoolYear } = await loadTenant(admin, actor.tenantId);
-    const classes = await readAll<{
-      id: string;
-      grade: string | null;
-      group_id: string | null;
-    }>(admin, "classes", "id, grade, group_id", (q) =>
-      scopeQuery(q, actor, { classColumn: "id" }).eq("school_year", schoolYear),
-    );
+    // 학급 읽기와 학적 읽기는 서로 필요하지 않아 함께 시작한다. 담당 밖 classId 의 404 는 둘이 끝난 뒤 가린다.
+    const [classes, enrollments] = await Promise.all([
+      readAll<ClassRow>(admin, "classes", "id, grade, group_id", (q) =>
+        scopeQuery(q, actor, { classColumn: "id" }).eq(
+          "school_year",
+          schoolYear,
+        ),
+      ),
+      readAll<EnrollmentRow>(
+        admin,
+        "student_enrollments",
+        "student_id, class_id, grade",
+        (q) =>
+          q
+            .eq("tenant_id", actor.tenantId)
+            .eq("school_year", schoolYear)
+            .eq("status", "active"),
+      ),
+    ]);
     if (classId !== undefined && !classes.some((c) => c.id === classId)) {
-      sendError(res, "coded", 404, "대상을 찾을 수 없습니다.", "NOT_FOUND");
-      return;
+      throw outOfScope();
     }
     const classIds = new Set(
       classes
@@ -73,16 +92,6 @@ export default defineHandler({
     );
 
     const classGradeById = new Map(classes.map((c) => [c.id, c.grade]));
-    const enrollments = await readAll<{
-      student_id: string;
-      class_id: string | null;
-      grade: string | null;
-    }>(admin, "student_enrollments", "student_id, class_id, grade", (q) =>
-      q
-        .eq("tenant_id", actor.tenantId)
-        .eq("school_year", schoolYear)
-        .eq("status", "active"),
-    );
     const studentIds = enrollments
       .filter(
         (e) =>
@@ -112,7 +121,7 @@ export default defineHandler({
     const buckets = { low: 0, mid: 0, high: 0 };
     for (const rate of rates) buckets[rateBucket(rate)] += 1;
 
-    res.status(200).json({
+    return c.json({
       asOf: today,
       usage: { usingCount, totalCount: studentIds.length },
       goal: {
@@ -127,6 +136,6 @@ export default defineHandler({
         key,
         count: counts.get(key) ?? 0,
       })),
-    });
-  },
-});
+    } satisfies z.output<typeof dashboardResponseSchema>);
+  })
+  .all("/", methodNotAllowed("GET"));

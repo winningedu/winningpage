@@ -3,6 +3,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDaysYmd, ymdIn } from "../../../src/lib/time/day.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { readAll } from "./directory.js";
 import {
   buildGoalDays,
@@ -12,10 +13,6 @@ import {
   weekWindows,
 } from "./goalRate.js";
 import { loadStudentZones } from "./studentZone.js";
-
-const ID_CHUNK = 100;
-// 연속 기록을 세려고 거슬러 읽는 일수.
-const STREAK_LOOKBACK_DAYS = 365;
 
 export interface Target {
   university: string;
@@ -36,25 +33,27 @@ export interface GoalStatus {
   min: Target | null;
 }
 
+type StudentRow = Pick<
+  Tables<"goal_students">,
+  | "profile_id"
+  | "ideal_university"
+  | "ideal_department"
+  | "min_university"
+  | "min_department"
+> & { study_schedule: GoalSchedule | null };
+
+type RecordRow = GoalRecord & { profile_id: string };
+
+const ID_CHUNK = 100;
+// 연속 기록을 세려고 거슬러 읽는 일수.
+const STREAK_LOOKBACK_DAYS = 365;
+
 function chunked(ids: string[]): string[][] {
   const chunks: string[][] = [];
   for (let i = 0; i < ids.length; i += ID_CHUNK) {
     chunks.push(ids.slice(i, i + ID_CHUNK));
   }
   return chunks;
-}
-
-interface StudentRow {
-  profile_id: string;
-  study_schedule: GoalSchedule | null;
-  ideal_university: string;
-  ideal_department: string;
-  min_university: string;
-  min_department: string;
-}
-
-interface RecordRow extends GoalRecord {
-  profile_id: string;
 }
 
 const COLUMNS =
@@ -87,68 +86,70 @@ function streakOf(dates: Set<string>, today: string): number {
   return streak;
 }
 
-/** 목표관리를 쓰는 학생(goal_students 행이 있는 학생)만 맵에 담는다. */
-export async function loadGoalStatus(
+/** 한 묶음(100명 이내)의 목표관리 현황. */
+async function loadGoalChunk(
   admin: SupabaseClient,
-  studentIds: string[],
-  now: Date = new Date(),
-  options: { streak?: boolean } = {},
-): Promise<Map<string, GoalStatus>> {
-  const result = new Map<string, GoalStatus>();
-  for (const chunk of chunked(studentIds)) {
+  chunk: string[],
+  now: Date,
+  options: { streak?: boolean },
+): Promise<[string, GoalStatus][]> {
+  // 목표 설정과 상태 행은 학생 id 만 있으면 읽을 수 있어 시간대 읽기와 함께 시작한다.
+  const [zones, students, states] = await Promise.all([
     // 하루 기준은 학생마다 다르다. 묶음 안에서 가장 이른 날부터 읽고, 학생별 창은 아래에서 자른다.
-    const zones = await loadStudentZones(admin, chunk);
-    // 프로필이 없어 시간대를 모르는 학생은 하루를 정할 수 없으니 맵에 담지 않는다.
-    const todayOf = (id: string) => ymdIn(now, zones.get(id) as string);
-    const thisWeekOf = (id: string) => weekWindows(todayOf(id)).thisWeek;
-    const readFrom = [...zones.keys()]
-      .map((id) =>
-        options.streak
-          ? addDaysYmd(todayOf(id), -STREAK_LOOKBACK_DAYS)
-          : (thisWeekOf(id)[0] ?? addDaysYmd(todayOf(id), -7)),
-      )
-      .reduce((a, b) => (a < b ? a : b), "9999-12-31");
-    const [students, records, states] = await Promise.all([
-      readAll<StudentRow>(
-        admin,
-        "goal_students",
-        COLUMNS,
-        (q) => q.in("profile_id", chunk),
-        "profile_id",
-      ),
-      readAll<RecordRow>(
-        admin,
-        "goal_daily_records",
-        "profile_id, record_date, study_hours, target_ideal_hours, target_min_hours",
-        (q) => q.in("profile_id", chunk).gte("record_date", readFrom),
-      ),
+    loadStudentZones(admin, chunk),
+    readAll<StudentRow>(
+      admin,
+      "goal_students",
+      COLUMNS,
+      (q) => q.in("profile_id", chunk),
+      "profile_id",
+    ),
+    options.streak
+      ? readAll<{
+          profile_id: string;
+          ideal_susi: number | null;
+          min_susi: number | null;
+        }>(
+          admin,
+          "goal_student_state",
+          "profile_id, ideal_susi, min_susi",
+          (q) => q.in("profile_id", chunk),
+          "profile_id",
+        )
+      : Promise.resolve([]),
+  ]);
+  // 프로필이 없어 시간대를 모르는 학생은 하루를 정할 수 없으니 맵에 담지 않는다.
+  const todayOf = (id: string) => ymdIn(now, zones.get(id) as string);
+  const thisWeekOf = (id: string) => weekWindows(todayOf(id)).thisWeek;
+  const readFrom = [...zones.keys()]
+    .map((id) =>
       options.streak
-        ? readAll<{
-            profile_id: string;
-            ideal_susi: number | null;
-            min_susi: number | null;
-          }>(
-            admin,
-            "goal_student_state",
-            "profile_id, ideal_susi, min_susi",
-            (q) => q.in("profile_id", chunk),
-            "profile_id",
-          )
-        : Promise.resolve([]),
-    ]);
-    const recordsOf = new Map<string, RecordRow[]>();
-    for (const r of records) {
-      recordsOf.set(r.profile_id, [...(recordsOf.get(r.profile_id) ?? []), r]);
-    }
-    const stateOf = new Map(states.map((s) => [s.profile_id, s]));
+        ? addDaysYmd(todayOf(id), -STREAK_LOOKBACK_DAYS)
+        : (thisWeekOf(id)[0] ?? addDaysYmd(todayOf(id), -7)),
+    )
+    .reduce((a, b) => (a < b ? a : b), "9999-12-31");
+  const records = await readAll<RecordRow>(
+    admin,
+    "goal_daily_records",
+    "profile_id, record_date, study_hours, target_ideal_hours, target_min_hours",
+    (q) => q.in("profile_id", chunk).gte("record_date", readFrom),
+  );
+  const recordsOf = new Map<string, RecordRow[]>();
+  for (const r of records) {
+    recordsOf.set(r.profile_id, [...(recordsOf.get(r.profile_id) ?? []), r]);
+  }
+  const stateOf = new Map(states.map((s) => [s.profile_id, s]));
 
-    for (const s of students) {
-      if (!zones.has(s.profile_id)) continue;
-      const mine = recordsOf.get(s.profile_id) ?? [];
-      const week = summarizeGoalWeek(
-        buildGoalDays(thisWeekOf(s.profile_id), mine, s.study_schedule),
-      );
-      result.set(s.profile_id, {
+  const result: [string, GoalStatus][] = [];
+  for (const s of students) {
+    if (!zones.has(s.profile_id)) continue;
+    const mine = recordsOf.get(s.profile_id) ?? [];
+    const week = summarizeGoalWeek(
+      buildGoalDays(thisWeekOf(s.profile_id), mine, s.study_schedule),
+    );
+    result.push([
+      s.profile_id,
+      {
         weeklyRate:
           week.achievementPct === null ? null : Math.round(week.achievementPct),
         minMetDays: week.metDays,
@@ -169,8 +170,24 @@ export async function loadGoalStatus(
           s.min_department,
           stateOf.get(s.profile_id)?.min_susi,
         ),
-      });
-    }
+      },
+    ]);
   }
   return result;
+}
+
+/** 목표관리를 쓰는 학생(goal_students 행이 있는 학생)만 맵에 담는다. */
+export async function loadGoalStatus(
+  admin: SupabaseClient,
+  studentIds: string[],
+  now: Date = new Date(),
+  options: { streak?: boolean } = {},
+): Promise<Map<string, GoalStatus>> {
+  // 묶음마다 학생이 겹치지 않아 함께 읽고, 묶음 순서대로 맵에 담는다.
+  const perChunk = await Promise.all(
+    chunked(studentIds).map((chunk) =>
+      loadGoalChunk(admin, chunk, now, options),
+    ),
+  );
+  return new Map(perChunk.flat());
 }

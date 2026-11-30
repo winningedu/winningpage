@@ -6,8 +6,14 @@
 // scopeTotal 은 필터 없이 범위 안의 학생 수라 "학생 없음"과 "조건에 맞는 학생 없음"을 가른다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { z } from "zod";
+import {
+  type studentListResponseSchema,
+  studentsQuerySchema,
+} from "../../../shared/console/students.js";
 import { diffDaysYMD } from "../../../src/lib/goal/calc/index.js";
 import { ymdIn } from "../../../src/lib/time/day.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { loadDiagnosisStatus } from "../../_lib/console/diagnosisStatus.js";
 import {
   compareClassName,
@@ -23,44 +29,40 @@ import {
   displayNamesFor,
   nameMatchesQuery,
 } from "../../_lib/console/maskName.js";
-import { paginate, parsePageQuery } from "../../_lib/console/paging.js";
+import { paginate } from "../../_lib/console/paging.js";
 import { loadPerformanceStatus } from "../../_lib/console/performanceStatus.js";
-import { queryValue } from "../../_lib/console/query.js";
 import { hiddenPendingIds } from "../../_lib/console/rosterPending.js";
-import { requireInScope, scopeQuery } from "../../_lib/console/scope.js";
+import { assertInScope, scopeQuery } from "../../_lib/console/scope.js";
+import { serviceFlags } from "../../_lib/console/serviceSummary.js";
 import {
   loadServiceUsage,
-  SERVICE_KEYS,
   type ServiceKey,
 } from "../../_lib/console/serviceUsage.js";
 import {
   resolveThresholds,
   specialReasonsOf,
 } from "../../_lib/console/special.js";
-import { defineHandler, requireTimeZone } from "../../_lib/handler.js";
-import { sendError } from "../../_lib/httpResponse.js";
+import { consoleAuth } from "../../_lib/hono/console.js";
+import { consoleFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { validate } from "../../_lib/hono/validate.js";
+import { TimeZoneRequiredError } from "../../_lib/timeZone.js";
 
-export const config = { runtime: "nodejs" };
+type EnrollmentRow = Pick<
+  Tables<"student_enrollments">,
+  "student_id" | "grade" | "class_id" | "number" | "version"
+>;
 
-interface EnrollmentRow {
-  student_id: string;
-  grade: string | null;
-  class_id: string | null;
-  number: number | null;
-  version: number;
-}
+type ProfileRow = Pick<
+  Tables<"profiles">,
+  "id" | "name" | "created_at" | "last_seen_at"
+>;
 
 /** 가입하지 않은 학생의 명단 줄(미회원가입, roster_pending_students). 실제 학생 id 가 없다. */
-interface PendingRow {
-  id: string;
-  name: string;
-  grade: string | null;
-  class_id: string;
-  number: number | null;
-}
-
-// tab 값: 전체, 서비스 하나를 쓴 학생, 서비스를 하나도 안 쓴 학생(none).
-const TABS: readonly string[] = ["all", "none", ...SERVICE_KEYS];
+type PendingRow = Pick<
+  Tables<"roster_pending_students">,
+  "id" | "name" | "grade" | "class_id" | "number"
+>;
 
 const COLUMNS = "student_id, grade, class_id, number, version";
 const PENDING_COLUMNS = "id, name, grade, class_id, number";
@@ -113,13 +115,11 @@ async function loadProfiles(
   }
   const pages = await Promise.all(
     chunks.map((chunk) =>
-      readAll<{
-        id: string;
-        name: string | null;
-        created_at: string | null;
-        last_seen_at: string | null;
-      }>(admin, "profiles", "id, name, created_at, last_seen_at", (q) =>
-        q.in("id", chunk),
+      readAll<ProfileRow>(
+        admin,
+        "profiles",
+        "id, name, created_at, last_seen_at",
+        (q) => q.in("id", chunk),
       ),
     ),
   );
@@ -135,81 +135,70 @@ async function loadProfiles(
   );
 }
 
-export default defineHandler({
-  methods: ["GET"],
-  auth: "console",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
+const guard = consoleAuth({
   unhandledMessage: "학생 목록을 불러오지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/students]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const admin = ctx.supabaseAdmin;
-    const viewerZone = requireTimeZone(ctx);
+});
 
-    const pageQuery = parsePageQuery(req.query);
-    if (!pageQuery) {
-      sendError(res, "coded", 400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
+export const students = consoleFactory
+  .createApp()
+  .get("/", guard, validate("query", studentsQuerySchema), async (c) => {
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
+    const viewerZone = c.var.timeZone;
+    if (!viewerZone) throw new TimeZoneRequiredError();
 
-    const tab = queryValue(req.query.tab) ?? "all";
-    if (!TABS.includes(tab)) {
-      sendError(res, "coded", 400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
-    const special = queryValue(req.query.special) === "1";
-    const grade = queryValue(req.query.grade);
-    const groupId = queryValue(req.query.groupId);
-    const classId = queryValue(req.query.classId);
-    const q = queryValue(req.query.q)?.trim().toLowerCase();
+    const input = c.req.valid("query");
+    const pageQuery = { page: input.page, pageSize: input.pageSize };
+    const tab = input.tab ?? "all";
+    const special = input.special === "1";
+    const grade = input.grade || undefined;
+    const groupId = input.groupId || undefined;
+    const classId = input.classId || undefined;
+    const q = input.q?.trim().toLowerCase();
     // 담임이 담당 밖 학급을 지정하면 그 학급이 있는지 알려 주지 않는다.
-    if (
-      classId &&
-      !requireInScope(res, "coded", actor, {
-        tenantId: actor.tenantId,
-        classId,
-      })
-    ) {
-      return;
-    }
+    if (classId) assertInScope(actor, { tenantId: actor.tenantId, classId });
 
-    const { schoolYear, orgType } = await loadTenant(admin, actor.tenantId);
-    const { data: threshold, error: thresholdError } = await admin
-      .from("tenants")
-      .select(
-        "special_exec_rate_pct, special_inactive_days, special_feedback_wait_days",
-      )
-      .eq("id", actor.tenantId)
-      .maybeSingle();
-    if (thresholdError) throw new Error("tenant threshold lookup failed");
-    const thresholds = resolveThresholds(threshold);
-    const [current, classes] = await Promise.all([
+    // 기관 행, 기준값(같은 행의 다른 열), 학급 목록은 서로 필요하지 않아 함께 시작한다.
+    const [{ schoolYear, orgType }, thresholdRead, classes] = await Promise.all(
+      [
+        loadTenant(admin, actor.tenantId),
+        admin
+          .from("tenants")
+          .select(
+            "special_exec_rate_pct, special_inactive_days, special_feedback_wait_days",
+          )
+          .eq("id", actor.tenantId)
+          .maybeSingle(),
+        loadClassIndex(admin, actor.tenantId),
+      ],
+    );
+    if (thresholdRead.error) throw new Error("tenant threshold lookup failed");
+    const thresholds = resolveThresholds(thresholdRead.data);
+    // 가입 전 명단 줄은 학년도만 있으면 읽을 수 있어 재학생 읽기와 함께 시작한다.
+    const [current, pendingAll] = await Promise.all([
       readAll<EnrollmentRow>(admin, "student_enrollments", COLUMNS, (query) =>
         scopeQuery(query, actor, { classColumn: "class_id" })
           .eq("school_year", schoolYear)
           .eq("status", "active"),
       ),
-      loadClassIndex(admin, actor.tenantId),
+      readAll<PendingRow>(
+        admin,
+        "roster_pending_students",
+        PENDING_COLUMNS,
+        (query) =>
+          scopeQuery(query, actor, { classColumn: "class_id" }).eq(
+            "school_year",
+            schoolYear,
+          ),
+      ),
     ]);
     const profiles = await loadProfiles(
       admin,
       current.map((e) => e.student_id),
     );
     const nameOf = (e: EnrollmentRow) => profiles.get(e.student_id)?.name ?? "";
-    const pendingAll = await readAll<PendingRow>(
-      admin,
-      "roster_pending_students",
-      PENDING_COLUMNS,
-      (query) =>
-        scopeQuery(query, actor, { classColumn: "class_id" }).eq(
-          "school_year",
-          schoolYear,
-        ),
-    );
     const hidden = hiddenPendingIds(
       pendingAll.map((p) => ({
         id: p.id,
@@ -303,14 +292,17 @@ export default defineHandler({
       at ? diffDaysYMD(ymdIn(at, viewerZone), today) : null;
     const extrasOf = async (rows: EnrollmentRow[]) => {
       const ids = rows.map((e) => e.student_id);
-      await ensureServices(ids);
-      const [diagnosis, rates, flagged, performance] = await Promise.all([
+      // 진단 현황과 특이학생 지정은 id 만 있으면 읽을 수 있어 서비스 이용 읽기와 함께 시작한다.
+      const [, diagnosis, flagged] = await Promise.all([
+        ensureServices(ids),
         loadDiagnosisStatus(admin, ids),
+        loadFlagged(admin, actor.tenantId),
+      ]);
+      const [rates, performance] = await Promise.all([
         loadWeeklyRates(
           admin,
           ids.filter((id) => usedOf(id).includes("goal")),
         ),
-        loadFlagged(admin, actor.tenantId),
         loadPerformanceStatus(
           admin,
           ids.filter((id) => usedOf(id).includes("performance")),
@@ -355,7 +347,7 @@ export default defineHandler({
     const pagedStudents = paged.items.filter(isEnrollment);
     if (!special) extras = await extrasOf(pagedStudents);
     await ensureServices(pagedStudents.map((e) => e.student_id));
-    res.status(200).json({
+    return c.json({
       total: paged.total,
       scopeTotal: current.length + (showsPending ? pendingRows.length : 0),
       page: paged.page,
@@ -379,9 +371,7 @@ export default defineHandler({
             classId: e.class_id,
             className: pendingClass?.name ?? null,
             number: e.number,
-            services: Object.fromEntries(
-              SERVICE_KEYS.map((key) => [key, false]),
-            ),
+            services: serviceFlags([]),
             serviceCount: 0,
             urgency: null,
             weeklyGoalRate: null,
@@ -403,9 +393,7 @@ export default defineHandler({
           classId: e.class_id,
           className: cls?.name ?? null,
           number: e.number,
-          services: Object.fromEntries(
-            SERVICE_KEYS.map((key) => [key, used.includes(key)]),
-          ),
+          services: serviceFlags(used),
           serviceCount: used.length,
           urgency: extras.diagnosis.get(e.student_id)?.urgency ?? null,
           weeklyGoalRate: extras.rates.get(e.student_id) ?? null,
@@ -416,6 +404,6 @@ export default defineHandler({
           enrollmentVersion: e.version,
         };
       }),
-    });
-  },
-});
+    } satisfies z.output<typeof studentListResponseSchema>);
+  })
+  .all("/", methodNotAllowed("GET"));

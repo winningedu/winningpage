@@ -14,11 +14,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { consoleRequest } from "../api";
+import { api } from "@/lib/http/client";
+import { enrollmentHistoryResponseSchema } from "../../../../shared/console/students/enrollment-history.js";
 import Chip from "../Chip";
 import { CONSOLE_BASE } from "../menu";
 import Notice from "../Notice";
 import { useGradeLabel } from "../useConsoleMe";
+
+interface HistoryDialogProps {
+  studentId: string;
+  listName: string;
+  /** 졸업생이면 코칭을 막는다(현재 담임이 없다). 안내 문구는 없다. */
+  graduate?: boolean;
+  onClose: () => void;
+}
 
 // 서비스 표시 순서
 const SERVICES = [
@@ -30,36 +39,6 @@ const SERVICES = [
   ["inquiry", "심화탐구"],
 ] as const;
 
-interface EnrollmentHistory {
-  name: string;
-  linkedServices: string[];
-  years: {
-    schoolYear: number;
-    grade: string | null;
-    groupName: string | null;
-    className: string | null;
-    number: number | null;
-    current: boolean;
-  }[];
-  canOpenCoaching: boolean;
-}
-
-async function fetchHistory(studentId: string): Promise<EnrollmentHistory> {
-  const res = await consoleRequest(
-    `/api/console/students/enrollment-history?studentId=${encodeURIComponent(studentId)}`,
-  );
-  if (res.status !== 200) throw new Error(`enrollment-history ${res.status}`);
-  return res.body as EnrollmentHistory;
-}
-
-interface HistoryDialogProps {
-  studentId: string;
-  listName: string;
-  /** 졸업생이면 코칭을 막는다(현재 담임이 없다). 안내 문구는 없다. */
-  graduate?: boolean;
-  onClose: () => void;
-}
-
 export default function HistoryDialog({
   studentId,
   listName,
@@ -70,7 +49,13 @@ export default function HistoryDialog({
   const navigate = useNavigate();
   const history = useQuery({
     queryKey: ["console", "enrollment-history", studentId],
-    queryFn: () => fetchHistory(studentId),
+    queryFn: ({ signal }) =>
+      api
+        .get("console/students/enrollment-history", {
+          signal,
+          searchParams: { studentId },
+        })
+        .json(enrollmentHistoryResponseSchema),
     retry: false,
     gcTime: 0,
   });

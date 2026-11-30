@@ -1,11 +1,16 @@
 // W6b 학생 정보 편집 창(담임). 학년, 그룹, 반, 번호를 고친다. 그룹은 반 선택지를 거르는 용도이고
 // 서버에는 반(classId)만 보낸다. 담임은 담당 반으로만 옮긴다(결정 28). 새 담임 알림 문장은 뺐다(결정 29).
 
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { consoleRequest, errorCode, errorMessage } from "../api";
+import { ApiError, api } from "@/lib/http/client";
+import {
+  enrollmentRequestSchema,
+  enrollmentResponseSchema,
+} from "../../../../shared/console/students/enrollment.js";
 import {
   CONFLICT_MESSAGE,
   NUMBER_INVALID_MESSAGE,
@@ -27,16 +32,16 @@ import { useGradeLabel } from "../useConsoleMe";
 import { CONSOLE_LIST_KEY } from "../usePagedList";
 import type { StudentRow } from "./types";
 
-const GRADE_NOTICE = "학년이 바뀌면 목표관리 D-day와 내신 기준이 바뀌어요";
-const NO_HOMEROOM_NOTICE =
-  "옮길 반에는 담임 선생님이 없어요. 안내만 하고 그대로 반영해요";
-const GROUP_LABEL = "그룹(구분되어 있으면 입력, 없으면 빈칸)";
-
 interface StudentEditDialogProps {
   student: StudentRow;
   classes: ClassOption[];
   onClose: () => void;
 }
+
+const GRADE_NOTICE = "학년이 바뀌면 목표관리 D-day와 내신 기준이 바뀌어요";
+const NO_HOMEROOM_NOTICE =
+  "옮길 반에는 담임 선생님이 없어요. 안내만 하고 그대로 반영해요";
+const GROUP_LABEL = "그룹(구분되어 있으면 입력, 없으면 빈칸)";
 
 export default function StudentEditDialog({
   student,
@@ -56,7 +61,12 @@ export default function StudentEditDialog({
   const [groupId, setGroupId] = useState(student.groupId ?? "");
   const [classId, setClassId] = useState(initial.classId);
   const [number, setNumber] = useState(initial.number);
-  const [saving, setSaving] = useState(false);
+  const saveEnrollment = useMutation({
+    mutationFn: (body: z.input<typeof enrollmentRequestSchema>) =>
+      api
+        .patch("console/students/enrollment", { json: body })
+        .json(enrollmentResponseSchema),
+  });
   const [numberError, setNumberError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -74,40 +84,35 @@ export default function StudentEditDialog({
       setNumberError(NUMBER_INVALID_MESSAGE);
       return;
     }
-    setSaving(true);
     setNumberError(null);
     setNotice(null);
     try {
-      const res = await consoleRequest("/api/console/students/enrollment", {
-        method: "PATCH",
-        body: {
-          studentId: student.studentId,
-          expectedVersion: student.enrollmentVersion,
-          grade: grade || null,
-          classId: classId || null,
-          number: parsed,
-        },
+      await saveEnrollment.mutateAsync({
+        studentId: student.studentId,
+        expectedVersion: student.enrollmentVersion,
+        grade: enrollmentRequestSchema.shape.grade.parse(grade || null),
+        classId: classId || null,
+        number: parsed,
       });
-      const code = errorCode(res.body);
-      if (res.status === 200) {
-        toast.show({
-          tone: "Success",
-          message: `${student.displayName} 학생 정보를 바꿨어요`,
-        });
-        void queryClient.invalidateQueries({ queryKey: CONSOLE_LIST_KEY });
-        onClose();
-        return;
-      }
-      if (code === "NUMBER_TAKEN")
-        setNumberError(numberTakenMessage(res.body, gradeLabel));
-      else if (code === "VERSION_CONFLICT") {
+      toast.show({
+        tone: "Success",
+        message: `${student.displayName} 학생 정보를 바꿨어요`,
+      });
+      void queryClient.invalidateQueries({ queryKey: CONSOLE_LIST_KEY });
+      onClose();
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "NUMBER_TAKEN")
+        setNumberError(numberTakenMessage(error.problem ?? {}, gradeLabel));
+      else if (error instanceof ApiError && error.code === "VERSION_CONFLICT") {
         setNotice(CONFLICT_MESSAGE);
         void queryClient.invalidateQueries({ queryKey: CONSOLE_LIST_KEY });
-      } else setNotice(errorMessage(res.body) ?? SAVE_FAILED_MESSAGE);
-    } catch {
-      setNotice(SAVE_FAILED_MESSAGE);
+      } else
+        setNotice(
+          error instanceof ApiError
+            ? (error.problem?.detail ?? SAVE_FAILED_MESSAGE)
+            : SAVE_FAILED_MESSAGE,
+        );
     }
-    setSaving(false);
   };
 
   return (
@@ -193,7 +198,7 @@ export default function StudentEditDialog({
           </Button>
           <Button
             type="button"
-            disabled={!changed || classId === "" || saving}
+            disabled={!changed || classId === "" || saveEnrollment.isPending}
             onClick={() => void save()}
             className="h-10 rounded-lg px-5 text-app-label font-semibold disabled:opacity-40"
           >

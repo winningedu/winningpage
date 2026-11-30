@@ -1,8 +1,9 @@
 // GET /api/console/students/history 계약 검증(W13 학생 조회와 이력). 담임은 담당 학급의 실명, 관리자는 전교의 가린 이름.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { studentHistoryResponseSchema } from "../../../../shared/console/students/history.js";
+import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -18,10 +19,11 @@ vi.mock("../../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./history.js";
+import { app } from "../../app.js";
 
+const route = { app, path: "/api/console/students/history" };
 const get = (query: Record<string, string> = {}) =>
-  callHandler(handler, undefined, "GET", query);
+  callRoute(route, { method: "GET", query });
 
 const row = (over: Record<string, unknown>) => ({
   tenant_id: "tenant-1",
@@ -154,6 +156,7 @@ describe("GET /api/console/students/history", () => {
     expect(r.status).toBe(200);
     expect(ids(r)).toEqual(["s3", "s2", "s1", "s4"]);
     expect(r.body).toMatchObject({ total: 4, page: 1, pageCount: 1 });
+    expect(studentHistoryResponseSchema.safeParse(r.body).success).toBe(true);
     expect((r.body as { items: Item[] }).items.map((i) => i.name)).toEqual([
       "박*준",
       "윤*린",
@@ -324,7 +327,9 @@ describe("GET /api/console/students/history", () => {
   });
 
   test("a malformed page is a 400", async () => {
-    expect((await get({ page: "x" })).status).toBe(400);
+    const r = await get({ page: "x" });
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
   });
 
   test("tables without an id column are ordered by their own key", async () => {

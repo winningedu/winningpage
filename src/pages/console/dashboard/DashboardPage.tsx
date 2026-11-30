@@ -11,10 +11,10 @@ import { useToast } from "../Toast";
 import { useClasses } from "../useClasses";
 import { useConsoleMe, useGradeLabel } from "../useConsoleMe";
 import AchievementCard from "./AchievementCard";
-import DashboardFilter from "./DashboardFilter";
+import DashboardFilter, { type DashboardFilterValue } from "./DashboardFilter";
 import ServiceCard from "./ServiceCard";
 import UsageCard from "./UsageCard";
-import { type DashboardFilterValue, useDashboard } from "./useDashboard";
+import { useDashboard } from "./useDashboard";
 
 const NO_STUDENTS =
   "연결된 학생이 없습니다. 학생들이 가입하면 자동으로 표시됩니다";

@@ -3,6 +3,7 @@
 // 상담 상태는 4가지 중 하나를 눌러 정하고(교 #51, 결정 2) 바로 보이게 한 뒤 저장하며, 저장하지 못하면 되돌리고 토스트로 알린다.
 // 필터와 쪽은 쿼리스트링에 둔다.
 
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { consoleRequest } from "../api";
+import { api } from "@/lib/http/client";
+import {
+  type AdmissionItem,
+  admissionResponseSchema,
+} from "../../../../shared/console/admission-coaching.js";
+import {
+  type CounselStatus,
+  counselStatusResponseSchema,
+} from "../../../../shared/console/counsel-status.js";
 import Chip from "../Chip";
 import { isAcademyOrg } from "../classLabel";
 import { dateOf } from "../date";
@@ -33,32 +42,12 @@ import { useConsoleMe } from "../useConsoleMe";
 import { usePagedList } from "../usePagedList";
 import { filterKey, usePageParam } from "../usePageParam";
 import AdmissionFilters from "./AdmissionFilters";
-import StatusToggle, { type CounselStatus } from "./StatusToggle";
+import StatusToggle from "./StatusToggle";
 
 const PAGE_SIZE = 50;
 const ADMISSION_GRADES = ["중3", "고3"];
 const NOT_GRADE3 =
   "담당 반에 중3, 고3 학생이 없습니다. 입시 상담코칭은 입시를 앞둔 중3, 고3 학생을 위한 화면입니다. 다른 학년 학생의 학습코칭은 개인종합코칭에서 볼 수 있습니다";
-
-interface Target {
-  university: string;
-  department: string;
-}
-
-interface AdmissionItem {
-  studentId: string;
-  name: string;
-  grade: string;
-  groupName: string | null;
-  className: string;
-  number: number | null;
-  idealTarget: Target | null;
-  minTarget: Target | null;
-  execScore: number | null;
-  urgency: string | null;
-  counselStatus: CounselStatus;
-  counselChangedAt: string | null;
-}
 
 const SAVE_FAILED = "상담 상태를 저장하지 못했어요. 다시 시도해 주세요";
 
@@ -71,7 +60,7 @@ function slot(item: AdmissionItem, academy: boolean) {
   return `${item.groupName ? `${grade}-${item.groupName}` : grade}/${item.className}반`;
 }
 
-const target = (t: Target | null) =>
+const target = (t: AdmissionItem["idealTarget"]) =>
   t ? `${t.university} ${t.department}`.trim() : "미가입";
 
 function Urgency({ value }: { value: string | null }) {
@@ -101,6 +90,7 @@ export default function AdmissionCoachingPage() {
     filters,
     page,
     mobile,
+    admissionResponseSchema,
   );
   const academy = isAcademyOrg(me.tenant.orgType);
   // 학년 없는 다학년 학급에는 중3, 고3 학생이 있을 수 있다.
@@ -121,6 +111,12 @@ export default function AdmissionCoachingPage() {
     Record<string, { status: CounselStatus; changedAt: string | null }>
   >({});
   const [saving, setSaving] = useState<Set<string>>(new Set());
+  const saveStatus = useMutation({
+    mutationFn: (input: { studentId: string; status: CounselStatus }) =>
+      api
+        .put("console/counsel-status", { json: input })
+        .json(counselStatusResponseSchema),
+  });
   const counselOf = (item: AdmissionItem) =>
     edits[item.studentId] ?? {
       status: item.counselStatus,
@@ -133,25 +129,25 @@ export default function AdmissionCoachingPage() {
       [item.studentId]: { status, changedAt: before.changedAt },
     }));
     setSaving((s) => new Set(s).add(item.studentId));
-    const res = await consoleRequest("/api/console/counsel-status", {
-      method: "PUT",
-      body: { studentId: item.studentId, status },
-    });
-    setSaving((s) => {
-      const next = new Set(s);
-      next.delete(item.studentId);
-      return next;
-    });
-    if (res.status === 200) {
-      const saved = res.body as { changedAt: string | null };
+    try {
+      const saved = await saveStatus.mutateAsync({
+        studentId: item.studentId,
+        status,
+      });
       setEdits((e) => ({
         ...e,
         [item.studentId]: { status, changedAt: saved.changedAt },
       }));
-      return;
+    } catch {
+      setEdits((e) => ({ ...e, [item.studentId]: before }));
+      toast.show({ tone: "Error", message: SAVE_FAILED });
+    } finally {
+      setSaving((s) => {
+        const next = new Set(s);
+        next.delete(item.studentId);
+        return next;
+      });
     }
-    setEdits((e) => ({ ...e, [item.studentId]: before }));
-    toast.show({ tone: "Error", message: SAVE_FAILED });
   };
   const statusToggle = (item: AdmissionItem) => (
     <StatusToggle

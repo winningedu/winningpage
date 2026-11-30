@@ -6,6 +6,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
+import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TableCell, TableRow } from "@/components/ui/table";
@@ -16,7 +17,11 @@ import {
   assignPoolConfirmResponseSchema,
   type PoolStudent,
 } from "../../../../shared/console/assign-pool.js";
-import { consoleRequest, errorCode, errorMessage } from "../api";
+import {
+  enrollmentRequestSchema,
+  enrollmentResponseSchema,
+} from "../../../../shared/console/students/enrollment.js";
+import { problemSchema } from "../../../../shared/http/problem.js";
 import Chip from "../Chip";
 import {
   CONFLICT_MESSAGE,
@@ -36,6 +41,22 @@ import {
 } from "../useClasses";
 import { useGradeLabel } from "../useConsoleMe";
 import { CONSOLE_LIST_KEY } from "../usePagedList";
+
+interface CellSelectProps {
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  disabled?: boolean;
+  onChange: (value: string) => void;
+}
+
+interface AssignPoolRowProps {
+  student: PoolStudent;
+  classes: ClassOption[];
+  selected: boolean;
+  mobile: boolean;
+  onSelect: () => void;
+}
 
 interface CellSelectProps {
   label: string;
@@ -106,6 +127,12 @@ export default function AssignPoolRow({
   const [classId, setClassId] = useState("");
   const [number, setNumber] = useState("");
   const [saving, setSaving] = useState(false);
+  const saveEnrollment = useMutation({
+    mutationFn: (body: z.input<typeof enrollmentRequestSchema>) =>
+      api
+        .patch("console/students/enrollment", { json: body })
+        .json(enrollmentResponseSchema),
+  });
   const [numberInvalid, setNumberInvalid] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -123,41 +150,37 @@ export default function AssignPoolRow({
       setMessage(NUMBER_INVALID_MESSAGE);
       return;
     }
-    setSaving(true);
     try {
-      const res = await consoleRequest("/api/console/students/enrollment", {
-        method: "PATCH",
-        body: {
-          studentId: student.studentId,
-          expectedVersion: student.enrollmentVersion,
-          grade,
-          classId,
-          number: parsed,
-        },
+      await saveEnrollment.mutateAsync({
+        studentId: student.studentId,
+        expectedVersion: student.enrollmentVersion,
+        grade: enrollmentRequestSchema.shape.grade.parse(grade),
+        classId,
+        number: parsed,
       });
-      const code = errorCode(res.body);
-      if (res.status === 200) {
-        toast.show({
-          tone: "Success",
-          message: `${student.name} 학생을 ${gradeLabel(grade)} ${target?.name}반에 배치했어요`,
-        });
-        refetch();
-        return;
-      }
-      if (code === "NUMBER_TAKEN") {
+      toast.show({
+        tone: "Success",
+        message: `${student.name} 학생을 ${gradeLabel(grade)} ${target?.name}반에 배치했어요`,
+      });
+      refetch();
+    } catch (error) {
+      const code = error instanceof ApiError ? error.code : null;
+      if (code === "NUMBER_TAKEN" && error instanceof ApiError) {
         setNumberInvalid(true);
-        setMessage(numberTakenMessage(res.body, gradeLabel));
+        setMessage(numberTakenMessage(error.problem ?? {}, gradeLabel));
       } else if (code === "VERSION_CONFLICT") {
         setMessage(CONFLICT_MESSAGE);
         refetch();
       } else if (code === "ALREADY_ASSIGNED") {
         setMessage(ALREADY_ASSIGNED_MESSAGE);
         refetch();
-      } else setMessage(errorMessage(res.body) ?? SAVE_FAILED_MESSAGE);
-    } catch {
-      setMessage(SAVE_FAILED_MESSAGE);
+      } else
+        setMessage(
+          error instanceof ApiError
+            ? (error.problem?.detail ?? SAVE_FAILED_MESSAGE)
+            : SAVE_FAILED_MESSAGE,
+        );
     }
-    setSaving(false);
   };
 
   const confirmStudent = useMutation({
@@ -185,7 +208,7 @@ export default function AssignPoolRow({
       }
     },
   });
-  const busy = saving || confirmStudent.isPending;
+  const busy = saving || saveEnrollment.isPending || confirmStudent.isPending;
 
   const confirm = () => {
     setMessage(null);

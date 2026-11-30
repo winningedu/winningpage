@@ -2,7 +2,29 @@
 // 단계 이름은 위닝에듀 운영 구조(6단계)를 따른다(결정 14). 진행률은 끝낸 단계 수 / 6 이고 완료한 세션은 100 이다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { readAll } from "./directory.js";
+
+export interface SelfevalStatus {
+  stage: string;
+  progressPct: number;
+}
+
+export interface InquiryStatus {
+  stage: string;
+  topicConfirmed: boolean;
+  progressPct: number;
+}
+
+type SelfevalSession = Pick<
+  Tables<"selfeval_sessions">,
+  "profile_id" | "updated_at" | "status" | "current_step"
+>;
+
+type InquirySession = Pick<
+  Tables<"inquiry_sessions">,
+  "profile_id" | "updated_at" | "status" | "current_step" | "selected_topic_id"
+>;
 
 export const SELFEVAL_STEPS = [
   "시작",
@@ -21,17 +43,6 @@ export const INQUIRY_STEPS = [
   "평가 리포트",
   "확정과 저장",
 ] as const;
-
-export interface SelfevalStatus {
-  stage: string;
-  progressPct: number;
-}
-
-export interface InquiryStatus {
-  stage: string;
-  topicConfirmed: boolean;
-  progressPct: number;
-}
 
 const ID_CHUNK = 100;
 const TOTAL = 6;
@@ -54,15 +65,19 @@ async function latestSessions<
   studentIds: string[],
 ): Promise<Map<string, Row>> {
   const latest = new Map<string, Row>();
+  const chunks: string[][] = [];
   for (let i = 0; i < studentIds.length; i += ID_CHUNK) {
-    const chunk = studentIds.slice(i, i + ID_CHUNK);
-    const rows = await readAll<Row>(admin, table, columns, (q) =>
-      q.in("profile_id", chunk),
-    );
-    for (const r of rows) {
-      const seen = latest.get(r.profile_id);
-      if (!seen || r.updated_at > seen.updated_at) latest.set(r.profile_id, r);
-    }
+    chunks.push(studentIds.slice(i, i + ID_CHUNK));
+  }
+  // 묶음마다 학생이 겹치지 않아 함께 읽고, 학생별로 가장 늦은 세션만 남기는 합치기는 순서와 상관없다.
+  const pages = await Promise.all(
+    chunks.map((chunk) =>
+      readAll<Row>(admin, table, columns, (q) => q.in("profile_id", chunk)),
+    ),
+  );
+  for (const r of pages.flat()) {
+    const seen = latest.get(r.profile_id);
+    if (!seen || r.updated_at > seen.updated_at) latest.set(r.profile_id, r);
   }
   return latest;
 }
@@ -72,12 +87,7 @@ export async function loadSelfevalStatus(
   admin: SupabaseClient,
   studentIds: string[],
 ): Promise<Map<string, SelfevalStatus>> {
-  const sessions = await latestSessions<{
-    profile_id: string;
-    updated_at: string;
-    status: string;
-    current_step: number;
-  }>(
+  const sessions = await latestSessions<SelfevalSession>(
     admin,
     "selfeval_sessions",
     "profile_id, updated_at, status, current_step",
@@ -102,13 +112,7 @@ export async function loadInquiryStatus(
   admin: SupabaseClient,
   studentIds: string[],
 ): Promise<Map<string, InquiryStatus>> {
-  const sessions = await latestSessions<{
-    profile_id: string;
-    updated_at: string;
-    status: string;
-    current_step: number;
-    selected_topic_id: string | null;
-  }>(
+  const sessions = await latestSessions<InquirySession>(
     admin,
     "inquiry_sessions",
     "profile_id, updated_at, status, current_step, selected_topic_id",

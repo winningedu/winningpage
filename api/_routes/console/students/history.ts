@@ -4,6 +4,12 @@
 // 담임은 담당 학급 학생만, 학교 관리자와 본사 대행은 전교를 본다. 이름은 담임만 실명이고 그 밖에는 서버에서 가린다.
 // q 는 실명 부분 일치다. 이력은 지난 학년도의 학급까지 최신순이고, 이용 서비스 수는 쪽에 보이는 학생만 센다.
 
+import type { z } from "zod";
+import {
+  studentHistoryQuerySchema,
+  type studentHistoryResponseSchema,
+} from "../../../../shared/console/students/history.js";
+import type { Tables } from "../../../../src/types/database.types.js";
 import {
   compareClassName,
   gradeRank,
@@ -14,52 +20,41 @@ import {
 } from "../../../_lib/console/directory.js";
 import { gradeFilterMatches } from "../../../_lib/console/enrollmentInput.js";
 import { displayNamesFor } from "../../../_lib/console/maskName.js";
-import { paginate, parsePageQuery } from "../../../_lib/console/paging.js";
-import { queryValue } from "../../../_lib/console/query.js";
+import { paginate } from "../../../_lib/console/paging.js";
 import { scopeQuery } from "../../../_lib/console/scope.js";
 import {
   loadServiceUsage,
   SERVICE_KEYS,
 } from "../../../_lib/console/serviceUsage.js";
-import { defineHandler } from "../../../_lib/handler.js";
-import { sendError } from "../../../_lib/httpResponse.js";
+import { consoleAuth } from "../../../_lib/hono/console.js";
+import { consoleFactory } from "../../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../../_lib/hono/problem.js";
+import { validate } from "../../../_lib/hono/validate.js";
 
-export const config = { runtime: "nodejs" };
-
-interface EnrollmentRow {
-  student_id: string;
-  school_year: number;
-  grade: string | null;
-  class_id: string | null;
-  number: number | null;
-  version: number;
-}
+type EnrollmentRow = Pick<
+  Tables<"student_enrollments">,
+  "student_id" | "school_year" | "grade" | "class_id" | "number" | "version"
+>;
 
 const COLUMNS = "student_id, school_year, grade, class_id, number, version";
 
-export default defineHandler({
-  methods: ["GET"],
-  auth: "console",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
+const guard = consoleAuth({
   unhandledMessage: "학생 목록을 불러오지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/students/history]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const admin = ctx.supabaseAdmin;
+});
 
-    const pageQuery = parsePageQuery(req.query);
-    if (!pageQuery) {
-      sendError(res, "coded", 400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
-      return;
-    }
-    const grade = queryValue(req.query.grade);
-    const groupId = queryValue(req.query.groupId);
-    const classId = queryValue(req.query.classId);
-    const q = queryValue(req.query.q)?.trim().toLowerCase();
+export const studentsHistory = consoleFactory
+  .createApp()
+  .get("/", guard, validate("query", studentHistoryQuerySchema), async (c) => {
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
+    const query = c.req.valid("query");
+    const pageQuery = { page: query.page, pageSize: query.pageSize };
+    const grade = query.grade || undefined;
+    const groupId = query.groupId || undefined;
+    const classId = query.classId || undefined;
+    const q = query.q?.trim().toLowerCase() || undefined;
 
     const { schoolYear } = await loadTenant(admin, actor.tenantId);
     const [current, allYears, classes] = await Promise.all([
@@ -130,7 +125,7 @@ export default defineHandler({
       }
     }
 
-    res.status(200).json({
+    return c.json({
       ...paged,
       items: paged.items.map((e) => {
         const cls = classOf(e);
@@ -162,6 +157,6 @@ export default defineHandler({
           },
         };
       }),
-    });
-  },
-});
+    } satisfies z.output<typeof studentHistoryResponseSchema>);
+  })
+  .all("/", methodNotAllowed("GET"));

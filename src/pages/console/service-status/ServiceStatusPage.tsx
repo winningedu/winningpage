@@ -17,6 +17,10 @@ import {
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
+import {
+  type StatusItem,
+  serviceStatusResponseSchema,
+} from "../../../../shared/console/service-status.js";
 import { classLabel, sortClasses } from "../classLabel";
 import { dotDate } from "../date";
 import EmptyMessage from "../EmptyMessage";
@@ -32,7 +36,7 @@ import { usePagedList } from "../usePagedList";
 import { filterKey, usePageParam } from "../usePageParam";
 import { COLUMNS } from "./columns";
 import StatusFilters from "./StatusFilters";
-import { type StatusItem, TABS, type TabKey } from "./tabs";
+import { TABS } from "./tabs";
 
 const PAGE_SIZE = 50;
 const BASE = `${CONSOLE_BASE}/service-status`;
@@ -68,9 +72,10 @@ function StatusBody({ tab }: { tab: (typeof TABS)[number] }) {
     { service: tab.api, ...filters },
     page,
     mobile,
+    serviceStatusResponseSchema,
   );
 
-  const columns = COLUMNS[tab.key as TabKey];
+  const columns = COLUMNS[tab.key];
   const openCoaching = (item: StatusItem) =>
     navigate(`${CONSOLE_BASE}/coaching?studentId=${item.studentId}`);
 

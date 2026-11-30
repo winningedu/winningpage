@@ -1033,7 +1033,7 @@ describe("W13b 학생 정보 직접 변경", () => {
     const calls = stubStudents(
       {
         [SCHOOL_YEAR]: { body: { schoolYear: 2026 } },
-        [PATCH]: { body: { ok: true, enrollmentId: "e1", version: 5 } },
+        [PATCH]: { body: { enrollmentId: "e1", version: 5 } },
         ...over,
       },
       adminMe,
@@ -1265,18 +1265,14 @@ describe("W13b 학생 정보 직접 변경", () => {
 
   it("번호가 이미 쓰이면 새 번호 칸 아래에 쓰는 학생을 보이고 값은 그대로 둔다", async () => {
     const { dialog } = await openDirect({
-      [PATCH]: {
-        status: 409,
-        body: {
-          error: { code: "NUMBER_TAKEN", message: "이미 사용 중인 번호예요." },
-          occupant: {
-            grade: "고2",
-            className: "3",
-            number: 7,
-            displayName: "윤*린",
-          },
+      [PATCH]: problem(409, "NUMBER_TAKEN", "이미 사용 중인 번호예요.", {
+        occupant: {
+          grade: "고2",
+          className: "3",
+          number: 7,
+          displayName: "윤*린",
         },
-      },
+      }),
     });
     setNumber(dialog, "7");
 
@@ -1305,17 +1301,13 @@ describe("W13b 학생 정보 직접 변경", () => {
         patches += 1;
         if (patches === 1) {
           version = 5;
-          return {
-            status: 409,
-            body: {
-              error: {
-                code: "VERSION_CONFLICT",
-                message: "다른 분이 먼저 바꿨어요. 새로 고침해 주세요.",
-              },
-            },
-          };
+          return problem(
+            409,
+            "VERSION_CONFLICT",
+            "다른 분이 먼저 바꿨어요. 새로 고침해 주세요.",
+          );
         }
-        return { body: { ok: true, enrollmentId: "e1", version: 6 } };
+        return { body: { enrollmentId: "e1", version: 6 } };
       },
     });
     setNumber(dialog, "36");

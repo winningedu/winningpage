@@ -8,23 +8,36 @@ import { loadPerformanceStatus } from "./performanceStatus.js";
 import type { ServiceKey } from "./serviceUsage.js";
 import { loadInquiryStatus, loadSelfevalStatus } from "./sessionStatus.js";
 
+type Detail = Record<string, unknown>;
+
+// 서비스마다 값의 모양이 달라 응답에서는 열 이름과 값의 맵으로 다룬다.
+const asDetails = (status: Map<string, object>): Map<string, Detail> =>
+  new Map(
+    [...status].map(([id, value]) => [
+      id,
+      Object.fromEntries(Object.entries(value)),
+    ]),
+  );
+
 export async function loadServiceDetail(
   admin: SupabaseClient,
   service: ServiceKey,
   studentIds: string[],
-): Promise<Map<string, object>> {
+): Promise<Map<string, Detail>> {
   switch (service) {
     case "diagnosis":
-      return loadDiagnosisStatus(admin, studentIds);
+      return asDetails(await loadDiagnosisStatus(admin, studentIds));
     case "goal":
-      return loadGoalStatus(admin, studentIds, new Date(), { streak: true });
+      return asDetails(
+        await loadGoalStatus(admin, studentIds, new Date(), { streak: true }),
+      );
     case "growth":
-      return loadGrowthStatus(admin, studentIds);
+      return asDetails(await loadGrowthStatus(admin, studentIds));
     case "performance":
-      return loadPerformanceStatus(admin, studentIds);
+      return asDetails(await loadPerformanceStatus(admin, studentIds));
     case "selfeval":
-      return loadSelfevalStatus(admin, studentIds);
+      return asDetails(await loadSelfevalStatus(admin, studentIds));
     case "inquiry":
-      return loadInquiryStatus(admin, studentIds);
+      return asDetails(await loadInquiryStatus(admin, studentIds));
   }
 }

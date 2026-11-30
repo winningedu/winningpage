@@ -8,16 +8,3 @@ export const TABS = [
   { key: "self-assessment", label: "자기평가", api: "selfeval" },
   { key: "research", label: "심화탐구", api: "inquiry" },
 ] as const;
-
-export type TabKey = (typeof TABS)[number]["key"];
-
-export interface StatusItem {
-  studentId: string;
-  name: string;
-  grade: string;
-  groupName: string | null;
-  className: string;
-  number: number | null;
-  /** 서비스 기록이 있어도 읽을 값이 없으면 null. */
-  detail: Record<string, unknown> | null;
-}

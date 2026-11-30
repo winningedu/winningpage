@@ -6,7 +6,12 @@ import FilterSelect from "../FilterSelect";
 import { type ClassOption, classesOf, gradesOf } from "../useClasses";
 import { useGradeLabel } from "../useConsoleMe";
 import { useGroupOptions } from "../useGroups";
-import type { DashboardFilterValue } from "./useDashboard";
+
+export interface DashboardFilterValue {
+  grade: string;
+  groupId: string;
+  classId: string;
+}
 
 interface DashboardFilterProps {
   classes: ClassOption[];
