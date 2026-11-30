@@ -19,10 +19,6 @@ export const routes: Record<string, RouteLoader> = {
   "console/coaching/students": () => import("./console/coaching/students.js"),
   "console/counsel-status": () => import("./console/counsel-status.js"),
   "console/dashboard": () => import("./console/dashboard.js"),
-  "console/enrollment-requests": () =>
-    import("./console/enrollment-requests.js"),
-  "console/enrollment-requests/decide": () =>
-    import("./console/enrollment-requests/decide.js"),
   "console/first-password": () => import("./console/first-password.js"),
   "console/graduates": () => import("./console/graduates.js"),
   "console/memos": () => import("./console/memos.js"),

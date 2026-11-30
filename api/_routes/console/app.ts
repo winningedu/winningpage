@@ -8,6 +8,8 @@ import { classes } from "./classes.js";
 import { enrollmentExport } from "./enrollment/export.js";
 import { enrollmentSummary } from "./enrollment/summary.js";
 import { enrollmentRequestsCount } from "./enrollment-requests/count.js";
+import { enrollmentRequestsDecide } from "./enrollment-requests/decide.js";
+import { enrollmentRequests } from "./enrollment-requests.js";
 import { groupsDelete } from "./groups/delete.js";
 import { groups } from "./groups.js";
 import { me } from "./me.js";
@@ -19,7 +21,9 @@ export const consoleApp = consoleFactory
   .route("/classes/delete", classesDelete)
   .route("/enrollment/export", enrollmentExport)
   .route("/enrollment/summary", enrollmentSummary)
+  .route("/enrollment-requests", enrollmentRequests)
   .route("/enrollment-requests/count", enrollmentRequestsCount)
+  .route("/enrollment-requests/decide", enrollmentRequestsDecide)
   .route("/groups", groups)
   .route("/groups/delete", groupsDelete)
   .route("/me", me);
