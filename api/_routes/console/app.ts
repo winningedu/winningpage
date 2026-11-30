@@ -10,6 +10,7 @@ import { orgInfo } from "./org-info.js";
 import { proxyEnd } from "./proxy/end.js";
 import { proxyStart } from "./proxy/start.js";
 import { proxyTenants } from "./proxy/tenants.js";
+import { schoolYearStatus } from "./school-year.js";
 
 export const consoleApp = consoleFactory
   .createApp()
@@ -20,4 +21,5 @@ export const consoleApp = consoleFactory
   .route("/org-info/confirm", orgInfoConfirm)
   .route("/proxy/end", proxyEnd)
   .route("/proxy/start", proxyStart)
-  .route("/proxy/tenants", proxyTenants);
+  .route("/proxy/tenants", proxyTenants)
+  .route("/school-year", schoolYearStatus);

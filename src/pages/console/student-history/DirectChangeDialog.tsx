@@ -5,6 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { api } from "@/lib/http/client";
+import { schoolYearResponseSchema } from "../../../../shared/console/school-year.js";
 import { consoleRequest, errorCode, errorMessage } from "../api";
 import type { GradeLabeler } from "../classLabel";
 import FilterSelect from "../FilterSelect";
@@ -88,11 +90,12 @@ export default function DirectChangeDialog({
   const [notice, setNotice] = useState<string | null>(null);
 
   const schoolYear = useQuery({
-    queryKey: ["console", "school-year"],
-    queryFn: async () => {
-      const res = await consoleRequest("/api/console/school-year");
-      if (res.status !== 200) throw new Error(`school-year ${res.status}`);
-      return (res.body as { schoolYear: number }).schoolYear;
+    queryKey: ["console", "school-year", "current"],
+    queryFn: async ({ signal }) => {
+      const body = await api
+        .get("console/school-year", { signal })
+        .json(schoolYearResponseSchema.pick({ schoolYear: true }));
+      return body.schoolYear;
     },
     retry: false,
   });

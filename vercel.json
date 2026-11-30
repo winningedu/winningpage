@@ -38,7 +38,7 @@
       "destination": "/api/app"
     },
     {
-      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:change-password|first-password|me|org-info|org-info/confirm|proxy/end|proxy/start|proxy/tenants)/?)",
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:change-password|first-password|me|org-info|org-info/confirm|proxy/end|proxy/start|proxy/tenants|school-year)/?)",
       "destination": "/api/app"
     },
     {
