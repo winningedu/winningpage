@@ -12,10 +12,10 @@ import type {
 import { REASON_LABELS, ROLE_LABELS, recommendText } from "./copy.js";
 import { dotDate } from "./date.js";
 import type {
+  BodySentences,
   BuildInput,
-  Ch02Result,
+  Ch02Built,
   LinkType,
-  ReadBody,
   RecordInfo,
   ReportRecord,
 } from "./types.js";
@@ -96,9 +96,9 @@ function reasonOf(
 
 export function buildCh02(
   input: BuildInput,
-  body: ReadBody,
+  body: BodySentences,
   text: (id: string) => string | null,
-): Ch02Result {
+): Ch02Built {
   const { session } = input;
   const subjectOf = (r: ReportRecord) => r.subject ?? "";
   const kindOf = (r: ReportRecord) => recordKind(r, session.area);

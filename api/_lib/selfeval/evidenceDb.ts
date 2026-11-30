@@ -5,13 +5,17 @@
 import type { Tables } from "../../../src/types/database.types.js";
 import { must, mustRead } from "../db/must.js";
 import type { Db } from "../growth/intake/collectDb.js";
-import type { LinkInfo, MemoRow, RecordExtras } from "./evidenceSources.js";
+import type {
+  EvidenceMemo,
+  LinkInfo,
+  RecordExtras,
+} from "./evidenceSources.js";
 import type { RecordStatus } from "./types.js";
 
 export interface EvidenceRows {
   extras: Map<string, RecordExtras>;
   links: LinkInfo[];
-  memos: MemoRow[];
+  memos: EvidenceMemo[];
 }
 
 type ExtraDbRow = Pick<

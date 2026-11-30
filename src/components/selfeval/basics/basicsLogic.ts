@@ -9,6 +9,7 @@ import type {
   SessionView,
 } from "@/lib/selfeval/types";
 import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
+import type { SessionBasics } from "../../../../shared/selfeval/session.js";
 
 // 기본 입력 화면 순수 로직(명세 No.20~25, 68, 72, 74). 폼 상태는 입력 칸 그대로의 문자열이고,
 // 검증을 통과한 뒤에만 buildCreateInput 으로 서버 바디 모양으로 바꾼다.
@@ -16,13 +17,8 @@ import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
 type Entry = EntryResponse["entry"];
 
 /** 학생 공용 프로필(student_profiles)에 올릴 값. 다음 진입 때 이 값이 초기값이 된다. */
-export interface ProfilePayload {
-  grade: HighGrade;
-  semester: 1 | 2;
-  career: string | null;
-  department: string | null;
-  universities: string[];
-}
+export type ProfilePayload = SessionBasics["career"] &
+  Pick<SessionBasics, "semester"> & { grade: SessionBasics["gradeLabel"] };
 
 export type SubmitErrorView =
   /** 이미 작성 중인 세션이 있다. 이어서 쓰거나 파기하고 새로 만든다. */

@@ -1,6 +1,8 @@
 // 본문 생성 단계(계획서 §2 7, 명세 No.44~52). 입력 조립은 순수 함수, 실행은 db 와 deps 를 받는다.
 // 생성 성공이 첫 차감 시점이다. 재생성은 최대 3회이고, 기존 생성본이 있을 때만 횟수를 올린다.
 
+import type { z } from "zod";
+import type { writeGenerateResponse } from "../../../../shared/selfeval/write.js";
 import { MAX_REGENERATIONS } from "../constants.js";
 import {
   type Db,
@@ -43,18 +45,17 @@ import {
   activeGrowth,
   activityNameOf,
   careerOf,
+  laterStep,
   readAnalysis,
   reportRowOut,
   splitActivities,
   touchSession,
 } from "./shared.js";
 
-export interface WriteResult {
-  report: ReturnType<typeof reportRowOut>;
-  charged: boolean;
-  regenerationsLeft: number;
-  currentStep: number;
-}
+export type WriteResult = Pick<
+  z.output<typeof writeGenerateResponse>,
+  "report" | "charged" | "regenerationsLeft" | "currentStep"
+>;
 
 interface ModelWrite {
   sections: GenerationSections;
@@ -264,7 +265,7 @@ export async function runWrite(
       charged,
       regenerationsLeft:
         MAX_REGENERATIONS - session.regenerate_count - (regenerate ? 1 : 0),
-      currentStep: Math.max(session.current_step, GENERATED_STEP),
+      currentStep: laterStep(session.current_step, GENERATED_STEP),
     },
     attempts: out.attempts,
     softIssues: out.softIssues,

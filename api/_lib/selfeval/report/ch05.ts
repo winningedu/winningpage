@@ -10,9 +10,9 @@ import type {
 } from "../../../../src/lib/selfeval/reportTypes.js";
 import { completionText, NEXT_STEP_MAX } from "./copy.js";
 import type {
+  BodySentences,
   BuildInput,
-  Ch02Result,
-  ReadBody,
+  Ch02Built,
   RecordInfo,
   StageSource,
 } from "./types.js";
@@ -40,8 +40,8 @@ function textCard<T>(
 /** 다음 단계 후보(No.169). 후보 순서 ① 에서 ⑤ 로 한 건씩 찾고 4건에서 멈춘다. */
 export function findNextStepCandidates(
   input: BuildInput,
-  body: ReadBody,
-  ch02: Ch02Result,
+  body: BodySentences,
+  ch02: Ch02Built,
 ): NextStepCandidate[] {
   const out: NextStepCandidate[] = [];
   const infos = [...ch02.info.values()];
@@ -131,8 +131,8 @@ function tagCard(infos: RecordInfo[], kind: "performance" | "deep") {
 
 export function buildCh05(
   input: BuildInput,
-  body: ReadBody,
-  ch02: Ch02Result,
+  body: BodySentences,
+  ch02: Ch02Built,
   ch04: ReportCh04 | null,
   text: (id: string) => string | null,
 ): ReportCh05 {

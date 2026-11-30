@@ -15,6 +15,12 @@ import type { ReportView, SessionActivityWithRecord } from "../view.js";
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** 두 단계 중 뒤 단계. 값은 Math.max 와 같고 단계 타입(0~6)을 잃지 않는다. */
+export const laterStep = <A extends number, B extends number>(
+  a: A,
+  b: B,
+): A | B => (a > b ? a : b);
+
 export const isUuid = (v: unknown): v is string =>
   typeof v === "string" && UUID_RE.test(v);
 

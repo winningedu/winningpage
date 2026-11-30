@@ -2,6 +2,8 @@
 // 점수, 형식 검사, 필수 수정은 서버가 결정론으로 계산한다.
 // 검증 실패는 차감을 되돌린다(명세 No.16, No.81). 되돌린 뒤 재검증이 성공하면 다시 차감한다.
 
+import type { z } from "zod";
+import type { verifyResponse } from "../../../../shared/selfeval/verify.js";
 import { type Db, loadReports, loadSessionActivities } from "../db.js";
 import { plainText } from "../editLink.js";
 import { loadEvidenceRows } from "../evidenceDb.js";
@@ -35,7 +37,7 @@ import {
   growthSignalChecks,
   recordTerms,
 } from "../verifyChecks.js";
-import { detailBody } from "../view.js";
+import { detailBody, type VerificationView } from "../view.js";
 import {
   chargeAfterSuccess,
   checkChargeGate,
@@ -46,21 +48,20 @@ import {
   activeGrowth,
   activityNameOf,
   careerOf,
+  laterStep,
   readAnalysis,
   splitActivities,
 } from "./shared.js";
 
-export interface VerifyResult {
-  verification: {
-    id: string;
-    revision: number;
-    sections: unknown;
-    score: number | null;
-    mandatoryFixes: unknown;
-  };
-  charged: boolean;
-  currentStep: number;
-}
+export type VerifyResult = Pick<
+  z.output<typeof verifyResponse>,
+  "charged" | "currentStep"
+> & {
+  verification: Pick<
+    VerificationView,
+    "id" | "revision" | "sections" | "score" | "mandatoryFixes"
+  >;
+};
 
 interface ModelVerify {
   sections: VerificationSections;
@@ -285,7 +286,7 @@ export async function runVerify(
         mandatoryFixes: saved.mandatoryFixes,
       },
       charged,
-      currentStep: Math.max(session.current_step, VERIFIED_STEP),
+      currentStep: laterStep(session.current_step, VERIFIED_STEP),
     },
     attempts: out.attempts,
     softIssues: out.softIssues,

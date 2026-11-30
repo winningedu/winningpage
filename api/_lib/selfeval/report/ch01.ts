@@ -7,7 +7,7 @@ import type {
 } from "../../../../src/lib/selfeval/reportTypes.js";
 import { subjectTitle } from "./copy.js";
 import { coverDate } from "./date.js";
-import type { BuildInput, Ch02Result, ReadBody } from "./types.js";
+import type { BodySentences, BuildInput, Ch02Built } from "./types.js";
 
 export function buildCover(input: BuildInput): ReportCover {
   const { session } = input;
@@ -27,8 +27,8 @@ export function buildCover(input: BuildInput): ReportCover {
 
 export function buildCh01(
   input: BuildInput,
-  body: ReadBody,
-  ch02: Ch02Result,
+  body: BodySentences,
+  ch02: Ch02Built,
 ): ReportCh01 {
   const { session, charCount } = input;
   const target = session.targetChars;

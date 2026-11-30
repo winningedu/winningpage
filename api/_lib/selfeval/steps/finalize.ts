@@ -2,6 +2,11 @@
 // 저장, 승격, 세션 완료는 DB RPC 가 한 트랜잭션으로 하고, 이 모듈은 사전 조건 판정과
 // 성장설계 회신을 맡는다. 요청 본문은 shared/selfeval/finalize.ts 가 검증한다.
 
+import type { z } from "zod";
+import type {
+  finalizeBody,
+  finalizeResponse,
+} from "../../../../shared/selfeval/finalize.js";
 import type { completePlanItemFromProgram } from "../../growth/plan/complete.js";
 import { type Db, finalizeSession, updateSession } from "../db.js";
 import { guardStep } from "../session.js";
@@ -15,13 +20,9 @@ import type {
 import { detailBody } from "../view.js";
 import { isRecord } from "./shared.js";
 
-export interface FinalizeBody {
-  sessionId: string;
+export type FinalizeBody = Omit<z.output<typeof finalizeBody>, "promoted"> & {
   promoted: PromotedRecord;
-  fulfillsPlanItem: boolean;
-  /** 필수 수정이 남은 채 저장하겠다고 학생이 경고를 확인했는지. */
-  acknowledgeMandatory: boolean;
-}
+};
 
 // ---------------------------------------------------------------------------
 // 사전 조건
@@ -42,12 +43,10 @@ export type ReplyStatus =
   | { status: "skipped" }
   | { status: "failed"; code: string };
 
-export interface FinalizeResult {
-  activityRecordId: string;
-  finalRevision: number;
-  reply: ReplyStatus;
-  currentStep: 6;
-}
+export type FinalizeResult = Pick<
+  z.output<typeof finalizeResponse>,
+  "activityRecordId" | "finalRevision" | "reply" | "currentStep"
+>;
 
 export interface FinalizeDeps {
   complete: typeof completePlanItemFromProgram;

@@ -2,6 +2,8 @@
 // 원본 파일은 메모리 바이트로만 모델에 넘기고 저장하지 않는다. 글자를 뽑은 뒤에는 참조를 버린다.
 // 이용 횟수는 쓰지 않는다. 모델 호출 횟수만 세션당 10번으로 막고, 센 값은 DB 에 남긴다.
 
+import type { z } from "zod";
+import type { manualMemoSchema } from "../../../shared/selfeval/manual-logs.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import {
   checkConfirmable,
@@ -52,20 +54,12 @@ export interface ManualDeps {
   attempts: { claim(sessionId: string): Promise<boolean> };
 }
 
-export interface RunResult {
+export interface ManualLogsReply {
   status: number;
   body: Record<string, unknown>;
 }
 
-export interface MemoView {
-  id: string;
-  writtenAt: string | null;
-  text: string;
-  ocr: boolean;
-  confirmed: boolean;
-  included: boolean;
-  nameNotice: boolean;
-}
+export type MemoView = z.output<typeof manualMemoSchema>;
 
 interface SessionLike {
   id: string;
@@ -74,7 +68,11 @@ interface SessionLike {
 
 export const UPLOAD_ATTEMPT_CAP = 10;
 
-const err = (status: number, code: string, message: string): RunResult => ({
+const err = (
+  status: number,
+  code: string,
+  message: string,
+): ManualLogsReply => ({
   status,
   body: { ok: false, code, message },
 });
@@ -98,7 +96,7 @@ async function upload(
   body: Extract<ManualLogsBody, { action: "upload" }>,
   session: SessionLike,
   deps: ManualDeps,
-): Promise<RunResult> {
+): Promise<ManualLogsReply> {
   if (body.text !== undefined) {
     const word = detectRecordBook(body.text);
     if (word)
@@ -163,7 +161,7 @@ async function update(
   body: Extract<ManualLogsBody, { action: "update" }>,
   session: SessionLike,
   deps: ManualDeps,
-): Promise<RunResult> {
+): Promise<ManualLogsReply> {
   const memo = await deps.store.get(session.id, body.memoId);
   if (!memo) return notFound();
   const merged = {
@@ -193,7 +191,7 @@ export async function runManualLogs(
   body: ManualLogsBody,
   session: SessionLike,
   deps: ManualDeps,
-): Promise<RunResult> {
+): Promise<ManualLogsReply> {
   switch (body.action) {
     case "list": {
       const rows = await deps.store.list(session.id);

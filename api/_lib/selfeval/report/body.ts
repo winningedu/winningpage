@@ -2,7 +2,7 @@
 // 근거는 리포트에 실린 기록(진행 중이 아닌 것)과 확인한 수기 메모만 남긴다. 옛 저장 모양도 읽는다.
 
 import { normalizeEvidence, sentenceSpan } from "../evidence.js";
-import type { ReadBody, ReportMemo, ReportRecord } from "./types.js";
+import type { BodySentences, ReportMemo, ReportRecord } from "./types.js";
 
 export interface EvidenceRef {
   refId: string;
@@ -26,7 +26,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 export function readBody(
   sections: unknown,
   ctx: { records: ReportRecord[]; memos: ReportMemo[] },
-): ReadBody {
+): BodySentences {
   const records = new Map(ctx.records.map((r) => [r.id, r]));
   const memos = new Set(ctx.memos.map((m) => m.id));
   const paragraphsRaw =

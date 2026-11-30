@@ -8,10 +8,10 @@ import type {
 import type { NextStepCandidate } from "./ch05.js";
 import { circled } from "./copy.js";
 import type {
+  BodySentences,
   BuildInput,
-  Ch02Result,
+  Ch02Built,
   ComposeNeed,
-  ReadBody,
   ReportRecord,
 } from "./types.js";
 export const RECORD_QUOTE_MAX = 30;
@@ -41,8 +41,8 @@ export function recordSource(r: ReportRecord): string {
 
 export function buildNeeds(
   input: BuildInput,
-  body: ReadBody,
-  ch02: Ch02Result,
+  body: BodySentences,
+  ch02: Ch02Built,
   ch03: ReportCh03,
   ch04: ReportCh04 | null,
   candidates: NextStepCandidate[],

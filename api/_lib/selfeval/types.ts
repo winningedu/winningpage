@@ -8,6 +8,8 @@
 
 import type { z } from "zod";
 import type { HIGH_GRADES } from "../../../shared/selfeval/contract.js";
+import type { promotedRecord } from "../../../shared/selfeval/finalize.js";
+import type { pickListResponseSchema } from "../../../shared/selfeval/pick.js";
 import type {
   charCountSchema,
   evidenceSchema,
@@ -17,6 +19,15 @@ import type {
   sentenceSchema,
   verificationSectionsSchema,
 } from "../../../shared/selfeval/sections.js";
+import type {
+  activityRecordSchema,
+  analysisSchema,
+  careerInfoSchema,
+  growthPlanItemRefSchema,
+  growthSnapshotSchema,
+  replyPendingSchema,
+  stepTerminalSchema,
+} from "../../../shared/selfeval/session.js";
 import type {
   ReportPayload,
   ReportTagMap,
@@ -273,11 +284,7 @@ export interface StepRecord {
   issues: StepIssue[];
 }
 
-export type StepTerminal = {
-  reason: string;
-  at: string;
-  step: ModelStepKey | null;
-};
+export type StepTerminal = z.output<typeof stepTerminalSchema>;
 
 export interface StepState {
   steps: Partial<Record<ModelStepKey, StepRecord>>;
@@ -285,19 +292,10 @@ export interface StepState {
 }
 
 /** 진로 정보(명세 No.25). student_profiles 의 career, department, universities 와 같은 뜻. */
-export type CareerInfo = {
-  career: string | null;
-  department: string | null;
-  universities: string[];
-};
+export type CareerInfo = z.output<typeof careerInfoSchema>;
 
 /** 성장설계 회신 실패 기록(명세 No.75). 다음 진입 때 서버가 다시 보낸다. */
-export type ReplyPending = {
-  itemId: string;
-  refId: string;
-  failedAt: string;
-  lastError: string;
-};
+export type ReplyPending = z.output<typeof replyPendingSchema>;
 
 // ---------------------------------------------------------------------------
 // 성장설계 수신 8종(명세 No.68). 세션 생성 때 growth_snapshot 에 고정한다.
@@ -305,33 +303,11 @@ export type ReplyPending = {
 
 export type GrowthStage = "seed" | "flower" | "bloom";
 
-export type GrowthWeakAxis = {
-  axis: Axis;
-  name: string;
-  count: number;
-  required: number;
-  guideline: string;
-};
+export type GrowthWeakAxis = GrowthSnapshot["weakAxes"][number];
 
-export type GrowthPlanItemRef = {
-  id: string;
-  title: string;
-  description: string | null;
-  axis: Axis | null;
-  category: string | null;
-};
+export type GrowthPlanItemRef = z.output<typeof growthPlanItemRefSchema>;
 
-export type GrowthSnapshot = {
-  reportId: string;
-  issuedAt: string;
-  narrativeTheme: string | null;
-  gradeSubthemes: { grade: HighGrade; stage: GrowthStage; text: string }[];
-  stage: GrowthStage | null;
-  weakAxes: GrowthWeakAxis[];
-  alignedSignals: string[];
-  conflictingSignals: string[];
-  planItems: GrowthPlanItemRef[];
-};
+export type GrowthSnapshot = z.output<typeof growthSnapshotSchema>;
 
 // ---------------------------------------------------------------------------
 // 활동 기록과 선택(명세 No.26~36, No.84)
@@ -340,32 +316,7 @@ export type GrowthSnapshot = {
 export type ActivityRole = "core" | "support";
 
 /** activity_records 행에서 엔진이 읽는 모양. DB 컬럼명을 camelCase 로 옮긴 것. */
-export type ActivityRecordLike = {
-  id: string;
-  sourceProgram: "performance" | "deep" | "self" | "manual" | "upload";
-  status: "planned" | "draft" | "confirmed" | "final";
-  gradeLabel: HighGrade | null;
-  semester: 1 | 2 | null;
-  subjectGroup: string | null;
-  subject: string | null;
-  topic: string | null;
-  concept: string | null;
-  method: string | null;
-  result: string | null;
-  limitation: string | null;
-  numbers: unknown;
-  sources: unknown;
-  createdAt: string;
-  /** 제출일(No.141). 없으면 createdAt 으로 읽는다. */
-  submittedAt?: string | null;
-  /** 기록 상태(No.141). 없으면 status 에서 파생한다(planned 면 plan, 그 밖은 completed). */
-  recordStatus?: RecordStatus | null;
-  summary?: string | null;
-  reflection?: string | null;
-  parentRecordId?: string | null;
-  courseName?: string | null;
-  entryKind?: "performance" | "deep" | "activity" | null;
-};
+export type ActivityRecordLike = z.output<typeof activityRecordSchema>;
 
 export type RecordStatus = "completed" | "in_progress" | "plan";
 
@@ -382,20 +333,9 @@ export type FitSignalKey =
   | "conflicting_signal"
   | "fills_weak_axis";
 
-export type FitSignal = {
-  key: FitSignalKey;
-  hit: boolean;
-  delta: number;
-};
+export type FitSignal = FitResult["signals"][number];
 
-export type FitResult = {
-  activityId: string;
-  /** 0~100. 연동 신호가 있으면 정규화하지 않고 클램프만 한다. */
-  score: number;
-  signals: FitSignal[];
-  /** 학생이 읽는 선정 이유 문장(명세 No.32). */
-  reasons: string[];
-};
+export type FitResult = NonNullable<CandidateRow["fit"]>;
 
 export type LinkType = (typeof LINK_TYPES)[number];
 
@@ -403,66 +343,25 @@ export type LinkStrength = "explicit" | "implicit";
 export type LinkSource = "model" | "student";
 
 /** selfeval_record_links 한 줄의 앱 모양. */
-export type RecordLink = {
-  fromId: string;
-  toId: string;
-  type: LinkType;
-  strength: LinkStrength;
-  source: LinkSource;
-  confirmed: boolean;
-  deleted: boolean;
-  note: string | null;
-  quoteFrom: string | null;
-  quoteTo: string | null;
-};
+export type RecordLink = z.output<
+  typeof pickListResponseSchema
+>["links"][number];
 
 /** 후보 목록 한 줄(pick-records list 응답). */
-export type CandidateRow = {
-  activity: ActivityRecordLike;
-  fit: FitResult | null;
-  unavailableReason: string | null;
-  alreadyUsed: boolean;
-  role: ActivityRole | null;
-  /** 기록 상태. 없으면 completed 로 읽는다(명세 No.34). */
-  recordStatus?: RecordStatus;
-  /** 제출일. createdAt 으로 대신한 값이 들어간다. */
-  submittedAt?: string;
-  /** 핵심과의 연계 상태. 연계 확인 전이거나 실패했으면 null(명세 No.177, 196). */
-  linkState?: CandidateLinkState | null;
-  /** 연계 가점. 선택 순서에만 쓰고 적합도 점수에는 넣지 않는다. */
-  bonus?: number;
-  /** 이미 고른 기록에 없는 11항목 칸 수. 0 이면 중복이다(명세 No.178). */
-  contribution?: number;
-  /** 학생이 읽는 선정 이유. 쓸 수 있는 기록은 항상 한 줄 이상이다(명세 No.32). */
-  selectionReasons?: string[];
-};
+export type CandidateRow = z.output<
+  typeof pickListResponseSchema
+>["candidates"][number];
 
-export type CandidateLinkState = {
-  linked: boolean;
-  hop: number | null;
-  type: LinkType | null;
-  strength: LinkStrength | null;
-  confirmed: boolean;
-};
+export type CandidateLinkState = NonNullable<CandidateRow["linkState"]>;
 
 export type AnalysisField = (typeof ANALYSIS_FIELDS)[number];
 
 /** 항목 값의 출처. record 는 기록에서, student 는 학생 입력, empty 는 비움. */
 export type FieldSource = "record" | "student" | "empty";
 
-export type ConflictRow = {
-  kind: "numbers" | "period";
-  a: { activityId: string; text: string };
-  b: { activityId: string; text: string };
-  /** 학생이 고른 쪽의 text. 없으면 미해결. */
-  resolved: string | null;
-};
+export type ConflictRow = Analysis["conflicts"][number];
 
-export type Analysis = {
-  values: Record<AnalysisField, string>;
-  sources: Record<AnalysisField, FieldSource>;
-  conflicts: ConflictRow[];
-};
+export type Analysis = z.output<typeof analysisSchema>;
 
 export type AnalysisSource = "model" | "student";
 
@@ -528,15 +427,7 @@ export type LinkCheck = NonNullable<VerificationSections["linkChecks"]>[number];
 // 7항목 승격(명세 No.43, No.63)
 // ---------------------------------------------------------------------------
 
-export type PromotedRecord = {
-  topic: string;
-  concept: string;
-  method: string;
-  result: string;
-  limitation: string;
-  numbers: string[];
-  sources: string[];
-};
+export type PromotedRecord = z.output<typeof promotedRecord>;
 // ---------------------------------------------------------------------------
 // 활동 기록 연계(명세 No.174~196)
 // ---------------------------------------------------------------------------

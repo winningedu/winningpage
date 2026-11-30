@@ -1,6 +1,8 @@
 // 연계 판정 단계(명세 No.174, 184, 196). 모델 한 번이 핵심 대 후보(1차)와 후보끼리(2차)를 함께 판정하고,
 // 코드가 인정 조건을 확인해 selfeval_record_links 에 저장한다. 이용 횟수는 차감하지 않는다.
 
+import type { z } from "zod";
+import type { pickListResponseSchema } from "../../../../shared/selfeval/pick.js";
 import { type Db, insertModelLinks, loadRecordLinks } from "../db.js";
 import { mergeNewModelLinks } from "../linkEdit.js";
 import {
@@ -13,13 +15,13 @@ import type {
   CandidateRow,
   ModelStepDeps,
   Outcome,
-  RecordLink,
   SessionRow,
 } from "../types.js";
 
-export interface LinkStepResult {
-  links: RecordLink[];
-}
+export type LinkStepResult = Pick<
+  z.output<typeof pickListResponseSchema>,
+  "links"
+>;
 
 export type LinkStepOutcome = Outcome<LinkStepResult> | { kind: "skipped" };
 

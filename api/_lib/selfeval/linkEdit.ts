@@ -1,5 +1,7 @@
 // 학생의 연계 편집 규칙(명세 No.180, 185, 186, 194). 순수 모듈이다. 저장은 호출부가 한다.
 
+import type { z } from "zod";
+import type { pickBody } from "../../../shared/selfeval/pick.js";
 import { LINK_TYPES } from "./constants.js";
 import type { LinkType, RecordLink } from "./types.js";
 
@@ -13,12 +15,10 @@ interface NotFound {
   message: string;
 }
 
-export interface AddLinkRequest {
-  fromId: string;
-  toId: string;
-  type: string;
-  note: string;
-}
+export type AddLinkRequest = Pick<
+  Extract<z.output<typeof pickBody>, { action: "add-link" }>,
+  "fromId" | "toId" | "type" | "note"
+>;
 
 export type AddLinkResult =
   | Found

@@ -29,7 +29,7 @@ export interface RecordExtras {
   reflection: string | null;
 }
 
-export interface MemoRow {
+export interface EvidenceMemo {
   id: string;
   writtenAt: string | null;
   text: string;
@@ -182,7 +182,7 @@ export function buildWriteEvidence(
   extras: Map<string, RecordExtras>,
   links: LinkInfo[],
   linksChecked: boolean,
-  memoRows: MemoRow[],
+  memoRows: EvidenceMemo[],
 ): WriteEvidence {
   const records: RecordEvidenceSource[] = [];
   const supports: PromptRecordInfo[] = [];

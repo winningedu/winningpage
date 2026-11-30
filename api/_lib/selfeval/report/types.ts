@@ -7,13 +7,13 @@ import type {
 } from "../../../../src/lib/selfeval/reportTypes.js";
 import type { BodySentence } from "./body.js";
 
-export interface ReadBody {
+export interface BodySentences {
   sentences: BodySentence[];
   /** 문단별 문장 목록(같은 객체). */
   paragraphs: BodySentence[][];
 }
 
-export interface Ch02Result {
+export interface Ch02Built {
   ch02: ReportCh02;
   tagMap: ReportTagMap;
   info: Map<string, RecordInfo>;

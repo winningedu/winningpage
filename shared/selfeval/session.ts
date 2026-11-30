@@ -21,11 +21,10 @@ import {
   verificationSectionsSchema,
 } from "./sections.js";
 
-interface BasicsCross {
-  area: (typeof areaSchema)["_output"];
-  subject: string | null;
-  activityName: string | null;
-}
+type BasicsCross = Pick<
+  z.output<typeof basicsObject>,
+  "area" | "subject" | "activityName"
+>;
 
 /** 브라우저가 보내는 모양(SessionInput). */
 export type SessionBasicsInput = z.input<typeof sessionBasicsSchema>;

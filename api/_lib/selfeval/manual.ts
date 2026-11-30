@@ -1,5 +1,6 @@
 // 직접 입력 활동(명세 No.26, No.112, §2 13). 학생이 폼으로 쓴 값을 activity_records 행과 11항목 분석으로 바꾼다.
 
+import type { Tables } from "../../../src/types/database.types.js";
 import { normalizeActivityGroup } from "../activityGroup.js";
 import { ANALYSIS_FIELDS } from "./constants.js";
 import { extractNumbers } from "./text.js";
@@ -28,19 +29,21 @@ export type ManualValidation =
       message: string;
     };
 
-export type ManualRecordInsert = {
-  profile_id: string;
+export type ManualRecordInsert = Pick<
+  Tables<"activity_records">,
+  | "profile_id"
+  | "subject_group"
+  | "subject"
+  | "topic"
+  | "concept"
+  | "method"
+  | "result"
+  | "limitation"
+> & {
   source_program: "manual";
   status: "draft";
   grade_label: HighGrade | null;
   semester: 1 | 2 | null;
-  subject_group: string | null;
-  subject: string | null;
-  topic: string | null;
-  concept: string | null;
-  method: string | null;
-  result: string | null;
-  limitation: string | null;
   numbers: string[];
   sources: string[];
 };

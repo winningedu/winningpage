@@ -4,12 +4,12 @@
 import type { ReportCh04 } from "../../../../src/lib/selfeval/reportTypes.js";
 import { memoRateTemplate, REASON_LABELS } from "./copy.js";
 import { dashToDot } from "./date.js";
-import type { BuildInput, Ch02Result, ReadBody } from "./types.js";
+import type { BodySentences, BuildInput, Ch02Built } from "./types.js";
 
 export function buildCh04(
   input: BuildInput,
-  body: ReadBody,
-  ch02: Ch02Result,
+  body: BodySentences,
+  ch02: Ch02Built,
   text: (id: string) => string | null,
 ): ReportCh04 | null {
   if (input.memos.length === 0) return null;

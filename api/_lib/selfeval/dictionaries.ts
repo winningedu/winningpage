@@ -3,7 +3,7 @@
 
 import type { ScoreItemKey } from "./types.js";
 
-export interface ScoreRubricRow {
+export interface ScoreRubricItem {
   key: ScoreItemKey;
   label: string;
   max: number;
@@ -106,7 +106,7 @@ export const SOURCE_SUFFIXES: readonly string[] = [
 
 export const SCHOOL_NAME_PATTERN = /[가-힣]+(고등학교|고교)/;
 
-export const SCORE_RUBRIC: readonly ScoreRubricRow[] = [
+export const SCORE_RUBRIC: readonly ScoreRubricItem[] = [
   {
     key: "judgment",
     label: "판단",
