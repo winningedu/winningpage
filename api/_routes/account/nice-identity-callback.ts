@@ -31,9 +31,10 @@ import {
   niceCallbackInputSchema,
   type niceCallbackPayloadSchema,
 } from "../../../shared/account/nice-identity-callback.js";
+import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import { errorMessage, readErrorProp } from "../../_lib/account/niceError.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { problemResponse } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";
 import {
   computeKoreanAge,
@@ -164,9 +165,28 @@ function readInput(source: unknown) {
   return niceCallbackInputSchema.safeParse(source).data ?? {};
 }
 
+// Hono 는 HEAD 를 GET 핸들러로 보낸다. 그러면 HEAD 하나가 NICE 결과를 조회하고 행을 pending 에서 옮겨, 사용자의 실제 GET 이 already_processed 가 된다.
+// 옛 핸들러처럼 GET, POST 만 받는다. HEAD 도 어떤 일보다 먼저 405 이고 Allow 에 HEAD 를 넣지 않는다.
+const ALLOW = "GET, POST";
+
+function notAllowed(c: Context): Response {
+  c.header("Allow", ALLOW);
+  return problemResponse(
+    c,
+    405,
+    "Method not allowed",
+    PROBLEM_CODE.METHOD_NOT_ALLOWED,
+  );
+}
+
+const rejectHead = publicFactory.createMiddleware(async (c, next) => {
+  if (c.req.method === "HEAD") return notAllowed(c);
+  await next();
+});
+
 export const niceIdentityCallback = publicFactory
   .createApp()
-  .on(["GET", "POST"], "/", guard, async (c) => {
+  .on(["GET", "POST"], "/", guard, rejectHead, async (c) => {
     // method_type을 GET으로 요청하지만, 설정이 바뀌어도 깨지지 않게 둘 다 읽는다.
     const query = readInput(c.req.query());
     const body = readInput(await readBody(c));
@@ -333,4 +353,4 @@ export const niceIdentityCallback = publicFactory
       return fail(NICE_CALLBACK_REASON.SERVER_ERROR);
     }
   })
-  .all("/", methodNotAllowed("GET", "POST"));
+  .all("/", notAllowed);

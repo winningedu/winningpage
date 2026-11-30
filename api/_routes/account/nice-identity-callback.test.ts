@@ -452,12 +452,26 @@ describe("callback 응답", () => {
     });
   });
 
-  test("GET, POST 외 메서드는 405", async () => {
+  test("GET, POST 외 메서드는 405 이고 Allow 는 GET, POST 다", async () => {
     const response = await app.request("/api/nice-identity-callback", {
       method: "PUT",
     });
 
     expect(response.status).toBe(405);
-    expect(response.headers.get("allow")).toBe("GET, HEAD, POST");
+    expect(response.headers.get("allow")).toBe("GET, POST");
+  });
+
+  test("HEAD 는 값이 맞아도 NICE 를 부르지 않고 행을 건드리지 않은 채 405 다", async () => {
+    kit.row = PENDING_ROW;
+    reset();
+    const response = await app.request(
+      "/api/nice-identity-callback?rid=rid-1&web_transaction_id=wtx-1",
+      { method: "HEAD" },
+    );
+
+    expect(response.status).toBe(405);
+    expect(response.headers.get("allow")).toBe("GET, POST");
+    expect(kit.fetchAuthResult).not.toHaveBeenCalled();
+    expect(queries()).toEqual([]);
   });
 });
