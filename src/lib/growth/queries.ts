@@ -47,7 +47,7 @@ const GROWTH_STALE_MS = 15_000;
 export function growthSurveyBootstrapQuery(userId: string | null) {
   return queryOptions({
     queryKey: growthQueryKeys.surveyBootstrap(userId),
-    queryFn: async () => unwrap(await fetchSurveyBootstrap()),
+    queryFn: async ({ signal }) => unwrap(await fetchSurveyBootstrap(signal)),
     staleTime: GROWTH_STALE_MS,
     enabled: !!userId,
     retry: 0,
@@ -57,7 +57,7 @@ export function growthSurveyBootstrapQuery(userId: string | null) {
 export function growthReportsQuery(userId: string | null) {
   return queryOptions({
     queryKey: growthQueryKeys.reports(userId),
-    queryFn: async () => unwrap(await fetchReports()),
+    queryFn: async ({ signal }) => unwrap(await fetchReports(signal)),
     staleTime: GROWTH_STALE_MS,
     enabled: !!userId,
     retry: 0,
@@ -68,7 +68,7 @@ export function growthReportsQuery(userId: string | null) {
 export function growthPlanQuery(userId: string | null, reportId?: string) {
   return queryOptions({
     queryKey: growthQueryKeys.plan(userId, reportId),
-    queryFn: async () => unwrap(await fetchPlan(reportId)),
+    queryFn: async ({ signal }) => unwrap(await fetchPlan(reportId, signal)),
     staleTime: GROWTH_STALE_MS,
     enabled: !!userId,
     retry: 0,

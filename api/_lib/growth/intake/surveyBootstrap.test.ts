@@ -9,49 +9,9 @@ import {
   type SurveyBootstrapInput,
   type SurveyReportRow,
   stripNullKeys,
-  validateSurveyPostBody,
 } from "./surveyBootstrap.js";
 
 const REPORT_ID = "0b6f3c2e-5d1a-4c3b-8a9e-1f2d3c4b5a69";
-
-describe("validateSurveyPostBody", () => {
-  test("reportId 없이 올바른 answers 는 통과한다", () => {
-    const result = validateSurveyPostBody({ answers: { q1: "최근 일" } });
-    expect(result).toEqual({
-      ok: true,
-      body: { reportId: undefined, patch: { q1: "최근 일" } },
-    });
-  });
-
-  test("reportId 가 uuid 이면 그대로 담긴다", () => {
-    const result = validateSurveyPostBody({
-      reportId: REPORT_ID,
-      answers: { q3: "둘 다" },
-    });
-    expect(result).toEqual({
-      ok: true,
-      body: { reportId: REPORT_ID, patch: { q3: "둘 다" } },
-    });
-  });
-
-  test("reportId 형식이 틀리면 실패한다", () => {
-    const result = validateSurveyPostBody({
-      reportId: "not-a-uuid",
-      answers: { q1: "a" },
-    });
-    expect(result.ok).toBe(false);
-  });
-
-  test("answers 가 잘못되면 사유와 함께 실패한다", () => {
-    const result = validateSurveyPostBody({ answers: { q3: "없는 선택지" } });
-    expect(result).toEqual({
-      ok: false,
-      reason: expect.stringContaining("q3"),
-    });
-    expect(validateSurveyPostBody({}).ok).toBe(false);
-    expect(validateSurveyPostBody(null).ok).toBe(false);
-  });
-});
 
 const NOW_ISO = "2026-10-06T00:00:00.000Z";
 
@@ -131,7 +91,7 @@ describe("buildSurveyBootstrap", () => {
       }),
     );
     expect(expiredIds).toEqual([]);
-    expect(body.ok).toBe(true);
+    expect(body).not.toHaveProperty("ok");
     expect(body.questions).toBe(SURVEY_QUESTIONS);
     expect(body.openReport).toBeNull();
     expect(body.prefill.survey).toMatchObject({

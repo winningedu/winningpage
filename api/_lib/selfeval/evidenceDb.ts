@@ -4,7 +4,7 @@
 
 import type { Tables } from "../../../src/types/database.types.js";
 import { must, mustRead } from "../db/must.js";
-import type { Db } from "../growth/intake/collectDb.js";
+import type { Db } from "../types.js";
 import type {
   EvidenceMemo,
   LinkInfo,

@@ -51,7 +51,6 @@ describe("buildExtractOutcome", () => {
       topic: "주제",
     });
     expect(o.response).toEqual({
-      ok: true,
       uploadId: UPLOAD_ID,
       status: "ok",
       extracted,
@@ -67,7 +66,6 @@ describe("buildExtractOutcome", () => {
     });
     expect(o.activityRow).toBeNull();
     expect(o.response).toEqual({
-      ok: true,
       uploadId: UPLOAD_ID,
       status: "failed",
       error: "JSON 파싱 실패",

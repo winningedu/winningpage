@@ -9,7 +9,7 @@ import {
 } from "../../growth/ops/grant.js";
 
 export {
-  type GrantBody,
+  type GrantInput as GrantBody,
   validateGrantBody,
 } from "../../growth/ops/grant.js";
 

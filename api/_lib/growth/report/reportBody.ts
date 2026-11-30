@@ -1,8 +1,9 @@
 // api/growth/report 의 순수 보조: 바디 검증, 응답과 오류 조립, 종결 판정, 모델 어댑터.
 
+import type { Tables } from "../../../../src/types/database.types.js";
 import type { AiTrace } from "../../ai/telemetry/trace.js";
-import type { ValidationIssue } from "../validation.js";
-import type { CallInfo, PromptBundle } from "./prompts.js";
+import type { ValidationIssue } from "../types.js";
+
 import type { RunStepDeps, StoredOutputs } from "./runStep.js";
 import {
   isExhausted,
@@ -11,44 +12,79 @@ import {
   progress,
   stepRecord,
 } from "./stepState.js";
-import type { ClaimResult, StepNumber, StepState } from "./types.js";
-import { STEP_NUMBERS } from "./types.js";
+import type {
+  CallInfo,
+  ClaimResult,
+  PromptBundle,
+  StepNumber,
+  StepState,
+} from "./types.js";
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export type ReportBody = { reportId: string; step: StepNumber };
-
-export function validateReportBody(
-  raw: unknown,
-): { ok: true; body: ReportBody } | { ok: false; reason: string } {
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw))
-    return { ok: false, reason: "요청 본문이 올바르지 않아요." };
-  const { reportId, step } = raw as Record<string, unknown>;
-  if (typeof reportId !== "string" || !UUID_RE.test(reportId))
-    return { ok: false, reason: "reportId 오류" };
-  if (
-    typeof step !== "number" ||
-    !(STEP_NUMBERS as readonly number[]).includes(step)
-  )
-    return { ok: false, reason: "step 은 1~8 정수여야 해요." };
-  return { ok: true, body: { reportId, step: step as StepNumber } };
-}
-
-export type StepResponseInput = {
+export interface StepResponseInput {
   reportId: string;
   step: StepNumber;
   state: StepState;
-  result: "ok" | "done" | "failed";
+  result: "ok" | "done";
   issues?: ValidationIssue[];
   charged?: boolean;
   completion?: { issuedAt: string; planItemCount: number };
+}
+
+export interface CodedError {
+  status: number;
+  code: string;
+  message: string;
+}
+
+export type StepFailure = "validation" | "upstream" | "timeout" | "fatal";
+
+/** growth_reports 행 중 단계 산출 컬럼. */
+export type StoredRow = Pick<
+  Tables<"growth_reports">,
+  "narrative_theme" | "stage"
+> & {
+  signals: unknown;
+  grade_subthemes: unknown;
+  consistency: unknown;
+  axis_scores: unknown;
+  sections: unknown;
+  step_state: unknown;
 };
+
+type CallStructured = (
+  system: string,
+  user: string,
+  options: {
+    responseMimeType: string;
+    responseSchema: PromptBundle["responseSchema"];
+    maxOutputTokens: number;
+    temperature: number;
+    abortSignal: AbortSignal;
+    telemetry?: AiTrace;
+  },
+) => Promise<{ text: string; finishReason: string | null }>;
+
+/** 차감 판단에 쓰는 행 필드. */
+export type ChargeRow = Pick<
+  Tables<"growth_reports">,
+  "ledger_id" | "ledger_reversed_at"
+> & { status: "draft" | "in_progress" | "completed" | "archived" };
+
+export type ChargeGate =
+  | "check_access"
+  | "late_charge"
+  | "refuse_closed"
+  | "none";
+
+export interface TerminateOutcome {
+  ok: boolean;
+  reason: string;
+  needsReverse: boolean;
+}
 
 export function stepResponse(input: StepResponseInput) {
   const { state } = input;
   return {
-    ok: true as const,
     reportId: input.reportId,
     step: input.step,
     result: input.result,
@@ -60,8 +96,6 @@ export function stepResponse(input: StepResponseInput) {
     ...(input.completion !== undefined && { completion: input.completion }),
   };
 }
-
-export type CodedError = { status: number; code: string; message: string };
 
 export function claimErrorOf(
   claim: Exclude<ClaimResult, { kind: "claimed" } | { kind: "done" }>,
@@ -93,8 +127,6 @@ export function claimErrorOf(
       };
   }
 }
-
-export type StepFailure = "validation" | "upstream" | "timeout" | "fatal";
 
 const FAILURE_ERRORS: Record<StepFailure, CodedError> = {
   validation: {
@@ -140,18 +172,6 @@ export function shouldTerminate(
   return failure === "fatal" || isExhausted(stepRecord(state, step));
 }
 
-/** growth_reports 행 중 단계 산출 컬럼. */
-export type StoredRow = {
-  signals: unknown;
-  narrative_theme: string | null;
-  grade_subthemes: unknown;
-  stage: string | null;
-  consistency: unknown;
-  axis_scores: unknown;
-  sections: unknown;
-  step_state: unknown;
-};
-
 export function toStoredOutputs(row: StoredRow): StoredOutputs {
   return {
     signals: row.signals,
@@ -164,19 +184,6 @@ export function toStoredOutputs(row: StoredRow): StoredOutputs {
     planDraft: parseStepState(row.step_state).planDraft,
   };
 }
-
-type CallStructured = (
-  system: string,
-  user: string,
-  options: {
-    responseMimeType: string;
-    responseSchema: PromptBundle["responseSchema"];
-    maxOutputTokens: number;
-    temperature: number;
-    abortSignal: AbortSignal;
-    telemetry?: AiTrace;
-  },
-) => Promise<{ text: string; finishReason: string | null }>;
 
 /** 성장설계 리포트 모델 온도. 실측에서 0.35 는 반복 루프가 22회 중 9회, 0.2 는 21회 중 4회였다. */
 export const REPORT_MODEL_TEMPERATURE = 0.2;
@@ -233,13 +240,6 @@ export function callModelWith(
   };
 }
 
-/** 차감 판단에 쓰는 행 필드. */
-export type ChargeRow = {
-  ledger_id: string | null;
-  ledger_reversed_at: string | null;
-  status: "draft" | "in_progress" | "completed" | "archived";
-};
-
 /** 차감 이력이 있고 되돌리지 않은 회차. */
 export function isCharged(row: ChargeRow): boolean {
   return row.ledger_id !== null && row.ledger_reversed_at === null;
@@ -250,12 +250,6 @@ export function needsReverse(row: ChargeRow): boolean {
   return isCharged(row);
 }
 
-export type ChargeGate =
-  | "check_access"
-  | "late_charge"
-  | "refuse_closed"
-  | "none";
-
 /** 선점 전 차감 판단. 1단계는 이용권 확인, 2단계 이상 미차감은 열린 회차만 늦은 차감. */
 export function chargeGate(row: ChargeRow, step: StepNumber): ChargeGate {
   if (isCharged(row)) return "none";
@@ -264,12 +258,6 @@ export function chargeGate(row: ChargeRow, step: StepNumber): ChargeGate {
     ? "late_charge"
     : "refuse_closed";
 }
-
-export type TerminateOutcome = {
-  ok: boolean;
-  reason: string;
-  needsReverse: boolean;
-};
 
 /** fn_growth_terminate_report 반환 jsonb 를 정규화한다. 성공이면 needsReverse 가 반드시 불리언이어야 한다. */
 export function interpretTerminate(raw: unknown): TerminateOutcome {

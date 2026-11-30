@@ -1,13 +1,13 @@
 // 성장설계 리포트 한 단계 진행 서비스. api/growth/report 핸들러와 크론(growth-resume)이 함께 쓴다.
 // HTTP 를 모른다. 결과는 AdvanceOutcome 으로 돌려주고 응답 매핑은 호출자가 한다.
 
+import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
 import type { callStructured } from "../../ai/gemini.js";
 import { createAiTrace } from "../../ai/telemetry/trace.js";
 import { hasPaidServiceAccess, SERVICE_CONFIGS } from "../../serviceAccess.js";
 import { isSchoolmentorSite } from "../../site.js";
-import { type TenantDenyReason, tenantReasonOf } from "../../tenantUsage.js";
-import type { Db } from "../intake/collectDb.js";
-import type { ValidationIssue } from "../validation.js";
+import { tenantReasonOf } from "../../tenantUsage.js";
+import type { Db } from "../../types.js";
 import { notifyGrowthReportDone } from "./notify.js";
 import {
   callModelWith,
@@ -22,7 +22,7 @@ import {
   finishStep,
   loadCarried,
   loadContextInputs,
-  loadPreviousReportId,
+  loadPreviousCompleted,
   loadReportRow,
   type ReportDbRow,
   reverseCredit,
@@ -35,55 +35,18 @@ import {
   stepRecord,
   terminalReasonFor,
 } from "./stepState.js";
-import {
-  type ClaimResult,
-  STEP_BUDGET_MS,
-  type StepNumber,
-  type StepState,
-} from "./types.js";
+import { STEP_BUDGET_MS } from "./steps.js";
+import type { AdvanceOutcome, StepNumber, StepState } from "./types.js";
 
-/** 완료 알림을 기다리는 최대 시간. 8단계 요청 예산 보호용. */
-const NOTIFY_WAIT_MS = 5000;
-
-export type AdvanceDeps = {
+export interface AdvanceDeps {
   callStructured: typeof callStructured;
   now: () => string;
   /** 이 요청이 시작된 시각(Date.now). 단계 예산 계산에 쓴다. */
   startedAt: number;
-};
+}
 
-export type AdvanceOutcome =
-  | { kind: "done"; state: StepState }
-  | {
-      kind: "ok";
-      state: StepState;
-      charged?: boolean;
-      completion?: { issuedAt: string; planItemCount: number };
-    }
-  | {
-      kind: "claim_error";
-      claim: Exclude<ClaimResult, { kind: "claimed" } | { kind: "done" }>;
-      state: StepState;
-      terminal: boolean;
-    }
-  | {
-      kind: "no_entitlement";
-      reason: string;
-      /** 스쿨멘토에서만 있다(catch_all, disabled, outside_period, grace, month_cap, term_cap). */
-      tenantReason?: TenantDenyReason;
-    }
-  | { kind: "context_error" }
-  | { kind: "superseded" }
-  | { kind: "not_ready" }
-  | {
-      kind: "failure";
-      failure: "validation" | "upstream" | "timeout" | "fatal";
-      issues: ValidationIssue[];
-      state: StepState;
-      terminal: boolean;
-      /** 직전 시도와 같은 검증 실패가 나와 남은 시도를 쓰지 않고 멈췄다. */
-      repeated?: true;
-    };
+/** 완료 알림을 기다리는 최대 시간. 8단계 요청 예산 보호용. */
+const NOTIFY_WAIT_MS = 5000;
 
 /**
  * 회차를 archived 로 닫고 필요하면 차감을 되돌린다. 되돌릴지는 종결 RPC 가
@@ -229,9 +192,25 @@ export async function advanceStep(
       lateCharged = true;
     }
 
+    // 직전 완료 회차는 컨텍스트 조립과 8단계 이월 항목이 함께 쓰므로 한 번만 읽고, 이월 항목 읽기도 컨텍스트와 함께 시작한다.
+    // 컨텍스트 조립이 실패해 응답이 정해지면 이 읽기의 결과는 쓰지 않는다.
+    const previousRead = startEarly(loadPreviousCompleted(db, userId));
+    const carriedRead =
+      step === 8
+        ? startEarly(
+            (async () =>
+              loadCarried(db, userId, (await previousRead)?.id ?? null))(),
+          )
+        : undefined;
     let context: Awaited<ReturnType<typeof loadContextInputs>>;
     try {
-      context = await loadContextInputs(db, userId, row, deps.now());
+      context = await loadContextInputs(
+        db,
+        userId,
+        row,
+        deps.now(),
+        previousRead,
+      );
     } catch (e) {
       console.error("growth/report 컨텍스트 조립 실패:", e);
       await finishStep(
@@ -252,10 +231,7 @@ export async function advanceStep(
       return { kind: "context_error" };
     }
 
-    const carried =
-      step === 8
-        ? await loadCarried(db, userId, await loadPreviousReportId(db, userId))
-        : undefined;
+    const carried = carriedRead ? await carriedRead : undefined;
     const result = await runStep(step, context, toStoredOutputs(row), {
       callModel: callModelWith(deps.callStructured, trace),
       now: deps.now,
@@ -322,6 +298,9 @@ export async function advanceStep(
         }
       }
 
+      // 응답에 실을 단계 상태는 알림과 상관없이 정해져 있어(완료 처리는 위에서 끝났다) 알림을 기다리는 동안 함께 읽는다.
+      const stateRead = startEarly(freshState(db, userId, row));
+
       // No.111: 이번 요청이 완료시킨 경우에만 학부모에게 알린다. 실패는 결과에 영향이 없다.
       if (completion !== undefined && !alreadyCompleted) {
         // 8단계 요청 예산을 넘기지 않도록 5초까지만 기다린다. 늦는 발송은 버리지 않고
@@ -350,7 +329,7 @@ export async function advanceStep(
         }
       }
 
-      const state = await freshState(db, userId, row);
+      const state = await stateRead;
       if (alreadyCompleted) return { kind: "done", state };
       return {
         kind: "ok",

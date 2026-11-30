@@ -1,17 +1,24 @@
 // growth_reports.step_state jsonb 의 읽기, 정규화, 전이, 진행 표시. 순수 모듈.
 // 정본 전이는 DB RPC 가 하고, 핸들러 응답 조립과 RPC 결과 해석에 같은 규칙을 쓴다.
 
-import { canRetry, type ValidationIssue } from "../validation.js";
-import {
-  type ClaimResult,
-  type PlanItemDraft,
-  STEP_LABELS,
-  STEP_NUMBERS,
-  type StepNumber,
-  type StepRecord,
-  type StepState,
-  type StepStatus,
+import type { ValidationIssue } from "../types.js";
+import { canRetry } from "../validation.js";
+import { STEP_LABELS, STEP_NUMBERS } from "./steps.js";
+import type {
+  ClaimResult,
+  PlanItemDraft,
+  StepNumber,
+  StepRecord,
+  StepState,
+  StepStatus,
 } from "./types.js";
+
+interface StepProgressLine {
+  step: StepNumber;
+  label: string;
+  status: StepStatus;
+  attempts: number;
+}
 
 const STATUSES: readonly StepStatus[] = ["pending", "running", "ok", "failed"];
 
@@ -93,9 +100,7 @@ export function isExhausted(record: StepRecord): boolean {
   return !canRetry(record.attempts);
 }
 
-export function progress(
-  state: StepState,
-): { step: StepNumber; label: string; status: StepStatus; attempts: number }[] {
+export function progress(state: StepState): StepProgressLine[] {
   return STEP_NUMBERS.map((step) => {
     const r = stepRecord(state, step);
     return {

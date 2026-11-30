@@ -2,6 +2,33 @@
 
 import type { GradeSystem, SemesterKey } from "./types.js";
 
+export interface GradeBand {
+  grade: number;
+  /** 상위 누적 백분위 상한(이 값 이하면 해당 등급) */
+  cumulativePercent: number;
+}
+
+export interface SubjectGrade {
+  name: string;
+  grade: number | null;
+}
+
+export interface AverageGrade {
+  average: number | null;
+  included: string[];
+  excluded: string[];
+}
+
+export interface SemesterSubjects {
+  /** 학기 키. "고1-1" 형식을 그대로 보존한다. */
+  key: SemesterKey;
+  subjects: SubjectGrade[];
+}
+
+export interface SemesterAverage extends AverageGrade {
+  key: SemesterKey;
+}
+
 export type { GradeSystem };
 
 /** 5등급제 적용 첫 입학 연도 */
@@ -17,12 +44,6 @@ export function deriveGradeSystem(
 ): GradeSystem | null {
   if (admissionYear == null || !Number.isInteger(admissionYear)) return null;
   return admissionYear >= FIVE_SCALE_START_YEAR ? "five" : "nine";
-}
-
-export interface GradeBand {
-  grade: number;
-  /** 상위 누적 백분위 상한(이 값 이하면 해당 등급) */
-  cumulativePercent: number;
 }
 
 /** 5등급제 누적 비율 구간 (No.74) */
@@ -154,22 +175,11 @@ export function isExcludedFromAverage(subjectName: string): boolean {
   return normalizedExcluded.has(normalizeSubjectName(subjectName));
 }
 
-export interface SubjectGrade {
-  name: string;
-  grade: number | null;
-}
-
-export interface AverageGradeResult {
-  average: number | null;
-  included: string[];
-  excluded: string[];
-}
-
 /**
  * 제외 과목과 등급 null 과목을 뺀 산술평균(소수 둘째 자리 반올림).
  * 성취도를 등급으로 환산하지 않는다(No.154).
  */
-export function averageGrade(subjects: SubjectGrade[]): AverageGradeResult {
+export function averageGrade(subjects: SubjectGrade[]): AverageGrade {
   const included: string[] = [];
   const excluded: string[] = [];
   let sum = 0;
@@ -186,16 +196,6 @@ export function averageGrade(subjects: SubjectGrade[]): AverageGradeResult {
       ? null
       : Math.round((sum / included.length) * 100) / 100;
   return { average, included, excluded };
-}
-
-export interface SemesterSubjects {
-  /** 학기 키. "고1-1" 형식을 그대로 보존한다. */
-  key: SemesterKey;
-  subjects: SubjectGrade[];
-}
-
-export interface SemesterAverage extends AverageGradeResult {
-  key: SemesterKey;
 }
 
 /** 학기별 averageGrade 매핑 */

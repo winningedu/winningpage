@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type Narrative, NO_DATA_TEXT } from "../sections.js";
+import { NO_DATA_TEXT } from "../sections.js";
+import type { Narrative } from "../types.js";
 import {
   buildStepPrompt,
   MATCH_CALL_MAX_OUTPUT_TOKENS,

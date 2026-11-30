@@ -8,7 +8,13 @@
 //     변경 없이 성공(reason already_done).
 //   - 낙관적 잠금에서 경쟁에 지면 CONFLICT 를 돌려 호출측이 다시 부르게 한다.
 
-import type { Db } from "../intake/collectDb.js";
+import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
+import type {
+  CompleteFailureCode,
+  CompleteInput,
+  CompleteResult,
+  Db,
+} from "../../types.js";
 import { decideMutation } from "./mutations.js";
 import {
   loadActivityRef,
@@ -16,32 +22,18 @@ import {
   loadPlanReport,
   updatePlanItem,
 } from "./planDb.js";
-import type { PlanItemRow } from "./types.js";
-
-export type CompleteInput = {
-  itemId: string;
-  program: "self" | "deep";
-  refId: string;
-  nowIso?: string;
-};
-
-type CompleteFailureCode =
-  | "ITEM_NOT_FOUND"
-  | "REPORT_NOT_COMPLETED"
-  | "REF_NOT_FOUND"
-  | "PROGRAM_MISMATCH"
-  | "CONFLICT";
-
-export type CompleteResult =
-  | { ok: true; changed: boolean; reason?: string; item: PlanItemRow }
-  | { ok: false; code: CompleteFailureCode; message: string };
 
 export async function completePlanItemFromProgram(
   db: Db,
   userId: string,
   input: CompleteInput,
 ): Promise<CompleteResult> {
-  const item = await loadPlanItem(db, userId, input.itemId);
+  // 산출물 참조 읽기는 입력만으로 정해져 항목 읽기와 함께 시작한다. 결과는 확인 순서(항목, 회차, 판정, 참조)대로 본다.
+  const itemRead = startEarly(loadPlanItem(db, userId, input.itemId));
+  const refRead = startEarly(
+    loadActivityRef(db, userId, input.refId, input.program),
+  );
+  const item = await itemRead;
   if (!item) {
     return {
       ok: false,
@@ -76,7 +68,7 @@ export async function completePlanItemFromProgram(
     };
   }
   // 산출물 참조는 본인의 해당 프로그램 활동 기록이어야 한다.
-  if (!(await loadActivityRef(db, userId, input.refId, input.program))) {
+  if (!(await refRead)) {
     return {
       ok: false,
       code: "REF_NOT_FOUND",

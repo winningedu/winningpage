@@ -2,8 +2,8 @@
 import { describe, expect, test } from "vitest";
 import { evaluateAxes } from "../axes.js";
 import { computeConsistency } from "../consistency.js";
-import type { SectionItem } from "../sections.js";
-import type { SemesterKey } from "../types.js";
+
+import type { SectionItem, SemesterKey } from "../types.js";
 import { findForbiddenPhrases, validateStep } from "../validation.js";
 import { assembleFinal } from "./assemble.js";
 import { appSections, classify } from "./compute.js";

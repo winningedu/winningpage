@@ -1,5 +1,6 @@
 // 성장설계 자료 수집 요약(순수 함수). 시안 활동 선택 화면과 명세 No.37~51, No.121 을 따른다.
 
+import type { Tables } from "../../../../src/types/database.types.js";
 import { EXTRACURRICULAR_GROUPS } from "../../activityGroup.js";
 import { deriveGradeSystem, semesterAverages } from "../gradeSystem.js";
 import { semesterSubjectsFromNaesin } from "../prefill.js";
@@ -13,7 +14,7 @@ import {
   sufficiency,
   sufficiencyLabel,
 } from "../tracks.js";
-import type { GradeSystem, SemesterKey, Track } from "../types.js";
+import type { ActivityRow, GradeSystem, SemesterKey, Track } from "../types.js";
 
 export type ActivitySource =
   | "performance"
@@ -21,18 +22,44 @@ export type ActivitySource =
   | "self"
   | "manual"
   | "upload";
-export type ActivityStatus = "planned" | "draft" | "confirmed" | "final";
 
-/** activity_records 행 중 집계에 필요한 열만 느슨하게 받는다. */
-export type ActivityRow = {
-  id: string;
-  source_program: ActivitySource;
-  status: ActivityStatus;
+export type SourceCounts = Record<ActivitySource, number> & { total: number };
+
+export interface SemesterEntry {
+  key: SemesterKey;
+  count: number;
+  sufficiency: Sufficiency;
+  label: string;
+  notice: string | null;
+}
+
+export interface GradeInputSemester {
+  key: SemesterKey;
+  average: number | null;
+  source: "direct" | "goal" | null;
+}
+
+export type UploadStatus = "pending" | "processing" | "ok" | "failed";
+
+export type UploadRow = Pick<Tables<"growth_uploads">, "id"> & {
   grade_label: "고1" | "고2" | "고3" | null;
   semester: 1 | 2 | null;
-  subject_group: string | null;
-  subject: string | null;
+  extraction_status: UploadStatus;
 };
+
+/** 파일 목록 표시용으로 파일명까지 받는 업로드 행. */
+export type CollectUploadRow = UploadRow & { file_name: string };
+
+export interface CollectSummaryInput {
+  track: Track;
+  current?: { grade: 1 | 2 | 3; semester: 1 | 2 } | undefined;
+  rows: readonly ActivityRow[];
+  thresholds: { enough: number };
+  profile: { admission_year: number | null } | null;
+  naesinScores: unknown;
+  directGrades: Partial<Record<SemesterKey, number | null>> | null;
+  uploads: readonly CollectUploadRow[];
+}
 
 /** 분석 재료가 되는 활동: planned 만 제외하고 입력 순서를 유지한다(No.121). */
 export function filterMaterialActivities<T extends ActivityRow>(
@@ -40,8 +67,6 @@ export function filterMaterialActivities<T extends ActivityRow>(
 ): T[] {
   return rows.filter((r) => r.status !== "planned");
 }
-
-export type SourceCounts = Record<ActivitySource, number> & { total: number };
 
 /** 출처별 건수와 합계(시안 "저장된 활동" 표). */
 export function countBySource(rows: readonly ActivityRow[]): SourceCounts {
@@ -107,21 +132,13 @@ export function countByGroup(rows: readonly ActivityRow[]): {
   return { curricular, extracurricular, unclassified };
 }
 
-export type SemesterRow = {
-  key: SemesterKey;
-  count: number;
-  sufficiency: Sufficiency;
-  label: string;
-  notice: string | null;
-};
-
 /** 분석 범위 학기마다 건수, 충분도, 안내 문구를 붙인다(No.40, No.44). */
 export function semesterRows(
   track: Track,
   bySemester: Partial<Record<SemesterKey, number>>,
   thresholds: { enough: number },
   current?: { grade: 1 | 2 | 3; semester: 1 | 2 },
-): SemesterRow[] {
+): SemesterEntry[] {
   return analysisRange(track, current).semesters.map((key) => {
     const count = bySemester[key] ?? 0;
     const level = sufficiency(count, thresholds);
@@ -134,12 +151,6 @@ export function semesterRows(
     };
   });
 }
-
-export type GradeInputSemester = {
-  key: SemesterKey;
-  average: number | null;
-  source: "direct" | "goal" | null;
-};
 
 const NO_GRADE_NOTE = "성적을 입력하지 않아 성적 진단은 자료 없음으로 둡니다";
 const NO_SYSTEM_NOTE = "입학 연도가 없어 등급 체계를 정하지 못했습니다";
@@ -193,18 +204,6 @@ export function buildGradeInputs(input: {
 /** 학기당 업로드 상한(No.42, 명세 고정값). */
 export const UPLOAD_LIMIT_PER_SEMESTER = 10;
 
-export type UploadStatus = "pending" | "processing" | "ok" | "failed";
-
-export type UploadRow = {
-  id: string;
-  grade_label: "고1" | "고2" | "고3" | null;
-  semester: 1 | 2 | null;
-  extraction_status: UploadStatus;
-};
-
-/** 파일 목록 표시용으로 파일명까지 받는 업로드 행. */
-export type CollectUploadRow = UploadRow & { file_name: string };
-
 /** 학기에 더 올릴 수 있는 건수. 추출 실패(failed)는 상한에서 세지 않는다. */
 export function uploadQuotaLeft(
   uploads: readonly UploadRow[],
@@ -220,17 +219,6 @@ export function uploadQuotaLeft(
   ).length;
   return Math.max(0, limit - used);
 }
-
-export type CollectSummaryInput = {
-  track: Track;
-  current?: { grade: 1 | 2 | 3; semester: 1 | 2 } | undefined;
-  rows: readonly ActivityRow[];
-  thresholds: { enough: number };
-  profile: { admission_year: number | null } | null;
-  naesinScores: unknown;
-  directGrades: Partial<Record<SemesterKey, number | null>> | null;
-  uploads: readonly CollectUploadRow[];
-};
 
 /** "고1-2" 를 "1학년 2학기" 로 바꾼다. */
 function semesterText(key: SemesterKey): string {

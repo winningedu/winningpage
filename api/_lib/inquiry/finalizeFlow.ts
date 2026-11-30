@@ -1,5 +1,5 @@
 // 확정 요청의 순수 판단(부록 B 4번, 개발계획 §2 21, 22). DB 와 RPC 호출은 핸들러와 evaluateDb 가 한다.
-import type { CompleteInput, CompleteResult } from "../growth/plan/complete.js";
+import type { CompleteInput, CompleteResult } from "../types.js";
 import { type FlowError, isUuid } from "./evaluateFlow.js";
 import { validateFinalFields } from "./extract.js";
 import { decideReplyOutcome } from "./reply.js";

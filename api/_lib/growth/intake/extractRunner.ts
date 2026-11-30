@@ -2,22 +2,23 @@
 
 import { callText, callVision } from "../../ai/gemini.js";
 import type { AiTrace } from "../../ai/telemetry/trace.js";
-import type { Db, UploadClaim } from "./collectDb.js";
+import type { Db } from "../../types.js";
+import type { ExtractionParse } from "../types.js";
+import type { UploadClaim } from "./collectDb.js";
 import {
   buildExtractionPrompt,
   EXTRACTION_MAX_OUTPUT_TOKENS,
   EXTRACTION_RESPONSE_SCHEMA,
-  type ExtractionParse,
   parseExtractionResponse,
   textFromUpload,
 } from "./extraction.js";
 import { decideExtractionMode, remainingBudgetMs } from "./extractOutcome.js";
 
-export const BUCKET = "growth-uploads";
-
 export type Extraction =
   | { kind: "parsed"; parse: ExtractionParse }
   | { kind: "missing" | "upstream" | "timeout" };
+
+export const BUCKET = "growth-uploads";
 
 export class DeadlineExceeded extends Error {}
 

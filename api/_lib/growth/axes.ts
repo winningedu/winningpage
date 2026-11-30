@@ -1,11 +1,30 @@
 // 성장설계 5축 판정 모듈(위닝 A~E, 명세 No.64~72, 103, 152).
 // 활동이 어느 축의 근거인지 분류는 생성 6단계(모델)가 하고, 이 모듈은 결과를 세고 판정한다.
 
-import type { Axis, HighGrade } from "./types.js";
+import type { Axis, AxisEvaluation, HighGrade } from "./types.js";
 
-export type { Axis };
 export type Grade = HighGrade;
 export type AxisVerdict = "confirmed" | "caution" | "none";
+
+export interface AxisRequirement {
+  required: number;
+  guideline: string;
+  // B 고1 만 true(진로 강요 금지, No.67)
+  optional?: boolean;
+  // D 축 경고 문구(No.69)
+  warning?: string;
+}
+
+export interface AxisEvidence {
+  activityId: string;
+  axis: Axis;
+}
+export interface AxisCount {
+  count: number;
+  activityIds: string[];
+}
+
+export type { Axis };
 
 export const AXES: readonly Axis[] = ["A", "B", "C", "D", "E"];
 
@@ -15,15 +34,6 @@ export const AXIS_NAMES: Record<Axis, string> = {
   C: "탐구 및 자기주도성",
   D: "공동체역량",
   E: "발전가능성",
-};
-
-export type AxisRequirement = {
-  required: number;
-  guideline: string;
-  // B 고1 만 true(진로 강요 금지, No.67)
-  optional?: boolean;
-  // D 축 경고 문구(No.69)
-  warning?: string;
 };
 
 const D_WARNING = "가장 비기 쉬운 축이라 3학년에 몰아서 만들 수 없다";
@@ -65,9 +75,6 @@ export const AXIS_REQUIREMENTS: Record<Grade, Record<Axis, AxisRequirement>> = {
   },
 };
 
-export type AxisEvidence = { activityId: string; axis: Axis };
-export type AxisCount = { count: number; activityIds: string[] };
-
 // No.64, No.152: 활동 한 건은 여러 축의 근거가 될 수 있고, 같은 축에서는 중복 제거한다.
 export function countAxisEvidence(
   evidence: AxisEvidence[],
@@ -99,19 +106,6 @@ export const VERDICT_LABELS: Record<AxisVerdict, string> = {
   confirmed: "확인됨",
   caution: "주의",
   none: "아직 없음",
-};
-
-export type AxisEvaluation = {
-  axis: Axis;
-  name: string;
-  count: number;
-  required: number;
-  verdict: AxisVerdict;
-  verdictLabel: string;
-  guideline: string;
-  optional: boolean;
-  warning?: string;
-  activityIds: string[];
 };
 
 // gradeFilterIds 가 있으면 해당 학년 활동만 센다.

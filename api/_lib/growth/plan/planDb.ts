@@ -2,7 +2,7 @@
 // service_role 로 읽고 쓰므로 모든 쿼리에 profile_id 조건을 건다.
 
 import { must } from "../../db/must.js";
-import type { Db } from "../intake/collectDb.js";
+import type { Db } from "../../types.js";
 import type { PlanItemRow, PlanReportRow } from "./types.js";
 
 const REPORT_COLUMNS =
