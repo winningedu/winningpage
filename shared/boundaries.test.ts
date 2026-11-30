@@ -40,7 +40,6 @@ const SRC_TO_API_ALLOWLIST = new Set([
   "src/components/enrollment/JoinTenantModal.tsx",
   "src/components/goal/studyRecordOptions.test.ts",
   "src/components/growth/survey/surveyLabels.test.ts",
-  "src/components/growth/survey/surveySearch.ts",
   "src/components/growth/survey/surveyState.test.ts",
   "src/components/inquiry/info/infoLogic.test.ts",
   "src/components/inquiry/info/infoLogic.ts",

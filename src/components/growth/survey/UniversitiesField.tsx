@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import type { SurveyPick } from "@/lib/growth/api";
 import SuggestionList from "./SuggestionList";
 import { SURVEY_COPY } from "./surveyLabels";
-import { pushUniversity, searchUniversities } from "./surveySearch";
+import { pushUniversity } from "./surveySearch";
 import { UNIVERSITY_MAX } from "./surveyState";
 import { useSearchSuggestions } from "./useSearchSuggestions";
 
@@ -26,7 +26,7 @@ export default function UniversitiesField({
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const listId = useId();
-  const { results, outcome } = useSearchSuggestions(query, searchUniversities);
+  const { results, outcome } = useSearchSuggestions(query, "university");
   const willReplace = value.length >= UNIVERSITY_MAX;
   const oldest = value[0]?.name;
 

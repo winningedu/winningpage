@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import type { SurveyPick } from "@/lib/growth/api";
 import SuggestionList from "./SuggestionList";
 import { SURVEY_COPY } from "./surveyLabels";
-import { searchDepartments } from "./surveySearch";
 import { useSearchSuggestions } from "./useSearchSuggestions";
 
 interface DepartmentFieldProps {
@@ -25,7 +24,7 @@ export default function DepartmentField({
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const listId = useId();
-  const { results, outcome } = useSearchSuggestions(query, searchDepartments);
+  const { results, outcome } = useSearchSuggestions(query, "department");
 
   const pick = (pick: SurveyPick) => {
     onChange(pick);

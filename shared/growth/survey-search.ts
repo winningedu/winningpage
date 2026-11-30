@@ -3,10 +3,12 @@
 
 import { z } from "zod";
 
+export type SurveySearchKind = "department" | "university";
+
 export const SURVEY_SEARCH_TERM_MAX = 100;
 
 export const surveySearchQuery = z.object({
-  kind: z.enum(["department", "university"]),
+  kind: z.enum(["department", "university"] satisfies SurveySearchKind[]),
   term: z.string().max(SURVEY_SEARCH_TERM_MAX),
 });
 
