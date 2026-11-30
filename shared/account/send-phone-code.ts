@@ -57,3 +57,8 @@ export const SEND_PHONE_CODE_ERROR = {
   SERVER_MISCONFIGURED: "server_misconfigured",
   UNKNOWN: "unknown",
 } as const;
+
+/** 한도 429 오류가 싣는 확장 멤버. */
+export const sendLimitExtraSchema = z.looseObject({
+  retry_after: z.number(),
+});
