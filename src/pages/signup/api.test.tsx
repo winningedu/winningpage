@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useProfileRegistered } from "./api";
+import type { CompleteProfileBody } from "../../../shared/signup/complete-profile.js";
+import { useCompleteSignupProfile, useProfileRegistered } from "./api";
 
 const getSession = vi.fn();
 vi.mock("@/lib/supabase", () => ({
@@ -90,5 +91,96 @@ describe("useProfileRegistered", () => {
   it("읽기에 실패해도 막지 않고 가입 전으로 본다", async () => {
     stubFetch(() => new Response("", { status: 500 }));
     expect(await check()).toBe(false);
+  });
+});
+
+const PROFILE: CompleteProfileBody = {
+  name: "홍길동",
+  username: "a@example.com",
+  phone: "01012345678",
+  email: "a@example.com",
+  region: "서울",
+  schoolType: "N수생",
+  schoolName: "",
+  memberType: "student",
+  termsServiceAgreed: true,
+  privacyRequiredAgreed: true,
+  identityRequiredAgreed: true,
+  privacyOptionalAgreed: false,
+  marketingAgreed: false,
+  adsAgreed: false,
+};
+
+const problem = (status: number, code: string, detail: string) =>
+  new Response(
+    JSON.stringify({ type: "about:blank", title: "x", status, detail, code }),
+    { status, headers: { "content-type": "application/problem+json" } },
+  );
+
+describe("useCompleteSignupProfile", () => {
+  async function complete() {
+    const { result } = renderHook(() => useCompleteSignupProfile(), {
+      wrapper,
+    });
+    let value: Awaited<ReturnType<typeof result.current.mutateAsync>> | null =
+      null;
+    await act(async () => {
+      value = await result.current.mutateAsync(PROFILE);
+    });
+    return value;
+  }
+
+  it("본문을 POST 로 보내고 연결코드를 돌려받는다", async () => {
+    const bodies: unknown[] = [];
+    const spy = vi.fn(async (request: Request) => {
+      bodies.push(await request.clone().json());
+      return json({ linkCode: "LINK1" });
+    });
+    vi.stubGlobal("fetch", spy);
+
+    expect(await complete()).toEqual({ kind: "done", linkCode: "LINK1" });
+
+    const request = spy.mock.calls[0]?.[0];
+    expect(new URL(request?.url ?? "").pathname).toBe(
+      "/api/signup/complete-profile",
+    );
+    expect(request?.headers.get("authorization")).toBe("Bearer access");
+    expect(bodies[0]).toEqual(PROFILE);
+  });
+
+  it("서버가 가입을 거절하면 RPC 가 raise 한 문구를 message 로 돌려준다", async () => {
+    stubFetch(() => problem(400, "SIGNUP_PROFILE_REJECTED", "duplicate_email"));
+    expect(await complete()).toEqual({
+      kind: "rejected",
+      message: "duplicate_email",
+    });
+  });
+
+  it("로그인 세션이 없으면 not_authenticated 로 돌려준다", async () => {
+    stubFetch(() => problem(401, "UNAUTHENTICATED", "로그인이 필요합니다."));
+    expect(await complete()).toEqual({
+      kind: "rejected",
+      message: "not_authenticated",
+    });
+  });
+
+  it("저장 결과를 읽을 수 없으면 unreadable 이다", async () => {
+    stubFetch(() =>
+      problem(500, "SIGNUP_PROFILE_RESULT_UNREADABLE", "읽을 수 없어요."),
+    );
+    expect(await complete()).toEqual({
+      kind: "unreadable",
+      message: "읽을 수 없어요.",
+    });
+  });
+
+  it("그 밖의 실패는 서버 문구를 message 로 돌려준다", async () => {
+    stubFetch(() =>
+      problem(500, "INTERNAL_ERROR", "잠시 후 다시 시도해 주세요."),
+    );
+    expect(await complete()).toEqual({
+      kind: "rejected",
+      message: "잠시 후 다시 시도해 주세요.",
+    });
   });
 });

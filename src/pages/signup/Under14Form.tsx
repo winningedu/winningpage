@@ -31,7 +31,6 @@ import { useSignup } from "@/context/SignupContext";
 import { useCooldown } from "@/hooks/useCooldown";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
 import { trackEvent } from "@/lib/analytics";
-import type { SignupProfileRpcResult } from "@/lib/parentLink";
 import { formatPhoneInput, normalizePhone } from "@/lib/phoneVerification";
 import {
   isPwnedPasswordError,
@@ -47,7 +46,7 @@ import {
 } from "@/lib/signupEmailAuth";
 import { supabase } from "@/lib/supabase";
 import { isValidTenantCodeFormat, normalizeTenantCode } from "@/lib/tenantCode";
-import { useProfileRegistered } from "./api";
+import { useCompleteSignupProfile, useProfileRegistered } from "./api";
 import { fetchIdentityMobile } from "./identityVerification";
 // AS-IS Signup.jsx(§2.2)의 17개 시도 + '기타' select 관례를 StudentForm(C-1)과 공유한다
 // (§3.3 C-1 예시 데이터 "울산"과 표기 형식 일치 — "울산광역시"가 아닌 "울산").
@@ -261,6 +260,7 @@ export default function Under14Form() {
     : null;
   const pwnedCheck = usePwnedPasswordCheck();
   const isProfileRegistered = useProfileRegistered();
+  const completeProfile = useCompleteSignupProfile();
 
   // §3.2 흐름: S1(생년월일) -> U0(PASS 안내) -> U1(이 화면). 학생 유형이 아니거나, 플래그가
   // off이거나, 법정대리인 PASS 인증을 아직 마치지 않은 상태로 직접 URL 진입 시 순서대로 되돌린다.
@@ -563,57 +563,48 @@ export default function Under14Form() {
         return;
       }
 
-      const { data: profileResult, error: profileError } = await supabase.rpc(
-        "complete_signup_profile",
-        {
-          p_name: normalizedName,
-          p_username: normalizedEmail,
-          p_phone: normalizedPhone,
-          p_email: normalizedEmail,
-          p_region: formData.region,
-          p_school_type: formData.schoolType,
-          p_school_name: normalizedSchoolName,
-          p_member_type: "student",
-          p_terms_service_agreed: agreements.service,
-          p_privacy_required_agreed: agreements.privacyRequired,
-          p_identity_required_agreed: agreements.identityRequired,
-          p_privacy_optional_agreed: agreements.privacyOptional,
-          p_marketing_agreed: agreements.marketing,
-          p_ads_agreed: agreements.ads,
-          p_guardian_phone: normalizePhone(formData.guardianPhone),
-          p_guardian_consent: formData.guardianConsent,
-          p_identity_request_id: verification.pass.requestId ?? "",
-          // T8(QA 2026-08-22): p_birth_date/p_gender는 보내지 않는다 — RPC가
-          // identity_verifications에서 PASS 값을 직접 읽어 정본으로 쓴다.
-          // p_org_code는 DEFAULT NULL이 있는 optional 인자다. exactOptionalPropertyTypes
-          // 하에서는 undefined 값을 명시적으로 넣는 것도 금지라 키 자체를 조건부로 스프레드한다
-          // (인자 생략이 명시적 null과 런타임에서 동일하다).
-          ...(formData.orgCode.trim() && {
-            p_org_code: normalizeTenantCode(formData.orgCode),
-          }),
-        },
-      );
+      const profile = await completeProfile.mutateAsync({
+        name: normalizedName,
+        username: normalizedEmail,
+        phone: normalizedPhone,
+        email: normalizedEmail,
+        region: formData.region,
+        schoolType: formData.schoolType,
+        schoolName: normalizedSchoolName,
+        memberType: "student",
+        termsServiceAgreed: agreements.service,
+        privacyRequiredAgreed: agreements.privacyRequired,
+        identityRequiredAgreed: agreements.identityRequired,
+        privacyOptionalAgreed: agreements.privacyOptional,
+        marketingAgreed: agreements.marketing,
+        adsAgreed: agreements.ads,
+        guardianPhone: normalizePhone(formData.guardianPhone),
+        guardianConsent: formData.guardianConsent,
+        identityRequestId: verification.pass.requestId ?? "",
+        // T8(QA 2026-08-22): birthDate/gender는 보내지 않는다 — RPC가
+        // identity_verifications에서 PASS 값을 직접 읽어 정본으로 쓴다.
+        // orgCode는 선택 칸이다. exactOptionalPropertyTypes
+        // 하에서는 undefined 값을 명시적으로 넣는 것도 금지라 키 자체를 조건부로 스프레드한다
+        // (인자 생략이 명시적 null과 런타임에서 동일하다).
+        ...(formData.orgCode.trim() && {
+          orgCode: normalizeTenantCode(formData.orgCode),
+        }),
+      });
 
-      if (profileError) {
-        setFormError(getSignupRpcMessage(profileError.message));
+      if (profile.kind === "unreadable") {
+        setFormError(profile.message);
         return;
       }
 
-      // 생성 타입은 RPC 반환을 Json으로만 표현한다 — 실제 payload 모양은
-      // SignupProfileRpcResult(src/lib/parentLink.ts) 참고.
-      const signupResult = profileResult as unknown as SignupProfileRpcResult;
-
-      if (!signupResult?.ok) {
-        setFormError(
-          "회원 정보 저장 결과를 확인할 수 없습니다. 다시 시도해 주세요.",
-        );
+      if (profile.kind === "rejected") {
+        setFormError(getSignupRpcMessage(profile.message));
         return;
       }
 
       // 연결코드는 RPC가 발급해 응답에 담아준다. 여기서 넘기지 않으면 C-2가
       // DB에 없는 코드를 만들어 보여준다(StudentForm과 동일한 함정).
-      if (signupResult.link_code) {
-        setLinkCode(signupResult.link_code);
+      if (profile.linkCode) {
+        setLinkCode(profile.linkCode);
       }
 
       setSignupCompleted(true);
