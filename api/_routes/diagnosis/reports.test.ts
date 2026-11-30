@@ -117,6 +117,18 @@ describe("GET /api/diagnosis/reports", () => {
     });
   });
 
+  test("200 응답은 no-store 다", async () => {
+    state.viewer = STUDENT;
+    const res = await app.request(
+      `/api/diagnosis/reports?profileId=${STUDENT}`,
+      {
+        headers: { authorization: "Bearer t" },
+      },
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
   test("승인된 연결의 학부모는 자녀 목록을 받는다", async () => {
     setup({ linked: true });
     state.viewer = PARENT;
