@@ -3,13 +3,13 @@
 
 import { z } from "zod";
 
+export type NiceIdentityPurpose = (typeof NICE_IDENTITY_PURPOSES)[number];
+
 export const NICE_IDENTITY_PURPOSES = [
   "signup",
   "under14_guardian",
   "phone_change",
 ] as const;
-
-export type NiceIdentityPurpose = (typeof NICE_IDENTITY_PURPOSES)[number];
 
 /** 본인확인은 건당 과금이다. 정상 사용이라면 몇 번이면 끝나므로 좁게 잡는다. */
 export const MAX_STARTS_PER_HOUR_PER_IP = 10;
