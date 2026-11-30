@@ -42,12 +42,6 @@
   "api/_lib/console/consoleTestKit.ts": {
     "sharedTypeOutsideTypesFile": 1
   },
-  "api/_lib/console/diagnosisStatus.ts": {
-    "crossDomainTypesImport": 1
-  },
-  "api/_lib/console/diagnosisV3TestKit.ts": {
-    "crossDomainTypesImport": 1
-  },
   "api/_lib/growth/axes.ts": {
     "lateTypeDecl": 4,
     "sharedTypeOutsideTypesFile": 1,
@@ -409,12 +403,6 @@
     "handContractType": 1,
     "lateTypeDecl": 5,
     "objectTypeAlias": 4
-  },
-  "api/_lib/pdf/render.ts": {
-    "lateTypeDecl": 1
-  },
-  "api/_lib/pdf/report.ts": {
-    "lateTypeDecl": 4
   },
   "api/_lib/phoneCode.ts": {
     "handContractType": 1,
