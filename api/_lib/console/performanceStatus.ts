@@ -36,11 +36,12 @@ async function inChunks<T>(
   ids: string[],
   read: (chunk: string[]) => Promise<T[]>,
 ): Promise<T[]> {
-  const rows: T[] = [];
+  const chunks: string[][] = [];
   for (let i = 0; i < ids.length; i += ID_CHUNK) {
-    rows.push(...(await read(ids.slice(i, i + ID_CHUNK))));
+    chunks.push(ids.slice(i, i + ID_CHUNK));
   }
-  return rows;
+  // 묶음마다 행이 겹치지 않아 함께 읽고, 묶음 순서대로 이어 붙인다.
+  return (await Promise.all(chunks.map(read))).flat();
 }
 
 /** 세션이 있는 학생만 맵에 담는다. */

@@ -35,28 +35,34 @@ export async function loadGrowthStatus(
     string,
     { updatedAt: string; theme: string | null; subthemes: unknown }
   >();
+  const chunks: string[][] = [];
   for (let i = 0; i < studentIds.length; i += ID_CHUNK) {
-    const chunk = studentIds.slice(i, i + ID_CHUNK);
-    const rows = await readAll<{
-      profile_id: string;
-      updated_at: string;
-      narrative_theme: string | null;
-      grade_subthemes: unknown;
-    }>(
-      admin,
-      "growth_reports",
-      "profile_id, updated_at, narrative_theme, grade_subthemes",
-      (q) => q.in("profile_id", chunk),
-    );
-    for (const r of rows) {
-      const seen = latest.get(r.profile_id);
-      if (!seen || r.updated_at > seen.updatedAt) {
-        latest.set(r.profile_id, {
-          updatedAt: r.updated_at,
-          theme: r.narrative_theme,
-          subthemes: r.grade_subthemes,
-        });
-      }
+    chunks.push(studentIds.slice(i, i + ID_CHUNK));
+  }
+  // 묶음마다 학생이 겹치지 않아 함께 읽고, 학생별로 가장 늦은 리포트만 남기는 합치기는 순서와 상관없다.
+  const pages = await Promise.all(
+    chunks.map((chunk) =>
+      readAll<{
+        profile_id: string;
+        updated_at: string;
+        narrative_theme: string | null;
+        grade_subthemes: unknown;
+      }>(
+        admin,
+        "growth_reports",
+        "profile_id, updated_at, narrative_theme, grade_subthemes",
+        (q) => q.in("profile_id", chunk),
+      ),
+    ),
+  );
+  for (const r of pages.flat()) {
+    const seen = latest.get(r.profile_id);
+    if (!seen || r.updated_at > seen.updatedAt) {
+      latest.set(r.profile_id, {
+        updatedAt: r.updated_at,
+        theme: r.narrative_theme,
+        subthemes: r.grade_subthemes,
+      });
     }
   }
   return new Map(

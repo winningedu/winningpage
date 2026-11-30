@@ -3,6 +3,8 @@
 import { describe, expect, test, vi } from "vitest";
 import { createGatedClient } from "./clientTestKit.js";
 import { loadDiagnosisStatus } from "./diagnosisStatus.js";
+import { loadGrowthStatus } from "./growthStatus.js";
+import { loadPerformanceStatus } from "./performanceStatus.js";
 import { loadSelfevalStatus } from "./sessionStatus.js";
 
 const IDS = Array.from({ length: 150 }, (_, i) => `s${i}`);
@@ -30,6 +32,34 @@ describe("loadSelfevalStatus", () => {
 
     await vi.waitFor(
       () => expect(count(gate.tables(), "selfeval_sessions")).toBe(2),
+      { timeout: 300 },
+    );
+    gate.release();
+    expect((await pending).size).toBe(0);
+  });
+});
+
+describe("loadGrowthStatus", () => {
+  test("reads the chunks of 100 students together", async () => {
+    const gate = createGatedClient(["growth_reports#1"]);
+    const pending = loadGrowthStatus(gate.admin, IDS);
+
+    await vi.waitFor(
+      () => expect(count(gate.tables(), "growth_reports")).toBe(2),
+      { timeout: 300 },
+    );
+    gate.release();
+    expect((await pending).size).toBe(0);
+  });
+});
+
+describe("loadPerformanceStatus", () => {
+  test("reads the session chunks of 100 students together", async () => {
+    const gate = createGatedClient(["performance_sessions#1"]);
+    const pending = loadPerformanceStatus(gate.admin, IDS);
+
+    await vi.waitFor(
+      () => expect(count(gate.tables(), "performance_sessions")).toBe(2),
       { timeout: 300 },
     );
     gate.release();
