@@ -10,17 +10,13 @@ import { applySignupPassword } from "@/lib/signupEmailAuth";
 import { supabase } from "@/lib/supabase";
 import { useSubmitSchoolSignup } from "./api";
 import CompleteStep from "./CompleteStep";
-import {
-  GENERIC_SUBMIT_ERROR,
-  SUBMIT_ERRORS,
-  type SubmitError,
-  validationError,
-} from "./copy";
+import { GENERIC_SUBMIT_ERROR, SUBMIT_ERRORS, validationError } from "./copy";
 import GuardianStep from "./GuardianStep";
 import { buildSignupBody } from "./rules";
 import StudentInfoStep from "./StudentInfoStep";
 import TenantStep from "./TenantStep";
 import TermsStep from "./TermsStep";
+import type { SubmitError } from "./types";
 
 const STEP_TITLES = [
   "약관 동의",

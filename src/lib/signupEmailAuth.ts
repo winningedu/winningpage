@@ -45,6 +45,21 @@ import { api } from "./http/client";
 import { supabase } from "./supabase";
 import { browserTimeZone, isValidTimeZone } from "./time/zone";
 
+interface SendSignupEmailCodeInput {
+  /** 정규화된(소문자, trim) 이메일 */
+  email: string;
+  name: string;
+  /** 'student' | 'parent' | 'mentor' */
+  memberType: string;
+}
+
+interface SendSignupEmailCodeResult {
+  state?: string | undefined;
+  mode?: string;
+  resumed?: boolean;
+  error?: Error;
+}
+
 /**
  * 사람에게 읽히지 않는 message 값들. 형식은 문자열이라 truthy 검사를 통과하지만
  * 내용이 없어서 화면에 그대로 나가면 안 되는 것들이다.
@@ -153,14 +168,6 @@ function generateTempPassword() {
   return `Aa1!${body}`;
 }
 
-type SendSignupEmailCodeParams = {
-  /** 정규화된(소문자·trim) 이메일 */
-  email: string;
-  name: string;
-  /** 'student' | 'parent' | 'mentor' */
-  memberType: string;
-};
-
 /**
  * 인증코드를 발송한다. 상태에 따라 신규 가입/이어가기를 알아서 고른다.
  * state가 'taken'이면 발송하지 않는다. mode는 검증 단계에 그대로 넘긴다.
@@ -169,12 +176,7 @@ export async function sendSignupEmailCode({
   email,
   name,
   memberType,
-}: SendSignupEmailCodeParams): Promise<{
-  state?: string | undefined;
-  mode?: string;
-  resumed?: boolean;
-  error?: Error;
-}> {
+}: SendSignupEmailCodeInput): Promise<SendSignupEmailCodeResult> {
   // 이 함수 안에서 무엇이 던져지든(네트워크 예외, 예상 밖의 비-Error 값 등) 호출부에는
   // 항상 message가 채워진 Error만 넘긴다 — QA 2026-08-21 "이메일 인증번호 보내기"가
   // 붉은 "{}"만 남기던 버그 대응. 호출부 네 화면(StudentForm/ParentForm/Under14Form/

@@ -10,8 +10,9 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useSignup } from "@/context/SignupContext";
 import { isValidTenantCodeFormat, normalizeTenantCode } from "@/lib/tenantCode";
 import { useLookupTenant } from "./api";
-import { type SubmitError, TENANT_MESSAGES } from "./copy";
+import { TENANT_MESSAGES } from "./copy";
 import StepActions from "./StepActions";
+import type { SubmitError } from "./types";
 
 interface TenantStepProps {
   onPrev: () => void;

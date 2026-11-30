@@ -16,17 +16,6 @@ import { useProfileRegistered } from "../api";
 import { EMAIL_MESSAGES } from "./copy";
 import { isValidEmail } from "./rules";
 
-type EmailVerifyState = ReturnType<typeof useSignup>["verification"]["email"];
-
-const EMAIL_RESET: Partial<EmailVerifyState> = {
-  requested: false,
-  verified: false,
-  checked: false,
-  available: false,
-  mode: null,
-  resumed: false,
-};
-
 interface EmailVerifyFieldProps {
   idPrefix: string;
   label: string;
@@ -40,6 +29,17 @@ interface EmailVerifyFieldProps {
   state: EmailVerifyState;
   onStateChange: (state: Partial<EmailVerifyState>) => void;
 }
+
+type EmailVerifyState = ReturnType<typeof useSignup>["verification"]["email"];
+
+const EMAIL_RESET: Partial<EmailVerifyState> = {
+  requested: false,
+  verified: false,
+  checked: false,
+  available: false,
+  mode: null,
+  resumed: false,
+};
 
 export default function EmailVerifyField({
   idPrefix,

@@ -52,6 +52,13 @@ import { fetchIdentityMobile } from "./identityVerification";
 // (§3.3 C-1 예시 데이터 "울산"과 표기 형식 일치 — "울산광역시"가 아닌 "울산").
 import { REGION_OPTIONS } from "./StudentForm";
 
+type FieldStatus = "default" | "error" | "success";
+
+interface FieldMessage {
+  text: string;
+  status: FieldStatus;
+}
+
 // AS-IS 재학구분 enum(§2.2: "초·중·고·N수생·기타") 그대로 채택.
 const SCHOOL_TYPE_OPTIONS = ["초등학교", "중학교", "고등학교", "N수생", "기타"];
 
@@ -61,12 +68,6 @@ const SCHOOL_TYPE_OPTIONS = ["초등학교", "중학교", "고등학교", "N수�
 // 한다. 안 된 환경에서 켜면 RPC 인자 3개가 없어 제출이 통째로 실패한다.
 const UNDER14_SIGNUP_ENABLED =
   import.meta.env.VITE_UNDER14_SIGNUP_ENABLED === "true";
-
-type FieldStatus = "default" | "error" | "success";
-interface FieldMessage {
-  text: string;
-  status: FieldStatus;
-}
 
 function isValidEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);

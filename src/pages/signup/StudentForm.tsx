@@ -74,6 +74,13 @@ import { supabase } from "@/lib/supabase";
 import { isValidTenantCodeFormat, normalizeTenantCode } from "@/lib/tenantCode";
 import { useCompleteSignupProfile, useProfileRegistered } from "./api";
 
+type FieldStatus = "default" | "error" | "success";
+
+interface FieldMessage {
+  text: string;
+  status: FieldStatus;
+}
+
 // Under14Form(D-2)도 동일 지역 목록(17개 시도 + '기타')을 쓰므로 이 상수를 공유한다.
 export const REGION_OPTIONS = [
   "서울",
@@ -152,12 +159,6 @@ const REQUIRED_AGREEMENT_KEYS = [
   "privacyRequired",
   "identityRequired",
 ];
-
-type FieldStatus = "default" | "error" | "success";
-interface FieldMessage {
-  text: string;
-  status: FieldStatus;
-}
 
 function isValidEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);

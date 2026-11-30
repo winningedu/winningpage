@@ -55,18 +55,19 @@ import { isValidTenantCodeFormat, normalizeTenantCode } from "@/lib/tenantCode";
 import { isValidBirthDate } from "@/lib/validators";
 import { useCompleteSignupProfile, useSignupWelcome } from "../api";
 
+type FieldStatus = "default" | "error" | "success";
+
+interface FieldMessage {
+  text: string;
+  status: FieldStatus;
+}
+
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/;
 
 // T8(QA 2026-08-22): 성별 필수 필드 — 전용 라디오 컴포넌트가 없어 SelectField로
 // 통일한다(StudentForm.tsx의 동명 상수와 동일한 값 — 파일 소유권이 갈려 각자 둔다).
 const GENDER_OPTIONS = ["남", "여"];
-
-type FieldStatus = "default" | "error" | "success";
-interface FieldMessage {
-  text: string;
-  status: FieldStatus;
-}
 
 // 실계정을 만드는 화면이라 배포 노출은 플래그로 통제한다.
 // (VITE_PARENT_SIGNUP_ENABLED='true')

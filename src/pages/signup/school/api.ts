@@ -12,14 +12,8 @@ import {
   tenantLookupResponseSchema,
 } from "../../../../shared/signup/tenant-lookup.js";
 
-interface TenantSummary {
-  id: string;
-  name: string;
-  orgType: string;
-}
-
 type LookupTenantResult =
-  | { ok: true; tenant: TenantSummary }
+  | { ok: true; tenant: { id: string; name: string; orgType: string } }
   | { ok: false; reason: "not_found" | "too_many" | "unknown" };
 
 type SchoolSignupResult =
