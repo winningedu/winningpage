@@ -2,5 +2,9 @@
 
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { login } from "./login.js";
+import { teacherResetPassword } from "./teacher-reset-password.js";
 
-export const authApp = publicFactory.createApp().route("/login", login);
+export const authApp = publicFactory
+  .createApp()
+  .route("/login", login)
+  .route("/teacher-reset-password", teacherResetPassword);

@@ -3,6 +3,13 @@
 // 선생님 비밀번호 찾기(결정 103). 휴대폰 인증(reset_password 목적)으로 번호 소유를 증명한 뒤
 // 아이디와 번호가 같은 교사의 비밀번호를 새로 정한다.
 
+import type { z } from "zod";
+import {
+  TEACHER_RESET_BAD_REQUEST_MESSAGE,
+  TEACHER_RESET_ERROR,
+  teacherResetPasswordBody,
+  type teacherResetPasswordResponseSchema,
+} from "../../../shared/auth/teacher-reset-password.js";
 import { createLoginAuthClient } from "../../_lib/auth/login.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
 import {
@@ -12,8 +19,15 @@ import {
   syntheticEmail,
   TEACHERS_RESOURCE_KEY,
 } from "../../_lib/console/teacherAccounts.js";
-import { defineHandler } from "../../_lib/handler.js";
-import { sendError } from "../../_lib/httpResponse.js";
+import { publicFactory } from "../../_lib/hono/factory.js";
+import {
+  methodNotAllowed,
+  ProblemError,
+  validationFailed,
+} from "../../_lib/hono/problem.js";
+import { publicRoute } from "../../_lib/hono/public.js";
+import { nodeHeaders } from "../../_lib/hono/request.js";
+import { validate } from "../../_lib/hono/validate.js";
 import {
   getClientIp,
   isValidMobile,
@@ -24,11 +38,6 @@ import {
   PASSWORD_PWNED_CODE,
   PWNED_PASSWORD_MESSAGE,
 } from "../../_lib/pwnedPassword.js";
-
-export const config = { runtime: "nodejs" };
-
-// teachers.login_id 의 CHECK 제약과 같은 형식.
-const LOGIN_ID_PATTERN = /^[A-HJ-KM-NP-Z2-9]{14}$/;
 
 // verify-phone-code 가 verified_at 을 찍은 뒤 이 창 안에서만 재설정을 허용한다(reset-password-by-phone.ts 와 같은 값).
 const VERIFICATION_WINDOW_MS = 10 * 60 * 1000;
@@ -45,48 +54,29 @@ async function finishStep(label: string, run: () => Promise<unknown>) {
   }
 }
 
-export default defineHandler({
-  methods: ["POST"],
-  auth: "none",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
+const guard = publicRoute({
   unhandledMessage: "비밀번호를 바꾸지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[auth/teacher-reset-password]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const body = (req.body ?? {}) as Record<string, unknown>;
-    const loginId =
-      typeof body.loginId === "string" ? body.loginId.trim().toUpperCase() : "";
+});
+
+export const teacherResetPassword = publicFactory
+  .createApp()
+  .post("/", guard, validate("json", teacherResetPasswordBody), async (c) => {
+    const body = c.req.valid("json");
+    const { loginId, password } = body;
     const phone = normalizePhone(body.phone);
-    const password = body.password;
-    if (
-      !LOGIN_ID_PATTERN.test(loginId) ||
-      !isValidMobile(phone) ||
-      typeof password !== "string"
-    ) {
-      sendError(
-        res,
-        "coded",
-        400,
-        "입력한 내용을 확인해 주세요.",
-        "BAD_REQUEST",
-      );
-      return;
+    if (!isValidMobile(phone)) {
+      return validationFailed(c, [
+        { path: "phone", message: TEACHER_RESET_BAD_REQUEST_MESSAGE },
+      ]);
     }
     const violation = checkNewPassword(password);
     if (violation) {
-      sendError(
-        res,
-        "coded",
-        400,
-        PASSWORD_RULE_MESSAGES[violation],
-        violation,
-      );
-      return;
+      throw new ProblemError(400, PASSWORD_RULE_MESSAGES[violation], violation);
     }
 
-    const admin = ctx.supabaseAdmin;
+    const admin = c.var.supabaseAdmin();
 
     // 이 번호로 가장 최근에 통과한 reset_password 인증. reset-password-by-phone.ts 와 같은 판정이다.
     const { data: verification, error: verificationError } = await admin
@@ -105,14 +95,11 @@ export default defineHandler({
       Date.now() - new Date(verification.verified_at).getTime() >
         VERIFICATION_WINDOW_MS
     ) {
-      sendError(
-        res,
-        "coded",
+      throw new ProblemError(
         400,
         VERIFICATION_EXPIRED_MESSAGE,
-        "VERIFICATION_EXPIRED",
+        TEACHER_RESET_ERROR.VERIFICATION_EXPIRED,
       );
-      return;
     }
 
     const { data: teacher, error: teacherError } = await admin
@@ -127,14 +114,11 @@ export default defineHandler({
     if (teacherError) throw new Error("teacher read failed");
     // 인증은 소비하지 않는다. 번호를 잘못 적은 사람이 인증을 다시 받지 않고 고쳐 적을 수 있다.
     if (!teacher) {
-      sendError(
-        res,
-        "coded",
+      throw new ProblemError(
         400,
         "아이디와 휴대폰 번호를 다시 확인해 주세요.",
         "TEACHER_NOT_MATCHED",
       );
-      return;
     }
 
     // 인증을 조건부 UPDATE 한 번으로 선점한다. 동시에 들어온 요청 중 하나만 통과한다.
@@ -146,14 +130,11 @@ export default defineHandler({
       .select("id");
     if (claimError) throw new Error("phone verification claim failed");
     if (!claimed || claimed.length === 0) {
-      sendError(
-        res,
-        "coded",
+      throw new ProblemError(
         400,
         VERIFICATION_EXPIRED_MESSAGE,
-        "VERIFICATION_EXPIRED",
+        TEACHER_RESET_ERROR.VERIFICATION_EXPIRED,
       );
-      return;
     }
 
     // first-password.ts 와 같은 순서로 Auth 를 먼저 바꾼다. 이 아래 단계가 실패해도 비밀번호는 되돌리지 않는다.
@@ -175,30 +156,24 @@ export default defineHandler({
         );
       }
       if (isPwnedAuthError(authError)) {
-        sendError(
-          res,
-          "coded",
+        throw new ProblemError(
           400,
           PWNED_PASSWORD_MESSAGE,
           PASSWORD_PWNED_CODE,
         );
-        return;
       }
-      sendError(
-        res,
-        "coded",
+      throw new ProblemError(
         500,
         "비밀번호를 바꾸지 못했습니다. 다시 시도해 주세요.",
-        "SAVE_FAILED",
+        TEACHER_RESET_ERROR.SAVE_FAILED,
       );
-      return;
     }
 
     // 이전 기기 세션을 모두 끝낸다(first-password.ts 처럼 DB 단계보다 먼저). 새 비밀번호로 만든 확인용 세션도
     // 함께 끝내므로 응답에 세션을 싣지 않는다. 실패해도 비밀번호는 이미 바뀌었으니 되돌리지 않고 인증 선점도 풀지 않는다.
     // 같은 요청을 다시 보내도 소용없어 재시도 오류가 아닌 "바뀌었음" 오류로 알리고 이후 단계는 하지 않는다.
     const { data: signed, error: signInError } = await createLoginAuthClient(
-      getClientIp(req),
+      getClientIp({ headers: nodeHeaders(c) }),
     ).auth.signInWithPassword({
       email: syntheticEmail(loginId),
       password,
@@ -213,14 +188,11 @@ export default defineHandler({
     }
     if (!revoked) {
       console.error("[auth/teacher-reset-password] 세션 정리 실패");
-      sendError(
-        res,
-        "coded",
+      throw new ProblemError(
         500,
         "비밀번호는 바뀌었어요. 다른 기기의 로그인은 끊지 못했으니 새 비밀번호로 로그인한 뒤 마이페이지에서 비밀번호를 한 번 더 바꿔 주세요.",
-        "PASSWORD_CHANGED_REVOKE_FAILED",
+        TEACHER_RESET_ERROR.PASSWORD_CHANGED_REVOKE_FAILED,
       );
-      return;
     }
 
     // 비밀번호는 바뀌었고 모든 세션도 끝났다. 아래 마무리 단계가 실패해도 교사는 새 비밀번호로 로그인할 수 있으므로
@@ -260,6 +232,8 @@ export default defineHandler({
         },
       ),
     );
-    res.status(200).json({ ok: true });
-  },
-});
+    return c.json(
+      {} satisfies z.output<typeof teacherResetPasswordResponseSchema>,
+    );
+  })
+  .all("/", methodNotAllowed("POST"));
