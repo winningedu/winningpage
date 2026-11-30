@@ -19,6 +19,7 @@ import {
   type ApiHandler,
   adminMe,
   homeroomMe,
+  problem,
   renderRoutes,
   stubApi,
 } from "../testUtils";
@@ -743,7 +744,7 @@ describe("W6b 학생 정보 편집", () => {
 
   it("반과 번호를 바꿔 저장하면 현재 버전으로 PATCH 하고 닫은 뒤 알림을 보이고 목록을 다시 읽는다", async () => {
     const calls = stubPage({
-      [PATCH_URL]: { body: { ok: true, enrollmentId: "e1", version: 2 } },
+      [PATCH_URL]: { body: { enrollmentId: "e1", version: 2 } },
     });
     const dialog = await openEdit();
 
@@ -791,7 +792,7 @@ describe("W6b 학생 정보 편집", () => {
             ],
           },
         },
-        [PATCH_URL]: { body: { ok: true, enrollmentId: "e1", version: 2 } },
+        [PATCH_URL]: { body: { enrollmentId: "e1", version: 2 } },
       },
       academyMe,
     );
@@ -919,18 +920,14 @@ describe("W6b 학생 정보 편집", () => {
 
   it("번호가 이미 쓰이면 그 번호를 쓰는 학생 이름과 고치는 법을 번호 칸 아래에 보인다", async () => {
     stubPage({
-      [PATCH_URL]: {
-        status: 409,
-        body: {
-          error: { code: "NUMBER_TAKEN", message: "이미 사용 중인 번호예요." },
-          occupant: {
-            grade: "고2",
-            className: "3",
-            number: 2,
-            displayName: "이서준",
-          },
+      [PATCH_URL]: problem(409, "NUMBER_TAKEN", "이미 사용 중인 번호예요.", {
+        occupant: {
+          grade: "고2",
+          className: "3",
+          number: 2,
+          displayName: "이서준",
         },
-      },
+      }),
     });
     const dialog = await openEdit();
 
@@ -949,15 +946,11 @@ describe("W6b 학생 정보 편집", () => {
 
   it("다른 분이 먼저 바꿨으면 새로 고침 안내를 보이고 창은 열어 둔다", async () => {
     stubPage({
-      [PATCH_URL]: {
-        status: 409,
-        body: {
-          error: {
-            code: "VERSION_CONFLICT",
-            message: "다른 분이 먼저 바꿨어요. 새로 고침해 주세요.",
-          },
-        },
-      },
+      [PATCH_URL]: problem(
+        409,
+        "VERSION_CONFLICT",
+        "다른 분이 먼저 바꿨어요. 새로 고침해 주세요.",
+      ),
     });
     const dialog = await openEdit();
     fireEvent.change(within(dialog).getByLabelText("번호"), {
