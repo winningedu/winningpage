@@ -3,6 +3,13 @@ import { ApiError, api } from "@/lib/http/client";
 import type { FieldOption } from "@/pages/admin/shared/csvExport";
 import { tenantOptionsSchema } from "../../../../shared/tenant-options/contract.js";
 
+// ── 폼 사이드 미리보기: 공개 홈과 같은 HeroSection 으로 입력값 한 장을 그린다 ──
+
+interface BannerFormPreviewProps {
+  form: Record<string, unknown>;
+  onPatch: (patch: Record<string, unknown>) => void;
+}
+
 // ── 배너 관리(banners, home_side_banners) 공통: 노출 대상 선택지 + 저장 변환 ──
 
 // 노출 대상 select 선택지. tenants 전체를 이름순으로 불러온다. 엔진이 effect 안에서 명령형으로 부르는
@@ -30,13 +37,6 @@ export function bannerFormToPayload(
     if (key in payload && !payload[key]) payload[key] = null;
   }
   return payload;
-}
-
-// ── 폼 사이드 미리보기: 공개 홈과 같은 HeroSection 으로 입력값 한 장을 그린다 ──
-
-interface BannerFormPreviewProps {
-  form: Record<string, unknown>;
-  onPatch: (patch: Record<string, unknown>) => void;
 }
 
 function text(value: unknown): string {

@@ -35,6 +35,8 @@ import {
 } from "./format";
 import { Th } from "./TableCells";
 
+type ChartRow = Record<string, string | number | null>;
+
 // 서비스별 선 색. 서비스 순서대로 돌려 쓴다.
 const SERIES_COLORS = [
   CHART_COLORS.line,
@@ -57,8 +59,6 @@ function StatCard({ label, value }: { label: string; value: string }) {
     </Card>
   );
 }
-
-type ChartRow = Record<string, string | number | null>;
 
 function buildCallsChart(items: SummaryItem[]) {
   const services = [...new Set(items.map((i) => i.service))].sort();

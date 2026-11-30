@@ -42,6 +42,82 @@ import {
 // 기존 import 경로(configs/goal.ts 등)를 그대로 쓰도록 다시 내보낸다.
 export { GOAL_CUT_RANGE };
 
+interface TruncationLocation {
+  id: unknown;
+  rowIndex: number;
+  column: string;
+}
+type TruncatedCell = TruncationLocation & { originalLength: number };
+
+type ErrorType =
+  | "sheetNotFound"
+  | "truncatedColumn"
+  | "missingRequiredFields"
+  | "invalidCutType"
+  | "invalidNumber"
+  | "cutScaleOutOfRange"
+  | "cutTypeChanged"
+  | "invalidSourceYear"
+  | "invalidId"
+  | "idNotFound"
+  | "duplicateNaturalKey";
+
+// 원본 JSDoc에는 없었지만 실제 코드가 만드는 경고 종류다("unknownSource",
+// 아래 (9) 이후 출처 셀 분기) — 코드가 정본이라 JSDoc이 놓친 값도 여기
+// 포함한다.
+type WarningType =
+  | "jungsiLooksLikeGrade"
+  | "naesinCutTooHigh"
+  | "cutMissing"
+  | "inactiveRow"
+  | "unknownSource";
+
+interface RowContext {
+  rowIndex: number;
+  cutType: unknown;
+  universityName: unknown;
+  departmentName: unknown;
+  column?: string;
+}
+
+interface ErrorEntry {
+  row: number;
+  cutType: unknown;
+  universityName: unknown;
+  departmentName: unknown;
+  // RowContext.column도 optional(string | undefined)이라 fail()이 그대로
+  // 전달한다 — exactOptionalPropertyTypes 하에서 undefined 명시 대입을
+  // 허용해야 한다(키 생략과 동일하게 취급, 값 자체는 원래도 optional).
+  column?: string | undefined;
+  type: ErrorType;
+  reason: string;
+}
+
+interface WarningEntry {
+  row: number;
+  cutType: unknown;
+  universityName: unknown;
+  departmentName: unknown;
+  // ErrorEntry.column과 같은 사유.
+  column?: string | undefined;
+  type: WarningType;
+  reason: string;
+}
+
+type CutPayload = {
+  cut_type: CutType;
+  university_key: string;
+  university_name: string;
+  department_key: string;
+  department_name: string;
+  avg_cut: number | null;
+  source: string;
+  source_year: number | null;
+  is_active: boolean;
+  note: string | null;
+  id?: number;
+};
+
 // DB 컬럼 ↔ 엑셀 헤더. university_key / department_key 는 컬럼으로 두지
 // 않는다 — 어드민은 항상 표시명과 동일하게 강제하고(명세 §3-D5) 파서가
 // name 에서 복사한다. created_at / updated_at 은 DB 가 관리한다.
@@ -102,9 +178,6 @@ function serializeExportCell(rawValue: unknown): string | number | boolean {
     return rawValue;
   return String(rawValue);
 }
-
-type TruncationLocation = { id: unknown; rowIndex: number; column: string };
-type TruncatedCell = TruncationLocation & { originalLength: number };
 
 function truncateIfNeeded(
   value: string | number | boolean,
@@ -205,75 +278,6 @@ function naturalKeyOf(
 ): string {
   return [cutType, universityName, departmentName].join("::");
 }
-
-type ErrorType =
-  | "sheetNotFound"
-  | "truncatedColumn"
-  | "missingRequiredFields"
-  | "invalidCutType"
-  | "invalidNumber"
-  | "cutScaleOutOfRange"
-  | "cutTypeChanged"
-  | "invalidSourceYear"
-  | "invalidId"
-  | "idNotFound"
-  | "duplicateNaturalKey";
-
-// 원본 JSDoc에는 없었지만 실제 코드가 만드는 경고 종류다("unknownSource",
-// 아래 (9) 이후 출처 셀 분기) — 코드가 정본이라 JSDoc이 놓친 값도 여기
-// 포함한다.
-type WarningType =
-  | "jungsiLooksLikeGrade"
-  | "naesinCutTooHigh"
-  | "cutMissing"
-  | "inactiveRow"
-  | "unknownSource";
-
-type RowContext = {
-  rowIndex: number;
-  cutType: unknown;
-  universityName: unknown;
-  departmentName: unknown;
-  column?: string;
-};
-
-type ErrorEntry = {
-  row: number;
-  cutType: unknown;
-  universityName: unknown;
-  departmentName: unknown;
-  // RowContext.column도 optional(string | undefined)이라 fail()이 그대로
-  // 전달한다 — exactOptionalPropertyTypes 하에서 undefined 명시 대입을
-  // 허용해야 한다(키 생략과 동일하게 취급, 값 자체는 원래도 optional).
-  column?: string | undefined;
-  type: ErrorType;
-  reason: string;
-};
-
-type WarningEntry = {
-  row: number;
-  cutType: unknown;
-  universityName: unknown;
-  departmentName: unknown;
-  // ErrorEntry.column과 같은 사유.
-  column?: string | undefined;
-  type: WarningType;
-  reason: string;
-};
-
-type CutPayload = {
-  cut_type: CutType;
-  university_key: string;
-  university_name: string;
-  department_key: string;
-  department_name: string;
-  avg_cut: number | null;
-  source: string;
-  source_year: number | null;
-  is_active: boolean;
-  note: string | null;
-  id?: number;
-};
 
 /**
  * xlsx workbook → payload 행 배열 + errors/warnings + 미리보기용 summary.

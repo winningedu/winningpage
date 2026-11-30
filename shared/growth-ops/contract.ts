@@ -4,6 +4,15 @@
 import { z } from "zod";
 import { quotaSnapshotSchema } from "../program-quota/contract.js";
 
+/** 브라우저가 보내는 모양. */
+export type GrowthGrantInput = z.input<typeof growthGrantBody>;
+
+export type GrowthRecoverInput = z.input<typeof growthRecoverBody>;
+
+export type GrowthGrantResult = z.output<typeof growthGrantResultSchema>;
+
+export type GrowthRecoverResult = z.output<typeof growthRecoverResultSchema>;
+
 /** 도메인 오류 코드(problem 의 code). */
 export const GROWTH_OPS_ERROR = {
   /** 모양은 맞지만 값 규칙을 어긴 본문. */
@@ -30,13 +39,8 @@ export const growthGrantBody = z
   })
   .strict();
 
-/** 브라우저가 보내는 모양. */
-export type GrowthGrantInput = z.input<typeof growthGrantBody>;
-
 /** POST growth-recover 본문. */
 export const growthRecoverBody = z.object({ reportId: z.string() }).strict();
-
-export type GrowthRecoverInput = z.input<typeof growthRecoverBody>;
 
 // ---------------------------------------------------------------------------
 // 응답
@@ -48,9 +52,5 @@ export const growthGrantResultSchema = z.object({
   quota: quotaSnapshotSchema,
 });
 
-export type GrowthGrantResult = z.output<typeof growthGrantResultSchema>;
-
 /** 200 응답. */
 export const growthRecoverResultSchema = z.object({ newReportId: z.string() });
-
-export type GrowthRecoverResult = z.output<typeof growthRecoverResultSchema>;

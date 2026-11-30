@@ -44,6 +44,15 @@ import {
   parseGoalUniversityCutRowsFromXlsx,
 } from "./cutsBulkXlsx";
 
+// ---------------------------------------------------------------------
+// H-3 엑셀 일괄 왕복
+// ---------------------------------------------------------------------
+
+interface Progress {
+  done: number;
+  total: number;
+}
+
 // =====================================================================
 // 목표관리 대학 컷(goal_university_cuts), CONFIGS.goalUniversityCuts 의
 // ListSummary 진입점과 그 3블록.
@@ -554,12 +563,6 @@ function GoalCutsBackfillPanel({ onReload }) {
     </div>
   );
 }
-
-// ---------------------------------------------------------------------
-// H-3 엑셀 일괄 왕복
-// ---------------------------------------------------------------------
-
-type Progress = { done: number; total: number };
 
 function GoalCutsBulkXlsxPanel({
   onReload,

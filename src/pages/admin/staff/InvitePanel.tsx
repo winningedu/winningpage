@@ -18,6 +18,11 @@ import {
   staffKeys,
 } from "./api";
 
+interface InvitePanelProps {
+  roles: RoleOption[];
+  onClose: () => void;
+}
+
 // 서버가 기존 서비스 회원을 되물을 때 problem 확장 멤버로 보내는 값.
 const existingMemberSchema = z.object({
   existingMemberType: z.string(),
@@ -33,11 +38,6 @@ function existingMemberOf(error: unknown) {
     return null;
   const parsed = existingMemberSchema.safeParse(error.problem);
   return parsed.success ? { ...parsed.data, detail: error.detail } : null;
-}
-
-interface InvitePanelProps {
-  roles: RoleOption[];
-  onClose: () => void;
 }
 
 // 초대는 서버 라우트(api/admin/invite-member)를 부른다. Supabase Auth 초대는

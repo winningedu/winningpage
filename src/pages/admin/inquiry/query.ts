@@ -1,14 +1,14 @@
 // 심화탐구 세션 목록 조회 조건. 상태, 검색어, 페이지는 주소 검색 파라미터에 둬서 새로고침과 뒤로가기가 유지된다.
 import { INQUIRY_STATUS_OPTIONS } from "./row";
 
-export const INQUIRY_SESSIONS_PAGE_SIZE = 20;
-
-export type InquirySessionsParams = {
+export interface InquirySessionsParams {
   status: string;
   q: string;
   page: number;
   pageSize: number;
-};
+}
+
+export const INQUIRY_SESSIONS_PAGE_SIZE = 20;
 
 export function parseInquirySessionsParams(
   searchParams: URLSearchParams,

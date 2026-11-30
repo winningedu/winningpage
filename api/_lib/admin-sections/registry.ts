@@ -8,14 +8,6 @@ import type { Database } from "../../../src/types/database.types.js";
 type Tables = Database["public"]["Tables"];
 type Views = Database["public"]["Views"];
 
-/** 화면의 PAGE_SIZE 와 같아야 한다(드리프트 테스트). */
-export const SECTION_PAGE_SIZE = 10;
-/** 화면의 EXPORT_CHUNK 와 같아야 한다(드리프트 테스트). */
-export const SECTION_EXPORT_CHUNK = 1000;
-
-/** 클라이언트가 보내도 서버가 받지 않는 컬럼(DB 가 채운다). */
-export const PROTECTED_COLUMNS = ["id", "created_at", "updated_at"] as const;
-
 /** 섹션 폼이 파일을 올리는 필드 하나. 키는 엔진 필드 키다(registry.drift.test.ts 가 브라우저 config 와 맞춘다). */
 export interface UploadField {
   kind: "image" | "file";
@@ -65,7 +57,7 @@ type WritableColumn<T> = T extends keyof Tables
   ? keyof Tables[T]["Update"] & string
   : never;
 
-type SectionInput<T extends keyof Tables | keyof Views> = {
+interface SectionInput<T extends keyof Tables | keyof Views> {
   table: T;
   listTable?: string;
   fixedCategories?: readonly string[];
@@ -88,7 +80,17 @@ type SectionInput<T extends keyof Tables | keyof Views> = {
   // 없는 컬럼 이름을 적으면 tsc 가 막는다.
   columns: readonly WritableColumn<T>[];
   writable: readonly WritableColumn<T>[];
-};
+}
+
+export type SectionKey = keyof typeof SECTIONS;
+
+/** 화면의 PAGE_SIZE 와 같아야 한다(드리프트 테스트). */
+export const SECTION_PAGE_SIZE = 10;
+/** 화면의 EXPORT_CHUNK 와 같아야 한다(드리프트 테스트). */
+export const SECTION_EXPORT_CHUNK = 1000;
+
+/** 클라이언트가 보내도 서버가 받지 않는 컬럼(DB 가 채운다). */
+export const PROTECTED_COLUMNS = ["id", "created_at", "updated_at"] as const;
 
 function section<T extends keyof Tables | keyof Views>(
   input: SectionInput<T>,
@@ -1137,8 +1139,6 @@ export const SECTIONS = {
     writable: ["input_type", "memo", "parsed_data", "raw_data", "title"],
   }),
 } satisfies Record<string, SectionEntry>;
-
-export type SectionKey = keyof typeof SECTIONS;
 
 /** 등록된 키만 돌려준다. constructor 같은 프로토타입 키는 거른다. */
 export function getSection(key: string): SectionEntry | undefined {

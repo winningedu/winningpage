@@ -167,6 +167,23 @@ import { useUnsavedGuard } from "./admin/shared/useUnsavedGuard";
 import TelemetryAdmin from "./admin/telemetry/TelemetryAdmin";
 import WebAnalyticsAdmin from "./admin/web-analytics/WebAnalyticsAdmin";
 
+// 어드민 대분류 — 노션 「관리자 페이지 > 메뉴 및 기능 정리」 기획표(2026-08-22
+// 확정분)의 재편안이다. 기획표 8개 대분류 중 화면이 있는 7개만 그린다. 화면·섹션 키·라우트는 그대로 두고 묶는 방식과 라벨만 바꾼다.
+//   - 구 「게시판 관리」 해체 → 입시정보 관리 + 고객안내 관리
+//   - 구 「위닝관리」·「프로그램 관리」·「목표관리」 흡수 → 서비스 관리 하위(소분류 캡션)
+//   - 구 「관리자 설정」 → 직원관리
+// 기획표의 「멘토용페이지」·콜멘토 하위(멘토관리·상담내역·정산·멘토카드)는 콜멘토
+// 런칭 연기로 이번 범위에서 빠졌다 — 화면이 없으므로 메뉴도 만들지 않는다.
+// ⚠️ 여기 group_title/label/정렬은 admin_resources 시드(권한 화면이 읽는 사본)와
+//    같이 움직여야 한다 — 20260823000002_admin_resources_recategorize.sql.
+interface AdminMenuItem {
+  key: AdminSectionKey;
+  label: string;
+  // 소분류 캡션. 세부메뉴가 많은 그룹에서만 채운다(지금은 서비스 관리 하나) —
+  // 사이드바는 section 이 바뀌는 첫 항목에만 캡션을 그린다(AdminSidebar).
+  section?: string;
+}
+
 // CSV 청크 내보내기 1회 요청 크기. PostgREST 기본 응답 상한이 1,000행이라 이보다
 // 크게 잡아도 잘려 나온다 — 43k행이면 44회 왕복이다.
 const HIDDEN_PAGE_SLUGS = [
@@ -177,23 +194,6 @@ const HIDDEN_PAGE_SLUGS = [
 ];
 
 const SEARCH_DEBOUNCE_MS = 300;
-
-// 어드민 대분류 — 노션 「관리자 페이지 > 메뉴 및 기능 정리」 기획표(2026-08-22
-// 확정분)의 재편안이다. 기획표 8개 대분류 중 화면이 있는 7개만 그린다. 화면·섹션 키·라우트는 그대로 두고 묶는 방식과 라벨만 바꾼다.
-//   - 구 「게시판 관리」 해체 → 입시정보 관리 + 고객안내 관리
-//   - 구 「위닝관리」·「프로그램 관리」·「목표관리」 흡수 → 서비스 관리 하위(소분류 캡션)
-//   - 구 「관리자 설정」 → 직원관리
-// 기획표의 「멘토용페이지」·콜멘토 하위(멘토관리·상담내역·정산·멘토카드)는 콜멘토
-// 런칭 연기로 이번 범위에서 빠졌다 — 화면이 없으므로 메뉴도 만들지 않는다.
-// ⚠️ 여기 group_title/label/정렬은 admin_resources 시드(권한 화면이 읽는 사본)와
-//    같이 움직여야 한다 — 20260823000002_admin_resources_recategorize.sql.
-type AdminMenuItem = {
-  key: AdminSectionKey;
-  label: string;
-  // 소분류 캡션. 세부메뉴가 많은 그룹에서만 채운다(지금은 서비스 관리 하나) —
-  // 사이드바는 section 이 바뀌는 첫 항목에만 캡션을 그린다(AdminSidebar).
-  section?: string;
-};
 
 const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
   // 통계: 본사 대시보드(우리 DB)와 방문 분석(Vercel Web Analytics). 분석 grill 2026-11-23.

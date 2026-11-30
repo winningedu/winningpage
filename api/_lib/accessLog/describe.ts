@@ -3,6 +3,13 @@
 
 import type { AccessLogKind } from "../../../shared/access-log/contract.js";
 
+export interface AccessLogContentInput {
+  action: string;
+  resourceKey: string;
+  rowCount: number | null;
+  meta: Record<string, unknown> | null;
+}
+
 const KIND_LABELS: Record<AccessLogKind, string> = {
   view: "조회",
   edit: "수정",
@@ -124,13 +131,6 @@ const COLUMN_LABELS: Record<string, string> = {
   trial_start_date: "시범 시작일",
   trial_end_date: "시범 종료일",
 };
-
-export interface AccessLogContentInput {
-  action: string;
-  resourceKey: string;
-  rowCount: number | null;
-  meta: Record<string, unknown> | null;
-}
 
 function showValue(value: unknown): string {
   if (value === null || value === undefined) return "없음";

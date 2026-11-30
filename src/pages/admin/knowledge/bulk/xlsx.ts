@@ -15,16 +15,47 @@ import * as XLSX from "xlsx";
 // 서버 정확 일치와 같은 정규화 규칙을 쓰려고 잎 모듈을 그대로 가져온다.
 import { contentHash } from "../../../../../api/_lib/knowledge/dedupe.js";
 
-const KNOWLEDGE_BULK_ID_HEADER = "id";
-const SHEET_NAME = "지식DB";
-
-export type KnowledgeBulkField = {
+export interface KnowledgeBulkField {
   key: string;
   label: string;
   type: string;
   required?: boolean;
   options?: Array<string | { value: string; label: string }>;
-};
+}
+
+interface ParsedKnowledgeRow {
+  /** 엑셀 행 번호. 헤더가 1행이라 첫 데이터 행이 2다. */
+  rowNo: number;
+  id: string | null;
+  /** 파일에 있던 열만 담는다. 없는 열은 수정 때 기존 값을 지우지 않게 뺀다. */
+  values: Record<string, unknown>;
+  /** 정규화한 제목과 내용의 SHA-256. 파일 안 중복과 서버 정확 일치에 쓴다. */
+  hash: string;
+}
+
+interface KnowledgeParseError {
+  rowNo: number;
+  reason: string;
+}
+
+export interface KnowledgeParseResult {
+  inserts: ParsedKnowledgeRow[];
+  updates: ParsedKnowledgeRow[];
+  errors: KnowledgeParseError[];
+}
+
+export interface KnowledgeParseOptions {
+  fields: KnowledgeBulkField[];
+  /** config.fixedValues. 파일 값을 무시하고 이 값을 강제로 넣는다. */
+  fixedValues: Record<string, unknown>;
+  /** config.defaults. 빈 사용 여부 셀에만 쓴다. */
+  defaults: Record<string, unknown>;
+  /** 이 메뉴에 실제로 있는 행 id. 밖의 id 는 다른 메뉴 행이거나 삭제된 행이다. */
+  existingIds: Set<string>;
+}
+
+const KNOWLEDGE_BULK_ID_HEADER = "id";
+const SHEET_NAME = "지식DB";
 
 function serializeExportCell(value: unknown): string | number | boolean {
   if (value === null || value === undefined) return "";
@@ -64,34 +95,6 @@ export function exportKnowledgeRowsToXlsx(
   XLSX.utils.book_append_sheet(workbook, worksheet, SHEET_NAME);
   return workbook;
 }
-
-type ParsedKnowledgeRow = {
-  /** 엑셀 행 번호. 헤더가 1행이라 첫 데이터 행이 2다. */
-  rowNo: number;
-  id: string | null;
-  /** 파일에 있던 열만 담는다. 없는 열은 수정 때 기존 값을 지우지 않게 뺀다. */
-  values: Record<string, unknown>;
-  /** 정규화한 제목과 내용의 SHA-256. 파일 안 중복과 서버 정확 일치에 쓴다. */
-  hash: string;
-};
-
-type KnowledgeParseError = { rowNo: number; reason: string };
-
-export type KnowledgeParseResult = {
-  inserts: ParsedKnowledgeRow[];
-  updates: ParsedKnowledgeRow[];
-  errors: KnowledgeParseError[];
-};
-
-export type KnowledgeParseOptions = {
-  fields: KnowledgeBulkField[];
-  /** config.fixedValues. 파일 값을 무시하고 이 값을 강제로 넣는다. */
-  fixedValues: Record<string, unknown>;
-  /** config.defaults. 빈 사용 여부 셀에만 쓴다. */
-  defaults: Record<string, unknown>;
-  /** 이 메뉴에 실제로 있는 행 id. 밖의 id 는 다른 메뉴 행이거나 삭제된 행이다. */
-  existingIds: Set<string>;
-};
 
 function cellText(value: unknown): string {
   if (value === null || value === undefined) return "";

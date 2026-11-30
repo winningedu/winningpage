@@ -25,7 +25,7 @@ export type AdminAccessAction = "download" | "unmask";
  * (vi.mock) 을 쓰는 테스트가 하나도 없다. 관례를 깨는 대신 주입 구멍을 열어
  * 테스트가 가짜 클라이언트를 넘기게 한다. 실사용 호출부는 인자를 생략한다.
  */
-export type AdminAccessLogClient = {
+export interface AdminAccessLogClient {
   auth: {
     getUser: () => Promise<{
       data: { user: { id?: string; email?: string } | null };
@@ -36,11 +36,9 @@ export type AdminAccessLogClient = {
       password: string;
     }) => Promise<{ error: unknown }>;
   };
-};
+}
 
-const defaultClient = () => supabase as unknown as AdminAccessLogClient;
-
-export type AdminAccessLogEntry = {
+export interface AdminAccessLogEntry {
   action: AdminAccessAction;
   /** ADMIN_SECTION_KEYS 와 같은 메뉴 키. */
   resourceKey: string;
@@ -49,9 +47,11 @@ export type AdminAccessLogEntry = {
   rowCount?: number | undefined;
   /** 마스킹 해제 대상 회원 id. download 에서는 넘기지 않는다. */
   targetId?: string | undefined;
-};
+}
 
 export type GateResult = { ok: true } | { ok: false; message: string };
+
+const defaultClient = () => supabase as unknown as AdminAccessLogClient;
 
 /**
  * 로그인 비밀번호 재확인.

@@ -21,6 +21,12 @@ import {
   memberServicesSchema,
 } from "../../../../shared/members/detail.js";
 
+export type ProfileRow = MemberRow;
+export type LinkedPerson = MemberLinks["items"][number];
+export type ProgramAccessRow = MemberServices["items"][number];
+export type OrderRow = MemberOrders["items"][number];
+export type MessageLogRow = MemberMessages["items"][number];
+
 const sentSchema = z.looseObject({ channel: z.string() });
 
 const tenantOptionsSchema = z.object({
@@ -33,12 +39,6 @@ const tenantOptionsSchema = z.object({
     }),
   ),
 });
-
-export type ProfileRow = MemberRow;
-export type LinkedPerson = MemberLinks["items"][number];
-export type ProgramAccessRow = MemberServices["items"][number];
-export type OrderRow = MemberOrders["items"][number];
-export type MessageLogRow = MemberMessages["items"][number];
 
 export const memberKeys = {
   all: ["admin", "members"] as const,

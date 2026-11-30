@@ -18,6 +18,67 @@ import {
 } from "../../performance/knowledge.js";
 import type { BulkKnowledgeType } from "../dedupe.js";
 
+/** 질의 하나의 채점 결과. ranks 는 기대 자료 순서대로 rankOf 결과다. */
+export interface QueryRanks {
+  ranks: readonly (number | null)[];
+}
+
+/** 평가 실행 한 번의 지표. recall 의 키는 k 를 문자열로 쓴 값이다. */
+export interface RunMetrics {
+  recall: Record<string, number>;
+  mrr: number;
+}
+
+/** 평가 실행 한 번에 RPC 로 넘기는 검색 파라미터. knowledge_eval_runs.params 에 그대로 저장한다. */
+export interface EvalParams {
+  matchThreshold: number;
+  rrfK: number;
+  fullTextWeight: number;
+  semanticWeight: number;
+  matchCount: number;
+}
+
+/** 평가 검색 방식. hybrid 는 학생 요청 경로의 1차 경로이고 vector 는 폴백 경로다. */
+export type EvalMode = "vector" | "hybrid";
+
+/** knowledge_golden_queries 행 중 평가가 읽는 필드. */
+export interface GoldenQuery {
+  id: string;
+  knowledge_type: string;
+  grade: string;
+  subject: string;
+  career: string | null;
+  selected_topic: string | null;
+  assessment_info: string | null;
+  expected_resource_ids: string[];
+}
+
+/** 질의 하나의 채점 결과. knowledge_eval_runs.per_query 의 항목이다. */
+export type PerQueryResult = QueryRanks & {
+  queryId: string;
+  /** 실행 시점의 질의 요약. 문제집이 나중에 바뀌어도 이력에서 알아볼 수 있게 남긴다. */
+  label: string;
+  expectedIds: string[];
+  ranks: (number | null)[];
+};
+
+export type ComboResult =
+  | {
+      status: "done";
+      params: EvalParams;
+      metrics: RunMetrics;
+      perQuery: PerQueryResult[];
+    }
+  | { status: "skipped"; params: EvalParams };
+
+/** 반환 id 목록을 돌려주는 검색 함수. 러너는 RPC 를, 테스트는 가짜를 넣는다. */
+export type EvalSearch = (
+  query: GoldenQuery,
+  embedding: number[],
+  mode: EvalMode,
+  params: EvalParams,
+) => Promise<string[]>;
+
 /** 기대 id 별 반환 목록 안의 순위(1부터). 반환 목록에 없으면 null 이다. */
 export function rankOf(
   expectedIds: readonly string[],
@@ -28,9 +89,6 @@ export function rankOf(
     return index === -1 ? null : index + 1;
   });
 }
-
-/** 질의 하나의 채점 결과. ranks 는 기대 자료 순서대로 rankOf 결과다. */
-export type QueryRanks = { ranks: readonly (number | null)[] };
 
 function average(values: number[]): number {
   return values.length
@@ -60,9 +118,6 @@ export function mrr(perQuery: readonly QueryRanks[]): number {
   );
 }
 
-/** 평가 실행 한 번의 지표. recall 의 키는 k 를 문자열로 쓴 값이다. */
-export type RunMetrics = { recall: Record<string, number>; mrr: number };
-
 export const DEFAULT_RECALL_KS = [1, 3, 5, 10] as const;
 
 export function summarizeRun(
@@ -83,15 +138,6 @@ export function summarizeRun(
 export const HYBRID_RRF_K = 60;
 export const HYBRID_FULL_TEXT_WEIGHT = 1;
 export const HYBRID_SEMANTIC_WEIGHT = 1;
-
-/** 평가 실행 한 번에 RPC 로 넘기는 검색 파라미터. knowledge_eval_runs.params 에 그대로 저장한다. */
-export type EvalParams = {
-  matchThreshold: number;
-  rrfK: number;
-  fullTextWeight: number;
-  semanticWeight: number;
-  matchCount: number;
-};
 
 /**
  * 지식 유형별 운영 검색값. match_count 는 학생 요청 경로(knowledgeRpcFilterArgs)의
@@ -163,21 +209,6 @@ export function expandSweepGrid(
   return combos;
 }
 
-/** 평가 검색 방식. hybrid 는 학생 요청 경로의 1차 경로이고 vector 는 폴백 경로다. */
-export type EvalMode = "vector" | "hybrid";
-
-/** knowledge_golden_queries 행 중 평가가 읽는 필드. */
-export type GoldenQuery = {
-  id: string;
-  knowledge_type: string;
-  grade: string;
-  subject: string;
-  career: string | null;
-  selected_topic: string | null;
-  assessment_info: string | null;
-  expected_resource_ids: string[];
-};
-
 function goldenSearchInput(query: GoldenQuery) {
   return {
     grade: query.grade,
@@ -231,32 +262,6 @@ export function buildEvalRpc(
     },
   };
 }
-
-/** 질의 하나의 채점 결과. knowledge_eval_runs.per_query 의 항목이다. */
-export type PerQueryResult = QueryRanks & {
-  queryId: string;
-  /** 실행 시점의 질의 요약. 문제집이 나중에 바뀌어도 이력에서 알아볼 수 있게 남긴다. */
-  label: string;
-  expectedIds: string[];
-  ranks: (number | null)[];
-};
-
-export type ComboResult =
-  | {
-      status: "done";
-      params: EvalParams;
-      metrics: RunMetrics;
-      perQuery: PerQueryResult[];
-    }
-  | { status: "skipped"; params: EvalParams };
-
-/** 반환 id 목록을 돌려주는 검색 함수. 러너는 RPC 를, 테스트는 가짜를 넣는다. */
-export type EvalSearch = (
-  query: GoldenQuery,
-  embedding: number[],
-  mode: EvalMode,
-  params: EvalParams,
-) => Promise<string[]>;
 
 function goldenLabel(query: GoldenQuery): string {
   return [query.grade, query.subject, query.selected_topic || query.career]

@@ -4,19 +4,22 @@
 import { z } from "zod";
 import { WEB_ANALYTICS_EVENTS } from "./events.js";
 
+export type WebAnalyticsErrorCode =
+  (typeof WEB_ANALYTICS_ERROR)[keyof typeof WEB_ANALYTICS_ERROR];
+
+export type WebAnalyticsQuery = z.input<typeof webAnalyticsQuery>;
+
+export type WebAnalyticsRange = z.output<typeof rangeSchema>;
+export type WebAnalyticsReport = z.output<typeof webAnalyticsReportSchema>;
+
 /** 방문 분석 라우트의 도메인 problem code. 공통 코드는 shared/http/codes.ts 다. */
 export const WEB_ANALYTICS_ERROR = {
   NOT_CONFIGURED: "NOT_CONFIGURED",
   UPSTREAM_ERROR: "UPSTREAM_ERROR",
 } as const;
 
-export type WebAnalyticsErrorCode =
-  (typeof WEB_ANALYTICS_ERROR)[keyof typeof WEB_ANALYTICS_ERROR];
-
 /** GET 쿼리. from, to 는 보는 사람 시간대의 YYYY-MM-DD 이고 형식과 순서는 서버가 읽어 400 으로 거른다(X-Time-Zone 헤더 필수). */
 export const webAnalyticsQuery = z.object({ from: z.string(), to: z.string() });
-
-export type WebAnalyticsQuery = z.input<typeof webAnalyticsQuery>;
 
 const eventNameSchema = z.union(
   WEB_ANALYTICS_EVENTS.map((event) => z.literal(event.name)),
@@ -54,6 +57,3 @@ export const webAnalyticsReportSchema = z.object({
     }),
   ),
 });
-
-export type WebAnalyticsRange = z.output<typeof rangeSchema>;
-export type WebAnalyticsReport = z.output<typeof webAnalyticsReportSchema>;

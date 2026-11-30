@@ -10,12 +10,6 @@ import {
 import { tenantSaveErrorMessage } from "@/pages/admin/tenants/saveError";
 import { movedStudentSchema } from "../../../../shared/tenants/students.js";
 
-// 스쿨멘토 본사의 학생 기관 이동(사 결정 r4 4번, 결정 102). 소속만이 아니라 학적(학년, 그룹, 반, 번호)도
-// 대상 기관에 만들어야 학생이 새 기관 콘솔에 보이므로 POST /api/admin/tenants/move-student 를 부른다.
-// 반은 비워도 된다. 비우면 학생이 마이페이지에서 반을 입력한다.
-
-const GRADES = ["중1", "중2", "중3", "고1", "고2", "고3"];
-
 export interface MoveTarget {
   id: string;
   name: string;
@@ -30,6 +24,12 @@ interface MoveStudentFormProps {
   onCancel: () => void;
   onDirtyChange?: (dirty: boolean) => void;
 }
+
+// 스쿨멘토 본사의 학생 기관 이동(사 결정 r4 4번, 결정 102). 소속만이 아니라 학적(학년, 그룹, 반, 번호)도
+// 대상 기관에 만들어야 학생이 새 기관 콘솔에 보이므로 POST /api/admin/tenants/move-student 를 부른다.
+// 반은 비워도 된다. 비우면 학생이 마이페이지에서 반을 입력한다.
+
+const GRADES = ["중1", "중2", "중3", "고1", "고2", "고3"];
 
 export default function MoveStudentForm({
   profileId,

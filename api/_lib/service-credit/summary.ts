@@ -7,13 +7,13 @@ import { SERVICE_CREDIT_PROGRAMS } from "./programs.js";
 
 export type { ServiceCreditRow };
 
-type SummaryRpcRow = {
+interface SummaryRpcRow {
   live_count: number;
   quota_total: number | null;
   quota_used: number;
   expires_at: string | null;
   unlimited_period: boolean;
-};
+}
 
 export async function readServiceCredit(
   db: SupabaseClient,

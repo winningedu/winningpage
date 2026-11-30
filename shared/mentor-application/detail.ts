@@ -6,6 +6,10 @@ import { z } from "zod";
 import { uuidId } from "../http/params.js";
 import { MENTOR_APPLICATION_STATUS_OPTIONS } from "./status.js";
 
+export type ApplicationStatusInput = z.input<typeof applicationStatusBody>;
+
+export type ProofUrl = z.output<typeof proofUrlSchema>;
+
 /** 이 경로들의 도메인 problem code. 공통 코드는 shared/http/codes.ts 다. */
 export const MENTOR_APPLICATION_ERROR = {
   /** 증빙 경로가 비었거나 스토리지에 객체가 없다. */
@@ -28,8 +32,6 @@ export const applicationStatusBody = z.strictObject({
   status: z.string().refine((value) => STATUSES.includes(value)),
 });
 
-export type ApplicationStatusInput = z.input<typeof applicationStatusBody>;
-
 // ---------------------------------------------------------------------------
 // 응답
 // ---------------------------------------------------------------------------
@@ -38,5 +40,3 @@ export type ApplicationStatusInput = z.input<typeof applicationStatusBody>;
 
 /** POST /:id/proof-url 200. 60초짜리 서명 URL. */
 export const proofUrlSchema = z.object({ url: z.string() });
-
-export type ProofUrl = z.output<typeof proofUrlSchema>;

@@ -1,32 +1,6 @@
 import { site } from "@/config/site";
 import type { FieldOption } from "@/pages/admin/shared/csvExport";
 
-// ---------------------------------------------------------------------------
-// 관리자 설정(adminMembers / adminRoles) — 기획 문서 「관리자 권한 체계 안내」.
-//
-// 둘 다 custom: true 다. 권한 화면은 "메뉴 × 접근 수준" 매트릭스라 columns/fields
-// 로 표현할 수 있는 모양이 아니고, 직원 화면은 admin_members·profiles·admin_roles
-// 를 함께 읽는 데다 초대(서버 라우트 호출)가 붙는다.
-//
-// 목록만 AdminTable 을 재사용하므로 columns 는 남긴다(members·mentorApplications 와
-// 같은 방식). table 은 제네릭 조회에 쓰이지 않는다 — custom 컴포넌트가 직접
-// 조회한다 — 지만, config 형태를 맞추기 위해 실제 소스와 같은 이름을 적어둔다.
-// ---------------------------------------------------------------------------
-
-export const ADMIN_MEMBER_STATUS_OPTIONS: FieldOption[] = [
-  { value: "invited", label: "초대됨" },
-  { value: "active", label: "활성" },
-  { value: "suspended", label: "정지" },
-];
-
-// 접근 수준 3종 — admin_role_permissions.level / admin_member_permissions.level
-// CHECK 값과 1:1 이다. 라벨은 기획 문서의 어휘를 그대로 쓴다.
-export const ADMIN_PERMISSION_LEVEL_OPTIONS: FieldOption[] = [
-  { value: "edit", label: "수정 가능" },
-  { value: "view", label: "읽기 전용" },
-  { value: "none", label: "접근 불가" },
-];
-
 interface AdminSettingsColumn {
   key: string;
   label: string;
@@ -66,6 +40,32 @@ interface AdminSettingsListConfig {
     readOnly: true;
   }[];
 }
+
+// ---------------------------------------------------------------------------
+// 관리자 설정(adminMembers / adminRoles) — 기획 문서 「관리자 권한 체계 안내」.
+//
+// 둘 다 custom: true 다. 권한 화면은 "메뉴 × 접근 수준" 매트릭스라 columns/fields
+// 로 표현할 수 있는 모양이 아니고, 직원 화면은 admin_members·profiles·admin_roles
+// 를 함께 읽는 데다 초대(서버 라우트 호출)가 붙는다.
+//
+// 목록만 AdminTable 을 재사용하므로 columns 는 남긴다(members·mentorApplications 와
+// 같은 방식). table 은 제네릭 조회에 쓰이지 않는다 — custom 컴포넌트가 직접
+// 조회한다 — 지만, config 형태를 맞추기 위해 실제 소스와 같은 이름을 적어둔다.
+// ---------------------------------------------------------------------------
+
+export const ADMIN_MEMBER_STATUS_OPTIONS: FieldOption[] = [
+  { value: "invited", label: "초대됨" },
+  { value: "active", label: "활성" },
+  { value: "suspended", label: "정지" },
+];
+
+// 접근 수준 3종 — admin_role_permissions.level / admin_member_permissions.level
+// CHECK 값과 1:1 이다. 라벨은 기획 문서의 어휘를 그대로 쓴다.
+export const ADMIN_PERMISSION_LEVEL_OPTIONS: FieldOption[] = [
+  { value: "edit", label: "수정 가능" },
+  { value: "view", label: "읽기 전용" },
+  { value: "none", label: "접근 불가" },
+];
 
 // 로그의 action 값 2종 — admin_access_logs_action_check 와 1:1.
 const ADMIN_ACCESS_ACTION_OPTIONS: FieldOption[] = [

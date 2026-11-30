@@ -6,6 +6,20 @@ import { z } from "zod";
 import { guidelineRowSchema } from "./guidelineRow.js";
 import { resultRowSchema } from "./resultRow.js";
 
+/** 일괄 반영 한 행. 칸 규칙은 서버 응답과 같은 shared/admission/*Row.ts 가 보고 통과한 입력이 그대로 온다. */
+type BulkRow = Record<string, unknown>;
+
+export type ActiveYearInput = z.input<typeof activeYearBody>;
+export type ResultsRowsQueryInput = z.input<typeof resultsRowsQuery>;
+export type ResultsBulkInput = z.input<typeof resultsBulkBody>;
+export type GuidelinesBulkInput = z.input<typeof guidelinesBulkBody>;
+
+export type ActiveYear = z.output<typeof activeYearSchema>;
+export type ResultsCount = z.output<typeof resultsCountSchema>;
+export type ResultsRows = z.output<typeof resultsRowsSchema>;
+export type ResultsBulk = z.output<typeof resultsBulkSchema>;
+export type GuidelinesBulk = z.output<typeof guidelinesBulkSchema>;
+
 /** 공개 연도 범위. */
 export const ADMISSION_YEAR_MIN = 2000;
 export const ADMISSION_YEAR_MAX = 2100;
@@ -48,9 +62,6 @@ function firstBadRow(rowSchema: z.ZodType) {
   };
 }
 
-/** 일괄 반영 한 행. 칸 규칙은 서버 응답과 같은 shared/admission/*Row.ts 가 보고 통과한 입력이 그대로 온다. */
-type BulkRow = Record<string, unknown>;
-
 const resultsItemsMessage = {
   error: `items 는 ${RESULTS_BULK_MAX_ITEMS}행 이하 배열이어야 합니다.`,
 };
@@ -78,11 +89,6 @@ export const guidelinesBulkBody = z.object(
   guidelinesItemsMessage,
 );
 
-export type ActiveYearInput = z.input<typeof activeYearBody>;
-export type ResultsRowsQueryInput = z.input<typeof resultsRowsQuery>;
-export type ResultsBulkInput = z.input<typeof resultsBulkBody>;
-export type GuidelinesBulkInput = z.input<typeof guidelinesBulkBody>;
-
 // ---------------------------------------------------------------------------
 // 응답
 // ---------------------------------------------------------------------------
@@ -98,9 +104,3 @@ export const resultsBulkSchema = z.object({
   updated: z.number(),
 });
 export const guidelinesBulkSchema = z.object({ upserted: z.number() });
-
-export type ActiveYear = z.output<typeof activeYearSchema>;
-export type ResultsCount = z.output<typeof resultsCountSchema>;
-export type ResultsRows = z.output<typeof resultsRowsSchema>;
-export type ResultsBulk = z.output<typeof resultsBulkSchema>;
-export type GuidelinesBulk = z.output<typeof guidelinesBulkSchema>;

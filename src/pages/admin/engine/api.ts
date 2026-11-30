@@ -17,7 +17,10 @@ import {
   type UploadPreviewBody,
   uploadPreviewSchema,
 } from "../../../../shared/uploads/preview.js";
-export type SectionPageParams = { page: number; q: string };
+export interface SectionPageParams {
+  page: number;
+  q: string;
+}
 
 export const sectionKeys = {
   // 섹션 하나의 목록 쿼리 전부(페이지, 검색어 변형 포함)를 무효화할 때 쓴다.

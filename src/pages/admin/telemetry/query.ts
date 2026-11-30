@@ -2,6 +2,25 @@
 import { addDaysYmd, ymdIn } from "@/lib/time/day";
 import { browserTimeZone } from "@/lib/time/zone";
 
+export type AiTelemetryTab = "summary" | "calls" | "citations" | "pricing";
+
+export interface AiTelemetryFilters {
+  from: string;
+  to: string;
+  service: string;
+  feature: string;
+  status: string;
+  retriedOnly: boolean;
+  kind: string;
+}
+
+export interface AiTelemetryQuery {
+  tab: AiTelemetryTab;
+  applied: AiTelemetryFilters;
+  page: number;
+  pageSize: number;
+}
+
 const AI_TELEMETRY_PAGE_SIZE = 20;
 const DEFAULT_SPAN_DAYS = 29;
 
@@ -10,25 +29,6 @@ export function defaultRange(now: Date): { from: string; to: string } {
   const to = ymdIn(now, browserTimeZone());
   return { from: addDaysYmd(to, -DEFAULT_SPAN_DAYS), to };
 }
-
-export type AiTelemetryTab = "summary" | "calls" | "citations" | "pricing";
-
-export type AiTelemetryFilters = {
-  from: string;
-  to: string;
-  service: string;
-  feature: string;
-  status: string;
-  retriedOnly: boolean;
-  kind: string;
-};
-
-export type AiTelemetryQuery = {
-  tab: AiTelemetryTab;
-  applied: AiTelemetryFilters;
-  page: number;
-  pageSize: number;
-};
 
 const TABS: readonly AiTelemetryTab[] = [
   "summary",

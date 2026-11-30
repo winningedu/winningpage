@@ -18,13 +18,16 @@ export interface FakeObject {
   body?: string;
 }
 
+interface Failure {
+  bucket?: string;
+  op: string;
+}
+
 const MIME_BY_EXT: Record<string, string> = {
   png: "image/png",
   jpg: "image/jpeg",
   pdf: "application/pdf",
 };
-
-type Failure = { bucket?: string; op: string };
 
 export function createFakeStorage(
   initial: Record<string, (string | FakeObject)[]> = {},

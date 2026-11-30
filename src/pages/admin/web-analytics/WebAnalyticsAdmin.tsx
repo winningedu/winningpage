@@ -27,6 +27,8 @@ import {
   webAnalyticsQueryOptions,
 } from "./api";
 
+type Breakdown = WebAnalyticsReport["events"][number]["breakdowns"][number];
+
 // ---------------------------------------------------------------------------
 // 본사 방문 분석(계획 10번, 분석 grill Q11, Q12). Vercel Web Analytics 를 서버 라우트로 읽어
 // 방문 합계, 많이 본 페이지, 이벤트 10개 횟수와 속성별 나눔을 보여 준다. 기간은 URL 검색 파라미터
@@ -127,8 +129,6 @@ const VALUE_LABELS: {
   },
   step: { topics: "주제", result: "결과" },
 };
-
-type Breakdown = WebAnalyticsReport["events"][number]["breakdowns"][number];
 
 // 예: "방식: pdf 6, copy 3"
 function breakdownText(breakdown: Breakdown): string {

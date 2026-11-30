@@ -54,6 +54,47 @@ import {
   renderDocToHtml,
 } from "./admissionParsing.js";
 
+// parseMiniHtml이 만드는 경량 DOM 노드 타입(실제 DOM Node를 흉내낸
+// 순수 객체 — React/DOM 의존 없음, 파일 머리말 참고).
+interface MiniAttr {
+  name: string;
+  value: string;
+}
+
+interface MiniElementNode {
+  nodeType: 1;
+  tagName: string;
+  attributes: MiniAttr[];
+  childNodes: MiniNode[];
+  readonly textContent: string;
+}
+interface MiniTextNode {
+  nodeType: 3;
+  textContent: string;
+}
+interface MiniCommentNode {
+  nodeType: 8;
+  textContent: string;
+}
+type MiniNode = MiniElementNode | MiniTextNode | MiniCommentNode;
+
+type SignificantChild =
+  | { kind: "text"; text: string }
+  | { kind: "element"; node: MiniElementNode };
+
+// -----------------------------------------------------------------------
+// 후보 doc 하나(임포터 또는 생성기 결과)를 검증한다: 멱등 assert →
+// renderDocToHtml 재렌더 → DOM 동형 비교. 성공해야만 'imported'.
+// -----------------------------------------------------------------------
+type ImportCandidateResult =
+  | { classification: "imported"; doc: AdmissionDoc; candidateName: string }
+  | {
+      classification: "needsReview";
+      reason: string;
+      kind: "exception" | "parse-failure" | "render-exception" | "dom-mismatch";
+      doc?: AdmissionDoc;
+    };
+
 // 카테고리별 시도 순서(표 → emptyBox → plainList). 앞선 임포터가 null을
 // 반환하거나 DOM 동형 검증에 실패하면 다음으로 넘어간다 — 전부 실패하면
 // needsReview(강행 금지).
@@ -144,31 +185,6 @@ const VOID_ELEMENTS = new Set([
   "track",
   "wbr",
 ]);
-
-// parseMiniHtml이 만드는 경량 DOM 노드 타입(실제 DOM Node를 흉내낸
-// 순수 객체 — React/DOM 의존 없음, 파일 머리말 참고).
-type MiniAttr = { name: string; value: string };
-
-interface MiniElementNode {
-  nodeType: 1;
-  tagName: string;
-  attributes: MiniAttr[];
-  childNodes: MiniNode[];
-  readonly textContent: string;
-}
-interface MiniTextNode {
-  nodeType: 3;
-  textContent: string;
-}
-interface MiniCommentNode {
-  nodeType: 8;
-  textContent: string;
-}
-type MiniNode = MiniElementNode | MiniTextNode | MiniCommentNode;
-
-type SignificantChild =
-  | { kind: "text"; text: string }
-  | { kind: "element"; node: MiniElementNode };
 
 function decodeEntities(str) {
   return String(str)
@@ -547,19 +563,6 @@ export function compareStoredHtmlEquivalence(rendered, stored) {
 
   return compareDomEquivalence(normalizedRendered, normalizedStored);
 }
-
-// -----------------------------------------------------------------------
-// 후보 doc 하나(임포터 또는 생성기 결과)를 검증한다: 멱등 assert →
-// renderDocToHtml 재렌더 → DOM 동형 비교. 성공해야만 'imported'.
-// -----------------------------------------------------------------------
-type ImportCandidateResult =
-  | { classification: "imported"; doc: AdmissionDoc; candidateName: string }
-  | {
-      classification: "needsReview";
-      reason: string;
-      kind: "exception" | "parse-failure" | "render-exception" | "dom-mismatch";
-      doc?: AdmissionDoc;
-    };
 
 function tryCandidate(
   buildDoc: () => AdmissionDoc | null,

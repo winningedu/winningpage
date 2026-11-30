@@ -70,13 +70,13 @@ export type AdminRow = Record<string, any>;
 // 별도 타입을 만들지 않고 재사용한다.
 type AdminOption = FieldOption;
 
-type AdminImageSpec = {
+interface AdminImageSpec {
   width?: number;
   height?: number;
   tolerance?: number;
   maxMB?: number;
   aspectOnly?: boolean;
-};
+}
 
 // AdminForm의 config.fields 항목과 AdminTable의 config.columns 항목이 공유하는
 // 서술자 셰이프. buildFieldRenderItems가 `config.fields || config.columns`로
@@ -110,7 +110,7 @@ type AdminFieldType =
   | "universityNameMeta"
   | "admissionSection";
 
-export type AdminField<T extends AdminRow = AdminRow> = {
+export interface AdminField<T extends AdminRow = AdminRow> {
   key: string;
   label?: string;
   type?: AdminFieldType;
@@ -146,17 +146,17 @@ export type AdminField<T extends AdminRow = AdminRow> = {
   // AdminTable 셀 전용 훅. formatValue(value,type,options) 시그니처가 값
   // 하나만 받아 이웃 컬럼을 못 보는 한계를 우회한다(:1210 부근 계약).
   render?: (row: T) => ReactNode;
-};
+}
 
 // fields/columns가 같은 서술자 셰이프를 공유하는 런타임 계약을 그대로 타입에 옮긴다(위 AdminField 주석).
 export type AdminColumn<T extends AdminRow = AdminRow> = AdminField<T>;
 
-export type AdminUploadedFile = {
+export interface AdminUploadedFile {
   name: string;
   url: string;
   size: number;
   type: string;
-};
+}
 
 export type AdminUploadHandler<T extends AdminRow = AdminRow> = (
   files: File | (File | null | undefined)[] | FileList | null | undefined,
@@ -171,7 +171,7 @@ type AdminFileListItem =
   | string
   | { name?: string; url?: string; size?: number; type?: string };
 
-export type AdminConfig<T extends AdminRow = AdminRow> = {
+export interface AdminConfig<T extends AdminRow = AdminRow> {
   title: string;
   table?: string;
   // 목록 조회만 다른 소스(조인 뷰)에서 읽어야 할 때 지정한다. 등록·수정·삭제는
@@ -230,7 +230,7 @@ export type AdminConfig<T extends AdminRow = AdminRow> = {
     onPatch: (patch: Partial<T>) => void;
     locked: boolean;
   }) => ReactNode;
-};
+}
 
 // PremiumBookAdmin.tsx 같은 개별 페이지 wrapper는 config를 "자신이 읽는
 // 필드만" 좁혀 인덱스 시그니처(unknown)로 나머지를 열어둔다(그 파일 자체
@@ -242,6 +242,31 @@ export type AdminConfig<T extends AdminRow = AdminRow> = {
 export type AdminConfigInput<T extends AdminRow = AdminRow> =
   | AdminConfig<T>
   | ({ title: string } & Record<string, unknown>);
+
+// fields를 순서 그대로 훑으며 field.group이 있는 항목은 그룹당 헤더 1개로
+// 묶는다. group이 없는 필드는 항상 그대로 통과.
+//
+// 2026-08-07: 카테고리 필드를 폼 안에서 인라인으로 펼치지 않는다. 펼침 대상이
+// 아코디언에서 편집 다이얼로그로 바뀌었기 때문이다(사용자 지시 "서비스 모달
+// 구조를 그대로"). 위 주석의 원래 목적 — 접힌 카테고리의 서브트리를 아예
+// 만들지 않아 폼 높이 9,873px / input 502개를 3,744px / 14개로 줄인 것 — 은
+// 그대로 유지된다: 카테고리 필드는 이제 폼이 아니라 모달이 마운트하고,
+// 모달은 한 번에 최대 1개만 열린다(modalSection이 단일 값).
+type FieldRenderItem =
+  | { type: "field"; field: AdminField }
+  | {
+      type: "header";
+      groupKey: SectionKey;
+      label: string;
+      summary: string;
+    };
+
+type UploadInput =
+  | File
+  | (File | null | undefined)[]
+  | FileList
+  | null
+  | undefined;
 
 export const PAGE_SIZE = 10;
 
@@ -544,24 +569,6 @@ function summarizeHwpSection(sectionKey: SectionKey, form: AdminRow) {
   if (otherCount > 0) parts.push(`블록 ${otherCount}개`);
   return parts.join(" · ") || `블록 ${blocks.length}개`;
 }
-
-// fields를 순서 그대로 훑으며 field.group이 있는 항목은 그룹당 헤더 1개로
-// 묶는다. group이 없는 필드는 항상 그대로 통과.
-//
-// 2026-08-07: 카테고리 필드를 폼 안에서 인라인으로 펼치지 않는다. 펼침 대상이
-// 아코디언에서 편집 다이얼로그로 바뀌었기 때문이다(사용자 지시 "서비스 모달
-// 구조를 그대로"). 위 주석의 원래 목적 — 접힌 카테고리의 서브트리를 아예
-// 만들지 않아 폼 높이 9,873px / input 502개를 3,744px / 14개로 줄인 것 — 은
-// 그대로 유지된다: 카테고리 필드는 이제 폼이 아니라 모달이 마운트하고,
-// 모달은 한 번에 최대 1개만 열린다(modalSection이 단일 값).
-type FieldRenderItem =
-  | { type: "field"; field: AdminField }
-  | {
-      type: "header";
-      groupKey: SectionKey;
-      label: string;
-      summary: string;
-    };
 
 function buildFieldRenderItems(
   fields: AdminField[],
@@ -2259,13 +2266,6 @@ async function maybeCompressImage(file: File, field: Partial<AdminField> = {}) {
     bitmap.close?.();
   }
 }
-
-type UploadInput =
-  | File
-  | (File | null | undefined)[]
-  | FileList
-  | null
-  | undefined;
 
 function toFileList(files: UploadInput): File[] {
   // 배열이면 그대로(원본 그대로 — Boolean 필터를 태우지 않는다), 아니면

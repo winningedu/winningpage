@@ -12,6 +12,9 @@ import {
 
 export type PremiumBookPageRow = PremiumBookPage;
 
+/** 서버가 받는 두 컬럼. 이미지는 임시 읽기 URL 이어도 되고 서버가 저장 때 공개 URL 로 바꾼다. */
+export type PagePayload = PageInput;
+
 export const premiumBookKeys = {
   all: ["admin", "premium-book"] as const,
   list: () => [...premiumBookKeys.all, "list"] as const,
@@ -19,9 +22,6 @@ export const premiumBookKeys = {
 };
 
 const PAGES = "admin/premium-book/pages";
-
-/** 서버가 받는 두 컬럼. 이미지는 임시 읽기 URL 이어도 되고 서버가 저장 때 공개 URL 로 바꾼다. */
-export type PagePayload = PageInput;
 
 export function usePageList() {
   return useQuery({

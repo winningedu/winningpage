@@ -2,6 +2,14 @@
 
 import type { ZodType } from "zod";
 
+type Method = "GET" | "PUT";
+interface RequestOptions {
+  searchParams?: string | Record<string, string>;
+  json?: unknown;
+  signal?: AbortSignal;
+}
+type Handler = (options: RequestOptions) => unknown;
+
 export class FakeApiError extends Error {
   readonly status: number | null;
   readonly code: string;
@@ -20,14 +28,6 @@ export class FakeApiError extends Error {
     if (errors) this.problem = { errors };
   }
 }
-
-type Method = "GET" | "PUT";
-interface RequestOptions {
-  searchParams?: string | Record<string, string>;
-  json?: unknown;
-  signal?: AbortSignal;
-}
-type Handler = (options: RequestOptions) => unknown;
 
 export const calls: {
   method: Method;

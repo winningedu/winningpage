@@ -2,6 +2,12 @@
 
 import { z } from "zod";
 
+export type MentorApplication = z.output<typeof mentorApplicationSchema>;
+
+export type MentorApplicationList = z.output<
+  typeof mentorApplicationListSchema
+>;
+
 // 쓰는 컬럼만 명시하고 나머지는 통과시킨다.
 export const mentorApplicationSchema = z.looseObject({
   id: z.string(),
@@ -12,13 +18,7 @@ export const mentorApplicationSchema = z.looseObject({
   updated_at: z.string().nullish(),
 });
 
-export type MentorApplication = z.output<typeof mentorApplicationSchema>;
-
 /** GET /api/admin/mentor-applications 응답. 최신순. */
 export const mentorApplicationListSchema = z.object({
   items: z.array(mentorApplicationSchema),
 });
-
-export type MentorApplicationList = z.output<
-  typeof mentorApplicationListSchema
->;

@@ -3,6 +3,8 @@
 
 import { z } from "zod";
 import { uuidId } from "../http/params.js";
+export type GrowthReport = z.output<typeof growthReport>;
+export type GrowthReportsPage = z.output<typeof growthReportsPage>;
 
 /** 목록 쿼리 값의 규칙(허용 상태, 페이지 범위)과 한국어 사유를 서버 parseListQuery 가 맡을 때 쓰는 코드. */
 export const GROWTH_REPORT_ERROR = { INVALID_QUERY: "INVALID_QUERY" } as const;
@@ -46,7 +48,6 @@ export const growthReport = z.object({
     }),
   ),
 });
-export type GrowthReport = z.output<typeof growthReport>;
 
 export const growthReportsPage = z.object({
   items: z.array(growthReport),
@@ -54,4 +55,3 @@ export const growthReportsPage = z.object({
   page: z.number(),
   pageSize: z.number(),
 });
-export type GrowthReportsPage = z.output<typeof growthReportsPage>;

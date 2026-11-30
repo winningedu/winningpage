@@ -16,6 +16,20 @@ import {
 } from "./serviceSettings";
 import { tenantKeys } from "./tenantQueries";
 
+interface ServiceSettingsPanelProps {
+  tenantId: string;
+  /** 저장된 기관 학기 길이. 학기 한도 기본값을 고르는 데 쓴다. */
+  termMonths: number | null;
+  isCatchAll: boolean;
+}
+
+interface ServiceSettingsFormProps {
+  tenantId: string;
+  termMonths: number | null;
+  settings: SettingRow[];
+  defaults: UsageDefaults;
+}
+
 // ---------------------------------------------------------------------------
 // 기관 서비스 설정 탭(사 #160, #164, #166, 결정 r5, r6, 98.1, 102.10, 102.16).
 // 조회와 저장은 서버 경로(admin/tenants/service-settings)로 한다. 변경자는 서버가 세션에서 채운다.
@@ -26,13 +40,6 @@ const TARGET_NOTICE =
   "목표관리는 이용 횟수를 세지 않아요. 한도를 넣어도 지금은 막히지 않아요.";
 const TERM_MONTHS_NOTICE = "학기 길이를 먼저 정해 주세요";
 const SAVE_ERROR = "저장하지 못했어요. 기관 수정 권한을 확인해 주세요.";
-
-interface ServiceSettingsPanelProps {
-  tenantId: string;
-  /** 저장된 기관 학기 길이. 학기 한도 기본값을 고르는 데 쓴다. */
-  termMonths: number | null;
-  isCatchAll: boolean;
-}
 
 // 서비스 설정 행 수(학습진단, 목표관리, 성장설계, 수행평가, 심화탐구, 자기평가). 스켈레톤 행 수가 된다.
 const SERVICE_COUNT = 6;
@@ -83,13 +90,6 @@ export default function ServiceSettingsPanel({
       defaults={query.data.defaults}
     />
   );
-}
-
-interface ServiceSettingsFormProps {
-  tenantId: string;
-  termMonths: number | null;
-  settings: SettingRow[];
-  defaults: UsageDefaults;
 }
 
 function ServiceSettingsForm({

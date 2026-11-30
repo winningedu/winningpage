@@ -2,14 +2,21 @@
 
 import { z } from "zod";
 
+export type InviteMemberErrorCode =
+  (typeof INVITE_MEMBER_ERROR)[keyof typeof INVITE_MEMBER_ERROR];
+
+/** 브라우저가 보내는 모양. */
+export type InviteInput = z.input<typeof inviteBody>;
+
+export type InviteResult = z.output<typeof inviteResultSchema>;
+
+export type NeedsConfirmExtra = z.output<typeof needsConfirmExtraSchema>;
+
 /** 초대 라우트의 도메인 problem code. 공통 코드는 shared/http/codes.ts 다. */
 export const INVITE_MEMBER_ERROR = {
   ALREADY_ACTIVE_ADMIN: "ALREADY_ACTIVE_ADMIN",
   NEEDS_CONFIRM: "NEEDS_CONFIRM",
 } as const;
-
-export type InviteMemberErrorCode =
-  (typeof INVITE_MEMBER_ERROR)[keyof typeof INVITE_MEMBER_ERROR];
 
 export const INVITE_EMAIL_MESSAGE = "이메일을 확인해 주세요.";
 // ⚠️ 이름은 필수다. 초대로 만든 계정은 profiles.name 이 비는데, 그러면
@@ -45,9 +52,6 @@ export const inviteBody = z.strictObject({
   confirmExisting: z.boolean().optional(),
 });
 
-/** 브라우저가 보내는 모양. */
-export type InviteInput = z.input<typeof inviteBody>;
-
 /**
  * 200 응답. emailed 가 true 면 신규 계정을 만들고 초대 메일을 보냈고,
  * false 면 이미 있는 계정을 관리자로 올렸다(메일은 가지 않아 호출부가 직접 알리도록 안내한다).
@@ -58,12 +62,8 @@ export const inviteResultSchema = z.object({
   emailed: z.boolean(),
 });
 
-export type InviteResult = z.output<typeof inviteResultSchema>;
-
 /** 409 NEEDS_CONFIRM problem 이 detail 곁에 싣는 확장 멤버. */
 export const needsConfirmExtraSchema = z.object({
   existingMemberType: z.string(),
   existingName: z.string().nullable(),
 });
-
-export type NeedsConfirmExtra = z.output<typeof needsConfirmExtraSchema>;

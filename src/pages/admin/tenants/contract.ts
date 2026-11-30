@@ -1,5 +1,13 @@
 import { ymdIn } from "@/lib/time/day";
 
+interface DdayInput {
+  contractEnd: string | null;
+  graceEnds: string | null;
+  /** app_settings.contract_grace_days. 유예 종료일이 비었을 때만 쓴다. */
+  defaultGraceDays: number | null;
+  today: string;
+}
+
 // 기관 목록의 계약 표시(결정 102.1, 102.13). 삭제 가능일은 유예 종료 다음 날이다(fn_anonymize_expired_b2b_members 와 같은 규칙).
 
 const MOU_LABELS: Record<string, string> = {
@@ -25,14 +33,6 @@ function addDays(ymd: string, days: number): string {
 /** 기관 시간대(tenants.time_zone)의 오늘 날짜(YYYY-MM-DD). */
 export function tenantToday(tenantTz: string, now: Date = new Date()): string {
   return ymdIn(now, tenantTz);
-}
-
-interface DdayInput {
-  contractEnd: string | null;
-  graceEnds: string | null;
-  /** app_settings.contract_grace_days. 유예 종료일이 비었을 때만 쓴다. */
-  defaultGraceDays: number | null;
-  today: string;
 }
 
 /** 목록의 삭제 D-day 문구. 계약 종료일이 없으면 null. */

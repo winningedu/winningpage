@@ -40,32 +40,6 @@ import { type AdminEnv, adminFactory } from "./factory.js";
 import { ProblemError, qaBlocked } from "./problem.js";
 import { nodeHeaders, rawPath } from "./request.js";
 
-/** 응답이 정해진 뒤 감사 행을 예약한다(성공, 실패 모두). HEAD 는 감사 대상이 아니다. 적재 실패는 응답에 닿지 않는다. */
-const adminAudit = adminFactory.createMiddleware(async (c, next) => {
-  await next();
-  const audit = c.get("audit");
-  if (!audit || !isAuditableMethod(c.req.method)) return;
-  scheduleAdminAudit(() => c.get("supabaseAdmin"), {
-    req: {
-      method: c.req.method,
-      url: rawPath(c),
-      headers: nodeHeaders(c),
-      query: audit.params,
-    },
-    statusCode: c.res.status,
-    actor: audit.actor,
-    requestedKey: audit.requestedKey,
-    ...(audit.action ? { action: audit.action } : {}),
-  });
-});
-
-/** 관리자 영역 앱. 도메인 하위 앱을 .route() 로 붙인다(api/_routes/admin/app.ts). */
-export const createAdminApp = () => adminFactory.createApp().use(adminAudit);
-
-/** 관리자 본인 토큰으로 만든 클라이언트. auth.uid() 로 is_admin() 을 확인하는 rpc 와 RLS 로 범위가 정해지는 읽기에 쓴다(service_role 은 uid 가 null). */
-export const userClient = (c: Context) =>
-  createSupabaseUserClient(getBearerToken({ headers: nodeHeaders(c) }));
-
 export interface RouteOptions {
   /** 미처리 예외(500) 응답 문구. 라우트마다 다르다. */
   unhandledMessage: string;
@@ -93,6 +67,37 @@ export interface AdminRouteOptions extends RouteOptions {
   audit?: false | { action: AdminAuditAction };
 }
 
+/** 인증 미들웨어가 거는 것. "menu" 는 메뉴 권한 판정까지, "none" 은 관리자 판정만 한다. */
+export type RouteAuth =
+  | { auth: "admin"; permission: "menu" | "none" }
+  | { auth: "user" };
+
+/** 응답이 정해진 뒤 감사 행을 예약한다(성공, 실패 모두). HEAD 는 감사 대상이 아니다. 적재 실패는 응답에 닿지 않는다. */
+const adminAudit = adminFactory.createMiddleware(async (c, next) => {
+  await next();
+  const audit = c.get("audit");
+  if (!audit || !isAuditableMethod(c.req.method)) return;
+  scheduleAdminAudit(() => c.get("supabaseAdmin"), {
+    req: {
+      method: c.req.method,
+      url: rawPath(c),
+      headers: nodeHeaders(c),
+      query: audit.params,
+    },
+    statusCode: c.res.status,
+    actor: audit.actor,
+    requestedKey: audit.requestedKey,
+    ...(audit.action ? { action: audit.action } : {}),
+  });
+});
+
+/** 관리자 영역 앱. 도메인 하위 앱을 .route() 로 붙인다(api/_routes/admin/app.ts). */
+export const createAdminApp = () => adminFactory.createApp().use(adminAudit);
+
+/** 관리자 본인 토큰으로 만든 클라이언트. auth.uid() 로 is_admin() 을 확인하는 rpc 와 RLS 로 범위가 정해지는 읽기에 쓴다(service_role 은 uid 가 null). */
+export const userClient = (c: Context) =>
+  createSupabaseUserClient(getBearerToken({ headers: nodeHeaders(c) }));
+
 // 관리자 응답은 개인정보가 섞여 캐시하지 않는다(owner 결정 2026-11-26). headers 옵션이 같은 이름을 주면 그 값을 쓴다.
 const ADMIN_DEFAULT_HEADERS = { "Cache-Control": "no-store" };
 
@@ -108,11 +113,6 @@ function prepare(
   const timeZone = readTimeZone({ headers: nodeHeaders(c) });
   if (timeZone) c.set("timeZone", timeZone);
 }
-
-/** 인증 미들웨어가 거는 것. "menu" 는 메뉴 권한 판정까지, "none" 은 관리자 판정만 한다. */
-export type RouteAuth =
-  | { auth: "admin"; permission: "menu" | "none" }
-  | { auth: "user" };
 
 // 라우트 표 가드(api/_routes/app.test.ts)가 메서드 라우트의 첫 미들웨어가 인증인지, 관리자 경로면 메뉴 권한을 거는지 본다.
 const authMiddlewares = new WeakMap<MiddlewareHandler, RouteAuth>();

@@ -3,18 +3,28 @@
 
 import { z } from "zod";
 
+export type Level = z.output<typeof levelSchema>;
+
+export type StaffStatus = z.output<typeof staffStatusSchema>;
+
+export type DirectoryRow = z.output<typeof directoryRowSchema>;
+
+export type RoleOption = z.output<typeof roleOptionSchema>;
+
+export type Resource = z.output<typeof resourceSchema>;
+
+export type PermissionItem = z.output<typeof permissionItemSchema>;
+
+export type StaffList = z.output<typeof staffListSchema>;
+
 const text = z.string().nullish();
 
 export const levelSchema = z.enum(["edit", "view", "none"]);
-
-export type Level = z.output<typeof levelSchema>;
 
 /** admin_members.status 의 CHECK 값. 목록 뷰(admin_member_directory)가 그대로 싣는다. */
 export const STAFF_STATUSES = ["invited", "active", "suspended"] as const;
 
 export const staffStatusSchema = z.enum(STAFF_STATUSES);
-
-export type StaffStatus = z.output<typeof staffStatusSchema>;
 
 export const directoryRowSchema = z.looseObject({
   profile_id: z.string(),
@@ -31,15 +41,11 @@ export const directoryRowSchema = z.looseObject({
   joined_at: text,
 });
 
-export type DirectoryRow = z.output<typeof directoryRowSchema>;
-
 export const roleOptionSchema = z.object({
   id: z.string(),
   name: z.string(),
   is_super: z.boolean(),
 });
-
-export type RoleOption = z.output<typeof roleOptionSchema>;
 
 /** 관리자 메뉴 한 줄(admin_resources). */
 export const resourceSchema = z.object({
@@ -49,15 +55,11 @@ export const resourceSchema = z.object({
   sort_order: z.number().optional(),
 });
 
-export type Resource = z.output<typeof resourceSchema>;
-
 /** 권한 항목 한 줄. 메뉴 키와 단계. */
 export const permissionItemSchema = z.object({
   resourceKey: z.string(),
   level: levelSchema,
 });
-
-export type PermissionItem = z.output<typeof permissionItemSchema>;
 
 /** GET /api/admin/staff 응답. 목록, 권한 묶음 선택지, 메뉴 목록. */
 export const staffListSchema = z.object({
@@ -65,5 +67,3 @@ export const staffListSchema = z.object({
   roles: z.array(roleOptionSchema),
   resources: z.array(resourceSchema),
 });
-
-export type StaffList = z.output<typeof staffListSchema>;

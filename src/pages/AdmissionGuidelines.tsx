@@ -42,6 +42,34 @@ import { getAdmissionActiveYear } from "@/lib/admissionSettings";
 import { withDedupedKeys } from "@/lib/reactKeys";
 import { supabase } from "@/lib/supabase";
 
+interface AdmissionVisualAuditIssue {
+  university: string;
+  section: string;
+  severity: "error" | "warn";
+  message: string;
+}
+
+// 모달 on-demand fetch 결과(resolveInfoContent 반환) — mode/doc/html/text/isHtml
+// 4형태를 그대로 옮긴 것.
+interface ResolvedInfoContent {
+  mode: "doc" | "html" | "text";
+  doc: unknown;
+  html: string;
+  text: string;
+  isHtml: boolean;
+}
+
+// 모달에 실제로 표시 중인 셀 1개. section/row는 admission_university_resources
+// 관련 코드 전반이 그렇듯 무타입 dot-access 객체다(위 universities/resourceRows와 동일 사유).
+type SelectedInfo = Partial<ResolvedInfoContent> & {
+  universityName: string;
+  title: string;
+  cacheKey: string;
+  section: Record<string, unknown>;
+  row: Record<string, unknown>;
+  status: "ready" | "loading" | "error";
+};
+
 const REGION_ORDER = [
   "강원",
   "경기",
@@ -653,13 +681,6 @@ function addGlobalSectionQa(add, row, section, _rawText, html) {
   });
 }
 
-type AdmissionVisualAuditIssue = {
-  university: string;
-  section: string;
-  severity: "error" | "warn";
-  message: string;
-};
-
 function buildAdmissionVisualAudit(rows) {
   const issues: AdmissionVisualAuditIssue[] = [];
   const add = (
@@ -1114,27 +1135,6 @@ function AdmissionQaPanel({ rows }) {
     </section>
   );
 }
-
-// 모달 on-demand fetch 결과(resolveInfoContent 반환) — mode/doc/html/text/isHtml
-// 4형태를 그대로 옮긴 것.
-type ResolvedInfoContent = {
-  mode: "doc" | "html" | "text";
-  doc: unknown;
-  html: string;
-  text: string;
-  isHtml: boolean;
-};
-
-// 모달에 실제로 표시 중인 셀 1개. section/row는 admission_university_resources
-// 관련 코드 전반이 그렇듯 무타입 dot-access 객체다(위 universities/resourceRows와 동일 사유).
-type SelectedInfo = Partial<ResolvedInfoContent> & {
-  universityName: string;
-  title: string;
-  cacheKey: string;
-  section: Record<string, unknown>;
-  row: Record<string, unknown>;
-  status: "ready" | "loading" | "error";
-};
 
 export default function AdmissionGuidelines() {
   const mapRef = useRef<HTMLDivElement>(null);

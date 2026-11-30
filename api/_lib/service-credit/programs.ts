@@ -4,6 +4,12 @@
 import { SERVICE_CONFIGS } from "../serviceAccess.js";
 import { isSchoolmentorSite } from "../site.js";
 
+export interface ServiceCreditProgram {
+  programKey: string;
+  label: string;
+  periodBased: boolean;
+}
+
 const ORDER = [
   "diagnose",
   "goal",
@@ -21,12 +27,6 @@ const SPEC_LABEL: Record<(typeof ORDER)[number], string> = {
   suhaeng: "수행평가",
   inquiry: "심화탐구",
   selfeval: "자기평가",
-};
-
-export type ServiceCreditProgram = {
-  programKey: string;
-  label: string;
-  periodBased: boolean;
 };
 
 export const SERVICE_CREDIT_PROGRAMS: ServiceCreditProgram[] = ORDER.map(

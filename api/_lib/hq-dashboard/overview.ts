@@ -51,6 +51,29 @@ interface DbOverviewRow {
   last_activity_at: string | null;
 }
 
+export interface TenantSummary {
+  tenantCount: number;
+  studentCount: number;
+  studentWithoutEnrollmentCount: number;
+  teacherCount: number;
+  contracts: {
+    trial: number;
+    none: number;
+    upcoming: number;
+    active: number;
+    endingSoon: number;
+    grace: number;
+    expired: number;
+  };
+}
+
+export interface TenantGoal {
+  /** 목표관리 학생의 주간 달성율 평균(반올림). 달성율이 있는 학생이 없으면 null. */
+  average: number | null;
+  /** 목표관리를 쓰는 학생 수(goal_students 행). */
+  userCount: number;
+}
+
 /** PostgREST 는 timestamptz 를 +00:00 로 주므로 ISO Z 로 맞춘다. */
 function toIsoZ(value: string | null): string | null {
   return value ? new Date(value).toISOString() : null;
@@ -80,22 +103,6 @@ export async function loadTenantOverview(
     teacherCount: row.teacher_count,
     lastActivityAt: toIsoZ(row.last_activity_at),
   }));
-}
-
-export interface TenantSummary {
-  tenantCount: number;
-  studentCount: number;
-  studentWithoutEnrollmentCount: number;
-  teacherCount: number;
-  contracts: {
-    trial: number;
-    none: number;
-    upcoming: number;
-    active: number;
-    endingSoon: number;
-    grace: number;
-    expired: number;
-  };
 }
 
 const CONTRACT_KEYS: Record<ContractStatus, keyof TenantSummary["contracts"]> =
@@ -135,13 +142,6 @@ export function summarizeTenants(rows: TenantOverviewRow[]): TenantSummary {
     teacherCount,
     contracts,
   };
-}
-
-export interface TenantGoal {
-  /** 목표관리 학생의 주간 달성율 평균(반올림). 달성율이 있는 학생이 없으면 null. */
-  average: number | null;
-  /** 목표관리를 쓰는 학생 수(goal_students 행). */
-  userCount: number;
 }
 
 const GOAL_CHUNK = 100;

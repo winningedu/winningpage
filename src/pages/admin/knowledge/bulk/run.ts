@@ -19,14 +19,18 @@ import {
 } from "./plan";
 import type { KnowledgeParseResult } from "./xlsx";
 
-// 중복 검사는 행마다 임베딩을 1회 부른다. 서버 상한(200건)보다 작게 끊어 한 요청이
-// 함수 실행 상한(60초) 안에 끝나게 한다.
-const DEDUPE_CHUNK = 50;
-
 type Dispatch = (action: BulkAction) => void;
 
 // 서버 호출은 화면이 react-query useMutation 의 mutateAsync 로 넘긴다(실패는 예외).
-type BulkApplyResult = { inserted: number; updated: number; ids: string[] };
+interface BulkApplyResult {
+  inserted: number;
+  updated: number;
+  ids: string[];
+}
+
+// 중복 검사는 행마다 임베딩을 1회 부른다. 서버 상한(200건)보다 작게 끊어 한 요청이
+// 함수 실행 상한(60초) 안에 끝나게 한다.
+const DEDUPE_CHUNK = 50;
 
 export async function runDedupe({
   knowledgeType,

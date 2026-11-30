@@ -3,12 +3,12 @@
 import { addDaysYmd, dayStartUtc } from "@/lib/time/day";
 import { browserTimeZone } from "@/lib/time/zone";
 
-export type GrantFormValues = {
+export interface GrantFormValues {
   profileId: string;
   sessionQuota: string;
   months: string;
   endsAt: string;
-};
+}
 
 function isPositiveInt(value: string): boolean {
   return /^\d+$/.test(value.trim()) && Number(value) >= 1;

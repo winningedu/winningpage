@@ -2,6 +2,13 @@
 
 import { z } from "zod";
 
+/** 브라우저가 보내는 모양. */
+export type RevenueQueryInput = z.input<typeof revenueQuery>;
+
+export type RevenueRow = z.output<typeof revenueRowSchema>;
+
+export type RevenueResponse = z.output<typeof revenueResponseSchema>;
+
 /** GET 쿼리. from 포함, to 미포함인 ISO Z 시각이고 from 이 to 보다 앞이어야 한다. */
 export const revenueQuery = z
   .object({ from: z.iso.datetime(), to: z.iso.datetime() })
@@ -9,9 +16,6 @@ export const revenueQuery = z
     message: "from 은 to 보다 앞이어야 합니다.",
     path: ["from"],
   });
-
-/** 브라우저가 보내는 모양. */
-export type RevenueQueryInput = z.input<typeof revenueQuery>;
 
 // admin_revenue_items 뷰 한 줄. order_item_id 는 bigint 라 JSON 숫자로 온다.
 export const revenueRowSchema = z.object({
@@ -31,10 +35,6 @@ export const revenueRowSchema = z.object({
   net_amount: z.number().nullable(),
 });
 
-export type RevenueRow = z.output<typeof revenueRowSchema>;
-
 export const revenueResponseSchema = z.object({
   items: z.array(revenueRowSchema),
 });
-
-export type RevenueResponse = z.output<typeof revenueResponseSchema>;

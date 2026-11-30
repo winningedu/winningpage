@@ -2,6 +2,15 @@
 // 같은 화면이라 키에 login 접두어를 붙인다. includeInternal 은 기관 현황과 함께 쓰는 스위치 하나다("1" 이면 포함).
 // 주소에 없거나 모르는 값은 결정된 기본값(이번 달 1일부터 오늘, 일 단위, 달력 기준 MAU, QA, 관리자 계정 제외, 1쪽)으로 읽는다(Q7).
 
+export interface LoginFilters {
+  from: string;
+  to: string;
+  grain: Grain;
+  mau: MauMode;
+  includeInternal: boolean;
+  page: number;
+}
+
 export const LOGIN_PARAM = {
   from: "loginFrom",
   to: "loginTo",
@@ -16,15 +25,6 @@ import {
   MAU_MODES,
   type MauMode,
 } from "../../../../shared/hq-dashboard/contract.js";
-
-export interface LoginFilters {
-  from: string;
-  to: string;
-  grain: Grain;
-  mau: MauMode;
-  includeInternal: boolean;
-  page: number;
-}
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 

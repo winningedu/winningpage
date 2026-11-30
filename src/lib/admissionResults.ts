@@ -13,6 +13,24 @@
 import { site } from "@/config/site";
 
 // ---------------------------------------------------------------------------
+// 행 셰이프 — admissionResultsQueries.ts의 ADMISSION_RESULT_COLUMNS select 절 그대로.
+// pickGrade가 `grade_${cut}` 동적 키로 훑으므로 인덱스 시그니처를 함께 둔다.
+// ---------------------------------------------------------------------------
+
+export interface AdmissionResultRow {
+  result_year?: unknown;
+  university_name?: unknown;
+  department_name?: unknown;
+  main_track?: unknown;
+  screening_category?: unknown;
+  admission_track?: unknown;
+  quota?: unknown;
+  competition_rate?: unknown;
+  subject_reflection?: unknown;
+  [key: string]: unknown;
+}
+
+// ---------------------------------------------------------------------------
 // 상수
 // ---------------------------------------------------------------------------
 
@@ -48,24 +66,6 @@ export const CELL_STATE = {
 // 85/90은 2025 전용이라 이 확장은 연도 간 "컷 기준 상이"를 구조적으로 늘린다 —
 // Δ 계산이 그 상태를 흡수한다(computeDelta의 CUT_MISMATCH).
 const GRADE_CUTS = [50, 70, 85, 90];
-
-// ---------------------------------------------------------------------------
-// 행 셰이프 — admissionResultsQueries.ts의 ADMISSION_RESULT_COLUMNS select 절 그대로.
-// pickGrade가 `grade_${cut}` 동적 키로 훑으므로 인덱스 시그니처를 함께 둔다.
-// ---------------------------------------------------------------------------
-
-export type AdmissionResultRow = {
-  result_year?: unknown;
-  university_name?: unknown;
-  department_name?: unknown;
-  main_track?: unknown;
-  screening_category?: unknown;
-  admission_track?: unknown;
-  quota?: unknown;
-  competition_rate?: unknown;
-  subject_reflection?: unknown;
-  [key: string]: unknown;
-};
 
 // ---------------------------------------------------------------------------
 // 내부 헬퍼

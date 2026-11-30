@@ -3,6 +3,13 @@
 
 import { z } from "zod";
 
+export type PageInput = z.input<typeof pageBody>;
+export type PageBody = z.output<typeof pageBody>;
+export type ApplyInput = z.input<typeof applyBody>;
+
+export type PremiumBookPage = z.output<typeof pageSchema>;
+export type PremiumBookPageList = z.output<typeof pageListSchema>;
+
 const INT4_MIN = -2147483648;
 const INT4_MAX = 2147483647;
 
@@ -40,10 +47,6 @@ export const applyBody = z
   })
   .strict();
 
-export type PageInput = z.input<typeof pageBody>;
-export type PageBody = z.output<typeof pageBody>;
-export type ApplyInput = z.input<typeof applyBody>;
-
 // ---------------------------------------------------------------------------
 // 응답
 // ---------------------------------------------------------------------------
@@ -57,6 +60,3 @@ export const pageSchema = z.looseObject({
 
 /** 목록과 적용 결과. sort_order 오름차순. */
 export const pageListSchema = z.object({ items: z.array(pageSchema) });
-
-export type PremiumBookPage = z.output<typeof pageSchema>;
-export type PremiumBookPageList = z.output<typeof pageListSchema>;

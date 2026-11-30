@@ -30,6 +30,12 @@ interface AdmissionGuidelinesForm {
   [key: string]: unknown;
 }
 
+interface AdmissionParsingPreviewProps {
+  form: AdmissionGuidelinesForm;
+  onPatch: (patch: Record<string, unknown>) => void;
+  locked?: boolean;
+}
+
 // resolveInfoContent(AdmissionGuidelines.jsx)와 동일한 dedup 검사 —
 // buildHwpCategoryHtml이 만든 html은 admission-raw-section-wrap을 자체
 // 포함하지만, 과거 다른 경로로 저장된 값은 admission-existing-html을 이미
@@ -76,12 +82,6 @@ export async function admissionGuidelinesValidate(
   });
 
   return proceed ? null : "저장이 취소되었습니다.";
-}
-
-interface AdmissionParsingPreviewProps {
-  form: AdmissionGuidelinesForm;
-  onPatch: (patch: Record<string, unknown>) => void;
-  locked?: boolean;
 }
 
 // admissionGuidelines 편집 폼 전용: HWP 원문 텍스트를 붙여넣으면 공유 파싱 모듈(admissionParsing.js)로

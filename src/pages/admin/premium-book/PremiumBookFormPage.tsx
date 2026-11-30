@@ -23,15 +23,15 @@ import { PREMIUM_BOOK_PATH } from "./paths";
 import type { PremiumBookAdminConfig } from "./types";
 import { useLoadErrorToast } from "./useLoadErrorToast";
 
-// 서버 업로드 규칙과 메뉴 권한이 쓰는 키(api/_lib/premium-book/uploads.ts)와 같다.
-const SECTION_KEY = "premiumBookPages";
-const UNSAVED_CONFIRM_TEXT =
-  "저장하지 않은 변경사항이 있습니다. 나가시겠습니까?";
-
 interface PremiumBookPageFormValues {
   sort_order: number | string;
   image_url: string;
 }
+
+// 서버 업로드 규칙과 메뉴 권한이 쓰는 키(api/_lib/premium-book/uploads.ts)와 같다.
+const SECTION_KEY = "premiumBookPages";
+const UNSAVED_CONFIRM_TEXT =
+  "저장하지 않은 변경사항이 있습니다. 나가시겠습니까?";
 
 // 주소로 열리는 등록(new)과 수정(:id) 화면. 수정은 새로고침해도 id 로 행을 다시 받는다.
 export function PremiumBookFormPage({

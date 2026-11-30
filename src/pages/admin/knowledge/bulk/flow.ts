@@ -6,10 +6,10 @@ import type { KnowledgeParseResult } from "./xlsx";
 
 export type DedupeMap = ReadonlyMap<number, DedupeResult>;
 
-type Draft = {
+interface Draft {
   parse: KnowledgeParseResult;
   selected: ReadonlySet<number>;
-};
+}
 
 export type BulkState =
   | { phase: "idle" }

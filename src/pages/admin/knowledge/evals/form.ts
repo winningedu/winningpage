@@ -16,6 +16,54 @@ export type EvalParamKey =
 
 export type EvalParams = Record<EvalParamKey, number>;
 
+export type ParamDraft = Record<EvalParamKey, string>;
+
+export interface SweepDraft {
+  rrfK: string;
+  weights: string;
+  matchThreshold: string;
+}
+
+export interface SweepGrid {
+  rrfK: number[];
+  weights: { fullText: number; semantic: number }[];
+  matchThreshold: number[];
+}
+
+/** 서버 계약의 지표 모양. recall 키는 k 문자열이다. */
+export interface RunMetrics {
+  recall: Record<string, number>;
+  mrr: number;
+}
+
+export type SweepItem = SweepResponse["items"][number];
+
+export interface MetricDiffRow {
+  label: string;
+  before: number | null;
+  after: number | null;
+  diff: number | null;
+}
+
+/** 기대 자료로 고른 지식 항목. 제목은 화면 표시용이고 저장은 id 만 한다. */
+export interface ExpectedResource {
+  id: string;
+  title: string;
+}
+
+export interface GoldenDraft {
+  grade: string;
+  subject: string;
+  career: string;
+  selectedTopic: string;
+  assessmentInfo: string;
+  note: string;
+  expected: ExpectedResource[];
+}
+
+/** 기준 문제집 추가 본문(서버 계약 goldenCreateBody 의 입력). */
+export type GoldenRowInput = GoldenCreateInput;
+
 export const PARAM_FIELDS: { key: EvalParamKey; label: string }[] = [
   { key: "matchThreshold", label: "threshold" },
   { key: "rrfK", label: "RRF k" },
@@ -23,8 +71,6 @@ export const PARAM_FIELDS: { key: EvalParamKey; label: string }[] = [
   { key: "semanticWeight", label: "의미 가중치" },
   { key: "matchCount", label: "match_count" },
 ];
-
-export type ParamDraft = Record<EvalParamKey, string>;
 
 export const EMPTY_PARAM_DRAFT: ParamDraft = {
   matchThreshold: "",
@@ -52,18 +98,6 @@ export function toParamOverrides(
   }
   return { ok: true, overrides };
 }
-
-export type SweepDraft = {
-  rrfK: string;
-  weights: string;
-  matchThreshold: string;
-};
-
-export type SweepGrid = {
-  rrfK: number[];
-  weights: { fullText: number; semantic: number }[];
-  matchThreshold: number[];
-};
 
 function splitList(text: string): string[] {
   return text
@@ -111,11 +145,6 @@ export function toSweepGrid(
   return { ok: true, grid: { rrfK, weights, matchThreshold } };
 }
 
-/** 서버 계약의 지표 모양. recall 키는 k 문자열이다. */
-export type RunMetrics = { recall: Record<string, number>; mrr: number };
-
-export type SweepItem = SweepResponse["items"][number];
-
 export function isSameParams(a: EvalParams, b: EvalParams): boolean {
   return PARAM_FIELDS.every(({ key }) => a[key] === b[key]);
 }
@@ -129,13 +158,6 @@ export function sortSweepItems(items: readonly SweepItem[]): SweepItem[] {
     ...skipped,
   ];
 }
-
-export type MetricDiffRow = {
-  label: string;
-  before: number | null;
-  after: number | null;
-  diff: number | null;
-};
 
 function diffRow(
   label: string,
@@ -168,19 +190,6 @@ export function diffMetrics(
 
 export type { KnowledgeType };
 
-/** 기대 자료로 고른 지식 항목. 제목은 화면 표시용이고 저장은 id 만 한다. */
-export type ExpectedResource = { id: string; title: string };
-
-export type GoldenDraft = {
-  grade: string;
-  subject: string;
-  career: string;
-  selectedTopic: string;
-  assessmentInfo: string;
-  note: string;
-  expected: ExpectedResource[];
-};
-
 export const EMPTY_GOLDEN_DRAFT: GoldenDraft = {
   grade: "",
   subject: "",
@@ -190,9 +199,6 @@ export const EMPTY_GOLDEN_DRAFT: GoldenDraft = {
   note: "",
   expected: [],
 };
-
-/** 기준 문제집 추가 본문(서버 계약 goldenCreateBody 의 입력). */
-export type GoldenRowInput = GoldenCreateInput;
 
 function optional(text: string): string | null {
   return text.trim() || null;

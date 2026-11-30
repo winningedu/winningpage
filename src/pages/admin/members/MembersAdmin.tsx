@@ -109,6 +109,13 @@ interface MembersAdminProps {
   };
 }
 
+type TabKey = (typeof TABS)[number]["key"];
+
+// 목록에서 상세로 올 때 목록 주소의 검색 조건을 state 로 실어 와, 「목록으로」가 같은 필터의 목록을 연다.
+interface DetailLocationState {
+  listSearch?: string;
+}
+
 const MEMBER_TYPE_LABEL: Record<string, string> = {
   student: "학생",
   parent: "학부모",
@@ -140,8 +147,6 @@ const TABS = [
     pending: "수집 항목·경로 확정 후 열립니다(기획 확인 대기).",
   },
 ] as const;
-
-type TabKey = (typeof TABS)[number]["key"];
 
 // 참조 HTML 의 결제 상태 문자열. orders.status CHECK 값과 1:1 이다.
 const ORDER_STATUS_LABEL: Record<string, string> = {
@@ -201,11 +206,6 @@ function maskEmail(value?: string | null) {
 }
 
 const MEMBERS_PATH = "/admin/members";
-
-// 목록에서 상세로 올 때 목록 주소의 검색 조건을 state 로 실어 와, 「목록으로」가 같은 필터의 목록을 연다.
-interface DetailLocationState {
-  listSearch?: string;
-}
 
 function listPathOf(state: unknown): string {
   const search = (state as DetailLocationState | null)?.listSearch ?? "";

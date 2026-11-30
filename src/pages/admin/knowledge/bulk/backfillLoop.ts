@@ -4,9 +4,16 @@
 // failed 를 돌려줘 화면이 남은 실패 건수를 안내하게 한다. 호출 자체가 실패하면
 // 그 회차에서 멈추고 예외를 그대로 던진다.
 
-export type BackfillRound = { embedded: number; failed: number };
+export interface BackfillRound {
+  embedded: number;
+  failed: number;
+}
 
-type BackfillSummary = { embedded: number; rounds: number; lastFailed: number };
+interface BackfillSummary {
+  embedded: number;
+  rounds: number;
+  lastFailed: number;
+}
 
 export async function runBackfillUntilDone(
   callBackfill: () => Promise<BackfillRound>,

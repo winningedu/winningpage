@@ -3,12 +3,12 @@
 //
 // 마크다운을 해석하지 않는다: 기존 데이터는 평문이므로 '#', '*', '>' 로 시작하는 줄도
 // 그대로 문단 텍스트로 취급한다.
-type PlainTextBlock = {
+interface PlainTextBlock {
   type: "paragraph";
   props: Record<string, never>;
   content: Array<{ type: "text"; text: string; styles: Record<string, never> }>;
   children: never[];
-};
+}
 
 export function plainTextToBlocks(text?: string | null): PlainTextBlock[] {
   if (!text || typeof text !== "string") return [];

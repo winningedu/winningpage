@@ -11,17 +11,19 @@ import { WEB_ANALYTICS_EVENTS } from "../../../shared/web-analytics/events.js";
 import { dayRangeUtc } from "../../../src/lib/time/day.js";
 import { getEnv } from "../supabaseAdmin.js";
 
-const API_BASE = "https://api.vercel.com/v1/query/web-analytics";
-const CACHE_TTL_MS = 10 * 60 * 1000;
-const CACHE_MAX_ENTRIES = 50;
-const TOP_PAGES_LIMIT = 10;
-const GROUP_LIMIT = 100;
-
 export interface WebAnalyticsConfig {
   token: string;
   projectId: string;
   teamId: string;
 }
+
+type Row = Record<string, unknown>;
+
+const API_BASE = "https://api.vercel.com/v1/query/web-analytics";
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const CACHE_MAX_ENTRIES = 50;
+const TOP_PAGES_LIMIT = 10;
+const GROUP_LIMIT = 100;
 
 export class WebAnalyticsUpstreamError extends Error {
   constructor(readonly status: number) {
@@ -60,8 +62,6 @@ export function parseRange(
   if (since >= nextDay) return null;
   return { range: { from, to }, since, until: nextDay - 1 };
 }
-
-type Row = Record<string, unknown>;
 
 function num(value: unknown): number {
   return typeof value === "number" ? value : 0;

@@ -1,35 +1,6 @@
 import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
 import type { FieldOption } from "@/pages/admin/shared/csvExport";
 
-// refund_requests.status DB CHECK 값(requested|processing|completed|rejected)과
-// 화면 라벨을 분리한다 — 저장은 영문, 표시는 한글(MyPage.jsx REFUND_STATUS
-// 재사용). CONFIGS.refundRequests 참고.
-const REFUND_REQUEST_STATUS_OPTIONS: FieldOption[] = [
-  { value: "requested", label: "접수" },
-  { value: "processing", label: "처리중" },
-  { value: "completed", label: "환불완료" },
-  { value: "rejected", label: "반려" },
-];
-
-// 완료 처리는 fn_complete_refund RPC 전용이다(WC038 트리거가 제네릭 PATCH 로의
-// completed 전환을 막는다) — 편집 폼 select 에는 completed 를 노출하지 않는다.
-// 목록 표시(컬럼)는 이미 완료된 행의 라벨도 보여줘야 하므로 위
-// REFUND_REQUEST_STATUS_OPTIONS(완료 포함)를 그대로 쓴다.
-const REFUND_REQUEST_STATUS_EDIT_OPTIONS: FieldOption[] =
-  REFUND_REQUEST_STATUS_OPTIONS.filter(
-    (option) => typeof option === "object" && option.value !== "completed",
-  );
-
-// refund_requests.approval_status DB CHECK 값(requested|approved|rejected) — 학부모가
-// 아닌 신청자가 낸 환불 신청의 승인 여부 축이다(payments.status·refund_requests.status
-// 와는 다른 별개 축, Baseline §8 CHECK 목록 참고). fn_complete_refund 가 approved
-// 아니면 WC035 로 막으므로 목록에서 바로 판별할 수 있어야 한다.
-const REFUND_APPROVAL_STATUS_OPTIONS: FieldOption[] = [
-  { value: "requested", label: "승인대기" },
-  { value: "approved", label: "승인완료" },
-  { value: "rejected", label: "승인반려" },
-];
-
 // payments.status DB CHECK 값(pending|paid|failed|refunded|cancelled)과 화면
 // 라벨을 분리한다 — 저장은 영문, 표시는 한글. 한국어를 값으로 넣어 CHECK
 // 위반으로 등록이 늘 실패하던 결함(CONFIGS.payments 참고)을 여기서 고친다.
@@ -88,6 +59,35 @@ interface RevenueCustomConfig {
 }
 
 type RevenueConfig = RevenueCrudConfig | RevenueCustomConfig;
+
+// refund_requests.status DB CHECK 값(requested|processing|completed|rejected)과
+// 화면 라벨을 분리한다 — 저장은 영문, 표시는 한글(MyPage.jsx REFUND_STATUS
+// 재사용). CONFIGS.refundRequests 참고.
+const REFUND_REQUEST_STATUS_OPTIONS: FieldOption[] = [
+  { value: "requested", label: "접수" },
+  { value: "processing", label: "처리중" },
+  { value: "completed", label: "환불완료" },
+  { value: "rejected", label: "반려" },
+];
+
+// 완료 처리는 fn_complete_refund RPC 전용이다(WC038 트리거가 제네릭 PATCH 로의
+// completed 전환을 막는다) — 편집 폼 select 에는 completed 를 노출하지 않는다.
+// 목록 표시(컬럼)는 이미 완료된 행의 라벨도 보여줘야 하므로 위
+// REFUND_REQUEST_STATUS_OPTIONS(완료 포함)를 그대로 쓴다.
+const REFUND_REQUEST_STATUS_EDIT_OPTIONS: FieldOption[] =
+  REFUND_REQUEST_STATUS_OPTIONS.filter(
+    (option) => typeof option === "object" && option.value !== "completed",
+  );
+
+// refund_requests.approval_status DB CHECK 값(requested|approved|rejected) — 학부모가
+// 아닌 신청자가 낸 환불 신청의 승인 여부 축이다(payments.status·refund_requests.status
+// 와는 다른 별개 축, Baseline §8 CHECK 목록 참고). fn_complete_refund 가 approved
+// 아니면 WC035 로 막으므로 목록에서 바로 판별할 수 있어야 한다.
+const REFUND_APPROVAL_STATUS_OPTIONS: FieldOption[] = [
+  { value: "requested", label: "승인대기" },
+  { value: "approved", label: "승인완료" },
+  { value: "rejected", label: "승인반려" },
+];
 
 export const revenueConfigs: Record<string, RevenueConfig> = {
   // 매출 및 결제 — 실제 결제(orders/order_items) 기반. 원천은 admin_revenue_items

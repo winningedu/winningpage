@@ -66,6 +66,10 @@ import {
   terminalLabel,
 } from "./row";
 
+interface Props {
+  config: { title: string; [key: string]: unknown };
+}
+
 const REQUEST_ERROR = "요청에 실패했습니다.";
 const SEARCH_ERROR = "학생 조회에 실패했습니다.";
 
@@ -77,10 +81,6 @@ function formatDate(value?: string | null) {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return String(value);
   return d.toLocaleDateString("ko-KR");
-}
-
-interface Props {
-  config: { title: string; [key: string]: unknown };
 }
 
 // 섹션 라우트가 selfevalSessions/* 라 아래 Routes 가 나머지 경로를 맡는다.

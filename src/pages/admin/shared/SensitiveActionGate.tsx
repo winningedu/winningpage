@@ -34,7 +34,7 @@ import { ActionButton } from "@/pages/admin/shared/formFields";
 // 실패했을 때 데이터는 이미 나간 뒤가 된다.
 // ---------------------------------------------------------------------------
 
-export type SensitiveAccessRequest = {
+export interface SensitiveAccessRequest {
   action: AdminAccessAction;
   /** ADMIN_SECTION_KEYS 와 같은 메뉴 키. 로그의 resource_key 가 된다. */
   resourceKey: string;
@@ -45,15 +45,15 @@ export type SensitiveAccessRequest = {
   rowCount?: number | undefined;
   targetId?: string | undefined;
   onGranted: () => void | Promise<void>;
-};
+}
 
-type GateState = {
+interface GateState {
   request: SensitiveAccessRequest;
   password: string;
   reason: string;
   error: string;
   busy: boolean;
-};
+}
 
 export function useSensitiveActionGate() {
   const [state, setState] = useState<GateState | null>(null);

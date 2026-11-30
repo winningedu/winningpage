@@ -6,6 +6,10 @@ interface TableSkeletonGridProps {
   rows?: number | undefined;
 }
 
+interface AdminTableSkeletonProps extends TableSkeletonGridProps {
+  label?: string;
+}
+
 // 표 모양 막대만 그린다(status 없음). 셸 스켈레톤처럼 status를 바깥에서 한 번만 두는 곳이 쓴다.
 // 헤더 배경(#fafafa), 행 구분선(#edf0f4), 셀 여백은 AdminEngine 표와 같다.
 export function TableSkeletonGrid({
@@ -43,10 +47,6 @@ export function TableSkeletonGrid({
       ))}
     </div>
   );
-}
-
-interface AdminTableSkeletonProps extends TableSkeletonGridProps {
-  label?: string;
 }
 
 // 목록 표를 기다리는 동안 보이는 스켈레톤.

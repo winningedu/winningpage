@@ -129,6 +129,74 @@ import {
   renderDocToHtml,
 } from "./admissionParsing.js";
 
+interface TruncationLocation {
+  id: unknown;
+  rowIndex: number;
+  column: string;
+}
+type TruncatedCell = TruncationLocation & { originalLength: number };
+
+type JsonSource =
+  | "rawUnchangedPreserved"
+  | "failed"
+  | "empty"
+  | "regressionSkipped"
+  | "rawChangedRegenerated"
+  | "generated-from-raw";
+
+interface CategoryResult {
+  // buildCategoryFromXlsxRow의 각 반환 분기가 "이 카테고리는 없음/보존"을
+  // 명시하려고 doc/html/jsonDetail에 undefined를 그대로 대입한다 —
+  // exactOptionalPropertyTypes 하에서 undefined 명시 대입을 허용해야 한다.
+  doc?: AdmissionDoc | undefined;
+  html?: string | undefined;
+  jsonSource: JsonSource;
+  jsonDetail?: string | undefined;
+}
+
+type ErrorType =
+  | "sheetNotFound"
+  | "truncatedMetadata"
+  | "missingRequiredFields"
+  | "missingUniversityName";
+
+type WarningType =
+  | "newUniversity"
+  | "truncated"
+  | "importFailed"
+  | "regressionSkipped"
+  | "rawChangedRegenerated";
+
+interface ErrorEntry {
+  row: number;
+  admissionYear: unknown;
+  universityKey: unknown;
+  reason: string;
+  type: ErrorType;
+}
+
+interface WarningEntry {
+  row: number;
+  admissionYear: unknown;
+  universityKey: unknown;
+  column?: string;
+  // buildCategoryFromXlsxRow의 jsonDetail(string | undefined)을 그대로
+  // 옮기는 호출부가 있다 — exactOptionalPropertyTypes 하에서 undefined
+  // 명시 대입을 허용해야 한다.
+  reason?: string | undefined;
+  type: WarningType;
+}
+
+// `${admission_year}::${university_key}` 키. 값은 최소 id, 6개
+// *_json(HWP_SECTION_JSON_KEYS 값, 회귀 가드 비교용), 그리고 6개
+// raw 카테고리 컬럼(CATEGORY_KEYS와 같은 이름)을 담아야 한다 — 컬럼
+// 이름이 런타임 상수(HWP_SECTION_JSON_KEYS/CATEGORY_KEYS)에서 나와
+// 타입 레벨로 개별 선언할 수 없어 단일 인덱스 시그니처로 표현한다.
+interface ExistingRow {
+  id: unknown;
+  [key: string]: unknown;
+}
+
 export const ADMISSION_GUIDELINE_BULK_XLSX_COLUMNS = [
   "id",
   "admission_year",
@@ -191,9 +259,6 @@ function serializeExportCell(rawValue: unknown): string | number | boolean {
     return rawValue;
   return String(rawValue);
 }
-
-type TruncationLocation = { id: unknown; rowIndex: number; column: string };
-type TruncatedCell = TruncationLocation & { originalLength: number };
 
 function truncateIfNeeded(
   value: string | number | boolean,
@@ -302,24 +367,6 @@ function parseBooleanCell(value: unknown, fallback = true): boolean {
   return fallback;
 }
 
-type JsonSource =
-  | "rawUnchangedPreserved"
-  | "failed"
-  | "empty"
-  | "regressionSkipped"
-  | "rawChangedRegenerated"
-  | "generated-from-raw";
-
-type CategoryResult = {
-  // buildCategoryFromXlsxRow의 각 반환 분기가 "이 카테고리는 없음/보존"을
-  // 명시하려고 doc/html/jsonDetail에 undefined를 그대로 대입한다 —
-  // exactOptionalPropertyTypes 하에서 undefined 명시 대입을 허용해야 한다.
-  doc?: AdmissionDoc | undefined;
-  html?: string | undefined;
-  jsonSource: JsonSource;
-  jsonDetail?: string | undefined;
-};
-
 // 카테고리 하나(doc+html)를 계산한다. 반환: { doc, html, jsonSource,
 // jsonDetail } — doc/html이 undefined면 그 카테고리는 payload에서
 // 아예 뺀다(기존 값 보존).
@@ -408,46 +455,6 @@ function buildCategoryFromXlsxRow(
     jsonSource: existingDoc ? "rawChangedRegenerated" : "generated-from-raw",
   };
 }
-
-type ErrorType =
-  | "sheetNotFound"
-  | "truncatedMetadata"
-  | "missingRequiredFields"
-  | "missingUniversityName";
-
-type WarningType =
-  | "newUniversity"
-  | "truncated"
-  | "importFailed"
-  | "regressionSkipped"
-  | "rawChangedRegenerated";
-
-type ErrorEntry = {
-  row: number;
-  admissionYear: unknown;
-  universityKey: unknown;
-  reason: string;
-  type: ErrorType;
-};
-
-type WarningEntry = {
-  row: number;
-  admissionYear: unknown;
-  universityKey: unknown;
-  column?: string;
-  // buildCategoryFromXlsxRow의 jsonDetail(string | undefined)을 그대로
-  // 옮기는 호출부가 있다 — exactOptionalPropertyTypes 하에서 undefined
-  // 명시 대입을 허용해야 한다.
-  reason?: string | undefined;
-  type: WarningType;
-};
-
-// `${admission_year}::${university_key}` 키. 값은 최소 id, 6개
-// *_json(HWP_SECTION_JSON_KEYS 값, 회귀 가드 비교용), 그리고 6개
-// raw 카테고리 컬럼(CATEGORY_KEYS와 같은 이름)을 담아야 한다 — 컬럼
-// 이름이 런타임 상수(HWP_SECTION_JSON_KEYS/CATEGORY_KEYS)에서 나와
-// 타입 레벨로 개별 선언할 수 없어 단일 인덱스 시그니처로 표현한다.
-type ExistingRow = { id: unknown; [key: string]: unknown };
 
 /**
  * xlsx workbook → payload 행 배열(그대로 upsert에 쓸 수 있는 형태) +

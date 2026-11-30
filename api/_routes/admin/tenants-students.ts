@@ -41,6 +41,26 @@ import { validate } from "../../_lib/hono/validate.js";
 import { SERVICE_CREDIT_PROGRAMS } from "../../_lib/service-credit/programs.js";
 import { isSchoolmentorSite } from "../../_lib/site.js";
 
+interface UsageStateRow {
+  allowed: boolean;
+  deny_reason: string | null;
+  month_used: number;
+  month_limit: number | null;
+  month_remaining: number | null;
+  term_used: number;
+  term_limit: number | null;
+  term_remaining: number | null;
+  month_resets_on: string | null;
+  term_resets_on: string | null;
+}
+
+interface LimitRow {
+  program_key: string;
+  enabled?: boolean;
+  monthly_limit: number | null;
+  term_limit: number | null;
+}
+
 const MEMBERS_RESOURCE_KEY = "members";
 
 // 학년과 번호가 학적 규칙 안인지는 규칙이 있는 서버에서 더 본다.
@@ -69,26 +89,6 @@ const putStudentUsage = putStudentUsageBody.superRefine((body, ctx) => {
 
 const siteNotFound = () =>
   new ProblemError(404, "찾을 수 없어요.", PROBLEM_CODE.NOT_FOUND);
-
-interface UsageStateRow {
-  allowed: boolean;
-  deny_reason: string | null;
-  month_used: number;
-  month_limit: number | null;
-  month_remaining: number | null;
-  term_used: number;
-  term_limit: number | null;
-  term_remaining: number | null;
-  month_resets_on: string | null;
-  term_resets_on: string | null;
-}
-
-interface LimitRow {
-  program_key: string;
-  enabled?: boolean;
-  monthly_limit: number | null;
-  term_limit: number | null;
-}
 
 // supabase-js upsert 는 첫 행의 열만 쓰므로, 같은 열 묶음의 행끼리 모아 한 번씩 보낸다.
 function groupByColumns<T extends Record<string, unknown>>(rows: T[]): T[][] {

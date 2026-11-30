@@ -3,6 +3,8 @@
 
 import { z } from "zod";
 import { uuidId } from "../http/params.js";
+export type InquirySession = z.output<typeof inquirySession>;
+export type InquirySessionsPage = z.output<typeof inquirySessionsPage>;
 
 /** 목록 쿼리 값의 규칙(허용 상태, 페이지 범위)과 한국어 사유를 서버 parseListQuery 가 맡을 때 쓰는 코드. */
 export const INQUIRY_SESSION_ERROR = {
@@ -60,7 +62,6 @@ export const inquirySession = z.object({
   evaluationCount: z.number(),
   topicRoundCount: z.number(),
 });
-export type InquirySession = z.output<typeof inquirySession>;
 
 export const inquirySessionsPage = z.object({
   items: z.array(inquirySession),
@@ -68,4 +69,3 @@ export const inquirySessionsPage = z.object({
   page: z.number(),
   pageSize: z.number(),
 });
-export type InquirySessionsPage = z.output<typeof inquirySessionsPage>;

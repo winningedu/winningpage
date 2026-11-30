@@ -8,6 +8,18 @@ import { uploadRulesFor } from "../admin-sections/uploadRules.js";
 import { RouteParamError } from "../handler.js";
 import { ProblemError } from "../hono/problem.js";
 
+export interface ParsedTempName {
+  uuid: string;
+  fieldKey: string;
+  safeName: string;
+  ext: string;
+}
+
+export interface UploadRejection {
+  path: string;
+  message: string;
+}
+
 export const TMP_BUCKET = "admin-uploads-tmp";
 
 /** 임시 객체 확인(info)을 한꺼번에 시작하는 수. 한 요청이 스토리지를 수백 번 부르지 않게 묶는다. */
@@ -105,13 +117,6 @@ export function buildTempName(input: {
   return `${input.uuid}.${input.fieldKey}.${safeBaseName(input.fileName)}.${ext}`;
 }
 
-export interface ParsedTempName {
-  uuid: string;
-  fieldKey: string;
-  safeName: string;
-  ext: string;
-}
-
 const TEMP_NAME =
   /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.([A-Za-z0-9_]+)\.([A-Za-z0-9_-]{1,50})\.([a-z0-9]{1,10})$/;
 
@@ -131,11 +136,6 @@ export function parseTempName(name: string): ParsedTempName | null {
 /** 저장 때 banners 에 놓을 경로. */
 export function destinationPath(folder: string, parsed: ParsedTempName) {
   return `${folder}/${parsed.uuid}-${parsed.safeName}.${parsed.ext}`;
-}
-
-export interface UploadRejection {
-  path: string;
-  message: string;
 }
 
 const BAD_TYPE = "올릴 수 없는 파일 형식입니다.";

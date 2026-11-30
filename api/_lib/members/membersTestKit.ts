@@ -8,11 +8,11 @@ import {
 } from "../admin-sections/sectionTestKit.js";
 import type { KitState } from "../console/consoleTestKit.js";
 
+type Row = Record<string, unknown>;
+
 export const ADMIN_ID = "admin-1";
 export const MEMBER_ID = "5b1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 export const OTHER_ID = "6c2d3b4c-5e6f-4071-9b8c-0d1e2f3a4b5c";
-
-type Row = Record<string, unknown>;
 
 /** members(와 선택으로 tenants) 권한 등급을 심고, 관리자 본인 프로필(role admin)을 profiles 맨 앞에 둔 메모리 DB 를 만든다. */
 export function seedMembersDb(

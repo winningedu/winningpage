@@ -2,10 +2,10 @@
 
 import { formatValue } from "@/pages/admin/shared/csvExport";
 
+export type ReviewStaleMonths = (typeof REVIEW_STALE_MONTH_OPTIONS)[number];
+
 /** 미검토 기준 개월 수 선택지. */
 export const REVIEW_STALE_MONTH_OPTIONS = [3, 6, 12] as const;
-
-export type ReviewStaleMonths = (typeof REVIEW_STALE_MONTH_OPTIONS)[number];
 
 /** 미검토 기준 개월 수 기본값. */
 export const DEFAULT_REVIEW_STALE_MONTHS: ReviewStaleMonths = 6;

@@ -26,6 +26,28 @@ export {
   type NearMatch,
 };
 
+interface HashSource {
+  title: string | null;
+  content: string | null;
+}
+
+export interface DedupeDeps {
+  /** 같은 knowledge_type 의 기존 행 전체(title, content 만). */
+  existing: Array<{ id: string } & HashSource>;
+  /**
+   * 행 하나를 임베딩한다. 라우트가 buildKnowledgeSearchText 와 embedText 로 채운다.
+   * 이 파일은 브라우저도 import 하므로 임베딩 모듈을 직접 끌어오지 않는다.
+   */
+  embed: (
+    item: DedupeItem & { knowledge_type: BulkKnowledgeType },
+  ) => Promise<number[]>;
+  /** 임계값 이상인 기존 행을 유사도 내림차순으로 돌려준다(fn_knowledge_near_duplicates). */
+  searchNear: (
+    embedding: number[],
+    minSimilarity: number,
+  ) => Promise<NearMatch[]>;
+}
+
 function normalizeText(value: string): string {
   return value
     .normalize("NFKC")
@@ -54,8 +76,6 @@ export async function contentHash(
     byte.toString(16).padStart(2, "0"),
   ).join("");
 }
-
-type HashSource = { title: string | null; content: string | null };
 
 /**
  * 1차 정확 일치. 기존 행 전체의 해시를 메모리에서 한 번 계산해 신규 행마다 대조한다.
@@ -99,23 +119,6 @@ export function isBulkKnowledgeType(
  * 근거: 2026 RAG 중복 감지 관행(정확 해시 1차, 임베딩 0.95 2차), 검토 문서 2026-10-07.
  */
 export const KNOWLEDGE_NEAR_DUPLICATE_THRESHOLD = 0.95;
-
-export type DedupeDeps = {
-  /** 같은 knowledge_type 의 기존 행 전체(title, content 만). */
-  existing: Array<{ id: string } & HashSource>;
-  /**
-   * 행 하나를 임베딩한다. 라우트가 buildKnowledgeSearchText 와 embedText 로 채운다.
-   * 이 파일은 브라우저도 import 하므로 임베딩 모듈을 직접 끌어오지 않는다.
-   */
-  embed: (
-    item: DedupeItem & { knowledge_type: BulkKnowledgeType },
-  ) => Promise<number[]>;
-  /** 임계값 이상인 기존 행을 유사도 내림차순으로 돌려준다(fn_knowledge_near_duplicates). */
-  searchNear: (
-    embedding: number[],
-    minSimilarity: number,
-  ) => Promise<NearMatch[]>;
-};
 
 /**
  * 2단계 중복 감지. 1차는 정규화 해시 정확 일치, 2차는 임베딩 근사 일치다.

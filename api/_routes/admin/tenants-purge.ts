@@ -33,19 +33,6 @@ import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { isSchoolmentorSite } from "../../_lib/site.js";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-function dayNumber(ymd: string): number {
-  return Math.floor(Date.parse(`${ymd}T00:00:00Z`) / DAY_MS);
-}
-
-function dayNumberToYmd(day: number): string {
-  return new Date(day * DAY_MS).toISOString().slice(0, 10); // tz-literal-ok: Date.UTC 기준 달력 계산이라 시간대와 무관하다
-}
-
-const siteNotFound = () =>
-  new ProblemError(404, "찾을 수 없어요.", PROBLEM_CODE.NOT_FOUND);
-
 interface PurgeLogRow {
   id: string;
   created_at: string;
@@ -61,6 +48,19 @@ interface PurgeLogRow {
   };
   tenants: { code: string; name: string } | null;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function dayNumber(ymd: string): number {
+  return Math.floor(Date.parse(`${ymd}T00:00:00Z`) / DAY_MS);
+}
+
+function dayNumberToYmd(day: number): string {
+  return new Date(day * DAY_MS).toISOString().slice(0, 10); // tz-literal-ok: Date.UTC 기준 달력 계산이라 시간대와 무관하다
+}
+
+const siteNotFound = () =>
+  new ProblemError(404, "찾을 수 없어요.", PROBLEM_CODE.NOT_FOUND);
 
 const memberPurgeGuard = admin({
   permission: { key: "memberPurge" },

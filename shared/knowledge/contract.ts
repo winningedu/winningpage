@@ -4,13 +4,40 @@
 
 import { z } from "zod";
 
+export type BulkKnowledgeType = (typeof BULK_KNOWLEDGE_TYPES)[number];
+
+export type KnowledgeTextField = (typeof KNOWLEDGE_TEXT_FIELDS)[number];
+
+export type SearchPreviewMode = (typeof SEARCH_PREVIEW_MODES)[number];
+
+// ---------------------------------------------------------------------------
+// 요청 행(요청 스키마와 브라우저 입력 타입은 request.ts)
+// ---------------------------------------------------------------------------
+
+export type DedupeItem = { rowNo: number; id?: string } & Record<
+  KnowledgeTextField,
+  string
+>;
+
+export type NearMatch = z.output<typeof nearMatchSchema>;
+
+export type DedupeResult = z.output<typeof dedupeResultSchema>;
+
+export type KnowledgeDedupeResult = z.output<
+  typeof knowledgeDedupeResultSchema
+>;
+
+export type KnowledgeBulkResult = z.output<typeof knowledgeBulkResultSchema>;
+
+export type SearchPreviewItem = z.output<typeof searchPreviewItemSchema>;
+
+export type SearchPreviewResult = z.output<typeof searchPreviewResultSchema>;
+
 /** 일괄 등록 대상 knowledge_type. admin-embed 의 RAG_KNOWLEDGE_TYPES 와 같은 2종이다. */
 export const BULK_KNOWLEDGE_TYPES = [
   "topic_pattern",
   "verified_resource",
 ] as const;
-
-export type BulkKnowledgeType = (typeof BULK_KNOWLEDGE_TYPES)[number];
 
 export const bulkKnowledgeTypeSchema = z.enum(BULK_KNOWLEDGE_TYPES);
 
@@ -59,8 +86,6 @@ export const KNOWLEDGE_TEXT_FIELDS = [
   "memo",
 ] as const;
 
-export type KnowledgeTextField = (typeof KNOWLEDGE_TEXT_FIELDS)[number];
-
 /** 검색 테스트가 한 번에 돌려주는 행 수 기본값. */
 export const SEARCH_PREVIEW_DEFAULT_LIMIT = 20;
 
@@ -69,17 +94,6 @@ export const SEARCH_PREVIEW_MAX_LIMIT = 50;
 
 /** 검색 방식. hybrid 는 학생 요청 경로의 1차 경로이고 vector 는 폴백 비교용이다. */
 export const SEARCH_PREVIEW_MODES = ["vector", "hybrid"] as const;
-
-export type SearchPreviewMode = (typeof SEARCH_PREVIEW_MODES)[number];
-
-// ---------------------------------------------------------------------------
-// 요청 행(요청 스키마와 브라우저 입력 타입은 request.ts)
-// ---------------------------------------------------------------------------
-
-export type DedupeItem = { rowNo: number; id?: string } & Record<
-  KnowledgeTextField,
-  string
->;
 
 // ---------------------------------------------------------------------------
 // 응답
@@ -91,24 +105,16 @@ export const nearMatchSchema = z.object({
   similarity: z.number(),
 });
 
-export type NearMatch = z.output<typeof nearMatchSchema>;
-
 export const dedupeResultSchema = z.object({
   rowNo: z.number(),
   exact: z.array(z.object({ id: z.string(), title: z.string() })),
   near: z.array(nearMatchSchema),
 });
 
-export type DedupeResult = z.output<typeof dedupeResultSchema>;
-
 /** 200 응답. */
 export const knowledgeDedupeResultSchema = z.object({
   items: z.array(dedupeResultSchema),
 });
-
-export type KnowledgeDedupeResult = z.output<
-  typeof knowledgeDedupeResultSchema
->;
 
 /** 200 응답. ids 는 신규 id 뒤에 수정 id 순서다. */
 export const knowledgeBulkResultSchema = z.object({
@@ -116,8 +122,6 @@ export const knowledgeBulkResultSchema = z.object({
   updated: z.number(),
   ids: z.array(z.string()),
 });
-
-export type KnowledgeBulkResult = z.output<typeof knowledgeBulkResultSchema>;
 
 export const searchPreviewItemSchema = z.object({
   rank: z.number(),
@@ -137,8 +141,6 @@ export const searchPreviewItemSchema = z.object({
   rrfScore: z.number().nullish(),
 });
 
-export type SearchPreviewItem = z.output<typeof searchPreviewItemSchema>;
-
 /** 200 응답. */
 export const searchPreviewResultSchema = z.object({
   mode: z.enum(SEARCH_PREVIEW_MODES),
@@ -148,5 +150,3 @@ export const searchPreviewResultSchema = z.object({
   keywordQuery: z.string().nullable(),
   items: z.array(searchPreviewItemSchema),
 });
-
-export type SearchPreviewResult = z.output<typeof searchPreviewResultSchema>;

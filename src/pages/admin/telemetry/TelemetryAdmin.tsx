@@ -29,16 +29,16 @@ import {
 } from "./query";
 import SummaryTab from "./SummaryTab";
 
+interface Props {
+  config: { title: string; [key: string]: unknown };
+}
+
 const TABS: { key: AiTelemetryTab; label: string }[] = [
   { key: "summary", label: "요약" },
   { key: "calls", label: "호출 목록" },
   { key: "citations", label: "자료 인용" },
   { key: "pricing", label: "단가" },
 ];
-
-interface Props {
-  config: { title: string; [key: string]: unknown };
-}
 
 export default function TelemetryAdmin({ config }: Props) {
   const [params, setParams] = useSearchParams();

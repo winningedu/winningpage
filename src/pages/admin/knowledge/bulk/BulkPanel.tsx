@@ -36,12 +36,12 @@ import {
 } from "./xlsx";
 import { downloadXlsx } from "./xlsxDownload";
 
-type PanelConfig = {
+interface PanelConfig {
   title: string;
   fields: KnowledgeBulkField[];
   fixedValues: Record<string, unknown>;
   defaults: Record<string, unknown>;
-};
+}
 
 export default function BulkPanel({
   config,

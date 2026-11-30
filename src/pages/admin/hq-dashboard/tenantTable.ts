@@ -4,6 +4,17 @@
 import { formatDate } from "@/lib/time/format";
 import type { ContractStatus, HqTenantRow, HqUsageRow } from "./api";
 
+export type SortKey = (typeof SORT_KEYS)[number];
+
+export interface TenantTableParams {
+  q: string;
+  status: ContractStatus | null;
+  org: string | null;
+  sort: SortKey;
+  dir: "asc" | "desc";
+  page: number;
+}
+
 export const TENANT_PAGE_SIZE = 20;
 
 export const CONTRACT_LABELS: Record<ContractStatus, string> = {
@@ -25,8 +36,6 @@ const SORT_KEYS = [
   "goalRateAverage",
 ] as const;
 
-export type SortKey = (typeof SORT_KEYS)[number];
-
 export const PARAM = {
   q: "tenantQ",
   status: "tenantStatus",
@@ -35,15 +44,6 @@ export const PARAM = {
   dir: "tenantDir",
   page: "tenantPage",
 } as const;
-
-export interface TenantTableParams {
-  q: string;
-  status: ContractStatus | null;
-  org: string | null;
-  sort: SortKey;
-  dir: "asc" | "desc";
-  page: number;
-}
 
 export function readTenantTableParams(
   params: URLSearchParams,
