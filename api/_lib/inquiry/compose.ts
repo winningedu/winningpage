@@ -49,6 +49,12 @@ export interface SessionParts {
   draft: SubmissionRow | null;
 }
 
+/** 수신 조립에 필요한 성장설계 읽기 결과. 완료 회차가 없으면 null. */
+export interface HandoffSource {
+  reports: GrowthReportRow[];
+  planItems: PlanItemRow[];
+}
+
 /** 라우트가 던지는 도메인 problem. extra 는 problem 확장 멤버다(code, status 같은 표준 이름은 쓸 수 없다). */
 export function inquiryProblem(
   status: number,
@@ -132,12 +138,6 @@ export async function readInquiryQuota(
     console.error("inquiry quota 조회 실패(무시):", quotaError);
   }
   return quota;
-}
-
-/** 수신 조립에 필요한 성장설계 읽기 결과. 완료 회차가 없으면 null. */
-export interface HandoffSource {
-  reports: GrowthReportRow[];
-  planItems: PlanItemRow[];
 }
 
 /**

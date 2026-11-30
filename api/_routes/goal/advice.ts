@@ -38,7 +38,7 @@ import { buildDirectionSummary } from "../../../src/lib/goal/report/insights.js"
 import { WEEKDAY_LABELS } from "../../../src/lib/goalPlanUtils.js";
 import { ymdIn } from "../../../src/lib/time/day.js";
 import { callText } from "../../_lib/ai/gemini.js";
-import { type AiTrace, createAiTrace } from "../../_lib/ai/telemetry/trace.js";
+import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";
 import {
   ADVICE_RESPONSE_SCHEMA,
   type AdviceModelOutput,
@@ -73,7 +73,7 @@ import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
-import type { UserEnv } from "../../_lib/types.js";
+import type { AiTrace, UserEnv } from "../../_lib/types.js";
 
 type GoalSession = Awaited<ReturnType<typeof openGoalSession>>;
 

@@ -4,14 +4,10 @@ import { siteWording } from "@/config/wording";
 import { useSession } from "@/context/SessionContext";
 import { useToast } from "@/context/ToastContext";
 import { saveStudentProfile } from "@/lib/student-profile/api";
+import type { ProfileSavePayload, ProfileValues } from "../types";
 import { CARD, CARD_HINT, CARD_TITLE } from "./cardStyles";
 import ProfileForm from "./ProfileForm";
-import {
-  needsProfileForm,
-  type ProfileSavePayload,
-  type ProfileValues,
-  schoolTypeLabel,
-} from "./startLogic";
+import { needsProfileForm, schoolTypeLabel } from "./startLogic";
 
 interface Row {
   label: string;

@@ -2,7 +2,7 @@
 import { SUBMISSION_LABELS } from "@/lib/inquiry/labels";
 import type { ActivityFields, FinalizePreview } from "@/lib/inquiry/types";
 import { AREA_LABELS } from "../../../../shared/inquiry/contract.js";
-import type { FormState } from "../types";
+import type { FormState, TextKey } from "../types";
 
 export interface SummaryRow {
   key: string;
@@ -12,8 +12,6 @@ export interface SummaryRow {
   /** 값이 비어 빨간 글씨로 보여야 할 때. */
   error?: boolean;
 }
-
-export type TextKey = (typeof TEXT_KEYS)[number];
 
 const LIMITATION_MISSING = "추출하지 못했어요. Ⅵ 한계 절이 비어 있어요";
 

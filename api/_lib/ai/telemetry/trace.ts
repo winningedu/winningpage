@@ -4,6 +4,12 @@
 import { randomUUID as nodeRandomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../../../../src/types/database.types.js";
+import type {
+  AiCallEntry,
+  AiSearchEntry,
+  AiTrace,
+  AiTraceForkMeta,
+} from "../../types.js";
 
 export type AiService =
   | "performance"
@@ -22,84 +28,10 @@ export interface AiTraceContext {
   promptVersion?: string | null;
 }
 
-type Nullable<T> = T | null | undefined;
-
-export interface AiCallEntry {
-  kind: "generate" | "embed";
-  model: string;
-  startedAt: number;
-  latencyMs: number;
-  transportAttempt: number;
-  status: "ok" | "error";
-  errorCode?: string | null;
-  errorMessage?: string | null;
-  finishReason?: string | null;
-  usage?: {
-    promptTokens?: Nullable<number>;
-    outputTokens?: Nullable<number>;
-    cachedTokens?: Nullable<number>;
-    thoughtsTokens?: Nullable<number>;
-    totalTokens?: Nullable<number>;
-  };
-  inputChars?: number | null;
-  outputChars?: number | null;
-}
-
-export interface AiSearchEntry {
-  kind: "knowledge" | "student_history";
-  knowledgeType?: string | null;
-  threshold?: number | null;
-  matchCountRequested?: number | null;
-  rawHits?: number | null;
-  packedHits?: number | null;
-  topScore?: number | null;
-  source?: "hybrid" | "vector" | "keyword" | "none" | null;
-  degraded: boolean;
-  injectedChars?: number | null;
-  embedMs?: number | null;
-  startedAt: number;
-  latencyMs: number;
-  status: "ok" | "error";
-  errorMessage?: string | null;
-  hitResourceIds?: string[] | null;
-}
-
-type ModelCallRow = Database["public"]["Tables"]["ai_model_calls"]["Insert"];
-type RetrievalRow =
+export type ModelCallRow =
+  Database["public"]["Tables"]["ai_model_calls"]["Insert"];
+export type RetrievalRow =
   Database["public"]["Tables"]["ai_retrieval_events"]["Insert"];
-
-/** fork 로 만든 호출 단위 핸들이 부모 ctx 위에 덮어쓸 값. */
-export interface AiTraceForkMeta {
-  step?: string | null;
-  callKey?: string | null;
-  attempt?: number;
-  retryReason?: string | null;
-}
-
-export interface AiTrace {
-  readonly traceId: string;
-  readonly attempt: number;
-  /** 부모는 자식 것까지 모든 행, 자식은 자기가 기록한 행이다. */
-  readonly calls: readonly ModelCallRow[];
-  readonly searches: readonly RetrievalRow[];
-  beginAttempt(reason: string | null): void;
-  recordCall(entry: AiCallEntry): void;
-  annotateLastCall(a: {
-    validation: "ok" | "failed";
-    issueCodes?: string[];
-  }): void;
-  recordSearch(entry: AiSearchEntry): void;
-  recordCitations(resourceIds: string[]): void;
-  /**
-   * 동시에 도는 호출 하나를 위한 자식 핸들. 자식 행은 부모 행 목록에 함께 쌓이고,
-   * 자식의 annotateLastCall 은 그 자식이 기록한 행에만 닿는다.
-   */
-  fork(meta: AiTraceForkMeta): AiTrace;
-  flush(
-    db: SupabaseClient<Database>,
-    opts?: { timeoutMs?: number },
-  ): Promise<{ ok: boolean; calls: number; searches: number }>;
-}
 
 export interface AiTelemetryOption {
   telemetry?: AiTrace;

@@ -59,6 +59,7 @@ import {
   NoObjectGeneratedError,
   Output,
 } from "ai";
+import type { AiTrace } from "../types.js";
 import {
   type AiSdkCall,
   type GeminiContents,
@@ -69,7 +70,6 @@ import {
   toAiSdkCall,
   toGeminiResponse,
 } from "./sdkAdapter.js";
-import type { AiTrace } from "./telemetry/trace.js";
 
 /** `callText`/`callVision`이 함께 받는 옵션. 실제로 읽는 필드만 담은 최소 형태. */
 interface GenerateCallOptions {

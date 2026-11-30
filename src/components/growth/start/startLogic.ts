@@ -6,21 +6,12 @@ import type {
 import { formatKoreanDate } from "@/lib/growth/format";
 import { formatDateTime } from "@/lib/time/format";
 import { GROWTH_PATHS } from "../growthPaths";
+import type { ProfileSavePayload, ProfileValues } from "../types";
 
 export type StartMode = "start" | "resume" | "blocked";
 
 type SchoolType = (typeof SCHOOL_TYPES)[number];
 type Grade = (typeof GRADES)[number];
-
-export interface ProfileValues {
-  schoolType: SchoolType | null;
-  admissionYear: number | null;
-  grade: Grade | null;
-  semester: 1 | 2 | null;
-  career: string | null;
-  department: string | null;
-  universities: string[];
-}
 
 export interface ProfileFormState {
   schoolType: string;
@@ -29,16 +20,6 @@ export interface ProfileFormState {
   semester: string;
   career: string;
   department: string;
-  universities: string[];
-}
-
-export interface ProfileSavePayload {
-  school_type: SchoolType;
-  admission_year: number;
-  grade: Grade;
-  semester: 1 | 2;
-  career: string | null;
-  department: string | null;
   universities: string[];
 }
 

@@ -1,6 +1,9 @@
 // 성장설계 앱 화면이 둘 이상의 파일에서 함께 쓰는 타입. 한 파일만 쓰는 타입은 그 파일 맨 위에 둔다.
+import type { z } from "zod";
 import type { StepProgress } from "@/lib/growth/api";
 import type { TenantBlockReason } from "@/lib/tenantBlock";
+import type { studentProfileBody } from "../../../shared/student-profile/contract.js";
+import type { GRADES, SCHOOL_TYPES } from "./start/startLogic";
 
 /** unreadable: 추출은 돌았지만 글자를 읽지 못함. 화면은 직접 입력 폼으로 안내한다. */
 export type UploadOutcome = "ok" | "failed" | "limit" | "unreadable";
@@ -67,3 +70,17 @@ export type SaveFailure = "locked" | "closed" | "entitlement" | "failed";
 
 /** 프리필 출처. 배지 문구는 PREFILL_BADGE 가 정한다. */
 export type AnswerOrigin = "previous" | "diagnosis" | "activity";
+
+/** 시작 화면 프로필 카드와 폼이 보여 주는 값. 모르면 null. */
+export interface ProfileValues {
+  schoolType: (typeof SCHOOL_TYPES)[number] | null;
+  admissionYear: number | null;
+  grade: (typeof GRADES)[number] | null;
+  semester: 1 | 2 | null;
+  career: string | null;
+  department: string | null;
+  universities: string[];
+}
+
+/** 시작 화면 프로필 저장 본문(PUT /api/student-profile). 이 화면은 칸을 모두 보낸다. */
+export type ProfileSavePayload = Required<z.input<typeof studentProfileBody>>;

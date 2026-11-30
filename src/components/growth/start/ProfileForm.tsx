@@ -5,12 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ymdIn } from "@/lib/time/day";
 import { browserTimeZone } from "@/lib/time/zone";
+import type { ProfileSavePayload, ProfileValues } from "../types";
 import {
   GRADES,
   MAX_UNIVERSITIES,
   type ProfileFormState,
-  type ProfileSavePayload,
-  type ProfileValues,
   SCHOOL_TYPES,
   SEMESTERS,
   schoolTypeLabel,

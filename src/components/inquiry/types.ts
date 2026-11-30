@@ -8,7 +8,10 @@ import type {
   Semester,
 } from "@/lib/inquiry/types";
 import type { TenantBlockReason } from "@/lib/tenantBlock";
-import type { TextKey } from "./finalize/finalizeLogic";
+import type { TEXT_KEYS } from "./finalize/finalizeLogic";
+
+/** 확정 폼의 글 칸 키. */
+export type TextKey = (typeof TEXT_KEYS)[number];
 
 /** 폼 상태. 수치와 자료명은 줄 단위 입력 한 덩어리로 들고 있다. */
 export type FormState = Record<TextKey, string> & {
