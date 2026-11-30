@@ -13,6 +13,13 @@ import {
   type StepStatus,
 } from "./types.js";
 
+interface StepProgressLine {
+  step: StepNumber;
+  label: string;
+  status: StepStatus;
+  attempts: number;
+}
+
 const STATUSES: readonly StepStatus[] = ["pending", "running", "ok", "failed"];
 
 function isObject(v: unknown): v is Record<string, unknown> {
@@ -93,9 +100,7 @@ export function isExhausted(record: StepRecord): boolean {
   return !canRetry(record.attempts);
 }
 
-export function progress(
-  state: StepState,
-): { step: StepNumber; label: string; status: StepStatus; attempts: number }[] {
+export function progress(state: StepState): StepProgressLine[] {
   return STEP_NUMBERS.map((step) => {
     const r = stepRecord(state, step);
     return {

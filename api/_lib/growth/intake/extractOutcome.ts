@@ -9,7 +9,6 @@ import {
   type UploadRow,
 } from "./collectSummary.js";
 import {
-  type Extracted,
   type ExtractionParse,
   toActivityRecordFromExtraction,
   type UploadText,

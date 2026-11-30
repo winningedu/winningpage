@@ -10,6 +10,14 @@ import { resolveParentRecipients } from "../../goal/reportNotify.js";
 import { sendAndLog } from "../../messaging/alimtalkSend.js";
 import type { Db } from "../intake/collectDb.js";
 
+interface GrowthDoneVariablesInput {
+  studentName: string;
+  issuedAt: string;
+  studentId: string;
+  reportId: string;
+  timeZone: string;
+}
+
 export type GrowthNotifyOutcome =
   | { sent: true; count: number }
   | { sent: false; reason: "no_parent" };
@@ -19,13 +27,9 @@ export function formatIssuedDate(iso: string, timeZone: string): string {
   return ymdIn(iso, timeZone).replace(/-/g, ".");
 }
 
-export function buildGrowthDoneVariables(input: {
-  studentName: string;
-  issuedAt: string;
-  studentId: string;
-  reportId: string;
-  timeZone: string;
-}): Record<string, string> {
+export function buildGrowthDoneVariables(
+  input: GrowthDoneVariablesInput,
+): Record<string, string> {
   return {
     학생이름: input.studentName,
     발행일: formatIssuedDate(input.issuedAt, input.timeZone),

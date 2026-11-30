@@ -4,7 +4,8 @@
 import { z } from "zod";
 import { stepProgressSchema, uuidText } from "./contract.js";
 
-const stepSchema = z.union([
+/** 요청의 단계 번호. 1~8 정수만 받는다. */
+const stepNumberSchema = z.union([
   z.literal(1),
   z.literal(2),
   z.literal(3),
@@ -18,17 +19,17 @@ const stepSchema = z.union([
 export const reportStepBody = z.object({
   reportId: uuidText,
   /** 1~8. */
-  step: stepSchema,
+  step: stepNumberSchema,
 });
 
 export const stepResponseSchema = z.object({
   reportId: z.string(),
-  step: stepSchema,
+  step: z.number(),
   /** done 은 이미 성공한 단계를 다시 요청한 멱등 응답이다. */
   result: z.enum(["ok", "done"]),
   attempts: z.number(),
   /** 8단계 성공이면 null(모든 단계 완료). */
-  nextStep: stepSchema.nullable(),
+  nextStep: z.number().nullable(),
   progress: z.array(stepProgressSchema),
   issues: z
     .array(

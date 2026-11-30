@@ -14,6 +14,15 @@ import {
   sourceCountsSchema,
 } from "./survey.js";
 
+export type CollectBodyInput = z.input<typeof collectBody>;
+
+/** summary 와 commit 이 공유하는 집계 입력(서버가 읽는 모양). */
+export type AggregateInput = Extract<
+  z.output<typeof collectBody>,
+  { action: "summary" | "commit" }
+>;
+
+
 const semesterNumberSchema = z.union([z.literal(1), z.literal(2)]);
 
 export const currentSemesterSchema = z.object({
@@ -49,14 +58,6 @@ export const collectBody = z.discriminatedUnion("action", [
     uploadId: z.string().trim().pipe(uuidText),
   }),
 ]);
-
-export type CollectBodyInput = z.input<typeof collectBody>;
-
-/** summary 와 commit 이 공유하는 집계 입력(서버가 읽는 모양). */
-export type AggregateInput = Extract<
-  z.output<typeof collectBody>,
-  { action: "summary" | "commit" }
->;
 
 const sufficiencySchema = z.enum(["enough", "insufficient", "none"]);
 

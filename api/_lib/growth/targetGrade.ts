@@ -3,6 +3,13 @@
 
 import type { SemesterKey } from "./types.js";
 
+interface BacksolveInput {
+  completed: { key: SemesterKey; average: number; units?: number }[];
+  remainingSemesters: { key: SemesterKey; units?: number }[];
+  targetCut: number;
+  countedSemesters?: SemesterKey[];
+}
+
 export interface AdmissionCut {
   year: number;
   grade: number | null;
@@ -85,12 +92,7 @@ export const ADMISSION_DISCLAIMER =
   "입결은 참고 자료일 뿐이며 합격 여부를 가늠하는 값이 아니에요.";
 
 // 목표 등급 역산(No.81, No.156). 남은 학기 공통 평균 x 를 구한다.
-export function backsolveTarget(input: {
-  completed: { key: SemesterKey; average: number; units?: number }[];
-  remainingSemesters: { key: SemesterKey; units?: number }[];
-  targetCut: number;
-  countedSemesters?: SemesterKey[];
-}): BacksolveResult {
+export function backsolveTarget(input: BacksolveInput): BacksolveResult {
   // 전형별 반영 학기 데이터가 없어 지정이 없으면 전 학기를 반영한다(가정).
   // 이수 단위가 없으면 모든 학기를 동일 가중 1 로 본다(가정).
   const counted = input.countedSemesters;

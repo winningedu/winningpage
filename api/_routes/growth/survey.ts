@@ -54,13 +54,14 @@ import { validate } from "../../_lib/hono/validate.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 import type { UserEnv } from "../../_lib/types.js";
 
+type Db = UserEnv["Variables"]["supabaseAdmin"];
+
+
 const REPORT_COLUMNS =
   "id,status,current_step,track,step_state,survey_answers,activity_ids,grade_inputs,ledger_id,ledger_reversed_at,model_attempt_count,issued_at,last_activity_at,created_at";
 
 const ACTIVITY_COLUMNS =
   "id,source_program,status,grade_label,semester,subject_group,subject,sources";
-
-type Db = UserEnv["Variables"]["supabaseAdmin"];
 
 const guard = user({
   unhandledMessage: "성장설계 설문 저장에 실패했습니다.",

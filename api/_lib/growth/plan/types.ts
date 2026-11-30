@@ -9,6 +9,7 @@ import type { z } from "zod";
 import type {
   planGroupSchema,
   planItemViewSchema,
+  planProgressSchema,
   programHandoffSchema,
 } from "../../../../shared/growth/plan.js";
 import type { PlanPeriod, PlanPriority } from "../tracks.js";
@@ -17,6 +18,7 @@ import type { Axis, Track } from "../types.js";
 /** 응답용 항목. 마감 상태와 이월 여부를 붙인 모양이다. */
 export type PlanItemView = z.output<typeof planItemViewSchema>;
 export type PlanGroup = z.output<typeof planGroupSchema>;
+export type PlanProgress = z.output<typeof planProgressSchema>;
 /** 하위 프로그램으로 넘기는 최소 전달값(No.160) + 확장 메타. */
 export type ProgramHandoff = z.output<typeof programHandoffSchema>;
 

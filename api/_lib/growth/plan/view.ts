@@ -8,6 +8,7 @@ import type {
   PlanGroup,
   PlanItemRow,
   PlanItemView,
+  PlanProgress,
   PlanReportRow,
   ProgramHandoff,
 } from "./types.js";
@@ -90,12 +91,7 @@ export function groupItems(rows: PlanItemRow[], todayIso: string): PlanGroup[] {
   return groups;
 }
 
-export function progress(rows: PlanItemRow[]): {
-  total: number;
-  done: number;
-  remaining: number;
-  percent: number;
-} {
+export function progress(rows: PlanItemRow[]): PlanProgress {
   const total = rows.length;
   const done = rows.filter((r) => r.status === "done").length;
   return {
