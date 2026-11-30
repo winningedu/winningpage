@@ -28,14 +28,14 @@ import type {
 import { validateAnalyzeResponse } from "../validation.js";
 import { readAnalysis, splitActivities, touchSession } from "./shared.js";
 
-/** 분석 완료 단계. 이 값 이상이어야 분석을 고치거나 충돌을 정할 수 있다. */
-const ANALYZED_STEP = 3;
-
-export type AnalyzeResult = {
+export interface AnalyzeResult {
   analysis: Analysis;
   analysisSource: AnalysisSource;
   currentStep: number;
-};
+}
+
+/** 분석 완료 단계. 이 값 이상이어야 분석을 고치거나 충돌을 정할 수 있다. */
+const ANALYZED_STEP = 3;
 
 // ---------------------------------------------------------------------------
 // 입력 조립(순수)

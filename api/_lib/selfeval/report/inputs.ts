@@ -9,7 +9,7 @@ export type RecordStatus = "completed" | "in_progress" | "plan";
 
 export type EntryKind = "performance" | "deep" | "activity";
 
-export type ReportRecord = {
+export interface ReportRecord {
   id: string;
   sourceProgram: "performance" | "deep" | "manual";
   entryKind: EntryKind | null;
@@ -30,14 +30,14 @@ export type ReportRecord = {
   parentRecordId: string | null;
   /** 세션에서 고른 역할. 고르지 않았으면 null. */
   selectedRole: "core" | "support" | null;
-};
+}
 
-export type ReportMemo = {
+export interface ReportMemo {
   id: string;
   /** yyyy-mm-dd */
   writtenAt: string;
   text: string;
-};
+}
 
 export type LinkType =
   | "inherit"
@@ -48,14 +48,14 @@ export type LinkType =
   | "area_extend"
   | "grade_continue";
 
-export type ReportLink = {
+export interface ReportLink {
   fromRecordId: string;
   toRecordId: string;
   linkType: LinkType;
   strength: "explicit" | "implicit";
-};
+}
 
-export type SessionFacts = {
+export interface SessionFacts {
   academicYear: number;
   area: "subject" | "autonomy" | "club" | "career" | null;
   subject: string | null;
@@ -63,7 +63,7 @@ export type SessionFacts = {
   gradeLabel: "고1" | "고2" | "고3" | null;
   targetChars: number | null;
   targetCharsMode: "with_space" | "without_space";
-};
+}
 
 /** 카드 한 장의 재료. error 면 읽기에 실패한 것이다(No.202). */
 export type StageSource<T> =
@@ -71,16 +71,16 @@ export type StageSource<T> =
   | { state: "none" }
   | { state: "error" };
 
-export type StageInputs = {
+export interface StageInputs {
   /** 학습진단 최신 완료 결과의 학생용 요약 문장과 진단일(yyyy.mm.dd). */
   diagnosis: StageSource<{ sentence: string; date: string }>;
   /** 목표관리 문장. */
   goal: StageSource<{ sentence: string }>;
   /** 성장설계 한 줄. */
   growth: StageSource<{ sentence: string }>;
-};
+}
 
-export type BuildInput = {
+export interface BuildInput {
   /** 날짜 표기와 학년도 경계의 기준인 회원 시간대. */
   timeZone: string;
   session: SessionFacts;
@@ -102,4 +102,4 @@ export type BuildInput = {
   topImprovement: string | null;
   /** 처음 만들 때 고정된 꼬리표. 없으면 새로 매긴다. */
   tagMap: ReportTagMap | null;
-};
+}

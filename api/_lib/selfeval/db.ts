@@ -32,6 +32,15 @@ import type { SessionActivityWithRecord } from "./view.js";
 
 export type { Db };
 
+export type ReportScoreRow = Pick<
+  ReportRow,
+  "session_id" | "report_type" | "revision" | "score"
+>;
+
+export type TerminateResult =
+  | { ok: true; needsReverse: boolean; ledgerId: string | null }
+  | { ok: false; reason: "not_found" | "not_open" };
+
 const PG_UNIQUE_VIOLATION = "23505";
 
 const LIST_COLUMNS =
@@ -295,11 +304,6 @@ export async function loadReports(
   ) as ReportRow[];
 }
 
-export type ReportScoreRow = Pick<
-  ReportRow,
-  "session_id" | "report_type" | "revision" | "score"
->;
-
 /** 목록 점수용. 여러 세션의 final, verification 리포트를 한 번의 in 쿼리로 읽는다. */
 export async function loadLatestReportsByType(
   db: Db,
@@ -541,10 +545,6 @@ function rpcData<T>(
 ): T {
   return must(result, `${name} 호출 실패`);
 }
-
-export type TerminateResult =
-  | { ok: true; needsReverse: boolean; ledgerId: string | null }
-  | { ok: false; reason: "not_found" | "not_open" };
 
 export async function terminateSession(
   db: Db,

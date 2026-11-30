@@ -9,7 +9,7 @@ import {
   type HighGrade,
 } from "./types.js";
 
-export type ManualInput = {
+export interface ManualInput {
   activityName: string;
   subjectOrArea: string;
   gradeLabel: HighGrade | null;
@@ -22,7 +22,7 @@ export type ManualInput = {
   role: string;
   limitation: string;
   next: string;
-};
+}
 
 export type ManualValidation =
   | { ok: true }
@@ -31,6 +31,23 @@ export type ManualValidation =
       code: "ACTIVITY_NAME_REQUIRED" | "SUBJECT_REQUIRED";
       message: string;
     };
+
+export type ManualRecordInsert = {
+  profile_id: string;
+  source_program: "manual";
+  status: "draft";
+  grade_label: HighGrade | null;
+  semester: 1 | 2 | null;
+  subject_group: string | null;
+  subject: string | null;
+  topic: string | null;
+  concept: string | null;
+  method: string | null;
+  result: string | null;
+  limitation: string | null;
+  numbers: string[];
+  sources: string[];
+};
 
 export function validateManualInput(input: ManualInput): ManualValidation {
   if (input.activityName.trim() === "") {
@@ -52,23 +69,6 @@ export function validateManualInput(input: ManualInput): ManualValidation {
 
 const orNull = (s: string): string | null =>
   s.trim() === "" ? null : s.trim();
-
-export type ManualRecordInsert = {
-  profile_id: string;
-  source_program: "manual";
-  status: "draft";
-  grade_label: HighGrade | null;
-  semester: 1 | 2 | null;
-  subject_group: string | null;
-  subject: string | null;
-  topic: string | null;
-  concept: string | null;
-  method: string | null;
-  result: string | null;
-  limitation: string | null;
-  numbers: string[];
-  sources: string[];
-};
 
 export function manualToRecordInsert(
   input: ManualInput,

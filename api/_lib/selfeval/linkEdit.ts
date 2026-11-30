@@ -2,8 +2,34 @@
 
 import { LINK_TYPES, type LinkType, type RecordLink } from "./types.js";
 
-type Found = { ok: true; link: RecordLink };
-type NotFound = { ok: false; code: "LINK_NOT_FOUND"; message: string };
+interface Found {
+  ok: true;
+  link: RecordLink;
+}
+interface NotFound {
+  ok: false;
+  code: "LINK_NOT_FOUND";
+  message: string;
+}
+
+export interface AddLinkRequest {
+  fromId: string;
+  toId: string;
+  type: string;
+  note: string;
+}
+
+export type AddLinkResult =
+  | Found
+  | {
+      ok: false;
+      code:
+        | "NOTE_REQUIRED"
+        | "INVALID_LINK_TYPE"
+        | "UNKNOWN_ACTIVITY"
+        | "SAME_ACTIVITY";
+      message: string;
+    };
 
 const samePair = (l: RecordLink, a: string, b: string): boolean =>
   (l.fromId === a && l.toId === b) || (l.fromId === b && l.toId === a);
@@ -38,25 +64,6 @@ export function applyConfirmLink(
     ? { ok: true, link: { ...l, confirmed: true } }
     : NOT_FOUND;
 }
-
-export type AddLinkRequest = {
-  fromId: string;
-  toId: string;
-  type: string;
-  note: string;
-};
-
-export type AddLinkResult =
-  | Found
-  | {
-      ok: false;
-      code:
-        | "NOTE_REQUIRED"
-        | "INVALID_LINK_TYPE"
-        | "UNKNOWN_ACTIVITY"
-        | "SAME_ACTIVITY";
-      message: string;
-    };
 
 /** 학생이 새로 긋는 선. 한 줄 설명이 필요하고 근거는 학생 입력이라 명시, 확인됨으로 저장한다. */
 export function applyAddLink(

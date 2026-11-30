@@ -50,17 +50,20 @@ import {
   touchSession,
 } from "./shared.js";
 
-/** 생성 완료 단계. 이 값 이상이어야 편집하고 느낌 문장을 확인할 수 있다. */
-const GENERATED_STEP = 4;
-
-export type WriteResult = {
+export interface WriteResult {
   report: ReturnType<typeof reportRowOut>;
   charged: boolean;
   regenerationsLeft: number;
   currentStep: number;
-};
+}
 
-type ModelWrite = { sections: GenerationSections; charCount: CharCount };
+interface ModelWrite {
+  sections: GenerationSections;
+  charCount: CharCount;
+}
+
+/** 생성 완료 단계. 이 값 이상이어야 편집하고 느낌 문장을 확인할 수 있다. */
+const GENERATED_STEP = 4;
 
 // ---------------------------------------------------------------------------
 // 입력 조립(순수)

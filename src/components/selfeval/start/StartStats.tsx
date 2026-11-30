@@ -1,12 +1,12 @@
 import { CARD } from "@/components/growth/start/cardStyles";
 
 // 시작 화면 통계 3칸(시안 01). 값을 모르는 칸은 그리지 않는다.
-type Props = {
+interface Props {
   quotaRemaining: number | null;
   quotaTotal: number | null;
   activityCount: number;
   openCount: number;
-};
+}
 
 function Stat({
   label,

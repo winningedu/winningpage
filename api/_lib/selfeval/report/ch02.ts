@@ -15,7 +15,7 @@ import { REASON_LABELS, ROLE_LABELS, recommendText } from "./copy.js";
 import { dotDate } from "./date.js";
 import type { BuildInput, LinkType, ReportRecord } from "./inputs.js";
 
-export type RecordInfo = {
+export interface RecordInfo {
   record: ReportRecord;
   tag: string;
   kind: ReportRecordKind;
@@ -28,16 +28,16 @@ export type RecordInfo = {
   linkStrength: "explicit" | "implicit" | null;
   /** 주로 쓰인 항목(최빈값). */
   mainItem: string | null;
-};
+}
 
-export type Ch02Result = {
+export interface Ch02Result {
   ch02: ReportCh02;
   tagMap: ReportTagMap;
   info: Map<string, RecordInfo>;
   /** 수기 id 에서 꼬리표. */
   memoTags: Map<string, string>;
   tagOf: (id: string) => string | null;
-};
+}
 
 const KIND_LETTER: Record<ReportRecordKind, string> = {
   performance: "P",

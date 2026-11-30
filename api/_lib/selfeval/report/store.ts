@@ -9,11 +9,7 @@ import type { Db } from "../../growth/intake/collectDb.js";
 import { STEP_BUDGET_MS } from "../types.js";
 import type { ReportStore, StoredReport } from "./run.js";
 
-const PG_UNIQUE_VIOLATION = "23505";
-const COLUMNS =
-  "session_id, final_revision, payload, tag_map, status, attempts, built_at, claimed_at";
-
-type ViewRow = {
+interface ViewRow {
   session_id: string;
   final_revision: number;
   payload: unknown;
@@ -22,7 +18,11 @@ type ViewRow = {
   attempts: number;
   built_at: string;
   claimed_at: string | null;
-};
+}
+
+const PG_UNIQUE_VIOLATION = "23505";
+const COLUMNS =
+  "session_id, final_revision, payload, tag_map, status, attempts, built_at, claimed_at";
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);

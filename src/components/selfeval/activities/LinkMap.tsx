@@ -4,18 +4,7 @@ import type { CandidateRow, LinkType, RecordLink } from "@/lib/selfeval/types";
 import LinkNoteForm from "./LinkNoteForm";
 import { layoutLinkMap, orderPair } from "./linkMapLogic";
 
-// 연계 지도(명세 No.185, 186, 193, 194). 선택한 기록을 과목별 열, 제출일 순 행에 놓고 연계 선을 긋는다.
-// 저장된 연계에서만 그리므로 선택을 바꾸면 모델 호출 없이 다시 그린다. 380px 폭에서는 카드 안에서 가로로 민다.
-// 좌표 한 칸은 1rem 이다(svg 폭을 rem 으로 주고 viewBox 를 같은 수로 둔다).
-
-const COL_W = 11;
-const ROW_H = 5;
-const NODE_W = 9.5;
-const NODE_H = 3.25;
-const HEAD_H = 2;
-const PAD = 0.75;
-
-type Props = {
+interface Props {
   rows: readonly CandidateRow[];
   links: readonly RecordLink[];
   busy: boolean;
@@ -27,7 +16,18 @@ type Props = {
     type: LinkType;
     note: string;
   }) => void;
-};
+}
+
+// 연계 지도(명세 No.185, 186, 193, 194). 선택한 기록을 과목별 열, 제출일 순 행에 놓고 연계 선을 긋는다.
+// 저장된 연계에서만 그리므로 선택을 바꾸면 모델 호출 없이 다시 그린다. 380px 폭에서는 카드 안에서 가로로 민다.
+// 좌표 한 칸은 1rem 이다(svg 폭을 rem 으로 주고 viewBox 를 같은 수로 둔다).
+
+const COL_W = 11;
+const ROW_H = 5;
+const NODE_W = 9.5;
+const NODE_H = 3.25;
+const HEAD_H = 2;
+const PAD = 0.75;
 
 const SELECT =
   "h-9 rounded-lg border border-line/60 bg-white px-2 text-app-label text-ink";

@@ -13,6 +13,25 @@ import {
 import { schoolYearOf, ymdIn } from "@/lib/time/day";
 import { strengthLabel } from "./linkMapLogic";
 
+export interface DerivedRoles {
+  coreId: string | null;
+  supportIds: string[];
+  /** 핵심 활동이 이번 작성 과목의 활동이 아니다(명세 No.33, 시안 23). */
+  coreMismatch: boolean;
+  /** 보조를 두 건보다 많이 골랐다. 점수 높은 두 건만 쓴다. */
+  tooMany: boolean;
+  /** 이전 자기평가서에서 쓴 활동이 섞여 있다(시안 22, 29). */
+  usedWarning: boolean;
+}
+
+export interface CandidateFilter {
+  academicYear?: number | undefined;
+  gradeLabel?: HighGrade | undefined;
+  semester?: 1 | 2 | undefined;
+  subject?: string | undefined;
+  source?: "performance" | "deep" | "manual" | undefined;
+}
+
 // 활동 선택 화면 순수 로직(명세 No.26~36, 107~113). 서버 규칙(api/_lib/selfeval/pick.ts 의
 // autoSelect, applySelection)과 같은 판정을 클라이언트에서 미리 보여 주기 위한 사본이다.
 // 확정은 항상 서버(pickSelect)가 다시 판정하므로 여기 결과는 표시용이다.
@@ -25,17 +44,6 @@ const scoreOf = (r: CandidateRow): number => r.fit?.score ?? 0;
 /** 재료로 쓸 수 있는 행. 계획 상태 등은 fit 이 없고 unavailableReason 이 있다. */
 const isSelectable = (r: CandidateRow): boolean =>
   r.fit !== null && r.unavailableReason === null;
-
-export type DerivedRoles = {
-  coreId: string | null;
-  supportIds: string[];
-  /** 핵심 활동이 이번 작성 과목의 활동이 아니다(명세 No.33, 시안 23). */
-  coreMismatch: boolean;
-  /** 보조를 두 건보다 많이 골랐다. 점수 높은 두 건만 쓴다. */
-  tooMany: boolean;
-  /** 이전 자기평가서에서 쓴 활동이 섞여 있다(시안 22, 29). */
-  usedWarning: boolean;
-};
 
 /**
  * 고른 활동에서 핵심과 보조를 정한다. 작성 과목 활동이 있으면 그중 최고점이 핵심,
@@ -132,14 +140,6 @@ export function initialSelection(
   if (pick.auto?.coreId) return [pick.auto.coreId, ...pick.auto.supportIds];
   return [];
 }
-
-export type CandidateFilter = {
-  academicYear?: number | undefined;
-  gradeLabel?: HighGrade | undefined;
-  semester?: 1 | 2 | undefined;
-  subject?: string | undefined;
-  source?: "performance" | "deep" | "manual" | undefined;
-};
 
 /** 후보 20건 안에서 거르는 클라이언트 필터. 비어 있는 조건은 쓰지 않는다. */
 export function filterCandidates(

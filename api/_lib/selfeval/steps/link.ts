@@ -16,12 +16,14 @@ import {
 } from "../runModelStep.js";
 import type { CandidateRow, RecordLink } from "../types.js";
 
-/** 핵심 외 후보의 상한(명세 No.174). */
-export const MAX_LINK_CANDIDATES = 19;
-
-export type LinkStepResult = { links: RecordLink[] };
+export interface LinkStepResult {
+  links: RecordLink[];
+}
 
 export type LinkStepOutcome = Outcome<LinkStepResult> | { kind: "skipped" };
+
+/** 핵심 외 후보의 상한(명세 No.174). */
+export const MAX_LINK_CANDIDATES = 19;
 
 export function linkPromptInput(
   rows: CandidateRow[],

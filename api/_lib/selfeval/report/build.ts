@@ -14,12 +14,12 @@ import { buildCh05, findNextStepCandidates } from "./ch05.js";
 import type { BuildInput } from "./inputs.js";
 import { buildNeeds, type ComposeNeed } from "./needs.js";
 
-export type BuildResult = {
+export interface BuildResult {
   payload: ReportPayload;
   tagMap: ReportTagMap;
   /** 모델이 써야 하는 문장 목록. compose 로 채우면 composeMissing 이 false 가 된다. */
   needs: ComposeNeed[];
-};
+}
 
 export function buildReport(
   input: BuildInput,

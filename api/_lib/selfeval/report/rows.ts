@@ -9,7 +9,7 @@ import type {
   ReportRecord,
 } from "./inputs.js";
 
-export type ActivityRow = {
+export interface ActivityRow {
   id: string;
   source_program: "performance" | "deep" | "self" | "manual" | "upload";
   entry_kind: "performance" | "deep" | "activity" | null;
@@ -29,19 +29,19 @@ export type ActivityRow = {
   submitted_at: string | null;
   created_at: string;
   parent_record_id: string | null;
-};
+}
 
-export const ACTIVITY_COLUMNS =
-  "id, source_program, entry_kind, subject, course_name, topic, concept, method, result, limitation, numbers, sources, summary, reflection, record_status, status, submitted_at, created_at, parent_record_id";
-
-export type LinkRow = {
+export interface LinkRow {
   from_record_id: string;
   to_record_id: string;
   link_type: LinkType;
   strength: "explicit" | "implicit";
   confirmed: boolean;
   deleted: boolean;
-};
+}
+
+export const ACTIVITY_COLUMNS =
+  "id, source_program, entry_kind, subject, course_name, topic, concept, method, result, limitation, numbers, sources, summary, reflection, record_status, status, submitted_at, created_at, parent_record_id";
 
 export const LINK_COLUMNS =
   "from_record_id, to_record_id, link_type, strength, confirmed, deleted";

@@ -37,6 +37,46 @@ import {
 
 export type ValidationIssue = StepIssue;
 
+export type ParseJsonResult =
+  | { ok: true; value: unknown }
+  | { ok: false; issue: ValidationIssue };
+
+export type AnalyzeValidation =
+  | { ok: true; values: Record<AnalysisField, string> }
+  | { ok: false; issues: ValidationIssue[] };
+
+// ---------------------------------------------------------------------------
+// 본문 생성(write) 응답
+// ---------------------------------------------------------------------------
+
+export interface WriteValidationContext {
+  /** 이번 세션의 선택 기록과 포함된 수기 메모. 근거는 이 안에서만 인정한다. */
+  sources: EvidenceSources;
+  targetChars: number | null;
+  mode: TargetCharsMode;
+  universities: string[];
+  /** 핵심 밖 선택 기록마다 연계 문장 규칙. 없으면 연계 문장 검사를 하지 않는다(명세 No.189, 193). */
+  linkStates?: SupportLinkState[];
+}
+
+export type WriteValidation =
+  | {
+      ok: true;
+      sections: GenerationSections;
+      charCount: CharCount;
+      softIssues: ValidationIssue[];
+    }
+  | { ok: false; issues: ValidationIssue[] };
+
+export type VerifyValidation =
+  | {
+      ok: true;
+      checks: Record<ScoreItemKey, ScoreCheck[]>;
+      stageChecks: ScoreCheck[];
+      linkJudgments: LinkJudgment[];
+    }
+  | { ok: false; issues: ValidationIssue[] };
+
 const stripSpaces = (v: string): string => v.replace(/\s+/g, "");
 
 /** 텍스트에서 발견된 금지 표현. 공백을 지우고 비교하고 사전 원문으로 돌려준다. */
@@ -44,10 +84,6 @@ export function findForbidden(text: string): string[] {
   const compact = stripSpaces(text);
   return FORBIDDEN_PHRASES.filter((p) => compact.includes(stripSpaces(p)));
 }
-
-export type ParseJsonResult =
-  | { ok: true; value: unknown }
-  | { ok: false; issue: ValidationIssue };
 
 const FENCE = /^\s*```(?:json)?\s*\n?([\s\S]*?)\n?```\s*$/;
 
@@ -130,10 +166,6 @@ function recordText(record: ActivityRecordLike): string {
     .join(" ");
 }
 
-export type AnalyzeValidation =
-  | { ok: true; values: Record<AnalysisField, string> }
-  | { ok: false; issues: ValidationIssue[] };
-
 /**
  * 11항목 값을 검증한다. 모델이 기록에 없는 내용을 지어내는 것이 가장 큰 위험이라,
  * 값이 있으면 그 값의 낱말 중 하나는 기록 7항목 텍스트에 있어야 한다.
@@ -196,29 +228,6 @@ export function validateAnalyzeResponse(
   }
   return issues.length > 0 ? { ok: false, issues } : { ok: true, values };
 }
-
-// ---------------------------------------------------------------------------
-// 본문 생성(write) 응답
-// ---------------------------------------------------------------------------
-
-export type WriteValidationContext = {
-  /** 이번 세션의 선택 기록과 포함된 수기 메모. 근거는 이 안에서만 인정한다. */
-  sources: EvidenceSources;
-  targetChars: number | null;
-  mode: TargetCharsMode;
-  universities: string[];
-  /** 핵심 밖 선택 기록마다 연계 문장 규칙. 없으면 연계 문장 검사를 하지 않는다(명세 No.189, 193). */
-  linkStates?: SupportLinkState[];
-};
-
-export type WriteValidation =
-  | {
-      ok: true;
-      sections: GenerationSections;
-      charCount: CharCount;
-      softIssues: ValidationIssue[];
-    }
-  | { ok: false; issues: ValidationIssue[] };
 
 /**
  * 본문 문장은 "~함" 명사형으로 끝나야 한다(명세 No.11). 끝의 문장 부호와 따옴표는 떼고,
@@ -426,15 +435,6 @@ export const STAGE_CHECK_TEXTS: readonly string[] = [
   "학년 단계에 맞게 출발점에서 도착점으로 나아갔는가",
   "성장설계가 지목한 부족 축을 이 글에서 채웠는가",
 ];
-
-export type VerifyValidation =
-  | {
-      ok: true;
-      checks: Record<ScoreItemKey, ScoreCheck[]>;
-      stageChecks: ScoreCheck[];
-      linkJudgments: LinkJudgment[];
-    }
-  | { ok: false; issues: ValidationIssue[] };
 
 /**
  * 채점 응답을 검증한다. 모델은 pass 만 판정하고 점수는 내지 않는다(점수는 scoring.ts).

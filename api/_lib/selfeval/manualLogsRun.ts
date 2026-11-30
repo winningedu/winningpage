@@ -10,9 +10,7 @@ import {
   parseExtraction,
 } from "./manualLogs.js";
 
-export const UPLOAD_ATTEMPT_CAP = 10;
-
-export type MemoRow = {
+export interface MemoRow {
   id: string;
   session_id: string;
   written_at: string | null;
@@ -21,7 +19,7 @@ export type MemoRow = {
   confirmed: boolean;
   included: boolean;
   belongs_to: string | null;
-};
+}
 
 export type MemoInsert = Pick<
   MemoRow,
@@ -32,7 +30,7 @@ export type MemoPatch = Partial<
   Pick<MemoRow, "written_at" | "text" | "confirmed" | "included">
 >;
 
-export type ManualStore = {
+export interface ManualStore {
   list(sessionId: string): Promise<MemoRow[]>;
   insert(rows: MemoInsert[]): Promise<MemoRow[]>;
   get(sessionId: string, memoId: string): Promise<MemoRow | null>;
@@ -42,19 +40,22 @@ export type ManualStore = {
     patch: MemoPatch,
   ): Promise<MemoRow | null>;
   remove(sessionId: string, memoId: string): Promise<boolean>;
-};
+}
 
-export type ManualDeps = {
+export interface ManualDeps {
   store: ManualStore;
   extractFile(file: { bytes: Buffer; mimeType: string }): Promise<string>;
   extractText(text: string): Promise<string>;
   /** 호출 하나를 센다. 상한 안이면 true, 다 썼으면 false. */
   attempts: { claim(sessionId: string): Promise<boolean> };
-};
+}
 
-export type RunResult = { status: number; body: Record<string, unknown> };
+export interface RunResult {
+  status: number;
+  body: Record<string, unknown>;
+}
 
-export type MemoView = {
+export interface MemoView {
   id: string;
   writtenAt: string | null;
   text: string;
@@ -62,7 +63,14 @@ export type MemoView = {
   confirmed: boolean;
   included: boolean;
   nameNotice: boolean;
-};
+}
+
+interface SessionLike {
+  id: string;
+  academic_year: number | null;
+}
+
+export const UPLOAD_ATTEMPT_CAP = 10;
 
 const err = (status: number, code: string, message: string): RunResult => ({
   status,
@@ -83,8 +91,6 @@ export function toView(row: MemoRow, personName = false): MemoView {
     nameNotice: needsNameNotice(row.text, personName),
   };
 }
-
-type SessionLike = { id: string; academic_year: number | null };
 
 async function upload(
   body: Extract<ManualLogsBody, { action: "upload" }>,

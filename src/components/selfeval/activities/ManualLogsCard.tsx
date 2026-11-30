@@ -25,6 +25,17 @@ import {
   RECORD_BOOK_NOTICE,
 } from "./manualLogsLogic";
 
+interface Props {
+  sessionId: string;
+}
+
+interface ItemProps {
+  sessionId: string;
+  memo: ManualMemo;
+  onChange: (memo: ManualMemo) => void;
+  onRemove: () => void;
+}
+
 // 수기 수행보고 카드(명세 No.158~161, 90, 91). 모든 학생에게 연다.
 // 파일이나 붙여넣은 글을 올리면 서버가 메모로 나눠 준다. 학생이 날짜와 글을 확인한 메모만 근거가 된다.
 // 이용 횟수는 쓰지 않는다. 원본 파일은 서버가 저장하지 않는다.
@@ -36,8 +47,6 @@ const ERROR = "text-app-caption text-destructive";
 function messageOf(result: Exclude<ApiResult<unknown>, { kind: "ok" }>) {
   return result.kind === "error" ? result.message : GENERIC_ERROR_MESSAGE;
 }
-
-type Props = { sessionId: string };
 
 export default function ManualLogsCard({ sessionId }: Props) {
   const base = useId();
@@ -203,13 +212,6 @@ export default function ManualLogsCard({ sessionId }: Props) {
     </section>
   );
 }
-
-type ItemProps = {
-  sessionId: string;
-  memo: ManualMemo;
-  onChange: (memo: ManualMemo) => void;
-  onRemove: () => void;
-};
 
 function MemoItem({ sessionId, memo, onChange, onRemove }: ItemProps) {
   const base = useId();

@@ -15,7 +15,7 @@ import {
   type HighGrade,
 } from "./types.js";
 
-export type GrowthReportRowLike = {
+export interface GrowthReportRowLike {
   id: string;
   issued_at: string | null;
   narrative_theme: string | null;
@@ -23,9 +23,9 @@ export type GrowthReportRowLike = {
   stage: unknown;
   axis_scores: unknown;
   signals: unknown;
-};
+}
 
-export type PlanItemRowLike = {
+export interface PlanItemRowLike {
   id: string;
   title: string;
   description: string | null;
@@ -33,7 +33,18 @@ export type PlanItemRowLike = {
   category: string | null;
   program: string;
   status: string;
-};
+}
+
+interface MatchCtx {
+  area: Area;
+  subject: string | null;
+  activityName: string | null;
+}
+
+export type PlanPick =
+  | { mode: "auto"; item: GrowthPlanItemRef }
+  | { mode: "choose"; items: GrowthPlanItemRef[] }
+  | { mode: "none" };
 
 const STAGES: readonly GrowthStage[] = ["seed", "flower", "bloom"];
 const GRADES: readonly HighGrade[] = ["고1", "고2", "고3"];
@@ -141,12 +152,6 @@ export function stageLabel(stage: GrowthStage | null): string | null {
   return stage === null ? null : GROWTH_STAGE_LABELS[stage];
 }
 
-type MatchCtx = {
-  area: Area;
-  subject: string | null;
-  activityName: string | null;
-};
-
 export function matchPlanItems(
   snapshot: GrowthSnapshot,
   ctx: MatchCtx,
@@ -163,11 +168,6 @@ export function matchPlanItems(
     return subject !== "" && (cat === subject || cat.includes(subject));
   });
 }
-
-export type PlanPick =
-  | { mode: "auto"; item: GrowthPlanItemRef }
-  | { mode: "choose"; items: GrowthPlanItemRef[] }
-  | { mode: "none" };
 
 export function pickPlanItem(candidates: GrowthPlanItemRef[]): PlanPick {
   const [first] = candidates;

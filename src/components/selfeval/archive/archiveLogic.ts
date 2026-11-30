@@ -14,6 +14,15 @@ export type SessionState =
   | "terminal"
   | "discarded";
 
+export interface ArchiveFilter {
+  academicYear?: number | undefined;
+  semester?: 1 | 2 | undefined;
+  area?: Area | undefined;
+  state?: SessionState | undefined;
+}
+
+export type RowAction = "resume" | "view" | "restart";
+
 export const STATE_LABELS: Record<SessionState, string> = {
   writing: "작성 중",
   completed: "완료",
@@ -51,13 +60,6 @@ export function archivedSessions(items: SessionListItem[]): SessionListItem[] {
   return items.filter((i) => sessionState(i) !== "discarded");
 }
 
-export type ArchiveFilter = {
-  academicYear?: number | undefined;
-  semester?: 1 | 2 | undefined;
-  area?: Area | undefined;
-  state?: SessionState | undefined;
-};
-
 export function filterSessions(
   items: SessionListItem[],
   filter: ArchiveFilter,
@@ -85,8 +87,6 @@ export function archiveOptions(items: SessionListItem[]) {
     states: uniq(items.map(sessionState)),
   };
 }
-
-export type RowAction = "resume" | "view" | "restart";
 
 export function rowAction(item: SessionListItem): RowAction | null {
   switch (sessionState(item)) {

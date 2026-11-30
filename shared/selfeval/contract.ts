@@ -3,6 +3,9 @@
 
 import { z } from "zod";
 
+export type SelfevalErrorCode =
+  (typeof SELFEVAL_ERROR)[keyof typeof SELFEVAL_ERROR];
+
 /** 마지막 활동 후 이 일 수가 지나면 세션을 만료로 본다(회원 시간대의 달력 날짜 기준). */
 export const SESSION_EXPIRY_DAYS = 90;
 /** 모델 단계 선점이 이 초를 넘으면 죽은 것으로 보고 다시 선점할 수 있다. */
@@ -20,9 +23,6 @@ export const SELFEVAL_ERROR = {
   SESSION_NOT_OPEN: "SESSION_NOT_OPEN",
   PLAN_ITEM_INVALID: "PLAN_ITEM_INVALID",
 } as const;
-
-export type SelfevalErrorCode =
-  (typeof SELFEVAL_ERROR)[keyof typeof SELFEVAL_ERROR];
 
 export const SESSION_STATUSES = [
   "draft",

@@ -55,10 +55,7 @@ import {
   splitActivities,
 } from "./shared.js";
 
-/** 검증 완료 단계. */
-const VERIFIED_STEP = 5;
-
-export type VerifyResult = {
+export interface VerifyResult {
   verification: {
     id: string;
     revision: number;
@@ -68,9 +65,14 @@ export type VerifyResult = {
   };
   charged: boolean;
   currentStep: number;
-};
+}
 
-type ModelVerify = { sections: VerificationSections };
+interface ModelVerify {
+  sections: VerificationSections;
+}
+
+/** 검증 완료 단계. */
+const VERIFIED_STEP = 5;
 
 // ---------------------------------------------------------------------------
 // 입력 조립(순수)

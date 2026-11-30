@@ -18,13 +18,13 @@ import {
   type TargetCharsMode,
 } from "./types.js";
 
-export type FormatInput = {
+export interface FormatInput {
   text: string;
   targetChars: number | null;
   mode: TargetCharsMode;
   universities: string[];
   sentences: Sentence[];
-};
+}
 
 const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
 

@@ -12,17 +12,20 @@ import {
   type LinkType,
 } from "./types.js";
 
-export type LinkAreaContext = { area: Area; subject: string | null };
+export interface LinkAreaContext {
+  area: Area;
+  subject: string | null;
+}
 
 /** 모델이 낸 한 쌍의 판정(예 로 답한 것). 유형은 검증 전이라 string 이다. */
-export type LinkJudgment = {
+export interface LinkJudgment {
   fromId: string;
   toId: string;
   type: string;
   strength: LinkStrength;
   quoteFrom: string;
   quoteTo: string;
-};
+}
 
 export type LinkRejectReason =
   | "quote_missing"

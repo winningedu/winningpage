@@ -81,6 +81,27 @@ import type {
 export type { ApiResult } from "../growth/apiResult";
 export type * from "./types";
 
+interface JsonRequestOptions {
+  method: "GET" | "POST";
+  /** 쿼리스트링으로 보낼 값. */
+  search?: Record<string, string>;
+  body?: unknown;
+  /** true 면 모델 호출용 70초 타임아웃을 쓴다. */
+  ai?: boolean;
+  /** react-query 의 queryFn 이 넘기는 취소 신호. */
+  signal?: AbortSignal | undefined;
+}
+
+export type ManualUploadInput =
+  | { text: string }
+  | { file: { mimeType: string; data: string } };
+
+type ManualLogsInput = z.input<typeof manualLogsBody>;
+type ManualMemoPatch = Omit<
+  Extract<ManualLogsInput, { action: "update" }>,
+  "sessionId" | "action" | "memoId"
+>;
+
 // ── 옮긴 엔드포인트(Hono, RFC 9457 problem) ─────────────────────────────
 // 응답은 계약 스키마(shared/selfeval)로 읽고, 실패는 같은 ApiResult 로 돌려 화면이 그대로 쓴다.
 //   problem 의 type, title, status, detail, instance, code 를 뺀 확장 멤버(openSessionId, tenantReason, errors 등)가 extra 다.
@@ -141,17 +162,6 @@ function problemResult(
     message: GENERIC_ERROR_MESSAGE,
   };
 }
-
-type JsonRequestOptions = {
-  method: "GET" | "POST";
-  /** 쿼리스트링으로 보낼 값. */
-  search?: Record<string, string>;
-  body?: unknown;
-  /** true 면 모델 호출용 70초 타임아웃을 쓴다. */
-  ai?: boolean;
-  /** react-query 의 queryFn 이 넘기는 취소 신호. */
-  signal?: AbortSignal | undefined;
-};
 
 /** 옮긴 엔드포인트용 요청. path 는 /api 뒤의 경로다(예: "selfeval/reports"). */
 async function requestJson<T>(
@@ -331,16 +341,6 @@ export type {
   ManualLogsUploadResponse,
   ManualMemo,
 } from "../../../shared/selfeval/manual-logs.js";
-
-export type ManualUploadInput =
-  | { text: string }
-  | { file: { mimeType: string; data: string } };
-
-type ManualLogsInput = z.input<typeof manualLogsBody>;
-type ManualMemoPatch = Omit<
-  Extract<ManualLogsInput, { action: "update" }>,
-  "sessionId" | "action" | "memoId"
->;
 
 const MANUAL_LOGS = "selfeval/manual-logs";
 

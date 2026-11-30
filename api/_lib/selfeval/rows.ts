@@ -11,18 +11,7 @@ import type {
   ReportType,
 } from "./types.js";
 
-/** record_status 가 비어 있으면 status 에서 파생한다(planned 면 plan, 그 밖은 completed). */
-export const recordStatusOf = (
-  r: Pick<ActivityRecordLike, "recordStatus" | "status">,
-): RecordStatus =>
-  r.recordStatus ?? (r.status === "planned" ? "plan" : "completed");
-
-/** submitted_at 이 비어 있으면 created_at 으로 읽는다. */
-export const submittedAtOf = (
-  r: Pick<ActivityRecordLike, "submittedAt" | "createdAt">,
-): string => r.submittedAt ?? r.createdAt;
-
-export type SessionRow = {
+export interface SessionRow {
   id: string;
   profile_id: string;
   status: "draft" | "in_progress" | "completed" | "archived";
@@ -50,7 +39,7 @@ export type SessionRow = {
   last_activity_at: string;
   completed_at: string | null;
   created_at: string;
-};
+}
 
 /** 목록용. 큰 jsonb(growth_snapshot, career, school_prompt 등)를 읽지 않는다. */
 export type SessionListRow = Pick<
@@ -68,17 +57,17 @@ export type SessionListRow = Pick<
   | "completed_at"
 >;
 
-export type SessionActivityRow = {
+export interface SessionActivityRow {
   activity_record_id: string;
   role: "core" | "support";
   fit_score: number | null;
   fit_reasons: unknown;
   analysis: unknown;
   analysis_source: "model" | "student" | null;
-};
+}
 
 /** activity_records 에서 읽는 7항목과 식별 컬럼. */
-export type ActivityRecordRow = {
+export interface ActivityRecordRow {
   id: string;
   source_program: "performance" | "deep" | "self" | "manual" | "upload";
   status: "planned" | "draft" | "confirmed" | "final";
@@ -101,9 +90,9 @@ export type ActivityRecordRow = {
   parent_record_id: string | null;
   course_name: string | null;
   entry_kind: "performance" | "deep" | "activity" | null;
-};
+}
 
-export type RecordLinkRow = {
+export interface RecordLinkRow {
   session_id: string;
   from_record_id: string;
   to_record_id: string;
@@ -115,9 +104,9 @@ export type RecordLinkRow = {
   note: string | null;
   quote_from: string | null;
   quote_to: string | null;
-};
+}
 
-export type ReportRow = {
+export interface ReportRow {
   id: string;
   session_id: string;
   report_type: ReportType;
@@ -127,12 +116,23 @@ export type ReportRow = {
   score: number | null;
   mandatory_fixes: unknown;
   created_at: string;
-};
+}
 
-export type StudentProfileRow = {
+export interface StudentProfileRow {
   grade: string | null;
   semester: number | null;
   career: string | null;
   department: string | null;
   universities: string[];
-};
+}
+
+/** record_status 가 비어 있으면 status 에서 파생한다(planned 면 plan, 그 밖은 completed). */
+export const recordStatusOf = (
+  r: Pick<ActivityRecordLike, "recordStatus" | "status">,
+): RecordStatus =>
+  r.recordStatus ?? (r.status === "planned" ? "plan" : "completed");
+
+/** submitted_at 이 비어 있으면 created_at 으로 읽는다. */
+export const submittedAtOf = (
+  r: Pick<ActivityRecordLike, "submittedAt" | "createdAt">,
+): string => r.submittedAt ?? r.createdAt;

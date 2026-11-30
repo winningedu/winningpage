@@ -6,7 +6,7 @@ import type { CandidateFilter } from "./activitiesLogic";
 // "불러온 곳" 카드(시안 14, 20, 명세 No.26, 27). 출처 칩은 개수를 보여 주고 누르면 그 출처만 거른다.
 // 학년도, 학년, 학기, 과목 필터는 후보 20건 안에서 클라이언트가 거른다.
 
-type Props = {
+interface Props {
   counts: SourceCounts;
   filter: CandidateFilter;
   onFilter: (next: CandidateFilter) => void;
@@ -15,7 +15,7 @@ type Props = {
   subjects: string[];
   /** 지금 골라 둔 활동 건수. */
   selectedCount: number;
-};
+}
 
 const SELECT =
   "h-8 rounded-lg border border-input bg-transparent px-2 text-app-caption text-ink-strong outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";

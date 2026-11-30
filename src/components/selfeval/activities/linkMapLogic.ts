@@ -6,6 +6,32 @@ import {
   type RecordLink,
 } from "@/lib/selfeval/types";
 
+interface MapEdge {
+  fromId: string;
+  toId: string;
+  type: LinkType;
+  typeLabel: string;
+  strengthLabel: string;
+  needsConfirm: boolean;
+  note: string | null;
+}
+
+interface MapNode {
+  id: string;
+  /** 주제, 없으면 과목. 둘 다 없으면 제목을 그리지 않는다. */
+  title: string | null;
+  /** 과목 열 이름. 제목이 없을 때 목록에서 기록을 가리키는 글자로 쓴다. */
+  label: string;
+  col: number;
+  row: number;
+}
+
+export interface LinkMapLayout {
+  columns: { label: string }[];
+  nodes: MapNode[];
+  edges: MapEdge[];
+}
+
 // 연계 지도 순수 로직(명세 No.185, 186, 193, 194). 서버 linkGraph.ts 의 도달 판정과 같은 규칙을
 // 화면에서 미리 보여 주기 위한 사본이다. 확정은 서버가 다시 판정한다.
 
@@ -56,32 +82,6 @@ export function orderPair(
   };
   return at(b) < at(a) ? { fromId: b, toId: a } : { fromId: a, toId: b };
 }
-
-type MapEdge = {
-  fromId: string;
-  toId: string;
-  type: LinkType;
-  typeLabel: string;
-  strengthLabel: string;
-  needsConfirm: boolean;
-  note: string | null;
-};
-
-type MapNode = {
-  id: string;
-  /** 주제, 없으면 과목. 둘 다 없으면 제목을 그리지 않는다. */
-  title: string | null;
-  /** 과목 열 이름. 제목이 없을 때 목록에서 기록을 가리키는 글자로 쓴다. */
-  label: string;
-  col: number;
-  row: number;
-};
-
-export type LinkMapLayout = {
-  columns: { label: string }[];
-  nodes: MapNode[];
-  edges: MapEdge[];
-};
 
 const NO_SUBJECT = "과목 미기재";
 

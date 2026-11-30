@@ -56,6 +56,15 @@ import type {
   SessionView,
 } from "@/lib/selfeval/types";
 
+interface BodyProps {
+  sessionId: string;
+  /** 회원 시간대. 학년도 필터와 카드 날짜 기준. */
+  timeZone: string;
+  pick: PickListResponse;
+  session: SessionView;
+  refetchAll: () => Promise<void>;
+}
+
 // 자기평가서 활동 선택 화면(시안 14~29, 명세 No.26~36, 73, 107~113, 129, 130, 132).
 // 경로: /app/selfeval/s/:sessionId/activities
 //   ?manual=1  직접 입력 폼을 먼저 연다(저장된 활동이 0건인 시작 화면에서 넘어온다, 명세 No.102).
@@ -131,15 +140,6 @@ export default function ActivitiesPage() {
     </>
   );
 }
-
-type BodyProps = {
-  sessionId: string;
-  /** 회원 시간대. 학년도 필터와 카드 날짜 기준. */
-  timeZone: string;
-  pick: PickListResponse;
-  session: SessionView;
-  refetchAll: () => Promise<void>;
-};
 
 function ActivitiesBody({
   sessionId,

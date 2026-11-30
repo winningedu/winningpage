@@ -21,6 +21,19 @@ import {
   verificationSectionsSchema,
 } from "./sections.js";
 
+interface BasicsCross {
+  area: (typeof areaSchema)["_output"];
+  subject: string | null;
+  activityName: string | null;
+}
+
+/** 브라우저가 보내는 모양(SessionInput). */
+export type SessionBasicsInput = z.input<typeof sessionBasicsSchema>;
+/** 서버가 저장하는 모양. */
+export type SessionBasics = z.output<typeof sessionBasicsSchema>;
+
+export type StepIssueView = z.output<typeof stepIssueSchema>;
+
 // ---------------------------------------------------------------------------
 // 요청
 // ---------------------------------------------------------------------------
@@ -68,12 +81,6 @@ const basicsShape = {
   planItemId: nullableText,
 };
 
-type BasicsCross = {
-  area: (typeof areaSchema)["_output"];
-  subject: string | null;
-  activityName: string | null;
-};
-
 /** 영역별 필수 여부. 교과는 과목, 창체는 활동명이 있어야 한다. */
 function crossCheck(value: BasicsCross, ctx: z.RefinementCtx): void {
   if (value.area === "subject" && !value.subject) {
@@ -119,11 +126,6 @@ export const sessionBody = z.discriminatedUnion("action", [
   sessionUpdateBody,
   sessionDiscardBody,
 ]);
-
-/** 브라우저가 보내는 모양(SessionInput). */
-export type SessionBasicsInput = z.input<typeof sessionBasicsSchema>;
-/** 서버가 저장하는 모양. */
-export type SessionBasics = z.output<typeof sessionBasicsSchema>;
 
 // ---------------------------------------------------------------------------
 // 응답
@@ -313,5 +315,3 @@ export const sessionDetailResponseSchema = z.looseObject({
   regenerationsLeft: z.number(),
   current: generationReportViewSchema.nullable(),
 });
-
-export type StepIssueView = z.output<typeof stepIssueSchema>;

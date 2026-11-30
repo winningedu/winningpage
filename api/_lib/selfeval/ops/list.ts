@@ -11,32 +11,16 @@ export { escapeIlike };
 
 import type { ProfileSummary } from "../../growth/ops/list.js";
 
-export type SessionsQuery = {
+export interface SessionsQuery {
   status: "draft" | "in_progress" | "completed" | "archived" | null;
   q: string | null;
   page: number;
   pageSize: number;
-};
+}
 
 type RawQuery = Record<string, string | string[] | undefined>;
 
-export function parseSessionsQuery(
-  raw: RawQuery,
-): { ok: true; query: SessionsQuery } | { ok: false; reason: string } {
-  return parseListQuery(raw);
-}
-
-/**
- * PostgREST or() 필터 문자열. 프로필(이름, 이메일) 검색 결과 id 와 과목 부분 일치를 함께 건다.
- * 프로필이 하나도 없으면 과목 조건만 남긴다(빈 in() 은 구문 오류).
- */
-export function buildSearchFilter(q: string, profileIds: string[]): string {
-  const subject = `subject.ilike.%${escapeIlike(q)}%`;
-  if (profileIds.length === 0) return subject;
-  return `profile_id.in.(${profileIds.join(",")}),${subject}`;
-}
-
-export type SessionListRow = {
+export interface SessionListRow {
   id: string;
   profile_id: string;
   status: string;
@@ -52,11 +36,11 @@ export type SessionListRow = {
   step_state: unknown;
   last_activity_at: string;
   completed_at: string | null;
-};
+}
 
 export type SessionProgress = ReturnType<typeof progress>;
 
-export type SessionListItem = {
+export interface SessionListItem {
   id: string;
   profileId: string;
   studentName: string | null;
@@ -75,7 +59,38 @@ export type SessionListItem = {
   progress: SessionProgress;
   lastActivityAt: string;
   completedAt: string | null;
-};
+}
+
+export interface DetailActivityRow {
+  activity_record_id: string;
+  role: string;
+  fit_score: number | null;
+  analysis_source: string | null;
+}
+
+export interface DetailReportRow {
+  id: string;
+  report_type: string;
+  revision: number;
+  score: number | null;
+  created_at: string;
+}
+
+export function parseSessionsQuery(
+  raw: RawQuery,
+): { ok: true; query: SessionsQuery } | { ok: false; reason: string } {
+  return parseListQuery(raw);
+}
+
+/**
+ * PostgREST or() 필터 문자열. 프로필(이름, 이메일) 검색 결과 id 와 과목 부분 일치를 함께 건다.
+ * 프로필이 하나도 없으면 과목 조건만 남긴다(빈 in() 은 구문 오류).
+ */
+export function buildSearchFilter(q: string, profileIds: string[]): string {
+  const subject = `subject.ilike.%${escapeIlike(q)}%`;
+  if (profileIds.length === 0) return subject;
+  return `profile_id.in.(${profileIds.join(",")}),${subject}`;
+}
 
 export function toSessionListItem(
   row: SessionListRow,
@@ -103,21 +118,6 @@ export function toSessionListItem(
     completedAt: row.completed_at,
   };
 }
-
-export type DetailActivityRow = {
-  activity_record_id: string;
-  role: string;
-  fit_score: number | null;
-  analysis_source: string | null;
-};
-
-export type DetailReportRow = {
-  id: string;
-  report_type: string;
-  revision: number;
-  score: number | null;
-  created_at: string;
-};
 
 export function toSessionDetail(
   session: SessionListRow & Record<string, unknown>,

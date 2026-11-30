@@ -10,6 +10,10 @@ import {
 import { ensureTerminalPunctuation, splitSentences } from "./text.js";
 import type { GenerationSections, Paragraph, Sentence } from "./types.js";
 
+export type RelinkResult =
+  | { ok: true; sections: GenerationSections }
+  | { ok: false; code: "PARAGRAPH_COUNT"; message: string };
+
 const stripSpaces = (v: string): string => v.replace(/\s+/g, "");
 
 export function paragraphTexts(sections: GenerationSections): string[] {
@@ -22,10 +26,6 @@ export function paragraphTexts(sections: GenerationSections): string[] {
 export function plainText(sections: GenerationSections): string {
   return paragraphTexts(sections).join("\n\n");
 }
-
-export type RelinkResult =
-  | { ok: true; sections: GenerationSections }
-  | { ok: false; code: "PARAGRAPH_COUNT"; message: string };
 
 /**
  * 고친 문단 글을 문장으로 나눠 이전 문장과 공백 무시로 비교한다.

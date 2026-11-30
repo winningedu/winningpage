@@ -31,17 +31,7 @@ import {
 
 type Entry = EntryResponse["entry"];
 
-const AREA_OPTIONS = (Object.keys(AREA_LABELS) as Area[]).map((value) => ({
-  value,
-  label: AREA_LABELS[value],
-}));
-const MODE_OPTIONS: readonly { value: TargetCharsMode; label: string }[] = [
-  { value: "with_space", label: "공백 포함" },
-  { value: "without_space", label: "공백 제외" },
-];
-const UNIVERSITY_SLOTS = Array.from({ length: MAX_UNIVERSITIES }, (_, i) => i);
-
-type Props = {
+interface Props {
   form: BasicsFormState;
   errors: BasicsErrors;
   entry: Entry;
@@ -51,7 +41,17 @@ type Props = {
   profileMissing: boolean;
   disabled: boolean;
   onChange: (patch: Partial<BasicsFormState>) => void;
-};
+}
+
+const AREA_OPTIONS = (Object.keys(AREA_LABELS) as Area[]).map((value) => ({
+  value,
+  label: AREA_LABELS[value],
+}));
+const MODE_OPTIONS: readonly { value: TargetCharsMode; label: string }[] = [
+  { value: "with_space", label: "공백 포함" },
+  { value: "without_space", label: "공백 제외" },
+];
+const UNIVERSITY_SLOTS = Array.from({ length: MAX_UNIVERSITIES }, (_, i) => i);
 
 export default function BasicsForm({
   form,

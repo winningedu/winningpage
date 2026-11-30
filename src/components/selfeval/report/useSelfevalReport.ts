@@ -11,9 +11,9 @@ import {
 } from "@/lib/selfeval/queries";
 import type { ReportPayload, ReportView } from "@/lib/selfeval/reportTypes";
 
-const REFETCH_WHILE_BUILDING_MS = 3000;
-
 type ReportPhase = "loading" | "building" | "ready" | "failed";
+
+const REFETCH_WHILE_BUILDING_MS = 3000;
 
 export function useSelfevalReport(sessionId: string) {
   const { userId } = useSession();

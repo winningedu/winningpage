@@ -13,14 +13,47 @@ import {
   type SentenceEvidence,
 } from "./types.js";
 
+/** 기록 id 로 출처 유형을 찾는 함수. 모르는 기록이면 null. */
+export type SourceTypeOf = (activityId: string) => EvidenceSourceType | null;
+
+// ---------------------------------------------------------------------------
+// 모델이 제안한 근거를 서버가 거른다(명세 No.145, 48, 199, 80, 200, 5, 161)
+// ---------------------------------------------------------------------------
+
+/** 이번 세션에서 근거가 될 수 있는 기록 하나. P, D, A 구분은 sourceTypeOfRecord 가 정한다. */
+export interface RecordEvidenceSource {
+  id: string;
+  sourceType: "P" | "D" | "A";
+  /** record_status 가 completed 인 기록만 근거가 된다(명세 No.200). */
+  completed: boolean;
+  /** 값이 있는 항목의 글. 비운 항목은 넣지 않는다. */
+  itemTexts: Partial<Record<AnalysisField, string>>;
+}
+
+/** 학생이 확인했고 포함으로 둔 수기 메모(명세 No.161). */
+export interface MemoEvidenceSource {
+  id: string;
+  text: string;
+  /** 소속 기록 id. 정하지 못했으면 null(명세 No.188). */
+  belongsTo: string | null;
+}
+
+export interface EvidenceSources {
+  records: RecordEvidenceSource[];
+  memos: MemoEvidenceSource[];
+}
+
+export interface ResolvedEvidence {
+  evidence: SentenceEvidence[];
+  /** 서버가 정한 확인 필요 여부. 모델 신고는 보지 않는다. */
+  needsConfirmation: boolean;
+}
+
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
 const SOURCE_TYPES: readonly EvidenceSourceType[] = ["P", "D", "A", "H", "S"];
 const WEIGHTS: readonly EvidenceWeight[] = ["main", "sub"];
-
-/** 기록 id 로 출처 유형을 찾는 함수. 모르는 기록이면 null. */
-export type SourceTypeOf = (activityId: string) => EvidenceSourceType | null;
 
 const STUDENT_EVIDENCE: SentenceEvidence = {
   sourceType: "S",
@@ -119,33 +152,6 @@ export function normalizeSections(
 export const sentenceSpan = (text: string): number =>
   Math.max(1, countSentences(text));
 
-// ---------------------------------------------------------------------------
-// 모델이 제안한 근거를 서버가 거른다(명세 No.145, 48, 199, 80, 200, 5, 161)
-// ---------------------------------------------------------------------------
-
-/** 이번 세션에서 근거가 될 수 있는 기록 하나. P, D, A 구분은 sourceTypeOfRecord 가 정한다. */
-export type RecordEvidenceSource = {
-  id: string;
-  sourceType: "P" | "D" | "A";
-  /** record_status 가 completed 인 기록만 근거가 된다(명세 No.200). */
-  completed: boolean;
-  /** 값이 있는 항목의 글. 비운 항목은 넣지 않는다. */
-  itemTexts: Partial<Record<AnalysisField, string>>;
-};
-
-/** 학생이 확인했고 포함으로 둔 수기 메모(명세 No.161). */
-export type MemoEvidenceSource = {
-  id: string;
-  text: string;
-  /** 소속 기록 id. 정하지 못했으면 null(명세 No.188). */
-  belongsTo: string | null;
-};
-
-export type EvidenceSources = {
-  records: RecordEvidenceSource[];
-  memos: MemoEvidenceSource[];
-};
-
 /** 소속 기록이 있는 수기 메모가 근거가 될 수 있는 항목: 계기, 한 일, 방법, 한계(명세 No.161, 188). */
 export const MEMO_EVIDENCE_ITEMS: readonly AnalysisField[] = [
   "motive",
@@ -162,12 +168,6 @@ const numberCore = (token: string): string =>
 
 const numberSet = (text: string): Set<string> =>
   new Set(extractNumbers(text).map(numberCore));
-
-export type ResolvedEvidence = {
-  evidence: SentenceEvidence[];
-  /** 서버가 정한 확인 필요 여부. 모델 신고는 보지 않는다. */
-  needsConfirmation: boolean;
-};
 
 /**
  * 모델이 문장마다 낸 근거 후보(refId, item, weight)를 이번 세션의 선택 기록과 포함된 수기 메모로

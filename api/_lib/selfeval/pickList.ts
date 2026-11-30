@@ -9,6 +9,11 @@ import type { CandidateRow, RecordLink } from "./types.js";
 /** pending: 아직 판정 전, ok: 판정 끝, unchecked: 호출 실패나 시도 소진(명세 No.196). */
 export type LinkStatus = "pending" | "ok" | "unchecked";
 
+export interface PickSelection {
+  coreId: string;
+  supportIds: string[];
+}
+
 export function linkStatusOf(stepState: unknown): LinkStatus {
   const status = parseStepState(stepState).steps.link?.status;
   if (status === "ok") return "ok";
@@ -42,8 +47,6 @@ export function visibleLinks(
     ? stored
     : stored.filter((l) => l.source === "student");
 }
-
-export type PickSelection = { coreId: string; supportIds: string[] };
 
 export function composePickList(input: {
   rows: CandidateRow[];

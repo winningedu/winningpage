@@ -14,6 +14,14 @@ import type { CareerInfo, GrowthSnapshot } from "./types.js";
 
 export type SessionInput = SessionBasics;
 
+export type SessionCreateValidation =
+  | { ok: true; input: SessionInput }
+  | { ok: false; errors: ProblemFieldError[] };
+
+export type PlanItemValidation =
+  | { ok: true }
+  | { ok: false; code: "PLAN_ITEM_INVALID"; message: string };
+
 /** 영역에 맞지 않는 쪽 필드는 버려 두 값이 함께 남지 않게 한다. */
 export function normalizeBasics(input: SessionInput): SessionInput {
   return input.area === "subject"
@@ -45,10 +53,6 @@ export function sessionToInput(row: SessionRow): Partial<SessionInput> {
   };
 }
 
-export type SessionCreateValidation =
-  | { ok: true; input: SessionInput }
-  | { ok: false; errors: ProblemFieldError[] };
-
 /** 기존 값에 patch 를 덮고 생성과 같은 규칙으로 다시 검증한다. */
 export function applySessionPatch(
   current: Partial<SessionInput>,
@@ -60,10 +64,6 @@ export function applySessionPatch(
     ? { ok: true, input: normalizeBasics(parsed.data) }
     : { ok: false, errors: zodIssuesToErrors(parsed.error.issues) };
 }
-
-export type PlanItemValidation =
-  | { ok: true }
-  | { ok: false; code: "PLAN_ITEM_INVALID"; message: string };
 
 function planItemInSnapshot(
   planItemId: string | null,

@@ -20,6 +20,13 @@ import type { FlowState } from "./generationFlow";
 
 type FlowKind = "analysis" | "write" | "verify";
 
+interface Props {
+  kind: FlowKind;
+  sessionId: string;
+  state: FlowState<unknown>;
+  onRetry: () => void;
+}
+
 const RUNNING_TEXT: Record<FlowKind, string> = {
   analysis: "11개 항목으로 정리하는 중",
   write: "1차 작성본을 만드는 중",
@@ -35,13 +42,6 @@ const FAILED_TITLE: Record<FlowKind, string> = {
 const TITLE = "text-app-card-title font-bold text-ink-strong";
 const BODY = "mt-1 text-app-label text-ink-sub";
 const LINK = "font-semibold text-accent underline underline-offset-2";
-
-type Props = {
-  kind: FlowKind;
-  sessionId: string;
-  state: FlowState<unknown>;
-  onRetry: () => void;
-};
 
 function failedBody(kind: FlowKind, state: FlowState<unknown>): string {
   if (kind === "verify") {

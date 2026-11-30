@@ -13,6 +13,24 @@ import {
 
 export type PickContext = FitContext & { usedActivityIds: Set<string> };
 
+export type ApplySelectionResult =
+  | {
+      ok: true;
+      coreId: string;
+      supportIds: string[];
+      coreMismatch: boolean;
+      warnings: string[];
+    }
+  | {
+      ok: false;
+      code:
+        | "CORE_REQUIRED"
+        | "UNAVAILABLE"
+        | "UNKNOWN_ACTIVITY"
+        | "TOO_MANY_SUPPORT";
+      message: string;
+    };
+
 const PLANNED_REASON = "아직 수행하지 않은 계획이라 재료로 쓸 수 없어요";
 const IN_PROGRESS_REASON = "아직 진행 중인 기록이라 근거로 쓸 수 없어요";
 const USED_WARNING = "이전 자기평가서에서 쓴 활동이에요";
@@ -112,24 +130,6 @@ export function autoSelect(
     noneAboveThreshold: false,
   };
 }
-
-export type ApplySelectionResult =
-  | {
-      ok: true;
-      coreId: string;
-      supportIds: string[];
-      coreMismatch: boolean;
-      warnings: string[];
-    }
-  | {
-      ok: false;
-      code:
-        | "CORE_REQUIRED"
-        | "UNAVAILABLE"
-        | "UNKNOWN_ACTIVITY"
-        | "TOO_MANY_SUPPORT";
-      message: string;
-    };
 
 export function applySelection(
   rows: CandidateRow[],

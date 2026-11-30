@@ -28,12 +28,82 @@ import {
 } from "./types.js";
 import { STAGE_CHECK_TEXTS, type ValidationIssue } from "./validation.js";
 
-export type PromptBundle = {
+export interface PromptBundle {
   system: string;
   user: string;
   responseSchema: Record<string, unknown>;
   maxOutputTokens: number;
-};
+}
+
+export interface AnalyzePromptInput {
+  record: ActivityRecordLike;
+  area: Area;
+  subject: string | null;
+  activityName: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// write: 근거가 붙은 본문 생성
+// ---------------------------------------------------------------------------
+
+export interface WritePromptInput {
+  core: {
+    activityName: string;
+    analysis: Analysis;
+    activityId: string;
+    sourceType: "P" | "D" | "A";
+  };
+  /** 핵심 활동 밖의 선택 기록(완료된 것만). 7항목, 요약, 성찰을 summary 에 담는다(명세 No.144). */
+  supports: {
+    activityId: string;
+    activityName: string;
+    sourceType: "P" | "D" | "A";
+    summary: string;
+    /** 연계 문장을 쓸 기록이면 연계 유형, 단계, 강도, 인용. 기여 항목으로만 쓰면 null. */
+    link: string | null;
+    /** link 는 연계 문장을 쓰고, contribute 는 기여 항목으로만 쓴다(명세 No.181, 193~195). */
+    linkMode: "link" | "contribute";
+    /** 연계 문장에 적을 앞 기록의 구체물 낱말(명세 No.189). */
+    carried: string[];
+    /** 근거로 쓸 수 있는(값이 있는) 항목. */
+    items: AnalysisField[];
+  }[];
+  /** 학생이 확인했고 포함으로 둔 수기 메모(명세 No.161). */
+  memos: { id: string; writtenAt: string | null; text: string }[];
+  area: Area;
+  subject: string | null;
+  activityName: string | null;
+  /** 학교 문항이 없으면 null. 문항 블록과 문항 규칙을 빼고 만든다. */
+  schoolPrompt: string | null;
+  promptKeywords: string[];
+  teacherNote: string | null;
+  targetChars: number | null;
+  mode: TargetCharsMode;
+  career: { career: string | null; department: string | null };
+  growth: {
+    theme: string;
+    stageLabel: string | null;
+    weakAxisGuidelines: string[];
+  } | null;
+}
+
+// ---------------------------------------------------------------------------
+// verify: 확인 문장별 pass 판정
+// ---------------------------------------------------------------------------
+
+export interface VerifyPromptInput {
+  text: string;
+  sentences: { id: string; text: string }[];
+  /** 학교 문항이 없으면 null. 문항 대응 확인 문장을 요구하지 않는다. */
+  schoolPrompt: string | null;
+  promptKeywords: string[];
+  teacherNote: string | null;
+  coreTerms: { concepts: string[]; roles: string[]; sources: string[] };
+  supportNames: string[];
+  /** 연계 문장을 써야 하고 본문이 인용한 기록. 모델이 연계 판정을 낸다(명세 No.182, 190). */
+  linkTargets: { recordId: string; label: string; sentenceIds: string[] }[];
+  growth: { stageLabel: string | null; currentSubtheme: string | null } | null;
+}
 
 /** 단계별 응답 최대 출력 토큰. 잘리면 truncated 로 재요청하므로 넉넉히 두되 분량 규칙으로 누른다. */
 export const MAX_OUTPUT_TOKENS: Record<
@@ -116,13 +186,6 @@ const analyzeSchema = {
   required: ["values"],
 };
 
-export type AnalyzePromptInput = {
-  record: ActivityRecordLike;
-  area: Area;
-  subject: string | null;
-  activityName: string | null;
-};
-
 export function buildAnalyzePrompt(
   input: AnalyzePromptInput,
   retryNotes: string[] = [],
@@ -157,51 +220,6 @@ export function buildAnalyzePrompt(
     maxOutputTokens: MAX_OUTPUT_TOKENS.analyze,
   };
 }
-
-// ---------------------------------------------------------------------------
-// write: 근거가 붙은 본문 생성
-// ---------------------------------------------------------------------------
-
-export type WritePromptInput = {
-  core: {
-    activityName: string;
-    analysis: Analysis;
-    activityId: string;
-    sourceType: "P" | "D" | "A";
-  };
-  /** 핵심 활동 밖의 선택 기록(완료된 것만). 7항목, 요약, 성찰을 summary 에 담는다(명세 No.144). */
-  supports: {
-    activityId: string;
-    activityName: string;
-    sourceType: "P" | "D" | "A";
-    summary: string;
-    /** 연계 문장을 쓸 기록이면 연계 유형, 단계, 강도, 인용. 기여 항목으로만 쓰면 null. */
-    link: string | null;
-    /** link 는 연계 문장을 쓰고, contribute 는 기여 항목으로만 쓴다(명세 No.181, 193~195). */
-    linkMode: "link" | "contribute";
-    /** 연계 문장에 적을 앞 기록의 구체물 낱말(명세 No.189). */
-    carried: string[];
-    /** 근거로 쓸 수 있는(값이 있는) 항목. */
-    items: AnalysisField[];
-  }[];
-  /** 학생이 확인했고 포함으로 둔 수기 메모(명세 No.161). */
-  memos: { id: string; writtenAt: string | null; text: string }[];
-  area: Area;
-  subject: string | null;
-  activityName: string | null;
-  /** 학교 문항이 없으면 null. 문항 블록과 문항 규칙을 빼고 만든다. */
-  schoolPrompt: string | null;
-  promptKeywords: string[];
-  teacherNote: string | null;
-  targetChars: number | null;
-  mode: TargetCharsMode;
-  career: { career: string | null; department: string | null };
-  growth: {
-    theme: string;
-    stageLabel: string | null;
-    weakAxisGuidelines: string[];
-  } | null;
-};
 
 const MODE_LABELS: Record<TargetCharsMode, string> = {
   with_space: "공백 포함",
@@ -439,24 +457,6 @@ export function buildWritePrompt(
     maxOutputTokens: MAX_OUTPUT_TOKENS.write,
   };
 }
-
-// ---------------------------------------------------------------------------
-// verify: 확인 문장별 pass 판정
-// ---------------------------------------------------------------------------
-
-export type VerifyPromptInput = {
-  text: string;
-  sentences: { id: string; text: string }[];
-  /** 학교 문항이 없으면 null. 문항 대응 확인 문장을 요구하지 않는다. */
-  schoolPrompt: string | null;
-  promptKeywords: string[];
-  teacherNote: string | null;
-  coreTerms: { concepts: string[]; roles: string[]; sources: string[] };
-  supportNames: string[];
-  /** 연계 문장을 써야 하고 본문이 인용한 기록. 모델이 연계 판정을 낸다(명세 No.182, 190). */
-  linkTargets: { recordId: string; label: string; sentenceIds: string[] }[];
-  growth: { stageLabel: string | null; currentSubtheme: string | null } | null;
-};
 
 const VERIFY_RULES = [
   "이번 작업: 자기평가서 본문 점검",

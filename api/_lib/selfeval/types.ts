@@ -31,39 +31,25 @@ export type SessionStep = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 /** 작성 영역(명세 No.20). subject 는 교과, 나머지는 창의적 체험활동 영역. */
 export type Area = "subject" | "autonomy" | "club" | "career";
 
-export const AREA_LABELS: Record<Area, string> = {
-  subject: "교과",
-  autonomy: "자율",
-  club: "동아리",
-  career: "진로",
-};
-
 export type TargetCharsMode = "with_space" | "without_space";
 
 export type ModelStepKey = "link" | "analyze" | "write" | "verify";
 
-export const MODEL_STEP_KEYS: readonly ModelStepKey[] = [
-  "link",
-  "analyze",
-  "write",
-  "verify",
-];
-
 export type StepStatus = "pending" | "running" | "ok" | "failed";
 
-export type StepIssue = {
+export interface StepIssue {
   code: string;
   message: string;
   path?: string;
-};
+}
 
-export type StepRecord = {
+export interface StepRecord {
   status: StepStatus;
   attempts: number;
   startedAt: string | null;
   finishedAt: string | null;
   issues: StepIssue[];
-};
+}
 
 export type StepTerminal = {
   reason: string;
@@ -71,10 +57,10 @@ export type StepTerminal = {
   step: ModelStepKey | null;
 };
 
-export type StepState = {
+export interface StepState {
   steps: Partial<Record<ModelStepKey, StepRecord>>;
   terminal?: StepTerminal;
-};
+}
 
 /** 진로 정보(명세 No.25). student_profiles 의 career, department, universities 와 같은 뜻. */
 export type CareerInfo = {
@@ -96,12 +82,6 @@ export type ReplyPending = {
 // ---------------------------------------------------------------------------
 
 export type GrowthStage = "seed" | "flower" | "bloom";
-
-export const GROWTH_STAGE_LABELS: Record<GrowthStage, string> = {
-  seed: "씨앗",
-  flower: "개화",
-  bloom: "만개",
-};
 
 export type GrowthWeakAxis = {
   axis: Axis;
@@ -195,38 +175,7 @@ export type FitResult = {
   reasons: string[];
 };
 
-// ---------------------------------------------------------------------------
-// 활동 기록 연계(명세 No.174~196)
-// ---------------------------------------------------------------------------
-
-export const LINK_TYPES = [
-  "inherit",
-  "deepen",
-  "borrow_method",
-  "complement",
-  "background",
-  "area_extend",
-  "grade_continue",
-] as const;
-
 export type LinkType = (typeof LINK_TYPES)[number];
-
-export const LINK_TYPE_LABELS: Record<LinkType, string> = {
-  inherit: "이어받음",
-  deepen: "같은 질문 심화",
-  borrow_method: "방법 빌림",
-  complement: "관점 보완",
-  background: "배경 개념",
-  area_extend: "영역 확장",
-  grade_continue: "학년 이어짐",
-};
-
-/** 창체 영역 자기평가에서 교과 기록이 쓸 수 있는 유형(명세 No.187). */
-export const CREATIVE_SUBJECT_LINK_TYPES: readonly LinkType[] = [
-  "borrow_method",
-  "background",
-  "area_extend",
-];
 
 export type LinkStrength = "explicit" | "implicit";
 export type LinkSource = "model" | "student";
@@ -274,46 +223,7 @@ export type CandidateLinkState = {
   confirmed: boolean;
 };
 
-// ---------------------------------------------------------------------------
-// 11항목 분석(명세 No.37~43)
-// ---------------------------------------------------------------------------
-
-export const ANALYSIS_FIELDS = [
-  "motive",
-  "concept",
-  "action",
-  "method",
-  "result",
-  "role",
-  "collaboration",
-  "learning",
-  "career",
-  "limitation",
-  "next",
-] as const;
-
 export type AnalysisField = (typeof ANALYSIS_FIELDS)[number];
-
-/**
- * 본문 생성 입력과 문장 근거로 쓸 수 있는 항목. 다음 단계(next)는 분석에 저장해 두었다가
- * 리포트의 다음 단계 제안에만 쓰므로 본문에는 쓰지 않는다(명세 No.37).
- */
-export const BODY_EVIDENCE_FIELDS: readonly AnalysisField[] =
-  ANALYSIS_FIELDS.filter((f) => f !== "next");
-
-export const ANALYSIS_FIELD_LABELS: Record<AnalysisField, string> = {
-  motive: "계기",
-  concept: "교과 개념",
-  action: "한 일",
-  method: "방법",
-  result: "결과와 근거",
-  role: "역할",
-  collaboration: "협업",
-  learning: "배운 점",
-  career: "진로 연결",
-  limitation: "한계",
-  next: "다음 단계",
-};
 
 /** 항목 값의 출처. record 는 기록에서, student 는 학생 입력, empty 는 비움. */
 export type FieldSource = "record" | "student" | "empty";
@@ -351,13 +261,6 @@ export type SentenceEvidence = z.output<typeof evidenceSchema>;
 export type Sentence = z.output<typeof sentenceSchema>;
 
 export type ParagraphRole = NonNullable<Paragraph["role"]>;
-
-export const PARAGRAPH_ROLE_LABELS: Record<ParagraphRole, string> = {
-  link: "연계 발전 지점",
-  process: "과정",
-  judgment: "판단",
-  wrap: "정리",
-};
 
 export type Paragraph = z.output<typeof paragraphSchema>;
 
@@ -411,6 +314,103 @@ export type PromotedRecord = {
   limitation: string;
   numbers: string[];
   sources: string[];
+};
+
+export const AREA_LABELS: Record<Area, string> = {
+  subject: "교과",
+  autonomy: "자율",
+  club: "동아리",
+  career: "진로",
+};
+
+export const MODEL_STEP_KEYS: readonly ModelStepKey[] = [
+  "link",
+  "analyze",
+  "write",
+  "verify",
+];
+
+export const GROWTH_STAGE_LABELS: Record<GrowthStage, string> = {
+  seed: "씨앗",
+  flower: "개화",
+  bloom: "만개",
+};
+
+// ---------------------------------------------------------------------------
+// 활동 기록 연계(명세 No.174~196)
+// ---------------------------------------------------------------------------
+
+export const LINK_TYPES = [
+  "inherit",
+  "deepen",
+  "borrow_method",
+  "complement",
+  "background",
+  "area_extend",
+  "grade_continue",
+] as const;
+
+export const LINK_TYPE_LABELS: Record<LinkType, string> = {
+  inherit: "이어받음",
+  deepen: "같은 질문 심화",
+  borrow_method: "방법 빌림",
+  complement: "관점 보완",
+  background: "배경 개념",
+  area_extend: "영역 확장",
+  grade_continue: "학년 이어짐",
+};
+
+/** 창체 영역 자기평가에서 교과 기록이 쓸 수 있는 유형(명세 No.187). */
+export const CREATIVE_SUBJECT_LINK_TYPES: readonly LinkType[] = [
+  "borrow_method",
+  "background",
+  "area_extend",
+];
+
+// ---------------------------------------------------------------------------
+// 11항목 분석(명세 No.37~43)
+// ---------------------------------------------------------------------------
+
+export const ANALYSIS_FIELDS = [
+  "motive",
+  "concept",
+  "action",
+  "method",
+  "result",
+  "role",
+  "collaboration",
+  "learning",
+  "career",
+  "limitation",
+  "next",
+] as const;
+
+/**
+ * 본문 생성 입력과 문장 근거로 쓸 수 있는 항목. 다음 단계(next)는 분석에 저장해 두었다가
+ * 리포트의 다음 단계 제안에만 쓰므로 본문에는 쓰지 않는다(명세 No.37).
+ */
+export const BODY_EVIDENCE_FIELDS: readonly AnalysisField[] =
+  ANALYSIS_FIELDS.filter((f) => f !== "next");
+
+export const ANALYSIS_FIELD_LABELS: Record<AnalysisField, string> = {
+  motive: "계기",
+  concept: "교과 개념",
+  action: "한 일",
+  method: "방법",
+  result: "결과와 근거",
+  role: "역할",
+  collaboration: "협업",
+  learning: "배운 점",
+  career: "진로 연결",
+  limitation: "한계",
+  next: "다음 단계",
+};
+
+export const PARAGRAPH_ROLE_LABELS: Record<ParagraphRole, string> = {
+  link: "연계 발전 지점",
+  process: "과정",
+  judgment: "판단",
+  wrap: "정리",
 };
 
 // ---------------------------------------------------------------------------

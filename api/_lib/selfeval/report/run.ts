@@ -16,7 +16,7 @@ import { buildReport } from "./build.js";
 import { composeTexts } from "./compose.js";
 import type { BuildInput } from "./inputs.js";
 
-export type StoredReport = {
+export interface StoredReport {
   sessionId: string;
   finalRevision: number;
   /** 만들지 못한 리포트(failed)는 null. */
@@ -25,9 +25,9 @@ export type StoredReport = {
   status: ReportViewStatus;
   attempts: number;
   builtAt: string;
-};
+}
 
-export type ReportStore = {
+export interface ReportStore {
   read(): Promise<StoredReport | null>;
   /**
    * 만들기 권한을 잡는다. 저장본이 없으면 자리표시 행을 넣고, 있으면 built_at 이 읽은 값 그대로이고
@@ -40,14 +40,14 @@ export type ReportStore = {
   }): Promise<boolean>;
   /** 선점한 claimed_at 이 그대로일 때만 결과를 쓰고 선점을 푼다. */
   finish(claimedAt: string, row: StoredReport): Promise<boolean>;
-};
+}
 
-export type LoadedInput = {
+export interface LoadedInput {
   input: Omit<BuildInput, "tagMap">;
   finalRevision: number;
-};
+}
 
-export type RunDeps = {
+export interface RunDeps {
   sessionId: string;
   /** 최종본이 없으면 null. */
   load: () => Promise<LoadedInput | null>;
@@ -55,7 +55,7 @@ export type RunDeps = {
   callStructured: typeof callStructured;
   now: () => string;
   trace?: AiTrace;
-};
+}
 
 export type RunOutcome =
   | { kind: "ok"; report: StoredReport; reused: boolean }

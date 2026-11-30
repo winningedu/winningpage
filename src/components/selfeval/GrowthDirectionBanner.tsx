@@ -8,7 +8,7 @@ import { staleLabel } from "./start/startLogic";
 //   tone light  시작 화면(연한 바탕)
 //   tone dark   활동 선택 화면(진한 바탕, 시안 14)
 
-type Props = {
+interface Props {
   banner: GrowthBanner;
   tone?: "light" | "dark";
   /** 발행이 오래됐을 때 경과 안내와 다시 받기 링크를 붙인다. */
@@ -16,7 +16,7 @@ type Props = {
   /** 회원 시간대. 경과 개월 계산(stale)에 쓴다. */
   timeZone?: string;
   now?: Date;
-};
+}
 
 export default function GrowthDirectionBanner({
   banner,

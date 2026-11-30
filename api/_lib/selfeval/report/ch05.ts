@@ -13,12 +13,12 @@ import type { Ch02Result, RecordInfo } from "./ch02.js";
 import { completionText, NEXT_STEP_MAX } from "./copy.js";
 import type { BuildInput, StageSource } from "./inputs.js";
 
-export type NextStepCandidate = {
+export interface NextStepCandidate {
   key: ReportNextStepKey;
   tag: string;
   /** 검증의 고치면 좋은 곳 문장(verification_fix 만). */
   improvement?: string;
-};
+}
 
 const tagNumber = (tag: string) => Number(tag.slice(1));
 

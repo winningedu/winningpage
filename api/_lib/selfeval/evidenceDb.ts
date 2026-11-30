@@ -7,21 +7,21 @@ import type { Db } from "../growth/intake/collectDb.js";
 import type { LinkInfo, MemoRow, RecordExtras } from "./evidenceSources.js";
 import type { RecordStatus } from "./types.js";
 
-export type EvidenceRows = {
+export interface EvidenceRows {
   extras: Map<string, RecordExtras>;
   links: LinkInfo[];
   memos: MemoRow[];
-};
+}
 
-type ExtraDbRow = {
+interface ExtraDbRow {
   id: string;
   record_status: RecordStatus | null;
   entry_kind: string | null;
   summary: string | null;
   reflection: string | null;
-};
+}
 
-type LinkDbRow = {
+interface LinkDbRow {
   from_record_id: string;
   to_record_id: string;
   link_type: string;
@@ -32,16 +32,16 @@ type LinkDbRow = {
   note: string | null;
   quote_from: string | null;
   quote_to: string | null;
-};
+}
 
-type MemoDbRow = {
+interface MemoDbRow {
   id: string;
   written_at: string | null;
   text: string;
   confirmed: boolean;
   included: boolean;
   belongs_to: string | null;
-};
+}
 
 /** 학생이 확인했고 포함으로 둔 이 세션의 수기 메모. 화면이 문장 근거로 고르게 한다. */
 export async function loadIncludedMemos(

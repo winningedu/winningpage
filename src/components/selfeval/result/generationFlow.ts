@@ -21,7 +21,7 @@ type FlowPhase =
   | "blocked"
   | "done";
 
-export type FlowState<T> = {
+export interface FlowState<T> {
   phase: FlowPhase;
   data: T | null;
   /** 이 단계의 모델 호출 누계(서버가 알려 준 값, 상한 10). */
@@ -34,13 +34,13 @@ export type FlowState<T> = {
   orderStep: number | null;
   /** 이용 거부 응답의 스쿨멘토 기관 사유. 위닝은 null. */
   tenantReason: TenantBlockReason | null;
-};
+}
 
-export type StepFlowDeps<T> = {
+export interface StepFlowDeps<T> {
   run: () => Promise<ApiResult<T>>;
   sleep: (ms: number) => Promise<void>;
   onState: (state: FlowState<T>) => void;
-};
+}
 
 export const RUNNING_RETRY_MS = 3000;
 export const RUNNING_RETRY_LIMIT = 20;

@@ -6,16 +6,16 @@ import {
   initialFlowState,
 } from "./generationFlow";
 
-const realSleep = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-type Options = {
+interface Options {
   /** false 면 아무것도 부르지 않는다(세션 상세를 읽은 뒤에야 호출 여부를 정할 수 있다). */
   enabled: boolean;
   /** 값이 바뀌면 새 흐름으로 다시 시작한다(다시 생성, 다시 분석, 다시 검증). */
   runKey: number;
   sleep?: (ms: number) => Promise<void>;
-};
+}
+
+const realSleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** enabled 가 되면 단계를 한 번 부르고, 실패하면 retry 로 같은 호출을 다시 보낸다. */
 export function useStepFlow<T>(

@@ -11,6 +11,12 @@ import { parseModelJson } from "../validation.js";
 import { MAX_TEXT_CHARS, validateCompose } from "./factCheck.js";
 import type { ComposeNeed } from "./needs.js";
 
+export type ComposeOutcome =
+  | { kind: "ok"; texts: Record<string, string>; attempts: number }
+  | { kind: "invalid"; attempts: number }
+  | { kind: "upstream"; attempts: number }
+  | { kind: "exhausted"; attempts: number };
+
 const MAX_OUTPUT_TOKENS = 8192;
 /** 요청 한 번에서 모델을 부르는 최대 횟수. 첫 시도와 재요청 1회. */
 const MAX_TRIES = 2;
@@ -62,12 +68,6 @@ export function buildComposePrompt(
     maxOutputTokens: MAX_OUTPUT_TOKENS,
   };
 }
-
-export type ComposeOutcome =
-  | { kind: "ok"; texts: Record<string, string>; attempts: number }
-  | { kind: "invalid"; attempts: number }
-  | { kind: "upstream"; attempts: number }
-  | { kind: "exhausted"; attempts: number };
 
 export async function composeTexts(args: {
   needs: ComposeNeed[];

@@ -42,6 +42,8 @@ import { selfevalSessionQuery } from "@/lib/selfeval/queries";
 import type { EntryResponse, SessionView } from "@/lib/selfeval/types";
 import { tenantBlockMessage } from "@/lib/tenantBlock";
 
+type Entry = EntryResponse["entry"];
+
 // 자기평가서 기본 입력 화면(시안 07~13, 명세 No.20~25, 68, 70, 72, 74, 104~106). 경로: /app/selfeval/new
 //   ?sessionId=  이미 만든 세션의 기본 입력을 고친다(활동 선택 화면의 이전 버튼). 활동을 고르기 전에만 가능하다.
 //   ?manual=1    직접 입력으로 시작한다. 세션을 만든 뒤 활동 선택 화면에 그대로 넘겨 직접 입력 폼을 먼저 연다.
@@ -51,8 +53,6 @@ const LOCKED_MESSAGE =
   "활동을 고른 뒤에는 기본 입력을 바꿀 수 없어요. 파기하고 새로 시작해 주세요.";
 const QUOTA_MESSAGE =
   "이용 가능 횟수가 없어요. 이용권을 구매하면 바로 시작할 수 있어요.";
-
-type Entry = EntryResponse["entry"];
 
 export default function NewSessionPage() {
   useSelfevalScreenStep(2);

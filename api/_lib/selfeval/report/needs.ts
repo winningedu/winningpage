@@ -20,7 +20,7 @@ export type NeedKind =
   | "memoRate"
   | "next";
 
-export type ComposeNeed = {
+export interface ComposeNeed {
   id: string;
   kind: NeedKind;
   /** 모델에게 보이는 지시 한 줄. */
@@ -33,7 +33,7 @@ export type ComposeNeed = {
   /** 직접 인용 상한(글자). 기록 인용 30자, 관계 설명 인용 15자. */
   maxQuote: number;
   requiredTag?: string;
-};
+}
 
 export const RECORD_QUOTE_MAX = 30;
 /** 한 번의 호출로 요약을 부탁하는 기록 수 상한. 넘는 기록은 요약 줄 없이 그린다. */

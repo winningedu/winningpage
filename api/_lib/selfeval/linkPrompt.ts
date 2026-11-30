@@ -21,22 +21,26 @@ import {
 } from "./types.js";
 import type { ValidationIssue } from "./validation.js";
 
-export const LINK_MAX_OUTPUT_TOKENS = 8192;
-
-export type LinkPromptInput = {
+export interface LinkPromptInput {
   core: ActivityRecordLike;
   /** 적합도 높은 순. 1차 통과 기록 중 앞의 8건이 2차 대상이다. */
   others: ActivityRecordLike[];
   area: Area;
   subject: string | null;
   activityName: string | null;
-};
+}
 
-export type LinkRejection = { fromId: string; toId: string; reason: string };
+export interface LinkRejection {
+  fromId: string;
+  toId: string;
+  reason: string;
+}
 
 export type LinkValidation =
   | { ok: true; links: RecordLink[]; rejected: LinkRejection[] }
   | { ok: false; issues: ValidationIssue[] };
+
+export const LINK_MAX_OUTPUT_TOKENS = 8192;
 
 const TYPE_GUIDE: Record<(typeof LINK_TYPES)[number], string> = {
   inherit:

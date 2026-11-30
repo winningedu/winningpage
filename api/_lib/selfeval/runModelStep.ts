@@ -24,9 +24,6 @@ import {
 } from "./types.js";
 import { parseModelJson, type ValidationIssue } from "./validation.js";
 
-/** 요청 안에서 모델을 부르는 최대 횟수. 첫 시도와 재요청 1회(명세 No.81). */
-const MAX_TRIES_PER_REQUEST = 2;
-
 export type StepFailureKind = "validation" | "upstream" | "timeout" | "fatal";
 
 export type Outcome<T> =
@@ -63,14 +60,14 @@ export type Outcome<T> =
       extra?: Record<string, unknown>;
     };
 
-export type ModelStepDeps = {
+export interface ModelStepDeps {
   callStructured: typeof callStructured;
   now: () => string;
   /** 이 요청이 시작된 시각(Date.now). 단계 예산 계산에 쓴다. */
   startedAt: number;
-};
+}
 
-export type StepSpec<T> = {
+export interface StepSpec<T> {
   /** 재요청 메모를 받아 프롬프트를 만든다. 첫 시도는 빈 배열이다. */
   build(retryNotes: string[]): PromptBundle;
   /** soft 사유만 있는 성공은 softIssues 로 알려 첫 시도에만 재요청하게 한다. */
@@ -91,7 +88,37 @@ export type StepSpec<T> = {
    * 돌려준 값이 단계 결과가 된다.
    */
   beforeClose?(result: T): Promise<T>;
-};
+}
+
+type Success<T> = Extract<ReturnType<StepSpec<T>["validate"]>, { ok: true }>;
+
+type LoopResult<T> =
+  | { ok: true; value: Success<T>; tries: number }
+  | {
+      ok: false;
+      failure: StepFailureKind;
+      issues: ValidationIssue[];
+      tries: number;
+    };
+
+// ---------------------------------------------------------------------------
+// HTTP 매핑. 핸들러 넷이 같은 응답을 내도록 한곳에 둔다.
+// ---------------------------------------------------------------------------
+
+export interface HttpMapping {
+  status: number;
+  code: string;
+  message: string;
+  extra: Record<string, unknown>;
+}
+
+/** 모델을 부르지 않는 단계 조작(분석 저장, 편집 저장 등)의 결과. */
+export type SimpleOutcome<T> =
+  | { kind: "done"; result: T }
+  | Extract<Outcome<never>, { kind: "order" | "rejected" }>;
+
+/** 요청 안에서 모델을 부르는 최대 횟수. 첫 시도와 재요청 1회(명세 No.81). */
+const MAX_TRIES_PER_REQUEST = 2;
 
 /**
  * 세션을 종결하고 되돌릴 차감이 있으면 되돌린다. 되돌릴지는 종결 RPC 가 잠금 안에서
@@ -112,17 +139,6 @@ export async function terminateAndReverse(
     console.error("selfeval 차감 되돌림 실패(무시):", e);
   }
 }
-
-type Success<T> = Extract<ReturnType<StepSpec<T>["validate"]>, { ok: true }>;
-
-type LoopResult<T> =
-  | { ok: true; value: Success<T>; tries: number }
-  | {
-      ok: false;
-      failure: StepFailureKind;
-      issues: ValidationIssue[];
-      tries: number;
-    };
 
 /** 모델 호출과 검증을 최대 2회 한다. 시간 예산은 요청 시작 기준이다. */
 async function modelLoop<T>(
@@ -317,17 +333,6 @@ export async function runModelStep<T>(
   }
 }
 
-// ---------------------------------------------------------------------------
-// HTTP 매핑. 핸들러 넷이 같은 응답을 내도록 한곳에 둔다.
-// ---------------------------------------------------------------------------
-
-export type HttpMapping = {
-  status: number;
-  code: string;
-  message: string;
-  extra: Record<string, unknown>;
-};
-
 const FAILURES: Record<StepFailureKind, Omit<HttpMapping, "extra">> = {
   validation: {
     status: 422,
@@ -437,8 +442,3 @@ export function outcomeToHttp(outcome: Outcome<unknown>): HttpMapping {
       };
   }
 }
-
-/** 모델을 부르지 않는 단계 조작(분석 저장, 편집 저장 등)의 결과. */
-export type SimpleOutcome<T> =
-  | { kind: "done"; result: T }
-  | Extract<Outcome<never>, { kind: "order" | "rejected" }>;

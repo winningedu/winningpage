@@ -17,13 +17,13 @@ import {
   type RecordLink,
 } from "./types.js";
 
-export type LinkingInput = {
+export interface LinkingInput {
   /** 저장된 연계. 연계 확인이 안 됐거나 실패했으면 null. */
   links: RecordLink[] | null;
   targetChars: number | null;
-};
+}
 
-export type LinkEvaluation = {
+export interface LinkEvaluation {
   coreId: string | null;
   supportIds: string[];
   coreMismatch: boolean;
@@ -35,7 +35,7 @@ export type LinkEvaluation = {
   graph: Map<string, LinkNode>;
   bonus: Record<string, number>;
   contribution: Record<string, number>;
-};
+}
 
 const score = (r: CandidateRow): number => r.fit?.score ?? 0;
 

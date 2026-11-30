@@ -13,14 +13,14 @@ import {
   type RecordLink,
 } from "./types.js";
 
-export type LinkNode = {
+export interface LinkNode {
   /** 핵심 기록은 0, 핵심과 직접 이어지면 1. */
   hop: number;
   /** 이 기록에 닿은 연계(핵심은 null). */
   type: LinkType | null;
   strength: LinkStrength | null;
   confirmed: boolean;
-};
+}
 
 const edgeRank = (l: RecordLink): number =>
   l.strength === "explicit" || l.confirmed ? 1 : 0;

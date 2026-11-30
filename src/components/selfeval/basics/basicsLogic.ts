@@ -15,13 +15,7 @@ import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
 
 type Entry = EntryResponse["entry"];
 
-export const GRADE_OPTIONS: readonly HighGrade[] = ["고1", "고2", "고3"];
-export const SEMESTER_OPTIONS = [1, 2] as const;
-export const MAX_UNIVERSITIES = 2;
-const TARGET_CHARS_MIN = 100;
-const TARGET_CHARS_MAX = 3000;
-
-export type BasicsForm = {
+export interface BasicsForm {
   academicYear: string;
   gradeLabel: HighGrade | "";
   semester: "1" | "2" | "";
@@ -37,7 +31,7 @@ export type BasicsForm = {
   universities: string[];
   growthApplied: boolean;
   planItemId: string | null;
-};
+}
 
 export type BasicsErrors = Partial<
   Record<
@@ -52,6 +46,32 @@ export type BasicsErrors = Partial<
     string
   >
 >;
+
+/** 학생 공용 프로필(student_profiles)에 올릴 값. 다음 진입 때 이 값이 초기값이 된다. */
+export interface ProfilePayload {
+  grade: HighGrade;
+  semester: 1 | 2;
+  career: string | null;
+  department: string | null;
+  universities: string[];
+}
+
+export type SubmitErrorView =
+  /** 이미 작성 중인 세션이 있다. 이어서 쓰거나 파기하고 새로 만든다. */
+  | { kind: "open"; openSessionId: string | null }
+  /** 이용 횟수가 없거나 이용권이 없다. */
+  | { kind: "quota"; tenantReason: TenantBlockReason | null }
+  /** 활동을 고른 뒤라 기본 입력을 바꿀 수 없다. */
+  | { kind: "locked" }
+  /** 세션이 닫혔거나 없다. */
+  | { kind: "not_open" }
+  | { kind: "message"; message: string };
+
+export const GRADE_OPTIONS: readonly HighGrade[] = ["고1", "고2", "고3"];
+export const SEMESTER_OPTIONS = [1, 2] as const;
+export const MAX_UNIVERSITIES = 2;
+const TARGET_CHARS_MIN = 100;
+const TARGET_CHARS_MAX = 3000;
 
 const slots = (universities: readonly string[]) =>
   Array.from({ length: MAX_UNIVERSITIES }, (_, i) => universities[i] ?? "");
@@ -171,15 +191,6 @@ export function buildCreateInput(form: BasicsForm): SessionInput {
   };
 }
 
-/** 학생 공용 프로필(student_profiles)에 올릴 값. 다음 진입 때 이 값이 초기값이 된다. */
-export type ProfilePayload = {
-  grade: HighGrade;
-  semester: 1 | 2;
-  career: string | null;
-  department: string | null;
-  universities: string[];
-};
-
 export function buildProfilePayload(form: BasicsForm): ProfilePayload {
   return {
     grade: form.gradeLabel as HighGrade,
@@ -189,17 +200,6 @@ export function buildProfilePayload(form: BasicsForm): ProfilePayload {
     universities: cleanUniversities(form.universities),
   };
 }
-
-export type SubmitErrorView =
-  /** 이미 작성 중인 세션이 있다. 이어서 쓰거나 파기하고 새로 만든다. */
-  | { kind: "open"; openSessionId: string | null }
-  /** 이용 횟수가 없거나 이용권이 없다. */
-  | { kind: "quota"; tenantReason: TenantBlockReason | null }
-  /** 활동을 고른 뒤라 기본 입력을 바꿀 수 없다. */
-  | { kind: "locked" }
-  /** 세션이 닫혔거나 없다. */
-  | { kind: "not_open" }
-  | { kind: "message"; message: string };
 
 const TIMEOUT_MESSAGE = "응답이 늦어지고 있어요. 잠시 뒤 다시 시도해 주세요.";
 
