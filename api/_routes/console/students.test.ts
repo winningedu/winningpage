@@ -337,6 +337,22 @@ describe("GET /api/console/students", () => {
     expect((await pending).status).toBe(200);
   });
 
+  test("reads the pending roster rows while the enrollments are still loading", async () => {
+    kit.gate = gateReads(createFakeAdmin(kit.state), ["student_enrollments"]);
+    const pending = get();
+
+    await vi.waitFor(
+      () => {
+        const started = kit.state.reads.map((r) => r.table);
+        expect(started).toContain("student_enrollments");
+        expect(started).toContain("roster_pending_students");
+      },
+      { timeout: 300 },
+    );
+    kit.gate.release();
+    expect((await pending).status).toBe(200);
+  });
+
   test("an unknown tab is a 400", async () => {
     const r = await get({ tab: "nope" });
     expect(r.status).toBe(400);

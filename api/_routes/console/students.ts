@@ -173,30 +173,29 @@ export const students = consoleFactory
     );
     if (thresholdRead.error) throw new Error("tenant threshold lookup failed");
     const thresholds = resolveThresholds(thresholdRead.data);
-    const current = await readAll<EnrollmentRow>(
-      admin,
-      "student_enrollments",
-      COLUMNS,
-      (query) =>
+    // 가입 전 명단 줄은 학년도만 있으면 읽을 수 있어 재학생 읽기와 함께 시작한다.
+    const [current, pendingAll] = await Promise.all([
+      readAll<EnrollmentRow>(admin, "student_enrollments", COLUMNS, (query) =>
         scopeQuery(query, actor, { classColumn: "class_id" })
           .eq("school_year", schoolYear)
           .eq("status", "active"),
-    );
+      ),
+      readAll<PendingRow>(
+        admin,
+        "roster_pending_students",
+        PENDING_COLUMNS,
+        (query) =>
+          scopeQuery(query, actor, { classColumn: "class_id" }).eq(
+            "school_year",
+            schoolYear,
+          ),
+      ),
+    ]);
     const profiles = await loadProfiles(
       admin,
       current.map((e) => e.student_id),
     );
     const nameOf = (e: EnrollmentRow) => profiles.get(e.student_id)?.name ?? "";
-    const pendingAll = await readAll<PendingRow>(
-      admin,
-      "roster_pending_students",
-      PENDING_COLUMNS,
-      (query) =>
-        scopeQuery(query, actor, { classColumn: "class_id" }).eq(
-          "school_year",
-          schoolYear,
-        ),
-    );
     const hidden = hiddenPendingIds(
       pendingAll.map((p) => ({
         id: p.id,
