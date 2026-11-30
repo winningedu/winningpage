@@ -34,6 +34,7 @@ const DATA = {
     className: "3",
     number: 1,
     homeroomName: "박지훈",
+    lastSeenAt: null,
     servicesUsed: 6,
     services: {
       diagnosis: "using",
@@ -52,6 +53,8 @@ const DATA = {
   },
   signal: "caution",
   signalSubLine: "실행 주의, 학습역량 주의, 연계 주의",
+  goalWeek: null,
+  diagnosisUrgency: null,
   coachingType: { code: "F1", name: "연결 보강" },
   summary: "6축 중 1축만 산출되었습니다.",
   axes: [

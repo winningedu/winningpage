@@ -1,102 +1,15 @@
-// GET /api/console/coaching, /api/console/coaching/students 응답. 서버 라우트와 같은 모양이다.
-
-import type { ServiceKey } from "../../../../shared/console/coaching.js";
+// 코칭 화면이 쓰는 응답 타입. 서버 응답 계약(shared/console/coaching 아래 스키마)에서 온다.
 
 export type { ServiceDetail } from "../../../../shared/console/coaching/service.js";
 export type {
   PickerStudent,
   StudentList,
 } from "../../../../shared/console/coaching/students.js";
-export type { ServiceKey } from "../../../../shared/console/coaching.js";
-
-type VerdictLevel = "good" | "caution" | "risk" | "no_data";
-export type Signal = "focus" | "caution" | "insufficient" | "stable";
-
-export interface Axis {
-  key: string;
-  name: string;
-  score: number | null;
-  status: "scored" | "not_used" | "before_eval";
-  missingServices: string[];
-}
-
-interface Competency {
-  key: string;
-  name: string;
-  score: number | null;
-  basisUsed: number;
-  basisTotal: number;
-  evidence: string[];
-  fallback?: string;
-}
-
-export interface Target {
-  university: string;
-  department: string;
-  /** 수시 확률(정수 %). 산출 전이면 null. */
-  probability: number | null;
-}
-
-export interface Coaching {
-  student: {
-    id: string;
-    name: string;
-    grade: string | null;
-    groupName: string | null;
-    className: string | null;
-    number: number | null;
-    homeroomName: string | null;
-    lastSeenAt: string | null;
-    servicesUsed: number;
-    services: Record<ServiceKey, "using" | "not_joined">;
-    targets: { ideal: Target | null; min: Target | null } | null;
-  };
-  verdicts: Record<
-    "execution" | "learning" | "linkage",
-    { level: VerdictLevel; reason?: string }
-  >;
-  signal: Signal;
-  signalSubLine: string;
-  coachingType: { code: string; name: string };
-  summary: string;
-  axes: Axis[];
-  highlights: {
-    strongest: { name: string; score: number } | null;
-    weakest: { name: string; score: number } | null;
-  };
-  competencies: Competency[];
-  text: CoachingText;
-  serviceCards: ServiceCard[];
-}
-
-interface GoalOpinion {
-  summary: string;
-  details: {
-    recordFlow: string;
-    weekdayPattern: string;
-    distractions: string;
-    questions: string[];
-  } | null;
-}
-
-interface CoachingText {
-  priorityTask: string | null;
-  points: string[];
-  gradeInputCheck: string | null;
-  competencyGap: string | null;
-  strengths: string[];
-  weaknesses: string[];
-  careerPlan: { label: string; items: string[] }[] | null;
-  studyMethods: string[];
-  goalOpinion: GoalOpinion | null;
-}
-
-export interface ServiceCard {
-  service: ServiceKey;
-  name: string;
-  state: "using" | "not_joined" | "no_goal";
-  chip: string;
-  tone: "neutral" | "success" | "warning";
-  value: string;
-  detail: string;
-}
+export type {
+  Axis,
+  Coaching,
+  ServiceCard,
+  ServiceKey,
+  Signal,
+  Target,
+} from "../../../../shared/console/coaching.js";

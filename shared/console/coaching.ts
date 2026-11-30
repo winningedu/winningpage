@@ -7,6 +7,7 @@ export type ServiceKey = z.output<typeof serviceKeySchema>;
 export type Coaching = z.output<typeof coachingResponseSchema>;
 export type Axis = z.output<typeof axisSchema>;
 export type Signal = z.output<typeof signalSchema>;
+export type Target = z.output<typeof targetSchema>;
 export type ServiceCard = z.output<typeof serviceCardSchema>;
 
 export const serviceKeySchema = z.enum([

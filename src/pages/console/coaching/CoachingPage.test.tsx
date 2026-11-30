@@ -97,6 +97,8 @@ const coaching = (over: Partial<Coaching> = {}): Coaching => ({
   },
   signal: "caution",
   signalSubLine: "실행 주의, 학습역량 주의, 연계 주의",
+  goalWeek: null,
+  diagnosisUrgency: null,
   coachingType: { code: "F1", name: "연결 보강" },
   summary: "6축 중 4축 산출, 평균 69점으로 보완이 필요한 축이 있습니다.",
   axes: [
