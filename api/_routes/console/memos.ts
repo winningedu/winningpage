@@ -7,94 +7,76 @@
 // 저장: 작성자는 교사이고 본사 대행 중이면 대행 세션이다(결정 63). 같은 작성자의 같은 requestId 는 한 줄만 남는다(UNIQUE).
 // 같은 내용이면 저장된 메모를 그대로 돌려주고 감사 로그는 더하지 않으며, 내용이 다르면 400 IDEMPOTENCY_KEY_MISMATCH 다. 범위 밖 학생은 404.
 
+import type { z } from "zod";
+import { MEMO_ERROR } from "../../../shared/console/contract.js";
+import {
+  memoSaveRequestSchema,
+  type memoSaveResponseSchema,
+  memosQuerySchema,
+  type memosResponseSchema,
+} from "../../../shared/console/memos.js";
+import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
-import { readAll } from "../../_lib/console/directory.js";
-import { loadScopedEnrollment } from "../../_lib/console/studentScope.js";
+import { requireScopedEnrollment } from "../../_lib/console/studentScope.js";
 import {
   isMemoAuthor,
   loadAuthorNames,
-  MEMO_COLUMNS,
-  MEMO_MAX_LENGTH,
-  type MemoRow,
   memoAuthorOf,
+  readMemos,
   toMemoItem,
-  UUID_RE,
 } from "../../_lib/console/teacherMemos.js";
-import { defineHandler } from "../../_lib/handler.js";
-import { sendError } from "../../_lib/httpResponse.js";
+import { consoleAuth } from "../../_lib/hono/console.js";
+import { consoleFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
+import { validate } from "../../_lib/hono/validate.js";
 
-export const config = { runtime: "nodejs" };
-
-const first = (raw: string | string[] | undefined) =>
-  Array.isArray(raw) ? raw[0] : raw;
-
-export default defineHandler({
-  methods: ["GET", "POST"],
-  auth: "console",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
+const guard = consoleAuth({
   unhandledMessage: "메모를 처리하지 못했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "[console/memos]",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const actor = ctx.console;
-    if (!actor) throw new Error("console actor missing");
-    const admin = ctx.supabaseAdmin;
-    const badRequest = () =>
-      sendError(res, "coded", 400, "입력 값을 확인해 주세요.", "BAD_REQUEST");
+});
 
-    if (req.method === "GET") {
-      const studentId = first(req.query.studentId);
-      if (!studentId) return badRequest();
-      if (!(await loadScopedEnrollment(admin, res, actor, studentId))) return;
+export const memos = consoleFactory
+  .createApp()
+  .get("/", guard, validate("query", memosQuerySchema), async (c) => {
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
+    const { studentId } = c.req.valid("query");
+    await requireScopedEnrollment(admin, actor, studentId);
 
-      const rows = await readAll<MemoRow>(
-        admin,
-        "teacher_memos",
-        MEMO_COLUMNS,
-        (q) => q.eq("tenant_id", actor.tenantId).eq("student_id", studentId),
-      );
-      const visible = rows
-        .filter((r) => r.hidden_at === null)
-        .filter((r) => actor.kind === "homeroom" || isMemoAuthor(r, actor))
-        .sort((a, b) => b.created_at.localeCompare(a.created_at));
-      const names = await loadAuthorNames(
-        admin,
-        actor.tenantId,
-        visible.map((r) => r.author_teacher_id),
-      );
-      await writeConsoleAuditLog(
-        { ...ctx, console: actor },
-        { action: "view", resourceKey: "teacherMemoList", targetId: studentId },
-      );
-      res
-        .status(200)
-        .json({ memos: visible.map((r) => toMemoItem(r, actor, names)) });
-      return;
-    }
-
-    const { studentId, body, requestId } = (req.body ?? {}) as Record<
-      string,
-      unknown
-    >;
-    const text = typeof body === "string" ? body.trim() : "";
-    if (
-      typeof studentId !== "string" ||
-      studentId === "" ||
-      text === "" ||
-      text.length > MEMO_MAX_LENGTH ||
-      typeof requestId !== "string" ||
-      !UUID_RE.test(requestId)
-    ) {
-      return badRequest();
-    }
+    const rows = await readMemos(admin, (q) =>
+      q.eq("tenant_id", actor.tenantId).eq("student_id", studentId),
+    );
+    const visible = rows
+      .filter((r) => r.hidden_at === null)
+      .filter((r) => actor.kind === "homeroom" || isMemoAuthor(r, actor))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const names = await loadAuthorNames(
+      admin,
+      actor.tenantId,
+      visible.map((r) => r.author_teacher_id),
+    );
+    await writeConsoleAuditLog(
+      { ...c.var, console: actor },
+      { action: "view", resourceKey: "teacherMemoList", targetId: studentId },
+    );
+    return c.json({
+      memos: visible.map((r) => toMemoItem(r, actor, names)),
+    } satisfies z.output<typeof memosResponseSchema>);
+  })
+  .post("/", guard, validate("json", memoSaveRequestSchema), async (c) => {
+    const actor = c.var.consoleActor;
+    const admin = c.var.supabaseAdmin;
+    const { studentId, body: text, requestId } = c.req.valid("json");
     const author = memoAuthorOf(actor);
     if (!author) {
-      sendError(res, "coded", 403, "메모를 쓸 수 없습니다.", "FORBIDDEN");
-      return;
+      throw new ProblemError(
+        403,
+        "메모를 쓸 수 없습니다.",
+        PROBLEM_CODE.FORBIDDEN,
+      );
     }
-    if (!(await loadScopedEnrollment(admin, res, actor, studentId))) return;
+    await requireScopedEnrollment(admin, actor, studentId);
 
     const { error } = await admin.from("teacher_memos").insert({
       tenant_id: actor.tenantId,
@@ -103,33 +85,26 @@ export default defineHandler({
       body: text,
       request_id: requestId,
     });
-    const replay = (error as { code?: string } | null)?.code === "23505";
+    const replay = error?.code === "23505";
     if (error && !replay) throw new Error("memo insert failed");
 
-    const [saved] = await readAll<MemoRow>(
-      admin,
-      "teacher_memos",
-      MEMO_COLUMNS,
-      (q) =>
-        q
-          .eq("tenant_id", actor.tenantId)
-          .eq(author.column, author.id)
-          .eq("request_id", requestId),
+    const [saved] = await readMemos(admin, (q) =>
+      q
+        .eq("tenant_id", actor.tenantId)
+        .eq(author.column, author.id)
+        .eq("request_id", requestId),
     );
     if (!saved) throw new Error("memo read back failed");
     if (replay && (saved.student_id !== studentId || saved.body !== text)) {
-      sendError(
-        res,
-        "coded",
+      throw new ProblemError(
         400,
         "같은 요청 번호로 다른 내용을 보냈어요.",
-        "IDEMPOTENCY_KEY_MISMATCH",
+        MEMO_ERROR.IDEMPOTENCY_KEY_MISMATCH,
       );
-      return;
     }
     if (!replay) {
       await writeConsoleAuditLog(
-        { ...ctx, console: actor },
+        { ...c.var, console: actor },
         {
           action: "update",
           resourceKey: "teacherMemo",
@@ -141,6 +116,8 @@ export default defineHandler({
     const names = await loadAuthorNames(admin, actor.tenantId, [
       saved.author_teacher_id,
     ]);
-    res.status(200).json({ memo: toMemoItem(saved, actor, names) });
-  },
-});
+    return c.json({
+      memo: toMemoItem(saved, actor, names),
+    } satisfies z.output<typeof memoSaveResponseSchema>);
+  })
+  .all("/", methodNotAllowed("GET", "POST"));

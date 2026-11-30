@@ -2,7 +2,11 @@
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
-  callHandler,
+  memoSaveResponseSchema,
+  memosResponseSchema,
+} from "../../../shared/console/memos.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import {
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -13,17 +17,26 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./memos.js";
+import { app } from "../app.js";
 
 const REQUEST_ID = "0b4c2a54-6d1e-4a8c-9a3a-1f2e3d4c5b6a";
 
+const route = { app, path: "/api/console/memos" };
 const get = (query: Record<string, string> = { studentId: "s1" }) =>
-  callHandler(handler, undefined, "GET", query);
-const post = (body: unknown) => callHandler(handler, body, "POST");
+  callRoute(route, { method: "GET", query });
+const post = (body: unknown) => callRoute(route, { method: "POST", body });
+const memosOf = async (query?: Record<string, string>) => {
+  const r = await get(query);
+  expect(r.status).toBe(200);
+  return memosResponseSchema.parse(r.body).memos;
+};
+const savedOf = (r: { body: unknown }) =>
+  memoSaveResponseSchema.parse(r.body).memo;
 
 const memo = (over: Record<string, unknown>) => ({
   id: "m1",
@@ -71,13 +84,6 @@ const homeroom = () =>
     teacher_id: "t-home",
   });
 
-type Item = {
-  id: string;
-  body: string;
-  authorName: string;
-  canDelete: boolean;
-};
-
 beforeEach(() => {
   kit.state = createKitState();
   kit.state.actor = homeroom();
@@ -121,7 +127,8 @@ describe("GET /api/console/memos", () => {
   test("a homeroom sees every visible memo of the student, newest first, and can delete only its own", async () => {
     const r = await get();
     expect(r.status).toBe(200);
-    expect((r.body as { memos: Item[] }).memos).toEqual([
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(memosResponseSchema.parse(r.body).memos).toEqual([
       expect.objectContaining({
         id: "m1",
         authorName: "박지훈",
@@ -171,21 +178,25 @@ describe("GET /api/console/memos", () => {
       teacher_id: null,
       proxy_session_id: "ps1",
     });
-    const memos = ((await get()).body as { memos: Item[] }).memos;
+    const memos = await memosOf();
     expect(memos.map((m) => [m.id, m.canDelete])).toEqual([["m5", true]]);
     expect(memos[0]?.authorName).toBe("본사 대행");
   });
 
   test("a school admin sees only the own memos", async () => {
     kit.state.actor = schoolAdminActor({ teacher_id: "t-admin" });
-    const memos = ((await get()).body as { memos: Item[] }).memos;
+    const memos = await memosOf();
     expect(memos.map((m) => m.id)).toEqual(["m2"]);
     expect(memos[0]?.canDelete).toBe(true);
   });
 
   test("a missing studentId is 400 and a student out of scope is 404", async () => {
-    expect((await get({})).status).toBe(400);
-    expect((await get({ studentId: "s2" })).status).toBe(404);
+    const missing = await get({});
+    expect(missing.status).toBe(400);
+    expect(missing.body).toMatchObject({ code: "VALIDATION_FAILED" });
+    const outside = await get({ studentId: "s2" });
+    expect(outside.status).toBe(404);
+    expect(outside.body).toMatchObject({ code: "NOT_FOUND" });
   });
 });
 
@@ -215,7 +226,7 @@ describe("POST /api/console/memos", () => {
       body: "오늘 상담 내용",
       request_id: REQUEST_ID,
     });
-    expect((r.body as { memo: Item }).memo).toMatchObject({
+    expect(savedOf(r)).toMatchObject({
       id: "new",
       authorName: "박지훈",
       canDelete: true,
@@ -238,13 +249,17 @@ describe("POST /api/console/memos", () => {
       body({ requestId: "not-a-uuid" }),
       body({ studentId: "" }),
     ]) {
-      expect((await post(bad)).status).toBe(400);
+      const r = await post(bad);
+      expect(r.status).toBe(400);
+      expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
     }
     expect(kit.state.inserts).toEqual([]);
   });
 
   test("a student out of scope is 404 and writes nothing", async () => {
-    expect((await post(body({ studentId: "s2" }))).status).toBe(404);
+    const r = await post(body({ studentId: "s2" }));
+    expect(r.status).toBe(404);
+    expect(r.body).toMatchObject({ code: "NOT_FOUND" });
     expect(kit.state.inserts).toEqual([]);
   });
 
@@ -279,7 +294,7 @@ describe("POST /api/console/memos", () => {
       body: "오늘 상담 내용",
       request_id: REQUEST_ID,
     });
-    expect((r.body as { memo: Item }).memo).toMatchObject({
+    expect(savedOf(r)).toMatchObject({
       id: "new",
       authorName: "본사 대행",
       canDelete: true,
@@ -291,7 +306,12 @@ describe("POST /api/console/memos", () => {
 
   test("an actor with neither a teacher nor a proxy session cannot write", async () => {
     kit.state.actor = schoolAdminActor({ teacher_id: null });
-    expect((await post(body())).status).toBe(403);
+    const r = await post(body());
+    expect(r.status).toBe(403);
+    expect(r.body).toMatchObject({
+      code: "FORBIDDEN",
+      detail: "메모를 쓸 수 없습니다.",
+    });
     expect(kit.state.inserts).toEqual([]);
   });
 
@@ -304,7 +324,7 @@ describe("POST /api/console/memos", () => {
       );
     const r = await post(body());
     expect(r.status).toBe(200);
-    expect((r.body as { memo: Item }).memo.id).toBe("m1");
+    expect(savedOf(r).id).toBe("m1");
     expect(
       kit.state.inserts.filter((i) => i.table === "admin_access_logs"),
     ).toEqual([]);
@@ -317,7 +337,16 @@ describe("POST /api/console/memos", () => {
     const r = await post(body());
     expect(r.status).toBe(400);
     expect(r.body).toMatchObject({
-      error: { code: "IDEMPOTENCY_KEY_MISMATCH" },
+      code: "IDEMPOTENCY_KEY_MISMATCH",
+      detail: "같은 요청 번호로 다른 내용을 보냈어요.",
     });
+  });
+});
+
+describe("/api/console/memos methods", () => {
+  test("PUT is 405 with Allow GET, HEAD, POST", async () => {
+    const r = await callRoute(route, { method: "PUT", body: {} });
+    expect(r.status).toBe(405);
+    expect(r.headers.allow).toBe("GET, HEAD, POST");
   });
 });

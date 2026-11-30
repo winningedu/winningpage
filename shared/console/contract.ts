@@ -8,3 +8,14 @@ export const CONSOLE_ERROR = {
   NOT_SCHOOL_ADMIN: "NOT_SCHOOL_ADMIN",
   READ_ONLY_PROXY: "READ_ONLY_PROXY",
 } as const;
+
+/** 교사 메모 라우트(api/_routes/console/memos.ts)의 도메인 code. 공통 코드는 shared/http/codes.ts 다. */
+export const MEMO_ERROR = {
+  IDEMPOTENCY_KEY_MISMATCH: "IDEMPOTENCY_KEY_MISMATCH",
+} as const;
+
+/** 코칭 리포트 보기(api/_routes/console/coaching/report.ts)와 서비스 상세(service.ts)의 404 code. */
+export const COACHING_ERROR = {
+  NO_REPORT: "NO_REPORT",
+  SERVICE_NOT_USED: "SERVICE_NOT_USED",
+} as const;

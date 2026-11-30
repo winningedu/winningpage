@@ -38,7 +38,7 @@
       "destination": "/api/app"
     },
     {
-      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:coaching/print-log|coaching/students|me)/?)",
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:coaching/print-log|coaching/students|me|memos|memos/hide)/?)",
       "destination": "/api/app"
     },
     {
