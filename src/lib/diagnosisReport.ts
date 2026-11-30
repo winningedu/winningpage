@@ -81,7 +81,7 @@ import {
  * 내부에서만 쓴다).
  * ================================================================== */
 
-type DiagnosisInputLike = {
+interface DiagnosisInputLike {
   profile?: {
     name?: string | null;
     gradeLevel?: string | null;
@@ -100,11 +100,11 @@ type DiagnosisInputLike = {
   freeText?: string | null;
   likert1?: Record<string, number | null> | null;
   likert2?: Record<string, number | null> | null;
-};
+}
 
 type AreaScores = Record<string, number>;
 
-type BuildReportCtx = {
+interface BuildReportCtx {
   cuts?: {
     cut50: number | null;
     cut70: number | null;
@@ -112,7 +112,24 @@ type BuildReportCtx = {
   } | null;
   cutsError?: boolean;
   admissionMeta?: { year?: string | number | null } | null;
-};
+}
+
+interface RankedService {
+  code: string;
+  name: string;
+  fit: number;
+  // rankServices(diagnosisScoring.js)의 실제 추론 타입은 리터럴 유니온으로 좁혀지지 않고
+  // string으로 넓혀진다(그 파일은 변환 대상 밖) 그대로 맞춘다.
+  tier: string | null;
+  lowestLinkedAreaName: string | null;
+}
+
+interface AdmissionDiffRow {
+  key: string;
+  value: number;
+  diff: number | null;
+  emphasis: boolean;
+}
 
 /* ================================================================== *
  * 0. 이 파일이 소유하는 최소 상수
@@ -720,32 +737,12 @@ function buildAdmission(input: DiagnosisInputLike, ctx: BuildReportCtx) {
 }
 
 /** diff > 0 이면 내 등급 숫자가 더 커서 '부족', 음수면 '우위'. 내 성적 행과 동률은 '기준점'이다. */
-function formatAdmissionDiff(row: {
-  key: string;
-  value: number;
-  diff: number | null;
-  emphasis: boolean;
-}) {
+function formatAdmissionDiff(row: AdmissionDiffRow) {
   if (row.key === "mine" || row.diff == null || row.diff === 0)
     return templateCopy("diff_base");
   const key = row.diff > 0 ? "diff_short" : "diff_over";
   return fill(templateCopy(key), { v: Math.abs(row.diff).toFixed(2) }, key);
 }
-
-/**
- * 추천 서비스 카드(§4.5 · §7.2).
- * 전 서비스 fit < 50 이면 SVC_NONE 을 노출할 캡션 슬롯이 없어 안내 카드 1장으로 흡수한다
- * (rank·name 을 비워 카드 제목 줄만 접는다 — 컴포넌트 수정도 문구 창작도 하지 않는다).
- */
-type RankedService = {
-  code: string;
-  name: string;
-  fit: number;
-  // rankServices(diagnosisScoring.js)의 실제 추론 타입은 리터럴 유니온으로 좁혀지지 않고
-  // string으로 넓혀진다(그 파일은 변환 대상 밖) — 그대로 맞춘다.
-  tier: string | null;
-  lowestLinkedAreaName: string | null;
-};
 
 /**
  * 콜멘토를 닫은 사이트(스쿨멘토, 결정 107.12)는 추천 후보에서 콜멘토를 빼고 목표관리만 말하는
@@ -767,6 +764,11 @@ function withoutClosedServices<
   return { ...services, all, rank1: all[0] ?? null, rank2: all[1] ?? null };
 }
 
+/**
+ * 추천 서비스 카드(§4.5, §7.2).
+ * 전 서비스 fit < 50 이면 SVC_NONE 을 노출할 캡션 슬롯이 없어 안내 카드 1장으로 흡수한다
+ * (rank 와 name 을 비워 카드 제목 줄만 접는다. 컴포넌트 수정도 문구 창작도 하지 않는다).
+ */
 function buildRecommendations(services: {
   rank1: RankedService | null;
   rank2: RankedService | null;

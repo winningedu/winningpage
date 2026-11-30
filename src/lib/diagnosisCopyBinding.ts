@@ -36,6 +36,14 @@ import {
   TOKEN_SCOPE,
 } from "@/data/diagnosisCopy.js";
 
+export interface AreaCopyEntry {
+  levels: Record<string, string>;
+  strength: string;
+  weakness: string;
+  need: { improve: string; keep: string };
+  strategies: string[];
+}
+
 /* ------------------------------------------------------------------ *
  * 0. 개발 모드 경고
  * ------------------------------------------------------------------ */
@@ -167,14 +175,6 @@ export function levelCopy(
  * @returns {{ levels: Record<string,string>, strength: string, weakness: string,
  *             need: { improve: string, keep: string }, strategies: string[] }|null}
  */
-export type AreaCopyEntry = {
-  levels: Record<string, string>;
-  strength: string;
-  weakness: string;
-  need: { improve: string; keep: string };
-  strategies: string[];
-};
-
 export function areaCopy(areaCode: string): AreaCopyEntry | null {
   const copy = (AREA_COPY as Record<string, AreaCopyEntry>)[areaCode];
   if (!copy) {
