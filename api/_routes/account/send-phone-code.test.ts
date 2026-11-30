@@ -13,6 +13,8 @@ const state = vi.hoisted(() => ({
     reason?: string;
     retryAfter?: number;
   },
+  limitCalls: 0,
+  limitError: null as unknown,
   sent: [] as { phone: string; code: string }[],
   sendResult: { ok: true, channel: "alimtalk", dryRun: false } as unknown,
   inserted: [] as Record<string, unknown>[],
@@ -27,7 +29,11 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
 
 vi.mock("../../_lib/phoneCode.js", async (importActual) => ({
   ...(await importActual<typeof import("../../_lib/phoneCode.js")>()),
-  checkSendLimits: async () => state.limit,
+  checkSendLimits: async () => {
+    state.limitCalls += 1;
+    if (state.limitError) throw state.limitError;
+    return state.limit;
+  },
 }));
 
 vi.mock("../../_lib/messaging/aligo.js", () => ({
@@ -58,6 +64,8 @@ beforeEach(() => {
   process.env.PHONE_CODE_SECRET = "x".repeat(32);
   const fake = createFakeSupabase(createFakeDb());
   state.limit = { allowed: true };
+  state.limitCalls = 0;
+  state.limitError = null;
   state.sent = [];
   state.sendResult = { ok: true, channel: "alimtalk", dryRun: false };
   state.inserted = [];
@@ -239,5 +247,58 @@ describe("send-phone-code 발송과 저장", () => {
     expect(await response.json()).toMatchObject({
       code: "server_misconfigured",
     });
+  });
+});
+
+describe("send-phone-code 읽기 순서", () => {
+  // 한도 읽기는 번호와 IP 만 필요해서 소속 확인, 번호 중복 조회와 함께 시작한다.
+  // 결과는 원래 순서(소속 400/429, 번호 409, 한도 429)대로 본다.
+  test("한도 읽기는 소속 확인이 끝나기를 기다리지 않고 함께 시작한다", async () => {
+    process.env.SITE = "schoolmentor";
+    let release: (value: unknown) => void = () => {};
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    state.db = { ...(state.db as object), rpc: () => gate };
+
+    const pending = send({
+      phone: "010-1234-5678",
+      purpose: "signup",
+      tenant_code: "AAAA",
+    });
+
+    await vi.waitFor(() => expect(state.limitCalls).toBe(1));
+    release({ data: [], error: null });
+    expect((await pending).status).toBe(400);
+  });
+
+  test("앞선 확인이 응답을 정하면 한도 읽기가 던져도 그 응답이 나간다", async () => {
+    process.env.SITE = "schoolmentor";
+    state.limitError = new Error("limit read failed");
+    state.db = {
+      ...(state.db as object),
+      rpc: async () => ({ data: [], error: null }),
+    };
+
+    const response = await send({
+      phone: "010-1234-5678",
+      purpose: "signup",
+      tenant_code: "ZZZZ",
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: "tenant_not_found" });
+  });
+
+  test("한도 읽기가 던지면 앞선 확인을 지난 뒤 500 unknown 이다", async () => {
+    state.limitError = new Error("limit read failed");
+
+    const response = await send({
+      phone: "010-1234-5678",
+      purpose: "find_account",
+    });
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toMatchObject({ code: "unknown" });
   });
 });

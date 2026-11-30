@@ -30,6 +30,7 @@ import {
   sendPhoneCodePurposeSchema,
   type sendPhoneCodeResponseSchema,
 } from "../../../shared/account/send-phone-code.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";
@@ -196,6 +197,9 @@ export const sendPhoneCode = publicFactory
     try {
       const supabase = c.var.supabaseAdmin();
 
+      // 한도 읽기는 번호와 IP 만 필요하다. 소속 확인, 번호 중복 조회와 함께 시작하고 결과는 원래 순서(소속, 번호, 한도)대로 본다.
+      const limitRead = startEarly(checkSendLimits(supabase, { phone, ip }));
+
       // 한도 검사보다 먼저 본다. 어차피 가입할 수 없는 번호에 문자 요금과
       // 쿨타임을 쓸 이유가 없다.
       const scope: TenantScope =
@@ -235,7 +239,7 @@ export const sendPhoneCode = publicFactory
         );
       }
 
-      const limit = await checkSendLimits(supabase, { phone, ip });
+      const limit = await limitRead;
 
       if (!limit.allowed) {
         // Retry-After는 초 단위 표준 헤더다. 프론트가 쿨타임 표시에 쓸 수 있다.
