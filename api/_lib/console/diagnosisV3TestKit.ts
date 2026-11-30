@@ -15,7 +15,7 @@ import type {
   P1Code,
   P2Code,
   TrackCode,
-} from "../../../src/lib/diagnosis-v3/types.js";
+} from "../../../src/lib/diagnosis-v3/index.js";
 import { SCHEMA_VERSION } from "../../../src/lib/diagnosis-v3/version.js";
 
 export interface V3Options {
