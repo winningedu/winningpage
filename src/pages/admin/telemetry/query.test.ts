@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
-  type AiTelemetryQuery,
+  type AiTelemetrySearch,
   buildCallsSearch,
   buildCitationsSearch,
   buildSummarySearch,
@@ -121,7 +121,7 @@ describe("주소 검색 파라미터", () => {
 
 describe("search 빌더", () => {
   const initial = readQuery(new URLSearchParams(), NOW);
-  const filtered: AiTelemetryQuery = {
+  const filtered: AiTelemetrySearch = {
     ...initial,
     page: 2,
     applied: {

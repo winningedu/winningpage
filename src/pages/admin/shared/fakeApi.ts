@@ -1,12 +1,10 @@
 // 어드민 화면 테스트용 api 대체(GET, POST, PATCH, DELETE). vi.mock 팩토리가 이 파일을 불러오므로 컴포넌트를 import 하지 않는다.
 
+import type { Options } from "ky";
 import type { ZodType } from "zod";
 
 type Method = "GET" | "POST" | "PATCH" | "DELETE";
-interface RequestOptions {
-  json?: unknown;
-  signal?: AbortSignal;
-}
+type RequestOptions = Pick<Options, "json" | "signal">;
 type Handler = (options: RequestOptions) => unknown;
 
 export class FakeApiError extends Error {

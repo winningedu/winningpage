@@ -32,8 +32,9 @@
 // =====================================================================
 
 import * as XLSX from "xlsx";
-
+import type { z } from "zod";
 import { clean } from "@/lib/admissionParsing.js";
+import type { cutsBulkBody } from "../../../../shared/goal/admin-cuts.js";
 import {
   type CutType,
   GOAL_CUT_RANGE,
@@ -117,18 +118,12 @@ interface WarningEntry {
   reason: string;
 }
 
-type CutPayload = {
-  cut_type: CutType;
-  university_key: string;
-  university_name: string;
-  department_key: string;
-  department_name: string;
-  avg_cut: number | null;
+/** 서버로 보내기 전의 행. source 는 서버 스키마가 값을 거른다. */
+type CutPayload = Omit<
+  z.output<typeof cutsBulkBody>["rows"][number],
+  "source"
+> & {
   source: string;
-  source_year: number | null;
-  is_active: boolean;
-  note: string | null;
-  id?: number;
 };
 
 // DB 컬럼 ↔ 엑셀 헤더. university_key / department_key 는 컬럼으로 두지

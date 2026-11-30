@@ -3,11 +3,7 @@
 
 import { z } from "zod";
 
-export interface ModelPricing {
-  input_usd_per_1m: number;
-  output_usd_per_1m: number;
-  cached_input_usd_per_1m: number;
-}
+export type ModelPricing = z.output<typeof modelPricingSchema>;
 
 export type PricingTable = Record<string, ModelPricing>;
 

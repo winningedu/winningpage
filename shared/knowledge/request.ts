@@ -31,11 +31,6 @@ export type BulkRow = Partial<
   embedding_error: null;
 };
 
-export interface BulkUpdate {
-  id: string;
-  patch: BulkRow;
-}
-
 export type BulkBody = z.output<typeof knowledgeBulkBody>;
 /** 브라우저가 보내는 모양. */
 export type KnowledgeBulkInput = z.input<typeof knowledgeBulkBody>;
@@ -163,7 +158,7 @@ export const knowledgeBulkBody = z
       inserts.push(row);
     }
 
-    const updates: BulkUpdate[] = [];
+    const updates: { id: string; patch: BulkRow }[] = [];
     for (const [index, source] of body.updates.entries()) {
       const keys = unknownKeys(source);
       if (keys.length > 0) {

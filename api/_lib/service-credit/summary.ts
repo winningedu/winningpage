@@ -3,17 +3,18 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ServiceCreditRow } from "../../../shared/service-credit/contract.js";
+import type { Database } from "../../../src/types/database.types.js";
 import { SERVICE_CREDIT_PROGRAMS } from "./programs.js";
 
 export type { ServiceCreditRow };
 
-interface SummaryRpcRow {
-  live_count: number;
+type SummaryRpcRow = Pick<
+  Database["public"]["Functions"]["fn_program_access_grants_summary"]["Returns"][number],
+  "live_count" | "quota_used" | "unlimited_period"
+> & {
   quota_total: number | null;
-  quota_used: number;
   expires_at: string | null;
-  unlimited_period: boolean;
-}
+};
 
 export async function readServiceCredit(
   db: SupabaseClient,

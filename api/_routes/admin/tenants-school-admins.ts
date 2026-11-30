@@ -14,6 +14,7 @@ import {
   type SchoolAdminList,
   schoolAdminsQuery,
 } from "../../../shared/tenants/school-admins.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import {
   registerResponseBody,
   registerTeacherWithAccount,
@@ -24,19 +25,21 @@ import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 
-interface TeacherRow {
-  id: string;
-  name: string;
-  phone: string;
-  landline: string | null;
-  email: string | null;
-  position: string | null;
-  login_id: string | null;
+type TeacherRow = Pick<
+  Tables<"teachers">,
+  | "id"
+  | "name"
+  | "phone"
+  | "landline"
+  | "email"
+  | "position"
+  | "login_id"
+  | "created_at"
+  | "updated_at"
+  | "deleted_at"
+> & {
   status: "active" | "inactive";
-  created_at: string;
-  updated_at: string;
-  deleted_at: string | null;
-}
+};
 
 const issueGuard = admin({
   permission: { key: "tenants" },

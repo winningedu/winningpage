@@ -3,10 +3,13 @@
 //
 // 운영 검색 상수와 학생 요청 경로는 바꾸지 않는다. 평가 실행만 파라미터를 덮어쓴다.
 
+import type { z } from "zod";
+import type { evalParams } from "../../../../shared/knowledge-eval/contract.js";
 import type {
   EvalOverrides,
   SweepGrid,
 } from "../../../../shared/knowledge-eval/request.js";
+import type { Tables } from "../../../../src/types/database.types.js";
 import {
   buildKnowledgeKeywordQueryFor,
   buildKnowledgeQueryText,
@@ -40,28 +43,23 @@ export interface RunMetrics {
 }
 
 /** 평가 실행 한 번에 RPC 로 넘기는 검색 파라미터. knowledge_eval_runs.params 에 그대로 저장한다. */
-export interface EvalParams {
-  matchThreshold: number;
-  rrfK: number;
-  fullTextWeight: number;
-  semanticWeight: number;
-  matchCount: number;
-}
+export type EvalParams = z.output<typeof evalParams>;
 
 /** 평가 검색 방식. hybrid 는 학생 요청 경로의 1차 경로이고 vector 는 폴백 경로다. */
 export type EvalMode = "vector" | "hybrid";
 
 /** knowledge_golden_queries 행 중 평가가 읽는 필드. */
-export interface GoldenQuery {
-  id: string;
-  knowledge_type: string;
-  grade: string;
-  subject: string;
-  career: string | null;
-  selected_topic: string | null;
-  assessment_info: string | null;
-  expected_resource_ids: string[];
-}
+export type GoldenQuery = Pick<
+  Tables<"knowledge_golden_queries">,
+  | "id"
+  | "knowledge_type"
+  | "grade"
+  | "subject"
+  | "career"
+  | "selected_topic"
+  | "assessment_info"
+  | "expected_resource_ids"
+>;
 
 /** 질의 하나의 채점 결과. knowledge_eval_runs.per_query 의 항목이다. */
 export type PerQueryResult = QueryRanks & {

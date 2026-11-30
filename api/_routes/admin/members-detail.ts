@@ -43,6 +43,8 @@ import {
 } from "../../_lib/members/member.js";
 import { getSiteKey } from "../../_lib/site.js";
 
+type Counterpart = NonNullable<MemberLinks["items"][number]["profile"]>;
+
 // 다듬은 뒤 빈 문자열은 null 이다(화면이 비운 칸을 지운다는 뜻).
 const cleaned = (value: string | null): string | null =>
   value?.trim() ? value.trim() : null;
@@ -305,8 +307,6 @@ export const membersDetail = adminFactory
         student_id: string;
       }) => (isParent ? link.student_id : link.parent_id);
       const counterpartIds = (links ?? []).map(counterpartOf);
-
-      type Counterpart = NonNullable<MemberLinks["items"][number]["profile"]>;
       const profiles = new Map<string, Counterpart>();
       if (counterpartIds.length > 0) {
         const { data, error: profileError } = await db

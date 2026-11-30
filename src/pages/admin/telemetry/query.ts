@@ -13,7 +13,7 @@ export interface AiTelemetryFilters {
   kind: string;
 }
 
-export interface AiTelemetryQuery {
+export interface AiTelemetrySearch {
   tab: AiTelemetryTab;
   applied: AiTelemetryFilters;
   page: number;
@@ -53,7 +53,7 @@ const PARAM = {
 export function readQuery(
   params: URLSearchParams,
   now: Date,
-): AiTelemetryQuery {
+): AiTelemetrySearch {
   const range = defaultRange(now);
   const tab = params.get(PARAM.tab);
   const page = Number(params.get(PARAM.page));
@@ -123,14 +123,14 @@ function baseParams(view: string, f: AiTelemetryFilters): URLSearchParams {
   return params;
 }
 
-export function buildSummarySearch(state: AiTelemetryQuery): string {
+export function buildSummarySearch(state: AiTelemetrySearch): string {
   const f = state.applied;
   const params = baseParams("summary", f);
   if (f.service) params.set("service", f.service);
   return params.toString();
 }
 
-export function buildCallsSearch(state: AiTelemetryQuery): string {
+export function buildCallsSearch(state: AiTelemetrySearch): string {
   const f = state.applied;
   const params = baseParams("calls", f);
   if (f.service) params.set("service", f.service);
@@ -143,6 +143,6 @@ export function buildCallsSearch(state: AiTelemetryQuery): string {
   return params.toString();
 }
 
-export function buildCitationsSearch(state: AiTelemetryQuery): string {
+export function buildCitationsSearch(state: AiTelemetrySearch): string {
   return baseParams("citations", state.applied).toString();
 }

@@ -13,7 +13,7 @@ interface TenantTableView {
 
 export type SortKey = (typeof SORT_KEYS)[number];
 
-export interface TenantTableParams {
+export interface TenantTableState {
   q: string;
   status: ContractStatus | null;
   org: string | null;
@@ -54,7 +54,7 @@ export const PARAM = {
 
 export function readTenantTableParams(
   params: URLSearchParams,
-): TenantTableParams {
+): TenantTableState {
   const status = params.get(PARAM.status);
   const sort = params.get(PARAM.sort);
   const page = Number(params.get(PARAM.page));
@@ -81,7 +81,7 @@ function compare(a: HqTenantRow, b: HqTenantRow, key: SortKey): number {
 /** 거른 뒤 정렬한 전체 행(엑셀이 쓴다)과 지금 쪽의 행. 값이 없는(null) 행은 방향과 무관하게 맨 뒤다. */
 export function applyTenantTable(
   rows: HqTenantRow[],
-  params: TenantTableParams,
+  params: TenantTableState,
 ): TenantTableView {
   const q = params.q.trim().toLowerCase();
   const sign = params.dir === "desc" ? -1 : 1;

@@ -14,21 +14,21 @@ import {
   selfevalSessionsPage,
 } from "../../../../shared/selfeval-session/contract.js";
 import {
-  type SelfevalSessionsQuery,
+  type SelfevalSessionsSearch,
   selfevalSessionsRequestParams,
 } from "./query";
 
 export const selfevalKeys = {
   all: ["admin", "selfeval-sessions"] as const,
   lists: () => [...selfevalKeys.all, "list"] as const,
-  list: (query: SelfevalSessionsQuery) =>
+  list: (query: SelfevalSessionsSearch) =>
     [...selfevalKeys.lists(), query] as const,
   detail: (id: string) => [...selfevalKeys.all, "detail", id] as const,
 };
 
 const one = (id: string) => `admin/selfeval-sessions/${encodeURIComponent(id)}`;
 
-export function selfevalListQueryOptions(query: SelfevalSessionsQuery) {
+export function selfevalListQueryOptions(query: SelfevalSessionsSearch) {
   return queryOptions({
     queryKey: selfevalKeys.list(query),
     queryFn: ({ signal }) =>

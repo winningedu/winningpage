@@ -26,6 +26,7 @@ import {
   type PurgeResult,
   purgeLogsQuery,
 } from "../../../shared/tenants/purge.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { maskName } from "../../_lib/console/maskName.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
@@ -33,12 +34,10 @@ import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { isSchoolmentorSite } from "../../_lib/site.js";
 
-interface PurgeLogRow {
-  id: string;
-  created_at: string;
-  actor_login_id: string | null;
-  actor_email: string | null;
-  tenant_id: string | null;
+type PurgeLogRow = Pick<
+  Tables<"admin_access_logs">,
+  "id" | "created_at" | "actor_login_id" | "actor_email" | "tenant_id"
+> & {
   meta: {
     contract_end_date?: string;
     deleted_count?: number;
@@ -47,7 +46,7 @@ interface PurgeLogRow {
     member_ids?: string[];
   };
   tenants: { code: string; name: string } | null;
-}
+};
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

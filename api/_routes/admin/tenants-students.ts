@@ -22,6 +22,7 @@ import {
   type StudentUsageSaved,
   studentUsageQuery,
 } from "../../../shared/tenants/students.js";
+import type { Database, Tables } from "../../../src/types/database.types.js";
 import { assertSectionPermission } from "../../_lib/adminPermission.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
 import { enrollmentRpcProblem } from "../../_lib/console/enrollmentErrors.js";
@@ -41,25 +42,25 @@ import { validate } from "../../_lib/hono/validate.js";
 import { SERVICE_CREDIT_PROGRAMS } from "../../_lib/service-credit/programs.js";
 import { isSchoolmentorSite } from "../../_lib/site.js";
 
-interface UsageStateRow {
-  allowed: boolean;
+type UsageStateRow = Pick<
+  Database["public"]["Functions"]["fn_tenant_usage_state"]["Returns"][number],
+  "allowed" | "month_used" | "term_used"
+> & {
   deny_reason: string | null;
-  month_used: number;
   month_limit: number | null;
   month_remaining: number | null;
-  term_used: number;
   term_limit: number | null;
   term_remaining: number | null;
   month_resets_on: string | null;
   term_resets_on: string | null;
-}
+};
 
-interface LimitRow {
-  program_key: string;
+type LimitRow = Pick<
+  Tables<"tenant_service_settings">,
+  "program_key" | "monthly_limit" | "term_limit"
+> & {
   enabled?: boolean;
-  monthly_limit: number | null;
-  term_limit: number | null;
-}
+};
 
 const MEMBERS_RESOURCE_KEY = "members";
 

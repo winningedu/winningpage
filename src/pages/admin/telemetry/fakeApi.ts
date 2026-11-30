@@ -1,13 +1,12 @@
 // AI 계기판 테스트용 api 대체. vi.mock 팩토리가 이 파일을 불러오므로 컴포넌트를 import 하지 않는다.
 
+import type { Options } from "ky";
 import type { ZodType } from "zod";
 
 type Method = "GET" | "PUT";
-interface RequestOptions {
+type RequestOptions = Pick<Options, "json" | "signal"> & {
   searchParams?: string | Record<string, string>;
-  json?: unknown;
-  signal?: AbortSignal;
-}
+};
 type Handler = (options: RequestOptions) => unknown;
 
 export class FakeApiError extends Error {

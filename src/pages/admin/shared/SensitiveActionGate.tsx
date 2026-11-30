@@ -34,7 +34,7 @@ import { ActionButton } from "@/pages/admin/shared/formFields";
 // 실패했을 때 데이터는 이미 나간 뒤가 된다.
 // ---------------------------------------------------------------------------
 
-export interface SensitiveAccessRequest {
+export interface SensitiveAccessPrompt {
   action: AdminAccessAction;
   /** ADMIN_SECTION_KEYS 와 같은 메뉴 키. 로그의 resource_key 가 된다. */
   resourceKey: string;
@@ -48,7 +48,7 @@ export interface SensitiveAccessRequest {
 }
 
 interface GateState {
-  request: SensitiveAccessRequest;
+  request: SensitiveAccessPrompt;
   password: string;
   reason: string;
   error: string;
@@ -60,7 +60,7 @@ export function useSensitiveActionGate() {
   // 같은 틱의 두 번째 제출은 직전 렌더의 state.busy 가 아직 false 라 막지 못한다.
   const inFlight = useRef(false);
 
-  const requestAccess = useCallback((request: SensitiveAccessRequest) => {
+  const requestAccess = useCallback((request: SensitiveAccessPrompt) => {
     setState({
       request,
       password: "",

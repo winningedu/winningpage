@@ -11,17 +11,17 @@ import {
   growthReport,
   growthReportsPage,
 } from "../../../../shared/growth-report/contract.js";
-import type { GrowthReportsParams } from "./query";
+import type { GrowthReportsSearch } from "./query";
 
 export const growthReportKeys = {
   all: ["admin", "growthReports"] as const,
-  list: (params: GrowthReportsParams) =>
+  list: (params: GrowthReportsSearch) =>
     [...growthReportKeys.all, "list", params] as const,
   detail: (id: string) => [...growthReportKeys.all, "detail", id] as const,
 };
 
 export function fetchGrowthReports(
-  params: GrowthReportsParams,
+  params: GrowthReportsSearch,
   signal?: AbortSignal,
 ) {
   return api

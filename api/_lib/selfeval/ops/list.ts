@@ -2,6 +2,7 @@
 // 쿼리 파싱, 검색 필터 조립, 행 변환만 둔다. DB 호출은 핸들러가 한다.
 // 페이지 파싱과 ilike 이스케이프는 성장설계 운영 목록과 같은 규칙이라 그대로 가져다 쓴다.
 
+import type { Tables } from "../../../../src/types/database.types.js";
 import { escapeIlike, parseListQuery } from "../../growth/ops/list.js";
 import { parseStepState, progress } from "../session.js";
 import type { StepTerminal } from "../types.js";
@@ -11,7 +12,7 @@ export { escapeIlike };
 
 import type { ProfileSummary } from "../../growth/ops/list.js";
 
-export interface SessionsQuery {
+export interface SessionsFilter {
   status: "draft" | "in_progress" | "completed" | "archived" | null;
   q: string | null;
   page: number;
@@ -20,23 +21,25 @@ export interface SessionsQuery {
 
 type RawQuery = Record<string, string | string[] | undefined>;
 
-export interface SessionListRow {
-  id: string;
-  profile_id: string;
-  status: string;
-  current_step: number;
-  academic_year: number | null;
-  semester: number | null;
-  area: string | null;
-  subject: string | null;
-  activity_name: string | null;
-  regenerate_count: number;
-  ledger_id: string | null;
-  ledger_reversed_at: string | null;
+export type SessionListRow = Pick<
+  Tables<"selfeval_sessions">,
+  | "id"
+  | "profile_id"
+  | "status"
+  | "current_step"
+  | "academic_year"
+  | "semester"
+  | "area"
+  | "subject"
+  | "activity_name"
+  | "regenerate_count"
+  | "ledger_id"
+  | "ledger_reversed_at"
+  | "last_activity_at"
+  | "completed_at"
+> & {
   step_state: unknown;
-  last_activity_at: string;
-  completed_at: string | null;
-}
+};
 
 export type SessionProgress = ReturnType<typeof progress>;
 
@@ -61,24 +64,19 @@ export interface SessionListItem {
   completedAt: string | null;
 }
 
-export interface DetailActivityRow {
-  activity_record_id: string;
-  role: string;
-  fit_score: number | null;
-  analysis_source: string | null;
-}
+export type DetailActivityRow = Pick<
+  Tables<"selfeval_session_activities">,
+  "activity_record_id" | "role" | "fit_score" | "analysis_source"
+>;
 
-export interface DetailReportRow {
-  id: string;
-  report_type: string;
-  revision: number;
-  score: number | null;
-  created_at: string;
-}
+export type DetailReportRow = Pick<
+  Tables<"selfeval_reports">,
+  "id" | "report_type" | "revision" | "score" | "created_at"
+>;
 
 export function parseSessionsQuery(
   raw: RawQuery,
-): { ok: true; query: SessionsQuery } | { ok: false; reason: string } {
+): { ok: true; query: SessionsFilter } | { ok: false; reason: string } {
   return parseListQuery(raw);
 }
 
