@@ -97,7 +97,6 @@ export const routes: Record<string, RouteLoader> = {
   "nice-identity-result": () => import("./nice-identity-result.js"),
   "nice-identity-start": () => import("./nice-identity-start.js"),
   "request-enrollment": () => import("./request-enrollment.js"),
-  "reset-password-by-phone": () => import("./reset-password-by-phone.js"),
   "send-phone-code": () => import("./send-phone-code.js"),
   "session-check": () => import("./session-check.js"),
   "signup-welcome": () => import("./signup-welcome.js"),
