@@ -13,8 +13,8 @@ vi.mock("./db.js", () => ({
   reverseCredit: mocks.reverseCredit,
 }));
 
-import type { SessionRow } from "./rows.js";
 import { outcomeToHttp, runModelStep } from "./runModelStep.js";
+import type { SessionRow } from "./types.js";
 
 const db = {} as never;
 const session = { id: "s1" } as SessionRow;

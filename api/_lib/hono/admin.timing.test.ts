@@ -1,6 +1,14 @@
 // admin() 미들웨어의 인증 단계별 시간 로그(admin_auth_timing). 응답은 바꾸지 않고 로그 한 줄만 남긴다.
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  type MockInstance,
+  test,
+  vi,
+} from "vitest";
 import { createAdminFake } from "../adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
@@ -42,7 +50,7 @@ const app = createRootApp().route(
     ),
 );
 
-let info: ReturnType<typeof vi.spyOn>;
+let info: MockInstance<typeof console.info>;
 
 // admin_auth_timing 로그만 골라 JSON 으로 읽는다.
 const timingLines = () =>

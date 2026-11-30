@@ -3,10 +3,10 @@
 
 import { z } from "zod";
 
+export type RevenueServices = z.output<typeof revenueServicesSchema>;
+export type RevenueServiceTab = RevenueServices["items"][number];
+
 /** 활성 상품의 service_key 를 중복 없이 { key, label } 로 준다. */
 export const revenueServicesSchema = z.object({
   items: z.array(z.object({ key: z.string(), label: z.string() })),
 });
-
-export type RevenueServices = z.output<typeof revenueServicesSchema>;
-export type RevenueServiceTab = RevenueServices["items"][number];

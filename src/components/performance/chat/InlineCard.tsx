@@ -21,12 +21,12 @@
 // 컴포넌트 자신은 들여쓰기를 갖지 않고 카드 자체의 모양만 책임진다.
 import type { ReactNode } from "react";
 
-type InlineCardProps = {
+interface InlineCardProps {
   /** 카드 내용. 이 단계에서는 폼 필드·버튼을 만들지 않으므로 호출부가 채운다(P6+). */
   children?: ReactNode;
   /** 루트에 추가할 클래스. */
   className?: string;
-};
+}
 
 export default function InlineCard({
   children,

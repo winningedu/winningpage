@@ -3,14 +3,21 @@ import GoalCard from "@/components/goal/GoalCard";
 import InsightBox from "@/components/goal/InsightBox";
 import StatProgressRow from "./StatProgressRow";
 
-type StatRow = { label: string; value: number; unit?: string };
-type CardTip = { variant?: string; text?: ReactNode };
+interface StatRow {
+  label: string;
+  value: number;
+  unit?: string;
+}
+interface CardTip {
+  variant?: string;
+  text?: ReactNode;
+}
 
-type DistractionCardProps = {
+interface DistractionCardProps {
   title?: ReactNode;
   rows: StatRow[];
   tip?: CardTip | null | undefined;
-};
+}
 
 // Row2 카드③ `학습 방해요인 분석` — 주간 2행 / 월간 3행(part-11 §258~261, part-12 §120).
 export default function DistractionCard({

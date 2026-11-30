@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-
-import { type BackfillRound, runBackfillUntilDone } from "./backfillLoop";
+import type { BackfillRound } from "../types";
+import { runBackfillUntilDone } from "./backfillLoop";
 
 function scripted(responses: (BackfillRound | Error)[]) {
   return vi.fn(async () => {

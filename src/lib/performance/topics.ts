@@ -36,17 +36,22 @@ import {
   parseTenantReason,
   type TenantBlockReason,
 } from "../tenantBlock";
-import {
-  AI_CALL_TIMEOUT_MS,
-  type PerformanceResult,
-  performanceRequest,
-} from "./apiClient";
+import { AI_CALL_TIMEOUT_MS, performanceRequest } from "./apiClient";
+import type { PerformanceResult } from "./types";
+
+interface TopicFailureExtra {
+  quotaRemaining?: number | null;
+  planEndsAt?: string | null;
+  round?: number | null;
+  maxRounds?: number | null;
+  tenantReason?: unknown;
+}
 
 const NETWORK_ERROR =
   "네트워크 오류가 발생했어요. 연결을 확인하고 다시 시도해 주세요.";
 
 /** 서버가 문구를 주지 못한 경우(504로 본문이 비는 등)에만 쓰는 폴백. */
-const FALLBACK_MESSAGE = {
+const FALLBACK_MESSAGE: Record<string, string> = {
   QUOTA_EXHAUSTED: "이용 가능한 횟수를 모두 사용했어요.",
   ROUND_LIMIT: "주제 추천은 최대 3회까지 받을 수 있어요.",
   // 429 — 성공 라운드 상한(ROUND_LIMIT)과 **다른 축**이다. 실패로 끝난 모델 호출까지
@@ -79,17 +84,7 @@ class TopicRequestError extends Error {
   /** 스쿨멘토 기관 거부 사유. 위닝 응답에는 없어 null 이다. */
   tenantReason: TenantBlockReason | null;
 
-  constructor(
-    code: string,
-    message: string,
-    extra: {
-      quotaRemaining?: number | null;
-      planEndsAt?: string | null;
-      round?: number | null;
-      maxRounds?: number | null;
-      tenantReason?: unknown;
-    } = {},
-  ) {
+  constructor(code: string, message: string, extra: TopicFailureExtra = {}) {
     super(message);
     this.name = "TopicRequestError";
     this.code = code;

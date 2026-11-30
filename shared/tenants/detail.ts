@@ -4,6 +4,23 @@
 
 import { z } from "zod";
 
+export type TenantDetailErrorCode =
+  (typeof TENANT_DETAIL_ERROR)[keyof typeof TENANT_DETAIL_ERROR];
+
+/** 브라우저가 보내는 모양. */
+export type PatchTenantInput = z.input<typeof patchTenantBody>;
+
+/** 브라우저가 보내는 모양. */
+export type PutServiceSettingInput = z.input<typeof putServiceSettingBody>;
+
+export type TenantDetailRow = z.output<typeof tenantDetailSchema>;
+
+export type TenantSaved = z.output<typeof tenantSavedSchema>;
+
+export type SettingRowDto = z.output<typeof settingRowSchema>;
+
+export type ServiceSettings = z.output<typeof serviceSettingsSchema>;
+
 /** smallint 한도(DB 제약 > 0). */
 export const USAGE_LIMIT_MAX = 32767;
 
@@ -13,9 +30,6 @@ export const TENANT_DETAIL_ERROR = {
   GRACE_ORDER: "GRACE_ORDER",
   TRIAL_ORDER: "TRIAL_ORDER",
 } as const;
-
-export type TenantDetailErrorCode =
-  (typeof TENANT_DETAIL_ERROR)[keyof typeof TENANT_DETAIL_ERROR];
 
 const nullableText = z.string().nullable();
 const date = z
@@ -78,9 +92,6 @@ export const patchTenantBody = z.object({
     .strict(),
 });
 
-/** 브라우저가 보내는 모양. */
-export type PatchTenantInput = z.input<typeof patchTenantBody>;
-
 /**
  * 서비스 설정 한 행의 upsert 본문. 표 칸을 되돌려 보내는 클라이언트를 받아 주되 값은 쓰지 않는다(변경자와 시각은 서버가 채운다).
  * program_key 가 서비스 목록 안에 있는지는 서버가 더 본다(목록이 api/ 에 있다).
@@ -102,9 +113,6 @@ export const putServiceSettingBody = z
   .refine(
     (row) => !row.starts_on || !row.ends_on || row.starts_on <= row.ends_on,
   );
-
-/** 브라우저가 보내는 모양. */
-export type PutServiceSettingInput = z.input<typeof putServiceSettingBody>;
 
 // ---------------------------------------------------------------------------
 // 응답
@@ -135,14 +143,10 @@ export const tenantDetailSchema = z.object({
   updated_at: z.string(),
 });
 
-export type TenantDetailRow = z.output<typeof tenantDetailSchema>;
-
 export const tenantSavedSchema = z.object({
   id: z.string(),
   updated_at: z.string(),
 });
-
-export type TenantSaved = z.output<typeof tenantSavedSchema>;
 
 export const settingRowSchema = z.object({
   program_key: z.string(),
@@ -152,8 +156,6 @@ export const settingRowSchema = z.object({
   monthly_limit: z.number().nullable(),
   term_limit: z.number().nullable(),
 });
-
-export type SettingRowDto = z.output<typeof settingRowSchema>;
 
 export const usageDefaultsSchema = z.record(
   z.string(),
@@ -167,5 +169,3 @@ export const serviceSettingsSchema = z.object({
   items: z.array(settingRowSchema),
   defaults: usageDefaultsSchema,
 });
-
-export type ServiceSettings = z.output<typeof serviceSettingsSchema>;

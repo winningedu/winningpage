@@ -3,6 +3,9 @@
 
 import { z } from "zod";
 import { uuidId } from "../http/params.js";
+export type SelfevalSessionItem = z.output<typeof selfevalSessionItem>;
+export type SelfevalSessionsPage = z.output<typeof selfevalSessionsPage>;
+export type SelfevalSessionDetail = z.output<typeof selfevalSessionDetail>;
 
 /** 서버가 내는 도메인 problem code. 목록 쿼리의 값 규칙과 한국어 사유는 서버 parseSessionsQuery 가 맡는다. */
 export const SELFEVAL_SESSION_ERROR = {
@@ -58,7 +61,6 @@ export const selfevalSessionItem = z.object({
   lastActivityAt: z.string(),
   completedAt: z.string().nullable(),
 });
-export type SelfevalSessionItem = z.output<typeof selfevalSessionItem>;
 
 export const selfevalSessionsPage = z.object({
   items: z.array(selfevalSessionItem),
@@ -66,7 +68,6 @@ export const selfevalSessionsPage = z.object({
   page: z.number(),
   pageSize: z.number(),
 });
-export type SelfevalSessionsPage = z.output<typeof selfevalSessionsPage>;
 
 /** 상세. session 은 DB 행 그대로(snake_case)라 화면이 읽는 열만 검증하고 나머지는 통과시킨다. */
 export const selfevalSessionDetail = z.object({
@@ -99,4 +100,3 @@ export const selfevalSessionDetail = z.object({
     }),
   ),
 });
-export type SelfevalSessionDetail = z.output<typeof selfevalSessionDetail>;

@@ -45,6 +45,11 @@ import type {
   SessionDetailResponse,
 } from "@/lib/selfeval/types";
 
+interface Shown {
+  sections: GenerationSections;
+  charCount: CharCount | null;
+}
+
 // 생성중과 생성 결과 화면(시안 35~42, 명세 No.44~52, 117~121). 경로: /app/selfeval/s/:sessionId/result
 //   ?generate=1  분석 확인에서 넘어온 진입. 진입 즉시 작성본을 만든다.
 // 생성 리포트가 없으면 쿼리가 없어도 만든다. 하단 고지는 SelfevalAppLayout 이 그린다.
@@ -54,8 +59,6 @@ const TITLE = "자기평가서가 완성됐습니다";
 const PRICING = "/pricing?service=selfeval";
 const CHIP =
   "rounded-full bg-surface-04 px-3 py-1 text-app-caption font-semibold text-ink-strong";
-
-type Shown = { sections: GenerationSections; charCount: CharCount | null };
 
 function failure(result: Exclude<ApiResult<unknown>, { kind: "ok" }>) {
   return result.kind === "error" ? result.message : GENERIC_ERROR_MESSAGE;

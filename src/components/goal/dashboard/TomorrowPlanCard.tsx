@@ -9,18 +9,18 @@ import { getSubjectBgClass } from "@/components/goal/subjectTokens";
 // 제시]" 본문)를 기존 규칙 기반 과목·시간 배분(plan) 위에 문장으로 덧붙인다. narrative가
 // 아직 없으면(로딩 중/미생성) 문장 없이 칩만 그린다 — placeholder 문구를 만들지 않는다.
 
-type TomorrowPlanItem = {
+interface TomorrowPlanItem {
   subject: string;
   // 단원(unit)은 산출 근거가 없다(내일 학습 계획 산출은 과목·시간 배분까지만 이식됐고
   // 단원 단위 추천은 스코프 밖) — 옵셔널로 두고 없으면 렌더에서 괄호째 생략한다.
   unit?: string;
   duration: string;
-};
+}
 
-type TomorrowPlanCardProps = {
+interface TomorrowPlanCardProps {
   plan: TomorrowPlanItem[];
   narrative?: string | null;
-};
+}
 
 export default function TomorrowPlanCard({
   plan,

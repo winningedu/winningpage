@@ -4,6 +4,24 @@
 import { formatDate } from "@/lib/time/format";
 import type { ContractStatus, HqTenantRow, HqUsageRow } from "./api";
 
+interface TenantTableView {
+  filtered: HqTenantRow[];
+  pageRows: HqTenantRow[];
+  totalPages: number;
+  page: number;
+}
+
+export type SortKey = (typeof SORT_KEYS)[number];
+
+export interface TenantTableState {
+  q: string;
+  status: ContractStatus | null;
+  org: string | null;
+  sort: SortKey;
+  dir: "asc" | "desc";
+  page: number;
+}
+
 export const TENANT_PAGE_SIZE = 20;
 
 export const CONTRACT_LABELS: Record<ContractStatus, string> = {
@@ -25,8 +43,6 @@ const SORT_KEYS = [
   "goalRateAverage",
 ] as const;
 
-export type SortKey = (typeof SORT_KEYS)[number];
-
 export const PARAM = {
   q: "tenantQ",
   status: "tenantStatus",
@@ -36,18 +52,9 @@ export const PARAM = {
   page: "tenantPage",
 } as const;
 
-export interface TenantTableParams {
-  q: string;
-  status: ContractStatus | null;
-  org: string | null;
-  sort: SortKey;
-  dir: "asc" | "desc";
-  page: number;
-}
-
 export function readTenantTableParams(
   params: URLSearchParams,
-): TenantTableParams {
+): TenantTableState {
   const status = params.get(PARAM.status);
   const sort = params.get(PARAM.sort);
   const page = Number(params.get(PARAM.page));
@@ -74,13 +81,8 @@ function compare(a: HqTenantRow, b: HqTenantRow, key: SortKey): number {
 /** 거른 뒤 정렬한 전체 행(엑셀이 쓴다)과 지금 쪽의 행. 값이 없는(null) 행은 방향과 무관하게 맨 뒤다. */
 export function applyTenantTable(
   rows: HqTenantRow[],
-  params: TenantTableParams,
-): {
-  filtered: HqTenantRow[];
-  pageRows: HqTenantRow[];
-  totalPages: number;
-  page: number;
-} {
+  params: TenantTableState,
+): TenantTableView {
   const q = params.q.trim().toLowerCase();
   const sign = params.dir === "desc" ? -1 : 1;
   const filtered = rows

@@ -1,6 +1,54 @@
 import type { ManualLogsInput } from "../../../shared/selfeval/manual-logs.js";
 import { SCHOOL_NAME_PATTERN } from "./dictionaries.js";
 
+export interface ExtractedMemo {
+  writtenAt: string | null;
+  text: string;
+}
+
+export type Extraction =
+  | { ok: true; memos: ExtractedMemo[]; containsPersonName: boolean }
+  | { ok: false };
+
+export interface UploadFile {
+  mimeType: string;
+  data: string;
+}
+
+export type ManualLogsBody =
+  | { sessionId: string; action: "list" }
+  | { sessionId: string; action: "upload"; text?: string; file?: UploadFile }
+  | {
+      sessionId: string;
+      action: "update";
+      memoId: string;
+      writtenAt?: string;
+      text?: string;
+      confirmed?: boolean;
+    }
+  | {
+      sessionId: string;
+      action: "set-included";
+      memoId: string;
+      included: boolean;
+    }
+  | { sessionId: string; action: "delete"; memoId: string };
+
+export type ManualLogsValidation =
+  | { ok: true; body: ManualLogsBody }
+  | { ok: false; code: string; message: string };
+
+type UploadInput = Extract<ManualLogsInput, { action: "upload" }>;
+type UpdateInput = Extract<ManualLogsInput, { action: "update" }>;
+
+// ---------------------------------------------------------------------------
+// 확인 조건(명세 No.158)
+// ---------------------------------------------------------------------------
+
+export type ConfirmCheck =
+  | { ok: true }
+  | { ok: false; code: string; message: string };
+
 // 수기 수행보고 메모의 순수 규칙(명세 No.158~161, 90, 91, 140). DB 와 모델 호출은 하지 않는다.
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -82,12 +130,6 @@ export function splitMemoText(text: string): string[] {
   return out;
 }
 
-export type ExtractedMemo = { writtenAt: string | null; text: string };
-
-export type Extraction =
-  | { ok: true; memos: ExtractedMemo[]; containsPersonName: boolean }
-  | { ok: false };
-
 function validDate(value: unknown): string | null {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return null;
@@ -153,31 +195,6 @@ export const ALLOWED_FILE_TYPES: readonly string[] = [
   "application/pdf",
 ];
 
-export type UploadFile = { mimeType: string; data: string };
-
-export type ManualLogsBody =
-  | { sessionId: string; action: "list" }
-  | { sessionId: string; action: "upload"; text?: string; file?: UploadFile }
-  | {
-      sessionId: string;
-      action: "update";
-      memoId: string;
-      writtenAt?: string;
-      text?: string;
-      confirmed?: boolean;
-    }
-  | {
-      sessionId: string;
-      action: "set-included";
-      memoId: string;
-      included: boolean;
-    }
-  | { sessionId: string; action: "delete"; memoId: string };
-
-export type ManualLogsValidation =
-  | { ok: true; body: ManualLogsBody }
-  | { ok: false; code: string; message: string };
-
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
 const bad = (code: string, message: string): ManualLogsValidation => ({
@@ -190,9 +207,6 @@ function decodedBytes(base64: string): number {
   const pad = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0;
   return Math.floor((base64.length * 3) / 4) - pad;
 }
-
-type UploadInput = Extract<ManualLogsInput, { action: "upload" }>;
-type UpdateInput = Extract<ManualLogsInput, { action: "update" }>;
 
 function checkUpload({
   sessionId,
@@ -281,14 +295,6 @@ export function checkManualLogsBody(
       return { ok: true, body: input };
   }
 }
-
-// ---------------------------------------------------------------------------
-// 확인 조건(명세 No.158)
-// ---------------------------------------------------------------------------
-
-export type ConfirmCheck =
-  | { ok: true }
-  | { ok: false; code: string; message: string };
 
 /** 메모를 확인(근거로 사용 가능)으로 바꿀 수 있는지. 날짜가 있고 세션 학년도 안이어야 한다. */
 export function checkConfirmable(

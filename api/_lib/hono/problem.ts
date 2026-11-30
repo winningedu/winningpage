@@ -13,13 +13,20 @@ import { QA_ACCOUNT_MESSAGE, qaBlockedExtra } from "../qaAccount.js";
 
 /** 핸들러와 미들웨어가 던지면 onError(handleError)가 problem 응답으로 바꾼다. */
 export class ProblemError extends Error {
+  readonly status: number;
+  readonly code: string | undefined;
+  readonly extra?: Record<string, unknown> | undefined;
+
   constructor(
-    readonly status: number,
+    status: number,
     message: string,
-    readonly code: string | undefined,
-    readonly extra?: Record<string, unknown>,
+    code: string | undefined,
+    extra?: Record<string, unknown>,
   ) {
     super(message);
+    this.status = status;
+    this.code = code;
+    this.extra = extra;
     this.name = "ProblemError";
   }
 }

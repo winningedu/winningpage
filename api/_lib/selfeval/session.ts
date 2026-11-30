@@ -7,6 +7,8 @@ import {
   GROWTH_STALE_DAYS,
   MAX_MODEL_ATTEMPTS_PER_STEP,
   MODEL_STEP_KEYS,
+} from "./constants.js";
+import {
   type ModelStepKey,
   SESSION_EXPIRY_DAYS,
   type SessionStep,
@@ -15,6 +17,30 @@ import {
   type StepState,
   type StepStatus,
 } from "./types.js";
+
+interface StepProgress {
+  step: ModelStepKey;
+  label: string;
+  status: StepStatus;
+  attempts: number;
+}
+
+export type StepAction = "pick" | "analyze" | "write" | "verify" | "finalize";
+
+export type ClaimResult =
+  | { kind: "claimed"; attempts: number }
+  | { kind: "locked" }
+  | { kind: "order"; currentStep: number }
+  | { kind: "running" }
+  | { kind: "exhausted"; attempts: number };
+
+export type SessionRoute =
+  | "new"
+  | "activities"
+  | "analysis"
+  | "result"
+  | "verify"
+  | "done";
 
 /** 회원 시간대의 달력 날짜로 센 일 수. 시각이 아니라 날짜 차이다. */
 function daysSince(iso: string, now: Date, tz: string): number {
@@ -46,8 +72,6 @@ export function isGrowthStale(
 ): boolean {
   return daysSince(issuedAt, now, tz) >= GROWTH_STALE_DAYS;
 }
-
-export type StepAction = "pick" | "analyze" | "write" | "verify" | "finalize";
 
 /** 각 action 이 요구하는 최소 current_step. DB RPC fn_selfeval_claim_step 과 같은 기준이다.
  * 분석 수정, 재생성, 재검증은 단계가 더 나아간 뒤에도 하므로 정확히 같을 때가 아니라 이상으로 본다. */
@@ -144,12 +168,7 @@ const STEP_LABELS: Record<ModelStepKey, string> = {
   verify: "검증",
 };
 
-export function progress(state: StepState): {
-  step: ModelStepKey;
-  label: string;
-  status: StepStatus;
-  attempts: number;
-}[] {
+export function progress(state: StepState): StepProgress[] {
   // 연계 판정은 활동 선택 안의 보조 호출이라 진행 표시에는 넣지 않는다.
   return MODEL_STEP_KEYS.filter((step) => step !== "link").map((step) => {
     const r = stepRecord(state, step);
@@ -161,13 +180,6 @@ export function progress(state: StepState): {
     };
   });
 }
-
-export type ClaimResult =
-  | { kind: "claimed"; attempts: number }
-  | { kind: "locked" }
-  | { kind: "order"; currentStep: number }
-  | { kind: "running" }
-  | { kind: "exhausted"; attempts: number };
 
 /** 선점 RPC 가 돌려준 jsonb 를 ClaimResult 로 정규화한다. 모르는 모양이면 던진다. */
 export function interpretClaim(raw: unknown): ClaimResult {
@@ -191,14 +203,6 @@ export function interpretClaim(raw: unknown): ClaimResult {
       return fail();
   }
 }
-
-export type SessionRoute =
-  | "new"
-  | "activities"
-  | "analysis"
-  | "result"
-  | "verify"
-  | "done";
 
 /** current_step 에서 이어 쓸 화면. 0 은 아직 입력 전이라 새로 시작한다. */
 export function routeForStep(step: SessionStep): SessionRoute {

@@ -3,46 +3,70 @@
 // activity_records 의 새 컬럼(record_status, entry_kind, summary, reflection)은 ActivityRecordLike 에
 // 아직 없어서 RecordExtras 로 따로 받는다.
 
-import type {
-  EvidenceSources,
-  MemoEvidenceSource,
-  RecordEvidenceSource,
-} from "./evidence.js";
+import { BODY_EVIDENCE_FIELDS } from "./constants.js";
 import {
   type LinkInfo,
   neverLinkedIds,
-  type SupportLinkState,
   supportLinkStates,
 } from "./linkWrite.js";
 import { recordStatusOf } from "./rows.js";
-import {
-  type ActivityRecordLike,
-  type Analysis,
-  type AnalysisField,
-  BODY_EVIDENCE_FIELDS,
-  type RecordStatus,
+import type {
+  ActivityRecordLike,
+  Analysis,
+  AnalysisField,
+  EvidenceSources,
+  MemoEvidenceSource,
+  RecordEvidenceSource,
+  RecordStatus,
+  SupportLinkState,
 } from "./types.js";
 import type { SessionActivityWithRecord } from "./view.js";
 
-const SUBJECT_GROUP_LABEL = "교과";
-
-export type RecordExtras = {
+export interface RecordExtras {
   recordStatus: RecordStatus | null;
   entryKind: string | null;
   summary: string | null;
   reflection: string | null;
-};
+}
 
-export type { LinkInfo };
-
-export type MemoRow = {
+export interface EvidenceMemo {
   id: string;
   writtenAt: string | null;
   text: string;
   confirmed: boolean;
   included: boolean;
   belongsTo: string | null;
-};
+}
+
+export interface PromptRecordInfo {
+  activityId: string;
+  sourceType: "P" | "D" | "A";
+  summary: string;
+  /** 연계 문장을 쓸 기록이면 연계 유형, 단계, 강도, 인용. 기여 항목으로만 쓰면 null. */
+  link: string | null;
+  /** link 는 연계 문장을 쓰고, contribute 는 기여 항목으로만 쓴다(명세 No.181, 193~195). */
+  linkMode: "link" | "contribute";
+  /** 연계 문장에 적을 앞 기록의 구체물 낱말(명세 No.189). */
+  carried: string[];
+  items: AnalysisField[];
+}
+
+export interface WriteEvidence {
+  sources: EvidenceSources;
+  prompt: {
+    coreSourceType: "P" | "D" | "A";
+    supports: PromptRecordInfo[];
+    memos: { id: string; writtenAt: string | null; text: string }[];
+  };
+  /** 완료된 선택 기록(핵심 밖)마다 연계 문장 규칙. 생성 검사와 검증이 읽는다. */
+  linkStates: SupportLinkState[];
+  /** 옛 리포트의 {activityId, field} 를 읽을 때 쓰는 출처 유형 조회. */
+  typeOf: (activityId: string) => "P" | "D" | "A" | null;
+}
+
+const SUBJECT_GROUP_LABEL = "교과";
+
+export type { LinkInfo };
 
 /**
  * 근거 출처 유형(명세 No.145). 직접 입력은 entry_kind(performance, deep, activity)로 정하고,
@@ -129,32 +153,6 @@ function itemTextsOf(
   return out;
 }
 
-export type PromptRecordInfo = {
-  activityId: string;
-  sourceType: "P" | "D" | "A";
-  summary: string;
-  /** 연계 문장을 쓸 기록이면 연계 유형, 단계, 강도, 인용. 기여 항목으로만 쓰면 null. */
-  link: string | null;
-  /** link 는 연계 문장을 쓰고, contribute 는 기여 항목으로만 쓴다(명세 No.181, 193~195). */
-  linkMode: "link" | "contribute";
-  /** 연계 문장에 적을 앞 기록의 구체물 낱말(명세 No.189). */
-  carried: string[];
-  items: AnalysisField[];
-};
-
-export type WriteEvidence = {
-  sources: EvidenceSources;
-  prompt: {
-    coreSourceType: "P" | "D" | "A";
-    supports: PromptRecordInfo[];
-    memos: { id: string; writtenAt: string | null; text: string }[];
-  };
-  /** 완료된 선택 기록(핵심 밖)마다 연계 문장 규칙. 생성 검사와 검증이 읽는다. */
-  linkStates: SupportLinkState[];
-  /** 옛 리포트의 {activityId, field} 를 읽을 때 쓰는 출처 유형 조회. */
-  typeOf: (activityId: string) => "P" | "D" | "A" | null;
-};
-
 const STRENGTH_LABELS = { explicit: "명시", implicit: "암묵" } as const;
 
 function linkText(s: SupportLinkState): string | null {
@@ -184,7 +182,7 @@ export function buildWriteEvidence(
   extras: Map<string, RecordExtras>,
   links: LinkInfo[],
   linksChecked: boolean,
-  memoRows: MemoRow[],
+  memoRows: EvidenceMemo[],
 ): WriteEvidence {
   const records: RecordEvidenceSource[] = [];
   const supports: PromptRecordInfo[] = [];

@@ -5,6 +5,11 @@
 import { z } from "zod";
 import { studentPayload } from "./student.js";
 
+/** 브라우저가 보내는 모양. */
+export type IntakeInput = z.input<typeof intakeBody>;
+
+export type GoalIntakeStudent = z.output<typeof intakeStudent>;
+
 export const SCHOOL_TYPES = [
   "general",
   "special",
@@ -75,12 +80,7 @@ export const intakeBody = z.object({
   weekSchedule: weekdayShape(weekScheduleDay),
 });
 
-/** 브라우저가 보내는 모양. */
-export type IntakeInput = z.input<typeof intakeBody>;
-
 /** 온보딩 직후 학생 본문. GET /api/goal/student 와 같은 모양에서 timeZone 만 없다. */
 export const intakeStudent = studentPayload.omit({ timeZone: true });
 
 export const intakeResponse = z.object({ student: intakeStudent });
-
-export type GoalIntakeStudent = z.output<typeof intakeStudent>;

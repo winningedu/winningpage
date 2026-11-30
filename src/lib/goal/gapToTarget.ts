@@ -8,11 +8,44 @@
 // 값이 없는 축은 계산 함수가 null을 반환하고, 조립 함수(buildGapRows)가 그 행을
 // 결과 배열에서 아예 뺀다 — 억지 산출 금지(스펙 원칙).
 
-export type GapRow = {
+export interface GapRow {
   label: string;
   description: string;
   remaining: string;
-};
+}
+
+export interface GapToTargetInputs {
+  naesin: { current: number | null; target: number | null };
+  mogo: { current: number | null; target: number | null };
+  study: { current: number | null; target: number | null };
+}
+
+// ---------------------------------------------------------------------------
+// 3구간 확장(QA 행295) — 최소 목표 대학·이상 목표 대학이 서로 다른 컷을 갖는 축
+// (내신·모의고사)만 대상이다. 학습 시간은 대학 컷이 아니라 학생 자신의 주간 목표
+// 시간이라 최소/이상 이원 구조가 없어 대상에서 제외한다(studyGap/buildStudyRow를
+// 그대로 둔다 — 호출부가 필요하면 buildGapRows로 학습 시간 행만 따로 뽑아 합친다).
+//
+// naesinGap/mogoGap을 그대로 재사용한다 — 두 함수 모두 이미 "양수=부족, 음수/0=우위"
+// 계약으로 스케일을 정규화해 두었으므로(내신은 작을수록, 백분위는 클수록 우세), 최소
+// 컷과 이상 컷 각각에 같은 함수를 두 번 호출하는 것만으로 3구간을 가른다 — 축마다
+// 다시 부등호 방향을 판단할 필요가 없다.
+// ---------------------------------------------------------------------------
+
+type GapZone = "below-min" | "min-to-ideal" | "above-ideal";
+
+export type ZoneGapRow = GapRow & { zone: GapZone; advice: string };
+
+interface GapZoneAxisInput {
+  current: number | null;
+  min: number | null;
+  ideal: number | null;
+}
+
+export interface GapZoneInputs {
+  naesin: GapZoneAxisInput;
+  mogo: GapZoneAxisInput;
+}
 
 /** 부족/우위/정확히 도달 3분기 문구. diff는 "목표 - 현재" 방향이 아니라 각 gap
  * 함수가 이미 "부족이면 양수"로 정규화해 넘긴 값이다. */
@@ -62,12 +95,6 @@ export function studyGap(
   if (recentAvgHours == null || targetDailyHours == null) return null;
   return Math.round((targetDailyHours - recentAvgHours) * 10) / 10;
 }
-
-export type GapToTargetInputs = {
-  naesin: { current: number | null; target: number | null };
-  mogo: { current: number | null; target: number | null };
-  study: { current: number | null; target: number | null };
-};
 
 /**
  * 3행 조립. 각 gap 값이 null이면(둘 중 하나라도 값이 없으면) 그 행 자체를 뺀다 —
@@ -122,22 +149,6 @@ function buildStudyRow(
   };
 }
 
-// ---------------------------------------------------------------------------
-// 3구간 확장(QA 행295) — 최소 목표 대학·이상 목표 대학이 서로 다른 컷을 갖는 축
-// (내신·모의고사)만 대상이다. 학습 시간은 대학 컷이 아니라 학생 자신의 주간 목표
-// 시간이라 최소/이상 이원 구조가 없어 대상에서 제외한다(studyGap/buildStudyRow를
-// 그대로 둔다 — 호출부가 필요하면 buildGapRows로 학습 시간 행만 따로 뽑아 합친다).
-//
-// naesinGap/mogoGap을 그대로 재사용한다 — 두 함수 모두 이미 "양수=부족, 음수/0=우위"
-// 계약으로 스케일을 정규화해 두었으므로(내신은 작을수록, 백분위는 클수록 우세), 최소
-// 컷과 이상 컷 각각에 같은 함수를 두 번 호출하는 것만으로 3구간을 가른다 — 축마다
-// 다시 부등호 방향을 판단할 필요가 없다.
-// ---------------------------------------------------------------------------
-
-type GapZone = "below-min" | "min-to-ideal" | "above-ideal";
-
-export type ZoneGapRow = GapRow & { zone: GapZone; advice: string };
-
 /** 구간별 규칙 기반 조언 한 줄(팀장 지시 a/b/c 그대로). */
 const ZONE_ADVICE: Record<GapZone, string> = {
   "below-min": "기초 실력을 다지며 최소 목표 달성부터 노려보세요.",
@@ -176,12 +187,6 @@ function zoneRemainingText(
     : `이상 목표보다 ${Math.abs(gapToIdeal)}${unit} 여유`;
 }
 
-type GapZoneAxisInput = {
-  current: number | null;
-  min: number | null;
-  ideal: number | null;
-};
-
 function buildNaesinZoneRow(input: GapZoneAxisInput): ZoneGapRow | null {
   const { current, min, ideal } = input;
   const gapToMin = naesinGap(current, min);
@@ -212,11 +217,6 @@ function buildMogoZoneRow(input: GapZoneAxisInput): ZoneGapRow | null {
     advice: ZONE_ADVICE[zone],
   };
 }
-
-export type GapZoneInputs = {
-  naesin: GapZoneAxisInput;
-  mogo: GapZoneAxisInput;
-};
 
 /**
  * 3구간 확장판 조립. 내신은 컷(normal/special)이 있는 대학만, 모의고사는 jungsi 컷이

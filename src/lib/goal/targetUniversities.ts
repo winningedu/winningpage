@@ -3,7 +3,7 @@
 // 반환 shape 중 이 매핑이 실제로 읽는 필드만 입력으로 받는다(원래 pages/goal/Dashboard.tsx
 // 로컬 함수였다 — mock 삭제 UoW로 공용 모듈 추출, 2026-08-20).
 
-export type TargetUniversitiesInput = {
+export interface TargetUniversitiesInput {
   jungsiAvailable: boolean;
   targets: {
     ideal: { university: string; department: string };
@@ -15,7 +15,7 @@ export type TargetUniversitiesInput = {
     minSusi?: number | null;
     minJungsi?: number | null;
   };
-};
+}
 
 /** null-safe 반올림, 확률 필드는 num()이 null을 낼 수 있어(§api/_lib/goal/repo.ts num()) 0으로 접는다. */
 function pctRound(value?: number | null) {

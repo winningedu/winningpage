@@ -22,6 +22,7 @@ import {
   type StudentUsageSaved,
   studentUsageQuery,
 } from "../../../shared/tenants/students.js";
+import type { Database, Tables } from "../../../src/types/database.types.js";
 import { assertSectionPermission } from "../../_lib/adminPermission.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
 import { enrollmentRpcProblem } from "../../_lib/console/enrollmentErrors.js";
@@ -40,6 +41,26 @@ import {
 import { validate } from "../../_lib/hono/validate.js";
 import { SERVICE_CREDIT_PROGRAMS } from "../../_lib/service-credit/programs.js";
 import { isSchoolmentorSite } from "../../_lib/site.js";
+
+type UsageStateRow = Pick<
+  Database["public"]["Functions"]["fn_tenant_usage_state"]["Returns"][number],
+  "allowed" | "month_used" | "term_used"
+> & {
+  deny_reason: string | null;
+  month_limit: number | null;
+  month_remaining: number | null;
+  term_limit: number | null;
+  term_remaining: number | null;
+  month_resets_on: string | null;
+  term_resets_on: string | null;
+};
+
+type LimitRow = Pick<
+  Tables<"tenant_service_settings">,
+  "program_key" | "monthly_limit" | "term_limit"
+> & {
+  enabled?: boolean;
+};
 
 const MEMBERS_RESOURCE_KEY = "members";
 
@@ -69,26 +90,6 @@ const putStudentUsage = putStudentUsageBody.superRefine((body, ctx) => {
 
 const siteNotFound = () =>
   new ProblemError(404, "찾을 수 없어요.", PROBLEM_CODE.NOT_FOUND);
-
-interface UsageStateRow {
-  allowed: boolean;
-  deny_reason: string | null;
-  month_used: number;
-  month_limit: number | null;
-  month_remaining: number | null;
-  term_used: number;
-  term_limit: number | null;
-  term_remaining: number | null;
-  month_resets_on: string | null;
-  term_resets_on: string | null;
-}
-
-interface LimitRow {
-  program_key: string;
-  enabled?: boolean;
-  monthly_limit: number | null;
-  term_limit: number | null;
-}
 
 // supabase-js upsert 는 첫 행의 열만 쓰므로, 같은 열 묶음의 행끼리 모아 한 번씩 보낸다.
 function groupByColumns<T extends Record<string, unknown>>(rows: T[]): T[][] {

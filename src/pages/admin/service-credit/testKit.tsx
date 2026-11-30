@@ -6,6 +6,13 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { SectionEditAccessProvider } from "../shared/sectionEditAccess";
 import ServiceCreditAdjustAdmin from "./ServiceCreditAdjustAdmin";
 
+interface SearchItem {
+  id: string;
+  name: string | null;
+  email: string | null;
+  isAdmin?: boolean;
+}
+
 export const STUDENT_ID = "123e4567-e89b-42d3-a456-426614174000";
 
 function creditRow(
@@ -46,14 +53,7 @@ export const SUMMARY = {
   items: ROWS,
 };
 
-export function searchBody(
-  items: {
-    id: string;
-    name: string | null;
-    email: string | null;
-    isAdmin?: boolean;
-  }[],
-) {
+export function searchBody(items: SearchItem[]) {
   return { items: items.map((i) => ({ isAdmin: false, ...i })) };
 }
 

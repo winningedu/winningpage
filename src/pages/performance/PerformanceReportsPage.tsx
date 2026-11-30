@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
+import type { z } from "zod";
 import SelectField from "@/components/auth/SelectField";
 import PerformanceReportSurface from "@/components/performance/report/PerformanceReportSurface";
 import ReportModalShell, {
@@ -8,16 +9,13 @@ import ReportModalShell, {
 } from "@/components/performance/report/ReportModalShell";
 import SectionedReportView, {
   getVisibleSections,
-  type ReportSection,
 } from "@/components/performance/report/SectionedReportView";
 import ArtifactChip from "@/components/performance/reports/ArtifactChip";
 import SavedReportCard, {
   formatSavedAt,
 } from "@/components/performance/reports/SavedReportCard";
 import DesignReportModal from "@/components/performance/step4/DesignReportModal";
-import EvaluationReportModal, {
-  type EvaluationReport,
-} from "@/components/performance/step5/EvaluationReportModal";
+import EvaluationReportModal from "@/components/performance/step5/EvaluationReportModal";
 import { useSession } from "@/context/SessionContext";
 import { useToast } from "@/context/ToastContext";
 import { trackEvent } from "@/lib/analytics";
@@ -27,7 +25,102 @@ import {
   fetchSavedReportsList,
 } from "@/lib/performance/reports";
 import { resumeCtaFor } from "@/lib/performance/resumeCta";
+import type { EvaluationReport, ReportSection } from "@/lib/performance/types";
 import { performanceBootstrapQueryOptions } from "@/lib/queryClient";
+import type { reportsListResponse } from "../../../shared/performance/reports.js";
+
+interface OpenArtifactArgs {
+  sessionId: string;
+  type: ArtifactType;
+  reportId?: string | null | undefined;
+  topicTitle?: string | undefined;
+}
+
+/** 목록/상세 조회 응답 1건의 세션 요약 — 서버(`api/_routes/performance/reports.js`)가 정규화해
+ * 내려준다. 저장소에 별도 공유 타입이 없어 이 화면 안에서만 로컬로 선언한다. */
+interface SavedReportListItem {
+  sessionId: string;
+  topicTitle?: string;
+  gradeLabel?: string;
+  subjectGroup?: string;
+  subject?: string;
+  careerGoal?: string;
+  updatedAt?: string;
+  hasDesign?: boolean;
+  hasEvaluation?: boolean;
+  hasFinal?: boolean;
+  designReportId?: string | null;
+  evaluationReportId?: string | null;
+  finalReportId?: string | null;
+}
+
+/** `design`/`final` 필드 공통 모양 — `SectionedReportView`가 그대로 받는 `sections` 배열에
+ * 상세 조회 전용 `reportId`(재조회 없이 뷰어를 열 때 넘기는 식별자)가 곁들여진다. */
+interface SectionsReport {
+  sections: ReportSection[];
+  reportId?: string;
+  updatedAt?: string | null;
+}
+
+/** 상세 조회의 `evaluation` 필드 — `EvaluationReport`에 같은 `reportId`가 곁들여진다. */
+type EvaluationDetailReport = EvaluationReport & { reportId?: string };
+
+// 화면이 catch 에서 읽는 실패 필드. `ReportsError`(src/lib/performance/reports.ts)가 싣는 멤버다.
+interface ThrownFields {
+  code?: string;
+  userMessage?: string;
+}
+
+interface SavedReportDetail {
+  session: SavedReportListItem;
+  design?: SectionsReport | null;
+  evaluation?: EvaluationDetailReport | null;
+  final?: SectionsReport | null;
+  submissions?: unknown[];
+}
+
+/** `fetchSavedReportsList`/`fetchSavedReportDetail`(`src/lib/performance/reports.js`)는
+ * JSDoc `@returns`가 `object` 수준으로만 표기돼 있어(그 파일은 이 배치 밖) 응답을 이
+ * 화면의 실제 필드 타입으로 캐스팅해서 쓴다 — 서버 계약은 그대로이고 타입만 좁힌다. */
+/** 목록 응답을 이 화면이 읽는 모양. 커서는 계약 스키마, 항목은 아직 화면 쪽 타입이다. */
+type SavedReportPage = Pick<
+  z.output<typeof reportsListResponse>,
+  "nextCursor"
+> & { items: SavedReportListItem[] };
+
+type ArtifactType = "design" | "evaluation" | "final";
+
+/** 리포트 뷰어(모달) 상태 — `report`의 실제 모양은 `type`에 따라 갈리지만(디스크리미네이트
+ * 되지 않는 이유는 아래), 조회 시점엔 서버 응답을 그대로 담아 두고 각 모달에 넘길 때
+ * `type`으로 분기해 캐스팅한다. */
+type ViewerState = {
+  type: ArtifactType;
+  sessionId: string;
+  topicTitle?: string | undefined;
+  /** 리포트가 속한 세션의 학년 원본(상세 조회 `session.gradeLabel`). 표지 학년 칸. */
+  gradeLabel?: string | null;
+  report: SectionsReport | EvaluationReport | null;
+  loading: boolean;
+  error: string | null;
+} | null;
+
+interface FinalReportModalProps {
+  open: boolean;
+  /** §5.16/§5.13과 대칭인 최종 제출본 뷰어. 상세 API의 `final` 필드
+   * (`{sections, submissionId, ...}`) 그대로다 — 재사용 판단은 파일 상단 주석 참고. */
+  report?: SectionsReport | null;
+  topicTitle?: string | undefined;
+  studentName?: string | null;
+  /** 리포트가 속한 세션의 학년 원본("고2" 등). 표지 학년 칸. */
+  studentGrade?: string | null;
+  onClose: () => void;
+}
+
+interface ViewerStatusOverlayProps {
+  loading: boolean;
+  error: string | null;
+  onDismiss: () => void;
+}
 
 // 저장 리포트(P12) 목록/상세 화면 — docs/수행평가-상세-명세.md §5.18(`3754:3121` 목록)/
 // §5.19(`3754:3077` 빈 상태)/§10.2 P12/§11.1 Q65(라우트 채택).
@@ -66,66 +159,9 @@ import { performanceBootstrapQueryOptions } from "@/lib/queryClient";
 
 const SUBJECT_GROUP_ALL = "";
 
-/** 목록/상세 조회 응답 1건의 세션 요약 — 서버(`api/_routes/performance/reports.js`)가 정규화해
- * 내려준다. 저장소에 별도 공유 타입이 없어 이 화면 안에서만 로컬로 선언한다. */
-type SavedReportListItem = {
-  sessionId: string;
-  topicTitle?: string;
-  gradeLabel?: string;
-  subjectGroup?: string;
-  subject?: string;
-  careerGoal?: string;
-  updatedAt?: string;
-  hasDesign?: boolean;
-  hasEvaluation?: boolean;
-  hasFinal?: boolean;
-  designReportId?: string | null;
-  evaluationReportId?: string | null;
-  finalReportId?: string | null;
-};
-
-/** `design`/`final` 필드 공통 모양 — `SectionedReportView`가 그대로 받는 `sections` 배열에
- * 상세 조회 전용 `reportId`(재조회 없이 뷰어를 열 때 넘기는 식별자)가 곁들여진다. */
-type SectionsReport = {
-  sections: ReportSection[];
-  reportId?: string;
-  updatedAt?: string | null;
-};
-
-/** 상세 조회의 `evaluation` 필드 — `EvaluationReport`에 같은 `reportId`가 곁들여진다. */
-type EvaluationDetailReport = EvaluationReport & { reportId?: string };
-
-type SavedReportDetail = {
-  session: SavedReportListItem;
-  design?: SectionsReport | null;
-  evaluation?: EvaluationDetailReport | null;
-  final?: SectionsReport | null;
-  submissions?: unknown[];
-};
-
-/** `fetchSavedReportsList`/`fetchSavedReportDetail`(`src/lib/performance/reports.js`)는
- * JSDoc `@returns`가 `object` 수준으로만 표기돼 있어(그 파일은 이 배치 밖) 응답을 이
- * 화면의 실제 필드 타입으로 캐스팅해서 쓴다 — 서버 계약은 그대로이고 타입만 좁힌다. */
-type SavedReportListResponse = {
-  items: SavedReportListItem[];
-  nextCursor: string | null;
-};
-
-type ArtifactType = "design" | "evaluation" | "final";
-
-/** 리포트 뷰어(모달) 상태 — `report`의 실제 모양은 `type`에 따라 갈리지만(디스크리미네이트
- * 되지 않는 이유는 아래), 조회 시점엔 서버 응답을 그대로 담아 두고 각 모달에 넘길 때
- * `type`으로 분기해 캐스팅한다. */
-type ViewerState = {
-  type: ArtifactType;
-  sessionId: string;
-  topicTitle?: string | undefined;
-  /** 리포트가 속한 세션의 학년 원본(상세 조회 `session.gradeLabel`). 표지 학년 칸. */
-  gradeLabel?: string | null;
-  report: SectionsReport | EvaluationReport | null;
-  loading: boolean;
-  error: string | null;
-} | null;
+function isThrownFields(error: unknown): error is ThrownFields {
+  return typeof error === "object" && error !== null;
+}
 
 function buildMeta({
   gradeLabel,
@@ -156,18 +192,6 @@ function toArtifacts(item: SavedReportListItem) {
     },
   };
 }
-
-type FinalReportModalProps = {
-  open: boolean;
-  /** §5.16/§5.13과 대칭인 최종 제출본 뷰어. 상세 API의 `final` 필드
-   * (`{sections, submissionId, ...}`) 그대로다 — 재사용 판단은 파일 상단 주석 참고. */
-  report?: SectionsReport | null;
-  topicTitle?: string | undefined;
-  studentName?: string | null;
-  /** 리포트가 속한 세션의 학년 원본("고2" 등). 표지 학년 칸. */
-  studentGrade?: string | null;
-  onClose: () => void;
-};
 
 /**
  * §5.16/§5.13과 대칭인 최종 제출본 뷰어. `report`는 상세 API의 `final` 필드
@@ -250,12 +274,6 @@ function FinalReportModal({
     </ReportModalShell>
   );
 }
-
-type ViewerStatusOverlayProps = {
-  loading: boolean;
-  error: string | null;
-  onDismiss: () => void;
-};
 
 /** 뷰어 로딩/에러 중 임시로 뜨는 얇은 오버레이 — 세 모달 공통, 딤은 `ReportModalShell`과 같은 톤. */
 function ViewerStatusOverlay({
@@ -343,19 +361,20 @@ export default function PerformanceReportsPage() {
       try {
         const data = (await fetchSavedReportsList({
           accessToken,
-        })) as SavedReportListResponse;
+        })) as SavedReportPage;
         if (!alive) return;
         setItems(Array.isArray(data?.items) ? data.items : []);
         setNextCursor(data?.nextCursor || null);
       } catch (error) {
+        const failure = isThrownFields(error) ? error : null;
         if (!alive) return;
         console.error(
           "[performance] 저장 리포트 목록 조회 실패:",
-          error?.code,
+          failure?.code,
           error,
         );
         setListError(
-          error?.userMessage ||
+          failure?.userMessage ||
             "저장 리포트를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
         );
       } finally {
@@ -388,14 +407,15 @@ export default function PerformanceReportsPage() {
         detailCacheRef.current.set(routeSessionId, data);
         setDetail(data);
       } catch (error) {
+        const failure = isThrownFields(error) ? error : null;
         if (!alive) return;
         console.error(
           "[performance] 저장 리포트 상세 조회 실패:",
-          error?.code,
+          failure?.code,
           error,
         );
         setDetailError(
-          error?.userMessage ||
+          failure?.userMessage ||
             "저장 리포트를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
         );
       } finally {
@@ -416,20 +436,21 @@ export default function PerformanceReportsPage() {
       const data = (await fetchSavedReportsList({
         accessToken,
         cursor: nextCursor,
-      })) as SavedReportListResponse;
+      })) as SavedReportPage;
       setItems((prev) => [
         ...prev,
         ...(Array.isArray(data?.items) ? data.items : []),
       ]);
       setNextCursor(data?.nextCursor || null);
     } catch (error) {
+      const failure = isThrownFields(error) ? error : null;
       console.error(
         "[performance] 저장 리포트 추가 조회 실패:",
-        error?.code,
+        failure?.code,
         error,
       );
       setListError(
-        error?.userMessage ||
+        failure?.userMessage ||
           "목록을 더 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
       );
     } finally {
@@ -446,12 +467,7 @@ export default function PerformanceReportsPage() {
     type,
     reportId,
     topicTitle,
-  }: {
-    sessionId: string;
-    type: ArtifactType;
-    reportId?: string | null | undefined;
-    topicTitle?: string | undefined;
-  }) {
+  }: OpenArtifactArgs) {
     if (!accessToken || !sessionId || !reportId) return;
 
     setViewer({
@@ -483,7 +499,12 @@ export default function PerformanceReportsPage() {
         error: null,
       });
     } catch (error) {
-      console.error("[performance] 리포트 뷰어 조회 실패:", error?.code, error);
+      const failure = isThrownFields(error) ? error : null;
+      console.error(
+        "[performance] 리포트 뷰어 조회 실패:",
+        failure?.code,
+        error,
+      );
       setViewer({
         type,
         sessionId,
@@ -491,7 +512,7 @@ export default function PerformanceReportsPage() {
         report: null,
         loading: false,
         error:
-          error?.userMessage ||
+          failure?.userMessage ||
           "리포트를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
       });
     }

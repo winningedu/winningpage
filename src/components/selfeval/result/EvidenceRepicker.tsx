@@ -1,23 +1,23 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  ANALYSIS_FIELD_LABELS,
-  type AnalysisField,
-  type Sentence,
-} from "@/lib/selfeval/types";
+import { ANALYSIS_FIELD_LABELS } from "@/lib/selfeval/constants";
+import type { AnalysisField, Sentence } from "@/lib/selfeval/types";
 import type { RepickGroup } from "./resultLogic";
 
 // 문장 근거 다시 고르기(명세 No.147). 이 세션의 선택 기록과 확인한 수기 메모의 항목에서 고른다.
 
-type Pick = { refId: string; item: AnalysisField };
+interface Pick {
+  refId: string;
+  item: AnalysisField;
+}
 
-type Props = {
+interface Props {
   sentence: Sentence;
   groups: RepickGroup[];
   busy: boolean;
   onApply: (picks: Pick[]) => void;
   onCancel: () => void;
-};
+}
 
 const keyOf = (p: Pick) => `${p.refId}:${p.item}`;
 

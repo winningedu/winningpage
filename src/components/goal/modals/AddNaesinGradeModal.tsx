@@ -4,6 +4,32 @@ import AppModal from "@/components/goal/AppModal";
 import ModalField from "@/components/goal/ModalField";
 import { ymdIn } from "@/lib/time/day";
 
+// 등급 입력 행 — ModalField의 라벨-위/컨트롤-아래 레이아웃과 달리 시안(#36)은 "국어 [입력] 등급"
+// 한 줄 구성이라 AddMockExamGradeModal의 PercentileField와 같은 이유로 로컬 서브컴포넌트로 둔다.
+interface GradeFieldProps {
+  label: string;
+  value: string;
+  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+}
+
+interface NaesinEntry {
+  term: string;
+  enteredAt: string;
+  subjects: Record<string, string>;
+}
+
+interface AddNaesinGradeModalProps {
+  open: boolean;
+  onClose: () => void;
+  onSubmit: (entry: NaesinEntry) => Promise<{ ok: boolean; detail?: string }>;
+  // 편집 모드(회차 수정) 전용 — 있으면 폼을 이 값으로 채우고 타이틀·저장 버튼 문구를
+  // 수정 모드로 바꾼다(성적관리 행322, 팀장 지시 "기존 폼을 편집 모드로 재사용"). 없으면
+  // 기존 추가 모드 그대로.
+  initialEntry?: NaesinEntry;
+  // 학생 시간대(GET /api/goal/student timeZone). 입력일 기본값(오늘)을 이 시간대로 정한다.
+  timeZone: string;
+}
+
 // 내신 성적 추가 모달(#36, 530×537 = 33.125rem×33.5625rem) — #35 내신 표의 `+ 회차 추가` 트리거.
 // `AddMockExamGradeModal`(part-08 #22, 모의고사 표 전용)과 동일한 셸 패턴(회차/응시일 2열 +
 // 과목별 입력 리스트)을 따르되 필드 구성이 다르다: 회차 셀렉트 대신 `학기` 텍스트, 응시일 대신
@@ -25,14 +51,6 @@ const SUBJECTS = [
 function todayDateValue(timeZone: string) {
   return ymdIn(new Date(), timeZone);
 }
-
-// 등급 입력 행 — ModalField의 라벨-위/컨트롤-아래 레이아웃과 달리 시안(#36)은 "국어 [입력] 등급"
-// 한 줄 구성이라 AddMockExamGradeModal의 PercentileField와 같은 이유로 로컬 서브컴포넌트로 둔다.
-type GradeFieldProps = {
-  label: string;
-  value: string;
-  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
-};
 
 function GradeField({ label, value, onChange }: GradeFieldProps) {
   const fieldId = useId();
@@ -63,24 +81,6 @@ function GradeField({ label, value, onChange }: GradeFieldProps) {
     </div>
   );
 }
-
-type NaesinEntry = {
-  term: string;
-  enteredAt: string;
-  subjects: Record<string, string>;
-};
-
-type AddNaesinGradeModalProps = {
-  open: boolean;
-  onClose: () => void;
-  onSubmit: (entry: NaesinEntry) => Promise<{ ok: boolean; detail?: string }>;
-  // 편집 모드(회차 수정) 전용 — 있으면 폼을 이 값으로 채우고 타이틀·저장 버튼 문구를
-  // 수정 모드로 바꾼다(성적관리 행322, 팀장 지시 "기존 폼을 편집 모드로 재사용"). 없으면
-  // 기존 추가 모드 그대로.
-  initialEntry?: NaesinEntry;
-  // 학생 시간대(GET /api/goal/student timeZone). 입력일 기본값(오늘)을 이 시간대로 정한다.
-  timeZone: string;
-};
 
 // onSubmit: async (entry) => {ok:boolean, detail?:string} — entry = {term, enteredAt, subjects}.
 // 실제 API 호출(addGoalGrade/updateGoalGrade)은 호출부(Grades.jsx)가 맡는다 — 이 모달은

@@ -11,7 +11,6 @@ import {
   pageIdParams,
 } from "../../../shared/premium-book/contract.js";
 import { mapBounded } from "../../../src/lib/concurrency/mapBounded.js";
-import type { UploadField } from "../../_lib/admin-sections/registry.js";
 import {
   PUBLIC_BUCKET,
   parseTempName,
@@ -37,12 +36,7 @@ import {
   PREMIUM_BOOK_PAGE,
   PREMIUM_BOOK_PDF,
 } from "../../_lib/premium-book/uploads.js";
-
-const PAGE = "페이지";
-const PAGES_UNHANDLED = "프리미엄 책자 페이지를 처리하지 못했어요.";
-
-const DUPLICATE_MESSAGE = (sortOrder: number) =>
-  `sort_order ${sortOrder} 중복. 어느 행에 실어야 할지 판정할 수 없어 적용을 중단합니다. 이미지는 업로드됐지만 DB는 변경되지 않았습니다. 아래 목록에서 중복 행을 먼저 정리하세요.`;
+import type { UploadField } from "../../_lib/types.js";
 
 interface Plan {
   tmpName: string;
@@ -50,6 +44,12 @@ interface Plan {
   rule: UploadField;
   fileName: string;
 }
+
+const PAGE = "페이지";
+const PAGES_UNHANDLED = "프리미엄 책자 페이지를 처리하지 못했어요.";
+
+const DUPLICATE_MESSAGE = (sortOrder: number) =>
+  `sort_order ${sortOrder} 중복. 어느 행에 실어야 할지 판정할 수 없어 적용을 중단합니다. 이미지는 업로드됐지만 DB는 변경되지 않았습니다. 아래 목록에서 중복 행을 먼저 정리하세요.`;
 
 // 이름이 임시 이름 형식이 아니거나 필드 키가 어긋나면 400.
 function planFor(

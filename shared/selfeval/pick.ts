@@ -6,6 +6,10 @@ import { z } from "zod";
 import { highGradeSchema, semesterSchema } from "./contract.js";
 import { activityRecordSchema, growthPlanItemRefSchema } from "./session.js";
 
+export type PickBody = z.output<typeof pickBody>;
+/** 브라우저가 보내는 직접 입력의 모양. */
+export type ManualInputBody = z.input<typeof manualInputSchema>;
+
 // ---------------------------------------------------------------------------
 // 요청
 // ---------------------------------------------------------------------------
@@ -59,10 +63,6 @@ export const pickBody = z.discriminatedUnion("action", [
     note: z.string(),
   }),
 ]);
-
-export type PickBody = z.output<typeof pickBody>;
-/** 브라우저가 보내는 직접 입력의 모양. */
-export type ManualInputBody = z.input<typeof manualInputSchema>;
 
 // ---------------------------------------------------------------------------
 // 응답

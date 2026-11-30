@@ -10,6 +10,37 @@ import {
 import { CHART_COLORS, CHART_FONT_SIZE } from "@/components/charts/chartTheme";
 import GoalCard from "@/components/goal/GoalCard";
 
+type AchievementSeriesKey =
+  | "idealSusi"
+  | "idealJungsi"
+  | "minSusi"
+  | "minJungsi";
+
+interface AchievementSeries {
+  key: AchievementSeriesKey;
+  label: string;
+  color: string;
+}
+
+// goal_probability_logs 이력 1건 — api/_routes/goal/student.js probabilityHistory 원소.
+interface AchievementPoint {
+  recordedAt: string;
+  idealSusi?: number | null;
+  idealJungsi?: number | null;
+  minSusi?: number | null;
+  minJungsi?: number | null;
+}
+
+interface ChartTooltipProps {
+  active?: boolean;
+  payload?: Array<{ dataKey?: string; value?: number }>;
+  label?: string;
+}
+
+interface AchievementChartProps {
+  data?: AchievementPoint[] | null;
+}
+
 // "학업 성취도 변화 추이" 카드(1076×408 = 67.25rem×25.5rem) — 4012:22399 정본(재조사,
 // docs/figma-goal/resurvey/4012-22399-목표관리-대시보드.md §학업 성취도 변화 추이).
 // 국/수/영 3계열 막대 시안(#15/#20, 예전 part-05)은 폐기됐다 — 그 시안은 회차별 과목
@@ -28,7 +59,7 @@ import GoalCard from "@/components/goal/GoalCard";
 // TargetUniversityRail의 수시=파랑/정시=초록 색 정체성을 그대로 이어받아, 각 계열 안에서
 // 이상(진하게)·최소(연하게)로 톤만 가른다 — 수시 파랑 계열(이상 진한 파랑/최소 연한 파랑),
 // 정시 초록 계열(이상 진한 초록/최소 연한 초록).
-const SERIES = [
+const SERIES: AchievementSeries[] = [
   { key: "idealSusi", label: "이상_수시", color: "#1D63B3" },
   { key: "idealJungsi", label: "이상_정시", color: "#2E8B57" },
   { key: "minSusi", label: "최소_수시", color: "#5AA6F0" },
@@ -52,21 +83,6 @@ function formatTimeLabel(isoString: string) {
 function formatPercent(value: number) {
   return `${value.toFixed(1)}%`;
 }
-
-// goal_probability_logs 이력 1건 — api/_routes/goal/student.js probabilityHistory 원소.
-type AchievementPoint = {
-  recordedAt: string;
-  idealSusi?: number | null;
-  idealJungsi?: number | null;
-  minSusi?: number | null;
-  minJungsi?: number | null;
-};
-
-type ChartTooltipProps = {
-  active?: boolean;
-  payload?: Array<{ dataKey?: string; value?: number }>;
-  label?: string;
-};
 
 function ChartTooltip({ active, payload, label }: ChartTooltipProps) {
   if (!active || !payload?.length) return null;
@@ -97,10 +113,6 @@ function ChartTooltip({ active, payload, label }: ChartTooltipProps) {
     </div>
   );
 }
-
-type AchievementChartProps = {
-  data?: AchievementPoint[] | null;
-};
 
 export default function AchievementChart({ data }: AchievementChartProps) {
   const history = Array.isArray(data) ? data : [];

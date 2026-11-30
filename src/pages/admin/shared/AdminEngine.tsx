@@ -38,19 +38,71 @@ import { plainTextToBlocks } from "@/lib/plainTextToBlocks";
 import { withDedupedKeys } from "@/lib/reactKeys";
 import { putSignedUpload } from "@/lib/storage/signedUpload";
 import { issueUpload, previewUpload, removeUploads } from "../engine/api";
+import type { FieldOption } from "../types";
 import AdminPagination from "./AdminPagination";
 import { AdminTableFrame } from "./AdminTableFrame";
 import { reportAdminError } from "./adminErrors";
 import { toastSuccess, toastWarning } from "./adminToast";
 import { confirmAdmin } from "./confirmAdmin";
 import {
-  type FieldOption,
   formatListValue,
   formatValue,
   getFileNameFromUrl,
   normalizeArray,
   truncateText,
 } from "./csvExport";
+
+interface AdminInputProps<T extends AdminRow = AdminRow> {
+  field: AdminField<T>;
+  // 폼 값 타입은 필드 종류(text/number/checkbox/select/date...)마다 달라 공용 렌더러
+  // 경계에서는 좁힐 수 없다 — change()/patch()가 실제로 받는 타입(AdminRow의 값)과 동일하게 any.
+  value: any;
+  onChange: (key: string, value: any) => void;
+  // exactOptionalPropertyTypes: 호출부(config.readOnly)가 boolean | undefined를
+  // 그대로 넘기므로(생략이 아니라 명시적 undefined) undefined도 프로퍼티 타입에 포함한다.
+  disabled?: boolean | undefined;
+}
+
+interface AdmissionDocFieldEditorProps<T extends AdminRow = AdminRow> {
+  field: AdminField<T>;
+  form: AdminRow;
+  onPatch: (patch: AdminRow) => void;
+  onDirty: () => void;
+}
+
+interface AdminFormProps<T extends AdminRow = AdminRow> {
+  config: AdminConfigInput<T>;
+  mode: string;
+  row?: T | null;
+  onCancel: () => void;
+  // 비동기 저장(Admin.tsx saveRow)이 Promise 를 돌려주면 끝날 때까지 재진입을 막는다.
+  onSave: (form: T) => unknown;
+  onUpload: AdminUploadHandler<T>;
+  onRemoveFiles: (paths: Iterable<string>) => void;
+  origin?: "form" | "list";
+  initialSection?: string | null;
+  createDefaults?: Partial<T> | null;
+  // 주면 폼 자체의 이탈 가드(beforeunload, 히스토리 항목, 취소 확인)를 끄고 변경 여부만 알린다.
+  // 주소가 있는 화면이 useBlocker 와 useBeforeUnload 로 이탈 확인을 직접 맡을 때 쓴다.
+  onDirtyChange?: (dirty: boolean) => void;
+}
+
+interface AdminTableProps<T extends AdminRow = AdminRow> {
+  config: AdminConfigInput<T>;
+  rows: T[];
+  page: number;
+  setPage: (updater: number | ((prev: number) => number)) => void;
+  // config.serverPaginate(입결 43k행) config만 실어 보낸다 — 나머지 config는
+  // 클라이언트에서 rows.length로 전체 건수를 계산해 없어도 된다.
+  totalCount?: number;
+  onEdit: (row: T) => void;
+  onDelete: (row: T) => void;
+  activeKey?: string;
+  onCompleteRefund?: (row: T) => void;
+  onOpenSection?: (row: T, sectionKey: SectionKey) => void;
+  onOpenMetaEdit?: (row: T) => void;
+  onMarkReviewed?: (row: T) => void;
+}
 
 // Admin.jsx 3단계(렌더러 레지스트리 도입) 추출분 — AdminTable/AdminForm(35개
 // CONFIGS 항목이 공유하는 제네릭 목록·폼 엔진)과 그 전용 헬퍼들이다.
@@ -70,13 +122,13 @@ export type AdminRow = Record<string, any>;
 // 별도 타입을 만들지 않고 재사용한다.
 type AdminOption = FieldOption;
 
-type AdminImageSpec = {
+interface AdminImageSpec {
   width?: number;
   height?: number;
   tolerance?: number;
   maxMB?: number;
   aspectOnly?: boolean;
-};
+}
 
 // AdminForm의 config.fields 항목과 AdminTable의 config.columns 항목이 공유하는
 // 서술자 셰이프. buildFieldRenderItems가 `config.fields || config.columns`로
@@ -110,7 +162,7 @@ type AdminFieldType =
   | "universityNameMeta"
   | "admissionSection";
 
-export type AdminField<T extends AdminRow = AdminRow> = {
+export interface AdminField<T extends AdminRow = AdminRow> {
   key: string;
   label?: string;
   type?: AdminFieldType;
@@ -146,17 +198,17 @@ export type AdminField<T extends AdminRow = AdminRow> = {
   // AdminTable 셀 전용 훅. formatValue(value,type,options) 시그니처가 값
   // 하나만 받아 이웃 컬럼을 못 보는 한계를 우회한다(:1210 부근 계약).
   render?: (row: T) => ReactNode;
-};
+}
 
 // fields/columns가 같은 서술자 셰이프를 공유하는 런타임 계약을 그대로 타입에 옮긴다(위 AdminField 주석).
 export type AdminColumn<T extends AdminRow = AdminRow> = AdminField<T>;
 
-export type AdminUploadedFile = {
+export interface AdminUploadedFile {
   name: string;
   url: string;
   size: number;
   type: string;
-};
+}
 
 export type AdminUploadHandler<T extends AdminRow = AdminRow> = (
   files: File | (File | null | undefined)[] | FileList | null | undefined,
@@ -171,7 +223,7 @@ type AdminFileListItem =
   | string
   | { name?: string; url?: string; size?: number; type?: string };
 
-export type AdminConfig<T extends AdminRow = AdminRow> = {
+export interface AdminConfig<T extends AdminRow = AdminRow> {
   title: string;
   table?: string;
   // 목록 조회만 다른 소스(조인 뷰)에서 읽어야 할 때 지정한다. 등록·수정·삭제는
@@ -230,7 +282,7 @@ export type AdminConfig<T extends AdminRow = AdminRow> = {
     onPatch: (patch: Partial<T>) => void;
     locked: boolean;
   }) => ReactNode;
-};
+}
 
 // PremiumBookAdmin.tsx 같은 개별 페이지 wrapper는 config를 "자신이 읽는
 // 필드만" 좁혀 인덱스 시그니처(unknown)로 나머지를 열어둔다(그 파일 자체
@@ -242,6 +294,31 @@ export type AdminConfig<T extends AdminRow = AdminRow> = {
 export type AdminConfigInput<T extends AdminRow = AdminRow> =
   | AdminConfig<T>
   | ({ title: string } & Record<string, unknown>);
+
+// fields를 순서 그대로 훑으며 field.group이 있는 항목은 그룹당 헤더 1개로
+// 묶는다. group이 없는 필드는 항상 그대로 통과.
+//
+// 2026-08-07: 카테고리 필드를 폼 안에서 인라인으로 펼치지 않는다. 펼침 대상이
+// 아코디언에서 편집 다이얼로그로 바뀌었기 때문이다(사용자 지시 "서비스 모달
+// 구조를 그대로"). 위 주석의 원래 목적 — 접힌 카테고리의 서브트리를 아예
+// 만들지 않아 폼 높이 9,873px / input 502개를 3,744px / 14개로 줄인 것 — 은
+// 그대로 유지된다: 카테고리 필드는 이제 폼이 아니라 모달이 마운트하고,
+// 모달은 한 번에 최대 1개만 열린다(modalSection이 단일 값).
+type FieldRenderItem<T extends AdminRow = AdminRow> =
+  | { type: "field"; field: AdminField<T> }
+  | {
+      type: "header";
+      groupKey: SectionKey;
+      label: string;
+      summary: string;
+    };
+
+type UploadInput =
+  | File
+  | (File | null | undefined)[]
+  | FileList
+  | null
+  | undefined;
 
 export const PAGE_SIZE = 10;
 
@@ -257,21 +334,12 @@ function optionLabelOf(option: AdminOption): string {
   return typeof option === "string" ? option : option.label;
 }
 
-function AdminInput({
+function AdminInput<T extends AdminRow = AdminRow>({
   field,
   value,
   onChange,
   disabled,
-}: {
-  field: AdminField;
-  // 폼 값 타입은 필드 종류(text/number/checkbox/select/date...)마다 달라 공용 렌더러
-  // 경계에서는 좁힐 수 없다 — change()/patch()가 실제로 받는 타입(AdminRow의 값)과 동일하게 any.
-  value: any;
-  onChange: (key: string, value: any) => void;
-  // exactOptionalPropertyTypes: 호출부(config.readOnly)가 boolean | undefined를
-  // 그대로 넘기므로(생략이 아니라 명시적 undefined) undefined도 프로퍼티 타입에 포함한다.
-  disabled?: boolean | undefined;
-}) {
+}: AdminInputProps<T>) {
   // field.readOnly: 폼 전체 disabled와 별개로 "이 필드 하나만" 편집 불가로
   // 만든다(예: *_html 미러 — doc이 정본이고 이 필드는 자동 생성값이라
   // 직접 고치면 안 됨). HTML readOnly 속성은 disabled와 달리 값 선택·복사는
@@ -414,17 +482,12 @@ function AdminInput({
 // 해야 doc만 고치고 html이 낡는 사고(2026-08-06에 실제로 있었던 결함,
 // 27b397e에서 "파싱 실행" 경로는 고쳤지만 편집기 경로는 이번에 처음
 // 배선된다)가 편집기에서도 재발하지 않는다.
-function AdmissionDocFieldEditor({
+function AdmissionDocFieldEditor<T extends AdminRow = AdminRow>({
   field,
   form,
   onPatch,
   onDirty,
-}: {
-  field: AdminField;
-  form: AdminRow;
-  onPatch: (patch: AdminRow) => void;
-  onDirty: () => void;
-}) {
+}: AdmissionDocFieldEditorProps<T>) {
   // 이 렌더러는 field.type === 'admissionDoc' 전용이라 sectionKey가 항상 실려 있다
   // (admission.ts 필드 선언 계약) — 호출부 방어는 field.type 분기가 이미 한다.
   const sectionKey = field.sectionKey as SectionKey;
@@ -532,7 +595,9 @@ function summarizeHwpSection(sectionKey: SectionKey, form: AdminRow) {
       ? "원문 있음(문서 미생성)"
       : "내용 없음";
   }
-  const tableBlocks = blocks.filter((block) => block.kind === "table");
+  const tableBlocks = blocks.filter(
+    (block: { kind?: unknown }) => block.kind === "table",
+  );
   const parts: string[] = [];
   if (tableBlocks.length) {
     const first = tableBlocks[0];
@@ -545,29 +610,11 @@ function summarizeHwpSection(sectionKey: SectionKey, form: AdminRow) {
   return parts.join(" · ") || `블록 ${blocks.length}개`;
 }
 
-// fields를 순서 그대로 훑으며 field.group이 있는 항목은 그룹당 헤더 1개로
-// 묶는다. group이 없는 필드는 항상 그대로 통과.
-//
-// 2026-08-07: 카테고리 필드를 폼 안에서 인라인으로 펼치지 않는다. 펼침 대상이
-// 아코디언에서 편집 다이얼로그로 바뀌었기 때문이다(사용자 지시 "서비스 모달
-// 구조를 그대로"). 위 주석의 원래 목적 — 접힌 카테고리의 서브트리를 아예
-// 만들지 않아 폼 높이 9,873px / input 502개를 3,744px / 14개로 줄인 것 — 은
-// 그대로 유지된다: 카테고리 필드는 이제 폼이 아니라 모달이 마운트하고,
-// 모달은 한 번에 최대 1개만 열린다(modalSection이 단일 값).
-type FieldRenderItem =
-  | { type: "field"; field: AdminField }
-  | {
-      type: "header";
-      groupKey: SectionKey;
-      label: string;
-      summary: string;
-    };
-
-function buildFieldRenderItems(
-  fields: AdminField[],
+function buildFieldRenderItems<T extends AdminRow = AdminRow>(
+  fields: AdminField<T>[],
   form: AdminRow,
-): FieldRenderItem[] {
-  const items: FieldRenderItem[] = [];
+): FieldRenderItem<T>[] {
+  const items: FieldRenderItem<T>[] = [];
   const seenGroups = new Set<SectionKey>();
   fields.forEach((field) => {
     if (!field.group) {
@@ -634,7 +681,7 @@ function AdmissionGroupField({
   field,
   children,
 }: {
-  field: AdminField;
+  field: Pick<AdminField, "type" | "group">;
   children: ReactNode;
 }) {
   if (field.type !== "admissionDoc") return null;
@@ -666,22 +713,7 @@ export function AdminForm<T extends AdminRow = AdminRow>({
   // undefined라 아래 spread가 {}가 되어 기존 동작과 완전히 동일하다.
   createDefaults = null,
   onDirtyChange,
-}: {
-  config: AdminConfigInput<T>;
-  mode: string;
-  row?: T | null;
-  onCancel: () => void;
-  // 비동기 저장(Admin.tsx saveRow)이 Promise 를 돌려주면 끝날 때까지 재진입을 막는다.
-  onSave: (form: T) => unknown;
-  onUpload: AdminUploadHandler<T>;
-  onRemoveFiles: (paths: Iterable<string>) => void;
-  origin?: "form" | "list";
-  initialSection?: string | null;
-  createDefaults?: Partial<T> | null;
-  // 주면 폼 자체의 이탈 가드(beforeunload, 히스토리 항목, 취소 확인)를 끄고 변경 여부만 알린다.
-  // 주소가 있는 화면이 useBlocker 와 useBeforeUnload 로 이탈 확인을 직접 맡을 때 쓴다.
-  onDirtyChange?: (dirty: boolean) => void;
-}) {
+}: AdminFormProps<T>) {
   // config prop 경계는 PremiumBookAdmin.tsx류 개별 페이지 wrapper의 좁은(인덱스
   // 시그니처) config 타입도 받아야 한다(AdminConfigInput 주석 참고) — 본문은
   // 진입 시 1회 캐스팅해 엔진이 실제로 기대하는 형태(AdminConfig<T>)로 다룬다.
@@ -902,7 +934,7 @@ export function AdminForm<T extends AdminRow = AdminRow>({
     setForm((prev) => ({ ...prev, [key]: value }) as T);
   }
 
-  function patch(values: Partial<T>) {
+  function patch(values: AdminRow) {
     setDirty(true);
     setForm((prev) => ({ ...prev, ...values }) as T);
   }
@@ -1652,22 +1684,7 @@ export function AdminTable<T extends AdminRow = AdminRow>({
   onOpenSection,
   onOpenMetaEdit,
   onMarkReviewed,
-}: {
-  config: AdminConfigInput<T>;
-  rows: T[];
-  page: number;
-  setPage: (updater: number | ((prev: number) => number)) => void;
-  // config.serverPaginate(입결 43k행) config만 실어 보낸다 — 나머지 config는
-  // 클라이언트에서 rows.length로 전체 건수를 계산해 없어도 된다.
-  totalCount?: number;
-  onEdit: (row: T) => void;
-  onDelete: (row: T) => void;
-  activeKey?: string;
-  onCompleteRefund?: (row: T) => void;
-  onOpenSection?: (row: T, sectionKey: SectionKey) => void;
-  onOpenMetaEdit?: (row: T) => void;
-  onMarkReviewed?: (row: T) => void;
-}) {
+}: AdminTableProps<T>) {
   // config prop 경계는 AdminForm과 동일한 이유로 느슨하다(AdminConfigInput
   // 주석 참고) — 본문은 AdminConfig<T>로 캐스팅해 다룬다.
   const config = rawConfig as AdminConfig<T>;
@@ -2089,9 +2106,9 @@ export function bannerPathFromUrl(url: unknown): string | null {
 // blockEditor는 의도적으로 제외한다 — 본문 삽입 이미지는 주간 GC가 수거하는 별도
 // 경로다(고아 방지 스펙 1). multiImage/multiFile 항목은 문자열(URL) 또는
 // {url,...} 객체 두 형태를 다 가질 수 있다(AdminFileListItem 타입 주석과 동일 계약).
-export function collectBannerPaths(
+export function collectBannerPaths<T extends AdminRow = AdminRow>(
   source: AdminRow | null | undefined,
-  fields: Partial<AdminField>[] | null | undefined,
+  fields: Partial<AdminField<T>>[] | null | undefined,
 ): Set<string> {
   const paths = new Set<string>();
   if (!source || !fields) return paths;
@@ -2158,7 +2175,9 @@ function validateMaxMB(file: File, maxMB: number | undefined) {
 }
 
 // 압축 적용 대상 필드인지 판정: field.compress === true이고 file/multiFile 타입이 아님
-function isCompressibleField(field: Partial<AdminField> = {}) {
+function isCompressibleField<T extends AdminRow = AdminRow>(
+  field: Partial<AdminField<T>> = {},
+) {
   return (
     field.compress === true &&
     field.type !== "file" &&
@@ -2221,7 +2240,10 @@ async function validateImageSpec(
 
 // 500KB 초과 이미지 canvas 재인코딩 (치수 유지, png→png / jpeg 품질 0.85)
 // 재인코딩 결과가 원본보다 작을 때만 교체. field.compress === true인 필드만 대상 (옵트인).
-async function maybeCompressImage(file: File, field: Partial<AdminField> = {}) {
+async function maybeCompressImage<T extends AdminRow = AdminRow>(
+  file: File,
+  field: Partial<AdminField<T>> = {},
+) {
   if (!isCompressibleField(field)) return file;
   if (file.type !== "image/png" && file.type !== "image/jpeg") return file;
   if (file.size <= COMPRESS_THRESHOLD_BYTES) return file;
@@ -2260,13 +2282,6 @@ async function maybeCompressImage(file: File, field: Partial<AdminField> = {}) {
   }
 }
 
-type UploadInput =
-  | File
-  | (File | null | undefined)[]
-  | FileList
-  | null
-  | undefined;
-
 function toFileList(files: UploadInput): File[] {
   // 배열이면 그대로(원본 그대로 — Boolean 필터를 태우지 않는다), 아니면
   // (단일 File 또는 falsy) [files]로 감싸 Boolean 필터를 태운다 — 실제
@@ -2279,9 +2294,9 @@ function toFileList(files: UploadInput): File[] {
 }
 
 // 파일 하나의 업로드 전 준비(규격 검사, 압축, 압축 뒤 용량 검사). 올리면 안 되면 null.
-async function prepareUploadFile(
+async function prepareUploadFile<T extends AdminRow = AdminRow>(
   rawFile: File,
-  field: Partial<AdminField>,
+  field: Partial<AdminField<T>>,
 ): Promise<File | null> {
   const willCompress = isCompressibleField(field);
 
@@ -2319,10 +2334,10 @@ function warnPartialUpload(total: number, succeeded: number) {
 
 // 섹션 엔진 업로드. 서버가 임시 버킷 주소를 발급하고 브라우저가 PUT 한 뒤,
 // 폼에는 임시 읽기 주소를 넣는다(저장 때 서버가 banners 로 옮기고 주소를 바꾼다).
-export async function uploadSectionFiles(
+export async function uploadSectionFiles<T extends AdminRow = AdminRow>(
   sectionKey: string,
   files: UploadInput,
-  field: Partial<AdminField> = {},
+  field: Partial<AdminField<T>> = {},
 ): Promise<AdminUploadedFile[]> {
   const fileList = toFileList(files);
   if (fileList.length === 0) return [];

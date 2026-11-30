@@ -102,6 +102,7 @@ import {
   analyzeGuideBody,
   type analyzeGuideResponse,
 } from "../../../shared/performance/analyze-guide.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
 import { callVision, PERFORMANCE_MODEL } from "../../_lib/ai/gemini.js";
 import {
@@ -136,6 +137,32 @@ import {
   UNSUPPORTED_MIME_MESSAGE,
 } from "./upload-url.js";
 
+type SupabaseAdmin = ReturnType<typeof createSupabaseAdmin>;
+
+type SessionRow = Pick<Tables<"performance_sessions">, "id" | "status"> & {
+  current_step: number | null;
+  completed_steps: unknown;
+  guide_json: {
+    mode?: string;
+    promptVersion?: string;
+    model?: string;
+    [key: string]: unknown;
+  } | null;
+  guide_analysis_count: number | null;
+};
+
+type AttachmentRow = Pick<
+  Tables<"performance_attachments">,
+  "id" | "storage_path" | "ocr_status" | "deleted_at"
+>;
+
+interface MeasuredItem {
+  id: string;
+  path: string;
+  size: number;
+  mimeType: string;
+}
+
 const SERVICE_KEY = "suhaeng";
 
 /**
@@ -150,36 +177,6 @@ const MAX_ANALYSIS_PER_SESSION = 10;
  * 전에 `markAttachmentsFailed` + 502 응답을 반드시 돌려줄 여유(다운로드/마감 처리)를 남긴다.
  */
 const VISION_TIMEOUT_MS = 45 * 1000;
-
-type SupabaseAdmin = ReturnType<typeof createSupabaseAdmin>;
-
-type SessionRow = {
-  id: string;
-  status: string;
-  current_step: number | null;
-  completed_steps: unknown;
-  guide_json: {
-    mode?: string;
-    promptVersion?: string;
-    model?: string;
-    [key: string]: unknown;
-  } | null;
-  guide_analysis_count: number | null;
-};
-
-type AttachmentRow = {
-  id: string;
-  storage_path: string | null;
-  ocr_status: string;
-  deleted_at: string | null;
-};
-
-type MeasuredItem = {
-  id: string;
-  path: string;
-  size: number;
-  mimeType: string;
-};
 
 function fail(
   c: Context,

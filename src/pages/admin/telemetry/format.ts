@@ -1,5 +1,8 @@
 // AI 호출 계기판 표시 변환. 값이 없으면 빈 문자열을 돌려준다(대체 숫자를 만들지 않는다).
-type Option = { value: string; label: string };
+interface Option {
+  value: string;
+  label: string;
+}
 
 export const SERVICE_OPTIONS: Option[] = [
   { value: "performance", label: "수행평가" },

@@ -11,14 +11,21 @@ import { site } from "@/config/site";
 import {
   MAX_MODEL_ATTEMPTS_PER_STEP,
   MAX_REGENERATIONS,
-  type SessionStep,
-} from "@/lib/selfeval/types";
-import type { FlowState } from "./generationFlow";
+} from "@/lib/selfeval/constants";
+import type { SessionStep } from "@/lib/selfeval/types";
+import type { FlowState } from "./types";
 
 // 모델 단계(분석, 생성, 검증)의 진행 중, 실패, 종결, 한도 안내 카드(시안 35, 51).
 // 세 화면이 같은 상태 머신을 쓰므로 문구만 kind 로 갈라 한 곳에서 그린다.
 
 type FlowKind = "analysis" | "write" | "verify";
+
+interface Props {
+  kind: FlowKind;
+  sessionId: string;
+  state: FlowState<unknown>;
+  onRetry: () => void;
+}
 
 const RUNNING_TEXT: Record<FlowKind, string> = {
   analysis: "11개 항목으로 정리하는 중",
@@ -35,13 +42,6 @@ const FAILED_TITLE: Record<FlowKind, string> = {
 const TITLE = "text-app-card-title font-bold text-ink-strong";
 const BODY = "mt-1 text-app-label text-ink-sub";
 const LINK = "font-semibold text-accent underline underline-offset-2";
-
-type Props = {
-  kind: FlowKind;
-  sessionId: string;
-  state: FlowState<unknown>;
-  onRetry: () => void;
-};
 
 function failedBody(kind: FlowKind, state: FlowState<unknown>): string {
   if (kind === "verify") {

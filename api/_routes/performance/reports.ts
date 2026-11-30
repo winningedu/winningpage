@@ -53,8 +53,8 @@ import {
   type reportsListResponse,
   reportsQuery,
 } from "../../../shared/performance/reports.js";
-import type { Json } from "../../../src/types/database.types.js";
-import { type UserEnv, userFactory } from "../../_lib/hono/factory.js";
+import type { Json, Tables } from "../../../src/types/database.types.js";
+import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
@@ -64,10 +64,78 @@ import {
 } from "../../_lib/serviceAccess.js";
 import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+import type { UserEnv } from "../../_lib/types.js";
 
 type ReportsQuery = z.output<typeof reportsQuery>;
 type ReportsList = z.input<typeof reportsListResponse>;
 type ReportDetail = z.input<typeof reportDetailResponse>;
+
+type ListRow = Pick<
+  Tables<"v_performance_saved_reports">,
+  | "session_id"
+  | "topic_title"
+  | "grade_label"
+  | "subject_group"
+  | "subject"
+  | "career_goal"
+  | "design_report_id"
+  | "evaluation_report_id"
+  | "final_report_id"
+> & {
+  updated_at: string;
+  has_design: boolean;
+  has_evaluation: boolean;
+  has_final: boolean;
+};
+
+type SessionRow = Pick<
+  Tables<"performance_sessions">,
+  | "id"
+  | "status"
+  | "grade_label"
+  | "semester"
+  | "subject_group"
+  | "subject"
+  | "career_goal"
+  | "selected_topic_id"
+  | "created_at"
+  | "updated_at"
+>;
+
+type ReportRow = Pick<
+  Tables<"performance_reports">,
+  | "id"
+  | "report_type"
+  | "topic_id"
+  | "submission_id"
+  | "score"
+  | "summary"
+  | "model"
+  | "prompt_version"
+  | "created_at"
+  | "updated_at"
+> & {
+  // jsonb 컬럼(생성 타입은 Json). 런타임에는 항상 객체 봉투를 담지만(위
+  // 파일 주석의 finalize/design-report/evaluate 관례), toXReport()들은 이미
+  // typeof 가드 뒤에서 Record<string, unknown>으로 다시 캐스트해 읽는다.
+  sections: Json | null;
+};
+
+type SubmissionRow = Pick<
+  Tables<"performance_submissions">,
+  | "id"
+  | "revision"
+  | "is_draft"
+  | "is_final"
+  | "finalized_at"
+  | "finalize_reason"
+  | "submitted_at"
+  | "created_at"
+  | "updated_at"
+> & {
+  fields: unknown;
+  char_counts: unknown;
+};
 
 const SERVICE_KEY = "suhaeng";
 
@@ -108,66 +176,6 @@ const REPORT_COLUMNS =
 
 const SUBMISSION_COLUMNS =
   "id,revision,fields,char_counts,is_draft,is_final,finalized_at,finalize_reason,submitted_at,created_at,updated_at";
-
-type ListRow = {
-  session_id: string;
-  topic_title: string | null;
-  grade_label: string | null;
-  subject_group: string | null;
-  subject: string | null;
-  career_goal: string | null;
-  updated_at: string;
-  has_design: boolean;
-  has_evaluation: boolean;
-  has_final: boolean;
-  design_report_id: string | null;
-  evaluation_report_id: string | null;
-  final_report_id: string | null;
-};
-
-type SessionRow = {
-  id: string;
-  status: string;
-  grade_label: string | null;
-  semester: string | null;
-  subject_group: string | null;
-  subject: string | null;
-  career_goal: string | null;
-  selected_topic_id: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-type ReportRow = {
-  id: string;
-  report_type: string;
-  topic_id: string | null;
-  submission_id: string | null;
-  // jsonb 컬럼(생성 타입은 Json). 런타임에는 항상 객체 봉투를 담지만(위
-  // 파일 주석의 finalize/design-report/evaluate 관례), toXReport()들은 이미
-  // typeof 가드 뒤에서 Record<string, unknown>으로 다시 캐스트해 읽는다.
-  sections: Json | null;
-  score: number | null;
-  summary: string | null;
-  model: string | null;
-  prompt_version: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-type SubmissionRow = {
-  id: string;
-  revision: number;
-  fields: unknown;
-  char_counts: unknown;
-  is_draft: boolean;
-  is_final: boolean;
-  finalized_at: string | null;
-  finalize_reason: string | null;
-  submitted_at: string | null;
-  created_at: string;
-  updated_at: string;
-};
 
 function fail(
   c: Context,

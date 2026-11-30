@@ -84,7 +84,9 @@ describe("BulkPanel 서버 호출", () => {
 
   test("반영 호출 중에는 버튼이 꺼지고, 성공하면 완료 문구를 알리고 목록을 다시 읽는다", async () => {
     vi.mocked(api.postKnowledgeDedupe).mockResolvedValue([]);
-    let finishBulk: (value: unknown) => void = () => {};
+    let finishBulk: (
+      value: Awaited<ReturnType<typeof api.postKnowledgeBulk>>,
+    ) => void = () => {};
     vi.mocked(api.postKnowledgeBulk).mockReturnValue(
       new Promise((resolve) => {
         finishBulk = resolve;

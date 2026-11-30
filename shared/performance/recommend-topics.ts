@@ -5,15 +5,15 @@
 import { z } from "zod";
 import { topicSchema } from "./session.js";
 
+/** 브라우저가 보내는 모양. */
+export type RecommendTopicsBodyInput = z.input<typeof recommendTopicsBody>;
+
 export const recommendTopicsBody = z.object({
   // DB uuid 컬럼에 가므로 형식만 본다(버전 숫자는 보지 않는다).
   sessionId: z.guid(),
   /** 생략하면 서버가 다음 회차를 정한다. 보내면 의도 확인용이다. */
   round: z.int().min(1).optional(),
 });
-
-/** 브라우저가 보내는 모양. */
-export type RecommendTopicsBodyInput = z.input<typeof recommendTopicsBody>;
 
 export const recommendTopicsResponse = z.looseObject({
   round: z.number(),

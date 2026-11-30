@@ -1,10 +1,10 @@
 import { CARD } from "@/components/growth/start/cardStyles";
 
-type Props = {
+interface Props {
   studentName: string | null;
   summaryLine: string | null;
   quotaRemaining: number | null;
-};
+}
 
 // 학생 카드(시안 01). 이름과 요약 줄은 값이 있을 때만 그린다.
 export default function StudentSummaryCard({

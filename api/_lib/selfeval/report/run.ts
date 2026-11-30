@@ -4,30 +4,14 @@
 // 동시 요청은 claimed_at 을 조건으로 한 선점(claim)으로 막고, 선점하지 못하면 모델을 부르지 않는다.
 
 import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
-import type {
-  ReportPayload,
-  ReportTagMap,
-  ReportViewStatus,
-} from "../../../../src/lib/selfeval/reportTypes.js";
 import type { callStructured } from "../../ai/gemini.js";
 import type { AiTrace } from "../../ai/telemetry/trace.js";
-import { STEP_BUDGET_MS } from "../types.js";
+import { STEP_BUDGET_MS, type StoredReport } from "../types.js";
 import { buildReport } from "./build.js";
 import { composeTexts } from "./compose.js";
-import type { BuildInput } from "./inputs.js";
+import type { BuildInput } from "./types.js";
 
-export type StoredReport = {
-  sessionId: string;
-  finalRevision: number;
-  /** 만들지 못한 리포트(failed)는 null. */
-  payload: ReportPayload | null;
-  tagMap: ReportTagMap;
-  status: ReportViewStatus;
-  attempts: number;
-  builtAt: string;
-};
-
-export type ReportStore = {
+export interface ReportStore {
   read(): Promise<StoredReport | null>;
   /**
    * 만들기 권한을 잡는다. 저장본이 없으면 자리표시 행을 넣고, 있으면 built_at 이 읽은 값 그대로이고
@@ -40,14 +24,14 @@ export type ReportStore = {
   }): Promise<boolean>;
   /** 선점한 claimed_at 이 그대로일 때만 결과를 쓰고 선점을 푼다. */
   finish(claimedAt: string, row: StoredReport): Promise<boolean>;
-};
+}
 
-export type LoadedInput = {
+export interface LoadedInput {
   input: Omit<BuildInput, "tagMap">;
   finalRevision: number;
-};
+}
 
-export type RunDeps = {
+export interface RunDeps {
   sessionId: string;
   /** 최종본이 없으면 null. */
   load: () => Promise<LoadedInput | null>;
@@ -55,7 +39,7 @@ export type RunDeps = {
   callStructured: typeof callStructured;
   now: () => string;
   trace?: AiTrace;
-};
+}
 
 export type RunOutcome =
   | { kind: "ok"; report: StoredReport; reused: boolean }

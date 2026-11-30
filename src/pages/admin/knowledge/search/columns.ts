@@ -14,12 +14,12 @@ export type SearchColumnKey =
   | "threshold"
   | "injected";
 
-export type SearchColumn = {
+export interface SearchColumn {
   key: SearchColumnKey;
   label: string;
   /** 헤더 칸 너비. 빈 문자열이면 남은 너비를 쓴다. */
   width: string;
-};
+}
 
 const LEADING_COLUMNS: readonly SearchColumn[] = [
   { key: "rank", label: "순위", width: "w-[3rem]" },

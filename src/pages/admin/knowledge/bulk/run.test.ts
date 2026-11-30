@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DedupeResult } from "../../../../../api/_lib/knowledge/dedupe.js";
 import type { BulkAction } from "./flow";
 import { runApply, runDedupe } from "./run";
-import type { KnowledgeParseResult } from "./xlsx";
+import type { KnowledgeParseResult } from "./types";
 
 const parse = {
   inserts: [{ rowNo: 2, id: null, values: { title: "가", content: "내용" } }],

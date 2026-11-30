@@ -1,5 +1,22 @@
 import { ChevronRight } from "lucide-react";
 
+interface ChoiceButtonProps {
+  label: string;
+  onClick?: (() => void) | undefined;
+  disabled?: boolean;
+}
+
+interface ResumeChoiceCardProps {
+  /** `이어서 하기`. */
+  onContinue?: () => void;
+  /** `새로 시작하기`. */
+  onRestart?: () => void;
+  /** `이어서 하기` 조회(§8.6 세션 상세 GET) 진행 중. 두 버튼을 함께 잠근다. */
+  busy?: boolean;
+  /** 조회 실패 안내. */
+  error?: string | null;
+}
+
 // 재방문 이어서/새로 시작 선택 카드 — docs/수행평가-상세-명세.md §5.4 `3754:5028`.
 //
 // **단정** ChoiceButton ×2, 각 16.25rem×2.5rem(260×40) r0.5rem `fill #f8f7f5`
@@ -14,12 +31,6 @@ import { ChevronRight } from "lucide-react";
 const CONTINUE_LABEL = "이어서 하기";
 const RESTART_LABEL = "새로 시작하기";
 const BUSY_LABEL = "불러오는 중…";
-
-type ChoiceButtonProps = {
-  label: string;
-  onClick?: (() => void) | undefined;
-  disabled?: boolean;
-};
 
 function ChoiceButton({ label, onClick, disabled }: ChoiceButtonProps) {
   return (
@@ -39,17 +50,6 @@ function ChoiceButton({ label, onClick, disabled }: ChoiceButtonProps) {
     </button>
   );
 }
-
-type ResumeChoiceCardProps = {
-  /** `이어서 하기`. */
-  onContinue?: () => void;
-  /** `새로 시작하기`. */
-  onRestart?: () => void;
-  /** `이어서 하기` 조회(§8.6 세션 상세 GET) 진행 중. 두 버튼을 함께 잠근다. */
-  busy?: boolean;
-  /** 조회 실패 안내. */
-  error?: string | null;
-};
 
 export default function ResumeChoiceCard({
   onContinue,

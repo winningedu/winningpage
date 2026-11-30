@@ -1,6 +1,9 @@
 // 학생 검색 API 계약. 서버(api/_routes/admin/students.ts)는 요청 스키마로 검증하고, 브라우저(src/pages/admin/shared/studentSearch.ts)는 응답 스키마로 검증한다.
 
 import { z } from "zod";
+export type StudentSearchSection = (typeof STUDENT_SEARCH_SECTIONS)[number];
+export type StudentSearchList = z.output<typeof studentSearchSchema>;
+export type StudentSearchItem = StudentSearchList["items"][number];
 
 /** 검색 결과 수. */
 export const STUDENT_SEARCH_LIMIT = 20;
@@ -13,7 +16,6 @@ export const STUDENT_SEARCH_SECTIONS = [
   "selfevalSessions",
   "serviceCreditAdjust",
 ] as const;
-export type StudentSearchSection = (typeof STUDENT_SEARCH_SECTIONS)[number];
 
 /** GET /api/admin/students/search 쿼리. */
 export const studentSearchQuery = z.object({
@@ -32,5 +34,3 @@ export const studentSearchSchema = z.object({
     }),
   ),
 });
-export type StudentSearchList = z.output<typeof studentSearchSchema>;
-export type StudentSearchItem = StudentSearchList["items"][number];

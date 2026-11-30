@@ -17,6 +17,30 @@ import {
   SEARCH_PREVIEW_MODES,
 } from "./contract.js";
 
+// ---------------------------------------------------------------------------
+// 일괄 반영
+// ---------------------------------------------------------------------------
+
+type WritableField = (typeof BULK_WRITABLE_FIELDS)[number];
+
+export type BulkRow = Partial<
+  Record<WritableField, string | boolean | null>
+> & {
+  knowledge_type: BulkKnowledgeType;
+  embedding_status: "pending";
+  embedding_error: null;
+};
+
+export type BulkBody = z.output<typeof knowledgeBulkBody>;
+/** 브라우저가 보내는 모양. */
+export type KnowledgeBulkInput = z.input<typeof knowledgeBulkBody>;
+
+export type DedupeBody = z.output<typeof knowledgeDedupeBody>;
+export type KnowledgeDedupeInput = z.input<typeof knowledgeDedupeBody>;
+
+export type SearchPreviewBody = z.output<typeof knowledgeSearchBody>;
+export type KnowledgeSearchInput = z.input<typeof knowledgeSearchBody>;
+
 /** 수행평가 지식 테이블의 컬럼 전부. 이 밖인 키는 일괄 반영에서 400 이다. 생성 타입과 같은지는 api/_lib/knowledge/bulk.test.ts 가 컴파일로 본다. */
 export const KNOWLEDGE_COLUMNS = [
   "career_field",
@@ -46,22 +70,6 @@ export const KNOWLEDGE_COLUMNS = [
 const knowledgeTypeField = z.enum(BULK_KNOWLEDGE_TYPES, {
   error: "knowledgeType 이 올바르지 않습니다.",
 });
-
-// ---------------------------------------------------------------------------
-// 일괄 반영
-// ---------------------------------------------------------------------------
-
-type WritableField = (typeof BULK_WRITABLE_FIELDS)[number];
-
-export type BulkRow = Partial<
-  Record<WritableField, string | boolean | null>
-> & {
-  knowledge_type: BulkKnowledgeType;
-  embedding_status: "pending";
-  embedding_error: null;
-};
-
-export type BulkUpdate = { id: string; patch: BulkRow };
 
 const bulkEntry = z.record(z.string(), z.unknown());
 
@@ -150,7 +158,7 @@ export const knowledgeBulkBody = z
       inserts.push(row);
     }
 
-    const updates: BulkUpdate[] = [];
+    const updates: { id: string; patch: BulkRow }[] = [];
     for (const [index, source] of body.updates.entries()) {
       const keys = unknownKeys(source);
       if (keys.length > 0) {
@@ -179,10 +187,6 @@ export const knowledgeBulkBody = z
     return { knowledgeType, inserts, updates };
   });
 
-export type BulkBody = z.output<typeof knowledgeBulkBody>;
-/** 브라우저가 보내는 모양. */
-export type KnowledgeBulkInput = z.input<typeof knowledgeBulkBody>;
-
 // ---------------------------------------------------------------------------
 // 중복 검사
 // ---------------------------------------------------------------------------
@@ -209,9 +213,6 @@ export const knowledgeDedupeBody = z.object({
       error: `items 는 한 번에 ${MAX_DEDUPE_ITEMS}건까지 보낼 수 있습니다.`,
     }),
 });
-
-export type DedupeBody = z.output<typeof knowledgeDedupeBody>;
-export type KnowledgeDedupeInput = z.input<typeof knowledgeDedupeBody>;
 
 // ---------------------------------------------------------------------------
 // 검색 테스트
@@ -259,6 +260,3 @@ export const knowledgeSearchBody = z
     limit: body.limit ?? SEARCH_PREVIEW_DEFAULT_LIMIT,
     mode: body.mode ?? "hybrid",
   }));
-
-export type SearchPreviewBody = z.output<typeof knowledgeSearchBody>;
-export type KnowledgeSearchInput = z.input<typeof knowledgeSearchBody>;

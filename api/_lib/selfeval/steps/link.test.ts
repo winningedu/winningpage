@@ -17,8 +17,12 @@ vi.mock("../db.js", () => ({
   insertModelLinks: mocks.insertModelLinks,
 }));
 
-import type { SessionRow } from "../rows.js";
-import type { ActivityRecordLike, CandidateRow, RecordLink } from "../types.js";
+import type {
+  ActivityRecordLike,
+  CandidateRow,
+  RecordLink,
+  SessionRow,
+} from "../types.js";
 import { runLinkStep } from "./link.js";
 
 const db = {} as never;

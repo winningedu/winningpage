@@ -2,8 +2,7 @@
 // 순수 모듈이다. DB 접근은 db.ts 와 핸들러가 한다.
 
 import type { PickContext } from "./pick.js";
-import type { SessionRow } from "./rows.js";
-import type { Analysis, CandidateRow } from "./types.js";
+import type { Analysis, CandidateRow, SessionRow } from "./types.js";
 
 /** 후보 계산에 쓰는 컨텍스트. 연동은 스냅샷이 있고 학생이 켠 때만 적용한다. */
 export function pickContextFrom(

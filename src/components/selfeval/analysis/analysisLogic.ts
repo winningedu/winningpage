@@ -7,6 +7,11 @@ import type {
   SessionActivityView,
 } from "@/lib/selfeval/types";
 
+export interface FieldNote {
+  badge: string | null;
+  caption: string | null;
+}
+
 export function coreActivity(
   activities: SessionActivityView[],
 ): SessionActivityView | null {
@@ -36,8 +41,6 @@ export function changedEdits(
 export function hasUnresolvedConflict(conflicts: ConflictRow[]): boolean {
   return conflicts.some((c) => c.resolved === null);
 }
-
-export type FieldNote = { badge: string | null; caption: string | null };
 
 /** 칸 옆에 붙는 배지와 안내. 값이 없는 칸은 생성에서 쓰지 않는다는 뜻이다. */
 export function fieldNote(

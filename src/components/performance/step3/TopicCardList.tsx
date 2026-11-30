@@ -1,5 +1,6 @@
 import { trackEvent } from "@/lib/analytics";
-import TopicCard, { type Topic } from "./TopicCard";
+import type { Topic } from "../../../lib/performance/types";
+import TopicCard from "./TopicCard";
 
 // STEP3 추천 주제 3카드 묶음 + `다른 주제 1번 더 추천받기` — docs/수행평가-상세-명세.md §5.10
 // (`3754:3629`/`3754:3744` 실측, QA 행277 — 9/4 시안 갱신으로 버튼 라벨 정정).
@@ -41,7 +42,7 @@ import TopicCard, { type Topic } from "./TopicCard";
 //   버튼 아래 상시 문구를 하나 더 둔다. 남은 횟수(`round`/`maxRounds` 둘 다 서버 응답
 //   실측값)를 그 자리에서 계산해 표기한다 — 별도 상수로 남은 횟수를 추정하면(이중 소스)
 //   `MAX_ROUNDS`가 다시 바뀔 때 이 문구만 갱신을 놓칠 수 있다.
-type TopicCardListProps = {
+interface TopicCardListProps {
   /** 현재 라운드의 주제 3건. */
   topics?: Topic[];
   /** 현재 라운드(1-based). */
@@ -58,7 +59,7 @@ type TopicCardListProps = {
   roundLimited?: boolean;
   /** 재추천 실패 안내(모델 원문이 아니라 사람이 읽을 문구). */
   error?: string | null;
-};
+}
 
 export default function TopicCardList({
   topics = [],

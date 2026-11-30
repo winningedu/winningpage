@@ -4,6 +4,8 @@ import { queryOptions } from "@tanstack/react-query";
 import { ApiError } from "@/lib/http/client";
 import { fetchSchoolAdmins } from "./api";
 
+export type TenantTab = "info" | "service-settings" | "school-admins";
+
 const ROOT = ["admin", "tenants"] as const;
 
 export const tenantKeys = {
@@ -21,8 +23,6 @@ export function schoolAdminsQueryOptions(tenantId: string) {
     queryFn: ({ signal }) => fetchSchoolAdmins(tenantId, signal),
   });
 }
-
-export type TenantTab = "info" | "service-settings" | "school-admins";
 
 /** 기관 화면의 브라우저 주소. 상세와 탭은 주소가 곧 화면이다. */
 export const tenantPaths = {

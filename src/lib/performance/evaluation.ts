@@ -53,9 +53,24 @@ import { entitlementDeniedMessage } from "../tenantBlock";
 import {
   AI_CALL_TIMEOUT_MS,
   DEFAULT_TIMEOUT_MS,
-  type PerformanceResult,
   performanceRequest,
 } from "./apiClient";
+import type { PerformanceResult } from "./types";
+
+interface FinalizeFailureExtra {
+  field?: string | null;
+  limit?: number | null;
+  evaluationCount?: number | null;
+  maxEvaluations?: number | null;
+  finalSubmissionId?: string | null;
+}
+
+interface FinalizeArgs {
+  accessToken: string;
+  sessionId: string;
+  submissionId: string;
+  action: "confirm" | "new_assessment";
+}
 
 const NETWORK_ERROR =
   "네트워크 오류가 발생했어요. 연결을 확인하고 다시 시도해 주세요.";
@@ -106,17 +121,7 @@ class EvaluationRequestError extends Error {
   maxEvaluations: number | null;
   finalSubmissionId: string | null;
 
-  constructor(
-    code: string,
-    message: string,
-    extra: {
-      field?: string | null;
-      limit?: number | null;
-      evaluationCount?: number | null;
-      maxEvaluations?: number | null;
-      finalSubmissionId?: string | null;
-    } = {},
-  ) {
+  constructor(code: string, message: string, extra: FinalizeFailureExtra = {}) {
     super(message);
     this.name = "EvaluationRequestError";
     this.code = code;
@@ -226,12 +231,7 @@ export async function finalizeSubmission({
   sessionId,
   submissionId,
   action,
-}: {
-  accessToken: string;
-  sessionId: string;
-  submissionId: string;
-  action: "confirm" | "new_assessment";
-}) {
+}: FinalizeArgs) {
   return postJson(
     "performance/finalize",
     { sessionId, submissionId, action },

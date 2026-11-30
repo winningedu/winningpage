@@ -81,57 +81,6 @@ import {
   VIRTUAL_DAY_NAMES,
 } from "./schedule.js";
 
-// ── 이식 누락 보충: student.mjs 의 네 판정 헬퍼 ─────────────────────────────
-// 5개 calc 모듈에는 없었다(원본에서도 순수 함수이지만 지금까지 아무도 이식하지 않았다).
-// 조립에 필수라 여기서 원본 그대로 옮긴다.
-//
-// NOTE: 이 4개는 성격상 primitives.js 소관이다(학교급/학년 판정이라는 점에서
-// getSchoolCutType 과 같은 부류). 다만 primitives.js 는 이미 골든 픽스처 테스트로
-// 동결돼 있어(기존 5개 모듈은 이번 작업 범위에서 건드리지 않기로 함) 여기 pipeline.js
-// 로컬에 두고 export 한다 — **승격 검토 대상**. 다음에 손댈 사람은 primitives.js 로
-// 옮기고 배럴(index.js) export 를 그쪽으로 옮기는 걸 고려할 것.
-
-// student.mjs:646-651 — 학년/학교급별 변환등급표 종류. 빈 문자열이면 변환 자체가 없다(고3 등).
-export function getConversionTypeForStudent(
-  schoolType: unknown,
-  grade: unknown,
-) {
-  if (schoolType === "초등학교") return "elementary";
-  if (schoolType === "중학교" || grade === "중3") return "middleschool";
-  if (grade === "고1" || grade === "고2") return "5grade";
-  return "";
-}
-
-// student.mjs:679-686
-export function isMiddleStudent(schoolType: unknown, grade: unknown) {
-  return (
-    schoolType === "중학교" ||
-    grade === "중1" ||
-    grade === "중2" ||
-    grade === "중3"
-  );
-}
-
-// student.mjs:688-698
-export function isElementaryStudent(schoolType: unknown, grade: unknown) {
-  return (
-    schoolType === "초등학교" ||
-    grade === "초1" ||
-    grade === "초2" ||
-    grade === "초3" ||
-    grade === "초4" ||
-    grade === "초5" ||
-    grade === "초6"
-  );
-}
-
-// student.mjs:700-702
-export function isPreHighStudent(schoolType: unknown, grade: unknown) {
-  return (
-    isMiddleStudent(schoolType, grade) || isElementaryStudent(schoolType, grade)
-  );
-}
-
 // 목표 대학 컷 4종. universities 테이블이 없으므로 호출자가 반드시 주입해야 한다
 // (아래서 런타임에 !cuts 로 가드한다 — 그래서 여기선 optional 로 둔다).
 export interface CutsInput {
@@ -204,6 +153,95 @@ export interface StudentState {
     minJungsi: number;
   };
   lastBonuses?: DailyBonusResult;
+}
+
+/**
+ * 하루치 학습 기록 1건을 게이지에 반영한다. 상태를 변이시키지 않고 새 상태를 반환한다.
+ * 원본 호출 순서: App.tsx:1620-1631(calculateDailyBonus) → student.mjs:1034-1037(클램프).
+ *
+ * state buildInitialStudentState 또는 이전 applyDailyRecord 의 반환값.
+ * record.achievement 성취도 키(full/high/mid/low/none)
+ * record.focus 집중도 키(excellent/good/normal/low/veryLow)
+ * record.tasks 오늘 한 학습 유형 태그(예: '내신 과목', '기출/모의고사')
+ * record.studyHours 실제 학습 시간
+ * record.virtualDayIndex 0(월)~6(일). idealHours/minHours 를
+ *   직접 주지 않으면 state.weeklySchedule 에서 이 인덱스로 오늘 목표를 찾는다.
+ * record.idealHours 오늘 이상 목표 시간을 직접 주입(일요일 보충 로직처럼
+ *   weeklySchedule 만으로 못 구하는 경우용 — 원본의 getSundayRemainingScheduleFromRecords 는
+ *   이 5개 calc 모듈 범위 밖이라 이식하지 않았다. 호출자가 미리 구해서 넘겨야 한다).
+ * record.minHours 오늘 최소 목표 시간 직접 주입.
+ *
+ * ⚠️ 일요일 구멍: 원본은 그 주에 못 채운 자습시간을 일요일에 몰아주는 별도 계산
+ * (`getSundayRemainingScheduleFromRecords`, App.tsx)이 있는데 이 파이프라인은 이식하지
+ * 않았다. `record.virtualDayIndex === 6`(일요일)이고 `idealHours`/`minHours` 를 직접
+ * 주입하지 않으면, `state.weeklySchedule.sunday` 가 없는 한 `{ideal:0, min:0}` 으로
+ * 폴백한다. 이때 **`studyHours === 0` 이면 무감점(zeroBonus, bonus.js:200-202)이지만,
+ * `studyHours > 0` 이면 "목표 0 이하는 달성률 100% 로 간주"하는 원본 규칙(bonus.js:224-226)
+ * 때문에 오히려 그날치 rate 전액을 정상적으로(성취도·집중도 배수만 적용해) 받는다.**
+ * 즉 일요일 목표를 안 채워주면 "목표 없음"이 "이미 다 채움"과 동일하게 취급된다 —
+ * 일요일 보충을 정확히 재현하려면 반드시 `record.idealHours`/`record.minHours` 를 호출자가
+ * 구해서 넘겨야 한다.
+ * @returns 새 상태(원본 state 는 변형하지 않는다)
+ */
+export interface DailyRecordInput {
+  achievement: string;
+  focus: string;
+  tasks?: string[];
+  studyHours: number;
+  virtualDayIndex?: number | null;
+  idealHours?: number | null;
+  minHours?: number | null;
+}
+
+// ── 이식 누락 보충: student.mjs 의 네 판정 헬퍼 ─────────────────────────────
+// 5개 calc 모듈에는 없었다(원본에서도 순수 함수이지만 지금까지 아무도 이식하지 않았다).
+// 조립에 필수라 여기서 원본 그대로 옮긴다.
+//
+// NOTE: 이 4개는 성격상 primitives.js 소관이다(학교급/학년 판정이라는 점에서
+// getSchoolCutType 과 같은 부류). 다만 primitives.js 는 이미 골든 픽스처 테스트로
+// 동결돼 있어(기존 5개 모듈은 이번 작업 범위에서 건드리지 않기로 함) 여기 pipeline.js
+// 로컬에 두고 export 한다 — **승격 검토 대상**. 다음에 손댈 사람은 primitives.js 로
+// 옮기고 배럴(index.js) export 를 그쪽으로 옮기는 걸 고려할 것.
+
+// student.mjs:646-651 — 학년/학교급별 변환등급표 종류. 빈 문자열이면 변환 자체가 없다(고3 등).
+export function getConversionTypeForStudent(
+  schoolType: unknown,
+  grade: unknown,
+) {
+  if (schoolType === "초등학교") return "elementary";
+  if (schoolType === "중학교" || grade === "중3") return "middleschool";
+  if (grade === "고1" || grade === "고2") return "5grade";
+  return "";
+}
+
+// student.mjs:679-686
+export function isMiddleStudent(schoolType: unknown, grade: unknown) {
+  return (
+    schoolType === "중학교" ||
+    grade === "중1" ||
+    grade === "중2" ||
+    grade === "중3"
+  );
+}
+
+// student.mjs:688-698
+export function isElementaryStudent(schoolType: unknown, grade: unknown) {
+  return (
+    schoolType === "초등학교" ||
+    grade === "초1" ||
+    grade === "초2" ||
+    grade === "초3" ||
+    grade === "초4" ||
+    grade === "초5" ||
+    grade === "초6"
+  );
+}
+
+// student.mjs:700-702
+export function isPreHighStudent(schoolType: unknown, grade: unknown) {
+  return (
+    isMiddleStudent(schoolType, grade) || isElementaryStudent(schoolType, grade)
+  );
 }
 
 /**
@@ -389,44 +427,6 @@ export function buildInitialStudentState(
   };
 }
 
-/**
- * 하루치 학습 기록 1건을 게이지에 반영한다. 상태를 변이시키지 않고 새 상태를 반환한다.
- * 원본 호출 순서: App.tsx:1620-1631(calculateDailyBonus) → student.mjs:1034-1037(클램프).
- *
- * state buildInitialStudentState 또는 이전 applyDailyRecord 의 반환값.
- * record.achievement 성취도 키(full/high/mid/low/none)
- * record.focus 집중도 키(excellent/good/normal/low/veryLow)
- * record.tasks 오늘 한 학습 유형 태그(예: '내신 과목', '기출/모의고사')
- * record.studyHours 실제 학습 시간
- * record.virtualDayIndex 0(월)~6(일). idealHours/minHours 를
- *   직접 주지 않으면 state.weeklySchedule 에서 이 인덱스로 오늘 목표를 찾는다.
- * record.idealHours 오늘 이상 목표 시간을 직접 주입(일요일 보충 로직처럼
- *   weeklySchedule 만으로 못 구하는 경우용 — 원본의 getSundayRemainingScheduleFromRecords 는
- *   이 5개 calc 모듈 범위 밖이라 이식하지 않았다. 호출자가 미리 구해서 넘겨야 한다).
- * record.minHours 오늘 최소 목표 시간 직접 주입.
- *
- * ⚠️ 일요일 구멍: 원본은 그 주에 못 채운 자습시간을 일요일에 몰아주는 별도 계산
- * (`getSundayRemainingScheduleFromRecords`, App.tsx)이 있는데 이 파이프라인은 이식하지
- * 않았다. `record.virtualDayIndex === 6`(일요일)이고 `idealHours`/`minHours` 를 직접
- * 주입하지 않으면, `state.weeklySchedule.sunday` 가 없는 한 `{ideal:0, min:0}` 으로
- * 폴백한다. 이때 **`studyHours === 0` 이면 무감점(zeroBonus, bonus.js:200-202)이지만,
- * `studyHours > 0` 이면 "목표 0 이하는 달성률 100% 로 간주"하는 원본 규칙(bonus.js:224-226)
- * 때문에 오히려 그날치 rate 전액을 정상적으로(성취도·집중도 배수만 적용해) 받는다.**
- * 즉 일요일 목표를 안 채워주면 "목표 없음"이 "이미 다 채움"과 동일하게 취급된다 —
- * 일요일 보충을 정확히 재현하려면 반드시 `record.idealHours`/`record.minHours` 를 호출자가
- * 구해서 넘겨야 한다.
- * @returns 새 상태(원본 state 는 변형하지 않는다)
- */
-export interface DailyRecordInput {
-  achievement: string;
-  focus: string;
-  tasks?: string[];
-  studyHours: number;
-  virtualDayIndex?: number | null;
-  idealHours?: number | null;
-  minHours?: number | null;
-}
-
 export function applyDailyRecord(
   state: StudentState,
   record: DailyRecordInput,
@@ -478,7 +478,8 @@ export function applyDailyRecord(
   };
 
   // student.mjs:1034-1037 — round1 을 거치지 않는 순수 min/max 클램프.
-  const clamp = (base, delta) => Math.min(100, Math.max(0, base + delta));
+  const clamp = (base: number, delta: number) =>
+    Math.min(100, Math.max(0, base + delta));
 
   return {
     ...state,

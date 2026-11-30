@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { ChevronDown, Download, Plus, RefreshCw } from "lucide-react";
 import {
+  type ComponentType,
   type CSSProperties,
   Fragment,
   useEffect,
@@ -132,7 +133,6 @@ import EvalsAdmin from "./admin/knowledge/evals/EvalsAdmin";
 import {
   isStaleReview,
   REVIEW_STALE_MONTH_OPTIONS,
-  type ReviewStaleMonths,
 } from "./admin/knowledge/review/cycle";
 import SearchPreview from "./admin/knowledge/search/SearchPreview";
 import SectionCopyPanel from "./admin/landing/SectionCopyPanel";
@@ -140,6 +140,7 @@ import SelfevalSessionsAdmin from "./admin/selfeval/SelfevalSessionsAdmin";
 import ServiceCreditAdjustEntry from "./admin/service-credit/ServiceCreditAdjustEntry";
 import {
   AdminConfigTabs,
+  type AdminField,
   AdminForm,
   type AdminRow,
   AdminTable,
@@ -165,7 +166,111 @@ import {
 } from "./admin/shared/csvExport";
 import { useUnsavedGuard } from "./admin/shared/useUnsavedGuard";
 import TelemetryAdmin from "./admin/telemetry/TelemetryAdmin";
+import type { ReviewStaleMonths } from "./admin/types";
 import WebAnalyticsAdmin from "./admin/web-analytics/WebAnalyticsAdmin";
+
+// 어드민 대분류 — 노션 「관리자 페이지 > 메뉴 및 기능 정리」 기획표(2026-08-22
+// 확정분)의 재편안이다. 기획표 8개 대분류 중 화면이 있는 7개만 그린다. 화면·섹션 키·라우트는 그대로 두고 묶는 방식과 라벨만 바꾼다.
+//   - 구 「게시판 관리」 해체 → 입시정보 관리 + 고객안내 관리
+//   - 구 「위닝관리」·「프로그램 관리」·「목표관리」 흡수 → 서비스 관리 하위(소분류 캡션)
+//   - 구 「관리자 설정」 → 직원관리
+// 기획표의 「멘토용페이지」·콜멘토 하위(멘토관리·상담내역·정산·멘토카드)는 콜멘토
+// 런칭 연기로 이번 범위에서 빠졌다 — 화면이 없으므로 메뉴도 만들지 않는다.
+// ⚠️ 여기 group_title/label/정렬은 admin_resources 시드(권한 화면이 읽는 사본)와
+//    같이 움직여야 한다 — 20260823000002_admin_resources_recategorize.sql.
+interface AdminMenuItem {
+  key: AdminSectionKey;
+  label: string;
+  // 소분류 캡션. 세부메뉴가 많은 그룹에서만 채운다(지금은 서비스 관리 하나) —
+  // 사이드바는 section 이 바뀌는 첫 항목에만 캡션을 그린다(AdminSidebar).
+  section?: string;
+}
+
+// config 파일마다 로컬 interface 가 따로 있어 CONFIGS 항목 전체를 덮는 타입이 없다(스프레드가
+// 인덱스 시그니처를 잃기도 한다). 이 화면이 읽는 필드만 연다. columns 는 custom 섹션 일부가
+// 갖고 있지 않지만 그 경로(custom, comingSoon)는 columns 를 읽지 않는다.
+interface AdminSectionColumn extends AdminField {
+  label: string;
+}
+
+interface AdminSectionField extends AdminField {
+  label: string;
+  type: NonNullable<AdminField["type"]>;
+}
+
+interface AdminSectionConfig {
+  title: string;
+  table?: string;
+  listTable?: string;
+  listOnlyColumns?: string[];
+  listFilter?: { key: string; allLabel: string };
+  tabs?: { key: string; label: string }[];
+  searchPlaceholder?: string;
+  serverPaginate?: boolean;
+  homepage?: boolean;
+  guideText?: string;
+  listSummaryKey?: string;
+  knowledgeReview?: boolean;
+  knowledgeBulk?: boolean;
+  knowledgeSearchPreview?: boolean;
+  excel?: boolean;
+  hideReset?: boolean;
+  sensitiveDownload?: boolean;
+  confirmBeforeSave?: string;
+  noCreate?: boolean;
+  readOnly?: boolean;
+  rowCapWarning?: boolean;
+  retentionNotice?: string;
+  fixedCategories?: string[];
+  fixedValues?: Record<string, unknown>;
+  columns?: AdminSectionColumn[];
+  fields?: AdminSectionField[];
+  defaults?: AdminRow;
+  rowToForm?: (row: AdminRow) => AdminRow;
+  formToPayload?: (form: AdminRow) => AdminRow;
+  custom?: boolean;
+  customComponentKey?: string;
+  comingSoon?: boolean;
+  description?: string;
+  [key: string]: unknown;
+}
+
+// 지식 DB 메뉴(knowledgeBulk, knowledgeSearchPreview)가 갖는 모양. BulkPanel 과 SearchPreview 가 요구한다.
+interface KnowledgeSectionConfig extends AdminSectionConfig {
+  fields: AdminSectionField[];
+  fixedValues: Record<string, unknown>;
+  defaults: AdminRow;
+}
+
+// staleTime 콜백이 읽는 것은 dataUpdatedAt 하나뿐이다. 스프레드 안의 콜백은 문맥 타입을 못 받아 직접 적는다.
+interface QueryFreshness {
+  state: { dataUpdatedAt: number };
+}
+
+interface CustomSectionProps {
+  config: AdminSectionConfig;
+  onNavigateWithPrefill: (
+    key: string,
+    prefillCreateDefaults: Record<string, unknown>,
+  ) => void;
+}
+
+// 목록형 custom 화면(회원, 관리자, 권한 묶음, 기관, 멘토 신청, 프리미엄 책자)이 읽는 config.
+interface ListScreenConfig extends AdminSectionConfig {
+  searchPlaceholder: string;
+  columns: AdminSectionColumn[];
+}
+
+interface ListScreenProps {
+  config: ListScreenConfig;
+  onNavigateWithPrefill: CustomSectionProps["onNavigateWithPrefill"];
+}
+
+interface ListSummaryProps {
+  rows: AdminRow[];
+  onReload: () => void;
+  mutationSeq: number;
+}
 
 // CSV 청크 내보내기 1회 요청 크기. PostgREST 기본 응답 상한이 1,000행이라 이보다
 // 크게 잡아도 잘려 나온다 — 43k행이면 44회 왕복이다.
@@ -177,23 +282,6 @@ const HIDDEN_PAGE_SLUGS = [
 ];
 
 const SEARCH_DEBOUNCE_MS = 300;
-
-// 어드민 대분류 — 노션 「관리자 페이지 > 메뉴 및 기능 정리」 기획표(2026-08-22
-// 확정분)의 재편안이다. 기획표 8개 대분류 중 화면이 있는 7개만 그린다. 화면·섹션 키·라우트는 그대로 두고 묶는 방식과 라벨만 바꾼다.
-//   - 구 「게시판 관리」 해체 → 입시정보 관리 + 고객안내 관리
-//   - 구 「위닝관리」·「프로그램 관리」·「목표관리」 흡수 → 서비스 관리 하위(소분류 캡션)
-//   - 구 「관리자 설정」 → 직원관리
-// 기획표의 「멘토용페이지」·콜멘토 하위(멘토관리·상담내역·정산·멘토카드)는 콜멘토
-// 런칭 연기로 이번 범위에서 빠졌다 — 화면이 없으므로 메뉴도 만들지 않는다.
-// ⚠️ 여기 group_title/label/정렬은 admin_resources 시드(권한 화면이 읽는 사본)와
-//    같이 움직여야 한다 — 20260823000002_admin_resources_recategorize.sql.
-type AdminMenuItem = {
-  key: AdminSectionKey;
-  label: string;
-  // 소분류 캡션. 세부메뉴가 많은 그룹에서만 채운다(지금은 서비스 관리 하나) —
-  // 사이드바는 section 이 바뀌는 첫 항목에만 캡션을 그린다(AdminSidebar).
-  section?: string;
-};
 
 const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
   // 통계: 본사 대시보드(우리 DB)와 방문 분석(Vercel Web Analytics). 분석 grill 2026-11-23.
@@ -372,7 +460,7 @@ const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
   },
 ];
 
-const CONFIGS = {
+const CONFIGS: Record<string, AdminSectionConfig> = {
   ...mainConfigs,
   ...boardConfigs,
   ...admissionConfigs,
@@ -388,6 +476,44 @@ const CONFIGS = {
 // 어긋나면 새 config 키를 추가하고도 라우트를 안 만든(또는 반대) 상태로 배포될 수
 // 있다 — dev에서만 즉시 알아채도록 콘솔 경고를 낸다(빌드 실패로는 만들지 않는다,
 // 두 파일이 물리적으로 분리돼 있어야 하는 이유는 adminSectionKeys.ts 상단 주석 참고).
+function sectionConfigOf(key: string): AdminSectionConfig | undefined {
+  return CONFIGS[key];
+}
+
+// 모든 섹션 라우트는 ADMIN_SECTION_KEYS 의 키로만 만들어져 CONFIGS 에 항목이 항상 있다.
+function requireSectionConfig(key: string): AdminSectionConfig {
+  const config = sectionConfigOf(key);
+  if (!config) throw new Error(`[admin] CONFIGS 에 없는 섹션입니다: ${key}`);
+  return config;
+}
+
+function isListScreenConfig(
+  config: AdminSectionConfig,
+): config is ListScreenConfig {
+  return (
+    typeof config.searchPlaceholder === "string" &&
+    Array.isArray(config.columns)
+  );
+}
+
+// 엔진 목록, 표, 다운로드가 읽는 컬럼. 목록을 그리는 섹션은 모두 columns 를 선언한다(sectionConfigProblems 가 확인한다).
+function columnsOf(config: AdminSectionConfig): AdminSectionColumn[] {
+  if (!config.columns) {
+    throw new Error(`[admin] columns 가 없는 섹션입니다: ${config.title}`);
+  }
+  return config.columns;
+}
+
+function isKnowledgeSectionConfig(
+  config: AdminSectionConfig,
+): config is KnowledgeSectionConfig {
+  return (
+    config.fields !== undefined &&
+    config.fixedValues !== undefined &&
+    config.defaults !== undefined
+  );
+}
+
 if (import.meta.env.DEV) {
   const declared = [...ADMIN_SECTION_KEYS].sort();
   const actual = Object.keys(CONFIGS).sort();
@@ -406,18 +532,15 @@ if (import.meta.env.DEV) {
 // 컴포넌트들도 자기 config를 읽으려 다시 CONFIGS를 import하면서 순환 참조가
 // 생긴다. 여기서는 CONFIGS가 문자열만 갖고, 이 레지스트리만 컴포넌트를
 // import한다 — CONFIGS 쪽에서 도메인 컴포넌트로의 의존이 아예 없어진다.
-const CUSTOM_COMPONENT_REGISTRY = {
+const CUSTOM_COMPONENT_REGISTRY: Record<
+  string,
+  ComponentType<CustomSectionProps>
+> = {
   coupons: CouponAdmin,
   learningDiagnosis: LearningDiagnosisAdmin,
-  premiumBookPages: PremiumBookAdmin,
-  mentorApplications: MentorApplicationsAdmin,
   goalStudents: GoalStudentsAdmin,
-  members: MembersAdmin,
-  adminMembers: AdminMembersAdmin,
-  adminRoles: AdminRolesAdmin,
   adminAccessLogs: AccessLogsAdmin,
   revenue: RevenueAdmin,
-  tenants: TenantsAdmin,
   memberPurge: MemberPurgeAdmin,
   memberPurgeLogs: PurgeLogsAdmin,
   growthReports: GrowthReportsAdmin,
@@ -430,12 +553,44 @@ const CUSTOM_COMPONENT_REGISTRY = {
   webAnalytics: WebAnalyticsAdmin,
 };
 
+// 검색 문구와 컬럼을 config 에서 읽는 목록형 custom 화면. 렌더 전에 isListScreenConfig 로 확인한다.
+const LIST_SCREEN_REGISTRY: Record<string, ComponentType<ListScreenProps>> = {
+  premiumBookPages: PremiumBookAdmin,
+  mentorApplications: MentorApplicationsAdmin,
+  members: MembersAdmin,
+  adminMembers: AdminMembersAdmin,
+  adminRoles: AdminRolesAdmin,
+  tenants: TenantsAdmin,
+};
+
+/** config 가 화면이 읽는 필드를 갖지 않은 섹션 목록. 비어 있어야 한다(Admin.sectionConfigs.test.tsx). */
+export function sectionConfigProblems(): string[] {
+  const problems: string[] = [];
+  for (const [key, config] of Object.entries(CONFIGS)) {
+    if (config.custom) {
+      const componentKey = config.customComponentKey;
+      if (
+        componentKey !== undefined &&
+        componentKey in LIST_SCREEN_REGISTRY &&
+        !isListScreenConfig(config)
+      ) {
+        problems.push(
+          `${key}: 목록형 custom 화면인데 searchPlaceholder 나 columns 가 없다`,
+        );
+      }
+    } else if (!config.comingSoon && !config.columns) {
+      problems.push(`${key}: 엔진 목록 섹션인데 columns 가 없다`);
+    }
+  }
+  return problems;
+}
+
 // CUSTOM_COMPONENT_REGISTRY와 같은 이유의 간접 레이어 — config.ListSummary가
 // 컴포넌트를 직접 실으면 CONFIGS를 도메인별 파일로 옮길 때(4단계) 그 파일이
 // 여기 정의된 컴포넌트들(AdmissionListSummary 등)을 import해야 하고, 그
 // 컴포넌트들도 Admin.jsx 안의 다른 헬퍼를 참조하므로 순환 참조가 생긴다.
 // CONFIGS는 config.listSummaryKey 문자열만 갖고, 조회는 이 레지스트리가 진다.
-const LIST_SUMMARY_REGISTRY = {
+const LIST_SUMMARY_REGISTRY: Record<string, ComponentType<ListSummaryProps>> = {
   admissionListSummary: AdmissionListSummary,
   admissionResultsListSummary: AdmissionResultsListSummary,
   acceptanceRateSummary: AcceptanceRateSummary,
@@ -457,13 +612,18 @@ const WINNING_RAG_KNOWLEDGE_TYPES = new Set([
   "verified_resource",
 ]);
 
-function shouldRequestWinningEmbedding(config, row) {
+function shouldRequestWinningEmbedding(
+  config: AdminSectionConfig,
+  row: AdminRow | null | undefined,
+) {
   if (config?.table !== "winning_assessment_knowledge_items") return false;
   return WINNING_RAG_KNOWLEDGE_TYPES.has(String(row?.knowledge_type || ""));
 }
 
 // 임베딩 진입점은 자기 저장소의 /api 하나뿐이다(api 클라이언트가 세션 토큰을 싣는다).
-export async function requestWinningEmbedding(row) {
+export async function requestWinningEmbedding(
+  row: AdminRow | null | undefined,
+) {
   if (!row?.id) return null;
 
   try {
@@ -508,9 +668,8 @@ function AdminSidebar({ activeKey }: { activeKey: string }) {
   const collapsed = state === "collapsed" && !isMobile;
   // 자식 탭(acceptanceRates/admissionCaseLogos)에 있을 때도 사이드바에서는
   // 탭 목록의 첫 번째 key(admissionSusiJungsi)를 기준으로 활성 항목을 매칭한다.
-  const sidebarActiveKey = CONFIGS[activeKey]?.tabs
-    ? CONFIGS[activeKey].tabs[0].key
-    : activeKey;
+  const sidebarActiveKey =
+    sectionConfigOf(activeKey)?.tabs?.[0]?.key ?? activeKey;
   const activeGroupTitle = MENU_GROUPS.find((group) =>
     group.items.some((item) => item.key === sidebarActiveKey),
   )?.title;
@@ -564,7 +723,7 @@ function AdminSidebar({ activeKey }: { activeKey: string }) {
     setOpen((prev) => new Set(prev).add(title));
   }
 
-  function toggle(title) {
+  function toggle(title: string) {
     setOpen((prev) => {
       const next = new Set(prev);
       if (next.has(title)) next.delete(title);
@@ -698,7 +857,7 @@ function MentorCopyPanel() {
   return <SectionCopyPanel sectionKey="mentor" />;
 }
 
-function AcceptanceRateSummary({ rows }) {
+function AcceptanceRateSummary({ rows }: { rows: AdminRow[] }) {
   const active = (rows || []).filter((row) => row.is_active);
   if (active.length === 0) return null;
 
@@ -721,7 +880,13 @@ function AcceptanceRateSummary({ rows }) {
   );
 }
 
-function MoneySummary({ activeKey, rows }) {
+function MoneySummary({
+  activeKey,
+  rows,
+}: {
+  activeKey: string;
+  rows: AdminRow[];
+}) {
   if (!["refunds"].includes(activeKey)) return null;
 
   const sale = rows.reduce(
@@ -863,9 +1028,11 @@ export function AdminSectionRoute({ section }: { section: string }) {
 
   // view 권한이면 엔진의 readOnly 스위치를 켠다. 등록, 삭제, 저장과 행 단위 쓰기 버튼이 모두 이 값을 본다.
   const canEdit = useCanEditSection();
-  const config = useMemo(
+  const config: AdminSectionConfig = useMemo(
     () =>
-      canEdit ? CONFIGS[activeKey] : { ...CONFIGS[activeKey], readOnly: true },
+      canEdit
+        ? requireSectionConfig(activeKey)
+        : { ...requireSectionConfig(activeKey), readOnly: true },
     [canEdit, activeKey],
   );
   const queryClient = useQueryClient();
@@ -890,7 +1057,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
     enabled: listEnabled && isList,
     refetchOnWindowFocus: false,
     ...(navigationStartedAt !== undefined && {
-      staleTime: (query) =>
+      staleTime: (query: QueryFreshness) =>
         query.state.dataUpdatedAt < navigationStartedAt ? 0 : Infinity,
     }),
   });
@@ -1103,7 +1270,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
     });
   }
 
-  function editRow(row) {
+  function editRow(row: AdminRow) {
     navigate(sectionPath(activeKey, { id: row.id }), {
       state: { listSearch: location.search },
     });
@@ -1115,12 +1282,12 @@ export function AdminSectionRoute({ section }: { section: string }) {
   // 오버레이로 함께 마운트한다. 저장 경로는 editRow와 동일(같은 saveRow).
   // 예전엔 setMode('edit')로 폼 화면 전체를 마운트하고 그 위에 모달을 얹었는데,
   // 반투명 백드롭 뒤로 사용자가 본 적 없는 폼 UI가 비쳐 보였다.
-  function openRowSection(row, sectionKey) {
+  function openRowSection(row: AdminRow, sectionKey: string) {
     setEditingRow(row);
     setPendingSection(sectionKey);
   }
 
-  async function saveRow(form) {
+  async function saveRow(form: AdminRow) {
     // QA A13(2026-08-27): config.confirmBeforeSave 가 있는 섹션은 저장 직전 한 번 더 묻는다.
     if (
       config.confirmBeforeSave &&
@@ -1262,7 +1429,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
     await loadRows();
   }
 
-  async function deleteRow(row) {
+  async function deleteRow(row: AdminRow) {
     if (
       !(await confirmAdmin({
         title: "정말 삭제하시겠습니까?",
@@ -1302,7 +1469,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
   // 예전처럼 RPC를 바로 부르면 DB 상태만 완료로 바뀌고 실제로는 아무도
   // 돈을 돌려주지 않은 채 남는다(qa-payment 환불 흐름 점검 보고).
   // (제네릭 PATCH 로는 completed 로 못 가게 status select 에서 이미 뺐다, ①).
-  async function completeRefund(row) {
+  async function completeRefund(row: AdminRow) {
     if (
       !(await confirmAdmin({
         title: "환불을 완료 처리하시겠습니까?",
@@ -1344,7 +1511,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
   // 동일한 값을 다시 실어 보내거나(변경 없음), null/무효면 payload에서
   // 아예 delete한다(컬럼을 건드리지 않음) — 어느 경우에도 카테고리 콘텐츠는
   // 달라지지 않는다.
-  async function saveAdmissionMeta(row, metaForm) {
+  async function saveAdmissionMeta(row: AdminRow, metaForm: AdminRow) {
     const merged = {
       ...(config.rowToForm ? config.rowToForm(row) : row),
       ...metaForm,
@@ -1401,7 +1568,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
 
     // 전량 로드 탭은 화면 rows가 곧 전체다 — 기존 경로 그대로.
     if (!config.serverPaginate) {
-      downloadCsv(filename, filteredRows, config.columns);
+      downloadCsv(filename, filteredRows, columnsOf(config));
       return;
     }
 
@@ -1445,7 +1612,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
       // 빈 청크는 그 사이에 행이 지워졌다는 뜻 — 더 받아봐야 소용없다.
       if (chunk.items.length === 0) break;
 
-      parts.push(csvBody(chunk.items, config.columns));
+      parts.push(csvBody(chunk.items, columnsOf(config)));
       done += chunk.items.length;
       setExporting({ done, total: totalCount });
       from = chunk.next;
@@ -1453,7 +1620,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
 
     closeNote();
     setExporting(null);
-    downloadCsvText(filename, csvHeader(config.columns), parts.join("\n"));
+    downloadCsvText(filename, csvHeader(columnsOf(config)), parts.join("\n"));
   }
 
   // 사이드바/탑바는 AdminLayout(부모 라우트, <Outlet/> 을 감싸는 영속 셸)이 그린다 —
@@ -1485,13 +1652,32 @@ export function AdminSectionRoute({ section }: { section: string }) {
         // 곧 그 config의 키이므로 CONFIGS[activeKey]와 항상 같은 값이다. coupons/
         // learningDiagnosis는 이 prop을 읽지 않고 그냥 무시한다.
         (() => {
-          const CustomComponent =
-            CUSTOM_COMPONENT_REGISTRY[config.customComponentKey];
+          const ListScreen = config.customComponentKey
+            ? LIST_SCREEN_REGISTRY[config.customComponentKey]
+            : undefined;
+          if (ListScreen) {
+            if (!isListScreenConfig(config)) {
+              throw new Error(
+                `[admin] 목록형 화면 config 에 searchPlaceholder 나 columns 가 없습니다: ${config.title}`,
+              );
+            }
+            return (
+              <ListScreen
+                config={config}
+                onNavigateWithPrefill={navigateWithPrefill}
+              />
+            );
+          }
+          const CustomComponent = config.customComponentKey
+            ? CUSTOM_COMPONENT_REGISTRY[config.customComponentKey]
+            : undefined;
           return (
-            <CustomComponent
-              config={config}
-              onNavigateWithPrefill={navigateWithPrefill}
-            />
+            CustomComponent && (
+              <CustomComponent
+                config={config}
+                onNavigateWithPrefill={navigateWithPrefill}
+              />
+            )
           );
         })()
       ) : view.kind === "list" ? (
@@ -1679,16 +1865,21 @@ export function AdminSectionRoute({ section }: { section: string }) {
               />
             )}
 
-            {config.knowledgeBulk && !config.readOnly && (
-              <BulkPanel config={config} rows={rows} onReload={loadRows} />
-            )}
+            {config.knowledgeBulk &&
+              !config.readOnly &&
+              isKnowledgeSectionConfig(config) && (
+                <BulkPanel config={config} rows={rows} onReload={loadRows} />
+              )}
 
-            {config.knowledgeSearchPreview && <SearchPreview config={config} />}
+            {config.knowledgeSearchPreview &&
+              isKnowledgeSectionConfig(config) && (
+                <SearchPreview config={config} />
+              )}
 
             {loading ? (
               <AdminTableSkeleton
                 // 번호 + 설정 열 + 관리, AdminTable 머리글과 같다.
-                columns={config.columns.length + 2}
+                columns={columnsOf(config).length + 2}
                 label={`${config.title} 목록을 불러오는 중입니다.`}
               />
             ) : (
@@ -1744,7 +1935,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
         )
       ) : view.kind === "edit" && !editTarget ? (
         <AdminDetailSkeleton
-          rows={(config.fields || config.columns).length}
+          rows={(config.fields || columnsOf(config)).length}
           label={`${config.title} 상세를 불러오는 중입니다.`}
         />
       ) : (

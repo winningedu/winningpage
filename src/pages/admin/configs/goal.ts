@@ -1,20 +1,7 @@
 import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
-import type { FieldOption } from "@/pages/admin/shared/csvExport";
 import { GOAL_CUT_SOURCE_OPTIONS } from "@/pages/admin/shared/formFields";
+import type { FieldOption } from "@/pages/admin/types";
 import { GOAL_CUT_RANGE } from "../goal/cutsBulkXlsx";
-
-// ---------------------------------------------------------------------
-// 목표관리 도메인 상수 (docs/figma-goal/goal-admin-spec.md §4-1-2)
-// DB 저장값은 영문 키 그대로 두고 화면 표기만 한글로 바꾼다(다른 select 옵션과 동일 관례).
-// ---------------------------------------------------------------------
-
-// sql/55_goal_management.sql 의 goal_university_cuts_cut_type_check 와 동일 집합.
-// 여기 없는 값을 넣으면 저장 시 23514로 죽는다.
-const GOAL_CUT_TYPE_OPTIONS: FieldOption[] = [
-  { value: "normal", label: "수시 일반고 (내신 등급)" },
-  { value: "special", label: "수시 특목·자사고 (내신 등급)" },
-  { value: "jungsi", label: "정시 (백분위)" },
-];
 
 // GOAL_CUT_RANGE(sql/55 의 goal_university_cuts_avg_cut_check 미러)는 여기서
 // 선언하지 않고 goal/cutsBulkXlsx.ts 에서 import 한다 —
@@ -48,7 +35,7 @@ interface GoalFieldResolveResult {
   label?: string;
   min?: number;
   max?: number;
-  step?: string;
+  step?: "any";
   placeholder?: string;
 }
 
@@ -85,6 +72,7 @@ interface GoalUniversityCutsConfig {
     row?: GoalCutRow | null,
   ) => string | null | Promise<string | null>;
   defaults: Record<string, unknown>;
+  [key: string]: unknown;
 }
 
 // goalStudents: custom:true 컴포넌트(GoalStudentsAdmin, 다른 배치 소유)가 4~6소스
@@ -96,7 +84,21 @@ interface GoalStudentsConfig {
   searchPlaceholder: string;
   readOnly: true;
   noCreate: true;
+  [key: string]: unknown;
 }
+
+// ---------------------------------------------------------------------
+// 목표관리 도메인 상수 (docs/figma-goal/goal-admin-spec.md §4-1-2)
+// DB 저장값은 영문 키 그대로 두고 화면 표기만 한글로 바꾼다(다른 select 옵션과 동일 관례).
+// ---------------------------------------------------------------------
+
+// sql/55_goal_management.sql 의 goal_university_cuts_cut_type_check 와 동일 집합.
+// 여기 없는 값을 넣으면 저장 시 23514로 죽는다.
+const GOAL_CUT_TYPE_OPTIONS: FieldOption[] = [
+  { value: "normal", label: "수시 일반고 (내신 등급)" },
+  { value: "special", label: "수시 특목·자사고 (내신 등급)" },
+  { value: "jungsi", label: "정시 (백분위)" },
+];
 
 export const goalConfigs: {
   goalUniversityCuts: GoalUniversityCutsConfig;

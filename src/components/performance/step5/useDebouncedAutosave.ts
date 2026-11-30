@@ -1,14 +1,6 @@
 import { useEffect, useRef } from "react";
 
-// QA 행280 — STEP5 제출폼의 수동 "중간 저장" 버튼을 디바운스 자동 저장으로 바꾼다.
-// 예전 결정(`PerformanceChatPage.tsx`의 `handleSaveDraft` 주석)은 "§4 상태도가 명시적
-// 저장 전이만 그린다"였지만, 디자이너 9/4 댓글과 사용자 확정으로 뒤집혔다 — 수동 버튼
-// 제거, 자동 저장만 남긴다.
-
-/** 입력이 멈춘 뒤 이 시간(ms)이 지나면 자동 저장한다. */
-const AUTOSAVE_DEBOUNCE_MS = 1500;
-
-type UseDebouncedAutosaveOptions<T> = {
+interface UseDebouncedAutosaveOptions<T> {
   /** 지금 화면이 들고 있는 값. 참조가 바뀔 때마다 디바운스 타이머를 다시 건다. */
   value: T;
   /** 실제 저장 호출. 실패하면 반드시 reject해야 한다 — 그래야 "마지막 저장본" 갱신을
@@ -21,7 +13,15 @@ type UseDebouncedAutosaveOptions<T> = {
   /** 두 값이 "저장할 필요가 없을 만큼 같다"의 기준. 기본은 JSON 문자열 비교 — 이 훅이
    * 다루는 값은 전부 필드 키 → 문자열 레코드라 충분하다. */
   isEqual?: (a: T, b: T) => boolean;
-};
+}
+
+// QA 행280 — STEP5 제출폼의 수동 "중간 저장" 버튼을 디바운스 자동 저장으로 바꾼다.
+// 예전 결정(`PerformanceChatPage.tsx`의 `handleSaveDraft` 주석)은 "§4 상태도가 명시적
+// 저장 전이만 그린다"였지만, 디자이너 9/4 댓글과 사용자 확정으로 뒤집혔다 — 수동 버튼
+// 제거, 자동 저장만 남긴다.
+
+/** 입력이 멈춘 뒤 이 시간(ms)이 지나면 자동 저장한다. */
+const AUTOSAVE_DEBOUNCE_MS = 1500;
 
 function defaultIsEqual<T>(a: T, b: T) {
   return JSON.stringify(a) === JSON.stringify(b);

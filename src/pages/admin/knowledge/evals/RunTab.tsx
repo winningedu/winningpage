@@ -28,7 +28,6 @@ import {
 import ErrorBox from "./ErrorBox";
 import {
   EMPTY_PARAM_DRAFT,
-  type EvalParams,
   type KnowledgeType,
   PARAM_FIELDS,
   type ParamDraft,
@@ -38,6 +37,7 @@ import {
 import { formatMetric, formatParams, RECALL_KS } from "./format";
 import SweepSection from "./SweepSection";
 import { Td, Th } from "./TableCells";
+import type { EvalParams } from "./types";
 import useResourceTitles from "./useResourceTitles";
 
 function StatCard({ label, value }: { label: string; value: string }) {

@@ -3,6 +3,8 @@
 import { z } from "zod";
 import { withNotAllowed } from "./gate.js";
 
+export type GoalRankingEntry = z.output<typeof entry>;
+
 const entry = z.object({
   rank: z.number(),
   name: z.string(),
@@ -18,5 +20,3 @@ export const rankingPayload = z.object({
 });
 
 export const rankingResponse = withNotAllowed(rankingPayload);
-
-export type GoalRankingEntry = z.output<typeof entry>;

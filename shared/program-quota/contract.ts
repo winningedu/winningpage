@@ -3,6 +3,8 @@
 
 import { z } from "zod";
 
+export type QuotaSnapshot = z.output<typeof quotaSnapshotSchema>;
+
 export const quotaSnapshotSchema = z.object({
   quotaTotal: z.number().nullable(),
   quotaUsed: z.number().nullable(),
@@ -10,5 +12,3 @@ export const quotaSnapshotSchema = z.object({
   planEndsAt: z.string().nullable(),
   planLabel: z.string().nullable(),
 });
-
-export type QuotaSnapshot = z.output<typeof quotaSnapshotSchema>;

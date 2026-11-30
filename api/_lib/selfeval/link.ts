@@ -1,28 +1,33 @@
 // 활동 기록 연계 판정의 순수 규칙(명세 No.174~187). 모델은 후보만 내고, 인정 여부는 여기서 정한다.
 
-import { recordStatusOf, submittedAtOf } from "./rows.js";
-import { extractKeywords } from "./text.js";
 import {
-  type ActivityRecordLike,
   AREA_LABELS,
-  type Area,
   CREATIVE_SUBJECT_LINK_TYPES,
   LINK_TYPES,
-  type LinkStrength,
-  type LinkType,
+} from "./constants.js";
+import { recordStatusOf, submittedAtOf } from "./rows.js";
+import { extractKeywords } from "./text.js";
+import type {
+  ActivityRecordLike,
+  Area,
+  LinkStrength,
+  LinkType,
 } from "./types.js";
 
-export type LinkAreaContext = { area: Area; subject: string | null };
+export interface LinkAreaContext {
+  area: Area;
+  subject: string | null;
+}
 
 /** 모델이 낸 한 쌍의 판정(예 로 답한 것). 유형은 검증 전이라 string 이다. */
-export type LinkJudgment = {
+export interface LinkJudgment {
   fromId: string;
   toId: string;
   type: string;
   strength: LinkStrength;
   quoteFrom: string;
   quoteTo: string;
-};
+}
 
 export type LinkRejectReason =
   | "quote_missing"

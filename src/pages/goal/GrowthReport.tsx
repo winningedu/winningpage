@@ -10,8 +10,13 @@ import type { FetchGoalStudentResult } from "@/lib/goalApi";
 import { fetchGoalReport } from "@/lib/goalApi";
 import { goalStudentQueryOptions } from "@/lib/queryClient";
 
-const VALID_PERIODS = ["weekly", "monthly"] as const;
 type ReportPeriod = (typeof VALID_PERIODS)[number];
+
+type GoalReportResult =
+  | Exclude<Awaited<ReturnType<typeof fetchGoalReport>>, { kind: "success" }>
+  | { kind: "success"; report: GrowthReportData };
+
+const VALID_PERIODS = ["weekly", "monthly"] as const;
 
 // 표지(QA 2차 시트 행37·51) 학생 이름 — 새 fetch를 추가하지 않고, GoalAppLayout에
 // 상주하는 GoalSidebar(GoalSidebarContent.tsx "{profile.name}의 목표관리")가 이미
@@ -37,11 +42,6 @@ export function deriveGrowthReportStudentGrade(
     ? goalStudentResult.student.profile.grade
     : null;
 }
-
-type GoalReportResult =
-  | { kind: "success"; report: GrowthReportData }
-  | { kind: "awaiting-cuts" }
-  | { kind: "error" };
 
 // 성장 리포트 라우트(#33 주간 / #34 월간) — fetch 훅을 여기서 소유한다(GrowthReportBody는
 // 순수 프레젠테이션으로 mock을 뗐다). 쿼리 파라미터 `period`는 이 페이지의 탭 상태(주간/월간)만
@@ -82,7 +82,7 @@ export default function GrowthReport() {
   useEffect(() => {
     let alive = true;
     setResult(null);
-    fetchGoalReport(period, at).then((r: GoalReportResult) => {
+    fetchGoalReport(period, at).then((r) => {
       if (alive) setResult(r);
     });
     return () => {

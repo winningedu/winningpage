@@ -1,15 +1,18 @@
 import type { KeyboardEvent } from "react";
 import { useRef } from "react";
 
-type PeriodOption = { value: string; label: string };
+interface PeriodOption {
+  value: string;
+  label: string;
+}
 
-type PeriodChipRowProps = {
+interface PeriodChipRowProps {
   options: PeriodOption[];
   // activePeriod 가 없을 수 있음(DirectionReportBody) — 매칭 없음=선택 칩 없음으로 이미 정상 처리됨
   value: string | undefined;
   onChange: (value: string) => void;
   ariaLabel?: string;
-};
+}
 
 // 학습방향 리포트 기간 칩(텍스트형) — part-13 §92·§96("텍스트 탭"과 별개, 박스 없는 텍스트형
 // 단일 선택). 선택 상태는 굵기+색 대비로만 표현한다(시안에 보더/배경 박스 없음).

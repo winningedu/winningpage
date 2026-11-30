@@ -9,6 +9,16 @@ import {
   staffStatusSchema,
 } from "./contract.js";
 
+/** 브라우저가 보내는 모양. */
+export type StaffPatchInput = z.input<typeof staffPatchBody>;
+
+export type StaffDetail = z.output<typeof staffDetailSchema>;
+
+/** 브라우저가 보내는 모양. */
+export type PermissionItemsInput = z.input<typeof permissionItemsBody>;
+
+export type SavedItems = z.output<typeof savedItemsSchema>;
+
 /** 경로 구간 :profileId. */
 export const staffProfileParams = z.object({ profileId: z.guid() });
 
@@ -28,17 +38,12 @@ export const staffPatchBody = z.strictObject({
   status: staffStatusSchema,
 });
 
-/** 브라우저가 보내는 모양. */
-export type StaffPatchInput = z.input<typeof staffPatchBody>;
-
 /** GET 응답. 목록 뷰의 행, 개별 권한(덮어쓰기), 묶음과 합친 실효 권한. PATCH 는 member 행만 돌려준다(directoryRowSchema). */
 export const staffDetailSchema = z.object({
   member: directoryRowSchema,
   overrides: z.array(permissionItemSchema),
   effective: z.array(permissionItemSchema),
 });
-
-export type StaffDetail = z.output<typeof staffDetailSchema>;
 
 // 옛 화면은 최대 48행이었다. 200 은 메뉴가 늘어도 여유 있는 상한이다.
 export const PERMISSION_ITEMS_MAX = 200;
@@ -68,12 +73,7 @@ export const permissionItemsBody = z.strictObject({
     }),
 });
 
-/** 브라우저가 보내는 모양. */
-export type PermissionItemsInput = z.input<typeof permissionItemsBody>;
-
 /** PUT 응답. 저장한 항목. */
 export const savedItemsSchema = z.object({
   items: z.array(permissionItemSchema),
 });
-
-export type SavedItems = z.output<typeof savedItemsSchema>;

@@ -23,14 +23,20 @@ import {
 } from "./schedule.ts";
 
 const EPS = 1e-9;
-const near = (a, b, label) =>
+const near = (a: number, b: number, label: string) =>
   expect(Math.abs(a - b) < EPS, `${label}: ${a} !== ${b}`).toBeTruthy();
 
 // ---------------------------------------------------------------------------
 // sumWeeklySchedule
 // ---------------------------------------------------------------------------
 
-const d = (ideal, min) => ({ ideal, min });
+const d = (
+  ideal: number | string,
+  min: number | string | null | undefined,
+) => ({
+  ideal,
+  min,
+});
 
 const SUM_CASES = [
   {
@@ -627,7 +633,7 @@ test("calculateWeekSchedule — 요일별 hasSchool 이 명시되면 고정 DAYS
 // calculateWeekSchedule
 // ---------------------------------------------------------------------------
 
-const weekOf = (weekday, weekend) => ({
+const weekOf = (weekday: DayPattern, weekend: DayPattern) => ({
   monday: weekday,
   tuesday: weekday,
   wednesday: weekday,
@@ -636,7 +642,7 @@ const weekOf = (weekday, weekend) => ({
   saturday: weekend,
   sunday: weekend,
 });
-const selfStudyAll = (v) => ({
+const selfStudyAll = (v: string) => ({
   monday: v,
   tuesday: v,
   wednesday: v,
@@ -827,9 +833,9 @@ const WEEK_CASES = [
 for (const c of WEEK_CASES) {
   test(`calculateWeekSchedule — ${c.name}`, () => {
     const got = calculateWeekSchedule(c.form);
-    for (const key of Object.keys(c.expected)) {
-      near(got[key]!.ideal, c.expected[key]!.ideal, `${key}.ideal`);
-      near(got[key]!.min, c.expected[key]!.min, `${key}.min`);
+    for (const [key, expectedDay] of Object.entries(c.expected)) {
+      near(got[key]!.ideal, expectedDay.ideal, `${key}.ideal`);
+      near(got[key]!.min, expectedDay.min, `${key}.min`);
     }
   });
 }
@@ -858,9 +864,9 @@ test("calculateWeekSchedule — [parity] 병리① 목표 역전 (이상 0.46 < 
     sunday: { ideal: 5.8, min: 11.3 },
   };
 
-  for (const key of Object.keys(expected)) {
-    near(got[key]!.ideal, expected[key]!.ideal, `${key}.ideal`);
-    near(got[key]!.min, expected[key]!.min, `${key}.min`);
+  for (const [key, expectedDay] of Object.entries(expected)) {
+    near(got[key]!.ideal, expectedDay.ideal, `${key}.ideal`);
+    near(got[key]!.min, expectedDay.min, `${key}.min`);
     expect(
       got[key]!.ideal < got[key]!.min,
       `${key}: 역전이 유지돼야 한다`,

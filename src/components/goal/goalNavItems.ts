@@ -6,11 +6,11 @@
 // 뱃지(중요일정 3 / 오늘의 공부 기록 미기록 / 열공 타이머 진행중)는 항목마다 소스가 다르므로
 // 정적 값이 아니라 `getBadge(navBadgeData)` 함수로 선언한다. 호출 측(GoalSidebar)이 목업/실데이터를
 // 조합한 `navBadgeData` 객체를 넘기고, 반환값이 falsy면 뱃지를 렌더하지 않는다.
-type NavBadgeData = {
+interface NavBadgeData {
   timerRunning?: boolean;
   dailyRecordDone?: boolean;
   scheduleCount?: number;
-};
+}
 
 export const GOAL_NAV_GROUPS = [
   {

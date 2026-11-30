@@ -4,6 +4,15 @@ import PrimaryButton from "@/components/auth/PrimaryButton";
 import InlineCard from "@/components/performance/chat/InlineCard";
 import { GUIDE_FREETEXT_MAX_LENGTH } from "../../../../api/_lib/performance/guide-freetext.js";
 
+interface ManualInfoFormProps {
+  /** 검증 통과 후 호출. 앞뒤 공백은 제거된 값이다. */
+  onSubmit?: (freetext: string) => void;
+  /** true면 버튼이 로딩 상태로 잠기고 입력이 막힌다. */
+  submitting?: boolean;
+  /** 제출 실패 메시지(서버 응답 등). */
+  submitError?: string | null;
+}
+
 // STEP2 안내문 없이 직접 입력 폼 — docs/수행평가-상세-명세.md §5.8(`3754:3370` 빈 상태 /
 // `3754:3431` 입력 완료 상태).
 //
@@ -53,15 +62,6 @@ const SUBMIT_LABEL = "주제 추천받기";
 
 const FIELD_ID = "performance-guide-freetext";
 const COUNTER_ID = "performance-guide-freetext-counter";
-
-type ManualInfoFormProps = {
-  /** 검증 통과 후 호출. 앞뒤 공백은 제거된 값이다. */
-  onSubmit?: (freetext: string) => void;
-  /** true면 버튼이 로딩 상태로 잠기고 입력이 막힌다. */
-  submitting?: boolean;
-  /** 제출 실패 메시지(서버 응답 등). */
-  submitError?: string | null;
-};
 
 export default function ManualInfoForm({
   onSubmit,

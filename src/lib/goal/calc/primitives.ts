@@ -77,7 +77,8 @@ export function getRemainingNaesin(
   };
 
   const key = `${grade}_${lastExam || ""}`;
-  return key in order ? Math.max(0, 10 - order[key]) : 0;
+  const isOrderKey = (k: string): k is keyof typeof order => k in order;
+  return isOrderKey(key) ? Math.max(0, 10 - order[key]) : 0;
 }
 
 // 남은 모의고사 회차 (총 14회 기준).
@@ -111,7 +112,8 @@ export function getRemainingMogo(
   };
 
   const key = `${grade}_${lastExam || ""}`;
-  return key in order ? Math.max(0, 14 - order[key]) : 0;
+  const isOrderKey = (k: string): k is keyof typeof order => k in order;
+  return isOrderKey(key) ? Math.max(0, 14 - order[key]) : 0;
 }
 
 // 수시(내신) 합격 확률 %.

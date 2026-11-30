@@ -41,7 +41,7 @@ import { callText } from "../../_lib/ai/gemini.js";
 import { type AiTrace, createAiTrace } from "../../_lib/ai/telemetry/trace.js";
 import {
   ADVICE_RESPONSE_SCHEMA,
-  type AdviceModelResult,
+  type AdviceModelOutput,
   type AdvicePromptInput,
   buildAdvicePayload,
   buildAdvicePrompt,
@@ -68,11 +68,12 @@ import {
   SUBJECT_CODE_TO_LABEL,
   upsertAdviceCache,
 } from "../../_lib/goal/repo.js";
-import { type UserEnv, userFactory } from "../../_lib/hono/factory.js";
+import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+import type { UserEnv } from "../../_lib/types.js";
 
 type GoalSession = Awaited<ReturnType<typeof openGoalSession>>;
 
@@ -342,7 +343,7 @@ async function buildPromptInput(
 export async function generateAdviceModelResult(
   prompt: string,
   telemetry: AiTrace,
-): Promise<AdviceModelResult> {
+): Promise<AdviceModelOutput> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), ADVICE_TIMEOUT_MS);
 
@@ -428,7 +429,7 @@ async function generateAndCacheAdvice(
     profileId,
   });
   let origin: "ai" | "rule" = "ai";
-  let modelResult: AdviceModelResult;
+  let modelResult: AdviceModelOutput;
   try {
     const prompt = buildAdvicePrompt(input);
     modelResult = await generateAdviceModelResult(prompt, trace);

@@ -137,13 +137,13 @@ async function loadResourceRow() {
   const src = read(PUBLIC_REL);
   const externalUrlFn = sliceExactlyOnce(
     src,
-    "function externalUrl(value) {",
+    "function externalUrl(",
     "\nfunction ",
     "externalUrl",
   );
   const rowFn = sliceExactlyOnce(
     src,
-    "function UniversityResourceRow({ university, row, onOpenInfo }) {",
+    "function UniversityResourceRow(",
     "\nfunction UniversityResourceTable(",
     "UniversityResourceRow",
   );

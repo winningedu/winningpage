@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { ANALYSIS_FIELDS } from "./constants.js";
 import { promoteToRecord } from "./promote.js";
-import { ANALYSIS_FIELDS, type Analysis, type AnalysisField } from "./types.js";
+import type { Analysis, AnalysisField } from "./types.js";
 
 function analysis(over: Partial<Record<AnalysisField, string>> = {}): Analysis {
   const values = {} as Record<AnalysisField, string>;

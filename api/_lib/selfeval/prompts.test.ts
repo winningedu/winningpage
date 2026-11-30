@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ANALYSIS_FIELDS } from "./constants.js";
 import { FORBIDDEN_PHRASES, SCORE_RUBRIC } from "./dictionaries.js";
 import {
   buildAnalyzePrompt,
@@ -10,12 +11,11 @@ import {
   type VerifyPromptInput,
   type WritePromptInput,
 } from "./prompts.js";
-import {
-  type ActivityRecordLike,
-  ANALYSIS_FIELDS,
-  type Analysis,
-  type AnalysisField,
-  type FieldSource,
+import type {
+  ActivityRecordLike,
+  Analysis,
+  AnalysisField,
+  FieldSource,
 } from "./types.js";
 
 // 리터럴로 쓰면 포맷터가 이스케이프를 실제 문자로 바꾸므로 문자열에서 정규식을 만든다.

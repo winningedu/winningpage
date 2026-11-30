@@ -14,6 +14,18 @@ import {
 } from "@/components/ui/sidebar";
 import { siteWording } from "@/config/wording";
 
+interface PerformanceSidebarProps {
+  /** 로그인 학생 이름 — `bootstrap.profile.name`. */
+  profileName?: string | null;
+  /** 학교유형 — `profiles.school_type`(§11 Q61-ⓔ 결정). */
+  schoolType?: string | null;
+  /** 학년 — STEP1 세션 입력값(`performance_sessions.grade_label`). */
+  gradeLabel?: string | null;
+  /** 5스텝 상태. 길이 5를 기대하며 모자란 자리·모르는 값은 `todo`로 떨어진다. 파생은
+   * 호출부(`deriveStepStates.js` + `PerformanceChatPage`) 책임이다. */
+  stepStates?: Array<"done" | "current" | "todo">;
+}
+
 // 수행평가 앱 좌측 고정 사이드바 — docs/수행평가-상세-명세.md §3.2(블록 실측) / §3.3(진행단계
 // 상태 머신) / §3.4(메뉴 라벨 정본). 프로필 · 메뉴 · 진행단계 3블록으로 구성된다.
 //
@@ -110,18 +122,6 @@ function CheckIcon() {
     </svg>
   );
 }
-
-type PerformanceSidebarProps = {
-  /** 로그인 학생 이름 — `bootstrap.profile.name`. */
-  profileName?: string | null;
-  /** 학교유형 — `profiles.school_type`(§11 Q61-ⓔ 결정). */
-  schoolType?: string | null;
-  /** 학년 — STEP1 세션 입력값(`performance_sessions.grade_label`). */
-  gradeLabel?: string | null;
-  /** 5스텝 상태. 길이 5를 기대하며 모자란 자리·모르는 값은 `todo`로 떨어진다. 파생은
-   * 호출부(`deriveStepStates.js` + `PerformanceChatPage`) 책임이다. */
-  stepStates?: Array<"done" | "current" | "todo">;
-};
 
 export default function PerformanceSidebar({
   profileName = null,

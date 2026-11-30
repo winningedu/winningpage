@@ -3,10 +3,10 @@
 // 카드 높이는 min-h로만 잡는다(part-15 §210 "히어로 카드 높이 230px는 min-height로").
 import type { ReactNode } from "react";
 
-type ReportHeroCardProps = {
+interface ReportHeroCardProps {
   narrative?: ReactNode;
   kpis: Array<{ label: string; value: ReactNode }>;
-};
+}
 
 export default function ReportHeroCard({
   narrative,

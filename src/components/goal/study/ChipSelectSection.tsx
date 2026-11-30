@@ -4,15 +4,18 @@ import SelectChip from "./SelectChip";
 // 섹션3 "방해 요인"(531×265) / 섹션4 "오늘 완료한 핵심 학습 항목"(1190×184) 공용 — 둘 다 다중
 // 선택 pill 칩 그룹이라 한 컴포넌트로 묶는다. part-09 §182~192(방해 요인) / §189~192(핵심 학습
 // 항목). 칩 폭은 라벨에 따라 가변(auto-width) — 고정 폭 아님(part-09 §187).
-type ChipOption = { value: string; label: string };
+interface ChipOption {
+  value: string;
+  label: string;
+}
 
-type ChipSelectSectionProps = {
+interface ChipSelectSectionProps {
   title?: string;
   options: ChipOption[];
   selectedValues: string[];
   onToggle: (value: string) => void;
   className?: string;
-};
+}
 
 export default function ChipSelectSection({
   title,

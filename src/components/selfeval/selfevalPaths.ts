@@ -1,3 +1,5 @@
+export type SelfevalStep = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
 // 자기평가서 앱(/app/selfeval/*) 경로 상수. 라우트 정의, 사이드바, 단계 유도, 페이지 간 이동이
 // 모두 이 한 곳을 읽는다(growthPaths.ts 와 같은 이유).
 export const SELFEVAL_BASE = "/app/selfeval";
@@ -16,8 +18,6 @@ export const SELFEVAL_PATHS = {
   done: (sessionId: string) => session(sessionId, "done"),
   report: (sessionId: string) => session(sessionId, "report"),
 } as const;
-
-export type SelfevalStep = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 /**
  * 세션의 current_step 에서 이어 쓸 화면 경로. 서버 routeForStep(api/_lib/selfeval/session.ts)과

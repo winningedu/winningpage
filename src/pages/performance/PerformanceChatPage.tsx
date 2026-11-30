@@ -21,16 +21,13 @@ import ResumeChoiceCard from "@/components/performance/resume/ResumeChoiceCard";
 import BasicInfoForm from "@/components/performance/step1/BasicInfoForm";
 import GuideUploadCard from "@/components/performance/step2/GuideUploadCard";
 import ManualInfoForm from "@/components/performance/step2/ManualInfoForm";
-import type { Topic } from "@/components/performance/step3/TopicCard";
 import TopicCardList from "@/components/performance/step3/TopicCardList";
 import TopicDetailModal from "@/components/performance/step3/TopicDetailModal";
 import DesignReportModal, {
   type DesignReport,
 } from "@/components/performance/step4/DesignReportModal";
 import EvaluationBranchActions from "@/components/performance/step5/EvaluationBranchActions";
-import EvaluationReportModal, {
-  type EvaluationReport,
-} from "@/components/performance/step5/EvaluationReportModal";
+import EvaluationReportModal from "@/components/performance/step5/EvaluationReportModal";
 import SubmissionForm, {
   type SubmissionFieldValues,
   type SubmissionSchema,
@@ -57,6 +54,7 @@ import {
   saveSubmission,
 } from "@/lib/performance/submission";
 import { recommendTopics } from "@/lib/performance/topics";
+import type { EvaluationReport, Topic } from "@/lib/performance/types";
 import {
   performanceBootstrapQueryOptions,
   queryClient,
@@ -67,11 +65,91 @@ import {
 } from "@/lib/tenantBlock";
 import type { finalizeResponse } from "../../../shared/performance/finalize.js";
 import {
+  type SessionBodyInput,
   type sessionSchema,
   sessionWriteResponse,
 } from "../../../shared/performance/session.js";
 
 type PerformanceSession = z.output<typeof sessionSchema>;
+type ResumedSessionDetail = Awaited<ReturnType<typeof fetchSessionDetail>>;
+type BasicInfoSubmitValues = NonNullable<SessionBodyInput["basicInfo"]>;
+type BasicInfoSummarySource = Partial<PerformanceSession>;
+
+// 화면이 catch 에서 읽는 실패 필드. 각 요청 모듈(src/lib/performance/*)의 실패 클래스가
+// 싣는 멤버의 합집합이고, 어떤 값이 던져져도 읽기만 하므로 전부 선택이다.
+interface ThrownFields {
+  code?: string;
+  userMessage?: string;
+  planEndsAt?: string | null;
+  tenantReason?: TenantBlockReason | null;
+  maxRounds?: number | null;
+  confirmedTopicId?: string | null;
+  finalSubmissionId?: string | null;
+  saved?: { savedAt?: string | null } | null;
+}
+
+// bootstrap.ts summaryOf가 실제로 내려주는 값은 DB 컬럼 원본이라 값 없음이 null로
+// 온다(undefined가 아니다) — performanceBootstrapQueryOptions(src/lib/queryClient.ts)의
+// PerformanceBootstrapPayload와 필드 형태를 맞춘다.
+interface LastSessionSummary {
+  sessionId: string;
+  gradeLabel: string | null;
+  semester: string | null;
+  subjectGroup: string | null;
+  subject: string | null;
+  selectedTopicTitle: string | null;
+}
+
+// `handleConfirmTopic`(전체 `Topic`)과 `handleResumeConfirmedTopic`(`{id, title: string|null}`,
+// 위 JSDoc)이 함께 채운다 — 후자가 title을 모를 수 있어(§5.4 ⓐ 분기) `Topic.title: string`보다
+// 넓혀 둔다.
+interface ConfirmedTopic {
+  id: string;
+  title: string | null;
+}
+
+interface DesignErrorState {
+  code: string;
+  message: string;
+  confirmedTopicId: string | null;
+}
+
+interface EvaluationErrorState {
+  code: string;
+  message: string;
+}
+
+type FinalizeActionKind = "confirm" | "new_assessment";
+interface FinalizeResultState {
+  action: FinalizeActionKind;
+  keptPointer: boolean;
+}
+interface FinalizeErrorState {
+  action: FinalizeActionKind;
+  message: string;
+}
+
+// ── §5.4 재방문 분기 상태 — `entryMode`/`resumeBusy`/`resumeError`/`resumeContinueNotice`
+// 4종을 하나의 리듀서로 묶는다. 전이 지점이 여러 핸들러에 흩어져 있던 탓에
+// `handleBackToResumeChoice`가 재개 선택 카드로 돌아가면서 지난 `resolveSessionEntry`
+// 실패의 `resumeError`/`resumeContinueNotice`를 지우지 않는 버그가 있었다 — `backToChoice`
+// 액션이 그 두 값을 명시적으로 초기화해 원천 차단한다.
+interface EntryState {
+  mode: "pending" | "choice" | "chat";
+  resumeBusy: boolean;
+  resumeError: string | null;
+  resumeContinueNotice: string | null;
+}
+
+type EntryAction =
+  | { type: "enterChoice" }
+  | { type: "enterChat" }
+  | { type: "resumeStart" }
+  | { type: "resumeSuccess" }
+  | { type: "resumeFail"; message: string; hasLastSession: boolean }
+  | { type: "backToChoice" }
+  | { type: "setContinueNotice"; notice: string | null }
+  | { type: "clearContinueNotice" };
 
 // STEP1~STEP5 채팅 화면 — docs/수행평가-상세-명세.md §5.5(`3754:3206`) / §5.6(`3754:3261`) /
 // §5.7(`3754:3315`) / §5.8(`3754:3370`·`3754:3431`) / §5.9(`3754:3562`·`3754:3493`) /
@@ -155,6 +233,9 @@ const GUIDE_INTRO =
 
 // §5.8 문구 원문. 사용자 말풍선과 AI3 안내 — AI3 문구는 직접 입력 폼의 placeholder와
 // 완전히 동일하다(§5.8 단정). 중복으로 보고 줄이지 말 것.
+// 태그와 상세는 모델 산출물이라 스키마가 좁히지 않는다. 카드 컴포넌트가 Topic 으로 좁혀 읽는다.
+const asTopics = (topics: unknown[]): Topic[] => topics as Topic[];
+
 const MANUAL_CHOICE = "안내문 없이 시작할게요";
 const MANUAL_INTRO =
   "수행평가 유형, 제출 형식, 평가 기준, 필수 포함 내용 등을 적어주세요.";
@@ -185,11 +266,15 @@ const TOPIC_RESULT_MANUAL =
 const QUOTA_DISMISSED_COPY =
   "입력한 내용은 그대로 저장돼 있어요. 이용권을 추가하면 이 자리에서 바로 이어서 진행할 수 있습니다.";
 
+function isThrownFields(error: unknown): error is ThrownFields {
+  return typeof error === "object" && error !== null;
+}
+
 /**
  * §5.12 사용자 확정 말풍선 문구 원문. **곡선 따옴표(“ ”)를 쓴다**(§5.12 단정) — 시안이
  * 직선 따옴표가 아니라 U+201C/U+201D를 썼고, 그것이 실측 대상이다.
  */
-function buildConfirmBubble(title) {
+function buildConfirmBubble(title: string | null) {
   return `“${title}”으로 확정할게요`;
 }
 
@@ -241,7 +326,7 @@ const SUBMIT_BUBBLE = "수행평가 제출물을 제출합니다.";
  * 지정했다(외부 응답에는 `score` 필드가 아예 없다). 점수를 못 읽은 경우에는 그 문장만
  * 통째로 빼고 나머지 원문을 그대로 쓴다 — 「종합 점수는 null점입니다」를 만들지 않는다.
  */
-function buildEvaluationResultCopy(score) {
+function buildEvaluationResultCopy(score: number | null) {
   return [
     "평가 리포트를 생성했어요.",
     typeof score === "number" ? ` 종합 점수는 ${score}점입니다.` : "",
@@ -302,7 +387,7 @@ const EVALUATION_RETRYABLE_CODES = new Set([
  * 막기 전에 버튼을 미리 잠그고, 왜 잠겼는지를 이 문구가 말한다.
  * `'ready'`와 `'failed'` 두 블록이 같은 문구를 쓰므로 한 곳에서만 만든다.
  */
-function buildReevaluateLimitNote(maxCount) {
+function buildReevaluateLimitNote(maxCount: number) {
   return `평가는 최대 ${Math.max(maxCount - 1, 0)}번까지 다시 받을 수 있어요.`;
 }
 
@@ -322,7 +407,7 @@ function buildReevaluateLimitNote(maxCount) {
  * 저장 경로를 거치지 않은 값이 STEP1 요약에 원시 문자열로 새는 것만 막는다. 목록에
  * 없으면 빈 문자열이 아니라 "학교 유형" 절 자체를 생략한다(위 필터 규칙과 같은 원칙).
  */
-export function buildBasicInfoSummary(session) {
+export function buildBasicInfoSummary(session: BasicInfoSummarySource | null) {
   if (!session) return "";
 
   const grade = [session.gradeLabel, session.semester]
@@ -349,7 +434,10 @@ export function buildBasicInfoSummary(session) {
  * `김형준`/`고1 1학기` 같은 더미를 박아 넣지 않는다(`buildBasicInfoSummary`와 같은 판단).
  * 값이 없는 줄은 절(節)째 뺀다(이름 없으면 "님" 절 생략, 선택 주제 없으면 🎯 줄 생략).
  */
-function buildResumeChoiceCopy(profileName, lastSession) {
+function buildResumeChoiceCopy(
+  profileName: string | null,
+  lastSession: LastSessionSummary | null,
+) {
   if (!lastSession) return "";
 
   const grade = [lastSession.gradeLabel, lastSession.semester]
@@ -379,57 +467,6 @@ function buildResumeChoiceCopy(profileName, lastSession) {
 // 말풍선을 재생하지 않는다(저장된 안내문 원문·업로드 장수를 bootstrap이 안 준다, 위
 // 파일 상단 주석). 대신 다리 역할의 안내 한 줄만 남긴다.
 const RESUME_CONTINUE_COPY = "이전 진행 기록을 불러왔어요. 이어서 진행할게요.";
-
-// bootstrap.ts summaryOf가 실제로 내려주는 값은 DB 컬럼 원본이라 값 없음이 null로
-// 온다(undefined가 아니다) — performanceBootstrapQueryOptions(src/lib/queryClient.ts)의
-// PerformanceBootstrapPayload와 필드 형태를 맞춘다.
-type LastSessionSummary = {
-  sessionId: string;
-  gradeLabel: string | null;
-  semester: string | null;
-  subjectGroup: string | null;
-  subject: string | null;
-  selectedTopicTitle: string | null;
-};
-
-// `handleConfirmTopic`(전체 `Topic`)과 `handleResumeConfirmedTopic`(`{id, title: string|null}`,
-// 위 JSDoc)이 함께 채운다 — 후자가 title을 모를 수 있어(§5.4 ⓐ 분기) `Topic.title: string`보다
-// 넓혀 둔다.
-type ConfirmedTopic = { id: string; title: string | null };
-
-type DesignErrorState = {
-  code: string;
-  message: string;
-  confirmedTopicId: string | null;
-};
-
-type EvaluationErrorState = { code: string; message: string };
-
-type FinalizeActionKind = "confirm" | "new_assessment";
-type FinalizeResultState = { action: FinalizeActionKind; keptPointer: boolean };
-type FinalizeErrorState = { action: FinalizeActionKind; message: string };
-
-// ── §5.4 재방문 분기 상태 — `entryMode`/`resumeBusy`/`resumeError`/`resumeContinueNotice`
-// 4종을 하나의 리듀서로 묶는다. 전이 지점이 여러 핸들러에 흩어져 있던 탓에
-// `handleBackToResumeChoice`가 재개 선택 카드로 돌아가면서 지난 `resolveSessionEntry`
-// 실패의 `resumeError`/`resumeContinueNotice`를 지우지 않는 버그가 있었다 — `backToChoice`
-// 액션이 그 두 값을 명시적으로 초기화해 원천 차단한다.
-type EntryState = {
-  mode: "pending" | "choice" | "chat";
-  resumeBusy: boolean;
-  resumeError: string | null;
-  resumeContinueNotice: string | null;
-};
-
-type EntryAction =
-  | { type: "enterChoice" }
-  | { type: "enterChat" }
-  | { type: "resumeStart" }
-  | { type: "resumeSuccess" }
-  | { type: "resumeFail"; message: string; hasLastSession: boolean }
-  | { type: "backToChoice" }
-  | { type: "setContinueNotice"; notice: string | null }
-  | { type: "clearContinueNotice" };
 
 const initialEntryState: EntryState = {
   mode: "pending",
@@ -963,11 +1000,12 @@ export default function PerformanceChatPage() {
           Object.keys(prev).length ? prev : data.submission?.fields || {},
         );
       } catch (error) {
+        const failure = isThrownFields(error) ? error : null;
         if (!alive) return;
         // 서버는 원 예외를 응답에 싣지 않는다(§8.6 공통 규약) — 콘솔에만 코드를 남긴다.
-        console.error("[performance] 제출폼 조회 실패:", error?.code, error);
+        console.error("[performance] 제출폼 조회 실패:", failure?.code, error);
         setSubmissionLoadError(
-          error?.userMessage || SUBMISSION_LOAD_FAILED_FALLBACK,
+          failure?.userMessage || SUBMISSION_LOAD_FAILED_FALLBACK,
         );
       }
     })();
@@ -980,7 +1018,10 @@ export default function PerformanceChatPage() {
   }, [designPhase, accessToken, createdSession, submissionLoadToken]);
 
   /** 세션 생성/이어받기 1회. `action`은 `sessionStartMode`가 정한다(아래 주석). */
-  async function postSession(values, action) {
+  async function postSession(
+    values: BasicInfoSubmitValues,
+    action: "create" | "resume",
+  ) {
     return performanceRequest(
       api
         .post("performance/session", {
@@ -991,7 +1032,7 @@ export default function PerformanceChatPage() {
     );
   }
 
-  async function handleSubmit(values) {
+  async function handleSubmit(values: BasicInfoSubmitValues) {
     if (!accessToken || submitting) return;
 
     setSubmitting(true);
@@ -1089,40 +1130,40 @@ export default function PerformanceChatPage() {
         sessionId: activeSession.id,
       });
 
-      // 태그와 상세는 모델 산출물이라 스키마가 좁히지 않는다. 카드 컴포넌트가 Topic 으로 좁혀 읽는다.
-      setTopics(Array.isArray(data?.topics) ? (data.topics as Topic[]) : []);
+      setTopics(Array.isArray(data?.topics) ? asTopics(data.topics) : []);
       setTopicRound(Number(data?.round) || 1);
       if (Number(data?.maxRounds) > 0)
         setTopicMaxRounds(Number(data.maxRounds));
       setTopicRoundLimited(false);
       setTopicPhase("ready");
     } catch (error) {
+      const failure = isThrownFields(error) ? error : null;
       // 서버는 원 예외·모델 원문을 응답에 싣지 않는다(§8.6 공통 규약) — `userMessage`는
       // 그대로 화면에 띄워도 되는 문구다. 콘솔에만 코드를 남긴다.
-      console.error("[performance] 주제 추천 실패:", error?.code, error);
+      console.error("[performance] 주제 추천 실패:", failure?.code, error);
 
-      if (error?.code === "QUOTA_EXHAUSTED") {
+      if (failure?.code === "QUOTA_EXHAUSTED") {
         // 재추천 경로에서는 정상적으로 도달하지 않는다 — 같은 세션이라 서버 RPC가
         // `already_charged`를 돌려주는 것이 정상이고(§9.3), 소진이 막는 것은 새 세션
         // 시작뿐이다(§5.20/Q54). 그래도 오면 소진 카드로 수렴시킨다.
-        setQuotaPlanEndsAt(error.planEndsAt || null);
-        setQuotaTenantReason(error.tenantReason ?? null);
+        setQuotaPlanEndsAt(failure.planEndsAt || null);
+        setQuotaTenantReason(failure.tenantReason ?? null);
         setTopicPhase("quota");
         return;
       }
 
-      if (error?.code === "ROUND_LIMIT") {
+      if (failure?.code === "ROUND_LIMIT") {
         // 다른 탭에서 이미 상한까지 쓴 경우에도 여기로 온다 — 버튼 비활성 안내로 수렴시킨다.
-        if (Number(error.maxRounds) > 0)
-          setTopicMaxRounds(Number(error.maxRounds));
+        if (Number(failure.maxRounds) > 0)
+          setTopicMaxRounds(Number(failure.maxRounds));
         setTopicRoundLimited(true);
         setTopicPhase(isRegenerate ? "ready" : "failed");
-        if (!isRegenerate) setTopicError(error.userMessage);
+        if (!isRegenerate) setTopicError(failure.userMessage ?? null);
         return;
       }
 
       setTopicError(
-        error?.userMessage ||
+        failure?.userMessage ||
           "주제를 추천하지 못했어요. 잠시 후 다시 시도해 주세요.",
       );
       setTopicPhase(isRegenerate ? "ready" : "failed");
@@ -1136,7 +1177,7 @@ export default function PerformanceChatPage() {
    * 업로드가 중간에 실패하면 `uploadGuidePhotos`가 이번 시도의 첨부를 회수하므로
    * 사용자는 5장 상한에 막히지 않고 그대로 다시 시도할 수 있다.
    */
-  async function handleGuideSubmit(files) {
+  async function handleGuideSubmit(files: File[]) {
     if (!accessToken || !createdSession || submitting || !files.length) return;
 
     setSubmitting(true);
@@ -1160,10 +1201,12 @@ export default function PerformanceChatPage() {
       // `requestTopics`는 자체적으로 모든 실패를 흡수하므로 여기서 await하지 않는다.
       void requestTopics();
     } catch (error) {
+      const failure = isThrownFields(error) ? error : null;
       console.error("[performance] 안내문 업로드·분석 실패:", error);
       // `guideUpload.js`가 화면에 그대로 띄울 수 있는 문구를 달아 던진다.
       setSubmitError(
-        error?.userMessage || "안내문을 분석하지 못했어요. 다시 시도해 주세요.",
+        failure?.userMessage ||
+          "안내문을 분석하지 못했어요. 다시 시도해 주세요.",
       );
     } finally {
       setSubmitting(false);
@@ -1171,7 +1214,7 @@ export default function PerformanceChatPage() {
   }
 
   /** 직접 입력 분기(§5.8) — 같은 `analyze-guide`의 `{ sessionId, freetext }` 분기다. */
-  async function handleManualSubmit(freetext) {
+  async function handleManualSubmit(freetext: string) {
     if (!accessToken || !createdSession || submitting) return;
 
     setSubmitting(true);
@@ -1187,9 +1230,10 @@ export default function PerformanceChatPage() {
       setGuideDone(true);
       void requestTopics();
     } catch (error) {
+      const failure = isThrownFields(error) ? error : null;
       console.error("[performance] 안내문 직접 입력 제출 실패:", error);
       setSubmitError(
-        error?.userMessage ||
+        failure?.userMessage ||
           "입력한 정보를 저장하지 못했어요. 다시 시도해 주세요.",
       );
     } finally {
@@ -1209,7 +1253,7 @@ export default function PerformanceChatPage() {
    * 확정(`이 주제로 확정하기`)은 모달 하단에만 있고 카드에서 바로 확정하는 경로는 없다
    * (§11.1 Q48).
    */
-  function handleTopicDetail(topic) {
+  function handleTopicDetail(topic: Topic) {
     setTopicDetail(topic);
   }
 
@@ -1235,7 +1279,7 @@ export default function PerformanceChatPage() {
    *   틱에 이 함수를 부르므로 `createdSession` state가 아직 stale하다).
    */
   async function requestDesign(
-    topic,
+    topic: ConfirmedTopic | null,
     sessionOverride: PerformanceSession | null = null,
   ) {
     const activeSession = sessionOverride || createdSession;
@@ -1257,14 +1301,19 @@ export default function PerformanceChatPage() {
       // §5.13 흐름도(`DesignLoading --> DesignReport`)대로 완성 즉시 모달을 연다.
       setDesignModalOpen(true);
     } catch (error) {
+      const failure = isThrownFields(error) ? error : null;
       // 서버는 원 예외·모델 원문을 응답에 싣지 않는다(§8.6 공통 규약) — `userMessage`는
       // 그대로 화면에 띄워도 되는 문구다. 콘솔에만 코드를 남긴다.
-      console.error("[performance] 설계 리포트 생성 실패:", error?.code, error);
+      console.error(
+        "[performance] 설계 리포트 생성 실패:",
+        failure?.code,
+        error,
+      );
       setDesignError({
-        code: error?.code || "UNKNOWN",
-        message: error?.userMessage || DESIGN_FAILED_FALLBACK,
+        code: failure?.code || "UNKNOWN",
+        message: failure?.userMessage || DESIGN_FAILED_FALLBACK,
         // `TOPIC_ALREADY_CONFIRMED`에서만 실린다 — 복구 경로(아래 `step4-design-failed`)가 쓴다.
-        confirmedTopicId: error?.confirmedTopicId || null,
+        confirmedTopicId: failure?.confirmedTopicId || null,
       });
       setDesignPhase("failed");
     }
@@ -1275,7 +1324,7 @@ export default function PerformanceChatPage() {
    * STEP4로 넘어간다(§5.12 — 카드 3장·재추천 버튼이 타임라인에서 제거되고 확정 말풍선 +
    * 로딩 버블만 남는다).
    */
-  function handleConfirmTopic(topic) {
+  function handleConfirmTopic(topic: Topic) {
     setConfirmedTopic(topic);
     setTopicDetail(null);
     void requestDesign(topic);
@@ -1309,7 +1358,7 @@ export default function PerformanceChatPage() {
    * 요청하는 것이고, 그러면 멱등 재생 경로로 저장된 리포트가 그대로 열린다(모델 미호출).
    * @param {{id: string, title: string|null}} topic
    */
-  function handleResumeConfirmedTopic(topic) {
+  function handleResumeConfirmedTopic(topic: ConfirmedTopic | null) {
     if (designPhase === "loading" || !topic?.id) return;
     setConfirmedTopic(topic);
     void requestDesign(topic);
@@ -1343,7 +1392,7 @@ export default function PerformanceChatPage() {
    * **재시도는 같은 `submissionId`를 그대로 다시 보낸다.** 서버가 멱등 재생(모델 미호출)이라
    * 응답만 유실된 경우에는 저장된 리포트를 그대로 복구하고, 아니면 새로 만든다.
    */
-  async function runEvaluation(targetSubmissionId) {
+  async function runEvaluation(targetSubmissionId: string | null) {
     if (!accessToken || !createdSession || !targetSubmissionId) return;
 
     setEvaluationSubmissionId(targetSubmissionId);
@@ -1375,12 +1424,17 @@ export default function PerformanceChatPage() {
       // §4 플로우 `EvalLoading --> EvalReport : 3754:4512`(명세 L332) — 완성 즉시 모달을 연다.
       setEvaluationModalOpen(true);
     } catch (error) {
+      const failure = isThrownFields(error) ? error : null;
       // 서버는 원 예외·모델 원문을 응답에 싣지 않는다(§8.6 공통 규약) — `userMessage`는
       // 그대로 화면에 띄워도 되는 문구다. 콘솔에만 코드를 남긴다.
-      console.error("[performance] 평가 리포트 생성 실패:", error?.code, error);
+      console.error(
+        "[performance] 평가 리포트 생성 실패:",
+        failure?.code,
+        error,
+      );
       setEvaluationError({
-        code: error?.code || "UNKNOWN",
-        message: error?.userMessage || EVALUATION_FAILED_FALLBACK,
+        code: failure?.code || "UNKNOWN",
+        message: failure?.userMessage || EVALUATION_FAILED_FALLBACK,
       });
       setEvaluationPhase("failed");
     }
@@ -1401,7 +1455,7 @@ export default function PerformanceChatPage() {
    * 판정해 마지막 저장본을 갱신하지 않고, 실패 상태의 수동 재시도가 다시 시도할 수 있게
    * 한다(호출부가 reject 없이 성공으로 착각하면 재시도 경로가 막힌다).
    */
-  async function handleSaveDraft(fields) {
+  async function handleSaveDraft(fields: SubmissionFieldValues) {
     if (
       !accessToken ||
       !createdSession ||
@@ -1428,9 +1482,10 @@ export default function PerformanceChatPage() {
       // 않는다(그대로 두면 고친 뒤에도 "제출하지 못했어요…"가 화석처럼 남는다).
       setSubmissionSubmitError(null);
     } catch (error) {
-      console.error("[performance] 중간 저장 실패:", error?.code, error);
+      const failure = isThrownFields(error) ? error : null;
+      console.error("[performance] 중간 저장 실패:", failure?.code, error);
       const message =
-        error?.userMessage ||
+        failure?.userMessage ||
         "중간 저장에 실패했어요. 잠시 후 다시 시도해 주세요.";
       setSubmissionSaveError(message);
       toastError(message);
@@ -1449,7 +1504,7 @@ export default function PerformanceChatPage() {
    *
    * 회차는 이 경로에서 깎이지 않는다(§9.3 — 차감 지점은 `recommend-topics` 1곳뿐).
    */
-  async function handleSubmitWork(fields) {
+  async function handleSubmitWork(fields: SubmissionFieldValues) {
     if (
       !accessToken ||
       !createdSession ||
@@ -1472,15 +1527,17 @@ export default function PerformanceChatPage() {
       setSubmissionSavedAt(data.savedAt || null);
       handleSubmissionEvaluate(data.submissionId);
     } catch (error) {
-      console.error("[performance] 제출 실패:", error?.code, error);
+      const failure = isThrownFields(error) ? error : null;
+      console.error("[performance] 제출 실패:", failure?.code, error);
       // 게이트 실패(`SUBMISSION_TOO_SHORT`/`REQUIRED_FIELD_EMPTY`)는 **초안이 저장된 채로**
       // 돌아온다 — 서버가 게이트를 저장 이후에 보기 때문이다(`api/_routes/performance/submission.js`).
       // 학생이 쓰던 글은 남아 있으므로 `submissionSaveError`(자동 저장 실패)는 건드리지
       // 않는다 — 그리핑 원인이었다: 저장은 성공했는데 제출만 실패한 순간에도
       // `submissionSaveError`를 같이 쓰면 `SubmissionForm`이 "저장 실패"를 오표시했다.
-      if (error?.saved?.savedAt) setSubmissionSavedAt(error.saved.savedAt);
+      if (failure?.saved?.savedAt) setSubmissionSavedAt(failure.saved.savedAt);
       setSubmissionSubmitError(
-        error?.userMessage || "제출하지 못했어요. 잠시 후 다시 시도해 주세요.",
+        failure?.userMessage ||
+          "제출하지 못했어요. 잠시 후 다시 시도해 주세요.",
       );
     } finally {
       submittingWorkRef.current = false;
@@ -1497,7 +1554,7 @@ export default function PerformanceChatPage() {
    * **제출폼 슬라이스가 부르는 유일한 진입점**(§5.14 폼 → §5.15 로딩). 폼이
    * `PUT /api/performance/submission` `mode:'submit'`으로 받은 `submissionId`를 그대로 넘긴다.
    */
-  function handleSubmissionEvaluate(submissionId) {
+  function handleSubmissionEvaluate(submissionId: string | null) {
     if (evaluationPhase === "loading") return;
     void runEvaluation(submissionId);
   }
@@ -1543,7 +1600,7 @@ export default function PerformanceChatPage() {
    * 같은 엔드포인트를 `action`만 달리해 부른다. 이 호출도 무차감이다(§9.3 — 새 세션의 회차는
    * 그 세션의 다음 주제 추천이 성공할 때 든다).
    */
-  async function runFinalize(action) {
+  async function runFinalize(action: FinalizeActionKind) {
     // 확정 대상은 마지막으로 **평가에 성공한** 제출본이다(위 `evaluatedSubmissionId` 주석).
     if (
       !accessToken ||
@@ -1568,21 +1625,22 @@ export default function PerformanceChatPage() {
           action,
         });
       } catch (error) {
+        const failure = isThrownFields(error) ? error : null;
         // `409 ALREADY_FINALIZED_OTHER` — 확정 뒤 재평가한 제출본으로 다시 확정하려는 경우다
         // (Q67이 열어 둔 경로). 최종본 포인터를 옮기는 계약이 §8.6에 없으므로 서버가 알려준
         // **이미 확정된 제출본**으로 한 번 더 부른다: 그 요청은 `already_final` 200이라
         // 사용자는 막히지 않고(특히 `new_assessment`는 새 세션까지 받는다), 대신 무엇이
         // 최종본인지는 아래 안내로 사실대로 말한다.
         if (
-          error?.code !== "ALREADY_FINALIZED_OTHER" ||
-          !error.finalSubmissionId
+          failure?.code !== "ALREADY_FINALIZED_OTHER" ||
+          !failure.finalSubmissionId
         )
           throw error;
         keptPointer = true;
         data = await finalizeSubmission({
           accessToken,
           sessionId: createdSession.id,
-          submissionId: error.finalSubmissionId,
+          submissionId: failure.finalSubmissionId,
           action,
         });
       }
@@ -1602,8 +1660,9 @@ export default function PerformanceChatPage() {
 
       setFinalizeResult({ action, keptPointer });
     } catch (error) {
-      console.error("[performance] 최종본 확정 실패:", error?.code, error);
-      const message = error?.userMessage || FINALIZE_FAILED_FALLBACK;
+      const failure = isThrownFields(error) ? error : null;
+      console.error("[performance] 최종본 확정 실패:", failure?.code, error);
+      const message = failure?.userMessage || FINALIZE_FAILED_FALLBACK;
       setFinalizeError({ action, message });
       toastError(message);
     } finally {
@@ -1715,7 +1774,7 @@ export default function PerformanceChatPage() {
    * 판정표는 주제 추천 이후만 다루므로, 그보다 이른 지점은 기존 STEP1/2 흐름이 그대로
    * 이어간다(`createdSession`만 채우고 STEP2 업로드/직접입력 카드가 정상 노출된다).
    */
-  function applyResumedSession(data) {
+  function applyResumedSession(data: ResumedSessionDetail) {
     const s = data?.session || {};
     const sessionForState = {
       id: s.id,
@@ -1760,7 +1819,7 @@ export default function PerformanceChatPage() {
 
     if (Array.isArray(data?.topics) && data.topics.length) {
       // ⓑ 주제 카드까지만 받음 → STEP3 카드 화면으로.
-      setTopics(data.topics);
+      setTopics(asTopics(data.topics));
       setTopicRound(Number(data.round) || 1);
       if (Number(data.maxRounds) > 0) setTopicMaxRounds(Number(data.maxRounds));
       setTopicRoundLimited(false);
@@ -1777,7 +1836,7 @@ export default function PerformanceChatPage() {
    * (`/app/performance/:sessionId`) 진입점이 공유한다 — 후자는 `entryMode`가 아직
    * `'pending'`인 상태에서 부른다.
    */
-  async function resolveSessionEntry(sessionId) {
+  async function resolveSessionEntry(sessionId: string) {
     entryDispatch({ type: "resumeStart" });
 
     try {
@@ -1791,13 +1850,14 @@ export default function PerformanceChatPage() {
       applyResumedSession(data);
       entryDispatch({ type: "resumeSuccess" });
     } catch (error) {
-      console.error("[performance] 세션 이어가기 실패:", error?.code, error);
+      const failure = isThrownFields(error) ? error : null;
+      console.error("[performance] 세션 이어가기 실패:", failure?.code, error);
       // 딥링크 진입 실패는 재개 선택 카드가 있으면 그리로, 없으면(=이 세션이 유일한
       // 후보였는데도 조회가 죽은 경우) STEP1부터 새로 시작하는 것 말고는 출구가 없다.
       entryDispatch({
         type: "resumeFail",
         message:
-          error?.userMessage ||
+          failure?.userMessage ||
           "이전 진행 기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
         hasLastSession: Boolean(lastSessionSummary),
       });

@@ -14,6 +14,39 @@ import {
   splitPreviousTopics,
 } from "../../../../api/_lib/performance/previous-topics.js";
 
+interface BasicInfoFormValues {
+  gradeLabel: string;
+  semester: string;
+  subjectGroup: string;
+  subject: string;
+  customSubject: string;
+  careerGoal: string;
+}
+
+interface BasicInfoFormSubmitValues {
+  gradeLabel: string;
+  semester: string;
+  subjectGroup: string;
+  subject: string;
+  previousTopic: string;
+  careerGoal: string;
+}
+
+interface BasicInfoFormProps {
+  /** 부분 초기값(P13 재방문 복원이 채운다). 생략하면 빈 폼. */
+  initialValues?: Partial<BasicInfoFormValues> & {
+    /** 줄바꿈으로 이은 이전 주제(저장 형식). 줄마다 입력칸이 하나씩 생긴다. */
+    previousTopic?: string;
+  };
+  /** 검증 통과 후 호출. `subject`는 '직접 입력' 선택 시 이미 커스텀 텍스트로 치환된
+   * 최종값이다. */
+  onSubmit?: (values: BasicInfoFormSubmitValues) => void;
+  /** true면 버튼이 로딩 상태로 잠긴다. */
+  submitting?: boolean;
+  /** 제출 실패 메시지(서버 응답 등). 폼 자체 검증 에러가 아니다. */
+  submitError?: string | null;
+}
+
 // STEP1 기본 정보 입력 폼 — docs/수행평가-상세-명세.md §5.5(`3754:3206`) 단정 전문.
 //
 // **레이아웃**: 학년·학기 2열(Q10 결정, 시안 없음) → 교과군·과목 2열(교과군 종속) →
@@ -88,15 +121,6 @@ function asLabel(node: ReactNode): string {
   return node as unknown as string;
 }
 
-type BasicInfoFormValues = {
-  gradeLabel: string;
-  semester: string;
-  subjectGroup: string;
-  subject: string;
-  customSubject: string;
-  careerGoal: string;
-};
-
 const EMPTY_VALUES: BasicInfoFormValues = {
   gradeLabel: "",
   semester: "",
@@ -128,30 +152,6 @@ const INFO_ITEMS = [
     body: "교과와 진로가 동시에 맞닿는 지점을 찾는 것이 이 서비스의 출발점입니다.",
   },
 ];
-
-type BasicInfoFormSubmitValues = {
-  gradeLabel: string;
-  semester: string;
-  subjectGroup: string;
-  subject: string;
-  previousTopic: string;
-  careerGoal: string;
-};
-
-type BasicInfoFormProps = {
-  /** 부분 초기값(P13 재방문 복원이 채운다). 생략하면 빈 폼. */
-  initialValues?: Partial<BasicInfoFormValues> & {
-    /** 줄바꿈으로 이은 이전 주제(저장 형식). 줄마다 입력칸이 하나씩 생긴다. */
-    previousTopic?: string;
-  };
-  /** 검증 통과 후 호출. `subject`는 '직접 입력' 선택 시 이미 커스텀 텍스트로 치환된
-   * 최종값이다. */
-  onSubmit?: (values: BasicInfoFormSubmitValues) => void;
-  /** true면 버튼이 로딩 상태로 잠긴다. */
-  submitting?: boolean;
-  /** 제출 실패 메시지(서버 응답 등). 폼 자체 검증 에러가 아니다. */
-  submitError?: string | null;
-};
 
 export default function BasicInfoForm({
   initialValues,

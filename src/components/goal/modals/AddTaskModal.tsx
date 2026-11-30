@@ -12,6 +12,37 @@ import SegmentedChipGroup from "@/components/goal/SegmentedChipGroup";
 import { resolveSubjectId } from "@/components/goal/subjectTokens";
 import { fetchGoalWorkbooks } from "@/lib/goalApi";
 
+interface AddTaskModalSubmission {
+  subject: string;
+  taskText: string;
+  duration: string;
+  schedule: string;
+  // "선택요일반복"일 때만 실린다, 고른 요일 인덱스(월=0 ~ 일=6, 오름차순).
+  weekdays?: number[];
+  // 문제집 연결(QA 행286-B, 선택) — 연결 안 하면 셋 다 없다. workbookId만 있고
+  // 페이지가 없으면 페이지 없이 연결만, 셋 다 있으면 페이지 범위까지 연결한다
+  // (api/_routes/goal/plan-tasks.ts validateWorkbookLinkFields와 같은 규약).
+  workbookId?: number;
+  pageFrom?: number;
+  pageTo?: number;
+}
+
+interface WorkbookOption {
+  id: number;
+  title: string;
+  totalPages: number | null;
+  // 과목 id(korean/math/english/science/etc) — 선택된 과목 우선 정렬용(임무 지시
+  // 후속, 2026-09-02). 과목 필터 자체는 그대로 두고(전 과목 노출) 정렬만 우선한다.
+  subject: string;
+}
+
+interface AddTaskModalProps {
+  open: boolean;
+  onClose: () => void;
+  day?: string;
+  onSubmit?: (payload: AddTaskModalSubmission) => void | Promise<void>;
+}
+
 // 과제 추가 모달 — docs/figma-goal/part-06.md #16 (530×468 = 33.125rem × 29.25rem, 높이는 주석용).
 // 트리거: StudyPlanRail("+")·주간 학습 계획표 컬럼 "+ 추가".
 //
@@ -50,37 +81,6 @@ const WEEKDAY_NAMES = [
 function getTodayLabel() {
   return WEEKDAY_NAMES[new Date().getDay()];
 }
-
-type AddTaskModalSubmitPayload = {
-  subject: string | null;
-  taskText: string;
-  duration: string;
-  schedule: string;
-  // "선택요일반복"일 때만 실린다, 고른 요일 인덱스(월=0 ~ 일=6, 오름차순).
-  weekdays?: number[];
-  // 문제집 연결(QA 행286-B, 선택) — 연결 안 하면 셋 다 없다. workbookId만 있고
-  // 페이지가 없으면 페이지 없이 연결만, 셋 다 있으면 페이지 범위까지 연결한다
-  // (api/_routes/goal/plan-tasks.ts validateWorkbookLinkFields와 같은 규약).
-  workbookId?: number;
-  pageFrom?: number;
-  pageTo?: number;
-};
-
-type WorkbookOption = {
-  id: number;
-  title: string;
-  totalPages: number | null;
-  // 과목 id(korean/math/english/science/etc) — 선택된 과목 우선 정렬용(임무 지시
-  // 후속, 2026-09-02). 과목 필터 자체는 그대로 두고(전 과목 노출) 정렬만 우선한다.
-  subject: string;
-};
-
-type AddTaskModalProps = {
-  open: boolean;
-  onClose: () => void;
-  day?: string;
-  onSubmit?: (payload: AddTaskModalSubmitPayload) => void | Promise<void>;
-};
 
 // day prop 미지정 호출부(StudyPlanRail 등 대시보드 트리거)는 오늘 요일을 기본값으로 쓴다.
 // onSubmit({ subject, taskText, duration, schedule })는 async여도 된다 — 완료될 때까지
@@ -196,9 +196,9 @@ export default function AddTaskModal({
     onClose();
   }
 
-  function buildPayload(): AddTaskModalSubmitPayload {
+  function buildPayload(selectedSubject: string): AddTaskModalSubmission {
     return {
-      subject,
+      subject: selectedSubject,
       taskText,
       duration,
       schedule,
@@ -215,8 +215,8 @@ export default function AddTaskModal({
   }
 
   async function handleSubmit() {
-    if (!canSubmit) return;
-    const payload = buildPayload();
+    if (!canSubmit || !subject) return;
+    const payload = buildPayload(subject);
 
     if (!onSubmit) {
       // onSubmit 미지정 호출부 방어선 — 정상 경로에선 도달하지 않는다(모든 호출부가 배선 완료).

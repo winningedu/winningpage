@@ -70,6 +70,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import admissionHwpSections from "../src/data/admissionHwpSections.json" with {
   type: "json",
 };
+import { HWP_SECTION_JSON_KEYS } from "../src/lib/admissionDoc.js";
 import {
   buildHwpCategoryDoc,
   buildRawSectionDoc,
@@ -231,7 +232,13 @@ export async function runDocEquivalenceVerification({ verbose = true } = {}) {
   return { total, matched, matchRate, mismatches };
 }
 
-const CATEGORY_KEYS = Object.keys(HWP_SECTION_HTML_KEYS);
+/**
+ * @param {string} key
+ * @returns {key is import("../src/lib/admissionDoc.js").SectionKey}
+ */
+const isSectionKey = (key) => Object.hasOwn(HWP_SECTION_JSON_KEYS, key);
+// HWP_SECTION_HTML_KEYS 와 HWP_SECTION_JSON_KEYS 는 같은 6개 섹션 키를 갖는다.
+const CATEGORY_KEYS = Object.keys(HWP_SECTION_HTML_KEYS).filter(isSectionKey);
 const GATE_A2_PATHS = ["rawSectionHtml", "hwpCategoryHtml"];
 
 function docBuilderForPath(pathName) {

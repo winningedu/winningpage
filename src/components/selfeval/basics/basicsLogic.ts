@@ -1,57 +1,41 @@
 import type { ApiResult } from "@/lib/growth/apiResult";
+import { DEFAULT_TARGET_CHARS } from "@/lib/selfeval/constants";
 import type {
-  Area,
+  BasicsErrors,
+  BasicsForm,
   EntryResponse,
   HighGrade,
   SessionInput,
   SessionView,
-  TargetCharsMode,
 } from "@/lib/selfeval/types";
-import { DEFAULT_TARGET_CHARS } from "@/lib/selfeval/types";
 import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
+import type { SessionBasics } from "../../../../shared/selfeval/session.js";
 
 // 기본 입력 화면 순수 로직(명세 No.20~25, 68, 72, 74). 폼 상태는 입력 칸 그대로의 문자열이고,
 // 검증을 통과한 뒤에만 buildCreateInput 으로 서버 바디 모양으로 바꾼다.
 
 type Entry = EntryResponse["entry"];
 
+/** 학생 공용 프로필(student_profiles)에 올릴 값. 다음 진입 때 이 값이 초기값이 된다. */
+export type ProfilePayload = SessionBasics["career"] &
+  Pick<SessionBasics, "semester"> & { grade: SessionBasics["gradeLabel"] };
+
+export type SubmitErrorView =
+  /** 이미 작성 중인 세션이 있다. 이어서 쓰거나 파기하고 새로 만든다. */
+  | { kind: "open"; openSessionId: string | null }
+  /** 이용 횟수가 없거나 이용권이 없다. */
+  | { kind: "quota"; tenantReason: TenantBlockReason | null }
+  /** 활동을 고른 뒤라 기본 입력을 바꿀 수 없다. */
+  | { kind: "locked" }
+  /** 세션이 닫혔거나 없다. */
+  | { kind: "not_open" }
+  | { kind: "message"; message: string };
+
 export const GRADE_OPTIONS: readonly HighGrade[] = ["고1", "고2", "고3"];
 export const SEMESTER_OPTIONS = [1, 2] as const;
 export const MAX_UNIVERSITIES = 2;
 const TARGET_CHARS_MIN = 100;
 const TARGET_CHARS_MAX = 3000;
-
-export type BasicsForm = {
-  academicYear: string;
-  gradeLabel: HighGrade | "";
-  semester: "1" | "2" | "";
-  area: Area;
-  subject: string;
-  activityName: string;
-  schoolPrompt: string;
-  teacherNote: string;
-  targetChars: string;
-  targetCharsMode: TargetCharsMode;
-  career: string;
-  department: string;
-  universities: string[];
-  growthApplied: boolean;
-  planItemId: string | null;
-};
-
-export type BasicsErrors = Partial<
-  Record<
-    | "academicYear"
-    | "gradeLabel"
-    | "semester"
-    | "subject"
-    | "activityName"
-    | "schoolPrompt"
-    | "targetChars"
-    | "universities",
-    string
-  >
->;
 
 const slots = (universities: readonly string[]) =>
   Array.from({ length: MAX_UNIVERSITIES }, (_, i) => universities[i] ?? "");
@@ -171,15 +155,6 @@ export function buildCreateInput(form: BasicsForm): SessionInput {
   };
 }
 
-/** 학생 공용 프로필(student_profiles)에 올릴 값. 다음 진입 때 이 값이 초기값이 된다. */
-export type ProfilePayload = {
-  grade: HighGrade;
-  semester: 1 | 2;
-  career: string | null;
-  department: string | null;
-  universities: string[];
-};
-
 export function buildProfilePayload(form: BasicsForm): ProfilePayload {
   return {
     grade: form.gradeLabel as HighGrade,
@@ -189,17 +164,6 @@ export function buildProfilePayload(form: BasicsForm): ProfilePayload {
     universities: cleanUniversities(form.universities),
   };
 }
-
-export type SubmitErrorView =
-  /** 이미 작성 중인 세션이 있다. 이어서 쓰거나 파기하고 새로 만든다. */
-  | { kind: "open"; openSessionId: string | null }
-  /** 이용 횟수가 없거나 이용권이 없다. */
-  | { kind: "quota"; tenantReason: TenantBlockReason | null }
-  /** 활동을 고른 뒤라 기본 입력을 바꿀 수 없다. */
-  | { kind: "locked" }
-  /** 세션이 닫혔거나 없다. */
-  | { kind: "not_open" }
-  | { kind: "message"; message: string };
 
 const TIMEOUT_MESSAGE = "응답이 늦어지고 있어요. 잠시 뒤 다시 시도해 주세요.";
 

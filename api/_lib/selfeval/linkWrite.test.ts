@@ -4,10 +4,13 @@ import {
   carriedWords,
   type LinkInfo,
   linkTargets,
-  type SupportLinkState,
   supportLinkStates,
 } from "./linkWrite.js";
-import type { ActivityRecordLike, Sentence } from "./types.js";
+import type {
+  ActivityRecordLike,
+  Sentence,
+  SupportLinkState,
+} from "./types.js";
 
 const rec = (over: Partial<ActivityRecordLike> = {}): ActivityRecordLike => ({
   id: "r1",

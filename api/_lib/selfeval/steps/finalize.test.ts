@@ -10,8 +10,12 @@ vi.mock("../db.js", () => ({
   updateSession: mocks.updateSession,
 }));
 
-import type { ReportRow, SessionRow } from "../rows.js";
-import type { GenerationSections, VerificationSections } from "../types.js";
+import type {
+  GenerationSections,
+  ReportRow,
+  SessionRow,
+  VerificationSections,
+} from "../types.js";
 import { canFinalize, runFinalize } from "./finalize.js";
 
 const db = {} as never;

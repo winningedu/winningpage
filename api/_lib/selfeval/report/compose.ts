@@ -5,11 +5,27 @@
 
 import type { callStructured } from "../../ai/gemini.js";
 import type { AiTrace } from "../../ai/telemetry/trace.js";
-import { buildRetryNotes, type PromptBundle } from "../prompts.js";
-import { MAX_MODEL_ATTEMPTS_PER_STEP } from "../types.js";
+import { MAX_MODEL_ATTEMPTS_PER_STEP } from "../constants.js";
+import { buildRetryNotes } from "../prompts.js";
+import type { PromptBundle } from "../types.js";
 import { parseModelJson } from "../validation.js";
 import { MAX_TEXT_CHARS, validateCompose } from "./factCheck.js";
-import type { ComposeNeed } from "./needs.js";
+import type { ComposeNeed } from "./types.js";
+
+interface ComposeArgs {
+  needs: ComposeNeed[];
+  /** 이 리포트에서 이미 센 모델 호출 횟수. */
+  attemptsSoFar: number;
+  callStructured: typeof callStructured;
+  trace?: AiTrace | undefined;
+  signal?: AbortSignal | undefined;
+}
+
+export type ComposeOutcome =
+  | { kind: "ok"; texts: Record<string, string>; attempts: number }
+  | { kind: "invalid"; attempts: number }
+  | { kind: "upstream"; attempts: number }
+  | { kind: "exhausted"; attempts: number };
 
 const MAX_OUTPUT_TOKENS = 8192;
 /** 요청 한 번에서 모델을 부르는 최대 횟수. 첫 시도와 재요청 1회. */
@@ -63,20 +79,7 @@ export function buildComposePrompt(
   };
 }
 
-export type ComposeOutcome =
-  | { kind: "ok"; texts: Record<string, string>; attempts: number }
-  | { kind: "invalid"; attempts: number }
-  | { kind: "upstream"; attempts: number }
-  | { kind: "exhausted"; attempts: number };
-
-export async function composeTexts(args: {
-  needs: ComposeNeed[];
-  /** 이 리포트에서 이미 센 모델 호출 횟수. */
-  attemptsSoFar: number;
-  callStructured: typeof callStructured;
-  trace?: AiTrace | undefined;
-  signal?: AbortSignal | undefined;
-}): Promise<ComposeOutcome> {
+export async function composeTexts(args: ComposeArgs): Promise<ComposeOutcome> {
   if (args.needs.length === 0) return { kind: "ok", texts: {}, attempts: 0 };
   let attempts = 0;
   let retryNotes: string[] = [];

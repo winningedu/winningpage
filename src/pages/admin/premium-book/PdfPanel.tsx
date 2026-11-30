@@ -202,7 +202,13 @@ export function PdfPanel() {
       );
     } catch (err) {
       console.error(err);
-      setConvertError(err?.message || "PDF 변환에 실패했습니다.");
+      const message =
+        typeof err === "object" && err !== null && "message" in err
+          ? err.message
+          : undefined;
+      setConvertError(
+        (typeof message === "string" && message) || "PDF 변환에 실패했습니다.",
+      );
     } finally {
       if (convertTokenRef.current === token) setConverting(false);
     }

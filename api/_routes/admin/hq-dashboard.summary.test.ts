@@ -23,7 +23,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
       const chain = {
         order: () => chain,
         range: (from: number, to: number) =>
-          pending.then((r: { data: unknown; error: unknown }) => ({
+          pending.then((r: { data?: unknown; error?: unknown }) => ({
             ...r,
             data: Array.isArray(r.data) ? r.data.slice(from, to + 1) : r.data,
           })),

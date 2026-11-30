@@ -19,6 +19,37 @@ import {
   scoreCombos,
 } from "./metrics.js";
 
+interface RunnerInput {
+  db: SupabaseClient;
+  knowledgeType: BulkKnowledgeType;
+  userId: string | null;
+  note: string | null;
+  trace: AiTrace;
+}
+
+export type RunOutcome =
+  | {
+      ok: true;
+      runId: string;
+      queryCount: number;
+      metrics: RunMetrics;
+      perQuery: PerQueryResult[];
+    }
+  | { ok: false; reason: string };
+
+export type SweepItem =
+  | {
+      status: "done";
+      runId: string;
+      params: EvalParams;
+      metrics: RunMetrics;
+    }
+  | { status: "skipped"; params: EvalParams };
+
+export type SweepOutcome =
+  | { ok: true; queryCount: number; items: SweepItem[] }
+  | { ok: false; reason: string };
+
 /** 한 번의 평가에 쓰는 활성 질의 수 상한. */
 export const GOLDEN_QUERY_LIMIT = 100;
 
@@ -92,24 +123,6 @@ function runRow(
   };
 }
 
-type RunnerInput = {
-  db: SupabaseClient;
-  knowledgeType: BulkKnowledgeType;
-  userId: string | null;
-  note: string | null;
-  trace: AiTrace;
-};
-
-export type RunOutcome =
-  | {
-      ok: true;
-      runId: string;
-      queryCount: number;
-      metrics: RunMetrics;
-      perQuery: PerQueryResult[];
-    }
-  | { ok: false; reason: string };
-
 const NO_QUERIES =
   "활성 질의가 없습니다. 기준 문제집에 질의를 먼저 추가하세요.";
 
@@ -147,19 +160,6 @@ export async function runGoldenEval(
     perQuery: result.perQuery,
   };
 }
-
-export type SweepItem =
-  | {
-      status: "done";
-      runId: string;
-      params: EvalParams;
-      metrics: RunMetrics;
-    }
-  | { status: "skipped"; params: EvalParams };
-
-export type SweepOutcome =
-  | { ok: true; queryCount: number; items: SweepItem[] }
-  | { ok: false; reason: string };
 
 /**
  * 조합 비교. 임베딩은 질의당 1회만 만들고 조합마다 하이브리드 RPC 만 다시 부른다.

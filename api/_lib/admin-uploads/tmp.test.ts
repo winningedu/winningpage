@@ -2,7 +2,7 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import type { UploadField } from "../admin-sections/registry.js";
+import type { UploadField } from "../types.js";
 import {
   ALLOWED_MIME_TYPES,
   buildTempName,

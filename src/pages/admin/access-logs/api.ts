@@ -8,16 +8,9 @@ import {
   type AccessLogKind,
   accessLogPageSchema,
 } from "../../../../shared/access-log/contract.js";
+import type { AccessLogFilter } from "./types";
 
 export type { AccessLogEntry } from "../../../../shared/access-log/contract.js";
-
-export interface AccessLogFilter {
-  tenantCode: string;
-  from: string;
-  to: string;
-  kind: AccessLogKind | "";
-  page: number;
-}
 
 export function accessLogsQueryOptions(filter: AccessLogFilter) {
   return queryOptions({

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { site } from "@/config/site";
 
-type Props = {
+interface Props {
   no: string;
   title: string;
   intro: ReactNode;
@@ -11,7 +11,7 @@ type Props = {
   footer: string;
   titleExtra?: ReactNode;
   children: ReactNode;
-};
+}
 
 // 장 하나 = 인쇄 A4 한 쪽. 머리말(로고, SELF EVALUATION REPORT)과 바닥글(학생명, 과목, 쪽수)은 장마다 단다(명세 No.171).
 // mm 는 rem 규칙의 의도된 예외다. 인쇄 페이지가 물리 크기 A4(여백 15mm 제외 267mm)이므로.

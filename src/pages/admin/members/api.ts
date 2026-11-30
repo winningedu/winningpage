@@ -4,16 +4,11 @@
 import { z } from "zod";
 import { api } from "@/lib/http/client";
 import {
-  type MemberRow,
   memberRowSchema,
   membersListSchema,
 } from "../../../../shared/members/contract.js";
 import {
-  type MemberLinks,
-  type MemberMessages,
-  type MemberOrders,
   type MemberPatchBody,
-  type MemberServices,
   type MemberTenantBody,
   memberLinksSchema,
   memberMessagesSchema,
@@ -33,12 +28,6 @@ const tenantOptionsSchema = z.object({
     }),
   ),
 });
-
-export type ProfileRow = MemberRow;
-export type LinkedPerson = MemberLinks["items"][number];
-export type ProgramAccessRow = MemberServices["items"][number];
-export type OrderRow = MemberOrders["items"][number];
-export type MessageLogRow = MemberMessages["items"][number];
 
 export const memberKeys = {
   all: ["admin", "members"] as const,

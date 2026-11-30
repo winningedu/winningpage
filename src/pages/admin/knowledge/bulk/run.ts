@@ -8,7 +8,8 @@ import type {
   DedupeResult,
 } from "../../../../../api/_lib/knowledge/dedupe.js";
 import { errorMessage } from "../errorMessage";
-import { type BackfillRound, runBackfillUntilDone } from "./backfillLoop";
+import type { BackfillRound } from "../types";
+import { runBackfillUntilDone } from "./backfillLoop";
 import type { BulkAction } from "./flow";
 import {
   type BulkRequest,
@@ -17,23 +18,9 @@ import {
   chunk,
   defaultSelection,
 } from "./plan";
-import type { KnowledgeParseResult } from "./xlsx";
+import type { KnowledgeParseResult } from "./types";
 
-// 중복 검사는 행마다 임베딩을 1회 부른다. 서버 상한(200건)보다 작게 끊어 한 요청이
-// 함수 실행 상한(60초) 안에 끝나게 한다.
-const DEDUPE_CHUNK = 50;
-
-type Dispatch = (action: BulkAction) => void;
-
-// 서버 호출은 화면이 react-query useMutation 의 mutateAsync 로 넘긴다(실패는 예외).
-type BulkApplyResult = { inserted: number; updated: number; ids: string[] };
-
-export async function runDedupe({
-  knowledgeType,
-  parse,
-  dispatch,
-  dedupe,
-}: {
+interface RunDedupeInput {
   knowledgeType: BulkKnowledgeType;
   parse: KnowledgeParseResult;
   dispatch: Dispatch;
@@ -41,7 +28,37 @@ export async function runDedupe({
     knowledgeType: BulkKnowledgeType;
     items: DedupeItem[];
   }) => Promise<DedupeResult[]>;
-}): Promise<void> {
+}
+
+interface RunApplyInput {
+  knowledgeType: BulkKnowledgeType;
+  parse: KnowledgeParseResult;
+  selected: ReadonlySet<number>;
+  dispatch: Dispatch;
+  onReload: () => void;
+  bulk: (request: BulkRequest) => Promise<BulkApplyResult>;
+  backfill: () => Promise<BackfillRound>;
+}
+
+type Dispatch = (action: BulkAction) => void;
+
+// 서버 호출은 화면이 react-query useMutation 의 mutateAsync 로 넘긴다(실패는 예외).
+interface BulkApplyResult {
+  inserted: number;
+  updated: number;
+  ids: string[];
+}
+
+// 중복 검사는 행마다 임베딩을 1회 부른다. 서버 상한(200건)보다 작게 끊어 한 요청이
+// 함수 실행 상한(60초) 안에 끝나게 한다.
+const DEDUPE_CHUNK = 50;
+
+export async function runDedupe({
+  knowledgeType,
+  parse,
+  dispatch,
+  dedupe,
+}: RunDedupeInput): Promise<void> {
   const items = buildDedupeItems(parse);
   const merged = new Map<number, DedupeResult>();
   const progressText = () => `중복 검사 중 ${merged.size} / ${items.length}행`;
@@ -76,15 +93,7 @@ export async function runApply({
   onReload,
   bulk,
   backfill,
-}: {
-  knowledgeType: BulkKnowledgeType;
-  parse: KnowledgeParseResult;
-  selected: ReadonlySet<number>;
-  dispatch: Dispatch;
-  onReload: () => void;
-  bulk: (request: BulkRequest) => Promise<BulkApplyResult>;
-  backfill: () => Promise<BackfillRound>;
-}): Promise<void> {
+}: RunApplyInput): Promise<void> {
   const requests = buildBulkRequests(
     knowledgeType,
     parse,

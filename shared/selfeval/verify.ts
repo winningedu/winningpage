@@ -6,11 +6,11 @@ import { sessionStepSchema } from "./contract.js";
 import { mandatoryFixSchema, verificationSectionsSchema } from "./sections.js";
 import { stepIssueSchema } from "./session.js";
 
-// DB uuid 컬럼에 가므로 형식만 본다(버전 숫자는 보지 않는다).
-export const verifyBody = z.object({ sessionId: z.guid() });
-
 /** 브라우저가 보내는 모양. */
 export type VerifyBodyInput = z.input<typeof verifyBody>;
+
+// DB uuid 컬럼에 가므로 형식만 본다(버전 숫자는 보지 않는다).
+export const verifyBody = z.object({ sessionId: z.guid() });
 
 /** 검증 리포트. */
 const verificationSchema = z.looseObject({

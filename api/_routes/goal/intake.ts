@@ -73,6 +73,94 @@ import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
+type ValidatedIntakeInput = NonNullable<
+  ReturnType<typeof validateIntakeBody>["input"]
+>;
+
+type DeriveNaesinInput = Pick<
+  ValidatedIntakeInput,
+  | "naesinAllNone"
+  | "priorNaesinGrade"
+  | "gradeLabel"
+  | "naesinScale"
+  | "naesinOverall"
+  | "selectedNaesinExam"
+>;
+
+type DeriveMogoInput = Pick<
+  ValidatedIntakeInput,
+  "mockAllNone" | "mockRounds" | "selectedMockRound" | "gradeLabel"
+>;
+
+type MockRoundInput = Record<
+  "kor" | "math" | "tam1" | "tam2",
+  { grade: string; pct: number | null }
+> &
+  Record<"eng", { grade: string }>;
+
+interface MogoRoundScores {
+  kor: { percentile: number };
+  math: { percentile: number };
+  eng: string;
+  exp1: { percentile: number };
+  exp2: { percentile: number };
+}
+
+interface WeeklyScheduleInput {
+  ideal: { university: string; department: string };
+  min: { university: string; department: string };
+  studyHours: Record<string, number>;
+  weekSchedule: Record<string, DayPattern>;
+}
+
+interface DirectionSourceFields {
+  grade: string | null;
+  naesin_scores: unknown;
+  mock_exam_scores: unknown;
+  converted_grade: number | null;
+  current_mogo: number | null;
+}
+
+type RawMockRounds = Record<
+  string,
+  {
+    kor: { grade: string; pct: number | null };
+    math: { grade: string; pct: number | null };
+    eng: { grade: string };
+    tam1: { grade: string; pct: number | null };
+    tam2: { grade: string; pct: number | null };
+  }
+>;
+
+type ResolvedMockRounds = Record<
+  string,
+  {
+    kor: { grade: string; pct: number };
+    math: { grade: string; pct: number };
+    eng: { grade: string };
+    tam1: { grade: string; pct: number };
+    tam2: { grade: string; pct: number };
+  }
+>;
+
+export interface EngineDerivedInput {
+  /** SCHOOL_TYPE_MAP을 거친 라벨("일반고"/"특목고") — 코드값이 아니다. */
+  schoolType: string;
+  /** 학생이 실제로 고른 학년("고1"/"고2"/"고3") — '중3' 치환 전. */
+  gradeLabel: string;
+  naesinAllNone: boolean;
+  currentScore: number;
+  currentMogo: number;
+  lastNaesinExam: string;
+  lastMogoExam: string;
+  remainNaesin: number | null;
+  remainMogo: number | null;
+  weeklySchedule: ReturnType<typeof calculateWeekSchedule>;
+  ideal: { university: string; department: string };
+  min: { university: string; department: string };
+  now: Date;
+}
+
 /** 온보딩 원점(학생 현지 날짜). 수시 컷이 없는 awaiting_cuts 행은 원점을 두지 않는다. */
 export function resolveActualStartDate(
   hasSusiCuts: boolean,
@@ -91,7 +179,7 @@ export function resolveActualStartDate(
 // calcStudentBonusRates(bonus.js:113-122)의 학년 오프셋도 '고1'/'고2' 리터럴 비교다.
 // ---------------------------------------------------------------------------
 
-const SCHOOL_TYPE_MAP = {
+const SCHOOL_TYPE_MAP: Record<string, string> = {
   general: "일반고",
   special: "특목고", // 미결 Q6 — '특목,자사,영재고' 와 둘 다 special 로 판정된다
 };
@@ -99,7 +187,7 @@ const SCHOOL_TYPE_MAP = {
 // 중학교·초등학교는 grade_conversions 변환표가 필요해 아직 지원하지 않는다(§7-5, 미결 Q7).
 const UNSUPPORTED_SCHOOL_TYPES = ["middle", "elementary"];
 
-const GRADE_MAP = {
+const GRADE_MAP: Record<string, string> = {
   g1: "고1",
   g2: "고2",
   g3: "고3",
@@ -189,8 +277,16 @@ const MOCK_SUBJECTS = ["kor", "math", "tam1", "tam2"];
 // 애초에 무의미했기 때문이다(원본 내부 비대칭, calc/DIVERGENCE.md #1). 우리는 그 가드를
 // pipeline.js:219-222 에서 "오버라이드가 없을 때만" 으로 좁혀 세 학년 모두 오버라이드가
 // 실제로 적용되게 했다(사용자 승인) — 그래서 여기 표도 고1 을 채운다.
-const NAESIN_NONE_REMAINING = { 고1: 10, 고2: 6, 고3: 2 };
-const MOGO_NONE_REMAINING = { 고1: 14, 고2: 10, 고3: 6 };
+const NAESIN_NONE_REMAINING: Record<string, number | undefined> = {
+  고1: 10,
+  고2: 6,
+  고3: 2,
+};
+const MOGO_NONE_REMAINING: Record<string, number | undefined> = {
+  고1: 14,
+  고2: 10,
+  고3: 6,
+};
 
 // onboardingOptions.js:64-72 WEEKDAY_OPTIONS ↔ VIRTUAL_DAY_NAMES(schedule.js:18-26).
 // hasSchool 은 더 이상 여기서 고정하지 않는다(QA 행293) — 요일별 "학교 가는 날" 토글이
@@ -528,16 +624,7 @@ export function validateMockExamInput(
 
   // 값이 하나라도 있는 회차는 국/수/영/탐구1/탐구2 전부 채워야 한다(부분 회차는 종합
   // 백분위 계산을 왜곡한다 — buildMogoScores 주석 참고).
-  const mockRounds: Record<
-    string,
-    {
-      kor: { grade: string; pct: number | null };
-      math: { grade: string; pct: number | null };
-      eng: { grade: string };
-      tam1: { grade: string; pct: number | null };
-      tam2: { grade: string; pct: number | null };
-    }
-  > = {};
+  const mockRounds: Record<string, MockRoundInput> = {};
   // MOCK_FLOW(학년 순) 순서로 순회한다 — Object.entries(body 원본)는 클라이언트가 보낸
   // JSON 키 순서를 그대로 따르는데, calcJeongsiCompositeFE(jeongsi.js:195-212)의 영어
   // 점수는 "마지막으로 값이 있는 회차가 덮어쓴다"는 규칙이 Object.values() 순회 순서에
@@ -751,6 +838,7 @@ export function validateIntakeBody(body: unknown) {
   // QA 행290 재설계(qa3-held-high-design.md §2) 로직은 validateNaesinInput으로
   // 추출했다(내 정보 수정 부분 업데이트와 공유, 중복 구현 금지 — validateNaesinInput
   // JSDoc 참고).
+  const schoolTypeLabel = SCHOOL_TYPE_MAP[schoolType]; // 위에서 존재를 검증했다.
   const gradeLabel = GRADE_MAP[grade]; // 위에서 이미 GRADE_MAP[grade] 존재를 검증했다.
   const naesinResult = validateNaesinInput(body.naesin, gradeLabel);
   if (naesinResult.error) return { error: naesinResult.error };
@@ -805,6 +893,7 @@ export function validateIntakeBody(body: unknown) {
   return {
     input: {
       schoolType,
+      schoolTypeLabel,
       grade,
       gradeLabel,
       ideal: idealTarget.value,
@@ -873,7 +962,7 @@ export function isStoredNaesinAllNone(row: {
   return row.last_naesin_exam === "";
 }
 
-export function deriveNaesin(input) {
+export function deriveNaesin(input: DeriveNaesinInput) {
   const {
     naesinAllNone,
     priorNaesinGrade,
@@ -901,6 +990,12 @@ export function deriveNaesin(input) {
       ? Number(naesinOverall)
       : fiveScaleToNine(Number(naesinOverall));
 
+  if (!selectedNaesinExam) {
+    throw new TypeError(
+      "[intake] deriveNaesin: 전 시험 없음이 아닌데 선택한 시험이 없다",
+    );
+  }
+
   return {
     currentScore: nineScale ?? 0,
     lastNaesinExam: flowLabel(selectedNaesinExam),
@@ -918,7 +1013,10 @@ export function deriveNaesin(input) {
  * 과목군 입력이 하나도 없으면(전체 평균만 입력) 빈 객체 — 리포트 쪽이 4과목 flat 모드로
  * 폴백한다(qa3-held-high-design.md §7 입력 규칙).
  */
-export function deriveNaesinGroupAverages(naesinExams, selectedNaesinExam) {
+export function deriveNaesinGroupAverages(
+  naesinExams: ValidatedIntakeInput["naesinExams"],
+  selectedNaesinExam: ValidatedIntakeInput["selectedNaesinExam"],
+) {
   if (!selectedNaesinExam) return {};
   const match = naesinExams.find((exam) => exam.key === selectedNaesinExam.key);
   if (!match) return {};
@@ -938,7 +1036,7 @@ export function deriveNaesinGroupAverages(naesinExams, selectedNaesinExam) {
  * 소수 등급(2.5 등)도 통과시키므로, 밴드 조회 전에 반올림 후 [1,9] 로 클램프한다.
  * (영어는 이 환산을 타지 않는다 — 아래 buildMogoScores 참고.)
  */
-function gradeToPercentile(rawGrade) {
+function gradeToPercentile(rawGrade: string) {
   const numeric = Number(rawGrade);
   // 방어선. validateIntakeBody 가 normalizeGrade 로 정규화하므로 정상 경로에서는
   // 걸리지 않는다. Math.round(NaN) = NaN → Math.max(1, NaN) = NaN 이라 클램프가
@@ -954,28 +1052,6 @@ function gradeToPercentile(rawGrade) {
   const band = GRADE_PERCENTILE[index]!;
   return Math.round((band.min + band.max) / 2);
 }
-
-type RawMockRounds = Record<
-  string,
-  {
-    kor: { grade: string; pct: number | null };
-    math: { grade: string; pct: number | null };
-    eng: { grade: string };
-    tam1: { grade: string; pct: number | null };
-    tam2: { grade: string; pct: number | null };
-  }
->;
-
-type ResolvedMockRounds = Record<
-  string,
-  {
-    kor: { grade: string; pct: number };
-    math: { grade: string; pct: number };
-    eng: { grade: string };
-    tam1: { grade: string; pct: number };
-    tam2: { grade: string; pct: number };
-  }
->;
 
 /**
  * 회차별 pct(사용자가 고른 백분위 칩)를 확정한다 — pct가 있으면 그대로, 없으면(칩을 안
@@ -1033,16 +1109,7 @@ function resolveMockRoundPercentiles(
  *    전 회차가 없으면(mockAllNone) 이 함수 자체를 호출하지 않는다(deriveMogo 참고).
  */
 function buildMogoScores(resolvedMockRounds: ResolvedMockRounds) {
-  const scores: Record<
-    string,
-    {
-      kor: { percentile: number };
-      math: { percentile: number };
-      eng: string;
-      exp1: { percentile: number };
-      exp2: { percentile: number };
-    }
-  > = {};
+  const scores: Record<string, MogoRoundScores> = {};
 
   for (const [key, round] of Object.entries(resolvedMockRounds)) {
     scores[key] = {
@@ -1069,7 +1136,7 @@ function buildMogoScores(resolvedMockRounds: ResolvedMockRounds) {
  * buildInitialStudentState 내부의 `${state.grade}_${lastMogo}` 조합(치환된 '중3' 포함)에
  * 의존할 일이 아예 없다.
  */
-export function deriveMogo(input) {
+export function deriveMogo(input: DeriveMogoInput) {
   const { mockAllNone, mockRounds, selectedMockRound, gradeLabel } = input;
 
   if (mockAllNone) {
@@ -1082,6 +1149,12 @@ export function deriveMogo(input) {
   }
 
   const resolvedRounds = resolveMockRoundPercentiles(mockRounds);
+
+  if (!selectedMockRound) {
+    throw new TypeError(
+      "[intake] deriveMogo: 전 회차 없음이 아닌데 선택한 회차가 없다",
+    );
+  }
 
   return {
     currentMogo: calcJeongsiCompositeFE(buildMogoScores(resolvedRounds)),
@@ -1118,12 +1191,7 @@ export function buildWeeklySchedule({
   min,
   studyHours,
   weekSchedule,
-}: {
-  ideal: { university: string; department: string };
-  min: { university: string; department: string };
-  studyHours: Record<string, number>;
-  weekSchedule: Record<string, DayPattern>;
-}) {
+}: WeeklyScheduleInput) {
   const selfStudyHours: Record<string, number> = {};
   for (const { short, long } of WEEKDAYS) {
     selfStudyHours[long] = studyHours[short]!;
@@ -1152,13 +1220,7 @@ export function buildWeeklySchedule({
 export async function regenerateDirectionReports(
   supabaseAdmin: SupabaseClient,
   profileId: string,
-  savedRow: {
-    grade: string | null;
-    naesin_scores: unknown;
-    mock_exam_scores: unknown;
-    converted_grade: number | null;
-    current_mogo: number | null;
-  },
+  savedRow: DirectionSourceFields,
 ): Promise<void> {
   for (const kind of ["naesin", "jungsi"] as const) {
     const legacyEntry =
@@ -1184,24 +1246,6 @@ export async function regenerateDirectionReports(
     });
   }
 }
-
-export type EngineDerivedInput = {
-  /** SCHOOL_TYPE_MAP을 거친 라벨("일반고"/"특목고") — 코드값이 아니다. */
-  schoolType: string;
-  /** 학생이 실제로 고른 학년("고1"/"고2"/"고3") — '중3' 치환 전. */
-  gradeLabel: string;
-  naesinAllNone: boolean;
-  currentScore: number;
-  currentMogo: number;
-  lastNaesinExam: string;
-  lastMogoExam: string;
-  remainNaesin: number | null;
-  remainMogo: number | null;
-  weeklySchedule: ReturnType<typeof calculateWeekSchedule>;
-  ideal: { university: string; department: string };
-  min: { university: string; department: string };
-  now: Date;
-};
 
 /**
  * 목표 대학 컷 조회 → 계산 엔진 호출 → 저장용 확률 스냅샷까지, "합격가능성 계산
@@ -1318,8 +1362,8 @@ export const intake = userFactory
       }
 
       const input = validated.input;
-      const schoolType = SCHOOL_TYPE_MAP[input.schoolType];
-      const inputGrade = GRADE_MAP[input.grade]; // 온보딩에서 학생이 실제로 고른 학년
+      const schoolType = input.schoolTypeLabel;
+      const inputGrade = input.gradeLabel; // 온보딩에서 학생이 실제로 고른 학년
 
       // 5) 성적 파생 — remain_naesin/remain_mogo도 이 두 함수가 직접 계산해 돌려준다
       //    (deriveNaesin/deriveMogo 주석 참고, QA 행290・291 재설계로 아래 옛 remainingNaesin/

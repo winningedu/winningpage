@@ -2,13 +2,18 @@
 // 문장 id 와 evidence 는 생성 때 서버가 붙인 것이라, 고친 문장에 옛 근거를 그대로 두면
 // 검증과 표시가 거짓 근거를 가리킨다. 그래서 글자가 같은 문장만 연결을 유지한다.
 
-import {
-  type EvidenceSources,
-  resolveSentenceEvidence,
-  studentEvidence,
-} from "./evidence.js";
+import { resolveSentenceEvidence, studentEvidence } from "./evidence.js";
 import { ensureTerminalPunctuation, splitSentences } from "./text.js";
-import type { GenerationSections, Paragraph, Sentence } from "./types.js";
+import type {
+  EvidenceSources,
+  GenerationSections,
+  Paragraph,
+  Sentence,
+} from "./types.js";
+
+export type RelinkResult =
+  | { ok: true; sections: GenerationSections }
+  | { ok: false; code: "PARAGRAPH_COUNT"; message: string };
 
 const stripSpaces = (v: string): string => v.replace(/\s+/g, "");
 
@@ -22,10 +27,6 @@ export function paragraphTexts(sections: GenerationSections): string[] {
 export function plainText(sections: GenerationSections): string {
   return paragraphTexts(sections).join("\n\n");
 }
-
-export type RelinkResult =
-  | { ok: true; sections: GenerationSections }
-  | { ok: false; code: "PARAGRAPH_COUNT"; message: string };
 
 /**
  * 고친 문단 글을 문장으로 나눠 이전 문장과 공백 무시로 비교한다.

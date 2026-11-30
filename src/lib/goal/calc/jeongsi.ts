@@ -23,6 +23,31 @@
 // 다른 계산 모듈에도 같은 헬퍼가 필요할 수 있으나, 공용 모듈이 확정되기 전까지는
 // 원본과 동일한 동작을 보장하기 위해 이 모듈 안에 사본으로 둔다(export 하지 않음).
 
+// 여러 회차의 모의고사 백분위를 묶어 "종합 백분위" 하나를 낸다.
+// 과목별로 회차 평균을 먼저 내고, (국어 + 수학 + 탐구평균) / 3 에 영어 감점을 더한다.
+// 탐구는 탐구1·탐구2 각각의 평균을 다시 평균한다(5과목 균등가중이 아니라 3분할).
+// 소수 둘째 자리까지 반올림한다.
+//
+// calcJeongsiCompositeFE 입력 회차 1건의 과목 점수.
+interface JeongsiSubjectScore {
+  grade?: unknown;
+  percentile?: number | null | undefined;
+}
+
+// mogoScores 형태: Record<회차키, {
+//   kor: { grade, percentile }, math: { grade, percentile }, eng: string,
+//   exp1: { grade, percentile }, exp2: { grade, percentile }, exp1Track, exp2Track
+// }>
+export interface JeongsiMogoRound {
+  kor: JeongsiSubjectScore;
+  math: JeongsiSubjectScore;
+  eng: string;
+  exp1: JeongsiSubjectScore;
+  exp2: JeongsiSubjectScore;
+  exp1Track?: unknown;
+  exp2Track?: unknown;
+}
+
 // NOTE(target-parity): Number(v || 0) 이므로 NaN·null·undefined·''·false 가 전부 0이 된다.
 function round1(v: unknown) {
   return Math.round(Number(v || 0) * 10) / 10;
@@ -228,31 +253,6 @@ export function getEnglishPenaltyFE(grade: number) {
     9: -16,
   };
   return t[floor]! + (grade - floor) * (t[ceil]! - t[floor]!);
-}
-
-// 여러 회차의 모의고사 백분위를 묶어 "종합 백분위" 하나를 낸다.
-// 과목별로 회차 평균을 먼저 내고, (국어 + 수학 + 탐구평균) / 3 에 영어 감점을 더한다.
-// 탐구는 탐구1·탐구2 각각의 평균을 다시 평균한다(5과목 균등가중이 아니라 3분할).
-// 소수 둘째 자리까지 반올림한다.
-//
-// calcJeongsiCompositeFE 입력 회차 1건의 과목 점수.
-interface JeongsiSubjectScore {
-  grade?: unknown;
-  percentile?: number | null;
-}
-
-// mogoScores 형태: Record<회차키, {
-//   kor: { grade, percentile }, math: { grade, percentile }, eng: string,
-//   exp1: { grade, percentile }, exp2: { grade, percentile }, exp1Track, exp2Track
-// }>
-export interface JeongsiMogoRound {
-  kor: JeongsiSubjectScore;
-  math: JeongsiSubjectScore;
-  eng: string;
-  exp1: JeongsiSubjectScore;
-  exp2: JeongsiSubjectScore;
-  exp1Track?: unknown;
-  exp2Track?: unknown;
 }
 
 export function calcJeongsiCompositeFE(

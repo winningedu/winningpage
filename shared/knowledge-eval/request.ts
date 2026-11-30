@@ -4,6 +4,9 @@
 
 import { z } from "zod";
 import { EVAL_MODES, KNOWLEDGE_TYPES } from "./contract.js";
+export type EvalOverrides = z.output<typeof evalOverrides>;
+export type SweepGrid = z.output<typeof sweepGrid>;
+export type EvalRequestBody = z.output<typeof evalRequestBody>;
 
 /** 조합 비교 한 번에 돌리는 조합 수 상한. */
 export const SWEEP_MAX_COMBOS = 24;
@@ -42,7 +45,6 @@ const evalOverrides = z.object(
   },
   { error: "params 는 객체여야 합니다." },
 );
-export type EvalOverrides = z.output<typeof evalOverrides>;
 
 const numberList = z
   .array(z.number({ error: GRID_SHAPE_MESSAGE }), { error: GRID_SHAPE_MESSAGE })
@@ -106,7 +108,6 @@ const sweepGrid = z
       }
     }
   });
-export type SweepGrid = z.output<typeof sweepGrid>;
 
 // 필드 순서가 사유의 우선순위다: 지식 유형, 메모, 그 뒤 action 별 칸.
 const common = {
@@ -141,4 +142,3 @@ export const evalRequestBody = z.discriminatedUnion(
         : "요청 바디가 올바르지 않습니다.",
   },
 );
-export type EvalRequestBody = z.output<typeof evalRequestBody>;

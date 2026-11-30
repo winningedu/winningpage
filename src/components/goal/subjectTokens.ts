@@ -50,7 +50,8 @@ const SUBJECT_LABELS = {
 };
 
 export function getSubjectLabel(key?: string | null) {
-  return SUBJECT_LABELS[resolveSubjectId(key)] ?? SUBJECT_LABELS.etc;
+  const labels: Record<string, string | undefined> = SUBJECT_LABELS;
+  return labels[resolveSubjectId(key)] ?? SUBJECT_LABELS.etc;
 }
 
 // goal_workbooks(문제집)만 쓰는 5종 — goal_plan_tasks/goal_subject_targets/

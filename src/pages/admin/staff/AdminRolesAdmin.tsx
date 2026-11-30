@@ -27,6 +27,10 @@ import {
 } from "./api";
 import { RoleEditorRoute } from "./RoleEditor";
 
+interface AdminRolesAdminProps {
+  config: { title: string; searchPlaceholder: string; [key: string]: unknown };
+}
+
 // ---------------------------------------------------------------------------
 // 관리자 권한 관리(adminRoles): 권한 묶음 CRUD.
 //
@@ -39,10 +43,6 @@ import { RoleEditorRoute } from "./RoleEditor";
 // ---------------------------------------------------------------------------
 
 const ROLES_PATH = "/admin/adminRoles";
-
-interface AdminRolesAdminProps {
-  config: { title: string; searchPlaceholder: string; [key: string]: unknown };
-}
 
 export default function AdminRolesAdmin({ config }: AdminRolesAdminProps) {
   return (

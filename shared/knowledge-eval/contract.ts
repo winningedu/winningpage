@@ -4,10 +4,19 @@
 
 import { z } from "zod";
 import { uuidId } from "../http/params.js";
+export type KnowledgeType = z.output<typeof knowledgeTypeSchema>;
+export type GoldenCreateInput = z.input<typeof goldenCreateBody>;
+export type GoldenPatchInput = z.input<typeof goldenPatchBody>;
+export type PerQueryResult = z.output<typeof perQueryResult>;
+export type RunResponse = z.output<typeof runResponse>;
+export type SweepResponse = z.output<typeof sweepResponse>;
+export type EvalRun = z.output<typeof evalRun>;
+export type RunsResponse = z.output<typeof runsResponse>;
+export type GoldenQuery = z.output<typeof goldenQuery>;
+export type GoldenList = z.output<typeof goldenList>;
 
 export const KNOWLEDGE_TYPES = ["topic_pattern", "verified_resource"] as const;
 export const knowledgeTypeSchema = z.enum(KNOWLEDGE_TYPES);
-export type KnowledgeType = z.output<typeof knowledgeTypeSchema>;
 
 export const EVAL_MODES = ["vector", "hybrid"] as const;
 
@@ -44,7 +53,6 @@ export const goldenCreateBody = z.strictObject({
   knowledge_type: knowledgeTypeSchema,
   ...goldenFields,
 });
-export type GoldenCreateInput = z.input<typeof goldenCreateBody>;
 
 /** PATCH /queries/:id 경로. */
 export const goldenIdParams = z.object({ id: uuidId });
@@ -60,7 +68,6 @@ export const goldenPatchBody = z
   .refine((body) => Object.keys(body).length > 0, {
     message: "고칠 값이 하나 이상 필요합니다.",
   });
-export type GoldenPatchInput = z.input<typeof goldenPatchBody>;
 
 // ---------------------------------------------------------------------------
 // 응답
@@ -85,7 +92,6 @@ export const perQueryResult = z.object({
   expectedIds: z.array(z.string()),
   ranks: z.array(z.number().nullable()),
 });
-export type PerQueryResult = z.output<typeof perQueryResult>;
 
 /** POST { action: "run" } 200. params 는 덮어쓴 값에 운영값을 채운 실행 값이다. */
 export const runResponse = z.object({
@@ -95,7 +101,6 @@ export const runResponse = z.object({
   metrics: runMetrics,
   perQuery: z.array(perQueryResult),
 });
-export type RunResponse = z.output<typeof runResponse>;
 
 /** POST { action: "sweep" } 200. 시간 예산을 넘긴 조합은 skipped 다. */
 export const sweepResponse = z.object({
@@ -113,7 +118,6 @@ export const sweepResponse = z.object({
     ]),
   ),
 });
-export type SweepResponse = z.output<typeof sweepResponse>;
 
 /** knowledge_eval_runs 행. 화면이 읽는 열만 검증하고 나머지(created_by 등)는 통과시킨다. */
 export const evalRun = z.looseObject({
@@ -127,7 +131,6 @@ export const evalRun = z.looseObject({
   per_query: z.array(perQueryResult),
   note: z.string().nullable(),
 });
-export type EvalRun = z.output<typeof evalRun>;
 
 /** GET ?view=runs 200. productionParams 는 지식 유형별 운영값이다. */
 export const runsResponse = z.object({
@@ -137,7 +140,6 @@ export const runsResponse = z.object({
   }),
   items: z.array(evalRun),
 });
-export type RunsResponse = z.output<typeof runsResponse>;
 
 /** 기준 문제집 행. 목록, 만든 행, 고친 행이 같은 모양이다. */
 export const goldenQuery = z.object({
@@ -153,7 +155,5 @@ export const goldenQuery = z.object({
   is_active: z.boolean(),
   created_at: z.string(),
 });
-export type GoldenQuery = z.output<typeof goldenQuery>;
 
 export const goldenList = z.object({ items: z.array(goldenQuery) });
-export type GoldenList = z.output<typeof goldenList>;

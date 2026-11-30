@@ -62,6 +62,7 @@ import {
   type recommendTopicsResponse,
 } from "../../../shared/performance/recommend-topics.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
 import { generateWithRetry, PERFORMANCE_MODEL } from "../../_lib/ai/gemini.js";
 import {
@@ -108,6 +109,42 @@ import {
 } from "../../_lib/serviceAccess.js";
 import { isSchoolmentorSite } from "../../_lib/site.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+
+/** 세션 SELECT 컬럼(§ SESSION_COLUMNS)과 정확히 대응하는 최소 필드 형태. */
+type SessionRow = Pick<
+  Tables<"performance_sessions">,
+  | "id"
+  | "profile_id"
+  | "status"
+  | "grade_label"
+  | "semester"
+  | "school_type"
+  | "subject_group"
+  | "subject"
+  | "career_goal"
+  | "previous_topic"
+  | "guide_input_mode"
+  | "guide_freetext"
+> & {
+  current_step: number | null;
+  completed_steps: unknown;
+  guide_json: unknown;
+  topic_attempt_count: number | null;
+};
+
+/** performance_topics 저장/조회 행. */
+type TopicRow = Pick<
+  Tables<"performance_topics">,
+  "id" | "round" | "idx" | "selected"
+> & {
+  title: string;
+  subtitle: string;
+  tags: unknown;
+  detail: unknown;
+};
+
+/** 모델이 낸 주제 1건(구조 검증 전). 키 존재만 스키마가 보장하므로 값은 unknown으로 받는다. */
+type ModelTopic = Record<string, unknown>;
 
 const SERVICE_KEY = "suhaeng";
 
@@ -169,41 +206,6 @@ const SESSION_COLUMNS = [
   // `analyze-guide.js`의 `guide_analysis_count`(sql/55)와 같은 선행 조건이다.
   "topic_attempt_count",
 ].join(",");
-
-/** 세션 SELECT 컬럼(§ SESSION_COLUMNS)과 정확히 대응하는 최소 필드 형태. */
-type SessionRow = {
-  id: string;
-  profile_id: string;
-  status: string;
-  current_step: number | null;
-  completed_steps: unknown;
-  grade_label: string | null;
-  semester: string | null;
-  school_type: string | null;
-  subject_group: string | null;
-  subject: string | null;
-  career_goal: string | null;
-  previous_topic: string | null;
-  guide_input_mode: string | null;
-  guide_freetext: string | null;
-  guide_json: unknown;
-  topic_attempt_count: number | null;
-};
-
-/** performance_topics 저장/조회 행. */
-type TopicRow = {
-  id: string;
-  round: number;
-  idx: number;
-  title: string;
-  subtitle: string;
-  tags: unknown;
-  detail: unknown;
-  selected: boolean;
-};
-
-/** 모델이 낸 주제 1건(구조 검증 전). 키 존재만 스키마가 보장하므로 값은 unknown으로 받는다. */
-type ModelTopic = Record<string, unknown>;
 
 function fail(
   c: Context,
@@ -394,13 +396,15 @@ export const recommendTopics = userFactory
 
     // ── STEP1/STEP2 선행 조건. 여기서 막지 않으면 `미입력`투성이 프롬프트가 회차를
     //    태우고 쓸모없는 주제 3건을 돌려준다. 둘 다 **무차감**이다.
-    const missingBasic = [
-      "grade_label",
-      "semester",
-      "subject_group",
-      "subject",
-      "career_goal",
-    ].find((column) => !String(sessionRow[column] || "").trim());
+    const missingBasic = (
+      [
+        "grade_label",
+        "semester",
+        "subject_group",
+        "subject",
+        "career_goal",
+      ] satisfies Array<keyof SessionRow>
+    ).find((column) => !String(sessionRow[column] || "").trim());
 
     if (missingBasic) {
       return fail(
@@ -873,7 +877,7 @@ export const recommendTopics = userFactory
             // ⓓ — 원문은 서버 로그에만 남긴다. 응답 본문에는 싣지 않는다.
             console.error(
               "performance/recommend-topics JSON 파싱 실패:",
-              parseError?.message,
+              parseError instanceof Error ? parseError.message : undefined,
               rawText.slice(0, 400),
             );
             trace.annotateLastCall(validationOf(false, lastFailure));

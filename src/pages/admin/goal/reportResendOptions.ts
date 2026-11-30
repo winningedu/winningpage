@@ -30,11 +30,11 @@ import {
 
 export type ResendKind = "daily" | "weekly" | "monthly";
 
-export type ResendCandidate = {
+export interface ResendCandidate {
   periodKey: string;
   /** select 옵션에 붙일 상대 표기("오늘"/"지난 주"/"이번 달" 등). */
   label: string;
-};
+}
 
 /**
  * 오늘부터 13일 전까지, 최근순 14개(=MAX_RESEND_DAYS_AGO 이내 전량).

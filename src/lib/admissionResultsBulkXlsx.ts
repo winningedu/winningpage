@@ -39,8 +39,85 @@
 // =====================================================================
 
 import * as XLSX from "xlsx";
+import type { ResultRow } from "../../shared/admission/resultRow.js";
 
 import { clean } from "./admissionParsing.js";
+
+interface ResultRowsParsed {
+  rows: ResultPayload[];
+  errors: ErrorEntry[];
+  warnings: WarningEntry[];
+  summary: {
+    willInsert: number;
+    willUpdate: number;
+    willSkip: number;
+    warningCounts: Record<string, number>;
+    errorCounts: Record<string, number>;
+  };
+}
+
+interface TruncationLocation {
+  id: unknown;
+  rowIndex: number;
+  column: string;
+}
+type TruncatedCell = TruncationLocation & { originalLength: number };
+
+type ErrorType =
+  | "sheetNotFound"
+  | "truncatedColumn"
+  | "missingRequiredFields"
+  | "invalidResultYear"
+  | "invalidMainTrack"
+  | "invalidScreeningCategory"
+  | "invalidGrade"
+  | "invalidCompetitionRate"
+  | "invalidNumber"
+  | "invalidInteger"
+  | "invalidId"
+  | "idNotFound"
+  | "duplicateNaturalKey";
+
+type WarningType =
+  | "allGradesEmpty"
+  | "competitionRateZero"
+  | "gradeCutInversion";
+
+interface RowContext {
+  rowIndex: number;
+  resultYear: unknown;
+  universityKey: unknown;
+  departmentKey: unknown;
+  admissionTrack: unknown;
+  column?: string;
+}
+
+interface ErrorEntry {
+  row: number;
+  resultYear: unknown;
+  universityKey: unknown;
+  departmentKey: unknown;
+  admissionTrack: unknown;
+  // RowContext.column도 optional(string | undefined)이라 fail()이 그대로
+  // 전달한다 — exactOptionalPropertyTypes 하에서 undefined 명시 대입을
+  // 허용해야 한다(키 생략과 동일하게 취급, 값 자체는 원래도 optional).
+  column?: string | undefined;
+  type: ErrorType;
+  reason: string;
+}
+
+interface WarningEntry {
+  row: number;
+  resultYear: unknown;
+  universityKey: unknown;
+  departmentKey: unknown;
+  admissionTrack: unknown;
+  column?: string;
+  type: WarningType;
+  reason: string;
+}
+
+type ResultPayload = ResultRow;
 
 export const ADMISSION_RESULTS_BULK_XLSX_COLUMNS = [
   "id",
@@ -150,9 +227,6 @@ function serializeExportCell(rawValue: unknown): string | number | boolean {
   return String(rawValue);
 }
 
-type TruncationLocation = { id: unknown; rowIndex: number; column: string };
-type TruncatedCell = TruncationLocation & { originalLength: number };
-
 function truncateIfNeeded(
   value: string | number | boolean,
   location: TruncationLocation,
@@ -250,92 +324,6 @@ function naturalKeyOf(fields: Record<string, unknown>): string {
   }).join("::");
 }
 
-type ErrorType =
-  | "sheetNotFound"
-  | "truncatedColumn"
-  | "missingRequiredFields"
-  | "invalidResultYear"
-  | "invalidMainTrack"
-  | "invalidScreeningCategory"
-  | "invalidGrade"
-  | "invalidCompetitionRate"
-  | "invalidNumber"
-  | "invalidInteger"
-  | "invalidId"
-  | "idNotFound"
-  | "duplicateNaturalKey";
-
-type WarningType =
-  | "allGradesEmpty"
-  | "competitionRateZero"
-  | "gradeCutInversion";
-
-type RowContext = {
-  rowIndex: number;
-  resultYear: unknown;
-  universityKey: unknown;
-  departmentKey: unknown;
-  admissionTrack: unknown;
-  column?: string;
-};
-
-type ErrorEntry = {
-  row: number;
-  resultYear: unknown;
-  universityKey: unknown;
-  departmentKey: unknown;
-  admissionTrack: unknown;
-  // RowContext.column도 optional(string | undefined)이라 fail()이 그대로
-  // 전달한다 — exactOptionalPropertyTypes 하에서 undefined 명시 대입을
-  // 허용해야 한다(키 생략과 동일하게 취급, 값 자체는 원래도 optional).
-  column?: string | undefined;
-  type: ErrorType;
-  reason: string;
-};
-
-type WarningEntry = {
-  row: number;
-  resultYear: unknown;
-  universityKey: unknown;
-  departmentKey: unknown;
-  admissionTrack: unknown;
-  column?: string;
-  type: WarningType;
-  reason: string;
-};
-
-type ResultPayload = {
-  result_year: number;
-  university_key: string;
-  university_name: string;
-  department_key: string;
-  department_name: string;
-  main_track: string | null;
-  screening_category: string | null;
-  admission_track: string;
-  grade_50: number | null;
-  grade_70: number | null;
-  grade_85: number | null;
-  grade_90: number | null;
-  grade_avg: number | null;
-  grade_min: number | null;
-  grade_avg10: number | null;
-  grade_min10: number | null;
-  grade_first_avg: number | null;
-  converted_score: number | null;
-  percentile: number | null;
-  quota: number | null;
-  competition_rate: number | null;
-  waitlist_rank: string | null;
-  subject_reflection: string | null;
-  variant_seq: number;
-  source_sheet: string | null;
-  source_row: number | null;
-  note: string | null;
-  is_active: boolean;
-  id?: number;
-};
-
 /**
  * xlsx workbook → payload 행 배열 + errors/warnings + 미리보기용 summary.
  *
@@ -350,18 +338,7 @@ type ResultPayload = {
 export function parseAdmissionResultRowsFromXlsx(
   workbook: XLSX.WorkBook,
   existingIdSet: Set<number>,
-): {
-  rows: ResultPayload[];
-  errors: ErrorEntry[];
-  warnings: WarningEntry[];
-  summary: {
-    willInsert: number;
-    willUpdate: number;
-    willSkip: number;
-    warningCounts: Record<string, number>;
-    errorCounts: Record<string, number>;
-  };
-} {
+): ResultRowsParsed {
   const sheetName = workbook.SheetNames[0];
   const worksheet = sheetName ? workbook.Sheets[sheetName] : null;
   const errors: ErrorEntry[] = [];

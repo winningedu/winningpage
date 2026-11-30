@@ -9,6 +9,15 @@ import {
   type VerificationSections,
 } from "@/lib/selfeval/types";
 
+interface DetailOverrides {
+  session?: Record<string, unknown>;
+  activities?: SessionActivityView[];
+  memos?: SessionDetailResponse["memos"];
+  reports?: Partial<SessionDetailResponse["reports"]>;
+  regenerationsLeft?: number;
+  current?: SessionDetailResponse["current"];
+}
+
 export function makeAnalysis(
   values: Partial<Record<AnalysisField, string>> = {},
   sources: Partial<Record<AnalysisField, "record" | "student" | "empty">> = {},
@@ -81,16 +90,7 @@ const SESSION_BASE = {
   completedAt: null,
 } as const;
 
-export function makeDetail(
-  over: {
-    session?: Record<string, unknown>;
-    activities?: SessionActivityView[];
-    memos?: SessionDetailResponse["memos"];
-    reports?: Partial<SessionDetailResponse["reports"]>;
-    regenerationsLeft?: number;
-    current?: SessionDetailResponse["current"];
-  } = {},
-) {
+export function makeDetail(over: DetailOverrides = {}) {
   return {
     kind: "ok" as const,
     data: {

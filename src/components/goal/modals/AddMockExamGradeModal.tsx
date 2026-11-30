@@ -4,6 +4,31 @@ import AppModal from "@/components/goal/AppModal";
 import { MOCK_EXAM_ROUNDS } from "@/components/goal/goalFormOptions";
 import ModalField from "@/components/goal/ModalField";
 
+// 과목별 백분위 행 — ModalField(라벨 위/컨트롤 아래)와 달리 시안(#22)은 "국어 82 백분위"처럼
+// 라벨-입력-접미가 한 줄에 나란히 놓인다. 레이아웃이 달라 ModalField를 재사용하지 않고 로컬
+// 서브컴포넌트로 둔다.
+interface PercentileFieldProps {
+  label: string;
+  value: string;
+  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  placeholder?: string;
+}
+
+interface MockExamEntry {
+  term: string;
+  examDate: string;
+  subjects: Record<string, string>;
+}
+
+interface AddMockExamGradeModalProps {
+  open: boolean;
+  onClose: () => void;
+  onSubmit: (entry: MockExamEntry) => Promise<{ ok: boolean; detail?: string }>;
+  // 편집 모드(회차 수정) 전용 — 있으면 폼을 이 값으로 채우고 타이틀·저장 버튼 문구를
+  // 수정 모드로 바꾼다(성적관리 행322). 없으면 기존 추가 모드 그대로.
+  initialEntry?: MockExamEntry;
+}
+
 // 모의고사 성적 추가 모달 — docs/figma-goal/part-08.md #22 (530×574 = 33.125rem × 35.875rem,
 // 높이는 주석용). 트리거: MockExamCard("+ 성적 추가").
 const ROUND_OPTIONS = MOCK_EXAM_ROUNDS.map((label) => ({
@@ -23,16 +48,6 @@ const SUBJECTS = [
   { key: "tam1", label: "탐구1", placeholder: "76" },
   { key: "tam2", label: "탐구2", placeholder: "76" },
 ];
-
-// 과목별 백분위 행 — ModalField(라벨 위/컨트롤 아래)와 달리 시안(#22)은 "국어 82 백분위"처럼
-// 라벨-입력-접미가 한 줄에 나란히 놓인다. 레이아웃이 달라 ModalField를 재사용하지 않고 로컬
-// 서브컴포넌트로 둔다.
-type PercentileFieldProps = {
-  label: string;
-  value: string;
-  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
-  placeholder?: string;
-};
 
 function PercentileField({
   label,
@@ -67,21 +82,6 @@ function PercentileField({
     </div>
   );
 }
-
-type MockExamEntry = {
-  term: string;
-  examDate: string;
-  subjects: Record<string, string>;
-};
-
-type AddMockExamGradeModalProps = {
-  open: boolean;
-  onClose: () => void;
-  onSubmit: (entry: MockExamEntry) => Promise<{ ok: boolean; detail?: string }>;
-  // 편집 모드(회차 수정) 전용 — 있으면 폼을 이 값으로 채우고 타이틀·저장 버튼 문구를
-  // 수정 모드로 바꾼다(성적관리 행322). 없으면 기존 추가 모드 그대로.
-  initialEntry?: MockExamEntry;
-};
 
 // onSubmit: async (entry) => {ok:boolean, detail?:string} — entry = {term, examDate, subjects}.
 // 실제 API 호출(addGoalGrade/updateGoalGrade)은 호출부(Grades.jsx)가 맡는다.

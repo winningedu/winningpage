@@ -41,6 +41,12 @@ export type {
   TenantRow,
 };
 
+/** id 는 경로로 가고 본문에는 싣지 않는다. updatedAt 은 불러올 때의 값이라 그 사이 다른 관리자가 고쳤으면 서버가 409 로 막는다. */
+export type PatchTenantBody = PatchTenantInput & { id: string };
+
+/** 한 행의 upsert 본문. 변경자(updated_by)는 서버가 세션에서 채운다. tenant_id 는 경로로 가고 본문에는 싣지 않는다. */
+export type ServiceSettingBody = PutServiceSettingInput & { tenant_id: string };
+
 export function fetchTenants(signal?: AbortSignal): Promise<TenantList> {
   return api.get("admin/tenants", { signal }).json(tenantListSchema);
 }
@@ -57,9 +63,6 @@ export function fetchTenantDetail(
     .get(`admin/tenants/${encodeURIComponent(id)}`, { signal })
     .json(tenantDetailSchema);
 }
-
-/** id 는 경로로 가고 본문에는 싣지 않는다. updatedAt 은 불러올 때의 값이라 그 사이 다른 관리자가 고쳤으면 서버가 409 로 막는다. */
-export type PatchTenantBody = PatchTenantInput & { id: string };
 
 export function patchTenant(body: PatchTenantBody): Promise<TenantSaved> {
   const { id, ...json } = body;
@@ -78,9 +81,6 @@ export function fetchServiceSettings(
     })
     .json(serviceSettingsSchema);
 }
-
-/** 한 행의 upsert 본문. 변경자(updated_by)는 서버가 세션에서 채운다. tenant_id 는 경로로 가고 본문에는 싣지 않는다. */
-export type ServiceSettingBody = PutServiceSettingInput & { tenant_id: string };
 
 export function putServiceSetting(body: ServiceSettingBody): Promise<unknown> {
   const { tenant_id: tenantId, ...json } = body;

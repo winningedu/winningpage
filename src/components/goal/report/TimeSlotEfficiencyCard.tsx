@@ -3,14 +3,21 @@ import GoalCard from "@/components/goal/GoalCard";
 import InsightBox from "@/components/goal/InsightBox";
 import StatProgressRow from "./StatProgressRow";
 
-type StatRow = { label: string; value: number; unit?: string };
-type CardTip = { variant?: string; text?: ReactNode };
+interface StatRow {
+  label: string;
+  value: number;
+  unit?: string;
+}
+interface CardTip {
+  variant?: string;
+  text?: ReactNode;
+}
 
-type TimeSlotEfficiencyCardProps = {
+interface TimeSlotEfficiencyCardProps {
   title?: ReactNode;
   rows: StatRow[];
   tip?: CardTip | null | undefined;
-};
+}
 
 // Row2 카드② `시간대별 학습 효율` — 6개 시간대 리스트(part-11 §252~257). ⚠︎ 시안은 값이 `0h`인
 // 행에도 채움 폭이 그려져 있는 결함(결함2)이 있다 — 여기서는 반드시 이 카드 내 최댓값 대비

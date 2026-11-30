@@ -4,6 +4,9 @@
 
 import { z } from "zod";
 
+/** 브라우저가 보내는 모양. */
+export type AdminEmbedBodyInput = z.input<typeof adminEmbedBody>;
+
 export const adminEmbedBody = z.object({
   /** 대상 지식 메뉴의 knowledge_type. 메뉴 권한 판정과 대상 행 범위를 정한다(값 검사는 라우트의 권한 키 판정이 한다). */
   knowledgeType: z.string(),
@@ -16,6 +19,3 @@ export const adminEmbedBody = z.object({
   /** true 이거나 "true" 이면 이미 임베딩한 항목도 다시 한다. */
   force: z.union([z.boolean(), z.literal("true")]).optional(),
 });
-
-/** 브라우저가 보내는 모양. */
-export type AdminEmbedBodyInput = z.input<typeof adminEmbedBody>;

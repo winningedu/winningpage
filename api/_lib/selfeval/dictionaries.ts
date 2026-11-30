@@ -3,6 +3,16 @@
 
 import type { ScoreItemKey } from "./types.js";
 
+export interface ScoreRubricItem {
+  key: ScoreItemKey;
+  label: string;
+  max: number;
+  /** 상위 25% 와 하위 25% 보유율 차이(p). 문항 대응은 위닝 고유 항목이라 null. */
+  discrimination: number | null;
+  /** 모델이 판정할 확인 문장. 명세 No.53 문구 그대로. */
+  checks: readonly string[];
+}
+
 /** 상투어. 등장 횟수를 글자 수로 나눈 밀도로 쓴다. */
 export const CLICHES: readonly string[] = [
   "인상적",
@@ -96,17 +106,7 @@ export const SOURCE_SUFFIXES: readonly string[] = [
 
 export const SCHOOL_NAME_PATTERN = /[가-힣]+(고등학교|고교)/;
 
-export type ScoreRubricRow = {
-  key: ScoreItemKey;
-  label: string;
-  max: number;
-  /** 상위 25% 와 하위 25% 보유율 차이(p). 문항 대응은 위닝 고유 항목이라 null. */
-  discrimination: number | null;
-  /** 모델이 판정할 확인 문장. 명세 No.53 문구 그대로. */
-  checks: readonly string[];
-};
-
-export const SCORE_RUBRIC: readonly ScoreRubricRow[] = [
+export const SCORE_RUBRIC: readonly ScoreRubricItem[] = [
   {
     key: "judgment",
     label: "판단",

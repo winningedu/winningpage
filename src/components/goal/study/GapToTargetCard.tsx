@@ -6,7 +6,7 @@ import GoalCardHeader from "@/components/goal/GoalCardHeader";
 // part-08 §302~305/324~327. 시안 폭 1380px(86.25rem)은 프로젝트 공통 서브페이지 폭
 // (`max-w-goal-content` 83.75rem)과 다르지만, 00-INDEX.md §6-3이 "서브페이지는 리포트 기준
 // 1340px로 통일"을 이미 정본으로 채택했으므로 여기서도 공통 폭을 따른다(시안 폭은 주석으로만).
-type GapRow = {
+interface GapRow {
   label: string;
   description: string;
   remaining: string;
@@ -14,15 +14,15 @@ type GapRow = {
    * 시절 buildGapRows는 이 필드를 만들지 않으므로 선택값 — 없으면 조언 줄 자체를
    * 뺀다(억지 산출 금지). */
   advice?: string;
-};
+}
 
-type GapToTargetCardProps = {
+interface GapToTargetCardProps {
   rows: GapRow[];
   /** 타이틀 옆 인라인 보조 텍스트 — "어느 대학 기준인지"(예: "이상 목표 기준") 등.
    * src/lib/goal/gapToTarget.ts는 이 표시를 모른다(행마다 반복하지 않기 위해
    * 호출부가 카드 단위로 한 번만 얹는다). */
   meta?: ReactNode;
-};
+}
 
 export default function GapToTargetCard({ rows, meta }: GapToTargetCardProps) {
   return (

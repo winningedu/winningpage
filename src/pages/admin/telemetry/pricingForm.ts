@@ -1,16 +1,16 @@
 // 단가 탭 폼 상태와 서버 바디 변환. 기본 단가는 두지 않고 모든 칸은 빈 문자열로 시작한다.
-export type PricingRow = {
+export interface PricingRow {
   model: string;
   input: string;
   cachedInput: string;
   output: string;
-};
+}
 
-type ModelPricingValue = {
+interface ModelPricingValue {
   input_usd_per_1m: number;
   output_usd_per_1m: number;
   cached_input_usd_per_1m: number;
-};
+}
 
 export type PricingTableValue = Record<string, ModelPricingValue>;
 

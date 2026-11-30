@@ -5,6 +5,9 @@ import { z } from "zod";
 import { ANALYSIS_FIELDS, sessionStepSchema } from "./contract.js";
 import { analysisSchema, stepIssueSchema } from "./session.js";
 
+/** 브라우저가 보내는 모양. */
+export type AnalyzeBodyInput = z.input<typeof analyzeBody>;
+
 // ---------------------------------------------------------------------------
 // 요청
 // ---------------------------------------------------------------------------
@@ -27,9 +30,6 @@ export const analyzeBody = z.discriminatedUnion("action", [
     choice: z.enum(["a", "b"]),
   }),
 ]);
-
-/** 브라우저가 보내는 모양. */
-export type AnalyzeBodyInput = z.input<typeof analyzeBody>;
 
 // ---------------------------------------------------------------------------
 // 응답

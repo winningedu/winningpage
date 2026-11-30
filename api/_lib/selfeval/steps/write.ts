@@ -1,6 +1,9 @@
 // 본문 생성 단계(계획서 §2 7, 명세 No.44~52). 입력 조립은 순수 함수, 실행은 db 와 deps 를 받는다.
 // 생성 성공이 첫 차감 시점이다. 재생성은 최대 3회이고, 기존 생성본이 있을 때만 횟수를 올린다.
 
+import type { z } from "zod";
+import type { writeGenerateResponse } from "../../../../shared/selfeval/write.js";
+import { MAX_REGENERATIONS } from "../constants.js";
 import {
   type Db,
   insertReport,
@@ -20,22 +23,20 @@ import { inferMemoBelongsTo } from "../memoBelongs.js";
 import { linkStatusOf } from "../pickList.js";
 import { extractPromptKeywords } from "../promptKeywords.js";
 import { buildWritePrompt, type WritePromptInput } from "../prompts.js";
-import type { ReportRow, SessionRow } from "../rows.js";
-import {
-  type ModelStepDeps,
-  type Outcome,
-  runModelStep,
-  type SimpleOutcome,
-  type StepSpec,
-} from "../runModelStep.js";
+import { runModelStep } from "../runModelStep.js";
 import { guardStep } from "../session.js";
 import { countChars } from "../text.js";
-import {
-  type ActivityRecordLike,
-  type Analysis,
-  type CharCount,
-  type GenerationSections,
-  MAX_REGENERATIONS,
+import type {
+  ActivityRecordLike,
+  Analysis,
+  CharCount,
+  GenerationSections,
+  ModelStepDeps,
+  Outcome,
+  ReportRow,
+  SessionRow,
+  SimpleOutcome,
+  StepSpec,
 } from "../types.js";
 import { validateWriteResponse } from "../validation.js";
 import { detailBody, type SessionActivityWithRecord } from "../view.js";
@@ -44,23 +45,25 @@ import {
   activeGrowth,
   activityNameOf,
   careerOf,
+  laterStep,
   readAnalysis,
   reportRowOut,
   splitActivities,
   touchSession,
 } from "./shared.js";
 
+export type WriteResult = Pick<
+  z.output<typeof writeGenerateResponse>,
+  "report" | "charged" | "regenerationsLeft" | "currentStep"
+>;
+
+interface ModelWrite {
+  sections: GenerationSections;
+  charCount: CharCount;
+}
+
 /** 생성 완료 단계. 이 값 이상이어야 편집하고 느낌 문장을 확인할 수 있다. */
 const GENERATED_STEP = 4;
-
-export type WriteResult = {
-  report: ReturnType<typeof reportRowOut>;
-  charged: boolean;
-  regenerationsLeft: number;
-  currentStep: number;
-};
-
-type ModelWrite = { sections: GenerationSections; charCount: CharCount };
 
 // ---------------------------------------------------------------------------
 // 입력 조립(순수)
@@ -262,7 +265,7 @@ export async function runWrite(
       charged,
       regenerationsLeft:
         MAX_REGENERATIONS - session.regenerate_count - (regenerate ? 1 : 0),
-      currentStep: Math.max(session.current_step, GENERATED_STEP),
+      currentStep: laterStep(session.current_step, GENERATED_STEP),
     },
     attempts: out.attempts,
     softIssues: out.softIssues,

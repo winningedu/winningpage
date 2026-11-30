@@ -4,12 +4,14 @@
 import { z } from "zod";
 import { withNotAllowed } from "./gate.js";
 
+/** 브라우저가 보내는 모양. */
+export type AdviceBodyInput = z.input<typeof adviceBody>;
+
+export type GoalAdvicePayload = z.output<typeof advicePayload>;
+
 export const ADVICE_SOURCES = ["intake", "daily"] as const;
 
 export const adviceBody = z.object({ source: z.enum(ADVICE_SOURCES) });
-
-/** 브라우저가 보내는 모양. */
-export type AdviceBodyInput = z.input<typeof adviceBody>;
 
 /** 조언 한 건. api/_lib/goal/advice.ts AdvicePayload 와 같다. 모델이나 규칙이 만든다. */
 export const advicePayload = z.object({
@@ -32,5 +34,3 @@ export const adviceGetResponse = withNotAllowed(
 );
 
 export const advicePostResponse = advicePayload;
-
-export type GoalAdvicePayload = z.output<typeof advicePayload>;

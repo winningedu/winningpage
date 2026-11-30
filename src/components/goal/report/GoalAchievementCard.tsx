@@ -10,15 +10,23 @@ import GoalProgressBar from "@/components/goal/GoalProgressBar";
 //
 // 두 행(rows[0]/rows[1])의 채움 색을 파랑/초록으로 구분한다(part-11 §236~237 스크린샷 판독:
 // 수시=파랑, 정시=그린). 이상/최소 목표 2행도 동일 색 규칙을 재사용한다(판단 지점, 추정).
-type AchievementRow = { label: string; value: number; max?: number };
-type AchievementWeek = { label: string; min: number; upper: number };
+interface AchievementRow {
+  label: string;
+  value: number;
+  max?: number;
+}
+interface AchievementWeek {
+  label: string;
+  min: number;
+  upper: number;
+}
 
-type GoalAchievementCardProps = {
+interface GoalAchievementCardProps {
   title?: string | undefined;
   variant?: "weekly" | "monthly";
   rows: AchievementRow[];
   weeks?: AchievementWeek[] | undefined;
-};
+}
 
 export default function GoalAchievementCard({
   title,

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readBody } from "./body.js";
 import { buildCh02 } from "./ch02.js";
 import { buildCh03 } from "./ch03.js";
-import type { ReportLink } from "./inputs.js";
 import { sampleInput } from "./sample.testkit.js";
+import type { ReportLink } from "./types.js";
 
 function run(
   over: Parameters<typeof sampleInput>[0] = {},

@@ -2,12 +2,16 @@ import { useId } from "react";
 import GradeLockNote from "@/components/enrollment/GradeLockNote";
 import { useGradeLock } from "@/components/enrollment/useGradeLock";
 import { Input } from "@/components/ui/input";
-import {
-  AREA_LABELS,
-  type Area,
-  type EntryResponse,
-  type TargetCharsMode,
+import { AREA_LABELS } from "@/lib/selfeval/constants";
+import type {
+  Area,
+  EntryResponse,
+  TargetCharsMode,
 } from "@/lib/selfeval/types";
+import type {
+  BasicsErrors,
+  BasicsForm as BasicsFormState,
+} from "../../../lib/selfeval/types";
 import GrowthDirectionBanner from "../GrowthDirectionBanner";
 import {
   CARD_BOX,
@@ -19,17 +23,35 @@ import {
   TEXTAREA,
 } from "./BasicsFields";
 import {
-  type BasicsErrors,
-  type BasicsForm as BasicsFormState,
   GRADE_OPTIONS,
   MAX_UNIVERSITIES,
   SEMESTER_OPTIONS,
 } from "./basicsLogic";
 
+interface GrowthCardProps {
+  growth: NonNullable<Entry["growth"]>;
+  timeZone: string;
+  form: BasicsFormState;
+  disabled: boolean;
+  onChange: (patch: Partial<BasicsFormState>) => void;
+}
+
 // 기본 입력 폼 본문(시안 07~13, 명세 No.20~25, 68, 72, 74). 상태는 부모가 쥐고
 // 이 컴포넌트는 값을 그리고 변경만 올려 보낸다.
 
 type Entry = EntryResponse["entry"];
+
+interface Props {
+  form: BasicsFormState;
+  errors: BasicsErrors;
+  entry: Entry;
+  /** 성장설계 카드에 쓸 값. 없으면 카드를 그리지 않는다. */
+  growth: Entry["growth"];
+  /** 프로필이 비어 있어 처음 입력하는 학생에게만 안내를 보여 준다. */
+  profileMissing: boolean;
+  disabled: boolean;
+  onChange: (patch: Partial<BasicsFormState>) => void;
+}
 
 const AREA_OPTIONS = (Object.keys(AREA_LABELS) as Area[]).map((value) => ({
   value,
@@ -40,18 +62,6 @@ const MODE_OPTIONS: readonly { value: TargetCharsMode; label: string }[] = [
   { value: "without_space", label: "공백 제외" },
 ];
 const UNIVERSITY_SLOTS = Array.from({ length: MAX_UNIVERSITIES }, (_, i) => i);
-
-type Props = {
-  form: BasicsFormState;
-  errors: BasicsErrors;
-  entry: Entry;
-  /** 성장설계 카드에 쓸 값. 없으면 카드를 그리지 않는다. */
-  growth: Entry["growth"];
-  /** 프로필이 비어 있어 처음 입력하는 학생에게만 안내를 보여 준다. */
-  profileMissing: boolean;
-  disabled: boolean;
-  onChange: (patch: Partial<BasicsFormState>) => void;
-};
 
 export default function BasicsForm({
   form,
@@ -324,13 +334,7 @@ function GrowthCard({
   form,
   disabled,
   onChange,
-}: {
-  growth: NonNullable<Entry["growth"]>;
-  timeZone: string;
-  form: BasicsFormState;
-  disabled: boolean;
-  onChange: (patch: Partial<BasicsFormState>) => void;
-}) {
+}: GrowthCardProps) {
   const applied = form.growthApplied;
   const label = "이 방향을 이번 자기평가서에 적용합니다";
   return (

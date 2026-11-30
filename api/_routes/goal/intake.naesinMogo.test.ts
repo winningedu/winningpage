@@ -537,6 +537,7 @@ describe("로컬 E2E 실버그 재현 — 빈 pct('')가 0으로 확정되던 �
     // validateIntakeBody 단계에서 빈 pct는 정확히 null이어야 한다(0이면 이 버그가 재발한 것).
     expect(validated.input?.mockRounds.g2_jun?.math.pct).toBeNull();
 
+    if (!validated.input) throw new Error("검증을 통과한 입력이 없다");
     const { currentMogo, resolvedRounds } = deriveMogo(validated.input);
     expect(currentMogo).toBeCloseTo(86.5, 5);
     // 저장값(mock_exam_scores.rounds)도 보정된 pct로 채워져야 한다 — null이 남으면 안 된다.
@@ -544,5 +545,33 @@ describe("로컬 E2E 실버그 재현 — 빈 pct('')가 0으로 확정되던 �
     expect(resolvedRounds.g2_jun?.tam1.pct).toBe(92);
     expect(resolvedRounds.g2_jun?.tam2.pct).toBe(83);
     expect(resolvedRounds.g2_jun?.kor.pct).toBe(95);
+  });
+});
+
+// 선택한 시험이 없는데 "전 시험 없음"도 아닌 입력은 검증기를 통과할 수 없지만, 방어선으로
+// 지금처럼 던진다는 점을 고정한다(타입 좁히기 가드가 이 동작을 바꾸지 않아야 한다).
+describe("deriveNaesin / deriveMogo, 선택 시험이 없으면 던진다", () => {
+  it("deriveNaesin: naesinAllNone=false 인데 selectedNaesinExam=null 이면 TypeError", () => {
+    expect(() =>
+      deriveNaesin({
+        naesinAllNone: false,
+        priorNaesinGrade: "",
+        gradeLabel: "고2",
+        naesinScale: 5,
+        naesinOverall: "3",
+        selectedNaesinExam: null,
+      }),
+    ).toThrow(TypeError);
+  });
+
+  it("deriveMogo: mockAllNone=false 인데 selectedMockRound=null 이면 TypeError", () => {
+    expect(() =>
+      deriveMogo({
+        mockAllNone: false,
+        mockRounds: {},
+        selectedMockRound: null,
+        gradeLabel: "고2",
+      }),
+    ).toThrow(TypeError);
   });
 });

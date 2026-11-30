@@ -3,6 +3,25 @@
 import { z } from "zod";
 import { positiveIntId, uuidId } from "../http/params.js";
 
+export type CouponErrorCode = (typeof COUPON_ERROR)[keyof typeof COUPON_ERROR];
+
+/** 브라우저가 보내는 모양. */
+export type CouponSaveInput = z.input<typeof couponSaveBody>;
+/** 서버가 저장하는 모양(13개 컬럼). */
+export type CouponSaveValues = z.output<typeof couponSaveBody>;
+export type GrantInput = z.input<typeof grantBody>;
+export type ReasonInput = z.input<typeof reasonBody>;
+export type CouponRow = z.infer<typeof couponSchema>;
+export type CouponList = z.infer<typeof couponListSchema>;
+export type RedemptionRow = z.infer<typeof redemptionSchema>;
+export type RedemptionList = z.infer<typeof redemptionListSchema>;
+export type GrantRow = z.infer<typeof grantSchema>;
+export type GrantList = z.infer<typeof grantListSchema>;
+export type UserSearch = z.infer<typeof userSearchSchema>;
+export type FoundUser = UserSearch["items"][number];
+export type GrantResult = z.infer<typeof grantResultSchema>;
+export type RedemptionResult = z.infer<typeof redemptionResultSchema>;
+
 // 서버가 한 번에 읽는 행 수. 화면 문구("최근 200건")도 이 값을 따른다.
 /** 목록 화면의 사용 통계와 발급 여부를 읽는 행 한도. 넘으면 redemptionStats.truncated 다. */
 export const COUPON_SCAN_LIMIT = 10000;
@@ -25,8 +44,6 @@ export const COUPON_ERROR = {
   GRANT_ALREADY_REVOKED: "GRANT_ALREADY_REVOKED",
   REDEMPTION_ALREADY_VOIDED: "REDEMPTION_ALREADY_VOIDED",
 } as const;
-
-export type CouponErrorCode = (typeof COUPON_ERROR)[keyof typeof COUPON_ERROR];
 
 // ---------------------------------------------------------------------------
 // 요청
@@ -74,17 +91,10 @@ export const couponSaveBody = z
     ({ id: _id, created_at: _createdAt, org_code: _orgCode, ...rest }) => rest,
   );
 
-/** 브라우저가 보내는 모양. */
-export type CouponSaveInput = z.input<typeof couponSaveBody>;
-/** 서버가 저장하는 모양(13개 컬럼). */
-export type CouponSaveValues = z.output<typeof couponSaveBody>;
-
 export const grantBody = z.object({ userId: z.uuid() });
-export type GrantInput = z.input<typeof grantBody>;
 
 /** 발급 회수, 사용 이력 무효화 본문. 사유가 없으면 키를 뺀다. */
 export const reasonBody = z.object({ reason: z.string().optional() });
-export type ReasonInput = z.input<typeof reasonBody>;
 
 export const userSearchQuery = z.object({
   q: z.string().min(1).max(COUPON_USER_SEARCH_MAX_LENGTH),
@@ -113,7 +123,6 @@ export const couponSchema = z.looseObject({
   tenant_id: z.string().nullable(),
   created_at: z.string().optional(),
 });
-export type CouponRow = z.infer<typeof couponSchema>;
 
 export const couponListSchema = z.object({
   items: z.array(couponSchema),
@@ -130,7 +139,6 @@ export const couponListSchema = z.object({
   grantedCouponIds: z.array(z.string()).nullable(),
   tenants: z.array(z.object({ id: z.string(), name: z.string() })).nullable(),
 });
-export type CouponList = z.infer<typeof couponListSchema>;
 
 export const couponKeys = {
   all: ["admin", "coupons"] as const,
@@ -159,12 +167,10 @@ export const redemptionSchema = z.looseObject({
   void_reason: z.string().nullish(),
   user: userSummarySchema,
 });
-export type RedemptionRow = z.infer<typeof redemptionSchema>;
 
 export const redemptionListSchema = z.object({
   items: z.array(redemptionSchema),
 });
-export type RedemptionList = z.infer<typeof redemptionListSchema>;
 
 export const grantSchema = z.looseObject({
   id: z.number(),
@@ -178,10 +184,8 @@ export const grantSchema = z.looseObject({
   revoke_reason: z.string().nullish(),
   user: userSummarySchema,
 });
-export type GrantRow = z.infer<typeof grantSchema>;
 
 export const grantListSchema = z.object({ items: z.array(grantSchema) });
-export type GrantList = z.infer<typeof grantListSchema>;
 
 export const userSearchSchema = z.object({
   items: z.array(
@@ -192,13 +196,9 @@ export const userSearchSchema = z.object({
     }),
   ),
 });
-export type UserSearch = z.infer<typeof userSearchSchema>;
-export type FoundUser = UserSearch["items"][number];
 
 /** 발급(fn_grant_coupon)과 회수(fn_revoke_coupon_grant) rpc 가 돌려주는 coupon_grants 행. 사용자 요약은 목록 조회에서만 붙는다. */
 export const grantResultSchema = grantSchema.omit({ user: true });
-export type GrantResult = z.infer<typeof grantResultSchema>;
 
 /** 무효화(fn_void_coupon_redemption) rpc 가 돌려주는 coupon_redemptions 행. */
 export const redemptionResultSchema = redemptionSchema.omit({ user: true });
-export type RedemptionResult = z.infer<typeof redemptionResultSchema>;

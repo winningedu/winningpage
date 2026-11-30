@@ -430,6 +430,44 @@ describe("입결정보 엑셀", () => {
     );
   });
 
+  test("다운로드 실패는 던져진 오류를 그대로 reportAdminError로 알린다", async () => {
+    const failure = new Error("읽기 실패");
+    mocks.get.mockImplementation((path: string) =>
+      path === COUNT_PATH ? reply({ total: 3 }) : fail(failure),
+    );
+    wrap(<AdmissionResultsListSummary onReload={vi.fn()} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "엑셀 다운로드 (전체 3행)" }),
+    );
+    await waitFor(() =>
+      expect(mocks.reportAdminError).toHaveBeenCalledWith(
+        "엑셀 다운로드 실패",
+        failure,
+      ),
+    );
+    expect(mocks.exportResults).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["메시지가 있는 오류는 그 메시지를", new Error("읽기 실패"), "읽기 실패"],
+    ["메시지가 빈 오류는 오류 자체를 문자열로", new Error(""), "Error"],
+  ])("업로드 파일을 읽지 못하면 %s 보인다", async (_name, failure, shown) => {
+    stubResults(3);
+    wrap(<AdmissionResultsListSummary onReload={vi.fn()} />);
+    await screen.findByRole("button", { name: "엑셀 다운로드 (전체 3행)" });
+    const input = screen.getByLabelText(
+      "입결정보 xlsx 파일 선택",
+    ) as HTMLInputElement;
+    const file = new File(["x"], "a.xlsx");
+    Object.assign(file, { arrayBuffer: () => Promise.reject(failure) });
+
+    fireEvent.change(input, { target: { files: [file] } });
+
+    expect(
+      await screen.findByText(`파일을 읽는 중 오류가 발생했습니다: ${shown}`),
+    ).toBeTruthy();
+  });
+
   test("업로드는 파일 읽기와 id 전량 읽기를 함께 시작한다", async () => {
     stubResults(3);
     mocks.parseResults.mockReturnValue({

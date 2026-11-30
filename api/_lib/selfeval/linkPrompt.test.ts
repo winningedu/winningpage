@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { LINK_TYPE_LABELS, LINK_TYPES } from "./constants.js";
 import { buildLinkGraph, linkBonus } from "./linkGraph.js";
 import { buildLinkPrompt, validateLinkResponse } from "./linkPrompt.js";
 import type { ActivityRecordLike } from "./types.js";
-import { LINK_TYPE_LABELS, LINK_TYPES } from "./types.js";
 
 const rec = (id: string, p: Partial<ActivityRecordLike> = {}) =>
   ({

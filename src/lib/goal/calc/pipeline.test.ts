@@ -18,10 +18,33 @@ import {
 import { applyPreHighGradePenalty, calcNaesinProb } from "./primitives.ts";
 import { VIRTUAL_DAY_NAMES } from "./schedule.ts";
 
+type ProbKey = "idealSusi" | "idealJungsi" | "minSusi" | "minJungsi";
+
+interface UniversityTargets {
+  idealUniv: string;
+  idealDept: string;
+  minUniv: string;
+  minDept: string;
+}
+
+const PROB_KEYS: ProbKey[] = [
+  "idealSusi",
+  "idealJungsi",
+  "minSusi",
+  "minJungsi",
+];
+
+const RATE_KEYS: (keyof StudentState["rates"])[] = [
+  "idealSusiBonus",
+  "idealJungsiBonus",
+  "minSusiBonus",
+  "minJungsiBonus",
+];
+
 // bonus.js:96-125 를 그대로 복제해 D-day 일수를 독립적으로 구한다(검증용 — 손계산이 아니라
 // 원본과 동일한 코드를 실행해서 기대값을 만든다). 고2 이하 학년의 오프셋만 옮겼다(이 파일에서
 // 쓰는 시나리오가 고3/고2 뿐이라서다 — bonus.js:110-122 전체 표는 원본에 있다).
-function calcExpectedDDays(grade, nowInput) {
+function calcExpectedDDays(grade: string, nowInput: Date) {
   const now = new Date(nowInput.getTime());
   now.setHours(0, 0, 0, 0);
   const y = now.getFullYear();
@@ -63,7 +86,7 @@ function runCalibratedLoop(
       studyHours: dayHours, // idealHours === minHours === dayHours → 두 달성률 모두 정확히 100%
       virtualDayIndex: day % 7,
     });
-    for (const key of ["idealSusi", "idealJungsi", "minSusi", "minJungsi"]) {
+    for (const key of PROB_KEYS) {
       if (reach[key] === undefined && state[key] === 100) reach[key] = day + 1;
     }
   }
@@ -86,7 +109,7 @@ function runCalibratedLoopFixedHours(
       studyHours,
       virtualDayIndex: day % 7,
     });
-    for (const key of ["idealSusi", "idealJungsi", "minSusi", "minJungsi"]) {
+    for (const key of PROB_KEYS) {
       if (reach[key] === undefined && state[key] === 100) reach[key] = day + 1;
     }
   }
@@ -97,7 +120,12 @@ function runCalibratedLoopFixedHours(
 
 // 모든 요일에 동일한 생활 패턴을 주는 scheduleForm. calculateWeekSchedule 의 원본 계약
 // (요일별 기상/취침/등하교/학원 + 대학·학과 배율)을 그대로 쓴다.
-function makeScheduleForm({ idealUniv, idealDept, minUniv, minDept }) {
+function makeScheduleForm({
+  idealUniv,
+  idealDept,
+  minUniv,
+  minDept,
+}: UniversityTargets) {
   const weekdayDay = {
     wake: "7",
     sleep: "24",
@@ -169,7 +197,7 @@ test("시나리오1 — 고3 일반고 학생 온보딩: 확률 4종·목표시�
     }),
   });
 
-  for (const key of ["idealSusi", "idealJungsi", "minSusi", "minJungsi"]) {
+  for (const key of PROB_KEYS) {
     expect(
       state[key] >= 0 && state[key] <= 100,
       `${key} 는 [0,100] 안에 있어야 한다 (실제 ${state[key]})`,
@@ -195,12 +223,7 @@ test("시나리오1 — 고3 일반고 학생 온보딩: 확률 4종·목표시�
   expect(state.remainMogo).toBe(3);
 
   // rate 4종도 계산되어 있어야 한다(다음 시나리오에서 씀).
-  for (const key of [
-    "idealSusiBonus",
-    "idealJungsiBonus",
-    "minSusiBonus",
-    "minJungsiBonus",
-  ]) {
+  for (const key of RATE_KEYS) {
     expect(typeof state.rates[key]).toBe("number");
     expect(
       !Number.isNaN(state.rates[key]),
@@ -262,7 +285,7 @@ test("시나리오2 — 완벽 기록을 D-day까지 반복하면 확률이 단�
   });
 
   // 기준확률이 이미 100이면 "게이지가 차오르는" 과정을 검증할 수 없으므로 사전 조건으로 못박는다.
-  for (const key of ["idealSusi", "idealJungsi", "minSusi", "minJungsi"]) {
+  for (const key of PROB_KEYS) {
     expect(
       state[key] < 100,
       `사전조건 실패: 기준 ${key} 가 이미 100이다 (${state[key]})`,
@@ -298,7 +321,7 @@ test("시나리오2 — 완벽 기록을 D-day까지 반복하면 확률이 단�
     });
 
     // 단조 증가(감소 없음) 검증.
-    for (const key of ["idealSusi", "idealJungsi", "minSusi", "minJungsi"]) {
+    for (const key of PROB_KEYS) {
       expect(
         state[key] >= prev[key] - 1e-9,
         `${key} 는 완벽 기록 하에서 감소하면 안 된다 (day ${day}: ${prev[key]} → ${state[key]})`,
@@ -470,7 +493,7 @@ test("시나리오4 — 0시간 제출을 아주 여러 번 반복해도 확률�
       studyHours: 0,
       virtualDayIndex: day % 7,
     });
-    for (const key of ["idealSusi", "idealJungsi", "minSusi", "minJungsi"]) {
+    for (const key of PROB_KEYS) {
       expect(
         state[key] >= 0,
         `${key} 는 0 밑으로 내려가면 안 된다 (day ${day}: ${state[key]})`,

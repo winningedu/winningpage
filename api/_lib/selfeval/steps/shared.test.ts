@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { ZodError } from "zod";
-import type { SessionRow } from "../rows.js";
+import type { SessionRow } from "../types.js";
 import type { SessionActivityWithRecord } from "../view.js";
 import {
   activeGrowth,
   activityNameOf,
   careerOf,
   isUuid,
+  laterStep,
   readAnalysis,
   reportOut,
   reportRowOut,
@@ -23,6 +24,16 @@ const act = (id: string, role: "core" | "support", topic = id) =>
     analysis_source: null,
     record: record(id, topic),
   }) as unknown as SessionActivityWithRecord;
+
+describe("laterStep", () => {
+  it("두 단계 중 뒤 단계를 돌려준다(Math.max 와 같은 값)", () => {
+    for (const a of [0, 1, 2, 3, 4, 5, 6] as const) {
+      for (const b of [3, 4, 5] as const) {
+        expect(laterStep(a, b)).toBe(Math.max(a, b));
+      }
+    }
+  });
+});
 
 describe("isUuid", () => {
   it("UUID 형식만 통과한다", () => {

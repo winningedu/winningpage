@@ -42,7 +42,7 @@ import {
 } from "../../../shared/selfeval/pick.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import { callStructured } from "../../_lib/ai/gemini.js";
-import { type UserEnv, userFactory } from "../../_lib/hono/factory.js";
+import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
@@ -97,7 +97,6 @@ import {
   unlinkedIds,
   visibleLinks,
 } from "../../_lib/selfeval/pickList.js";
-import type { SessionRow } from "../../_lib/selfeval/rows.js";
 import { outcomeToHttp } from "../../_lib/selfeval/runModelStep.js";
 import { guardStep } from "../../_lib/selfeval/session.js";
 import {
@@ -105,7 +104,9 @@ import {
   outcomeBody,
 } from "../../_lib/selfeval/stepResponse.js";
 import { runLinkStep } from "../../_lib/selfeval/steps/link.js";
+import type { SessionRow } from "../../_lib/selfeval/types.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+import type { UserEnv } from "../../_lib/types.js";
 
 const NOT_FOUND = "자기평가서 세션을 찾을 수 없어요.";
 const UNLINKED_WARNING = "다른 기록과 이어지는 지점을 찾지 못했어요";

@@ -1,5 +1,6 @@
 // 목표관리 컷 화면의 HTTP 호출(/api/goal/admin/cuts/...). 응답은 zod 로 검증한다.
 
+import type { z } from "zod";
 import { api } from "@/lib/http/client";
 import {
   type BackfillApplyBody,
@@ -44,7 +45,7 @@ export async function fetchAllCutRows(
   const all: Record<string, unknown>[] = [];
   let from: number | null = 0;
   while (from !== null) {
-    const chunk = await api
+    const chunk: z.output<typeof cutsRowsResponse> = await api
       .get(`${base}/rows`, { searchParams: { from } })
       .json(cutsRowsResponse);
     all.push(...chunk.items);

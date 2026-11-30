@@ -29,7 +29,22 @@ import {
   staffKeys,
   staffStatusSchema,
 } from "./api";
-import { LEVEL_CHOICES, type LevelDraft, sameDraft, toDraft } from "./levels";
+import { LEVEL_CHOICES, sameDraft, toDraft } from "./levels";
+import type { LevelDraft } from "./types";
+
+type Tab = "info" | "perm";
+interface Props {
+  config: { title: string };
+}
+
+interface DetailProps {
+  member: DirectoryRow;
+  overrides: PermissionItem[];
+  effective: PermissionItem[];
+  roles: RoleOption[];
+  resources: Resource[];
+  tab: Tab;
+}
 
 export const MEMBERS_PATH = "/admin/adminMembers";
 
@@ -54,11 +69,6 @@ export function formatDate(value?: string | null) {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return String(value);
   return d.toLocaleDateString("ko-KR");
-}
-
-type Tab = "info" | "perm";
-interface Props {
-  config: { title: string };
 }
 
 // 주소의 :profileId 로 상세와 선택지를 불러온다(새로고침해도 같은 화면이 열린다).
@@ -119,15 +129,6 @@ export function MemberDetailRoute({ config }: Props) {
       tab={tab === "perm" ? "perm" : "info"}
     />
   );
-}
-
-interface DetailProps {
-  member: DirectoryRow;
-  overrides: PermissionItem[];
-  effective: PermissionItem[];
-  roles: RoleOption[];
-  resources: Resource[];
-  tab: Tab;
 }
 
 function MemberDetail({

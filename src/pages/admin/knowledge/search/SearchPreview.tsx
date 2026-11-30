@@ -27,6 +27,19 @@ import { postSearchPreview, type SearchPreviewResult } from "../api";
 import { errorMessage } from "../errorMessage";
 import SearchResultTable from "./SearchResultTable";
 
+interface PreviewConfig {
+  title: string;
+  fixedValues: Record<string, unknown>;
+}
+
+interface PreviewForm {
+  grade: string;
+  subject: string;
+  career: string;
+  selectedTopic: string;
+  assessmentInfo: string;
+}
+
 // 학생 요청의 학년 값과 같은 형식이다. 빈 값이면 학년 필터 없이 검색한다.
 const GRADE_OPTIONS = ["고1", "고2", "고3"];
 
@@ -40,19 +53,6 @@ const MODE_DESCRIPTIONS: Record<SearchPreviewMode, string> = {
     "학생 요청의 1차 경로입니다. 뜻 검색 순위와 단어 검색 순위를 합친 점수 순서로 보여 줍니다. 실제 주입은 앞에서부터 개수와 글자 상한까지이고, 단어로만 걸린 카드는 유사도가 threshold 아래여도 주입됩니다.",
   vector:
     "하이브리드가 실패할 때 쓰는 폴백 경로입니다. threshold 아래 카드도 함께 보여 줍니다. 실제 주입은 threshold 를 넘은 카드 중 앞에서부터 개수와 글자 상한까지입니다.",
-};
-
-type PreviewConfig = {
-  title: string;
-  fixedValues: Record<string, unknown>;
-};
-
-type PreviewForm = {
-  grade: string;
-  subject: string;
-  career: string;
-  selectedTopic: string;
-  assessmentInfo: string;
 };
 
 const EMPTY_FORM: PreviewForm = {

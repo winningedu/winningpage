@@ -1,5 +1,24 @@
 import { useId } from "react";
 
+type EvaluationBusyAction = "confirm" | "new_assessment" | null;
+
+interface EvaluationBranchActionsProps {
+  /** `추가 평가 받기` — 확정 없이 폼 복원. */
+  onReevaluate?: () => void;
+  /** `이대로 확정짓기`. */
+  onConfirm?: () => void;
+  /** `추가 수행평가 진행하기`. */
+  onNewAssessment?: () => void;
+  /** 확정 요청 진행 중인 액션. 진행 중에는 세 버튼을 모두 잠근다 — 두 확정 액션이 겹치면
+   * 서버는 멱등/409로 정상 분기하지만(`api/_routes/performance/finalize.js` 멱등 ②③), 그 사이에
+   * 폼 복원까지 끼어들면 화면 상태가 서버와 어긋난다. */
+  busyAction?: EvaluationBusyAction;
+  /** 재평가 상한에 도달한 경우. */
+  reevaluateDisabled?: boolean;
+  /** 상한 안내 등 재평가 버튼 아래 한 줄(없으면 렌더 안 함). */
+  reevaluateNote?: string;
+}
+
 // STEP5 평가 후 분기 3버튼 — docs/수행평가-상세-명세.md §5.17(`3754:4349` 실측) /
 // §12.2 「평가 후 3분기 확정 의미론」(동작 정본).
 //
@@ -57,25 +76,6 @@ const SECONDARY = `${BUTTON_BASE} border border-performance-line bg-white text-a
 // 비활성 primary는 흰 글자 on `#d9d9d9`가 1.41:1이라 라벨이 판독되지 않는다 —
 // 면 색은 그대로 두고 글자색만 `ink`(#525252, 5.54:1)로 내린다(`SubmissionForm`과 동일 판단).
 const PRIMARY = `${BUTTON_BASE} bg-primary text-app-card-title font-semibold text-white hover:bg-primary/90 aria-disabled:bg-performance-line aria-disabled:text-ink aria-disabled:hover:bg-performance-line`;
-
-type EvaluationBusyAction = "confirm" | "new_assessment" | null;
-
-type EvaluationBranchActionsProps = {
-  /** `추가 평가 받기` — 확정 없이 폼 복원. */
-  onReevaluate?: () => void;
-  /** `이대로 확정짓기`. */
-  onConfirm?: () => void;
-  /** `추가 수행평가 진행하기`. */
-  onNewAssessment?: () => void;
-  /** 확정 요청 진행 중인 액션. 진행 중에는 세 버튼을 모두 잠근다 — 두 확정 액션이 겹치면
-   * 서버는 멱등/409로 정상 분기하지만(`api/_routes/performance/finalize.js` 멱등 ②③), 그 사이에
-   * 폼 복원까지 끼어들면 화면 상태가 서버와 어긋난다. */
-  busyAction?: EvaluationBusyAction;
-  /** 재평가 상한에 도달한 경우. */
-  reevaluateDisabled?: boolean;
-  /** 상한 안내 등 재평가 버튼 아래 한 줄(없으면 렌더 안 함). */
-  reevaluateNote?: string;
-};
 
 export default function EvaluationBranchActions({
   onReevaluate,

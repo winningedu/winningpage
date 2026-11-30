@@ -3,6 +3,15 @@
 
 import { z } from "zod";
 
+export type MemberErrorCode = (typeof MEMBER_ERROR)[keyof typeof MEMBER_ERROR];
+
+export type MemberPatchBody = z.input<typeof memberPatchBody>;
+export type MemberTenantBody = z.input<typeof memberTenantBody>;
+export type MemberLinks = z.output<typeof memberLinksSchema>;
+export type MemberServices = z.output<typeof memberServicesSchema>;
+export type MemberOrders = z.output<typeof memberOrdersSchema>;
+export type MemberMessages = z.output<typeof memberMessagesSchema>;
+
 /** 회원 상세 경로가 쓰는 도메인 오류 코드. 문구는 서버가 정한다. */
 export const MEMBER_ERROR = {
   STUDENT_TENANT_REQUIRED: "STUDENT_TENANT_REQUIRED",
@@ -10,8 +19,6 @@ export const MEMBER_ERROR = {
   OTHER_TENANT_ENROLLMENT: "OTHER_TENANT_ENROLLMENT",
   TENANT_NOT_FOUND: "TENANT_NOT_FOUND",
 } as const;
-
-export type MemberErrorCode = (typeof MEMBER_ERROR)[keyof typeof MEMBER_ERROR];
 
 /** 경로 :id 가 회원 uuid 인 라우트. 값이 .or() 필터 문자열에 들어가므로 uuid 만 통과시킨다. */
 export const memberIdParams = z.object({ id: z.guid() });
@@ -104,10 +111,3 @@ export const memberMessagesSchema = z.object({
     }),
   ),
 });
-
-export type MemberPatchBody = z.input<typeof memberPatchBody>;
-export type MemberTenantBody = z.input<typeof memberTenantBody>;
-export type MemberLinks = z.output<typeof memberLinksSchema>;
-export type MemberServices = z.output<typeof memberServicesSchema>;
-export type MemberOrders = z.output<typeof memberOrdersSchema>;
-export type MemberMessages = z.output<typeof memberMessagesSchema>;

@@ -18,6 +18,7 @@ import {
   accessLogWriteBody,
 } from "../../../shared/access-log/contract.js";
 import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import {
   actionsOfKind,
   contentSummary,
@@ -31,36 +32,32 @@ import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 
-interface LogRow {
-  id: string;
-  created_at: string;
-  action: string;
-  resource_key: string;
-  reason: string | null;
-  row_count: number | null;
-  target_id: string | null;
-  actor_email: string | null;
-  actor_kind: string | null;
-  actor_login_id: string | null;
-  profile_id: string | null;
-  teacher_id: string | null;
-  proxy_session_id: string | null;
+type LogRow = Pick<
+  Tables<"admin_access_logs">,
+  | "id"
+  | "created_at"
+  | "action"
+  | "resource_key"
+  | "reason"
+  | "row_count"
+  | "target_id"
+  | "actor_email"
+  | "actor_kind"
+  | "actor_login_id"
+  | "profile_id"
+  | "teacher_id"
+  | "proxy_session_id"
+> & {
   meta: Record<string, unknown> | null;
   tenants: { code: string } | null;
-}
+};
 
-interface TeacherRow {
-  id: string;
-  name: string;
+type TeacherRow = Pick<Tables<"teachers">, "id" | "name"> & {
   phone: string | null;
   login_id: string;
-}
+};
 
-interface ProfileRow {
-  id: string;
-  name: string | null;
-  member_type: string | null;
-}
+type ProfileRow = Pick<Tables<"profiles">, "id" | "name" | "member_type">;
 
 function unique(values: (string | null)[]): string[] {
   return [...new Set(values.filter((v): v is string => v !== null))];

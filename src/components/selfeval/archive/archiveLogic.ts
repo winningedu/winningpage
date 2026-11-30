@@ -1,11 +1,7 @@
 // 보관함의 순수 로직(시안 56~57, 명세 No.66, 126, 127, 15).
 import { formatDotDate } from "@/components/selfeval/activities/activitiesLogic";
-import {
-  AREA_LABELS,
-  type Area,
-  type SessionListItem,
-  type SessionStep,
-} from "@/lib/selfeval/types";
+import { AREA_LABELS } from "@/lib/selfeval/constants";
+import type { Area, SessionListItem, SessionStep } from "@/lib/selfeval/types";
 
 export type SessionState =
   | "writing"
@@ -13,6 +9,15 @@ export type SessionState =
   | "expired"
   | "terminal"
   | "discarded";
+
+export interface ArchiveFilter {
+  academicYear?: number | undefined;
+  semester?: 1 | 2 | undefined;
+  area?: Area | undefined;
+  state?: SessionState | undefined;
+}
+
+export type RowAction = "resume" | "view" | "restart";
 
 export const STATE_LABELS: Record<SessionState, string> = {
   writing: "작성 중",
@@ -51,13 +56,6 @@ export function archivedSessions(items: SessionListItem[]): SessionListItem[] {
   return items.filter((i) => sessionState(i) !== "discarded");
 }
 
-export type ArchiveFilter = {
-  academicYear?: number | undefined;
-  semester?: 1 | 2 | undefined;
-  area?: Area | undefined;
-  state?: SessionState | undefined;
-};
-
 export function filterSessions(
   items: SessionListItem[],
   filter: ArchiveFilter,
@@ -85,8 +83,6 @@ export function archiveOptions(items: SessionListItem[]) {
     states: uniq(items.map(sessionState)),
   };
 }
-
-export type RowAction = "resume" | "view" | "restart";
 
 export function rowAction(item: SessionListItem): RowAction | null {
   switch (sessionState(item)) {

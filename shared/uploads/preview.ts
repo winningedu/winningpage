@@ -3,13 +3,16 @@
 
 import { z } from "zod";
 
+export type UploadErrorCode = (typeof UPLOAD_ERROR)[keyof typeof UPLOAD_ERROR];
+
+export type UploadPreviewBody = z.input<typeof uploadPreviewBody>;
+export type UploadPreview = z.output<typeof uploadPreviewSchema>;
+
 /** 업로드 도메인 problem code. 공통 코드는 shared/http/codes.ts 다. */
 export const UPLOAD_ERROR = {
   /** 임시 파일이 사라졌다(2시간 URL 만료, 24시간 정리). 브라우저는 파일을 다시 올리게 한다. */
   UPLOAD_EXPIRED: "UPLOAD_EXPIRED",
 } as const;
-
-export type UploadErrorCode = (typeof UPLOAD_ERROR)[keyof typeof UPLOAD_ERROR];
 
 /** 요청: 임시 객체의 읽기용 서명 URL. */
 export const uploadPreviewBody = z.object({
@@ -19,6 +22,3 @@ export const uploadPreviewBody = z.object({
 
 /** 응답 200. */
 export const uploadPreviewSchema = z.object({ url: z.string() });
-
-export type UploadPreviewBody = z.input<typeof uploadPreviewBody>;
-export type UploadPreview = z.output<typeof uploadPreviewSchema>;

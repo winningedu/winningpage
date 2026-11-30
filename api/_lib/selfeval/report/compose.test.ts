@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildComposePrompt, composeTexts } from "./compose.js";
 import { MAX_TEXT_CHARS } from "./factCheck.js";
-import type { ComposeNeed } from "./needs.js";
+import type { ComposeNeed } from "./types.js";
 
 const needs: ComposeNeed[] = [
   {

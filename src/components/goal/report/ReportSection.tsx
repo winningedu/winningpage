@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 
 // 리포트 섹션 헤더 — docs/figma-goal/00-INDEX.md §5-4 `SectionHeader`. 라벨(h21, Text/Strong) +
 // 인라인 부제(h18, Text/Natural) + 하위 카드 Row(children). 3~4개 섹션에서 반복 사용.
-type ReportSectionProps = {
+interface ReportSectionProps {
   label: ReactNode;
   subLabel?: ReactNode;
   children?: ReactNode;
-};
+}
 
 export default function ReportSection({
   label,

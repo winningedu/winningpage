@@ -2,6 +2,9 @@
 
 import { z } from "zod";
 
+export type TenantOption = z.output<typeof tenantOptionSchema>;
+export type TenantOptions = z.output<typeof tenantOptionsSchema>;
+
 export const tenantOptionSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -13,6 +16,3 @@ export const tenantOptionSchema = z.object({
 export const tenantOptionsSchema = z.object({
   items: z.array(tenantOptionSchema),
 });
-
-export type TenantOption = z.output<typeof tenantOptionSchema>;
-export type TenantOptions = z.output<typeof tenantOptionsSchema>;

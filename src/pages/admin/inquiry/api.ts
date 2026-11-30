@@ -11,17 +11,17 @@ import {
   inquirySession,
   inquirySessionsPage,
 } from "../../../../shared/inquiry-session/contract.js";
-import type { InquirySessionsParams } from "./query";
+import type { InquirySessionsSearch } from "./query";
 
 export const inquirySessionKeys = {
   all: ["admin", "inquirySessions"] as const,
-  list: (params: InquirySessionsParams) =>
+  list: (params: InquirySessionsSearch) =>
     [...inquirySessionKeys.all, "list", params] as const,
   detail: (id: string) => [...inquirySessionKeys.all, "detail", id] as const,
 };
 
 export function fetchInquirySessions(
-  params: InquirySessionsParams,
+  params: InquirySessionsSearch,
   signal?: AbortSignal,
 ) {
   return api

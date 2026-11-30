@@ -4,6 +4,13 @@
 import { z } from "zod";
 import { withNotAllowed } from "./gate.js";
 
+export type TimerSubject = z.output<typeof subject>;
+
+/** 브라우저가 보내는 모양. */
+export type TimerBodyInput = z.input<typeof timerBody>;
+
+export type TimerSummary = z.output<typeof timerSummary>;
+
 /** 과목 코드 8종. api/_lib/goal/repo.ts TIMER_SUBJECTS 와 같다(timer.test.ts 가 맞는지 본다). */
 export const TIMER_SUBJECTS = [
   "korean",
@@ -18,8 +25,6 @@ export const TIMER_SUBJECTS = [
 
 const subject = z.enum(TIMER_SUBJECTS);
 
-export type TimerSubject = z.output<typeof subject>;
-
 export const timerBody = z.discriminatedUnion("action", [
   z.object({ action: z.literal("start"), subject }),
   z.object({ action: z.literal("stop") }),
@@ -31,9 +36,6 @@ export const timerBody = z.discriminatedUnion("action", [
   }),
   z.object({ action: z.literal("addSubject"), subject }),
 ]);
-
-/** 브라우저가 보내는 모양. */
-export type TimerBodyInput = z.input<typeof timerBody>;
 
 const running = z.object({ subject: z.string(), startedAt: z.string() });
 const target = z.object({ subject: z.string(), targetHours: z.number() });
@@ -55,5 +57,3 @@ export const timerTargetResponse = z.object({ target });
 export const timerSubjectsResponse = z.object({
   visibleSubjects: z.array(z.string()),
 });
-
-export type TimerSummary = z.output<typeof timerSummary>;

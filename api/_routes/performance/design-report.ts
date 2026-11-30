@@ -170,6 +170,7 @@ import {
   type designReportResponse,
 } from "../../../shared/performance/design-report.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
 import { generateWithRetry, PERFORMANCE_MODEL } from "../../_lib/ai/gemini.js";
 import {
@@ -220,6 +221,66 @@ import {
 } from "../../_lib/serviceAccess.js";
 import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+
+/** 세션 SELECT 컬럼(SESSION_COLUMNS)과 정확히 대응하는 최소 필드 형태. */
+type SessionRow = Pick<
+  Tables<"performance_sessions">,
+  | "id"
+  | "profile_id"
+  | "status"
+  | "grade_label"
+  | "semester"
+  | "school_type"
+  | "subject_group"
+  | "subject"
+  | "career_goal"
+  | "previous_topic"
+  | "guide_input_mode"
+  | "guide_freetext"
+  | "selected_topic_id"
+> & {
+  current_step: number | null;
+  completed_steps: unknown;
+  guide_json: unknown;
+  design_generation_count: number | null;
+  design_attempt_count: number | null;
+};
+
+/** performance_reports SELECT 컬럼(REPORT_COLUMNS)과 대응하는 최소 필드 형태. */
+type ReportRow = Pick<
+  Tables<"performance_reports">,
+  "id" | "topic_id" | "model" | "prompt_version"
+> & {
+  sections: unknown;
+  created_at: string | null;
+  updated_at: string | null;
+};
+
+/** 위닝DB 후보 자료 행 — 이 파일이 실제로 읽는 필드만. */
+type KnowledgeRow = Record<string, unknown> & {
+  id?: string;
+  title?: string;
+  source?: string;
+  source_link?: string;
+};
+
+/** `kvRow`/`keyValueBlock`이 다루는 행 계약(§8.5). */
+interface KeyValueItem {
+  label: string;
+  content: string;
+  href?: string;
+}
+
+/** `resolveChosenResources`가 만드는 자료 카드(§8.5 자료 카드 필드 표). */
+interface ResourceCard {
+  id: unknown;
+  title: string;
+  source: string;
+  link: string;
+  coreConcepts: string;
+  usePoint: string;
+  caution: string;
+}
 
 const SERVICE_KEY = "suhaeng";
 
@@ -305,61 +366,6 @@ const SESSION_COLUMNS = [
 
 const REPORT_COLUMNS =
   "id,topic_id,sections,model,prompt_version,created_at,updated_at";
-
-/** 세션 SELECT 컬럼(SESSION_COLUMNS)과 정확히 대응하는 최소 필드 형태. */
-type SessionRow = {
-  id: string;
-  profile_id: string;
-  status: string;
-  current_step: number | null;
-  completed_steps: unknown;
-  grade_label: string | null;
-  semester: string | null;
-  school_type: string | null;
-  subject_group: string | null;
-  subject: string | null;
-  career_goal: string | null;
-  previous_topic: string | null;
-  guide_input_mode: string | null;
-  guide_freetext: string | null;
-  guide_json: unknown;
-  selected_topic_id: string | null;
-  design_generation_count: number | null;
-  design_attempt_count: number | null;
-};
-
-/** performance_reports SELECT 컬럼(REPORT_COLUMNS)과 대응하는 최소 필드 형태. */
-type ReportRow = {
-  id: string;
-  topic_id: string | null;
-  sections: unknown;
-  model: string | null;
-  prompt_version: string | null;
-  created_at: string | null;
-  updated_at: string | null;
-};
-
-/** 위닝DB 후보 자료 행 — 이 파일이 실제로 읽는 필드만. */
-type KnowledgeRow = Record<string, unknown> & {
-  id?: string;
-  title?: string;
-  source?: string;
-  source_link?: string;
-};
-
-/** `kvRow`/`keyValueBlock`이 다루는 행 계약(§8.5). */
-type KeyValueRow = { label: string; content: string; href?: string };
-
-/** `resolveChosenResources`가 만드는 자료 카드(§8.5 자료 카드 필드 표). */
-type ResourceCard = {
-  id: unknown;
-  title: string;
-  source: string;
-  link: string;
-  coreConcepts: string;
-  usePoint: string;
-  caution: string;
-};
 
 function fail(
   c: Context,
@@ -536,15 +542,15 @@ function resolveChosenResources(
 // 모델 온도에 흔들리지 않는다.
 
 /** `KeyValueView`가 읽는 행 계약: `rows[].{label, content}` (+ 확장 `href`, §8.5). */
-function kvRow(label: string, content: unknown, href?: string): KeyValueRow {
-  const row: KeyValueRow = { label, content: trimmed(content) };
+function kvRow(label: string, content: unknown, href?: string): KeyValueItem {
+  const row: KeyValueItem = { label, content: trimmed(content) };
   // `href`는 §8.5가 「블록 뷰 확장」으로 지정한 필드다. **실제 URL일 때만** 붙인다 —
   // `출처 링크 확인 필요` 같은 폴백 문구에 링크를 걸면 클릭이 깨진 앵커가 된다.
   if (href) row.href = href;
   return row;
 }
 
-function keyValueBlock(rows: KeyValueRow[]) {
+function keyValueBlock(rows: KeyValueItem[]) {
   return { kind: "keyValue", rows: rows.filter((row) => row.content) };
 }
 
@@ -613,7 +619,7 @@ function buildResourceBlocks(resources: ResourceCard[]) {
     ];
   }
 
-  const labelOf = (key) =>
+  const labelOf = (key: string) =>
     DESIGN_RESOURCE_CARD_FIELDS.find((field) => field.key === key)?.label ||
     key;
 
@@ -1045,13 +1051,15 @@ export const designReport = userFactory
 
       // ── STEP1/STEP2 선행 조건. 없으면 `미입력`투성이 프롬프트가 쓸모없는 리포트를
       //    만들고 그것이 그대로 저장된다. 둘 다 무차감이다.
-      const missingBasic = [
-        "grade_label",
-        "semester",
-        "subject_group",
-        "subject",
-        "career_goal",
-      ].find((column) => !trimmed(sessionRow[column]));
+      const missingBasic = (
+        [
+          "grade_label",
+          "semester",
+          "subject_group",
+          "subject",
+          "career_goal",
+        ] satisfies Array<keyof SessionRow>
+      ).find((column) => !trimmed(sessionRow[column]));
 
       if (missingBasic) {
         return fail(
@@ -1382,7 +1390,7 @@ export const designReport = userFactory
               // ⓓ — 원문은 서버 로그에만 남긴다.
               console.error(
                 "performance/design-report JSON 파싱 실패:",
-                parseError?.message,
+                parseError instanceof Error ? parseError.message : undefined,
                 rawText.slice(0, 400),
               );
               trace.annotateLastCall(validationOf(false, lastFailure));

@@ -15,16 +15,24 @@ import GoalProgressBar from "@/components/goal/GoalProgressBar";
 // `▲▼ 0.5%`처럼 이중 글리프로 렌더되는 결함이 있었다. DeltaBadge가 direction/tone을 분리 설계한
 // 취지를 살려 여기서는 문자열 파싱을 완전히 제거한다. 합격률은 높을수록 좋은 지표이므로
 // direction="up" → tone="positive", "down" → tone="negative"로 그대로 대응시킨다.
-type AdmissionRate = {
+interface AdmissionRate {
   delta: { direction: "up" | "down"; value: string };
   rate: number;
-};
+}
 
-type AdmissionBlockProps = {
+interface AdmissionBlockProps {
   university: string;
   susi: AdmissionRate;
   jeongsi: AdmissionRate;
-};
+}
+
+interface AdmissionChanceCardProps {
+  title?: ReactNode;
+  data: {
+    upper: AdmissionBlockProps;
+    lower: AdmissionBlockProps;
+  };
+}
 
 function AdmissionBlock({ university, susi, jeongsi }: AdmissionBlockProps) {
   const rows = [
@@ -58,14 +66,6 @@ function AdmissionBlock({ university, susi, jeongsi }: AdmissionBlockProps) {
 }
 
 import type { ReactNode } from "react";
-
-type AdmissionChanceCardProps = {
-  title?: ReactNode;
-  data: {
-    upper: AdmissionBlockProps;
-    lower: AdmissionBlockProps;
-  };
-};
 
 export default function AdmissionChanceCard({
   title,

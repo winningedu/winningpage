@@ -51,14 +51,14 @@ function matchOr(row: Row, expression: string) {
 }
 
 class Builder {
+  private db: GoalDb;
+  private table: string;
   private call: GoalCall;
   private mode: "many" | "maybeSingle" = "many";
 
-  constructor(
-    private db: GoalDb,
-    private table: string,
-    op: "select" | "write",
-  ) {
+  constructor(db: GoalDb, table: string, op: "select" | "write") {
+    this.db = db;
+    this.table = table;
     this.call = { table, op, filters: [], orders: [], count: false };
     db.calls.push(this.call);
   }

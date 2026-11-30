@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { ANALYSIS_FIELDS } from "./constants.js";
 import { SCORE_RUBRIC } from "./dictionaries.js";
 import { countSentences } from "./text.js";
-import {
-  type ActivityRecordLike,
-  ANALYSIS_FIELDS,
-  type GenerationSections,
-} from "./types.js";
+import type { ActivityRecordLike, GenerationSections } from "./types.js";
 import {
   canRetry,
   findForbidden,

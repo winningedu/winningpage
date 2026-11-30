@@ -31,6 +31,11 @@ interface PhotoLayout {
   crop?: { top: string; height: string };
 }
 
+interface MentorCardFormPreviewProps {
+  form: MentorForm;
+  onPatch: (patch: Record<string, unknown>) => void;
+}
+
 const MENTOR_PHOTO_FORM_KEYS = [
   "photo_top",
   "photo_left",
@@ -200,11 +205,6 @@ export function mentorFormToPayload(form: MentorForm): Record<string, unknown> {
 
   for (const key of MENTOR_PHOTO_FORM_KEYS) delete payload[key];
   return payload;
-}
-
-interface MentorCardFormPreviewProps {
-  form: MentorForm;
-  onPatch: (patch: Record<string, unknown>) => void;
 }
 
 export function MentorCardFormPreview({

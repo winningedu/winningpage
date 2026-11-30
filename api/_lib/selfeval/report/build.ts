@@ -11,20 +11,20 @@ import { buildCh02 } from "./ch02.js";
 import { buildCh03 } from "./ch03.js";
 import { buildCh04 } from "./ch04.js";
 import { buildCh05, findNextStepCandidates } from "./ch05.js";
-import type { BuildInput } from "./inputs.js";
-import { buildNeeds, type ComposeNeed } from "./needs.js";
+import { buildNeeds } from "./needs.js";
+import type { BuildInput, ComposeNeed } from "./types.js";
 
-export type BuildResult = {
+export interface BuiltReport {
   payload: ReportPayload;
   tagMap: ReportTagMap;
   /** 모델이 써야 하는 문장 목록. compose 로 채우면 composeMissing 이 false 가 된다. */
   needs: ComposeNeed[];
-};
+}
 
 export function buildReport(
   input: BuildInput,
   compose: Record<string, string> | null,
-): BuildResult {
+): BuiltReport {
   const text = (id: string): string | null => compose?.[id] ?? null;
   const body = readBody(input.bodySections, input);
   const ch02 = buildCh02(input, body, text);

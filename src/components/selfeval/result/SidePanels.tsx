@@ -17,7 +17,7 @@ import {
 
 // 결과 화면 우측 패널 두 장(시안 37~41).
 
-type EvidenceProps = {
+interface EvidenceProps {
   sections: GenerationSections;
   activities: SessionActivityView[];
   memos: EvidenceMemoView[];
@@ -27,7 +27,14 @@ type EvidenceProps = {
     sentenceId: string,
     picks: { refId: string; item: string }[],
   ) => void;
-};
+}
+
+interface PendingProps {
+  pending: Sentence[];
+  busy: boolean;
+  onConfirm: (sentenceId: string) => void;
+  onRemove: (sentenceId: string) => void;
+}
 
 export function EvidencePanel({
   sections,
@@ -140,13 +147,6 @@ export function EvidencePanel({
     </aside>
   );
 }
-
-type PendingProps = {
-  pending: Sentence[];
-  busy: boolean;
-  onConfirm: (sentenceId: string) => void;
-  onRemove: (sentenceId: string) => void;
-};
 
 export function PendingFeelingsPanel({
   pending,

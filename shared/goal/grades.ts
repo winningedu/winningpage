@@ -4,6 +4,12 @@
 import { z } from "zod";
 import { withNotAllowed } from "./gate.js";
 
+/** 브라우저가 보내는 모양. */
+export type GoalGradeEntryInput = z.input<typeof gradeEntry>;
+export type GoalGradeType = z.input<typeof type>;
+
+export type GoalGradeRecord = z.output<typeof gradeRecord>;
+
 export const GRADE_TYPES = ["naesin", "mock"] as const;
 
 const type = z.enum(GRADE_TYPES);
@@ -27,10 +33,6 @@ export const gradeUpdateBody = z.object({
   entry: gradeEntry,
 });
 export const gradeDeleteBody = z.object({ type, term: z.string() });
-
-/** 브라우저가 보내는 모양. */
-export type GoalGradeEntryInput = z.input<typeof gradeEntry>;
-export type GoalGradeType = z.input<typeof type>;
 
 /** 저장된 회차 하나. 온보딩이 쓰는 jsonb 와 같은 어휘(value, none)를 쓴다. */
 export const gradeRecord = z.object({
@@ -58,5 +60,3 @@ export const gradeWriteResponse = z.object({
   records: z.array(gradeRecord),
 });
 export const gradeDeleteResponse = z.object({ records: z.array(gradeRecord) });
-
-export type GoalGradeRecord = z.output<typeof gradeRecord>;

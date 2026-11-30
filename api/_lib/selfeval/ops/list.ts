@@ -2,6 +2,7 @@
 // 쿼리 파싱, 검색 필터 조립, 행 변환만 둔다. DB 호출은 핸들러가 한다.
 // 페이지 파싱과 ilike 이스케이프는 성장설계 운영 목록과 같은 규칙이라 그대로 가져다 쓴다.
 
+import type { Tables } from "../../../../src/types/database.types.js";
 import { escapeIlike, parseListQuery } from "../../growth/ops/list.js";
 import { parseStepState, progress } from "../session.js";
 import type { StepTerminal } from "../types.js";
@@ -11,52 +12,38 @@ export { escapeIlike };
 
 import type { ProfileSummary } from "../../growth/ops/list.js";
 
-export type SessionsQuery = {
+export interface SessionsFilter {
   status: "draft" | "in_progress" | "completed" | "archived" | null;
   q: string | null;
   page: number;
   pageSize: number;
-};
+}
 
 type RawQuery = Record<string, string | string[] | undefined>;
 
-export function parseSessionsQuery(
-  raw: RawQuery,
-): { ok: true; query: SessionsQuery } | { ok: false; reason: string } {
-  return parseListQuery(raw);
-}
-
-/**
- * PostgREST or() 필터 문자열. 프로필(이름, 이메일) 검색 결과 id 와 과목 부분 일치를 함께 건다.
- * 프로필이 하나도 없으면 과목 조건만 남긴다(빈 in() 은 구문 오류).
- */
-export function buildSearchFilter(q: string, profileIds: string[]): string {
-  const subject = `subject.ilike.%${escapeIlike(q)}%`;
-  if (profileIds.length === 0) return subject;
-  return `profile_id.in.(${profileIds.join(",")}),${subject}`;
-}
-
-export type SessionListRow = {
-  id: string;
-  profile_id: string;
-  status: string;
-  current_step: number;
-  academic_year: number | null;
-  semester: number | null;
-  area: string | null;
-  subject: string | null;
-  activity_name: string | null;
-  regenerate_count: number;
-  ledger_id: string | null;
-  ledger_reversed_at: string | null;
+export type SessionListRow = Pick<
+  Tables<"selfeval_sessions">,
+  | "id"
+  | "profile_id"
+  | "status"
+  | "current_step"
+  | "academic_year"
+  | "semester"
+  | "area"
+  | "subject"
+  | "activity_name"
+  | "regenerate_count"
+  | "ledger_id"
+  | "ledger_reversed_at"
+  | "last_activity_at"
+  | "completed_at"
+> & {
   step_state: unknown;
-  last_activity_at: string;
-  completed_at: string | null;
 };
 
 export type SessionProgress = ReturnType<typeof progress>;
 
-export type SessionListItem = {
+export interface SessionListItem {
   id: string;
   profileId: string;
   studentName: string | null;
@@ -75,7 +62,33 @@ export type SessionListItem = {
   progress: SessionProgress;
   lastActivityAt: string;
   completedAt: string | null;
-};
+}
+
+export type DetailActivityRow = Pick<
+  Tables<"selfeval_session_activities">,
+  "activity_record_id" | "role" | "fit_score" | "analysis_source"
+>;
+
+export type DetailReportRow = Pick<
+  Tables<"selfeval_reports">,
+  "id" | "report_type" | "revision" | "score" | "created_at"
+>;
+
+export function parseSessionsQuery(
+  raw: RawQuery,
+): { ok: true; query: SessionsFilter } | { ok: false; reason: string } {
+  return parseListQuery(raw);
+}
+
+/**
+ * PostgREST or() 필터 문자열. 프로필(이름, 이메일) 검색 결과 id 와 과목 부분 일치를 함께 건다.
+ * 프로필이 하나도 없으면 과목 조건만 남긴다(빈 in() 은 구문 오류).
+ */
+export function buildSearchFilter(q: string, profileIds: string[]): string {
+  const subject = `subject.ilike.%${escapeIlike(q)}%`;
+  if (profileIds.length === 0) return subject;
+  return `profile_id.in.(${profileIds.join(",")}),${subject}`;
+}
 
 export function toSessionListItem(
   row: SessionListRow,
@@ -103,21 +116,6 @@ export function toSessionListItem(
     completedAt: row.completed_at,
   };
 }
-
-export type DetailActivityRow = {
-  activity_record_id: string;
-  role: string;
-  fit_score: number | null;
-  analysis_source: string | null;
-};
-
-export type DetailReportRow = {
-  id: string;
-  report_type: string;
-  revision: number;
-  score: number | null;
-  created_at: string;
-};
 
 export function toSessionDetail(
   session: SessionListRow & Record<string, unknown>,

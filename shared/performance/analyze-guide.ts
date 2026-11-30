@@ -5,6 +5,9 @@
 
 import { z } from "zod";
 
+/** 브라우저가 보내는 모양. */
+export type AnalyzeGuideBodyInput = z.input<typeof analyzeGuideBody>;
+
 /** 한 번에 분석할 수 있는 안내문 사진 수. 업로드 한도(upload-url)와 같은 값이다. */
 export const GUIDE_ATTACHMENTS_MAX = 5;
 
@@ -27,9 +30,6 @@ export const analyzeGuideBody = z
     path: ["attachmentIds"],
     message: "attachmentIds 또는 freetext가 필요합니다.",
   });
-
-/** 브라우저가 보내는 모양. */
-export type AnalyzeGuideBodyInput = z.input<typeof analyzeGuideBody>;
 
 export const analyzeGuideResponse = z.looseObject({
   /** mode 는 manual 또는 upload 다. 나머지는 모델 산출물이라 화면이 좁혀 읽는다. */

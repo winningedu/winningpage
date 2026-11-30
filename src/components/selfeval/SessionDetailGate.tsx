@@ -9,13 +9,7 @@ import { GENERIC_ERROR_MESSAGE } from "@/lib/growth/apiResult";
 import { SelfevalApiError, selfevalSessionQuery } from "@/lib/selfeval/queries";
 import type { SessionDetailResponse } from "@/lib/selfeval/types";
 
-// 세션 상세를 읽는 P6 화면(분석, 결과, 검증, 완료)의 공통 로딩과 오류 껍데기.
-// 상세가 오면 children 에 값을 넘기고, 그 전에는 제목만 있는 화면에 스켈레톤이나 재시도 카드를 둔다.
-
-export const PAGE_BODY =
-  "flex w-full max-w-goal-content flex-col gap-4 px-4 pb-6 md:px-12";
-
-type Props = {
+interface Props {
   sessionId: string | null;
   /** 상세가 오기 전에 보여 줄 제목. */
   title: string;
@@ -23,7 +17,13 @@ type Props = {
     detail: SessionDetailResponse,
     refetch: () => Promise<unknown>,
   ) => ReactNode;
-};
+}
+
+// 세션 상세를 읽는 P6 화면(분석, 결과, 검증, 완료)의 공통 로딩과 오류 껍데기.
+// 상세가 오면 children 에 값을 넘기고, 그 전에는 제목만 있는 화면에 스켈레톤이나 재시도 카드를 둔다.
+
+export const PAGE_BODY =
+  "flex w-full max-w-goal-content flex-col gap-4 px-4 pb-6 md:px-12";
 
 export default function SessionDetailGate({
   sessionId,

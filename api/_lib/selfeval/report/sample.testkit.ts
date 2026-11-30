@@ -1,6 +1,5 @@
 // v4.2 샘플 PDF 를 그대로 옮긴 테스트 재료: 기록 8건(D2 진행 중), 수기 5건, 본문 9문장.
-
-import type { BuildInput, ReportMemo, ReportRecord } from "./inputs.js";
+import type { BuildInput, ReportMemo, ReportRecord } from "./types.js";
 
 type Ev = {
   sourceType: "P" | "D" | "A" | "H" | "S";

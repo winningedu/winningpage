@@ -18,18 +18,18 @@ import { sortShelvedBooksNewestFirst } from "@/lib/goal/workbookProgress";
 // 그 아래로 갈수록 오래된 책이고, 이 컨테이너 바로 아래에 선반(EffortSubjectCard)이
 // 있으므로 배열 마지막(가장 오래된 책)이 선반과 가장 가깝다.
 
-type StackBook = {
+interface StackBook {
   id: string | number;
   title: string;
   shelvedAt: string | null;
-};
+}
 
-type BookStackProps = {
+interface BookStackProps {
   books: StackBook[];
   subject: string;
   /** 방금 "완독! 책장에 꽂기"로 들어온 책 id — 드롭 애니메이션(.book-drop)을 1회 건다. */
   droppingId?: string | number | null;
-};
+}
 
 export default function BookStack({
   books,

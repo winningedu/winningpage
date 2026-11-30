@@ -35,6 +35,10 @@ import {
 } from "./api";
 import { SERVICE_CREDIT_PATH } from "./paths";
 
+interface Props {
+  config: { title: string; [key: string]: unknown };
+}
+
 const REASON_MIN_LENGTH = 2;
 const SEARCH_ERROR = "학생 조회에 실패했습니다.";
 const REQUEST_ERROR = "요청에 실패했습니다.";
@@ -225,10 +229,6 @@ function AdjustForm({
       )}
     </div>
   );
-}
-
-interface Props {
-  config: { title: string; [key: string]: unknown };
 }
 
 // 섹션 라우트가 serviceCreditAdjust/* 라 아래 Routes 가 나머지 경로를 맡는다.

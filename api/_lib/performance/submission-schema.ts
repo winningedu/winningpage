@@ -101,6 +101,8 @@
 //        `100자`처럼 **분량 조건이 아닌 맥락의 "N자"**도 잡는다(`index.html:2113`).
 //        오탐 방향이 "분량형으로 잡힌다"라 피해가 작고, 고치면 판정이 갈리므로 둔다.
 
+import type { z } from "zod";
+import type { submissionSchemaSchema } from "../../../shared/performance/submission.js";
 import {
   extractAnswerQuestions,
   guideTextFromSession,
@@ -114,6 +116,97 @@ export {
   guideTextFromSession,
   isRubricLikeQuestion,
 } from "./guide-structure.js";
+
+// ─────────────────────────────────────────────────────────────────────
+// 이하 원문 이식 구간 — 정규식/어휘/문구/순서 변경 금지
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * 제출 필드 1개 — `index.html:2059-2061` 원문 이식(단, `rows` 제외. 파일 상단 ②).
+ *
+ * `required`는 전 8종에서 항상 `true`지만 인자를 남긴다 — `normalizeSubmissionSchema`가
+ * DB에서 읽어온 값에 `required:false`가 섞여 있어도 그대로 보존해야 하기 때문이다.
+ */
+export type SubmissionField = Pick<
+  z.output<typeof submissionSchemaSchema>["fields"][number],
+  "key" | "label" | "helper" | "example" | "required"
+>;
+
+/** 제출 스키마 8종의 공통 모양. */
+export type SubmissionSchema = Pick<
+  z.output<typeof submissionSchemaSchema>,
+  "type" | "label" | "notice"
+> & { fields: SubmissionField[] };
+
+/**
+ * DB/외부에서 읽어온 스키마를 신뢰 가능한 형태로 정규화 — `index.html:2231-2244` 이식.
+ *
+ * 외부에서는 DOM `data-schema` 왕복 때문에 **매 렌더·매 제출마다** 호출되는 방어선이었다.
+ * 우리 구조에서는 판별이 서버 소유라 그 위조 경로가 없지만, 이 함수는 여전히 필요하다 —
+ * `performance_sessions.submission_schema`는 jsonb라 스키마 진화·수동 수정·이전 배포본이
+ * 남긴 값이 그대로 들어올 수 있고, 그때 제출폼이 빈 필드 목록으로 뜨는 것보다 기본 보고서형
+ * 으로 떨어지는 편이 낫다.
+ *
+ * 폴백 문구(`custom`/`맞춤 제출형`/`안내문 분석 결과에 맞춰 제출 항목을 제시합니다.`)와
+ * 키/라벨 자동 생성 규칙(`field_${idx+1}`/`항목 ${idx+1}`)은 원문 그대로다.
+ * `rows` 보정(`Number(f.rows || 10)`)만 ②에 따라 빠졌다.
+ *
+ * ⚠️ **원문과 다른 점 하나 — 키 유일성 보장(검토 P11).**
+ * `inferSubmissionSchema`의 문항형은 필드 키를 **문항 번호**로 만드는데
+ * (`question_${q.no}`), `extractAnswerQuestions`의 중복 제거 키는 `${no}:${text}`라
+ * **같은 번호에 다른 본문**이 두 줄 있으면 두 문항이 모두 살아남아 키가 겹친다
+ * (원본 `index.html:2152`도 같은 생성식이다 — 판정 자체는 원본과 동일하다).
+ * 외부는 게이트가 결합 문자열 길이였고 렌더도 문자열 HTML이라 겹친 키가 드러나지
+ * 않았지만, 이식본에서는 겹친 키가 곧 결함이다:
+ *   ⓐ `countFieldsChars`가 같은 키를 두 번 세어 total이 이중 계상 → 100자 게이트가
+ *      실제로는 50자로 뚫린다(서버·클라이언트가 같은 함수라 둘 다 통과시킨다),
+ *   ⓑ 제출폼이 중복 React key와 중복 DOM id(`…-question_1`)로 렌더해 라벨이 다른 두
+ *      textarea가 한 값을 공유한다,
+ *   ⓒ `buildSubmissionText`가 같은 답변을 두 번 프롬프트에 싣는다.
+ * 그래서 **여기서만** 뒤에 온 중복 키에 `_2`/`_3` 접미어를 붙인다. §12.2 3행의
+ * 「판정이 1건도 달라지지 않는다」는 `type`/`label`/`notice`/필드 순서·라벨·헬퍼에
+ * 대한 보장이고 그중 어느 것도 바뀌지 않는다. 판정 함수(`inferSubmissionSchema`)는
+ * 원문 그대로 두고 정규화 단계 하나에서만 처리하므로, 원문 대조 검증
+ * (`api/_lib/performance/submission-schema.test.ts`(옛 scripts/verify-performance-submission-schema.mjs) ①~⑤)도 그대로 성립한다.
+ * 영속화 전에 이 함수를 반드시 통과하므로(`resolveSessionSubmissionSchema`)
+ * `performance_sessions.submission_schema`에는 유일한 키만 저장된다.
+ */
+/** DB/외부에서 읽어온, 아직 정규화되지 않은 스키마 형태. */
+export interface StoredSubmissionSchema {
+  type?: string;
+  label?: string;
+  notice?: string;
+  fields?: {
+    key?: string;
+    label?: string;
+    helper?: string;
+    example?: string;
+    required?: boolean;
+  }[];
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// 세션 어댑터 — 이식 대상이 아니라 우리 저장소 배선
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * 세션 행 → 제출 스키마. 엔드포인트(다음 단계)가 부를 진입점이다.
+ *
+ * 이미 판정해 영속화한 값이 있으면 **다시 판정하지 않는다** — §12.2 3행의
+ * 「판정 결과를 구조체로 저장해 STEP5가 재판정하지 않게 한다」와 같은 이유이고,
+ * 더 실질적으로는 학생이 폼을 채우는 도중 안내문이 바뀌면(재분석) 필드 키가 갈려
+ * 작성 중인 내용이 갈 곳을 잃기 때문이다.
+ *
+ * `{ schema, inferred }` — `inferred:true`면 호출부가 `submission_schema`에 저장해야
+ * 한다는 뜻이다. 저장 자체는 여기서 하지 않는다(이 모듈은 DB를 모른다).
+ */
+/** 제출 스키마 판정이 실제로 읽는 세션 필드만 담은 최소 형태. */
+interface SubmissionSession {
+  submission_schema?: StoredSubmissionSchema | null;
+  guide_input_mode?: string;
+  guide_json?: { mode?: string; text?: string };
+  guide_freetext?: string;
+}
 
 // 문항형 필드 상한 — `index.html:2152` `questions.slice(0, 20)`.
 // §12.2 3행이 「문항형 20개 상한 유지」로 명시적으로 지정한 값이다.
@@ -136,33 +229,6 @@ export const SUBMISSION_SCHEMA_TYPES = Object.freeze([
   "research_report",
   "basic_report",
 ]);
-
-// ─────────────────────────────────────────────────────────────────────
-// 이하 원문 이식 구간 — 정규식/어휘/문구/순서 변경 금지
-// ─────────────────────────────────────────────────────────────────────
-
-/**
- * 제출 필드 1개 — `index.html:2059-2061` 원문 이식(단, `rows` 제외. 파일 상단 ②).
- *
- * `required`는 전 8종에서 항상 `true`지만 인자를 남긴다 — `normalizeSubmissionSchema`가
- * DB에서 읽어온 값에 `required:false`가 섞여 있어도 그대로 보존해야 하기 때문이다.
- */
-export type SubmissionField = {
-  key: string;
-  label: string;
-  helper: string;
-  /** 학생이 따라 쓸 수 있는 가상 작성 예시(2~3줄). 이전 배포본이 저장한 값에는 없을 수 있어 빈 문자열이다. */
-  example: string;
-  required: boolean;
-};
-
-/** 제출 스키마 8종의 공통 모양. */
-export type SubmissionSchema = {
-  type: string;
-  label: string;
-  notice: string;
-  fields: SubmissionField[];
-};
 
 export function makeSubmissionField(
   key: string,
@@ -547,53 +613,6 @@ export function inferSubmissionSchema(assessmentInfo = ""): SubmissionSchema {
   return defaultSubmissionSchema();
 }
 
-/**
- * DB/외부에서 읽어온 스키마를 신뢰 가능한 형태로 정규화 — `index.html:2231-2244` 이식.
- *
- * 외부에서는 DOM `data-schema` 왕복 때문에 **매 렌더·매 제출마다** 호출되는 방어선이었다.
- * 우리 구조에서는 판별이 서버 소유라 그 위조 경로가 없지만, 이 함수는 여전히 필요하다 —
- * `performance_sessions.submission_schema`는 jsonb라 스키마 진화·수동 수정·이전 배포본이
- * 남긴 값이 그대로 들어올 수 있고, 그때 제출폼이 빈 필드 목록으로 뜨는 것보다 기본 보고서형
- * 으로 떨어지는 편이 낫다.
- *
- * 폴백 문구(`custom`/`맞춤 제출형`/`안내문 분석 결과에 맞춰 제출 항목을 제시합니다.`)와
- * 키/라벨 자동 생성 규칙(`field_${idx+1}`/`항목 ${idx+1}`)은 원문 그대로다.
- * `rows` 보정(`Number(f.rows || 10)`)만 ②에 따라 빠졌다.
- *
- * ⚠️ **원문과 다른 점 하나 — 키 유일성 보장(검토 P11).**
- * `inferSubmissionSchema`의 문항형은 필드 키를 **문항 번호**로 만드는데
- * (`question_${q.no}`), `extractAnswerQuestions`의 중복 제거 키는 `${no}:${text}`라
- * **같은 번호에 다른 본문**이 두 줄 있으면 두 문항이 모두 살아남아 키가 겹친다
- * (원본 `index.html:2152`도 같은 생성식이다 — 판정 자체는 원본과 동일하다).
- * 외부는 게이트가 결합 문자열 길이였고 렌더도 문자열 HTML이라 겹친 키가 드러나지
- * 않았지만, 이식본에서는 겹친 키가 곧 결함이다:
- *   ⓐ `countFieldsChars`가 같은 키를 두 번 세어 total이 이중 계상 → 100자 게이트가
- *      실제로는 50자로 뚫린다(서버·클라이언트가 같은 함수라 둘 다 통과시킨다),
- *   ⓑ 제출폼이 중복 React key와 중복 DOM id(`…-question_1`)로 렌더해 라벨이 다른 두
- *      textarea가 한 값을 공유한다,
- *   ⓒ `buildSubmissionText`가 같은 답변을 두 번 프롬프트에 싣는다.
- * 그래서 **여기서만** 뒤에 온 중복 키에 `_2`/`_3` 접미어를 붙인다. §12.2 3행의
- * 「판정이 1건도 달라지지 않는다」는 `type`/`label`/`notice`/필드 순서·라벨·헬퍼에
- * 대한 보장이고 그중 어느 것도 바뀌지 않는다. 판정 함수(`inferSubmissionSchema`)는
- * 원문 그대로 두고 정규화 단계 하나에서만 처리하므로, 원문 대조 검증
- * (`api/_lib/performance/submission-schema.test.ts`(옛 scripts/verify-performance-submission-schema.mjs) ①~⑤)도 그대로 성립한다.
- * 영속화 전에 이 함수를 반드시 통과하므로(`resolveSessionSubmissionSchema`)
- * `performance_sessions.submission_schema`에는 유일한 키만 저장된다.
- */
-/** DB/외부에서 읽어온, 아직 정규화되지 않은 스키마 형태. */
-export type StoredSubmissionSchema = {
-  type?: string;
-  label?: string;
-  notice?: string;
-  fields?: {
-    key?: string;
-    label?: string;
-    helper?: string;
-    example?: string;
-    required?: boolean;
-  }[];
-};
-
 /** 유형별 기본 스키마를 만드는 대표 안내문. 필드를 가장 많이 내는 문구를 써서 모든 key의 example을 얻는다. */
 const REPRESENTATIVE_GUIDES = [
   "선정 이유, 탐구 내용, 배우고 느낀 점, 참고문헌을 쓴다. 1000자 이상",
@@ -666,29 +685,6 @@ function uniqueFieldKey(seenKeys: Set<string>, key: string): string {
   seenKeys.add(candidate);
   return candidate;
 }
-
-// ─────────────────────────────────────────────────────────────────────
-// 세션 어댑터 — 이식 대상이 아니라 우리 저장소 배선
-// ─────────────────────────────────────────────────────────────────────
-
-/**
- * 세션 행 → 제출 스키마. 엔드포인트(다음 단계)가 부를 진입점이다.
- *
- * 이미 판정해 영속화한 값이 있으면 **다시 판정하지 않는다** — §12.2 3행의
- * 「판정 결과를 구조체로 저장해 STEP5가 재판정하지 않게 한다」와 같은 이유이고,
- * 더 실질적으로는 학생이 폼을 채우는 도중 안내문이 바뀌면(재분석) 필드 키가 갈려
- * 작성 중인 내용이 갈 곳을 잃기 때문이다.
- *
- * `{ schema, inferred }` — `inferred:true`면 호출부가 `submission_schema`에 저장해야
- * 한다는 뜻이다. 저장 자체는 여기서 하지 않는다(이 모듈은 DB를 모른다).
- */
-/** 제출 스키마 판정이 실제로 읽는 세션 필드만 담은 최소 형태. */
-type SubmissionSession = {
-  submission_schema?: StoredSubmissionSchema | null;
-  guide_input_mode?: string;
-  guide_json?: { mode?: string; text?: string };
-  guide_freetext?: string;
-};
 
 export function resolveSessionSubmissionSchema(
   session: SubmissionSession = {},

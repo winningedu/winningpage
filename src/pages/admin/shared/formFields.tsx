@@ -7,6 +7,61 @@ import { Textarea as UiTextarea } from "@/components/ui/textarea";
 // 상태 값 정본은 shared/mentor-application/status.ts 다. 서버(PATCH 검증)와 같은 목록을 쓴다.
 export { MENTOR_APPLICATION_STATUS_OPTIONS } from "../../../../shared/mentor-application/status.js";
 
+interface TextInputProps {
+  value?: string | null;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  className?: string;
+  readOnly?: boolean;
+  "aria-label"?: string;
+}
+
+interface TextareaProps {
+  value?: string | null;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  rows?: number;
+  "aria-label"?: string;
+}
+
+interface SelectProps {
+  value?: string | null;
+  onChange: (value: string) => void;
+  children: ReactNode;
+  "aria-label"?: string;
+}
+
+interface ToggleProps {
+  checked?: boolean;
+  onChange: (checked: boolean) => void;
+  label: ReactNode;
+}
+
+interface FieldProps {
+  label: ReactNode;
+  children: ReactNode;
+}
+
+interface ActionButtonProps {
+  children: ReactNode;
+  onClick?: () => void;
+  variant?: "dark" | "danger" | "light";
+  type?: "button" | "submit" | "reset";
+  disabled?: boolean;
+  "aria-label"?: string;
+}
+
+interface Program {
+  id: string;
+  title?: string | null;
+}
+
+interface ProgramSelectorProps {
+  programs: Program[];
+  value: unknown;
+  onChange: (ids: string[]) => void;
+}
+
 // source: 백필(admission_results 유도)로 만들어진 행인지, 사람이 손으로 넣은
 // 행인지를 구분한다. 백필 재실행이 'manual' 행을 덮어쓰지 않는 근거 컬럼이다.
 // CONFIGS.goalUniversityCuts(Admin.jsx)와 GoalStudentsAdmin이 이 배열을 공유한다.
@@ -48,15 +103,6 @@ export function getNextSortOrder(items: unknown): number {
   return Math.max(...list.map((item) => Number(item.sort_order || 0))) + 1;
 }
 
-interface TextInputProps {
-  value?: string | null;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  className?: string;
-  readOnly?: boolean;
-  "aria-label"?: string;
-}
-
 export function TextInput({
   value,
   onChange,
@@ -75,14 +121,6 @@ export function TextInput({
       className={`h-10 font-medium ${className}`}
     />
   );
-}
-
-interface TextareaProps {
-  value?: string | null;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  rows?: number;
-  "aria-label"?: string;
 }
 
 export function Textarea({
@@ -104,13 +142,6 @@ export function Textarea({
   );
 }
 
-interface SelectProps {
-  value?: string | null;
-  onChange: (value: string) => void;
-  children: ReactNode;
-  "aria-label"?: string;
-}
-
 export function Select({
   value,
   onChange,
@@ -129,12 +160,6 @@ export function Select({
   );
 }
 
-interface ToggleProps {
-  checked?: boolean;
-  onChange: (checked: boolean) => void;
-  label: ReactNode;
-}
-
 export function Toggle({ checked, onChange, label }: ToggleProps) {
   return (
     <label className="inline-flex items-center gap-2 text-sm font-medium text-foreground">
@@ -149,11 +174,6 @@ export function Toggle({ checked, onChange, label }: ToggleProps) {
   );
 }
 
-interface FieldProps {
-  label: ReactNode;
-  children: ReactNode;
-}
-
 export function Field({ label, children }: FieldProps) {
   return (
     // 계약: label 안에는 폼 컨트롤 하나만 둔다(getByLabelText가 그 컨트롤을 찾는다).
@@ -165,15 +185,6 @@ export function Field({ label, children }: FieldProps) {
       {children}
     </label>
   );
-}
-
-interface ActionButtonProps {
-  children: ReactNode;
-  onClick?: () => void;
-  variant?: "dark" | "danger" | "light";
-  type?: "button" | "submit" | "reset";
-  disabled?: boolean;
-  "aria-label"?: string;
 }
 
 const ACTION_BUTTON_VARIANT = {
@@ -203,17 +214,6 @@ export function ActionButton({
       {children}
     </Button>
   );
-}
-
-interface Program {
-  id: string;
-  title?: string | null;
-}
-
-interface ProgramSelectorProps {
-  programs: Program[];
-  value: unknown;
-  onChange: (ids: string[]) => void;
 }
 
 export function ProgramSelector({

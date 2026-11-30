@@ -1,0 +1,23 @@
+// 신규 등록/수정 폼 로컬 상태, NULLABLE_KEYS 3필드는 `${key}_mode` 3상태 컨트롤과
+// 짝을 이룬다(NullableField 참고). discount_amount 등 숫자 필드는 입력 중 빈 문자열도
+// 거쳐가므로 number|string 유니온으로 원본 동작을 그대로 반영한다.
+export interface CouponForm {
+  is_active: boolean;
+  slug: string;
+  code: string;
+  title: string;
+  discount_amount: number | string;
+  min_amount: number | string;
+  stackable: boolean;
+  grant_type: string;
+  grant_on_signup: boolean;
+  // 단체 쿠폰 축(2026-08-27 org_code > 2026-09-22 tenants FK). 드롭다운이
+  // 담는 값은 tenants.id(uuid) 또는 빈 문자열(소속 없음)이다.
+  tenant_id: string;
+  valid_until: string;
+  valid_until_mode: string;
+  max_uses_per_user: number | string;
+  max_uses_per_user_mode: string;
+  max_redemptions: number | string;
+  max_redemptions_mode: string;
+}

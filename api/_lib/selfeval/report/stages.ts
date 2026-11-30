@@ -3,7 +3,14 @@
 
 import type { GrowthSnapshot } from "../types.js";
 import { dotDate } from "./date.js";
-import type { StageSource } from "./inputs.js";
+import type { StageSource } from "./types.js";
+
+interface GoalTargets {
+  ideal_university: string | null;
+  ideal_department: string | null;
+  min_university: string | null;
+  min_department: string | null;
+}
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -27,12 +34,7 @@ export function diagnosisSource(
 
 /** 목표관리 학기 목표 문장 칸이 없어 콘솔과 같은 이상, 최소 목표 대학과 학과를 쓴다. */
 export function goalSource(
-  row: {
-    ideal_university: string | null;
-    ideal_department: string | null;
-    min_university: string | null;
-    min_department: string | null;
-  } | null,
+  row: GoalTargets | null,
 ): StageSource<{ sentence: string }> {
   if (row === null) return { state: "none" };
   const join = (u: string | null, d: string | null) =>

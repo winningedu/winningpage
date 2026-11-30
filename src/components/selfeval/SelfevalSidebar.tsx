@@ -19,6 +19,15 @@ import type {
 } from "./deriveSelfevalSteps";
 import { SELFEVAL_PATHS } from "./selfevalPaths";
 
+interface SelfevalSidebarProps {
+  /** 로그인 학생 이름. 없으면 이름 줄을 그리지 않는다. */
+  studentName?: string | null;
+  /** 학년 라벨(고1 등). 없으면 학년 줄을 그리지 않는다. */
+  gradeLabel?: string | null;
+  /** deriveSelfevalSteps 결과. */
+  steps: SelfevalStepItem[];
+}
+
 // 자기평가서 앱 좌측 고정 사이드바. 상단 학생 표시, 메뉴 2항목, 진행단계 6스텝으로 구성한다.
 // 성장설계 사이드바(GrowthSidebar.tsx)와 같은 구조와 토큰을 쓴다(같은 AppShellSidebar 위).
 //
@@ -83,15 +92,6 @@ function CheckIcon() {
     </svg>
   );
 }
-
-type SelfevalSidebarProps = {
-  /** 로그인 학생 이름. 없으면 이름 줄을 그리지 않는다. */
-  studentName?: string | null;
-  /** 학년 라벨(고1 등). 없으면 학년 줄을 그리지 않는다. */
-  gradeLabel?: string | null;
-  /** deriveSelfevalSteps 결과. */
-  steps: SelfevalStepItem[];
-};
 
 export default function SelfevalSidebar({
   studentName = null,

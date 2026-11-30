@@ -41,7 +41,7 @@ import {
   monthlyReportDispatchYmd,
   weeklyReportDispatchYmd,
 } from "../../../_lib/goal/reportResendPolicy.js";
-import type { ReportSendResult } from "../../../_lib/goal/reportSend.js";
+import type { ReportSendSummary } from "../../../_lib/goal/reportSend.js";
 import {
   loadDailyReportInputs,
   loadMonthlyReportInputs,
@@ -150,7 +150,7 @@ export function validateResendPeriod(
 
 /** sendXFor 결과 → 응답 규격. 전화번호는 여기서 마스킹한다(원본을 응답에 싣지 않는다). */
 export function buildResendResponse(
-  result: ReportSendResult,
+  result: ReportSendSummary,
 ): ResendReportResult {
   let sent = 0;
   let failed = 0;
@@ -218,7 +218,7 @@ export const resendReport = adminFactory
     // 자동 발송(크론)의 dedupeKey와 절대 겹치지 않게 매 요청마다 새 suffix를 쓴다.
     const dedupeSuffix = `resend:${Date.now()}`;
 
-    let result: ReportSendResult;
+    let result: ReportSendSummary;
     if (kind === "daily") {
       const inputs = await loadDailyReportInputs(
         supabaseAdmin,

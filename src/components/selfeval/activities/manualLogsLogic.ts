@@ -1,6 +1,11 @@
 import { SELFEVAL_NOTICE_LINES } from "@/components/selfeval/SelfevalNotice";
 import type { ManualMemo } from "@/lib/selfeval/api";
 
+export interface MemoDraft {
+  writtenAt: string;
+  text: string;
+}
+
 // 수기 수행보고 카드의 순수 로직(명세 No.158~161, 90, 91). 서버 규칙과 숫자를 맞춘다.
 
 export const MEMO_MAX_CHARS = 300;
@@ -47,8 +52,6 @@ export async function fileToBase64(file: File): Promise<string> {
   }
   return btoa(binary);
 }
-
-export type MemoDraft = { writtenAt: string; text: string };
 
 export function draftOf(memo: ManualMemo): MemoDraft {
   return { writtenAt: memo.writtenAt ?? "", text: memo.text };

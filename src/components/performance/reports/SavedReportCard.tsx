@@ -1,6 +1,26 @@
 import { Link } from "react-router";
 import ArtifactChip from "./ArtifactChip";
 
+type ArtifactType = "design" | "evaluation" | "final";
+
+interface ArtifactState {
+  available: boolean;
+  reportId: string | null;
+}
+
+interface SavedReportCardProps {
+  /** `topicTitle` — 없으면 플레이스홀더 문구로 대체한다(빈 제목 링크 방지). */
+  title?: string;
+  /** `고1 1학기 · 수학 / 공통수학 1 · 의학` 조합(호출부가 조립해 넘긴다). */
+  meta?: string;
+  /** `updatedAt`(ISO). */
+  savedAt?: string | null;
+  /** 상세 라우트 대상. */
+  sessionId: string;
+  artifacts?: Partial<Record<ArtifactType, ArtifactState>>;
+  onArtifactClick?: (type: ArtifactType, reportId: string | null) => void;
+}
+
 // 저장 리포트 목록 카드 — docs/수행평가-상세-명세.md §5.18(`3754:3121`)/§7.3 실측.
 //
 // 카드 50rem×11.25rem(800×180) r1.25rem(20) `fill #ffffff` stroke `#d9d9d9`, pad 2rem(32).
@@ -22,8 +42,6 @@ export function formatSavedAt(iso?: string | null) {
   return `${y}. ${m}. ${d}`;
 }
 
-type ArtifactType = "design" | "evaluation" | "final";
-
 const ARTIFACT_LABELS: Record<
   ArtifactType,
   { available: string; unavailable: string }
@@ -31,21 +49,6 @@ const ARTIFACT_LABELS: Record<
   design: { available: "설계 리포트", unavailable: "설계 리포트 없음" },
   evaluation: { available: "평가 리포트", unavailable: "평가 리포트 없음" },
   final: { available: "최종 제출본", unavailable: "최종 제출본 없음" },
-};
-
-type ArtifactState = { available: boolean; reportId: string | null };
-
-type SavedReportCardProps = {
-  /** `topicTitle` — 없으면 플레이스홀더 문구로 대체한다(빈 제목 링크 방지). */
-  title?: string;
-  /** `고1 1학기 · 수학 / 공통수학 1 · 의학` 조합(호출부가 조립해 넘긴다). */
-  meta?: string;
-  /** `updatedAt`(ISO). */
-  savedAt?: string | null;
-  /** 상세 라우트 대상. */
-  sessionId: string;
-  artifacts?: Partial<Record<ArtifactType, ArtifactState>>;
-  onArtifactClick?: (type: ArtifactType, reportId: string | null) => void;
 };
 
 export default function SavedReportCard({

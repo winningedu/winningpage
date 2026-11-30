@@ -4,14 +4,7 @@
 import type { ReportStepKey } from "../../../../src/lib/selfeval/reportTypes.js";
 import { must, mustRead } from "../../db/must.js";
 import type { Db } from "../../growth/intake/collectDb.js";
-import type { SessionRow } from "../rows.js";
-import type { Improvement } from "../types.js";
-import type {
-  BuildInput,
-  ReportMemo,
-  StageInputs,
-  StageSource,
-} from "./inputs.js";
+import type { Improvement, SessionRow } from "../types.js";
 import {
   ACTIVITY_COLUMNS,
   type ActivityRow,
@@ -24,6 +17,12 @@ import {
 } from "./rows.js";
 import type { LoadedInput } from "./run.js";
 import { diagnosisSource, goalSource, growthSource } from "./stages.js";
+import type {
+  BuildInput,
+  ReportMemo,
+  StageInputs,
+  StageSource,
+} from "./types.js";
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);

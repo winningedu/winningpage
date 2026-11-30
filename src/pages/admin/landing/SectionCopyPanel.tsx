@@ -12,17 +12,19 @@ import {
   sectionCopy,
 } from "../../../../shared/home-section-copy/contract.js";
 
+type Status = { kind: "ok" | "error"; message: string } | null;
+
+interface SectionCopyPanelProps {
+  sectionKey: SectionKey;
+}
+
 // 랜딩에서 라벨(eyebrow)을 그리는 섹션만 라벨 입력창을 보인다.
 const SECTIONS_WITH_EYEBROW: SectionKey[] = ["services", "mentor"];
 
 const INPUT_CLASS = "h-9 w-full";
 
-type Status = { kind: "ok" | "error"; message: string } | null;
-
 const copyQueryKey = (sectionKey: SectionKey) =>
   ["admin", "home-section-copy", sectionKey] as const;
-
-type SectionCopyPanelProps = { sectionKey: SectionKey };
 
 /** 랜딩 섹션 제목(큰제목/중제목/라벨)을 home_section_copy 한 행으로 편집한다. */
 export default function SectionCopyPanel({

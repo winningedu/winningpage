@@ -27,6 +27,19 @@
 //      일부 스캐너 출력은 실제로 정사각이므로 예외로 빼고 디코더 보정에 맡긴다.
 //    · JPEG이 아닌 입력(PNG/WEBP)은 EXIF 방향 태그가 사실상 쓰이지 않아 검사하지 않는다.
 
+interface JpegMeta {
+  orientation: number;
+  width: number | null;
+  height: number | null;
+}
+
+interface DecodedImage {
+  source: ImageBitmap | HTMLImageElement;
+  width: number;
+  height: number;
+  release: () => void;
+}
+
 const PDF_MIME_TYPE = "application/pdf";
 
 // PDF는 이미지가 아니지만 같은 업로드 경로를 탄다. 리사이즈, EXIF 처리는 건너뛴다.
@@ -70,12 +83,6 @@ export function isAllowedImageFile(file: File | null | undefined) {
 export function isPdfFile(file: File | null | undefined) {
   return String(file?.type || "").toLowerCase() === PDF_MIME_TYPE;
 }
-
-type JpegMeta = {
-  orientation: number;
-  width: number | null;
-  height: number | null;
-};
 
 /** JPEG 마커를 훑어 EXIF orientation과 원본(SOF) 치수를 읽는다. 실패하면 전부 null/1이다. */
 async function readJpegMeta(file: File): Promise<JpegMeta> {
@@ -160,13 +167,6 @@ function loadImageElement(
     image.src = url;
   });
 }
-
-type DecodedImage = {
-  source: ImageBitmap | HTMLImageElement;
-  width: number;
-  height: number;
-  release: () => void;
-};
 
 /** EXIF 방향이 반영된 상태로 디코딩한다(파일 상단 주석의 1차 경로). */
 async function decodeOriented(file: File): Promise<DecodedImage> {

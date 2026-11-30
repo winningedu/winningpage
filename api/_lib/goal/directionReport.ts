@@ -1,3 +1,9 @@
+interface SubjectAverageItem {
+  key: string;
+  label: string;
+  src: { grade?: number | null; pct?: number | null } | undefined;
+  track?: InquiryTrack;
+}
 // 학습방향 리포트(#37 내신 / #38 정시) 빌더 — QA 행301.
 //
 // 원본 target/lib/learningDirectionReport.ts 를 그대로 이식한다(100% 규칙 기반,
@@ -36,7 +42,7 @@ export interface SubjectGradeItem {
   groupLabel?: NaesinSubjectGroup;
 }
 
-export interface LearningDirectionReportPayload {
+export interface DirectionReportDocument {
   kind: ReportKind;
   sourceType: DirectionSourceType;
   sourceLabel: string;
@@ -55,6 +61,75 @@ export interface LearningDirectionReportPayload {
     direction: string;
     books: string[];
   }[];
+}
+
+export type GradeBand = "top" | "mid" | "low" | "none";
+
+// ---------------------------------------------------------------------------
+// 조립 — §4.4
+// ---------------------------------------------------------------------------
+
+export interface AssembleReportInput {
+  kind: ReportKind;
+  sourceType: DirectionSourceType;
+  sourceLabel: string;
+  subjectAverage: SubjectGradeItem[];
+  scaleMax: 5 | 9;
+  overallAverageOverride?: number | null | undefined;
+}
+
+/** 레거시(4과목 flat) 회차 엔트리 — grades.ts records[] 원소 또는 report.ts가 조립한 온보딩 대체 엔트리. */
+export type LegacyScoreEntry =
+  | {
+      value?: number | null;
+      subjects?: Record<string, number | null | undefined>;
+    }
+  | null
+  | undefined;
+
+export interface NaesinInputResolution {
+  subjectAverage: SubjectGradeItem[];
+  scaleMax: 5 | 9;
+  overallAverageOverride?: number | null;
+  snapshot: unknown;
+}
+
+export type JungsiRound =
+  | {
+      track?: string;
+      kor?: { grade?: number | null; pct?: number | null };
+      math?: { grade?: number | null; pct?: number | null };
+      eng?: { grade?: number | null; pct?: number | null };
+      tam1?: { grade?: number | null; pct?: number | null };
+      tam2?: { grade?: number | null; pct?: number | null };
+    }
+  | null
+  | undefined;
+
+export interface JungsiInputResolution {
+  subjectAverage: SubjectGradeItem[];
+  scaleMax: 5 | 9;
+  snapshot: unknown;
+}
+
+// ---------------------------------------------------------------------------
+// 최상위 진입점
+// ---------------------------------------------------------------------------
+
+export interface BuildGoalDirectionReportArgs {
+  kind: ReportKind;
+  sourceType: DirectionSourceType;
+  sourceLabel: string;
+  grade: string | null | undefined;
+  naesinScores?: unknown;
+  mockExamScores?: unknown;
+  legacyEntry?: LegacyScoreEntry;
+  gradePercentile?: Record<number, { min: number; max: number }>;
+}
+
+export interface BuiltDirectionReport {
+  payload: DirectionReportDocument;
+  snapshot: unknown;
 }
 
 export const NAESIN_SUBJECT_GROUPS: NaesinSubjectGroup[] = [
@@ -88,8 +163,6 @@ export const NAE_SUBJECT_GROUP_KEY: Record<NaesinSubjectGroup, string> = {
 // ---------------------------------------------------------------------------
 
 export const round2 = (value: number): number => Math.round(value * 100) / 100;
-
-export type GradeBand = "top" | "mid" | "low" | "none";
 
 /** 등급 밴드 — 5등급제 top<=1.7/mid<=3.2, 9등급제 top<=2/mid<=5 (원문 §4.2 그대로). */
 export const getBand = (grade: number | null, scaleMax: 5 | 9): GradeBand => {
@@ -392,22 +465,9 @@ export const decideStudentType = (
   };
 };
 
-// ---------------------------------------------------------------------------
-// 조립 — §4.4
-// ---------------------------------------------------------------------------
-
-export interface AssembleReportInput {
-  kind: ReportKind;
-  sourceType: DirectionSourceType;
-  sourceLabel: string;
-  subjectAverage: SubjectGradeItem[];
-  scaleMax: 5 | 9;
-  overallAverageOverride?: number | null | undefined;
-}
-
 export function assembleDirectionReport(
   args: AssembleReportInput,
-): LearningDirectionReportPayload {
+): DirectionReportDocument {
   const calculatedOverallAverage = average(
     args.subjectAverage.map((s) => s.grade),
   );
@@ -461,22 +521,6 @@ function finitePositive(value: unknown): number | null {
   const num = typeof value === "number" ? value : Number(value);
   return Number.isFinite(num) && num > 0 ? num : null;
 }
-
-/** 레거시(4과목 flat) 회차 엔트리 — grades.ts records[] 원소 또는 report.ts가 조립한 온보딩 대체 엔트리. */
-export type LegacyScoreEntry =
-  | {
-      value?: number | null;
-      subjects?: Record<string, number | null | undefined>;
-    }
-  | null
-  | undefined;
-
-export type NaesinInputResolution = {
-  subjectAverage: SubjectGradeItem[];
-  scaleMax: 5 | 9;
-  overallAverageOverride?: number | null;
-  snapshot: unknown;
-};
 
 /**
  * 내신 과목군 평균 입력 해석 — 새 shape(naesin_scores.groupAverages, qa3-goal2-grades
@@ -573,24 +617,6 @@ export function resolveNaesinSubjectAverage(
   };
 }
 
-export type JungsiRound =
-  | {
-      track?: string;
-      kor?: { grade?: number | null; pct?: number | null };
-      math?: { grade?: number | null; pct?: number | null };
-      eng?: { grade?: number | null; pct?: number | null };
-      tam1?: { grade?: number | null; pct?: number | null };
-      tam2?: { grade?: number | null; pct?: number | null };
-    }
-  | null
-  | undefined;
-
-export type JungsiInputResolution = {
-  subjectAverage: SubjectGradeItem[];
-  scaleMax: 5 | 9;
-  snapshot: unknown;
-};
-
 /** 백분위(0~100) → 9등급 GRADE_PERCENTILE 역조회. api/_routes/goal/report.ts percentileToGrade와 동일 규칙. */
 function percentileToGrade9(
   percentile: number,
@@ -637,12 +663,7 @@ export function resolveJungsiSubjectAverage(
     scores.track === "사탐" ? "사탐" : scores.track === "과탐" ? "과탐" : "";
 
   if (round) {
-    const items: {
-      key: string;
-      label: string;
-      src: { grade?: number | null; pct?: number | null } | undefined;
-      track?: InquiryTrack;
-    }[] = [
+    const items: SubjectAverageItem[] = [
       { key: "korean", label: "국어", src: round.kor },
       { key: "math", label: "수학", src: round.math },
       { key: "english", label: "영어", src: round.eng },
@@ -703,30 +724,10 @@ export function resolveJungsiSubjectAverage(
   };
 }
 
-// ---------------------------------------------------------------------------
-// 최상위 진입점
-// ---------------------------------------------------------------------------
-
-export interface BuildGoalDirectionReportArgs {
-  kind: ReportKind;
-  sourceType: DirectionSourceType;
-  sourceLabel: string;
-  grade: string | null | undefined;
-  naesinScores?: unknown;
-  mockExamScores?: unknown;
-  legacyEntry?: LegacyScoreEntry;
-  gradePercentile?: Record<number, { min: number; max: number }>;
-}
-
-export interface BuildGoalDirectionReportResult {
-  payload: LearningDirectionReportPayload;
-  snapshot: unknown;
-}
-
 /** report.ts/grades.ts/intake.ts 공용 진입점 — 입력 shape 판단 + 원본 포팅 로직 조립을 한 번에 한다. */
 export function buildGoalDirectionReport(
   args: BuildGoalDirectionReportArgs,
-): BuildGoalDirectionReportResult {
+): BuiltDirectionReport {
   if (args.kind === "naesin") {
     const resolved = resolveNaesinSubjectAverage(
       args.naesinScores,

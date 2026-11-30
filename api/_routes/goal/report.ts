@@ -29,6 +29,7 @@
 // 기간 경계는 순수 달력이다 — 주간 period='그 주 월요일 YMD',
 // 월간 period='YYYY-MM'. 생략하면 오늘(학생 현지) 기준 이번 주/이번 달로 기본값 처리한다.
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { GOAL_ERROR } from "../../../shared/goal/contract.js";
 import { reportQuery } from "../../../shared/goal/report.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
@@ -47,6 +48,7 @@ import {
   computeEffectiveWindow,
   computeStudyHours,
   computeSubjectShare,
+  type GoalStudentRow,
   listReportPeriodOptions,
   type MonthlyWeekBar,
   resolveMonthlyPeriod,
@@ -67,7 +69,12 @@ import {
   buildTimeSlotTip,
 } from "../../../src/lib/goal/report/insights.js";
 import { addDaysYmd, dayStartUtc, ymdIn } from "../../../src/lib/time/day.js";
-import { buildGoalDirectionReport } from "../../_lib/goal/directionReport.js";
+import type { Tables } from "../../../src/types/database.types.js";
+import {
+  buildGoalDirectionReport,
+  type DirectionReportDocument,
+  type ReportKind,
+} from "../../_lib/goal/directionReport.js";
 import { goalFail } from "../../_lib/goal/problem.js";
 import {
   checkLinkedPair,
@@ -93,7 +100,48 @@ import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
-function formatHoursMinutesLabel(hoursFloat) {
+type GrowthReportType = "weekly" | "monthly";
+
+type ReportTrack = "naesin" | "jeongsi";
+
+// fetchStudentRow 는 행을 any 로 돌려준다. 핸들러가 onboarded_at 이 있는 행만 여기로
+// 넘기므로 onboarded_at 은 string 으로 좁힌다.
+type ReportStudent = GoalStudentRow &
+  Pick<
+    Tables<"goal_students">,
+    | "ideal_university"
+    | "ideal_department"
+    | "min_university"
+    | "min_department"
+    | "grade"
+    | "naesin_scores"
+    | "mock_exam_scores"
+    | "converted_grade"
+    | "current_mogo"
+  > & { onboarded_at: string };
+
+interface GrowthReportArgs {
+  supabaseAdmin: SupabaseClient;
+  profileId: string;
+  student: ReportStudent;
+  type: GrowthReportType;
+  periodParam: string | undefined;
+  nowYmd: string;
+  timeZone: string;
+}
+
+interface DirectionReportArgs {
+  supabaseAdmin: SupabaseClient;
+  profileId: string;
+  student: ReportStudent;
+  track: ReportTrack;
+  reportIdParam: string | undefined;
+  timeZone: string;
+}
+
+type DirectionSubjectReport = DirectionReportDocument["subjectReports"][number];
+
+function formatHoursMinutesLabel(hoursFloat: number) {
   const totalMinutes = Math.round(hoursFloat * 60);
   const h = Math.floor(totalMinutes / 60);
   const m = totalMinutes % 60;
@@ -125,7 +173,7 @@ async function buildGrowthReport({
   periodParam,
   nowYmd,
   timeZone,
-}) {
+}: GrowthReportArgs) {
   const period =
     type === "monthly"
       ? resolveMonthlyPeriod(periodParam, nowYmd)
@@ -453,12 +501,16 @@ async function buildGrowthReport({
 // ---------------------------------------------------------------------------
 
 /** track('naesin'|'jeongsi') → 빌더 kind('naesin'|'jungsi'). 철자가 다른 두 어휘를 여기서만 잇는다. */
-function trackToKind(track) {
+function trackToKind(track: ReportTrack): ReportKind {
   return track === "jeongsi" ? "jungsi" : "naesin";
 }
 
 /** 저장된 리포트 payload → 과목 카드 배지 문자열. 내신은 등급만, 정시는 "백분위 N · M등급"(§설계 5). */
-function formatSubjectBadge(kind, grade, percentile) {
+function formatSubjectBadge(
+  kind: ReportKind,
+  grade: number | null | undefined,
+  percentile: number | null | undefined,
+) {
   if (grade == null) return "미입력";
   if (kind === "naesin") return `${grade.toFixed(2)} 등급`;
   return percentile != null
@@ -471,7 +523,12 @@ function formatSubjectBadge(kind, grade, percentile) {
  * GET 조회 시 온보딩 원본값으로 1건을 즉석 생성해 저장한다(source_type='intake',
  * source_label='내 현재 위치'). 이후 조회부터는 이 저장된 행이 목록에 잡힌다.
  */
-async function ensureDirectionReports(supabaseAdmin, profileId, student, kind) {
+async function ensureDirectionReports(
+  supabaseAdmin: SupabaseClient,
+  profileId: string,
+  student: ReportStudent,
+  kind: ReportKind,
+) {
   const existing = await listGoalDirectionReports(
     supabaseAdmin,
     profileId,
@@ -513,7 +570,7 @@ async function buildDirectionReport({
   track,
   reportIdParam,
   timeZone,
-}) {
+}: DirectionReportArgs) {
   const kind = trackToKind(track);
   const reports = await ensureDirectionReports(
     supabaseAdmin,
@@ -527,7 +584,7 @@ async function buildDirectionReport({
   const payload = chosen.payload;
   const nowYmd = ymdIn(new Date(), timeZone);
 
-  const subjects = payload.subjectReports.map((s) => ({
+  const subjects = payload.subjectReports.map((s: DirectionSubjectReport) => ({
     key: s.key,
     name: s.label,
     grade: s.grade,

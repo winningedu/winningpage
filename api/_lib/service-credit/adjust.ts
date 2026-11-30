@@ -7,8 +7,46 @@
 //   - delta < 0: performance_credit_ledger 에 source_kind='admin_adjustment' 소비 행을
 //     넣는다(DB 함수 fn_admin_deduct_service_credit, advisory 잠금 101 안에서).
 
+import type { z } from "zod";
+import type { adjustBody } from "../../../shared/service-credit/contract.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { addMonthsUtc } from "../growth/ops/grant.js";
 import { SERVICE_CREDIT_PROGRAMS } from "./programs.js";
+
+/** validateAdjustBody 를 통과한 본문. months 는 없으면 null 로 채운다. */
+export type AdjustBody = Omit<z.output<typeof adjustBody>, "months"> & {
+  months: number | null;
+};
+
+export type AdjustGrantRow = Pick<
+  Tables<"program_access_grants">,
+  | "profile_id"
+  | "program_key"
+  | "granted_sessions"
+  | "granted_months"
+  | "paid_amount"
+  | "starts_at"
+  | "expires_at"
+> & {
+  granted_by: "admin";
+  granted_by_actor: string;
+  validity_days: null;
+  memo: string;
+};
+
+export interface CreditSummary {
+  liveCount: number;
+  quotaTotal: number | null;
+  quotaUsed: number;
+}
+
+export type DeductionCheck =
+  | { ok: true }
+  | {
+      ok: false;
+      code: "NO_ENTITLEMENT" | "UNLIMITED_SESSIONS" | "INSUFFICIENT_CREDIT";
+      message: string;
+    };
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,14 +67,6 @@ export function isAdjustableProfile(profile: {
     (profile.role ?? "").trim().toLowerCase() === "admin"
   );
 }
-
-export type AdjustBody = {
-  profileId: string;
-  programKey: string;
-  delta: number;
-  months: number | null;
-  reason: string;
-};
 
 export function validateAdjustBody(
   raw: unknown,
@@ -100,20 +130,6 @@ export function validateAdjustBody(
   };
 }
 
-export type AdjustGrantRow = {
-  profile_id: string;
-  program_key: string;
-  granted_by: "admin";
-  granted_by_actor: string;
-  granted_sessions: number | null;
-  granted_months: number | null;
-  validity_days: null;
-  paid_amount: number;
-  starts_at: string;
-  expires_at: string | null;
-  memo: string;
-};
-
 /**
  * delta > 0 의 부여 행. 제약(pag_entitlement_shape_check, pag_expiry_derivation_check):
  * 기간형(target)은 granted_sessions 를 null 로 두고 granted_months 를 채운다. 회차형은
@@ -141,20 +157,6 @@ export function buildAdjustGrantRow(
     memo: `${ADJUST_MEMO_PREFIX}${body.reason}`,
   };
 }
-
-export type CreditSummary = {
-  liveCount: number;
-  quotaTotal: number | null;
-  quotaUsed: number;
-};
-
-export type DeductionCheck =
-  | { ok: true }
-  | {
-      ok: false;
-      code: "NO_ENTITLEMENT" | "UNLIMITED_SESSIONS" | "INSUFFICIENT_CREDIT";
-      message: string;
-    };
 
 /** 차감 전 잔여 확인. 최종 판정은 DB 함수가 잠금 안에서 다시 한다. */
 export function checkDeduction(

@@ -21,12 +21,13 @@ import {
   reportsListResponse,
 } from "../../../shared/performance/reports.js";
 import { api } from "../http/client";
-import { type PerformanceResult, performanceRequest } from "./apiClient";
+import { performanceRequest } from "./apiClient";
+import type { PerformanceResult } from "./types";
 
 const NETWORK_ERROR =
   "네트워크 오류가 발생했어요. 연결을 확인하고 다시 시도해 주세요.";
 
-const FALLBACK_MESSAGE = {
+const FALLBACK_MESSAGE: Record<string, string> = {
   UNAUTHENTICATED: "로그인이 필요합니다.",
   NO_ENTITLEMENT: "유료 이용권을 결제하신 뒤 이용할 수 있습니다.",
   NOT_SESSION_OWNER: "세션을 찾을 수 없어요.",

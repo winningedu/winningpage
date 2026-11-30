@@ -22,6 +22,17 @@ import {
   WEEKDAY_LABELS,
 } from "@/lib/goalPlanUtils";
 
+interface WeeklyTaskDraft {
+  subject: string;
+  taskText: string;
+  duration: string;
+  schedule: string;
+  weekdays?: number[];
+  workbookId?: number;
+  pageFrom?: number;
+  pageTo?: number;
+}
+
 // 주간 학습 계획표(#27 빈 / #29 채움) — docs/figma-goal/part-09.md·part-10.md.
 // 단계 E(임무 지시) 배선: GET /api/goal/plan-tasks로 이번 주 실데이터를 그리드에 채우고,
 // "+ 추가"는 AddTaskModal을 거쳐 실제로 저장한다. 목업(mockWeeklyPlan)은 로딩·에러 표시
@@ -33,7 +44,7 @@ import {
 // meta 라벨 양옆에 화살표 2개를 GoalPageHeader의 actions 슬롯(Schedules.jsx 선례)에 얹는다.
 // 오늘 요일 강조도 같은 이유로 신설이다(WeekdayPlanBoard.jsx todayKey prop).
 // goal_plan_tasks 행(camelCase) — goalApi.js fetchGoalPlanTasks 계약.
-type PlanTask = {
+interface PlanTask {
   id: string | number;
   planDate: string;
   title: string;
@@ -46,7 +57,7 @@ type PlanTask = {
   pageFrom?: number | null;
   pageTo?: number | null;
   workbookTitle?: string | null;
-};
+}
 
 type PlanTasksResult =
   | { kind: "success"; tasks: PlanTask[] }
@@ -109,16 +120,7 @@ function WeeklyPlanBody({ timeZone }: { timeZone: string }) {
     workbookId,
     pageFrom,
     pageTo,
-  }: {
-    subject: string;
-    taskText: string;
-    duration: string;
-    schedule: string;
-    weekdays?: number[];
-    workbookId?: number;
-    pageFrom?: number;
-    pageTo?: number;
-  }) {
+  }: WeeklyTaskDraft) {
     // handleAddTask가 모달을 열기 전에 selectedDate를 항상 먼저 채운다("오늘만" 제출은
     // 이 흐름을 통해서만 도달한다).
     // "선택요일반복"은 표시 중인 주 중 고른 요일의 날짜만 만든다(미래 주 생성 없음).

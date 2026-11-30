@@ -82,12 +82,39 @@
 //   · `'manual'` → `performance_sessions.guide_freetext`
 //        (`guide_json`은 이 분기에서 null이다. 외부 `submitManualInfo`와 같은 값.)
 /** 안내문 판정이 실제로 읽는 세션 필드만 담은 최소 형태. */
-type GuideSession = {
+interface GuideSession {
   guide_input_mode?: string;
   guide_json?: { mode?: string; text?: string };
   guide_freetext?: string;
   submission_schema?: unknown;
-};
+}
+
+/**
+ * 안내문 → 제출 구조 7유형 판정 — `find-resources.js:241-299` 원문 이식.
+ *
+ * 반환 `{ type, reason, writingFrame }`은 설계 리포트(P10) 프롬프트에 그대로 들어가는
+ * 문자열이라 문구가 곧 계약이다.
+ *
+ * **우선순위는 정규식보다 중요하다**(먼저 맞는 것이 이긴다):
+ *   1. 문항별 답변형   — 번호형 문항이 1건이라도 있으면 (파일 상단 (나))
+ *   2. 카드뉴스·홍보물형 — 카드뉴스|홍보물|포스터|뉴스레터
+ *   3. 발표·PPT형       — 발표|ppt|피피티|대본|프레젠테이션
+ *   4. 칼럼·논술형      — 칼럼|논설|비평|에세이|주장하는 글|논술
+ *   5. 안내문 맞춤 작성형 — 탐구 내용|배우고 느낀 점|느낀점|N자 이상|분량
+ *   6. 탐구보고서형     — 실험|탐구보고서|…|보고서
+ *   7. 기본 보고서형    — 그 외
+ * 6번의 `보고서`는 대부분의 안내문에 등장하는 흔한 단어라 **거의 마지막**에 놓여 있다.
+ * 순서를 바꾸면 5·6·7 대부분이 6번으로 빨려 들어간다.
+ *
+ * 판정은 공백을 1칸으로 접은 `compact`에 대해 하지만, 문항 추출은 **줄바꿈이 살아 있는
+ * `raw`**에 대해 한다(2·6행 정규식이 `compact`, 문항만 `raw`인 것이 원문 그대로다).
+ */
+/** 제출 구조 7유형 판정 결과. */
+interface AssessmentStructure {
+  type: string;
+  reason: string;
+  writingFrame: string;
+}
 
 export function guideTextFromSession(session: GuideSession = {}): string {
   if (!session || typeof session !== "object") return "";
@@ -175,33 +202,6 @@ export function extractAnswerQuestions(
       .sort((a, b) => a.no - b.no)
   );
 }
-
-/**
- * 안내문 → 제출 구조 7유형 판정 — `find-resources.js:241-299` 원문 이식.
- *
- * 반환 `{ type, reason, writingFrame }`은 설계 리포트(P10) 프롬프트에 그대로 들어가는
- * 문자열이라 문구가 곧 계약이다.
- *
- * **우선순위는 정규식보다 중요하다**(먼저 맞는 것이 이긴다):
- *   1. 문항별 답변형   — 번호형 문항이 1건이라도 있으면 (파일 상단 (나))
- *   2. 카드뉴스·홍보물형 — 카드뉴스|홍보물|포스터|뉴스레터
- *   3. 발표·PPT형       — 발표|ppt|피피티|대본|프레젠테이션
- *   4. 칼럼·논술형      — 칼럼|논설|비평|에세이|주장하는 글|논술
- *   5. 안내문 맞춤 작성형 — 탐구 내용|배우고 느낀 점|느낀점|N자 이상|분량
- *   6. 탐구보고서형     — 실험|탐구보고서|…|보고서
- *   7. 기본 보고서형    — 그 외
- * 6번의 `보고서`는 대부분의 안내문에 등장하는 흔한 단어라 **거의 마지막**에 놓여 있다.
- * 순서를 바꾸면 5·6·7 대부분이 6번으로 빨려 들어간다.
- *
- * 판정은 공백을 1칸으로 접은 `compact`에 대해 하지만, 문항 추출은 **줄바꿈이 살아 있는
- * `raw`**에 대해 한다(2·6행 정규식이 `compact`, 문항만 `raw`인 것이 원문 그대로다).
- */
-/** 제출 구조 7유형 판정 결과. */
-type AssessmentStructure = {
-  type: string;
-  reason: string;
-  writingFrame: string;
-};
 
 export function inferAssessmentStructure(
   assessmentInfo = "",

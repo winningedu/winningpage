@@ -20,12 +20,21 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-/** 요약 압축. `knowledge.js:compactText`와 같은 방식(로컬 정의, export 안 함). */
-function compactText(text: unknown, max = 1200): string {
-  const value = String(text || "")
-    .replace(/\s+/g, " ")
-    .trim();
-  return value.length > max ? `${value.slice(0, max)}...` : value;
+interface SessionVectorPatch {
+  session_id: string;
+  profile_id: string;
+  grade_label: string | null;
+  subject_group: string | null;
+  subject: string | null;
+  career_goal: string | null;
+  topic_title: string | null;
+  summary_text: string | null;
+  search_text: string;
+  content_hash: string;
+  embedding_status?: string;
+  embedding?: null;
+  embedding_error?: null;
+  embedded_at?: null;
 }
 
 /**
@@ -57,7 +66,31 @@ type ReportBlock =
   | { kind: "group"; title?: string; children?: ReportBlock[] }
   | { kind: string; [key: string]: unknown };
 
-type ReportSection = { id?: string; label?: string; blocks?: ReportBlock[] };
+interface ReportSection {
+  id?: string;
+  label?: string;
+  blocks?: ReportBlock[];
+}
+
+/**
+ * `embeddings.js:buildKnowledgeSearchText`와 같은 라벨-줄 패턴으로 임베딩 입력을 조립한다.
+ */
+interface SessionVectorSearchTextInput {
+  gradeLabel?: string;
+  subjectGroup?: string;
+  subject?: string;
+  careerGoal?: string;
+  topicTitle?: string;
+  summaryText?: string;
+}
+
+/** 요약 압축. `knowledge.js:compactText`와 같은 방식(로컬 정의, export 안 함). */
+function compactText(text: unknown, max = 1200): string {
+  const value = String(text || "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return value.length > max ? `${value.slice(0, max)}...` : value;
+}
 
 export function flattenReportSectionsToText(
   sections: ReportSection[] = [],
@@ -94,18 +127,6 @@ export function flattenReportSectionsToText(
     )
     .join("\n");
 }
-
-/**
- * `embeddings.js:buildKnowledgeSearchText`와 같은 라벨-줄 패턴으로 임베딩 입력을 조립한다.
- */
-type SessionVectorSearchTextInput = {
-  gradeLabel?: string;
-  subjectGroup?: string;
-  subject?: string;
-  careerGoal?: string;
-  topicTitle?: string;
-  summaryText?: string;
-};
 
 export function buildSessionVectorSearchText({
   gradeLabel,
@@ -187,22 +208,7 @@ export async function upsertSessionVectorMetadata({
     );
   }
 
-  const patch: {
-    session_id: string;
-    profile_id: string;
-    grade_label: string | null;
-    subject_group: string | null;
-    subject: string | null;
-    career_goal: string | null;
-    topic_title: string | null;
-    summary_text: string | null;
-    search_text: string;
-    content_hash: string;
-    embedding_status?: string;
-    embedding?: null;
-    embedding_error?: null;
-    embedded_at?: null;
-  } = {
+  const patch: SessionVectorPatch = {
     session_id: sessionId,
     profile_id: profileId,
     grade_label: gradeLabel || null,
