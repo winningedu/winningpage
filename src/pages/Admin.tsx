@@ -205,8 +205,7 @@ interface AdminSectionConfig {
   listOnlyColumns?: string[];
   listFilter?: { key: string; allLabel: string };
   tabs?: { key: string; label: string }[];
-  // 비워 두는 config 도 있지만(화면은 "|| 검색" 으로 폴백) custom 컴포넌트 props 가 string 을 요구한다.
-  searchPlaceholder: string;
+  searchPlaceholder?: string;
   serverPaginate?: boolean;
   homepage?: boolean;
   guideText?: string;
@@ -224,7 +223,7 @@ interface AdminSectionConfig {
   retentionNotice?: string;
   fixedCategories?: string[];
   fixedValues?: Record<string, unknown>;
-  columns: AdminSectionColumn[];
+  columns?: AdminSectionColumn[];
   fields?: AdminSectionField[];
   defaults?: AdminRow;
   rowToForm?: (row: AdminRow) => AdminRow;
@@ -254,6 +253,17 @@ interface CustomSectionProps {
     key: string,
     prefillCreateDefaults: Record<string, unknown>,
   ) => void;
+}
+
+// 목록형 custom 화면(회원, 관리자, 권한 묶음, 기관, 멘토 신청, 프리미엄 책자)이 읽는 config.
+interface ListScreenConfig extends AdminSectionConfig {
+  searchPlaceholder: string;
+  columns: AdminSectionColumn[];
+}
+
+interface ListScreenProps {
+  config: ListScreenConfig;
+  onNavigateWithPrefill: CustomSectionProps["onNavigateWithPrefill"];
 }
 
 interface ListSummaryProps {
@@ -450,7 +460,7 @@ const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
   },
 ];
 
-const CONFIGS: Record<string, unknown> = {
+const CONFIGS: Record<string, AdminSectionConfig> = {
   ...mainConfigs,
   ...boardConfigs,
   ...admissionConfigs,
@@ -466,18 +476,8 @@ const CONFIGS: Record<string, unknown> = {
 // 어긋나면 새 config 키를 추가하고도 라우트를 안 만든(또는 반대) 상태로 배포될 수
 // 있다 — dev에서만 즉시 알아채도록 콘솔 경고를 낸다(빌드 실패로는 만들지 않는다,
 // 두 파일이 물리적으로 분리돼 있어야 하는 이유는 adminSectionKeys.ts 상단 주석 참고).
-function isAdminSectionConfig(value: unknown): value is AdminSectionConfig {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "title" in value &&
-    typeof value.title === "string"
-  );
-}
-
 function sectionConfigOf(key: string): AdminSectionConfig | undefined {
-  const config = CONFIGS[key];
-  return isAdminSectionConfig(config) ? config : undefined;
+  return CONFIGS[key];
 }
 
 // 모든 섹션 라우트는 ADMIN_SECTION_KEYS 의 키로만 만들어져 CONFIGS 에 항목이 항상 있다.
@@ -485,6 +485,23 @@ function requireSectionConfig(key: string): AdminSectionConfig {
   const config = sectionConfigOf(key);
   if (!config) throw new Error(`[admin] CONFIGS 에 없는 섹션입니다: ${key}`);
   return config;
+}
+
+function isListScreenConfig(
+  config: AdminSectionConfig,
+): config is ListScreenConfig {
+  return (
+    typeof config.searchPlaceholder === "string" &&
+    Array.isArray(config.columns)
+  );
+}
+
+// 엔진 목록, 표, 다운로드가 읽는 컬럼. 목록을 그리는 섹션은 모두 columns 를 선언한다(sectionConfigProblems 가 확인한다).
+function columnsOf(config: AdminSectionConfig): AdminSectionColumn[] {
+  if (!config.columns) {
+    throw new Error(`[admin] columns 가 없는 섹션입니다: ${config.title}`);
+  }
+  return config.columns;
 }
 
 function isKnowledgeSectionConfig(
@@ -521,15 +538,9 @@ const CUSTOM_COMPONENT_REGISTRY: Record<
 > = {
   coupons: CouponAdmin,
   learningDiagnosis: LearningDiagnosisAdmin,
-  premiumBookPages: PremiumBookAdmin,
-  mentorApplications: MentorApplicationsAdmin,
   goalStudents: GoalStudentsAdmin,
-  members: MembersAdmin,
-  adminMembers: AdminMembersAdmin,
-  adminRoles: AdminRolesAdmin,
   adminAccessLogs: AccessLogsAdmin,
   revenue: RevenueAdmin,
-  tenants: TenantsAdmin,
   memberPurge: MemberPurgeAdmin,
   memberPurgeLogs: PurgeLogsAdmin,
   growthReports: GrowthReportsAdmin,
@@ -541,6 +552,38 @@ const CUSTOM_COMPONENT_REGISTRY: Record<
   hqDashboard: HqDashboardAdmin,
   webAnalytics: WebAnalyticsAdmin,
 };
+
+// 검색 문구와 컬럼을 config 에서 읽는 목록형 custom 화면. 렌더 전에 isListScreenConfig 로 확인한다.
+const LIST_SCREEN_REGISTRY: Record<string, ComponentType<ListScreenProps>> = {
+  premiumBookPages: PremiumBookAdmin,
+  mentorApplications: MentorApplicationsAdmin,
+  members: MembersAdmin,
+  adminMembers: AdminMembersAdmin,
+  adminRoles: AdminRolesAdmin,
+  tenants: TenantsAdmin,
+};
+
+/** config 가 화면이 읽는 필드를 갖지 않은 섹션 목록. 비어 있어야 한다(Admin.sectionConfigs.test.tsx). */
+export function sectionConfigProblems(): string[] {
+  const problems: string[] = [];
+  for (const [key, config] of Object.entries(CONFIGS)) {
+    if (config.custom) {
+      const componentKey = config.customComponentKey;
+      if (
+        componentKey !== undefined &&
+        componentKey in LIST_SCREEN_REGISTRY &&
+        !isListScreenConfig(config)
+      ) {
+        problems.push(
+          `${key}: 목록형 custom 화면인데 searchPlaceholder 나 columns 가 없다`,
+        );
+      }
+    } else if (!config.comingSoon && !config.columns) {
+      problems.push(`${key}: 엔진 목록 섹션인데 columns 가 없다`);
+    }
+  }
+  return problems;
+}
 
 // CUSTOM_COMPONENT_REGISTRY와 같은 이유의 간접 레이어 — config.ListSummary가
 // 컴포넌트를 직접 실으면 CONFIGS를 도메인별 파일로 옮길 때(4단계) 그 파일이
@@ -1525,7 +1568,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
 
     // 전량 로드 탭은 화면 rows가 곧 전체다 — 기존 경로 그대로.
     if (!config.serverPaginate) {
-      downloadCsv(filename, filteredRows, config.columns);
+      downloadCsv(filename, filteredRows, columnsOf(config));
       return;
     }
 
@@ -1569,7 +1612,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
       // 빈 청크는 그 사이에 행이 지워졌다는 뜻 — 더 받아봐야 소용없다.
       if (chunk.items.length === 0) break;
 
-      parts.push(csvBody(chunk.items, config.columns));
+      parts.push(csvBody(chunk.items, columnsOf(config)));
       done += chunk.items.length;
       setExporting({ done, total: totalCount });
       from = chunk.next;
@@ -1577,7 +1620,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
 
     closeNote();
     setExporting(null);
-    downloadCsvText(filename, csvHeader(config.columns), parts.join("\n"));
+    downloadCsvText(filename, csvHeader(columnsOf(config)), parts.join("\n"));
   }
 
   // 사이드바/탑바는 AdminLayout(부모 라우트, <Outlet/> 을 감싸는 영속 셸)이 그린다 —
@@ -1609,6 +1652,22 @@ export function AdminSectionRoute({ section }: { section: string }) {
         // 곧 그 config의 키이므로 CONFIGS[activeKey]와 항상 같은 값이다. coupons/
         // learningDiagnosis는 이 prop을 읽지 않고 그냥 무시한다.
         (() => {
+          const ListScreen = config.customComponentKey
+            ? LIST_SCREEN_REGISTRY[config.customComponentKey]
+            : undefined;
+          if (ListScreen) {
+            if (!isListScreenConfig(config)) {
+              throw new Error(
+                `[admin] 목록형 화면 config 에 searchPlaceholder 나 columns 가 없습니다: ${config.title}`,
+              );
+            }
+            return (
+              <ListScreen
+                config={config}
+                onNavigateWithPrefill={navigateWithPrefill}
+              />
+            );
+          }
           const CustomComponent = config.customComponentKey
             ? CUSTOM_COMPONENT_REGISTRY[config.customComponentKey]
             : undefined;
@@ -1820,7 +1879,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
             {loading ? (
               <AdminTableSkeleton
                 // 번호 + 설정 열 + 관리, AdminTable 머리글과 같다.
-                columns={config.columns.length + 2}
+                columns={columnsOf(config).length + 2}
                 label={`${config.title} 목록을 불러오는 중입니다.`}
               />
             ) : (
@@ -1876,7 +1935,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
         )
       ) : view.kind === "edit" && !editTarget ? (
         <AdminDetailSkeleton
-          rows={(config.fields || config.columns).length}
+          rows={(config.fields || columnsOf(config)).length}
           label={`${config.title} 상세를 불러오는 중입니다.`}
         />
       ) : (
