@@ -5,7 +5,6 @@ import {
   describeGeneration,
   entitlementStatus,
   stepBadge,
-  summarizeIssues,
   tenantBlockOf,
 } from "./generateView";
 import type { GenerationState } from "./generationEngine";
@@ -75,7 +74,13 @@ describe("describeGeneration", () => {
         phase: "failed",
         errorCode: "STEP_VALIDATION_FAILED",
         attempts: 2,
-        issues: ["근거 활동 누락"],
+        issues: [
+          {
+            code: "unknown_evidence",
+            path: "1-6",
+            message: '항목 "1-6" 이(가) 모르는 근거 id 를 가리킵니다: a17',
+          },
+        ],
       }),
       0,
     );
@@ -84,16 +89,38 @@ describe("describeGeneration", () => {
     );
     expect(d?.action).toBe("retry");
     expect(d?.attemptsLabel).toBe("2 / 10");
-    expect(d?.issues).toEqual(["근거 활동 누락"]);
   });
 
-  test("이슈에 path 가 있으면 어느 섹션인지 앞에 붙인다", () => {
-    expect(
-      summarizeIssues([
-        { message: "금지 표현 이(가) 포함되어 있습니다.", path: "2-1" },
-        { message: "path 없음" },
-      ]),
-    ).toEqual(["2-1 항목: 금지 표현 이(가) 포함되어 있습니다.", "path 없음"]);
+  test("서버 검증 문구는 학생에게 보이는 안내에 들어가지 않는다", () => {
+    const d = describeGeneration(
+      stateOf({
+        phase: "failed",
+        errorCode: "STEP_VALIDATION_FAILED",
+        attempts: 2,
+        issues: [{ code: "unknown_evidence", message: "모르는 근거 id: a17" }],
+      }),
+      0,
+    );
+    expect(JSON.stringify(d)).not.toContain("a17");
+    expect(JSON.stringify(d)).not.toContain("근거 id");
+  });
+
+  test("같은 검증 실패 반복으로 멈추면 시도 횟수 소진이 아니라 확인 안내를 보여 준다", () => {
+    const d = describeGeneration(
+      stateOf({
+        phase: "terminal",
+        errorCode: "STEP_REPEATED_FAILURE",
+        charged: true,
+      }),
+      0,
+    );
+    expect(d?.title).toBe(
+      "리포트를 만드는 중 문제가 확인되어 이 회차를 멈췄어요",
+    );
+    expect(d?.body).toContain("이용권은 복구됐어요");
+    expect(d?.body).toContain("운영팀이 확인할게요");
+    expect(d?.action).toBe("start");
+    expect(JSON.stringify(d)).not.toContain("10회");
   });
 
   test("모델 실패와 네트워크 실패는 그 단계부터 다시 시도하게 한다", () => {
@@ -214,16 +241,6 @@ describe("entitlementStatus", () => {
     expect(
       entitlementStatus(stateOf({ charged: null, progress: progressOf(3) })),
     ).toEqual({ label: "사용 중", note: "1회 차감" });
-  });
-});
-
-describe("summarizeIssues", () => {
-  test("문자열과 message 필드를 최대 3개까지 뽑는다", () => {
-    expect(
-      summarizeIssues(["a", { message: "b" }, { reason: "c" }, "d"]),
-    ).toEqual(["a", "b", "c"]);
-    expect(summarizeIssues(null)).toEqual([]);
-    expect(summarizeIssues({ x: 1 })).toEqual([]);
   });
 });
 

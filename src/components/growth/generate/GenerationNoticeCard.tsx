@@ -32,13 +32,6 @@ export default function GenerationNoticeCard({
             {notice.title}
           </p>
           <p className="mt-1 text-app-label text-ink-sub">{notice.body}</p>
-          {notice.issues.length > 0 && (
-            <ul className="mt-2 list-inside list-disc text-app-label text-ink-sub">
-              {notice.issues.map((issue) => (
-                <li key={issue}>{issue}</li>
-              ))}
-            </ul>
-          )}
           {notice.attemptsLabel && (
             <p className="mt-2 text-app-caption font-semibold text-ink-strong">
               시도 {notice.attemptsLabel}
