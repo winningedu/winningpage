@@ -42,6 +42,10 @@
       "destination": "/api/app"
     },
     {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))diagnosis/(?:admission-cuts|admission-departments|admission-tracks|admission-universities|report|reports)/?)",
+      "destination": "/api/app"
+    },
+    {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))admin(?:/.*)?)",
       "destination": "/api/app"
     },
