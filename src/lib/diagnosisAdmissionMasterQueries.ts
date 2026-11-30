@@ -64,22 +64,26 @@ async function run<T>(
 }
 
 /** 대학 목록, 문항 진입 시 1회(admission_result_university_index). */
-export async function fetchAdmissionUniversities() {
+export async function fetchAdmissionUniversities(signal?: AbortSignal) {
   return run<AdmissionUniversity>("대학 목록", async () => {
     const { items } = await api
-      .get("diagnosis/admission-universities")
+      .get("diagnosis/admission-universities", { signal })
       .json(admissionUniversitiesResponse);
     return items;
   });
 }
 
 /** 학과 목록, 대학 선택 시(admission_result_department_index). */
-export async function fetchAdmissionDepartments(universityKey?: string | null) {
+export async function fetchAdmissionDepartments(
+  universityKey?: string | null,
+  signal?: AbortSignal,
+) {
   if (!universityKey) return ok<AdmissionDepartment>([]);
 
   return run<AdmissionDepartment>("학과 목록", async () => {
     const { items } = await api
       .get("diagnosis/admission-departments", {
+        signal,
         searchParams: { universityKey },
       })
       .json(admissionDepartmentsResponse);
@@ -95,12 +99,14 @@ export async function fetchAdmissionDepartments(universityKey?: string | null) {
 export async function fetchAdmissionTrackRows(
   universityKey?: string | null,
   departmentKey?: string | null,
+  signal?: AbortSignal,
 ) {
   if (!universityKey || !departmentKey) return ok<AdmissionTrackRow>([]);
 
   return run<AdmissionTrackRow>("입결 상세", async () => {
     const { items } = await api
       .get("diagnosis/admission-tracks", {
+        signal,
         searchParams: { universityKey, departmentKey },
       })
       .json(admissionTracksResponse);

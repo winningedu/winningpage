@@ -37,7 +37,9 @@ describe("fetchAdmissionUniversities", () => {
       data: items,
       error: null,
     });
-    expect(mocks.get).toHaveBeenCalledWith("diagnosis/admission-universities");
+    expect(mocks.get).toHaveBeenCalledWith("diagnosis/admission-universities", {
+      signal: undefined,
+    });
   });
 
   test("실패는 던지지 않고 빈 data 와 error 로 돌려준다", async () => {

@@ -70,6 +70,7 @@ interface AdmissionCutsTarget {
  */
 export async function fetchAdmissionCuts(
   query?: Partial<AdmissionCutsTarget> | null,
+  signal?: AbortSignal,
 ): Promise<AdmissionCut | null | typeof ADMISSION_FETCH_ERROR> {
   // 인자 부족은 실패가 아니다. 학생이 아직 4단을 다 고르지 않은 정상 경로다.
   if (
@@ -84,6 +85,7 @@ export async function fetchAdmissionCuts(
   try {
     const { cut } = await api
       .get("diagnosis/admission-cuts", {
+        signal,
         searchParams: {
           universityKey: query.universityKey,
           departmentKey: query.departmentKey,
@@ -99,7 +101,8 @@ export async function fetchAdmissionCuts(
     return cut;
   } catch (caught) {
     // 요청 실패(서버 오류, 네트워크 예외 등). 훅의 .catch 에만 맡기면 이 함수의 반환 계약이 두 갈래(값 또는 reject)가 된다.
-    console.error("입결 컷 조회 실패:", caught);
+    // 입력이 바뀌어 취소된 요청은 실패가 아니라 버려지는 결과라 로그를 남기지 않는다.
+    if (!signal?.aborted) console.error("입결 컷 조회 실패:", caught);
     return ADMISSION_FETCH_ERROR;
   }
 }

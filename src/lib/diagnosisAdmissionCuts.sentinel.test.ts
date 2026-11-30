@@ -1,10 +1,10 @@
-// diagnosisAdmissionCuts — 입결 0행·조회 실패 구분 · ADMISSION_FETCH_ERROR 센티널 계약.
+// 입결 0행과 조회 실패를 리포트가 구분해 내는지(F-22).
 // 원본: scripts/verify-diagnosis-scoring.mjs [F-격리] 섹션 후반부(입결 0행·조회 실패 블록).
 
 import { expect, test } from "vitest";
 import { findBannedPhrases } from "@/lib/diagnosisCopyBinding.ts";
 import { buildReport } from "@/lib/diagnosisReport.ts";
-import { makeInput, sourceOf } from "./diagnosisScoringTestFixtures.ts";
+import { makeInput } from "./diagnosisScoringTestFixtures.ts";
 
 /* ================================================================== *
  * 입결 0행 · 조회 실패 — 배선이 끊기면 학생은 두 상황을 구분할 수 없다
@@ -70,44 +70,6 @@ const admissionInput = makeInput({
   });
 }
 
-// 센티널 계약은 값이 아니라 **호출부의 비교 방식**에서 깨진다 — 소스로 못 박는다.
-{
-  const cutsSource = sourceOf("lib/diagnosisAdmissionCuts.ts");
-  test("조회 실패는 센티널로 반환한다(에러를 null 로 삼키지 않는다)", () => {
-    expect(cutsSource.includes("return ADMISSION_FETCH_ERROR")).toBe(true);
-  });
-  test("예외도 값으로 정규화한다(훅에 throw 가 새지 않는다)", () => {
-    expect(/try\s*{/.test(cutsSource) && cutsSource.includes("catch")).toBe(
-      true,
-    );
-  });
-
-  const cascadeSource = sourceOf("hooks/useAdmissionCascade.ts");
-  test("훅은 참조 동일성으로 판별한다(=== ADMISSION_FETCH_ERROR)", () => {
-    expect(cascadeSource.includes("=== ADMISSION_FETCH_ERROR")).toBe(true);
-  });
-  test("느슨한 비교로 센티널을 결측에 뭉개지 않는다", () => {
-    expect(
-      !cascadeSource.includes("== ADMISSION_FETCH_ERROR)") ||
-        cascadeSource.includes("=== ADMISSION_FETCH_ERROR"),
-    ).toBe(true);
-  });
-  test("네트워크 예외를 받는 마지막 관문(.catch)이 있다", () => {
-    expect(cascadeSource.includes(".catch(")).toBe(true);
-  });
-  // 리셋이 없으면 한 번 실패한 뒤 다른 대학을 골라도 계속 에러 화면이 남는다.
-  // G-1a(2026-08-12) — setCuts/setCutsError 개별 호출이 applyOutcome(cuts, cutsError) 헬퍼로
-  // 통합됐다(상태와 cutsOutcomeRef 스냅샷을 항상 함께 갱신하기 위해서다 — awaitCuts() 가 그
-  // ref 를 읽는다). 리셋 경로는 이제 `applyOutcome(null, false)` 다.
-  test("선택이 바뀌면 에러 상태를 되돌린다", () => {
-    expect(cascadeSource.includes("applyOutcome(null, false)")).toBe(true);
-  });
-  test("훅이 cutsError 를 밖으로 낸다", () => {
-    expect(/cutsError/.test(cascadeSource)).toBe(true);
-  });
-  // awaitCuts() — 제출 시점 경합 방지(G-1a). 진행 중인 조회를 기다린 뒤 ref 스냅샷을 직접
-  // 돌려준다. state 를 읽지 않는 이유는 다음 렌더까지 반영이 늦어질 수 있어서다.
-  test("awaitCuts 가 정의돼 있다(제출 시점 경합 방지)", () => {
-    expect(cascadeSource.includes("awaitCuts")).toBe(true);
-  });
-}
+// 센티널 계약(조회 실패 센티널을 오류 상태로 올리고, 선택이 바뀌면 되돌리고, 제출 직전 확정값을 기다리는 것)은
+// 호출부의 동작이라 src/hooks/useAdmissionCascade.test.tsx 가 동작으로 확인한다. 반환 계약(객체, null, 센티널)은
+// src/lib/diagnosisAdmissionCuts.test.ts 가 확인한다.
