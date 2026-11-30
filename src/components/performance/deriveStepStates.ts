@@ -14,7 +14,7 @@
 //    호출부는 매 사례를 표와 대조해 activeStep을 산출해야 한다 — 이 함수는 그 결과를
 //    받아 그대로 매핑만 한다.
 
-interface DeriveStepStatesParams {
+interface DeriveStepStatesInput {
   /** 완료된 스텝 번호들 (1~5). 범위 밖 값은 무시된다. */
   completedSteps?: number[];
   /** 현재 진행 중 스텝 (1~5) 또는 null(활성 없음 — 저장
@@ -26,7 +26,7 @@ interface DeriveStepStatesParams {
 export function deriveStepStates({
   completedSteps = [],
   activeStep = null,
-}: DeriveStepStatesParams = {}): Array<"done" | "current" | "todo"> {
+}: DeriveStepStatesInput = {}): Array<"done" | "current" | "todo"> {
   const completedSet = new Set(
     (completedSteps || []).filter(
       (step) => Number.isInteger(step) && step >= 1 && step <= 5,

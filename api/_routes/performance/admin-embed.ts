@@ -31,6 +31,7 @@
 //   500 EMBED_FAILED                   임베딩 실패(detail 은 원인 문구).
 
 import { adminEmbedBody } from "../../../shared/performance/admin-embed.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
 import { performanceTraceContext } from "../../_lib/ai/telemetry/performanceContext.js";
 import { type AiTrace, createAiTrace } from "../../_lib/ai/telemetry/trace.js";
@@ -53,24 +54,26 @@ interface BackfillOptions {
   telemetry?: AiTrace | undefined;
 }
 
-interface KnowledgeItemRow {
-  id: string;
+type KnowledgeItemRow = Pick<
+  Tables<"winning_assessment_knowledge_items">,
+  | "id"
+  | "career_field"
+  | "source"
+  | "source_link"
+  | "keywords"
+  | "memo"
+  | "search_text"
+  | "embedding_model"
+  | "embedding_status"
+  | "embedded_at"
+> & {
   knowledge_type: string | null;
   grade: string | null;
   subject: string | null;
-  career_field: string | null;
   title: string | null;
   content: string | null;
-  source: string | null;
-  source_link: string | null;
-  keywords: string | null;
-  memo: string | null;
-  search_text: string | null;
   embedding: unknown;
-  embedding_model: string | null;
-  embedding_status: string | null;
-  embedded_at: string | null;
-}
+};
 
 const KNOWLEDGE_TABLE = "winning_assessment_knowledge_items";
 

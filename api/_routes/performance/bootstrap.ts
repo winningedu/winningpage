@@ -47,6 +47,7 @@ import type { Context } from "hono";
 import type { z } from "zod";
 import type { bootstrapResponse } from "../../../shared/performance/bootstrap.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
@@ -59,23 +60,25 @@ import {
 } from "../../_lib/serviceAccess.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
-interface SessionRow {
-  id: string;
-  status: string;
-  current_step: number;
+type SessionRow = Pick<
+  Tables<"performance_sessions">,
+  | "id"
+  | "status"
+  | "current_step"
+  | "grade_label"
+  | "semester"
+  | "school_type"
+  | "subject_group"
+  | "subject"
+  | "career_goal"
+  | "previous_topic"
+  | "guide_input_mode"
+  | "selected_topic_id"
+  | "created_at"
+  | "updated_at"
+> & {
   completed_steps: number[] | null;
-  grade_label: string | null;
-  semester: string | null;
-  school_type: string | null;
-  subject_group: string | null;
-  subject: string | null;
-  career_goal: string | null;
-  previous_topic: string | null;
-  guide_input_mode: string | null;
-  selected_topic_id: string | null;
-  created_at: string;
-  updated_at: string;
-}
+};
 
 interface SessionSummaryContext {
   charged: boolean;

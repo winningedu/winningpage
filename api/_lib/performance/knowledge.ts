@@ -38,6 +38,7 @@
 // `source:'none'`이며, 이때 프롬프트에는 원문 그대로 `관련 위닝DB 항목 없음`이 들어간다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "../../../src/types/database.types.js";
 import type { AiTrace } from "../ai/telemetry/trace.js";
 import { createSupabaseAdmin } from "../supabaseAdmin.js";
 import { embedText } from "./embeddings.js";
@@ -99,20 +100,24 @@ interface StudentSessionsOptions {
 }
 
 /** 위닝DB 지식 항목 행 — 이 파일이 실제로 읽는 필드만 담은 최소 형태. */
-export interface KnowledgeRow {
-  id?: string;
-  knowledge_type?: string;
-  grade?: string;
-  subject?: string;
-  career_field?: string;
-  title?: string;
-  content?: string;
-  source?: string;
-  source_link?: string;
-  memo?: string;
+export type KnowledgeRow = Partial<
+  Pick<
+    Database["public"]["Functions"]["match_winning_suhaeng_hybrid"]["Returns"][number],
+    | "id"
+    | "knowledge_type"
+    | "grade"
+    | "subject"
+    | "career_field"
+    | "title"
+    | "content"
+    | "source"
+    | "source_link"
+    | "memo"
+    | "similarity"
+  >
+> & {
   created_at?: string;
-  similarity?: number;
-}
+};
 
 /** `loadByVectorSearch`/`loadByLegacyKeywordSearch`가 공유하는 검색 조건. */
 interface KnowledgeSearchArgs {
@@ -127,7 +132,7 @@ interface KnowledgeSearchArgs {
   includeOtherSubjects?: boolean;
 }
 
-interface KnowledgeSearchResult {
+interface KnowledgeSearchOutcome {
   text: string;
   hitCount: number;
   rows: KnowledgeRow[];
@@ -157,13 +162,12 @@ interface QueryEmbedding {
 // **정확한 `profileId`를 넘기는 것**이다.
 
 /** 학생 과거 수행 세션 벡터 행 — 이 파일이 실제로 읽는 필드만 담은 최소 형태. */
-interface StudentSessionRow {
-  subject?: string;
-  topic_title?: string;
-  career_goal?: string;
-  summary_text?: string;
-  similarity?: number;
-}
+type StudentSessionRow = Partial<
+  Pick<
+    Database["public"]["Functions"]["match_student_performance_sessions"]["Returns"][number],
+    "subject" | "topic_title" | "career_goal" | "summary_text" | "similarity"
+  >
+>;
 
 /** 지식베이스 테이블. `api/_routes/performance/admin-embed.js`의 상수와 같은 값이다. */
 const KNOWLEDGE_TABLE = "winning_assessment_knowledge_items";
@@ -585,7 +589,7 @@ function packSearchRows(
   data: KnowledgeRow[] | null,
   { knowledgeType, maxItems, maxChars }: KnowledgeSearchArgs,
   embedMs: number,
-): KnowledgeSearchResult {
+): KnowledgeSearchOutcome {
   const all = data || [];
   const rows = all.slice(0, maxItems);
   const rawHits = all.length;
@@ -620,7 +624,7 @@ async function loadByHybridSearch(
   db: SupabaseClient,
   args: KnowledgeSearchArgs,
   query: QueryEmbedding,
-): Promise<KnowledgeSearchResult> {
+): Promise<KnowledgeSearchOutcome> {
   const { data, error } = await db.rpc("match_winning_suhaeng_hybrid", {
     query_embedding: query.embedding,
     query_keywords: buildKnowledgeKeywordQueryFor(args),
@@ -639,7 +643,7 @@ async function loadByVectorSearch(
   db: SupabaseClient,
   args: KnowledgeSearchArgs,
   query: QueryEmbedding,
-): Promise<KnowledgeSearchResult> {
+): Promise<KnowledgeSearchOutcome> {
   const { data, error } = await db.rpc("match_winning_suhaeng_all_subjects", {
     query_embedding: query.embedding,
     ...knowledgeRpcFilterArgs(args),
@@ -677,7 +681,7 @@ async function loadByLegacyKeywordSearch(
     maxChars,
     includeOtherSubjects,
   }: KnowledgeSearchArgs,
-): Promise<KnowledgeSearchResult> {
+): Promise<KnowledgeSearchOutcome> {
   const normalizedSubject = normalizeSubject(subject);
   const gradeCandidates = getGradeCandidates(grade);
   const subjectParts = String(subject || "")
@@ -854,7 +858,7 @@ export async function loadDynamicAssessmentKnowledge({
 
   // 검색 결과 하나를 반환값으로 바꾼다. 행이 없으면 NO_KNOWLEDGE_TEXT 와 source none 이다.
   const finishSearch = (
-    search: KnowledgeSearchResult,
+    search: KnowledgeSearchOutcome,
     source: "hybrid" | "vector",
     degraded: boolean,
   ) =>

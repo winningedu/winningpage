@@ -62,7 +62,7 @@ import UserMessage from "./UserMessage";
 // 무관하다. 이 트레이싱만으로 충분해 수동 `scrollToEnd` 이펙트(`FollowLatestMessage`,
 // `useMessageScroller().scrollToEnd`)는 두지 않는다 — Provider 컨텍스트 API 밖에서
 // 뷰포트 DOM을 직접 건드리는 우회는 애초에 쓰지 않았다.
-interface PerformanceChatMessagePayload {
+interface PerformanceChatMessageDisplay {
   title?: string;
   subtitle?: string;
   label?: string;
@@ -92,7 +92,7 @@ export interface PerformanceChatMessage {
   body?: string | undefined;
   /** `kind='loading'`일 때 `title`/`subtitle`, `kind='text'`(AI)일 때 `label`/
    * `bubbleMaxWidthClassName` 오버라이드. */
-  payload?: PerformanceChatMessagePayload | undefined;
+  payload?: PerformanceChatMessageDisplay | undefined;
   /** `kind='text'`(AI)면 말풍선 뒤에 붙는 인라인 카드, `kind='card'`면 `InlineCard`가
    * 감쌀 내용. */
   children?: ReactNode;

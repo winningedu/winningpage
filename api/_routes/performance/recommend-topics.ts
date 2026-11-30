@@ -62,6 +62,7 @@ import {
   type recommendTopicsResponse,
 } from "../../../shared/performance/recommend-topics.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
 import { generateWithRetry, PERFORMANCE_MODEL } from "../../_lib/ai/gemini.js";
 import {
@@ -110,36 +111,37 @@ import { isSchoolmentorSite } from "../../_lib/site.js";
 import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
 /** 세션 SELECT 컬럼(§ SESSION_COLUMNS)과 정확히 대응하는 최소 필드 형태. */
-interface SessionRow {
-  id: string;
-  profile_id: string;
-  status: string;
+type SessionRow = Pick<
+  Tables<"performance_sessions">,
+  | "id"
+  | "profile_id"
+  | "status"
+  | "grade_label"
+  | "semester"
+  | "school_type"
+  | "subject_group"
+  | "subject"
+  | "career_goal"
+  | "previous_topic"
+  | "guide_input_mode"
+  | "guide_freetext"
+> & {
   current_step: number | null;
   completed_steps: unknown;
-  grade_label: string | null;
-  semester: string | null;
-  school_type: string | null;
-  subject_group: string | null;
-  subject: string | null;
-  career_goal: string | null;
-  previous_topic: string | null;
-  guide_input_mode: string | null;
-  guide_freetext: string | null;
   guide_json: unknown;
   topic_attempt_count: number | null;
-}
+};
 
 /** performance_topics 저장/조회 행. */
-interface TopicRow {
-  id: string;
-  round: number;
-  idx: number;
+type TopicRow = Pick<
+  Tables<"performance_topics">,
+  "id" | "round" | "idx" | "selected"
+> & {
   title: string;
   subtitle: string;
   tags: unknown;
   detail: unknown;
-  selected: boolean;
-}
+};
 
 /** 모델이 낸 주제 1건(구조 검증 전). 키 존재만 스키마가 보장하므로 값은 unknown으로 받는다. */
 type ModelTopic = Record<string, unknown>;

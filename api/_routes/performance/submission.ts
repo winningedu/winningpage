@@ -74,6 +74,7 @@ import {
   submissionQuery,
   type submissionSaveResponse,
 } from "../../../shared/performance/submission.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
@@ -97,35 +98,36 @@ import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
 type ClientSubmission = z.input<typeof clientSubmissionSchema>;
 
-interface SessionRow {
-  id: string;
-  profile_id: string;
-  status: string;
-  current_step: number | null;
-  completed_steps: unknown;
-  guide_input_mode?: string;
-  guide_freetext?: string;
-  guide_json?: { mode?: string; text?: string };
-  submission_format?: string | null;
-  submission_schema?: NonNullable<
-    Parameters<typeof resolveSessionSubmissionSchema>[0]
-  >["submission_schema"];
-  selected_topic_id: string | null;
-}
+type SessionRow = Pick<
+  Tables<"performance_sessions">,
+  "id" | "profile_id" | "status" | "selected_topic_id"
+> &
+  Partial<Pick<Tables<"performance_sessions">, "submission_format">> & {
+    current_step: number | null;
+    completed_steps: unknown;
+    guide_input_mode?: string;
+    guide_freetext?: string;
+    guide_json?: { mode?: string; text?: string };
+    submission_schema?: NonNullable<
+      Parameters<typeof resolveSessionSubmissionSchema>[0]
+    >["submission_schema"];
+  };
 
-interface SubmissionRow {
-  id: string;
-  revision: number;
+type SubmissionRow = Pick<
+  Tables<"performance_submissions">,
+  | "id"
+  | "revision"
+  | "is_draft"
+  | "is_final"
+  | "finalized_at"
+  | "finalize_reason"
+  | "submitted_at"
+  | "created_at"
+  | "updated_at"
+> & {
   fields: unknown;
   char_counts: unknown;
-  is_draft: boolean;
-  is_final: boolean;
-  finalized_at: string | null;
-  finalize_reason: string | null;
-  submitted_at: string | null;
-  created_at: string;
-  updated_at: string;
-}
+};
 
 type Schema = ReturnType<typeof resolveSessionSubmissionSchema>["schema"];
 

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
+import type { z } from "zod";
 import SelectField from "@/components/auth/SelectField";
 import PerformanceReportSurface from "@/components/performance/report/PerformanceReportSurface";
 import ReportModalShell, {
@@ -26,6 +27,7 @@ import {
 import { resumeCtaFor } from "@/lib/performance/resumeCta";
 import type { EvaluationReport, ReportSection } from "@/lib/performance/types";
 import { performanceBootstrapQueryOptions } from "@/lib/queryClient";
+import type { reportsListResponse } from "../../../shared/performance/reports.js";
 
 interface OpenArtifactArgs {
   sessionId: string;
@@ -74,10 +76,11 @@ interface SavedReportDetail {
 /** `fetchSavedReportsList`/`fetchSavedReportDetail`(`src/lib/performance/reports.js`)는
  * JSDoc `@returns`가 `object` 수준으로만 표기돼 있어(그 파일은 이 배치 밖) 응답을 이
  * 화면의 실제 필드 타입으로 캐스팅해서 쓴다 — 서버 계약은 그대로이고 타입만 좁힌다. */
-interface SavedReportListResponse {
-  items: SavedReportListItem[];
-  nextCursor: string | null;
-}
+/** 목록 응답을 이 화면이 읽는 모양. 커서는 계약 스키마, 항목은 아직 화면 쪽 타입이다. */
+type SavedReportPage = Pick<
+  z.output<typeof reportsListResponse>,
+  "nextCursor"
+> & { items: SavedReportListItem[] };
 
 type ArtifactType = "design" | "evaluation" | "final";
 
@@ -348,7 +351,7 @@ export default function PerformanceReportsPage() {
       try {
         const data = (await fetchSavedReportsList({
           accessToken,
-        })) as SavedReportListResponse;
+        })) as SavedReportPage;
         if (!alive) return;
         setItems(Array.isArray(data?.items) ? data.items : []);
         setNextCursor(data?.nextCursor || null);
@@ -421,7 +424,7 @@ export default function PerformanceReportsPage() {
       const data = (await fetchSavedReportsList({
         accessToken,
         cursor: nextCursor,
-      })) as SavedReportListResponse;
+      })) as SavedReportPage;
       setItems((prev) => [
         ...prev,
         ...(Array.isArray(data?.items) ? data.items : []),

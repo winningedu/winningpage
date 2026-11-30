@@ -102,6 +102,7 @@ import {
   analyzeGuideBody,
   type analyzeGuideResponse,
 } from "../../../shared/performance/analyze-guide.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
 import { callVision, PERFORMANCE_MODEL } from "../../_lib/ai/gemini.js";
 import {
@@ -138,9 +139,7 @@ import {
 
 type SupabaseAdmin = ReturnType<typeof createSupabaseAdmin>;
 
-interface SessionRow {
-  id: string;
-  status: string;
+type SessionRow = Pick<Tables<"performance_sessions">, "id" | "status"> & {
   current_step: number | null;
   completed_steps: unknown;
   guide_json: {
@@ -150,14 +149,12 @@ interface SessionRow {
     [key: string]: unknown;
   } | null;
   guide_analysis_count: number | null;
-}
+};
 
-interface AttachmentRow {
-  id: string;
-  storage_path: string | null;
-  ocr_status: string;
-  deleted_at: string | null;
-}
+type AttachmentRow = Pick<
+  Tables<"performance_attachments">,
+  "id" | "storage_path" | "ocr_status" | "deleted_at"
+>;
 
 interface MeasuredItem {
   id: string;
