@@ -1,7 +1,7 @@
 // 4-week plan (21_4주플랜, 15_4주과제 copy). Area orders come in already
 // sorted low to high by the 23 tie rule, so the plan never re-ranks areas.
 
-import { AREAS, type P1Code, type P2Code } from "./codes.js";
+import { AREAS } from "./codes.js";
 import { OPTIONS } from "./options.js";
 import { sheetRows, textCell } from "./sheet.js";
 import { COPY_SHEETS, COPY_TEXT } from "./source/copyText.js";
@@ -11,17 +11,19 @@ import type {
   EventKind,
   IsoDate,
   Ordinal,
+  P1Code,
+  P2Code,
   Page11,
+  Plan,
   PlannerPage,
   PlanTask,
   ScheduleEvent,
 } from "./types.js";
 
 type ExamOps = DiagnosisV3Scores["examOps"];
-export type Plan = DiagnosisV3Scores["plan"];
 type Week = PlanTask["week"];
 
-export type PlanInput = {
+export interface PlanInput {
   readonly diagnosedAt: IsoDate;
   /** PAGE1 stages, low to high (23 rule) */
   readonly page1Order: readonly P1Code[];
@@ -31,7 +33,7 @@ export type PlanInput = {
   readonly examOps: ExamOps;
   /** q21 weekday ordinal */
   readonly weekdayLoad: Ordinal;
-};
+}
 
 const planSheet = sheetRows("21_4주플랜");
 

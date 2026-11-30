@@ -1,11 +1,10 @@
 // 6p 학교생활 \u00b7 입시 준비도 (22 r63-r69).
 
-import { AREAS, type P2Code } from "../codes.js";
+import { AREAS } from "../codes.js";
 import { copy, fill, numbersIn, reportCell } from "../copy.js";
 import { OPTIONS } from "../options.js";
-import type { Engine } from "../report.js";
 import { orderHighToLow } from "../tie.js";
-import type { AreaScore, Page6 } from "../types.js";
+import type { AreaScore, Engine, P2Code, Page6 } from "../types.js";
 import { quoteList, scoreBar } from "./common.js";
 import { prescriptionTable } from "./rx.js";
 

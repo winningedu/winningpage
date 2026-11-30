@@ -6,27 +6,15 @@
 
 import {
   AREAS,
-  type AreaCode,
   byTrack,
   MIND_CODES,
   P1_CODES,
   P2_CODES,
   TRACK_CODES,
   TRACK_NAMES,
-  type TrackCode,
 } from "./codes.js";
 import { numberCell, sheetRows, textCell } from "./sheet.js";
-
-export type OptionRow = {
-  readonly ordinal: number;
-  readonly label: string;
-  /** 14 D code; for q4 and q5 the 16 C value; null for q2 */
-  readonly code: string | null;
-  /** q10 and q12: the area an AREA: code maps to */
-  readonly area?: AreaCode;
-  /** 14 code EXCLUSIVE */
-  readonly exclusive: boolean;
-};
+import type { AreaCode, OptionRow, TrackCode } from "./types.js";
 
 const choiceRows = sheetRows("14_선택지코드").filter(
   (row) => typeof row.c[1] === "number",

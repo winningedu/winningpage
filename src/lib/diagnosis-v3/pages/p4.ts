@@ -2,8 +2,7 @@
 
 import { AREAS, P1_CODES } from "../codes.js";
 import { copy, fill, numbersIn, reportCell } from "../copy.js";
-import type { Engine } from "../report.js";
-import type { Page4 } from "../types.js";
+import type { Engine, Page4 } from "../types.js";
 import { narrative, quoteList, scoreBar } from "./common.js";
 import { prescriptionTable } from "./rx.js";
 

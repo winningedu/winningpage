@@ -5,7 +5,7 @@
 import { z } from "zod";
 import type {
   AdmissionTarget,
-  DiagnosisV3Payload,
+  DiagnosisV3Document,
   ValidationError,
 } from "@/lib/diagnosis-v3";
 import { QUESTION_IDS } from "@/lib/diagnosis-v3/codes";
@@ -26,7 +26,7 @@ export type DiagnosisSubmitResult =
   | {
       ok: true;
       schemaVersion: string;
-      payload: DiagnosisV3Payload;
+      payload: DiagnosisV3Document;
     }
   | { ok: false; reason: "no-session" | "network" }
   | {

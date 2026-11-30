@@ -2,9 +2,8 @@
 
 import { copy, fill, reportCell } from "../copy.js";
 import { OPTIONS } from "../options.js";
-import type { Engine } from "../report.js";
 import { sheetRows, textCell } from "../sheet.js";
-import type { Page7 } from "../types.js";
+import type { Engine, Page7 } from "../types.js";
 import { gradeLabel } from "./p1.js";
 
 // 08 r14 C: "70 이상 안정 / 50 이상 적정 / 30 이상 소신 / 그 외 위험"

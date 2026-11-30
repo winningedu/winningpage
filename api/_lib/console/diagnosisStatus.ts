@@ -5,12 +5,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AREAS } from "../../../src/lib/diagnosis-v3/codes.js";
 import { sheetRows, textCell } from "../../../src/lib/diagnosis-v3/sheet.js";
-import {
-  type AreaScore,
-  type AreaState,
-  type DiagnosisV3Scores,
-  SCHEMA_VERSION,
+import type {
+  AreaScore,
+  AreaState,
+  DiagnosisV3Scores,
 } from "../../../src/lib/diagnosis-v3/types.js";
+import { SCHEMA_VERSION } from "../../../src/lib/diagnosis-v3/version.js";
 import { readAll } from "./directory.js";
 
 export type Urgency = "very_high" | "high" | "mid" | "low";

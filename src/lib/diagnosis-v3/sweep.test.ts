@@ -2,28 +2,22 @@
 // seeded pseudo-random answer sets built through the same option tables.
 
 import { describe, expect, it, vi } from "vitest";
-import {
-  AREAS,
-  type AreaCode,
-  TRACK_CODES,
-  TRACK_NAMES,
-  type TrackCode,
-} from "./codes.js";
+import { AREAS, TRACK_CODES, TRACK_NAMES } from "./codes.js";
 import {
   type DiagnosisV3Answers,
   type DiagnosisV3Context,
-  type DiagnosisV3Payload,
+  type DiagnosisV3Document,
   type ScheduleEvent,
   scoreDiagnosisV3,
   validateAnswers,
 } from "./index.js";
-import type { Likert } from "./likert.js";
 import { SCALE_ITEMS } from "./likert.js";
 import { OPTIONS, trackOf } from "./options.js";
 import { AREA_STATE_LABELS, areaState } from "./scoring.js";
 import { COPY_SHEETS, COPY_TEXT } from "./source/copyText.js";
 import { SCORE_SHEETS } from "./source/scoreSheets.js";
 import { MIDDLE_SUBJECT_CODES } from "./subjects.js";
+import type { AreaCode, Likert, TrackCode } from "./types.js";
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -345,7 +339,7 @@ function generate(rng: Rng, options: GenOptions = {}): Generated {
 const RANDOM_SETS = 600;
 const SEED = 98;
 
-type Run = Generated & { payload: DiagnosisV3Payload };
+type Run = Generated & { payload: DiagnosisV3Document };
 const run = (g: Generated): Run => ({
   ...g,
   payload: scoreDiagnosisV3(g.answers, g.context),
