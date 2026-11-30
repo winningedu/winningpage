@@ -591,7 +591,7 @@ export default function Under14Form() {
         guardianPhone: normalizePhone(formData.guardianPhone),
         guardianConsent: formData.guardianConsent,
         identityRequestId: verification.pass.requestId ?? "",
-        // T8(QA 2026-08-22): birthDate/gender는 보내지 않는다 — RPC가
+        // T8(QA 2026-08-22): birthDate/gender는 보내지 않는다, RPC가
         // identity_verifications에서 PASS 값을 직접 읽어 정본으로 쓴다.
         // orgCode는 선택 칸이다. exactOptionalPropertyTypes
         // 하에서는 undefined 값을 명시적으로 넣는 것도 금지라 키 자체를 조건부로 스프레드한다

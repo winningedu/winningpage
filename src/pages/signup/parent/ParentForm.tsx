@@ -532,7 +532,7 @@ export default function ParentForm() {
         username: normalizedEmail,
         phone: normalizedPhone,
         email: normalizedEmail,
-        // 학부모 폼은 지역/재학구분/학교명을 받지 않는다 → sql/40 [13]에서
+        // 학부모 폼은 지역/재학구분/학교명을 받지 않는다, 그다음 sql/40 [13]에서
         // 이 셋을 학생 전용 필수로 바꿨다.
         // 세 칸 모두 DEFAULT가 없어 값을 보내야 한다. 함수 본문이 trim(coalesce(값, ''))로 읽으므로
         // 빈 문자열은 NULL 과 같다(supabase/migrations/20261123153447_utc_drop_legacy_kst.sql complete_signup_profile).
@@ -547,7 +547,7 @@ export default function ParentForm() {
         privacyOptionalAgreed: false,
         marketingAgreed: agreements.marketing,
         adsAgreed: false,
-        // T8(QA 2026-08-22): 생년월일·성별 필수, 소속코드는 선택.
+        // T8(QA 2026-08-22): 생년월일, 성별 필수, 소속코드는 선택.
         birthDate: `${formData.parentBirthDate.slice(0, 4)}-${formData.parentBirthDate.slice(4, 6)}-${formData.parentBirthDate.slice(6, 8)}`,
         gender: formData.gender,
         // orgCode는 선택 칸이다. exactOptionalPropertyTypes

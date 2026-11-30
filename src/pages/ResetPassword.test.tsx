@@ -102,7 +102,7 @@ describe("ResetPassword — token_hash 모드", () => {
     fireEvent.click(screen.getByRole("button", { name: "비밀번호 변경하기" }));
   }
 
-  it("제출하면 verifyOtp로 세션을 만든 뒤 updateUser·활성화 요청·signOut을 순서대로 호출하고 완료 화면을 보여준다", async () => {
+  it("제출하면 verifyOtp로 세션을 만든 뒤 updateUser, 활성화 요청, signOut을 순서대로 호출하고 완료 화면을 보여준다", async () => {
     const callOrder: string[] = [];
     mockVerifyOtp.mockImplementation(async () => {
       callOrder.push("verifyOtp");

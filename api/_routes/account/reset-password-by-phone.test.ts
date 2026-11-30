@@ -4,7 +4,7 @@
 import { describe, expect, test } from "vitest";
 import { resolveResetTarget } from "./reset-password-by-phone.js";
 
-// resolveResetTarget — guardian_phone 경로(2026-09-03)의 분기 판정. I/O 없는
+// resolveResetTarget, guardian_phone 경로(2026-09-03)의 분기 판정. I/O 없는
 // 순수 함수라 로컬에서 바로 검증한다.
 describe("resolveResetTarget", () => {
   const studentA = { id: "student-a", email: "a@example.com" };
@@ -32,7 +32,7 @@ describe("resolveResetTarget", () => {
     });
   });
 
-  test("phone·guardian_phone 매치가 모두 없으면 none을 반환한다", () => {
+  test("phone, guardian_phone 매치가 모두 없으면 none을 반환한다", () => {
     const target = resolveResetTarget(null, []);
     expect(target).toEqual({ kind: "none" });
   });

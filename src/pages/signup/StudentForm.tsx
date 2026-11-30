@@ -884,7 +884,7 @@ export default function StudentForm() {
         memberType: "student",
         termsServiceAgreed: agreements.service,
         privacyRequiredAgreed: agreements.privacyRequired,
-        // identityRequired("본인 인증을 위한 정보 수집") — sql/40_auth_signup.sql [7]에서
+        // identityRequired("본인 인증을 위한 정보 수집"), sql/40_auth_signup.sql [7]에서
         // 파라미터가 추가되어 GAP 해소됨. 서버가 학생에 한해 필수로 검증하고,
         // 동의 이력은 user_term_agreements에 약관 버전 단위로 기록된다.
         identityRequiredAgreed: agreements.identityRequired,
@@ -902,7 +902,7 @@ export default function StudentForm() {
           orgCode: normalizeTenantCode(formData.orgCode),
         }),
         // T3(2026-09-03): 학생 명의 번호가 없을 때만 학부모 핸드폰을 보낸다.
-        // guardianConsent는 항상 false로 고정한다 — 14세 이상은 법정대리인
+        // guardianConsent는 항상 false로 고정한다, 14세 이상은 법정대리인
         // 동의(Under14Form의 guardianConsent) 대상이 아니라 단순 연락처 수집이다.
         ...(formData.noOwnPhone && {
           guardianPhone: normalizePhone(formData.guardianPhone),

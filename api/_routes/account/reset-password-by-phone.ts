@@ -1,12 +1,12 @@
 // POST /api/reset-password-by-phone  { phone, accountId?, password }
 //
-// "비밀번호 찾기"의 휴대폰 인증 경로 — QA 시트 147·209행(2026-08-21 지시,
-// 2026-09-02 재확인). 이메일 링크 재설정(FindPassword.tsx → Supabase
+// "비밀번호 찾기"의 휴대폰 인증 경로, QA 시트 147, 209행(2026-08-21 지시,
+// 2026-09-02 재확인). 이메일 링크 재설정(FindPassword.tsx, 그다음 Supabase
 // resetPasswordForEmail)과 별개로, 휴대폰 인증만으로 회원이 정한 새
 // 비밀번호로 바꾼다.
 //
-// 인증 필수(로그인 아님, 휴대폰 인증) — find-account-by-phone.ts와 동일 골격
-//   프론트가 /api/send-phone-code(purpose:'reset_password') →
+// 인증 필수(로그인 아님, 휴대폰 인증), find-account-by-phone.ts와 동일 골격
+//   프론트가 /api/send-phone-code(purpose:'reset_password'), 그다음
 //   /api/verify-phone-code로 번호 소유를 이미 증명한 뒤에만 이 라우트를
 //   호출한다. 여기서 phone_verifications.verified_at을 다시 확인하고,
 //   처리 직후 consumed_at을 찍어 같은 인증으로 재설정을 반복하지 못하게
@@ -17,10 +17,10 @@
 // 비밀번호를 바꾼 다음 모든 세션을 끊고 로그인 잠금을 푼다.
 //
 // 계정 존재 여부를 노출하지 않는 원칙과의 관계
-//   find-account-by-phone.ts와 같은 이유로 예외다 — OTP로 번호 소유를
+//   find-account-by-phone.ts와 같은 이유로 예외다, OTP로 번호 소유를
 //   이미 증명했으므로 "이 번호로 가입한 계정이 없다"는 응답이 안전하다.
 //
-// 계정 고르기(2026-11-06, 스쿨멘토) — 소속이 다르면 같은 번호로 계정을 따로 만들 수
+// 계정 고르기(2026-11-06, 스쿨멘토), 소속이 다르면 같은 번호로 계정을 따로 만들 수
 // 있어서(결정 r8) "가장 먼저 가입한 계정" 규칙이 맞지 않는다.
 // profiles.phone 매치가 1건이면 accountId 없이 진행하고, 2건 이상이고 accountId가 없으면
 // 409 { code:'choose_account', accounts:[{ accountId, maskedId, tenantName }] }를 주고
@@ -29,10 +29,10 @@
 // 남의 계정 비밀번호를 id만 알아서 바꾸지 못하게).
 //
 // guardian_phone 경로(2026-09-03)
-//   ① profiles.phone 매치를 먼저 본다(기존 동작) — 있으면 그 결과만 쓴다.
+//   ① profiles.phone 매치를 먼저 본다(기존 동작), 있으면 그 결과만 쓴다.
 //   ② phone 매치가 없으면 guardian_phone 매치를 본다(학생이 본인 명의
 //   휴대폰이 없어 학부모 번호로 가입한 경우). 이때는 "가장 오래된 것 하나"를
-//   임의로 골라 비밀번호를 바꾸지 않는다 — 형제자매가 같은 학부모 번호로
+//   임의로 골라 비밀번호를 바꾸지 않는다, 형제자매가 같은 학부모 번호로
 //   가입해 있을 수 있는데, 그중 한 명이 다른 형제의 비밀번호를 자기 명의
 //   인증만으로 바꿀 수 있게 되면 계정 탈취가 된다. guardian_phone 매치가
 //   정확히 1건일 때만 진행하고, 2건 이상이면 발급 없이 409로 이메일 재설정을
@@ -93,14 +93,14 @@ export type ResetTarget =
     };
 
 // verify-phone-code가 verified_at을 찍은 뒤 이 창 안에서만 재설정을 허용한다.
-// find-account-by-phone.ts와 동일 값·동일 이유(인증 화면과 결과 화면 사이의
+// find-account-by-phone.ts와 동일 값, 동일 이유(인증 화면과 결과 화면 사이의
 // 자연스러운 지연은 허용하되, 인증을 무한정 들고 있다가 한참 뒤에 쓰는 것은
 // 막는다).
 const VERIFICATION_WINDOW_MS = 10 * 60 * 1000; // 10분
 
 /**
  * 010-1234-5678 형태로 되돌린다. profiles.phone은 입력값을 그대로 저장해서
- * (complete_signup_profile) 하이픈이 섞인 행이 있다 — send-phone-code.ts·
+ * (complete_signup_profile) 하이픈이 섞인 행이 있다, send-phone-code.ts,
  * find-account-by-phone.ts의 동명 헬퍼와 동일한 이유로 두 표기를 모두 대조한다.
  */
 function toHyphenated(digits: string) {
@@ -136,7 +136,7 @@ function maskEmail(email: string): string {
  * 이 번호를 guardian_phone으로 등록한 계정을 전부 찾는다(2026-09-03).
  * 학생이 본인 명의 휴대폰이 없어 학부모 번호로 가입한 경우를 위한 경로다.
  * 형제자매가 같은 학부모 번호로 각자 가입해 있을 수 있어 "가장 오래된 것"을
- * 임의로 고르지 않고 전부 반환한다 — 정확히 1건일 때만 핸들러가 진행한다.
+ * 임의로 고르지 않고 전부 반환한다, 정확히 1건일 때만 핸들러가 진행한다.
  */
 async function findAccountsByGuardianPhone(
   supabase: SupabaseClient,
@@ -189,10 +189,10 @@ function maskUsername(username: string): string {
 /**
  * phone/guardian_phone 두 조회 결과를 보고 이 요청을 어떻게 처리할지 정한다.
  * I/O가 없는 순수 함수라 로컬에서 바로 검증할 수 있다(이 파일의 다른 헬퍼와
- * 동일 방침 — 상단 주석 참고).
+ * 동일 방침, 상단 주석 참고).
  *
  * phone 매치가 있으면 그것으로 확정한다(guardian_phone은 보지도 않는다).
- * phone 매치가 없고 guardian_phone 매치가 2건 이상이면 "multiple" —
+ * phone 매치가 없고 guardian_phone 매치가 2건 이상이면 "multiple",
  * 형제자매가 같은 학부모 번호로 가입해 있을 수 있어 임의로 하나를 고르면
  * 계정 탈취가 된다.
  */
@@ -273,10 +273,10 @@ export const resetPasswordByPhone = publicFactory
       );
     }
 
-    // 소비(consumed_at)는 재설정을 시도하기 직전에(아래 선점) 찍는다 — guardian_phone 다중 매치로 409를 돌려줄 때도 이
+    // 소비(consumed_at)는 재설정을 시도하기 직전에(아래 선점) 찍는다, guardian_phone 다중 매치로 409를 돌려줄 때도 이
     // 인증을 태워버리면 사용자가 이메일 재설정으로 안내받은 뒤에도 다시
     // SMS 인증부터 반복해야 한다. 계정을 찾지 못했을 때(found:false)도
-    // 마찬가지로 소비하지 않는다 — 재설정이 실제로 일어나지 않았다.
+    // 마찬가지로 소비하지 않는다, 재설정이 실제로 일어나지 않았다.
     const accountId = body.accountId ?? null;
     const candidates = await findAllAccountsByPhone(supabase, phone);
 
