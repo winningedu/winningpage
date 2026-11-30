@@ -19,7 +19,13 @@ vi.mock("./issuedFile", async (importOriginal) => ({
 
 import ConsoleGate from "../ConsoleGate";
 import ConsoleLayout from "../ConsoleLayout";
-import { type ApiHandler, adminMe, renderRoutes, stubApi } from "../testUtils";
+import {
+  type ApiHandler,
+  adminMe,
+  problem,
+  renderRoutes,
+  stubApi,
+} from "../testUtils";
 import TeacherExcelPage from "./TeacherExcelPage";
 
 const routes = [
@@ -346,15 +352,11 @@ describe("W15 미리보기", () => {
 
   it("미리보기 요청이 실패하면 서버 문구를 보이고 입력은 남는다", async () => {
     stubPage({
-      [PREVIEW]: {
-        status: 400,
-        body: {
-          error: {
-            code: "BAD_REQUEST",
-            message: "행(최대 200개)을 확인해 주세요.",
-          },
-        },
-      },
+      [PREVIEW]: problem(
+        400,
+        "VALIDATION_FAILED",
+        "행(최대 200개)을 확인해 주세요.",
+      ),
     });
 
     renderRoutes(routes, "/teacher/teachers/excel");
@@ -374,8 +376,17 @@ describe("W15 미리보기", () => {
 describe("W15 적용", () => {
   const importOk = (created: number, updated: number, accounts: unknown[]) => ({
     body: {
-      ok: true,
-      counts: { created, updated, accounts: accounts.length },
+      runId: "run-1",
+      replayed: false,
+      counts: {
+        total: created + updated,
+        created,
+        updated,
+        accounts: accounts.length,
+        errors: 0,
+        skipped: 0,
+      },
+      rows: [],
       accounts,
     },
   });
@@ -454,15 +465,11 @@ describe("W15 적용", () => {
       [IMPORT]: () => {
         importCalls += 1;
         if (importCalls === 2) {
-          return {
-            status: 502,
-            body: {
-              error: {
-                code: "AUTH_SYNC_FAILED",
-                message: "잠시 뒤 다시 시도해 주세요.",
-              },
-            },
-          };
+          return problem(
+            502,
+            "AUTH_SYNC_FAILED",
+            "잠시 뒤 다시 시도해 주세요.",
+          );
         }
         return importOk(1, 0, []);
       },

@@ -38,7 +38,7 @@
       "destination": "/api/app"
     },
     {
-      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:me|teachers/accounts|teachers/assignments|teachers/connect-preview|teachers/delete|teachers/issue|teachers/list|teachers/name|teachers/register|teachers/reissue|teachers/status|teachers/unissued)/?)",
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:me|teachers/accounts|teachers/assignments|teachers/connect-preview|teachers/delete|teachers/import|teachers/import-preview|teachers/issue|teachers/list|teachers/name|teachers/register|teachers/reissue|teachers/status|teachers/unissued)/?)",
       "destination": "/api/app"
     },
     {
