@@ -5,14 +5,23 @@
 // fetches admission inputs, runs the engine and stores the report. Replaces the
 // browser scoring plus api/_routes/diagnosis/report.ts save flow.
 //
-//   200 { ok: true, schemaVersion, payload }
+//   200 { schemaVersion, payload }
 //   400 INVALID_BODY | INVALID_ANSWERS
 //   403 FORBIDDEN | ATTEMPT_NOT_COUNTED
 //   404 ATTEMPT_NOT_FOUND
 //   413 PAYLOAD_TOO_LARGE
+//   (오류는 problem 바디, 계약은 shared/diagnosis/submit.ts. 200 에는 ok 필드가 없다.)
 
-import type { VercelResponse } from "@vercel/node";
+import type { z } from "zod";
+import {
+  DIAGNOSIS_MAX_ANSWERS_BYTES,
+  DIAGNOSIS_SUBMIT_CODE,
+  diagnosisSubmitBody,
+  type diagnosisSubmitResponse,
+} from "../../../shared/diagnosis/submit.js";
+import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import { SITES } from "../../../src/config/sites.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import {
   type DiagnosisV3Context,
   SCHEMA_VERSION,
@@ -22,124 +31,123 @@ import {
 import { ymdIn } from "../../../src/lib/time/day.js";
 import { isValidTimeZone } from "../../../src/lib/time/zone.js";
 import { fetchAdmissionInputs } from "../../_lib/diagnosis/admissionInputs.js";
-import { defineHandler, requireUserId } from "../../_lib/handler.js";
-import { sendError } from "../../_lib/httpResponse.js";
+import { userFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
+import { user } from "../../_lib/hono/user.js";
+import { validate } from "../../_lib/hono/validate.js";
 import { isSchoolmentorSite } from "../../_lib/site.js";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Same cap as report.ts (snapshot + payload); here it bounds the answers body.
-const MAX_ANSWERS_BYTES = 512 * 1024;
+const FAILED_MESSAGE = "학습진단 채점에 실패했습니다.";
 
-function fail(
-  res: VercelResponse,
-  status: number,
-  code: string,
-  message: string,
-  extra?: Record<string, unknown>,
-) {
-  sendError(res, "coded", status, message, code, { ok: false, ...extra });
-}
-
-export default defineHandler({
-  methods: ["POST"],
-  auth: "user",
-  errorShape: "coded",
-  methodNotAllowedMessage: "POST만 허용됩니다.",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
-  authFailureExtra: { ok: false },
-  unhandledMessage: "학습진단 채점에 실패했습니다.",
-  unhandledCode: "INTERNAL",
-  unhandledExtra: { ok: false },
+const guard = user({
+  unhandledMessage: FAILED_MESSAGE,
   logLabel: "diagnosis/submit",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const userId = requireUserId(ctx);
+});
 
-    const raw =
-      req.body && typeof req.body === "object"
-        ? (req.body as Record<string, unknown>)
-        : {};
-    const attemptId =
-      typeof raw.attemptId === "string" ? raw.attemptId.trim() : "";
-    const answers = raw.answers;
+export const diagnosisSubmit = userFactory
+  .createApp()
+  .post("/", guard, validate("json", diagnosisSubmitBody), async (c) => {
+    const { supabaseAdmin, user: me } = c.var;
+    const userId = me.id;
+
+    const body = c.req.valid("json");
+    const attemptId = (body.attemptId ?? "").trim();
+    const answers = body.answers;
     if (!UUID_RE.test(attemptId)) {
-      fail(res, 400, "INVALID_BODY", "attemptId가 올바르지 않습니다.");
-      return;
+      throw new ProblemError(
+        400,
+        "attemptId가 올바르지 않습니다.",
+        DIAGNOSIS_SUBMIT_CODE.INVALID_BODY,
+      );
     }
     if (!answers || typeof answers !== "object" || Array.isArray(answers)) {
-      fail(res, 400, "INVALID_BODY", "answers가 올바르지 않습니다.");
-      return;
+      throw new ProblemError(
+        400,
+        "answers가 올바르지 않습니다.",
+        DIAGNOSIS_SUBMIT_CODE.INVALID_BODY,
+      );
     }
     if (
-      Buffer.byteLength(JSON.stringify(answers), "utf8") > MAX_ANSWERS_BYTES
+      Buffer.byteLength(JSON.stringify(answers), "utf8") >
+      DIAGNOSIS_MAX_ANSWERS_BYTES
     ) {
-      fail(res, 413, "PAYLOAD_TOO_LARGE", "답안 데이터가 너무 큽니다.");
-      return;
+      throw new ProblemError(
+        413,
+        "답안 데이터가 너무 큽니다.",
+        DIAGNOSIS_SUBMIT_CODE.PAYLOAD_TOO_LARGE,
+      );
     }
 
     // Ownership and tenant rule moved as-is from report.ts.
-    const { data: attemptRow, error: attemptError } = await ctx.supabaseAdmin
+    const { data: attemptRow, error: attemptError } = await supabaseAdmin
       .from("diagnosis_attempts")
       .select("profile_id, kind")
       .eq("id", attemptId)
       .maybeSingle();
     if (attemptError) {
       console.error("diagnosis/submit attempt 조회 실패:", attemptError);
-      fail(res, 500, "INTERNAL", "학습진단 채점에 실패했습니다.");
-      return;
+      throw new ProblemError(500, FAILED_MESSAGE, PROBLEM_CODE.INTERNAL_ERROR);
     }
     if (!attemptRow) {
-      fail(res, 404, "ATTEMPT_NOT_FOUND", "제출 기록을 찾을 수 없습니다.");
-      return;
+      throw new ProblemError(
+        404,
+        "제출 기록을 찾을 수 없습니다.",
+        DIAGNOSIS_SUBMIT_CODE.ATTEMPT_NOT_FOUND,
+      );
     }
     if (attemptRow.profile_id !== userId) {
-      fail(res, 403, "FORBIDDEN", "본인 제출 건만 저장할 수 있습니다.");
-      return;
+      throw new ProblemError(
+        403,
+        "본인 제출 건만 저장할 수 있습니다.",
+        DIAGNOSIS_SUBMIT_CODE.FORBIDDEN,
+      );
     }
     if (isSchoolmentorSite() && attemptRow.kind !== "tenant") {
-      fail(
-        res,
+      throw new ProblemError(
         403,
-        "ATTEMPT_NOT_COUNTED",
         "이용 횟수가 센 제출만 저장할 수 있습니다.",
+        DIAGNOSIS_SUBMIT_CODE.ATTEMPT_NOT_COUNTED,
       );
-      return;
     }
 
+    // Student name, join date and diagnosis zone: profiles.name, created_at and
+    // time_zone. The diagnosis day is the member's local day in profiles.time_zone,
+    // set by the server (judge-report 3-2); a missing or invalid zone reads as UTC.
+    // The profile read starts with the replay check: neither needs the other, and the
+    // replay answer (or its error) still comes first, as before.
+    const profileRead = startEarly(
+      supabaseAdmin
+        .from("profiles")
+        .select("name, created_at, time_zone")
+        .eq("id", userId)
+        .maybeSingle(),
+    );
+
     // Idempotent replay: a stored report is returned as is, never recomputed.
-    const { data: stored, error: storedError } = await ctx.supabaseAdmin
+    const { data: stored, error: storedError } = await supabaseAdmin
       .from("diagnosis_reports")
       .select("schema_version, payload")
       .eq("attempt_id", attemptId)
       .maybeSingle();
     if (storedError) {
       console.error("diagnosis/submit 기존 리포트 조회 실패:", storedError);
-      fail(res, 500, "INTERNAL", "학습진단 채점에 실패했습니다.");
-      return;
+      throw new ProblemError(500, FAILED_MESSAGE, PROBLEM_CODE.INTERNAL_ERROR);
     }
     if (stored) {
-      res.status(200).json({
-        ok: true,
+      return c.json({
         schemaVersion: stored.schema_version,
         payload: stored.payload,
-      });
-      return;
+      } satisfies z.output<typeof diagnosisSubmitResponse>);
     }
 
-    // Student name, join date and diagnosis zone: profiles.name, created_at and
-    // time_zone. The diagnosis day is the member's local day in profiles.time_zone,
-    // set by the server (judge-report 3-2); a missing or invalid zone reads as UTC.
-    const { data: profile, error: profileError } = await ctx.supabaseAdmin
-      .from("profiles")
-      .select("name, created_at, time_zone")
-      .eq("id", userId)
-      .maybeSingle();
+    const { data: profile, error: profileError } = await profileRead;
     if (profileError) {
       console.error("diagnosis/submit profile 조회 실패:", profileError);
-      fail(res, 500, "INTERNAL", "학습진단 채점에 실패했습니다.");
-      return;
+      throw new ProblemError(500, FAILED_MESSAGE, PROBLEM_CODE.INTERNAL_ERROR);
     }
     const memberTz = isValidTimeZone(profile?.time_zone)
       ? profile.time_zone
@@ -147,10 +155,17 @@ export default defineHandler({
     const diagnosedAt = ymdIn(new Date(), memberTz);
     const validated = validateAnswers(answers, diagnosedAt);
     if (!validated.ok) {
-      fail(res, 400, "INVALID_ANSWERS", "답안이 올바르지 않습니다.", {
-        errors: validated.errors,
-      });
-      return;
+      throw new ProblemError(
+        400,
+        "답안이 올바르지 않습니다.",
+        DIAGNOSIS_SUBMIT_CODE.INVALID_ANSWERS,
+        {
+          errors: validated.errors.map((error) => ({
+            path: error.question,
+            message: error.reason,
+          })),
+        },
+      );
     }
 
     // (07 B24: a missing join date falls back to the diagnosis date in the engine).
@@ -161,7 +176,7 @@ export default defineHandler({
         ? ymdIn(profile.created_at, memberTz)
         : null,
       admission: validated.answers.q15
-        ? await fetchAdmissionInputs(ctx.supabaseAdmin, validated.answers.q15)
+        ? await fetchAdmissionInputs(supabaseAdmin, validated.answers.q15)
         : null,
       studentName: name.length > 0 ? name : null,
       // a site with callmentor closed never ranks CALL (customer answer: fill with the next rank)
@@ -175,7 +190,7 @@ export default defineHandler({
 
     // Insert on conflict do nothing, then read back: two concurrent submits for
     // one attempt both answer with the single stored row.
-    const { error: upsertError } = await ctx.supabaseAdmin
+    const { error: upsertError } = await supabaseAdmin
       .from("diagnosis_reports")
       .upsert(
         {
@@ -190,25 +205,20 @@ export default defineHandler({
       );
     if (upsertError) {
       console.error("diagnosis/submit insert 실패:", upsertError);
-      fail(res, 500, "INTERNAL", "학습진단 채점에 실패했습니다.");
-      return;
+      throw new ProblemError(500, FAILED_MESSAGE, PROBLEM_CODE.INTERNAL_ERROR);
     }
-    const { data: saved, error: savedError } = await ctx.supabaseAdmin
+    const { data: saved, error: savedError } = await supabaseAdmin
       .from("diagnosis_reports")
       .select("schema_version, payload")
       .eq("attempt_id", attemptId)
       .maybeSingle();
     if (savedError || !saved) {
       console.error("diagnosis/submit 저장 리포트 조회 실패:", savedError);
-      fail(res, 500, "INTERNAL", "학습진단 채점에 실패했습니다.");
-      return;
+      throw new ProblemError(500, FAILED_MESSAGE, PROBLEM_CODE.INTERNAL_ERROR);
     }
-    res.status(200).json({
-      ok: true,
+    return c.json({
       schemaVersion: saved.schema_version,
       payload: saved.payload,
-    });
-  },
-});
-
-export const config = { runtime: "nodejs" };
+    } satisfies z.output<typeof diagnosisSubmitResponse>);
+  })
+  .all("/", methodNotAllowed("POST"));

@@ -14,12 +14,16 @@ import {
   statementsFor,
 } from "@/data/diagnosisSurveyV3";
 import { renewalSurveyQuestions } from "@/data/renewalSurveyQuestions.js";
-import type { QuestionId, TrackCode } from "@/lib/diagnosis-v3/codes";
 import { defaultQ4 } from "@/lib/diagnosis-v3/gradeConvert";
 import { SCALE_ITEMS } from "@/lib/diagnosis-v3/likert";
 import { OPTIONS, trackOf } from "@/lib/diagnosis-v3/options";
 import { middleAverage } from "@/lib/diagnosis-v3/subjects";
-import type { AdmissionTarget, IsoDate } from "@/lib/diagnosis-v3/types";
+import type {
+  AdmissionTarget,
+  IsoDate,
+  QuestionId,
+  TrackCode,
+} from "@/lib/diagnosis-v3/types";
 import {
   EVENT_WINDOW_DAYS,
   isHidden,

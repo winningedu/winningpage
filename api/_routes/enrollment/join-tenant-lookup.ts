@@ -1,57 +1,58 @@
 // POST /api/enrollment/join-tenant-lookup  { code }
 //
-// 기타 소속 학생이 옮길 기관을 소속코드로 확인한다(결정 96). 학생 id 는 토큰에서만 정한다.
+// 기타 소속 학생이 옮길 기관을 소속코드로 확인한다(결정 96). 학생 id 는 토큰에서만 정한다. 계약은 shared/enrollment/join-tenant-lookup.ts 다.
 // 기타 소속이 아니면 DB 가 WC098, 오답이 1시간에 10번을 넘으면 WC068 을 낸다. 위닝 배포에서는 404.
 
-import { sendEnrollmentRpcError } from "../../_lib/console/enrollmentErrors.js";
-import { defineHandler, requireUserId } from "../../_lib/handler.js";
-import { sendError } from "../../_lib/httpResponse.js";
+import type { z } from "zod";
+import {
+  joinTenantLookupBody,
+  type joinTenantLookupResponse,
+} from "../../../shared/enrollment/join-tenant-lookup.js";
+import { enrollmentRpcProblem } from "../../_lib/console/enrollmentErrors.js";
+import { userFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
+import { user } from "../../_lib/hono/user.js";
+import { validate } from "../../_lib/hono/validate.js";
 import { isSchoolmentorSite } from "../../_lib/site.js";
 
-export const config = { runtime: "nodejs" };
-
-export default defineHandler({
-  methods: ["POST"],
-  auth: "user",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
+const guard = user({
   unhandledMessage: "소속코드를 확인하지 못했어요.",
-  unhandledCode: "INTERNAL",
-  logLabel: "[enrollment/join-tenant-lookup]",
+  logLabel: "enrollment/join-tenant-lookup",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
+});
+
+export const enrollmentJoinTenantLookup = userFactory
+  .createApp()
+  .post("/", guard, validate("json", joinTenantLookupBody), async (c) => {
     if (!isSchoolmentorSite()) {
-      sendError(res, "coded", 404, "찾을 수 없어요.", "NOT_FOUND");
-      return;
+      throw new ProblemError(404, "찾을 수 없어요.", "NOT_FOUND");
     }
-    const studentId = requireUserId(ctx);
-    const { code } = (req.body ?? {}) as Record<string, unknown>;
+    const studentId = c.var.user.id;
+    const { code } = c.req.valid("json");
     if (typeof code !== "string" || !code.trim()) {
-      sendError(res, "coded", 400, "소속코드를 입력해 주세요.", "BAD_REQUEST");
-      return;
+      throw new ProblemError(400, "소속코드를 입력해 주세요.", "BAD_REQUEST");
     }
 
-    const { data, error } = await ctx.supabaseAdmin.rpc(
+    const { data, error } = await c.var.supabaseAdmin.rpc(
       "fn_catch_all_tenant_lookup",
       { p_user: studentId, p_code: code.trim() },
     );
     if (error) {
-      if (sendEnrollmentRpcError(res, error)) return;
+      const problem = enrollmentRpcProblem(error);
+      if (problem) throw problem;
       throw new Error("fn_catch_all_tenant_lookup failed");
     }
     const tenant = data?.[0];
     if (!tenant) {
-      sendError(
-        res,
-        "coded",
+      throw new ProblemError(
         404,
         "소속코드를 다시 확인해 주세요.",
         "TENANT_NOT_FOUND",
       );
-      return;
     }
-    res
-      .status(200)
-      .json({ ok: true, name: tenant.name, orgType: tenant.org_type });
-  },
-});
+    return c.json({
+      name: tenant.name,
+      orgType: tenant.org_type,
+    } satisfies z.output<typeof joinTenantLookupResponse>);
+  })
+  .all("/", methodNotAllowed("POST"));

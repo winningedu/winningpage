@@ -1,10 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { ApiError } from "@/lib/http/client";
+import { useSetTenant } from "@/lib/mypage/hooks";
 import { QA_ACCOUNT_MESSAGE } from "@/lib/qaAccount";
-import { supabase } from "@/lib/supabase";
 import { isValidTenantCodeFormat, normalizeTenantCode } from "@/lib/tenantCode";
 import MyPageModalShell from "./MyPageModalShell";
 import ModalFooter from "./modal/ModalFooter";
+
+interface OrgCodeModalProps {
+  open: boolean;
+  profileId?: string | undefined;
+  onClose: () => void;
+  onChanged?: (tenantName: string) => void;
+}
 
 // 소속코드 입력 모달 — 가입 시 소속코드를 입력하지 않은 학생이 나중에 1회
 // 입력할 수 있게 한다(2026-09-01, 2026-09-22 tenant 전환으로 fn_set_my_tenant
@@ -21,27 +29,24 @@ const ORG_CODE_MAX_LENGTH = 20;
 const FIELD_CLASS =
   "h-13 w-full rounded-xl border border-line px-4 text-[0.9375rem] text-ink outline-hidden focus:border-accent";
 
-// fn_set_my_tenant가 raise하는 errcode → 사용자 문구
+// POST /api/mypage/tenant 가 fn_set_my_tenant 의 errcode 를 problem code 로 돌려준다(shared/mypage/tenant.ts)
 // (supabase/migrations/20260922002935_tenant_id_columns_backfill.sql,
 // 20260922002929_tenants_core.sql). RefundRequestModal.tsx의 REFUND_ERROR_TEXT와
-// 동일 패턴(error.code로 매칭).
+// 동일 패턴(code로 매칭).
 const TENANT_ERROR_TEXT: Record<string, string> = {
   // WC071: 이미 소속이 설정됨(재설정은 어드민 경로 전용).
-  WC071: "이미 소속이 설정되어 있어요.",
+  tenant_already_set: "이미 소속이 설정되어 있어요.",
   // WC068: 최근 1시간 실패 시도 10회 초과(레이트리밋).
-  WC068: "시도 횟수를 초과했어요. 잠시 후 다시 시도해 주세요.",
+  too_many_tenant_attempts:
+    "시도 횟수를 초과했어요. 잠시 후 다시 시도해 주세요.",
   // WC103: QA 계정이 QA 계정이 없는 기관으로 옮기려 함(QA 계정 보호).
-  WC103: QA_ACCOUNT_MESSAGE,
+  QA_ACCOUNT_RESTRICTED: QA_ACCOUNT_MESSAGE,
+  // fn_set_my_tenant 가 0행을 돌려준 경우(없는 코드, raise 하면 시도 기록이 롤백돼 한도가 무력해진다).
+  tenant_code_not_found:
+    "존재하지 않는 소속코드입니다. 소속코드를 다시 확인해 주세요.",
 };
 const TENANT_UNKNOWN_ERROR_TEXT =
   "저장에 실패했습니다. 잠시 후 다시 시도해 주세요.";
-
-type OrgCodeModalProps = {
-  open: boolean;
-  profileId?: string | undefined;
-  onClose: () => void;
-  onChanged?: (tenantName: string) => void;
-};
 
 export default function OrgCodeModal({
   open,
@@ -50,20 +55,20 @@ export default function OrgCodeModal({
   onChanged,
 }: OrgCodeModalProps) {
   const [orgCode, setOrgCode] = useState("");
-  const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const setTenant = useSetTenant();
+  const saving = setTenant.isPending;
 
   useEffect(() => {
     if (!open) return;
     setOrgCode("");
-    setSaving(false);
     setErrorMsg("");
   }, [open]);
 
   const trimmed = orgCode.trim();
   const canSubmit = !saving && profileId !== undefined && trimmed !== "";
 
-  const handleSubmit = useCallback(async () => {
+  const handleSubmit = useCallback(() => {
     if (!canSubmit || profileId === undefined) return;
 
     // 형식 검증 — "존재하는 코드인지"는 서버만 판정하므로 여기서는 8자
@@ -73,34 +78,22 @@ export default function OrgCodeModal({
       return;
     }
 
-    setSaving(true);
     setErrorMsg("");
 
-    const { data, error } = await supabase.rpc("fn_set_my_tenant", {
-      p_code: normalizeTenantCode(trimmed),
+    setTenant.mutate(normalizeTenantCode(trimmed), {
+      onSuccess: ({ name }) => {
+        onChanged?.(name);
+        onClose();
+      },
+      onError: (error) => {
+        console.error("소속코드 저장 실패:", error);
+        setErrorMsg(
+          (error instanceof ApiError && TENANT_ERROR_TEXT[error.code]) ||
+            TENANT_UNKNOWN_ERROR_TEXT,
+        );
+      },
     });
-
-    setSaving(false);
-
-    if (error) {
-      console.error("소속코드 저장 실패:", error);
-      setErrorMsg(TENANT_ERROR_TEXT[error.code] ?? TENANT_UNKNOWN_ERROR_TEXT);
-      return;
-    }
-
-    // 0행 = 존재하지 않는 코드(에러 아님, raise하면 레이트리밋 기록이 롤백돼
-    // 무력화되므로 서버가 의도적으로 0행을 돌려준다 — 마이그레이션 주석 참고).
-    const row = Array.isArray(data) ? data[0] : undefined;
-    if (!row) {
-      setErrorMsg(
-        "존재하지 않는 소속코드입니다. 소속코드를 다시 확인해 주세요.",
-      );
-      return;
-    }
-
-    onChanged?.(row.name);
-    onClose();
-  }, [canSubmit, profileId, trimmed, onChanged, onClose]);
+  }, [canSubmit, profileId, trimmed, setTenant, onChanged, onClose]);
 
   if (!open) return null;
 

@@ -10,17 +10,17 @@ type ModalFooterButtonVariant =
   | "destructive"
   | "destructive-outline";
 
-type ModalFooterButton = {
+interface ModalFooterButton {
   key?: string;
   label: ReactNode;
   onClick?: (() => void) | undefined;
   variant: ModalFooterButtonVariant;
   disabled?: boolean;
-};
+}
 
-type ModalFooterProps = {
+interface ModalFooterProps {
   buttons: ModalFooterButton[];
-};
+}
 
 // disabled 되지 않은 상태의 배경/글자색 — variant 별 기존 클래스 그대로.
 const VARIANT_CLASS: Record<ModalFooterButtonVariant, string> = {

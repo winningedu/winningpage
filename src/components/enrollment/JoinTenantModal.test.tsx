@@ -1,25 +1,34 @@
 // 기타 소속 학생의 소속코드 입력 흐름(결정 96, 98, 99): 코드 입력, 기관 이름 확인, 학적 입력, 제출.
 
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryClient } from "@/lib/queryClient";
 import JoinTenantModal from "./JoinTenantModal";
+import { problem, renderWithQuery, stubApi } from "./testUtils";
 
-const mockApiFetch = vi.fn();
+const auth = vi.hoisted(() => ({ session: null as unknown }));
 
-vi.mock("@/lib/apiFetch", () => ({
-  getAuthHeader: async () => ({ Authorization: "Bearer student-token" }),
-  apiFetch: (...args: unknown[]) => mockApiFetch(...args),
+vi.mock("@/lib/supabase", () => ({
+  supabase: {
+    auth: {
+      getSession: async () => ({ data: { session: auth.session } }),
+      // queryClient 가 모듈 로드 때 구독한다.
+      onAuthStateChange: () => ({
+        data: { subscription: { unsubscribe: () => {} } },
+      }),
+    },
+  },
 }));
 
-function jsonResponse(status: number, body: unknown) {
-  return { status, ok: status < 400, json: async () => body };
-}
-
-function errorResponse(status: number, code: string, message: string) {
-  return jsonResponse(status, { error: { code, message } });
-}
+const LOOKUP = "POST /api/enrollment/join-tenant-lookup";
+const JOIN = "POST /api/enrollment/join-tenant";
+const lookedUp = (name: string, orgType: string | null) => ({
+  body: { name, orgType },
+});
+const joined = (tenantName: string) => ({
+  body: { tenantId: "t-1", tenantName, enrollmentId: "e-1" },
+});
 
 const CODE = "ABC23456";
 
@@ -28,7 +37,7 @@ function renderModal(
 ) {
   const onClose = vi.fn();
   const onJoined = vi.fn();
-  render(
+  renderWithQuery(
     <JoinTenantModal open onClose={onClose} onJoined={onJoined} {...props} />,
   );
   return { onClose, onJoined };
@@ -42,18 +51,19 @@ async function enterCode(code = CODE) {
 }
 
 beforeEach(() => {
-  mockApiFetch.mockReset();
+  auth.session = { access_token: "student-token", user: { id: "student-1" } };
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe("JoinTenantModal", () => {
   it("옮기기를 마치면 어디서 열었든 이용권 조회를 다시 한다", async () => {
-    mockApiFetch
-      .mockResolvedValueOnce(
-        jsonResponse(200, { ok: true, name: "가나중학교", orgType: "학교" }),
-      )
-      .mockResolvedValueOnce(
-        jsonResponse(200, { ok: true, tenantName: "가나중학교" }),
-      );
+    stubApi({
+      [LOOKUP]: lookedUp("가나중학교", "학교"),
+      [JOIN]: joined("가나중학교"),
+    });
     const invalidate = vi
       .spyOn(queryClient, "invalidateQueries")
       .mockResolvedValue(undefined);
@@ -74,23 +84,19 @@ describe("JoinTenantModal", () => {
   });
 
   it("코드로 기관을 확인하고 학적을 입력해 옮기면 onJoined 에 기관 이름을 넘기고 닫는다", async () => {
-    mockApiFetch
-      .mockResolvedValueOnce(
-        jsonResponse(200, { ok: true, name: "가나중학교", orgType: "학교" }),
-      )
-      .mockResolvedValueOnce(
-        jsonResponse(200, { ok: true, tenantName: "가나중학교" }),
-      );
+    const calls = stubApi({
+      [LOOKUP]: lookedUp("가나중학교", "학교"),
+      [JOIN]: joined("가나중학교"),
+    });
     const { onClose, onJoined } = renderModal();
 
     await enterCode(" abc2-3456 ");
     expect(await screen.findByText("가나중학교")).toBeInTheDocument();
-    const [lookupUrl, lookupInit] = mockApiFetch.mock.calls[0] as [
-      string,
-      RequestInit,
-    ];
-    expect(lookupUrl).toBe("/api/enrollment/join-tenant-lookup");
-    expect(JSON.parse(lookupInit.body as string)).toEqual({ code: CODE });
+    expect(calls[0]).toMatchObject({
+      key: LOOKUP,
+      authorization: "Bearer student-token",
+      body: { code: CODE },
+    });
 
     fireEvent.click(screen.getByRole("button", { name: "다음" }));
     fireEvent.change(screen.getByLabelText("학년"), {
@@ -104,20 +110,14 @@ describe("JoinTenantModal", () => {
 
     await waitFor(() => expect(onJoined).toHaveBeenCalledWith("가나중학교"));
     expect(onClose).toHaveBeenCalled();
-    const [joinUrl, joinInit] = mockApiFetch.mock.calls[1] as [
-      string,
-      RequestInit,
-    ];
-    expect(joinUrl).toBe("/api/enrollment/join-tenant");
-    expect(JSON.parse(joinInit.body as string)).toEqual({
-      code: CODE,
-      grade: "고2",
-      className: "3",
-      number: 12,
+    expect(calls[1]).toMatchObject({
+      key: JOIN,
+      body: { code: CODE, grade: "고2", className: "3", number: 12 },
     });
   });
 
   it("형식이 틀린 코드는 서버에 묻지 않고 다시 확인하라고 안내한다", async () => {
+    const calls = stubApi({});
     renderModal();
 
     await enterCode("ABC");
@@ -125,7 +125,7 @@ describe("JoinTenantModal", () => {
     expect(
       await screen.findByText("소속코드를 다시 확인해 주세요."),
     ).toBeInTheDocument();
-    expect(mockApiFetch).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
   });
 
   it.each([
@@ -139,7 +139,7 @@ describe("JoinTenantModal", () => {
   ])(
     "코드 확인이 %i %s 이면 서버 문구를 보이고 코드 단계에 머문다",
     async (status, code, message) => {
-      mockApiFetch.mockResolvedValue(errorResponse(status, code, message));
+      stubApi({ [LOOKUP]: problem(status, code, message) });
       renderModal();
 
       await enterCode();
@@ -150,7 +150,10 @@ describe("JoinTenantModal", () => {
   );
 
   it("서버 응답을 읽지 못하면 일반 문구를 보인다", async () => {
-    mockApiFetch.mockRejectedValue(new Error("network"));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
+    );
     renderModal();
 
     await enterCode();
@@ -160,22 +163,45 @@ describe("JoinTenantModal", () => {
     );
   });
 
-  async function reachFields(orgType: string) {
-    mockApiFetch.mockResolvedValueOnce(
-      jsonResponse(200, { ok: true, name: "가나기관", orgType }),
+  it("확인하는 동안 확인 버튼이 잠긴다", async () => {
+    let release: () => void = () => {};
+    stubApi({ [LOOKUP]: lookedUp("가나중학교", "학교") });
+    const fetchStub = vi.mocked(fetch);
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const respond = fetchStub.getMockImplementation();
+    fetchStub.mockImplementation(async (...args) => {
+      await pending;
+      return (respond as NonNullable<typeof respond>)(...args);
+    });
+    renderModal();
+
+    await enterCode();
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "확인 중..." })).toBeDisabled(),
     );
+    release();
+    expect(await screen.findByText("가나중학교")).toBeInTheDocument();
+  });
+
+  async function reachFields(orgType: string, routes = {}) {
+    const calls = stubApi({
+      [LOOKUP]: lookedUp("가나기관", orgType),
+      ...routes,
+    });
     const handlers = renderModal();
     await enterCode();
     await screen.findByText("가나기관");
     fireEvent.click(screen.getByRole("button", { name: "다음" }));
-    return handlers;
+    return { ...handlers, calls };
   }
 
   it("그룹 칸은 학원일 때만 보이고 보낸다", async () => {
-    await reachFields("학원");
-    mockApiFetch.mockResolvedValueOnce(
-      jsonResponse(200, { ok: true, tenantName: "가나기관" }),
-    );
+    const { calls } = await reachFields("학원", {
+      [JOIN]: joined("가나기관"),
+    });
 
     fireEvent.change(screen.getByLabelText("학년"), {
       target: { value: "중3" },
@@ -186,9 +212,8 @@ describe("JoinTenantModal", () => {
     fireEvent.change(screen.getByLabelText("반"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "옮기기" }));
 
-    await waitFor(() => expect(mockApiFetch).toHaveBeenCalledTimes(2));
-    const init = mockApiFetch.mock.calls[1]?.[1] as RequestInit;
-    expect(JSON.parse(init.body as string)).toEqual({
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls[1]?.body).toEqual({
       code: CODE,
       grade: "중3",
       groupName: "A그룹",
@@ -200,8 +225,9 @@ describe("JoinTenantModal", () => {
     ["3반", "3"],
     ["A반", "A"],
   ])("반 '%s' 은 '%s' 로 보낸다", async (raw, want) => {
-    await reachFields("학교");
-    mockApiFetch.mockResolvedValueOnce(jsonResponse(200, { ok: true }));
+    const { calls } = await reachFields("학교", {
+      [JOIN]: joined("가나기관"),
+    });
 
     fireEvent.change(screen.getByLabelText("학년"), {
       target: { value: "고1" },
@@ -209,9 +235,8 @@ describe("JoinTenantModal", () => {
     fireEvent.change(screen.getByLabelText("반"), { target: { value: raw } });
     fireEvent.click(screen.getByRole("button", { name: "옮기기" }));
 
-    await waitFor(() => expect(mockApiFetch).toHaveBeenCalledTimes(2));
-    const [, init] = mockApiFetch.mock.calls[1] as [string, RequestInit];
-    expect(JSON.parse(init.body as string)).toMatchObject({ className: want });
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls[1]?.body).toMatchObject({ className: want });
   });
 
   it("학교에는 그룹 칸이 없다", async () => {
@@ -252,7 +277,7 @@ describe("JoinTenantModal", () => {
       "번호는 1에서 99까지 숫자로 입력해 주세요.",
     ],
   ])("%s 제출하지 않고 안내한다", async (_name, grade, cls, num, message) => {
-    await reachFields("학교");
+    const { calls } = await reachFields("학교");
 
     fireEvent.change(screen.getByLabelText("학년"), {
       target: { value: grade },
@@ -264,7 +289,7 @@ describe("JoinTenantModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "옮기기" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
-    expect(mockApiFetch).toHaveBeenCalledTimes(1);
+    expect(calls).toHaveLength(1);
   });
 
   it.each([
@@ -280,8 +305,9 @@ describe("JoinTenantModal", () => {
   ])(
     "옮기기가 %s 로 실패하면 문구를 보이고 닫지 않는다",
     async (_pg, status, code, message) => {
-      const { onClose, onJoined } = await reachFields("학교");
-      mockApiFetch.mockResolvedValueOnce(errorResponse(status, code, message));
+      const { onClose, onJoined } = await reachFields("학교", {
+        [JOIN]: problem(status, code, message),
+      });
 
       fireEvent.change(screen.getByLabelText("학년"), {
         target: { value: "고1" },
@@ -296,7 +322,7 @@ describe("JoinTenantModal", () => {
   );
 
   it("닫혀 있으면 아무것도 그리지 않는다", () => {
-    const { container } = render(
+    const { container } = renderWithQuery(
       <JoinTenantModal open={false} onClose={() => {}} />,
     );
     expect(container).toBeEmptyDOMElement();

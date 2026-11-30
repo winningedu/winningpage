@@ -16,6 +16,7 @@ import { renewalSurveyQuestions } from "@/data/renewalSurveyQuestions.ts";
 import {
   optionsOf,
   questionById,
+  requireEntry,
   statementsOf,
 } from "./diagnosisScoringTestFixtures.ts";
 
@@ -74,7 +75,7 @@ test("q11 문장 키 = LIKERT2_KEYS", () => {
 
 // OPTION_CODES 는 서수 → 코드 단방향 맵이라 길이가 어긋나는 순간 조용히 오채점된다.
 Object.entries(OPTION_CODES).forEach(([group, codes]) => {
-  const questionId = OPTION_SOURCE_QUESTION[group];
+  const questionId = requireEntry(OPTION_SOURCE_QUESTION, group);
   test(`OPTION_CODES.${group} 길이 = ${questionId}.options 길이`, () => {
     expect(codes.length).toEqual(optionsOf(questionId).length);
   });
@@ -85,7 +86,7 @@ Object.entries(OPTION_CODES).forEach(([group, codes]) => {
 Object.entries(OPTION_SOURCE_QUESTION).forEach(([group, questionId]) => {
   test(`${questionId}.optionCodes = OPTION_CODES.${group}`, () => {
     expect(questionById.get(questionId)?.optionCodes ?? []).toEqual(
-      OPTION_CODES[group],
+      requireEntry(OPTION_CODES, group),
     );
   });
 });

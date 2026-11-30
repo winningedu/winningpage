@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useRevokeParentLink } from "@/lib/mypage/hooks";
 import { supabase } from "@/lib/supabase";
 import MyPageModalShell from "./MyPageModalShell";
+
+interface UnlinkParentModalProps {
+  open: boolean;
+  linkId: string | null;
+  onClose: () => void;
+  /** 해제 성공 후 ProfileTab의 parentLink 상태를 즉시 갱신하도록 알린다. */
+  onSuccess: () => void;
+}
 
 // 학부모 연결 해제 재확인 모달 — QA 요구(2026-08-22)로 추가. 기존에는 "연결 해제"
 // 버튼 클릭 즉시 revoke_parent_link RPC를 호출했는데, 되돌리기 번거로운 조작이라
@@ -13,14 +22,6 @@ import MyPageModalShell from "./MyPageModalShell";
 const FIELD_CLASS =
   "h-13 w-full rounded-xl border border-line px-4 text-[0.9375rem] text-ink outline-hidden focus:border-accent";
 
-type UnlinkParentModalProps = {
-  open: boolean;
-  linkId: string | null;
-  onClose: () => void;
-  /** RPC 성공 후 ProfileTab의 parentLink 상태를 즉시 갱신하도록 알린다. */
-  onSuccess: () => void;
-};
-
 export default function UnlinkParentModal({
   open,
   linkId,
@@ -31,6 +32,7 @@ export default function UnlinkParentModal({
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const revoke = useRevokeParentLink();
 
   // 닫힐 때마다 입력을 초기화한다(다음에 열었을 때 이전 비밀번호·에러가 남지 않도록).
   useEffect(() => {
@@ -68,21 +70,21 @@ export default function UnlinkParentModal({
       return;
     }
 
-    // 2) 실제 연결 해제 — sql/40_auth_signup.sql의 revoke_parent_link RPC(본인 소유
-    //    링크만 revoked 처리, 실제 삭제 아님·재요청 가능)를 그대로 호출한다.
-    const { error } = await supabase.rpc("revoke_parent_link", {
-      p_link_id: linkId,
-    });
-    setSubmitting(false);
-    if (error) {
+    // 2) 실제 연결 해제, DELETE /api/mypage/parent-link/:linkId(sql/40_auth_signup.sql의
+    //    revoke_parent_link RPC, 본인 소유 링크만 revoked 처리, 실제 삭제 아님, 재요청 가능).
+    try {
+      await revoke.mutateAsync(linkId);
+    } catch (error) {
       console.error("학부모 연결 해제 실패:", error);
+      setSubmitting(false);
       setErrorMsg("연결 해제에 실패했습니다. 잠시 후 다시 시도해 주세요.");
       return;
     }
+    setSubmitting(false);
 
     onSuccess();
     onClose();
-  }, [submitting, linkId, password, onSuccess, onClose]);
+  }, [submitting, linkId, password, revoke, onSuccess, onClose]);
 
   if (!open) return null;
 

@@ -27,6 +27,7 @@ import {
   makeInput,
   scoreAreasOf,
   sourceOf,
+  tableEntry,
   unfilledTokens,
 } from "./diagnosisScoringTestFixtures.ts";
 
@@ -184,7 +185,9 @@ test("urgency 블록이 실린다(level·score·message)", () => {
   ).toBe(true);
 });
 test("urgency.message = URGENCY_COPY[level]", () => {
-  expect(report.urgency.message).toEqual(URGENCY_COPY[report.urgency.level]);
+  expect(report.urgency.message).toEqual(
+    tableEntry(URGENCY_COPY, report.urgency.level),
+  );
 });
 
 // §5.1 '조건 없음, 항상' 6종 고정 안내가 조립된다. 누락(=문구가 죽는다)과 보류(=조건 미충족)를
@@ -199,7 +202,9 @@ test("urgency.message = URGENCY_COPY[level]", () => {
   "admissionNote",
 ].forEach((key) => {
   test(`notices.${key} 가 문구집 원문으로 채워진다`, () => {
-    expect(typeof report.notices?.[key] === "string").toBe(true);
+    expect(typeof tableEntry(report.notices ?? {}, key) === "string").toBe(
+      true,
+    );
   });
 });
 test("notices 에 조건부 키(serviceLimit·skipNote)가 존재한다", () => {
@@ -289,7 +294,7 @@ CUTS_VARIANTS.forEach(([cutsLabel, cuts]) => {
 });
 
 // formatGpa 4분기 — 원값 표기이며 9등급 환산값이 아니다(§7.2). 중학생 88.5점이 '2.75등급'이 되면 안 된다.
-const gpaOf = (system, raw) =>
+const gpaOf = (system: string, raw: number | null) =>
   buildReport(
     makeInput({
       gradeSystem: system,

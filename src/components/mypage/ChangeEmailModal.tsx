@@ -5,6 +5,13 @@ import { supabase } from "@/lib/supabase";
 import { isValidEmail } from "@/lib/validators";
 import MyPageModalShell from "./MyPageModalShell";
 
+interface ChangeEmailModalProps {
+  open: boolean;
+  currentEmail?: string;
+  onClose: () => void;
+  onChanged?: (email: string) => void;
+}
+
 // 이메일 변경 (Figma 3633:1461 입력 / 3633:1657 인증 / 3633:1853 확인 / 3633:2034 완료).
 //
 // ── 인증 방식 ────────────────────────────────────────────────────────
@@ -30,13 +37,6 @@ import MyPageModalShell from "./MyPageModalShell";
 // 맞춘다. 브라우저는 profiles.email 을 쓰지 않는다(fn_profiles_lock_email 이 막는다).
 const FIELD_CLASS =
   "h-13 w-full rounded-xl border border-line px-4 text-[0.9375rem] text-ink outline-hidden focus:border-accent";
-
-type ChangeEmailModalProps = {
-  open: boolean;
-  currentEmail?: string;
-  onClose: () => void;
-  onChanged?: (email: string) => void;
-};
 
 export default function ChangeEmailModal({
   open,

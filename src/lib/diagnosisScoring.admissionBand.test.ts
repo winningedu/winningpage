@@ -89,7 +89,10 @@ test("cut50 단독이 RISK 로 떨어지지 않는다(rev.1 버그 회귀)", () 
 // 재사용한다. cut70=2.8 은 2.8+0.3 이 JS 부동소수점으로 3.0999999999999996 이 되는 바로 그
 // 조합이다 — admissionBand 가 항등식 계산 직후 roundHalfUp(...,2) 로 정규화하므로(diagnosisScoring.js)
 // 경계값 3.1 이 정확히 성립한다. 이 정규화가 실제로 동작하는지가 이 블록의 검증 대상이다.
-function checkAdmissionBandBoundaries(label, cuts) {
+function checkAdmissionBandBoundaries(
+  label: string,
+  cuts: { cut50?: number | null; cut70?: number | null },
+) {
   test(`${label} mine=2.5(=c50) → STABLE`, () => {
     expect(admissionBand(2.5, cuts)).toEqual("STABLE");
   });
@@ -129,9 +132,12 @@ test("BASE_PROBABILITY 폐기(null 유지)", () => {
 
 // 단조성 불변식 — 밴드 기준값은 내림차순이고, 인접 간격이 EDGE 폭 합보다 커야 보정이 순서를
 // 뒤집지 못한다. 여기가 붉어지면 "내신이 나빠졌는데 확률이 올랐다"가 학생 화면에 나갈 수 있다.
-const bandProbs = ["STABLE", "FIT", "REACH", "RISK"].map(
-  (band) => ADMISSION_BAND_BASE_PROBABILITY[band],
-);
+const bandProbs = [
+  ADMISSION_BAND_BASE_PROBABILITY.STABLE,
+  ADMISSION_BAND_BASE_PROBABILITY.FIT,
+  ADMISSION_BAND_BASE_PROBABILITY.REACH,
+  ADMISSION_BAND_BASE_PROBABILITY.RISK,
+];
 test("밴드 기준값 4키 전부 존재", () => {
   expect(bandProbs.filter((value) => typeof value === "number").length).toEqual(
     4,
@@ -139,7 +145,10 @@ test("밴드 기준값 4키 전부 존재", () => {
 });
 test("밴드 기준값은 STABLE > FIT > REACH > RISK 내림차순", () => {
   expect(
-    bandProbs.every((value, i) => i === 0 || bandProbs[i - 1] > value),
+    bandProbs.every((value, i) => {
+      const previous = bandProbs[i - 1];
+      return previous === undefined || previous > value;
+    }),
   ).toBe(true);
 });
 // G-2(WARN 3) RISK_VERY_FAR 신설 후 — RISK 방향 최대 보정폭이 5→10 으로 커졌다. STABLE·RISK
@@ -154,9 +163,10 @@ const edgeSpan =
   );
 test("인접 밴드 간격 > EDGE 폭 합 (보정이 밴드 순서를 못 뒤집는다, RISK_VERY_FAR 포함)", () => {
   expect(
-    bandProbs.every(
-      (value, i) => i === 0 || bandProbs[i - 1] - value > edgeSpan,
-    ),
+    bandProbs.every((value, i) => {
+      const previous = bandProbs[i - 1];
+      return previous === undefined || previous - value > edgeSpan;
+    }),
   ).toBe(true);
 });
 
@@ -233,6 +243,7 @@ for (let step = 100; step <= 600; step += 1) {
     mine,
     probCuts,
   );
+  if (prob === null) throw new Error("확률이 null 이면 안 된다");
   if (prob > previousProb) monotonicViolations += 1;
   previousProb = prob;
 }
@@ -319,6 +330,7 @@ DELTA_COMBOS.forEach((combo) => {
       mine,
       probCuts,
     );
+    if (probability === null) throw new Error("확률이 null 이면 안 된다");
     producedProbabilities.add(probability);
     if (probability > previous) sweepViolations += 1;
     previous = probability;

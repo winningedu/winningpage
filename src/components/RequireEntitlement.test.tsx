@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -28,21 +29,27 @@ const denied = (tenantReason: string | null) => ({
   limitKind: null,
 });
 
+function testQueryClient() {
+  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
+}
+
 function renderGuard() {
   return render(
-    <MemoryRouter initialEntries={["/app/growth"]}>
-      <Routes>
-        <Route
-          path="/app/growth"
-          element={
-            <RequireEntitlement serviceKey="growth">
-              <p>안쪽 화면</p>
-            </RequireEntitlement>
-          }
-        />
-        <Route path="/pricing" element={<p>결제 페이지</p>} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={testQueryClient()}>
+      <MemoryRouter initialEntries={["/app/growth"]}>
+        <Routes>
+          <Route
+            path="/app/growth"
+            element={
+              <RequireEntitlement serviceKey="growth">
+                <p>안쪽 화면</p>
+              </RequireEntitlement>
+            }
+          />
+          <Route path="/pricing" element={<p>결제 페이지</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 

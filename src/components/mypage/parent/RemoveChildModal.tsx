@@ -1,18 +1,18 @@
 import { useCallback, useId, useState } from "react";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
-import { supabase } from "@/lib/supabase";
-import type { Child } from "./ChildCard";
+import { useRevokeParentLink } from "@/lib/mypage/hooks";
+import type { MyChild } from "../../../../shared/mypage/children.js";
 
-type RemoveChildModalProps = {
+interface RemoveChildModalProps {
   open: boolean;
-  child: Child | null;
+  child: MyChild | null;
   onClose: () => void;
   onRemoved?: () => void;
-};
+}
 
 // 자녀 삭제(연결 해제) 확인 모달 (Figma 3709:2630).
 //
-// 실제 처리는 revoke_parent_link RPC(sql/40) — 행을 지우지 않고 status 를
+// 실제 처리는 DELETE /api/mypage/parent-link/:linkId(revoke_parent_link RPC, sql/40), 행을 지우지 않고 status 를
 // revoked 로 바꾼다. 그래서 나중에 자녀가 다시 연결코드를 주면 재연결이
 // 가능하다. "삭제"라는 라벨은 시안 문구를 따른 것이고, 데이터는 남는다.
 export default function RemoveChildModal({
@@ -22,26 +22,22 @@ export default function RemoveChildModal({
   onRemoved,
 }: RemoveChildModalProps) {
   const titleId = useId();
-  const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const revoke = useRevokeParentLink();
+  const saving = revoke.isPending;
 
-  const handleRemove = useCallback(async () => {
+  const handleRemove = useCallback(() => {
     if (!child?.link_id || saving) return;
-    setSaving(true);
     setErrorMsg("");
 
-    const { error } = await supabase.rpc("revoke_parent_link", {
-      p_link_id: child.link_id,
+    revoke.mutate(child.link_id, {
+      onSuccess: () => onRemoved?.(),
+      onError: (error) => {
+        console.error("자녀 연결 해제 실패:", error);
+        setErrorMsg("삭제에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+      },
     });
-    setSaving(false);
-
-    if (error) {
-      console.error("자녀 연결 해제 실패:", error);
-      setErrorMsg("삭제에 실패했습니다. 잠시 후 다시 시도해 주세요.");
-      return;
-    }
-    onRemoved?.();
-  }, [child, saving, onRemoved]);
+  }, [child, saving, revoke, onRemoved]);
 
   if (!open || !child) return null;
 

@@ -9,15 +9,15 @@ import { Link } from "react-router";
  * 아이콘 asset 대신 유니코드 화살표를 그대로 라벨에 붙여 렌더링한다.
  *
  */
-type ServiceCardAction = {
+interface ServiceCardAction {
   kind: "link" | "outline-solid" | "solid";
   label: string;
   href: string;
   disabled?: boolean;
   disabledReason?: string;
-};
+}
 
-type ServiceCardData = {
+interface ServiceCardData {
   id: string;
   serviceName: string;
   /** '이용중' | '잔여 N회' | '이용완료' */
@@ -37,11 +37,11 @@ type ServiceCardData = {
    * 합산 카드의 grant별 분해 다이얼로그). 없으면 기존처럼 정적 텍스트.
    */
   onMetaClick?: (() => void) | undefined;
-};
+}
 
-type ServiceCardProps = {
+interface ServiceCardProps {
   card: ServiceCardData;
-};
+}
 
 export default function ServiceCard({ card }: ServiceCardProps) {
   const {

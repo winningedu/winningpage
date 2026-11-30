@@ -42,11 +42,27 @@
       "destination": "/api/app"
     },
     {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))diagnosis/(?:admission-cuts|admission-departments|admission-tracks|admission-universities|report|reports|student-name)/?)",
+      "destination": "/api/app"
+    },
+    {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))enrollment/(?:join-tenant|join-tenant-lookup|me|request-change|self-assign)/?)",
+      "destination": "/api/app"
+    },
+    {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))admin(?:/.*)?)",
       "destination": "/api/app"
     },
     {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))goal(?:/.*)?)",
+      "destination": "/api/app"
+    },
+    {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))diagnosis/(?:access|consume|submit)/?)",
+      "destination": "/api/app"
+    },
+    {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))mypage(?:/.*)?)",
       "destination": "/api/app"
     },
     {

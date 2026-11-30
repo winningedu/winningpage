@@ -2,21 +2,26 @@
 
 import {
   AREAS,
-  type AreaCode,
   MIND_CODES,
   P1_CODES,
   P2_CODES,
-  type ServiceCode,
   TRACK_NAMES,
 } from "../codes.js";
 import { copy, fill, reportCell } from "../copy.js";
 import { OPTIONS } from "../options.js";
 import { formatDue } from "../plan.js";
-import type { Engine } from "../report.js";
 import { sheetRows, textCell } from "../sheet.js";
 import { COPY_SHEETS, COPY_TEXT } from "../source/copyText.js";
 import { orderLowToHigh } from "../tie.js";
-import type { AreaScore, Page16, ServiceCard, ServiceFit } from "../types.js";
+import type {
+  AreaCode,
+  AreaScore,
+  Engine,
+  Page16,
+  ServiceCard,
+  ServiceCode,
+  ServiceFit,
+} from "../types.js";
 import { nextText } from "./common.js";
 
 // 08 and 09 copy rows keyed 고3\u00b7N수 win over 기본 for H3 (08 A2, 09 A2, 22 r117)

@@ -79,6 +79,46 @@ import {
   renewalSurveyQuestions,
 } from "@/data/renewalSurveyQuestions.js";
 
+type Code = string | null | undefined;
+type LikertScores = Record<string, number | null>;
+
+interface AdmissionCuts {
+  cut50?: number | null;
+  cut70?: number | null;
+  finalAvg?: number | null;
+}
+
+/** 채점 함수가 읽는 입력 필드. normalizeAnswers 의 반환은 이 모양을 채운다. */
+interface DiagnosisInput {
+  meta?: { diagnosedAt?: string | null } | null;
+  profile?: { gradeLevel?: string | null } | null;
+  goal?: { level?: Code; reason?: Code; targetMajor?: Code } | null;
+  gradeTrend?: Code;
+  scores?: {
+    mockFilledCount?: number | null;
+    naesinOverall?: number | null;
+  } | null;
+  likert1?: LikertScores | null;
+  likert2?: LikertScores | null;
+  obstacles?: string[] | null;
+  difficulties?: string[] | null;
+  wishes?: string[] | null;
+  schedule?: Code;
+  csatMin?: Code;
+  jonghapReady?: Code;
+  interviewReady?: Code;
+}
+
+type AreaScores = Record<string, number> | null | undefined;
+
+/** 코드로 표 값을 찾는다. 표에 없는 코드와 null 은 undefined. */
+function lookup<V>(
+  table: Readonly<Record<string | number, V>>,
+  key: string | number | null | undefined,
+): V | undefined {
+  return key == null ? undefined : table[key];
+}
+
 /* ================================================================== *
  * 0. 공통 유틸
  * ================================================================== */
@@ -92,7 +132,7 @@ import {
 export { roundHalfUp };
 
 /** 평균. 빈 배열이면 null(0 이 아니다 — 0 과 '자료 없음'은 다른 값이다). */
-function meanOf(values) {
+function meanOf(values: number[]): number | null {
   if (values.length === 0) return null;
   return values.reduce((sum, v) => sum + v, 0) / values.length;
 }
@@ -113,14 +153,20 @@ function meanOf(values) {
  * OPTION_CODES 로 사본을 만들면 같은 계약이 두 소스가 되어 한쪽만 고쳐져도 조용히 오채점된다.
  * OPTION_CODES 는 감점표 키 계약과 적재 검증식의 기준으로만 남는다.
  */
-function codeOf(group, value) {
+function codeOf(
+  group: keyof typeof OPTION_SOURCE_QUESTION,
+  value: unknown,
+): string | null {
   return getOptionCode(OPTION_SOURCE_QUESTION[group], value);
 }
 
 /** 복수선택. 미지 라벨은 조용히 버리고 중복은 접는다 — 감점 이중 계상을 막는다. */
-function codesOf(group, values) {
+function codesOf(
+  group: keyof typeof OPTION_SOURCE_QUESTION,
+  values: unknown,
+): string[] {
   if (!Array.isArray(values)) return [];
-  const seen = new Set();
+  const seen = new Set<string>();
   values.forEach((value) => {
     const code = codeOf(group, value);
     if (code != null) seen.add(code);
@@ -132,8 +178,13 @@ function codesOf(group, values) {
  * 리커트 방향 반전 (§3.3). UI 는 0='매우 그렇다', 배점표는 100='매우 그렇다'.
  * normalizeAnswers 내부 전용이다 — export 하면 엔진 입력이 점수인지 인덱스인지 계약이 모순된다(§6.2).
  */
-function likertScore(columnIndex) {
-  if (!Number.isInteger(columnIndex) || columnIndex < 0 || columnIndex > 4)
+function likertScore(columnIndex: unknown): number | null {
+  if (
+    typeof columnIndex !== "number" ||
+    !Number.isInteger(columnIndex) ||
+    columnIndex < 0 ||
+    columnIndex > 4
+  )
     return null;
   return 100 - 25 * columnIndex;
 }
@@ -143,9 +194,12 @@ function likertScore(columnIndex) {
  * LikertMatrix 는 statement.key 를 그대로 저장 키로 쓰고 q9·q11 의 statements 는 전부
  * {key,text} 로 승격돼 있으므로(적재 검증식이 못박는다) 저장 키 = 안정 키다.
  */
-function normalizeLikert(raw, stableKeys) {
+function normalizeLikert(
+  raw: Record<string, unknown> | null | undefined,
+  stableKeys: string[],
+): LikertScores {
   const source = raw && typeof raw === "object" ? raw : {};
-  const result = {};
+  const result: LikertScores = {};
   stableKeys.forEach((stableKey) => {
     result[stableKey] = likertScore(source[stableKey]);
   });
@@ -181,15 +235,22 @@ const GRADE_FIELD_HIDDEN_SYSTEMS = new Map<string, string[]>(
  * 모의고사를 채운 뒤 '중학생 평균'으로 바꿨을 때, 화면에서는 칸이 사라졌는데 교과 관리 aux 만
  * 5 → 10 으로 오르는 조용한 오채점이 된다.
  */
-function gridNumber(raw, fieldKey, gradeSystem) {
+function gridNumber(
+  raw: unknown,
+  fieldKey: string,
+  gradeSystem: string | null,
+): number | null {
   if (raw == null || raw === "") return null;
-  if (GRADE_FIELD_HIDDEN_SYSTEMS.get(fieldKey)?.includes(gradeSystem))
+  if (
+    gradeSystem != null &&
+    GRADE_FIELD_HIDDEN_SYSTEMS.get(fieldKey)?.includes(gradeSystem)
+  )
     return null;
   const parsed = Number(raw);
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function textOrNull(raw) {
+function textOrNull(raw: unknown): string | null {
   return typeof raw === "string" && raw.trim().length > 0 ? raw.trim() : null;
 }
 
@@ -317,7 +378,10 @@ export function normalizeAnswers(
  * @param {number|null} raw
  * @returns {number|null} 소수 2자리 또는 null(= 입결 섹션 전체 생략)
  */
-export function convertToNineScale(gradeSystem, raw) {
+export function convertToNineScale(
+  gradeSystem: unknown,
+  raw: unknown,
+): number | null {
   if (!isUsableNumber(raw)) return null;
   switch (gradeSystem) {
     case "NINE":
@@ -354,26 +418,29 @@ export function convertToNineScale(gradeSystem, raw) {
  * ================================================================== */
 
 /** 모의고사 입력 칸수 → 교과 관리 aux 조회 (§4.2.2 · Q-09 확정, 6키 전부 룩업). */
-function mockFillPoints(filledCount) {
-  const count = Number.isInteger(filledCount) ? clamp(filledCount, 0, 6) : 0;
-  return MOCK_FILL_POINTS[count] ?? 0;
+function mockFillPoints(filledCount: number | null | undefined): number {
+  const count =
+    typeof filledCount === "number" && Number.isInteger(filledCount)
+      ? clamp(filledCount, 0, 6)
+      : 0;
+  return lookup(MOCK_FILL_POINTS, count) ?? 0;
 }
 
 /**
  * 영역별 보조 가산 aux (§4.2.1 표의 '보조 가산' 열).
  * 분기 근거는 AREA_AUX_SOURCE 데이터가 갖고 있다 — if 를 코드에 흩으면 표와 어긋나도 드러나지 않는다.
  */
-function auxOf(area, input) {
-  switch (AREA_AUX_SOURCE[area]) {
+function auxOf(area: string, input: DiagnosisInput): number {
+  switch (lookup(AREA_AUX_SOURCE, area)) {
     case "GOAL_POINTS":
       // goal.reason == null 은 상시 경로다. ?? 0 이 없으면 aux = 20 + undefined = NaN 이 된다.
       return (
-        (GOAL_LEVEL_POINTS[input.goal?.level] ?? 0) +
-        (GOAL_REASON_POINTS[input.goal?.reason] ?? 0)
+        (lookup(GOAL_LEVEL_POINTS, input.goal?.level) ?? 0) +
+        (lookup(GOAL_REASON_POINTS, input.goal?.reason) ?? 0)
       );
     case "TREND":
       // 실치역 {2,3,5,8,10} — 6지 전부 2점 이상이라 '미응답 0' 경로가 없다(§4.2.1).
-      return TREND_POINTS[input.gradeTrend] ?? 0;
+      return lookup(TREND_POINTS, input.gradeTrend) ?? 0;
     case "MOCK_FILL":
       return mockFillPoints(input.scores?.mockFilledCount);
     default:
@@ -382,8 +449,8 @@ function auxOf(area, input) {
 }
 
 /** 척도 70점 파트. 2문장 중 응답한 것만으로 평균(분모 1 허용), 둘 다 결측이면 0 (§4.2 결측 · Q-10). */
-function scalePartOf(area, likert) {
-  const answered = (AREA_SCALE_MAP[area] ?? [])
+function scalePartOf(area: string, likert: LikertScores): number {
+  const answered = (lookup(AREA_SCALE_MAP, area) ?? [])
     .map((key) => likert[key])
     .filter((value) => isUsableNumber(value));
   const mean = meanOf(answered);
@@ -391,14 +458,14 @@ function scalePartOf(area, likert) {
 }
 
 /** 체크 감점 합. 배타값(OBS_13 / DIF_14)은 area:null · points:0 이라 자연히 0 이다. */
-function deductionOf(area, input) {
+function deductionOf(area: string, input: DiagnosisInput): number {
   let total = 0;
   (input.obstacles ?? []).forEach((code) => {
-    const rule = OBSTACLE_DEDUCTIONS[code];
+    const rule = lookup(OBSTACLE_DEDUCTIONS, code);
     if (rule?.area === area) total += rule.points ?? 0;
   });
   (input.difficulties ?? []).forEach((code) => {
-    const rule = DIFFICULTY_DEDUCTIONS[code];
+    const rule = lookup(DIFFICULTY_DEDUCTIONS, code);
     if (rule?.area === area) total += rule.points ?? 0;
   });
   return total;
@@ -415,15 +482,17 @@ function deductionOf(area, input) {
  * @param {object} input DiagnosisInput
  * @returns {Record<string, number>} 12영역 0~100 정수
  */
-export function scoreAreas(input) {
+export function scoreAreas(
+  input: DiagnosisInput | null | undefined,
+): Record<string, number> {
   const likert = { ...(input?.likert1 ?? {}), ...(input?.likert2 ?? {}) };
   const safeInput = input ?? {};
-  const result = {};
+  const result: Record<string, number> = {};
   AREA_CODES.forEach((area) => {
     const scalePart = scalePartOf(area, likert);
     const basePart = Math.max(
       0,
-      (AREA_BASE[area] ?? 0) + deductionOf(area, safeInput),
+      (lookup(AREA_BASE, area) ?? 0) + deductionOf(area, safeInput),
     );
     const raw = scalePart + basePart + auxOf(area, safeInput);
     // 이 단계가 §4 서두가 허용한 두 반올림 지점 중 첫 번째다. §4.3·§4.4·§4.5 는 전부 이 정수를 받는다.
@@ -436,12 +505,12 @@ export function scoreAreas(input) {
  * 4. 영역 → 종합 · 구간 판정 (§4.3 · §4.4)
  * ================================================================== */
 
-function areasOfPage(page) {
+function areasOfPage(page: number): string[] {
   return page === 2 ? PAGE2_AREAS : PAGE1_AREAS;
 }
 
-function scoreOf(areaScores, area) {
-  const value = areaScores?.[area];
+function scoreOf(areaScores: AreaScores, area: string | undefined): number {
+  const value = area == null ? undefined : areaScores?.[area];
   return isUsableNumber(value) ? value : 0;
 }
 
@@ -453,7 +522,7 @@ function scoreOf(areaScores, area) {
  * @param {1|2} page
  * @returns {number} 소수 1자리
  */
-export function overallScore(areaScores, page) {
+export function overallScore(areaScores: AreaScores, page: number): number {
   const areas = areasOfPage(page);
   const total = areas.reduce((sum, area) => sum + scoreOf(areaScores, area), 0);
   // 두 번째이자 마지막 반올림 지점(§4 서두 B-02).
@@ -461,7 +530,7 @@ export function overallScore(areaScores, page) {
 }
 
 /** 5단계 등급 (§4.4 A · CASE-07). 경계는 상단 포함(>=)으로 통일 — 원문은 '80+'만 명시(Q-11). */
-export function levelOf(score) {
+export function levelOf(score: unknown): "L1" | "L2" | "L3" | "L4" | "L5" {
   const value = isUsableNumber(score) ? score : 0;
   if (value >= SCORE_BANDS.L1) return "L1";
   if (value >= SCORE_BANDS.L2) return "L2";
@@ -471,7 +540,7 @@ export function levelOf(score) {
 }
 
 /** 영역 4상태 (§4.4 B · Q-32). 화면 라벨은 STATE_LABEL[page][state] 로 분리돼 있다. */
-export function stateOf(score) {
+export function stateOf(score: unknown): "TOP" | "MID" | "LOW" | "WEAK" {
   const value = isUsableNumber(score) ? score : 0;
   if (value >= AREA_BAND_THRESHOLDS.TOP) return "TOP";
   if (value >= AREA_BAND_THRESHOLDS.MID) return "MID";
@@ -483,8 +552,8 @@ export function stateOf(score) {
  * 컴포넌트 tone 3색 (§7.3 · Q-32).
  * stateOf 에서 파생시킨다 — 별도 임계를 두면 Q-32 확정 시 라벨과 색이 어긋난다.
  */
-export function toneOf(score) {
-  return STATE_TONE[stateOf(score)] ?? "blue";
+export function toneOf(score: unknown): string {
+  return lookup(STATE_TONE, stateOf(score)) ?? "blue";
 }
 
 /**
@@ -492,7 +561,10 @@ export function toneOf(score) {
  * diagnosisReport 도 traits·readiness 정렬에 이 함수를 쓴다 — 규칙을 두 벌로 두면 뱃지(엔진 정렬)와
  * 특성 카드(리포트 정렬)가 동점 구간에서 어긋난다.
  */
-export function sortByScoreAsc(areas, areaScores) {
+export function sortByScoreAsc(
+  areas: string[],
+  areaScores: AreaScores,
+): string[] {
   return [...areas].sort((a, b) => {
     const diff = scoreOf(areaScores, a) - scoreOf(areaScores, b);
     return diff !== 0 ? diff : areas.indexOf(a) - areas.indexOf(b);
@@ -505,10 +577,10 @@ export function sortByScoreAsc(areas, areaScores) {
  *
  * @returns {Array<{code: string, name: string, score: number, badge: string}>} 정확히 6개
  */
-export function priorityBadges(areaScores) {
+export function priorityBadges(areaScores: AreaScores) {
   return sortByScoreAsc(PAGE1_AREAS, areaScores).map((area, index) => ({
     code: area,
-    name: AREA_LABEL[area],
+    name: lookup(AREA_LABEL, area),
     score: scoreOf(areaScores, area),
     badge: BADGES[index],
   }));
@@ -518,13 +590,13 @@ export function priorityBadges(areaScores) {
  * 목표 점수 부족분 (§4.4 D · CASE-02 · Q-29).
  * gap <= 0 이면 reached=true — 호출부가 '목표까지 0점 부족'을 렌더하지 않도록 분기한다.
  */
-export function targetGap(areaScores) {
+export function targetGap(areaScores: AreaScores) {
   const [lowest] = sortByScoreAsc(PAGE1_AREAS, areaScores);
   const lowestScore = scoreOf(areaScores, lowest);
   const gap = TARGET_SCORE - lowestScore;
   return {
     lowestCode: lowest,
-    lowestName: AREA_LABEL[lowest],
+    lowestName: lookup(AREA_LABEL, lowest),
     lowestScore,
     gap,
     reached: gap <= 0,
@@ -537,7 +609,10 @@ export function targetGap(areaScores) {
  * 임계 40 은 다른 모든 경계(45/60/70/80)와 어긋나는 유일한 값이지만 원문 그대로다 —
  * AREA_BAND_THRESHOLDS(A1)를 뒤집어도 40 은 따라가면 안 된다.
  */
-export function urgencyOf(input, areaScores) {
+export function urgencyOf(
+  input: DiagnosisInput | null | undefined,
+  areaScores: AreaScores,
+) {
   // URGENCY_SCOPE는 §11 데이터 상수라 리터럴 타입("ALL_12")으로 좁게 추론된다 — 값이 다른
   // 시점(예: "PAGE1")일 수 있다는 이 분기의 전제를 지우지 않기 위해 비교 시에만 넓힌다.
   const scopeAreas =
@@ -545,7 +620,8 @@ export function urgencyOf(input, areaScores) {
   const lowAreaCount = scopeAreas.filter(
     (area) => scoreOf(areaScores, area) < URGENCY_AREA_THRESHOLD,
   ).length;
-  const score = (SCHEDULE_POINTS[input?.schedule] ?? 0) + 10 * lowAreaCount;
+  const score =
+    (lookup(SCHEDULE_POINTS, input?.schedule) ?? 0) + 10 * lowAreaCount;
   const level = (() => {
     if (score >= URGENCY_BANDS.L4) return "L4";
     if (score >= URGENCY_BANDS.L3) return "L3";
@@ -572,7 +648,7 @@ export function urgencyOf(input, areaScores) {
  * @param {string} freeText DiagnosisInput.freeText(q19)
  * @returns {{ hit: boolean, matchedKeywords: string[] }}
  */
-export function detectEmotionalSignal(freeText) {
+export function detectEmotionalSignal(freeText: unknown) {
   if (typeof freeText !== "string" || freeText.length === 0)
     return { hit: false, matchedKeywords: [] };
   const matchedKeywords = CALL_MENTOR_KEYWORDS.filter((keyword) =>
@@ -588,7 +664,7 @@ export function detectEmotionalSignal(freeText) {
  * 월은 그 문자열의 앞부분에서 시간대 변환 없이 읽는다. 엔진은 시계를 읽지 않는다는 계약(모듈 서두)도
  * 그대로다 — Date 를 만들지 않으니 실행 환경 시간대를 타지 않고, 같은 입력은 항상 같은 월을 낸다.
  */
-function diagnosedMonth(diagnosedAt) {
+function diagnosedMonth(diagnosedAt: unknown): number | null {
   if (typeof diagnosedAt !== "string") return null;
   const matched = diagnosedAt.match(/^\d{4}-(\d{2})-\d{2}/);
   if (!matched) return null;
@@ -611,14 +687,17 @@ function diagnosedMonth(diagnosedAt) {
  *          reason 은 리포트 데이터에 실린다 — 가입일 ≠ 진단일 오차로 잘못 걸린 학생(3월 가입·7월
  *          진단)을 어드민·상담 단계에서 재판정하려면 판정 근거가 남아야 한다.
  */
-export function serviceCandidates(gradeLevel, diagnosedAt) {
+export function serviceCandidates(
+  gradeLevel: string | null | undefined,
+  diagnosedAt: unknown,
+) {
   if (gradeLevel === "H3") {
     const month = diagnosedMonth(diagnosedAt);
     return month != null && month >= SERVICE_H3_LATE_MONTH
       ? { codes: SERVICE_H3_LATE_CODES, reason: "H3_LATE" }
       : { codes: SERVICE_CODES, reason: null };
   }
-  const fixed = SERVICE_GRADE_FILTER[gradeLevel];
+  const fixed = lookup(SERVICE_GRADE_FILTER, gradeLevel);
   return fixed
     ? { codes: fixed, reason: gradeLevel }
     : { codes: SERVICE_CODES, reason: null };
@@ -639,7 +718,10 @@ export function serviceCandidates(gradeLevel, diagnosedAt) {
  * GOAL_CARE 9개 항목/threshold 3)는 가산 없이도 체크수 비례식만으로 50을 넘을 수 있다
  * (9/3×50=150). fit <= 100 불변식의 근거이므로 cap 을 안쪽이 아니라 바깥에 씌운다.
  */
-export function rankServices(input, areaScores) {
+export function rankServices(
+  input: DiagnosisInput | null | undefined,
+  areaScores: AreaScores,
+) {
   const safeInput = input ?? {};
   const checked = new Set([
     ...(safeInput.obstacles ?? []),
@@ -653,7 +735,7 @@ export function rankServices(input, areaScores) {
 
   const all = candidates
     .map((code) => {
-      const rule = SERVICE_RULES[code];
+      const rule = lookup(SERVICE_RULES, code);
       if (!rule) return null;
 
       const checkedCount = rule.items.filter((item) =>
@@ -686,16 +768,19 @@ export function rankServices(input, areaScores) {
 
       return {
         code,
-        name: SERVICE_LABEL[code],
+        name: lookup(SERVICE_LABEL, code),
         fit,
         tier,
         difficultyPart,
         wishPart,
         areaPart,
-        lowestLinkedAreaName: AREA_LABEL[lowestLinkedArea] ?? null,
+        lowestLinkedAreaName: lookup(AREA_LABEL, lowestLinkedArea) ?? null,
       };
     })
-    .filter((service) => service != null && service.tier != null)
+    .filter(
+      (service): service is NonNullable<typeof service> =>
+        service != null && service.tier != null,
+    )
     // 동점 타이브레이커는 SERVICE_CODES 표 순서 고정(§4.5 결측).
     .sort(
       (a, b) =>
@@ -722,7 +807,7 @@ export function rankServices(input, areaScores) {
  * ================================================================== */
 
 /** 리커트 24문장 중 실제 응답값이 있는 것만. likertScore 도메인은 {0,25,50,75,100} 5개뿐이다. */
-function likertValuesOf(input): number[] {
+function likertValuesOf(input: DiagnosisInput | null | undefined): number[] {
   return [
     ...Object.values(input?.likert1 ?? {}),
     ...Object.values(input?.likert2 ?? {}),
@@ -744,7 +829,7 @@ function likertValuesOf(input): number[] {
  * === 0) 진짜 다양한 응답으로 보고 flagged 를 걷는다. 하나라도 먼 응답이 섞이면 종전 개수
  * 기준(rawOffmodeCount <= MAX_OFFMODE)으로 그대로 판정한다.
  */
-function sincerityStats(input) {
+function sincerityStats(input: DiagnosisInput | null | undefined) {
   const values = likertValuesOf(input);
   const answered = values.length;
   if (answered === 0)
@@ -795,7 +880,9 @@ function sincerityStats(input) {
  * @param {object} input DiagnosisInput
  * @returns {boolean}
  */
-export function isStraightLining(input) {
+export function isStraightLining(
+  input: DiagnosisInput | null | undefined,
+): boolean {
   const { answered, offmodeCount, rawOffmodeCount } = sincerityStats(input);
   if (answered < SINCERITY_MIN_ANSWERED) return false;
   if (rawOffmodeCount === 0) return true;
@@ -812,7 +899,7 @@ export function isStraightLining(input) {
  *
  * @returns {{ flagged: boolean, answeredCount: number, offmodeCount: number }}
  */
-export function sincerityOf(input) {
+export function sincerityOf(input: DiagnosisInput | null | undefined) {
   const { answered, offmodeCount } = sincerityStats(input);
   return {
     flagged: isStraightLining(input),
@@ -855,7 +942,10 @@ export function sincerityOf(input) {
  * 순서는 결과에 영향을 주지 않는다. 동점 타이브레이커도 신규 규칙 없이 sortByScoreAsc 의 기존
  * area 고정 순서 그대로다.
  */
-export function classifyStudentType(input, areaScores) {
+export function classifyStudentType(
+  input: DiagnosisInput | null | undefined,
+  areaScores: AreaScores,
+) {
   if (isStraightLining(input)) return null;
   const answered = likertValuesOf(input);
   if (answered.length > 0 && answered.every((value) => value === answered[0]))
@@ -929,20 +1019,32 @@ export function classifyStudentType(input, areaScores) {
  * 정확히 걸친 학생이 부동소수점 오차로 잘못된 밴드를 받지 않게 한다. roundHalfUp 재사용
  * — 새 반올림 헬퍼를 두지 않는다(모듈 서두 계약 2).
  */
-function normalizedCuts(mine, cuts) {
+function normalizedCuts(
+  mine: number | null | undefined,
+  cuts: AdmissionCuts | null | undefined,
+) {
   if (!isUsableNumber(mine)) return null;
   const cut50 = isUsableNumber(cuts?.cut50) ? cuts.cut50 : null;
   const cut70 = isUsableNumber(cuts?.cut70) ? cuts.cut70 : null;
-  if (cut50 == null && cut70 == null) return null;
+  if (cut50 == null) {
+    if (cut70 == null) return null;
+    return {
+      c50: roundHalfUp(cut70 - ADMISSION_MARGIN, 2),
+      c70: roundHalfUp(cut70, 2),
+    };
+  }
   return {
-    c50: roundHalfUp(cut50 ?? cut70 - ADMISSION_MARGIN, 2),
+    c50: roundHalfUp(cut50, 2),
     c70: roundHalfUp(cut70 ?? cut50 + ADMISSION_MARGIN, 2),
   };
 }
 
-export function admissionBand(mine, cuts) {
+export function admissionBand(
+  mine: number | null | undefined,
+  cuts: AdmissionCuts | null | undefined,
+) {
   const normalized = normalizedCuts(mine, cuts);
-  if (normalized == null) return null;
+  if (normalized == null || mine == null) return null;
   const { c50, c70 } = normalized;
   const reach = roundHalfUp(c70 + ADMISSION_MARGIN, 2);
   if (mine <= c50) return "STABLE";
@@ -962,9 +1064,13 @@ export function admissionBand(mine, cuts) {
  * 조건보다 먼저 RISK_VERY_FAR 를 검사해 "많이 위험"과 "극단적으로 위험"을 가른다 — 두 조건 다
  * 참일 수 있는 구간(문턱 밖)이라 순서가 중요하다(넓은 조건을 나중에 검사해야 좁은 조건이 가려지지 않는다).
  */
-function admissionBandEdge(band, mine, cuts) {
+function admissionBandEdge(
+  band: string,
+  mine: number | null | undefined,
+  cuts: AdmissionCuts | null | undefined,
+): number {
   const normalized = normalizedCuts(mine, cuts);
-  if (normalized == null) return 0;
+  if (normalized == null || mine == null) return 0;
   const { c50, c70 } = normalized;
   if (band === "STABLE" && mine <= roundHalfUp(c50 - ADMISSION_MARGIN, 2)) {
     return ADMISSION_BAND_EDGE_ADJUST.STABLE_DEEP;
@@ -986,8 +1092,11 @@ function admissionBandEdge(band, mine, cuts) {
  *
  * @returns {Array<{key: string, value: number, diff: number|null, emphasis: boolean}>} 값이 null 인 행 제외, 최대 4행
  */
-export function admissionRows(mine, cuts) {
-  const values = {
+export function admissionRows(
+  mine: number | null | undefined,
+  cuts: AdmissionCuts | null | undefined,
+) {
+  const values: Record<string, number | null | undefined> = {
     cut50: cuts?.cut50,
     cut70: cuts?.cut70,
     avg: cuts?.finalAvg,
@@ -995,10 +1104,12 @@ export function admissionRows(mine, cuts) {
   };
   const mineValue = isUsableNumber(mine) ? roundHalfUp(mine, 2) : null;
 
-  return ADMISSION_ROW_KEYS.filter((key) => isUsableNumber(values[key])).map(
-    (key) => {
-      const value = roundHalfUp(values[key], 2);
-      return {
+  return ADMISSION_ROW_KEYS.flatMap((key) => {
+    const raw = values[key];
+    if (!isUsableNumber(raw)) return [];
+    const value = roundHalfUp(raw, 2);
+    return [
+      {
         key,
         value,
         // 내 성적 행은 기준점이라 차이가 없다. mine 이 없으면 비교 자체가 성립하지 않는다.
@@ -1007,9 +1118,9 @@ export function admissionRows(mine, cuts) {
             ? null
             : roundHalfUp(mineValue - value, 2),
         emphasis: key === "mine",
-      };
-    },
-  );
+      },
+    ];
+  });
 }
 
 /**
@@ -1037,15 +1148,20 @@ export function admissionRows(mine, cuts) {
  * @param {{cut50: number|null, cut70: number|null}|null} [cuts]
  * @returns {number|null} null 은 '자료 없음' 신호다(추정치를 만들지 않는다)
  */
-export function successProbability(input, band, mine, cuts) {
+export function successProbability(
+  input: DiagnosisInput | null | undefined,
+  band: string | null | undefined,
+  mine: number | null | undefined,
+  cuts: AdmissionCuts | null | undefined,
+) {
   // 구간을 못 낸 상태(입결 미조회·자료 없음)에서는 확률의 기준 자체가 없다 → '자료 없음'으로 떨어뜨린다.
   if (band == null) return null;
-  const base = ADMISSION_BAND_BASE_PROBABILITY[band];
+  const base = lookup(ADMISSION_BAND_BASE_PROBABILITY, band);
   if (!isUsableNumber(base)) return null;
   const delta =
-    (CSAT_MIN_DELTA[input?.csatMin] ?? 0) +
-    (JONGHAP_DELTA[input?.jonghapReady] ?? 0) +
-    (INTERVIEW_DELTA[input?.interviewReady] ?? 0);
+    (lookup(CSAT_MIN_DELTA, input?.csatMin) ?? 0) +
+    (lookup(JONGHAP_DELTA, input?.jonghapReady) ?? 0) +
+    (lookup(INTERVIEW_DELTA, input?.interviewReady) ?? 0);
   return clamp(
     base + admissionBandEdge(band, mine, cuts) + delta,
     PROB_MIN,
@@ -1062,7 +1178,7 @@ export function successProbability(input, band, mine, cuts) {
  *
  * @returns {string|null} p 가 없으면 null — 호출부는 밴드 4글자/'자료 없음' 폴백을 유지한다
  */
-export function probabilityRangeLabel(probability) {
+export function probabilityRangeLabel(probability: unknown): string | null {
   if (!isUsableNumber(probability)) return null;
   return (
     PROB_RANGE_LABELS.find((entry) => probability >= entry.min)?.label ?? null

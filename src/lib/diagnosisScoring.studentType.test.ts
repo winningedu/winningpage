@@ -22,6 +22,7 @@ import {
   makeAreaScores,
   makeInput,
   scoreAreasOf,
+  tableEntry,
 } from "./diagnosisScoringTestFixtures.ts";
 
 const baseAreas = scoreAreasOf(makeInput());
@@ -325,7 +326,9 @@ test("② STABILITY < 45 는 ③(전 영역 70+)보다 우선", () => {
 // 판정만 살아나고 문구가 없으면 화면이 빈다 — 8종 전부 head 를 갖는지 확인한다.
 test("8종 전부 유형 문구(head)를 갖는다", () => {
   expect(
-    TYPE_CODES.every((code) => typeof TYPE_COPY[code]?.head === "string"),
+    TYPE_CODES.every(
+      (code) => typeof tableEntry(TYPE_COPY, code)?.head === "string",
+    ),
   ).toBe(true);
 });
 
@@ -339,9 +342,9 @@ const ALL_LIKERT_KEYS = [...LIKERT1_KEYS, ...LIKERT2_KEYS];
 // G-2(WARN 2) — offmode 값은 mode 와 거리 100(0 vs 100)을 둬 SINCERITY_OFFMODE_MIN_DISTANCE(50)
 // 를 항상 넘긴다. 이 헬퍼는 '개수' 경계(SINCERITY_MAX_OFFMODE)를 격리해서 보는 용도라 거리
 // 자체를 흔들지 않는다.
-function sameLikert(count, offmode = 0) {
-  const likert1 = {};
-  const likert2 = {};
+function sameLikert(count: number, offmode = 0) {
+  const likert1: Record<string, number> = {};
+  const likert2: Record<string, number> = {};
   ALL_LIKERT_KEYS.slice(0, count).forEach((key, index) => {
     const value = index < offmode ? 0 : 100;
     if (LIKERT1_KEYS.includes(key)) likert1[key] = value;

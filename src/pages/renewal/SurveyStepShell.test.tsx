@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
   fireEvent,
@@ -198,15 +199,20 @@ async function answerAllAndSubmit() {
 }
 
 function renderShell() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   return render(
-    <MemoryRouter initialEntries={["/survey"]}>
-      <Routes>
-        <Route path="/survey" element={<SurveyStepShell />}>
-          <Route index element={<p>설문 화면</p>} />
-        </Route>
-        <Route path="/pricing" element={<p>결제 페이지</p>} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={["/survey"]}>
+        <Routes>
+          <Route path="/survey" element={<SurveyStepShell />}>
+            <Route index element={<p>설문 화면</p>} />
+          </Route>
+          <Route path="/pricing" element={<p>결제 페이지</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 

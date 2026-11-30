@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
-import type { AreaCode, P1Code, P2Code } from "./codes.js";
 import { buildPlan } from "./plan.js";
 import { buildPrescriptions } from "./prescription.js";
 import { CALC_EXAMPLE } from "./testFixtures.js";
+import type { AreaCode, P1Code, P2Code } from "./types.js";
 
 // 계산 예시 D3-D9, D18-D23
 const CALC_SCORES: Readonly<Partial<Record<AreaCode, number>>> = {

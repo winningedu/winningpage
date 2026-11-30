@@ -5,24 +5,24 @@ import {
 } from "../../../api/_lib/console/className";
 import {
   type EnrollmentEndpoint,
-  SUBMIT_FAILED,
-  submitEnrollment,
-} from "./api";
+  enrollmentErrorMessage,
+  useSubmitEnrollment,
+} from "./useEnrollmentMutations";
 
-// 학적 학년 값(student_enrollments.grade CHECK, api/_lib/console/enrollmentInput.ts 와 같다).
-const GRADES = ["중1", "중2", "중3", "고1", "고2", "고3"];
-
-const FIELD_CLASS =
-  "h-13 w-full rounded-xl border border-line px-4 text-base text-ink outline-hidden focus:border-primary";
-
-type EnrollmentFormProps = {
+interface EnrollmentFormProps {
   endpoint: EnrollmentEndpoint;
   /** 기관 유형. 그룹 칸은 학교가 아닌 기관(학원 등)에서만 보인다(결정 77). */
   orgType: string | null;
   initialGrade: string | null;
   submitLabel: string;
   onDone: () => void;
-};
+}
+
+// 학적 학년 값(student_enrollments.grade CHECK, api/_lib/console/enrollmentInput.ts 와 같다).
+const GRADES = ["중1", "중2", "중3", "고1", "고2", "고3"];
+
+const FIELD_CLASS =
+  "h-13 w-full rounded-xl border border-line px-4 text-base text-ink outline-hidden focus:border-primary";
 
 export default function EnrollmentForm({
   endpoint,
@@ -36,10 +36,10 @@ export default function EnrollmentForm({
   const [groupName, setGroupName] = useState("");
   const [className, setClassName] = useState("");
   const [number, setNumber] = useState("");
-  const [saving, setSaving] = useState(false);
+  const submit = useSubmitEnrollment(endpoint);
   const [errorMsg, setErrorMsg] = useState("");
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!grade || !className.trim() || !number.trim()) {
       setErrorMsg("학년, 반, 번호를 모두 입력해 주세요.");
@@ -55,21 +55,18 @@ export default function EnrollmentForm({
       return;
     }
     setErrorMsg("");
-    setSaving(true);
-    try {
-      const result = await submitEnrollment(endpoint, {
+    submit.mutate(
+      {
         grade,
         ...(groupName.trim() && { groupName: groupName.trim() }),
         className: normalizedClass,
         number: Number(number.trim()),
-      });
-      if (result.ok) onDone();
-      else setErrorMsg(result.message);
-    } catch {
-      setErrorMsg(SUBMIT_FAILED);
-    } finally {
-      setSaving(false);
-    }
+      },
+      {
+        onSuccess: onDone,
+        onError: (error) => setErrorMsg(enrollmentErrorMessage(error)),
+      },
+    );
   };
 
   return (
@@ -129,7 +126,7 @@ export default function EnrollmentForm({
       )}
       <button
         type="submit"
-        disabled={saving}
+        disabled={submit.isPending}
         className="h-13 rounded-xl bg-primary text-base font-semibold text-white disabled:opacity-60"
       >
         {submitLabel}

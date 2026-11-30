@@ -81,7 +81,7 @@ import {
  * 내부에서만 쓴다).
  * ================================================================== */
 
-type DiagnosisInputLike = {
+interface DiagnosisInputLike {
   profile?: {
     name?: string | null;
     gradeLevel?: string | null;
@@ -100,11 +100,11 @@ type DiagnosisInputLike = {
   freeText?: string | null;
   likert1?: Record<string, number | null> | null;
   likert2?: Record<string, number | null> | null;
-};
+}
 
 type AreaScores = Record<string, number>;
 
-type BuildReportCtx = {
+interface BuildReportCtx {
   cuts?: {
     cut50: number | null;
     cut70: number | null;
@@ -112,7 +112,36 @@ type BuildReportCtx = {
   } | null;
   cutsError?: boolean;
   admissionMeta?: { year?: string | number | null } | null;
-};
+}
+
+interface RankedService {
+  code: string;
+  name: string | undefined;
+  fit: number;
+  // rankServices(diagnosisScoring.js)의 실제 추론 타입은 리터럴 유니온으로 좁혀지지 않고
+  // string으로 넓혀진다(그 파일은 변환 대상 밖) 그대로 맞춘다.
+  tier: string | null;
+  lowestLinkedAreaName: string | null;
+}
+
+interface AdmissionDiffRow {
+  key: string;
+  value: number;
+  diff: number | null;
+  emphasis: boolean;
+}
+
+// 엔진이 돌려주는 코드는 string 이라 리터럴 키 객체를 그대로 인덱싱할 수 없다(strict). 같은 객체를 문자열 키 맵으로 넓혀 읽는다. 값은 바뀌지 않는다.
+const AREA_NAME_BY_CODE: Record<string, string | undefined> = AREA_LABEL;
+const SERVICE_NAME_BY_CODE: Record<string, string | undefined> = SERVICE_LABEL;
+const TYPE_COPY_BY_CODE: Record<string, { head: string } | undefined> =
+  TYPE_COPY;
+const URGENCY_LABEL_BY_LEVEL: Record<string, string | undefined> =
+  URGENCY_LEVEL_LABEL;
+const URGENCY_COPY_BY_LEVEL: Record<
+  string,
+  (typeof URGENCY_COPY)[keyof typeof URGENCY_COPY] | undefined
+> = URGENCY_COPY;
 
 /* ================================================================== *
  * 0. 이 파일이 소유하는 최소 상수
@@ -288,7 +317,7 @@ const QUESTION_BY_ID = new Map(
  * DiagnosisInput 은 라벨을 보존하지 않으므로 UI 가 렌더한 것과 같은 배열에서 되찾는다 —
  * 라벨 상수를 여기 복사해 두면 문항 문구를 고칠 때 리포트만 옛 문자열로 남는다.
  */
-function optionLabelOf(questionId, code) {
+function optionLabelOf(questionId: string, code: string | null | undefined) {
   if (code == null) return null;
   const question = QUESTION_BY_ID.get(questionId);
   const index = question?.optionCodes?.indexOf(code) ?? -1;
@@ -306,11 +335,13 @@ function optionLabelOf(questionId, code) {
 }
 
 /** 값이 없으면 '미입력'(§7.2 가 명시한 유일한 노출 폴백). 빈 문자열이 화면에 나가지 않게 하는 관문이다. */
-function orMissing(value) {
+function orMissing<T>(
+  value: T | null | undefined,
+): T | typeof COPY_FALLBACK.VALUE_MISSING {
   return value == null || value === "" ? COPY_FALLBACK.VALUE_MISSING : value;
 }
 
-function isNumber(value) {
+function isNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
@@ -318,7 +349,7 @@ function isNumber(value) {
  * 전체 평균 내신 표기(§7.2). **원값을 표기한다** — 9등급 환산값(§4.1)은 입결 비교 전용이라
  * 여기에 쓰면 중학생 87.5점이 '2.75등급'으로 둔갑한다.
  */
-function formatGpa(gradeSystem, raw) {
+function formatGpa(gradeSystem: string | null | undefined, raw: unknown) {
   if (!isNumber(raw)) return COPY_FALLBACK.VALUE_MISSING;
   switch (gradeSystem) {
     case "NINE":
@@ -343,9 +374,11 @@ function formatGpa(gradeSystem, raw) {
  * 채점은 optionCodes 로만 하므로 라벨 교체가 점수에 영향을 줄 수 없다.
  * 매핑에 없는 코드는 q8 원문 라벨로 되돌린다 — 선택지가 늘어나도 빈 칸이 되지 않는다.
  */
-function formatGradeTrend(code) {
+function formatGradeTrend(code: string | null | undefined) {
+  const shortLabels: Record<string, string | undefined> =
+    SELF_DECIDED.GRADE_TREND_SHORT_LABEL;
   return (
-    SELF_DECIDED.GRADE_TREND_SHORT_LABEL[code] ?? optionLabelOf("q8", code)
+    (code == null ? undefined : shortLabels[code]) ?? optionLabelOf("q8", code)
   );
 }
 
@@ -354,7 +387,7 @@ function formatGradeTrend(code) {
  * 그대로 옮긴다. 시간대 변환도, 실행 환경 시간대를 타는 Date getter 도 쓰지 않는다.
  * 읽을 수 없는 값은 null 로 떨어뜨려 호출부가 '미입력'을 쓰게 한다.
  */
-function formatDiagnosedAt(value) {
+function formatDiagnosedAt(value: unknown) {
   if (typeof value !== "string" || value === "") return null;
   const matched = value.match(/^(\d{4})[-./](\d{2})[-./](\d{2})/);
   return matched ? `${matched[1]}.${matched[2]}.${matched[3]}` : null;
@@ -389,7 +422,7 @@ function buildHeadlineLines(
     if (head) return head.split("\n").filter((line) => line.trim() !== "");
   }
 
-  const head = type ? TYPE_COPY[type]?.head : null;
+  const head = type ? TYPE_COPY_BY_CODE[type]?.head : null;
   const name = input.profile?.name ?? null;
 
   if (head && name)
@@ -414,7 +447,7 @@ function buildLearningAxes(areaScores: AreaScores) {
     const need = areaCopy(code)?.need;
     const state = stateOf(score);
     return {
-      name: AREA_LABEL[code],
+      name: AREA_NAME_BY_CODE[code],
       score,
       badge,
       status: STATE_LABEL.page1[state],
@@ -432,7 +465,7 @@ function buildLearningAxes(areaScores: AreaScores) {
 function buildSummaryCards(
   page1Overall: number,
   page2Overall: number,
-  gap: { reached: boolean; gap: number; lowestName: string },
+  gap: { reached: boolean; gap: number; lowestName: string | undefined },
 ) {
   return [
     {
@@ -499,12 +532,13 @@ function buildReadinessSummary(areaScores: AreaScores, page2Overall: number) {
   const sorted = sortByScoreAsc(PAGE2_AREAS, areaScores);
   const lowCode = sorted[0];
   const highCode = sorted[sorted.length - 1];
-  const lowScore = areaScores[lowCode] ?? 0;
-  const highScore = areaScores[highCode] ?? 0;
-  const highState = stateOf(highScore);
   const fallback = [levelCopy(2, levelOf(page2Overall))].filter(
     (line) => line != null,
   );
+  if (lowCode == null || highCode == null) return fallback;
+  const lowScore = areaScores[lowCode] ?? 0;
+  const highScore = areaScores[highCode] ?? 0;
+  const highState = stateOf(highScore);
 
   // 동점 판정은 **점수**로 한다. 코드 동일성(highCode === lowCode)은 원소가 6개라 절대 성립하지
   // 않는 죽은 분기였고, 그 탓에 6영역이 모두 같은 점수인 응답에서 두 영역을 우열로 서술했다.
@@ -513,7 +547,7 @@ function buildReadinessSummary(areaScores: AreaScores, page2Overall: number) {
 
   const line = fill(
     templateCopy("page2_summary"),
-    { high: AREA_LABEL[highCode], low: AREA_LABEL[lowCode] },
+    { high: AREA_NAME_BY_CODE[highCode], low: AREA_NAME_BY_CODE[lowCode] },
     "page2_summary",
   );
   return line ? [line] : fallback;
@@ -524,7 +558,7 @@ function buildReadinessAreas(areaScores: AreaScores) {
   return sortByScoreAsc(PAGE2_AREAS, areaScores).map((code) => {
     const score = areaScores[code] ?? 0;
     return {
-      name: AREA_LABEL[code],
+      name: AREA_NAME_BY_CODE[code],
       score,
       tone: toneOf(score),
       status: STATE_LABEL.page2[stateOf(score)],
@@ -599,10 +633,11 @@ function buildAdmission(input: DiagnosisInputLike, ctx: BuildReportCtx) {
   const query = input.admissionQuery;
   const year = ctx.admissionMeta?.year ?? null;
   // F-19 — 전형 유형은 표시 경로에서만 확장형으로 바꾼다(조회 키는 건드리지 않는다).
+  const typeDisplayByType: Record<string, string | undefined> =
+    SELF_DECIDED.ADMISSION_TYPE_DISPLAY;
   const typeDisplay =
     query?.admissionType != null
-      ? (SELF_DECIDED.ADMISSION_TYPE_DISPLAY[query.admissionType] ??
-        query.admissionType)
+      ? (typeDisplayByType[query.admissionType] ?? query.admissionType)
       : null;
   // 토큰이 하나라도 비면 '{university} {major}' 원문이 그대로 노출된다 → 상시 노출 대상인
   // ADMISSION_NOTE 로 대체한다(§2.3 이 요구하는 안내가 이 단일 캡션 슬롯을 함께 쓴다).
@@ -720,32 +755,12 @@ function buildAdmission(input: DiagnosisInputLike, ctx: BuildReportCtx) {
 }
 
 /** diff > 0 이면 내 등급 숫자가 더 커서 '부족', 음수면 '우위'. 내 성적 행과 동률은 '기준점'이다. */
-function formatAdmissionDiff(row: {
-  key: string;
-  value: number;
-  diff: number | null;
-  emphasis: boolean;
-}) {
+function formatAdmissionDiff(row: AdmissionDiffRow) {
   if (row.key === "mine" || row.diff == null || row.diff === 0)
     return templateCopy("diff_base");
   const key = row.diff > 0 ? "diff_short" : "diff_over";
   return fill(templateCopy(key), { v: Math.abs(row.diff).toFixed(2) }, key);
 }
-
-/**
- * 추천 서비스 카드(§4.5 · §7.2).
- * 전 서비스 fit < 50 이면 SVC_NONE 을 노출할 캡션 슬롯이 없어 안내 카드 1장으로 흡수한다
- * (rank·name 을 비워 카드 제목 줄만 접는다 — 컴포넌트 수정도 문구 창작도 하지 않는다).
- */
-type RankedService = {
-  code: string;
-  name: string;
-  fit: number;
-  // rankServices(diagnosisScoring.js)의 실제 추론 타입은 리터럴 유니온으로 좁혀지지 않고
-  // string으로 넓혀진다(그 파일은 변환 대상 밖) — 그대로 맞춘다.
-  tier: string | null;
-  lowestLinkedAreaName: string | null;
-};
 
 /**
  * 콜멘토를 닫은 사이트(스쿨멘토, 결정 107.12)는 추천 후보에서 콜멘토를 빼고 목표관리만 말하는
@@ -767,6 +782,11 @@ function withoutClosedServices<
   return { ...services, all, rank1: all[0] ?? null, rank2: all[1] ?? null };
 }
 
+/**
+ * 추천 서비스 카드(§4.5, §7.2).
+ * 전 서비스 fit < 50 이면 SVC_NONE 을 노출할 캡션 슬롯이 없어 안내 카드 1장으로 흡수한다
+ * (rank 와 name 을 비워 카드 제목 줄만 접는다. 컴포넌트 수정도 문구 창작도 하지 않는다).
+ */
 function buildRecommendations(services: {
   rank1: RankedService | null;
   rank2: RankedService | null;
@@ -787,7 +807,9 @@ function buildRecommendations(services: {
     );
     return {
       rank: RANK_LABELS[index],
-      name: siteWording(SERVICE_LABEL[service.code] ?? service.name ?? ""),
+      name: siteWording(
+        SERVICE_NAME_BY_CODE[service.code] ?? service.name ?? "",
+      ),
       desc: copy?.text ?? rankPrefix(index, service),
       chips: copy?.tags ?? [],
     };
@@ -829,14 +851,14 @@ function buildUrgency(input: DiagnosisInputLike, areaScores: AreaScores) {
     // 창작이 아니다. 화면에는 이 라벨과 lowAreaCount 만 쓰고 **score 는 쓰지 않는다** — 일정 점수
     // (0~30) + 저득점 영역수×10 의 내부 합성값이라 상한이 화면 어디에도 없고, 옆의 영역 점수
     // (0~100)와 같은 척도로 읽혀 '긴급도 50점'이 절반으로 오해된다.
-    levelLabel: URGENCY_LEVEL_LABEL[urgency.level] ?? null,
+    levelLabel: URGENCY_LABEL_BY_LEVEL[urgency.level] ?? null,
     // 저장·어드민 조회 전용. 화면 미표시는 결정이지 누락이 아니다 — 다시 넣지 마라.
     score: urgency.score,
     lowAreaCount: urgency.lowAreaCount,
     // '{threshold}점 미만 영역 N개' 문장을 UI 가 조립할 때 쓰는 임계. 리터럴 40 을 UI 에 심으면
     // 값이 두 벌이 된다.
     areaThreshold: URGENCY_AREA_THRESHOLD,
-    message: URGENCY_COPY[urgency.level] ?? null,
+    message: URGENCY_COPY_BY_LEVEL[urgency.level] ?? null,
   };
 }
 
@@ -854,13 +876,13 @@ function buildUrgency(input: DiagnosisInputLike, areaScores: AreaScores) {
  * UI 가 인덱스로 접근해도 깨지지 않게 하고, 렌더는 컴포넌트가 null 을 걸러 생략한다(창작 금지).
  */
 function buildAreaDetails(areaScores: AreaScores) {
-  const rowsOf = (areas, pageKey) =>
+  const rowsOf = (areas: string[], pageKey: "page1" | "page2") =>
     sortByScoreAsc(areas, areaScores).map((code) => {
       const score = areaScores[code] ?? 0;
       const level = levelOf(score);
       return {
         code,
-        name: AREA_LABEL[code],
+        name: AREA_NAME_BY_CODE[code],
         score,
         level,
         levelLabel: LEVEL_LABEL[level] ?? null,
@@ -889,7 +911,7 @@ function buildStrategyGroups(areaScores: AreaScores) {
   return sortByScoreAsc(AREA_CODES, areaScores)
     .map((code) => ({
       code,
-      name: AREA_LABEL[code],
+      name: AREA_NAME_BY_CODE[code],
       score: areaScores[code] ?? 0,
       items: areaCopy(code)?.strategies ?? [],
     }))

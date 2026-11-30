@@ -6,7 +6,6 @@ import {
   CALC_EXAMPLE,
   validAnswers,
 } from "../../../src/lib/diagnosis-v3/testFixtures.js";
-import { callHandler } from "../../_lib/fakeSupabase.testkit.js";
 
 type Row = Record<string, unknown>;
 
@@ -24,7 +23,8 @@ vi.mock("../../../src/lib/diagnosis-v3/index.js", async (importOriginal) => ({
   scoreDiagnosisV3: engine.score,
 }));
 
-import handler from "./submit.js";
+import { createRootApp } from "../../_lib/hono/root.js";
+import { diagnosisSubmit } from "./submit.js";
 
 const ATTEMPT = "98af95da-47bf-4cee-8a2e-7d70d07fb1c9";
 
@@ -36,6 +36,10 @@ type Setup = {
   profile?: Row | null;
   admission?: Row[];
   admissionError?: unknown;
+  reportError?: unknown;
+  profileError?: unknown;
+  /** holds the first diagnosis_reports read until released */
+  holdReport?: boolean;
 };
 
 // Fake query builder: eq/is record filters, awaiting resolves the table rows.
@@ -47,10 +51,13 @@ function setup(init: Setup = {}) {
   const log = {
     upserts: [] as { row: Row; opts: unknown }[],
     admissionFilters: [] as [string, string, unknown][],
+    tables: [] as string[],
+    release: null as (() => void) | null,
   };
   let report = init.report ?? null;
   state.db = {
     from: (table: string) => {
+      log.tables.push(table);
       const query = {
         select: () => query,
         eq: (col: string, value: unknown) => {
@@ -65,10 +72,19 @@ function setup(init: Setup = {}) {
         maybeSingle: async () => {
           if (table === "diagnosis_attempts")
             return { data: attempt, error: null };
-          if (table === "diagnosis_reports")
-            return { data: report, error: null };
+          if (table === "diagnosis_reports") {
+            if (init.holdReport && log.release === null) {
+              await new Promise<void>((resolve) => {
+                log.release = resolve;
+              });
+            }
+            return { data: report, error: init.reportError ?? null };
+          }
           if (table === "profiles")
-            return { data: init.profile ?? null, error: null };
+            return {
+              data: init.profile ?? null,
+              error: init.profileError ?? null,
+            };
           return { data: null, error: null };
         },
         upsert: async (row: Row, opts: unknown) => {
@@ -95,8 +111,22 @@ function setup(init: Setup = {}) {
   return log;
 }
 
-const post = (body: unknown) =>
-  callHandler(handler as never, body, { authorization: "Bearer t" });
+const app = createRootApp().route("/api/diagnosis/submit", diagnosisSubmit);
+
+const request = async (
+  body: unknown,
+  headers: Record<string, string> = { authorization: "Bearer t" },
+  method = "POST",
+) => {
+  const res = await app.request("/api/diagnosis/submit", {
+    method,
+    headers: { "content-type": "application/json", ...headers },
+    ...(method === "POST" ? { body: JSON.stringify(body) } : {}),
+  });
+  return { status: res.status, body: await res.json(), res };
+};
+
+const post = (body: unknown) => request(body);
 
 beforeEach(() => {
   engine.score.mockReset();
@@ -108,14 +138,14 @@ describe("diagnosis/submit ownership and body", () => {
     setup();
     const res = await post({ attemptId: "nope", answers: {} });
     expect(res.status).toBe(400);
-    expect(res.body).toMatchObject({ error: { code: "INVALID_BODY" } });
+    expect(res.body).toMatchObject({ code: "INVALID_BODY" });
   });
 
   test("answers that is not an object is 400 INVALID_BODY", async () => {
     setup();
     const res = await post({ attemptId: ATTEMPT, answers: [1] });
     expect(res.status).toBe(400);
-    expect(res.body).toMatchObject({ error: { code: "INVALID_BODY" } });
+    expect(res.body).toMatchObject({ code: "INVALID_BODY" });
   });
 
   test("oversized answers is 413 PAYLOAD_TOO_LARGE", async () => {
@@ -125,21 +155,21 @@ describe("diagnosis/submit ownership and body", () => {
       answers: { big: "x".repeat(600 * 1024) },
     });
     expect(res.status).toBe(413);
-    expect(res.body).toMatchObject({ error: { code: "PAYLOAD_TOO_LARGE" } });
+    expect(res.body).toMatchObject({ code: "PAYLOAD_TOO_LARGE" });
   });
 
   test("missing attempt is 404 ATTEMPT_NOT_FOUND", async () => {
     setup({ attempt: null });
     const res = await post({ attemptId: ATTEMPT, answers: {} });
     expect(res.status).toBe(404);
-    expect(res.body).toMatchObject({ error: { code: "ATTEMPT_NOT_FOUND" } });
+    expect(res.body).toMatchObject({ code: "ATTEMPT_NOT_FOUND" });
   });
 
   test("attempt owned by someone else is 403 FORBIDDEN", async () => {
     setup({ attempt: { profile_id: "other", kind: "free" } });
     const res = await post({ attemptId: ATTEMPT, answers: {} });
     expect(res.status).toBe(403);
-    expect(res.body).toMatchObject({ error: { code: "FORBIDDEN" } });
+    expect(res.body).toMatchObject({ code: "FORBIDDEN" });
   });
 
   test("schoolmentor rejects an attempt that is not kind tenant", async () => {
@@ -147,7 +177,68 @@ describe("diagnosis/submit ownership and body", () => {
     setup({ attempt: { profile_id: "me", kind: "free" } });
     const res = await post({ attemptId: ATTEMPT, answers: {} });
     expect(res.status).toBe(403);
-    expect(res.body).toMatchObject({ error: { code: "ATTEMPT_NOT_COUNTED" } });
+    expect(res.body).toMatchObject({ code: "ATTEMPT_NOT_COUNTED" });
+  });
+});
+
+describe("diagnosis/submit 인증과 메서드", () => {
+  test("토큰이 없으면 401 problem", async () => {
+    setup();
+    const res = await request({ attemptId: ATTEMPT, answers: {} }, {});
+    expect(res.status).toBe(401);
+    expect(res.body).toMatchObject({ code: "UNAUTHENTICATED" });
+  });
+
+  test("POST 가 아니면 405 와 Allow", async () => {
+    setup();
+    const res = await request(undefined, { authorization: "Bearer t" }, "GET");
+    expect(res.status).toBe(405);
+    expect(res.res.headers.get("allow")).toBe("POST");
+  });
+
+  test("응답은 no-store 다", async () => {
+    setup({ report: { schema_version: "2026-11-v3", payload: {} } });
+    const res = await post({ attemptId: ATTEMPT, answers: {} });
+    expect(res.res.headers.get("cache-control")).toBe("no-store");
+  });
+});
+
+describe("diagnosis/submit 읽기 순서", () => {
+  test("저장된 리포트 확인과 프로필 읽기를 함께 시작한다", async () => {
+    const log = setup({
+      holdReport: true,
+      report: { schema_version: "2026-11-v3", payload: { stored: 1 } },
+    });
+    const pending = post({ attemptId: ATTEMPT, answers: {} });
+    await vi.waitFor(() => {
+      expect(log.release).not.toBeNull();
+      expect(log.tables).toContain("profiles");
+    });
+    log.release?.();
+    expect((await pending).status).toBe(200);
+  });
+
+  test("두 읽기가 모두 실패하면 저장된 리포트 오류가 응답을 정한다", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    setup({
+      reportError: { message: "report boom" },
+      profileError: { message: "profile boom" },
+    });
+    const res = await post({ attemptId: ATTEMPT, answers: {} });
+    expect(res.status).toBe(500);
+    expect(spy.mock.calls.map((call) => call[0])).toEqual([
+      "diagnosis/submit 기존 리포트 조회 실패:",
+    ]);
+  });
+
+  test("저장된 리포트가 있으면 프로필 오류는 응답에 영향이 없다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    setup({
+      report: { schema_version: "2026-11-v3", payload: { stored: 1 } },
+      profileError: { message: "profile boom" },
+    });
+    const res = await post({ attemptId: ATTEMPT, answers: {} });
+    expect(res.status).toBe(200);
   });
 });
 
@@ -157,7 +248,6 @@ describe("diagnosis/submit replay and validation", () => {
     const res = await post({ attemptId: ATTEMPT, answers: {} });
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
-      ok: true,
       schemaVersion: "2026-11-v3",
       payload: { stored: 1 },
     });
@@ -169,8 +259,8 @@ describe("diagnosis/submit replay and validation", () => {
     const res = await post({ attemptId: ATTEMPT, answers: {} });
     expect(res.status).toBe(400);
     expect(res.body).toMatchObject({
-      error: { code: "INVALID_ANSWERS" },
-      errors: expect.arrayContaining([{ question: "q1", reason: "missing" }]),
+      code: "INVALID_ANSWERS",
+      errors: expect.arrayContaining([{ path: "q1", message: "missing" }]),
     });
     expect(engine.score).not.toHaveBeenCalled();
   });
@@ -214,11 +304,7 @@ describe("diagnosis/submit scoring", () => {
     });
     const res = await post({ attemptId: ATTEMPT, answers: CALC_EXAMPLE });
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({
-      ok: true,
-      schemaVersion: "2026-11-v3",
-      payload,
-    });
+    expect(res.body).toEqual({ schemaVersion: "2026-11-v3", payload });
     expect(engine.score).toHaveBeenCalledWith(CALC_EXAMPLE, {
       diagnosedAt: "2026-11-09",
       joinedAt: "2026-11-01",

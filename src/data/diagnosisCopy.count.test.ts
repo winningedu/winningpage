@@ -39,14 +39,14 @@ import {
 } from "@/data/diagnosisScreenCopy.ts";
 import { fill, findBannedPhrases } from "@/lib/diagnosisCopyBinding.ts";
 import { SELF_DECIDED } from "@/lib/diagnosisReport.ts";
-import { sourceOf } from "@/lib/diagnosisScoringTestFixtures.ts";
+import { sourceOf, tableEntry } from "@/lib/diagnosisScoringTestFixtures.ts";
 
 /* ================================================================== *
  * S11. §8 CASE-10 — 문구 개수 검산
  * ================================================================== */
 
 const typeCount = TYPE_CODES.reduce((sum, code) => {
-  const copy = TYPE_COPY[code];
+  const copy = tableEntry(TYPE_COPY, code);
   return sum + (copy ? 2 + (copy.todos?.length ?? 0) : 0);
 }, 0);
 test("TYPE_COPY = 8유형 × 5 = 40", () => {
@@ -57,7 +57,7 @@ test("TYPE_CODES 8종", () => {
 });
 
 const areaCopyCount = AREA_CODES.reduce((sum, area) => {
-  const copy = AREA_COPY[area];
+  const copy = tableEntry(AREA_COPY, area);
   if (!copy) return sum;
   return (
     sum +
@@ -106,7 +106,8 @@ const DIFFICULTY_MARKERS = [
 ];
 const areaLevelMismatches: string[] = [];
 AREA_CODES.forEach((area) => {
-  const levels = AREA_COPY[area]?.levels ?? {};
+  const levels: Record<string, string> =
+    tableEntry(AREA_COPY, area)?.levels ?? {};
   ["L4", "L5"].forEach((level) => {
     const text = levels[level] ?? "";
     if (!DIFFICULTY_MARKERS.some((marker) => text.includes(marker))) {
@@ -132,7 +133,8 @@ test("F-21 전수검사가 12영역 전부를 돌았다(경로 오타로 조용�
 });
 
 const narrativeCount = PAGE1_AREAS.reduce((sum, area) => {
-  const copy = NARRATIVE_COPY[area] ?? {};
+  const copy: Record<string, { title?: string; body?: string }> =
+    tableEntry(NARRATIVE_COPY, area) ?? {};
   return (
     sum +
     Object.values(NARRATIVE_STATE_LABEL).reduce((inner, label) => {
@@ -146,13 +148,13 @@ test("NARRATIVE_COPY = P1 6영역 × 4상태 × 2 = 48", () => {
 });
 // PAGE2 6영역은 03 시트에 없다. 만들어 넣으면 원본에 없는 문구를 창작한 것이다.
 test("PAGE2 6영역은 진단 서술이 없다", () => {
-  expect(PAGE2_AREAS.every((area) => NARRATIVE_COPY[area] === undefined)).toBe(
-    true,
-  );
+  expect(
+    PAGE2_AREAS.every((area) => tableEntry(NARRATIVE_COPY, area) === undefined),
+  ).toBe(true);
 });
 
 const serviceCopyCount = SERVICE_CODES.reduce((sum, code) => {
-  const copy = SERVICE_COPY[code];
+  const copy = tableEntry(SERVICE_COPY, code);
   if (!copy) return sum;
   return sum + Object.keys(copy.tiers ?? {}).length + (copy.tags?.length ?? 0);
 }, 0);
@@ -221,9 +223,11 @@ const tokenBearing = Object.entries({
 }).filter(([, text]) => typeof text === "string" && text.match(tokenPattern));
 tokenBearing.forEach(([key, text]) => {
   const tokens = [...text.matchAll(tokenPattern)].map((match) => match[1]);
-  const scope = TOKEN_SCOPE[key] ?? [];
+  const scope = tableEntry(TOKEN_SCOPE, key) ?? [];
   test(`TOKEN_SCOPE['${key}'] 가 토큰 전량을 덮는다`, () => {
-    expect(tokens.every((token) => scope.includes(token))).toBe(true);
+    expect(
+      tokens.every((token) => token !== undefined && scope.includes(token)),
+    ).toBe(true);
   });
 });
 test("스코프 밖 토큰은 치환하지 않는다", () => {

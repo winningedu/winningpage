@@ -4,6 +4,36 @@
 // 요구해 vitest로 안정적으로 돌릴 수 없다(scripts/dev/report-pdf-smoke.mts가
 // 대신 통합 검증한다).
 
+export interface SanitizePrintHtmlOptions {
+  /** isAllowedBaseUrl로 이미 검증된 baseUrl의 origin, CSP의 img-src/style-src/
+   * font-src에 'self' 대신 이 값을 명시한다. */
+  baseOrigin: string;
+}
+
+export interface RuntimeEnv {
+  VERCEL?: string;
+  AWS_LAMBDA_FUNCTION_NAME?: string;
+  CHROMIUM_PACK_URL?: string;
+  PUPPETEER_EXECUTABLE_PATH?: string;
+}
+
+// 인스턴스 하나가 렌더 요청을 동시에 너무 많이 받으면 브라우저 프로세스가
+// 메모리 압박으로 죽는다, api/_lib/pdf/render.ts가 이 세마포어로 동시 렌더 수를
+// 제한한다. 순수 로직만 여기 둔다(브라우저 자체는 vitest로 검증할 수 없다).
+export interface Semaphore {
+  /** 슬롯을 획득하면 release 함수를 담은 프라미스를 반환한다, 슬롯이 꽉 찼으면
+   * 다른 acquire가 release를 부를 때까지 대기한다(선입선출 큐). */
+  acquire(): Promise<() => void>;
+}
+
+// 사용자별(요청 body의 인증된 userId 기준) 인메모리 슬라이딩 윈도우 속도 제한,
+// 인스턴스 로컬이라 인스턴스가 여러 개면 한도가 인스턴스 수만큼 느슨해질 수
+// 있지만, 한 인스턴스가 무한정 렌더를 받는 남용을 막는 1차 방어선이다.
+export interface RateLimiter {
+  /** 이번 요청을 허용하면 true를 반환하고 창에 기록한다. 초과면 false. */
+  tryConsume(key: string, now: number): boolean;
+}
+
 /** 폼 본문 html 필드 상한 — 초과 시 413. 이 값은 **디코딩 후** html 문자열의
  * UTF-8 바이트 수 기준이다(isHtmlTooLarge가 Buffer.byteLength로 잰다) —
  * 폼 전체를 urlencoded로 인코딩한 뒤(대략 3배 부풀림) 크기와는 다르다.
@@ -75,12 +105,6 @@ function injectContentSecurityPolicy(html: string, baseOrigin: string): string {
     HEAD_OPEN_TAG_RE,
     (headOpenTag) => `${headOpenTag}${meta}`,
   );
-}
-
-export interface SanitizePrintHtmlOptions {
-  /** isAllowedBaseUrl로 이미 검증된 baseUrl의 origin — CSP의 img-src/style-src/
-   * font-src에 'self' 대신 이 값을 명시한다. */
-  baseOrigin: string;
 }
 
 export function sanitizePrintHtml(
@@ -163,13 +187,6 @@ export function buildContentDispositionHeader(fileName: string): string {
   return `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
 }
 
-export interface RuntimeEnv {
-  VERCEL?: string;
-  AWS_LAMBDA_FUNCTION_NAME?: string;
-  CHROMIUM_PACK_URL?: string;
-  PUPPETEER_EXECUTABLE_PATH?: string;
-}
-
 /** Vercel/Lambda 서버리스 실행인지 판별 — true면 @sparticuz/chromium-min 바이너리
  * (원격 pack) 경로를 쓰고, false(로컬 개발)면 로컬 설치된 Chrome을 쓴다. */
 export function isServerlessRuntime(env: RuntimeEnv): boolean {
@@ -237,15 +254,6 @@ export async function runWithCleanup<T>(
   return result as T;
 }
 
-// 인스턴스 하나가 렌더 요청을 동시에 너무 많이 받으면 브라우저 프로세스가
-// 메모리 압박으로 죽는다, api/_lib/pdf/render.ts가 이 세마포어로 동시 렌더 수를
-// 제한한다. 순수 로직만 여기 둔다(브라우저 자체는 vitest로 검증할 수 없다).
-export interface Semaphore {
-  /** 슬롯을 획득하면 release 함수를 담은 프라미스를 반환한다 — 슬롯이 꽉 찼으면
-   * 다른 acquire가 release를 부를 때까지 대기한다(선입선출 큐). */
-  acquire(): Promise<() => void>;
-}
-
 export function createSemaphore(maxConcurrent: number): Semaphore {
   let active = 0;
   const queue: Array<() => void> = [];
@@ -280,14 +288,6 @@ export const RENDER_CONCURRENCY_LIMIT = 2;
 // 큐 대기가 이 시간(ms)을 넘으면 503으로 응답한다 — 사용자를 무한정 붙잡지
 // 않는다.
 export const RENDER_QUEUE_TIMEOUT_MS = 20_000;
-
-// 사용자별(요청 body의 인증된 userId 기준) 인메모리 슬라이딩 윈도우 속도 제한 —
-// 인스턴스 로컬이라 인스턴스가 여러 개면 한도가 인스턴스 수만큼 느슨해질 수
-// 있지만, 한 인스턴스가 무한정 렌더를 받는 남용을 막는 1차 방어선이다.
-export interface RateLimiter {
-  /** 이번 요청을 허용하면 true를 반환하고 창에 기록한다. 초과면 false. */
-  tryConsume(key: string, now: number): boolean;
-}
 
 // api/report-pdf.ts가 사용자(userId)당 적용하는 한도 — 1분에 5회.
 export const REPORT_PDF_RATE_LIMIT_MAX = 5;

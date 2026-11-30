@@ -3,10 +3,10 @@
 import { copy, numbersIn, reportCell } from "../copy.js";
 import { LIKERT_LEVELS, SCALE_ITEMS, scaleValue } from "../likert.js";
 import { OPTIONS } from "../options.js";
-import type { Engine } from "../report.js";
 import type {
   DiagnosisV3Answers,
   DiagnosisV3Scores,
+  Engine,
   GoalCell,
   Page2,
 } from "../types.js";

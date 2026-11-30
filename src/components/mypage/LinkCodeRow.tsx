@@ -1,20 +1,20 @@
 import { useState } from "react";
 import { copyTextWithToast } from "@/lib/clipboard";
 
-const ROW_BOX_CLASS =
-  "flex h-13 items-center rounded-xl border border-line px-5 text-base text-ink";
-
-const ACTION_CLASS =
-  "shrink-0 whitespace-nowrap text-sm font-semibold text-accent underline underline-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
-
-type LinkCodeRowProps = {
+interface LinkCodeRowProps {
   label: string;
   code: string;
   /** 복사 버튼을 둘지. 학부모 매칭에 쓰는 스쿨멘토 학생 고유코드에서 켠다(사 #111). */
   copyable: boolean;
   reissuing: boolean;
   onReissue: () => void;
-};
+}
+
+const ROW_BOX_CLASS =
+  "flex h-13 items-center rounded-xl border border-line px-5 text-base text-ink";
+
+const ACTION_CLASS =
+  "shrink-0 whitespace-nowrap text-sm font-semibold text-accent underline underline-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
 
 // 마이페이지 학생 전용 코드 행. 코드는 학생이 발급하고 학부모가 입력한다(sql/40 issue_student_link_code).
 export default function LinkCodeRow({

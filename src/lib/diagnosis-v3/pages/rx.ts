@@ -1,10 +1,15 @@
 // 처방표 of 4p and 6p (22 r53, r69; 20_처방규칙 via prescription.ts).
 
 import { copy, fill } from "../copy.js";
-import { LIKERT_LEVELS, type Likert, SCALE_ITEMS } from "../likert.js";
-import { formatDue, type Plan, taskText } from "../plan.js";
-import type { Engine } from "../report.js";
-import type { Prescription, PrescriptionTable } from "../types.js";
+import { LIKERT_LEVELS, SCALE_ITEMS } from "../likert.js";
+import { formatDue, taskText } from "../plan.js";
+import type {
+  Engine,
+  Likert,
+  Plan,
+  Prescription,
+  PrescriptionTable,
+} from "../types.js";
 
 const answerLabel = (answer: Likert) => {
   const level = LIKERT_LEVELS[answer];

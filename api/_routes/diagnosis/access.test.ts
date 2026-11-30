@@ -3,7 +3,6 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
-  callHandler,
   createFakeDb,
   createFakeSupabase,
   type FakeDb,
@@ -17,9 +16,13 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => state.db,
 }));
 
-import handler from "./access.js";
+import { createRootApp } from "../../_lib/hono/root.js";
+import { diagnosisAccess } from "./access.js";
 
 let db: FakeDb;
+let fromTables: string[];
+const gate: { release: (() => void) | null } = { release: null };
+const releaseHeld = () => gate.release?.();
 
 const tenantRow = (over: Record<string, unknown> = {}) => ({
   allowed: true,
@@ -35,9 +38,13 @@ const tenantRow = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function setup(row: Record<string, unknown> = tenantRow()) {
+function setup(
+  row: Record<string, unknown> = tenantRow(),
+  attempts: Record<string, unknown>[] = [],
+  holdEntitlement = false,
+) {
   db = createFakeDb({
-    tables: { diagnosis_attempts: [] },
+    tables: { diagnosis_attempts: attempts },
     rpcs: {
       fn_tenant_usage_state: () => [row],
       fn_program_access_state: () => [
@@ -52,16 +59,37 @@ function setup(row: Record<string, unknown> = tenantRow()) {
   });
   const supabase = createFakeSupabase(db);
   const baseFrom = supabase.from;
-  supabase.from = (table: string) =>
-    Object.assign(baseFrom(table), { in: () => baseFrom(table) });
+  fromTables = [];
+  supabase.from = (table: string) => {
+    fromTables.push(table);
+    return Object.assign(baseFrom(table), { in: () => baseFrom(table) });
+  };
+  if (holdEntitlement) {
+    const baseRpc = supabase.rpc;
+    supabase.rpc = async (name: string, args: Record<string, unknown>) => {
+      if (name === "fn_program_access_state") {
+        await new Promise<void>((resolve) => {
+          gate.release = resolve;
+        });
+      }
+      return baseRpc(name, args);
+    };
+  }
   Object.assign(supabase.auth, {
     getUser: async () => ({ data: { user: { id: "me" } }, error: null }),
   });
   state.db = supabase;
 }
 
-const access = () =>
-  callHandler(handler as never, {}, { authorization: "Bearer t" });
+const app = createRootApp().route("/api/diagnosis/access", diagnosisAccess);
+
+const access = async (
+  headers: Record<string, string> = { authorization: "Bearer t" },
+  method = "POST",
+) => {
+  const res = await app.request("/api/diagnosis/access", { method, headers });
+  return { status: res.status, body: await res.json(), res };
+};
 
 beforeEach(() => vi.spyOn(console, "warn").mockImplementation(() => {}));
 afterEach(() => {
@@ -74,6 +102,7 @@ describe("diagnosis/access 위닝", () => {
     vi.stubEnv("SITE", "winning");
     setup();
     const res = await access();
+    expect(res.status).toBe(200);
     expect(res.body).toEqual({
       allowed: true,
       freeAvailable: true,
@@ -84,6 +113,43 @@ describe("diagnosis/access 위닝", () => {
     expect(db.rpcCalls.map((c) => c.name)).not.toContain(
       "fn_tenant_usage_state",
     );
+  });
+
+  test("무료 1회를 썼고 이용권이 없으면 막는다", async () => {
+    vi.stubEnv("SITE", "winning");
+    setup(tenantRow(), [{ id: "a1", profile_id: "me", kind: "free" }]);
+    const res = await access();
+    expect(res.body).toMatchObject({ allowed: false, freeAvailable: false });
+  });
+
+  test("무료 사용 이력 읽기, 이용권 판정, 회차 읽기를 함께 시작한다", async () => {
+    vi.stubEnv("SITE", "winning");
+    gate.release = null;
+    setup(tenantRow(), [], true);
+    const pending = access();
+    await vi.waitFor(() => {
+      expect(gate.release).not.toBeNull();
+      expect(fromTables).toContain("diagnosis_attempts");
+      expect(fromTables).toContain("program_access");
+    });
+    releaseHeld();
+    expect((await pending).status).toBe(200);
+  });
+});
+
+describe("diagnosis/access 인증과 메서드", () => {
+  test("토큰이 없으면 401 problem", async () => {
+    setup();
+    const res = await access({});
+    expect(res.status).toBe(401);
+    expect(res.body).toMatchObject({ code: "UNAUTHENTICATED" });
+  });
+
+  test("POST 가 아니면 405 와 Allow", async () => {
+    setup();
+    const res = await access({ authorization: "Bearer t" }, "GET");
+    expect(res.status).toBe(405);
+    expect(res.res.headers.get("allow")).toBe("POST");
   });
 });
 

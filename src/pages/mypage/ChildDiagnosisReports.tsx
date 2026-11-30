@@ -1,11 +1,8 @@
-import { useEffect, useState } from "react";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import DiagnosisReportList from "@/components/mypage/DiagnosisReportList";
-import {
-  type DiagnosisReportListItem,
-  listDiagnosisReports,
-} from "@/lib/diagnosisReportQueries";
-import { supabase } from "@/lib/supabase";
+import { listDiagnosisReports } from "@/lib/diagnosisReportQueries";
+import { useApprovedChild } from "@/lib/mypage/hooks";
 
 // 학부모가 자녀의 학습진단 리포트 "회차 목록"을 여는 뷰어.
 // 진입: 마이페이지 > 자녀 등록 및 수정 > 자녀 카드 > "학습진단 리포트 보기"(다른 유닛이 건다).
@@ -20,65 +17,24 @@ import { supabase } from "@/lib/supabase";
 // 관리자만 select)가 listDiagnosisReports 호출 자체에서 그 재확인을 겸한다(권한 없는
 // studentId로 조회해도 빈 배열만 돌아온다, 에러 아님).
 
-type ParentChildRow = {
-  student_profile_id: string;
-  student_name: string;
-  link_status: string;
-};
-
 export default function ChildDiagnosisReports() {
   const { studentId } = useParams();
 
   // undefined 로딩 / null 권한없음 — ChildReport.tsx와 동일한 3상태.
-  const [child, setChild] = useState<ParentChildRow | null | undefined>(
-    undefined,
-  );
+  const child = useApprovedChild(studentId);
 
-  useEffect(() => {
-    let alive = true;
-
-    (async () => {
-      const { data, error } = await supabase.rpc("fn_parent_children");
-      if (!alive) return;
-
-      if (error) {
-        console.error("자녀 조회 실패:", error);
-        setChild(null);
-        return;
-      }
-
-      const found = (data || []).find(
-        (row) =>
-          row.student_profile_id === studentId &&
-          row.link_status === "approved",
-      );
-      setChild(found || null);
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, [studentId]);
-
-  const [reports, setReports] = useState<DiagnosisReportListItem[] | null>(
-    null,
-  );
-
-  useEffect(() => {
-    // child가 승인된 연결로 확정되기 전에는 조회하지 않는다 — ChildReport.tsx와 같은 이유
-    // (권한 판정 두 번을 순서대로 태워 불필요한 빈 목록 깜빡임을 피한다).
-    if (!child || !studentId) return;
-
-    let alive = true;
-    setReports(null);
-    listDiagnosisReports(studentId).then((list) => {
-      if (alive) setReports(list);
-    });
-
-    return () => {
-      alive = false;
-    };
-  }, [child, studentId]);
+  // child가 승인된 연결로 확정되기 전에는 조회하지 않는다 - ChildReport.tsx와 같은 이유
+  // (권한 판정 두 번을 순서대로 태워 불필요한 빈 목록 깜빡임을 피한다). null 은 불러오는 중이다.
+  const { data } = useQuery({
+    queryKey: ["diagnosis", "reports", studentId],
+    queryFn:
+      child && studentId
+        ? ({ signal }) => listDiagnosisReports(studentId, signal)
+        : skipToken,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const reports = data ?? null;
 
   if (child === undefined) {
     return (

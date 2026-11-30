@@ -9,12 +9,13 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryWrapper, stubApi } from "@/components/enrollment/testUtils";
 import type { ProfileValues } from "../types";
 import ProfileForm from "./ProfileForm";
 
 const state = vi.hoisted(() => ({ studentEnrollment: true }));
-const mockApiFetch = vi.fn();
+let calls: ReturnType<typeof stubApi> = [];
 
 vi.mock("@/config/site", () => ({
   site: {
@@ -26,30 +27,35 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-vi.mock("@/lib/apiFetch", () => ({
-  getAuthHeader: async () => ({ Authorization: "Bearer student-token" }),
-  apiFetch: (...args: unknown[]) => mockApiFetch(...args),
+vi.mock("@/lib/supabase", () => ({
+  supabase: {
+    auth: {
+      getSession: async () => ({
+        data: { session: { access_token: "t", user: { id: "student-1" } } },
+      }),
+    },
+  },
 }));
 
 // 올해 학적이 있는 학생(enrolled)과 없는 학생.
 function answerMe(enrolled: boolean) {
-  mockApiFetch.mockResolvedValue({
-    status: 200,
-    ok: true,
-    json: async () => ({
-      ok: true,
-      orgType: "학교",
-      enrollment: enrolled
-        ? {
-            schoolYear: 2026,
-            grade: "고2",
-            groupName: null,
-            className: "3",
-            number: 1,
-          }
-        : null,
-      pending: null,
-    }),
+  calls = stubApi({
+    "GET /api/enrollment/me": {
+      body: {
+        orgType: "학교",
+        isCatchAll: false,
+        enrollment: enrolled
+          ? {
+              schoolYear: 2026,
+              grade: "고2",
+              groupName: null,
+              className: "3",
+              number: 1,
+            }
+          : null,
+        pending: null,
+      },
+    },
   });
 }
 
@@ -68,12 +74,16 @@ function renderForm(grade: ProfileValues["grade"]) {
     <MemoryRouter>
       <ProfileForm values={values(grade)} saving={false} onSubmit={() => {}} />
     </MemoryRouter>,
+    { wrapper: QueryWrapper },
   );
 }
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 beforeEach(() => {
   state.studentEnrollment = true;
-  mockApiFetch.mockReset();
   answerMe(true);
 });
 
@@ -92,7 +102,7 @@ describe("ProfileForm 학년 고정(사 #40)", () => {
 
   it("빈 채로 열려 학생이 고른 학년은 다시 바꿀 수 있다", async () => {
     renderForm(null);
-    await waitFor(() => expect(mockApiFetch).toHaveBeenCalled());
+    await waitFor(() => expect(calls.length).toBeGreaterThan(0));
 
     fireEvent.change(screen.getByLabelText("현재 학년"), {
       target: { value: "고2" },
@@ -107,7 +117,7 @@ describe("ProfileForm 학년 고정(사 #40)", () => {
     answerMe(false);
     renderForm("고2");
 
-    await waitFor(() => expect(mockApiFetch).toHaveBeenCalled());
+    await waitFor(() => expect(calls.length).toBeGreaterThan(0));
     expect(screen.getByLabelText("현재 학년")).toBeEnabled();
   });
 
@@ -115,7 +125,7 @@ describe("ProfileForm 학년 고정(사 #40)", () => {
     state.studentEnrollment = false;
     renderForm("고2");
 
-    expect(mockApiFetch).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
     expect(screen.getByLabelText("현재 학년")).toBeEnabled();
   });
 });

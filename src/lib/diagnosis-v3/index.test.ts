@@ -7,7 +7,7 @@ import {
   validAnswers,
 } from "./testFixtures.js";
 import type { DiagnosisV3Answers } from "./types.js";
-import { SCHEMA_VERSION } from "./types.js";
+import { SCHEMA_VERSION } from "./version.js";
 
 const calc = () => scoreDiagnosisV3(CALC_EXAMPLE, CALC_EXAMPLE_CONTEXT);
 

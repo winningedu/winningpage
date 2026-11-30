@@ -2,16 +2,6 @@
   "api/_lib/console/consoleTestKit.ts": {
     "sharedTypeOutsideTypesFile": 1
   },
-  "api/_lib/console/diagnosisStatus.ts": {
-    "crossDomainTypesImport": 1
-  },
-  "api/_lib/console/diagnosisV3TestKit.ts": {
-    "crossDomainTypesImport": 1
-  },
-  "api/_lib/diagnosis/admissionInputs.ts": {
-    "handContractType": 1,
-    "objectTypeAlias": 1
-  },
   "api/_lib/handler.ts": {
     "lateTypeDecl": 3
   },
@@ -37,12 +27,6 @@
     "handContractType": 1,
     "lateTypeDecl": 5,
     "objectTypeAlias": 4
-  },
-  "api/_lib/pdf/render.ts": {
-    "lateTypeDecl": 1
-  },
-  "api/_lib/pdf/report.ts": {
-    "lateTypeDecl": 4
   },
   "api/_lib/phoneCode.ts": {
     "handContractType": 1,
@@ -85,16 +69,6 @@
     "lateTypeDecl": 1,
     "sharedTypeOutsideTypesFile": 1,
     "objectTypeAlias": 1
-  },
-  "api/_routes/enrollment/join-tenant.ts": {
-    "lateTypeDecl": 2
-  },
-  "api/_routes/enrollment/request-change.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 1
-  },
-  "api/_routes/enrollment/self-assign.ts": {
-    "lateTypeDecl": 1
   },
   "api/_routes/mentor-apply.ts": {
     "lateTypeDecl": 2,
@@ -381,22 +355,6 @@
     "lateTypeDecl": 3,
     "objectTypeAlias": 3
   },
-  "src/components/enrollment/EnrollmentForm.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/enrollment/JoinTenantModal.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/enrollment/api.ts": {
-    "handContractType": 4,
-    "lateTypeDecl": 6,
-    "untypedApiParse": 1
-  },
-  "src/components/enrollment/useMyEnrollment.ts": {
-    "lateTypeDecl": 1,
-    "sharedTypeOutsideTypesFile": 1
-  },
   "src/components/faq/FaqAccordionRow.tsx": {
     "objectTypeAlias": 2
   },
@@ -528,25 +486,6 @@
   "src/components/myMenuItems.ts": {
     "objectTypeAlias": 1
   },
-  "src/components/mypage/ChangeEmailModal.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/mypage/ChangePasswordModal.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/mypage/LinkCodeRow.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/mypage/MyPageModalShell.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 1
-  },
-  "src/components/mypage/MyPageTabs.tsx": {
-    "objectTypeAlias": 2
-  },
   "src/components/mypage/MyServicesTab.tsx": {
     "lateTypeDecl": 9,
     "objectTypeAlias": 8
@@ -554,10 +493,6 @@
   "src/components/mypage/OrderAmountBreakdown.tsx": {
     "objectTypeAlias": 1,
     "longInlineObjectType": 1
-  },
-  "src/components/mypage/OrgCodeModal.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
   },
   "src/components/mypage/PaymentDetailModal.tsx": {
     "lateTypeDecl": 2,
@@ -575,13 +510,6 @@
     "lateTypeDecl": 3,
     "objectTypeAlias": 3
   },
-  "src/components/mypage/ProfileField.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/mypage/ProfileTab.tsx": {
-    "lateTypeDecl": 5,
-    "objectTypeAlias": 4
-  },
   "src/components/mypage/ReceiptModal.tsx": {
     "objectTypeAlias": 3
   },
@@ -596,29 +524,9 @@
     "lateTypeDecl": 4,
     "objectTypeAlias": 4
   },
-  "src/components/mypage/ServiceCard.tsx": {
-    "objectTypeAlias": 3
-  },
-  "src/components/mypage/ToggleRow.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/mypage/UnlinkParentModal.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/mypage/WithdrawModal.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 1
-  },
   "src/components/mypage/bundleComposition.ts": {
     "lateTypeDecl": 1,
     "objectTypeAlias": 1
-  },
-  "src/components/mypage/modal/InfoRowList.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/mypage/modal/ModalFooter.tsx": {
-    "objectTypeAlias": 2
   },
   "src/components/mypage/modal/RefundAmountSummary.tsx": {
     "objectTypeAlias": 1
@@ -626,18 +534,9 @@
   "src/components/mypage/modal/RejectReasonField.tsx": {
     "objectTypeAlias": 1
   },
-  "src/components/mypage/parent/ChildCard.tsx": {
-    "lateTypeDecl": 3,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 3
-  },
   "src/components/mypage/parent/EnrollmentRequestModal.tsx": {
     "lateTypeDecl": 2,
     "objectTypeAlias": 2
-  },
-  "src/components/mypage/parent/LinkChildModal.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
   },
   "src/components/mypage/parent/ParentPaymentsTab.tsx": {
     "lateTypeDecl": 3,
@@ -646,9 +545,6 @@
   "src/components/mypage/parent/RefundApprovalModal.tsx": {
     "lateTypeDecl": 3,
     "objectTypeAlias": 3
-  },
-  "src/components/mypage/parent/RemoveChildModal.tsx": {
-    "objectTypeAlias": 1
   },
   "src/components/mypage/paymentRows.ts": {
     "lateTypeDecl": 2,
@@ -1027,10 +923,6 @@
   "src/context/ToastContext.tsx": {
     "longInlineObjectType": 1
   },
-  "src/data/diagnosisSurveyV3.ts": {
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 3
-  },
   "src/hooks/useFooterOperatorImage.ts": {
     "objectTypeAlias": 2
   },
@@ -1061,106 +953,6 @@
     "lateTypeDecl": 1
   },
   "src/lib/clipboard.ts": {
-    "objectTypeAlias": 1
-  },
-  "src/lib/diagnosis-v3/codes.ts": {
-    "lateTypeDecl": 10,
-    "sharedTypeOutsideTypesFile": 9,
-    "objectTypeAlias": 1
-  },
-  "src/lib/diagnosis-v3/likert.ts": {
-    "lateTypeDecl": 1,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1
-  },
-  "src/lib/diagnosis-v3/mbti.ts": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 1
-  },
-  "src/lib/diagnosis-v3/options.ts": {
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1
-  },
-  "src/lib/diagnosis-v3/plan.ts": {
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1
-  },
-  "src/lib/diagnosis-v3/prescription.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 2
-  },
-  "src/lib/diagnosis-v3/report.ts": {
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1
-  },
-  "src/lib/diagnosis-v3/scoring.ts": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 1
-  },
-  "src/lib/diagnosis-v3/services.ts": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 3
-  },
-  "src/lib/diagnosis-v3/source/scoreSheets.ts": {
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1
-  },
-  "src/lib/diagnosis-v3/subjects.ts": {
-    "lateTypeDecl": 1
-  },
-  "src/lib/diagnosis-v3/temperament.ts": {
-    "lateTypeDecl": 12,
-    "objectTypeAlias": 8
-  },
-  "src/lib/diagnosis-v3/types.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 47,
-    "objectTypeAlias": 32,
-    "runtimeInTypesFile": 1
-  },
-  "src/lib/diagnosis-v3/urgency.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/lib/diagnosis-v3/validate.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/lib/diagnosisAccess.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "longInlineObjectType": 1
-  },
-  "src/lib/diagnosisAdmissionCascade.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/lib/diagnosisAdmissionCuts.ts": {
-    "handContractType": 1,
-    "objectTypeAlias": 3
-  },
-  "src/lib/diagnosisAdmissionMasterQueries.ts": {
-    "objectTypeAlias": 4
-  },
-  "src/lib/diagnosisCopyBinding.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/lib/diagnosisDraft.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/lib/diagnosisReport.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 3,
-    "longInlineObjectType": 1
-  },
-  "src/lib/diagnosisReportQueries.ts": {
-    "sharedTypeOutsideTypesFile": 2
-  },
-  "src/lib/diagnosisSubmitApi.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 2,
     "objectTypeAlias": 1
   },
   "src/lib/entitlement.ts": {
@@ -1315,22 +1107,11 @@
   "src/pages/column/kind.ts": {
     "lateTypeDecl": 1
   },
-  "src/pages/mypage/ChildDiagnosisReport.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/pages/mypage/ChildDiagnosisReports.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/pages/mypage/ChildReport.tsx": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 1
-  },
   "src/pages/mypage/useMyPageOrders.ts": {
     "objectTypeAlias": 2
   },
   "src/pages/mypage/useMyPageProfile.ts": {
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1
+    "sharedTypeOutsideTypesFile": 1
   },
   "src/pages/paymentSuccessCopy.ts": {
     "handContractType": 1
