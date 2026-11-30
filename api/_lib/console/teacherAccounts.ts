@@ -209,11 +209,11 @@ export async function ensureAuthUser(
 
 /** DB 함수 실패. code 는 SQLSTATE(WC0xx, 23505 등)라 라우트가 코드별 응답으로 바꾼다. */
 export class RpcError extends Error {
-  constructor(
-    fn: string,
-    readonly code: string | undefined,
-  ) {
+  readonly code: string | undefined;
+
+  constructor(fn: string, code: string | undefined) {
     super(`${fn} failed`);
+    this.code = code;
   }
 }
 
