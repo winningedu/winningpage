@@ -26,6 +26,7 @@ import {
   type ApiHandler,
   adminMe,
   homeroomMe,
+  problem,
   renderRoutes,
   stubApi,
 } from "../testUtils";
@@ -125,7 +126,7 @@ describe("ImportSetupPage 그룹 추가", () => {
       "GET /api/console/groups": () => ({ body: { groups } }),
       "POST /api/console/groups": () => {
         groups.push({ id: "g3", name: "B레벨", studentCount: 0 });
-        return { body: { ok: true, groupId: "g3" } };
+        return { body: { groupId: "g3" } };
       },
     });
     renderRoutes(routes, "/teacher/import");
@@ -150,15 +151,11 @@ describe("ImportSetupPage 그룹 추가", () => {
   it("서버가 거절하면 서버 문구를 토스트로 보이고 입력을 남긴다", async () => {
     stubImport({
       extra: {
-        "POST /api/console/groups": {
-          status: 409,
-          body: {
-            error: {
-              code: "GROUP_EXISTS",
-              message: "이미 있는 그룹 이름이에요.",
-            },
-          },
-        },
+        "POST /api/console/groups": problem(
+          409,
+          "GROUP_EXISTS",
+          "이미 있는 그룹 이름이에요.",
+        ),
       },
     });
     renderRoutes(routes, "/teacher/import");
@@ -184,7 +181,7 @@ describe("ImportSetupPage 그룹 삭제", () => {
       "GET /api/console/groups": () => ({ body: { groups } }),
       "POST /api/console/groups/delete": () => {
         groups.pop();
-        return { body: { ok: true } };
+        return { body: {} };
       },
     });
     renderRoutes(routes, "/teacher/import");

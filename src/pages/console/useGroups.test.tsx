@@ -3,15 +3,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ request: vi.fn() }));
-vi.mock("./api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./api")>()),
-  consoleRequest: mocks.request,
+const mocks = vi.hoisted(() => ({ getSession: vi.fn() }));
+vi.mock("@/lib/supabase", () => ({
+  supabase: { auth: { getSession: mocks.getSession } },
 }));
 
-import { adminMe } from "./testUtils";
+import { adminMe, stubApi } from "./testUtils";
 import type { ClassOption } from "./useClasses";
 import { ConsoleMeContext } from "./useConsoleMe";
 import { useGroupOptions } from "./useGroups";
@@ -30,10 +29,12 @@ const cls = (
 });
 const classes = [cls("a", "고1", "g1"), cls("b", "고2", "g2")];
 const registered = [
-  { id: "g0", name: "이름g0" },
-  { id: "g1", name: "이름g1" },
-  { id: "g2", name: "이름g2" },
+  { id: "g0", name: "이름g0", studentCount: 0 },
+  { id: "g1", name: "이름g1", studentCount: 2 },
+  { id: "g2", name: "이름g2", studentCount: 1 },
 ];
+const GROUPS_URL = "GET /api/console/groups";
+let calls: ReturnType<typeof stubApi>;
 
 function wrapper({ children }: { children: ReactNode }) {
   return (
@@ -50,12 +51,14 @@ function wrapper({ children }: { children: ReactNode }) {
 const ids = (options: { id: string }[]) => options.map((o) => o.id);
 
 beforeEach(() => {
-  mocks.request.mockReset();
-  mocks.request.mockResolvedValue({
-    status: 200,
-    body: { groups: registered },
-    retryAfterSeconds: null,
+  mocks.getSession.mockResolvedValue({
+    data: { session: { user: { id: "u" }, access_token: "tok" } },
   });
+  calls = stubApi({ [GROUPS_URL]: { body: { groups: registered } } });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
 });
 
 describe("useGroupOptions", () => {
@@ -76,16 +79,12 @@ describe("useGroupOptions", () => {
   });
 
   it("읽는 중에는 반에서 만든 목록을, 실패하면 계속 그 목록을 준다", async () => {
-    mocks.request.mockResolvedValue({
-      status: 500,
-      body: {},
-      retryAfterSeconds: null,
-    });
+    calls = stubApi({ [GROUPS_URL]: { status: 500, body: {} } });
     const { result } = renderHook(() => useGroupOptions(classes, "고1"), {
       wrapper,
     });
     expect(ids(result.current)).toEqual(["g1"]);
-    await waitFor(() => expect(mocks.request).toHaveBeenCalled());
+    await waitFor(() => expect(calls.length).toBeGreaterThan(0));
     await new Promise((r) => setTimeout(r, 20));
     expect(ids(result.current)).toEqual(["g1"]);
   });
@@ -106,6 +105,6 @@ describe("useGroupOptions", () => {
       { wrapper },
     );
     expect(ids(result.current)).toEqual(["g1", "g2"]);
-    expect(mocks.request).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
   });
 });

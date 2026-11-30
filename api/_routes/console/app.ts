@@ -6,6 +6,8 @@ import { classesCapacity } from "./classes/capacity.js";
 import { classesDelete } from "./classes/delete.js";
 import { classes } from "./classes.js";
 import { enrollmentRequestsCount } from "./enrollment-requests/count.js";
+import { groupsDelete } from "./groups/delete.js";
+import { groups } from "./groups.js";
 import { me } from "./me.js";
 
 export const consoleApp = consoleFactory
@@ -14,4 +16,6 @@ export const consoleApp = consoleFactory
   .route("/classes/capacity", classesCapacity)
   .route("/classes/delete", classesDelete)
   .route("/enrollment-requests/count", enrollmentRequestsCount)
+  .route("/groups", groups)
+  .route("/groups/delete", groupsDelete)
   .route("/me", me);
