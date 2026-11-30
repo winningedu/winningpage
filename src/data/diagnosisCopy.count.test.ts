@@ -106,7 +106,8 @@ const DIFFICULTY_MARKERS = [
 ];
 const areaLevelMismatches: string[] = [];
 AREA_CODES.forEach((area) => {
-  const levels = tableEntry(AREA_COPY, area)?.levels ?? {};
+  const levels: Record<string, string> =
+    tableEntry(AREA_COPY, area)?.levels ?? {};
   ["L4", "L5"].forEach((level) => {
     const text = levels[level] ?? "";
     if (!DIFFICULTY_MARKERS.some((marker) => text.includes(marker))) {
@@ -132,7 +133,8 @@ test("F-21 전수검사가 12영역 전부를 돌았다(경로 오타로 조용�
 });
 
 const narrativeCount = PAGE1_AREAS.reduce((sum, area) => {
-  const copy = tableEntry(NARRATIVE_COPY, area) ?? {};
+  const copy: Record<string, { title?: string; body?: string }> =
+    tableEntry(NARRATIVE_COPY, area) ?? {};
   return (
     sum +
     Object.values(NARRATIVE_STATE_LABEL).reduce((inner, label) => {
