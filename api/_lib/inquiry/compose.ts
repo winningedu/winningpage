@@ -1,10 +1,8 @@
 // 심화탐구 라우트가 같이 쓰는 DB 묶음 조회와 problem 보조. 라우트와 같은 이유로 단위 테스트하지 않고,
 // 판단은 bootstrap, views, assets 의 순수 함수에 둔다.
 
-import type { VercelResponse } from "@vercel/node";
 import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
 import { ProblemError } from "../hono/problem.js";
-import { sendError } from "../httpResponse.js";
 import {
   findProgramAccessRow,
   hasPaidServiceAccess,
@@ -190,15 +188,4 @@ export async function loadSessionParts(
     topics: topicRows.map(toTopicView),
     draft,
   };
-}
-
-/** 아직 defineHandler 인 라우트가 쓴다(옮기는 중). 마지막 라우트를 옮기면 지운다. */
-export function fail(
-  res: VercelResponse,
-  status: number,
-  code: string,
-  message: string,
-  extra: Record<string, unknown> = {},
-) {
-  sendError(res, "coded", status, message, code, { ok: false, ...extra });
 }

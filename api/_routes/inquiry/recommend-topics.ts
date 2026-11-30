@@ -1,15 +1,15 @@
 // POST /api/inquiry/recommend-topics
 // Authorization: Bearer <access_token>
 //
-// 심화탐구 주제 추천(명세 No.19, 22, 53, 54, 개발계획 §2 9, 10, 부록 B 1번).
+// 심화탐구 주제 추천(명세 No.19, 22, 53, 54, 개발계획 §2 9, 10, 부록 B 1번). 요청, 응답 계약은 shared/inquiry/recommend-topics.ts 다.
 //   요청  { sessionId: uuid, seedTopic?: string | null }
-//   응답 200 { ok, round, topics: TopicView[3], charged, quota: QuotaView, attempts, gradeNote,
+//   응답 200 { round, topics: TopicView[3], charged, quota: QuotaView, attempts, gradeNote,
 //             session: SessionView }
 //         session 은 갱신된 세션 뷰다(status, currentStep, topicRoundCount 를 재조회 없이 반영).
 //         charged 는 이번 요청이 세션 1회를 차감했는지다(이미 차감된 세션의 재추천은 false).
 //         예비 주제(자산 0건)는 topics 의 linkageType 이 interest_based_provisional 이다.
 //
-// 오류 코드(실패 본문 { ok: false, error: { code, message }, ...extra })
+// 오류 코드(problem 바디의 code, 확장 멤버는 extra)
 //   INVALID_BODY 400, NO_ENTITLEMENT 403(미차감 세션인데 이용권이 없음), SESSION_NOT_FOUND 404,
 //   SESSION_NOT_OPEN 409, SESSION_LOCKED 409(설계 리포트가 이미 있음),
 //   STEP_ORDER 409(기본 정보가 비어 있음), ROUND_LIMIT 409(재추천 상한, extra.maxRounds),
@@ -17,7 +17,7 @@
 //   ATTEMPTS_EXHAUSTED 409(시도 상한, 세션 종결, terminal true),
 //   GENERATION_VALIDATION_FAILED 422, MODEL_UPSTREAM_FAILED 502, GENERATION_TIMEOUT 504,
 //   GENERATION_FATAL 500(복구 불가, 세션 종결, terminal true), METHOD_NOT_ALLOWED 405, INTERNAL 500.
-//   모델 실패류의 extra 는 attempts, issues, terminal, generation 이다.
+//   모델 실패류의 extra 는 attempts, issues, terminal, generation 이다(GenerationFailureExtra).
 //
 // 차감: 첫 추천이 저장된 직후 세션이 draft 면 consume_inquiry_credit 을 한 번 부르고 성공하면
 //   in_progress 로 올린다. 거절돼도 응답은 막지 않고 charged false 로 알린다. 다음 설계 요청이
@@ -27,17 +27,23 @@
 // 핸들러는 바디 검증, 세션 조회, 입력 조립, runGeneration 호출, HTTP 매핑만 한다. 판단은
 // _lib/inquiry/recommendFlow.ts, 러너는 _lib/inquiry/generate.ts 에서 검증한다.
 
+import { z } from "zod";
+import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
+import type { RecommendResponse } from "../../../shared/inquiry/recommend-topics.js";
 import { callStructured } from "../../_lib/ai/gemini.js";
-import { defineHandler, requireUserId } from "../../_lib/handler.js";
+import { userFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { user } from "../../_lib/hono/user.js";
+import { validate } from "../../_lib/hono/validate.js";
 import {
-  fail,
+  inquiryProblem,
   loadAssetViews,
   loadHandoffView,
   loadSessionParts,
-  NO_ENTITLEMENT_MESSAGE,
+  noEntitlement,
   readInquiryAccess,
   readInquiryQuota,
-  SESSION_NOT_FOUND_MESSAGE,
+  sessionNotFound,
 } from "../../_lib/inquiry/compose.js";
 import { loadRecordsByIds, loadSession } from "../../_lib/inquiry/db.js";
 import {
@@ -66,64 +72,43 @@ import { gradeNote } from "../../_lib/inquiry/stage.js";
 import type { GenerationSpec, TopicRow } from "../../_lib/inquiry/types.js";
 import { validateTopicsResponse } from "../../_lib/inquiry/validation.js";
 import { toTopicView } from "../../_lib/inquiry/views.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
 const NOT_CHARGED_NOTE = " 이용 횟수는 차감되지 않았어요.";
 
-export const config = { runtime: "nodejs", maxDuration: 60 };
-
-export default defineHandler({
-  methods: ["POST"],
-  auth: "user",
-  errorShape: "coded",
-  methodNotAllowedMessage: "POST만 허용됩니다.",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
-  authFailureExtra: { ok: false },
+const guard = user({
   unhandledMessage: "주제 추천에 실패했습니다.",
-  unhandledCode: "INTERNAL",
-  unhandledExtra: { ok: false },
   logLabel: "inquiry/recommend-topics",
   headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
-    const startedAt = Date.now();
-    const userId = requireUserId(ctx);
-    const db = ctx.supabaseAdmin;
+});
 
-    const body = validateRecommendBody(req.body);
+export const recommendTopics = userFactory
+  .createApp()
+  .post("/", guard, validate("json", z.unknown()), async (c) => {
+    const startedAt = Date.now();
+    const { supabaseAdmin: db, user: me } = c.var;
+    const userId = me.id;
+
+    const body = validateRecommendBody(c.req.valid("json"));
     if (!body.ok) {
-      fail(res, 400, "INVALID_BODY", body.reason);
-      return;
+      throw inquiryProblem(400, INQUIRY_ERROR.INVALID_BODY, body.reason);
     }
     const { sessionId, seedTopic } = body.body;
 
     const row = await loadSession(db, userId, sessionId);
-    if (!row) {
-      fail(res, 404, "SESSION_NOT_FOUND", SESSION_NOT_FOUND_MESSAGE);
-      return;
-    }
+    if (!row) throw sessionNotFound();
 
     const pre = precheckTopics(row);
     if (!pre.ok) {
       const { ok: _ok, ...rest } = pre;
       const e = generationErrorOf({ kind: "precheck", ...rest });
-      fail(res, e.status, e.code, e.message, e.extra);
-      return;
+      throw inquiryProblem(e.status, e.code, e.message, e.extra);
     }
     const { round, info } = pre;
 
     // 미차감 세션은 선점 전에 이용권을 확인한다. 거절된 요청이 시도 횟수를 올리지 않는다.
     const uncharged = row.status === "draft";
     const access = uncharged ? await readInquiryAccess(db, userId) : null;
-    if (access && !access.allowed) {
-      fail(
-        res,
-        403,
-        "NO_ENTITLEMENT",
-        NO_ENTITLEMENT_MESSAGE,
-        tenantReasonExtra(access.tenantReason),
-      );
-      return;
-    }
+    if (access && !access.allowed) throw noEntitlement(access.tenantReason);
 
     const nowIso = new Date().toISOString();
     const assets = await loadAssetViews(db, userId, sessionId);
@@ -204,22 +189,19 @@ export default defineHandler({
     const outcome = await runGeneration(db, userId, sessionId, spec, deps);
     if (outcome.kind !== "ok") {
       const e = generationErrorOf(outcome);
-      fail(
-        res,
+      throw inquiryProblem(
         e.status,
         e.code,
         uncharged ? `${e.message}${NOT_CHARGED_NOTE}` : e.message,
         e.extra,
       );
-      return;
     }
 
     const fresh = await loadSession(db, userId, sessionId);
     if (!fresh) {
       throw new Error(`inquiry_sessions ${sessionId}: 생성 뒤 행이 없습니다.`);
     }
-    res.status(200).json({
-      ok: true,
+    return c.json({
       round,
       topics: outcome.saved.topics.map(toTopicView),
       charged: outcome.saved.charged,
@@ -227,6 +209,6 @@ export default defineHandler({
       attempts: outcome.attempts,
       gradeNote: gradeNote(info.gradeLabel),
       session: (await loadSessionParts(db, userId, fresh)).session,
-    });
-  },
-});
+    } satisfies RecommendResponse);
+  })
+  .all("/", methodNotAllowed("POST"));

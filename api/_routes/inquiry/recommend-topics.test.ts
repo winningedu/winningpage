@@ -1,42 +1,45 @@
-// 주제 추천 핸들러가 성장설계 수신값을 읽는 조건 테스트.
+// 주제 추천 라우트의 성장설계 수신값 조건, 이용 게이트와 오류 응답 테스트(Hono 라우트를 루트 앱으로 부른다).
 // 세션의 growth_report_id 가 비어 있어도 완료 회차가 있으면 수신값이 프롬프트 입력에 들어가야 한다.
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
 
-const loadHandoffView = vi.fn();
-const loadSession = vi.fn();
-const buildTopicsInputSpy = vi.fn();
-const runGeneration = vi.fn();
-const readInquiryAccess = vi.fn();
-const failSpy = vi.fn();
+const SID = "123e4567-e89b-12d3-a456-426614174000";
 
-vi.mock("../../_lib/handler.js", () => ({
-  defineHandler: (opts: { handler: unknown }) => opts.handler,
-  requireUserId: (ctx: { userId: string }) => ctx.userId,
+const mocks = vi.hoisted(() => ({
+  loadHandoffView: vi.fn(),
+  loadSession: vi.fn(),
+  buildTopicsInputSpy: vi.fn(),
+  runGeneration: vi.fn(),
+  readInquiryAccess: vi.fn(),
+  generationErrorOf: vi.fn(),
+}));
+
+vi.mock("../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
+  isSupabaseConfigError: () => false,
+  createSupabaseAdmin: () => ({
+    auth: {
+      getUser: async () => ({ data: { user: { id: "u1" } }, error: null }),
+    },
+  }),
 }));
 vi.mock("../../_lib/ai/gemini.js", () => ({ callStructured: vi.fn() }));
-vi.mock("../../_lib/inquiry/compose.js", () => ({
-  fail: (...a: unknown[]) => failSpy(...a),
-  readInquiryAccess: (...a: unknown[]) => readInquiryAccess(...a),
+vi.mock("../../_lib/inquiry/compose.js", async (importActual) => ({
+  ...(await importActual<typeof import("../../_lib/inquiry/compose.js")>()),
+  readInquiryAccess: mocks.readInquiryAccess,
   loadAssetViews: vi.fn(async () => []),
-  loadHandoffView: (...a: unknown[]) => loadHandoffView(...a),
+  loadHandoffView: mocks.loadHandoffView,
   loadSessionParts: vi.fn(),
-  NO_ENTITLEMENT_MESSAGE: "x",
   readInquiryQuota: vi.fn(),
-  SESSION_NOT_FOUND_MESSAGE: "x",
 }));
 vi.mock("../../_lib/inquiry/db.js", () => ({
   loadRecordsByIds: vi.fn(async () => []),
-  loadSession: (...a: unknown[]) => loadSession(...a),
+  loadSession: mocks.loadSession,
 }));
 vi.mock("../../_lib/inquiry/generate.js", () => ({
-  generationErrorOf: () => ({
-    status: 500,
-    code: "X",
-    message: "m",
-    extra: undefined,
-  }),
+  generationErrorOf: mocks.generationErrorOf,
   retryNotesFor: vi.fn(),
-  runGeneration: (...a: unknown[]) => runGeneration(...a),
+  runGeneration: mocks.runGeneration,
 }));
 vi.mock("../../_lib/inquiry/generateDb.js", () => ({
   consumeCredit: vi.fn(),
@@ -50,23 +53,18 @@ vi.mock("../../_lib/inquiry/recommendFlow.js", async (importActual) => {
   return {
     ...actual,
     buildTopicsInput: (...a: unknown[]) => {
-      buildTopicsInputSpy(...a);
+      mocks.buildTopicsInputSpy(...a);
       return { assets: [], excludedTitles: [] };
     },
   };
 });
-
 vi.mock("../../_lib/inquiry/prompts.js", () => ({
   buildTopicsPrompt: vi.fn(() => "prompt"),
 }));
 
-const handler = (await import("./recommend-topics.js")).default as unknown as (
-  req: unknown,
-  res: unknown,
-  ctx: unknown,
-) => Promise<void>;
+import { app } from "../app.js";
 
-const SID = "123e4567-e89b-12d3-a456-426614174000";
+const route = { app, path: "/api/inquiry/recommend-topics" };
 
 const sessionRow = {
   id: SID,
@@ -74,7 +72,9 @@ const sessionRow = {
   grade_label: "고2",
   semester: 1,
   career: "의사",
+  area: "subject",
   subject: "생명과학",
+  activity_name: null,
   growth_report_id: null,
   plan_item_id: null,
   reply_pending: false,
@@ -85,41 +85,45 @@ const sessionRow = {
   generation_state: {},
   topic_round_count: 0,
   evaluation_count: 0,
-  last_activity_at: "2026-10-06T00:00:00.000Z",
+  last_activity_at: "2026-11-30T00:00:00.000Z",
   completed_at: null,
 };
 
 const HANDOFF = { marker: "handoff" };
 
-async function run() {
-  await handler(
-    { body: { sessionId: SID } },
-    { status: () => ({ json: vi.fn() }) },
-    { userId: "u1", supabaseAdmin: {} },
-  );
-}
+const run = (body: unknown = { sessionId: SID }) =>
+  callRoute(route, { method: "POST", body });
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  loadSession.mockResolvedValue(sessionRow);
-  readInquiryAccess.mockResolvedValue({ allowed: true, tenantReason: null });
-  runGeneration.mockResolvedValue({ kind: "validation_failed" });
+  for (const m of Object.values(mocks)) m.mockReset();
+  mocks.loadSession.mockResolvedValue(sessionRow);
+  mocks.readInquiryAccess.mockResolvedValue({
+    allowed: true,
+    tenantReason: null,
+  });
+  mocks.runGeneration.mockResolvedValue({ kind: "validation_failed" });
+  mocks.generationErrorOf.mockReturnValue({
+    status: 422,
+    code: "GENERATION_VALIDATION_FAILED",
+    message: "m",
+    extra: { attempts: 1, terminal: false },
+  });
 });
 
 describe("recommend-topics 성장설계 수신값", () => {
   it("세션 growth_report_id 가 null 이어도 완료 회차가 있으면 수신값이 입력에 들어간다", async () => {
-    loadHandoffView.mockResolvedValue(HANDOFF);
+    mocks.loadHandoffView.mockResolvedValue(HANDOFF);
     await run();
-    expect(loadHandoffView).toHaveBeenCalledTimes(1);
-    expect(buildTopicsInputSpy).toHaveBeenCalledWith(
+    expect(mocks.loadHandoffView).toHaveBeenCalledTimes(1);
+    expect(mocks.buildTopicsInputSpy).toHaveBeenCalledWith(
       expect.objectContaining({ handoff: HANDOFF }),
     );
   });
 
   it("완료 회차가 없으면 수신값 없이 진행한다", async () => {
-    loadHandoffView.mockResolvedValue(null);
+    mocks.loadHandoffView.mockResolvedValue(null);
     await run();
-    expect(buildTopicsInputSpy).toHaveBeenCalledWith(
+    expect(mocks.buildTopicsInputSpy).toHaveBeenCalledWith(
       expect.objectContaining({ handoff: null }),
     );
   });
@@ -127,36 +131,78 @@ describe("recommend-topics 성장설계 수신값", () => {
 
 describe("recommend-topics 이용 게이트", () => {
   it("미차감 세션이 진입 거부되면 403 에 tenantReason 을 싣고 선점하지 않는다", async () => {
-    readInquiryAccess.mockResolvedValue({
+    mocks.readInquiryAccess.mockResolvedValue({
       allowed: false,
       tenantReason: "outside_period",
     });
-    await run();
-    expect(failSpy).toHaveBeenCalledWith(
-      expect.anything(),
-      403,
-      "NO_ENTITLEMENT",
-      "x",
-      { tenantReason: "outside_period" },
-    );
-    expect(runGeneration).not.toHaveBeenCalled();
+    const res = await run();
+    expect(res.status).toBe(403);
+    expect(res.body).toMatchObject({
+      code: "NO_ENTITLEMENT",
+      tenantReason: "outside_period",
+    });
+    expect(mocks.runGeneration).not.toHaveBeenCalled();
   });
 
   it("위닝 거부는 추가 필드 없이 같은 403 이다", async () => {
-    readInquiryAccess.mockResolvedValue({ allowed: false, tenantReason: null });
-    await run();
-    expect(failSpy).toHaveBeenCalledWith(
-      expect.anything(),
-      403,
-      "NO_ENTITLEMENT",
-      "x",
-      {},
-    );
+    mocks.readInquiryAccess.mockResolvedValue({
+      allowed: false,
+      tenantReason: null,
+    });
+    const res = await run();
+    expect(res.status).toBe(403);
+    expect(res.body).toMatchObject({ code: "NO_ENTITLEMENT" });
+    expect(Object.keys(res.body as object)).not.toContain("tenantReason");
   });
 
   it("이미 차감된 세션은 이용권을 다시 보지 않는다", async () => {
-    loadSession.mockResolvedValue({ ...sessionRow, status: "in_progress" });
+    mocks.loadSession.mockResolvedValue({
+      ...sessionRow,
+      status: "in_progress",
+    });
     await run();
-    expect(readInquiryAccess).not.toHaveBeenCalled();
+    expect(mocks.readInquiryAccess).not.toHaveBeenCalled();
+  });
+});
+
+describe("recommend-topics 오류 응답", () => {
+  it("본문이 올바르지 않으면 400 INVALID_BODY 이다", async () => {
+    const res = await run({ sessionId: "x" });
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({
+      code: "INVALID_BODY",
+      detail: "sessionId 가 올바르지 않아요.",
+    });
+  });
+
+  it("남의 세션이나 없는 세션은 본인 id 로 찾아 404 SESSION_NOT_FOUND 이다", async () => {
+    mocks.loadSession.mockResolvedValue(null);
+    const res = await run();
+    expect(res.status).toBe(404);
+    expect(res.body).toMatchObject({ code: "SESSION_NOT_FOUND" });
+    expect(mocks.loadSession).toHaveBeenCalledWith(
+      expect.anything(),
+      "u1",
+      SID,
+    );
+  });
+
+  it("미차감 세션의 모델 실패 문구에는 차감되지 않았다는 안내가 붙고 확장 멤버가 실린다", async () => {
+    mocks.loadHandoffView.mockResolvedValue(null);
+    const res = await run();
+    expect(res.status).toBe(422);
+    expect(res.body).toMatchObject({
+      code: "GENERATION_VALIDATION_FAILED",
+      detail: "m 이용 횟수는 차감되지 않았어요.",
+      attempts: 1,
+      terminal: false,
+    });
+    expect(Object.keys(res.body as object)).not.toContain("ok");
+  });
+
+  it("POST 가 아니면 405 와 Allow 를 준다", async () => {
+    const res = await callRoute(route, { method: "GET" });
+    expect(res.status).toBe(405);
+    expect(res.headers.allow).toBe("POST");
   });
 });
