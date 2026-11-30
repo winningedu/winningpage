@@ -3,6 +3,7 @@
 
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { type ConsoleAuditCtx, writeConsoleAuditLog } from "./audit.js";
 import { normalizeClassName } from "./className.js";
 import {
@@ -173,32 +174,46 @@ async function loadJudgeContext(
   names: string[],
   grades: string[],
 ): Promise<JudgeContext> {
-  const { data: tenant, error: tenantError } = await admin
-    .from("tenants")
-    .select("org_type, school_year")
-    .eq("id", tenantId)
-    .maybeSingle();
+  // 서로 기대지 않는 읽기 넷을 함께 시작하고, 확인은 원래 순서대로 해서 먼저 실패한 읽기의 오류가 나오게 한다.
+  const tenantRead = startEarly(
+    admin
+      .from("tenants")
+      .select("org_type, school_year")
+      .eq("id", tenantId)
+      .maybeSingle(),
+  );
+  const groupRead = startEarly(
+    admin
+      .from("class_groups")
+      .select("id, name, deleted_at")
+      .eq("tenant_id", tenantId),
+  );
+  const teacherRead = startEarly(
+    admin
+      .from("teachers")
+      .select("id, name, phone, deleted_at")
+      .eq("tenant_id", tenantId)
+      .in("phone", phones),
+  );
+  const nameRead = startEarly(
+    admin
+      .from("teachers")
+      .select("id, name, phone, deleted_at")
+      .eq("tenant_id", tenantId)
+      .in("name", names),
+  );
+
+  const { data: tenant, error: tenantError } = await tenantRead;
   if (tenantError || !tenant)
     throw new RpcError("tenant read", tenantError?.code);
 
-  const { data: groups, error: groupError } = await admin
-    .from("class_groups")
-    .select("id, name, deleted_at")
-    .eq("tenant_id", tenantId);
+  const { data: groups, error: groupError } = await groupRead;
   if (groupError) throw new RpcError("class_groups read", groupError.code);
 
-  const { data: teachers, error: teacherError } = await admin
-    .from("teachers")
-    .select("id, name, phone, deleted_at")
-    .eq("tenant_id", tenantId)
-    .in("phone", phones);
+  const { data: teachers, error: teacherError } = await teacherRead;
   if (teacherError) throw new RpcError("teachers read", teacherError.code);
 
-  const { data: sameNames, error: nameError } = await admin
-    .from("teachers")
-    .select("id, name, phone, deleted_at")
-    .eq("tenant_id", tenantId)
-    .in("name", names);
+  const { data: sameNames, error: nameError } = await nameRead;
   if (nameError) throw new RpcError("teachers read", nameError.code);
 
   const classIdByKey = new Map<string, string>();
