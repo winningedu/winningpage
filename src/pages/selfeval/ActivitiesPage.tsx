@@ -49,7 +49,6 @@ import {
 import type {
   CandidateFilter,
   HighGrade,
-  LinkType,
   ManualInput,
   PickLinkResponse,
   PickListResponse,
@@ -540,12 +539,9 @@ function ActivitiesBody({
                 onConfirm={(fromId, toId) =>
                   void editLink(() => pickConfirmLink(sessionId, fromId, toId))
                 }
-                onAdd={(input: {
-                  fromId: string;
-                  toId: string;
-                  type: LinkType;
-                  note: string;
-                }) => void editLink(() => pickAddLink(sessionId, input))}
+                onAdd={(input) =>
+                  void editLink(() => pickAddLink(sessionId, input))
+                }
               />
             )}
 

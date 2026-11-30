@@ -27,6 +27,25 @@ import type {
   VerificationSections,
 } from "./types.js";
 
+interface MandatoryFixInput {
+  items: ScoreItem[];
+  format: FormatCheck[];
+  clicheHits: string[];
+  planHits: string[];
+}
+
+interface VerificationInput {
+  checks: Record<ScoreItemKey, ScoreCheck[]>;
+  text: string;
+  targetChars: number | null;
+  mode: TargetCharsMode;
+  universities: string[];
+  sentences: Sentence[];
+  growthFit: GrowthFit | null;
+  /** 학교 문항이 없으면 true. 문항 대응을 채점에서 뺀다. */
+  promptMissing?: boolean;
+}
+
 /** 판단 점수가 이 값 미만이면 제출 전에 반드시 고친다(명세 No.57). */
 const JUDGMENT_MIN_SCORE = 15;
 const MAX_IMPROVEMENTS = 3;
@@ -70,12 +89,7 @@ export function totalScore(items: ScoreItem[]): number {
   return applied.length === items.length ? sum : Math.round((sum * 100) / max);
 }
 
-export function mandatoryFixes(input: {
-  items: ScoreItem[];
-  format: FormatCheck[];
-  clicheHits: string[];
-  planHits: string[];
-}): MandatoryFix[] {
+export function mandatoryFixes(input: MandatoryFixInput): MandatoryFix[] {
   const failed = (key: FormatCheck["key"]) =>
     input.format.some((f) => f.key === key && !f.pass);
   const fixes: MandatoryFix[] = [];
@@ -135,17 +149,9 @@ export function improvements(items: ScoreItem[]): Improvement[] {
     }));
 }
 
-export function assembleVerification(input: {
-  checks: Record<ScoreItemKey, ScoreCheck[]>;
-  text: string;
-  targetChars: number | null;
-  mode: TargetCharsMode;
-  universities: string[];
-  sentences: Sentence[];
-  growthFit: GrowthFit | null;
-  /** 학교 문항이 없으면 true. 문항 대응을 채점에서 뺀다. */
-  promptMissing?: boolean;
-}): VerificationSections {
+export function assembleVerification(
+  input: VerificationInput,
+): VerificationSections {
   const promptMissing = input.promptMissing === true;
   const items = scoreItems(input.checks, { promptMissing });
   const format = runFormatChecks({

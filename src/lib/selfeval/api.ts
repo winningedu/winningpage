@@ -63,7 +63,7 @@ import type {
   ConflictChoice,
   EntryResponse,
   FinalizeResponse,
-  LinkType,
+  LinkAddInput,
   ManualInput,
   PickLinkResponse,
   PickListResponse,
@@ -316,10 +316,7 @@ export function pickConfirmLink(
 }
 
 /** 학생이 선을 긋는다. 한 줄 설명(note)이 필수다. */
-export function pickAddLink(
-  sessionId: string,
-  link: { fromId: string; toId: string; type: LinkType; note: string },
-) {
+export function pickAddLink(sessionId: string, link: LinkAddInput) {
   return requestJson<PickLinkResponse>(PICK_RECORDS, pickLinkResponseSchema, {
     method: "POST",
     body: { sessionId, action: "add-link", ...link },

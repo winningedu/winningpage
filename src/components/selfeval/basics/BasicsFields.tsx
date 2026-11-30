@@ -1,5 +1,20 @@
 import type { ReactNode } from "react";
 
+interface FieldProps {
+  id: string;
+  label: string;
+  error?: string | undefined;
+  hint?: ReactNode | undefined;
+  children: ReactNode;
+}
+
+interface PillGroupProps<T extends string> {
+  label: string;
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onChange: (value: T) => void;
+}
+
 // 기본 입력 화면 공통 입력 조각. 성장설계 ProfileForm 의 규격(h-9, text-app-label)을 따른다.
 export const SELECT =
   "h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-app-label text-ink-strong outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -9,19 +24,7 @@ export const INPUT = "h-9 text-app-label md:text-app-label";
 export const CARD_BOX = "rounded-xl border border-line/60 bg-white px-6 py-5";
 export const CARD_HEADING = "text-app-card-title font-bold text-ink-strong";
 
-export function Field({
-  id,
-  label,
-  error,
-  hint,
-  children,
-}: {
-  id: string;
-  label: string;
-  error?: string | undefined;
-  hint?: ReactNode | undefined;
-  children: ReactNode;
-}) {
+export function Field({ id, label, error, hint, children }: FieldProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-app-label font-medium text-ink-sub">
@@ -42,12 +45,7 @@ export function PillGroup<T extends string>({
   value,
   options,
   onChange,
-}: {
-  label: string;
-  value: T;
-  options: readonly { value: T; label: string }[];
-  onChange: (value: T) => void;
-}) {
+}: PillGroupProps<T>) {
   return (
     <fieldset
       aria-label={label}

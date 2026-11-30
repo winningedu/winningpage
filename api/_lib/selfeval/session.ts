@@ -18,6 +18,13 @@ import {
   type StepStatus,
 } from "./types.js";
 
+interface StepProgress {
+  step: ModelStepKey;
+  label: string;
+  status: StepStatus;
+  attempts: number;
+}
+
 export type StepAction = "pick" | "analyze" | "write" | "verify" | "finalize";
 
 export type ClaimResult =
@@ -161,12 +168,7 @@ const STEP_LABELS: Record<ModelStepKey, string> = {
   verify: "검증",
 };
 
-export function progress(state: StepState): {
-  step: ModelStepKey;
-  label: string;
-  status: StepStatus;
-  attempts: number;
-}[] {
+export function progress(state: StepState): StepProgress[] {
   // 연계 판정은 활동 선택 안의 보조 호출이라 진행 표시에는 넣지 않는다.
   return MODEL_STEP_KEYS.filter((step) => step !== "link").map((step) => {
     const r = stepRecord(state, step);

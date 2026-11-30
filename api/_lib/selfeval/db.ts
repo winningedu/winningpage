@@ -26,6 +26,28 @@ import type {
 } from "./types.js";
 import type { SessionActivityWithRecord } from "./view.js";
 
+interface FinishStepArgs {
+  ok: boolean;
+  patch?: Record<string, unknown>;
+  issues?: StepIssue[];
+  extraAttempts?: number;
+}
+
+interface FinalizeArgs {
+  promoted: Record<string, unknown>;
+  sections: unknown;
+  charCount: unknown;
+  score: number;
+}
+
+interface ReportInsert {
+  report_type: ReportRow["report_type"];
+  sections: unknown;
+  char_count: unknown;
+  score: number | null;
+  mandatory_fixes: unknown;
+}
+
 interface RecordLinkRow {
   session_id: string;
   from_record_id: string;
@@ -679,12 +701,7 @@ export async function finishStep(
   userId: string,
   sessionId: string,
   step: ModelStepKey,
-  args: {
-    ok: boolean;
-    patch?: Record<string, unknown>;
-    issues?: StepIssue[];
-    extraAttempts?: number;
-  },
+  args: FinishStepArgs,
 ): Promise<boolean> {
   return rpcData(
     await db.rpc("fn_selfeval_finish_step", {
@@ -704,12 +721,7 @@ export async function finalizeSession(
   db: Db,
   userId: string,
   sessionId: string,
-  args: {
-    promoted: Record<string, unknown>;
-    sections: unknown;
-    charCount: unknown;
-    score: number;
-  },
+  args: FinalizeArgs,
 ): Promise<unknown> {
   return rpcData(
     await db.rpc("fn_selfeval_finalize", {
@@ -758,13 +770,7 @@ export async function insertReport(
   db: Db,
   userId: string,
   sessionId: string,
-  row: {
-    report_type: ReportRow["report_type"];
-    sections: unknown;
-    char_count: unknown;
-    score: number | null;
-    mandatory_fixes: unknown;
-  },
+  row: ReportInsert,
 ): Promise<ReportRow> {
   // (session_id, report_type, revision) 유니크라 동시 요청이 같은 revision 을 잡으면 한쪽이
   // 23505 로 진다. 한 번만 다시 읽어 시도한다.

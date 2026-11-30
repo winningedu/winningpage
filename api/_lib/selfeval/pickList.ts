@@ -6,6 +6,14 @@ import { assignRoles } from "./pick.js";
 import { parseStepState } from "./session.js";
 import type { CandidateRow, RecordLink } from "./types.js";
 
+interface PickListInput {
+  rows: CandidateRow[];
+  links: RecordLink[];
+  status: LinkStatus;
+  selection: PickSelection | null;
+  targetChars: number | null;
+}
+
 /** pending: 아직 판정 전, ok: 판정 끝, unchecked: 호출 실패나 시도 소진(명세 No.196). */
 export type LinkStatus = "pending" | "ok" | "unchecked";
 
@@ -48,13 +56,7 @@ export function visibleLinks(
     : stored.filter((l) => l.source === "student");
 }
 
-export function composePickList(input: {
-  rows: CandidateRow[];
-  links: RecordLink[];
-  status: LinkStatus;
-  selection: PickSelection | null;
-  targetChars: number | null;
-}) {
+export function composePickList(input: PickListInput) {
   const { rows, links, status, selection, targetChars } = input;
   // 판정이 끝났거나 학생이 선을 그었으면 연계를 쓴다. 둘 다 없으면 적합도 상위 3건 추천으로 돌아간다.
   const linked = status === "ok" || links.length > 0;

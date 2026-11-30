@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import type { CandidateRow, LinkType, RecordLink } from "@/lib/selfeval/types";
+import type {
+  CandidateRow,
+  LinkAddInput,
+  RecordLink,
+} from "@/lib/selfeval/types";
 import LinkNoteForm from "./LinkNoteForm";
 import { layoutLinkMap, orderPair } from "./linkMapLogic";
 
@@ -10,12 +14,7 @@ interface Props {
   busy: boolean;
   onDelete: (fromId: string, toId: string) => void;
   onConfirm: (fromId: string, toId: string) => void;
-  onAdd: (input: {
-    fromId: string;
-    toId: string;
-    type: LinkType;
-    note: string;
-  }) => void;
+  onAdd: (input: LinkAddInput) => void;
 }
 
 // 연계 지도(명세 No.185, 186, 193, 194). 선택한 기록을 과목별 열, 제출일 순 행에 놓고 연계 선을 긋는다.

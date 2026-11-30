@@ -2,6 +2,8 @@
 // growth_reports 행과 growth_plan_items 행을 세션에 고정할 스냅샷으로 줄이고,
 // 활동 영역과 맞는 계획 항목, 방향 불일치 여부, 배너 요약을 결정론으로 만든다.
 
+import type { z } from "zod";
+import type { entryResponseSchema } from "../../../shared/selfeval/reports.js";
 import { AREA_LABELS, GROWTH_STAGE_LABELS } from "./constants.js";
 import { extractKeywords } from "./text.js";
 import type {
@@ -13,6 +15,10 @@ import type {
   GrowthWeakAxis,
   HighGrade,
 } from "./types.js";
+
+type BannerSummary = NonNullable<
+  z.output<typeof entryResponseSchema>["entry"]["growth"]
+>["banner"];
 
 export interface GrowthReportRowLike {
   id: string;
@@ -199,13 +205,7 @@ export function directionMismatch(
 export function bannerSummary(
   snapshot: GrowthSnapshot,
   currentGrade?: HighGrade,
-): {
-  theme: string | null;
-  stageLabel: string | null;
-  currentSubtheme: string | null;
-  weakAxisNames: string[];
-  issuedAt: string;
-} {
+): BannerSummary {
   // 성장설계는 stage 를 현재 학년 부제의 stage 로 저장한다. 학년을 알면 그 부제, 모르면 stage 가
   // 같은 첫 부제, 그것도 없으면 가장 높은 학년 부제로 본다.
   const subs = snapshot.gradeSubthemes;

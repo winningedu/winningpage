@@ -28,6 +28,14 @@ import {
   SEMESTER_OPTIONS,
 } from "./basicsLogic";
 
+interface GrowthCardProps {
+  growth: NonNullable<Entry["growth"]>;
+  timeZone: string;
+  form: BasicsFormState;
+  disabled: boolean;
+  onChange: (patch: Partial<BasicsFormState>) => void;
+}
+
 // 기본 입력 폼 본문(시안 07~13, 명세 No.20~25, 68, 72, 74). 상태는 부모가 쥐고
 // 이 컴포넌트는 값을 그리고 변경만 올려 보낸다.
 
@@ -326,13 +334,7 @@ function GrowthCard({
   form,
   disabled,
   onChange,
-}: {
-  growth: NonNullable<Entry["growth"]>;
-  timeZone: string;
-  form: BasicsFormState;
-  disabled: boolean;
-  onChange: (patch: Partial<BasicsFormState>) => void;
-}) {
+}: GrowthCardProps) {
   const applied = form.growthApplied;
   const label = "이 방향을 이번 자기평가서에 적용합니다";
   return (

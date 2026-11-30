@@ -1,5 +1,12 @@
 import { CARD } from "@/components/growth/start/cardStyles";
 
+interface StatProps {
+  label: string;
+  value: number;
+  unit: string;
+  hint?: string;
+}
+
 // 시작 화면 통계 3칸(시안 01). 값을 모르는 칸은 그리지 않는다.
 interface Props {
   quotaRemaining: number | null;
@@ -8,17 +15,7 @@ interface Props {
   openCount: number;
 }
 
-function Stat({
-  label,
-  value,
-  unit,
-  hint,
-}: {
-  label: string;
-  value: number;
-  unit: string;
-  hint?: string;
-}) {
+function Stat({ label, value, unit, hint }: StatProps) {
   return (
     <div className={`${CARD} flex-1`}>
       <p className="text-app-label text-ink-sub">{label}</p>

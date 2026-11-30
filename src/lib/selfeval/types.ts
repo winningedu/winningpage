@@ -195,3 +195,11 @@ export type FinalizeReply = FinalizeResponse["reply"];
 // ---------------------------------------------------------------------------
 // 화면 상수
 // ---------------------------------------------------------------------------
+
+/** 학생이 직접 긋는 연계 선 하나. */
+export interface LinkAddInput {
+  fromId: string;
+  toId: string;
+  type: LinkType;
+  note: string;
+}
