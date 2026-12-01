@@ -7,7 +7,7 @@
 // ── 3단계 (§8.6 엔드포인트 표)
 //   ① `POST /api/performance/upload-url` — 장당 1회. 서버가 경로를 조립하고
 //      `performance_attachments` 행(`ocr_status='pending'`)과 서명 업로드 토큰을 만든다.
-//   ② `uploadToSignedUrl(path, token, file)` — 바이트는 **서버리스를 거치지 않고**
+//   ② 서버가 준 `signedUrl` 로 `ky.put` — 바이트는 **서버리스를 거치지 않고**
 //      클라이언트 → Storage로 직접 간다(Vercel 본문 4.5MB 하드 리밋 회피).
 //   ③ `POST /api/performance/analyze-guide` — 모인 `attachmentId[]`로 단일 vision 호출.
 //      **경로 문자열을 보내지 않는다**(§8.8 BLOCK — 외부 앱 `image_path` IDOR 이식 금지).
@@ -22,7 +22,7 @@
 //   롤백 자체가 실패해도 사용자에게 다시 알리지 않는다 — 이미 보여줄 실패가 있고,
 //   최후 수단으로 24시간 고아 스윕이 같은 자리를 치운다.
 
-import { supabase } from "@/lib/supabase";
+import { uploadToSignedUrl } from "@/components/growth/collect/signedUpload";
 import {
   type AnalyzeGuideBodyInput,
   analyzeGuideResponse,
@@ -122,13 +122,12 @@ export async function uploadGuidePhotos({
       // 행은 이미 만들어졌으므로, 아래 PUT이 실패해도 회수 대상에 들어가야 한다.
       uploaded.push(data.attachmentId);
 
-      // ② 바이트 직접 업로드. `contentType`을 명시하지 않으면 Storage가 기본값
-      //    (`text/plain`)을 붙여 버킷의 `allowed_mime_types`에 걸린다.
-      const { error: uploadError } = await supabase.storage
-        .from(data.bucket)
-        .uploadToSignedUrl(data.path, data.token, file, {
-          contentType: file.type,
-        });
+      // ② 바이트 직접 업로드. 파일 파트의 MIME 은 File.type 그대로 가므로 버킷의
+      //    `allowed_mime_types`에 맞는다(uploadToSignedUrl 상단 주석).
+      const { error: uploadError } = await uploadToSignedUrl(
+        data.signedUrl,
+        file,
+      );
 
       if (uploadError) {
         throw userError(GENERIC_UPLOAD_ERROR, uploadError);
