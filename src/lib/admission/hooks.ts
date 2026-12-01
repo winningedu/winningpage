@@ -3,6 +3,11 @@
 
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import {
+  guidelineResourceIndexResponse,
+  guidelineResourceResponse,
+  guidelineUniversitiesResponse,
+} from "../../../shared/admission-public/guidelines.js";
+import {
   type DepartmentIndexRow,
   resultDepartmentsResponse,
   resultRowsResponse,
@@ -209,4 +214,52 @@ export function useResultTrending({ enabled = true }: Gate = {}) {
   });
   useQueryErrorLog(query.error, "뜨고 있는 학과 조회 실패:");
   return query;
+}
+
+/**
+ * 모집요강 목록의 경량 뷰(자료 URL 존재 여부 불리언만). 본문 select('*')는 218행 합계 5MB+ 응답으로
+ * statement timeout(57014)을 유발했다. 본문은 모달을 열 때 guidelineResourceQuery 로 id 기준 on-demand 조회한다.
+ */
+export function useGuidelineResourceIndex(year: number) {
+  const query = useQuery({
+    queryKey: ["admission", "guideline-resource-index", year],
+    queryFn: ({ signal }) =>
+      api
+        .get("admission/guideline-resource-index", {
+          searchParams: { year },
+          signal,
+        })
+        .json(guidelineResourceIndexResponse),
+    ...ONCE,
+  });
+  useQueryErrorLog(query.error, "입시자료 URL 조회 실패:");
+  return query;
+}
+
+/** 모집요강 대학 목록. */
+export function useGuidelineUniversities() {
+  const query = useQuery({
+    queryKey: ["admission", "guideline-universities"],
+    queryFn: ({ signal }) =>
+      api
+        .get("admission/guideline-universities", { signal })
+        .json(guidelineUniversitiesResponse),
+    ...ONCE,
+  });
+  useQueryErrorLog(query.error, "대학 목록 조회 실패:");
+  return query;
+}
+
+/** 모달을 열 때 그 칸에 필요한 열만 id 로 읽는 옵션. 클릭 시점의 읽기라 queryClient.fetchQuery 로 쓴다. */
+export function guidelineResourceQuery(id: string, columns: string) {
+  return queryOptions({
+    queryKey: ["admission", "guideline-resource", id, columns],
+    queryFn: ({ signal }) =>
+      api
+        .get("admission/guideline-resource", {
+          searchParams: { id, columns },
+          signal,
+        })
+        .json(guidelineResourceResponse),
+  });
 }

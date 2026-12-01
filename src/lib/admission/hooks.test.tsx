@@ -12,8 +12,11 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 
 import { ApiError } from "@/lib/http/client";
 import {
+  guidelineResourceQuery,
   useAdmissionActiveYear,
   useAppSettingBool,
+  useGuidelineResourceIndex,
+  useGuidelineUniversities,
   useResultDepartments,
   useResultRows,
   useResultTrending,
@@ -186,5 +189,65 @@ describe("입결 읽기", () => {
         expect.any(Error),
       ),
     );
+  });
+});
+
+describe("모집요강 읽기", () => {
+  test("자료 목록은 연도를 query 로 보낸다", async () => {
+    respond({ items: [] });
+    const { result } = renderHook(() => useGuidelineResourceIndex(2027), {
+      wrapper: Wrapper,
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(mocks.get).toHaveBeenCalledWith(
+      "admission/guideline-resource-index",
+      {
+        searchParams: { year: 2027 },
+        signal: expect.any(AbortSignal),
+      },
+    );
+  });
+
+  test("연도가 바뀌면 새로 읽는다", async () => {
+    respond({ items: [] });
+    const { result, rerender } = renderHook(
+      ({ year }) => useGuidelineResourceIndex(year),
+      { wrapper: Wrapper, initialProps: { year: 2027 } },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    rerender({ year: 2028 });
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(2));
+    expect(mocks.get).toHaveBeenLastCalledWith(
+      "admission/guideline-resource-index",
+      { searchParams: { year: 2028 }, signal: expect.any(AbortSignal) },
+    );
+  });
+
+  test("대학 목록은 signal 과 함께 읽고 실패하면 오류를 남긴다", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    fail(new Error("boom"));
+    renderHook(() => useGuidelineUniversities(), { wrapper: Wrapper });
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith(
+        "대학 목록 조회 실패:",
+        expect.any(Error),
+      ),
+    );
+    expect(mocks.get).toHaveBeenCalledWith("admission/guideline-universities", {
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  test("본문 한 건은 id 와 열 목록을 보낸다", async () => {
+    respond({ item: { id: 5 } });
+    const client = new QueryClient();
+    const { item } = await client.fetchQuery(
+      guidelineResourceQuery("5", "id,html"),
+    );
+    expect(item).toEqual({ id: 5 });
+    expect(mocks.get).toHaveBeenCalledWith("admission/guideline-resource", {
+      searchParams: { id: "5", columns: "id,html" },
+      signal: expect.any(AbortSignal),
+    });
   });
 });
