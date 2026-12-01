@@ -9,15 +9,15 @@ export type ColumnBodyPost = z.output<typeof columnBodyPostSchema>;
 const columnRowSchema = z.looseObject({
   id: z.union([z.string(), z.number()]),
   title: z.string().exactOptional(),
-  category: z.string().exactOptional(),
-  content: z.string().exactOptional(),
+  category: z.string().nullable().exactOptional(),
+  content: z.string().nullable().exactOptional(),
   content_json: z.unknown().exactOptional(),
-  image_url: z.string().exactOptional(),
+  image_url: z.string().nullable().exactOptional(),
   image_urls: z.unknown().exactOptional(),
   view_count: z.number().exactOptional(),
   is_featured: z.boolean().exactOptional(),
   published_at: z.string().nullable().exactOptional(),
-  created_at: z.string().exactOptional(),
+  created_at: z.string().nullable().exactOptional(),
 });
 
 // 본문 컴포넌트가 읽는 글 모양. 소비처마다(galleries 행, admission_posts 행, faqs 어댑터, 어드민 미리보기) 모양이 조금씩 다르다.
@@ -25,7 +25,7 @@ const columnRowSchema = z.looseObject({
 const columnBodyPostSchema = z.looseObject({
   id: z.union([z.string(), z.number()]).exactOptional(),
   content_json: z.unknown().exactOptional(),
-  content: z.string().exactOptional(),
+  content: z.string().nullable().exactOptional(),
 });
 
 /** GET /api/board/column-categories */

@@ -15,15 +15,15 @@ export type { ColumnRow };
 export interface ColumnRowLike {
   id?: string | number;
   title?: string;
-  category?: string;
-  content?: string;
+  category?: string | null;
+  content?: string | null;
   content_json?: unknown;
-  image_url?: string;
+  image_url?: string | null;
   image_urls?: unknown;
   view_count?: number;
   is_featured?: boolean;
   published_at?: string | null;
-  created_at?: string;
+  created_at?: string | null;
   [key: string]: unknown;
 }
 
@@ -64,7 +64,9 @@ export function getCoverUrl(row: ColumnRowLike | null | undefined): string {
 export function getDisplayDate(
   row: ColumnRowLike | null | undefined,
 ): string | undefined {
-  return (row?.published_at as string | undefined) || row?.created_at;
+  return (
+    (row?.published_at as string | undefined) || row?.created_at || undefined
+  );
 }
 
 export function formatDate(value: unknown): string {

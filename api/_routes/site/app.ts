@@ -4,18 +4,15 @@
 
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { banners } from "./banners.js";
-import { companyNews } from "./company-news.js";
 import { companyNewsPreviews } from "./company-news-previews.js";
 import { coupons } from "./coupons.js";
 import { faqs } from "./faqs.js";
 import { footerOperatorImages } from "./footer-operator-images.js";
-import { galleries } from "./galleries.js";
 import { homeMentors } from "./home-mentors.js";
 import { homeSectionCopy } from "./home-section-copy.js";
 import { homeSideBanners } from "./home-side-banners.js";
 import { matchedTenantIds } from "./matched-tenant-ids.js";
 import { noticePreviews } from "./notice-previews.js";
-import { notices } from "./notices.js";
 import { pageContent } from "./page-content.js";
 import { pageContents } from "./page-contents.js";
 import { popups } from "./popups.js";
@@ -28,18 +25,15 @@ import { universityAcceptances } from "./university-acceptances.js";
 export const site = publicFactory
   .createApp()
   .route("/banners", banners)
-  .route("/company-news", companyNews)
   .route("/company-news-previews", companyNewsPreviews)
   .route("/coupons", coupons)
   .route("/faqs", faqs)
   .route("/footer-operator-images", footerOperatorImages)
-  .route("/galleries", galleries)
   .route("/home-mentors", homeMentors)
   .route("/home-section-copy", homeSectionCopy)
   .route("/home-side-banners", homeSideBanners)
   .route("/matched-tenant-ids", matchedTenantIds)
   .route("/notice-previews", noticePreviews)
-  .route("/notices", notices)
   .route("/page-content", pageContent)
   .route("/page-contents", pageContents)
   .route("/popups", popups)

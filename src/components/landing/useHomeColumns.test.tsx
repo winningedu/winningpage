@@ -69,7 +69,7 @@ describe("useHomeColumns", () => {
     expect(result.current.status).toBe("loading");
     await waitFor(() => expect(result.current.status).toBe("ready"));
     expect(result.current.boxes.map((b) => b.id)).toEqual(["a"]);
-    expect(mocks.get).toHaveBeenCalledWith("site/galleries", {
+    expect(mocks.get).toHaveBeenCalledWith("board/columns", {
       signal: expect.any(AbortSignal),
     });
   });

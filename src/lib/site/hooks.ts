@@ -4,18 +4,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { bannersResponse } from "../../../shared/site/banners.js";
-import { companyNewsResponse } from "../../../shared/site/company-news.js";
 import { companyNewsPreviewsResponse } from "../../../shared/site/company-news-previews.js";
 import { couponsResponse } from "../../../shared/site/coupons.js";
 import { faqsResponse } from "../../../shared/site/faqs.js";
 import { footerOperatorImagesResponse } from "../../../shared/site/footer-operator-images.js";
-import { galleriesResponse } from "../../../shared/site/galleries.js";
 import { homeMentorsResponse } from "../../../shared/site/home-mentors.js";
 import { homeSectionCopyResponse } from "../../../shared/site/home-section-copy.js";
 import { homeSideBannersResponse } from "../../../shared/site/home-side-banners.js";
 import { matchedTenantIdsResponse } from "../../../shared/site/matched-tenant-ids.js";
 import { noticePreviewsResponse } from "../../../shared/site/notice-previews.js";
-import { noticesResponse } from "../../../shared/site/notices.js";
 import { pageContentResponse } from "../../../shared/site/page-content.js";
 import { pageContentsResponse } from "../../../shared/site/page-contents.js";
 import { popupsResponse } from "../../../shared/site/popups.js";
@@ -119,34 +116,6 @@ export function useNoticePreviews(limit: number) {
       api
         .get("site/notice-previews", { searchParams: { limit }, signal })
         .json(noticePreviewsResponse),
-    ...ONCE,
-  });
-}
-
-export function useCompanyNews() {
-  return useQuery({
-    queryKey: ["site", "company-news"],
-    queryFn: ({ signal }) =>
-      api.get("site/company-news", { signal }).json(companyNewsResponse),
-    ...ONCE,
-  });
-}
-
-export function useNotices({ enabled = true }: Gate = {}) {
-  return useQuery({
-    queryKey: ["site", "notices"],
-    queryFn: ({ signal }) =>
-      api.get("site/notices", { signal }).json(noticesResponse),
-    enabled,
-    ...ONCE,
-  });
-}
-
-export function useGalleries() {
-  return useQuery({
-    queryKey: ["site", "galleries"],
-    queryFn: ({ signal }) =>
-      api.get("site/galleries", { signal }).json(galleriesResponse),
     ...ONCE,
   });
 }

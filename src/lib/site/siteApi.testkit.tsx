@@ -20,10 +20,14 @@ const TABLE_BY_PATH: Record<string, string> = {
   "site/university-acceptances": "university_acceptances",
   "site/company-news-previews": "company_news",
   "site/notice-previews": "notices",
-  "site/galleries": "galleries",
+  "board/columns": "galleries",
   "site/home-section-copy": "home_section_copy",
   "site/home-mentors": "home_mentor_strategies",
 };
+
+interface BoardRowsOptions {
+  searchParams?: { source?: string };
+}
 
 interface ClientModule {
   ApiError: new (init: {
@@ -40,9 +44,10 @@ export function siteApiModule<M extends ClientModule>(
   return {
     ...original,
     api: {
-      get: (path: string) => ({
+      get: (path: string, options?: BoardRowsOptions) => ({
         json: async () => {
-          const table = TABLE_BY_PATH[path] ?? path;
+          const table =
+            options?.searchParams?.source ?? TABLE_BY_PATH[path] ?? path;
           await state.held[table];
           if (state.failing.includes(table)) {
             throw new original.ApiError({

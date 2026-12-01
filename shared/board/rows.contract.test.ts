@@ -21,6 +21,22 @@ describe("columnsResponse", () => {
     });
   });
 
+  it("DB 가 null 을 허용하는 category, content, image_url, created_at 도 받는다", () => {
+    const parsed = columnsResponse.parse({
+      items: [
+        {
+          id: "g1",
+          title: "제목",
+          category: null,
+          content: null,
+          image_url: null,
+          created_at: null,
+        },
+      ],
+    });
+    expect(parsed.items[0]?.category).toBeNull();
+  });
+
   it("id 가 없거나 조회수가 문자열이면 거부한다", () => {
     expect(columnsResponse.safeParse({ items: [{ title: "x" }] }).success).toBe(
       false,

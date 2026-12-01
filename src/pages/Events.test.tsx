@@ -49,13 +49,14 @@ function renderPage(entry: string) {
 }
 
 describe("Events 상세", () => {
-  test("?id= 상세는 /api/site/notices 로 읽은 글을 그린다", async () => {
+  test("?id= 상세는 /api/board/rows 로 읽은 글을 그린다", async () => {
     mocks.get.mockReturnValue({ json: async () => ({ items: [notice] }) });
     renderPage("/events?id=n1");
     expect(
       await screen.findByRole("heading", { name: "공지 제목" }),
     ).toBeInTheDocument();
-    expect(mocks.get).toHaveBeenCalledWith("site/notices", {
+    expect(mocks.get).toHaveBeenCalledWith("board/rows", {
+      searchParams: { source: "notices" },
       signal: expect.any(AbortSignal),
     });
   });

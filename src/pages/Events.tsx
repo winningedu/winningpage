@@ -1,13 +1,12 @@
 import { ArrowLeft, Download } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router";
-import type { z } from "zod";
 import SafeHtml from "@/components/admission/SafeHtml";
 import BoardListPage from "@/components/board/BoardListPage";
 import { site } from "@/config/site";
+import { useBoardRows } from "@/lib/board/hooks";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import { useNotices, useQueryErrorLog } from "@/lib/site/hooks";
-import type { noticesItem } from "../../shared/site/notices.js";
+import { useQueryErrorLog } from "@/lib/site/hooks";
 import {
   BOARD_SOURCES,
   type BoardRow,
@@ -31,17 +30,6 @@ function normalizeArray(value: unknown): unknown[] {
   }
 
   return [];
-}
-
-// 서버가 준 행의 null 칸을 비워 둔 BoardRow 로 바꾼다(BoardRow 는 값이 없는 칸을 키째 뺀다).
-function toBoardRow(item: z.output<typeof noticesItem>): BoardRow {
-  const { is_pinned, sort_order, created_at, ...rest } = item;
-  return {
-    ...rest,
-    ...(is_pinned !== null ? { is_pinned } : {}),
-    ...(sort_order !== null ? { sort_order } : {}),
-    ...(created_at !== null ? { created_at } : {}),
-  };
 }
 
 function getAttachmentName(file: Attachment | null | undefined) {
@@ -76,10 +64,12 @@ export default function Events() {
   //
   // 한 번 확보한 목록은 그대로 재사용한다. 같은 화면 안에서 목록과 상세를 오가도 다시 읽지 않는다.
   // SPA 세션 도중 관리자가 추가한 글이 보이지 않는 건 수용한다 - 새로고침과 재진입이면 처음부터 다시 읽는다.
-  const noticesQuery = useNotices({ enabled: selectedId !== null });
+  const noticesQuery = useBoardRows("notices", {
+    enabled: selectedId !== null,
+  });
   useQueryErrorLog(noticesQuery.error, "공지사항 조회 오류:");
   const notices: BoardRow[] = useMemo(
-    () => (noticesQuery.data?.items ?? []).map(toBoardRow),
+    () => noticesQuery.data?.items ?? [],
     [noticesQuery.data],
   );
 

@@ -19,13 +19,10 @@ import {
 } from "@/components/premium/premiumRoutesPaths";
 import { isHiddenProgramLink } from "@/config/programs";
 import { site } from "@/config/site";
+import { useBoardRows } from "@/lib/board/hooks";
 import { alertServiceNotReady } from "@/lib/paidServiceAccess";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import {
-  useCompanyNews,
-  usePageContent,
-  useQueryErrorLog,
-} from "@/lib/site/hooks";
+import { usePageContent, useQueryErrorLog } from "@/lib/site/hooks";
 import {
   BOARD_SOURCES,
   type BoardRow,
@@ -1108,7 +1105,7 @@ export default function CompanyNews() {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedId = searchParams.get("id");
   const introQuery = usePageContent("company-intro");
-  const newsQuery = useCompanyNews();
+  const newsQuery = useBoardRows("company_news");
   useQueryErrorLog(introQuery.error, "회사소개 조회 오류:");
   useQueryErrorLog(newsQuery.error, "회사소식 조회 오류:");
   const introPage: IntroPage = introQuery.data ?? null;
