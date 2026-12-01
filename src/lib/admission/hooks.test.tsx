@@ -21,6 +21,8 @@ import {
   useResultRows,
   useResultTrending,
   useResultUniversities,
+  useUniversityDepartments,
+  useUniversitySearch,
 } from "./hooks";
 
 function Wrapper({ children }: { children: ReactNode }) {
@@ -249,5 +251,60 @@ describe("모집요강 읽기", () => {
       searchParams: { id: "5", columns: "id,html" },
       signal: expect.any(AbortSignal),
     });
+  });
+});
+
+describe("목표 대학 검색", () => {
+  test("검색어를 다듬어 보내고 대학별로 묶어 돌려준다", async () => {
+    respond({
+      items: [
+        { university_name: "서울대학교", department_name: "경영학과" },
+        { university_name: "서울대학교", department_name: "의예과" },
+      ],
+    });
+    const { result } = renderHook(() => useUniversitySearch(" 서울 "), {
+      wrapper: Wrapper,
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual([
+      { name: "서울대학교", departments: ["경영학과", "의예과"] },
+    ]);
+    expect(mocks.get).toHaveBeenCalledWith("admission/university-search", {
+      searchParams: { term: "서울" },
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  test("검색어가 비면 읽지 않는다", () => {
+    renderHook(() => useUniversitySearch("  "), { wrapper: Wrapper });
+    expect(mocks.get).not.toHaveBeenCalled();
+  });
+
+  test("검색이 실패하면 오류를 남기고 data 가 비어 있다", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    fail(new Error("boom"));
+    const { result } = renderHook(() => useUniversitySearch("서울"), {
+      wrapper: Wrapper,
+    });
+    await waitFor(() => expect(error).toHaveBeenCalled());
+    expect(result.current.data).toBeUndefined();
+  });
+
+  test("학과 목록은 대학명을 name 으로 보내고 이름이 비면 읽지 않는다", async () => {
+    respond({ items: ["경영학과"] });
+    const { result } = renderHook(
+      () => useUniversityDepartments("서울대학교"),
+      {
+        wrapper: Wrapper,
+      },
+    );
+    await waitFor(() => expect(result.current.data).toEqual(["경영학과"]));
+    expect(mocks.get).toHaveBeenCalledWith("admission/university-departments", {
+      searchParams: { name: "서울대학교" },
+      signal: expect.any(AbortSignal),
+    });
+    mocks.get.mockClear();
+    renderHook(() => useUniversityDepartments(""), { wrapper: Wrapper });
+    expect(mocks.get).not.toHaveBeenCalled();
   });
 });

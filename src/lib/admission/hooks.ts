@@ -21,10 +21,15 @@ import {
   type PUBLIC_SETTING_KEYS,
 } from "../../../shared/admission-public/settings.js";
 import {
+  universityDepartmentsResponse,
+  universitySearchResponse,
+} from "../../../shared/admission-public/university-search.js";
+import {
   type AdmissionResultRow,
   collectFallbackAdmissionTracks,
   RESULT_YEARS,
 } from "../admissionResults";
+import { groupByUniversity } from "../goal/universitySearch";
 import { api } from "../http/client";
 import { useQueryErrorLog } from "../site/hooks";
 
@@ -262,4 +267,52 @@ export function guidelineResourceQuery(id: string, columns: string) {
         })
         .json(guidelineResourceResponse),
   });
+}
+
+/**
+ * 대학명 부분 일치 검색(목표 대학 콤보박스). 검색어가 비면 읽지 않는다. 전체 목록을 훑는 요청을 만들지 않는다(전량 프리로드 금지).
+ * 호출한 쪽이 입력을 디바운스해서 넘긴다.
+ */
+export function useUniversitySearch(term: string) {
+  const trimmed = term.trim();
+  const query = useQuery({
+    queryKey: ["admission", "university-search", trimmed],
+    queryFn: async ({ signal }) => {
+      const { items } = await api
+        .get("admission/university-search", {
+          searchParams: { term: trimmed },
+          signal,
+        })
+        .json(universitySearchResponse);
+      return groupByUniversity(items);
+    },
+    enabled: trimmed !== "",
+    ...ONCE,
+  });
+  useQueryErrorLog(query.error, "[universitySearch] 대학 검색 실패:");
+  return query;
+}
+
+/**
+ * 대학명 정확 일치의 학과 목록. 이미 선택된 대학(온보딩 재진입 등, 검색 결과에 없을 수 있다)의
+ * 학과 셀렉트를 채울 때 쓴다. 이름이 비면 읽지 않는다.
+ */
+export function useUniversityDepartments(universityName: string) {
+  const trimmed = universityName.trim();
+  const query = useQuery({
+    queryKey: ["admission", "university-departments", trimmed],
+    queryFn: async ({ signal }) => {
+      const { items } = await api
+        .get("admission/university-departments", {
+          searchParams: { name: trimmed },
+          signal,
+        })
+        .json(universityDepartmentsResponse);
+      return items;
+    },
+    enabled: trimmed !== "",
+    ...ONCE,
+  });
+  useQueryErrorLog(query.error, "[universitySearch] 학과 목록 조회 실패:");
+  return query;
 }

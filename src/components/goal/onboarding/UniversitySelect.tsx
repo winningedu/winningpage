@@ -2,10 +2,10 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
-  fetchDepartmentsForUniversity,
-  searchUniversities,
-  type UniversityOption,
-} from "@/lib/goal/universitySearch";
+  useUniversityDepartments,
+  useUniversitySearch,
+} from "@/lib/admission/hooks";
+import type { UniversityOption } from "@/lib/goal/universitySearch";
 
 interface UniversityChoice {
   university: string;
@@ -30,6 +30,8 @@ interface UniversitySelectProps {
 // 대체한다(mock 삭제 후속 UoW, 2026-08-20). 온보딩 제출(intake.js)은 대학명 문자열을
 // 그대로 받는 계약이라 이 배선 전환으로 바뀌지 않는다.
 const SEARCH_DEBOUNCE_MS = 300;
+const NO_RESULTS: UniversityOption[] = [];
+const NO_DEPARTMENTS: string[] = [];
 
 export default function UniversitySelect({
   value,
@@ -40,57 +42,44 @@ export default function UniversitySelect({
 }: UniversitySelectProps) {
   const [searchTerm, setSearchTerm] = useState(value.university || "");
   const [isOpen, setIsOpen] = useState(false);
-  const [searchResults, setSearchResults] = useState<UniversityOption[]>([]);
-  const [searching, setSearching] = useState(false);
-  // 이미 선택된 대학의 학과 목록 — searchResults(현재 검색 세션 결과)와 별도로 둔다.
+  // 디바운스를 거친 검색어. 비어 있으면 검색하지 않는다.
+  const [debouncedTerm, setDebouncedTerm] = useState("");
+  const searchActive = isOpen && searchTerm.trim() !== "";
+  const searchQuery = useUniversitySearch(searchActive ? debouncedTerm : "");
+  const searchResults = searchActive
+    ? (searchQuery.data ?? NO_RESULTS)
+    : NO_RESULTS;
+  // 입력이 디바운스를 기다리는 동안과 읽는 동안이 검색 중이다.
+  const searching =
+    searchActive && (debouncedTerm !== searchTerm || searchQuery.isFetching);
+  // 이미 선택된 대학의 학과 목록 - searchResults(현재 검색 세션 결과)와 별도로 둔다.
   // 대학을 고르면 드롭다운이 닫히고 이후 검색어가 다시 바뀔 수 있어, searchResults만
   // 쓰면 그 순간 학과 셀렉트가 빈 목록으로 떨어진다.
-  const [selectedDepartments, setSelectedDepartments] = useState<string[]>([]);
+  // 선택된 대학이 바뀔 때마다(직접 선택 + 온보딩 재진입 등 외부 hydration 포함) 학과
+  // 목록을 정확 일치로 다시 채운다. 단일 정본(value.university)에서만 파생한다.
+  const departmentsQuery = useUniversityDepartments(value.university);
+  const selectedDepartments = value.university
+    ? (departmentsQuery.data ?? NO_DEPARTMENTS)
+    : NO_DEPARTMENTS;
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setSearchTerm(value.university || "");
   }, [value.university]);
 
-  // 선택된 대학이 바뀔 때마다(직접 선택 + 온보딩 재진입 등 외부 hydration 포함) 학과
-  // 목록을 정확 일치로 다시 채운다 — 단일 정본(value.university)에서만 파생한다.
-  useEffect(() => {
-    let alive = true;
-    if (!value.university) {
-      setSelectedDepartments([]);
-      return;
-    }
-    fetchDepartmentsForUniversity(value.university).then((departments) => {
-      if (alive) setSelectedDepartments(departments);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [value.university]);
-
-  // 검색 디바운스 — 드롭다운이 열려 있고 입력이 있을 때만 조회한다(전량 프리로드 금지,
+  // 검색 디바운스 - 드롭다운이 열려 있고 입력이 있을 때만 조회한다(전량 프리로드 금지,
   // universitySearch.ts 헤더 주석 참고).
   useEffect(() => {
     if (!isOpen || !searchTerm.trim()) {
-      setSearchResults([]);
-      setSearching(false);
+      setDebouncedTerm("");
       return;
     }
 
-    let alive = true;
-    setSearching(true);
     const timer = setTimeout(() => {
-      searchUniversities(searchTerm).then((results) => {
-        if (!alive) return;
-        setSearchResults(results);
-        setSearching(false);
-      });
+      setDebouncedTerm(searchTerm);
     }, SEARCH_DEBOUNCE_MS);
 
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
+    return () => clearTimeout(timer);
   }, [searchTerm, isOpen]);
 
   useEffect(() => {
