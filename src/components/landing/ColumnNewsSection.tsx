@@ -2,7 +2,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { site } from "@/config/site";
-import { useColumnCategories } from "@/pages/column/useColumnCategories";
+import { useColumnCategories } from "@/lib/board/hooks";
 import AreaNotice from "./AreaNotice";
 import { ColumnBoxItem, ColumnBoxSkeleton } from "./ColumnBox";
 import type { HomeColumnBox } from "./types";

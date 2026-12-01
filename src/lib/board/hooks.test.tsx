@@ -10,7 +10,14 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get: mocks.get, post: mocks.post },
 }));
 
-import { useBoardRows, useIncrementBoardView } from "./hooks";
+import { ApiError } from "@/lib/http/client";
+import {
+  useBoardRows,
+  useColumn,
+  useColumnCategories,
+  useColumns,
+  useIncrementBoardView,
+} from "./hooks";
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({
@@ -78,5 +85,73 @@ describe("useIncrementBoardView", () => {
     act(() => result.current.mutate({ table: "notices", id: null }));
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(mocks.post).not.toHaveBeenCalled();
+  });
+});
+
+describe("칼럼 읽기", () => {
+  const respond = (value: unknown) =>
+    mocks.get.mockReturnValue({
+      json: async (schema: { parse: (v: unknown) => unknown }) =>
+        schema.parse(value),
+    });
+
+  test("useColumns 는 활성 칼럼 전량을 signal 과 함께 읽는다", async () => {
+    respond({ items: [{ id: "1", title: "A", category: null }] });
+    const { result } = renderHook(() => useColumns(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.items).toHaveLength(1);
+    expect(mocks.get).toHaveBeenCalledWith("board/columns", {
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  test("useColumnCategories 는 불러오는 동안 빈 배열, 이후 label 배열이다", async () => {
+    respond({ items: ["A", "B"] });
+    const { result } = renderHook(() => useColumnCategories(), { wrapper });
+    expect(result.current).toEqual([]);
+    await waitFor(() => expect(result.current).toEqual(["A", "B"]));
+    expect(mocks.get).toHaveBeenCalledWith("board/column-categories", {
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  test("useColumnCategories 는 조회가 실패하면 오류를 남기고 빈 배열이다", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.get.mockReturnValue({
+      json: async () => {
+        throw new Error("boom");
+      },
+    });
+    const { result } = renderHook(() => useColumnCategories(), { wrapper });
+    await waitFor(() => expect(error).toHaveBeenCalled());
+    expect(result.current).toEqual([]);
+  });
+
+  test("useColumn 은 id 를 문자열 query 로 보내고 item 을 돌려준다", async () => {
+    respond({ item: { id: "7", title: "T" } });
+    const { result } = renderHook(() => useColumn(7), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual({ id: "7", title: "T" });
+    expect(mocks.get).toHaveBeenCalledWith("board/column", {
+      searchParams: { id: "7" },
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  test("useColumn 은 서버가 404 를 주면 null 이고 오류가 아니다", async () => {
+    mocks.get.mockReturnValue({
+      json: async () => {
+        throw new ApiError({ status: 404, code: "NOT_FOUND", detail: "x" });
+      },
+    });
+    const { result } = renderHook(() => useColumn("zz"), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toBeNull();
+  });
+
+  test("useColumn 은 id 가 없으면 읽지 않는다", () => {
+    const { result } = renderHook(() => useColumn(undefined), { wrapper });
+    expect(result.current.isLoading).toBe(false);
+    expect(mocks.get).not.toHaveBeenCalled();
   });
 });

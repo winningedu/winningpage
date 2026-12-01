@@ -54,7 +54,8 @@ vi.mock("@/lib/supabase", () => ({
 }));
 
 // 칼럼 칩 목록은 이 테스트의 관심사가 아니다(홈 칼럼 박스는 칩 없이 전체로 그린다).
-vi.mock("@/pages/column/useColumnCategories", () => ({
+vi.mock("@/lib/board/hooks", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/board/hooks")>()),
   useColumnCategories: () => [],
 }));
 

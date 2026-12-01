@@ -15,15 +15,20 @@ vi.mock("@/config/site", () => ({
     },
   },
 }));
-vi.mock("./columnData", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./columnData")>();
-  return {
-    ...actual,
-    fetchActiveColumns: async () => state.rows,
-    fetchColumnCategories: async () => ["학습", "입시"],
-  };
-});
+vi.mock("@/lib/http/client", async (importOriginal) =>
+  (await import("@/lib/board/boardApi.testkit")).boardApiModule(
+    await importOriginal<typeof import("@/lib/http/client")>(),
+    {
+      get columns() {
+        return state.rows;
+      },
+      categories: ["학습", "입시"],
+      column: null,
+    },
+  ),
+);
 
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 import ColumnList from "./ColumnList";
 
 const VIDEO = "https://youtu.be/abcDEF12345";
@@ -43,6 +48,7 @@ function renderList() {
     <MemoryRouter>
       <ColumnList />
     </MemoryRouter>,
+    { wrapper: QueryTestProvider },
   );
 }
 

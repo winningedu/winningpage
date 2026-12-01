@@ -1,14 +1,19 @@
 // 게시판, 칼럼 공개 읽기(/api/board/*)의 react-query 훅. 응답은 shared/board 의 zod 스키마로 읽는다.
 // 옛 화면은 마운트할 때 한 번만 읽고 실패해도 다시 시도하지 않았다. 같은 동작을 지키려고 포커스 재조회와 재시도를 끈다.
 
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { columnsResponse } from "../../../shared/board/columns.js";
+import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
+import {
+  columnCategoriesResponse,
+  columnResponse,
+  columnsResponse,
+} from "../../../shared/board/columns.js";
 import {
   type BoardTable,
   boardRowsResponse,
   boardViewResponse,
 } from "../../../shared/board/rows.js";
-import { api } from "../http/client";
+import { ApiError, api } from "../http/client";
+import { useQueryErrorLog } from "../site/hooks";
 import { browserTimeZone, isValidTimeZone } from "../time/zone";
 
 interface Gate {
@@ -28,6 +33,24 @@ export function useBoardRows(table: BoardTable, { enabled = true }: Gate = {}) {
     enabled,
     ...ONCE,
   });
+}
+
+/** 칩 목록(전체 제외) 읽기 옵션. 훅이 아닌 곳(어드민 선택지)은 queryClient.fetchQuery 로 같은 옵션을 쓴다. */
+export function columnCategoriesQuery() {
+  return queryOptions({
+    queryKey: ["board", "column-categories"],
+    queryFn: ({ signal }) =>
+      api
+        .get("board/column-categories", { signal })
+        .json(columnCategoriesResponse),
+  });
+}
+
+/** 칩 목록(전체 제외). 불러오는 동안과 조회 실패 시에는 빈 배열이라 전체만 보인다. */
+export function useColumnCategories(): string[] {
+  const { data, error } = useQuery({ ...columnCategoriesQuery(), ...ONCE });
+  useQueryErrorLog(error, "교육칼럼 카테고리 조회 실패:");
+  return data?.items ?? [];
 }
 
 /** 활성 칼럼 전량 최신순. */
@@ -71,4 +94,26 @@ export function useIncrementBoardView() {
     },
     onError: (err) => console.warn("조회수 증가 실패(무시):", err),
   });
+}
+
+/** 칼럼 한 건. 없거나 비활성이면 서버가 404 를 주고 그것은 "글 없음"(null)이다. id 가 없으면 읽지 않는다. */
+export function useColumn(id: string | number | undefined) {
+  const query = useQuery({
+    queryKey: ["board", "column", id === undefined ? null : String(id)],
+    queryFn: async ({ signal }) => {
+      try {
+        const { item } = await api
+          .get("board/column", { searchParams: { id: String(id) }, signal })
+          .json(columnResponse);
+        return item;
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
+    },
+    enabled: id !== undefined,
+    ...ONCE,
+  });
+  useQueryErrorLog(query.error, "교육칼럼 상세 조회 실패:");
+  return query;
 }

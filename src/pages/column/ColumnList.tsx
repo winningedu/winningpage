@@ -1,48 +1,37 @@
 import { ChevronDown, Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import CategoryChips from "@/components/column/CategoryChips";
 import ColumnCard from "@/components/column/ColumnCard";
 import { site } from "@/config/site";
+import { useColumnCategories, useColumns } from "@/lib/board/hooks";
+import { useQueryErrorLog } from "@/lib/site/hooks";
 import {
   ALL_CATEGORY,
   type ColumnRow,
-  fetchActiveColumns,
   getCategoryLabel,
   getDisplayDate,
   getViewCount,
 } from "./columnData";
 import { COLUMN_KINDS, type ColumnKind, getColumnKind } from "./kind";
-import { useColumnCategories } from "./useColumnCategories";
 
 const SORT_LATEST = "최신순";
 const SORT_VIEWS = "조회순";
 
 export default function ColumnList() {
-  const [rows, setRows] = useState<ColumnRow[]>([]);
   const categories = useColumnCategories();
-  const [loading, setLoading] = useState(true);
+  const columnsQuery = useColumns();
+  useQueryErrorLog(columnsQuery.error, "교육칼럼 조회 실패:");
+  const rows: ColumnRow[] = useMemo(
+    () => columnsQuery.data?.items ?? [],
+    [columnsQuery.data],
+  );
+  const loading = columnsQuery.isPending;
   const [category, setCategory] = useState(ALL_CATEGORY);
   const [kind, setKind] = useState<ColumnKind | typeof ALL_CATEGORY>(
     ALL_CATEGORY,
   );
   const [sortKey, setSortKey] = useState(SORT_LATEST);
   const [keyword, setKeyword] = useState("");
-
-  useEffect(() => {
-    let alive = true;
-
-    (async () => {
-      setLoading(true);
-      const data = await fetchActiveColumns();
-      if (!alive) return;
-      setRows(data);
-      setLoading(false);
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const hasViewCounts = useMemo(
     () => rows.some((row) => getViewCount(row) !== null),

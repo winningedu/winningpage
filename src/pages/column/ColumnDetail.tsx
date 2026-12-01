@@ -4,62 +4,50 @@ import {
   Link as LinkIcon,
   Share2,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import ColumnBody, { hasBlockContent } from "@/components/column/ColumnBody";
 import ColumnCard from "@/components/column/ColumnCard";
 import YoutubePlayer from "@/components/YoutubePlayer";
 import { site } from "@/config/site";
+import { useColumn, useColumnCategories, useColumns } from "@/lib/board/hooks";
 import { withDedupedKeys } from "@/lib/reactKeys";
+import { useQueryErrorLog } from "@/lib/site/hooks";
 import {
   ALL_CATEGORY,
   type ColumnRow,
-  fetchActiveColumns,
-  fetchColumnById,
   getCategoryLabel,
   getCoverUrl,
   normalizeImageUrls,
 } from "./columnData";
 import { getVideoId } from "./kind";
-import { useColumnCategories } from "./useColumnCategories";
 
 const RELATED_PAGE_SIZE = 4;
 
 export default function ColumnDetail() {
   const { id } = useParams();
   const categories = useColumnCategories();
-  const [post, setPost] = useState<ColumnRow | null>(null);
-  const [relatedPool, setRelatedPool] = useState<ColumnRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const postQuery = useColumn(id);
+  const poolQuery = useColumns();
+  useQueryErrorLog(poolQuery.error, "교육칼럼 조회 실패:");
+  const post: ColumnRow | null = postQuery.data ?? null;
+  const relatedPool: ColumnRow[] = useMemo(
+    () => poolQuery.data?.items ?? [],
+    [poolQuery.data],
+  );
+  const loading = postQuery.isLoading || poolQuery.isPending;
   const [sharePopoverOpen, setSharePopoverOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [relatedStart, setRelatedStart] = useState(0);
 
-  useEffect(() => {
-    let alive = true;
-
-    (async () => {
-      setLoading(true);
-      setSharePopoverOpen(false);
-      setCopied(false);
-      setRelatedStart(0);
-
-      const [detail, allRows] = await Promise.all([
-        fetchColumnById(id),
-        fetchActiveColumns(),
-      ]);
-
-      if (!alive) return;
-
-      setPost(detail);
-      setRelatedPool(allRows);
-      setLoading(false);
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, [id]);
+  // 다른 글로 넘어가면 공유 팝오버, 복사 표시, 관련 글 페이지를 처음으로 되돌린다.
+  const [shownId, setShownId] = useState(id);
+  if (shownId !== id) {
+    setShownId(id);
+    setSharePopoverOpen(false);
+    setCopied(false);
+    setRelatedStart(0);
+  }
 
   const coverUrl = post ? getCoverUrl(post) : "";
   const remainingImages = post ? normalizeImageUrls(post).slice(1) : [];

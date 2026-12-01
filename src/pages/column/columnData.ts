@@ -1,11 +1,6 @@
-import { ApiError, api } from "@/lib/http/client";
+import { columnCategoriesQuery } from "@/lib/board/hooks";
 import { formatDate as formatInstantDate } from "@/lib/time/format";
-import {
-  type ColumnRow,
-  columnCategoriesResponse,
-  columnResponse,
-  columnsResponse,
-} from "../../../shared/board/columns.js";
+import type { ColumnRow } from "../../../shared/board/columns.js";
 
 export type { ColumnRow };
 
@@ -28,6 +23,22 @@ export interface ColumnRowLike {
 }
 
 export const ALL_CATEGORY = "전체";
+
+/**
+ * 칩 목록 — 활성 행만 sort_order, label 순. 실패하면 빈 배열(전체 칩만 노출).
+ * 어드민 선택지(loadOptions)가 쓰는 훅이 아닌 호출이라 queryClient.fetchQuery 로 읽는다.
+ * 이 파일은 표시용 순수 함수를 쓰는 화면이 많이 가져온다. 세션 구독을 여는 queryClient 모듈을 그때마다 끌어오지 않게 호출 시점에 불러온다.
+ */
+export async function fetchColumnCategories(): Promise<string[]> {
+  try {
+    const { queryClient } = await import("@/lib/queryClient");
+    const { items } = await queryClient.fetchQuery(columnCategoriesQuery());
+    return items;
+  } catch (error) {
+    console.error("교육칼럼 카테고리 조회 실패:", error);
+    return [];
+  }
+}
 
 /**
  * galleries.image_urls(jsonb/string/array 혼재) → 문자열 배열로 정규화.
@@ -97,54 +108,6 @@ export function getCategoryLabel(
   return categories.includes(value as string)
     ? (value as string)
     : ALL_CATEGORY;
-}
-
-/**
- * 칩 목록 — 활성 행만 sort_order, label 순. 실패하면 빈 배열(전체 칩만 노출).
- */
-export async function fetchColumnCategories(): Promise<string[]> {
-  try {
-    const { items } = await api
-      .get("board/column-categories")
-      .json(columnCategoriesResponse);
-    return items;
-  } catch (error) {
-    console.error("교육칼럼 카테고리 조회 실패:", error);
-    return [];
-  }
-}
-
-/**
- * select('*') 고정 — category/view_count/published_at/is_featured 컬럼이 DB에 없어도
- * 에러 없이 동작해야 함 (스키마 확장 전 fallback 원칙).
- */
-export async function fetchActiveColumns(): Promise<ColumnRow[]> {
-  try {
-    const { items } = await api.get("board/columns").json(columnsResponse);
-    return items;
-  } catch (error) {
-    console.error("교육칼럼 조회 실패:", error);
-    return [];
-  }
-}
-
-export async function fetchColumnById(
-  id: string | number | undefined,
-): Promise<ColumnRow | null> {
-  if (id === undefined) return null;
-
-  try {
-    // 없거나 비활성이면 서버가 404 를 주고 그것은 "글 없음" 이다. 그 밖의 실패는 로그만 남기고 같은 결과로 돌린다.
-    const { item } = await api
-      .get("board/column", { searchParams: { id: String(id) } })
-      .json(columnResponse);
-    return item;
-  } catch (error) {
-    if (!(error instanceof ApiError && error.status === 404)) {
-      console.error("교육칼럼 상세 조회 실패:", error);
-    }
-    return null;
-  }
 }
 
 /**

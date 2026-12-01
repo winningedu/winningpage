@@ -3,18 +3,21 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("./columnData", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./columnData")>();
-  return {
-    ...actual,
-    fetchActiveColumns: async () => [
-      { id: "1", title: "A글", category: "교육청소식" },
-      { id: "2", title: "B글", category: "삭제된 칩" },
-    ],
-    fetchColumnCategories: async () => ["교육청소식"],
-  };
-});
+vi.mock("@/lib/http/client", async (importOriginal) =>
+  (await import("@/lib/board/boardApi.testkit")).boardApiModule(
+    await importOriginal<typeof import("@/lib/http/client")>(),
+    {
+      columns: [
+        { id: "1", title: "A글", category: "교육청소식" },
+        { id: "2", title: "B글", category: "삭제된 칩" },
+      ],
+      categories: ["교육청소식"],
+      column: null,
+    },
+  ),
+);
 
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 import ColumnList from "./ColumnList";
 
 describe("ColumnList 카테고리 칩", () => {
@@ -23,6 +26,7 @@ describe("ColumnList 카테고리 칩", () => {
       <MemoryRouter>
         <ColumnList />
       </MemoryRouter>,
+      { wrapper: QueryTestProvider },
     );
     expect(
       await screen.findByRole("button", { name: "교육청소식" }),
