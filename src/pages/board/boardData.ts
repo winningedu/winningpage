@@ -1,12 +1,5 @@
-import { api } from "@/lib/http/client";
 import { formatDate } from "@/lib/time/format";
-import { browserTimeZone, isValidTimeZone } from "@/lib/time/zone";
-import {
-  type BoardRow,
-  type BoardTable,
-  boardRowsResponse,
-  boardViewResponse,
-} from "../../../shared/board/rows.js";
+import type { BoardRow } from "../../../shared/board/rows.js";
 
 export type { BoardRow };
 
@@ -20,8 +13,6 @@ export type { BoardRow };
  * - 페이지네이션은 클라이언트 방식(전량 로드 후 slice). 저장소에 .range()/count:'exact'
  *   사용처가 0건이고, 서버 페이징으로 가면 "이미 로드된 rows에서 find"하는 기존 `?id=`
  *   상세 구조(CompanyNews.jsx:863, Events.jsx:119)가 깨진다.
- * - 단 fetchBoardRows 반환은 `{ rows, total }` 로 고정 — 나중에 서버 페이징으로 이행해도
- *   소비자 코드를 건드리지 않는다.
  * - 검색은 제목+내용 대상, 클라이언트 필터, 대소문자 무시.
  */
 
@@ -36,48 +27,6 @@ export const BOARD_SOURCES = Object.freeze({
 
 /** 페이지당 행 수 (설계 결정 D5). */
 export const BOARD_PAGE_SIZE = 10;
-
-/**
- * BOARD_SOURCES 값(=테이블명)만 통과시킨다. key('companyNews')로 넘어와도 받아준다.
- * 허용되지 않으면 null.
- */
-function resolveBoardTable(source: string): BoardTable | null {
-  if (source === BOARD_SOURCES.companyNews || source === "companyNews") {
-    return "company_news";
-  }
-  if (source === BOARD_SOURCES.notices) return "notices";
-  return null;
-}
-
-/**
- * 활성 게시글 전량 로드.
- *
- * select('*') 고정 — view_count 를 명시 나열하면 마이그레이션 미적용 환경에서
- * PGRST204 로 목록 전체가 죽는다. 부재 컬럼은 getViewCount 가 null 로 폴백한다
- * (columnData.js:74-91 과 동일한 이유·동일한 에러 처리: throw 하지 않고 빈 결과 반환).
- *
- * @param source BOARD_SOURCES 의 값 또는 키
- */
-export async function fetchBoardRows(
-  source: string,
-): Promise<{ rows: BoardRow[]; total: number }> {
-  const table = resolveBoardTable(source);
-
-  if (!table) {
-    console.error("게시판 조회 실패: 허용되지 않은 source", source);
-    return { rows: [], total: 0 };
-  }
-
-  try {
-    const { items } = await api
-      .get("board/rows", { searchParams: { source: table } })
-      .json(boardRowsResponse);
-    return { rows: items, total: items.length };
-  } catch (error) {
-    console.error("게시판 조회 실패:", error);
-    return { rows: [], total: 0 };
-  }
-}
 
 /**
  * view_count 컬럼이 아직 없는 환경(마이그레이션 미적용)에서는 null.
@@ -185,39 +134,4 @@ export function getDisplayNumber(
   const displayNumber = total - indexInFiltered;
 
   return displayNumber > 0 ? displayNumber : null;
-}
-
-/**
- * 조회수 +1 (1일 1회 IP 기반 중복 방지는 RPC 내부 책임 — 설계 결정 D3).
- *
- * 조회수는 부가 기능이므로 **절대 throw 하지 않는다.** RPC 미배포(함수 없음),
- * 권한 부족, 네트워크 실패 어느 경우에도 상세 화면 렌더를 막으면 안 된다.
- * 조용히 삼키되 console.warn 은 남긴다.
- */
-export async function incrementBoardView(
-  source: string,
-  id: string | number | null | undefined,
-): Promise<void> {
-  const table = resolveBoardTable(source);
-
-  if (!table || !id) {
-    console.warn("조회수 증가 건너뜀: 잘못된 인자", { source, id });
-    return;
-  }
-
-  // 하루 1회 집계의 하루는 보는 사람의 시간대 기준이다. 시간대를 못 얻으면 DB 가 거절하므로 호출하지 않는다.
-  const timeZone = browserTimeZone();
-  if (!isValidTimeZone(timeZone)) {
-    console.warn("조회수 증가 건너뜀: 잘못된 시간대", { timeZone });
-    return;
-  }
-
-  try {
-    // 서버가 보는 사람의 IP 와 UA 로 하루 1회 중복을 막고, 시간대는 X-Time-Zone 헤더가 싣는다.
-    await api
-      .post("board/view", { json: { source: table, id: String(id) } })
-      .json(boardViewResponse);
-  } catch (err) {
-    console.warn("조회수 증가 실패(무시):", err);
-  }
 }

@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const mocks = vi.hoisted(() => ({ get: vi.fn() }));
+
 const state = vi.hoisted(() => ({
   news: {
     companyTitle: "회사소식",
@@ -17,27 +19,30 @@ vi.mock("@/config/site", () => ({
     },
   },
 }));
-vi.mock("@/pages/board/boardData", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@/pages/board/boardData")>();
-  return {
-    ...actual,
-    fetchBoardRows: async () => ({ rows: [], total: 0 }),
-  };
-});
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: { get: mocks.get },
+}));
 
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 import CompanyNewsList from "./CompanyNewsList";
 
 function renderList() {
   render(
-    <MemoryRouter>
-      <CompanyNewsList />
-    </MemoryRouter>,
+    <QueryTestProvider>
+      <MemoryRouter>
+        <CompanyNewsList />
+      </MemoryRouter>
+    </QueryTestProvider>,
   );
 }
 
 describe("CompanyNewsList 게시판 이름", () => {
   beforeEach(() => {
+    mocks.get.mockReset();
+    mocks.get.mockReturnValue({ json: async () => ({ items: [] }) });
     state.news = {
       companyTitle: "회사소식",
       companyEmpty: "등록된 회사소식이 없습니다.",
@@ -53,6 +58,15 @@ describe("CompanyNewsList 게시판 이름", () => {
     expect(
       await screen.findByText("등록된 회사소식이 없습니다."),
     ).toBeInTheDocument();
+  });
+
+  it("회사소식 전량을 board/rows 로 읽는다", async () => {
+    renderList();
+    await screen.findByText("등록된 회사소식이 없습니다.");
+    expect(mocks.get).toHaveBeenCalledWith("board/rows", {
+      searchParams: { source: "company_news" },
+      signal: expect.any(AbortSignal),
+    });
   });
 
   it("스쿨멘토는 공지-회사소개 제목과 작성된 글이 없어요를 보인다", async () => {

@@ -19,7 +19,7 @@ import {
 } from "@/components/premium/premiumRoutesPaths";
 import { isHiddenProgramLink } from "@/config/programs";
 import { site } from "@/config/site";
-import { useBoardRows } from "@/lib/board/hooks";
+import { useBoardRows, useIncrementBoardView } from "@/lib/board/hooks";
 import { alertServiceNotReady } from "@/lib/paidServiceAccess";
 import { withDedupedKeys } from "@/lib/reactKeys";
 import { usePageContent, useQueryErrorLog } from "@/lib/site/hooks";
@@ -27,7 +27,6 @@ import {
   BOARD_SOURCES,
   type BoardRow,
   formatBoardDate,
-  incrementBoardView,
 } from "./board/boardData";
 
 // company-intro 슬러그의 page_contents 행 — HeroSection 이 읽는 body 필드만 좁혀서 갖는다
@@ -1114,6 +1113,7 @@ export default function CompanyNews() {
     [newsQuery.data],
   );
   const loading = introQuery.isPending || newsQuery.isPending;
+  const { mutate: incrementView } = useIncrementBoardView();
   // 상세뷰에서 조회수를 이미 올린 글 id. StrictMode의 effect 이중 실행과 리렌더 재호출을
   // 모두 막는다(id가 바뀌면 다시 올린다). state가 아니라 ref인 이유는 이 값의 변화가
   // 화면을 바꾸지 않아서다.
@@ -1134,16 +1134,16 @@ export default function CompanyNews() {
 
   // 조회수 +1 — 상세뷰가 실제로 글을 표시하는 순간에만 1회. rows 로딩이 끝나기 전에는
   // selectedRow가 null이라(= 아직 아무것도 안 보여준 상태) 호출하지 않는다.
-  // incrementBoardView는 RPC 미배포·네트워크 실패를 포함해 어떤 경우에도 throw하지 않으므로
-  // (boardData.js 계약) 상세 화면 렌더에 영향을 주지 않는다. await 하지 않는 것도 의도적이다.
+  // 조회수 증가는 서버 미배포·네트워크 실패를 포함해 어떤 경우에도 throw하지 않으므로
+  // (useIncrementBoardView 계약) 상세 화면 렌더에 영향을 주지 않는다. await 하지 않는 것도 의도적이다.
   useEffect(() => {
     if (!selectedId || !selectedRow) return;
     if (viewedIdRef.current === selectedId) return;
 
     // 실제 호출 전에 먼저 찍어야 StrictMode 이중 실행의 두 번째 호출이 걸러진다.
     viewedIdRef.current = selectedId;
-    incrementBoardView(BOARD_SOURCES.companyNews, selectedRow.id);
-  }, [selectedId, selectedRow]);
+    incrementView({ table: BOARD_SOURCES.companyNews, id: selectedRow.id });
+  }, [selectedId, selectedRow, incrementView]);
 
   // ?id= 딥링크 진입 시 rows 로딩이 끝나기 전까지는 selectedRow가 null이라 아래 분기를 타지
   // 못하고 전체 랜딩(히어로~회사소식, mission-bg 등 수 MB 에셋 포함)이 먼저 렌더됐다가 로딩

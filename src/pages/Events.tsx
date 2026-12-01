@@ -4,14 +4,13 @@ import { useSearchParams } from "react-router";
 import SafeHtml from "@/components/admission/SafeHtml";
 import BoardListPage from "@/components/board/BoardListPage";
 import { site } from "@/config/site";
-import { useBoardRows } from "@/lib/board/hooks";
+import { useBoardRows, useIncrementBoardView } from "@/lib/board/hooks";
 import { withDedupedKeys } from "@/lib/reactKeys";
 import { useQueryErrorLog } from "@/lib/site/hooks";
 import {
   BOARD_SOURCES,
   type BoardRow,
   formatBoardDate,
-  incrementBoardView,
 } from "./board/boardData";
 
 type Attachment = string | { name?: string; url?: string };
@@ -73,6 +72,8 @@ export default function Events() {
     [noticesQuery.data],
   );
 
+  const { mutate: incrementView } = useIncrementBoardView();
+
   const selectedNotice = useMemo(() => {
     if (!selectedId) return null;
     return (
@@ -83,7 +84,7 @@ export default function Events() {
   // 조회수 +1 (설계 결정 D3 — 1일 1회 IP 중복 방지는 RPC 내부 책임).
   // StrictMode 개발 모드의 effect 이중 실행에도 id 당 1회만 나가도록 ref 로 잠근다.
   // ref 는 StrictMode 재마운트 시뮬레이션에서도 보존되므로 두 번째 실행은 건너뛴다.
-  // incrementBoardView 는 어떤 실패에도 throw 하지 않는다(boardData.js:181-201).
+  // 조회수 증가는 어떤 실패에도 throw 하지 않는다(useIncrementBoardView).
   const viewedIdRef = useRef<string | number | null>(null);
 
   useEffect(() => {
@@ -94,8 +95,8 @@ export default function Events() {
     if (viewedIdRef.current === noticeId) return;
 
     viewedIdRef.current = noticeId;
-    incrementBoardView(BOARD_SOURCES.notices, noticeId);
-  }, [selectedNotice]);
+    incrementView({ table: BOARD_SOURCES.notices, id: noticeId });
+  }, [selectedNotice, incrementView]);
 
   // 상세 요청이 아직 도착하지 않은 구간. 이 가드가 없으면 목록(BoardListPage)이 한 프레임
   // 그려졌다가 상세로 튀고, 그 사이 목록이 자체 조회까지 한 번 더 날린다.

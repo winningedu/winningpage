@@ -1,16 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import BoardBannerImage from "@/components/BoardBannerImage";
 import type { BoardBanner } from "@/config/types";
+import { useBoardRows } from "@/lib/board/hooks";
+import { useQueryErrorLog } from "@/lib/site/hooks";
 import {
   BOARD_PAGE_SIZE,
   type BoardRow,
-  fetchBoardRows,
   filterBoardRows,
   formatBoardDate,
   getDisplayNumber,
   getViewCount,
   paginate,
 } from "@/pages/board/boardData";
+import type { BoardTable as BoardTableName } from "../../../shared/board/rows.js";
 import BoardPagination from "./BoardPagination";
 import BoardSearchBar from "./BoardSearchBar";
 import BoardTable from "./BoardTable";
@@ -18,8 +20,8 @@ import BoardTable from "./BoardTable";
 interface BoardListPageProps {
   /** 페이지 제목이자 `<h1>` 텍스트. 예: '회사소식' */
   title: string;
-  /** `BOARD_SOURCES` 의 값('company_news') 또는 키('companyNews') */
-  source: string;
+  /** `BOARD_SOURCES` 의 값('company_news' | 'notices') */
+  source: BoardTableName;
   /** 페이지당 행 수(설계 결정 D5) */
   pageSize?: number;
   /** 검색 입력 라벨. 생략 시 `'{title} 검색'` */
@@ -70,10 +72,8 @@ interface BoardListPageProps {
  *   컨테이너 높이가 두 번 튄다. `BoardTable` 은 `rows=[]` 에서 헤더만 그리도록 설계돼 있고
  *   (BoardTable.jsx:10-11), 문구는 그 아래 상태 블록이 담당한다.
  *
- *   에러 상태에 대한 주의: `fetchBoardRows` 는 **어떤 supabase 실패도 삼키고**
- *   `{ rows: [], total: 0 }` 을 돌려준다(boardData.js:72-75). 즉 조회 실패는 여기서
- *   '데이터 0건'과 구분되지 않는다 — 의도된 계약이다(목록이 죽는 것보다 빈 목록이 낫다).
- *   아래 error 상태는 그 위층, 즉 모듈 로드/네트워크 계층에서 예외가 튄 경우만 잡는다.
+ *   에러 상태에 대한 주의: 조회가 실패하면 오류를 콘솔에 남기고 빈 목록으로 그린다.
+ *   즉 조회 실패는 여기서 '데이터 0건'과 구분되지 않는다 — 의도된 계약이다(목록이 죽는 것보다 빈 목록이 낫다).
  */
 
 /** 상태 문구 공통 클래스 — CompanyNews.jsx:776-782(같은 게시판 도메인)에서 가져왔다.
@@ -84,8 +84,6 @@ const STATE_BLOCK_CLASS =
 
 const DEFAULT_EMPTY_MESSAGE = "등록된 게시글이 없습니다.";
 const LOADING_MESSAGE = "불러오는 중입니다.";
-const ERROR_MESSAGE =
-  "게시글을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
 
 /** 무결과 문구 기본값 — 검색어를 따옴표로 감싸 노출하는 Faq.jsx:159 형식 그대로. */
 function defaultNoResultMessage(keyword: string) {
@@ -102,11 +100,23 @@ export default function BoardListPage({
   noResultMessage = defaultNoResultMessage,
   banner,
 }: BoardListPageProps) {
-  const [rows, setRows] = useState<BoardRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
+  const rowsQuery = useBoardRows(source);
+  useQueryErrorLog(rowsQuery.error, "게시판 조회 실패:");
+  const rows: BoardRow[] = useMemo(
+    () => rowsQuery.data?.items ?? [],
+    [rowsQuery.data],
+  );
+  const loading = rowsQuery.isPending;
   const [keyword, setKeyword] = useState("");
   const [page, setPage] = useState(1);
+
+  // 게시판 종류가 바뀌면 검색어와 페이지를 처음으로 되돌린다.
+  const [shownSource, setShownSource] = useState(source);
+  if (shownSource !== source) {
+    setShownSource(source);
+    setKeyword("");
+    setPage(1);
+  }
 
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -116,39 +126,6 @@ export default function BoardListPage({
     Number.isFinite(pageSize) && pageSize > 0
       ? Math.floor(pageSize)
       : BOARD_PAGE_SIZE;
-
-  useEffect(() => {
-    let alive = true;
-
-    (async () => {
-      setLoading(true);
-      setHasError(false);
-      setKeyword("");
-      setPage(1);
-
-      try {
-        // fetchBoardRows 는 supabase 오류를 삼키고 빈 결과를 준다 — 여기 catch 로 오는 것은
-        // 그 위층(모듈/네트워크)에서 튄 예외뿐이다.
-        const { rows: fetched } = await fetchBoardRows(source);
-
-        if (!alive) return;
-
-        setRows(fetched);
-      } catch (error) {
-        if (!alive) return;
-
-        console.error("게시판 목록 로드 실패:", error);
-        setRows([]);
-        setHasError(true);
-      } finally {
-        if (alive) setLoading(false);
-      }
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, [source]);
 
   const filtered = useMemo(
     () => filterBoardRows(rows, keyword),
@@ -186,7 +163,6 @@ export default function BoardListPage({
 
   function renderStateMessage() {
     if (loading) return LOADING_MESSAGE;
-    if (hasError) return ERROR_MESSAGE;
     if (filtered.length > 0) return null;
 
     // 빈 상태 2종 구분: 데이터 자체가 0건 vs 검색 결과만 0건.
