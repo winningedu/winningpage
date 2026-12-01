@@ -13,18 +13,18 @@ import {
 // §4 이슈 카드 — 기본(A) 3장 333×220(=20.8125rem×13.75rem), 흰 배경 + border-line + 시안 그림자.
 // variant="dark" + columns=2 (S 페이지) — bg-ink-strong 배경, 카드 2×2, 카드 배경
 // bg-white/10(반투명 회색) 보더 없음, 제목 골드 유지·본문 흰색.
-type PremiumIssueCardItem = {
+interface PremiumIssueCardItem {
   title: string;
   description: ReactNode;
-};
+}
 
-type PremiumIssueCardsProps = {
+interface PremiumIssueCardsProps {
   heading: ReactNode;
   sub?: ReactNode;
   items: PremiumIssueCardItem[];
   variant?: "dark";
   columns?: 2 | 3;
-};
+}
 
 export default function PremiumIssueCards({
   heading,

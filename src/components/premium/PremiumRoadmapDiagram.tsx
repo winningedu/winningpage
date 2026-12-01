@@ -9,9 +9,9 @@
 // 모바일은 원형 absolute 배치가 좁은 폭에서 겹치기 쉬워 아래 wrap 리스트로 대체한다(sm 미만).
 import { site } from "@/config/site";
 
-type PremiumRoadmapDiagramProps = {
+interface PremiumRoadmapDiagramProps {
   pills: [string, string, string, string, string, string];
-};
+}
 
 // 12시 방향부터 시계방향 60°씩 6개 지점 (각도는 CSS 좌표계 기준 -90°가 12시).
 const PILL_ANGLES_DEG: [number, number, number, number, number, number] = [

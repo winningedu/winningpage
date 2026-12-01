@@ -29,7 +29,7 @@
 
 /** 실제 QueryClient의 getQueryData/fetchQuery/ensureQueryData와 시그니처가
  * 같은 최소 인터페이스 — 테스트에서 가짜 구현으로 대체하기 위해 분리했다. */
-export type StaleWhileRevalidateClient = {
+export interface StaleWhileRevalidateClient {
   getQueryData: <T>(queryKey: readonly unknown[]) => T | undefined;
   fetchQuery: <T>(options: { queryKey: readonly unknown[] }) => Promise<T>;
   ensureQueryData: <T>(options: { queryKey: readonly unknown[] }) => Promise<T>;
@@ -39,15 +39,15 @@ export type StaleWhileRevalidateClient = {
   getQueryState?: (
     queryKey: readonly unknown[],
   ) => { isInvalidated: boolean } | undefined;
-};
+}
 
 /** entitlementQueryOptions/goalStudentQueryOptions(queryOptions() 반환값)를
  * 그대로 받을 수 있도록 queryFn의 반환 타입에서 T를 추론한다 — options만 넘기면
  * 호출부가 제네릭을 손으로 지정하지 않아도 된다. */
-export type ResolvableQueryOptions<T> = {
+export interface ResolvableQueryOptions<T> {
   queryKey: readonly unknown[];
   queryFn?: (...args: never[]) => T | Promise<T>;
-};
+}
 
 export async function resolveStaleWhileRevalidate<T>(
   client: StaleWhileRevalidateClient,

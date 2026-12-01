@@ -22,6 +22,23 @@ import { supabase } from "./supabase";
 
 type PerformanceBootstrapPayload = z.output<typeof bootstrapResponse>;
 
+// 킥(다른 기기 로그인으로 인한 강제 세션 종료) 감지 — 탭 focus 시
+// api/session-check를 물어본다(전역 기본값 refetchOnWindowFocus:true, 위
+// QueryClient 참고). 폴링·Realtime은 쓰지 않는다 — focus 시점에만 확인해도
+// "킥당한 채로 화면을 계속 보고 있다가 조작하는" 사고를 막기엔 충분하고, 그
+// 이상은 이 라우트를 부르는 비용(매 세션마다 auth.getUser 호출)을 정당화하지
+// 못한다.
+//
+// 반환값은 예외가 아니라 3값 문자열이다(entitlement/goalStudent와 달리
+// "판정 불가"를 error로 승격하지 않는다) — 오탐 방지가 최우선이라, 네트워크
+// 실패·서버 오류까지도 전부 "unknown"(조용히 무시)으로 뭉개고 "kicked" 단
+// 하나만 소비처(SessionKickGuard)가 반응해야 하는 신호로 남긴다.
+//   ok      — 세션 유효.
+//   kicked, 서버가 이 세션을 명시적으로 폐기함(api/_routes/account/session-check.ts의
+//             SESSION_REVOKED). 이것만 킥 확정.
+//   unknown — 그 외 전부(토큰 없음, 일반 401, 네트워크 오류, 타임아웃 등).
+export type SessionCheckResult = "ok" | "kicked" | "unknown";
+
 // 4xx 는 다시 해도 같은 결과라 재시도하지 않는다. 그 밖의 에러는 한 번만 재시도한다.
 function retryOnce(failureCount: number, error: Error): boolean {
   if (error instanceof ApiError && error.status !== null && error.status < 500)
@@ -160,23 +177,6 @@ export function goalDailyRecordQueryOptions(userId: string | null) {
     enabled: !!userId,
   });
 }
-
-// 킥(다른 기기 로그인으로 인한 강제 세션 종료) 감지 — 탭 focus 시
-// api/session-check를 물어본다(전역 기본값 refetchOnWindowFocus:true, 위
-// QueryClient 참고). 폴링·Realtime은 쓰지 않는다 — focus 시점에만 확인해도
-// "킥당한 채로 화면을 계속 보고 있다가 조작하는" 사고를 막기엔 충분하고, 그
-// 이상은 이 라우트를 부르는 비용(매 세션마다 auth.getUser 호출)을 정당화하지
-// 못한다.
-//
-// 반환값은 예외가 아니라 3값 문자열이다(entitlement/goalStudent와 달리
-// "판정 불가"를 error로 승격하지 않는다) — 오탐 방지가 최우선이라, 네트워크
-// 실패·서버 오류까지도 전부 "unknown"(조용히 무시)으로 뭉개고 "kicked" 단
-// 하나만 소비처(SessionKickGuard)가 반응해야 하는 신호로 남긴다.
-//   ok      — 세션 유효.
-//   kicked, 서버가 이 세션을 명시적으로 폐기함(api/_routes/account/session-check.ts의
-//             SESSION_REVOKED). 이것만 킥 확정.
-//   unknown — 그 외 전부(토큰 없음, 일반 401, 네트워크 오류, 타임아웃 등).
-export type SessionCheckResult = "ok" | "kicked" | "unknown";
 
 // queryKey에 userId를 포함하는 이유는 entitlement/goalStudent와 같다(계정 전환
 // 시 이전 계정의 캐시된 판정이 새 계정에 새어나가지 않도록). staleTime:0 —

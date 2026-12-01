@@ -3,6 +3,21 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 
 import { CARD_DESC_MUTED_CLASS, CARD_TITLE_CLASS } from "./serviceTokens";
 
+interface TabCard {
+  title: string;
+  desc: string;
+  icon: string;
+}
+
+interface ServiceTabsPanelProps {
+  tabs: string[];
+  content: Record<string, TabCard[]>;
+  columns?: 3 | 5;
+  ariaLabel?: string;
+  idPrefix: string;
+  panelHeightClass?: string;
+}
+
 // 탭 UI 섹션 본문(탭바 + 탭패널 카드).
 //
 // (a) 출처: 자기평가 StageSection / 목표관리 StageSection / 수행평가 CoachingSection 3종 통합.
@@ -31,17 +46,6 @@ import { CARD_DESC_MUTED_CLASS, CARD_TITLE_CLASS } from "./serviceTokens";
 const TAB_PANEL_COLS: Record<number, string> = {
   3: "sm:grid-cols-3 lg:grid-cols-3",
   5: "sm:grid-cols-3 lg:grid-cols-5",
-};
-
-type TabCard = { title: string; desc: string; icon: string };
-
-type ServiceTabsPanelProps = {
-  tabs: string[];
-  content: Record<string, TabCard[]>;
-  columns?: 3 | 5;
-  ariaLabel?: string;
-  idPrefix: string;
-  panelHeightClass?: string;
 };
 
 export default function ServiceTabsPanel({

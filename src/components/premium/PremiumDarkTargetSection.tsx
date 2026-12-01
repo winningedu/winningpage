@@ -10,17 +10,17 @@ import {
 // 네이비 bg). 좌: 헤딩(gold 강조 줄 포함, 페이지가 조합)+sub. 우: 번호+제목이 한 줄에
 // 나란히 오는 wide 리스트(PremiumNumberedList의 dark variant는 번호/제목이 줄바꿈되는
 // 다른 레이아웃이라 재사용하지 않고 새로 만든다).
-type TargetItem = {
+interface TargetItem {
   number: string;
   title: string;
   desc: string;
-};
+}
 
-type PremiumDarkTargetSectionProps = {
+interface PremiumDarkTargetSectionProps {
   heading: ReactNode;
   sub?: ReactNode;
   items: TargetItem[];
-};
+}
 
 export default function PremiumDarkTargetSection({
   heading,

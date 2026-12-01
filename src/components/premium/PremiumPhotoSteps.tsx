@@ -10,17 +10,17 @@ import {
 // §5 4단계 포토 스텝 — 데스크탑 가로 연속(gap 0) 4장, 각 277×208(=17.3125rem×13rem).
 // 모바일은 시안이 없어 2×2 그리드로 재량 적응(스펙 명시).
 // variant="dark" (S 페이지) — bg-ink-strong 배경, 헤딩/서브 흰색. 사진·오버레이·라벨은 동일.
-type PremiumPhotoStepItem = {
+interface PremiumPhotoStepItem {
   image: string;
   label: string;
-};
+}
 
-type PremiumPhotoStepsProps = {
+interface PremiumPhotoStepsProps {
   heading: ReactNode;
   sub?: ReactNode;
   items: PremiumPhotoStepItem[];
   variant?: "dark";
-};
+}
 
 export default function PremiumPhotoSteps({
   heading,

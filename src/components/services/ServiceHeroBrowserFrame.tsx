@@ -10,9 +10,9 @@
 import type { ReactNode } from "react";
 import { site } from "@/config/site";
 
-type ServiceHeroBrowserFrameProps = {
+interface ServiceHeroBrowserFrameProps {
   children?: ReactNode;
-};
+}
 
 export default function ServiceHeroBrowserFrame({
   children,

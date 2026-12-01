@@ -1,11 +1,11 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { Dialog, DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 
-type GuestStartNoticeProps = {
+interface GuestStartNoticeProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onLogin: () => void;
-};
+}
 
 /** 비로그인 시작 안내(사 #12, 결정 107-9). 서비스로 들어가지 않고 로그인이나 닫기만 고른다. */
 export default function GuestStartNotice({

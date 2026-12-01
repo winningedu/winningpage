@@ -7,7 +7,10 @@ import {
 // "원칙 N" 라벨, 흰색에서 연한 파랑으로 내려가는 카드 배경을 적용했다. 공용 조각은 병렬
 // 세션 충돌을 피하려고 고치지 않는다.
 
-export type GrowthPrincipleItem = { title: string; desc: string };
+export interface GrowthPrincipleItem {
+  title: string;
+  desc: string;
+}
 
 export default function GrowthPrincipleCards({
   items,

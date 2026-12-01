@@ -11,24 +11,24 @@ import {
 // 시안 실측 #191d23는 기존 PREMIUM_DARK_SECTION_BG_CLASS(ink-strong)와 동일해 별도 토큰을
 // 새로 추가하지 않는다). 흰 카드 2×2 → 강조 pill(gold 구간 포함) → 세로 연결선 → 번호
 // 스텝 2개(01/02, "+"로 연결) 순서로 고정된 전용 레이아웃이라 범용화하지 않는다.
-type ConcernCard = {
+interface ConcernCard {
   label: string;
   description: string;
-};
+}
 
-type ConcernStep = {
+interface ConcernStep {
   number: string;
   text: string;
-};
+}
 
-type PremiumConcernSectionProps = {
+interface PremiumConcernSectionProps {
   heading: ReactNode;
   cards: ConcernCard[];
   /** 강조 pill 본문. goldPhrase가 있으면 그 부분만 별도로 감싸 gold 색을 입힌다. */
   pillText: string;
   goldPhrase: string;
   steps: [ConcernStep, ConcernStep];
-};
+}
 
 export default function PremiumConcernSection({
   heading,

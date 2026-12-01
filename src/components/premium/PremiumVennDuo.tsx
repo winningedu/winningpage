@@ -1,17 +1,17 @@
 // 설계와 실행 두 축을 중앙 배지로 묶는 컨설팅 구성도. 겹친 원 그림 대신 카드 두 장과
 // 중앙 배지로 구성해 모바일에서 깨지지 않고, 스크린리더가 제목과 목록으로 읽는다.
 // 이미지 역할(role="img")은 쓰지 않는다. 각 축의 제목은 h3 이므로 페이지 섹션 h2 아래에 둔다.
-type VennSide = {
+interface VennSide {
   eyebrow: string;
   title: string;
   items: string[];
-};
+}
 
-type PremiumVennDuoProps = {
+interface PremiumVennDuoProps {
   left: VennSide;
   right: VennSide;
   center: string;
-};
+}
 
 function VennCard({ side }: { side: VennSide }) {
   return (

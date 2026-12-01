@@ -1,4 +1,12 @@
 import type { MockSubjectState } from "@/context/GoalOnboardingContext";
+import type {
+  GoalDailyRecord,
+  GoalProbsBlock,
+  GoalRecordCooldown,
+  GoalRecordSummary,
+  GoalTomorrowTargets,
+} from "../../../shared/goal/daily-record.js";
+import type { TenantBlockReason } from "../tenantBlock";
 
 // 내신 섹션 상태 — 고정 4회차 체크박스 방식(구)에서 "마지막 시험 1개 선택 + 그
 // 시험까지의 전체 평균 + 최근 시험별 과목군" 방식(신)으로 재설계했다(qa3-held-high-design.md
@@ -44,3 +52,23 @@ export interface NaesinGroupState {
   avg: string;
   subjects: { name: string; grade: string }[];
 }
+
+/** 이용 거부. 스쿨멘토 화면이 결정 99 문구를 고르도록 서버의 기관 거부 사유를 싣는다(위닝은 null). */
+export interface NotAllowed {
+  kind: "not-allowed";
+  tenantReason: TenantBlockReason | null;
+}
+
+export type FetchTodayGoalRecordResult =
+  | { kind: "no-session" }
+  | NotAllowed
+  | { kind: "not-active" }
+  | {
+      kind: "success";
+      record: GoalDailyRecord | null;
+      probs: GoalProbsBlock;
+      cooldown: GoalRecordCooldown | null;
+      summary: GoalRecordSummary | null;
+      tomorrowTargets: GoalTomorrowTargets;
+    }
+  | { kind: "error" };

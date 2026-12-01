@@ -11,19 +11,19 @@ import {
 // "위닝에듀는 이 2가지에만 집중합니다" 섹션 — 흰 패널 위 2컬럼, 각 컬럼은 제목(+옵션
 // 뱃지) + 밑줄 + 불릿 리스트 + 옵션 하단 문단. 패널 아래 각주 리스트를 별도로 둔다.
 // 시안 실측: 뱃지 배경은 표 헤더와 같은 진초록(PREMIUM_GRADUATE_GREEN) — premiumTokens 공유.
-type FocusColumn = {
+interface FocusColumn {
   title: string;
   badge?: string;
   bullets: string[];
   note?: string;
-};
+}
 
-type PremiumFocusColumnsProps = {
+interface PremiumFocusColumnsProps {
   heading: ReactNode;
   sub?: ReactNode;
   columns: FocusColumn[];
   footnotes?: string[];
-};
+}
 
 export default function PremiumFocusColumns({
   heading,

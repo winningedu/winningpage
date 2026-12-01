@@ -20,6 +20,11 @@
 import { supabase } from "./supabase";
 import { browserTimeZone, isValidTimeZone } from "./time/zone";
 
+export interface ApiFetchOptions {
+  /** 기본 15000ms. AI 호출처럼 서버 처리 시간이 긴 엔드포인트는 넉넉히 늘려 넘긴다. */
+  timeoutMs?: number;
+}
+
 const DEFAULT_TIMEOUT_MS = 15000;
 
 /** apiFetch가 타임아웃으로 요청을 중단했을 때만 던지는 에러 — 호출부가 이 타입으로
@@ -45,11 +50,6 @@ export async function getAuthHeader(): Promise<{
   if (!session?.user || !session?.access_token) return null;
 
   return { Authorization: `Bearer ${session.access_token}` };
-}
-
-export interface ApiFetchOptions {
-  /** 기본 15000ms. AI 호출처럼 서버 처리 시간이 긴 엔드포인트는 넉넉히 늘려 넘긴다. */
-  timeoutMs?: number;
 }
 
 /**

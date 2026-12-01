@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useReactToPrint } from "react-to-print";
 import { useToast } from "@/context/ToastContext";
-import { type AnalyticsService, trackEvent } from "@/lib/analytics";
+import { trackEvent } from "@/lib/analytics";
+import type { AnalyticsService } from "../../../shared/web-analytics/types.js";
 import { buildPrintDocument } from "./buildPrintDocument";
 import { downloadReportPdf, getReportAccessToken } from "./downloadReportPdf";
 import { inlineDocumentCss } from "./inlineDocumentCss";

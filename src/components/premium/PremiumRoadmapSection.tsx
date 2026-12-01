@@ -9,18 +9,18 @@ import {
 
 // "장기 로드맵으로 내신부터 활동까지 관리합니다" 섹션(특목고입학 시안 전용, 베이지 bg).
 // 좌: 헤딩+sub+01~04 좌측정렬 리스트. 우: PremiumRoadmapDiagram(원형 다이어그램).
-type RoadmapItem = {
+interface RoadmapItem {
   number: string;
   title: string;
   desc: string;
-};
+}
 
-type PremiumRoadmapSectionProps = {
+interface PremiumRoadmapSectionProps {
   heading: ReactNode;
   sub?: ReactNode;
   items: RoadmapItem[];
   pills: [string, string, string, string, string, string];
-};
+}
 
 export default function PremiumRoadmapSection({
   heading,

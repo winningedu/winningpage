@@ -52,7 +52,9 @@ function injectFragmentNavFix(html: string) {
 export default function DemoFrame() {
   const { demoKey: paramKey } = useParams();
   // :demoKey 라우트만 쓰지만 파라미터 타입이 optional이라 빈 문자열로 정규화한다.
-  const demo = DEMO_REGISTRY[paramKey || ""];
+  const registry: Record<string, { title: string; html: string } | undefined> =
+    DEMO_REGISTRY;
+  const demo = registry[paramKey || ""];
 
   // HTML이 최대 69KB라 렌더마다 문자열을 새로 만들지 않도록 메모이즈한다.
   const html = useMemo(

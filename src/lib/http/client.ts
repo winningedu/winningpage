@@ -5,6 +5,15 @@ import { type Problem, problemSchema } from "../../../shared/http/problem.js";
 import { supabase } from "../supabase";
 import { browserTimeZone, isValidTimeZone } from "../time/zone";
 
+interface ApiErrorInit {
+  status: number | null;
+  code: string;
+  detail: string;
+  title?: string;
+  supportCode?: string | null;
+  problem?: Problem;
+}
+
 /** 화면이 다루는 실패는 이 에러 하나뿐이다. status 가 null 이면 서버 응답이 없었다는 뜻이다. */
 export class ApiError extends Error {
   readonly status: number | null;
@@ -14,14 +23,7 @@ export class ApiError extends Error {
   readonly supportCode: string | null;
   readonly problem?: Problem | undefined;
 
-  constructor(init: {
-    status: number | null;
-    code: string;
-    detail: string;
-    title?: string;
-    supportCode?: string | null;
-    problem?: Problem;
-  }) {
+  constructor(init: ApiErrorInit) {
     super(init.detail);
     this.name = "ApiError";
     this.status = init.status;

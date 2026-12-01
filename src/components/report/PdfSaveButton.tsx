@@ -1,9 +1,9 @@
 import { Button } from "@/components/ui/button";
 
-type Props = {
+interface Props {
   onClick: () => void;
   isPreparing: boolean;
-};
+}
 
 export default function PdfSaveButton({ onClick, isPreparing }: Props) {
   return (

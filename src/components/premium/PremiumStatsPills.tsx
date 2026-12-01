@@ -9,12 +9,12 @@ import {
 // §2 실적 pill 목록 — 데이터는 페이지가 premiumStaticData.ts의 PREMIUM_ACHIEVEMENTS를 그대로
 // items로 내려준다(premium-db-decouple 이전엔 premium_achievements 테이블 조회였으나 테이블
 // 자체가 drop됨). 0행이면 폴백 없이 섹션 자체를 렌더하지 않는다(no-fallback-constants).
-type PremiumStatsPillsProps = {
+interface PremiumStatsPillsProps {
   heading: ReactNode;
   items: { label: string; count: number }[];
   /** S 페이지 — 다크 배경, 흰 테두리/텍스트 pill. */
   variant?: "dark";
-};
+}
 
 export default function PremiumStatsPills({
   heading,

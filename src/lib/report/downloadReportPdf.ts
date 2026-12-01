@@ -5,6 +5,12 @@
 // 첨부 다운로드라 브라우저는 현재 페이지를 벗어나지 않는다 — 제출 뒤 폼만 정리한다.
 import { supabase } from "@/lib/supabase";
 
+export interface DownloadReportPdfInput {
+  html: string;
+  filename: string;
+  accessToken: string;
+}
+
 const REPORT_PDF_ENDPOINT = "/api/report-pdf";
 
 // urlencoded는 한글 등 non-ASCII를 %EA%B0... 식으로 약 3배 부풀린다. Vercel
@@ -12,12 +18,6 @@ const REPORT_PDF_ENDPOINT = "/api/report-pdf";
 // 413을 주기 전에 클라이언트에서 먼저 막는다(서버 MAX_HTML_BYTES 3MB는
 // 디코딩 후 html 필드만 기준이라 이 값과 다르다, api/_lib/pdf/report.ts 참고).
 const MAX_ENCODED_PAYLOAD_BYTES = 4 * 1024 * 1024;
-
-export interface DownloadReportPdfInput {
-  html: string;
-  filename: string;
-  accessToken: string;
-}
 
 function appendHiddenField(form: HTMLFormElement, name: string, value: string) {
   const input = document.createElement("input");

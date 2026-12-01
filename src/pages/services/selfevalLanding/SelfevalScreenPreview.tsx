@@ -2,11 +2,14 @@ import { useState } from "react";
 import { site } from "@/config/site";
 
 // 실제 서비스 화면 3장을 브라우저 프레임에 담아 점으로 넘겨 보는 미리보기. 자동 재생 없음.
-type PreviewSlide = { src: string; alt: string };
+interface PreviewSlide {
+  src: string;
+  alt: string;
+}
 
-type SelfevalScreenPreviewProps = {
+interface SelfevalScreenPreviewProps {
   slides: PreviewSlide[];
-};
+}
 
 export default function SelfevalScreenPreview({
   slides,
