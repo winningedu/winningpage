@@ -146,6 +146,8 @@ describe("로그인 없이 읽는 목록", () => {
       ["/footer-operator-images", "footer_operator_images"],
       ["/page-contents", "page_contents"],
       ["/coupons", "coupons"],
+      ["/home-mentors", "home_mentor_strategies"],
+      ["/banners", "banners"],
     ];
     for (const [path, table] of paths) {
       db.reads = [];
