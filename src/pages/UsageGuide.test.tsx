@@ -1,9 +1,23 @@
 // 스쿨멘토 이용신청 > 이용안내 화면. 프리미엄 이용 화면과 같은 틀에 안내서 뷰어와
 // 도입 문의 폼을 두고, 위닝에듀 전용 문구는 쓰지 않는다.
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+const mockPost = vi.fn();
+
+// 상담 신청은 @/lib/http/client 의 api 를 가로챈다(응답은 실제 zod 스키마로 한 번 더 통과시킨다).
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: {
+    post: (...args: unknown[]) => ({
+      json: async (schema: { parse: (value: unknown) => unknown }) =>
+        schema.parse(await mockPost(...args)),
+    }),
+  },
+}));
 
 vi.mock("@/components/premiumBook/usePremiumBookPages", () => ({
   usePremiumBookPages: () => ({
@@ -13,22 +27,20 @@ vi.mock("@/components/premiumBook/usePremiumBookPages", () => ({
     retry: () => {},
   }),
 }));
-vi.mock("@/lib/apiFetch", () => ({
-  getAuthHeader: async () => ({}),
-}));
-
 const { default: UsageGuide } = await import("./UsageGuide");
 
 function renderPage() {
   return render(
-    <MemoryRouter>
-      <UsageGuide />
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <UsageGuide />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
 afterEach(() => {
-  vi.unstubAllGlobals();
+  vi.clearAllMocks();
 });
 
 describe("UsageGuide (스쿨멘토)", () => {
@@ -81,11 +93,7 @@ describe("UsageGuide (스쿨멘토)", () => {
   });
 
   it("제출하면 프리미엄 상담과 같은 /api/create-consult-request 로 보낸다", async () => {
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      json: async () => ({ ok: true }),
-    }));
-    vi.stubGlobal("fetch", fetchMock);
+    mockPost.mockResolvedValue({});
     renderPage();
 
     fireEvent.change(screen.getByPlaceholderText("예 : 홍길동"), {
@@ -100,17 +108,16 @@ describe("UsageGuide (스쿨멘토)", () => {
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "상담 신청하기" }));
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [
-      string,
-      RequestInit,
-    ];
-    expect(url).toBe("/api/create-consult-request");
-    expect(JSON.parse(String(init.body))).toMatchObject({
-      name: "김교사",
-      phone: "010-1234-5678",
-      service: "목표관리",
-      agree: true,
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    const [url, init] = mockPost.mock.calls[0] ?? [];
+    expect(url).toBe("create-consult-request");
+    expect(init).toMatchObject({
+      json: {
+        name: "김교사",
+        phone: "010-1234-5678",
+        service: "목표관리",
+        agree: true,
+      },
     });
   });
 });

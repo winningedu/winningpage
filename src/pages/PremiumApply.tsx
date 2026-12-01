@@ -14,7 +14,8 @@ import { PREMIUM_APPLY_FORM_ANCHOR_ID } from "@/components/premium/premiumRoutes
 import BookViewer from "@/components/premiumBook/BookViewer";
 import { usePremiumBookPages } from "@/components/premiumBook/usePremiumBookPages";
 import { trackEvent } from "@/lib/analytics";
-import { getAuthHeader } from "@/lib/apiFetch";
+import { useCreateConsultRequest } from "@/lib/apply/hooks";
+import { ApiError } from "@/lib/http/client";
 import { formatPhoneInput } from "@/lib/phoneVerification";
 
 // 이용신청 > 프리미엄 이용 (node 1882:11190) 정식 페이지.
@@ -203,7 +204,8 @@ const inputErrorClass = "border-red-400 focus:border-red-500";
 export function ConsultApplyPage({ copy }: { copy: ConsultApplyCopy }) {
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
-  const [submitting, setSubmitting] = useState(false);
+  const createConsult = useCreateConsultRequest();
+  const submitting = createConsult.isPending;
   const [submitError, setSubmitError] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const { pages, loading, error, retry } = usePremiumBookPages();
@@ -263,45 +265,33 @@ export function ConsultApplyPage({ copy }: { copy: ConsultApplyCopy }) {
       return;
     }
 
-    setSubmitting(true);
     try {
-      const res = await fetch("/api/create-consult-request", {
-        method: "POST",
-        // 로그인 상태면 토큰을 함께 보낸다. 서버가 QA 계정의 접수를 걸러내는 데만 쓴다.
-        headers: {
-          "Content-Type": "application/json",
-          ...(await getAuthHeader()),
-        },
-        body: JSON.stringify({
-          name: form.name.trim(),
-          phone: form.phone.trim(),
-          email: form.email.trim(),
-          service: form.service,
-          message: form.message.trim(),
-          agree: form.agree,
-        }),
+      await createConsult.mutateAsync({
+        name: form.name.trim(),
+        phone: form.phone.trim(),
+        email: form.email.trim(),
+        service: form.service,
+        message: form.message.trim(),
+        agree: form.agree,
       });
-
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok || !data.ok) {
-        setSubmitError(
-          data.error ||
-            "상담 신청 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
-        );
-        return;
-      }
 
       setForm(INITIAL_FORM);
       setErrors({});
       setSubmitted(true);
       trackEvent("consult_apply");
-    } catch {
-      setSubmitError(
-        "네트워크 오류로 상담 신청에 실패했습니다. 잠시 후 다시 시도해주세요.",
-      );
-    } finally {
-      setSubmitting(false);
+    } catch (error) {
+      // 서버가 거절한 응답은 서버 문구를 그대로 보인다. 응답이 아예 없었던 실패(네트워크, 시간 초과)만 연결 문구를 쓴다.
+      if (error instanceof ApiError && error.status === null) {
+        setSubmitError(
+          "네트워크 오류로 상담 신청에 실패했습니다. 잠시 후 다시 시도해주세요.",
+        );
+      } else {
+        setSubmitError(
+          error instanceof ApiError && error.problem
+            ? error.detail
+            : "상담 신청 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
+        );
+      }
     }
   }
 
