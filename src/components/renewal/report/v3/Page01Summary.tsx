@@ -6,9 +6,12 @@ import ReportCard from "./parts/ReportCard";
 import ReportSheet from "./parts/ReportSheet";
 import SectionHeader from "./parts/SectionHeader";
 
-const PAGE = 1;
+interface Page01SummaryProps {
+  page: Page1;
+  tocTitle: string;
+}
 
-type Page01SummaryProps = { page: Page1; tocTitle: string };
+const PAGE = 1;
 
 /** 1p summary, 22 r9-r27. */
 export default function Page01Summary({ page, tocTitle }: Page01SummaryProps) {

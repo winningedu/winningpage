@@ -32,7 +32,29 @@ import OptionGroup from "./OptionGroup";
 import QuestionCard from "./QuestionCard";
 import ScheduleInput from "./ScheduleInput";
 
-type SurveyQuestionListProps = {
+interface ChoiceFieldProps {
+  id: QuestionId;
+  multiple: boolean;
+  chip: boolean;
+  maxPicks: number | undefined;
+  track: TrackCode | null;
+  value: unknown;
+  onChange: (value: unknown) => void;
+}
+
+interface LikertFieldProps {
+  id: LikertQuestion;
+  track: TrackCode | null;
+  seed: string;
+  value: unknown;
+  onChange: (value: Record<string, number>) => void;
+}
+
+type Fields = Readonly<Record<string, unknown>>;
+
+type LikertQuestion = "q9" | "q20" | "q11" | "q23";
+
+interface SurveyQuestionListProps {
   questionIds: readonly QuestionId[];
   answers: SurveyDraft;
   onAnswer: (questionId: string, value: unknown) => void;
@@ -43,7 +65,7 @@ type SurveyQuestionListProps = {
   cascadeLevels?: CascadeLevel[] | undefined;
   /** card the bottom CTA scrolled to (first unanswered question) */
   highlightedId?: string | null;
-};
+}
 
 /**
  * v3 survey cards of one screen. Wording comes from the score source sheets
@@ -171,15 +193,7 @@ function ChoiceField({
   track,
   value,
   onChange,
-}: {
-  id: QuestionId;
-  multiple: boolean;
-  chip: boolean;
-  maxPicks: number | undefined;
-  track: TrackCode | null;
-  value: unknown;
-  onChange: (value: unknown) => void;
-}) {
+}: ChoiceFieldProps) {
   const rows = choicesFor(id as ChoiceQuestion, track);
   // q22 answers are MBTI codes (types.ts MbtiType | "NONE"), others ordinals
   const toKey = (row: OptionRow) =>
@@ -211,8 +225,6 @@ function ChoiceField({
     />
   );
 }
-
-type Fields = Readonly<Record<string, unknown>>;
 const fieldsOf = (value: unknown): Fields =>
   typeof value === "object" && value !== null ? (value as Fields) : {};
 
@@ -275,26 +287,12 @@ function PairField({
   );
 }
 
-type LikertQuestion = "q9" | "q20" | "q11" | "q23";
-
 // 기능요구명세서 row 8 (D10): columns run 매우 그렇다 to 전혀 그렇지 않다, left to
 // right. LIKERT_LEVELS (01 A2) is low to high, so column c is Likert 4 - c.
 const SCALE_LABELS = [...LIKERT_LEVELS].reverse().map((level) => level.label);
 const TOP = LIKERT_LEVELS.length - 1;
 
-function LikertField({
-  id,
-  track,
-  seed,
-  value,
-  onChange,
-}: {
-  id: LikertQuestion;
-  track: TrackCode | null;
-  seed: string;
-  value: unknown;
-  onChange: (value: Record<string, number>) => void;
-}) {
+function LikertField({ id, track, seed, value, onChange }: LikertFieldProps) {
   const statements = statementsFor(id, track);
   if (statements.length === 0) return null;
   // 기능요구명세서 row 31: q23 items shuffled, V4 always last

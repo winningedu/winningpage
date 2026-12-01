@@ -27,7 +27,7 @@
  */
 import type { ReactNode } from "react";
 
-type QuestionCardProps = {
+interface QuestionCardProps {
   // exactOptionalPropertyTypes 대응 — 호출부(QuestionCardList)가 옵셔널 필드를 그대로 넘긴다.
   number?: number | string | undefined;
   category?: string | undefined;
@@ -38,7 +38,7 @@ type QuestionCardProps = {
   questionId?: string | number;
   highlighted?: boolean;
   children?: ReactNode;
-};
+}
 
 export default function QuestionCard({
   number,

@@ -29,13 +29,13 @@ import type { ReactNode } from "react";
  * ReportPageOne 헤드라인(fd-headline, 인쇄 CSS 고정폭)과 부록 최상단 H2(ReportScreenExtras,
  * text-primary)는 위에서부터 문서 제목 격으로 이미 제외돼 있어 그대로 둔다.
  */
-type ReportSectionProps = {
+interface ReportSectionProps {
   title: ReactNode;
   children?: ReactNode;
   /** 섹션 상단 마진 등 호출부 배치 클래스. 예: "mt-12" */
   className?: string;
   as?: "h2" | "h3";
-};
+}
 
 export default function ReportSection({
   title,

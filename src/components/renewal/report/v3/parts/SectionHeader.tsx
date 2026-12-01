@@ -1,7 +1,7 @@
 import CopyText from "./CopyText";
 import { twoDigitPage } from "./labels";
 
-type SectionHeaderProps = {
+interface SectionHeaderProps {
   /** fixed page number (judge-report R9) */
   page: number;
   /** the cover toc title of this page (22 r7) */
@@ -9,7 +9,7 @@ type SectionHeaderProps = {
   /** page title copy (22 r9, r30, r38, ...) */
   title: string;
   lead?: string;
-};
+}
 
 /** "01 진단 요약" eyebrow, page headline and lead, per the PDF page tops. */
 export default function SectionHeader({

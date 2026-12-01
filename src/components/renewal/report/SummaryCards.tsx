@@ -3,15 +3,15 @@
 // R3(2026-08-11) — 3장을 가로로 나열하는 w-[62.5rem]은 모바일에서 압축 대상이 아니라 쌓기
 // 대상이다. flex-col + gap 로 세로 스택, 카드 자체는 w-full(높이 고정 h-35.5 도 제거해
 // 실제 3줄 텍스트 높이만큼만 차지하게 한다).
-type SummaryCard = {
+interface SummaryCard {
   label: string;
   value?: string;
   sub?: string;
-};
+}
 
-type SummaryCardsProps = {
+interface SummaryCardsProps {
   cards: SummaryCard[];
-};
+}
 
 export default function SummaryCards({ cards }: SummaryCardsProps) {
   return (

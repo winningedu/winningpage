@@ -3,10 +3,10 @@
 import { withDedupedKeys } from "@/lib/reactKeys";
 import ReportSection from "./ReportSection";
 
-type ReadinessOverviewProps = {
+interface ReadinessOverviewProps {
   scoreLabel: string;
   summaryLines: string[];
-};
+}
 
 const ReadinessOverview = ({
   scoreLabel,

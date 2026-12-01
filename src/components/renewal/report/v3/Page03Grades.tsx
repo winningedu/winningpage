@@ -10,9 +10,12 @@ import ReportSheet from "./parts/ReportSheet";
 import SectionHeader from "./parts/SectionHeader";
 import StatusBadge from "./parts/StatusBadge";
 
-const PAGE = 3;
+interface Page03GradesProps {
+  page: Page3;
+  tocTitle: string;
+}
 
-type Page03GradesProps = { page: Page3; tocTitle: string };
+const PAGE = 3;
 
 /** 3p grades, 22 r38-r46. */
 export default function Page03Grades({ page, tocTitle }: Page03GradesProps) {

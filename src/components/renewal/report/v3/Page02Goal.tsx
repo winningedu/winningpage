@@ -6,6 +6,13 @@ import ReportCard from "./parts/ReportCard";
 import ReportSheet from "./parts/ReportSheet";
 import SectionHeader from "./parts/SectionHeader";
 
+interface Page02GoalProps {
+  page: Page2;
+  tocTitle: string;
+}
+
+type MatrixCell = Page2["matrix"]["cells"][number];
+
 const PAGE = 2;
 
 // 22 r34: 2 rows (명확 C, 탐색 E) by 3 columns (내재 IN, 혼합 MIX, 외재 EX).
@@ -18,8 +25,6 @@ const MATRIX_COLS = [
   { key: "MIX", label: L.matrixMix },
   { key: "EX", label: L.matrixEx },
 ] as const;
-
-type Page02GoalProps = { page: Page2; tocTitle: string };
 
 /** 2p goal diagnosis, 22 r30-r36. */
 export default function Page02Goal({ page, tocTitle }: Page02GoalProps) {
@@ -204,8 +209,6 @@ export default function Page02Goal({ page, tocTitle }: Page02GoalProps) {
     </ReportSheet>
   );
 }
-
-type MatrixCell = Page2["matrix"]["cells"][number];
 
 function MatrixRow({
   label,

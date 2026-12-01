@@ -12,13 +12,13 @@
  *   padding 16·75 (1rem·4.6875rem), 라벨 20px SemiBold.
  * 미완료 = bg #D7D7D7(흰 글자 대비를 위해 텍스트는 그대로 흰색) / 완료 = bg #013262.
  */
-type SurveyProgressProps = {
+interface SurveyProgressProps {
   complete?: boolean;
   label?: string;
   onClick?: () => void;
   /** a request is running: the button is disabled and marked aria-busy */
   busy?: boolean;
-};
+}
 
 export default function SurveyProgress({
   complete,
