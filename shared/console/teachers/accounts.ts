@@ -36,6 +36,8 @@ export const accountItemSchema = z.object({
   passwordSet: z.boolean(),
   /** 등록 시각(ISO, UTC). */
   createdAt: z.string(),
+  /** 마지막 계정 안내 알림톡 결과(W16 알림톡 발송, 사 #120). 발송 기록이 없으면 null. */
+  sendStatus: z.enum(["sent", "failed"]).nullable(),
   classes: z.array(accountClassSchema),
 });
 
