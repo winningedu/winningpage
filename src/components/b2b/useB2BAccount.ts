@@ -59,6 +59,7 @@ async function fetchOrgName(): Promise<string | null> {
     const { tenant } = await queryClient.fetchQuery({
       ...myTenantQuery,
       staleTime: 0,
+      retry: false,
     });
     return tenant?.name ?? null;
   } catch {

@@ -1,14 +1,27 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthProvider";
+import { ApiError } from "@/lib/http/client";
 import {
   classifyMember,
   type MemberKind,
   resolvePublicMemberType,
 } from "@/lib/memberAccess";
-import { supabase } from "@/lib/supabase";
+import { myProfileQuery } from "@/lib/mypage/hooks";
+import { queryClient } from "@/lib/queryClient";
 
-// Header.jsx(:151 근방)가 profiles 를 조회하는 것과 같은 컬럼 세트.
-const PROFILE_COLUMNS = "id, name, email, username, member_type, role";
+// 프로필 행이 없으면(404) 오류가 아니라 "프로필 없음"이다(예전 maybeSingle 의 null 과 같다).
+async function readProfile() {
+  try {
+    return await queryClient.fetchQuery({
+      ...myProfileQuery,
+      staleTime: 0,
+      retry: false,
+    });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
 
 /**
  * 로그인 세션 + profiles.member_type 을 함께 조회하는 공용 훅.
@@ -72,23 +85,25 @@ export function useMemberType() {
       setLoading(true);
       setError(null);
 
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select(PROFILE_COLUMNS)
-        .eq("id", authUserId)
-        .maybeSingle();
-
-      if (!alive) return;
-
-      if (profileError) {
+      let profile: Awaited<ReturnType<typeof readProfile>>;
+      try {
+        profile = await readProfile();
+      } catch (profileError) {
+        if (!alive) return;
         console.error("profiles 조회 실패:", profileError);
         setUserId(authUserId);
         setMemberType(null);
         setKind(null);
-        setError(profileError);
+        setError(
+          profileError instanceof Error
+            ? profileError
+            : new Error("프로필을 불러오지 못했습니다."),
+        );
         setLoading(false);
         return;
       }
+
+      if (!alive) return;
 
       setUserId(authUserId);
       // 관리자는 학생과 같은 경로로 통과시킨다(memberAccess.ts).

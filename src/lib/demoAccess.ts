@@ -1,3 +1,6 @@
+import { ApiError } from "./http/client";
+import { myProfileQuery } from "./mypage/hooks";
+import { queryClient } from "./queryClient";
 import { supabase } from "./supabase";
 
 // CTA를 3갈래(로그인 유도 / 데모 라우트 / 준비중 alert)로 분기하기 위한 헬퍼. 실제 접근
@@ -26,13 +29,18 @@ export async function getDemoAccessState() {
     const user = sessionData.session?.user;
     if (!user) return "guest";
 
-    const { data: profile, error } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    return !error && profile?.role === "admin" ? "admin" : "member";
+    try {
+      const profile = await queryClient.fetchQuery({
+        ...myProfileQuery,
+        staleTime: 0,
+        retry: false,
+      });
+      return profile.role === "admin" ? "admin" : "member";
+    } catch (error) {
+      // 서버가 오류로 답했으면 admin 을 확인하지 못한 member 다. 응답이 없었으면(네트워크 장애) 아래 guest 강등과 같다.
+      if (error instanceof ApiError && error.status !== null) return "member";
+      throw error;
+    }
   } catch {
     // 네트워크 장애 등으로 Supabase 호출이 reject되면 로그인 안 됨으로 취급해 'guest'로
     // 강등한다(위 주석 근거). 과거 이 catch가 없어 CTA가 죽은 버튼이 됐던 결함의 재발

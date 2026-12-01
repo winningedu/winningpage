@@ -37,12 +37,17 @@ const KEYS = {
   children: ["mypage", "children"],
 } as const;
 
+/** 본인 프로필 읽기. 훅이 아닌 곳(회원 유형 판정, 데모 진입)은 queryClient.fetchQuery 로 같은 옵션을 쓴다. */
+export const myProfileQuery = queryOptions({
+  queryKey: KEYS.profile,
+  queryFn: ({ signal }) =>
+    api.get("mypage/profile", { signal }).json(myProfileResponse),
+});
+
 /** 본인 프로필. 화면이 처음 한 번 읽어 상태에 채우므로 창 포커스로 다시 읽지 않는다. */
 export function useMyProfile(enabled = true) {
   return useQuery({
-    queryKey: KEYS.profile,
-    queryFn: ({ signal }) =>
-      api.get("mypage/profile", { signal }).json(myProfileResponse),
+    ...myProfileQuery,
     enabled,
     refetchOnWindowFocus: false,
   });

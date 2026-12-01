@@ -199,6 +199,7 @@ export async function fetchProfile(
           .get("mypage/header-profile", { signal })
           .json(headerProfileResponse),
       staleTime: 0,
+      retry: false,
     });
     return profile;
   } catch (error) {
