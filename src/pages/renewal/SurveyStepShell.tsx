@@ -14,13 +14,6 @@ import {
   type ValidationError,
   validateAnswers,
 } from "@/lib/diagnosis-v3";
-// 학습진단 유료 게이팅(20260821, 이용 요금 구조 최종본 20260806) — 진입 판정(마운트 시
-// 1회)과 제출 소진(마지막 스텝 CTA) 둘 다 이 모듈을 거친다. 판정 정본은 서버이고,
-// 여기서는 호출·fail-open 흡수·리다이렉트만 한다.
-import {
-  checkDiagnosisAccess,
-  consumeDiagnosisAttempt,
-} from "@/lib/diagnosisAccess";
 // 이어 답하기 초안(사 #44, 스쿨멘토 전용). 이 기기 localStorage 에 사용자별로 저장한다.
 import {
   clearDraft,
@@ -30,12 +23,19 @@ import {
   saveDraft,
   savePendingAttemptId,
 } from "@/lib/diagnosisDraft";
+// 학습진단 유료 게이팅(20260821, 이용 요금 구조 최종본 20260806), 진입 판정(마운트 시
+// 1회)과 제출 소진(마지막 스텝 CTA) 둘 다 diagnosisHooks 의 뮤테이션을 거친다. 판정 정본은 서버이고,
+// 여기서는 호출, fail-open 흡수, 리다이렉트만 한다.
+import {
+  useCheckDiagnosisAccess,
+  useConsumeDiagnosisAttempt,
+  useSubmitDiagnosisV3,
+} from "@/lib/diagnosisHooks";
 // v3 server scoring (judge-report 3-2): the browser sends answers and the
 // server scores and stores the report; nothing is scored or saved here.
 import {
   type AdmissionCascadeValue,
   resolveAdmissionTarget,
-  submitDiagnosisV3,
 } from "@/lib/diagnosisSubmitApi";
 // 이용개시 시작 로그(programEntry.ts) — 진입 게이트가 allowed를 확인한 직후 기록한다.
 import { markProgramEntry } from "@/lib/programEntry";
@@ -95,13 +95,16 @@ export default function SurveyStepShell() {
   const [accessCheck, setAccessCheck] = useState(0);
   // 스쿨멘토에서 진입 판정 자체를 못 받은 상태. 거부가 아니라 다시 시도하게 한다.
   const [accessFailed, setAccessFailed] = useState(false);
+  const { mutateAsync: checkAccess } = useCheckDiagnosisAccess();
+  const { mutateAsync: consumeAttempt } = useConsumeDiagnosisAttempt();
+  const { mutateAsync: submitAnswersToServer } = useSubmitDiagnosisV3();
 
   // 진입 게이트 — 무료 1회 미사용이거나 이용권이 있으면 통과. 서버 판정 불가는
   // fail-open(진입 허용, checkDiagnosisAccess 내부 주석 참고).
   // biome-ignore lint/correctness/useExhaustiveDependencies: accessCheck 는 effect 안에서 읽지 않는 재판정 트리거 전용 값이다.
   useEffect(() => {
     let alive = true;
-    checkDiagnosisAccess().then((result) => {
+    checkAccess().then((result) => {
       if (!alive) return;
       if (result.checkFailed) {
         setAccessFailed(true);
@@ -128,7 +131,7 @@ export default function SurveyStepShell() {
     return () => {
       alive = false;
     };
-  }, [navigate, accessCheck]);
+  }, [navigate, accessCheck, checkAccess]);
 
   // q1 fills the q4 default and resets track-specific answers (applyAnswer).
   const setAnswer = useCallback(
@@ -244,7 +247,7 @@ export default function SurveyStepShell() {
       (userId && !resumeEnabled ? loadPendingAttemptId(userId) : null) ??
       crypto.randomUUID();
     rememberAttemptId(attemptId);
-    const consumeResult = await consumeDiagnosisAttempt(attemptId);
+    const consumeResult = await consumeAttempt(attemptId);
     if (
       consumeResult.outcome === "check-failed" ||
       consumeResult.outcome === "fail-open"
@@ -285,7 +288,7 @@ export default function SurveyStepShell() {
       return null;
     }
 
-    const result = await submitDiagnosisV3({
+    const result = await submitAnswersToServer({
       attemptId,
       answers: submitAnswers,
     });
@@ -331,6 +334,8 @@ export default function SurveyStepShell() {
     resumeEnabled,
     showAnswerProblem,
     rememberAttemptId,
+    consumeAttempt,
+    submitAnswersToServer,
   ]);
 
   if (accessFailed) {

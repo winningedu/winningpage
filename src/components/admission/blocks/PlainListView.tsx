@@ -25,10 +25,19 @@
 //     그 경로가 생기면 미러도 함께 만들어야 한다.)
 import { withDedupedKeys } from "@/lib/reactKeys";
 
-type PlainListItem = { type: "bullet" | "subtitle" | string; text: string };
+interface PlainListItem {
+  type: "bullet" | "subtitle" | string;
+  text: string;
+}
 type ItemGroup =
   | { kind: "bulletGroup"; items: string[] }
   | { kind: "line"; type: string; text: string };
+
+interface PlainListViewProps {
+  items?: PlainListItem[];
+  /** true면 bullet 묶음을 `<ol>`(번호 목록)로 낸다. 기본 `<ul>`. */
+  ordered?: boolean;
+}
 
 function groupItems(items: PlainListItem[]): ItemGroup[] {
   const groups: ItemGroup[] = [];
@@ -49,12 +58,6 @@ function groupItems(items: PlainListItem[]): ItemGroup[] {
 
   return groups;
 }
-
-type PlainListViewProps = {
-  items?: PlainListItem[];
-  /** true면 bullet 묶음을 `<ol>`(번호 목록)로 낸다. 기본 `<ul>`. */
-  ordered?: boolean;
-};
 
 export default function PlainListView({
   items,

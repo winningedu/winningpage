@@ -22,13 +22,23 @@ import {
 import { cleanText, isSameObject, useNavGroups } from "@/hooks/useNavGroups";
 import { useSignupEnabled } from "@/hooks/useSignupEnabled";
 import { clearAllDrafts } from "@/lib/diagnosisDraft";
+import { api } from "@/lib/http/client";
 import { classifyMember, getMemberLabel } from "@/lib/memberAccess";
 import { queryClient } from "@/lib/queryClient";
 import { supabase } from "@/lib/supabase";
 import { CONSOLE_BASE } from "@/pages/console/menu";
 import type { Tables } from "@/types/database.types";
+import { headerProfileResponse } from "../../shared/mypage/header-profile.js";
 import MobileNavDrawer from "./MobileNavDrawer";
 import { buildMyMenu, toMyMenuRole } from "./myMenuItems";
+
+// profiles 테이블 행, 헤더가 실제로 읽는 컬럼만 좁혀서 둔다.
+// 생성 타입(Tables<"profiles">)에서 파생시켜 null 가능 여부가 실제 스키마와 어긋나지
+// 않게 한다(role만 NOT NULL이라 string, 나머지는 string | null).
+export type Profile = Pick<
+  Tables<"profiles">,
+  "id" | "name" | "email" | "username" | "member_type" | "role"
+>;
 
 const CSAT_DATE = "2026-11-19";
 const HEADER_PROFILE_CACHE_KEY = "winning-header-profile";
@@ -109,14 +119,6 @@ export function getCsatDay() {
   return `수능 D+${Math.abs(diff)}`;
 }
 
-// profiles 테이블 행 — 헤더가 실제로 읽는 컬럼만 좁혀서 둔다.
-// 생성 타입(Tables<"profiles">)에서 파생시켜 null 가능 여부가 실제 스키마와 어긋나지
-// 않게 한다(role만 NOT NULL이라 string, 나머지는 string | null).
-export type Profile = Pick<
-  Tables<"profiles">,
-  "id" | "name" | "email" | "username" | "member_type" | "role"
->;
-
 // 이름 라벨 truncate(§6-6 사용자 결정, 이름 max 5자) — 계정 그룹 폭 겹침 방지(QA 행327)
 // 이후 폐지됐던 이름 truncate 상한을 헤더 이름 칩에 한해 다시 도입한다.
 function truncateDisplayName(name: string, max = 5) {
@@ -182,82 +184,28 @@ function withTimeout<T>(
   ]);
 }
 
-async function queryProfileById(
-  userId: string | undefined,
-): Promise<Profile | null> {
-  if (!userId) return null;
-
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, name, email, username, member_type, role")
-    .eq("id", userId)
-    .maybeSingle();
-
-  if (error) {
-    console.error("profiles id 조회 실패:", error);
-    return null;
-  }
-
-  return data || null;
-}
-
-async function queryProfileByEmail(
-  email: string | null | undefined,
-): Promise<Profile | null> {
-  const normalizedEmail = cleanText(email).toLowerCase();
-
-  if (!normalizedEmail) return null;
-
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, name, email, username, member_type, role")
-    .eq("email", normalizedEmail)
-    .maybeSingle();
-
-  if (error) {
-    console.error("profiles email 조회 실패:", error);
-    return null;
-  }
-
-  return data || null;
-}
-
-async function queryProfileByUsername(
-  email: string | null | undefined,
-): Promise<Profile | null> {
-  const username = cleanText(email).split("@")[0];
-
-  if (!username) return null;
-
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, name, email, username, member_type, role")
-    .eq("username", username)
-    .maybeSingle();
-
-  if (error) {
-    console.error("profiles username 조회 실패:", error);
-    return null;
-  }
-
-  return data || null;
-}
-
 export async function fetchProfile(
   user: User | null | undefined,
 ): Promise<Profile | null> {
   if (!user) return null;
 
-  const byId = await queryProfileById(user.id);
-  if (byId?.name) return byId;
-
-  const byEmail = await queryProfileByEmail(user.email);
-  if (byEmail?.name) return byEmail;
-
-  const byUsername = await queryProfileByUsername(user.email);
-  if (byUsername?.name) return byUsername;
-
-  return byId || byEmail || byUsername || null;
+  // id, 이메일, 사용자명 순서의 조회는 서버(GET /api/mypage/header-profile)가 같은 순서로 한다.
+  // staleTime 0 이라 이름 변경 뒤 재조회는 항상 새로 읽고, 같은 순간의 중복 호출은 하나로 합쳐진다.
+  try {
+    const { profile } = await queryClient.fetchQuery({
+      queryKey: ["mypage", "header-profile", user.id],
+      queryFn: ({ signal }) =>
+        api
+          .get("mypage/header-profile", { signal })
+          .json(headerProfileResponse),
+      staleTime: 0,
+      retry: false,
+    });
+    return profile;
+  } catch (error) {
+    console.error("profiles 조회 실패:", error);
+    return null;
+  }
 }
 
 const MEGA_CLOSE_DELAY_MS = 100;

@@ -54,6 +54,14 @@
       "destination": "/api/app"
     },
     {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))admission(?:/.*)?)",
+      "destination": "/api/app"
+    },
+    {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))board(?:/.*)?)",
+      "destination": "/api/app"
+    },
+    {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))goal(?:/.*)?)",
       "destination": "/api/app"
     },
@@ -63,6 +71,10 @@
     },
     {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))mypage(?:/.*)?)",
+      "destination": "/api/app"
+    },
+    {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))site(?:/.*)?)",
       "destination": "/api/app"
     },
     {
@@ -83,6 +95,10 @@
     },
     {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))(?:auth/(?:login|teacher-reset-password)|signup/(?:complete-profile|email-state|profile-status|school-student|tenant-lookup)|change-phone|check-service-access|delete-account|find-account-by-phone|lookup-child|nice-identity-callback|nice-identity-result|nice-identity-start|reset-password-by-phone|send-phone-code|session-check|signup-welcome|verify-phone-code)/?)",
+      "destination": "/api/app"
+    },
+    {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))(?:create-consult-request|mentor-apply(?:/faq)?|mentor-apply-upload-url)/?)",
       "destination": "/api/app"
     },
     {

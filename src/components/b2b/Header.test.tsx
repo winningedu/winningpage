@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { MemoryRouter, type RouteObject } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CONSOLE_BASE } from "@/pages/console/menu";
 import { homeroomMe, problem, stubApi } from "@/pages/console/testUtils";
 import teacherConsoleRoutes from "@/routes/teacherConsoleRoutes";
@@ -43,6 +43,10 @@ vi.mock("@/config/site", () => ({
 
 const mockSignOut = vi.fn(async () => ({ error: null }));
 
+beforeEach(() => {
+  stubAccountApi();
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -60,16 +64,25 @@ vi.mock("@/hooks/useSignupEnabled", () => ({
 
 let mockProfileRow: Record<string, unknown> | null = null;
 let mockTenantRows: { id: string; name: string }[] = [];
+
+// 프로필과 소속은 서버 라우트로 읽는다. 나머지 경로는 테스트가 넘긴 것만 답한다.
+function stubAccountApi(routes: Parameters<typeof stubApi>[0] = {}) {
+  return stubApi({
+    "GET /api/mypage/header-profile": () => ({
+      body: {
+        profile: mockProfileRow && { username: null, ...mockProfileRow },
+      },
+    }),
+    "GET /api/mypage/tenant": () => ({
+      body: {
+        tenant: mockTenantRows[0] ? { name: mockTenantRows[0].name } : null,
+      },
+    }),
+    ...routes,
+  });
+}
 vi.mock("@/lib/supabase", () => ({
   supabase: {
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({ data: mockProfileRow, error: null }),
-        }),
-      }),
-    }),
-    rpc: async () => ({ data: mockTenantRows, error: null }),
     auth: {
       getSession: async () => ({ data: { session: null } }),
       signOut: (...args: unknown[]) => mockSignOut(...(args as [])),
@@ -170,7 +183,7 @@ describe("b2b Header 선생님 상태", () => {
       member_type: "teacher",
       role: "user",
     };
-    stubApi({
+    stubAccountApi({
       "GET /api/console/me": { body: meBody("박지훈", "homeroom") },
     });
     mockUseAuth.mockReturnValue({
@@ -205,7 +218,7 @@ describe("b2b Header 선생님 상태", () => {
       member_type: "teacher",
       role: "user",
     };
-    stubApi({
+    stubAccountApi({
       "GET /api/console/me": { body: meBody("최민수", "school_admin") },
     });
     mockUseAuth.mockReturnValue({
@@ -228,7 +241,7 @@ describe("b2b Header 선생님 상태", () => {
       member_type: "teacher",
       role: "user",
     };
-    stubApi({
+    stubAccountApi({
       "GET /api/console/me": { body: meBody("박지훈", "homeroom") },
     });
     mockUseAuth.mockReturnValue({
@@ -259,7 +272,7 @@ describe("b2b Header 선생님 조회 실패와 로그아웃", () => {
       role: "user",
     };
     mockTenantRows = [];
-    stubApi({
+    stubAccountApi({
       "GET /api/console/me": problem(
         403,
         "NOT_CONSOLE",
@@ -290,7 +303,7 @@ describe("b2b Header 선생님 조회 실패와 로그아웃", () => {
 
 describe("b2b Header 멘토회원", () => {
   it("멘토회원은 콘솔을 조회하지 않고 수능 D-day 없이 이름 칩만 보인다", async () => {
-    const calls = stubApi({});
+    const calls = stubAccountApi();
     await renderAs({ member_type: "mentor", role: "user" });
 
     expect(calls.filter((c) => c.key.includes("/api/console/me"))).toEqual([]);

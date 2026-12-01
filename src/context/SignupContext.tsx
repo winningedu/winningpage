@@ -15,8 +15,6 @@ import {
 } from "react";
 import { birthYmdOf, todayYmd } from "@/lib/validators";
 
-const STORAGE_KEY = "signup-flow";
-
 type MemberType = "student" | "parent" | null;
 
 interface SignupFormData {
@@ -107,6 +105,28 @@ interface SignupState {
   tenant: SignupTenant | null;
   schoolStep: SchoolStep;
 }
+
+interface SignupContextValue extends SignupState {
+  hasFlow: boolean;
+  setMemberType: (memberType: MemberType) => void;
+  setBirthDate: (birthDate: string) => void;
+  updateFormData: (partial: Partial<SignupFormData>) => void;
+  updateAgreements: (partial: Partial<SignupAgreements>) => void;
+  setAllAgreements: (value: boolean, keys?: string[]) => void;
+  updateVerification: (
+    section: keyof SignupVerification,
+    partial: Partial<SignupVerification[keyof SignupVerification]>,
+  ) => void;
+  setLinkCode: (linkCode: string | null) => void;
+  setSignupCompleted: (signupCompleted: boolean) => void;
+  setParentSignupCompleted: (parentSignupCompleted: boolean) => void;
+  setTenant: (tenant: SignupTenant | null) => void;
+  setSchoolStep: (schoolStep: SchoolStep) => void;
+  resetForMemberType: (memberType: MemberType) => void;
+  resetSignup: () => void;
+}
+
+const STORAGE_KEY = "signup-flow";
 
 // 학생(9필드: 이름/전화/전화인증코드/이메일/이메일인증코드/비밀번호/지역/재학구분/학교명)과
 // 학부모(6필드: 이름/전화/전화인증코드/이메일/이메일인증코드/비밀번호) + 14세 미만 부가 필드
@@ -289,26 +309,6 @@ function buildInitialState(stored: Partial<SignupState> | null): SignupState {
     agreements: { ...INITIAL_AGREEMENTS, ...(stored.agreements || {}) },
     verification,
   };
-}
-
-interface SignupContextValue extends SignupState {
-  hasFlow: boolean;
-  setMemberType: (memberType: MemberType) => void;
-  setBirthDate: (birthDate: string) => void;
-  updateFormData: (partial: Partial<SignupFormData>) => void;
-  updateAgreements: (partial: Partial<SignupAgreements>) => void;
-  setAllAgreements: (value: boolean, keys?: string[]) => void;
-  updateVerification: (
-    section: keyof SignupVerification,
-    partial: Partial<SignupVerification[keyof SignupVerification]>,
-  ) => void;
-  setLinkCode: (linkCode: string | null) => void;
-  setSignupCompleted: (signupCompleted: boolean) => void;
-  setParentSignupCompleted: (parentSignupCompleted: boolean) => void;
-  setTenant: (tenant: SignupTenant | null) => void;
-  setSchoolStep: (schoolStep: SchoolStep) => void;
-  resetForMemberType: (memberType: MemberType) => void;
-  resetSignup: () => void;
 }
 
 const SignupContext = createContext<SignupContextValue | null>(null);

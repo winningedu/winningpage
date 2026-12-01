@@ -23,14 +23,14 @@ import { coverTitleFontSize } from "./coverTitleSize";
 // "screen" - 자기평가서 v4.2 리포트 전용. 화면에도 보이고 인쇄에서 flow 와 같이 A4 한 장으로 나온다.
 type ReportCoverPageVariant = "a4" | "flow" | "screen";
 
-type ReportCoverInfoItem = {
+interface ReportCoverInfoItem {
   label: string;
   value: string | null | undefined;
   /** 값이 길어 한 칸(약 25cqw)에 기본 글자 크기로 안 들어갈 때 줄이고 줄바꿈을 막는다. */
   compact?: boolean;
-};
+}
 
-export type ReportCoverPageProps = {
+export interface ReportCoverPageProps {
   kind: ReportCoverKind;
   /** 큰 제목. 줄바꿈 문자로 줄을 나누고, 길면 글자 크기가 coverTitleFontSize 로 줄어든다. */
   title: string;
@@ -43,7 +43,7 @@ export type ReportCoverPageProps = {
   /** 계단 6단 중 채워 그릴 단계. 없으면 6단 모두 채운다. */
   filledSteps?: readonly boolean[];
   className?: string;
-};
+}
 
 // 계단 6단 - 크림 판 하단에 붙고 좌에서 우로 높아진다. height 는 cqw.
 const STEPS = [

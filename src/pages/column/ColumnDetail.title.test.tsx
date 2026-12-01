@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ title: "교육칼럼" }));
-const fetchColumnById = vi.fn();
+const columnApi = vi.hoisted(() => ({ column: null as unknown }));
 
 vi.mock("@/config/site", () => ({
   site: {
@@ -15,20 +15,24 @@ vi.mock("@/config/site", () => ({
     features: { columnVideo: false },
   },
 }));
-vi.mock("./columnData", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./columnData")>();
-  return {
-    ...actual,
-    fetchColumnById: (...args: unknown[]) => fetchColumnById(...args),
-    fetchActiveColumns: async () => [],
-    fetchColumnCategories: async () => [],
-  };
-});
+vi.mock("@/lib/http/client", async (importOriginal) =>
+  (await import("@/lib/board/boardApi.testkit")).boardApiModule(
+    await importOriginal<typeof import("@/lib/http/client")>(),
+    {
+      columns: [],
+      categories: [],
+      get column() {
+        return columnApi.column;
+      },
+    },
+  ),
+);
 vi.mock("@/components/column/ColumnBody", () => ({
   default: () => <div />,
   hasBlockContent: () => false,
 }));
 
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 import ColumnDetail from "./ColumnDetail";
 
 function renderDetail() {
@@ -38,17 +42,20 @@ function renderDetail() {
         <Route path="/info/column/:id" element={<ColumnDetail />} />
       </Routes>
     </MemoryRouter>,
+    { wrapper: QueryTestProvider },
   );
 }
 
 describe("ColumnDetail 게시판 이름", () => {
-  beforeEach(() => fetchColumnById.mockReset());
+  beforeEach(() => {
+    columnApi.column = null;
+  });
 
   it.each([["교육칼럼"], ["칼럼-교육청소식"]])(
     "%s: 상단 링크와 홈으로 링크에 쓴다",
     async (title) => {
       state.title = title;
-      fetchColumnById.mockResolvedValue({ id: "7", title: "제목" });
+      columnApi.column = { id: "7", title: "제목" };
       renderDetail();
       expect(await screen.findByRole("link", { name: title })).toHaveAttribute(
         "href",
@@ -61,7 +68,7 @@ describe("ColumnDetail 게시판 이름", () => {
     "%s: 글이 없으면 홈으로 링크에 쓴다",
     async (title) => {
       state.title = title;
-      fetchColumnById.mockResolvedValue(null);
+      columnApi.column = null;
       renderDetail();
       expect(
         await screen.findByRole("link", { name: `${title} 홈으로` }),

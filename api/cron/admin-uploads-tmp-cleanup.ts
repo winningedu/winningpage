@@ -6,9 +6,10 @@
 // 한 번에 지우거나 실패한 수가 1000건에 닿으면 멈춘다(남았으면 hasMore).
 //
 // 시각: 04:50 KST = 19:50 UTC (vercel.json crons "50 19 * * *").
+// 응답: 200 { scanned, removed, failed, hasMore }, 실패는 problem(401 UNAUTHORIZED, 500).
 
 import { TMP_BUCKET } from "../_lib/admin-uploads/tmp.js";
-import { defineHandler } from "../_lib/handler.js";
+import { cronApp, cronRoute } from "../_lib/hono/cron.js";
 
 export const config = { runtime: "nodejs" };
 
@@ -16,77 +17,77 @@ const PAGE_SIZE = 100;
 const RUN_CAP = 1000;
 const TTL_MS = 24 * 60 * 60 * 1000;
 
-export default defineHandler({
-  methods: ["GET"],
-  auth: "cron",
-  errorShape: "problem",
+const guard = cronRoute({
   unhandledMessage: "임시 업로드 정리 중 오류가 발생했습니다.",
   logLabel: "cron/admin-uploads-tmp-cleanup",
-  handler: async (_req, res, ctx) => {
-    const bucket = ctx.supabaseAdmin.storage.from(TMP_BUCKET);
-    // 만료 기준은 정확히 24시간 초과(24시간은 둔다).
-    const cutoff = Date.now() - TTL_MS;
+});
 
-    let scanned = 0;
-    let removed = 0;
-    let failed = 0;
-    let offset = 0;
-    let hasMore = false;
+const app = cronApp("/api/cron/admin-uploads-tmp-cleanup", guard, async (c) => {
+  const bucket = c.var.supabaseAdmin.storage.from(TMP_BUCKET);
+  // 만료 기준은 정확히 24시간 초과(24시간은 둔다).
+  const cutoff = Date.now() - TTL_MS;
 
-    for (;;) {
-      const { data, error } = await bucket.list("", {
-        limit: PAGE_SIZE,
-        offset,
-        sortBy: { column: "created_at", order: "asc" },
-      });
-      if (error) throw new Error("admin uploads tmp list failed");
-      scanned += data.length;
+  let scanned = 0;
+  let removed = 0;
+  let failed = 0;
+  let offset = 0;
+  let hasMore = false;
 
-      const folders = data.filter((entry) => entry.id === null).length;
-      const files = data.filter((entry) => entry.id !== null);
-      const expired: string[] = [];
-      let reachedFresh = false;
-      for (const file of files) {
-        // 생성 시각순이라 처음 안 만료된 파일 뒤는 모두 안 만료다.
-        if (file.created_at && Date.parse(file.created_at) < cutoff) {
-          expired.push(file.name);
-        } else {
-          reachedFresh = true;
-          break;
-        }
-      }
+  for (;;) {
+    const { data, error } = await bucket.list("", {
+      limit: PAGE_SIZE,
+      offset,
+      sortBy: { column: "created_at", order: "asc" },
+    });
+    if (error) throw new Error("admin uploads tmp list failed");
+    scanned += data.length;
 
-      // 지운 파일은 목록에서 빠지지만, 실패한 파일과 폴더는 남아 다음 쪽 시작 위치를 밀어낸다.
-      offset += folders;
-      if (expired.length > 0) {
-        const { error: removeError } = await bucket.remove(expired);
-        if (removeError) {
-          failed += expired.length;
-          offset += expired.length;
-          console.error(
-            "cron/admin-uploads-tmp-cleanup 삭제 실패 (다음 실행에서 재시도):",
-            removeError,
-          );
-        } else {
-          removed += expired.length;
-        }
-      }
-
-      if (reachedFresh || data.length < PAGE_SIZE) break;
-      if (removed + failed >= RUN_CAP) {
-        hasMore = true;
+    const folders = data.filter((entry) => entry.id === null).length;
+    const files = data.filter((entry) => entry.id !== null);
+    const expired: string[] = [];
+    let reachedFresh = false;
+    for (const file of files) {
+      // 생성 시각순이라 처음 안 만료된 파일 뒤는 모두 안 만료다.
+      if (file.created_at && Date.parse(file.created_at) < cutoff) {
+        expired.push(file.name);
+      } else {
+        reachedFresh = true;
         break;
       }
     }
 
-    console.log(
-      JSON.stringify({
-        job: "admin-uploads-tmp-cleanup",
-        scanned,
-        removed,
-        failed,
-      }),
-    );
-    res.status(200).json({ scanned, removed, failed, hasMore });
-  },
+    // 지운 파일은 목록에서 빠지지만, 실패한 파일과 폴더는 남아 다음 쪽 시작 위치를 밀어낸다.
+    offset += folders;
+    if (expired.length > 0) {
+      const { error: removeError } = await bucket.remove(expired);
+      if (removeError) {
+        failed += expired.length;
+        offset += expired.length;
+        console.error(
+          "cron/admin-uploads-tmp-cleanup 삭제 실패 (다음 실행에서 재시도):",
+          removeError,
+        );
+      } else {
+        removed += expired.length;
+      }
+    }
+
+    if (reachedFresh || data.length < PAGE_SIZE) break;
+    if (removed + failed >= RUN_CAP) {
+      hasMore = true;
+      break;
+    }
+  }
+
+  console.log(
+    JSON.stringify({
+      job: "admin-uploads-tmp-cleanup",
+      scanned,
+      removed,
+      failed,
+    }),
+  );
+  return c.json({ scanned, removed, failed, hasMore });
 });
+
+export default { fetch: app.fetch };

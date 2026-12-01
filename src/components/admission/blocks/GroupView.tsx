@@ -7,10 +7,10 @@ import { renderBlock } from "./renderBlock";
 // 있는 호출부만 쓰지만, 스키마상 title은 optional이라 방어한다).
 type AdmissionBlock = Record<string, unknown> & { kind?: string };
 
-type GroupViewProps = {
+interface GroupViewProps {
   title?: string | undefined;
   childBlocks?: AdmissionBlock[];
-};
+}
 
 export default function GroupView({ title, childBlocks }: GroupViewProps) {
   return (

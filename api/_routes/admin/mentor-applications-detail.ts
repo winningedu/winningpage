@@ -18,7 +18,7 @@ import {
 } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { isObjectNotFound } from "../../_lib/mentor-application/isObjectNotFound.js";
-import { BUCKET } from "../mentor-apply.js";
+import { BUCKET } from "../../_lib/mentor-application/proof.js";
 
 // 어드민이 클릭 즉시 여는 일회성 열람이라 길게 잡을 이유가 없다.
 const SIGNED_URL_TTL_SECONDS = 60;

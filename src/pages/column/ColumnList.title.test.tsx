@@ -17,15 +17,20 @@ vi.mock("@/config/site", () => ({
     },
   },
 }));
-vi.mock("./columnData", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./columnData")>();
-  return {
-    ...actual,
-    fetchActiveColumns: async () => state.rows,
-    fetchColumnCategories: async () => [],
-  };
-});
+vi.mock("@/lib/http/client", async (importOriginal) =>
+  (await import("@/lib/board/boardApi.testkit")).boardApiModule(
+    await importOriginal<typeof import("@/lib/http/client")>(),
+    {
+      get columns() {
+        return state.rows;
+      },
+      categories: [],
+      column: null,
+    },
+  ),
+);
 
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 import ColumnList from "./ColumnList";
 
 function renderList() {
@@ -33,6 +38,7 @@ function renderList() {
     <MemoryRouter>
       <ColumnList />
     </MemoryRouter>,
+    { wrapper: QueryTestProvider },
   );
 }
 

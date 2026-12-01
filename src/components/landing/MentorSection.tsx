@@ -12,7 +12,7 @@ import { LANDING_MARQUEE_SPEED } from "./marqueeConfig";
  * - useInfiniteMarquee 훅 사용 (화살표 없음, hover pause + 드래그/터치 스크롤 가드)
  *
  */
-type MentorSectionProps = {
+interface MentorSectionProps {
   /** home_mentor_strategies 활성 rows (sort_order asc). row 필드 상세는 MentorCard jsdoc 참조. */
   mentors?: Array<{ id: string | number; [key: string]: unknown }>;
   /** 콜멘토 랜딩(섹션 5)은 카드 마크업은 동일하되 헤딩 색상·섹션 배경/패딩만 다르다 — 신규
@@ -33,7 +33,7 @@ type MentorSectionProps = {
   titleSub?: string;
   /** 조회 실패면 "error". 카드 줄 자리에 오류 안내를 보여준다(스쿨멘토 홈). 기본은 "ready". */
   status?: "ready" | "error";
-};
+}
 
 const CALLMENTOR_COPY = {
   eyebrow: "멘토스 소개",

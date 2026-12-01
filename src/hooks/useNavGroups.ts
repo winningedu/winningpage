@@ -8,6 +8,7 @@ import {
   PREMIUM_NAV_GROUP,
   SCHOOLMENTOR_FALLBACK_NAV_GROUPS,
 } from "@/data/navigation";
+import { usePageContents, useQueryErrorLog } from "@/lib/site/hooks";
 import { supabase } from "@/lib/supabase";
 
 interface NavItem {
@@ -18,6 +19,13 @@ interface NavItem {
 
 interface NavGroup {
   title: string;
+  to: string;
+  items: NavItem[];
+}
+
+interface NavGroupDraft {
+  title: string;
+  groupOrder: number;
   to: string;
   items: NavItem[];
 }
@@ -284,7 +292,7 @@ function replacePremiumNavGroup(groups: NavGroup[]): NavGroup[] {
   );
 
   const insertIndex = withoutPremium.findIndex((group) => {
-    const order = MENU_GROUP_ORDER[cleanText(group?.title)] || 99;
+    const order = menuGroupOrder(cleanText(group?.title));
     return order > MENU_GROUP_ORDER.프리미엄;
   });
 
@@ -400,13 +408,19 @@ function writeCachedNavGroups(groups: NavGroup[]) {
   }
 }
 
+const ORDER_BY_GROUP: ReadonlyMap<string, number> = new Map(
+  Object.entries(MENU_GROUP_ORDER),
+);
+
+// 메뉴 그룹 기본 순서. 정해진 순서가 없는 그룹은 맨 뒤(99)다.
+function menuGroupOrder(groupName: string): number {
+  return ORDER_BY_GROUP.get(groupName) || 99;
+}
+
 // menu_group이 비어있는 row는 skip한다 과거 '기타' 그룹 편입은 메뉴 제외 페이지가
 // 새어 나오는 버그 원인이라 제거했다.
 function buildNavGroups(rows: PageContentRow[] | null): NavGroup[] {
-  const grouped = new Map<
-    string,
-    { title: string; groupOrder: number; to: string; items: NavItem[] }
-  >();
+  const grouped = new Map<string, NavGroupDraft>();
 
   (rows || []).forEach((item) => {
     const groupName = cleanText(item.menu_group);
@@ -432,7 +446,7 @@ function buildNavGroups(rows: PageContentRow[] | null): NavGroup[] {
     const groupOrder =
       Number.isFinite(savedGroupOrder) && savedGroupOrder > 0
         ? savedGroupOrder
-        : MENU_GROUP_ORDER[groupName] || 99;
+        : menuGroupOrder(groupName);
 
     const savedSortOrder = Number(item.sort_order);
     const sortOrder =
@@ -516,59 +530,45 @@ export function useNavGroups() {
     );
   });
 
+  const { data, error, refetch } = usePageContents();
+  useQueryErrorLog(error, "내비게이션 메뉴 조회 실패:");
+
   useEffect(() => {
-    let alive = true;
+    if (!data) return;
 
-    async function loadNavGroups() {
-      const { data, error } = await supabase
-        .from("page_contents")
-        .select(
-          "menu_group, menu_group_order, menu_label, title, slug, sort_order, is_active",
-        )
-        .eq("is_active", true)
-        .order("menu_group_order", { ascending: true })
-        .order("sort_order", { ascending: true });
+    const nextGroups = buildNavGroups(data.items);
 
-      if (!alive) return;
-
-      if (error) {
-        console.error("내비게이션 메뉴 조회 실패:", error);
-        return;
-      }
-
-      const nextGroups = buildNavGroups(data);
-
-      if (nextGroups.length === 0) {
-        return;
-      }
-
-      setNavGroups((prev) => {
-        if (isSameObject(prev, nextGroups)) {
-          return prev;
-        }
-
-        writeCachedNavGroups(nextGroups);
-        return nextGroups;
-      });
+    if (nextGroups.length === 0) {
+      return;
     }
 
-    loadNavGroups();
+    setNavGroups((prev) => {
+      if (isSameObject(prev, nextGroups)) {
+        return prev;
+      }
 
+      writeCachedNavGroups(nextGroups);
+      return nextGroups;
+    });
+  }, [data]);
+
+  useEffect(() => {
     // 헤더+푸터 두 인스턴스가 동시에 구독해도 채널명이 충돌하지 않도록 useId 기반으로 유니크화.
     const channel = supabase
       .channel(`nav-groups-page-contents-${instanceId}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "page_contents" },
-        () => loadNavGroups(),
+        () => {
+          refetch();
+        },
       )
       .subscribe();
 
     return () => {
-      alive = false;
       supabase.removeChannel(channel);
     };
-  }, [instanceId]);
+  }, [instanceId, refetch]);
 
   return composeFinalNavGroups(navGroups);
 }

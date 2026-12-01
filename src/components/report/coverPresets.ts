@@ -14,14 +14,14 @@ export type ReportCoverKind =
   | "selfeval"
   | "selfevalReport";
 
-export type ReportCoverPreset = {
+export interface ReportCoverPreset {
   serviceLabel: string;
   englishLabel: string;
   areasHeading: string;
   subtitle: readonly [string, string];
   areas: readonly string[];
   disclaimer: string;
-};
+}
 
 const GOAL_DISCLAIMER = `본 리포트는 학생의 학습 기록과 계획 실행 데이터를 바탕으로 하여 ${site.brandName} 목표관리 결과에 대하여 작성한 내용입니다.`;
 

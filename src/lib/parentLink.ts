@@ -15,11 +15,38 @@
 //   가입 후 signOut 하면 이 화면에서 not_authenticated로 떨어진다.
 
 import { lookupChildResponse } from "../../shared/account/lookup-child.js";
+import { approvedParentLinkResponse } from "../../shared/mypage/approved-parent-link.js";
+import { requestParentLinkResponse } from "../../shared/mypage/parent-link.js";
 import { site } from "../config/site";
 import { getAuthHeader } from "./apiFetch";
 import { ApiError, api } from "./http/client";
-import { QA_ACCOUNT_MESSAGE } from "./qaAccount";
-import { supabase } from "./supabase";
+
+interface ParentLinkFail {
+  ok: false;
+  reason: string;
+  message: string;
+}
+
+export type LookupChildResult =
+  | {
+      ok: true;
+      child: {
+        name: string;
+        school: string;
+        schoolType: string;
+        // 서버에 학년 컬럼이 아직 없어 항상 null이다(api/_routes/lookup-child.js 주석), 컬럼이 생겼을 때
+        // 실제 값 형태(string 라벨? number?)가 아직 정해지지 않아 any로 둔다.
+        grade: any;
+      };
+      alreadyLinked: boolean;
+    }
+  | ParentLinkFail;
+
+export type RequestParentLinkResult =
+  | { ok: true; linkId: string | null; status: string; studentName: string }
+  | ParentLinkFail;
+
+const QA_ACCOUNT_RESTRICTED = "QA_ACCOUNT_RESTRICTED";
 
 // 서버가 발급하는 코드 알파벳. 헷갈리는 0·1·I·L·O를 뺀 31종이다
 // (sql/40_auth_signup.sql [4] generate_link_code_string).
@@ -68,37 +95,6 @@ const messages = (): Record<string, string> => ({
   network: "연결 상태를 확인한 뒤 다시 시도해 주세요.",
   unknown: "잠시 후 다시 시도해 주세요.",
 });
-
-type ParentLinkFail = { ok: false; reason: string; message: string };
-
-/**
- * request_parent_link RPC(jsonb 반환)의 성공 payload 모양.
- */
-type RequestParentLinkRpcResult = {
-  ok?: boolean;
-  link_id?: string | null;
-  status?: string;
-  student_name?: string;
-};
-
-export type LookupChildResult =
-  | {
-      ok: true;
-      child: {
-        name: string;
-        school: string;
-        schoolType: string;
-        // 서버에 학년 컬럼이 아직 없어 항상 null이다(api/_routes/lookup-child.js 주석) — 컬럼이 생겼을 때
-        // 실제 값 형태(string 라벨? number?)가 아직 정해지지 않아 any로 둔다.
-        grade: any;
-      };
-      alreadyLinked: boolean;
-    }
-  | ParentLinkFail;
-
-export type RequestParentLinkResult =
-  | { ok: true; linkId: string | null; status: string; studentName: string }
-  | ParentLinkFail;
 
 function fail(reason: string, detail?: string): ParentLinkFail {
   return {
@@ -154,30 +150,29 @@ export async function requestParentLink(
 ): Promise<RequestParentLinkResult> {
   const normalized = normalizeLinkCode(code);
 
-  const { data, error } = await supabase.rpc("request_parent_link", {
-    p_code: normalized,
-  });
+  try {
+    const result = await api
+      .post("mypage/parent-link", { json: { code: normalized } })
+      .json(requestParentLinkResponse);
 
-  if (error) {
-    // RPC는 raise exception의 메시지를 그대로 올려보낸다. 우리가 정의한
-    // 사유 코드면 그대로 쓰고, 아니면 원문을 감춘다(내부 오류가 새면 안 된다).
-    const raw = String(error.message || "").trim();
-    // QA 계정 보호(WC103)의 안내 문구는 그대로 보여 준다.
-    if (raw === QA_ACCOUNT_MESSAGE) return fail("qa_restricted", raw);
-    return fail(raw in messages() ? raw : "unknown");
+    return {
+      ok: true,
+      linkId: result.link_id || null,
+      status: result.status || "approved",
+      studentName: result.student_name || "",
+    };
+  } catch (error) {
+    // 서버가 problem 으로 답한 사유는 code 가 곧 reason 이다. 우리가 정의한 사유 코드면 그대로 쓰고,
+    // 아니면 원문을 감춘다(내부 오류가 새면 안 된다). 응답이 없었거나 모르는 오류도 같다.
+    if (error instanceof ApiError && error.problem) {
+      // QA 계정 보호의 안내 문구는 그대로 보여 준다.
+      if (error.code === QA_ACCOUNT_RESTRICTED) {
+        return fail("qa_restricted", error.detail);
+      }
+      return fail(error.code in messages() ? error.code : "unknown");
+    }
+    return fail("unknown");
   }
-
-  // 생성 타입은 RPC 반환을 Json으로만 표현한다 — 실제 payload 모양은
-  // RequestParentLinkRpcResult(위 정의, supabase/migrations/20260821000000_baseline.sql
-  // request_parent_link의 jsonb_build_object 참고).
-  const result = data as unknown as RequestParentLinkRpcResult;
-
-  return {
-    ok: true,
-    linkId: result?.link_id || null,
-    status: result?.status || "approved",
-    studentName: result?.student_name || "",
-  };
 }
 
 /**
@@ -205,18 +200,15 @@ export async function getApprovedParentLink(
 ): Promise<{ id: string; parent_id: string } | null> {
   if (!studentId) return null;
 
-  const { data, error } = await supabase
-    .from("parent_child_links")
-    .select("id, parent_id")
-    .eq("student_id", studentId)
-    .eq("status", "approved")
-    .limit(1)
-    .maybeSingle();
-
-  if (error) {
-    console.warn("학부모 연결 조회 실패:", error.message);
+  try {
+    const { link } = await api
+      .get("mypage/approved-parent-link", {
+        searchParams: { student_id: studentId },
+      })
+      .json(approvedParentLinkResponse);
+    return link;
+  } catch (error) {
+    console.warn("학부모 연결 조회 실패:", error);
     return null;
   }
-
-  return data || null;
 }

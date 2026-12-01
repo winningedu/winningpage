@@ -29,7 +29,7 @@ import {
   formatScheduleMeta,
 } from "@/lib/goal/scheduleDday";
 import { mapTargetUniversities } from "@/lib/goal/targetUniversities";
-import type { FetchTodayGoalRecordResult } from "@/lib/goalApi";
+import type { FetchTodayGoalRecordResult } from "@/lib/goal/types";
 import {
   fetchGoalAdvice,
   fetchGoalRanking,

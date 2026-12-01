@@ -1,7 +1,12 @@
 // 마이페이지 서버 호출(/api/mypage/*)의 react-query 훅. 응답은 shared/mypage 의 zod 스키마로 읽는다.
 // 쓰기(저장, 재발급, 소속 설정, 연결, 해제)는 useMutation 이고, 호출한 화면이 isPending 으로 버튼을 막는다.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { z } from "zod";
 import { childrenResponse } from "../../../shared/mypage/children.js";
 import {
@@ -32,12 +37,19 @@ const KEYS = {
   children: ["mypage", "children"],
 } as const;
 
-/** 본인 프로필. 화면이 처음 한 번 읽어 상태에 채우므로 창 포커스로 다시 읽지 않는다. */
-export function useMyProfile(enabled = true) {
-  return useQuery({
+/** 본인 프로필 읽기. 훅이 아닌 곳(회원 유형 판정, 데모 진입)은 queryClient.fetchQuery 로 같은 옵션을 쓴다. */
+export function myProfileQuery() {
+  return queryOptions({
     queryKey: KEYS.profile,
     queryFn: ({ signal }) =>
       api.get("mypage/profile", { signal }).json(myProfileResponse),
+  });
+}
+
+/** 본인 프로필. 화면이 처음 한 번 읽어 상태에 채우므로 창 포커스로 다시 읽지 않는다. */
+export function useMyProfile(enabled = true) {
+  return useQuery({
+    ...myProfileQuery(),
     enabled,
     refetchOnWindowFocus: false,
   });
@@ -90,11 +102,18 @@ export function useReissueLinkCode() {
   });
 }
 
-export function useMyTenant(enabled: boolean) {
-  return useQuery({
+/** 내 소속 읽기. 훅이 아닌 곳(헤더 계정 상태)은 queryClient.fetchQuery 로 같은 옵션을 쓴다. */
+export function myTenantQuery() {
+  return queryOptions({
     queryKey: KEYS.tenant,
     queryFn: ({ signal }) =>
       api.get("mypage/tenant", { signal }).json(myTenantResponse),
+  });
+}
+
+export function useMyTenant(enabled: boolean) {
+  return useQuery({
+    ...myTenantQuery(),
     enabled,
     refetchOnWindowFocus: false,
   });
@@ -118,11 +137,12 @@ export function useRefreshMyTenant() {
 }
 
 /** 학부모 화면 셋(자녀 목록, 성장 리포트, 학습진단 리포트)이 같은 응답으로 "승인된 자녀인가"를 판정한다. */
-export function useMyChildren() {
+export function useMyChildren(enabled = true) {
   return useQuery({
     queryKey: KEYS.children,
     queryFn: ({ signal }) =>
       api.get("mypage/children", { signal }).json(childrenResponse),
+    enabled,
     refetchOnWindowFocus: false,
   });
 }

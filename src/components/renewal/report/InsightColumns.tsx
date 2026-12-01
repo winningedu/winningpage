@@ -4,10 +4,10 @@
 import { withDedupedKeys } from "@/lib/reactKeys";
 import ReportSection from "./ReportSection";
 
-type InsightColumnsProps = {
+interface InsightColumnsProps {
   strengths: string[];
   improvements: string[];
-};
+}
 
 const InsightColumns = ({ strengths, improvements }: InsightColumnsProps) => {
   return (

@@ -32,6 +32,17 @@ import FormFieldRow from "./FormFieldRow";
 import FormSectionCard from "./FormSectionCard";
 import MentorTextField, { MentorFieldShell } from "./MentorTextField";
 
+// 섹션 단위 검증. 조립부(MentorApply.jsx)가 제출 시점에 5개 섹션의 검증 결과를 합쳐
+// errors 맵을 만든다. 필드별 규칙을 필드 정의 바로 옆에 두려고 컴포넌트와 같은 파일에 뒀다.
+// 반환값은 `{ [name]: message }`, 통과한 필드는 키 자체가 없다.
+type ApplicantValues = Record<string, string | undefined>;
+
+interface FormSectionApplicantProps {
+  values?: ApplicantValues;
+  errors?: Record<string, string | undefined>; // MentorApplyForm의 errors 상태와 동일한 형태(값 지웠을 때 undefined)
+  onChange?: (name: string, value: string) => void;
+}
+
 // 사이드바(§6-3)가 앵커로 점프할 타깃. 5개 섹션이 같은 규칙으로 id 를 만든다.
 export const APPLICANT_SECTION_ID = "mentor-form-section-1";
 
@@ -66,11 +77,6 @@ const ERROR_MESSAGES = {
   residence_region: "거주 지역을 선택해 주세요.",
 };
 
-// 섹션 단위 검증. 조립부(MentorApply.jsx)가 제출 시점에 5개 섹션의 검증 결과를 합쳐
-// errors 맵을 만든다. 필드별 규칙을 필드 정의 바로 옆에 두려고 컴포넌트와 같은 파일에 뒀다.
-// 반환값은 `{ [name]: message }` — 통과한 필드는 키 자체가 없다.
-type ApplicantValues = Record<string, string | undefined>;
-
 export function validateApplicantSection(values: ApplicantValues = {}) {
   const errors: Record<string, string> = {};
   const trimmed = (key: string) => String(values[key] ?? "").trim();
@@ -101,19 +107,16 @@ export function validateApplicantSection(values: ApplicantValues = {}) {
 
 const SECTION = FORM_SECTIONS[0]!; // FORM_SECTIONS는 5개 섹션 고정 배열, 0번 인덱스 항상 존재
 
-type FormSectionApplicantProps = {
-  values?: ApplicantValues;
-  errors?: Record<string, string | undefined>; // MentorApplyForm의 errors 상태와 동일한 형태(값 지웠을 때 undefined)
-  onChange?: (name: string, value: string) => void;
-};
-
 export default function FormSectionApplicant({
   values = {},
   errors = {},
   onChange,
 }: FormSectionApplicantProps) {
   // onChange(name, value) — 저장소 관례의 updateField 시그니처 그대로다.
-  const handle = (name) => (value) => onChange?.(name, value);
+  const handle = (name: string) => (value: string | string[]) => {
+    // 이 섹션은 단일 입력뿐이라 배열 값은 오지 않는다. 타입만 좁힌다.
+    if (typeof value === "string") onChange?.(name, value);
+  };
 
   return (
     <FormSectionCard

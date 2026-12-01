@@ -2,6 +2,10 @@ import { MENTOR_HEADING_MD } from "@/components/services/serviceTokens";
 import { COUNSEL_FIELD_SECTION, COUNSEL_FIELDS } from "@/data/mentorApply";
 import { MENTOR_ASSETS } from "@/data/mentorApplyAssets";
 
+interface CounselFieldSectionProps {
+  className?: string;
+}
+
 // 멘토신청 §4 상담 분야 — 7카드 2줄 그리드 (docs/mentor-apply-spec.md §4 F-1, Figma 3408:4545).
 //
 // ⚠ QA 지시(2026-08-21)로 무한 마퀴 트랙을 정적 그리드로 교체했다 — "가로 스크롤/잘림 없이
@@ -46,10 +50,6 @@ const COUNSEL_TITLE_CLASS =
 // 16px × lh 1.3 × 2줄 = 41.6px = 2.6rem.
 const COUNSEL_DESC_CLASS =
   "min-h-[2.6rem] whitespace-pre-line break-keep text-[1rem] font-normal leading-[1.3] text-ink";
-
-type CounselFieldSectionProps = {
-  className?: string;
-};
 
 export default function CounselFieldSection({
   className = "lg:pt-35",

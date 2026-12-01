@@ -8,7 +8,7 @@ import {
 import SelectorBar from "./SelectorBar";
 import TrendingChips from "./TrendingChips";
 
-type TrendingItem = {
+interface TrendingItem {
   key: string;
   label: string;
   // 호출부(AdmissionResults.tsx)의 trendingItems가 string | undefined 필드를
@@ -16,12 +16,22 @@ type TrendingItem = {
   universityKey?: string | undefined;
   departmentKey?: string | undefined;
   logoUrl?: string;
-};
+}
 
-type TrendingBlockProps = {
+interface TrendingBlockProps {
   trending: TrendingItem[];
   onSelectTrending?: (item: TrendingItem) => void;
-};
+}
+
+interface SearchViewProps {
+  selector: ComponentProps<typeof SelectorBar>;
+  trending: TrendingItem[];
+  onSelectTrending?: (item: TrendingItem) => void;
+  // 상세 조회 결과가 폼 아래에 이어 붙는 상태(QA 리뷰), true면 트렌딩 블록을 여기서
+  // 렌더하지 않는다(셸이 DetailView 아래로 옮겨 그린다). 기본값 false(비상세 상태와
+  // 동일하게 항상 그린다)라 다른 소비처가 생겨도 기존 동작이 안전하게 유지된다.
+  suppressTrendingBlock?: boolean;
+}
 
 // "지금 뜨고 있는 학과" 블록 — 칩이 있으면 칩 섹션, 없으면 여백만 남기는 스페이서.
 // 비상세(검색만) 상태에서는 SearchView가 셀렉터 바로 아래에 그대로 렌더하고,
@@ -51,16 +61,6 @@ export function TrendingBlock({
     <div className="pb-20 sm:pb-24" />
   );
 }
-
-type SearchViewProps = {
-  selector: ComponentProps<typeof SelectorBar>;
-  trending: TrendingItem[];
-  onSelectTrending?: (item: TrendingItem) => void;
-  // 상세 조회 결과가 폼 아래에 이어 붙는 상태(QA 리뷰) — true면 트렌딩 블록을 여기서
-  // 렌더하지 않는다(셸이 DetailView 아래로 옮겨 그린다). 기본값 false(비상세 상태와
-  // 동일하게 항상 그린다)라 다른 소비처가 생겨도 기존 동작이 안전하게 유지된다.
-  suppressTrendingBlock?: boolean;
-};
 
 /**
  * 검색 뷰 (Figma 2029:661) — 히어로 → 셀렉터 바 → 지금 뜨고 있는 학과.

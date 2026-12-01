@@ -39,13 +39,7 @@ interface ModalXScrollState {
   width: number;
 }
 
-export default function useModalProxyXScroll({
-  selectedInfo,
-  bodyRef,
-  barRef,
-  visible,
-  setModalXScroll,
-}: {
+interface ModalProxyXScrollOptions {
   // 모달이 보여줄 대상 정보. 존재 여부만 검사하므로 형태를 좁히지 않는다
   // (호출부마다 다른 모양의 객체를 넘긴다).
   selectedInfo: unknown;
@@ -53,7 +47,15 @@ export default function useModalProxyXScroll({
   barRef: RefObject<HTMLElement | null>;
   visible: boolean;
   setModalXScroll: (next: ModalXScrollState) => void;
-}) {
+}
+
+export default function useModalProxyXScroll({
+  selectedInfo,
+  bodyRef,
+  barRef,
+  visible,
+  setModalXScroll,
+}: ModalProxyXScrollOptions) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: visible은 파일 상단 주석·AdmissionGuidelines.modalShell.test.tsx가 보호하는 의도된 배열이다. barRef.current/bodyRef.current는 ref라 deps에 넣어도 변경을 못 잡아 의미가 없다.
   useEffect(() => {
     if (!selectedInfo) {

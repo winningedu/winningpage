@@ -1,3 +1,14 @@
+interface TestimonialItem {
+  quote: string;
+  name: string;
+  emoji?: string;
+  tag?: string;
+}
+
+interface ServiceTestimonialsProps {
+  items: TestimonialItem[];
+  columns?: 2 | 3;
+}
 // 후기 카드 — figure / blockquote / figcaption 시맨틱, 인용문 → 이름 순(기준 리듬).
 //
 // (a) 출처: InDepthResearch.jsx TestimonialsSection.
@@ -16,18 +27,6 @@
 const TESTIMONIAL_COLS: Record<number, string> = {
   2: "lg:grid-cols-2",
   3: "lg:grid-cols-3",
-};
-
-type TestimonialItem = {
-  quote: string;
-  name: string;
-  emoji?: string;
-  tag?: string;
-};
-
-type ServiceTestimonialsProps = {
-  items: TestimonialItem[];
-  columns?: 2 | 3;
 };
 
 export default function ServiceTestimonials({

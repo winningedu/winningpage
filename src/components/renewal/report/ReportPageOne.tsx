@@ -6,7 +6,7 @@ import StudentInfoBlock from "./StudentInfoBlock";
 import SummaryCards from "./SummaryCards";
 import TraitNarratives from "./TraitNarratives";
 
-type LearningAxis = {
+interface LearningAxis {
   name: string;
   score: number;
   tone?: string;
@@ -14,9 +14,9 @@ type LearningAxis = {
   badge?: string;
   status?: string;
   need?: string;
-};
+}
 
-type ReportPageOneData = {
+interface ReportPageOneData {
   student: {
     nameLine?: string;
     name?: string;
@@ -60,14 +60,14 @@ type ReportPageOneData = {
     sincerityAct?: string | null;
   };
   typeDetail?: string | null;
-};
+}
 
-type ReportPageOneProps = {
+interface ReportPageOneProps {
   data: ReportPageOneData;
   // ReportSheetA4 totalPages 계약(2026-08-21) — 부록 렌더 여부(hasReportExtras)로
   // FreeDiagnosisReport 가 한 번만 계산해 전 시트·부록 페이지에 동일한 값을 내려보낸다.
   totalPages: number;
-};
+}
 
 // 결과 리포트 1페이지(A4-3) — 헤드라인+레이더 / 학생 기본정보 / 주요 학습 특성 섹션
 // (§타이틀 → 요약 카드 3장 → 우선순위 표 6행 → 서술 3블록).

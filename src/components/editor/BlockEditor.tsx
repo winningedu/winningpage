@@ -22,6 +22,30 @@ import "@blocknote/ariakit/style.css";
 import "./blockNoteContent.css"; // 공용 본문 스타일(.bn-doc) — 크롬보다 먼저
 import "./blockEditor.css"; // 에디터 크롬 전용
 
+type ColumnEditor = ReturnType<
+  typeof useCreateBlockNote<{ schema: typeof columnSchema }>
+>;
+
+// 설치된 @blocknote/react@0.52.1 실측으로는 아이템에 key가 실려 있지만(파일 상단 주석),
+// DefaultReactSuggestionItem 타입 선언은 key를 Omit한다(types.d.ts), 타입/런타임 불일치라
+// 이 파일 안에서만 key를 되살린 로컬 타입으로 좁힌다.
+type SlashMenuItemWithKey = ReturnType<
+  typeof getDefaultReactSlashMenuItems
+>[number] & {
+  key: string;
+};
+
+export interface BlockEditorHandle {
+  getBlocks: () => Block<typeof columnSchema.blockSchema>[];
+  getPlainText: () => string;
+  isEmpty: () => boolean;
+}
+
+interface BlockEditorProps {
+  initialContent?: PartialBlock<typeof columnSchema.blockSchema>[];
+  uploadFile?: (file: File) => Promise<string>;
+}
+
 // 설치된 @blocknote/react@0.52.1 실측 key 값(node_modules/@blocknote/react/dist/blocknote-react.js:2636-2660).
 // title이 아니라 key로 걸러야 한다 — dictionary: ko 적용 시 title이 한글로 바뀌어 title 매칭은 전부 실패한다.
 const REMOVED_SLASH_KEYS = new Set([
@@ -41,19 +65,6 @@ const REMOVED_SLASH_KEYS = new Set([
   "video",
   "emoji",
 ]);
-
-type ColumnEditor = ReturnType<
-  typeof useCreateBlockNote<{ schema: typeof columnSchema }>
->;
-
-// 설치된 @blocknote/react@0.52.1 실측으로는 아이템에 key가 실려 있지만(파일 상단 주석),
-// DefaultReactSuggestionItem 타입 선언은 key를 Omit한다(types.d.ts) — 타입/런타임 불일치라
-// 이 파일 안에서만 key를 되살린 로컬 타입으로 좁힌다.
-type SlashMenuItemWithKey = ReturnType<
-  typeof getDefaultReactSlashMenuItems
->[number] & {
-  key: string;
-};
 
 function getCustomSlashMenuItems(editor: ColumnEditor) {
   const defaultItems = getDefaultReactSlashMenuItems(editor).filter(
@@ -100,17 +111,6 @@ export function isEmptyDocument(blocks: unknown): boolean {
       block.type === "paragraph" && blocksToPlainText([block]).trim() === "",
   );
 }
-
-export type BlockEditorHandle = {
-  getBlocks: () => Block<typeof columnSchema.blockSchema>[];
-  getPlainText: () => string;
-  isEmpty: () => boolean;
-};
-
-type BlockEditorProps = {
-  initialContent?: PartialBlock<typeof columnSchema.blockSchema>[];
-  uploadFile?: (file: File) => Promise<string>;
-};
 
 // uncontrolled. initialContent는 마운트 시 1회만 사용 — 값을 역주입하면 캐럿이 붕괴한다.
 const BlockEditor = forwardRef<BlockEditorHandle, BlockEditorProps>(

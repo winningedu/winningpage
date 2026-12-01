@@ -1,3 +1,11 @@
+interface OutcomeItem {
+  label: string;
+  icon: string;
+}
+
+interface ServiceOutcomesPanelProps {
+  items: OutcomeItem[];
+}
 // '달라지는 것들' — 그리드 자신이 카드(보더+배경+패딩)이고 자식은 divide-x 로 나뉜 셀인
 // 단일 패널.
 //
@@ -21,12 +29,6 @@
 const OUTCOME_COLS: Record<number, string> = {
   4: "sm:grid-cols-4",
   5: "sm:grid-cols-5",
-};
-
-type OutcomeItem = { label: string; icon: string };
-
-type ServiceOutcomesPanelProps = {
-  items: OutcomeItem[];
 };
 
 export default function ServiceOutcomesPanel({

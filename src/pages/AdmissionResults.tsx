@@ -9,7 +9,6 @@ import {
 } from "react";
 import { useSearchParams } from "react-router";
 import { site } from "@/config/site";
-import type { ComboOption } from "./admissionResults/ComboField";
 import {
   CONTAINER,
   formatDeptCount,
@@ -17,6 +16,7 @@ import {
 } from "./admissionResults/constants";
 import SearchView, { TrendingBlock } from "./admissionResults/SearchView";
 import { LoadingBlock } from "./admissionResults/StateBlocks";
+import type { ComboOption } from "./admissionResults/types";
 import {
   useSusiDepartments,
   useSusiUniversities,
@@ -52,7 +52,7 @@ function normalizeParamKey(raw: unknown): string {
  *
  * 이 파일은 셸이다: 쿼리스트링으로 검색/상세 뷰를 스위치하고, 검색 뷰가 쓰는
  * Q1(대학 목록)·Q2(모집단위 목록)·Q4(뜨고 있는 학과)를 페칭한다.
- * 순수 집계는 src/lib/admissionResults.js, 조회는 src/lib/admissionResultsQueries.js가 담당한다.
+ * 순수 집계는 src/lib/admissionResults.js, 조회는 src/lib/admission/hooks.ts가 담당한다.
  *
  * 라우팅(명세 §2.1): 하위 라우트를 만들지 않고 `?u=<university_key>&d=<department_key>`로
  * 상세 상태를 표현한다. src/App.jsx:112-113의 catch-all(/admission/:category)과 충돌하지 않고,
@@ -123,7 +123,7 @@ export default function AdmissionResults() {
     () =>
       // university_key가 null인 행은 선택 불가능한 값이라 후보에서 제외한다
       // (집계 뷰 컬럼이 nullable로 나올 뿐 실질적으로는 항상 채워져 있다 —
-      // admissionResultsQueries.ts의 UniversityIndexRow 주석 참고).
+      // shared/admission-public/results.ts의 UniversityIndexRow 주석 참고).
       universities
         .filter((row): row is typeof row & { university_key: string } =>
           Boolean(row.university_key),
@@ -183,7 +183,7 @@ export default function AdmissionResults() {
         label:
           `${row.university_name ?? ""} ${row.department_name ?? ""}`.trim(),
         // 비활성 칩은 키를 넘기지 않는다 — TrendingChips 가 키 유무로 disabled 를 정한다.
-        // row.university_key/department_key는 admissionResultsQueries.ts의
+        // row.university_key/department_key는 shared/admission-public/results.ts의
         // TrendingDepartmentRow가 string | null이라 linkable로 이미 truthy를
         // 확인했어도 TS는 좁혀주지 않는다 — ?? undefined로 null만 걷어낸다.
         ...(linkable

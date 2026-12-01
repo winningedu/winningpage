@@ -3,6 +3,58 @@ import { templateCopy } from "@/lib/diagnosisCopyBinding";
 import ReportSection from "./ReportSection";
 import ReportSheetA4 from "./ReportSheetA4";
 
+interface AreaDetailRow {
+  code: string;
+  name: string;
+  score?: number | string;
+  status?: string;
+  detail?: string;
+}
+
+interface AreaDetailGroupProps {
+  title?: string;
+  // exactOptionalPropertyTypes 대응, 호출부가 `rows={possiblyUndefined}` 형태로 넘긴다.
+  rows?: AreaDetailRow[] | undefined;
+}
+
+interface StrategyGroupItem {
+  code: string;
+  name: string;
+  items: string[];
+}
+
+interface ReportScreenExtrasData {
+  areaDetails?: { page1?: AreaDetailRow[]; page2?: AreaDetailRow[] } | null;
+  strategyGroups?: StrategyGroupItem[];
+  urgency?: {
+    level?: string;
+    levelLabel?: string | null;
+    score?: number;
+    lowAreaCount?: number;
+    areaThreshold?: number | string;
+    message?: string | null;
+  };
+  notices?: {
+    traitIntro?: string | null;
+    hexCaption?: string | null;
+    goalCompare?: string | null;
+    reportBasis?: string | null;
+    reportLimit?: string | null;
+    probNote?: string | null;
+    admissionNote?: string | null;
+    serviceLimit?: string | null;
+    skipNote?: string | null;
+    sincerityBanner?: string | null;
+    sincerityAct?: string | null;
+  };
+  typeTodos?: string[];
+}
+
+interface ReportScreenExtrasProps {
+  data?: ReportScreenExtrasData | null;
+  totalPages: number;
+}
+
 /**
  * 확장 영역(F-04 · F-05) — A4 시트 3·4페이지. 영역별 상세 진단·맞춤 전략을 담는다.
  *
@@ -48,20 +100,6 @@ import ReportSheetA4 from "./ReportSheetA4";
  */
 
 const { copy, rules } = SCREEN_EXTRAS;
-
-type AreaDetailRow = {
-  code: string;
-  name: string;
-  score?: number | string;
-  status?: string;
-  detail?: string;
-};
-
-type AreaDetailGroupProps = {
-  title?: string;
-  // exactOptionalPropertyTypes 대응 — 호출부가 `rows={possiblyUndefined}` 형태로 넘긴다.
-  rows?: AreaDetailRow[] | undefined;
-};
 
 /** 영역별 상세 진단 소섹션(6행). detail 이 없는 행은 렌더하지 않는다 — 문구를 창작하지 않는다. */
 function AreaDetailGroup({ title, rows }: AreaDetailGroupProps) {
@@ -115,12 +153,6 @@ function AreaDetailGroup({ title, rows }: AreaDetailGroupProps) {
   );
 }
 
-type StrategyGroupItem = {
-  code: string;
-  name: string;
-  items: string[];
-};
-
 /** 맞춤 전략 한 묶음(영역 1개 × 4항목). ol 인 이유는 문구집 키가 '맞춤 전략 1~4'로 순번을 갖기 때문이다. */
 function StrategyGroup({ group }: { group: StrategyGroupItem }) {
   return (
@@ -140,33 +172,6 @@ function StrategyGroup({ group }: { group: StrategyGroupItem }) {
     </div>
   );
 }
-
-type ReportScreenExtrasData = {
-  areaDetails?: { page1?: AreaDetailRow[]; page2?: AreaDetailRow[] } | null;
-  strategyGroups?: StrategyGroupItem[];
-  urgency?: {
-    level?: string;
-    levelLabel?: string | null;
-    score?: number;
-    lowAreaCount?: number;
-    areaThreshold?: number | string;
-    message?: string | null;
-  };
-  notices?: {
-    traitIntro?: string | null;
-    hexCaption?: string | null;
-    goalCompare?: string | null;
-    reportBasis?: string | null;
-    reportLimit?: string | null;
-    probNote?: string | null;
-    admissionNote?: string | null;
-    serviceLimit?: string | null;
-    skipNote?: string | null;
-    sincerityBanner?: string | null;
-    sincerityAct?: string | null;
-  };
-  typeTodos?: string[];
-};
 
 /**
  * data → 부록 렌더에 필요한 조건을 한 번에 계산한다. `hasReportExtras()`(부모가 totalPages를
@@ -243,11 +248,6 @@ function deriveExtrasFlags(data?: ReportScreenExtrasData | null) {
 export function hasReportExtras(data?: ReportScreenExtrasData | null) {
   return deriveExtrasFlags(data).hasAny;
 }
-
-type ReportScreenExtrasProps = {
-  data?: ReportScreenExtrasData | null;
-  totalPages: number;
-};
 
 export default function ReportScreenExtras({
   data,

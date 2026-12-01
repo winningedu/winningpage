@@ -22,11 +22,11 @@ import type { ReactNode } from "react";
 import { site } from "@/config/site";
 import { SAMPLE_REPORT_COPY } from "@/data/diagnosisScreenCopy";
 
-type ReportSheetA4Props = {
+interface ReportSheetA4Props {
   page: number;
   totalPages: number;
   children?: ReactNode;
-};
+}
 
 export default function ReportSheetA4({
   page,

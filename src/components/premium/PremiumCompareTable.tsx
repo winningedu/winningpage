@@ -11,21 +11,21 @@ import {
 // 스크롤되지 않도록 overflow-x-auto 컨테이너 안에서 표만 스크롤하고, 첫 열을 sticky 로
 // 고정한다.
 
-type CompareTableCell = {
+interface CompareTableCell {
   primary: string;
   secondary?: string;
-};
+}
 
-type CompareTableRow = {
+interface CompareTableRow {
   label: string;
   cells: CompareTableCell[];
-};
+}
 
-type PremiumCompareTableProps = {
+interface PremiumCompareTableProps {
   columns: string[];
   rows: CompareTableRow[];
   footnote?: ReactNode;
-};
+}
 
 export default function PremiumCompareTable({
   columns,

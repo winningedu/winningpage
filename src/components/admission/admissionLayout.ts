@@ -1,3 +1,5 @@
+import type { CellKind } from "./types";
+
 // 대입모집요강 구조화 문서(AdmissionDoc) React 렌더러의 클래스/레이아웃 정본.
 // variant → (스크롤 래퍼 className / table className / 컬럼별 셀 클래스 / 빈값 표기)
 // 매핑을 여기 한 곳에 모은다 — 설계 문서 §5.3 DOM 동형성 계약 표를 그대로
@@ -20,6 +22,17 @@ interface TableVariantLayout {
   tableClassName: string;
 }
 
+// ── 셀 종류 판정(표시, 편집 공용 정본) ────────────────────────────────
+// 어떤 (variant, role) 조합이 Cell의 3형태(문자열/{text,badge}/{chips}) 중
+// 무엇을 쓰는지 판정한다. 표시와 편집이 이 조건을 각자 인라인으로 갖고 있던
+// 시절이 있었으나(구 blocks/tables/SelectionTable.jsx의 `role === 'minimum'`,
+// RecruitTable.jsx의 `role === 'group' || role === 'unit'`) 그 파일들은
+// 삭제됐고, 지금은 table/tableModel.js:describeCell이 이 함수를 한 번 불러
+// 표시(<td> className, 셀 리프)와 편집(CellEditor 디스패치) 양쪽에 같은 값을
+// 흘려보낸다. 즉 조건이 이 파일 한 곳에만 있으므로 "표시 쪽이 바뀌면 여기도
+// 같이 고쳐라"는 수동 동기화 의무는 더 이상 없다.
+// ⚠ 이 함수를 고치면 편집 UI뿐 아니라 공개 화면 마크업(Gate B, 실데이터
+// 2506건)이 함께 움직인다. 그것이 단일 정본의 대가이자 안전장치다.
 // generic 레이아웃은 폴백으로도 재사용하므로 별도 상수로 뽑아 둔다
 // (Record 인덱스 접근이라 `TABLE_VARIANT_LAYOUT.generic`은 undefined 가능 타입이 된다).
 const GENERIC_TABLE_VARIANT_LAYOUT: TableVariantLayout = {
@@ -125,19 +138,6 @@ export function recruitExactFixedCellClassName(idx: number): string {
 export function isGenericLeftColumn(idx: number): boolean {
   return idx === 0 || idx === 1;
 }
-
-// ── 셀 종류 판정(표시·편집 공용 정본) ────────────────────────────────
-// 어떤 (variant, role) 조합이 Cell의 3형태(문자열/{text,badge}/{chips}) 중
-// 무엇을 쓰는지 판정한다. 표시와 편집이 이 조건을 각자 인라인으로 갖고 있던
-// 시절이 있었으나(구 blocks/tables/SelectionTable.jsx의 `role === 'minimum'`,
-// RecruitTable.jsx의 `role === 'group' || role === 'unit'`) 그 파일들은
-// 삭제됐고, 지금은 table/tableModel.js:describeCell이 이 함수를 한 번 불러
-// 표시(<td> className·셀 리프)와 편집(CellEditor 디스패치) 양쪽에 같은 값을
-// 흘려보낸다. 즉 조건이 이 파일 한 곳에만 있으므로 "표시 쪽이 바뀌면 여기도
-// 같이 고쳐라"는 수동 동기화 의무는 더 이상 없다.
-// ⚠ 이 함수를 고치면 편집 UI뿐 아니라 공개 화면 마크업(Gate B, 실데이터
-// 2506건)이 함께 움직인다. 그것이 단일 정본의 대가이자 안전장치다.
-export type CellKind = "text" | "badge" | "chips";
 
 export function getCellKind(variant?: string, role?: string): CellKind {
   if (variant === "selection" && role === "minimum") return "badge";

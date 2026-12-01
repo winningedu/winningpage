@@ -4,6 +4,12 @@
 
 import type { DiagnosisV3Pages, ScoreBar } from "@/lib/diagnosis-v3/types";
 
+/** Pages 1 to 6 plus the cover; later pages are another view's concern. */
+export type FrontPages = Pick<
+  DiagnosisV3Pages,
+  "cover" | "p1" | "p2" | "p3" | "p4" | "p5" | "p6"
+>;
+
 const p1Stage = (
   code: ScoreBar["code"],
   label: string,
@@ -115,12 +121,6 @@ const BROKEN_STAGES = STAGES.map((stage) => ({
   ...stage,
   broken: stage.score < 45,
 }));
-
-/** Pages 1 to 6 plus the cover; later pages are another view's concern. */
-export type FrontPages = Pick<
-  DiagnosisV3Pages,
-  "cover" | "p1" | "p2" | "p3" | "p4" | "p5" | "p6"
->;
 
 export const FRONT_PAGES: FrontPages = {
   cover: {

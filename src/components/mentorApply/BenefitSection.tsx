@@ -3,6 +3,10 @@ import { MENTOR_HEADING_LG } from "@/components/services/serviceTokens";
 import { BENEFIT_SECTION, BENEFITS } from "@/data/mentorApply";
 import { MENTOR_ASSETS } from "@/data/mentorApplyAssets";
 
+interface BenefitSectionProps {
+  className?: string;
+}
+
 // 멘토신청 §3 활동 혜택 — 아이콘 + 제목 + 설명 3카드 (docs/mentor-apply-spec.md §3, Figma 3408:4289).
 //
 // 왜 신규 컴포넌트인가 —
@@ -38,10 +42,6 @@ const BENEFIT_TITLE_CLASS =
   "break-keep text-[1.25rem] font-semibold leading-[1.4] tracking-[-0.02em] text-ink-title lg:text-[1.5rem]";
 const BENEFIT_DESC_CLASS =
   "whitespace-pre-line break-keep text-[1rem] font-normal leading-[1.4] text-ink";
-
-type BenefitSectionProps = {
-  className?: string;
-};
 
 export default function BenefitSection({
   className = "",

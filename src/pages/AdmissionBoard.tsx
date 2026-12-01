@@ -1,8 +1,8 @@
 import { Download, Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
+import { useAdmissionCase, useAdmissionCases } from "@/lib/board/hooks";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import { supabase } from "@/lib/supabase";
 import { formatDate as formatInstantDate } from "@/lib/time/format";
 
 interface CategoryMeta {
@@ -98,10 +98,19 @@ export default function AdmissionBoard() {
   const id = params.id;
   const routeMeta = CATEGORY_META[category as string] || DEFAULT_META;
 
-  const [rows, setRows] = useState<AdmissionBoardRow[]>([]);
-  const [post, setPost] = useState<AdmissionBoardRow | null>(null);
+  // category는 라우트가 항상 :category 세그먼트로 채운다(라인 99의
+  // routeMeta 조회도 동일하게 `as string`으로 가정). 값이 없는 경로는
+  // 실질적으로 없다. 실패는 훅이 로그를 남기고 빈 목록으로 돌려준다.
+  const listQuery = useAdmissionCases(category as string, { enabled: !id });
+  // id는 bigint PK라 서버가 숫자로 받는다. 없거나 비활성이면 null 이다.
+  const detailQuery = useAdmissionCase(id);
+  const rows: AdmissionBoardRow[] = useMemo(
+    () => listQuery.data?.items ?? [],
+    [listQuery.data],
+  );
+  const post: AdmissionBoardRow | null = detailQuery.data ?? null;
+  const loading = id ? detailQuery.isLoading : listQuery.isLoading;
   const [keyword, setKeyword] = useState("");
-  const [loading, setLoading] = useState(true);
 
   const filteredRows = useMemo(() => {
     const q = keyword.trim().toLowerCase();
@@ -120,70 +129,6 @@ export default function AdmissionBoard() {
       return target.includes(q);
     });
   }, [rows, keyword]);
-
-  useEffect(() => {
-    let alive = true;
-
-    async function loadList() {
-      setLoading(true);
-
-      let query = supabase
-        .from("admission_posts")
-        .select("*")
-        .eq("is_active", true);
-
-      // category는 라우트가 항상 :category 세그먼트로 채운다(라인 99의
-      // routeMeta 조회도 동일하게 `as string`으로 가정) — 값이 없는 경로는
-      // 실질적으로 없다.
-      query = query.eq("category", category as string);
-
-      const { data, error } = await query
-        .order("is_pinned", { ascending: false })
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: false });
-
-      if (!alive) return;
-
-      if (error) {
-        console.error("입시정보 조회 실패:", error);
-        setRows([]);
-      } else {
-        setRows(data || []);
-      }
-
-      setLoading(false);
-    }
-
-    async function loadDetail() {
-      setLoading(true);
-
-      const { data, error } = await supabase
-        .from("admission_posts")
-        .select("*")
-        // id는 bigint PK라 URL 파라미터(string)를 숫자로 변환해 비교한다.
-        .eq("id", Number(id))
-        .eq("is_active", true)
-        .maybeSingle();
-
-      if (!alive) return;
-
-      if (error) {
-        console.error("입시정보 상세 조회 실패:", error);
-        setPost(null);
-      } else {
-        setPost(data || null);
-      }
-
-      setLoading(false);
-    }
-
-    if (id) loadDetail();
-    else loadList();
-
-    return () => {
-      alive = false;
-    };
-  }, [category, id]);
 
   if (id) {
     const images = post ? (normalizeArray(post.image_urls) as string[]) : [];

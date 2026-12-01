@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   signOut: vi.fn(),
   getSession: vi.fn(),
-  rpc: vi.fn(),
   useAuth: vi.fn(),
   fetchProfile: vi.fn(),
 }));
@@ -13,8 +12,14 @@ const mockSignOut = mocks.signOut;
 
 vi.mock("@/lib/supabase", () => ({
   supabase: {
-    auth: { signOut: mocks.signOut, getSession: mocks.getSession },
-    rpc: mocks.rpc,
+    auth: {
+      signOut: mocks.signOut,
+      getSession: mocks.getSession,
+      // src/lib/queryClient.ts가 모듈 로드 시점에 구독한다.
+      onAuthStateChange: () => ({
+        data: { subscription: { unsubscribe: () => {} } },
+      }),
+    },
   },
 }));
 vi.mock("@/context/AuthProvider", () => ({ useAuth: mocks.useAuth }));
@@ -33,7 +38,6 @@ beforeEach(() => {
   mocks.getSession.mockResolvedValue({
     data: { session: { user: { id: "u1" }, access_token: "tok" } },
   });
-  mocks.rpc.mockResolvedValue({ data: [], error: null });
   mocks.useAuth.mockReturnValue({ user: { id: "u1" }, isReady: true });
   mocks.fetchProfile.mockResolvedValue({
     member_type: "teacher",
@@ -58,6 +62,48 @@ describe("signOutB2B", () => {
     expect(localStorage.getItem("diagnosis-draft:u1")).toBeNull();
     expect(localStorage.getItem("diagnosis-draft:u2")).toBeNull();
     expect(localStorage.getItem("other-key")).toBe("keep");
+  });
+});
+
+describe("useB2BAccount 학생 계정", () => {
+  it("소속 기관 이름을 GET /api/mypage/tenant 로 읽고, 프로필 읽기와 함께 시작한다", async () => {
+    let resolveProfile: (value: unknown) => void = () => {};
+    mocks.fetchProfile.mockReturnValue(
+      new Promise((resolve) => {
+        resolveProfile = resolve;
+      }),
+    );
+    const calls = stubApi({
+      "GET /api/mypage/tenant": { body: { tenant: { name: "세종고등학교" } } },
+    });
+
+    const { result } = renderHook(() => useB2BAccount());
+
+    // 프로필 읽기가 끝나기 전에 소속 읽기가 이미 나가 있다.
+    await waitFor(() =>
+      expect(calls.map((call) => call.key)).toContain("GET /api/mypage/tenant"),
+    );
+    resolveProfile({ member_type: "student", role: "user", name: "홍길동" });
+
+    await waitFor(() => expect(result.current.status).toBe("student"));
+    expect(result.current).toMatchObject({
+      name: "홍길동",
+      orgName: "세종고등학교",
+    });
+  });
+
+  it("소속이 없거나 읽기가 실패하면 기관 칩은 없다", async () => {
+    mocks.fetchProfile.mockResolvedValue({
+      member_type: "student",
+      role: "user",
+      name: "홍길동",
+    });
+    stubApi({ "GET /api/mypage/tenant": { body: { tenant: null } } });
+
+    const { result } = renderHook(() => useB2BAccount());
+
+    await waitFor(() => expect(result.current.status).toBe("student"));
+    expect(result.current).toMatchObject({ orgName: null });
   });
 });
 

@@ -8,14 +8,14 @@ import { SCHEMA_VERSION } from "@/lib/diagnosis-v3/version";
 import { withStoredGradeRaw } from "@/lib/diagnosisReport";
 import type { DiagnosisReportRow } from "@/lib/diagnosisReportQueries";
 
-type StoredDiagnosisReportProps = {
+interface StoredDiagnosisReportProps {
   row: Pick<
     DiagnosisReportRow,
     "schema_version" | "payload" | "snapshot" | "diagnosed_at"
   >;
   /** PDF file name student; legacy view falls back to payload student name */
   studentName?: string | null;
-};
+}
 
 /**
  * A stored diagnosis_reports row, drawn by the view of its schema version:

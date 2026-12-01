@@ -4,15 +4,18 @@ import type { ReactNode } from "react";
 // 활동 매핑 패널 - 국제학교에서 하는 활동이 국내대학 제출용 생활기록부의 어느 항목으로
 // 옮겨지는지 세 열 표(항목, 화살표 아이콘, 항목)로 보여 준다. 열 머리글과 함께 행마다 화살표 아이콘으로 방향을 나타낸다.
 // 헤딩은 페이지가 감싼다. rows 가 비어 있으면 렌더하지 않는다.
-type MappingRow = { from: string; to: string };
+interface MappingRow {
+  from: string;
+  to: string;
+}
 
-type PremiumMappingPanelProps = {
+interface PremiumMappingPanelProps {
   title: string;
   fromLabel: string;
   toLabel: string;
   rows: MappingRow[];
   footer: ReactNode;
-};
+}
 
 export default function PremiumMappingPanel({
   title,

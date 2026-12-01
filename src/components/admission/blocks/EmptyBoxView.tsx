@@ -1,7 +1,7 @@
 // admissionParsing.js:1444/1681 (`<div class="admission-empty-box">...없음</div>`) 재현.
-type EmptyBoxViewProps = {
+interface EmptyBoxViewProps {
   message?: string | null;
-};
+}
 
 export default function EmptyBoxView({ message }: EmptyBoxViewProps) {
   if (!message) return null;

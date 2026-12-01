@@ -1,40 +1,40 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
+import type { z } from "zod";
 import { site } from "@/config/site";
-import { supabase } from "@/lib/supabase";
+import { useHomeMentorRows, useQueryErrorLog } from "@/lib/site/hooks";
+import type { homeMentorsItem } from "../../shared/site/home-mentors.js";
 
 // home_mentor_strategies row → MentorSection/MentorCard 정규화 (Home.tsx에서 추출).
-// fetch+정규화 로직의 단일 소유처 — Home.tsx 랜딩과 프리미엄(A 프로그램) 랜딩 섹션 9가
-// 동일한 로직을 공유한다. 동작은 Home.tsx 기존 인라인 구현과 100% 동일(쿼리/정규화/에러 처리
-// 모두 그대로 이식) — 다른 점은 side banner/university 조회와 묶여 있던 단일 Promise.all에서
-// 분리되어 독립 effect로 fetch된다는 것뿐(둘 다 마운트 시 1회 fetch라 체감 타이밍은 동일).
+// fetch+정규화 로직의 단일 소유처, Home.tsx 랜딩과 프리미엄(A 프로그램) 랜딩 섹션 9, 콜멘토 랜딩이
+// 같은 정규화를 공유한다.
 
-type MentorPhotoLayout = {
+interface MentorPhotoLayout {
   top: number;
   left: number;
   width: number;
   height: number;
   crop?: { top: string; height: string };
-};
+}
 
-type MentorRow = {
-  id: string | number;
-  mentor_name?: string;
-  badge?: string;
-  title_lines?: unknown;
-  photo_url?: string;
-  photo_layout?: Record<string, unknown> | null;
-  card_width?: number;
-  sort_order?: number;
-  [key: string]: unknown;
-};
+type MentorRow = z.output<typeof homeMentorsItem>;
 
 export type NormalizedMentor = MentorRow & {
   title_lines: string[] | null;
   photo: MentorPhotoLayout | null;
 };
 
+function isPhotoLayout(value: unknown): value is MentorPhotoLayout {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    ["top", "left", "width", "height"].every((key) =>
+      Number.isFinite(Reflect.get(value, key)),
+    )
+  );
+}
+
 // title_lines가 문자열(JSON)로 오는 경우 방어 파싱 — 실패/비배열이면 null(카드 미노출 유도)
-function normalizeMentorRow(row: MentorRow): NormalizedMentor {
+export function normalizeMentorRow(row: MentorRow): NormalizedMentor {
   let titleLines = row.title_lines;
   if (typeof titleLines === "string") {
     try {
@@ -44,19 +44,12 @@ function normalizeMentorRow(row: MentorRow): NormalizedMentor {
     }
   }
   const layout = row.photo_layout;
-  const hasValidLayout =
-    layout &&
-    ["top", "left", "width", "height"].every((key) =>
-      Number.isFinite(layout[key]),
-    );
 
   return {
     ...row,
     title_lines:
-      Array.isArray(titleLines) && titleLines.length > 0
-        ? (titleLines as string[])
-        : null,
-    photo: hasValidLayout ? (layout as unknown as MentorPhotoLayout) : null,
+      Array.isArray(titleLines) && titleLines.length > 0 ? titleLines : null,
+    photo: isPhotoLayout(layout) ? layout : null,
   };
 }
 
@@ -67,55 +60,23 @@ function normalizeMentorRow(row: MentorRow): NormalizedMentor {
  *   LANDING_PREVIEW처럼 정적 픽스처를 쓰는 소비자용 가드 — 기본값 true).
  */
 export function useHomeMentors({ enabled = true }: { enabled?: boolean } = {}) {
-  const [mentors, setMentors] = useState<NormalizedMentor[]>([]);
+  // 동의 확인 칸은 스쿨멘토만 읽는다(결정 25). 위닝 쿼리는 그대로 둔다.
+  const { data, error, isPending } = useHomeMentorRows(site.features.b2bMenu, {
+    enabled,
+  });
+
+  useQueryErrorLog(error, "멘토 조회 오류:");
+
+  const mentors = useMemo(() => {
+    const rows = data?.items ?? [];
+    return (
+      site.features.b2bMenu
+        ? rows.filter((row) => row.consent_confirmed === true)
+        : rows
+    ).map(normalizeMentorRow);
+  }, [data]);
+
   // loading은 조회 중, error는 조회 실패(스쿨멘토 홈이 영역 오류 안내를 보이는 데 쓴다).
-  const [status, setStatus] = useState<"loading" | "ready" | "error">(
-    enabled ? "loading" : "ready",
-  );
-
-  useEffect(() => {
-    if (!enabled) return undefined;
-
-    let mounted = true;
-
-    async function fetchMentors() {
-      const { data, error } = await supabase
-        .from("home_mentor_strategies")
-        .select(
-          // 동의 확인 칸은 스쿨멘토만 읽는다(결정 25). 위닝 쿼리는 그대로 둔다.
-          site.features.b2bMenu
-            ? "id, mentor_name, badge, title_lines, photo_url, photo_layout, card_width, sort_order, consent_confirmed"
-            : "id, mentor_name, badge, title_lines, photo_url, photo_layout, card_width, sort_order",
-        )
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true });
-
-      if (!mounted) return;
-
-      if (error) {
-        console.error("멘토 조회 오류:", error);
-        setMentors([]);
-        setStatus("error");
-        return;
-      }
-
-      // 컬럼 목록이 사이트별로 달라 select 타입 추론이 막힌다. 행 모양은 MentorRow가 정본이다.
-      const rows = (data || []) as unknown as MentorRow[];
-      setMentors(
-        (site.features.b2bMenu
-          ? rows.filter((row) => row.consent_confirmed === true)
-          : rows
-        ).map(normalizeMentorRow),
-      );
-      setStatus("ready");
-    }
-
-    fetchMentors();
-
-    return () => {
-      mounted = false;
-    };
-  }, [enabled]);
-
-  return { mentors, status };
+  const status = error ? "error" : enabled && isPending ? "loading" : "ready";
+  return { mentors, status } as const;
 }

@@ -1,6 +1,7 @@
-import { supabase } from "@/lib/supabase";
 import { formatDate } from "@/lib/time/format";
-import { browserTimeZone, isValidTimeZone } from "@/lib/time/zone";
+import type { BoardRow } from "../../../shared/board/rows.js";
+
+export type { BoardRow };
 
 /**
  * 게시판(회사소식/공지사항) 공통 데이터 레이어.
@@ -12,8 +13,6 @@ import { browserTimeZone, isValidTimeZone } from "@/lib/time/zone";
  * - 페이지네이션은 클라이언트 방식(전량 로드 후 slice). 저장소에 .range()/count:'exact'
  *   사용처가 0건이고, 서버 페이징으로 가면 "이미 로드된 rows에서 find"하는 기존 `?id=`
  *   상세 구조(CompanyNews.jsx:863, Events.jsx:119)가 깨진다.
- * - 단 fetchBoardRows 반환은 `{ rows, total }` 로 고정 — 나중에 서버 페이징으로 이행해도
- *   소비자 코드를 건드리지 않는다.
  * - 검색은 제목+내용 대상, 클라이언트 필터, 대소문자 무시.
  */
 
@@ -26,74 +25,8 @@ export const BOARD_SOURCES = Object.freeze({
   notices: "notices",
 });
 
-type BoardSourceKey = keyof typeof BOARD_SOURCES;
-type BoardTableName = (typeof BOARD_SOURCES)[BoardSourceKey];
-
-const BOARD_TABLE_NAMES = Object.freeze(Object.values(BOARD_SOURCES));
-
 /** 페이지당 행 수 (설계 결정 D5). */
 export const BOARD_PAGE_SIZE = 10;
-
-export type BoardRow = {
-  id?: string | number;
-  title?: string;
-  is_pinned?: boolean;
-  sort_order?: number;
-  created_at?: string;
-  view_count?: number;
-  [key: string]: unknown;
-};
-
-/**
- * BOARD_SOURCES 값(=테이블명)만 통과시킨다. key('companyNews')로 넘어와도 받아준다.
- * 허용되지 않으면 null.
- */
-function resolveBoardTable(source: string): BoardTableName | null {
-  if ((BOARD_TABLE_NAMES as string[]).includes(source)) {
-    return source as BoardTableName;
-  }
-  if (Object.hasOwn(BOARD_SOURCES, source)) {
-    return BOARD_SOURCES[source as BoardSourceKey];
-  }
-  return null;
-}
-
-/**
- * 활성 게시글 전량 로드.
- *
- * select('*') 고정 — view_count 를 명시 나열하면 마이그레이션 미적용 환경에서
- * PGRST204 로 목록 전체가 죽는다. 부재 컬럼은 getViewCount 가 null 로 폴백한다
- * (columnData.js:74-91 과 동일한 이유·동일한 에러 처리: throw 하지 않고 빈 결과 반환).
- *
- * @param source BOARD_SOURCES 의 값 또는 키
- */
-export async function fetchBoardRows(
-  source: string,
-): Promise<{ rows: BoardRow[]; total: number }> {
-  const table = resolveBoardTable(source);
-
-  if (!table) {
-    console.error("게시판 조회 실패: 허용되지 않은 source", source);
-    return { rows: [], total: 0 };
-  }
-
-  const { data, error } = await supabase
-    .from(table)
-    .select("*")
-    .eq("is_active", true)
-    .order("is_pinned", { ascending: false })
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    console.error("게시판 조회 실패:", error);
-    return { rows: [], total: 0 };
-  }
-
-  const rows = (data || []) as BoardRow[];
-
-  return { rows, total: rows.length };
-}
 
 /**
  * view_count 컬럼이 아직 없는 환경(마이그레이션 미적용)에서는 null.
@@ -201,46 +134,4 @@ export function getDisplayNumber(
   const displayNumber = total - indexInFiltered;
 
   return displayNumber > 0 ? displayNumber : null;
-}
-
-/**
- * 조회수 +1 (1일 1회 IP 기반 중복 방지는 RPC 내부 책임 — 설계 결정 D3).
- *
- * 조회수는 부가 기능이므로 **절대 throw 하지 않는다.** RPC 미배포(함수 없음),
- * 권한 부족, 네트워크 실패 어느 경우에도 상세 화면 렌더를 막으면 안 된다.
- * 조용히 삼키되 console.warn 은 남긴다.
- */
-export async function incrementBoardView(
-  source: string,
-  id: string | number | null | undefined,
-): Promise<void> {
-  const table = resolveBoardTable(source);
-
-  if (!table || !id) {
-    console.warn("조회수 증가 건너뜀: 잘못된 인자", { source, id });
-    return;
-  }
-
-  // 하루 1회 집계의 하루는 보는 사람의 시간대 기준이다. 시간대를 못 얻으면 DB 가 거절하므로 호출하지 않는다.
-  const timeZone = browserTimeZone();
-  if (!isValidTimeZone(timeZone)) {
-    console.warn("조회수 증가 건너뜀: 잘못된 시간대", { timeZone });
-    return;
-  }
-
-  try {
-    const { error } = await supabase.rpc("increment_board_view", {
-      p_source: table,
-      // p_id는 text 인자다 — 게시판마다 id 컬럼 타입(uuid/bigint)이 달라
-      // 이 함수 시그니처가 string | number를 받는다.
-      p_id: String(id),
-      p_tz: timeZone,
-    });
-
-    if (error) {
-      console.warn("조회수 증가 실패(무시):", error);
-    }
-  } catch (err) {
-    console.warn("조회수 증가 실패(무시):", err);
-  }
 }

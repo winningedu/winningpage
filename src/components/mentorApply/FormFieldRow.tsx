@@ -13,16 +13,16 @@
 //    26 쪽을 정본으로 뒤집더라도 이 파일의 상수 한 줄만 바꾸면 된다.
 import type { ReactNode } from "react";
 
+interface FormFieldRowProps {
+  columns?: 1 | 2;
+  children?: ReactNode;
+}
+
 const COLUMN_CLASSES: Record<number, string> = {
   1: "flex flex-col",
   // <md(768) 에서는 1컬럼 스택(명세 § 반응형 전략 §6 행). 스택 시 세로 간격은 카드의
   // 필드군 gap 과 같은 26 을 써서 1컬럼 행과 리듬이 어긋나지 않게 한다.
   2: "grid grid-cols-1 gap-y-6.5 md:grid-cols-2 md:gap-x-4.25 md:gap-y-0",
-};
-
-type FormFieldRowProps = {
-  columns?: 1 | 2;
-  children?: ReactNode;
 };
 
 export default function FormFieldRow({

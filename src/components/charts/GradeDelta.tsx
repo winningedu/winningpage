@@ -40,16 +40,16 @@ import {
 import { CHART_COLORS, CHART_FONT_SIZE } from "./chartTheme";
 
 // buildTrackSeries()가 만드는 셀 하나 — 이 컴포넌트가 실제로 읽는 필드만 좁혀서 둔다.
-type GradeCell = {
+interface GradeCell {
   year: number;
   value: number | null;
   cut?: number | string | null;
   state: string;
   display?: string;
-};
+}
 
 // computeDelta()/computeDeltaFromSeries()의 반환 모양(admissionResults.js 주석 참고).
-type GradeDeltaResult = {
+interface GradeDeltaResult {
   state: string;
   direction: string | null;
   delta: number | null;
@@ -61,7 +61,13 @@ type GradeDeltaResult = {
   note: string | null;
   cutMismatch: boolean;
   availableYear: number | null;
-};
+}
+
+interface GradeDeltaProps {
+  series?: GradeCell[];
+  delta?: GradeDeltaResult;
+  label?: string;
+}
 
 // 톤별 색. `up`(성적 상승)은 차트 정본 색을 그대로 쓰고, `down`은 이 화면이 이미 쓰는
 // 경고 적색(TrendingChips.jsx:8)을 따른다. chartTheme.js에 넣지 않는 이유는 아직 이 컴포넌트
@@ -188,12 +194,6 @@ function ariaSummary(
 
   return `${head}: ${values}. ${delta.label}. 등급은 수치가 낮을수록 상위입니다.${tail}`;
 }
-
-type GradeDeltaProps = {
-  series?: GradeCell[];
-  delta?: GradeDeltaResult;
-  label?: string;
-};
 
 export default function GradeDelta({ series, delta, label }: GradeDeltaProps) {
   const cells = [...(series ?? [])].sort((a, b) => a.year - b.year);

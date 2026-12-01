@@ -20,9 +20,9 @@ vi.mock("@/lib/goalApi", () => ({
     mockSubmitGoalIntakeUpdate(...args),
 }));
 
-vi.mock("@/lib/goal/universitySearch", () => ({
-  searchUniversities: vi.fn().mockResolvedValue([]),
-  fetchDepartmentsForUniversity: vi.fn().mockResolvedValue([]),
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: { get: () => ({ json: async () => ({ items: [] }) }) },
 }));
 
 function baseStudent(overrides: Record<string, unknown> = {}) {

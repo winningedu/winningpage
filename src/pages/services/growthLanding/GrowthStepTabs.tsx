@@ -10,19 +10,19 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 // 피하려고 고치지 않는다. 탭은 5개, 카드는 탭마다 3장, 3열 고정이다.
 // example 이 null 이면 예시 행 자체를 렌더하지 않는다.
 
-export type GrowthTabCard = {
+export interface GrowthTabCard {
   title: string;
   desc: string;
   icon: string;
   example: string | null;
-};
+}
 
-type GrowthStepTabsProps = {
+interface GrowthStepTabsProps {
   tabs: string[];
   content: Record<string, GrowthTabCard[]>;
   ariaLabel?: string;
   idPrefix: string;
-};
+}
 
 export default function GrowthStepTabs({
   tabs,

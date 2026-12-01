@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AppShellSidebar } from "@/components/app-shell/AppShellSidebar";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useAuth } from "@/context/AuthProvider";
-import type { FetchTodayGoalRecordResult } from "@/lib/goalApi";
+import type { FetchTodayGoalRecordResult } from "@/lib/goal/types";
 import {
   fetchGoalSchedules,
   fetchGoalTimer,

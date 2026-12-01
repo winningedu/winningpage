@@ -2,10 +2,10 @@
 // Authorization: Bearer <CRON_SECRET>
 // 평가 직후 즉시 임베딩(instantEmbed)이 기본 경로이고 이 크론은 실패분 안전망이다.
 //
-//   → 200 { ok, ranAt, batchLimit, scanned, embedded, failed, results }
-//   → 401 (시크릿 불일치 · 미설정)
-//   → 405 (GET/POST 외)
-//   → 500 { error:{code:'INTERNAL'} }
+//   200 { ranAt, batchLimit, scanned, embedded, failed, results }
+//   401 problem (시크릿 불일치, 미설정)
+//   405 problem (GET/POST 외)
+//   500 problem
 //
 // ── 이 파일이 하는 일 (P14 — 학생 과거 수행 RAG 비동기 임베딩)
 //   `performance_session_vectors`는 `evaluate.js`가 평가 커밋 RPC 호출 직전에
@@ -49,15 +49,21 @@
 //   행별로 try/catch를 감싸 실패를 격리한다. 실패 기록(`embedding_status='error'`)
 //   자체가 또 실패해도 로그만 남기고 원래 루프는 계속 돈다.
 
+import type { Tables } from "../../src/types/database.types.js";
 import { performanceTraceContext } from "../_lib/ai/telemetry/performanceContext.js";
 import { createAiTrace } from "../_lib/ai/telemetry/trace.js";
-import { defineHandler } from "../_lib/handler.js";
+import { cronApp, cronRoute } from "../_lib/hono/cron.js";
 import {
   embedText,
   getEmbeddingModel,
 } from "../_lib/performance/embeddings.js";
 import type { createSupabaseAdmin } from "../_lib/supabaseAdmin.js";
 import type { AiTrace } from "../_lib/types.js";
+
+type SessionVectorTarget = Pick<
+  Tables<"performance_session_vectors">,
+  "session_id" | "search_text"
+>;
 
 const TABLE = "performance_session_vectors";
 
@@ -78,8 +84,6 @@ function errorMessage(error: unknown) {
       "알 수 없는 임베딩 오류",
   );
 }
-
-type SessionVectorRow = { session_id: string; search_text: string };
 
 /**
  * 실패 사유를 행에 남긴다. admin-embed.js `markEmbeddingError`와 같은 규율 —
@@ -112,13 +116,13 @@ async function markEmbeddingError(
  */
 async function embedOne(
   supabaseAdmin: ReturnType<typeof createSupabaseAdmin>,
-  row: SessionVectorRow,
+  row: SessionVectorTarget,
   telemetry?: AiTrace,
 ) {
   const model = getEmbeddingModel();
 
   try {
-    const embedding = await embedText(row.search_text, telemetry);
+    const embedding = await embedText(row.search_text ?? "", telemetry);
 
     const { error: updateError } = await supabaseAdmin
       .from(TABLE)
@@ -152,20 +156,19 @@ async function embedOne(
   }
 }
 
-export default defineHandler({
-  // Vercel Cron은 GET으로 호출한다. POST는 운영자가 손으로 두드릴 때를 위한 것이며
-  // 인증은 동일하다(cleanup-attachments.js와 같은 규약).
-  methods: ["GET", "POST"],
-  auth: "cron",
-  errorShape: "coded",
-  methodNotAllowedMessage: "GET 또는 POST만 허용됩니다.",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
+const guard = cronRoute({
   unhandledMessage: "세션 벡터 임베딩에 실패했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "performance/embed-session-vectors",
-  handler: async (req, res, ctx) => {
-    const batch = clampLimit(req.query?.limit);
-    const supabaseAdmin = ctx.supabaseAdmin;
+});
+
+// Vercel Cron은 GET으로 호출한다. POST는 운영자가 손으로 두드릴 때를 위한 것이며
+// 인증은 동일하다(cleanup-attachments.js와 같은 규약).
+const app = cronApp(
+  "/api/performance/embed-session-vectors",
+  guard,
+  async (c) => {
+    const batch = clampLimit(c.req.queries("limit")?.join(","));
+    const supabaseAdmin = c.var.supabaseAdmin;
     const now = Date.now();
 
     // pending만 대상 — content_hash 게이팅은 upsert 쪽(RPC) 책임이고 여기는 신호만
@@ -181,7 +184,7 @@ export default defineHandler({
       throw new Error(`대상 조회 실패: ${error.message}`);
     }
 
-    const rows: SessionVectorRow[] = data || [];
+    const rows: SessionVectorTarget[] = data || [];
     let embedded = 0;
     let failed = 0;
     const results: Array<Record<string, unknown>> = [];
@@ -214,8 +217,7 @@ export default defineHandler({
 
     await trace.flush(supabaseAdmin);
 
-    res.status(200).json({
-      ok: failed === 0,
+    return c.json({
       ranAt: new Date(now).toISOString(),
       batchLimit: batch,
       scanned: rows.length,
@@ -224,7 +226,10 @@ export default defineHandler({
       results,
     });
   },
-});
+  { post: true },
+);
+
+export default { fetch: app.fetch };
 
 // Gemini 호출이 붙어 있어 기본 10초로는 배치가 잘린다(1건당 수백ms~수초 × 최대
 // 50건). maxDuration은 Vercel Hobby 상한 60초를 그대로 쓴다(admin-embed.js와 동일).

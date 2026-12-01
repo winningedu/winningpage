@@ -6,9 +6,12 @@ import ReportSheet from "./parts/ReportSheet";
 import ScoreBars from "./parts/ScoreBars";
 import SectionHeader from "./parts/SectionHeader";
 
-const PAGE = 5;
+interface Page05ObstaclesProps {
+  page: Page5;
+  tocTitle: string;
+}
 
-type Page05ObstaclesProps = { page: Page5; tocTitle: string };
+const PAGE = 5;
 
 /** 5p obstacles and mind, 22 r55-r61. */
 export default function Page05Obstacles({

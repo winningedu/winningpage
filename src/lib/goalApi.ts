@@ -95,6 +95,7 @@ import {
   workbooksListResponse,
 } from "../../shared/goal/workbooks.js";
 import { getAuthHeader } from "./apiFetch";
+import type { FetchTodayGoalRecordResult, NotAllowed } from "./goal/types";
 import { ApiError, api } from "./http/client";
 import { parseTenantReason, type TenantBlockReason } from "./tenantBlock";
 
@@ -127,20 +128,6 @@ export type SubmitGoalIntakeUpdateResult =
   | { kind: "not-onboarded" }
   | { kind: "cuts-missing"; missing: string[] }
   | { kind: "validation-error"; detail: string }
-  | { kind: "error" };
-
-export type FetchTodayGoalRecordResult =
-  | { kind: "no-session" }
-  | NotAllowed
-  | { kind: "not-active" }
-  | {
-      kind: "success";
-      record: GoalDailyRecord | null;
-      probs: GoalProbsBlock;
-      cooldown: GoalRecordCooldown | null;
-      summary: GoalRecordSummary | null;
-      tomorrowTargets: GoalTomorrowTargets;
-    }
   | { kind: "error" };
 
 export type SubmitDailyRecordResult =
@@ -197,6 +184,269 @@ export type DeleteGoalGradeResult =
   | { kind: "success"; records: GoalGradeRecord[] }
   | { kind: "error" };
 
+/** /api/goal/* 응답. 실패도 던지지 않고 상태와 본문으로 돌려준다. */
+interface GoalResponse {
+  ok: boolean;
+  status: number;
+  // biome-ignore lint/suspicious/noExplicitAny: 엔드포인트마다 응답 모양이 다른 원시 JSON.
+  body: any;
+}
+
+// ---------------------------------------------------------------------------
+// fetchGoalStudent, GET /api/goal/student
+// ---------------------------------------------------------------------------
+//
+// 반환 계약(discriminated union, `kind` 필드로 분기). 이후 대시보드 배선 단계가 이
+// 함수를 그대로 재사용하므로 shape을 안정적으로 유지한다.
+//
+//   { kind: 'no-session' }
+//     세션 자체가 없거나(로컬 판정) 서버가 401을 준 경우. 호출부는 /login으로
+//       보내거나 로그인 필요 UI를 그린다.
+//
+//   { kind: 'error' }
+//     판정 불가: 네트워크 오류, JSON 파싱 실패, 5xx, 405, 예상 밖 상태코드 등.
+//       hasEntitlement()의 null과 동일한 의미, 절대 'not-onboarded'/'not-allowed'로
+//       단정해 리다이렉트하지 말 것. 재시도 UI로 연결해야 한다.
+//
+//   { kind: 'not-allowed' }
+//     200 {allowed:false}. 이용권 없음.
+//
+//   { kind: 'not-onboarded' }
+//     200 {onboarded:false} (status 필드 없음). 온보딩 시도 자체가 없음.
+//
+//   { kind: 'awaiting-cuts', status, targets, missingCuts }
+//     200 {onboarded:false, status:'awaiting_cuts', targets, missingCuts}.
+//       제출은 완료했으나 목표 대학 컷 데이터가 없어 확률이 아직 산출되지 않음.
+//       status는 서버 원문 문자열을 그대로 싣는다('awaiting_cuts').
+//
+//   { kind: 'onboarded', student }
+//     200 {onboarded:true, ...}. student는 api/_lib/goal/repo.ts의
+//       buildStudentPayload() 반환 객체 전체를 그대로 담는다:
+//       { onboarded, status, profile:{name,schoolType,grade,schoolCutType},
+//         targets, scores, baseProbs, rates, cumulativeBonus, probs,
+//         weeklySchedule, weekIdeal, weekMin, actualStartDate, recordCount,
+//         lastRecordDate, jungsiAvailable, probabilityHistory, recentAvgStudyHours }
+//       probabilityHistory: {recordedAt, idealSusi, idealJungsi, minSusi, minJungsi}[]
+//       오래된 순. "학업 성취도 변화 추이" 차트(AchievementChart) 전용.
+export type FetchGoalStudentResult =
+  | { kind: "no-session" }
+  | { kind: "error" }
+  | NotAllowed
+  | { kind: "not-onboarded" }
+  | {
+      kind: "awaiting-cuts";
+      status: string;
+      targets: GoalTargets;
+      missingCuts: string[];
+    }
+  | { kind: "onboarded"; student: GoalStudentPayload };
+
+// ---------------------------------------------------------------------------
+// 문제집(goal_workbooks), "나의 노력" 화면(Efforts.jsx) 전용 CRUD.
+// 4함수 모두 위 두 함수와 같은 규약을 따른다: 예외를 던지지 않고 discriminated
+// union으로 실패를 표현하며, 응답 본문은 api/_lib/goal/repo.ts buildWorkbookPayload
+// 모양 그대로다({ id, subject, title, totalPages, currentPage, status }).
+//
+// 공통 kind:
+//   { kind: 'no-session' }, 401. /login으로.
+//   { kind: 'not-allowed' }, GET 200 {allowed:false} 또는 쓰기형 403. /pricing?service=goal로.
+//   { kind: 'validation-error', detail }, 400. 정상 경로에선 나오지 않아야 하는 방어적 분기.
+//   { kind: 'not-found' }, 404(PUT/DELETE 전용). 이미 지워졌거나 남의 문제집.
+//   { kind: 'error' }, 500 / 네트워크 오류 / 예상 밖 상태코드.
+// ---------------------------------------------------------------------------
+
+type GoalWorkbooksRequestResult =
+  | { kind: "no-session" }
+  | NotAllowed
+  | { kind: "not-found" }
+  | { kind: "validation-error"; detail: string }
+  | { kind: "error" }
+  // biome-ignore lint/suspicious/noExplicitAny: 안전 파싱된 원시 JSON 그대로 넘긴다, 각 wrapper가 필요한 필드만 좁혀 쓴다.
+  | { kind: "success"; result: any };
+
+// 화면은 과목을 string 으로 들고 있다. 서버가 목록 밖의 값을 400 으로 막는다.
+type GoalWorkbookInput = Omit<WorkbookCreateInput, "subject"> & {
+  subject: string;
+};
+
+// GET /api/goal/student, POST /api/goal/intake, GET/POST/PUT/DELETE /api/goal/schedules
+// 공용 클라이언트.
+// ---------------------------------------------------------------------------
+// 중요일정, GET/POST/PUT/DELETE /api/goal/schedules
+// ---------------------------------------------------------------------------
+//
+// fetchGoalSchedules 반환 계약(discriminated union):
+//   { kind: 'no-session' }, 401.
+//   { kind: 'not-allowed' }, 200 {allowed:false}. 이용권 없음.
+//   { kind: 'success', schedules }, 200 {ok:true, schedules}. schedules는
+//                                         api/_lib/goal/repo.ts buildSchedulePayload() 배열:
+//                                         [{id,title,category,dueDate,memo}].
+//   { kind: 'error' }, 그 외 전부(409 not_onboarded 포함, 판정 불가로
+//                                         접는다, /app/goal/schedules는 RequireGoalAccess가
+//                                         이미 온보딩 완료를 보장해 정상 경로에선 안 나온다).
+export type FetchGoalSchedulesResult =
+  | { kind: "no-session" }
+  | NotAllowed
+  | { kind: "success"; schedules: GoalSchedule[] }
+  | { kind: "error" };
+
+// create/update/delete 3종이 공유하는 요청, 응답 판정. 반환 계약:
+//   { kind: 'success', schedule? }, 200. create/update만 schedule을 담는다.
+//   { kind: 'no-session' }, 401.
+//   { kind: 'not-allowed' }, 403(쓰기형이라 200 {allowed:false}가 아니다).
+//   { kind: 'not-found' }, 404(update/delete가 본인 소유 행을 못 찾음).
+//   { kind: 'validation-error', detail }, 400.
+//   { kind: 'error' }, 409(not_onboarded 등 방어적 분기) 포함 그 외 전부.
+type SubmitGoalScheduleResult =
+  | { kind: "success"; schedule?: GoalSchedule }
+  | { kind: "no-session" }
+  | NotAllowed
+  | { kind: "not-found" }
+  | { kind: "validation-error"; detail: string }
+  | { kind: "error" };
+
+// GET /api/goal/student, POST /api/goal/intake, /api/goal/plan-tasks(CRUD) 공용 클라이언트.
+// ---------------------------------------------------------------------------
+// 학습 계획 과제(goal_plan_tasks), GET/POST/PUT/DELETE /api/goal/plan-tasks
+// ---------------------------------------------------------------------------
+//
+// 네 함수 모두 fetchGoalStudent/submitGoalIntake와 같은 규약(예외를 던지지
+// 않고 discriminated union으로 반환, `kind` 필드로 분기)을 따른다.
+//
+// task shape(camelCase, api/_lib/goal/repo.ts buildPlanTaskPayload와 동일):
+//   { id, planDate, title, subject, durationMinutes, done, sortOrder }
+//   subject는 한글 라벨('국어'/'수학'/'영어'/'탐구'/'기타'), 서버가 DB 코드와
+//   왕복 변환하므로 클라이언트는 항상 이 라벨만 다룬다(AddTaskModal 과목 칩과 동일).
+
+type RequestPlanTasksResult<Body> =
+  | { kind: "no-session" }
+  | NotAllowed
+  | { kind: "not-found" }
+  | { kind: "validation-error"; detail: string }
+  | { kind: "error" }
+  | { kind: "success"; body: Body };
+
+// 화면은 과목을 string 으로 들고 있다. 서버가 라벨 밖의 값을 400 으로 막는다.
+type GoalPlanTaskInput = Omit<PlanTaskCreateInput, "subject"> & {
+  subject: string;
+};
+
+// ---------------------------------------------------------------------------
+// fetchGoalRanking, GET /api/goal/ranking
+// ---------------------------------------------------------------------------
+//
+// 반환 계약(discriminated union, `kind` 필드로 분기):
+//
+//   { kind: 'no-session' }, 세션 없음 또는 401.
+//   { kind: 'error' }, 판정 불가(네트워크, 파싱, 5xx 등).
+//   { kind: 'not-allowed' }, 200 {allowed:false}. 이용권 없음.
+//   { kind: 'ok', date, top, me }, 200 {ok:true, ...}. top은 서버가 이미
+//                                          "홍O동" 형태로 마스킹한 배열, me는
+//                                          본인이 오늘 기록을 제출했을 때만
+//                                          {rank,name,hours}이고 그 외엔 null
+//                                          (api/_routes/goal/ranking.js 참고).
+export type FetchGoalRankingResult =
+  | { kind: "no-session" }
+  | { kind: "error" }
+  | NotAllowed
+  | {
+      kind: "ok";
+      date: string;
+      /** false면 활성 학생 수 미달(QA 행71)이라 순위 카드를 그리지 않는다. */
+      visible: boolean;
+      top: GoalRankingEntry[];
+      me: GoalRankingEntry | null;
+    };
+
+// GET /api/goal/student, POST /api/goal/intake, GET/POST /api/goal/timer 공용 클라이언트.
+// ---------------------------------------------------------------------------
+// 열공 타이머(#25), GET/POST /api/goal/timer
+// ---------------------------------------------------------------------------
+//
+// 다섯 함수 모두 fetchGoalStudent/submitGoalIntake와 같은 규약(예외를 던지지
+// 않고 discriminated union으로 반환, `kind` 필드로 분기)을 따른다.
+//
+// summary shape(camelCase, api/_routes/goal/timer.js GET 응답 그대로):
+//   { date, serverNow, running:{subject,startedAt}|null,
+//     subjects:[{subject,seconds}], totalSeconds,
+//     targets:[{subject,targetHours}], visibleSubjects:[subject] }
+// subject 값은 코드(8종, korean/math/english/science/social/history/
+// second_lang/etc, QA B9로 5종에서 확장), 한글 라벨 변환은
+// src/components/goal/subjectTokens.js가 담당한다(plan-tasks의 한글 왕복
+// 변환과 달리, 타이머는 코드값을 그대로 화면까지 들고 간다).
+// visibleSubjects는 학생이 타이머 화면에 실제로 노출 중인 과목(기본 4과목 +
+// "+ 과목 추가"로 늘린 과목)만 담는다, subjects/targets는 카탈로그 전체를
+// 담을 수 있으므로 카드 렌더링은 반드시 visibleSubjects를 기준으로 한다.
+//
+// ⚠ pagehide 하트비트는 navigator.sendBeacon이 아니라 fetch(..., {keepalive:true})를
+// 쓴다(judgement call), sendBeacon은 커스텀 헤더를 지원하지 않아 이 저장소의
+// Bearer 토큰 인증(getBearerToken, Authorization 헤더 전용)과 양립할 수 없다.
+// keepalive:true는 sendBeacon과 동일하게 페이지 언로드 이후에도 요청이 살아남는
+// 것을 브라우저가 보장하는 표준 대안이다.
+
+type RequestGoalTimerResult<Body> =
+  | { kind: "no-session" }
+  | NotAllowed
+  | { kind: "validation-error"; detail: string }
+  | { kind: "error" }
+  | { kind: "success"; body: Body };
+
+// ---------------------------------------------------------------------------
+// fetchGoalReport, GET /api/goal/report
+// ---------------------------------------------------------------------------
+//
+// 반환 계약(discriminated union, `kind` 필드로 분기), fetchGoalStudent()와 같은 판별자
+// 이름을 재사용하되, 이 엔드포인트는 항상 GET(조회형)이라 'not-allowed'까지만 필요하고
+// 'validation-error'/'cuts-missing' 같은 쓰기 전용 분기는 없다.
+//
+//   { kind: 'no-session' }, 401.
+//   { kind: 'not-allowed' }, 200 {allowed:false}. 이용권 없음.
+//   { kind: 'not-onboarded' }, 409 reason:'not_onboarded'. 온보딩 자체를 시작 안 함.
+//   { kind: 'awaiting-cuts' }, 409 reason:'awaiting_cuts'. 컷 대기 중이라 rate/target 미확정.
+//   { kind: 'not-linked' }, 403 problem code NOT_LINKED. studentId로 학부모가
+//     조회할 때만 나온다, 서버가 fn_is_linked_pair로 재확인한 결과 승인된 쌍이 아니다
+//     (api/_routes/goal/report.ts checkLinkedPair, QA 시트 행210).
+//   { kind: 'success', report }, 200 {ok:true, report}. report는 type별로 모양이 다르다
+//     (GrowthReportBody.jsx / DirectionReportBody.jsx가 그대로 소비하는 shape, api/_routes/goal/report.js
+//     buildGrowthReport()/buildDirectionReport() 참고). 이 파일은 discriminated union 판별자만
+//     책임지므로 report 본문은 호출부(각 리포트 페이지)가 자신의 로컬 타입으로 좁혀 쓴다.
+export type FetchGoalReportResult =
+  | { kind: "no-session" }
+  | NotAllowed
+  | { kind: "not-onboarded" }
+  | { kind: "awaiting-cuts" }
+  | { kind: "not-linked" }
+  // biome-ignore lint/suspicious/noExplicitAny: report는 type(weekly/monthly/direction)별로 모양이 다르다, 호출부가 자신의 로컬 타입으로 좁혀 쓴다.
+  | { kind: "success"; report: any }
+  | { kind: "error" };
+
+// ---------------------------------------------------------------------------
+// GET/POST /api/goal/advice, QA 행295, 306 AI 입시조언(intake) / 오늘의 조언
+// 내일 계획(daily). 응답 shape은 api/_lib/goal/advice.ts AdvicePayload와 같다.
+// ---------------------------------------------------------------------------
+
+export type FetchGoalAdviceResult =
+  | { kind: "no-session" }
+  | NotAllowed
+  | { kind: "not-active" }
+  | {
+      kind: "success";
+      intake: GoalAdvicePayload | null;
+      daily: GoalAdvicePayload | null;
+      /** 각 조언의 생성일(YYYY-MM-DD, KST). 오늘 것이 없으면 가장 최근 행의 날짜다. */
+      intakeFor: string | null;
+      dailyFor: string | null;
+    }
+  | { kind: "error" };
+
+export type GenerateGoalAdviceResult =
+  | { kind: "no-session" }
+  | NotAllowed
+  | { kind: "not-active" }
+  | { kind: "validation-error"; detail: string }
+  | { kind: "success"; advice: GoalAdvicePayload }
+  | { kind: "error" };
+
 // ---------------------------------------------------------------------------
 // 응답 payload 타입, api/_lib/goal/repo.ts buildXxxPayload()/api/goal/*.ts 응답 조립과
 // 실제 select 컬럼(카멜 변환 후)에 맞춰 정의한다.
@@ -214,14 +464,6 @@ async function parseJsonSafe(response: Response): Promise<any> {
     return {};
   }
 }
-
-/** /api/goal/* 응답. 실패도 던지지 않고 상태와 본문으로 돌려준다. */
-type GoalResponse = {
-  ok: boolean;
-  status: number;
-  // biome-ignore lint/suspicious/noExplicitAny: 엔드포인트마다 응답 모양이 다른 원시 JSON.
-  body: any;
-};
 
 /**
  * /api/goal/* 호출 하나. ky 클라이언트(src/lib/http/client.ts)가 인증, X-Time-Zone 헤더를 단다.
@@ -250,12 +492,6 @@ async function goalRequest(
   }
 }
 
-/** 이용 거부. 스쿨멘토 화면이 결정 99 문구를 고르도록 서버의 기관 거부 사유를 싣는다(위닝은 null). */
-export type NotAllowed = {
-  kind: "not-allowed";
-  tenantReason: TenantBlockReason | null;
-};
-
 // biome-ignore lint/suspicious/noExplicitAny: 엔드포인트마다 응답 모양이 다른 원시 JSON.
 function notAllowed(body: any): NotAllowed {
   return {
@@ -263,55 +499,6 @@ function notAllowed(body: any): NotAllowed {
     tenantReason: parseTenantReason(body?.tenantReason),
   };
 }
-
-// ---------------------------------------------------------------------------
-// fetchGoalStudent — GET /api/goal/student
-// ---------------------------------------------------------------------------
-//
-// 반환 계약(discriminated union, `kind` 필드로 분기). 이후 대시보드 배선 단계가 이
-// 함수를 그대로 재사용하므로 shape을 안정적으로 유지한다.
-//
-//   { kind: 'no-session' }
-//     — 세션 자체가 없거나(로컬 판정) 서버가 401을 준 경우. 호출부는 /login으로
-//       보내거나 로그인 필요 UI를 그린다.
-//
-//   { kind: 'error' }
-//     — 판정 불가: 네트워크 오류, JSON 파싱 실패, 5xx, 405, 예상 밖 상태코드 등.
-//       hasEntitlement()의 null과 동일한 의미 — 절대 'not-onboarded'/'not-allowed'로
-//       단정해 리다이렉트하지 말 것. 재시도 UI로 연결해야 한다.
-//
-//   { kind: 'not-allowed' }
-//     — 200 {allowed:false}. 이용권 없음.
-//
-//   { kind: 'not-onboarded' }
-//     — 200 {onboarded:false} (status 필드 없음). 온보딩 시도 자체가 없음.
-//
-//   { kind: 'awaiting-cuts', status, targets, missingCuts }
-//     — 200 {onboarded:false, status:'awaiting_cuts', targets, missingCuts}.
-//       제출은 완료했으나 목표 대학 컷 데이터가 없어 확률이 아직 산출되지 않음.
-//       status는 서버 원문 문자열을 그대로 싣는다('awaiting_cuts').
-//
-//   { kind: 'onboarded', student }
-//     200 {onboarded:true, ...}. student는 api/_lib/goal/repo.ts의
-//       buildStudentPayload() 반환 객체 전체를 그대로 담는다:
-//       { onboarded, status, profile:{name,schoolType,grade,schoolCutType},
-//         targets, scores, baseProbs, rates, cumulativeBonus, probs,
-//         weeklySchedule, weekIdeal, weekMin, actualStartDate, recordCount,
-//         lastRecordDate, jungsiAvailable, probabilityHistory, recentAvgStudyHours }
-//       probabilityHistory: {recordedAt, idealSusi, idealJungsi, minSusi, minJungsi}[]
-//       — 오래된 순. "학업 성취도 변화 추이" 차트(AchievementChart) 전용.
-export type FetchGoalStudentResult =
-  | { kind: "no-session" }
-  | { kind: "error" }
-  | NotAllowed
-  | { kind: "not-onboarded" }
-  | {
-      kind: "awaiting-cuts";
-      status: string;
-      targets: GoalTargets;
-      missingCuts: string[];
-    }
-  | { kind: "onboarded"; student: GoalStudentPayload };
 
 export async function fetchGoalStudent(): Promise<FetchGoalStudentResult> {
   const authHeader = await getAuthHeader();
@@ -632,29 +819,6 @@ export async function submitDailyRecord(
   return { kind: "error" };
 }
 
-// ---------------------------------------------------------------------------
-// 문제집(goal_workbooks) — "나의 노력" 화면(Efforts.jsx) 전용 CRUD.
-// 4함수 모두 위 두 함수와 같은 규약을 따른다: 예외를 던지지 않고 discriminated
-// union으로 실패를 표현하며, 응답 본문은 api/_lib/goal/repo.ts buildWorkbookPayload
-// 모양 그대로다({ id, subject, title, totalPages, currentPage, status }).
-//
-// 공통 kind:
-//   { kind: 'no-session' }              — 401. /login으로.
-//   { kind: 'not-allowed' }             — GET 200 {allowed:false} 또는 쓰기형 403. /pricing?service=goal로.
-//   { kind: 'validation-error', detail } — 400. 정상 경로에선 나오지 않아야 하는 방어적 분기.
-//   { kind: 'not-found' }               — 404(PUT/DELETE 전용). 이미 지워졌거나 남의 문제집.
-//   { kind: 'error' }                   — 500 / 네트워크 오류 / 예상 밖 상태코드.
-// ---------------------------------------------------------------------------
-
-type GoalWorkbooksRequestResult =
-  | { kind: "no-session" }
-  | NotAllowed
-  | { kind: "not-found" }
-  | { kind: "validation-error"; detail: string }
-  | { kind: "error" }
-  // biome-ignore lint/suspicious/noExplicitAny: 안전 파싱된 원시 JSON 그대로 넘긴다 — 각 wrapper가 필요한 필드만 좁혀 쓴다.
-  | { kind: "success"; result: any };
-
 async function goalWorkbooksRequest(
   method: string,
   schema: z.ZodType,
@@ -707,11 +871,6 @@ export async function fetchGoalWorkbooks(): Promise<
   if (outcome.kind !== "success") return outcome;
   return { kind: "success", workbooks: outcome.result?.workbooks ?? [] };
 }
-
-// 화면은 과목을 string 으로 들고 있다. 서버가 목록 밖의 값을 400 으로 막는다.
-type GoalWorkbookInput = Omit<WorkbookCreateInput, "subject"> & {
-  subject: string;
-};
 
 /** POST — 문제집 1건 등록. payload: {subject, title, totalPages, currentPage?}. */
 export async function createGoalWorkbook(
@@ -775,27 +934,6 @@ export async function deleteGoalWorkbook(
   return { kind: "success" };
 }
 
-// GET /api/goal/student · POST /api/goal/intake · GET/POST/PUT/DELETE /api/goal/schedules
-// 공용 클라이언트.
-// ---------------------------------------------------------------------------
-// 중요일정 — GET/POST/PUT/DELETE /api/goal/schedules
-// ---------------------------------------------------------------------------
-//
-// fetchGoalSchedules 반환 계약(discriminated union):
-//   { kind: 'no-session' }             — 401.
-//   { kind: 'not-allowed' }            — 200 {allowed:false}. 이용권 없음.
-//   { kind: 'success', schedules }     — 200 {ok:true, schedules}. schedules는
-//                                         api/_lib/goal/repo.ts buildSchedulePayload() 배열:
-//                                         [{id,title,category,dueDate,memo}].
-//   { kind: 'error' }                  — 그 외 전부(409 not_onboarded 포함, 판정 불가로
-//                                         접는다 — /app/goal/schedules는 RequireGoalAccess가
-//                                         이미 온보딩 완료를 보장해 정상 경로에선 안 나온다).
-export type FetchGoalSchedulesResult =
-  | { kind: "no-session" }
-  | NotAllowed
-  | { kind: "success"; schedules: GoalSchedule[] }
-  | { kind: "error" };
-
 export async function fetchGoalSchedules(): Promise<FetchGoalSchedulesResult> {
   const authHeader = await getAuthHeader();
   if (!authHeader) return { kind: "no-session" };
@@ -825,21 +963,6 @@ export async function fetchGoalSchedules(): Promise<FetchGoalSchedulesResult> {
   console.error("[goalApi] GET /api/goal/schedules 예상 밖 응답 모양:", body);
   return { kind: "error" };
 }
-
-// create/update/delete 3종이 공유하는 요청·응답 판정. 반환 계약:
-//   { kind: 'success', schedule? }       — 200. create/update만 schedule을 담는다.
-//   { kind: 'no-session' }               — 401.
-//   { kind: 'not-allowed' }              — 403(쓰기형이라 200 {allowed:false}가 아니다).
-//   { kind: 'not-found' }                — 404(update/delete가 본인 소유 행을 못 찾음).
-//   { kind: 'validation-error', detail } — 400.
-//   { kind: 'error' }                    — 409(not_onboarded 등 방어적 분기) 포함 그 외 전부.
-type SubmitGoalScheduleResult =
-  | { kind: "success"; schedule?: GoalSchedule }
-  | { kind: "no-session" }
-  | NotAllowed
-  | { kind: "not-found" }
-  | { kind: "validation-error"; detail: string }
-  | { kind: "error" };
 
 async function submitGoalSchedule(
   method: string,
@@ -905,27 +1028,6 @@ export async function deleteGoalSchedule({ id }: ScheduleDeleteInput) {
   return submitGoalSchedule("DELETE", { id }, scheduleDeleteResponse);
 }
 
-// GET /api/goal/student · POST /api/goal/intake · /api/goal/plan-tasks(CRUD) 공용 클라이언트.
-// ---------------------------------------------------------------------------
-// 학습 계획 과제(goal_plan_tasks) — GET/POST/PUT/DELETE /api/goal/plan-tasks
-// ---------------------------------------------------------------------------
-//
-// 네 함수 모두 fetchGoalStudent/submitGoalIntake와 같은 규약(예외를 던지지
-// 않고 discriminated union으로 반환, `kind` 필드로 분기)을 따른다.
-//
-// task shape(camelCase, api/_lib/goal/repo.ts buildPlanTaskPayload와 동일):
-//   { id, planDate, title, subject, durationMinutes, done, sortOrder }
-//   subject는 한글 라벨('국어'/'수학'/'영어'/'탐구'/'기타') — 서버가 DB 코드와
-//   왕복 변환하므로 클라이언트는 항상 이 라벨만 다룬다(AddTaskModal 과목 칩과 동일).
-
-type RequestPlanTasksResult<Body> =
-  | { kind: "no-session" }
-  | NotAllowed
-  | { kind: "not-found" }
-  | { kind: "validation-error"; detail: string }
-  | { kind: "error" }
-  | { kind: "success"; body: Body };
-
 /** 공용 요청 실행기: 인증 헤더 부착 + JSON 직렬화 + 계약 스키마로 성공 본문 검증까지 4개 함수가 공유. */
 async function requestPlanTasks<S extends z.ZodType>(
   method: string,
@@ -990,11 +1092,6 @@ export async function fetchGoalPlanTasks({ from, to }: PlanTasksQueryInput) {
   return { kind: "success" as const, tasks: result.body.tasks };
 }
 
-// 화면은 과목을 string 으로 들고 있다. 서버가 라벨 밖의 값을 400 으로 막는다.
-type GoalPlanTaskInput = Omit<PlanTaskCreateInput, "subject"> & {
-  subject: string;
-};
-
 /** 과제 1건 생성. 성공 시 { kind:'success', task }. */
 export async function createGoalPlanTask({
   planDate,
@@ -1045,33 +1142,6 @@ export async function deleteGoalPlanTask(id: number) {
   if (result.kind !== "success") return result;
   return { kind: "success" as const };
 }
-
-// ---------------------------------------------------------------------------
-// fetchGoalRanking — GET /api/goal/ranking
-// ---------------------------------------------------------------------------
-//
-// 반환 계약(discriminated union, `kind` 필드로 분기):
-//
-//   { kind: 'no-session' }              — 세션 없음 또는 401.
-//   { kind: 'error' }                   — 판정 불가(네트워크·파싱·5xx 등).
-//   { kind: 'not-allowed' }             — 200 {allowed:false}. 이용권 없음.
-//   { kind: 'ok', date, top, me }       — 200 {ok:true, ...}. top은 서버가 이미
-//                                          "홍O동" 형태로 마스킹한 배열, me는
-//                                          본인이 오늘 기록을 제출했을 때만
-//                                          {rank,name,hours}이고 그 외엔 null
-//                                          (api/_routes/goal/ranking.js 참고).
-export type FetchGoalRankingResult =
-  | { kind: "no-session" }
-  | { kind: "error" }
-  | NotAllowed
-  | {
-      kind: "ok";
-      date: string;
-      /** false면 활성 학생 수 미달(QA 행71)이라 순위 카드를 그리지 않는다. */
-      visible: boolean;
-      top: GoalRankingEntry[];
-      me: GoalRankingEntry | null;
-    };
 
 export async function fetchGoalRanking(): Promise<FetchGoalRankingResult> {
   const authHeader = await getAuthHeader();
@@ -1331,39 +1401,6 @@ export async function deleteGoalGrade(
   return { kind: "error" };
 }
 
-// GET /api/goal/student · POST /api/goal/intake · GET/POST /api/goal/timer 공용 클라이언트.
-// ---------------------------------------------------------------------------
-// 열공 타이머(#25) — GET/POST /api/goal/timer
-// ---------------------------------------------------------------------------
-//
-// 다섯 함수 모두 fetchGoalStudent/submitGoalIntake와 같은 규약(예외를 던지지
-// 않고 discriminated union으로 반환, `kind` 필드로 분기)을 따른다.
-//
-// summary shape(camelCase, api/_routes/goal/timer.js GET 응답 그대로):
-//   { date, serverNow, running:{subject,startedAt}|null,
-//     subjects:[{subject,seconds}], totalSeconds,
-//     targets:[{subject,targetHours}], visibleSubjects:[subject] }
-// subject 값은 코드(8종 — korean/math/english/science/social/history/
-// second_lang/etc, QA B9로 5종에서 확장) — 한글 라벨 변환은
-// src/components/goal/subjectTokens.js가 담당한다(plan-tasks의 한글 왕복
-// 변환과 달리, 타이머는 코드값을 그대로 화면까지 들고 간다).
-// visibleSubjects는 학생이 타이머 화면에 실제로 노출 중인 과목(기본 4과목 +
-// "+ 과목 추가"로 늘린 과목)만 담는다 — subjects/targets는 카탈로그 전체를
-// 담을 수 있으므로 카드 렌더링은 반드시 visibleSubjects를 기준으로 한다.
-//
-// ⚠ pagehide 하트비트는 navigator.sendBeacon이 아니라 fetch(..., {keepalive:true})를
-// 쓴다(judgement call) — sendBeacon은 커스텀 헤더를 지원하지 않아 이 저장소의
-// Bearer 토큰 인증(getBearerToken, Authorization 헤더 전용)과 양립할 수 없다.
-// keepalive:true는 sendBeacon과 동일하게 페이지 언로드 이후에도 요청이 살아남는
-// 것을 브라우저가 보장하는 표준 대안이다.
-
-type RequestGoalTimerResult<Body> =
-  | { kind: "no-session" }
-  | NotAllowed
-  | { kind: "validation-error"; detail: string }
-  | { kind: "error" }
-  | { kind: "success"; body: Body };
-
 /** 공용 요청 실행기: 인증 헤더 부착 + JSON 직렬화 + 계약 스키마로 성공 본문 검증까지 공유. */
 async function requestGoalTimer<S extends z.ZodType>(
   method: string,
@@ -1488,35 +1525,6 @@ export async function addGoalTimerSubject(subject: string) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// fetchGoalReport — GET /api/goal/report
-// ---------------------------------------------------------------------------
-//
-// 반환 계약(discriminated union, `kind` 필드로 분기) — fetchGoalStudent()와 같은 판별자
-// 이름을 재사용하되, 이 엔드포인트는 항상 GET(조회형)이라 'not-allowed'까지만 필요하고
-// 'validation-error'/'cuts-missing' 같은 쓰기 전용 분기는 없다.
-//
-//   { kind: 'no-session' }        — 401.
-//   { kind: 'not-allowed' }       — 200 {allowed:false}. 이용권 없음.
-//   { kind: 'not-onboarded' }     — 409 reason:'not_onboarded'. 온보딩 자체를 시작 안 함.
-//   { kind: 'awaiting-cuts' }     — 409 reason:'awaiting_cuts'. 컷 대기 중이라 rate/target 미확정.
-//   { kind: 'not-linked' }        — 403 problem code NOT_LINKED. studentId로 학부모가
-//     조회할 때만 나온다 — 서버가 fn_is_linked_pair로 재확인한 결과 승인된 쌍이 아니다
-//     (api/_routes/goal/report.ts checkLinkedPair, QA 시트 행210).
-//   { kind: 'success', report }   — 200 {ok:true, report}. report는 type별로 모양이 다르다
-//     (GrowthReportBody.jsx / DirectionReportBody.jsx가 그대로 소비하는 shape — api/_routes/goal/report.js
-//     buildGrowthReport()/buildDirectionReport() 참고). 이 파일은 discriminated union 판별자만
-//     책임지므로 report 본문은 호출부(각 리포트 페이지)가 자신의 로컬 타입으로 좁혀 쓴다.
-export type FetchGoalReportResult =
-  | { kind: "no-session" }
-  | NotAllowed
-  | { kind: "not-onboarded" }
-  | { kind: "awaiting-cuts" }
-  | { kind: "not-linked" }
-  // biome-ignore lint/suspicious/noExplicitAny: report는 type(weekly/monthly/direction)별로 모양이 다르다 — 호출부가 자신의 로컬 타입으로 좁혀 쓴다.
-  | { kind: "success"; report: any }
-  | { kind: "error" };
-
 // 세 번째 인자 `periodOrReportId` — weekly/monthly는 기간(period=YYYY-MM-DD|YYYY-MM),
 // direction은 저장된 리포트 id(reportId, QA 행301)다. 같은 슬롯을 재사용하되 쿼리 키만
 // type으로 분기한다 — 두 값이 같은 화면에 동시에 필요한 호출부가 없어 별도 인자를
@@ -1590,25 +1598,6 @@ export async function fetchGoalReport(
   return { kind: "error" };
 }
 
-// ---------------------------------------------------------------------------
-// GET/POST /api/goal/advice — QA 행295·306 AI 입시조언(intake) / 오늘의 조언·
-// 내일 계획(daily). 응답 shape은 api/_lib/goal/advice.ts AdvicePayload와 같다.
-// ---------------------------------------------------------------------------
-
-export type FetchGoalAdviceResult =
-  | { kind: "no-session" }
-  | NotAllowed
-  | { kind: "not-active" }
-  | {
-      kind: "success";
-      intake: GoalAdvicePayload | null;
-      daily: GoalAdvicePayload | null;
-      /** 각 조언의 생성일(YYYY-MM-DD, KST). 오늘 것이 없으면 가장 최근 행의 날짜다. */
-      intakeFor: string | null;
-      dailyFor: string | null;
-    }
-  | { kind: "error" };
-
 /** GET /api/goal/advice, 오늘자(없으면 가장 최근) 캐시(두 소스) 조회. 생성은 하지 않는다(POST 전용). */
 export async function fetchGoalAdvice(): Promise<FetchGoalAdviceResult> {
   const authHeader = await getAuthHeader();
@@ -1651,14 +1640,6 @@ export async function fetchGoalAdvice(): Promise<FetchGoalAdviceResult> {
   console.error("[goalApi] GET /api/goal/advice 예상 밖 응답 모양:", body);
   return { kind: "error" };
 }
-
-export type GenerateGoalAdviceResult =
-  | { kind: "no-session" }
-  | NotAllowed
-  | { kind: "not-active" }
-  | { kind: "validation-error"; detail: string }
-  | { kind: "success"; advice: GoalAdvicePayload }
-  | { kind: "error" };
 
 /**
  * POST /api/goal/advice — 온보딩 완료(source:'intake')·기록 저장(source:'daily') 직후

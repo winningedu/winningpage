@@ -9,18 +9,18 @@ import {
 } from "./premiumTokens";
 
 // §8 "톡 하나로 시작됩니다" — 3장 검정 카드, 아이콘(svg) + 골드 제목 + 흰 본문.
-type TrioItem = {
+interface TrioItem {
   /** public/images/premium/icon-*.svg 경로 — <img>로 렌더(직접 path 작성 금지). */
   icon: string;
   title: string;
   desc: string;
-};
+}
 
-type PremiumDarkTrioProps = {
+interface PremiumDarkTrioProps {
   heading: ReactNode;
   sub?: ReactNode;
   items: TrioItem[];
-};
+}
 
 export default function PremiumDarkTrio({
   heading,

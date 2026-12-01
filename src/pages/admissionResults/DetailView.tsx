@@ -21,6 +21,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import GradeDelta from "@/components/charts/GradeDelta";
 import Sparkline from "@/components/charts/Sparkline";
+import { useResultRows } from "@/lib/admission/hooks";
 import {
   buildDetailModel,
   CELL_STATE,
@@ -30,33 +31,9 @@ import {
   RESULT_YEARS,
   UNDISCLOSED_CELL,
 } from "@/lib/admissionResults";
-import { fetchSusiResultRows } from "@/lib/admissionResultsQueries";
 import { withDedupedKeys } from "@/lib/reactKeys";
 import { CONTAINER } from "./constants";
 import { ErrorBlock, LoadingBlock } from "./StateBlocks";
-
-// 섹션 세로 리듬. SelfAssessment.jsx의 랜딩/서비스형 관례.
-const SECTION_RHYTHM = "pt-16 sm:pt-20 lg:pt-25";
-
-// 히어로(첫 섹션) 전용 상단 여백(QA 리뷰) — SECTION_RHYTHM을 그대로 쓰면 폼 아래에
-// 이어 붙는 인라인 결과 화면에서 폼과 결과 사이 순공백이 과하게 벌어진다(실측
-// 14.5rem). 히어로만 축소하고, 히어로 아래 카드·표 섹션의 내부 리듬(SECTION_RHYTHM)은
-// 그대로 둔다 — DetailView 내부 세로 흐름은 이번 수정 범위가 아니다.
-const DETAIL_HERO_TOP_RHYTHM = "pt-12 sm:pt-14 lg:pt-16";
-
-// 연도 축이 3개 이상으로 복원되면 슬로프 대신 Sparkline으로 되돌린다(명세 §8.3 마지막 줄).
-// 이 상수 하나만 보고 분기하므로 축이 늘어나도 카드 코드는 손대지 않는다.
-const SPARKLINE_MIN_YEARS = 3;
-
-// Δ 톤 → 색. GradeDelta.jsx의 TONE 맵과 같은 값이지만, 그쪽은 배지 배경까지 함께 갖는
-// 컴포넌트 로컬 토큰이고 여기는 표 셀 글자색만 필요해서 중복 선언하지 않고 따로 둔다.
-// 두 번째·세 번째 사용처가 더 생기면 chartTheme.js 옆 공용 토큰으로 올린다.
-const DELTA_TONE_COLOR: Record<string, string> = {
-  up: "#013262",
-  down: "#e5484d",
-  flat: "#8f8f8f",
-  muted: "#8f8f8f",
-};
 
 // src/lib/admissionResults.js·admissionResultsQueries.js(둘 다 수정 범위 밖의
 // JSDoc 없는 .js)가 실제로 돌려주는 모양을 이 화면이 쓰는 필드만 좁혀서 적는다.
@@ -136,6 +113,43 @@ interface DetailModel {
   years: number[];
   observedYears: number[];
 }
+
+// 섹션 세로 리듬. SelfAssessment.jsx의 랜딩/서비스형 관례.
+interface DetailViewProps {
+  universityKey?: string;
+  departmentKey?: string;
+  rows?: ResultRow[];
+  loading?: boolean;
+  error?: boolean;
+  onRetry?: () => void;
+  universityName?: string;
+  departmentName?: string;
+  onBack?: () => void;
+}
+
+const NO_ROWS: ResultRow[] = [];
+
+const SECTION_RHYTHM = "pt-16 sm:pt-20 lg:pt-25";
+
+// 히어로(첫 섹션) 전용 상단 여백(QA 리뷰), SECTION_RHYTHM을 그대로 쓰면 폼 아래에
+// 이어 붙는 인라인 결과 화면에서 폼과 결과 사이 순공백이 과하게 벌어진다(실측
+// 14.5rem). 히어로만 축소하고, 히어로 아래 카드, 표 섹션의 내부 리듬(SECTION_RHYTHM)은
+// 그대로 둔다, DetailView 내부 세로 흐름은 이번 수정 범위가 아니다.
+const DETAIL_HERO_TOP_RHYTHM = "pt-12 sm:pt-14 lg:pt-16";
+
+// 연도 축이 3개 이상으로 복원되면 슬로프 대신 Sparkline으로 되돌린다(명세 §8.3 마지막 줄).
+// 이 상수 하나만 보고 분기하므로 축이 늘어나도 카드 코드는 손대지 않는다.
+const SPARKLINE_MIN_YEARS = 3;
+
+// Δ 톤, 색. GradeDelta.jsx의 TONE 맵과 같은 값이지만, 그쪽은 배지 배경까지 함께 갖는
+// 컴포넌트 로컬 토큰이고 여기는 표 셀 글자색만 필요해서 중복 선언하지 않고 따로 둔다.
+// 두 번째, 세 번째 사용처가 더 생기면 chartTheme.js 옆 공용 토큰으로 올린다.
+const DELTA_TONE_COLOR: Record<string, string> = {
+  up: "#013262",
+  down: "#e5484d",
+  flat: "#8f8f8f",
+  muted: "#8f8f8f",
+};
 
 // ---------------------------------------------------------------------------
 // 공용 셀 표기
@@ -655,71 +669,27 @@ export default function DetailView({
   universityName,
   departmentName,
   onBack,
-}: {
-  universityKey?: string;
-  departmentKey?: string;
-  rows?: ResultRow[];
-  loading?: boolean;
-  error?: boolean;
-  onRetry?: () => void;
-  universityName?: string;
-  departmentName?: string;
-  onBack?: () => void;
-}) {
+}: DetailViewProps) {
   const controlled = rows !== undefined;
 
-  const [ownRows, setOwnRows] = useState<ResultRow[]>([]);
-  const [ownLoading, setOwnLoading] = useState(false);
-  const [ownError, setOwnError] = useState(false);
-  const [reloadToken, setReloadToken] = useState(0);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: TODO(useEffectEvent) reloadToken은 effect 안에서 읽지 않는 재조회 트리거 전용 카운터다.
-  useEffect(() => {
-    if (controlled) return undefined;
-
-    let alive = true;
-
-    async function loadRows() {
-      if (!universityKey || !departmentKey) {
-        setOwnRows([]);
-        setOwnLoading(false);
-        setOwnError(false);
-        return;
-      }
-
-      setOwnLoading(true);
-      setOwnError(false);
-
-      const { data, error: fetchError } = await fetchSusiResultRows(
-        universityKey,
-        departmentKey,
-      );
-      if (!alive) return;
-
-      if (fetchError) {
-        setOwnRows([]);
-        setOwnError(true);
-        setOwnLoading(false);
-        return;
-      }
-
-      setOwnRows(data);
-      setOwnLoading(false);
-    }
-
-    loadRows();
-
-    return () => {
-      alive = false;
-    };
-  }, [controlled, universityKey, departmentKey, reloadToken]);
+  // 셸이 rows 를 넘기지 않는 단독 모드에서만 스스로 읽는다. 키가 모자라면 읽지 않고 빈 목록이다.
+  const ownQuery = useResultRows(universityKey, departmentKey, {
+    enabled: !controlled,
+  });
+  const ownActive =
+    !controlled && Boolean(universityKey) && Boolean(departmentKey);
+  const ownRows: ResultRow[] = ownActive ? (ownQuery.data ?? NO_ROWS) : NO_ROWS;
+  const ownLoading = ownActive && (ownQuery.isPending || ownQuery.isFetching);
+  const ownError = ownActive && ownQuery.isError && !ownQuery.isFetching;
 
   const effectiveRows = controlled ? rows : ownRows;
   const isLoading = controlled ? Boolean(loading) : ownLoading;
   const isError = controlled ? Boolean(error) : ownError;
   const handleRetry = controlled
     ? onRetry
-    : () => setReloadToken((token) => token + 1);
+    : () => {
+        void ownQuery.refetch();
+      };
 
   // 탭 전환은 이 모델을 클라이언트 필터하는 것뿐이다 — 재요청하지 않는다.
   // buildDetailModel(admissionResults.js, 수정 범위 밖의 JSDoc 없는 .js)의 반환 모양을

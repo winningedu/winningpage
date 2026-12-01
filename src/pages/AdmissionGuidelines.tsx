@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
   ChevronLeft,
@@ -22,6 +23,12 @@ import useModalProxyXScroll from "@/components/admission/modal/modalProxyXScroll
 import SafeHtml from "@/components/admission/SafeHtml";
 import { ScrollArea, type ScrollAreaHandle } from "@/components/ui/scroll-area";
 import {
+  guidelineResourceQuery,
+  useAdmissionActiveYear,
+  useGuidelineResourceIndex,
+  useGuidelineUniversities,
+} from "@/lib/admission/hooks";
+import {
   type AdmissionDoc,
   HWP_SECTION_JSON_KEYS,
   isEmptyDoc,
@@ -45,10 +52,8 @@ import {
   stripHtmlToText,
   withHwpSectionHeading,
 } from "@/lib/admissionParsing";
-import { getAdmissionActiveYear } from "@/lib/admissionSettings";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import { supabase } from "@/lib/supabase";
-import type { Tables } from "@/types/database.types";
+import type { GuidelineUniversityRow } from "../../shared/admission-public/guidelines.js";
 
 interface AdmissionVisualAuditIssue {
   university: string;
@@ -67,7 +72,7 @@ interface ResolvedInfoContent {
   isHtml: boolean;
 }
 
-type University = Tables<"admission_universities">;
+type University = GuidelineUniversityRow;
 
 // admission_university_resources(_index)는 열 구성이 목록용 경량 뷰와 모달용 본문 조회에서
 // 다르고 has_<컬럼>을 이름으로 조합해 읽어서 인덱스 시그니처로만 연다.
@@ -200,10 +205,9 @@ const LIST_PAGE_SIZE = 15;
 // 덮어쓸 수 있다. 그래서 노출 연도를 명시적으로 하나만 골라 고정한다 — 예전엔 이 값이
 // 소스코드 하드코딩이었지만(어드민 defaults와 별개로 관리돼 둘이 어긋날 수 있었다), 이제
 // app_settings(sql/49_app_settings.sql)의 admission_active_year를 정본으로 삼는다
-// (getAdmissionActiveYear, src/lib/admissionSettings.js — 관리자가 명시적으로 지정,
+// (useAdmissionActiveYear, src/lib/admission/hooks.ts, 관리자가 명시적으로 지정,
 // 최신 연도 자동 노출 아님). 이 상수는 그 조회가 아직 안 끝났거나 실패했을 때만 쓰는
-// 폴백값이다(설정 자체의 현재 시드값과 동일하게 맞춰뒀다 — 우연히 같은 게 아니라
-// getAdmissionActiveYear 자신의 기본 폴백값과도 일치시킨 것).
+// 폴백값이다(설정 자체의 현재 시드값과 동일하게 맞춰뒀다).
 const DEFAULT_ADMISSION_ACTIVE_YEAR = 2027;
 
 const KOREA_MAP_SVG =
@@ -1242,25 +1246,32 @@ export default function AdmissionGuidelines() {
   const [selectedRegion, setSelectedRegion] = useState("");
   const [selectedSpecialGroupKey, setSelectedSpecialGroupKey] = useState("");
   const [keyword, setKeyword] = useState("");
+  const queryClient = useQueryClient();
   // app_settings 조회 완료 전/실패 시에도 DEFAULT_ADMISSION_ACTIVE_YEAR로 즉시
-  // 렌더한다(빈 목록 깜빡임 없음) — getAdmissionActiveYear 자체가 "던지지 않고
-  // 조용히 폴백"하도록 설계돼 있어(admissionSettings.js), 이 페이지도 그 설계를
-  // 그대로 신뢰해 로딩 게이트를 따로 두지 않는다. 조회가 다른 값으로 끝나면
-  // 아래 리소스 조회 effect가 activeAdmissionYear 의존성으로 자동 재실행된다.
-  const [activeAdmissionYear, setActiveAdmissionYear] = useState(
-    DEFAULT_ADMISSION_ACTIVE_YEAR,
-  );
-  // admission_universities/admission_university_resources는 supabase select("*")
-  // 결과라 생성된 스키마 타입이 없다(레거시 .jsx 시절부터 무타입 dot-access) —
+  // 렌더한다(빈 목록 깜빡임 없음). 조회가 실패해도 공개 페이지가 죽으면 안 되므로
+  // 로딩 게이트를 따로 두지 않는다. 조회가 다른 값으로 끝나면
+  // 아래 리소스 조회가 activeAdmissionYear 키 변경으로 자동 다시 읽는다.
+  const activeYearQuery = useAdmissionActiveYear();
+  const activeAdmissionYear =
+    activeYearQuery.data ?? DEFAULT_ADMISSION_ACTIVE_YEAR;
+  // admission_universities/admission_university_resources는 select("*")
+  // 결과라 생성된 스키마 타입이 없다(레거시 .jsx 시절부터 무타입 dot-access).
   // 필드 전체를 새로 타이핑하지 않고 인덱스 시그니처로만 연다.
-  const [universities, setUniversities] = useState<University[]>([]);
-  const [universitiesLoading, setUniversitiesLoading] = useState(true);
-  const [universitiesError, setUniversitiesError] = useState(false);
-  const [resourceRows, setResourceRows] = useState<Record<string, unknown>[]>(
-    [],
+  // 목록이 아직 없거나 조회가 실패하면 빈 목록이다(실패는 훅이 로그를 남긴다).
+  const universitiesQuery = useGuidelineUniversities();
+  const universities: University[] = useMemo(
+    () => universitiesQuery.data?.items ?? [],
+    [universitiesQuery.data],
   );
-  const [resourcesLoading, setResourcesLoading] = useState(true);
-  const [resourcesError, setResourcesError] = useState(false);
+  const universitiesLoading = universitiesQuery.isPending;
+  const universitiesError = universitiesQuery.isError;
+  const resourceIndexQuery = useGuidelineResourceIndex(activeAdmissionYear);
+  const resourceRows: Record<string, unknown>[] = useMemo(
+    () => resourceIndexQuery.data?.items ?? [],
+    [resourceIndexQuery.data],
+  );
+  const resourcesLoading = resourceIndexQuery.isPending;
+  const resourcesError = resourceIndexQuery.isError;
   const [tooltip, setTooltip] = useState({
     visible: false,
     label: "",
@@ -1315,16 +1326,9 @@ export default function AdmissionGuidelines() {
     cacheKey: string,
   ) {
     try {
-      const { data, error } = await supabase
-        .from("admission_university_resources")
-        .select<string, ResourceRow>(buildInfoSelectColumns(section))
-        .eq("id", String(row.id))
-        .single();
-
-      if (error || !data)
-        throw (
-          error || new Error("empty admission_university_resources response")
-        );
+      const { item: data } = await queryClient.fetchQuery(
+        guidelineResourceQuery(String(row.id), buildInfoSelectColumns(section)),
+      );
 
       const resolved = resolveInfoContent(data, section, universityName);
       infoCacheRef.current.set(cacheKey, resolved);
@@ -1405,94 +1409,6 @@ export default function AdmissionGuidelines() {
   // 모달 접근성(Escape 닫기 / 포커스 트랩 / 배경 스크롤 잠금 / 닫힐 때 트리거로
   // 포커스 복귀)은 AdmissionModalShell이 소유한다. 껍데기가 열려 있는 동안에만
   // 마운트되므로 원본의 `[isModalOpen]` 단일 의존성과 동일한 수명을 갖는다.
-
-  // app_settings에서 공개 노출 연도를 조회한다. 실패해도 던지지 않고
-  // DEFAULT_ADMISSION_ACTIVE_YEAR로 이미 초기화된 state를 그대로 둔다(폴백은
-  // getAdmissionActiveYear 내부 책임 — 여기서 또 try/catch로 감쌀 필요 없다).
-  useEffect(() => {
-    let alive = true;
-
-    getAdmissionActiveYear(supabase).then((year) => {
-      if (alive) setActiveAdmissionYear(year);
-    });
-
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    let alive = true;
-
-    async function loadResourceRows() {
-      setResourcesLoading(true);
-      setResourcesError(false);
-
-      // 경량 뷰(sql/39_admission_resource_index_view.sql) — 목록 셀은 "보기"/"-"
-      // 판정만 필요하므로 raw/html 본문 없이 has_* 존재 여부 불리언만 가져온다.
-      // 본문 select('*')는 218행 합계 5MB+ 응답으로 statement timeout(57014)을
-      // 유발했다. 본문은 모달 오픈 시 admission_university_resources에서
-      // id 기준 on-demand 조회한다(handleOpenInfo/fetchInfoContent 참고).
-      const { data, error } = await supabase
-        .from("admission_university_resource_index")
-        .select("*")
-        .eq("is_active", true)
-        .eq("admission_year", activeAdmissionYear);
-
-      if (!alive) return;
-
-      if (error) {
-        console.error("입시자료 URL 조회 실패:", error);
-        setResourceRows([]);
-        setResourcesError(true);
-        setResourcesLoading(false);
-        return;
-      }
-
-      setResourceRows(data || []);
-      setResourcesLoading(false);
-    }
-
-    loadResourceRows();
-
-    return () => {
-      alive = false;
-    };
-  }, [activeAdmissionYear]);
-
-  useEffect(() => {
-    let alive = true;
-
-    async function loadUniversities() {
-      setUniversitiesLoading(true);
-      setUniversitiesError(false);
-
-      const { data, error } = await supabase
-        .from("admission_universities")
-        .select("*")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true });
-
-      if (!alive) return;
-
-      if (error) {
-        console.error("대학 목록 조회 실패:", error);
-        setUniversities([]);
-        setUniversitiesError(true);
-        setUniversitiesLoading(false);
-        return;
-      }
-
-      setUniversities(data || []);
-      setUniversitiesLoading(false);
-    }
-
-    loadUniversities();
-
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   useEffect(() => {
     const root = mapRef.current;

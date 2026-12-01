@@ -2,6 +2,30 @@ import { BlockNoteSchema, defaultBlockSpecs } from "@blocknote/core";
 import { createReactBlockSpec } from "@blocknote/react";
 import { useCallback, useRef, useState } from "react";
 
+// 이미지 2단 블록의 props 모양, imageRow propSchema와 1:1 대응.
+interface ImageRowProps {
+  leftUrl: string;
+  rightUrl: string;
+  leftAlt: string;
+  rightAlt: string;
+}
+
+// ImageRowSlot/ImageRowRender는 createReactBlockSpec의 render 콜백으로 바로 넘기지 않고
+// 별도 함수로 분리돼 있어 contextual typing을 못 받는다, 이 파일 안에서만 쓰는 최소 구조
+// 타입으로 block/editor를 좁힌다(BlockNote 전체 제네릭을 끌어오지 않는다, YAGNI).
+interface ImageRowBlock {
+  props: ImageRowProps;
+}
+
+interface ImageRowEditor {
+  isEditable: boolean;
+  uploadFile?: (file: File) => Promise<string | { url: string } | undefined>;
+  updateBlock: (
+    block: ImageRowBlock,
+    update: { props: Partial<ImageRowProps> },
+  ) => void;
+}
+
 const CALLOUT_DEFAULT_ICON = "💡";
 
 // 강조 박스(callout). variant 프롭은 만들지 않는다 — 허용값이 하나뿐인 확장은 speculative generality다.
@@ -28,30 +52,6 @@ const Callout = createReactBlockSpec(
     ),
   },
 );
-
-// 이미지 2단 블록의 props 모양 — imageRow propSchema와 1:1 대응.
-type ImageRowProps = {
-  leftUrl: string;
-  rightUrl: string;
-  leftAlt: string;
-  rightAlt: string;
-};
-
-// ImageRowSlot/ImageRowRender는 createReactBlockSpec의 render 콜백으로 바로 넘기지 않고
-// 별도 함수로 분리돼 있어 contextual typing을 못 받는다 — 이 파일 안에서만 쓰는 최소 구조
-// 타입으로 block/editor를 좁힌다(BlockNote 전체 제네릭을 끌어오지 않는다, YAGNI).
-type ImageRowBlock = {
-  props: ImageRowProps;
-};
-
-type ImageRowEditor = {
-  isEditable: boolean;
-  uploadFile?: (file: File) => Promise<string | { url: string } | undefined>;
-  updateBlock: (
-    block: ImageRowBlock,
-    update: { props: Partial<ImageRowProps> },
-  ) => void;
-};
 
 // 이미지 2단. createReactBlockSpec의 content 타입은 'inline' | 'none' 뿐이라 자식 블록을 담는
 // 컨테이너 블록은 만들 수 없다 — 이미지 두 장을 props로 직접 들고 있는 리프 블록으로 구현한다.

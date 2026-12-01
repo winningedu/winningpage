@@ -30,31 +30,24 @@ import {
   MOCK_GRADE_INPUT_RULE,
 } from "@/data/renewalSurveyQuestions";
 
-// grade-input-grid-filler.css 의 data-v-{bp} 속성명과 반드시 같은 순서로 대응한다.
-// wide(74rem/1184px) 이상은 auto-fill(6.25rem) 트랙이지만, 그리드 자체가 max-w-[62rem](992px)로
-// 캡핑되어 있고 이 폭은 wide 진입 시점에 이미 확보되는 상한이라(카드 padding·컨테이너 max-width가
-// wide 임계값보다 먼저 고정된다) 실측상 열 수가 8로 고정된다(Playwright 실측 확인 완료).
-const GRID_BREAKPOINTS = ["base", "sm", "md", "lg", "wide"];
-const BREAKPOINT_COLS = [3, 4, 6, 7, 8];
-
-export type GradeInputRule = {
+export interface GradeInputRule {
   code: string;
   min: number;
   max: number;
   decimals: number;
   pattern: RegExp;
-};
+}
 
-type GradeField = {
+interface GradeField {
   key: string;
   label: string;
   scale?: string;
   placeholder?: string;
   placeholderBySystem?: Record<string, string>;
   required?: boolean;
-};
+}
 
-type GradeGroup = {
+interface GradeGroup {
   key: string;
   label?: string;
   // QA 행348(2026-09-02) — q4 카드가 사라진 대신 등급 체계를 그룹 라벨에 괄호로 표기한다.
@@ -62,14 +55,21 @@ type GradeGroup = {
   labelBySystem?: Record<string, string>;
   hiddenWhenGradeSystem?: string[];
   fields: GradeField[];
-};
+}
 
-type GradeInputGridProps = {
+interface GradeInputGridProps {
   groups?: GradeGroup[];
   constraint?: GradeInputRule;
   value?: Record<string, string>;
   onChange?: (value: Record<string, string>) => void;
-};
+}
+
+// grade-input-grid-filler.css 의 data-v-{bp} 속성명과 반드시 같은 순서로 대응한다.
+// wide(74rem/1184px) 이상은 auto-fill(6.25rem) 트랙이지만, 그리드 자체가 max-w-[62rem](992px)로
+// 캡핑되어 있고 이 폭은 wide 진입 시점에 이미 확보되는 상한이라(카드 padding, 컨테이너 max-width가
+// wide 임계값보다 먼저 고정된다) 실측상 열 수가 8로 고정된다(Playwright 실측 확인 완료).
+const GRID_BREAKPOINTS = ["base", "sm", "md", "lg", "wide"];
+const BREAKPOINT_COLS = [3, 4, 6, 7, 8];
 
 function neededFillerCount(fieldCount: number, cols: number) {
   // 한 줄 안에 다 들어가는 그룹은 애초에 '고아 행'이 없다. 채우면 격자가 완성되는 게 아니라

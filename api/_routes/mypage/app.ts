@@ -2,18 +2,24 @@
 // 라우트마다 하위 앱을 여기서 .route() 로 잇는다. vercel.json 이 /api/mypage 아래 경로를 /api/app 진입 함수로 보낸다(api/_routes/app.test.ts 가 본다).
 
 import { userFactory } from "../../_lib/hono/factory.js";
+import { approvedParentLink } from "./approved-parent-link.js";
 import { children } from "./children.js";
+import { headerProfile } from "./header-profile.js";
 import { linkCode } from "./link-code.js";
 import { parentLink } from "./parent-link.js";
 import { profile } from "./profile.js";
+import { programEntry } from "./program-entry.js";
 import { studentParent } from "./student-parent.js";
 import { tenant } from "./tenant.js";
 
 export const mypage = userFactory
   .createApp()
+  .route("/approved-parent-link", approvedParentLink)
   .route("/children", children)
+  .route("/header-profile", headerProfile)
   .route("/link-code", linkCode)
   .route("/parent-link", parentLink)
   .route("/profile", profile)
+  .route("/program-entry", programEntry)
   .route("/student-parent", studentParent)
   .route("/tenant", tenant);

@@ -1,6 +1,5 @@
 // GET /api/cron/selfeval-archive: 만료는 세션 주인의 시간대 달력 날짜로 90일을 센다.
 
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -56,26 +55,12 @@ vi.mock("../_lib/selfeval/db.js", () => ({
 import handler from "./selfeval-archive.js";
 
 async function get(): Promise<{ status: number; body: unknown }> {
-  const out = { status: 0, body: undefined as unknown };
-  const res = {
-    setHeader: () => {},
-    status(code: number) {
-      out.status = code;
-      return res;
-    },
-    json(payload: unknown) {
-      out.body = payload;
-      return res;
-    },
-  } as unknown as VercelResponse;
-  await handler(
-    {
-      method: "GET",
+  const res = await handler.fetch(
+    new Request("https://example.test/api/cron/selfeval-archive", {
       headers: { authorization: "Bearer cron-secret" },
-    } as unknown as VercelRequest,
-    res,
+    }),
   );
-  return out;
+  return { status: res.status, body: await res.json() };
 }
 
 beforeEach(() => {
@@ -114,6 +99,7 @@ describe("GET /api/cron/selfeval-archive", () => {
     const r = await get();
 
     expect(r.status).toBe(200);
+    expect(r.body).toEqual({ archived: 2, reversed: 0 });
     // 서울: 08-02 에서 10-31 은 90일. LA: 08-01 에서 10-30 은 90일.
     expect(state.terminated.sort()).toEqual(["la", "seoul"]);
   });

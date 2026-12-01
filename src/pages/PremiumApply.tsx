@@ -14,8 +14,41 @@ import { PREMIUM_APPLY_FORM_ANCHOR_ID } from "@/components/premium/premiumRoutes
 import BookViewer from "@/components/premiumBook/BookViewer";
 import { usePremiumBookPages } from "@/components/premiumBook/usePremiumBookPages";
 import { trackEvent } from "@/lib/analytics";
-import { getAuthHeader } from "@/lib/apiFetch";
+import { useCreateConsultRequest } from "@/lib/apply/hooks";
+import { ApiError } from "@/lib/http/client";
 import { formatPhoneInput } from "@/lib/phoneVerification";
+
+// 화면 문구와 서비스 선택지. 같은 틀을 쓰는 이용안내(스쿨멘토) 화면은 UsageGuide.tsx가
+// 자기 문구를 넘긴다. 위닝에듀 프리미엄 화면은 아래 PREMIUM_APPLY_COPY 그대로다.
+export interface ConsultApplyCopy {
+  eyebrow: string;
+  title: string;
+  bookLabel: string;
+  inquiryHeading: string;
+  inquirySentence: string;
+  emailPlaceholder: string;
+  serviceOptions: readonly string[];
+}
+
+interface FormState {
+  name: string;
+  phone: string;
+  email: string;
+  service: string;
+  message: string;
+  agree: boolean;
+}
+
+interface FormFieldProps {
+  label: string;
+  // 호출부가 errors.xxx(string | undefined)를 그대로 넘기므로
+  // exactOptionalPropertyTypes 대응으로 undefined를 명시한다.
+  error?: string | undefined;
+  children: ReactNode;
+  controlId?: string;
+}
+
+type FormErrors = Partial<Record<keyof FormState, string>>;
 
 // 이용신청 > 프리미엄 이용 (node 1882:11190) 정식 페이지.
 // 러프 구현 목표 — 픽셀 재현 아님, 섹션 구조·카피·컬러 위계만 재현한다.
@@ -42,18 +75,6 @@ const PREMIUM_SERVICE_OPTIONS = [
   "국제・해외고 국내대 입학컨설팅",
 ];
 
-// 화면 문구와 서비스 선택지. 같은 틀을 쓰는 이용안내(스쿨멘토) 화면은 UsageGuide.tsx가
-// 자기 문구를 넘긴다. 위닝에듀 프리미엄 화면은 아래 PREMIUM_APPLY_COPY 그대로다.
-export type ConsultApplyCopy = {
-  eyebrow: string;
-  title: string;
-  bookLabel: string;
-  inquiryHeading: string;
-  inquirySentence: string;
-  emailPlaceholder: string;
-  serviceOptions: readonly string[];
-};
-
 const PREMIUM_APPLY_COPY: ConsultApplyCopy = {
   eyebrow: "프리미엄 이용",
   title: "위닝에듀만의 프리미엄 서비스를 확인해보세요",
@@ -64,15 +85,6 @@ const PREMIUM_APPLY_COPY: ConsultApplyCopy = {
   serviceOptions: PREMIUM_SERVICE_OPTIONS,
 };
 
-type FormState = {
-  name: string;
-  phone: string;
-  email: string;
-  service: string;
-  message: string;
-  agree: boolean;
-};
-
 const INITIAL_FORM: FormState = {
   name: "",
   phone: "",
@@ -81,8 +93,6 @@ const INITIAL_FORM: FormState = {
   message: "",
   agree: false,
 };
-
-type FormErrors = Partial<Record<keyof FormState, string>>;
 
 // DOM 순서와 동일 — 첫 오류 필드로 포커스를 옮길 때 이 순서대로 훑는다.
 const FIELD_ORDER: (keyof FormState)[] = [
@@ -148,19 +158,7 @@ function validateForm(
 // 그 컨트롤이라는 뜻이라 cloneElement로 id를 꽂는다. label이 children까지
 // 감싸면(중첩 연결) flex-col gap-2가 한 아이템으로 합쳐져 라벨·입력 사이
 // 간격이 사라지므로 형제 구조를 유지한다.
-function FormField({
-  label,
-  error,
-  children,
-  controlId,
-}: {
-  label: string;
-  // 호출부가 errors.xxx(string | undefined)를 그대로 넘기므로
-  // exactOptionalPropertyTypes 대응으로 undefined를 명시한다.
-  error?: string | undefined;
-  children: ReactNode;
-  controlId?: string;
-}) {
+function FormField({ label, error, children, controlId }: FormFieldProps) {
   const generatedId = useId();
   const isSingleControl = controlId === undefined && isValidElement(children);
   const inputId = controlId ?? (isSingleControl ? generatedId : undefined);
@@ -203,7 +201,8 @@ const inputErrorClass = "border-red-400 focus:border-red-500";
 export function ConsultApplyPage({ copy }: { copy: ConsultApplyCopy }) {
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
-  const [submitting, setSubmitting] = useState(false);
+  const createConsult = useCreateConsultRequest();
+  const submitting = createConsult.isPending;
   const [submitError, setSubmitError] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const { pages, loading, error, retry } = usePremiumBookPages();
@@ -263,45 +262,33 @@ export function ConsultApplyPage({ copy }: { copy: ConsultApplyCopy }) {
       return;
     }
 
-    setSubmitting(true);
     try {
-      const res = await fetch("/api/create-consult-request", {
-        method: "POST",
-        // 로그인 상태면 토큰을 함께 보낸다. 서버가 QA 계정의 접수를 걸러내는 데만 쓴다.
-        headers: {
-          "Content-Type": "application/json",
-          ...(await getAuthHeader()),
-        },
-        body: JSON.stringify({
-          name: form.name.trim(),
-          phone: form.phone.trim(),
-          email: form.email.trim(),
-          service: form.service,
-          message: form.message.trim(),
-          agree: form.agree,
-        }),
+      await createConsult.mutateAsync({
+        name: form.name.trim(),
+        phone: form.phone.trim(),
+        email: form.email.trim(),
+        service: form.service,
+        message: form.message.trim(),
+        agree: form.agree,
       });
-
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok || !data.ok) {
-        setSubmitError(
-          data.error ||
-            "상담 신청 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
-        );
-        return;
-      }
 
       setForm(INITIAL_FORM);
       setErrors({});
       setSubmitted(true);
       trackEvent("consult_apply");
-    } catch {
-      setSubmitError(
-        "네트워크 오류로 상담 신청에 실패했습니다. 잠시 후 다시 시도해주세요.",
-      );
-    } finally {
-      setSubmitting(false);
+    } catch (error) {
+      // 서버가 거절한 응답은 서버 문구를 그대로 보인다. 응답이 아예 없었던 실패(네트워크, 시간 초과)만 연결 문구를 쓴다.
+      if (error instanceof ApiError && error.status === null) {
+        setSubmitError(
+          "네트워크 오류로 상담 신청에 실패했습니다. 잠시 후 다시 시도해주세요.",
+        );
+      } else {
+        setSubmitError(
+          error instanceof ApiError && error.problem
+            ? error.detail
+            : "상담 신청 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
+        );
+      }
     }
   }
 

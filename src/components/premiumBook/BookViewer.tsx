@@ -8,7 +8,6 @@ import {
   useState,
 } from "react";
 import { site } from "@/config/site";
-import type { PremiumBookPage } from "./bookPairing";
 import {
   buildViews,
   FACE_GAP,
@@ -16,7 +15,37 @@ import {
   FACE_VOID,
   type Face,
 } from "./bookPairing";
+import type { PremiumBookPage } from "./types";
 import "./book-viewer.css";
+
+type FlipPhase = "armed" | "running";
+
+interface FlipState {
+  dir: "next" | "prev";
+  targetOrder: number;
+  phase: FlipPhase;
+}
+
+interface FaceContentProps {
+  face: Face | null;
+  label: string;
+  failed: boolean;
+  onFail: (order: number, url: string) => void;
+  eager?: boolean;
+  hidden?: boolean;
+}
+
+interface BookViewerProps {
+  // pages: { sort_order, image_url }[], premium_book_pages 행과 동일한 모양.
+  pages: PremiumBookPage[];
+  // loading/error: 상위(훅 또는 어드민 상태)가 넘기는 페칭 상태. 둘 다 기본값은 "이미 준비됨"이다.
+  loading?: boolean;
+  error?: unknown;
+  // onRetry: error 상태의 "다시 시도" 버튼 핸들러. 재시도 개념이 없는 소비처는 생략해도 된다.
+  onRetry?: () => void;
+  // 접근성 이름(그룹 라벨, 페이지 이미지 alt 앞부분). 기본은 위닝에듀 프리미엄 책자 이름이다.
+  label?: string;
+}
 
 // 프리미엄 안내 책자 뷰어 — 표현 전용(presentational) 컴포넌트.
 //
@@ -71,14 +100,7 @@ function FaceContent({
   eager,
   hidden,
   label,
-}: {
-  face: Face | null;
-  label: string;
-  failed: boolean;
-  onFail: (order: number, url: string) => void;
-  eager?: boolean;
-  hidden?: boolean;
-}) {
+}: FaceContentProps) {
   if (!face || face.kind === FACE_VOID) {
     return <div className="pbv-blank pbv-blank--void" />;
   }
@@ -120,26 +142,6 @@ function FaceContent({
     />
   );
 }
-
-type FlipPhase = "armed" | "running";
-
-type FlipState = {
-  dir: "next" | "prev";
-  targetOrder: number;
-  phase: FlipPhase;
-};
-
-type BookViewerProps = {
-  // pages: { sort_order, image_url }[] — premium_book_pages 행과 동일한 모양.
-  pages: PremiumBookPage[];
-  // loading/error: 상위(훅 또는 어드민 상태)가 넘기는 페칭 상태. 둘 다 기본값은 "이미 준비됨"이다.
-  loading?: boolean;
-  error?: unknown;
-  // onRetry: error 상태의 "다시 시도" 버튼 핸들러. 재시도 개념이 없는 소비처는 생략해도 된다.
-  onRetry?: () => void;
-  // 접근성 이름(그룹 라벨, 페이지 이미지 alt 앞부분). 기본은 위닝에듀 프리미엄 책자 이름이다.
-  label?: string;
-};
 
 export default function BookViewer({
   pages,

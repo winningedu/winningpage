@@ -1,0 +1,36 @@
+// GET /api/site/coupons
+//
+// 가격 안내 쿠폰 문구. 계약은 shared/site/coupons.ts.
+// 로그인 없이 읽는다. 옛 브라우저 호출이 anon 으로도 읽던 공개 자료만 준다.
+// RLS 정책(supabase/migrations/20261123153447_utc_drop_legacy_kst.sql): "coupons public read"(is_active = true). 가입 지급 쿠폰은 옛 화면 필터대로 뺀다.
+//   옛 화면이 건 필터(id, title, valid_until 열, 활성 행 조건, 정렬)를 그대로 건다. 어떤 열도 더 넓히지 않는다.
+
+import type { z } from "zod";
+import type { couponsResponse } from "../../../shared/site/coupons.js";
+import { publicFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { publicRoute } from "../../_lib/hono/public.js";
+
+const guard = publicRoute({
+  unhandledMessage: "쿠폰 안내를 불러오지 못했습니다.",
+  logLabel: "site/coupons",
+});
+
+const COLUMNS = "id, title, valid_until";
+
+export const coupons = publicFactory
+  .createApp()
+  .get("/", guard, async (c) => {
+    const { data, error } = await c.var
+      .supabaseAdmin()
+      .from("coupons")
+      .select(COLUMNS)
+      .eq("is_active", true)
+      .eq("grant_on_signup", false)
+      .order("min_amount", { ascending: true });
+    if (error) throw error;
+    return c.json({ items: data ?? [] } satisfies z.output<
+      typeof couponsResponse
+    >);
+  })
+  .all("/", methodNotAllowed("GET"));

@@ -1,13 +1,27 @@
 // 위닝에듀 프리미엄 이용 화면의 문구를 고정한다. 이용안내(스쿨멘토) 화면이 같은
 // 컴포넌트를 쓰게 되어도 위닝에듀 출력은 바뀌지 않아야 한다.
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { trackEvent } from "@/lib/analytics";
+import { ApiError } from "@/lib/http/client";
+
+const mockPost = vi.fn();
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/apiFetch", () => ({ getAuthHeader: async () => ({}) }));
+
+// 상담 신청은 @/lib/http/client 의 api 를 가로챈다(응답은 실제 zod 스키마로 한 번 더 통과시킨다).
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: {
+    post: (...args: unknown[]) => ({
+      json: async (schema: { parse: (value: unknown) => unknown }) =>
+        schema.parse(await mockPost(...args)),
+    }),
+  },
+}));
 
 vi.mock("@/components/premiumBook/usePremiumBookPages", () => ({
   usePremiumBookPages: () => ({
@@ -22,11 +36,27 @@ const { default: PremiumApply } = await import("./PremiumApply");
 
 function renderPage() {
   return render(
-    <MemoryRouter>
-      <PremiumApply />
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <PremiumApply />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
+
+const problem = (status: number, code: string, detail: string) =>
+  new ApiError({
+    status,
+    code,
+    detail,
+    problem: {
+      type: "about:blank",
+      title: "Bad Request",
+      status,
+      detail,
+      code,
+    },
+  });
 
 function fillAndSubmit() {
   fireEvent.change(screen.getByPlaceholderText("예 : 홍길동"), {
@@ -49,10 +79,7 @@ describe("PremiumApply 상담 신청 이벤트", () => {
   });
 
   it("접수가 성공하면 consult_apply 이벤트를 보낸다", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) }),
-    );
+    mockPost.mockResolvedValue({});
     renderPage();
 
     fillAndSubmit();
@@ -61,22 +88,76 @@ describe("PremiumApply 상담 신청 이벤트", () => {
       expect(trackEvent).toHaveBeenCalledWith("consult_apply"),
     );
     expect(trackEvent).toHaveBeenCalledTimes(1);
+    expect(mockPost).toHaveBeenCalledWith("create-consult-request", {
+      json: {
+        name: "홍길동",
+        phone: "010-1234-5678",
+        email: "",
+        service: "대입컨설팅 프로그램",
+        message: "",
+        agree: true,
+      },
+    });
   });
 
-  it("접수가 실패하면 보내지 않는다", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: false,
-        json: async () => ({ ok: false, error: "실패" }),
-      }),
-    );
+  it("서버가 거절하면 서버 문구를 보여 주고 이벤트를 보내지 않는다", async () => {
+    mockPost.mockRejectedValue(problem(400, "invalid_name", "실패"));
     renderPage();
 
     fillAndSubmit();
 
     expect(await screen.findByText("실패")).toBeInTheDocument();
     expect(trackEvent).not.toHaveBeenCalled();
+  });
+
+  it("problem 이 아닌 실패는 기본 문구를 보여 준다", async () => {
+    mockPost.mockRejectedValue(
+      new ApiError({
+        status: 500,
+        code: "HTTP_500",
+        detail: "요청을 처리하지 못했어요.",
+      }),
+    );
+    renderPage();
+
+    fillAndSubmit();
+
+    expect(
+      await screen.findByText(
+        "상담 신청 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("네트워크 실패는 네트워크 문구를 보여 준다", async () => {
+    mockPost.mockRejectedValue(
+      new ApiError({
+        status: null,
+        code: "NETWORK",
+        detail: "네트워크에 연결하지 못했어요.",
+      }),
+    );
+    renderPage();
+
+    fillAndSubmit();
+
+    expect(
+      await screen.findByText(
+        "네트워크 오류로 상담 신청에 실패했습니다. 잠시 후 다시 시도해주세요.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("요청이 끝나기 전에는 버튼이 막혀 있다", async () => {
+    mockPost.mockReturnValue(new Promise(() => {}));
+    renderPage();
+
+    fillAndSubmit();
+
+    expect(
+      await screen.findByRole("button", { name: "접수 중…" }),
+    ).toBeDisabled();
+    expect(mockPost).toHaveBeenCalledTimes(1);
   });
 });
 
