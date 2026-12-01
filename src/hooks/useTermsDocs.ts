@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { useEffect, useMemo } from "react";
+import { useTermRows } from "@/lib/site/hooks";
 
 // 약관·동의서 전문 — public.terms(code당 활성 1건) 단일 원본. 하드코딩 사본 없음:
 // 조회 실패·행 누락이면 error를 돌려주고 호출부는 안내 문구만 보여준다.
@@ -25,55 +25,41 @@ const TERMS_LOAD_ERROR =
 export function useTermsDocs<C extends string>(
   codes: readonly C[],
 ): UseTermsDocsResult<C> {
-  const [docs, setDocs] = useState<Record<C, TermsDoc> | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   // 호출부가 배열 리터럴을 넘겨도 재조회하지 않도록 내용 기준 키로 의존한다.
   const key = codes.join(",");
+  const query = useTermRows(key);
+  const { data, error: fetchError, isPending } = query;
 
+  const found = useMemo(() => {
+    const docs = {} as Record<C, TermsDoc>;
+    for (const row of data?.items ?? []) {
+      if (!row.content) continue;
+      docs[row.code as C] = {
+        code: row.code,
+        title: row.title,
+        content: row.content,
+        effectiveFrom: row.effective_from,
+        route: row.route,
+      };
+    }
+    return docs;
+  }, [data]);
+  const missing = key.split(",").filter((c) => !(c in found));
+  const failed = !isPending && (fetchError !== null || missing.length > 0);
+
+  const missingList = missing.join(", ");
   useEffect(() => {
-    let alive = true;
-    const wanted = key.split(",") as C[];
-    (async () => {
-      setLoading(true);
-      setError(null);
-      const { data, error: fetchError } = await supabase
-        .from("terms")
-        .select("code, title, content, effective_from, route")
-        .in("code", wanted)
-        .eq("is_active", true);
-      if (!alive) return;
-      const found = {} as Record<C, TermsDoc>;
-      for (const row of data ?? []) {
-        if (!row.content) continue;
-        found[row.code as C] = {
-          code: row.code,
-          title: row.title,
-          content: row.content,
-          effectiveFrom: row.effective_from,
-          route: row.route,
-        };
-      }
-      const missing = wanted.filter((c) => !found[c]);
-      if (fetchError || missing.length > 0) {
-        console.warn(
-          "약관 조회 실패:",
-          fetchError?.message ?? `누락 code: ${missing.join(", ")}`,
-        );
-        setDocs(null);
-        setError(TERMS_LOAD_ERROR);
-        setLoading(false);
-        return;
-      }
-      setDocs(found);
-      setLoading(false);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [key]);
+    if (failed) {
+      console.warn(
+        "약관 조회 실패:",
+        fetchError?.message ?? `누락 code: ${missingList}`,
+      );
+    }
+  }, [failed, fetchError, missingList]);
 
-  return { docs, loading, error };
+  if (isPending) return { docs: null, loading: true, error: null };
+  if (failed) return { docs: null, loading: false, error: TERMS_LOAD_ERROR };
+  return { docs: found, loading: false, error: null };
 }
 
 export function useTermsDoc(code: string) {
