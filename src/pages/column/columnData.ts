@@ -9,12 +9,10 @@ import {
 
 export type { ColumnRow };
 
-export const ALL_CATEGORY = "전체";
-
 // ColumnRow보다 느슨한 모양 — id를 요구하지 않는다. galleries 행뿐 아니라 어드민 미리보기
 // 스냅샷(ColumnBody의 ColumnBodyPost처럼 id가 없을 수도 있는 값)도 그대로 받기 위함이다.
 // 아래 순수 판독 함수들은 id를 전혀 쓰지 않으므로 요구할 이유가 없다.
-export type ColumnRowLike = {
+export interface ColumnRowLike {
   id?: string | number;
   title?: string;
   category?: string;
@@ -24,10 +22,12 @@ export type ColumnRowLike = {
   image_urls?: unknown;
   view_count?: number;
   is_featured?: boolean;
-  published_at?: string;
+  published_at?: string | null;
   created_at?: string;
   [key: string]: unknown;
-};
+}
+
+export const ALL_CATEGORY = "전체";
 
 /**
  * galleries.image_urls(jsonb/string/array 혼재) → 문자열 배열로 정규화.

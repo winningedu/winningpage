@@ -3,20 +3,24 @@
 
 import { z } from "zod";
 
-export interface GuidelineUniversityRow {
-  created_at: string | null;
-  id: string;
-  is_active: boolean | null;
-  name: string;
-  region: string;
-  sort_order: number | null;
-  special_group: string | null;
-  updated_at: string | null;
-}
+export type GuidelineUniversityRow = z.output<
+  typeof guidelineUniversityRowSchema
+>;
+
+const guidelineUniversityRowSchema = z.object({
+  created_at: z.string().nullable(),
+  id: z.string(),
+  is_active: z.boolean().nullable(),
+  name: z.string(),
+  region: z.string(),
+  sort_order: z.number().nullable(),
+  special_group: z.string().nullable(),
+  updated_at: z.string().nullable(),
+});
 
 /** GET /api/admission/guideline-universities */
 export const guidelineUniversitiesResponse = z.object({
-  items: z.array(z.custom<GuidelineUniversityRow>()),
+  items: z.array(guidelineUniversityRowSchema),
 });
 
 /** GET /api/admission/guideline-resource-index?year= : 본문 없이 has_* 불리언만 든 가벼운 뷰. */

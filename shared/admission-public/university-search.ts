@@ -3,13 +3,15 @@
 
 import { z } from "zod";
 
+export type UniversityCutRow = z.output<typeof universityCutRowSchema>;
+
 export const UNIVERSITY_SEARCH_LIMIT = 500;
 export const UNIVERSITY_DEPARTMENTS_LIMIT = 300;
 
-export interface UniversityCutRow {
-  university_name: string | null;
-  department_name: string | null;
-}
+const universityCutRowSchema = z.object({
+  university_name: z.string().nullable(),
+  department_name: z.string().nullable(),
+});
 
 /** GET /api/admission/university-search?term= : 대학명 부분 일치. */
 export const universitySearchQuery = z.object({
@@ -17,7 +19,7 @@ export const universitySearchQuery = z.object({
 });
 
 export const universitySearchResponse = z.object({
-  items: z.array(z.custom<UniversityCutRow>()),
+  items: z.array(universityCutRowSchema),
 });
 
 /** GET /api/admission/university-departments?name= : 대학명 정확 일치의 학과 이름. */

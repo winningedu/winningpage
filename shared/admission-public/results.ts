@@ -4,32 +4,35 @@
 
 import { z } from "zod";
 
-export interface UniversityIndexRow {
-  university_key: string | null;
-  university_name: string | null;
-  dept_count: number | null;
-  [key: string]: unknown;
-}
+export type UniversityIndexRow = z.output<typeof universityIndexRowSchema>;
+export type DepartmentIndexRow = z.output<typeof departmentIndexRowSchema>;
+export type TrendingDepartmentRow = z.output<
+  typeof trendingDepartmentRowSchema
+>;
 
-export interface DepartmentIndexRow {
-  department_key: string | null;
-  department_name: string | null;
-  tracks: string[] | null;
-  [key: string]: unknown;
-}
+const universityIndexRowSchema = z.looseObject({
+  university_key: z.string().nullable(),
+  university_name: z.string().nullable(),
+  dept_count: z.number().nullable(),
+});
 
-export interface TrendingDepartmentRow {
-  university_name: string;
-  department_name: string;
-  university_key: string | null;
-  department_key: string | null;
-  logo_url: string | null;
-  [key: string]: unknown;
-}
+const departmentIndexRowSchema = z.looseObject({
+  department_key: z.string().nullable(),
+  department_name: z.string().nullable(),
+  tracks: z.array(z.string()).nullable(),
+});
+
+const trendingDepartmentRowSchema = z.looseObject({
+  university_name: z.string(),
+  department_name: z.string(),
+  university_key: z.string().nullable(),
+  department_key: z.string().nullable(),
+  logo_url: z.string().nullable(),
+});
 
 /** GET /api/admission/result-universities */
 export const resultUniversitiesResponse = z.object({
-  items: z.array(z.custom<UniversityIndexRow>()),
+  items: z.array(universityIndexRowSchema),
 });
 
 /** GET /api/admission/result-departments?universityKey= */
@@ -38,7 +41,7 @@ export const resultDepartmentsQuery = z.object({
 });
 
 export const resultDepartmentsResponse = z.object({
-  items: z.array(z.custom<DepartmentIndexRow>()),
+  items: z.array(departmentIndexRowSchema),
 });
 
 /** GET /api/admission/result-rows?universityKey=&departmentKey=&years=2024,2025. years 는 표 연도 축이다. */
@@ -62,5 +65,5 @@ export const resultTrendingQuery = z.object({
 });
 
 export const resultTrendingResponse = z.object({
-  items: z.array(z.custom<TrendingDepartmentRow>()),
+  items: z.array(trendingDepartmentRowSchema),
 });
