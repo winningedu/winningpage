@@ -459,9 +459,24 @@ describe("W15 적용", () => {
     stubPage({
       [PREVIEW]: { body: verdictsBody("new", "new", "new") },
       [IMPORT]: importOk(3, 0, [
-        { loginId: "SM26HB83AAAAAA", tempPassword: "Ab3!xYz9Qk", rowIndexes: [0], sendStatus: "sent" },
-        { loginId: "SM26HB83BBBBBB", tempPassword: "Ab3!xYz9Qm", rowIndexes: [1], sendStatus: "failed" },
-        { loginId: "SM26HB83CCCCCC", tempPassword: "Ab3!xYz9Qn", rowIndexes: [2], sendStatus: "sent" },
+        {
+          loginId: "SM26HB83AAAAAA",
+          tempPassword: "Ab3!xYz9Qk",
+          rowIndexes: [0],
+          sendStatus: "sent",
+        },
+        {
+          loginId: "SM26HB83BBBBBB",
+          tempPassword: "Ab3!xYz9Qm",
+          rowIndexes: [1],
+          sendStatus: "failed",
+        },
+        {
+          loginId: "SM26HB83CCCCCC",
+          tempPassword: "Ab3!xYz9Qn",
+          rowIndexes: [2],
+          sendStatus: "sent",
+        },
       ]),
     });
 

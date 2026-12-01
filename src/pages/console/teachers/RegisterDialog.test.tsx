@@ -162,7 +162,9 @@ describe("W14b 개별 등록", () => {
     });
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Ab3!xYz9Qk")).toBeNull();
-    expect(screen.getByText("카카오톡으로 아이디와 비밀번호 전달을 시도합니다.")).toBeTruthy();
+    expect(
+      screen.getByText("카카오톡으로 아이디와 비밀번호 전달을 시도합니다."),
+    ).toBeTruthy();
     expect(
       screen.getByText(
         (_, el) =>

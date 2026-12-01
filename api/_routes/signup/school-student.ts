@@ -21,9 +21,9 @@ import { SYNTHETIC_DOMAIN } from "../../_lib/auth/login.js";
 import { normalizeClassName } from "../../_lib/console/className.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { sendAndLog } from "../../_lib/messaging/alimtalkSend.js";
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
+import { sendAndLog } from "../../_lib/messaging/alimtalkSend.js";
 import { mapSignupRpcError } from "../../_lib/signup/errors.js";
 import {
   assertSchoolmentorSite,

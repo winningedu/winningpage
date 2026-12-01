@@ -16,12 +16,12 @@ import {
   PAGE_SIZE_MAX,
   paginate,
 } from "../../../_lib/console/paging.js";
+import { readIssueSendStatuses } from "../../../_lib/console/teacherAccounts.js";
 import {
   compareClasses,
   type DirectoryTeacher,
   loadTeacherDirectory,
 } from "../../../_lib/console/teacherDirectory.js";
-import { readIssueSendStatuses } from "../../../_lib/console/teacherAccounts.js";
 import { consoleAuth } from "../../../_lib/hono/console.js";
 import { consoleFactory } from "../../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../../_lib/hono/problem.js";

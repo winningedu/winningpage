@@ -239,9 +239,18 @@ describe("GET /api/console/teachers/accounts", () => {
         f,
       );
     const LOGS = [
-      { dedupe_key: "teacherIssue:t-park:2026-02-25T00:30:00+00:00", status: "sent" },
-      { dedupe_key: "teacherIssue:t-choi:2026-02-20T00:30:00+00:00", status: "sent" },
-      { dedupe_key: "teacherIssue:t-park:2026-03-02T00:30:00+00:00", status: "failed" },
+      {
+        dedupe_key: "teacherIssue:t-park:2026-02-25T00:30:00+00:00",
+        status: "sent",
+      },
+      {
+        dedupe_key: "teacherIssue:t-choi:2026-02-20T00:30:00+00:00",
+        status: "sent",
+      },
+      {
+        dedupe_key: "teacherIssue:t-park:2026-03-02T00:30:00+00:00",
+        status: "failed",
+      },
       { dedupe_key: "dailyReport:p-free:2026-11-03", status: "failed" },
     ];
     kit.state.rows.alimtalk_send_logs = (f) => matchRows(LOGS, f);
