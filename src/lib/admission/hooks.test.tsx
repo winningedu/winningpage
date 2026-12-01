@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ get: vi.fn() }));
@@ -11,12 +11,19 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { ApiError } from "@/lib/http/client";
-import { useAdmissionActiveYear, useAppSettingBool } from "./hooks";
+import {
+  useAdmissionActiveYear,
+  useAppSettingBool,
+  useResultDepartments,
+  useResultRows,
+  useResultTrending,
+  useResultUniversities,
+} from "./hooks";
 
-function wrapper({ children }: { children: ReactNode }) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+function Wrapper({ children }: { children: ReactNode }) {
+  const [client] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  );
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
@@ -38,7 +45,9 @@ beforeEach(() => mocks.get.mockReset());
 describe("useAdmissionActiveYear", () => {
   test("공개 연도를 signal 과 함께 읽는다", async () => {
     respond({ year: 2028 });
-    const { result } = renderHook(() => useAdmissionActiveYear(), { wrapper });
+    const { result } = renderHook(() => useAdmissionActiveYear(), {
+      wrapper: Wrapper,
+    });
     await waitFor(() => expect(result.current.data).toBe(2028));
     expect(mocks.get).toHaveBeenCalledWith("admission/active-year", {
       signal: expect.any(AbortSignal),
@@ -47,7 +56,9 @@ describe("useAdmissionActiveYear", () => {
 
   test("설정이 없어(404) 읽지 못하면 data 가 비어 있다", async () => {
     fail(new ApiError({ status: 404, code: "NOT_FOUND", detail: "x" }));
-    const { result } = renderHook(() => useAdmissionActiveYear(), { wrapper });
+    const { result } = renderHook(() => useAdmissionActiveYear(), {
+      wrapper: Wrapper,
+    });
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.data).toBeUndefined();
   });
@@ -64,7 +75,7 @@ describe("useAppSettingBool", () => {
   ])("값 %s 는 %s 로 읽는다", async (value, expected) => {
     respond({ value });
     const { result } = renderHook(() => useAppSettingBool("signup_enabled"), {
-      wrapper,
+      wrapper: Wrapper,
     });
     expect(result.current.data).toBeUndefined();
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -78,9 +89,102 @@ describe("useAppSettingBool", () => {
   test("조회가 실패하면 조용히 null 이다", async () => {
     fail(new Error("boom"));
     const { result } = renderHook(() => useAppSettingBool("signup_enabled"), {
-      wrapper,
+      wrapper: Wrapper,
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toBeNull();
+  });
+});
+
+describe("입결 읽기", () => {
+  test("대학 목록은 가나다순으로 돌려준다", async () => {
+    respond({
+      items: [
+        { university_key: "b", university_name: "나대학", dept_count: 1 },
+        { university_key: "a", university_name: "가대학", dept_count: 2 },
+      ],
+    });
+    const { result } = renderHook(() => useResultUniversities(), {
+      wrapper: Wrapper,
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.map((row) => row.university_name)).toEqual([
+      "가대학",
+      "나대학",
+    ]);
+    expect(mocks.get).toHaveBeenCalledWith("admission/result-universities", {
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  test("모집단위는 가나다순이고 tracks 의 null 은 빈 배열이다", async () => {
+    respond({
+      items: [
+        { department_key: "2", department_name: "나학과", tracks: null },
+        { department_key: "1", department_name: "가학과", tracks: ["교과"] },
+      ],
+    });
+    const { result } = renderHook(() => useResultDepartments("u1"), {
+      wrapper: Wrapper,
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual([
+      { department_key: "1", department_name: "가학과", tracks: ["교과"] },
+      { department_key: "2", department_name: "나학과", tracks: [] },
+    ]);
+    expect(mocks.get).toHaveBeenCalledWith("admission/result-departments", {
+      searchParams: { universityKey: "u1" },
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  test("대학 키가 비면 모집단위를 읽지 않는다", () => {
+    renderHook(() => useResultDepartments(""), { wrapper: Wrapper });
+    expect(mocks.get).not.toHaveBeenCalled();
+  });
+
+  test("입결 행은 표 연도 축과 함께 읽고 키가 모자라면 읽지 않는다", async () => {
+    respond({ items: [{ result_year: 2025 }] });
+    const { result } = renderHook(() => useResultRows("u1", "d1"), {
+      wrapper: Wrapper,
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual([{ result_year: 2025 }]);
+    expect(mocks.get).toHaveBeenCalledWith("admission/result-rows", {
+      searchParams: {
+        universityKey: "u1",
+        departmentKey: "d1",
+        years: expect.stringMatching(/^\d{4}(,\d{4})*$/),
+      },
+      signal: expect.any(AbortSignal),
+    });
+    mocks.get.mockClear();
+    renderHook(() => useResultRows("u1", ""), { wrapper: Wrapper });
+    renderHook(() => useResultRows(null, "d1"), { wrapper: Wrapper });
+    expect(mocks.get).not.toHaveBeenCalled();
+  });
+
+  test("뜨는 학과는 12건 limit 으로 읽는다", async () => {
+    respond({ items: [] });
+    const { result } = renderHook(() => useResultTrending(), {
+      wrapper: Wrapper,
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(mocks.get).toHaveBeenCalledWith("admission/result-trending", {
+      searchParams: { limit: 12 },
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  test("조회가 실패하면 한국어 라벨로 오류를 남긴다", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    fail(new Error("boom"));
+    renderHook(() => useResultUniversities(), { wrapper: Wrapper });
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith(
+        "대학 목록 조회 실패:",
+        expect.any(Error),
+      ),
+    );
   });
 });

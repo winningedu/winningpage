@@ -21,6 +21,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import GradeDelta from "@/components/charts/GradeDelta";
 import Sparkline from "@/components/charts/Sparkline";
+import { useResultRows } from "@/lib/admission/hooks";
 import {
   buildDetailModel,
   CELL_STATE,
@@ -30,7 +31,6 @@ import {
   RESULT_YEARS,
   UNDISCLOSED_CELL,
 } from "@/lib/admissionResults";
-import { fetchSusiResultRows } from "@/lib/admissionResultsQueries";
 import { withDedupedKeys } from "@/lib/reactKeys";
 import { CONTAINER } from "./constants";
 import { ErrorBlock, LoadingBlock } from "./StateBlocks";
@@ -126,6 +126,8 @@ interface DetailViewProps {
   departmentName?: string;
   onBack?: () => void;
 }
+
+const NO_ROWS: ResultRow[] = [];
 
 const SECTION_RHYTHM = "pt-16 sm:pt-20 lg:pt-25";
 
@@ -670,58 +672,24 @@ export default function DetailView({
 }: DetailViewProps) {
   const controlled = rows !== undefined;
 
-  const [ownRows, setOwnRows] = useState<ResultRow[]>([]);
-  const [ownLoading, setOwnLoading] = useState(false);
-  const [ownError, setOwnError] = useState(false);
-  const [reloadToken, setReloadToken] = useState(0);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: TODO(useEffectEvent) reloadToken은 effect 안에서 읽지 않는 재조회 트리거 전용 카운터다.
-  useEffect(() => {
-    if (controlled) return undefined;
-
-    let alive = true;
-
-    async function loadRows() {
-      if (!universityKey || !departmentKey) {
-        setOwnRows([]);
-        setOwnLoading(false);
-        setOwnError(false);
-        return;
-      }
-
-      setOwnLoading(true);
-      setOwnError(false);
-
-      const { data, error: fetchError } = await fetchSusiResultRows(
-        universityKey,
-        departmentKey,
-      );
-      if (!alive) return;
-
-      if (fetchError) {
-        setOwnRows([]);
-        setOwnError(true);
-        setOwnLoading(false);
-        return;
-      }
-
-      setOwnRows(data);
-      setOwnLoading(false);
-    }
-
-    loadRows();
-
-    return () => {
-      alive = false;
-    };
-  }, [controlled, universityKey, departmentKey, reloadToken]);
+  // 셸이 rows 를 넘기지 않는 단독 모드에서만 스스로 읽는다. 키가 모자라면 읽지 않고 빈 목록이다.
+  const ownQuery = useResultRows(universityKey, departmentKey, {
+    enabled: !controlled,
+  });
+  const ownActive =
+    !controlled && Boolean(universityKey) && Boolean(departmentKey);
+  const ownRows: ResultRow[] = ownActive ? (ownQuery.data ?? NO_ROWS) : NO_ROWS;
+  const ownLoading = ownActive && (ownQuery.isPending || ownQuery.isFetching);
+  const ownError = ownActive && ownQuery.isError && !ownQuery.isFetching;
 
   const effectiveRows = controlled ? rows : ownRows;
   const isLoading = controlled ? Boolean(loading) : ownLoading;
   const isError = controlled ? Boolean(error) : ownError;
   const handleRetry = controlled
     ? onRetry
-    : () => setReloadToken((token) => token + 1);
+    : () => {
+        void ownQuery.refetch();
+      };
 
   // 탭 전환은 이 모델을 클라이언트 필터하는 것뿐이다 — 재요청하지 않는다.
   // buildDetailModel(admissionResults.js, 수정 범위 밖의 JSDoc 없는 .js)의 반환 모양을
