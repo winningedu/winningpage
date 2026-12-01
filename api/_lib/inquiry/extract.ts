@@ -2,6 +2,8 @@
 import { MAX_EXTRACTED_NUMBERS } from "./constants.js";
 import type { ActivityFields, SubmissionSections } from "./types.js";
 
+type TextField = "topic" | "concept" | "method" | "result" | "limitation";
+
 const splitLines = (text: string): string[] => text.split(/\r?\n/);
 
 /** 빈 줄(공백만 있는 줄 포함) 기준 첫 문단. 문단이 없으면 빈 문자열. */
@@ -52,8 +54,6 @@ export function sourceLines(text: string): string[] {
     .map((line) => line.trim())
     .filter((line) => line !== "");
 }
-
-type TextField = "topic" | "concept" | "method" | "result" | "limitation";
 const TEXT_FIELDS: readonly TextField[] = [
   "topic",
   "concept",

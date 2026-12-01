@@ -2,8 +2,9 @@
 // 학생 본인은 student_enrollments 를 읽을 수 있지만 학급 이름(classes)은 읽을 수 없어 서버가 이름까지 풀어 준다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { meResponse } from "../../../shared/enrollment/me.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
-  callHandler,
   createFakeAdmin,
   createKitState,
   type KitState,
@@ -13,13 +14,16 @@ import {
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import handler from "./me.js";
+import { app } from "../app.js";
 
-const get = () => callHandler(handler, undefined, "GET");
+const route = { app, path: "/api/enrollment/me" };
+
+const get = () => callRoute(route, { method: "GET" });
 
 const CLASSES = [
   {
@@ -129,12 +133,19 @@ beforeEach(() => {
 });
 
 describe("GET /api/enrollment/me", () => {
+  test("is no-store and parses with the shared response schema", async () => {
+    const res = await get();
+
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(meResponse.safeParse(res.body).success).toBe(true);
+    expect(Object.keys(res.body as object)).not.toContain("ok");
+  });
+
   test("returns this year's grade, class name and number with the institution type", async () => {
     const res = await get();
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
-      ok: true,
       orgType: "학교",
       isCatchAll: false,
       enrollment: {
@@ -215,7 +226,6 @@ describe("GET /api/enrollment/me", () => {
     const res = await get();
 
     expect(res.body).toEqual({
-      ok: true,
       orgType: null,
       isCatchAll: false,
       enrollment: null,
@@ -223,7 +233,7 @@ describe("GET /api/enrollment/me", () => {
     });
   });
 
-  test("a read error is 500 INTERNAL", async () => {
+  test("a read error is 500 INTERNAL_ERROR", async () => {
     kit.state.rows.student_enrollments = () => {
       throw new Error("db down");
     };
@@ -231,8 +241,6 @@ describe("GET /api/enrollment/me", () => {
     const res = await get();
 
     expect(res.status).toBe(500);
-    expect((res.body as { error: { code: string } }).error.code).toBe(
-      "INTERNAL",
-    );
+    expect((res.body as { code: string }).code).toBe("INTERNAL_ERROR");
   });
 });

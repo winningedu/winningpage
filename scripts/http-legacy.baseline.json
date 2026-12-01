@@ -1,14 +1,8 @@
 {
-  "api/_lib/console/enrollmentErrors.ts": {
-    "legacyError": 1
-  },
   "api/_lib/handler.ts": {
     "legacyError": 12
   },
   "api/_lib/httpMethod.ts": {
-    "legacyError": 1
-  },
-  "api/_lib/inquiry/compose.ts": {
     "legacyError": 1
   },
   "api/_lib/qaAccount.ts": {
@@ -31,115 +25,8 @@
     "okSuccess": 2,
     "legacyHandler": 1
   },
-  "api/_routes/diagnosis/access.ts": {
-    "legacyError": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/diagnosis/consume.ts": {
-    "legacyError": 2,
-    "okSuccess": 4,
-    "legacyHandler": 1
-  },
-  "api/_routes/diagnosis/submit.ts": {
-    "legacyError": 2,
-    "okSuccess": 2,
-    "legacyHandler": 1
-  },
   "api/_routes/dispatch.ts": {
     "legacyError": 1
-  },
-  "api/_routes/enrollment/join-tenant-lookup.ts": {
-    "legacyError": 4,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/enrollment/join-tenant.ts": {
-    "legacyError": 5,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/enrollment/me.ts": {
-    "legacyError": 1,
-    "okSuccess": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/enrollment/request-change.ts": {
-    "legacyError": 3,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/enrollment/self-assign.ts": {
-    "legacyError": 5,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/growth/collect.ts": {
-    "legacyError": 2,
-    "okSuccess": 3,
-    "legacyHandler": 1
-  },
-  "api/_routes/growth/plan.ts": {
-    "legacyError": 2,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/growth/plan/item.ts": {
-    "legacyError": 2,
-    "okSuccess": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/growth/report.ts": {
-    "legacyError": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/growth/reports.ts": {
-    "legacyError": 2,
-    "okSuccess": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/growth/survey.ts": {
-    "legacyError": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/inquiry/assets.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/inquiry/evaluate-report.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/inquiry/finalize.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/inquiry/plan-report.ts": {
-    "legacyError": 1,
-    "okSuccess": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/inquiry/recommend-topics.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/inquiry/reports.ts": {
-    "legacyError": 1,
-    "okSuccess": 2,
-    "legacyHandler": 1
-  },
-  "api/_routes/inquiry/session.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/inquiry/submission.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
   },
   "api/_routes/mentor-apply-upload-url.ts": {
     "legacyError": 3,
@@ -178,21 +65,6 @@
     "okSuccess": 2,
     "legacyHandler": 1
   },
-  "api/cron/growth-archive.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/cron/growth-resume.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/cron/inquiry-archive.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
   "api/cron/monthly-report.ts": {
     "legacyError": 2,
     "okSuccess": 2,
@@ -218,10 +90,6 @@
     "okSuccess": 1,
     "legacyHandler": 1
   },
-  "api/report-pdf.ts": {
-    "legacyError": 3,
-    "legacyHandler": 1
-  },
   "api/zoom-webhook.ts": {
     "legacyError": 8,
     "outsideHandler": 1
@@ -230,24 +98,6 @@
     "browserDb": 3
   },
   "src/components/b2b/useB2BAccount.ts": {
-    "browserDb": 1
-  },
-  "src/components/enrollment/api.ts": {
-    "legacyFetch": 2
-  },
-  "src/components/growth/collect/UploadDialog.tsx": {
-    "browserDb": 1
-  },
-  "src/components/growth/collect/manualActivity.ts": {
-    "browserDb": 2
-  },
-  "src/components/growth/parent/useParentChild.ts": {
-    "browserDb": 1
-  },
-  "src/components/growth/start/profileApi.ts": {
-    "browserDb": 2
-  },
-  "src/components/growth/survey/surveySearch.ts": {
     "browserDb": 1
   },
   "src/components/landing/useHomeColumns.ts": {
@@ -266,31 +116,16 @@
   "src/components/mypage/MyServicesTab.tsx": {
     "browserDb": 2
   },
-  "src/components/mypage/OrgCodeModal.tsx": {
-    "browserDb": 1
-  },
   "src/components/mypage/PaymentsTab.tsx": {
     "browserDb": 2
-  },
-  "src/components/mypage/ProfileTab.tsx": {
-    "browserDb": 6
   },
   "src/components/mypage/RefundRequestModal.tsx": {
     "browserDb": 4
   },
-  "src/components/mypage/UnlinkParentModal.tsx": {
-    "browserDb": 1
-  },
   "src/components/mypage/bundleComposition.ts": {
     "browserDb": 1
   },
-  "src/components/mypage/parent/ChildrenTab.tsx": {
-    "browserDb": 1
-  },
   "src/components/mypage/parent/EnrollmentRequestModal.tsx": {
-    "browserDb": 1
-  },
-  "src/components/mypage/parent/LinkChildModal.tsx": {
     "browserDb": 1
   },
   "src/components/mypage/parent/ParentPaymentsTab.tsx": {
@@ -299,13 +134,7 @@
   "src/components/mypage/parent/RefundApprovalModal.tsx": {
     "browserDb": 2
   },
-  "src/components/mypage/parent/RemoveChildModal.tsx": {
-    "browserDb": 1
-  },
   "src/components/premiumBook/usePremiumBookPages.ts": {
-    "browserDb": 1
-  },
-  "src/components/selfeval/basics/profileApi.ts": {
     "browserDb": 1
   },
   "src/hooks/useFooterOperatorImage.ts": {
@@ -338,47 +167,17 @@
   "src/lib/demoAccess.ts": {
     "browserDb": 1
   },
-  "src/lib/diagnosisAccess.ts": {
-    "legacyFetch": 2
-  },
-  "src/lib/diagnosisAdmissionCuts.ts": {
-    "browserDb": 1
-  },
-  "src/lib/diagnosisAdmissionMasterQueries.ts": {
-    "browserDb": 3
-  },
-  "src/lib/diagnosisReportQueries.ts": {
-    "browserDb": 2
-  },
-  "src/lib/diagnosisSubmitApi.ts": {
-    "legacyFetch": 1
-  },
   "src/lib/entitlement.ts": {
     "legacyFetch": 1
   },
   "src/lib/goal/universitySearch.ts": {
     "browserDb": 2
   },
-  "src/lib/growth/api.ts": {
-    "legacyFetch": 1
-  },
-  "src/lib/growth/profile.ts": {
-    "browserDb": 1
-  },
-  "src/lib/inquiry/api.ts": {
-    "legacyFetch": 1
-  },
-  "src/lib/inquiry/profile.ts": {
-    "browserDb": 1
-  },
   "src/lib/paidServiceAccess.ts": {
     "legacyFetch": 1
   },
   "src/lib/parentLink.ts": {
     "browserDb": 2
-  },
-  "src/lib/performance/apiClient.ts": {
-    "legacyFetch": 1
   },
   "src/lib/performance/guideUpload.ts": {
     "browserDb": 1
@@ -435,28 +234,13 @@
   "src/pages/column/columnData.ts": {
     "browserDb": 3
   },
-  "src/pages/mypage/ChildDiagnosisReport.tsx": {
-    "browserDb": 1
-  },
-  "src/pages/mypage/ChildDiagnosisReports.tsx": {
-    "browserDb": 1
-  },
-  "src/pages/mypage/ChildReport.tsx": {
-    "browserDb": 1
-  },
   "src/pages/mypage/useMyPageOrders.ts": {
-    "browserDb": 2
-  },
-  "src/pages/mypage/useMyPageProfile.ts": {
     "browserDb": 2
   },
   "src/pages/mypage/usePendingOrderCount.ts": {
     "browserDb": 1
   },
   "src/pages/pricing/PricingSelling.tsx": {
-    "browserDb": 1
-  },
-  "src/pages/renewal/FreeDiagnosisReport.tsx": {
     "browserDb": 1
   },
   "src/pages/services/Callmentor.tsx": {

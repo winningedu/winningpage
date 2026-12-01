@@ -12,16 +12,16 @@ import {
   showHandoffButton,
 } from "./planLogic";
 
-const BADGE = "rounded-full px-2 py-0.5 text-app-badge font-medium";
-
-type Props = {
+interface Props {
   item: PlanItemView;
   handoffs: Record<string, ProgramHandoff>;
   pending: boolean;
   onCheck: (itemId: string, done: boolean) => void;
   onDeadline: (itemId: string, value: string) => void;
   onHandoff: (itemId: string) => void;
-};
+}
+
+const BADGE = "rounded-full px-2 py-0.5 text-app-badge font-medium";
 
 export default function PlanItemCard({
   item,

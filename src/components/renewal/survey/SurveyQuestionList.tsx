@@ -6,10 +6,13 @@ import {
   SURVEY_V3_QUESTIONS,
   statementsFor,
 } from "@/data/diagnosisSurveyV3";
-import type { QuestionId, TrackCode } from "@/lib/diagnosis-v3/codes";
 import { LIKERT_LEVELS } from "@/lib/diagnosis-v3/likert";
-import type { OptionRow } from "@/lib/diagnosis-v3/options";
-import type { IsoDate } from "@/lib/diagnosis-v3/types";
+import type {
+  IsoDate,
+  OptionRow,
+  QuestionId,
+  TrackCode,
+} from "@/lib/diagnosis-v3/types";
 import {
   draftTrack,
   q23Order,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Db } from "./intake/collectDb.js";
+import type { Db } from "../types.js";
 import { loadMemberTimeZone } from "./memberZone.js";
 
 function fakeDb(result: { data: unknown; error: { message: string } | null }) {

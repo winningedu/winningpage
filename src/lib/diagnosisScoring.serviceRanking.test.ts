@@ -136,7 +136,7 @@ test("F-17 — 1개 체크 < 2개 체크 < 3개 체크(단조 증가, 계단식 
 // Q-36 해소 — 자유서술 감지 단어(정탐·오탐·부정문 오탐 불문)는 콜멘토 적합도 점수에서 완전히
 // 분리됐다. 후보에 남으려면 tier 가 있어야 하므로(fit >= 50) 체크 2개 + 영역 0점으로 구간 안에
 // 들여놓고 q19 만 바꿔 가며 difficultyPart 가 흔들리지 않는지 본다.
-const callMentorDifficulty = (text) =>
+const callMentorDifficulty = (text: string) =>
   rankServices(
     makeInput({ obstacles: ["OBS_10", "OBS_11"], freeText: text }),
     makeAreaScores(0),

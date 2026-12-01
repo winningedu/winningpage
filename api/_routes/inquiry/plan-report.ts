@@ -1,15 +1,15 @@
 // POST /api/inquiry/plan-report
 // Authorization: Bearer <access_token>
 //
-// 심화탐구 설계 리포트(명세 No.25, 39, 59~70, 개발계획 §2 12, 13, 15, 16, 부록 B 2번).
+// 심화탐구 설계 리포트(명세 No.25, 39, 59~70, 개발계획 §2 12, 13, 15, 16, 부록 B 2번). 요청, 응답 계약은 shared/inquiry/plan-report.ts 다.
 //   요청  { sessionId: uuid, topicId: uuid }
-//   응답 200 { ok, design: DesignView, topic: TopicView, designReportId, session: SessionView,
+//   응답 200 { design: DesignView, topic: TopicView, designReportId, session: SessionView,
 //             attempts, result: "ok" | "done" }
 //         session 은 갱신된 세션 뷰다(클라이언트가 재조회 없이 designReportId, currentStep, status 를 반영한다).
 //         result "done" 은 같은 주제로 이미 만든 설계를 다시 요청한 멱등 응답이다(저장분을 돌려준다).
 //         attempts 는 design_report 모델 호출 누계다.
 //
-// 오류 코드(실패 본문 { ok: false, error: { code, message }, ...extra })
+// 오류 코드(problem 바디의 code, 확장 멤버는 extra)
 //   INVALID_BODY 400, NO_ENTITLEMENT 403(미차감 세션의 차감 재시도가 거절됨),
 //   SESSION_NOT_FOUND 404, SESSION_NOT_OPEN 409, STEP_ORDER 409(기본 정보가 비어 있음),
 //   TOPIC_NOT_IN_ROUND 409(최신 라운드 후보가 아님), SESSION_LOCKED 409(설계가 이미 있는 세션에 다른 주제),
@@ -26,18 +26,25 @@
 // 핸들러는 바디 검증, 세션 조회, 입력 조립, runGeneration 호출, HTTP 매핑만 한다. 판단은
 // _lib/inquiry/designFlow.ts, 러너는 _lib/inquiry/generate.ts 에서 검증한다.
 
+import { z } from "zod";
+import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
+import type { PlanReportResponse } from "../../../shared/inquiry/plan-report.js";
+import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { callStructured } from "../../_lib/ai/gemini.js";
-import { defineHandler, requireUserId } from "../../_lib/handler.js";
+import { userFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { user } from "../../_lib/hono/user.js";
+import { validate } from "../../_lib/hono/validate.js";
 import { asGradeLabel } from "../../_lib/inquiry/bootstrap.js";
 import {
-  fail,
+  inquiryProblem,
   loadAssetViews,
   loadHandoffView,
   loadSessionParts,
-  NO_ENTITLEMENT_MESSAGE,
-  SESSION_NOT_FOUND_MESSAGE,
+  noEntitlement,
+  sessionNotFound,
 } from "../../_lib/inquiry/compose.js";
-import type { Db } from "../../_lib/inquiry/db.js";
 import {
   loadDesignReport,
   loadLatestRoundTopics,
@@ -55,7 +62,6 @@ import {
   validateDesignBody,
 } from "../../_lib/inquiry/designFlow.js";
 import {
-  type GenerationSpec,
   generationErrorOf,
   retryNotesFor,
   runGeneration,
@@ -68,18 +74,27 @@ import {
 import { buildDesignPrompt } from "../../_lib/inquiry/prompts.js";
 import { parseGenerationState } from "../../_lib/inquiry/session.js";
 import { stageLabel, stageOf } from "../../_lib/inquiry/stage.js";
-import type { DesignReport } from "../../_lib/inquiry/types.js";
+import type {
+  AssetView,
+  Db,
+  DesignReport,
+  GenerationSpec,
+  ReportRow,
+  SessionRow,
+  TopicView,
+} from "../../_lib/inquiry/types.js";
 import {
-  type AssetView,
   primaryAssetOf,
   primaryReliability,
-  type ReportRow,
-  type SessionRow,
-  type TopicView,
   toDesignView,
   toTopicView,
 } from "../../_lib/inquiry/views.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+
+const guard = user({
+  unhandledMessage: "설계 리포트 생성에 실패했습니다.",
+  logLabel: "inquiry/plan-report",
+  headers: { "Cache-Control": "no-store" },
+});
 
 async function designViewOf(
   db: Db,
@@ -112,50 +127,37 @@ async function freshSessionView(db: Db, userId: string, sessionId: string) {
   return (await loadSessionParts(db, userId, fresh)).session;
 }
 
-export const config = { runtime: "nodejs", maxDuration: 60 };
-
-export default defineHandler({
-  methods: ["POST"],
-  auth: "user",
-  errorShape: "coded",
-  methodNotAllowedMessage: "POST만 허용됩니다.",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
-  authFailureExtra: { ok: false },
-  unhandledMessage: "설계 리포트 생성에 실패했습니다.",
-  unhandledCode: "INTERNAL",
-  unhandledExtra: { ok: false },
-  logLabel: "inquiry/plan-report",
-  headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
+export const planReport = userFactory
+  .createApp()
+  .post("/", guard, validate("json", z.unknown()), async (c) => {
     const startedAt = Date.now();
-    const userId = requireUserId(ctx);
-    const db = ctx.supabaseAdmin;
+    const { supabaseAdmin: db, user: me } = c.var;
+    const userId = me.id;
 
-    const body = validateDesignBody(req.body);
+    const body = validateDesignBody(c.req.valid("json"));
     if (!body.ok) {
-      fail(res, 400, "INVALID_BODY", body.reason);
-      return;
+      throw inquiryProblem(400, INQUIRY_ERROR.INVALID_BODY, body.reason);
     }
     const { sessionId, topicId } = body.body;
 
-    const row = await loadSession(db, userId, sessionId);
-    if (!row) {
-      fail(res, 404, "SESSION_NOT_FOUND", SESSION_NOT_FOUND_MESSAGE);
-      return;
-    }
+    // 최신 라운드 주제와 자산 읽기는 sessionId 만 쓰므로 세션 읽기와 함께 시작한다. 결과는 원래 순서대로 본다.
+    const rowRead = startEarly(loadSession(db, userId, sessionId));
+    const latestRead = startEarly(loadLatestRoundTopics(db, userId, sessionId));
+    const assetsRead = startEarly(loadAssetViews(db, userId, sessionId));
+    const row = await rowRead;
+    if (!row) throw sessionNotFound();
 
-    const latest = await loadLatestRoundTopics(db, userId, sessionId);
+    const latest = await latestRead;
     const decision = decideDesign({
       session: row,
       topicId,
       latestRoundTopicIds: latest.map((t) => t.id),
     });
     if (decision.kind === "error") {
-      fail(res, decision.status, decision.code, decision.message);
-      return;
+      throw inquiryProblem(decision.status, decision.code, decision.message);
     }
 
-    const assets = await loadAssetViews(db, userId, sessionId);
+    const assets = await assetsRead;
 
     if (decision.kind === "done") {
       const [report, topicRow] = await Promise.all([
@@ -168,31 +170,26 @@ export default defineHandler({
         );
       }
       const topic = toTopicView(topicRow);
-      res.status(200).json({
-        ok: true,
-        design: await designViewOf(db, userId, row, report, topic, assets),
+      const [design, parts] = await allInOrder(
+        designViewOf(db, userId, row, report, topic, assets),
+        loadSessionParts(db, userId, row),
+      );
+      return c.json({
+        design,
         topic,
         designReportId: report.id,
-        session: (await loadSessionParts(db, userId, row)).session,
+        session: parts.session,
         attempts: parseGenerationState(row.generation_state).modes.design_report
           .attempts,
         result: "done",
-      });
-      return;
+      } satisfies PlanReportResponse);
     }
 
     // 첫 추천 때 차감하지 못한 세션은 선점 전에 차감을 다시 시도한다(거절이면 선점하지 않는다).
     if (decision.retryCharge) {
-      const c = await consumeCredit(db, sessionId, userId);
-      if (!(c.charged || c.status === "already_charged")) {
-        fail(
-          res,
-          403,
-          "NO_ENTITLEMENT",
-          NO_ENTITLEMENT_MESSAGE,
-          tenantReasonExtra(c.tenantReason),
-        );
-        return;
+      const credit = await consumeCredit(db, sessionId, userId);
+      if (!(credit.charged || credit.status === "already_charged")) {
+        throw noEntitlement(credit.tenantReason);
       }
       await markSessionInProgress(db, userId, sessionId);
     }
@@ -201,8 +198,7 @@ export default defineHandler({
     if (!pre.ok) {
       const { ok: _ok, ...rest } = pre;
       const e = generationErrorOf({ kind: "precheck", ...rest });
-      fail(res, e.status, e.code, e.message, e.extra);
-      return;
+      throw inquiryProblem(e.status, e.code, e.message, e.extra);
     }
     const { info } = pre;
 
@@ -260,13 +256,12 @@ export default defineHandler({
     const outcome = await runGeneration(db, userId, sessionId, spec, deps);
     if (outcome.kind !== "ok") {
       const e = generationErrorOf(outcome);
-      fail(res, e.status, e.code, e.message, e.extra);
-      return;
+      throw inquiryProblem(e.status, e.code, e.message, e.extra);
     }
 
-    res.status(200).json({
-      ok: true,
-      design: await designViewOf(
+    // 설계 뷰의 과제 읽기와 갱신된 세션 읽기는 서로 기다릴 필요가 없다.
+    const [design, freshSession] = await allInOrder(
+      designViewOf(
         db,
         userId,
         row,
@@ -274,11 +269,15 @@ export default defineHandler({
         { ...topic, selected: true },
         assets,
       ),
+      freshSessionView(db, userId, sessionId),
+    );
+    return c.json({
+      design,
       topic: { ...topic, selected: true },
       designReportId: outcome.saved.id,
-      session: await freshSessionView(db, userId, sessionId),
+      session: freshSession,
       attempts: outcome.attempts,
       result: "ok",
-    });
-  },
-});
+    } satisfies PlanReportResponse);
+  })
+  .all("/", methodNotAllowed("POST"));

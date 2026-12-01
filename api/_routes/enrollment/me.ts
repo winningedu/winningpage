@@ -1,35 +1,37 @@
 // GET /api/enrollment/me
 //
-// 학생 본인의 올해 학적(학년, 그룹, 반, 번호)과 열린 변경 신청을 돌려준다(사 #109, #110, #40).
+// 학생 본인의 올해 학적(학년, 그룹, 반, 번호)과 열린 변경 신청을 돌려준다(사 #109, #110, #40). 응답 계약은 shared/enrollment/me.ts 다.
 // 학생은 student_enrollments 를 읽을 수 있지만 학급 이름(classes)은 읽을 수 없어 서버가 이름까지 풀어 준다.
 // 학생 id 는 토큰에서만 정한다.
 
+import type { z } from "zod";
+import type { meResponse } from "../../../shared/enrollment/me.js";
+import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import {
   type ClassInfo,
   loadClassIndex,
   loadTenant,
 } from "../../_lib/console/directory.js";
-import { defineHandler, requireUserId } from "../../_lib/handler.js";
-
-export const config = { runtime: "nodejs" };
+import { userFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { user } from "../../_lib/hono/user.js";
 
 function classParts(classes: Map<string, ClassInfo>, classId: string | null) {
   const cls = classId ? classes.get(classId) : undefined;
   return { groupName: cls?.groupName ?? null, className: cls?.name ?? null };
 }
 
-export default defineHandler({
-  methods: ["GET"],
-  auth: "user",
-  errorShape: "coded",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
+const guard = user({
   unhandledMessage: "학적을 불러오지 못했습니다.",
-  unhandledCode: "INTERNAL",
-  logLabel: "[enrollment/me]",
+  logLabel: "enrollment/me",
   headers: { "Cache-Control": "no-store" },
-  handler: async (_req, res, ctx) => {
-    const studentId = requireUserId(ctx);
-    const admin = ctx.supabaseAdmin;
+});
+
+export const enrollmentMe = userFactory
+  .createApp()
+  .get("/", guard, async (c) => {
+    const studentId = c.var.user.id;
+    const admin = c.var.supabaseAdmin;
 
     const { data: profile, error: profileError } = await admin
       .from("profiles")
@@ -39,19 +41,19 @@ export default defineHandler({
     if (profileError) throw new Error("profile lookup failed");
     const tenantId = profile?.tenant_id as string | null | undefined;
     if (!tenantId) {
-      res.status(200).json({
-        ok: true,
+      return c.json({
         orgType: null,
         isCatchAll: false,
         enrollment: null,
         pending: null,
-      });
-      return;
+      } satisfies z.output<typeof meResponse>);
     }
 
+    // 학급 목록은 기관 id 만 있으면 읽혀 기관 읽기와 함께 시작한다. 기관 읽기가 실패하면 그 오류가 먼저다.
+    const classesRead = startEarly(loadClassIndex(admin, tenantId));
     const tenant = await loadTenant(admin, tenantId);
     const [classes, enrollmentRead, pendingRead] = await Promise.all([
-      loadClassIndex(admin, tenantId),
+      classesRead,
       admin
         .from("student_enrollments")
         .select("school_year, grade, class_id, number")
@@ -75,8 +77,7 @@ export default defineHandler({
     const row = enrollmentRead.data;
     const pending = pendingRead.data;
 
-    res.status(200).json({
-      ok: true,
+    return c.json({
       orgType: tenant.orgType,
       isCatchAll: tenant.isCatchAll,
       enrollment: row
@@ -95,6 +96,6 @@ export default defineHandler({
             createdAt: pending.created_at,
           }
         : null,
-    });
-  },
-});
+    } satisfies z.output<typeof meResponse>);
+  })
+  .all("/", methodNotAllowed("GET"));

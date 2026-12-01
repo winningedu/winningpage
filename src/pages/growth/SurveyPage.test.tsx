@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
   fireEvent,
@@ -68,14 +69,16 @@ function setShell(b: Record<string, unknown> | null) {
 
 function renderPage() {
   return render(
-    <MemoryRouter initialEntries={["/app/growth/survey"]}>
-      <Routes>
-        <Route path="/app/growth/survey" element={<SurveyPage />} />
-        <Route path="/app/growth/collect" element={<p>활동 선택 화면</p>} />
-        <Route path="/app/growth" element={<p>시작 화면</p>} />
-        <Route path="/app/growth/generate" element={<p>생성 화면</p>} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={["/app/growth/survey"]}>
+        <Routes>
+          <Route path="/app/growth/survey" element={<SurveyPage />} />
+          <Route path="/app/growth/collect" element={<p>활동 선택 화면</p>} />
+          <Route path="/app/growth" element={<p>시작 화면</p>} />
+          <Route path="/app/growth/generate" element={<p>생성 화면</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 

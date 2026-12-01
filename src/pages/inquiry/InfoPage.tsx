@@ -13,18 +13,14 @@ import {
   addAsset,
   decideSubmit,
   fromAssetViews,
-  type InfoForm,
-  type InfoFormErrors,
   initialForm,
   initialPlanItemId,
   LOCKED_MESSAGE,
-  type LocalAsset,
   localWarnings,
   moveAsset,
   nextKey,
   onelineAsset,
   removeAsset,
-  type SubmitErrorView,
   submitErrorView,
   toAssetInputs,
   toggleRecord,
@@ -40,6 +36,12 @@ import SubmitError from "@/components/inquiry/info/SubmitError";
 import { CARD, CARD_HINT, CARD_TITLE } from "@/components/inquiry/info/styles";
 import Warnings from "@/components/inquiry/info/Warnings";
 import { INQUIRY_PATHS } from "@/components/inquiry/inquiryPaths";
+import type {
+  InfoForm,
+  InfoFormErrors,
+  LocalAsset,
+  SubmitErrorView,
+} from "@/components/inquiry/types";
 import ServiceBlockedNotice from "@/components/service/ServiceBlockedNotice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -48,8 +50,8 @@ import { useSession } from "@/context/SessionContext";
 import { trackEvent } from "@/lib/analytics";
 import { postAssets, postSession } from "@/lib/inquiry/api";
 import { clearGrowthHandoff, readGrowthHandoff } from "@/lib/inquiry/handoff";
-import { upsertStudentProfile } from "@/lib/inquiry/profile";
 import type { SessionResponse } from "@/lib/inquiry/types";
+import { saveStudentProfile } from "@/lib/student-profile/api";
 import { parseTenantReason } from "@/lib/tenantBlock";
 
 // 정보 입력(1단계) 화면. 경로: /app/inquiry
@@ -199,8 +201,8 @@ function InfoBody({ bootstrap }: { bootstrap: SessionResponse }) {
     setSubmitError(null);
     try {
       if (userId) {
-        await upsertStudentProfile(userId, {
-          gradeLabel: validation.value.gradeLabel,
+        await saveStudentProfile({
+          grade: validation.value.gradeLabel,
           semester: validation.value.semester,
           career: validation.value.career,
         });

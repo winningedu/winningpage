@@ -3,29 +3,29 @@
 
 import { SURVEY_LABELS } from "../../../../shared/growth-report/surveyLabels.js";
 import type { callText } from "../../ai/gemini.js";
-import {
-  AXIS_NAMES,
-  AXIS_TO_UNIVERSITY_FACTORS,
-  type AxisEvaluation,
-} from "../axes.js";
-import type { ConsistencyResult } from "../consistency.js";
+import { AXIS_NAMES, AXIS_TO_UNIVERSITY_FACTORS } from "../axes.js";
+
 import {
   NARRATIVE_STAGE_LABELS,
-  type Narrative,
   NO_DATA_TEXT,
   SECTION_REGISTRY,
-  type SectionItem,
   validateNarrative,
 } from "../sections.js";
 import { capPlanItems } from "../tracks.js";
-import type { Axis } from "../types.js";
+import type {
+  Axis,
+  AxisEvaluation,
+  ConsistencyOutcome,
+  Narrative,
+  SectionItem,
+  ValidationIssue,
+} from "../types.js";
 import {
   APP_AXIS_ROW_LABELS,
   AXIS_SECTION_IDS,
   EVIDENCE_EXEMPT_SECTION_IDS,
   FORBIDDEN_PHRASES,
-  type StepValidationResult,
-  type ValidationIssue,
+  type StepCheck,
   validateStep,
 } from "../validation.js";
 import {
@@ -37,19 +37,60 @@ import {
 } from "./evidenceAlias.js";
 import type {
   ActivitySignal,
+  CallInfo,
   Classification,
   ContextActivity,
   MatchSignals,
+  ModelStep,
   PlanItemDraft,
+  PromptBundle,
   ReportContext,
   StepOutput,
 } from "./types.js";
 
-export type ModelStep = 1 | 3 | 4 | 5 | 6 | 7;
-
 export type ResponseSchema = NonNullable<
   NonNullable<Parameters<typeof callText>[2]>["responseSchema"]
 >;
+
+/** 호출을 섹션별로 나누는 단계. 3, 5단계와 1단계는 나누지 않는다. */
+export type SplitStep = 4 | 6 | 7;
+
+/** 나눈 호출 하나가 만드는 것. 섹션 하나, 4단계 match, 7단계 planDraft 중 하나다. */
+export type StepCall =
+  | { kind: "section"; id: string }
+  | { kind: "match" }
+  | { kind: "planDraft" };
+
+export interface StepPromptInput {
+  context: ReportContext;
+  /**
+   * 1단계 묶음 호출에서 이 호출이 읽을 활동. 없으면 context 의 활동 전부다.
+   * 별칭은 묶음과 상관없이 전체 context 기준으로 유지한다.
+   */
+  batch?: ReportContext["activities"];
+  /** 1단계 묶음 번호(0부터). 호출 정보에만 쓴다. */
+  batchIndex?: number;
+  /** 4, 6, 7단계에서 이 호출이 만들 것. 이 단계들은 필수다. */
+  call?: StepCall;
+  prior: {
+    signals?: ActivitySignal[];
+    classification?: Classification;
+    narrative?: Narrative;
+    match?: MatchSignals;
+    consistency?: ConsistencyOutcome;
+    axes?: AxisEvaluation[];
+    /** 1-8 반복 문제의식 항목의 text. 섹션 간 서술이 어긋나지 않게 모든 호출에 싣는다. */
+    problems?: string[];
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 응답 파싱
+// ---------------------------------------------------------------------------
+
+export type ParseResult =
+  | { ok: true; output: StepOutput }
+  | { ok: false; issues: ValidationIssue[] };
 
 /**
  * 단일 호출 단계(1, 3, 5)의 응답 최대 출력 토큰(1단계는 묶음 한 번당).
@@ -77,15 +118,6 @@ export const TABLE_SECTION_CALL_MAX_OUTPUT_TOKENS = 1024;
 export const MATCH_CALL_MAX_OUTPUT_TOKENS = 1536;
 /** 7단계 planDraft 호출의 최대 출력 토큰. 필수 3건, 권장 3건(항목당 약 250토큰)의 약 1.3배다. */
 export const PLAN_DRAFT_CALL_MAX_OUTPUT_TOKENS = 2048;
-
-/** 호출을 섹션별로 나누는 단계. 3, 5단계와 1단계는 나누지 않는다. */
-export type SplitStep = 4 | 6 | 7;
-
-/** 나눈 호출 하나가 만드는 것. 섹션 하나, 4단계 match, 7단계 planDraft 중 하나다. */
-export type StepCall =
-  | { kind: "section"; id: string }
-  | { kind: "match" }
-  | { kind: "planDraft" };
 
 const AXIS_LIST: readonly Axis[] = ["A", "B", "C", "D", "E"];
 const KEYWORD_LIMIT = 5;
@@ -421,51 +453,6 @@ function callMaxOutputTokens(call: StepCall): number {
       return PLAN_DRAFT_CALL_MAX_OUTPUT_TOKENS;
   }
 }
-
-/**
- * 모델 호출 하나가 무엇인지 알리는 정보. 호출 기록(계기판)을 붙일 때 읽는다.
- * kind 는 1단계 묶음 batch, 4, 6, 7단계 섹션 section, match, planDraft, 나뉘지 않은 3, 5단계 step 이다.
- * sectionId 는 section 호출에서만, batchIndex(0부터)는 batch 호출에서만 값이 있다.
- * attempt 는 첫 호출 0, 같은 요청 안 재요청 1이다.
- */
-export type CallInfo = {
-  step: ModelStep;
-  kind: "batch" | "section" | "match" | "planDraft" | "step";
-  sectionId: string | null;
-  batchIndex: number | null;
-  attempt: 0 | 1;
-};
-
-export type PromptBundle = {
-  system: string;
-  user: string;
-  responseSchema: ResponseSchema;
-  maxOutputTokens: number;
-  callInfo: CallInfo;
-};
-
-export type StepPromptInput = {
-  context: ReportContext;
-  /**
-   * 1단계 묶음 호출에서 이 호출이 읽을 활동. 없으면 context 의 활동 전부다.
-   * 별칭은 묶음과 상관없이 전체 context 기준으로 유지한다.
-   */
-  batch?: ReportContext["activities"];
-  /** 1단계 묶음 번호(0부터). 호출 정보에만 쓴다. */
-  batchIndex?: number;
-  /** 4, 6, 7단계에서 이 호출이 만들 것. 이 단계들은 필수다. */
-  call?: StepCall;
-  prior: {
-    signals?: ActivitySignal[];
-    classification?: Classification;
-    narrative?: Narrative;
-    match?: MatchSignals;
-    consistency?: ConsistencyResult;
-    axes?: AxisEvaluation[];
-    /** 1-8 반복 문제의식 항목의 text. 섹션 간 서술이 어긋나지 않게 모든 호출에 싣는다. */
-    problems?: string[];
-  };
-};
 
 const json = (v: unknown): string => JSON.stringify(v, null, 1);
 
@@ -852,14 +839,6 @@ export function buildStepPrompt(
         : info("step"),
   };
 }
-
-// ---------------------------------------------------------------------------
-// 응답 파싱
-// ---------------------------------------------------------------------------
-
-export type ParseResult =
-  | { ok: true; output: StepOutput }
-  | { ok: false; issues: ValidationIssue[] };
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -1519,7 +1498,7 @@ export function validateStepOutput(
   output: StepOutput,
   context: ReportContext,
   extra: { axes?: AxisEvaluation[]; call?: StepCall } = {},
-): StepValidationResult {
+): StepCheck {
   const sections = output.sections ?? [];
   // 나눈 호출이면 그 호출이 만든 것만 검증한다. planDraft 상한은 planDraft 호출이 아니면 보지 않는다.
   const checksPlan =

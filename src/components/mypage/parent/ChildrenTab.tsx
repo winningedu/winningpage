@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useMyChildren } from "@/lib/mypage/hooks";
 import { linkCodeLabel } from "@/lib/parentLink";
-import { supabase } from "@/lib/supabase";
-import ChildCard, { type Child } from "./ChildCard";
+import type { MyChild } from "../../../../shared/mypage/children.js";
+import ChildCard from "./ChildCard";
 import LinkChildModal from "./LinkChildModal";
 import RemoveChildModal from "./RemoveChildModal";
 
 // 학부모 마이페이지 "자녀 등록 및 수정" 탭
 // (Figma 3610:2365 빈 상태 / 3636:104 목록).
 //
-// 목록은 fn_parent_children(sql/73) 하나로 받는다. 클라이언트에서 조립할 수
+// 목록은 GET /api/mypage/children(fn_parent_children, sql/73) 하나로 받는다. 클라이언트에서 조립할 수
 // 없는 데이터라서다 — profiles_select_own 때문에 학부모는 자녀의 이름·학교를
 // 못 읽고, 이용 권한도 못 읽는다(그 RPC 파일 상단 주석 참고).
 
@@ -35,34 +36,16 @@ function EmptyState({ onOpenLink }: { onOpenLink: () => void }) {
 }
 
 export default function ChildrenTab() {
-  const [children, setChildren] = useState<Child[] | null>(null); // null = 로딩 중
-  const [loadError, setLoadError] = useState("");
+  const query = useMyChildren();
+  // undefined = 로딩 중. 읽기에 실패하면 빈 목록과 안내 문구를 보여준다.
+  const children = query.isError ? [] : query.data?.items;
+  const loadError = query.isError
+    ? "자녀 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."
+    : "";
   const [linkOpen, setLinkOpen] = useState(false);
-  const [removeTarget, setRemoveTarget] = useState<Child | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<MyChild | null>(null);
 
-  const reload = useCallback(async () => {
-    const { data, error } = await supabase.rpc("fn_parent_children");
-    if (error) {
-      console.error("자녀 목록 조회 실패:", error);
-      setLoadError(
-        "자녀 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
-      );
-      setChildren([]);
-      return;
-    }
-    setLoadError("");
-    // fn_parent_children의 생성 반환 타입은 services를 Json(jsonb 컬럼)으로,
-    // link_status를 string으로만 표현한다 — 실제 payload 모양(ChildCard.tsx의
-    // Child/ChildService)으로 캐스트한다. link_status는 ChildCard의
-    // STATUS_BADGE[...] || STATUS_BADGE.pending! 폴백이 예상 밖 값도 안전하게 받는다.
-    setChildren((data || []) as unknown as Child[]);
-  }, []);
-
-  useEffect(() => {
-    reload();
-  }, [reload]);
-
-  if (children === null) {
+  if (children === undefined) {
     return (
       <p className="text-[0.875rem] text-ink-sub">자녀 목록 불러오는 중...</p>
     );
@@ -105,20 +88,13 @@ export default function ChildrenTab() {
         </>
       )}
 
-      <LinkChildModal
-        open={linkOpen}
-        onClose={() => setLinkOpen(false)}
-        onLinked={reload}
-      />
+      <LinkChildModal open={linkOpen} onClose={() => setLinkOpen(false)} />
 
       <RemoveChildModal
         open={!!removeTarget}
         child={removeTarget}
         onClose={() => setRemoveTarget(null)}
-        onRemoved={() => {
-          setRemoveTarget(null);
-          reload();
-        }}
+        onRemoved={() => setRemoveTarget(null)}
       />
     </section>
   );

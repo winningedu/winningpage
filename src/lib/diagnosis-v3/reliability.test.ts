@@ -1,9 +1,8 @@
 import { describe, expect, test } from "vitest";
-import type { Likert } from "./likert.js";
 import { scoreReliability } from "./reliability.js";
 import { SCORE_SHEETS } from "./source/scoreSheets.js";
 import { CALC_EXAMPLE } from "./testFixtures.js";
-import type { DiagnosisV3Answers } from "./types.js";
+import type { DiagnosisV3Answers, Likert } from "./types.js";
 
 describe("response reliability (17_신뢰도, spec No 42-47)", () => {
   test("계산 예시 A11: no flag, 학습진단 양호, 기질 정상", () => {

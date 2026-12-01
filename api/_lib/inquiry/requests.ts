@@ -1,5 +1,8 @@
 // assets, submission, reports 요청 본문과 쿼리 검증, 자산 행 변환(부록 A 2~4번). 순수 함수만 둔다.
 // 여기서는 모양만 본다. 값의 의미 검증(빈틈 1개, 한 줄 길이 등)은 assets.ts validateAssetInputs 가 한다.
+
+import type { AssetsBody } from "../../../shared/inquiry/assets.js";
+import type { SubmissionBody } from "../../../shared/inquiry/submission.js";
 import { reliabilityOf } from "./assets.js";
 import {
   INTERVIEW_ENDING_LABELS,
@@ -17,14 +20,14 @@ import type {
   SubmissionSections,
 } from "./types.js";
 
+type Parsed<T> = { ok: true; body: T } | { ok: false; reason: string };
+
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** 한 세션이 가질 자산 상한. 출발 활동 후보 목록 상한과 같다. */
 const MAX_ASSETS = 20;
 /** 작성본 한 절의 저장 상한(부록 A 3번). */
 const MAX_SECTION_CHARS = 20_000;
-
-type Parsed<T> = { ok: true; body: T } | { ok: false; reason: string };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -100,12 +103,6 @@ function parseItem(raw: unknown): AssetInput | null {
   return null;
 }
 
-export type AssetsBody = {
-  sessionId: string;
-  items: AssetInput[];
-  planItemId: string | null;
-};
-
 export function validateAssetsBody(body: unknown): Parsed<AssetsBody> {
   if (!isRecord(body))
     return { ok: false, reason: "요청 본문이 올바르지 않아요." };
@@ -144,11 +141,6 @@ export function toAssetRows(items: AssetInput[]): NewAssetRow[] {
     oneline_text: item.kind === "oneline" ? item.text : null,
   }));
 }
-
-export type SubmissionBody = {
-  sessionId: string;
-  sections: SubmissionSections;
-};
 
 export function validateSubmissionBody(body: unknown): Parsed<SubmissionBody> {
   if (!isRecord(body))

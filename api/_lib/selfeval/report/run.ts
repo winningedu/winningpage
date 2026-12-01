@@ -5,7 +5,7 @@
 
 import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
 import type { callStructured } from "../../ai/gemini.js";
-import type { AiTrace } from "../../ai/telemetry/trace.js";
+import type { AiTrace } from "../../types.js";
 import { STEP_BUDGET_MS, type StoredReport } from "../types.js";
 import { buildReport } from "./build.js";
 import { composeTexts } from "./compose.js";

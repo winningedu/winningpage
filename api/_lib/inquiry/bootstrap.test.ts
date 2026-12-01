@@ -6,8 +6,7 @@ import {
   decideCreate,
   validateSessionBody,
 } from "./bootstrap.js";
-import type { GrowthReportRow, PlanItemRow } from "./growthHandoff.js";
-import type { Area } from "./types.js";
+import type { Area, GrowthReportRow, PlanItemRow } from "./types.js";
 
 const info = {
   gradeLabel: "고2",

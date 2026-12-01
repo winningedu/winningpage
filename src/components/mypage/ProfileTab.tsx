@@ -5,16 +5,25 @@
 // 직접 판독해 반영했다. 정확한 여백·폰트 스케일까지 픽셀 재현하지는 않았다(러프 구현 지시).
 
 import { ChevronRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import CatchAllTenantField from "@/components/enrollment/CatchAllTenantField";
 import ChangeRequestSection from "@/components/enrollment/ChangeRequestSection";
 import type { MyEnrollmentState } from "@/components/enrollment/useMyEnrollment";
 import { site } from "@/config/site";
+import {
+  useLinkCode,
+  useMyProfile,
+  useMyTenant,
+  useRefreshMyTenant,
+  useReissueLinkCode,
+  useStudentParent,
+  useUpdateProfile,
+} from "@/lib/mypage/hooks";
 import { linkCodeLabel } from "@/lib/parentLink";
-import { supabase } from "@/lib/supabase";
 import { isValidTimeZone } from "@/lib/time/zone";
 import type { Tables } from "@/types/database.types";
+import type { UpdateProfileBody } from "../../../shared/mypage/profile.js";
 import ChangeEmailModal from "./ChangeEmailModal";
 import ChangePasswordModal from "./ChangePasswordModal";
 import ChangePhoneModal from "./ChangePhoneModal";
@@ -25,10 +34,37 @@ import ToggleRow from "./ToggleRow";
 import UnlinkParentModal from "./UnlinkParentModal";
 import WithdrawModal from "./WithdrawModal";
 
-/** reissue_link_code RPC(jsonb 반환)의 성공 payload 모양. 생성 타입은 RPC 반환을 Json 으로만 표현한다. */
-interface SignupProfileRpcResult {
-  ok: boolean;
-  link_code?: string | null;
+interface ProfileUser {
+  id: string;
+  email?: string;
+}
+
+// 생성 타입(Tables<"profiles">)에서 파생시켜 null 가능 여부가 실제 스키마와
+// 어긋나지 않게 한다. 전부 optional인 이유, 이 prop은 마이페이지 셸
+// (useMyPageProfile.Profile, 컬럼 집합이 다름)이 넘겨주는데, 셸이 어떤 컬럼을
+// select 했는지 이 컴포넌트가 강제할 수 없다(birth_date/gender는 이 컴포넌트가
+// GET /api/mypage/profile 로 직접 다시 읽어 보강한다. 소속은 org_code가 아니라
+// GET /api/mypage/tenant(fn_my_tenant)로 별도 조회한다, 아래 myTenant 참고).
+type Profile = Partial<
+  Pick<
+    Tables<"profiles">,
+    | "id"
+    | "name"
+    | "email"
+    | "phone"
+    | "guardian_phone"
+    | "school_type"
+    | "school_name"
+    | "birth_date"
+    | "gender"
+  >
+>;
+
+interface ProfileTabProps {
+  user: ProfileUser | null;
+  profile: Profile | null;
+  isParent: boolean;
+  enrollment: MyEnrollmentState;
 }
 
 // `profiles.school_type`의 실제 값 집합 — 이 필드는 코드값이 아니라 한글 원문을 그대로
@@ -69,7 +105,7 @@ function timeZoneOptions(current: string): string[] {
   return [...names].sort();
 }
 
-function cleanText(value) {
+function cleanText(value: unknown) {
   return String(value || "").trim();
 }
 
@@ -105,51 +141,6 @@ function formatGender(value: string) {
   if (upper === "F" || upper === "FEMALE" || trimmed === "여") return "여성";
   return trimmed;
 }
-
-type ProfileUser = {
-  id: string;
-  email?: string;
-};
-
-// 생성 타입(Tables<"profiles">)에서 파생시켜 null 가능 여부가 실제 스키마와
-// 어긋나지 않게 한다. 전부 optional인 이유 — 이 prop은 마이페이지 셸
-// (useMyPageProfile.Profile, 컬럼 집합이 다름)이 넘겨주는데, 셸이 어떤 컬럼을
-// select 했는지 이 컴포넌트가 강제할 수 없다(위 174번째 줄 주석과 동일한 사유로
-// birth_date/gender는 이 컴포넌트가 직접 다시 읽어 보강한다. 소속은
-// org_code가 아니라 fn_my_tenant() RPC로 별도 조회한다, 아래 myTenant 참고).
-type Profile = Partial<
-  Pick<
-    Tables<"profiles">,
-    | "id"
-    | "name"
-    | "email"
-    | "phone"
-    | "guardian_phone"
-    | "school_type"
-    | "school_name"
-    | "birth_date"
-    | "gender"
-  >
->;
-
-// 소속 — profiles.org_code는 죽은 컬럼(2026-09-22 tenant 전환)이라 더 이상
-// select하지 않는다. 표시는 fn_my_tenant() RPC로만 한다(아래 useEffect). id는
-// 이 화면이 쓰지 않아(표시는 name만) 담지 않는다.
-type MyTenant = { name: string };
-
-type ParentLink = {
-  id: string;
-  status: string;
-  date?: string | null;
-  name?: string | null;
-};
-
-type ProfileTabProps = {
-  user: ProfileUser | null;
-  profile: Profile | null;
-  isParent: boolean;
-  enrollment: MyEnrollmentState;
-};
 
 export default function ProfileTab({
   user,
@@ -194,9 +185,14 @@ export default function ProfileTab({
   const [orgCodeOpen, setOrgCodeOpen] = useState(false);
   // 소속 — undefined 로딩중, null 미설정(OrgCodeModal 진입 가능), {name} 설정됨
   // (읽기 전용, 진입 버튼 숨김 — 1회 입력 원칙, 2026-09-22 tenant 전환).
-  const [myTenant, setMyTenant] = useState<MyTenant | null | undefined>(
-    undefined,
-  );
+  // 읽기에 실패하면 미설정으로 본다(예전과 같다).
+  const tenantQuery = useMyTenant(!isParent && Boolean(profileId));
+  const refreshMyTenant = useRefreshMyTenant();
+  const myTenant = tenantQuery.isError
+    ? null
+    : tenantQuery.isPending
+      ? undefined
+      : tenantQuery.data.tenant;
 
   // 기타 소속 학생은 소속코드로 기관을 옮긴다(결정 96). 소속 칸에 입력 진입점을 둔다.
   const isCatchAll =
@@ -210,160 +206,71 @@ export default function ProfileTab({
   });
   const [savingSchool, setSavingSchool] = useState(false);
 
-  // 학부모 연동 상태 — undefined 로딩중, null 연결 없음, {id,status,date} 연결/요청 있음.
-  const [parentLink, setParentLink] = useState<ParentLink | null | undefined>(
-    undefined,
-  );
+  // 학부모 연동 상태, undefined 로딩중, null 연결 없음, 행 있음(연결 또는 요청).
+  // 학부모 연결 상태, GET /api/mypage/student-parent(fn_student_parent, sql/77, SECURITY DEFINER)가 profiles RLS
+  // (profiles_select_own)로는 못 읽는 학부모 이름까지 좁게 우회해 돌려준다(PaymentsTab.tsx가 같은 RPC 를 쓴다).
+  // RPC가 approved를 먼저 정렬해 돌려준다, 첫 행만 쓴다. 읽기에 실패하면 연결 없음으로 본다.
+  const studentParentQuery = useStudentParent(Boolean(profileId) && !isParent);
+  const [unlinked, setUnlinked] = useState(false);
+  const parentLink = unlinked
+    ? null
+    : studentParentQuery.isError
+      ? null
+      : studentParentQuery.isPending
+        ? undefined
+        : (studentParentQuery.data.items[0] ?? null);
   // 연결 해제 재확인 모달(비밀번호 재인증 포함, UnlinkParentModal.tsx) 열림 여부.
   const [unlinkOpen, setUnlinkOpen] = useState(false);
 
-  // 내 연결코드.
-  const [linkCode, setLinkCode] = useState("");
-  const [reissuing, setReissuing] = useState(false);
+  // 내 연결코드, GET /api/mypage/link-code(student_link_codes 활성 코드 1건, RLS: 본인 조회만 허용).
+  const linkCodeQuery = useLinkCode(!isParent && Boolean(profileId));
+  const linkCode = linkCodeQuery.data?.code ?? "";
+  const reissue = useReissueLinkCode();
+  const reissuing = reissue.isPending;
+  const updateProfile = useUpdateProfile();
 
   // profile prop은 마이페이지 셸(다른 에이전트가 동시 작업 중)이 어떤 컬럼을 select 했는지에
-  // 따라 형태가 달라질 수 있어, 이 탭에 필요한 컬럼(학교·수신동의 2종)을 user.id 기준으로
+  // 따라 형태가 달라질 수 있어, 이 탭에 필요한 컬럼(학교, 수신동의 2종)을 GET /api/mypage/profile 로
   // 직접 다시 읽어 보강한다. 실패해도 화면은 profile prop 값으로 그대로 동작한다.
+  // 처음 읽은 값만 채운다(저장한 값은 캐시가 따라가므로, 다시 읽은 값으로 고르는 중인 시간대를 덮지 않는다).
+  const profileQuery = useMyProfile(Boolean(profileId));
+  const seeded = useRef(false);
   useEffect(() => {
-    if (!profileId) return;
-    let alive = true;
+    const data = profileQuery.data;
+    if (!data || seeded.current) return;
+    seeded.current = true;
 
-    (async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select(
-          "name, email, phone, guardian_phone, school_type, school_name, birth_date, gender, time_zone, marketing_agreed, ads_agreed",
-        )
-        .eq("id", profileId)
-        .maybeSingle();
-
-      if (!alive || error || !data) return;
-
-      setForm((prev) => ({
-        ...prev,
-        name: data.name ?? prev.name,
-        email: data.email ?? prev.email,
-        phone: data.phone ?? prev.phone,
-        guardian_phone: data.guardian_phone ?? prev.guardian_phone,
-        school_type: data.school_type ?? prev.school_type,
-        school_name: data.school_name ?? prev.school_name,
-        birth_date: data.birth_date ?? prev.birth_date,
-        gender: data.gender ?? prev.gender,
-      }));
-      setTimeZone(data.time_zone);
-      setTimeZoneDraft(data.time_zone);
-      setToggles({
-        marketing_agreed: Boolean(data.marketing_agreed),
-        ads_agreed: Boolean(data.ads_agreed),
-      });
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, [profileId]);
-
-  // 학부모 연동 상태 — 승인/대기 중 연결만 읽기 전용으로 조회한다. profiles RLS가
-  // 본인 행만 select 허용해(profiles_select_own) parent_child_links를 직접 읽어서는
-  // 연결된 학부모의 이름을 못 가져온다 — fn_student_parent(sql/77, SECURITY DEFINER)가
-  // 그 제약을 좁게 우회해 이름까지 함께 돌려준다(PaymentsTab.tsx가 이미 같은 RPC 사용 중).
-  useEffect(() => {
-    if (!profileId || isParent) return;
-    let alive = true;
-
-    (async () => {
-      const { data, error } = await supabase.rpc("fn_student_parent");
-
-      if (!alive) return;
-      if (error || !Array.isArray(data) || data.length === 0) {
-        setParentLink(null);
-        return;
-      }
-      // RPC가 approved를 먼저 정렬해 돌려준다 — 첫 행만 쓴다.
-      const row = data[0];
-      if (!row) {
-        setParentLink(null);
-        return;
-      }
-      setParentLink({
-        id: row.link_id,
-        status: row.link_status,
-        date: row.linked_at,
-        name: row.parent_name,
-      });
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, [profileId, isParent]);
-
-  // 내 연결코드 — student_link_codes 활성 코드 1건(RLS: 본인 조회만 허용).
-  useEffect(() => {
-    if (!profileId || isParent) return;
-    let alive = true;
-
-    (async () => {
-      const { data, error } = await supabase
-        .from("student_link_codes")
-        .select("code")
-        .eq("student_id", profileId)
-        .eq("is_active", true)
-        .maybeSingle();
-
-      if (!alive || error) return;
-      setLinkCode(data?.code || "");
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, [profileId, isParent]);
-
-  // 소속 — fn_my_tenant()(2026-09-22 tenant 전환)로 조회한다. profiles.org_code는
-  // 죽은 컬럼이라 더 이상 직접 select하지 않는다. 1행이면 설정됨(읽기 전용),
-  // 0행이면 미설정(OrgCodeModal로 1회 입력 가능) — 아래 렌더가 이 상태로 분기한다.
-  useEffect(() => {
-    if (!profileId || isParent) return;
-    let alive = true;
-
-    (async () => {
-      const { data, error } = await supabase.rpc("fn_my_tenant");
-
-      if (!alive) return;
-      if (error || !Array.isArray(data) || data.length === 0) {
-        setMyTenant(null);
-        return;
-      }
-      const row = data[0];
-      setMyTenant(row ? { name: row.name } : null);
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, [profileId, isParent]);
+    setForm((prev) => ({
+      ...prev,
+      name: data.name ?? prev.name,
+      email: data.email ?? prev.email,
+      phone: data.phone ?? prev.phone,
+      guardian_phone: data.guardian_phone ?? prev.guardian_phone,
+      school_type: data.school_type ?? prev.school_type,
+      school_name: data.school_name ?? prev.school_name,
+      birth_date: data.birth_date ?? prev.birth_date,
+      gender: data.gender ?? prev.gender,
+    }));
+    setTimeZone(data.time_zone);
+    setTimeZoneDraft(data.time_zone);
+    setToggles({
+      marketing_agreed: Boolean(data.marketing_agreed),
+      ads_agreed: Boolean(data.ads_agreed),
+    });
+  }, [profileQuery.data]);
 
   function updateForm(key: keyof typeof form, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
-  // 공용 저장 헬퍼 — src/pages/MyPage.jsx handleSubmit의 upsert 흐름을 재사용한다.
-  async function persistProfile(fields: Record<string, unknown>) {
-    // profiles.id는 PK라 upsert onConflict("id")에 반드시 값이 있어야 한다.
-    // 호출부는 전부 profileId가 로드된 뒤에만 노출되는 버튼이라 실질적으로는
-    // 항상 참이지만, 생성 Update 타입이 string을 요구해(undefined 불가) 방어적으로 막는다.
+  // 공용 저장 헬퍼, PATCH /api/mypage/profile 로 받은 칸만 저장한다(서버가 id 를 토큰의 사용자로 정한다).
+  async function persistProfile(fields: UpdateProfileBody) {
+    // 호출부는 전부 profileId가 로드된 뒤에만 노출되는 버튼이라 실질적으로는 항상 참이다.
     if (!profileId) return false;
-    const payload = {
-      id: profileId,
-      updated_at: new Date().toISOString(),
-      ...fields,
-    };
-    const { error } = await supabase
-      .from("profiles")
-      .upsert(payload, { onConflict: "id" });
 
-    if (error) {
+    try {
+      await updateProfile.mutateAsync(fields);
+    } catch (error) {
       console.error("프로필 저장 실패:", error);
       setErrorMsg("저장에 실패했습니다. 잠시 후 다시 시도해 주세요.");
       return false;
@@ -412,27 +319,25 @@ export default function ProfileTab({
   // (sql/00_base_schema.sql) 스키마 변경 없이 바로 저장한다. 낙관적 업데이트 후 실패 시 롤백.
   async function persistToggle(key: keyof typeof toggles, value: boolean) {
     setToggles((prev) => ({ ...prev, [key]: value }));
-    const ok = await persistProfile({ [key]: value });
+    const ok = await persistProfile(
+      key === "marketing_agreed"
+        ? { marketing_agreed: value }
+        : { ads_agreed: value },
+    );
     if (!ok) setToggles((prev) => ({ ...prev, [key]: !value }));
   }
 
-  // 연결코드 재발급 — sql/40_auth_signup.sql의 reissue_link_code RPC를 그대로 호출한다.
-  async function handleReissueCode() {
+  // 연결코드 재발급, POST /api/mypage/link-code(sql/40_auth_signup.sql의 reissue_link_code RPC).
+  function handleReissueCode() {
     if (reissuing) return;
-    setReissuing(true);
-    const { data, error } = await supabase.rpc("reissue_link_code");
-    setReissuing(false);
-    if (error) {
-      console.error("연결코드 재발급 실패:", error);
-      setErrorMsg(
-        `${linkCodeLabel()} 재발급에 실패했습니다. 잠시 후 다시 시도해 주세요.`,
-      );
-      return;
-    }
-    // 생성 타입은 RPC 반환을 Json으로만 표현한다 — 실제 payload 모양은
-    // SignupProfileRpcResult(위, reissue_link_code도 { ok, link_code } 형태).
-    const result = data as unknown as SignupProfileRpcResult;
-    if (result?.link_code) setLinkCode(result.link_code);
+    reissue.mutate(undefined, {
+      onError: (error) => {
+        console.error("연결코드 재발급 실패:", error);
+        setErrorMsg(
+          `${linkCodeLabel()} 재발급에 실패했습니다. 잠시 후 다시 시도해 주세요.`,
+        );
+      },
+    });
   }
 
   const schoolSummary =
@@ -450,16 +355,16 @@ export default function ProfileTab({
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-ink">
-                    {parentLink.name || "학부모님"}
+                    {parentLink.parent_name || "학부모님"}
                   </span>
                   <span
                     className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                      parentLink.status === "approved"
+                      parentLink.link_status === "approved"
                         ? "bg-surface-info text-accent"
                         : "bg-surface-footer text-ink-sub"
                     }`}
                   >
-                    {parentLink.status === "approved"
+                    {parentLink.link_status === "approved"
                       ? "연결됨"
                       : "승인 대기중"}
                   </span>
@@ -472,10 +377,10 @@ export default function ProfileTab({
                   연결 해제
                 </button>
               </div>
-              {parentLink.date && (
+              {parentLink.linked_at && (
                 <p className="mt-1 text-xs text-ink-sub">
-                  {formatLinkDate(parentLink.date)}{" "}
-                  {parentLink.status === "approved" ? "연결" : "요청"}
+                  {formatLinkDate(parentLink.linked_at)}{" "}
+                  {parentLink.link_status === "approved" ? "연결" : "요청"}
                 </p>
               )}
             </div>
@@ -628,8 +533,8 @@ export default function ProfileTab({
       {!isParent && myTenant && isCatchAll && (
         <CatchAllTenantField
           tenantName={myTenant.name}
-          onJoined={(tenantName) => {
-            setMyTenant({ name: tenantName });
+          onJoined={() => {
+            void refreshMyTenant();
             void enrollment.reload();
             window.dispatchEvent(new Event("winning-profile-updated"));
           }}
@@ -804,17 +709,16 @@ export default function ProfileTab({
 
       <UnlinkParentModal
         open={unlinkOpen}
-        linkId={parentLink?.id ?? null}
+        linkId={parentLink?.link_id ?? null}
         onClose={() => setUnlinkOpen(false)}
-        onSuccess={() => setParentLink(null)}
+        onSuccess={() => setUnlinked(true)}
       />
 
       <OrgCodeModal
         open={orgCodeOpen}
         {...(profileId !== undefined && { profileId })}
         onClose={() => setOrgCodeOpen(false)}
-        onChanged={(tenantName) => {
-          setMyTenant({ name: tenantName });
+        onChanged={() => {
           window.dispatchEvent(new Event("winning-profile-updated"));
         }}
       />

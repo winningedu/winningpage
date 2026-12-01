@@ -2,9 +2,12 @@
 // 계산 예시 sheet (고1, diagnosed 2026-11-09); values the sheet leaves open
 // (q5, q21, q15 keys, admission year) are picked here and marked.
 
-import type { TrackCode } from "./codes.js";
-import type { Likert } from "./likert.js";
-import type { DiagnosisV3Answers, DiagnosisV3Context } from "./types.js";
+import type {
+  DiagnosisV3Answers,
+  DiagnosisV3Context,
+  Likert,
+  TrackCode,
+} from "./types.js";
 
 const L = (...values: Likert[]) => values;
 

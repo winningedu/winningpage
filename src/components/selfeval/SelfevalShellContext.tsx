@@ -9,9 +9,9 @@ import {
   useState,
 } from "react";
 import { useSession } from "@/context/SessionContext";
-import { growthProfileNameQuery } from "@/lib/growth/profile";
 import { SelfevalApiError, selfevalEntryQuery } from "@/lib/selfeval/queries";
 import type { EntryResponse, SessionListItem } from "@/lib/selfeval/types";
+import { studentNameQuery } from "@/lib/student-profile/api";
 import type { SelfevalScreenStep } from "./deriveSelfevalSteps";
 
 // 자기평가서 셸 전역 상태. 성장설계 GrowthShellContext 와 같은 구조다.
@@ -58,7 +58,7 @@ export function SelfevalShellProvider({ children }: { children: ReactNode }) {
   const query = useQuery(selfevalEntryQuery(userId));
   const { refetch } = query;
   // 이름 조회는 성장설계와 같은 profiles 본인 행이라 쿼리를 그대로 쓴다(캐시도 공유한다).
-  const { data: studentName = null } = useQuery(growthProfileNameQuery(userId));
+  const { data: studentName = null } = useQuery(studentNameQuery(userId));
   const refetchEntry = useCallback(async () => {
     await refetch();
   }, [refetch]);

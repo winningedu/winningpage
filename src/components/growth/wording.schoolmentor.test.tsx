@@ -67,6 +67,8 @@ describe.each([
   it("ProfileCard 안내 문구", async () => {
     await setSite(strip);
     const { default: ProfileCard } = await import("./start/ProfileCard");
+    // resetModules 뒤라 쿼리 모듈도 같은 그래프에서 불러야 컨텍스트가 이어진다.
+    const { QueryWrapper } = await import("@/components/enrollment/testUtils");
     render(
       <ProfileCard
         values={{
@@ -81,6 +83,7 @@ describe.each([
         usedInitial={false}
         onSaved={async () => {}}
       />,
+      { wrapper: QueryWrapper },
     );
 
     expect(
@@ -93,12 +96,14 @@ describe.each([
   it("ManualActivityCard 설명", async () => {
     await setSite(strip);
     const { ManualActivityCard } = await import("./collect/ManualActivityCard");
+    // resetModules 로 모듈을 다시 불러오므로 react-query 도 같은 복사본에서 가져온다.
+    const { QueryClient, QueryClientProvider } = await import(
+      "@tanstack/react-query"
+    );
     render(
-      <ManualActivityCard
-        userId="u1"
-        manualActivities={[]}
-        onChanged={() => {}}
-      />,
+      <QueryClientProvider client={new QueryClient()}>
+        <ManualActivityCard manualActivities={[]} onChanged={() => {}} />
+      </QueryClientProvider>,
     );
 
     expect(

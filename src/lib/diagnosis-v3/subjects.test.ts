@@ -198,4 +198,12 @@ describe("judgeSubjects for M3 (table 10 per subject, school only)", () => {
   test("subjectTextId uses the school only copy without mock", () => {
     expect(subjectTextId(M3_STUDENT, "HISTORY", "KEEP")).toBe("SUBJ_J1_유지");
   });
+
+  test("subjectTextId ignores a HIST mock grade for the HISTORY subject", () => {
+    const withHist = {
+      ...M3_STUDENT,
+      q6m: { month: 9, grades: { HIST: 1 } },
+    };
+    expect(subjectTextId(withHist, "HISTORY", "KEEP")).toBe("SUBJ_J1_유지");
+  });
 });

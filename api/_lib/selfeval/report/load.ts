@@ -3,7 +3,7 @@
 
 import type { ReportStepKey } from "../../../../src/lib/selfeval/reportTypes.js";
 import { must, mustRead } from "../../db/must.js";
-import type { Db } from "../../growth/intake/collectDb.js";
+import type { Db } from "../../types.js";
 import type { Improvement, SessionRow } from "../types.js";
 import {
   ACTIVITY_COLUMNS,

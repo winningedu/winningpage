@@ -1,16 +1,24 @@
 import { site } from "@/config/site";
 import type { StepProgress } from "@/lib/growth/api";
 import type { TenantBlockReason } from "@/lib/tenantBlock";
-import type { GenerationState } from "./generationEngine";
+import type { GenerationAction, GenerationState } from "../types";
 import { STEP_LABELS } from "./stepLabels";
+
+export type StepBadge = "완료" | "진행 중" | "대기" | "실패";
+
+export interface GenerationNotice {
+  tone: "info" | "error" | "success";
+  title: string;
+  body: string;
+  action: GenerationAction | null;
+  /** "n / 10". 실패류에만 있다. */
+  attemptsLabel: string | null;
+}
 
 // 리포트 생성 화면의 표시 규칙(순수). 훅 상태를 문구와 배지로 바꾼다.
 
 const MAX_ATTEMPTS = 10;
 export const PRICING_PATH = "/pricing?service=growth";
-
-export type StepBadge = "완료" | "진행 중" | "대기" | "실패";
-export type GenerationAction = "retry" | "start" | "pricing" | "report";
 
 export function completedCount(progress: StepProgress[]): number {
   return progress.filter((p) => p.status === "ok").length;
@@ -25,15 +33,6 @@ export function stepBadge(state: GenerationState, step: number): StepBadge {
   if (state.phase === "failed" || state.phase === "terminal") return "실패";
   return "대기";
 }
-
-export type GenerationNotice = {
-  tone: "info" | "error" | "success";
-  title: string;
-  body: string;
-  action: GenerationAction | null;
-  /** "n / 10". 실패류에만 있다. */
-  attemptsLabel: string | null;
-};
 
 function stepName(step: number): string {
   return `${step}단계 ${STEP_LABELS[step] ?? ""}`.trim();

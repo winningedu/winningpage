@@ -26,7 +26,12 @@ import {
   convertToNineScale,
   probabilityRangeLabel,
 } from "@/lib/diagnosisScoring.ts";
-import { makeInput, unfilledTokens } from "./diagnosisScoringTestFixtures.ts";
+import {
+  makeInput,
+  requireEntry,
+  tableEntry,
+  unfilledTokens,
+} from "./diagnosisScoringTestFixtures.ts";
 
 /* ------------------------------------------------------------------ *
  * S13c. 화면 전용 확장 슬롯 · 실패 상태 전파 (F-01·F-04·F-06·F-09·F-10·F-12·F-14·F-15·F-18·F-19·F-22)
@@ -246,7 +251,7 @@ test("표가 있으면 최종등록자 평균 제외 캡션이 붙는다", () =>
     expect(
       q8Codes.every(
         (code, index) =>
-          SELF_DECIDED.GRADE_TREND_SHORT_LABEL[code].length <
+          requireEntry(SELF_DECIDED.GRADE_TREND_SHORT_LABEL, code).length <
           (q8Options[index]?.length ?? 0),
       ),
     ).toBe(true);
@@ -333,7 +338,9 @@ test("표가 있으면 최종등록자 평균 제외 캡션이 붙는다", () =>
 {
   const urgency = buildReport(makeInput({})).urgency;
   test("urgency.levelLabel = 배점표 원문 라벨", () => {
-    expect(urgency.levelLabel).toEqual(URGENCY_LEVEL_LABEL[urgency.level]);
+    expect(urgency.levelLabel).toEqual(
+      tableEntry(URGENCY_LEVEL_LABEL, urgency.level),
+    );
   });
   test("urgency.areaThreshold 가 함께 실린다(UI 가 리터럴 40 을 갖지 않게)", () => {
     expect(urgency.areaThreshold).toEqual(URGENCY_AREA_THRESHOLD);
@@ -485,7 +492,9 @@ test("확장 키 포함 미치환 토큰 0건", () => {
   );
   test("성적 흐름 6종 전량이 축약 라벨로 렌더된다", () => {
     expect(rendered).toEqual(
-      q8Codes.map((code) => SELF_DECIDED.GRADE_TREND_SHORT_LABEL[code]),
+      q8Codes.map((code) =>
+        tableEntry(SELF_DECIDED.GRADE_TREND_SHORT_LABEL, code),
+      ),
     );
   });
   test("6종 전부 미입력 폴백으로 새지 않는다", () => {

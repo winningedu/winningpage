@@ -3,15 +3,9 @@
 // 순수 함수만 담는다. DB 와 시계에 의존하지 않는다.
 
 import { activityGroupLabel } from "../../activityGroup.js";
-import {
-  AXES,
-  type AxisEvaluation,
-  type AxisEvidence,
-  evaluateAxes,
-} from "../axes.js";
+import { AXES, type AxisEvidence, evaluateAxes } from "../axes.js";
 import {
   type ConsistencyActivity,
-  type ConsistencyResult,
   computeConsistency,
   type LinkSignal,
 } from "../consistency.js";
@@ -22,11 +16,9 @@ import {
 } from "../gradeCurve.js";
 import {
   NARRATIVE_STAGE_LABELS,
-  type Narrative,
   NO_DATA_TEXT,
   SECTION_REGISTRY,
   type SectionDef,
-  type SectionItem,
 } from "../sections.js";
 import {
   ADMISSION_DISCLAIMER,
@@ -34,13 +26,41 @@ import {
   compareWithAdmission,
   targetScheduleRows,
 } from "../targetGrade.js";
-import type { Axis, HighGrade, SemesterKey } from "../types.js";
+import type {
+  Axis,
+  AxisEvaluation,
+  ConsistencyOutcome,
+  HighGrade,
+  Narrative,
+  SectionItem,
+  SemesterKey,
+} from "../types.js";
 import type {
   ActivitySignal,
   Classification,
   ContextActivity,
   ReportContext,
 } from "./types.js";
+
+// ---------------------------------------------------------------------------
+// 8단계 데이터 섹션
+// ---------------------------------------------------------------------------
+
+export interface AppSectionOutputs {
+  classification: Classification;
+  narrative: Narrative | null | undefined;
+  consistency: ConsistencyOutcome;
+  axes: AxisEvaluation[];
+  signals: ActivitySignal[];
+  /** 저장된 앞 단계 섹션. 3-1 근거를 1-8 에서 받는 데 쓴다. */
+  sections?: SectionItem[];
+}
+
+interface CurveInfo {
+  points: { key: SemesterKey; average: number }[];
+  summary: CurveSummary;
+  system: "five" | "nine";
+}
 
 const GRADES: readonly HighGrade[] = ["고1", "고2", "고3"];
 const ALL_SEMESTERS: readonly SemesterKey[] = [
@@ -147,7 +167,7 @@ export function consistencyActivities(
 export function computeStep5(
   context: ReportContext,
   signals: ActivitySignal[],
-): { consistency: ConsistencyResult } {
+): { consistency: ConsistencyOutcome } {
   const consistency = computeConsistency(
     consistencyActivities(context, signals),
   );
@@ -178,31 +198,11 @@ export function computeStep6(
   });
 }
 
-// ---------------------------------------------------------------------------
-// 8단계 데이터 섹션
-// ---------------------------------------------------------------------------
-
-export type AppSectionOutputs = {
-  classification: Classification;
-  narrative: Narrative | null | undefined;
-  consistency: ConsistencyResult;
-  axes: AxisEvaluation[];
-  signals: ActivitySignal[];
-  /** 저장된 앞 단계 섹션. 3-1 근거를 1-8 에서 받는 데 쓴다. */
-  sections?: SectionItem[];
-};
-
 const VERDICT_LABEL_KO: Record<CurveVerdict, string> = {
   rising: "상승",
   falling: "하향",
   flat: "유지",
   not_judgeable: "판정 불가",
-};
-
-type CurveInfo = {
-  points: { key: SemesterKey; average: number }[];
-  summary: CurveSummary;
-  system: "five" | "nine";
 };
 
 /** 성적 곡선 계산. 등급 체계가 없거나 평균 있는 학기가 없으면 null. */

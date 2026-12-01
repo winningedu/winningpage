@@ -9,17 +9,19 @@ import type {
   AdmissionTarget,
   DiagnosisV3Context,
 } from "../../../src/lib/diagnosis-v3/index.js";
+import type { Tables } from "../../../src/types/database.types.js";
 
-type CutRow = {
-  result_year: number;
-  university_name: string;
-  department_name: string;
-  admission_track: string;
-  grade_50: number | null;
-  grade_70: number | null;
-  competition_rate: number | null;
-  variant_seq: number | null;
-};
+type CutRow = Pick<
+  Tables<"admission_results">,
+  | "result_year"
+  | "university_name"
+  | "department_name"
+  | "admission_track"
+  | "grade_50"
+  | "grade_70"
+  | "competition_rate"
+  | "variant_seq"
+>;
 
 const hasCut = (row: CutRow) => row.grade_50 != null || row.grade_70 != null;
 

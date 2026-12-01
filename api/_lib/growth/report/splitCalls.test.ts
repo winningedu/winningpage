@@ -2,7 +2,8 @@
 // 한 응답이 길어질수록 반복 루프로 잘리는 문제를 호출을 쪼개 줄인다.
 
 import { describe, expect, it, vi } from "vitest";
-import { SECTION_REGISTRY, type SectionItem } from "../sections.js";
+import { SECTION_REGISTRY } from "../sections.js";
+import type { SectionItem } from "../types.js";
 import { computeStep5, computeStep6 } from "./compute.js";
 import { stepSectionIds } from "./prompts.js";
 import { type RunStepDeps, runStep, type StoredOutputs } from "./runStep.js";

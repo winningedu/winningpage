@@ -3,18 +3,19 @@
  * 이 기기 localStorage 에 사용자별로 저장한다. 서버 저장은 하지 않는다.
  * 저장소 접근은 전부 try/catch 로 감싼다(비공개 모드 등에서 SecurityError 가 날 수 있다).
  */
-const KEY_PREFIX = "diagnosis-draft:";
-// v2 = learning diagnosis v3 answer shape plus the q23 shuffle seed. Drafts of
-// any other version (v1 = the old string-label answers) are dropped on read.
-const DRAFT_VERSION = 2;
-
-export type SurveyDraftState = {
+export interface SurveyDraftState {
   answers: Record<string, unknown>;
   /** q23 shuffle seed, kept so a resumed draft shows the same order */
   seed: string;
   /** attempt already consumed by a submit that has not succeeded yet */
   attemptId?: string;
-};
+}
+
+const KEY_PREFIX = "diagnosis-draft:";
+// v2 = learning diagnosis v3 answer shape plus the q23 shuffle seed. Drafts of
+// any other version (v1 = the old string-label answers) are dropped on read.
+const DRAFT_VERSION = 2;
+
 const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 
 function isExpired(raw: string | null): boolean {

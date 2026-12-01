@@ -1,3 +1,24 @@
+import type { Tables } from "../../../../src/types/database.types.js";
+export type RecoverSourceRow = Pick<
+  Tables<"growth_reports">,
+  "id" | "profile_id" | "status" | "track" | "activity_ids"
+> & {
+  survey_answers: unknown;
+  grade_inputs: unknown;
+  step_state: unknown;
+};
+
+export interface RecoveryInsert {
+  profile_id: string;
+  track: string | null;
+  survey_answers: unknown;
+  activity_ids: string[];
+  grade_inputs: unknown;
+  status: "in_progress";
+  current_step: 0;
+  step_state: Record<string, never>;
+  last_activity_at: string;
+}
 // 관리자 실패 회차 복구(POST /api/admin/growth-recover)의 순수 규칙.
 //
 // 복구는 새 회차를 만든다. 종결된 원본(archived)은 건드리지 않고 step_state.recoveredTo 에
@@ -22,17 +43,6 @@ export function validateRecoverBody(
   return { ok: true, reportId: id.trim() };
 }
 
-export type RecoverSourceRow = {
-  id: string;
-  profile_id: string;
-  status: string;
-  track: string | null;
-  survey_answers: unknown;
-  activity_ids: string[];
-  grade_inputs: unknown;
-  step_state: unknown;
-};
-
 function asObject(v: unknown): Record<string, unknown> {
   return v && typeof v === "object" && !Array.isArray(v)
     ? (v as Record<string, unknown>)
@@ -55,18 +65,6 @@ export function canRecover(
     return { ok: false, code: "ALREADY_RECOVERED" };
   return { ok: true };
 }
-
-export type RecoveryInsert = {
-  profile_id: string;
-  track: string | null;
-  survey_answers: unknown;
-  activity_ids: string[];
-  grade_inputs: unknown;
-  status: "in_progress";
-  current_step: 0;
-  step_state: Record<string, never>;
-  last_activity_at: string;
-};
 
 export function cloneForRecovery(
   row: RecoverSourceRow,

@@ -17,12 +17,11 @@ vi.mock("./db.js", () => ({ loadSession: mocks.loadSession }));
 
 import {
   type GenerationDeps,
-  type GenerationSpec,
   generationErrorOf,
   retryNotesFor,
   runGeneration,
 } from "./generate.js";
-import type { ValidationIssue } from "./types.js";
+import type { GenerationSpec, ValidationIssue } from "./types.js";
 import { TRUNCATED_RETRY_NOTE } from "./validation.js";
 
 const db = {} as never;

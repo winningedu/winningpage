@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   finishStep: vi.fn(),
   loadCarried: vi.fn(),
   loadContextInputs: vi.fn(),
-  loadPreviousReportId: vi.fn(),
+  loadPreviousCompleted: vi.fn(),
   loadReportRow: vi.fn(),
   reverseCredit: vi.fn(),
   terminateReportRpc: vi.fn(),
@@ -28,7 +28,7 @@ vi.mock("./reportDb.js", () => ({
   finishStep: mocks.finishStep,
   loadCarried: mocks.loadCarried,
   loadContextInputs: mocks.loadContextInputs,
-  loadPreviousReportId: mocks.loadPreviousReportId,
+  loadPreviousCompleted: mocks.loadPreviousCompleted,
   loadReportRow: mocks.loadReportRow,
   reverseCredit: mocks.reverseCredit,
   terminateReportRpc: mocks.terminateReportRpc,
@@ -93,7 +93,7 @@ beforeEach(() => {
   mocks.hasPaidServiceAccess.mockResolvedValue({ allowed: true, reason: null });
   mocks.claimStep.mockResolvedValue({ kind: "claimed", attempts: 1 });
   mocks.loadContextInputs.mockResolvedValue({});
-  mocks.loadPreviousReportId.mockResolvedValue(null);
+  mocks.loadPreviousCompleted.mockResolvedValue(null);
   mocks.loadCarried.mockResolvedValue([]);
   mocks.finishStep.mockResolvedValue(true);
   mocks.loadReportRow.mockResolvedValue(makeRow({ ledger_id: "L1" }));
@@ -787,5 +787,72 @@ describe("advanceStep 위닝은 시작 확인을 하지 않는다", () => {
     });
     await advanceStep(db, "u", makeRow(), 1, deps);
     expect(mocks.checkTenantStart).not.toHaveBeenCalled();
+  });
+});
+
+describe("advanceStep 읽기 겹치기", () => {
+  it("8단계는 직전 회차를 한 번만 읽어 컨텍스트와 이월 항목이 함께 쓴다", async () => {
+    mocks.loadPreviousCompleted.mockResolvedValue({ id: "p1" });
+    mocks.loadCarried.mockResolvedValue([{ id: "c1" }]);
+    await advanceStep(db, "u", makeRow({ ledger_id: "L1" }), 8, deps);
+    expect(mocks.loadPreviousCompleted).toHaveBeenCalledTimes(1);
+    expect(mocks.loadCarried).toHaveBeenCalledWith(db, "u", "p1");
+    const previous = mocks.loadContextInputs.mock.calls[0]?.[4];
+    expect(await previous).toEqual({ id: "p1" });
+  });
+
+  it("8단계 이월 항목 읽기는 컨텍스트 조립이 끝나기 전에 시작한다", async () => {
+    let releaseContext: (value: unknown) => void = () => {};
+    mocks.loadContextInputs.mockReturnValue(
+      new Promise((resolve) => {
+        releaseContext = resolve;
+      }),
+    );
+    const pending = advanceStep(db, "u", makeRow({ ledger_id: "L1" }), 8, deps);
+    await vi.waitFor(() => expect(mocks.loadCarried).toHaveBeenCalled());
+    releaseContext({});
+    await pending;
+  });
+
+  it("컨텍스트 조립이 실패하면 이월 항목 읽기가 실패해도 context_error 가 응답이다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.loadContextInputs.mockRejectedValue(new Error("context down"));
+    mocks.loadCarried.mockRejectedValue(new Error("carried down"));
+    const out = await advanceStep(
+      db,
+      "u",
+      makeRow({ ledger_id: "L1" }),
+      8,
+      deps,
+    );
+    expect(out.kind).toBe("context_error");
+  });
+
+  it("완료 알림을 기다리는 동안 단계 상태 읽기를 함께 시작한다", async () => {
+    mocks.runStep.mockResolvedValue({
+      ...okResult,
+      step: 8,
+      completion: { sections: [], planRows: [], profile: {} },
+    });
+    mocks.completeReport.mockResolvedValue({
+      ok: true,
+      reason: "completed",
+      issuedAt: "t",
+      planItemCount: 4,
+    });
+    let releaseNotify: (value: unknown) => void = () => {};
+    mocks.notifyGrowthReportDone.mockReturnValue(
+      new Promise((resolve) => {
+        releaseNotify = resolve;
+      }),
+    );
+    mocks.loadReportRow.mockClear();
+    const pending = advanceStep(db, "u", makeRow({ ledger_id: "L1" }), 8, deps);
+    await vi.waitFor(() =>
+      expect(mocks.notifyGrowthReportDone).toHaveBeenCalled(),
+    );
+    await vi.waitFor(() => expect(mocks.loadReportRow).toHaveBeenCalled());
+    releaseNotify({ sent: true, count: 1 });
+    expect((await pending).kind).toBe("ok");
   });
 });

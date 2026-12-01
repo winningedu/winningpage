@@ -11,12 +11,14 @@ export type GeminiSchema = Record<string, unknown>;
 export type JsonSchemaNode = Record<string, unknown>;
 
 /** 이미지 파트. `data` 는 base64 문자열이다. */
-export type GeminiInlineDataPart = {
+export interface GeminiInlineDataPart {
   inlineData: { mimeType: string; data: string };
-};
+}
 
 /** 텍스트 파트. */
-export type GeminiTextPart = { text: string };
+export interface GeminiTextPart {
+  text: string;
+}
 
 /** 요청 본문. 문자열이면 텍스트 1건, 배열이면 user 메시지 1개의 파트 목록이다. */
 export type GeminiContents =
@@ -24,7 +26,7 @@ export type GeminiContents =
   | Array<GeminiInlineDataPart | GeminiTextPart>;
 
 /** 호출부가 쓰는 Gemini 생성 설정의 최소 형태. */
-export type GeminiGenerateConfig = {
+export interface GeminiGenerateConfig {
   systemInstruction?: string;
   temperature?: number;
   maxOutputTokens?: number;
@@ -32,14 +34,14 @@ export type GeminiGenerateConfig = {
   responseMimeType?: string;
   responseSchema?: GeminiSchema;
   abortSignal?: AbortSignal;
-};
+}
 
 /** `generateWithRetry` 가 받는 Gemini 형식 요청. */
-export type GeminiGenerateRequest = {
+export interface GeminiGenerateInput {
   model: string;
   contents: GeminiContents;
   config?: GeminiGenerateConfig;
-};
+}
 
 /** AI SDK 메시지 파트. 이미지는 file 파트로 보낸다. */
 type AiSdkContentPart =
@@ -53,7 +55,7 @@ export type AiSdkOutputPlan =
   | { kind: "object"; schema: JsonSchemaNode };
 
 /** `generateText` 에 넘길 인자의 재료. model 과 output 객체 생성은 호출 쪽 몫이다. */
-export type AiSdkCall = {
+export interface AiSdkCall {
   modelId: string;
   instructions?: string;
   prompt?: string;
@@ -65,7 +67,47 @@ export type AiSdkCall = {
     google: { thinkingConfig?: { thinkingBudget?: number } };
   };
   output: AiSdkOutputPlan;
-};
+}
+
+/** 계기판과 호출부가 읽는 Gemini usageMetadata 필드. */
+export interface GeminiUsageMetadata {
+  promptTokenCount?: number | null | undefined;
+  candidatesTokenCount?: number | null | undefined;
+  cachedContentTokenCount?: number | null | undefined;
+  thoughtsTokenCount?: number | null | undefined;
+  totalTokenCount?: number | null | undefined;
+}
+
+/** `generateWithRetry` 가 돌려주는 응답. 호출부가 읽는 필드만 담는다. */
+export interface GeminiGenerateOutput {
+  text: string;
+  candidates: Array<{ finishReason: string | null }>;
+  usageMetadata: GeminiUsageMetadata | null;
+}
+
+/** AI SDK `LanguageModelUsage` 에서 이 변환이 읽는 필드. */
+interface AiSdkUsage {
+  inputTokens?: number | undefined;
+  outputTokens?: number | undefined;
+  totalTokens?: number | undefined;
+  inputTokenDetails?: { cacheReadTokens?: number | undefined } | undefined;
+  outputTokenDetails?: { reasoningTokens?: number | undefined } | undefined;
+}
+
+/** 원본 바디가 Gemini 응답 모양일 때 읽는 필드. */
+interface GeminiRawFields {
+  candidates?: Array<{ finishReason?: string | null }> | null;
+  usageMetadata?: GeminiUsageMetadata | null;
+}
+
+/** `toGeminiResponse` 가 받는 AI SDK 결과의 필드. */
+interface GeminiResponseSource {
+  text: string;
+  body?: unknown;
+  finishReason?: string | undefined;
+  usage?: AiSdkUsage | undefined;
+  providerMetadata?: unknown;
+}
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object" && !Array.isArray(value);
@@ -125,7 +167,7 @@ export function geminiSchemaToJsonSchema(schema: GeminiSchema): JsonSchemaNode {
 }
 
 /** Gemini 형식 요청을 AI SDK 호출 재료로 바꾼다. 값이 없는 설정은 키째 싣지 않는다. */
-export function toAiSdkCall(request: GeminiGenerateRequest): AiSdkCall {
+export function toAiSdkCall(request: GeminiGenerateInput): AiSdkCall {
   const config = request.config ?? {};
   const call: AiSdkCall = {
     modelId: String(request.model),
@@ -175,42 +217,11 @@ export function toAiSdkCall(request: GeminiGenerateRequest): AiSdkCall {
   return call;
 }
 
-/** 계기판과 호출부가 읽는 Gemini usageMetadata 필드. */
-export type GeminiUsageMetadata = {
-  promptTokenCount?: number | null | undefined;
-  candidatesTokenCount?: number | null | undefined;
-  cachedContentTokenCount?: number | null | undefined;
-  thoughtsTokenCount?: number | null | undefined;
-  totalTokenCount?: number | null | undefined;
-};
-
-/** `generateWithRetry` 가 돌려주는 응답. 호출부가 읽는 필드만 담는다. */
-export type GeminiGenerateResponse = {
-  text: string;
-  candidates: Array<{ finishReason: string | null }>;
-  usageMetadata: GeminiUsageMetadata | null;
-};
-
-/** AI SDK `LanguageModelUsage` 에서 이 변환이 읽는 필드. */
-type AiSdkUsage = {
-  inputTokens?: number | undefined;
-  outputTokens?: number | undefined;
-  totalTokens?: number | undefined;
-  inputTokenDetails?: { cacheReadTokens?: number | undefined } | undefined;
-  outputTokenDetails?: { reasoningTokens?: number | undefined } | undefined;
-};
-
 /** AI SDK 공통 종료 사유를 Gemini 원문 값으로 되돌린다. */
 const FINISH_REASON_TO_GEMINI: Record<string, string> = {
   stop: "STOP",
   length: "MAX_TOKENS",
   "content-filter": "SAFETY",
-};
-
-/** 원본 바디가 Gemini 응답 모양일 때 읽는 필드. */
-type GeminiRawBody = {
-  candidates?: Array<{ finishReason?: string | null }> | null;
-  usageMetadata?: GeminiUsageMetadata | null;
 };
 
 /**
@@ -220,14 +231,12 @@ type GeminiRawBody = {
  * AI SDK 공통 값 순서로 찾는다. 원문을 우선하는 까닭은 호출부가 `MAX_TOKENS` 같은
  * Gemini 값을 직접 비교하고, 계기판이 Gemini 의 토큰 필드를 그대로 기록하기 때문이다.
  */
-export function toGeminiResponse(source: {
-  text: string;
-  body?: unknown;
-  finishReason?: string | undefined;
-  usage?: AiSdkUsage | undefined;
-  providerMetadata?: unknown;
-}): GeminiGenerateResponse {
-  const body = (isPlainObject(source.body) ? source.body : {}) as GeminiRawBody;
+export function toGeminiResponse(
+  source: GeminiResponseSource,
+): GeminiGenerateOutput {
+  const body = (
+    isPlainObject(source.body) ? source.body : {}
+  ) as GeminiRawFields;
   const google = (
     isPlainObject(source.providerMetadata) &&
     isPlainObject(source.providerMetadata.google)

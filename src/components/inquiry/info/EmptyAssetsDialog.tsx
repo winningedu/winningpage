@@ -8,13 +8,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-type EmptyAssetsDialogProps = {
+interface EmptyAssetsDialogProps {
   open: boolean;
   /** 창을 닫거나 "활동 고르러 가기"를 눌렀을 때. */
   onPickActivity: () => void;
   /** "예비 주제로 추천받기"를 눌렀을 때. */
   onProceed: () => void;
-};
+}
 
 // 활동을 하나도 고르지 않고 추천받으려 할 때 뜨는 확인 창(No.146).
 export default function EmptyAssetsDialog({

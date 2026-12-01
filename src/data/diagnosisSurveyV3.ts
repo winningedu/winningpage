@@ -1,17 +1,34 @@
 // v3 survey question definitions. Every title, helper and page comes from
 // 13_문항메타 (score source v3.0); this file only types and orders them.
 
-import {
-  QUESTION_IDS,
-  type QuestionId,
-  REQUIRED_QUESTIONS,
-  type TrackCode,
-} from "@/lib/diagnosis-v3/codes";
+import { QUESTION_IDS, REQUIRED_QUESTIONS } from "@/lib/diagnosis-v3/codes";
 import { SCALE_ITEMS } from "@/lib/diagnosis-v3/likert";
-import { OPTIONS, type OptionRow } from "@/lib/diagnosis-v3/options";
+import { OPTIONS } from "@/lib/diagnosis-v3/options";
 import { numberCell, sheetRows, textCell } from "@/lib/diagnosis-v3/sheet";
+import type {
+  OptionRow,
+  QuestionId,
+  TrackCode,
+} from "@/lib/diagnosis-v3/types";
 
-export type SurveyV3Question = {
+export type ChoiceQuestion = Exclude<
+  keyof typeof OPTIONS,
+  "q21Weekday" | "q21Weekend"
+>;
+
+export interface GradeField {
+  readonly key: string;
+  readonly label: string;
+}
+
+export interface Statement {
+  readonly key: string;
+  readonly text: string;
+}
+
+type LikertQuestion = keyof typeof SCALE_ITEMS;
+
+export interface SurveyV3Question {
   readonly id: QuestionId;
   /** 13 B */
   readonly page: number;
@@ -31,7 +48,7 @@ export type SurveyV3Question = {
   readonly chip: boolean;
   /** 13 F 최대 N */
   readonly maxPicks: number | undefined;
-};
+}
 
 type SurveyV3Kind =
   | "single"
@@ -126,11 +143,6 @@ export const SURVEY_V3_QUESTIONS: readonly SurveyV3Question[] =
     };
   });
 
-export type ChoiceQuestion = Exclude<
-  keyof typeof OPTIONS,
-  "q21Weekday" | "q21Weekend"
->;
-
 /**
  * 14_선택지코드 rows (q2 13 H6, q4 and q5 16). q12 rows depend on the track;
  * before q1 is answered (track null) q12 has none.
@@ -157,8 +169,6 @@ export const SCHEDULE_FIELD_LABELS = (() => {
   if (!kind || !date || !subject) throw new Error("missing 13 F24 fields");
   return { kind, date, subject };
 })();
-
-export type GradeField = { readonly key: string; readonly label: string };
 
 const q8sLabel = (ordinal: number) => {
   const option = OPTIONS.q8s.find((o) => o.ordinal === ordinal);
@@ -244,10 +254,6 @@ export const Q3_TARGET_LABELS = (() => {
   if (!match?.[1] || !match[2]) throw new Error("missing 13 H7 target labels");
   return { university: match[1], major: match[2] };
 })();
-
-export type Statement = { readonly key: string; readonly text: string };
-
-type LikertQuestion = keyof typeof SCALE_ITEMS;
 
 // 17_신뢰도 A6-A9: the check item that closes each scale question.
 const VERIFY_CODES: Readonly<Record<LikertQuestion, string>> = {

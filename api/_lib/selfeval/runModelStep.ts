@@ -2,8 +2,9 @@
 // 선점, 모델 루프(요청 안 재요청 1회), 종료, 종결을 한곳에 둔다. 성장설계
 // api/_lib/growth/report/runStep.ts 와 advance.ts 를 같은 모양으로 옮긴 것이다.
 // HTTP 를 모르고, 결과는 Outcome 으로 돌려준다. 응답 매핑은 outcomeToHttp 가 맡는다.
-import { type AiTrace, createAiTrace } from "../ai/telemetry/trace.js";
+import { createAiTrace } from "../ai/telemetry/trace.js";
 import { tenantReasonExtra } from "../tenantUsage.js";
+import type { AiTrace } from "../types.js";
 import { MAX_MODEL_ATTEMPTS_PER_STEP } from "./constants.js";
 import type { Db } from "./db.js";
 import {

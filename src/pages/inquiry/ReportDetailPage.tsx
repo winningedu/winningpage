@@ -32,7 +32,7 @@ import {
 } from "@/lib/inquiry/copyText";
 import { buildInquiryPdfFileName } from "@/lib/inquiry/pdfFileName";
 import { inquirySessionDetailQuery } from "@/lib/inquiry/queries";
-import type { SessionDetail } from "@/lib/inquiry/types";
+import type { ReportsDetailResponse } from "@/lib/inquiry/types";
 import { useReportPdfSave } from "@/lib/report/useReportPdfSave";
 import { cn } from "@/lib/utils";
 
@@ -78,7 +78,7 @@ function Missing({ text }: { text: string }) {
 }
 
 function subcopyFor(
-  session: SessionDetail["session"],
+  session: ReportsDetailResponse["session"],
   timeZone: string,
 ): string {
   if (session.status === "completed") {

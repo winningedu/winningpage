@@ -17,6 +17,7 @@ import {
 import {
   makeAreaScores,
   makeInput,
+  requireEntry,
   scoreAreasOf,
 } from "./diagnosisScoringTestFixtures.ts";
 
@@ -52,9 +53,9 @@ const subjectWithMock = (filledCount: number) =>
 // Q-09 확정(2026-08-11) — 6키 룩업 7칸 전량을 단언 1블록으로 덮는다. roundHalfUp 은
 // scoreAreas 의 정수화(§4.2.2)를 재현한다(20 이 정수라 반올림이 aux 쪽으로만 걸린다).
 [0, 1, 2, 3, 4, 5, 6].forEach((count) => {
-  test(`모의고사 ${count}칸 → aux ${MOCK_FILL_POINTS[count]}`, () => {
+  test(`모의고사 ${count}칸, aux ${requireEntry(MOCK_FILL_POINTS, count)}`, () => {
     expect(subjectWithMock(count) - 20).toEqual(
-      roundHalfUp(MOCK_FILL_POINTS[count]),
+      roundHalfUp(requireEntry(MOCK_FILL_POINTS, count)),
     );
   });
   test(`모의고사 ${count}칸에서 NaN 미발생`, () => {

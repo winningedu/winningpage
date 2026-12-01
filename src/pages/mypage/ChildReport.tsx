@@ -5,7 +5,18 @@ import GrowthReportBody, {
   type GrowthReport as GrowthReportData,
 } from "@/components/goal/report/GrowthReportBody";
 import { fetchGoalReport } from "@/lib/goalApi";
-import { supabase } from "@/lib/supabase";
+import { useApprovedChild } from "@/lib/mypage/hooks";
+
+type ReportPeriod = (typeof VALID_PERIODS)[number];
+
+// fetchGoalReport()의 discriminated union 중 이 화면이 실제로 구분해 보여줄 상태만
+// 좁혀 재선언한다(GrowthReport.tsx와 같은 관례), not-onboarded/not-allowed는 학부모
+// 관점에서 같은 안내("자녀가 아직 시작하지 않음")이므로 여기서 하나로 합친다.
+type ChildReportResult =
+  | { kind: "success"; report: GrowthReportData }
+  | { kind: "awaiting-cuts" }
+  | { kind: "not-started" }
+  | { kind: "error" };
 
 // 학부모 뷰어 셸 — 자녀의 목표관리 성장 리포트(주간/월간)를 학부모가 열람한다.
 // 진입: 마이페이지 > 자녀 등록 및 수정 > 자녀 카드 > "목표관리 리포트 →",
@@ -14,7 +25,7 @@ import { supabase } from "@/lib/supabase";
 // ── 권한 판정 ─────────────────────────────────────────────────────────
 // 비로그인은 이 컴포넌트가 아니라 라우트 가드가 먼저 막는다(mypageRoutes.ts의
 // requireAuthMiddleware가 /login?redirect=원래경로로 보낸다). 여기서는 로그인은
-// 됐지만 이 자녀와 연결되지 않은 경우만 다룬다 — fn_parent_children(sql/73)이 UI
+// 됐지만 이 자녀와 연결되지 않은 경우만 다룬다, GET /api/mypage/children(fn_parent_children, sql/73)이 UI
 // 게이트다 — 반환 목록에 이 studentId가 approved로
 // 없으면 화면 진입 자체를 막는다(아래 child===null). 진짜 방어선은 api/_routes/goal/report.ts가
 // studentId 쿼리를 받을 때 서버에서 fn_is_linked_pair로 다시 확인하는 쪽이다(403
@@ -34,22 +45,6 @@ import { supabase } from "@/lib/supabase";
 // 성장설계는 서비스 데이터가 없다 — 상위 세션 판단) — 링크나 빈 자리를 만들지 않는다.
 
 const VALID_PERIODS = ["weekly", "monthly"] as const;
-type ReportPeriod = (typeof VALID_PERIODS)[number];
-
-type ParentChildRow = {
-  student_profile_id: string;
-  student_name: string;
-  link_status: string;
-};
-
-// fetchGoalReport()의 discriminated union 중 이 화면이 실제로 구분해 보여줄 상태만
-// 좁혀 재선언한다(GrowthReport.tsx와 같은 관례) — not-onboarded/not-allowed는 학부모
-// 관점에서 같은 안내("자녀가 아직 시작하지 않음")이므로 여기서 하나로 합친다.
-type ChildReportResult =
-  | { kind: "success"; report: GrowthReportData }
-  | { kind: "awaiting-cuts" }
-  | { kind: "not-started" }
-  | { kind: "error" };
 
 // 안내 문구 — 2026-09-02 승인(QA 시트 행 210, 목표관리 화면 기존 문구와 동일 어조).
 const NOT_STARTED_NOTICE = "자녀가 아직 목표관리를 시작하지 않았어요.";
@@ -71,36 +66,10 @@ export default function ChildReport() {
   // (X-Time-Zone, 브라우저 시간대) 기준 이번 주/이번 달로 잡는다.
   const at = searchParams.get("at") || undefined;
 
-  // undefined 로딩 / null 권한없음
-  const [child, setChild] = useState<ParentChildRow | null | undefined>(
-    undefined,
-  );
-
-  useEffect(() => {
-    let alive = true;
-
-    (async () => {
-      const { data, error } = await supabase.rpc("fn_parent_children");
-      if (!alive) return;
-
-      if (error) {
-        console.error("자녀 조회 실패:", error);
-        setChild(null);
-        return;
-      }
-
-      const found = (data || []).find(
-        (row) =>
-          row.student_profile_id === studentId &&
-          row.link_status === "approved",
-      );
-      setChild(found || null);
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, [studentId]);
+  // undefined 로딩 / null 권한없음. 서버가 재확인한 결과 승인된 쌍이 아니면(not-linked) null 로 되돌린다.
+  const approvedChild = useApprovedChild(studentId);
+  const [notLinked, setNotLinked] = useState(false);
+  const child = notLinked ? null : approvedChild;
 
   const [result, setResult] = useState<ChildReportResult | null>(null);
 
@@ -123,7 +92,7 @@ export default function ChildReport() {
         // 서버가 재확인한 결과 승인된 쌍이 아니다(fn_parent_children UI 게이트를
         // 이미 통과했더라도 서버가 최종 방어선이다) — 기존 권한없음 화면으로
         // 떨어뜨린다(child를 null로 되돌리면 아래 렌더가 그 화면을 그대로 쓴다).
-        setChild(null);
+        setNotLinked(true);
       } else {
         setResult({ kind: "error" });
       }

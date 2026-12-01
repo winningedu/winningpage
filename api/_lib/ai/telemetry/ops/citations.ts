@@ -5,7 +5,7 @@ import type { Database } from "../../../../../src/types/database.types.js";
 export type CitationRow =
   Database["public"]["Functions"]["fn_ai_telemetry_citations"]["Returns"][number];
 
-export type CitationItem = {
+export interface CitationItem {
   resourceId: string;
   title: string;
   knowledgeType: string;
@@ -14,7 +14,7 @@ export type CitationItem = {
   citedCount: number;
   lastHitAt: string | null;
   lastCitedAt: string | null;
-};
+}
 
 export function toCitationItem(row: CitationRow): CitationItem {
   return {

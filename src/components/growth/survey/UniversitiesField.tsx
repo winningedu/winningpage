@@ -4,16 +4,16 @@ import { Button } from "@/components/ui/button";
 import type { SurveyPick } from "@/lib/growth/api";
 import SuggestionList from "./SuggestionList";
 import { SURVEY_COPY } from "./surveyLabels";
-import { pushUniversity, searchUniversities } from "./surveySearch";
+import { pushUniversity } from "./surveySearch";
 import { UNIVERSITY_MAX } from "./surveyState";
 import { useSearchSuggestions } from "./useSearchSuggestions";
 
-type UniversitiesFieldProps = {
+interface UniversitiesFieldProps {
   value: readonly SurveyPick[];
   onChange: (value: SurveyPick[]) => void;
   disabled: boolean;
   ariaLabel: string;
-};
+}
 
 // 희망 대학(q11). 최대 2곳. 세 번째를 고르면 가장 먼저 고른 대학이 빠진다(No.30).
 // 검색 소스는 admission_results.university_name.
@@ -26,7 +26,7 @@ export default function UniversitiesField({
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const listId = useId();
-  const { results, outcome } = useSearchSuggestions(query, searchUniversities);
+  const { results, outcome } = useSearchSuggestions(query, "university");
   const willReplace = value.length >= UNIVERSITY_MAX;
   const oldest = value[0]?.name;
 

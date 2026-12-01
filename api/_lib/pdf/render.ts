@@ -10,6 +10,7 @@ import puppeteer, {
   type BrowserContext,
   type Page,
 } from "puppeteer-core";
+import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import {
   acquireWithTimeout,
   createSemaphore,
@@ -22,6 +23,14 @@ import {
   runWithCleanup,
   shouldIsolateContext,
 } from "./report.js";
+
+export interface RenderReportPdfInput {
+  html: string;
+  /** 요청 인터셉션 허용 오리진(SSRF 방지), api/_lib/pdf/report.ts의 isAllowedBaseUrl로
+   * 이미 검증된 값이어야 한다. */
+  baseUrl: string;
+  env: RuntimeEnv;
+}
 
 // 브라우저 인스턴스는 모듈 스코프에 캐시한다 — 서버리스 웜 재사용 시 매 요청마다
 // 콜드 스타트(바이너리 인플레이트 + 프로세스 기동)를 반복하지 않기 위함이다.
@@ -84,14 +93,6 @@ async function getBrowser(env: RuntimeEnv): Promise<Browser> {
   return browserPromise;
 }
 
-export interface RenderReportPdfInput {
-  html: string;
-  /** 요청 인터셉션 허용 오리진(SSRF 방지), api/_lib/pdf/report.ts의 isAllowedBaseUrl로
-   * 이미 검증된 값이어야 한다. */
-  baseUrl: string;
-  env: RuntimeEnv;
-}
-
 export async function renderReportPdf({
   html,
   baseUrl,
@@ -124,14 +125,15 @@ export async function renderReportPdf({
       context = isolateContext ? await browser.createBrowserContext() : null;
       page = await (context ?? browser).newPage();
 
-      if (!isolateContext) {
+      // 세 설정은 서로 기다릴 필요가 없어 함께 시작한다. 요청 핸들러 등록과
+      // setContent 는 셋이 모두 끝난 뒤에 한다(인터셉션이 켜지기 전에 요청이 나가면 안 된다).
+      await allInOrder(
         // 컨텍스트 격리를 포기한 대가로, 최소한 이전 요청의 캐시 리소스가
         // 이번 렌더에 섞여 들어가지 않도록 캐시는 꺼 둔다.
-        await page.setCacheEnabled(false);
-      }
-
-      await page.setJavaScriptEnabled(false);
-      await page.setRequestInterception(true);
+        isolateContext ? Promise.resolve() : page.setCacheEnabled(false),
+        page.setJavaScriptEnabled(false),
+        page.setRequestInterception(true),
+      );
       page.on("request", (request) => {
         const url = request.url();
         if (url.startsWith("data:")) {

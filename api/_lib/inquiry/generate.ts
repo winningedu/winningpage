@@ -9,21 +9,26 @@ import {
   DeadlineExceeded,
   withinBudget,
 } from "../growth/intake/extractRunner.js";
-import { type Db, loadSession } from "./db.js";
+import { loadSession } from "./db.js";
 import {
   claimGeneration,
   finishGeneration,
   reverseCredit,
   terminateSession,
 } from "./generateDb.js";
-import type { PromptBundle } from "./prompts.js";
 import {
   type GateFailure,
-  type GenerationState,
   parseGenerationState,
   shouldTerminate,
 } from "./session.js";
-import type { GenerationMode, ValidationIssue } from "./types.js";
+import type {
+  Db,
+  GenerationMode,
+  GenerationSpec,
+  GenerationState,
+  PromptBundle,
+  ValidationIssue,
+} from "./types.js";
 import {
   buildRetryNote,
   parseJsonResponse,
@@ -32,39 +37,12 @@ import {
 
 export type { PromptBundle };
 
-/** 요청 하나의 모델 호출 총 예산(부록 B). maxDuration 60초 안에서 저장과 응답 여유를 남긴다. */
-export const GENERATION_BUDGET_MS = 50_000;
-
-export type GenerationDeps = {
+export interface GenerationDeps {
   callStructured: typeof callStructured;
   now: () => string;
   /** 이 요청이 시작된 시각(Date.now). 예산 계산에 쓴다. */
   startedAt: number;
-};
-
-export type PrecheckResult =
-  | { ok: true }
-  | {
-      ok: false;
-      status: number;
-      code: string;
-      message: string;
-      extra?: Record<string, unknown>;
-    };
-
-export type GenerationSpec<TParsed, TSaved> = {
-  mode: GenerationMode;
-  /** 선행 조건 검사(gateFor 와 mode 별 상한). 실패면 러너가 그 오류를 그대로 돌려준다. */
-  precheck: () => PrecheckResult;
-  prompt: PromptBundle;
-  validate: (
-    value: unknown,
-  ) => { ok: true; value: TParsed } | { ok: false; issues: ValidationIssue[] };
-  /** 재요청 프롬프트. truncated 면 TRUNCATED_RETRY_NOTE, 아니면 buildRetryNote(issues) 를 user 끝에 붙인다. */
-  retryPrompt: (issues: ValidationIssue[], truncated: boolean) => PromptBundle;
-  /** 검증 통과분 저장(service_role insert, 세션 포인터와 current_step 갱신). 실패는 fatal. */
-  persist: (value: TParsed, attempts: number) => Promise<TSaved>;
-};
+}
 
 export type GenerationOutcome<TSaved> =
   | {
@@ -95,6 +73,40 @@ export type GenerationOutcome<TSaved> =
       terminal: boolean;
       generation: GenerationState;
     };
+
+type Failure = "validation" | "upstream" | "timeout" | "fatal";
+
+interface Failed {
+  ok: false;
+  failure: Failure;
+  issues: ValidationIssue[];
+}
+
+interface Retryable {
+  ok: false;
+  failure: "retry";
+  issues: ValidationIssue[];
+  truncated: boolean;
+}
+
+type CallResult<TParsed> = { ok: true; value: TParsed } | Failed | Retryable;
+
+interface GateFailureOut {
+  ok: false;
+  status: 409;
+  code: GateFailure;
+  message: string;
+}
+
+interface GenerationErrorOfOut {
+  status: number;
+  code: string;
+  message: string;
+  extra: Record<string, unknown>;
+}
+
+/** 요청 하나의 모델 호출 총 예산(부록 B). maxDuration 60초 안에서 저장과 응답 여유를 남긴다. */
+export const GENERATION_BUDGET_MS = 50_000;
 
 async function readGeneration(
   db: Db,
@@ -133,12 +145,7 @@ const GATE_MESSAGES: Record<GateFailure, string> = {
 };
 
 /** session.ts gateFor 실패를 precheck 실패 모양(409)으로 바꾼다. */
-export function gateFailure(code: GateFailure): {
-  ok: false;
-  status: 409;
-  code: GateFailure;
-  message: string;
-} {
+export function gateFailure(code: GateFailure): GateFailureOut {
   return { ok: false, status: 409, code, message: GATE_MESSAGES[code] };
 }
 
@@ -149,17 +156,6 @@ export function retryNotesFor(
 ): string[] {
   return truncated ? [TRUNCATED_RETRY_NOTE] : buildRetryNote(issues);
 }
-
-type Failure = "validation" | "upstream" | "timeout" | "fatal";
-
-type Failed = { ok: false; failure: Failure; issues: ValidationIssue[] };
-type Retryable = {
-  ok: false;
-  failure: "retry";
-  issues: ValidationIssue[];
-  truncated: boolean;
-};
-type CallResult<TParsed> = { ok: true; value: TParsed } | Failed | Retryable;
 
 /** 재요청한 뒤에도 재요청 대상 실패이면 검증 실패로 확정한다. */
 function settle<TParsed>(
@@ -445,12 +441,7 @@ const FAILURE_ERRORS: Record<
 /** ok 가 아닌 outcome 을 HTTP 오류로 매핑한다(부록 B-1). ok 는 호출자가 직접 응답한다. */
 export function generationErrorOf(
   outcome: Exclude<GenerationOutcome<unknown>, { kind: "ok" }>,
-): {
-  status: number;
-  code: string;
-  message: string;
-  extra: Record<string, unknown>;
-} {
+): GenerationErrorOfOut {
   switch (outcome.kind) {
     case "precheck":
       return {

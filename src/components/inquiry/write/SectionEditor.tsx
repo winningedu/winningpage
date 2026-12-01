@@ -2,13 +2,13 @@ import type { SectionId } from "@/lib/inquiry/types";
 import type { SectionRow } from "./writeLogic";
 
 // 보고서 작성 절 하나(No.71, 72). 번호와 제목, 절 역할과 작성 요령, 입력란, 글자 수 카운터를 그린다.
-type Props = {
+interface Props {
   row: SectionRow;
   value: string;
   onChange: (id: SectionId, value: string) => void;
   /** 제출 검사에서 막힌 절. */
   invalid?: boolean;
-};
+}
 
 export default function SectionEditor({
   row,

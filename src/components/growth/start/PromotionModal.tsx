@@ -2,7 +2,12 @@ import { useState } from "react";
 import AppModal from "@/components/goal/AppModal";
 import { useSession } from "@/context/SessionContext";
 import { useToast } from "@/context/ToastContext";
-import { promoteGrade } from "./profileApi";
+import { promoteGrade } from "@/lib/student-profile/api";
+
+interface PromotionModalProps {
+  next: { grade: 2 | 3; semester: 1 };
+  onPromoted: () => Promise<void>;
+}
 
 const DISMISS_KEY = "growth-promotion-dismissed";
 
@@ -22,11 +27,6 @@ function writeDismissed() {
   }
 }
 
-type PromotionModalProps = {
-  next: { grade: 2 | 3; semester: 1 };
-  onPromoted: () => Promise<void>;
-};
-
 /** 새 학년도 첫 진입 모달. 세션당 한 번만 연다(닫으면 sessionStorage 에 기록). */
 export default function PromotionModal({
   next,
@@ -45,7 +45,7 @@ export default function PromotionModal({
   async function promote() {
     if (!userId || saving) return;
     setSaving(true);
-    const result = await promoteGrade(userId, next);
+    const result = await promoteGrade(next);
     setSaving(false);
     if (!result.ok) {
       toast.error("학년을 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요.");

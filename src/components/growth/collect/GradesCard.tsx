@@ -7,6 +7,19 @@ import type {
 import { CollectSection, NoticeBox } from "./CollectSection";
 import { gradeSystemInfo, semesterTitle } from "./collectLogic";
 
+interface GradesCardProps {
+  system: GradeSystem | null;
+  admissionYear: number | null;
+  note: string | null;
+  keys: SemesterKey[];
+  serverSemesters: GradeInputSemester[];
+  /** 칸에 보여 줄 문자열(사용자가 고친 값 또는 서버 평균). */
+  values: Partial<Record<SemesterKey, string>>;
+  errors: Partial<Record<SemesterKey, string>>;
+  onChange: (key: SemesterKey, text: string) => void;
+  onBlur: (key: SemesterKey) => void;
+}
+
 const GOAL_SOURCE_TEXT = "목표관리에 기록된 값을 가져왔어요. 고칠 수 있어요.";
 
 /** 성적 카드(No.46, 73, 75, 153, 154). 입력 칸은 분석 범위 학기마다 하나씩이다. */
@@ -20,18 +33,7 @@ export function GradesCard({
   errors,
   onChange,
   onBlur,
-}: {
-  system: GradeSystem | null;
-  admissionYear: number | null;
-  note: string | null;
-  keys: SemesterKey[];
-  serverSemesters: GradeInputSemester[];
-  /** 칸에 보여 줄 문자열(사용자가 고친 값 또는 서버 평균). */
-  values: Partial<Record<SemesterKey, string>>;
-  errors: Partial<Record<SemesterKey, string>>;
-  onChange: (key: SemesterKey, text: string) => void;
-  onBlur: (key: SemesterKey) => void;
-}) {
+}: GradesCardProps) {
   const info = gradeSystemInfo(system, admissionYear);
   const fromGoal = serverSemesters.some((s) => s.source === "goal");
 

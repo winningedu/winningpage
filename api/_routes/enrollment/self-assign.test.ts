@@ -1,8 +1,9 @@
 // POST /api/enrollment/self-assign 계약 검증.
 // fn_enrollment_join 은 service_role 전용이라 서버가 학생 id(토큰)와 기관(프로필)을 직접 정해 넘긴다. 본문의 id 는 쓰지 않는다.
 
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { selfAssignResponse } from "../../../shared/enrollment/self-assign.js";
+import { callRoute } from "../../_lib/adminRoute.testkit.js";
 
 const state = vi.hoisted(() => ({
   profileTenant: "tenant-1" as string | null,
@@ -56,31 +57,16 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
-import handler from "./self-assign.js";
+import { app } from "../app.js";
 
-async function post(body: unknown) {
-  const captured = { status: 0, body: undefined as unknown };
-  const res = {
-    setHeader: () => {},
-    status(code: number) {
-      captured.status = code;
-      return res;
-    },
-    json(payload: unknown) {
-      captured.body = payload;
-      return res;
-    },
-  } as unknown as VercelResponse;
-  await handler(
-    {
-      method: "POST",
-      headers: { authorization: "Bearer student-token" },
-      body,
-    } as unknown as VercelRequest,
-    res,
-  );
-  return captured;
-}
+const route = { app, path: "/api/enrollment/self-assign" };
+
+const post = (body: unknown) =>
+  callRoute(route, {
+    method: "POST",
+    body,
+    headers: { authorization: "Bearer student-token" },
+  });
 
 const BODY = { grade: "고2", groupName: "A그룹", className: "3", number: 12 };
 
@@ -103,7 +89,7 @@ describe("POST /api/enrollment/self-assign", () => {
     state.catchAll = true;
     const result = await post(BODY);
     expect(result.status).toBe(403);
-    expect(result.body).toMatchObject({ error: { code: "FORBIDDEN" } });
+    expect(result.body).toMatchObject({ code: "FORBIDDEN" });
     expect(state.rpcCalls).toHaveLength(0);
   });
 
@@ -119,10 +105,12 @@ describe("POST /api/enrollment/self-assign", () => {
     vi.stubEnv("SITE", "schoolmentor");
     const result = await post({ ...BODY, studentId: "x", tenantId: "other" });
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       status: 200,
-      body: { ok: true, enrollmentId: "enr-1", classId: "class-1", version: 2 },
+      body: { enrollmentId: "enr-1", classId: "class-1", version: 2 },
     });
+    expect(selfAssignResponse.safeParse(result.body).success).toBe(true);
+    expect(Object.keys(result.body as object)).not.toContain("ok");
     // 프로필(토큰의 학생)에서 기관을 정한 뒤 그 기관만 읽는다. 본문의 tenantId 는 어디에도 쓰지 않는다.
     expect(state.profileFilters).toEqual([
       ["id", "student-1"],
@@ -147,7 +135,7 @@ describe("POST /api/enrollment/self-assign", () => {
     state.profileTenant = null;
     expect(await post(BODY)).toMatchObject({
       status: 404,
-      body: { error: { code: "NOT_FOUND" } },
+      body: { code: "NOT_FOUND" },
     });
     expect(state.rpcCalls).toEqual([]);
   });
@@ -160,7 +148,7 @@ describe("POST /api/enrollment/self-assign", () => {
     state.joinResult = { data: null, error: { code: pgCode } };
     expect(await post(BODY)).toMatchObject({
       status,
-      body: { error: { code } },
+      body: { code },
     });
   });
 
@@ -175,10 +163,8 @@ describe("POST /api/enrollment/self-assign", () => {
       expect(await post({ ...BODY, className })).toMatchObject({
         status: 400,
         body: {
-          error: {
-            code: "CLASS_INVALID",
-            message: "반은 숫자나 영문으로 적고, '반' 글자는 빼 주세요",
-          },
+          code: "CLASS_INVALID",
+          detail: "반은 숫자나 영문으로 적고, '반' 글자는 빼 주세요",
         },
       });
       expect(state.rpcCalls).toEqual([]);
@@ -204,7 +190,7 @@ describe("POST /api/enrollment/self-assign", () => {
   ])("%s is a 400 before any lookup", async (_name, body) => {
     expect(await post(body)).toMatchObject({
       status: 400,
-      body: { error: { code: "BAD_REQUEST" } },
+      body: { code: "BAD_REQUEST" },
     });
     expect(state.rpcCalls).toEqual([]);
   });

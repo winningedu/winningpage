@@ -2,12 +2,13 @@
 // 2026-11-v3) renders ReportV3View with every page; any other row keeps the
 // legacy DiagnosisReportView. The route reads diagnosis_reports by attemptId only.
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { laterPages } from "@/components/renewal/report/v3/laterPagesFixture";
 import { FRONT_PAGES } from "@/components/renewal/report/v3/testPages";
-import { SCHEMA_VERSION } from "@/lib/diagnosis-v3/types";
+import { SCHEMA_VERSION } from "@/lib/diagnosis-v3/version";
 import { buildReport } from "@/lib/diagnosisReport";
 import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
 import FreeDiagnosisReport from "./FreeDiagnosisReport";
@@ -15,7 +16,10 @@ import FreeDiagnosisReport from "./FreeDiagnosisReport";
 const { fetchDiagnosisReport } = vi.hoisted(() => ({
   fetchDiagnosisReport: vi.fn(),
 }));
-vi.mock("@/lib/diagnosisReportQueries", () => ({ fetchDiagnosisReport }));
+vi.mock("@/lib/diagnosisReportQueries", () => ({
+  fetchDiagnosisReport,
+  fetchDiagnosisStudentName: async () => "",
+}));
 vi.mock("@/context/AuthProvider", () => ({
   useAuth: () => ({ userId: null }),
 }));
@@ -31,16 +35,22 @@ const v3Row = (pages: object) => ({
 
 function renderRoute(path: string, state?: unknown) {
   return render(
-    <MemoryRouter initialEntries={[{ pathname: path, state }]}>
-      <Routes>
-        <Route path="/report/:attemptId" element={<FreeDiagnosisReport />} />
-        <Route path="/report" element={<FreeDiagnosisReport />} />
-        <Route
-          path="/app/learning-diagnosis/survey"
-          element={<p>survey entry</p>}
-        />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <MemoryRouter initialEntries={[{ pathname: path, state }]}>
+        <Routes>
+          <Route path="/report/:attemptId" element={<FreeDiagnosisReport />} />
+          <Route path="/report" element={<FreeDiagnosisReport />} />
+          <Route
+            path="/app/learning-diagnosis/survey"
+            element={<p>survey entry</p>}
+          />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -57,7 +67,10 @@ describe("FreeDiagnosisReport", () => {
     for (let n = 1; n <= 16; n += 1) {
       expect(screen.getAllByText(`${n} / 16`).length).toBeGreaterThan(0);
     }
-    expect(fetchDiagnosisReport).toHaveBeenCalledWith("a1");
+    expect(fetchDiagnosisReport).toHaveBeenCalledWith(
+      "a1",
+      expect.any(AbortSignal),
+    );
   });
 
   it("renders 15 numbered pages without page 7 for an M3 row", async () => {

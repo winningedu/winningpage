@@ -17,6 +17,13 @@ import { ApiError, api } from "@/lib/http/client";
 import { supabase } from "@/lib/supabase";
 import { deleteAccountResponse } from "../../../shared/account/delete-account.js";
 
+type Step = "reasons" | "notice" | "confirm" | "done";
+
+interface WithdrawModalProps {
+  open: boolean;
+  onClose?: () => void;
+}
+
 const ETC_REASON = "기타 사유 (직접 입력)";
 
 const REASONS = [
@@ -39,13 +46,6 @@ const FINAL_NOTICE_TEXT =
 const NO_SESSION_MESSAGE =
   "로그인 정보를 확인할 수 없어요. 다시 로그인해 주세요.";
 const FAILED_MESSAGE = "탈퇴 처리에 실패했어요. 잠시 후 다시 시도해 주세요.";
-
-type Step = "reasons" | "notice" | "confirm" | "done";
-
-type WithdrawModalProps = {
-  open: boolean;
-  onClose?: () => void;
-};
 
 export default function WithdrawModal({ open, onClose }: WithdrawModalProps) {
   const [step, setStep] = useState<Step>("reasons");

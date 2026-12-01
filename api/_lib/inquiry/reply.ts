@@ -1,20 +1,20 @@
 // 성장설계 회신 재전송(부록 A 1번, 개발계획 §2 22). 확정 때 회신이 실패해 reply_pending 이 선 세션을
 // 다음 세션 호출에서 다시 보낸다. 판단은 decideReplyOutcome 에 두고 DB 호출은 얇게 유지한다.
-import type { CompleteInput, CompleteResult } from "../growth/plan/complete.js";
+import type { CompleteInput, CompleteResult } from "../types.js";
 import {
   clearReplyPending,
-  type Db,
   loadActivityRecordForSession,
   loadReplyPendingSessions,
 } from "./db.js";
+import type { Db } from "./types.js";
 
-export type ReplyDeps = {
+export interface ReplyDeps {
   complete: (
     db: Db,
     userId: string,
     input: CompleteInput,
   ) => Promise<CompleteResult>;
-};
+}
 
 /** 성공(변경 없는 성공 포함)이면 표시를 풀고, 실패면 다음 호출에서 다시 시도하도록 둔다. */
 export function decideReplyOutcome(result: CompleteResult): "clear" | "keep" {

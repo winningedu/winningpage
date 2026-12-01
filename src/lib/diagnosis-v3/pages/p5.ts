@@ -1,11 +1,10 @@
 // 5p 방해 요인 \u00b7 마음 상태 (22 r55-r61).
 
-import { AREAS, type AreaCode, MIND_CODES } from "../codes.js";
+import { AREAS, MIND_CODES } from "../codes.js";
 import { copy, fill, numbersIn, reportCell } from "../copy.js";
 import { LIKERT_LEVELS, SCALE_ITEMS } from "../likert.js";
 import { OPTIONS } from "../options.js";
-import type { Engine } from "../report.js";
-import type { AreaScore, Page5 } from "../types.js";
+import type { AreaCode, AreaScore, Engine, Page5 } from "../types.js";
 import { quoteList, scoreBar } from "./common.js";
 
 // 22 r55 D: "{mind} = 자기효능감 70 이상 HIGH"

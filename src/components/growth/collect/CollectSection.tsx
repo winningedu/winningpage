@@ -1,17 +1,19 @@
 import type { ReactNode } from "react";
 
+interface CollectSectionProps {
+  title: string;
+  description?: ReactNode;
+  children: ReactNode;
+  sectionRef?: React.Ref<HTMLElement> | undefined;
+}
+
 // 활동 선택 화면 카드 공통 틀. 시안은 흰 바탕에 얇은 테두리 카드다.
 export function CollectSection({
   title,
   description,
   children,
   sectionRef,
-}: {
-  title: string;
-  description?: ReactNode;
-  children: ReactNode;
-  sectionRef?: React.Ref<HTMLElement> | undefined;
-}) {
+}: CollectSectionProps) {
   return (
     <section
       ref={sectionRef}

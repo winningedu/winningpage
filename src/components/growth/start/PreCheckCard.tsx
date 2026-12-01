@@ -2,17 +2,14 @@ import { siteWording } from "@/config/wording";
 import type { ActivityOverview } from "@/lib/growth/api";
 import { CARD, CARD_HINT, CARD_TITLE, SUB_TILE } from "./cardStyles";
 
-function Stat({
-  label,
-  value,
-  unit,
-  note,
-}: {
+interface StatProps {
   label: string;
   value: string;
   unit?: string;
   note: string;
-}) {
+}
+
+function Stat({ label, value, unit, note }: StatProps) {
   return (
     <div className={`${SUB_TILE} flex-1`}>
       <p className="text-app-caption text-ink-sub">{label}</p>

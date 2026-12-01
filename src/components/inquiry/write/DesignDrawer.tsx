@@ -10,6 +10,14 @@ import {
 import type { DesignView, TopicView } from "@/lib/inquiry/types";
 import { cn } from "@/lib/utils";
 
+// 작성 중 설계 리포트 다시 보기(No.74). 화면을 떠나지 않고 서랍으로 연다.
+interface Props {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  design: DesignView;
+  topic: TopicView;
+}
+
 // xl(80rem) 이상에서는 폼을 가리지 않는 비모달 서랍으로, 미만에서는 기존 modal 서랍으로 연다.
 const WIDE_QUERY = "(min-width: 80rem)";
 // 비모달 서랍(28rem) 폭만큼 본문 오른쪽을 비우는 클래스. 서랍은 xl 이상에서만 비모달이다.
@@ -28,14 +36,6 @@ function readWide() {
     window.matchMedia(WIDE_QUERY).matches
   );
 }
-
-// 작성 중 설계 리포트 다시 보기(No.74). 화면을 떠나지 않고 서랍으로 연다.
-type Props = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  design: DesignView;
-  topic: TopicView;
-};
 
 export default function DesignDrawer({
   open,

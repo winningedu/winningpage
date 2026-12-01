@@ -10,11 +10,12 @@ import { callStructured } from "../../ai/gemini.js";
 import { geminiSchemaToJsonSchema } from "../../ai/sdkAdapter.js";
 import { createAiTrace } from "../../ai/telemetry/trace.js";
 import { computeStep5, computeStep6 } from "./compute.js";
-import { buildStepPrompt, type PromptBundle } from "./prompts.js";
+import { buildStepPrompt } from "./prompts.js";
 import { callModelWith, REPORT_MODEL_TEMPERATURE } from "./reportBody.js";
 import type {
   ActivitySignal,
   ContextActivity,
+  PromptBundle,
   ReportContext,
 } from "./types.js";
 

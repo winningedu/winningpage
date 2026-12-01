@@ -22,15 +22,15 @@ type InquiryStepKey =
 
 export type InquiryStepStatus = "done" | "current" | "upcoming" | "locked";
 
-export type InquiryStep = {
+export interface InquiryStep {
   key: InquiryStepKey;
   label: string;
   status: InquiryStepStatus;
   /** 이동 경로. 잠겼으면 null. */
   to: string | null;
-};
+}
 
-export type DeriveInquiryStepsInput = {
+export interface DeriveInquiryStepsInput {
   /** 지금 화면의 단계. 보관함처럼 단계 밖 화면이면 null. */
   screenStep: InquiryScreenStep | null;
   session: {
@@ -40,7 +40,7 @@ export type DeriveInquiryStepsInput = {
     designReportId: string | null;
     latestEvaluationId: string | null;
   } | null;
-};
+}
 
 const STEP_KEYS: readonly InquiryStepKey[] = [
   "info",

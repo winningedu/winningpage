@@ -72,10 +72,9 @@ const messages = (): Record<string, string> => ({
 type ParentLinkFail = { ok: false; reason: string; message: string };
 
 /**
- * request_parent_link RPC(jsonb 반환)의 성공 payload 모양. 위와 같은 이유로
- * LinkChildModal.tsx도 이 타입을 공유한다.
+ * request_parent_link RPC(jsonb 반환)의 성공 payload 모양.
  */
-export type RequestParentLinkRpcResult = {
+type RequestParentLinkRpcResult = {
   ok?: boolean;
   link_id?: string | null;
   status?: string;

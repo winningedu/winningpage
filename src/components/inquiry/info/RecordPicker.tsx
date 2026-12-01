@@ -9,13 +9,13 @@ import {
 } from "./infoLogic";
 import { PILL_OFF, PILL_ON } from "./styles";
 
-type RecordPickerProps = {
+interface RecordPickerProps {
   records: RecordCandidate[];
   subjectCounts: { subject: string; count: number }[];
   selectedIds: ReadonlySet<string>;
   disabled: boolean;
   onToggle: (record: RecordCandidate) => void;
-};
+}
 
 const TAG =
   "rounded-full bg-surface-04 px-2.5 py-0.5 text-app-caption text-ink-sub";

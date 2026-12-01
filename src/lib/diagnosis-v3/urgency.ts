@@ -2,13 +2,22 @@
 // r38-r44 (low area bonus, levels). Spec row 86, judge-report R11: the
 // diagnosis day is Day 1.
 
-import { type AreaCode, MIND_CODES } from "./codes.js";
+import { MIND_CODES } from "./codes.js";
 import { numberCell, sheetRows, textCell } from "./sheet.js";
 import type {
+  AreaCode,
   DiagnosisV3Answers,
   DiagnosisV3Scores,
   IsoDate,
 } from "./types.js";
+
+export interface UrgencyInput {
+  readonly diagnosedAt: IsoDate;
+  /** q13 as answered; absent means 일정 없음 */
+  readonly schedule: DiagnosisV3Answers["q13"];
+  /** PAGE1 and the track PAGE2 area scores; MIND entries are ignored */
+  readonly areaScores: Readonly<Partial<Record<AreaCode, number>>>;
+}
 
 const sheet03 = sheetRows("03_단일선택");
 const sheet06 = sheetRows("06_임계값");
@@ -63,14 +72,6 @@ const utcDay = (date: IsoDate): number => {
 /** Day number of a date, the diagnosis date is Day 1. */
 const dayNumber = (date: IsoDate, diagnosedAt: IsoDate): number =>
   utcDay(date) - utcDay(diagnosedAt) + 1;
-
-export type UrgencyInput = {
-  readonly diagnosedAt: IsoDate;
-  /** q13 as answered; absent means 일정 없음 */
-  readonly schedule: DiagnosisV3Answers["q13"];
-  /** PAGE1 and the track PAGE2 area scores; MIND entries are ignored */
-  readonly areaScores: Readonly<Partial<Record<AreaCode, number>>>;
-};
 
 const baseOf = (input: UrgencyInput): number => {
   const { schedule } = input;

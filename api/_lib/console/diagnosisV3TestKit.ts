@@ -3,20 +3,20 @@
 
 import {
   MIND_CODES,
-  type MindCode,
   P1_CODES,
-  type P1Code,
   P2_CODES,
-  type P2Code,
-  type TrackCode,
 } from "../../../src/lib/diagnosis-v3/codes.js";
-import {
-  type AreaScore,
-  type AreaState,
-  type DiagnosisV3Payload,
-  type DiagnosisV3Scores,
-  SCHEMA_VERSION,
-} from "../../../src/lib/diagnosis-v3/types.js";
+import type {
+  AreaScore,
+  AreaState,
+  DiagnosisV3Document,
+  DiagnosisV3Scores,
+  MindCode,
+  P1Code,
+  P2Code,
+  TrackCode,
+} from "../../../src/lib/diagnosis-v3/index.js";
+import { SCHEMA_VERSION } from "../../../src/lib/diagnosis-v3/version.js";
 
 export interface V3Options {
   track?: TrackCode;
@@ -99,6 +99,6 @@ export function v3Scores(options: V3Options = {}): DiagnosisV3Scores {
 /** The stored report body: only version and scores, which are all the console reads. */
 export const v3Payload = (options: V3Options = {}) =>
   ({ version: SCHEMA_VERSION, scores: v3Scores(options) }) as Pick<
-    DiagnosisV3Payload,
+    DiagnosisV3Document,
     "version" | "scores"
   >;

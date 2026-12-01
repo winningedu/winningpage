@@ -1,11 +1,11 @@
 import { CARD } from "./cardStyles";
 
-type StudentCardProps = {
+interface StudentCardProps {
   studentName: string | null;
   summaryLine: string | null;
   /** 잔여 회차. 모르면 null 이고 배지를 그리지 않는다. */
   quotaRemaining: number | null;
-};
+}
 
 export default function StudentCard({
   studentName,

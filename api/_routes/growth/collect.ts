@@ -1,42 +1,44 @@
 // POST /api/growth/collect
 // Authorization: Bearer <access_token>
 //
-// 성장설계 자료 수집 엔드포인트(명세 No.118). action 네 갈래.
+// 성장설계 자료 수집 엔드포인트(명세 No.118). action 네 갈래. 요청, 응답 계약은 shared/growth/collect.ts 다.
 //   summary    활동 집계와 성적 입력 정리. 읽기 전용이라 어떤 테이블에도 쓰지 않는다(No.37~51, No.113)
-//              응답 {ok, reportId, summary, activities}
+//              응답 { reportId, summary, activities }
 //   commit     리포트 만들기 시점에 집계를 회차에 고정한다(fn_growth_commit_collect)
-//              응답 {ok, reportId, summary, committed: true}
+//              응답 { reportId, summary, committed: true }
 //   upload-url 업로드 메타 등록과 서명 업로드 URL 발급(No.42, No.122)
-//              응답 {ok, uploadId, bucket, path, token, signedUrl}
+//              응답 { uploadId, bucket, path, token, signedUrl }
 //   extract    업로드 파일에서 네 항목 추출(No.43, No.145)
-//              응답 {ok, uploadId, status, extracted?, error?, activityId?}
+//              응답 { uploadId, status, extracted?, error?, activityId? }
 //
 // 계약: 클라이언트는 추출이 끝나면 summary 를 다시 불러 집계를 갱신하고, commit 시점의 집계가
 // 고정된다. 추출로 생긴 활동은 회차 activity_ids 에 따로 덧붙이지 않는다.
-// 오류: INVALID_BODY 400, UNSUPPORTED_MIME 415, FILE_TOO_LARGE 413, NO_OPEN_REPORT 404,
-// UPLOAD_LIMIT 409, UPLOAD_NOT_FOUND 404, UPLOAD_NOT_PENDING 409, UPLOAD_OBJECT_MISSING 410,
-// UPLOADS_PENDING 409, REPORT_LOCKED 409, EXTRACTION_UPSTREAM_FAILED 502,
-// EXTRACTION_TIMEOUT 504, SETTING_MISSING 500, INTERNAL 500.
+// 오류: 400 VALIDATION_FAILED, 400 INVALID_BODY(업로드 내용 규칙), 415 UNSUPPORTED_MIME, 413 FILE_TOO_LARGE,
+// 404 NO_OPEN_REPORT, 409 UPLOAD_LIMIT, 404 UPLOAD_NOT_FOUND, 409 UPLOAD_NOT_PENDING, 410 UPLOAD_OBJECT_MISSING,
+// 409 UPLOADS_PENDING, 409 REPORT_LOCKED, 502 EXTRACTION_UPSTREAM_FAILED, 504 EXTRACTION_TIMEOUT, 500 SETTING_MISSING.
 //
-// 핸들러 본문은 DB, Storage, Gemini 에 묶여 있어 단위 테스트하지 않는다. 판단 로직은
-// _lib/growth/intake 의 순수 함수(collectBody, extractOutcome, collectSummary)에서 검증한다.
+// 핸들러 본문은 DB, Storage, Gemini 에 묶여 있어 판단 로직은 _lib/growth/intake 의 순수 함수
+// (extractOutcome, collectSummary)에서 검증하고, 라우트 테스트는 그 함수들을 가짜로 바꿔 분기를 본다.
+// extract 의 실패 응답은 던지지 않고 돌려준다. try 안에서 던지면 catch 가 업로드 행을 "내부 오류" 로 덮어쓴다.
 
-import type { VercelResponse } from "@vercel/node";
+import type { z } from "zod";
+import {
+  type AggregateInput,
+  collectBody,
+  type collectCommitResponseSchema,
+  type collectSummaryResponseSchema,
+  type extractResponseSchema,
+  type uploadUrlResponseSchema,
+} from "../../../shared/growth/collect.js";
+import { GROWTH_ERROR } from "../../../shared/growth/contract.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
 import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";
 import { must, mustHave } from "../../_lib/db/must.js";
 import { GrowthSettingError } from "../../_lib/growth/intake/appSettings.js";
 import {
-  type AggregateInput,
-  type ExtractBody,
-  type UploadUrlBody,
-  validateCollectBody,
-} from "../../_lib/growth/intake/collectBody.js";
-import {
   applyOutcome,
   claimUpload,
   computeSummary,
-  type Db,
   findOpenReportId,
   loadUploads,
   updateProcessing,
@@ -45,6 +47,7 @@ import { uploadQuotaLeft } from "../../_lib/growth/intake/collectSummary.js";
 import {
   ALLOWED_UPLOAD_MIME,
   uploadObjectPath,
+  validateUploadRequest,
 } from "../../_lib/growth/intake/extraction.js";
 import {
   exceedsUploadLimit,
@@ -55,53 +58,52 @@ import {
   EXTRACTION_FAILURES,
   runExtraction,
 } from "../../_lib/growth/intake/extractRunner.js";
-import { defineHandler, requireUserId } from "../../_lib/handler.js";
-import { sendError } from "../../_lib/httpResponse.js";
+import { userFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
+import { user } from "../../_lib/hono/user.js";
+import { validate } from "../../_lib/hono/validate.js";
+import type { Db } from "../../_lib/types.js";
 
-function fail(
-  res: VercelResponse,
-  status: number,
-  code: string,
-  message: string,
-  extra: Record<string, unknown> = {},
-) {
-  sendError(res, "coded", status, message, code, { ok: false, ...extra });
-}
+type UploadBody = Extract<
+  z.output<typeof collectBody>,
+  { action: "upload-url" }
+>;
+type ExtractBody = Extract<z.output<typeof collectBody>, { action: "extract" }>;
+
+const guard = user({
+  unhandledMessage: "성장설계 활동 집계에 실패했습니다.",
+  logLabel: "growth/collect",
+  headers: { "Cache-Control": "no-store" },
+});
 
 // ---------------------------------------------------------------------------
 // summary, commit
 // ---------------------------------------------------------------------------
 
-async function handleSummary(
-  res: VercelResponse,
+async function summarize(
   db: Db,
   userId: string,
   reportId: string,
   body: AggregateInput,
-) {
+): Promise<z.output<typeof collectSummaryResponseSchema>> {
   const { summary, rows } = await computeSummary(db, userId, body);
-  res
-    .status(200)
-    .json({ ok: true, reportId, summary, activities: toActivityView(rows) });
+  return { reportId, summary, activities: toActivityView(rows) };
 }
 
-async function handleCommit(
-  res: VercelResponse,
+async function commit(
   db: Db,
   userId: string,
   reportId: string,
   body: AggregateInput,
-) {
+): Promise<z.output<typeof collectCommitResponseSchema>> {
   const { summary } = await computeSummary(db, userId, body);
   if (summary.uploadsPending > 0) {
-    fail(
-      res,
+    throw new ProblemError(
       409,
-      "UPLOADS_PENDING",
       "아직 처리 중인 파일이 있어요. 추출을 끝내거나 잠시 뒤 다시 시도해 주세요.",
+      "UPLOADS_PENDING",
       { uploads: summary.uploads },
     );
-    return;
   }
   const committed = must(
     await db.rpc("fn_growth_commit_collect", {
@@ -114,13 +116,11 @@ async function handleCommit(
     "fn_growth_commit_collect 실패",
   );
   if (committed !== true) {
-    fail(
-      res,
+    throw new ProblemError(
       409,
-      "REPORT_LOCKED",
       "리포트 생성이 시작된 회차는 다시 집계할 수 없어요.",
+      GROWTH_ERROR.REPORT_LOCKED,
     );
-    return;
   }
   // survey_answers 는 건드리지 않는다. 트랙만 프로필에 맞춰 둔다.
   must(
@@ -134,25 +134,22 @@ async function handleCommit(
     ),
     "growth_profiles 갱신 실패",
   );
-  res.status(200).json({ ok: true, reportId, summary, committed: true });
+  return { reportId, summary, committed: true };
 }
 
 // ---------------------------------------------------------------------------
 // upload-url
 // ---------------------------------------------------------------------------
 
-async function handleUploadUrl(
-  res: VercelResponse,
+async function issueUploadUrl(
   db: Db,
   userId: string,
-  body: UploadUrlBody,
-) {
-  const { upload } = body;
+  upload: ReturnType<typeof uploadFromBody>,
+): Promise<z.output<typeof uploadUrlResponseSchema>> {
   const limitMessage = "이 학기에는 파일을 10개까지 올릴 수 있어요.";
   const before = await loadUploads(db, userId);
   if (uploadQuotaLeft(before, upload.gradeLabel, upload.semester) === 0) {
-    fail(res, 409, "UPLOAD_LIMIT", limitMessage);
-    return;
+    throw new ProblemError(409, limitMessage, "UPLOAD_LIMIT");
   }
   const inserted = mustHave(
     must(
@@ -185,8 +182,7 @@ async function handleUploadUrl(
         .eq("profile_id", userId),
       "growth_uploads 되돌리기 실패",
     );
-    fail(res, 409, "UPLOAD_LIMIT", limitMessage);
-    return;
+    throw new ProblemError(409, limitMessage, "UPLOAD_LIMIT");
   }
   const path = uploadObjectPath(userId, inserted.id, upload.ext);
   const signedResult = await db.storage
@@ -206,27 +202,40 @@ async function handleUploadUrl(
     );
   }
   const signed = signedResult.data;
-  res.status(200).json({
-    ok: true,
+  return {
     uploadId: inserted.id,
     bucket: BUCKET,
     path,
     token: signed.token,
     signedUrl: signed.signedUrl,
-  });
+  };
+}
+
+/** 모양 검사를 통과한 본문에 업로드 내용 규칙(마임, 크기, 파일명)을 건다. 어기면 그 상태와 코드로 던진다. */
+function uploadFromBody(body: UploadBody) {
+  const checked = validateUploadRequest(body);
+  if (!checked.ok) {
+    const status =
+      checked.code === "UNSUPPORTED_MIME"
+        ? 415
+        : checked.code === "FILE_TOO_LARGE"
+          ? 413
+          : 400;
+    throw new ProblemError(status, checked.reason, checked.code);
+  }
+  return checked.value;
 }
 
 // ---------------------------------------------------------------------------
 // extract: 선점, 다운로드와 모델 호출, 결과 반영
 // ---------------------------------------------------------------------------
 
-async function handleExtract(
-  res: VercelResponse,
+async function extract(
   db: Db,
   userId: string,
   body: ExtractBody,
   startedAt: number,
-) {
+): Promise<z.output<typeof extractResponseSchema> | ProblemError> {
   const row = await claimUpload(db, userId, body.uploadId);
   if (!row) {
     const exists = must(
@@ -238,12 +247,13 @@ async function handleExtract(
         .maybeSingle(),
       "growth_uploads 조회 실패",
     );
-    if (!exists) {
-      fail(res, 404, "UPLOAD_NOT_FOUND", "업로드 기록을 찾을 수 없어요.");
-    } else {
-      fail(res, 409, "UPLOAD_NOT_PENDING", "이미 처리된 파일이에요.");
-    }
-    return;
+    return exists
+      ? new ProblemError(409, "이미 처리된 파일이에요.", "UPLOAD_NOT_PENDING")
+      : new ProblemError(
+          404,
+          "업로드 기록을 찾을 수 없어요.",
+          "UPLOAD_NOT_FOUND",
+        );
   }
   const ext = ALLOWED_UPLOAD_MIME[row.mime_type];
   const path = ext ? uploadObjectPath(userId, row.id, ext) : null;
@@ -266,7 +276,7 @@ async function handleExtract(
       trace,
     );
     if (extraction.kind === "parsed") {
-      const body = await applyOutcome(
+      return await applyOutcome(
         db,
         userId,
         {
@@ -279,8 +289,6 @@ async function handleExtract(
         },
         extraction.parse,
       );
-      res.status(200).json(body);
-      return;
     }
     const [status, code, reason, message] =
       EXTRACTION_FAILURES[extraction.kind];
@@ -289,7 +297,7 @@ async function handleExtract(
       extraction_error: reason,
       updated_at: new Date().toISOString(),
     });
-    fail(res, status, code, message);
+    return new ProblemError(status, message, code);
   } catch (e) {
     // 예외로 끝나도 processing 에 갇히지 않게 실패로 돌려 둔다(기록 실패는 무시).
     await updateProcessing(db, userId, row.id, {
@@ -312,60 +320,53 @@ async function handleExtract(
 }
 
 // ---------------------------------------------------------------------------
-// 핸들러
+// 라우트
 // ---------------------------------------------------------------------------
 
-export const config = { runtime: "nodejs", maxDuration: 60 };
-
-export default defineHandler({
-  methods: ["POST"],
-  auth: "user",
-  errorShape: "coded",
-  methodNotAllowedMessage: "POST만 허용됩니다.",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
-  authFailureExtra: { ok: false },
-  unhandledMessage: "성장설계 활동 집계에 실패했습니다.",
-  unhandledCode: "INTERNAL",
-  unhandledExtra: { ok: false },
-  logLabel: "growth/collect",
-  headers: { "Cache-Control": "no-store" },
-  handler: async (req, res, ctx) => {
+export const collect = userFactory
+  .createApp()
+  .post("/", guard, validate("json", collectBody), async (c) => {
     const startedAt = Date.now();
-    const userId = requireUserId(ctx);
-    const db = ctx.supabaseAdmin;
+    const body = c.req.valid("json");
+    const { supabaseAdmin: db, user: me } = c.var;
+    const userId = me.id;
 
-    const validated = validateCollectBody(req.body);
-    if (!validated.ok) {
-      fail(res, validated.status, validated.code, validated.reason);
-      return;
-    }
-    const body = validated.body;
+    // 업로드 내용 규칙은 회차 확인보다 먼저 본다(예전 순서).
+    const upload = body.action === "upload-url" ? uploadFromBody(body) : null;
 
     const reportId = await findOpenReportId(db, userId);
     if (!reportId) {
-      fail(
-        res,
+      throw new ProblemError(
         404,
-        "NO_OPEN_REPORT",
         "진행 중인 회차가 없어요. 학생 조사부터 시작해 주세요.",
+        "NO_OPEN_REPORT",
       );
-      return;
     }
 
     try {
       if (body.action === "summary") {
-        await handleSummary(res, db, userId, reportId, body);
-      } else if (body.action === "commit") {
-        await handleCommit(res, db, userId, reportId, body);
-      } else if (body.action === "upload-url") {
-        await handleUploadUrl(res, db, userId, body);
-      } else {
-        await handleExtract(res, db, userId, body, startedAt);
+        return c.json(await summarize(db, userId, reportId, body));
       }
+      if (body.action === "commit") {
+        return c.json(await commit(db, userId, reportId, body));
+      }
+      if (body.action === "upload-url" && upload) {
+        return c.json(await issueUploadUrl(db, userId, upload));
+      }
+      if (body.action === "extract") {
+        const result = await extract(db, userId, body, startedAt);
+        if (result instanceof ProblemError) throw result;
+        return c.json(result);
+      }
+      throw new Error("알 수 없는 action");
     } catch (e) {
       if (!(e instanceof GrowthSettingError)) throw e;
       console.error("growth/collect 설정 오류:", e);
-      fail(res, 500, "SETTING_MISSING", "성장설계 설정을 읽지 못했습니다.");
+      throw new ProblemError(
+        500,
+        "성장설계 설정을 읽지 못했습니다.",
+        "SETTING_MISSING",
+      );
     }
-  },
-});
+  })
+  .all("/", methodNotAllowed("POST"));

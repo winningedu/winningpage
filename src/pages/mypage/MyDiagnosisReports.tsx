@@ -1,11 +1,8 @@
-import { useEffect, useState } from "react";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import DiagnosisReportList from "@/components/mypage/DiagnosisReportList";
 import { useAuth } from "@/context/AuthProvider";
-import {
-  type DiagnosisReportListItem,
-  listDiagnosisReports,
-} from "@/lib/diagnosisReportQueries";
+import { listDiagnosisReports } from "@/lib/diagnosisReportQueries";
 
 // 학생이 본인의 학습진단 리포트 회차 목록을 여는 화면(QA 2026-11-26 6-1: 유료 서비스라
 // 탈퇴 전까지 모든 회차를 볼 수 있어야 한다). 진입: 마이페이지 나의 서비스의 학습진단 카드
@@ -13,20 +10,16 @@ import {
 // 막고, diagnosis_reports RLS 가 본인 행만 돌려준다.
 export default function MyDiagnosisReports() {
   const { userId } = useAuth();
-  const [reports, setReports] = useState<DiagnosisReportListItem[] | null>(
-    null,
-  );
-
-  useEffect(() => {
-    if (!userId) return undefined;
-    let alive = true;
-    listDiagnosisReports(userId).then((list) => {
-      if (alive) setReports(list);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [userId]);
+  // null 은 불러오는 중이다(목록 컴포넌트가 로딩 상태로 그린다).
+  const { data } = useQuery({
+    queryKey: ["diagnosis", "reports", userId],
+    queryFn: userId
+      ? ({ signal }) => listDiagnosisReports(userId, signal)
+      : skipToken,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const reports = data ?? null;
 
   return (
     <main className="min-h-screen bg-white pt-16">

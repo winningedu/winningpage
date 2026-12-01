@@ -5,52 +5,48 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  upsert: vi.fn(async (_payload: unknown, _options?: unknown) => ({
-    error: null as { code: string } | null,
-  })),
+  // api.get(...).json(schema) 흉내. 스키마로 한 번 읽어 계약과 맞는지도 본다.
+  json:
+    (fn: (...args: unknown[]) => unknown) =>
+    (...args: unknown[]) => ({
+      json: async (schema: { parse: (value: unknown) => unknown }) =>
+        schema.parse(await fn(...args)),
+    }),
+  get: vi.fn(),
+  patch: vi.fn(),
   stored: { time_zone: "Asia/Seoul" },
 }));
 
-// 어떤 쿼리 체인이든 빈 결과를 돌려주고, profiles 읽기만 저장된 시간대를 돌려준다.
-vi.mock("@/lib/supabase", () => {
-  const chain = (table: string) => {
-    const result = { data: [], error: null };
-    const node: Record<string, unknown> = {
-      maybeSingle: async () => ({
-        data: table === "profiles" ? { ...mocks.stored } : null,
-        error: null,
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: {
+    get: mocks.json((...args) => mocks.get(...args)),
+    patch: mocks.json((...args) => mocks.patch(...args)),
+  },
+}));
+vi.mock("@/lib/supabase", () => ({
+  supabase: {
+    auth: {
+      onAuthStateChange: () => ({
+        data: { subscription: { unsubscribe: () => {} } },
       }),
-      upsert: mocks.upsert,
-      // biome-ignore lint/suspicious/noThenProperty: 쿼리 빌더처럼 await 할 수 있게 한다
-      then: (resolve: (value: unknown) => unknown) => resolve(result),
-    };
-    const proxy: unknown = new Proxy(node, {
-      get: (target, key) =>
-        key in target ? target[key as string] : () => proxy,
-    });
-    return proxy;
-  };
-  return {
-    supabase: {
-      from: (table: string) => chain(table),
-      rpc: async () => ({ data: [], error: null }),
-      auth: {
-        onAuthStateChange: () => ({
-          data: { subscription: { unsubscribe: () => {} } },
-        }),
-        getSession: async () => ({ data: { session: null }, error: null }),
-      },
+      getSession: async () => ({ data: { session: null }, error: null }),
     },
-  };
-});
+  },
+}));
 
+import { ApiError } from "@/lib/http/client";
 import ProfileTab from "./ProfileTab";
 
 const enrollment = {} as never;
 
 function renderTab() {
   return render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
       <MemoryRouter>
         <ProfileTab
           user={{ id: "u1", email: "a@example.com" } as never}
@@ -63,21 +59,49 @@ function renderTab() {
   );
 }
 
-describe("ProfileTab 시간대", () => {
-  beforeEach(() => {
-    mocks.upsert.mockClear();
-    mocks.stored.time_zone = "America/New_York";
-  });
-  afterEach(cleanup);
+beforeEach(() => {
+  mocks.get.mockReset();
+  mocks.patch.mockReset();
+  mocks.stored.time_zone = "America/New_York";
+  mocks.get.mockImplementation(async () => ({
+    ...{
+      id: "u1",
+      name: "김학생",
+      email: "a@example.com",
+      phone: "01012345678",
+      guardian_phone: null,
+      region: null,
+      school_type: "고등학교",
+      school_name: "가나고",
+      member_type: "student",
+      role: "user",
+      birth_date: null,
+      gender: null,
+      time_zone: "Asia/Seoul",
+      marketing_agreed: true,
+      ads_agreed: false,
+    },
+    member_type: "parent",
+    ...mocks.stored,
+  }));
+  mocks.patch.mockImplementation(
+    async (_path: unknown, options: unknown) =>
+      (options as { json: unknown }).json,
+  );
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(cleanup);
 
+describe("ProfileTab 시간대", () => {
   it("저장된 시간대가 미리 선택돼 있다", async () => {
     renderTab();
 
     const select = await screen.findByRole("combobox", { name: "시간대" });
     await vi.waitFor(() => expect(select).toHaveValue("America/New_York"));
+    expect(mocks.get.mock.calls[0]?.[0]).toBe("mypage/profile");
   });
 
-  it("시간대를 고르고 저장하면 profiles.time_zone 으로 저장한다", async () => {
+  it("시간대를 고르고 저장하면 PATCH /api/mypage/profile 로 time_zone 을 보낸다", async () => {
     renderTab();
 
     const select = await screen.findByRole("combobox", { name: "시간대" });
@@ -85,15 +109,16 @@ describe("ProfileTab 시간대", () => {
     fireEvent.click(screen.getByRole("button", { name: "시간대 저장" }));
 
     await vi.waitFor(() =>
-      expect(mocks.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({ id: "u1", time_zone: "Europe/Paris" }),
-        { onConflict: "id" },
-      ),
+      expect(mocks.patch).toHaveBeenCalledWith("mypage/profile", {
+        json: { time_zone: "Europe/Paris" },
+      }),
     );
   });
 
-  it("DB 가 거부하면(23514) 오류 문구를 보인다", async () => {
-    mocks.upsert.mockResolvedValueOnce({ error: { code: "23514" } });
+  it("서버가 거부하면 오류 문구를 보인다", async () => {
+    mocks.patch.mockRejectedValue(
+      new ApiError({ status: 500, code: "INTERNAL_ERROR", detail: "x" }),
+    );
     renderTab();
 
     const select = await screen.findByRole("combobox", { name: "시간대" });

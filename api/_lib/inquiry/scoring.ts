@@ -26,7 +26,7 @@ import type {
 } from "./types.js";
 
 /** 모델이 돌려주는 평가 응답(§2 19). 수준과 점수는 들어 있지 않다. */
-export type ModelEvaluation = {
+export interface ModelEvaluation {
   items: {
     id: RubricItemId;
     requirements: { id: string; met: boolean; note: string }[];
@@ -41,10 +41,10 @@ export type ModelEvaluation = {
   fixes: FixItem[];
   sources: { text: string; hasUrlOrCitation: boolean }[];
   checklist: { id: string; met: boolean }[];
-};
+}
 
 /** 앱이 작성본과 설계 리포트에서 직접 센 사실. */
-export type AppFacts = {
+export interface AppFacts {
   counts: Record<SectionId, number>;
   placeholders: Partial<Record<SectionId, number>>;
   /** Ⅰ절 권장 분량(SECTIONS 의 I). */
@@ -58,9 +58,16 @@ export type AppFacts = {
   /** 예비 주제 세션(No.4). */
   isProvisional: boolean;
   designSourceTableRows: number;
-};
+}
 
 type DeterministicKey = NonNullable<RubricRequirement["deterministic"]>;
+
+interface LabelForArgs {
+  total: number;
+  coreErrorCount: number;
+  anyLevelAtMost2: boolean;
+  evaluable: boolean;
+}
 
 const QUESTION_MAX_CHARS = 150;
 const FILLED_SECTIONS: readonly SectionId[] = [
@@ -78,12 +85,7 @@ export function scoreOf(maxScore: number, level: Level): number {
   return Math.round((maxScore * level * 10) / 4) / 10;
 }
 
-export function labelFor(input: {
-  total: number;
-  coreErrorCount: number;
-  anyLevelAtMost2: boolean;
-  evaluable: boolean;
-}): SubmissionLabel {
+export function labelFor(input: LabelForArgs): SubmissionLabel {
   if (!input.evaluable) return "not_evaluable";
   if (input.coreErrorCount >= 1) return "major_revision_needed";
   if (input.anyLevelAtMost2 || input.total < REVISION_NEEDED_BELOW_TOTAL) {

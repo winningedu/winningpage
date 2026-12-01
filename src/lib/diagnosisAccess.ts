@@ -13,11 +13,18 @@
  * 스쿨멘토(site.features.tenantServiceGate)는 기관 한도를 서버가 집행하므로 판정 불가를
  * 열어 주지 않는다. 진입은 checkFailed, 제출은 check-failed 로 막고 다시 시도하게 한다.
  */
+import type { z } from "zod";
 import { site } from "@/config/site";
-import { apiFetch, getAuthHeader } from "./apiFetch";
+import { diagnosisAccessResponse } from "../../shared/diagnosis/access.js";
+import {
+  DIAGNOSIS_CONSUME_CODE,
+  type diagnosisConsumeBody,
+  diagnosisConsumeResponse,
+} from "../../shared/diagnosis/consume.js";
+import { ApiError, api } from "./http/client";
 import { parseTenantReason, type TenantBlockReason } from "./tenantBlock";
 
-export type DiagnosisAccessResult = {
+export interface DiagnosisAccessResult {
   allowed: boolean;
   freeAvailable: boolean | null;
   quotaRemaining: number | null;
@@ -27,7 +34,18 @@ export type DiagnosisAccessResult = {
   tenantReason: TenantBlockReason | null;
   /** 스쿨멘토에서 판정을 못 받았다. 거부가 아니라 다시 시도해야 하는 상태다. */
   checkFailed: boolean;
-};
+}
+
+export type DiagnosisConsumeResult =
+  | { outcome: "proceed"; status: string }
+  | {
+      outcome: "blocked";
+      code: string;
+      message: string;
+      tenantReason: TenantBlockReason | null;
+    }
+  | { outcome: "fail-open" }
+  | { outcome: "check-failed" };
 
 // 판정 불가(세션 없음/네트워크 실패/5xx) 시 반환값. 위닝은 allowed:true로 진입을 열어 주고
 // 스쿨멘토는 allowed:false 와 checkFailed 로 막는다.
@@ -44,63 +62,26 @@ function accessUnverified(): DiagnosisAccessResult {
   };
 }
 
-function normalizeQuota(value: unknown): number | null {
-  return Number.isInteger(value) ? (value as number) : null;
-}
-
 /** 진입 게이트. SurveyStepShell 마운트 시 1회 호출한다. */
 export async function checkDiagnosisAccess(): Promise<DiagnosisAccessResult> {
   try {
-    const authHeader = await getAuthHeader();
-    if (!authHeader) {
-      // /app/learning-diagnosis/survey는 requireAuthMiddleware가 이미 비회원을
-      // /login으로 보내므로 정상 흐름에서는 여기 도달하지 않는다. 세션 조회
-      // 자체가 실패하는 경합만 흡수한다.
-      console.warn(
-        "[diagnosisAccess] 세션 토큰 없음 — fail-open으로 진입 허용",
-      );
-      return accessUnverified();
-    }
-
-    const response = await apiFetch("/api/diagnosis/access", {
-      method: "POST",
-      headers: authHeader,
-    });
-
-    let result: Partial<
-      Omit<DiagnosisAccessResult, "tenantReason" | "checkFailed">
-    > & {
-      detail?: string;
-      tenantReason?: unknown;
-    } = {};
-    try {
-      result = await response.json();
-    } catch {
-      result = {};
-    }
-
-    if (!response.ok) {
-      console.warn(
-        "[diagnosisAccess] /api/diagnosis/access 실패 — fail-open으로 진입 허용:",
-        response.status,
-        result?.detail,
-      );
-      return accessUnverified();
-    }
+    // 세션이 없으면 api 클라이언트가 헤더를 생략하고 서버가 401 로 답한다. 401 도 판정 불가라 아래에서 같이 흡수한다.
+    const result = await api
+      .post("diagnosis/access")
+      .json(diagnosisAccessResponse);
 
     return {
-      allowed: result.allowed === true,
-      freeAvailable:
-        typeof result.freeAvailable === "boolean" ? result.freeAvailable : null,
-      quotaRemaining: normalizeQuota(result.quotaRemaining),
-      quotaTotal: normalizeQuota(result.quotaTotal),
-      planEndsAt: result.planEndsAt ?? null,
+      allowed: result.allowed,
+      freeAvailable: result.freeAvailable,
+      quotaRemaining: result.quotaRemaining,
+      quotaTotal: result.quotaTotal,
+      planEndsAt: result.planEndsAt,
       tenantReason: parseTenantReason(result.tenantReason),
       checkFailed: false,
     };
   } catch (error) {
     console.warn(
-      "[diagnosisAccess] /api/diagnosis/access 호출 오류 — fail-open으로 진입 허용:",
+      "[diagnosisAccess] /api/diagnosis/access 실패, fail-open으로 진입 허용:",
       error,
     );
     return accessUnverified();
@@ -110,23 +91,12 @@ export async function checkDiagnosisAccess(): Promise<DiagnosisAccessResult> {
 // api/_routes/diagnosis/consume.ts가 실제로 판정을 거부했을 때만 쓰는 코드 — 이 넷은
 // consume_diagnosis_attempt RPC의 status 어휘 중 "무엇도 기록/차감하지 않고
 // 막는" 경로에 대응한다(free_used/charged/already_recorded는 전부 진행 허용).
-const BLOCKING_ERROR_CODES = new Set([
-  "NO_ENTITLEMENT",
-  "ENTITLEMENT_EXPIRED",
-  "QUOTA_EXHAUSTED",
-  "ATTEMPT_CONFLICT",
+const BLOCKING_ERROR_CODES = new Set<string>([
+  DIAGNOSIS_CONSUME_CODE.NO_ENTITLEMENT,
+  DIAGNOSIS_CONSUME_CODE.ENTITLEMENT_EXPIRED,
+  DIAGNOSIS_CONSUME_CODE.QUOTA_EXHAUSTED,
+  DIAGNOSIS_CONSUME_CODE.ATTEMPT_CONFLICT,
 ]);
-
-export type DiagnosisConsumeResult =
-  | { outcome: "proceed"; status: string }
-  | {
-      outcome: "blocked";
-      code: string;
-      message: string;
-      tenantReason: TenantBlockReason | null;
-    }
-  | { outcome: "fail-open" }
-  | { outcome: "check-failed" };
 
 /** 소진 판정을 못 받았을 때. 위닝은 흘려보내고 스쿨멘토는 막는다. */
 function consumeUnverified(): DiagnosisConsumeResult {
@@ -143,61 +113,26 @@ function consumeUnverified(): DiagnosisConsumeResult {
 export async function consumeDiagnosisAttempt(
   attemptId: string,
 ): Promise<DiagnosisConsumeResult> {
+  const json: z.input<typeof diagnosisConsumeBody> = { attemptId };
   try {
-    const authHeader = await getAuthHeader();
-    if (!authHeader) {
-      console.warn(
-        "[diagnosisAccess] consume 호출 시 세션 없음 — fail-open으로 제출 진행",
-      );
-      return consumeUnverified();
-    }
-
-    const response = await apiFetch("/api/diagnosis/consume", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...authHeader,
-      },
-      body: JSON.stringify({ attemptId }),
-    });
-
-    let result: {
-      ok?: boolean;
-      status?: string;
-      error?: { code?: string; message?: string };
-      tenantReason?: unknown;
-    } = {};
-    try {
-      result = await response.json();
-    } catch {
-      result = {};
-    }
-
-    if (response.ok && result?.ok === true) {
-      return { outcome: "proceed", status: result.status || "" };
-    }
-
-    const code = result?.error?.code || "";
-    if (BLOCKING_ERROR_CODES.has(code)) {
+    const result = await api
+      .post("diagnosis/consume", { json })
+      .json(diagnosisConsumeResponse);
+    return { outcome: "proceed", status: result.status };
+  } catch (error) {
+    if (error instanceof ApiError && BLOCKING_ERROR_CODES.has(error.code)) {
       return {
         outcome: "blocked",
-        code,
-        message: result?.error?.message || "이용권을 확인해 주세요.",
-        tenantReason: parseTenantReason(result?.tenantReason),
+        code: error.code,
+        message: error.detail,
+        tenantReason: parseTenantReason(error.problem?.tenantReason),
       };
     }
 
-    // 그 외(500 INTERNAL, 400 INVALID_ATTEMPT_ID 등 예상 밖 실패)는 서버 결함이지
+    // 그 외(500 INTERNAL_ERROR, 400 INVALID_ATTEMPT_ID 등 예상 밖 실패)는 서버 결함이지
     // "판정 결과"가 아니다 — 네트워크 실패와 동일하게 관대히 흡수한다.
     console.warn(
       "[diagnosisAccess] /api/diagnosis/consume 실패 — fail-open으로 제출 진행:",
-      response.status,
-      code,
-    );
-    return consumeUnverified();
-  } catch (error) {
-    console.warn(
-      "[diagnosisAccess] /api/diagnosis/consume 호출 오류 — fail-open으로 제출 진행:",
       error,
     );
     return consumeUnverified();

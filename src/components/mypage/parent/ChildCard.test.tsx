@@ -2,13 +2,14 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import ChildCard, { type Child } from "./ChildCard";
+import type { MyChild } from "../../../../shared/mypage/children.js";
+import ChildCard from "./ChildCard";
 
 // 서비스 행마다 리포트 링크가 붙는지 검증한다(QA 시트 행210, 시안 3754-6765).
 // target/diagnose 는 REPORT_PATH_BY_PROGRAM 매핑이 있어 링크가 생기고,
 // suhaeng 는 매핑이 없어 이름·상태만 렌더된다. 하단은 안내 문구로 바뀌었다.
 
-function renderCard(child: Child) {
+function renderCard(child: MyChild) {
   return render(
     <MemoryRouter>
       <ChildCard child={child} />
@@ -16,7 +17,7 @@ function renderCard(child: Child) {
   );
 }
 
-const APPROVED_CHILD: Child = {
+const APPROVED_CHILD: MyChild = {
   link_id: "link-1",
   link_status: "approved",
   student_name: "김철수",
@@ -29,26 +30,35 @@ const APPROVED_CHILD: Child = {
       program_key: "target",
       program_name: "위닝 목표관리",
       unlimited_period: true,
+      expires_at: null,
+      remaining: null,
     },
     {
       program_key: "suhaeng",
       program_name: "위닝 수행평가",
+      unlimited_period: false,
+      expires_at: null,
       remaining: 2,
     },
     {
       program_key: "diagnose",
       program_name: "위닝 학습진단",
+      unlimited_period: false,
+      expires_at: null,
       remaining: 0,
     },
   ],
 };
 
-const PENDING_CHILD: Child = {
+const PENDING_CHILD: MyChild = {
   link_id: "link-2",
   link_status: "pending",
   student_name: "이영희",
+  school_name: null,
+  school_type: null,
   linked_at: "2026-03-02T00:00:00Z",
   student_profile_id: "student-2",
+  services: [],
 };
 
 describe("ChildCard", () => {

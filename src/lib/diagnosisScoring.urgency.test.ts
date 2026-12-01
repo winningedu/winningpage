@@ -13,6 +13,7 @@ import {
   getCase,
   makeAreaScores,
   makeInput,
+  tableEntry,
 } from "./diagnosisScoringTestFixtures.ts";
 
 /* ================================================================== *
@@ -71,7 +72,9 @@ test("URGENCY_LEVEL_LABEL 4단계", () => {
 test("URGENCY_LEVEL_LABEL 키는 URGENCY_BANDS + L1 과 정확히 대응", () => {
   expect(
     ["L2", "L3", "L4"].every(
-      (key) => URGENCY_BANDS[key] != null && URGENCY_LEVEL_LABEL[key] != null,
+      (key) =>
+        tableEntry(URGENCY_BANDS, key) != null &&
+        tableEntry(URGENCY_LEVEL_LABEL, key) != null,
     ) && URGENCY_LEVEL_LABEL.L1 != null,
   ).toBe(true);
 });

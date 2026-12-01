@@ -1,9 +1,8 @@
 // 표지 (22 r6-r7; judge-report R6 adds the 1p headline, radar and REPORT_BASIS).
 
 import { copy } from "../copy.js";
-import type { Engine } from "../report.js";
 import { sheetRows } from "../sheet.js";
-import type { CoverPage, Page1, Page4 } from "../types.js";
+import type { CoverPage, Engine, Page1, Page4 } from "../types.js";
 import { gradeLabel, schoolLabel } from "./p1.js";
 
 // 22 section rows (A only): "1p 요약" .. "12~15p 주차별 플래너" .. "16p 서비스 \u00b7 안내".
