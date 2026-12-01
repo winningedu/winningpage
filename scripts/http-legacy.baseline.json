@@ -15,11 +15,6 @@
     "legacyError": 16,
     "outsideHandler": 1
   },
-  "api/_routes/create-consult-request.ts": {
-    "legacyError": 10,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
   "api/_routes/create-service-ticket.ts": {
     "legacyError": 7,
     "okSuccess": 2,
@@ -27,16 +22,6 @@
   },
   "api/_routes/dispatch.ts": {
     "legacyError": 1
-  },
-  "api/_routes/mentor-apply-upload-url.ts": {
-    "legacyError": 3,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/_routes/mentor-apply.ts": {
-    "legacyError": 5,
-    "okSuccess": 1,
-    "legacyHandler": 1
   },
   "api/_routes/request-enrollment.ts": {
     "legacyError": 22,
@@ -47,71 +32,9 @@
     "outsideHandler": 1,
     "okSuccess": 2
   },
-  "api/cron/admin-uploads-tmp-cleanup.ts": {
-    "legacyHandler": 1
-  },
-  "api/cron/ai-telemetry-cleanup.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/cron/b2b-retention-purge.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/cron/daily-report.ts": {
-    "legacyError": 1,
-    "okSuccess": 2,
-    "legacyHandler": 1
-  },
-  "api/cron/monthly-report.ts": {
-    "legacyError": 2,
-    "okSuccess": 2,
-    "legacyHandler": 1
-  },
-  "api/cron/selfeval-archive.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/cron/weekly-report.ts": {
-    "legacyError": 1,
-    "okSuccess": 2,
-    "legacyHandler": 1
-  },
-  "api/performance/cleanup-attachments.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
-  "api/performance/embed-session-vectors.ts": {
-    "legacyError": 1,
-    "okSuccess": 1,
-    "legacyHandler": 1
-  },
   "api/zoom-webhook.ts": {
     "legacyError": 8,
     "outsideHandler": 1
-  },
-  "src/components/Header.tsx": {
-    "browserDb": 3
-  },
-  "src/components/b2b/useB2BAccount.ts": {
-    "browserDb": 1
-  },
-  "src/components/landing/useHomeColumns.ts": {
-    "browserDb": 1
-  },
-  "src/components/landing/useHomeSectionCopy.ts": {
-    "browserDb": 1
-  },
-  "src/components/mentorApply/MentorApplyForm.tsx": {
-    "browserDb": 1,
-    "legacyFetch": 2
-  },
-  "src/components/mentorApply/MentorFaq.tsx": {
-    "browserDb": 2
   },
   "src/components/mypage/MyServicesTab.tsx": {
     "browserDb": 2
@@ -134,89 +57,14 @@
   "src/components/mypage/parent/RefundApprovalModal.tsx": {
     "browserDb": 2
   },
-  "src/components/premiumBook/usePremiumBookPages.ts": {
-    "browserDb": 1
-  },
-  "src/hooks/useFooterOperatorImage.ts": {
-    "browserDb": 2
-  },
-  "src/hooks/useHomeMentors.ts": {
-    "browserDb": 1
-  },
-  "src/hooks/useMemberType.ts": {
-    "browserDb": 1
-  },
-  "src/hooks/useNavGroups.ts": {
-    "browserDb": 1
-  },
   "src/hooks/usePaymentConfirmation.ts": {
     "legacyFetch": 1
-  },
-  "src/hooks/useTermsDocs.ts": {
-    "browserDb": 1
-  },
-  "src/lib/admissionResultsQueries.ts": {
-    "browserDb": 4
-  },
-  "src/lib/admissionSettings.ts": {
-    "browserDb": 1
-  },
-  "src/lib/appSettings.ts": {
-    "browserDb": 1
-  },
-  "src/lib/demoAccess.ts": {
-    "browserDb": 1
   },
   "src/lib/entitlement.ts": {
     "legacyFetch": 1
   },
-  "src/lib/goal/universitySearch.ts": {
-    "browserDb": 2
-  },
   "src/lib/paidServiceAccess.ts": {
     "legacyFetch": 1
-  },
-  "src/lib/parentLink.ts": {
-    "browserDb": 2
-  },
-  "src/lib/performance/guideUpload.ts": {
-    "browserDb": 1
-  },
-  "src/lib/products.ts": {
-    "browserDb": 2
-  },
-  "src/lib/programEntry.ts": {
-    "browserDb": 1
-  },
-  "src/pages/AdmissionBoard.tsx": {
-    "browserDb": 2
-  },
-  "src/pages/AdmissionGuidelines.tsx": {
-    "browserDb": 3
-  },
-  "src/pages/CompanyNews.tsx": {
-    "browserDb": 2
-  },
-  "src/pages/DynamicPage.tsx": {
-    "browserDb": 1
-  },
-  "src/pages/Events.tsx": {
-    "browserDb": 1
-  },
-  "src/pages/Faq.tsx": {
-    "browserDb": 1
-  },
-  "src/pages/Home.tsx": {
-    "browserDb": 7
-  },
-  "src/pages/PremiumApply.tsx": {
-    "legacyFetch": 1
-  },
-  "src/pages/admission/admissionCaseData.ts": {
-    "browserDb": 5
-  },
-  "src/pages/board/boardData.ts": {
-    "browserDb": 2
   },
   "src/pages/checkout/ParentCheckout.tsx": {
     "browserDb": 6
@@ -231,25 +79,10 @@
   "src/pages/checkout/usePaymentAgreementHistory.ts": {
     "browserDb": 1
   },
-  "src/pages/column/columnData.ts": {
-    "browserDb": 3
-  },
   "src/pages/mypage/useMyPageOrders.ts": {
     "browserDb": 2
   },
   "src/pages/mypage/usePendingOrderCount.ts": {
-    "browserDb": 1
-  },
-  "src/pages/pricing/PricingSelling.tsx": {
-    "browserDb": 1
-  },
-  "src/pages/services/Callmentor.tsx": {
-    "browserDb": 1
-  },
-  "src/pages/special/specialHighschoolData.ts": {
-    "browserDb": 1
-  },
-  "src/routes/alimtalkLinkRoutes.tsx": {
     "browserDb": 1
   }
 }
