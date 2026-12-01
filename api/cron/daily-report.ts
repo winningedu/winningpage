@@ -20,95 +20,96 @@
 // 재사용한다. 조회는 학생 수와 무관하게 고정 횟수(배치)로 돈다 — 학생마다
 // 다시 조회하지 않는다.
 
+import { mapBounded } from "../../src/lib/concurrency/mapBounded.js";
 import { findDueStudents } from "../_lib/goal/reportNotify.js";
 import {
   type DailyReportInput,
   loadDailyReportInputs,
   sendDailyReport,
 } from "../_lib/goal/reportSend.js";
-import { defineHandler } from "../_lib/handler.js";
+import { cronApp, cronRoute } from "../_lib/hono/cron.js";
 
 export const config = { runtime: "nodejs", maxDuration: 300 };
 
-export default defineHandler({
-  methods: ["GET"],
-  auth: "cron",
-  errorShape: "detail",
-  // dev 원본은 { detail: "Unauthorized" }였다 — 공통 CRON_REQUIRED_MESSAGE
-  // ("인증이 필요합니다.")는 performance/cleanup-attachments 등 다른 cron 라우트
-  // 기준이라 여기서만 override한다.
+// 기간(날짜)별 조회를 함께 시작하는 한도. 결과는 원래 순서로 쓴다.
+const LOAD_CONCURRENCY = 4;
+
+const guard = cronRoute({
+  // dev 원본은 { detail: "Unauthorized" }였다. 다른 cron 라우트와 문구가 달라 여기서만 override한다.
   authFailureMessage: "Unauthorized",
   unhandledMessage: "일간 학습 보고서 발송 중 오류가 발생했습니다.",
   logLabel: "cron/daily-report",
-  handler: async (req, res, ctx) => {
-    const supabaseAdmin = ctx.supabaseAdmin;
-
-    // 쿼리로 날짜를 강제할 수 있게 둔다 — 발송이 하루 밀렸을 때 손으로 메우거나
-    // 로컬에서 특정 날짜를 재현할 때 필요하다(크론 인증은 그대로 요구한다).
-    // 강제하면 시각·시간대와 무관하게 그 날짜에 기록이 있는 학생 전원이 대상이다.
-    const forcedDate =
-      typeof req.query.date === "string" && req.query.date
-        ? req.query.date
-        : null;
-
-    const inputs = new Map<string, DailyReportInput>();
-    const dates: string[] = [];
-    if (forcedDate) {
-      dates.push(forcedDate);
-      for (const [id, input] of await loadDailyReportInputs(
-        supabaseAdmin,
-        null,
-        forcedDate,
-      )) {
-        inputs.set(id, input);
-      }
-    } else {
-      // 지금이 현지 22시인 학생을 날짜별로 묶어, 그 날짜에 기록이 있는 학생만 모은다.
-      const due = await findDueStudents(supabaseAdmin, "daily", new Date());
-      for (const [date, ids] of due) {
-        dates.push(date);
-        for (const [id, input] of await loadDailyReportInputs(
-          supabaseAdmin,
-          ids,
-          date,
-          { requireRecords: true },
-        )) {
-          inputs.set(`${date}:${id}`, input);
-        }
-      }
-    }
-
-    if (inputs.size === 0) {
-      res.status(200).json({ ok: true, dates, records: 0 });
-      return;
-    }
-
-    const summary = { sent: 0, failed: 0, skipped: 0, noParent: 0 };
-
-    for (const input of inputs.values()) {
-      const studentId = input.studentProfileId;
-      const result = await sendDailyReport(supabaseAdmin, input);
-
-      if (result.noParent) {
-        summary.noParent += 1;
-        continue;
-      }
-
-      for (const outcome of result.outcomes) {
-        if (outcome.status === "sent") summary.sent += 1;
-        else if (outcome.status === "failed") {
-          summary.failed += 1;
-          console.error(
-            `cron/daily-report 발송 실패 student=${studentId}: ${outcome.reason}`,
-          );
-        } else summary.skipped += 1;
-      }
-    }
-
-    console.log(
-      `cron/daily-report ${dates.join(",")} — 기록 ${inputs.size}건, ${JSON.stringify(summary)}`,
-    );
-
-    res.status(200).json({ ok: true, dates, records: inputs.size, ...summary });
-  },
 });
+
+const app = cronApp("/api/cron/daily-report", guard, async (c) => {
+  const supabaseAdmin = c.var.supabaseAdmin;
+
+  // 쿼리로 날짜를 강제할 수 있게 둔다 — 발송이 하루 밀렸을 때 손으로 메우거나
+  // 로컬에서 특정 날짜를 재현할 때 필요하다(크론 인증은 그대로 요구한다).
+  // 강제하면 시각·시간대와 무관하게 그 날짜에 기록이 있는 학생 전원이 대상이다.
+  const dateQuery = c.req.queries("date");
+  const forcedDate =
+    dateQuery?.length === 1 && dateQuery[0] ? dateQuery[0] : null;
+
+  const inputs = new Map<string, DailyReportInput>();
+  const dates: string[] = [];
+  if (forcedDate) {
+    dates.push(forcedDate);
+    for (const [id, input] of await loadDailyReportInputs(
+      supabaseAdmin,
+      null,
+      forcedDate,
+    )) {
+      inputs.set(id, input);
+    }
+  } else {
+    // 지금이 현지 22시인 학생을 날짜별로 묶어, 그 날짜에 기록이 있는 학생만 모은다.
+    // 날짜별 조회는 함께 시작하고, 결과는 날짜 순서대로 합친다.
+    const due = [
+      ...(await findDueStudents(supabaseAdmin, "daily", new Date())),
+    ];
+    const loaded = await mapBounded(due, LOAD_CONCURRENCY, ([date, ids]) =>
+      loadDailyReportInputs(supabaseAdmin, ids, date, { requireRecords: true }),
+    );
+    due.forEach(([date], index) => {
+      dates.push(date);
+      for (const [id, input] of loaded[index] ?? []) {
+        inputs.set(`${date}:${id}`, input);
+      }
+    });
+  }
+
+  if (inputs.size === 0) {
+    return c.json({ dates, records: 0 });
+  }
+
+  const summary = { sent: 0, failed: 0, skipped: 0, noParent: 0 };
+
+  for (const input of inputs.values()) {
+    const studentId = input.studentProfileId;
+    const result = await sendDailyReport(supabaseAdmin, input);
+
+    if (result.noParent) {
+      summary.noParent += 1;
+      continue;
+    }
+
+    for (const outcome of result.outcomes) {
+      if (outcome.status === "sent") summary.sent += 1;
+      else if (outcome.status === "failed") {
+        summary.failed += 1;
+        console.error(
+          `cron/daily-report 발송 실패 student=${studentId}: ${outcome.reason}`,
+        );
+      } else summary.skipped += 1;
+    }
+  }
+
+  console.log(
+    `cron/daily-report ${dates.join(",")} — 기록 ${inputs.size}건, ${JSON.stringify(summary)}`,
+  );
+
+  return c.json({ dates, records: inputs.size, ...summary });
+});
+
+export default { fetch: app.fetch };
