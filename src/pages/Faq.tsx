@@ -6,7 +6,18 @@ import FaqCategoryTabs from "@/components/faq/FaqCategoryTabs";
 import { FAQ_TABPANEL_ID, getFaqTabId } from "@/components/faq/faqTabId";
 import { site } from "@/config/site";
 import { FAQ_CATEGORIES } from "@/data/faqCategories";
-import { supabase } from "@/lib/supabase";
+import { useFaqs, useQueryErrorLog } from "@/lib/site/hooks";
+
+interface FaqRow {
+  id: string | number;
+  question: string;
+  answer?: string | null;
+  category?: string;
+  content_json?: unknown;
+  sort_order?: number | null;
+  created_at?: string | null;
+  is_active?: boolean | null;
+}
 
 // '전체'는 DB category 값이 아니라 UI 전용 키다 — faqs.category 에는 절대
 // 저장하지 않는다(계약 §1).
@@ -14,55 +25,17 @@ const ALL_TAB = "전체";
 
 const EMPTY_STATE_CLASS = "py-24 text-center text-sm font-bold text-gray-400";
 
-type FaqRow = {
-  id: string | number;
-  question: string;
-  answer?: string;
-  category?: string;
-  content_json?: unknown;
-  sort_order?: number;
-  created_at?: string;
-  is_active?: boolean;
-};
-
 export default function Faq() {
-  const [faqs, setFaqs] = useState<FaqRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const faqsQuery = useFaqs();
+  useQueryErrorLog(faqsQuery.error, "FAQ 조회 오류:");
+  const faqs: FaqRow[] = useMemo(
+    () => faqsQuery.data?.items ?? [],
+    [faqsQuery.data],
+  );
+  const loading = faqsQuery.isPending;
   const [activeTab, setActiveTab] = useState(ALL_TAB);
   const [keyword, setKeyword] = useState("");
   const [openId, setOpenId] = useState<string | number | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-
-    (async () => {
-      setLoading(true);
-
-      // select('*') 유지 — 마이그레이션 미적용 환경에서도(category/content_json
-      // 컬럼이 없더라도) 조회 자체는 죽지 않는다.
-      const { data, error } = await supabase
-        .from("faqs")
-        .select("*")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: false });
-
-      if (!alive) return;
-
-      if (error) {
-        console.error("FAQ 조회 오류:", error);
-        setFaqs([]);
-      } else {
-        setFaqs((data || []) as FaqRow[]);
-      }
-
-      setLoading(false);
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   // 로딩 중에는 '전체' 탭만 노출한다(SpecialHighschoolCases.jsx 선례 복제) —
   // 데이터 도착 전에 다른 탭이 잠깐 나타났다 사라지는 깜빡임을 막는다.

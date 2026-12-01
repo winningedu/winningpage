@@ -17,7 +17,7 @@ import "./faqAnswerBody.css";
 interface FaqLike {
   id: string | number;
   question: string;
-  answer?: string;
+  answer?: string | null;
   content_json?: unknown;
 }
 
@@ -78,7 +78,9 @@ export default function FaqAccordionRow({
               content_json: faq.content_json,
               // exactOptionalPropertyTypes: ColumnBodyPost.content는 명시적 undefined를
               // 허용하지 않으므로, 값이 있을 때만 키 자체를 넣는다(동작은 동일).
-              ...(faq.answer !== undefined ? { content: faq.answer } : {}),
+              ...(typeof faq.answer === "string"
+                ? { content: faq.answer }
+                : {}),
             }}
           />
         )}

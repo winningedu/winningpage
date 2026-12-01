@@ -1,8 +1,23 @@
-import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { openPaidServiceOrAlert } from "@/lib/paidServiceAccess";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import { supabase } from "@/lib/supabase";
+import { usePageContent, useQueryErrorLog } from "@/lib/site/hooks";
+
+interface PageContent {
+  menu_group?: string | null;
+  title?: string | null;
+  subtitle?: string | null;
+  body?: string | null;
+  image_urls?: unknown;
+  button_text?: string | null;
+  button_link?: string | null;
+}
+
+interface DynamicPageProps {
+  /** /page/premium/:program 래퍼(premiumRoutes.tsx)처럼 URL 파라미터가 아닌 조합된
+   * slug로 조회해야 할 때 명시적으로 넘긴다. 없으면 기존처럼 라우트 :slug를 그대로 쓴다. */
+  slug?: string;
+}
 
 function normalizeArray(value: unknown): unknown[] {
   if (Array.isArray(value)) return value;
@@ -25,66 +40,15 @@ function cleanText(value: unknown) {
   return String(value || "").trim();
 }
 
-type PageContent = {
-  menu_group?: string | null;
-  title?: string | null;
-  subtitle?: string | null;
-  body?: string | null;
-  image_urls?: unknown;
-  button_text?: string | null;
-  button_link?: string | null;
-};
-
-type DynamicPageProps = {
-  /** /page/premium/:program 래퍼(premiumRoutes.tsx)처럼 URL 파라미터가 아닌 조합된
-   * slug로 조회해야 할 때 명시적으로 넘긴다. 없으면 기존처럼 라우트 :slug를 그대로 쓴다. */
-  slug?: string;
-};
-
 export default function DynamicPage({ slug: slugProp }: DynamicPageProps) {
   const params = useParams();
   const slug = slugProp ?? params.slug;
 
-  const [page, setPage] = useState<PageContent | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let alive = true;
-
-    async function loadPage() {
-      setLoading(true);
-
-      if (!slug) {
-        setPage(null);
-        setLoading(false);
-        return;
-      }
-
-      const { data, error } = await supabase
-        .from("page_contents")
-        .select("*")
-        .eq("slug", slug)
-        .eq("is_active", true)
-        .maybeSingle();
-
-      if (!alive) return;
-
-      if (error) {
-        console.error("세부 페이지 조회 실패:", error);
-        setPage(null);
-      } else {
-        setPage(data || null);
-      }
-
-      setLoading(false);
-    }
-
-    loadPage();
-
-    return () => {
-      alive = false;
-    };
-  }, [slug]);
+  const pageQuery = usePageContent(slug);
+  useQueryErrorLog(pageQuery.error, "세부 페이지 조회 실패:");
+  const page: PageContent | null = pageQuery.data ?? null;
+  // 슬러그가 없으면 조회하지 않고 바로 "찾을 수 없음"을 보인다.
+  const loading = Boolean(slug) && pageQuery.isPending;
 
   if (loading) {
     return (

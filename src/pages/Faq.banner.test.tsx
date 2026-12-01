@@ -18,16 +18,13 @@ vi.mock("@/config/site", () => ({
     },
   },
 }));
-vi.mock("@/lib/supabase", () => {
-  const makeChain = (): Promise<{ data: never[]; error: null }> =>
-    Object.assign(Promise.resolve({ data: [], error: null }), {
-      select: makeChain,
-      eq: makeChain,
-      order: makeChain,
-    });
-  return { supabase: { from: makeChain } };
-});
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: { get: () => ({ json: async () => ({ items: [] }) }) },
+}));
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 import Faq from "./Faq";
 
 const FAQ_ALT = "궁금한 점, 여기서 바로 해결하세요";
@@ -38,7 +35,11 @@ describe("Faq 상단 배너", () => {
   });
 
   it("위닝은 배너 이미지를 렌더하지 않는다", async () => {
-    render(<Faq />);
+    render(
+      <QueryTestProvider>
+        <Faq />
+      </QueryTestProvider>,
+    );
     await screen.findByText("등록된 질문이 없습니다.");
     expect(screen.queryByRole("img")).toBeNull();
   });
@@ -58,7 +59,11 @@ describe("Faq 상단 배너", () => {
         height: 720,
       },
     };
-    render(<Faq />);
+    render(
+      <QueryTestProvider>
+        <Faq />
+      </QueryTestProvider>,
+    );
     await screen.findByText("등록된 질문이 없습니다.");
     const banner = screen.getByRole("img", { name: FAQ_ALT });
     expect(banner).toHaveAttribute("src", "/images/faq-banner.png");

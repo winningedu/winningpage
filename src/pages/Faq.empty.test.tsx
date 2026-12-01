@@ -13,16 +13,13 @@ vi.mock("@/config/site", () => ({
     },
   },
 }));
-vi.mock("@/lib/supabase", () => {
-  const makeChain = (): Promise<{ data: never[]; error: null }> =>
-    Object.assign(Promise.resolve({ data: [], error: null }), {
-      select: makeChain,
-      eq: makeChain,
-      order: makeChain,
-    });
-  return { supabase: { from: makeChain } };
-});
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: { get: () => ({ json: async () => ({ items: [] }) }) },
+}));
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 import Faq from "./Faq";
 
 describe("Faq 빈 안내", () => {
@@ -31,7 +28,11 @@ describe("Faq 빈 안내", () => {
   });
 
   it("위닝은 등록된 질문이 없습니다를 보인다", async () => {
-    render(<Faq />);
+    render(
+      <QueryTestProvider>
+        <Faq />
+      </QueryTestProvider>,
+    );
     expect(
       await screen.findByText("등록된 질문이 없습니다."),
     ).toBeInTheDocument();
@@ -39,7 +40,11 @@ describe("Faq 빈 안내", () => {
 
   it("스쿨멘토는 작성된 글이 없어요를 보이고 제목은 FAQ다", async () => {
     state.boardEmpty = "작성된 글이 없어요";
-    render(<Faq />);
+    render(
+      <QueryTestProvider>
+        <Faq />
+      </QueryTestProvider>,
+    );
     expect(await screen.findByText("작성된 글이 없어요")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { level: 1, name: "FAQ" }),
@@ -48,7 +53,11 @@ describe("Faq 빈 안내", () => {
 
   it("스쿨멘토도 검색 결과 0건 문구는 그대로다", async () => {
     state.boardEmpty = "작성된 글이 없어요";
-    render(<Faq />);
+    render(
+      <QueryTestProvider>
+        <Faq />
+      </QueryTestProvider>,
+    );
     await screen.findByText("작성된 글이 없어요");
     fireEvent.change(screen.getByLabelText("FAQ 키워드 검색"), {
       target: { value: "가나" },

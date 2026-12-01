@@ -14,17 +14,14 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/config/site", () => ({ site: {} }));
-vi.mock("@/lib/supabase", () => {
-  const makeChain = (): Promise<{ data: unknown[]; error: null }> =>
-    Object.assign(Promise.resolve({ data: state.rows, error: null }), {
-      select: makeChain,
-      eq: makeChain,
-      order: makeChain,
-    });
-  return { supabase: { from: makeChain } };
-});
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: { get: () => ({ json: async () => ({ items: state.rows }) }) },
+}));
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 import { FAQ_CATEGORIES } from "@/data/faqCategories";
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 import { boardConfigs } from "@/pages/admin/configs/board";
 import Faq from "./Faq";
 
@@ -57,7 +54,11 @@ describe("Faq 카테고리 탭", () => {
       row("서비스 이용 방법", 3),
       row("회원가입 및 이용환경", 4),
     ];
-    render(<Faq />);
+    render(
+      <QueryTestProvider>
+        <Faq />
+      </QueryTestProvider>,
+    );
     await screen.findByText("질문 1");
     expect(await tabNames()).toEqual([
       "전체",
@@ -70,7 +71,11 @@ describe("Faq 카테고리 탭", () => {
 
   it("선생님 계정 행이 없으면(위닝) 탭이 생기지 않는다", async () => {
     state.rows = [row("서비스 이용 방법", 1), row("요금제 및 결제", 2)];
-    render(<Faq />);
+    render(
+      <QueryTestProvider>
+        <Faq />
+      </QueryTestProvider>,
+    );
     await screen.findByText("질문 1");
     expect(await tabNames()).toEqual([
       "전체",
