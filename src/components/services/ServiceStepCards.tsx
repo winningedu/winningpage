@@ -13,6 +13,18 @@
 //
 import { CARD_DESC_MUTED_CLASS, CARD_TITLE_CLASS } from "./serviceTokens";
 
+interface StepItem {
+  title: string;
+  desc: string;
+}
+
+interface ServiceStepCardsProps {
+  items: StepItem[];
+  columns?: 3 | 4;
+  splitLastRow?: boolean;
+  bordered?: boolean;
+}
+
 // ⚠ Tailwind JIT: columns→클래스 매핑은 반드시 아래처럼 리터럴 lookup 객체로 쓴다.
 //    `lg:grid-cols-${n}` 템플릿 조립은 클래스가 생성되지 않아 조용히 깨진다.
 // 지원 개수: 3(기본값, 심화탐구・자기평가・목표관리 ManagementSection) / 4(수행평가). 미등록
@@ -22,8 +34,6 @@ const STEP_COLS: Record<number, string> = {
   3: "lg:grid-cols-3",
   4: "lg:grid-cols-4",
 };
-
-type StepItem = { title: string; desc: string };
 
 // 패딩은 시안 실효 pt 44 / pb 40 / px 30.5 → ×0.766 = 34 / 30 / 23.
 // radius 12는 스케일 미적용(rounded-xl 유지). 설명 색 #808080 → #767676 상향(회색 하한).
@@ -49,13 +59,6 @@ function StepCard({ item, bordered }: { item: StepItem; bordered: boolean }) {
     </div>
   );
 }
-
-type ServiceStepCardsProps = {
-  items: StepItem[];
-  columns?: 3 | 4;
-  splitLastRow?: boolean;
-  bordered?: boolean;
-};
 
 export default function ServiceStepCards({
   items,

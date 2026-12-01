@@ -19,13 +19,13 @@ import {
 // desc: string | string[] — 국제・해외고 국내대 입학컨설팅 시안(§5 플랜 5스텝)은 본문이
 // 단일 문단이 아니라 불릿 리스트다. 배열이면 골드 점 불릿 목록으로 렌더하고, 기존 문자열
 // 사용처(단일 문단)는 그대로 렌더된다.
-type NumberedItem = {
+interface NumberedItem {
   number: string;
   title: string;
   desc: string | string[];
-};
+}
 
-type PremiumNumberedListProps = {
+interface PremiumNumberedListProps {
   heading: ReactNode;
   sub?: ReactNode;
   items: NumberedItem[];
@@ -33,7 +33,7 @@ type PremiumNumberedListProps = {
   /** 헤딩 색 override(예: 국제・해외고 국내대 입학컨설팅의 네이비 헤딩). 지정하지 않으면
    * 기존 tone 기반 기본값 그대로다. */
   headingClassName?: string;
-};
+}
 
 export default function PremiumNumberedList({
   heading,

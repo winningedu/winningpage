@@ -9,6 +9,9 @@
 import { addDaysYMD, getMondayYMD } from "./goal/calc/index.js";
 import { ymdIn } from "./time/day.js";
 import { browserTimeZone } from "./time/zone.js";
+
+export type PlanTaskStatus = "pending" | "done" | "fail";
+
 // 호출부(StudyPlanRail.jsx 등)가 "오늘" YMD가 필요할 때 calc 배럴을 따로 또 import하지
 // 않도록 그대로 재노출한다 — 이 파일이 이미 같은 심볼을 쓰고 있어 재노출 비용이 없다.
 
@@ -132,8 +135,6 @@ export function durationLabelToMinutes(label?: string | null) {
   const minutes = minuteMatch ? Number(minuteMatch[1]) : 0;
   return hours * 60 + minutes;
 }
-
-export type PlanTaskStatus = "pending" | "done" | "fail";
 
 /**
  * 대시보드 "오늘의 계획" 행305 — ✓/✕ 버튼이 계산할 다음 status.

@@ -19,7 +19,7 @@ import {
 // 기존 사용처는 전부 to만 넘기므로 렌더 결과가 그대로다.
 // eyebrow — 국제・해외고 국내대 입학컨설팅 시안의 "STUDY ABROAD, WIN HOME" 같은 title 위
 // 영문 스몰캡스 라벨. light variant 전용, 옵셔널이라 기존 사용처는 렌더 결과가 그대로다.
-type PremiumCtaBannerProps = {
+interface PremiumCtaBannerProps {
   title: ReactNode;
   eyebrow?: ReactNode;
   sub?: ReactNode;
@@ -36,7 +36,7 @@ type PremiumCtaBannerProps = {
   variant?: "light" | "plain";
   /** light variant 전용. 기본 "gold" — 지정하지 않으면 기존 렌더와 완전히 동일하다. */
   primaryTone?: "gold" | "brand" | "navy";
-};
+}
 
 // tone별 주 버튼 클래스 — brand는 배경을 style(PREMIUM_GRADUATE_GREEN)로 별도 적용하므로
 // 여기엔 배경색 유틸을 넣지 않는다(bg-gold/bg-primary만 각자 tone 클래스에 포함).

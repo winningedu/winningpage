@@ -2,7 +2,11 @@
 // 보조 문구(sub)를 더했다. 공용 조각은 병렬 세션 충돌을 피하려고 고치지 않는다.
 // 4장 고정이다.
 
-export type GrowthOutcomeItem = { label: string; sub: string; icon: string };
+export interface GrowthOutcomeItem {
+  label: string;
+  sub: string;
+  icon: string;
+}
 
 export default function GrowthOutcomesPanel({
   items,

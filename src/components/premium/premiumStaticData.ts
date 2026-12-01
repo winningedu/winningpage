@@ -35,20 +35,21 @@ import mentorPhoto20JeongChaeyun from "@/assets/premium/mentors/20-jeong-chaeyun
 import mentorPhoto21HamDahyun from "@/assets/premium/mentors/21-ham-dahyun.png";
 import mentorPhoto22HanHyewon from "@/assets/premium/mentors/22-han-hyewon.png";
 
-export type PremiumAchievement = {
+export interface PremiumAchievement {
   label: string;
   count: number;
-};
+}
 
-type PremiumMentorPhoto = {
+interface PremiumMentorPhoto {
   top: number;
   left: number;
   width: number;
   height: number;
   crop?: { top: string; height: string };
-};
+}
 
-export type PremiumMentor = {
+// MentorSection 의 mentors 가 인덱스 시그니처 타입을 받으므로 interface 도 Record 를 잇는다.
+export interface PremiumMentor extends Record<string, unknown> {
   id: string;
   mentor_name: string;
   badge: string;
@@ -57,16 +58,16 @@ export type PremiumMentor = {
   photo: PremiumMentorPhoto;
   card_width: number;
   sort_order: number;
-};
+}
 
-export type PremiumGraduateAcceptance = {
+export interface PremiumGraduateAcceptance {
   id: string;
   name: string;
   emblem_url: string | null;
   subtitle: string | null;
   count: number | null;
   sort_order: number;
-};
+}
 
 // 대입컨설팅 A/S 프로그램 랜딩 섹션 2(PremiumStatsPills) — 구 premium_achievements 5행(dev, 2026-08-23).
 export const PREMIUM_ACHIEVEMENTS: PremiumAchievement[] = [

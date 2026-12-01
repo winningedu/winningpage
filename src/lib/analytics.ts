@@ -11,7 +11,7 @@ export type AnalyticsService =
 
 // 이벤트 이름별 props 타입. props가 없는 이벤트는 undefined.
 // props는 최대 2개, 값은 고정 유니온 문자열만 허용한다(자유 텍스트와 개인정보 금지).
-export type AnalyticsEventMap = {
+export interface AnalyticsEventMap {
   signup_complete: {
     member_type: "student" | "under14" | "parent" | "school_student";
   };
@@ -46,16 +46,16 @@ export type AnalyticsEventMap = {
       | "no_entitlement";
   };
   ai_regenerate: { service: AnalyticsService; step: "topics" | "result" };
-};
+}
 
 export type AnalyticsEventName = keyof AnalyticsEventMap;
+
+type TrackArgs<N extends AnalyticsEventName> =
+  AnalyticsEventMap[N] extends undefined ? [] : [props: AnalyticsEventMap[N]];
 
 const ALLOWED_EVENTS: ReadonlySet<string> = new Set(
   WEB_ANALYTICS_EVENTS.map((event) => event.name),
 );
-
-type TrackArgs<N extends AnalyticsEventName> =
-  AnalyticsEventMap[N] extends undefined ? [] : [props: AnalyticsEventMap[N]];
 
 export function trackEvent<N extends AnalyticsEventName>(
   name: N,

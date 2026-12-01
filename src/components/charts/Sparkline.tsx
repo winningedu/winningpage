@@ -53,11 +53,16 @@ import {
 import { CHART_COLORS, CHART_FONT_SIZE } from "./chartTheme";
 
 // buildTrackSeries()가 만드는 연도별 점 하나.
-type SparkPoint = {
+interface SparkPoint {
   year: number;
   value: number | null;
   displayValue: string;
-};
+}
+
+interface SparklineProps {
+  series?: SparkPoint[];
+  label?: string;
+}
 
 // viewBox 시절과 같은 종횡비(400:112)를 유지해 시각 크기가 크게 달라지지 않게 한다.
 // 이 면적은 3개년 이상 꺾은선 기준이다 — 2점짜리 그림에 쓰면 데이터-잉크 비율이 최악이라
@@ -204,11 +209,6 @@ function YearTick({
     </text>
   );
 }
-
-type SparklineProps = {
-  series?: SparkPoint[];
-  label?: string;
-};
 
 export default function Sparkline({ series, label }: SparklineProps) {
   // 훅은 Rules of Hooks 때문에 아래 조기 return보다 반드시 위에 있어야 한다 — series가

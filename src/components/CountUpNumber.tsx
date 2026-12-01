@@ -1,12 +1,12 @@
 import { useCountUp } from "./useCountUp";
 
-type CountUpNumberProps = {
+interface CountUpNumberProps {
   value: number;
   decimals?: number;
   duration?: number;
   srLabel?: string;
   className?: string;
-};
+}
 
 export default function CountUpNumber({
   value,

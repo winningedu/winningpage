@@ -1,9 +1,9 @@
 // 제출 뒤 본문 "전체 복사" 공용 동작. 자기평가, 심화탐구, 수행평가가 같은 문구와 동작을 쓴다.
 
-export type CopyToast = {
+export interface CopyToast {
   success: (message: string) => unknown;
   error: (message: string) => unknown;
-};
+}
 
 const COPIED = "복사했어요";
 const COPY_FAILED = "복사하지 못했어요. 직접 선택해서 복사해 주세요.";

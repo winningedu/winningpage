@@ -1,6 +1,18 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
+interface CmButtonProps {
+  variant?: keyof typeof VARIANT_CLASSES;
+  /** react-router 내부 경로 (있으면 Link로 렌더) */
+  to?: string;
+  /** 외부/앵커 경로 (to가 없고 href가 있으면 <a>로 렌더) */
+  href?: string;
+  onClick?: () => void;
+  children?: ReactNode;
+  /** 라벨 weight 등 변형용 추가 클래스 */
+  className?: string;
+}
+
 /**
  * 콜멘토 랜딩 전용 버튼.
  * 시안 300×68(=18.75rem×4.25rem) / radius 20 / padding 24·60 을, 실제 콘텐츠 가용 폭
@@ -18,18 +30,6 @@ const VARIANT_CLASSES = {
   outline:
     "border border-[#0F172A] bg-transparent text-[#0F172A] hover:bg-[#0F172A]/4 focus-visible:outline-primary",
   white: "bg-white text-ink hover:bg-[#F4F4F6] focus-visible:outline-gold",
-};
-
-type CmButtonProps = {
-  variant?: keyof typeof VARIANT_CLASSES;
-  /** react-router 내부 경로 (있으면 Link로 렌더) */
-  to?: string;
-  /** 외부/앵커 경로 (to가 없고 href가 있으면 <a>로 렌더) */
-  href?: string;
-  onClick?: () => void;
-  children?: ReactNode;
-  /** 라벨 weight 등 변형용 추가 클래스 */
-  className?: string;
 };
 
 export default function CmButton({

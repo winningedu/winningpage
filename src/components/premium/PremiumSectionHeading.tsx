@@ -12,14 +12,14 @@ import {
 // 필요한 섹션은 heading 에 <span className="text-gold">…</span> 조각을 넘긴다.
 // tone="dark" — S 페이지 다크 섹션(bg-ink-strong)에서 헤딩/서브를 흰색으로 반전한다.
 // headingClassName/subClassName 을 명시하면 tone 무관하게 그 값이 우선한다.
-type PremiumSectionHeadingProps = {
+interface PremiumSectionHeadingProps {
   heading: ReactNode;
   sub?: ReactNode;
   tone?: "light" | "dark";
   className?: string;
   headingClassName?: string;
   subClassName?: string;
-};
+}
 
 export default function PremiumSectionHeading({
   heading,

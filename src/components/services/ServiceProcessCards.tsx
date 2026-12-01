@@ -16,16 +16,19 @@ import { CARD_DESC_CLASS, CARD_TITLE_CLASS } from "./serviceTokens";
 // 기준에 있던 설명문의 `mx-auto max-w-49.75`(199px 클램프)은 이 저장소 3원칙 3번
 // (카드 안 컨텐츠 폭은 max-width 로 제한하지 않고 카드 패딩으로만 결정)을 어겨 제거했다.
 // 카드 폭 252.5px − 좌우 패딩 48px = 실효 204.5px 로 기존 199px 와 5.5px 차이뿐이다.
-type ProcessItem = { title: string; desc: string | string[] };
+interface ProcessItem {
+  title: string;
+  desc: string | string[];
+}
 
-type ServiceProcessCardsProps = {
+interface ServiceProcessCardsProps {
   items: ProcessItem[];
   // 카드 배경만 호출부별로 바꿀 수 있게 한 escape hatch. 기본값(빈 문자열)이면
   // 기존 bg-white가 그대로 적용돼 나머지 5개 페이지(GoalManagement 등 공유 사용처)는
   // 무변경이다 — 학습진단 랜딩 전용 그라데이션(QA 행 65) 때문에 공유 컴포넌트 기본값을
   // 바꾸지 않는다.
   cardClassName?: string;
-};
+}
 
 export default function ServiceProcessCards({
   items,

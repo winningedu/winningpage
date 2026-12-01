@@ -1,5 +1,18 @@
 import type { ReactNode } from "react";
 
+interface ChipProps {
+  /** 색. 기본 'gray'. */
+  tone?: "blue" | "green" | "coral" | "red" | "gray";
+  /** 치수·타이포. 기본 'md'. */
+  size?: "md" | "md-fixed";
+  /** **레이아웃 전용** 유틸리티(relative / shrink-0 / min-w-*)나 소비처 CSS 훅만 넘긴다.
+   * 색·글자 크기를 여기서 덮어쓰면 tone/size 토큰이 무의미해진다. */
+  className?: string;
+  /** 칩 문구. */
+  children?: ReactNode;
+  [key: string]: unknown;
+}
+
 /**
  * 칩(배지) 공통 컴포넌트 — 랜딩 소식 카테고리 배지 / 게시판 '중요' 칩의 단일 정의처.
  * 원래 회사소식(CompanyNews.jsx) 상세·목록에도 같은 칩이 있어 세 곳을 여기로 모았으나,
@@ -86,19 +99,6 @@ const SIZE_CLASSES: Record<string, string> = Object.freeze({
 
 /** 모든 size 가 공유하는 골격. 추출 당시 세 소비처의 기존 마크업이 전부 이 조합이었다. */
 const BASE_CLASS = "inline-flex items-center justify-center whitespace-nowrap";
-
-type ChipProps = {
-  /** 색. 기본 'gray'. */
-  tone?: "blue" | "green" | "coral" | "red" | "gray";
-  /** 치수·타이포. 기본 'md'. */
-  size?: "md" | "md-fixed";
-  /** **레이아웃 전용** 유틸리티(relative / shrink-0 / min-w-*)나 소비처 CSS 훅만 넘긴다.
-   * 색·글자 크기를 여기서 덮어쓰면 tone/size 토큰이 무의미해진다. */
-  className?: string;
-  /** 칩 문구. */
-  children?: ReactNode;
-  [key: string]: unknown;
-};
 
 export default function Chip({
   tone = "gray",

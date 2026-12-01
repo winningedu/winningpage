@@ -17,7 +17,7 @@ import { Link } from "react-router";
 // align — 기본 "center"(A/S/대학원입학과 완전히 동일한 중앙정렬 렌더). "left"는 해외명문대
 // 진학컨설팅 시안 전용: 텍스트 블록이 사이트 표준 컨테이너 왼쪽에 붙고 좌측정렬된다.
 // ctaClassName — CTA 버튼 스타일 전체 override. 기본은 기존 ink-strong pill 그대로.
-type PremiumHeroProps = {
+interface PremiumHeroProps {
   title: ReactNode;
   description: ReactNode;
   cta: { label: string; to: string };
@@ -34,7 +34,7 @@ type PremiumHeroProps = {
   /** 배너 이미지에 버튼이 그려진 페이지 전용. 이미지 비율(1920:772)을 고정하고 그려진 버튼 위치
    * (이미지 기준 %)에 투명 링크를 덮는다. md 미만은 이미지 아래에 코드 CTA 버튼을 보인다. */
   ctaOverlay?: { left: string; top: string; width: string; height: string };
-};
+}
 
 const DEFAULT_TITLE_CLASS =
   "break-keep text-[1.75rem] font-bold leading-[1.4] tracking-[-0.02em] text-ink-strong sm:text-[2rem]";

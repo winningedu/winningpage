@@ -17,16 +17,16 @@ import {
 // 얇은 구분선(border)만 두르고, 텍스트를 흰색/골드로 반전한다. 3열 고정 전제라 columns
 // 상수를 그대로 쓴다(다른 개수로 쓰게 되면 일반화 필요 — 지금은 6개 단일 용도). 이쪽은
 // 다크→다크 배경 전환이 무의미해 별도 라이트업 hover를 그대로 유지한다.
-type NumberedCardItem = {
+interface NumberedCardItem {
   number: string;
   title: string;
   description: string;
-};
+}
 
-type PremiumNumberedCardsProps = {
+interface PremiumNumberedCardsProps {
   items: NumberedCardItem[];
   tone?: "light" | "dark";
-};
+}
 
 const DARK_GRID_COLUMNS = 3;
 

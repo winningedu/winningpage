@@ -14,10 +14,10 @@ import { CONSOLE_BASE } from "@/pages/console/menu";
 
 export type MyMenuRole = "student" | "parent" | "admin" | "teacher";
 
-export type MyMenuItem = {
+export interface MyMenuItem {
   label: string;
   to: string;
-};
+}
 
 const MY_PAGE: MyMenuItem = { label: "MY페이지", to: "/mypage" };
 const MY_SERVICES: MyMenuItem = {

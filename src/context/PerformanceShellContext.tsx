@@ -40,14 +40,6 @@ import {
 
 type StepState = "done" | "current" | "todo";
 
-const DEFAULT_STEP_STATES: StepState[] = [
-  "todo",
-  "todo",
-  "todo",
-  "todo",
-  "todo",
-];
-
 interface PerformanceShellContextValue {
   stepStates: StepState[];
   setStepStates: Dispatch<SetStateAction<StepState[]>>;
@@ -56,6 +48,14 @@ interface PerformanceShellContextValue {
   sessionGradeLabel: string | null;
   setSessionGradeLabel: Dispatch<SetStateAction<string | null>>;
 }
+
+const DEFAULT_STEP_STATES: StepState[] = [
+  "todo",
+  "todo",
+  "todo",
+  "todo",
+  "todo",
+];
 
 const PerformanceShellContext =
   createContext<PerformanceShellContextValue | null>(null);

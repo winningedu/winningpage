@@ -19,19 +19,19 @@ import {
 // 정적으로(hover 없이) 다크 배경이다. 카드 단위 옵트인 플래그라 나머지 카드/기존
 // 사용처(A/S 카드 5장) 렌더는 전혀 영향받지 않는다 — hover 시 최종 상태와 동일한
 // 클래스를 기본값으로 적용한다(hover는 계속 걸리지만 이미 같은 모양이라 무해하다).
-type AreaCardItem = {
+interface AreaCardItem {
   number: string;
   title: string;
   bullets: string[];
   staticDark?: boolean;
-};
+}
 
-type PremiumAreaCardsProps = {
+interface PremiumAreaCardsProps {
   heading: ReactNode;
   sub?: ReactNode;
   items: AreaCardItem[];
   variant?: "dark";
-};
+}
 
 function AreaCard({
   item,

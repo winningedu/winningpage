@@ -11,16 +11,16 @@ import {
 // bg). 4열 좌측정렬 — 영문 타이틀(2줄) + 얇은 회색 밑줄(전체 폭) + 한글 설명. 불릿·뱃지
 // 없는 단순 구조라 PremiumFocusColumns(2컬럼+뱃지+note)와 구조가 달라 재사용하지 않고
 // 새로 만든다.
-type EnglishColumn = {
+interface EnglishColumn {
   title: string;
   description: string;
-};
+}
 
-type PremiumEnglishColumnsProps = {
+interface PremiumEnglishColumnsProps {
   heading: ReactNode;
   headingClassName?: string;
   columns: EnglishColumn[];
-};
+}
 
 export default function PremiumEnglishColumns({
   heading,

@@ -6,11 +6,11 @@ import {
 // 학년별 다섯 갈래 카드(시안 754:71629). ServiceStepCards 를 복제하고 부제(subtitle)를
 // 더했다. 공용 조각은 병렬 세션 충돌을 피하려고 고치지 않는다. 3장 + 2장(중앙)으로 나눈다.
 
-export type GrowthFeatureItem = {
+export interface GrowthFeatureItem {
   title: string;
   subtitle: string;
   desc: string;
-};
+}
 
 const FEATURE_CARD_CLASS = "rounded-xl bg-surface-footer px-6 pb-7.5 pt-8.5";
 

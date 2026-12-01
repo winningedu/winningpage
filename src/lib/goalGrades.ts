@@ -22,6 +22,8 @@ interface GoalGradeRecordLike {
   [key: string]: unknown;
 }
 
+type StoredPct = { pct?: unknown } | undefined;
+
 export function round1(value: number | null | undefined): number | null {
   if (value == null || !Number.isFinite(value)) return null;
   return Math.round(value * 10) / 10;
@@ -168,8 +170,6 @@ export function naesinBaselineRow(convertedGrade: number | null | undefined) {
   if (convertedGrade == null || !(convertedGrade > 0)) return null;
   return { term: SURVEY_BASELINE_TERM, average: convertedGrade };
 }
-
-type StoredPct = { pct?: unknown } | undefined;
 
 const pctOf = (value: StoredPct) =>
   typeof value?.pct === "number" ? value.pct : null;
