@@ -1,7 +1,7 @@
 import type { MiddlewareFunction } from "react-router";
 import { redirect } from "react-router";
-import type { GateableProgram } from "@/config/programs";
 import { site } from "@/config/site";
+import type { GateableProgram } from "@/config/types";
 import {
   ADMIN_ENGINE_SECTION_KEYS,
   ADMIN_SECTION_KEYS,

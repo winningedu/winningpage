@@ -64,6 +64,13 @@ interface SparklineProps {
   label?: string;
 }
 
+interface YearTickProps {
+  x?: number;
+  y?: number;
+  payload?: { value: number };
+  valueByYear: Map<number, number | null>;
+}
+
 // viewBox 시절과 같은 종횡비(400:112)를 유지해 시각 크기가 크게 달라지지 않게 한다.
 // 이 면적은 3개년 이상 꺾은선 기준이다 — 2점짜리 그림에 쓰면 데이터-잉크 비율이 최악이라
 // 2개년 축에서는 아예 이 컴포넌트를 부르지 않는다(파일 상단 주석 참고).
@@ -184,17 +191,7 @@ function SparkActiveDot({
 }
 
 // 연도 라벨 — 결측 연도는 흐리게 두되 축에서 지우지는 않는다.
-function YearTick({
-  x,
-  y,
-  payload,
-  valueByYear,
-}: {
-  x?: number;
-  y?: number;
-  payload?: { value: number };
-  valueByYear: Map<number, number | null>;
-}) {
+function YearTick({ x, y, payload, valueByYear }: YearTickProps) {
   const year = payload?.value;
   const hasValue = year != null && valueByYear.get(year) != null;
   return (
