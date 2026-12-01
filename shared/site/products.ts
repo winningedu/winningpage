@@ -29,3 +29,29 @@ export const productsItem = z.looseObject({
 export const productsResponse = z.object({
   items: z.array(productsItem),
 });
+
+// 브라우저가 서버 행을 서비스별로 묶은 화면 모델이다(응답 모양이 아니다). 결제 화면까지 여러 곳이 같은 모양을 쓴다.
+export const serviceProduct = z.object({
+  id: z.string(),
+  name: z.string(),
+  listPrice: z.number().nullish(),
+  price: z.number().nullish(),
+  badge: z.string().nullish(),
+  recommended: z.boolean(),
+  isOrderable: z.boolean(),
+  tenantId: z.string().nullish(),
+  saleEndsAt: z.string().nullish(),
+});
+
+export const addonProduct = serviceProduct.extend({
+  serviceKey: z.string(),
+  serviceName: z.string(),
+});
+
+export const serviceGroup = z.object({
+  key: z.string(),
+  name: z.string(),
+  desc: z.string(),
+  order: z.number(),
+  products: z.array(serviceProduct),
+});

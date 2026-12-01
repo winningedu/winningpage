@@ -5,19 +5,26 @@
 import { useCallback, useEffect, useMemo } from "react";
 import type { z } from "zod";
 import { site } from "@/config/site";
-import type { productsItem } from "../../shared/site/products.js";
+import type {
+  addonProduct,
+  productsItem,
+  serviceGroup,
+  serviceProduct,
+} from "../../shared/site/products.js";
 import { useMatchedTenantIdList, useProductRows } from "./site/hooks";
-import type { AddonProduct, ServiceGroup, ServiceProduct } from "./site/types";
 
-export type { AddonProduct, ServiceGroup, ServiceProduct };
-
-const NO_TENANT_IDS: string[] = [];
+// 화면 모델 타입. 결제 화면까지 여러 곳이 이 경로에서 가져다 쓴다.
+export type ServiceProduct = z.output<typeof serviceProduct>;
+export type AddonProduct = z.output<typeof addonProduct>;
+export type ServiceGroup = z.output<typeof serviceGroup>;
 
 // 행 모양은 서버 응답 계약(shared/site/products.ts)이다. 쓰는 칸의 뜻은 아래와 같다.
 //   is_orderable  false 여도 카탈로그에는 보이되 셀프서브 결제는 불가(supabase/migrations/20260825000000_products_is_orderable.sql).
 //   tenant_id, sale_ends_at  소속 한정 상품 축(supabase/migrations/20260901050440). filterOrgProducts 가 쓴다.
 //   addon_only  true 면 이용 중인 서비스에만 붙는 추가 이용권(row23). 서비스 카탈로그에는 넣지 않고 addons 로 따로 돌려준다.
 type ProductRow = z.output<typeof productsItem>;
+
+const NO_TENANT_IDS: string[] = [];
 
 // Supabase products 행 → 서비스별 그룹 구조로 변환
 function groupProducts(rows: ProductRow[] | null | undefined): {

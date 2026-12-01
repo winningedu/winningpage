@@ -27,6 +27,10 @@ import { universityAcceptancesResponse } from "../../../shared/site/university-a
 import { ApiError, api } from "../http/client";
 import { supabase } from "../supabase";
 
+interface Gate {
+  enabled?: boolean;
+}
+
 const ONCE = { refetchOnWindowFocus: false, retry: false } as const;
 
 /** 조회 실패를 콘솔에 남긴다(화면은 빈 자료로 그린다). 옛 화면의 오류 로그를 그대로 지킨다. */
@@ -34,10 +38,6 @@ export function useQueryErrorLog(error: Error | null, label: string) {
   useEffect(() => {
     if (error) console.error(label, error);
   }, [error, label]);
-}
-
-interface Gate {
-  enabled?: boolean;
 }
 
 export function useBanners({ enabled = true }: Gate = {}) {
