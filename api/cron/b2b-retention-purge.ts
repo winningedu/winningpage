@@ -6,40 +6,41 @@
 // (POST /api/admin/tenants/member-purge, 사 #162, #176).
 //
 // 시각: 04:40 KST = 19:40 UTC (vercel.json crons "40 19 * * *").
+// 응답: 200 지운 건수(enrollmentChangesDeleted 등), 실패는 problem(401 UNAUTHORIZED, 500).
 
-import { defineHandler } from "../_lib/handler.js";
+import { cronApp, cronRoute } from "../_lib/hono/cron.js";
 
 export const config = { runtime: "nodejs" };
 
-export default defineHandler({
-  methods: ["GET"],
-  auth: "cron",
-  errorShape: "detail",
+const guard = cronRoute({
   authFailureMessage: "Unauthorized",
   unhandledMessage: "기관 보관 기간 정리 중 오류가 발생했습니다.",
   logLabel: "cron/b2b-retention-purge",
-  handler: async (_req, res, ctx) => {
-    const { data, error } = await ctx.supabaseAdmin.rpc(
-      "fn_purge_b2b_retention",
-    );
-    if (error) throw error;
-
-    const purged = data?.[0];
-    if (!purged) throw new Error("fn_purge_b2b_retention returned no row");
-
-    const result = {
-      enrollmentChangesDeleted: Number(purged.enrollment_changes_deleted),
-      enrollmentsDeleted: Number(purged.enrollments_deleted),
-      accessLogsDeleted: Number(purged.access_logs_deleted),
-      memosDeleted: Number(purged.memos_deleted),
-      studentFlagsDeleted: Number(purged.student_flags_deleted),
-      counselStatusesDeleted: Number(purged.counsel_statuses_deleted),
-      loginDaysDeleted: Number(purged.login_days_deleted),
-    };
-    console.log(
-      `cron/b2b-retention-purge 학적 이력 ${result.enrollmentChangesDeleted}건, 학적 ${result.enrollmentsDeleted}건, 접근 로그 ${result.accessLogsDeleted}건, 교사 메모 ${result.memosDeleted}건, 특이학생 ${result.studentFlagsDeleted}건, 상담 상태 ${result.counselStatusesDeleted}건, 로그인 기록 ${result.loginDaysDeleted}건 삭제`,
-    );
-
-    res.status(200).json({ ok: true, ...result });
-  },
 });
+
+const app = cronApp("/api/cron/b2b-retention-purge", guard, async (c) => {
+  const { data, error } = await c.var.supabaseAdmin.rpc(
+    "fn_purge_b2b_retention",
+  );
+  if (error) throw error;
+
+  const purged = data?.[0];
+  if (!purged) throw new Error("fn_purge_b2b_retention returned no row");
+
+  const result = {
+    enrollmentChangesDeleted: Number(purged.enrollment_changes_deleted),
+    enrollmentsDeleted: Number(purged.enrollments_deleted),
+    accessLogsDeleted: Number(purged.access_logs_deleted),
+    memosDeleted: Number(purged.memos_deleted),
+    studentFlagsDeleted: Number(purged.student_flags_deleted),
+    counselStatusesDeleted: Number(purged.counsel_statuses_deleted),
+    loginDaysDeleted: Number(purged.login_days_deleted),
+  };
+  console.log(
+    `cron/b2b-retention-purge 학적 이력 ${result.enrollmentChangesDeleted}건, 학적 ${result.enrollmentsDeleted}건, 접근 로그 ${result.accessLogsDeleted}건, 교사 메모 ${result.memosDeleted}건, 특이학생 ${result.studentFlagsDeleted}건, 상담 상태 ${result.counselStatusesDeleted}건, 로그인 기록 ${result.loginDaysDeleted}건 삭제`,
+  );
+
+  return c.json(result);
+});
+
+export default { fetch: app.fetch };

@@ -3,7 +3,6 @@
 // 실제 발송은 절대 일어나지 않는다.
 
 import { readFileSync } from "node:fs";
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 type Row = Record<string, unknown>;
@@ -48,38 +47,28 @@ vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
   }),
 }));
 
-import daily from "./daily-report.js";
-import monthly from "./monthly-report.js";
-import weekly from "./weekly-report.js";
+import dailyApp from "./daily-report.js";
+import monthlyApp from "./monthly-report.js";
+import weeklyApp from "./weekly-report.js";
 
-async function run(
-  handler: (req: VercelRequest, res: VercelResponse) => Promise<unknown>,
-  query: Record<string, string> = {},
-) {
-  const captured: { status: number; body: unknown } = {
-    status: 0,
-    body: undefined,
-  };
-  const res = {
-    setHeader: () => {},
-    status(code: number) {
-      captured.status = code;
-      return res;
-    },
-    json(payload: unknown) {
-      captured.body = payload;
-      return res;
-    },
-  } as unknown as VercelResponse;
-  await handler(
-    {
-      method: "GET",
-      headers: { authorization: "Bearer cron-secret" },
-      query,
-    } as unknown as VercelRequest,
-    res,
+interface Entry {
+  app: { fetch: (request: Request) => Response | Promise<Response> };
+  path: string;
+}
+
+const daily: Entry = { app: dailyApp, path: "/api/cron/daily-report" };
+const weekly: Entry = { app: weeklyApp, path: "/api/cron/weekly-report" };
+const monthly: Entry = { app: monthlyApp, path: "/api/cron/monthly-report" };
+
+async function run(entry: Entry, query: Record<string, string> = {}) {
+  const url = new URL(entry.path, "https://example.test");
+  for (const [key, value] of Object.entries(query)) {
+    url.searchParams.set(key, value);
+  }
+  const res = await entry.app.fetch(
+    new Request(url, { headers: { authorization: "Bearer cron-secret" } }),
   );
-  return captured;
+  return { status: res.status, body: await res.json() };
 }
 
 function at(iso: string) {
@@ -300,6 +289,59 @@ describe("monthly-report 크론 — 현지 1일 08시, 지난 달", () => {
     at("2026-12-10T03:00:00Z");
     await run(monthly, { month: "2026-11" });
     expect(keysSent()).toEqual(["monthlyReport:p1:s-la:2026-11"]);
+  });
+});
+
+describe("응답 모양", () => {
+  test("기록이 없는 실행의 성공 바디에는 ok 가 없다", async () => {
+    seed([{ id: "s-seoul", tz: "Asia/Seoul" }], []);
+    at("2026-11-23T13:00:00Z");
+    const r = await run(daily);
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ dates: [], records: 0 });
+  });
+
+  test("발송한 실행의 성공 바디에도 ok 가 없다", async () => {
+    seed(
+      [{ id: "s-seoul", tz: "Asia/Seoul" }],
+      [{ profile_id: "s-seoul", record_date: "2026-11-23" }],
+    );
+    at("2026-11-23T13:00:00Z");
+    const r = await run(daily);
+    expect(r.body).toEqual({
+      dates: ["2026-11-23"],
+      records: 1,
+      sent: 1,
+      failed: 0,
+      skipped: 0,
+      noParent: 0,
+    });
+  });
+
+  test("monthly 는 형식이 깨진 ?month= 를 problem 400 VALIDATION_FAILED 로 막는다", async () => {
+    seed([{ id: "s-la", tz: "America/Los_Angeles" }], []);
+    const r = await run(monthly, { month: "2026-13" });
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({
+      status: 400,
+      code: "VALIDATION_FAILED",
+      detail: "month 형식이 올바르지 않습니다: 2026-13",
+    });
+    expect(state.sendAndLog).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["daily", daily],
+    ["weekly", weekly],
+    ["monthly", monthly],
+  ])("%s 는 틀린 Bearer 를 problem 401 로 막는다", async (_name, entry) => {
+    const res = await entry.app.fetch(
+      new Request(new URL(entry.path, "https://example.test"), {
+        headers: { authorization: "Bearer nope" },
+      }),
+    );
+    expect(res.status).toBe(401);
+    expect((await res.json()).code).toBe("UNAUTHORIZED");
   });
 });
 

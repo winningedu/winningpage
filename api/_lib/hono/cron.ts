@@ -19,6 +19,11 @@ interface CronRouteOptions extends RouteOptions {
   authFailureMessage?: string;
 }
 
+interface CronAppOptions {
+  /** 운영자가 손으로 두드리는 POST 도 같은 인증과 핸들러로 받는다(기본은 GET 만). */
+  post?: boolean;
+}
+
 const CRON_REQUIRED_MESSAGE = "인증이 필요합니다.";
 const CRON_REQUIRED_CODE = "UNAUTHORIZED";
 
@@ -47,25 +52,27 @@ export const cronRoute = (options: CronRouteOptions) =>
   );
 
 // Hono 는 HEAD 를 GET 핸들러로 답한다. cron GET 은 상태를 바꾸므로 defineHandler 처럼 어떤 일보다 먼저 405 로 막는다.
-const rejectHead = cronFactory.createMiddleware(async (c, next) => {
-  if (c.req.method === "HEAD") return methodNotAllowed("GET")(c, next);
-  await next();
-});
+const rejectHead = (...allowed: string[]) =>
+  cronFactory.createMiddleware(async (c, next) => {
+    if (c.req.method === "HEAD") return methodNotAllowed(...allowed)(c, next);
+    await next();
+  });
 
 /**
- * cron 대상 파일 하나의 Hono 앱. vercel.json crons 경로(path)로 오는 GET 만 받는다.
+ * cron 대상 파일 하나의 Hono 앱. vercel.json crons 경로(path)로 오는 GET 만 받는다(options.post 면 POST 도).
  * 파일은 api/ 바로 밑 단독 진입으로 남고(CLAUDE.md), export default { fetch: app.fetch } 로 내보낸다.
  */
 export function cronApp(
   path: string,
   guard: ReturnType<typeof cronRoute>,
   handler: Handler<CronEnv>,
+  options: CronAppOptions = {},
 ) {
-  return createRootApp().route(
-    path,
-    cronFactory
-      .createApp()
-      .get("/", rejectHead, guard, handler)
-      .all("/", methodNotAllowed("GET")),
-  );
+  const allowed = options.post ? ["GET", "POST"] : ["GET"];
+  const sub = cronFactory
+    .createApp()
+    .get("/", rejectHead(...allowed), guard, handler);
+  if (options.post) sub.post("/", guard, handler);
+  sub.all("/", methodNotAllowed(...allowed));
+  return createRootApp().route(path, sub);
 }

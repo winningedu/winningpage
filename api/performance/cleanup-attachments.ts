@@ -1,10 +1,10 @@
 // GET /api/performance/cleanup-attachments   (Vercel Cron 전용 — 일 1회)
 // Authorization: Bearer <CRON_SECRET>
 //
-//   → 200 { ok, ranAt, stuck, maxCleanupAttempts, retention:{...}, orphan:{...} }
-//   → 401 (시크릿 불일치 · 미설정)
-//   → 405 (GET/POST 외)
-//   → 500 { error:{code:'INTERNAL'} }
+//   → 200 { ranAt, batchLimit, stuck, maxCleanupAttempts, retention:{...}, orphan:{...} }
+//   → 401 problem (시크릿 불일치 · 미설정)
+//   → 405 problem (GET/POST 외)
+//   → 500 problem
 //
 // ── 이 파일이 하는 일 — **성격이 다른 스윕 2개**를 한 번에 돈다
 //
@@ -94,9 +94,27 @@
 //     backoff가 아니라 상한을 쓰는 이유: cron이 하루 1회라 실행 간격 자체가 이미 24시간
 //     backoff다. 여기에 시간 조건을 더 얹으면 재시도가 며칠씩 늦어지기만 한다.
 
-import { defineHandler } from "../_lib/handler.js";
+import type { Tables } from "../../src/types/database.types.js";
+import { cronApp, cronRoute } from "../_lib/hono/cron.js";
 import type { createSupabaseAdmin } from "../_lib/supabaseAdmin.js";
 import { BUCKET } from "../_routes/performance/upload-url.js";
+
+type AttachmentTarget = Pick<
+  Tables<"performance_attachments">,
+  "id" | "storage_path" | "cleanup_attempts"
+>;
+
+interface SweepSpec {
+  /** 로그용 스윕 이름 */
+  name: string;
+  /** 대상 조건을 얹는다. supabase-js 쿼리빌더 체인 타입이 필터 단계마다 달라져 any 로 통과시킨다. */
+  // biome-ignore lint/suspicious/noExplicitAny: supabase-js 쿼리빌더 체인 타입
+  applyFilter: (query: any) => any;
+  /** 이번 실행 처리 상한 */
+  batch: number;
+  /** 마감 시 함께 쓸 컬럼(예: ocr_status) */
+  extraPatch?: Record<string, unknown>;
+}
 
 /** §8.8 「보관 기간 — 90일」 */
 const RETENTION_DAYS = 90;
@@ -120,12 +138,6 @@ const UPDATE_CHUNK = 100;
 // 5회 = cron 일 1회 기준 닷새 연속 실패다. 일시적 장애(스토리지 순단 등)는 그 안에
 // 반드시 풀리므로, 5회를 넘겼다는 것은 사람이 봐야 하는 상태라는 뜻이다.
 const MAX_CLEANUP_ATTEMPTS = 5;
-
-type AttachmentRow = {
-  id: string;
-  storage_path: string | null;
-  cleanup_attempts: number | null;
-};
 
 function clampBatch(raw: unknown) {
   const value = Number.parseInt(String(raw ?? ""), 10);
@@ -155,18 +167,7 @@ function chunk<T>(list: T[], size: number) {
  */
 async function runSweep(
   supabaseAdmin: ReturnType<typeof createSupabaseAdmin>,
-  {
-    name,
-    applyFilter,
-    batch,
-    extraPatch = {},
-  }: {
-    name: string;
-    // biome-ignore lint/suspicious/noExplicitAny: supabase-js 쿼리빌더 체인 타입
-    applyFilter: (query: any) => any;
-    batch: number;
-    extraPatch?: Record<string, unknown>;
-  },
+  { name, applyFilter, batch, extraPatch = {} }: SweepSpec,
 ) {
   // 필터를 먼저 다 얹고 나서 order/limit을 붙인다. supabase-js에서 `.order()`·`.limit()`은
   // TransformBuilder를 돌려주므로, 그 뒤에 비교 필터를 이어 붙이면 타입 계약을 벗어난다.
@@ -189,7 +190,7 @@ async function runSweep(
     .limit(batch + 1);
   if (error) throw new Error(`${name} 대상 조회 실패: ${error.message}`);
 
-  const found: AttachmentRow[] = data || [];
+  const found: AttachmentTarget[] = data || [];
   const hasMore = found.length > batch;
   const rows = hasMore ? found.slice(0, batch) : found;
 
@@ -341,20 +342,19 @@ async function countStuck(
   return count ?? 0;
 }
 
-export default defineHandler({
-  // Vercel Cron은 GET으로 호출한다. POST는 운영자가 `vercel crons run` 대신 손으로
-  // 두드릴 때를 위한 것이며 인증은 동일하다.
-  methods: ["GET", "POST"],
-  auth: "cron",
-  errorShape: "coded",
-  methodNotAllowedMessage: "GET만 허용됩니다.",
-  methodNotAllowedCode: "METHOD_NOT_ALLOWED",
+const guard = cronRoute({
   unhandledMessage: "첨부 정리에 실패했습니다.",
-  unhandledCode: "INTERNAL",
   logLabel: "performance/cleanup-attachments",
-  handler: async (req, res, ctx) => {
-    const batch = clampBatch(req.query?.limit);
-    const supabaseAdmin = ctx.supabaseAdmin;
+});
+
+// Vercel Cron은 GET으로 호출한다. POST는 운영자가 `vercel crons run` 대신 손으로
+// 두드릴 때를 위한 것이며 인증은 동일하다.
+const app = cronApp(
+  "/api/performance/cleanup-attachments",
+  guard,
+  async (c) => {
+    const batch = clampBatch(c.req.queries("limit")?.join(","));
+    const supabaseAdmin = c.var.supabaseAdmin;
     const now = Date.now();
 
     // ── A. 90일 보관 정책 집행 (§8.8 「결정 (cron 인프라 신설)」)
@@ -411,10 +411,8 @@ export default defineHandler({
     }
 
     // 부분 실패는 200이다 — 재시도가 이미 설계돼 있어 cron 자체를 실패로 표시할 이유가
-    // 없다. 판단 재료는 응답 본문(`ok`/`hasMore`)과 위 로그다.
-    res.status(200).json({
-      // `stuck`이 있으면 ok가 아니다 — 실패 건이 0이어도 그만큼의 90일 삭제가 멈춰 있다.
-      ok: failed === 0 && !stuck,
+    // 없다. 판단 재료는 응답 본문(`hasMore`/`stuck`)과 위 로그다.
+    return c.json({
       ranAt: new Date(now).toISOString(),
       batchLimit: batch,
       stuck,
@@ -427,7 +425,10 @@ export default defineHandler({
       orphan: { ...orphan, cutoff: orphanCutoff, ttlHours: ORPHAN_TTL_HOURS },
     });
   },
-});
+  { post: true },
+);
+
+export default { fetch: app.fetch };
 
 // Storage remove + DB update가 배치로 도는 데다 만기가 몰린 날은 상한까지 꽉 찬다.
 // 기본 10초로는 잘리므로 Vercel Hobby 상한인 60초를 그대로 쓴다(`admin-embed.js`와 동일).
