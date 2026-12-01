@@ -264,7 +264,46 @@ export async function readIssueDedupeKey(
     .eq("id", teacherId)
     .maybeSingle();
   if (error || !data) throw new RpcError("teacher issued_at read", error?.code);
-  return `teacherIssue:${teacherId}:${data.temp_password_issued_at}`;
+  return issueDedupeKey(teacherId, data.temp_password_issued_at);
+}
+
+/** 계정 안내 발송의 중복 방지 열쇠. 발급과 재발급마다 발급 시각이 바뀌어 열쇠도 새로 생긴다. */
+function issueDedupeKey(teacherId: string, issuedAt: string): string {
+  return `teacherIssue:${teacherId}:${issuedAt}`;
+}
+
+/**
+ * 교사마다 지금 임시 비밀번호의 계정 안내 발송 결과(W16 알림톡 발송). 열쇠는 readIssueDedupeKey 와 같고
+ * 유니크 인덱스로 한 번에 찾는다. 발송 기록이 없는 교사는 결과에 없다.
+ */
+export async function readIssueSendStatuses(
+  admin: SupabaseClient,
+  teacherIds: string[],
+): Promise<Map<string, "sent" | "failed">> {
+  if (teacherIds.length === 0) return new Map();
+  const { data: teachers, error } = await admin
+    .from("teachers")
+    .select("id, temp_password_issued_at")
+    .in("id", teacherIds);
+  if (error) throw new RpcError("teacher issued_at read", error.code);
+  const teacherOfKey = new Map<string, string>();
+  for (const t of teachers ?? []) {
+    if (t.temp_password_issued_at) {
+      teacherOfKey.set(issueDedupeKey(t.id, t.temp_password_issued_at), t.id);
+    }
+  }
+  if (teacherOfKey.size === 0) return new Map();
+  const { data: logs, error: logError } = await admin
+    .from("alimtalk_send_logs")
+    .select("dedupe_key, status")
+    .in("dedupe_key", [...teacherOfKey.keys()]);
+  if (logError) throw new RpcError("alimtalk log read", logError.code);
+  const statuses = new Map<string, "sent" | "failed">();
+  for (const log of logs ?? []) {
+    const teacherId = teacherOfKey.get(log.dedupe_key);
+    if (teacherId) statuses.set(teacherId, log.status);
+  }
+  return statuses;
 }
 
 export const TEACHERS_RESOURCE_KEY = "console.teachers";

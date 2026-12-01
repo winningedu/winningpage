@@ -12,6 +12,11 @@ import {
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
+const send = vi.hoisted(() => ({ sendAndLog: vi.fn() }));
+vi.mock("../../../_lib/messaging/alimtalkSend.js", () => ({
+  sendAndLog: send.sendAndLog,
+}));
+
 vi.mock("../../../_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
@@ -70,6 +75,8 @@ function existingTeachers(list: Record<string, unknown>[]) {
 
 beforeEach(() => {
   kit.state = createKitState();
+  send.sendAndLog.mockReset();
+  send.sendAndLog.mockResolvedValue({ status: "sent", logId: 1 });
   registerCalls.length = 0;
   claimCalls.length = 0;
   claimOutcome("claimed");
@@ -99,6 +106,33 @@ afterEach(() => {
 });
 
 describe("POST /api/console/teachers/import", () => {
+  test("새로 만든 계정마다 계정 안내 알림톡 결과를 싣는다(W15 발송 결과)", async () => {
+    send.sendAndLog
+      .mockResolvedValueOnce({ status: "sent", logId: 1 })
+      .mockResolvedValueOnce({ status: "failed", reason: "x" });
+    kit.state.rows.teachers = (filters) =>
+      typeof filters.id === "string"
+        ? {
+            tenant_id: "tenant-1",
+            name: "김교사",
+            phone: "01011112222",
+            role: "homeroom",
+            login_id: `LOGIN${filters.id.slice(-9)}`,
+            profile_id: null,
+            temp_password_issued_at: "2026-11-05T05:00:00Z",
+          }
+        : [];
+
+    const r = await run([
+      row(),
+      row({ name: "박교사", phone: "010-3333-4444", className: "4반" }),
+    ]);
+
+    expect(r.status).toBe(200);
+    const body = importResponseSchema.parse(r.body);
+    expect(body.accounts.map((a) => a.sendStatus)).toEqual(["sent", "failed"]);
+  });
+
   test("신규 교사는 신규로 판정하고 등록한 뒤 임시 비밀번호를 응답에 한 번만 싣는다", async () => {
     const r = await run([row()]);
 

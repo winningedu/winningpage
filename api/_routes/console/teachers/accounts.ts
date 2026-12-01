@@ -2,7 +2,7 @@
 //
 // 교사 계정 목록(W16, 교 #126). 계정이 있는 교사만(미발급은 W14와 W16b), 학교 관리자 먼저, 이어서 학년과 반 순이다.
 // 비밀번호는 보내지 않는다(화면은 가림 표시). passwordSet 은 임시 비밀번호 재발급 가능 여부(결정 16)에,
-// lastLoginAt 은 Auth 의 last_sign_in_at 이다(W16 최근 로그인). createdAt 은 교사 행의 등록 시각(UTC)이다(W16 이름 칸).
+// lastLoginAt 은 Auth 의 last_sign_in_at 이다(W16 최근 로그인). sendStatus 는 마지막 계정 안내 알림톡 결과다(W16 알림톡 발송, 사 #120). createdAt 은 교사 행의 등록 시각(UTC)이다(W16 이름 칸).
 // phoneLast4 는 재발급 안내 파일(교 #125)에 쓴다. 전화번호 전체는 싣지 않는다.
 // 권한: 학교 관리자 또는 본사 대행.
 
@@ -16,6 +16,7 @@ import {
   PAGE_SIZE_MAX,
   paginate,
 } from "../../../_lib/console/paging.js";
+import { readIssueSendStatuses } from "../../../_lib/console/teacherAccounts.js";
 import {
   compareClasses,
   type DirectoryTeacher,
@@ -62,15 +63,21 @@ export const teachersAccounts = consoleFactory
       page,
       pageSize: Math.min(pageSize, PAGE_SIZE_MAX),
     });
-    // 한 쪽(최대 50명)만 Auth 에서 읽는다. 읽지 못한 행은 null 이라 화면이 비워 둔다.
-    const lastLogins = await Promise.all(
-      pageOfAccounts.items.map(async (t) => {
-        if (!t.profileId) return null;
-        const { data, error } =
-          await c.var.supabaseAdmin.auth.admin.getUserById(t.profileId);
-        return error ? null : (data.user?.last_sign_in_at ?? null);
-      }),
-    );
+    // 한 쪽(최대 50명)만 Auth 와 발송 기록에서 읽는다. 읽지 못한 로그인 시각은 null 이라 화면이 비워 둔다.
+    const [lastLogins, sends] = await Promise.all([
+      Promise.all(
+        pageOfAccounts.items.map(async (t) => {
+          if (!t.profileId) return null;
+          const { data, error } =
+            await c.var.supabaseAdmin.auth.admin.getUserById(t.profileId);
+          return error ? null : (data.user?.last_sign_in_at ?? null);
+        }),
+      ),
+      readIssueSendStatuses(
+        c.var.supabaseAdmin,
+        pageOfAccounts.items.map((t) => t.id),
+      ),
+    ]);
     const items = pageOfAccounts.items.map((t, i) => ({
       id: t.id,
       name: t.name,
@@ -81,6 +88,7 @@ export const teachersAccounts = consoleFactory
       passwordSet: t.passwordSet,
       createdAt: new Date(t.createdAt).toISOString(),
       lastLoginAt: lastLogins[i] ?? null,
+      sendStatus: sends.get(t.id) ?? null,
       classes: t.classes.map((cls) => ({
         id: cls.id,
         grade: cls.grade,
