@@ -1,3 +1,21 @@
+import type { ReactNode } from "react";
+
+interface Student {
+  nameLine?: string;
+  name?: string;
+  grade?: string;
+  schoolType?: string;
+  desiredMajor?: string;
+  gpa?: string;
+  gradeTrend?: string;
+  diagnosedAt?: string;
+  [key: string]: unknown;
+}
+
+interface StudentInfoBlockProps {
+  student: Student;
+}
+
 // 학생 기본정보 블록 — 이름 행 + 정보 6행(학년/학교 유형/희망 진로/전체 평균 내신/성적 흐름/진단 완료일).
 // 라벨 문자열은 구조이지 데이터가 아니므로 컴포넌트 내 상수로 둔다(propsContracts 허용).
 const INFO_FIELDS = [
@@ -8,24 +26,6 @@ const INFO_FIELDS = [
   { label: "성적 흐름", key: "gradeTrend" },
   { label: "진단 완료일", key: "diagnosedAt" },
 ];
-
-import type { ReactNode } from "react";
-
-type Student = {
-  nameLine?: string;
-  name?: string;
-  grade?: string;
-  schoolType?: string;
-  desiredMajor?: string;
-  gpa?: string;
-  gradeTrend?: string;
-  diagnosedAt?: string;
-  [key: string]: unknown;
-};
-
-type StudentInfoBlockProps = {
-  student: Student;
-};
 
 export default function StudentInfoBlock({ student }: StudentInfoBlockProps) {
   return (

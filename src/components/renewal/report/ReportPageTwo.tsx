@@ -5,7 +5,7 @@ import ReadinessOverview from "./ReadinessOverview";
 import RecommendServices from "./RecommendServices";
 import ReportSheetA4 from "./ReportSheetA4";
 
-type ReportPageTwoProps = {
+interface ReportPageTwoProps {
   data: {
     readiness: {
       scoreLabel: string;
@@ -43,7 +43,7 @@ type ReportPageTwoProps = {
   // ReportSheetA4 totalPages 계약(2026-08-21) — 부록 렌더 여부(hasReportExtras)로
   // FreeDiagnosisReport 가 한 번만 계산해 전 시트·부록 페이지에 동일한 값을 내려보낸다.
   totalPages: number;
-};
+}
 
 // 결과 리포트 2페이지(A4-4) — [학교 생활 및 입시 준비도 + 6영역 바 그래프 | 목표 대학
 // 입결 비교] 2단 스플릿 / 잘하고 있는 부분·보완할 부분 / 추천 지원 서비스.

@@ -16,7 +16,7 @@
  */
 import { useId } from "react";
 
-type ConditionalTextInputProps = {
+interface ConditionalTextInputProps {
   label?: string;
   placeholder?: string;
   value?: string | null;
@@ -26,7 +26,7 @@ type ConditionalTextInputProps = {
   disabled?: boolean;
   error?: boolean;
   errorMessage?: string;
-};
+}
 
 export default function ConditionalTextInput({
   label,

@@ -877,11 +877,11 @@ export const renewalSurveyQuestions = [
  * 저장된 answers 는 OptionGroup 이 넣은 **라벨 문자열**이라 코드로 가려면 서수를 한 번 경유해야 한다.
  * 이 함수를 거치면 라벨 오탈자 교정이 UI 와 채점에 동시에 반영된다. 미지 라벨·코드 미부착 문항은 null.
  */
-export function getOptionCode(questionId, label) {
+export function getOptionCode(questionId: string, label: unknown) {
   const question = renewalSurveyQuestions.find(
     (item) => item.id === questionId,
   );
-  if (!question?.optionCodes) return null;
+  if (!question?.optionCodes || typeof label !== "string") return null;
   const index = question.options.indexOf(label);
   return index === -1 ? null : (question.optionCodes[index] ?? null);
 }
@@ -892,7 +892,7 @@ export function getOptionCode(questionId, label) {
  * 채점(codeOf("Q4_SYSTEM", answers.q4))이 여전히 라벨 문자열을 기대하므로 코드를 answers 에
  * 직접 넣지 않는다(§3.5 계약 유지).
  */
-function getOptionLabel(questionId, code) {
+function getOptionLabel(questionId: string, code: string) {
   const question = renewalSurveyQuestions.find(
     (item) => item.id === questionId,
   );
@@ -906,7 +906,7 @@ function getOptionLabel(questionId, code) {
  * 매핑: 중학생(M3) → 중학생 평균, 고1·고2(H1·H2) → 5등급제, 고3·N수생(H3·RETAKE) → 9등급제.
  * UNKNOWN 은 매핑에 없다 — 새 응답에서는 다시 나오지 않고 과거 저장 응답 호환 경로로만 남는다.
  */
-const GRADE_SYSTEM_BY_GRADE_LEVEL = {
+const GRADE_SYSTEM_BY_GRADE_LEVEL: Record<string, string> = {
   M3: "MIDDLE_AVG",
   H1: "FIVE",
   H2: "FIVE",
@@ -920,7 +920,7 @@ const GRADE_SYSTEM_BY_GRADE_LEVEL = {
  * extra.validationDependsOn: "q4" 로 이 값에 매여 있어 채점 로직·q6 자체는 손대지 않는다.
  * 미지 q1 라벨(또는 q1 미응답)은 null — 호출부가 그때는 answers.q4 를 건드리지 않는다.
  */
-export function getGradeSystemLabelForGradeLevel(gradeLevelLabel) {
+export function getGradeSystemLabelForGradeLevel(gradeLevelLabel: string) {
   const gradeLevelCode = getOptionCode("q1", gradeLevelLabel);
   const gradeSystemCode = gradeLevelCode
     ? GRADE_SYSTEM_BY_GRADE_LEVEL[gradeLevelCode]

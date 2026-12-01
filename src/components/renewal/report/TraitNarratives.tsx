@@ -1,11 +1,14 @@
 // 주요 학습 특성 서술 3블록. §타이틀은 ReportPageOne 이 카드 위에서 한 번만 렌더하므로
 // (SummaryCards·PriorityTable·TraitNarratives 공용 섹션) heading 은 접근성 라벨로만 소비한다.
-type TraitItem = { title: string; body: string };
+interface TraitItem {
+  title: string;
+  body: string;
+}
 
-type TraitNarrativesProps = {
+interface TraitNarrativesProps {
   items: TraitItem[];
   heading?: string;
-};
+}
 
 export default function TraitNarratives({
   items,

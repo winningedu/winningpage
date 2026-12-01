@@ -32,17 +32,29 @@ import {
   validateAnswers,
 } from "@/lib/diagnosis-v3/validate";
 
+// ---------------------------------------------------------------------------
+// v3 survey (score source 13_문항메타, 16_문항규칙)
+// ---------------------------------------------------------------------------
+
+/** Survey state while answering: v3 answer fields plus in-progress inputs. */
+export type SurveyDraft = Readonly<Record<string, unknown>>;
+
+type Fields = Readonly<Record<string, unknown>>;
+
+/** Why one q13 row fails validateAnswers, or null when the row is valid. */
+export type ScheduleRowProblem = "incomplete" | "out_of_range";
+
 // renewalSurveyQuestions.js는 타입 선언 없는 순수 JS 데이터 배열이라 문항 형태를 여기서
 // 직접 규정한다(원본 데이터 파일은 이번 전환 대상이 아니라 손대지 않는다).
-type SurveyExtra = {
+interface SurveyExtra {
   embeddedIn?: string;
   statements?: { key: string; text: string }[];
   placeholder?: string;
   dependsOn?: { questionId?: string };
   [key: string]: unknown;
-};
+}
 
-type SurveyQuestion = {
+interface SurveyQuestion {
   id: string;
   number: number | null;
   page: number;
@@ -52,7 +64,7 @@ type SurveyQuestion = {
   requiredFields?: string[];
   extra?: SurveyExtra;
   [key: string]: unknown;
-};
+}
 
 type SurveyAnswers = Record<string, unknown>;
 
@@ -152,13 +164,6 @@ export function isAnswered(type: string | undefined, value: unknown) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-// ---------------------------------------------------------------------------
-// v3 survey (score source 13_문항메타, 16_문항규칙)
-// ---------------------------------------------------------------------------
-
-/** Survey state while answering: v3 answer fields plus in-progress inputs. */
-export type SurveyDraft = Readonly<Record<string, unknown>>;
-
 /** Track of the q1 answer (14 TRACK codes); null before q1 is answered. */
 export function draftTrack(draft: SurveyDraft): TrackCode | null {
   const grade = draft.q1;
@@ -212,8 +217,6 @@ export function visibleQuestionIds(
   }
   return visible;
 }
-
-type Fields = Readonly<Record<string, unknown>>;
 
 const isFields = (value: unknown): value is Fields =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -366,9 +369,6 @@ const addDays = (date: IsoDate, days: number): IsoDate =>
   new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS)
     .toISOString()
     .slice(0, 10);
-
-/** Why one q13 row fails validateAnswers, or null when the row is valid. */
-export type ScheduleRowProblem = "incomplete" | "out_of_range";
 
 export function scheduleRowProblem(
   row: Readonly<{ kind: string; date: string; subject: string }>,

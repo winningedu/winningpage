@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import CopyText from "./CopyText";
 
-type ReportCardProps = {
+interface ReportCardProps {
   title: string;
   /** right-aligned question reference such as "8번" */
   meta?: string;
   className?: string;
   children: ReactNode;
-};
+}
 
 /** Titled card block used for every boxed section of the report pages. */
 export default function ReportCard({

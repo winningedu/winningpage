@@ -7,9 +7,12 @@ import ReportSheet from "./parts/ReportSheet";
 import ScoreBars from "./parts/ScoreBars";
 import SectionHeader from "./parts/SectionHeader";
 
-const PAGE = 6;
+interface Page06SchoolProps {
+  page: Page6;
+  tocTitle: string;
+}
 
-type Page06SchoolProps = { page: Page6; tocTitle: string };
+const PAGE = 6;
 
 /** 6p school readiness, 22 r63-r69. */
 export default function Page06School({ page, tocTitle }: Page06SchoolProps) {

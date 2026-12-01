@@ -22,7 +22,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 // 반영교과는 후보가 적어 기존 버튼+listbox 드롭다운을 그대로 유지한다. 자유 입력 문자열을 조회
 // 키로 쓰지 않는다 — 후보 클릭/Enter로 확정된 값만 onChange 에 실리고, 입력을 지우거나 목록에
 // 없는 문자열이면 값은 빈 문자열(미선택)로 떨어진다.
-export type CascadeLevel = {
+export interface CascadeLevel {
   key: string;
   label?: string;
   placeholder?: string;
@@ -30,13 +30,13 @@ export type CascadeLevel = {
   loading?: boolean;
   error?: unknown;
   onRetry?: (() => void) | null;
-};
+}
 
-type CascadingSelectProps = {
+interface CascadingSelectProps {
   levels?: CascadeLevel[];
   value?: Record<string, string> | null;
   onChange?: (value: Record<string, string>) => void;
-};
+}
 
 // university/department 는 후보가 수백 건이라 검색형 콤보박스로, 나머지(전형 유형 등)는 후보가
 // 적어 기존 드롭다운으로 남긴다.

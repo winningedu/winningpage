@@ -19,6 +19,20 @@ import Page05Obstacles from "./Page05Obstacles";
 import Page06School from "./Page06School";
 import { pageTitle } from "./parts/labels";
 
+interface ReportV3ViewProps {
+  /** payload.pages; this view reads the cover and pages 1 to 6 only */
+  pages: Pick<
+    DiagnosisV3Pages,
+    "cover" | "p1" | "p2" | "p3" | "p4" | "p5" | "p6"
+  >;
+  /** pages 7 to 16, rendered after page 6 (built by the later-pages view) */
+  laterPages?: ReactNode;
+  /** stored diagnosis time (ISO); the PDF file name uses its date (a server-set YYYY-MM-DD) */
+  diagnosedAt?: string | null;
+  /** overrides the cover student name in the PDF file name (profile name) */
+  studentName?: string | null;
+}
+
 // Same A4 print rule as DiagnosisReportView (legacy view): the rule is a
 // <style> that exists only while the report is mounted, so the global @page and
 // the 3mm root font size (70rem sheet = 210mm) never leak into other printouts.
@@ -43,20 +57,6 @@ const REPORT_PAGE_RULE = `
 const PDF_TITLE_RESTORE_FALLBACK_MS = 5000;
 const PDF_BUTTON_LABEL = "PDF 파일로 다운 받기";
 const PDF_BUTTON_BUSY_LABEL = "PDF 만드는 중…";
-
-type ReportV3ViewProps = {
-  /** payload.pages; this view reads the cover and pages 1 to 6 only */
-  pages: Pick<
-    DiagnosisV3Pages,
-    "cover" | "p1" | "p2" | "p3" | "p4" | "p5" | "p6"
-  >;
-  /** pages 7 to 16, rendered after page 6 (built by the later-pages view) */
-  laterPages?: ReactNode;
-  /** stored diagnosis time (ISO); the PDF file name uses its date (a server-set YYYY-MM-DD) */
-  diagnosedAt?: string | null;
-  /** overrides the cover student name in the PDF file name (profile name) */
-  studentName?: string | null;
-};
 
 /**
  * v3 report: cover, then one A4 sheet per page, then the print / PDF button.

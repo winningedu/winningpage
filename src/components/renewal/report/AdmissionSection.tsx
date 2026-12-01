@@ -8,14 +8,14 @@
 import { SCREEN_EXTRAS } from "@/data/diagnosisScreenCopy";
 import ReportSection from "./ReportSection";
 
-type AdmissionRow = {
+interface AdmissionRow {
   label: string;
   grade?: string;
   gap?: string;
   emphasis?: boolean;
-};
+}
 
-export type AdmissionData = {
+export interface AdmissionData {
   probabilityLabel: string;
   probabilityValue: string;
   summary: string;
@@ -29,11 +29,11 @@ export type AdmissionData = {
   finalAvgNote?: string | null;
   emptyNotice?: string | null;
   hasRows?: boolean;
-};
+}
 
-type AdmissionSectionProps = {
+interface AdmissionSectionProps {
   admission: AdmissionData;
-};
+}
 
 const AdmissionSection = ({ admission }: AdmissionSectionProps) => {
   const {

@@ -14,8 +14,19 @@ import type { IsoDate } from "@/lib/diagnosis-v3/types";
 import { scheduleDateBounds, scheduleRowProblem } from "@/lib/renewalSurvey";
 import OptionGroup from "./OptionGroup";
 
+interface ScheduleInputProps {
+  value: unknown;
+  maxEvents: number;
+  diagnosedAt: IsoDate;
+  onChange: (value: ScheduleValue) => void;
+}
+
 /** One event row while typing; kind and date stay "" until picked. */
-export type ScheduleRow = { kind: string; date: string; subject: string };
+export interface ScheduleRow {
+  kind: string;
+  date: string;
+  subject: string;
+}
 export type ScheduleValue = ScheduleRow[] | "NONE" | "UNKNOWN";
 
 const codeOf = (code: string | null) => String(code).slice("EVENT:".length);
@@ -53,12 +64,7 @@ export default function ScheduleInput({
   maxEvents,
   diagnosedAt,
   onChange,
-}: {
-  value: unknown;
-  maxEvents: number;
-  diagnosedAt: IsoDate;
-  onChange: (value: ScheduleValue) => void;
-}) {
+}: ScheduleInputProps) {
   const rows = Array.isArray(value) ? (value as ScheduleRow[]) : [];
   const choice = typeof value === "string" ? value : null;
   const bounds = scheduleDateBounds(diagnosedAt);

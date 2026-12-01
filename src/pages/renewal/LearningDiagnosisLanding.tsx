@@ -17,6 +17,8 @@ import { useInView } from "@/hooks/useInView";
 import DiagnosisReportFan from "./DiagnosisReportFan";
 import { DIAGNOSIS_REPORT_CONTENTS } from "./diagnosisReportContents";
 
+type StartClickHandler = (event: MouseEvent<HTMLAnchorElement>) => void;
+
 const CTA_LINK_CLASS =
   "inline-flex h-14 w-full max-w-75 items-center justify-center rounded-[1.875rem] px-8 text-base font-semibold text-white transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 sm:h-17 sm:text-[1.25rem]";
 
@@ -155,8 +157,6 @@ const HERO_SUBTEXT_CLASS =
 const HERO_GRAIN_STYLE = { backgroundImage: `url(${heroGrain})` };
 const HERO_GRAIN_CLASS =
   "pointer-events-none absolute select-none bg-size-[8.375rem_8.375rem] bg-repeat mix-blend-overlay";
-
-type StartClickHandler = (event: MouseEvent<HTMLAnchorElement>) => void;
 
 function HeroSection({ onStart }: { onStart: StartClickHandler }) {
   // 히어로를 벗어나 스크롤하면 30초 회전을 멈춘다 — SVG 리페인트 비용 절감

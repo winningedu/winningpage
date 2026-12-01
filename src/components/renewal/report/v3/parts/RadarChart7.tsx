@@ -4,25 +4,25 @@
 import { REPORT_LABELS } from "./labels";
 import { joinCopyLines } from "./lineBreak";
 
+interface RadarAxis {
+  readonly label: string;
+  readonly score: number;
+  /** 22 r50: under-45 break mark, set by the payload (Page4 stages) */
+  readonly broken?: boolean;
+}
+
+interface RadarChart7Props {
+  axes: readonly RadarAxis[];
+  /** 22 r19 dashed target line (Page1 radar.target) */
+  target?: number;
+}
+
 const CX = 200;
 const CY = 190;
 const R_MAX = 120;
 const R_LABEL = R_MAX + 30;
 const SCORE_MAX = 100;
 const RINGS = [0.25, 0.5, 0.75, 1];
-
-type RadarAxis = {
-  readonly label: string;
-  readonly score: number;
-  /** 22 r50: under-45 break mark, set by the payload (Page4 stages) */
-  readonly broken?: boolean;
-};
-
-type RadarChart7Props = {
-  axes: readonly RadarAxis[];
-  /** 22 r19 dashed target line (Page1 radar.target) */
-  target?: number;
-};
 
 function point(index: number, count: number, radius: number) {
   const angle = ((-90 + (360 / count) * index) * Math.PI) / 180;

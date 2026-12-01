@@ -20,6 +20,24 @@ import ReportPageTwo from "./ReportPageTwo";
 import ReportScreenExtras, { hasReportExtras } from "./ReportScreenExtras";
 import ReportSincerityBanner from "./ReportSincerityBanner";
 
+export type DiagnosisReportData = ComponentProps<typeof ReportPageTwo>["data"] &
+  ComponentProps<typeof ReportPageOne>["data"] & {
+    notices?: { sincerityBanner?: string | null };
+  };
+
+interface DiagnosisReportViewProps {
+  data: DiagnosisReportData;
+  /**
+   * PDF 파일명(reportFileName.ts)에 쓸 학생 이름. 생략하면 data.student?.name을
+   * 그대로 쓴다 — 부모 열람 경로(ChildDiagnosisReport)는 별도 프로필 조회 없이
+   * 이미 로드된 payload 값을 신뢰한다("학생 이름은 payload의 student 정보" 결정).
+   * 자기 열람 경로(FreeDiagnosisReport)는 profiles.name 조회 결과를 명시적으로
+   * 넘긴다 — 설문에 이름 수집 문항이 없어 data.student.name이 상시 null이라서다
+   * (StudentInfoBlock.tsx 주석과 동일 사유).
+   */
+  studentName?: string | null;
+}
+
 // QA 행345 — afterprint가 오지 않는 예외 상황(다이얼로그 취소 실패·브라우저 미지원 등)에 대비한
 // document.title 원복 폴백 지연. 인쇄 다이얼로그가 파일명을 읽어들이는 데 걸리는 시간보다
 // 충분히 길게 잡되, 실제 문제(afterprint 미수신)가 있을 때 탭 제목이 바뀐 채로 남는 기간은
@@ -59,24 +77,6 @@ const DIAGNOSIS_REPORT_PAGE_RULE = `
     }
   }
 `;
-
-export type DiagnosisReportData = ComponentProps<typeof ReportPageTwo>["data"] &
-  ComponentProps<typeof ReportPageOne>["data"] & {
-    notices?: { sincerityBanner?: string | null };
-  };
-
-type DiagnosisReportViewProps = {
-  data: DiagnosisReportData;
-  /**
-   * PDF 파일명(reportFileName.ts)에 쓸 학생 이름. 생략하면 data.student?.name을
-   * 그대로 쓴다 — 부모 열람 경로(ChildDiagnosisReport)는 별도 프로필 조회 없이
-   * 이미 로드된 payload 값을 신뢰한다("학생 이름은 payload의 student 정보" 결정).
-   * 자기 열람 경로(FreeDiagnosisReport)는 profiles.name 조회 결과를 명시적으로
-   * 넘긴다 — 설문에 이름 수집 문항이 없어 data.student.name이 상시 null이라서다
-   * (StudentInfoBlock.tsx 주석과 동일 사유).
-   */
-  studentName?: string | null;
-};
 
 /**
  * 표지 진단일. 이미 저장된 payload 의 diagnosedAtRaw 는 예전 formatDiagnosedAt 출력('2026.10.08')이고,
