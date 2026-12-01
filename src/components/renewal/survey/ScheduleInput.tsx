@@ -27,7 +27,7 @@ export interface ScheduleRow {
   date: string;
   subject: string;
 }
-export type ScheduleValue = ScheduleRow[] | "NONE" | "UNKNOWN";
+type ScheduleValue = ScheduleRow[] | "NONE" | "UNKNOWN";
 
 const codeOf = (code: string | null) => String(code).slice("EVENT:".length);
 
