@@ -38,16 +38,18 @@ const KEYS = {
 } as const;
 
 /** 본인 프로필 읽기. 훅이 아닌 곳(회원 유형 판정, 데모 진입)은 queryClient.fetchQuery 로 같은 옵션을 쓴다. */
-export const myProfileQuery = queryOptions({
-  queryKey: KEYS.profile,
-  queryFn: ({ signal }) =>
-    api.get("mypage/profile", { signal }).json(myProfileResponse),
-});
+export function myProfileQuery() {
+  return queryOptions({
+    queryKey: KEYS.profile,
+    queryFn: ({ signal }) =>
+      api.get("mypage/profile", { signal }).json(myProfileResponse),
+  });
+}
 
 /** 본인 프로필. 화면이 처음 한 번 읽어 상태에 채우므로 창 포커스로 다시 읽지 않는다. */
 export function useMyProfile(enabled = true) {
   return useQuery({
-    ...myProfileQuery,
+    ...myProfileQuery(),
     enabled,
     refetchOnWindowFocus: false,
   });
@@ -101,15 +103,17 @@ export function useReissueLinkCode() {
 }
 
 /** 내 소속 읽기. 훅이 아닌 곳(헤더 계정 상태)은 queryClient.fetchQuery 로 같은 옵션을 쓴다. */
-export const myTenantQuery = queryOptions({
-  queryKey: KEYS.tenant,
-  queryFn: ({ signal }) =>
-    api.get("mypage/tenant", { signal }).json(myTenantResponse),
-});
+export function myTenantQuery() {
+  return queryOptions({
+    queryKey: KEYS.tenant,
+    queryFn: ({ signal }) =>
+      api.get("mypage/tenant", { signal }).json(myTenantResponse),
+  });
+}
 
 export function useMyTenant(enabled: boolean) {
   return useQuery({
-    ...myTenantQuery,
+    ...myTenantQuery(),
     enabled,
     refetchOnWindowFocus: false,
   });

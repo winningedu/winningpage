@@ -31,7 +31,7 @@ export async function getDemoAccessState() {
 
     try {
       const profile = await queryClient.fetchQuery({
-        ...myProfileQuery,
+        ...myProfileQuery(),
         staleTime: 0,
         retry: false,
       });

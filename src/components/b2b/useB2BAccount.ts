@@ -57,7 +57,7 @@ const TEACHER_ROLE_LABELS: Record<string, string> = {
 async function fetchOrgName(): Promise<string | null> {
   try {
     const { tenant } = await queryClient.fetchQuery({
-      ...myTenantQuery,
+      ...myTenantQuery(),
       staleTime: 0,
       retry: false,
     });

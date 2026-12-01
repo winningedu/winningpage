@@ -13,7 +13,7 @@ import { queryClient } from "@/lib/queryClient";
 async function readProfile() {
   try {
     return await queryClient.fetchQuery({
-      ...myProfileQuery,
+      ...myProfileQuery(),
       staleTime: 0,
       retry: false,
     });
