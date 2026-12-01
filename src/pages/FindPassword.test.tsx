@@ -3,7 +3,7 @@
 //
 // 휴대폰 인증 탭(기본 선택)은 건드리지 않는다 — 이 파일은 "이메일 링크" 탭으로
 // 전환한 뒤의 발송 흐름만 다룬다. ChangePhoneModal.test.tsx의 vi.mock("@/lib/supabase")
-// 관례를 따른다. useSignupEnabled가 내부적으로 appSettings를 조회하므로 그쪽도
+// 관례를 따른다. useSignupEnabled가 설정을 조회하므로 그쪽도
 // 함께 모킹한다(이 화면과 무관한 값이라 null로 고정).
 
 import "@testing-library/jest-dom/vitest";
@@ -24,9 +24,7 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-vi.mock("@/lib/appSettings", () => ({
-  getAppSettingBool: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("@/hooks/useSignupEnabled", () => ({ useSignupEnabled: () => null }));
 
 function renderFindPassword() {
   const client = new QueryClient({
