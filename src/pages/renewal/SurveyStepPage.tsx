@@ -20,14 +20,14 @@ import {
   visibleQuestionIds,
 } from "@/lib/renewalSurvey";
 
-type SurveyOutletContext = {
+interface SurveyOutletContext {
   answers: SurveyDraft;
   setAnswer: (questionId: string, value: unknown) => void;
   submitDiagnosis: () => Promise<unknown>;
   cascadeLevels?: CascadeLevel[];
   diagnosedAt: IsoDate;
   seed: string;
-};
+}
 
 const HIGHLIGHT_MS = 3000;
 

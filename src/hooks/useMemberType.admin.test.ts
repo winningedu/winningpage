@@ -3,7 +3,10 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { profileRow } = vi.hoisted(() => ({
-  profileRow: { current: {} as Record<string, unknown> },
+  profileRow: {
+    current: {} as Record<string, unknown>,
+    error: null as Error | null,
+  },
 }));
 
 vi.mock("@/context/AuthProvider", () => ({
@@ -12,21 +15,38 @@ vi.mock("@/context/AuthProvider", () => ({
 
 vi.mock("@/lib/supabase", () => ({
   supabase: {
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({ data: profileRow.current, error: null }),
-        }),
+    // src/lib/queryClient.ts가 모듈 로드 시점에 구독한다.
+    auth: {
+      onAuthStateChange: () => ({
+        data: { subscription: { unsubscribe: () => {} } },
       }),
-    }),
+    },
   },
 }));
 
+// 프로필은 GET /api/mypage/profile 로 읽는다.
+vi.mock("@/lib/http/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/http/client")>();
+  return {
+    ...actual,
+    api: {
+      get: () => ({
+        json: async () => {
+          if (profileRow.error) throw profileRow.error;
+          return profileRow.current;
+        },
+      }),
+    },
+  };
+});
+
+import { ApiError } from "@/lib/http/client";
 import { useMemberType } from "./useMemberType";
 
 describe("useMemberType 관리자 통과", () => {
   beforeEach(() => {
     profileRow.current = {};
+    profileRow.error = null;
   });
 
   it("role=admin 은 member_type 이 비어 있어도 student 로 판정된다", async () => {
@@ -67,5 +87,30 @@ describe("useMemberType 관리자 통과", () => {
     const { result } = renderHook(() => useMemberType());
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.kind).toBe("unset");
+  });
+
+  it("프로필 행이 없으면(404) 오류 없이 유형 미설정으로 본다", async () => {
+    profileRow.error = new ApiError({
+      status: 404,
+      code: "NOT_FOUND",
+      detail: "프로필을 찾을 수 없습니다.",
+    });
+    const { result } = renderHook(() => useMemberType());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.error).toBeNull();
+    expect(result.current.kind).toBe("unset");
+  });
+
+  it("읽기에 실패하면 error 를 돌려주고 유형은 비운다", async () => {
+    profileRow.error = new ApiError({
+      status: 500,
+      code: "INTERNAL_ERROR",
+      detail: "잠시 후 다시 시도해 주세요.",
+    });
+    const { result } = renderHook(() => useMemberType());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.error).toBe(profileRow.error);
+    expect(result.current.memberType).toBeNull();
+    expect(result.current.kind).toBeNull();
   });
 });

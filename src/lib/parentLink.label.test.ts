@@ -5,12 +5,11 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   site: { key: "winning", features: { studentEnrollment: true } },
-  rpc: vi.fn(),
   post: vi.fn(),
 }));
 
 vi.mock("../config/site", () => ({ site: mocks.site }));
-vi.mock("./supabase", () => ({ supabase: { rpc: mocks.rpc } }));
+vi.mock("./supabase", () => ({ supabase: {} }));
 vi.mock("./apiFetch", () => ({
   getAuthHeader: async () => ({ Authorization: "Bearer t" }),
 }));
@@ -44,7 +43,6 @@ function serverSays(reason: string) {
 
 describe("parentLink 코드 명칭", () => {
   beforeEach(() => {
-    mocks.rpc.mockReset();
     mocks.post.mockReset();
   });
 
@@ -60,10 +58,7 @@ describe("parentLink 코드 명칭", () => {
     expect(await lookupChild("ABCDEF")).toMatchObject({
       message: "일치하는 학생 고유코드를 찾을 수 없습니다",
     });
-    mocks.rpc.mockResolvedValue({
-      data: null,
-      error: { message: "cannot_link_self" },
-    });
+    serverSays("cannot_link_self");
     expect(await requestParentLink("ABCDEF")).toMatchObject({
       message: "본인의 학생 고유코드는 사용할 수 없습니다.",
     });
@@ -81,10 +76,7 @@ describe("parentLink 코드 명칭", () => {
     expect(await lookupChild("ABCDEF")).toMatchObject({
       message: "일치하는 연결코드를 찾을 수 없습니다",
     });
-    mocks.rpc.mockResolvedValue({
-      data: null,
-      error: { message: "cannot_link_self" },
-    });
+    serverSays("cannot_link_self");
     expect(await requestParentLink("ABCDEF")).toMatchObject({
       message: "본인의 연결코드는 사용할 수 없습니다.",
     });

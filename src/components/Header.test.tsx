@@ -69,19 +69,19 @@ vi.mock("@/hooks/useSignupEnabled", () => ({
   useSignupEnabled: () => true,
 }));
 
-// Header가 세션 확정 후 profiles 테이블을 조회한다(queryProfileById 등) — 실제 네트워크
-// 대신 이 mock으로 프로필 행을 즉시/항상 돌려준다. queryProfileById가 byId?.name으로
-// 곧장 성공하므로 select/eq 체인 어떤 필드로 불려도 이 한 응답으로 충분하다.
+// Header가 세션 확정 후 프로필을 GET /api/mypage/header-profile 로 읽는다 — 실제 네트워크
+// 대신 이 mock으로 프로필 행을 즉시/항상 돌려준다.
 let mockProfileRow: Record<string, unknown> | null = null;
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: {
+    get: () => ({
+      json: async () => ({ profile: mockProfileRow }),
+    }),
+  },
+}));
 vi.mock("@/lib/supabase", () => ({
   supabase: {
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({ data: mockProfileRow, error: null }),
-        }),
-      }),
-    }),
     // src/lib/queryClient.ts가 모듈 로드 시점에 구독한다(전역 SIGNED_OUT 캐시 클리어) —
     // Header import 체인에 딸려오므로 구독 해제 함수까지 최소 형태로 스텁한다.
     auth: {
