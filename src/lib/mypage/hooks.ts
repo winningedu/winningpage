@@ -1,7 +1,12 @@
 // 마이페이지 서버 호출(/api/mypage/*)의 react-query 훅. 응답은 shared/mypage 의 zod 스키마로 읽는다.
 // 쓰기(저장, 재발급, 소속 설정, 연결, 해제)는 useMutation 이고, 호출한 화면이 isPending 으로 버튼을 막는다.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { z } from "zod";
 import { childrenResponse } from "../../../shared/mypage/children.js";
 import {
@@ -90,11 +95,16 @@ export function useReissueLinkCode() {
   });
 }
 
+/** 내 소속 읽기. 훅이 아닌 곳(헤더 계정 상태)은 queryClient.fetchQuery 로 같은 옵션을 쓴다. */
+export const myTenantQuery = queryOptions({
+  queryKey: KEYS.tenant,
+  queryFn: ({ signal }) =>
+    api.get("mypage/tenant", { signal }).json(myTenantResponse),
+});
+
 export function useMyTenant(enabled: boolean) {
   return useQuery({
-    queryKey: KEYS.tenant,
-    queryFn: ({ signal }) =>
-      api.get("mypage/tenant", { signal }).json(myTenantResponse),
+    ...myTenantQuery,
     enabled,
     refetchOnWindowFocus: false,
   });

@@ -3,6 +3,7 @@
 
 import { userFactory } from "../../_lib/hono/factory.js";
 import { children } from "./children.js";
+import { headerProfile } from "./header-profile.js";
 import { linkCode } from "./link-code.js";
 import { parentLink } from "./parent-link.js";
 import { profile } from "./profile.js";
@@ -12,6 +13,7 @@ import { tenant } from "./tenant.js";
 export const mypage = userFactory
   .createApp()
   .route("/children", children)
+  .route("/header-profile", headerProfile)
   .route("/link-code", linkCode)
   .route("/parent-link", parentLink)
   .route("/profile", profile)

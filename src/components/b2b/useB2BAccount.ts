@@ -4,6 +4,8 @@ import { cleanText } from "@/hooks/useNavGroups";
 import { clearAllDrafts } from "@/lib/diagnosisDraft";
 import { api } from "@/lib/http/client";
 import { classifyMember, getMemberLabel } from "@/lib/memberAccess";
+import { myTenantQuery } from "@/lib/mypage/hooks";
+import { queryClient } from "@/lib/queryClient";
 import { supabase } from "@/lib/supabase";
 import {
   ADMIN_ROLE_LABEL,
@@ -51,10 +53,17 @@ const TEACHER_ROLE_LABELS: Record<string, string> = {
 };
 
 // 학생이 소속된 기관 이름. 행이 없으면 null이라 칩을 그리지 않는다.
+// 읽기가 실패해도 칩만 빠진다.
 async function fetchOrgName(): Promise<string | null> {
-  const { data, error } = await supabase.rpc("fn_my_tenant");
-  if (error || !Array.isArray(data) || data.length === 0) return null;
-  return data[0]?.name ?? null;
+  try {
+    const { tenant } = await queryClient.fetchQuery({
+      ...myTenantQuery,
+      staleTime: 0,
+    });
+    return tenant?.name ?? null;
+  } catch {
+    return null;
+  }
 }
 
 // 선생님 콘솔 계정이면 이름, 역할, 기관을 돌려준다. 401, 403 등 실패는 null(이름 칩만 보인다).
@@ -85,7 +94,11 @@ export function useB2BAccount(): B2BAccount {
 
     let alive = true;
     (async () => {
-      const profile = await fetchProfile(user);
+      // 프로필과 소속은 서로 기다리지 않는다. 둘 다 실패를 던지지 않고 값(또는 null)으로 끝난다.
+      const [profile, orgName] = await Promise.all([
+        fetchProfile(user),
+        fetchOrgName(),
+      ]);
       const memberLabel = getMemberLabel({
         memberType: profile?.member_type,
         role: profile?.role,
@@ -103,7 +116,7 @@ export function useB2BAccount(): B2BAccount {
             : "other",
         name: cleanText(profile?.name),
         memberLabel,
-        orgName: await fetchOrgName(),
+        orgName,
       };
       if (alive) setResolved({ userId: user.id, account });
     })();
