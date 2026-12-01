@@ -41,7 +41,7 @@ export interface ProgressSection {
 interface ProgressSidebarProps {
   sections?: ProgressSection[];
   values?: FormValues;
-  /** MentorApplyForm 의 errors 상태 — 제출 시도 후 형식 오류가 남은 필드를 "채워짐"에서
+  /** MentorApplyForm 의 errors 상태, 제출 시도 후 형식 오류가 남은 필드를 "채워짐"에서
    * 뺀다(위 isFieldValid 주석 참고). 안 넘기면(다른 소비처가 생기는 경우) 기존처럼
    * 값 존재 여부만으로 판정한다. */
   errors?: Record<string, string | undefined>;
@@ -54,7 +54,7 @@ interface ProgressSidebarProps {
 // 시안에 정확한 오프셋 정의가 없어(확인 항목 34) 선례값을 그대로 승계했다.
 const STICKY_OFFSET_REM = 6.5;
 
-// 배지 원형 스타일 — 28×28, radius 6(0.375rem), bg Surface/02(surface.badge), 숫자 14 Medium accent.
+// 배지 원형 스타일, 28×28, radius 6(0.375rem), bg Surface/02(surface.badge), 숫자 14 Medium accent.
 const BADGE_CLASS =
   "flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-surface-badge text-sm font-medium leading-none text-accent";
 

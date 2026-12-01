@@ -36,11 +36,11 @@ type IntroPage = { body?: string | null } | null;
 type Attachment = string | { name?: string; url?: string };
 
 // -------------------------------------------------------------------------
-// [1] 히어로 — 다크네이비 배경 + 카피 + 서비스 카드 8장
-// 아이브로우/헤드라인은 시안 고정값이다(HeroSection 내부 주석 참고 — company-intro
+// [1] 히어로, 다크네이비 배경 + 카피 + 서비스 카드 8장
+// 아이브로우/헤드라인은 시안 고정값이다(HeroSection 내부 주석 참고, company-intro
 // page_contents 행이 구 디자인 기준으로 운영 중이라 title/subtitle/image_url을 그대로
 // 매핑하면 회귀가 난다). page.body만 선택적으로 보조 카피에 얹는다.
-// 대표이사 사진(원 director-portrait.png)은 고객 확정으로 제거했다(QA 행310) — 우측
+// 대표이사 사진(원 director-portrait.png)은 고객 확정으로 제거했다(QA 행310), 우측
 // 사진 컬럼을 없애고 텍스트+카드 단일 컬럼을 섹션 중앙에 배치하는 구성으로 재배치했다
 // (사진에 맞춰 flush하던 min-h/pt/pb 계산도 함께 정리).
 // -------------------------------------------------------------------------

@@ -73,7 +73,7 @@ interface HomePopupLayerProps {
 
 // 랜딩 콘텐츠(배너/대학/서비스/멘토): Supabase DB fetch 모드 (LANDING_PREVIEW=false).
 // true로 되돌리면 ../data/landingPreview 정적 픽스처로 렌더 (로컬 프리뷰 전용 스위치).
-// fetch 실패 시 각 섹션은 빈 배열 폴백으로 미렌더 처리 — 픽스처 자동 폴백은 없음.
+// fetch 실패 시 각 섹션은 빈 배열 폴백으로 미렌더 처리, 픽스처 자동 폴백은 없음.
 // 공지사항 섹션(company_news/notices)은 이 플래그와 무관하게 항상 DB 연동.
 const LANDING_PREVIEW = false;
 
@@ -272,7 +272,7 @@ export default function Home() {
     () =>
       LANDING_PREVIEW
         ? (landingPreview.banners as Banner[])
-        : // image_url이 없는 행은 배너로 렌더할 수 없어 걸러낸다 — 타입 서술어로
+        : // image_url이 없는 행은 배너로 렌더할 수 없어 걸러낸다, 타입 서술어로
           // 걸러야 남은 Banner[]가 image_url: string(non-null) 계약을 지킨다.
           // HeroSection.MainBanner.id는 string 계약이라(React key 용) bigint PK를
           // 문자열로 맞춘다.
@@ -287,7 +287,7 @@ export default function Home() {
     () =>
       LANDING_PREVIEW
         ? // landingPreview 픽스처의 subtitle/link_url 등은 null 리터럴이라 SideBanner(undefined 허용)와
-          // 구조적으로 충분히 겹치지 않는다 — 프리뷰 전용 데이터 캐스팅이라 unknown 경유로 좁힌다.
+          // 구조적으로 충분히 겹치지 않는다, 프리뷰 전용 데이터 캐스팅이라 unknown 경유로 좁힌다.
           (landingPreview.sideBanners as unknown as SideBanner[])
         : (sideBannersQuery.data?.items ?? []).filter(
             (item) => item.image_url || item.mobile_image_url,
@@ -339,7 +339,7 @@ export default function Home() {
   // 섹션 제목(큰제목/중제목/라벨)은 home_section_copy 행이 정본, 행이 없으면 제목을 렌더하지 않는다.
   const sectionCopy = useHomeSectionCopy();
   const homeColumns = useHomeColumns();
-  // 공지사항 섹션(회사소식/공지사항)은 실 서버 조회 — 프리뷰 대상 아님.
+  // 공지사항 섹션(회사소식/공지사항)은 실 서버 조회, 프리뷰 대상 아님.
   const companyNews: NewsItem[] = companyNewsQuery.data?.items ?? [];
   const notices: NewsItem[] = noticesQuery.data?.items ?? [];
   // 목록별 조회 상태. 스쿨멘토 홈만 로딩, 오류를 화면에 보인다(NewsSection statuses).

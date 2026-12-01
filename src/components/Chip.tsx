@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 interface ChipProps {
   /** 색. 기본 'gray'. */
   tone?: "blue" | "green" | "coral" | "red" | "gray";
-  /** 치수·타이포. 기본 'md'. */
+  /** 치수, 타이포. 기본 'md'. */
   size?: "md" | "md-fixed";
   /** **레이아웃 전용** 유틸리티(relative / shrink-0 / min-w-*)나 소비처 CSS 훅만 넘긴다.
-   * 색·글자 크기를 여기서 덮어쓰면 tone/size 토큰이 무의미해진다. */
+   * 색, 글자 크기를 여기서 덮어쓰면 tone/size 토큰이 무의미해진다. */
   className?: string;
   /** 칩 문구. */
   children?: ReactNode;

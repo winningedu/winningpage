@@ -23,9 +23,9 @@ import {
   saveDraft,
   savePendingAttemptId,
 } from "@/lib/diagnosisDraft";
-// 학습진단 유료 게이팅(20260821, 이용 요금 구조 최종본 20260806) — 진입 판정(마운트 시
+// 학습진단 유료 게이팅(20260821, 이용 요금 구조 최종본 20260806), 진입 판정(마운트 시
 // 1회)과 제출 소진(마지막 스텝 CTA) 둘 다 diagnosisHooks 의 뮤테이션을 거친다. 판정 정본은 서버이고,
-// 여기서는 호출·fail-open 흡수·리다이렉트만 한다.
+// 여기서는 호출, fail-open 흡수, 리다이렉트만 한다.
 import {
   useCheckDiagnosisAccess,
   useConsumeDiagnosisAttempt,

@@ -2,10 +2,10 @@
 // Authorization: Bearer <CRON_SECRET>
 // 평가 직후 즉시 임베딩(instantEmbed)이 기본 경로이고 이 크론은 실패분 안전망이다.
 //
-//   → 200 { ranAt, batchLimit, scanned, embedded, failed, results }
-//   → 401 problem (시크릿 불일치 · 미설정)
-//   → 405 problem (GET/POST 외)
-//   → 500 problem
+//   200 { ranAt, batchLimit, scanned, embedded, failed, results }
+//   401 problem (시크릿 불일치, 미설정)
+//   405 problem (GET/POST 외)
+//   500 problem
 //
 // ── 이 파일이 하는 일 (P14 — 학생 과거 수행 RAG 비동기 임베딩)
 //   `performance_session_vectors`는 `evaluate.js`가 평가 커밋 RPC 호출 직전에

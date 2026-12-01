@@ -5,7 +5,7 @@ import { useHomeMentorRows, useQueryErrorLog } from "@/lib/site/hooks";
 import type { homeMentorsItem } from "../../shared/site/home-mentors.js";
 
 // home_mentor_strategies row → MentorSection/MentorCard 정규화 (Home.tsx에서 추출).
-// fetch+정규화 로직의 단일 소유처 — Home.tsx 랜딩과 프리미엄(A 프로그램) 랜딩 섹션 9, 콜멘토 랜딩이
+// fetch+정규화 로직의 단일 소유처, Home.tsx 랜딩과 프리미엄(A 프로그램) 랜딩 섹션 9, 콜멘토 랜딩이
 // 같은 정규화를 공유한다.
 
 interface MentorPhotoLayout {

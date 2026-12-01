@@ -21,7 +21,7 @@ interface LogoItem {
 
 interface AcceptanceRateHeroProps {
   scope?: string;
-  // QA 시트(입시정보 카테고리) 반영 — 페이지별로 통계 숫자·로고 스트립을
+  // QA 시트(입시정보 카테고리) 반영, 페이지별로 통계 숫자, 로고 스트립을
   // 완전히 끌 수 있게 하는 스위치. 기본값은 기존 동작(둘 다 노출) 그대로다.
   showRates?: boolean;
   showLogos?: boolean;

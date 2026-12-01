@@ -2,7 +2,7 @@ import { BlockNoteSchema, defaultBlockSpecs } from "@blocknote/core";
 import { createReactBlockSpec } from "@blocknote/react";
 import { useCallback, useRef, useState } from "react";
 
-// 이미지 2단 블록의 props 모양 — imageRow propSchema와 1:1 대응.
+// 이미지 2단 블록의 props 모양, imageRow propSchema와 1:1 대응.
 interface ImageRowProps {
   leftUrl: string;
   rightUrl: string;
@@ -11,7 +11,7 @@ interface ImageRowProps {
 }
 
 // ImageRowSlot/ImageRowRender는 createReactBlockSpec의 render 콜백으로 바로 넘기지 않고
-// 별도 함수로 분리돼 있어 contextual typing을 못 받는다 — 이 파일 안에서만 쓰는 최소 구조
+// 별도 함수로 분리돼 있어 contextual typing을 못 받는다, 이 파일 안에서만 쓰는 최소 구조
 // 타입으로 block/editor를 좁힌다(BlockNote 전체 제네릭을 끌어오지 않는다, YAGNI).
 interface ImageRowBlock {
   props: ImageRowProps;

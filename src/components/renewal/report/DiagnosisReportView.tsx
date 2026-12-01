@@ -29,10 +29,10 @@ interface DiagnosisReportViewProps {
   data: DiagnosisReportData;
   /**
    * PDF 파일명(reportFileName.ts)에 쓸 학생 이름. 생략하면 data.student?.name을
-   * 그대로 쓴다 — 부모 열람 경로(ChildDiagnosisReport)는 별도 프로필 조회 없이
+   * 그대로 쓴다, 부모 열람 경로(ChildDiagnosisReport)는 별도 프로필 조회 없이
    * 이미 로드된 payload 값을 신뢰한다("학생 이름은 payload의 student 정보" 결정).
    * 자기 열람 경로(FreeDiagnosisReport)는 profiles.name 조회 결과를 명시적으로
-   * 넘긴다 — 설문에 이름 수집 문항이 없어 data.student.name이 상시 null이라서다
+   * 넘긴다, 설문에 이름 수집 문항이 없어 data.student.name이 상시 null이라서다
    * (StudentInfoBlock.tsx 주석과 동일 사유).
    */
   studentName?: string | null;

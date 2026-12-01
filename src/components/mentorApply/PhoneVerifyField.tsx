@@ -39,7 +39,7 @@ type MessageStatus = "default" | "error" | "success";
 // phoneVerification.js(checkJs, JSDoc @returns)의 반환 유니온을 그대로 옮긴 로컬 타입.
 // 크로스 파일 JSDoc 유니온은 `!result.ok` discriminant narrowing 이 적용되지 않아
 // (result 가 계속 전체 유니온으로 남아 `result.reason`/`result.message` 접근이 막힌다) 이
-// 파일 안에서 다시 선언하고 캐스팅한다 — phoneVerification.js 는 담당 파일이 아니다.
+// 파일 안에서 다시 선언하고 캐스팅한다, phoneVerification.js 는 담당 파일이 아니다.
 type SendPhoneCodeResult =
   | { ok: true; expiresIn: number; cooldown: number; dryRun: boolean }
   | { ok: false; reason: string; message: string; retryAfter?: number };

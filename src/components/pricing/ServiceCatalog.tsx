@@ -39,24 +39,24 @@ interface ServiceCatalogProps {
   serviceNotices?: Partial<Record<string, string>>;
 }
 
-// products.service_key → 서비스 상세 페이지 라우트.
-// 링크 목적지는 products 테이블에 컬럼을 추가하지 않고 코드측 매핑으로 둔다 —
+// products.service_key, 서비스 상세 페이지 라우트.
+// 링크 목적지는 products 테이블에 컬럼을 추가하지 않고 코드측 매핑으로 둔다
 // 라우트는 src/App.jsx 소유이고, 이미 src/data/navigation.js 의 GNB 도 같은
-// 목적지를 코드에 적어 두고 있어(목표관리·콜멘토·수행평가) 정본이 둘로 갈리지 않는다.
-// susi(위닝 수시예측)는 상세 페이지가 아직 없어서 의도적으로 비어 있다 —
+// 목적지를 코드에 적어 두고 있어(목표관리, 콜멘토, 수행평가) 정본이 둘로 갈리지 않는다.
+// susi(위닝 수시예측)는 상세 페이지가 아직 없어서 의도적으로 비어 있다
 // src/App.jsx 확인 결과 /services/{goal,callmentor,performance,self-assessment,research}
 // 는 있지만 수시예측 상세에 해당하는 라우트가 없다(/admission/susi 는 입시 사례
 // 게시판이라 서비스 상세가 아니다). 죽은 링크를 만드는 대신 링크를 렌더하지 않는다
 // (390 시안 1882-16307 에는 수시예측에도 '자세히보기'가 있으므로, 상세 페이지 신설
-// 여부는 결정 대기 항목 — 라우트가 생기면 여기 한 줄 추가로 복구된다).
-// diagnose(학습진단) — 과거엔 "학습진단은 무료라 결제 플로우에서 뺀다"는 정책으로
+// 여부는 결정 대기 항목, 라우트가 생기면 여기 한 줄 추가로 복구된다).
+// diagnose(학습진단), 과거엔 "학습진단은 무료라 결제 플로우에서 뺀다"는 정책으로
 // 여기서 의도적으로 제외돼 있었으나, 이용 요금 구조 최종본(20260806)으로 정책이
-// 뒤집혔다 — 학습진단도 이제 유료 상품(이용권 10,000원, 회원가입 시 1회 무료)이라
+// 뒤집혔다, 학습진단도 이제 유료 상품(이용권 10,000원, 회원가입 시 1회 무료)이라
 // 다른 서비스와 동일하게 취급한다. 상세 페이지 라우트는
 // /services/learning-diagnosis(src/routes/diagnosisRoutes.tsx)다.
 //
 // 정본은 이 파일 하나뿐이다(2026-08-21 ServiceCatalog 추출 전에는 PricingSelling.tsx
-// 에만 있었다) — 결제 요청 화면(StudentEnrollmentRequest.tsx)도 이 맵을 그대로 쓴다.
+// 에만 있었다), 결제 요청 화면(StudentEnrollmentRequest.tsx)도 이 맵을 그대로 쓴다.
 const SERVICE_DETAIL_ROUTES: Record<string, string> = {
   diagnose: "/services/learning-diagnosis",
   goal: "/services/goal",

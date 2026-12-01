@@ -83,9 +83,9 @@ interface AdmissionModalShellProps {
   // 아니다(불변). useRef<T>(null)의 반환 타입이 RefObject<T | null>이므로 호출부와
   // 맞추려면 여기도 명시적으로 null을 더해야 한다.
   bodyRef?: RefObject<HTMLDivElement | null>;
-  /** true면 본문을 ScrollArea(오버레이 스크롤바)로 렌더한다 — 기본 false(기존 div). */
+  /** true면 본문을 ScrollArea(오버레이 스크롤바)로 렌더한다, 기본 false(기존 div). */
   useOverlayScrollbar?: boolean;
-  /** useOverlayScrollbar가 true일 때만 쓰는 ref — ScrollAreaHandle을 받는다
+  /** useOverlayScrollbar가 true일 때만 쓰는 ref, ScrollAreaHandle을 받는다
    * (osInstance()로 실제 스크롤 뷰포트에 접근, 예: scrollTop 리셋). */
   bodyOsRef?: RefObject<ScrollAreaHandle | null>;
   // ComponentPropsWithoutRef<"div">는 data-* 인덱스 시그니처가 없어(호출부가

@@ -34,7 +34,7 @@ export type LookupChildResult =
         name: string;
         school: string;
         schoolType: string;
-        // 서버에 학년 컬럼이 아직 없어 항상 null이다(api/_routes/lookup-child.js 주석) — 컬럼이 생겼을 때
+        // 서버에 학년 컬럼이 아직 없어 항상 null이다(api/_routes/lookup-child.js 주석), 컬럼이 생겼을 때
         // 실제 값 형태(string 라벨? number?)가 아직 정해지지 않아 any로 둔다.
         grade: any;
       };

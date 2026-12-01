@@ -32,7 +32,7 @@ import { headerProfileResponse } from "../../shared/mypage/header-profile.js";
 import MobileNavDrawer from "./MobileNavDrawer";
 import { buildMyMenu, toMyMenuRole } from "./myMenuItems";
 
-// profiles 테이블 행 — 헤더가 실제로 읽는 컬럼만 좁혀서 둔다.
+// profiles 테이블 행, 헤더가 실제로 읽는 컬럼만 좁혀서 둔다.
 // 생성 타입(Tables<"profiles">)에서 파생시켜 null 가능 여부가 실제 스키마와 어긋나지
 // 않게 한다(role만 NOT NULL이라 string, 나머지는 string | null).
 export type Profile = Pick<

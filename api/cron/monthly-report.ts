@@ -44,7 +44,7 @@ const app = cronApp("/api/cron/monthly-report", guard, async (c) => {
     monthQuery?.length === 1 && monthQuery[0] ? monthQuery[0] : null;
 
   // split 결과가 undefined 일 수 있다고 보므로(noUncheckedIndexedAccess) 명시적으로
-  // 좁힌다. 강제한 month 형식이 깨지면 여기서 400 으로 끊는 편이 낫다 —
+  // 좁힌다. 강제한 month 형식이 깨지면 여기서 400 으로 끊는 편이 낫다
   // NaN 이 그대로 흘러가면 조회 범위가 조용히 어긋난 채 발송된다.
   if (forcedMonth) {
     const [yearPart, monthPart] = forcedMonth.split("-");
@@ -66,7 +66,7 @@ const app = cronApp("/api/cron/monthly-report", guard, async (c) => {
 
   const supabaseAdmin = c.var.supabaseAdmin;
 
-  // 손으로 메우는 경우(?month=2026-07)는 시각·시간대와 무관하게 그 달에 기록이
+  // 손으로 메우는 경우(?month=2026-07)는 시각, 시간대와 무관하게 그 달에 기록이
   // 있는 학생 전원이 대상이다.
   const inputs: MonthlyReportInput[] = [];
   const months: string[] = [];

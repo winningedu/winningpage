@@ -34,7 +34,7 @@ import MentorTextField, { MentorFieldShell } from "./MentorTextField";
 
 // 섹션 단위 검증. 조립부(MentorApply.jsx)가 제출 시점에 5개 섹션의 검증 결과를 합쳐
 // errors 맵을 만든다. 필드별 규칙을 필드 정의 바로 옆에 두려고 컴포넌트와 같은 파일에 뒀다.
-// 반환값은 `{ [name]: message }` — 통과한 필드는 키 자체가 없다.
+// 반환값은 `{ [name]: message }`, 통과한 필드는 키 자체가 없다.
 type ApplicantValues = Record<string, string | undefined>;
 
 interface FormSectionApplicantProps {

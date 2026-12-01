@@ -30,9 +30,9 @@
 import { MENTOR_HEADING_MD } from "@/components/services/serviceTokens";
 import { SELECTION_SECTION, SELECTION_STEPS } from "@/data/mentorApply";
 
-// 스텝 타이포 — 타이틀 20 SemiBold accent(#0B84FD) / 설명 14 Medium ink(#525252).
+// 스텝 타이포, 타이틀 20 SemiBold accent(#0B84FD) / 설명 14 Medium ink(#525252).
 // desc 의 `\n` 은 시안 원문 줄바꿈이라 whitespace-pre-line 으로 그대로 살린다.
-// ⚠ 1번 설명만 마침표로 끝나고 2·3·4 는 없다 — 시안 원문 그대로 두었다(확인 항목 ⑮).
+// ⚠ 1번 설명만 마침표로 끝나고 2, 3, 4 는 없다, 시안 원문 그대로 두었다(확인 항목 ⑮).
 interface Step {
   key: string;
   title: string;

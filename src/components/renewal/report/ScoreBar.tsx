@@ -6,8 +6,8 @@ interface ScoreBarProps {
   max?: number;
   tone?: string;
   className?: string;
-} // 점수 게이지 바 공용 원자. fill 폭 = 점수→트랙 폭 선형 환산(결정6, 시안 px 더미 폐기).
-// Figma 시안(1889-12784) 확정 팔레트 — 뮤티드 톤, StatusBadge와 동일 계열(2026-08-20).
+} // 점수 게이지 바 공용 원자. fill 폭 = 점수, 트랙 폭 선형 환산(결정6, 시안 px 더미 폐기).
+// Figma 시안(1889-12784) 확정 팔레트, 뮤티드 톤, StatusBadge와 동일 계열(2026-08-20).
 const FILL_COLORS: Record<string, string> = {
   red: "#98504D",
   amber: "#9A843F",

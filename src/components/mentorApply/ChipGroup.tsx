@@ -17,9 +17,9 @@ import { useId, useRef } from "react";
 interface ChipGroupProps {
   name?: string;
   options?: ChipOption[];
-  value?: string | string[] | undefined; // exactOptionalPropertyTypes — 호출부가 명시적 undefined를 넘긴다
-  onChange?: ((value: string | string[]) => void) | undefined; // exactOptionalPropertyTypes — 호출부 handle()이 optional call 반환형을 넘긴다
-  /** false → 단일선택(라디오, value 는 문자열) / true → 복수선택(체크박스, value 는 배열) */
+  value?: string | string[] | undefined; // exactOptionalPropertyTypes, 호출부가 명시적 undefined를 넘긴다
+  onChange?: ((value: string | string[]) => void) | undefined; // exactOptionalPropertyTypes, 호출부 handle()이 optional call 반환형을 넘긴다
+  /** false, 단일선택(라디오, value 는 문자열) / true, 복수선택(체크박스, value 는 배열) */
   multiple?: boolean;
   /** 지정하면 고정 컬럼 그리드로 배치한다. 미지정이면 flex-wrap 으로 자연 줄바꿈. */
   columns?: number;

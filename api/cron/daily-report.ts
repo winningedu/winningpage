@@ -44,9 +44,9 @@ const guard = cronRoute({
 const app = cronApp("/api/cron/daily-report", guard, async (c) => {
   const supabaseAdmin = c.var.supabaseAdmin;
 
-  // 쿼리로 날짜를 강제할 수 있게 둔다 — 발송이 하루 밀렸을 때 손으로 메우거나
+  // 쿼리로 날짜를 강제할 수 있게 둔다, 발송이 하루 밀렸을 때 손으로 메우거나
   // 로컬에서 특정 날짜를 재현할 때 필요하다(크론 인증은 그대로 요구한다).
-  // 강제하면 시각·시간대와 무관하게 그 날짜에 기록이 있는 학생 전원이 대상이다.
+  // 강제하면 시각, 시간대와 무관하게 그 날짜에 기록이 있는 학생 전원이 대상이다.
   const dateQuery = c.req.queries("date");
   const forcedDate =
     dateQuery?.length === 1 && dateQuery[0] ? dateQuery[0] : null;

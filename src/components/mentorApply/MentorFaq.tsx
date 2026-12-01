@@ -15,7 +15,7 @@ import { MENTOR_HEADING_LG } from "@/components/services/serviceTokens";
 import { FAQ_SECTION, MENTOR_FAQ } from "@/data/mentorApply";
 import { useMentorApplyFaq } from "@/lib/apply/hooks";
 
-// 2026-08-27 QA C8: "공지" 구분 추가 — 관리자가 공지로 표시한 문항은 sort_order와
+// 2026-08-27 QA C8: "공지" 구분 추가, 관리자가 공지로 표시한 문항은 sort_order와
 // 무관하게 항상 목록 맨 위에 모인다(공개 조회의 is_notice desc 정렬 + 방어적으로
 // 폴백 상수 병합 시에도 동일 규칙 유지). 폴백 상수(MENTOR_FAQ)는 공지 개념이 없어
 // isNotice: false로 취급한다.

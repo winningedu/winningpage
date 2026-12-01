@@ -7,7 +7,7 @@
 // ── 3단계 (§8.6 엔드포인트 표)
 //   ① `POST /api/performance/upload-url` — 장당 1회. 서버가 경로를 조립하고
 //      `performance_attachments` 행(`ocr_status='pending'`)과 서명 업로드 토큰을 만든다.
-//   ② 서버가 준 `signedUrl` 로 `ky.put` — 바이트는 **서버리스를 거치지 않고**
+//   ② 서버가 준 `signedUrl` 로 `ky.put`, 바이트는 **서버리스를 거치지 않고**
 //      클라이언트 → Storage로 직접 간다(Vercel 본문 4.5MB 하드 리밋 회피).
 //   ③ `POST /api/performance/analyze-guide` — 모인 `attachmentId[]`로 단일 vision 호출.
 //      **경로 문자열을 보내지 않는다**(§8.8 BLOCK — 외부 앱 `image_path` IDOR 이식 금지).

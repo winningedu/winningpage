@@ -66,7 +66,7 @@ interface GradeInputGridProps {
 
 // grade-input-grid-filler.css 의 data-v-{bp} 속성명과 반드시 같은 순서로 대응한다.
 // wide(74rem/1184px) 이상은 auto-fill(6.25rem) 트랙이지만, 그리드 자체가 max-w-[62rem](992px)로
-// 캡핑되어 있고 이 폭은 wide 진입 시점에 이미 확보되는 상한이라(카드 padding·컨테이너 max-width가
+// 캡핑되어 있고 이 폭은 wide 진입 시점에 이미 확보되는 상한이라(카드 padding, 컨테이너 max-width가
 // wide 임계값보다 먼저 고정된다) 실측상 열 수가 8로 고정된다(Playwright 실측 확인 완료).
 const GRID_BREAKPOINTS = ["base", "sm", "md", "lg", "wide"];
 const BREAKPOINT_COLS = [3, 4, 6, 7, 8];

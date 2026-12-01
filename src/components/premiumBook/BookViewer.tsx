@@ -36,7 +36,7 @@ interface FaceContentProps {
 }
 
 interface BookViewerProps {
-  // pages: { sort_order, image_url }[] — premium_book_pages 행과 동일한 모양.
+  // pages: { sort_order, image_url }[], premium_book_pages 행과 동일한 모양.
   pages: PremiumBookPage[];
   // loading/error: 상위(훅 또는 어드민 상태)가 넘기는 페칭 상태. 둘 다 기본값은 "이미 준비됨"이다.
   loading?: boolean;

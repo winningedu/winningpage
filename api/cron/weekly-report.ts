@@ -45,7 +45,7 @@ const app = cronApp("/api/cron/weekly-report", guard, async (c) => {
   const supabaseAdmin = c.var.supabaseAdmin;
 
   // 손으로 메울 때를 위해 주 시작일(월요일 YMD)을 강제할 수 있게 둔다.
-  // 강제하면 시각·시간대와 무관하게 그 주에 기록이 있는 학생 전원이 대상이다.
+  // 강제하면 시각, 시간대와 무관하게 그 주에 기록이 있는 학생 전원이 대상이다.
   const weekQuery = c.req.queries("week");
   const forcedWeek =
     weekQuery?.length === 1 && weekQuery[0] ? weekQuery[0] : null;

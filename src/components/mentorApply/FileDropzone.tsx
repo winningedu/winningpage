@@ -46,7 +46,7 @@ interface FileDropzoneProps {
   error?: string;
   maxSizeBytes?: number;
   accept?: string;
-  /** 2단계 업로드 진행 상태 — 실제 업로드는 이 컴포넌트가 아니라 부모(MentorApplyForm)가
+  /** 2단계 업로드 진행 상태, 실제 업로드는 이 컴포넌트가 아니라 부모(MentorApplyForm)가
    * 제출 시점에 수행하므로(파일 선택 즉시 업로드하지 않는 이유는 그쪽 주석 참고), 상태를
    * 여기로 내려받아 표시만 한다. */
   uploadStatus?: UploadStatus;

@@ -77,7 +77,7 @@ export const DOCUMENTS_REQUIRED_AGREEMENT_KEYS = MENTOR_AGREEMENTS.filter(
   (item) => item.required,
 ).map((item) => item.key);
 
-// 컨트롤 id — 파일 상단 ⚠ 참고. `*-field` 접미가 붙은 쪽이 라벨/에러 슬롯(shell) 소유다.
+// 컨트롤 id, 파일 상단 ⚠ 참고. `*-field` 접미가 붙은 쪽이 라벨/에러 슬롯(shell) 소유다.
 const FILE_INPUT_ID = "mentor-apply-proof-file";
 const FILE_FIELD_ID = "mentor-apply-proof";
 const PHONE_INPUT_ID = "mentor-apply-phone";

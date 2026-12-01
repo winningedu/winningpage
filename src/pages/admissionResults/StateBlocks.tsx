@@ -4,7 +4,7 @@ interface ErrorBlockProps {
   onRetry?: () => void;
 }
 
-// 팝오버 내부용 축약 버전 — 바깥 블록(py-16)을 그대로 쓰면 드롭다운이 과하게 길어진다.
+// 팝오버 내부용 축약 버전, 바깥 블록(py-16)을 그대로 쓰면 드롭다운이 과하게 길어진다.
 interface PopoverStatusProps {
   title?: string;
   description?: string;

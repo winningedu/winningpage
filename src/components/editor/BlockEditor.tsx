@@ -27,7 +27,7 @@ type ColumnEditor = ReturnType<
 >;
 
 // 설치된 @blocknote/react@0.52.1 실측으로는 아이템에 key가 실려 있지만(파일 상단 주석),
-// DefaultReactSuggestionItem 타입 선언은 key를 Omit한다(types.d.ts) — 타입/런타임 불일치라
+// DefaultReactSuggestionItem 타입 선언은 key를 Omit한다(types.d.ts), 타입/런타임 불일치라
 // 이 파일 안에서만 key를 되살린 로컬 타입으로 좁힌다.
 type SlashMenuItemWithKey = ReturnType<
   typeof getDefaultReactSlashMenuItems

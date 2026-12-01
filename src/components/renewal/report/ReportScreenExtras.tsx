@@ -13,7 +13,7 @@ interface AreaDetailRow {
 
 interface AreaDetailGroupProps {
   title?: string;
-  // exactOptionalPropertyTypes 대응 — 호출부가 `rows={possiblyUndefined}` 형태로 넘긴다.
+  // exactOptionalPropertyTypes 대응, 호출부가 `rows={possiblyUndefined}` 형태로 넘긴다.
   rows?: AreaDetailRow[] | undefined;
 }
 

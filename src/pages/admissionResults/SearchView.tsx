@@ -27,7 +27,7 @@ interface SearchViewProps {
   selector: ComponentProps<typeof SelectorBar>;
   trending: TrendingItem[];
   onSelectTrending?: (item: TrendingItem) => void;
-  // 상세 조회 결과가 폼 아래에 이어 붙는 상태(QA 리뷰) — true면 트렌딩 블록을 여기서
+  // 상세 조회 결과가 폼 아래에 이어 붙는 상태(QA 리뷰), true면 트렌딩 블록을 여기서
   // 렌더하지 않는다(셸이 DetailView 아래로 옮겨 그린다). 기본값 false(비상세 상태와
   // 동일하게 항상 그린다)라 다른 소비처가 생겨도 기존 동작이 안전하게 유지된다.
   suppressTrendingBlock?: boolean;

@@ -15,7 +15,7 @@ interface ServiceAudienceCardsProps {
   cardSurface?: "muted" | "white";
 }
 
-// cardSurface: 리터럴 lookup — 클래스 문자열 템플릿 조립 금지 규약(SECTION_SURFACE 와 동일).
+// cardSurface: 리터럴 lookup, 클래스 문자열 템플릿 조립 금지 규약(SECTION_SURFACE 와 동일).
 const AUDIENCE_CARD_SURFACE: Record<string, string> = {
   muted: "bg-surface-footer",
   white: "bg-white",

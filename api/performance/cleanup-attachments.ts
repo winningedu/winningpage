@@ -1,10 +1,10 @@
 // GET /api/performance/cleanup-attachments   (Vercel Cron 전용 — 일 1회)
 // Authorization: Bearer <CRON_SECRET>
 //
-//   → 200 { ranAt, batchLimit, stuck, maxCleanupAttempts, retention:{...}, orphan:{...} }
-//   → 401 problem (시크릿 불일치 · 미설정)
-//   → 405 problem (GET/POST 외)
-//   → 500 problem
+//   200 { ranAt, batchLimit, stuck, maxCleanupAttempts, retention:{...}, orphan:{...} }
+//   401 problem (시크릿 불일치, 미설정)
+//   405 problem (GET/POST 외)
+//   500 problem
 //
 // ── 이 파일이 하는 일 — **성격이 다른 스윕 2개**를 한 번에 돈다
 //
