@@ -1,12 +1,11 @@
 import { formatDate as formatInstantDate } from "@/lib/time/format";
 import {
   type AdmissionCaseLogoRow,
-  type AdmissionPostRow,
   CASE_CATEGORIES,
   type CaseCategory,
 } from "../../../shared/board/admission-cases.js";
 
-export type { AdmissionCaseLogoRow, AdmissionPostRow, CaseCategory };
+export type { AdmissionCaseLogoRow, CaseCategory };
 export { CASE_CATEGORIES };
 
 interface HeroScopeConfig {
