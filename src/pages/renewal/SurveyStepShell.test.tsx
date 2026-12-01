@@ -7,6 +7,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import type { ReactElement } from "react";
 import {
   MemoryRouter,
   Navigate,
@@ -165,11 +166,21 @@ function LoginStub() {
   return <p>로그인 {useLocation().search}</p>;
 }
 
+// 셸이 서버 호출을 react-query 뮤테이션으로 하므로 모든 렌더가 QueryClientProvider 안에 있어야 한다.
+function renderWithClient(ui: ReactElement) {
+  const client = new QueryClient({
+    defaultOptions: { mutations: { retry: 0 } },
+  });
+  return render(
+    <QueryClientProvider client={client}>{ui}</QueryClientProvider>,
+  );
+}
+
 function renderSubmit(
   onResult: (v: unknown) => void,
   draft?: Record<string, unknown>,
 ) {
-  return render(
+  return renderWithClient(
     <MemoryRouter initialEntries={["/app/learning-diagnosis/survey"]}>
       <Routes>
         <Route
@@ -347,7 +358,7 @@ function DraftChild() {
 }
 
 function renderDraft() {
-  return render(
+  return renderWithClient(
     <MemoryRouter initialEntries={["/survey"]}>
       <Routes>
         <Route path="/survey" element={<SurveyStepShell />}>
@@ -512,7 +523,7 @@ describe("SurveyStepShell 이어 답하기 초안", () => {
     function StepChild() {
       return <p data-testid="step">{useParams().step}</p>;
     }
-    render(
+    renderWithClient(
       <MemoryRouter initialEntries={["/app/learning-diagnosis/survey/1"]}>
         <Routes>
           <Route
@@ -538,7 +549,7 @@ describe("SurveyStepShell 이어 답하기 초안", () => {
     function StepChild() {
       return <p data-testid="step">{useParams().step}</p>;
     }
-    render(
+    renderWithClient(
       <MemoryRouter initialEntries={["/app/learning-diagnosis/survey"]}>
         <Routes>
           <Route
