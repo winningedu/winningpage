@@ -23,6 +23,9 @@ export interface ApplyTotals {
   created: number;
   updated: number;
   accounts: number;
+  /** 계정 안내 알림톡 결과(W15 발송 결과, 사 #126). */
+  sent: number;
+  failed: number;
   files: IssuedRow[];
   /** 끝낸 청크 수. 다시 적용하면 그 뒤부터 보낸다. */
   chunksDone: number;
@@ -66,6 +69,8 @@ export const EMPTY_TOTALS: ApplyTotals = {
   created: 0,
   updated: 0,
   accounts: 0,
+  sent: 0,
+  failed: 0,
   files: [],
   chunksDone: 0,
 };
@@ -103,6 +108,8 @@ export async function applyRows(
     totals.updated += body.counts.updated;
     totals.accounts += body.counts.accounts;
     for (const account of body.accounts) {
+      if (account.sendStatus === "sent") totals.sent += 1;
+      if (account.sendStatus === "failed") totals.failed += 1;
       const people = account.rowIndexes.map((n) => chunk[n] as TeacherFileRow);
       const first = people[0] as TeacherFileRow;
       totals.files.push({
