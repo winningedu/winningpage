@@ -22,7 +22,7 @@ import { buildMyMenu, type MyMenuRole } from "./myMenuItems";
 
 type NavGroups = ReturnType<typeof useNavGroups>;
 
-type MobileNavDrawerProps = {
+interface MobileNavDrawerProps {
   open: boolean;
   onClose: () => void;
   navGroups: NavGroups;
@@ -50,7 +50,7 @@ type MobileNavDrawerProps = {
   teacher?:
     | { name: string; roleLabel: string; consoleHref: string }
     | undefined;
-};
+}
 
 function LoggedInHead({
   csatDDay,
