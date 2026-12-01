@@ -16,10 +16,10 @@ import { site } from "@/config/site";
 // MentorSection 쪽 `{ id; [key: string]: unknown }` 타입과 이름은 겹치되 값 타입이 달라(unknown
 // vs string 등) 그 호출부에서 대입 타입 에러가 난다. 그래서 이 파일 안에서는 값을 쓰는 지점마다
 // MentorFields로 좁혀 읽는다(호출부 타입은 건드리지 않는다).
-type Mentor = {
+interface Mentor {
   id: string | number;
   [key: string]: unknown;
-};
+}
 
 // home_mentor_strategies row의 실제 사용 필드 — 이 파일 내부에서만 쓰는 좁히기 전용 타입.
 //   - mentor_name: alt 텍스트 생성용 ("${mentor_name} 멘토")
@@ -27,7 +27,7 @@ type Mentor = {
 //   - photo_url/photo: 카드 하단 투명 인물사진 및 절대 위치(px, 210 기준 원본 — 렌더 시 RENDER_SCALE 적용 후 rem 환산)
 //   - photo.crop: 사진 높이가 카드를 초과해 내부 크롭이 필요한 경우만 존재 (예: 김성훈)
 //   - card_width: 카드 너비(px, 210 기준 원본), 기본 210
-type MentorFields = {
+interface MentorFields {
   mentor_name?: string;
   badge?: string;
   title_lines?: string[];
@@ -41,7 +41,12 @@ type MentorFields = {
   };
   card_width?: number;
   sort_order?: number;
-};
+}
+
+interface MentorCardProps {
+  mentor: Mentor;
+  isClone?: boolean;
+}
 
 function readMentorFields(mentor: Mentor): MentorFields {
   return mentor as MentorFields;
@@ -61,11 +66,6 @@ const BADGE_FONT_PX = 16;
 const LINE_FONT_PX = 15;
 
 const toRem = (px: number) => `${(px * RENDER_SCALE) / 16}rem`;
-
-type MentorCardProps = {
-  mentor: Mentor;
-  isClone?: boolean;
-};
 
 export default function MentorCard({
   mentor,

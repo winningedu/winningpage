@@ -2,11 +2,11 @@ import type { KeyboardEvent } from "react";
 import { useRef } from "react";
 import { FAQ_TABPANEL_ID, getFaqTabId } from "./faqTabId";
 
-type FaqCategoryTabsProps = {
+interface FaqCategoryTabsProps {
   tabs: string[];
   active: string;
   onChange: (tab: string) => void;
-};
+}
 
 // role="tab" 을 붙이면 WAI-ARIA tabs 패턴상 tablist 안에서 Tab 키는 활성 탭
 // 1개만 통과하고 좌우 화살표로 이동해야 한다(roving tabindex). 저장소 기존

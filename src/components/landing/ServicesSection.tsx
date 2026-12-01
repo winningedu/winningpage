@@ -4,7 +4,7 @@ import { isHiddenProgramLink } from "@/config/programs";
 import { site } from "@/config/site";
 import ServiceCard, { type Service } from "./services/ServiceCard";
 
-type ServicesSectionProps = {
+interface ServicesSectionProps {
   services?: Service[];
   /** 작은 라벨. */
   eyebrow?: string;
@@ -12,7 +12,7 @@ type ServicesSectionProps = {
   titleMain?: string;
   /** 중제목(h2 둘째 줄). */
   titleSub?: string;
-};
+}
 
 /**
  * 핵심 서비스 섹션 (명세 3.3, Figma 4885:18474)
