@@ -29,6 +29,14 @@ import { isSchoolmentorSite } from "../../_lib/site.js";
 
 type Response = z.output<typeof createConsultRequestResponseSchema>;
 
+interface ConsultInput {
+  name: string;
+  phone: string;
+  email: string;
+  service: string;
+  message: string;
+}
+
 // PremiumApply.tsx PREMIUM_SERVICE_OPTIONS 와 글자 단위로 동일해야 한다.
 // 목록 밖 값은 위조된 요청으로 보고 거절한다.
 const PREMIUM_SERVICE_OPTIONS = [
@@ -70,14 +78,6 @@ function isValidPhoneDigits(digits: string) {
 // 최소 검사다. 실제 유효성은 상담 연락 시 확인된다.
 function isValidEmail(value: string) {
   return /^\S+@\S+$/.test(value);
-}
-
-interface ConsultInput {
-  name: string;
-  phone: string;
-  email: string;
-  service: string;
-  message: string;
 }
 
 /** 항목 순서대로 보고 처음 어긋난 항목을 400 으로 돌려준다. 통과하면 저장할 값을 준다. */

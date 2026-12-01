@@ -30,6 +30,15 @@
 import { MENTOR_HEADING_MD } from "@/components/services/serviceTokens";
 import { SELECTION_SECTION, SELECTION_STEPS } from "@/data/mentorApply";
 
+// 스텝 타이포 — 타이틀 20 SemiBold accent(#0B84FD) / 설명 14 Medium ink(#525252).
+// desc 의 `\n` 은 시안 원문 줄바꿈이라 whitespace-pre-line 으로 그대로 살린다.
+// ⚠ 1번 설명만 마침표로 끝나고 2·3·4 는 없다 — 시안 원문 그대로 두었다(확인 항목 ⑮).
+interface Step {
+  key: string;
+  title: string;
+  desc: string;
+}
+
 // 도트 5단 램프(#E9EDF2 → #426EA9). 좌→우 점진적으로 진해지며, 활성/비활성 상태가 아니라
 // "진행도가 쌓인다"는 정적 시각 은유다(명세 §5 색상).
 // ⚠ 5색 전부 tailwind.config.js 토큰에 없는 값이라 리터럴로 둔다(serviceTokens.js 상단 규약과 동일).
@@ -51,11 +60,6 @@ const DOT_LEFT_CLASSES = [
   "left-3/4",
   "left-full",
 ];
-
-// 스텝 타이포 — 타이틀 20 SemiBold accent(#0B84FD) / 설명 14 Medium ink(#525252).
-// desc 의 `\n` 은 시안 원문 줄바꿈이라 whitespace-pre-line 으로 그대로 살린다.
-// ⚠ 1번 설명만 마침표로 끝나고 2·3·4 는 없다 — 시안 원문 그대로 두었다(확인 항목 ⑮).
-type Step = { key: string; title: string; desc: string };
 
 function StepText({
   step,

@@ -15,6 +15,14 @@ import FormFieldRow from "./FormFieldRow";
 import FormSectionCard from "./FormSectionCard";
 import MentorTextField, { MentorFieldShell } from "./MentorTextField";
 
+type HighschoolValues = Record<string, string | undefined>;
+
+interface FormSectionHighschoolProps {
+  values?: HighschoolValues;
+  errors?: Record<string, string | undefined>; // MentorApplyForm의 errors 상태와 동일한 형태(값 지웠을 때 undefined)
+  onChange?: (name: string, value: string) => void;
+}
+
 export const HIGHSCHOOL_SECTION_ID = "mentor-form-section-3";
 
 export const HIGHSCHOOL_FIELDS = [
@@ -47,8 +55,6 @@ const ERROR_MESSAGES = {
   csat_summary_length: `${CSAT_SUMMARY_MAX_LENGTH}자 이내로 입력해 주세요.`,
 };
 
-type HighschoolValues = Record<string, string | undefined>;
-
 export function validateHighschoolSection(values: HighschoolValues = {}) {
   const errors: Record<string, string> = {};
   const trimmed = (key: string) => String(values[key] ?? "").trim();
@@ -73,18 +79,15 @@ export function validateHighschoolSection(values: HighschoolValues = {}) {
 
 const SECTION = FORM_SECTIONS[2]!; // FORM_SECTIONS는 5개 섹션 고정 배열, 2번 인덱스 항상 존재
 
-type FormSectionHighschoolProps = {
-  values?: HighschoolValues;
-  errors?: Record<string, string | undefined>; // MentorApplyForm의 errors 상태와 동일한 형태(값 지웠을 때 undefined)
-  onChange?: (name: string, value: string) => void;
-};
-
 export default function FormSectionHighschool({
   values = {},
   errors = {},
   onChange,
 }: FormSectionHighschoolProps) {
-  const handle = (name) => (value) => onChange?.(name, value);
+  const handle = (name: string) => (value: string | string[]) => {
+    // 이 섹션은 단일 입력뿐이라 배열 값은 오지 않는다. 타입만 좁힌다.
+    if (typeof value === "string") onChange?.(name, value);
+  };
 
   return (
     <FormSectionCard

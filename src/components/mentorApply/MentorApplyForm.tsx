@@ -76,7 +76,7 @@ import { SubmitStepError, toStepError } from "./submitErrors";
 // 텍스트/단일선택 필드는 string, 칩 복수선택 2종(consult_fields/consult_grades)만 string[] 이다.
 // ---------------------------------------------------------------------------
 
-type MentorApplyValues = {
+interface MentorApplyValues {
   // 1. 지원자 정보
   name: string;
   birth_date: string;
@@ -112,10 +112,20 @@ type MentorApplyValues = {
   ineffective_method: string;
   situation_answer: string;
   tutoring_experience: string;
-};
+}
 
 // 업로드가 끝난 파일과 그 Storage 경로 짝 — 재시도 시 재사용 여부 판정에 쓴다.
-type UploadedProof = { file: File; path: string };
+interface UploadedProof {
+  file: File;
+  path: string;
+}
+
+interface DocumentsSectionInput {
+  values: Partial<MentorApplyValues>;
+  file: File | null;
+  phoneVerified: boolean;
+  agreements: Record<string, boolean>;
+}
 
 // ---------------------------------------------------------------------------
 // 초기 상태
@@ -237,12 +247,7 @@ function validateDocumentsSection({
   file,
   phoneVerified,
   agreements,
-}: {
-  values: Partial<MentorApplyValues>;
-  file: File | null;
-  phoneVerified: boolean;
-  agreements: Record<string, boolean>;
-}) {
+}: DocumentsSectionInput) {
   const errors: Record<string, string> = {};
 
   if (!file) errors.proof_file = DOCUMENTS_ERROR_MESSAGES.proof_file;
@@ -458,7 +463,7 @@ export default function MentorApplyForm() {
   // 접수 성공 시 서버가 돌려주는 uuid. 이 값이 있으면 폼 자리를 완료 메시지로 치환한다.
   const [applicationId, setApplicationId] = useState("");
 
-  function updateField(key: keyof MentorApplyValues, value: string | string[]) {
+  function updateField(key: string, value: string | string[]) {
     // 전화번호(1-3 · 5-2 본인인증이 같은 키를 공유)는 QA 지시(2026-08-21)로 입력 중
     // 자동으로 010-1234-5678 형태 하이픈을 넣는다 — 두 입력이 모두 이 함수를 거치므로
     // 한 곳만 고치면 된다(파일 상단 ⚠ 참고).

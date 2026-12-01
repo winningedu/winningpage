@@ -38,6 +38,23 @@ import { CheckCircle2, FileText, Loader2, Upload, X } from "lucide-react";
 import type { ChangeEvent, DragEvent } from "react";
 import { useRef, useState } from "react";
 
+type UploadStatus = "idle" | "uploading" | "done";
+
+interface FileDropzoneProps {
+  value?: File | null;
+  onChange?: (file: File | null) => void;
+  error?: string;
+  maxSizeBytes?: number;
+  accept?: string;
+  /** 2단계 업로드 진행 상태 — 실제 업로드는 이 컴포넌트가 아니라 부모(MentorApplyForm)가
+   * 제출 시점에 수행하므로(파일 선택 즉시 업로드하지 않는 이유는 그쪽 주석 참고), 상태를
+   * 여기로 내려받아 표시만 한다. */
+  uploadStatus?: UploadStatus;
+  ariaLabel?: string;
+  id?: string;
+  className?: string;
+}
+
 // 시안 보조 문구(§폼 명세 5-1)는 원래 "100MB 이하"였으나, Supabase 전역 업로드
 // 상한 실측(50MB, 파일 상단 ⚠️ 참고)에 맞춰 사용자 승인 하에 50MB 로 정정했다.
 // 표시용이며 실제 상한은 maxSizeBytes 가 정한다.
@@ -77,23 +94,6 @@ function formatFileSize(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)}KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
 }
-
-type UploadStatus = "idle" | "uploading" | "done";
-
-type FileDropzoneProps = {
-  value?: File | null;
-  onChange?: (file: File | null) => void;
-  error?: string;
-  maxSizeBytes?: number;
-  accept?: string;
-  /** 2단계 업로드 진행 상태 — 실제 업로드는 이 컴포넌트가 아니라 부모(MentorApplyForm)가
-   * 제출 시점에 수행하므로(파일 선택 즉시 업로드하지 않는 이유는 그쪽 주석 참고), 상태를
-   * 여기로 내려받아 표시만 한다. */
-  uploadStatus?: UploadStatus;
-  ariaLabel?: string;
-  id?: string;
-  className?: string;
-};
 
 export default function FileDropzone({
   value = null, // File | null

@@ -15,6 +15,16 @@ import { MENTOR_HEADING_LG } from "@/components/services/serviceTokens";
 import { FAQ_SECTION, MENTOR_FAQ } from "@/data/mentorApply";
 import { useMentorApplyFaq } from "@/lib/apply/hooks";
 
+// 2026-08-27 QA C8: "공지" 구분 추가 — 관리자가 공지로 표시한 문항은 sort_order와
+// 무관하게 항상 목록 맨 위에 모인다(공개 조회의 is_notice desc 정렬 + 방어적으로
+// 폴백 상수 병합 시에도 동일 규칙 유지). 폴백 상수(MENTOR_FAQ)는 공지 개념이 없어
+// isNotice: false로 취급한다.
+interface MentorFaqEntry {
+  q: string;
+  a: string;
+  isNotice: boolean;
+}
+
 // 2026-08-11: FAQ 질문·답변과 섹션 헤더 카피가 DB(mentor_apply_faqs / mentor_apply_copy,
 //    sql/53_mentor_apply_faq_admin.sql)로 이관되어 어드민에서 편집 가능해졌다. 이 파일이 하던
 //    "답변 미확보 상태의 안전 처리"는 여전히 유효하다 — DB 답변이 빈 문자열인 행이 생길 수
@@ -44,12 +54,6 @@ const PROD_ANSWER_PLACEHOLDER = "답변을 준비 중입니다.";
 function hasAnswer(item: { q: string; a: string }) {
   return typeof item.a === "string" && item.a.trim() !== "";
 }
-
-// 2026-08-27 QA C8: "공지" 구분 추가 — 관리자가 공지로 표시한 문항은 sort_order와
-// 무관하게 항상 목록 맨 위에 모인다(공개 조회의 is_notice desc 정렬 + 방어적으로
-// 폴백 상수 병합 시에도 동일 규칙 유지). 폴백 상수(MENTOR_FAQ)는 공지 개념이 없어
-// isNotice: false로 취급한다.
-type MentorFaqEntry = { q: string; a: string; isNotice: boolean };
 
 const FALLBACK_FAQS: MentorFaqEntry[] = MENTOR_FAQ.map((item) => ({
   ...item,
