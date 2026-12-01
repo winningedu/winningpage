@@ -1,14 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo } from "react";
+import type { z } from "zod";
 import { useAuth } from "@/context/AuthProvider";
-import { supabase } from "@/lib/supabase";
+import {
+  useFooterOperatorImages,
+  useMatchedTenantIdList,
+  useQueryErrorLog,
+} from "@/lib/site/hooks";
+import type { footerOperatorImagesItem } from "../../shared/site/footer-operator-images.js";
 
-export type FooterOperatorImage = { imageUrl: string; title: string };
-
-type FooterImageRow = {
-  image_url: string;
+export interface FooterOperatorImage {
+  imageUrl: string;
   title: string;
-  tenant_id: string | null;
-};
+}
+
+type FooterImageRow = z.output<typeof footerOperatorImagesItem>;
 
 /**
  * 정렬된 노출 행에서 푸터에 그릴 한 장을 고른다.
@@ -33,69 +38,29 @@ export function selectFooterOperatorImage(
 export function useFooterOperatorImage(): FooterOperatorImage | null {
   const { user, isReady } = useAuth();
   const userId = user?.id ?? null;
-  const [rows, setRows] = useState<FooterImageRow[] | null>(null);
-  // 어느 사용자의 소속 기관인지 함께 담아, 사용자가 바뀐 직후 이전 사용자의 값을 쓰지 않는다.
-  const [tenants, setTenants] = useState<{
-    userId: string | null;
-    ids: string[];
-  } | null>(null);
-
+  const imagesQuery = useFooterOperatorImages();
+  // 사용자별로 따로 읽어, 사용자가 바뀐 직후 이전 사용자의 값을 쓰지 않는다.
+  const tenantsQuery = useMatchedTenantIdList(null, {
+    enabled: isReady,
+    scope: userId,
+  });
+  const imagesError = imagesQuery.error;
+  const tenantsError = tenantsQuery.error;
+  useQueryErrorLog(imagesError, "푸터 운영기관 이미지 조회 오류:");
   useEffect(() => {
-    let mounted = true;
-
-    async function fetchRows() {
-      const { data, error } = await supabase
-        .from("footer_operator_images")
-        .select("image_url, title, tenant_id")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true })
-        .order("id", { ascending: true });
-
-      if (!mounted) return;
-
-      if (error) {
-        console.error("푸터 운영기관 이미지 조회 오류:", error);
-        setRows([]);
-        return;
-      }
-
-      setRows((data as FooterImageRow[] | null) ?? []);
+    // 조회에 실패하면 소속이 없는 것으로 보고 공통 이미지를 보여 준다.
+    if (tenantsError) {
+      console.warn("fn_matched_tenant_ids 조회 실패:", tenantsError.message);
     }
+  }, [tenantsError]);
 
-    fetchRows();
+  const rows = imagesQuery.data?.items;
+  const tenantIds = tenantsQuery.data;
+  const image = useMemo(
+    () => selectFooterOperatorImage(rows ?? [], tenantIds ?? []),
+    [rows, tenantIds],
+  );
 
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!isReady) return;
-    if (!userId) {
-      setTenants({ userId: null, ids: [] });
-      return;
-    }
-    let mounted = true;
-
-    async function fetchTenantIds() {
-      const { data, error } = await supabase.rpc("fn_matched_tenant_ids");
-      if (!mounted) return;
-      if (error) {
-        // 조회에 실패하면 소속이 없는 것으로 보고 공통 이미지를 보여 준다.
-        console.warn("fn_matched_tenant_ids 조회 실패:", error.message);
-        setTenants({ userId, ids: [] });
-        return;
-      }
-      setTenants({ userId, ids: data ?? [] });
-    }
-
-    fetchTenantIds();
-
-    return () => {
-      mounted = false;
-    };
-  }, [isReady, userId]);
-
-  if (!rows || !isReady || tenants?.userId !== userId) return null;
-  return selectFooterOperatorImage(rows, tenants.ids);
+  if (imagesQuery.isPending || !isReady || tenantsQuery.isPending) return null;
+  return image;
 }
