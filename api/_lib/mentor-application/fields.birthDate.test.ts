@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isValidBirthDate } from "./mentor-apply.js";
+import { isValidBirthDate } from "./fields.js";
 
 const ZONES = ["Asia/Seoul", "America/Los_Angeles", "UTC"];
 
 // 2026-11-30T16:00Z: 서울 12-01, 로스앤젤레스 11-30, UTC 11-30
-describe("mentor-apply 생년월일 검증은 프로세스 TZ와 무관하다", () => {
+describe("mentor-application 생년월일 검증은 프로세스 TZ와 무관하다", () => {
   const originalTz = process.env.TZ;
 
   beforeEach(() => {

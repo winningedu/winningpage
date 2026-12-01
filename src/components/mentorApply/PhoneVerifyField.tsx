@@ -34,6 +34,29 @@ import {
   verifyPhoneCode,
 } from "@/lib/phoneVerification";
 
+type MessageStatus = "default" | "error" | "success";
+
+// phoneVerification.js(checkJs, JSDoc @returns)의 반환 유니온을 그대로 옮긴 로컬 타입.
+// 크로스 파일 JSDoc 유니온은 `!result.ok` discriminant narrowing 이 적용되지 않아
+// (result 가 계속 전체 유니온으로 남아 `result.reason`/`result.message` 접근이 막힌다) 이
+// 파일 안에서 다시 선언하고 캐스팅한다 — phoneVerification.js 는 담당 파일이 아니다.
+type SendPhoneCodeResult =
+  | { ok: true; expiresIn: number; cooldown: number; dryRun: boolean }
+  | { ok: false; reason: string; message: string; retryAfter?: number };
+
+type VerifyPhoneCodeResult =
+  | { ok: true }
+  | { ok: false; reason: string; message: string; remainingAttempts?: number };
+
+interface PhoneVerifyFieldProps {
+  value?: string; // 휴대폰 번호(원문 입력값). 정규화는 전송 직전에 한다.
+  onChange?: (value: string) => void;
+  verified?: boolean;
+  onVerified?: (normalizedPhone: string) => void;
+  error?: string;
+  id?: string;
+}
+
 const PHONE_PURPOSE = "mentor_apply";
 // ParentForm.jsx:109 와 동일한 60초. 서버(api/_routes/send-phone-code.js)가 강제하는 값을
 // 화면에 보이게 만드는 용도일 뿐 보안 장치가 아니다(useCooldown.js 파일 주석).
@@ -60,29 +83,6 @@ const MESSAGE_TEXT_CLASS: Record<string, string> = {
   default: "text-ink-sub",
   error: "text-error",
   success: "text-accent",
-};
-
-type MessageStatus = "default" | "error" | "success";
-
-// phoneVerification.js(checkJs, JSDoc @returns)의 반환 유니온을 그대로 옮긴 로컬 타입.
-// 크로스 파일 JSDoc 유니온은 `!result.ok` discriminant narrowing 이 적용되지 않아
-// (result 가 계속 전체 유니온으로 남아 `result.reason`/`result.message` 접근이 막힌다) 이
-// 파일 안에서 다시 선언하고 캐스팅한다 — phoneVerification.js 는 담당 파일이 아니다.
-type SendPhoneCodeResult =
-  | { ok: true; expiresIn: number; cooldown: number; dryRun: boolean }
-  | { ok: false; reason: string; message: string; retryAfter?: number };
-
-type VerifyPhoneCodeResult =
-  | { ok: true }
-  | { ok: false; reason: string; message: string; remainingAttempts?: number };
-
-type PhoneVerifyFieldProps = {
-  value?: string; // 휴대폰 번호(원문 입력값). 정규화는 전송 직전에 한다.
-  onChange?: (value: string) => void;
-  verified?: boolean;
-  onVerified?: (normalizedPhone: string) => void;
-  error?: string;
-  id?: string;
 };
 
 export default function PhoneVerifyField({

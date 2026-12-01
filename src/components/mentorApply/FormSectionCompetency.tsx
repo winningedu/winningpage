@@ -29,6 +29,27 @@ import FormSectionCard from "./FormSectionCard";
 import { MentorFieldShell } from "./MentorTextField";
 import TextareaField from "./TextareaField";
 
+// 값이 배열(칩 복수선택 2종)/문자열(그 외)로 갈리는 필드 이름이 섞여 있다.
+interface CompetencyValues {
+  consult_fields?: string[];
+  strongest_field_reason?: string;
+  consult_grades?: string[];
+  weekly_capacity?: string;
+  available_timeslot?: string;
+  motivation?: string;
+  strengths?: string;
+  ineffective_method?: string;
+  situation_answer?: string;
+  tutoring_experience?: string;
+}
+
+interface FormSectionCompetencyProps {
+  values?: CompetencyValues;
+  errors?: Record<string, string | undefined>; // MentorApplyForm의 errors 상태와 동일한 형태(값 지웠을 때 undefined)
+  onChange?: (name: string, value: string | string[]) => void;
+  id?: string;
+}
+
 const SECTION = FORM_SECTIONS.find((section) => section.no === 4)!; // FORM_SECTIONS에 no===4 항목 항상 존재
 
 // 사이드바 앵커 기본값(§6-3). 부모가 다른 id 체계를 쓰면 prop 으로 덮는다.
@@ -108,27 +129,6 @@ function Accent({ children }: { children?: ReactNode }) {
 const ROWS = {
   default: 5,
   strengths: 6,
-};
-
-// 값이 배열(칩 복수선택 2종)/문자열(그 외)로 갈리는 필드 이름이 섞여 있다.
-type CompetencyValues = {
-  consult_fields?: string[];
-  strongest_field_reason?: string;
-  consult_grades?: string[];
-  weekly_capacity?: string;
-  available_timeslot?: string;
-  motivation?: string;
-  strengths?: string;
-  ineffective_method?: string;
-  situation_answer?: string;
-  tutoring_experience?: string;
-};
-
-type FormSectionCompetencyProps = {
-  values?: CompetencyValues;
-  errors?: Record<string, string | undefined>; // MentorApplyForm의 errors 상태와 동일한 형태(값 지웠을 때 undefined)
-  onChange?: (name: string, value: string | string[]) => void;
-  id?: string;
 };
 
 export default function FormSectionCompetency({

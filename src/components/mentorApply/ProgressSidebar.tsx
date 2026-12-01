@@ -17,17 +17,6 @@
 //   ② 단계 배지 클릭 시 앵커 이동: **구현함**
 import { PROGRESS_SIDEBAR } from "@/data/mentorApply";
 
-// sticky 상단 오프셋. 선례는 src/pages/AdmissionGuidelines.jsx:1388 의 `lg:sticky lg:top-[104px]`
-// 이며, 그 104px 의 내역은 전역 헤더 + 여백이다: Header.jsx:508 이 `fixed top-0` 이고 그 안쪽 바가
-// Header.jsx:512 `h-16`(4rem/64px) 이므로 헤더에 가리지 않는 최소값이 4rem, 거기에 시각적 여백
-// 2.5rem(40px)을 더해 6.5rem(=104px) 이 된다. 선례는 px 표기지만 이 저장소 규칙대로 rem 으로 쓴다.
-// 시안에 정확한 오프셋 정의가 없어(확인 항목 34) 선례값을 그대로 승계했다.
-const STICKY_OFFSET_REM = 6.5;
-
-// 배지 원형 스타일 — 28×28, radius 6(0.375rem), bg Surface/02(surface.badge), 숫자 14 Medium accent.
-const BADGE_CLASS =
-  "flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-surface-badge text-sm font-medium leading-none text-accent";
-
 // 폼 상태는 필드 타입이 섞여 있다 — 텍스트(string) / 칩 복수선택(string[]) / 약관(boolean) /
 // 첨부(File). isFieldFilled 가 이 유니온을 전부 받아 한 곳에서 빈 값 여부를 판정한다.
 type FieldValue =
@@ -41,13 +30,33 @@ type FieldValue =
 
 type FormValues = Record<string, FieldValue>;
 
-export type ProgressSection = {
+export interface ProgressSection {
   no: number;
   label: string;
   /** 해당 단계의 **필수** 필드 이름 배열(각 폼 섹션 컴포넌트가 named export) */
   fields: string[];
   id?: string;
-};
+}
+
+interface ProgressSidebarProps {
+  sections?: ProgressSection[];
+  values?: FormValues;
+  /** MentorApplyForm 의 errors 상태 — 제출 시도 후 형식 오류가 남은 필드를 "채워짐"에서
+   * 뺀다(위 isFieldValid 주석 참고). 안 넘기면(다른 소비처가 생기는 경우) 기존처럼
+   * 값 존재 여부만으로 판정한다. */
+  errors?: Record<string, string | undefined>;
+}
+
+// sticky 상단 오프셋. 선례는 src/pages/AdmissionGuidelines.jsx:1388 의 `lg:sticky lg:top-[104px]`
+// 이며, 그 104px 의 내역은 전역 헤더 + 여백이다: Header.jsx:508 이 `fixed top-0` 이고 그 안쪽 바가
+// Header.jsx:512 `h-16`(4rem/64px) 이므로 헤더에 가리지 않는 최소값이 4rem, 거기에 시각적 여백
+// 2.5rem(40px)을 더해 6.5rem(=104px) 이 된다. 선례는 px 표기지만 이 저장소 규칙대로 rem 으로 쓴다.
+// 시안에 정확한 오프셋 정의가 없어(확인 항목 34) 선례값을 그대로 승계했다.
+const STICKY_OFFSET_REM = 6.5;
+
+// 배지 원형 스타일 — 28×28, radius 6(0.375rem), bg Surface/02(surface.badge), 숫자 14 Medium accent.
+const BADGE_CLASS =
+  "flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-surface-badge text-sm font-medium leading-none text-accent";
 
 /**
  * 값 하나가 "채워졌는가" 판정.
@@ -148,15 +157,6 @@ const [REMAINING_HEAD, REMAINING_REST_RAW] =
   PROGRESS_SIDEBAR.remainingTemplate.split("{count}") as [string, string]; // 템플릿에 "{count}"가 정확히 1회 포함되어 항상 2조각
 const REMAINING_UNIT = REMAINING_REST_RAW.startsWith("개") ? "개" : "";
 const REMAINING_TAIL = REMAINING_REST_RAW.slice(REMAINING_UNIT.length);
-
-type ProgressSidebarProps = {
-  sections?: ProgressSection[];
-  values?: FormValues;
-  /** MentorApplyForm 의 errors 상태 — 제출 시도 후 형식 오류가 남은 필드를 "채워짐"에서
-   * 뺀다(위 isFieldValid 주석 참고). 안 넘기면(다른 소비처가 생기는 경우) 기존처럼
-   * 값 존재 여부만으로 판정한다. */
-  errors?: Record<string, string | undefined>;
-};
 
 export default function ProgressSidebar({
   sections = [],

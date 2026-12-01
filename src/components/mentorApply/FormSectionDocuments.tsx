@@ -34,6 +34,36 @@ import MentorAgreementBlock from "./MentorAgreementBlock";
 import { getMentorFieldLabelId, MentorFieldShell } from "./MentorTextField";
 import PhoneVerifyField from "./PhoneVerifyField";
 
+interface DocumentsValues {
+  /** 이 섹션은 'phone'(5-2 본인인증 번호)만 읽는다 — 섹션 1과 공유하는 키다. */
+  phone?: string;
+}
+
+interface FormSectionDocumentsProps {
+  values?: DocumentsValues;
+  errors?: Record<string, string | undefined>; // MentorApplyForm의 errors 상태와 동일한 형태(값 지웠을 때 undefined)
+  /** (name, value) => void — 여기서는 'phone' 만 사용한다 */
+  onChange?: (name: string, value: string) => void;
+  /** File | null — 5-1 재학 증빙 서류 */
+  file?: File | null;
+  onFileChange?: (file: File | null) => void;
+  /** 'idle' | 'uploading' | 'done' — FileDropzone 선택완료 뷰 배지용. */
+  uploadStatus?: "idle" | "uploading" | "done";
+  /** 5-2 본인인증 완료 여부(서버가 제출 시 재확인한다) */
+  phoneVerified?: boolean;
+  onPhoneVerified?: (normalizedPhone: string) => void;
+  /** { [key]: boolean } — MENTOR_AGREEMENTS 의 key 5종 */
+  agreements?: Record<string, boolean>;
+  onAgreementToggle?: (key: string) => void;
+  onAgreementToggleAll?: () => void;
+  onSubmit?: () => void;
+  /** 전송 중(스피너 + 처리중 톤) */
+  submitting?: boolean;
+  /** 필수 항목 미충족 등으로 제출 불가 */
+  submitDisabled?: boolean;
+  id?: string;
+}
+
 const SECTION = FORM_SECTIONS.find((section) => section.no === 5)!; // FORM_SECTIONS에 no===5 항목 항상 존재
 
 // 사이드바 앵커 기본값(§6-3).
@@ -57,36 +87,6 @@ const AGREEMENT_FIELD_ID = "mentor-apply-agreements";
 function Accent({ children }: { children?: ReactNode }) {
   return <span className="text-accent">{children}</span>;
 }
-
-type DocumentsValues = {
-  /** 이 섹션은 'phone'(5-2 본인인증 번호)만 읽는다 — 섹션 1과 공유하는 키다. */
-  phone?: string;
-};
-
-type FormSectionDocumentsProps = {
-  values?: DocumentsValues;
-  errors?: Record<string, string | undefined>; // MentorApplyForm의 errors 상태와 동일한 형태(값 지웠을 때 undefined)
-  /** (name, value) => void — 여기서는 'phone' 만 사용한다 */
-  onChange?: (name: string, value: string) => void;
-  /** File | null — 5-1 재학 증빙 서류 */
-  file?: File | null;
-  onFileChange?: (file: File | null) => void;
-  /** 'idle' | 'uploading' | 'done' — FileDropzone 선택완료 뷰 배지용. */
-  uploadStatus?: "idle" | "uploading" | "done";
-  /** 5-2 본인인증 완료 여부(서버가 제출 시 재확인한다) */
-  phoneVerified?: boolean;
-  onPhoneVerified?: (normalizedPhone: string) => void;
-  /** { [key]: boolean } — MENTOR_AGREEMENTS 의 key 5종 */
-  agreements?: Record<string, boolean>;
-  onAgreementToggle?: (key: string) => void;
-  onAgreementToggleAll?: () => void;
-  onSubmit?: () => void;
-  /** 전송 중(스피너 + 처리중 톤) */
-  submitting?: boolean;
-  /** 필수 항목 미충족 등으로 제출 불가 */
-  submitDisabled?: boolean;
-  id?: string;
-};
 
 export default function FormSectionDocuments({
   values = {},
