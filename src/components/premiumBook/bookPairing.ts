@@ -1,3 +1,29 @@
+import type { PremiumBookPage } from "./types";
+
+// 어드민 미리보기가 이 경로에서 가져다 쓴다.
+export type { PremiumBookPage };
+
+type FaceKind = typeof FACE_PAGE | typeof FACE_GAP | typeof FACE_VOID;
+
+export interface Face {
+  kind: FaceKind;
+  order: number | null;
+  page: PremiumBookPage | null;
+}
+
+interface BookView {
+  index: number;
+  left: Face;
+  right: Face;
+  primaryOrder: number;
+}
+
+export interface BuildViewsResult {
+  views: BookView[];
+  lastOrder: number;
+  viewIndexByOrder: Map<number, number>;
+  faceByOrder: Map<number, Face>;
+}
 // 프리미엄 안내 책자 페어링 — 규칙 전체를 순수 함수 하나에 가둔다.
 //
 // 명세 §D7: 배열 chunk(pages, 2) 금지. 좌/우 면은 배열 인덱스가 아니라 sort_order 슬롯이
@@ -22,35 +48,6 @@ const COVER_ALONE = false;
 export const FACE_PAGE = "page";
 export const FACE_GAP = "gap";
 export const FACE_VOID = "void";
-
-type FaceKind = typeof FACE_PAGE | typeof FACE_GAP | typeof FACE_VOID;
-
-export type PremiumBookPage = {
-  id?: unknown;
-  sort_order?: number;
-  image_url?: string;
-  [key: string]: unknown;
-};
-
-export type Face = {
-  kind: FaceKind;
-  order: number | null;
-  page: PremiumBookPage | null;
-};
-
-type BookView = {
-  index: number;
-  left: Face;
-  right: Face;
-  primaryOrder: number;
-};
-
-export type BuildViewsResult = {
-  views: BookView[];
-  lastOrder: number;
-  viewIndexByOrder: Map<number, number>;
-  faceByOrder: Map<number, Face>;
-};
 
 const VOID_FACE: Face = Object.freeze({
   kind: FACE_VOID,
