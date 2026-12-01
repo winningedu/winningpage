@@ -7,6 +7,7 @@ import { headerProfile } from "./header-profile.js";
 import { linkCode } from "./link-code.js";
 import { parentLink } from "./parent-link.js";
 import { profile } from "./profile.js";
+import { programEntry } from "./program-entry.js";
 import { studentParent } from "./student-parent.js";
 import { tenant } from "./tenant.js";
 
@@ -17,5 +18,6 @@ export const mypage = userFactory
   .route("/link-code", linkCode)
   .route("/parent-link", parentLink)
   .route("/profile", profile)
+  .route("/program-entry", programEntry)
   .route("/student-parent", studentParent)
   .route("/tenant", tenant);
