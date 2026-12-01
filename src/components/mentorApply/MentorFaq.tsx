@@ -9,12 +9,11 @@
 //   ServiceSection 의 아이브로는 16px Medium primary 좌측정렬로 고정(§2 기준)인데 §7 FAQ 는
 //   14px Medium #525252 **중앙정렬**이라 타이포가 다르다. prop 으로는 덮을 수 없어 헤더만
 //   children 안에서 직접 그리고, 섹션 태그·컨테이너는 ServiceSection 을 그대로 쓴다.
-import { useEffect, useState } from "react";
 import ServiceFaq from "@/components/services/ServiceFaq";
 import ServiceSection from "@/components/services/ServiceSection";
 import { MENTOR_HEADING_LG } from "@/components/services/serviceTokens";
 import { FAQ_SECTION, MENTOR_FAQ } from "@/data/mentorApply";
-import { supabase } from "@/lib/supabase";
+import { useMentorApplyFaq } from "@/lib/apply/hooks";
 
 // 2026-08-11: FAQ 질문·답변과 섹션 헤더 카피가 DB(mentor_apply_faqs / mentor_apply_copy,
 //    sql/53_mentor_apply_faq_admin.sql)로 이관되어 어드민에서 편집 가능해졌다. 이 파일이 하던
@@ -58,58 +57,28 @@ const FALLBACK_FAQS: MentorFaqEntry[] = MENTOR_FAQ.map((item) => ({
 }));
 
 export default function MentorFaq() {
-  // 초기값은 폴백 상수 — 로딩 중에도 빈 화면 대신 이 값으로 먼저 그린다.
-  const [faqs, setFaqs] = useState<MentorFaqEntry[]>(FALLBACK_FAQS);
-  const [copy, setCopy] = useState(FAQ_SECTION);
+  // 읽기에 실패하면 data 가 없어 기본 문항과 카피로 그린다. 읽는 동안에도 같은 기본값으로 먼저 그려 빈 화면을 피한다.
+  const { data } = useMentorApplyFaq();
 
-  useEffect(() => {
-    let alive = true;
+  // 조회 실패 또는 0행이면 MENTOR_FAQ 폴백을 그대로 쓴다.
+  const faqs: MentorFaqEntry[] =
+    data && data.items.length > 0
+      ? data.items.map((row) => ({
+          q: row.question,
+          a: row.answer,
+          isNotice: row.is_notice,
+        }))
+      : FALLBACK_FAQS;
 
-    (async () => {
-      const [faqResult, copyResult] = await Promise.all([
-        supabase
-          .from("mentor_apply_faqs")
-          .select("question, answer, is_notice")
-          .eq("is_active", true)
-          .order("is_notice", { ascending: false })
-          .order("sort_order", { ascending: true })
-          .order("created_at", { ascending: false }),
-        supabase.from("mentor_apply_copy").select("copy_key, copy_value"),
-      ]);
-
-      if (!alive) return;
-
-      // 조회 실패 또는 0행이면 MENTOR_FAQ 폴백을 그대로 유지한다(교체하지 않는다).
-      if (!faqResult.error && faqResult.data && faqResult.data.length > 0) {
-        setFaqs(
-          faqResult.data.map((row) => ({
-            q: row.question,
-            a: row.answer,
-            isNotice: !!row.is_notice,
-          })),
-        );
-      }
-
-      // 키 단위 폴백 — 개별 키가 없거나 조회 자체가 실패하면 그 키만 FAQ_SECTION 값을 쓴다.
-      if (!copyResult.error && copyResult.data) {
-        const copyMap = new Map(
-          copyResult.data.map((row) => [row.copy_key, row.copy_value]),
-        );
-        setCopy({
-          // .has()+.get() 조합은 get()의 string | undefined를 좁혀주지 않는다
-          // (컬럼 자체도 nullable) — ?? 로 폴백을 직접 좁힌다.
-          eyebrow: copyMap.get("faq.eyebrow") ?? FAQ_SECTION.eyebrow,
-          titleLead: copyMap.get("faq.title_lead") ?? FAQ_SECTION.titleLead,
-          titleAccent:
-            copyMap.get("faq.title_accent") ?? FAQ_SECTION.titleAccent,
-        });
-      }
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, []);
+  // 키 단위 폴백. 개별 키가 없거나 조회 자체가 실패하면 그 키만 FAQ_SECTION 값을 쓴다.
+  const copyMap = new Map(
+    (data?.copy ?? []).map((row) => [row.copy_key, row.copy_value]),
+  );
+  const copy = {
+    eyebrow: copyMap.get("faq.eyebrow") ?? FAQ_SECTION.eyebrow,
+    titleLead: copyMap.get("faq.title_lead") ?? FAQ_SECTION.titleLead,
+    titleAccent: copyMap.get("faq.title_accent") ?? FAQ_SECTION.titleAccent,
+  };
 
   const placeholder = import.meta.env.DEV
     ? DEV_ANSWER_PLACEHOLDER
