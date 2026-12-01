@@ -1,5 +1,7 @@
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
+import { RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { parseReportId } from "./alimtalkLinkRoutes";
 
@@ -101,58 +103,97 @@ describe("parseReportId", () => {
 // fn_parent_children RPC를 모두 스텁해 실제 세션/네트워크 없이 그린다
 // (Header.test.tsx의 관례를 따른다).
 const memberState = vi.hoisted(() => ({
+  loading: false,
   current: { userId: "parent-1", memberType: "parent", kind: "parent" } as {
     userId: string | null;
     memberType: string | null;
     kind: string | null;
   },
+  childrenRead: vi.fn(),
 }));
 vi.mock("@/hooks/useMemberType", () => ({
   useMemberType: () => ({
-    loading: false,
+    loading: memberState.loading,
     ...memberState.current,
     error: null,
     refetch: () => {},
   }),
 }));
 
-vi.mock("@/lib/supabase", () => ({
-  supabase: {
-    rpc: async (fn: string) => {
-      if (fn === "fn_parent_children") {
+// 세션은 AuthProvider 가 이미 들고 있다. 자녀 읽기는 이 userId 만으로 시작한다.
+vi.mock("@/context/AuthProvider", () => ({
+  useAuthOptional: () => ({ userId: memberState.current.userId }),
+}));
+
+// 자녀 목록은 GET /api/mypage/children 로 읽는다.
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: {
+    get: (path: string) => ({
+      json: async () => {
+        memberState.childrenRead(path);
         return {
-          data: [
+          items: [
             {
+              link_id: "l-a",
               student_profile_id: "child-a",
               student_name: "김민준",
               link_status: "approved",
+              linked_at: null,
+              school_type: null,
+              school_name: null,
+              services: [],
             },
             {
+              link_id: "l-b",
               student_profile_id: "child-b",
               student_name: "김서연",
               link_status: "approved",
+              linked_at: null,
+              school_type: null,
+              school_name: null,
+              services: [],
+            },
+            {
+              link_id: "l-c",
+              student_profile_id: "child-c",
+              student_name: "대기중",
+              link_status: "pending",
+              linked_at: null,
+              school_type: null,
+              school_name: null,
+              services: [],
             },
           ],
-          error: null,
         };
-      }
-      return { data: null, error: null };
-    },
+      },
+    }),
   },
 }));
+
+function renderRouter(router: Parameters<typeof RouterProvider>[0]["router"]) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
 
 describe("GoalReportRedirect 자녀 선택 화면", () => {
   it("자녀가 2명이면 이름 링크 2개를 그리고 period·at을 쿼리로 유지한다", async () => {
     const { default: alimtalkLinkRoutes } = await import(
       "./alimtalkLinkRoutes"
     );
-    const { createMemoryRouter, RouterProvider } = await import("react-router");
+    const { createMemoryRouter } = await import("react-router");
 
     const router = createMemoryRouter(alimtalkLinkRoutes, {
       initialEntries: ["/services/goal/reports/weekly/2026-08-17"],
     });
 
-    render(<RouterProvider router={router} />);
+    renderRouter(router);
 
     // 링크 접근성 이름은 자녀 이름 + "리포트 보기 →" 전체다(두 span이 한
     // <a> 안에 있어서다) — 자녀 이름을 포함하는지로 느슨하게 매칭한다.
@@ -170,12 +211,33 @@ describe("GoalReportRedirect 자녀 선택 화면", () => {
   });
 });
 
+describe("GoalReportRedirect 자녀 읽기 시작", () => {
+  it("회원 유형 확인이 끝나기 전에 GET /api/mypage/children 을 이미 보낸다", async () => {
+    memberState.loading = true;
+    memberState.childrenRead.mockClear();
+    const { default: alimtalkLinkRoutes } = await import(
+      "./alimtalkLinkRoutes"
+    );
+    const { createMemoryRouter } = await import("react-router");
+    const router = createMemoryRouter(alimtalkLinkRoutes, {
+      initialEntries: ["/services/goal/reports/weekly/2026-08-17"],
+    });
+
+    renderRouter(router);
+
+    await vi.waitFor(() =>
+      expect(memberState.childrenRead).toHaveBeenCalledWith("mypage/children"),
+    );
+    memberState.loading = false;
+  });
+});
+
 describe("GoalReportRedirect 비학부모", () => {
   async function renderAt(path: string) {
     const { default: alimtalkLinkRoutes } = await import(
       "./alimtalkLinkRoutes"
     );
-    const { createMemoryRouter, RouterProvider } = await import("react-router");
+    const { createMemoryRouter } = await import("react-router");
     const router = createMemoryRouter(
       [
         ...alimtalkLinkRoutes,
@@ -184,7 +246,7 @@ describe("GoalReportRedirect 비학부모", () => {
       ],
       { initialEntries: [path] },
     );
-    render(<RouterProvider router={router} />);
+    renderRouter(router);
   }
 
   it("로그인했지만 유형이 비어 있으면 로그인으로 보내지 않고 학생 경로로 간다", async () => {

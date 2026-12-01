@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import type { RouteObject } from "react-router";
 import { Link, Navigate, useLocation, useParams } from "react-router";
+import { useAuthOptional } from "@/context/AuthProvider";
 import { useMemberType } from "@/hooks/useMemberType";
-import { supabase } from "@/lib/supabase";
+import { useMyChildren } from "@/lib/mypage/hooks";
+import type { MyChild } from "../../shared/mypage/children.js";
 
 // ---------------------------------------------------------------------------
 // 알림톡 승인 링크 → 실제 라우트 리다이렉트.
@@ -99,41 +101,21 @@ function buildReportSearch(period: string, at: string | undefined) {
   return search;
 }
 
-type ParentChildRow = {
-  student_profile_id: string;
-  student_name: string;
-  link_status: string;
-};
-
-/** 로그인 학부모의 approved 자녀 목록. null = 아직 로딩 중. */
-function useApprovedChildren(enabled: boolean): ParentChildRow[] | null {
-  const [children, setChildren] = useState<ParentChildRow[] | null>(null);
+/**
+ * 로그인 학부모의 approved 자녀 목록. null = 아직 로딩 중(또는 읽지 않는 중).
+ * 세션만 있으면 읽기를 시작한다. 회원 유형 확인(useMemberType)을 기다리지 않는다(학생이 열면 빈 목록이 올 뿐이다).
+ */
+function useApprovedChildren(enabled: boolean): MyChild[] | null {
+  const query = useMyChildren(enabled);
+  const failed = query.error;
 
   useEffect(() => {
-    if (!enabled) return undefined;
+    if (failed) console.error("알림톡 리다이렉트 자녀 조회 실패:", failed);
+  }, [failed]);
 
-    let alive = true;
-    setChildren(null);
-
-    (async () => {
-      const { data, error } = await supabase.rpc("fn_parent_children");
-      if (!alive) return;
-
-      if (error) {
-        console.error("알림톡 리다이렉트 자녀 조회 실패:", error);
-        setChildren([]);
-        return;
-      }
-
-      setChildren((data || []).filter((row) => row.link_status === "approved"));
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, [enabled]);
-
-  return children;
+  if (!enabled || query.isPending) return null;
+  if (query.isError) return [];
+  return query.data.items.filter((row) => row.link_status === "approved");
 }
 
 function GoalReportRedirect() {
@@ -149,7 +131,9 @@ function GoalReportRedirect() {
   // 분기를 잘못 그렸다가 다시 갈아엎는 깜빡임을 피한다.
   const { loading: memberLoading, userId, kind } = useMemberType();
   const isParent = kind === "parent";
-  const children = useApprovedChildren(isParent);
+  // 자녀 읽기는 세션만 있으면 회원 유형 확인과 함께 시작한다(결과는 학부모일 때만 쓴다).
+  const hasSession = !!useAuthOptional()?.userId;
+  const children = useApprovedChildren(hasSession || isParent);
 
   if (memberLoading) return null;
 

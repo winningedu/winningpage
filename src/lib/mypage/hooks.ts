@@ -133,11 +133,12 @@ export function useRefreshMyTenant() {
 }
 
 /** 학부모 화면 셋(자녀 목록, 성장 리포트, 학습진단 리포트)이 같은 응답으로 "승인된 자녀인가"를 판정한다. */
-export function useMyChildren() {
+export function useMyChildren(enabled = true) {
   return useQuery({
     queryKey: KEYS.children,
     queryFn: ({ signal }) =>
       api.get("mypage/children", { signal }).json(childrenResponse),
+    enabled,
     refetchOnWindowFocus: false,
   });
 }
