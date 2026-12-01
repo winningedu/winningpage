@@ -1,0 +1,33 @@
+// GET /api/site/home-section-copy
+//
+// Home 섹션 제목. 계약은 shared/site/home-section-copy.ts.
+// 로그인 없이 읽는다. 옛 브라우저 호출이 anon 으로도 읽던 공개 자료만 준다.
+// RLS 정책(supabase/migrations/20261123153447_utc_drop_legacy_kst.sql): "home_section_copy public read"(using true).
+//   옛 화면이 건 필터(section_key, eyebrow, title_main, title_sub 열, 활성 행 조건, 정렬)를 그대로 건다. 어떤 열도 더 넓히지 않는다.
+
+import type { z } from "zod";
+import type { homeSectionCopyResponse } from "../../../shared/site/home-section-copy.js";
+import { publicFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { publicRoute } from "../../_lib/hono/public.js";
+
+const guard = publicRoute({
+  unhandledMessage: "섹션 제목을 불러오지 못했습니다.",
+  logLabel: "site/home-section-copy",
+});
+
+const COLUMNS = "section_key, eyebrow, title_main, title_sub";
+
+export const homeSectionCopy = publicFactory
+  .createApp()
+  .get("/", guard, async (c) => {
+    const { data, error } = await c.var
+      .supabaseAdmin()
+      .from("home_section_copy")
+      .select(COLUMNS);
+    if (error) throw error;
+    return c.json({ items: data ?? [] } satisfies z.output<
+      typeof homeSectionCopyResponse
+    >);
+  })
+  .all("/", methodNotAllowed("GET"));

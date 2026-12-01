@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import audienceCareer from "@/assets/callmentor/audience-career.png";
 import audienceEntranceExam from "@/assets/callmentor/audience-entrance-exam.png";
 import audienceMotivation from "@/assets/callmentor/audience-motivation.png";
@@ -16,8 +16,9 @@ import MentorSection from "@/components/landing/MentorSection";
 import ServiceAudienceCards from "@/components/services/ServiceAudienceCards";
 import ServiceSection from "@/components/services/ServiceSection";
 import ServiceTestimonials from "@/components/services/ServiceTestimonials";
+import { normalizeMentorRow } from "@/hooks/useHomeMentors";
 import { alertServiceNotReady } from "@/lib/paidServiceAccess";
-import { supabase } from "@/lib/supabase";
+import { useHomeMentorRows, useQueryErrorLog } from "@/lib/site/hooks";
 
 /**
  * 콜멘토 랜딩 — 골드(#AF9364 · #BF923D) 강조색과 검정 하단 CTA 밴드를 사수한 프리미엄
@@ -75,47 +76,6 @@ import { supabase } from "@/lib/supabase";
 // 좌우 여백은 사이트 공통 관례(px-5 sm:px-8). §2·§3·§4·§6은 ServiceSection이 동일 컨테이너를
 // 내장하고 있어 이 상수는 §1 Hero・§7 하단 CTA(둘 다 ServiceSection 미사용) 2곳에서만 쓴다.
 const CONTAINER = "mx-auto w-full max-w-content px-5 sm:px-8";
-
-// home_mentor_strategies row → MentorSection/MentorCard props 정규화용 로컬 타입
-// (Home.jsx normalizeMentorRow와 동일 로직). photo_layout 은 top/left/width/height 를
-// 가진 좌표 객체이거나 null이다.
-type MentorPhotoLayout = {
-  top?: number;
-  left?: number;
-  width?: number;
-  height?: number;
-};
-
-type MentorRow = {
-  id: string | number;
-  title_lines?: unknown;
-  photo_layout?: MentorPhotoLayout | null;
-  [key: string]: unknown;
-};
-
-function normalizeMentorRow(row: MentorRow) {
-  let titleLines: unknown = row.title_lines;
-  if (typeof titleLines === "string") {
-    try {
-      titleLines = JSON.parse(titleLines);
-    } catch {
-      titleLines = null;
-    }
-  }
-  const layout = row.photo_layout;
-  const hasValidLayout =
-    layout &&
-    (["top", "left", "width", "height"] as const).every((key) =>
-      Number.isFinite(layout[key]),
-    );
-
-  return {
-    ...row,
-    title_lines:
-      Array.isArray(titleLines) && titleLines.length > 0 ? titleLines : null,
-    photo: hasValidLayout ? layout : null,
-  };
-}
 
 const VALUE_CARDS = [
   {
@@ -209,45 +169,13 @@ const REVIEW_CARDS = [
 ];
 
 export default function Callmentor() {
-  const [mentors, setMentors] = useState<
-    ReturnType<typeof normalizeMentorRow>[]
-  >([]);
-
-  useEffect(() => {
-    let mounted = true;
-
-    async function fetchMentors() {
-      const { data, error } = await supabase
-        .from("home_mentor_strategies")
-        .select(
-          "id, mentor_name, badge, title_lines, photo_url, photo_layout, card_width, sort_order",
-        )
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true });
-
-      if (!mounted) return;
-
-      if (error) {
-        console.error("콜멘토 멘토 조회 오류:", error);
-        setMentors([]);
-        return;
-      }
-
-      // title_lines/photo_layout(jsonb)은 생성 타입이 Json으로만 표현한다 —
-      // normalizeMentorRow가 런타임에 형태를 검증하므로 MentorRow로 캐스트한다.
-      setMentors(
-        (data || []).map((row) =>
-          normalizeMentorRow(row as unknown as MentorRow),
-        ),
-      );
-    }
-
-    fetchMentors();
-
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  // 콜멘토는 동의 확인 칸 없이 활성 멘토를 그대로 읽는다(스쿨멘토 홈만 동의 칸을 읽는다).
+  const { data, error } = useHomeMentorRows(false);
+  useQueryErrorLog(error, "콜멘토 멘토 조회 오류:");
+  const mentors = useMemo(
+    () => (data?.items ?? []).map(normalizeMentorRow),
+    [data],
+  );
 
   return (
     <main className="min-h-screen bg-white pt-16 text-[#0F172A]">

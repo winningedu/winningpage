@@ -2,64 +2,29 @@
 // 프론트 코드에는 가격 데이터를 하드코딩/폴백하지 않는다(사용자 요구: "가격표가
 // 프론트에 있으면 안 된다"). 조회 실패 시에도 임의의 가격을 지어내지 말고
 // 호출부가 loading/error 상태를 그대로 사용자에게 안내해야 한다.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
+import type { z } from "zod";
 import { site } from "@/config/site";
-import { supabase } from "./supabase";
+import type {
+  addonProduct,
+  productsItem,
+  serviceGroup,
+  serviceProduct,
+} from "../../shared/site/products.js";
+import { useMatchedTenantIdList, useProductRows } from "./site/hooks";
 
-const PRODUCT_COLUMNS =
-  "id, service_key, service_name, service_desc, service_sort_order, sort_order, name, list_price, price, badge, is_recommended, is_active, is_orderable, tenant_id, sale_ends_at, addon_only";
+// 화면 모델 타입. 결제 화면까지 여러 곳이 이 경로에서 가져다 쓴다.
+export type ServiceProduct = z.output<typeof serviceProduct>;
+export type AddonProduct = z.output<typeof addonProduct>;
+export type ServiceGroup = z.output<typeof serviceGroup>;
 
-type ProductRow = {
-  id: string;
-  service_key: string;
-  service_name: string;
-  service_desc?: string | null;
-  service_sort_order?: number | null;
-  sort_order?: number | null;
-  name: string;
-  list_price?: number | null;
-  price?: number | null;
-  badge?: string | null;
-  is_recommended?: boolean | null;
-  is_active?: boolean;
-  // false 여도 카탈로그에는 보이되 셀프서브 결제는 불가(supabase/migrations/
-  // 20260825000000_products_is_orderable.sql).
-  is_orderable?: boolean | null;
-  // 소속 한정 상품 축(2026-09-01, supabase/migrations/20260901050440. tenant_id
-  // FK로 전환됨). tenant_id 가 있으면 fn_matched_tenant_ids 로 얻은 목록에
-  // 포함될 때만, sale_ends_at 이 있으면 그 시각 이전일 때만 노출한다 —
-  // filterOrgProducts 가 이 두 컬럼을 쓴다.
-  tenant_id?: string | null;
-  sale_ends_at?: string | null;
-  // true 면 이용 중인 서비스에만 붙는 추가 이용권(row23). 서비스 카탈로그에는
-  // 넣지 않고 addons 로 따로 돌려준다.
-  addon_only?: boolean | null;
-};
+// 행 모양은 서버 응답 계약(shared/site/products.ts)이다. 쓰는 칸의 뜻은 아래와 같다.
+//   is_orderable  false 여도 카탈로그에는 보이되 셀프서브 결제는 불가(supabase/migrations/20260825000000_products_is_orderable.sql).
+//   tenant_id, sale_ends_at  소속 한정 상품 축(supabase/migrations/20260901050440). filterOrgProducts 가 쓴다.
+//   addon_only  true 면 이용 중인 서비스에만 붙는 추가 이용권(row23). 서비스 카탈로그에는 넣지 않고 addons 로 따로 돌려준다.
+type ProductRow = z.output<typeof productsItem>;
 
-export type ServiceProduct = {
-  id: string;
-  name: string;
-  listPrice: number | null | undefined;
-  price: number | null | undefined;
-  badge: string | null | undefined;
-  recommended: boolean;
-  isOrderable: boolean;
-  tenantId: string | null | undefined;
-  saleEndsAt: string | null | undefined;
-};
-
-export type AddonProduct = ServiceProduct & {
-  serviceKey: string;
-  serviceName: string;
-};
-
-export type ServiceGroup = {
-  key: string;
-  name: string;
-  desc: string;
-  order: number;
-  products: ServiceProduct[];
-};
+const NO_TENANT_IDS: string[] = [];
 
 // Supabase products 행 → 서비스별 그룹 구조로 변환
 function groupProducts(rows: ProductRow[] | null | undefined): {
@@ -114,31 +79,6 @@ function groupProducts(rows: ProductRow[] | null | undefined): {
   };
 }
 
-// products 테이블에서 활성 상품을 조회해 서비스별로 그룹핑한 배열을 반환한다.
-// serviceKey를 넘기면 해당 서비스 상품만 조회한다. is_orderable=false 상품도 함께
-// 돌려주고 각 상품의 isOrderable 로 구분한다, 결제 카탈로그(ParentCheckout.tsx,
-// StudentEnrollmentRequest.tsx)는 카드를 보이되 선택만 막는다(예전엔 화면마다
-// ALLOWED_SERVICE_KEYS 하드코딩 상수로 중복 유지하다 드리프트로 결제 차단 버그가
-// 났다, is_orderable 컬럼 도입 배경, supabase/migrations/20260825000000). 조회
-// 실패 시 예외를 던진다(호출부인 useProducts가 error 상태로 변환한다), 조용히
-// 빈 배열을 반환하지 않는다.
-async function fetchProducts(
-  serviceKey?: string | null,
-): Promise<{ services: ServiceGroup[]; addons: AddonProduct[] }> {
-  let query = supabase
-    .from("products")
-    .select(PRODUCT_COLUMNS)
-    .eq("is_active", true)
-    .order("service_sort_order", { ascending: true })
-    .order("sort_order", { ascending: true });
-
-  if (serviceKey) query = query.eq("service_key", serviceKey);
-
-  const { data, error } = await query;
-  if (error) throw error;
-  return groupProducts(data);
-}
-
 // products 조회 훅. serviceKey를 넘기면 해당 서비스 상품만 조회한다(전체가 필요하면
 // 인자 없이 호출). 주문 불가 상품도 isOrderable=false 로 포함된다(위 fetchProducts
 // 주석 참고). 반환: { services, addons, loading, error, refetch }
@@ -147,39 +87,23 @@ async function fetchProducts(
 // - error: 조회 실패 시 Error 객체, 정상이면 null
 // - refetch: 실패/빈 결과 시 재시도용
 export function useProducts(serviceKey?: string | null) {
-  const [services, setServices] = useState<ServiceGroup[]>([]);
-  const [addons, setAddons] = useState<AddonProduct[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<unknown>(null);
-  const [reloadToken, setReloadToken] = useState(0);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: TODO(useEffectEvent) reloadToken은 effect 안에서 읽지 않는 재시도(refetch) 트리거 전용 카운터다.
+  const { data, error, isFetching, refetch } = useProductRows(serviceKey);
   useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    setError(null);
-    (async () => {
-      try {
-        const grouped = await fetchProducts(serviceKey);
-        if (!alive) return;
-        setServices(grouped.services);
-        setAddons(grouped.addons);
-      } catch (err) {
-        if (!alive) return;
-        console.warn("products 조회 실패:", err?.message || err);
-        setError(err);
-      } finally {
-        if (alive) setLoading(false);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [serviceKey, reloadToken]);
+    if (error) console.warn("products 조회 실패:", error.message);
+  }, [error]);
+  const grouped = useMemo(() => groupProducts(data?.items), [data]);
+  const retry = useCallback(() => {
+    refetch();
+  }, [refetch]);
 
-  const refetch = useCallback(() => setReloadToken((t) => t + 1), []);
-
-  return { services, addons, loading, error, refetch };
+  // 다시 읽는 동안은 loading 이고 이전 오류는 지운다.
+  return {
+    services: grouped.services,
+    addons: grouped.addons,
+    loading: isFetching,
+    error: isFetching ? null : error,
+    refetch: retry,
+  };
 }
 
 // fn_matched_tenant_ids(2026-09-01, supabase/migrations/20260901050440. tenant
@@ -192,42 +116,13 @@ export function useProducts(serviceKey?: string | null) {
 // 값이 아니다 — 호출부가 이 시점에 필터링하면 org 상품이 일시적으로 사라졌다
 // 나타나는 깜빡임/오탐이 생길 수 있다.
 export function useMatchedTenantIds(studentProfileId?: string | null) {
-  const [ids, setIds] = useState<string[]>([]);
-  const [loaded, setLoaded] = useState(false);
-
+  const { data, error, isPending } = useMatchedTenantIdList(
+    studentProfileId ?? null,
+  );
   useEffect(() => {
-    let alive = true;
-    setLoaded(false);
-    (async () => {
-      const { data: sessionData } = await supabase.auth.getSession();
-      if (!sessionData?.session) {
-        if (!alive) return;
-        setIds([]);
-        setLoaded(true);
-        return;
-      }
-
-      const { data, error } = await supabase.rpc("fn_matched_tenant_ids", {
-        // p_student_profile_id는 DEFAULT가 있는 optional 인자다.
-        // exactOptionalPropertyTypes 하에서는 명시적 null도 금지라 값이 있을 때만
-        // 키를 스프레드한다(생략이 명시적 null과 런타임에서 동일하다).
-        ...(studentProfileId ? { p_student_profile_id: studentProfileId } : {}),
-      });
-      if (!alive) return;
-      if (error) {
-        console.warn("fn_matched_tenant_ids 조회 실패:", error.message);
-        setIds([]);
-      } else {
-        setIds(data || []);
-      }
-      setLoaded(true);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [studentProfileId]);
-
-  return { ids, loaded };
+    if (error) console.warn("fn_matched_tenant_ids 조회 실패:", error.message);
+  }, [error]);
+  return { ids: data ?? NO_TENANT_IDS, loaded: !isPending };
 }
 
 // org 한정 상품(products.tenant_id) 노출 필터 — 각 화면(StudentEnrollmentRequest,

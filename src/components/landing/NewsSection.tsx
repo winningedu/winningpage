@@ -30,14 +30,37 @@ import AreaNotice from "./AreaNotice";
  *
  */
 
-type NewsItem = {
+interface NewsItem {
   id: string;
   title: string;
-  created_at: string;
+  created_at: string | null;
   category?: string | null;
-  sort_order?: number;
+  sort_order?: number | null;
   is_pinned?: boolean | null;
-};
+}
+
+// 배지 폭은 0803 시안(3015:14378) 기준 min 4rem — '중요'(2자) 64px 고정.
+// 2026-09-07 시안(4885:19030)은 미고정 행에 배지 자리를 남기지 않는다 — 제목이
+// 열 좌측 끝에서 바로 시작(스페이서 제거, QA 행109).
+type ChipTone = "blue" | "green" | "coral" | "red" | "gray";
+
+type ListStatus = "loading" | "ready" | "error";
+
+interface NewsSectionProps {
+  companyNews?: NewsItem[];
+  notices?: NewsItem[];
+  /** 목록별 조회 상태(스쿨멘토 홈). 없으면 위닝처럼 받은 행만 그린다. 있으면 빈, 오류, 로딩 박스를 11rem 높이로 맞춘다. */
+  statuses?: { company: ListStatus; notices: ListStatus };
+}
+
+interface NewsListProps {
+  title: string;
+  moreLink: string;
+  items: NewsItem[];
+  basePath: string;
+  empty: string;
+  status: ListStatus | undefined;
+}
 
 // 시안(Figma 1907:14893) 배지 3색 → 공통 Chip 의 tone 토큰 매핑.
 // 색 hex 는 전부 src/components/Chip.jsx 가 소유한다(TONE_STYLES).
@@ -62,11 +85,6 @@ function formatDate(value: string | number | Date | null | undefined) {
 
   return formatInstantDate(date).replace(/-/g, ".");
 }
-
-// 배지 폭은 0803 시안(3015:14378) 기준 min 4rem — '중요'(2자) 64px 고정.
-// 2026-09-07 시안(4885:19030)은 미고정 행에 배지 자리를 남기지 않는다 — 제목이
-// 열 좌측 끝에서 바로 시작(스페이서 제거, QA 행109).
-type ChipTone = "blue" | "green" | "coral" | "red" | "gray";
 
 function PinnedBadge({ pinned }: { pinned: boolean }) {
   if (!pinned) return null;
@@ -163,15 +181,6 @@ function NewsRow({ item, basePath }: { item: NewsItem; basePath: string }) {
   );
 }
 
-type ListStatus = "loading" | "ready" | "error";
-
-type NewsSectionProps = {
-  companyNews?: NewsItem[];
-  notices?: NewsItem[];
-  /** 목록별 조회 상태(스쿨멘토 홈). 없으면 위닝처럼 받은 행만 그린다. 있으면 빈, 오류, 로딩 박스를 11rem 높이로 맞춘다. */
-  statuses?: { company: ListStatus; notices: ListStatus };
-};
-
 function NewsRowSkeleton() {
   return (
     <li
@@ -191,14 +200,7 @@ function NewsList({
   basePath,
   empty,
   status,
-}: {
-  title: string;
-  moreLink: string;
-  items: NewsItem[];
-  basePath: string;
-  empty: string;
-  status: ListStatus | undefined;
-}) {
+}: NewsListProps) {
   // status가 있으면(스쿨멘토) 상태 박스를 시안 높이 11rem으로 맞춘다.
   const boxClass = status ? "mt-6 h-16 md:h-44" : "mt-6 h-16 md:h-31.5";
   return (

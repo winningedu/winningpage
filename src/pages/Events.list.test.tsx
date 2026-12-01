@@ -36,13 +36,16 @@ vi.mock("@/pages/board/boardData", async (importOriginal) => {
   };
 });
 
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 import Events from "./Events";
 
 function renderList() {
   render(
-    <MemoryRouter>
-      <Events />
-    </MemoryRouter>,
+    <QueryTestProvider>
+      <MemoryRouter>
+        <Events />
+      </MemoryRouter>
+    </QueryTestProvider>,
   );
 }
 

@@ -18,6 +18,7 @@ import { mypage } from "./mypage/app.js";
 import { performance } from "./performance/app.js";
 import { selfeval } from "./selfeval/app.js";
 import { signup } from "./signup/app.js";
+import { site } from "./site/app.js";
 import { studentProfile } from "./student-profile/app.js";
 
 export const app = createRootApp()
@@ -37,4 +38,5 @@ export const app = createRootApp()
   .route("/api/performance", performance)
   .route("/api/selfeval", selfeval)
   .route("/api/signup", signup)
+  .route("/api/site", site)
   .route("/api/student-profile", studentProfile);

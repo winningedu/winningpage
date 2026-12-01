@@ -1,7 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { render as rtlRender, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test, vi } from "vitest";
 import { PREMIUM_GLOBAL_UNIVERSITY_PATH } from "@/components/premium/premiumRoutesPaths";
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 import CompanyNews from "./CompanyNews";
 
 // 사이트별 게시판 문구와 Location 노출은 테스트마다 state 로 바꾼다. 기본값은 위닝이다.
@@ -44,23 +46,34 @@ vi.mock("@/config/site", async (importOriginal) => {
   };
 });
 
-// 쿼리 체인의 어느 지점에서 await 해도 결과가 나오게 하는 Promise 기반 체인.
-// company_news 만 테스트가 정한 행을 돌려주고, 나머지는 빈 결과다.
-vi.mock("@/lib/supabase", () => {
-  const makeChain = (data: unknown): Promise<{ data: unknown; error: null }> =>
-    Object.assign(Promise.resolve({ data, error: null }), {
-      select: () => makeChain(data),
-      eq: () => makeChain(data),
-      order: () => makeChain(data),
-      maybeSingle: () => makeChain(data),
-    });
+// company-news 만 테스트가 정한 행을 돌려주고, 회사소개 페이지 한 건은 없는 것으로(404) 답한다.
+vi.mock("@/lib/http/client", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/http/client")>();
   return {
-    supabase: {
-      from: (table: string) =>
-        makeChain(table === "company_news" ? siteState.newsRows : null),
+    ...original,
+    api: {
+      get: (path: string) => ({
+        json: async () => {
+          if (path === "site/page-content") {
+            throw new original.ApiError({
+              status: 404,
+              code: "NOT_FOUND",
+              detail: "페이지를 찾을 수 없습니다.",
+            });
+          }
+          return { items: siteState.newsRows ?? [] };
+        },
+      }),
     },
   };
 });
+
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+
+// 모든 렌더를 react-query 공급자로 감싼다.
+function render(ui: ReactElement) {
+  return rtlRender(ui, { wrapper: QueryTestProvider });
+}
 
 describe("CompanyNews 히어로 서비스 카드", () => {
   test("성장설계 카드는 /services/growth 링크로 렌더된다", () => {

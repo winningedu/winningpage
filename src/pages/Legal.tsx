@@ -1,6 +1,10 @@
 import { useTermsDoc } from "@/hooks/useTermsDocs";
 import { withDedupedKeys } from "@/lib/reactKeys";
 
+interface LegalProps {
+  code: string;
+}
+
 // 열람용 법적 문서(/terms·/privacy·/refund·/payment-* 등, 카드사·PG 심사 URL) —
 // 본문은 public.terms(code) 단일 원본. 하드코딩 사본 없음.
 
@@ -28,10 +32,6 @@ function isHeading(line: string, code: string) {
   if (code === "service_consent" && /^[ⅠⅡⅢⅣⅤ]\.\s/.test(t)) return true;
   return false;
 }
-
-type LegalProps = {
-  code: string;
-};
 
 export default function Legal({ code }: LegalProps) {
   const { doc, loading, error } = useTermsDoc(code);

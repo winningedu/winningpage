@@ -1,22 +1,48 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({ get: vi.fn() }));
+
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: { get: mocks.get },
+}));
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+
+import { ApiError } from "@/lib/http/client";
 import { useHomeSectionCopy } from "./useHomeSectionCopy";
 
-const result = vi.hoisted(() => ({
-  value: { data: [] as unknown[], error: null as unknown },
-}));
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
 
-vi.mock("@/lib/supabase", () => ({
-  supabase: {
-    from: () => ({ select: () => Promise.resolve(result.value) }),
-  },
-}));
+const respond = (value: unknown) =>
+  mocks.get.mockReturnValue({
+    json: async (schema: { parse: (v: unknown) => unknown }) =>
+      schema.parse(value),
+  });
+
+const fail = () =>
+  mocks.get.mockReturnValue({
+    json: async () => {
+      throw new ApiError({ status: 500, code: "x", detail: "boom" });
+    },
+  });
+
+beforeEach(() => {
+  mocks.get.mockReset();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
 
 describe("useHomeSectionCopy", () => {
   test("3행을 섹션 키별 제목 props로 매핑한다", async () => {
-    result.value = {
-      error: null,
-      data: [
+    respond({
+      items: [
         {
           section_key: "acceptance",
           eyebrow: null,
@@ -36,8 +62,10 @@ describe("useHomeSectionCopy", () => {
           title_sub: null,
         },
       ],
-    };
-    const { result: hook } = renderHook(() => useHomeSectionCopy());
+    });
+    const { result: hook } = renderHook(() => useHomeSectionCopy(), {
+      wrapper,
+    });
     await waitFor(() => expect(hook.current.acceptance).not.toBeNull());
     expect(hook.current.acceptance).toEqual({
       titleMain: "큰A",
@@ -52,13 +80,17 @@ describe("useHomeSectionCopy", () => {
       eyebrow: "멘토라벨",
       titleMain: "큰M",
     });
+    expect(mocks.get).toHaveBeenCalledWith("site/home-section-copy", {
+      signal: expect.any(AbortSignal),
+    });
   });
 
-  test("행이 없거나 조회 실패면 null이다", async () => {
-    result.value = { data: [], error: { message: "boom" } };
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    const { result: hook } = renderHook(() => useHomeSectionCopy());
-    await new Promise((r) => setTimeout(r, 0));
+  test("행이 없거나 조회 실패면 null이고 오류를 기록한다", async () => {
+    fail();
+    const { result: hook } = renderHook(() => useHomeSectionCopy(), {
+      wrapper,
+    });
+    await waitFor(() => expect(console.error).toHaveBeenCalled());
     expect(hook.current).toEqual({
       acceptance: null,
       services: null,

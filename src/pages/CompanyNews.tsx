@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowUpRight, Download } from "lucide-react";
 import type { CSSProperties } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 import bizAiPlatform from "@/assets/company/biz-ai-platform.png";
 import bizCallmentor from "@/assets/company/biz-callmentor.png";
@@ -21,7 +21,11 @@ import { isHiddenProgramLink } from "@/config/programs";
 import { site } from "@/config/site";
 import { alertServiceNotReady } from "@/lib/paidServiceAccess";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import { supabase } from "@/lib/supabase";
+import {
+  useCompanyNews,
+  usePageContent,
+  useQueryErrorLog,
+} from "@/lib/site/hooks";
 import {
   BOARD_SOURCES,
   type BoardRow,
@@ -34,6 +38,21 @@ import {
 type IntroPage = { body?: string | null } | null;
 
 type Attachment = string | { name?: string; url?: string };
+
+// -------------------------------------------------------------------------
+// [1] 히어로 — 다크네이비 배경 + 카피 + 서비스 카드 8장
+// 아이브로우/헤드라인은 시안 고정값이다(HeroSection 내부 주석 참고 — company-intro
+// page_contents 행이 구 디자인 기준으로 운영 중이라 title/subtitle/image_url을 그대로
+// 매핑하면 회귀가 난다). page.body만 선택적으로 보조 카피에 얹는다.
+// 대표이사 사진(원 director-portrait.png)은 고객 확정으로 제거했다(QA 행310) — 우측
+// 사진 컬럼을 없애고 텍스트+카드 단일 컬럼을 섹션 중앙에 배치하는 구성으로 재배치했다
+// (사진에 맞춰 flush하던 min-h/pt/pb 계산도 함께 정리).
+// -------------------------------------------------------------------------
+type HeroCard = (typeof HERO_CARDS)[number];
+
+type CampusCardData = (typeof CAMPUS_CARDS)[number];
+
+type PartnerCardData = (typeof PARTNER_CARDS)[number];
 
 // 회사소개(/company-news) — Figma 시안(1882:19182 "회사소개", 1920×6363) 전면 재작성.
 // 라우트 · 헤더/푸터(SiteLayout 전역 렌더) · Supabase 조회/검색/상세/첨부 기능은 그대로 두고
@@ -407,17 +426,6 @@ function renderContent(content: string | null | undefined) {
   return <div className="notice-content whitespace-pre-line">{content}</div>;
 }
 
-// -------------------------------------------------------------------------
-// [1] 히어로 — 다크네이비 배경 + 카피 + 서비스 카드 8장
-// 아이브로우/헤드라인은 시안 고정값이다(HeroSection 내부 주석 참고 — company-intro
-// page_contents 행이 구 디자인 기준으로 운영 중이라 title/subtitle/image_url을 그대로
-// 매핑하면 회귀가 난다). page.body만 선택적으로 보조 카피에 얹는다.
-// 대표이사 사진(원 director-portrait.png)은 고객 확정으로 제거했다(QA 행310) — 우측
-// 사진 컬럼을 없애고 텍스트+카드 단일 컬럼을 섹션 중앙에 배치하는 구성으로 재배치했다
-// (사진에 맞춰 flush하던 min-h/pt/pb 계산도 함께 정리).
-// -------------------------------------------------------------------------
-type HeroCard = (typeof HERO_CARDS)[number];
-
 // 스쿨멘토 히어로 박스: 둥근 박스 7개를 4+3으로 가운데 정렬하고 번호(01~)를 붙인다.
 // 위닝의 맞닿는 타일(8장)과 구성이 달라 별도 컴포넌트로 둔다. 모바일은 2열이다.
 function B2bServiceBoxes({ cards }: { cards: HeroCard[] }) {
@@ -720,8 +728,6 @@ function alertComingSoon() {
   alert("오픈예정입니다.");
 }
 
-type CampusCardData = (typeof CAMPUS_CARDS)[number];
-
 function CampusCard({ campus }: { campus: CampusCardData }) {
   const hasLink = Boolean(campus.href);
 
@@ -787,8 +793,6 @@ function CampusCard({ campus }: { campus: CampusCardData }) {
     </a>
   );
 }
-
-type PartnerCardData = (typeof PARTNER_CARDS)[number];
 
 function PartnerCard({ partner }: { partner: PartnerCardData }) {
   return (
@@ -1103,9 +1107,16 @@ function NewsSection({
 export default function CompanyNews() {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedId = searchParams.get("id");
-  const [introPage, setIntroPage] = useState<IntroPage>(null);
-  const [rows, setRows] = useState<BoardRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const introQuery = usePageContent("company-intro");
+  const newsQuery = useCompanyNews();
+  useQueryErrorLog(introQuery.error, "회사소개 조회 오류:");
+  useQueryErrorLog(newsQuery.error, "회사소식 조회 오류:");
+  const introPage: IntroPage = introQuery.data ?? null;
+  const rows: BoardRow[] = useMemo(
+    () => newsQuery.data?.items ?? [],
+    [newsQuery.data],
+  );
+  const loading = introQuery.isPending || newsQuery.isPending;
   // 상세뷰에서 조회수를 이미 올린 글 id. StrictMode의 effect 이중 실행과 리렌더 재호출을
   // 모두 막는다(id가 바뀌면 다시 올린다). state가 아니라 ref인 이유는 이 값의 변화가
   // 화면을 바꾸지 않아서다.
@@ -1118,53 +1129,6 @@ export default function CompanyNews() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [selectedId]);
-
-  useEffect(() => {
-    let alive = true;
-
-    async function loadPage() {
-      setLoading(true);
-
-      const [introResult, newsResult] = await Promise.all([
-        supabase
-          .from("page_contents")
-          .select("*")
-          .eq("slug", "company-intro")
-          .eq("is_active", true)
-          .maybeSingle(),
-        supabase
-          .from("company_news")
-          .select("*")
-          .eq("is_active", true)
-          .order("is_pinned", { ascending: false })
-          .order("sort_order", { ascending: true })
-          .order("created_at", { ascending: false }),
-      ]);
-
-      if (!alive) return;
-
-      if (introResult.error) {
-        console.error("회사소개 조회 오류:", introResult.error);
-      } else {
-        setIntroPage((introResult.data as IntroPage) || null);
-      }
-
-      if (newsResult.error) {
-        console.error("회사소식 조회 오류:", newsResult.error);
-        setRows([]);
-      } else {
-        setRows((newsResult.data || []) as BoardRow[]);
-      }
-
-      setLoading(false);
-    }
-
-    loadPage();
-
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const selectedRow = useMemo(() => {
     if (!selectedId) return null;

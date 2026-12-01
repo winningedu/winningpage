@@ -31,24 +31,40 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-vi.mock("@/lib/supabase", () => {
-  const makeChain = (): Promise<{ data: null; error: null }> =>
-    Object.assign(Promise.resolve({ data: null, error: null }), {
-      select: makeChain,
-      eq: makeChain,
-      order: makeChain,
-      maybeSingle: makeChain,
-    });
-  return { supabase: { from: makeChain } };
+vi.mock("@/lib/http/client", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/http/client")>();
+  return {
+    ...original,
+    api: {
+      get: (path: string) => ({
+        json: async () => {
+          if (path === "site/page-content") {
+            throw new original.ApiError({
+              status: 404,
+              code: "NOT_FOUND",
+              detail: "페이지를 찾을 수 없습니다.",
+            });
+          }
+          return { items: [] };
+        },
+      }),
+    },
+  };
 });
+
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 
 const { default: CompanyNews } = await import("./CompanyNews");
 
 function renderPage() {
   return render(
-    <MemoryRouter>
-      <CompanyNews />
-    </MemoryRouter>,
+    <QueryTestProvider>
+      <MemoryRouter>
+        <CompanyNews />
+      </MemoryRouter>
+    </QueryTestProvider>,
   );
 }
 

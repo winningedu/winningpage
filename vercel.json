@@ -74,6 +74,10 @@
       "destination": "/api/app"
     },
     {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))site(?:/.*)?)",
+      "destination": "/api/app"
+    },
+    {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))inquiry/(?:assets|finalize|reports|session|submission)/?)",
       "destination": "/api/app"
     },

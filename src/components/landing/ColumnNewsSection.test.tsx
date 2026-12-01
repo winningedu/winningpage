@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test, vi } from "vitest";
-import type { HomeColumnBox } from "./homeColumns";
+import type { HomeColumnBox } from "./types";
 
 vi.mock("@/config/site", () => ({
   site: {

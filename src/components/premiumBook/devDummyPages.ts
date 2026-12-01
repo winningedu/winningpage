@@ -11,7 +11,7 @@
 
 const DUMMY_PAGE_COUNT = 16;
 
-function dummySvg(pageNumber) {
+function dummySvg(pageNumber: number) {
   const svg = [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 708">',
     '<rect width="512" height="708" fill="#f7f7f7"/>',

@@ -1,11 +1,13 @@
 import { ArrowLeft, Download } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router";
+import type { z } from "zod";
 import SafeHtml from "@/components/admission/SafeHtml";
 import BoardListPage from "@/components/board/BoardListPage";
 import { site } from "@/config/site";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import { supabase } from "@/lib/supabase";
+import { useNotices, useQueryErrorLog } from "@/lib/site/hooks";
+import type { noticesItem } from "../../shared/site/notices.js";
 import {
   BOARD_SOURCES,
   type BoardRow,
@@ -29,6 +31,17 @@ function normalizeArray(value: unknown): unknown[] {
   }
 
   return [];
+}
+
+// 서버가 준 행의 null 칸을 비워 둔 BoardRow 로 바꾼다(BoardRow 는 값이 없는 칸을 키째 뺀다).
+function toBoardRow(item: z.output<typeof noticesItem>): BoardRow {
+  const { is_pinned, sort_order, created_at, ...rest } = item;
+  return {
+    ...rest,
+    ...(is_pinned !== null ? { is_pinned } : {}),
+    ...(sort_order !== null ? { sort_order } : {}),
+    ...(created_at !== null ? { created_at } : {}),
+  };
 }
 
 function getAttachmentName(file: Attachment | null | undefined) {
@@ -58,51 +71,17 @@ export default function Events() {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedId = searchParams.get("id");
 
-  const [notices, setNotices] = useState<BoardRow[]>([]);
-  // 어떤 id 요청에 대한 로드가 끝났는지. 상세 대기 상태와 '없는 글' 을 구분하는 유일한 근거다.
-  const [loadedId, setLoadedId] = useState<string | null>(null);
-
   // 목록은 BoardListPage 가 스스로 로드한다. 여기서는 `?id=` 상세일 때만 조회한다.
   // (목록 분기에서도 조회하면 같은 테이블을 두 번 읽는다.)
   //
-  // 한 번 확보한 목록은 그대로 재사용한다. 이 가드가 없으면 목록→상세를 오갈 때마다
-  // notices 전량을 다시 읽는다. SPA 세션 도중 관리자가 추가한 글이 보이지 않는 건
-  // 수용한다 — 새로고침/재진입이면 빈 목록에서 다시 시작하므로 자연히 반영된다.
-  // 조회 실패로 notices 가 빈 채 남으면 다음 상세 진입에서 다시 시도한다.
-  useEffect(() => {
-    if (!selectedId) return undefined;
-    if (notices.length > 0) return undefined;
-
-    let mounted = true;
-
-    async function fetchNotices() {
-      const { data, error } = await supabase
-        .from("notices")
-        .select("*")
-        .eq("is_active", true)
-        .order("is_pinned", { ascending: false })
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: false });
-
-      if (!mounted) return;
-
-      if (error) {
-        console.error("공지사항 조회 오류:", error);
-        setNotices([]);
-        setLoadedId(selectedId);
-        return;
-      }
-
-      setNotices((data || []) as BoardRow[]);
-      setLoadedId(selectedId);
-    }
-
-    fetchNotices();
-
-    return () => {
-      mounted = false;
-    };
-  }, [selectedId, notices.length]);
+  // 한 번 확보한 목록은 그대로 재사용한다. 같은 화면 안에서 목록과 상세를 오가도 다시 읽지 않는다.
+  // SPA 세션 도중 관리자가 추가한 글이 보이지 않는 건 수용한다 - 새로고침과 재진입이면 처음부터 다시 읽는다.
+  const noticesQuery = useNotices({ enabled: selectedId !== null });
+  useQueryErrorLog(noticesQuery.error, "공지사항 조회 오류:");
+  const notices: BoardRow[] = useMemo(
+    () => (noticesQuery.data?.items ?? []).map(toBoardRow),
+    [noticesQuery.data],
+  );
 
   const selectedNotice = useMemo(() => {
     if (!selectedId) return null;
@@ -132,7 +111,7 @@ export default function Events() {
   // 그려졌다가 상세로 튀고, 그 사이 목록이 자체 조회까지 한 번 더 날린다.
   // notices 를 이미 확보했다면 조회 자체가 없으므로 대기 구간도 없다 — 여기서
   // loadedId 만 보면 두 번째 상세부터 로딩 화면이 한 프레임 깜빡인다.
-  if (selectedId && loadedId !== selectedId && notices.length === 0) {
+  if (selectedId && noticesQuery.isPending) {
     return (
       <main className="min-h-screen bg-white pt-16">
         <section className="mx-auto max-w-content px-6 py-16">

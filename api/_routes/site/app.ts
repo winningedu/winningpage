@@ -1,0 +1,50 @@
+// 사이트 공개 콘텐츠 영역 앱(홈, 푸터, 메뉴, 약관, 상품, 쿠폰 문구 읽기). 루트 앱(api/_routes/app.ts)이 .route("/api/site", site) 로 붙인다.
+// 라우트마다 하위 앱을 여기서 .route() 로 잇는다. 대부분 로그인 없이 읽고, matched-tenant-ids 만 로그인한 사용자가 부른다.
+// vercel.json 이 /api/site 아래 경로를 /api/app 진입 함수로 보낸다(api/_routes/app.test.ts 가 본다).
+
+import { publicFactory } from "../../_lib/hono/factory.js";
+import { banners } from "./banners.js";
+import { companyNews } from "./company-news.js";
+import { companyNewsPreviews } from "./company-news-previews.js";
+import { coupons } from "./coupons.js";
+import { faqs } from "./faqs.js";
+import { footerOperatorImages } from "./footer-operator-images.js";
+import { galleries } from "./galleries.js";
+import { homeMentors } from "./home-mentors.js";
+import { homeSectionCopy } from "./home-section-copy.js";
+import { homeSideBanners } from "./home-side-banners.js";
+import { matchedTenantIds } from "./matched-tenant-ids.js";
+import { noticePreviews } from "./notice-previews.js";
+import { notices } from "./notices.js";
+import { pageContent } from "./page-content.js";
+import { pageContents } from "./page-contents.js";
+import { popups } from "./popups.js";
+import { premiumBookPages } from "./premium-book-pages.js";
+import { products } from "./products.js";
+import { programCategories } from "./program-categories.js";
+import { terms } from "./terms.js";
+import { universityAcceptances } from "./university-acceptances.js";
+
+export const site = publicFactory
+  .createApp()
+  .route("/banners", banners)
+  .route("/company-news", companyNews)
+  .route("/company-news-previews", companyNewsPreviews)
+  .route("/coupons", coupons)
+  .route("/faqs", faqs)
+  .route("/footer-operator-images", footerOperatorImages)
+  .route("/galleries", galleries)
+  .route("/home-mentors", homeMentors)
+  .route("/home-section-copy", homeSectionCopy)
+  .route("/home-side-banners", homeSideBanners)
+  .route("/matched-tenant-ids", matchedTenantIds)
+  .route("/notice-previews", noticePreviews)
+  .route("/notices", notices)
+  .route("/page-content", pageContent)
+  .route("/page-contents", pageContents)
+  .route("/popups", popups)
+  .route("/premium-book-pages", premiumBookPages)
+  .route("/products", products)
+  .route("/program-categories", programCategories)
+  .route("/terms", terms)
+  .route("/university-acceptances", universityAcceptances);
