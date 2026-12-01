@@ -30,6 +30,14 @@ interface ToastOptions {
   duration?: number;
 }
 
+interface ToneStyle {
+  icon: typeof CheckCircle2;
+  iconClass: string;
+  barClass: string;
+  role: "status" | "alert";
+  ariaLive: "polite" | "assertive";
+}
+
 interface ToastContextValue {
   success: (message: string, options?: ToastOptions) => string;
   error: (message: string, options?: ToastOptions) => string;
@@ -41,16 +49,7 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 const DEFAULT_DURATION = 3000;
 
-const TONE: Record<
-  ToastTone,
-  {
-    icon: typeof CheckCircle2;
-    iconClass: string;
-    barClass: string;
-    role: "status" | "alert";
-    ariaLive: "polite" | "assertive";
-  }
-> = {
+const TONE: Record<ToastTone, ToneStyle> = {
   success: {
     icon: CheckCircle2,
     iconClass: "text-emerald-600",
@@ -134,7 +133,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const value = useMemo(
+  const value = useMemo<ToastContextValue>(
     () => ({
       success: (message, options) => pushToast("success", message, options),
       error: (message, options) => pushToast("error", message, options),
