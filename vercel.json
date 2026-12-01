@@ -54,6 +54,14 @@
       "destination": "/api/app"
     },
     {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))admission(?:/.*)?)",
+      "destination": "/api/app"
+    },
+    {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))board(?:/.*)?)",
+      "destination": "/api/app"
+    },
+    {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))goal(?:/.*)?)",
       "destination": "/api/app"
     },

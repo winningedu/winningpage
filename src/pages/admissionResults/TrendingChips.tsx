@@ -1,15 +1,5 @@
 import { TRENDING_HEADING } from "./constants";
 
-// 섹션 헤딩 옆 상향 삼각형 (Figma 2029:784 Polygon 2, 20×20).
-// 원본은 SVG 에셋이지만 단색 삼각형이라 인라인으로 그린다(에셋 추가 불필요).
-function TrendingMark() {
-  return (
-    <svg viewBox="0 0 20 20" aria-hidden="true" className="h-5 w-5 shrink-0">
-      <path d="M10 1 L17.93 15 H2.07 Z" fill="#e5484d" />
-    </svg>
-  );
-}
-
 /**
  * "지금 뜨고 있는 학과" pill 그리드 (Figma 2029:781).
  *
@@ -19,18 +9,28 @@ function TrendingMark() {
  * 빈 배열이면 섹션 전체를 렌더하지 않는다(빈 pill 그리드는 고장으로 보인다).
  * 로고(logo_url)도 값이 있을 때만 그린다 — 대학 CI는 저작권 확인 전이라 저장소에 에셋이 없다.
  */
-type TrendingItem = {
+interface TrendingItem {
   key: string;
   label: string;
   universityKey?: string;
   departmentKey?: string;
   logoUrl?: string;
-};
+}
 
-type TrendingChipsProps = {
+interface TrendingChipsProps {
   items?: TrendingItem[];
   onSelect?: (item: TrendingItem) => void;
-};
+}
+
+// 섹션 헤딩 옆 상향 삼각형 (Figma 2029:784 Polygon 2, 20×20).
+// 원본은 SVG 에셋이지만 단색 삼각형이라 인라인으로 그린다(에셋 추가 불필요).
+function TrendingMark() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true" className="h-5 w-5 shrink-0">
+      <path d="M10 1 L17.93 15 H2.07 Z" fill="#e5484d" />
+    </svg>
+  );
+}
 
 export default function TrendingChips({
   items = [],

@@ -15,6 +15,25 @@ import BoardPagination from "./BoardPagination";
 import BoardSearchBar from "./BoardSearchBar";
 import BoardTable from "./BoardTable";
 
+interface BoardListPageProps {
+  /** 페이지 제목이자 `<h1>` 텍스트. 예: '회사소식' */
+  title: string;
+  /** `BOARD_SOURCES` 의 값('company_news') 또는 키('companyNews') */
+  source: string;
+  /** 페이지당 행 수(설계 결정 D5) */
+  pageSize?: number;
+  /** 검색 입력 라벨. 생략 시 `'{title} 검색'` */
+  searchAriaLabel?: string;
+  /** 상세 링크 경로. null 이면 제목이 클릭 불가 텍스트가 된다(BoardTable 계약). */
+  getDetailHref?: (row: BoardRow) => string | null;
+  /** 데이터 0건 문구 */
+  emptyMessage?: string;
+  /** 검색 결과 0건 문구. 함수면 trim 된 검색어를 인자로 받는다. */
+  noResultMessage?: string | ((keyword: string) => string);
+  /** 제목 위에 보일 배너. 생략하면 배너 없이 기존 간격 그대로다. */
+  banner?: BoardBanner;
+}
+
 /**
  * 게시판(회사소식·공지사항) 목록 페이지 셸.
  *
@@ -72,25 +91,6 @@ const ERROR_MESSAGE =
 function defaultNoResultMessage(keyword: string) {
   return `'${keyword}'에 대한 검색 결과가 없습니다.`;
 }
-
-type BoardListPageProps = {
-  /** 페이지 제목이자 `<h1>` 텍스트. 예: '회사소식' */
-  title: string;
-  /** `BOARD_SOURCES` 의 값('company_news') 또는 키('companyNews') */
-  source: string;
-  /** 페이지당 행 수(설계 결정 D5) */
-  pageSize?: number;
-  /** 검색 입력 라벨. 생략 시 `'{title} 검색'` */
-  searchAriaLabel?: string;
-  /** 상세 링크 경로. null 이면 제목이 클릭 불가 텍스트가 된다(BoardTable 계약). */
-  getDetailHref?: (row: BoardRow) => string | null;
-  /** 데이터 0건 문구 */
-  emptyMessage?: string;
-  /** 검색 결과 0건 문구. 함수면 trim 된 검색어를 인자로 받는다. */
-  noResultMessage?: string | ((keyword: string) => string);
-  /** 제목 위에 보일 배너. 생략하면 배너 없이 기존 간격 그대로다. */
-  banner?: BoardBanner;
-};
 
 export default function BoardListPage({
   title,

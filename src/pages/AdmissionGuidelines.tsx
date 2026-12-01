@@ -46,9 +46,14 @@ import {
   withHwpSectionHeading,
 } from "@/lib/admissionParsing";
 import { getAdmissionActiveYear } from "@/lib/admissionSettings";
+import { api } from "@/lib/http/client";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import { supabase } from "@/lib/supabase";
-import type { Tables } from "@/types/database.types";
+import {
+  type GuidelineUniversityRow,
+  guidelineResourceIndexResponse,
+  guidelineResourceResponse,
+  guidelineUniversitiesResponse,
+} from "../../shared/admission-public/guidelines.js";
 
 interface AdmissionVisualAuditIssue {
   university: string;
@@ -67,7 +72,7 @@ interface ResolvedInfoContent {
   isHtml: boolean;
 }
 
-type University = Tables<"admission_universities">;
+type University = GuidelineUniversityRow;
 
 // admission_university_resources(_index)는 열 구성이 목록용 경량 뷰와 모달용 본문 조회에서
 // 다르고 has_<컬럼>을 이름으로 조합해 읽어서 인덱스 시그니처로만 연다.
@@ -1315,16 +1320,14 @@ export default function AdmissionGuidelines() {
     cacheKey: string,
   ) {
     try {
-      const { data, error } = await supabase
-        .from("admission_university_resources")
-        .select<string, ResourceRow>(buildInfoSelectColumns(section))
-        .eq("id", String(row.id))
-        .single();
-
-      if (error || !data)
-        throw (
-          error || new Error("empty admission_university_resources response")
-        );
+      const { item: data } = await api
+        .get("admission/guideline-resource", {
+          searchParams: {
+            id: String(row.id),
+            columns: buildInfoSelectColumns(section),
+          },
+        })
+        .json(guidelineResourceResponse);
 
       const resolved = resolveInfoContent(data, section, universityName);
       infoCacheRef.current.set(cacheKey, resolved);
@@ -1412,7 +1415,7 @@ export default function AdmissionGuidelines() {
   useEffect(() => {
     let alive = true;
 
-    getAdmissionActiveYear(supabase).then((year) => {
+    getAdmissionActiveYear().then((year) => {
       if (alive) setActiveAdmissionYear(year);
     });
 
@@ -1433,24 +1436,22 @@ export default function AdmissionGuidelines() {
       // 본문 select('*')는 218행 합계 5MB+ 응답으로 statement timeout(57014)을
       // 유발했다. 본문은 모달 오픈 시 admission_university_resources에서
       // id 기준 on-demand 조회한다(handleOpenInfo/fetchInfoContent 참고).
-      const { data, error } = await supabase
-        .from("admission_university_resource_index")
-        .select("*")
-        .eq("is_active", true)
-        .eq("admission_year", activeAdmissionYear);
-
-      if (!alive) return;
-
-      if (error) {
+      try {
+        const { items } = await api
+          .get("admission/guideline-resource-index", {
+            searchParams: { year: activeAdmissionYear },
+          })
+          .json(guidelineResourceIndexResponse);
+        if (!alive) return;
+        setResourceRows(items);
+        setResourcesLoading(false);
+      } catch (error) {
+        if (!alive) return;
         console.error("입시자료 URL 조회 실패:", error);
         setResourceRows([]);
         setResourcesError(true);
         setResourcesLoading(false);
-        return;
       }
-
-      setResourceRows(data || []);
-      setResourcesLoading(false);
     }
 
     loadResourceRows();
@@ -1467,24 +1468,20 @@ export default function AdmissionGuidelines() {
       setUniversitiesLoading(true);
       setUniversitiesError(false);
 
-      const { data, error } = await supabase
-        .from("admission_universities")
-        .select("*")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true });
-
-      if (!alive) return;
-
-      if (error) {
+      try {
+        const { items } = await api
+          .get("admission/guideline-universities")
+          .json(guidelineUniversitiesResponse);
+        if (!alive) return;
+        setUniversities(items);
+        setUniversitiesLoading(false);
+      } catch (error) {
+        if (!alive) return;
         console.error("대학 목록 조회 실패:", error);
         setUniversities([]);
         setUniversitiesError(true);
         setUniversitiesLoading(false);
-        return;
       }
-
-      setUniversities(data || []);
-      setUniversitiesLoading(false);
     }
 
     loadUniversities();

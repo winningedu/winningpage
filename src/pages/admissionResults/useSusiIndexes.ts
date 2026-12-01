@@ -4,39 +4,11 @@ import {
   fetchSusiUniversities,
   fetchTrendingDepartments,
 } from "@/lib/admissionResultsQueries";
-
-// admissionResultsQueries.js(수정 범위 밖의 JSDoc 없는 .js)가 돌려주는 행 모양을
-// 이 셸이 실제로 읽는 필드만 좁혀서 적는다.
-export interface UniversityIndexRow {
-  // admissionResultsQueries.ts의 UniversityIndexRow가 집계 뷰 컬럼이라
-  // university_key/university_name/dept_count 전부 string | null이다(그쪽
-  // 주석 참고) — 그 셰이프를 그대로 좁혀 받는다.
-  university_key: string | null;
-  university_name?: string | null;
-  dept_count?: number | null;
-  [key: string]: unknown;
-}
-
-export interface DepartmentIndexRow {
-  department_key: string | null;
-  department_name?: string | null;
-  // admissionResultsQueries.ts의 DepartmentIndexRow.tracks가 string[] | null이라
-  // (undefined가 아니라 null) 그 셰이프를 그대로 좁혀 받는다.
-  tracks?: string[] | null;
-  [key: string]: unknown;
-}
-
-export interface TrendingDepartmentRow {
-  // admissionResultsQueries.ts의 TrendingDepartmentRow.university_key/department_key가
-  // string | null이다(그쪽 주석 참고).
-  university_key?: string | null;
-  department_key?: string | null;
-  university_name?: string;
-  department_name?: string;
-  // admissionResultsQueries.ts의 TrendingDepartmentRow.logo_url이 string | null이다.
-  logo_url?: string | null;
-  [key: string]: unknown;
-}
+import type {
+  DepartmentIndexRow,
+  TrendingDepartmentRow,
+  UniversityIndexRow,
+} from "../../../shared/admission-public/results.js";
 
 // Q1 — 대학 목록. 페칭 규율은 AdmissionGuidelines.jsx:1007-1039 그대로:
 // `let alive = true` 가드, xxx/xxxLoading/xxxError 3-state, 실패 시 빈 배열 리셋 + 재시도.

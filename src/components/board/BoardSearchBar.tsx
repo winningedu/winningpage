@@ -14,7 +14,7 @@ import { Search } from "lucide-react";
  *    예) onChange={(next) => { setKeyword(next); setPage(1); }}
  *
  */
-type BoardSearchBarProps = {
+interface BoardSearchBarProps {
   /** 현재 검색어 (필수, 제어 값) */
   value: string;
   /** 변경된 문자열을 인자로 받는다 (이벤트 객체 아님) */
@@ -25,7 +25,7 @@ type BoardSearchBarProps = {
   placeholder?: string;
   /** 래퍼에 덧붙일 유틸리티 클래스 */
   className?: string;
-};
+}
 
 export default function BoardSearchBar({
   value,

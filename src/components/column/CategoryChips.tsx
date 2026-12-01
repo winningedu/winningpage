@@ -1,11 +1,11 @@
 import { ALL_CATEGORY } from "@/pages/column/columnData";
 
-type CategoryChipsProps = {
+interface CategoryChipsProps {
   categories: string[];
   active?: string;
   onChange?: (value: string) => void;
   align?: "left" | "center";
-};
+}
 
 export default function CategoryChips({
   categories,

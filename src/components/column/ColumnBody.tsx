@@ -1,5 +1,14 @@
 import { Component, lazy, type ReactNode, Suspense } from "react";
 
+import type { ColumnBodyPost } from "../../../shared/board/columns.js";
+
+export type { ColumnBodyPost } from "../../../shared/board/columns.js";
+
+interface ColumnBodyProps {
+  post: ColumnBodyPost | null | undefined;
+  className?: string;
+}
+
 // 본문 렌더는 BlockNote 자체 렌더 경로(BlockNoteView editable={false})로 통일한다.
 // 자체 블록 매핑 렌더러는 에디터와 계속 어긋났기 때문에 폐기했다 — 일치성이 0순위.
 // BlockNote 번들은 이 lazy 경계 뒤에만 존재하므로 목록·랜딩 방문자는 청크를 받지 않는다.
@@ -11,16 +20,6 @@ const RICH_BASE =
   "bn-doc max-w-180 break-keep text-base font-normal leading-8 text-ink";
 const PLAIN_BASE =
   "max-w-180 whitespace-pre-wrap break-keep text-base font-normal leading-8 text-ink";
-
-// post는 소비처마다(galleries 행 / admission_cases 행 / faqs 어댑터) 모양이 조금씩 다르다 —
-// 이 컴포넌트가 실제로 읽는 필드(id/content_json/content)만 좁혀서 두고, 그 외는
-// 인덱스 시그니처로 열어 둔다(호출부의 더 넓은 row 타입을 그대로 받기 위함).
-export type ColumnBodyPost = {
-  id?: string | number;
-  content_json?: unknown;
-  content?: string;
-  [key: string]: unknown;
-};
 
 /**
  * content_json 봉투를 벗긴다.
@@ -69,11 +68,6 @@ class ColumnBodyBoundary extends Component<
     return this.state.hasError ? this.props.fallback : this.props.children;
   }
 }
-
-type ColumnBodyProps = {
-  post: ColumnBodyPost | null | undefined;
-  className?: string;
-};
 
 export default function ColumnBody({ post, className = "" }: ColumnBodyProps) {
   const blocks = getContentBlocks(post);

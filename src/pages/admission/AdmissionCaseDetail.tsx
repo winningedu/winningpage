@@ -8,11 +8,11 @@ import {
   normalizeImageUrls,
 } from "./admissionCaseData";
 
-type AdmissionCasePost = {
+interface AdmissionCasePost {
   category?: string;
   title?: string;
   [key: string]: unknown;
-};
+}
 
 export default function AdmissionCaseDetail() {
   const { id } = useParams();
@@ -38,7 +38,7 @@ export default function AdmissionCaseDetail() {
 
   // row.category('susi'|'jungsi')로 목록 경로 판정. 미확정/부재 시 기본 '/admission/susi'.
   const listPath =
-    post?.category && CATEGORY_LABELS[post.category]
+    post?.category && post.category in CATEGORY_LABELS
       ? `/admission/${post.category}`
       : "/admission/susi";
   const hasBlocks = hasBlockContent(post);

@@ -2,8 +2,11 @@ import { Download, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import { supabase } from "@/lib/supabase";
 import { formatDate as formatInstantDate } from "@/lib/time/format";
+import {
+  fetchAdmissionCaseById,
+  fetchAdmissionCases,
+} from "@/pages/admission/admissionCaseData";
 
 interface CategoryMeta {
   title: string;
@@ -127,29 +130,14 @@ export default function AdmissionBoard() {
     async function loadList() {
       setLoading(true);
 
-      let query = supabase
-        .from("admission_posts")
-        .select("*")
-        .eq("is_active", true);
-
       // category는 라우트가 항상 :category 세그먼트로 채운다(라인 99의
       // routeMeta 조회도 동일하게 `as string`으로 가정) — 값이 없는 경로는
-      // 실질적으로 없다.
-      query = query.eq("category", category as string);
-
-      const { data, error } = await query
-        .order("is_pinned", { ascending: false })
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: false });
+      // 실질적으로 없다. 실패는 fetchAdmissionCases 가 로그를 남기고 빈 배열로 돌려준다.
+      const data = await fetchAdmissionCases(category as string);
 
       if (!alive) return;
 
-      if (error) {
-        console.error("입시정보 조회 실패:", error);
-        setRows([]);
-      } else {
-        setRows(data || []);
-      }
+      setRows(data);
 
       setLoading(false);
     }
@@ -157,22 +145,12 @@ export default function AdmissionBoard() {
     async function loadDetail() {
       setLoading(true);
 
-      const { data, error } = await supabase
-        .from("admission_posts")
-        .select("*")
-        // id는 bigint PK라 URL 파라미터(string)를 숫자로 변환해 비교한다.
-        .eq("id", Number(id))
-        .eq("is_active", true)
-        .maybeSingle();
+      // id는 bigint PK라 서버가 숫자로 받는다. 없거나 비활성이면 null 이다.
+      const data = await fetchAdmissionCaseById(String(id));
 
       if (!alive) return;
 
-      if (error) {
-        console.error("입시정보 상세 조회 실패:", error);
-        setPost(null);
-      } else {
-        setPost(data || null);
-      }
+      setPost(data);
 
       setLoading(false);
     }

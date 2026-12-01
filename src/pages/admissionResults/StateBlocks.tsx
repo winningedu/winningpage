@@ -1,3 +1,16 @@
+interface ErrorBlockProps {
+  title?: string;
+  description?: string;
+  onRetry?: () => void;
+}
+
+// 팝오버 내부용 축약 버전 — 바깥 블록(py-16)을 그대로 쓰면 드롭다운이 과하게 길어진다.
+interface PopoverStatusProps {
+  title?: string;
+  description?: string;
+  onRetry?: () => void;
+  tone?: "default" | "error";
+}
 // 로딩 / 에러 / 빈 상태 공통 블록.
 //
 // 저장소에 스켈레톤 관례가 없다(animate-pulse grep 0건). 텍스트 플레이스홀더가 정본이며
@@ -18,12 +31,6 @@ export function LoadingBlock({
     </div>
   );
 }
-
-type ErrorBlockProps = {
-  title?: string;
-  description?: string;
-  onRetry?: () => void;
-};
 
 export function ErrorBlock({
   title = "입결 데이터를 불러오지 못했습니다.",
@@ -46,14 +53,6 @@ export function ErrorBlock({
     </div>
   );
 }
-
-// 팝오버 내부용 축약 버전 — 바깥 블록(py-16)을 그대로 쓰면 드롭다운이 과하게 길어진다.
-type PopoverStatusProps = {
-  title?: string;
-  description?: string;
-  onRetry?: () => void;
-  tone?: "default" | "error";
-};
 
 export function PopoverStatus({
   title,

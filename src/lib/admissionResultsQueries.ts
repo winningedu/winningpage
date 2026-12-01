@@ -19,99 +19,30 @@
 // 본선 데이터가 434행 → 43,170행으로 100배가 됐으므로 이 규율은 더 엄격해졌다.
 
 import {
+  type DepartmentIndexRow,
+  resultDepartmentsResponse,
+  resultRowsResponse,
+  resultTrendingResponse,
+  resultUniversitiesResponse,
+  type TrendingDepartmentRow,
+  type UniversityIndexRow,
+} from "../../shared/admission-public/results.js";
+import {
   type AdmissionResultRow,
   collectFallbackAdmissionTracks,
   RESULT_YEARS,
 } from "./admissionResults";
-import { supabase } from "./supabase";
+import { api } from "./http/client";
 
-type QueryResult<T> = { data: T[]; error: unknown };
-
-// admission_result_university_index/admission_result_department_index는 집계
-// 뷰라 생성 타입이 group by 대상 컬럼도 nullable로 낸다(실질적으로는 항상 값이
-// 있지만 뷰 정의만으로는 NOT NULL을 보장 못 한다) — 실제 쿼리 결과와 맞춰 null을
-// 허용한다.
-type UniversityIndexRow = {
-  university_key: string | null;
-  university_name: string | null;
-  dept_count: number | null;
-};
-
-type DepartmentIndexRow = {
-  department_key: string | null;
-  department_name: string | null;
-  tracks: string[] | null;
-};
-
-type TrendingDepartmentRow = {
-  university_name: string;
-  department_name: string;
-  // trending_departments 뷰(관리자 큐레이션)는 university_key/department_key만
-  // 조인 대상 소스가 없을 때 null이 될 수 있다(university_name/department_name은
-  // 뷰가 직접 채워 NOT NULL).
-  university_key: string | null;
-  department_key: string | null;
-  logo_url: string | null;
-};
+interface QueryResult<T> {
+  data: T[];
+  error: unknown;
+}
 
 // 통합 테이블(admission_results)은 sql/53에서 recruitment_period 축이 제거돼
 // **수시 전용**이 됐다(원본 자료 3종 어디에도 모집시기 개념이 없음 — 명세 §6.1 Q1 확정).
 // 따라서 Q1~Q3 어디에도 모집시기 필터를 걸지 않는다. 정시가 들어올 때는
 // 컬럼 부활이 아니라 별도 테이블로 가는 것이 이 전환의 전제다.
-
-// ---------------------------------------------------------------------------
-// select 목록 (한 곳에서만 관리 — 여기 외에는 컬럼 문자열을 두지 않는다)
-// ---------------------------------------------------------------------------
-
-// Q1: 대학 인덱스 뷰(admission_result_university_index). 대학 1행당 ≈60B.
-// is_active=true 필터는 뷰 정의(sql/53_admission_results_2yr.sql (5a)) 안에 이미 있어
-// 여기서 다시 걸지 않는다 — 뷰가 그 컬럼을 노출하지 않는다.
-// sql/53에서 선두 컬럼이던 recruitment_period가 사라져 3컬럼 뷰가 됐다.
-const UNIVERSITY_INDEX_COLUMNS = "university_key,university_name,dept_count";
-
-// Q2: 모집단위 인덱스 뷰(admission_result_department_index). tracks는 main_track distinct text[].
-// 이쪽도 sql/53에서 recruitment_period가 빠져 (university_key, department_key,
-// department_name, tracks) 4컬럼이 됐다. university_key는 필터 축으로만 쓰고 받지 않는다.
-const DEPARTMENT_INDEX_COLUMNS = "department_key,department_name,tracks";
-
-// Q3: 상세 원본 행. admission_results 통합 테이블 31컬럼 중 화면이 실제로 읽는 13개만.
-//
-// 포함 근거:
-//   - grade_50 / grade_70 / grade_85 / grade_90 — pickGrade가 4단으로 훑는 컷 축
-//     (admissionResults.js:109-116, `row[\`grade_${cut}\`]`). 85/90을 빼면 4단 확장이
-//     그대로 무효가 되고 59행이 '-'로 남는다(명세 §8.4 Tier 1).
-//     ※ sql/53 (1) 주석은 신규 7컬럼을 "Q3 select 제외"로 묶어 뒀는데, 그중
-//        grade_85 / grade_90만은 예외다(sql/43부터 있던 기존 컬럼이자 화면 노출 대상).
-//   - university_name / department_name — 딥링크 진입 시 히어로 h1을 그리는 데 필요
-//     (모집단위당 수십 행 × 짧은 text라 응답 크기 영향은 무시할 수준).
-//   - screening_category — 전형유형 탭 11종 분류와 요약 카드 basis 규칙의 정본 컬럼.
-//   - main_track — 표 그룹키 (main_track, admission_track)의 한 축(명세 §8.2).
-//   - quota / competition_rate — 2026 모집 합계·경쟁률 평균 열.
-//
-// 제외 대상: 신규 5지표(grade_avg / grade_min / grade_avg10 / grade_min10 /
-// grade_first_avg)는 적재만 하고 v1 화면에 노출하지 않는다(명세 §10.1 Q5 확정).
-// variant_seq는 유일성 인덱스 축일 뿐 표시·집계에 안 쓰이고, converted_score /
-// percentile / waitlist_rank / source_sheet / source_row / note / id /
-// created_at / updated_at도 마찬가지다.
-const ADMISSION_RESULT_COLUMNS = [
-  "result_year",
-  "university_name",
-  "department_name",
-  "main_track",
-  "screening_category",
-  "admission_track",
-  "quota",
-  "competition_rate",
-  "grade_50",
-  "grade_70",
-  "grade_85",
-  "grade_90",
-  "subject_reflection",
-].join(",");
-
-// Q4: 뜨고 있는 학과 큐레이션.
-const TRENDING_COLUMNS =
-  "university_name,department_name,university_key,department_key,logo_url";
 
 const TRENDING_LIMIT = 12;
 
@@ -156,13 +87,14 @@ function sortByKoreanName<T extends Record<string, unknown>>(
 export async function fetchSusiUniversities(): Promise<
   QueryResult<UniversityIndexRow>
 > {
-  const { data, error } = await supabase
-    .from("admission_result_university_index")
-    .select(UNIVERSITY_INDEX_COLUMNS)
-    .order("university_name", { ascending: true });
-
-  if (error) return fail<UniversityIndexRow>("대학 목록", error);
-  return ok<UniversityIndexRow>(sortByKoreanName(data, "university_name"));
+  try {
+    const { items } = await api
+      .get("admission/result-universities")
+      .json(resultUniversitiesResponse);
+    return ok<UniversityIndexRow>(sortByKoreanName(items, "university_name"));
+  } catch (error) {
+    return fail<UniversityIndexRow>("대학 목록", error);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -181,18 +113,17 @@ export async function fetchSusiDepartments(
 ): Promise<QueryResult<DepartmentIndexRow>> {
   if (!universityKey) return ok<DepartmentIndexRow>([]);
 
-  const { data, error } = await supabase
-    .from("admission_result_department_index")
-    .select(DEPARTMENT_INDEX_COLUMNS)
-    .eq("university_key", universityKey)
-    .order("department_name", { ascending: true });
-
-  if (error) return fail<DepartmentIndexRow>("모집단위 목록", error);
-
-  const rows = sortByKoreanName<DepartmentIndexRow>(data, "department_name");
-  return ok<DepartmentIndexRow>(
-    rows.map((row) => ({ ...row, tracks: row.tracks ?? [] })),
-  );
+  try {
+    const { items } = await api
+      .get("admission/result-departments", { searchParams: { universityKey } })
+      .json(resultDepartmentsResponse);
+    const rows = sortByKoreanName<DepartmentIndexRow>(items, "department_name");
+    return ok<DepartmentIndexRow>(
+      rows.map((row) => ({ ...row, tracks: row.tracks ?? [] })),
+    );
+  } catch (error) {
+    return fail<DepartmentIndexRow>("모집단위 목록", error);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -222,25 +153,22 @@ export async function fetchSusiResultRows(
 ): Promise<QueryResult<AdmissionResultRow>> {
   if (!universityKey || !departmentKey) return ok<AdmissionResultRow>([]);
 
-  const { data, error } = await supabase
-    .from("admission_results")
-    .select(ADMISSION_RESULT_COLUMNS)
-    .eq("is_active", true)
-    .eq("university_key", universityKey)
-    .eq("department_key", departmentKey)
-    .in("result_year", RESULT_YEARS)
-    .order("main_track", { ascending: true })
-    .order("admission_track", { ascending: true })
-    .order("result_year", { ascending: true });
-
-  if (error) return fail<AdmissionResultRow>("입결 상세", error);
-
-  // postgrest-js는 .select() 인자를 타입 레벨에서 파싱한다 — ADMISSION_RESULT_COLUMNS가
-  // .join(",")로 만든 일반 string(리터럴 아님)이라 파서가 GenericStringError로 폴백한다.
-  // 런타임 select 절은 그대로 유효하므로 여기서만 실제 row 타입으로 되돌린다.
-  const rows = (data ?? []) as unknown as AdmissionResultRow[];
-  warnUnclassifiedAdmissionTypes(rows);
-  return ok<AdmissionResultRow>(rows);
+  try {
+    const { items } = await api
+      .get("admission/result-rows", {
+        searchParams: {
+          universityKey,
+          departmentKey,
+          years: RESULT_YEARS.join(","),
+        },
+      })
+      .json(resultRowsResponse);
+    // 서버는 13열 행을 그대로 주고 모양은 AdmissionResultRow 가 정한다(인덱스 시그니처라 그대로 받는다). 저장된 행이라 다시 파싱하지 않는다(A2).
+    warnUnclassifiedAdmissionTypes(items);
+    return ok<AdmissionResultRow>(items);
+  } catch (error) {
+    return fail<AdmissionResultRow>("입결 상세", error);
+  }
 }
 
 // screening_category 컬럼이 없거나(null) 매핑 밖 값이라 전형명 정규식 추론으로
@@ -270,13 +198,12 @@ export async function fetchTrendingDepartments({
 }: {
   limit?: number;
 } = {}): Promise<QueryResult<TrendingDepartmentRow>> {
-  const { data, error } = await supabase
-    .from("trending_departments")
-    .select(TRENDING_COLUMNS)
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true })
-    .limit(limit);
-
-  if (error) return fail<TrendingDepartmentRow>("뜨고 있는 학과", error);
-  return ok<TrendingDepartmentRow>(data);
+  try {
+    const { items } = await api
+      .get("admission/result-trending", { searchParams: { limit } })
+      .json(resultTrendingResponse);
+    return ok<TrendingDepartmentRow>(items);
+  } catch (error) {
+    return fail<TrendingDepartmentRow>("뜨고 있는 학과", error);
+  }
 }

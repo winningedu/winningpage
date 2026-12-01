@@ -1,27 +1,18 @@
-import { supabase } from "@/lib/supabase";
+import { ApiError, api } from "@/lib/http/client";
 import { formatDate as formatInstantDate } from "@/lib/time/format";
+import {
+  type ColumnRow,
+  columnCategoriesResponse,
+  columnResponse,
+  columnsResponse,
+} from "../../../shared/board/columns.js";
 
-export const ALL_CATEGORY = "전체";
-
-export type ColumnRow = {
-  id: string | number;
-  title?: string;
-  category?: string;
-  content?: string;
-  content_json?: unknown;
-  image_url?: string;
-  image_urls?: unknown;
-  view_count?: number;
-  is_featured?: boolean;
-  published_at?: string;
-  created_at?: string;
-  [key: string]: unknown;
-};
+export type { ColumnRow };
 
 // ColumnRow보다 느슨한 모양 — id를 요구하지 않는다. galleries 행뿐 아니라 어드민 미리보기
 // 스냅샷(ColumnBody의 ColumnBodyPost처럼 id가 없을 수도 있는 값)도 그대로 받기 위함이다.
 // 아래 순수 판독 함수들은 id를 전혀 쓰지 않으므로 요구할 이유가 없다.
-export type ColumnRowLike = {
+export interface ColumnRowLike {
   id?: string | number;
   title?: string;
   category?: string;
@@ -31,10 +22,12 @@ export type ColumnRowLike = {
   image_urls?: unknown;
   view_count?: number;
   is_featured?: boolean;
-  published_at?: string;
+  published_at?: string | null;
   created_at?: string;
   [key: string]: unknown;
-};
+}
+
+export const ALL_CATEGORY = "전체";
 
 /**
  * galleries.image_urls(jsonb/string/array 혼재) → 문자열 배열로 정규화.
@@ -108,19 +101,15 @@ export function getCategoryLabel(
  * 칩 목록 — 활성 행만 sort_order, label 순. 실패하면 빈 배열(전체 칩만 노출).
  */
 export async function fetchColumnCategories(): Promise<string[]> {
-  const { data, error } = await supabase
-    .from("column_categories")
-    .select("label")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true })
-    .order("label", { ascending: true });
-
-  if (error) {
+  try {
+    const { items } = await api
+      .get("board/column-categories")
+      .json(columnCategoriesResponse);
+    return items;
+  } catch (error) {
     console.error("교육칼럼 카테고리 조회 실패:", error);
     return [];
   }
-
-  return (data || []).map((row) => row.label);
 }
 
 /**
@@ -128,18 +117,13 @@ export async function fetchColumnCategories(): Promise<string[]> {
  * 에러 없이 동작해야 함 (스키마 확장 전 fallback 원칙).
  */
 export async function fetchActiveColumns(): Promise<ColumnRow[]> {
-  const { data, error } = await supabase
-    .from("galleries")
-    .select("*")
-    .eq("is_active", true)
-    .order("created_at", { ascending: false });
-
-  if (error) {
+  try {
+    const { items } = await api.get("board/columns").json(columnsResponse);
+    return items;
+  } catch (error) {
     console.error("교육칼럼 조회 실패:", error);
     return [];
   }
-
-  return (data || []) as ColumnRow[];
 }
 
 export async function fetchColumnById(
@@ -147,21 +131,18 @@ export async function fetchColumnById(
 ): Promise<ColumnRow | null> {
   if (id === undefined) return null;
 
-  const { data, error } = await supabase
-    .from("galleries")
-    .select("*")
-    // galleries.id는 uuid(string)다 — 호출부가 라우트 파라미터 등에서 number를
-    // 넘기는 경우를 대비해 문자열로 맞춘다.
-    .eq("id", String(id))
-    .eq("is_active", true)
-    .maybeSingle();
-
-  if (error) {
-    console.error("교육칼럼 상세 조회 실패:", error);
+  try {
+    // 없거나 비활성이면 서버가 404 를 주고 그것은 "글 없음" 이다. 그 밖의 실패는 로그만 남기고 같은 결과로 돌린다.
+    const { item } = await api
+      .get("board/column", { searchParams: { id: String(id) } })
+      .json(columnResponse);
+    return item;
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 404)) {
+      console.error("교육칼럼 상세 조회 실패:", error);
+    }
     return null;
   }
-
-  return (data as ColumnRow) || null;
 }
 
 /**

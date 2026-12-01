@@ -1,0 +1,223 @@
+// 게시판, 칼럼, 합격사례 공개 읽기 라우트. 로그인 없이 읽고(anon 도 읽던 공개 자료), 비활성 행은 어디서도 나가지 않는다(RLS 거울).
+
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  createRecordingDb,
+  hasCall,
+  type RecordedQuery,
+} from "../../_lib/publicRead.testkit.js";
+
+const state = vi.hoisted(() => ({
+  db: null as unknown,
+  viewer: null as unknown,
+  viewerArgs: [] as unknown[],
+}));
+
+vi.mock("../../_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
+  isSupabaseConfigError: () => false,
+  createSupabaseAdmin: () => state.db,
+}));
+
+vi.mock("../../_lib/board/viewerClient.js", () => ({
+  createSupabaseViewerClient: (viewer: unknown) => {
+    state.viewerArgs.push(viewer);
+    return state.viewer;
+  },
+}));
+
+import { createRootApp } from "../../_lib/hono/root.js";
+import { board } from "./app.js";
+
+const app = createRootApp().route("/api/board", board);
+
+let queries: RecordedQuery[] = [];
+let rpcCalls: { name: string; args: unknown }[] = [];
+
+function setup(results: Record<string, { data: unknown; error?: unknown }>) {
+  const fake = createRecordingDb(results);
+  state.db = fake.client;
+  queries = fake.queries;
+  rpcCalls = fake.rpcCalls;
+}
+
+const get = async (url: string) => {
+  const res = await app.request(url);
+  return { status: res.status, body: await res.json() };
+};
+
+beforeEach(() => {
+  state.viewerArgs = [];
+  const viewer = createRecordingDb({});
+  state.viewer = viewer.client;
+  setup({});
+});
+
+describe("GET /api/board/rows", () => {
+  test("활성 글만 고정, 순서, 최신순으로 읽는다", async () => {
+    setup({ notices: { data: [{ id: "n1", title: "공지" }] } });
+    const { status, body } = await get("/api/board/rows?source=notices");
+    expect(status).toBe(200);
+    expect(body).toEqual({ items: [{ id: "n1", title: "공지" }] });
+    expect(queries[0]?.table).toBe("notices");
+    expect(hasCall(queries[0], "eq", "is_active", true)).toBe(true);
+    expect(
+      queries[0]?.calls.filter(([m]) => m === "order").map((c) => c[1]),
+    ).toEqual(["is_pinned", "sort_order", "created_at"]);
+  });
+
+  test("허용 목록 밖 테이블은 400 이고 DB 를 건드리지 않는다", async () => {
+    const { status, body } = await get("/api/board/rows?source=profiles");
+    expect(status).toBe(400);
+    expect(body.code).toBe("VALIDATION_FAILED");
+    expect(queries).toHaveLength(0);
+  });
+});
+
+describe("POST /api/board/view", () => {
+  const ID = "7f3b0c1e-3a0b-4c3e-9d0e-0a1b2c3d4e5f";
+  const post = async (headers: Record<string, string>, body: unknown) => {
+    const res = await app.request("/api/board/view", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...headers },
+      body: JSON.stringify(body),
+    });
+    return { status: res.status, body: await res.json() };
+  };
+  const GOOD = {
+    "x-forwarded-for": "203.0.113.9, 10.0.0.1",
+    "x-time-zone": "Asia/Seoul",
+    "user-agent": "ua-test",
+  };
+
+  test("보는 사람의 IP 와 UA 를 실은 클라이언트로 RPC 를 부른다", async () => {
+    const viewer = createRecordingDb({});
+    state.viewer = viewer.client;
+    const { status, body } = await post(GOOD, { source: "notices", id: ID });
+    expect(status).toBe(200);
+    expect(body).toEqual({ view_count: 7 });
+    expect(state.viewerArgs).toEqual([
+      { ip: "203.0.113.9", userAgent: "ua-test" },
+    ]);
+    expect(viewer.rpcCalls).toEqual([
+      {
+        name: "increment_board_view",
+        args: { p_source: "notices", p_id: ID, p_tz: "Asia/Seoul" },
+      },
+    ]);
+    expect(rpcCalls).toHaveLength(0);
+  });
+
+  test("IP 가 없으면 400 으로 닫는다", async () => {
+    const { "x-forwarded-for": _omit, ...noIp } = GOOD;
+    const { status } = await post(noIp, { source: "notices", id: ID });
+    expect(status).toBe(400);
+    expect(state.viewerArgs).toHaveLength(0);
+  });
+
+  test("시간대 헤더가 없으면 400 TIME_ZONE_REQUIRED", async () => {
+    const { "x-time-zone": _omit, ...noZone } = GOOD;
+    const { status, body } = await post(noZone, { source: "notices", id: ID });
+    expect(status).toBe(400);
+    expect(body.code).toBe("TIME_ZONE_REQUIRED");
+  });
+
+  test("uuid 가 아닌 id 와 허용 밖 source 는 400", async () => {
+    expect((await post(GOOD, { source: "notices", id: "7" })).status).toBe(400);
+    expect((await post(GOOD, { source: "galleries", id: ID })).status).toBe(
+      400,
+    );
+  });
+});
+
+describe("칼럼", () => {
+  test("카테고리는 활성 label 만 정렬해 준다", async () => {
+    setup({ column_categories: { data: [{ label: "A" }, { label: "B" }] } });
+    const { body } = await get("/api/board/column-categories");
+    expect(body).toEqual({ items: ["A", "B"] });
+    expect(hasCall(queries[0], "eq", "is_active", true)).toBe(true);
+  });
+
+  test("목록은 활성 행만 최신순이다", async () => {
+    setup({ galleries: { data: [{ id: "g1" }] } });
+    const { body } = await get("/api/board/columns");
+    expect(body).toEqual({ items: [{ id: "g1" }] });
+    expect(hasCall(queries[0], "eq", "is_active", true)).toBe(true);
+    expect(
+      hasCall(queries[0], "order", "created_at", { ascending: false }),
+    ).toBe(true);
+  });
+
+  test("한 건은 활성 조건을 걸고, 없으면 404", async () => {
+    setup({ galleries: { data: [{ id: "g1", title: "t" }] } });
+    expect((await get("/api/board/column?id=g1")).body).toEqual({
+      item: { id: "g1", title: "t" },
+    });
+    expect(hasCall(queries[0], "eq", "is_active", true)).toBe(true);
+    expect(hasCall(queries[0], "eq", "id", "g1")).toBe(true);
+
+    setup({ galleries: { data: [] } });
+    const missing = await get("/api/board/column?id=zz");
+    expect(missing.status).toBe(404);
+    expect(missing.body.code).toBe("NOT_FOUND");
+  });
+});
+
+describe("합격사례", () => {
+  test("category 가 있으면 그 글만, 없으면 수시와 정시를 함께 읽는다", async () => {
+    setup({ admission_posts: { data: [{ id: 1, category: "susi" }] } });
+    await get("/api/board/admission-cases?category=susi");
+    expect(hasCall(queries[0], "eq", "category", "susi")).toBe(true);
+    expect(hasCall(queries[0], "eq", "is_active", true)).toBe(true);
+
+    setup({ admission_posts: { data: [] } });
+    await get("/api/board/admission-cases");
+    expect(hasCall(queries[0], "in", "category", ["susi", "jungsi"])).toBe(
+      true,
+    );
+  });
+
+  test("한 건은 숫자 id 와 활성 조건이고, 없으면 404, 숫자가 아니면 400", async () => {
+    setup({ admission_posts: { data: [{ id: 5 }] } });
+    expect((await get("/api/board/admission-case?id=5")).body).toEqual({
+      item: { id: 5 },
+    });
+    expect(hasCall(queries[0], "eq", "id", 5)).toBe(true);
+    expect(hasCall(queries[0], "eq", "is_active", true)).toBe(true);
+
+    setup({ admission_posts: { data: [] } });
+    expect((await get("/api/board/admission-case?id=5")).status).toBe(404);
+    expect((await get("/api/board/admission-case?id=abc")).status).toBe(400);
+  });
+
+  test("합격률은 scope 로 표를 고르고 모르는 scope 는 수시정시 표다", async () => {
+    setup({});
+    await get("/api/board/acceptance-rates?scope=special-highschool");
+    expect(queries[0]?.table).toBe("special_highschool_acceptance_rates");
+    await get("/api/board/acceptance-rates?scope=other");
+    await get("/api/board/acceptance-rates");
+    expect(queries[1]?.table).toBe("admission_acceptance_rates");
+    expect(queries[2]?.table).toBe("admission_acceptance_rates");
+    expect(hasCall(queries[1], "eq", "is_active", true)).toBe(true);
+  });
+
+  test("로고와 특목고 사례도 활성 행만 읽는다", async () => {
+    setup({});
+    await get("/api/board/admission-case-logos");
+    await get("/api/board/special-highschool-cases");
+    expect(queries.map((q) => q.table)).toEqual([
+      "admission_case_logos",
+      "special_highschool_cases",
+    ]);
+    for (const query of queries) {
+      expect(hasCall(query, "eq", "is_active", true)).toBe(true);
+    }
+  });
+
+  test("DB 오류는 problem 500 이다", async () => {
+    setup({ galleries: { data: null, error: new Error("boom") } });
+    const { status, body } = await get("/api/board/columns");
+    expect(status).toBe(500);
+    expect(body.code).toBe("INTERNAL_ERROR");
+  });
+});
