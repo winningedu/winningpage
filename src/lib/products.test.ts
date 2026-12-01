@@ -2,33 +2,25 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-const { rows } = vi.hoisted(() => ({
+const { rows, get } = vi.hoisted(() => ({
   rows: { current: [] as Record<string, unknown>[] },
+  get: vi.fn(),
 }));
 
-// supabase 쿼리 빌더, 체이닝 메서드는 자기 자신을 돌려주고 await 시 rows 를 준다.
-vi.mock("./supabase", () => ({
-  supabase: {
-    from: () => {
-      type Builder = Promise<unknown> & {
-        select: () => Builder;
-        eq: () => Builder;
-        order: () => Builder;
-      };
-      const builder: Builder = Object.assign(
-        Promise.resolve({ data: rows.current, error: null }),
-        {
-          select: () => builder,
-          eq: () => builder,
-          order: () => builder,
-        },
-      );
-      return builder;
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: {
+    get: (...args: unknown[]) => {
+      get(...args);
+      return { json: async () => ({ items: rows.current }) };
     },
   },
 }));
 
+vi.mock("./supabase", () => ({ supabase: {} }));
+
 import { useProducts } from "./products";
+import { QueryTestProvider } from "./site/siteApi.testkit";
 
 function row(id: string, isOrderable: boolean | null | undefined) {
   return {
@@ -43,7 +35,9 @@ function row(id: string, isOrderable: boolean | null | undefined) {
 describe("useProducts isOrderable 매핑", () => {
   it("is_orderable 값을 상품의 isOrderable 로 싣는다", async () => {
     rows.current = [row("a", true), row("b", false)];
-    const { result } = renderHook(() => useProducts());
+    const { result } = renderHook(() => useProducts(), {
+      wrapper: QueryTestProvider,
+    });
     await waitFor(() => expect(result.current.loading).toBe(false));
     const products = result.current.services[0]?.products ?? [];
     expect(products.map((p) => p.isOrderable)).toEqual([true, false]);
@@ -51,7 +45,9 @@ describe("useProducts isOrderable 매핑", () => {
 
   it("값이 없거나 null 이면 주문 불가로 본다", async () => {
     rows.current = [row("a", null), row("b", undefined)];
-    const { result } = renderHook(() => useProducts());
+    const { result } = renderHook(() => useProducts(), {
+      wrapper: QueryTestProvider,
+    });
     await waitFor(() => expect(result.current.loading).toBe(false));
     const products = result.current.services[0]?.products ?? [];
     expect(products.map((p) => p.isOrderable)).toEqual([false, false]);
@@ -73,7 +69,9 @@ describe("useProducts 추가 이용권 분리", () => {
         addon_only: true,
       },
     ];
-    const { result } = renderHook(() => useProducts());
+    const { result } = renderHook(() => useProducts(), {
+      wrapper: QueryTestProvider,
+    });
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.services.map((s) => s.key)).toEqual(["mentor"]);
     expect(result.current.addons).toHaveLength(1);
@@ -82,6 +80,34 @@ describe("useProducts 추가 이용권 분리", () => {
       serviceKey: "suhaeng",
       serviceName: "위닝 수행평가",
       price: 2000,
+    });
+  });
+});
+
+describe("useProducts 요청", () => {
+  it("serviceKey 를 넘기면 그 서비스만 /api/site/products 로 읽는다", async () => {
+    get.mockClear();
+    rows.current = [row("a", true)];
+    const { result } = renderHook(() => useProducts("mentor"), {
+      wrapper: QueryTestProvider,
+    });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(get).toHaveBeenCalledWith("site/products", {
+      searchParams: { serviceKey: "mentor" },
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it("인자가 없으면 서비스 필터 없이 읽는다", async () => {
+    get.mockClear();
+    rows.current = [row("a", true)];
+    const { result } = renderHook(() => useProducts(), {
+      wrapper: QueryTestProvider,
+    });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(get).toHaveBeenCalledWith("site/products", {
+      searchParams: {},
+      signal: expect.any(AbortSignal),
     });
   });
 });

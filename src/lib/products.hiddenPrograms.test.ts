@@ -21,28 +21,17 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-vi.mock("./supabase", () => ({
-  supabase: {
-    from: () => {
-      type Builder = Promise<unknown> & {
-        select: () => Builder;
-        eq: () => Builder;
-        order: () => Builder;
-      };
-      const builder: Builder = Object.assign(
-        Promise.resolve({ data: rows.current, error: null }),
-        {
-          select: () => builder,
-          eq: () => builder,
-          order: () => builder,
-        },
-      );
-      return builder;
-    },
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: {
+    get: () => ({ json: async () => ({ items: rows.current }) }),
   },
 }));
 
+vi.mock("./supabase", () => ({ supabase: {} }));
+
 import { useProducts } from "./products";
+import { QueryTestProvider } from "./site/siteApi.testkit";
 
 function row(id: string, serviceKey: string) {
   return {
@@ -56,7 +45,9 @@ function row(id: string, serviceKey: string) {
 
 async function loadKeys() {
   rows.current = [row("a", "goal"), row("b", "growth"), row("c", "selfeval")];
-  const { result } = renderHook(() => useProducts());
+  const { result } = renderHook(() => useProducts(), {
+    wrapper: QueryTestProvider,
+  });
   await waitFor(() => expect(result.current.loading).toBe(false));
   return result.current.services.map((s) => s.key);
 }

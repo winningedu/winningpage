@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 import Pricing from "./Pricing";
 import { TITLE } from "./pricing/parentPricingCopy";
 
@@ -19,17 +20,13 @@ vi.mock("@/lib/products", () => ({
   filterOrgProducts: (services: unknown[]) => services,
 }));
 
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: { get: () => ({ json: async () => ({ items: [] }) }) },
+}));
+
 vi.mock("@/lib/supabase", () => ({
   supabase: {
-    from: () => ({
-      select: () => {
-        const chain = (): object => ({
-          eq: chain,
-          order: () => Promise.resolve({ data: [], error: null }),
-        });
-        return chain();
-      },
-    }),
     auth: {
       getSession: () => Promise.resolve({ data: { session: null } }),
     },
@@ -52,9 +49,11 @@ const mockUseMemberType = vi.mocked(useMemberType);
 
 function renderPricingPage() {
   return render(
-    <MemoryRouter>
-      <Pricing />
-    </MemoryRouter>,
+    <QueryTestProvider>
+      <MemoryRouter>
+        <Pricing />
+      </MemoryRouter>
+    </QueryTestProvider>,
   );
 }
 
