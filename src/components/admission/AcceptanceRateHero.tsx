@@ -1,12 +1,11 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import CountUpNumber from "@/components/CountUpNumber";
+import { useAcceptanceRates, useAdmissionCaseLogos } from "@/lib/board/hooks";
 import type { AdmissionCaseLogoRow } from "@/pages/admission/admissionCaseData";
 import {
   computeAcceptanceAverage,
   DEFAULT_HERO_SCOPE,
   DEFAULT_HERO_SCOPE_CONFIG,
-  fetchAcceptanceRates,
-  fetchAdmissionCaseLogos,
   HERO_SCOPES,
 } from "@/pages/admission/admissionCaseData";
 
@@ -86,44 +85,29 @@ export default function AcceptanceRateHero({
   headlineOverride,
 }: AcceptanceRateHeroProps) {
   const { heroLabel } = HERO_SCOPES[scope] || DEFAULT_HERO_SCOPE_CONFIG;
-  // 폴백 수치 없음(QA 시트 2026-08-21) — 숫자 블록은 DB 조회 결과가 도착해
-  // 실제 값이 있을 때만 나타난다. 첫 페인트에는 렌더되지 않는다.
-  const [rates, setRates] = useState<{ year: number; rate: number }[]>([]);
-  // 폴백 로고 없음(QA 시트 2026-08-21) — DB 조회 결과가 도착해 실제 로고가 있을 때만 채워진다.
-  const [logoRows, setLogoRows] = useState<LogoItem[][]>([]);
-
   // 정적 문구 모드(headlineOverride)이거나 showRates=false면 숫자를 아예 쓰지 않으므로 조회를 건너뛴다.
   const shouldFetchRates = showRates && !headlineOverride;
 
-  useEffect(() => {
-    let alive = true;
+  // 폴백 수치 없음(QA 시트 2026-08-21). 숫자 블록은 DB 조회 결과가 도착해
+  // 실제 값이 있을 때만 나타난다. 첫 페인트에는 렌더되지 않는다.
+  // 조회 실패도 빈 배열(폴백 수치 없음), 정상 응답이면 0건이어도 빈 배열이다.
+  // 어느 쪽이든 값이 없으면 숫자 블록을 렌더하지 않는다.
+  const ratesQuery = useAcceptanceRates(scope, { enabled: shouldFetchRates });
+  const rates = useMemo(
+    () => (shouldFetchRates ? (ratesQuery.data?.items ?? []) : []),
+    [shouldFetchRates, ratesQuery.data],
+  );
 
-    (async () => {
-      const [rateRows, logoDbRows] = await Promise.all([
-        shouldFetchRates ? fetchAcceptanceRates(scope) : Promise.resolve([]),
-        showLogos ? fetchAdmissionCaseLogos() : Promise.resolve(null),
-      ]);
-      if (!alive) return;
-
-      // rateRows: 조회 실패도 빈 배열(폴백 수치 없음), 정상 응답이면 0건이어도
-      // 빈 배열이 그대로 온다 — 어느 쪽이든 값이 없으면 숫자 블록을 렌더하지 않는다.
-      if (shouldFetchRates) setRates(rateRows);
-
-      // logoDbRows === null: 조회 실패 → 빈 상태(초기값) 그대로 유지, 로고 스트립 렌더 안 함.
-      // logoDbRows가 배열이면 정상 응답 → 그대로 반영(0건이면 빈 배열 → 스트립 숨김).
-      if (showLogos && logoDbRows !== null) {
-        setLogoRows(
-          logoDbRows.length > 0
-            ? splitIntoTwoRows(toLogoItems(logoDbRows))
-            : [],
-        );
-      }
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, [scope, shouldFetchRates, showLogos]);
+  // 폴백 로고 없음(QA 시트 2026-08-21). DB 조회 결과가 도착해 실제 로고가 있을 때만 채워진다.
+  // 조회 실패는 빈 상태 그대로(로고 스트립 렌더 안 함), 0건이면 빈 배열(스트립 숨김)이다.
+  const logosQuery = useAdmissionCaseLogos({ enabled: showLogos });
+  const logoRows = useMemo<LogoItem[][]>(
+    () =>
+      showLogos && logosQuery.data && logosQuery.data.items.length > 0
+        ? splitIntoTwoRows(toLogoItems(logosQuery.data.items))
+        : [],
+    [showLogos, logosQuery.data],
+  );
 
   const years = rates.length;
   const average = computeAcceptanceAverage(rates);

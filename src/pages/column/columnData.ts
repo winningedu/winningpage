@@ -25,7 +25,7 @@ export interface ColumnRowLike {
 export const ALL_CATEGORY = "전체";
 
 /**
- * 칩 목록 — 활성 행만 sort_order, label 순. 실패하면 빈 배열(전체 칩만 노출).
+ * 칩 목록. 활성 행만 sort_order, label 순. 실패하면 빈 배열(전체 칩만 노출).
  * 어드민 선택지(loadOptions)가 쓰는 훅이 아닌 호출이라 queryClient.fetchQuery 로 읽는다.
  * 이 파일은 표시용 순수 함수를 쓰는 화면이 많이 가져온다. 세션 구독을 여는 queryClient 모듈을 그때마다 끌어오지 않게 호출 시점에 불러온다.
  */

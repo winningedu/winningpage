@@ -4,6 +4,7 @@ import {
   acceptanceRatesResponse,
   admissionCaseLogosResponse,
   admissionCasesResponse,
+  specialHighschoolCasesResponse,
 } from "./admission-cases.js";
 import { columnsResponse } from "./columns.js";
 import { boardRowsResponse } from "./rows.js";
@@ -70,6 +71,20 @@ describe("admissionCasesResponse", () => {
     expect(
       admissionCasesResponse.safeParse({
         items: [{ id: "7", category: "susi" }],
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("specialHighschoolCasesResponse", () => {
+  it("id 를 요구하고 나머지 열은 그대로 둔다", () => {
+    const parsed = specialHighschoolCasesResponse.parse({
+      items: [{ id: "a", school_type: "자사고", year: 2026 }],
+    });
+    expect(parsed.items[0]?.year).toBe(2026);
+    expect(
+      specialHighschoolCasesResponse.safeParse({
+        items: [{ school_type: "자사고" }],
       }).success,
     ).toBe(false);
   });

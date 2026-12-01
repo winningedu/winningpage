@@ -3,6 +3,13 @@
 
 import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
 import {
+  acceptanceRatesResponse,
+  admissionCaseLogosResponse,
+  admissionCaseResponse,
+  admissionCasesResponse,
+  specialHighschoolCasesResponse,
+} from "../../../shared/board/admission-cases.js";
+import {
   columnCategoriesResponse,
   columnResponse,
   columnsResponse,
@@ -115,5 +122,101 @@ export function useColumn(id: string | number | undefined) {
     ...ONCE,
   });
   useQueryErrorLog(query.error, "교육칼럼 상세 조회 실패:");
+  return query;
+}
+
+/** 합격사례 목록. category 가 없으면 수시와 정시를 함께 읽는다. enabled 가 거짓이면 읽지 않는다. */
+export function useAdmissionCases(
+  category?: string,
+  { enabled = true }: Gate = {},
+) {
+  const query = useQuery({
+    queryKey: ["board", "admission-cases", category ?? null],
+    queryFn: ({ signal }) =>
+      api
+        .get("board/admission-cases", {
+          searchParams: category === undefined ? {} : { category },
+          signal,
+        })
+        .json(admissionCasesResponse),
+    enabled,
+    ...ONCE,
+  });
+  useQueryErrorLog(
+    query.error,
+    category === undefined ? "합격사례 통합 조회 실패:" : "합격사례 조회 실패:",
+  );
+  return query;
+}
+
+/** 합격사례 한 건. 없거나 비활성이면 서버가 404 를 주고 그것은 "글 없음"(null)이다. id 가 비면 읽지 않는다. */
+export function useAdmissionCase(id: string | undefined) {
+  const query = useQuery({
+    queryKey: ["board", "admission-case", id ?? null],
+    queryFn: async ({ signal }) => {
+      try {
+        const { item } = await api
+          .get("board/admission-case", {
+            searchParams: { id: id ?? "" },
+            signal,
+          })
+          .json(admissionCaseResponse);
+        return item;
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
+    },
+    enabled: Boolean(id),
+    ...ONCE,
+  });
+  useQueryErrorLog(query.error, "합격사례 상세 조회 실패:");
+  return query;
+}
+
+/** 노출 중인 연도별 합격률. 폴백 수치는 없다. */
+export function useAcceptanceRates(
+  scope: string,
+  { enabled = true }: Gate = {},
+) {
+  const query = useQuery({
+    queryKey: ["board", "acceptance-rates", scope],
+    queryFn: ({ signal }) =>
+      api
+        .get("board/acceptance-rates", { searchParams: { scope }, signal })
+        .json(acceptanceRatesResponse),
+    enabled,
+    ...ONCE,
+  });
+  useQueryErrorLog(query.error, "연도별 합격률 조회 실패:");
+  return query;
+}
+
+/** 히어로 대학 로고 스트립. 폴백 로고는 없다. */
+export function useAdmissionCaseLogos({ enabled = true }: Gate = {}) {
+  const query = useQuery({
+    queryKey: ["board", "admission-case-logos"],
+    queryFn: ({ signal }) =>
+      api
+        .get("board/admission-case-logos", { signal })
+        .json(admissionCaseLogosResponse),
+    enabled,
+    ...ONCE,
+  });
+  useQueryErrorLog(query.error, "합격 대학 로고 조회 실패:");
+  return query;
+}
+
+/** 특목고 합격사례 활성 행 전량. */
+export function useSpecialHighschoolCases() {
+  const query = useQuery({
+    queryKey: ["board", "special-highschool-cases"],
+    queryFn: ({ signal }) =>
+      api
+        .get("board/special-highschool-cases", { signal })
+        .json(specialHighschoolCasesResponse),
+    ...ONCE,
+  });
+  useQueryErrorLog(query.error, "특목고 합격사례 조회 실패:");
   return query;
 }

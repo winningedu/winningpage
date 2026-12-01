@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import AcceptanceRateHero from "@/components/admission/AcceptanceRateHero";
 import SpecialHighschoolCaseCard from "@/components/special/SpecialHighschoolCaseCard";
+import { useSpecialHighschoolCases } from "@/lib/board/hooks";
 import {
-  fetchSpecialHighschoolCases,
   filterByType,
   SPECIAL_HS_DESCRIPTION,
   SPECIAL_HS_TABS,
@@ -28,25 +28,13 @@ interface SpecialHighschoolCaseRow {
 const TABPANEL_ID = "special-hs-tabpanel";
 
 export default function SpecialHighschoolCases() {
-  const [rows, setRows] = useState<SpecialHighschoolCaseRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const casesQuery = useSpecialHighschoolCases();
+  const rows: SpecialHighschoolCaseRow[] = useMemo(
+    () => casesQuery.data?.items ?? [],
+    [casesQuery.data],
+  );
+  const loading = casesQuery.isPending;
   const [tab, setTab] = useState("all");
-
-  useEffect(() => {
-    let alive = true;
-
-    (async () => {
-      setLoading(true);
-      const data = await fetchSpecialHighschoolCases();
-      if (!alive) return;
-      setRows(data as SpecialHighschoolCaseRow[]);
-      setLoading(false);
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   // 로딩 중에는 '전체' 탭만 노출한다(다른 탭이 잠깐 나타났다가 사라지는
   // 깜빡임을 막기 위함). 데이터가 도착하면 사례가 1건이라도 있는 탭만

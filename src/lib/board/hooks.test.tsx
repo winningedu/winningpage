@@ -12,11 +12,16 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 
 import { ApiError } from "@/lib/http/client";
 import {
+  useAcceptanceRates,
+  useAdmissionCase,
+  useAdmissionCaseLogos,
+  useAdmissionCases,
   useBoardRows,
   useColumn,
   useColumnCategories,
   useColumns,
   useIncrementBoardView,
+  useSpecialHighschoolCases,
 } from "./hooks";
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -153,5 +158,86 @@ describe("칼럼 읽기", () => {
     const { result } = renderHook(() => useColumn(undefined), { wrapper });
     expect(result.current.isLoading).toBe(false);
     expect(mocks.get).not.toHaveBeenCalled();
+  });
+});
+
+describe("합격사례 읽기", () => {
+  const respond = (value: unknown) =>
+    mocks.get.mockReturnValue({
+      json: async (schema: { parse: (v: unknown) => unknown }) =>
+        schema.parse(value),
+    });
+
+  test("useAdmissionCases 는 category 가 있으면 query 로 보낸다", async () => {
+    respond({ items: [] });
+    const { result } = renderHook(() => useAdmissionCases("susi"), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(mocks.get).toHaveBeenCalledWith("board/admission-cases", {
+      searchParams: { category: "susi" },
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  test("useAdmissionCases 는 category 가 없으면 통합 목록을 읽는다", async () => {
+    respond({ items: [] });
+    const { result } = renderHook(() => useAdmissionCases(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(mocks.get).toHaveBeenCalledWith("board/admission-cases", {
+      searchParams: {},
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  test("useAdmissionCase 는 404 이면 null 이고 id 가 비면 읽지 않는다", async () => {
+    mocks.get.mockReturnValue({
+      json: async () => {
+        throw new ApiError({ status: 404, code: "NOT_FOUND", detail: "x" });
+      },
+    });
+    const { result } = renderHook(() => useAdmissionCase("5"), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toBeNull();
+    expect(mocks.get).toHaveBeenCalledWith("board/admission-case", {
+      searchParams: { id: "5" },
+      signal: expect.any(AbortSignal),
+    });
+    mocks.get.mockClear();
+    renderHook(() => useAdmissionCase(undefined), { wrapper });
+    expect(mocks.get).not.toHaveBeenCalled();
+  });
+
+  test("useAcceptanceRates 는 scope 를 보내고 enabled 가 거짓이면 읽지 않는다", async () => {
+    respond({ items: [{ year: 2026, rate: 80 }] });
+    const { result } = renderHook(() => useAcceptanceRates("susi-jungsi"), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(mocks.get).toHaveBeenCalledWith("board/acceptance-rates", {
+      searchParams: { scope: "susi-jungsi" },
+      signal: expect.any(AbortSignal),
+    });
+    mocks.get.mockClear();
+    renderHook(() => useAcceptanceRates("x", { enabled: false }), { wrapper });
+    expect(mocks.get).not.toHaveBeenCalled();
+  });
+
+  test("useAdmissionCaseLogos 는 signal 과 함께 읽는다", async () => {
+    respond({ items: [] });
+    const { result } = renderHook(() => useAdmissionCaseLogos(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(mocks.get).toHaveBeenCalledWith("board/admission-case-logos", {
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  test("useSpecialHighschoolCases 는 signal 과 함께 읽는다", async () => {
+    respond({ items: [] });
+    const { result } = renderHook(() => useSpecialHighschoolCases(), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(mocks.get).toHaveBeenCalledWith("board/special-highschool-cases", {
+      signal: expect.any(AbortSignal),
+    });
   });
 });

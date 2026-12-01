@@ -39,6 +39,7 @@ const admissionCaseLogoRowSchema = z.object({
 });
 
 const specialHighschoolCaseRowSchema = z.looseObject({
+  id: z.union([z.string(), z.number()]),
   school_type: z.string().exactOptional(),
 });
 

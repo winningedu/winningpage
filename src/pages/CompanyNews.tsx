@@ -1134,7 +1134,7 @@ export default function CompanyNews() {
 
   // 조회수 +1 — 상세뷰가 실제로 글을 표시하는 순간에만 1회. rows 로딩이 끝나기 전에는
   // selectedRow가 null이라(= 아직 아무것도 안 보여준 상태) 호출하지 않는다.
-  // 조회수 증가는 서버 미배포·네트워크 실패를 포함해 어떤 경우에도 throw하지 않으므로
+  // 조회수 증가는 서버 미배포, 네트워크 실패를 포함해 어떤 경우에도 throw하지 않으므로
   // (useIncrementBoardView 계약) 상세 화면 렌더에 영향을 주지 않는다. await 하지 않는 것도 의도적이다.
   useEffect(() => {
     if (!selectedId || !selectedRow) return;
