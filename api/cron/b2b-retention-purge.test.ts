@@ -1,7 +1,6 @@
 // GET /api/cron/b2b-retention-purge 계약 검증. 크론 인증 없이는 아무것도 지우지 않는다.
 
 import { readFileSync } from "node:fs";
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -22,26 +21,13 @@ interface Captured {
 }
 
 async function get(authorization?: string, method = "GET"): Promise<Captured> {
-  const captured: Captured = { status: 0, body: undefined };
-  const res = {
-    setHeader: () => {},
-    status(code: number) {
-      captured.status = code;
-      return res;
-    },
-    json(payload: unknown) {
-      captured.body = payload;
-      return res;
-    },
-  } as unknown as VercelResponse;
-  await handler(
-    {
+  const res = await handler.fetch(
+    new Request("https://example.test/api/cron/b2b-retention-purge", {
       method,
       headers: authorization ? { authorization } : {},
-    } as unknown as VercelRequest,
-    res,
+    }),
   );
-  return captured;
+  return { status: res.status, body: await res.json() };
 }
 
 beforeEach(() => {
@@ -76,7 +62,6 @@ describe("GET /api/cron/b2b-retention-purge", () => {
 
     expect(r.status).toBe(200);
     expect(r.body).toEqual({
-      ok: true,
       enrollmentChangesDeleted: 4,
       enrollmentsDeleted: 3,
       accessLogsDeleted: 7,
@@ -121,7 +106,10 @@ describe("GET /api/cron/b2b-retention-purge", () => {
 
   test("정리 함수가 실패하면 500 이다", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    state.rpc.mockResolvedValue({ data: null, error: { code: "XX000" } });
+    state.rpc.mockResolvedValue({
+      data: null,
+      error: Object.assign(new Error("boom"), { code: "XX000" }),
+    });
 
     const r = await get("Bearer cron-secret");
 
