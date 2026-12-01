@@ -4,7 +4,9 @@
 import { createRootApp } from "../_lib/hono/root.js";
 import { account } from "./account/app.js";
 import { admin } from "./admin/app.js";
+import { admission } from "./admission/app.js";
 import { auth } from "./auth/app.js";
+import { board } from "./board/app.js";
 import { consoleApp } from "./console/app.js";
 import { diagnosis } from "./diagnosis/app.js";
 import { enrollment } from "./enrollment/app.js";
@@ -20,7 +22,9 @@ import { studentProfile } from "./student-profile/app.js";
 export const app = createRootApp()
   .route("/api", account)
   .route("/api/admin", admin)
+  .route("/api/admission", admission)
   .route("/api/auth", auth)
+  .route("/api/board", board)
   .route("/api/console", consoleApp)
   .route("/api/diagnosis", diagnosis)
   .route("/api/enrollment", enrollment)
