@@ -60,6 +60,22 @@ const FAILED_MESSAGE = "처리하지 못했어요. 잠시 뒤 다시 시도해 �
 const roleLabel = (t: AccountItem) =>
   t.role === "school_admin" ? ADMIN_ROLE_LABEL : HOMEROOM_ROLE_LABEL;
 
+/** 재발급 동작의 이름. 발송에 성공한 계정과 비밀번호를 정한 계정은 서버가 거절하므로 없다(결정 16). 발송 실패는 W16의 재발송이다. */
+function reissueLabel(t: AccountItem): string | null {
+  if (t.passwordSet || t.sendStatus === "sent") return null;
+  return t.sendStatus === "failed" ? "재발송" : "임시 비밀번호 재발급";
+}
+
+/** 알림톡 발송 칩(사 #120). 발송 기록이 없으면 그리지 않는다. */
+function SendChip({ status }: { status: AccountItem["sendStatus"] }) {
+  if (status === null) return null;
+  return status === "sent" ? (
+    <Chip tone="Success">성공</Chip>
+  ) : (
+    <Chip tone="Danger">발송 실패</Chip>
+  );
+}
+
 /** "2학년 3반(주) + 2학년 5반". 학교 전체 관리자는 전교다. */
 function scopeText(t: AccountItem, gradeLabel: GradeLabeler): string {
   if (t.role === "school_admin") return "전체";
@@ -200,7 +216,10 @@ export default function TeacherAccountsPage() {
                           {roleLabel(t)}
                         </span>
                       </span>
-                      {statusChip(t)}
+                      <span className="flex items-center gap-1.5">
+                        <SendChip status={t.sendStatus} />
+                        {statusChip(t)}
+                      </span>
                     </div>
                     <span className="text-app-label text-ink">
                       {scopeText(t, gradeLabel)}
@@ -230,14 +249,14 @@ export default function TeacherAccountsPage() {
                       {t.id !== ownId && (
                         <MoreMenu
                           items={[
-                            ...(t.passwordSet
-                              ? []
-                              : [
+                            ...(reissueLabel(t)
+                              ? [
                                   {
-                                    label: "임시 비밀번호 재발급",
+                                    label: reissueLabel(t) as string,
                                     onSelect: () => reissue.mutate(t),
                                   },
-                                ]),
+                                ]
+                              : []),
                             {
                               label:
                                 t.status === "active" ? "비활성화" : "활성화",
@@ -264,6 +283,7 @@ export default function TeacherAccountsPage() {
                     <TableHead>아이디</TableHead>
                     <TableHead>비밀번호</TableHead>
                     <TableHead>상태</TableHead>
+                    <TableHead>알림톡 발송</TableHead>
                     <TableHead className="text-right">최근 로그인</TableHead>
                     <TableHead className="w-[15.75rem]">관리</TableHead>
                   </TableRow>
@@ -298,6 +318,9 @@ export default function TeacherAccountsPage() {
                           )}
                         </span>
                       </TableCell>
+                      <TableCell>
+                        <SendChip status={t.sendStatus} />
+                      </TableCell>
                       <TableCell className="text-right">
                         {lastLoginText(t.lastLoginAt)}
                       </TableCell>
@@ -319,14 +342,14 @@ export default function TeacherAccountsPage() {
                               담당 변경/추가
                             </Button>
                           )}
-                          {!t.passwordSet && (
+                          {reissueLabel(t) && (
                             <Button
                               type="button"
                               disabled={reissue.isPending}
                               onClick={() => reissue.mutate(t)}
                               className={small}
                             >
-                              임시 비밀번호 재발급
+                              {reissueLabel(t)}
                             </Button>
                           )}
                           {t.id !== ownId && (
