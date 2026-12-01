@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 
 import Chip from "@/components/Chip";
+import type { BoardRow } from "../../../shared/board/rows.js";
 
 /**
  * 게시판(회사소식·공지사항) 공통 표 — 번호 / 제목 / 조회수 / 작성일 4컬럼.
@@ -116,18 +117,11 @@ function defaultFormatDate(value: unknown) {
   return value ? String(value).slice(0, 10) : "";
 }
 
-type BoardRow = {
-  id?: string | number;
-  is_pinned?: boolean;
-  title?: string;
-  created_at?: string;
-  view_count?: number;
-  [key: string]: unknown;
-};
-
 /** getViewCount 미주입 시의 최소 폴백. boardData.getViewCount 와 동일 판정. */
 function defaultGetViewCount(row: BoardRow) {
-  return Number.isFinite(row?.view_count) ? (row.view_count as number) : null;
+  return typeof row.view_count === "number" && Number.isFinite(row.view_count)
+    ? row.view_count
+    : null;
 }
 
 function PinnedChip({ className = "" }: { className?: string }) {

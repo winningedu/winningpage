@@ -1,31 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const result = vi.fn();
-const calls: Array<[string, ...unknown[]]> = [];
+const get = vi.fn();
 
-vi.mock("@/lib/supabase", () => {
-  const chain: Record<string, unknown> = {};
-  for (const name of ["select", "eq", "order"]) {
-    chain[name] = (...args: unknown[]) => {
-      calls.push([name, ...args]);
-      return name === "order" &&
-        calls.filter((c) => c[0] === "order").length >= 2
-        ? result()
-        : chain;
-    };
-  }
-  return {
-    supabase: {
-      from: (table: string) => {
-        calls.push(["from", table]);
-        return chain;
-      },
-    },
-  };
-});
+vi.mock("@/lib/http/client", () => ({
+  ApiError: class ApiError extends Error {
+    readonly status: number | null;
+    constructor(init: { status: number | null }) {
+      super("api");
+      this.status = init.status;
+    }
+  },
+  api: { get: (...args: unknown[]) => get(...args) },
+}));
 
 import {
   ALL_CATEGORY,
+  fetchColumnById,
   fetchColumnCategories,
   getCategoryLabel,
 } from "./columnData";
@@ -45,26 +35,45 @@ describe("getCategoryLabel", () => {
 });
 
 describe("fetchColumnCategories", () => {
-  beforeEach(() => {
-    result.mockReset();
-    calls.length = 0;
-  });
+  beforeEach(() => get.mockReset());
 
-  it("활성 행을 sort_order, label 순으로 조회해 label 배열로 돌려준다", async () => {
-    result.mockReturnValue({
-      data: [{ label: "A" }, { label: "B" }],
-      error: null,
-    });
+  it("서버가 준 활성 label 배열을 그대로 돌려준다", async () => {
+    get.mockReturnValue({ json: async () => ({ items: ["A", "B"] }) });
     expect(await fetchColumnCategories()).toEqual(["A", "B"]);
-    expect(calls).toContainEqual(["from", "column_categories"]);
-    expect(calls).toContainEqual(["eq", "is_active", true]);
-    expect(calls).toContainEqual(["order", "sort_order", { ascending: true }]);
-    expect(calls).toContainEqual(["order", "label", { ascending: true }]);
+    expect(get).toHaveBeenCalledWith("board/column-categories");
   });
 
   it("조회가 실패하면 빈 배열로 대체한다", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    result.mockReturnValue({ data: null, error: new Error("boom") });
+    get.mockReturnValue({
+      json: async () => {
+        throw new Error("boom");
+      },
+    });
     expect(await fetchColumnCategories()).toEqual([]);
+  });
+});
+
+describe("fetchColumnById", () => {
+  beforeEach(() => get.mockReset());
+
+  it("서버가 404 를 주면 null 이고 로그를 남기지 않는다", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { ApiError } = await import("@/lib/http/client");
+    get.mockReturnValue({
+      json: async () => {
+        throw new ApiError({ status: 404, code: "NOT_FOUND", detail: "x" });
+      },
+    });
+    expect(await fetchColumnById("zz")).toBeNull();
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("id 를 문자열 query 로 보내고 item 을 돌려준다", async () => {
+    get.mockReturnValue({ json: async () => ({ item: { id: "7" } }) });
+    expect(await fetchColumnById(7)).toEqual({ id: "7" });
+    expect(get).toHaveBeenCalledWith("board/column", {
+      searchParams: { id: "7" },
+    });
   });
 });

@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { getAppSettingBool } from "@/lib/appSettings";
-import { supabase } from "@/lib/supabase";
 
 /**
  * app_settings.signup_enabled 게이트(WC074) — 가입 CTA 노출 여부.
@@ -20,7 +19,7 @@ export function useSignupEnabled(): boolean | null {
   useEffect(() => {
     let alive = true;
 
-    getAppSettingBool(supabase, "signup_enabled").then((value) => {
+    getAppSettingBool("signup_enabled").then((value) => {
       if (alive) setEnabled(value);
     });
 

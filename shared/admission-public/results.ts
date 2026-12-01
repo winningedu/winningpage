@@ -8,12 +8,14 @@ export interface UniversityIndexRow {
   university_key: string | null;
   university_name: string | null;
   dept_count: number | null;
+  [key: string]: unknown;
 }
 
 export interface DepartmentIndexRow {
   department_key: string | null;
   department_name: string | null;
   tracks: string[] | null;
+  [key: string]: unknown;
 }
 
 export interface TrendingDepartmentRow {
@@ -22,6 +24,7 @@ export interface TrendingDepartmentRow {
   university_key: string | null;
   department_key: string | null;
   logo_url: string | null;
+  [key: string]: unknown;
 }
 
 /** GET /api/admission/result-universities */

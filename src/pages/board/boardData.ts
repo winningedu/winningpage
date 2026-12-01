@@ -1,6 +1,14 @@
-import { supabase } from "@/lib/supabase";
+import { api } from "@/lib/http/client";
 import { formatDate } from "@/lib/time/format";
 import { browserTimeZone, isValidTimeZone } from "@/lib/time/zone";
+import {
+  type BoardRow,
+  type BoardTable,
+  boardRowsResponse,
+  boardViewResponse,
+} from "../../../shared/board/rows.js";
+
+export type { BoardRow };
 
 /**
  * 게시판(회사소식/공지사항) 공통 데이터 레이어.
@@ -26,35 +34,18 @@ export const BOARD_SOURCES = Object.freeze({
   notices: "notices",
 });
 
-type BoardSourceKey = keyof typeof BOARD_SOURCES;
-type BoardTableName = (typeof BOARD_SOURCES)[BoardSourceKey];
-
-const BOARD_TABLE_NAMES = Object.freeze(Object.values(BOARD_SOURCES));
-
 /** 페이지당 행 수 (설계 결정 D5). */
 export const BOARD_PAGE_SIZE = 10;
-
-export type BoardRow = {
-  id?: string | number;
-  title?: string;
-  is_pinned?: boolean;
-  sort_order?: number;
-  created_at?: string;
-  view_count?: number;
-  [key: string]: unknown;
-};
 
 /**
  * BOARD_SOURCES 값(=테이블명)만 통과시킨다. key('companyNews')로 넘어와도 받아준다.
  * 허용되지 않으면 null.
  */
-function resolveBoardTable(source: string): BoardTableName | null {
-  if ((BOARD_TABLE_NAMES as string[]).includes(source)) {
-    return source as BoardTableName;
+function resolveBoardTable(source: string): BoardTable | null {
+  if (source === BOARD_SOURCES.companyNews || source === "companyNews") {
+    return "company_news";
   }
-  if (Object.hasOwn(BOARD_SOURCES, source)) {
-    return BOARD_SOURCES[source as BoardSourceKey];
-  }
+  if (source === BOARD_SOURCES.notices) return "notices";
   return null;
 }
 
@@ -77,22 +68,15 @@ export async function fetchBoardRows(
     return { rows: [], total: 0 };
   }
 
-  const { data, error } = await supabase
-    .from(table)
-    .select("*")
-    .eq("is_active", true)
-    .order("is_pinned", { ascending: false })
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: false });
-
-  if (error) {
+  try {
+    const { items } = await api
+      .get("board/rows", { searchParams: { source: table } })
+      .json(boardRowsResponse);
+    return { rows: items, total: items.length };
+  } catch (error) {
     console.error("게시판 조회 실패:", error);
     return { rows: [], total: 0 };
   }
-
-  const rows = (data || []) as BoardRow[];
-
-  return { rows, total: rows.length };
 }
 
 /**
@@ -229,17 +213,10 @@ export async function incrementBoardView(
   }
 
   try {
-    const { error } = await supabase.rpc("increment_board_view", {
-      p_source: table,
-      // p_id는 text 인자다 — 게시판마다 id 컬럼 타입(uuid/bigint)이 달라
-      // 이 함수 시그니처가 string | number를 받는다.
-      p_id: String(id),
-      p_tz: timeZone,
-    });
-
-    if (error) {
-      console.warn("조회수 증가 실패(무시):", error);
-    }
+    // 서버가 보는 사람의 IP 와 UA 로 하루 1회 중복을 막고, 시간대는 X-Time-Zone 헤더가 싣는다.
+    await api
+      .post("board/view", { json: { source: table, id: String(id) } })
+      .json(boardViewResponse);
   } catch (err) {
     console.warn("조회수 증가 실패(무시):", err);
   }

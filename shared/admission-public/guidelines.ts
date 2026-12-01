@@ -3,9 +3,20 @@
 
 import { z } from "zod";
 
+export interface GuidelineUniversityRow {
+  created_at: string | null;
+  id: string;
+  is_active: boolean | null;
+  name: string;
+  region: string;
+  sort_order: number | null;
+  special_group: string | null;
+  updated_at: string | null;
+}
+
 /** GET /api/admission/guideline-universities */
 export const guidelineUniversitiesResponse = z.object({
-  items: z.array(z.record(z.string(), z.unknown())),
+  items: z.array(z.custom<GuidelineUniversityRow>()),
 });
 
 /** GET /api/admission/guideline-resource-index?year= : 본문 없이 has_* 불리언만 든 가벼운 뷰. */

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-const rpc = vi.fn();
-vi.mock("@/lib/supabase", () => ({
-  supabase: { rpc: (...a: unknown[]) => rpc(...a) },
+const post = vi.fn();
+vi.mock("@/lib/http/client", () => ({
+  api: { post: (...a: unknown[]) => post(...a), get: vi.fn() },
 }));
 
 import { formatBoardDate, incrementBoardView } from "./boardData";
@@ -22,17 +22,30 @@ describe("formatBoardDate", () => {
 
 describe("incrementBoardView", () => {
   beforeEach(() => {
-    rpc.mockReset();
-    rpc.mockResolvedValue({ error: null });
+    post.mockReset();
+    post.mockReturnValue({ json: async () => ({ view_count: 3 }) });
   });
 
-  test("브라우저 시간대를 p_tz 로 넘긴다", async () => {
+  test("서버 라우트에 테이블과 id 를 보낸다(시간대는 api 클라이언트 헤더가 싣는다)", async () => {
     await incrementBoardView("notices", "abc");
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    expect(rpc).toHaveBeenCalledWith("increment_board_view", {
-      p_source: "notices",
-      p_id: "abc",
-      p_tz: tz,
+    expect(post).toHaveBeenCalledWith("board/view", {
+      json: { source: "notices", id: "abc" },
     });
+  });
+
+  test("실패해도 던지지 않는다", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    post.mockReturnValue({
+      json: async () => {
+        throw new Error("network");
+      },
+    });
+    await expect(incrementBoardView("notices", "abc")).resolves.toBeUndefined();
+  });
+
+  test("허용 밖 source 는 요청하지 않는다", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await incrementBoardView("profiles", "abc");
+    expect(post).not.toHaveBeenCalled();
   });
 });
