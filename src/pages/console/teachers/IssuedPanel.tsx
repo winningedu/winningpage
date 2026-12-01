@@ -41,6 +41,9 @@ export default function IssuedPanel({ rows, onClose }: IssuedPanelProps) {
           </li>
         ))}
       </ul>
+      <p className="text-app-label text-ink">
+        카카오톡으로 아이디와 비밀번호 전달을 시도합니다.
+      </p>
       <p className="text-app-label text-ink-sub">
         임시 비밀번호는 화면에 보이지 않아요. 안내 파일은 지금 한 번만 내려받을
         수 있어요

@@ -252,6 +252,30 @@ ${siteBrand()} ${v(vars, "계정종류")} 계정 정보를 안내드립니다.
       linkPc: `${siteWww()}/teacher`,
     }),
   },
+
+  /**
+   * 스쿨멘토 학생 가입 안내(원부 6절, UO_3688). 수신자는 가입 때 인증한 학부모 번호.
+   * @schoolmentor 채널에만 승인된 템플릿이라 브랜드와 주소를 사이트에 따라 바꾸지 않고 승인 문안 그대로 둔다.
+   * 스쿨멘토 템플릿은 모두 대체 문자를 보내지 않는다.
+   */
+  studentSignup: {
+    codeEnv: "ALIGO_TPL_STUDENT_SIGNUP",
+    subject: "스쿨멘토 학생 가입 안내",
+    build: (vars) => `안녕하세요, 스쿨멘토입니다.
+
+${v(vars, "학생이름")} 학생이 ${v(vars, "학교명")} 소속으로 스쿨멘토에 가입했습니다.
+
+가입 시 입력한 학부모 연락처로 안내를 드립니다. 앞으로 목표관리 일간, 주간, 월간 리포트와 기관 공지가 이 번호로 전달됩니다.
+
+수신을 원하지 않으시면 학생 마이페이지에서 학부모 연락처를 삭제하거나 고객센터로 문의해 주세요.`,
+    button: () => ({
+      name: "스쿨멘토 바로가기",
+      linkType: "WL",
+      linkTypeName: "웹링크",
+      linkMo: "https://www.schoolmentor.kr",
+      linkPc: "https://www.schoolmentor.kr",
+    }),
+  },
 } satisfies Record<string, AlimtalkTemplate>;
 
 export type AlimtalkTemplateKey = keyof typeof templates;

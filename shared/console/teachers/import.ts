@@ -45,6 +45,8 @@ export const importResponseSchema = z.object({
       loginId: z.string(),
       tempPassword: z.string(),
       rowIndexes: z.array(z.number().int()),
+      /** 계정 안내 알림톡 결과(W15 발송 결과, 사 #126). */
+      sendStatus: z.enum(["sent", "failed", "skipped"]),
     }),
   ),
 });
