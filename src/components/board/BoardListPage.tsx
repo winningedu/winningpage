@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import BoardBannerImage from "@/components/BoardBannerImage";
-import type { BoardBanner } from "@/config/sites";
+import type { BoardBanner } from "@/config/types";
 import {
   BOARD_PAGE_SIZE,
   type BoardRow,

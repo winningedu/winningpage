@@ -13,13 +13,9 @@ import type {
   QuestionId,
   TrackCode,
 } from "@/lib/diagnosis-v3/types";
-import {
-  draftTrack,
-  q23Order,
-  type SurveyDraft,
-  showsQ3Target,
-} from "@/lib/renewalSurvey";
-import CascadingSelect, { type CascadeLevel } from "./CascadingSelect";
+import { draftTrack, q23Order, showsQ3Target } from "@/lib/renewalSurvey";
+import type { SurveyDraft } from "../../../../shared/renewal-survey/types.js";
+import CascadingSelect from "./CascadingSelect";
 import ConditionalTextInput from "./ConditionalTextInput";
 import {
   MockGradesField,
@@ -31,6 +27,7 @@ import LikertMatrix from "./LikertMatrix";
 import OptionGroup from "./OptionGroup";
 import QuestionCard from "./QuestionCard";
 import ScheduleInput from "./ScheduleInput";
+import type { CascadeLevel } from "./types";
 
 interface ChoiceFieldProps {
   id: QuestionId;

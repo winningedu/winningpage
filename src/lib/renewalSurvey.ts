@@ -31,13 +31,11 @@ import {
   type ValidationError,
   validateAnswers,
 } from "@/lib/diagnosis-v3/validate";
+import type { SurveyDraft } from "../../shared/renewal-survey/types.js";
 
 // ---------------------------------------------------------------------------
 // v3 survey (score source 13_문항메타, 16_문항규칙)
 // ---------------------------------------------------------------------------
-
-/** Survey state while answering: v3 answer fields plus in-progress inputs. */
-export type SurveyDraft = Readonly<Record<string, unknown>>;
 
 type Fields = Readonly<Record<string, unknown>>;
 
