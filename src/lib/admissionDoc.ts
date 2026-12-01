@@ -13,13 +13,42 @@
 // 설계 문서 §2(스키마), §2.4(validator 불변식) 근거.
 // =====================================================================
 
-export type SectionKey =
-  | "previous_year_changes"
-  | "selection_method"
-  | "minimum_requirements"
-  | "exam_schedule"
-  | "school_record_method"
-  | "recruitment_quota";
+import type {
+  AdmissionDoc,
+  Block,
+  Cell,
+  Column,
+  SectionKey,
+  TableBlock,
+  Warning,
+} from "./admission/types.js";
+
+export type {
+  AdmissionDoc,
+  Block,
+  Cell,
+  Column,
+  SectionKey,
+  TableBlock,
+  Warning,
+} from "./admission/types.js";
+
+interface LintFindings {
+  totalCells: number;
+  emptyCells: number;
+  numericOnlyLabelColumns: {
+    variant?: string;
+    role: string;
+    label: string;
+    columnIndex: number;
+  }[];
+  rawHtmlBlockCount: number;
+}
+
+interface AdmissionDocLint extends LintFindings {
+  emptyCellRatio: number;
+  warnings: Warning[];
+}
 
 const SECTION_KEYS: SectionKey[] = [
   "previous_year_changes",
@@ -40,147 +69,6 @@ export const HWP_SECTION_JSON_KEYS: Record<SectionKey, string> = {
   exam_schedule: "exam_schedule_json",
   school_record_method: "school_record_method_json",
   recruitment_quota: "recruitment_quota_json",
-};
-
-/**
- * jsonb 컬럼 1개 = doc 1개.
- * v - 렌더러는 v!==1이면 doc을 무시하고 html 폴백(조용한 성공 금지).
- * generator - 예: 'admissionParsing@<git short sha>'
- * generatedAt - ISO8601. 변경 감지 비교(stableStringifyDoc)에서 제외.
- * wrapModifier - 루트 wrap에 붙는 modifier. 특수대학 wrap 표현용.
- * blocks - 빈 배열 = 콘텐츠 없음(isEmptyDoc 판정의 유일 기준).
- * warnings - 렌더 무영향. 어드민/검증/QA가 읽는다.
- */
-export type AdmissionDoc = {
-  v: 1;
-  section: SectionKey;
-  source:
-    | "parser"
-    | "legacy-html"
-    | "html-import"
-    | "bundled-special"
-    | "manual";
-  generator: string;
-  generatedAt: string;
-  wrapModifier?: "special";
-  blocks: Block[];
-  warnings?: Warning[];
-};
-
-export type Block =
-  | TableBlock
-  | KeyValueBlock
-  | PlainListBlock
-  | PreTextBlock
-  | EmptyBoxBlock
-  | NoteBlock
-  | FootnoteBlock
-  | HeadingBlock
-  | GroupBlock
-  | RawHtmlBlock;
-
-/**
- * role - 'type'|'name'|'seats'|'minimum'|'method'|'target'|'schedule'|'areas'|'note'|'no'|'title'|'content'|'group'|'unit'|'series'|'data' 등.
- * label - 표시 문자열.
- * align - 미지정 시 variant 기본 규칙.
- */
-export type Column = {
-  role: string;
-  label: string;
-  align?: "left" | "center";
-};
-
-/**
- * 표. 렌더러가 variant 값으로 (a) className 조합 (b) 셀 클래스 규칙
- * (c) 빈값 표기('-' 리터럴 vs muted span) (d) 스크롤 래퍼 modifier를 전부 결정한다.
- * rows - 항상 columns.length 길이(직사각형).
- * groups - recruitExact 전용 상단 그룹 헤더.
- * fixedColumnCount - groups가 있을 때 rowSpan=2를 받는 선두 컬럼 수.
- */
-export type TableBlock = {
-  kind: "table";
-  variant:
-    | "selection"
-    | "change"
-    | "exam"
-    | "minimum"
-    | "recordInfo"
-    | "score"
-    | "special"
-    | "recruit"
-    | "recruitExact"
-    | "generic";
-  columns: Column[];
-  rows: Cell[][];
-  groups?: { name: string; count: number }[];
-  fixedColumnCount?: number;
-};
-
-export type Cell =
-  | string
-  | { text: string; badge: "minimumHas" | "minimumNone" }
-  | { chips: { label: string; value: string }[] };
-
-type KeyValueBlock = {
-  kind: "keyValue";
-  rows: { label: string; content: string }[];
-};
-
-type PlainListBlock = {
-  kind: "plainList";
-  items: { type: "bullet" | "subtitle" | "text"; text: string }[];
-};
-
-type PreTextBlock = {
-  kind: "preText";
-  text: string;
-};
-
-type EmptyBoxBlock = {
-  kind: "emptyBox";
-  message: string;
-};
-
-type NoteBlock = {
-  kind: "note";
-  text: string;
-};
-
-type FootnoteBlock = {
-  kind: "footnote";
-  items: string[];
-};
-
-type HeadingBlock = {
-  kind: "heading";
-  text: string;
-};
-
-/** 제목 + 표를 하나로 묶는 grid 컨테이너. 특수대학·환산표 필수. */
-type GroupBlock = {
-  kind: "group";
-  title?: string;
-  children: Block[];
-};
-
-/** 탈출 해치 — 구조화 표현이 존재한 적 없는 입력을 무손실 보존. 잔량이 곧 남은 부채의 정량 지표다. */
-type RawHtmlBlock = {
-  kind: "rawHtml";
-  html: string;
-  reason: "curated-html" | "input-was-html" | "import-failed";
-};
-
-export type Warning = {
-  code:
-    | "fallback-plain-list"
-    | "label-inferred"
-    | "chunk-split-heuristic"
-    | "group-header-reinferred"
-    | "subject-marks-flattened"
-    | "merge-info-lost"
-    | "masked-token"
-    | "curated-html-preserved";
-  detail?: string;
 };
 
 // nth-child 폭 규칙(AdmissionGuidelines.jsx의 인라인 style) 붕괴 방어선.
@@ -431,18 +319,6 @@ function isCellEmpty(cell: Cell): boolean {
   return true;
 }
 
-type LintFindings = {
-  totalCells: number;
-  emptyCells: number;
-  numericOnlyLabelColumns: {
-    variant?: string;
-    role: string;
-    label: string;
-    columnIndex: number;
-  }[];
-  rawHtmlBlockCount: number;
-};
-
 function lintTableBlock(block: TableBlock, findings: LintFindings) {
   const rowCount = block.rows.length;
   const colCount = block.columns.length;
@@ -487,19 +363,9 @@ function lintBlocks(
  * 숫자만 든 라벨류 컬럼(파싱 컬럼 밀림 의심), warnings·rawHtml 잔량을
  * 집계한다.
  */
-export function lintAdmissionDoc(doc: AdmissionDoc | null | undefined): {
-  totalCells: number;
-  emptyCells: number;
-  emptyCellRatio: number;
-  numericOnlyLabelColumns: {
-    variant?: string;
-    role: string;
-    label: string;
-    columnIndex: number;
-  }[];
-  rawHtmlBlockCount: number;
-  warnings: Warning[];
-} {
+export function lintAdmissionDoc(
+  doc: AdmissionDoc | null | undefined,
+): AdmissionDocLint {
   const findings: LintFindings = {
     totalCells: 0,
     emptyCells: 0,

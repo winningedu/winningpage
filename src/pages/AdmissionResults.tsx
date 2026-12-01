@@ -9,7 +9,6 @@ import {
 } from "react";
 import { useSearchParams } from "react-router";
 import { site } from "@/config/site";
-import type { ComboOption } from "./admissionResults/ComboField";
 import {
   CONTAINER,
   formatDeptCount,
@@ -17,6 +16,7 @@ import {
 } from "./admissionResults/constants";
 import SearchView, { TrendingBlock } from "./admissionResults/SearchView";
 import { LoadingBlock } from "./admissionResults/StateBlocks";
+import type { ComboOption } from "./admissionResults/types";
 import {
   useSusiDepartments,
   useSusiUniversities,

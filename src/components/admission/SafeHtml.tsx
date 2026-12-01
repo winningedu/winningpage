@@ -23,6 +23,10 @@ type AllowedTag =
   | "a"
   | "img";
 
+interface ConvertBudget {
+  count: number;
+}
+
 // dangerouslySetInnerHTML을 대체하는 화이트리스트 렌더러.
 // DOMParser로 문자열을 파싱한 뒤 재귀적으로 React 엘리먼트로 변환한다.
 // 내부적으로도 dangerouslySetInnerHTML을 쓰지 않는다 — 쓰면 이 컴포넌트의 존재 이유가 사라진다.
@@ -204,10 +208,6 @@ function convertAttributes(
     props.rel = "noopener noreferrer";
   }
   return props;
-}
-
-interface ConvertBudget {
-  count: number;
 }
 
 function convertChildNodes(

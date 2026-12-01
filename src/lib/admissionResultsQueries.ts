@@ -34,7 +34,10 @@ import {
 } from "./admissionResults";
 import { api } from "./http/client";
 
-type QueryResult<T> = { data: T[]; error: unknown };
+interface QueryResult<T> {
+  data: T[];
+  error: unknown;
+}
 
 // 통합 테이블(admission_results)은 sql/53에서 recruitment_period 축이 제거돼
 // **수시 전용**이 됐다(원본 자료 3종 어디에도 모집시기 개념이 없음 — 명세 §6.1 Q1 확정).

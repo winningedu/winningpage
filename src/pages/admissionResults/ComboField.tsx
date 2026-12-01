@@ -8,17 +8,7 @@ import {
   useState,
 } from "react";
 import { PopoverStatus } from "./StateBlocks";
-
-export interface ComboOption {
-  key: string;
-  label: string;
-  meta?: string;
-}
-
-export interface ComboValue {
-  key: string;
-  label: string;
-}
+import type { ComboOption, ComboValue } from "./types";
 
 /**
  * 셀렉터 바의 입력형 combobox 1개. 대학교/모집단위 두 필드가 이 컴포넌트를 공유하고
@@ -51,6 +41,29 @@ export interface ComboValue {
 // 중점 4종 → U+00B7(·) 통일. 로더(scripts/build-admission-results-csv.py:96-102)의
 // MIDDLE_DOT_VARIANTS와 같은 집합이다: ‧ U+2027 / ・ U+30FB / ․ U+2024 / ∙ U+2219.
 // 눈으로 구분이 안 되는 글리프라 정규식에는 이스케이프로 적는다(위 주석이 대조본).
+interface ComboFieldProps {
+  label: string;
+  placeholder?: string;
+  // SelectorBar가 자기 optional props(university?/onSelectUniversity? 등)를
+  // 그대로 넘기므로 exactOptionalPropertyTypes라 undefined도 명시적으로 열어 둔다.
+  value?: ComboValue | null | undefined;
+  options?: ComboOption[];
+  onSelect?: ((option: ComboOption) => void) | undefined;
+  onClear?: (() => void) | undefined;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  disabled?: boolean;
+  disabledMessage?: string;
+  loading?: boolean | undefined;
+  error?: boolean | undefined;
+  onRetry?: (() => void) | undefined;
+  emptyTitle?: string;
+  emptyDescription?: string;
+  noResultTitle?: string;
+  noResultDescription?: string;
+  className?: string;
+}
+
 const MIDDLE_DOT_VARIANTS = /[\u2027\u30fb\u2024\u2219]/g;
 const NBSP = /\u00a0/g;
 
@@ -104,28 +117,7 @@ export default function ComboField({
   noResultTitle = "검색 결과가 없습니다.",
   noResultDescription = "띄어쓰기와 중점(·)은 무시하고 찾습니다.",
   className = "",
-}: {
-  label: string;
-  placeholder?: string;
-  // SelectorBar가 자기 optional props(university?/onSelectUniversity? 등)를
-  // 그대로 넘기므로 exactOptionalPropertyTypes라 undefined도 명시적으로 열어 둔다.
-  value?: ComboValue | null | undefined;
-  options?: ComboOption[];
-  onSelect?: ((option: ComboOption) => void) | undefined;
-  onClear?: (() => void) | undefined;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  disabled?: boolean;
-  disabledMessage?: string;
-  loading?: boolean | undefined;
-  error?: boolean | undefined;
-  onRetry?: (() => void) | undefined;
-  emptyTitle?: string;
-  emptyDescription?: string;
-  noResultTitle?: string;
-  noResultDescription?: string;
-  className?: string;
-}) {
+}: ComboFieldProps) {
   const reactId = useId();
   const inputId = `${reactId}-input`;
   const listboxId = `${reactId}-listbox`;

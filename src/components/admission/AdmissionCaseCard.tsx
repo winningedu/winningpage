@@ -4,10 +4,22 @@ import {
   getThumbnailUrl,
 } from "@/pages/admission/admissionCaseData";
 
-type ThumbnailProps = {
+interface ThumbnailProps {
   url?: string | undefined;
   title?: string | undefined;
-};
+}
+
+export interface AdmissionCaseRow {
+  id: string | number;
+  category: string;
+  title?: string;
+  created_at?: string;
+  [key: string]: unknown;
+}
+
+interface AdmissionCaseCardProps {
+  row: AdmissionCaseRow;
+}
 
 function Thumbnail({ url, title }: ThumbnailProps) {
   if (!url) {
@@ -27,18 +39,6 @@ function Thumbnail({ url, title }: ThumbnailProps) {
     />
   );
 }
-
-export type AdmissionCaseRow = {
-  id: string | number;
-  category: string;
-  title?: string;
-  created_at?: string;
-  [key: string]: unknown;
-};
-
-type AdmissionCaseCardProps = {
-  row: AdmissionCaseRow;
-};
 
 export default function AdmissionCaseCard({ row }: AdmissionCaseCardProps) {
   const thumbnail = getThumbnailUrl(row);

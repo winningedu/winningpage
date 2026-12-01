@@ -8,13 +8,11 @@ import {
   SPECIAL_HS_TABS,
 } from "./specialHighschoolData";
 
-const TABPANEL_ID = "special-hs-tabpanel";
-
 // special_highschool_cases 행 — 이 화면이 실제로 읽는 필드만 좁혀서 둔다.
 // specialHighschoolData.ts의 filterByType은 { school_type? } 만 아는 더 느슨한 타입을
 // 쓰므로(그 파일은 이번 배치 대상이 아니라 수정하지 않는다), 그 반환값을 이 타입으로
 // 다시 좁혀 SpecialHighschoolCaseCard가 기대하는 필드(id 포함)를 되살린다.
-type SpecialHighschoolCaseRow = {
+interface SpecialHighschoolCaseRow {
   id: string | number;
   school_type?: string;
   year?: number | string;
@@ -25,7 +23,9 @@ type SpecialHighschoolCaseRow = {
   sort_order?: number;
   created_at?: string;
   [key: string]: unknown;
-};
+}
+
+const TABPANEL_ID = "special-hs-tabpanel";
 
 export default function SpecialHighschoolCases() {
   const [rows, setRows] = useState<SpecialHighschoolCaseRow[]>([]);

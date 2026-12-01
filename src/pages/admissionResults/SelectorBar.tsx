@@ -1,4 +1,4 @@
-import ComboField, { type ComboOption, type ComboValue } from "./ComboField";
+import ComboField from "./ComboField";
 import {
   DEPARTMENT_LABEL,
   DEPARTMENT_LOCKED_MESSAGE,
@@ -7,6 +7,7 @@ import {
   UNIVERSITY_LABEL,
   UNIVERSITY_PLACEHOLDER,
 } from "./constants";
+import type { ComboOption, ComboValue } from "./types";
 
 /**
  * [대학교][모집단위][조회] 3분할 바 (Figma 2029:854).
@@ -22,7 +23,7 @@ import {
  *   >= wide   : 시안대로 1행 3분할 (필드 flex-1, 조회 7.75rem)
  * 컨테이너에 overflow-hidden을 걸지 않는다 — 팝오버가 바 밖으로 나와야 한다.
  */
-type SelectorBarProps = {
+interface SelectorBarProps {
   // 호출부(AdmissionResults.tsx)는 선택 없음을 null로 표현한다(ComboField.value와
   // 동일 관례) — undefined만 허용하면 그 null을 그대로 못 받는다.
   university?: ComboValue | null;
@@ -42,7 +43,7 @@ type SelectorBarProps = {
   onClearUniversity?: () => void;
   onClearDepartment?: () => void;
   onSubmit?: () => void;
-};
+}
 
 export default function SelectorBar({
   university,

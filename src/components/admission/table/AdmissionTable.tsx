@@ -1,13 +1,17 @@
 import type { ReactNode } from "react";
 import type { TableBlock } from "@/lib/admissionDoc";
-import {
-  type CellDesc,
-  describeCell,
-  describeHeader,
-  describeTable,
-  type HeaderCellDesc,
-} from "./tableModel";
+import type { CellDesc, HeaderCellDesc } from "../types";
+import { describeCell, describeHeader, describeTable } from "./tableModel";
 import viewSlots from "./viewSlots";
+
+interface AdmissionTableProps {
+  block: TableBlock;
+  /** 기본 슬롯/파리티 선택용 */
+  mode?: "view" | "edit";
+  slots?: TableSlots;
+  /** VIEW_PARITY 위에 덮어쓸 값만 */
+  parity?: Partial<TableParity>;
+}
 
 export interface TableParity {
   cellClassNames: boolean;
@@ -79,14 +83,7 @@ export default function AdmissionTable({
   mode = "view",
   slots,
   parity,
-}: {
-  block: TableBlock;
-  /** 기본 슬롯/파리티 선택용 */
-  mode?: "view" | "edit";
-  slots?: TableSlots;
-  /** VIEW_PARITY 위에 덮어쓸 값만 */
-  parity?: Partial<TableParity>;
-}) {
+}: AdmissionTableProps) {
   const desc = describeTable(block);
   // 표로 그릴 수 없는 block(columns/rows가 배열이 아님). 이전에는
   // TableBlockView.jsx:10이 들고 있던 가드이며, 골격이 흡수해 호출자 전부가

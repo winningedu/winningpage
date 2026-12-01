@@ -20,6 +20,16 @@ interface LogoItem {
   rowNo?: number;
 }
 
+interface AcceptanceRateHeroProps {
+  scope?: string;
+  // QA 시트(입시정보 카테고리) 반영 — 페이지별로 통계 숫자·로고 스트립을
+  // 완전히 끌 수 있게 하는 스위치. 기본값은 기존 동작(둘 다 노출) 그대로다.
+  showRates?: boolean;
+  showLogos?: boolean;
+  // 지정하면 조회한 합격률 숫자 대신 이 정적 문구를 노출한다(showRates=true일 때만 의미가 있다).
+  headlineOverride?: string;
+}
+
 function toLogoItems(dbRows: AdmissionCaseLogoRow[]): LogoItem[] {
   return dbRows.map((row) => ({
     key: row.id,
@@ -74,15 +84,7 @@ export default function AcceptanceRateHero({
   showRates = true,
   showLogos = true,
   headlineOverride,
-}: {
-  scope?: string;
-  // QA 시트(입시정보 카테고리) 반영 — 페이지별로 통계 숫자·로고 스트립을
-  // 완전히 끌 수 있게 하는 스위치. 기본값은 기존 동작(둘 다 노출) 그대로다.
-  showRates?: boolean;
-  showLogos?: boolean;
-  // 지정하면 조회한 합격률 숫자 대신 이 정적 문구를 노출한다(showRates=true일 때만 의미가 있다).
-  headlineOverride?: string;
-}) {
+}: AcceptanceRateHeroProps) {
   const { heroLabel } = HERO_SCOPES[scope] || DEFAULT_HERO_SCOPE_CONFIG;
   // 폴백 수치 없음(QA 시트 2026-08-21) — 숫자 블록은 DB 조회 결과가 도착해
   // 실제 값이 있을 때만 나타난다. 첫 페인트에는 렌더되지 않는다.

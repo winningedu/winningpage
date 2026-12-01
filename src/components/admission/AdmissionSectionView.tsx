@@ -1,4 +1,4 @@
-import type { AdmissionDoc } from "@/lib/admissionDoc";
+import type { AdmissionDoc } from "@/lib/admission/types";
 import { isEmptyDoc } from "@/lib/admissionDoc";
 import { getSectionTitleText, stripHtmlToText } from "@/lib/admissionParsing";
 import { renderBlock } from "./blocks/renderBlock";

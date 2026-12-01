@@ -1,7 +1,7 @@
 // buildSafeTextSectionHtml(admissionParsing.js:2724) 재현.
-type PreTextViewProps = {
+interface PreTextViewProps {
   text?: string | null;
-};
+}
 
 export default function PreTextView({ text }: PreTextViewProps) {
   if (!text) return null;
