@@ -86,6 +86,10 @@
       "destination": "/api/app"
     },
     {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))(?:create-consult-request|mentor-apply(?:/faq)?|mentor-apply-upload-url)/?)",
+      "destination": "/api/app"
+    },
+    {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))student-profile(?:/(?:name|promote))?/?)",
       "destination": "/api/app"
     },
