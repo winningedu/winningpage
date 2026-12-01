@@ -21,8 +21,6 @@ import { site } from "../config/site";
 import { getAuthHeader } from "./apiFetch";
 import { ApiError, api } from "./http/client";
 
-const QA_ACCOUNT_RESTRICTED = "QA_ACCOUNT_RESTRICTED";
-
 interface ParentLinkFail {
   ok: false;
   reason: string;
@@ -47,6 +45,8 @@ export type LookupChildResult =
 export type RequestParentLinkResult =
   | { ok: true; linkId: string | null; status: string; studentName: string }
   | ParentLinkFail;
+
+const QA_ACCOUNT_RESTRICTED = "QA_ACCOUNT_RESTRICTED";
 
 // 서버가 발급하는 코드 알파벳. 헷갈리는 0·1·I·L·O를 뺀 31종이다
 // (sql/40_auth_signup.sql [4] generate_link_code_string).

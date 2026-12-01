@@ -16,6 +16,10 @@ import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
 
+type HeaderProfile = NonNullable<
+  z.output<typeof headerProfileResponse>["profile"]
+>;
+
 const guard = user({
   unhandledMessage: "프로필을 불러오지 못했습니다.",
   logLabel: "mypage/header-profile",
@@ -23,10 +27,6 @@ const guard = user({
 });
 
 const PROFILE_COLUMNS = "id, name, email, username, member_type, role";
-
-type HeaderProfile = NonNullable<
-  z.output<typeof headerProfileResponse>["profile"]
->;
 
 async function readProfile(
   client: SupabaseClient,
