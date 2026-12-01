@@ -98,6 +98,7 @@ describe("W16b 담임 선생님용", () => {
     });
     expect(screen.queryByText("Ab3!xYz9Qk")).toBeNull();
     expect(onIssued).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("카카오톡으로 아이디와 비밀번호 전달을 시도합니다.")).toBeTruthy();
 
     const download = screen.getByRole("button", { name: "안내 파일 내려받기" });
     fireEvent.click(download);
