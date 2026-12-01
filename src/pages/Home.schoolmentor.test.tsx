@@ -3,12 +3,14 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 
 const state = vi.hoisted(() => ({
   b2b: true,
   failing: [] as string[],
   mentorStatus: "ready" as "ready" | "error",
   rows: {} as Record<string, unknown[]>,
+  held: {} as Record<string, Promise<void>>,
 }));
 
 vi.mock("@/config/site", () => ({
@@ -37,31 +39,24 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-vi.mock("@/lib/supabase", () => {
-  const makeChain = (
-    table: string,
-  ): Promise<{ data: unknown; error: unknown }> =>
-    Object.assign(
-      Promise.resolve(
-        state.failing.includes(table)
-          ? { data: null, error: { message: "boom" } }
-          : { data: state.rows[table] ?? [], error: null },
-      ),
-      {
-        select: () => makeChain(table),
-        eq: () => makeChain(table),
-        or: () => makeChain(table),
-        order: () => makeChain(table),
-        limit: () => makeChain(table),
-      },
-    );
-  return {
-    supabase: {
-      from: (table: string) => makeChain(table),
-      auth: { getSession: async () => ({ data: { session: null } }) },
-    },
-  };
-});
+vi.mock("@/lib/http/client", async (importOriginal) =>
+  (await import("@/lib/site/siteApi.testkit")).siteApiModule(
+    await importOriginal<typeof import("@/lib/http/client")>(),
+    state,
+  ),
+);
+
+vi.mock("@/lib/supabase", () => ({
+  supabase: {
+    // useMatchedTenantIds 가 세션을 먼저 확인한다(비로그인이면 서버를 부르지 않는다).
+    auth: { getSession: async () => ({ data: { session: null } }) },
+  },
+}));
+
+// 칼럼 칩 목록은 이 테스트의 관심사가 아니다(홈 칼럼 박스는 칩 없이 전체로 그린다).
+vi.mock("@/pages/column/useColumnCategories", () => ({
+  useColumnCategories: () => [],
+}));
 
 vi.mock("@/hooks/useHomeMentors", () => ({
   useHomeMentors: () => ({ mentors: [], status: state.mentorStatus }),
@@ -71,9 +66,11 @@ const { default: Home } = await import("./Home");
 
 function renderHome() {
   render(
-    <MemoryRouter>
-      <Home />
-    </MemoryRouter>,
+    <QueryTestProvider>
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>
+    </QueryTestProvider>,
   );
 }
 

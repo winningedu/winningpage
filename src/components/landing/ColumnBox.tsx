@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { site } from "@/config/site";
 import { ALL_CATEGORY, getCategoryLabel } from "@/pages/column/columnData";
-import type { HomeColumnBox } from "./homeColumns";
+import type { HomeColumnBox } from "./types";
 
 // 박스 폭: 모바일(가로 스크롤)과 데스크톱은 Md 16.531rem, 태블릿(2x2)은 Lg 21.5625rem.
 const BOX_CLASS =
@@ -95,7 +95,10 @@ export function ColumnBoxItem({
   categories: string[];
   onPlay: (box: HomeColumnBox) => void;
 }): ReactNode {
-  const categoryLabel = getCategoryLabel(box, categories);
+  const categoryLabel = getCategoryLabel(
+    { ...(box.category ? { category: box.category } : {}) },
+    categories,
+  );
   return (
     <li className="flex">
       {box.kind === "video" ? (

@@ -5,15 +5,15 @@ import ServiceCardText from "./ServiceCardText";
 import ServiceIllustration from "./ServiceIllustration";
 
 // program_categories 활성 row(sort_order asc).
-export type Service = {
+export interface Service {
   id: string;
   name: string;
-  description?: string;
-  link?: string;
-  icon_image_url?: string;
-  sort_order?: number;
+  description?: string | null;
+  link?: string | null;
+  icon_image_url?: string | null;
+  sort_order?: number | null;
   is_premium?: boolean;
-};
+}
 
 // 레거시 '/services' 스텁 페이지(헤더/푸터 없는 플레이스홀더, 실 목적지 아님) — DB
 // link 컬럼에 남아 있는 죽은 값. 이 값은 링크 없음과 동일하게 취급한다.
@@ -92,8 +92,11 @@ export default function ServiceCard({
 
   const content = (
     <>
-      <ServiceCardText name={service.name} description={service.description} />
-      <ServiceIllustration src={service.icon_image_url} />
+      <ServiceCardText
+        name={service.name}
+        description={service.description ?? undefined}
+      />
+      <ServiceIllustration src={service.icon_image_url ?? undefined} />
     </>
   );
 
