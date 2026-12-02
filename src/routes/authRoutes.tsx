@@ -6,6 +6,7 @@ import { requireSignupEnabledMiddleware } from "@/lib/routeMiddleware";
 import FindAccount from "@/pages/FindAccount";
 import FindPassword from "@/pages/FindPassword";
 import Login from "@/pages/Login";
+import KakaoLanding from "@/pages/login/KakaoLanding";
 import ResetPassword from "@/pages/ResetPassword";
 // 회원가입 플로우(§5.2) — 유형 선택 → 생년월일 → 학생/학부모 분기 폼 → 완료/온보딩
 import MemberType from "@/pages/signup/MemberType";
@@ -97,6 +98,9 @@ const authRoutes: RouteObject[] = [
   {
     Component: SignupFlowLayout,
     children: [
+      // 카카오 결과 화면. 새 가입이면 가입 흐름 상태에 카카오 값을 채우므로 같은 SignupProvider 아래 두고,
+      // 로그인에도 쓰이므로 가입 오픈 게이트 밖에 둔다.
+      { path: "/login/kakao", Component: KakaoLanding },
       {
         // 가입 오픈 여부 게이트(app_settings.signup_enabled) — /signup 하위 전체에
         // 건다(SignupFlowLayout 안 어떤 단계로 직접 진입해도 걸리도록).

@@ -103,3 +103,21 @@ describe("authRoutes 카카오 가입 방법 선택", () => {
     expect(found?.ancestors.some((route) => route.middleware)).toBe(true);
   });
 });
+
+describe("authRoutes 카카오 결과 화면", () => {
+  it("/login/kakao 는 가입 흐름 상태 안에 있되 가입 오픈 게이트 밖에 있다", async () => {
+    vi.resetModules();
+    vi.doMock("@/config/site", () => ({
+      site: { features: { schoolSignup: false } },
+    }));
+    const { default: authRoutes } = await import("./authRoutes");
+    const found = findRoute(authRoutes, "/login/kakao");
+    const method = findRoute(authRoutes, "/signup/method");
+
+    expect(found?.route.Component).toBe(
+      (await import("@/pages/login/KakaoLanding")).default,
+    );
+    expect(found?.ancestors.some((route) => route.middleware)).toBe(false);
+    expect(found?.ancestors[0]).toBe(method?.ancestors[0]);
+  });
+});
