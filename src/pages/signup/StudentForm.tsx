@@ -260,9 +260,9 @@ export default function StudentForm() {
     endKakao,
   } = useSignup();
   // 카카오 값은 임시 보관 쿠키에서 받는다. 받아 채우기 전(waiting)에는 폼을 그리지 않는다.
-  const { kakao, waiting, exitKakao, exitingKakao } = useKakaoPrefill();
+  const { kakaoLocked, waiting, exitKakao, exitingKakao } = useKakaoPrefill();
   // 카카오 휴대폰 번호로 가입하면 번호를 잠그고 문자 인증과 "본인 휴대폰 없음"을 건너뛴다.
-  const phoneLocked = Boolean(kakao?.phone);
+  const phoneLocked = Boolean(kakaoLocked?.phone);
 
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState("");
@@ -789,7 +789,7 @@ export default function StudentForm() {
     }
 
     // 카카오 가입은 카카오 계정 이메일로 가입하고 비밀번호를 받지 않는다.
-    if (!kakao) {
+    if (!kakaoLocked) {
       if (!normalizedEmail) return "이메일을 입력해 주세요.";
 
       if (!verification.email.checked || !verification.email.available) {
@@ -901,7 +901,7 @@ export default function StudentForm() {
       const normalizedSchoolName =
         formData.schoolType === "N수생" ? "" : formData.schoolName.trim();
 
-      if (!kakao && !(await prepareEmailAccount(normalizedEmail))) return;
+      if (!kakaoLocked && !(await prepareEmailAccount(normalizedEmail))) return;
 
       // 카카오 가입도 같은 본문을 보낸다. 서버가 이메일, 아이디, 휴대폰을 카카오 값으로 덮어쓴다.
       const body: CompleteProfileBody = {
@@ -940,7 +940,7 @@ export default function StudentForm() {
           guardianConsent: false,
         }),
       };
-      const profile = kakao
+      const profile = kakaoLocked
         ? await kakaoComplete.mutateAsync(body)
         : await completeProfile.mutateAsync(body);
 
@@ -1121,7 +1121,7 @@ export default function StudentForm() {
           {formError}
         </p>
       )}
-      {kakao && duplicatePhone && (
+      {kakaoLocked && duplicatePhone && (
         <KakaoEmailSignupAction
           onLeave={() => {
             exitingKakao.current = true;
@@ -1333,14 +1333,14 @@ export default function StudentForm() {
           </>
         )}
 
-        {kakao ? (
+        {kakaoLocked ? (
           <TextField
             label="아이디(이메일)"
             id="student-email"
             name="email"
             type="email"
             size="lg"
-            value={kakao.email}
+            value={kakaoLocked.email}
             helperText={KAKAO_COPY.emailLocked}
             disabled
           />

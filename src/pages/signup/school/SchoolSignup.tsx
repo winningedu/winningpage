@@ -44,7 +44,7 @@ export default function SchoolSignup() {
     endKakao,
   } = signup;
   // 카카오 값은 임시 보관 쿠키에서 받는다. 받아 채우기 전(waiting)에는 화면을 그리지 않는다.
-  const { kakao, waiting, exitKakao } = useKakaoPrefill();
+  const { kakaoLocked, waiting, exitKakao } = useKakaoPrefill();
   // 소속 없이 3, 4단계가 저장돼 있으면(새로고침 등) 소속 확인부터 다시 한다.
   const schoolStep =
     (savedStep === 3 || savedStep === 4) && !tenant ? 2 : savedStep;
@@ -133,7 +133,7 @@ export default function SchoolSignup() {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      if (kakao) {
+      if (kakaoLocked) {
         await submitWithKakao(withGuardian);
         return;
       }

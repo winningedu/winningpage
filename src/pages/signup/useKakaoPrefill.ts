@@ -31,7 +31,8 @@ export function useKakaoPrefill() {
   const filled = Boolean(data) && formData.email === data?.email;
 
   return {
-    kakao: kakaoMode && data ? { email: data.email, phone: data.phone } : null,
+    kakaoLocked:
+      kakaoMode && data ? { email: data.email, phone: data.phone } : null,
     waiting: kakaoMode && !filled,
     exitKakao,
     exitingKakao,

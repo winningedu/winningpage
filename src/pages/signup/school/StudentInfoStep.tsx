@@ -50,10 +50,10 @@ export default function StudentInfoStep({
     updateVerification,
   } = useSignup();
   // 카카오 값은 임시 보관 쿠키에서 받는다. 받아 채우기 전(waiting)에는 잠긴 칸을 비어 있게 그리지 않는다.
-  const { kakao, waiting } = useKakaoPrefill();
+  const { kakaoLocked, waiting } = useKakaoPrefill();
 
   // 카카오가 번호를 줬으면 잠그고 문자 인증을 건너뛴다.
-  const phoneLocked = Boolean(kakao?.phone);
+  const phoneLocked = Boolean(kakaoLocked?.phone);
   const isCatchAll = tenant?.isCatchAll === true;
   const orgType = tenant && !tenant.isCatchAll ? tenant.orgType : null;
   const isSchool = orgType === SCHOOL_ORG_TYPE;
@@ -133,7 +133,7 @@ export default function StudentInfoStep({
     formData.passwordConfirm !== "";
   // 카카오 가입은 비밀번호와 이메일 인증이 없다.
   const accountOk =
-    kakao !== null || (passwordOk && verification.email.verified);
+    kakaoLocked !== null || (passwordOk && verification.email.verified);
   const canProceed =
     formData.name.trim() !== "" &&
     accountOk &&
@@ -147,7 +147,7 @@ export default function StudentInfoStep({
 
   async function handleNext() {
     // 카카오 가입은 비밀번호가 없어 유출 조회를 건너뛴다.
-    if (kakao) {
+    if (kakaoLocked) {
       onNext();
       return;
     }
@@ -180,7 +180,7 @@ export default function StudentInfoStep({
         />
 
         {/* 카카오 가입은 비밀번호가 없다. */}
-        {!kakao && (
+        {!kakaoLocked && (
           <>
             <TextField
               label="비밀번호"
@@ -229,14 +229,14 @@ export default function StudentInfoStep({
         )}
 
         {/* 이메일 인증번호는 발송에 시간이 걸리고, 휴대폰 인증은 10분 뒤 만료되어 이메일을 먼저 받는다. */}
-        {kakao ? (
+        {kakaoLocked ? (
           <TextField
             label="이메일"
             id="school-email"
             name="email"
             type="email"
             size="lg"
-            value={kakao.email}
+            value={kakaoLocked.email}
             helperText={KAKAO_COPY.emailLocked}
             disabled
           />
@@ -385,7 +385,7 @@ export default function StudentInfoStep({
           {...(submitError.hint && { hint: submitError.hint })}
         />
       )}
-      {kakao && submitError?.duplicatePhone && <KakaoEmailSignupAction />}
+      {kakaoLocked && submitError?.duplicatePhone && <KakaoEmailSignupAction />}
 
       <StepActions
         onPrev={onPrev}

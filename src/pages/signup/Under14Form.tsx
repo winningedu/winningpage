@@ -274,9 +274,9 @@ export default function Under14Form() {
     endKakao,
   } = useSignup();
   // 카카오 값은 임시 보관 쿠키에서 받는다. 받아 채우기 전(waiting)에는 폼을 그리지 않는다.
-  const { kakao, waiting, exitKakao, exitingKakao } = useKakaoPrefill();
+  const { kakaoLocked, waiting, exitKakao, exitingKakao } = useKakaoPrefill();
   // 카카오 휴대폰 번호로 가입하면 번호를 잠그고 "학생 명의의 핸드폰이 없어요"는 숨긴다.
-  const phoneLocked = Boolean(kakao?.phone);
+  const phoneLocked = Boolean(kakaoLocked?.phone);
   const [emailMessage, setEmailMessage] = useState<FieldMessage>({
     text: "",
     status: "default",
@@ -502,7 +502,7 @@ export default function Under14Form() {
     formData.name.trim() !== "" &&
     (formData.noOwnPhone || formData.phone.trim() !== "") &&
     // 카카오 가입은 카카오 계정 이메일로 가입하고 인증코드와 비밀번호를 받지 않는다.
-    (kakao ||
+    (kakaoLocked ||
       (formData.email.trim() !== "" &&
         formData.emailCode.trim() !== "" &&
         formData.password.trim() !== "")) &&
@@ -537,7 +537,8 @@ export default function Under14Form() {
 
     try {
       // 입력칸을 벗어날 때 확인하지 않았다면 여기서 확인한다(조회 실패는 막지 않는다).
-      if (!kakao && (await pwnedCheck.ensureChecked(formData.password))) return;
+      if (!kakaoLocked && (await pwnedCheck.ensureChecked(formData.password)))
+        return;
 
       const normalizedName = formData.name.trim();
       const normalizedEmail = formData.email.trim().toLowerCase();
@@ -547,7 +548,7 @@ export default function Under14Form() {
       const normalizedSchoolName =
         formData.schoolType === "N수생" ? "" : formData.schoolName.trim();
 
-      if (!kakao) {
+      if (!kakaoLocked) {
         const { data: userData, error: getUserError } =
           await supabase.auth.getUser();
 
@@ -631,7 +632,7 @@ export default function Under14Form() {
           orgCode: normalizeTenantCode(formData.orgCode),
         }),
       };
-      const profile = kakao
+      const profile = kakaoLocked
         ? await kakaoComplete.mutateAsync(body)
         : await completeProfile.mutateAsync(body);
 
@@ -750,14 +751,14 @@ export default function Under14Form() {
           </div>
         )}
 
-        {kakao ? (
+        {kakaoLocked ? (
           <TextField
             label="아이디(이메일)"
             id="under14-email"
             name="email"
             type="email"
             size="lg"
-            value={kakao.email}
+            value={kakaoLocked.email}
             helperText={KAKAO_COPY.emailLocked}
             disabled
           />
@@ -965,7 +966,7 @@ export default function Under14Form() {
           {formError}
         </p>
       )}
-      {kakao && duplicatePhone && (
+      {kakaoLocked && duplicatePhone && (
         <KakaoEmailSignupAction
           onLeave={() => {
             exitingKakao.current = true;

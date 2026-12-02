@@ -178,7 +178,7 @@ export default function ParentForm() {
     endKakao,
   } = useSignup();
   // 카카오 값은 임시 보관 쿠키에서 받는다. 받아 채우기 전(waiting)에는 폼을 그리지 않는다.
-  const { kakao, waiting, exitKakao } = useKakaoPrefill();
+  const { kakaoLocked, waiting, exitKakao } = useKakaoPrefill();
 
   useEffect(() => {
     if (PARENT_SIGNUP_ENABLED && memberType !== "parent") {
@@ -216,7 +216,7 @@ export default function ParentForm() {
   const normalizedEmail = formData.email.trim().toLowerCase();
   const normalizedPhone = normalizePhone(formData.phone);
   // 카카오 휴대폰 번호로 가입하면 번호를 잠그고 문자 인증을 건너뛴다(서버가 카카오 번호를 인증된 번호로 본다).
-  const phoneLocked = Boolean(kakao?.phone);
+  const phoneLocked = Boolean(kakaoLocked?.phone);
 
   // ── 휴대폰 ────────────────────────────────────────────────────────
   // OTP 자동검증 — updateVerification 호출이 자기 자신을 다시 트리거해 중복 검증 API 호출·루프로
@@ -474,10 +474,10 @@ export default function ParentForm() {
     if (!phoneLocked && !verification.phone.verified) {
       return "전화번호 인증을 완료해 주세요.";
     }
-    if (!kakao && !verification.email.verified) {
+    if (!kakaoLocked && !verification.email.verified) {
       return "이메일 인증을 완료해 주세요.";
     }
-    if (!kakao && !PASSWORD_REGEX.test(formData.password)) {
+    if (!kakaoLocked && !PASSWORD_REGEX.test(formData.password)) {
       return "비밀번호는 영문, 숫자, 특수문자를 모두 포함해 6자 이상 입력해 주세요.";
     }
     if (formData.parentBirthDate.length !== 8) {
@@ -550,7 +550,7 @@ export default function ParentForm() {
     setDuplicatePhone(false);
 
     try {
-      if (!kakao && !(await prepareEmailAccount())) return;
+      if (!kakaoLocked && !(await prepareEmailAccount())) return;
 
       // 카카오 가입도 같은 본문을 보낸다. 서버가 이메일, 아이디, 휴대폰을 카카오 값으로 덮어쓴다.
       const body: CompleteProfileBody = {
@@ -583,7 +583,7 @@ export default function ParentForm() {
           orgCode: normalizeTenantCode(formData.orgCode),
         }),
       };
-      const profile = kakao
+      const profile = kakaoLocked
         ? await kakaoComplete.mutateAsync(body)
         : await completeProfile.mutateAsync(body);
 
@@ -787,13 +787,13 @@ export default function ParentForm() {
           </>
         )}
 
-        {kakao ? (
+        {kakaoLocked ? (
           <TextField
             label="아이디(이메일)"
             id="email"
             name="email"
             type="email"
-            value={kakao.email}
+            value={kakaoLocked.email}
             helperText={KAKAO_COPY.emailLocked}
             disabled
           />
@@ -902,7 +902,7 @@ export default function ParentForm() {
       {formError && (
         <p className="w-full text-center text-sm text-red-500">{formError}</p>
       )}
-      {kakao && duplicatePhone && <KakaoEmailSignupAction />}
+      {kakaoLocked && duplicatePhone && <KakaoEmailSignupAction />}
 
       {!canSubmit && !submitting && submitValidationMessage && (
         <p role="status" className="w-full text-xs text-ink-sub">
