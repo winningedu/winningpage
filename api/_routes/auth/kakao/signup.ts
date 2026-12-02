@@ -33,6 +33,7 @@ import { publicFactory } from "../../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
 import { publicRoute } from "../../../_lib/hono/public.js";
 import { validate } from "../../../_lib/hono/validate.js";
+import { KAKAO_PROOF_CODE_HASH } from "../../../_lib/phoneCode.js";
 import { completeSignupProfile } from "../../../_lib/signup/completeProfile.js";
 import {
   assertSchoolmentorSite,
@@ -49,9 +50,8 @@ type PendingSignup = NonNullable<ReturnType<typeof readKakaoCookie<"pending">>>;
 
 const LOG_LABEL = "[auth/kakao/signup]";
 
-// 카카오가 준 번호의 문자 인증 증명. code_hash 는 HMAC hex 와 겹칠 수 없는 표시라 문자 코드 확인에 쓰이지 않는다.
+// 카카오가 준 번호의 문자 인증 증명(code_hash KAKAO_PROOF_CODE_HASH, 발송 한도에 세지 않는다).
 // 가입 RPC 는 10분 안에 인증된 미사용 행을 찾으므로 만료도 10분이다.
-const KAKAO_PROOF_MARK = "kakao";
 const PROOF_TTL_MS = 10 * 60 * 1000;
 
 const guard = publicRoute({
@@ -116,7 +116,7 @@ async function insertPhoneProof(
     .insert({
       phone,
       purpose,
-      code_hash: KAKAO_PROOF_MARK,
+      code_hash: KAKAO_PROOF_CODE_HASH,
       verified_at: new Date(now).toISOString(),
       expires_at: new Date(now + PROOF_TTL_MS).toISOString(),
       request_ip: ip,

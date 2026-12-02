@@ -105,6 +105,12 @@ export function getClientIp(req: {
   return forwarded || req.socket?.remoteAddress || null;
 }
 
+/**
+ * 카카오 가입이 넣는 문자 인증 증명 행의 code_hash 표시. 문자를 보내지 않았으므로 발송 한도(쿨타임, 번호, IP, 전역)에
+ * 세지 않는다(한 NAT 뒤 학교가 카카오 가입 때문에 문자를 못 받지 않게). HMAC hex 와 겹치지 않아 코드 확인에도 맞지 않는다.
+ */
+export const KAKAO_PROOF_CODE_HASH = "kakao";
+
 function isoAgo(seconds: number): string {
   return new Date(Date.now() - seconds * 1000).toISOString();
 }
@@ -118,7 +124,8 @@ async function countSince(
   const query = supabase
     .from("phone_verifications")
     .select("id", { count: "exact", head: true })
-    .gte("created_at", isoAgo(seconds));
+    .gte("created_at", isoAgo(seconds))
+    .neq("code_hash", KAKAO_PROOF_CODE_HASH);
 
   const { count, error } =
     value === null ? await query : await query.eq(column!, value);
@@ -148,6 +155,7 @@ export async function checkSendLimits(
       .from("phone_verifications")
       .select("created_at")
       .eq("phone", phone)
+      .neq("code_hash", KAKAO_PROOF_CODE_HASH)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),

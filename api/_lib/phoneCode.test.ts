@@ -7,7 +7,7 @@ vi.mock("./supabaseAdmin.js", () => ({
   getEnv: () => "",
 }));
 
-import { checkSendLimits } from "./phoneCode.js";
+import { checkSendLimits, KAKAO_PROOF_CODE_HASH } from "./phoneCode.js";
 
 type Kind = "latest" | "phoneHour" | "phoneDay" | "ipHour" | "ipDay" | "global";
 
@@ -16,13 +16,20 @@ type Reply = { data?: unknown; count?: number; error?: unknown };
 /** phone_verifications 읽기를 종류별로 가로채는 가짜. 쿼리가 시작되면(then 호출) started 에 쌓인다. */
 function fakeClient(replies: Record<Kind, () => Promise<Reply>>) {
   const started: Kind[] = [];
+  /** 시작한 쿼리마다 건 neq 조건(종류:열=값). */
+  const excluded: string[] = [];
 
   function builder() {
     let column: string | null = null;
     let sinceMs = 0;
     let isLatest = false;
+    const neqs: string[] = [];
     const self = {
       select: () => self,
+      neq: (col: string, value: string) => {
+        neqs.push(`${col}=${value}`);
+        return self;
+      },
       gte: (_col: string, iso: string) => {
         sinceMs = Math.round((Date.now() - Date.parse(iso)) / 1000);
         return self;
@@ -55,6 +62,7 @@ function fakeClient(replies: Record<Kind, () => Promise<Reply>>) {
                 : "ipDay"
               : "global";
         started.push(kind);
+        for (const neq of neqs) excluded.push(`${kind}:${neq}`);
         return replies[kind]().then(onfulfilled, onrejected);
       },
     };
@@ -63,6 +71,7 @@ function fakeClient(replies: Record<Kind, () => Promise<Reply>>) {
 
   return {
     started,
+    excluded,
     client: { from: () => builder() } as unknown as SupabaseClient,
   };
 }
@@ -109,6 +118,19 @@ describe("checkSendLimits 읽기 시작", () => {
     expect(started).toHaveLength(6);
     gate.release();
     expect(await pending).toEqual({ allowed: true });
+  });
+
+  test("카카오 가입 증명 행(code_hash kakao)은 쿨타임과 모든 개수에서 뺀다", async () => {
+    const { client, excluded } = fakeClient(base);
+
+    await checkSendLimits(client, { phone: "01012345678", ip: "1.1.1.1" });
+
+    expect(excluded.sort()).toEqual(
+      ["latest", "phoneHour", "phoneDay", "ipHour", "ipDay", "global"]
+        .map((kind) => `${kind}:code_hash=${KAKAO_PROOF_CODE_HASH}`)
+        .sort(),
+    );
+    expect(KAKAO_PROOF_CODE_HASH).toBe("kakao");
   });
 
   test("IP 를 모르면 IP 읽기 2개는 시작하지 않는다", async () => {
