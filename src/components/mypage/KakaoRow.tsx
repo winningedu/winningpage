@@ -1,12 +1,15 @@
 // 마이페이지 카카오 연결 행. 상태는 ProfileTab 이 읽어 넘기고, 읽지 못하면 이 행을 그리지 않는다.
 
+import { useState } from "react";
 import { useKakaoStart } from "@/lib/kakao/api";
 import { KAKAO_COPY } from "@/lib/kakao/copy";
 import { rememberKakaoReturn } from "@/lib/kakao/flow";
+import KakaoUnlinkModal from "./KakaoUnlinkModal";
 import ProfileField from "./ProfileField";
 
 interface KakaoRowProps {
   linked: boolean;
+  hasPassword: boolean;
 }
 
 const TEXT_CLASS =
@@ -14,8 +17,9 @@ const TEXT_CLASS =
 const BUTTON_CLASS =
   "h-13 shrink-0 whitespace-nowrap rounded-xl border border-line px-4 text-sm text-ink transition hover:bg-surface-card disabled:cursor-not-allowed disabled:opacity-50";
 
-export default function KakaoRow({ linked }: KakaoRowProps) {
+export default function KakaoRow({ linked, hasPassword }: KakaoRowProps) {
   const start = useKakaoStart();
+  const [unlinkOpen, setUnlinkOpen] = useState(false);
 
   function handleLink() {
     // 카카오 동의 화면에서 돌아오면 마이페이지 내 정보 탭으로 온다.
@@ -29,28 +33,36 @@ export default function KakaoRow({ linked }: KakaoRowProps) {
   const leaving = start.isPending || start.isSuccess;
 
   return (
-    <ProfileField
-      label={KAKAO_COPY.rowLabel}
-      className="mb-5"
-      helperText={start.isError ? KAKAO_COPY.failed : undefined}
-      actions={
-        <button
-          type="button"
-          onClick={linked ? undefined : handleLink}
-          disabled={leaving}
-          className={BUTTON_CLASS}
-        >
-          {leaving
-            ? KAKAO_COPY.leaving
-            : linked
-              ? KAKAO_COPY.rowUnlink
-              : KAKAO_COPY.rowLink}
-        </button>
-      }
-    >
-      <p className={TEXT_CLASS}>
-        {linked ? KAKAO_COPY.rowLinked : KAKAO_COPY.rowNotLinked}
-      </p>
-    </ProfileField>
+    <>
+      <ProfileField
+        label={KAKAO_COPY.rowLabel}
+        className="mb-5"
+        helperText={start.isError ? KAKAO_COPY.failed : undefined}
+        actions={
+          <button
+            type="button"
+            onClick={linked ? () => setUnlinkOpen(true) : handleLink}
+            disabled={leaving}
+            className={BUTTON_CLASS}
+          >
+            {leaving
+              ? KAKAO_COPY.leaving
+              : linked
+                ? KAKAO_COPY.rowUnlink
+                : KAKAO_COPY.rowLink}
+          </button>
+        }
+      >
+        <p className={TEXT_CLASS}>
+          {linked ? KAKAO_COPY.rowLinked : KAKAO_COPY.rowNotLinked}
+        </p>
+      </ProfileField>
+      {unlinkOpen && (
+        <KakaoUnlinkModal
+          hasPassword={hasPassword}
+          onClose={() => setUnlinkOpen(false)}
+        />
+      )}
+    </>
   );
 }

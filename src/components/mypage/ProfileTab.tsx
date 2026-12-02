@@ -612,7 +612,12 @@ export default function ProfileTab({
         className="mb-5"
       />
 
-      {kakaoStatus && <KakaoRow linked={kakaoStatus.linked} />}
+      {kakaoStatus && (
+        <KakaoRow
+          linked={kakaoStatus.linked}
+          hasPassword={kakaoStatus.hasPassword}
+        />
+      )}
 
       {errorMsg && (
         <div className="mb-5 rounded-xl bg-[#FCEAEE] px-4 py-3 text-xs text-[#D6336C]">

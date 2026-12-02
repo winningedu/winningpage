@@ -1,11 +1,19 @@
 // 마이페이지 내 정보 탭의 카카오 연결 행: 연결 상태, 연결하기, 해제, 카카오 전용 계정, 탈퇴 안내.
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/context/ToastContext";
+import { ApiError } from "@/lib/http/client";
 import { KAKAO_COPY } from "@/lib/kakao/copy";
+import { KAKAO_ERROR } from "../../../shared/auth/kakao.js";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -120,6 +128,130 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(cleanup);
+
+describe("ProfileTab 카카오 연결 해제", () => {
+  it("비밀번호가 있으면 비밀번호 칸 없이 확인만 받고 해제한 뒤 알린다", async () => {
+    mockGet({ linked: true, hasPassword: true });
+    mocks.post.mockResolvedValue(undefined);
+    renderTab();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: KAKAO_COPY.rowUnlink }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(KAKAO_COPY.unlinkTitle),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(KAKAO_COPY.unlinkBody)).toBeInTheDocument();
+    expect(dialog.querySelector("input")).toBeNull();
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: KAKAO_COPY.rowUnlink }),
+    );
+
+    expect(await screen.findByText(KAKAO_COPY.unlinked)).toBeInTheDocument();
+    expect(mocks.post).toHaveBeenCalledWith("auth/kakao/unlink");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("취소하면 해제를 부르지 않고 닫는다", async () => {
+    mockGet({ linked: true, hasPassword: true });
+    renderTab();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: KAKAO_COPY.rowUnlink }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: KAKAO_COPY.cancel }),
+    );
+
+    await vi.waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+
+  it("해제가 실패하면 모달 안에 실패 문구를 보인다", async () => {
+    mockGet({ linked: true, hasPassword: true });
+    mocks.post.mockRejectedValue(
+      new ApiError({ status: 500, code: "INTERNAL_ERROR", detail: "x" }),
+    );
+    renderTab();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: KAKAO_COPY.rowUnlink }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: KAKAO_COPY.rowUnlink }),
+    );
+
+    expect(
+      await within(dialog).findByText(KAKAO_COPY.unlinkFailed),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: KAKAO_COPY.rowUnlink }),
+    ).toBeEnabled();
+  });
+
+  it("서버가 비밀번호 없음으로 막으면 막힘 안내로 바꾼다", async () => {
+    mockGet({ linked: true, hasPassword: true });
+    mocks.post.mockRejectedValue(
+      new ApiError({
+        status: 409,
+        code: KAKAO_ERROR.UNLINK_NEEDS_PASSWORD,
+        detail: "x",
+      }),
+    );
+    renderTab();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: KAKAO_COPY.rowUnlink }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: KAKAO_COPY.rowUnlink }),
+    );
+
+    expect(
+      await within(dialog).findByText(KAKAO_COPY.unlinkBlockedTitle),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("link", { name: KAKAO_COPY.findPassword }),
+    ).toHaveAttribute("href", "/login/find-password");
+  });
+
+  it("비밀번호가 없으면 처음부터 막힘 안내이고 해제를 부르지 않는다", async () => {
+    mockGet({ linked: true, hasPassword: false });
+    renderTab();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: KAKAO_COPY.rowUnlink }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(KAKAO_COPY.unlinkBlockedTitle),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(KAKAO_COPY.unlinkBlockedBody),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("link", { name: KAKAO_COPY.findPassword }),
+    ).toHaveAttribute("href", "/login/find-password");
+    expect(
+      within(dialog).queryByRole("button", { name: KAKAO_COPY.rowUnlink }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: KAKAO_COPY.close }),
+    );
+    await vi.waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+});
 
 describe("ProfileTab 카카오 연결 행", () => {
   it("연결하기는 돌아올 곳을 기억하고 카카오 동의 화면으로 보낸다", async () => {
