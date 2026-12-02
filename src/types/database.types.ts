@@ -3981,6 +3981,25 @@ export type Database = {
           },
         ];
       };
+      kakao_links: {
+        Row: {
+          created_at: string;
+          kakao_id: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          kakao_id: number;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          kakao_id?: number;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       knowledge_eval_runs: {
         Row: {
           created_at: string;
@@ -10069,6 +10088,7 @@ export type Database = {
               valid_until: string;
             }[];
           };
+      fn_user_has_password: { Args: { p_user_id: string }; Returns: boolean };
       fn_void_coupon_redemption: {
         Args: { p_reason?: string; p_redemption_id: number };
         Returns: {
