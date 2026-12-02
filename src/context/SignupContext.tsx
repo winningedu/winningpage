@@ -488,7 +488,10 @@ export function SignupProvider({ children }: { children: ReactNode }) {
             : formData.parentBirthDate,
         },
         ...(!isParent &&
-          birth && { birthDate: birth, isUnder14: computeIsUnder14(birth) }),
+          birth !== "" && {
+            birthDate: birth,
+            isUnder14: computeIsUnder14(birth),
+          }),
       };
     });
   }, []);
