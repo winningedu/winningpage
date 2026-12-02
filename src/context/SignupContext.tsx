@@ -29,7 +29,7 @@ interface KakaoSignup {
   // 유형을 다시 고를 때 새 유형 칸에 다시 채우는 값.
   name: string;
   birthDate: string; // 'YYYYMMDD' 8자리, 없으면 ""
-  gender: string; // '남' | '여' | ""
+  gender: "남" | "여" | "";
 }
 
 interface SignupFormData {
