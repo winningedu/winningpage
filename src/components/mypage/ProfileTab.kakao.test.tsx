@@ -1,7 +1,7 @@
 // 마이페이지 내 정보 탭의 카카오 연결 행: 연결 상태, 연결하기, 해제, 카카오 전용 계정, 탈퇴 안내.
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/context/ToastContext";
@@ -122,6 +122,44 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("ProfileTab 카카오 연결 행", () => {
+  it("연결하기는 돌아올 곳을 기억하고 카카오 동의 화면으로 보낸다", async () => {
+    mockGet({ linked: false, hasPassword: true });
+    mocks.post.mockResolvedValue({ authorizeUrl: "https://kauth.example/x" });
+    renderTab();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: KAKAO_COPY.rowLink }),
+    );
+
+    await vi.waitFor(() =>
+      expect(mocks.assign).toHaveBeenCalledWith("https://kauth.example/x"),
+    );
+    expect(mocks.post).toHaveBeenCalledWith("auth/kakao/start", {
+      json: { intent: "link" },
+    });
+    expect(
+      JSON.parse(window.sessionStorage.getItem("kakao-return") ?? "null"),
+    ).toEqual({ origin: "/mypage?tab=profile", redirect: null });
+    const leaving = screen.getByRole("button", { name: KAKAO_COPY.leaving });
+    expect(leaving).toBeDisabled();
+  });
+
+  it("연결하기가 실패하면 실패 문구를 행 근처에 보이고 다시 누를 수 있다", async () => {
+    mockGet({ linked: false, hasPassword: true });
+    mocks.post.mockRejectedValue(new Error("boom"));
+    renderTab();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: KAKAO_COPY.rowLink }),
+    );
+
+    expect(await screen.findByText(KAKAO_COPY.failed)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: KAKAO_COPY.rowLink }),
+    ).toBeEnabled();
+    expect(mocks.assign).not.toHaveBeenCalled();
+  });
+
   it("선생님 화면에는 행이 없고 상태도 묻지 않는다", async () => {
     mockGet({ linked: true, hasPassword: true });
     renderTab({ isTeacher: true });
