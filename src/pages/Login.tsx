@@ -17,6 +17,7 @@ import { KAKAO_COPY } from "@/lib/kakao/copy";
 import { safeRedirect } from "@/lib/safeRedirect";
 import { supabase } from "@/lib/supabase";
 import { LOGIN_ERROR, loginResponseSchema } from "../../shared/auth/login.js";
+import { loginFailureMessage } from "./login/failureMessage";
 
 const LOGIN_TIMEOUT_MS = 12000;
 
@@ -56,11 +57,6 @@ async function postServerLogin(credentials: {
   return api
     .post("auth/login", { json: credentials })
     .json(loginResponseSchema);
-}
-
-// 검증 실패(400)는 사유를 errors 에 담아 오므로 첫 문구를 우선한다.
-function loginFailureMessage(error: ApiError) {
-  return error.problem?.errors?.[0]?.message ?? error.detail;
 }
 
 export default function Login() {

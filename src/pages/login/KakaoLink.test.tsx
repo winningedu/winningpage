@@ -212,3 +212,78 @@ describe("KakaoLink 비밀번호 제출", () => {
     ).toBeDisabled();
   });
 });
+
+describe("KakaoLink 제출 실패", () => {
+  it.each([
+    [401, "INVALID", "아이디 또는 비밀번호가 올바르지 않습니다."],
+    [
+      403,
+      "KAKAO_TEACHER_NOT_ALLOWED",
+      "선생님 계정은 카카오로 로그인할 수 없어요.",
+    ],
+  ])(
+    "%s %s 는 서버 문구를 비밀번호 칸 아래에 보인다",
+    async (status, code, detail) => {
+      mocks.post.mockRejectedValue(new ApiError({ status, code, detail }));
+      renderLink();
+
+      await submitPassword();
+
+      expect(await screen.findByText(detail)).toBeInTheDocument();
+      expect(screen.queryByTestId("path")).toBeNull();
+    },
+  );
+
+  it("검증 실패는 errors 첫 문구를 보인다", async () => {
+    const reason = "비밀번호를 입력해 주세요.";
+    mocks.post.mockRejectedValue(
+      new ApiError({
+        status: 400,
+        code: "VALIDATION_FAILED",
+        detail: "요청 값이 올바르지 않아요.",
+        problem: {
+          type: "about:blank",
+          title: "Bad Request",
+          status: 400,
+          detail: "요청 값이 올바르지 않아요.",
+          code: "VALIDATION_FAILED",
+          errors: [{ path: "password", message: reason }],
+        },
+      }),
+    );
+    renderLink();
+
+    await submitPassword();
+
+    expect(await screen.findByText(reason)).toBeInTheDocument();
+  });
+
+  it.each([
+    [401, "KAKAO_PENDING_MISSING"],
+    [409, "KAKAO_PENDING_MODE_MISMATCH"],
+  ])("%s %s 는 로그인으로 돌려보내 실패를 알린다", async (status, code) => {
+    mocks.post.mockRejectedValue(new ApiError({ status, code, detail: "x" }));
+    renderLink();
+
+    await submitPassword();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("path")).toHaveTextContent("/login"),
+    );
+    expect(screen.getByTestId("notice")).toHaveTextContent("error");
+  });
+
+  it("서버 응답이 아닌 실패는 일반 문구를 보인다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.post.mockRejectedValue(new Error("network"));
+    renderLink();
+
+    await submitPassword();
+
+    expect(
+      await screen.findByText(
+        "로그인 처리 중 문제가 발생했습니다. 다시 시도해 주세요.",
+      ),
+    ).toBeInTheDocument();
+  });
+});

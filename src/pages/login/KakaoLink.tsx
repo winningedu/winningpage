@@ -8,8 +8,11 @@ import {
   TextField,
 } from "@/components/auth";
 import { useToast } from "@/context/ToastContext";
+import { ApiError } from "@/lib/http/client";
 import { useKakaoLinkLogin, useKakaoPending } from "@/lib/kakao/api";
 import { KAKAO_COPY, kakaoLinkBody } from "@/lib/kakao/copy";
+import { KAKAO_ERROR } from "../../../shared/auth/kakao.js";
+import { loginFailureMessage } from "./failureMessage";
 
 // 서버 maskEmail(api/_routes/account/find-account-by-phone.ts)과 같은 모양이다. src/ 는 api/ 를 가져오지 못해 복사한다.
 function maskEmail(email: string): string {
@@ -38,6 +41,7 @@ export default function KakaoLink() {
   const pending = useKakaoPending(true);
   const linkLogin = useKakaoLinkLogin();
   const [password, setPassword] = useState("");
+  const [message, setMessage] = useState("");
   const usable = pending.data?.mode === "link";
   const unusable = pending.isError || (pending.data !== undefined && !usable);
 
@@ -51,11 +55,33 @@ export default function KakaoLink() {
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (linkLogin.isPending) return;
+    setMessage("");
     linkLogin.mutate(password, {
       onSuccess: (linked) => {
         navigate("/", { replace: true });
         if (linked) toast.success(KAKAO_COPY.linkDone);
         else toast.info(KAKAO_COPY.otherKakaoLinked);
+      },
+      onError: (error) => {
+        // 임시 보관이 사라졌거나 연결용이 아니면 이 화면에서 할 일이 없다.
+        if (
+          error instanceof ApiError &&
+          (error.code === KAKAO_ERROR.PENDING_MISSING ||
+            error.code === KAKAO_ERROR.PENDING_MODE_MISMATCH)
+        ) {
+          navigate("/login", {
+            replace: true,
+            state: { kakaoNotice: "error" },
+          });
+          return;
+        }
+        // 서버가 답한 실패는 그 문구를 그대로 보여 준다.
+        if (error instanceof ApiError && error.status !== null) {
+          setMessage(loginFailureMessage(error));
+          return;
+        }
+        console.error("카카오 연결 로그인 오류:", error);
+        setMessage("로그인 처리 중 문제가 발생했습니다. 다시 시도해 주세요.");
       },
     });
   }
@@ -84,6 +110,8 @@ export default function KakaoLink() {
           placeholder={KAKAO_COPY.linkPasswordPlaceholder}
           autoComplete="current-password"
           required
+          helperText={message}
+          status={message ? "error" : "default"}
         />
         <PrimaryButton
           type="submit"
