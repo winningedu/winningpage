@@ -154,3 +154,61 @@ describe("KakaoLink 진입", () => {
     await expectErrorNotice();
   });
 });
+
+async function submitPassword(password = "pw1234") {
+  fireEvent.change(await screen.findByLabelText("비밀번호"), {
+    target: { value: password },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "로그인하고 카카오 연결" }),
+  );
+}
+
+describe("KakaoLink 비밀번호 제출", () => {
+  it("연결되면 홈으로 가고 연결 완료를 토스트로 알린다", async () => {
+    mocks.post.mockResolvedValue(loggedIn);
+    renderLink();
+
+    await submitPassword();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("path")).toHaveTextContent("/"),
+    );
+    expect(mocks.post).toHaveBeenCalledWith("auth/kakao/link-login", {
+      json: { password: "pw1234" },
+    });
+    expect(mocks.setSession).toHaveBeenCalledWith({
+      access_token: "a",
+      refresh_token: "r",
+    });
+    expect(
+      await screen.findByText(
+        "카카오 연결이 완료됐어요. 다음부터 카카오로 로그인할 수 있어요.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("다른 카카오가 이미 연결된 계정이면 로그인만 하고 그 사실을 알린다", async () => {
+    mocks.post.mockResolvedValue({ ...loggedIn, linked: false });
+    renderLink();
+
+    await submitPassword();
+
+    expect(
+      await screen.findByText(
+        "이 계정에는 다른 카카오 계정이 연결되어 있어요. 마이페이지에서 연결을 해제한 뒤 다시 연결해 주세요.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("path")).toHaveTextContent("/");
+  });
+
+  it("비밀번호가 비어 있으면 제출할 수 없다", async () => {
+    renderLink();
+
+    await screen.findByLabelText("비밀번호");
+
+    expect(
+      screen.getByRole("button", { name: "로그인하고 카카오 연결" }),
+    ).toBeDisabled();
+  });
+});

@@ -1,8 +1,14 @@
 // 같은 이메일 회원에게 비밀번호 한 번으로 로그인하고 카카오를 연결하는 화면(/login/kakao/link, copy.md 3절).
-import { useEffect } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { AuthLayout, AuthTitle } from "@/components/auth";
-import { useKakaoPending } from "@/lib/kakao/api";
+import {
+  AuthLayout,
+  AuthTitle,
+  PrimaryButton,
+  TextField,
+} from "@/components/auth";
+import { useToast } from "@/context/ToastContext";
+import { useKakaoLinkLogin, useKakaoPending } from "@/lib/kakao/api";
 import { KAKAO_COPY, kakaoLinkBody } from "@/lib/kakao/copy";
 
 // 서버 maskEmail(api/_routes/account/find-account-by-phone.ts)과 같은 모양이다. src/ 는 api/ 를 가져오지 못해 복사한다.
@@ -28,7 +34,10 @@ function maskEmail(email: string): string {
 
 export default function KakaoLink() {
   const navigate = useNavigate();
+  const toast = useToast();
   const pending = useKakaoPending(true);
+  const linkLogin = useKakaoLinkLogin();
+  const [password, setPassword] = useState("");
   const usable = pending.data?.mode === "link";
   const unusable = pending.isError || (pending.data !== undefined && !usable);
 
@@ -38,6 +47,18 @@ export default function KakaoLink() {
       navigate("/login", { replace: true, state: { kakaoNotice: "error" } });
     }
   }, [unusable, navigate]);
+
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (linkLogin.isPending) return;
+    linkLogin.mutate(password, {
+      onSuccess: (linked) => {
+        navigate("/", { replace: true });
+        if (linked) toast.success(KAKAO_COPY.linkDone);
+        else toast.info(KAKAO_COPY.otherKakaoLinked);
+      },
+    });
+  }
 
   if (!pending.data || !usable) return null;
 
@@ -51,6 +72,29 @@ export default function KakaoLink() {
         <p>{kakaoLinkBody(maskEmail(pending.data.email))}</p>
         <p>{KAKAO_COPY.linkBodyLine2}</p>
       </div>
+
+      <form onSubmit={handleSubmit} className="flex w-full flex-col gap-3">
+        <TextField
+          id="kakao-link-password"
+          name="password"
+          type="password"
+          label={KAKAO_COPY.linkPasswordLabel}
+          value={password}
+          onChange={setPassword}
+          placeholder={KAKAO_COPY.linkPasswordPlaceholder}
+          autoComplete="current-password"
+          required
+        />
+        <PrimaryButton
+          type="submit"
+          disabled={password.length === 0 || linkLogin.isPending}
+          loading={linkLogin.isPending}
+        >
+          {linkLogin.isPending
+            ? KAKAO_COPY.linkSubmitting
+            : KAKAO_COPY.linkSubmit}
+        </PrimaryButton>
+      </form>
     </AuthLayout>
   );
 }
