@@ -121,23 +121,31 @@ export default function StudentInfoStep({
     formData.classNumber === "" || isValidClassNumber(formData.classNumber);
   // 14세 미만은 본인 번호가 선택이다. 적었다면 인증까지 마쳐야 한다(결정 72).
   const isPhoneOk =
+    phoneLocked ||
     verification.phone.verified ||
     (isUnder14 === true && formData.phone === "");
-  const canProceed =
-    formData.name.trim() !== "" &&
+  const passwordOk =
     isValidPassword(formData.password) &&
     !passwordMismatch &&
-    formData.passwordConfirm !== "" &&
+    formData.passwordConfirm !== "";
+  const canProceed =
+    formData.name.trim() !== "" &&
+    (kakao || passwordOk) &&
     isPhoneOk &&
     !isUnder14Blocked &&
     (!needsPass || verification.pass.verified) &&
-    verification.email.verified &&
+    (kakao || verification.email.verified) &&
     isUnder14 !== null &&
     formData.gender !== "" &&
     formData.grade !== "" &&
     (!showClass || (formData.className.trim() !== "" && isNumberOk));
 
   async function handleNext() {
+    // 카카오 가입은 비밀번호가 없어 유출 조회를 건너뛴다.
+    if (kakao) {
+      onNext();
+      return;
+    }
     setChecking(true);
     const pwned = await pwnedCheck.ensureChecked(formData.password);
     setChecking(false);

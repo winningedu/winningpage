@@ -1,11 +1,24 @@
 // StudentInfoStep 카카오 모드: 이메일과 휴대폰은 카카오 값으로 잠그고 인증과 비밀번호 칸은 없앤다.
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SignupProvider, useSignup } from "@/context/SignupContext";
 import StudentInfoStep from "./StudentInfoStep";
+
+const mockCheckPwnedPassword = vi.fn();
+
+vi.mock("@/lib/pwnedPassword", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/pwnedPassword")>()),
+  checkPwnedPassword: (...args: unknown[]) => mockCheckPwnedPassword(...args),
+}));
 
 vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getUser: vi.fn(), getSession: vi.fn() } },
@@ -31,7 +44,10 @@ function KakaoSeed({ phone }: { phone: string | null }) {
   return null;
 }
 
-function renderKakaoStep(phone: string | null = KAKAO_PENDING.phone) {
+function renderKakaoStep(
+  phone: string | null = KAKAO_PENDING.phone,
+  onNext = vi.fn(),
+) {
   render(
     <SignupProvider>
       <KakaoSeed phone={phone} />
@@ -40,7 +56,7 @@ function renderKakaoStep(phone: string | null = KAKAO_PENDING.phone) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <SignupProvider>
-        <StudentInfoStep onPrev={vi.fn()} onNext={vi.fn()} submitError={null} />
+        <StudentInfoStep onPrev={vi.fn()} onNext={onNext} submitError={null} />
       </SignupProvider>
     </QueryClientProvider>,
   );
@@ -48,6 +64,7 @@ function renderKakaoStep(phone: string | null = KAKAO_PENDING.phone) {
 
 beforeEach(() => {
   window.sessionStorage.clear();
+  mockCheckPwnedPassword.mockReset();
 });
 
 afterEach(cleanup);
@@ -87,5 +104,27 @@ describe("StudentInfoStep 카카오 모드", () => {
       screen.getByRole("button", { name: "인증번호 보내기" }),
     ).toBeTruthy();
     expect(screen.queryByText("카카오 계정의 휴대폰 번호예요.")).toBeNull();
+  });
+
+  it("비밀번호, 이메일 인증, 휴대폰 인증 없이도 다음으로 갈 수 있다", () => {
+    renderKakaoStep("01012345678");
+
+    expect(screen.getByRole("button", { name: "다음" })).toBeEnabled();
+  });
+
+  it("카카오 휴대폰 번호가 없으면 휴대폰 인증을 마쳐야 다음으로 갈 수 있다", () => {
+    renderKakaoStep(null);
+
+    expect(screen.getByRole("button", { name: "다음" })).toBeDisabled();
+  });
+
+  it("다음을 누르면 비밀번호가 없으니 유출 조회 없이 다음 단계를 부른다", async () => {
+    const onNext = vi.fn();
+    renderKakaoStep("01012345678", onNext);
+
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+
+    await waitFor(() => expect(onNext).toHaveBeenCalledTimes(1));
+    expect(mockCheckPwnedPassword).not.toHaveBeenCalled();
   });
 });
