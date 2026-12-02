@@ -154,9 +154,10 @@ describe("공통", () => {
   });
 
   test("사이트 주소 환경변수가 없으면 보낼 곳이 없어 500", async () => {
+    const headers = { cookie: stateCookie("login"), ...IP };
     vi.stubEnv("PUBLIC_SITE_URL", "");
     vi.stubEnv("VITE_SITE_URL", "");
-    const response = await callbackWith(OK_QUERY);
+    const response = await callbackWith(OK_QUERY, headers);
     expect(response.status).toBe(500);
     expect(await response.json()).toMatchObject({ code: "INTERNAL_ERROR" });
   });

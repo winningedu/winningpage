@@ -23,6 +23,7 @@ const PENDING = {
 
 beforeEach(() => {
   vi.stubEnv("KAKAO_SIGNING_SECRET", "x".repeat(44));
+  vi.stubEnv("PUBLIC_SITE_URL", "https://www.winning.example");
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -76,6 +77,20 @@ describe("seal, open", () => {
     const sealed = seal("pending", PENDING, NOW);
     vi.stubEnv("KAKAO_SIGNING_SECRET", "y".repeat(44));
     expect(open("pending", sealed, NOW)).toBeNull();
+  });
+
+  test("다른 사이트(origin)에서 봉인한 값은 열리지 않는다", () => {
+    const sealed = seal("pending", PENDING, NOW);
+    vi.stubEnv("PUBLIC_SITE_URL", "https://schoolmentor.example");
+    expect(open("pending", sealed, NOW)).toBeNull();
+    vi.stubEnv("PUBLIC_SITE_URL", "https://www.winning.example/login");
+    expect(open("pending", sealed, NOW)).toEqual(PENDING);
+  });
+
+  test("사이트 주소가 없으면 500 으로 던진다(사이트 없이 봉인하지 않는다)", () => {
+    vi.stubEnv("PUBLIC_SITE_URL", "");
+    vi.stubEnv("VITE_SITE_URL", "");
+    expect(() => seal("pending", PENDING, NOW)).toThrow();
   });
 
   test("같은 값도 봉인할 때마다 다르다(무작위 IV)", () => {

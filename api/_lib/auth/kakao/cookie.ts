@@ -1,5 +1,5 @@
 // 카카오 로그인 쿠키 세 가지(state, 임시 보관, 세션 교환)를 AES-256-GCM 으로 봉인하고 연다.
-// 봉인한 값에 종류(kind)와 만료(exp)를 넣어 한 종류를 다른 종류로 쓰지 못하게 한다. 키는 KAKAO_SIGNING_SECRET 에서 HKDF 로 만든다.
+// 봉인한 값에 종류(kind)와 만료(exp)를 넣어 한 종류를 다른 종류로 쓰지 못하게 한다. 키는 KAKAO_SIGNING_SECRET 에서 HKDF(info 에 사이트 origin)로 만든다.
 // 카카오에서 받은 정보는 가입 제출 전까지 DB 가 아니라 이 쿠키에만 둔다(개인정보 보호법 제22조의2). 카카오 토큰은 어디에도 두지 않는다.
 
 import {
@@ -16,7 +16,7 @@ import {
   kakaoPendingResponseSchema,
   kakaoSessionSchema,
 } from "../../../../shared/auth/kakao.js";
-import { signingSecret } from "./env.js";
+import { signingSecret, siteOrigin } from "./env.js";
 
 type CookieKind = keyof typeof KAKAO_COOKIE;
 type CookieValue<K extends CookieKind> = z.output<
@@ -65,8 +65,11 @@ const KAKAO_COOKIE = {
   },
 } as const;
 
+/** 사이트 origin 을 info 에 넣어 한 사이트에서 봉인한 쿠키가 다른 사이트에서 열리지 않게 한다. */
 function key(): Buffer {
-  return Buffer.from(hkdfSync("sha256", signingSecret(), "", KEY_INFO, 32));
+  return Buffer.from(
+    hkdfSync("sha256", signingSecret(), "", `${KEY_INFO} ${siteOrigin()}`, 32),
+  );
 }
 
 /** iv(12) + tag(16) + 암호문을 base64url 로. */
