@@ -79,6 +79,7 @@ import {
   useKakaoCompleteProfile,
   useProfileRegistered,
 } from "./api";
+import KakaoEmailSignupAction from "./KakaoEmailSignupAction";
 import { useKakaoPrefill } from "./useKakaoPrefill";
 
 type FieldStatus = "default" | "error" | "success";
@@ -1112,6 +1113,13 @@ export default function StudentForm() {
         <p role="alert" className="w-full text-sm text-error">
           {formError}
         </p>
+      )}
+      {kakao && formError === DUPLICATE_PHONE_MESSAGE && (
+        <KakaoEmailSignupAction
+          onLeave={() => {
+            exitingKakao.current = true;
+          }}
+        />
       )}
 
       <section className="flex w-full flex-col gap-4">

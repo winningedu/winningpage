@@ -55,6 +55,7 @@ import {
   useProfileRegistered,
 } from "./api";
 import { fetchIdentityMobile } from "./identityVerification";
+import KakaoEmailSignupAction from "./KakaoEmailSignupAction";
 // AS-IS Signup.jsx(§2.2)의 17개 시도 + '기타' select 관례를 StudentForm(C-1)과 공유한다
 // (§3.3 C-1 예시 데이터 "울산"과 표기 형식 일치 — "울산광역시"가 아닌 "울산").
 import { REGION_OPTIONS } from "./StudentForm";
@@ -953,6 +954,13 @@ export default function Under14Form() {
         <p role="alert" className="w-full text-sm text-error">
           {formError}
         </p>
+      )}
+      {kakao && formError === getSignupRpcMessage("duplicate_phone") && (
+        <KakaoEmailSignupAction
+          onLeave={() => {
+            exitingKakao.current = true;
+          }}
+        />
       )}
 
       {/* §3.3 D-2: "다음" 버튼 400×52px(C-1/D-1과 달리 이 버튼은 사이즈 매트릭스 불일치가

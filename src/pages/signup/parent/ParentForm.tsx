@@ -60,6 +60,7 @@ import {
   useKakaoCompleteProfile,
   useSignupWelcome,
 } from "../api";
+import KakaoEmailSignupAction from "../KakaoEmailSignupAction";
 import { useKakaoPrefill } from "../useKakaoPrefill";
 
 type FieldStatus = "default" | "error" | "success";
@@ -896,6 +897,9 @@ export default function ParentForm() {
 
       {formError && (
         <p className="w-full text-center text-sm text-red-500">{formError}</p>
+      )}
+      {kakao && formError === DUPLICATE_PHONE_MESSAGE && (
+        <KakaoEmailSignupAction />
       )}
 
       {!canSubmit && !submitting && submitValidationMessage && (

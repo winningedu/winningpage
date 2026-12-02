@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
   completeProfile: vi.fn(),
   kakaoComplete: vi.fn(),
+  clearPending: vi.fn(),
   pending: {
     data: undefined as unknown,
     error: null as unknown,
@@ -29,6 +30,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/kakao/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/kakao/api")>()),
   useKakaoPending: () => mocks.pending,
+  useClearKakaoPending: () => ({ mutate: mocks.clearPending }),
 }));
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
@@ -148,6 +150,22 @@ describe("StudentForm 유출 비밀번호", () => {
     expect(await screen.findByText(PWNED_MESSAGE)).toBeTruthy();
     expect(mocks.applySignupPassword).not.toHaveBeenCalled();
     expect(mocks.completeProfile).not.toHaveBeenCalled();
+  });
+
+  it("이메일 가입의 중복 번호 거절에는 이메일로 가입하기 버튼을 보이지 않는다", async () => {
+    mocks.completeProfile.mockResolvedValue({
+      kind: "rejected",
+      message: "duplicate_phone",
+    });
+    const input = renderForm();
+
+    fireEvent.change(input, { target: { value: PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "가입 완료하기" }));
+
+    expect(await screen.findByText("중복된 전화번호입니다.")).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "이메일로 가입하기" }),
+    ).toBeNull();
   });
 
   it("가입이 저장되면 signup_complete 이벤트를 student로 보낸다", async () => {
@@ -486,6 +504,42 @@ describe("StudentForm 카카오 모드", () => {
     expect(
       JSON.parse(window.sessionStorage.getItem("signup-flow") ?? "{}").kakao,
     ).toBe(false);
+  });
+
+  it("잠긴 카카오 번호가 중복이면 같은 문구와 이메일로 가입하기 버튼을 보이고 누르면 카카오 모드를 끝내고 가입 방법 선택으로 간다", async () => {
+    mocks.kakaoComplete.mockResolvedValue({
+      kind: "rejected",
+      message: "duplicate_phone",
+    });
+    renderKakaoForm();
+
+    await submitWhenReady();
+
+    expect(await screen.findByText("중복된 전화번호입니다.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "이메일로 가입하기" }));
+
+    expect(mocks.clearPending).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(screen.getByTestId("path")).toHaveTextContent("/signup/method"),
+    );
+    expect(
+      JSON.parse(window.sessionStorage.getItem("signup-flow") ?? "{}").kakao,
+    ).toBe(false);
+  });
+
+  it("카카오 모드의 다른 거절에는 이메일로 가입하기 버튼을 보이지 않는다", async () => {
+    mocks.kakaoComplete.mockResolvedValue({
+      kind: "rejected",
+      message: "duplicate_email",
+    });
+    renderKakaoForm();
+
+    await submitWhenReady();
+
+    await screen.findByText(/이미 가입된 이메일입니다/);
+    expect(
+      screen.queryByRole("button", { name: "이메일로 가입하기" }),
+    ).toBeNull();
   });
 
   it("가입에 성공하면 카카오 모드를 끝낸다", async () => {

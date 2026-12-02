@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SignupProvider, useSignup } from "@/context/SignupContext";
 import { applySignupPassword } from "@/lib/signupEmailAuth";
 import { supabase } from "@/lib/supabase";
-import { SUBMIT_ERRORS } from "./copy";
+import { PHONE_MESSAGES, SUBMIT_ERRORS } from "./copy";
 import SchoolSignup from "./SchoolSignup";
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
@@ -245,6 +245,38 @@ describe("SchoolSignup 카카오 모드 제출", () => {
     expect(message).not.toBe("");
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(screen.getByLabelText("이름")).toBeInTheDocument();
+  });
+
+  it("잠긴 카카오 번호가 중복이면 3단계로 돌아가 같은 문구와 이메일로 가입하기 버튼을 보이고 누르면 카카오 모드를 끝내고 가입 방법 선택으로 간다", async () => {
+    mockApi({ status: 409, body: { code: "PHONE_TAKEN" } });
+    await goToGuardian();
+
+    click("건너뛰기");
+
+    expect(await screen.findByText(PHONE_MESSAGES.taken)).toBeInTheDocument();
+    click("이메일로 가입하기");
+
+    expect(await screen.findByTestId("path")).toHaveTextContent(
+      "/signup/method",
+    );
+    expect(
+      JSON.parse(window.sessionStorage.getItem("signup-flow") ?? "{}").kakao,
+    ).toBe(false);
+  });
+
+  it("카카오 모드의 다른 거절에는 이메일로 가입하기 버튼을 보이지 않는다", async () => {
+    mockApi({
+      status: 409,
+      body: { code: "NUMBER_TAKEN_SAME_NAME", field: "number" },
+    });
+    await goToGuardian();
+
+    click("건너뛰기");
+
+    await screen.findByLabelText("이름");
+    expect(
+      screen.queryByRole("button", { name: "이메일로 가입하기" }),
+    ).toBeNull();
   });
 
   it("임시 보관이 사라졌으면 카카오 모드를 끝내고 가입 방법 선택으로 돌아간다", async () => {
