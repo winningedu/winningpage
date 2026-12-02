@@ -74,11 +74,11 @@ select pg_temp.expect_text('관리자 초대 계정', pg_temp.outcome('staff@kak
 insert into fx values ('teacher', pg_temp.mk_auth('teacher@kakao-spec.test'));
 select pg_temp.mk_profile((select v from fx where k = 'teacher'), 'teacher@kakao-spec.test', 'user', null);
 insert into public.tenants (code, name, region, org_type, tier)
-  values ('KKSPEC01', 'kakao-spec', '서울', '학교', 'B');
-insert into public.teachers (tenant_id, name, phone, role, profile_id)
+  values ('KKSPECAA', 'kakao-spec', '서울', '학교', 'B');
+insert into public.teachers (tenant_id, name, phone, role, login_id, profile_id)
   values (
-    (select id from public.tenants where code = 'KKSPEC01'),
-    '김교사', '01077770001', 'homeroom', (select v from fx where k = 'teacher')
+    (select id from public.tenants where code = 'KKSPECAA'),
+    '김교사', '01077770001', 'homeroom', 'KKSPECAATEACHR', (select v from fx where k = 'teacher')
   );
 select pg_temp.expect_text('선생님 계정', pg_temp.outcome('teacher@kakao-spec.test'), 'refused');
 
