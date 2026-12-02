@@ -20,6 +20,8 @@ export interface LoginFailure {
 
 export interface LoginSuccess {
   ok: true;
+  /** 카카오 연결(link-login)이 로그인한 회원에 연결 행을 넣을 때 쓴다. 응답 본문에는 넣지 않는다. */
+  userId: string;
   session: { access_token: string; refresh_token: string; expires_at: number };
   mustChangePassword: boolean;
   isTeacher: boolean;
@@ -236,6 +238,7 @@ export async function attemptLogin(
     const { data: teacher } = await teacherRead;
     return {
       ok: true,
+      userId: signed.user.id,
       session: {
         access_token: signed.session.access_token,
         refresh_token: signed.session.refresh_token,
