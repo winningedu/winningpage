@@ -6,7 +6,7 @@
 // (§6.2) — 임시로 lucide-react 아이콘을 자리표시자로 사용. 실제 일러스트 확보 시 교체 필요.
 
 import { GraduationCap, Users } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import {
   AuthLayout,
@@ -24,14 +24,19 @@ import { kakaoSignupPath } from "@/lib/kakao/flow";
 export default function MemberType() {
   const navigate = useNavigate();
   const { resetForMemberType, kakao: kakaoMode, leaveKakao } = useSignup();
-  // 카카오 값(생년월일)은 임시 보관 쿠키에서 받는다. 쿠키가 사라졌으면 카카오 모드를 끝낸다.
+  // 카카오 값(생년월일)은 임시 보관 쿠키에서 받는다. 조회가 실패하면 카카오 모드를 끝낸다.
+  // 만료(쿠키 없음)가 아닌 실패는 카카오 가입이 이어지지 않았음을 문구로도 알린다.
   const pending = useKakaoPending(kakaoMode);
   const kakao = kakaoMode ? pending.data : undefined;
+  const pendingFailed = Boolean(pending.error);
   const pendingExpired = kakaoSignupExit(pending.error) === "expired";
+  const [failedNotice, setFailedNotice] = useState(false);
 
   useEffect(() => {
-    if (kakaoMode && pendingExpired) leaveKakao();
-  }, [kakaoMode, pendingExpired, leaveKakao]);
+    if (!kakaoMode || !pendingFailed) return;
+    if (!pendingExpired) setFailedNotice(true);
+    leaveKakao();
+  }, [kakaoMode, pendingFailed, pendingExpired, leaveKakao]);
 
   // 유형을 다시 고르는 경우(뒤로가기 등)를 포함해 항상 이 화면이 유형 "전환"의 진입점이므로
   // setMemberType 대신 resetForMemberType을 사용한다 — 이전 유형에서 남은 formData/agreements/
@@ -42,7 +47,7 @@ export default function MemberType() {
   // 별도 보호되므로 ParentForm에서 실제 가입을 완료하지 않는 한 하위 화면으로 진입할 수 없다.
   function handleSelect(memberType: "student" | "parent") {
     // 카카오 값을 받는 중에는 어느 길로 갈지 정할 수 없어 기다린다.
-    if (kakaoMode && pending.isLoading) return;
+    if (kakaoMode && !pending.data && !pending.error) return;
     resetForMemberType(memberType);
     navigate(
       kakao
@@ -67,6 +72,12 @@ export default function MemberType() {
         }
         line2Color="ink"
       />
+
+      {failedNotice && (
+        <p role="alert" className="break-keep text-center text-xs text-error">
+          {KAKAO_COPY.failed}
+        </p>
+      )}
 
       {kakao && (
         <p className="break-keep text-center text-base font-medium text-ink">

@@ -152,6 +152,27 @@ describe("MemberType 카카오 임시 보관이 사라진 경우", () => {
     ).toBe(false);
   });
 
+  it("만료가 아닌 조회 실패(500)여도 카카오 모드를 끝내고 실패 문구를 알림으로 보인다", async () => {
+    window.sessionStorage.setItem("signup-flow", JSON.stringify(kakaoFlow));
+    kakaoMock.pending = {
+      data: undefined,
+      error: new ApiError({ status: 500, code: "INTERNAL", detail: "boom" }),
+      isLoading: false,
+    };
+    renderPage();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "카카오 로그인 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.",
+    );
+    expect(screen.queryByText(/카카오 인증이 끝났어요/)).toBeNull();
+    expect(
+      JSON.parse(window.sessionStorage.getItem("signup-flow") ?? "{}").kakao,
+    ).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /^학생 회원/ }));
+
+    expect(screen.getByTestId("path")).toHaveTextContent("/signup/method");
+  });
+
   it("불러오는 동안은 안내 줄을 보이지 않고 유형 선택을 받지 않는다", () => {
     window.sessionStorage.setItem("signup-flow", JSON.stringify(kakaoFlow));
     kakaoMock.pending = { data: undefined, error: null, isLoading: true };
