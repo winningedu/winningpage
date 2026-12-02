@@ -1,0 +1,166 @@
+// 마이페이지 내 정보 탭의 카카오 연결 행: 연결 상태, 연결하기, 해제, 카카오 전용 계정, 탈퇴 안내.
+import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/context/ToastContext";
+import { KAKAO_COPY } from "@/lib/kakao/copy";
+
+const mocks = vi.hoisted(() => ({
+  get: vi.fn(),
+  post: vi.fn(),
+  assign: vi.fn(),
+}));
+
+vi.mock("@/config/site", () => ({
+  site: { key: "winning", features: { studentEnrollment: false }, company: {} },
+}));
+vi.mock("@/lib/http/client", async (importOriginal) => {
+  // api.get(...).json(schema) 와 await api.post(...) 두 모양을 모두 흉내 낸다.
+  const call = (fn: (...args: unknown[]) => unknown, args: unknown[]) => {
+    const result = Promise.resolve(fn(...args));
+    return Object.assign(result, {
+      json: async (schema: { parse: (value: unknown) => unknown }) =>
+        schema.parse(await result),
+    });
+  };
+  return {
+    ...(await importOriginal<typeof import("@/lib/http/client")>()),
+    api: {
+      get: (...args: unknown[]) => call(mocks.get, args),
+      post: (...args: unknown[]) => call(mocks.post, args),
+    },
+  };
+});
+vi.mock("@/lib/supabase", () => ({
+  supabase: {
+    auth: {
+      onAuthStateChange: () => ({
+        data: { subscription: { unsubscribe: () => {} } },
+      }),
+      getSession: async () => ({ data: { session: null }, error: null }),
+    },
+  },
+}));
+
+import ProfileTab from "./ProfileTab";
+
+const PROFILE = {
+  id: "u1",
+  name: "김학생",
+  email: "a@example.com",
+  phone: "01012345678",
+  guardian_phone: null,
+  region: null,
+  school_type: "고등학교",
+  school_name: "가나고",
+  member_type: "student",
+  role: "user",
+  birth_date: null,
+  gender: null,
+  time_zone: "Asia/Seoul",
+  marketing_agreed: true,
+  ads_agreed: false,
+};
+
+function mockGet(status: unknown) {
+  mocks.get.mockImplementation(async (path: string) => {
+    if (path === "auth/kakao/status") {
+      if (status instanceof Error) throw status;
+      return status;
+    }
+    const body: Record<string, unknown> = {
+      "mypage/profile": PROFILE,
+      "mypage/student-parent": { items: [] },
+      "mypage/link-code": { code: "ABC234" },
+      "mypage/tenant": { tenant: null },
+    };
+    if (body[path] === undefined) throw new Error(`unexpected GET ${path}`);
+    return body[path];
+  });
+}
+
+function renderTab() {
+  return render(
+    <QueryClientProvider
+      client={
+        new QueryClient({
+          defaultOptions: {
+            queries: { retry: false },
+            mutations: { retry: false },
+          },
+        })
+      }
+    >
+      <ToastProvider>
+        <MemoryRouter>
+          <ProfileTab
+            user={{ id: "u1", email: "a@example.com" }}
+            profile={{ id: "u1", name: "김학생" }}
+            isParent={false}
+            enrollment={{} as never}
+          />
+        </MemoryRouter>
+      </ToastProvider>
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  mocks.get.mockReset();
+  mocks.post.mockReset();
+  mocks.assign.mockReset();
+  window.sessionStorage.clear();
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: { ...window.location, assign: mocks.assign },
+  });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(cleanup);
+
+describe("ProfileTab 카카오 연결 행", () => {
+  it("연결돼 있으면 연결됨과 해제 버튼을 보인다", async () => {
+    mockGet({ linked: true, hasPassword: true });
+    renderTab();
+
+    expect(await screen.findByText(KAKAO_COPY.rowLabel)).toBeInTheDocument();
+    expect(screen.getByText(KAKAO_COPY.rowLinked)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: KAKAO_COPY.rowUnlink }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: KAKAO_COPY.rowLink }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("연결돼 있지 않으면 안내 문구와 연결하기 버튼을 보인다", async () => {
+    mockGet({ linked: false, hasPassword: true });
+    renderTab();
+
+    expect(
+      await screen.findByText(KAKAO_COPY.rowNotLinked),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: KAKAO_COPY.rowLink }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: KAKAO_COPY.rowUnlink }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("상태를 읽는 중이거나 실패하면 행을 그리지 않는다", async () => {
+    mockGet(new Error("boom"));
+    renderTab();
+
+    await screen.findByDisplayValue("a@example.com");
+    await vi.waitFor(() =>
+      expect(mocks.get).toHaveBeenCalledWith(
+        "auth/kakao/status",
+        expect.anything(),
+      ),
+    );
+    expect(screen.queryByText(KAKAO_COPY.rowLabel)).not.toBeInTheDocument();
+  });
+});

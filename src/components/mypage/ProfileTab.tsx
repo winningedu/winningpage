@@ -11,6 +11,7 @@ import CatchAllTenantField from "@/components/enrollment/CatchAllTenantField";
 import ChangeRequestSection from "@/components/enrollment/ChangeRequestSection";
 import type { MyEnrollmentState } from "@/components/enrollment/useMyEnrollment";
 import { site } from "@/config/site";
+import { useKakaoStatus } from "@/lib/kakao/api";
 import {
   useLinkCode,
   useMyProfile,
@@ -27,6 +28,7 @@ import type { UpdateProfileBody } from "../../../shared/mypage/profile.js";
 import ChangeEmailModal from "./ChangeEmailModal";
 import ChangePasswordModal from "./ChangePasswordModal";
 import ChangePhoneModal from "./ChangePhoneModal";
+import KakaoRow from "./KakaoRow";
 import LinkCodeRow from "./LinkCodeRow";
 import OrgCodeModal from "./OrgCodeModal";
 import ProfileField from "./ProfileField";
@@ -188,6 +190,8 @@ export default function ProfileTab({
   // 읽기에 실패하면 미설정으로 본다(예전과 같다).
   const tenantQuery = useMyTenant(!isParent && Boolean(profileId));
   const refreshMyTenant = useRefreshMyTenant();
+  // 카카오 연결 상태. 읽는 중이거나 실패하면 data 가 없어 행을 그리지 않는다.
+  const kakaoStatus = useKakaoStatus(true).data;
   const myTenant = tenantQuery.isError
     ? null
     : tenantQuery.isPending
@@ -605,6 +609,8 @@ export default function ProfileTab({
         onAction={() => setPasswordOpen(true)}
         className="mb-5"
       />
+
+      {kakaoStatus && <KakaoRow linked={kakaoStatus.linked} />}
 
       {errorMsg && (
         <div className="mb-5 rounded-xl bg-[#FCEAEE] px-4 py-3 text-xs text-[#D6336C]">
