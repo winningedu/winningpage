@@ -85,13 +85,16 @@ describe("POST /api/auth/kakao/start", () => {
     );
     expect(url.searchParams.get("response_type")).toBe("code");
 
-    const line = setCookie(response, "kakao_state") ?? "";
+    const line = setCookie(response, "__Host-kakao_state") ?? "";
     expect(line).toContain("HttpOnly");
     expect(line).toContain("Secure");
     expect(line).toContain("SameSite=Lax");
-    expect(line).toContain("Path=/api/auth/kakao");
-    expect(line).toContain("Max-Age=600");
-    const state = open("state", cookieValue(response, "kakao_state") ?? "");
+    expect(line).toContain("Path=/");
+    expect(line).not.toContain("Max-Age");
+    const state = open(
+      "state",
+      cookieValue(response, "__Host-kakao_state") ?? "",
+    );
     expect(state).toEqual({
       nonce: url.searchParams.get("state"),
       intent: "login",
@@ -104,8 +107,8 @@ describe("POST /api/auth/kakao/start", () => {
   test("요청마다 state 가 다르다", async () => {
     const a = await post({ intent: "signup" });
     const b = await post({ intent: "signup" });
-    expect(cookieValue(a, "kakao_state")).not.toBe(
-      cookieValue(b, "kakao_state"),
+    expect(cookieValue(a, "__Host-kakao_state")).not.toBe(
+      cookieValue(b, "__Host-kakao_state"),
     );
     const stateOf = async (r: Response) =>
       new URL(
@@ -118,7 +121,7 @@ describe("POST /api/auth/kakao/start", () => {
     const response = await post({ intent: "link" });
     expect(response.status).toBe(401);
     expect(await response.json()).toMatchObject({ code: "UNAUTHENTICATED" });
-    expect(setCookie(response, "kakao_state")).toBeUndefined();
+    expect(setCookie(response, "__Host-kakao_state")).toBeUndefined();
   });
 
   test("link: 토큰이 잘못되면 401", async () => {
@@ -141,7 +144,7 @@ describe("POST /api/auth/kakao/start", () => {
     expect(await response.json()).toMatchObject({
       code: "KAKAO_TEACHER_NOT_ALLOWED",
     });
-    expect(setCookie(response, "kakao_state")).toBeUndefined();
+    expect(setCookie(response, "__Host-kakao_state")).toBeUndefined();
   });
 
   test("link: 관리자(admin_members)도 403 KAKAO_TEACHER_NOT_ALLOWED", async () => {
@@ -155,7 +158,7 @@ describe("POST /api/auth/kakao/start", () => {
     expect(await response.json()).toMatchObject({
       code: "KAKAO_TEACHER_NOT_ALLOWED",
     });
-    expect(setCookie(response, "kakao_state")).toBeUndefined();
+    expect(setCookie(response, "__Host-kakao_state")).toBeUndefined();
   });
 
   test("link: state 쿠키에 시작한 회원 id 를 넣는다", async () => {
@@ -165,7 +168,7 @@ describe("POST /api/auth/kakao/start", () => {
     );
     expect(response.status).toBe(200);
     expect(
-      open("state", cookieValue(response, "kakao_state") ?? ""),
+      open("state", cookieValue(response, "__Host-kakao_state") ?? ""),
     ).toMatchObject({
       intent: "link",
       userId: "u1",
@@ -177,7 +180,7 @@ describe("POST /api/auth/kakao/start", () => {
     const response = await post({ intent: "login" });
     expect(response.status).toBe(500);
     expect(await response.json()).toMatchObject({ code: "INTERNAL_ERROR" });
-    expect(setCookie(response, "kakao_state")).toBeUndefined();
+    expect(setCookie(response, "__Host-kakao_state")).toBeUndefined();
   });
 
   test("모르는 intent 는 400 VALIDATION_FAILED", async () => {

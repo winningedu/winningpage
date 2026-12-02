@@ -110,7 +110,7 @@ const STUDENT = {
 const TENANT = { id: "t-1", name: "가나중학교", org_type: "학교" };
 
 const pendingCookie = (over: Record<string, unknown> = {}) =>
-  `kakao_pending=${seal("pending", { ...PENDING, ...over })}`;
+  `__Host-kakao_pending=${seal("pending", { ...PENDING, ...over })}`;
 
 const BASE_HEADERS = {
   "x-forwarded-for": "203.0.113.50",
@@ -265,7 +265,7 @@ describe("profile", () => {
       linkCode: "LINK-1",
       tenantName: null,
     });
-    expect(setCookie(response, "kakao_pending")).toContain("Max-Age=0");
+    expect(setCookie(response, "__Host-kakao_pending")).toContain("Max-Age=0");
 
     const [proof] = inserted("phone_verifications");
     expect(proof).toMatchObject({
@@ -382,7 +382,7 @@ describe("profile", () => {
       method: "is",
       args: ["consumed_at", null],
     });
-    expect(setCookie(response, "kakao_pending")).toBeUndefined();
+    expect(setCookie(response, "__Host-kakao_pending")).toBeUndefined();
   });
 
   test("그사이 카카오가 다른 회원에 연결되면 409 이고 Auth 사용자를 지운다", async () => {

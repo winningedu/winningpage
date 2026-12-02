@@ -70,7 +70,7 @@ describe("GET /api/auth/kakao/pending", () => {
   test("미리 채울 값을 주고 카카오 회원번호는 주지 않는다", async () => {
     const response = await call(
       "GET",
-      `kakao_pending=${seal("pending", PENDING)}`,
+      `__Host-kakao_pending=${seal("pending", PENDING)}`,
     );
 
     expect(response.status).toBe(200);
@@ -84,7 +84,7 @@ describe("GET /api/auth/kakao/pending", () => {
       gender: "female",
     });
     // 읽기만 한다. 쿠키는 가입 제출이나 지우기까지 남는다.
-    expect(setCookie(response, "kakao_pending")).toBeUndefined();
+    expect(setCookie(response, "__Host-kakao_pending")).toBeUndefined();
   });
 
   test("link 모드는 이메일만 있다", async () => {
@@ -98,7 +98,7 @@ describe("GET /api/auth/kakao/pending", () => {
     };
     const response = await call(
       "GET",
-      `kakao_pending=${seal("pending", link)}`,
+      `__Host-kakao_pending=${seal("pending", link)}`,
     );
     expect(await response.json()).toEqual({
       mode: "link",
@@ -115,19 +115,21 @@ describe("GET /api/auth/kakao/pending", () => {
     expect(none.status).toBe(401);
     expect(await none.json()).toMatchObject({ code: "KAKAO_PENDING_MISSING" });
     const old = seal("pending", PENDING, Date.now() - 1_801_000);
-    expect((await call("GET", `kakao_pending=${old}`)).status).toBe(401);
+    expect((await call("GET", `__Host-kakao_pending=${old}`)).status).toBe(401);
   });
 });
 
 describe("DELETE /api/auth/kakao/pending", () => {
   test("204 이고 쿠키를 지운다(쿠키가 없어도)", async () => {
     for (const cookie of [
-      `kakao_pending=${seal("pending", PENDING)}`,
+      `__Host-kakao_pending=${seal("pending", PENDING)}`,
       undefined,
     ]) {
       const response = await call("DELETE", cookie);
       expect(response.status).toBe(204);
-      expect(setCookie(response, "kakao_pending")).toContain("Max-Age=0");
+      expect(setCookie(response, "__Host-kakao_pending")).toContain(
+        "Max-Age=0",
+      );
     }
   });
 

@@ -59,7 +59,8 @@ const LINK_PENDING = {
   gender: null,
   kakaoId: 4012345678,
 };
-const PENDING_COOKIE = () => `kakao_pending=${seal("pending", LINK_PENDING)}`;
+const PENDING_COOKIE = () =>
+  `__Host-kakao_pending=${seal("pending", LINK_PENDING)}`;
 const SIGNED_IN = {
   data: {
     user: { id: "u1" },
@@ -129,7 +130,7 @@ describe("POST /api/auth/kakao/link-login", () => {
   test("mode 가 signup 이면 409 KAKAO_PENDING_MODE_MISMATCH", async () => {
     const signup = seal("pending", { ...LINK_PENDING, mode: "signup" });
     const response = await post(undefined, {
-      cookie: `kakao_pending=${signup}`,
+      cookie: `__Host-kakao_pending=${signup}`,
       "x-forwarded-for": "203.0.113.50",
     });
     expect(response.status).toBe(409);
@@ -174,7 +175,7 @@ describe("POST /api/auth/kakao/link-login", () => {
       "kakaoLinked",
       expect.any(Date),
     );
-    expect(setCookie(response, "kakao_pending")).toContain("Max-Age=0");
+    expect(setCookie(response, "__Host-kakao_pending")).toContain("Max-Age=0");
   });
 
   test("비밀번호가 틀리면 로그인과 같은 401 INVALID { failCount } 이고 쿠키를 남긴다", async () => {
@@ -194,7 +195,7 @@ describe("POST /api/auth/kakao/link-login", () => {
       failCount: 1,
     });
     expect(kit.state.inserts).toEqual([]);
-    expect(setCookie(response, "kakao_pending")).toBeUndefined();
+    expect(setCookie(response, "__Host-kakao_pending")).toBeUndefined();
   });
 
   test("잠겼으면 429 LOCKED 와 Retry-After(로그인과 같다)", async () => {
@@ -217,7 +218,7 @@ describe("POST /api/auth/kakao/link-login", () => {
     expect(await response.json()).toMatchObject({ linked: false });
     expect(kit.state.inserts).toEqual([]);
     expect(mocks.notify).not.toHaveBeenCalled();
-    expect(setCookie(response, "kakao_pending")).toContain("Max-Age=0");
+    expect(setCookie(response, "__Host-kakao_pending")).toContain("Max-Age=0");
   });
 
   test("관리자(admin_members)면 세션만 주고 연결하지 않는다(linked:false)", async () => {

@@ -118,17 +118,23 @@ describe("쿠키 속성", () => {
     });
 
   test.each([
-    ["state", "kakao_state", 600],
-    ["pending", "kakao_pending", 1800],
-    ["session", "kakao_session", 60],
+    ["state", "__Host-kakao_state", null],
+    ["pending", "__Host-kakao_pending", null],
+    ["session", "__Host-kakao_session", 60],
   ])(
-    "%s 는 HttpOnly, Secure, SameSite=Lax, Path=/api/auth/kakao, Max-Age=%i",
+    "%s 는 __Host- 이름, HttpOnly, Secure, SameSite=Lax, Path=/, Max-Age=%s(null 은 브라우저 세션 쿠키)",
     async (kind, name, maxAge) => {
       const res = await app.request(`/set/${kind}`);
       const cookie = res.headers.get("set-cookie") ?? "";
       expect(cookie.startsWith(`${name}=`)).toBe(true);
-      expect(cookie).toContain(`Max-Age=${maxAge}`);
-      expect(cookie).toContain("Path=/api/auth/kakao");
+      if (maxAge === null) {
+        expect(cookie).not.toContain("Max-Age");
+        expect(cookie).not.toContain("Expires");
+      } else {
+        expect(cookie).toContain(`Max-Age=${maxAge}`);
+      }
+      expect(cookie.split("; ")).toContain("Path=/");
+      expect(cookie).not.toContain("Domain");
       expect(cookie).toContain("HttpOnly");
       expect(cookie).toContain("Secure");
       expect(cookie).toContain("SameSite=Lax");
@@ -141,7 +147,7 @@ describe("쿠키 속성", () => {
     const read = async (value: string) =>
       (await (
         await app.request("/read", {
-          headers: { cookie: `kakao_pending=${value}` },
+          headers: { cookie: `__Host-kakao_pending=${value}` },
         })
       ).json()) as { pending: unknown };
     expect((await read(good)).pending).toEqual(PENDING);
@@ -154,8 +160,8 @@ describe("쿠키 속성", () => {
   test("지우기는 같은 경로로 Max-Age=0 을 보낸다", async () => {
     const res = await app.request("/clear");
     const cookie = res.headers.get("set-cookie") ?? "";
-    expect(cookie).toContain("kakao_pending=;");
+    expect(cookie).toContain("__Host-kakao_pending=;");
     expect(cookie).toContain("Max-Age=0");
-    expect(cookie).toContain("Path=/api/auth/kakao");
+    expect(cookie).toContain("Path=/");
   });
 });

@@ -23,7 +23,8 @@ type CookieValue<K extends CookieKind> = z.output<
   (typeof KAKAO_COOKIE)[K]["schema"]
 >;
 
-const COOKIE_PATH = "/api/auth/kakao";
+// __Host- 이름은 브라우저가 Secure, Path=/, Domain 없음일 때만 받는다(하위 도메인이 덮어쓰지 못한다).
+const COOKIE_PATH = "/";
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
 const KEY_INFO = "winningpage kakao cookie";
@@ -34,12 +35,15 @@ const envelopeSchema = z.object({
   payload: z.unknown(),
 });
 
-/** 종류마다 쿠키 이름, 수명(초), 값 스키마. */
+/**
+ * 종류마다 쿠키 이름, 봉인 수명(ttl, 초), 값 스키마. state 와 pending 은 Max-Age 없는 브라우저 세션 쿠키이고
+ * 수명은 봉인한 exp 가 정한다. 세션 교환 쿠키만 Max-Age(cookieMaxAge)를 둔다.
+ */
 const KAKAO_COOKIE = {
   /** start 가 만들고 callback 이 지운다. nonce 가 카카오 state 다. link 면 시작한 회원 id 가 있다. */
   state: {
-    name: "kakao_state",
-    maxAge: 600,
+    name: "__Host-kakao_state",
+    ttl: 600,
     schema: z.object({
       nonce: z.string(),
       intent: kakaoIntentSchema,
@@ -48,12 +52,17 @@ const KAKAO_COOKIE = {
   },
   /** 가입(signup) 또는 비밀번호 한 번 연결(link) 전의 카카오 정보. */
   pending: {
-    name: "kakao_pending",
-    maxAge: 1800,
+    name: "__Host-kakao_pending",
+    ttl: 1800,
     schema: kakaoPendingResponseSchema.extend({ kakaoId: z.number().int() }),
   },
   /** 콜백이 발급한 Supabase 세션. POST /session 이 한 번 돌려주고 지운다. */
-  session: { name: "kakao_session", maxAge: 60, schema: kakaoSessionSchema },
+  session: {
+    name: "__Host-kakao_session",
+    ttl: 60,
+    cookieMaxAge: 60,
+    schema: kakaoSessionSchema,
+  },
 } as const;
 
 function key(): Buffer {
@@ -68,7 +77,7 @@ export function seal(
 ): string {
   const iv = randomBytes(IV_BYTES);
   const cipher = createCipheriv("aes-256-gcm", key(), iv);
-  const exp = Math.floor(nowMs / 1000) + KAKAO_COOKIE[kind].maxAge;
+  const exp = Math.floor(nowMs / 1000) + KAKAO_COOKIE[kind].ttl;
   const plain = JSON.stringify({ kind, exp, payload });
   const body = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
   return Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64url");
@@ -117,7 +126,7 @@ export function setKakaoCookie<K extends CookieKind>(
     secure: true,
     sameSite: "Lax",
     path: COOKIE_PATH,
-    maxAge: spec.maxAge,
+    ...("cookieMaxAge" in spec ? { maxAge: spec.cookieMaxAge } : {}),
   });
 }
 

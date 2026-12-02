@@ -64,14 +64,16 @@ afterEach(() => {
 
 describe("POST /api/auth/kakao/session", () => {
   test("쿠키의 세션을 주고 쿠키를 지운다", async () => {
-    const response = await post(`kakao_session=${seal("session", SESSION)}`);
+    const response = await post(
+      `__Host-kakao_session=${seal("session", SESSION)}`,
+    );
 
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toEqual({ session: SESSION });
-    const cleared = setCookie(response, "kakao_session") ?? "";
+    const cleared = setCookie(response, "__Host-kakao_session") ?? "";
     expect(cleared).toContain("Max-Age=0");
-    expect(cleared).toContain("Path=/api/auth/kakao");
+    expect(cleared).toContain("Path=/");
   });
 
   test("쿠키가 없으면 401 KAKAO_SESSION_MISSING", async () => {
@@ -83,13 +85,15 @@ describe("POST /api/auth/kakao/session", () => {
   });
 
   test("다른 종류로 봉인한 값은 받지 않는다", async () => {
-    const response = await post(`kakao_session=${seal("state", SESSION)}`);
+    const response = await post(
+      `__Host-kakao_session=${seal("state", SESSION)}`,
+    );
     expect(response.status).toBe(401);
   });
 
   test("만료된 쿠키(60초)는 받지 않는다", async () => {
     const old = seal("session", SESSION, Date.now() - 61_000);
-    const response = await post(`kakao_session=${old}`);
+    const response = await post(`__Host-kakao_session=${old}`);
     expect(response.status).toBe(401);
   });
 

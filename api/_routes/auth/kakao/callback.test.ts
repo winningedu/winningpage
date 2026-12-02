@@ -85,7 +85,7 @@ const SESSION = {
 const IP = { "x-forwarded-for": "203.0.113.50" };
 
 const stateCookie = (intent: string, userId: string | null = null) =>
-  `kakao_state=${seal("state", { nonce: NONCE, intent, userId })}`;
+  `__Host-kakao_state=${seal("state", { nonce: NONCE, intent, userId })}`;
 
 async function callbackWith(
   query: string,
@@ -150,7 +150,7 @@ describe("공통", () => {
       result: "signup",
       intent: "login",
     });
-    expect(setCookie(response, "kakao_state")).toContain("Max-Age=0");
+    expect(setCookie(response, "__Host-kakao_state")).toContain("Max-Age=0");
   });
 
   test("사이트 주소 환경변수가 없으면 보낼 곳이 없어 500", async () => {
@@ -329,10 +329,10 @@ describe("3. 연결된 카카오", () => {
       "u1",
       "203.0.113.50",
     );
-    const line = setCookie(response, "kakao_session") ?? "";
+    const line = setCookie(response, "__Host-kakao_session") ?? "";
     expect(line).toContain("Max-Age=60");
     expect(
-      open("session", cookieValue(response, "kakao_session") ?? ""),
+      open("session", cookieValue(response, "__Host-kakao_session") ?? ""),
     ).toEqual(SESSION);
     expect(response.headers.get("location")).not.toContain("at");
   });
@@ -349,7 +349,7 @@ describe("3. 연결된 카카오", () => {
     mocks.issue.mockRejectedValueOnce(new Error("verifyOtp failed"));
     expect(landing(await callbackWith(OK_QUERY)).result).toBe("error");
     expect(
-      setCookie(await callbackWith(OK_QUERY), "kakao_session"),
+      setCookie(await callbackWith(OK_QUERY), "__Host-kakao_session"),
     ).toBeDefined();
   });
 });
@@ -363,7 +363,7 @@ describe("3. 세션 발급 거절", () => {
     );
     const response = await callbackWith(OK_QUERY);
     expect(landing(response).result).toBe("error");
-    expect(setCookie(response, "kakao_session")).toBeUndefined();
+    expect(setCookie(response, "__Host-kakao_session")).toBeUndefined();
   });
 });
 
@@ -378,7 +378,7 @@ describe("4. 이메일 미인증", () => {
       mocks.me.mockResolvedValue({ kakaoId: KAKAO_ID, account });
       const response = await callbackWith(OK_QUERY);
       expect(landing(response).result).toBe("email_unverified");
-      expect(setCookie(response, "kakao_pending")).toBeUndefined();
+      expect(setCookie(response, "__Host-kakao_pending")).toBeUndefined();
       expect(kit.state.events).not.toContain("rpc:check_email_signup_state");
     },
   );
@@ -394,10 +394,10 @@ describe("5, 6. 연결 없는 카카오", () => {
     const response = await callbackWith(OK_QUERY);
     expect(landing(response).result).toBe("link_required");
     expect(calls).toEqual([{ p_email: "sky@example.com" }]);
-    const line = setCookie(response, "kakao_pending") ?? "";
-    expect(line).toContain("Max-Age=1800");
+    const line = setCookie(response, "__Host-kakao_pending") ?? "";
+    expect(line).not.toContain("Max-Age");
     expect(
-      open("pending", cookieValue(response, "kakao_pending") ?? ""),
+      open("pending", cookieValue(response, "__Host-kakao_pending") ?? ""),
     ).toEqual({
       mode: "link",
       email: "sky@example.com",
@@ -425,7 +425,7 @@ describe("5, 6. 연결 없는 카카오", () => {
         intent: "signup",
       });
       expect(
-        open("pending", cookieValue(response, "kakao_pending") ?? ""),
+        open("pending", cookieValue(response, "__Host-kakao_pending") ?? ""),
       ).toEqual({
         mode: "signup",
         email: "sky@example.com",
@@ -452,7 +452,7 @@ describe("5, 6. 연결 없는 카카오", () => {
       });
       const response = await callbackWith(OK_QUERY);
       expect(landing(response).result).toBe("error");
-      expect(setCookie(response, "kakao_pending")).toBeUndefined();
+      expect(setCookie(response, "__Host-kakao_pending")).toBeUndefined();
       expect(logs.join("\n")).toContain("leftover_refused");
     },
   );
@@ -469,7 +469,7 @@ describe("5, 6. 연결 없는 카카오", () => {
     });
     const response = await callbackWith(OK_QUERY);
     expect(landing(response).result).toBe("error");
-    expect(setCookie(response, "kakao_pending")).toBeUndefined();
+    expect(setCookie(response, "__Host-kakao_pending")).toBeUndefined();
     const joined = logs.join("\n").toLowerCase();
     expect(joined).toContain("[auth/kakao/callback]");
     expect(joined).not.toContain("sky@example.com");
