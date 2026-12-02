@@ -9374,6 +9374,10 @@ export type Database = {
       fn_is_qa_account: { Args: { p_profile_id?: string }; Returns: boolean };
       fn_is_super_admin: { Args: { p_profile_id?: string }; Returns: boolean };
       fn_is_valid_time_zone: { Args: { p_tz: string }; Returns: boolean };
+      fn_kakao_clear_generated_password: {
+        Args: { p_user_id: string };
+        Returns: boolean;
+      };
       fn_kakao_signup_leftover: { Args: { p_email: string }; Returns: Json };
       fn_knowledge_near_duplicates: {
         Args: {
