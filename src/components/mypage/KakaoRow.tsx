@@ -31,6 +31,10 @@ export default function KakaoRow({ linked, hasPassword }: KakaoRowProps) {
 
   // 성공한 뒤에는 화면이 넘어가는 동안 다시 누르지 못하게 둔다.
   const leaving = start.isPending || start.isSuccess;
+  const buttonLabel = (() => {
+    if (leaving) return KAKAO_COPY.leaving;
+    return linked ? KAKAO_COPY.rowUnlink : KAKAO_COPY.rowLink;
+  })();
 
   return (
     <>
@@ -45,11 +49,7 @@ export default function KakaoRow({ linked, hasPassword }: KakaoRowProps) {
             disabled={leaving}
             className={BUTTON_CLASS}
           >
-            {leaving
-              ? KAKAO_COPY.leaving
-              : linked
-                ? KAKAO_COPY.rowUnlink
-                : KAKAO_COPY.rowLink}
+            {buttonLabel}
           </button>
         }
       >
