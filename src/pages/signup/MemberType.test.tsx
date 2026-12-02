@@ -179,3 +179,51 @@ describe("MemberType 브랜드 문구", () => {
     expect(screen.getByText(/위닝에듀 회원이신가요\?/)).toBeTruthy();
   });
 });
+
+describe("MemberType 카카오 결과 화면이 돌려보낸 안내", () => {
+  function renderWithNotice(kakaoNotice: string) {
+    render(
+      <MemoryRouter
+        initialEntries={[{ pathname: "/signup", state: { kakaoNotice } }]}
+      >
+        <SignupProvider>
+          <Routes>
+            <Route path="/signup" element={<MemberType />} />
+          </Routes>
+        </SignupProvider>
+      </MemoryRouter>,
+    );
+  }
+
+  it("취소하고 돌아오면 취소 문구를 보인다", () => {
+    renderWithNotice("cancelled");
+    expect(screen.getByText("카카오 로그인을 취소했어요.")).toBeInTheDocument();
+  });
+
+  it("실패하고 돌아오면 실패 문구를 보인다", () => {
+    renderWithNotice("error");
+    expect(
+      screen.getByText(
+        "카카오 로그인 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("이메일 미인증이면 안내 창을 열고 이메일로 가입하기는 창만 닫는다", async () => {
+    renderWithNotice("email_unverified");
+
+    expect(
+      await screen.findByText("카카오 계정 이메일을 확인해 주세요"),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "이메일로 가입하기" }));
+
+    await waitFor(() =>
+      expect(
+        screen.queryByText("카카오 계정 이메일을 확인해 주세요"),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.getByRole("button", { name: /^학생 회원/ }),
+    ).toBeInTheDocument();
+  });
+});

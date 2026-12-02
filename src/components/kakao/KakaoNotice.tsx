@@ -1,0 +1,58 @@
+// 카카오 결과 화면이 취소, 실패, 이메일 미인증으로 돌려보낸 화면(라우터 state.kakaoNotice)의 안내.
+// 취소와 실패는 문구로, 이메일 미인증은 안내 창으로 알린다. 카카오 버튼 화면과 회원 유형 선택이 같이 쓴다.
+import { useState } from "react";
+import { useLocation } from "react-router";
+import { KAKAO_COPY } from "@/lib/kakao/copy";
+import KakaoEmailDialog from "./KakaoEmailDialog";
+
+interface KakaoNoticeProps {
+  /** 안내 창의 [이메일로 가입하기]. 없으면 창만 닫는다. */
+  onEmailSignup?: () => void;
+  /** 다른 문구(이동 중, 시작 실패)가 있을 때 돌아온 문구를 가린다. */
+  hideText?: boolean;
+}
+
+const RETURNED_TEXT: Record<string, string> = {
+  cancelled: KAKAO_COPY.cancelled,
+  error: KAKAO_COPY.failed,
+};
+
+function returnedNotice(state: unknown): string | null {
+  if (
+    state &&
+    typeof state === "object" &&
+    "kakaoNotice" in state &&
+    typeof state.kakaoNotice === "string"
+  ) {
+    return state.kakaoNotice;
+  }
+  return null;
+}
+
+export default function KakaoNotice({
+  onEmailSignup,
+  hideText = false,
+}: KakaoNoticeProps) {
+  const location = useLocation();
+  const [notice] = useState(() => returnedNotice(location.state));
+  const [dialogOpen, setDialogOpen] = useState(notice === "email_unverified");
+  const text = notice && RETURNED_TEXT[notice];
+
+  return (
+    <>
+      {text && !hideText && (
+        <p role="alert" className="break-keep text-center text-xs text-error">
+          {text}
+        </p>
+      )}
+      <KakaoEmailDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        onEmailSignup={() => {
+          setDialogOpen(false);
+          onEmailSignup?.();
+        }}
+      />
+    </>
+  );
+}

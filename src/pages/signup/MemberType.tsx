@@ -14,6 +14,7 @@ import {
   ChoiceCard,
   TextLinkButton,
 } from "@/components/auth";
+import KakaoNotice from "@/components/kakao/KakaoNotice";
 import { site } from "@/config/site";
 import { useSignup } from "@/context/SignupContext";
 import { kakaoSignupExit, useKakaoPending } from "@/lib/kakao/api";
@@ -55,6 +56,7 @@ export default function MemberType() {
 
   return (
     <AuthLayout>
+      <KakaoNotice />
       <AuthTitle
         line1="성공적인 진학의 시작,"
         line1Color="primary"
