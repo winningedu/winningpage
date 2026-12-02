@@ -33,7 +33,9 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { setSession: mocks.setSession } },
 }));
 
+import { ApiError } from "@/lib/http/client";
 import {
+  kakaoSignupExit,
   signUpWithKakao,
   useKakaoLinkLogin,
   useKakaoSessionExchange,
@@ -175,5 +177,30 @@ describe("연결 상태와 해제", () => {
   it("꺼 두면 상태를 읽지 않는다", () => {
     renderHook(() => useKakaoStatus(false), { wrapper });
     expect(mocks.get).not.toHaveBeenCalled();
+  });
+});
+
+describe("가입 제출 실패 갈래", () => {
+  const problem = (status: number, code: string) =>
+    new ApiError({ status, code, detail: "x" });
+
+  it("임시 보관이 없거나 모드가 다르면 카카오부터 다시 한다", () => {
+    expect(kakaoSignupExit(problem(401, "KAKAO_PENDING_MISSING"))).toBe(
+      "expired",
+    );
+    expect(kakaoSignupExit(problem(409, "KAKAO_PENDING_MODE_MISMATCH"))).toBe(
+      "expired",
+    );
+  });
+
+  it("그사이 가입이 끝났으면 로그인으로 보낸다", () => {
+    expect(kakaoSignupExit(problem(409, "KAKAO_ALREADY_SIGNED_UP"))).toBe(
+      "signed_up",
+    );
+  });
+
+  it("그 밖의 실패는 화면이 기존처럼 다룬다", () => {
+    expect(kakaoSignupExit(problem(400, "REJECTED"))).toBeNull();
+    expect(kakaoSignupExit(new Error("network"))).toBeNull();
   });
 });

@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "@/lib/http/client";
+import { kakaoSignupExit, signUpWithKakao } from "@/lib/kakao/api";
 import { signupWelcomeResponseSchema } from "../../../shared/account/signup-welcome.js";
 import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import {
@@ -19,6 +20,14 @@ type CompleteProfileOutcome =
   | { kind: "done"; linkCode: string | null }
   | { kind: "rejected"; message: string }
   | { kind: "unreadable"; message: string };
+
+/** 카카오 가입 결과. kakao 는 카카오 쪽 사정으로 가입 폼을 떠나야 한다(kakaoSignupExit). */
+type KakaoProfileOutcome =
+  | CompleteProfileOutcome
+  | {
+      kind: "kakao";
+      exit: NonNullable<ReturnType<typeof kakaoSignupExit>>;
+    };
 
 /**
  * 이메일 인증을 마친 본인 계정이 이미 가입을 끝냈는지(email 과 member_type 이 모두 있는지) 읽는다.
@@ -66,6 +75,29 @@ async function completeSignupProfile(
 
 export function useCompleteSignupProfile() {
   return useMutation({ mutationFn: completeSignupProfile });
+}
+
+// 카카오 가입은 같은 본문을 POST /api/auth/kakao/signup 으로 보내 계정 생성, 카카오 연결, 프로필 저장을 한 번에 하고
+// 세션을 받는다. 거절 문구는 서버가 기존 가입과 같은 detail 로 준다.
+async function completeKakaoProfile(
+  body: CompleteProfileBody,
+): Promise<KakaoProfileOutcome> {
+  try {
+    const done = await signUpWithKakao({ kind: "profile", profile: body });
+    return { kind: "done", linkCode: done.linkCode };
+  } catch (error) {
+    const exit = kakaoSignupExit(error);
+    if (exit) return { kind: "kakao", exit };
+    if (!(error instanceof ApiError)) throw error;
+    if (error.code === SIGNUP_PROFILE_ERROR.RESULT_UNREADABLE) {
+      return { kind: "unreadable", message: error.detail };
+    }
+    return { kind: "rejected", message: error.detail };
+  }
+}
+
+export function useKakaoCompleteProfile() {
+  return useMutation({ mutationFn: completeKakaoProfile });
 }
 
 /**

@@ -3,9 +3,10 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { z } from "zod";
-import { api } from "@/lib/http/client";
+import { ApiError, api } from "@/lib/http/client";
 import { supabase } from "@/lib/supabase";
 import {
+  KAKAO_ERROR,
   type kakaoIntentSchema,
   kakaoLinkLoginResponseSchema,
   kakaoPendingResponseSchema,
@@ -83,6 +84,22 @@ export async function signUpWithKakao(body: z.input<typeof kakaoSignupBody>) {
     .json(kakaoSignupResponseSchema);
   await adoptSession(created.session);
   return { linkCode: created.linkCode, tenantName: created.tenantName };
+}
+
+/**
+ * 가입 제출 실패 중 카카오 쪽 사정으로 가입 폼을 떠나야 하는 것. expired 는 임시 보관이 없거나 다른 모드라
+ * 카카오부터 다시 하고, signed_up 은 그사이 가입이 끝나 로그인으로 간다. 그 밖의 실패는 null(화면이 기존처럼 다룬다).
+ */
+export function kakaoSignupExit(error: unknown) {
+  if (!(error instanceof ApiError)) return null;
+  if (
+    error.code === KAKAO_ERROR.PENDING_MISSING ||
+    error.code === KAKAO_ERROR.PENDING_MODE_MISMATCH
+  ) {
+    return "expired" as const;
+  }
+  if (error.code === KAKAO_ERROR.ALREADY_SIGNED_UP) return "signed_up" as const;
+  return null;
 }
 
 /** 같은 이메일 회원에게 비밀번호 한 번으로 로그인하고 카카오를 연결한다. linked 가 false 면 로그인만 했다. */
