@@ -66,6 +66,7 @@ interface ProfileTabProps {
   user: ProfileUser | null;
   profile: Profile | null;
   isParent: boolean;
+  isTeacher: boolean;
   enrollment: MyEnrollmentState;
 }
 
@@ -148,6 +149,7 @@ export default function ProfileTab({
   user,
   profile,
   isParent,
+  isTeacher,
   enrollment,
 }: ProfileTabProps) {
   // 학부모 변형(Figma 3379:12569 외) — 이름/휴대폰/이메일/비밀번호/이용안내만 있고
@@ -190,8 +192,6 @@ export default function ProfileTab({
   // 읽기에 실패하면 미설정으로 본다(예전과 같다).
   const tenantQuery = useMyTenant(!isParent && Boolean(profileId));
   const refreshMyTenant = useRefreshMyTenant();
-  // 카카오 연결 상태. 읽는 중이거나 실패하면 data 가 없어 행을 그리지 않는다.
-  const kakaoStatus = useKakaoStatus(true).data;
   const myTenant = tenantQuery.isError
     ? null
     : tenantQuery.isPending
@@ -238,6 +238,8 @@ export default function ProfileTab({
   // 직접 다시 읽어 보강한다. 실패해도 화면은 profile prop 값으로 그대로 동작한다.
   // 처음 읽은 값만 채운다(저장한 값은 캐시가 따라가므로, 다시 읽은 값으로 고르는 중인 시간대를 덮지 않는다).
   const profileQuery = useMyProfile(Boolean(profileId));
+  // 카카오 연결 상태. 선생님은 묻지 않고, 읽는 중이거나 실패하면 data 가 없어 행을 그리지 않는다.
+  const kakaoStatus = useKakaoStatus(!isTeacher).data;
   const seeded = useRef(false);
   useEffect(() => {
     const data = profileQuery.data;

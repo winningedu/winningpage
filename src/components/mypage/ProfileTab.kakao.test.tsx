@@ -81,7 +81,7 @@ function mockGet(status: unknown) {
   });
 }
 
-function renderTab() {
+function renderTab({ isTeacher = false } = {}) {
   return render(
     <QueryClientProvider
       client={
@@ -99,6 +99,7 @@ function renderTab() {
             user={{ id: "u1", email: "a@example.com" }}
             profile={{ id: "u1", name: "김학생" }}
             isParent={false}
+            isTeacher={isTeacher}
             enrollment={{} as never}
           />
         </MemoryRouter>
@@ -121,6 +122,24 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("ProfileTab 카카오 연결 행", () => {
+  it("선생님 화면에는 행이 없고 상태도 묻지 않는다", async () => {
+    mockGet({ linked: true, hasPassword: true });
+    renderTab({ isTeacher: true });
+
+    await screen.findByDisplayValue("a@example.com");
+    await vi.waitFor(() =>
+      expect(mocks.get).toHaveBeenCalledWith(
+        "mypage/profile",
+        expect.anything(),
+      ),
+    );
+    expect(screen.queryByText(KAKAO_COPY.rowLabel)).not.toBeInTheDocument();
+    expect(mocks.get).not.toHaveBeenCalledWith(
+      "auth/kakao/status",
+      expect.anything(),
+    );
+  });
+
   it("연결돼 있으면 연결됨과 해제 버튼을 보인다", async () => {
     mockGet({ linked: true, hasPassword: true });
     renderTab();
