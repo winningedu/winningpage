@@ -9,6 +9,11 @@ import {
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
+const kakao = vi.hoisted(() => ({ unlink: vi.fn() }));
+vi.mock("../../_lib/auth/kakao/client.js", () => ({
+  unlinkKakaoUserBestEffort: kakao.unlink,
+}));
+
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
@@ -184,5 +189,62 @@ describe("POST /api/delete-account: 학적 정리(사 #112)", () => {
       code: "unknown",
     });
     expect(kit.state.auth.updateUserById).not.toHaveBeenCalled();
+  });
+});
+
+// 카카오 로그인 결정 21: 탈퇴하면 연결 행을 지우고 카카오 쪽 연결도 끊는다. 카카오 때문에 탈퇴가 실패하지 않고 알림톡도 없다.
+describe("POST /api/delete-account: 카카오 연결 정리", () => {
+  beforeEach(() => {
+    kakao.unlink.mockReset();
+    kakao.unlink.mockImplementation(async () => {
+      kit.state.events.push("kakao:unlink");
+    });
+    kit.state.rows.kakao_links = (f) =>
+      f.user_id === "student-1" ? { kakao_id: 77 } : null;
+  });
+
+  test.each([
+    ["deleted", "auth:deleteUser"],
+    ["anonymized", "auth:updateUserById"],
+  ])(
+    "%s: 연결 행을 지우고 카카오 끊기를 auth 처리 전에 한다",
+    async (mode, authStep) => {
+      kit.state.rpc.fn_delete_account = () => ({ data: mode, error: null });
+
+      const res = await withdraw();
+
+      expect(res.status).toBe(200);
+      expect(kit.state.deletes).toContainEqual({
+        table: "kakao_links",
+        filters: { user_id: "student-1" },
+      });
+      expect(kakao.unlink).toHaveBeenCalledWith(77, "[delete-account]");
+      const order = kit.state.events.filter((e) =>
+        ["delete:kakao_links", "kakao:unlink", authStep].includes(e),
+      );
+      expect(order).toEqual(["delete:kakao_links", "kakao:unlink", authStep]);
+    },
+  );
+
+  test("연결이 없으면 지우지도 끊지도 않는다", async () => {
+    kit.state.rows.kakao_links = () => null;
+    const res = await withdraw();
+    expect(res.status).toBe(200);
+    expect(kakao.unlink).not.toHaveBeenCalled();
+    expect(kit.state.deletes.filter((d) => d.table === "kakao_links")).toEqual(
+      [],
+    );
+  });
+
+  test("연결을 읽거나 지우지 못해도 탈퇴는 끝난다", async () => {
+    kit.state.rows.kakao_links = () => {
+      throw new Error("db down");
+    };
+    expect((await withdraw()).status).toBe(200);
+
+    kit.state.rows.kakao_links = () => ({ kakao_id: 77 });
+    kit.state.deleteErrors.kakao_links = { message: "boom" };
+    expect((await withdraw()).status).toBe(200);
+    expect(kit.state.auth.deleteUser).toHaveBeenCalled();
   });
 });
