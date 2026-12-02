@@ -64,4 +64,28 @@ describe("StudentInfoStep 카카오 모드", () => {
     expect(screen.queryByLabelText("비밀번호")).toBeNull();
     expect(screen.queryByLabelText("비밀번호 확인")).toBeNull();
   });
+
+  it("카카오 휴대폰 번호가 있으면 형식을 맞춰 잠그고 문자 인증 칸은 없다", () => {
+    renderKakaoStep("01012345678");
+
+    const phone = screen.getByLabelText("휴대폰번호") as HTMLInputElement;
+    expect(phone.value).toBe("010-1234-5678");
+    expect(phone).toBeDisabled();
+    expect(screen.getByText("카카오 계정의 휴대폰 번호예요.")).toBeTruthy();
+    expect(screen.queryByLabelText("휴대폰 인증번호")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "인증번호 보내기" }),
+    ).toBeNull();
+  });
+
+  it("카카오 휴대폰 번호가 없으면 문자 인증을 그대로 둔다", () => {
+    renderKakaoStep(null);
+
+    expect(screen.getByLabelText("휴대폰번호")).toBeEnabled();
+    expect(screen.getByLabelText("휴대폰 인증번호")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "인증번호 보내기" }),
+    ).toBeTruthy();
+    expect(screen.queryByText("카카오 계정의 휴대폰 번호예요.")).toBeNull();
+  });
 });

@@ -10,6 +10,7 @@ import {
 import { useSignup } from "@/context/SignupContext";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
 import { KAKAO_COPY } from "@/lib/kakao/copy";
+import { formatPhoneInput } from "@/lib/phoneVerification";
 import { PWNED_PASSWORD_MESSAGE } from "@/lib/pwnedPassword";
 import { normalizeTenantCode } from "@/lib/tenantCode";
 import { runIdentityVerification } from "../identityVerification";
@@ -48,6 +49,8 @@ export default function StudentInfoStep({
     kakao,
   } = useSignup();
 
+  // 카카오가 번호를 줬으면 잠그고 문자 인증을 건너뛴다.
+  const phoneLocked = Boolean(kakao?.phone);
   const isCatchAll = tenant?.isCatchAll === true;
   const orgType = tenant && !tenant.isCatchAll ? tenant.orgType : null;
   const isSchool = orgType === SCHOOL_ORG_TYPE;
@@ -237,17 +240,30 @@ export default function StudentInfoStep({
           />
         )}
 
-        <PhoneVerifyField
-          idPrefix="school"
-          label={isUnder14 === true ? "휴대폰번호(선택)" : "휴대폰번호"}
-          codeLabel="휴대폰 인증번호"
-          phone={formData.phone}
-          onPhoneChange={(phone) => updateFormData({ phone })}
-          purpose="signup"
-          scope={phoneScope}
-          state={verification.phone}
-          onStateChange={(state) => updateVerification("phone", state)}
-        />
+        {phoneLocked ? (
+          <TextField
+            label="휴대폰번호"
+            id="school-phone"
+            name="schoolPhone"
+            type="tel"
+            size="lg"
+            value={formatPhoneInput(formData.phone)}
+            helperText={KAKAO_COPY.phoneLocked}
+            disabled
+          />
+        ) : (
+          <PhoneVerifyField
+            idPrefix="school"
+            label={isUnder14 === true ? "휴대폰번호(선택)" : "휴대폰번호"}
+            codeLabel="휴대폰 인증번호"
+            phone={formData.phone}
+            onPhoneChange={(phone) => updateFormData({ phone })}
+            purpose="signup"
+            scope={phoneScope}
+            state={verification.phone}
+            onStateChange={(state) => updateVerification("phone", state)}
+          />
+        )}
 
         <TextField
           label="생년월일"
