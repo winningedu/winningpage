@@ -179,6 +179,21 @@ describe("Under14Form 유출 비밀번호", () => {
     expect(trackEvent).not.toHaveBeenCalled();
   });
 
+  it("계정을 만든 뒤 가입 처리 중 예외가 나면 일반 실패 문구를 보이고 버튼을 되돌린다", async () => {
+    mocks.completeProfile.mockRejectedValue(new Error("세션 심기 실패"));
+    const input = renderForm();
+
+    fireEvent.change(input, { target: { value: PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+
+    expect(
+      await screen.findByText(
+        "가입 처리 중 오류가 발생했습니다: 세션 심기 실패",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "다음" })).toBeEnabled();
+  });
+
   it("유출 조회가 실패해도 가입은 진행된다", async () => {
     mocks.checkPwnedPassword.mockResolvedValue("unknown");
     const input = renderForm();

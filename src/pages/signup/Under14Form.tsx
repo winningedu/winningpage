@@ -43,6 +43,7 @@ import {
   EMAIL_STATE,
   MESSAGES,
   sendSignupEmailCode,
+  toErrorMessage,
   verifySignupEmailCode,
 } from "@/lib/signupEmailAuth";
 import { supabase } from "@/lib/supabase";
@@ -653,6 +654,12 @@ export default function Under14Form() {
       // (2026-08-06 정책, StudentForm과 동일).
       endKakao();
       navigate("/signup/student/complete");
+    } catch (error) {
+      // toErrorMessage 를 거친다. error.message 를 그대로 붙이면 auth-js 가
+      // 폴백으로 넣은 "{}" 가 화면에 그대로 나간다(StudentForm 과 동일).
+      setFormError(
+        `가입 처리 중 오류가 발생했습니다: ${toErrorMessage(error, "잠시 후 다시 시도해 주세요.")}`,
+      );
     } finally {
       setLoading(false);
     }
