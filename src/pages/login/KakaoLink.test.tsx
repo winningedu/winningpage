@@ -287,3 +287,35 @@ describe("KakaoLink 제출 실패", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("KakaoLink 다른 방법", () => {
+  it("다른 방법으로 로그인을 누르면 임시 보관을 버리고 로그인으로 간다", async () => {
+    renderLink();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "다른 방법으로 로그인" }),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("path")).toHaveTextContent("/login"),
+    );
+    expect(mocks.del).toHaveBeenCalledWith("auth/kakao/pending");
+    expect(screen.getByTestId("notice")).toHaveTextContent("");
+  });
+
+  it.each([
+    ["winning", "비밀번호 찾기"],
+    ["schoolmentor", "비밀번호를 잊으셨나요?"],
+  ] as const)(
+    "%s 는 비밀번호 찾기 링크를 '%s' 로 보인다",
+    async (site, label) => {
+      mocks.site = site;
+      renderLink();
+
+      expect(await screen.findByRole("link", { name: label })).toHaveAttribute(
+        "href",
+        "/login/find-password",
+      );
+    },
+  );
+});

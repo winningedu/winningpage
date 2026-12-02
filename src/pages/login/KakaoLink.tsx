@@ -6,11 +6,16 @@ import {
   AuthTitle,
   PrimaryButton,
   TextField,
+  TextLinkButton,
 } from "@/components/auth";
 import { useToast } from "@/context/ToastContext";
 import { ApiError } from "@/lib/http/client";
-import { useKakaoLinkLogin, useKakaoPending } from "@/lib/kakao/api";
-import { KAKAO_COPY, kakaoLinkBody } from "@/lib/kakao/copy";
+import {
+  useClearKakaoPending,
+  useKakaoLinkLogin,
+  useKakaoPending,
+} from "@/lib/kakao/api";
+import { findPasswordLabel, KAKAO_COPY, kakaoLinkBody } from "@/lib/kakao/copy";
 import { KAKAO_ERROR } from "../../../shared/auth/kakao.js";
 import { loginFailureMessage } from "./failureMessage";
 
@@ -40,6 +45,7 @@ export default function KakaoLink() {
   const toast = useToast();
   const pending = useKakaoPending(true);
   const linkLogin = useKakaoLinkLogin();
+  const clearPending = useClearKakaoPending();
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const usable = pending.data?.mode === "link";
@@ -86,6 +92,12 @@ export default function KakaoLink() {
     });
   }
 
+  // 임시 보관을 버리고 평소 로그인 화면으로 간다.
+  function handleOtherMethod() {
+    clearPending.mutate();
+    navigate("/login");
+  }
+
   if (!pending.data || !usable) return null;
 
   return (
@@ -123,6 +135,29 @@ export default function KakaoLink() {
             : KAKAO_COPY.linkSubmit}
         </PrimaryButton>
       </form>
+
+      <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-medium text-ink">
+        <TextLinkButton
+          tone="ink"
+          size="xs"
+          weight="medium"
+          onClick={handleOtherMethod}
+        >
+          {KAKAO_COPY.linkOtherMethod}
+        </TextLinkButton>
+        <span aria-hidden="true" className="text-line">
+          |
+        </span>
+        <TextLinkButton
+          as="link"
+          to="/login/find-password"
+          tone="ink"
+          size="xs"
+          weight="medium"
+        >
+          {findPasswordLabel()}
+        </TextLinkButton>
+      </div>
     </AuthLayout>
   );
 }
