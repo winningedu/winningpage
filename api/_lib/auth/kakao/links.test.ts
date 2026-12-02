@@ -8,6 +8,7 @@ import {
   type KitState,
 } from "../../console/consoleTestKit.js";
 import {
+  clearGeneratedPassword,
   deleteLinkByKakaoId,
   deleteLinkByUser,
   findKakaoIdByUser,
@@ -127,6 +128,29 @@ describe("hasPassword, isKakaoExcluded", () => {
     await expect(hasPassword(db, "u1")).rejects.toThrow();
     kit.rpc.fn_user_has_password = () => ({ data: null, error: null });
     await expect(hasPassword(db, "u1")).rejects.toThrow();
+  });
+
+  test("fn_kakao_clear_generated_password 가 true 면 조용히 끝난다", async () => {
+    const calls: unknown[] = [];
+    kit.rpc.fn_kakao_clear_generated_password = (args) => {
+      calls.push(args);
+      return { data: true, error: null };
+    };
+    await expect(clearGeneratedPassword(db, "u1")).resolves.toBeUndefined();
+    expect(calls).toEqual([{ p_user_id: "u1" }]);
+  });
+
+  test("fn_kakao_clear_generated_password 오류나 false 는 던진다", async () => {
+    kit.rpc.fn_kakao_clear_generated_password = () => ({
+      data: null,
+      error: { code: "XX000" },
+    });
+    await expect(clearGeneratedPassword(db, "u1")).rejects.toThrow();
+    kit.rpc.fn_kakao_clear_generated_password = () => ({
+      data: false,
+      error: null,
+    });
+    await expect(clearGeneratedPassword(db, "u1")).rejects.toThrow();
   });
 
   test("선생님(teachers), 관리자(admin_members, role admin)는 카카오 대상이 아니다", async () => {

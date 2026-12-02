@@ -92,6 +92,20 @@ export async function hasPassword(
   return data;
 }
 
+/**
+ * createUser 에 password 를 주지 않으면 Auth 가 아무도 모르는 무작위 비밀번호를 만든다.
+ * 카카오 연결이 있는 회원의 그 값을 비워 "비밀번호 없음"으로 돌린다. 지운 행이 없으면(연결 행이 없다) 던진다.
+ */
+export async function clearGeneratedPassword(
+  db: SupabaseClient,
+  userId: string,
+): Promise<void> {
+  const { data, error } = await db.rpc("fn_kakao_clear_generated_password", {
+    p_user_id: userId,
+  });
+  if (error || data !== true) throw dbError("clear_password", error);
+}
+
 async function hasRow(
   db: SupabaseClient,
   table: "teachers" | "admin_members",
