@@ -12,6 +12,7 @@ import ChangeRequestSection from "@/components/enrollment/ChangeRequestSection";
 import type { MyEnrollmentState } from "@/components/enrollment/useMyEnrollment";
 import { site } from "@/config/site";
 import { useKakaoStatus } from "@/lib/kakao/api";
+import { KAKAO_COPY } from "@/lib/kakao/copy";
 import {
   useLinkCode,
   useMyProfile,
@@ -240,6 +241,8 @@ export default function ProfileTab({
   const profileQuery = useMyProfile(Boolean(profileId));
   // 카카오 연결 상태. 선생님은 묻지 않고, 읽는 중이거나 실패하면 data 가 없어 행을 그리지 않는다.
   const kakaoStatus = useKakaoStatus(!isTeacher).data;
+  // 카카오로만 로그인하는 계정(비밀번호 없음). 상태를 읽기 전, 읽기 실패, 선생님은 지금처럼 둔다.
+  const kakaoOnly = kakaoStatus?.hasPassword === false;
   const seeded = useRef(false);
   useEffect(() => {
     const data = profileQuery.data;
@@ -597,20 +600,29 @@ export default function ProfileTab({
         label="이메일"
         value={form.email}
         readOnly
-        actionLabel="변경"
-        onAction={() => setEmailOpen(true)}
+        {...(kakaoOnly
+          ? {}
+          : { actionLabel: "변경", onAction: () => setEmailOpen(true) })}
         className="mb-5"
       />
 
-      {/* 비밀번호 — 변경 플로우 백엔드 미구현. */}
-      <ProfileField
-        label="비밀번호"
-        value="***********"
-        readOnly
-        actionLabel="변경"
-        onAction={() => setPasswordOpen(true)}
-        className="mb-5"
-      />
+      {/* 비밀번호 — 변경 플로우 백엔드 미구현. 카카오로만 로그인하는 계정은 바꿀 비밀번호가 없다. */}
+      {kakaoOnly ? (
+        <ProfileField label="비밀번호" className="mb-5">
+          <p className="flex min-h-13 min-w-0 flex-1 items-center break-keep rounded-xl border border-line bg-surface-footer px-5 py-2 text-base text-ink-sub">
+            {KAKAO_COPY.kakaoOnlyPassword}
+          </p>
+        </ProfileField>
+      ) : (
+        <ProfileField
+          label="비밀번호"
+          value="***********"
+          readOnly
+          actionLabel="변경"
+          onAction={() => setPasswordOpen(true)}
+          className="mb-5"
+        />
+      )}
 
       {kakaoStatus && (
         <KakaoRow

@@ -129,6 +129,42 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+describe("ProfileTab 카카오 전용 계정", () => {
+  async function countChangeButtons(hasPassword: boolean) {
+    mockGet({ linked: true, hasPassword });
+    renderTab();
+    await screen.findByText(KAKAO_COPY.rowLabel);
+    const count = screen.getAllByRole("button", { name: "변경" }).length;
+    cleanup();
+    return count;
+  }
+
+  it("비밀번호가 없으면 이메일과 비밀번호 변경 버튼을 숨기고 안내를 보인다", async () => {
+    const withPassword = await countChangeButtons(true);
+    const kakaoOnly = await countChangeButtons(false);
+
+    expect(kakaoOnly).toBe(withPassword - 2);
+
+    mockGet({ linked: true, hasPassword: false });
+    renderTab();
+    expect(
+      await screen.findByText(KAKAO_COPY.kakaoOnlyPassword),
+    ).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("***********")).not.toBeInTheDocument();
+  });
+
+  it("비밀번호가 있으면 비밀번호 값 행을 그대로 둔다", async () => {
+    mockGet({ linked: true, hasPassword: true });
+    renderTab();
+
+    await screen.findByText(KAKAO_COPY.rowLabel);
+    expect(screen.getByDisplayValue("***********")).toBeInTheDocument();
+    expect(
+      screen.queryByText(KAKAO_COPY.kakaoOnlyPassword),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe("ProfileTab 카카오 연결 해제", () => {
   it("비밀번호가 있으면 비밀번호 칸 없이 확인만 받고 해제한 뒤 알린다", async () => {
     mockGet({ linked: true, hasPassword: true });
