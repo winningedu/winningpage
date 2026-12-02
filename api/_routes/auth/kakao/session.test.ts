@@ -40,13 +40,6 @@ function setCookie(response: Response, name: string): string | undefined {
     .find((line) => line.startsWith(`${name}=`));
 }
 
-/** Set-Cookie 의 값 부분. */
-function cookieValue(response: Response, name: string): string | undefined {
-  return setCookie(response, name)
-    ?.slice(name.length + 1)
-    .split(";")[0];
-}
-
 const SESSION = {
   access_token: "at",
   refresh_token: "rt",

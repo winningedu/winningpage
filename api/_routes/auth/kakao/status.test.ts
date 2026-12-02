@@ -32,20 +32,6 @@ const ENV = {
   SUPABASE_SECRET_KEY: "sb_secret_test",
 };
 
-/** 응답의 Set-Cookie 한 줄(이름으로 찾는다). */
-function setCookie(response: Response, name: string): string | undefined {
-  return response.headers
-    .getSetCookie()
-    .find((line) => line.startsWith(`${name}=`));
-}
-
-/** Set-Cookie 의 값 부분. */
-function cookieValue(response: Response, name: string): string | undefined {
-  return setCookie(response, name)
-    ?.slice(name.length + 1)
-    .split(";")[0];
-}
-
 const get = (
   headers: Record<string, string> = { authorization: "Bearer good" },
 ) => app.request("/api/auth/kakao/status", { headers });
