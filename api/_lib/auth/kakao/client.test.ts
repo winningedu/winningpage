@@ -172,7 +172,7 @@ describe("unlinkKakaoUser", () => {
       false,
     );
     const line = errors.mock.calls
-      .map((call) => call.map(String).join(" "))
+      .map((call: unknown[]) => call.map(String).join(" "))
       .join("\n");
     expect(line).toContain(`kakao_id_hash=${hashKakaoId(4012345678)}`);
     expect(line).not.toContain("4012345678");

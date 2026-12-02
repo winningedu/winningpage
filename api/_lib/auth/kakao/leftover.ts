@@ -5,13 +5,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+type SignupLeftover = z.output<typeof leftoverSchema>;
+
 const leftoverSchema = z.discriminatedUnion("outcome", [
   z.object({ outcome: z.literal("none") }),
   z.object({ outcome: z.literal("refused") }),
   z.object({ outcome: z.literal("ok"), user_id: z.string().min(1) }),
 ]);
-
-type SignupLeftover = z.output<typeof leftoverSchema>;
 
 /** ok 면 user_id 의 Auth 사용자만 지울 수 있다. refused 는 지우면 안 되는 계정, none 은 Auth 사용자가 없다. */
 export async function checkSignupLeftover(
