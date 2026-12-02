@@ -309,6 +309,21 @@ describe("SchoolSignup 카카오 모드 제출", () => {
     ).toBe(false);
   });
 
+  it("카카오 모드인데 임시 보관 조회가 서버 오류(500)여도 가입 방법 선택으로 돌아가고 모드를 끝낸다", async () => {
+    mockApi(
+      { body: KAKAO_SIGNUP_OK },
+      { status: 500, body: { code: "INTERNAL" } },
+    );
+    renderKakaoSignup();
+
+    expect(await screen.findByTestId("path")).toHaveTextContent(
+      "/signup/method error",
+    );
+    expect(
+      JSON.parse(window.sessionStorage.getItem("signup-flow") ?? "{}").kakao,
+    ).toBe(false);
+  });
+
   it("새로고침 뒤 카카오 값은 저장소에 없고 임시 보관 조회로 다시 받는다", async () => {
     mockApi({ body: KAKAO_SIGNUP_OK });
     await goToGuardian();

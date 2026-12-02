@@ -506,6 +506,35 @@ describe("StudentForm 카카오 모드", () => {
     ).toBe(false);
   });
 
+  it("카카오 모드인데 임시 보관 조회가 서버 오류(500)여도 빈 화면 대신 가입 방법 선택으로 돌아간다", async () => {
+    renderKakaoForm();
+    mocks.pending = {
+      data: undefined,
+      error: new ApiError({ status: 500, code: "INTERNAL", detail: "boom" }),
+      isLoading: false,
+    };
+    cleanup();
+    render(
+      <MemoryRouter initialEntries={["/signup/student"]}>
+        <SignupProvider>
+          <Routes>
+            <Route path="/signup/student" element={<StudentForm />} />
+            <Route path="*" element={<Probe />} />
+          </Routes>
+        </SignupProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("path")).toHaveTextContent(
+        "/signup/method error",
+      ),
+    );
+    expect(
+      JSON.parse(window.sessionStorage.getItem("signup-flow") ?? "{}").kakao,
+    ).toBe(false);
+  });
+
   it("잠긴 카카오 번호가 중복이면 같은 문구와 이메일로 가입하기 버튼을 보이고 누르면 카카오 모드를 끝내고 가입 방법 선택으로 간다", async () => {
     mocks.kakaoComplete.mockResolvedValue({
       kind: "rejected",
