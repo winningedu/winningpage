@@ -173,6 +173,10 @@ beforeEach(() => {
       };
     },
   );
+  kit.state.rpc.fn_kakao_clear_generated_password = () => {
+    kit.state.events.push("clearPassword");
+    return { data: true, error: null };
+  };
   mocks.issue.mockReset();
   mocks.issue.mockImplementation(async () => {
     kit.state.events.push("issueSession");
@@ -313,6 +317,7 @@ describe("profile", () => {
       "insert:phone_verifications",
       "auth:createUser",
       "insert:kakao_links",
+      "clearPassword",
       "issueSession",
     ]);
     expect(kit.state.auth.deleteUser).not.toHaveBeenCalled();
@@ -409,6 +414,34 @@ describe("profile", () => {
     expect(kit.state.auth.deleteUser).toHaveBeenCalledWith("new-1");
     expect(mocks.issue).not.toHaveBeenCalled();
   });
+
+  test("연결 행을 넣은 뒤 새 회원의 Auth 자동 생성 비밀번호를 비운다", async () => {
+    const calls: unknown[] = [];
+    const clear = kit.state.rpc.fn_kakao_clear_generated_password;
+    kit.state.rpc.fn_kakao_clear_generated_password = (args) => {
+      calls.push(args);
+      return clear?.(args) ?? {};
+    };
+    expect((await post(profileBody())).status).toBe(200);
+    expect(calls).toEqual([{ p_user_id: "new-1" }]);
+  });
+
+  test.each([
+    ["오류", { data: null, error: { code: "XX000" } }],
+    ["false", { data: false, error: null }],
+  ])(
+    "비밀번호 비우기가 %s 이면 500 이고 세션 없이 Auth 사용자를 지운다",
+    async (_name, result) => {
+      kit.state.rpc.fn_kakao_clear_generated_password = () => result;
+      const response = await post(profileBody());
+      expect(response.status).toBe(500);
+      expect(kit.state.auth.deleteUser).toHaveBeenCalledWith("new-1");
+      expect(mocks.issue).not.toHaveBeenCalled();
+      expect(mocks.userRpc).not.toHaveBeenCalled();
+      expect(kakaoAudit).not.toHaveBeenCalled();
+      expect(setCookie(response, "__Host-kakao_pending")).toBeUndefined();
+    },
+  );
 
   test("세션 발급이 실패하면 500 이고 Auth 사용자를 지운다", async () => {
     mocks.issue.mockRejectedValue(new Error("verifyOtp failed"));

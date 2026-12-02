@@ -2,7 +2,7 @@
 // X-Time-Zone 필수. 임시 보관 쿠키(mode signup)의 카카오 이메일, 번호로 한 번에 가입한다(비밀번호 없는 회원).
 //
 // 순서(K1 명세): 쿠키와 시간대 확인, 이미 가입 확인, 끝나지 않은 이메일 가입 정리(DB 판정이 ok 일 때만 지운다), 카카오 번호의 문자 인증 증명 행,
-// Auth 사용자(이메일 확인됨), 연결 행, 세션, 기존 가입 확정(위닝 complete_signup_profile, 스쿨멘토 fn_student_signup).
+// Auth 사용자(이메일 확인됨), 연결 행, 자동 생성 비밀번호 비우기, 세션, 기존 가입 확정(위닝 complete_signup_profile, 스쿨멘토 fn_student_signup).
 // Auth 사용자를 만든 뒤의 실패는 그 사용자를 지우고(연결 행은 함께 지워진다) 기존 엔드포인트와 같은 오류로 답한다.
 // 동의 값은 본문 그대로 기존 가입 RPC 에 넘긴다. 약관 문구, 버전, 동의 항목은 이 파일에 두지 않는다.
 //
@@ -26,6 +26,7 @@ import {
 } from "../../../_lib/auth/kakao/cookie.js";
 import { checkSignupLeftover } from "../../../_lib/auth/kakao/leftover.js";
 import {
+  clearGeneratedPassword,
   findUserByKakaoId,
   insertLink,
 } from "../../../_lib/auth/kakao/links.js";
@@ -210,6 +211,8 @@ async function createKakaoMember(
     if ((await insertLink(db, user.id, saved.kakaoId)) !== "linked") {
       throw alreadySignedUp();
     }
+    // createUser 에 password 가 없어 Auth 가 만든 무작위 비밀번호를 비운다(카카오로만 가입한 회원은 비밀번호가 없다). 실패하면 되돌린다.
+    await clearGeneratedPassword(db, user.id);
     const session = await issueSession(db, user.id, ip);
     if (body.kind === "profile") {
       const linkCode = await completeSignupProfile(session.access_token, {
