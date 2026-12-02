@@ -1,7 +1,7 @@
 // POST /api/auth/kakao/signup  { kind: "profile", profile } | { kind: "school-student", student }
 // X-Time-Zone 필수. 임시 보관 쿠키(mode signup)의 카카오 이메일, 번호로 한 번에 가입한다(비밀번호 없는 회원).
 //
-// 순서(K1 명세): 쿠키와 시간대 확인, 이미 가입 확인, 끝나지 않은 이메일 가입 정리, 카카오 번호의 문자 인증 증명 행,
+// 순서(K1 명세): 쿠키와 시간대 확인, 이미 가입 확인, 끝나지 않은 이메일 가입 정리(DB 판정이 ok 일 때만 지운다), 카카오 번호의 문자 인증 증명 행,
 // Auth 사용자(이메일 확인됨), 연결 행, 세션, 기존 가입 확정(위닝 complete_signup_profile, 스쿨멘토 fn_student_signup).
 // Auth 사용자를 만든 뒤의 실패는 그 사용자를 지우고(연결 행은 함께 지워진다) 기존 엔드포인트와 같은 오류로 답한다.
 // 동의 값은 본문 그대로 기존 가입 RPC 에 넘긴다. 약관 문구, 버전, 동의 항목은 이 파일에 두지 않는다.
@@ -23,6 +23,7 @@ import {
   clearKakaoCookie,
   readKakaoCookie,
 } from "../../../_lib/auth/kakao/cookie.js";
+import { checkSignupLeftover } from "../../../_lib/auth/kakao/leftover.js";
 import {
   findUserByKakaoId,
   insertLink,
@@ -80,25 +81,27 @@ async function emailSignupState(
   return data;
 }
 
-/** 프로필 없이 남은 이메일 가입(인증 전후)의 Auth 사용자를 지운다. 지우기 직전에 상태를 다시 본다. */
+/**
+ * 프로필 없이 남은 이메일 가입(인증 전후)의 Auth 사용자를 지운다. 지워도 되는지는 checkSignupLeftover 판정만 따른다.
+ * 관리자, 선생님, 가입을 마친 계정이면(refused) 아무것도 지우지 않고 409 다.
+ */
 async function removeAbandonedSignup(
   db: SupabaseClient,
   email: string,
 ): Promise<void> {
-  const state = await emailSignupState(db, email);
-  if (state === "taken") throw alreadySignedUp();
-  if (state === "available") return;
-  const { data: userId, error } = await db.rpc("fn_auth_user_id_by_email", {
-    p_email: email,
-  });
-  if (error) throw new Error("fn_auth_user_id_by_email failed");
-  if (typeof userId !== "string") return;
+  const leftover = await checkSignupLeftover(db, email);
+  if (leftover.outcome === "refused") throw alreadySignedUp();
+  if (leftover.outcome === "none") return;
   // 주문, 쿠폰, 환불 행(RESTRICT)이 있으면 지워지지 않는다. 그때는 가입하지 않고 500 이다.
-  const { error: deleteError } = await db.auth.admin.deleteUser(userId);
+  const { error: deleteError } = await db.auth.admin.deleteUser(
+    leftover.user_id,
+  );
   if (deleteError) {
-    throw new Error(`abandoned signup delete failed user=${userId}`);
+    throw new Error(`abandoned signup delete failed user=${leftover.user_id}`);
   }
-  console.info(`${LOG_LABEL} abandoned email signup removed user=${userId}`);
+  console.info(
+    `${LOG_LABEL} abandoned email signup removed user=${leftover.user_id}`,
+  );
 }
 
 async function insertPhoneProof(

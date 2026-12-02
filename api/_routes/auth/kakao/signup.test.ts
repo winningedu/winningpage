@@ -428,20 +428,20 @@ describe("profile", () => {
 
 describe("끝나지 않은 이메일 가입", () => {
   test.each(["resumable_unverified", "resumable_verified"])(
-    "%s: 지우기 직전 상태를 다시 보고 그 Auth 사용자를 지운 뒤 가입한다",
+    "%s: 판정 함수가 ok 면 그 Auth 사용자를 지운 뒤 가입한다",
     async (state) => {
-      let checks = 0;
-      kit.state.rpc.check_email_signup_state = () => {
-        checks += 1;
-        return { data: state, error: null };
-      };
-      kit.state.rpc.fn_auth_user_id_by_email = (args) => ({
-        data: args.p_email === "sky@example.com" ? "old-1" : null,
+      kit.state.rpc.check_email_signup_state = () => ({
+        data: state,
         error: null,
       });
+      const calls: unknown[] = [];
+      kit.state.rpc.fn_kakao_signup_leftover = (args) => {
+        calls.push(args);
+        return { data: { outcome: "ok", user_id: "old-1" }, error: null };
+      };
       const response = await post(profileBody());
       expect(response.status).toBe(200);
-      expect(checks).toBe(2);
+      expect(calls).toEqual([{ p_email: "sky@example.com" }]);
       expect(kit.state.auth.deleteUser).toHaveBeenCalledWith("old-1");
       const order = kit.state.events.filter((e) =>
         ["auth:deleteUser", "auth:createUser"].includes(e),
@@ -450,14 +450,51 @@ describe("끝나지 않은 이메일 가입", () => {
     },
   );
 
-  test("다시 봤을 때 가입이 끝났으면 409 이고 지우지 않는다", async () => {
-    const states = ["resumable_verified", "taken"];
+  test("관리자 모양 계정(회원 유형 없는 프로필 + admin_members)은 refused: 409 이고 아무것도 지우지 않는다", async () => {
     kit.state.rpc.check_email_signup_state = () => ({
-      data: states.shift(),
+      data: "resumable_verified",
+      error: null,
+    });
+    kit.state.rpc.fn_kakao_signup_leftover = () => ({
+      data: { outcome: "refused" },
       error: null,
     });
     const response = await post(profileBody());
     expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({
+      code: "KAKAO_ALREADY_SIGNED_UP",
+    });
+    expect(kit.state.auth.deleteUser).not.toHaveBeenCalled();
+    expect(kit.state.auth.createUser).not.toHaveBeenCalled();
+    expect(inserted("phone_verifications")).toEqual([]);
+    expect(kit.state.events).not.toContain("rpc:fn_auth_user_id_by_email");
+  });
+
+  test("그사이 Auth 사용자가 없어졌으면(none) 지우지 않고 가입한다", async () => {
+    kit.state.rpc.check_email_signup_state = () => ({
+      data: "resumable_unverified",
+      error: null,
+    });
+    kit.state.rpc.fn_kakao_signup_leftover = () => ({
+      data: { outcome: "none" },
+      error: null,
+    });
+    const response = await post(profileBody());
+    expect(response.status).toBe(200);
+    expect(kit.state.auth.deleteUser).not.toHaveBeenCalled();
+  });
+
+  test("판정을 읽지 못하면 500 이고 지우지도 만들지도 않는다", async () => {
+    kit.state.rpc.check_email_signup_state = () => ({
+      data: "resumable_verified",
+      error: null,
+    });
+    kit.state.rpc.fn_kakao_signup_leftover = () => ({
+      data: null,
+      error: { code: "XX000" },
+    });
+    const response = await post(profileBody());
+    expect(response.status).toBe(500);
     expect(kit.state.auth.deleteUser).not.toHaveBeenCalled();
     expect(kit.state.auth.createUser).not.toHaveBeenCalled();
   });
@@ -467,8 +504,8 @@ describe("끝나지 않은 이메일 가입", () => {
       data: "resumable_verified",
       error: null,
     });
-    kit.state.rpc.fn_auth_user_id_by_email = () => ({
-      data: "old-1",
+    kit.state.rpc.fn_kakao_signup_leftover = () => ({
+      data: { outcome: "ok", user_id: "old-1" },
       error: null,
     });
     kit.state.auth.deleteUser.mockResolvedValue({

@@ -7,7 +7,7 @@
 //   3. 연결된 카카오: 세션을 발급해 세션 교환 쿠키에 넣고 session.
 //   4. 카카오 이메일이 없거나 인증, 유효하지 않으면 email_unverified(아무것도 두지 않는다).
 //   5. 그 이메일로 가입을 마친 회원이 있으면 link 임시 보관(회원번호와 이메일만), link_required.
-//   6. 그 밖은 signup 임시 보관(미리 채울 값), signup.
+//   6. 끝나지 않은 이메일 가입이 지울 수 없는 계정(관리자, 선생님 등)이면 error. 그 밖은 signup 임시 보관(미리 채울 값), signup.
 // state 가 맞지 않으면 출발을 모르므로 intent=login 이다. 실패 원인은 개인정보 없이 서버 로그에만 남긴다.
 
 import { timingSafeEqual } from "node:crypto";
@@ -32,6 +32,7 @@ import {
   setKakaoCookie,
 } from "../../../_lib/auth/kakao/cookie.js";
 import { siteOrigin } from "../../../_lib/auth/kakao/env.js";
+import { checkSignupLeftover } from "../../../_lib/auth/kakao/leftover.js";
 import {
   findUserByKakaoId,
   insertLink,
@@ -156,6 +157,14 @@ async function decide(
   }
   if (typeof state !== "string" || !SIGNUP_STATES.has(state)) {
     throw new Error("unexpected email signup state");
+  }
+  // 끝나지 않은 이메일 가입은 가입 때 지워진다. 지울 수 없는 계정(관리자, 선생님 등)이면 가입을 넘기지 않는다.
+  if (
+    state !== "available" &&
+    (await checkSignupLeftover(db, email)).outcome === "refused"
+  ) {
+    logFailure("leftover_refused");
+    return KAKAO_RESULT.ERROR;
   }
   setKakaoCookie(c, "pending", {
     mode: KAKAO_PENDING_MODE.SIGNUP,

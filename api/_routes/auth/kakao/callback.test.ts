@@ -122,6 +122,10 @@ beforeEach(() => {
     data: "available",
     error: null,
   });
+  kit.state.rpc.fn_kakao_signup_leftover = () => ({
+    data: { outcome: "ok", user_id: "old-1" },
+    error: null,
+  });
   logs = [];
   const capture = (...args: unknown[]) => {
     logs.push(args.map(String).join(" "));
@@ -421,6 +425,29 @@ describe("5, 6. 연결 없는 카카오", () => {
       expect(mocks.issue).not.toHaveBeenCalled();
     },
   );
+
+  test.each(["resumable_unverified", "resumable_verified"])(
+    "%s: 관리자 모양 계정 등 잔여물이 아니면(refused) error 이고 임시 보관을 주지 않는다",
+    async (state) => {
+      kit.state.rpc.check_email_signup_state = () => ({
+        data: state,
+        error: null,
+      });
+      kit.state.rpc.fn_kakao_signup_leftover = () => ({
+        data: { outcome: "refused" },
+        error: null,
+      });
+      const response = await callbackWith(OK_QUERY);
+      expect(landing(response).result).toBe("error");
+      expect(setCookie(response, "kakao_pending")).toBeUndefined();
+      expect(logs.join("\n")).toContain("leftover_refused");
+    },
+  );
+
+  test("available 이면 잔여물 판정을 부르지 않는다", async () => {
+    await callbackWith(OK_QUERY);
+    expect(kit.state.events).not.toContain("rpc:fn_kakao_signup_leftover");
+  });
 
   test("가입 상태를 읽지 못하면 error 이고 로그에 이메일, 이름, 번호가 없다", async () => {
     kit.state.rpc.check_email_signup_state = () => ({
