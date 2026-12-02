@@ -128,13 +128,15 @@ export default function StudentInfoStep({
     isValidPassword(formData.password) &&
     !passwordMismatch &&
     formData.passwordConfirm !== "";
+  // 카카오 가입은 비밀번호와 이메일 인증이 없다.
+  const accountOk =
+    kakao !== null || (passwordOk && verification.email.verified);
   const canProceed =
     formData.name.trim() !== "" &&
-    (kakao || passwordOk) &&
+    accountOk &&
     isPhoneOk &&
     !isUnder14Blocked &&
     (!needsPass || verification.pass.verified) &&
-    (kakao || verification.email.verified) &&
     isUnder14 !== null &&
     formData.gender !== "" &&
     formData.grade !== "" &&
