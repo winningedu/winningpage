@@ -75,6 +75,14 @@ describe("verifiedEmail", () => {
       { email: "a@b.c", is_email_valid: false, is_email_verified: true },
     ],
     ["인증 정보 없음", { email: "a@b.c" }],
+    [
+      "선생님 합성 도메인",
+      {
+        email: " T01@Teacher.Schoolmentor.KR ",
+        is_email_valid: true,
+        is_email_verified: true,
+      },
+    ],
   ])("%s 이면 null", (_name, account) => {
     expect(verifiedEmail(account)).toBeNull();
   });

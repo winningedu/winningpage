@@ -373,6 +373,10 @@ describe("4. 이메일 미인증", () => {
     ["이메일 없음", { ...ACCOUNT, email: null }],
     ["인증 안 됨", { ...ACCOUNT, is_email_verified: false }],
     ["유효하지 않음", { ...ACCOUNT, is_email_valid: false }],
+    [
+      "선생님 합성 도메인",
+      { ...ACCOUNT, email: "t01@teacher.schoolmentor.kr" },
+    ],
   ])(
     "%s: email_unverified 이고 아무것도 두지 않는다",
     async (_name, account) => {

@@ -3,6 +3,7 @@
 
 import { z } from "zod";
 import type { kakaoPendingResponseSchema } from "../../../../shared/auth/kakao.js";
+import { SYNTHETIC_DOMAIN } from "../login.js";
 
 type KakaoAccount = z.output<typeof kakaoAccountSchema>;
 type Prefill = Pick<
@@ -26,10 +27,13 @@ export const kakaoAccountSchema = z.looseObject({
   gender: optionalText,
 });
 
-/** 카카오가 인증하고 유효하다고 한 이메일(소문자). 아니면 null 이고 카카오 가입을 막는다. */
+/**
+ * 카카오가 인증하고 유효하다고 한 이메일(소문자). 아니면 null 이고 카카오 가입을 막는다.
+ * 선생님 아이디 로그인의 합성 도메인(SYNTHETIC_DOMAIN) 이메일도 null 이다(선생님 계정에 닿지 않게).
+ */
 export function verifiedEmail(account: KakaoAccount): string | null {
   const email = account.email?.trim().toLowerCase() ?? "";
-  if (!email) return null;
+  if (!email || email.endsWith(`@${SYNTHETIC_DOMAIN}`)) return null;
   if (account.is_email_verified !== true || account.is_email_valid !== true) {
     return null;
   }
