@@ -3,12 +3,12 @@ import { XIcon } from "lucide-react";
 import { Dialog, DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 import YoutubePlayer from "@/components/YoutubePlayer";
 
-type VideoPlayerDialogProps = {
+interface VideoPlayerDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   videoId: string;
   title: string;
-};
+}
 
 /**
  * 영상 재생 팝업(W2). 유튜브 플레이어는 열린 동안에만 마운트한다 - 열기 전에는 유튜브에 요청하지 않고(G3),

@@ -17,7 +17,7 @@ import {
   MentorFieldShell,
 } from "./MentorTextField";
 
-type TextareaFieldProps = {
+interface TextareaFieldProps {
   id?: string;
   name?: string;
   label?: ReactNode;
@@ -34,7 +34,7 @@ type TextareaFieldProps = {
   maxLength?: number;
   showCounter?: boolean;
   className?: string;
-};
+}
 
 export default function TextareaField({
   id,

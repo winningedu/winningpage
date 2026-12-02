@@ -1,3 +1,4 @@
+export type PwnedCheckResult = "pwned" | "ok" | "unknown";
 // 유출된 비밀번호 확인 (Have I Been Pwned range API, 키 불필요).
 //
 // k-anonymity: 비밀번호의 SHA-1 앞 5자리만 보내고, 돌려받은 목록에서 나머지를
@@ -9,8 +10,6 @@ export const PWNED_PASSWORD_MESSAGE =
 
 // 서버(콘솔 API)가 유출된 비밀번호로 거부할 때 돌려주는 오류 코드.
 export const PASSWORD_PWNED_CODE = "PASSWORD_PWNED";
-
-export type PwnedCheckResult = "pwned" | "ok" | "unknown";
 
 const RANGE_URL = "https://api.pwnedpasswords.com/range/";
 const TIMEOUT_MS = 3000;

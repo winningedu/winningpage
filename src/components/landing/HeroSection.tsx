@@ -3,6 +3,45 @@ import { Link } from "react-router";
 import { resolvePromotedSlugLink } from "@/hooks/useNavGroups";
 import AreaNotice from "./AreaNotice";
 
+// banners 활성분(sort_order asc). 클릭 URL은 link_url 우선, 없으면 레거시 컬럼 button_link.
+interface MainBanner {
+  id?: string;
+  title?: string;
+  image_url: string;
+  button_link?: string;
+  link_url?: string;
+  sort_order?: number;
+  display_seconds?: number | null;
+}
+
+// home_side_banners 활성분(sort_order asc).
+interface SideBanner {
+  id?: string;
+  title?: string;
+  subtitle?: string | null;
+  image_url?: string | null;
+  mobile_image_url?: string | null;
+  link_url?: string | null;
+  open_new_window?: boolean;
+  sort_order?: number;
+  display_seconds?: number | null;
+}
+
+interface HeroSectionProps {
+  banners?: MainBanner[];
+  sideBanners?: SideBanner[];
+  // 해당 영역에 보여줄 배너가 0건일 때 영역을 숨기지 않고 안내 문구를 보여준다(기획 #26).
+  // 조회가 끝난 뒤에만 켜는 책임은 호출부에 있다.
+  showMainEmptyNotice?: boolean;
+  showSideEmptyNotice?: boolean;
+  // 스쿨멘토(결정 21): 큰, 작은 배너가 같은 순번으로 함께 넘어간다. 점은 배너마다 자기 장수가 2장 이상일 때 둔다(QA 4차 9번).
+  // 타이머는 큰 배너가 정하고 작은 배너는 순번을 자기 장수로 나눈 나머지로 돌린다.
+  syncedSlides?: boolean;
+  // 영역별 조회 상태(스쿨멘토). 배너가 0건일 때 loading은 빈 박스, error는 오류 안내를 슬롯에 보인다.
+  mainStatus?: "loading" | "ready" | "error";
+  sideStatus?: "loading" | "ready" | "error";
+}
+
 /** 스와이프 판정 최소 이동 거리 (px) */
 const SWIPE_THRESHOLD = 40;
 /** 트랙패드 휠 좌우 이동 판정 누적 deltaX 임계값 */
@@ -172,45 +211,6 @@ function useHeroCarousel(slideCount: number, intervals: Array<number | null>) {
     onBlurCapture: () => setFocusPaused(false),
   };
 }
-
-// banners 활성분(sort_order asc). 클릭 URL은 link_url 우선, 없으면 레거시 컬럼 button_link.
-type MainBanner = {
-  id?: string;
-  title?: string;
-  image_url: string;
-  button_link?: string;
-  link_url?: string;
-  sort_order?: number;
-  display_seconds?: number | null;
-};
-
-// home_side_banners 활성분(sort_order asc).
-type SideBanner = {
-  id?: string;
-  title?: string;
-  subtitle?: string;
-  image_url?: string;
-  mobile_image_url?: string;
-  link_url?: string;
-  open_new_window?: boolean;
-  sort_order?: number;
-  display_seconds?: number | null;
-};
-
-type HeroSectionProps = {
-  banners?: MainBanner[];
-  sideBanners?: SideBanner[];
-  // 해당 영역에 보여줄 배너가 0건일 때 영역을 숨기지 않고 안내 문구를 보여준다(기획 #26).
-  // 조회가 끝난 뒤에만 켜는 책임은 호출부에 있다.
-  showMainEmptyNotice?: boolean;
-  showSideEmptyNotice?: boolean;
-  // 스쿨멘토(결정 21): 큰, 작은 배너가 같은 순번으로 함께 넘어간다. 점은 배너마다 자기 장수가 2장 이상일 때 둔다(QA 4차 9번).
-  // 타이머는 큰 배너가 정하고 작은 배너는 순번을 자기 장수로 나눈 나머지로 돌린다.
-  syncedSlides?: boolean;
-  // 영역별 조회 상태(스쿨멘토). 배너가 0건일 때 loading은 빈 박스, error는 오류 안내를 슬롯에 보인다.
-  mainStatus?: "loading" | "ready" | "error";
-  sideStatus?: "loading" | "ready" | "error";
-};
 
 const EMPTY_BANNER_NOTICE = "배너가 없어요";
 
@@ -512,7 +512,9 @@ export default function HeroSection({
                         />
                       )}
                       <img
-                        src={slide.image_url || slide.mobile_image_url}
+                        src={
+                          slide.image_url || slide.mobile_image_url || undefined
+                        }
                         alt={slide.title || `이벤트 배너 ${index + 1}`}
                         width="321"
                         height="429"

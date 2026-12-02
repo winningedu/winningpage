@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { DEMO_REGISTRY } from "@/demo/demoRegistry";
 
 // 어드민 전용 데모 허브 — 시연 진입점일 뿐 디자인 대상이 아니라 작게 유지한다.
-const DEMO_CARDS = [
+const DEMO_CARDS: { key: keyof typeof DEMO_REGISTRY; to: string }[] = [
   { key: "self-assessment", to: "/demo/self-assessment" },
   { key: "growth-design", to: "/demo/growth-design" },
   { key: "research", to: "/demo/research" },

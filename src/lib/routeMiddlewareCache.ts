@@ -1,5 +1,10 @@
 import { supabase } from "./supabase";
 
+interface CacheEntry<T> {
+  value: T;
+  expiresAt: number;
+}
+
 // React Router v8 Data Mode(SPA, createBrowserRouter)에서는 middleware가
 // 서브트리 진입 시 1회가 아니라 매 네비게이션마다 재실행된다(framework mode와의
 // 차이). routeMiddleware.ts의 판정 3종(admin role, goal entitlement, goal
@@ -15,11 +20,6 @@ import { supabase } from "./supabase";
 // 권한을 뺏거나 이용권을 취소해도 15초 안에는 이전 판정이 남을 수 있다는
 // 뜻이지만, 그 창을 인증 상태 변경 감지(아래 구독)로 대부분 메꾼다.
 const TTL_MS = 15_000;
-
-type CacheEntry<T> = {
-  value: T;
-  expiresAt: number;
-};
 
 const cache = new Map<string, CacheEntry<unknown>>();
 

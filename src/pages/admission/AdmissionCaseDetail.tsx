@@ -1,44 +1,25 @@
-import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import ColumnBody, { hasBlockContent } from "@/components/column/ColumnBody";
+import { useAdmissionCase } from "@/lib/board/hooks";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import {
-  CATEGORY_LABELS,
-  fetchAdmissionCaseById,
-  normalizeImageUrls,
-} from "./admissionCaseData";
+import { CATEGORY_LABELS, normalizeImageUrls } from "./admissionCaseData";
 
-type AdmissionCasePost = {
+interface AdmissionCasePost {
   category?: string;
   title?: string;
   [key: string]: unknown;
-};
+}
 
 export default function AdmissionCaseDetail() {
   const { id } = useParams();
-  const [post, setPost] = useState<AdmissionCasePost | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let alive = true;
-
-    (async () => {
-      setLoading(true);
-      // 라우트가 항상 :id를 갖지만(App.jsx) useParams 타입은 optional이다 — 없으면 조회하지 않는다.
-      const detail = id ? await fetchAdmissionCaseById(id) : null;
-      if (!alive) return;
-      setPost(detail);
-      setLoading(false);
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, [id]);
+  // 라우트가 항상 :id를 갖지만(App.jsx) useParams 타입은 optional이다. 없으면 조회하지 않는다.
+  const postQuery = useAdmissionCase(id);
+  const post: AdmissionCasePost | null = postQuery.data ?? null;
+  const loading = postQuery.isLoading;
 
   // row.category('susi'|'jungsi')로 목록 경로 판정. 미확정/부재 시 기본 '/admission/susi'.
   const listPath =
-    post?.category && CATEGORY_LABELS[post.category]
+    post?.category && post.category in CATEGORY_LABELS
       ? `/admission/${post.category}`
       : "/admission/susi";
   const hasBlocks = hasBlockContent(post);

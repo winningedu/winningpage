@@ -64,6 +64,7 @@ const ITEMS = [
     loginId: "SM26HB83R4TXW9",
     status: "active",
     passwordSet: true,
+    sendStatus: "sent",
     classes: [],
   },
   {
@@ -76,6 +77,7 @@ const ITEMS = [
     loginId: "SM26HB83K7MPQ2",
     status: "active",
     passwordSet: true,
+    sendStatus: "failed",
     classes: [klass("c3", "3", true), klass("c5", "5", false)],
   },
   {
@@ -88,6 +90,7 @@ const ITEMS = [
     loginId: "SM26HB83Y6GH2E",
     status: "inactive",
     passwordSet: false,
+    sendStatus: null,
     classes: [klass("c4", "4", true)],
   },
 ];
@@ -321,6 +324,106 @@ describe("W16 담당 변경, 신규 발급, 재발급", () => {
   });
 });
 
+describe("W16 알림톡 발송", () => {
+  const OSJ = {
+    id: "t-oh",
+    name: "오세준",
+    role: "homeroom",
+    phoneLast4: "1357",
+    lastLoginAt: null,
+    createdAt: new Date(2026, 10, 2, 12).toISOString(),
+    loginId: "SM26HB83O5SJ3N",
+    status: "active",
+    passwordSet: false,
+    sendStatus: "failed",
+    classes: [klass("c6", "6", true)],
+  };
+  const SENT_NOT_SET = {
+    ...OSJ,
+    id: "t-kim",
+    name: "김하늘",
+    loginId: "SM26HB83K2HN7M",
+    sendStatus: "sent",
+    classes: [klass("c7", "7", true)],
+  };
+
+  it("알림톡 발송 열에 성공 또는 발송 실패 칩을 보이고 발송 기록이 없으면 비운다", async () => {
+    stubPage();
+
+    renderRoutes(routes, "/teacher/teachers/accounts");
+    expect(
+      await screen.findByRole("columnheader", { name: "알림톡 발송" }),
+    ).toBeTruthy();
+    const rows = (await screen.findAllByRole("row")).slice(1);
+    expect(within(rows[0] as HTMLElement).getByText("성공")).toBeTruthy();
+    expect(within(rows[1] as HTMLElement).getByText("발송 실패")).toBeTruthy();
+    expect(within(rows[2] as HTMLElement).queryByText("성공")).toBeNull();
+    expect(within(rows[2] as HTMLElement).queryByText("발송 실패")).toBeNull();
+  });
+
+  it("발송이 실패하고 비밀번호를 아직 정하지 않은 계정은 재발송 버튼으로 재발급 요청을 보낸다", async () => {
+    const calls = stubPage({
+      [LIST_URL]: { body: body([OSJ]) },
+      "POST /api/console/teachers/reissue": {
+        body: { tempPassword: "Ab3!xYz9Qk" },
+      },
+    });
+
+    renderRoutes(routes, "/teacher/teachers/accounts");
+    const rows = (await screen.findAllByRole("row")).slice(1);
+    const row = rows[0] as HTMLElement;
+    expect(
+      within(row).queryByRole("button", { name: "임시 비밀번호 재발급" }),
+    ).toBeNull();
+    fireEvent.click(within(row).getByRole("button", { name: "재발송" }));
+
+    expect(
+      await screen.findByText("임시 비밀번호를 다시 발급했어요"),
+    ).toBeTruthy();
+    expect(calls.find((c) => c.key.startsWith("POST"))?.body).toEqual({
+      teacherId: "t-oh",
+    });
+  });
+
+  it("발송에 성공한 계정은 비밀번호를 아직 정하지 않았어도 재발급과 재발송 버튼이 없다", async () => {
+    stubPage({ [LIST_URL]: { body: body([SENT_NOT_SET]) } });
+
+    renderRoutes(routes, "/teacher/teachers/accounts");
+    const rows = (await screen.findAllByRole("row")).slice(1);
+    const row = rows[0] as HTMLElement;
+    expect(
+      within(row).queryByRole("button", { name: "임시 비밀번호 재발급" }),
+    ).toBeNull();
+    expect(within(row).queryByRole("button", { name: "재발송" })).toBeNull();
+  });
+
+  it("휴대폰 카드에도 발송 칩을 보이고 더보기에 재발송을 둔다", async () => {
+    useMobileScreen();
+    stubPage({ [LIST_URL]: { body: body([OSJ, SENT_NOT_SET]) } });
+
+    renderRoutes(routes, "/teacher/teachers/accounts");
+    expect(await screen.findByText("발송 실패")).toBeTruthy();
+    expect(screen.getByText("성공")).toBeTruthy();
+    const more = screen.getAllByRole("button", { name: "더보기" });
+    fireEvent.click(more[0] as HTMLElement);
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((i) => i.textContent),
+    ).toEqual(["재발송", "비활성화", "삭제"]);
+    fireEvent.keyDown(menu, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+
+    fireEvent.click(more[1] as HTMLElement);
+    expect(
+      within(await screen.findByRole("menu"))
+        .getAllByRole("menuitem")
+        .map((i) => i.textContent),
+    ).toEqual(["비활성화", "삭제"]);
+  });
+});
+
 describe("W16 휴대폰", () => {
   it("카드에 수정과 담당 변경/추가를 보이고 머리에 신규 계정 발급을 둔다", async () => {
     useMobileScreen();
@@ -402,6 +505,7 @@ const OWN = {
   loginId: "SM26HB83R4TXW9",
   status: "active",
   passwordSet: true,
+  sendStatus: "sent",
   classes: [],
 };
 

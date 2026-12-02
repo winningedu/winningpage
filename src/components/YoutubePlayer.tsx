@@ -1,16 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 
-type YtPlayer = { destroy: () => void };
-type YtApi = {
+interface YtPlayer {
+  destroy: () => void;
+}
+interface YtApi {
   Player: new (
     el: HTMLIFrameElement,
     opts: { host: string; events: { onError: () => void } },
   ) => YtPlayer;
-};
+}
 type YtWindow = Window & {
   YT?: YtApi;
   onYouTubeIframeAPIReady?: () => void;
 };
+
+interface YoutubePlayerProps {
+  videoId: string;
+  title: string;
+  autoplay?: boolean;
+}
 
 const API_SRC = "https://www.youtube.com/iframe_api";
 let apiPromise: Promise<YtApi> | null = null;
@@ -36,12 +44,6 @@ function loadYoutubeApi(): Promise<YtApi> {
   });
   return apiPromise;
 }
-
-type YoutubePlayerProps = {
-  videoId: string;
-  title: string;
-  autoplay?: boolean;
-};
 
 /**
  * 유튜브 임베드(16:9). 플레이어가 오류를 알리면(비공개, 삭제, 퍼가기 막힘 등 모든 onError)

@@ -1,16 +1,16 @@
 import { ArrowLeft, Download } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router";
 import SafeHtml from "@/components/admission/SafeHtml";
 import BoardListPage from "@/components/board/BoardListPage";
 import { site } from "@/config/site";
+import { useBoardRows, useIncrementBoardView } from "@/lib/board/hooks";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import { supabase } from "@/lib/supabase";
+import { useQueryErrorLog } from "@/lib/site/hooks";
 import {
   BOARD_SOURCES,
   type BoardRow,
   formatBoardDate,
-  incrementBoardView,
 } from "./board/boardData";
 
 type Attachment = string | { name?: string; url?: string };
@@ -58,51 +58,21 @@ export default function Events() {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedId = searchParams.get("id");
 
-  const [notices, setNotices] = useState<BoardRow[]>([]);
-  // 어떤 id 요청에 대한 로드가 끝났는지. 상세 대기 상태와 '없는 글' 을 구분하는 유일한 근거다.
-  const [loadedId, setLoadedId] = useState<string | null>(null);
-
   // 목록은 BoardListPage 가 스스로 로드한다. 여기서는 `?id=` 상세일 때만 조회한다.
   // (목록 분기에서도 조회하면 같은 테이블을 두 번 읽는다.)
   //
-  // 한 번 확보한 목록은 그대로 재사용한다. 이 가드가 없으면 목록→상세를 오갈 때마다
-  // notices 전량을 다시 읽는다. SPA 세션 도중 관리자가 추가한 글이 보이지 않는 건
-  // 수용한다 — 새로고침/재진입이면 빈 목록에서 다시 시작하므로 자연히 반영된다.
-  // 조회 실패로 notices 가 빈 채 남으면 다음 상세 진입에서 다시 시도한다.
-  useEffect(() => {
-    if (!selectedId) return undefined;
-    if (notices.length > 0) return undefined;
+  // 한 번 확보한 목록은 그대로 재사용한다. 같은 화면 안에서 목록과 상세를 오가도 다시 읽지 않는다.
+  // SPA 세션 도중 관리자가 추가한 글이 보이지 않는 건 수용한다 - 새로고침과 재진입이면 처음부터 다시 읽는다.
+  const noticesQuery = useBoardRows("notices", {
+    enabled: selectedId !== null,
+  });
+  useQueryErrorLog(noticesQuery.error, "공지사항 조회 오류:");
+  const notices: BoardRow[] = useMemo(
+    () => noticesQuery.data?.items ?? [],
+    [noticesQuery.data],
+  );
 
-    let mounted = true;
-
-    async function fetchNotices() {
-      const { data, error } = await supabase
-        .from("notices")
-        .select("*")
-        .eq("is_active", true)
-        .order("is_pinned", { ascending: false })
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: false });
-
-      if (!mounted) return;
-
-      if (error) {
-        console.error("공지사항 조회 오류:", error);
-        setNotices([]);
-        setLoadedId(selectedId);
-        return;
-      }
-
-      setNotices((data || []) as BoardRow[]);
-      setLoadedId(selectedId);
-    }
-
-    fetchNotices();
-
-    return () => {
-      mounted = false;
-    };
-  }, [selectedId, notices.length]);
+  const { mutate: incrementView } = useIncrementBoardView();
 
   const selectedNotice = useMemo(() => {
     if (!selectedId) return null;
@@ -114,7 +84,7 @@ export default function Events() {
   // 조회수 +1 (설계 결정 D3 — 1일 1회 IP 중복 방지는 RPC 내부 책임).
   // StrictMode 개발 모드의 effect 이중 실행에도 id 당 1회만 나가도록 ref 로 잠근다.
   // ref 는 StrictMode 재마운트 시뮬레이션에서도 보존되므로 두 번째 실행은 건너뛴다.
-  // incrementBoardView 는 어떤 실패에도 throw 하지 않는다(boardData.js:181-201).
+  // 조회수 증가는 어떤 실패에도 throw 하지 않는다(useIncrementBoardView).
   const viewedIdRef = useRef<string | number | null>(null);
 
   useEffect(() => {
@@ -125,14 +95,14 @@ export default function Events() {
     if (viewedIdRef.current === noticeId) return;
 
     viewedIdRef.current = noticeId;
-    incrementBoardView(BOARD_SOURCES.notices, noticeId);
-  }, [selectedNotice]);
+    incrementView({ table: BOARD_SOURCES.notices, id: noticeId });
+  }, [selectedNotice, incrementView]);
 
   // 상세 요청이 아직 도착하지 않은 구간. 이 가드가 없으면 목록(BoardListPage)이 한 프레임
   // 그려졌다가 상세로 튀고, 그 사이 목록이 자체 조회까지 한 번 더 날린다.
   // notices 를 이미 확보했다면 조회 자체가 없으므로 대기 구간도 없다 — 여기서
   // loadedId 만 보면 두 번째 상세부터 로딩 화면이 한 프레임 깜빡인다.
-  if (selectedId && loadedId !== selectedId && notices.length === 0) {
+  if (selectedId && noticesQuery.isPending) {
     return (
       <main className="min-h-screen bg-white pt-16">
         <section className="mx-auto max-w-content px-6 py-16">

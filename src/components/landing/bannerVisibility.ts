@@ -8,6 +8,10 @@ interface BannerPeriod {
   end_date?: string | null;
 }
 
+interface BannerTarget {
+  tenant_id?: string | null;
+}
+
 // 배너 노출 기간 판정에 쓰는 오늘. 시작일과 종료일은 운영자가 입력한 날짜(date)라
 // 보는 사람의 브라우저 시간대 달력으로 판정한다.
 export function bannerTodayYmd(
@@ -23,10 +27,6 @@ export function isBannerInPeriod(banner: BannerPeriod, today: string): boolean {
   if (banner.start_date && banner.start_date > today) return false;
   if (banner.end_date && banner.end_date < today) return false;
   return true;
-}
-
-interface BannerTarget {
-  tenant_id?: string | null;
 }
 
 // 노출 판정. 기간 밖 배너를 먼저 걸러낸 뒤 대상을 정한다(기획 #26, 대체 방식).

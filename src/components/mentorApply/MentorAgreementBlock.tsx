@@ -24,22 +24,14 @@ import { Link } from "react-router";
 import { AGREEMENT_COPY } from "@/data/mentorApply";
 import { STAGGER_BUFFER_MS, STAGGER_STEP_MS } from "@/lib/agreementStagger";
 
-// 시안 색은 필수 #0B84FD(accent) / 선택 #D9D9D9 다. 선택 배지에 #D9D9D9(=line 토큰) 을 그대로
-// 쓰면 흰 배경 대비 1.38:1 로 판독이 불가능해, AgreementRow.jsx 의 선례("text-line은 대비
-// 1.38:1로 판독 불가라 상향")를 따라 ink.sub(#808080)로 올렸다.
-const BADGE_CLASSES = {
-  required: "text-accent",
-  optional: "text-ink-sub",
-};
-
-type AgreementItem = {
+interface AgreementItem {
   key: string;
   label: string;
   required: boolean;
   to?: string;
-};
+}
 
-type MentorAgreementBlockProps = {
+interface MentorAgreementBlockProps {
   /** [{ key, label, required, to }] — src/data/mentorApply.js MENTOR_AGREEMENTS */
   items?: AgreementItem[];
   /** { [key]: boolean } */
@@ -48,6 +40,20 @@ type MentorAgreementBlockProps = {
   onToggleAll?: () => void;
   /** 필수 항목 미동의 시 표시할 메시지(시안에 에러 상태 없음 — 확인 항목 25) */
   error?: string;
+}
+
+interface CheckBoxProps {
+  checked: boolean;
+  index?: number;
+  popping?: boolean;
+}
+
+// 시안 색은 필수 #0B84FD(accent) / 선택 #D9D9D9 다. 선택 배지에 #D9D9D9(=line 토큰) 을 그대로
+// 쓰면 흰 배경 대비 1.38:1 로 판독이 불가능해, AgreementRow.jsx 의 선례("text-line은 대비
+// 1.38:1로 판독 불가라 상향")를 따라 ink.sub(#808080)로 올렸다.
+const BADGE_CLASSES = {
+  required: "text-accent",
+  optional: "text-ink-sub",
 };
 
 export default function MentorAgreementBlock({
@@ -166,12 +172,6 @@ export default function MentorAgreementBlock({
     </div>
   );
 }
-
-type CheckBoxProps = {
-  checked: boolean;
-  index?: number;
-  popping?: boolean;
-};
 
 // 20×20 체크 아이콘 — 시안 §6-9 #5(체크박스 체크 아이콘 20×20, 전체동의 1 + 항목 5).
 // AgreementRow.jsx 의 체크 박스와 동일 규격(h-5 w-5 / lucide Check 14 / strokeWidth 3)이다.

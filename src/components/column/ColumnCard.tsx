@@ -11,11 +11,17 @@ import {
 } from "@/pages/column/columnData";
 import { getVideoId } from "@/pages/column/kind";
 
-type ColumnLike = {
+interface ColumnLike {
   id: string | number;
   title?: string;
   [key: string]: unknown;
-};
+}
+
+interface ColumnCardProps {
+  column: ColumnLike;
+  categories: string[];
+  variant?: "grid" | "heroLarge" | "heroSmall";
+}
 
 function Thumbnail({
   url,
@@ -102,12 +108,6 @@ function CardLink({
     </Link>
   );
 }
-
-type ColumnCardProps = {
-  column: ColumnLike;
-  categories: string[];
-  variant?: "grid" | "heroLarge" | "heroSmall";
-};
 
 export default function ColumnCard({
   column,

@@ -1,4 +1,14 @@
-// 6축 육각 레이더 차트 — 순수 SVG 직접 구현(라이브러리 금지, radarSpec 산식).
+interface RadarAxis {
+  name: string;
+  score: number;
+}
+
+interface RadarChart6Props {
+  axes: RadarAxis[];
+  max?: number;
+  rings?: number;
+  className?: string;
+} // 6축 육각 레이더 차트, 순수 SVG 직접 구현(라이브러리 금지, radarSpec 산식).
 // viewBox 좌표는 컨테이너에 종속되는 SVG 내부 값이라 px 직접 사용(rem 규칙 예외).
 const CX = 223;
 const CY = 205;
@@ -31,15 +41,6 @@ function polarPoint(angleDeg: number, radius: number) {
 function toPointsAttr(points: Array<{ x: number; y: number }>) {
   return points.map((p) => `${p.x},${p.y}`).join(" ");
 }
-
-type RadarAxis = { name: string; score: number };
-
-type RadarChart6Props = {
-  axes: RadarAxis[];
-  max?: number;
-  rings?: number;
-  className?: string;
-};
 
 export default function RadarChart6({
   axes,

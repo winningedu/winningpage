@@ -1,6 +1,8 @@
+import { programEntryResponse } from "../../shared/mypage/program-entry.js";
+import { api } from "./http/client";
 import { supabase } from "./supabase";
 
-// 이용개시 시작 로그 기록 — fn_mark_program_entry(program_key) RPC를 부른다.
+// 이용개시 시작 로그 기록, POST /api/mypage/program-entry(fn_mark_program_entry 호출)를 부른다.
 //
 // 약관 [별표 1]은 기간권 환불 산정의 이용개시 시점을 "서비스 로그인 실행
 // 시점"으로 정의하고, 그 입증자료로 시작 로그를 요구한다. program_access_grants
@@ -30,11 +32,12 @@ export function markProgramEntry(programKey: string): void {
     if (attempted.has(dedupeKey)) return;
     attempted.add(dedupeKey);
 
-    const { error } = await supabase.rpc("fn_mark_program_entry", {
-      p_program_key: programKey,
-    });
-    if (error) {
-      console.warn("[programEntry] fn_mark_program_entry 호출 실패", error);
+    try {
+      await api
+        .post("mypage/program-entry", { json: { program_key: programKey } })
+        .json(programEntryResponse);
+    } catch (error) {
+      console.warn("[programEntry] 이용 시작 기록 실패", error);
     }
   })();
 }

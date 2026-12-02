@@ -8,7 +8,7 @@
 // 작성 현황 사이드바가 단계 앵커로 점프할 수 있도록 `id` 를 루트 <section> 에 붙인다(명세 §6-3).
 import type { ReactNode } from "react";
 
-type FormSectionCardProps = {
+interface FormSectionCardProps {
   /** 섹션 번호(1~5) — 제목 앞에 "N. " 로 붙는다 */
   no: number;
   title: string;
@@ -16,7 +16,7 @@ type FormSectionCardProps = {
   /** 사이드바 앵커 타깃 */
   id?: string;
   children?: ReactNode;
-};
+}
 
 export default function FormSectionCard({
   no,

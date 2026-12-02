@@ -3,12 +3,12 @@ import CopyText from "./CopyText";
 import { joinCopyLines } from "./lineBreak";
 import StatusBadge, { STATE_FILL_CLASS } from "./StatusBadge";
 
-const SCORE_MAX = 100;
-
-type ScoreBarsProps = {
+interface ScoreBarsProps {
   /** in display order as the payload gives it (22 r58, r65) */
   bars: readonly ScoreBar[];
-};
+}
+
+const SCORE_MAX = 100;
 
 /** Horizontal 0 to 100 bars with score and state label. */
 export default function ScoreBars({ bars }: ScoreBarsProps) {

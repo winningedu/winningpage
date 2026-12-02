@@ -12,6 +12,7 @@ import {
   useMatchedTenantIds,
   useProducts,
 } from "@/lib/products";
+import { useCoupons } from "@/lib/site/hooks";
 import { supabase } from "@/lib/supabase";
 import { formatCouponDeadline } from "./couponDeadline";
 import {
@@ -27,13 +28,13 @@ type SelectedMap = Record<string, string>;
 // 쓰는 열만 좁혀 받는다. 여기는 결제 로직이 아니라 목록 안내라 discount_amount 조차
 // 쓰지 않는다 — 문구(title)에 금액이 이미 포함돼 있다("4만원 이상 결제 시 3,000원
 // 할인" 등, CouponAdmin.tsx 운영 데이터 확정).
-type PricingCoupon = {
+interface PricingCoupon {
   id: string;
   title: string;
   deadlineText: string | null;
-};
+}
 
-type CartItem = {
+interface CartItem {
   id: string;
   serviceKey: string;
   serviceName: string;
@@ -43,7 +44,7 @@ type CartItem = {
   price: number;
   badge?: string | null | undefined;
   recommended?: boolean | undefined;
-};
+}
 
 // 게스트(비로그인) 전용 판매 UI. 이 화면의 원래 이름은 Pricing 이었으나,
 // 로그인 사용자 역할 분기가 추가되면서(2026-08-12b 팀 리드 지시) 얇은 분기
@@ -64,7 +65,7 @@ type CartItem = {
 // Pricing.jsx 의 역할별 분기(학부모 차단 모달 등)를 거치지 않고 곧장
 // /checkout 진입점으로 넘어가 버린다. /pricing 으로 되돌리면 useMemberType
 // 기반 분기를 다시 타므로, 같은 역할 판정을 한 곳에서만 하게 된다.
-type PricingSellingProps = {
+interface PricingSellingProps {
   /**
    * 열람 주체 — 기본 "guest"(비로그인, 결제까지 진행). "parent"면 학부모가
    * 자녀의 서비스요금표를 열람하는 경로다(팀 리드 결정, 2026-09-28 — 이전엔
@@ -73,7 +74,7 @@ type PricingSellingProps = {
    * 게스트와 동일하게 보여주고, 안내 배너를 추가하고 결제 버튼을 숨긴다.
    */
   viewer?: "guest" | "parent";
-};
+}
 
 export default function PricingSelling({
   viewer = "guest",
@@ -102,33 +103,21 @@ export default function PricingSelling({
   // 플래그를 읽을 때 쓰는 것과 같은 공개 조회 패턴(`coupons public read` RLS,
   // is_active=true)으로 직접 읽는다 — 특정 주문에 적용 가능한지가 아니라 "현재 어떤
   // 쿠폰이 있는지"를 안내하는 목적이라 이 조회로 충분하다.
-  const [coupons, setCoupons] = useState<PricingCoupon[]>([]);
+  const couponsQuery = useCoupons();
+  const couponsError = couponsQuery.error;
   useEffect(() => {
-    let alive = true;
-    (async () => {
-      const { data, error: couponError } = await supabase
-        .from("coupons")
-        .select("id, title, valid_until")
-        .eq("is_active", true)
-        .eq("grant_on_signup", false)
-        .order("min_amount", { ascending: true });
-      if (!alive) return;
-      if (couponError) {
-        console.warn("쿠폰 안내 조회 실패:", couponError.message);
-        return;
-      }
-      setCoupons(
-        (data || []).map((c) => ({
-          id: c.id,
-          title: c.title,
-          deadlineText: formatCouponDeadline(c.valid_until),
-        })),
-      );
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
+    if (couponsError)
+      console.warn("쿠폰 안내 조회 실패:", couponsError.message);
+  }, [couponsError]);
+  const coupons: PricingCoupon[] = useMemo(
+    () =>
+      (couponsQuery.data?.items ?? []).map((c) => ({
+        id: c.id,
+        title: c.title,
+        deadlineText: formatCouponDeadline(c.valid_until),
+      })),
+    [couponsQuery.data],
+  );
 
   function toggle(serviceKey: string, productId: string) {
     setSelected((prev) => {

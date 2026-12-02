@@ -1,9 +1,9 @@
 import { site } from "@/config/site";
 import { parseYoutubeVideoId } from "@/lib/youtube";
 
-export const COLUMN_KINDS = ["영상", "칼럼"] as const;
-
 export type ColumnKind = (typeof COLUMN_KINDS)[number];
+
+export const COLUMN_KINDS = ["영상", "칼럼"] as const;
 
 // 재생 가능한 영상 행인지의 단일 판단: 사이트의 영상 기능이 켜져 있고 연결주소가 유튜브 영상 주소일 때만 ID를 돌려준다.
 export function getVideoId(row: Record<string, unknown>): string | null {

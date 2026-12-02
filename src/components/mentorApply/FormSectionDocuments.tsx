@@ -34,36 +34,12 @@ import MentorAgreementBlock from "./MentorAgreementBlock";
 import { getMentorFieldLabelId, MentorFieldShell } from "./MentorTextField";
 import PhoneVerifyField from "./PhoneVerifyField";
 
-const SECTION = FORM_SECTIONS.find((section) => section.no === 5)!; // FORM_SECTIONS에 no===5 항목 항상 존재
-
-// 사이드바 앵커 기본값(§6-3).
-export const DOCUMENTS_SECTION_ID = "mentor-apply-section-5";
-
-// 약관 동의 키(= DB agree_* 컬럼과 1:1). 부모가 초기 상태 맵을 만들 때 쓴다.
-export const DOCUMENTS_AGREEMENT_KEYS = MENTOR_AGREEMENTS.map(
-  (item) => item.key,
-);
-export const DOCUMENTS_REQUIRED_AGREEMENT_KEYS = MENTOR_AGREEMENTS.filter(
-  (item) => item.required,
-).map((item) => item.key);
-
-// 컨트롤 id — 파일 상단 ⚠ 참고. `*-field` 접미가 붙은 쪽이 라벨/에러 슬롯(shell) 소유다.
-const FILE_INPUT_ID = "mentor-apply-proof-file";
-const FILE_FIELD_ID = "mentor-apply-proof";
-const PHONE_INPUT_ID = "mentor-apply-phone";
-const AGREEMENT_FIELD_ID = "mentor-apply-agreements";
-
-// 도움말 내 강조는 시안에서 `#0B84FD`(accent) 동일 크기 인라인 스팬이다(§6-6).
-function Accent({ children }: { children?: ReactNode }) {
-  return <span className="text-accent">{children}</span>;
-}
-
-type DocumentsValues = {
+interface DocumentsValues {
   /** 이 섹션은 'phone'(5-2 본인인증 번호)만 읽는다 — 섹션 1과 공유하는 키다. */
   phone?: string;
-};
+}
 
-type FormSectionDocumentsProps = {
+interface FormSectionDocumentsProps {
   values?: DocumentsValues;
   errors?: Record<string, string | undefined>; // MentorApplyForm의 errors 상태와 동일한 형태(값 지웠을 때 undefined)
   /** (name, value) => void — 여기서는 'phone' 만 사용한다 */
@@ -86,7 +62,31 @@ type FormSectionDocumentsProps = {
   /** 필수 항목 미충족 등으로 제출 불가 */
   submitDisabled?: boolean;
   id?: string;
-};
+}
+
+const SECTION = FORM_SECTIONS.find((section) => section.no === 5)!; // FORM_SECTIONS에 no===5 항목 항상 존재
+
+// 사이드바 앵커 기본값(§6-3).
+export const DOCUMENTS_SECTION_ID = "mentor-apply-section-5";
+
+// 약관 동의 키(= DB agree_* 컬럼과 1:1). 부모가 초기 상태 맵을 만들 때 쓴다.
+export const DOCUMENTS_AGREEMENT_KEYS = MENTOR_AGREEMENTS.map(
+  (item) => item.key,
+);
+export const DOCUMENTS_REQUIRED_AGREEMENT_KEYS = MENTOR_AGREEMENTS.filter(
+  (item) => item.required,
+).map((item) => item.key);
+
+// 컨트롤 id, 파일 상단 ⚠ 참고. `*-field` 접미가 붙은 쪽이 라벨/에러 슬롯(shell) 소유다.
+const FILE_INPUT_ID = "mentor-apply-proof-file";
+const FILE_FIELD_ID = "mentor-apply-proof";
+const PHONE_INPUT_ID = "mentor-apply-phone";
+const AGREEMENT_FIELD_ID = "mentor-apply-agreements";
+
+// 도움말 내 강조는 시안에서 `#0B84FD`(accent) 동일 크기 인라인 스팬이다(§6-6).
+function Accent({ children }: { children?: ReactNode }) {
+  return <span className="text-accent">{children}</span>;
+}
 
 export default function FormSectionDocuments({
   values = {},

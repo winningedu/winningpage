@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const mocks = vi.hoisted(() => ({ get: vi.fn() }));
+
 const state = vi.hoisted(() => ({
   news: {
     noticeTitle: "공지사항",
@@ -27,27 +29,28 @@ vi.mock("@/config/site", () => ({
   },
 }));
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
-vi.mock("@/pages/board/boardData", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@/pages/board/boardData")>();
-  return {
-    ...actual,
-    fetchBoardRows: async () => ({ rows: [], total: 0 }),
-  };
-});
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: { get: mocks.get },
+}));
 
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 import Events from "./Events";
 
 function renderList() {
   render(
-    <MemoryRouter>
-      <Events />
-    </MemoryRouter>,
+    <QueryTestProvider>
+      <MemoryRouter>
+        <Events />
+      </MemoryRouter>
+    </QueryTestProvider>,
   );
 }
 
 describe("Events 목록 게시판 이름", () => {
   beforeEach(() => {
+    mocks.get.mockReset();
+    mocks.get.mockReturnValue({ json: async () => ({ items: [] }) });
     state.news = {
       noticeTitle: "공지사항",
       noticeEmpty: "등록된 공지사항이 없습니다.",
@@ -64,6 +67,15 @@ describe("Events 목록 게시판 이름", () => {
     expect(
       await screen.findByText("등록된 공지사항이 없습니다."),
     ).toBeInTheDocument();
+  });
+
+  it("공지사항 전량을 board/rows 로 읽는다", async () => {
+    renderList();
+    await screen.findByText("등록된 공지사항이 없습니다.");
+    expect(mocks.get).toHaveBeenCalledWith("board/rows", {
+      searchParams: { source: "notices" },
+      signal: expect.any(AbortSignal),
+    });
   });
 
   it("스쿨멘토는 교육-정보안내 제목과 작성된 글이 없어요를 보인다", async () => {
@@ -84,6 +96,8 @@ describe("Events 목록 상단 배너", () => {
   const INFO_ALT = "놓치면 안 될 교육 소식, 한곳에서 확인하세요";
 
   beforeEach(() => {
+    mocks.get.mockReset();
+    mocks.get.mockReturnValue({ json: async () => ({ items: [] }) });
     state.news = {
       noticeTitle: "공지사항",
       noticeEmpty: "등록된 공지사항이 없습니다.",

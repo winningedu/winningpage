@@ -10,18 +10,18 @@ import {
 // "같은 길을 먼저 걸어간 멘토가 이끕니다" 섹션(해외명문대 진학컨설팅 전용, 흰 bg). 좌측
 // 원형 사진(13rem=208px)+이름, 우측 후기 문단+인용 라벨+태그 pill. 데이터는 페이지가
 // const 배열로 소유한다(DB 아님 — 시안 정적 카피).
-type MentorReview = {
+interface MentorReview {
   name: string;
   photo: string;
   quote: string;
   attribution: string;
   tags: string[];
-};
+}
 
-type PremiumMentorReviewsProps = {
+interface PremiumMentorReviewsProps {
   heading: ReactNode;
   mentors: MentorReview[];
-};
+}
 
 export default function PremiumMentorReviews({
   heading,

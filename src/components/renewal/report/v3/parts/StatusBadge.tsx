@@ -1,6 +1,14 @@
 import type { ReactNode } from "react";
 import type { AreaState } from "@/lib/diagnosis-v3/types";
 
+interface StatusBadgeProps {
+  /** area state code of the payload score; colors the chip (15 r17) */
+  state?: AreaState;
+  /** emphasis for the weak side when no state applies; the text itself comes from the payload */
+  tone?: "default" | "alert";
+  children: ReactNode;
+}
+
 // 15 r17: WEAK red, LOW orange, MID grey, TOP blue.
 const STATE_BADGE_CLASS: Record<AreaState, string> = {
   WEAK: "bg-error/10 text-error",
@@ -14,14 +22,6 @@ export const STATE_FILL_CLASS: Record<AreaState, string> = {
   LOW: "bg-amber-500",
   MID: "bg-ink-natural",
   TOP: "bg-action",
-};
-
-type StatusBadgeProps = {
-  /** area state code of the payload score; colors the chip (15 r17) */
-  state?: AreaState;
-  /** emphasis for the weak side when no state applies; the text itself comes from the payload */
-  tone?: "default" | "alert";
-  children: ReactNode;
 };
 
 /** Small state chip next to a score (06 r20-r23 state labels). */

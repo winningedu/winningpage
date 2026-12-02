@@ -1,11 +1,11 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { Dialog, DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 
-type ResultUseNoticeDialogProps = {
+interface ResultUseNoticeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
-};
+}
 
 /**
  * 결과물 안내 창(사 #56, 결정 107-8). 확인해야만 서비스로 들어가고, 닫기, Esc, 배경 클릭은 시작하지 않는다.

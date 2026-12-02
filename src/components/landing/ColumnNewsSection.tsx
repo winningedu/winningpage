@@ -2,16 +2,16 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { site } from "@/config/site";
-import { useColumnCategories } from "@/pages/column/useColumnCategories";
+import { useColumnCategories } from "@/lib/board/hooks";
 import AreaNotice from "./AreaNotice";
 import { ColumnBoxItem, ColumnBoxSkeleton } from "./ColumnBox";
-import type { HomeColumnBox } from "./homeColumns";
+import type { HomeColumnBox } from "./types";
 import VideoPlayerDialog from "./VideoPlayerDialog";
 
-type ColumnNewsSectionProps = {
+interface ColumnNewsSectionProps {
   status: "loading" | "ready" | "error";
   boxes: HomeColumnBox[];
-};
+}
 
 /** 홈 칼럼 섹션(W1, 두 사이트 공통). 영상 박스는 팝업(W2)을, 칼럼 박스는 상세 글을 연다. */
 export default function ColumnNewsSection({

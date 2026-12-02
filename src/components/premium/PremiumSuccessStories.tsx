@@ -11,19 +11,19 @@ import {
 // "실제 합격생들의 합격 수기" 4카드(특목고입학 시안 전용, 흰 bg). 2×2 그리드 안에 얇은
 // 구분선만 두른다(카드별 개별 보더/배경 없이 한 패널로 묶임 — 시안 실측). footnote는
 // 패널 아래 우측 정렬 각주.
-type SuccessStory = {
+interface SuccessStory {
   label: string;
   name: string;
   badge: string;
   quote: string;
   note: string;
-};
+}
 
-type PremiumSuccessStoriesProps = {
+interface PremiumSuccessStoriesProps {
   heading: ReactNode;
   stories: SuccessStory[];
   footnote?: string;
-};
+}
 
 const GRID_COLUMNS = 2;
 

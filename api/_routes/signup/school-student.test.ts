@@ -14,6 +14,11 @@ const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
 }));
 
+const send = vi.hoisted(() => ({ sendAndLog: vi.fn() }));
+vi.mock("../../_lib/messaging/alimtalkSend.js", () => ({
+  sendAndLog: send.sendAndLog,
+}));
+
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
   getEnv: (...keys: string[]) => {
     for (const key of keys) if (process.env[key]) return process.env[key];
@@ -100,6 +105,8 @@ const BODY = {
 
 beforeEach(() => {
   kit.state = createKitState();
+  send.sendAndLog.mockReset();
+  send.sendAndLog.mockResolvedValue({ status: "sent", logId: 1 });
   process.env.SITE = "schoolmentor";
   process.env.SUPABASE_URL = "http://127.0.0.1:54421";
   process.env.SUPABASE_SECRET_KEY = "sb_secret_test";
@@ -565,5 +572,111 @@ describe("POST /api/signup/school-student", () => {
     for (const pii of ["홍길동", "gildong", "1234"]) {
       expect(line).not.toContain(pii);
     }
+  });
+
+  describe("학부모 가입 안내 알림톡(UO_3688)", () => {
+    const WITH_GUARDIAN = {
+      ...BODY,
+      guardianName: "홍부모",
+      guardianPhone: "010-9999-0000",
+      guardianRelation: "부",
+    };
+
+    test("가입이 끝나면 학부모 번호로 학생 이름과 소속 이름을 채워 보낸다", async () => {
+      happyPath();
+
+      const r = await post(WITH_GUARDIAN);
+
+      expect(r.status).toBe(200);
+      expect(send.sendAndLog).toHaveBeenCalledTimes(1);
+      expect(send.sendAndLog).toHaveBeenCalledWith(
+        expect.objectContaining({
+          templateKey: "studentSignup",
+          phone: "01099990000",
+          profileId: "auth-user-1",
+          variables: { 학생이름: "홍길동", 학교명: "가나중학교" },
+          dedupeKey: "studentSignup:auth-user-1",
+        }),
+      );
+    });
+
+    test("소속 이름은 가입 확정 결과(DB)에서 읽는다", async () => {
+      happyPath();
+      kit.state.rpc.fn_student_signup = () => ({
+        data: { ...SIGNUP_OK, tenant_name: "다라고등학교" },
+        error: null,
+      });
+
+      await post(WITH_GUARDIAN);
+
+      expect(send.sendAndLog.mock.calls[0]?.[0].variables).toEqual({
+        학생이름: "홍길동",
+        학교명: "다라고등학교",
+      });
+    });
+
+    test("발송이 실패해도 가입 응답은 같다", async () => {
+      happyPath();
+      send.sendAndLog.mockResolvedValue({ status: "failed", reason: "x" });
+      vi.spyOn(console, "error").mockImplementation(() => {});
+
+      const r = await post(WITH_GUARDIAN);
+
+      expect(r.status).toBe(200);
+      expect(r.body).toEqual({ linkCode: "LINK-1", tenantName: "가나중학교" });
+    });
+
+    test("발송 중 예외가 나도 가입 응답은 같다", async () => {
+      happyPath();
+      send.sendAndLog.mockRejectedValue(new Error("boom"));
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      const r = await post(WITH_GUARDIAN);
+
+      expect(r.status).toBe(200);
+      expect(r.body).toEqual({ linkCode: "LINK-1", tenantName: "가나중학교" });
+      expect(error).toHaveBeenCalled();
+      for (const pii of ["홍길동", "9999"]) {
+        expect(String(error.mock.calls[0])).not.toContain(pii);
+      }
+    });
+
+    test("학부모 번호가 없으면 보내지 않는다", async () => {
+      happyPath();
+
+      await post(BODY);
+
+      expect(send.sendAndLog).not.toHaveBeenCalled();
+    });
+
+    test("기타 소속(소속코드 없음)은 소속 이름이 없어 보내지 않는다", async () => {
+      happyPath();
+      kit.state.rpc.fn_student_signup = () => ({
+        data: { ...SIGNUP_OK, tenant_id: null, tenant_name: null },
+        error: null,
+      });
+
+      const r = await post({
+        ...WITH_GUARDIAN,
+        tenantCode: null,
+        className: null,
+        number: null,
+      });
+
+      expect(r.status).toBe(200);
+      expect(send.sendAndLog).not.toHaveBeenCalled();
+    });
+
+    test("가입 확정이 거절되면 보내지 않는다", async () => {
+      happyPath();
+      kit.state.rpc.fn_student_signup = () => ({
+        data: null,
+        error: { code: "P0001", message: "already_signed_up" },
+      });
+
+      await post(WITH_GUARDIAN);
+
+      expect(send.sendAndLog).not.toHaveBeenCalled();
+    });
   });
 });

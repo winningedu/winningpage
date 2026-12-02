@@ -5,16 +5,13 @@ import path from "node:path";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { describe, expect, test } from "vitest";
 import { config as config10 } from "../router.js";
-import { config as config60 } from "../router-60.js";
 import { dispatch } from "./dispatch.js";
 import { routes as defaultRoutes } from "./manifest.js";
-import { routes as routes60 } from "./manifest-60.js";
 
 const ROUTES_DIR = import.meta.dirname;
 
 const manifests = {
   "manifest.ts": defaultRoutes,
-  "manifest-60.ts": routes60,
 };
 
 // Vercel 이 함수로 빌드하는 확장자
@@ -136,12 +133,7 @@ describe("라우트 매니페스트", () => {
         "utf8",
       );
       const declared = declaredMaxDuration(source);
-      const expected =
-        declared === undefined
-          ? "manifest.ts"
-          : declared === "60"
-            ? "manifest-60.ts"
-            : undefined;
+      const expected = declared === undefined ? "manifest.ts" : undefined;
       if (expected === undefined) {
         problems.push(
           `${key}: maxDuration ${declared} 는 지원하지 않는다. 새 한도는 새 진입 함수가 필요하다`,
@@ -188,9 +180,6 @@ const vercelJson = JSON.parse(
   crons: { path: string }[];
 };
 
-const alternation = (routes: Record<string, unknown>) =>
-  `/api/((?:${Object.keys(routes).sort().join("|")})/?)`;
-
 describe("대괄호 라우트 키", () => {
   // 대괄호가 있으면 구간 전체가 [영문] 이어야 한다(dispatch 의 PARAM_SEGMENT 와 같은 규칙).
   const validSegment = (segment: string) =>
@@ -213,20 +202,13 @@ describe("대괄호 라우트 키", () => {
 });
 
 const routerRewrites = vercelJson.rewrites.filter((rewrite) =>
-  /^\/api\/router(-\d+)?$/.test(rewrite.destination),
+  /^\/api\/router$/.test(rewrite.destination),
 );
 
 describe("vercel.json 라우터 rewrite", () => {
-  test("router 로 가는 rewrite 는 60초, 기본 진입 함수 순서다", () => {
-    // 빈 매니페스트(라우트를 모두 Hono 로 옮긴 한도)는 rewrite 를 두지 않는다.
-    const limited = [{ routes: routes60, destination: "/api/router-60" }]
-      .filter(({ routes }) => Object.keys(routes).length > 0)
-      .map(({ routes, destination }) => ({
-        source: alternation(routes),
-        destination,
-      }));
+  test("router 로 가는 rewrite 는 catch-all 하나뿐이다", () => {
+    // 한도가 있는 핸들러는 모두 Hono 로 옮겼으므로 한도별 라우터와 rewrite 는 없다.
     expect(routerRewrites).toEqual([
-      ...limited,
       // Vercel 은 원본 경로로 source 를 맞춰 보고 함수에는 정규화된 req.url 을 넘긴다.
       // 그래서 /api/goal/../change-phone 이 catch-all 에 걸린 뒤 /api/change-phone 으로 도착한다.
       // catch-all 은 . 과 .. 구간이 있는 경로를 받지 않아야 한다.
@@ -241,7 +223,6 @@ describe("vercel.json 라우터 rewrite", () => {
 describe("vercel.json rewrite 시뮬레이션", () => {
   const destinationManifests: Record<string, Record<string, unknown>> = {
     "/api/router": defaultRoutes,
-    "/api/router-60": routes60,
   };
   // Hono 진입 함수(/api/app)로 가는 rewrite 도 함께 둔다. 매니페스트 키가 그쪽에 먼저 걸리면 안 된다.
   const compiled = vercelJson.rewrites
@@ -301,11 +282,7 @@ describe("vercel.json rewrite 시뮬레이션", () => {
 });
 
 describe("진입 함수 config", () => {
-  test("router-60 은 60초, router 는 한도를 두지 않는다", () => {
-    expect(config60).toEqual({
-      runtime: "nodejs",
-      maxDuration: 60,
-    });
+  test("router 는 한도를 두지 않는다", () => {
     expect(config10).toEqual({ runtime: "nodejs" });
   });
 });
@@ -314,7 +291,6 @@ describe("api/ 직속 독립 함수", () => {
   test("라우터, 크론 대상, 예외 두 개 외에는 두지 않는다", () => {
     const allowed = new Set([
       "router.ts",
-      "router-60.ts",
       // Hono 루트 앱의 진입 함수(Web 표준 fetch, maxDuration 은 router 와 같다)
       "app.ts",
       "app-30.ts",

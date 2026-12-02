@@ -67,12 +67,7 @@
   },
   "api/_routes/dispatch.ts": {
     "lateTypeDecl": 1,
-    "sharedTypeOutsideTypesFile": 1,
     "objectTypeAlias": 1
-  },
-  "api/_routes/mentor-apply.ts": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
   },
   "api/_routes/request-enrollment.ts": {
     "handContractType": 1,
@@ -82,89 +77,13 @@
     "lateTypeDecl": 1,
     "objectTypeAlias": 1
   },
-  "api/performance/cleanup-attachments.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
-    "longInlineObjectType": 1
-  },
-  "api/performance/embed-session-vectors.ts": {
-    "handContractType": 1,
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
   "api/zoom-webhook.ts": {
     "lateTypeDecl": 1,
     "objectTypeAlias": 1,
     "longInlineObjectType": 1
   },
-  "src/components/Chip.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/CountUpNumber.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/Header.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/components/MobileNavDrawer.tsx": {
-    "objectTypeAlias": 1
-  },
   "src/components/RequireEntitlement.tsx": {
     "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/YoutubePlayer.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 3
-  },
-  "src/components/admission/AcceptanceRateHero.tsx": {
-    "longInlineObjectType": 1
-  },
-  "src/components/admission/AdmissionCaseCard.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 3
-  },
-  "src/components/admission/AdmissionSurface.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/admission/SafeHtml.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/components/admission/admissionLayout.ts": {
-    "lateTypeDecl": 1
-  },
-  "src/components/admission/blocks/EmptyBoxView.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/admission/blocks/FootnoteView.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/admission/blocks/GroupView.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/admission/blocks/HeadingView.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/admission/blocks/KeyValueView.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/components/admission/blocks/NoteView.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/admission/blocks/PlainListView.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 2
-  },
-  "src/components/admission/blocks/PreTextView.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/admission/blocks/RawHtmlView.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/admission/blocks/TableBlockView.tsx": {
     "objectTypeAlias": 1
   },
   "src/components/admission/editor/AdmissionBlockEditor.tsx": {
@@ -236,18 +155,6 @@
     "objectTypeAlias": 2,
     "longInlineObjectType": 6
   },
-  "src/components/admission/modal/AdmissionModalShell.tsx": {
-    "longInlineObjectType": 1
-  },
-  "src/components/admission/modal/modalProxyXScroll.ts": {
-    "longInlineObjectType": 1
-  },
-  "src/components/admission/table/AdmissionTable.tsx": {
-    "longInlineObjectType": 1
-  },
-  "src/components/admission/table/tableModel.ts": {
-    "sharedTypeOutsideTypesFile": 2
-  },
   "src/components/auth/AgreementList.tsx": {
     "objectTypeAlias": 2
   },
@@ -296,195 +203,11 @@
     "lateTypeDecl": 1,
     "objectTypeAlias": 1
   },
-  "src/components/b2b/MegaPanel.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/board/BoardListPage.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/board/BoardPagination.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/board/BoardSearchBar.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/board/BoardTable.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/components/callmentor/CmButton.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/charts/GradeDelta.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 3
-  },
-  "src/components/charts/Sparkline.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 2,
-    "longInlineObjectType": 1
-  },
   "src/components/checkout/ConfirmModal.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/column/CategoryChips.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/column/ColumnBody.tsx": {
-    "lateTypeDecl": 2,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 2
-  },
-  "src/components/column/ColumnBodyBlockNote.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/column/ColumnCard.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 2
-  },
-  "src/components/editor/BlockEditor.tsx": {
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 2
-  },
-  "src/components/editor/ColumnPreviewModal.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/editor/columnSchema.tsx": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 3
-  },
-  "src/components/faq/FaqAccordionRow.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/faq/FaqCategoryTabs.tsx": {
     "objectTypeAlias": 1
   },
   "src/components/goal/report/GrowthReportBody.tsx": {
     "sharedTypeOutsideTypesFile": 1
-  },
-  "src/components/landing/AcceptanceSection.tsx": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 2
-  },
-  "src/components/landing/ColumnNewsSection.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/landing/HeroSection.tsx": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 3
-  },
-  "src/components/landing/MentorCard.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 3
-  },
-  "src/components/landing/MentorSection.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/landing/NewsSection.tsx": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 2,
-    "longInlineObjectType": 1
-  },
-  "src/components/landing/ServicesSection.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/landing/VideoPlayerDialog.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/landing/bannerVisibility.ts": {
-    "lateTypeDecl": 1
-  },
-  "src/components/landing/homeColumns.ts": {
-    "lateTypeDecl": 1,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/landing/services/ServiceCard.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/landing/useHomeSectionCopy.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 2
-  },
-  "src/components/mentorApply/BenefitSection.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/mentorApply/ChipGroup.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/mentorApply/CounselFieldSection.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/mentorApply/FileDropzone.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 1
-  },
-  "src/components/mentorApply/FormFieldRow.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/mentorApply/FormSectionApplicant.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 1
-  },
-  "src/components/mentorApply/FormSectionCard.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/mentorApply/FormSectionCompetency.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/components/mentorApply/FormSectionDocuments.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/components/mentorApply/FormSectionHighschool.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 1
-  },
-  "src/components/mentorApply/FormSectionUniversity.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 1
-  },
-  "src/components/mentorApply/MentorAgreementBlock.tsx": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 3
-  },
-  "src/components/mentorApply/MentorApplyForm.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 3,
-    "longInlineObjectType": 1
-  },
-  "src/components/mentorApply/MentorFaq.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/mentorApply/MentorTextField.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/components/mentorApply/PhoneVerifyField.tsx": {
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 1
-  },
-  "src/components/mentorApply/ProgressSidebar.tsx": {
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 2
-  },
-  "src/components/mentorApply/SelectionTimeline.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/mentorApply/TextareaField.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/myMenuItems.ts": {
-    "objectTypeAlias": 1
   },
   "src/components/mypage/MyServicesTab.tsx": {
     "lateTypeDecl": 9,
@@ -550,162 +273,8 @@
     "lateTypeDecl": 2,
     "objectTypeAlias": 5
   },
-  "src/components/premium/PremiumAcceptanceMarquee.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/premium/PremiumAreaCards.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/premium/PremiumAudience.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/premium/PremiumCompareTable.tsx": {
-    "objectTypeAlias": 3
-  },
-  "src/components/premium/PremiumConcernSection.tsx": {
-    "objectTypeAlias": 3
-  },
-  "src/components/premium/PremiumCtaBanner.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/premium/PremiumDarkTargetSection.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/premium/PremiumDarkTrio.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/premium/PremiumEnglishColumns.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/premium/PremiumFocusColumns.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/premium/PremiumHero.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/premium/PremiumIssueCards.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/premium/PremiumMappingPanel.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/premium/PremiumMentorReviews.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/premium/PremiumNumberedCards.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/premium/PremiumNumberedList.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/premium/PremiumPhotoSteps.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/premium/PremiumProgramTabs.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/premium/PremiumRoadmapDiagram.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/premium/PremiumRoadmapSection.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/premium/PremiumSectionHeading.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/premium/PremiumStatsPills.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/premium/PremiumSuccessStories.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/premium/PremiumVennDuo.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/premium/premiumStaticData.ts": {
-    "objectTypeAlias": 4
-  },
-  "src/components/premiumBook/BookViewer.tsx": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 2,
-    "longInlineObjectType": 1
-  },
-  "src/components/premiumBook/bookPairing.ts": {
-    "lateTypeDecl": 5,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 4
-  },
-  "src/components/pricing/ServiceCatalog.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 1
-  },
-  "src/components/renewal/report/AdmissionSection.tsx": {
-    "objectTypeAlias": 3
-  },
-  "src/components/renewal/report/DiagnosisReportView.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 1
-  },
-  "src/components/renewal/report/DimensionBarChart.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/renewal/report/InsightColumns.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/renewal/report/PriorityTable.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/components/renewal/report/RadarChart6.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/components/renewal/report/ReadinessOverview.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/renewal/report/RecommendServices.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/renewal/report/ReportPageOne.tsx": {
-    "objectTypeAlias": 3
-  },
-  "src/components/renewal/report/ReportPageTwo.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/renewal/report/ReportScreenExtras.tsx": {
-    "lateTypeDecl": 5,
-    "objectTypeAlias": 5
-  },
-  "src/components/renewal/report/ReportSection.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/renewal/report/ReportSheetA4.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/renewal/report/ReportSincerityBanner.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/renewal/report/ScoreBar.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/renewal/report/StatusBadge.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
   "src/components/renewal/report/StoredDiagnosisReport.tsx": {
-    "objectTypeAlias": 1,
     "crossDomainTypesImport": 1
-  },
-  "src/components/renewal/report/StudentInfoBlock.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/components/renewal/report/SummaryCards.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/renewal/report/TraitNarratives.tsx": {
-    "objectTypeAlias": 2
   },
   "src/components/renewal/report/v3/CoverPage.tsx": {
     "crossDomainTypesImport": 1
@@ -714,33 +283,21 @@
     "crossDomainTypesImport": 1
   },
   "src/components/renewal/report/v3/Page01Summary.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
     "crossDomainTypesImport": 1
   },
   "src/components/renewal/report/v3/Page02Goal.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 1,
     "crossDomainTypesImport": 1
   },
   "src/components/renewal/report/v3/Page03Grades.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
     "crossDomainTypesImport": 1
   },
   "src/components/renewal/report/v3/Page04Cycle.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
     "crossDomainTypesImport": 1
   },
   "src/components/renewal/report/v3/Page05Obstacles.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
     "crossDomainTypesImport": 1
   },
   "src/components/renewal/report/v3/Page06School.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
     "crossDomainTypesImport": 1
   },
   "src/components/renewal/report/v3/Page07Admission.tsx": {
@@ -765,8 +322,6 @@
     "crossDomainTypesImport": 1
   },
   "src/components/renewal/report/v3/ReportV3View.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
     "crossDomainTypesImport": 1
   },
   "src/components/renewal/report/v3/laterPagesFixture.ts": {
@@ -775,125 +330,23 @@
   "src/components/renewal/report/v3/parts/PrescriptionTable.tsx": {
     "crossDomainTypesImport": 1
   },
-  "src/components/renewal/report/v3/parts/RadarChart7.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/components/renewal/report/v3/parts/ReportCard.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/renewal/report/v3/parts/ReportSheet.tsx": {
-    "objectTypeAlias": 1
-  },
   "src/components/renewal/report/v3/parts/ScoreBars.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
     "crossDomainTypesImport": 1
   },
-  "src/components/renewal/report/v3/parts/SectionHeader.tsx": {
-    "objectTypeAlias": 1
-  },
   "src/components/renewal/report/v3/parts/StatusBadge.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1,
     "crossDomainTypesImport": 1
   },
   "src/components/renewal/report/v3/parts/labels.ts": {
     "crossDomainTypesImport": 1
   },
   "src/components/renewal/report/v3/testPages.ts": {
-    "lateTypeDecl": 1,
     "crossDomainTypesImport": 1
-  },
-  "src/components/renewal/survey/CascadingSelect.tsx": {
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 2
-  },
-  "src/components/renewal/survey/ConditionalTextInput.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/renewal/survey/GradeFields.tsx": {
-    "lateTypeDecl": 1,
-    "longInlineObjectType": 3
-  },
-  "src/components/renewal/survey/GradeInputGrid.tsx": {
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 4
-  },
-  "src/components/renewal/survey/LikertMatrix.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/renewal/survey/OptionGroup.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/renewal/survey/QuestionCard.tsx": {
-    "objectTypeAlias": 1
   },
   "src/components/renewal/survey/ScheduleInput.tsx": {
-    "objectTypeAlias": 1,
-    "longInlineObjectType": 1,
     "crossDomainTypesImport": 1
-  },
-  "src/components/renewal/survey/SurveyProgress.tsx": {
-    "objectTypeAlias": 1
   },
   "src/components/renewal/survey/SurveyQuestionList.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 1,
-    "longInlineObjectType": 2,
     "crossDomainTypesImport": 1
-  },
-  "src/components/report/PdfSaveButton.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/report/ReportCoverPage.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/report/coverPresets.ts": {
-    "objectTypeAlias": 1
-  },
-  "src/components/service-start/GuestStartNotice.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/service-start/ResultUseNoticeDialog.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/services/ServiceAudienceCards.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/components/services/ServiceFaq.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 3
-  },
-  "src/components/services/ServiceHeroBrowserFrame.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/components/services/ServiceOutcomesPanel.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/components/services/ServiceProcessCards.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/components/services/ServiceSection.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/components/services/ServiceStepCards.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/components/services/ServiceTabsPanel.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/components/services/ServiceTestimonials.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/components/special/SpecialHighschoolCaseCard.tsx": {
-    "objectTypeAlias": 2
   },
   "src/components/ui/pagination.tsx": {
     "lateTypeDecl": 1
@@ -907,53 +360,8 @@
     "lateTypeDecl": 1,
     "objectTypeAlias": 1
   },
-  "src/config/programs.ts": {
-    "lateTypeDecl": 1,
-    "sharedTypeOutsideTypesFile": 1
-  },
-  "src/config/sites.ts": {
-    "sharedTypeOutsideTypesFile": 1
-  },
-  "src/context/PerformanceShellContext.tsx": {
-    "lateTypeDecl": 1
-  },
-  "src/context/SignupContext.tsx": {
-    "lateTypeDecl": 8
-  },
-  "src/context/ToastContext.tsx": {
-    "longInlineObjectType": 1
-  },
-  "src/hooks/useFooterOperatorImage.ts": {
-    "objectTypeAlias": 2
-  },
-  "src/hooks/useHomeMentors.ts": {
-    "objectTypeAlias": 2
-  },
-  "src/hooks/useNavGroups.ts": {
-    "longInlineObjectType": 1
-  },
   "src/hooks/usePaymentConfirmation.ts": {
     "sharedTypeOutsideTypesFile": 4
-  },
-  "src/lib/admissionDoc.ts": {
-    "lateTypeDecl": 16,
-    "sharedTypeOutsideTypesFile": 6,
-    "objectTypeAlias": 14,
-    "longInlineObjectType": 1
-  },
-  "src/lib/admissionResultsQueries.ts": {
-    "objectTypeAlias": 4
-  },
-  "src/lib/analytics.ts": {
-    "lateTypeDecl": 1,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1
-  },
-  "src/lib/apiFetch.ts": {
-    "lateTypeDecl": 1
-  },
-  "src/lib/clipboard.ts": {
-    "objectTypeAlias": 1
   },
   "src/lib/entitlement.ts": {
     "lateTypeDecl": 2,
@@ -961,19 +369,7 @@
     "longInlineObjectType": 1
   },
   "src/lib/goalApi.ts": {
-    "handContractType": 2,
-    "lateTypeDecl": 14,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 2
-  },
-  "src/lib/goalGrades.ts": {
-    "lateTypeDecl": 1
-  },
-  "src/lib/goalPlanUtils.ts": {
-    "lateTypeDecl": 1
-  },
-  "src/lib/http/client.ts": {
-    "longInlineObjectType": 1
+    "handContractType": 1
   },
   "src/lib/memberAccess.ts": {
     "sharedTypeOutsideTypesFile": 1
@@ -982,105 +378,16 @@
     "lateTypeDecl": 3,
     "objectTypeAlias": 3
   },
-  "src/lib/parentLink.ts": {
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 2
-  },
   "src/lib/paymentReceiptFormat.ts": {
     "lateTypeDecl": 1,
     "objectTypeAlias": 1
   },
-  "src/lib/products.ts": {
-    "lateTypeDecl": 4,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 3
-  },
-  "src/lib/pwnedPassword.ts": {
-    "lateTypeDecl": 1
-  },
-  "src/lib/queryClient.ts": {
-    "lateTypeDecl": 1
-  },
-  "src/lib/renewalSurvey.ts": {
-    "lateTypeDecl": 3,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 2
-  },
-  "src/lib/report/downloadReportPdf.ts": {
-    "lateTypeDecl": 1
-  },
-  "src/lib/routeMiddlewareCache.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/lib/staleWhileRevalidateQuery.ts": {
-    "objectTypeAlias": 2
-  },
   "src/lib/tenantBlock.ts": {
     "sharedTypeOutsideTypesFile": 1
-  },
-  "src/pages/CompanyNews.tsx": {
-    "lateTypeDecl": 3
-  },
-  "src/pages/DynamicPage.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/pages/Faq.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/pages/Home.tsx": {
-    "lateTypeDecl": 6,
-    "objectTypeAlias": 6,
-    "longInlineObjectType": 1
-  },
-  "src/pages/Legal.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
   },
   "src/pages/PaymentSuccess.tsx": {
     "lateTypeDecl": 1,
     "longInlineObjectType": 1
-  },
-  "src/pages/PremiumApply.tsx": {
-    "lateTypeDecl": 3,
-    "objectTypeAlias": 2,
-    "longInlineObjectType": 1
-  },
-  "src/pages/admission/AdmissionCaseDetail.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/pages/admission/admissionCaseData.ts": {
-    "lateTypeDecl": 1
-  },
-  "src/pages/admissionResults/ComboField.tsx": {
-    "sharedTypeOutsideTypesFile": 1,
-    "longInlineObjectType": 1
-  },
-  "src/pages/admissionResults/DetailView.tsx": {
-    "lateTypeDecl": 7,
-    "longInlineObjectType": 1
-  },
-  "src/pages/admissionResults/SearchView.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 3
-  },
-  "src/pages/admissionResults/SelectorBar.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/pages/admissionResults/StateBlocks.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/pages/admissionResults/TrendingChips.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/pages/board/boardData.ts": {
-    "lateTypeDecl": 3,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 1
   },
   "src/pages/checkout/AddonSection.tsx": {
     "lateTypeDecl": 1
@@ -1099,14 +406,6 @@
     "lateTypeDecl": 3,
     "longInlineObjectType": 1
   },
-  "src/pages/column/columnData.ts": {
-    "lateTypeDecl": 2,
-    "sharedTypeOutsideTypesFile": 1,
-    "objectTypeAlias": 2
-  },
-  "src/pages/column/kind.ts": {
-    "lateTypeDecl": 1
-  },
   "src/pages/mypage/useMyPageOrders.ts": {
     "objectTypeAlias": 2
   },
@@ -1116,45 +415,8 @@
   "src/pages/paymentSuccessCopy.ts": {
     "handContractType": 1
   },
-  "src/pages/pricing/PricingSelling.tsx": {
-    "objectTypeAlias": 3
-  },
-  "src/pages/renewal/LearningDiagnosisLanding.tsx": {
-    "lateTypeDecl": 1
-  },
   "src/pages/renewal/SurveyStepPage.tsx": {
-    "objectTypeAlias": 1,
     "crossDomainTypesImport": 1
-  },
-  "src/pages/renewal/diagnosisReportContents.ts": {
-    "objectTypeAlias": 1
-  },
-  "src/pages/services/Callmentor.tsx": {
-    "lateTypeDecl": 2,
-    "objectTypeAlias": 2
-  },
-  "src/pages/services/growthLanding/GrowthFeatureCards.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/pages/services/growthLanding/GrowthOutcomesPanel.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/pages/services/growthLanding/GrowthPrincipleCards.tsx": {
-    "objectTypeAlias": 1
-  },
-  "src/pages/services/growthLanding/GrowthStepTabs.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/pages/services/selfevalLanding/SelfevalScreenPreview.tsx": {
-    "objectTypeAlias": 2
-  },
-  "src/pages/special/SpecialHighschoolCases.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "src/routes/alimtalkLinkRoutes.tsx": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
   },
   "src/types/database.types.ts": {
     "objectTypeAlias": 1

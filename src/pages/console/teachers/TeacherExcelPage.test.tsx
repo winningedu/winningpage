@@ -401,6 +401,7 @@ describe("W15 적용", () => {
           loginId: "SM26HB83K7MPQ2",
           tempPassword: "Ab3!xYz9Qk",
           rowIndexes: [0],
+          sendStatus: "sent",
         },
       ]),
     });
@@ -452,6 +453,43 @@ describe("W15 적용", () => {
         },
       ]),
     );
+  });
+
+  it("계정 안내 알림톡 발송 결과를 성공과 실패 건수로 알린다", async () => {
+    stubPage({
+      [PREVIEW]: { body: verdictsBody("new", "new", "new") },
+      [IMPORT]: importOk(3, 0, [
+        {
+          loginId: "SM26HB83AAAAAA",
+          tempPassword: "Ab3!xYz9Qk",
+          rowIndexes: [0],
+          sendStatus: "sent",
+        },
+        {
+          loginId: "SM26HB83BBBBBB",
+          tempPassword: "Ab3!xYz9Qm",
+          rowIndexes: [1],
+          sendStatus: "failed",
+        },
+        {
+          loginId: "SM26HB83CCCCCC",
+          tempPassword: "Ab3!xYz9Qn",
+          rowIndexes: [2],
+          sendStatus: "sent",
+        },
+      ]),
+    });
+
+    renderRoutes(routes, "/teacher/teachers/excel");
+    await screen.findByText("1. 양식 내려받기");
+    paste(PASTED);
+    fireEvent.click(screen.getByRole("button", { name: "올리기" }));
+    await screen.findByText("3. 행 판정 미리보기");
+    fireEvent.click(screen.getByRole("button", { name: "적용" }));
+
+    expect(
+      await screen.findByText("알림톡 발송 결과: 성공 2건, 실패 1건"),
+    ).toBeTruthy();
   });
 
   it("20줄씩 나눠 같은 요청 번호로 보내고 중간에 실패하면 끝낸 묶음은 건너뛰고 이어서 보낸다", async () => {

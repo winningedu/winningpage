@@ -14,6 +14,21 @@
 import type { KeyboardEvent } from "react";
 import { useId, useRef } from "react";
 
+interface ChipGroupProps {
+  name?: string;
+  options?: ChipOption[];
+  value?: string | string[] | undefined; // exactOptionalPropertyTypes, 호출부가 명시적 undefined를 넘긴다
+  onChange?: ((value: string | string[]) => void) | undefined; // exactOptionalPropertyTypes, 호출부 handle()이 optional call 반환형을 넘긴다
+  /** false, 단일선택(라디오, value 는 문자열) / true, 복수선택(체크박스, value 는 배열) */
+  multiple?: boolean;
+  /** 지정하면 고정 컬럼 그리드로 배치한다. 미지정이면 flex-wrap 으로 자연 줄바꿈. */
+  columns?: number;
+  disabled?: boolean;
+  labelledBy?: string;
+  ariaLabel?: string;
+  className?: string;
+}
+
 type ChipOption = string | { value: string; label: string };
 
 // options: string[] 또는 { value, label }[] 둘 다 허용 — src/data/mentorApply.js 의 옵션 배열
@@ -33,21 +48,6 @@ const UNSELECTED_CLASS = "border-line bg-white";
 
 // ⚠ 파생 추정값 — 시안 근거 없음(파일 상단 주석 참고).
 const SELECTED_CLASS = "border-accent bg-surface-badge";
-
-type ChipGroupProps = {
-  name?: string;
-  options?: ChipOption[];
-  value?: string | string[] | undefined; // exactOptionalPropertyTypes — 호출부가 명시적 undefined를 넘긴다
-  onChange?: ((value: string | string[]) => void) | undefined; // exactOptionalPropertyTypes — 호출부 handle()이 optional call 반환형을 넘긴다
-  /** false → 단일선택(라디오, value 는 문자열) / true → 복수선택(체크박스, value 는 배열) */
-  multiple?: boolean;
-  /** 지정하면 고정 컬럼 그리드로 배치한다. 미지정이면 flex-wrap 으로 자연 줄바꿈. */
-  columns?: number;
-  disabled?: boolean;
-  labelledBy?: string;
-  ariaLabel?: string;
-  className?: string;
-};
 
 export default function ChipGroup({
   name,

@@ -7,9 +7,12 @@ import ReportCard from "./parts/ReportCard";
 import ReportSheet from "./parts/ReportSheet";
 import SectionHeader from "./parts/SectionHeader";
 
-const PAGE = 4;
+interface Page04CycleProps {
+  page: Page4;
+  tocTitle: string;
+}
 
-type Page04CycleProps = { page: Page4; tocTitle: string };
+const PAGE = 4;
 
 /** 4p 7-stage cycle, 22 r48-r53. */
 export default function Page04Cycle({ page, tocTitle }: Page04CycleProps) {

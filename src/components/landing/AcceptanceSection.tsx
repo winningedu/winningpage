@@ -2,34 +2,34 @@ import { useEffect, useMemo, useState } from "react";
 import { useInfiniteMarquee } from "@/hooks/useInfiniteMarquee";
 import { LANDING_MARQUEE_SPEED } from "./marqueeConfig";
 
-const TRACK_TABS = [
-  { key: "general", label: "일반계열" },
-  { key: "medical_special", label: "의약학 · 특수계열" },
-] as const;
-
 type TrackKey = (typeof TRACK_TABS)[number]["key"];
 
 // university_acceptances 활성 row(sort_order asc). 서브라벨은 subtitle 우선(예: '7명 합격',
 // '의예과'), 없으면 count 기반 'N명 합격' 폴백.
 // track 은 이 컴포넌트가 다루는 두 탭(TrackKey) 외에 "graduate"(대학원입학 프리미엄 전용,
 // PremiumAcceptanceMarquee)도 DB 체크 제약상 허용된다 — 여기선 항상 걸러지고 렌더되지 않는다.
-type University = {
+interface University {
   id: string;
   name: string;
-  emblem_url?: string;
-  subtitle?: string;
+  emblem_url?: string | null;
+  subtitle?: string | null;
   count?: number | null;
-  track: TrackKey | "graduate";
-  sort_order?: number;
-};
+  track: string;
+  sort_order?: number | null;
+}
 
-type AcceptanceSectionProps = {
+interface AcceptanceSectionProps {
   universities?: University[];
   /** 큰제목(h2 첫 줄). 제목 props가 없으면 h2를 렌더하지 않는다. */
   titleMain?: string;
   /** 중제목(h2 둘째 줄). */
   titleSub?: string;
-};
+}
+
+const TRACK_TABS = [
+  { key: "general", label: "일반계열" },
+  { key: "medical_special", label: "의약학 · 특수계열" },
+] as const;
 
 /**
  * 합격생 섹션 (명세 3.2)

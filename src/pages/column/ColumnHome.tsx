@@ -1,42 +1,31 @@
 import { ChevronRight } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import CategoryChips from "@/components/column/CategoryChips";
 import ColumnCard from "@/components/column/ColumnCard";
 import { site } from "@/config/site";
+import { useColumnCategories, useColumns } from "@/lib/board/hooks";
+import { useQueryErrorLog } from "@/lib/site/hooks";
 import {
   ALL_CATEGORY,
   type ColumnRow,
-  fetchActiveColumns,
   getCategoryLabel,
   pickFeaturedColumns,
 } from "./columnData";
-import { useColumnCategories } from "./useColumnCategories";
 
 const SECTION_TITLE =
   "break-keep text-2xl sm:text-[2.25rem] font-semibold leading-[1.3] tracking-[-0.02em] text-ink";
 
 export default function ColumnHome() {
-  const [rows, setRows] = useState<ColumnRow[]>([]);
   const categories = useColumnCategories();
-  const [loading, setLoading] = useState(true);
+  const columnsQuery = useColumns();
+  useQueryErrorLog(columnsQuery.error, "교육칼럼 조회 실패:");
+  const rows: ColumnRow[] = useMemo(
+    () => columnsQuery.data?.items ?? [],
+    [columnsQuery.data],
+  );
+  const loading = columnsQuery.isPending;
   const [category, setCategory] = useState(ALL_CATEGORY);
-
-  useEffect(() => {
-    let alive = true;
-
-    (async () => {
-      setLoading(true);
-      const data = await fetchActiveColumns();
-      if (!alive) return;
-      setRows(data);
-      setLoading(false);
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const featured = useMemo(() => pickFeaturedColumns(rows), [rows]);
   const [heroLarge, ...heroSmalls] = featured;

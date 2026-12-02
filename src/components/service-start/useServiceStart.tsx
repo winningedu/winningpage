@@ -2,7 +2,8 @@ import { type ReactNode, useState } from "react";
 import { useNavigate } from "react-router";
 import { site } from "@/config/site";
 import { useAuthOptional } from "@/context/AuthProvider";
-import { type AnalyticsService, trackEvent } from "@/lib/analytics";
+import { trackEvent } from "@/lib/analytics";
+import type { AnalyticsService } from "../../../shared/web-analytics/types.js";
 import GuestStartNotice from "./GuestStartNotice";
 import ResultUseNoticeDialog from "./ResultUseNoticeDialog";
 

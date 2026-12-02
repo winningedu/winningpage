@@ -15,6 +15,31 @@ import { ACHIEVEMENT_Q4, middleAverage } from "@/lib/diagnosis-v3/subjects";
 import { gradeBoundsOf, MOCK_MONTHS } from "@/lib/diagnosis-v3/validate";
 import GradeInputGrid, { type GradeInputRule } from "./GradeInputGrid";
 
+interface NumberFieldProps {
+  title: string;
+  q4: unknown;
+  value: unknown;
+  onChange: (value: string) => void;
+  readOnly?: boolean;
+}
+
+interface SubjectGradesFieldProps {
+  q4: unknown;
+  middle: boolean;
+  value: unknown;
+  onChange: (value: Record<string, string>) => void;
+}
+
+interface MockGradesFieldProps {
+  grade: unknown;
+  diagnosedAt: string;
+  title: string;
+  value: unknown;
+  onChange: (value: { month?: number; grades: Record<string, string> }) => void;
+}
+
+type Fields = Readonly<Record<string, unknown>>;
+
 /** Typing mask: up to three digits and two decimals; range is checked on submit. */
 const GRADE_PATTERN = /^\d{0,3}(\.\d{0,2})?$/;
 
@@ -28,8 +53,6 @@ export function gradeRule(q4: unknown): GradeInputRule {
     pattern: GRADE_PATTERN,
   };
 }
-
-type Fields = Readonly<Record<string, unknown>>;
 const fieldsOf = (value: unknown): Fields =>
   typeof value === "object" && value !== null ? (value as Fields) : {};
 const textFields = (value: unknown) =>
@@ -63,13 +86,7 @@ export function NumberField({
   value,
   onChange,
   readOnly = false,
-}: {
-  title: string;
-  q4: unknown;
-  value: unknown;
-  onChange: (value: string) => void;
-  readOnly?: boolean;
-}) {
+}: NumberFieldProps) {
   const rule = gradeRule(q4);
   return (
     <Input
@@ -106,12 +123,7 @@ export function SubjectGradesField({
   middle,
   value,
   onChange,
-}: {
-  q4: unknown;
-  middle: boolean;
-  value: unknown;
-  onChange: (value: Record<string, string>) => void;
-}) {
+}: SubjectGradesFieldProps) {
   return (
     <GradeInputGrid
       groups={[toGroup("q6s", middle ? MIDDLE_SUBJECT_FIELDS : SUBJECT_FIELDS)]}
@@ -129,13 +141,7 @@ export function MockGradesField({
   title,
   value,
   onChange,
-}: {
-  grade: unknown;
-  diagnosedAt: string;
-  title: string;
-  value: unknown;
-  onChange: (value: { month?: number; grades: Record<string, string> }) => void;
-}) {
+}: MockGradesFieldProps) {
   const current = fieldsOf(value);
   const month = typeof current.month === "number" ? current.month : undefined;
   const grades = textFields(current.grades);

@@ -3,13 +3,13 @@ import { site } from "@/config/site";
 import CopyText from "./CopyText";
 import { REPORT_LABELS, TOTAL_PAGES } from "./labels";
 
-type ReportSheetProps = {
+interface ReportSheetProps {
   /** Fixed page number 1..16; the cover has none. */
   page?: number;
   /** Left footer text when the sheet has no page number (cover basis line). */
   footerNote?: string;
   children: ReactNode;
-};
+}
 
 /**
  * One A4 sheet of the v3 report. fd-report-sheet is the report-print.css

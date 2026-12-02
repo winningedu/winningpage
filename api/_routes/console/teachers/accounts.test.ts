@@ -223,6 +223,48 @@ describe("GET /api/console/teachers/accounts", () => {
     expect(kit.state.auth.getUserById).toHaveBeenCalledTimes(3);
   });
 
+  test("알림톡 발송은 마지막 계정 안내 발송 결과이고 기록이 없으면 null 이다", async () => {
+    // 박지훈은 재발급해서 지금 발급 시각(03-02)의 기록이 실패, 그 전 발급(02-25)은 성공이었다.
+    const ISSUED: Record<string, string> = {
+      "t-park": "2026-03-02T00:30:00+00:00",
+      "t-choi": "2026-02-20T00:30:00+00:00",
+      "t-free": "2026-10-30T00:30:00+00:00",
+    };
+    kit.state.rows.teachers = (f) =>
+      matchRows(
+        TEACHERS.map((t) => ({
+          ...t,
+          temp_password_issued_at: ISSUED[t.id] ?? null,
+        })),
+        f,
+      );
+    const LOGS = [
+      {
+        dedupe_key: "teacherIssue:t-park:2026-02-25T00:30:00+00:00",
+        status: "sent",
+      },
+      {
+        dedupe_key: "teacherIssue:t-choi:2026-02-20T00:30:00+00:00",
+        status: "sent",
+      },
+      {
+        dedupe_key: "teacherIssue:t-park:2026-03-02T00:30:00+00:00",
+        status: "failed",
+      },
+      { dedupe_key: "dailyReport:p-free:2026-11-03", status: "failed" },
+    ];
+    kit.state.rows.alimtalk_send_logs = (f) => matchRows(LOGS, f);
+
+    const r = await get();
+
+    const body = accountsResponseSchema.parse(r.body);
+    expect(body.items.map((i) => [i.id, i.sendStatus])).toEqual([
+      ["t-choi", "sent"],
+      ["t-park", "failed"],
+      ["t-free", null],
+    ]);
+  });
+
   test("담임은 403 이다", async () => {
     kit.state.actor = { ...kit.state.actor, kind: "homeroom" };
 

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import type { ServiceGroup } from "@/lib/products";
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 import PricingSelling from "./PricingSelling";
 import { BODY, TITLE } from "./parentPricingCopy";
 
@@ -61,25 +62,28 @@ vi.mock("@/lib/products", () => ({
   filterOrgProducts: (services: ServiceGroup[]) => services,
 }));
 
-const couponEqCalls = vi.hoisted(() => [] as Array<[string, unknown]>);
+const api = vi.hoisted(() => ({
+  get: vi.fn(),
+  coupons: [] as unknown[],
+}));
 
-vi.mock("@/lib/supabase", () => {
-  const query = {
-    eq: (column: string, value: unknown) => {
-      couponEqCalls.push([column, value]);
-      return query;
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: {
+    get: (...args: unknown[]) => {
+      api.get(...args);
+      return { json: async () => ({ items: api.coupons }) };
     },
-    order: () => Promise.resolve({ data: [], error: null }),
-  };
-  return {
-    supabase: {
-      from: () => ({ select: () => query }),
-      auth: {
-        getSession: () => Promise.resolve({ data: { session: null } }),
-      },
+  },
+}));
+
+vi.mock("@/lib/supabase", () => ({
+  supabase: {
+    auth: {
+      getSession: () => Promise.resolve({ data: { session: null } }),
     },
-  };
-});
+  },
+}));
 
 const mockNavigate = vi.fn();
 vi.mock("react-router", async (importOriginal) => {
@@ -89,9 +93,11 @@ vi.mock("react-router", async (importOriginal) => {
 
 function renderPricing(viewer: "guest" | "parent" = "guest") {
   return render(
-    <MemoryRouter>
-      <PricingSelling viewer={viewer} />
-    </MemoryRouter>,
+    <QueryTestProvider>
+      <MemoryRouter>
+        <PricingSelling viewer={viewer} />
+      </MemoryRouter>
+    </QueryTestProvider>,
   );
 }
 
@@ -153,11 +159,25 @@ describe("PricingSelling 콜멘토 제공 예정", () => {
 });
 
 describe("PricingSelling 쿠폰 안내", () => {
-  it("회원가입 축하 쿠폰(grant_on_signup)은 조회에서 제외한다", async () => {
+  it("/api/site/coupons 로 읽은 쿠폰 문구를 마감 안내와 함께 보인다", async () => {
+    api.coupons = [
+      { id: "c1", title: "4만원 이상 결제 시 3,000원 할인", valid_until: null },
+    ];
     renderPricing();
 
-    await waitFor(() =>
-      expect(couponEqCalls).toContainEqual(["grant_on_signup", false]),
-    );
+    expect(
+      await screen.findByText("4만원 이상 결제 시 3,000원 할인"),
+    ).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith("site/coupons", {
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it("쿠폰이 없으면 쿠폰 안내 블록을 그리지 않는다", async () => {
+    api.coupons = [];
+    renderPricing();
+
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(screen.queryByText(/쿠폰/)).not.toBeInTheDocument();
   });
 });

@@ -1,10 +1,10 @@
 // 학습진단 결과리포트 16개 영역 목차. 랜딩 목차 섹션이 순서 그대로 그린다.
 // starred 는 고객사 시안에서 별표로 강조한 핵심 영역이다.
-export type DiagnosisReportContent = {
+export interface DiagnosisReportContent {
   title: string;
   description: string;
   starred: boolean;
-};
+}
 
 export const DIAGNOSIS_REPORT_CONTENTS: DiagnosisReportContent[] = [
   {

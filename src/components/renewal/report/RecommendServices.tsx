@@ -16,17 +16,17 @@
 import { withDedupedKeys } from "@/lib/reactKeys";
 import ReportSection from "./ReportSection";
 
-type RecommendCard = {
+interface RecommendCard {
   rank?: string;
   name?: string;
   desc?: string;
   chips: string[];
-};
+}
 
-type RecommendServicesProps = {
+interface RecommendServicesProps {
   cards: RecommendCard[];
   leadNote?: string | null;
-};
+}
 
 const RecommendServices = ({
   cards,

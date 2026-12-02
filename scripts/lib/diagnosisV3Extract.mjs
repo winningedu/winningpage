@@ -3,6 +3,7 @@ import * as XLSX from "xlsx";
 
 /** @typedef {{ r: number, c: (string | number | null)[] }} SheetRow */
 
+/** @param {number} n */
 const roundFloat = (n) => Math.round(n * 1e10) / 1e10;
 
 /**

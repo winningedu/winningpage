@@ -27,12 +27,16 @@ import { useEffect, useState } from "react";
 import { MENTOR_HEADING_LG } from "@/components/services/serviceTokens";
 import { FORM_HEADER, PROGRESS_SIDEBAR } from "@/data/mentorApply";
 import {
+  useIssueProofUploadUrl,
+  useSubmitMentorApply,
+} from "@/lib/apply/hooks";
+import {
   formatPhoneInput,
   isValidMobile,
   normalizePhone,
 } from "@/lib/phoneVerification";
-import { supabase } from "@/lib/supabase";
 import { isWithinMaxLength } from "@/lib/validators";
+import { uploadToSignedUrl } from "../growth/collect/signedUpload";
 import FormSectionApplicant, {
   APPLICANT_FIELDS,
   APPLICANT_REQUIRED_FIELDS,
@@ -65,13 +69,14 @@ import FormSectionUniversity, {
 } from "./FormSectionUniversity";
 import { MENTOR_FORM_ANCHOR_ID } from "./MentorHero";
 import ProgressSidebar from "./ProgressSidebar";
+import { SubmitStepError, toStepError } from "./submitErrors";
 
 // ---------------------------------------------------------------------------
 // 폼 전체 상태 타입 — 5개 섹션이 공유하는 단일 정본이다(파일 상단 ① 폼 상태 단일 소유 참고).
 // 텍스트/단일선택 필드는 string, 칩 복수선택 2종(consult_fields/consult_grades)만 string[] 이다.
 // ---------------------------------------------------------------------------
 
-type MentorApplyValues = {
+interface MentorApplyValues {
   // 1. 지원자 정보
   name: string;
   birth_date: string;
@@ -107,10 +112,20 @@ type MentorApplyValues = {
   ineffective_method: string;
   situation_answer: string;
   tutoring_experience: string;
-};
+}
 
 // 업로드가 끝난 파일과 그 Storage 경로 짝 — 재시도 시 재사용 여부 판정에 쓴다.
-type UploadedProof = { file: File; path: string };
+interface UploadedProof {
+  file: File;
+  path: string;
+}
+
+interface DocumentsSectionInput {
+  values: Partial<MentorApplyValues>;
+  file: File | null;
+  phoneVerified: boolean;
+  agreements: Record<string, boolean>;
+}
 
 // ---------------------------------------------------------------------------
 // 초기 상태
@@ -232,12 +247,7 @@ function validateDocumentsSection({
   file,
   phoneVerified,
   agreements,
-}: {
-  values: Partial<MentorApplyValues>;
-  file: File | null;
-  phoneVerified: boolean;
-  agreements: Record<string, boolean>;
-}) {
+}: DocumentsSectionInput) {
   const errors: Record<string, string> = {};
 
   if (!file) errors.proof_file = DOCUMENTS_ERROR_MESSAGES.proof_file;
@@ -363,38 +373,10 @@ function scrollToField(fieldName: string) {
 // 발급(/api/mentor-apply-upload-url)이 휴대폰 인증 완료를 전제로 하므로, 인증 전에 파일을
 // 고르면 발급이 실패한다. 제출 시점이면 클라이언트 검증(필수 필드·동의·인증)이 이미 전부
 // 끝난 뒤라 업로드 URL 발급이 실패할 조건이 남지 않는다.
-const BUCKET = "mentor-applications";
-
 // 업로드 성공 후 제출(3단계)만 실패한 경우 재시도 시 같은 파일을 다시 올리지 않도록
 // { file, path } 를 보관해 재사용한다. 파일이 바뀌면(handleFileChange) 폐기한다.
 function isSameProof(uploadedProof: UploadedProof | null, file: File | null) {
   return Boolean(uploadedProof && uploadedProof.file === file);
-}
-
-// 서버(업로드 URL 발급 / 제출) 응답 형태 — 두 엔드포인트가 공용으로 쓴다(아래
-// SERVER_REASON_TO_FIELD 주석 참고). JSON 파싱 실패 시 null 이 올 수 있어 전부 optional 이다.
-type SubmitStepResult = {
-  ok?: boolean;
-  detail?: string;
-  reason?: string;
-  field?: string;
-  path?: string;
-  token?: string;
-  application_id?: string;
-  retry_after?: number;
-};
-
-// 3단계(업로드 URL 발급 → Storage 업로드 → 제출) 중 어디서 실패했는지 구분해서 던지는
-// 에러. handleSubmit catch 블록이 stage 에 따라 다른 필드·문구로 매핑한다.
-class SubmitStepError extends Error {
-  stage: "upload" | "submit";
-  result: SubmitStepResult | null;
-
-  constructor(stage: "upload" | "submit", result?: SubmitStepResult | null) {
-    super(result?.detail || `mentor-apply ${stage} step failed`);
-    this.stage = stage; // 'upload' | 'submit'
-    this.result = result ?? null;
-  }
 }
 
 // 진행 단계 문구 — 아래 submitStage 상태의 값과 1:1 이다.
@@ -459,6 +441,8 @@ const COMPLETION_COPY = {
 // ---------------------------------------------------------------------------
 
 export default function MentorApplyForm() {
+  const issueProofUploadUrl = useIssueProofUploadUrl();
+  const submitMentorApply = useSubmitMentorApply();
   const [values, setValues] = useState<MentorApplyValues>(INITIAL_VALUES);
   const [agreements, setAgreements] =
     useState<Record<string, boolean>>(INITIAL_AGREEMENTS);
@@ -479,7 +463,7 @@ export default function MentorApplyForm() {
   // 접수 성공 시 서버가 돌려주는 uuid. 이 값이 있으면 폼 자리를 완료 메시지로 치환한다.
   const [applicationId, setApplicationId] = useState("");
 
-  function updateField(key: keyof MentorApplyValues, value: string | string[]) {
+  function updateField(key: string, value: string | string[]) {
     // 전화번호(1-3 · 5-2 본인인증이 같은 키를 공유)는 QA 지시(2026-08-21)로 입력 중
     // 자동으로 010-1234-5678 형태 하이픈을 넣는다 — 두 입력이 모두 이 함수를 거치므로
     // 한 곳만 고치면 된다(파일 상단 ⚠ 참고).
@@ -703,35 +687,29 @@ export default function MentorApplyForm() {
       if (!proofPath) {
         setSubmitStage("uploading");
 
-        const issueResponse = await fetch("/api/mentor-apply-upload-url", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+        // 검증(제출 전 클라이언트 검증, validateDocumentsSection)을 이미 통과했으므로 file != null
+        const proofFile = file!;
+        const issued = await issueProofUploadUrl
+          .mutateAsync({
             phone: normalizedPhone,
-            // 검증(제출 전 클라이언트 검증, validateDocumentsSection)을 이미 통과했으므로 file != null
-            fileName: file!.name,
-            contentType: file!.type,
-            size: file!.size,
-          }),
-        });
-        const issueResult = await issueResponse.json().catch(() => null);
+            fileName: proofFile.name,
+            contentType: proofFile.type,
+            size: proofFile.size,
+          })
+          .catch((error: unknown) => {
+            throw toStepError("upload", error);
+          });
 
-        if (!issueResponse.ok || !issueResult?.ok) {
-          throw new SubmitStepError("upload", issueResult);
-        }
+        // 발급된 주소로 바이트를 직접 올린다. 토큰이 이 경로 하나만 인가하므로 세션은 필요 없다.
+        const { error: storageError } = await uploadToSignedUrl(
+          issued.signedUrl,
+          proofFile,
+        );
 
-        // anon 클라이언트를 그대로 쓴다 — 버킷이 비공개라도 signed upload token 이 이
-        // path 하나만 인가하므로 동작한다(팀 계약, api/_routes/mentor-apply-upload-url.js).
-        const { error: storageError } = await supabase.storage
-          .from(BUCKET)
-          .uploadToSignedUrl(issueResult.path, issueResult.token, file!); // 위와 동일: 검증 통과 후 file != null
+        if (storageError) throw new SubmitStepError("upload");
 
-        if (storageError) {
-          throw new SubmitStepError("upload", { detail: storageError.message });
-        }
-
-        proofPath = issueResult.path;
-        setUploadedProof({ file: file!, path: proofPath! }); // file: 위와 동일; proofPath: 바로 위 줄에서 issueResult.path로 할당됨
+        proofPath = issued.path;
+        setUploadedProof({ file: proofFile, path: proofPath });
       }
 
       // 3단계: 나머지 필드 + 업로드 경로로 제출.
@@ -753,24 +731,17 @@ export default function MentorApplyForm() {
         proof_file_name: file!.name, // 위와 동일: 검증 통과 후 file != null
       };
 
-      const response = await fetch("/api/mentor-apply", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      // 플랫폼이 본문 크기 상한 등으로 요청을 끊으면 JSON 이 아닌 응답이 돌아온다.
-      const result = await response.json().catch(() => null);
-
-      if (!response.ok || !result?.ok) {
-        throw new SubmitStepError("submit", result);
-      }
+      const result = await submitMentorApply
+        .mutateAsync(payload)
+        .catch((error: unknown) => {
+          throw toStepError("submit", error);
+        });
 
       // 페이지 최상단이 아니라 접수 완료 화면으로 스크롤한다 — 아래
       // "제출 완료 시 스크롤" useEffect 가 applicationId 가 세워지는 시점(= CompletionPanel 이
       // 실제로 그려진 다음)에 맞춰 처리한다. setApplicationId 직후 여기서 곧바로 스크롤하면
       // 아직 리렌더 전이라 top:0(히어로)으로 튀어 버린다(QA 지시 2026-08-21로 발견된 버그).
-      setApplicationId(result.application_id || "");
+      setApplicationId(result.application_id);
     } catch (error) {
       if (error instanceof SubmitStepError) {
         const { stage, result } = error;

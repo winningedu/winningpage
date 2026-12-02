@@ -51,7 +51,7 @@ export function useCountUp(
       Math.trunc(Math.abs(target)).toString().length,
     );
 
-    const paint = (value) => {
+    const paint = (value: number) => {
       lastValueRef.current = value;
       el.textContent = formatPadded(value, decimals, intDigits);
     };
@@ -70,7 +70,7 @@ export function useCountUp(
     // 아직 이전 렌더의 값을 정확히 반영한다.
     const from = startedRef.current ? (lastValueRef.current ?? 0) : 0;
 
-    const step = (ts) => {
+    const step = (ts: number) => {
       // 첫 rAF 콜백의 timestamp를 t0로 채택.
       // performance.now()로 미리 찍으면 첫 프레임까지의 지연이 duration에서 차감돼 튄다.
       if (!t0) t0 = ts;

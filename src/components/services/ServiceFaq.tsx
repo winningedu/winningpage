@@ -18,14 +18,22 @@ import { useState } from "react";
 // badge는 선택 필드다(2026-08-27 QA C8) — 소비처(멘토신청 FAQ)가 "공지" 항목 앞에 작은
 // 배지를 붙이기 위해 추가했다. 기존 4개 서비스 페이지는 이 필드를 넘기지 않으므로
 // undefined로 아무것도 렌더하지 않아 시각 회귀가 없다.
-type FaqEntry = { q: string; a: string; badge?: ReactNode };
+interface FaqEntry {
+  q: string;
+  a: string;
+  badge?: ReactNode;
+}
 
-type FaqItemProps = {
+interface FaqItemProps {
   item: FaqEntry;
   index: number;
   isOpen: boolean;
   onToggle: () => void;
-};
+}
+
+interface ServiceFaqProps {
+  items: FaqEntry[];
+}
 
 function FaqItem({ item, index, isOpen, onToggle }: FaqItemProps) {
   const answerId = `faq-answer-${index}`;
@@ -64,10 +72,6 @@ function FaqItem({ item, index, isOpen, onToggle }: FaqItemProps) {
     </div>
   );
 }
-
-type ServiceFaqProps = {
-  items: FaqEntry[];
-};
 
 export default function ServiceFaq({ items }: ServiceFaqProps) {
   // 시안 펼침 보드는 전 항목이 열려 있으나 이는 답변 전문 표시용 스펙 보드이지 동작 정의가

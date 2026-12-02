@@ -1,20 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import AcceptanceRateHero from "@/components/admission/AcceptanceRateHero";
 import SpecialHighschoolCaseCard from "@/components/special/SpecialHighschoolCaseCard";
+import { useSpecialHighschoolCases } from "@/lib/board/hooks";
 import {
-  fetchSpecialHighschoolCases,
   filterByType,
   SPECIAL_HS_DESCRIPTION,
   SPECIAL_HS_TABS,
 } from "./specialHighschoolData";
 
-const TABPANEL_ID = "special-hs-tabpanel";
-
 // special_highschool_cases 행 — 이 화면이 실제로 읽는 필드만 좁혀서 둔다.
 // specialHighschoolData.ts의 filterByType은 { school_type? } 만 아는 더 느슨한 타입을
 // 쓰므로(그 파일은 이번 배치 대상이 아니라 수정하지 않는다), 그 반환값을 이 타입으로
 // 다시 좁혀 SpecialHighschoolCaseCard가 기대하는 필드(id 포함)를 되살린다.
-type SpecialHighschoolCaseRow = {
+interface SpecialHighschoolCaseRow {
   id: string | number;
   school_type?: string;
   year?: number | string;
@@ -25,28 +23,18 @@ type SpecialHighschoolCaseRow = {
   sort_order?: number;
   created_at?: string;
   [key: string]: unknown;
-};
+}
+
+const TABPANEL_ID = "special-hs-tabpanel";
 
 export default function SpecialHighschoolCases() {
-  const [rows, setRows] = useState<SpecialHighschoolCaseRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const casesQuery = useSpecialHighschoolCases();
+  const rows: SpecialHighschoolCaseRow[] = useMemo(
+    () => casesQuery.data?.items ?? [],
+    [casesQuery.data],
+  );
+  const loading = casesQuery.isPending;
   const [tab, setTab] = useState("all");
-
-  useEffect(() => {
-    let alive = true;
-
-    (async () => {
-      setLoading(true);
-      const data = await fetchSpecialHighschoolCases();
-      if (!alive) return;
-      setRows(data as SpecialHighschoolCaseRow[]);
-      setLoading(false);
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   // 로딩 중에는 '전체' 탭만 노출한다(다른 탭이 잠깐 나타났다가 사라지는
   // 깜빡임을 막기 위함). 데이터가 도착하면 사례가 1건이라도 있는 탭만

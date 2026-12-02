@@ -1,3 +1,4 @@
+import type { DragEvent, PointerEvent as ReactPointerEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const DEFAULT_SPEED = 0.035; // px per ms ≈ 35px/s
@@ -163,7 +164,7 @@ export function useInfiniteMarquee({
 
     let previousTime = performance.now();
 
-    const animate = (currentTime) => {
+    const animate = (currentTime: number) => {
       const container = scrollRef.current;
       const delta = Math.min(currentTime - previousTime, 50);
       previousTime = currentTime;
@@ -246,7 +247,7 @@ export function useInfiniteMarquee({
 
     // 데스크톱 마우스/펜 드래그-투-스크롤: 증분(delta) 방식이라
     // 드래그 중 normalize 래핑이 일어나도 앵커가 어긋나지 않음
-    const handleDragMove = (event) => {
+    const handleDragMove = (event: PointerEvent) => {
       const container = scrollRef.current;
       if (!container) return;
       const deltaX = event.clientX - dragLastXRef.current;
@@ -282,7 +283,7 @@ export function useInfiniteMarquee({
       onMouseLeave: () => {
         hoveringRef.current = false;
       },
-      onPointerDown: (event) => {
+      onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
         const isTouch = event.pointerType === "touch";
         const isDragPointer = !isTouch && event.button === 0;
 
@@ -320,7 +321,7 @@ export function useInfiniteMarquee({
       onPointerUp: handleRelease,
       onPointerCancel: handleRelease,
       // 이미지 네이티브 드래그가 드래그-투-스크롤을 가로채지 않도록 차단
-      onDragStart: (event) => {
+      onDragStart: (event: DragEvent<HTMLElement>) => {
         event.preventDefault();
       },
     };

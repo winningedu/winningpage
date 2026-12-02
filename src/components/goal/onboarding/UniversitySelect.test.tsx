@@ -1,16 +1,31 @@
+import "@testing-library/jest-dom/vitest";
 // OverlayScrollbars cascade-layer 버그 — src/index.css가 overlayscrollbars.css를
 // @layer 없이 import해 `[data-overlayscrollbars]{position:relative}`가 Tailwind v4
 // @layer utilities의 absolute를 항상 이긴다(unlayered > layered). ScrollArea 루트에
 // 직접 absolute 포지셔닝을 걸면 무시되고 목록이 정상 흐름에 남아 아래로 밀린다 —
 // 포지셔닝은 ScrollArea 밖의 plain wrapper가 맡아야 한다.
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({ get: vi.fn() }));
+
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: { get: mocks.get },
+}));
+
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 import UniversitySelect from "./UniversitySelect";
 
-vi.mock("@/lib/goal/universitySearch", () => ({
-  searchUniversities: vi.fn().mockResolvedValue([]),
-  fetchDepartmentsForUniversity: vi.fn().mockResolvedValue([]),
-}));
+const respond = (byPath: Record<string, unknown>) =>
+  mocks.get.mockImplementation((path: string) => ({
+    json: async () => byPath[path] ?? { items: [] },
+  }));
+
+beforeEach(() => {
+  mocks.get.mockReset();
+  respond({});
+});
 
 describe("UniversitySelect 드롭다운 위치", () => {
   it("listbox는 absolute 포지셔닝 wrapper 안에 있고, ScrollArea 자신에는 absolute가 없다", () => {
@@ -20,6 +35,7 @@ describe("UniversitySelect 드롭다운 위치", () => {
         value={{ university: "", department: "" }}
         onChange={vi.fn()}
       />,
+      { wrapper: QueryTestProvider },
     );
 
     fireEvent.focus(screen.getByRole("combobox", { name: "상한 목표 대학교" }));
@@ -37,5 +53,58 @@ describe("UniversitySelect 드롭다운 위치", () => {
     expect(positionedWrapper?.hasAttribute("data-overlayscrollbars")).toBe(
       false,
     );
+  });
+});
+
+describe("UniversitySelect 읽기", () => {
+  it("입력을 디바운스한 뒤 검색하고 대학별로 묶어 보여 준다", async () => {
+    respond({
+      "admission/university-search": {
+        items: [
+          { university_name: "서울대학교", department_name: "경영학과" },
+          { university_name: "서울대학교", department_name: "의예과" },
+        ],
+      },
+    });
+    render(
+      <UniversitySelect
+        target="upper"
+        value={{ university: "", department: "" }}
+        onChange={vi.fn()}
+      />,
+      { wrapper: QueryTestProvider },
+    );
+    const input = screen.getByRole("combobox", { name: "상한 목표 대학교" });
+    fireEvent.change(input, { target: { value: "서울" } });
+    expect(mocks.get).not.toHaveBeenCalled();
+    expect(await screen.findByText("서울대학교")).toBeInTheDocument();
+    expect(mocks.get).toHaveBeenCalledWith("admission/university-search", {
+      searchParams: { term: "서울" },
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it("선택된 대학의 학과 목록을 정확 일치로 읽어 채운다", async () => {
+    respond({
+      "admission/university-departments": { items: ["경영학과", "의예과"] },
+    });
+    render(
+      <UniversitySelect
+        target="lower"
+        value={{ university: "서울대학교", department: "" }}
+        onChange={vi.fn()}
+      />,
+      { wrapper: QueryTestProvider },
+    );
+    await vi.waitFor(() =>
+      expect(mocks.get).toHaveBeenCalledWith(
+        "admission/university-departments",
+        {
+          searchParams: { name: "서울대학교" },
+          signal: expect.any(AbortSignal),
+        },
+      ),
+    );
+    expect(await screen.findByText("경영학과")).toBeInTheDocument();
   });
 });

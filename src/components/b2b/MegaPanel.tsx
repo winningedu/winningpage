@@ -4,11 +4,11 @@ import { NAV_LEFT, PILL_GAP, PILL_W } from "./navGrid";
 
 type NavGroup = ReturnType<typeof useNavGroups>[number];
 
-type MegaPanelProps = {
+interface MegaPanelProps {
   groups: NavGroup[];
   openGroupTitle: string | null;
   onNavigate: () => void;
-};
+}
 
 // 알약 바로 아래에 열리는 항목 전용 패널. 컬럼 왼쪽선이 알약 왼쪽선과 같다.
 export default function MegaPanel({

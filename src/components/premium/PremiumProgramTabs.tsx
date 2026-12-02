@@ -9,9 +9,9 @@ import {
 // 텍스트 24px(1.5rem) SemiBold 흰색, 활성 탭만 하단 보더 2px 흰색.
 // 모바일: gap 32px(2rem), 텍스트 18px(1.125rem).
 
-type PremiumProgramTabsProps = {
+interface PremiumProgramTabsProps {
   active: "a" | "s";
-};
+}
 
 const TABS = [
   { key: "a" as const, label: "A 프로그램", to: PREMIUM_ADMISSION_A_PATH },

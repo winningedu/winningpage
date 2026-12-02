@@ -1,11 +1,5 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
-
-const rpc = vi.fn();
-vi.mock("@/lib/supabase", () => ({
-  supabase: { rpc: (...a: unknown[]) => rpc(...a) },
-}));
-
-import { formatBoardDate, incrementBoardView } from "./boardData";
+import { describe, expect, test } from "vitest";
+import { formatBoardDate } from "./boardData";
 
 describe("formatBoardDate", () => {
   test("같은 순간을 보는 사람의 시간대 날짜로 표기한다", () => {
@@ -17,22 +11,5 @@ describe("formatBoardDate", () => {
   test("파싱 불가 값은 원문 앞 10자를 돌려주고 빈 값은 빈 문자열이다", () => {
     expect(formatBoardDate("not-a-date-value")).toBe("not-a-date");
     expect(formatBoardDate(null)).toBe("");
-  });
-});
-
-describe("incrementBoardView", () => {
-  beforeEach(() => {
-    rpc.mockReset();
-    rpc.mockResolvedValue({ error: null });
-  });
-
-  test("브라우저 시간대를 p_tz 로 넘긴다", async () => {
-    await incrementBoardView("notices", "abc");
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    expect(rpc).toHaveBeenCalledWith("increment_board_view", {
-      p_source: "notices",
-      p_id: "abc",
-      p_tz: tz,
-    });
   });
 });

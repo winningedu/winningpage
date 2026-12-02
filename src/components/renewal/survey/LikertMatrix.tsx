@@ -4,18 +4,18 @@ type RawStatement =
   | string
   | { key?: string; id?: string; text?: string; label?: string };
 
-type LikertMatrixProps = {
+interface LikertMatrixProps {
   statements?: RawStatement[];
   scale?: string[];
   value?: Record<string, number>;
   highlighted?: boolean;
   onChange?: (value: Record<string, number>) => void;
-};
+}
 
-type RowRefEntry = {
+interface RowRefEntry {
   desktop?: HTMLDivElement | null;
   mobile?: HTMLDivElement | null;
-};
+}
 
 /**
  * LikertMatrix

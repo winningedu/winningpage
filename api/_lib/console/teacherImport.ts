@@ -505,11 +505,12 @@ export async function runTeacherImport(
       classes,
     });
     if (result.verdict === "created") created++;
-    if (result.issued) {
+    if (result.issued && result.send) {
       accounts.push({
         loginId: result.loginId,
         tempPassword: result.issued.tempPassword,
         rowIndexes: personRows.map((r) => r.index),
+        sendStatus: result.send.status,
       });
     }
     for (const r of personRows) {

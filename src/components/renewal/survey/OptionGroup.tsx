@@ -34,7 +34,7 @@ import radioUnchecked from "@/assets/renewal/radio-unchecked.svg";
  */
 type RawOption = string | { value?: string; label: string };
 
-type OptionGroupProps = {
+interface OptionGroupProps {
   options?: RawOption[];
   multiple?: boolean;
   maxSelect?: number;
@@ -47,7 +47,7 @@ type OptionGroupProps = {
   errorMessage?: string;
   /** accessible name of the group when the card title does not name it */
   ariaLabel?: string;
-};
+}
 
 function normalizeOption(option: RawOption) {
   if (typeof option === "string") return { value: option, label: option };
@@ -71,7 +71,7 @@ export default function OptionGroup({
   const limit = maxSelect ?? Infinity;
   const limitReached = multiple && selectedList.length >= limit;
 
-  function handleSelect(optionValue) {
+  function handleSelect(optionValue: string) {
     if (!onChange || disabled) return;
 
     if (!multiple) {

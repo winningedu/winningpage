@@ -216,6 +216,11 @@ export default function TeacherExcelPage() {
               <p className="text-app-body text-ink">
                 {`신규 ${phase.totals.created}명, 변경 ${phase.totals.updated}명, 계정 ${phase.totals.accounts}개를 만들었어요.${phase.errors > 0 ? ` 오류 ${phase.errors}건은 반영하지 않았어요.` : ""}`}
               </p>
+              {phase.totals.accounts > 0 && (
+                <p className="text-app-body text-ink">
+                  {`알림톡 발송 결과: 성공 ${phase.totals.sent}건, 실패 ${phase.totals.failed}건`}
+                </p>
+              )}
               {phase.totals.files.length > 0 ? (
                 <IssuedPanel rows={phase.totals.files} onClose={reset} />
               ) : (

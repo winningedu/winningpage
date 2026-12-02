@@ -15,7 +15,7 @@ import {
  * 원본 대비 추가된 개선점: 활성 번호 버튼에 aria-current="page" 부여
  * (AdmissionGuidelines 원본에는 누락되어 있었다).
  */
-type BoardPaginationProps = {
+interface BoardPaginationProps {
   /** 현재 페이지(1-base) */
   currentPage: number;
   /** 전체 페이지 수 */
@@ -26,7 +26,7 @@ type BoardPaginationProps = {
   windowSize?: number;
   /** nav 에 덧붙일 클래스 */
   className?: string;
-};
+}
 
 export default function BoardPagination({
   currentPage,
@@ -52,7 +52,7 @@ export default function BoardPagination({
     (_, idx) => windowStart + idx,
   );
 
-  const goToPage = (pageNumber) => {
+  const goToPage = (pageNumber: number) => {
     const next = Math.min(Math.max(1, pageNumber), safeTotalPages);
     if (next === safeCurrentPage) return;
     onPageChange?.(next);

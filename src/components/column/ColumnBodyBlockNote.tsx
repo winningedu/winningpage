@@ -12,10 +12,10 @@ import "../editor/blockNoteContent.css";
  * 에디터와 같은 스키마·같은 BlockNote 렌더 경로를 쓰므로 구조적으로 불일치가 생기지 않는다.
  * BlockNote를 import하는 유일한 공개 측 모듈 — ColumnBody가 React.lazy로 분리해 가져간다.
  */
-type ColumnBodyBlockNoteProps = {
+interface ColumnBodyBlockNoteProps {
   /** blocks는 non-empty 배열이 보장된다(호출부 책임). 빈 배열이면 BlockNoteEditor.create가 throw한다. */
   blocks: Array<Record<string, unknown>>;
-};
+}
 
 export default function ColumnBodyBlockNote({
   blocks,

@@ -7,16 +7,16 @@ import {
 } from "./premiumTokens";
 
 // §3 대상 학생 2단 카드 — 일러스트 400×234(=25rem×14.625rem) + 캡션.
-type PremiumAudienceItem = {
+interface PremiumAudienceItem {
   image: string;
   caption: string;
-};
+}
 
-type PremiumAudienceProps = {
+interface PremiumAudienceProps {
   heading: ReactNode;
   sub?: ReactNode;
   items: PremiumAudienceItem[];
-};
+}
 
 export default function PremiumAudience({
   heading,

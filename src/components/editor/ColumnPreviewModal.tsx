@@ -15,12 +15,12 @@ import { site } from "@/config/site";
 import { getCoverUrl } from "@/pages/column/columnData";
 import { isEmptyDocument } from "./BlockEditor";
 
-type ColumnPreviewModalProps = {
+interface ColumnPreviewModalProps {
   open: boolean;
   onClose: () => void;
   post: ColumnBodyPost | null | undefined;
   label?: string;
-};
+}
 
 // 온디맨드 스냅샷 렌더러 — 에디터 state를 구독하지 않는다.
 // post는 "미리보기" 버튼을 눌렀을 때 editorRef.getBlocks()를 1회 호출해 만든 스냅샷이며,

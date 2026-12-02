@@ -1,7 +1,6 @@
 // GET /api/cron/admin-uploads-tmp-cleanup 계약 검증: 24시간 지난 임시 업로드만 지운다.
 
 import { readFileSync } from "node:fs";
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createFakeStorage } from "../_lib/admin-uploads/storageTestKit.js";
 
@@ -25,33 +24,13 @@ const TMP = "admin-uploads-tmp";
 let fake: ReturnType<typeof createFakeStorage>;
 
 async function run(authorization?: string, method = "GET") {
-  const captured: { status: number; body: unknown } = {
-    status: 0,
-    body: undefined,
-  };
-  const res = {
-    setHeader: () => {},
-    status(code: number) {
-      captured.status = code;
-      return res;
-    },
-    json(payload: unknown) {
-      captured.body = payload;
-      return res;
-    },
-    end(payload?: string) {
-      if (payload) captured.body = JSON.parse(payload);
-      return res;
-    },
-  } as unknown as VercelResponse;
-  await handler(
-    {
+  const res = await handler.fetch(
+    new Request("https://example.test/api/cron/admin-uploads-tmp-cleanup", {
       method,
       headers: authorization ? { authorization } : {},
-    } as unknown as VercelRequest,
-    res,
+    }),
   );
-  return captured;
+  return { status: res.status, body: await res.json() };
 }
 
 const objects = (count: number, createdAt: (i: number) => string) =>
@@ -216,7 +195,7 @@ describe("GET /api/cron/admin-uploads-tmp-cleanup", () => {
     const lines = vi
       .mocked(console.log)
       .mock.calls.map((c) => String(c[0]))
-      .filter((line) => line.includes("admin-uploads-tmp-cleanup"));
+      .filter((line) => line.startsWith('{"job"'));
     expect(lines).toHaveLength(1);
     expect(JSON.parse(lines[0] as string)).toMatchObject({
       scanned: 1,

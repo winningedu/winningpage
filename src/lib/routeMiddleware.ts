@@ -1,7 +1,7 @@
 import type { MiddlewareFunction } from "react-router";
 import { redirect } from "react-router";
-import type { GateableProgram } from "@/config/programs";
 import { site } from "@/config/site";
+import type { GateableProgram } from "@/config/types";
 import {
   ADMIN_ENGINE_SECTION_KEYS,
   ADMIN_SECTION_KEYS,
@@ -278,7 +278,7 @@ async function checkAdminAccess(request: Request, userId: string) {
 // 값이 true가 아니면(false는 물론 null=미확인도) 막는다 — "확인 못 했으니 일단
 // 통과"는 이 게이트의 목적(스쿨멘토 비공개 기간 가입 차단)을 무력화한다.
 export const requireSignupEnabledMiddleware: MiddlewareFunction = async () => {
-  const signupEnabled = await getAppSettingBool(supabase, "signup_enabled");
+  const signupEnabled = await getAppSettingBool("signup_enabled");
   if (signupEnabled !== true) {
     throw redirect("/login");
   }
