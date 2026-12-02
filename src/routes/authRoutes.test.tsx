@@ -121,3 +121,19 @@ describe("authRoutes 카카오 결과 화면", () => {
     expect(found?.ancestors[0]).toBe(method?.ancestors[0]);
   });
 });
+
+describe("authRoutes 카카오 연결 화면", () => {
+  it("/login/kakao/link 는 최상위 라우트로 가입 흐름 상태와 가입 오픈 게이트 밖에 있다", async () => {
+    vi.resetModules();
+    vi.doMock("@/config/site", () => ({
+      site: { features: { schoolSignup: false } },
+    }));
+    const { default: authRoutes } = await import("./authRoutes");
+    const found = findRoute(authRoutes, "/login/kakao/link");
+
+    expect(found?.route.Component).toBe(
+      (await import("@/pages/login/KakaoLink")).default,
+    );
+    expect(found?.ancestors).toEqual([]);
+  });
+});

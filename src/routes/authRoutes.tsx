@@ -7,6 +7,7 @@ import FindAccount from "@/pages/FindAccount";
 import FindPassword from "@/pages/FindPassword";
 import Login from "@/pages/Login";
 import KakaoLanding from "@/pages/login/KakaoLanding";
+import KakaoLink from "@/pages/login/KakaoLink";
 import ResetPassword from "@/pages/ResetPassword";
 // 회원가입 플로우(§5.2) — 유형 선택 → 생년월일 → 학생/학부모 분기 폼 → 완료/온보딩
 import MemberType from "@/pages/signup/MemberType";
@@ -94,6 +95,8 @@ const authRoutes: RouteObject[] = [
   { path: "/login/find-id", Component: FindAccount },
   { path: "/login/find-password", Component: FindPassword },
   { path: "/login/reset-password", Component: ResetPassword },
+  // 같은 이메일 회원의 카카오 연결(비밀번호 한 번). 가입 흐름 상태도 가입 오픈 게이트도 쓰지 않는다.
+  { path: "/login/kakao/link", Component: KakaoLink },
 
   {
     Component: SignupFlowLayout,
