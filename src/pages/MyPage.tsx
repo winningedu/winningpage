@@ -49,8 +49,12 @@ export default function MyPage() {
   const enrollment = useMyEnrollment();
 
   const memberType = cleanText(profile?.member_type).toLowerCase();
-  const isParent =
-    classifyMember({ memberType, role: profile?.role ?? null }) === "parent";
+  const memberKind = classifyMember({
+    memberType,
+    role: profile?.role ?? null,
+  });
+  const isParent = memberKind === "parent";
+  const isTeacher = memberKind === "teacher";
 
   // 학부모 탭 배지용 대기 건수(확정 디자인 3967:3944 "결제 요청 1"·"환불 요청 1").
   const { pendingOrderCount, reload: reloadPendingCount } =
@@ -137,6 +141,7 @@ export default function MyPage() {
               user={user}
               profile={profile}
               isParent={isParent}
+              isTeacher={isTeacher}
               enrollment={enrollment}
             />
           )}

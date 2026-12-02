@@ -61,7 +61,12 @@ export const SUBMIT_ERRORS: Record<string, SubmitError> = {
     hint: "inquiry",
   },
   WC080: { step: 3, message: "등록되지 않은 그룹이에요." },
-  PHONE_TAKEN: { step: 3, message: PHONE_MESSAGES.taken, hint: "findId" },
+  PHONE_TAKEN: {
+    step: 3,
+    message: PHONE_MESSAGES.taken,
+    hint: "findId",
+    duplicatePhone: true,
+  },
   EMAIL_TAKEN: {
     step: 3,
     message: "이미 가입에 쓰인 이메일이에요. 다른 이메일을 입력해 주세요.",

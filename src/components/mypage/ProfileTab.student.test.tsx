@@ -101,6 +101,7 @@ function renderTab() {
           user={{ id: "u1", email: "a@example.com" }}
           profile={{ id: "u1", name: "김학생" }}
           isParent={false}
+          isTeacher={false}
           enrollment={{} as never}
         />
       </MemoryRouter>

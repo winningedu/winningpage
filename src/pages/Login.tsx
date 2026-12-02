@@ -8,32 +8,16 @@ import {
   TextField,
   TextLinkButton,
 } from "@/components/auth";
+import KakaoLoginButton from "@/components/kakao/KakaoLoginButton";
 import { site } from "@/config/site";
 import { useRedirectIfAuthenticated } from "@/hooks/useRedirectIfAuthenticated";
 import { useSignupEnabled } from "@/hooks/useSignupEnabled";
 import { ApiError, api } from "@/lib/http/client";
+import { KAKAO_COPY } from "@/lib/kakao/copy";
+import { safeRedirect } from "@/lib/safeRedirect";
 import { supabase } from "@/lib/supabase";
-import { loginResponseSchema } from "../../shared/auth/login.js";
-
-// 오픈 리다이렉트 방지: 같은 사이트 내부 경로만 허용
-function safeRedirect(value: string | null) {
-  if (!value) return "/";
-  try {
-    // origin 비교로 판단해야 백슬래시('/\evil.com')처럼 startsWith('//') 검사를
-    // 우회하는 프로토콜 상대 URL도 브라우저의 URL 파싱과 동일하게 차단된다.
-    const u = new URL(value, window.location.origin);
-    if (u.origin !== window.location.origin) return "/";
-
-    const path = u.pathname + u.search + u.hash;
-    // pathname 자체가 '//' 또는 '/\'로 시작하면 브라우저가 프로토콜 상대 URL로 해석해
-    // window.location.href 대입 시 외부 사이트로 이동할 수 있으므로 최종 차단한다.
-    if (path.startsWith("//") || path.startsWith("/\\")) return "/";
-
-    return path;
-  } catch {
-    return "/";
-  }
-}
+import { LOGIN_ERROR, loginResponseSchema } from "../../shared/auth/login.js";
+import { loginFailureMessage } from "./login/failureMessage";
 
 const LOGIN_TIMEOUT_MS = 12000;
 
@@ -75,11 +59,6 @@ async function postServerLogin(credentials: {
     .json(loginResponseSchema);
 }
 
-// 검증 실패(400)는 사유를 errors 에 담아 오므로 첫 문구를 우선한다.
-function loginFailureMessage(error: ApiError) {
-  return error.problem?.errors?.[0]?.message ?? error.detail;
-}
-
 export default function Login() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -94,6 +73,8 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  // 비밀번호가 틀린 실패(INVALID)에만 카카오 안내 줄을 붙인다.
+  const [showKakaoHint, setShowKakaoHint] = useState(false);
   const serverLogin = useMutation({ mutationFn: postServerLogin });
   // 이미 로그인된 사용자에게 로그인 폼이 잠깐 노출되는 것을 막는 게이트.
   const sessionChecking = useRedirectIfAuthenticated(redirectTo);
@@ -105,6 +86,7 @@ export default function Login() {
 
     setLoading(true);
     setMessage("");
+    setShowKakaoHint(false);
 
     try {
       const result = await Promise.race([
@@ -147,6 +129,7 @@ export default function Login() {
       // 서버가 답한 실패(잠금, 틀린 비밀번호 등)는 그 문구를 그대로 보여 준다.
       if (error instanceof ApiError && error.status !== null) {
         setMessage(loginFailureMessage(error));
+        setShowKakaoHint(error.code === LOGIN_ERROR.INVALID);
         setLoading(false);
         return;
       }
@@ -230,6 +213,12 @@ export default function Login() {
           status={message ? "error" : "default"}
         />
 
+        {showKakaoHint && (
+          <p className="-mt-1 break-keep text-xs text-error">
+            {KAKAO_COPY.loginFailedHint}
+          </p>
+        )}
+
         <label className="flex items-center gap-2 text-sm font-medium text-ink">
           <input
             type="checkbox"
@@ -254,6 +243,19 @@ export default function Login() {
           {loading ? "로그인 처리 중..." : "로그인"}
         </PrimaryButton>
       </form>
+
+      {/* 간편 로그인(카카오). 구분선 양옆 선과 글자, 그 아래 공식 카카오 버튼.
+          redirect 는 원본 값을 넘기고, 돌아온 화면(KakaoLanding)이 safeRedirect 를 적용한다. */}
+      <div className="flex w-full items-center gap-3 text-xs font-medium text-ink-sub sm:text-sm">
+        <span aria-hidden="true" className="h-px flex-1 bg-line" />
+        <span className="shrink-0">{KAKAO_COPY.divider}</span>
+        <span aria-hidden="true" className="h-px flex-1 bg-line" />
+      </div>
+      <KakaoLoginButton
+        intent="login"
+        redirect={params.get("redirect")}
+        onEmailSignup={() => navigate("/signup")}
+      />
 
       {/* 아이디·비밀번호 찾기(QA 지시 2026-08-21) — 로그인 박스 하단, 회원가입 안내
           위에 배치한다. 색·굵기는 하단 회원가입 안내와 같은 톤(ink, xs)으로 맞춘다. */}

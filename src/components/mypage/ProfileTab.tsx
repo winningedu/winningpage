@@ -11,6 +11,8 @@ import CatchAllTenantField from "@/components/enrollment/CatchAllTenantField";
 import ChangeRequestSection from "@/components/enrollment/ChangeRequestSection";
 import type { MyEnrollmentState } from "@/components/enrollment/useMyEnrollment";
 import { site } from "@/config/site";
+import { useKakaoStatus } from "@/lib/kakao/api";
+import { KAKAO_COPY } from "@/lib/kakao/copy";
 import {
   useLinkCode,
   useMyProfile,
@@ -27,6 +29,7 @@ import type { UpdateProfileBody } from "../../../shared/mypage/profile.js";
 import ChangeEmailModal from "./ChangeEmailModal";
 import ChangePasswordModal from "./ChangePasswordModal";
 import ChangePhoneModal from "./ChangePhoneModal";
+import KakaoRow from "./KakaoRow";
 import LinkCodeRow from "./LinkCodeRow";
 import OrgCodeModal from "./OrgCodeModal";
 import ProfileField from "./ProfileField";
@@ -64,6 +67,7 @@ interface ProfileTabProps {
   user: ProfileUser | null;
   profile: Profile | null;
   isParent: boolean;
+  isTeacher: boolean;
   enrollment: MyEnrollmentState;
 }
 
@@ -146,6 +150,7 @@ export default function ProfileTab({
   user,
   profile,
   isParent,
+  isTeacher,
   enrollment,
 }: ProfileTabProps) {
   // 학부모 변형(Figma 3379:12569 외) — 이름/휴대폰/이메일/비밀번호/이용안내만 있고
@@ -234,6 +239,10 @@ export default function ProfileTab({
   // 직접 다시 읽어 보강한다. 실패해도 화면은 profile prop 값으로 그대로 동작한다.
   // 처음 읽은 값만 채운다(저장한 값은 캐시가 따라가므로, 다시 읽은 값으로 고르는 중인 시간대를 덮지 않는다).
   const profileQuery = useMyProfile(Boolean(profileId));
+  // 카카오 연결 상태. 선생님은 묻지 않고, 읽는 중이거나 실패하면 data 가 없어 행을 그리지 않는다.
+  const kakaoStatus = useKakaoStatus(!isTeacher).data;
+  // 카카오로만 로그인하는 계정(비밀번호 없음). 상태를 읽기 전, 읽기 실패, 선생님은 지금처럼 둔다.
+  const kakaoOnly = kakaoStatus?.hasPassword === false;
   const seeded = useRef(false);
   useEffect(() => {
     const data = profileQuery.data;
@@ -591,20 +600,36 @@ export default function ProfileTab({
         label="이메일"
         value={form.email}
         readOnly
-        actionLabel="변경"
-        onAction={() => setEmailOpen(true)}
+        {...(kakaoOnly
+          ? {}
+          : { actionLabel: "변경", onAction: () => setEmailOpen(true) })}
         className="mb-5"
       />
 
-      {/* 비밀번호 — 변경 플로우 백엔드 미구현. */}
-      <ProfileField
-        label="비밀번호"
-        value="***********"
-        readOnly
-        actionLabel="변경"
-        onAction={() => setPasswordOpen(true)}
-        className="mb-5"
-      />
+      {/* 비밀번호. 변경 플로우 백엔드 미구현. 카카오로만 로그인하는 계정은 바꿀 비밀번호가 없다. */}
+      {kakaoOnly ? (
+        <ProfileField label="비밀번호" className="mb-5">
+          <p className="flex min-h-13 min-w-0 flex-1 items-center break-keep rounded-xl border border-line bg-surface-footer px-5 py-2 text-base text-ink-sub">
+            {KAKAO_COPY.kakaoOnlyPassword}
+          </p>
+        </ProfileField>
+      ) : (
+        <ProfileField
+          label="비밀번호"
+          value="***********"
+          readOnly
+          actionLabel="변경"
+          onAction={() => setPasswordOpen(true)}
+          className="mb-5"
+        />
+      )}
+
+      {kakaoStatus && (
+        <KakaoRow
+          linked={kakaoStatus.linked}
+          hasPassword={kakaoStatus.hasPassword}
+        />
+      )}
 
       {errorMsg && (
         <div className="mb-5 rounded-xl bg-[#FCEAEE] px-4 py-3 text-xs text-[#D6336C]">
@@ -666,6 +691,7 @@ export default function ProfileTab({
 
       <WithdrawModal
         open={withdrawOpen}
+        kakaoLinked={kakaoStatus?.linked === true}
         onClose={() => setWithdrawOpen(false)}
       />
 

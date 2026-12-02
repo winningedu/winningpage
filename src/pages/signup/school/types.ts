@@ -8,4 +8,6 @@ export interface SubmitError {
   hint?: "findId" | "inquiry";
   // 유출된 비밀번호라는 거절. 문구는 상자 대신 비밀번호 칸이 보인다.
   pwnedPassword?: true;
+  // 잠긴 카카오 번호가 중복이라는 거절. 이메일 가입 출구를 보이는 기준이다.
+  duplicatePhone?: true;
 }

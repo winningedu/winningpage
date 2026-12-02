@@ -1,6 +1,7 @@
 // StudentInfoStep 다음 버튼: 유출 조회가 끝나기 전의 중복 클릭이 다음 단계를 두 번 부르지 않는지 본다.
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import StudentInfoStep from "./StudentInfoStep";
 
@@ -9,6 +10,11 @@ const mockCheckPwnedPassword = vi.fn();
 vi.mock("@/lib/pwnedPassword", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/pwnedPassword")>()),
   checkPwnedPassword: (...args: unknown[]) => mockCheckPwnedPassword(...args),
+}));
+
+vi.mock("@/lib/kakao/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/kakao/api")>()),
+  useKakaoPending: () => ({ data: undefined, error: null }),
 }));
 
 // 인증 칸은 이 테스트의 관심사가 아니다. 인증을 마친 상태만 준다.
@@ -42,6 +48,7 @@ vi.mock("@/context/SignupContext", () => ({
       pass: { verified: false },
     },
     updateVerification: vi.fn(),
+    kakao: false,
   }),
 }));
 
@@ -59,7 +66,9 @@ describe("StudentInfoStep 다음 버튼", () => {
     );
     const onNext = vi.fn();
     render(
-      <StudentInfoStep onPrev={vi.fn()} onNext={onNext} submitError={null} />,
+      <MemoryRouter>
+        <StudentInfoStep onPrev={vi.fn()} onNext={onNext} submitError={null} />
+      </MemoryRouter>,
     );
 
     const next = screen.getByRole("button", { name: "다음" });

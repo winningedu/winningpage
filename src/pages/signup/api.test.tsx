@@ -6,14 +6,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CompleteProfileBody } from "../../../shared/signup/complete-profile.js";
 import {
   useCompleteSignupProfile,
+  useKakaoCompleteProfile,
   useProfileRegistered,
   useSignupWelcome,
 } from "./api";
 
 const getSession = vi.fn();
+const setSession = vi.fn();
 vi.mock("@/lib/supabase", () => ({
   supabase: {
-    auth: { getSession: (...args: unknown[]) => getSession(...args) },
+    auth: {
+      getSession: (...args: unknown[]) => getSession(...args),
+      setSession: (...args: unknown[]) => setSession(...args),
+    },
   },
 }));
 
@@ -219,5 +224,63 @@ describe("useSignupWelcome", () => {
 
     await vi.waitFor(() => expect(log).toHaveBeenCalled());
     log.mockRestore();
+  });
+});
+
+describe("useKakaoCompleteProfile", () => {
+  async function complete() {
+    const { result } = renderHook(() => useKakaoCompleteProfile(), {
+      wrapper,
+    });
+    let value: Awaited<ReturnType<typeof result.current.mutateAsync>> | null =
+      null;
+    await act(async () => {
+      value = await result.current.mutateAsync(PROFILE);
+    });
+    return value;
+  }
+
+  beforeEach(() => {
+    setSession.mockResolvedValue({ data: {}, error: null });
+  });
+
+  it("기존 가입 본문을 카카오 가입으로 보내고 세션을 심는다", async () => {
+    const bodies: unknown[] = [];
+    const spy = vi.fn(async (request: Request) => {
+      bodies.push(await request.clone().json());
+      return json({
+        session: { access_token: "at", refresh_token: "rt", expires_at: 1 },
+        linkCode: "LINK01",
+        tenantName: null,
+      });
+    });
+    vi.stubGlobal("fetch", spy);
+
+    expect(await complete()).toEqual({ kind: "done", linkCode: "LINK01" });
+    const request = spy.mock.calls[0]?.[0];
+    expect(new URL(request?.url ?? "").pathname).toBe("/api/auth/kakao/signup");
+    expect(bodies[0]).toEqual({ kind: "profile", profile: PROFILE });
+    expect(setSession).toHaveBeenCalledWith({
+      access_token: "at",
+      refresh_token: "rt",
+    });
+  });
+
+  it("거절 문구는 기존 가입과 같은 모양으로 돌려준다", async () => {
+    stubFetch(() => problem(400, "SIGNUP_PROFILE_REJECTED", "duplicate_phone"));
+    expect(await complete()).toEqual({
+      kind: "rejected",
+      message: "duplicate_phone",
+    });
+  });
+
+  it("임시 보관이 사라졌으면 카카오부터 다시 하라고 알린다", async () => {
+    stubFetch(() => problem(401, "KAKAO_PENDING_MISSING", "x"));
+    expect(await complete()).toEqual({ kind: "kakao", exit: "expired" });
+  });
+
+  it("그사이 가입이 끝났으면 로그인으로 보내라고 알린다", async () => {
+    stubFetch(() => problem(409, "KAKAO_ALREADY_SIGNED_UP", "x"));
+    expect(await complete()).toEqual({ kind: "kakao", exit: "signed_up" });
   });
 });

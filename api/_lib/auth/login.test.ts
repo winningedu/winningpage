@@ -80,6 +80,7 @@ describe("attemptLogin 성공 경로", () => {
     releaseEnd();
     await expect(pending).resolves.toMatchObject({
       ok: true,
+      userId: "u1",
       mustChangePassword: true,
       isTeacher: true,
     });

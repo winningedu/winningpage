@@ -9,10 +9,14 @@ import {
 } from "@/components/auth";
 import { useSignup } from "@/context/SignupContext";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
+import { KAKAO_COPY } from "@/lib/kakao/copy";
+import { formatPhoneInput } from "@/lib/phoneVerification";
 import { PWNED_PASSWORD_MESSAGE } from "@/lib/pwnedPassword";
 import { normalizeTenantCode } from "@/lib/tenantCode";
 import { runIdentityVerification } from "../identityVerification";
+import KakaoEmailSignupAction from "../KakaoEmailSignupAction";
 import { isValidPassword } from "../StudentForm";
+import { useKakaoPrefill } from "../useKakaoPrefill";
 import { INFO_MESSAGES } from "./copy";
 import EmailVerifyField from "./EmailVerifyField";
 import Notice from "./Notice";
@@ -45,7 +49,11 @@ export default function StudentInfoStep({
     verification,
     updateVerification,
   } = useSignup();
+  // 카카오 값은 임시 보관 쿠키에서 받는다. 받아 채우기 전(waiting)에는 잠긴 칸을 비어 있게 그리지 않는다.
+  const { kakaoLocked, waiting } = useKakaoPrefill();
 
+  // 카카오가 번호를 줬으면 잠그고 문자 인증을 건너뛴다.
+  const phoneLocked = Boolean(kakaoLocked?.phone);
   const isCatchAll = tenant?.isCatchAll === true;
   const orgType = tenant && !tenant.isCatchAll ? tenant.orgType : null;
   const isSchool = orgType === SCHOOL_ORG_TYPE;
@@ -116,23 +124,33 @@ export default function StudentInfoStep({
     formData.classNumber === "" || isValidClassNumber(formData.classNumber);
   // 14세 미만은 본인 번호가 선택이다. 적었다면 인증까지 마쳐야 한다(결정 72).
   const isPhoneOk =
+    phoneLocked ||
     verification.phone.verified ||
     (isUnder14 === true && formData.phone === "");
-  const canProceed =
-    formData.name.trim() !== "" &&
+  const passwordOk =
     isValidPassword(formData.password) &&
     !passwordMismatch &&
-    formData.passwordConfirm !== "" &&
+    formData.passwordConfirm !== "";
+  // 카카오 가입은 비밀번호와 이메일 인증이 없다.
+  const accountOk =
+    kakaoLocked !== null || (passwordOk && verification.email.verified);
+  const canProceed =
+    formData.name.trim() !== "" &&
+    accountOk &&
     isPhoneOk &&
     !isUnder14Blocked &&
     (!needsPass || verification.pass.verified) &&
-    verification.email.verified &&
     isUnder14 !== null &&
     formData.gender !== "" &&
     formData.grade !== "" &&
     (!showClass || (formData.className.trim() !== "" && isNumberOk));
 
   async function handleNext() {
+    // 카카오 가입은 비밀번호가 없어 유출 조회를 건너뛴다.
+    if (kakaoLocked) {
+      onNext();
+      return;
+    }
     setChecking(true);
     const pwned = await pwnedCheck.ensureChecked(formData.password);
     setChecking(false);
@@ -143,6 +161,8 @@ export default function StudentInfoStep({
   function field(key: keyof typeof formData) {
     return (value: string) => updateFormData({ [key]: value });
   }
+
+  if (waiting) return null;
 
   return (
     <>
@@ -159,73 +179,106 @@ export default function StudentInfoStep({
           autoComplete="name"
         />
 
-        <TextField
-          label="비밀번호"
-          id="school-password"
-          name="password"
-          type="password"
-          size="lg"
-          value={formData.password}
-          onChange={(value) => {
-            pwnedCheck.reset();
-            updateFormData({ password: value });
-          }}
-          onBlur={() => {
-            if (isValidPassword(formData.password))
-              pwnedCheck.checkOnBlur(formData.password);
-          }}
-          helperText={
-            pwnedCheck.pwned
-              ? PWNED_PASSWORD_MESSAGE
-              : INFO_MESSAGES.passwordRule
-          }
-          status={
-            pwnedCheck.pwned ||
-            (formData.password && !isValidPassword(formData.password))
-              ? "error"
-              : "default"
-          }
-          autoComplete="new-password"
-        />
+        {/* 카카오 가입은 비밀번호가 없다. */}
+        {!kakaoLocked && (
+          <>
+            <TextField
+              label="비밀번호"
+              id="school-password"
+              name="password"
+              type="password"
+              size="lg"
+              value={formData.password}
+              onChange={(value) => {
+                pwnedCheck.reset();
+                updateFormData({ password: value });
+              }}
+              onBlur={() => {
+                if (isValidPassword(formData.password))
+                  pwnedCheck.checkOnBlur(formData.password);
+              }}
+              helperText={
+                pwnedCheck.pwned
+                  ? PWNED_PASSWORD_MESSAGE
+                  : INFO_MESSAGES.passwordRule
+              }
+              status={
+                pwnedCheck.pwned ||
+                (formData.password && !isValidPassword(formData.password))
+                  ? "error"
+                  : "default"
+              }
+              autoComplete="new-password"
+            />
 
-        <TextField
-          label="비밀번호 확인"
-          id="school-password-confirm"
-          name="passwordConfirm"
-          type="password"
-          size="lg"
-          value={formData.passwordConfirm}
-          onChange={field("passwordConfirm")}
-          helperText={passwordMismatch ? INFO_MESSAGES.passwordMismatch : ""}
-          status={passwordMismatch ? "error" : "default"}
-          autoComplete="new-password"
-        />
+            <TextField
+              label="비밀번호 확인"
+              id="school-password-confirm"
+              name="passwordConfirm"
+              type="password"
+              size="lg"
+              value={formData.passwordConfirm}
+              onChange={field("passwordConfirm")}
+              helperText={
+                passwordMismatch ? INFO_MESSAGES.passwordMismatch : ""
+              }
+              status={passwordMismatch ? "error" : "default"}
+              autoComplete="new-password"
+            />
+          </>
+        )}
 
         {/* 이메일 인증번호는 발송에 시간이 걸리고, 휴대폰 인증은 10분 뒤 만료되어 이메일을 먼저 받는다. */}
-        <EmailVerifyField
-          idPrefix="school"
-          label="이메일"
-          codeLabel="이메일 인증번호"
-          email={formData.email}
-          onEmailChange={(email) => updateFormData({ email })}
-          code={formData.emailCode}
-          onCodeChange={(emailCode) => updateFormData({ emailCode })}
-          name={formData.name.trim()}
-          state={verification.email}
-          onStateChange={(state) => updateVerification("email", state)}
-        />
+        {kakaoLocked ? (
+          <TextField
+            label="이메일"
+            id="school-email"
+            name="email"
+            type="email"
+            size="lg"
+            value={kakaoLocked.email}
+            helperText={KAKAO_COPY.emailLocked}
+            disabled
+          />
+        ) : (
+          <EmailVerifyField
+            idPrefix="school"
+            label="이메일"
+            codeLabel="이메일 인증번호"
+            email={formData.email}
+            onEmailChange={(email) => updateFormData({ email })}
+            code={formData.emailCode}
+            onCodeChange={(emailCode) => updateFormData({ emailCode })}
+            name={formData.name.trim()}
+            state={verification.email}
+            onStateChange={(state) => updateVerification("email", state)}
+          />
+        )}
 
-        <PhoneVerifyField
-          idPrefix="school"
-          label={isUnder14 === true ? "휴대폰번호(선택)" : "휴대폰번호"}
-          codeLabel="휴대폰 인증번호"
-          phone={formData.phone}
-          onPhoneChange={(phone) => updateFormData({ phone })}
-          purpose="signup"
-          scope={phoneScope}
-          state={verification.phone}
-          onStateChange={(state) => updateVerification("phone", state)}
-        />
+        {phoneLocked ? (
+          <TextField
+            label="휴대폰번호"
+            id="school-phone"
+            name="schoolPhone"
+            type="tel"
+            size="lg"
+            value={formatPhoneInput(formData.phone)}
+            helperText={KAKAO_COPY.phoneLocked}
+            disabled
+          />
+        ) : (
+          <PhoneVerifyField
+            idPrefix="school"
+            label={isUnder14 === true ? "휴대폰번호(선택)" : "휴대폰번호"}
+            codeLabel="휴대폰 인증번호"
+            phone={formData.phone}
+            onPhoneChange={(phone) => updateFormData({ phone })}
+            purpose="signup"
+            scope={phoneScope}
+            state={verification.phone}
+            onStateChange={(state) => updateVerification("phone", state)}
+          />
+        )}
 
         <TextField
           label="생년월일"
@@ -332,6 +385,7 @@ export default function StudentInfoStep({
           {...(submitError.hint && { hint: submitError.hint })}
         />
       )}
+      {kakaoLocked && submitError?.duplicatePhone && <KakaoEmailSignupAction />}
 
       <StepActions
         onPrev={onPrev}

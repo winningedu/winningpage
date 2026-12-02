@@ -276,6 +276,41 @@ ${v(vars, "학생이름")} 학생이 ${v(vars, "학교명")} 소속으로 스쿨
       linkPc: "https://www.schoolmentor.kr",
     }),
   },
+  /**
+   * 카카오 로그인 연결 안내(카카오 로그인 결정 18, 19, copy.md 9-1). 수신자는 회원 본인, 연결이 저장된 직후 보낸다.
+   * 안내처는 두 사이트 모두 "메뉴의 온라인문의"이고 버튼은 없다. 위닝, 스쿨멘토 승인본을 따로 받는다(브랜드만 다르다).
+   * 승인 전에는 ALIGO_TPL_KAKAO_LINKED 가 없어 실패 로그만 남는다.
+   */
+  kakaoLinked: {
+    codeEnv: "ALIGO_TPL_KAKAO_LINKED",
+    subject: "카카오 로그인이 연결되었습니다",
+    build: (vars) => `안녕하세요, ${v(vars, "고객명")}님.
+${siteBrand()} 계정에 카카오 로그인이 연결되었습니다.
+
+■ 연결 일시: ${v(vars, "일시")}
+
+이제 카카오로 바로 로그인할 수 있어요.
+
+※ 본인이 연결한 게 아니라면 마이페이지에서 카카오 연결을 해제하고, 비밀번호 찾기로 비밀번호를 다시 설정한 뒤 메뉴의 온라인문의로 알려 주세요.`,
+    smsFallback: () =>
+      `[${siteBrand()}] 카카오 로그인이 연결되었습니다. 본인이 아니라면 온라인문의로 알려 주세요.`,
+  },
+
+  /** 카카오 로그인 연결 해제 안내(copy.md 9-2). 마이페이지 해제 직후 보낸다. 탈퇴로 끊기는 경우는 보내지 않는다. */
+  kakaoUnlinked: {
+    codeEnv: "ALIGO_TPL_KAKAO_UNLINKED",
+    subject: "카카오 로그인 연결이 해제되었습니다",
+    build: (vars) => `안녕하세요, ${v(vars, "고객명")}님.
+${siteBrand()} 계정의 카카오 로그인 연결이 해제되었습니다.
+
+■ 해제 일시: ${v(vars, "일시")}
+
+다음부터는 이메일과 비밀번호로 로그인해 주세요.
+
+※ 본인이 해제한 게 아니라면 비밀번호 찾기로 비밀번호를 다시 설정하고 메뉴의 온라인문의로 알려 주세요.`,
+    smsFallback: () =>
+      `[${siteBrand()}] 카카오 연결이 해제되었습니다. 본인이 아니라면 온라인문의로 알려 주세요.`,
+  },
 } satisfies Record<string, AlimtalkTemplate>;
 
 export type AlimtalkTemplateKey = keyof typeof templates;

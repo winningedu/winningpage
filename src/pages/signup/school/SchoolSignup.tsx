@@ -8,7 +8,8 @@ import { trackEvent } from "@/lib/analytics";
 import { isPwnedPasswordError } from "@/lib/pwnedPassword";
 import { applySignupPassword } from "@/lib/signupEmailAuth";
 import { supabase } from "@/lib/supabase";
-import { useSubmitSchoolSignup } from "./api";
+import { useKakaoPrefill } from "../useKakaoPrefill";
+import { useSubmitKakaoSchoolSignup, useSubmitSchoolSignup } from "./api";
 import CompleteStep from "./CompleteStep";
 import { GENERIC_SUBMIT_ERROR, SUBMIT_ERRORS, validationError } from "./copy";
 import GuardianStep from "./GuardianStep";
@@ -40,11 +41,15 @@ export default function SchoolSignup() {
     updateVerification,
     setLinkCode,
     setSignupCompleted,
+    endKakao,
   } = signup;
+  // 카카오 값은 임시 보관 쿠키에서 받는다. 받아 채우기 전(waiting)에는 화면을 그리지 않는다.
+  const { kakaoLocked, waiting, exitKakao } = useKakaoPrefill();
   // 소속 없이 3, 4단계가 저장돼 있으면(새로고침 등) 소속 확인부터 다시 한다.
   const schoolStep =
     (savedStep === 3 || savedStep === 4) && !tenant ? 2 : savedStep;
   const submitSignup = useSubmitSchoolSignup();
+  const submitKakaoSignup = useSubmitKakaoSchoolSignup();
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<SubmitError | null>(null);
 
@@ -106,10 +111,33 @@ export default function SchoolSignup() {
     setSchoolStep(5);
   }
 
+  // 카카오 가입은 계정, 비밀번호, 이메일 인증 없이 한 요청으로 마친다.
+  async function submitWithKakao(withGuardian: boolean) {
+    const result = await submitKakaoSignup.mutateAsync(
+      buildSignupBody(signup, withGuardian),
+    );
+
+    if (result.ok) {
+      finish(result.linkCode);
+      endKakao();
+      return;
+    }
+    if ("exit" in result) {
+      exitKakao(result.exit);
+      return;
+    }
+    showSubmitError(result.code, result.field);
+  }
+
   async function handleSubmit(withGuardian: boolean) {
     setSubmitting(true);
     setSubmitError(null);
     try {
+      if (kakaoLocked) {
+        await submitWithKakao(withGuardian);
+        return;
+      }
+
       // 새로고침하면 비밀번호는 비고 인증 세션만 남는다. 이때 보내면 계정에 임시
       // 비밀번호가 남은 채 가입이 끝나므로, 3단계에서 인증과 비밀번호를 다시 받는다.
       if (!formData.password || !verification.email.verified) {
@@ -164,6 +192,8 @@ export default function SchoolSignup() {
       setSubmitting(false);
     }
   }
+
+  if (waiting) return null;
 
   return (
     <AuthLayout>
