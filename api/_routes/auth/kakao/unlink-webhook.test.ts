@@ -115,6 +115,37 @@ describe("unlink-webhook", () => {
     expect(lines.join("\n")).not.toContain("4012345678");
   });
 
+  test("행을 지웠으면 감사 로그 한 줄(source webhook, 회원번호는 HMAC)", async () => {
+    kit.state.rows.kakao_links = (f) =>
+      f.kakao_id === 4012345678 ? [{ user_id: "u1" }] : [];
+    await getHook();
+    const audits = vi
+      .mocked(console.info)
+      .mock.calls.map((call) => String(call[0]))
+      .filter((line) => line.includes('"kakao_link"'))
+      .map((line) => JSON.parse(line) as unknown);
+    expect(audits).toEqual([
+      {
+        audit: "kakao_link",
+        event: "unlink",
+        source: "webhook",
+        userId: "u1",
+        kakaoIdHash: expect.stringMatching(/^[0-9a-f]{32}$/),
+        outcome: "unlinked",
+      },
+    ]);
+  });
+
+  test("지운 행이 없으면 감사 로그가 없다", async () => {
+    kit.state.rows.kakao_links = () => [];
+    await getHook();
+    const audits = vi
+      .mocked(console.info)
+      .mock.calls.map((call) => String(call[0]))
+      .filter((line) => line.includes('"kakao_link"'));
+    expect(audits).toEqual([]);
+  });
+
   test("지우기가 실패해도 200(로그만)", async () => {
     kit.state.deleteErrors.kakao_links = { message: "boom" };
     const response = await getHook();

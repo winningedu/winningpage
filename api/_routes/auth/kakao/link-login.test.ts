@@ -28,6 +28,16 @@ vi.mock("../../../_lib/auth/kakao/notify.js", () => ({
 
 import { seal } from "../../../_lib/auth/kakao/cookie.js";
 import { invalidMessage, lockedMessage } from "../../../_lib/auth/login.js";
+
+const kakaoAudit = vi.hoisted(() => vi.fn());
+vi.mock("../../../_lib/auth/kakao/audit.js", () => ({
+  auditKakaoLink: kakaoAudit,
+  hashKakaoId: () => "hashed",
+}));
+beforeEach(() => {
+  kakaoAudit.mockClear();
+});
+
 import { createRootApp } from "../../../_lib/hono/root.js";
 import { linkLogin } from "./link-login.js";
 
@@ -219,6 +229,25 @@ describe("POST /api/auth/kakao/link-login", () => {
     expect(kit.state.inserts).toEqual([]);
     expect(mocks.notify).not.toHaveBeenCalled();
     expect(setCookie(response, "__Host-kakao_pending")).toContain("Max-Age=0");
+  });
+
+  test("연결하면 감사 로그 한 줄(source link-login)", async () => {
+    expect((await post()).status).toBe(200);
+    expect(kakaoAudit).toHaveBeenCalledTimes(1);
+    expect(kakaoAudit).toHaveBeenCalledWith({
+      event: "link",
+      source: "link-login",
+      userId: "u1",
+      kakaoId: 4012345678,
+      outcome: "linked",
+    });
+  });
+
+  test("연결하지 않으면(관리자) 감사 로그가 없다", async () => {
+    kit.state.rows.admin_members = (f) =>
+      f.profile_id === "u1" ? { profile_id: "u1" } : null;
+    expect((await post()).status).toBe(200);
+    expect(kakaoAudit).not.toHaveBeenCalled();
   });
 
   test("관리자(admin_members)면 세션만 주고 연결하지 않는다(linked:false)", async () => {

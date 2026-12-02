@@ -19,6 +19,7 @@ import {
   kakaoSignupBody,
   type kakaoSignupResponseSchema,
 } from "../../../../shared/auth/kakao.js";
+import { auditKakaoLink } from "../../../_lib/auth/kakao/audit.js";
 import {
   clearKakaoCookie,
   readKakaoCookie,
@@ -196,6 +197,14 @@ async function createKakaoMember(
     throw new Error("createUser failed", { cause: createError });
   }
   const user = created.user;
+  const auditLinked = () =>
+    auditKakaoLink({
+      event: "link",
+      source: "signup",
+      userId: user.id,
+      kakaoId: saved.kakaoId,
+      outcome: "linked",
+    });
 
   try {
     if ((await insertLink(db, user.id, saved.kakaoId)) !== "linked") {
@@ -210,6 +219,7 @@ async function createKakaoMember(
         ...(saved.phone !== null && { phone: saved.phone }),
       });
       console.info(`${LOG_LABEL} created user=${user.id} kind=profile`);
+      auditLinked();
       return { session, linkCode, tenantName: null };
     }
     assertStudentEmail(user);
@@ -221,6 +231,7 @@ async function createKakaoMember(
         ? body.student
         : { ...body.student, phone: saved.phone },
     );
+    auditLinked();
     return { session, ...student };
   } catch (error) {
     await rollback(db, user.id, proofId);

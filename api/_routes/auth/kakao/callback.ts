@@ -22,6 +22,7 @@ import {
   type kakaoResultSchema,
 } from "../../../../shared/auth/kakao.js";
 import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
+import { auditKakaoLink } from "../../../_lib/auth/kakao/audit.js";
 import {
   exchangeCode,
   fetchKakaoUser,
@@ -109,6 +110,13 @@ async function linkFromMypage(
   const outcome = await insertLink(db, userId, kakaoId);
   if (outcome === "kakao_taken") return KAKAO_RESULT.LINKED_TO_OTHER;
   if (outcome === "user_taken") return KAKAO_RESULT.ALREADY_LINKED;
+  auditKakaoLink({
+    event: "link",
+    source: "mypage",
+    userId,
+    kakaoId,
+    outcome: "linked",
+  });
   await notifyKakaoLink(db, userId, "kakaoLinked", new Date());
   return KAKAO_RESULT.LINKED;
 }

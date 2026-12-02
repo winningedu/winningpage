@@ -21,6 +21,7 @@ import {
   LOGIN_CLIENT_IP_MISSING_MESSAGE,
   LOGIN_ERROR,
 } from "../../../../shared/auth/login.js";
+import { auditKakaoLink } from "../../../_lib/auth/kakao/audit.js";
 import {
   clearKakaoCookie,
   readKakaoCookie,
@@ -55,6 +56,13 @@ async function linkAfterLogin(
 ): Promise<boolean> {
   if (await isKakaoExcluded(db, userId)) return false;
   if ((await insertLink(db, userId, kakaoId)) !== "linked") return false;
+  auditKakaoLink({
+    event: "link",
+    source: "link-login",
+    userId,
+    kakaoId,
+    outcome: "linked",
+  });
   await notifyKakaoLink(db, userId, "kakaoLinked", new Date());
   return true;
 }

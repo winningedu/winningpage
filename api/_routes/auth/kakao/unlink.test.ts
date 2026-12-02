@@ -25,6 +25,15 @@ vi.mock("../../../_lib/auth/kakao/notify.js", () => ({
   notifyKakaoLink: mocks.notify,
 }));
 
+const kakaoAudit = vi.hoisted(() => vi.fn());
+vi.mock("../../../_lib/auth/kakao/audit.js", () => ({
+  auditKakaoLink: kakaoAudit,
+  hashKakaoId: () => "hashed",
+}));
+beforeEach(() => {
+  kakaoAudit.mockClear();
+});
+
 import { createRootApp } from "../../../_lib/hono/root.js";
 import { unlink } from "./unlink.js";
 
@@ -54,6 +63,7 @@ beforeEach(() => {
   mocks.unlink.mockReset();
   mocks.unlink.mockImplementation(async () => {
     kit.state.events.push("kakao:unlink");
+    return true;
   });
   mocks.notify.mockReset();
   mocks.notify.mockImplementation(async () => {
@@ -115,12 +125,32 @@ describe("POST /api/auth/kakao/unlink", () => {
     expect(order).toEqual(["delete:kakao_links", "kakao:unlink", "notify"]);
   });
 
+  test.each([
+    [true, "unlinked"],
+    [false, "unlinked_local_only"],
+  ])(
+    "카카오 끊기가 %s 이면 감사 로그 outcome %s",
+    async (kakaoSide, outcome) => {
+      mocks.unlink.mockResolvedValue(kakaoSide);
+      expect((await post()).status).toBe(204);
+      expect(kakaoAudit).toHaveBeenCalledTimes(1);
+      expect(kakaoAudit).toHaveBeenCalledWith({
+        event: "unlink",
+        source: "mypage",
+        userId: "u1",
+        kakaoId: 77,
+        outcome,
+      });
+    },
+  );
+
   test("행을 지우지 못하면 500 이고 카카오 끊기와 알림톡을 하지 않는다", async () => {
     kit.state.deleteErrors.kakao_links = { message: "boom" };
     const response = await post();
     expect(response.status).toBe(500);
     expect(mocks.unlink).not.toHaveBeenCalled();
     expect(mocks.notify).not.toHaveBeenCalled();
+    expect(kakaoAudit).not.toHaveBeenCalled();
   });
 
   test("GET 은 405, Allow: POST", async () => {

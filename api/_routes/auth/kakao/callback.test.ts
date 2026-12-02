@@ -35,6 +35,16 @@ vi.mock("../../../_lib/auth/kakao/notify.js", () => ({
 }));
 
 import { open, seal } from "../../../_lib/auth/kakao/cookie.js";
+
+const kakaoAudit = vi.hoisted(() => vi.fn());
+vi.mock("../../../_lib/auth/kakao/audit.js", () => ({
+  auditKakaoLink: kakaoAudit,
+  hashKakaoId: () => "hashed",
+}));
+beforeEach(() => {
+  kakaoAudit.mockClear();
+});
+
 import { createRootApp } from "../../../_lib/hono/root.js";
 import { callback } from "./callback.js";
 
@@ -264,6 +274,23 @@ describe("2. intent=link", () => {
       expect.any(Date),
     );
     expect(mocks.issue).not.toHaveBeenCalled();
+  });
+
+  test("연결하면 감사 로그 한 줄(source mypage), 다른 회원 것이면 없다", async () => {
+    await callbackWith(OK_QUERY, LINK());
+    expect(kakaoAudit).toHaveBeenCalledTimes(1);
+    expect(kakaoAudit).toHaveBeenCalledWith({
+      event: "link",
+      source: "mypage",
+      userId: "u1",
+      kakaoId: KAKAO_ID,
+      outcome: "linked",
+    });
+    kakaoAudit.mockClear();
+    kit.state.rows.kakao_links = (f) =>
+      f.kakao_id === KAKAO_ID ? { user_id: "u2" } : null;
+    await callbackWith(OK_QUERY, LINK());
+    expect(kakaoAudit).not.toHaveBeenCalled();
   });
 
   test("이 카카오가 다른 회원에 연결돼 있으면 linked_to_other", async () => {

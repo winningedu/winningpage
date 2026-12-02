@@ -90,11 +90,14 @@ describe("지우기", () => {
     ]);
   });
 
-  test("카카오 회원번호로 지운다(연결 해제 웹훅)", async () => {
-    await deleteLinkByKakaoId(db, 77);
+  test("카카오 회원번호로 지우고 지운 행의 회원 id 를 준다(연결 해제 웹훅)", async () => {
+    kit.rows.kakao_links = (f) =>
+      f.kakao_id === 77 ? [{ user_id: "u1" }] : [];
+    await expect(deleteLinkByKakaoId(db, 77)).resolves.toBe("u1");
     expect(kit.deletes).toEqual([
       { table: "kakao_links", filters: { kakao_id: 77 } },
     ]);
+    await expect(deleteLinkByKakaoId(db, 78)).resolves.toBeNull();
   });
 
   test("지우기 오류는 던진다", async () => {

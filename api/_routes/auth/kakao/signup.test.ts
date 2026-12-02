@@ -37,6 +37,16 @@ vi.mock("../../../_lib/messaging/alimtalkSend.js", () => ({
 }));
 
 import { seal } from "../../../_lib/auth/kakao/cookie.js";
+
+const kakaoAudit = vi.hoisted(() => vi.fn());
+vi.mock("../../../_lib/auth/kakao/audit.js", () => ({
+  auditKakaoLink: kakaoAudit,
+  hashKakaoId: () => "hashed",
+}));
+beforeEach(() => {
+  kakaoAudit.mockClear();
+});
+
 import { createRootApp } from "../../../_lib/hono/root.js";
 import { signup } from "./signup.js";
 
@@ -586,6 +596,18 @@ describe("school-student", () => {
     ).toEqual([]);
   });
 
+  test("학생 가입이 끝나면 연결 감사 로그 한 줄(source signup)", async () => {
+    expect((await post(studentBody)).status).toBe(200);
+    expect(kakaoAudit).toHaveBeenCalledTimes(1);
+    expect(kakaoAudit).toHaveBeenCalledWith({
+      event: "link",
+      source: "signup",
+      userId: "new-1",
+      kakaoId: KAKAO_ID,
+      outcome: "linked",
+    });
+  });
+
   test("학생 가입 확정 오류는 기존 엔드포인트와 같은 코드이고 Auth 사용자를 지운다", async () => {
     kit.state.rpc.fn_student_signup = () => ({
       data: null,
@@ -615,4 +637,24 @@ test("GET 은 405, Allow: POST", async () => {
   const response = await app.request("/api/auth/kakao/signup");
   expect(response.status).toBe(405);
   expect(response.headers.get("allow")).toBe("POST");
+});
+
+describe("연결 감사 로그", () => {
+  test("위닝 가입이 끝나면 한 줄(source signup)", async () => {
+    expect((await post(profileBody())).status).toBe(200);
+    expect(kakaoAudit).toHaveBeenCalledTimes(1);
+    expect(kakaoAudit).toHaveBeenCalledWith({
+      event: "link",
+      source: "signup",
+      userId: "new-1",
+      kakaoId: KAKAO_ID,
+      outcome: "linked",
+    });
+  });
+
+  test("가입이 실패하면(세션 발급 실패) 남기지 않는다", async () => {
+    mocks.issue.mockRejectedValue(new Error("verifyOtp failed"));
+    expect((await post(profileBody())).status).toBe(500);
+    expect(kakaoAudit).not.toHaveBeenCalled();
+  });
 });

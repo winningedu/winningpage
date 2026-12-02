@@ -10,7 +10,7 @@
 
 import type { Context } from "hono";
 import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
-import { hashKakaoId } from "../../../_lib/auth/kakao/audit.js";
+import { auditKakaoLink, hashKakaoId } from "../../../_lib/auth/kakao/audit.js";
 import { requireEnv } from "../../../_lib/auth/kakao/env.js";
 import { deleteLinkByKakaoId } from "../../../_lib/auth/kakao/links.js";
 import { safeEqual } from "../../../_lib/cronAuth.js";
@@ -75,10 +75,20 @@ export const unlinkWebhook = publicFactory
       return c.body(null, 200);
     }
     try {
-      await deleteLinkByKakaoId(c.var.supabaseAdmin(), kakaoId);
-      console.info(
-        `${LOG_LABEL} unlinked kakao_id_hash=${hashKakaoId(kakaoId)}`,
-      );
+      const userId = await deleteLinkByKakaoId(c.var.supabaseAdmin(), kakaoId);
+      if (userId === null) {
+        console.info(
+          `${LOG_LABEL} no link kakao_id_hash=${hashKakaoId(kakaoId)}`,
+        );
+      } else {
+        auditKakaoLink({
+          event: "unlink",
+          source: "webhook",
+          userId,
+          kakaoId,
+          outcome: "unlinked",
+        });
+      }
     } catch (error) {
       console.error(
         `${LOG_LABEL} delete failed kakao_id_hash=${hashKakaoId(kakaoId)}`,

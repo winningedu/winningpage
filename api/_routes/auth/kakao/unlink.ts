@@ -8,6 +8,7 @@
 //   401 UNAUTHENTICATED, 404 KAKAO_NOT_LINKED, 409 KAKAO_UNLINK_NEEDS_PASSWORD
 
 import { KAKAO_ERROR } from "../../../../shared/auth/kakao.js";
+import { auditKakaoLink } from "../../../_lib/auth/kakao/audit.js";
 import { unlinkKakaoUserBestEffort } from "../../../_lib/auth/kakao/client.js";
 import {
   deleteLinkByUser,
@@ -47,7 +48,14 @@ export const unlink = userFactory
       );
     }
     await deleteLinkByUser(db, me.id);
-    await unlinkKakaoUserBestEffort(kakaoId, LOG_LABEL);
+    const kakaoSide = await unlinkKakaoUserBestEffort(kakaoId, LOG_LABEL);
+    auditKakaoLink({
+      event: "unlink",
+      source: "mypage",
+      userId: me.id,
+      kakaoId,
+      outcome: kakaoSide ? "unlinked" : "unlinked_local_only",
+    });
     await notifyKakaoLink(db, me.id, "kakaoUnlinked", new Date());
     return c.body(null, 204);
   })

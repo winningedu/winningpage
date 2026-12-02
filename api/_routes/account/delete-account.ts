@@ -41,6 +41,7 @@ import {
   DELETE_ACCOUNT_CODE,
   type deleteAccountResponse,
 } from "../../../shared/account/delete-account.js";
+import { auditKakaoLink } from "../../_lib/auth/kakao/audit.js";
 import { unlinkKakaoUserBestEffort } from "../../_lib/auth/kakao/client.js";
 import {
   deleteLinkByUser,
@@ -74,7 +75,17 @@ async function unlinkKakaoOnWithdraw(
     const kakaoId = await findKakaoIdByUser(db, userId);
     if (kakaoId === null) return;
     await deleteLinkByUser(db, userId);
-    await unlinkKakaoUserBestEffort(kakaoId, "[delete-account]");
+    const kakaoSide = await unlinkKakaoUserBestEffort(
+      kakaoId,
+      "[delete-account]",
+    );
+    auditKakaoLink({
+      event: "unlink",
+      source: "withdraw",
+      userId,
+      kakaoId,
+      outcome: kakaoSide ? "unlinked" : "unlinked_local_only",
+    });
   } catch (error) {
     console.error(
       `[delete-account] kakao link cleanup failed user=${userId}`,

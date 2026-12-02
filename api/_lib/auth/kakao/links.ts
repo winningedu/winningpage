@@ -65,12 +65,19 @@ export async function deleteLinkByUser(
   if (error) throw dbError("delete", error);
 }
 
+/** 지운 행의 회원 id, 지운 행이 없으면 null. */
 export async function deleteLinkByKakaoId(
   db: SupabaseClient,
   kakaoId: number,
-): Promise<void> {
-  const { error } = await db.from(TABLE).delete().eq("kakao_id", kakaoId);
+): Promise<string | null> {
+  const { data, error } = await db
+    .from(TABLE)
+    .delete()
+    .eq("kakao_id", kakaoId)
+    .select("user_id");
   if (error) throw dbError("delete", error);
+  const userId = (data as { user_id?: unknown }[] | null)?.[0]?.user_id;
+  return typeof userId === "string" ? userId : null;
 }
 
 /** 카카오로만 가입한 회원은 비밀번호가 없다. */

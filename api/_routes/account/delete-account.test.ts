@@ -19,6 +19,15 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
+const kakaoAudit = vi.hoisted(() => vi.fn());
+vi.mock("../../_lib/auth/kakao/audit.js", () => ({
+  auditKakaoLink: kakaoAudit,
+  hashKakaoId: () => "hashed",
+}));
+beforeEach(() => {
+  kakaoAudit.mockClear();
+});
+
 import { createRootApp } from "../../_lib/hono/root.js";
 import { buildAnonymizedEmail, deleteAccount } from "./delete-account.js";
 
@@ -223,6 +232,29 @@ describe("POST /api/delete-account: 카카오 연결 정리", () => {
         ["delete:kakao_links", "kakao:unlink", authStep].includes(e),
       );
       expect(order).toEqual(["delete:kakao_links", "kakao:unlink", authStep]);
+    },
+  );
+
+  test.each([
+    [true, "unlinked"],
+    [false, "unlinked_local_only"],
+  ])(
+    "카카오 끊기가 %s 이면 감사 로그 outcome %s(source withdraw)",
+    async (kakaoSide, outcome) => {
+      kit.state.rpc.fn_delete_account = () => ({
+        data: "deleted",
+        error: null,
+      });
+      kakao.unlink.mockResolvedValue(kakaoSide);
+      expect((await withdraw()).status).toBe(200);
+      expect(kakaoAudit).toHaveBeenCalledTimes(1);
+      expect(kakaoAudit).toHaveBeenCalledWith({
+        event: "unlink",
+        source: "withdraw",
+        userId: "student-1",
+        kakaoId: 77,
+        outcome,
+      });
     },
   );
 
