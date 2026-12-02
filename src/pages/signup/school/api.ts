@@ -2,6 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { ApiError, api } from "@/lib/http/client";
+import { kakaoSignupExit, signUpWithKakao } from "@/lib/kakao/api";
 import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
 import {
   type SchoolSignupBody,
@@ -19,6 +20,11 @@ type LookupTenantResult =
 type SchoolSignupResult =
   | { ok: true; linkCode: string | null; tenantName: string | null }
   | { ok: false; code: string; field?: string };
+
+// 카카오 가입은 카카오 쪽 사정으로 가입 폼을 떠나야 하는 실패를 따로 돌려준다.
+type KakaoSchoolSignupResult =
+  | SchoolSignupResult
+  | { ok: false; exit: NonNullable<ReturnType<typeof kakaoSignupExit>> };
 
 async function lookupTenant(code: string): Promise<LookupTenantResult> {
   try {
@@ -63,19 +69,35 @@ async function submitSchoolSignup(
       tenantName: created.tenantName,
     };
   } catch (error) {
-    // problem 이 아닌 응답과 연결 실패에는 서버가 정한 코드가 없다.
-    if (!(error instanceof ApiError) || !error.problem) {
-      return { ok: false, code: "UNKNOWN" };
-    }
-    const field = failedField(error);
-    return {
-      ok: false,
-      code:
-        error.code === PROBLEM_CODE.VALIDATION_FAILED
-          ? "VALIDATION"
-          : error.code,
-      ...(field !== undefined && { field }),
-    };
+    return failedSubmit(error);
+  }
+}
+
+// 이메일 가입과 카카오 가입이 같은 코드와 칸으로 실패를 돌려주도록 한 곳에서 바꾼다.
+function failedSubmit(error: unknown): SchoolSignupResult {
+  // problem 이 아닌 응답과 연결 실패에는 서버가 정한 코드가 없다.
+  if (!(error instanceof ApiError) || !error.problem) {
+    return { ok: false, code: "UNKNOWN" };
+  }
+  const field = failedField(error);
+  return {
+    ok: false,
+    code:
+      error.code === PROBLEM_CODE.VALIDATION_FAILED ? "VALIDATION" : error.code,
+    ...(field !== undefined && { field }),
+  };
+}
+
+// 카카오 가입은 계정을 만들고 학교 가입까지 한 요청으로 마친다. 보내기 전에는 계정이 없다.
+async function submitKakaoSchoolSignup(
+  student: SchoolSignupBody,
+): Promise<KakaoSchoolSignupResult> {
+  try {
+    const created = await signUpWithKakao({ kind: "school-student", student });
+    return { ok: true, ...created };
+  } catch (error) {
+    const exit = kakaoSignupExit(error);
+    return exit ? { ok: false, exit } : failedSubmit(error);
   }
 }
 
@@ -85,4 +107,8 @@ export function useLookupTenant() {
 
 export function useSubmitSchoolSignup() {
   return useMutation({ mutationFn: submitSchoolSignup });
+}
+
+export function useSubmitKakaoSchoolSignup() {
+  return useMutation({ mutationFn: submitKakaoSchoolSignup });
 }
