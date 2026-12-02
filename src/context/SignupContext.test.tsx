@@ -100,7 +100,7 @@ describe("SignupContext 카카오 모드", () => {
     });
 
     expect(result.current.memberType).toBe("student");
-    expect(result.current.kakao).toEqual({
+    expect(result.current.kakao).toMatchObject({
       email: "kakao@example.com",
       phone: "01012345678",
     });
@@ -160,7 +160,7 @@ describe("SignupContext 카카오 모드", () => {
 
     const { result } = renderHook(() => useSignup(), { wrapper });
 
-    expect(result.current.kakao).toEqual({
+    expect(result.current.kakao).toMatchObject({
       email: "kakao@example.com",
       phone: null,
     });

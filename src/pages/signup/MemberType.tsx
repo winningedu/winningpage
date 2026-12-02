@@ -1,8 +1,7 @@
 // [B-1] 회원유형 선택 — docs/login-signup-renewal-spec.md §3.3 B-1, 노드 2393:7714.
-// 학생 회원 / 학부모 회원 선택 → SignupContext에 memberType 저장 후 다음 단계로 이동.
-// 학생: /signup/student/birth (B-2, 생년월일 입력 → 연령 분기).
-// 학부모: /signup/parent (E-1) — §3.3 B-2 주석대로 학부모는 만 19세 이상 전제라 생년월일
-// 단계를 거치지 않는다(§5.2 라우트 표에도 /signup/parent/birth 없음).
+// 학생 회원 / 학부모 회원 선택 → SignupContext에 memberType 저장 후 가입 방법 선택(/signup/method)으로 이동.
+// 로그인 화면에서 카카오 인증을 마치고 온 미가입 회원(카카오 모드)은 방법 선택을 건너뛰고 그 유형의
+// 카카오 가입 다음 단계로 바로 간다(copy.md 6절).
 // icon: Figma 일러스트 에셋(image 282/283)은 T1 단계에서 재추출되지 않아 제공되지 않는다
 // (§6.2) — 임시로 lucide-react 아이콘을 자리표시자로 사용. 실제 일러스트 확보 시 교체 필요.
 
@@ -16,10 +15,12 @@ import {
 } from "@/components/auth";
 import { site } from "@/config/site";
 import { useSignup } from "@/context/SignupContext";
+import { KAKAO_COPY } from "@/lib/kakao/copy";
+import { kakaoSignupPath } from "@/lib/kakao/flow";
 
 export default function MemberType() {
   const navigate = useNavigate();
-  const { resetForMemberType } = useSignup();
+  const { resetForMemberType, kakao } = useSignup();
 
   // 유형을 다시 고르는 경우(뒤로가기 등)를 포함해 항상 이 화면이 유형 "전환"의 진입점이므로
   // setMemberType 대신 resetForMemberType을 사용한다 — 이전 유형에서 남은 formData/agreements/
@@ -30,17 +31,9 @@ export default function MemberType() {
   // 별도 보호되므로 ParentForm에서 실제 가입을 완료하지 않는 한 하위 화면으로 진입할 수 없다.
   function handleSelect(memberType: "student" | "parent") {
     resetForMemberType(memberType);
-
-    if (memberType === "student") {
-      // 학교 가입은 생년월일을 학생 정보 단계에서 받는다.
-      navigate(
-        site.features.schoolSignup
-          ? "/signup/student"
-          : "/signup/student/birth",
-      );
-    } else {
-      navigate("/signup/parent");
-    }
+    navigate(
+      kakao ? kakaoSignupPath(memberType, kakao.birthDate) : "/signup/method",
+    );
   }
 
   return (
@@ -55,6 +48,12 @@ export default function MemberType() {
         }
         line2Color="ink"
       />
+
+      {kakao && (
+        <p className="break-keep text-center text-base font-medium text-ink">
+          {KAKAO_COPY.chooseMemberType}
+        </p>
+      )}
 
       <div className="flex w-full flex-col items-center gap-3 md:w-auto md:flex-row">
         <ChoiceCard

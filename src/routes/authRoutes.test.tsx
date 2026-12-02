@@ -1,4 +1,19 @@
+import type { RouteObject } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+// 경로를 가진 라우트를 깊이 우선으로 찾는다. 함께 돌려주는 ancestors 는 바깥부터의 조상 라우트다.
+function findRoute(
+  routes: RouteObject[],
+  path: string,
+  ancestors: RouteObject[] = [],
+): { route: RouteObject; ancestors: RouteObject[] } | undefined {
+  for (const route of routes) {
+    if (route.path === path) return { route, ancestors };
+    const found = findRoute(route.children ?? [], path, [...ancestors, route]);
+    if (found) return found;
+  }
+  return undefined;
+}
 
 // authRoutes 는 모듈 로드 때 사이트 플래그로 학생 가입 화면을 고른다.
 // 값을 바꿔 다시 검증하려면 모듈을 새로 평가해야 한다.
@@ -8,10 +23,7 @@ async function loadStudentSignupRoute(schoolSignup: boolean) {
     site: { features: { schoolSignup } },
   }));
   const { default: authRoutes } = await import("./authRoutes");
-  const flow = authRoutes.find((route) => route.children);
-  const route = flow?.children?.find(
-    (child) => child.path === "/signup/student",
-  );
+  const route = findRoute(authRoutes, "/signup/student")?.route;
   return {
     Component: route?.Component,
     SchoolSignup: (await import("@/pages/signup/school/SchoolSignup")).default,
@@ -50,8 +62,7 @@ describe("authRoutes 위닝식 학생 가입 경로", () => {
       site: { features: { schoolSignup } },
     }));
     const { default: authRoutes } = await import("./authRoutes");
-    const flow = authRoutes.find((route) => route.children);
-    return flow?.children?.find((child) => child.path === path);
+    return findRoute(authRoutes, path)?.route;
   }
 
   async function redirectOf(route: Awaited<ReturnType<typeof loadRoute>>) {
@@ -74,5 +85,21 @@ describe("authRoutes 위닝식 학생 가입 경로", () => {
 
     expect(route?.loader).toBeUndefined();
     expect(route?.Component).toBeDefined();
+  });
+});
+
+describe("authRoutes 카카오 가입 방법 선택", () => {
+  it("/signup/method 는 가입 흐름 상태와 가입 오픈 게이트 안에 있다", async () => {
+    vi.resetModules();
+    vi.doMock("@/config/site", () => ({
+      site: { features: { schoolSignup: false } },
+    }));
+    const { default: authRoutes } = await import("./authRoutes");
+    const found = findRoute(authRoutes, "/signup/method");
+
+    expect(found?.route.Component).toBe(
+      (await import("@/pages/signup/Method")).default,
+    );
+    expect(found?.ancestors.some((route) => route.middleware)).toBe(true);
   });
 });

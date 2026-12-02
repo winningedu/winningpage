@@ -9,6 +9,7 @@ import Login from "@/pages/Login";
 import ResetPassword from "@/pages/ResetPassword";
 // 회원가입 플로우(§5.2) — 유형 선택 → 생년월일 → 학생/학부모 분기 폼 → 완료/온보딩
 import MemberType from "@/pages/signup/MemberType";
+import Method from "@/pages/signup/Method";
 import InviteChild from "@/pages/signup/parent/InviteChild";
 import InviteDone from "@/pages/signup/parent/InviteDone";
 import LinkChoice from "@/pages/signup/parent/LinkChoice";
@@ -42,6 +43,49 @@ const winningStudentGate: Pick<RouteObject, "loader"> = site.features
   ? { loader: () => redirect("/signup/student") }
   : {};
 
+// 가입 오픈 게이트 안의 가입 단계들.
+const signupRoutes: RouteObject[] = [
+  { path: "/signup", Component: MemberType },
+  // 유형 선택 뒤 카카오로 가입할지 이메일로 가입할지 고른다(copy.md 1절).
+  { path: "/signup/method", Component: Method },
+  {
+    path: "/signup/student/birth",
+    Component: StudentBirth,
+    ...winningStudentGate,
+  },
+  // 스쿨멘토는 소속 확인 5단계 가입, 위닝은 기존 폼(features.schoolSignup).
+  {
+    path: "/signup/student",
+    Component: site.features.schoolSignup ? SchoolSignup : StudentForm,
+  },
+  {
+    path: "/signup/student/under14/verify",
+    Component: Under14Verify,
+    ...winningStudentGate,
+  },
+  {
+    path: "/signup/student/under14",
+    Component: Under14Form,
+    ...winningStudentGate,
+  },
+  // 통합 가입 폼(/signup/unified, VITE_UNIFIED_SIGNUP_ENABLED)은 2026-08-25 폐기 —
+  // 시안 미확정 임시 라우트였고, 정식 폼 3종(학생/14세 미만/학부모)이 가입 필수 항목
+  // (생년월일·성별)을 받도록 확장되면서 레거시 폼은 필수값을 보내지 못해 가입 자체가
+  // 불가능한 죽은 코드가 됐다.
+  { path: "/signup/student/complete", Component: StudentComplete },
+  { path: "/signup/parent", Component: ParentForm },
+  { path: "/signup/parent/link", Component: LinkChoice },
+  {
+    path: "/signup/parent/link/add",
+    Component: () => <LinkChoice mode="add" />,
+  },
+  { path: "/signup/parent/link/code", Component: LinkCode },
+  { path: "/signup/parent/link/done", Component: LinkDone },
+  { path: "/signup/parent/invite", Component: InviteChild },
+  { path: "/signup/parent/invite/done", Component: InviteDone },
+  { path: "/signup/parent/home", Component: ParentHome },
+];
+
 const authRoutes: RouteObject[] = [
   { path: "/login", Component: Login },
   // 아이디·비밀번호 찾기(QA 지시 2026-08-21) — SignupProvider 밖(회원가입 단계 데이터와
@@ -52,47 +96,13 @@ const authRoutes: RouteObject[] = [
 
   {
     Component: SignupFlowLayout,
-    // 가입 오픈 여부 게이트(app_settings.signup_enabled) — /signup 하위 전체에
-    // 건다(SignupFlowLayout 안 어떤 단계로 직접 진입해도 걸리도록).
-    middleware: [requireSignupEnabledMiddleware],
     children: [
-      { path: "/signup", Component: MemberType },
       {
-        path: "/signup/student/birth",
-        Component: StudentBirth,
-        ...winningStudentGate,
+        // 가입 오픈 여부 게이트(app_settings.signup_enabled) — /signup 하위 전체에
+        // 건다(SignupFlowLayout 안 어떤 단계로 직접 진입해도 걸리도록).
+        middleware: [requireSignupEnabledMiddleware],
+        children: signupRoutes,
       },
-      // 스쿨멘토는 소속 확인 5단계 가입, 위닝은 기존 폼(features.schoolSignup).
-      {
-        path: "/signup/student",
-        Component: site.features.schoolSignup ? SchoolSignup : StudentForm,
-      },
-      {
-        path: "/signup/student/under14/verify",
-        Component: Under14Verify,
-        ...winningStudentGate,
-      },
-      {
-        path: "/signup/student/under14",
-        Component: Under14Form,
-        ...winningStudentGate,
-      },
-      // 통합 가입 폼(/signup/unified, VITE_UNIFIED_SIGNUP_ENABLED)은 2026-08-25 폐기 —
-      // 시안 미확정 임시 라우트였고, 정식 폼 3종(학생/14세 미만/학부모)이 가입 필수 항목
-      // (생년월일·성별)을 받도록 확장되면서 레거시 폼은 필수값을 보내지 못해 가입 자체가
-      // 불가능한 죽은 코드가 됐다.
-      { path: "/signup/student/complete", Component: StudentComplete },
-      { path: "/signup/parent", Component: ParentForm },
-      { path: "/signup/parent/link", Component: LinkChoice },
-      {
-        path: "/signup/parent/link/add",
-        Component: () => <LinkChoice mode="add" />,
-      },
-      { path: "/signup/parent/link/code", Component: LinkCode },
-      { path: "/signup/parent/link/done", Component: LinkDone },
-      { path: "/signup/parent/invite", Component: InviteChild },
-      { path: "/signup/parent/invite/done", Component: InviteDone },
-      { path: "/signup/parent/home", Component: ParentHome },
     ],
   },
 ];

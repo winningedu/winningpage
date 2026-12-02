@@ -122,9 +122,7 @@ interface SignupState {
   kakao: KakaoSignup | null;
 }
 
-interface SignupContextValue extends Omit<SignupState, "kakao"> {
-  /** 카카오 가입 중이면 잠글 이메일과 휴대폰. 이메일 가입이면 null. */
-  kakao: { email: string; phone: string | null } | null;
+interface SignupContextValue extends SignupState {
   hasFlow: boolean;
   setMemberType: (memberType: MemberType) => void;
   setBirthDate: (birthDate: string) => void;
@@ -512,10 +510,6 @@ export function SignupProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       ...state,
-      kakao: state.kakao && {
-        email: state.kakao.email,
-        phone: state.kakao.phone,
-      },
       hasFlow,
       setMemberType,
       setBirthDate,

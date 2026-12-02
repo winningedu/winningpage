@@ -1,6 +1,7 @@
+import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SignupProvider } from "@/context/SignupContext";
 import MemberType from "./MemberType";
 
@@ -24,7 +25,7 @@ function Probe() {
   return <p data-testid="path">{useLocation().pathname}</p>;
 }
 
-function chooseStudent() {
+function renderPage() {
   render(
     <MemoryRouter initialEntries={["/signup"]}>
       <SignupProvider>
@@ -35,41 +36,82 @@ function chooseStudent() {
       </SignupProvider>
     </MemoryRouter>,
   );
-  fireEvent.click(screen.getByRole("button", { name: /^학생 회원/ }));
 }
 
-describe("MemberType 학생 회원 선택", () => {
-  it("학교 가입 사이트는 생년월일 단계 없이 가입 폼으로 간다", () => {
-    siteMock.schoolSignup = true;
-    chooseStudent();
+const kakaoFlow = (birthDate: string) => ({
+  kakao: {
+    email: "kakao@example.com",
+    phone: "01012345678",
+    name: "김카카오",
+    birthDate,
+    gender: "남",
+  },
+});
 
-    expect(screen.getByTestId("path")).toHaveTextContent("/signup/student");
-    expect(screen.getByTestId("path")).not.toHaveTextContent("birth");
+beforeEach(() => {
+  window.sessionStorage.clear();
+  siteMock.schoolSignup = false;
+  siteMock.brandName = "위닝에듀";
+});
+
+describe("MemberType 유형 선택", () => {
+  it.each([
+    ["학생 회원", /^학생 회원/],
+    ["학부모 회원", /^학부모회원/],
+  ])("%s 을 고르면 가입 방법 선택으로 간다", (_, name) => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name }));
+
+    expect(screen.getByTestId("path")).toHaveTextContent("/signup/method");
+  });
+});
+
+describe("MemberType 카카오 인증을 마치고 온 경우(로그인 화면에서 시작)", () => {
+  it("유형을 골라 가입을 마무리하라는 줄을 보인다", () => {
+    window.sessionStorage.setItem(
+      "signup-flow",
+      JSON.stringify(kakaoFlow("20000101")),
+    );
+    renderPage();
+
+    expect(
+      screen.getByText(
+        "카카오 인증이 끝났어요. 회원 유형을 선택하고 가입을 마무리해 주세요.",
+      ),
+    ).toBeInTheDocument();
   });
 
-  it("위닝은 기존처럼 생년월일 단계로 간다", () => {
-    siteMock.schoolSignup = false;
-    chooseStudent();
+  it("이메일 가입 중에는 그 줄이 없다", () => {
+    renderPage();
+    expect(screen.queryByText(/카카오 인증이 끝났어요/)).toBeNull();
+  });
 
-    expect(screen.getByTestId("path")).toHaveTextContent(
-      "/signup/student/birth",
+  it("가입 방법 선택을 건너뛰고 학생 14세 이상은 바로 가입 폼으로 간다", () => {
+    window.sessionStorage.setItem(
+      "signup-flow",
+      JSON.stringify(kakaoFlow("20000101")),
     );
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: /^학생 회원/ }));
+
+    expect(screen.getByTestId("path")).toHaveTextContent(/^\/signup\/student$/);
+  });
+
+  it("학부모는 바로 학부모 가입 폼으로 간다", () => {
+    window.sessionStorage.setItem(
+      "signup-flow",
+      JSON.stringify(kakaoFlow("19800101")),
+    );
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: /^학부모회원/ }));
+
+    expect(screen.getByTestId("path")).toHaveTextContent("/signup/parent");
   });
 });
 
 describe("MemberType 브랜드 문구", () => {
-  function renderPage() {
-    render(
-      <MemoryRouter initialEntries={["/signup"]}>
-        <SignupProvider>
-          <Routes>
-            <Route path="/signup" element={<MemberType />} />
-          </Routes>
-        </SignupProvider>
-      </MemoryRouter>,
-    );
-  }
-
   it("스쿨멘토는 환영 문구와 로그인 안내에 스쿨멘토를 쓴다", () => {
     siteMock.brandName = "스쿨멘토";
     renderPage();
@@ -79,7 +121,6 @@ describe("MemberType 브랜드 문구", () => {
   });
 
   it("위닝은 기존 문구를 유지한다", () => {
-    siteMock.brandName = "위닝에듀";
     renderPage();
     expect(screen.getByText("위닝에듀에 오신 것을 환영해요")).toBeTruthy();
     expect(screen.getByText(/위닝에듀 회원이신가요\?/)).toBeTruthy();
