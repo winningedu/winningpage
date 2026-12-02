@@ -414,4 +414,15 @@ describe("StudentForm 카카오 모드", () => {
       ),
     );
   });
+
+  it("카카오 가입이 이미 끝났으면 로그인 화면으로 가고 가입 시작 화면이 덮지 않는다", async () => {
+    mocks.kakaoComplete.mockResolvedValue({ kind: "kakao", exit: "signed_up" });
+    renderKakaoForm();
+
+    await submitWhenReady();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("path")).toHaveTextContent("/login error"),
+    );
+  });
 });

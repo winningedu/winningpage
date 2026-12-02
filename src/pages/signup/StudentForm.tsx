@@ -268,6 +268,7 @@ export default function StudentForm() {
   const completeProfile = useCompleteSignupProfile();
   const kakaoComplete = useKakaoCompleteProfile();
   const exitKakao = useKakaoSignupExit();
+  const exitingKakao = useRef(false);
   const [phoneMessage, setPhoneMessage] = useState<FieldMessage>({
     text: "",
     status: "default",
@@ -303,6 +304,8 @@ export default function StudentForm() {
   // memberType===null(직접 진입) 또는 14세 미만(isUnder14!==false, 즉 true/null 미확정 포함)인
   // 경우에도 이 화면(14세 이상 전용)에 머무르지 않도록 함께 막는다.
   useEffect(() => {
+    // 카카오 가입이 막혀 폼을 떠나는 중이면 이 가드가 목적지를 덮어쓰지 않게 한다.
+    if (exitingKakao.current) return;
     if (memberType !== "student" || isUnder14 !== false) {
       navigate("/signup", { replace: true });
     }
@@ -935,6 +938,7 @@ export default function StudentForm() {
         : await completeProfile.mutateAsync(body);
 
       if (profile.kind === "kakao") {
+        exitingKakao.current = true;
         exitKakao(profile.exit);
         return;
       }
