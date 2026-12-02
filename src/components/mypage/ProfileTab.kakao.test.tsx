@@ -352,6 +352,23 @@ describe("ProfileTab 카카오 연결 행", () => {
     expect(mocks.assign).not.toHaveBeenCalled();
   });
 
+  it("연결하기가 네트워크 문제로 실패하면 연결 상태 확인 문구를 보인다", async () => {
+    mockGet({ linked: false, hasPassword: true });
+    mocks.post.mockRejectedValue(
+      new ApiError({ status: null, code: "NETWORK", detail: "x" }),
+    );
+    renderTab();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: KAKAO_COPY.rowLink }),
+    );
+
+    expect(
+      await screen.findByText("연결 상태를 확인한 뒤 다시 시도해 주세요."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(KAKAO_COPY.failed)).not.toBeInTheDocument();
+  });
+
   it("선생님 화면에는 행이 없고 상태도 묻지 않는다", async () => {
     mockGet({ linked: true, hasPassword: true });
     renderTab({ isTeacher: true });

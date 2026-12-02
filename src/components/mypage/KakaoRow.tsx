@@ -1,7 +1,7 @@
 // 마이페이지 카카오 연결 행. 상태는 ProfileTab 이 읽어 넘기고, 읽지 못하면 이 행을 그리지 않는다.
 
 import { useState } from "react";
-import { useKakaoStart } from "@/lib/kakao/api";
+import { kakaoStartFailureText, useKakaoStart } from "@/lib/kakao/api";
 import { KAKAO_COPY } from "@/lib/kakao/copy";
 import { rememberKakaoReturn } from "@/lib/kakao/flow";
 import KakaoUnlinkModal from "./KakaoUnlinkModal";
@@ -41,7 +41,9 @@ export default function KakaoRow({ linked, hasPassword }: KakaoRowProps) {
       <ProfileField
         label={KAKAO_COPY.rowLabel}
         className="mb-5"
-        helperText={start.isError ? KAKAO_COPY.failed : undefined}
+        helperText={
+          start.isError ? kakaoStartFailureText(start.error) : undefined
+        }
         actions={
           <button
             type="button"

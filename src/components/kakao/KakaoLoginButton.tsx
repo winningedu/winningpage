@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { useLocation } from "react-router";
 import type { z } from "zod";
-import { useKakaoStart } from "@/lib/kakao/api";
+import { kakaoStartFailureText, useKakaoStart } from "@/lib/kakao/api";
 import { KAKAO_COPY, KAKAO_LOGIN_LABEL } from "@/lib/kakao/copy";
 import { rememberKakaoReturn } from "@/lib/kakao/flow";
 import type { kakaoIntentSchema } from "../../../shared/auth/kakao.js";
@@ -56,7 +56,7 @@ export default function KakaoLoginButton({
   const leaving = start.isPending || start.isSuccess;
   const message = (() => {
     if (leaving) return "";
-    if (start.isError) return KAKAO_COPY.failed;
+    if (start.isError) return kakaoStartFailureText(start.error);
     return (notice && RETURNED_TEXT[notice]) || "";
   })();
 

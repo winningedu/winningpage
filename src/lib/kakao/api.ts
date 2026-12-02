@@ -17,6 +17,7 @@ import {
   kakaoStartResponseSchema,
   kakaoStatusResponseSchema,
 } from "../../../shared/auth/kakao.js";
+import { KAKAO_COPY } from "./copy";
 
 const PENDING_KEY = ["kakao", "pending"];
 const STATUS_KEY = ["kakao", "status"];
@@ -39,6 +40,13 @@ export function useKakaoStart() {
       return started.authorizeUrl;
     },
   });
+}
+
+/** 시작 실패 문구. 네트워크가 끊긴 경우만 연결 상태 확인을 안내한다. */
+export function kakaoStartFailureText(error: unknown) {
+  return error instanceof ApiError && error.code === "NETWORK"
+    ? KAKAO_COPY.network
+    : KAKAO_COPY.failed;
 }
 
 /** 콜백이 남긴 세션 교환 쿠키를 세션으로 바꿔 심는다. */

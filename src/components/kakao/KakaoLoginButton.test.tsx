@@ -91,6 +91,20 @@ describe("KakaoLoginButton", () => {
     expect(mocks.assign).not.toHaveBeenCalled();
   });
 
+  it("네트워크가 끊겨 실패하면 연결 상태 확인 문구를 보인다", async () => {
+    mocks.post.mockRejectedValue(
+      new ApiError({ status: null, code: "NETWORK", detail: "x" }),
+    );
+    renderButton("/login");
+
+    fireEvent.click(screen.getByRole("button", { name: "카카오 로그인" }));
+
+    expect(
+      await screen.findByText("연결 상태를 확인한 뒤 다시 시도해 주세요."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/문제가 생겼어요/)).not.toBeInTheDocument();
+  });
+
   it("취소하고 돌아오면 취소 문구를 보인다", () => {
     renderButton({ pathname: "/login", state: { kakaoNotice: "cancelled" } });
     expect(screen.getByText("카카오 로그인을 취소했어요.")).toBeInTheDocument();
