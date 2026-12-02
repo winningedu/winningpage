@@ -3,12 +3,14 @@
 //
 // 카카오 연결 끊기 웹훅. 회원이 카카오 쪽에서 앱 연결을 끊으면 카카오가 user_id(카카오 회원번호)를 보낸다.
 // 그 회원번호의 연결 행을 지우고 늘 200 으로 빨리 답한다(카카오는 3초 안의 200 을 기다린다). 알림톡은 보내지 않는다.
+// 로그에는 회원번호 원문 대신 HMAC(hashKakaoId)만 남긴다.
 //
 //   200 (회원번호가 없거나 틀려도, 지우기가 실패해도. 실패는 로그만)
 //   401 UNAUTHENTICATED(헤더가 없거나 틀림), 500 INTERNAL_ERROR(KAKAO_ADMIN_KEY 없음)
 
 import type { Context } from "hono";
 import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
+import { hashKakaoId } from "../../../_lib/auth/kakao/audit.js";
 import { requireEnv } from "../../../_lib/auth/kakao/env.js";
 import { deleteLinkByKakaoId } from "../../../_lib/auth/kakao/links.js";
 import { safeEqual } from "../../../_lib/cronAuth.js";
@@ -74,10 +76,12 @@ export const unlinkWebhook = publicFactory
     }
     try {
       await deleteLinkByKakaoId(c.var.supabaseAdmin(), kakaoId);
-      console.info(`${LOG_LABEL} unlinked kakao_id=${kakaoId}`);
+      console.info(
+        `${LOG_LABEL} unlinked kakao_id_hash=${hashKakaoId(kakaoId)}`,
+      );
     } catch (error) {
       console.error(
-        `${LOG_LABEL} delete failed kakao_id=${kakaoId}`,
+        `${LOG_LABEL} delete failed kakao_id_hash=${hashKakaoId(kakaoId)}`,
         error instanceof Error ? error.message : "unknown",
       );
     }

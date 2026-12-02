@@ -104,6 +104,17 @@ describe("unlink-webhook", () => {
     expect(kit.state.deletes).toEqual([]);
   });
 
+  test("로그에 카카오 회원번호 원문을 남기지 않는다(성공, 실패 모두)", async () => {
+    await getHook();
+    kit.state.deleteErrors.kakao_links = { message: "boom" };
+    await getHook();
+    const lines = [console.error, console.warn, console.info]
+      .flatMap((fn) => vi.mocked(fn).mock.calls)
+      .map((call) => call.map(String).join(" "));
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.join("\n")).not.toContain("4012345678");
+  });
+
   test("지우기가 실패해도 200(로그만)", async () => {
     kit.state.deleteErrors.kakao_links = { message: "boom" };
     const response = await getHook();

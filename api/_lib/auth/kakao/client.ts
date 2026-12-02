@@ -3,6 +3,7 @@
 // 카카오 토큰과 응답 원문은 로그에 남기지 않는다(단계와 상태 코드만).
 
 import { z } from "zod";
+import { hashKakaoId } from "./audit.js";
 import { callbackUrl, requireEnv } from "./env.js";
 import { kakaoAccountSchema } from "./profile.js";
 
@@ -93,17 +94,22 @@ export async function unlinkKakaoUser(kakaoId: number): Promise<void> {
   unlinkSchema.parse(json);
 }
 
-/** 우리 쪽 연결 행은 이미 지웠다. 카카오 쪽 끊기가 실패해도 요청을 실패시키지 않고 회원번호와 함께 로그에 남긴다. */
+/**
+ * 우리 쪽 연결 행은 이미 지웠다. 카카오 쪽 끊기가 실패해도 요청을 실패시키지 않고 false 와 로그(회원번호 HMAC)만 남긴다.
+ * 끊었으면 true.
+ */
 export async function unlinkKakaoUserBestEffort(
   kakaoId: number,
   logLabel: string,
-): Promise<void> {
+): Promise<boolean> {
   try {
     await unlinkKakaoUser(kakaoId);
+    return true;
   } catch (error) {
     console.error(
-      `${logLabel} kakao unlink failed kakao_id=${kakaoId}`,
+      `${logLabel} kakao unlink failed kakao_id_hash=${hashKakaoId(kakaoId)}`,
       error instanceof Error ? error.message : "unknown",
     );
+    return false;
   }
 }

@@ -1,6 +1,7 @@
 // 카카오 REST 호출. fetch 를 바꿔 끼워 요청 모양과 실패 처리를 본다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { hashKakaoId } from "./audit.js";
 import {
   authorizeUrl,
   exchangeCode,
@@ -157,19 +158,29 @@ describe("unlinkKakaoUser", () => {
     await expect(unlinkKakaoUser(1)).rejects.toThrow();
   });
 
-  test("best effort 는 실패해도 던지지 않고 회원번호를 로그에 남긴다", async () => {
+  test("best effort 는 끊으면 true", async () => {
+    fetchMock.mockResolvedValue(reply(200, { id: 4012345678 }));
+    await expect(unlinkKakaoUserBestEffort(4012345678, "[test]")).resolves.toBe(
+      true,
+    );
+  });
+
+  test("best effort 는 실패해도 던지지 않고 false, 로그에는 회원번호 원문 대신 HMAC 을 남긴다", async () => {
+    vi.stubEnv("KAKAO_SIGNING_SECRET", "s".repeat(44));
     fetchMock.mockResolvedValue(reply(500, {}));
-    await expect(
-      unlinkKakaoUserBestEffort(4012345678, "[test]"),
-    ).resolves.toBeUndefined();
-    expect(String(errors.mock.calls[0]?.[0])).toContain("kakao_id=4012345678");
+    await expect(unlinkKakaoUserBestEffort(4012345678, "[test]")).resolves.toBe(
+      false,
+    );
+    const line = errors.mock.calls
+      .map((call) => call.map(String).join(" "))
+      .join("\n");
+    expect(line).toContain(`kakao_id_hash=${hashKakaoId(4012345678)}`);
+    expect(line).not.toContain("4012345678");
   });
 
   test("best effort 는 관리자 키가 없어도 던지지 않는다", async () => {
     vi.stubEnv("KAKAO_ADMIN_KEY", "");
-    await expect(
-      unlinkKakaoUserBestEffort(5, "[test]"),
-    ).resolves.toBeUndefined();
+    await expect(unlinkKakaoUserBestEffort(5, "[test]")).resolves.toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
