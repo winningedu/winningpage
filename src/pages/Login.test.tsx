@@ -20,6 +20,7 @@ const mockSetSession = vi.fn();
 const mockSignInWithPassword = vi.fn();
 const mockPost = vi.fn();
 const mockReplace = vi.fn();
+const mockAssign = vi.fn();
 
 vi.mock("@/config/site", () => ({
   site: {
@@ -93,6 +94,7 @@ beforeEach(() => {
       ...window.location,
       origin: "http://localhost",
       replace: mockReplace,
+      assign: mockAssign,
     },
   });
 });
@@ -399,5 +401,42 @@ describe("Login - 비밀번호 찾기 링크 문구", () => {
     expect(
       await screen.findByRole("link", { name: "비밀번호 찾기" }),
     ).toHaveAttribute("href", "/login/find-password");
+  });
+});
+
+describe("Login - 카카오 로그인", () => {
+  it("로그인 버튼과 아이디 찾기 줄 사이에 구분선과 카카오 로그인 버튼이 있다", async () => {
+    renderLogin();
+
+    const submit = await screen.findByRole("button", { name: "로그인" });
+    const divider = screen.getByText("간편 로그인");
+    const kakao = screen.getByRole("button", { name: "카카오 로그인" });
+    const findId = screen.getByRole("link", { name: "아이디 찾기" });
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    expect(follows(submit, divider)).toBe(true);
+    expect(follows(divider, kakao)).toBe(true);
+    expect(follows(kakao, findId)).toBe(true);
+  });
+
+  it("카카오 로그인을 누르면 login 으로 시작하고 돌아올 곳과 redirect 를 기억한다", async () => {
+    mockPost.mockResolvedValue({ authorizeUrl: "https://kauth.example/go" });
+    renderLogin("/login?redirect=/mypage");
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "카카오 로그인" }),
+    );
+
+    await waitFor(() =>
+      expect(mockAssign).toHaveBeenCalledWith("https://kauth.example/go"),
+    );
+    expect(mockPost).toHaveBeenCalledWith("auth/kakao/start", {
+      json: { intent: "login" },
+    });
+    expect(JSON.parse(sessionStorage.getItem("kakao-return") ?? "{}")).toEqual({
+      origin: "/login?redirect=/mypage",
+      redirect: "/mypage",
+    });
   });
 });

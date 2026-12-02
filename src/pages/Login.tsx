@@ -8,10 +8,12 @@ import {
   TextField,
   TextLinkButton,
 } from "@/components/auth";
+import KakaoLoginButton from "@/components/kakao/KakaoLoginButton";
 import { site } from "@/config/site";
 import { useRedirectIfAuthenticated } from "@/hooks/useRedirectIfAuthenticated";
 import { useSignupEnabled } from "@/hooks/useSignupEnabled";
 import { ApiError, api } from "@/lib/http/client";
+import { KAKAO_COPY } from "@/lib/kakao/copy";
 import { safeRedirect } from "@/lib/safeRedirect";
 import { supabase } from "@/lib/supabase";
 import { loginResponseSchema } from "../../shared/auth/login.js";
@@ -235,6 +237,19 @@ export default function Login() {
           {loading ? "로그인 처리 중..." : "로그인"}
         </PrimaryButton>
       </form>
+
+      {/* 간편 로그인(카카오). 구분선 양옆 선과 글자, 그 아래 공식 카카오 버튼.
+          redirect 는 원본 값을 넘기고, 돌아온 화면(KakaoLanding)이 safeRedirect 를 적용한다. */}
+      <div className="flex w-full items-center gap-3 text-xs font-medium text-ink-sub sm:text-sm">
+        <span aria-hidden="true" className="h-px flex-1 bg-line" />
+        <span className="shrink-0">{KAKAO_COPY.divider}</span>
+        <span aria-hidden="true" className="h-px flex-1 bg-line" />
+      </div>
+      <KakaoLoginButton
+        intent="login"
+        redirect={params.get("redirect")}
+        onEmailSignup={() => navigate("/signup")}
+      />
 
       {/* 아이디·비밀번호 찾기(QA 지시 2026-08-21) — 로그인 박스 하단, 회원가입 안내
           위에 배치한다. 색·굵기는 하단 회원가입 안내와 같은 톤(ink, xs)으로 맞춘다. */}
