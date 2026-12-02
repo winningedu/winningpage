@@ -48,6 +48,7 @@ import { useSignup } from "@/context/SignupContext";
 import { useCooldown } from "@/hooks/useCooldown";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
 import { trackEvent } from "@/lib/analytics";
+import { KAKAO_COPY } from "@/lib/kakao/copy";
 import {
   DUPLICATE_PHONE_MESSAGE,
   formatPhoneInput,
@@ -72,7 +73,13 @@ import {
 } from "@/lib/signupEmailAuth";
 import { supabase } from "@/lib/supabase";
 import { isValidTenantCodeFormat, normalizeTenantCode } from "@/lib/tenantCode";
-import { useCompleteSignupProfile, useProfileRegistered } from "./api";
+import type { CompleteProfileBody } from "../../../shared/signup/complete-profile.js";
+import {
+  useCompleteSignupProfile,
+  useKakaoCompleteProfile,
+  useProfileRegistered,
+} from "./api";
+import { useKakaoSignupExit } from "./useKakaoSignupExit";
 
 type FieldStatus = "default" | "error" | "success";
 
@@ -249,13 +256,18 @@ export default function StudentForm() {
     updateVerification,
     setSignupCompleted,
     setLinkCode,
+    kakao,
   } = useSignup();
+  // 카카오 휴대폰 번호로 가입하면 번호를 잠그고 문자 인증과 "본인 휴대폰 없음"을 건너뛴다.
+  const phoneLocked = Boolean(kakao?.phone);
 
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState("");
   const pwnedCheck = usePwnedPasswordCheck();
   const isProfileRegistered = useProfileRegistered();
   const completeProfile = useCompleteSignupProfile();
+  const kakaoComplete = useKakaoCompleteProfile();
+  const exitKakao = useKakaoSignupExit();
   const [phoneMessage, setPhoneMessage] = useState<FieldMessage>({
     text: "",
     status: "default",
@@ -753,8 +765,10 @@ export default function StudentForm() {
     if (!birthDate) return "생년월일 입력 단계로 돌아가 주세요.";
 
     // T3(2026-09-03): "학생 명의의 핸드폰이 없어요" 체크 시 학부모 핸드폰 인증이
-    // 학생 본인 전화번호 인증을 대체한다.
-    if (formData.noOwnPhone) {
+    // 학생 본인 전화번호 인증을 대체한다. 카카오 휴대폰 번호로 가입하면 둘 다 받지 않는다.
+    if (phoneLocked) {
+      // 서버가 카카오 번호를 인증된 번호로 본다.
+    } else if (formData.noOwnPhone) {
       if (!isValidPhone(formData.guardianPhone))
         return "학부모 핸드폰을 올바르게 입력해 주세요.";
       if (!verification.guardianPhone.verified)
@@ -765,16 +779,19 @@ export default function StudentForm() {
       if (!verification.phone.verified) return "전화번호 인증을 완료해 주세요.";
     }
 
-    if (!normalizedEmail) return "이메일을 입력해 주세요.";
+    // 카카오 가입은 카카오 계정 이메일로 가입하고 비밀번호를 받지 않는다.
+    if (!kakao) {
+      if (!normalizedEmail) return "이메일을 입력해 주세요.";
 
-    if (!verification.email.checked || !verification.email.available) {
-      return "이메일 중복확인을 완료해 주세요.";
-    }
+      if (!verification.email.checked || !verification.email.available) {
+        return "이메일 중복확인을 완료해 주세요.";
+      }
 
-    if (!verification.email.verified) return "이메일 인증을 완료해 주세요.";
+      if (!verification.email.verified) return "이메일 인증을 완료해 주세요.";
 
-    if (!isValidPassword(formData.password)) {
-      return "비밀번호는 영문, 숫자, 특수문자를 모두 포함해 6자 이상 입력해 주세요.";
+      if (!isValidPassword(formData.password)) {
+        return "비밀번호는 영문, 숫자, 특수문자를 모두 포함해 6자 이상 입력해 주세요.";
+      }
     }
 
     if (!formData.gender) return "성별을 선택해 주세요.";
@@ -800,6 +817,56 @@ export default function StudentForm() {
   const submitValidationMessage = validateForm();
   const canSubmit = !loading && submitValidationMessage === "";
 
+  // 이메일 가입에만 있는 단계: 유출 비밀번호 확인, 이메일 인증 세션 확인, 비밀번호 저장. 막히면 false.
+  // 카카오 가입은 제출 전에 만든 계정이 없어 셋 다 건너뛴다.
+  async function prepareEmailAccount(normalizedEmail: string) {
+    // 입력칸을 벗어날 때 확인하지 않았다면(예: 비밀번호 칸에서 바로 제출) 여기서 확인한다.
+    // 조회가 실패해도(unknown) 막지 않는다. 저장 시점에 Supabase가 다시 판정한다.
+    if (await pwnedCheck.ensureChecked(formData.password)) return false;
+
+    const { data: userData, error: getUserError } =
+      await supabase.auth.getUser();
+
+    if (getUserError) {
+      setFormError(
+        `사용자 정보를 불러오지 못했습니다: ${getUserError.message}`,
+      );
+      return false;
+    }
+
+    const currentUser = userData.user;
+
+    if (!currentUser?.id) {
+      setFormError("이메일 인증 세션을 찾을 수 없습니다. 다시 인증해 주세요.");
+      return false;
+    }
+
+    if ((currentUser.email || "").toLowerCase() !== normalizedEmail) {
+      setFormError(
+        "인증한 이메일과 입력한 이메일이 다릅니다. 다시 인증해 주세요.",
+      );
+      return false;
+    }
+
+    // 계정 비밀번호를 폼에 입력된 값으로 맞춘다. 이메일 인증 시점에는 임시
+    // 비밀번호였을 수 있어서(파일 상단 변경 1번) 이 호출을 빠뜨리면 방금 정한
+    // 비밀번호로 로그인할 수 없다.
+    const { error: passwordError } = await applySignupPassword(
+      formData.password,
+    );
+
+    if (passwordError) {
+      if (isPwnedPasswordError(passwordError)) {
+        pwnedCheck.markPwned();
+        return false;
+      }
+
+      setFormError("비밀번호 설정에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+      return false;
+    }
+    return true;
+  }
+
   async function handleSubmit() {
     setFormError("");
 
@@ -813,10 +880,6 @@ export default function StudentForm() {
     setLoading(true);
 
     try {
-      // 입력칸을 벗어날 때 확인하지 않았다면(예: 비밀번호 칸에서 바로 제출) 여기서 확인한다.
-      // 조회가 실패해도(unknown) 막지 않는다. 저장 시점에 Supabase가 다시 판정한다.
-      if (await pwnedCheck.ensureChecked(formData.password)) return;
-
       const normalizedName = formData.name.trim();
       const normalizedEmail = formData.email.trim().toLowerCase();
       // T3(2026-09-03): "학생 명의의 핸드폰이 없어요" 체크 시 학생 본인 phone은
@@ -828,52 +891,10 @@ export default function StudentForm() {
       const normalizedSchoolName =
         formData.schoolType === "N수생" ? "" : formData.schoolName.trim();
 
-      const { data: userData, error: getUserError } =
-        await supabase.auth.getUser();
+      if (!kakao && !(await prepareEmailAccount(normalizedEmail))) return;
 
-      if (getUserError) {
-        setFormError(
-          `사용자 정보를 불러오지 못했습니다: ${getUserError.message}`,
-        );
-        return;
-      }
-
-      const currentUser = userData.user;
-
-      if (!currentUser?.id) {
-        setFormError(
-          "이메일 인증 세션을 찾을 수 없습니다. 다시 인증해 주세요.",
-        );
-        return;
-      }
-
-      if ((currentUser.email || "").toLowerCase() !== normalizedEmail) {
-        setFormError(
-          "인증한 이메일과 입력한 이메일이 다릅니다. 다시 인증해 주세요.",
-        );
-        return;
-      }
-
-      // 계정 비밀번호를 폼에 입력된 값으로 맞춘다. 이메일 인증 시점에는 임시
-      // 비밀번호였을 수 있어서(파일 상단 변경 1번) 이 호출을 빠뜨리면 방금 정한
-      // 비밀번호로 로그인할 수 없다.
-      const { error: passwordError } = await applySignupPassword(
-        formData.password,
-      );
-
-      if (passwordError) {
-        if (isPwnedPasswordError(passwordError)) {
-          pwnedCheck.markPwned();
-          return;
-        }
-
-        setFormError(
-          "비밀번호 설정에 실패했습니다. 잠시 후 다시 시도해 주세요.",
-        );
-        return;
-      }
-
-      const profile = await completeProfile.mutateAsync({
+      // 카카오 가입도 같은 본문을 보낸다. 서버가 이메일, 아이디, 휴대폰을 카카오 값으로 덮어쓴다.
+      const body: CompleteProfileBody = {
         name: normalizedName,
         username: normalizedEmail,
         phone: normalizedPhone,
@@ -908,7 +929,15 @@ export default function StudentForm() {
           guardianPhone: normalizePhone(formData.guardianPhone),
           guardianConsent: false,
         }),
-      });
+      };
+      const profile = kakao
+        ? await kakaoComplete.mutateAsync(body)
+        : await completeProfile.mutateAsync(body);
+
+      if (profile.kind === "kakao") {
+        exitKakao(profile.exit);
+        return;
+      }
 
       if (profile.kind === "unreadable") {
         setFormError(profile.message);
@@ -1119,229 +1148,271 @@ export default function StudentForm() {
           required
         />
 
-        <TextField
-          label="전화번호"
-          id="student-phone"
-          name="phone"
-          type="tel"
-          size="lg"
-          value={formData.phone}
-          onChange={handleField("phone")}
-          placeholder="전화번호를 입력 해주세요"
-          actionLabel={
-            phoneCooldown.active
-              ? `${phoneCooldown.remaining}초 후 다시 보내기`
-              : "인증번호 보내기"
-          }
-          onAction={requestPhoneCode}
-          actionDisabled={
-            phoneSending ||
-            phoneCooldown.active ||
-            verification.phone.verified ||
-            formData.noOwnPhone
-          }
-          // 발송·검증 상태 메시지가 없을 때는 하이픈 자동 포맷 안내를 기본으로 보여준다
-          // (QA 지시 2026-08-21, password 필드의 정적 helperText 관례와 동일).
-          // 체크 시(noOwnPhone)에는 학부모 핸드폰 대체 안내로 바뀐다(T3 요구사항).
-          helperText={
-            formData.noOwnPhone
-              ? "학생 명의의 핸드폰이 없어요 - 학부모 핸드폰을 기재해 주세요"
-              : phoneMessage.text || "하이픈은 자동으로 입력돼요."
-          }
-          status={phoneMessage.status}
-          disabled={formData.noOwnPhone}
-          autoComplete="tel"
-          required={!formData.noOwnPhone}
-        />
-
-        <TextField
-          label="전화번호 인증번호"
-          id="student-phone-code"
-          name="phoneCode"
-          size="lg"
-          value={formData.phoneCode}
-          onChange={(value) =>
-            updateFormData({ phoneCode: value.replace(/\D/g, "").slice(0, 6) })
-          }
-          placeholder="카카오톡으로 보낸 인증번호를 입력 해주세요"
-          actionLabel={
-            phoneCooldown.active
-              ? `${phoneCooldown.remaining}초 후 다시 보내기`
-              : "인증번호 다시 보내기"
-          }
-          onAction={requestPhoneCode}
-          actionDisabled={
-            !verification.phone.requested ||
-            phoneSending ||
-            phoneCooldown.active ||
-            verification.phone.verified ||
-            formData.noOwnPhone
-          }
-          helperText={phoneMessage.text}
-          status={verification.phone.verified ? "success" : phoneMessage.status}
-          disabled={
-            !verification.phone.requested ||
-            verification.phone.verified ||
-            formData.noOwnPhone
-          }
-        />
-
-        <InlineCheckbox
-          checked={formData.noOwnPhone}
-          onToggle={handleToggleNoOwnPhone}
-        >
-          학생 명의의 핸드폰이 없어요
-        </InlineCheckbox>
-
-        {/* T3(2026-09-03): noOwnPhone 체크 시에만 노출되는 학부모 핸드폰 인증 그룹 —
-            학생 본인 전화번호 인증(위 student-phone/student-phone-code)과 동일한
-            UX(자동 하이픈·쿨타임·6자리 자동검증)를 purpose만 'guardian_signup'으로
-            바꿔 그대로 복제한다. */}
-        {formData.noOwnPhone && (
+        {phoneLocked ? (
+          <TextField
+            label="전화번호"
+            id="student-phone"
+            name="phone"
+            type="tel"
+            size="lg"
+            value={formatPhoneInput(formData.phone)}
+            helperText={KAKAO_COPY.phoneLocked}
+            disabled
+          />
+        ) : (
           <>
             <TextField
-              label="학부모 핸드폰"
-              id="student-guardian-phone"
-              name="guardianPhone"
+              label="전화번호"
+              id="student-phone"
+              name="phone"
               type="tel"
               size="lg"
-              value={formData.guardianPhone}
-              onChange={handleField("guardianPhone")}
-              placeholder="학부모 핸드폰을 입력 해주세요"
+              value={formData.phone}
+              onChange={handleField("phone")}
+              placeholder="전화번호를 입력 해주세요"
               actionLabel={
-                guardianCooldown.active
-                  ? `${guardianCooldown.remaining}초 후 다시 보내기`
+                phoneCooldown.active
+                  ? `${phoneCooldown.remaining}초 후 다시 보내기`
                   : "인증번호 보내기"
               }
-              onAction={requestGuardianPhoneCode}
+              onAction={requestPhoneCode}
               actionDisabled={
-                guardianSending ||
-                guardianCooldown.active ||
-                verification.guardianPhone.verified
+                phoneSending ||
+                phoneCooldown.active ||
+                verification.phone.verified ||
+                formData.noOwnPhone
               }
-              helperText={guardianMessage.text || "하이픈은 자동으로 입력돼요."}
-              status={guardianMessage.status}
+              // 발송·검증 상태 메시지가 없을 때는 하이픈 자동 포맷 안내를 기본으로 보여준다
+              // (QA 지시 2026-08-21, password 필드의 정적 helperText 관례와 동일).
+              // 체크 시(noOwnPhone)에는 학부모 핸드폰 대체 안내로 바뀐다(T3 요구사항).
+              helperText={
+                formData.noOwnPhone
+                  ? "학생 명의의 핸드폰이 없어요 - 학부모 핸드폰을 기재해 주세요"
+                  : phoneMessage.text || "하이픈은 자동으로 입력돼요."
+              }
+              status={phoneMessage.status}
+              disabled={formData.noOwnPhone}
               autoComplete="tel"
-              required
+              required={!formData.noOwnPhone}
             />
 
             <TextField
-              label="학부모 핸드폰 인증번호"
-              id="student-guardian-phone-code"
-              name="guardianPhoneCode"
+              label="전화번호 인증번호"
+              id="student-phone-code"
+              name="phoneCode"
               size="lg"
-              value={guardianCode}
+              value={formData.phoneCode}
               onChange={(value) =>
-                setGuardianCode(value.replace(/\D/g, "").slice(0, 6))
+                updateFormData({
+                  phoneCode: value.replace(/\D/g, "").slice(0, 6),
+                })
               }
               placeholder="카카오톡으로 보낸 인증번호를 입력 해주세요"
               actionLabel={
-                guardianCooldown.active
-                  ? `${guardianCooldown.remaining}초 후 다시 보내기`
+                phoneCooldown.active
+                  ? `${phoneCooldown.remaining}초 후 다시 보내기`
                   : "인증번호 다시 보내기"
               }
-              onAction={requestGuardianPhoneCode}
+              onAction={requestPhoneCode}
               actionDisabled={
-                !verification.guardianPhone.requested ||
-                guardianSending ||
-                guardianCooldown.active ||
-                verification.guardianPhone.verified
+                !verification.phone.requested ||
+                phoneSending ||
+                phoneCooldown.active ||
+                verification.phone.verified ||
+                formData.noOwnPhone
               }
-              helperText={guardianMessage.text}
+              helperText={phoneMessage.text}
               status={
-                verification.guardianPhone.verified
-                  ? "success"
-                  : guardianMessage.status
+                verification.phone.verified ? "success" : phoneMessage.status
               }
               disabled={
-                !verification.guardianPhone.requested ||
-                verification.guardianPhone.verified
+                !verification.phone.requested ||
+                verification.phone.verified ||
+                formData.noOwnPhone
               }
             />
+
+            <InlineCheckbox
+              checked={formData.noOwnPhone}
+              onToggle={handleToggleNoOwnPhone}
+            >
+              학생 명의의 핸드폰이 없어요
+            </InlineCheckbox>
+
+            {/* T3(2026-09-03): noOwnPhone 체크 시에만 노출되는 학부모 핸드폰 인증 그룹 —
+              학생 본인 전화번호 인증(위 student-phone/student-phone-code)과 동일한
+              UX(자동 하이픈·쿨타임·6자리 자동검증)를 purpose만 'guardian_signup'으로
+              바꿔 그대로 복제한다. */}
+            {formData.noOwnPhone && (
+              <>
+                <TextField
+                  label="학부모 핸드폰"
+                  id="student-guardian-phone"
+                  name="guardianPhone"
+                  type="tel"
+                  size="lg"
+                  value={formData.guardianPhone}
+                  onChange={handleField("guardianPhone")}
+                  placeholder="학부모 핸드폰을 입력 해주세요"
+                  actionLabel={
+                    guardianCooldown.active
+                      ? `${guardianCooldown.remaining}초 후 다시 보내기`
+                      : "인증번호 보내기"
+                  }
+                  onAction={requestGuardianPhoneCode}
+                  actionDisabled={
+                    guardianSending ||
+                    guardianCooldown.active ||
+                    verification.guardianPhone.verified
+                  }
+                  helperText={
+                    guardianMessage.text || "하이픈은 자동으로 입력돼요."
+                  }
+                  status={guardianMessage.status}
+                  autoComplete="tel"
+                  required
+                />
+
+                <TextField
+                  label="학부모 핸드폰 인증번호"
+                  id="student-guardian-phone-code"
+                  name="guardianPhoneCode"
+                  size="lg"
+                  value={guardianCode}
+                  onChange={(value) =>
+                    setGuardianCode(value.replace(/\D/g, "").slice(0, 6))
+                  }
+                  placeholder="카카오톡으로 보낸 인증번호를 입력 해주세요"
+                  actionLabel={
+                    guardianCooldown.active
+                      ? `${guardianCooldown.remaining}초 후 다시 보내기`
+                      : "인증번호 다시 보내기"
+                  }
+                  onAction={requestGuardianPhoneCode}
+                  actionDisabled={
+                    !verification.guardianPhone.requested ||
+                    guardianSending ||
+                    guardianCooldown.active ||
+                    verification.guardianPhone.verified
+                  }
+                  helperText={guardianMessage.text}
+                  status={
+                    verification.guardianPhone.verified
+                      ? "success"
+                      : guardianMessage.status
+                  }
+                  disabled={
+                    !verification.guardianPhone.requested ||
+                    verification.guardianPhone.verified
+                  }
+                />
+              </>
+            )}
           </>
         )}
 
-        <TextField
-          label="아이디(이메일)"
-          id="student-email"
-          name="email"
-          type="email"
-          size="lg"
-          value={formData.email}
-          onChange={handleField("email")}
-          placeholder="이메일을 입력 해주세요"
-          actionLabel={
-            emailCooldown.active
-              ? `${emailCooldown.remaining}초 후 재발송`
-              : verification.email.requested
-                ? "인증번호 다시 보내기"
-                : "인증번호 보내기"
-          }
-          onAction={requestEmailCode}
-          actionDisabled={
-            emailSending || emailCooldown.active || verification.email.verified
-          }
-          // 발송 이후의 안내·에러는 인증코드 필드 쪽에서 보여준다. 두 필드가 같은
-          // 문구를 동시에 띄우면 어느 쪽 이야기인지 알기 어렵다. status도 함께
-          // 내려야 한다 — 문구 없이 status만 error면 이 입력만 이유 없이 흔들린다.
-          // helperText는 string(exactOptionalPropertyTypes, undefined 불가) —
-          // TextField가 내부에서 truthy 체크만 하므로 ""는 undefined와 동일하게 렌더된다.
-          helperText={verification.email.requested ? "" : emailMessage.text}
-          status={
-            verification.email.requested ? "default" : emailMessage.status
-          }
-          autoComplete="email"
-          required
-        />
+        {kakao ? (
+          <TextField
+            label="아이디(이메일)"
+            id="student-email"
+            name="email"
+            type="email"
+            size="lg"
+            value={kakao.email}
+            helperText={KAKAO_COPY.emailLocked}
+            disabled
+          />
+        ) : (
+          <>
+            <TextField
+              label="아이디(이메일)"
+              id="student-email"
+              name="email"
+              type="email"
+              size="lg"
+              value={formData.email}
+              onChange={handleField("email")}
+              placeholder="이메일을 입력 해주세요"
+              actionLabel={
+                emailCooldown.active
+                  ? `${emailCooldown.remaining}초 후 재발송`
+                  : verification.email.requested
+                    ? "인증번호 다시 보내기"
+                    : "인증번호 보내기"
+              }
+              onAction={requestEmailCode}
+              actionDisabled={
+                emailSending ||
+                emailCooldown.active ||
+                verification.email.verified
+              }
+              // 발송 이후의 안내·에러는 인증코드 필드 쪽에서 보여준다. 두 필드가 같은
+              // 문구를 동시에 띄우면 어느 쪽 이야기인지 알기 어렵다. status도 함께
+              // 내려야 한다 — 문구 없이 status만 error면 이 입력만 이유 없이 흔들린다.
+              // helperText는 string(exactOptionalPropertyTypes, undefined 불가) —
+              // TextField가 내부에서 truthy 체크만 하므로 ""는 undefined와 동일하게 렌더된다.
+              helperText={verification.email.requested ? "" : emailMessage.text}
+              status={
+                verification.email.requested ? "default" : emailMessage.status
+              }
+              autoComplete="email"
+              required
+            />
 
-        {/* 6자리가 채워지면 자동 검증한다 — 휴대폰 인증번호 필드와 동일하게 "확인"
-            버튼이 없다. 검증 결과는 아래 helperText로 나온다. */}
-        <TextField
-          label="이메일 인증코드"
-          id="student-email-code"
-          name="emailCode"
-          size="lg"
-          value={formData.emailCode}
-          onChange={(value) =>
-            updateFormData({ emailCode: value.replace(/\D/g, "").slice(0, 6) })
-          }
-          placeholder="이메일 인증코드 6자리를 입력해주세요"
-          helperText={emailMessage.text}
-          status={verification.email.verified ? "success" : emailMessage.status}
-          disabled={
-            !verification.email.requested || verification.email.verified
-          }
-        />
+            {/* 6자리가 채워지면 자동 검증한다 — 휴대폰 인증번호 필드와 동일하게 "확인"
+              버튼이 없다. 검증 결과는 아래 helperText로 나온다. */}
+            <TextField
+              label="이메일 인증코드"
+              id="student-email-code"
+              name="emailCode"
+              size="lg"
+              value={formData.emailCode}
+              onChange={(value) =>
+                updateFormData({
+                  emailCode: value.replace(/\D/g, "").slice(0, 6),
+                })
+              }
+              placeholder="이메일 인증코드 6자리를 입력해주세요"
+              helperText={emailMessage.text}
+              status={
+                verification.email.verified ? "success" : emailMessage.status
+              }
+              disabled={
+                !verification.email.requested || verification.email.verified
+              }
+            />
 
-        <TextField
-          label="비밀번호"
-          id="student-password"
-          name="password"
-          type="password"
-          size="lg"
-          value={formData.password}
-          onChange={handleField("password")}
-          placeholder="비밀번호를 입력 해주세요"
-          onBlur={() => {
-            if (passwordValid) pwnedCheck.checkOnBlur(formData.password);
-          }}
-          helperText={
-            pwnedCheck.pwned
-              ? PWNED_PASSWORD_MESSAGE
-              : "영문/숫자/특수문자 포함 6자 이상"
-          }
-          status={
-            pwnedCheck.pwned
-              ? "error"
-              : passwordValid === null
-                ? "default"
-                : passwordValid
-                  ? "success"
-                  : "error"
-          }
-          autoComplete="new-password"
-          required
-        />
+            <TextField
+              label="비밀번호"
+              id="student-password"
+              name="password"
+              type="password"
+              size="lg"
+              value={formData.password}
+              onChange={handleField("password")}
+              placeholder="비밀번호를 입력 해주세요"
+              onBlur={() => {
+                if (passwordValid) pwnedCheck.checkOnBlur(formData.password);
+              }}
+              helperText={
+                pwnedCheck.pwned
+                  ? PWNED_PASSWORD_MESSAGE
+                  : "영문/숫자/특수문자 포함 6자 이상"
+              }
+              status={
+                pwnedCheck.pwned
+                  ? "error"
+                  : passwordValid === null
+                    ? "default"
+                    : passwordValid
+                      ? "success"
+                      : "error"
+              }
+              autoComplete="new-password"
+              required
+            />
+          </>
+        )}
 
         <SelectField
           label="지역"

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SignupProvider, useSignup } from "@/context/SignupContext";
 import { trackEvent } from "@/lib/analytics";
@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   applySignupPassword: vi.fn(),
   getUser: vi.fn(),
   completeProfile: vi.fn(),
+  kakaoComplete: vi.fn(),
 }));
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
@@ -19,6 +20,9 @@ vi.mock("./api", () => ({
   useProfileRegistered: () => async () => false,
   useCompleteSignupProfile: () => ({
     mutateAsync: mocks.completeProfile,
+  }),
+  useKakaoCompleteProfile: () => ({
+    mutateAsync: mocks.kakaoComplete,
   }),
 }));
 
@@ -250,5 +254,164 @@ describe("StudentForm 유출 비밀번호", () => {
       ),
     ).toBeTruthy();
     expect(trackEvent).not.toHaveBeenCalled();
+  });
+});
+
+const KAKAO_PENDING = {
+  mode: "signup" as const,
+  email: "kakao@example.com",
+  name: "김카카오",
+  phone: "01098765432",
+  birthDate: "2000-05-05",
+  gender: "male" as const,
+};
+
+// 카카오 결과 화면이 채운 상태(새로고침 뒤와 같다)에서 지역, 재학 구분, 약관만 더 채운다.
+// 이 화면은 첫 렌더에 유형과 나이를 확인하므로 저장소에 미리 넣어 둔다.
+function KakaoSeed({ phone }: { phone: string | null }) {
+  const { startKakaoSignup, updateFormData, updateAgreements } = useSignup();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 처음 한 번만 채운다
+  useEffect(() => {
+    startKakaoSignup({ ...KAKAO_PENDING, phone }, "student");
+    updateFormData({ region: "서울", schoolType: "N수생" });
+    updateAgreements({
+      service: true,
+      privacyRequired: true,
+      identityRequired: true,
+    });
+  }, []);
+  return null;
+}
+
+function seedStoredFlow(phone: string | null) {
+  render(
+    <SignupProvider>
+      <KakaoSeed phone={phone} />
+    </SignupProvider>,
+  ).unmount();
+}
+
+function Probe() {
+  const location = useLocation();
+  const state = location.state as { kakaoNotice?: string } | null;
+  return (
+    <p data-testid="path">
+      {location.pathname} {state?.kakaoNotice ?? ""}
+    </p>
+  );
+}
+
+function renderKakaoForm(phone: string | null = KAKAO_PENDING.phone) {
+  seedStoredFlow(phone);
+  render(
+    <MemoryRouter initialEntries={["/signup/student"]}>
+      <SignupProvider>
+        <Routes>
+          <Route path="/signup/student" element={<StudentForm />} />
+          <Route path="*" element={<Probe />} />
+        </Routes>
+      </SignupProvider>
+    </MemoryRouter>,
+  );
+}
+
+async function submitWhenReady() {
+  const button = await screen.findByRole("button", { name: "가입 완료하기" });
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button);
+}
+
+describe("StudentForm 카카오 모드", () => {
+  beforeEach(() => {
+    mocks.kakaoComplete.mockResolvedValue({ kind: "done", linkCode: "LC1" });
+  });
+
+  it("이메일과 휴대폰은 카카오 값으로 잠그고 인증번호, 비밀번호, 본인 휴대폰 없음은 없다", async () => {
+    renderKakaoForm();
+
+    const email = (await screen.findByLabelText(
+      "아이디(이메일)",
+    )) as HTMLInputElement;
+    expect(email.value).toBe("kakao@example.com");
+    expect(email.disabled).toBe(true);
+    expect(screen.getByText("카카오 계정 이메일로 가입해요.")).toBeTruthy();
+    const phone = screen.getByLabelText("전화번호") as HTMLInputElement;
+    expect(phone.value).toBe("010-9876-5432");
+    expect(phone.disabled).toBe(true);
+    expect(screen.getByText("카카오 계정의 휴대폰 번호예요.")).toBeTruthy();
+
+    expect(screen.queryByLabelText("이메일 인증코드")).toBeNull();
+    expect(screen.queryByLabelText("전화번호 인증번호")).toBeNull();
+    expect(screen.queryByLabelText(/^비밀번호/)).toBeNull();
+    expect(screen.queryByText("학생 명의의 핸드폰이 없어요")).toBeNull();
+  });
+
+  it("이름과 성별은 카카오 값으로 채우고 고칠 수 있다", async () => {
+    renderKakaoForm();
+
+    const name = (await screen.findByLabelText("이름")) as HTMLInputElement;
+    expect(name.value).toBe("김카카오");
+    expect(name.disabled).toBe(false);
+    expect(
+      (screen.getByLabelText("성별") as HTMLSelectElement | HTMLInputElement)
+        .value,
+    ).toBe("남");
+  });
+
+  it("카카오 휴대폰 번호가 없으면 문자 인증과 본인 휴대폰 없음 선택을 그대로 둔다", async () => {
+    renderKakaoForm(null);
+
+    const phone = (await screen.findByLabelText(
+      "전화번호",
+    )) as HTMLInputElement;
+    expect(phone.disabled).toBe(false);
+    expect(screen.getByLabelText("전화번호 인증번호")).toBeTruthy();
+    expect(screen.getByText("학생 명의의 핸드폰이 없어요")).toBeTruthy();
+    expect(screen.getByText("전화번호를 올바르게 입력해 주세요.")).toBeTruthy();
+  });
+
+  it("카카오 가입으로 제출하고 이메일 인증, 비밀번호 단계는 건너뛴 뒤 완료 화면으로 간다", async () => {
+    renderKakaoForm();
+
+    await submitWhenReady();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("path")).toHaveTextContent(
+        "/signup/student/complete",
+      ),
+    );
+    expect(mocks.kakaoComplete).toHaveBeenCalledWith(
+      expect.objectContaining({
+        memberType: "student",
+        name: "김카카오",
+        email: "kakao@example.com",
+        username: "kakao@example.com",
+        phone: "01098765432",
+        birthDate: "2000-05-05",
+        gender: "남",
+      }),
+    );
+    expect(mocks.completeProfile).not.toHaveBeenCalled();
+    expect(mocks.getUser).not.toHaveBeenCalled();
+    expect(mocks.applySignupPassword).not.toHaveBeenCalled();
+    expect(mocks.checkPwnedPassword).not.toHaveBeenCalled();
+    const flow = JSON.parse(
+      window.sessionStorage.getItem("signup-flow") ?? "{}",
+    );
+    expect(flow.linkCode).toBe("LC1");
+    expect(flow.signupCompleted).toBe(true);
+  });
+
+  it("임시 보관이 사라졌으면 가입 방법 선택으로 돌아간다", async () => {
+    mocks.kakaoComplete.mockResolvedValue({ kind: "kakao", exit: "expired" });
+    renderKakaoForm();
+
+    await submitWhenReady();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("path")).toHaveTextContent(
+        "/signup/method error",
+      ),
+    );
   });
 });
