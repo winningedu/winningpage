@@ -354,6 +354,19 @@ describe("3. 연결된 카카오", () => {
   });
 });
 
+describe("3. 세션 발급 거절", () => {
+  test("관리자, 선생님, 정지 계정이라 발급을 거절하면 error 이고 세션 쿠키가 없다", async () => {
+    kit.state.rows.kakao_links = (f) =>
+      f.kakao_id === KAKAO_ID ? { user_id: "u1" } : null;
+    mocks.issue.mockRejectedValue(
+      new Error("kakao session: not a kakao target"),
+    );
+    const response = await callbackWith(OK_QUERY);
+    expect(landing(response).result).toBe("error");
+    expect(setCookie(response, "kakao_session")).toBeUndefined();
+  });
+});
+
 describe("4. 이메일 미인증", () => {
   test.each([
     ["이메일 없음", { ...ACCOUNT, email: null }],

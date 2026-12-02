@@ -25,7 +25,7 @@ import {
   clearKakaoCookie,
   readKakaoCookie,
 } from "../../../_lib/auth/kakao/cookie.js";
-import { insertLink } from "../../../_lib/auth/kakao/links.js";
+import { insertLink, isKakaoExcluded } from "../../../_lib/auth/kakao/links.js";
 import { notifyKakaoLink } from "../../../_lib/auth/kakao/notify.js";
 import {
   attemptLogin,
@@ -44,14 +44,16 @@ const guard = publicRoute({
   headers: { "Cache-Control": "no-store" },
 });
 
-/** 로그인한 회원에 카카오를 연결한다. 키(회원 하나에 카카오 하나, 카카오 하나에 회원 하나)가 막으면 연결하지 않는다. */
+/**
+ * 로그인한 회원에 카카오를 연결한다. 선생님, 관리자이거나 키(회원 하나에 카카오 하나, 카카오 하나에 회원 하나)가 막으면
+ * 연결하지 않는다.
+ */
 async function linkAfterLogin(
   db: SupabaseClient,
   userId: string,
-  isTeacher: boolean,
   kakaoId: number,
 ): Promise<boolean> {
-  if (isTeacher) return false;
+  if (await isKakaoExcluded(db, userId)) return false;
   if ((await insertLink(db, userId, kakaoId)) !== "linked") return false;
   await notifyKakaoLink(db, userId, "kakaoLinked", new Date());
   return true;
@@ -107,12 +109,7 @@ export const linkLogin = publicFactory
     }
     c.set("userId", result.userId);
 
-    const linked = await linkAfterLogin(
-      db,
-      result.userId,
-      result.isTeacher,
-      saved.kakaoId,
-    );
+    const linked = await linkAfterLogin(db, result.userId, saved.kakaoId);
     clearKakaoCookie(c, "pending");
     return c.json({ session: result.session, linked } satisfies z.output<
       typeof kakaoLinkLoginResponseSchema

@@ -220,6 +220,16 @@ describe("POST /api/auth/kakao/link-login", () => {
     expect(setCookie(response, "kakao_pending")).toContain("Max-Age=0");
   });
 
+  test("관리자(admin_members)면 세션만 주고 연결하지 않는다(linked:false)", async () => {
+    kit.state.rows.admin_members = (f) =>
+      f.profile_id === "u1" ? { profile_id: "u1" } : null;
+    const response = await post();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ linked: false });
+    expect(kit.state.inserts).toEqual([]);
+    expect(mocks.notify).not.toHaveBeenCalled();
+  });
+
   test.each([
     ["이 회원에게 이미 카카오가 있다", "kakao_links_pkey"],
     ["그사이 이 카카오가 다른 회원에 연결됐다", "kakao_links_kakao_id_key"],

@@ -144,6 +144,20 @@ describe("POST /api/auth/kakao/start", () => {
     expect(setCookie(response, "kakao_state")).toBeUndefined();
   });
 
+  test("link: 관리자(admin_members)도 403 KAKAO_TEACHER_NOT_ALLOWED", async () => {
+    kit.state.rows.admin_members = (f) =>
+      f.profile_id === "u1" ? { profile_id: "u1" } : null;
+    const response = await post(
+      { intent: "link" },
+      { authorization: "Bearer good" },
+    );
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({
+      code: "KAKAO_TEACHER_NOT_ALLOWED",
+    });
+    expect(setCookie(response, "kakao_state")).toBeUndefined();
+  });
+
   test("link: state 쿠키에 시작한 회원 id 를 넣는다", async () => {
     const response = await post(
       { intent: "link" },

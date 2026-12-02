@@ -14,7 +14,7 @@ import {
   findUserByKakaoId,
   hasPassword,
   insertLink,
-  isTeacher,
+  isKakaoExcluded,
 } from "./links.js";
 
 let kit: KitState;
@@ -103,7 +103,7 @@ describe("지우기", () => {
   });
 });
 
-describe("hasPassword, isTeacher", () => {
+describe("hasPassword, isKakaoExcluded", () => {
   test("fn_user_has_password 결과를 준다", async () => {
     const calls: unknown[] = [];
     kit.rpc.fn_user_has_password = (args) => {
@@ -126,10 +126,27 @@ describe("hasPassword, isTeacher", () => {
     await expect(hasPassword(db, "u1")).rejects.toThrow();
   });
 
-  test("teachers 행이 있으면 선생님이다", async () => {
+  test("선생님(teachers), 관리자(admin_members, role admin)는 카카오 대상이 아니다", async () => {
     kit.rows.teachers = (f) =>
       f.profile_id === "t1" ? { profile_id: "t1" } : null;
-    await expect(isTeacher(db, "t1")).resolves.toBe(true);
-    await expect(isTeacher(db, "u1")).resolves.toBe(false);
+    kit.rows.admin_members = (f) =>
+      f.profile_id === "a1" ? { profile_id: "a1" } : null;
+    kit.rows.profiles = (f) =>
+      f.id === "r1" ? { role: "admin" } : { role: "user" };
+    await expect(isKakaoExcluded(db, "t1")).resolves.toBe(true);
+    await expect(isKakaoExcluded(db, "a1")).resolves.toBe(true);
+    await expect(isKakaoExcluded(db, "r1")).resolves.toBe(true);
+    await expect(isKakaoExcluded(db, "u1")).resolves.toBe(false);
+  });
+
+  test("프로필이 없어도 대상 여부를 정한다", async () => {
+    await expect(isKakaoExcluded(db, "u1")).resolves.toBe(false);
+  });
+
+  test("읽기 오류는 던진다(대상으로 보지 않는다)", async () => {
+    kit.rows.admin_members = () => {
+      throw new Error("db down");
+    };
+    await expect(isKakaoExcluded(db, "u1")).rejects.toThrow();
   });
 });

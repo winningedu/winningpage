@@ -18,7 +18,7 @@ import {
 import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
 import { authorizeUrl } from "../../../_lib/auth/kakao/client.js";
 import { setKakaoCookie } from "../../../_lib/auth/kakao/cookie.js";
-import { isTeacher } from "../../../_lib/auth/kakao/links.js";
+import { isKakaoExcluded } from "../../../_lib/auth/kakao/links.js";
 import { publicFactory } from "../../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
 import { publicRoute } from "../../../_lib/hono/public.js";
@@ -49,8 +49,8 @@ export const start = publicFactory
         );
       }
       c.set("userId", authed.userId);
-      // 선생님은 아이디 로그인만 쓴다(결정 3).
-      if (await isTeacher(c.var.supabaseAdmin(), authed.userId)) {
+      // 선생님은 아이디 로그인만 쓴다(결정 3). 관리자도 카카오 대상이 아니다(계약에 다른 코드가 없어 같은 403).
+      if (await isKakaoExcluded(c.var.supabaseAdmin(), authed.userId)) {
         throw new ProblemError(
           403,
           "선생님 계정은 카카오 로그인을 연결할 수 없어요.",

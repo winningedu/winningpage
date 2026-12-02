@@ -6,6 +6,14 @@ const state = vi.hoisted(() => ({
   events: [] as string[],
   createClient: vi.fn(),
   verifyOtp: vi.fn(),
+  excluded: vi.fn(),
+}));
+
+vi.mock("./links.js", () => ({
+  isKakaoExcluded: (...args: unknown[]) => {
+    state.events.push("isKakaoExcluded");
+    return state.excluded(...args);
+  },
 }));
 
 vi.mock("@supabase/supabase-js", () => ({
@@ -53,6 +61,7 @@ beforeEach(() => {
     data: { user: { id: "u1", email: "kid@example.com" } },
     error: null,
   });
+  state.excluded.mockResolvedValue(false);
   generateLink.mockResolvedValue({
     data: { properties: { hashed_token: "hash-1" }, user: { id: "u1" } },
     error: null,
@@ -77,6 +86,7 @@ describe("issueSession", () => {
     });
     expect(state.events).toEqual([
       "getUserById",
+      "isKakaoExcluded",
       "generateLink",
       "createClient",
       "verifyOtp",
@@ -111,6 +121,48 @@ describe("issueSession", () => {
       error: { status: 404 },
     });
     await expect(issueSession(admin, "u1", "1.2.3.4")).rejects.toThrow();
+    expect(generateLink).not.toHaveBeenCalled();
+  });
+
+  test("정지된 회원(banned_until 이 미래)이면 던지고 토큰을 만들지 않는다", async () => {
+    getUserById.mockResolvedValue({
+      data: {
+        user: {
+          id: "u1",
+          email: "kid@example.com",
+          banned_until: new Date(Date.now() + 60_000).toISOString(),
+        },
+      },
+      error: null,
+    });
+    await expect(issueSession(admin, "u1", "1.2.3.4")).rejects.toThrow(
+      "banned",
+    );
+    expect(generateLink).not.toHaveBeenCalled();
+  });
+
+  test("정지가 끝났으면(banned_until 이 과거) 발급한다", async () => {
+    getUserById.mockResolvedValue({
+      data: {
+        user: {
+          id: "u1",
+          email: "kid@example.com",
+          banned_until: new Date(Date.now() - 60_000).toISOString(),
+        },
+      },
+      error: null,
+    });
+    await expect(issueSession(admin, "u1", "1.2.3.4")).resolves.toMatchObject({
+      access_token: "at",
+    });
+  });
+
+  test("선생님이나 관리자면 던지고 토큰을 만들지 않는다", async () => {
+    state.excluded.mockResolvedValue(true);
+    await expect(issueSession(admin, "u1", "1.2.3.4")).rejects.toThrow(
+      "not a kakao target",
+    );
+    expect(state.excluded).toHaveBeenCalledWith(admin, "u1");
     expect(generateLink).not.toHaveBeenCalled();
   });
 
