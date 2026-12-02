@@ -1,5 +1,5 @@
 // [B-1] 회원유형 선택 — docs/login-signup-renewal-spec.md §3.3 B-1, 노드 2393:7714.
-// 학생 회원 / 학부모 회원 선택 → SignupContext에 memberType 저장 후 가입 방법 선택(/signup/method)으로 이동.
+// 학생 회원 / 학부모 회원을 고르면 SignupContext에 memberType 을 저장하고 가입 방법 선택(/signup/method)으로 이동.
 // 로그인 화면에서 카카오 인증을 마치고 온 미가입 회원(카카오 모드)은 방법 선택을 건너뛰고 그 유형의
 // 카카오 가입 다음 단계로 바로 간다(copy.md 6절).
 // icon: Figma 일러스트 에셋(image 282/283)은 T1 단계에서 재추출되지 않아 제공되지 않는다

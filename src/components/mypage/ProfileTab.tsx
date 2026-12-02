@@ -606,7 +606,7 @@ export default function ProfileTab({
         className="mb-5"
       />
 
-      {/* 비밀번호 — 변경 플로우 백엔드 미구현. 카카오로만 로그인하는 계정은 바꿀 비밀번호가 없다. */}
+      {/* 비밀번호. 변경 플로우 백엔드 미구현. 카카오로만 로그인하는 계정은 바꿀 비밀번호가 없다. */}
       {kakaoOnly ? (
         <ProfileField label="비밀번호" className="mb-5">
           <p className="flex min-h-13 min-w-0 flex-1 items-center break-keep rounded-xl border border-line bg-surface-footer px-5 py-2 text-base text-ink-sub">
