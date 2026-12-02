@@ -9,6 +9,7 @@ import {
 } from "@/components/auth";
 import { useSignup } from "@/context/SignupContext";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
+import { KAKAO_COPY } from "@/lib/kakao/copy";
 import { PWNED_PASSWORD_MESSAGE } from "@/lib/pwnedPassword";
 import { normalizeTenantCode } from "@/lib/tenantCode";
 import { runIdentityVerification } from "../identityVerification";
@@ -44,6 +45,7 @@ export default function StudentInfoStep({
     isUnder14,
     verification,
     updateVerification,
+    kakao,
   } = useSignup();
 
   const isCatchAll = tenant?.isCatchAll === true;
@@ -159,61 +161,81 @@ export default function StudentInfoStep({
           autoComplete="name"
         />
 
-        <TextField
-          label="비밀번호"
-          id="school-password"
-          name="password"
-          type="password"
-          size="lg"
-          value={formData.password}
-          onChange={(value) => {
-            pwnedCheck.reset();
-            updateFormData({ password: value });
-          }}
-          onBlur={() => {
-            if (isValidPassword(formData.password))
-              pwnedCheck.checkOnBlur(formData.password);
-          }}
-          helperText={
-            pwnedCheck.pwned
-              ? PWNED_PASSWORD_MESSAGE
-              : INFO_MESSAGES.passwordRule
-          }
-          status={
-            pwnedCheck.pwned ||
-            (formData.password && !isValidPassword(formData.password))
-              ? "error"
-              : "default"
-          }
-          autoComplete="new-password"
-        />
+        {/* 카카오 가입은 비밀번호가 없다. */}
+        {!kakao && (
+          <>
+            <TextField
+              label="비밀번호"
+              id="school-password"
+              name="password"
+              type="password"
+              size="lg"
+              value={formData.password}
+              onChange={(value) => {
+                pwnedCheck.reset();
+                updateFormData({ password: value });
+              }}
+              onBlur={() => {
+                if (isValidPassword(formData.password))
+                  pwnedCheck.checkOnBlur(formData.password);
+              }}
+              helperText={
+                pwnedCheck.pwned
+                  ? PWNED_PASSWORD_MESSAGE
+                  : INFO_MESSAGES.passwordRule
+              }
+              status={
+                pwnedCheck.pwned ||
+                (formData.password && !isValidPassword(formData.password))
+                  ? "error"
+                  : "default"
+              }
+              autoComplete="new-password"
+            />
 
-        <TextField
-          label="비밀번호 확인"
-          id="school-password-confirm"
-          name="passwordConfirm"
-          type="password"
-          size="lg"
-          value={formData.passwordConfirm}
-          onChange={field("passwordConfirm")}
-          helperText={passwordMismatch ? INFO_MESSAGES.passwordMismatch : ""}
-          status={passwordMismatch ? "error" : "default"}
-          autoComplete="new-password"
-        />
+            <TextField
+              label="비밀번호 확인"
+              id="school-password-confirm"
+              name="passwordConfirm"
+              type="password"
+              size="lg"
+              value={formData.passwordConfirm}
+              onChange={field("passwordConfirm")}
+              helperText={
+                passwordMismatch ? INFO_MESSAGES.passwordMismatch : ""
+              }
+              status={passwordMismatch ? "error" : "default"}
+              autoComplete="new-password"
+            />
+          </>
+        )}
 
         {/* 이메일 인증번호는 발송에 시간이 걸리고, 휴대폰 인증은 10분 뒤 만료되어 이메일을 먼저 받는다. */}
-        <EmailVerifyField
-          idPrefix="school"
-          label="이메일"
-          codeLabel="이메일 인증번호"
-          email={formData.email}
-          onEmailChange={(email) => updateFormData({ email })}
-          code={formData.emailCode}
-          onCodeChange={(emailCode) => updateFormData({ emailCode })}
-          name={formData.name.trim()}
-          state={verification.email}
-          onStateChange={(state) => updateVerification("email", state)}
-        />
+        {kakao ? (
+          <TextField
+            label="이메일"
+            id="school-email"
+            name="email"
+            type="email"
+            size="lg"
+            value={kakao.email}
+            helperText={KAKAO_COPY.emailLocked}
+            disabled
+          />
+        ) : (
+          <EmailVerifyField
+            idPrefix="school"
+            label="이메일"
+            codeLabel="이메일 인증번호"
+            email={formData.email}
+            onEmailChange={(email) => updateFormData({ email })}
+            code={formData.emailCode}
+            onCodeChange={(emailCode) => updateFormData({ emailCode })}
+            name={formData.name.trim()}
+            state={verification.email}
+            onStateChange={(state) => updateVerification("email", state)}
+          />
+        )}
 
         <PhoneVerifyField
           idPrefix="school"
