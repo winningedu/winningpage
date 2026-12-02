@@ -77,3 +77,154 @@ describe("computeIsUnder14 오늘 기준", () => {
     expect(computeIsUnder14("20240230")).toBeNull();
   });
 });
+
+const kakaoPending = {
+  mode: "signup" as const,
+  email: "kakao@example.com",
+  name: "김카카오",
+  phone: "01012345678",
+  birthDate: "2008-03-02",
+  gender: "female" as const,
+};
+
+describe("SignupContext 카카오 모드", () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+
+  it("학생으로 카카오 가입을 시작하면 카카오 값을 미리 채운다", () => {
+    const { result } = renderHook(() => useSignup(), { wrapper });
+
+    act(() => {
+      result.current.startKakaoSignup(kakaoPending, "student");
+    });
+
+    expect(result.current.memberType).toBe("student");
+    expect(result.current.kakao).toEqual({
+      email: "kakao@example.com",
+      phone: "01012345678",
+    });
+    expect(result.current.formData).toMatchObject({
+      name: "김카카오",
+      email: "kakao@example.com",
+      phone: "01012345678",
+      gender: "여",
+      parentBirthDate: "",
+    });
+    expect(result.current.birthDate).toBe("20080302");
+    expect(result.current.isUnder14).toBe(false);
+  });
+
+  it("학부모는 생년월일을 학부모 생년월일 칸에 채운다", () => {
+    const { result } = renderHook(() => useSignup(), { wrapper });
+
+    act(() => {
+      result.current.startKakaoSignup(
+        { ...kakaoPending, birthDate: "1980-01-02", gender: null },
+        "parent",
+      );
+    });
+
+    expect(result.current.formData.parentBirthDate).toBe("19800102");
+    expect(result.current.formData.gender).toBe("");
+    expect(result.current.birthDate).toBe("");
+  });
+
+  it("카카오 휴대폰 번호가 없으면 휴대폰 칸을 비워 문자 인증을 받게 한다", () => {
+    const { result } = renderHook(() => useSignup(), { wrapper });
+
+    act(() => {
+      result.current.startKakaoSignup(
+        { ...kakaoPending, phone: null, name: null, birthDate: null },
+        "student",
+      );
+    });
+
+    expect(result.current.kakao?.phone).toBeNull();
+    expect(result.current.formData.phone).toBe("");
+    expect(result.current.formData.name).toBe("");
+    expect(result.current.birthDate).toBe("");
+    expect(result.current.isUnder14).toBeNull();
+  });
+
+  it("새로고침해도 카카오 모드와 인증 상태가 남는다(비밀번호가 없어도 지우지 않는다)", () => {
+    const first = renderHook(() => useSignup(), { wrapper });
+    act(() => {
+      first.result.current.startKakaoSignup(
+        { ...kakaoPending, phone: null },
+        "student",
+      );
+      first.result.current.updateVerification("phone", { verified: true });
+    });
+    first.unmount();
+
+    const { result } = renderHook(() => useSignup(), { wrapper });
+
+    expect(result.current.kakao).toEqual({
+      email: "kakao@example.com",
+      phone: null,
+    });
+    expect(result.current.formData.email).toBe("kakao@example.com");
+    expect(result.current.verification.phone.verified).toBe(true);
+  });
+
+  it("이메일 가입은 지금처럼 새로고침하면 인증 상태를 지운다", () => {
+    const first = renderHook(() => useSignup(), { wrapper });
+    act(() => {
+      first.result.current.updateVerification("phone", { verified: true });
+    });
+    first.unmount();
+
+    const { result } = renderHook(() => useSignup(), { wrapper });
+
+    expect(result.current.kakao).toBeNull();
+    expect(result.current.verification.phone.verified).toBe(false);
+  });
+
+  it("카카오 모드에서 유형을 다시 고르면 새 유형에 맞게 다시 채운다", () => {
+    const { result } = renderHook(() => useSignup(), { wrapper });
+    act(() => {
+      result.current.startKakaoSignup(kakaoPending, null);
+    });
+
+    act(() => {
+      result.current.resetForMemberType("parent");
+    });
+
+    expect(result.current.memberType).toBe("parent");
+    expect(result.current.formData).toMatchObject({
+      email: "kakao@example.com",
+      phone: "01012345678",
+      parentBirthDate: "20080302",
+    });
+  });
+
+  it("카카오 모드를 떠나면 카카오 값을 지우고 유형은 남긴다", () => {
+    const { result } = renderHook(() => useSignup(), { wrapper });
+    act(() => {
+      result.current.startKakaoSignup(kakaoPending, "parent");
+    });
+
+    act(() => {
+      result.current.leaveKakao();
+    });
+
+    expect(result.current.kakao).toBeNull();
+    expect(result.current.memberType).toBe("parent");
+    expect(result.current.formData.email).toBe("");
+    expect(result.current.formData.phone).toBe("");
+  });
+
+  it("처음부터 다시 시작하면 카카오 모드도 끝난다", () => {
+    const { result } = renderHook(() => useSignup(), { wrapper });
+    act(() => {
+      result.current.startKakaoSignup(kakaoPending, "student");
+    });
+
+    act(() => {
+      result.current.resetSignup();
+    });
+
+    expect(result.current.kakao).toBeNull();
+  });
+});
