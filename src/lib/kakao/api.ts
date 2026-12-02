@@ -2,6 +2,7 @@
 // 세션을 돌려주는 호출(세션 교환, 가입 제출, 비밀번호 한 번 로그인)은 받은 세션을 브라우저에 심은 뒤 끝난다.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import type { z } from "zod";
 import { ApiError, api } from "@/lib/http/client";
 import { supabase } from "@/lib/supabase";
@@ -32,7 +33,7 @@ async function adoptSession(session: z.output<typeof kakaoSessionSchema>) {
 
 /** 카카오 동의 화면 주소를 받는다. link 는 로그인한 본인 토큰이 실린다. */
 export function useKakaoStart() {
-  return useMutation({
+  const start = useMutation({
     mutationFn: async (intent: z.output<typeof kakaoIntentSchema>) => {
       const started = await api
         .post("auth/kakao/start", { json: { intent } })
@@ -40,6 +41,18 @@ export function useKakaoStart() {
       return started.authorizeUrl;
     },
   });
+
+  // 카카오 화면에서 뒤로 오면 bfcache 가 이동 중 상태 그대로 되살리므로 되돌린다.
+  const { reset } = start;
+  useEffect(() => {
+    function handlePageShow(event: PageTransitionEvent) {
+      if (event.persisted) reset();
+    }
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, [reset]);
+
+  return start;
 }
 
 /** 시작 실패 문구. 네트워크가 끊긴 경우만 연결 상태 확인을 안내한다. */

@@ -1,7 +1,13 @@
 // 카카오 로그인 버튼: 돌아올 곳을 기억하고 카카오로 보낸다. 돌아와서는 취소, 실패, 이메일 미인증을 알린다.
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/http/client";
@@ -72,6 +78,23 @@ describe("KakaoLoginButton", () => {
     expect(
       JSON.parse(window.sessionStorage.getItem("kakao-return") ?? ""),
     ).toEqual({ origin: "/login?redirect=/mypage", redirect: "/mypage" });
+  });
+
+  it("카카오에서 뒤로 와 bfcache 로 복원되면 버튼을 다시 누를 수 있다", async () => {
+    mocks.post.mockResolvedValue({ authorizeUrl: "https://kauth.example/x" });
+    renderButton("/login");
+    fireEvent.click(screen.getByRole("button", { name: "카카오 로그인" }));
+    await screen.findByText("카카오로 이동 중...");
+
+    act(() => {
+      window.dispatchEvent(
+        new PageTransitionEvent("pageshow", { persisted: true }),
+      );
+    });
+
+    expect(
+      await screen.findByRole("button", { name: "카카오 로그인" }),
+    ).toBeEnabled();
   });
 
   it("시작에 실패하면 실패 문구를 보이고 다시 누를 수 있다", async () => {

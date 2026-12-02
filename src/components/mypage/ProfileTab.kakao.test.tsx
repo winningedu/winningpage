@@ -2,6 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -367,6 +368,26 @@ describe("ProfileTab 카카오 연결 행", () => {
       await screen.findByText("연결 상태를 확인한 뒤 다시 시도해 주세요."),
     ).toBeInTheDocument();
     expect(screen.queryByText(KAKAO_COPY.failed)).not.toBeInTheDocument();
+  });
+
+  it("카카오에서 뒤로 와 bfcache 로 복원되면 연결하기를 다시 누를 수 있다", async () => {
+    mockGet({ linked: false, hasPassword: true });
+    mocks.post.mockResolvedValue({ authorizeUrl: "https://kauth.example/x" });
+    renderTab();
+    fireEvent.click(
+      await screen.findByRole("button", { name: KAKAO_COPY.rowLink }),
+    );
+    await screen.findByRole("button", { name: KAKAO_COPY.leaving });
+
+    act(() => {
+      window.dispatchEvent(
+        new PageTransitionEvent("pageshow", { persisted: true }),
+      );
+    });
+
+    expect(
+      await screen.findByRole("button", { name: KAKAO_COPY.rowLink }),
+    ).toBeEnabled();
   });
 
   it("선생님 화면에는 행이 없고 상태도 묻지 않는다", async () => {
