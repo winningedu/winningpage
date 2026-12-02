@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { getAuthHeader } from "@/lib/apiFetch";
 import { clearAllDrafts } from "@/lib/diagnosisDraft";
 import { ApiError, api } from "@/lib/http/client";
+import { KAKAO_COPY } from "@/lib/kakao/copy";
 import { supabase } from "@/lib/supabase";
 import { deleteAccountResponse } from "../../../shared/account/delete-account.js";
 
@@ -22,6 +23,8 @@ type Step = "reasons" | "notice" | "confirm" | "done";
 interface WithdrawModalProps {
   open: boolean;
   onClose?: () => void;
+  /** 카카오가 연결된 회원이면 탈퇴하면 로그인도 함께 해제된다고 안내한다. */
+  kakaoLinked: boolean;
 }
 
 const ETC_REASON = "기타 사유 (직접 입력)";
@@ -47,7 +50,11 @@ const NO_SESSION_MESSAGE =
   "로그인 정보를 확인할 수 없어요. 다시 로그인해 주세요.";
 const FAILED_MESSAGE = "탈퇴 처리에 실패했어요. 잠시 후 다시 시도해 주세요.";
 
-export default function WithdrawModal({ open, onClose }: WithdrawModalProps) {
+export default function WithdrawModal({
+  open,
+  onClose,
+  kakaoLinked,
+}: WithdrawModalProps) {
   const [step, setStep] = useState<Step>("reasons");
   const [reason, setReason] = useState("");
   const [etcText, setEtcText] = useState("");
@@ -210,7 +217,8 @@ export default function WithdrawModal({ open, onClose }: WithdrawModalProps) {
             </div>
 
             <div className="mt-5 whitespace-pre-line rounded-xl bg-[#FCEAEE] px-4 py-3 text-xs leading-relaxed text-[#D6336C]">
-              {NOTICE}
+              <p className="whitespace-pre-line">{NOTICE}</p>
+              {kakaoLinked && <p>{KAKAO_COPY.withdrawNotice}</p>}
             </div>
 
             <div className="mt-6 grid grid-cols-2 gap-2">

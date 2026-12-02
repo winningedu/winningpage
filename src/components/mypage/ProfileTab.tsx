@@ -691,6 +691,7 @@ export default function ProfileTab({
 
       <WithdrawModal
         open={withdrawOpen}
+        kakaoLinked={kakaoStatus?.linked === true}
         onClose={() => setWithdrawOpen(false)}
       />
 

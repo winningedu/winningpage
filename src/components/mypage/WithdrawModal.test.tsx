@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { KAKAO_COPY } from "@/lib/kakao/copy";
 import WithdrawModal from "./WithdrawModal";
 
 const mocks = vi.hoisted(() => ({
@@ -23,10 +24,10 @@ vi.mock("@/lib/supabase", () => ({
 
 import { ApiError } from "@/lib/http/client";
 
-function renderModal() {
+function renderModal(kakaoLinked = false) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <WithdrawModal open />
+      <WithdrawModal open kakaoLinked={kakaoLinked} />
     </QueryClientProvider>,
   );
 }
@@ -47,6 +48,22 @@ beforeEach(() => {
   mocks.signOut.mockReset();
   mocks.signOut.mockResolvedValue({ error: null });
   vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("WithdrawModal 카카오 안내", () => {
+  it("카카오가 연결돼 있으면 안내 상자에 해제 안내 줄을 더한다", () => {
+    renderModal(true);
+
+    expect(screen.getByText(KAKAO_COPY.withdrawNotice)).toBeInTheDocument();
+  });
+
+  it("카카오가 연결돼 있지 않으면 해제 안내 줄이 없다", () => {
+    renderModal(false);
+
+    expect(
+      screen.queryByText(KAKAO_COPY.withdrawNotice),
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe("WithdrawModal 학습진단 초안", () => {

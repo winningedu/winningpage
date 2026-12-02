@@ -129,6 +129,30 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+describe("ProfileTab 회원 탈퇴 안내", () => {
+  it("카카오가 연결돼 있으면 탈퇴 창에 해제 안내가 나온다", async () => {
+    mockGet({ linked: true, hasPassword: true });
+    renderTab();
+
+    await screen.findByText(KAKAO_COPY.rowLinked);
+    fireEvent.click(screen.getByRole("button", { name: "회원탈퇴" }));
+
+    expect(screen.getByText(KAKAO_COPY.withdrawNotice)).toBeInTheDocument();
+  });
+
+  it("카카오가 연결돼 있지 않으면 탈퇴 창에 해제 안내가 없다", async () => {
+    mockGet({ linked: false, hasPassword: true });
+    renderTab();
+
+    await screen.findByText(KAKAO_COPY.rowNotLinked);
+    fireEvent.click(screen.getByRole("button", { name: "회원탈퇴" }));
+
+    expect(
+      screen.queryByText(KAKAO_COPY.withdrawNotice),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe("ProfileTab 카카오 전용 계정", () => {
   async function countChangeButtons(hasPassword: boolean) {
     mockGet({ linked: true, hasPassword });
