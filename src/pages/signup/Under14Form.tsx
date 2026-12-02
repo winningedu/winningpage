@@ -98,13 +98,19 @@ function isValidPassword(value: string) {
 // complete_signup_profile이 raise 하는 코드를 사용자 문구로 옮긴다.
 // 앞 5건은 C-1과 공통이고, guardian_* / identity_* 3건은 D-2에만 해당한다
 // (sql/84_under14_signup.sql (3)).
+function isDuplicatePhone(raw?: string) {
+  return String(raw || "")
+    .toLowerCase()
+    .includes("duplicate_phone");
+}
+
 function getSignupRpcMessage(raw?: string) {
   const message = String(raw || "").toLowerCase();
 
   if (message.includes("duplicate_email")) {
     return "이미 가입된 이메일입니다. 로그인 페이지에서 로그인해 주세요.";
   }
-  if (message.includes("duplicate_phone")) {
+  if (isDuplicatePhone(raw)) {
     return "이미 가입에 사용된 전화번호입니다.";
   }
   if (message.includes("not_authenticated")) {
@@ -511,6 +517,8 @@ export default function Under14Form() {
 
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState("");
+  // 잠긴 카카오 번호가 중복이라는 거절. 문구가 아니라 이 표시로 이메일 가입 출구를 보인다.
+  const [duplicatePhone, setDuplicatePhone] = useState(false);
 
   // 제출 시퀀스는 C-1(StudentForm)과 같다: 세션 확인 → 비밀번호 반영 →
   // complete_signup_profile → C-2(StudentComplete). D-2만의 차이는 두 가지다.
@@ -524,6 +532,7 @@ export default function Under14Form() {
   // 경우에만 휴대폰 인증 강제를 면제한다. 번호를 적었다면 면제되지 않는다.
   async function handleNext() {
     setFormError("");
+    setDuplicatePhone(false);
     setLoading(true);
 
     try {
@@ -639,6 +648,7 @@ export default function Under14Form() {
 
       if (profile.kind === "rejected") {
         setFormError(getSignupRpcMessage(profile.message));
+        setDuplicatePhone(isDuplicatePhone(profile.message));
         return;
       }
 
@@ -955,7 +965,7 @@ export default function Under14Form() {
           {formError}
         </p>
       )}
-      {kakao && formError === getSignupRpcMessage("duplicate_phone") && (
+      {kakao && duplicatePhone && (
         <KakaoEmailSignupAction
           onLeave={() => {
             exitingKakao.current = true;

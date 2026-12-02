@@ -17,7 +17,7 @@ import { runIdentityVerification } from "../identityVerification";
 import KakaoEmailSignupAction from "../KakaoEmailSignupAction";
 import { isValidPassword } from "../StudentForm";
 import { useKakaoPrefill } from "../useKakaoPrefill";
-import { INFO_MESSAGES, PHONE_MESSAGES } from "./copy";
+import { INFO_MESSAGES } from "./copy";
 import EmailVerifyField from "./EmailVerifyField";
 import Notice from "./Notice";
 import PhoneVerifyField from "./PhoneVerifyField";
@@ -385,9 +385,7 @@ export default function StudentInfoStep({
           {...(submitError.hint && { hint: submitError.hint })}
         />
       )}
-      {kakao && submitError?.message === PHONE_MESSAGES.taken && (
-        <KakaoEmailSignupAction />
-      )}
+      {kakao && submitError?.duplicatePhone && <KakaoEmailSignupAction />}
 
       <StepActions
         onPrev={onPrev}

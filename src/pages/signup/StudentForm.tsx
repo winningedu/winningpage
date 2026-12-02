@@ -266,6 +266,8 @@ export default function StudentForm() {
 
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState("");
+  // 잠긴 카카오 번호가 중복이라는 거절. 문구가 아니라 이 표시로 이메일 가입 출구를 보인다.
+  const [duplicatePhone, setDuplicatePhone] = useState(false);
   const pwnedCheck = usePwnedPasswordCheck();
   const isProfileRegistered = useProfileRegistered();
   const completeProfile = useCompleteSignupProfile();
@@ -417,6 +419,7 @@ export default function StudentForm() {
   //   기억한다 — 지웠다 다시 입력하는 것만으로 기회가 깎이면 안 된다.
   async function requestPhoneCode() {
     setFormError("");
+    setDuplicatePhone(false);
 
     if (!isValidPhone(formData.phone)) {
       setPhoneMessage({
@@ -520,6 +523,7 @@ export default function StudentForm() {
   // 중복 차단 대상이 아니다 — api/_routes/send-phone-code.ts 참고).
   async function requestGuardianPhoneCode() {
     setFormError("");
+    setDuplicatePhone(false);
 
     if (!isValidPhone(formData.guardianPhone)) {
       setGuardianMessage({
@@ -625,6 +629,7 @@ export default function StudentForm() {
     const normalizedEmail = formData.email.trim().toLowerCase();
 
     setFormError("");
+    setDuplicatePhone(false);
 
     if (!normalizedEmail) {
       setEmailMessage({
@@ -873,6 +878,7 @@ export default function StudentForm() {
 
   async function handleSubmit() {
     setFormError("");
+    setDuplicatePhone(false);
 
     const validationMessage = validateForm();
 
@@ -967,6 +973,7 @@ export default function StudentForm() {
             errorMessage.includes("phone"))
         ) {
           setFormError(DUPLICATE_PHONE_MESSAGE);
+          setDuplicatePhone(true);
           return;
         }
 
@@ -1114,7 +1121,7 @@ export default function StudentForm() {
           {formError}
         </p>
       )}
-      {kakao && formError === DUPLICATE_PHONE_MESSAGE && (
+      {kakao && duplicatePhone && (
         <KakaoEmailSignupAction
           onLeave={() => {
             exitingKakao.current = true;

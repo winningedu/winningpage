@@ -202,6 +202,8 @@ export default function ParentForm() {
   const kakaoComplete = useKakaoCompleteProfile();
   const signupWelcome = useSignupWelcome();
   const [formError, setFormError] = useState("");
+  // 잠긴 카카오 번호가 중복이라는 거절. 문구가 아니라 이 표시로 이메일 가입 출구를 보인다.
+  const [duplicatePhone, setDuplicatePhone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const phoneCooldown = useCooldown(PHONE_RESEND_COOLDOWN_SECONDS);
@@ -545,6 +547,7 @@ export default function ParentForm() {
 
     setSubmitting(true);
     setFormError("");
+    setDuplicatePhone(false);
 
     try {
       if (!kakao && !(await prepareEmailAccount())) return;
@@ -603,6 +606,7 @@ export default function ParentForm() {
             ? matched[1]
             : `회원 정보 저장 중 문제가 발생했습니다: ${profile.message}`,
         );
+        setDuplicatePhone(matched?.[1] === DUPLICATE_PHONE_MESSAGE);
         return;
       }
 
@@ -898,9 +902,7 @@ export default function ParentForm() {
       {formError && (
         <p className="w-full text-center text-sm text-red-500">{formError}</p>
       )}
-      {kakao && formError === DUPLICATE_PHONE_MESSAGE && (
-        <KakaoEmailSignupAction />
-      )}
+      {kakao && duplicatePhone && <KakaoEmailSignupAction />}
 
       {!canSubmit && !submitting && submitValidationMessage && (
         <p role="status" className="w-full text-xs text-ink-sub">
