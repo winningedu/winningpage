@@ -49,7 +49,7 @@ function KakaoSeed() {
   const { startKakaoSignup } = useSignup();
   // biome-ignore lint/correctness/useExhaustiveDependencies: 처음 한 번만 채운다
   useEffect(() => {
-    startKakaoSignup(KAKAO_PENDING, "student");
+    startKakaoSignup("student");
   }, []);
   return null;
 }
@@ -87,11 +87,14 @@ interface Reply {
 
 const calls: { url: string; body: Record<string, unknown> }[] = [];
 
-function mockApi(kakaoSignup: Reply) {
+const PENDING_OK: Reply = { body: KAKAO_PENDING };
+
+function mockApi(kakaoSignup: Reply, pendingReply: Reply = PENDING_OK) {
   stubBrowserRequest();
   const routes: Record<string, Reply> = {
     "/api/signup/tenant-lookup": { body: TENANT },
     "/api/auth/kakao/signup": kakaoSignup,
+    "/api/auth/kakao/pending": pendingReply,
   };
   vi.stubGlobal(
     "fetch",
@@ -153,7 +156,7 @@ function renderKakaoSignup() {
 async function goToGuardian() {
   renderKakaoSignup();
   fireEvent.click(
-    screen.getByRole("checkbox", {
+    await screen.findByRole("checkbox", {
       name: /아래 스쿨멘토 약관 및 이용 방침에 동의합니다/,
     }),
   );
@@ -256,7 +259,44 @@ describe("SchoolSignup 카카오 모드 제출", () => {
     const flow = JSON.parse(
       window.sessionStorage.getItem("signup-flow") ?? "{}",
     );
-    expect(flow.kakao ?? null).toBeNull();
+    expect(flow.kakao).toBe(false);
+  });
+
+  it("카카오 모드인데 임시 보관 조회가 401이면 가입 방법 선택으로 돌아가고 모드를 끝낸다", async () => {
+    mockApi(
+      { body: KAKAO_SIGNUP_OK },
+      { status: 401, body: { code: "KAKAO_PENDING_MISSING" } },
+    );
+    renderKakaoSignup();
+
+    expect(await screen.findByTestId("path")).toHaveTextContent(
+      "/signup/method error",
+    );
+    expect(
+      JSON.parse(window.sessionStorage.getItem("signup-flow") ?? "{}").kakao,
+    ).toBe(false);
+  });
+
+  it("새로고침 뒤 카카오 값은 저장소에 없고 임시 보관 조회로 다시 받는다", async () => {
+    mockApi({ body: KAKAO_SIGNUP_OK });
+    await goToGuardian();
+
+    const stored = window.sessionStorage.getItem("signup-flow") ?? "";
+    expect(JSON.parse(stored).kakao).toBe(true);
+    expect(stored).not.toContain("김카카오");
+    expect(stored).not.toContain("kakao@example.com");
+  });
+
+  it("가입에 성공하면 카카오 모드를 끝낸다", async () => {
+    mockApi({ body: KAKAO_SIGNUP_OK });
+    await goToGuardian();
+
+    click("건너뛰기");
+
+    await screen.findByRole("button", { name: "학습진단 시작하기" });
+    expect(
+      JSON.parse(window.sessionStorage.getItem("signup-flow") ?? "{}").kakao,
+    ).toBe(false);
   });
 
   it("이미 가입이 끝났으면 성공으로 보지 않고 로그인으로 보낸다", async () => {

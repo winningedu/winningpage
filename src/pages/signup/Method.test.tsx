@@ -134,19 +134,15 @@ describe("Method 가입 방법 선택", () => {
   it("카카오 모드였다면 이메일로 가입하기가 카카오 모드를 끝낸다", async () => {
     renderMethod({
       memberType: "parent",
-      kakao: {
-        email: "kakao@example.com",
-        phone: "01012345678",
-        name: "김카카오",
-        birthDate: "19800101",
-        gender: "남",
-      },
-      formData: { email: "kakao@example.com", phone: "01012345678" },
+      kakao: true,
+      birthDate: "",
+      formData: { region: "서울" },
     });
 
     fireEvent.click(screen.getByRole("button", { name: "이메일로 가입하기" }));
 
-    await waitFor(() => expect(storedFlow().kakao).toBeNull());
-    expect(storedFlow().formData.email).toBe("");
+    await waitFor(() => expect(storedFlow().kakao).toBe(false));
+    expect(storedFlow().birthDate).toBe("");
+    expect(storedFlow().formData.region).toBe("");
   });
 });

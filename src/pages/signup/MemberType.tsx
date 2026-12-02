@@ -6,6 +6,7 @@
 // (§6.2) — 임시로 lucide-react 아이콘을 자리표시자로 사용. 실제 일러스트 확보 시 교체 필요.
 
 import { GraduationCap, Users } from "lucide-react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router";
 import {
   AuthLayout,
@@ -15,12 +16,21 @@ import {
 } from "@/components/auth";
 import { site } from "@/config/site";
 import { useSignup } from "@/context/SignupContext";
+import { kakaoSignupExit, useKakaoPending } from "@/lib/kakao/api";
 import { KAKAO_COPY } from "@/lib/kakao/copy";
 import { kakaoSignupPath } from "@/lib/kakao/flow";
 
 export default function MemberType() {
   const navigate = useNavigate();
-  const { resetForMemberType, kakao } = useSignup();
+  const { resetForMemberType, kakao: kakaoMode, leaveKakao } = useSignup();
+  // 카카오 값(생년월일)은 임시 보관 쿠키에서 받는다. 쿠키가 사라졌으면 카카오 모드를 끝낸다.
+  const pending = useKakaoPending(kakaoMode);
+  const kakao = kakaoMode ? pending.data : undefined;
+  const pendingExpired = kakaoSignupExit(pending.error) === "expired";
+
+  useEffect(() => {
+    if (kakaoMode && pendingExpired) leaveKakao();
+  }, [kakaoMode, pendingExpired, leaveKakao]);
 
   // 유형을 다시 고르는 경우(뒤로가기 등)를 포함해 항상 이 화면이 유형 "전환"의 진입점이므로
   // setMemberType 대신 resetForMemberType을 사용한다 — 이전 유형에서 남은 formData/agreements/
@@ -30,9 +40,16 @@ export default function MemberType() {
   // 'parent'로 확정되더라도, 학부모 온보딩(E-2~E-8) 각 화면은 parentSignupCompleted 가드로
   // 별도 보호되므로 ParentForm에서 실제 가입을 완료하지 않는 한 하위 화면으로 진입할 수 없다.
   function handleSelect(memberType: "student" | "parent") {
+    // 카카오 값을 받는 중에는 어느 길로 갈지 정할 수 없어 기다린다.
+    if (kakaoMode && pending.isLoading) return;
     resetForMemberType(memberType);
     navigate(
-      kakao ? kakaoSignupPath(memberType, kakao.birthDate) : "/signup/method",
+      kakao
+        ? kakaoSignupPath(
+            memberType,
+            (kakao.birthDate ?? "").replaceAll("-", ""),
+          )
+        : "/signup/method",
     );
   }
 

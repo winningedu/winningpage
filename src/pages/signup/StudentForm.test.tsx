@@ -1,9 +1,16 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { useEffect } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SignupProvider, useSignup } from "@/context/SignupContext";
 import { trackEvent } from "@/lib/analytics";
+import { ApiError } from "@/lib/http/client";
 import StudentForm from "./StudentForm";
 
 const mocks = vi.hoisted(() => ({
@@ -12,6 +19,16 @@ const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
   completeProfile: vi.fn(),
   kakaoComplete: vi.fn(),
+  pending: {
+    data: undefined as unknown,
+    error: null as unknown,
+    isLoading: false,
+  },
+}));
+
+vi.mock("@/lib/kakao/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/kakao/api")>()),
+  useKakaoPending: () => mocks.pending,
 }));
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
@@ -97,6 +114,7 @@ function renderForm() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.pending = { data: undefined, error: null, isLoading: false };
   window.sessionStorage.clear();
   mocks.checkPwnedPassword.mockResolvedValue("ok");
   mocks.applySignupPassword.mockResolvedValue({ ok: true });
@@ -266,13 +284,13 @@ const KAKAO_PENDING = {
   gender: "male" as const,
 };
 
-// 카카오 결과 화면이 채운 상태(새로고침 뒤와 같다)에서 지역, 재학 구분, 약관만 더 채운다.
-// 이 화면은 첫 렌더에 유형과 나이를 확인하므로 저장소에 미리 넣어 둔다.
-function KakaoSeed({ phone }: { phone: string | null }) {
+// 카카오 결과 화면이 모드 표시만 남긴 상태(새로고침 뒤와 같다)에서 지역, 재학 구분, 약관만 더 채운다.
+// 카카오 값은 저장소에 없고 임시 보관 조회(모의)로 받는다.
+function KakaoSeed() {
   const { startKakaoSignup, updateFormData, updateAgreements } = useSignup();
   // biome-ignore lint/correctness/useExhaustiveDependencies: 처음 한 번만 채운다
   useEffect(() => {
-    startKakaoSignup({ ...KAKAO_PENDING, phone }, "student");
+    startKakaoSignup("student");
     updateFormData({ region: "서울", schoolType: "N수생" });
     updateAgreements({
       service: true,
@@ -284,9 +302,14 @@ function KakaoSeed({ phone }: { phone: string | null }) {
 }
 
 function seedStoredFlow(phone: string | null) {
+  mocks.pending = {
+    data: { ...KAKAO_PENDING, phone },
+    error: null,
+    isLoading: false,
+  };
   render(
     <SignupProvider>
-      <KakaoSeed phone={phone} />
+      <KakaoSeed />
     </SignupProvider>,
   ).unmount();
 }
@@ -400,6 +423,85 @@ describe("StudentForm 카카오 모드", () => {
     );
     expect(flow.linkCode).toBe("LC1");
     expect(flow.signupCompleted).toBe(true);
+  });
+
+  it("새로고침 뒤에는 저장소에 없는 카카오 이메일을 임시 보관 조회로 다시 채운다", async () => {
+    renderKakaoForm();
+
+    const stored = window.sessionStorage.getItem("signup-flow") ?? "";
+    expect(stored).not.toContain("kakao@example.com");
+    const email = (await screen.findByLabelText(
+      "아이디(이메일)",
+    )) as HTMLInputElement;
+    expect(email.value).toBe("kakao@example.com");
+  });
+
+  it("카카오 값을 받는 동안은 잠긴 칸을 빈 값으로 그리지 않는다", () => {
+    renderKakaoForm();
+    mocks.pending = { data: undefined, error: null, isLoading: true };
+    cleanup();
+    render(
+      <MemoryRouter initialEntries={["/signup/student"]}>
+        <SignupProvider>
+          <Routes>
+            <Route path="/signup/student" element={<StudentForm />} />
+            <Route path="*" element={<Probe />} />
+          </Routes>
+        </SignupProvider>
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByLabelText("아이디(이메일)")).toBeNull();
+    expect(screen.queryByTestId("path")).toBeNull();
+  });
+
+  it("카카오 모드인데 임시 보관 조회가 401이면 가입 방법 선택으로 돌아가고 모드를 끝낸다", async () => {
+    renderKakaoForm();
+    mocks.pending = {
+      data: undefined,
+      error: new ApiError({
+        status: 401,
+        code: "KAKAO_PENDING_MISSING",
+        detail: "expired",
+      }),
+      isLoading: false,
+    };
+    cleanup();
+    render(
+      <MemoryRouter initialEntries={["/signup/student"]}>
+        <SignupProvider>
+          <Routes>
+            <Route path="/signup/student" element={<StudentForm />} />
+            <Route path="*" element={<Probe />} />
+          </Routes>
+        </SignupProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("path")).toHaveTextContent(
+        "/signup/method error",
+      ),
+    );
+    expect(
+      JSON.parse(window.sessionStorage.getItem("signup-flow") ?? "{}").kakao,
+    ).toBe(false);
+  });
+
+  it("가입에 성공하면 카카오 모드를 끝낸다", async () => {
+    renderKakaoForm();
+
+    await submitWhenReady();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("path")).toHaveTextContent(
+        "/signup/student/complete",
+      ),
+    );
+    const flow = JSON.parse(
+      window.sessionStorage.getItem("signup-flow") ?? "{}",
+    );
+    expect(flow.kakao).toBe(false);
   });
 
   it("임시 보관이 사라졌으면 가입 방법 선택으로 돌아간다", async () => {

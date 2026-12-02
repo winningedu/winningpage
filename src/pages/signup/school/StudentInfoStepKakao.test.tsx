@@ -9,6 +9,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { useEffect } from "react";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SignupProvider, useSignup } from "@/context/SignupContext";
 import StudentInfoStep from "./StudentInfoStep";
@@ -24,6 +25,15 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getUser: vi.fn(), getSession: vi.fn() } },
 }));
 
+const pendingMock = vi.hoisted(() => ({
+  value: { data: undefined as unknown, error: null as unknown },
+}));
+
+vi.mock("@/lib/kakao/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/kakao/api")>()),
+  useKakaoPending: () => pendingMock.value,
+}));
+
 const KAKAO_PENDING = {
   mode: "signup" as const,
   email: "kakao@example.com",
@@ -33,12 +43,13 @@ const KAKAO_PENDING = {
   gender: "male" as const,
 };
 
-// 카카오 결과 화면이 채운 상태(새로고침 뒤와 같다)에서 학년과 반만 더 채운다.
-function KakaoSeed({ phone }: { phone: string | null }) {
+// 카카오 결과 화면이 모드 표시를 남긴 상태(새로고침 뒤와 같다)에서 학년과 반만 더 채운다.
+// 카카오 값은 임시 보관 조회(모의)로 받는다.
+function KakaoSeed() {
   const { startKakaoSignup, updateFormData } = useSignup();
   // biome-ignore lint/correctness/useExhaustiveDependencies: 처음 한 번만 채운다
   useEffect(() => {
-    startKakaoSignup({ ...KAKAO_PENDING, phone }, "student");
+    startKakaoSignup("student");
     updateFormData({ grade: "중2", className: "3" });
   }, []);
   return null;
@@ -48,22 +59,30 @@ function renderKakaoStep(
   phone: string | null = KAKAO_PENDING.phone,
   onNext = vi.fn(),
 ) {
+  pendingMock.value = { data: { ...KAKAO_PENDING, phone }, error: null };
   render(
     <SignupProvider>
-      <KakaoSeed phone={phone} />
+      <KakaoSeed />
     </SignupProvider>,
   ).unmount();
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <SignupProvider>
-        <StudentInfoStep onPrev={vi.fn()} onNext={onNext} submitError={null} />
-      </SignupProvider>
+      <MemoryRouter>
+        <SignupProvider>
+          <StudentInfoStep
+            onPrev={vi.fn()}
+            onNext={onNext}
+            submitError={null}
+          />
+        </SignupProvider>
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
 
 beforeEach(() => {
   window.sessionStorage.clear();
+  pendingMock.value = { data: undefined, error: null };
   mockCheckPwnedPassword.mockReset();
 });
 
@@ -80,6 +99,28 @@ describe("StudentInfoStep 카카오 모드", () => {
     expect(screen.queryByLabelText("이메일 인증번호")).toBeNull();
     expect(screen.queryByLabelText("비밀번호")).toBeNull();
     expect(screen.queryByLabelText("비밀번호 확인")).toBeNull();
+  });
+
+  it("카카오 값을 받기 전에는 잠긴 칸을 그리지 않는다", () => {
+    renderKakaoStep();
+    cleanup();
+    pendingMock.value = { data: undefined, error: null };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <SignupProvider>
+            <StudentInfoStep
+              onPrev={vi.fn()}
+              onNext={vi.fn()}
+              submitError={null}
+            />
+          </SignupProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.queryByLabelText("이메일")).toBeNull();
+    expect(screen.queryByLabelText("휴대폰번호")).toBeNull();
   });
 
   it("카카오 휴대폰 번호가 있으면 형식을 맞춰 잠그고 문자 인증 칸은 없다", () => {

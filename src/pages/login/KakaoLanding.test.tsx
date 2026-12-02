@@ -159,11 +159,12 @@ describe("KakaoLanding 새 가입(signup)", () => {
     expect(mocks.get).toHaveBeenCalledWith("auth/kakao/pending", {
       signal: expect.any(AbortSignal),
     });
-    expect(storedFlow().kakao).toMatchObject({
-      email: "kakao@example.com",
-      phone: "01012345678",
-    });
-    expect(storedFlow().formData.parentBirthDate).toBe("19800102");
+    expect(storedFlow().kakao).toBe(true);
+    expect(storedFlow().memberType).toBe("parent");
+    const raw = window.sessionStorage.getItem("signup-flow") ?? "";
+    expect(raw).not.toContain("kakao@example.com");
+    expect(raw).not.toContain("01012345678");
+    expect(raw).not.toContain("19800102");
   });
 
   it("위닝 학생 14세 이상은 생년월일 화면을 건너뛰고 가입 폼으로 간다", async () => {
@@ -175,7 +176,8 @@ describe("KakaoLanding 새 가입(signup)", () => {
     );
 
     await landedAt("/signup/student");
-    expect(storedFlow().birthDate).toBe("20000505");
+    expect(storedFlow().kakao).toBe(true);
+    expect(storedFlow().birthDate).toBe("");
   });
 
   it("로그인에서 왔으면 유형 선택으로 가고 유형은 비운다", async () => {
@@ -189,7 +191,7 @@ describe("KakaoLanding 새 가입(signup)", () => {
     await landedAt("/signup");
     expect(screen.getByTestId("path").textContent).toBe("/signup");
     expect(storedFlow().memberType).toBeNull();
-    expect(storedFlow().kakao).not.toBeNull();
+    expect(storedFlow().kakao).toBe(true);
   });
 
   it("임시 보관이 없으면 출발한 화면으로 돌아가 실패를 알린다", async () => {
@@ -204,7 +206,29 @@ describe("KakaoLanding 새 가입(signup)", () => {
 
     await landedAt("/signup/method");
     expect(screen.getByTestId("notice")).toHaveTextContent("error");
-    expect(storedFlow().kakao ?? null).toBeNull();
+    expect(storedFlow().kakao).toBe(false);
+  });
+});
+
+// 이전 가입 시도가 남긴 카카오 모드가 다른 결과 뒤에도 남아 유형 선택과 폼을 잠그지 않게 한다.
+describe("KakaoLanding 그 밖의 결과는 남아 있던 카카오 모드를 끝낸다", () => {
+  it.each([
+    ["session", "result=session&intent=login"],
+    ["cancelled", "result=cancelled&intent=signup"],
+    ["error", "result=error&intent=login"],
+    ["email_unverified", "result=email_unverified&intent=signup"],
+    ["link_required", "result=link_required&intent=login"],
+    ["linked", "result=linked&intent=link"],
+    ["알 수 없는 결과", "result=hacked&intent=login"],
+  ])("%s", async (_, query) => {
+    mocks.post.mockResolvedValue(session);
+    arrive(
+      query,
+      { origin: "/login", redirect: null },
+      { kakao: true, memberType: "student" },
+    );
+
+    await waitFor(() => expect(storedFlow().kakao).toBe(false));
   });
 });
 

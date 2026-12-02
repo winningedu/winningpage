@@ -79,7 +79,7 @@ import {
   useKakaoCompleteProfile,
   useProfileRegistered,
 } from "./api";
-import { useKakaoSignupExit } from "./useKakaoSignupExit";
+import { useKakaoPrefill } from "./useKakaoPrefill";
 
 type FieldStatus = "default" | "error" | "success";
 
@@ -256,8 +256,10 @@ export default function StudentForm() {
     updateVerification,
     setSignupCompleted,
     setLinkCode,
-    kakao,
+    endKakao,
   } = useSignup();
+  // 카카오 값은 임시 보관 쿠키에서 받는다. 받아 채우기 전(waiting)에는 폼을 그리지 않는다.
+  const { kakao, waiting, exitKakao, exitingKakao } = useKakaoPrefill();
   // 카카오 휴대폰 번호로 가입하면 번호를 잠그고 문자 인증과 "본인 휴대폰 없음"을 건너뛴다.
   const phoneLocked = Boolean(kakao?.phone);
 
@@ -267,8 +269,6 @@ export default function StudentForm() {
   const isProfileRegistered = useProfileRegistered();
   const completeProfile = useCompleteSignupProfile();
   const kakaoComplete = useKakaoCompleteProfile();
-  const exitKakao = useKakaoSignupExit();
-  const exitingKakao = useRef(false);
   const [phoneMessage, setPhoneMessage] = useState<FieldMessage>({
     text: "",
     status: "default",
@@ -305,11 +305,11 @@ export default function StudentForm() {
   // 경우에도 이 화면(14세 이상 전용)에 머무르지 않도록 함께 막는다.
   useEffect(() => {
     // 카카오 가입이 막혀 폼을 떠나는 중이면 이 가드가 목적지를 덮어쓰지 않게 한다.
-    if (exitingKakao.current) return;
+    if (exitingKakao.current || waiting) return;
     if (memberType !== "student" || isUnder14 !== false) {
       navigate("/signup", { replace: true });
     }
-  }, [memberType, isUnder14, navigate]);
+  }, [memberType, isUnder14, navigate, waiting, exitingKakao]);
 
   const passwordValid = formData.password
     ? isValidPassword(formData.password)
@@ -1080,6 +1080,7 @@ export default function StudentForm() {
       //   상태로 넘어가면 사용자가 방금 만든 계정으로 다시 로그인해야 했다.
       //   ParentForm도 같은 이유로 세션을 유지한다(그쪽은 자녀 연결 조회가 로그인을
       //   요구해서 더 강하게 필요하다).
+      endKakao();
       navigate("/signup/student/complete");
     } catch (error) {
       // toErrorMessage 를 거친다 — error.message 를 그대로 붙이면 auth-js 가
@@ -1091,6 +1092,8 @@ export default function StudentForm() {
       setLoading(false);
     }
   }
+
+  if (waiting) return null;
 
   return (
     <AuthLayout>

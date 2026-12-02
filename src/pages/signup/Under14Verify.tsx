@@ -28,6 +28,7 @@ import {
 } from "@/components/auth";
 import { useSignup } from "@/context/SignupContext";
 import { runIdentityVerification } from "./identityVerification";
+import { useKakaoPrefill } from "./useKakaoPrefill";
 
 // 만 14세 미만 가입 플로우 전체를 가리는 플래그 — StudentBirth.jsx와 동일.
 // off인 배포에서는 URL 직접 진입도 막는다.
@@ -37,6 +38,8 @@ const UNDER14_SIGNUP_ENABLED =
 export default function Under14Verify() {
   const navigate = useNavigate();
   const { memberType, isUnder14, updateVerification } = useSignup();
+  // 카카오 가입의 생년월일(나이 판정)은 임시 보관 쿠키에서 받는다. 받아 채우기 전(waiting)에는 가드가 움직이지 않는다.
+  const { waiting, exitingKakao } = useKakaoPrefill();
 
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState("");
@@ -46,6 +49,7 @@ export default function Under14Verify() {
   // /signup으로 되돌린다. isUnder14가 true로 확정되지 않은 모든 경우(false=14세 이상 확정,
   // null=생년월일 미입력/판정 불가 포함)는 B-2(생년월일 입력)로 되돌려 대칭적으로 가드한다.
   useEffect(() => {
+    if (exitingKakao.current || waiting) return;
     if (memberType !== "student") {
       navigate("/signup", { replace: true });
       return;
@@ -57,7 +61,7 @@ export default function Under14Verify() {
     if (isUnder14 !== true) {
       navigate("/signup/student/birth", { replace: true });
     }
-  }, [memberType, isUnder14, navigate]);
+  }, [memberType, isUnder14, navigate, waiting, exitingKakao]);
 
   // ⚠️ 팝업 차단을 피하려면 이 핸들러가 runIdentityVerification을 직접 불러야 한다.
   //   중간에 다른 await를 끼워 넣으면 창이 사용자 제스처와 분리돼 차단된다.
@@ -93,6 +97,8 @@ export default function Under14Verify() {
       setVerifying(false);
     }
   }
+
+  if (waiting) return null;
 
   return (
     <AuthLayout width="wide">

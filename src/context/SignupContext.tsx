@@ -21,17 +21,6 @@ type MemberType = "student" | "parent" | null;
 
 type KakaoPending = z.output<typeof kakaoPendingResponseSchema>;
 
-// 카카오로 가입 중일 때 잠그는 두 값(카카오 계정 이메일, 카카오 휴대폰 번호). null 이면 이메일 가입이다.
-// 서버는 이 값을 믿지 않고 임시 보관 쿠키의 값으로 덮어쓴다. 화면 잠금 표시에만 쓴다.
-interface KakaoSignup {
-  email: string;
-  phone: string | null;
-  // 유형을 다시 고를 때 새 유형 칸에 다시 채우는 값.
-  name: string;
-  birthDate: string; // 'YYYYMMDD' 8자리, 없으면 ""
-  gender: "남" | "여" | "";
-}
-
 interface SignupFormData {
   name: string;
   phone: string;
@@ -119,7 +108,9 @@ interface SignupState {
   parentSignupCompleted: boolean;
   tenant: SignupTenant | null;
   schoolStep: SchoolStep;
-  kakao: KakaoSignup | null;
+  // 카카오로 가입 중인지만 저장한다. 카카오 값(이메일, 휴대폰, 이름, 생년월일, 성별)은 임시 보관 쿠키가 정본이라
+  // 세션 저장소에 남기지 않고 폼이 GET /api/auth/kakao/pending 으로 받아 채운다.
+  kakao: boolean;
 }
 
 interface SignupContextValue extends SignupState {
@@ -139,7 +130,9 @@ interface SignupContextValue extends SignupState {
   setTenant: (tenant: SignupTenant | null) => void;
   setSchoolStep: (schoolStep: SchoolStep) => void;
   resetForMemberType: (memberType: MemberType) => void;
-  startKakaoSignup: (pending: KakaoPending, memberType: MemberType) => void;
+  startKakaoSignup: (memberType: MemberType) => void;
+  applyKakaoPrefill: (pending: KakaoPending) => void;
+  endKakao: () => void;
   leaveKakao: () => void;
   resetSignup: () => void;
 }
@@ -214,30 +207,18 @@ const INITIAL_STATE: SignupState = {
   parentSignupCompleted: false, // 학부모 가입 성공 직후 true — signupCompleted와 동일 패턴의 학부모 온보딩 진입 가드용
   tenant: null, // 스쿨멘토 가입 2단계 결과
   schoolStep: 1, // 스쿨멘토 가입 현재 단계
-  kakao: null, // 카카오 가입 중이면 카카오에서 받은 값
+  kakao: false, // 카카오 가입 중이면 true
 };
 
 const KAKAO_GENDER = { male: "남", female: "여" } as const;
 
-function toKakaoSignup(pending: KakaoPending): KakaoSignup {
-  return {
-    email: pending.email,
-    phone: pending.phone,
-    name: pending.name ?? "",
-    birthDate: (pending.birthDate ?? "").replaceAll("-", ""),
-    gender: pending.gender ? KAKAO_GENDER[pending.gender] : "",
-  };
-}
-
 // 유형을 (다시) 고를 때의 상태. 이전 유형에서 입력하던 폼데이터/동의/인증/완료 플래그가 새 유형 흐름에
-// 남지 않게 모두 처음으로 되돌린다. 카카오 가입 중이면 카카오 값을 새 유형의 칸에 다시 채운다
-// (학생은 생년월일 단계 값, 학부모는 학부모 생년월일 칸).
+// 남지 않게 모두 처음으로 되돌린다. 카카오 가입 중이면 폼이 열릴 때 카카오 값을 다시 받아 채운다.
 function stateForMemberType(
   prev: SignupState,
   memberType: MemberType,
 ): SignupState {
-  const { kakao } = prev;
-  const next: SignupState = {
+  return {
     ...prev,
     memberType,
     formData: INITIAL_FORM_DATA,
@@ -247,24 +228,6 @@ function stateForMemberType(
     parentSignupCompleted: false,
     tenant: null,
     schoolStep: 1,
-  };
-  if (!kakao) return next;
-
-  const isParent = memberType === "parent";
-  return {
-    ...next,
-    formData: {
-      ...INITIAL_FORM_DATA,
-      name: kakao.name,
-      email: kakao.email,
-      phone: kakao.phone ?? "",
-      gender: kakao.gender,
-      parentBirthDate: isParent ? kakao.birthDate : "",
-    },
-    ...(!isParent && {
-      birthDate: kakao.birthDate,
-      isUnder14: computeIsUnder14(kakao.birthDate),
-    }),
   };
 }
 
@@ -303,6 +266,15 @@ function readStoredFlow(): Partial<SignupState> | null {
   }
 }
 
+// 카카오 가입 중에는 카카오에서 받은 값을 저장하지 않는다. 폼이 임시 보관 쿠키에서 다시 받는다.
+const KAKAO_FORM_KEYS: (keyof SignupFormData)[] = [
+  "name",
+  "email",
+  "phone",
+  "gender",
+  "parentBirthDate",
+];
+
 // 민감 필드(비밀번호/인증코드)는 sessionStorage에 평문으로 남기지 않는다 — 새로고침 복구
 // 시에는 사용자가 다시 입력해야 하며, 이 필드들은 저장 대상에서 제외한다.
 const SENSITIVE_FORM_KEYS: (keyof SignupFormData)[] = [
@@ -319,10 +291,15 @@ function writeStoredFlow(state: SignupState) {
       delete sanitizedFormData[key];
     });
 
-    window.sessionStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ ...state, formData: sanitizedFormData }),
-    );
+    let stored = { ...state, formData: sanitizedFormData };
+    if (state.kakao) {
+      KAKAO_FORM_KEYS.forEach((key) => {
+        delete sanitizedFormData[key];
+      });
+      stored = { ...stored, birthDate: "", isUnder14: null };
+    }
+
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
   } catch (error) {
     console.error("signup-flow 세션 저장소 쓰기 오류:", error);
   }
@@ -483,23 +460,51 @@ export function SignupProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // 카카오 결과 화면이 새 가입(result=signup)을 받았을 때 부른다. memberType 이 null 이면 유형 선택부터 한다.
-  const startKakaoSignup = useCallback(
-    (pending: KakaoPending, memberType: MemberType) => {
-      setState((prev) =>
-        stateForMemberType(
-          { ...prev, kakao: toKakaoSignup(pending) },
-          memberType,
-        ),
-      );
-    },
-    [],
-  );
-
-  // 이메일 가입으로 바꾸거나 카카오 임시 보관이 사라졌을 때. 카카오 값은 지우고 유형은 남긴다.
-  const leaveKakao = useCallback(() => {
+  const startKakaoSignup = useCallback((memberType: MemberType) => {
     setState((prev) =>
-      stateForMemberType({ ...prev, kakao: null }, prev.memberType),
+      stateForMemberType({ ...prev, kakao: true }, memberType),
     );
+  }, []);
+
+  // 임시 보관 쿠키에서 받은 카카오 값을 칸에 채운다(메모리에만 두고 저장하지 않는다). 이미 고친 이름, 성별,
+  // 학부모 생년월일은 덮지 않는다. 학생 생년월일은 카카오 값이 있을 때만 정하고 나이 판정도 함께 한다.
+  const applyKakaoPrefill = useCallback((pending: KakaoPending) => {
+    const birth = (pending.birthDate ?? "").replaceAll("-", "");
+    setState((prev) => {
+      const isParent = prev.memberType === "parent";
+      const { formData } = prev;
+      return {
+        ...prev,
+        formData: {
+          ...formData,
+          email: pending.email,
+          phone: pending.phone ?? formData.phone,
+          name: formData.name || (pending.name ?? ""),
+          gender:
+            formData.gender ||
+            (pending.gender ? KAKAO_GENDER[pending.gender] : ""),
+          parentBirthDate: isParent
+            ? formData.parentBirthDate || birth
+            : formData.parentBirthDate,
+        },
+        ...(!isParent &&
+          birth && { birthDate: birth, isUnder14: computeIsUnder14(birth) }),
+      };
+    });
+  }, []);
+
+  // 카카오 가입을 마쳤을 때. 모드만 끝내고 입력한 값과 완료 표시는 다음 화면이 쓰도록 남긴다.
+  const endKakao = useCallback(() => {
+    setState((prev) => ({ ...prev, kakao: false }));
+  }, []);
+
+  // 이메일 가입으로 바꾸거나 카카오 임시 보관이 사라졌을 때. 카카오 값(생년월일 포함)은 지우고 유형은 남긴다.
+  const leaveKakao = useCallback(() => {
+    setState((prev) => ({
+      ...stateForMemberType({ ...prev, kakao: false }, prev.memberType),
+      birthDate: "",
+      isUnder14: null,
+    }));
   }, []);
 
   const resetSignup = useCallback(() => {
@@ -524,6 +529,8 @@ export function SignupProvider({ children }: { children: ReactNode }) {
       setSchoolStep,
       resetForMemberType,
       startKakaoSignup,
+      applyKakaoPrefill,
+      endKakao,
       leaveKakao,
       resetSignup,
     }),
@@ -544,6 +551,8 @@ export function SignupProvider({ children }: { children: ReactNode }) {
       setSchoolStep,
       resetForMemberType,
       startKakaoSignup,
+      applyKakaoPrefill,
+      endKakao,
       leaveKakao,
     ],
   );

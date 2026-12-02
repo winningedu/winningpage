@@ -1,9 +1,23 @@
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SignupProvider } from "@/context/SignupContext";
+import { ApiError } from "@/lib/http/client";
 import MemberType from "./MemberType";
+
+const kakaoMock = vi.hoisted(() => ({
+  pending: {
+    data: undefined as unknown,
+    error: null as unknown,
+    isLoading: false,
+  },
+}));
+
+vi.mock("@/lib/kakao/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/kakao/api")>()),
+  useKakaoPending: () => kakaoMock.pending,
+}));
 
 const siteMock = vi.hoisted(() => ({
   schoolSignup: false,
@@ -38,17 +52,25 @@ function renderPage() {
   );
 }
 
-const kakaoFlow = (birthDate: string) => ({
-  kakao: {
-    email: "kakao@example.com",
-    phone: "01012345678",
-    name: "김카카오",
-    birthDate,
-    gender: "남",
-  },
-});
+const kakaoFlow = { kakao: true };
+
+function pendingWith(birthDate: string) {
+  kakaoMock.pending = {
+    data: {
+      mode: "signup",
+      email: "kakao@example.com",
+      phone: "01012345678",
+      name: "김카카오",
+      birthDate,
+      gender: "male",
+    },
+    error: null,
+    isLoading: false,
+  };
+}
 
 beforeEach(() => {
+  kakaoMock.pending = { data: undefined, error: null, isLoading: false };
   window.sessionStorage.clear();
   siteMock.schoolSignup = false;
   siteMock.brandName = "위닝에듀";
@@ -68,10 +90,8 @@ describe("MemberType 유형 선택", () => {
 
 describe("MemberType 카카오 인증을 마치고 온 경우(로그인 화면에서 시작)", () => {
   it("유형을 골라 가입을 마무리하라는 줄을 보인다", () => {
-    window.sessionStorage.setItem(
-      "signup-flow",
-      JSON.stringify(kakaoFlow("20000101")),
-    );
+    pendingWith("2000-01-01");
+    window.sessionStorage.setItem("signup-flow", JSON.stringify(kakaoFlow));
     renderPage();
 
     expect(
@@ -87,10 +107,8 @@ describe("MemberType 카카오 인증을 마치고 온 경우(로그인 화면�
   });
 
   it("가입 방법 선택을 건너뛰고 학생 14세 이상은 바로 가입 폼으로 간다", () => {
-    window.sessionStorage.setItem(
-      "signup-flow",
-      JSON.stringify(kakaoFlow("20000101")),
-    );
+    pendingWith("2000-01-01");
+    window.sessionStorage.setItem("signup-flow", JSON.stringify(kakaoFlow));
     renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: /^학생 회원/ }));
@@ -99,15 +117,50 @@ describe("MemberType 카카오 인증을 마치고 온 경우(로그인 화면�
   });
 
   it("학부모는 바로 학부모 가입 폼으로 간다", () => {
-    window.sessionStorage.setItem(
-      "signup-flow",
-      JSON.stringify(kakaoFlow("19800101")),
-    );
+    pendingWith("1980-01-01");
+    window.sessionStorage.setItem("signup-flow", JSON.stringify(kakaoFlow));
     renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: /^학부모회원/ }));
 
     expect(screen.getByTestId("path")).toHaveTextContent("/signup/parent");
+  });
+});
+
+describe("MemberType 카카오 임시 보관이 사라진 경우", () => {
+  it("카카오 모드를 끝내고 안내 줄 없이 이메일 가입처럼 가입 방법 선택으로 보낸다", async () => {
+    window.sessionStorage.setItem("signup-flow", JSON.stringify(kakaoFlow));
+    kakaoMock.pending = {
+      data: undefined,
+      error: new ApiError({
+        status: 401,
+        code: "KAKAO_PENDING_MISSING",
+        detail: "expired",
+      }),
+      isLoading: false,
+    };
+    renderPage();
+
+    await waitFor(() =>
+      expect(screen.queryByText(/카카오 인증이 끝났어요/)).toBeNull(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^학생 회원/ }));
+
+    expect(screen.getByTestId("path")).toHaveTextContent("/signup/method");
+    expect(
+      JSON.parse(window.sessionStorage.getItem("signup-flow") ?? "{}").kakao,
+    ).toBe(false);
+  });
+
+  it("불러오는 동안은 안내 줄을 보이지 않고 유형 선택을 받지 않는다", () => {
+    window.sessionStorage.setItem("signup-flow", JSON.stringify(kakaoFlow));
+    kakaoMock.pending = { data: undefined, error: null, isLoading: true };
+    renderPage();
+
+    expect(screen.queryByText(/카카오 인증이 끝났어요/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^학생 회원/ }));
+
+    expect(screen.queryByTestId("path")).toBeNull();
   });
 });
 

@@ -60,7 +60,7 @@ import {
   useKakaoCompleteProfile,
   useSignupWelcome,
 } from "../api";
-import { useKakaoSignupExit } from "../useKakaoSignupExit";
+import { useKakaoPrefill } from "../useKakaoPrefill";
 
 type FieldStatus = "default" | "error" | "success";
 
@@ -174,8 +174,10 @@ export default function ParentForm() {
     verification,
     updateVerification,
     setParentSignupCompleted,
-    kakao,
+    endKakao,
   } = useSignup();
+  // 카카오 값은 임시 보관 쿠키에서 받는다. 받아 채우기 전(waiting)에는 폼을 그리지 않는다.
+  const { kakao, waiting, exitKakao } = useKakaoPrefill();
 
   useEffect(() => {
     if (PARENT_SIGNUP_ENABLED && memberType !== "parent") {
@@ -197,7 +199,6 @@ export default function ParentForm() {
   const pwnedCheck = usePwnedPasswordCheck();
   const completeProfile = useCompleteSignupProfile();
   const kakaoComplete = useKakaoCompleteProfile();
-  const exitKakao = useKakaoSignupExit();
   const signupWelcome = useSignupWelcome();
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -615,6 +616,7 @@ export default function ParentForm() {
       signupWelcome.mutate();
 
       // ⚠️ 여기서 signOut 하지 않는다 — 파일 상단 주석 참고.
+      endKakao();
       navigate("/signup/parent/link");
     } catch (error) {
       // toErrorMessage 를 거친다 — error.message 를 그대로 붙이면 auth-js 가
@@ -626,6 +628,8 @@ export default function ParentForm() {
       setSubmitting(false);
     }
   }
+
+  if (waiting) return null;
 
   if (!PARENT_SIGNUP_ENABLED) {
     return (

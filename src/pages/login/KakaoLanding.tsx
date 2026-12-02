@@ -47,7 +47,12 @@ export default function KakaoLanding() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const toast = useToast();
-  const { memberType, startKakaoSignup } = useSignup();
+  const {
+    memberType,
+    kakao: kakaoMode,
+    startKakaoSignup,
+    leaveKakao,
+  } = useSignup();
   const exchange = useKakaoSessionExchange();
   const [arrival] = useState(() => readArrival(params));
   const [needPending, setNeedPending] = useState(false);
@@ -67,7 +72,13 @@ export default function KakaoLanding() {
     });
   }
 
+  // 이전 가입 시도가 남긴 카카오 모드가 이번 결과 뒤에도 남지 않게 한다.
+  function endStaleKakao() {
+    if (kakaoMode) leaveKakao();
+  }
+
   function fail() {
+    endStaleKakao();
     const step = decideKakaoLanding(
       KAKAO_RESULT.ERROR,
       arrival.intent,
@@ -87,12 +98,13 @@ export default function KakaoLanding() {
       saved.current,
     );
 
-    if (step.kind === "go") {
-      go(step);
-      return;
-    }
     if (step.kind === "signup") {
       setNeedPending(true);
+      return;
+    }
+    endStaleKakao();
+    if (step.kind === "go") {
+      go(step);
       return;
     }
     exchange.mutate(undefined, {
@@ -122,7 +134,7 @@ export default function KakaoLanding() {
     // 가입에서 왔고 고른 유형이 남아 있으면 그 유형으로 이어가고, 아니면 유형 선택부터 한다(copy 6).
     const flowType = arrival.intent === KAKAO_INTENT.SIGNUP ? memberType : null;
     finished.current = true;
-    startKakaoSignup(kakao, flowType);
+    startKakaoSignup(flowType);
     navigate(
       flowType
         ? kakaoSignupPath(flowType, (kakao.birthDate ?? "").replaceAll("-", ""))

@@ -15,6 +15,7 @@ import { PWNED_PASSWORD_MESSAGE } from "@/lib/pwnedPassword";
 import { normalizeTenantCode } from "@/lib/tenantCode";
 import { runIdentityVerification } from "../identityVerification";
 import { isValidPassword } from "../StudentForm";
+import { useKakaoPrefill } from "../useKakaoPrefill";
 import { INFO_MESSAGES } from "./copy";
 import EmailVerifyField from "./EmailVerifyField";
 import Notice from "./Notice";
@@ -46,8 +47,9 @@ export default function StudentInfoStep({
     isUnder14,
     verification,
     updateVerification,
-    kakao,
   } = useSignup();
+  // 카카오 값은 임시 보관 쿠키에서 받는다. 받아 채우기 전(waiting)에는 잠긴 칸을 비어 있게 그리지 않는다.
+  const { kakao, waiting } = useKakaoPrefill();
 
   // 카카오가 번호를 줬으면 잠그고 문자 인증을 건너뛴다.
   const phoneLocked = Boolean(kakao?.phone);
@@ -158,6 +160,8 @@ export default function StudentInfoStep({
   function field(key: keyof typeof formData) {
     return (value: string) => updateFormData({ [key]: value });
   }
+
+  if (waiting) return null;
 
   return (
     <>

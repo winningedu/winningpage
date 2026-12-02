@@ -57,7 +57,7 @@ import { fetchIdentityMobile } from "./identityVerification";
 // AS-IS Signup.jsx(§2.2)의 17개 시도 + '기타' select 관례를 StudentForm(C-1)과 공유한다
 // (§3.3 C-1 예시 데이터 "울산"과 표기 형식 일치 — "울산광역시"가 아닌 "울산").
 import { REGION_OPTIONS } from "./StudentForm";
-import { useKakaoSignupExit } from "./useKakaoSignupExit";
+import { useKakaoPrefill } from "./useKakaoPrefill";
 
 type FieldStatus = "default" | "error" | "success";
 
@@ -263,8 +263,10 @@ export default function Under14Form() {
     setAllAgreements,
     setLinkCode,
     setSignupCompleted,
-    kakao,
+    endKakao,
   } = useSignup();
+  // 카카오 값은 임시 보관 쿠키에서 받는다. 받아 채우기 전(waiting)에는 폼을 그리지 않는다.
+  const { kakao, waiting, exitKakao, exitingKakao } = useKakaoPrefill();
   // 카카오 휴대폰 번호로 가입하면 번호를 잠그고 "학생 명의의 핸드폰이 없어요"는 숨긴다.
   const phoneLocked = Boolean(kakao?.phone);
   const [emailMessage, setEmailMessage] = useState<FieldMessage>({
@@ -282,14 +284,12 @@ export default function Under14Form() {
   const isProfileRegistered = useProfileRegistered();
   const completeProfile = useCompleteSignupProfile();
   const kakaoComplete = useKakaoCompleteProfile();
-  const exitKakao = useKakaoSignupExit();
-  const exitingKakao = useRef(false);
 
   // §3.2 흐름: S1(생년월일) -> U0(PASS 안내) -> U1(이 화면). 학생 유형이 아니거나, 플래그가
   // off이거나, 법정대리인 PASS 인증을 아직 마치지 않은 상태로 직접 URL 진입 시 순서대로 되돌린다.
   useEffect(() => {
     // 카카오 가입이 막혀 폼을 떠나는 중이면 이 가드가 목적지를 덮어쓰지 않게 한다.
-    if (exitingKakao.current) return;
+    if (exitingKakao.current || waiting) return;
     if (memberType !== "student") {
       navigate("/signup", { replace: true });
       return;
@@ -301,7 +301,7 @@ export default function Under14Form() {
     if (!verification.pass.verified) {
       navigate("/signup/student/under14/verify", { replace: true });
     }
-  }, [memberType, verification.pass.verified, navigate]);
+  }, [memberType, verification.pass.verified, navigate, waiting, exitingKakao]);
 
   // T9(2026-09-03): PASS가 넘긴 학부모 휴대폰 번호(흐름 A)가 비어 있으면 — 새로고침
   // 등으로 콜백의 postMessage/보조 채널 결과를 놓친 경우 — requestId로 다시 조회한다
@@ -651,11 +651,14 @@ export default function Under14Form() {
 
       // 가입 완료 후 signOut 하지 않는다 — C-2의 CTA가 로그인 상태를 요구한다
       // (2026-08-06 정책, StudentForm과 동일).
+      endKakao();
       navigate("/signup/student/complete");
     } finally {
       setLoading(false);
     }
   }
+
+  if (waiting) return null;
 
   return (
     <AuthLayout>

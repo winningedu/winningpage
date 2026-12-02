@@ -8,7 +8,7 @@ import { trackEvent } from "@/lib/analytics";
 import { isPwnedPasswordError } from "@/lib/pwnedPassword";
 import { applySignupPassword } from "@/lib/signupEmailAuth";
 import { supabase } from "@/lib/supabase";
-import { useKakaoSignupExit } from "../useKakaoSignupExit";
+import { useKakaoPrefill } from "../useKakaoPrefill";
 import { useSubmitKakaoSchoolSignup, useSubmitSchoolSignup } from "./api";
 import CompleteStep from "./CompleteStep";
 import { GENERIC_SUBMIT_ERROR, SUBMIT_ERRORS, validationError } from "./copy";
@@ -41,14 +41,15 @@ export default function SchoolSignup() {
     updateVerification,
     setLinkCode,
     setSignupCompleted,
-    kakao,
+    endKakao,
   } = signup;
+  // 카카오 값은 임시 보관 쿠키에서 받는다. 받아 채우기 전(waiting)에는 화면을 그리지 않는다.
+  const { kakao, waiting, exitKakao } = useKakaoPrefill();
   // 소속 없이 3, 4단계가 저장돼 있으면(새로고침 등) 소속 확인부터 다시 한다.
   const schoolStep =
     (savedStep === 3 || savedStep === 4) && !tenant ? 2 : savedStep;
   const submitSignup = useSubmitSchoolSignup();
   const submitKakaoSignup = useSubmitKakaoSchoolSignup();
-  const exitKakao = useKakaoSignupExit();
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<SubmitError | null>(null);
 
@@ -118,6 +119,7 @@ export default function SchoolSignup() {
 
     if (result.ok) {
       finish(result.linkCode);
+      endKakao();
       return;
     }
     if ("exit" in result) {
@@ -190,6 +192,8 @@ export default function SchoolSignup() {
       setSubmitting(false);
     }
   }
+
+  if (waiting) return null;
 
   return (
     <AuthLayout>
