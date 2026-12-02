@@ -16,7 +16,7 @@ import { ApiError, api } from "@/lib/http/client";
 import { KAKAO_COPY } from "@/lib/kakao/copy";
 import { safeRedirect } from "@/lib/safeRedirect";
 import { supabase } from "@/lib/supabase";
-import { loginResponseSchema } from "../../shared/auth/login.js";
+import { LOGIN_ERROR, loginResponseSchema } from "../../shared/auth/login.js";
 
 const LOGIN_TIMEOUT_MS = 12000;
 
@@ -77,6 +77,8 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  // 비밀번호가 틀린 실패(INVALID)에만 카카오 안내 줄을 붙인다.
+  const [showKakaoHint, setShowKakaoHint] = useState(false);
   const serverLogin = useMutation({ mutationFn: postServerLogin });
   // 이미 로그인된 사용자에게 로그인 폼이 잠깐 노출되는 것을 막는 게이트.
   const sessionChecking = useRedirectIfAuthenticated(redirectTo);
@@ -88,6 +90,7 @@ export default function Login() {
 
     setLoading(true);
     setMessage("");
+    setShowKakaoHint(false);
 
     try {
       const result = await Promise.race([
@@ -130,6 +133,7 @@ export default function Login() {
       // 서버가 답한 실패(잠금, 틀린 비밀번호 등)는 그 문구를 그대로 보여 준다.
       if (error instanceof ApiError && error.status !== null) {
         setMessage(loginFailureMessage(error));
+        setShowKakaoHint(error.code === LOGIN_ERROR.INVALID);
         setLoading(false);
         return;
       }
@@ -212,6 +216,12 @@ export default function Login() {
           helperText={message}
           status={message ? "error" : "default"}
         />
+
+        {showKakaoHint && (
+          <p className="-mt-1 break-keep text-xs text-error">
+            {KAKAO_COPY.loginFailedHint}
+          </p>
+        )}
 
         <label className="flex items-center gap-2 text-sm font-medium text-ink">
           <input
