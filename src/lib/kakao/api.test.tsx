@@ -174,6 +174,34 @@ describe("연결 상태와 해제", () => {
     await waitFor(() => expect(result.current.status.data?.linked).toBe(false));
   });
 
+  it("해제가 막히거나 이미 해제됐어도 연결 상태를 다시 읽는다", async () => {
+    mocks.get
+      .mockResolvedValueOnce({ linked: true, hasPassword: false })
+      .mockResolvedValueOnce({ linked: true, hasPassword: true });
+    mocks.post.mockRejectedValue(
+      new ApiError({
+        status: 409,
+        code: "KAKAO_UNLINK_NEEDS_PASSWORD",
+        detail: "x",
+      }),
+    );
+    const { result } = renderHook(
+      () => ({ status: useKakaoStatus(true), unlink: useKakaoUnlink() }),
+      { wrapper },
+    );
+
+    await waitFor(() =>
+      expect(result.current.status.data?.hasPassword).toBe(false),
+    );
+    await act(async () => {
+      await result.current.unlink.mutateAsync().catch(() => {});
+    });
+
+    await waitFor(() =>
+      expect(result.current.status.data?.hasPassword).toBe(true),
+    );
+  });
+
   it("꺼 두면 상태를 읽지 않는다", () => {
     renderHook(() => useKakaoStatus(false), { wrapper });
     expect(mocks.get).not.toHaveBeenCalled();

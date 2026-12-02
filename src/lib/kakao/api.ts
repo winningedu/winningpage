@@ -131,6 +131,7 @@ export function useKakaoUnlink() {
     mutationFn: async () => {
       await api.post("auth/kakao/unlink");
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: STATUS_KEY }),
+    // 404 KAKAO_NOT_LINKED, 409 KAKAO_UNLINK_NEEDS_PASSWORD 도 행과 hasPassword 를 다시 읽는다.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: STATUS_KEY }),
   });
 }
