@@ -15,6 +15,7 @@ vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
+import { CONSULT_REQUEST_ERROR } from "../../../shared/apply/create-consult-request.js";
 import { createRootApp } from "../../_lib/hono/root.js";
 import { createConsultRequest } from "./create-consult-request.js";
 
@@ -35,10 +36,15 @@ const app = createRootApp().route(
 const post = async (
   body: unknown,
   headers: Record<string, string> = { authorization: "Bearer token" },
+  ip: string | null = "198.51.100.4",
 ) => {
   const res = await app.request("/api/create-consult-request", {
     method: "POST",
-    headers: { "content-type": "application/json", ...headers },
+    headers: {
+      "content-type": "application/json",
+      ...(ip ? { "x-forwarded-for": ip } : {}),
+      ...headers,
+    },
     body: JSON.stringify(body),
   });
   return { status: res.status, body: await res.json(), res };
@@ -152,6 +158,64 @@ describe("POST /api/create-consult-request - 중복 제출", () => {
       code: "duplicate_request",
     });
     expect(kit.state.inserts).toEqual([]);
+  });
+});
+
+describe("POST /api/create-consult-request - IP 당 한도", () => {
+  test("저장 전에 IP 당 1시간 5회 시도를 센다", async () => {
+    const calls: Record<string, unknown>[] = [];
+    kit.state.rpc.fn_take_ip_attempt = (args) => {
+      calls.push(args);
+      return { data: null, error: null };
+    };
+
+    const r = await post(VALID);
+
+    expect(r.status).toBe(200);
+    expect(calls).toEqual([
+      {
+        p_scope: "consult_request",
+        p_ip: "198.51.100.4",
+        p_max: 5,
+        p_window_seconds: 3600,
+      },
+    ]);
+  });
+
+  test("한도(WC109)에 닿으면 429 rate_limited 이고 저장하지 않는다", async () => {
+    kit.state.rpc.fn_take_ip_attempt = () => ({
+      data: null,
+      error: { code: "WC109", message: "ip_attempts_exceeded" },
+    });
+
+    const r = await post(VALID);
+
+    expect(r.status).toBe(429);
+    expect(r.res.headers.get("content-type")).toContain(
+      "application/problem+json",
+    );
+    expect(r.body).toMatchObject({
+      code: CONSULT_REQUEST_ERROR.RATE_LIMITED,
+      detail: "상담 신청이 많아 잠시 막혔어요. 1시간 뒤 다시 시도해 주세요.",
+    });
+    expect(kit.state.inserts).toEqual([]);
+  });
+
+  test("IP 를 모르면 400 client_ip_missing 이고 저장하지 않는다", async () => {
+    const r = await post(VALID, {}, null);
+
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({
+      code: CONSULT_REQUEST_ERROR.CLIENT_IP_MISSING,
+    });
+    expect(kit.state.inserts).toEqual([]);
+  });
+
+  test("입력이 틀린 요청은 시도로 세지 않는다", async () => {
+    const r = await post({ ...VALID, name: "" });
+
+    expect(r.status).toBe(400);
+    expect(kit.state.events).not.toContain("rpc:fn_take_ip_attempt");
   });
 });
 

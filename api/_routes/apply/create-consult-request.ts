@@ -24,6 +24,8 @@ import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";
 import { nodeHeaders } from "../../_lib/hono/request.js";
 import { validate } from "../../_lib/hono/validate.js";
+import { takeIpAttempt } from "../../_lib/ipAttempt.js";
+import { getClientIp } from "../../_lib/phoneCode.js";
 import { assertNotQaRequester } from "../../_lib/qaAccount.js";
 import { isSchoolmentorSite } from "../../_lib/site.js";
 
@@ -63,6 +65,13 @@ const MESSAGE_MAX_LENGTH = 1000;
 // 정상 사용은 한 번 제출하고 끝난다. 같은 번호로 이 안에 재요청이
 // 오면 중복 제출, 도배로 본다.
 const DUPLICATE_WINDOW_SECONDS = 60;
+
+// 한 사람이 상담을 하루에 여러 번 신청할 일은 드물다. 같은 IP 에서 1시간에 5번이면 도배로 본다.
+const CONSULT_IP_LIMIT = {
+  scope: "consult_request",
+  max: 5,
+  windowSeconds: 3600,
+};
 
 function clean(value: unknown) {
   return String(value ?? "").trim();
@@ -185,7 +194,25 @@ export const createConsultRequest = publicFactory
 
     await qaCheck;
 
+    const ip = getClientIp({ headers: nodeHeaders(c) });
+    if (!ip) {
+      throw new ProblemError(
+        400,
+        "요청 위치를 확인할 수 없어요.",
+        CONSULT_REQUEST_ERROR.CLIENT_IP_MISSING,
+      );
+    }
+
     try {
+      // 번호를 바꿔 가며 도배하는 것은 같은 번호 60초 검사로 못 막는다. IP 당 1시간 5회로 센다.
+      if (!(await takeIpAttempt(supabase, ip, CONSULT_IP_LIMIT))) {
+        throw new ProblemError(
+          429,
+          "상담 신청이 많아 잠시 막혔어요. 1시간 뒤 다시 시도해 주세요.",
+          CONSULT_REQUEST_ERROR.RATE_LIMITED,
+        );
+      }
+
       const { count, error: dupError } = await duplicateRead;
 
       if (dupError) throw dupError;
