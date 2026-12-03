@@ -6,6 +6,8 @@
 // 미사용이면 무료로 기록하고, 사용했으면 diagnose 이용권 회차에서 1개 차감한다.
 // attemptId는 클라이언트가 제출 직전에 만드는 uuid로, 더블클릭·재시도 멱등 키다
 // (RPC pk 충돌이 아니라 같은 attempt id 재조회로 처리된다 — 아래 already_recorded).
+// 브라우저는 같은 uuid 를 Idempotency-Key 헤더로도 보낸다(소유자 결정 S3). 헤더가 없으면 400 IDEMPOTENCY_KEY_REQUIRED,
+// 끝난 키는 첫 2xx 응답을 그대로 돌려준다(api/_lib/hono/idempotency.ts). RPC 의 attempt id 판정은 24시간이 지난 재시도를 막는 둘째 줄로 남는다.
 //
 // 응답 규격(계약은 shared/diagnosis/consume.ts, 오류는 problem 바디이고 200 에는 ok 필드가 없다)
 //
@@ -33,6 +35,7 @@ import {
 } from "../../../shared/diagnosis/consume.js";
 import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import { userFactory } from "../../_lib/hono/factory.js";
+import { idempotency } from "../../_lib/hono/idempotency.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
@@ -60,170 +63,183 @@ const guard = user({
 
 export const diagnosisConsume = userFactory
   .createApp()
-  .post("/", guard, validate("json", diagnosisConsumeBody), async (c) => {
-    const { supabaseAdmin, user: me } = c.var;
-    const userId = me.id;
+  .post(
+    "/",
+    guard,
+    idempotency(),
+    validate("json", diagnosisConsumeBody),
+    async (c) => {
+      const { supabaseAdmin, user: me } = c.var;
+      const userId = me.id;
 
-    const attemptId = (c.req.valid("json").attemptId ?? "").trim();
-    if (!UUID_RE.test(attemptId)) {
-      throw new ProblemError(
-        400,
-        "attemptId가 올바르지 않습니다.",
-        DIAGNOSIS_CONSUME_CODE.INVALID_ATTEMPT_ID,
-      );
-    }
+      const attemptId = (c.req.valid("json").attemptId ?? "").trim();
+      if (!UUID_RE.test(attemptId)) {
+        throw new ProblemError(
+          400,
+          "attemptId가 올바르지 않습니다.",
+          DIAGNOSIS_CONSUME_CODE.INVALID_ATTEMPT_ID,
+        );
+      }
 
-    // 스쿨멘토: 기관 한도에서 센다(무료 1회 없음). 결과를 아래 같은 응답 코드로 옮기고
-    // 거부 사유는 tenantReason(catch_all, disabled, outside_period, grace, month_cap, term_cap)에 둔다.
-    if (isSchoolmentorSite()) {
-      const { data: tenantResult, error: tenantError } =
-        await supabaseAdmin.rpc("fn_consume_tenant_diagnosis", {
+      // 스쿨멘토: 기관 한도에서 센다(무료 1회 없음). 결과를 아래 같은 응답 코드로 옮기고
+      // 거부 사유는 tenantReason(catch_all, disabled, outside_period, grace, month_cap, term_cap)에 둔다.
+      if (isSchoolmentorSite()) {
+        const { data: tenantResult, error: tenantError } =
+          await supabaseAdmin.rpc("fn_consume_tenant_diagnosis", {
+            p_attempt_id: attemptId,
+            p_profile: userId,
+          });
+        if (tenantError) {
+          console.error("diagnosis/consume 기관 RPC 실패:", tenantError);
+          throw new ProblemError(
+            500,
+            FAILED_MESSAGE,
+            PROBLEM_CODE.INTERNAL_ERROR,
+          );
+        }
+        if (tenantResult === "attempt_conflict") {
+          throw new ProblemError(
+            409,
+            CONFLICT_MESSAGE,
+            DIAGNOSIS_CONSUME_CODE.ATTEMPT_CONFLICT,
+          );
+        }
+        const mapped = mapTenantConsumeResult(
+          tenantResult === "already_recorded"
+            ? "already_consumed"
+            : tenantResult,
+        );
+        const quota = readTenantQuota(
+          await readTenantUsage(supabaseAdmin, userId, "diagnose"),
+        );
+        const quotaFields = {
+          quotaRemaining: quota.quotaRemaining,
+          quotaTotal: quota.quotaTotal,
+          planEndsAt: quota.planEndsAt,
+        };
+        const tenantReason = mapped.tenantReason;
+        if (mapped.status === "charged") {
+          return c.json({
+            status: "charged",
+            charged: true,
+            ...quotaFields,
+          } satisfies z.output<typeof diagnosisConsumeResponse>);
+        }
+        if (mapped.status === "already_charged") {
+          return c.json({
+            status: "already_recorded",
+            charged: false,
+            ...quotaFields,
+          } satisfies z.output<typeof diagnosisConsumeResponse>);
+        }
+        if (mapped.status === "quota_exhausted") {
+          throw new ProblemError(
+            409,
+            EXHAUSTED_MESSAGE,
+            DIAGNOSIS_CONSUME_CODE.QUOTA_EXHAUSTED,
+            { ...quotaFields, tenantReason },
+          );
+        }
+        if (mapped.status === "entitlement_expired") {
+          throw new ProblemError(
+            403,
+            EXPIRED_MESSAGE,
+            DIAGNOSIS_CONSUME_CODE.ENTITLEMENT_EXPIRED,
+            { planEndsAt: quotaFields.planEndsAt, tenantReason },
+          );
+        }
+        throw new ProblemError(
+          403,
+          NO_ENTITLEMENT_MESSAGE,
+          DIAGNOSIS_CONSUME_CODE.NO_ENTITLEMENT,
+          { tenantReason },
+        );
+      }
+
+      const { data: resultRaw, error: rpcError } = await supabaseAdmin.rpc(
+        "consume_diagnosis_attempt",
+        {
           p_attempt_id: attemptId,
-          p_profile: userId,
-        });
-      if (tenantError) {
-        console.error("diagnosis/consume 기관 RPC 실패:", tenantError);
+          p_profile_id: userId,
+          p_reason: "diagnosis:survey-submit",
+        },
+      );
+
+      if (rpcError) {
+        console.error("diagnosis/consume RPC 실패:", rpcError);
         throw new ProblemError(
           500,
           FAILED_MESSAGE,
           PROBLEM_CODE.INTERNAL_ERROR,
         );
       }
-      if (tenantResult === "attempt_conflict") {
+
+      const result =
+        resultRaw && typeof resultRaw === "object" ? resultRaw : {};
+      const status = String(result.status || "");
+
+      const quotaFields = {
+        quotaRemaining: result.quota_remaining ?? null,
+        quotaTotal: result.quota_total ?? null,
+        planEndsAt: result.plan_ends_at ?? null,
+      };
+
+      if (status === "free_used" || status === "charged") {
+        return c.json({
+          status,
+          charged: result.charged === true,
+          ...quotaFields,
+        } satisfies z.output<typeof diagnosisConsumeResponse>);
+      }
+
+      if (status === "already_recorded") {
+        // 멱등 재생. 같은 attemptId로 재호출(더블클릭, 네트워크 재시도). 이번 호출로는
+        // 아무것도 다시 차감하지 않는다.
+        return c.json({
+          status,
+          charged: false,
+          ...quotaFields,
+        } satisfies z.output<typeof diagnosisConsumeResponse>);
+      }
+
+      if (status === "no_entitlement") {
+        throw new ProblemError(
+          403,
+          NO_ENTITLEMENT_MESSAGE,
+          DIAGNOSIS_CONSUME_CODE.NO_ENTITLEMENT,
+        );
+      }
+
+      if (status === "entitlement_expired") {
+        throw new ProblemError(
+          403,
+          EXPIRED_MESSAGE,
+          DIAGNOSIS_CONSUME_CODE.ENTITLEMENT_EXPIRED,
+          { planEndsAt: quotaFields.planEndsAt },
+        );
+      }
+
+      if (status === "quota_exhausted") {
+        throw new ProblemError(
+          409,
+          EXHAUSTED_MESSAGE,
+          DIAGNOSIS_CONSUME_CODE.QUOTA_EXHAUSTED,
+          quotaFields,
+        );
+      }
+
+      if (status === "attempt_conflict") {
+        // 남의 attemptId 재사용. 정상 흐름에서는 나오지 않는다(클라이언트가 매 제출
+        // 플로우마다 crypto.randomUUID()로 새로 만든다).
         throw new ProblemError(
           409,
           CONFLICT_MESSAGE,
           DIAGNOSIS_CONSUME_CODE.ATTEMPT_CONFLICT,
         );
       }
-      const mapped = mapTenantConsumeResult(
-        tenantResult === "already_recorded" ? "already_consumed" : tenantResult,
-      );
-      const quota = readTenantQuota(
-        await readTenantUsage(supabaseAdmin, userId, "diagnose"),
-      );
-      const quotaFields = {
-        quotaRemaining: quota.quotaRemaining,
-        quotaTotal: quota.quotaTotal,
-        planEndsAt: quota.planEndsAt,
-      };
-      const tenantReason = mapped.tenantReason;
-      if (mapped.status === "charged") {
-        return c.json({
-          status: "charged",
-          charged: true,
-          ...quotaFields,
-        } satisfies z.output<typeof diagnosisConsumeResponse>);
-      }
-      if (mapped.status === "already_charged") {
-        return c.json({
-          status: "already_recorded",
-          charged: false,
-          ...quotaFields,
-        } satisfies z.output<typeof diagnosisConsumeResponse>);
-      }
-      if (mapped.status === "quota_exhausted") {
-        throw new ProblemError(
-          409,
-          EXHAUSTED_MESSAGE,
-          DIAGNOSIS_CONSUME_CODE.QUOTA_EXHAUSTED,
-          { ...quotaFields, tenantReason },
-        );
-      }
-      if (mapped.status === "entitlement_expired") {
-        throw new ProblemError(
-          403,
-          EXPIRED_MESSAGE,
-          DIAGNOSIS_CONSUME_CODE.ENTITLEMENT_EXPIRED,
-          { planEndsAt: quotaFields.planEndsAt, tenantReason },
-        );
-      }
-      throw new ProblemError(
-        403,
-        NO_ENTITLEMENT_MESSAGE,
-        DIAGNOSIS_CONSUME_CODE.NO_ENTITLEMENT,
-        { tenantReason },
-      );
-    }
 
-    const { data: resultRaw, error: rpcError } = await supabaseAdmin.rpc(
-      "consume_diagnosis_attempt",
-      {
-        p_attempt_id: attemptId,
-        p_profile_id: userId,
-        p_reason: "diagnosis:survey-submit",
-      },
-    );
-
-    if (rpcError) {
-      console.error("diagnosis/consume RPC 실패:", rpcError);
+      console.error("diagnosis/consume 알 수 없는 RPC 상태:", status);
       throw new ProblemError(500, FAILED_MESSAGE, PROBLEM_CODE.INTERNAL_ERROR);
-    }
-
-    const result = resultRaw && typeof resultRaw === "object" ? resultRaw : {};
-    const status = String(result.status || "");
-
-    const quotaFields = {
-      quotaRemaining: result.quota_remaining ?? null,
-      quotaTotal: result.quota_total ?? null,
-      planEndsAt: result.plan_ends_at ?? null,
-    };
-
-    if (status === "free_used" || status === "charged") {
-      return c.json({
-        status,
-        charged: result.charged === true,
-        ...quotaFields,
-      } satisfies z.output<typeof diagnosisConsumeResponse>);
-    }
-
-    if (status === "already_recorded") {
-      // 멱등 재생 — 같은 attemptId로 재호출(더블클릭·네트워크 재시도). 이번 호출로는
-      // 아무것도 다시 차감하지 않는다.
-      return c.json({
-        status,
-        charged: false,
-        ...quotaFields,
-      } satisfies z.output<typeof diagnosisConsumeResponse>);
-    }
-
-    if (status === "no_entitlement") {
-      throw new ProblemError(
-        403,
-        NO_ENTITLEMENT_MESSAGE,
-        DIAGNOSIS_CONSUME_CODE.NO_ENTITLEMENT,
-      );
-    }
-
-    if (status === "entitlement_expired") {
-      throw new ProblemError(
-        403,
-        EXPIRED_MESSAGE,
-        DIAGNOSIS_CONSUME_CODE.ENTITLEMENT_EXPIRED,
-        { planEndsAt: quotaFields.planEndsAt },
-      );
-    }
-
-    if (status === "quota_exhausted") {
-      throw new ProblemError(
-        409,
-        EXHAUSTED_MESSAGE,
-        DIAGNOSIS_CONSUME_CODE.QUOTA_EXHAUSTED,
-        quotaFields,
-      );
-    }
-
-    if (status === "attempt_conflict") {
-      // 남의 attemptId 재사용 — 정상 흐름에서는 나오지 않는다(클라이언트가 매 제출
-      // 플로우마다 crypto.randomUUID()로 새로 만든다).
-      throw new ProblemError(
-        409,
-        CONFLICT_MESSAGE,
-        DIAGNOSIS_CONSUME_CODE.ATTEMPT_CONFLICT,
-      );
-    }
-
-    console.error("diagnosis/consume 알 수 없는 RPC 상태:", status);
-    throw new ProblemError(500, FAILED_MESSAGE, PROBLEM_CODE.INTERNAL_ERROR);
-  })
+    },
+  )
   .all("/", methodNotAllowed("POST"));
