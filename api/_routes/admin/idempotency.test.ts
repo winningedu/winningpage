@@ -8,7 +8,7 @@ import {
   problemCode,
 } from "../../_lib/adminRoute.testkit.js";
 
-const kit = vi.hoisted(() => ({ admin: null as unknown }));
+const kit = vi.hoisted(() => ({ admin: null as unknown, audit: vi.fn() }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
@@ -16,6 +16,14 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => kit.admin,
 }));
 
+vi.mock("../../_lib/accessLog/adminWrite.js", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../_lib/accessLog/adminWrite.js")
+  >()),
+  scheduleAdminAudit: kit.audit,
+}));
+
+import { buildAdminAuditRow } from "../../_lib/accessLog/adminWrite.js";
 import { app } from "../app.js";
 
 const ID = "7f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";
@@ -51,6 +59,7 @@ function setup(claim: unknown) {
 }
 
 beforeEach(() => {
+  kit.audit.mockClear();
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -85,9 +94,46 @@ describe.each(ROUTES)("POST %s", (path, query) => {
     expect(fake.rpcCalls.map((call) => call.name)).toEqual([
       "fn_idempotency_claim",
     ]);
+    expect(kit.audit).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.objectContaining({ replay: true }),
+    );
     expect(fake.rpcCalls[0]?.args).toMatchObject({
       p_user: "admin-1",
       p_key: "k-1",
     });
+  });
+});
+
+describe("감사 행", () => {
+  test("재생한 응답의 감사 행은 meta.replay 가 true 다", () => {
+    const row = buildAdminAuditRow({
+      req: {
+        method: "POST",
+        url: "/api/admin/growth-grant",
+        headers: {},
+        query: {},
+      },
+      statusCode: 200,
+      actor: { userId: "admin-1", email: null },
+      requestedKey: "growthReports",
+      replay: true,
+    });
+    expect(row.meta).toMatchObject({ replay: true });
+  });
+
+  test("처음 처리한 요청의 감사 행에는 replay 가 없다", () => {
+    const row = buildAdminAuditRow({
+      req: {
+        method: "POST",
+        url: "/api/admin/growth-grant",
+        headers: {},
+        query: {},
+      },
+      statusCode: 200,
+      actor: { userId: "admin-1", email: null },
+      requestedKey: "growthReports",
+    });
+    expect(row.meta).not.toHaveProperty("replay");
   });
 });

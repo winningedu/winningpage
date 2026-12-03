@@ -81,6 +81,7 @@ const adminAudit = adminFactory.createMiddleware(async (c, next) => {
     actor: audit.actor,
     requestedKey: audit.requestedKey,
     ...(audit.action ? { action: audit.action } : {}),
+    ...(c.get("idempotentReplay") ? { replay: true } : {}),
   });
 });
 
