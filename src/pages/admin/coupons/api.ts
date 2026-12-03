@@ -91,10 +91,11 @@ export function useVoidRedemption(couponId: string) {
       const json = (
         reason.trim() ? { reason: reason.trim() } : {}
       ) satisfies ReasonInput;
+      const call = voidKey.start(path, json);
       const result = await api
-        .post(path, { json, headers: voidKey.headers(path, json) })
+        .post(path, { json, headers: call.headers })
         .json(redemptionResultSchema);
-      voidKey.done();
+      call.done();
       return result;
     },
     // 내가 무효화했으니 이력과 목록의 사용 건수를 비우고 스켈레톤 뒤에 새로 받는다.
@@ -143,10 +144,11 @@ export function useGrantCoupon(couponId: string) {
     mutationFn: async (userId: string) => {
       const path = `admin/coupons/${encodeURIComponent(couponId)}/grants`;
       const json = { userId };
+      const call = grantKey.start(path, json);
       const result = await api
-        .post(path, { json, headers: grantKey.headers(path, json) })
+        .post(path, { json, headers: call.headers })
         .json(grantResultSchema);
-      grantKey.done();
+      call.done();
       return result;
     },
     onSuccess: () =>
@@ -169,10 +171,11 @@ export function useRevokeGrant(couponId: string) {
       const json = (
         reason.trim() ? { reason: reason.trim() } : {}
       ) satisfies ReasonInput;
+      const call = revokeKey.start(path, json);
       const result = await api
-        .post(path, { json, headers: revokeKey.headers(path, json) })
+        .post(path, { json, headers: call.headers })
         .json(grantResultSchema);
-      revokeKey.done();
+      call.done();
       return result;
     },
     onSuccess: () =>
@@ -190,13 +193,11 @@ export function useSaveCoupon(id: string | undefined) {
           .patch(`admin/coupons/${encodeURIComponent(id)}`, { json: payload })
           .json(couponSchema);
       }
+      const call = createKey.start("admin/coupons", payload);
       const result = await api
-        .post("admin/coupons", {
-          json: payload,
-          headers: createKey.headers("admin/coupons", payload),
-        })
+        .post("admin/coupons", { json: payload, headers: call.headers })
         .json(couponSchema);
-      createKey.done();
+      call.done();
       return result;
     },
     // 내가 저장했으니 옛 목록을 비우고 스켈레톤 뒤에 새로 받는다.

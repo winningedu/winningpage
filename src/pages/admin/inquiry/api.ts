@@ -50,13 +50,11 @@ export function fetchInquirySession(id: string, signal?: AbortSignal) {
 const inquiryGrantKey = idempotencyKey();
 
 export async function postInquiryGrant(body: InquiryGrantInput) {
+  const call = inquiryGrantKey.start("admin/inquiry-grant", body);
   const result = await api
-    .post("admin/inquiry-grant", {
-      json: body,
-      headers: inquiryGrantKey.headers("admin/inquiry-grant", body),
-    })
+    .post("admin/inquiry-grant", { json: body, headers: call.headers })
     .json(inquiryGrantResultSchema);
-  inquiryGrantKey.done();
+  call.done();
   return result;
 }
 
@@ -64,13 +62,11 @@ const inquiryRecoverKey = idempotencyKey();
 
 export async function postInquiryRecover(sessionId: string) {
   const json = { sessionId };
+  const call = inquiryRecoverKey.start("admin/inquiry-recover", json);
   const result = await api
-    .post("admin/inquiry-recover", {
-      json,
-      headers: inquiryRecoverKey.headers("admin/inquiry-recover", json),
-    })
+    .post("admin/inquiry-recover", { json, headers: call.headers })
     .json(inquiryRecoverResultSchema);
-  inquiryRecoverKey.done();
+  call.done();
   return result;
 }
 

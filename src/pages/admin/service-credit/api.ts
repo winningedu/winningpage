@@ -39,12 +39,10 @@ export function serviceCreditSummaryQueryOptions(profileId: string) {
 const adjustKey = idempotencyKey();
 
 export async function postServiceCreditAdjust(body: AdjustInput) {
+  const call = adjustKey.start("admin/service-credit-adjust", body);
   const result = await api
-    .post("admin/service-credit-adjust", {
-      json: body,
-      headers: adjustKey.headers("admin/service-credit-adjust", body),
-    })
+    .post("admin/service-credit-adjust", { json: body, headers: call.headers })
     .json(adjustResultSchema);
-  adjustKey.done();
+  call.done();
   return result.credit;
 }

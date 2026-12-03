@@ -50,13 +50,11 @@ export function fetchGrowthReport(id: string, signal?: AbortSignal) {
 const growthGrantKey = idempotencyKey();
 
 export async function postGrowthGrant(body: GrowthGrantInput) {
+  const call = growthGrantKey.start("admin/growth-grant", body);
   const result = await api
-    .post("admin/growth-grant", {
-      json: body,
-      headers: growthGrantKey.headers("admin/growth-grant", body),
-    })
+    .post("admin/growth-grant", { json: body, headers: call.headers })
     .json(growthGrantResultSchema);
-  growthGrantKey.done();
+  call.done();
   return result;
 }
 
@@ -64,13 +62,11 @@ const growthRecoverKey = idempotencyKey();
 
 export async function postGrowthRecover(reportId: string) {
   const json = { reportId };
+  const call = growthRecoverKey.start("admin/growth-recover", json);
   const result = await api
-    .post("admin/growth-recover", {
-      json,
-      headers: growthRecoverKey.headers("admin/growth-recover", json),
-    })
+    .post("admin/growth-recover", { json, headers: call.headers })
     .json(growthRecoverResultSchema);
-  growthRecoverKey.done();
+  call.done();
   return result;
 }
 

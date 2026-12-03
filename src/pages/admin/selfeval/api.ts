@@ -53,13 +53,11 @@ export function selfevalDetailQueryOptions(id: string) {
 const selfevalGrantKey = idempotencyKey();
 
 export async function postSelfevalGrant(body: SelfevalGrantInput) {
+  const call = selfevalGrantKey.start("admin/selfeval-grant", body);
   const result = await api
-    .post("admin/selfeval-grant", {
-      json: body,
-      headers: selfevalGrantKey.headers("admin/selfeval-grant", body),
-    })
+    .post("admin/selfeval-grant", { json: body, headers: call.headers })
     .json(selfevalGrantResultSchema);
-  selfevalGrantKey.done();
+  call.done();
   return result;
 }
 
@@ -67,12 +65,10 @@ const selfevalRecoverKey = idempotencyKey();
 
 export async function postSelfevalRecover(sessionId: string) {
   const json = { sessionId };
+  const call = selfevalRecoverKey.start("admin/selfeval-recover", json);
   const result = await api
-    .post("admin/selfeval-recover", {
-      json,
-      headers: selfevalRecoverKey.headers("admin/selfeval-recover", json),
-    })
+    .post("admin/selfeval-recover", { json, headers: call.headers })
     .json(selfevalRecoverResultSchema);
-  selfevalRecoverKey.done();
+  call.done();
   return result;
 }
