@@ -15,6 +15,7 @@ describe("서버 전용 함수는 service_role 만 실행한다", () => {
     "fn_finalize_paid_order",
     "fn_user_has_password",
     "fn_kakao_signup_leftover",
+    "fn_take_ip_attempt",
   ])("%s", (fn) => {
     const acl = grantRevokeLines(fn);
     expect(revokesPublic(acl)).toBe(true);
