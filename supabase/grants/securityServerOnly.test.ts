@@ -27,3 +27,22 @@ describe("increment_board_view", () => {
     );
   });
 });
+
+describe("서버 라우트로 옮긴 쓰기의 authenticated 정책을 지운다", () => {
+  test.each([
+    ["activity_records", "activity_records insert own manual"],
+    ["activity_records", "activity_records update own manual"],
+    ["activity_records", "activity_records delete own manual"],
+    ["student_profiles", "student_profiles insert own"],
+    ["student_profiles", "student_profiles update own"],
+  ])("%s: %s", (table, policy) => {
+    expect(sql).toContain(
+      `drop policy if exists "${policy}" on public.${table};`,
+    );
+  });
+
+  test("읽기 정책은 남긴다", () => {
+    expect(sql).not.toContain("activity_records select own linked admin");
+    expect(sql).not.toContain("student_profiles select own linked admin");
+  });
+});

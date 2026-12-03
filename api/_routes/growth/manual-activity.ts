@@ -2,7 +2,7 @@
 // DELETE /api/growth/manual-activity  본인이 넣은 직접 입력 행 하나를 지운다.
 // Authorization: Bearer <access_token>
 //
-// 브라우저가 activity_records 에 RLS 로 직접 쓰던 일을 옮긴 것이다. RLS(activity_records insert/delete own manual)는
+// 브라우저가 activity_records 에 RLS 로 직접 쓰던 일을 옮긴 것이다(그 쓰기 정책은 20261203053747_security_server_only.sql 에서 지웠다). 옛 RLS 는
 // profile_id = auth.uid() 이고 source_program = 'manual' 인 행만 넣고 지우게 했다. 서비스 롤에는 RLS 가 없으므로
 // 같은 범위를 쿼리 조건으로 직접 건다. 쓰는 열도 브라우저가 쓰던 열만이다. update 는 브라우저가 쓰지 않아 열지 않는다.
 // source_program manual 은 status 가 planned 또는 draft 여야 해서(activity_records_manual_shape_check) draft 로 넣는다.

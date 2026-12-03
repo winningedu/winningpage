@@ -4,6 +4,9 @@
 -- 1. increment_board_view: 하루 1회 중복 기준을 IP + 글 + 날짜로 바꾼다. user-agent 를 바꿔 가며 조회수와 board_views 행을 늘리지 못한다.
 -- 2. check_email_signup_state, increment_board_view: 브라우저는 /api 라우트로만 부른다(src 에 직접 호출 없음).
 --    anon, authenticated EXECUTE 를 걷어 Data API 로 라우트의 IP 한도를 건너뛰지 못하게 한다. 서버(service_role)만 부른다.
+-- 3. activity_records, student_profiles: 쓰기는 서버 라우트(/api/growth/manual-activity, /api/student-profile, 성장설계,
+--    자기평가, 심화탐구 라우트)가 service_role 로 한다. src 에 직접 쓰는 곳이 없다. authenticated 의 INSERT, UPDATE, DELETE
+--    정책을 지워 Data API 로 직접 입력 한도와 글자 수 한도를 건너뛰지 못하게 한다. 읽기(SELECT) 정책은 남긴다.
 
 create or replace function public.increment_board_view(p_source text, p_id uuid, p_tz text) returns integer
   language plpgsql security definer
@@ -91,3 +94,9 @@ grant execute on function public.increment_board_view(text, uuid, text) to servi
 
 revoke all on function public.check_email_signup_state(text) from public, anon, authenticated;
 grant execute on function public.check_email_signup_state(text) to service_role;
+
+drop policy if exists "activity_records insert own manual" on public.activity_records;
+drop policy if exists "activity_records update own manual" on public.activity_records;
+drop policy if exists "activity_records delete own manual" on public.activity_records;
+drop policy if exists "student_profiles insert own" on public.student_profiles;
+drop policy if exists "student_profiles update own" on public.student_profiles;

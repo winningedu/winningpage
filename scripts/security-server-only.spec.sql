@@ -61,4 +61,22 @@ select pg_temp.expect_bool('authenticated 는 check_email_signup_state 를 실�
 select pg_temp.expect_bool('service_role 은 check_email_signup_state 를 실행한다',
   has_function_privilege('service_role', 'public.check_email_signup_state(text)', 'execute'), true);
 
+-- ---------------------------------------------------------------------
+-- 서버 라우트로 옮긴 쓰기: authenticated 쓰기 정책이 없고 읽기 정책은 남는다
+-- ---------------------------------------------------------------------
+select pg_temp.expect_int('activity_records 에 authenticated 쓰기 정책이 없다',
+  (select count(*) from pg_policies
+    where schemaname = 'public' and tablename = 'activity_records'
+      and cmd in ('INSERT', 'UPDATE', 'DELETE', 'ALL')
+      and roles && array['authenticated', 'public']::name[]), 0);
+select pg_temp.expect_int('student_profiles 에 authenticated 쓰기 정책이 없다',
+  (select count(*) from pg_policies
+    where schemaname = 'public' and tablename = 'student_profiles'
+      and cmd in ('INSERT', 'UPDATE', 'DELETE', 'ALL')
+      and roles && array['authenticated', 'public']::name[]), 0);
+select pg_temp.expect_int('두 표의 읽기 정책은 남는다',
+  (select count(*) from pg_policies
+    where schemaname = 'public'
+      and policyname in ('activity_records select own linked admin', 'student_profiles select own linked admin')), 2);
+
 rollback;
