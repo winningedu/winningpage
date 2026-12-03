@@ -51,6 +51,7 @@ import { getBearerToken } from "../_lib/adminAuth.js";
 import { defineHandler } from "../_lib/handler.js";
 import { sendError } from "../_lib/httpResponse.js";
 import { getEnv } from "../_lib/supabaseAdmin.js";
+import { tossFetch } from "../_lib/tossFetch.js";
 
 const TOSS_PAYMENT_QUERY_URL = "https://api.tosspayments.com/v1/payments";
 const TOSS_CANCEL_PATH_SUFFIX = "cancel";
@@ -323,7 +324,7 @@ export default defineHandler({
     const cancelAmount = Number(refundRequest.amount);
 
     // 4) 기취소 확인 — 이 환불 건 금액의 취소가 이미 있으면 토스 호출을 생략한다.
-    const queryRes = await fetch(
+    const queryRes = await tossFetch(
       `${TOSS_PAYMENT_QUERY_URL}/${encodeURIComponent(paymentKey)}`,
       { headers: { Authorization: `Basic ${auth}` } },
     );
@@ -372,7 +373,7 @@ export default defineHandler({
         refundHolder: refundRequest.refund_holder,
       });
 
-      const cancelRes = await fetch(
+      const cancelRes = await tossFetch(
         `${TOSS_PAYMENT_QUERY_URL}/${encodeURIComponent(paymentKey)}/${TOSS_CANCEL_PATH_SUFFIX}`,
         {
           method: "POST",
