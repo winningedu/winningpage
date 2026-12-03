@@ -35,6 +35,18 @@ export class ApiError extends Error {
   }
 }
 
+/** 요청에 실을 수 있는 세션(user 와 access_token 이 둘 다 있음)의 토큰. 없으면 null 이다. */
+async function currentAccessToken(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession();
+  const session = data?.session;
+  return session?.user && session.access_token ? session.access_token : null;
+}
+
+/** 로그인 세션이 있는지 본다. 세션 없는 호출을 서버로 보내지 않으려는 가드가 쓴다. */
+export async function hasSession(): Promise<boolean> {
+  return (await currentAccessToken()) !== null;
+}
+
 export const api = ky.create({
   prefix: "/api",
   timeout: 15_000,
@@ -43,13 +55,8 @@ export const api = ky.create({
     beforeRequest: [
       async ({ request }) => {
         // 세션이 없으면 헤더만 생략한다. 인증 여부 판단은 서버 몫이다.
-        const { data } = await supabase.auth.getSession();
-        const session = data?.session;
-        if (session?.user && session.access_token)
-          request.headers.set(
-            "Authorization",
-            `Bearer ${session.access_token}`,
-          );
+        const token = await currentAccessToken();
+        if (token) request.headers.set("Authorization", `Bearer ${token}`);
 
         // 호출부가 정한 값이 우선이다. 올바르지 않은 브라우저 값은 서버가 400 으로 막으므로 생략한다.
         const zone = browserTimeZone();
