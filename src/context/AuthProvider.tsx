@@ -18,8 +18,8 @@ import { supabase } from "@/lib/supabase";
 //
 // 배선 위치: main.tsx, QueryClientProvider 안쪽·RouterProvider(App) 바깥. 라우터
 // 밖에 두는 이유는 routeMiddleware.ts(React 트리 밖에서 실행되는 데이터 로더)가
-// 세션이 아니라 apiFetch의 getAuthHeader()(단순 getSession 1회 호출)로 인증
-// 헤더를 얻기 때문에 이 컨텍스트에 의존하지 않는다 — 이 컨텍스트는 오직 렌더
+// 세션이 아니라 http/client 의 hasSession()(단순 getSession 1회 호출)로 로그인
+// 여부를 보기 때문에 이 컨텍스트에 의존하지 않는다. 이 컨텍스트는 오직 렌더
 // 트리 안에서 세션 상태를 읽는 표면(Header, SessionContext 등)을 위한 것이다.
 interface AuthContextValue {
   session: Session | null;
