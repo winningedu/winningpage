@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { ApiError, api } from "@/lib/http/client";
+import { idempotencyKey } from "@/lib/http/idempotency";
 import { toastError } from "@/pages/admin/shared/adminToast";
 import {
   type CouponSaveInput,
@@ -69,24 +70,33 @@ export function useRedemptions(couponId: string) {
   });
 }
 
+// 돈, 쿠폰을 바꾸는 POST 의 Idempotency-Key. 실패한 같은 요청은 같은 키, 성공 뒤에는 새 키다(@/lib/http/idempotency).
+const voidKey = idempotencyKey();
+const grantKey = idempotencyKey();
+const revokeKey = idempotencyKey();
+const createKey = idempotencyKey();
+
 /** 사용 이력 무효화. 이력과 목록의 사용 건수를 다시 받는다. 사유가 비면 키를 뺀다. */
 export function useVoidRedemption(couponId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       redemptionId,
       reason,
     }: {
       redemptionId: number;
       reason: string;
-    }) =>
-      api
-        .post(`admin/coupons/redemptions/${redemptionId}/void`, {
-          json: (reason.trim()
-            ? { reason: reason.trim() }
-            : {}) satisfies ReasonInput,
-        })
-        .json(redemptionResultSchema),
+    }) => {
+      const path = `admin/coupons/redemptions/${redemptionId}/void`;
+      const json = (
+        reason.trim() ? { reason: reason.trim() } : {}
+      ) satisfies ReasonInput;
+      const result = await api
+        .post(path, { json, headers: voidKey.headers(path, json) })
+        .json(redemptionResultSchema);
+      voidKey.done();
+      return result;
+    },
     // 내가 무효화했으니 이력과 목록의 사용 건수를 비우고 스켈레톤 뒤에 새로 받는다.
     onSuccess: () =>
       Promise.all([
@@ -130,12 +140,15 @@ export function useUserSearch(q: string | null) {
 export function useGrantCoupon(couponId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (userId: string) =>
-      api
-        .post(`admin/coupons/${encodeURIComponent(couponId)}/grants`, {
-          json: { userId },
-        })
-        .json(grantResultSchema),
+    mutationFn: async (userId: string) => {
+      const path = `admin/coupons/${encodeURIComponent(couponId)}/grants`;
+      const json = { userId };
+      const result = await api
+        .post(path, { json, headers: grantKey.headers(path, json) })
+        .json(grantResultSchema);
+      grantKey.done();
+      return result;
+    },
     onSuccess: () =>
       queryClient.resetQueries({ queryKey: couponKeys.grants(couponId) }),
   });
@@ -145,14 +158,23 @@ export function useGrantCoupon(couponId: string) {
 export function useRevokeGrant(couponId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ grantId, reason }: { grantId: number; reason: string }) =>
-      api
-        .post(`admin/coupons/grants/${grantId}/revoke`, {
-          json: (reason.trim()
-            ? { reason: reason.trim() }
-            : {}) satisfies ReasonInput,
-        })
-        .json(grantResultSchema),
+    mutationFn: async ({
+      grantId,
+      reason,
+    }: {
+      grantId: number;
+      reason: string;
+    }) => {
+      const path = `admin/coupons/grants/${grantId}/revoke`;
+      const json = (
+        reason.trim() ? { reason: reason.trim() } : {}
+      ) satisfies ReasonInput;
+      const result = await api
+        .post(path, { json, headers: revokeKey.headers(path, json) })
+        .json(grantResultSchema);
+      revokeKey.done();
+      return result;
+    },
     onSuccess: () =>
       queryClient.resetQueries({ queryKey: couponKeys.grants(couponId) }),
   });
@@ -162,14 +184,21 @@ export function useRevokeGrant(couponId: string) {
 export function useSaveCoupon(id: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: CouponSaveInput) =>
-      id === undefined
-        ? api.post("admin/coupons", { json: payload }).json(couponSchema)
-        : api
-            .patch(`admin/coupons/${encodeURIComponent(id)}`, {
-              json: payload,
-            })
-            .json(couponSchema),
+    mutationFn: async (payload: CouponSaveInput) => {
+      if (id !== undefined) {
+        return api
+          .patch(`admin/coupons/${encodeURIComponent(id)}`, { json: payload })
+          .json(couponSchema);
+      }
+      const result = await api
+        .post("admin/coupons", {
+          json: payload,
+          headers: createKey.headers("admin/coupons", payload),
+        })
+        .json(couponSchema);
+      createKey.done();
+      return result;
+    },
     // 내가 저장했으니 옛 목록을 비우고 스켈레톤 뒤에 새로 받는다.
     onSuccess: () => queryClient.resetQueries({ queryKey: couponKeys.list() }),
   });
