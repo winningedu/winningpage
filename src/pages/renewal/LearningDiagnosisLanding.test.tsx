@@ -24,7 +24,7 @@ describe("LearningDiagnosisLanding 하단 CTA", () => {
     const link = screen.getByRole("link", { name: /학습진단 영상 보기/ });
     expect(link).toHaveAttribute(
       "href",
-      "https://www.youtube.com/watch?v=zEGJwwNdqbc",
+      "https://www.youtube.com/watch?v=RDzotbcPTfQ",
     );
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");

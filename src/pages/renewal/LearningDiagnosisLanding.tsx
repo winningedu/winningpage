@@ -23,7 +23,7 @@ const CTA_LINK_CLASS =
   "inline-flex h-14 w-full max-w-75 items-center justify-center rounded-[1.875rem] px-8 text-base font-semibold text-white transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 sm:h-17 sm:text-[1.25rem]";
 
 // 학습진단 안내 영상. 새 탭으로 연다.
-const GUIDE_VIDEO_URL = "https://www.youtube.com/watch?v=zEGJwwNdqbc";
+const GUIDE_VIDEO_URL = "https://www.youtube.com/watch?v=RDzotbcPTfQ";
 
 // STEP 라벨은 데이터에 두지 않는다 — ServiceProcessCards 가 index 로 생성한다.
 const STEPS = [
