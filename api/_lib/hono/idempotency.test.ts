@@ -21,6 +21,7 @@ interface StoredKey {
 const rows = new Map<string, StoredKey>();
 const rpcCalls: { name: string; args: Record<string, unknown> }[] = [];
 let rpcError: { message: string } | null = null;
+let completeFailures = 0;
 
 const rowKey = (args: Record<string, unknown>) =>
   `${args.p_user}|${args.p_route}|${args.p_key}`;
@@ -29,6 +30,10 @@ const fakeDb = {
   rpc: async (name: string, args: Record<string, unknown>) => {
     rpcCalls.push({ name, args });
     if (rpcError) return { data: null, error: rpcError };
+    if (name === "fn_idempotency_complete" && completeFailures > 0) {
+      completeFailures -= 1;
+      return { data: null, error: { message: "complete down" } };
+    }
     const key = rowKey(args);
     const row = rows.get(key);
     if (name === "fn_idempotency_claim") {
@@ -128,6 +133,7 @@ beforeEach(() => {
   rows.clear();
   rpcCalls.length = 0;
   rpcError = null;
+  completeFailures = 0;
   release = undefined;
   handler.mockClear();
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -238,12 +244,39 @@ describe("idempotency()", () => {
     expect((await send({ amount: 2 })).status).toBe(201);
   });
 
-  test("처리 중 예외(500)도 키를 풀고 같은 요청의 재시도는 다시 처리한다", async () => {
+  test("처리 중 예외(500)는 쓰기 뒤일 수 있어 끝난 결과로 저장하고, 같은 키는 저장한 500 problem 을 돌려주며 다시 처리하지 않는다", async () => {
     const failed = await send({ amount: 500 });
     expect(failed.status).toBe(500);
-    expect(rpcCalls.at(-1)?.name).toBe("fn_idempotency_release");
-    expect((await send({ amount: 500 })).status).toBe(500);
-    expect(handler).toHaveBeenCalledTimes(2);
+    const firstBody = await failed.json();
+    expect(rpcCalls.at(-1)).toMatchObject({
+      name: "fn_idempotency_complete",
+      args: { p_status: 500, p_body: firstBody },
+    });
+
+    const again = await send({ amount: 500 });
+    expect(again.status).toBe(500);
+    expect(again.headers.get("content-type")).toBe("application/problem+json");
+    expect(await again.json()).toEqual(firstBody);
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  test("결과 저장이 한 번 실패하면 한 번 더 저장한다", async () => {
+    completeFailures = 1;
+    expect((await send({ amount: 3 })).status).toBe(201);
+    expect(
+      rpcCalls.filter((c) => c.name === "fn_idempotency_complete"),
+    ).toHaveLength(2);
+    expect((await send({ amount: 3 })).status).toBe(201);
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  test("결과 저장이 두 번 실패해도 응답은 그대로 보내고 오류를 남긴다", async () => {
+    completeFailures = 2;
+    expect((await send({ amount: 3 })).status).toBe(201);
+    expect(
+      rpcCalls.filter((c) => c.name === "fn_idempotency_complete"),
+    ).toHaveLength(2);
+    expect(console.error).toHaveBeenCalled();
   });
 
   test("키를 잡는 DB 호출이 실패하면 500 이고 처리하지 않는다", async () => {
