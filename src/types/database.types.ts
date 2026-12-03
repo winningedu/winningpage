@@ -3981,6 +3981,28 @@ export type Database = {
           },
         ];
       };
+      ip_attempts: {
+        Row: {
+          attempted_at: string;
+          id: number;
+          ip: string;
+          scope: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempted_at?: string;
+          id?: never;
+          ip: string;
+          scope: string;
+        };
+        Update: {
+          attempted_at?: string;
+          id?: never;
+          ip?: string;
+          scope?: string;
+        };
+        Relationships: [];
+      };
       kakao_links: {
         Row: {
           created_at: string;
@@ -9956,6 +9978,15 @@ export type Database = {
           p_program_key: string;
         };
         Returns: Json;
+      };
+      fn_take_ip_attempt: {
+        Args: {
+          p_ip: string;
+          p_max: number;
+          p_scope: string;
+          p_window_seconds: number;
+        };
+        Returns: undefined;
       };
       fn_teacher_attach_account: {
         Args: {
