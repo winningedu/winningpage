@@ -138,7 +138,7 @@ describe("모집요강", () => {
   test("본문 한 행은 고른 열만, 활성 조건과 함께 읽고 없으면 404", async () => {
     setup({ admission_university_resources: { data: [{ id: "r1" }] } });
     const ok = await get(
-      "/api/admission/guideline-resource?id=r1&columns=id,selection_method_html",
+      "/api/admission/guideline-resource?id=3f1c2a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b&columns=id,selection_method_html",
     );
     expect(ok.body).toEqual({ item: { id: "r1" } });
     expect(hasCall(queries[0], "select", "id,selection_method_html")).toBe(
@@ -148,8 +148,21 @@ describe("모집요강", () => {
 
     setup({ admission_university_resources: { data: [] } });
     expect(
-      (await get("/api/admission/guideline-resource?id=r1&columns=id")).status,
+      (
+        await get(
+          "/api/admission/guideline-resource?id=3f1c2a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b&columns=id",
+        )
+      ).status,
     ).toBe(404);
+  });
+
+  test("id 가 uuid 가 아니면 400 이고 읽지 않는다", async () => {
+    const res = await get(
+      "/api/admission/guideline-resource?id=not-a-uuid&columns=id",
+    );
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ code: "VALIDATION_FAILED" });
+    expect(queries).toHaveLength(0);
   });
 
   test("화면이 보여 주지 않는 내부 열은 400 이다", async () => {
@@ -161,7 +174,7 @@ describe("모집요강", () => {
       "selection_method_html,matched_hwp_name",
     ]) {
       const res = await get(
-        `/api/admission/guideline-resource?id=r1&columns=${encodeURIComponent(columns)}`,
+        `/api/admission/guideline-resource?id=3f1c2a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b&columns=${encodeURIComponent(columns)}`,
       );
       expect(res.status).toBe(400);
     }
@@ -173,7 +186,7 @@ describe("모집요강", () => {
     const columns =
       "id,selection_method,selection_method_html,selection_method_json,recruitment_result_html,jungsi_guideline_url,official_source_url";
     const res = await get(
-      `/api/admission/guideline-resource?id=r1&columns=${encodeURIComponent(columns)}`,
+      `/api/admission/guideline-resource?id=3f1c2a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b&columns=${encodeURIComponent(columns)}`,
     );
     expect(res.status).toBe(200);
     expect(hasCall(queries[0], "select", columns)).toBe(true);
@@ -182,7 +195,7 @@ describe("모집요강", () => {
   test("열 이름이 아닌 문자열은 400 이다", async () => {
     for (const columns of ["id,(select)", "*", "a:b", "id;drop"]) {
       const res = await get(
-        `/api/admission/guideline-resource?id=r1&columns=${encodeURIComponent(columns)}`,
+        `/api/admission/guideline-resource?id=3f1c2a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b&columns=${encodeURIComponent(columns)}`,
       );
       expect(res.status).toBe(400);
     }

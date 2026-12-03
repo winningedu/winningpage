@@ -62,7 +62,7 @@ const GUIDELINE_RESOURCE_COLUMNS: ReadonlySet<string> = new Set([
  * 본문 열은 크므로 호출한 쪽이 필요한 열만 고른다(select('*') 는 5 MB 넘는 응답으로 timeout 이 났던 전례가 있다).
  */
 export const guidelineResourceQuery = z.object({
-  id: z.string().min(1),
+  id: z.uuid(),
   columns: z
     .string()
     .regex(/^[a-z][a-z0-9_]*(,[a-z][a-z0-9_]*){0,15}$/)

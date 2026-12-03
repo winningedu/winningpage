@@ -40,7 +40,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => {
             return {
               items: [
                 {
-                  id: "r1",
+                  id: "3f1c2a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b",
                   university_name: "가나대학교",
                   region: "서울",
                   detail_status: "normal",
@@ -52,7 +52,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => {
           }
           if (path === "admission/guideline-resource") {
             state.resourceCalls.push(options?.searchParams ?? {});
-            return { item: { id: "r1", selection_method_html: "<p>본문</p>" } };
+            return { item: { id: "3f1c2a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b", selection_method_html: "<p>본문</p>" } };
           }
           return { items: [] };
         },
