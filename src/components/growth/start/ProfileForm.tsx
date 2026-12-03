@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ymdIn } from "@/lib/time/day";
 import { browserTimeZone } from "@/lib/time/zone";
+import { STUDENT_PROFILE_TEXT_MAX } from "../../../../shared/student-profile/contract.js";
 import type { ProfileSavePayload, ProfileValues } from "../types";
 import {
   GRADES,
@@ -160,6 +161,7 @@ export default function ProfileForm({
           <Input
             id={id("career")}
             className={INPUT}
+            maxLength={STUDENT_PROFILE_TEXT_MAX}
             value={form.career}
             onChange={(e) => set({ career: e.target.value })}
           />
@@ -168,6 +170,7 @@ export default function ProfileForm({
           <Input
             id={id("dept")}
             className={INPUT}
+            maxLength={STUDENT_PROFILE_TEXT_MAX}
             value={form.department}
             onChange={(e) => set({ department: e.target.value })}
           />
@@ -177,6 +180,7 @@ export default function ProfileForm({
             <Input
               id={id(`univ${i}`)}
               className={INPUT}
+              maxLength={STUDENT_PROFILE_TEXT_MAX}
               value={form.universities[i] ?? ""}
               onChange={(e) => {
                 const next = [...form.universities];

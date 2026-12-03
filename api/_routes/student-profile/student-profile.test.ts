@@ -124,6 +124,40 @@ describe("PUT /api/student-profile", () => {
     ]);
   });
 
+  test("진로, 학과, 희망 대학은 80자까지 받고 81자면 400 이고 쓰지 않는다", async () => {
+    const long = "가".repeat(81);
+    for (const extra of [
+      { career: long },
+      { department: long },
+      { universities: [long] },
+    ]) {
+      const recorder = fake({
+        student_profiles: () => ({ data: null, error: null }),
+      });
+      const res = await callRoute(route, {
+        method: "PUT",
+        headers,
+        body: { grade: "고2", semester: 1, ...extra },
+      });
+      expect(res.status).toBe(400);
+      expect(recorder.queries).toEqual([]);
+    }
+
+    fake({ student_profiles: () => ({ data: null, error: null }) });
+    const ok = await callRoute(route, {
+      method: "PUT",
+      headers,
+      body: {
+        grade: "고2",
+        semester: 1,
+        career: "가".repeat(80),
+        department: "가".repeat(80),
+        universities: ["가".repeat(80)],
+      },
+    });
+    expect(ok.status).toBe(204);
+  });
+
   test("성장설계 시작 화면의 칸 전부를 받는다", async () => {
     const recorder = fake({
       student_profiles: () => ({ data: null, error: null }),

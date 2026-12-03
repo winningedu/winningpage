@@ -129,3 +129,19 @@ describe("ProfileForm 학년 고정(사 #40)", () => {
     expect(screen.getByLabelText("현재 학년")).toBeEnabled();
   });
 });
+
+describe("진로 칸 길이", () => {
+  it("희망 진로, 학과, 대학 칸은 서버 계약과 같은 80자까지만 받는다", () => {
+    state.studentEnrollment = false;
+    renderForm("고2");
+
+    for (const label of [
+      "희망 진로",
+      "희망 학과",
+      "희망 대학 1",
+      "희망 대학 2",
+    ]) {
+      expect(screen.getByLabelText(label)).toHaveAttribute("maxlength", "80");
+    }
+  });
+});
