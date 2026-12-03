@@ -363,7 +363,6 @@ describe("POST /api/admin/coupons", () => {
   });
 
   test("QA 관리자의 쓰기는 403 이고 쿠폰을 쓰지 않는다", async () => {
-    vi.stubEnv("QA_ACCOUNT_GUARD_ENABLED", "true");
     const admin = setup("edit", { qa: true });
     const r = await post();
     expect(r.status).toBe(403);

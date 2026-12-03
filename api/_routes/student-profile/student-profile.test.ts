@@ -34,6 +34,7 @@ function fake(tables: Record<string, (query: Query) => Result>) {
           : { data: { user: null }, error: new Error("bad token") },
     },
     from: recorder.from,
+    rpc: recorder.rpc,
   };
   return recorder;
 }

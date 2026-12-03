@@ -27,33 +27,19 @@ export class QaBlockedError extends Error {
 }
 
 /**
- * 차단 스위치. 환경 변수 QA_ACCOUNT_GUARD_ENABLED 가 "true"(앞뒤 공백, 대소문자 무시)일 때만 켜진다.
- * 없거나 다른 값이면 꺼짐이다. DB 쪽 스위치는 app_settings.qa_account_guard_enabled 이고 둘은 함께 바꾼다.
- */
-export function isQaGuardEnabled(): boolean {
-  return (
-    String(process.env.QA_ACCOUNT_GUARD_ENABLED ?? "")
-      .trim()
-      .toLowerCase() === "true"
-  );
-}
-
-/**
- * 스위치가 꺼져 있으면 항상 false (조회도 하지 않는다). 모든 라우트 차단이 이 함수를 거친다.
+ * 차단 스위치와 명단은 DB 하나가 정한다: fn_is_qa_account 가 app_settings.qa_account_guard_enabled 가 true 이고
+ * qa_accounts 에 있는 계정일 때만 true 를 준다(DB 트리거와 같은 판정). 모든 라우트 차단이 이 함수를 거친다.
  * 조회 자체가 실패하면 QA 아님으로 오인하지 않도록 예외를 던진다.
  */
 export async function isQaAccount(
   supabaseAdmin: SupabaseClient,
   profileId: string,
 ): Promise<boolean> {
-  if (!isQaGuardEnabled()) return false;
-  const { data, error } = await supabaseAdmin
-    .from("qa_accounts")
-    .select("profile_id")
-    .eq("profile_id", profileId)
-    .maybeSingle();
+  const { data, error } = await supabaseAdmin.rpc("fn_is_qa_account", {
+    p_profile_id: profileId,
+  });
   if (error) throw new Error("qa account lookup failed");
-  return Boolean(data);
+  return data === true;
 }
 
 /** 읽기 메서드만 QA 관리자에게 열려 있다. method 를 모르면 쓰기로 본다. */

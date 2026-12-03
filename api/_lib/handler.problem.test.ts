@@ -178,7 +178,6 @@ describe("defineHandler errorShape problem", () => {
   });
 
   test("QA 차단은 403 이고 code 와 detail 이 표준 멤버로 실린다", async () => {
-    vi.stubEnv("QA_ACCOUNT_GUARD_ENABLED", "true");
     kit.state.rows.profiles = () => ({ role: "admin" });
     kit.state.rows.qa_accounts = () => ({ profile_id: "u1" });
 

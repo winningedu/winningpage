@@ -47,7 +47,6 @@ const post = async (
 beforeEach(() => {
   kit.state = createKitState();
   kit.state.user = { id: "u1", email: "u1@t.local" };
-  vi.stubEnv("QA_ACCOUNT_GUARD_ENABLED", "true");
   vi.spyOn(console, "log").mockImplementation(() => {});
 });
 

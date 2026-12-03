@@ -55,7 +55,19 @@ export function createRecorder(
 
   function rpc(name: string, args: Record<string, unknown>) {
     rpcCalls.push({ name, args });
-    return Promise.resolve(rpcs[name]?.(args) ?? EMPTY);
+    const handler = rpcs[name];
+    // QA 판정 함수(fn_is_qa_account)는 따로 정하지 않으면 qa_accounts 응답으로 답한다(스위치는 켜진 것으로 본다).
+    if (!handler && name === "fn_is_qa_account") {
+      const qa = tables.qa_accounts?.({
+        table: "qa_accounts",
+        calls: [{ method: "eq", args: ["profile_id", args.p_profile_id] }],
+      });
+      return Promise.resolve({
+        data: Boolean(qa?.data),
+        error: qa?.error ?? null,
+      });
+    }
+    return Promise.resolve(handler?.(args) ?? EMPTY);
   }
 
   return { from, rpc, queries, rpcCalls };
@@ -105,10 +117,23 @@ export function createAdminFake(options: AdminFakeOptions) {
       }),
     },
     from: recorder.from,
-    rpc: (name: string, args: Record<string, unknown>) =>
-      name === "fn_admin_effective_permissions"
-        ? Promise.resolve({ data: options.permissions, error: null })
-        : recorder.rpc(name, args),
+    rpc: (name: string, args: Record<string, unknown>) => {
+      if (name === "fn_admin_effective_permissions") {
+        return Promise.resolve({ data: options.permissions, error: null });
+      }
+      // QA 판정도 관리자 판정의 일부라 rpcCalls 에 남기지 않는다. 답은 qa_accounts 응답에서 낸다.
+      if (name === "fn_is_qa_account" && !options.rpcs?.[name]) {
+        const qa = options.tables?.qa_accounts?.({
+          table: "qa_accounts",
+          calls: [{ method: "eq", args: ["profile_id", args.p_profile_id] }],
+        });
+        return Promise.resolve({
+          data: Boolean(qa?.data),
+          error: qa?.error ?? null,
+        });
+      }
+      return recorder.rpc(name, args);
+    },
     queries: recorder.queries,
     rpcCalls: recorder.rpcCalls,
   };

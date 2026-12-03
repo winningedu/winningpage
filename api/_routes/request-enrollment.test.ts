@@ -65,6 +65,9 @@ vi.mock("../_lib/supabaseAdmin.js", () => {
       },
       from: table,
       rpc: (...args: unknown[]) => {
+        if (args[0] === "fn_is_qa_account") {
+          return Promise.resolve({ data: state.qa, error: null });
+        }
         state.rpc(...args);
         return Promise.resolve(state.rpcResult);
       },

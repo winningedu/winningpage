@@ -37,6 +37,7 @@ function setup(activity_records: Respond) {
       getUser: async () => ({ data: { user: { id: ME } }, error: null }),
     },
     from: recorder.from,
+    rpc: recorder.rpc,
   };
   return recorder;
 }

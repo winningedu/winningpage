@@ -58,15 +58,16 @@ function gatedAdmin(
         }),
       }),
     }),
-    rpc: () => open("permission"),
+    rpc: (name: string) =>
+      open(name === "fn_is_qa_account" ? "qa" : "permission"),
   };
 }
 
 const ADMIN_ROLE: Result = { data: { role: "admin" }, error: null };
 const USER_ROLE: Result = { data: { role: "user" }, error: null };
 const LOOKUP_ERROR: Result = { data: null, error: { message: "x" } };
-const NOT_QA: Result = { data: null, error: null };
-const IS_QA: Result = { data: { profile_id: "admin-1" }, error: null };
+const NOT_QA: Result = { data: false, error: null };
+const IS_QA: Result = { data: true, error: null };
 const ALLOWED: Result = {
   data: [{ resource_key: "coupons", level: "edit" }],
   error: null,
@@ -144,7 +145,6 @@ async function waitStarted(...steps: Step[]) {
 }
 
 beforeEach(() => {
-  vi.stubEnv("QA_ACCOUNT_GUARD_ENABLED", "true");
   fake = gatedAdmin();
   kit.admin = fake;
   kit.audit.mockClear();
