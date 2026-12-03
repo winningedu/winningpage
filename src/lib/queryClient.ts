@@ -13,10 +13,9 @@ import {
   sessionCheckResponse,
 } from "../../shared/account/session-check.js";
 import { bootstrapResponse } from "../../shared/performance/bootstrap.js";
-import { getAuthHeader } from "./apiFetch";
 import { fetchEntitlement } from "./entitlement";
 import { fetchGoalStudent, fetchTodayGoalRecord } from "./goalApi";
-import { ApiError, api } from "./http/client";
+import { ApiError, api, hasSession } from "./http/client";
 import { performanceRequest } from "./performance/apiClient";
 import { supabase } from "./supabase";
 
@@ -188,11 +187,10 @@ export function sessionCheckQueryOptions(userId: string | null) {
   return queryOptions({
     queryKey: ["session-check", userId] as const,
     queryFn: async ({ signal }): Promise<SessionCheckResult> => {
-      const authHeader = await getAuthHeader();
       // 로컬에 세션 자체가 없으면 물어볼 대상이 없다. enabled:!!userId로 보통
-      // 걸러지지만, userId와 getAuthHeader() 사이에 짧은 경쟁(세션 만료 등)이
+      // 걸러지지만, userId와 hasSession() 사이에 짧은 경쟁(세션 만료 등)이
       // 있을 수 있어 한 번 더 방어한다.
-      if (!authHeader) return "unknown";
+      if (!(await hasSession())) return "unknown";
 
       try {
         await api.get("session-check", { signal }).json(sessionCheckResponse);
