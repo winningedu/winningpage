@@ -23,6 +23,8 @@ export interface AdminAuditInput {
   /** 권한 판정에 요청한 메뉴 키(별칭 해석 전). */
   requestedKey: string;
   action?: AdminAuditAction;
+  /** Idempotency-Key 로 저장한 응답을 재생한 요청이면 true(다시 처리하지 않았다). */
+  replay?: boolean;
 }
 
 const DEFAULT_ACTION: Record<string, AdminAuditAction> = {
@@ -81,6 +83,7 @@ export function buildAdminAuditRow(
     status: input.statusCode,
     requestId: typeof requestId === "string" ? requestId : null,
     ip: clientIp(req),
+    ...(input.replay ? { replay: true } : {}),
   };
 
   let targetId: string | null = null;

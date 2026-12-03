@@ -330,12 +330,12 @@ describe("POST /api/console/memos", () => {
     ).toEqual([]);
   });
 
-  test("the same request id with different content is 400 IDEMPOTENCY_KEY_MISMATCH", async () => {
+  test("the same request id with different content is 422 IDEMPOTENCY_KEY_MISMATCH", async () => {
     kit.state.insertErrors.teacher_memos = { code: "23505" };
     kit.state.rows.teacher_memos = (f) =>
       matchRows([memo({ id: "m1", body: "다른 내용" })], f);
     const r = await post(body());
-    expect(r.status).toBe(400);
+    expect(r.status).toBe(422);
     expect(r.body).toMatchObject({
       code: "IDEMPOTENCY_KEY_MISMATCH",
       detail: "같은 요청 번호로 다른 내용을 보냈어요.",

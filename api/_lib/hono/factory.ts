@@ -15,6 +15,8 @@ export interface BaseVariables {
   /** 미처리 예외(500) 문구와 console.error 라벨. 라우트 미들웨어가 맨 먼저 채운다. */
   unhandledMessage: string;
   logLabel: string;
+  /** idempotency() 가 저장한 응답을 재생했을 때만 true. 관리자 감사 행이 meta.replay 로 남긴다. */
+  idempotentReplay: boolean | undefined;
 }
 
 export interface BaseEnv {

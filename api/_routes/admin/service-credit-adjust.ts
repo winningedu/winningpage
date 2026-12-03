@@ -25,6 +25,7 @@ import {
 } from "../../../shared/service-credit/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
+import { idempotency } from "../../_lib/hono/idempotency.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 import {
@@ -50,7 +51,7 @@ const guard = admin({
 
 export const serviceCreditAdjust = adminFactory
   .createApp()
-  .post("/", guard, validate("json", adjustBody), async (c) => {
+  .post("/", guard, idempotency(), validate("json", adjustBody), async (c) => {
     const parsed = validateAdjustBody(c.req.valid("json"));
     if (!parsed.ok) {
       throw new ProblemError(

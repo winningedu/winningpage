@@ -6,19 +6,16 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
-  authHeader: vi.fn(),
+  hasSession: vi.fn(),
 }));
 
 vi.mock("./supabase", () => ({
   supabase: { auth: { onAuthStateChange: vi.fn() } },
 }));
-vi.mock("./apiFetch", () => ({
-  apiFetch: vi.fn(),
-  getAuthHeader: mocks.authHeader,
-}));
 vi.mock("./http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./http/client")>()),
   api: { get: mocks.get },
+  hasSession: mocks.hasSession,
 }));
 
 import { ApiError } from "./http/client";
@@ -44,8 +41,8 @@ function problem(status: number, code: string) {
 
 beforeEach(() => {
   mocks.get.mockReset();
-  mocks.authHeader.mockReset();
-  mocks.authHeader.mockResolvedValue({ Authorization: "Bearer t" });
+  mocks.hasSession.mockReset();
+  mocks.hasSession.mockResolvedValue(true);
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 
@@ -97,7 +94,7 @@ describe("sessionCheckQueryOptions", () => {
   });
 
   test("로컬 세션이 없으면 물어보지 않고 unknown 이다", async () => {
-    mocks.authHeader.mockResolvedValue(null);
+    mocks.hasSession.mockResolvedValue(false);
 
     expect(await check()).toBe("unknown");
     expect(mocks.get).not.toHaveBeenCalled();

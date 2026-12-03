@@ -7,16 +7,14 @@ import WithdrawModal from "./WithdrawModal";
 
 const mocks = vi.hoisted(() => ({
   post: vi.fn(),
-  authHeader: vi.fn(),
+  hasSession: vi.fn(),
   signOut: vi.fn(),
 }));
 
-vi.mock("@/lib/apiFetch", () => ({
-  getAuthHeader: mocks.authHeader,
-}));
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
   api: { post: mocks.post },
+  hasSession: mocks.hasSession,
 }));
 vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { signOut: mocks.signOut } },
@@ -43,8 +41,8 @@ beforeEach(() => {
   localStorage.clear();
   mocks.post.mockReset();
   mocks.post.mockReturnValue({ json: async () => ({ mode: "deleted" }) });
-  mocks.authHeader.mockReset();
-  mocks.authHeader.mockResolvedValue({ Authorization: "Bearer t" });
+  mocks.hasSession.mockReset();
+  mocks.hasSession.mockResolvedValue(true);
   mocks.signOut.mockReset();
   mocks.signOut.mockResolvedValue({ error: null });
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -156,7 +154,7 @@ describe("WithdrawModal 탈퇴 요청", () => {
   });
 
   it("로컬 세션이 없으면 요청하지 않고 다시 로그인하라고 안내한다", async () => {
-    mocks.authHeader.mockResolvedValue(null);
+    mocks.hasSession.mockResolvedValue(false);
     renderModal();
 
     goToConfirm();

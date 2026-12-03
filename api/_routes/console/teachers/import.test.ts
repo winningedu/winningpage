@@ -611,12 +611,12 @@ describe("POST /api/console/teachers/import", () => {
       expect(kit.state.updates[0]?.filters).toEqual({ id: "run-1" });
     });
 
-    test("같은 키에 다른 내용이면 400 IDEMPOTENCY_KEY_MISMATCH 이고 아무것도 만들지 않는다", async () => {
+    test("같은 키에 다른 내용이면 422 IDEMPOTENCY_KEY_MISMATCH 이고 아무것도 만들지 않는다", async () => {
       claimOutcome("mismatch");
 
       const r = await run([row()]);
 
-      expect(r.status).toBe(400);
+      expect(r.status).toBe(422);
       expect(r.body).toMatchObject({
         code: "IDEMPOTENCY_KEY_MISMATCH",
         detail:

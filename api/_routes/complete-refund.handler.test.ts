@@ -11,6 +11,7 @@ import {
 } from "../_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({
+  toss: vi.fn(),
   state: null as unknown as KitState,
   clients: [] as { url: string; key: string; token: string }[],
   rpc: vi.fn(),
@@ -19,6 +20,10 @@ const kit = vi.hoisted(() => ({
 vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../_lib/supabaseAdmin.js")>()),
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
+}));
+// 토스 호출은 outboundFetch(direct) 로 나간다. 전송 계층만 대체하고 호출 인자는 단언한다.
+vi.mock("../_lib/outbound.js", () => ({
+  outboundFetch: (...args: unknown[]) => kit.toss(...args),
 }));
 vi.mock("@supabase/supabase-js", () => ({
   createClient: (
@@ -65,7 +70,7 @@ const REFUND = {
   refund_holder: null,
 };
 
-const toss = vi.fn();
+const toss = kit.toss;
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status });
@@ -85,7 +90,6 @@ beforeEach(() => {
   });
   toss.mockReset();
   toss.mockImplementation(async () => json(200, { cancels: [] }));
-  vi.stubGlobal("fetch", toss);
   vi.stubEnv("TOSS_SECRET_KEY", "toss-secret");
   vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "pub-key");
   vi.stubEnv("WINNING_SUPABASE_URL", "https://w.supabase.co");
@@ -210,6 +214,37 @@ describe("사전 검사", () => {
 });
 
 describe("토스 호출", () => {
+  test("토스 호출은 프록시 없이 60초 타임아웃으로 나간다", async () => {
+    await call({ refundRequestId: 7 });
+
+    expect(toss).toHaveBeenCalled();
+    for (const [, init] of toss.mock.calls) {
+      expect(init).toMatchObject({ direct: true, timeoutMs: 60_000 });
+    }
+  });
+
+  test("결제 조회가 타임아웃되면 500 이고 환불을 완료 처리하지 않는다", async () => {
+    toss.mockRejectedValueOnce(new DOMException("timeout", "TimeoutError"));
+
+    const r = await call({ refundRequestId: 7 });
+
+    expect(r.status).toBe(500);
+    expect(toss).toHaveBeenCalledTimes(1);
+    expect(kit.rpc).not.toHaveBeenCalled();
+  });
+
+  test("취소 요청이 타임아웃되면 500 이고 환불을 완료 처리하지 않는다", async () => {
+    toss
+      .mockResolvedValueOnce(json(200, { cancels: [] }))
+      .mockRejectedValueOnce(new DOMException("timeout", "TimeoutError"));
+
+    const r = await call({ refundRequestId: 7 });
+
+    expect(r.status).toBe(500);
+    expect(toss).toHaveBeenCalledTimes(2);
+    expect(kit.rpc).not.toHaveBeenCalled();
+  });
+
   test("결제 조회 실패는 502 TOSS_QUERY_FAILED 이고 토스 코드를 tossCode 로 싣는다", async () => {
     toss.mockResolvedValueOnce(
       json(404, {

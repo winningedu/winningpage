@@ -17,10 +17,6 @@ vi.mock("./supabase", () => ({
     },
   },
 }));
-vi.mock("./apiFetch", async () => ({
-  ...(await vi.importActual<typeof import("./apiFetch")>("./apiFetch")),
-  getAuthHeader: async () => ({ Authorization: "Bearer t" }),
-}));
 
 const fetchMock = vi.hoisted(() => vi.fn());
 

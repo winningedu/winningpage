@@ -21,6 +21,7 @@ import {
   type diagnosisConsumeBody,
   diagnosisConsumeResponse,
 } from "../../shared/diagnosis/consume.js";
+import { IDEMPOTENCY_KEY_HEADER } from "../../shared/http/idempotency.js";
 import { ApiError, api } from "./http/client";
 import { parseTenantReason, type TenantBlockReason } from "./tenantBlock";
 
@@ -115,8 +116,12 @@ export async function consumeDiagnosisAttempt(
 ): Promise<DiagnosisConsumeResult> {
   const json: z.input<typeof diagnosisConsumeBody> = { attemptId };
   try {
+    // 제출 플로우마다 하나인 attemptId 가 그대로 Idempotency-Key 다(재시도에 같은 값).
     const result = await api
-      .post("diagnosis/consume", { json })
+      .post("diagnosis/consume", {
+        json,
+        headers: { [IDEMPOTENCY_KEY_HEADER]: attemptId },
+      })
       .json(diagnosisConsumeResponse);
     return { outcome: "proceed", status: result.status };
   } catch (error) {

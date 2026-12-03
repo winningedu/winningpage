@@ -11,6 +11,12 @@ import {
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
+// Vercel API 호출은 outboundFetch(direct) 로 나간다. 전송 계층만 가짜 fetch 로 잇는다.
+vi.mock("../../_lib/outbound.js", () => ({
+  outboundFetch: (...args: Parameters<typeof fetch>) =>
+    globalThis.fetch(...args),
+}));
+
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
   // report.ts 가 env 를 이 함수로 읽으므로 stubEnv 값을 그대로 돌려준다. SITE 만 고정한다.
   getEnv: (key: string) => (key === "SITE" ? "winning" : process.env[key]),
@@ -418,6 +424,32 @@ describe("GET /api/admin/web-analytics", () => {
     expect(r.body).toMatchObject({
       detail: "방문 분석을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.",
     });
+    expect(JSON.stringify(r.body)).not.toContain(TOKEN);
+
+    fetchMock.mockClear();
+    const retry = await get(RANGE);
+    expect(retry.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalled();
+  });
+
+  test("Vercel 호출은 프록시 없이 10초 타임아웃으로 나간다", async () => {
+    await get(RANGE);
+
+    expect(fetchMock).toHaveBeenCalled();
+    for (const call of fetchMock.mock.calls) {
+      expect(call[1]).toMatchObject({ direct: true, timeoutMs: 10_000 });
+    }
+  });
+
+  test("Vercel 호출이 타임아웃되면 500 이고 토큰을 싣지 않으며 캐시하지 않는다", async () => {
+    fetchMock.mockRejectedValueOnce(
+      new DOMException("timeout", "TimeoutError"),
+    );
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const r = await get(RANGE);
+
+    expect(r.status).toBe(500);
     expect(JSON.stringify(r.body)).not.toContain(TOKEN);
 
     fetchMock.mockClear();

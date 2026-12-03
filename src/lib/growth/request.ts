@@ -3,8 +3,7 @@
 //   problem 의 type, title, status, detail, instance, code 를 뺀 확장 멤버(attempts, issues, progress, terminal, open 등)가 extra 다.
 import { SchemaValidationError } from "ky";
 import type { z } from "zod";
-import { getAuthHeader } from "../apiFetch";
-import { ApiError, api } from "../http/client";
+import { ApiError, api, hasSession } from "../http/client";
 import { AI_CALL_TIMEOUT_MS } from "../performance/apiClient";
 import { type ApiResult, GENERIC_ERROR_MESSAGE } from "./apiResult";
 
@@ -83,7 +82,7 @@ export async function requestJson<T>(
   schema: z.ZodType<T>,
   { method, search, body, ai = false, signal }: JsonRequestOptions,
 ): Promise<ApiResult<T>> {
-  if (!(await getAuthHeader())) {
+  if (!(await hasSession())) {
     return {
       kind: "error",
       status: 401,

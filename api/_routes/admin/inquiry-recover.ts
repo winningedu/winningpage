@@ -27,6 +27,7 @@ import {
 } from "../../../shared/inquiry-ops/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
+import { idempotency } from "../../_lib/hono/idempotency.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 import {
@@ -54,126 +55,136 @@ const guard = admin({
 export const inquiryRecover = adminFactory
   .createApp()
   // 모양만 거르고 값 규칙과 한국어 사유는 validateRecoverBody 가 맡는다.
-  .post("/", guard, validate("json", inquiryRecoverBody), async (c) => {
-    const parsed = validateRecoverBody(c.req.valid("json"));
-    if (!parsed.ok) {
-      throw new ProblemError(
-        400,
-        parsed.reason,
-        INQUIRY_OPS_ERROR.INVALID_BODY,
+  .post(
+    "/",
+    guard,
+    idempotency(),
+    validate("json", inquiryRecoverBody),
+    async (c) => {
+      const parsed = validateRecoverBody(c.req.valid("json"));
+      if (!parsed.ok) {
+        throw new ProblemError(
+          400,
+          parsed.reason,
+          INQUIRY_OPS_ERROR.INVALID_BODY,
+        );
+      }
+      const db = c.var.supabaseAdmin;
+
+      const { data: source, error: sourceError } = await db
+        .from("inquiry_sessions")
+        .select(SOURCE_COLUMNS)
+        .eq("id", parsed.sessionId)
+        .maybeSingle();
+      if (sourceError)
+        throw new Error(`inquiry_sessions 조회 실패: ${sourceError.message}`);
+      if (!source) {
+        throw new ProblemError(
+          404,
+          "세션을 찾을 수 없습니다.",
+          INQUIRY_OPS_ERROR.SESSION_NOT_FOUND,
+        );
+      }
+      const row = source as RecoverSourceRow;
+
+      const openMessage =
+        "이 학생에게 진행 중인 세션이 있어 복구할 수 없습니다.";
+      // 자산 읽기와 미완 세션 확인은 서로 기다릴 필요가 없다. 오류는 확인 순서대로 본다.
+      const [{ data: assetData, error: assetError }, openRead] =
+        await Promise.all([
+          db
+            .from("inquiry_assets")
+            .select(ASSET_COLUMNS)
+            .eq("session_id", row.id)
+            .order("position", { ascending: true }),
+          db
+            .from("inquiry_sessions")
+            .select("id")
+            .eq("profile_id", row.profile_id)
+            .in("status", ["draft", "in_progress"])
+            .limit(1),
+        ]);
+      if (assetError)
+        throw new Error(`inquiry_assets 조회 실패: ${assetError.message}`);
+
+      const nowIso = new Date().toISOString();
+      const plan = planRecovery(
+        row,
+        (assetData ?? []) as RecoverAssetRow[],
+        nowIso,
       );
-    }
-    const db = c.var.supabaseAdmin;
+      if (!plan.ok) {
+        const message =
+          plan.code === "ALREADY_RECOVERED"
+            ? "이미 복구한 세션입니다."
+            : "복구할 수 없는 세션입니다. 종결된 세션만 복구할 수 있습니다.";
+        throw new ProblemError(409, message, plan.code);
+      }
 
-    const { data: source, error: sourceError } = await db
-      .from("inquiry_sessions")
-      .select(SOURCE_COLUMNS)
-      .eq("id", parsed.sessionId)
-      .maybeSingle();
-    if (sourceError)
-      throw new Error(`inquiry_sessions 조회 실패: ${sourceError.message}`);
-    if (!source) {
-      throw new ProblemError(
-        404,
-        "세션을 찾을 수 없습니다.",
-        INQUIRY_OPS_ERROR.SESSION_NOT_FOUND,
-      );
-    }
-    const row = source as RecoverSourceRow;
-
-    const openMessage = "이 학생에게 진행 중인 세션이 있어 복구할 수 없습니다.";
-    // 자산 읽기와 미완 세션 확인은 서로 기다릴 필요가 없다. 오류는 확인 순서대로 본다.
-    const [{ data: assetData, error: assetError }, openRead] =
-      await Promise.all([
-        db
-          .from("inquiry_assets")
-          .select(ASSET_COLUMNS)
-          .eq("session_id", row.id)
-          .order("position", { ascending: true }),
-        db
-          .from("inquiry_sessions")
-          .select("id")
-          .eq("profile_id", row.profile_id)
-          .in("status", ["draft", "in_progress"])
-          .limit(1),
-      ]);
-    if (assetError)
-      throw new Error(`inquiry_assets 조회 실패: ${assetError.message}`);
-
-    const nowIso = new Date().toISOString();
-    const plan = planRecovery(
-      row,
-      (assetData ?? []) as RecoverAssetRow[],
-      nowIso,
-    );
-    if (!plan.ok) {
-      const message =
-        plan.code === "ALREADY_RECOVERED"
-          ? "이미 복구한 세션입니다."
-          : "복구할 수 없는 세션입니다. 종결된 세션만 복구할 수 있습니다.";
-      throw new ProblemError(409, message, plan.code);
-    }
-
-    const { data: open, error: openError } = openRead;
-    if (openError) throw new Error(`미완 세션 조회 실패: ${openError.message}`);
-    if ((open ?? []).length > 0) {
-      throw new ProblemError(
-        409,
-        openMessage,
-        INQUIRY_OPS_ERROR.OPEN_SESSION_EXISTS,
-      );
-    }
-
-    const { data: created, error: insertError } = await db
-      .from("inquiry_sessions")
-      .insert(plan.session)
-      .select("id")
-      .single();
-    if (insertError) {
-      // 위 확인과 insert 사이에 학생이 세션을 만든 경우(학생당 미완 1개 부분 유니크).
-      if (insertError.code === PG_UNIQUE_VIOLATION) {
+      const { data: open, error: openError } = openRead;
+      if (openError)
+        throw new Error(`미완 세션 조회 실패: ${openError.message}`);
+      if ((open ?? []).length > 0) {
         throw new ProblemError(
           409,
           openMessage,
           INQUIRY_OPS_ERROR.OPEN_SESSION_EXISTS,
         );
       }
-      throw new Error(`복구 세션 생성 실패: ${insertError.message}`);
-    }
 
-    if (plan.assets.length > 0) {
-      const { error: copyError } = await db
-        .from("inquiry_assets")
-        .insert(plan.assets.map((a) => ({ ...a, session_id: created.id })));
-      if (copyError) {
-        // 자산 없는 빈 세션이 남지 않도록 방금 만든 세션을 되돌린다.
-        await db.from("inquiry_sessions").delete().eq("id", created.id);
-        throw new Error(`자산 복사 실패: ${copyError.message}`);
+      const { data: created, error: insertError } = await db
+        .from("inquiry_sessions")
+        .insert(plan.session)
+        .select("id")
+        .single();
+      if (insertError) {
+        // 위 확인과 insert 사이에 학생이 세션을 만든 경우(학생당 미완 1개 부분 유니크).
+        if (insertError.code === PG_UNIQUE_VIOLATION) {
+          throw new ProblemError(
+            409,
+            openMessage,
+            INQUIRY_OPS_ERROR.OPEN_SESSION_EXISTS,
+          );
+        }
+        throw new Error(`복구 세션 생성 실패: ${insertError.message}`);
       }
-    }
 
-    const state =
-      row.generation_state && typeof row.generation_state === "object"
-        ? row.generation_state
-        : {};
-    const { data: marked, error: markError } = await db
-      .from("inquiry_sessions")
-      .update({ generation_state: { ...state, recoveredTo: created.id } })
-      .eq("id", row.id)
-      .eq("status", "archived")
-      .select("id");
-    if (markError)
-      throw new Error(`원본 recoveredTo 기록 실패: ${markError.message}`);
-    if ((marked ?? []).length === 0) {
-      // 확인 뒤 원본이 종결 상태를 벗어났다. 성공으로 답하지 않고 방금 만든 세션을 되돌린다.
-      await db.from("inquiry_sessions").delete().eq("id", created.id);
-      throw new ProblemError(
-        409,
-        "복구할 수 없는 세션입니다. 종결된 세션만 복구할 수 있습니다.",
-        INQUIRY_OPS_ERROR.NOT_RECOVERABLE,
-      );
-    }
+      if (plan.assets.length > 0) {
+        const { error: copyError } = await db
+          .from("inquiry_assets")
+          .insert(plan.assets.map((a) => ({ ...a, session_id: created.id })));
+        if (copyError) {
+          // 자산 없는 빈 세션이 남지 않도록 방금 만든 세션을 되돌린다.
+          await db.from("inquiry_sessions").delete().eq("id", created.id);
+          throw new Error(`자산 복사 실패: ${copyError.message}`);
+        }
+      }
 
-    return c.json({ newSessionId: created.id } satisfies InquiryRecoverResult);
-  })
+      const state =
+        row.generation_state && typeof row.generation_state === "object"
+          ? row.generation_state
+          : {};
+      const { data: marked, error: markError } = await db
+        .from("inquiry_sessions")
+        .update({ generation_state: { ...state, recoveredTo: created.id } })
+        .eq("id", row.id)
+        .eq("status", "archived")
+        .select("id");
+      if (markError)
+        throw new Error(`원본 recoveredTo 기록 실패: ${markError.message}`);
+      if ((marked ?? []).length === 0) {
+        // 확인 뒤 원본이 종결 상태를 벗어났다. 성공으로 답하지 않고 방금 만든 세션을 되돌린다.
+        await db.from("inquiry_sessions").delete().eq("id", created.id);
+        throw new ProblemError(
+          409,
+          "복구할 수 없는 세션입니다. 종결된 세션만 복구할 수 있습니다.",
+          INQUIRY_OPS_ERROR.NOT_RECOVERABLE,
+        );
+      }
+
+      return c.json({
+        newSessionId: created.id,
+      } satisfies InquiryRecoverResult);
+    },
+  )
   .all("/", methodNotAllowed("POST"));

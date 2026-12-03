@@ -1,9 +1,8 @@
 // 자기평가서 브라우저 요청 도우미. api.ts 의 엔드포인트 함수가 쓴다.
 import { SchemaValidationError } from "ky";
 import type { z } from "zod";
-import { getAuthHeader } from "../apiFetch";
 import { type ApiResult, GENERIC_ERROR_MESSAGE } from "../growth/apiResult";
-import { ApiError, api } from "../http/client";
+import { ApiError, api, hasSession } from "../http/client";
 import { AI_CALL_TIMEOUT_MS } from "../performance/apiClient";
 
 interface JsonRequestOptions {
@@ -84,7 +83,7 @@ export async function requestJson<T>(
   schema: z.ZodType<T>,
   { method, search, body, ai = false, signal }: JsonRequestOptions,
 ): Promise<ApiResult<T>> {
-  if (!(await getAuthHeader())) {
+  if (!(await hasSession())) {
     return {
       kind: "error",
       status: 401,

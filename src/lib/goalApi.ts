@@ -94,9 +94,8 @@ import {
   workbookResponse,
   workbooksListResponse,
 } from "../../shared/goal/workbooks.js";
-import { getAuthHeader } from "./apiFetch";
 import type { FetchTodayGoalRecordResult, NotAllowed } from "./goal/types";
-import { ApiError, api } from "./http/client";
+import { ApiError, api, hasSession } from "./http/client";
 import { parseTenantReason, type TenantBlockReason } from "./tenantBlock";
 
 export type {
@@ -501,8 +500,7 @@ function notAllowed(body: any): NotAllowed {
 }
 
 export async function fetchGoalStudent(): Promise<FetchGoalStudentResult> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) return { kind: "no-session" };
+  if (!(await hasSession())) return { kind: "no-session" };
 
   let response: GoalResponse;
   try {
@@ -570,8 +568,7 @@ export async function fetchGoalStudent(): Promise<FetchGoalStudentResult> {
 export async function submitGoalIntake(
   body: object,
 ): Promise<SubmitGoalIntakeResult> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) return { kind: "no-session" };
+  if (!(await hasSession())) return { kind: "no-session" };
 
   let response: GoalResponse;
   try {
@@ -626,8 +623,7 @@ export async function submitGoalIntake(
 export async function submitGoalIntakeUpdate(
   body: IntakeUpdateInput,
 ): Promise<SubmitGoalIntakeUpdateResult> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) return { kind: "no-session" };
+  if (!(await hasSession())) return { kind: "no-session" };
 
   let response: GoalResponse;
   try {
@@ -689,8 +685,7 @@ export async function submitGoalIntakeUpdate(
 //                                          제출한 적 없으면 cooldown/summary는 null).
 //   { kind: 'error' }                   — 네트워크 오류·JSON 파싱 실패·5xx·예상 밖 상태코드.
 export async function fetchTodayGoalRecord(): Promise<FetchTodayGoalRecordResult> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) return { kind: "no-session" };
+  if (!(await hasSession())) return { kind: "no-session" };
 
   let response: GoalResponse;
   try {
@@ -762,8 +757,7 @@ export async function fetchTodayGoalRecord(): Promise<FetchTodayGoalRecordResult
 export async function submitDailyRecord(
   body: SubmitDailyRecordBody,
 ): Promise<SubmitDailyRecordResult> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) return { kind: "no-session" };
+  if (!(await hasSession())) return { kind: "no-session" };
 
   let response: GoalResponse;
   try {
@@ -824,8 +818,7 @@ async function goalWorkbooksRequest(
   schema: z.ZodType,
   body?: WorkbookCreateInput | WorkbookPutInput | { id: number },
 ): Promise<GoalWorkbooksRequestResult> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) return { kind: "no-session" };
+  if (!(await hasSession())) return { kind: "no-session" };
 
   let response: GoalResponse;
   try {
@@ -935,8 +928,7 @@ export async function deleteGoalWorkbook(
 }
 
 export async function fetchGoalSchedules(): Promise<FetchGoalSchedulesResult> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) return { kind: "no-session" };
+  if (!(await hasSession())) return { kind: "no-session" };
 
   let response: GoalResponse;
   try {
@@ -969,8 +961,7 @@ async function submitGoalSchedule(
   body: ScheduleCreateInput | ScheduleUpdateInput | ScheduleDeleteInput,
   schema: z.ZodType,
 ): Promise<SubmitGoalScheduleResult> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) return { kind: "no-session" };
+  if (!(await hasSession())) return { kind: "no-session" };
 
   let response: GoalResponse;
   try {
@@ -1040,8 +1031,7 @@ async function requestPlanTasks<S extends z.ZodType>(
     body?: PlanTaskCreateInput | PlanTaskUpdateInput | { id: number };
   } = {},
 ): Promise<RequestPlanTasksResult<z.output<S>>> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) return { kind: "no-session" };
+  if (!(await hasSession())) return { kind: "no-session" };
 
   const qs = query ? `?${new URLSearchParams(query).toString()}` : "";
 
@@ -1144,8 +1134,7 @@ export async function deleteGoalPlanTask(id: number) {
 }
 
 export async function fetchGoalRanking(): Promise<FetchGoalRankingResult> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) return { kind: "no-session" };
+  if (!(await hasSession())) return { kind: "no-session" };
 
   let response: GoalResponse;
   try {
@@ -1198,8 +1187,7 @@ export async function fetchGoalRanking(): Promise<FetchGoalRankingResult> {
 //     — 각 레코드 shape: { term, enteredAt|examDate, subjects:{korean,math,english,science},
 //       value, none:false, recordedAt } (api/_routes/goal/grades.js validateEntry 참고).
 export async function fetchGoalGrades(): Promise<FetchGoalGradesResult> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) return { kind: "no-session" };
+  if (!(await hasSession())) return { kind: "no-session" };
 
   let response: GoalResponse;
   try {
@@ -1246,8 +1234,7 @@ export async function addGoalGrade(
   type: GoalGradeType,
   entry: GoalGradeEntryInput,
 ): Promise<AddGoalGradeResult> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) return { kind: "no-session" };
+  if (!(await hasSession())) return { kind: "no-session" };
 
   let response: GoalResponse;
   try {
@@ -1306,8 +1293,7 @@ export async function updateGoalGrade(
   originalTerm: string,
   entry: GoalGradeEntryInput,
 ): Promise<UpdateGoalGradeResult> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) return { kind: "no-session" };
+  if (!(await hasSession())) return { kind: "no-session" };
 
   let response: GoalResponse;
   try {
@@ -1362,8 +1348,7 @@ export async function deleteGoalGrade(
   type: GoalGradeType,
   term: string,
 ): Promise<DeleteGoalGradeResult> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) return { kind: "no-session" };
+  if (!(await hasSession())) return { kind: "no-session" };
 
   let response: GoalResponse;
   try {
@@ -1408,8 +1393,7 @@ async function requestGoalTimer<S extends z.ZodType>(
   body?: TimerBodyInput,
   { keepalive = false }: { keepalive?: boolean } = {},
 ): Promise<RequestGoalTimerResult<z.output<S>>> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) return { kind: "no-session" };
+  if (!(await hasSession())) return { kind: "no-session" };
 
   let response: GoalResponse;
   try {
@@ -1541,8 +1525,7 @@ export async function fetchGoalReport(
   track?: "naesin" | "jeongsi",
   studentId?: string,
 ): Promise<FetchGoalReportResult> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) return { kind: "no-session" };
+  if (!(await hasSession())) return { kind: "no-session" };
 
   const params = new URLSearchParams({ type });
   if (periodOrReportId) {
@@ -1600,8 +1583,7 @@ export async function fetchGoalReport(
 
 /** GET /api/goal/advice, 오늘자(없으면 가장 최근) 캐시(두 소스) 조회. 생성은 하지 않는다(POST 전용). */
 export async function fetchGoalAdvice(): Promise<FetchGoalAdviceResult> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) return { kind: "no-session" };
+  if (!(await hasSession())) return { kind: "no-session" };
 
   let response: GoalResponse;
   try {
@@ -1649,8 +1631,7 @@ export async function fetchGoalAdvice(): Promise<FetchGoalAdviceResult> {
 export async function generateGoalAdvice(
   source: "intake" | "daily",
 ): Promise<GenerateGoalAdviceResult> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) return { kind: "no-session" };
+  if (!(await hasSession())) return { kind: "no-session" };
 
   let response: GoalResponse;
   try {
