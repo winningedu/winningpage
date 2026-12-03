@@ -52,7 +52,12 @@ vi.mock("@/lib/http/client", async (importOriginal) => {
           }
           if (path === "admission/guideline-resource") {
             state.resourceCalls.push(options?.searchParams ?? {});
-            return { item: { id: "3f1c2a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b", selection_method_html: "<p>본문</p>" } };
+            return {
+              item: {
+                id: "3f1c2a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b",
+                selection_method_html: "<p>본문</p>",
+              },
+            };
           }
           return { items: [] };
         },
