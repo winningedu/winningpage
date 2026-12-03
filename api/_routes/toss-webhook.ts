@@ -44,6 +44,7 @@ import {
   revokeProgramAccessForOrder,
 } from "../_lib/programAccess.js";
 import { createSupabaseAdmin, getEnv } from "../_lib/supabaseAdmin.js";
+import { tossFetch } from "../_lib/tossFetch.js";
 
 const TOSS_PAYMENT_BY_ORDER_URL =
   "https://api.tosspayments.com/v1/payments/orders";
@@ -236,7 +237,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // 상태의 정본은 토스 조회 응답이다.
     const auth = Buffer.from(`${secretKey}:`).toString("base64");
-    const tossRes = await fetch(
+    const tossRes = await tossFetch(
       `${TOSS_PAYMENT_BY_ORDER_URL}/${encodeURIComponent(orderId)}`,
       {
         headers: { Authorization: `Basic ${auth}` },
