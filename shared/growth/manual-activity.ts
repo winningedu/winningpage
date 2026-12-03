@@ -5,6 +5,12 @@
 import { z } from "zod";
 
 export const MANUAL_SHORT_MAX = 100;
+/** 학생 한 명이 가진 직접 입력 활동 행의 최대 개수. 넘으면 409 MANUAL_ACTIVITY_LIMIT. */
+export const MANUAL_ACTIVITY_MAX = 120;
+
+export const MANUAL_ACTIVITY_ERROR = {
+  LIMIT: "MANUAL_ACTIVITY_LIMIT",
+} as const;
 export const MANUAL_LONG_MAX = 1000;
 
 const required = (max: number) => z.string().trim().min(1).max(max);

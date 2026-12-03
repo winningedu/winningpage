@@ -41,6 +41,15 @@ function setup(activity_records: Respond) {
   return recorder;
 }
 
+/** activity_records 에 건 insert 쿼리. 그 앞에 개수 조회가 있다. */
+function insertQuery(recorder: ReturnType<typeof setup>) {
+  const query = recorder.queries.find(
+    (q) => q.table === "activity_records" && callsOf(q, "insert").length > 0,
+  );
+  if (!query) throw new Error("insert 쿼리가 없습니다.");
+  return query;
+}
+
 const inserted: Respond = () => ({ data: { id: ROW }, error: null });
 
 const body = {
@@ -58,6 +67,56 @@ beforeEach(() => {
   kit.supabase = null;
 });
 
+describe("POST /api/growth/manual-activity 학생당 개수 한도", () => {
+  // count 를 센 쿼리와 insert, delete 를 구분해 답한다. counts 는 센 순서대로 돌려줄 개수다.
+  function capped(counts: number[]): Respond {
+    let seen = 0;
+    return (query) => {
+      if (callsOf(query, "insert").length > 0) return inserted(query);
+      if (callsOf(query, "delete").length > 0)
+        return { data: null, error: null };
+      return { data: null, error: null, count: counts[seen++] ?? 0 };
+    };
+  }
+
+  test("본인 직접 입력 행이 이미 120개면 409 MANUAL_ACTIVITY_LIMIT 이고 넣지 않는다", async () => {
+    const recorder = setup(capped([120]));
+    const res = await callRoute(route, { method: "POST", body });
+    expect(res.status).toBe(409);
+    expect(problemCode(res.body)).toBe("MANUAL_ACTIVITY_LIMIT");
+    const queries = recorder.queries.filter(
+      (q) => q.table === "activity_records",
+    );
+    expect(queries.some((q) => callsOf(q, "insert").length > 0)).toBe(false);
+    const [count] = queries;
+    expect(count && callsOf(count, "eq").map((c) => c.args)).toEqual([
+      ["profile_id", ME],
+      ["source_program", "manual"],
+    ]);
+  });
+
+  test("동시 요청으로 넣은 뒤 120개를 넘으면 방금 넣은 행을 지우고 409 다", async () => {
+    const recorder = setup(capped([119, 121]));
+    const res = await callRoute(route, { method: "POST", body });
+    expect(res.status).toBe(409);
+    expect(problemCode(res.body)).toBe("MANUAL_ACTIVITY_LIMIT");
+    const removed = recorder.queries.find(
+      (q) => q.table === "activity_records" && callsOf(q, "delete").length > 0,
+    );
+    expect(removed && callsOf(removed, "eq").map((c) => c.args)).toEqual([
+      ["id", ROW],
+      ["profile_id", ME],
+      ["source_program", "manual"],
+    ]);
+  });
+
+  test("넣은 뒤 120개 이하면 그대로 200 이다", async () => {
+    setup(capped([119, 120]));
+    const capRes = await callRoute(route, { method: "POST", body });
+    expect(capRes.status).toBe(200);
+  });
+});
+
 describe("POST /api/growth/manual-activity", () => {
   test("토큰 사용자의 manual draft 행으로 넣고 id 를 돌려준다", async () => {
     const recorder = setup(inserted);
@@ -68,7 +127,7 @@ describe("POST /api/growth/manual-activity", () => {
     });
     expect(res.status).toBe(200);
     expect(manualActivityResponse.parse(res.body)).toEqual({ id: ROW });
-    const query = firstQuery(recorder, "activity_records");
+    const query = insertQuery(recorder);
     expect(argsOf(query, "insert")).toEqual([
       {
         profile_id: ME,
@@ -93,7 +152,7 @@ describe("POST /api/growth/manual-activity", () => {
       method: "POST",
       body: { ...body, subjectGroup: "동아리 활동" },
     });
-    expect(argsOf(firstQuery(recorder, "activity_records"), "insert")).toEqual([
+    expect(argsOf(insertQuery(recorder), "insert")).toEqual([
       expect.objectContaining({ subject_group: "동아리", subject: null }),
     ]);
   });
@@ -104,7 +163,7 @@ describe("POST /api/growth/manual-activity", () => {
       method: "POST",
       body: { ...body, topic: "  열섬  ", concept: "원인" },
     });
-    expect(argsOf(firstQuery(recorder, "activity_records"), "insert")).toEqual([
+    expect(argsOf(insertQuery(recorder), "insert")).toEqual([
       expect.objectContaining({ topic: "열섬", concept: "원인" }),
     ]);
   });
