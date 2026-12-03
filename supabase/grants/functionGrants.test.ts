@@ -16,6 +16,9 @@ describe("서버 전용 함수는 service_role 만 실행한다", () => {
     "fn_user_has_password",
     "fn_kakao_signup_leftover",
     "fn_take_ip_attempt",
+    "fn_idempotency_claim",
+    "fn_idempotency_complete",
+    "fn_idempotency_release",
     "check_email_signup_state",
     "increment_board_view",
   ])("%s", (fn) => {
