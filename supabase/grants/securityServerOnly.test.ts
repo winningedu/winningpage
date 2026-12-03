@@ -48,6 +48,24 @@ describe("서버 라우트로 옮긴 쓰기의 authenticated 정책을 지운다
 });
 
 describe("직접 입력 활동 120개 한도는 DB 트리거가 센다", () => {
+  test("새 행이 직접 입력일 때만 보고, 수정은 학생이 바뀌었거나 직접 입력으로 바뀐 때만 센다", () => {
+    const fn = sql.slice(
+      sql.indexOf(
+        "create or replace function public.fn_activity_records_manual_cap()",
+      ),
+    );
+    const skipNotManual = fn.indexOf(
+      "if new.source_program is distinct from 'manual' then",
+    );
+    const skipSame = fn.indexOf(
+      "if tg_op = 'UPDATE' and old.profile_id = new.profile_id and old.source_program = 'manual' then",
+    );
+    const lock = fn.indexOf("pg_advisory_xact_lock(");
+    expect(skipNotManual).toBeGreaterThan(0);
+    expect(skipSame).toBeGreaterThan(skipNotManual);
+    expect(lock).toBeGreaterThan(skipSame);
+  });
+
   const start = sql.indexOf(
     "create or replace function public.fn_activity_records_manual_cap()",
   );
@@ -66,9 +84,9 @@ describe("직접 입력 활동 120개 한도는 DB 트리거가 센다", () => {
     expect(body).toMatch(/if v_count >= 120 then/);
   });
 
-  test("직접 입력 행을 넣을 때만 도는 BEFORE INSERT 행 트리거다", () => {
+  test("넣을 때와 source_program, profile_id 를 바꿀 때 도는 BEFORE 행 트리거다", () => {
     expect(sql).toContain(
-      "create or replace trigger trg_activity_records_manual_cap before insert on public.activity_records for each row when (new.source_program = 'manual') execute function public.fn_activity_records_manual_cap();",
+      "create or replace trigger trg_activity_records_manual_cap before insert or update of source_program, profile_id on public.activity_records for each row execute function public.fn_activity_records_manual_cap();",
     );
     expect(sql).toContain(
       "revoke all on function public.fn_activity_records_manual_cap() from public, anon, authenticated;",

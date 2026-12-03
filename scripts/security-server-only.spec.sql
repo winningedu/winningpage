@@ -125,4 +125,42 @@ select pg_temp.expect_int('거절된 행은 남지 않는다',
   (select count(*) from public.activity_records
     where profile_id = (select student from cap_fx) and source_program = 'manual'), 120);
 
+-- 수정으로 한도를 건너뛰지 못한다.
+create temp table cap_fx2 as select pg_temp.mk_student() as other;
+insert into public.activity_records (profile_id, source_program, status)
+values ((select other from cap_fx2), 'manual', 'draft');
+insert into public.activity_records (profile_id, source_program, status)
+values ((select student from cap_fx), 'self', 'draft');
+
+do $
+begin
+  update public.activity_records set profile_id = (select student from cap_fx)
+   where profile_id = (select other from cap_fx2) and source_program = 'manual';
+  raise exception '[FAIL] 다른 학생의 직접 입력 행을 120개인 학생에게 옮겼다';
+exception when sqlstate 'WC110' then
+  raise notice '[PASS] 120개인 학생에게 직접 입력 행을 옮기면 WC110';
+end $;
+
+do $
+begin
+  update public.activity_records set source_program = 'manual'
+   where profile_id = (select student from cap_fx) and source_program = 'self';
+  raise exception '[FAIL] 120개인 학생의 다른 행을 직접 입력으로 바꿨다';
+exception when sqlstate 'WC110' then
+  raise notice '[PASS] 120개인 학생의 행을 직접 입력으로 바꾸면 WC110';
+end $;
+
+update public.activity_records set topic = 'edited'
+ where id = (select id from public.activity_records
+              where profile_id = (select student from cap_fx) and source_program = 'manual' limit 1);
+update public.activity_records set source_program = 'manual', topic = 'same'
+ where id = (select id from public.activity_records
+              where profile_id = (select student from cap_fx) and source_program = 'manual' limit 1);
+select pg_temp.expect_int('120개인 학생의 직접 입력 행을 고치는 것은 막지 않는다',
+  (select count(*) from public.activity_records
+    where profile_id = (select student from cap_fx) and source_program = 'manual' and topic = 'same'), 1);
+select pg_temp.expect_int('옮기기와 바꾸기가 거절돼 직접 입력 행은 그대로 120개다',
+  (select count(*) from public.activity_records
+    where profile_id = (select student from cap_fx) and source_program = 'manual'), 120);
+
 rollback;

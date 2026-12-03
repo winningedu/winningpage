@@ -8,8 +8,9 @@
 --    자기평가, 심화탐구 라우트)가 service_role 로 한다. src 에 직접 쓰는 곳이 없다. authenticated 의 INSERT, UPDATE, DELETE
 --    정책을 지워 Data API 로 직접 입력 한도와 글자 수 한도를 건너뛰지 못하게 한다. 읽기(SELECT) 정책은 남긴다.
 -- 4. 직접 입력 활동(source_program manual)은 학생당 120개까지다(shared/growth/manual-activity.ts MANUAL_ACTIVITY_MAX 와 같은 값).
---    BEFORE INSERT 행 트리거가 학생마다 advisory lock 을 잡고 세어, 120개면 WC110 으로 거절한다. 동시 요청도 줄을 서고,
---    거절된 행은 처음부터 들어가지 않는다. 서버 라우트(성장설계, 자기평가)는 WC110 을 409 MANUAL_ACTIVITY_LIMIT 로 바꾼다.
+--    BEFORE INSERT 와 BEFORE UPDATE OF source_program, profile_id 행 트리거가 학생마다 advisory lock 을 잡고 세어,
+--    120개면 WC110 으로 거절한다. 수정은 새 행이 직접 입력이고 학생이 바뀌었거나 직접 입력으로 바뀐 때만 센다.
+--    동시 요청도 줄을 서고, 거절된 행은 처음부터 들어가지 않는다. 서버 라우트(성장설계, 자기평가)는 WC110 을 409 MANUAL_ACTIVITY_LIMIT 로 바꾼다.
 
 create or replace function public.increment_board_view(p_source text, p_id uuid, p_tz text) returns integer
   language plpgsql security definer
@@ -111,6 +112,14 @@ create or replace function public.fn_activity_records_manual_cap() returns trigg
 declare
   v_count integer;
 begin
+  if new.source_program is distinct from 'manual' then
+    return new;
+  end if;
+  -- 이미 그 학생의 직접 입력 행을 고치는 것은 개수가 늘지 않는다.
+  if tg_op = 'UPDATE' and old.profile_id = new.profile_id and old.source_program = 'manual' then
+    return new;
+  end if;
+
   perform pg_advisory_xact_lock(hashtextextended('activity_records_manual:' || new.profile_id::text, 0));
 
   select count(*) into v_count from public.activity_records a
@@ -123,8 +132,8 @@ begin
 end;
 $$;
 
-comment on function public.fn_activity_records_manual_cap() is '직접 입력 활동(source_program manual) 학생당 120개 한도. 학생마다 잠그고 세어 120개면 WC110.';
+comment on function public.fn_activity_records_manual_cap() is '직접 입력 활동(source_program manual) 학생당 120개 한도. 넣을 때와, 학생이 바뀌거나 직접 입력으로 바뀌는 수정에서 학생마다 잠그고 세어 120개면 WC110.';
 
 revoke all on function public.fn_activity_records_manual_cap() from public, anon, authenticated;
 
-create or replace trigger trg_activity_records_manual_cap before insert on public.activity_records for each row when (new.source_program = 'manual') execute function public.fn_activity_records_manual_cap();
+create or replace trigger trg_activity_records_manual_cap before insert or update of source_program, profile_id on public.activity_records for each row execute function public.fn_activity_records_manual_cap();
