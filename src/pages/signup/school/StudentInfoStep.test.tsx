@@ -1,8 +1,14 @@
 // StudentInfoStep 다음 버튼: 유출 조회가 끝나기 전의 중복 클릭이 다음 단계를 두 번 부르지 않는지 본다.
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import StudentInfoStep from "./StudentInfoStep";
 
 const mockCheckPwnedPassword = vi.fn();
@@ -18,8 +24,18 @@ vi.mock("@/lib/kakao/api", async (importOriginal) => ({
 }));
 
 // 인증 칸은 이 테스트의 관심사가 아니다. 인증을 마친 상태만 준다.
-vi.mock("./EmailVerifyField", () => ({ default: () => null }));
-vi.mock("./PhoneVerifyField", () => ({ default: () => null }));
+// 라벨만 확인하려고 받은 라벨 글자를 그대로 그린다.
+vi.mock("./EmailVerifyField", () => ({
+  default: ({ label }: { label: string }) => <span>{label}</span>,
+}));
+vi.mock("./PhoneVerifyField", () => ({
+  default: ({ label }: { label: string }) => <span>{label}</span>,
+}));
+
+const signupMock = vi.hoisted(() => ({
+  isUnder14: false as boolean,
+  orgType: null as string | null,
+}));
 
 vi.mock("@/context/SignupContext", () => ({
   useSignup: () => ({
@@ -38,10 +54,12 @@ vi.mock("@/context/SignupContext", () => ({
       orgCode: "",
     },
     updateFormData: vi.fn(),
-    tenant: null,
+    tenant: signupMock.orgType
+      ? { isCatchAll: false, orgType: signupMock.orgType }
+      : null,
     birthDate: "20100304",
     setBirthDate: vi.fn(),
-    isUnder14: false,
+    isUnder14: signupMock.isUnder14,
     verification: {
       email: { verified: true },
       phone: { verified: true },
@@ -79,5 +97,69 @@ describe("StudentInfoStep 다음 버튼", () => {
     await waitFor(() => expect(onNext).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(onNext).toHaveBeenCalledTimes(1);
+  });
+});
+
+function renderStep() {
+  render(
+    <MemoryRouter>
+      <StudentInfoStep onPrev={vi.fn()} onNext={vi.fn()} submitError={null} />
+    </MemoryRouter>,
+  );
+}
+
+describe("StudentInfoStep 필수 표시", () => {
+  afterEach(cleanup);
+  beforeEach(() => {
+    signupMock.isUnder14 = false;
+    signupMock.orgType = null;
+  });
+
+  it("필수 칸 라벨 끝에 별표를 붙인다", () => {
+    renderStep();
+
+    for (const label of [
+      "이름 *",
+      "비밀번호 *",
+      "비밀번호 확인 *",
+      "이메일 *",
+      "휴대폰번호 *",
+      "생년월일 *",
+      "성별 *",
+      "학년 *",
+    ]) {
+      expect(screen.getByText(label)).toBeInTheDocument();
+    }
+  });
+
+  it("선택 칸 라벨은 그대로 둔다", () => {
+    signupMock.orgType = "학원";
+    renderStep();
+
+    expect(screen.getByLabelText("그룹(선택)")).toBeInTheDocument();
+    expect(screen.getByLabelText("번호(선택)")).toBeInTheDocument();
+  });
+
+  it("반 칸 라벨에도 별표를 붙인다", () => {
+    signupMock.orgType = "학교";
+    renderStep();
+
+    expect(screen.getByLabelText("반 *")).toBeInTheDocument();
+  });
+
+  it("14세 미만이면 휴대폰번호(선택)에 별표를 붙이지 않는다", () => {
+    signupMock.isUnder14 = true;
+    renderStep();
+
+    expect(screen.getByText("휴대폰번호(선택)")).toBeInTheDocument();
+    expect(screen.queryByText("휴대폰번호 *")).toBeNull();
+  });
+
+  it("제목 아래에 필수 표시 안내를 보인다", () => {
+    renderStep();
+
+    expect(
+      screen.getByText("* 표시는 필수 입력 항목이에요."),
+    ).toBeInTheDocument();
   });
 });

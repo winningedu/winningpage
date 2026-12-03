@@ -254,7 +254,7 @@ describe("2단계 소속 확인", () => {
     expect(calls[0]?.body).toEqual({ code: "ABCDEFGH" });
 
     click("다음");
-    expect(screen.getByLabelText("이름")).toBeInTheDocument();
+    expect(screen.getByLabelText("이름 *")).toBeInTheDocument();
   });
 
   it("없는 코드는 다시 확인하라고 안내하고 다음으로 넘기지 않는다", async () => {
@@ -331,7 +331,7 @@ describe("2단계 소속 확인", () => {
 
     click("기타 소속으로 가입");
 
-    expect(screen.getByLabelText("이름")).toBeInTheDocument();
+    expect(screen.getByLabelText("이름 *")).toBeInTheDocument();
   });
 
   it("확인 창에서 코드 입력하기를 누르면 창만 닫힌다", () => {
@@ -379,16 +379,16 @@ describe("3단계 학생 정보 칸", () => {
     await goToStudentInfo("학교");
 
     for (const label of [
-      "이름",
-      "비밀번호",
-      "비밀번호 확인",
-      "이메일",
+      "이름 *",
+      "비밀번호 *",
+      "비밀번호 확인 *",
+      "이메일 *",
       "이메일 인증번호",
-      "휴대폰번호",
-      "생년월일",
-      "성별",
-      "학년",
-      "반",
+      "휴대폰번호 *",
+      "생년월일 *",
+      "성별 *",
+      "학년 *",
+      "반 *",
       "번호(선택)",
     ]) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
@@ -404,7 +404,7 @@ describe("3단계 학생 정보 칸", () => {
     await goToStudentInfo("학원");
 
     expect(screen.getByLabelText("그룹(선택)")).toBeInTheDocument();
-    expect(screen.getByLabelText("반")).toBeInTheDocument();
+    expect(screen.getByLabelText("반 *")).toBeInTheDocument();
   });
 
   it("기타 소속은 학년만 받고 그룹, 반, 번호를 숨긴다", () => {
@@ -413,9 +413,9 @@ describe("3단계 학생 정보 칸", () => {
     click("다음");
     click("기타 소속으로 가입");
 
-    expect(screen.getByLabelText("학년")).toBeInTheDocument();
+    expect(screen.getByLabelText("학년 *")).toBeInTheDocument();
     expect(screen.queryByLabelText("그룹(선택)")).toBeNull();
-    expect(screen.queryByLabelText("반")).toBeNull();
+    expect(screen.queryByLabelText("반 *")).toBeNull();
     expect(screen.queryByLabelText("번호(선택)")).toBeNull();
   });
 
@@ -424,19 +424,19 @@ describe("3단계 학생 정보 칸", () => {
     async (orgType) => {
       await goToStudentInfo(orgType);
 
-      type("반", "A반");
+      type("반 *", "A반");
 
-      expect(screen.getByLabelText("반")).toHaveValue("A반");
-      expect(screen.getByLabelText("반")).not.toHaveAttribute("inputmode");
+      expect(screen.getByLabelText("반 *")).toHaveValue("A반");
+      expect(screen.getByLabelText("반 *")).not.toHaveAttribute("inputmode");
     },
   );
 
   it("14세 미만에게도 성별을 받는다", async () => {
     await goToStudentInfo();
 
-    type("생년월일", "20180304");
+    type("생년월일 *", "20180304");
 
-    expect(screen.getByLabelText("성별")).toBeInTheDocument();
+    expect(screen.getByLabelText("성별 *")).toBeInTheDocument();
   });
 });
 
@@ -444,8 +444,8 @@ describe("3단계 이메일 인증", () => {
   it("이메일이 휴대폰번호보다 위에 있다", async () => {
     await goToStudentInfo();
 
-    const email = screen.getByLabelText("이메일");
-    const phone = screen.getByLabelText("휴대폰번호");
+    const email = screen.getByLabelText("이메일 *");
+    const phone = screen.getByLabelText("휴대폰번호 *");
 
     expect(
       email.compareDocumentPosition(phone) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -454,11 +454,11 @@ describe("3단계 이메일 인증", () => {
 
   it("인증번호를 보내고, 6자리를 넣으면 바로 검증해 인증을 마친다", async () => {
     await goToStudentInfo();
-    type("이름", "김학생");
-    type("비밀번호", "abc123!");
+    type("이름 *", "김학생");
+    type("비밀번호 *", "abc123!");
 
-    type("이메일", "A@B.co ");
-    clickActionOf("이메일");
+    type("이메일 *", "A@B.co ");
+    clickActionOf("이메일 *");
 
     expect(
       await screen.findByText("입력한 이메일로 인증코드를 발송했습니다."),
@@ -485,8 +485,8 @@ describe("3단계 이메일 인증", () => {
   it("형식이 틀린 이메일은 보내지 않는다", async () => {
     await goToStudentInfo();
 
-    type("이메일", "abc");
-    clickActionOf("이메일");
+    type("이메일 *", "abc");
+    clickActionOf("이메일 *");
 
     expect(
       screen.getByText("이메일을 올바르게 입력해 주세요."),
@@ -498,8 +498,8 @@ describe("3단계 이메일 인증", () => {
     vi.mocked(sendSignupEmailCode).mockResolvedValue({ state: "taken" });
     await goToStudentInfo();
 
-    type("이메일", "a@b.co");
-    clickActionOf("이메일");
+    type("이메일 *", "a@b.co");
+    clickActionOf("이메일 *");
 
     expect(
       await screen.findByText(
@@ -512,11 +512,11 @@ describe("3단계 이메일 인증", () => {
   it("보낸 직후에는 재발송이 쿨타임으로 막히고, 남은 시간을 보여 준다", async () => {
     await goToStudentInfo();
 
-    type("이메일", "a@b.co");
-    clickActionOf("이메일");
+    type("이메일 *", "a@b.co");
+    clickActionOf("이메일 *");
     await screen.findByText("입력한 이메일로 인증코드를 발송했습니다.");
 
-    const container = screen.getByLabelText("이메일").parentElement;
+    const container = screen.getByLabelText("이메일 *").parentElement;
     const button = within(container as HTMLElement).getByRole("button");
     await waitFor(() => expect(button).toBeDisabled());
     expect(button).toHaveTextContent(/초 후 재발송/);
@@ -528,8 +528,8 @@ describe("3단계 이메일 인증", () => {
       error: new Error("bad"),
     });
     await goToStudentInfo();
-    type("이메일", "a@b.co");
-    clickActionOf("이메일");
+    type("이메일 *", "a@b.co");
+    clickActionOf("이메일 *");
     await screen.findByText("입력한 이메일로 인증코드를 발송했습니다.");
 
     type("이메일 인증번호", "123456");
@@ -541,8 +541,8 @@ describe("3단계 이메일 인증", () => {
   it("인증한 계정이 이미 회원 프로필을 가졌으면 인증으로 인정하지 않는다", async () => {
     profileStatus = { email: "a@b.co", memberType: "student" };
     await goToStudentInfo();
-    type("이메일", "a@b.co");
-    clickActionOf("이메일");
+    type("이메일 *", "a@b.co");
+    clickActionOf("이메일 *");
     await screen.findByText("입력한 이메일로 인증코드를 발송했습니다.");
 
     type("이메일 인증번호", "123456");
@@ -557,13 +557,13 @@ describe("3단계 이메일 인증", () => {
 
   it("인증 뒤에 이메일을 고치면 인증이 풀린다", async () => {
     await goToStudentInfo();
-    type("이메일", "a@b.co");
-    clickActionOf("이메일");
+    type("이메일 *", "a@b.co");
+    clickActionOf("이메일 *");
     await screen.findByText("입력한 이메일로 인증코드를 발송했습니다.");
     type("이메일 인증번호", "123456");
     await screen.findByText("이메일 인증이 완료되었습니다.");
 
-    type("이메일", "c@d.co");
+    type("이메일 *", "c@d.co");
 
     expect(screen.queryByText("이메일 인증이 완료되었습니다.")).toBeNull();
     expect(screen.getByLabelText("이메일 인증번호")).toBeDisabled();
@@ -582,8 +582,8 @@ describe("3단계 휴대폰 인증", () => {
       "/api/verify-phone-code": { body: { verified: true } },
     });
 
-    type("휴대폰번호", "01012345678");
-    clickActionOf("휴대폰번호");
+    type("휴대폰번호 *", "01012345678");
+    clickActionOf("휴대폰번호 *");
     await waitFor(() => expect(calls).toHaveLength(1));
 
     expect(calls[0]?.body).toEqual({
@@ -613,8 +613,8 @@ describe("3단계 휴대폰 인증", () => {
       },
     });
 
-    type("휴대폰번호", "01012345678");
-    clickActionOf("휴대폰번호");
+    type("휴대폰번호 *", "01012345678");
+    clickActionOf("휴대폰번호 *");
 
     expect(
       await screen.findByText(
@@ -639,8 +639,8 @@ describe("3단계 휴대폰 인증", () => {
     click("다음");
     click("기타 소속으로 가입");
 
-    type("휴대폰번호", "01012345678");
-    clickActionOf("휴대폰번호");
+    type("휴대폰번호 *", "01012345678");
+    clickActionOf("휴대폰번호 *");
     await waitFor(() => expect(calls).toHaveLength(1));
 
     expect(calls[0]?.body).toEqual({
@@ -659,8 +659,8 @@ describe("3단계 휴대폰 인증", () => {
       "/api/verify-phone-code": { body: { verified: true } },
       "/api/signup/tenant-lookup": { body: { ...TENANT, tenantId: "t-2" } },
     });
-    type("휴대폰번호", "01012345678");
-    clickActionOf("휴대폰번호");
+    type("휴대폰번호 *", "01012345678");
+    clickActionOf("휴대폰번호 *");
     await waitFor(() =>
       expect(screen.getByLabelText("휴대폰 인증번호")).toBeEnabled(),
     );
@@ -680,8 +680,8 @@ describe("3단계 휴대폰 인증", () => {
 
 // 이메일로 인증번호를 받아 6자리를 넣고 인증을 마친다.
 async function verifyEmail(email = VERIFIED_EMAIL) {
-  type("이메일", email);
-  clickActionOf("이메일");
+  type("이메일 *", email);
+  clickActionOf("이메일 *");
   await waitFor(() =>
     expect(screen.getByLabelText("이메일 인증번호")).toBeEnabled(),
   );
@@ -691,21 +691,21 @@ async function verifyEmail(email = VERIFIED_EMAIL) {
 
 // 3단계의 모든 필수 칸을 올바르게 채운다(14세 이상, 학교 소속).
 async function fillValidStudent() {
-  type("이름", "김학생");
-  type("비밀번호", "abc123!");
-  type("비밀번호 확인", "abc123!");
+  type("이름 *", "김학생");
+  type("비밀번호 *", "abc123!");
+  type("비밀번호 확인 *", "abc123!");
   await verifyEmail();
-  type("휴대폰번호", "01012345678");
-  clickActionOf("휴대폰번호");
+  type("휴대폰번호 *", "01012345678");
+  clickActionOf("휴대폰번호 *");
   await waitFor(() =>
     expect(screen.getByLabelText("휴대폰 인증번호")).toBeEnabled(),
   );
   type("휴대폰 인증번호", "123456");
   await screen.findByText("전화번호 인증이 완료되었습니다.");
-  type("생년월일", "20100304");
-  type("성별", "남");
-  type("학년", "중2");
-  if (screen.queryByLabelText("반")) type("반", "3");
+  type("생년월일 *", "20100304");
+  type("성별 *", "남");
+  type("학년 *", "중2");
+  if (screen.queryByLabelText("반 *")) type("반 *", "3");
 }
 
 describe("3단계 다음 버튼", () => {
@@ -722,7 +722,7 @@ describe("3단계 다음 버튼", () => {
     await goToStudentInfo();
     await fillValidStudent();
 
-    type("비밀번호 확인", "abc123?");
+    type("비밀번호 확인 *", "abc123?");
 
     expect(screen.getByText("비밀번호가 서로 달라요.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "다음" })).toBeDisabled();
@@ -732,7 +732,7 @@ describe("3단계 다음 버튼", () => {
     await goToStudentInfo();
     await fillValidStudent();
 
-    type("이메일", "c@d.co");
+    type("이메일 *", "c@d.co");
 
     expect(screen.getByRole("button", { name: "다음" })).toBeDisabled();
   });
@@ -752,9 +752,9 @@ describe("3단계 유출된 비밀번호", () => {
     vi.mocked(checkPwnedPassword).mockResolvedValue("pwned");
     await goToStudentInfo();
 
-    type("비밀번호", "abc123!");
+    type("비밀번호 *", "abc123!");
     expect(screen.queryByText(PWNED_PASSWORD_MESSAGE)).toBeNull();
-    fireEvent.blur(screen.getByLabelText("비밀번호"));
+    fireEvent.blur(screen.getByLabelText("비밀번호 *"));
 
     expect(await screen.findByText(PWNED_PASSWORD_MESSAGE)).toBeInTheDocument();
   });
@@ -769,7 +769,7 @@ describe("3단계 유출된 비밀번호 다음 단계", () => {
     click("다음");
 
     expect(await screen.findByText(PWNED_PASSWORD_MESSAGE)).toBeInTheDocument();
-    expect(screen.getByLabelText("이름")).toBeInTheDocument();
+    expect(screen.getByLabelText("이름 *")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "건너뛰기" })).toBeNull();
   });
 
@@ -788,14 +788,14 @@ describe("3단계 유출된 비밀번호 다음 단계", () => {
 
 describe("3단계 만 14세 미만", () => {
   async function fillUnder14Student() {
-    type("이름", "김학생");
-    type("비밀번호", "abc123!");
-    type("비밀번호 확인", "abc123!");
+    type("이름 *", "김학생");
+    type("비밀번호 *", "abc123!");
+    type("비밀번호 확인 *", "abc123!");
     await verifyEmail();
-    type("생년월일", "20180304");
-    type("성별", "여");
-    type("학년", "중1");
-    type("반", "3");
+    type("생년월일 *", "20180304");
+    type("성별 *", "여");
+    type("학년 *", "중1");
+    type("반 *", "3");
   }
 
   it("PASS 본인인증을 마치면 본인 휴대폰 없이도 다음으로 갈 수 있다", async () => {
@@ -881,14 +881,14 @@ describe("4단계 학부모 정보", () => {
       mobile: "01099998888",
     });
     await goToStudentInfo();
-    type("이름", "김학생");
-    type("비밀번호", "abc123!");
-    type("비밀번호 확인", "abc123!");
+    type("이름 *", "김학생");
+    type("비밀번호 *", "abc123!");
+    type("비밀번호 확인 *", "abc123!");
     await verifyEmail();
-    type("생년월일", "20180304");
-    type("성별", "여");
-    type("학년", "중1");
-    type("반", "3");
+    type("생년월일 *", "20180304");
+    type("성별 *", "여");
+    type("학년 *", "중1");
+    type("반 *", "3");
     click("PASS 간편 인증");
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "다음" })).toBeEnabled(),
@@ -917,8 +917,8 @@ describe("4단계 학부모 정보", () => {
 
     click("이전");
 
-    expect(screen.getByLabelText("이름")).toHaveValue("김학생");
-    expect(screen.getByLabelText("이메일")).toHaveValue(VERIFIED_EMAIL);
+    expect(screen.getByLabelText("이름 *")).toHaveValue("김학생");
+    expect(screen.getByLabelText("이메일 *")).toHaveValue(VERIFIED_EMAIL);
 
     click("다음");
     await screen.findByLabelText("학부모 이름");
@@ -1077,7 +1077,7 @@ describe("가입 제출과 5단계 완료", () => {
       await screen.findByText("비밀번호 칸을 다시 확인해 주세요."),
     ).toBeInTheDocument();
     expect(lastCall("/api/signup/school-student")).toBeUndefined();
-    expect(screen.getByLabelText("이름")).toBeInTheDocument();
+    expect(screen.getByLabelText("이름 *")).toBeInTheDocument();
   });
 
   it("유출된 비밀번호라고 거절되면 3단계 비밀번호 칸에 유출 문구를 보인다", async () => {
@@ -1095,9 +1095,9 @@ describe("가입 제출과 5단계 완료", () => {
     expect(await screen.findByText(PWNED_PASSWORD_MESSAGE)).toBeInTheDocument();
     expect(screen.queryByText("비밀번호 칸을 다시 확인해 주세요.")).toBeNull();
     expect(lastCall("/api/signup/school-student")).toBeUndefined();
-    expect(screen.getByLabelText("이름")).toBeInTheDocument();
+    expect(screen.getByLabelText("이름 *")).toBeInTheDocument();
 
-    type("비밀번호", "abc123?");
+    type("비밀번호 *", "abc123?");
     expect(screen.queryByText(PWNED_PASSWORD_MESSAGE)).toBeNull();
   });
 
@@ -1174,14 +1174,14 @@ describe("가입 제출과 5단계 완료", () => {
       mobile: "01099998888",
     });
     await goToStudentInfo();
-    type("이름", "김학생");
-    type("비밀번호", "abc123!");
-    type("비밀번호 확인", "abc123!");
+    type("이름 *", "김학생");
+    type("비밀번호 *", "abc123!");
+    type("비밀번호 확인 *", "abc123!");
     await verifyEmail();
-    type("생년월일", "20180304");
-    type("성별", "여");
-    type("학년", "중1");
-    type("반", "3");
+    type("생년월일 *", "20180304");
+    type("성별 *", "여");
+    type("학년 *", "중1");
+    type("반 *", "3");
     click("PASS 간편 인증");
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "다음" })).toBeEnabled(),
@@ -1262,7 +1262,7 @@ describe("제출 오류는 해당 칸이 있는 단계로 돌려보낸다", () =
     expect(
       await screen.findByText("이미 가입 내역이 있습니다. 재확인해 주세요"),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("반")).toBeInTheDocument();
+    expect(screen.getByLabelText("반 *")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "온라인문의" })).toHaveAttribute(
       "href",
       "https://pf.kakao.com/_EfjwX",
@@ -1289,7 +1289,7 @@ describe("제출 오류는 해당 칸이 있는 단계로 돌려보낸다", () =
     expect(
       await screen.findByText("등록되지 않은 그룹이에요."),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("학년")).toBeInTheDocument();
+    expect(screen.getByLabelText("학년 *")).toBeInTheDocument();
   });
 
   it.each([
@@ -1343,7 +1343,7 @@ describe("제출 오류는 해당 칸이 있는 단계로 돌려보낸다", () =
     await submitWithError(400, "CLASS_REQUIRED");
 
     expect(await screen.findByText("반을 입력해 주세요.")).toBeInTheDocument();
-    expect(screen.getByLabelText("반")).toBeInTheDocument();
+    expect(screen.getByLabelText("반 *")).toBeInTheDocument();
   });
 
   it("본인인증이 빠졌다는 오류는 3단계로 돌려보낸다", async () => {
@@ -1352,7 +1352,7 @@ describe("제출 오류는 해당 칸이 있는 단계로 돌려보낸다", () =
     expect(
       await screen.findByText("법정대리인 본인인증을 완료해 주세요."),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("이름")).toBeInTheDocument();
+    expect(screen.getByLabelText("이름 *")).toBeInTheDocument();
   });
 
   it("휴대폰 인증이 빠졌다는 오류는 3단계에서 다시 인증하게 한다", async () => {
@@ -1425,7 +1425,7 @@ describe("제출 오류는 해당 칸이 있는 단계로 돌려보낸다", () =
 
   it.each([
     ["tenantCode", "소속코드", "소속코드"],
-    ["email", "이메일 칸을 다시 확인해 주세요.", "이름"],
+    ["email", "이메일 칸을 다시 확인해 주세요.", "이름 *"],
     [
       "guardianPhone",
       "학부모 휴대폰번호 칸을 다시 확인해 주세요.",
@@ -1474,6 +1474,6 @@ describe("소속 없이 3단계에 들어온 경우", () => {
     renderSignup();
 
     expect(screen.getByLabelText("소속코드")).toBeInTheDocument();
-    expect(screen.queryByLabelText("이름")).toBeNull();
+    expect(screen.queryByLabelText("이름 *")).toBeNull();
   });
 });

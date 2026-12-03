@@ -92,13 +92,20 @@ describe("StudentInfoStep 카카오 모드", () => {
   it("이메일은 카카오 값으로 잠그고 이메일 인증번호와 비밀번호 칸은 없다", () => {
     renderKakaoStep();
 
-    const email = screen.getByLabelText("이메일") as HTMLInputElement;
+    const email = screen.getByLabelText("이메일 *") as HTMLInputElement;
     expect(email.value).toBe("kakao@example.com");
     expect(email).toBeDisabled();
     expect(screen.getByText("카카오 계정 이메일로 가입해요.")).toBeTruthy();
     expect(screen.queryByLabelText("이메일 인증번호")).toBeNull();
-    expect(screen.queryByLabelText("비밀번호")).toBeNull();
-    expect(screen.queryByLabelText("비밀번호 확인")).toBeNull();
+    expect(screen.queryByLabelText("비밀번호 *")).toBeNull();
+    expect(screen.queryByLabelText("비밀번호 확인 *")).toBeNull();
+  });
+
+  it("잠긴 이메일과 휴대폰번호 라벨에도 필수 별표를 붙인다", () => {
+    renderKakaoStep();
+
+    expect(screen.getByLabelText("이메일 *")).toBeDisabled();
+    expect(screen.getByLabelText("휴대폰번호 *")).toBeDisabled();
   });
 
   it("카카오 값을 받기 전에는 잠긴 칸을 그리지 않는다", () => {
@@ -119,14 +126,14 @@ describe("StudentInfoStep 카카오 모드", () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.queryByLabelText("이메일")).toBeNull();
-    expect(screen.queryByLabelText("휴대폰번호")).toBeNull();
+    expect(screen.queryByLabelText("이메일 *")).toBeNull();
+    expect(screen.queryByLabelText("휴대폰번호 *")).toBeNull();
   });
 
   it("카카오 휴대폰 번호가 있으면 형식을 맞춰 잠그고 문자 인증 칸은 없다", () => {
     renderKakaoStep("01012345678");
 
-    const phone = screen.getByLabelText("휴대폰번호") as HTMLInputElement;
+    const phone = screen.getByLabelText("휴대폰번호 *") as HTMLInputElement;
     expect(phone.value).toBe("010-1234-5678");
     expect(phone).toBeDisabled();
     expect(screen.getByText("카카오 계정의 휴대폰 번호예요.")).toBeTruthy();
@@ -139,7 +146,7 @@ describe("StudentInfoStep 카카오 모드", () => {
   it("카카오 휴대폰 번호가 없으면 문자 인증을 그대로 둔다", () => {
     renderKakaoStep(null);
 
-    expect(screen.getByLabelText("휴대폰번호")).toBeEnabled();
+    expect(screen.getByLabelText("휴대폰번호 *")).toBeEnabled();
     expect(screen.getByLabelText("휴대폰 인증번호")).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "인증번호 보내기" }),

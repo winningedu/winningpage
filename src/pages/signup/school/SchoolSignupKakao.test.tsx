@@ -165,8 +165,8 @@ async function goToGuardian() {
   click("확인");
   await screen.findByText("새빛중학교");
   click("다음");
-  type("학년", "중2");
-  type("반", "3");
+  type("학년 *", "중2");
+  type("반 *", "3");
   click("다음");
   await screen.findByLabelText("학부모 이름");
 }
@@ -244,7 +244,7 @@ describe("SchoolSignup 카카오 모드 제출", () => {
     const message = SUBMIT_ERRORS.NUMBER_TAKEN_SAME_NAME?.message ?? "";
     expect(message).not.toBe("");
     expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(screen.getByLabelText("이름")).toBeInTheDocument();
+    expect(screen.getByLabelText("이름 *")).toBeInTheDocument();
   });
 
   it("잠긴 카카오 번호가 중복이면 3단계로 돌아가 같은 문구와 이메일로 가입하기 버튼을 보이고 누르면 카카오 모드를 끝내고 가입 방법 선택으로 간다", async () => {
@@ -273,7 +273,7 @@ describe("SchoolSignup 카카오 모드 제출", () => {
 
     click("건너뛰기");
 
-    await screen.findByLabelText("이름");
+    await screen.findByLabelText("이름 *");
     expect(
       screen.queryByRole("button", { name: "이메일로 가입하기" }),
     ).toBeNull();

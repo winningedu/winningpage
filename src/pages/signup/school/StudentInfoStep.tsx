@@ -167,10 +167,13 @@ export default function StudentInfoStep({
   return (
     <>
       <AuthTitle line1="학생 정보를 입력해 주세요" line1Color="ink" />
+      <p className="break-keep text-xs text-ink-sub">
+        {INFO_MESSAGES.requiredHint}
+      </p>
 
       <div className="flex w-full flex-col gap-5">
         <TextField
-          label="이름"
+          label="이름 *"
           id="school-name"
           name="name"
           size="lg"
@@ -183,7 +186,7 @@ export default function StudentInfoStep({
         {!kakaoLocked && (
           <>
             <TextField
-              label="비밀번호"
+              label="비밀번호 *"
               id="school-password"
               name="password"
               type="password"
@@ -212,7 +215,7 @@ export default function StudentInfoStep({
             />
 
             <TextField
-              label="비밀번호 확인"
+              label="비밀번호 확인 *"
               id="school-password-confirm"
               name="passwordConfirm"
               type="password"
@@ -231,7 +234,7 @@ export default function StudentInfoStep({
         {/* 이메일 인증번호는 발송에 시간이 걸리고, 휴대폰 인증은 10분 뒤 만료되어 이메일을 먼저 받는다. */}
         {kakaoLocked ? (
           <TextField
-            label="이메일"
+            label="이메일 *"
             id="school-email"
             name="email"
             type="email"
@@ -243,7 +246,7 @@ export default function StudentInfoStep({
         ) : (
           <EmailVerifyField
             idPrefix="school"
-            label="이메일"
+            label="이메일 *"
             codeLabel="이메일 인증번호"
             email={formData.email}
             onEmailChange={(email) => updateFormData({ email })}
@@ -257,7 +260,7 @@ export default function StudentInfoStep({
 
         {phoneLocked ? (
           <TextField
-            label="휴대폰번호"
+            label="휴대폰번호 *"
             id="school-phone"
             name="schoolPhone"
             type="tel"
@@ -269,7 +272,7 @@ export default function StudentInfoStep({
         ) : (
           <PhoneVerifyField
             idPrefix="school"
-            label={isUnder14 === true ? "휴대폰번호(선택)" : "휴대폰번호"}
+            label={isUnder14 === true ? "휴대폰번호(선택)" : "휴대폰번호 *"}
             codeLabel="휴대폰 인증번호"
             phone={formData.phone}
             onPhoneChange={(phone) => updateFormData({ phone })}
@@ -281,7 +284,7 @@ export default function StudentInfoStep({
         )}
 
         <TextField
-          label="생년월일"
+          label="생년월일 *"
           id="school-birth-date"
           name="birthDate"
           size="lg"
@@ -315,7 +318,7 @@ export default function StudentInfoStep({
         )}
 
         <SelectField
-          label="성별"
+          label="성별 *"
           id="school-gender"
           name="gender"
           size="lg"
@@ -326,7 +329,7 @@ export default function StudentInfoStep({
         />
 
         <SelectField
-          label="학년"
+          label="학년 *"
           id="school-grade"
           name="grade"
           size="lg"
@@ -350,7 +353,7 @@ export default function StudentInfoStep({
         {showClass && (
           <>
             <TextField
-              label="반"
+              label="반 *"
               id="school-class-name"
               name="className"
               size="lg"
