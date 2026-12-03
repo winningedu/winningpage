@@ -3489,6 +3489,40 @@ export type Database = {
           },
         ];
       };
+      idempotency_keys: {
+        Row: {
+          created_at: string;
+          key: string;
+          request_hash: string;
+          response_body: Json | null;
+          response_status: number | null;
+          route: string;
+          state: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          key: string;
+          request_hash: string;
+          response_body?: Json | null;
+          response_status?: number | null;
+          route: string;
+          state?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          key?: string;
+          request_hash?: string;
+          response_body?: Json | null;
+          response_status?: number | null;
+          route?: string;
+          state?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       identity_verifications: {
         Row: {
           auth_iterators: number | null;
@@ -9354,6 +9388,30 @@ export type Database = {
           signups: number;
           signups_by_member_type: Json;
         }[];
+      };
+      fn_idempotency_claim: {
+        Args: {
+          p_hash: string;
+          p_key: string;
+          p_lease_seconds: number;
+          p_route: string;
+          p_user: string;
+        };
+        Returns: Json;
+      };
+      fn_idempotency_complete: {
+        Args: {
+          p_body: Json;
+          p_key: string;
+          p_route: string;
+          p_status: number;
+          p_user: string;
+        };
+        Returns: undefined;
+      };
+      fn_idempotency_release: {
+        Args: { p_key: string; p_route: string; p_user: string };
+        Returns: undefined;
       };
       fn_inquiry_claim_generation: {
         Args: {
