@@ -121,6 +121,14 @@ export function createAdminFake(options: AdminFakeOptions) {
       if (name === "fn_admin_effective_permissions") {
         return Promise.resolve({ data: options.permissions, error: null });
       }
+      // 멱등 키 함수는 따로 정하지 않으면 처음 요청으로 보고 rpcCalls 에 남기지 않는다(api/_lib/hono/idempotency.test.ts 가 본다).
+      if (name.startsWith("fn_idempotency_") && !options.rpcs?.[name]) {
+        return Promise.resolve(
+          name === "fn_idempotency_claim"
+            ? { data: { state: "claimed" }, error: null }
+            : EMPTY,
+        );
+      }
       // QA 판정도 관리자 판정의 일부라 rpcCalls 에 남기지 않는다. 답은 qa_accounts 응답에서 낸다.
       if (name === "fn_is_qa_account" && !options.rpcs?.[name]) {
         const qa = options.tables?.qa_accounts?.({
@@ -183,6 +191,10 @@ async function callHonoRoute(
       ...(request.body === undefined
         ? {}
         : { "content-type": "application/json" }),
+      // 돈, 이용횟수, 쿠폰 POST 는 Idempotency-Key 를 요구한다. 다른 라우트는 이 헤더를 읽지 않는다.
+      ...(request.method === "POST"
+        ? { "idempotency-key": "test-idempotency-key" }
+        : {}),
       ...request.headers,
     },
     ...(request.body === undefined

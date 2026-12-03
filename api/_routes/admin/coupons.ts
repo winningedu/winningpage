@@ -34,6 +34,7 @@ import { throwCouponSaveError } from "../../_lib/coupon/saveError.js";
 import { attachUsers } from "../../_lib/coupon/users.js";
 import { admin, userClient } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
+import { idempotency } from "../../_lib/hono/idempotency.js";
 import { methodNotAllowed, notFound } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 
@@ -151,15 +152,21 @@ export const coupons = adminFactory
     } satisfies CouponList);
   })
   // POST /: 쿠폰 등록. 제약 위반은 throwCouponSaveError 가 409, 422 로 바꾼다.
-  .post("/", couponGuard, validate("json", couponSaveBody), async (c) => {
-    const { data, error } = await c.var.supabaseAdmin
-      .from("coupons")
-      .insert(c.req.valid("json"))
-      .select("*")
-      .single();
-    if (error) throwCouponSaveError(error);
-    return c.json(data satisfies CouponRow, 201);
-  })
+  .post(
+    "/",
+    couponGuard,
+    idempotency(),
+    validate("json", couponSaveBody),
+    async (c) => {
+      const { data, error } = await c.var.supabaseAdmin
+        .from("coupons")
+        .insert(c.req.valid("json"))
+        .select("*")
+        .single();
+      if (error) throwCouponSaveError(error);
+      return c.json(data satisfies CouponRow, 201);
+    },
+  )
   .all("/", methodNotAllowed("GET", "POST"))
   // GET /user-search?q=<1..100자>: 쿠폰 발급 대상 검색. 학생만이 아니라 전체 프로필에서 이메일이나 이름으로 20건까지 찾는다.
   .get(
@@ -251,6 +258,7 @@ export const coupons = adminFactory
   .post(
     "/:id/grants",
     grantsGuard,
+    idempotency(),
     validate("param", couponIdParams),
     validate("json", grantBody),
     async (c) => {
@@ -298,6 +306,7 @@ export const coupons = adminFactory
   .post(
     "/grants/:id/revoke",
     revokeGuard,
+    idempotency(),
     validate("json", reasonBody),
     validate("param", rowIdParams),
     async (c) => {
@@ -326,6 +335,7 @@ export const coupons = adminFactory
   .post(
     "/redemptions/:id/void",
     voidGuard,
+    idempotency(),
     validate("json", reasonBody),
     validate("param", rowIdParams),
     async (c) => {
