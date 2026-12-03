@@ -80,23 +80,28 @@ function getAgent() {
  * @param options fetch 옵션 + 아래 확장
  *   timeoutMs 기본값 10000
  *   requireProxy 기본값: 배포 환경이면 true, 로컬이면 false
+ *   direct 기본값 false. true면 프록시를 거치지 않고 바로 나가며 프록시 설정도
+ *     요구하지 않는다. IP 화이트리스트가 없는 API(토스, Vercel)에 타임아웃만
+ *     붙이려고 쓴다.
  */
 export async function outboundFetch(
   url: string,
   options: UndiciRequestInit & {
     timeoutMs?: number;
     requireProxy?: boolean;
+    direct?: boolean;
   } = {},
 ) {
   const {
     timeoutMs = DEFAULT_TIMEOUT_MS,
     requireProxy = isDeployed(),
+    direct = false,
     ...fetchOptions
   } = options;
 
-  const agent = getAgent();
+  const agent = direct ? null : getAgent();
 
-  if (!agent) {
+  if (!agent && !direct) {
     if (requireProxy) {
       throw new Error(
         "FIXIE_URL(또는 OUTBOUND_PROXY_URL)이 설정되지 않았습니다. " +
