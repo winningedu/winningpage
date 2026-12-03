@@ -6,7 +6,7 @@
 //   같은 키가 처리 중이면 409 IDEMPOTENCY_KEY_IN_FLIGHT, 같은 키에 다른 본문(SHA-256)이면 422 IDEMPOTENCY_KEY_MISMATCH.
 //   2xx 와 5xx(핸들러 예외 포함, onError 가 만든 problem)를 끝난 결과로 저장한다. 5xx 는 쓰기 뒤에 났을 수 있어 같은 키로 다시 처리하지 않는다.
 //   4xx 로 끝나면 쓰기 전 거절이라 키를 풀어 고친 재시도를 막지 않는다. 재생한 응답은 c.var.idempotentReplay 가 true 다(관리자 감사 행 meta.replay).
-//   저장은 24시간이다. 처리 중 행은 임대 시간이 지나면 죽은 요청으로 보고 새 요청이 다시 잡는다.
+//   저장은 24시간이다. 처리 중 행은 누구도 가로채지 않아 24시간까지 같은 키는 409 다(닫힌 쪽으로 실패). 관리자는 상태를 확인하고 새 키로 다시 한다.
 
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -29,9 +29,6 @@ interface IdempotencyEnv {
   };
 }
 
-/** 처리 중 행의 임대 시간. Vercel 함수 최대 실행 시간(300초)보다 짧으면 살아 있는 요청을 다시 처리할 수 있다. */
-export const IDEMPOTENCY_LEASE_SECONDS = 300;
-
 const claimSchema = z.discriminatedUnion("state", [
   z.object({ state: z.literal("claimed") }),
   z.object({ state: z.literal("in_flight") }),
@@ -42,6 +39,16 @@ const claimSchema = z.discriminatedUnion("state", [
     body: z.unknown(),
   }),
 ]);
+
+// 핸들러가 이미 썼으므로 저장할 본문을 만들다 던지지 않는다. JSON 이 아니면 본문 없이(null) 상태 코드만 저장한다.
+const parseStoredBody = (text: string): unknown => {
+  if (text === "") return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+};
 
 export const idempotency = () =>
   createMiddleware<IdempotencyEnv>(async (c, next) => {
@@ -70,7 +77,6 @@ export const idempotency = () =>
       p_hash: createHash("sha256")
         .update(await c.req.text())
         .digest("hex"),
-      p_lease_seconds: IDEMPOTENCY_LEASE_SECONDS,
     });
     if (error) throw new Error(`fn_idempotency_claim 실패: ${error.message}`);
     const claim = claimSchema.parse(data);
@@ -117,17 +123,17 @@ export const idempotency = () =>
       return;
     }
     // 2xx 와 5xx 는 끝난 결과로 저장한다. 5xx 는 쓰기 뒤에 났을 수 있어 같은 키로 다시 처리하지 않는다.
-    const text = await c.res.clone().text();
+    const body = parseStoredBody(await c.res.clone().text());
     const complete = () =>
       db.rpc("fn_idempotency_complete", {
         ...target,
         p_status: status,
-        p_body: text === "" ? null : JSON.parse(text),
+        p_body: body,
       });
     const { error: firstError } = await complete();
     if (!firstError) return;
     const { error: secondError } = await complete();
-    // 두 번 다 실패해도 처리는 끝났으므로 응답은 그대로 보낸다. 행은 임대 시간까지 처리 중으로 남는다.
+    // 두 번 다 실패해도 처리는 끝났으므로 응답은 그대로 보낸다. 행은 24시간까지 처리 중으로 남아 같은 키는 409 다.
     if (secondError) {
       console.error("fn_idempotency_complete 실패:", firstError, secondError);
     }

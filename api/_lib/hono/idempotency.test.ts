@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import { userFactory } from "./factory.js";
-import { IDEMPOTENCY_LEASE_SECONDS, idempotency } from "./idempotency.js";
+import { idempotency } from "./idempotency.js";
 import { ProblemError } from "./problem.js";
 import { createRootApp } from "./root.js";
 import { validate } from "./validate.js";
@@ -112,6 +112,10 @@ const app = createRootApp().route(
         );
       },
     )
+    .post("/text", fakeGuard, idempotency(), (c) => {
+      handler();
+      return c.text("ok");
+    })
     .post("/other", fakeGuard, idempotency(), (c) => {
       handler();
       return c.json({ other: true });
@@ -185,7 +189,6 @@ describe("idempotency()", () => {
       p_user: "user-a",
       p_route: "POST /api/demo",
       p_key: "key-1",
-      p_lease_seconds: IDEMPOTENCY_LEASE_SECONDS,
     });
   });
 
@@ -284,5 +287,31 @@ describe("idempotency()", () => {
     const response = await send({ amount: 3 });
     expect(response.status).toBe(500);
     expect(handler).not.toHaveBeenCalled();
+  });
+
+  test("키를 잡을 때 임대 시간을 넘기지 않는다", async () => {
+    await send({ amount: 3 });
+    expect(rpcCalls[0]?.args).not.toHaveProperty("p_lease_seconds");
+  });
+
+  test("결과 저장이 두 번 실패하면 행은 처리 중으로 남고 같은 키는 409 로 막혀 다시 처리하지 않는다", async () => {
+    completeFailures = 2;
+    expect((await send({ amount: 3 })).status).toBe(201);
+    const again = await send({ amount: 3 });
+    expect(again.status).toBe(409);
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  test("JSON 이 아닌 2xx 본문은 null 로 저장하고 던지지 않는다", async () => {
+    const first = await send({}, undefined, "/api/demo/text");
+    expect(first.status).toBe(200);
+    expect(await first.text()).toBe("ok");
+    expect(rpcCalls.at(-1)).toMatchObject({
+      name: "fn_idempotency_complete",
+      args: { p_status: 200, p_body: null },
+    });
+    const again = await send({}, undefined, "/api/demo/text");
+    expect(again.status).toBe(200);
+    expect(handler).toHaveBeenCalledTimes(1);
   });
 });

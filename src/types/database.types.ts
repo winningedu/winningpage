@@ -9393,7 +9393,6 @@ export type Database = {
         Args: {
           p_hash: string;
           p_key: string;
-          p_lease_seconds: number;
           p_route: string;
           p_user: string;
         };
