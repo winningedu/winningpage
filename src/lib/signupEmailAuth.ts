@@ -38,10 +38,12 @@
 
 import {
   EMAIL_SIGNUP_STATE,
+  EMAIL_STATE_ERROR,
+  EMAIL_STATE_RATE_LIMITED_MESSAGE,
   emailStateResponseSchema,
 } from "../../shared/signup/email-state.js";
 import { clearAllDrafts } from "./diagnosisDraft";
-import { api } from "./http/client";
+import { ApiError, api } from "./http/client";
 import { supabase } from "./supabase";
 import { browserTimeZone, isValidTimeZone } from "./time/zone";
 
@@ -146,6 +148,13 @@ async function checkEmailSignupState(
       .json(emailStateResponseSchema);
     return { state };
   } catch (error) {
+    // IP 당 한도 429 는 서버 문구가 비어 와도 횟수 초과로 안내한다(중복확인 장애 안내와 구분).
+    if (
+      error instanceof ApiError &&
+      error.code === EMAIL_STATE_ERROR.RATE_LIMITED
+    ) {
+      return { error: new Error(EMAIL_STATE_RATE_LIMITED_MESSAGE) };
+    }
     // 읽을 수 있는 문구가 없으면 호출부의 toErrorMessage 가 중복확인 안내로 바꾼다.
     return { error: error instanceof Error ? error : new Error("") };
   }

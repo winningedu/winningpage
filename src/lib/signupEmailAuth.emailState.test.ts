@@ -19,7 +19,8 @@ vi.mock("./supabase", () => ({
   },
 }));
 
-vi.mock("./http/client", () => ({
+vi.mock("./http/client", async (importOriginal) => ({
+  ApiError: (await importOriginal<typeof import("./http/client")>()).ApiError,
   api: {
     post: (...args: unknown[]) => {
       mocks.post(...args);
@@ -28,7 +29,12 @@ vi.mock("./http/client", () => ({
   },
 }));
 
-import { sendSignupEmailCode } from "./signupEmailAuth";
+import {
+  EMAIL_STATE_ERROR,
+  EMAIL_STATE_RATE_LIMITED_MESSAGE,
+} from "../../shared/signup/email-state";
+import { ApiError } from "./http/client";
+import { MESSAGES, sendSignupEmailCode } from "./signupEmailAuth";
 
 const send = () =>
   sendSignupEmailCode({
@@ -95,6 +101,22 @@ describe("sendSignupEmailCode 이메일 상태 조회", () => {
     expect(result.error?.message).toBe("네트워크에 연결하지 못했어요.");
     expect(mocks.signUp).not.toHaveBeenCalled();
     expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  test("IP 당 한도 429 는 문구가 비어 와도 횟수 초과 안내를 보여 주고 메일은 보내지 않는다", async () => {
+    mocks.json.mockRejectedValue(
+      new ApiError({
+        status: 429,
+        code: EMAIL_STATE_ERROR.RATE_LIMITED,
+        detail: "",
+      }),
+    );
+
+    const result = await send();
+
+    expect(result.error?.message).toBe(EMAIL_STATE_RATE_LIMITED_MESSAGE);
+    expect(result.error?.message).not.toBe(MESSAGES.checkFailed);
+    expect(mocks.signUp).not.toHaveBeenCalled();
   });
 
   test("읽을 수 있는 문구가 없는 실패는 중복확인 안내로 바꾼다", async () => {

@@ -16,6 +16,8 @@ describe("서버 전용 함수는 service_role 만 실행한다", () => {
     "fn_user_has_password",
     "fn_kakao_signup_leftover",
     "fn_take_ip_attempt",
+    "check_email_signup_state",
+    "increment_board_view",
   ])("%s", (fn) => {
     const acl = grantRevokeLines(fn);
     expect(revokesPublic(acl)).toBe(true);
@@ -42,12 +44,7 @@ describe("로그인한 브라우저가 부르는 함수는 authenticated 를 유
 });
 
 describe("로그인 전 흐름과 공개 RLS 정책이 쓰는 함수는 anon 을 유지하고 PUBLIC 만 닫는다", () => {
-  test.each([
-    "is_admin",
-    "is_winning_admin",
-    "check_email_signup_state",
-    "increment_board_view",
-  ])("%s", (fn) => {
+  test.each(["is_admin", "is_winning_admin"])("%s", (fn) => {
     const acl = grantRevokeLines(fn);
     expect(revokesPublic(acl)).toBe(true);
     expect(hasExecute(acl, "anon")).toBe(true);

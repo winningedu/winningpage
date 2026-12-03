@@ -387,7 +387,6 @@ describe("defineHandler 와 Hono admin 미들웨어의 응답 비교", () => {
   });
 
   test("QA 관리자의 쓰기는 403 QA_ACCOUNT_READ_ONLY 다", async () => {
-    vi.stubEnv("QA_ACCOUNT_GUARD_ENABLED", "true");
     tables = {
       qa_accounts: () => ({ data: { profile_id: "admin-1" }, error: null }),
     };

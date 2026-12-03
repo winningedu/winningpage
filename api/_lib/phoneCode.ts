@@ -93,16 +93,28 @@ export function safeCompareHash(a: unknown, b: unknown): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-/** 프록시를 거치므로 소켓 주소가 아니라 X-Forwarded-For의 첫 값이 실제 클라이언트다. */
+/** 헤더 값(여러 값이면 첫 값)을 다듬어 준다. 비면 빈 문자열. */
+function firstHeaderIp(value: string | string[] | undefined): string {
+  return String(value || "")
+    .split(",")[0]!
+    .trim();
+}
+
+/**
+ * 프록시를 거치므로 소켓 주소가 아니라 프록시가 넘긴 헤더가 실제 클라이언트다.
+ * Vercel 이 채우는 x-vercel-forwarded-for 를 먼저 보고, 없으면 x-forwarded-for 의 첫 값, 그다음 소켓 주소다.
+ * 헤더가 없는 로컬, dev 요청도 막지 않는다.
+ */
 export function getClientIp(req: {
   headers: Record<string, string | string[] | undefined>;
   socket?: { remoteAddress?: string | null | undefined };
 }): string | null {
-  const forwarded = String(req.headers["x-forwarded-for"] || "")
-    .split(",")[0]!
-    .trim();
-
-  return forwarded || req.socket?.remoteAddress || null;
+  return (
+    firstHeaderIp(req.headers["x-vercel-forwarded-for"]) ||
+    firstHeaderIp(req.headers["x-forwarded-for"]) ||
+    req.socket?.remoteAddress ||
+    null
+  );
 }
 
 /**

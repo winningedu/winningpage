@@ -10,9 +10,17 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ActivityView } from "@/lib/growth/api";
 
+import { ApiError } from "@/lib/http/client";
+import {
+  MANUAL_ACTIVITY_ERROR,
+  MANUAL_ACTIVITY_LIMIT_MESSAGE,
+} from "../../../../shared/growth/manual-activity.js";
+
 const mocks = vi.hoisted(() => ({ post: vi.fn(), delete: vi.fn() }));
 
-vi.mock("@/lib/http/client", () => ({
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ApiError: (await importOriginal<typeof import("@/lib/http/client")>())
+    .ApiError,
   api: { post: mocks.post, delete: mocks.delete },
 }));
 
@@ -117,6 +125,25 @@ describe("ManualActivityCard", () => {
       await screen.findByText(
         "활동을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
       ),
+    ).toBeInTheDocument();
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+
+  it("직접 입력 개수 한도(409)면 한도 안내를 보인다", async () => {
+    mocks.post.mockReturnValue({
+      json: async () => {
+        throw new ApiError({
+          status: 409,
+          code: MANUAL_ACTIVITY_ERROR.LIMIT,
+          detail: "",
+        });
+      },
+    });
+    const onChanged = renderCard();
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "활동 추가" }));
+    expect(
+      await screen.findByText(MANUAL_ACTIVITY_LIMIT_MESSAGE),
     ).toBeInTheDocument();
     expect(onChanged).not.toHaveBeenCalled();
   });

@@ -191,6 +191,37 @@ export const changePhone = publicFactory
         }
       }
 
+      // 소비를 번호 변경보다 먼저 한다. 아직 소비되지 않은 건만 고치는 조건부 갱신이 동시 요청 중 하나만 통과시키는 자리라,
+      // 여기서 이긴 요청만 번호를 바꾼다. 번호를 먼저 바꾸면 진 요청도 이미 번호를 바꾼 뒤라 되돌릴 수 없다.
+      // 소비 뒤 번호 변경이 실패하면 인증을 다시 받아야 하지만, 같은 인증이 두 번 쓰이는 것보다 안전하다.
+      const { data: consumed, error: consumeError } = await supabaseAdmin
+        .from("phone_verifications")
+        .update({ consumed_at: new Date().toISOString() })
+        .eq("id", verification.id)
+        .is("consumed_at", null)
+        .select("id");
+
+      if (consumeError) {
+        console.error(
+          "[change-phone] phone_verifications 소비 마킹 실패:",
+          consumeError,
+        );
+        throw new ProblemError(
+          500,
+          "처리 중 오류가 발생했습니다.",
+          CHANGE_PHONE_ERROR.UNKNOWN,
+        );
+      }
+
+      // 다른 요청이 먼저 소비했다. 쓰였거나 만료된 인증과 같은 응답을 준다.
+      if (consumed?.length !== 1) {
+        throw new ProblemError(
+          400,
+          "인증번호 확인을 먼저 완료해 주세요.",
+          CHANGE_PHONE_ERROR.NOT_VERIFIED,
+        );
+      }
+
       // profiles.phone(또는 guardian_phone) 은 기존 인라인 편집(ProfileTab)과
       // 같은 표기(사용자 입력 원문)를 그대로 저장한다. 정규화된 digits-only 로
       // 바꾸면 기존 표시 형식(010-1234-5678)과 갈린다.
@@ -212,21 +243,6 @@ export const changePhone = publicFactory
           500,
           "번호 변경에 실패했습니다.",
           CHANGE_PHONE_ERROR.UNKNOWN,
-        );
-      }
-
-      // 소비 처리. 재사용(같은 인증 건으로 두 번 변경)을 막는다.
-      const { error: consumeError } = await supabaseAdmin
-        .from("phone_verifications")
-        .update({ consumed_at: new Date().toISOString() })
-        .eq("id", verification.id);
-
-      if (consumeError) {
-        // 번호는 이미 바뀌었다. 소비 마킹 실패로 사용자에게 실패를 알리면
-        // "바뀌었는데 실패라고 뜨는" 혼란을 준다. 로그만 남기고 성공으로 응답한다.
-        console.error(
-          "[change-phone] phone_verifications 소비 마킹 실패:",
-          consumeError,
         );
       }
 

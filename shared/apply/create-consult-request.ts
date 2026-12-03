@@ -11,6 +11,8 @@ export const CONSULT_REQUEST_ERROR = {
   MESSAGE_TOO_LONG: "message_too_long",
   AGREEMENT_REQUIRED: "agreement_required",
   DUPLICATE_REQUEST: "duplicate_request",
+  CLIENT_IP_MISSING: "client_ip_missing",
+  RATE_LIMITED: "rate_limited",
   UNKNOWN: "unknown",
 } as const;
 

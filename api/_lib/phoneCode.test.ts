@@ -7,7 +7,11 @@ vi.mock("./supabaseAdmin.js", () => ({
   getEnv: () => "",
 }));
 
-import { checkSendLimits, KAKAO_PROOF_CODE_HASH } from "./phoneCode.js";
+import {
+  checkSendLimits,
+  getClientIp,
+  KAKAO_PROOF_CODE_HASH,
+} from "./phoneCode.js";
 
 type Kind = "latest" | "phoneHour" | "phoneDay" | "ipHour" | "ipDay" | "global";
 
@@ -203,5 +207,45 @@ describe("checkSendLimits 판정 순서", () => {
     expect(
       await checkSendLimits(client, { phone: "01012345678", ip: "1.1.1.1" }),
     ).toEqual({ allowed: false, reason: "ip_daily_limit", retryAfter: 86400 });
+  });
+});
+
+describe("getClientIp 는 x-vercel-forwarded-for, x-forwarded-for, 소켓 주소 순으로 본다", () => {
+  test("Vercel 헤더가 있으면 x-forwarded-for 보다 먼저 쓴다", () => {
+    expect(
+      getClientIp({
+        headers: {
+          "x-vercel-forwarded-for": "203.0.113.1",
+          "x-forwarded-for": "198.51.100.9, 10.0.0.1",
+        },
+        socket: { remoteAddress: "127.0.0.1" },
+      }),
+    ).toBe("203.0.113.1");
+  });
+
+  test("Vercel 헤더가 여러 값이면 첫 값이다", () => {
+    expect(
+      getClientIp({
+        headers: { "x-vercel-forwarded-for": " 203.0.113.1 , 10.0.0.2" },
+      }),
+    ).toBe("203.0.113.1");
+  });
+
+  test("Vercel 헤더가 없거나 비면 x-forwarded-for 의 첫 값이다", () => {
+    expect(
+      getClientIp({
+        headers: {
+          "x-vercel-forwarded-for": " ",
+          "x-forwarded-for": "198.51.100.9, 10.0.0.1",
+        },
+      }),
+    ).toBe("198.51.100.9");
+  });
+
+  test("두 헤더가 모두 없으면 소켓 주소이고, 그것도 없으면 null 이다(로컬, dev 도 막지 않는다)", () => {
+    expect(
+      getClientIp({ headers: {}, socket: { remoteAddress: "127.0.0.1" } }),
+    ).toBe("127.0.0.1");
+    expect(getClientIp({ headers: {} })).toBeNull();
   });
 });

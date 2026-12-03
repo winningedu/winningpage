@@ -39,6 +39,6 @@ export const columnsResponse = z.object({
 });
 
 /** GET /api/board/column?id= */
-export const columnQuery = z.object({ id: z.string().min(1) });
+export const columnQuery = z.object({ id: z.uuid() });
 
 export const columnResponse = z.object({ item: columnRowSchema });

@@ -1,4 +1,5 @@
-// GET /api/mypage/header-profile: 헤더 이름 칩용 프로필. id, 이메일, 사용자명 순으로 읽고 이름이 있는 첫 행을 돌려준다(호출자 토큰의 클라이언트, profiles RLS 범위).
+// GET /api/mypage/header-profile: 헤더 이름 칩용 프로필. 토큰 사용자의 id 행 하나만 읽는다(호출자 토큰의 클라이언트, profiles RLS 범위).
+// 이메일이나 사용자명으로 다른 행을 찾지 않는다. 관리자는 RLS 로 남의 행도 보여서, 그렇게 찾으면 다른 사람 이름이 헤더에 뜬다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { GOOD_TOKEN, ME } from "../../_lib/mypage/mypage.testkit.js";
@@ -108,37 +109,44 @@ describe("GET /api/mypage/header-profile", () => {
     ]);
   });
 
-  test("id 행에 이름이 없으면 이메일(공백 제거, 소문자), 사용자명 순으로 이름이 있는 행을 찾는다", async () => {
+  test("id 행에 이름이 없어도 이메일이나 사용자명으로 다른 행을 찾지 않는다", async () => {
     state.results.id = { data: row(null), error: null };
-    state.results.email = { data: row(null), error: null };
-    state.results.username = { data: row("이름있음"), error: null };
+    state.results.email = {
+      data: row("다른사람", { id: "other" }),
+      error: null,
+    };
+    state.results.username = {
+      data: row("다른사람", { id: "other" }),
+      error: null,
+    };
 
     const r = await call();
 
-    expect(r.body).toEqual({ profile: row("이름있음") });
-    expect(state.queries.map((q) => [q.column, q.value])).toEqual([
-      ["id", ME],
-      ["email", "kim.student@example.com"],
-      ["username", "Kim.Student"],
-    ]);
+    expect(r.body).toEqual({ profile: row(null) });
+    expect(state.queries.map((q) => q.column)).toEqual(["id"]);
   });
 
-  test("이름이 있는 행이 없으면 id, 이메일, 사용자명 순서로 처음 찾은 행을 돌려준다", async () => {
-    state.results.email = { data: row(null, { role: "admin" }), error: null };
+  test("id 행이 없으면 이메일로 찾은 행이 있어도 profile 은 null 이다", async () => {
+    state.results.email = {
+      data: row("다른사람", { id: "other" }),
+      error: null,
+    };
 
     const r = await call();
 
-    expect(r.body).toEqual({ profile: row(null, { role: "admin" }) });
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ profile: null });
+    expect(state.queries.map((q) => q.column)).toEqual(["id"]);
   });
 
-  test("한 단계의 읽기 오류는 건너뛰고 다음 단계로 간다", async () => {
+  test("id 읽기 오류는 다른 행으로 넘어가지 않고 500 이다", async () => {
     state.results.id = { data: null, error: new Error("boom") };
     state.results.email = { data: row("김학생"), error: null };
 
     const r = await call();
 
-    expect(r.status).toBe(200);
-    expect(r.body).toEqual({ profile: row("김학생") });
+    expect(r.status).toBe(500);
+    expect(state.queries.map((q) => q.column)).toEqual(["id"]);
   });
 
   test("어느 행도 없으면 profile 은 null 이다", async () => {

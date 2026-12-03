@@ -206,6 +206,50 @@ describe("find-account-by-phone 응답과 실패", () => {
   });
 });
 
+describe("find-account-by-phone 인증 동시 사용", () => {
+  test("읽은 뒤 다른 요청이 먼저 소비했으면 401 phone_not_verified 이고 계정을 주지 않는다", async () => {
+    const supabase = state.db as { from: (table: string) => object };
+    const from = supabase.from.bind(supabase);
+    let reads = 0;
+    supabase.from = (table: string) => {
+      const query = from(table) as {
+        then: (
+          a: (v: unknown) => unknown,
+          b: (e: unknown) => unknown,
+        ) => unknown;
+      };
+      if (table !== "phone_verifications" || reads++ > 0) return query;
+      return new Proxy(query, {
+        get(target, prop, receiver) {
+          if (prop !== "then") return Reflect.get(target, prop, receiver);
+          return (
+            onfulfilled: (v: unknown) => unknown,
+            onrejected: (e: unknown) => unknown,
+          ) =>
+            target.then((value) => {
+              Object.assign(db.tables.phone_verifications?.[0] ?? {}, {
+                consumed_at: "2026-12-03T00:00:00Z",
+              });
+              return onfulfilled(value);
+            }, onrejected);
+        },
+      });
+    };
+
+    const res = await find();
+
+    expect(res.status).toBe(401);
+    expect(res.body).toMatchObject({ code: "phone_not_verified" });
+    expect(res.body).not.toHaveProperty("accounts");
+  });
+
+  test("같은 인증으로 동시에 두 번 조회하면 하나만 계정을 받는다", async () => {
+    const results = await Promise.all([find(), find()]);
+
+    expect(results.map((r) => r.status).sort()).toEqual([200, 401]);
+  });
+});
+
 describe("find-account-by-phone 조회 순서", () => {
   type Rows = { data: unknown; error: unknown };
 
@@ -234,7 +278,14 @@ describe("find-account-by-phone 조회 순서", () => {
         self[name] = () => self;
       }
       self.maybeSingle = () => Promise.resolve(verification);
-      self.update = () => ({ eq: () => Promise.resolve(ok) });
+      self.update = () => ({
+        eq: () => ({
+          is: () => ({
+            select: () =>
+              Promise.resolve({ data: [{ id: "v1" }], error: null }),
+          }),
+        }),
+      });
       self.or = (filter: string) => {
         events.push(
           filter.includes("guardian_phone") ? "guardian-start" : "phone-start",

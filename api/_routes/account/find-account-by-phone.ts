@@ -147,12 +147,23 @@ export const findAccountByPhone = publicFactory
 
     // 조회 전에 바로 소비 처리한다, 아래에서 실패하더라도 같은 인증으로
     // 반복 조회하게 두는 것보다, 새로 인증받게 하는 쪽이 안전하다.
-    const { error: consumeError } = await supabase
+    // 아직 소비되지 않은 건만 고친다. 동시 요청 중 이 갱신에서 한 행을 얻은 요청만 계정을 본다.
+    const { data: consumed, error: consumeError } = await supabase
       .from("phone_verifications")
       .update({ consumed_at: new Date().toISOString() })
-      .eq("id", verification.id);
+      .eq("id", verification.id)
+      .is("consumed_at", null)
+      .select("id");
 
     if (consumeError) throw consumeError;
+
+    if (consumed?.length !== 1) {
+      throw new ProblemError(
+        401,
+        "휴대폰 인증을 먼저 완료해 주세요.",
+        FIND_ACCOUNT_ERROR.PHONE_NOT_VERIFIED,
+      );
+    }
 
     const hyphenated = toHyphenated(phone);
 

@@ -388,19 +388,11 @@ function resolveInfoContent(
   };
 }
 
-// 모달 on-demand fetch 시 필요한 컬럼만 select 한다. detail_status/university_key/
-// campus는 resolveInfoContent → buildRawSectionHtml → buildSmartRawHtml/
-// buildSpecialCategoryHtml이 카테고리 판정(경찰대/사관학교/과기원)에 참조하므로
-// 카테고리와 무관하게 항상 포함한다.
+// 모달 on-demand fetch 시 필요한 본문 컬럼만 select 한다. 서버는 본문, 문서, 링크 열만 받는다.
+// 카테고리 판정(경찰대/사관학교/과기원)이 보는 detail_status/university_name/university_key/campus 는
+// 목록 행(admission_university_resource_index)에 이미 있어 fetchInfoContent 가 그 행과 합친다.
 function buildInfoSelectColumns(section: InfoSection) {
-  const columns = new Set([
-    "id",
-    "university_name",
-    "university_key",
-    "campus",
-    "detail_status",
-    section.key,
-  ]);
+  const columns = new Set(["id", section.key]);
   if (section.htmlKey) columns.add(section.htmlKey);
   // ADMISSION_JSON_ENABLED가 false인 동안은(sql/43 dev DB 적용 전) 이 컬럼을
   // 절대 select에 넣지 않는다 — 없는 컬럼을 select하면 PostgREST가 에러를
@@ -1330,7 +1322,11 @@ export default function AdmissionGuidelines() {
         guidelineResourceQuery(String(row.id), buildInfoSelectColumns(section)),
       );
 
-      const resolved = resolveInfoContent(data, section, universityName);
+      const resolved = resolveInfoContent(
+        { ...row, ...data },
+        section,
+        universityName,
+      );
       infoCacheRef.current.set(cacheKey, resolved);
 
       setSelectedInfo((prev) =>

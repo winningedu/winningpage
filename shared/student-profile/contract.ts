@@ -20,6 +20,8 @@ const GRADES = [
 ] as const;
 const SCHOOL_TYPES = ["일반고", "특목고", "특목,자사,영재고"] as const;
 const UNIVERSITIES_MAX = 2;
+/** 진로, 학과, 희망 대학 한 칸의 최대 글자 수. DB 는 text 라 제한이 없어 계약이 막는다. 심화탐구 진로 칸의 80자와 같다. */
+export const STUDENT_PROFILE_TEXT_MAX = 80;
 
 /** GET /api/student-profile/name: profiles 본인 행의 이름. 없거나 비면 null. */
 export const studentNameResponse = z.object({ name: z.string().nullable() });
@@ -31,9 +33,12 @@ export const studentNameResponse = z.object({ name: z.string().nullable() });
 export const studentProfileBody = z.strictObject({
   grade: z.enum(GRADES),
   semester: z.union([z.literal(1), z.literal(2)]),
-  career: z.string().nullable().optional(),
-  department: z.string().nullable().optional(),
-  universities: z.array(z.string()).max(UNIVERSITIES_MAX).optional(),
+  career: z.string().max(STUDENT_PROFILE_TEXT_MAX).nullable().optional(),
+  department: z.string().max(STUDENT_PROFILE_TEXT_MAX).nullable().optional(),
+  universities: z
+    .array(z.string().max(STUDENT_PROFILE_TEXT_MAX))
+    .max(UNIVERSITIES_MAX)
+    .optional(),
   school_type: z.enum(SCHOOL_TYPES).optional(),
   admission_year: z.int().min(2000).max(2100).optional(),
 });

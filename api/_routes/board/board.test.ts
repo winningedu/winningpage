@@ -90,15 +90,13 @@ describe("POST /api/board/view", () => {
     "user-agent": "ua-test",
   };
 
-  test("보는 사람의 IP 와 UA 를 실은 클라이언트로 RPC 를 부른다", async () => {
+  test("보는 사람의 IP 를 실은 클라이언트로 RPC 를 부른다", async () => {
     const viewer = createRecordingDb({});
     state.viewer = viewer.client;
     const { status, body } = await post(GOOD, { source: "notices", id: ID });
     expect(status).toBe(200);
     expect(body).toEqual({ view_count: 7 });
-    expect(state.viewerArgs).toEqual([
-      { ip: "203.0.113.9", userAgent: "ua-test" },
-    ]);
+    expect(state.viewerArgs).toEqual([{ ip: "203.0.113.9" }]);
     expect(viewer.rpcCalls).toEqual([
       {
         name: "increment_board_view",
@@ -106,6 +104,15 @@ describe("POST /api/board/view", () => {
       },
     ]);
     expect(rpcCalls).toHaveLength(0);
+  });
+
+  test("x-vercel-forwarded-for 가 있으면 그 IP 를 싣는다", async () => {
+    const { status } = await post(
+      { ...GOOD, "x-vercel-forwarded-for": "203.0.113.50" },
+      { source: "notices", id: ID },
+    );
+    expect(status).toBe(200);
+    expect(state.viewerArgs).toEqual([{ ip: "203.0.113.50" }]);
   });
 
   test("IP 가 없으면 400 으로 닫는다", async () => {
@@ -148,16 +155,30 @@ describe("칼럼", () => {
     ).toBe(true);
   });
 
+  test("id 가 uuid 가 아니면 400 이고 읽지 않는다", async () => {
+    const res = await get("/api/board/column?id=not-a-uuid");
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe("VALIDATION_FAILED");
+    expect(queries).toHaveLength(0);
+  });
+
   test("한 건은 활성 조건을 걸고, 없으면 404", async () => {
     setup({ galleries: { data: [{ id: "g1", title: "t" }] } });
-    expect((await get("/api/board/column?id=g1")).body).toEqual({
+    expect(
+      (await get("/api/board/column?id=3f1c2a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b"))
+        .body,
+    ).toEqual({
       item: { id: "g1", title: "t" },
     });
     expect(hasCall(queries[0], "eq", "is_active", true)).toBe(true);
-    expect(hasCall(queries[0], "eq", "id", "g1")).toBe(true);
+    expect(
+      hasCall(queries[0], "eq", "id", "3f1c2a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b"),
+    ).toBe(true);
 
     setup({ galleries: { data: [] } });
-    const missing = await get("/api/board/column?id=zz");
+    const missing = await get(
+      "/api/board/column?id=9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+    );
     expect(missing.status).toBe(404);
     expect(missing.body.code).toBe("NOT_FOUND");
   });
