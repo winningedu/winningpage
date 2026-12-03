@@ -83,7 +83,7 @@ select pg_temp.expect_int('두 표의 읽기 정책은 남는다',
 -- 직접 입력 활동 학생당 120개 (WC110)
 -- ---------------------------------------------------------------------
 create function pg_temp.mk_student() returns uuid
-language plpgsql as $
+language plpgsql as $$
 declare
   v_id uuid := gen_random_uuid();
   v_email text := 'cap-' || v_id::text || '@spec.test';
@@ -100,7 +100,7 @@ begin
   values (v_id, v_email, 'user', v_email, 'student')
   on conflict (id) do nothing;
   return v_id;
-end $;
+end $$;
 
 create temp table cap_fx as select pg_temp.mk_student() as student;
 
@@ -112,14 +112,14 @@ select pg_temp.expect_int('120번째 직접 입력까지는 들어간다',
   (select count(*) from public.activity_records
     where profile_id = (select student from cap_fx) and source_program = 'manual'), 120);
 
-do $
+do $$
 begin
   insert into public.activity_records (profile_id, source_program, status)
   values ((select student from cap_fx), 'manual', 'draft');
   raise exception '[FAIL] 121번째 직접 입력이 들어갔다';
 exception when sqlstate 'WC110' then
   raise notice '[PASS] 121번째 직접 입력은 WC110';
-end $;
+end $$;
 
 select pg_temp.expect_int('거절된 행은 남지 않는다',
   (select count(*) from public.activity_records
@@ -132,23 +132,23 @@ values ((select other from cap_fx2), 'manual', 'draft');
 insert into public.activity_records (profile_id, source_program, status)
 values ((select student from cap_fx), 'self', 'draft');
 
-do $
+do $$
 begin
   update public.activity_records set profile_id = (select student from cap_fx)
    where profile_id = (select other from cap_fx2) and source_program = 'manual';
   raise exception '[FAIL] 다른 학생의 직접 입력 행을 120개인 학생에게 옮겼다';
 exception when sqlstate 'WC110' then
   raise notice '[PASS] 120개인 학생에게 직접 입력 행을 옮기면 WC110';
-end $;
+end $$;
 
-do $
+do $$
 begin
   update public.activity_records set source_program = 'manual'
    where profile_id = (select student from cap_fx) and source_program = 'self';
   raise exception '[FAIL] 120개인 학생의 다른 행을 직접 입력으로 바꿨다';
 exception when sqlstate 'WC110' then
   raise notice '[PASS] 120개인 학생의 행을 직접 입력으로 바꾸면 WC110';
-end $;
+end $$;
 
 update public.activity_records set topic = 'edited'
  where id = (select id from public.activity_records
