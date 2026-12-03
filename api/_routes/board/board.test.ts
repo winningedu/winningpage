@@ -90,15 +90,13 @@ describe("POST /api/board/view", () => {
     "user-agent": "ua-test",
   };
 
-  test("보는 사람의 IP 와 UA 를 실은 클라이언트로 RPC 를 부른다", async () => {
+  test("보는 사람의 IP 를 실은 클라이언트로 RPC 를 부른다", async () => {
     const viewer = createRecordingDb({});
     state.viewer = viewer.client;
     const { status, body } = await post(GOOD, { source: "notices", id: ID });
     expect(status).toBe(200);
     expect(body).toEqual({ view_count: 7 });
-    expect(state.viewerArgs).toEqual([
-      { ip: "203.0.113.9", userAgent: "ua-test" },
-    ]);
+    expect(state.viewerArgs).toEqual([{ ip: "203.0.113.9" }]);
     expect(viewer.rpcCalls).toEqual([
       {
         name: "increment_board_view",

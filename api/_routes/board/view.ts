@@ -1,6 +1,6 @@
 // POST /api/board/view: 게시판 조회수 +1. 계약은 shared/board/rows.ts.
-// RPC increment_board_view 는 anon 에 열려 있고(GRANT ... TO anon) 함수 안에서 활성 글만 올린다. 하루 1회 중복 방지는 IP 와 UA 해시라
-// 보는 사람의 x-forwarded-for 와 user-agent 를 그대로 실은 클라이언트로 부른다. IP 를 못 얻으면 모든 방문이 한 버킷으로 묶이므로 400 으로 닫는다.
+// RPC increment_board_view 는 service_role 만 실행하고(anon, authenticated EXECUTE 회수) 함수 안에서 활성 글만 올린다. 하루 1회 중복 방지는
+// IP + 글 + 날짜라 보는 사람의 x-forwarded-for 를 실은 클라이언트로 부른다. IP 를 못 얻으면 모든 방문이 한 버킷으로 묶이므로 400 으로 닫는다.
 // 하루의 경계는 보는 사람의 시간대(X-Time-Zone)다. 시간대가 없으면 400.
 
 import type { z } from "zod";
@@ -35,14 +35,14 @@ export const boardView = publicFactory
         PROBLEM_CODE.VALIDATION_FAILED,
       );
     }
-    const { data, error } = await createSupabaseViewerClient({
-      ip,
-      userAgent: c.req.header("user-agent") ?? "",
-    }).rpc("increment_board_view", {
-      p_source: source,
-      p_id: id,
-      p_tz: timeZone,
-    });
+    const { data, error } = await createSupabaseViewerClient({ ip }).rpc(
+      "increment_board_view",
+      {
+        p_source: source,
+        p_id: id,
+        p_tz: timeZone,
+      },
+    );
     if (error) throw error;
     return c.json({ view_count: data ?? 0 } satisfies z.output<
       typeof boardViewResponse

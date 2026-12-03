@@ -12,9 +12,7 @@ do $$
 declare
   v_allow constant text[] := array[
     'is_admin',
-    'is_winning_admin',
-    'check_email_signup_state',
-    'increment_board_view'
+    'is_winning_admin'
   ];
   v_bad text;
 begin
