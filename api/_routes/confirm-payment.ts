@@ -41,6 +41,7 @@ import {
   createSupabaseAdmin,
   isSupabaseConfigError,
 } from "../_lib/supabaseAdmin.js";
+import { tossFetch } from "../_lib/tossFetch.js";
 
 // 토스 결제 승인(POST /v1/payments/confirm)·조회(GET .../orders/{orderId}) 두
 // 응답 모두 이 라우트가 실제로 읽는 필드만 담는다. 실패 응답의 code/message도
@@ -415,7 +416,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // 토스 승인 API 호출. 주문이 있으면 DB 금액을, 없으면 요청 금액을 사용한다.
     const confirmAmount = order ? Number(order.amount) : Number(amount);
     const auth = Buffer.from(`${secretKey}:`).toString("base64");
-    const tossRes = await fetch(TOSS_CONFIRM_URL, {
+    const tossRes = await tossFetch(TOSS_CONFIRM_URL, {
       method: "POST",
       headers: {
         Authorization: `Basic ${auth}`,
@@ -432,7 +433,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         // 답했다면 이전 시도(네트워크 유실로 응답만 못 받은 재시도 등)가 실제로는
         // 성공했다는 뜻이다. 실패로 확정하지 않고 토스 조회 API로 정본 상태를 다시
         // 얻어 아래 성공 경로에 그대로 합류시킨다(멱등 재시도 복구).
-        const queryRes = await fetch(
+        const queryRes = await tossFetch(
           `${TOSS_ORDER_QUERY_URL}/${encodeURIComponent(orderId)}`,
           {
             headers: { Authorization: `Basic ${auth}` },
