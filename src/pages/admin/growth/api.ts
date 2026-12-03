@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { ApiError, api } from "@/lib/http/client";
+import { idempotencyKey } from "@/lib/http/idempotency";
 import {
   type GrowthGrantInput,
   growthGrantResultSchema,
@@ -46,16 +47,31 @@ export function fetchGrowthReport(id: string, signal?: AbortSignal) {
     .json(growthReport);
 }
 
-export function postGrowthGrant(body: GrowthGrantInput) {
-  return api
-    .post("admin/growth-grant", { json: body })
+const growthGrantKey = idempotencyKey();
+
+export async function postGrowthGrant(body: GrowthGrantInput) {
+  const result = await api
+    .post("admin/growth-grant", {
+      json: body,
+      headers: growthGrantKey.headers("admin/growth-grant", body),
+    })
     .json(growthGrantResultSchema);
+  growthGrantKey.done();
+  return result;
 }
 
-export function postGrowthRecover(reportId: string) {
-  return api
-    .post("admin/growth-recover", { json: { reportId } })
+const growthRecoverKey = idempotencyKey();
+
+export async function postGrowthRecover(reportId: string) {
+  const json = { reportId };
+  const result = await api
+    .post("admin/growth-recover", {
+      json,
+      headers: growthRecoverKey.headers("admin/growth-recover", json),
+    })
     .json(growthRecoverResultSchema);
+  growthRecoverKey.done();
+  return result;
 }
 
 /** 서버가 준 problem detail 을 그대로 보여주고, 응답을 읽지 못한 실패만 일반 문구로 대신한다. */

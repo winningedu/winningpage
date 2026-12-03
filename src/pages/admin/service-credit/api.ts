@@ -4,6 +4,7 @@
 
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "@/lib/http/client";
+import { idempotencyKey } from "@/lib/http/idempotency";
 import {
   type AdjustInput,
   adjustResultSchema,
@@ -35,9 +36,15 @@ export function serviceCreditSummaryQueryOptions(profileId: string) {
   });
 }
 
+const adjustKey = idempotencyKey();
+
 export async function postServiceCreditAdjust(body: AdjustInput) {
   const result = await api
-    .post("admin/service-credit-adjust", { json: body })
+    .post("admin/service-credit-adjust", {
+      json: body,
+      headers: adjustKey.headers("admin/service-credit-adjust", body),
+    })
     .json(adjustResultSchema);
+  adjustKey.done();
   return result.credit;
 }

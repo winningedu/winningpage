@@ -4,6 +4,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import { api } from "@/lib/http/client";
+import { idempotencyKey } from "@/lib/http/idempotency";
 import {
   type SelfevalGrantInput,
   selfevalGrantResultSchema,
@@ -49,14 +50,29 @@ export function selfevalDetailQueryOptions(id: string) {
   });
 }
 
-export function postSelfevalGrant(body: SelfevalGrantInput) {
-  return api
-    .post("admin/selfeval-grant", { json: body })
+const selfevalGrantKey = idempotencyKey();
+
+export async function postSelfevalGrant(body: SelfevalGrantInput) {
+  const result = await api
+    .post("admin/selfeval-grant", {
+      json: body,
+      headers: selfevalGrantKey.headers("admin/selfeval-grant", body),
+    })
     .json(selfevalGrantResultSchema);
+  selfevalGrantKey.done();
+  return result;
 }
 
-export function postSelfevalRecover(sessionId: string) {
-  return api
-    .post("admin/selfeval-recover", { json: { sessionId } })
+const selfevalRecoverKey = idempotencyKey();
+
+export async function postSelfevalRecover(sessionId: string) {
+  const json = { sessionId };
+  const result = await api
+    .post("admin/selfeval-recover", {
+      json,
+      headers: selfevalRecoverKey.headers("admin/selfeval-recover", json),
+    })
     .json(selfevalRecoverResultSchema);
+  selfevalRecoverKey.done();
+  return result;
 }

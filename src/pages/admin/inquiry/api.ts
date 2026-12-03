@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { ApiError, api } from "@/lib/http/client";
+import { idempotencyKey } from "@/lib/http/idempotency";
 import {
   type InquiryGrantInput,
   inquiryGrantResultSchema,
@@ -46,16 +47,31 @@ export function fetchInquirySession(id: string, signal?: AbortSignal) {
     .json(inquirySession);
 }
 
-export function postInquiryGrant(body: InquiryGrantInput) {
-  return api
-    .post("admin/inquiry-grant", { json: body })
+const inquiryGrantKey = idempotencyKey();
+
+export async function postInquiryGrant(body: InquiryGrantInput) {
+  const result = await api
+    .post("admin/inquiry-grant", {
+      json: body,
+      headers: inquiryGrantKey.headers("admin/inquiry-grant", body),
+    })
     .json(inquiryGrantResultSchema);
+  inquiryGrantKey.done();
+  return result;
 }
 
-export function postInquiryRecover(sessionId: string) {
-  return api
-    .post("admin/inquiry-recover", { json: { sessionId } })
+const inquiryRecoverKey = idempotencyKey();
+
+export async function postInquiryRecover(sessionId: string) {
+  const json = { sessionId };
+  const result = await api
+    .post("admin/inquiry-recover", {
+      json,
+      headers: inquiryRecoverKey.headers("admin/inquiry-recover", json),
+    })
     .json(inquiryRecoverResultSchema);
+  inquiryRecoverKey.done();
+  return result;
 }
 
 /** 서버가 준 problem detail 을 그대로 보여주고, 응답을 읽지 못한 실패만 일반 문구로 대신한다. */
