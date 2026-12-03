@@ -46,3 +46,32 @@ describe("서버 라우트로 옮긴 쓰기의 authenticated 정책을 지운다
     expect(sql).not.toContain("student_profiles select own linked admin");
   });
 });
+
+describe("직접 입력 활동 120개 한도는 DB 트리거가 센다", () => {
+  const start = sql.indexOf(
+    "create or replace function public.fn_activity_records_manual_cap()",
+  );
+  const body = sql.slice(start, sql.indexOf("$$;", start));
+
+  test("학생마다 잠근 뒤 직접 입력 행을 세어 120개면 WC110 으로 거절한다", () => {
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(body).toContain("security definer");
+    expect(body).toContain("set search_path to ''");
+    const lock = body.indexOf("pg_advisory_xact_lock(");
+    const count = body.indexOf("select count(*)");
+    const limit = body.indexOf("errcode = 'WC110'");
+    expect(lock).toBeGreaterThan(0);
+    expect(count).toBeGreaterThan(lock);
+    expect(limit).toBeGreaterThan(count);
+    expect(body).toMatch(/if v_count >= 120 then/);
+  });
+
+  test("직접 입력 행을 넣을 때만 도는 BEFORE INSERT 행 트리거다", () => {
+    expect(sql).toContain(
+      "create or replace trigger trg_activity_records_manual_cap before insert on public.activity_records for each row when (new.source_program = 'manual') execute function public.fn_activity_records_manual_cap();",
+    );
+    expect(sql).toContain(
+      "revoke all on function public.fn_activity_records_manual_cap() from public, anon, authenticated;",
+    );
+  });
+});

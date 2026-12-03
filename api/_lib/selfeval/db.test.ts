@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  MANUAL_ACTIVITY_ERROR,
+  MANUAL_ACTIVITY_LIMIT_MESSAGE,
+} from "../../../shared/growth/manual-activity.js";
+import { ProblemError } from "../hono/problem.js";
+import {
   type ActivityRecordRow,
   consumeCredit,
+  insertManualActivity,
   recordLinkFromRow,
   recordLinkToRow,
   reverseCredit,
@@ -175,5 +181,38 @@ describe("연계 행 변환", () => {
       quote_to: null,
     });
     expect(recordLinkFromRow(dbRow as never)).toEqual(link);
+  });
+});
+
+describe("insertManualActivity", () => {
+  function insertDb(result: { data: unknown; error: unknown }) {
+    const single = vi.fn(async () => result);
+    const db = {
+      from: () => ({ insert: () => ({ select: () => ({ single }) }) }),
+    } as never;
+    return db;
+  }
+
+  it("넣은 행의 id 를 돌려준다", async () => {
+    const db = insertDb({ data: { id: "r1" }, error: null });
+    expect(await insertManualActivity(db, { source_program: "manual" })).toBe(
+      "r1",
+    );
+  });
+
+  it("직접 입력 120개 한도(WC110)는 409 MANUAL_ACTIVITY_LIMIT 이다", async () => {
+    const db = insertDb({
+      data: null,
+      error: { code: "WC110", message: "manual_activity_limit" },
+    });
+    const error = await insertManualActivity(db, {
+      source_program: "manual",
+    }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ProblemError);
+    expect(error).toMatchObject({
+      status: 409,
+      code: MANUAL_ACTIVITY_ERROR.LIMIT,
+      message: MANUAL_ACTIVITY_LIMIT_MESSAGE,
+    });
   });
 });
