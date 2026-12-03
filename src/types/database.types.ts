@@ -3981,6 +3981,25 @@ export type Database = {
           },
         ];
       };
+      kakao_links: {
+        Row: {
+          created_at: string;
+          kakao_id: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          kakao_id: number;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          kakao_id?: number;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       knowledge_eval_runs: {
         Row: {
           created_at: string;
@@ -9355,6 +9374,11 @@ export type Database = {
       fn_is_qa_account: { Args: { p_profile_id?: string }; Returns: boolean };
       fn_is_super_admin: { Args: { p_profile_id?: string }; Returns: boolean };
       fn_is_valid_time_zone: { Args: { p_tz: string }; Returns: boolean };
+      fn_kakao_clear_generated_password: {
+        Args: { p_user_id: string };
+        Returns: boolean;
+      };
+      fn_kakao_signup_leftover: { Args: { p_email: string }; Returns: Json };
       fn_knowledge_near_duplicates: {
         Args: {
           filter_knowledge_type: string;
@@ -10069,6 +10093,7 @@ export type Database = {
               valid_until: string;
             }[];
           };
+      fn_user_has_password: { Args: { p_user_id: string }; Returns: boolean };
       fn_void_coupon_redemption: {
         Args: { p_reason?: string; p_redemption_id: number };
         Returns: {

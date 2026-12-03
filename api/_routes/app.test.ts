@@ -28,6 +28,10 @@ const NO_HEAD_PATHS = new Set([
   "/api/nice-identity-callback",
   // 성장설계 설문 GET 은 만료된 미완 회차를 보관 처리하는 쓰기를 한다(growth/survey.ts).
   "/api/growth/survey",
+  // 카카오 콜백: HEAD 가 인가 코드를 써 버리거나 연결 행을 넣으면 사용자의 실제 GET 이 실패한다(auth/kakao/callback.ts).
+  "/api/auth/kakao/callback",
+  // 카카오 연결 끊기 웹훅: HEAD 하나로 연결 행이 지워지지 않게 GET, POST 만 받는다(auth/kakao/unlink-webhook.ts).
+  "/api/auth/kakao/unlink-webhook",
 ]);
 
 // 경로 패턴을 실제 주소로. 값은 검증 전에 끝나는 검사(405, rewrite)에만 쓰므로 아무 글자나 된다.

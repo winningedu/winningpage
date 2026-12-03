@@ -10,6 +10,7 @@ import {
 } from "react-router";
 import SessionKickGuard from "./components/SessionKickGuard";
 import SiteLayout from "./components/SiteLayout";
+import { ToastProvider } from "./context/ToastContext";
 import { scrollbarsOptions } from "./lib/scrollbarOptions";
 import adminRoutes from "./routes/adminRoutes";
 import admissionRoutes from "./routes/admissionRoutes";
@@ -70,14 +71,15 @@ function RootLayout() {
     initialize(document.body);
   }, [initialize]);
 
+  // 토스트는 화면을 옮긴 뒤에도 보여야 해서(카카오 결과 화면에서 이동한 뒤 알림 등) 모든 라우트 위에 둔다.
   return (
-    <>
+    <ToastProvider>
       <ScrollToTop />
       {/* 어드민 포함 전 계정 대상 킥 감지 — 특정 라우트 그룹이 아니라 모든
           라우트의 공통 조상인 여기 둔다(SessionKickGuard.tsx 헤더 주석 참고). */}
       <SessionKickGuard />
       <Outlet />
-    </>
+    </ToastProvider>
   );
 }
 

@@ -24,7 +24,8 @@
 //      (판단 근거는 supabase/migrations/20260822000005_fn_delete_account.sql
 //      상단 주석, 전자상거래법 5년 보존 대상은 FK가 NOT NULL+RESTRICT라
 //      물리 삭제도 NULL 대입도 불가능해 익명화가 유일한 선택지다.)
-//   2) mode==='deleted' 면 auth.admin.deleteUser 로 auth.users 까지 지운다
+//   2) 카카오 연결이 있으면 연결 행을 지우고 카카오 쪽 연결도 끊는다(실패는 로그만, 탈퇴는 계속한다).
+//   3) mode==='deleted' 면 auth.admin.deleteUser 로 auth.users 까지 지운다
 //      (profiles_id_fkey ON DELETE CASCADE라 이미 지워진 뒤라도 안전하다).
 //      mode==='anonymized' 면 auth 계정은 남기고 updateUserById(ban_duration)
 //      로 로그인만 영구 차단한다, 이 경우는 auth.admin.deleteUser 를 부르면
@@ -34,11 +35,18 @@
 // 이 라우트를 재호출하면 fn_delete_account 는 멱등(이미 지워진/익명화된
 // 행에 대해 다시 실행해도 안전)하게 같은 결과를 반환한다.
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
 import {
   DELETE_ACCOUNT_CODE,
   type deleteAccountResponse,
 } from "../../../shared/account/delete-account.js";
+import { auditKakaoLink } from "../../_lib/auth/kakao/audit.js";
+import { unlinkKakaoUserBestEffort } from "../../_lib/auth/kakao/client.js";
+import {
+  deleteLinkByUser,
+  findKakaoIdByUser,
+} from "../../_lib/auth/kakao/links.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";
@@ -57,6 +65,34 @@ export function buildAnonymizedEmail(userId: string) {
 }
 
 const RETRY_MESSAGE = "탈퇴 처리 중 오류가 발생했습니다. 다시 시도해 주세요.";
+
+// 카카오 로그인 결정 21. 연결 행을 지우고 카카오 쪽 연결도 끊는다. 카카오 때문에 탈퇴를 실패시키지 않고 알림톡은 보내지 않는다.
+async function unlinkKakaoOnWithdraw(
+  db: SupabaseClient,
+  userId: string,
+): Promise<void> {
+  try {
+    const kakaoId = await findKakaoIdByUser(db, userId);
+    if (kakaoId === null) return;
+    await deleteLinkByUser(db, userId);
+    const kakaoSide = await unlinkKakaoUserBestEffort(
+      kakaoId,
+      "[delete-account]",
+    );
+    auditKakaoLink({
+      event: "unlink",
+      source: "withdraw",
+      userId,
+      kakaoId,
+      outcome: kakaoSide ? "unlinked" : "unlinked_local_only",
+    });
+  } catch (error) {
+    console.error(
+      `[delete-account] kakao link cleanup failed user=${userId}`,
+      error instanceof Error ? error.message : "unknown",
+    );
+  }
+}
 
 // 이 라우트도 "로그인이 필요합니다."/"로그인이 만료되었습니다..." 두 문구를 구분하므로(api/docs/batch-3-issues.md)
 // publicRoute 로 두고 토큰은 핸들러에서 읽는다.
@@ -133,6 +169,8 @@ export const deleteAccount = publicFactory
         }
       }
     }
+
+    await unlinkKakaoOnWithdraw(supabaseAdmin, userId);
 
     if (mode === "deleted") {
       const { error: authDeleteError } =

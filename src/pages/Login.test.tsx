@@ -20,6 +20,7 @@ const mockSetSession = vi.fn();
 const mockSignInWithPassword = vi.fn();
 const mockPost = vi.fn();
 const mockReplace = vi.fn();
+const mockAssign = vi.fn();
 
 vi.mock("@/config/site", () => ({
   site: {
@@ -93,6 +94,7 @@ beforeEach(() => {
       ...window.location,
       origin: "http://localhost",
       replace: mockReplace,
+      assign: mockAssign,
     },
   });
 });
@@ -399,5 +401,76 @@ describe("Login - 비밀번호 찾기 링크 문구", () => {
     expect(
       await screen.findByRole("link", { name: "비밀번호 찾기" }),
     ).toHaveAttribute("href", "/login/find-password");
+  });
+});
+
+describe("Login - 카카오 로그인", () => {
+  it("로그인 버튼과 아이디 찾기 줄 사이에 구분선과 카카오 로그인 버튼이 있다", async () => {
+    renderLogin();
+
+    const submit = await screen.findByRole("button", { name: "로그인" });
+    const divider = screen.getByText("간편 로그인");
+    const kakao = screen.getByRole("button", { name: "카카오 로그인" });
+    const findId = screen.getByRole("link", { name: "아이디 찾기" });
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    expect(follows(submit, divider)).toBe(true);
+    expect(follows(divider, kakao)).toBe(true);
+    expect(follows(kakao, findId)).toBe(true);
+  });
+
+  it("카카오 로그인을 누르면 login 으로 시작하고 돌아올 곳과 redirect 를 기억한다", async () => {
+    mockPost.mockResolvedValue({ authorizeUrl: "https://kauth.example/go" });
+    renderLogin("/login?redirect=/mypage");
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "카카오 로그인" }),
+    );
+
+    await waitFor(() =>
+      expect(mockAssign).toHaveBeenCalledWith("https://kauth.example/go"),
+    );
+    expect(mockPost).toHaveBeenCalledWith("auth/kakao/start", {
+      json: { intent: "login" },
+    });
+    expect(JSON.parse(sessionStorage.getItem("kakao-return") ?? "{}")).toEqual({
+      origin: "/login?redirect=/mypage",
+      redirect: "/mypage",
+    });
+  });
+});
+
+describe("Login - 카카오 안내 줄(결정 17)", () => {
+  const HINT = "카카오로 가입하셨다면 아래 카카오로 로그인을 이용해 주세요.";
+
+  it("INVALID 실패는 서버 문구 아래 줄에 카카오 안내를 붙인다", async () => {
+    const message = "아이디 또는 비밀번호가 올바르지 않습니다.";
+    mockPost.mockRejectedValue(failure(401, "INVALID", message));
+    renderLogin();
+    await screen.findByPlaceholderText("아이디 또는 이메일을 입력해 주세요.");
+
+    fillAndSubmit();
+
+    const first = await screen.findByText(message);
+    const hint = screen.getByText(HINT);
+    expect(first).not.toBe(hint);
+    expect(
+      Boolean(
+        first.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
+  });
+
+  it("잠김 실패에는 카카오 안내를 붙이지 않는다", async () => {
+    const message = "로그인 시도가 너무 많아 잠겼습니다.";
+    mockPost.mockRejectedValue(failure(429, "LOCKED", message));
+    renderLogin();
+    await screen.findByPlaceholderText("아이디 또는 이메일을 입력해 주세요.");
+
+    fillAndSubmit();
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByText(HINT)).toBeNull();
   });
 });
