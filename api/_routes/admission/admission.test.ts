@@ -138,16 +138,45 @@ describe("모집요강", () => {
   test("본문 한 행은 고른 열만, 활성 조건과 함께 읽고 없으면 404", async () => {
     setup({ admission_university_resources: { data: [{ id: "r1" }] } });
     const ok = await get(
-      "/api/admission/guideline-resource?id=r1&columns=id,university_name",
+      "/api/admission/guideline-resource?id=r1&columns=id,selection_method_html",
     );
     expect(ok.body).toEqual({ item: { id: "r1" } });
-    expect(hasCall(queries[0], "select", "id,university_name")).toBe(true);
+    expect(hasCall(queries[0], "select", "id,selection_method_html")).toBe(
+      true,
+    );
     expect(hasCall(queries[0], "eq", "is_active", true)).toBe(true);
 
     setup({ admission_university_resources: { data: [] } });
     expect(
       (await get("/api/admission/guideline-resource?id=r1&columns=id")).status,
     ).toBe(404);
+  });
+
+  test("화면이 보여 주지 않는 내부 열은 400 이다", async () => {
+    for (const columns of [
+      "id,memo",
+      "source_name",
+      "source_version",
+      "detail_status",
+      "selection_method_html,matched_hwp_name",
+    ]) {
+      const res = await get(
+        `/api/admission/guideline-resource?id=r1&columns=${encodeURIComponent(columns)}`,
+      );
+      expect(res.status).toBe(400);
+    }
+    expect(queries).toHaveLength(0);
+  });
+
+  test("본문, 문서, 링크 열은 받는다", async () => {
+    setup({ admission_university_resources: { data: [{ id: "r1" }] } });
+    const columns =
+      "id,selection_method,selection_method_html,selection_method_json,recruitment_result_html,jungsi_guideline_url,official_source_url";
+    const res = await get(
+      `/api/admission/guideline-resource?id=r1&columns=${encodeURIComponent(columns)}`,
+    );
+    expect(res.status).toBe(200);
+    expect(hasCall(queries[0], "select", columns)).toBe(true);
   });
 
   test("열 이름이 아닌 문자열은 400 이다", async () => {
