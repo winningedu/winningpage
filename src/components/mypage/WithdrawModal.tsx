@@ -11,9 +11,8 @@
 // 삭제(api/_routes/account/delete-account.ts 가 fn_delete_account 를 부른다)는 confirm 단계에서만 호출된다.
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { getAuthHeader } from "@/lib/apiFetch";
 import { clearAllDrafts } from "@/lib/diagnosisDraft";
-import { ApiError, api } from "@/lib/http/client";
+import { ApiError, api, hasSession } from "@/lib/http/client";
 import { KAKAO_COPY } from "@/lib/kakao/copy";
 import { supabase } from "@/lib/supabase";
 import { deleteAccountResponse } from "../../../shared/account/delete-account.js";
@@ -63,7 +62,7 @@ export default function WithdrawModal({
 
   const withdraw = useMutation({
     mutationFn: async (withdrawReason: string) => {
-      if (!(await getAuthHeader())) {
+      if (!(await hasSession())) {
         throw new ApiError({
           status: 401,
           code: "not_authenticated",
