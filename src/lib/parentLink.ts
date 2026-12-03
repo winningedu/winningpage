@@ -18,8 +18,7 @@ import { lookupChildResponse } from "../../shared/account/lookup-child.js";
 import { approvedParentLinkResponse } from "../../shared/mypage/approved-parent-link.js";
 import { requestParentLinkResponse } from "../../shared/mypage/parent-link.js";
 import { site } from "../config/site";
-import { getAuthHeader } from "./apiFetch";
-import { ApiError, api } from "./http/client";
+import { ApiError, api, hasSession } from "./http/client";
 
 interface ParentLinkFail {
   ok: false;
@@ -110,10 +109,9 @@ function fail(reason: string, detail?: string): ParentLinkFail {
  */
 export async function lookupChild(code: string): Promise<LookupChildResult> {
   const normalized = normalizeLinkCode(code);
-  const authHeader = await getAuthHeader();
 
   // 토큰이 없으면 서버가 401을 줄 게 뻔하다. 한도만 축내지 않도록 미리 끊는다.
-  if (!authHeader) return fail("not_authenticated");
+  if (!(await hasSession())) return fail("not_authenticated");
 
   try {
     const payload = await api

@@ -10,12 +10,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../config/site", () => ({ site: mocks.site }));
 vi.mock("./supabase", () => ({ supabase: {} }));
-vi.mock("./apiFetch", () => ({
-  getAuthHeader: async () => ({ Authorization: "Bearer t" }),
-}));
 vi.mock("./http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./http/client")>()),
   api: { post: mocks.post },
+  hasSession: async () => true,
 }));
 
 import { ApiError } from "./http/client";
