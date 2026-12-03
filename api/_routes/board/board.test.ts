@@ -106,6 +106,15 @@ describe("POST /api/board/view", () => {
     expect(rpcCalls).toHaveLength(0);
   });
 
+  test("x-vercel-forwarded-for 가 있으면 그 IP 를 싣는다", async () => {
+    const { status } = await post(
+      { ...GOOD, "x-vercel-forwarded-for": "203.0.113.50" },
+      { source: "notices", id: ID },
+    );
+    expect(status).toBe(200);
+    expect(state.viewerArgs).toEqual([{ ip: "203.0.113.50" }]);
+  });
+
   test("IP 가 없으면 400 으로 닫는다", async () => {
     const { "x-forwarded-for": _omit, ...noIp } = GOOD;
     const { status } = await post(noIp, { source: "notices", id: ID });
