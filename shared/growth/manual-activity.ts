@@ -5,6 +5,14 @@
 import { z } from "zod";
 
 export const MANUAL_SHORT_MAX = 100;
+/** 학생 한 명이 가진 직접 입력 활동 행의 최대 개수. DB 트리거(fn_activity_records_manual_cap)가 같은 값으로 센다. 넘으면 409 MANUAL_ACTIVITY_LIMIT. */
+export const MANUAL_ACTIVITY_MAX = 120;
+
+export const MANUAL_ACTIVITY_ERROR = {
+  LIMIT: "MANUAL_ACTIVITY_LIMIT",
+} as const;
+/** 한도에 닿았을 때 서버 detail 이자, 문구가 비어 와도 화면이 보여 주는 안내. */
+export const MANUAL_ACTIVITY_LIMIT_MESSAGE = `직접 입력한 활동은 ${MANUAL_ACTIVITY_MAX}개까지 저장할 수 있어요.`;
 export const MANUAL_LONG_MAX = 1000;
 
 const required = (max: number) => z.string().trim().min(1).max(max);

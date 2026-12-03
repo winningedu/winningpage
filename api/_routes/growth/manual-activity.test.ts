@@ -3,6 +3,8 @@
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
+  MANUAL_ACTIVITY_ERROR,
+  MANUAL_ACTIVITY_LIMIT_MESSAGE,
   manualActivityDeleteResponse,
   manualActivityResponse,
 } from "../../../shared/growth/manual-activity.js";
@@ -37,8 +39,18 @@ function setup(activity_records: Respond) {
       getUser: async () => ({ data: { user: { id: ME } }, error: null }),
     },
     from: recorder.from,
+    rpc: recorder.rpc,
   };
   return recorder;
+}
+
+/** activity_records 에 건 insert 쿼리. */
+function insertQuery(recorder: ReturnType<typeof setup>) {
+  const query = recorder.queries.find(
+    (q) => q.table === "activity_records" && callsOf(q, "insert").length > 0,
+  );
+  if (!query) throw new Error("insert 쿼리가 없습니다.");
+  return query;
 }
 
 const inserted: Respond = () => ({ data: { id: ROW }, error: null });
@@ -58,6 +70,36 @@ beforeEach(() => {
   kit.supabase = null;
 });
 
+describe("POST /api/growth/manual-activity 학생당 개수 한도", () => {
+  test("DB 트리거가 한도(WC110)로 거절하면 409 MANUAL_ACTIVITY_LIMIT 이다", async () => {
+    setup(() => ({
+      data: null,
+      error: { code: "WC110", message: "manual_activity_limit" },
+    }));
+    const res = await callRoute(route, { method: "POST", body });
+    expect(res.status).toBe(409);
+    expect(problemCode(res.body)).toBe(MANUAL_ACTIVITY_ERROR.LIMIT);
+    expect(res.body).toMatchObject({ detail: MANUAL_ACTIVITY_LIMIT_MESSAGE });
+  });
+
+  test("라우트는 개수를 세거나 되돌리지 않고 insert 하나만 건다", async () => {
+    const recorder = setup(inserted);
+    const res = await callRoute(route, { method: "POST", body });
+    expect(res.status).toBe(200);
+    const queries = recorder.queries.filter(
+      (q) => q.table === "activity_records",
+    );
+    expect(queries).toHaveLength(1);
+    expect(queries.map((q) => callsOf(q, "insert").length)).toEqual([1]);
+  });
+
+  test("다른 insert 오류는 500 이다", async () => {
+    setup(() => ({ data: null, error: { code: "XX000", message: "boom" } }));
+    const res = await callRoute(route, { method: "POST", body });
+    expect(res.status).toBe(500);
+  });
+});
+
 describe("POST /api/growth/manual-activity", () => {
   test("토큰 사용자의 manual draft 행으로 넣고 id 를 돌려준다", async () => {
     const recorder = setup(inserted);
@@ -68,7 +110,7 @@ describe("POST /api/growth/manual-activity", () => {
     });
     expect(res.status).toBe(200);
     expect(manualActivityResponse.parse(res.body)).toEqual({ id: ROW });
-    const query = firstQuery(recorder, "activity_records");
+    const query = insertQuery(recorder);
     expect(argsOf(query, "insert")).toEqual([
       {
         profile_id: ME,
@@ -93,7 +135,7 @@ describe("POST /api/growth/manual-activity", () => {
       method: "POST",
       body: { ...body, subjectGroup: "동아리 활동" },
     });
-    expect(argsOf(firstQuery(recorder, "activity_records"), "insert")).toEqual([
+    expect(argsOf(insertQuery(recorder), "insert")).toEqual([
       expect.objectContaining({ subject_group: "동아리", subject: null }),
     ]);
   });
@@ -104,7 +146,7 @@ describe("POST /api/growth/manual-activity", () => {
       method: "POST",
       body: { ...body, topic: "  열섬  ", concept: "원인" },
     });
-    expect(argsOf(firstQuery(recorder, "activity_records"), "insert")).toEqual([
+    expect(argsOf(insertQuery(recorder), "insert")).toEqual([
       expect.objectContaining({ topic: "열섬", concept: "원인" }),
     ]);
   });

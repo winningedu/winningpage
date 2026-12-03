@@ -8,6 +8,7 @@ import type {
   EntryResponse,
   TargetCharsMode,
 } from "@/lib/selfeval/types";
+import { STUDENT_PROFILE_TEXT_MAX } from "../../../../shared/student-profile/contract.js";
 import type {
   BasicsErrors,
   BasicsForm as BasicsFormState,
@@ -288,6 +289,7 @@ export default function BasicsForm({
             <Input
               id={id("career")}
               className={INPUT}
+              maxLength={STUDENT_PROFILE_TEXT_MAX}
               value={form.career}
               onChange={(e) => onChange({ career: e.target.value })}
             />
@@ -296,6 +298,7 @@ export default function BasicsForm({
             <Input
               id={id("dept")}
               className={INPUT}
+              maxLength={STUDENT_PROFILE_TEXT_MAX}
               value={form.department}
               onChange={(e) => onChange({ department: e.target.value })}
             />
@@ -310,6 +313,7 @@ export default function BasicsForm({
               <Input
                 id={id(`univ${i}`)}
                 className={INPUT}
+                maxLength={STUDENT_PROFILE_TEXT_MAX}
                 value={form.universities[i] ?? ""}
                 onChange={(e) => {
                   const next = [...form.universities];

@@ -189,7 +189,7 @@ export async function fetchProfile(
 ): Promise<Profile | null> {
   if (!user) return null;
 
-  // id, 이메일, 사용자명 순서의 조회는 서버(GET /api/mypage/header-profile)가 같은 순서로 한다.
+  // 서버(GET /api/mypage/header-profile)가 토큰 사용자의 id 행 하나만 읽는다.
   // staleTime 0 이라 이름 변경 뒤 재조회는 항상 새로 읽고, 같은 순간의 중복 호출은 하나로 합쳐진다.
   try {
     const { profile } = await queryClient.fetchQuery({

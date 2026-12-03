@@ -3,17 +3,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { resolveAdmin, resolveWinningAdmin } from "./adminAuth.js";
-import { assertNotQaAccount } from "./qaAccount.js";
+import { assertNotQaAccount, isQaAccount } from "./qaAccount.js";
 
 interface World {
   qa: boolean;
   role: string;
 }
 
-/** 필요한 만큼만 흉내 낸 service_role 클라이언트. qa_accounts, profiles 두 테이블만 읽는다. */
+/** 필요한 만큼만 흉내 낸 service_role 클라이언트. QA 판정 함수와 profiles 만 읽는다. */
 function fakeAdmin(world: World): SupabaseClient {
   const rowsOf = (table: string) => {
-    if (table === "qa_accounts") return world.qa ? [{ profile_id: "u1" }] : [];
     if (table === "profiles")
       return [{ id: "u1", email: "u1@t.local", role: world.role }];
     return [];
@@ -25,6 +24,10 @@ function fakeAdmin(world: World): SupabaseClient {
         error: null,
       }),
     },
+    rpc: async (name: string) => ({
+      data: name === "fn_is_qa_account" ? world.qa : null,
+      error: null,
+    }),
     from: (table: string) => {
       const chain: Record<string, unknown> = {};
       chain.select = () => chain;
@@ -97,53 +100,47 @@ describe.each([
   });
 });
 
-// 차단 스위치: QA_ACCOUNT_GUARD_ENABLED 가 "true" 일 때만 막는다(vitest.config.ts 가 기본으로 "true" 를 깐다).
-describe("QA_ACCOUNT_GUARD_ENABLED", () => {
+// 차단 스위치는 DB 하나다: fn_is_qa_account 가 app_settings.qa_account_guard_enabled 와 qa_accounts 를 함께 본다.
+describe("isQaAccount 는 fn_is_qa_account 로 판정한다", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
-  test.each([
-    ["없음", undefined],
-    ["빈 값", ""],
-    ["false", "false"],
-    ["1", "1"],
-  ])("값이 %s 이면 QA 계정도 막지 않는다", async (_label, value) => {
-    vi.stubEnv("QA_ACCOUNT_GUARD_ENABLED", value);
+  function rpcClient(answer: { data: unknown; error: unknown }) {
+    const calls: { name: string; args: unknown }[] = [];
+    const client = {
+      rpc: async (name: string, args: unknown) => {
+        calls.push({ name, args });
+        return answer;
+      },
+      from: () => {
+        throw new Error("테이블을 직접 읽지 않는다");
+      },
+    } as unknown as SupabaseClient;
+    return { client, calls };
+  }
 
-    const admin = await resolveAdmin(
-      fakeAdmin({ qa: true, role: "admin" }),
-      req("POST"),
-    );
-    expect(admin).toEqual({ ok: true, userId: "u1", email: "u1@t.local" });
-    await expect(
-      assertNotQaAccount(fakeAdmin({ qa: true, role: "user" }), "u1"),
-    ).resolves.toBeUndefined();
+  test.each([true, false])("함수가 %s 를 주면 그대로 쓴다", async (answer) => {
+    const { client, calls } = rpcClient({ data: answer, error: null });
+
+    await expect(isQaAccount(client, "u1")).resolves.toBe(answer);
+    expect(calls).toEqual([
+      { name: "fn_is_qa_account", args: { p_profile_id: "u1" } },
+    ]);
   });
 
-  test.each(["true", " TRUE ", "True"])(
-    "값이 '%s' 이면 QA 계정을 막는다",
-    async (value) => {
-      vi.stubEnv("QA_ACCOUNT_GUARD_ENABLED", value);
+  test("함수 호출이 실패하면 QA 아님으로 보지 않고 던진다", async () => {
+    const { client } = rpcClient({ data: null, error: { message: "db" } });
 
-      const admin = await resolveAdmin(
-        fakeAdmin({ qa: true, role: "admin" }),
-        req("POST"),
-      );
-      expect(admin).toMatchObject({ ok: false, code: "QA_ACCOUNT_READ_ONLY" });
-      await expect(
-        assertNotQaAccount(fakeAdmin({ qa: true, role: "user" }), "u1"),
-      ).rejects.toMatchObject({ code: "QA_ACCOUNT_RESTRICTED" });
-    },
-  );
+    await expect(isQaAccount(client, "u1")).rejects.toThrow();
+  });
 
-  test("스위치가 꺼져 있어도 QA 가 아닌 계정은 그대로다", async () => {
-    vi.stubEnv("QA_ACCOUNT_GUARD_ENABLED", "false");
+  test("환경 변수 QA_ACCOUNT_GUARD_ENABLED 는 보지 않는다", async () => {
+    const { client } = rpcClient({ data: true, error: null });
 
-    const admin = await resolveAdmin(
-      fakeAdmin({ qa: false, role: "admin" }),
-      req("POST"),
-    );
-    expect(admin).toEqual({ ok: true, userId: "u1", email: "u1@t.local" });
+    await expect(isQaAccount(client, "u1")).resolves.toBe(true);
+    await expect(assertNotQaAccount(client, "u1")).rejects.toMatchObject({
+      code: "QA_ACCOUNT_RESTRICTED",
+    });
   });
 });

@@ -2,13 +2,13 @@
 // DELETE /api/growth/manual-activity  본인이 넣은 직접 입력 행 하나를 지운다.
 // Authorization: Bearer <access_token>
 //
-// 브라우저가 activity_records 에 RLS 로 직접 쓰던 일을 옮긴 것이다. RLS(activity_records insert/delete own manual)는
+// 브라우저가 activity_records 에 RLS 로 직접 쓰던 일을 옮긴 것이다(그 쓰기 정책은 20261203053747_security_server_only.sql 에서 지웠다). 옛 RLS 는
 // profile_id = auth.uid() 이고 source_program = 'manual' 인 행만 넣고 지우게 했다. 서비스 롤에는 RLS 가 없으므로
 // 같은 범위를 쿼리 조건으로 직접 건다. 쓰는 열도 브라우저가 쓰던 열만이다. update 는 브라우저가 쓰지 않아 열지 않는다.
 // source_program manual 은 status 가 planned 또는 draft 여야 해서(activity_records_manual_shape_check) draft 로 넣는다.
 // 집계와 판정은 서버 summary 가 다시 계산한다.
 //
-//   POST   200 { id }    400 VALIDATION_FAILED
+//   POST   200 { id }    400 VALIDATION_FAILED   409 MANUAL_ACTIVITY_LIMIT(본인 직접 입력 행이 MANUAL_ACTIVITY_MAX 개다, DB 트리거 WC110)
 //   DELETE 200 {}        400 VALIDATION_FAILED   id 가 없거나 남의 행이어도 200 이다(RLS 로 막히던 삭제도 오류 없이 0건이었다)
 //
 // QA 이면서 관리자인 계정의 쓰기는 옛 트리거(fn_block_qa_admin_write, WC104)처럼 403 QA_ACCOUNT_READ_ONLY 로 막는다(assertNotQaAdminWrite).
@@ -17,6 +17,8 @@
 import type { z } from "zod";
 import { normalizeActivityGroup } from "../../../shared/activity/group.js";
 import {
+  MANUAL_ACTIVITY_ERROR,
+  MANUAL_ACTIVITY_LIMIT_MESSAGE,
   manualActivityBody,
   manualActivityDeleteBody,
   type manualActivityDeleteResponse,
@@ -24,9 +26,12 @@ import {
 } from "../../../shared/growth/manual-activity.js";
 import { assertNotQaAdminWrite } from "../../_lib/adminAuth.js";
 import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
+
+/** DB 트리거(fn_activity_records_manual_cap)가 직접 입력 행이 한도에 닿으면 던지는 오류 코드. */
+const MANUAL_LIMIT_ERRCODE = "WC110";
 
 const guard = user({
   unhandledMessage: "활동을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
@@ -61,6 +66,14 @@ export const manualActivity = userFactory
       })
       .select("id")
       .single();
+    // 학생당 직접 입력 행 수는 DB 트리거가 학생마다 잠그고 센다. 동시 요청도 줄을 서고, 넘는 행은 들어가지 않는다.
+    if (error?.code === MANUAL_LIMIT_ERRCODE) {
+      throw new ProblemError(
+        409,
+        MANUAL_ACTIVITY_LIMIT_MESSAGE,
+        MANUAL_ACTIVITY_ERROR.LIMIT,
+      );
+    }
     if (error || !data) {
       throw new Error(
         `activity_records 저장 실패: ${error?.message ?? "결과 없음"}`,

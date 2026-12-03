@@ -36,19 +36,13 @@ vi.mock("../../../_lib/supabaseAdmin.js", () => ({
         });
       }
       if (name === "fn_proxy_start") return Promise.resolve(state.startResult);
+      // QA 판정(fn_is_qa_account): state.qa 일 때만 QA 관리자다.
+      if (name === "fn_is_qa_account") {
+        return Promise.resolve({ data: state.qa, error: null });
+      }
       return Promise.resolve({ data: null, error: null });
     },
     from: (table: string) => ({
-      // QA 계정 조회(qa_accounts): state.qa 일 때만 QA 관리자다.
-      select: () => ({
-        eq: () => ({
-          maybeSingle: () =>
-            Promise.resolve({
-              data: state.qa ? { profile_id: "admin-1" } : null,
-              error: null,
-            }),
-        }),
-      }),
       insert: (row: Record<string, unknown>) => {
         state.inserts.push({ table, row });
         return Promise.resolve({ error: state.logError });
@@ -131,7 +125,6 @@ describe("POST /api/console/proxy/start", () => {
   });
 
   test("QA 본사 관리자도 읽기 전용 대행은 시작한다(쓰기로 세지 않는다)", async () => {
-    vi.stubEnv("QA_ACCOUNT_GUARD_ENABLED", "true");
     state.qa = true;
 
     const readOnly = await start(READ_ONLY);

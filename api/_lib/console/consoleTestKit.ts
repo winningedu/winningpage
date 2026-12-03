@@ -170,6 +170,15 @@ export function createFakeAdmin(state: KitState) {
         return Promise.resolve({ data: [state.actor], error: null });
       }
       const handler = state.rpc[name];
+      // QA 판정 함수는 따로 정하지 않으면 rows.qa_accounts 로 답한다(스위치는 켜진 것으로 본다).
+      if (!handler && name === "fn_is_qa_account") {
+        return Promise.resolve({
+          data: Boolean(
+            state.rows.qa_accounts?.({ profile_id: args.p_profile_id }),
+          ),
+          error: null,
+        });
+      }
       if (
         !handler &&
         (name === "fn_teacher_issue_claim" ||

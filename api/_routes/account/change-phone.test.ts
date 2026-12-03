@@ -260,6 +260,61 @@ describe("change-phone 반영", () => {
   });
 });
 
+describe("change-phone 인증 동시 사용", () => {
+  // 인증 건을 읽은 뒤 소비하기 전에 다른 요청이 같은 건을 먼저 소비한 상황을 만든다.
+  function consumeAfterRead() {
+    const supabase = state.db as { from: (table: string) => object };
+    const from = supabase.from.bind(supabase);
+    let reads = 0;
+    supabase.from = (table: string) => {
+      const query = from(table) as {
+        then: (
+          a: (v: unknown) => unknown,
+          b: (e: unknown) => unknown,
+        ) => unknown;
+      };
+      if (table !== "phone_verifications" || reads++ > 0) return query;
+      return new Proxy(query, {
+        get(target, prop, receiver) {
+          if (prop !== "then") return Reflect.get(target, prop, receiver);
+          return (
+            onfulfilled: (v: unknown) => unknown,
+            onrejected: (e: unknown) => unknown,
+          ) =>
+            target.then((value) => {
+              Object.assign(db.tables.phone_verifications?.[0] ?? {}, {
+                consumed_at: "2026-12-03T00:00:00Z",
+              });
+              return onfulfilled(value);
+            }, onrejected);
+        },
+      });
+    };
+  }
+
+  test("읽은 뒤 다른 요청이 먼저 소비했으면 400 not_verified 이고 번호를 바꾸지 않는다", async () => {
+    setup({ tenant_id: "t1" }, []);
+    consumeAfterRead();
+
+    const res = await change();
+
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({
+      code: "not_verified",
+      detail: "인증번호 확인을 먼저 완료해 주세요.",
+    });
+    expect(profile("me")?.phone).toBe("010-0000-0000");
+  });
+
+  test("같은 인증으로 동시에 두 번 바꾸면 하나만 성공한다", async () => {
+    setup({ tenant_id: "t1" }, []);
+
+    const results = await Promise.all([change(), change()]);
+
+    expect(results.map((r) => r.status).sort()).toEqual([200, 400]);
+  });
+});
+
 describe("change-phone 읽기 순서", () => {
   // 인증 이력 읽기와 번호 소유자 읽기는 사용자와 번호로 정해져 함께 시작하고,
   // 결과는 원래 순서(인증 500/400, 번호 409)대로 본다.

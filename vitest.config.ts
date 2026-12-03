@@ -23,9 +23,6 @@ export default mergeConfig(
         // CI(.env.local 없음)에서도 기본값(winning)을 깔아 둔다. 사이트별 분기를
         // 검증하는 테스트는 vi.stubEnv로 개별 오버라이드한다.
         VITE_SITE: process.env.VITE_SITE ?? "winning",
-        // QA 계정 차단 스위치. 기존 QA 차단 테스트가 켠 상태를 전제로 하므로 기본을 켬으로 둔다.
-        // 꺼짐 동작은 qaAccount.test.ts 가 vi.stubEnv 로 검증한다.
-        QA_ACCOUNT_GUARD_ENABLED: "true",
         // 로컬 .env.local의 관리자 우회 스위치가 권한 가드 테스트를 건너뛰게 하지 않도록 끈다.
         VITE_ADMIN_BYPASS: "false",
       },

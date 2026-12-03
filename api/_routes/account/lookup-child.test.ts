@@ -59,7 +59,6 @@ function seed(qaProfileIds: string[]) {
 beforeEach(() => {
   kit.schoolmentor = false;
   kit.client = null;
-  vi.stubEnv("QA_ACCOUNT_GUARD_ENABLED", "true");
   vi.spyOn(console, "log").mockImplementation(() => {});
   seed([]);
 });
@@ -322,8 +321,8 @@ const DEFAULT_REPLIES: Record<string, Reply> = {
   "lookups:failed": { count: 0 },
   "lookups:all": { count: 0 },
   "lookups:insert": {},
-  "qa:parent-1": { data: null },
-  "qa:child-1": { data: null },
+  "qa:parent-1": { data: false },
+  "qa:child-1": { data: false },
   links: { count: 0 },
 };
 
@@ -337,6 +336,13 @@ function gatedAdmin(replies: Record<string, Gate>) {
         error: null,
       }),
     },
+    // QA 판정(fn_is_qa_account)은 대상 계정마다 qa:<id> 로 센다.
+    rpc: (_name: string, args: { p_profile_id: string }) => {
+      const name = `qa:${args.p_profile_id}`;
+      starts.push(name);
+      const held = replies[name];
+      return held ? held.promise : Promise.resolve(DEFAULT_REPLIES[name] ?? {});
+    },
     from: (table: string) => {
       const eq: Record<string, unknown> = {};
       let inserting = false;
@@ -345,7 +351,6 @@ function gatedAdmin(replies: Record<string, Gate>) {
           if (inserting) return "lookups:insert";
           return eq.found === false ? "lookups:failed" : "lookups:all";
         }
-        if (table === "qa_accounts") return `qa:${eq.profile_id}`;
         if (table === "profiles") return `profiles:${eq.id}`;
         if (table === "parent_child_links") return "links";
         return table;
@@ -461,8 +466,8 @@ describe("POST /api/lookup-child: 읽기 시작 시점", () => {
         expect(starts).toEqual(expect.arrayContaining(names)),
       );
 
-      held["qa:parent-1"].resolve({ data: null });
-      held["qa:child-1"].resolve({ data: null });
+      held["qa:parent-1"].resolve({ data: false });
+      held["qa:child-1"].resolve({ data: false });
       held["profiles:child-1"].resolve(
         DEFAULT_REPLIES["profiles:child-1"] ?? {},
       );
@@ -484,8 +489,8 @@ describe("POST /api/lookup-child: 읽기 시작 시점", () => {
 
       held["profiles:child-1"].reject(new Error("profiles down"));
       held.links.resolve({ count: 0 });
-      held["qa:child-1"].resolve({ data: null });
-      held["qa:parent-1"].resolve({ data: { profile_id: "parent-1" } });
+      held["qa:child-1"].resolve({ data: false });
+      held["qa:parent-1"].resolve({ data: true });
 
       const r = await pending;
       expect(r.status).toBe(403);
@@ -499,7 +504,7 @@ describe("POST /api/lookup-child: 읽기 시작 시점", () => {
       );
 
       held["qa:child-1"].reject(new Error("qa down"));
-      held["qa:parent-1"].resolve({ data: null });
+      held["qa:parent-1"].resolve({ data: false });
       held["profiles:child-1"].resolve(
         DEFAULT_REPLIES["profiles:child-1"] ?? {},
       );
@@ -518,8 +523,8 @@ describe("POST /api/lookup-child: 읽기 시작 시점", () => {
 
       held.links.resolve({ error: new Error("links down") });
       held["profiles:child-1"].resolve({ error: new Error("profiles down") });
-      held["qa:child-1"].resolve({ data: null });
-      held["qa:parent-1"].resolve({ data: null });
+      held["qa:child-1"].resolve({ data: false });
+      held["qa:parent-1"].resolve({ data: false });
 
       const r = await pending;
       expect(r.status).toBe(500);

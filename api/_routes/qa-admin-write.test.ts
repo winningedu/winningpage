@@ -121,7 +121,6 @@ describe.each(WRITES)("$name", ({ path, method, body }) => {
     recorder.queries.some((q) => WRITE_TABLES.includes(q.table));
 
   test("QA 이면서 관리자면 쓰기 전에 403 QA_ACCOUNT_READ_ONLY 와 같은 문구다", async () => {
-    vi.stubEnv("QA_ACCOUNT_GUARD_ENABLED", "true");
     const recorder = setup({ qa: true, role: "admin" });
     const res = await call();
     expect(res.status).toBe(403);
@@ -133,7 +132,6 @@ describe.each(WRITES)("$name", ({ path, method, body }) => {
   });
 
   test("QA 이고 role 은 관리자가 아니어도 활성 admin_members 면 403 이다(fn_is_active_admin)", async () => {
-    vi.stubEnv("QA_ACCOUNT_GUARD_ENABLED", "true");
     const recorder = setup({ qa: true, role: "user", activeAdmin: true });
     const res = await call();
     expect(res.status).toBe(403);
@@ -142,7 +140,6 @@ describe.each(WRITES)("$name", ({ path, method, body }) => {
   });
 
   test("QA 지만 관리자가 아니면 통과한다", async () => {
-    vi.stubEnv("QA_ACCOUNT_GUARD_ENABLED", "true");
     const recorder = setup({ qa: true, role: "user" });
     const res = await call();
     expect(res.status).toBeLessThan(300);
@@ -150,16 +147,18 @@ describe.each(WRITES)("$name", ({ path, method, body }) => {
   });
 
   test("QA 가 아니면 관리자여도 통과한다", async () => {
-    vi.stubEnv("QA_ACCOUNT_GUARD_ENABLED", "true");
     const recorder = setup({ qa: false, role: "admin" });
     expect((await call()).status).toBeLessThan(300);
     expect(wrote(recorder)).toBe(true);
   });
 
-  test("차단 스위치가 꺼져 있으면 QA 관리자도 통과하고 QA 조회도 하지 않는다", async () => {
-    vi.stubEnv("QA_ACCOUNT_GUARD_ENABLED", "");
-    const recorder = setup({ qa: true, role: "admin" });
+  test("판정 함수가 false 면(app_settings 스위치 꺼짐) QA 관리자도 통과한다", async () => {
+    const recorder = setup({ qa: false, role: "admin" });
     expect((await call()).status).toBeLessThan(300);
-    expect(recorder.queries.some((q) => q.table === "qa_accounts")).toBe(false);
+    expect(recorder.rpcCalls).toContainEqual({
+      name: "fn_is_qa_account",
+      args: { p_profile_id: ME },
+    });
+    expect(wrote(recorder)).toBe(true);
   });
 });

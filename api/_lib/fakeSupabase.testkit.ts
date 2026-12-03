@@ -153,6 +153,14 @@ export function createFakeSupabase(db: FakeDb) {
     from: (table: string) => new Query(db, table),
     rpc: async (name: string, args: Record<string, unknown>) => {
       db.rpcCalls.push({ name, args });
+      // QA 판정 함수는 따로 정하지 않으면 qa_accounts 행으로 답한다(스위치는 켜진 것으로 본다).
+      if (!db.rpcs[name] && name === "fn_is_qa_account") {
+        const qa = db.tables.qa_accounts ?? [];
+        return {
+          data: qa.some((row) => row.profile_id === args.p_profile_id),
+          error: null,
+        };
+      }
       try {
         return { data: db.rpcs[name]?.(args) ?? null, error: null };
       } catch (error) {

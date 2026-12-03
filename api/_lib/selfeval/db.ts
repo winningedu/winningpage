@@ -1,8 +1,13 @@
 // api/selfeval 이 쓰는 얇은 DB 계층. 판단 로직은 sessionBody, pickBody, view, reply 에 있다.
 // service_role 로 읽고 쓰므로 모든 쿼리에 profile_id 조건을 건다. 단위 테스트는 두지 않는다.
 
+import {
+  MANUAL_ACTIVITY_ERROR,
+  MANUAL_ACTIVITY_LIMIT_MESSAGE,
+} from "../../../shared/growth/manual-activity.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { must, mustHave } from "../db/must.js";
+import { ProblemError } from "../hono/problem.js";
 import { isSchoolmentorSite } from "../site.js";
 import { consumeTenantUsage } from "../tenantUsage.js";
 import type { Db } from "../types.js";
@@ -503,14 +508,26 @@ export async function loadUsedActivityIds(
   return new Set(used.map((u) => u.activity_record_id));
 }
 
+/** 직접 입력 활동 한 행을 넣는다. 학생당 한도(DB 트리거 WC110)에 닿으면 409 MANUAL_ACTIVITY_LIMIT 이다. */
 export async function insertManualActivity(
   db: Db,
   row: Record<string, unknown>,
 ): Promise<string> {
-  const data = must(
-    await db.from("activity_records").insert(row).select("id").single(),
-    "activity_records 직접 입력 저장 실패",
-  ) as { id: string };
+  const result = await db
+    .from("activity_records")
+    .insert(row)
+    .select("id")
+    .single();
+  if (result.error?.code === "WC110") {
+    throw new ProblemError(
+      409,
+      MANUAL_ACTIVITY_LIMIT_MESSAGE,
+      MANUAL_ACTIVITY_ERROR.LIMIT,
+    );
+  }
+  const data = must(result, "activity_records 직접 입력 저장 실패") as {
+    id: string;
+  };
   return data.id;
 }
 
