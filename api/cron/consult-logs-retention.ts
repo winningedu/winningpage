@@ -31,7 +31,9 @@ const app = cronApp("/api/cron/consult-logs-retention", guard, async (c) => {
   if (error) throw error;
 
   const deleted = (data ?? []).length;
-  console.log(`cron/consult-logs-retention cutoff=${cutoff} 상담 기록 ${deleted}건 삭제`);
+  console.log(
+    `cron/consult-logs-retention cutoff=${cutoff} 상담 기록 ${deleted}건 삭제`,
+  );
 
   return c.json({ cutoff, deleted });
 });

@@ -39,7 +39,12 @@ describe("localDateTimeToUtc", () => {
 
   test("localDateTimeIn 과 왕복하면 같은 값이다", () => {
     const value = localDateTimeIn("2026-03-08T12:34:00Z", "America/New_York");
-    expect(localDateTimeIn(localDateTimeToUtc(value, "America/New_York"), "America/New_York")).toBe(value);
+    expect(
+      localDateTimeIn(
+        localDateTimeToUtc(value, "America/New_York"),
+        "America/New_York",
+      ),
+    ).toBe(value);
   });
 
   test("서머타임으로 없는 시각은 그 뒤 실제 시각으로 옮긴다", () => {

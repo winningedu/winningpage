@@ -4,7 +4,12 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
-  calls: [] as { table: string; op: string; column?: string; value?: unknown }[],
+  calls: [] as {
+    table: string;
+    op: string;
+    column?: string;
+    value?: unknown;
+  }[],
   result: { data: [{ id: "a" }, { id: "b" }], error: null } as {
     data: { id: string }[] | null;
     error: unknown;
@@ -107,7 +112,10 @@ describe("GET /api/cron/consult-logs-retention", () => {
 
   test("삭제가 실패하면 500 이다", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    state.result = { data: null, error: Object.assign(new Error("boom"), { code: "XX000" }) };
+    state.result = {
+      data: null,
+      error: Object.assign(new Error("boom"), { code: "XX000" }),
+    };
 
     const r = await get("Bearer cron-secret");
 

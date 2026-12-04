@@ -322,13 +322,16 @@ describe("POST /api/admin/members/:id/consults", () => {
     ["멘토가 아닌 회원", STUDENT_B],
     ["이름 없는 멘토", NAMELESS],
     ["없는 회원", "1b2c3d4e-5f60-4718-8a9b-0c1d2e3f4a5b"],
-  ])("상담자가 %s 이면 400 COUNSELOR_INVALID 이고 쓰지 않는다", async (_label, counselorId) => {
-    const r = await post({ ...valid, counselorId });
+  ])(
+    "상담자가 %s 이면 400 COUNSELOR_INVALID 이고 쓰지 않는다",
+    async (_label, counselorId) => {
+      const r = await post({ ...valid, counselorId });
 
-    expect(r.status).toBe(400);
-    expect(r.body).toMatchObject({ code: "COUNSELOR_INVALID" });
-    expect(inserts()).toHaveLength(0);
-  });
+      expect(r.status).toBe(400);
+      expect(r.body).toMatchObject({ code: "COUNSELOR_INVALID" });
+      expect(inserts()).toHaveLength(0);
+    },
+  );
 
   test("없는 회원은 404 NOT_FOUND 이고 쓰지 않는다", async () => {
     const r = await post(valid, "1b2c3d4e-5f60-4718-8a9b-0c1d2e3f4a5b");
@@ -351,7 +354,15 @@ describe("POST /api/admin/members/:id/consults", () => {
     ["모르는 유형", { ...valid, kind: "phone" }],
     ["시간대 없는 일시", { ...valid, consultedAt: "2026-12-04T12:05" }],
     ["다른 키", { ...valid, createdBy: MENTOR }],
-    ["상담자 누락", { kind: "visit", status: "done", consultedAt: valid.consultedAt, content: "x" }],
+    [
+      "상담자 누락",
+      {
+        kind: "visit",
+        status: "done",
+        consultedAt: valid.consultedAt,
+        content: "x",
+      },
+    ],
   ])("%s 은 400 VALIDATION_FAILED 이고 쓰지 않는다", async (_label, body) => {
     const r = await post(body);
 
@@ -411,7 +422,11 @@ describe("GET /api/admin/members/:id/consult-counselors", () => {
 
   test("읽기 오류는 500 INTERNAL_ERROR", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    kit.db.errors.push({ table: "profiles", op: "select", error: { code: "x" } });
+    kit.db.errors.push({
+      table: "profiles",
+      op: "select",
+      error: { code: "x" },
+    });
 
     const r = await callRoute(counselors, { query: { id: MEMBER_ID } });
 

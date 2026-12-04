@@ -4,6 +4,12 @@
 import { z } from "zod";
 import { api } from "@/lib/http/client";
 import {
+  type ConsultCreateBody,
+  consultCounselorsSchema,
+  consultItemSchema,
+  memberConsultsSchema,
+} from "../../../../shared/members/consult.js";
+import {
   memberRowSchema,
   membersListSchema,
 } from "../../../../shared/members/contract.js";
@@ -37,6 +43,9 @@ export const memberKeys = {
   services: (id: string) => ["admin", "members", id, "services"] as const,
   orders: (id: string) => ["admin", "members", id, "orders"] as const,
   messages: (id: string) => ["admin", "members", id, "messages"] as const,
+  consults: (id: string) => ["admin", "members", id, "consults"] as const,
+  consultCounselors: (id: string) =>
+    ["admin", "members", id, "consult-counselors"] as const,
   tenantOptions: ["admin", "tenant-options"] as const,
 };
 
@@ -60,6 +69,17 @@ export const fetchMemberOrders = (id: string, signal?: AbortSignal) =>
 
 export const fetchMemberMessages = (id: string, signal?: AbortSignal) =>
   api.get(`${one(id)}/messages`, opts(signal)).json(memberMessagesSchema);
+
+export const fetchMemberConsults = (id: string, signal?: AbortSignal) =>
+  api.get(`${one(id)}/consults`, opts(signal)).json(memberConsultsSchema);
+
+export const fetchConsultCounselors = (id: string, signal?: AbortSignal) =>
+  api
+    .get(`${one(id)}/consult-counselors`, opts(signal))
+    .json(consultCounselorsSchema);
+
+export const createMemberConsult = (id: string, body: ConsultCreateBody) =>
+  api.post(`${one(id)}/consults`, { json: body }).json(consultItemSchema);
 
 export const fetchTenantOptions = (signal?: AbortSignal) =>
   api.get("admin/tenant-options", opts(signal)).json(tenantOptionsSchema);

@@ -12,7 +12,12 @@ export type MemberConsults = z.output<typeof memberConsultsSchema>;
 export type ConsultCounselors = z.output<typeof consultCounselorsSchema>;
 
 /** 상담 유형. DB CHECK(member_consult_logs.kind)와 같다. */
-export const CONSULT_KINDS = ["callmentor", "visit", "online", "parent"] as const;
+export const CONSULT_KINDS = [
+  "callmentor",
+  "visit",
+  "online",
+  "parent",
+] as const;
 
 /** 상담 상태. DB CHECK(member_consult_logs.status)와 같다. */
 export const CONSULT_STATUSES = ["done", "scheduled"] as const;
