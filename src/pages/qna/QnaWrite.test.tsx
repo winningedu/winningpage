@@ -360,6 +360,59 @@ describe("QnaWrite 첨부", () => {
     expect(screen.queryByText("캡처.png")).toBeNull();
   });
 
+  test("서버가 내용을 거절한 첨부는 DELETE 없이 목록에서 빼고 안내는 남긴다", async () => {
+    mocks.createResult = new ApiError({
+      status: 400,
+      code: "qna_file_content",
+      detail: "x",
+      problem: {
+        type: "about:blank",
+        title: "Bad Request",
+        status: 400,
+        detail: "x",
+        code: "qna_file_content",
+        attachmentId: A1,
+      },
+    });
+    renderWrite();
+    await fillUsage();
+    fireEvent.change(screen.getByLabelText("첨부 파일 (선택)"), {
+      target: { files: [new File(["png"], "캡처.png", { type: "image/png" })] },
+    });
+    await screen.findByText("캡처.png");
+
+    fireEvent.click(screen.getByRole("button", { name: "문의 등록" }));
+
+    expect(
+      await screen.findByText(
+        "파일 내용이 jpg, png, pdf 형식이 아니에요. 다른 파일을 올려 주세요.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("캡처.png")).toBeNull();
+    expect(mocks.delete).not.toHaveBeenCalled();
+  });
+
+  test("빼려는 첨부를 서버가 이미 없다(404)고 해도 조용히 목록에서 뺀다", async () => {
+    mocks.delete.mockRejectedValue(
+      new ApiError({ status: 404, code: "not_found", detail: "x" }),
+    );
+    renderWrite();
+    fireEvent.change(await screen.findByLabelText("첨부 파일 (선택)"), {
+      target: { files: [new File(["png"], "캡처.png", { type: "image/png" })] },
+    });
+    const item = (await screen.findByText("캡처.png")).closest(
+      "li",
+    ) as HTMLElement;
+
+    fireEvent.click(
+      within(item).getByRole("button", { name: "캡처.png 빼기" }),
+    );
+
+    await vi.waitFor(() => expect(mocks.delete).toHaveBeenCalled());
+    expect(screen.queryByText("캡처.png")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   test("취소하면 아직 글에 붙지 않은 첨부를 버리고 목록으로 간다", async () => {
     renderWrite();
     fireEvent.change(await screen.findByLabelText("첨부 파일 (선택)"), {

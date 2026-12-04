@@ -32,6 +32,7 @@ import {
   qnaKind,
   qnaStatus,
 } from "../../../../shared/qna/posts.js";
+import AlertRecipients from "./AlertRecipients";
 import { fetchQnaExport, useQnaList } from "./api";
 import { introSummary } from "./labels";
 import { QNA_POSTS_PATH } from "./paths";
@@ -224,6 +225,8 @@ export default function QnaPostList() {
           </Button>
         </div>
       </div>
+
+      <AlertRecipients />
 
       {list.isPending ? (
         <AdminTableSkeleton

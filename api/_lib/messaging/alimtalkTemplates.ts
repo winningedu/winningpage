@@ -336,7 +336,7 @@ ${siteBrand()}에 남기신 문의에 답변이 등록되었습니다.
     }),
   },
 
-  /** 새 문의 접수 안내. 담당자 번호로 보낸다. */
+  /** 새 문의 접수 안내. 온라인문의 관리 화면에서 고른 직원마다 그 직원 번호로 보낸다(app_settings consult_alert_recipient_ids). */
   consultReceived: {
     codeEnv: "ALIGO_TPL_CONSULT_RECEIVED",
     subject: "문의 접수 안내",

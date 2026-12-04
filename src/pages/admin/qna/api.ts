@@ -6,6 +6,8 @@ import { api } from "@/lib/http/client";
 import {
   type AdminExportQuery,
   type AdminListQuery,
+  type adminAlertRecipientsBody,
+  adminAlertRecipientsSchema,
   adminAnswerSavedSchema,
   type adminAssigneeBody,
   adminAssigneesSchema,
@@ -43,6 +45,7 @@ const keys = {
   list: (query: AdminListQuery) => [...keys.all, "list", query] as const,
   detail: (id: string) => [...keys.all, "detail", id] as const,
   assignees: () => [...keys.all, "assignees"] as const,
+  alertRecipients: () => [...keys.all, "alert-recipients"] as const,
 };
 
 const postPath = (id: string) => `${BASE}/posts/${encodeURIComponent(id)}`;
@@ -91,6 +94,30 @@ export function useQnaAssignees(enabled: boolean) {
     enabled,
     queryFn: ({ signal }) =>
       api.get(`${BASE}/assignees`, { signal }).json(adminAssigneesSchema),
+  });
+}
+
+/** 새 문의 알림 받는 직원(지금도 본사 관리자인 직원만)과 저장 토큰 updatedAt. */
+export function useQnaAlertRecipients() {
+  return useQuery({
+    queryKey: keys.alertRecipients(),
+    queryFn: ({ signal }) =>
+      api
+        .get(`${BASE}/alert-recipients`, { signal })
+        .json(adminAlertRecipientsSchema),
+  });
+}
+
+/** 받는 직원 전체를 통째로 바꾼다. 끝나면(성공이든 충돌이든) 다시 받아 다음 저장이 새 updatedAt 을 쓰게 한다. */
+export function useQnaAlertRecipientsSave() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (json: z.input<typeof adminAlertRecipientsBody>) =>
+      api
+        .put(`${BASE}/alert-recipients`, { json })
+        .json(adminAlertRecipientsSchema),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: keys.alertRecipients() }),
   });
 }
 

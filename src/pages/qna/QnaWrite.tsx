@@ -4,7 +4,11 @@ import { useToast } from "@/context/ToastContext";
 import { ApiError } from "@/lib/http/client";
 import { useCreatePost, useQnaAuthor } from "./api";
 import { clearDraft, readDraft, saveDraft } from "./draft";
-import { qnaErrorMessage, submitErrorMessage } from "./errors";
+import {
+  qnaErrorMessage,
+  rejectedUploadId,
+  submitErrorMessage,
+} from "./errors";
 import { authorLabelOf, emptyValues, toCreateBody } from "./formValues";
 import QnaPostForm from "./QnaPostForm";
 import type { QnaFormValues } from "./types";
@@ -38,7 +42,10 @@ export default function QnaWrite() {
 
   const { name, org } = author.data;
 
-  function submit(values: QnaFormValues) {
+  function submit(
+    values: QnaFormValues,
+    dropUpload: (attachmentId: string) => void,
+  ) {
     if (!userId) return;
     create.mutate(toCreateBody(values), {
       onSuccess: () => {
@@ -49,6 +56,8 @@ export default function QnaWrite() {
         navigate(LIST_PATH);
       },
       onError: (error) => {
+        const rejected = rejectedUploadId(error);
+        if (rejected) dropUpload(rejected);
         if (error instanceof ApiError && error.status === 401) {
           saveDraft(DRAFT, userId, values);
           navigate(`/login?redirect=${encodeURIComponent(SELF_PATH)}`);

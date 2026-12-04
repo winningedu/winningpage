@@ -1,9 +1,9 @@
-// 어드민 화면 테스트용 api 대체(GET, POST, PATCH, DELETE). vi.mock 팩토리가 이 파일을 불러오므로 컴포넌트를 import 하지 않는다.
+// 어드민 화면 테스트용 api 대체(GET, POST, PUT, PATCH, DELETE). vi.mock 팩토리가 이 파일을 불러오므로 컴포넌트를 import 하지 않는다.
 
 import type { Options } from "ky";
 import type { ZodType } from "zod";
 
-type Method = "GET" | "POST" | "PATCH" | "DELETE";
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 type RequestOptions = Pick<Options, "json" | "signal">;
 type Handler = (options: RequestOptions) => unknown;
 
@@ -46,6 +46,7 @@ export const clientMock = {
   api: {
     get: request("GET"),
     post: request("POST"),
+    put: request("PUT"),
     patch: request("PATCH"),
     delete: request("DELETE"),
   },

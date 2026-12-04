@@ -11,6 +11,7 @@ export interface QnaStore {
   qna_attachments: Row[];
   profiles: Row[];
   admin_member_directory: Row[];
+  app_settings: Row[];
   /** 다음 수정에 돌려줄 DB 오류. 한 번 쓰면 비운다. */
   updateError: { code: string; message: string } | null;
   clock: number;
@@ -22,6 +23,7 @@ export function createQnaStore(init: Partial<QnaStore> = {}): QnaStore {
     qna_attachments: [],
     profiles: [],
     admin_member_directory: [],
+    app_settings: [],
     updateError: null,
     clock: 0,
     ...init,
@@ -54,6 +56,20 @@ function evaluate(
 ): Result {
   const rows = store[table] as Row[];
   const calls = query.calls;
+
+  // 기본 키(key)가 겹치면 DB 처럼 23505 를 돌려준다. 새 행의 updated_at 은 DB 기본값처럼 채운다.
+  const insert = calls.find((call) => call.method === "insert");
+  if (insert) {
+    const row = insert.args[0] as Row;
+    if (rows.some((existing) => existing.key === row.key)) {
+      return { data: null, error: { code: "23505", message: "duplicate" } };
+    }
+    store.clock += 1;
+    const created = { ...row, updated_at: dbTime(store.clock) };
+    rows.push(created);
+    const single = calls.some((call) => call.method === "single");
+    return { data: single ? created : [created], error: null };
+  }
   let matched = rows.filter((row) => calls.every((call) => matches(row, call)));
 
   const update = calls.find((call) => call.method === "update");
@@ -107,6 +123,7 @@ export function qnaTables(store: QnaStore): Record<string, Respond> {
     "qna_attachments",
     "profiles",
     "admin_member_directory",
+    "app_settings",
   ] as const) {
     tables[table] = (query) => evaluate(store, table, query);
   }

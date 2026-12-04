@@ -33,6 +33,7 @@ interface SelectProps {
 
 interface ToggleProps {
   checked?: boolean;
+  disabled?: boolean;
   onChange: (checked: boolean) => void;
   label: ReactNode;
 }
@@ -160,12 +161,13 @@ export function Select({
   );
 }
 
-export function Toggle({ checked, onChange, label }: ToggleProps) {
+export function Toggle({ checked, disabled, onChange, label }: ToggleProps) {
   return (
     <label className="inline-flex items-center gap-2 text-sm font-medium text-foreground">
       <input
         type="checkbox"
         checked={!!checked}
+        disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
         className="h-4 w-4 accent-primary"
       />
