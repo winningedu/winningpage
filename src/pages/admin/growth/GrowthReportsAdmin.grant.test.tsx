@@ -136,6 +136,35 @@ describe("GrowthReportsAdmin 이용권 부여 다이얼로그", () => {
     await waitFor(() => expect(callsTo("GET", LIST)).toHaveLength(2));
   });
 
+  test("긴 성공 문구는 다이얼로그 안에서 줄바꿈되고 폭을 넓히지 않는다", async () => {
+    on("POST", GRANT, {
+      grantId: "g-1",
+      quota: { ...QUOTA, planLabel: "가".repeat(200) },
+    });
+    await openGrant();
+    await fillAndSubmit();
+
+    const box = await screen.findByText(/^부여했습니다\. 남은 회차/);
+    expect(box).toHaveClass("break-words");
+    expect(screen.getByRole("dialog", { name: "이용권 부여" })).toHaveClass(
+      "[&>*]:min-w-0",
+    );
+  });
+
+  test("긴 오류 문구도 다이얼로그 안에서 줄바꿈된다", async () => {
+    on("POST", GRANT, () => {
+      throw new ApiError({
+        status: 409,
+        code: "CONFLICT",
+        detail: "가".repeat(200),
+      });
+    });
+    await openGrant();
+    await fillAndSubmit();
+
+    expect(await screen.findByRole("alert")).toHaveClass("break-words");
+  });
+
   test("서버가 거절하면 detail 을 보여준다", async () => {
     on("POST", GRANT, () => {
       throw new ApiError({
