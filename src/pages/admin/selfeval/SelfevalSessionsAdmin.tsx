@@ -360,7 +360,7 @@ function SessionDetailDialog({
   const alert = shownMessage && (
     <div
       role="alert"
-      className="border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
+      className="break-words border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
     >
       {shownMessage}
     </div>
@@ -389,10 +389,12 @@ function SessionDetailDialog({
                   {detail.studentName ?? "-"} (
                   {statusLabel(detail.session.status)})
                 </DialogTitle>
-                <DialogDescription>{detail.email ?? "-"}</DialogDescription>
+                <DialogDescription className="break-all">
+                  {detail.email ?? "-"}
+                </DialogDescription>
               </DialogHeader>
 
-              <div className="text-sm">
+              <div className="break-all text-sm">
                 <span className="font-semibold text-gray-500">세션 </span>
                 {detail.session.id} / {stepLabel(detail.session.current_step)} /
                 차감{" "}
@@ -613,7 +615,7 @@ function GrantDialog({
           </ul>
         )}
 
-        <div className="text-sm font-medium">
+        <div className="break-all text-sm font-medium">
           선택된 학생:{" "}
           {student
             ? `${student.name ?? "-"} (${student.email ?? "-"})`
