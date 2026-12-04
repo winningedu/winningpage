@@ -571,7 +571,7 @@ function GrantDialog({
         onClose();
       }}
     >
-      <DialogContent className="sm:max-w-[28rem]">
+      <DialogContent className="sm:max-w-[28rem] [&>*]:min-w-0">
         <DialogHeader>
           <DialogTitle>이용권 부여</DialogTitle>
         </DialogHeader>
@@ -635,13 +635,13 @@ function GrantDialog({
         {shownMessage && (
           <div
             role="alert"
-            className="border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
+            className="break-words border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
           >
             {shownMessage}
           </div>
         )}
         {resultText && (
-          <div className="border border-green-300 bg-green-50 px-3 py-2 text-sm font-medium text-green-700">
+          <div className="break-words border border-green-300 bg-green-50 px-3 py-2 text-sm font-medium text-green-700">
             {resultText}
           </div>
         )}
