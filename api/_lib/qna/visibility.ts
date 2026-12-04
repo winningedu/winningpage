@@ -3,44 +3,11 @@
 
 import {
   QNA_SECRET_TITLE,
-  type QnaIntro,
-  type QnaKind,
   type QnaPostDetail,
   type QnaPostList,
-  type QnaStatus,
 } from "../../../shared/qna/posts.js";
-import type { QnaMime } from "../../../shared/qna/uploads.js";
 import { maskName } from "../console/maskName.js";
-
-/** 보기 규칙이 읽는 글 열. 아래 두 상수와 같은 열이다. */
-export interface QnaPostRow {
-  id: string;
-  number: number;
-  kind: QnaKind;
-  title: string;
-  body: string;
-  is_secret: boolean;
-  author_id: string | null;
-  author_name: string;
-  author_org: string | null;
-  status: QnaStatus;
-  created_at: string;
-  answer_body: string | null;
-  answered_at: string | null;
-  hidden_at: string | null;
-  redacted_at: string | null;
-  org_name: string | null;
-  org_type: QnaIntro["orgType"] | null;
-  contact_name: string | null;
-  expected_users: number | null;
-}
-
-export interface QnaAttachmentRow {
-  id: string;
-  original_name: string;
-  mime: QnaMime;
-  byte_size: number;
-}
+import type { QnaAttachment, QnaPost } from "./types.js";
 
 export const QNA_POST_COLUMNS =
   "id, number, kind, title, body, is_secret, author_id, author_name, author_org, status, created_at, answer_body, answered_at, hidden_at, redacted_at, org_name, org_type, contact_name, expected_users";
@@ -50,16 +17,16 @@ export function maskQnaName(name: string): string {
   return Array.from(name).length < 2 ? "*" : maskName(name);
 }
 
-export function isLocked(row: Pick<QnaPostRow, "is_secret" | "hidden_at">) {
+export function isLocked(row: Pick<QnaPost, "is_secret" | "hidden_at">) {
   return row.is_secret || row.hidden_at !== null;
 }
 
-export function isMine(row: Pick<QnaPostRow, "author_id">, uid: string | null) {
+export function isMine(row: Pick<QnaPost, "author_id">, uid: string | null) {
   return uid !== null && row.author_id === uid;
 }
 
 export function toListItem(
-  row: QnaPostRow,
+  row: QnaPost,
   uid: string | null,
 ): QnaPostList["items"][number] {
   const mine = isMine(row, uid);
@@ -79,9 +46,9 @@ export function toListItem(
 
 /** attachments 가 undefined 면 키를 싣지 않는다(비회원, 결정 7). */
 export function toDetail(
-  row: QnaPostRow,
+  row: QnaPost,
   uid: string | null,
-  attachments: QnaAttachmentRow[] | undefined,
+  attachments: QnaAttachment[] | undefined,
 ): QnaPostDetail {
   const mine = isMine(row, uid);
   const intro =

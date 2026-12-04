@@ -37,13 +37,27 @@ import { attachUploads } from "../../_lib/qna/attachments.js";
 import { qnaDbError } from "../../_lib/qna/dbError.js";
 import { readViewablePost } from "../../_lib/qna/readPost.js";
 import { assertQnaBoardOpen } from "../../_lib/qna/switch.js";
+import type { QnaAttachment, QnaPost } from "../../_lib/qna/types.js";
 import {
   QNA_POST_COLUMNS,
-  type QnaAttachmentRow,
-  type QnaPostRow,
   toDetail,
   toListItem,
 } from "../../_lib/qna/visibility.js";
+
+interface AuthorProfile {
+  name: string | null;
+  tenant_id: string | null;
+  school_name: string | null;
+}
+
+interface EditState {
+  kind: string;
+  author_id: string | null;
+  deleted_at: string | null;
+  answered_at: string | null;
+  status: string;
+  redacted_at: string | null;
+}
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -75,12 +89,6 @@ function saveProblem(error: { code?: string }): Error {
   return qnaDbError(error);
 }
 
-interface AuthorProfile {
-  name: string | null;
-  tenant_id: string | null;
-  school_name: string | null;
-}
-
 /** 작성 시점 이름과 소속 사본. 이름이 없으면 채우지 않고 거절한다. 소속은 기관 이름(기본 소속은 제외), 없으면 학교 이름. */
 async function readAuthor(db: SupabaseClient, uid: string) {
   const { data, error } = await db
@@ -109,15 +117,6 @@ async function readAuthor(db: SupabaseClient, uid: string) {
     if (tenant && !tenant.is_catch_all) org = tenant.name;
   }
   return { name, org: org ?? (profile?.school_name?.trim() || null) };
-}
-
-interface EditState {
-  kind: string;
-  author_id: string | null;
-  deleted_at: string | null;
-  answered_at: string | null;
-  status: string;
-  redacted_at: string | null;
 }
 
 const EDITABLE_STATUS = ["waiting", "received"];
@@ -211,7 +210,7 @@ export const posts = baseFactory
     if (error) throw qnaDbError(error);
 
     return c.json({
-      items: ((data as QnaPostRow[] | null) ?? []).map((row) =>
+      items: ((data as QnaPost[] | null) ?? []).map((row) =>
         toListItem(row, uid),
       ),
       total: count ?? 0,
@@ -274,7 +273,7 @@ export const posts = baseFactory
     if (!row) throw notFound("글");
 
     // 비회원에게는 첨부 키를 싣지 않는다(결정 7).
-    let attachments: QnaAttachmentRow[] | undefined;
+    let attachments: QnaAttachment[] | undefined;
     if (uid) {
       const { data, error } = await db
         .from("qna_attachments")
@@ -283,7 +282,7 @@ export const posts = baseFactory
         .is("detached_at", null)
         .order("created_at", { ascending: true });
       if (error) throw qnaDbError(error);
-      attachments = (data as QnaAttachmentRow[] | null) ?? [];
+      attachments = (data as QnaAttachment[] | null) ?? [];
     }
     return c.json(
       toDetail(row, uid, attachments) satisfies z.output<

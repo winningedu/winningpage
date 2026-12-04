@@ -15,7 +15,7 @@ import { validate } from "../../_lib/hono/validate.js";
 import { qnaDbError } from "../../_lib/qna/dbError.js";
 import { readViewablePost } from "../../_lib/qna/readPost.js";
 
-interface AttachmentRow {
+interface AttachmentRef {
   path: string;
   original_name: string;
   post_id: string;
@@ -40,7 +40,7 @@ export const attachments = baseFactory
       .is("detached_at", null)
       .maybeSingle();
     if (error) throw qnaDbError(error);
-    const row = data as AttachmentRow | null;
+    const row = data as AttachmentRef | null;
     if (!row) throw notFound("첨부");
     if (!(await readViewablePost(db, row.post_id, c.var.user.id))) {
       throw notFound("첨부");

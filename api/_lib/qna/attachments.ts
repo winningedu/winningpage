@@ -12,7 +12,7 @@ import {
 import { ProblemError } from "../hono/problem.js";
 import { qnaDbError } from "./dbError.js";
 
-interface PendingRow {
+interface PendingUpload {
   id: string;
   path: string;
   mime: QnaMime;
@@ -62,7 +62,7 @@ async function readHead(url: string): Promise<Uint8Array | null> {
 async function rejectContent(
   db: SupabaseClient,
   uid: string,
-  row: PendingRow,
+  row: PendingUpload,
 ): Promise<never> {
   const { data, error } = await db
     .from("qna_attachments")
@@ -100,7 +100,7 @@ export async function attachUploads(
   if (error) throw qnaDbError(error);
   const bucket = db.storage.from(QNA_BUCKET);
 
-  for (const row of (data as PendingRow[] | null) ?? []) {
+  for (const row of (data as PendingUpload[] | null) ?? []) {
     const { data: info, error: infoError } = await bucket.info(row.path);
     if (infoError || !info) {
       throw new ProblemError(

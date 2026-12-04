@@ -1,15 +1,15 @@
 import { describe, expect, test } from "vitest";
 import { QNA_SECRET_TITLE } from "../../../shared/qna/posts.js";
+import type { QnaPost } from "./types.js";
 import {
   isLocked,
   isMine,
   maskQnaName,
-  type QnaPostRow,
   toDetail,
   toListItem,
 } from "./visibility.js";
 
-const ROW: QnaPostRow = {
+const ROW: QnaPost = {
   id: "p1",
   number: 7,
   kind: "usage",

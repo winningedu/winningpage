@@ -2,18 +2,14 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { qnaDbError } from "./dbError.js";
-import {
-  isLocked,
-  isMine,
-  QNA_POST_COLUMNS,
-  type QnaPostRow,
-} from "./visibility.js";
+import type { QnaPost } from "./types.js";
+import { isLocked, isMine, QNA_POST_COLUMNS } from "./visibility.js";
 
 export async function readViewablePost(
   db: SupabaseClient,
   id: string,
   uid: string | null,
-): Promise<QnaPostRow | null> {
+): Promise<QnaPost | null> {
   const { data, error } = await db
     .from("qna_posts")
     .select(QNA_POST_COLUMNS)
@@ -21,7 +17,7 @@ export async function readViewablePost(
     .is("deleted_at", null)
     .maybeSingle();
   if (error) throw qnaDbError(error);
-  const row = data as QnaPostRow | null;
+  const row = data as QnaPost | null;
   if (!row || (isLocked(row) && !isMine(row, uid))) return null;
   return row;
 }

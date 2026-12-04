@@ -8,14 +8,14 @@ const JPEG = [0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0];
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0];
 const PDF = [0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34];
 
-interface PendingRow {
+interface PendingUpload {
   id: string;
   path: string;
   mime: string;
   byte_size: number;
 }
 
-const jpegRow: PendingRow = {
+const jpegRow: PendingUpload = {
   id: "a1",
   path: "x/1.jpg",
   mime: "image/jpeg",
@@ -23,7 +23,7 @@ const jpegRow: PendingRow = {
 };
 
 function setup(
-  rows: PendingRow[],
+  rows: PendingUpload[],
   claimed: { path: string }[] = [{ path: "x/1.jpg" }],
 ) {
   const fake = createQnaFake({
