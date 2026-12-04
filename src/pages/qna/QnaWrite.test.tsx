@@ -269,8 +269,8 @@ describe("QnaWrite 첨부", () => {
     });
     const [url, uploaded, options] = mocks.put.mock.calls[0] ?? [];
     expect(url).toBe("https://upload.test/x");
-    expect((uploaded as File).type).toBe("image/png");
-    expect(options).toEqual({ cacheControl: "60" });
+    expect((uploaded as File).name).toBe("캡처.png");
+    expect(options).toEqual({ cacheControl: "60", contentType: "image/png" });
   });
 
   test("허용하지 않는 형식은 올리지 않고 안내한다", async () => {

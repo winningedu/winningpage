@@ -115,10 +115,9 @@ export function useUploadAttachment() {
           json: { fileName: file.name, mimeType: mime, byteSize: file.size },
         })
         .json(uploadUrlResponse);
-      const typed =
-        file.type === mime ? file : new File([file], file.name, { type: mime });
-      await putSignedUpload(target.signedUrl, typed, {
+      await putSignedUpload(target.signedUrl, file, {
         cacheControl: String(QNA_SIGNED_URL_SECONDS),
+        contentType: mime,
       });
       return target.attachmentId;
     },
