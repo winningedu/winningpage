@@ -2,6 +2,11 @@
 // 다른 테스트는 필요한 컬럼만 둔 행을 쓰므로, 여기서는 실제 컬럼을 다 채운 행으로 부른다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  consultCounselorsSchema,
+  consultItemSchema,
+  memberConsultsSchema,
+} from "../../../shared/members/consult.js";
 import { memberRowSchema } from "../../../shared/members/contract.js";
 import {
   memberLinksSchema,
@@ -41,6 +46,7 @@ import { app } from "../app.js";
 
 const TENANT = "9f506e7f-8192-43a4-8ebf-3a4b5c6d7e8f";
 const PARENT = "7d3e4c5d-6f70-4182-8c9d-1e2f3a4b5c6d";
+const MENTOR = "8e4f5d6e-7081-4293-9dae-2f3a4b5c6d7e";
 
 const TABLES = {
   profiles: [
@@ -74,6 +80,26 @@ const TABLES = {
       sms_agreed: false,
     },
     { id: PARENT, name: "학부모", email: "p@x.kr", phone: "01033334444" },
+    {
+      id: MENTOR,
+      name: "정하윤",
+      member_type: "mentor",
+      is_active: true,
+    },
+  ],
+  member_consult_logs: [
+    {
+      id: "0b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e",
+      member_id: MEMBER_ID,
+      kind: "visit",
+      counselor_id: MENTOR,
+      counselor_name: null,
+      status: "done",
+      consulted_at: "2026-03-01 00:00:00+00",
+      content: "상담",
+      created_by: "admin-1",
+      created_at: "2026-03-01 00:00:00+00",
+    },
   ],
   tenants: [{ id: TENANT, name: "한빛 학원" }],
   parent_child_links: [
@@ -193,6 +219,40 @@ describe("회원 상세 응답이 계약을 따른다", () => {
     expect(memberOrdersSchema.parse(r.body).items[0]).toMatchObject({
       amount: 18000,
     });
+  });
+
+  test("GET /:id/consults", async () => {
+    const r = await get("/consults");
+
+    expect(memberConsultsSchema.parse(r.body).items[0]).toMatchObject({
+      consultedAt: "2026-03-01T00:00:00.000Z",
+      counselorName: "정하윤 멘토",
+    });
+  });
+
+  test("POST /:id/consults", async () => {
+    const r = await callRoute(path("/consults"), {
+      method: "POST",
+      query: { id: MEMBER_ID },
+      body: {
+        kind: "online",
+        counselorId: null,
+        status: "scheduled",
+        consultedAt: "2026-12-04T03:05:00.000Z",
+        content: "예정",
+      },
+    });
+
+    expect(r.status).toBe(201);
+    expect(consultItemSchema.parse(r.body).counselorName).toBe("운영팀");
+  });
+
+  test("GET /:id/consult-counselors", async () => {
+    const r = await get("/consult-counselors");
+
+    expect(consultCounselorsSchema.parse(r.body).items).toEqual([
+      { id: MENTOR, name: "정하윤" },
+    ]);
   });
 
   test("GET /:id/messages", async () => {

@@ -263,11 +263,13 @@ describe("members/:id 하위 읽기", () => {
         : { id: MEMBER, member_type: "student" };
     kit.state.rows.alimtalk_send_logs = () => [];
     kit.state.rows.program_access = () => [];
+    kit.state.rows.member_consult_logs = () => [];
   });
 
   test.each([
     ["messages", "from:alimtalk_send_logs"],
     ["services", "from:program_access"],
+    ["consults", "from:member_consult_logs"],
   ])("%s 는 회원 확인과 목록 읽기를 함께 시작한다", async (path, read) => {
     kit.shouldGate = afterAuth("from:profiles", read);
 
