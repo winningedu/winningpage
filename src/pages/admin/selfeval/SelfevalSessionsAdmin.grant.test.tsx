@@ -132,7 +132,9 @@ describe("SelfevalSessionsAdmin 이용권 부여 다이얼로그", () => {
     await fillAndSubmit();
 
     expect(
-      await screen.findByText(`부여했습니다. quota: ${JSON.stringify(QUOTA)}`),
+      await screen.findByText(
+        "부여했습니다. 남은 회차 2/3회, 이용 기간 무제한, 이용권 수동 부여.",
+      ),
     ).toBeInTheDocument();
     expect(callsTo("POST", GRANT_PATH)[0]?.options.json).toEqual({
       profileId: "p-1",
