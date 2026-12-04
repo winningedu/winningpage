@@ -142,6 +142,7 @@ test("등록 저장은 payload 를 POST 하고 목록으로 돌아온다", async
     stackable: false,
     grant_type: "auto",
     grant_on_signup: false,
+    valid_from: null,
     valid_until: null,
     max_uses_per_user: null,
     max_redemptions: null,
@@ -151,6 +152,50 @@ test("등록 저장은 payload 를 POST 하고 목록으로 돌아온다", async
   await waitFor(() =>
     expect(callsTo("GET", "admin/coupons").length).toBeGreaterThan(1),
   );
+});
+
+test("사용 시작일은 날짜만 고르고 넣으면 날짜로 보낸다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  const { router } = await openCreate();
+  fillRequired();
+  const start = screen.getByLabelText("사용 시작일");
+  expect(start).toHaveAttribute("type", "date");
+  fireEvent.change(start, { target: { value: "2026-09-01" } });
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/admin/coupons"),
+  );
+  expect(callsTo("POST", "admin/coupons")[0]?.options.json).toMatchObject({
+    valid_from: "2026-09-01",
+  });
+});
+
+test("수정 화면은 저장된 사용 시작일을 채운다", async () => {
+  on("GET", "admin/coupons/c1", { ...couponRow, valid_from: "2026-09-01" });
+  renderCoupons("/admin/coupons/c1/edit");
+  expect(await screen.findByLabelText("사용 시작일")).toHaveValue("2026-09-01");
+});
+
+test("사용 시작일이 사용 기한보다 늦으면 저장 전에 막는다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  await openCreate();
+  fillRequired();
+  fireEvent.click(screen.getByRole("radio", { name: "사용 기한 값 지정" }));
+  fireEvent.change(screen.getByLabelText("사용 기한"), {
+    target: { value: "2026-09-30" },
+  });
+  fireEvent.change(screen.getByLabelText("사용 시작일"), {
+    target: { value: "2026-10-01" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+  await waitFor(() =>
+    expect(toastTexts().title).toBe(
+      "사용 시작일은 사용 기한보다 늦을 수 없습니다.",
+    ),
+  );
+  expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
 });
 
 test("저장에 성공하면 방금 저장한 쿠폰 키가 중복 안내로 한 번도 보이지 않는다", async () => {

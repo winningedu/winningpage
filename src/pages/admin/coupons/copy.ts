@@ -15,6 +15,7 @@ export const FIELD_LABEL: Record<string, string> = {
   title: "쿠폰 이름",
   discount_amount: "할인 금액",
   min_amount: "최소 결제 금액",
+  valid_from: "사용 시작일",
   valid_until: "사용 기한",
   is_active: "판매 상태",
   max_uses_per_user: "1인당 사용 횟수",
@@ -129,6 +130,10 @@ export const TITLE = "쿠폰관리";
 // 폼 이탈 확인. AdminForm(AdminEngine.tsx)과 같은 문구다.
 export const UNSAVED_CONFIRM_TEXT =
   "저장하지 않은 변경사항이 있습니다. 나가시겠습니까?";
+
+// 사용 시작일이 사용 기한보다 늦을 때. 두 칸 다 값이 있는데 "입력해주세요" 템플릿을 쓰면 사실과 어긋난다.
+export const VALID_PERIOD_ORDER_TEXT =
+  "사용 시작일은 사용 기한보다 늦을 수 없습니다.";
 
 export const INPUT_CLASS = "h-9 w-full px-3 text-sm";
 

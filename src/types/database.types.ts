@@ -1701,6 +1701,7 @@ export type Database = {
           stackable: boolean;
           tenant_id: string | null;
           title: string;
+          valid_from: string | null;
           valid_until: string | null;
         };
         ComputedFields: never;
@@ -1720,6 +1721,7 @@ export type Database = {
           stackable?: boolean;
           tenant_id?: string | null;
           title: string;
+          valid_from?: string | null;
           valid_until?: string | null;
         };
         Update: {
@@ -1738,6 +1740,7 @@ export type Database = {
           stackable?: boolean;
           tenant_id?: string | null;
           title?: string;
+          valid_from?: string | null;
           valid_until?: string | null;
         };
         Relationships: [

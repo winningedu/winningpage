@@ -24,6 +24,7 @@ const PAYLOAD = {
   stackable: false,
   grant_type: "granted",
   grant_on_signup: false,
+  valid_from: null,
   valid_until: null,
   max_uses_per_user: 1,
   max_redemptions: null,
@@ -34,7 +35,7 @@ describe("couponSaveBody", () => {
     expect(couponSaveBody.parse({ ...PAYLOAD, slug: "  a  " }).slug).toBe("a");
   });
 
-  test("행 스냅샷의 id, created_at, org_code 는 버리고 13개 키만 남긴다", () => {
+  test("행 스냅샷의 id, created_at, org_code 는 버리고 14개 키만 남긴다", () => {
     const parsed = couponSaveBody.parse({
       ...PAYLOAD,
       id: "x",
@@ -57,6 +58,20 @@ describe("couponSaveBody", () => {
     });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.path).toEqual(["tenant_id"]);
+  });
+
+  test("사용 시작일은 날짜만 받고 빠뜨리면 거부한다", () => {
+    expect(
+      couponSaveBody.parse({ ...PAYLOAD, valid_from: "2026-09-01" }).valid_from,
+    ).toBe("2026-09-01");
+    expect(
+      couponSaveBody.safeParse({
+        ...PAYLOAD,
+        valid_from: "2026-09-01T00:00:00Z",
+      }).success,
+    ).toBe(false);
+    const { valid_from: _omitted, ...withoutStart } = PAYLOAD;
+    expect(couponSaveBody.safeParse(withoutStart).success).toBe(false);
   });
 
   test("grant_type 은 계약의 두 값만 받는다", () => {
@@ -86,6 +101,42 @@ describe("작은 요청 스키마", () => {
 });
 
 describe("응답 스키마", () => {
+  test("쿠폰 행은 사용 시작일을 읽는다", () => {
+    const row = {
+      id: "c1",
+      slug: "s",
+      code: null,
+      title: "t",
+      discount_amount: 1000,
+      min_amount: 0,
+      valid_from: "2026-09-01",
+      valid_until: "2026-09-30",
+      max_uses_per_user: null,
+      max_redemptions: null,
+      stackable: false,
+      grant_type: "auto",
+      grant_on_signup: false,
+      is_active: true,
+      tenant_id: null,
+    };
+    expect(
+      couponListSchema.parse({
+        items: [row],
+        redemptionStats: null,
+        grantedCouponIds: null,
+        tenants: null,
+      }).items[0]?.valid_from,
+    ).toBe("2026-09-01");
+    expect(
+      couponListSchema.safeParse({
+        items: [{ ...row, valid_from: undefined }],
+        redemptionStats: null,
+        grantedCouponIds: null,
+        tenants: null,
+      }).success,
+    ).toBe(false);
+  });
+
   test("목록은 곁가지가 null 이어도 받는다", () => {
     expect(
       couponListSchema.parse({

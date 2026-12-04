@@ -7,7 +7,7 @@ export type CouponErrorCode = (typeof COUPON_ERROR)[keyof typeof COUPON_ERROR];
 
 /** 브라우저가 보내는 모양. */
 export type CouponSaveInput = z.input<typeof couponSaveBody>;
-/** 서버가 저장하는 모양(13개 컬럼). */
+/** 서버가 저장하는 모양(14개 컬럼). */
 export type CouponSaveValues = z.output<typeof couponSaveBody>;
 export type GrantInput = z.input<typeof grantBody>;
 export type ReasonInput = z.input<typeof reasonBody>;
@@ -65,7 +65,8 @@ const couponFields = {
   stackable: z.boolean(),
   grant_type: z.enum(COUPON_GRANT_TYPES),
   grant_on_signup: z.boolean(),
-  // 컬럼이 date 라 날짜만 받는다.
+  // 두 컬럼 모두 date 라 날짜만 받는다. 시작일이 종료일보다 늦으면 DB CHECK 가 막는다.
+  valid_from: z.iso.date().nullable(),
   valid_until: z.iso.date().nullable(),
   max_uses_per_user: z.int().nullable(),
   max_redemptions: z.int().nullable(),
@@ -112,6 +113,7 @@ export const couponSchema = z.looseObject({
   title: z.string(),
   discount_amount: z.number(),
   min_amount: z.number(),
+  valid_from: z.string().nullable(),
   valid_until: z.string().nullable(),
   max_uses_per_user: z.number().nullable(),
   max_redemptions: z.number().nullable(),

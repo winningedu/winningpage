@@ -14,6 +14,8 @@ export interface CouponForm {
   // 단체 쿠폰 축(2026-08-27 org_code > 2026-09-22 tenants FK). 드롭다운이
   // 담는 값은 tenants.id(uuid) 또는 빈 문자열(소속 없음)이다.
   tenant_id: string;
+  // 사용 시작일(date). 빈 문자열이면 시작일 없음이다.
+  valid_from: string;
   valid_until: string;
   valid_until_mode: string;
   max_uses_per_user: number | string;

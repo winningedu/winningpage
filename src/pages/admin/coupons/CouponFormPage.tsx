@@ -39,6 +39,7 @@ import {
   SLUG_DUPLICATE_TEXT,
   TITLE,
   UNSAVED_CONFIRM_TEXT,
+  VALID_PERIOD_ORDER_TEXT,
 } from "./copy";
 import {
   emptyForm,
@@ -181,6 +182,10 @@ function CouponFormView({
         toastWarning(ORG_CODE_GRANTED_CONFLICT_TEXT);
         return;
       }
+      if (invalidKey === "valid_from") {
+        toastWarning(VALID_PERIOD_ORDER_TEXT);
+        return;
+      }
       toastWarning(
         `${FIELD_LABEL[invalidKey] ?? invalidKey} 항목을 입력해주세요.`,
       );
@@ -244,6 +249,7 @@ function CouponFormView({
                  , 셋만 별표가 없다. */}
               {key !== "code" &&
                 key !== "tenant_id" &&
+                key !== "valid_from" &&
                 key !== "stackable" &&
                 key !== "grant_on_signup" && (
                   <span className="ml-1 text-red-500">*</span>
@@ -379,6 +385,19 @@ function CouponFormView({
                     </div>
                   )}
                 </>
+              )}
+
+              {key === "valid_from" && (
+                // 운영자가 넣는 달력 날짜라 시, 분 없이 날짜만 고른다. 비우면 시작일 없음이다.
+                <span className="block w-40">
+                  <Input
+                    type="date"
+                    aria-label={FIELD_LABEL.valid_from}
+                    value={form.valid_from}
+                    onChange={(e) => patch({ valid_from: e.target.value })}
+                    className={INPUT_CLASS}
+                  />
+                </span>
               )}
 
               {key === "title" && (

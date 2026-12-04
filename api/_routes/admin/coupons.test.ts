@@ -48,6 +48,7 @@ const PAYLOAD = {
   stackable: false,
   grant_type: "auto",
   grant_on_signup: false,
+  valid_from: "2026-12-01",
   valid_until: "2026-12-31",
   max_uses_per_user: null,
   max_redemptions: null,
@@ -255,7 +256,7 @@ describe("POST /api/admin/coupons", () => {
     expect(argsOf(firstQuery(admin, "coupons"), "insert")).toEqual([PAYLOAD]);
   });
 
-  test("coupons 컬럼이지만 화면이 만들지 않는 키는 조용히 버리고 13개 키만 저장한다", async () => {
+  test("coupons 컬럼이지만 화면이 만들지 않는 키는 조용히 버리고 14개 키만 저장한다", async () => {
     adminTables.coupons = ok({ id: "new" });
     const admin = setup("edit");
     const r = await post({
@@ -311,6 +312,8 @@ describe("POST /api/admin/coupons", () => {
     ["정수가 아닌 discount_amount", { discount_amount: 1.5 }],
     ["잘못된 grant_type", { grant_type: "other" }],
     ["날짜가 아닌 valid_until", { valid_until: "2026-12-31T00:00:00Z" }],
+    ["날짜가 아닌 valid_from", { valid_from: "2026-12-01T00:00:00Z" }],
+    ["valid_from 없음", { valid_from: undefined }],
     ["정의되지 않은 키", { extra: 1 }],
   ])(
     "%s 이면 400 VALIDATION_FAILED 이고 쓰지 않는다",

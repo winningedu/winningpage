@@ -16,6 +16,7 @@ export const FORM_KEYS: (keyof CouponForm)[] = [
   "title",
   "discount_amount",
   "min_amount",
+  "valid_from",
   "valid_until",
   "max_uses_per_user",
   "max_redemptions",
@@ -66,6 +67,7 @@ export function emptyForm(): CouponForm {
     // 조건형이 기본이고, 발급형은 명시적으로 골라야 한다.
     grant_type: "auto",
     grant_on_signup: false,
+    valid_from: "",
     valid_until: "",
     valid_until_mode: "",
     max_uses_per_user: "",
@@ -97,6 +99,7 @@ export function rowToForm(row: CouponRow): CouponForm {
   // "열어보기만 했는데 정책이 바뀌는" 사고가 된다.
   form.grant_type = row.grant_type ?? "auto";
   form.grant_on_signup = row.grant_on_signup === true;
+  form.valid_from = row.valid_from ?? "";
 
   // NULLABLE_KEYS 3필드는 `${key}_mode` 라는 별도 필드명으로 확장 접근한다 ,
   // CouponForm에 이름이 정적으로 존재하지만 여기선 동적으로 조합하므로 로컬
@@ -138,6 +141,8 @@ export function formToPayload(form: CouponForm): CouponSaveInput {
     // 그대로 전송돼 23514 원문이 노출되는 걸 여기서도 막는다.
     grant_on_signup:
       form.grant_type === "granted" && form.grant_on_signup === true,
+    // 사용 시작일은 고르지 않으면 시작일 없음(NULL)이다.
+    valid_from: form.valid_from || null,
   };
 
   const dynamicForm = form as unknown as Record<string, unknown>;
@@ -198,6 +203,16 @@ export function validateForm(form: CouponForm): keyof CouponForm | null {
     // coupons_max_uses_per_user_check / coupons_max_redemptions_check 가
     // `is null or > 0` 이다, 여기서 막지 않으면 23514 원문이 노출된다.
     if (!Number.isInteger(num) || num <= 0) return key;
+  }
+
+  // coupons_valid_period_check 를 화면에서 먼저 건다. 두 날짜 모두 YYYY-MM-DD 라 글자 비교가 날짜 비교다.
+  if (
+    form.valid_from !== "" &&
+    form.valid_until_mode === "value" &&
+    form.valid_until !== "" &&
+    form.valid_from > form.valid_until
+  ) {
+    return "valid_from";
   }
 
   // sql/70 coupons_cap_derived_from_grant_type_check, 발급형은 1인당 사용

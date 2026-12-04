@@ -13,6 +13,7 @@ export const couponRow = {
   title: "선물 쿠폰",
   discount_amount: 1000,
   min_amount: 0,
+  valid_from: null,
   valid_until: null,
   max_uses_per_user: 1,
   max_redemptions: null,
