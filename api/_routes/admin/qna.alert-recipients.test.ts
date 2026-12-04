@@ -144,3 +144,35 @@ describe("PUT /api/admin/qna/alert-recipients", () => {
     });
   });
 });
+
+describe("PUT 갱신과 동시 저장", () => {
+  test("받은 updatedAt 과 같으면 목록을 바꾸고 새 updatedAt 을 준다", async () => {
+    saved([A1]);
+    setup("edit");
+    const r = await put({ updatedAt: dbTime(0), ids: [A1, A3] });
+    expect(r.status).toBe(200);
+    expect(store.app_settings[0]?.value).toEqual([A1, A3]);
+    const body = adminAlertRecipientsSchema.parse(r.body);
+    expect(body.updatedAt).not.toBe(dbTime(0));
+    expect(body.updatedAt).toBe(store.app_settings[0]?.updated_at);
+    expect(body.items.map((item) => item.id)).toEqual([A1, A3]);
+  });
+
+  test("다른 관리자가 먼저 고쳤으면 409 이고 목록이 그대로다", async () => {
+    saved([A1]);
+    setup("edit");
+    const r = await put({ updatedAt: dbTime(30), ids: [A2] });
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe(QNA_ADMIN_ERROR.STALE);
+    expect(store.app_settings[0]?.value).toEqual([A1]);
+  });
+
+  test("처음 저장이라 보냈는데 그 사이 다른 관리자가 저장했으면 409 이다", async () => {
+    saved([A1]);
+    setup("edit");
+    const r = await put({ updatedAt: null, ids: [A2] });
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe(QNA_ADMIN_ERROR.STALE);
+    expect(store.app_settings[0]?.value).toEqual([A1]);
+  });
+});

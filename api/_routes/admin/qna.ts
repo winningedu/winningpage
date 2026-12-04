@@ -338,6 +338,25 @@ async function insertAlertRecipients(db: SupabaseClient, ids: string[]) {
   if (error) dbFailure(error);
 }
 
+/** 갱신. 화면이 받은 updated_at 과 같을 때만 쓰고, 0행이면 다른 관리자가 먼저 고친 것이라 409 STALE 이다. */
+async function updateAlertRecipients(
+  db: SupabaseClient,
+  ids: string[],
+  updatedAt: string,
+) {
+  const { data, error } = await db
+    .from("app_settings")
+    .update({ value: ids, updated_at: new Date().toISOString() })
+    .eq("key", CONSULT_ALERT_RECIPIENTS_KEY)
+    .eq("updated_at", updatedAt)
+    .select("updated_at")
+    .maybeSingle();
+  if (error) dbFailure(error);
+  if (!data) {
+    throw new ProblemError(409, STALE_MESSAGE, QNA_ADMIN_ERROR.STALE);
+  }
+}
+
 const exportGuard = admin({
   permission: { key: "qnaPosts" },
   unhandledMessage: "온라인문의 내려받기 자료를 불러오지 못했습니다.",
@@ -390,6 +409,7 @@ export const qna = adminFactory
       const { updatedAt, ids } = c.req.valid("json");
       const db = c.var.supabaseAdmin;
       if (updatedAt === null) await insertAlertRecipients(db, ids);
+      else await updateAlertRecipients(db, ids, updatedAt);
       return c.json(await readAlertRecipients(db));
     },
   )
