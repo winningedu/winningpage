@@ -143,103 +143,107 @@ export default function QueryDialog({
             지식 항목입니다.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-3 gap-3">
-          <Field label="학년">
-            <TextInput
-              value={draft.grade}
-              onChange={set("grade")}
-              placeholder="고2"
-            />
-          </Field>
-          <Field label="과목">
-            <TextInput value={draft.subject} onChange={set("subject")} />
-          </Field>
-          <Field label="진로">
-            <TextInput value={draft.career} onChange={set("career")} />
-          </Field>
-        </div>
-        <Field label="주제">
-          <TextInput
-            value={draft.selectedTopic}
-            onChange={set("selectedTopic")}
-          />
-        </Field>
-        <Field label="수행평가 안내문">
-          <Textarea
-            value={draft.assessmentInfo}
-            onChange={set("assessmentInfo")}
-          />
-        </Field>
-        <Field label="메모">
-          <TextInput value={draft.note} onChange={set("note")} />
-        </Field>
-
-        <div>
-          <div className="mb-1 text-xs font-medium text-muted-foreground">
-            기대 자료
+        <div className="flex max-h-[50vh] flex-col gap-4 overflow-y-auto">
+          <div className="grid grid-cols-3 gap-3">
+            <Field label="학년">
+              <TextInput
+                value={draft.grade}
+                onChange={set("grade")}
+                placeholder="고2"
+              />
+            </Field>
+            <Field label="과목">
+              <TextInput value={draft.subject} onChange={set("subject")} />
+            </Field>
+            <Field label="진로">
+              <TextInput value={draft.career} onChange={set("career")} />
+            </Field>
           </div>
-          <ul className="mb-2 space-y-1">
-            {draft.expected.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-center justify-between border border-border px-3 py-2 text-sm"
-              >
-                <span>{item.title}</span>
-                <ActionButton
-                  variant="light"
-                  onClick={() => removeExpected(item.id)}
-                >
-                  빼기
-                </ActionButton>
-              </li>
-            ))}
-          </ul>
-          <form
-            className="flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              search();
-            }}
-          >
+          <Field label="주제">
             <TextInput
-              value={term}
-              onChange={setTerm}
-              placeholder="자료 제목 검색"
+              value={draft.selectedTopic}
+              onChange={set("selectedTopic")}
             />
-            <ActionButton
-              type="submit"
-              variant="light"
-              disabled={searchResources.isPending}
+          </Field>
+          <Field label="수행평가 안내문">
+            <Textarea
+              value={draft.assessmentInfo}
+              onChange={set("assessmentInfo")}
+            />
+          </Field>
+          <Field label="메모">
+            <TextInput value={draft.note} onChange={set("note")} />
+          </Field>
+
+          <div>
+            <div className="mb-1 text-xs font-medium text-muted-foreground">
+              기대 자료
+            </div>
+            <ul className="mb-2 space-y-1">
+              {draft.expected.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex items-center justify-between border border-border px-3 py-2 text-sm"
+                >
+                  <span className="min-w-0 break-words">{item.title}</span>
+                  <ActionButton
+                    variant="light"
+                    onClick={() => removeExpected(item.id)}
+                  >
+                    빼기
+                  </ActionButton>
+                </li>
+              ))}
+            </ul>
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                search();
+              }}
             >
-              검색
-            </ActionButton>
-          </form>
-          {results && (
-            <ScrollArea className="mt-2 max-h-[14rem]">
-              {results.length === 0 ? (
-                <div className="py-4 text-center text-sm text-muted-foreground">
-                  검색 결과가 없습니다.
-                </div>
-              ) : (
-                <ul className="space-y-1">
-                  {results.map((item) => (
-                    <li
-                      key={item.id}
-                      className="flex items-center justify-between px-3 py-1 text-sm"
-                    >
-                      <span>{item.title}</span>
-                      <ActionButton
-                        variant="light"
-                        onClick={() => addExpected(item)}
+              <TextInput
+                value={term}
+                onChange={setTerm}
+                placeholder="자료 제목 검색"
+              />
+              <ActionButton
+                type="submit"
+                variant="light"
+                disabled={searchResources.isPending}
+              >
+                검색
+              </ActionButton>
+            </form>
+            {results && (
+              <ScrollArea className="mt-2 max-h-[14rem]">
+                {results.length === 0 ? (
+                  <div className="py-4 text-center text-sm text-muted-foreground">
+                    검색 결과가 없습니다.
+                  </div>
+                ) : (
+                  <ul className="space-y-1">
+                    {results.map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex items-center justify-between px-3 py-1 text-sm"
                       >
-                        추가
-                      </ActionButton>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </ScrollArea>
-          )}
+                        <span className="min-w-0 break-words">
+                          {item.title}
+                        </span>
+                        <ActionButton
+                          variant="light"
+                          onClick={() => addExpected(item)}
+                        >
+                          추가
+                        </ActionButton>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </ScrollArea>
+            )}
+          </div>
         </div>
 
         {message && (

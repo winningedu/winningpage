@@ -109,3 +109,46 @@ describe("QueryDialog", () => {
     await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 });
+
+describe("QueryDialog 긴 제목과 높이", () => {
+  const LONG = "t".repeat(200);
+
+  test("기대 자료와 검색 결과의 긴 제목이 min-w-0 break-words 로 줄바꿈된다", async () => {
+    on("GET", "admin/knowledge-items/titles", {
+      items: [{ id: "r2", title: `s${LONG}` }],
+    });
+    renderInRouter(
+      <QueryDialog
+        knowledgeType="topic_pattern"
+        target={target}
+        titles={{ r1: `e${LONG}` }}
+        onClose={onClose}
+        onSaved={onSaved}
+      />,
+    );
+
+    const expected = await screen.findByText(`e${LONG}`);
+    expect(expected.className).toContain("min-w-0");
+    expect(expected.className).toContain("break-words");
+    fireEvent.change(screen.getByPlaceholderText("자료 제목 검색"), {
+      target: { value: "t" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "검색" }));
+    const found = await screen.findByText(`s${LONG}`);
+    expect(found.className).toContain("min-w-0");
+    expect(found.className).toContain("break-words");
+  });
+
+  test("본문은 max-h-[50vh] 스크롤 칸에 있고 제목과 저장 버튼은 그 밖에 있다", async () => {
+    renderDialog();
+
+    const dialog = await screen.findByRole("dialog");
+    const body = dialog.querySelector('[class~="max-h-[50vh]"]');
+    expect(body?.className).toContain("overflow-y-auto");
+    expect(body?.contains(screen.getByPlaceholderText("고2"))).toBe(true);
+    expect(body?.contains(screen.getByText("질의 편집"))).toBe(false);
+    expect(body?.contains(screen.getByRole("button", { name: "저장" }))).toBe(
+      false,
+    );
+  });
+});
