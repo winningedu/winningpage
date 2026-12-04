@@ -24,6 +24,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { ApiError } from "@/lib/http/client";
+import { choosePeriod } from "./periodPicker.testkit";
 import RevenueAdmin from "./RevenueAdmin";
 
 const item = (id: number, service: string, name: string) => ({
@@ -118,19 +119,14 @@ test("서비스 탭을 누르면 URL 에 service 가 쓰이고 전체로 돌아�
   expect(screen.getByText("목표결제자")).toBeInTheDocument();
 });
 
-test("조회 버튼은 from, to 를 URL 에 쓴다", async () => {
+test("기간 선택의 확인은 from, to 를 URL 에 쓴다", async () => {
   renderAt("/admin/revenue?service=goal");
   await screen.findByText("목표결제자");
 
-  fireEvent.change(screen.getByLabelText("조회 시작일"), {
-    target: { value: "2026-11-01" },
-  });
-  fireEvent.change(screen.getByLabelText("조회 종료일"), {
-    target: { value: "2026-11-30" },
-  });
+  choosePeriod("2026-11-01", "2026-11-30");
   expect(where()).toBe("/admin/revenue?service=goal");
 
-  fireEvent.click(screen.getByRole("button", { name: "조회" }));
+  fireEvent.click(screen.getByRole("button", { name: "확인" }));
 
   await waitFor(() =>
     expect(where()).toBe(
@@ -148,8 +144,9 @@ test("URL 의 service, from, to 로 새로고침하면 그 탭과 기간으로 �
     "aria-selected",
     "true",
   );
-  expect(screen.getByLabelText("조회 시작일")).toHaveValue("2026-11-01");
-  expect(screen.getByLabelText("조회 종료일")).toHaveValue("2026-11-30");
+  expect(screen.getByRole("button", { name: /^기간 선택/ })).toHaveTextContent(
+    "2026-11-01 ~ 2026-11-30",
+  );
   expect(
     revenueCalls().some(
       ([, options]) =>
@@ -159,7 +156,7 @@ test("URL 의 service, from, to 로 새로고침하면 그 탭과 기간으로 �
   ).toBe(true);
 });
 
-test("새로고침은 이번 달과 선택 기간을 다시 조회한다", async () => {
+test("새로고침은 올해와 선택 기간을 다시 조회한다", async () => {
   renderAt("/admin/revenue?from=2025-01-01&to=2025-01-31");
   await screen.findByText("목표결제자");
   const before = revenueCalls().length;

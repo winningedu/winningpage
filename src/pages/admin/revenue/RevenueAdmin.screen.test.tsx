@@ -75,6 +75,7 @@ function mockApi() {
   }));
 }
 
+import { choosePeriod } from "./periodPicker.testkit";
 import RevenueAdmin from "./RevenueAdmin";
 
 function renderScreen() {
@@ -125,12 +126,13 @@ test("서비스 탭은 role=tab 이고 누르면 해당 서비스 행만 남는�
   );
 });
 
-test("기간 날짜 입력에 이름이 있다", async () => {
+test("기간 칸은 날짜 입력 대신 기간 선택 팝업을 여는 버튼이다", async () => {
   renderScreen();
   await screen.findByText("목표결제자");
 
-  expect(screen.getByLabelText("조회 시작일")).toHaveAttribute("type", "date");
-  expect(screen.getByLabelText("조회 종료일")).toHaveAttribute("type", "date");
+  expect(screen.queryByLabelText("조회 시작일")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /^기간 선택/ }));
+  expect(screen.getByRole("dialog", { name: "기간 선택" })).toBeInTheDocument();
 });
 
 test("표 머리글은 열 머리글이고 데이터가 없으면 안내를 보인다", async () => {
@@ -231,13 +233,14 @@ test("새로고침을 누르면 스켈레톤을 보인 뒤 새 행을 보인다"
   expect(screen.queryByRole("status", { name: TABLE_LABEL })).toBeNull();
 });
 
-test("같은 기간으로 조회를 다시 눌러도 스켈레톤을 거쳐 새 행을 보인다", async () => {
+test("같은 기간으로 다시 확인해도 스켈레톤을 거쳐 새 행을 보인다", async () => {
   renderScreen();
   await screen.findByText("목표결제자");
 
   const release = holdResponses();
   revenueItems = [row(4, "goal", "다시결제자")];
-  fireEvent.click(screen.getByRole("button", { name: "조회" }));
+  fireEvent.click(screen.getByRole("button", { name: /^기간 선택/ }));
+  fireEvent.click(screen.getByRole("button", { name: "확인" }));
   expect(
     await screen.findByRole("status", { name: TABLE_LABEL }),
   ).toBeInTheDocument();
@@ -247,16 +250,14 @@ test("같은 기간으로 조회를 다시 눌러도 스켈레톤을 거쳐 새 
   expect(await screen.findByText("다시결제자")).toBeInTheDocument();
 });
 
-test("다른 기간으로 조회하면 스켈레톤을 보인 뒤 그 기간 행을 보인다", async () => {
+test("다른 기간을 확인하면 스켈레톤을 보인 뒤 그 기간 행을 보인다", async () => {
   renderScreen();
   await screen.findByText("목표결제자");
 
   const release = holdResponses();
   revenueItems = [row(5, "goal", "지난달결제자")];
-  fireEvent.change(screen.getByLabelText("조회 시작일"), {
-    target: { value: "2026-10-01" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "조회" }));
+  choosePeriod("2026-10-01", "2026-10-31");
+  fireEvent.click(screen.getByRole("button", { name: "확인" }));
   expect(
     await screen.findByRole("status", { name: TABLE_LABEL }),
   ).toBeInTheDocument();

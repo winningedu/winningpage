@@ -1,10 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, RefreshCw } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
   TableBody,
   TableCell,
@@ -25,6 +24,7 @@ import {
   revenueRowsQuery,
   revenueServicesQuery,
 } from "@/pages/admin/revenue/api";
+import PeriodPicker from "@/pages/admin/revenue/PeriodPicker";
 import {
   approvalLabel,
   paymentMethodLabel,
@@ -33,7 +33,6 @@ import RevenueDashboard from "@/pages/admin/revenue/RevenueDashboard";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastWarning } from "@/pages/admin/shared/adminToast";
 import { downloadCsv } from "@/pages/admin/shared/csvExport";
-import { ActionButton } from "@/pages/admin/shared/formFields";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { AdminCardsSkeleton } from "@/pages/admin/shared/skeletons/AdminCardsSkeleton";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
@@ -97,10 +96,6 @@ export default function RevenueAdmin() {
   const activeService = searchParams.get("service") ?? "all";
   const periodFrom = searchParams.get("from") ?? monthStartYmd;
   const periodTo = searchParams.get("to") ?? todayYmd;
-
-  // 날짜 입력은 조회를 누를 때까지 화면에만 둔다.
-  const [fromYmd, setFromYmd] = useState(periodFrom);
-  const [toYmd, setToYmd] = useState(periodTo);
 
   // 올해 1월 1일~오늘. 전체 요약(REV-01#4)의 주간, 월간, 연간 금액을 이 한 번의 조회로
   // 다 계산한다(올해가 나머지 둘을 포함한다). 기간 선택과 상관없이 같다.
@@ -166,8 +161,8 @@ export default function RevenueAdmin() {
   // 개인정보 반출 게이트 (QA 271).
   const { requestAccess, gate } = useSensitiveActionGate();
 
-  function applyPeriod() {
-    // 사용자가 직접 누른 조회라 같은 기간이어도 옛 행 대신 스켈레톤 뒤 새 행을 보인다.
+  // 기간 선택 팝업의 확인. 같은 기간이어도 옛 행 대신 스켈레톤 뒤 새 행을 보인다.
+  function applyPeriod(fromYmd: string, toYmd: string) {
     const next = dayRangeUtc(fromYmd, toYmd, timeZone);
     void queryClient.resetQueries({
       queryKey: revenueRowsQuery(next.from, next.toExclusive).queryKey,
@@ -226,7 +221,7 @@ export default function RevenueAdmin() {
   // QA 271, 매출, 결제 다운로드. 결제자 이름, 이메일이 함께 나가므로 게이트를 탄다.
   function exportRevenue() {
     downloadCsv(
-      `매출및결제_${fromYmd}_${toYmd}.csv`,
+      `매출및결제_${periodFrom}_${periodTo}.csv`,
       filteredPeriod.map((row) => ({
         ...row,
         payment_method_label: paymentMethodLabel(row),
@@ -246,7 +241,7 @@ export default function RevenueAdmin() {
       action: "download",
       resourceKey: "revenue",
       title: "매출 및 결제 다운로드",
-      description: `${fromYmd} ~ ${toYmd} 결제 ${filteredPeriod.length.toLocaleString()}건(결제자 이름·이메일 포함)이 CSV 파일로 저장됩니다.`,
+      description: `${periodFrom} ~ ${periodTo} 결제 ${filteredPeriod.length.toLocaleString()}건(결제자 이름·이메일 포함)이 CSV 파일로 저장됩니다.`,
       rowCount: filteredPeriod.length,
       onGranted: exportRevenue,
     });
@@ -319,26 +314,12 @@ export default function RevenueAdmin() {
           <span className="text-sm font-medium text-muted-foreground">
             기간
           </span>
-          <Input
-            type="date"
-            aria-label="조회 시작일"
-            value={fromYmd}
-            max={toYmd}
-            onChange={(event) => setFromYmd(event.target.value)}
-            className="h-9 w-auto px-3 text-sm"
+          <PeriodPicker
+            from={periodFrom}
+            to={periodTo}
+            todayYmd={todayYmd}
+            onConfirm={applyPeriod}
           />
-          <span className="text-sm text-muted-foreground">~</span>
-          <Input
-            type="date"
-            aria-label="조회 종료일"
-            value={toYmd}
-            min={fromYmd}
-            onChange={(event) => setToYmd(event.target.value)}
-            className="h-9 w-auto px-3 text-sm"
-          />
-          <ActionButton onClick={applyPeriod} disabled={loading}>
-            {loading ? "불러오는 중..." : "조회"}
-          </ActionButton>
           <Button type="button" variant="outline" size="lg" onClick={refresh}>
             <RefreshCw aria-hidden="true" />
             새로고침

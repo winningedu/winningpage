@@ -24,6 +24,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { addDaysYmd, dayStartUtc, ymdIn } from "@/lib/time/day";
+import { choosePeriod } from "./periodPicker.testkit";
 import RevenueAdmin from "./RevenueAdmin";
 
 beforeEach(() => {
@@ -79,13 +80,8 @@ async function search(from: string, to: string) {
   renderAt("/admin/revenue");
   await screen.findByText("이 기간에 결제 내역이 없습니다.");
   get.mockClear();
-  fireEvent.change(screen.getByLabelText("조회 시작일"), {
-    target: { value: from },
-  });
-  fireEvent.change(screen.getByLabelText("조회 종료일"), {
-    target: { value: to },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "조회" }));
+  choosePeriod(from, to);
+  fireEvent.click(screen.getByRole("button", { name: "확인" }));
   await waitFor(() =>
     expect(revenueRanges().some((range) => range.from.length > 0)).toBe(true),
   );
