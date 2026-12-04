@@ -1,0 +1,78 @@
+// /api/admin/products 아래 상품 관리 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/products", products) 로 붙인다.
+// 핸들러는 경로 바로 뒤에 인라인으로 쓰고, 요청 검증과 응답 모양은 shared/products/contract.ts 를 따른다.
+// 경로마다 메서드 뒤에 .all(path, methodNotAllowed(...)) 를 단다. 글자 그대로인 /categories 는 /:id 보다 먼저 등록한다.
+// 권한: 메뉴 products. GET 은 view, 쓰기는 edit.
+// 카테고리는 products.service_key 묶음(이름 service_name, 설명 service_desc)이고, 상품이 아직 없는 카테고리만 product_categories 에 둔다.
+
+import { admin } from "../../_lib/hono/admin.js";
+import { adminFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+
+const listGuard = admin({
+  permission: { key: "products" },
+  unhandledMessage: "상품 목록을 불러오지 못했어요.",
+  logLabel: "[admin/products]",
+});
+
+export const products = adminFactory
+  .createApp()
+  // GET /: 상품 목록과 카테고리 목록을 한 번에 돌려준다.
+  //   카테고리는 상품의 service_key 마다 하나(첫 상품의 service_name, service_desc)이고, 그 뒤에 상품이 아직 없는 product_categories 행이 만든 순서로 붙는다.
+  .get("/", listGuard, async (c) => {
+    const db = c.var.supabaseAdmin;
+    const [productRows, bundleRows, categoryRows] = await Promise.all([
+      db
+        .from("products")
+        .select(
+          "id, service_key, service_name, service_desc, name, list_price, price, is_recommended, is_active, is_orderable, created_at, service_sort_order, sort_order",
+        )
+        .order("service_sort_order", { ascending: true })
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true }),
+      db.from("bundle_items").select("product_id"),
+      db
+        .from("product_categories")
+        .select("key, name, description")
+        .order("created_at", { ascending: true }),
+    ]);
+    if (productRows.error) throw new Error("products read failed");
+    if (bundleRows.error) throw new Error("bundle_items read failed");
+    if (categoryRows.error) throw new Error("product_categories read failed");
+
+    const bundleIds = new Set(
+      (bundleRows.data ?? []).map((item) => item.product_id),
+    );
+    const categories = new Map<
+      string,
+      { key: string; name: string; description: string | null }
+    >();
+    const items = (productRows.data ?? []).map((product) => {
+      if (!categories.has(product.service_key)) {
+        categories.set(product.service_key, {
+          key: product.service_key,
+          name: product.service_name,
+          description: product.service_desc,
+        });
+      }
+      return {
+        id: product.id,
+        service_key: product.service_key,
+        service_name: product.service_name,
+        name: product.name,
+        list_price: product.list_price,
+        price: product.price,
+        is_recommended: product.is_recommended,
+        is_active: product.is_active,
+        is_orderable: product.is_orderable,
+        created_at: product.created_at,
+        is_bundle: bundleIds.has(product.id),
+      };
+    });
+    for (const category of categoryRows.data ?? []) {
+      if (!categories.has(category.key)) {
+        categories.set(category.key, category);
+      }
+    }
+    return c.json({ categories: [...categories.values()], items });
+  })
+  .all("/", methodNotAllowed("GET"));

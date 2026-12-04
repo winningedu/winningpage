@@ -1,0 +1,176 @@
+// /api/admin/products 계약 검증. GET 은 상품과 카테고리를 합쳐 돌려주고, 카테고리 추가, 설명 수정, 상품 추천 배지 수정을 한다.
+
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  argsOf,
+  callRoute,
+  createAdminFake,
+  firstQuery,
+  problemCode,
+  type Respond,
+} from "../../_lib/adminRoute.testkit.js";
+
+const kit = vi.hoisted(() => ({ admin: null as unknown }));
+
+vi.mock("../../_lib/supabaseAdmin.js", () => ({
+  getEnv: () => "winning",
+  isSupabaseConfigError: () => false,
+  createSupabaseAdmin: () => kit.admin,
+}));
+
+import { app } from "../app.js";
+
+const handler = { app, path: "/api/admin/products" };
+
+const PRODUCT_ID = "7f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";
+
+const row = (patch: Record<string, unknown> = {}) => ({
+  id: PRODUCT_ID,
+  service_key: "goal",
+  service_name: "목표관리",
+  service_desc: "목표를 관리해요",
+  name: "목표관리 1개월",
+  list_price: 10000,
+  price: 9000,
+  is_recommended: false,
+  is_active: true,
+  is_orderable: true,
+  created_at: "2026-12-01T00:00:00Z",
+  service_sort_order: 1,
+  sort_order: 1,
+  ...patch,
+});
+
+const ok =
+  (data: unknown): Respond =>
+  () => ({ data, error: null });
+const fail =
+  (error: unknown = { message: "boom" }): Respond =>
+  () => ({ data: null, error });
+
+let tables: Record<string, Respond> = {};
+
+function setup(level: string | null = "view") {
+  kit.admin = createAdminFake({
+    permissions: level ? [{ resource_key: "products", level }] : [],
+    tables,
+  });
+  return kit.admin as ReturnType<typeof createAdminFake>;
+}
+
+beforeEach(() => {
+  tables = {
+    products: ok([row()]),
+    bundle_items: ok([]),
+    product_categories: ok([]),
+  };
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("GET /api/admin/products", () => {
+  test("view 권한이면 카테고리와 상품을 한 객체로 돌려준다", async () => {
+    setup();
+    const r = await callRoute(handler);
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({
+      categories: [
+        { key: "goal", name: "목표관리", description: "목표를 관리해요" },
+      ],
+      items: [
+        {
+          id: PRODUCT_ID,
+          service_key: "goal",
+          service_name: "목표관리",
+          name: "목표관리 1개월",
+          list_price: 10000,
+          price: 9000,
+          is_recommended: false,
+          is_active: true,
+          is_orderable: true,
+          created_at: "2026-12-01T00:00:00Z",
+          is_bundle: false,
+        },
+      ],
+    });
+  });
+
+  test("같은 service_key 는 카테고리 하나이고 상품이 없는 새 카테고리가 그 뒤에 붙는다", async () => {
+    tables.products = ok([
+      row(),
+      row({ id: "p2", name: "목표관리 3개월", service_desc: "다른 설명" }),
+      row({
+        id: "p3",
+        service_key: "growth",
+        service_name: "성장설계",
+        service_desc: null,
+      }),
+    ]);
+    tables.product_categories = ok([
+      { key: "growth", name: "성장설계 중복행", description: "무시" },
+      { key: "new-1", name: "새 카테고리", description: null },
+    ]);
+    setup();
+    const r = await callRoute(handler);
+    expect((r.body as { categories: unknown }).categories).toEqual([
+      { key: "goal", name: "목표관리", description: "목표를 관리해요" },
+      { key: "growth", name: "성장설계", description: null },
+      { key: "new-1", name: "새 카테고리", description: null },
+    ]);
+  });
+
+  test("묶음 상품은 is_bundle 이 true 다", async () => {
+    tables.bundle_items = ok([{ product_id: PRODUCT_ID }]);
+    setup();
+    const r = await callRoute(handler);
+    expect(
+      (r.body as { items: { is_bundle: boolean }[] }).items[0]?.is_bundle,
+    ).toBe(true);
+  });
+
+  test("상품은 서비스 순서, 상품 순서, 등록일 순으로 읽고 카테고리는 등록일 순으로 읽는다", async () => {
+    const admin = setup();
+    await callRoute(handler);
+    const query = firstQuery(admin, "products");
+    expect(
+      query.calls.filter((call) => call.method === "order").map((c) => c.args),
+    ).toEqual([
+      ["service_sort_order", { ascending: true }],
+      ["sort_order", { ascending: true }],
+      ["created_at", { ascending: true }],
+    ]);
+    expect(argsOf(firstQuery(admin, "product_categories"), "order")).toEqual([
+      "created_at",
+      { ascending: true },
+    ]);
+  });
+
+  test.each(["products", "bundle_items", "product_categories"])(
+    "%s 읽기가 실패하면 500 INTERNAL_ERROR 다",
+    async (table) => {
+      tables[table] = fail();
+      setup();
+      const r = await callRoute(handler);
+      expect(r.status).toBe(500);
+      expect(problemCode(r.body)).toBe("INTERNAL_ERROR");
+    },
+  );
+
+  test("DELETE 는 405 이고 아무것도 읽지 않는다", async () => {
+    const admin = setup("edit");
+    const r = await callRoute(handler, { method: "DELETE" });
+    expect(r.status).toBe(405);
+    expect(admin.queries).toEqual([]);
+  });
+
+  test("권한 행이 없으면 403 FORBIDDEN 이다", async () => {
+    setup(null);
+    const r = await callRoute(handler);
+    expect(r.status).toBe(403);
+    expect(problemCode(r.body)).toBe("FORBIDDEN");
+  });
+});
