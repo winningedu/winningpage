@@ -123,6 +123,36 @@ describe("attachUploads", () => {
     timeoutSpy.mockRestore();
   });
 
+  test.each([
+    ["max-age=3600", true],
+    ["max-age=61", true],
+    ["public, max-age=86400", true],
+    ["max-age=60", false],
+    ["max-age=0", false],
+    ["no-store", false],
+  ])(
+    "저장된 캐시 제어 %s 는 60초 넘으면(%s) 행을 차지하고 파일을 지운 뒤 400 FILE_CONTENT",
+    async (cacheControl, rejected) => {
+      const fake = setup([jpegRow]);
+      fake.bucket.info.mockResolvedValue({
+        data: { size: 100, contentType: "image/jpeg", cacheControl },
+        error: null,
+      });
+      stubHead(JPEG);
+
+      if (rejected) {
+        const error = await failure(run(fake, ["a1"]));
+        expect(error.status).toBe(400);
+        expect(error.code).toBe(QNA_UPLOAD_ERROR.FILE_CONTENT);
+        expect(updates(fake)).toHaveLength(1);
+        expect(fake.bucket.remove).toHaveBeenCalledWith(["x/1.jpg"]);
+      } else {
+        await run(fake, ["a1"]);
+        expect(updates(fake)).toHaveLength(0);
+      }
+    },
+  );
+
   test("png 와 pdf 첫 바이트도 받는다", async () => {
     const png = setup([{ ...jpegRow, mime: "image/png" }]);
     stubHead(PNG);

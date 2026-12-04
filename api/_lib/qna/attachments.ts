@@ -22,6 +22,7 @@ interface PendingUpload {
 const HEAD_BYTES = 8;
 const HEAD_SIGNED_SECONDS = 60;
 const HEAD_TIMEOUT_MS = 5000;
+const MAX_CACHE_SECONDS = 60;
 
 /** 형식마다 파일 맨 앞 바이트. */
 const MAGIC: Record<QnaMime, number[]> = {
@@ -34,6 +35,12 @@ const CONTENT_MESSAGE = "올린 파일이 선택한 형식과 달라요. 다시 
 const MISSING_MESSAGE = "올린 파일을 찾지 못했어요. 다시 올려 주세요.";
 const UNAVAILABLE_MESSAGE =
   "파일을 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+
+/** Storage 가 준 Cache-Control 의 max-age(초). 값이 없거나 max-age 가 없으면 0 이다. */
+function cacheSeconds(cacheControl: string | undefined): number {
+  const match = /max-age=(\d+)/i.exec(cacheControl ?? "");
+  return match ? Number(match[1]) : 0;
+}
 
 async function readHead(url: string): Promise<Uint8Array | null> {
   try {
@@ -113,6 +120,10 @@ export async function attachUploads(
     }
     const contentType = info.contentType?.split(";")[0]?.trim().toLowerCase();
     if (info.size !== Number(row.byte_size) || contentType !== row.mime) {
+      await rejectContent(db, uid, row);
+    }
+    // 브라우저는 60초로 올린다. 더 길게 올린 파일은 숨김, 삭제 뒤에도 CDN 에 남을 수 있어 거절한다.
+    if (cacheSeconds(info.cacheControl) > MAX_CACHE_SECONDS) {
       await rejectContent(db, uid, row);
     }
 
