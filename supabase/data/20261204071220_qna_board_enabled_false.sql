@@ -4,3 +4,6 @@
 -- 값은 boolean jsonb 다. 서버는 값이 없거나 boolean 이 아니면 닫힌 것으로 본다(403 qna_board_closed).
 -- 멱등: 행이 이미 있으면 값을 바꾸지 않는다(켜 둔 값을 되돌리지 않는다). 켤 때는 _qna_board_enabled_true.sql 을 쓴다.
 insert into public.app_settings (key, value) values ('qna_board_enabled', 'false'::jsonb) on conflict (key) do nothing;
+
+-- 실행 기록
+-- 2026-12-04 dev(gjowqdiopinhixfivnkx): app_settings qna_board_enabled 없음 > false. 다시 실행해도 변화 없음.
