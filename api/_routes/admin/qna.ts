@@ -5,14 +5,20 @@
 // 담당자 후보와 담당자 지정 검사는 같은 규칙이다: 본사 관리자 = admin_members 상태 active(기관 선생님은 teachers 표라 여기 없다).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Context } from "hono";
+import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import {
+  type AdminQnaAnswerSaved,
   type AdminQnaAssignees,
   type AdminQnaDetail,
   type AdminQnaExport,
   type AdminQnaList,
+  adminAnswerBody,
   adminAttachmentParams,
   adminExportQuery,
   adminListQuery,
+  QNA_ADMIN_ERROR,
+  type QnaAnswerNotice,
 } from "../../../shared/qna/admin.js";
 import {
   postIdParams,
@@ -25,9 +31,16 @@ import {
   QNA_SIGNED_URL_SECONDS,
 } from "../../../shared/qna/uploads.js";
 import { admin } from "../../_lib/hono/admin.js";
+import type { AdminEnv } from "../../_lib/hono/factory.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, notFound } from "../../_lib/hono/problem.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
+import { VALIDATION_FAILED_MESSAGE } from "../../_lib/httpResponse.js";
+import { notifyQnaAnswered } from "../../_lib/qna/notify.js";
 
 interface DirectoryRow {
   profile_id: string;
@@ -112,6 +125,95 @@ function introOf(row: PostRow): QnaIntro | null {
   };
 }
 
+const STALE_MESSAGE =
+  "다른 관리자가 먼저 고쳤어요. 새로 불러온 뒤 다시 시도해 주세요.";
+
+/** 화면이 받은 updated_at 과 같을 때만 쓰는 조건에 더하는 열 조건. */
+interface SaveGuard {
+  isNull?: string[];
+  notNull?: string[];
+}
+
+interface AnswerRow {
+  answered_at: string;
+  updated_at: string;
+  author_id: string | null;
+  title: string;
+}
+
+/**
+ * DB 오류를 응답으로 바꾼다. check 위반(23514)은 400 VALIDATION_FAILED, 나머지는 코드만 담아 던진다.
+ * 오류 객체의 message, details 에는 글 내용이 실릴 수 있어 그대로 던지지 않는다(검토 15 N7).
+ */
+function dbFailure(error: { code?: string }): never {
+  if (error.code === "23514") {
+    throw new ProblemError(
+      400,
+      VALIDATION_FAILED_MESSAGE,
+      PROBLEM_CODE.VALIDATION_FAILED,
+    );
+  }
+  throw new Error(`qna db ${error.code}`);
+}
+
+function actorId(c: Context<AdminEnv>): string {
+  const userId = c.var.userId;
+  if (!userId) throw new Error("qna actor missing");
+  return userId;
+}
+
+/** 글의 유형. 없으면 404. */
+async function readKind(db: SupabaseClient, id: string) {
+  const { data, error } = await db
+    .from("qna_posts")
+    .select("kind")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) dbFailure(error);
+  if (!data) throw notFound("문의");
+  return (data as { kind: PostRow["kind"] }).kind;
+}
+
+/**
+ * 글 한 줄을 수정한다. where id, updated_at(화면이 받은 값), guard 열 조건이고, 고친 줄의 columns 를 돌려준다.
+ * 0행이면 다시 읽어 없는 글은 404, 있으면(다른 관리자가 먼저 고쳤거나 이미 답변, 숨김 등 조건 불일치) 409 STALE 이다.
+ */
+async function saveGuarded<Saved>(
+  db: SupabaseClient,
+  id: string,
+  updatedAt: string,
+  patch: Record<string, unknown>,
+  columns: string,
+  guard: SaveGuard = {},
+): Promise<Saved> {
+  let query = db
+    .from("qna_posts")
+    .update(patch)
+    .eq("id", id)
+    .eq("updated_at", updatedAt);
+  for (const column of guard.isNull ?? []) query = query.is(column, null);
+  for (const column of guard.notNull ?? []) {
+    query = query.not(column, "is", null);
+  }
+  const { data, error } = await query.select(columns).maybeSingle();
+  if (error) dbFailure(error);
+  if (data) return data as Saved;
+
+  const reread = await db
+    .from("qna_posts")
+    .select("id")
+    .eq("id", id)
+    .maybeSingle();
+  if (reread.error) dbFailure(reread.error);
+  if (!reread.data) throw notFound("문의");
+  throw new ProblemError(409, STALE_MESSAGE, QNA_ADMIN_ERROR.STALE);
+}
+
+const writeGuard = admin({
+  permission: { key: () => "qnaPosts" },
+  unhandledMessage: "온라인문의를 저장하지 못했습니다.",
+  logLabel: "[admin/qna/posts/id/action]",
+});
 const listGuard = admin({
   permission: { key: () => "qnaPosts" },
   unhandledMessage: "온라인문의 목록을 불러오지 못했습니다.",
@@ -365,4 +467,47 @@ export const qna = adminFactory
       return c.json({ url: signed.data.signedUrl } satisfies AttachmentUrl);
     },
   )
-  .all("/posts/:id/attachments/:attId", methodNotAllowed("GET"));
+  .all("/posts/:id/attachments/:attId", methodNotAllowed("GET"))
+  .post(
+    "/posts/:id/answer",
+    writeGuard,
+    validate("param", postIdParams),
+    validate("json", adminAnswerBody),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const { updatedAt, body } = c.req.valid("json");
+      const db = c.var.supabaseAdmin;
+      const kind = await readKind(db, id);
+      // 첫 답변만: answered_at, deleted_at 이 비어 있을 때만 쓴다(답변 수정은 두지 않는다).
+      const row = await saveGuarded<AnswerRow>(
+        db,
+        id,
+        updatedAt,
+        {
+          answer_body: body,
+          answered_at: new Date().toISOString(),
+          answered_by: actorId(c),
+          ...(kind === "intro" ? {} : { status: "answered" }),
+        },
+        "answered_at, updated_at, author_id, title",
+        { isNull: ["answered_at", "deleted_at"] },
+      );
+      // 행이 돌아온 요청만 알린다. 답변은 이미 저장됐으니 알림이 던져도 실패로 알리기만 한다.
+      let notice: QnaAnswerNotice;
+      try {
+        notice = await notifyQnaAnswered(db, {
+          postId: id,
+          authorId: row.author_id,
+          title: row.title,
+          answeredAt: new Date(row.answered_at).toISOString(),
+        });
+      } catch {
+        notice = "failed";
+      }
+      return c.json({
+        updatedAt: row.updated_at,
+        notice,
+      } satisfies AdminQnaAnswerSaved);
+    },
+  )
+  .all("/posts/:id/answer", methodNotAllowed("POST"));
