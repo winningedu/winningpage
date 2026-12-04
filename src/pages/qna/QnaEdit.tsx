@@ -3,7 +3,12 @@ import { useAuth } from "@/context/AuthProvider";
 import { ApiError } from "@/lib/http/client";
 import { useQnaPost, useUpdatePost } from "./api";
 import { clearDraft, readDraft, saveDraft } from "./draft";
-import { LOCKED_TEXT, qnaErrorMessage, REDACTED_TEXT } from "./errors";
+import {
+  LOCKED_TEXT,
+  qnaErrorMessage,
+  REDACTED_TEXT,
+  submitErrorMessage,
+} from "./errors";
 import { authorLabelOf, toUpdateBody, valuesOf } from "./formValues";
 import { ownerAction } from "./ownerAction";
 import QnaPostForm from "./QnaPostForm";
@@ -70,11 +75,7 @@ export default function QnaEdit() {
     });
   }
 
-  const submitError =
-    update.error &&
-    !(update.error instanceof ApiError && update.error.status === 401)
-      ? qnaErrorMessage(update.error)
-      : null;
+  const submitError = submitErrorMessage(update.error);
 
   return (
     <QnaPostForm

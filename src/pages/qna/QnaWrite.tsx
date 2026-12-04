@@ -5,7 +5,7 @@ import { ApiError } from "@/lib/http/client";
 import { useMyProfile, useMyTenant } from "@/lib/mypage/hooks";
 import { useCreatePost } from "./api";
 import { clearDraft, readDraft, saveDraft } from "./draft";
-import { qnaErrorMessage } from "./errors";
+import { qnaErrorMessage, submitErrorMessage } from "./errors";
 import { authorLabelOf, emptyValues, toCreateBody } from "./formValues";
 import QnaPostForm from "./QnaPostForm";
 import type { QnaFormValues } from "./types";
@@ -60,11 +60,7 @@ export default function QnaWrite() {
     });
   }
 
-  const submitError =
-    create.error &&
-    !(create.error instanceof ApiError && create.error.status === 401)
-      ? qnaErrorMessage(create.error)
-      : null;
+  const submitError = submitErrorMessage(create.error);
 
   // 폼은 처음 그릴 때만 initialValues 를 읽는다. 세션이 준비된 뒤에 그리므로 회원 판별이 맞다.
   return (

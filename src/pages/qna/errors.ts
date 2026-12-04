@@ -35,6 +35,13 @@ const MESSAGES: Record<string, string> = {
     "파일을 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.",
 };
 
+/** 제출 실패 문구. 401 은 화면이 입력을 저장하고 로그인으로 보내므로 문구가 없다. */
+export function submitErrorMessage(error: unknown): string | null {
+  if (!error) return null;
+  if (error instanceof ApiError && error.status === 401) return null;
+  return qnaErrorMessage(error);
+}
+
 /** 화면이 먼저 거른 코드(업로드 신고값 검사, 첨부 한도)의 문구. */
 export function qnaCodeMessage(code: string): string {
   return (
