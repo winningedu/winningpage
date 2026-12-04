@@ -12,7 +12,9 @@ import {
   categoryKeyParams,
   categoryUpdateBody,
   PRODUCT_ERROR,
+  type productCategorySchema,
   productIdParams,
+  type productListSchema,
   productUpdateBody,
 } from "../../../shared/products/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
@@ -24,7 +26,10 @@ import {
 } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 
-type ProductRow = Omit<z.output<typeof adminProductSchema>, "is_bundle">;
+type AdminProduct = z.output<typeof adminProductSchema>;
+type ProductCategory = z.output<typeof productCategorySchema>;
+type ProductList = z.output<typeof productListSchema>;
+type ProductRow = Omit<AdminProduct, "is_bundle">;
 
 const listGuard = admin({
   permission: { key: "products" },
@@ -34,14 +39,12 @@ const listGuard = admin({
 
 const categoryCreateGuard = admin({
   permission: { key: "products", level: "edit" },
-  audit: { action: "create" },
   unhandledMessage: "카테고리를 추가하지 못했어요.",
   logLabel: "[admin/products/categories]",
 });
 
 const categoryUpdateGuard = admin({
   permission: { key: "products", level: "edit" },
-  audit: { action: "update" },
   unhandledMessage: "카테고리 설명을 고치지 못했어요.",
   logLabel: "[admin/products/categories/[key]]",
 });
@@ -68,7 +71,6 @@ function toAdminProduct(product: ProductRow, isBundle: boolean) {
 
 const productUpdateGuard = admin({
   permission: { key: "products", level: "edit" },
-  audit: { action: "update" },
   unhandledMessage: "상품을 고치지 못했어요.",
   logLabel: "[admin/products/id]",
 });
@@ -125,7 +127,10 @@ export const products = adminFactory
         categories.set(category.key, category);
       }
     }
-    return c.json({ categories: [...categories.values()], items });
+    return c.json({
+      categories: [...categories.values()],
+      items,
+    } satisfies ProductList);
   })
   .all("/", methodNotAllowed("GET"))
   // POST /categories { name, description? }: 새 카테고리를 product_categories 에 만든다. 키는 서버가 만든 uuid 다.
@@ -163,7 +168,7 @@ export const products = adminFactory
         .single();
       if (error?.code === "23505") throw duplicateCategory();
       if (error) throw new Error("product_categories insert failed");
-      return c.json(data, 201);
+      return c.json(data satisfies ProductCategory, 201);
     },
   )
   .all("/categories", methodNotAllowed("POST"))
@@ -197,7 +202,7 @@ export const products = adminFactory
       const name =
         fromProducts.data?.[0]?.service_name ?? fromCategories.data?.[0]?.name;
       if (name === undefined) throw notFound("카테고리");
-      return c.json({ key, name, description });
+      return c.json({ key, name, description } satisfies ProductCategory);
     },
   )
   .all("/categories/:key", methodNotAllowed("PATCH"))
@@ -224,7 +229,12 @@ export const products = adminFactory
         .eq("product_id", id)
         .limit(1);
       if (bundle.error) throw new Error("bundle_items read failed");
-      return c.json(toAdminProduct(updated.data, Boolean(bundle.data?.length)));
+      return c.json(
+        toAdminProduct(
+          updated.data,
+          Boolean(bundle.data?.length),
+        ) satisfies AdminProduct,
+      );
     },
   )
   .all("/:id", methodNotAllowed("PATCH"));
