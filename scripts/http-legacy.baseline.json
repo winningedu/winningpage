@@ -15,11 +15,6 @@
     "legacyError": 16,
     "outsideHandler": 1
   },
-  "api/_routes/create-service-ticket.ts": {
-    "legacyError": 7,
-    "okSuccess": 2,
-    "legacyHandler": 1
-  },
   "api/_routes/dispatch.ts": {
     "legacyError": 1
   },

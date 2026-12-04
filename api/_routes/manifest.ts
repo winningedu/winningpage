@@ -4,7 +4,6 @@ import type { RouteLoader } from "./dispatch.js";
 export const routes: Record<string, RouteLoader> = {
   "complete-refund": () => import("./complete-refund.js"),
   "confirm-payment": () => import("./confirm-payment.js"),
-  "create-service-ticket": () => import("./create-service-ticket.js"),
   "request-enrollment": () => import("./request-enrollment.js"),
   "toss-webhook": () => import("./toss-webhook.js"),
 };
