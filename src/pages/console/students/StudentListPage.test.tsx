@@ -632,6 +632,30 @@ describe("W6a 학생 상세", () => {
     ).toBeTruthy();
   });
 
+  it("긴 이름과 담임 이름도 제목과 정보 줄에서 줄바꿈된다", async () => {
+    const long = "홍".repeat(200);
+    stubPage({
+      [DETAIL_URL]: {
+        body: {
+          ...detail,
+          name: long,
+          enrollment: { ...detail.enrollment, homeroomName: long },
+        },
+      },
+    });
+    renderRoutes(routes, "/teacher/students");
+
+    fireEvent.click(await screen.findByText("김서연"));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      (await within(dialog).findByRole("heading", { name: long })).className,
+    ).toContain("break-words");
+    expect(
+      within(dialog).getByText(`2학년 3반 1번, 담임 선생님 ${long}`).className,
+    ).toContain("break-words");
+  });
+
   it("닫기는 창을 닫고 개인종합코칭으로는 그 학생의 W9 로 보낸다", async () => {
     stubPage({ [DETAIL_URL]: { body: detail } });
     renderRoutes(routes, "/teacher/students");

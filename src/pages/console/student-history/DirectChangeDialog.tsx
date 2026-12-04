@@ -196,8 +196,8 @@ export default function DirectChangeDialog({
           학생 정보 직접 변경
         </DialogTitle>
         <div className="flex flex-col gap-1">
-          <p className="text-app-label text-ink-strong">{`대상 학생: ${student.name}`}</p>
-          <p className="text-app-caption text-ink-sub">{`지금 ${current}`}</p>
+          <p className="break-words text-app-label text-ink-strong">{`대상 학생: ${student.name}`}</p>
+          <p className="break-words text-app-caption text-ink-sub">{`지금 ${current}`}</p>
         </div>
         {ready && (
           <div className="flex flex-col gap-4">

@@ -104,7 +104,7 @@ export default function StudentDetailDialog({
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
         className="max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto rounded-2xl px-5 pt-7 pb-6 shadow-popover ring-0 sm:max-w-[37rem] lg:max-w-[40rem] lg:px-7"
       >
-        <DialogTitle className="text-app-dialog-title font-semibold tracking-[-0.02em] text-ink-strong">
+        <DialogTitle className="break-words text-app-dialog-title font-semibold tracking-[-0.02em] text-ink-strong">
           {detail?.name ?? "학생 상세"}
         </DialogTitle>
         {query.isError && (
@@ -117,7 +117,7 @@ export default function StudentDetailDialog({
         )}
         {detail && (
           <>
-            <p className="text-app-label text-ink-sub">
+            <p className="break-words text-app-label text-ink-sub">
               {[
                 slotLabel(detail.enrollment, gradeLabel),
                 detail.enrollment.homeroomName &&

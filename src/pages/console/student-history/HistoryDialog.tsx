@@ -75,7 +75,7 @@ export default function HistoryDialog({
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
         className="gap-5 rounded-2xl px-5 pt-7 pb-6 shadow-popover ring-0 sm:max-w-[32.5rem]"
       >
-        <DialogTitle className="text-app-dialog-title font-semibold tracking-[-0.02em] text-ink-strong">
+        <DialogTitle className="break-words text-app-dialog-title font-semibold tracking-[-0.02em] text-ink-strong">
           {`${detail?.name ?? listName} 학년도별 이력`}
         </DialogTitle>
         {history.isError && (

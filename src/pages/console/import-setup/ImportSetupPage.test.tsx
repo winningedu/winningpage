@@ -202,6 +202,21 @@ describe("ImportSetupPage 그룹 삭제", () => {
   });
 });
 
+describe("ImportSetupPage 긴 그룹 이름", () => {
+  it("삭제 확인 창 제목이 끊을 곳 없는 이름에도 줄바꿈된다", async () => {
+    const long = "그".repeat(200);
+    stubImport({ groups: [{ id: "g9", name: long, studentCount: 0 }] });
+    renderRoutes(routes, "/teacher/import");
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: `${long} 삭제` }),
+    );
+
+    const title = await screen.findByText(`${long} 그룹을 삭제할까요?`);
+    expect(title.className).toContain("break-words");
+  });
+});
+
 describe("ImportSetupPage 그룹 삭제 막힘", () => {
   it("소속 학생이 있으면 이유를 알리고 삭제 버튼을 막으며 취소로 닫는다", async () => {
     const calls = stubImport();

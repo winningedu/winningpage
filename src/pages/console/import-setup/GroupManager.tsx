@@ -126,7 +126,7 @@ export default function GroupManager() {
         >
           {target && (
             <>
-              <DialogTitle className="text-app-dialog-title font-semibold tracking-[-0.02em] text-ink-strong">
+              <DialogTitle className="break-words text-app-dialog-title font-semibold tracking-[-0.02em] text-ink-strong">
                 {target.name}{" "}
                 {blocked ? "그룹을 지울 수 없어요" : "그룹을 삭제할까요?"}
               </DialogTitle>
