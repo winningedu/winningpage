@@ -1,5 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { Edit3, History, Plus, RefreshCw, Users } from "lucide-react";
+import { Edit3, History, Plus, Users } from "lucide-react";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -13,12 +12,7 @@ import {
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import {
-  type CouponRow,
-  couponKeys,
-  useCouponList,
-  useLoadErrorToast,
-} from "./api";
+import { type CouponRow, useCouponList, useLoadErrorToast } from "./api";
 import {
   benefitText,
   boolText,
@@ -48,7 +42,6 @@ const LIST_COLUMN_COUNT = LIST_COLUMNS.length + 1;
 
 export default function CouponList() {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   // view 권한이면 등록과 수정 버튼을 그리지 않는다.
   const canEdit = useCanEditSection();
   const query = useCouponList();
@@ -75,23 +68,14 @@ export default function CouponList() {
   return (
     <>
       <div className="mb-6 bg-white px-6 py-5 shadow-sm">
-        <div className="flex items-center justify-between gap-4">
-          <Button
-            type="button"
-            onClick={() =>
-              queryClient.resetQueries({ queryKey: couponKeys.list() })
-            }
-            variant="outline"
-            size="lg"
-          >
-            <RefreshCw size={14} />
-            초기화
-          </Button>
-        </div>
+        <h1 className="text-xl font-semibold">{TITLE}</h1>
 
-        <div className="mt-4 flex items-center justify-between gap-4">
-          <h1 className="text-xl font-semibold">{TITLE}</h1>
-
+        {/* 명세 CPN-01#1: 상태 탭 아래 한 줄에 검색칸, 검색 버튼, 쿠폰 등록 버튼을 둔다.
+            상태 탭(CPN-01#2)과 검색(CPN-01#3)은 이 묶음 밖이라 아직 그리지 않는다. */}
+        <div
+          data-slot="coupon-toolbar"
+          className="mt-4 flex items-center justify-end gap-2"
+        >
           {canEdit && (
             <Button
               type="button"
@@ -100,7 +84,7 @@ export default function CouponList() {
               className="font-semibold"
             >
               <Plus size={14} />
-              등록
+              쿠폰 등록
             </Button>
           )}
         </div>

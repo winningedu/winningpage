@@ -336,18 +336,22 @@ test("목록의 쿠폰 키와 겹치면 저장 전에 막는다", async () => {
 
 test("목록에서 등록으로 들어간 뒤 뒤로가기는 목록으로 돌아온다", async () => {
   const { router } = renderCoupons("/admin/coupons");
-  fireEvent.click(await screen.findByRole("button", { name: "등록" }));
+  fireEvent.click(await screen.findByRole("button", { name: "쿠폰 등록" }));
   await screen.findByText("쿠폰 키");
   expect(router.state.location.pathname).toBe("/admin/coupons/new");
 
   await router.navigate(-1);
-  expect(await screen.findByRole("button", { name: "등록" })).toBeVisible();
+  expect(
+    await screen.findByRole("button", { name: "쿠폰 등록" }),
+  ).toBeVisible();
   expect(router.state.location.pathname).toBe("/admin/coupons");
 });
 
 test("없는 하위 주소는 목록으로 바꿔 보낸다", async () => {
   const { router } = renderCoupons("/admin/coupons/nowhere/x/y");
-  expect(await screen.findByRole("button", { name: "등록" })).toBeVisible();
+  expect(
+    await screen.findByRole("button", { name: "쿠폰 등록" }),
+  ).toBeVisible();
   expect(router.state.location.pathname).toBe("/admin/coupons");
 });
 

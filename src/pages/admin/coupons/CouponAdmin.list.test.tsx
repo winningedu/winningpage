@@ -208,19 +208,17 @@ test("창 포커스 같은 백그라운드 재조회는 행을 그대로 두고 
   await refetching;
 });
 
-test("초기화를 누르면 스켈레톤을 거쳐 새로 받은 행이 보인다", async () => {
-  const release = holdAfterFirstList(
-    listBody({ items: [{ ...couponRow, title: "새로 받은 쿠폰" }] }),
+test("제목 아래 한 줄에 쿠폰 등록 버튼이 있고 초기화 버튼은 없다", async () => {
+  const { router } = renderCoupons();
+  await screen.findByRole("button", { name: "수정" });
+
+  expect(screen.queryByRole("button", { name: "초기화" })).toBeNull();
+  const create = screen.getByRole("button", { name: "쿠폰 등록" });
+  expect(create.closest('[data-slot="coupon-toolbar"]')).not.toBeNull();
+  fireEvent.click(create);
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/admin/coupons/new"),
   );
-  renderCoupons();
-  await screen.findByText("선물 쿠폰");
-
-  fireEvent.click(screen.getByRole("button", { name: "초기화" }));
-
-  expect(await screen.findByRole("status", { name: LIST_LABEL })).toBeVisible();
-  expect(screen.queryByText("선물 쿠폰")).toBeNull();
-  release();
-  expect(await screen.findByText("새로 받은 쿠폰")).toBeVisible();
 });
 
 test("쿠폰을 저장하면 옛 목록을 비우고 새로 받은 뒤 목록으로 돌아온다", async () => {
