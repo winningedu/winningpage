@@ -66,6 +66,7 @@ import {
   modeRows,
   statusLabel,
   stepLabel,
+  stepStatusLabel,
   terminalLabel,
 } from "./row";
 
@@ -394,7 +395,7 @@ function SessionDetailDialog({
                   <div className="flex items-center justify-between">
                     <span className="font-medium">{m.label}</span>
                     <span className="text-gray-500">
-                      {m.status}, 시도 {m.attempts}
+                      {stepStatusLabel(m.status)}, 시도 {m.attempts}
                     </span>
                   </div>
                   {m.issues.length > 0 && (

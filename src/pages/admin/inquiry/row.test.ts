@@ -6,10 +6,11 @@ import {
   modeRows,
   statusLabel,
   stepLabel,
+  stepStatusLabel,
   terminalLabel,
 } from "./row";
 
-const mode = {
+const mode: InquirySessionItem["generation"]["modes"][string] = {
   status: "pending",
   attempts: 0,
   startedAt: null,
@@ -104,5 +105,14 @@ describe("modeRows", () => {
       },
     });
     expect(rows[1]?.issues).toEqual(['{"code":"a"}', "b"]);
+  });
+});
+
+describe("단계 상태 라벨", () => {
+  test("대기, 진행 중, 완료, 실패로 보인다", () => {
+    expect(stepStatusLabel("pending")).toBe("대기");
+    expect(stepStatusLabel("running")).toBe("진행 중");
+    expect(stepStatusLabel("ok")).toBe("완료");
+    expect(stepStatusLabel("failed")).toBe("실패");
   });
 });

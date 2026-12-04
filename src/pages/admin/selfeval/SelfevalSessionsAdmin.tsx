@@ -61,9 +61,11 @@ import {
   areaLabel,
   canRecover,
   ledgerLabel,
+  reportTypeLabel,
   SELFEVAL_STATUS_OPTIONS,
   statusLabel,
   stepLabel,
+  stepStatusLabel,
   terminalLabel,
 } from "./row";
 
@@ -412,7 +414,7 @@ function SessionDetailDialog({
                   >
                     <span className="font-medium">{p.label}</span>
                     <span className="text-gray-500">
-                      {p.status}, 시도 {p.attempts}
+                      {stepStatusLabel(p.status)}, 시도 {p.attempts}
                     </span>
                   </li>
                 ))}
@@ -443,7 +445,7 @@ function SessionDetailDialog({
                   : detail.reports
                       .map(
                         (r) =>
-                          `${r.type} r${r.revision}${r.score === null ? "" : ` (${r.score}점)`}`,
+                          `${reportTypeLabel(r.type)} r${r.revision}${r.score === null ? "" : ` (${r.score}점)`}`,
                       )
                       .join(", ")}
               </div>

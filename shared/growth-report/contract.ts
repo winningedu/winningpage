@@ -43,7 +43,8 @@ export const growthReport = z.object({
     z.object({
       step: z.number(),
       label: z.string(),
-      status: z.string(),
+      // 서버 report/stepState.ts 가 이 네 값으로만 정규화한다.
+      status: z.enum(["pending", "running", "ok", "failed"]),
       attempts: z.number(),
     }),
   ),

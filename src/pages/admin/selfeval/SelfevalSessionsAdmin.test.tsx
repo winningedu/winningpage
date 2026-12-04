@@ -161,7 +161,9 @@ describe("SelfevalSessionsAdmin 상세 라우트", () => {
     ).toBeInTheDocument();
     expect(within(dialog).getByText("입력")).toBeInTheDocument();
     expect(within(dialog).getByText(/핵심 abcdef12/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/final r2 \(80점\)/)).toBeInTheDocument();
+    expect(within(dialog).getByText("완료, 시도 1")).toBeInTheDocument();
+    expect(within(dialog).getByText(/최종본 r2 \(80점\)/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/final r2/)).not.toBeInTheDocument();
     expect(lastListParams()).toEqual({ page: "2", pageSize: "20" });
     // 모달이 열려 있어 뒤의 목록은 접근성 트리에서 가려진다.
     expect(

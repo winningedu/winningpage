@@ -1,8 +1,13 @@
 // 서버 계약(GET /api/admin/selfeval-sessions)의 행 모양과 표시 변환.
-import type { SelfevalSessionItem } from "../../../../shared/selfeval-session/contract.js";
+import type {
+  SelfevalSessionDetail,
+  SelfevalSessionItem,
+} from "../../../../shared/selfeval-session/contract.js";
 
 export type { SelfevalSessionItem };
 export type SelfevalTerminal = NonNullable<SelfevalSessionItem["terminal"]>;
+type StepStatus = SelfevalSessionItem["progress"][number]["status"];
+type ReportType = SelfevalSessionDetail["reports"][number]["type"];
 
 const SELFEVAL_STEP_COUNT = 6;
 
@@ -20,6 +25,20 @@ const STATUS_LABELS: Record<string, string> = {
   archived: "종결",
 };
 
+const STEP_STATUS_LABELS: Record<StepStatus, string> = {
+  pending: "대기",
+  running: "진행 중",
+  ok: "완료",
+  failed: "실패",
+};
+
+const REPORT_TYPE_LABELS: Record<ReportType, string> = {
+  generation: "생성본",
+  edited: "편집본",
+  verification: "검증 리포트",
+  final: "최종본",
+};
+
 const AREA_LABELS: Record<string, string> = {
   subject: "교과",
   autonomy: "자율",
@@ -29,6 +48,14 @@ const AREA_LABELS: Record<string, string> = {
 
 export function statusLabel(status: string): string {
   return STATUS_LABELS[status] ?? status;
+}
+
+export function stepStatusLabel(status: StepStatus): string {
+  return STEP_STATUS_LABELS[status];
+}
+
+export function reportTypeLabel(type: ReportType): string {
+  return REPORT_TYPE_LABELS[type];
 }
 
 export function areaLabel(area: string | null): string {

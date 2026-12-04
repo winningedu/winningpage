@@ -30,11 +30,14 @@ const terminal = z
   .object({ reason: z.string(), at: z.string(), step: z.string().nullable() })
   .nullable();
 
+/** 단계 상태. 서버 parseStepState 가 이 네 값으로만 정규화한다. */
+const stepStatus = z.enum(["pending", "running", "ok", "failed"]);
+
 const progress = z.array(
   z.object({
     step: z.string(),
     label: z.string(),
-    status: z.string(),
+    status: stepStatus,
     attempts: z.number(),
   }),
 );
@@ -93,7 +96,8 @@ export const selfevalSessionDetail = z.object({
   reports: z.array(
     z.object({
       id: z.string(),
-      type: z.string(),
+      // selfeval_reports_report_type_check 와 같은 값.
+      type: z.enum(["generation", "edited", "verification", "final"]),
       revision: z.number(),
       score: z.number().nullable(),
       createdAt: z.string(),

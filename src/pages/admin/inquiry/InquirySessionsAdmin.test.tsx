@@ -18,6 +18,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 import { ApiError } from "@/lib/http/client";
 import { callsTo, on, resetApi } from "./fakeApi";
 import {
+  archivedItem,
   detailPath,
   LIST,
   listBody,
@@ -201,5 +202,14 @@ describe("InquirySessionsAdmin 상세 라우트", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(router.state.location.pathname).toBe("/admin/inquirySessions");
     expect(router.state.location.search).toBe("?status=completed");
+  });
+});
+
+describe("상세 단계 상태", () => {
+  test("단계 상태가 영어 값이 아니라 한국어로 보인다", async () => {
+    on("GET", detailPath("s-1"), archivedItem);
+    renderInquiry("/admin/inquirySessions/s-1");
+    const dialog = await screen.findByRole("dialog", { name: /김학생/ });
+    expect(within(dialog).getByText("실패, 시도 2")).toBeInTheDocument();
   });
 });

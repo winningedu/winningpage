@@ -61,6 +61,7 @@ import {
   ledgerLabel,
   statusLabel,
   stepLabel,
+  stepStatusLabel,
   terminalLabel,
 } from "./row";
 
@@ -389,7 +390,7 @@ function ReportDetailDialog({
                     {p.step}. {p.label}
                   </span>
                   <span className="text-gray-500">
-                    {p.status}, 시도 {p.attempts}
+                    {stepStatusLabel(p.status)}, 시도 {p.attempts}
                   </span>
                 </li>
               ))}
