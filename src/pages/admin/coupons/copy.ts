@@ -138,7 +138,7 @@ export const VALID_PERIOD_ORDER_TEXT =
 export const INPUT_CLASS = "h-9 w-full px-3 text-sm";
 
 // 달력 날짜 'YYYY-MM-DD' 를 'YYYY. MM. DD' 로 보인다. 시간대 변환이 없는 날짜 값이다.
-export function calendarDateText(date: string) {
+function calendarDateText(date: string) {
   return date.replaceAll("-", ". ");
 }
 
@@ -174,14 +174,6 @@ export function moneyText(value: number | string | null | undefined) {
 // 쓰는 기존 표기이고, is_active 는 실제로 "사용 여부" 라서 의미가 맞다.
 export function boolText(value: unknown) {
   return value ? "사용" : "미사용";
-}
-
-// stackable 은 불리언이지만 의미가 "사용 여부" 가 아니라 "다른 쿠폰과 결합 가능"
-// 이다, 여기에 '사용/미사용' 을 쓰면 목록이 거짓말을 한다(폼에서 라벨 없는
-// 체크박스를 쓴 것과 같은 이유). 헤더가 컬럼명을 이미 들고 있으므로 값은 기호로만
-// 표시한다. 새 한국어 문구를 만들지 않는 쪽의 선택이다.
-export function flagMark(value: unknown) {
-  return value ? "✓" : "-";
 }
 
 // timestamptz 를 보는 사람의 브라우저 시간대 'YYYY-MM-DD HH:mm' 로 보인다.
