@@ -264,6 +264,39 @@ select pg_temp.expect_text('profiles 삭제 뒤 첨부 소유자',
   (select coalesce(owner_id::text, 'null') from public.qna_attachments where id = (select v from fx where k = 'up1')), 'null');
 
 -- ---------------------------------------------------------------------
+-- 5b) 제목 검색 누출: 목록 API(api/_routes/qna/posts.ts)가 만드는 조건과 같다.
+--   삭제 글 제외, (잠기지 않은 글 또는 본인 글) 이면서 제목 ilike. 비회원은 본인 조건이 없다.
+-- ---------------------------------------------------------------------
+create function pg_temp.mk_title_post(p_author uuid, p_title text, p_secret boolean, p_hidden boolean) returns void
+language sql as $$
+  insert into public.qna_posts (author_id, author_name, kind, title, body, is_secret, status, hidden_at)
+  values (p_author, '작성자', 'etc', p_title, '본문', p_secret, 'waiting', case when p_hidden then now() end);
+$$;
+
+create function pg_temp.search_titles(p_uid uuid, p_word text) returns text
+language sql as $$
+  select coalesce(string_agg(title, ',' order by title), '')
+  from public.qna_posts
+  where deleted_at is null
+    and ((is_secret = false and hidden_at is null) or (p_uid is not null and author_id = p_uid))
+    and title ilike '%' || p_word || '%';
+$$;
+
+select pg_temp.mk_title_post((select v from fx where k = 'b'), '검색열쇠 b 비밀글', true, false);
+select pg_temp.mk_title_post((select v from fx where k = 'c'), '검색열쇠 c 비밀글', true, false);
+select pg_temp.mk_title_post((select v from fx where k = 'c'), '검색열쇠 c 숨김글', false, true);
+select pg_temp.mk_title_post((select v from fx where k = 'c'), '검색열쇠 c 공개글', false, false);
+
+select pg_temp.expect_text('검색: 회원 b 는 본인 비밀글과 남의 공개글만 찾는다',
+  pg_temp.search_titles((select v from fx where k = 'b'), '검색열쇠'), '검색열쇠 b 비밀글,검색열쇠 c 공개글');
+select pg_temp.expect_text('검색: 남의 비밀글 제목 낱말은 아무것도 돌려주지 않는다',
+  pg_temp.search_titles((select v from fx where k = 'b'), 'c 비밀'), '');
+select pg_temp.expect_text('검색: 남의 숨김글 제목 낱말은 아무것도 돌려주지 않는다',
+  pg_temp.search_titles((select v from fx where k = 'b'), 'c 숨김'), '');
+select pg_temp.expect_text('검색: 비회원은 공개글만 찾는다',
+  pg_temp.search_titles(null, '검색열쇠'), '검색열쇠 c 공개글');
+
+-- ---------------------------------------------------------------------
 -- 6) 권한: anon, authenticated 는 표와 함수에 닿지 않는다
 -- ---------------------------------------------------------------------
 select pg_temp.expect_text('anon, authenticated 표 권한',
