@@ -340,6 +340,7 @@ const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
       // 세부 페이지 관리(page_contents)에 회사소개 문구가 들어 있어 회사소식과
       // 같은 계열로 본다(2026-08-22 확정).
       { key: "pageContents", label: "세부 페이지 관리" },
+      { key: "qnaPosts", label: "온라인문의" },
     ],
   },
   // 서비스 관리 — 판매 중인 서비스의 운영 화면을 전부 모은 최대 그룹(16개)이다.
