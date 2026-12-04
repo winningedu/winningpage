@@ -3,11 +3,13 @@
 // vercel.json 이 이 경로들을 /api/app 진입 함수로 보낸다(api/_routes/app.test.ts 가 본다).
 
 import { baseFactory } from "../../_lib/hono/factory.js";
+import { attachments } from "./attachments.js";
 import { posts } from "./posts.js";
 import { uploads, uploadUrl } from "./uploads.js";
 
 export const qna = baseFactory
   .createApp()
+  .route("/attachments", attachments)
   .route("/posts", posts)
   .route("/upload-url", uploadUrl)
   .route("/uploads", uploads);
