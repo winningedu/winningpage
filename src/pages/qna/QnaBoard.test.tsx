@@ -49,6 +49,7 @@ const ROWS = [
     kind: "usage",
     title: "리포트 PDF 저장이 안 돼요",
     locked: false,
+    unpublished: false,
     authorName: "박*연",
     status: "answered",
     createdAt: "2026-11-30T03:00:00.000Z",
@@ -58,8 +59,9 @@ const ROWS = [
     id: "p7",
     number: 7,
     kind: "intro",
-    title: "비밀글입니다",
+    title: "결제 환불 문의드려요",
     locked: true,
+    unpublished: false,
     authorName: "이*희",
     status: "consulting",
     createdAt: "2026-11-29T03:00:00.000Z",
@@ -71,9 +73,22 @@ const ROWS = [
     kind: "etc",
     title: "내가 쓴 비밀글",
     locked: true,
+    unpublished: false,
     authorName: "김민준",
     status: "waiting",
     createdAt: "2026-11-28T03:00:00.000Z",
+    isMine: true,
+  },
+  {
+    id: "p5",
+    number: 5,
+    kind: "usage",
+    title: "내가 미게시된 글",
+    locked: false,
+    unpublished: true,
+    authorName: "김민준",
+    status: "waiting",
+    createdAt: "2026-11-27T03:00:00.000Z",
     isMine: true,
   },
 ];
@@ -144,11 +159,25 @@ describe("QnaBoard 목록", () => {
     expect(group).not.toContainElement(title);
   });
 
-  test("잠긴 글은 자물쇠(대체 텍스트 비밀글)와 서버가 준 제목을 보인다", async () => {
+  test("미게시 글은 제목 앞에 [미게시] 를 붙이고 공개 글에는 붙이지 않는다", async () => {
     respond(ROWS);
     renderBoard();
 
-    const row = (await screen.findByText("비밀글입니다")).closest(
+    const mine = (await screen.findByText("내가 미게시된 글")).closest(
+      "li",
+    ) as HTMLElement;
+    expect(within(mine).getByText("[미게시]")).toBeInTheDocument();
+    const open = screen
+      .getByText("리포트 PDF 저장이 안 돼요")
+      .closest("li") as HTMLElement;
+    expect(within(open).queryByText("[미게시]")).toBeNull();
+  });
+
+  test("비밀글은 자물쇠(대체 텍스트 비밀글)와 실제 제목을 보인다", async () => {
+    respond(ROWS);
+    renderBoard();
+
+    const row = (await screen.findByText("결제 환불 문의드려요")).closest(
       "li",
     ) as HTMLElement;
     expect(
@@ -161,7 +190,7 @@ describe("QnaBoard 목록", () => {
     respond(ROWS);
     renderBoard();
 
-    fireEvent.click(await screen.findByText("비밀글입니다"));
+    fireEvent.click(await screen.findByText("결제 환불 문의드려요"));
 
     expect(
       await screen.findByText("비밀글은 작성자와 관리자만 볼 수 있어요."),
