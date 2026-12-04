@@ -47,6 +47,10 @@ test("order_item_id 가 bigint 라 숫자로 내려와도 매출 행을 읽는�
         refunded_amount: 0,
         revenue_status: "normal",
         net_amount: 1000,
+        method: "계좌이체",
+        card_issuer_code: null,
+        approve_no: null,
+        easy_pay_provider: null,
       },
     ],
   };

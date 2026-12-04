@@ -33,6 +33,11 @@ export const revenueRowSchema = z.object({
   refunded_amount: z.number().nullable(),
   revenue_status: z.string(),
   net_amount: z.number().nullable(),
+  // 토스 결제 응답에서 뽑은 결제수단 정보(REV-01#14). 카드사는 코드라 화면이 이름으로 바꾼다.
+  method: z.string().nullable(),
+  card_issuer_code: z.string().nullable(),
+  approve_no: z.string().nullable(),
+  easy_pay_provider: z.string().nullable(),
 });
 
 export const revenueResponseSchema = z.object({

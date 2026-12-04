@@ -27,6 +27,10 @@ const row = (id: number, service: string, name: string) => ({
   refunded_amount: 0,
   revenue_status: "normal",
   net_amount: 1000,
+  method: "카드",
+  card_issuer_code: "41",
+  approve_no: `A${id}`,
+  easy_pay_provider: null,
 });
 
 const get = vi.hoisted(() => vi.fn());
@@ -126,6 +130,20 @@ test("표 머리글은 열 머리글이고 데이터가 없으면 안내를 보�
   expect(heads[0]).toHaveAttribute("scope", "col");
 });
 
+test("표에 결제수단과 승인번호 칸이 있다", async () => {
+  renderScreen();
+  await screen.findByText("목표결제자");
+
+  expect(
+    screen.getByRole("columnheader", { name: "결제수단" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("columnheader", { name: "승인번호" }),
+  ).toBeInTheDocument();
+  expect(screen.getAllByText("신한카드")).toHaveLength(2);
+  expect(screen.getByText("A1")).toBeInTheDocument();
+});
+
 test("선택 기간 매출 타일은 작은 카드다", async () => {
   renderScreen();
   await screen.findByText("목표결제자");
@@ -139,8 +157,10 @@ test("불러오는 동안 표와 요약 카드 자리에 스켈레톤이 role=st
   renderScreen();
 
   const table = screen.getByRole("status", { name: TABLE_LABEL });
-  // 번호 없이 머리글 8칸과 같은 열 수다.
-  expect(table.querySelector('[data-part="header"]')?.children).toHaveLength(8);
+  // 번호 없이 머리글 10칸과 같은 열 수다.
+  expect(table.querySelector('[data-part="header"]')?.children).toHaveLength(
+    10,
+  );
   const cards = screen.getByRole("status", { name: CARDS_LABEL });
   expect(cards.querySelectorAll('[data-part="card"]')).toHaveLength(4);
   // 응답 전에 0원 카드를 보이지 않는다.

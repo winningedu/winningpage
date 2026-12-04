@@ -8601,7 +8601,10 @@ export type Database = {
       };
       admin_revenue_items: {
         Row: {
+          approve_no: string | null;
+          card_issuer_code: string | null;
           discount_amount: number | null;
+          easy_pay_provider: string | null;
           item_name: string;
           list_amount: number | null;
           method: string | null;

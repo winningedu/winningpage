@@ -24,6 +24,10 @@ import {
   revenueRowsQuery,
   revenueServicesQuery,
 } from "@/pages/admin/revenue/api";
+import {
+  approvalLabel,
+  paymentMethodLabel,
+} from "@/pages/admin/revenue/paymentDisplay";
 import RevenueDashboard from "@/pages/admin/revenue/RevenueDashboard";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastWarning } from "@/pages/admin/shared/adminToast";
@@ -71,6 +75,8 @@ const REVENUE_EXPORT_COLUMNS = [
   { key: "paid_amount", label: "최종 결제 금액", type: "money" },
   { key: "refunded_amount", label: "환불 금액", type: "money" },
   { key: "net_amount", label: "순매출", type: "money" },
+  { key: "payment_method_label", label: "결제수단" },
+  { key: "approval_label", label: "승인번호" },
   { key: "revenue_status", label: "상태" },
 ];
 
@@ -257,7 +263,11 @@ export default function RevenueAdmin() {
   function exportRevenue() {
     downloadCsv(
       `매출및결제_${fromYmd}_${toYmd}.csv`,
-      filteredPeriod as unknown as Record<string, unknown>[],
+      filteredPeriod.map((row) => ({
+        ...row,
+        payment_method_label: paymentMethodLabel(row),
+        approval_label: approvalLabel(row),
+      })),
       REVENUE_EXPORT_COLUMNS,
     );
   }
@@ -382,7 +392,7 @@ export default function RevenueAdmin() {
 
       {loading ? (
         <AdminTableSkeleton
-          columns={8}
+          columns={10}
           label="매출 및 결제 목록을 불러오는 중입니다."
         />
       ) : (
@@ -414,6 +424,12 @@ export default function RevenueAdmin() {
                 <TableHead scope="col" className={`${HEAD} text-right`}>
                   최종 결제 금액
                 </TableHead>
+                <TableHead scope="col" className={HEAD}>
+                  결제수단
+                </TableHead>
+                <TableHead scope="col" className={HEAD}>
+                  승인번호
+                </TableHead>
                 <TableHead scope="col" className={`${HEAD} w-24`}>
                   상태
                 </TableHead>
@@ -423,7 +439,7 @@ export default function RevenueAdmin() {
               {filteredPeriod.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={8}
+                    colSpan={10}
                     className="whitespace-normal px-4 py-12 text-center text-muted-foreground"
                   >
                     이 기간에 결제 내역이 없습니다.
@@ -454,6 +470,12 @@ export default function RevenueAdmin() {
                     </TableCell>
                     <TableCell className="px-4 py-3 text-right font-medium">
                       {formatMoney(Number(row.paid_amount || 0))}
+                    </TableCell>
+                    <TableCell className="whitespace-normal px-4 py-3">
+                      {paymentMethodLabel(row)}
+                    </TableCell>
+                    <TableCell className="px-4 py-3 tabular-nums">
+                      {approvalLabel(row)}
                     </TableCell>
                     <TableCell className="px-4 py-3">
                       {row.revenue_status === "refunded" ? (
