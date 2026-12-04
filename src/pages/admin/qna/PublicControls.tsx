@@ -31,6 +31,13 @@ export default function PublicControls({ post }: { post: AdminQnaDetail }) {
       toastWarning("제목과 본문을 입력해 주세요.");
       return;
     }
+    const ok = await confirmAdmin({
+      title: "가린 내용으로 바꿀까요?",
+      description:
+        "공개 화면에는 가린 제목과 본문만 보이고, 원문은 관리자만 볼 수 있어요. 가린 뒤에는 작성자가 글을 수정할 수 없어요.",
+      confirmLabel: "바꾸기",
+    });
+    if (!ok) return;
     const saved = await run(
       {
         method: "post",

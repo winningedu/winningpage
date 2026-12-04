@@ -252,6 +252,7 @@ test("개인정보 가리기는 고친 제목과 본문을 보내고, 가리기 
     target: { value: "영수증을 다시 받고 싶어요.\n연락처 ***" },
   });
   fireEvent.click(screen.getByRole("button", { name: "가린 내용 저장" }));
+  fireEvent.click(await screen.findByRole("button", { name: "바꾸기" }));
 
   await waitFor(() => expect(toastTitle()).toBe("개인정보를 가렸어요."));
   expect(callsTo("POST", `${POST1}/redact`)[0]?.options.json).toEqual({
@@ -270,6 +271,29 @@ test("개인정보 가리기는 고친 제목과 본문을 보내고, 가리기 
   expect(
     await screen.findByText("원래 본문 010-1234-5678"),
   ).toBeInTheDocument();
+});
+
+test("가린 내용 저장은 먼저 확인을 묻고, 취소하면 보내지 않는다", async () => {
+  on("POST", `${POST1}/redact`, { updatedAt: NEXT });
+  renderQna(`${PATH}/${ID1}`);
+
+  fireEvent.click(
+    await screen.findByRole("button", { name: "개인정보 가리기" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "가린 내용 저장" }));
+  expect(
+    await screen.findByText("가린 내용으로 바꿀까요?"),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText(
+      "공개 화면에는 가린 제목과 본문만 보이고, 원문은 관리자만 볼 수 있어요. 가린 뒤에는 작성자가 글을 수정할 수 없어요.",
+    ),
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "취소" }));
+  await waitFor(() =>
+    expect(screen.queryByText("가린 내용으로 바꿀까요?")).toBeNull(),
+  );
+  expect(callsTo("POST", `${POST1}/redact`)).toHaveLength(0);
 });
 
 test("다른 관리자가 먼저 바꿨으면(409) 알리고 다시 불러온다", async () => {
