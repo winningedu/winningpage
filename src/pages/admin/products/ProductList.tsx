@@ -22,6 +22,7 @@ import {
   salePriceText,
   statusText,
 } from "./display";
+import ExportDialog from "./ExportDialog";
 import { PRODUCTS_PATH } from "./paths";
 
 // 명세 PRD-01#4 의 칸 순서. 관리하기 칸은 고정 칸이라 따로 그린다.
@@ -49,6 +50,7 @@ export default function ProductList() {
   const [categoryKey, setCategoryKey] = useState<string | null>(null);
   const [tab, setTab] = useState<StatusTab>("selling");
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
 
   const categories = query.data?.categories ?? [];
   const inCategory = (query.data?.items ?? []).filter(
@@ -123,7 +125,17 @@ export default function ProductList() {
               </TabsList>
             </Tabs>
 
-            <AdminTableFrame label="상품 목록" className="mt-4 min-w-240">
+            <div className="mt-4 flex justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setExportDialogOpen(true)}
+              >
+                엑셀 다운로드
+              </Button>
+            </div>
+
+            <AdminTableFrame label="상품 목록" className="mt-2 min-w-240">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   {LIST_COLUMNS.map((name) => (
@@ -206,6 +218,12 @@ export default function ProductList() {
           </>
         )}
       </div>
+      {exportDialogOpen && (
+        <ExportDialog
+          products={shown}
+          onClose={() => setExportDialogOpen(false)}
+        />
+      )}
       {categoryDialogOpen && query.data && (
         <CategoryDialog
           categories={query.data.categories}
