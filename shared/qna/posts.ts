@@ -54,6 +54,9 @@ export const QNA_BODY_MAX = 3000;
 
 export const QNA_PAGE_SIZE = 10;
 
+/** 쪽 번호 상한. 터무니없이 큰 값이 DB 범위 오류가 되지 않게 계약에서 자른다. */
+export const QNA_PAGE_MAX = 10000;
+
 /** 회원별 최근 1시간 글 수. 이미 이만큼이면 다음 글은 WC111(삭제 글 포함). */
 export const QNA_HOURLY_POST_LIMIT = 5;
 
@@ -95,7 +98,16 @@ export const qnaStatus = z.enum([
   ...QNA_ANSWER_STATUSES,
 ]);
 
-export const titleText = z.string().trim().min(1).max(QNA_TITLE_MAX);
+/** 줄바꿈, 탭 같은 제어 문자는 알림톡 변수에 가짜 줄을 넣을 수 있어 한 줄 칸에서는 받지 않는다. */
+const singleLine = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .regex(/^[^\p{Cc}]+$/u, "줄바꿈 같은 제어 문자는 쓸 수 없어요");
+
+export const titleText = singleLine(QNA_TITLE_MAX);
 
 /** 본문은 받은 그대로 저장한다(일반 텍스트). 공백만 있으면 거절한다. */
 export const bodyText = z
@@ -103,13 +115,11 @@ export const bodyText = z
   .max(QNA_BODY_MAX)
   .refine((value) => value.trim() !== "");
 
-const requiredText = (max: number) => z.string().trim().min(1).max(max);
-
 /** 도입 문의 추가 칸. kind 가 intro 일 때만 있고, 아니면 intro 는 null 이다(DB check 와 같다). */
 export const introFields = z.strictObject({
-  orgName: requiredText(100),
+  orgName: singleLine(100),
   orgType: z.enum(QNA_ORG_TYPES),
-  contactName: requiredText(50),
+  contactName: singleLine(50),
   expectedUsers: z.int().min(1).max(2147483647),
 });
 
@@ -125,7 +135,7 @@ export const postIdParams = z.object({ id: z.guid() });
 
 /** GET /api/qna/posts. q 는 잠기지 않은 글과 본인 글의 제목에만 건다. mine 은 로그인 필요. */
 export const listQuery = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(QNA_PAGE_MAX).default(1),
   kind: qnaKind.optional(),
   q: z.string().trim().max(QNA_TITLE_MAX).optional(),
   mine: z

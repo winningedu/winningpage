@@ -77,5 +77,7 @@ describe("adminListQuery", () => {
       page: 3,
     });
     expect(ok(adminListQuery, { status: "closed" })).toBe(false);
+    expect(ok(adminListQuery, { page: "10000" })).toBe(true);
+    expect(ok(adminListQuery, { page: "10001" })).toBe(false);
   });
 });
