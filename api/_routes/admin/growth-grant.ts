@@ -27,6 +27,7 @@ import {
 } from "../../_lib/growth/ops/grant.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
+import { idempotency } from "../../_lib/hono/idempotency.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 import {
@@ -45,66 +46,82 @@ export const growthGrant = adminFactory
   .createApp()
   // 모양만 거르고 값 규칙과 한국어 사유는 validateGrantBody 가 맡는다.
   // 정의되지 않은 키는 400 으로 막아 insert 에는 buildGrantRow 의 컬럼만 간다.
-  .post("/", guard, validate("json", growthGrantBody), async (c) => {
-    const parsed = validateGrantBody(c.req.valid("json"));
-    if (!parsed.ok) {
-      throw new ProblemError(400, parsed.reason, GROWTH_OPS_ERROR.INVALID_BODY);
-    }
-    const { body } = parsed;
-    const db = c.var.supabaseAdmin;
-    const actorId = c.var.userId;
-    if (!actorId) throw new Error("관리자 id 가 없습니다.");
+  .post(
+    "/",
+    guard,
+    idempotency(),
+    validate("json", growthGrantBody),
+    async (c) => {
+      const parsed = validateGrantBody(c.req.valid("json"));
+      if (!parsed.ok) {
+        throw new ProblemError(
+          400,
+          parsed.reason,
+          GROWTH_OPS_ERROR.INVALID_BODY,
+        );
+      }
+      const { body } = parsed;
+      const db = c.var.supabaseAdmin;
+      const actorId = c.var.userId;
+      if (!actorId) throw new Error("관리자 id 가 없습니다.");
 
-    const { data: profile, error: profileError } = await db
-      .from("profiles")
-      .select("id, member_type")
-      .eq("id", body.profileId)
-      .maybeSingle();
-    if (profileError)
-      throw new Error(`profiles 조회 실패: ${profileError.message}`);
-    if (!profile) {
-      throw new ProblemError(
-        404,
-        "회원을 찾을 수 없습니다.",
-        GROWTH_OPS_ERROR.PROFILE_NOT_FOUND,
+      const { data: profile, error: profileError } = await db
+        .from("profiles")
+        .select("id, member_type")
+        .eq("id", body.profileId)
+        .maybeSingle();
+      if (profileError)
+        throw new Error(`profiles 조회 실패: ${profileError.message}`);
+      if (!profile) {
+        throw new ProblemError(
+          404,
+          "회원을 찾을 수 없습니다.",
+          GROWTH_OPS_ERROR.PROFILE_NOT_FOUND,
+        );
+      }
+      if (profile.member_type !== "student") {
+        throw new ProblemError(
+          400,
+          "학생 회원에게만 부여할 수 있습니다.",
+          GROWTH_OPS_ERROR.NOT_STUDENT,
+        );
+      }
+
+      const row = buildGrantRow(body, actorId, new Date().toISOString());
+      const { data: inserted, error: insertError } = await db
+        .from("program_access_grants")
+        .insert(row)
+        .select("id")
+        .single();
+      if (insertError)
+        throw new Error(
+          `program_access_grants 부여 실패: ${insertError.message}`,
+        );
+
+      const { error: syncError } = await db.rpc(
+        "fn_sync_program_access_cache",
+        {
+          p_profile_id: body.profileId,
+          p_program_key: GROWTH_PROGRAM_KEY,
+        },
       );
-    }
-    if (profile.member_type !== "student") {
-      throw new ProblemError(
-        400,
-        "학생 회원에게만 부여할 수 있습니다.",
-        GROWTH_OPS_ERROR.NOT_STUDENT,
-      );
-    }
+      if (syncError)
+        throw new Error(
+          `fn_sync_program_access_cache 실패: ${syncError.message}`,
+        );
 
-    const row = buildGrantRow(body, actorId, new Date().toISOString());
-    const { data: inserted, error: insertError } = await db
-      .from("program_access_grants")
-      .insert(row)
-      .select("id")
-      .single();
-    if (insertError)
-      throw new Error(
-        `program_access_grants 부여 실패: ${insertError.message}`,
+      const config = SERVICE_CONFIGS.growth;
+      if (!config) throw new Error("SERVICE_CONFIGS.growth 가 없습니다.");
+      const quota = await readQuotaSnapshot(
+        db,
+        body.profileId,
+        await findProgramAccessRow(db, body.profileId, config),
       );
 
-    const { error: syncError } = await db.rpc("fn_sync_program_access_cache", {
-      p_profile_id: body.profileId,
-      p_program_key: GROWTH_PROGRAM_KEY,
-    });
-    if (syncError)
-      throw new Error(
-        `fn_sync_program_access_cache 실패: ${syncError.message}`,
-      );
-
-    const config = SERVICE_CONFIGS.growth;
-    if (!config) throw new Error("SERVICE_CONFIGS.growth 가 없습니다.");
-    const quota = await readQuotaSnapshot(
-      db,
-      body.profileId,
-      await findProgramAccessRow(db, body.profileId, config),
-    );
-
-    return c.json({ grantId: inserted.id, quota } satisfies GrowthGrantResult);
-  })
+      return c.json({
+        grantId: inserted.id,
+        quota,
+      } satisfies GrowthGrantResult);
+    },
+  )
   .all("/", methodNotAllowed("POST"));

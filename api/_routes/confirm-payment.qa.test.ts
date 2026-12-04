@@ -9,7 +9,15 @@ import {
   type KitState,
 } from "../_lib/console/consoleTestKit.js";
 
-const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
+const kit = vi.hoisted(() => ({
+  state: null as unknown as KitState,
+  toss: vi.fn(),
+}));
+
+// 토스 호출은 outboundFetch(direct) 로 나간다. 전송 계층만 대체한다.
+vi.mock("../_lib/outbound.js", () => ({
+  outboundFetch: (...args: unknown[]) => kit.toss(...args),
+}));
 
 vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../_lib/supabaseAdmin.js")>()),
@@ -30,7 +38,7 @@ const post = () =>
 
 beforeEach(() => {
   vi.stubEnv("TOSS_SECRET_KEY", "test_sk");
-  vi.stubGlobal("fetch", vi.fn());
+  kit.toss.mockReset();
   kit.state = createKitState();
   kit.state.rows.orders = () => ({
     id: "order_1",
@@ -47,7 +55,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
-  vi.unstubAllGlobals();
 });
 
 test.each([
@@ -65,11 +72,11 @@ test.each([
     detail: "QA 계정이라 이 기능은 작동하지 않아요.",
     code: "QA_ACCOUNT_RESTRICTED",
   });
-  expect(fetch).not.toHaveBeenCalled();
+  expect(kit.toss).not.toHaveBeenCalled();
 });
 
 test("QA 계정이 아니면 토스 승인까지 진행한다", async () => {
-  vi.mocked(fetch).mockResolvedValue({
+  kit.toss.mockResolvedValue({
     ok: false,
     status: 400,
     json: async () => ({ code: "REJECT", message: "x" }),
@@ -77,5 +84,5 @@ test("QA 계정이 아니면 토스 승인까지 진행한다", async () => {
 
   await post();
 
-  expect(fetch).toHaveBeenCalled();
+  expect(kit.toss).toHaveBeenCalled();
 });

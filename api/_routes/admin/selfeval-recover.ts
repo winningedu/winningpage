@@ -27,6 +27,7 @@ import {
 } from "../../../shared/selfeval-ops/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
+import { idempotency } from "../../_lib/hono/idempotency.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 import {
@@ -56,123 +57,138 @@ const guard = admin({
 
 export const selfevalRecover = adminFactory
   .createApp()
-  .post("/", guard, validate("json", selfevalRecoverBody), async (c) => {
-    const parsed = validateRecoverBody(c.req.valid("json"));
-    if (!parsed.ok) {
-      throw new ProblemError(
-        400,
-        parsed.reason,
-        SELFEVAL_OPS_ERROR.INVALID_BODY,
-      );
-    }
-    const db = c.var.supabaseAdmin;
+  .post(
+    "/",
+    guard,
+    idempotency(),
+    validate("json", selfevalRecoverBody),
+    async (c) => {
+      const parsed = validateRecoverBody(c.req.valid("json"));
+      if (!parsed.ok) {
+        throw new ProblemError(
+          400,
+          parsed.reason,
+          SELFEVAL_OPS_ERROR.INVALID_BODY,
+        );
+      }
+      const db = c.var.supabaseAdmin;
 
-    const { data: source, error: sourceError } = await db
-      .from("selfeval_sessions")
-      .select(SOURCE_COLUMNS)
-      .eq("id", parsed.sessionId)
-      .maybeSingle();
-    if (sourceError)
-      throw new Error(`selfeval_sessions 조회 실패: ${sourceError.message}`);
-    if (!source) {
-      throw new ProblemError(
-        404,
-        "세션을 찾을 수 없습니다.",
-        SELFEVAL_OPS_ERROR.SESSION_NOT_FOUND,
-      );
-    }
-    const row = source as RecoverSourceRow;
-
-    const verdict = canRecover(row);
-    if (!verdict.ok) {
-      const message =
-        verdict.code === "ALREADY_RECOVERED"
-          ? "이미 복구한 세션입니다."
-          : NOT_RECOVERABLE_MESSAGE;
-      throw new ProblemError(409, message, verdict.code);
-    }
-
-    const openMessage = "이 학생에게 진행 중인 세션이 있어 복구할 수 없습니다.";
-    // 미완 세션 확인과 선택 활동 읽기는 서로 기다릴 필요가 없다. 오류는 확인 순서대로 본다.
-    const [{ data: open, error: openError }, activityRead] = await Promise.all([
-      db
+      const { data: source, error: sourceError } = await db
         .from("selfeval_sessions")
-        .select("id")
-        .eq("profile_id", row.profile_id)
-        .in("status", ["draft", "in_progress"])
-        .limit(1),
-      db
-        .from("selfeval_session_activities")
-        .select(
-          "activity_record_id, role, fit_score, fit_reasons, analysis, analysis_source",
-        )
-        .eq("session_id", row.id),
-    ]);
-    if (openError) throw new Error(`미완 세션 조회 실패: ${openError.message}`);
-    if ((open ?? []).length > 0) {
-      throw new ProblemError(409, openMessage, SELFEVAL_OPS_ERROR.SESSION_OPEN);
-    }
+        .select(SOURCE_COLUMNS)
+        .eq("id", parsed.sessionId)
+        .maybeSingle();
+      if (sourceError)
+        throw new Error(`selfeval_sessions 조회 실패: ${sourceError.message}`);
+      if (!source) {
+        throw new ProblemError(
+          404,
+          "세션을 찾을 수 없습니다.",
+          SELFEVAL_OPS_ERROR.SESSION_NOT_FOUND,
+        );
+      }
+      const row = source as RecoverSourceRow;
 
-    const { data: activities, error: activityError } = activityRead;
-    if (activityError)
-      throw new Error(`선택 활동 조회 실패: ${activityError.message}`);
+      const verdict = canRecover(row);
+      if (!verdict.ok) {
+        const message =
+          verdict.code === "ALREADY_RECOVERED"
+            ? "이미 복구한 세션입니다."
+            : NOT_RECOVERABLE_MESSAGE;
+        throw new ProblemError(409, message, verdict.code);
+      }
 
-    const nowIso = new Date().toISOString();
-    const { data: created, error: insertError } = await db
-      .from("selfeval_sessions")
-      .insert(cloneSessionForRecovery(row, nowIso))
-      .select("id")
-      .single();
-    if (insertError) {
-      // 위 확인과 insert 사이에 학생이 세션을 만든 경우(학생당 미완 1개 부분 유니크).
-      if (insertError.code === PG_UNIQUE_VIOLATION) {
+      const openMessage =
+        "이 학생에게 진행 중인 세션이 있어 복구할 수 없습니다.";
+      // 미완 세션 확인과 선택 활동 읽기는 서로 기다릴 필요가 없다. 오류는 확인 순서대로 본다.
+      const [{ data: open, error: openError }, activityRead] =
+        await Promise.all([
+          db
+            .from("selfeval_sessions")
+            .select("id")
+            .eq("profile_id", row.profile_id)
+            .in("status", ["draft", "in_progress"])
+            .limit(1),
+          db
+            .from("selfeval_session_activities")
+            .select(
+              "activity_record_id, role, fit_score, fit_reasons, analysis, analysis_source",
+            )
+            .eq("session_id", row.id),
+        ]);
+      if (openError)
+        throw new Error(`미완 세션 조회 실패: ${openError.message}`);
+      if ((open ?? []).length > 0) {
         throw new ProblemError(
           409,
           openMessage,
           SELFEVAL_OPS_ERROR.SESSION_OPEN,
         );
       }
-      throw new Error(`복구 세션 생성 실패: ${insertError.message}`);
-    }
 
-    const copies = cloneActivitiesForRecovery(
-      (activities ?? []) as RecoverActivityRow[],
-      created.id,
-      row.profile_id,
-    );
-    if (copies.length > 0) {
-      const { error: copyError } = await db
-        .from("selfeval_session_activities")
-        .insert(copies);
-      if (copyError) {
-        // 활동이 빠진 draft 가 남으면 학생이 2단계에서 막히므로 새 세션을 되돌린다.
-        await db.from("selfeval_sessions").delete().eq("id", created.id);
-        throw new Error(`선택 활동 복제 실패: ${copyError.message}`);
+      const { data: activities, error: activityError } = activityRead;
+      if (activityError)
+        throw new Error(`선택 활동 조회 실패: ${activityError.message}`);
+
+      const nowIso = new Date().toISOString();
+      const { data: created, error: insertError } = await db
+        .from("selfeval_sessions")
+        .insert(cloneSessionForRecovery(row, nowIso))
+        .select("id")
+        .single();
+      if (insertError) {
+        // 위 확인과 insert 사이에 학생이 세션을 만든 경우(학생당 미완 1개 부분 유니크).
+        if (insertError.code === PG_UNIQUE_VIOLATION) {
+          throw new ProblemError(
+            409,
+            openMessage,
+            SELFEVAL_OPS_ERROR.SESSION_OPEN,
+          );
+        }
+        throw new Error(`복구 세션 생성 실패: ${insertError.message}`);
       }
-    }
 
-    const state =
-      row.step_state && typeof row.step_state === "object"
-        ? row.step_state
-        : {};
-    const { data: marked, error: markError } = await db
-      .from("selfeval_sessions")
-      .update({ step_state: { ...state, recoveredTo: created.id } })
-      .eq("id", row.id)
-      .eq("status", "archived")
-      .select("id");
-    if (markError)
-      throw new Error(`원본 recoveredTo 기록 실패: ${markError.message}`);
-    if ((marked ?? []).length === 0) {
-      // 원본이 그 사이 바뀌어 표시가 안 됐다. 새 세션을 남기면 학생의 미완 세션 자리를 막는다.
-      await db.from("selfeval_sessions").delete().eq("id", created.id);
-      throw new ProblemError(
-        409,
-        NOT_RECOVERABLE_MESSAGE,
-        SELFEVAL_OPS_ERROR.NOT_RECOVERABLE,
+      const copies = cloneActivitiesForRecovery(
+        (activities ?? []) as RecoverActivityRow[],
+        created.id,
+        row.profile_id,
       );
-    }
+      if (copies.length > 0) {
+        const { error: copyError } = await db
+          .from("selfeval_session_activities")
+          .insert(copies);
+        if (copyError) {
+          // 활동이 빠진 draft 가 남으면 학생이 2단계에서 막히므로 새 세션을 되돌린다.
+          await db.from("selfeval_sessions").delete().eq("id", created.id);
+          throw new Error(`선택 활동 복제 실패: ${copyError.message}`);
+        }
+      }
 
-    return c.json({ newSessionId: created.id } satisfies SelfevalRecoverResult);
-  })
+      const state =
+        row.step_state && typeof row.step_state === "object"
+          ? row.step_state
+          : {};
+      const { data: marked, error: markError } = await db
+        .from("selfeval_sessions")
+        .update({ step_state: { ...state, recoveredTo: created.id } })
+        .eq("id", row.id)
+        .eq("status", "archived")
+        .select("id");
+      if (markError)
+        throw new Error(`원본 recoveredTo 기록 실패: ${markError.message}`);
+      if ((marked ?? []).length === 0) {
+        // 원본이 그 사이 바뀌어 표시가 안 됐다. 새 세션을 남기면 학생의 미완 세션 자리를 막는다.
+        await db.from("selfeval_sessions").delete().eq("id", created.id);
+        throw new ProblemError(
+          409,
+          NOT_RECOVERABLE_MESSAGE,
+          SELFEVAL_OPS_ERROR.NOT_RECOVERABLE,
+        );
+      }
+
+      return c.json({
+        newSessionId: created.id,
+      } satisfies SelfevalRecoverResult);
+    },
+  )
   .all("/", methodNotAllowed("POST"));

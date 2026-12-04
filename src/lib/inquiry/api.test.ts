@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-const { getAuthHeaderMock, fetchMock } = vi.hoisted(() => ({
-  getAuthHeaderMock: vi.fn(),
+const { getSessionMock, fetchMock } = vi.hoisted(() => ({
+  getSessionMock: vi.fn(),
   fetchMock: vi.fn(),
 }));
 
@@ -10,18 +10,10 @@ const { getAuthHeaderMock, fetchMock } = vi.hoisted(() => ({
 vi.mock("../supabase", () => ({
   supabase: {
     auth: {
-      getSession: async () => ({
-        data: { session: { user: { id: "u1" }, access_token: "tok" } },
-      }),
+      getSession: () => getSessionMock(),
     },
   },
 }));
-
-vi.mock("../apiFetch", async () => {
-  const actual =
-    await vi.importActual<typeof import("../apiFetch")>("../apiFetch");
-  return { ...actual, getAuthHeader: getAuthHeaderMock };
-});
 
 import { TimeoutError } from "ky";
 import {
@@ -55,8 +47,12 @@ function stubBrowserRequest() {
 
 const bodies = new WeakMap<Request, string>();
 
+const LOGGED_IN = {
+  data: { session: { user: { id: "u1" }, access_token: "tok" } },
+};
+
 beforeEach(() => {
-  getAuthHeaderMock.mockResolvedValue({ Authorization: "Bearer tok" });
+  getSessionMock.mockResolvedValue(LOGGED_IN);
   stubBrowserRequest();
   // 요청 본문은 ky 가 읽고 나면 다시 읽을 수 없어서 호출 시점에 복사해 둔다.
   vi.stubGlobal("fetch", async (request: Request) => {
@@ -66,7 +62,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  getAuthHeaderMock.mockReset();
+  getSessionMock.mockReset();
   fetchMock.mockReset();
   vi.unstubAllGlobals();
 });
@@ -149,7 +145,7 @@ describe("postSession", () => {
   });
 
   test("세션이 없으면 요청 없이 401 UNAUTHENTICATED 오류다", async () => {
-    getAuthHeaderMock.mockResolvedValue(null);
+    getSessionMock.mockResolvedValue({ data: { session: null } });
     expect(await postSession({ action: "resume" })).toMatchObject({
       kind: "error",
       status: 401,

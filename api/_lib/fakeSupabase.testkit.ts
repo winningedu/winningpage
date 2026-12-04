@@ -152,6 +152,13 @@ export function createFakeSupabase(db: FakeDb) {
   return {
     from: (table: string) => new Query(db, table),
     rpc: async (name: string, args: Record<string, unknown>) => {
+      // 멱등 키 함수는 따로 정하지 않으면 처음 요청으로 보고 rpcCalls 에 남기지 않는다(api/_lib/hono/idempotency.test.ts 가 본다).
+      if (!db.rpcs[name] && name.startsWith("fn_idempotency_")) {
+        return {
+          data: name === "fn_idempotency_claim" ? { state: "claimed" } : null,
+          error: null,
+        };
+      }
       db.rpcCalls.push({ name, args });
       // QA 판정 함수는 따로 정하지 않으면 qa_accounts 행으로 답한다(스위치는 켜진 것으로 본다).
       if (!db.rpcs[name] && name === "fn_is_qa_account") {

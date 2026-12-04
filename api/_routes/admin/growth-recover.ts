@@ -32,6 +32,7 @@ import {
 } from "../../_lib/growth/ops/recover.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
+import { idempotency } from "../../_lib/hono/idempotency.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 
@@ -51,94 +52,106 @@ const guard = admin({
 export const growthRecover = adminFactory
   .createApp()
   // 모양만 거르고 값 규칙과 한국어 사유는 validateRecoverBody 가 맡는다.
-  .post("/", guard, validate("json", growthRecoverBody), async (c) => {
-    const parsed = validateRecoverBody(c.req.valid("json"));
-    if (!parsed.ok) {
-      throw new ProblemError(400, parsed.reason, GROWTH_OPS_ERROR.INVALID_BODY);
-    }
-    const db = c.var.supabaseAdmin;
+  .post(
+    "/",
+    guard,
+    idempotency(),
+    validate("json", growthRecoverBody),
+    async (c) => {
+      const parsed = validateRecoverBody(c.req.valid("json"));
+      if (!parsed.ok) {
+        throw new ProblemError(
+          400,
+          parsed.reason,
+          GROWTH_OPS_ERROR.INVALID_BODY,
+        );
+      }
+      const db = c.var.supabaseAdmin;
 
-    const { data: source, error: sourceError } = await db
-      .from("growth_reports")
-      .select(SOURCE_COLUMNS)
-      .eq("id", parsed.reportId)
-      .maybeSingle();
-    if (sourceError)
-      throw new Error(`growth_reports 조회 실패: ${sourceError.message}`);
-    if (!source) {
-      throw new ProblemError(
-        404,
-        "회차를 찾을 수 없습니다.",
-        GROWTH_OPS_ERROR.REPORT_NOT_FOUND,
-      );
-    }
-    const row = source as RecoverSourceRow;
+      const { data: source, error: sourceError } = await db
+        .from("growth_reports")
+        .select(SOURCE_COLUMNS)
+        .eq("id", parsed.reportId)
+        .maybeSingle();
+      if (sourceError)
+        throw new Error(`growth_reports 조회 실패: ${sourceError.message}`);
+      if (!source) {
+        throw new ProblemError(
+          404,
+          "회차를 찾을 수 없습니다.",
+          GROWTH_OPS_ERROR.REPORT_NOT_FOUND,
+        );
+      }
+      const row = source as RecoverSourceRow;
 
-    const verdict = canRecover(row);
-    if (!verdict.ok) {
-      const message =
-        verdict.code === "ALREADY_RECOVERED"
-          ? "이미 복구한 회차입니다."
-          : "복구할 수 없는 회차입니다. 종결된 회차만 복구할 수 있습니다.";
-      throw new ProblemError(409, message, verdict.code);
-    }
+      const verdict = canRecover(row);
+      if (!verdict.ok) {
+        const message =
+          verdict.code === "ALREADY_RECOVERED"
+            ? "이미 복구한 회차입니다."
+            : "복구할 수 없는 회차입니다. 종결된 회차만 복구할 수 있습니다.";
+        throw new ProblemError(409, message, verdict.code);
+      }
 
-    const openMessage = "이 학생에게 진행 중인 회차가 있어 복구할 수 없습니다.";
-    const { data: open, error: openError } = await db
-      .from("growth_reports")
-      .select("id")
-      .eq("profile_id", row.profile_id)
-      .in("status", ["draft", "in_progress"])
-      .limit(1);
-    if (openError) throw new Error(`미완 회차 조회 실패: ${openError.message}`);
-    if ((open ?? []).length > 0) {
-      throw new ProblemError(
-        409,
-        openMessage,
-        GROWTH_OPS_ERROR.OPEN_REPORT_EXISTS,
-      );
-    }
-
-    const nowIso = new Date().toISOString();
-    const { data: created, error: insertError } = await db
-      .from("growth_reports")
-      .insert(cloneForRecovery(row, nowIso))
-      .select("id")
-      .single();
-    if (insertError) {
-      // 위 확인과 insert 사이에 학생이 회차를 만든 경우(학생당 미완 1개 부분 유니크).
-      if (insertError.code === PG_UNIQUE_VIOLATION) {
+      const openMessage =
+        "이 학생에게 진행 중인 회차가 있어 복구할 수 없습니다.";
+      const { data: open, error: openError } = await db
+        .from("growth_reports")
+        .select("id")
+        .eq("profile_id", row.profile_id)
+        .in("status", ["draft", "in_progress"])
+        .limit(1);
+      if (openError)
+        throw new Error(`미완 회차 조회 실패: ${openError.message}`);
+      if ((open ?? []).length > 0) {
         throw new ProblemError(
           409,
           openMessage,
           GROWTH_OPS_ERROR.OPEN_REPORT_EXISTS,
         );
       }
-      throw new Error(`복구 회차 생성 실패: ${insertError.message}`);
-    }
 
-    const state =
-      row.step_state && typeof row.step_state === "object"
-        ? row.step_state
-        : {};
-    const { data: marked, error: markError } = await db
-      .from("growth_reports")
-      .update({ step_state: { ...state, recoveredTo: created.id } })
-      .eq("id", row.id)
-      .eq("status", "archived")
-      .select("id");
-    if (markError)
-      throw new Error(`원본 recoveredTo 기록 실패: ${markError.message}`);
-    if ((marked ?? []).length === 0) {
-      // 확인 뒤 원본이 종결 상태를 벗어났다. 성공으로 답하지 않고 방금 만든 회차을 되돌린다.
-      await db.from("growth_reports").delete().eq("id", created.id);
-      throw new ProblemError(
-        409,
-        "복구할 수 없는 회차입니다. 종결된 회차만 복구할 수 있습니다.",
-        GROWTH_OPS_ERROR.NOT_RECOVERABLE,
-      );
-    }
+      const nowIso = new Date().toISOString();
+      const { data: created, error: insertError } = await db
+        .from("growth_reports")
+        .insert(cloneForRecovery(row, nowIso))
+        .select("id")
+        .single();
+      if (insertError) {
+        // 위 확인과 insert 사이에 학생이 회차를 만든 경우(학생당 미완 1개 부분 유니크).
+        if (insertError.code === PG_UNIQUE_VIOLATION) {
+          throw new ProblemError(
+            409,
+            openMessage,
+            GROWTH_OPS_ERROR.OPEN_REPORT_EXISTS,
+          );
+        }
+        throw new Error(`복구 회차 생성 실패: ${insertError.message}`);
+      }
 
-    return c.json({ newReportId: created.id } satisfies GrowthRecoverResult);
-  })
+      const state =
+        row.step_state && typeof row.step_state === "object"
+          ? row.step_state
+          : {};
+      const { data: marked, error: markError } = await db
+        .from("growth_reports")
+        .update({ step_state: { ...state, recoveredTo: created.id } })
+        .eq("id", row.id)
+        .eq("status", "archived")
+        .select("id");
+      if (markError)
+        throw new Error(`원본 recoveredTo 기록 실패: ${markError.message}`);
+      if ((marked ?? []).length === 0) {
+        // 확인 뒤 원본이 종결 상태를 벗어났다. 성공으로 답하지 않고 방금 만든 회차을 되돌린다.
+        await db.from("growth_reports").delete().eq("id", created.id);
+        throw new ProblemError(
+          409,
+          "복구할 수 없는 회차입니다. 종결된 회차만 복구할 수 있습니다.",
+          GROWTH_OPS_ERROR.NOT_RECOVERABLE,
+        );
+      }
+
+      return c.json({ newReportId: created.id } satisfies GrowthRecoverResult);
+    },
+  )
   .all("/", methodNotAllowed("POST"));

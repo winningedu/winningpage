@@ -4,26 +4,18 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-const { getAuthHeaderMock, fetchMock } = vi.hoisted(() => ({
-  getAuthHeaderMock: vi.fn(),
+const { getSessionMock, fetchMock } = vi.hoisted(() => ({
+  getSessionMock: vi.fn(),
   fetchMock: vi.fn(),
 }));
 
 vi.mock("../supabase", () => ({
   supabase: {
     auth: {
-      getSession: async () => ({
-        data: { session: { user: { id: "u1" }, access_token: "tok" } },
-      }),
+      getSession: () => getSessionMock(),
     },
   },
 }));
-
-vi.mock("../apiFetch", async () => {
-  const actual =
-    await vi.importActual<typeof import("../apiFetch")>("../apiFetch");
-  return { ...actual, getAuthHeader: getAuthHeaderMock };
-});
 
 import { collectBody } from "../../../shared/growth/collect";
 import { collectUploadUrl } from "./api";
@@ -39,8 +31,12 @@ const upload = {
 
 let sent = "";
 
+const LOGGED_IN = {
+  data: { session: { user: { id: "u1" }, access_token: "tok" } },
+};
+
 beforeEach(() => {
-  getAuthHeaderMock.mockResolvedValue({ Authorization: "Bearer tok" });
+  getSessionMock.mockResolvedValue(LOGGED_IN);
   const NodeRequest = Request;
   vi.stubGlobal(
     "Request",
@@ -61,7 +57,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  getAuthHeaderMock.mockReset();
+  getSessionMock.mockReset();
   fetchMock.mockReset();
   vi.unstubAllGlobals();
 });

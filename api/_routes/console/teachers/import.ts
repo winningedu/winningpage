@@ -1,7 +1,7 @@
 // POST /api/console/teachers/import  { requestId, chunkIndex, mode: "overwrite" | "skip", rows: [{ name, phone, grade, group, className }] }
 //
 // 교사 엑셀 일괄 등록(W15). 클라이언트가 20행씩 나눠 보내고, 행 판정 9종은 서버가 다시 계산한다.
-// 같은 (requestId, chunkIndex) 로 다시 보내면 새로 만들지 않고, 내용이 다르면 400 IDEMPOTENCY_KEY_MISMATCH 다. 임시 비밀번호는 응답에 한 번만 싣는다.
+// 같은 (requestId, chunkIndex) 로 다시 보내면 새로 만들지 않고, 내용이 다르면 422 IDEMPOTENCY_KEY_MISMATCH 다(Idempotency-Key 와 같은 규칙). 임시 비밀번호는 응답에 한 번만 싣는다.
 // 권한: 학교 관리자 또는 본사 대행.
 
 import type { z } from "zod";
@@ -52,7 +52,7 @@ export const teachersImport = consoleFactory
     }
     if (result.status === "key_mismatch") {
       throw new ProblemError(
-        400,
+        422,
         "같은 요청 번호와 순번에 다른 내용을 보냈습니다. 새로 시도해 주세요.",
         TEACHER_ERROR.IDEMPOTENCY_KEY_MISMATCH,
       );

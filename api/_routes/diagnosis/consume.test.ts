@@ -60,7 +60,10 @@ const app = createRootApp().route("/api/diagnosis/consume", diagnosisConsume);
 
 const post = async (
   body: unknown,
-  headers: Record<string, string> = { authorization: "Bearer t" },
+  headers: Record<string, string> = {
+    authorization: "Bearer t",
+    "idempotency-key": ATTEMPT,
+  },
   method = "POST",
 ) => {
   const res = await app.request("/api/diagnosis/consume", {
@@ -77,6 +80,46 @@ beforeEach(() => vi.spyOn(console, "warn").mockImplementation(() => {}));
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
+});
+
+describe("diagnosis/consume Idempotency-Key", () => {
+  test("헤더가 없으면 400 IDEMPOTENCY_KEY_REQUIRED 이고 소진하지 않는다", async () => {
+    vi.stubEnv("SITE", "winning");
+    setup("consumed");
+    const res = await post(
+      { attemptId: ATTEMPT },
+      { authorization: "Bearer t" },
+    );
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe("IDEMPOTENCY_KEY_REQUIRED");
+    expect(db.rpcCalls).toEqual([]);
+  });
+
+  test("끝난 키는 저장한 응답을 돌려주고 다시 소진하지 않는다", async () => {
+    vi.stubEnv("SITE", "winning");
+    setup("consumed");
+    const stored = {
+      status: "charged",
+      charged: true,
+      quotaRemaining: 2,
+      quotaTotal: 5,
+      planEndsAt: null,
+    };
+    db.rpcs.fn_idempotency_claim = () => ({
+      state: "done",
+      status: 200,
+      body: stored,
+    });
+    const res = await consume();
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(stored);
+    expect(db.rpcCalls.map((c) => c.name)).toEqual(["fn_idempotency_claim"]);
+    expect(db.rpcCalls[0]?.args).toMatchObject({
+      p_user: "me",
+      p_key: ATTEMPT,
+      p_route: "POST /api/diagnosis/consume",
+    });
+  });
 });
 
 describe("diagnosis/consume 위닝", () => {

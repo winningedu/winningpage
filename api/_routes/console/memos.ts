@@ -5,7 +5,7 @@
 // 본사 대행은 학교 관리자처럼 같은 대행 세션에서 쓴 메모만 본다(결정 63). 열 때마다 열람 기록을 남기고(결정 66)
 // 남기지 못하면 500 이다. 학생과 학부모에게는 이 라우트도 테이블도 열려 있지 않다.
 // 저장: 작성자는 교사이고 본사 대행 중이면 대행 세션이다(결정 63). 같은 작성자의 같은 requestId 는 한 줄만 남는다(UNIQUE).
-// 같은 내용이면 저장된 메모를 그대로 돌려주고 감사 로그는 더하지 않으며, 내용이 다르면 400 IDEMPOTENCY_KEY_MISMATCH 다. 범위 밖 학생은 404.
+// 같은 내용이면 저장된 메모를 그대로 돌려주고 감사 로그는 더하지 않으며, 내용이 다르면 422 IDEMPOTENCY_KEY_MISMATCH 다(Idempotency-Key 와 같은 규칙). 범위 밖 학생은 404.
 
 import type { z } from "zod";
 import { MEMO_ERROR } from "../../../shared/console/contract.js";
@@ -97,7 +97,7 @@ export const memos = consoleFactory
     if (!saved) throw new Error("memo read back failed");
     if (replay && (saved.student_id !== studentId || saved.body !== text)) {
       throw new ProblemError(
-        400,
+        422,
         "같은 요청 번호로 다른 내용을 보냈어요.",
         MEMO_ERROR.IDEMPOTENCY_KEY_MISMATCH,
       );

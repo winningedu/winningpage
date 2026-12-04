@@ -156,6 +156,18 @@ describe("consumeDiagnosisAttempt", () => {
     });
   });
 
+  it("같은 attemptId 를 Idempotency-Key 로 보낸다", async () => {
+    ok({
+      status: "charged",
+      charged: true,
+      quotaRemaining: 1,
+      quotaTotal: 3,
+      planEndsAt: null,
+    });
+    await consumeDiagnosisAttempt("a1");
+    expect(lastRequest().headers.get("Idempotency-Key")).toBe("a1");
+  });
+
   it("거부 problem 의 tenantReason 을 blocked 에 싣는다", async () => {
     problem(409, "QUOTA_EXHAUSTED", "이용 가능한 횟수를 모두 사용했어요.", {
       tenantReason: "month_cap",

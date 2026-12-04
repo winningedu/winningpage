@@ -4,17 +4,17 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   post: vi.fn(),
-  authHeader: vi.fn(),
+  hasSession: vi.fn(),
 }));
 
 vi.mock("../config/site", () => ({
   site: { key: "winning", features: { studentEnrollment: true } },
 }));
 vi.mock("./supabase", () => ({ supabase: { rpc: vi.fn() } }));
-vi.mock("./apiFetch", () => ({ getAuthHeader: mocks.authHeader }));
 vi.mock("./http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./http/client")>()),
   api: { post: mocks.post },
+  hasSession: mocks.hasSession,
 }));
 
 import { ApiError } from "./http/client";
@@ -39,8 +39,8 @@ function serverFails(error: unknown) {
 
 beforeEach(() => {
   mocks.post.mockReset();
-  mocks.authHeader.mockReset();
-  mocks.authHeader.mockResolvedValue({ Authorization: "Bearer t" });
+  mocks.hasSession.mockReset();
+  mocks.hasSession.mockResolvedValue(true);
 });
 
 describe("lookupChild", () => {
@@ -104,7 +104,7 @@ describe("lookupChild", () => {
   });
 
   test("로컬 세션이 없으면 요청하지 않고 not_authenticated 다", async () => {
-    mocks.authHeader.mockResolvedValue(null);
+    mocks.hasSession.mockResolvedValue(false);
 
     expect(await lookupChild("ABCDEF")).toMatchObject({
       ok: false,

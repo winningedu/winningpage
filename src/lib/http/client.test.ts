@@ -12,7 +12,7 @@ vi.mock("../supabase", () => ({
 
 import * as zone from "../time/zone";
 import { browserTimeZone } from "../time/zone";
-import { ApiError, api } from "./client";
+import { ApiError, api, hasSession } from "./client";
 
 // Node 의 Request 는 상대 URL 을 해석하지 못한다(브라우저는 location 기준으로 해석).
 // 브라우저 동작을 흉내 내려고 문서 주소를 기준으로 풀어 준다.
@@ -55,6 +55,26 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   getSession.mockReset();
+});
+
+describe("hasSession", () => {
+  test("user 와 access_token 이 모두 있으면 true 다", async () => {
+    getSession.mockResolvedValue({
+      data: { session: { user: { id: "u1" }, access_token: "tok-1" } },
+    });
+    expect(await hasSession()).toBe(true);
+  });
+
+  test("세션이 없으면 false 다", async () => {
+    expect(await hasSession()).toBe(false);
+  });
+
+  test("access_token 이 비어 있으면 false 다", async () => {
+    getSession.mockResolvedValue({
+      data: { session: { user: { id: "u1" }, access_token: "" } },
+    });
+    expect(await hasSession()).toBe(false);
+  });
 });
 
 describe("api", () => {

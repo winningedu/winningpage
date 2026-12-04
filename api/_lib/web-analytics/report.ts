@@ -9,6 +9,7 @@ import type {
 } from "../../../shared/web-analytics/contract.js";
 import { WEB_ANALYTICS_EVENTS } from "../../../shared/web-analytics/events.js";
 import { dayRangeUtc } from "../../../src/lib/time/day.js";
+import { outboundFetch } from "../outbound.js";
 import { getEnv } from "../supabaseAdmin.js";
 
 export interface WebAnalyticsConfig {
@@ -24,6 +25,9 @@ const CACHE_TTL_MS = 10 * 60 * 1000;
 const CACHE_MAX_ENTRIES = 50;
 const TOP_PAGES_LIMIT = 10;
 const GROUP_LIMIT = 100;
+// Vercel 조회 API 에는 공식 타임아웃 권장값이 없다(2026-12 확인). outbound 기본값과
+// 같은 10초로 끊는다. 실패하면 보고서 전체가 실패하므로 오래 붙잡지 않는다.
+const VERCEL_API_TIMEOUT_MS = 10_000;
 
 export class WebAnalyticsUpstreamError extends Error {
   readonly status: number;
@@ -79,8 +83,10 @@ async function query(
   url.searchParams.set("projectId", config.projectId);
   url.searchParams.set("teamId", config.teamId);
   for (const [key, value] of params) url.searchParams.append(key, value);
-  const response = await fetch(url, {
+  const response = await outboundFetch(url.toString(), {
     headers: { Authorization: `Bearer ${config.token}` },
+    direct: true,
+    timeoutMs: VERCEL_API_TIMEOUT_MS,
   });
   if (!response.ok) throw new WebAnalyticsUpstreamError(response.status);
   const body = (await response.json()) as { data?: unknown };
