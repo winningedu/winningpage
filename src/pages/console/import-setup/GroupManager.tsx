@@ -101,9 +101,13 @@ export default function GroupManager() {
             {groups.length === 0 ? "등록된 그룹: 없음" : "등록된 그룹"}
           </span>
           {groups.map((g) => (
-            <span key={g.id} className="inline-flex items-center gap-0.5">
+            <span
+              key={g.id}
+              data-group-item
+              className="inline-flex max-w-full items-center gap-0.5"
+            >
               <Chip tone="Neutral">
-                <span className="min-w-0 break-words">{g.name}</span>
+                <span className="wrap-anywhere">{g.name}</span>
               </Chip>
               <button
                 type="button"

@@ -208,8 +208,13 @@ describe("ImportSetupPage 긴 그룹 이름", () => {
     stubImport({ groups: [{ id: "g9", name: long, studentCount: 0 }] });
     renderRoutes(routes, "/teacher/import");
 
-    const chip = await screen.findByText(long);
-    expect(chip.className).toContain("break-words");
+    // jsdom 은 레이아웃이 없어 클래스만 본다. break-words 는 min-content 를 줄이지
+    // 못해 inline-flex 칩이 줄어들지 않으므로 wrap-anywhere 를 쓰고, 칩을 감싼
+    // 항목은 줄 폭을 넘지 않게 max-w-full 을 둔다.
+    const name = await screen.findByText(long);
+    expect(name.className).toContain("wrap-anywhere");
+    const item = name.closest("[data-group-item]");
+    expect(item?.className).toContain("max-w-full");
   });
 
   it("삭제 확인 창 제목이 끊을 곳 없는 이름에도 줄바꿈된다", async () => {
