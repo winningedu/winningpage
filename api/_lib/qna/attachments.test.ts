@@ -178,6 +178,7 @@ describe("attachUploads", () => {
 
     expect(error.status).toBe(400);
     expect(error.code).toBe(QNA_UPLOAD_ERROR.FILE_CONTENT);
+    expect(error.extra).toEqual({ attachmentId: jpegRow.id });
     const claim = updates(fake)[0]?.calls ?? [];
     expect(claim[0]?.method).toBe("update");
     expect(claim[0]?.args[0]).toMatchObject({

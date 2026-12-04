@@ -67,7 +67,7 @@ async function readHead(url: string): Promise<Uint8Array | null> {
   }
 }
 
-/** 행을 먼저 차지하고, 차지한 경우에만 파일을 지운 뒤 400 FILE_CONTENT 를 던다. */
+/** 행을 먼저 차지하고, 차지한 경우에만 파일을 지운 뒤 거절한 첨부 id 를 실어 400 FILE_CONTENT 를 던다. */
 async function rejectContent(
   db: SupabaseClient,
   uid: string,
@@ -90,7 +90,10 @@ async function rejectContent(
     // 지우지 못해도 24시간 정리 크론이 다시 지운다.
     if (removeError) console.error("qna attachments remove failed");
   }
-  throw new ProblemError(400, CONTENT_MESSAGE, QNA_UPLOAD_ERROR.FILE_CONTENT);
+  // 어느 첨부를 지웠는지 알려 준다. 화면이 그 첨부만 목록에서 빼고 DELETE 를 부르지 않는다.
+  throw new ProblemError(400, CONTENT_MESSAGE, QNA_UPLOAD_ERROR.FILE_CONTENT, {
+    attachmentId: row.id,
+  });
 }
 
 export async function attachUploads(
