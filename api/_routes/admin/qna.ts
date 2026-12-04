@@ -7,6 +7,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import {
+  type AdminQnaAlertRecipients,
   type AdminQnaAnswerSaved,
   type AdminQnaAssignees,
   type AdminQnaDetail,
@@ -35,6 +36,7 @@ import {
   QNA_BUCKET,
   QNA_SIGNED_URL_SECONDS,
 } from "../../../shared/qna/uploads.js";
+import { CONSULT_ALERT_RECIPIENTS_KEY } from "../../_lib/consult/notify.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import {
@@ -277,6 +279,45 @@ async function adminNames(
   );
 }
 
+/**
+ * 새 문의 알림 받는 직원. app_settings 한 키의 id 목록 중 지금도 본사 관리자(담당자 후보와 같은 규칙)인 직원만 이름과 함께 준다.
+ * 저장된 값이 배열이 아니면 빈 목록이다. updatedAt 은 DB 문자열 그대로(낙관적 잠금 토큰)이고 저장한 적이 없으면 null 이다.
+ */
+async function readAlertRecipients(
+  db: SupabaseClient,
+): Promise<AdminQnaAlertRecipients> {
+  const { data, error } = await db
+    .from("app_settings")
+    .select("value, updated_at")
+    .eq("key", CONSULT_ALERT_RECIPIENTS_KEY)
+    .maybeSingle();
+  if (error) dbFailure(error);
+  const row = data as { value: unknown; updated_at: string } | null;
+  if (!row) return { items: [], updatedAt: null };
+  const ids = Array.isArray(row.value)
+    ? row.value.filter((id): id is string => typeof id === "string")
+    : [];
+  if (ids.length === 0) return { items: [], updatedAt: row.updated_at };
+  const directory = await db
+    .from("admin_member_directory")
+    .select("profile_id, member_name")
+    .in("profile_id", ids)
+    .eq("status", "active");
+  if (directory.error) dbFailure(directory.error);
+  const names = new Map(
+    ((directory.data ?? []) as DirectoryColumns[]).flatMap((entry) =>
+      entry.member_name ? [[entry.profile_id, entry.member_name] as const] : [],
+    ),
+  );
+  return {
+    items: ids.flatMap((id) => {
+      const name = names.get(id);
+      return name ? [{ id, name }] : [];
+    }),
+    updatedAt: row.updated_at,
+  };
+}
+
 const exportGuard = admin({
   permission: { key: "qnaPosts" },
   unhandledMessage: "온라인문의 내려받기 자료를 불러오지 못했습니다.",
@@ -291,6 +332,11 @@ const attachmentGuard = admin({
   permission: { key: "qnaPosts" },
   unhandledMessage: "첨부 주소를 만들지 못했습니다.",
   logLabel: "[admin/qna/posts/id/attachments]",
+});
+const alertRecipientsGuard = admin({
+  permission: { key: "qnaPosts" },
+  unhandledMessage: "새 문의 알림 받는 직원을 처리하지 못했습니다.",
+  logLabel: "[admin/qna/alert-recipients]",
 });
 const assigneesGuard = admin({
   permission: { key: "qnaPosts" },
@@ -313,6 +359,9 @@ export const qna = adminFactory
     return c.json({ items } satisfies AdminQnaAssignees);
   })
   .all("/assignees", methodNotAllowed("GET"))
+  .get("/alert-recipients", alertRecipientsGuard, async (c) =>
+    c.json(await readAlertRecipients(c.var.supabaseAdmin)),
+  )
   .get(
     "/export",
     exportGuard,

@@ -35,16 +35,23 @@ export type AdminQnaAnswerSaved = z.output<typeof adminAnswerSavedSchema>;
 
 export type AdminQnaAssignees = z.output<typeof adminAssigneesSchema>;
 
+export type AdminQnaAlertRecipients = z.output<
+  typeof adminAlertRecipientsSchema
+>;
+
 /**
  * STALE 409: updatedAt 이 다르거나 조건이 맞지 않아 0행(이미 답변, 이미 숨김 등).
  * INTRO_ONLY 400: 상태 변경과 담당자 지정은 도입 문의만.
  * ASSIGNEE_INVALID 400: 담당자가 본사 관리자가 아니다.
+ * ALERT_RECIPIENT_INVALID 400: 새 문의 알림 받는 직원이 본사 관리자가 아니다.
+ * STALE 은 알림 받는 직원 저장에도 쓴다(updatedAt 이 다르거나 처음 저장이 겹쳤을 때).
  * DB check 위반(23514)은 공통 VALIDATION_FAILED 400 이다.
  */
 export const QNA_ADMIN_ERROR = {
   STALE: "qna_post_stale",
   INTRO_ONLY: "qna_intro_only",
   ASSIGNEE_INVALID: "qna_assignee_invalid",
+  ALERT_RECIPIENT_INVALID: "qna_alert_recipient_invalid",
 } as const;
 
 /** 첫 답변 알림톡 결과. 관리자 토스트가 그대로 알린다. */
@@ -198,4 +205,27 @@ export const adminAnswerSavedSchema = adminSavedSchema.extend({
 /** GET /api/admin/qna/assignees. 본사 관리자 id 와 이름만. */
 export const adminAssigneesSchema = z.object({
   items: z.array(z.object({ id: z.string(), name: z.string() })),
+});
+
+/** 새 문의 알림을 받을 직원 수 상한. */
+export const QNA_ALERT_RECIPIENTS_MAX = 10;
+
+/**
+ * PUT /api/admin/qna/alert-recipients. 받는 직원 id 전체를 통째로 바꾼다(빈 목록은 알림 끔).
+ * updatedAt 은 GET 이 준 값이고, 아직 저장한 적이 없으면 null 이다.
+ */
+export const adminAlertRecipientsBody = z.object({
+  updatedAt: z.string().min(1).nullable(),
+  ids: z
+    .array(z.guid())
+    .max(QNA_ALERT_RECIPIENTS_MAX)
+    .refine(
+      (ids) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length,
+    ),
+});
+
+/** GET, PUT /api/admin/qna/alert-recipients 응답. 지금도 본사 관리자인 직원의 id 와 이름만 준다(번호는 주지 않는다). */
+export const adminAlertRecipientsSchema = z.object({
+  items: z.array(z.object({ id: z.string(), name: z.string() })),
+  updatedAt: z.string().nullable(),
 });

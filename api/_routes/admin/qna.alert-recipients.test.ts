@@ -1,0 +1,115 @@
+// GET, PUT /api/admin/qna/alert-recipients 계약 검증. 새 문의 알림을 받는 직원 id 목록을 app_settings 한 키에 둔다.
+// 응답은 지금도 본사 관리자인 직원의 id 와 이름만 주고 번호는 주지 않는다. 저장은 updatedAt 이 같을 때만 한다.
+
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  callRoute,
+  createAdminFake,
+  problemCode,
+} from "../../_lib/adminRoute.testkit.js";
+import { CONSULT_ALERT_RECIPIENTS_KEY } from "../../_lib/consult/notify.js";
+import {
+  createQnaStore,
+  dbTime,
+  type QnaStore,
+  qnaTables,
+} from "../../_lib/qna/adminRoute.testkit.js";
+
+const kit = vi.hoisted(() => ({ admin: null as unknown, audit: vi.fn() }));
+
+vi.mock("../../_lib/supabaseAdmin.js", () => ({
+  getEnv: () => "winning",
+  isSupabaseConfigError: () => false,
+  createSupabaseAdmin: () => kit.admin,
+}));
+
+vi.mock("../../_lib/accessLog/adminWrite.js", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../_lib/accessLog/adminWrite.js")
+  >()),
+  scheduleAdminAudit: kit.audit,
+}));
+
+import {
+  adminAlertRecipientsSchema,
+  QNA_ADMIN_ERROR,
+} from "../../../shared/qna/admin.js";
+import { app } from "../app.js";
+
+const route = { app, path: "/api/admin/qna/alert-recipients" };
+const A1 = "00000000-0000-4000-8000-0000000000a1";
+const A2 = "00000000-0000-4000-8000-0000000000a2";
+const A3 = "00000000-0000-4000-8000-0000000000a3";
+const SUSPENDED = "00000000-0000-4000-8000-0000000000b1";
+
+let store: QnaStore;
+
+function setup(level: string | null = "view") {
+  kit.admin = createAdminFake({
+    permissions: level ? [{ resource_key: "qnaPosts", level }] : [],
+    tables: qnaTables(store),
+  });
+  return kit.admin as ReturnType<typeof createAdminFake>;
+}
+
+function saved(ids: string[]) {
+  store.app_settings = [
+    {
+      key: CONSULT_ALERT_RECIPIENTS_KEY,
+      value: ids,
+      updated_at: dbTime(0),
+    },
+  ];
+}
+
+beforeEach(() => {
+  kit.audit.mockClear();
+  store = createQnaStore({
+    admin_member_directory: [
+      { profile_id: A1, member_name: "김본사", status: "active" },
+      { profile_id: A2, member_name: "이운영", status: "active" },
+      { profile_id: A3, member_name: "박관리", status: "active" },
+      { profile_id: SUSPENDED, member_name: "이정지", status: "suspended" },
+    ],
+  });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("GET /api/admin/qna/alert-recipients", () => {
+  test("권한이 없으면 403 이고 설정을 읽지 않는다", async () => {
+    const admin = setup(null);
+    const r = await callRoute(route);
+    expect(r.status).toBe(403);
+    expect(problemCode(r.body)).toBe("FORBIDDEN");
+    expect(admin.queries.map((q) => q.table)).not.toContain("app_settings");
+  });
+
+  test("저장한 적이 없으면 빈 목록과 null updatedAt 을 준다", async () => {
+    setup("view");
+    const r = await callRoute(route);
+    expect(r.status).toBe(200);
+    expect(adminAlertRecipientsSchema.parse(r.body)).toEqual({
+      items: [],
+      updatedAt: null,
+    });
+  });
+
+  test("고른 직원을 저장한 순서대로 id 와 이름만 주고 더는 관리자가 아닌 직원은 뺀다", async () => {
+    saved([A2, SUSPENDED, A1]);
+    store.profiles = [{ id: A1, phone: "010-9999-8888" }];
+    setup("view");
+    const r = await callRoute(route);
+    expect(r.status).toBe(200);
+    expect(adminAlertRecipientsSchema.parse(r.body)).toEqual({
+      items: [
+        { id: A2, name: "이운영" },
+        { id: A1, name: "김본사" },
+      ],
+      updatedAt: dbTime(0),
+    });
+    expect(JSON.stringify(r.body)).not.toContain("9999");
+  });
+});
