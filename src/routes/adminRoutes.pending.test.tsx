@@ -7,9 +7,6 @@ import { describe, expect, test, vi } from "vitest";
 vi.mock("@/lib/routeMiddleware", () => ({
   requireAdminMiddleware: vi.fn(() => new Promise<never>(() => {})),
 }));
-vi.mock("@/components/routeGuards/RouteGuardUi", () => ({
-  AdminAccessBoundary: () => null,
-}));
 vi.mock("@/pages/Admin", () => ({
   AdminLayout: () => null,
   AdminSectionRoute: () => null,

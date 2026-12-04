@@ -1,9 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 
 vi.mock("@/lib/routeMiddleware", () => ({ requireAdminMiddleware: vi.fn() }));
-vi.mock("@/components/routeGuards/RouteGuardUi", () => ({
-  AdminAccessBoundary: () => null,
-}));
 
 import { ADMIN_ENGINE_SECTION_KEYS } from "@/pages/admin/adminSectionKeys";
 import adminRoutes from "./adminRoutes";

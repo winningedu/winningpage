@@ -1,5 +1,5 @@
 import type { MiddlewareFunction } from "react-router";
-import { redirect } from "react-router";
+import { redirect, replace } from "react-router";
 import { site } from "@/config/site";
 import type { GateableProgram } from "@/config/types";
 import {
@@ -52,6 +52,14 @@ function loginRedirect(request: Request) {
   );
 }
 
+/**
+ * 관리자 영역에 들어올 수 없는 사람은 모르는 주소(App.tsx 의 "*" 라우트, Navigate replace)와
+ * 똑같이 홈으로 replace 된다. 주소가 있는지, 권한이 모자란 건지 바깥에서 구별할 수 없어야 한다.
+ */
+function adminHomeRedirect() {
+  return replace("/");
+}
+
 /** 판정 불가(check-failed) 마커 — ErrorBoundary가 잡아 그 자리에서 재시도 UI를 그린다. */
 export class RouteCheckFailedError extends Error {
   reason: "entitlement" | "onboarding";
@@ -74,14 +82,6 @@ export class ServiceBlockedError extends Error {
   }
 }
 
-/** 로그인은 했으나 관리자 권한이 없음 — ErrorBoundary가 잡아 안내 카드를 그린다. */
-export class AdminForbiddenError extends Error {
-  constructor() {
-    super("admin-forbidden");
-    this.name = "AdminForbiddenError";
-  }
-}
-
 // 1) /checkout — 로그인 여부만 확인(ProtectedRoute.jsx 이관).
 export const requireAuthMiddleware: MiddlewareFunction = async ({
   request,
@@ -94,8 +94,8 @@ export const requireAuthMiddleware: MiddlewareFunction = async ({
 };
 
 /**
- * /admin/<키> 에서 섹션 키를 뽑는다. /admin 자체와 /demo 계열은 null 이다
- * (전자는 index 라우트가 기본 섹션으로 보내고, 후자는 섹션 개념이 없다).
+ * /admin/<키> 에서 섹션 키를 뽑는다. /admin 자체는 null 이다
+ * (index 라우트가 기본 섹션으로 보낸다).
  */
 function adminSectionKeyFromUrl(request: Request): string | null {
   const { pathname } = new URL(request.url);
@@ -110,7 +110,7 @@ function adminSectionKeyFromUrl(request: Request): string | null {
  *   기본 섹션(popups)은 ADMIN_DEFAULT_SECTION_KEY 로 고정돼 있어서, 그 메뉴 권한이
  *   없는 관리자는 /admin 에 들어오자마자 막힌다 — 자기가 볼 수 있는 화면이 있는데도
  *   문 앞에서 튕기는 셈이다. 그래서 한 번은 갈 곳을 찾아준다.
- *   볼 수 있는 메뉴가 하나도 없을 때만 AdminForbiddenError 를 던진다.
+ *   볼 수 있는 메뉴가 하나도 없을 때만 홈으로 replace 한다.
  *
  * 순서는 ADMIN_SECTION_KEYS 를 따른다 — MENU_GROUPS 와 같은 그룹 순서라 사이드바
  * 맨 위에 가까운 것이 먼저 잡힌다. MENU_GROUPS 자체를 쓰지 않는 이유는 그게
@@ -144,7 +144,7 @@ async function assertAdminSectionAccess(request: Request, userId: string) {
     throw redirect(`/admin/${fallback}`);
   }
 
-  throw new AdminForbiddenError();
+  throw adminHomeRedirect();
 }
 
 /**
@@ -167,7 +167,7 @@ function prefetchAdminEngineList(request: Request) {
   return options.queryKey;
 }
 
-// 2) /admin, /demo, /demo/:demoKey — role=admin 확인(ProtectedAdmin.jsx 이관).
+// 2) /admin — role=admin 확인(ProtectedAdmin.jsx 이관).
 export const requireAdminMiddleware: MiddlewareFunction = async ({
   request,
 }) => {
@@ -179,7 +179,7 @@ export const requireAdminMiddleware: MiddlewareFunction = async ({
   const user = sessionData.session?.user;
 
   if (!user) {
-    throw loginRedirect(request);
+    throw adminHomeRedirect();
   }
 
   const listKey = prefetchAdminEngineList(request);
@@ -187,7 +187,7 @@ export const requireAdminMiddleware: MiddlewareFunction = async ({
   try {
     await checkAdminAccess(request, user.id);
   } catch (error) {
-    // 리다이렉트나 AdminForbiddenError 로 끝나면 선받기한 목록을 버린다. 남겨 두면 캐시된 403 이
+    // 리다이렉트로 끝나면 선받기한 목록을 버린다. 남겨 두면 캐시된 403 이
     // 나중에 허용된 뒤 Admin.tsx 의 listQuery.error 로 올라와 토스트가 뜬다. 한 곳에서만 처리한다.
     if (listKey) {
       void queryClient.cancelQueries({ queryKey: listKey, exact: true });
@@ -202,7 +202,7 @@ async function checkAdminAccess(request: Request, userId: string) {
 
   if (cachedRole !== undefined) {
     if (cachedRole !== "admin") {
-      throw new AdminForbiddenError();
+      throw adminHomeRedirect();
     }
     return assertAdminSectionAccess(request, userId);
   }
@@ -228,7 +228,7 @@ async function checkAdminAccess(request: Request, userId: string) {
     isAdmin = true;
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 403) {
-      throw new AdminForbiddenError();
+      throw adminHomeRedirect();
     }
   }
 
@@ -271,7 +271,7 @@ async function checkAdminAccess(request: Request, userId: string) {
 
   // 관리자가 아님을 캐시한다(예전에는 실제 role 을 넣었다). null 이면 위 캐시 분기에서 막힌다.
   setCached(userId, "admin-role", null);
-  throw new AdminForbiddenError();
+  throw adminHomeRedirect();
 }
 
 // 2b) /signup/* — 가입 오픈 여부 확인(app_settings.signup_enabled, WC074 게이트).

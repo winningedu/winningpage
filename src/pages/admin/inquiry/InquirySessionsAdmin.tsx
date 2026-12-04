@@ -32,6 +32,7 @@ import {
   Select,
   TextInput,
 } from "@/pages/admin/shared/formFields";
+import { grantResultText } from "@/pages/admin/shared/grantResult";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
@@ -482,7 +483,7 @@ function GrantDialog({
   const grant = useMutation({
     mutationFn: postInquiryGrant,
     onSuccess: (result) => {
-      setResultText(JSON.stringify(result.quota));
+      setResultText(grantResultText(result.quota));
       void queryClient.invalidateQueries({ queryKey: inquirySessionKeys.all });
     },
   });
@@ -543,7 +544,7 @@ function GrantDialog({
         onClose();
       }}
     >
-      <DialogContent className="sm:max-w-[28rem]">
+      <DialogContent className="sm:max-w-[28rem] [&>*]:min-w-0">
         <DialogHeader>
           <DialogTitle>이용권 부여</DialogTitle>
         </DialogHeader>
@@ -628,14 +629,14 @@ function GrantDialog({
         {message && (
           <div
             role="alert"
-            className="border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
+            className="break-words border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
           >
             {message}
           </div>
         )}
         {resultText && (
-          <div className="border border-green-300 bg-green-50 px-3 py-2 text-sm font-medium text-green-700">
-            부여했습니다. quota: {resultText}
+          <div className="break-words border border-green-300 bg-green-50 px-3 py-2 text-sm font-medium text-green-700">
+            {resultText}
           </div>
         )}
 
