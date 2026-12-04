@@ -79,6 +79,13 @@ import type {
   MemberServices,
 } from "../../../../shared/members/detail";
 
+interface PayPaneProps {
+  orders: OrderRow[];
+  refunds: RefundRow[];
+  summary: { thisMonth: number; unpaid: number; total: number };
+  viewerId: string;
+}
+
 interface ProfilePaneProps {
   profile: ProfileRow;
   isParent: boolean;
@@ -1252,17 +1259,7 @@ function ServicesPane({ accesses }: { accesses: ProgramAccessRow[] }) {
 // 상세에도, 학생 상세에도 나온다 — 어느 쪽으로 보고 있는지를 「구분」열로 드러내지
 // 않으면 "내가 결제한 것"과 "나를 위해 결제된 것"이 구별되지 않는다.
 // (매출/결제 관리 와이어프레임도 같은 이유로 결제자와 이용 학생을 따로 두고 있다.)
-function PayPane({
-  orders,
-  refunds,
-  summary,
-  viewerId,
-}: {
-  orders: OrderRow[];
-  refunds: RefundRow[];
-  summary: { thisMonth: number; unpaid: number; total: number };
-  viewerId: string;
-}) {
+function PayPane({ orders, refunds, summary, viewerId }: PayPaneProps) {
   return (
     <>
       {/* 참조 HTML 의 요약 3카드 */}
