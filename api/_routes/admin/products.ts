@@ -5,10 +5,13 @@
 // 카테고리는 products.service_key 묶음(이름 service_name, 설명 service_desc)이고, 상품이 아직 없는 카테고리만 product_categories 에 둔다.
 
 import { randomUUID } from "node:crypto";
-import { categoryCreateBody } from "../../../shared/products/contract.js";
+import {
+  categoryCreateBody,
+  PRODUCT_ERROR,
+} from "../../../shared/products/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 
 const listGuard = admin({
@@ -23,6 +26,13 @@ const categoryCreateGuard = admin({
   unhandledMessage: "카테고리를 추가하지 못했어요.",
   logLabel: "[admin/products/categories]",
 });
+
+const duplicateCategory = () =>
+  new ProblemError(
+    409,
+    "이미 같은 이름의 카테고리가 있어요.",
+    PRODUCT_ERROR.PRODUCT_CATEGORY_DUPLICATE,
+  );
 
 export const products = adminFactory
   .createApp()
@@ -87,17 +97,39 @@ export const products = adminFactory
   })
   .all("/", methodNotAllowed("GET"))
   // POST /categories { name, description? }: 새 카테고리를 product_categories 에 만든다. 키는 서버가 만든 uuid 다.
+  //   이름이 products.service_name 이나 product_categories.name 과 같으면 409 PRODUCT_CATEGORY_DUPLICATE 다.
+  //   멱등: 자원 키는 이름이다(product_categories.name 의 UNIQUE). 같은 이름으로 다시 보내면 409 로 막혀 두 행이 생기지 않는다.
+  //   돈, 이용횟수, 쿠폰을 바꾸지 않아 Idempotency-Key 헤더는 쓰지 않는다(api/_lib/hono/idempotency.ts 머리 주석).
+  //   products 는 다른 표라 UNIQUE 로 막지 못해, 읽어 본 뒤 쓰는 사이의 경합은 product_categories 쪽 같은 이름만 막는다(상품 이름은 관리자 화면에서 바꾸지 않는다).
   .post(
     "/categories",
     categoryCreateGuard,
     validate("json", categoryCreateBody),
     async (c) => {
       const { name, description } = c.req.valid("json");
-      const { data, error } = await c.var.supabaseAdmin
+      const db = c.var.supabaseAdmin;
+      const [sameProductName, sameCategoryName] = await Promise.all([
+        db
+          .from("products")
+          .select("service_name")
+          .eq("service_name", name)
+          .limit(1),
+        db.from("product_categories").select("key").eq("name", name).limit(1),
+      ]);
+      if (sameProductName.error) throw new Error("products read failed");
+      if (sameCategoryName.error) {
+        throw new Error("product_categories read failed");
+      }
+      if (sameProductName.data?.length || sameCategoryName.data?.length) {
+        throw duplicateCategory();
+      }
+
+      const { data, error } = await db
         .from("product_categories")
         .insert({ key: randomUUID(), name, description: description ?? null })
         .select("key, name, description")
         .single();
+      if (error?.code === "23505") throw duplicateCategory();
       if (error) throw new Error("product_categories insert failed");
       return c.json(data, 201);
     },

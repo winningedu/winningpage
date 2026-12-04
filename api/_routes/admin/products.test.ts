@@ -224,4 +224,75 @@ describe("POST /api/admin/products/categories", () => {
       description: "설명",
     });
   });
+
+  test("상품의 service_name 과 같은 이름이면 409 PRODUCT_CATEGORY_DUPLICATE 이고 쓰지 않는다", async () => {
+    tables.products = ok([{ service_name: "목표관리" }]);
+    tables.product_categories = categoriesTable([]);
+    const admin = setup("edit");
+    const r = await post({ name: " 목표관리 " });
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("PRODUCT_CATEGORY_DUPLICATE");
+    expect(admin.queries.some((q) => argsOf(q, "insert") !== undefined)).toBe(
+      false,
+    );
+    expect(argsOf(firstQuery(admin, "products"), "eq")).toEqual([
+      "service_name",
+      "목표관리",
+    ]);
+  });
+
+  test("product_categories 의 이름과 같으면 409 PRODUCT_CATEGORY_DUPLICATE 이고 쓰지 않는다", async () => {
+    tables.products = ok([]);
+    tables.product_categories = categoriesTable([{ key: "k0" }]);
+    const admin = setup("edit");
+    const r = await post({ name: "새 카테고리" });
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("PRODUCT_CATEGORY_DUPLICATE");
+    expect(admin.queries.some((q) => argsOf(q, "insert") !== undefined)).toBe(
+      false,
+    );
+  });
+
+  test("동시에 같은 이름이 들어와 insert 가 23505 로 막혀도 409 PRODUCT_CATEGORY_DUPLICATE 다", async () => {
+    tables.products = ok([]);
+    tables.product_categories = categoriesTable(
+      [],
+      fail({ code: "23505", message: "dup" }),
+    );
+    setup("edit");
+    const r = await post({ name: "새 카테고리" });
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("PRODUCT_CATEGORY_DUPLICATE");
+  });
+
+  test("insert 가 그 밖의 오류로 실패하면 500 INTERNAL_ERROR 다", async () => {
+    tables.products = ok([]);
+    tables.product_categories = categoriesTable([], fail());
+    setup("edit");
+    const r = await post({ name: "새 카테고리" });
+    expect(r.status).toBe(500);
+    expect(problemCode(r.body)).toBe("INTERNAL_ERROR");
+  });
+
+  test.each([
+    ["빈 이름", { name: "  " }],
+    ["51자 이름", { name: "가".repeat(51) }],
+    ["이름 없음", {}],
+    ["501자 설명", { name: "a", description: "가".repeat(501) }],
+  ])("%s 이면 400 VALIDATION_FAILED 이고 쓰지 않는다", async (_label, body) => {
+    const admin = setup("edit");
+    const r = await post(body);
+    expect(r.status).toBe(400);
+    expect(problemCode(r.body)).toBe("VALIDATION_FAILED");
+    expect(admin.queries.map((q) => q.table)).not.toContain(
+      "product_categories",
+    );
+  });
+
+  test("GET 은 405 이고 Allow 는 POST 다", async () => {
+    setup("edit");
+    const r = await callRoute(url, { method: "GET" });
+    expect(r.status).toBe(405);
+    expect(r.headers.allow).toContain("POST");
+  });
 });
