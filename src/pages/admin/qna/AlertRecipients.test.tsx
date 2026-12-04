@@ -10,7 +10,13 @@ vi.mock(
 );
 
 import { toast } from "@/components/ui/toast";
-import { callsTo, on, resetApi } from "@/pages/admin/shared/fakeApi";
+import {
+  callsTo,
+  FakeApiError,
+  on,
+  resetApi,
+} from "@/pages/admin/shared/fakeApi";
+import { QNA_ADMIN_ERROR } from "../../../../shared/qna/admin.js";
 import { LIST, listBody, renderQna } from "./testKit";
 
 const RECIPIENTS = "admin/qna/alert-recipients";
@@ -86,4 +92,55 @@ test("직원을 더 골라 저장하면 PUT 으로 받은 updatedAt 과 고른 i
     updatedAt: "2026-12-01 00:00:01.123456+00",
     ids: [STAFF[1]?.id, STAFF[0]?.id, STAFF[2]?.id],
   });
+});
+
+test("다른 관리자가 먼저 저장했으면(409) 경고만 알리고 고른 채로 둔다", async () => {
+  on("PUT", RECIPIENTS, () => {
+    throw new FakeApiError(409, QNA_ADMIN_ERROR.STALE);
+  });
+  renderQna();
+
+  fireEvent.click(await screen.findByRole("checkbox", { name: "박관리" }));
+  fireEvent.click(screen.getByRole("button", { name: "알림 받는 직원 저장" }));
+
+  await waitFor(() =>
+    expect(toastTitle()).toBe(
+      "다른 관리자가 먼저 바꿨어요. 최신 내용을 다시 불러왔어요.",
+    ),
+  );
+  expect(screen.getByRole("checkbox", { name: "박관리" })).toBeChecked();
+});
+
+test("모두 빼고 저장하면 빈 목록을 보내 알림을 끈다", async () => {
+  on("PUT", RECIPIENTS, { items: [], updatedAt: "2026-12-01 00:00:02+00" });
+  renderQna();
+
+  fireEvent.click(await screen.findByRole("checkbox", { name: "김본사" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "이운영" }));
+  fireEvent.click(screen.getByRole("button", { name: "알림 받는 직원 저장" }));
+
+  await waitFor(() =>
+    expect(toastTitle()).toBe("알림 받는 직원을 저장했어요."),
+  );
+  expect(callsTo("PUT", RECIPIENTS)[0]?.options.json).toMatchObject({
+    ids: [],
+  });
+});
+
+test("열 명을 고르면 나머지는 더 고를 수 없다", async () => {
+  const many = Array.from({ length: 11 }, (_, i) => ({
+    id: `00000000-0000-4000-8000-0000000003${String(i).padStart(2, "0")}`,
+    name: `직원${i}`,
+  }));
+  on("GET", ASSIGNEES, { items: many });
+  on("GET", RECIPIENTS, {
+    items: many.slice(0, 10),
+    updatedAt: "2026-12-01 00:00:01+00",
+  });
+  renderQna();
+
+  expect(
+    await screen.findByRole("checkbox", { name: "직원10" }),
+  ).toBeDisabled();
+  expect(screen.getByRole("checkbox", { name: "직원0" })).toBeEnabled();
 });
