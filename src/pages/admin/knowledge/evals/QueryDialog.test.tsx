@@ -113,6 +113,19 @@ describe("QueryDialog", () => {
 describe("QueryDialog 긴 제목과 높이", () => {
   const LONG = "t".repeat(200);
 
+  test("저장 전 검사 문구 alert 가 break-words 로 줄바꿈된다", async () => {
+    renderDialog();
+    fireEvent.change(await screen.findByPlaceholderText("고2"), {
+      target: { value: "" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+    expect((await screen.findByRole("alert")).className).toContain(
+      "break-words",
+    );
+  });
+
   test("기대 자료와 검색 결과의 긴 제목이 min-w-0 break-words 로 줄바꿈된다", async () => {
     on("GET", "admin/knowledge-items/titles", {
       items: [{ id: "r2", title: `s${LONG}` }],

@@ -247,7 +247,10 @@ export default function QueryDialog({
         </div>
 
         {message && (
-          <div role="alert" className="text-sm font-medium text-destructive">
+          <div
+            role="alert"
+            className="break-words text-sm font-medium text-destructive"
+          >
             {message}
           </div>
         )}
