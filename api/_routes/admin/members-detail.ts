@@ -14,9 +14,25 @@
 // GET /:id/services: 회원의 이용권(program_access, id 가 회원 id 다). 상세 화면의 이용서비스 표가 쓴다.
 // GET /:id/links: 회원에게 묶인 학부모, 학생(대기, 승인)과 상대 프로필. 학부모면 parent_id 쪽, 아니면 student_id 쪽을 본다.
 //   상대 프로필은 한 번에 읽어 id 로 맞춘다(없으면 null).
+// GET, POST /:id/consults: 관리자가 남기는 수기 상담 기록(member_consult_logs). 목록은 상담 일시 최신순으로 전부, 등록만 있고 수정, 삭제는 없다.
+//   상담자는 운영팀(counselor_id null, counselor_name "운영팀") 또는 이름 있는 활성 멘토다. 멘토 이름은 저장하지 않고 읽을 때 profiles 에서 맞춘다
+//   (탈퇴로 파기한 이름의 사본을 남기지 않는다). 이름을 못 찾으면 "탈퇴한 상담자"다. 익명화된 회원(is_active false)에는 등록을 막는다.
+// GET /:id/consult-counselors: 상담자 후보(이름 있는 활성 멘토). 운영팀은 화면이 더한다.
 // 권한: 메뉴 members. GET 은 view, 쓰기는 edit.
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import {
+  CONSULT_GONE_NAME,
+  CONSULT_TEAM_NAME,
+  type ConsultCounselors,
+  type ConsultItem,
+  type ConsultKind,
+  type ConsultStatus,
+  consultCreateBody,
+  counselorLabel,
+  type MemberConsults,
+} from "../../../shared/members/consult.js";
 import type { MemberRow } from "../../../shared/members/contract.js";
 import {
   MEMBER_ERROR,
@@ -31,6 +47,7 @@ import {
 } from "../../../shared/members/detail.js";
 import { SITES } from "../../../src/config/sites.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
+import type { Tables } from "../../../src/types/database.types.js";
 import { admin, userClient } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
@@ -44,6 +61,73 @@ import {
 import { getSiteKey } from "../../_lib/site.js";
 
 type Counterpart = NonNullable<MemberLinks["items"][number]["profile"]>;
+
+type ConsultLog = Pick<
+  Tables<"member_consult_logs">,
+  | "id"
+  | "kind"
+  | "status"
+  | "consulted_at"
+  | "content"
+  | "counselor_id"
+  | "counselor_name"
+>;
+
+const CONSULT_COLUMNS =
+  "id, kind, status, consulted_at, content, counselor_id, counselor_name";
+
+// 활성 회원: is_active 가 false 가 아닌 행. .neq("is_active", false) 는 NULL 행을 빼므로 or 로 건다.
+const ACTIVE = "is_active.is.null,is_active.eq.true";
+
+const counselorInvalid = () =>
+  new ProblemError(
+    400,
+    "상담자를 다시 선택해 주세요.",
+    MEMBER_ERROR.COUNSELOR_INVALID,
+  );
+
+/** 기록 한 건을 응답 모양으로. 멘토 이름(names)은 counselor_id 로 맞추고, 못 찾거나 비었으면 탈퇴한 상담자다. */
+function toConsultItem(
+  row: ConsultLog,
+  names: Map<string, string>,
+): ConsultItem {
+  const mentorName = row.counselor_id ? names.get(row.counselor_id) : undefined;
+  return {
+    id: row.id,
+    kind: row.kind as ConsultKind,
+    status: row.status as ConsultStatus,
+    consultedAt: new Date(row.consulted_at).toISOString(),
+    content: row.content,
+    counselorName: mentorName
+      ? counselorLabel(mentorName)
+      : row.counselor_id
+        ? CONSULT_GONE_NAME
+        : (row.counselor_name ?? CONSULT_GONE_NAME),
+  };
+}
+
+/** 기록들의 멘토 이름을 한 번에 읽는다(id 는 한 번씩). 다듬은 이름이 빈 행은 넣지 않는다. */
+async function counselorNames(
+  db: SupabaseClient,
+  rows: ConsultLog[],
+): Promise<Map<string, string>> {
+  const ids = [
+    ...new Set(
+      rows.flatMap((row) => (row.counselor_id ? [row.counselor_id] : [])),
+    ),
+  ];
+  const names = new Map<string, string>();
+  if (ids.length === 0) return names;
+  const { data, error } = await db
+    .from("profiles")
+    .select("id, name")
+    .in("id", ids);
+  if (error) throw new Error("counselor profiles read failed");
+  for (const row of data ?? []) {
+    if (row.name?.trim()) names.set(row.id, row.name.trim());
+  }
+  return names;
+}
 
 // 다듬은 뒤 빈 문자열은 null 이다(화면이 비운 칸을 지운다는 뜻).
 const cleaned = (value: string | null): string | null =>
@@ -78,6 +162,16 @@ const linksGuard = admin({
   permission: { key: "members" },
   unhandledMessage: "연결 관계를 불러오지 못했습니다.",
   logLabel: "[admin/members/id/links]",
+});
+const consultsGuard = admin({
+  permission: { key: "members" },
+  unhandledMessage: "상담 기록을 처리하지 못했습니다.",
+  logLabel: "[admin/members/id/consults]",
+});
+const counselorsGuard = admin({
+  permission: { key: "members" },
+  unhandledMessage: "상담자 목록을 불러오지 못했습니다.",
+  logLabel: "[admin/members/id/consult-counselors]",
 });
 
 export const membersDetail = adminFactory
@@ -326,4 +420,118 @@ export const membersDetail = adminFactory
       } satisfies MemberLinks);
     },
   )
-  .all("/:id/links", methodNotAllowed("GET"));
+  .all("/:id/links", methodNotAllowed("GET"))
+  .get(
+    "/:id/consults",
+    consultsGuard,
+    validate("param", memberIdParams),
+    async (c) => {
+      const db = c.var.supabaseAdmin;
+      const { id } = c.req.valid("param");
+      const [, { data, error }] = await allInOrder(
+        findMemberStub(db, id),
+        db
+          .from("member_consult_logs")
+          .select(CONSULT_COLUMNS)
+          .eq("member_id", id)
+          .order("consulted_at", { ascending: false })
+          .order("id", { ascending: false }),
+      );
+      if (error) throw new Error("member_consult_logs read failed");
+      const rows = data ?? [];
+      const names = await counselorNames(db, rows);
+      return c.json({
+        items: rows.map((row) => toConsultItem(row, names)),
+      } satisfies MemberConsults);
+    },
+  )
+  .post(
+    "/:id/consults",
+    consultsGuard,
+    validate("param", memberIdParams),
+    validate("json", consultCreateBody),
+    async (c) => {
+      const db = c.var.supabaseAdmin;
+      const { id } = c.req.valid("param");
+      const body = c.req.valid("json");
+
+      // 회원 확인(404, 익명화 409)이 상담자 확인(400)보다 먼저다. 읽기는 함께 시작한다.
+      const [member, counselor] = await allInOrder(
+        db.from("profiles").select("id, is_active").eq("id", id).maybeSingle(),
+        body.counselorId
+          ? db
+              .from("profiles")
+              .select("id, name")
+              .eq("id", body.counselorId)
+              .eq("member_type", "mentor")
+              .or(ACTIVE)
+              .maybeSingle()
+          : Promise.resolve(null),
+      );
+      if (member.error) throw new Error("profile read failed");
+      if (!member.data) throw memberNotFound();
+      if (member.data.is_active === false) {
+        throw new ProblemError(
+          409,
+          "탈퇴한 회원이라 상담을 등록할 수 없습니다.",
+          MEMBER_ERROR.MEMBER_INACTIVE,
+        );
+      }
+      const names = new Map<string, string>();
+      if (counselor) {
+        if (counselor.error) throw new Error("counselor read failed");
+        const name = counselor.data?.name?.trim();
+        if (!counselor.data || !name) throw counselorInvalid();
+        names.set(counselor.data.id, name);
+      }
+
+      const { data, error } = await db
+        .from("member_consult_logs")
+        .insert({
+          member_id: id,
+          kind: body.kind,
+          counselor_id: body.counselorId,
+          counselor_name: body.counselorId ? null : CONSULT_TEAM_NAME,
+          status: body.status,
+          consulted_at: body.consultedAt,
+          content: body.content,
+          created_by: c.var.userId as string,
+        })
+        .select(CONSULT_COLUMNS)
+        .single();
+      if (error) {
+        // 확인과 쓰기 사이에 회원이나 상담자가 지워진 경우다. 제약 이름으로 가른다.
+        if (error.code === "23503") {
+          if (error.message.includes("member_consult_logs_member_id_fkey")) {
+            throw memberNotFound();
+          }
+          if (error.message.includes("member_consult_logs_counselor_id_fkey")) {
+            throw counselorInvalid();
+          }
+        }
+        throw new Error("member_consult_logs insert failed");
+      }
+      return c.json(toConsultItem(data, names) satisfies ConsultItem, 201);
+    },
+  )
+  .all("/:id/consults", methodNotAllowed("GET", "POST"))
+  .get(
+    "/:id/consult-counselors",
+    counselorsGuard,
+    validate("param", memberIdParams),
+    async (c) => {
+      const { data, error } = await c.var.supabaseAdmin
+        .from("profiles")
+        .select("id, name")
+        .eq("member_type", "mentor")
+        .or(ACTIVE)
+        .order("name");
+      if (error) throw new Error("mentor profiles read failed");
+      return c.json({
+        items: (data ?? []).flatMap((row) =>
+          row.name?.trim() ? [{ id: row.id, name: row.name.trim() }] : [],
+        ),
+      } satisfies ConsultCounselors);
+    },
+  )
+  .all("/:id/consult-counselors", methodNotAllowed("GET"));
