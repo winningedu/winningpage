@@ -43,6 +43,29 @@ function renderNav(
 const linkLabels = () =>
   screen.getAllByRole("link").map((a) => a.textContent?.replace(/\d+\+?$/, ""));
 
+describe("ConsoleNav 긴 문구", () => {
+  it("끊을 곳 없는 기관 이름, 선생님 이름, 아이디가 카드 밖으로 넘치지 않는다", () => {
+    const long = "w".repeat(200);
+    renderNav({
+      ...homeroomMe,
+      tenant: { ...homeroomMe.tenant, name: `t${long}` },
+      teacher: {
+        ...homeroomMe.teacher,
+        name: `n${long}`,
+        loginId: `i${long}`,
+      } as NonNullable<ConsoleMe["teacher"]>,
+    });
+
+    expect(screen.getByText(`t${long}`).className).toContain("break-words");
+    expect(screen.getByText(`n${long} 선생님`).className).toContain(
+      "break-words",
+    );
+    expect(screen.getByText(`아이디 i${long}`).className).toContain(
+      "break-all",
+    );
+  });
+});
+
 describe("ConsoleNav 담임 선생님", () => {
   it("담임 선생님 메뉴 항목만 순서대로 보여 준다", () => {
     renderNav(homeroomMe);

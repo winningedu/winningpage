@@ -41,11 +41,13 @@ function TeacherCard({ me }: { me: ConsoleMe }) {
           className="text-app-caption font-medium text-ink-sub"
         />
       ) : (
-        <p className="text-app-caption font-medium text-ink-sub">
+        <p className="break-words text-app-caption font-medium text-ink-sub">
           {me.tenant.name}
         </p>
       )}
-      <p className="text-app-card-title font-bold text-ink-strong">{name}</p>
+      <p className="break-words text-app-card-title font-bold text-ink-strong">
+        {name}
+      </p>
       <div className="flex flex-wrap gap-1.5">
         <Chip tone="Info">{roleChip}</Chip>
         {homeroom ? (
@@ -57,7 +59,7 @@ function TeacherCard({ me }: { me: ConsoleMe }) {
         )}
       </div>
       {me.teacher?.loginId && (
-        <p className="text-app-caption text-ink-sub">
+        <p className="break-all text-app-caption text-ink-sub">
           {`아이디 ${me.teacher.loginId}`}
         </p>
       )}

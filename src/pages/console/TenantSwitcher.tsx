@@ -143,7 +143,7 @@ export default function TenantSwitcher({
       >
         <DialogContentBox showCloseButton={false}>
           <DialogTitle>기관 바꾸기</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="break-words">
             {`바꿀 기관: ${target?.name ?? ""}`}
             <br />
             지금 대행은 끝나고, 고른 사유로 새 대행이 시작돼요.

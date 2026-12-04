@@ -17,6 +17,8 @@ import { api } from "@/lib/http/client";
 import ConsoleGate from "./ConsoleGate";
 import ConsoleLayout from "./ConsoleLayout";
 import ProxySelectPage from "./proxy-select/ProxySelectPage";
+import TenantSwitcher from "./TenantSwitcher";
+import { ToastProvider } from "./Toast";
 import { adminMe, problem, proxyMe, renderRoutes, stubApi } from "./testUtils";
 
 const schoolSchema = z.object({ name: z.string() });
@@ -241,5 +243,37 @@ describe("TenantSwitcher 바꾸기", () => {
     ).toBeTruthy();
     expect(screen.getByText("기관 데이터: 한빛고등학교")).toBeTruthy();
     expect(calls.some((c) => c.key.includes("proxy/start"))).toBe(false);
+  });
+});
+
+describe("TenantSwitcher 긴 기관 이름", () => {
+  it("바꿀 기관 안내 문구가 끊을 곳 없는 이름에도 줄바꿈된다", async () => {
+    const longName = `학원${"가".repeat(200)}`;
+    stubApi({
+      "GET /api/console/proxy/tenants": {
+        body: {
+          tenants: [TENANTS[0], { id: "t3", code: "SM26HM99", name: longName }],
+        },
+      },
+    });
+    renderRoutes(
+      [
+        {
+          path: "/p",
+          element: (
+            <ToastProvider>
+              <TenantSwitcher current={{ id: "t1", name: "한빛고등학교" }} />
+            </ToastProvider>
+          ),
+        },
+      ],
+      "/p",
+      proxyMe,
+    );
+
+    fireEvent.change(await picker(), { target: { value: "t3" } });
+
+    const description = await screen.findByText(/바꿀 기관:/);
+    expect(description.className).toContain("break-words");
   });
 });
