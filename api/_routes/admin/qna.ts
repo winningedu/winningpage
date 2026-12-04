@@ -7,7 +7,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   type AdminQnaAssignees,
+  type AdminQnaExport,
   type AdminQnaList,
+  adminExportQuery,
   adminListQuery,
 } from "../../../shared/qna/admin.js";
 import { QNA_PAGE_SIZE, type QnaIntro } from "../../../shared/qna/posts.js";
@@ -45,14 +47,35 @@ interface PostRow {
 const LIST_COLUMNS =
   "id, number, kind, title, author_name, status, is_secret, hidden_at, deleted_at, redacted_at, answered_at, org_name, org_type, contact_name, expected_users, assignee_id, created_at";
 
+interface ExportRow extends PostRow {
+  body: string;
+  answer_body: string | null;
+  author_org: string | null;
+}
+
+// 엑셀 행은 본문과 답변까지 읽되 가리기 전 원문과 관리자 메모는 읽지 않는다(계획 7 N10, 검토 15 N1).
+const EXPORT_COLUMNS = `${LIST_COLUMNS}, body, answer_body, author_org`;
+
+// Supabase 는 한 번에 1000행까지만 주므로 이 크기로 나눠 끝까지 읽는다.
+const EXPORT_CHUNK = 1000;
+
 /** 도입 문의 칸. 도입이 아니면 null(DB check 가 도입일 때만 채운다). */
 function introOf(row: PostRow): QnaIntro | null {
-  if (row.kind !== "intro") return null;
+  const { org_name, org_type, contact_name, expected_users } = row;
+  if (
+    row.kind !== "intro" ||
+    org_name === null ||
+    org_type === null ||
+    contact_name === null ||
+    expected_users === null
+  ) {
+    return null;
+  }
   return {
-    orgName: row.org_name ?? "",
-    orgType: row.org_type ?? "school",
-    contactName: row.contact_name ?? "",
-    expectedUsers: row.expected_users ?? 0,
+    orgName: org_name,
+    orgType: org_type,
+    contactName: contact_name,
+    expectedUsers: expected_users,
   };
 }
 
@@ -79,6 +102,11 @@ async function assigneeNames(
   );
 }
 
+const exportGuard = admin({
+  permission: { key: () => "qnaPosts" },
+  unhandledMessage: "온라인문의 내려받기 자료를 불러오지 못했습니다.",
+  logLabel: "[admin/qna/export]",
+});
 const assigneesGuard = admin({
   permission: { key: () => "qnaPosts" },
   unhandledMessage: "담당자 후보를 불러오지 못했습니다.",
@@ -100,6 +128,59 @@ export const qna = adminFactory
     return c.json({ items } satisfies AdminQnaAssignees);
   })
   .all("/assignees", methodNotAllowed("GET"))
+  .get(
+    "/export",
+    exportGuard,
+    validate("query", adminExportQuery),
+    async (c) => {
+      const { kind, status } = c.req.valid("query");
+      const db = c.var.supabaseAdmin;
+      const rows: ExportRow[] = [];
+      for (let from = 0; ; from += EXPORT_CHUNK) {
+        let query = db.from("qna_posts").select(EXPORT_COLUMNS);
+        if (kind) query = query.eq("kind", kind);
+        if (status) query = query.eq("status", status);
+        const { data, error } = await query
+          .order("created_at", { ascending: false })
+          .order("number", { ascending: false })
+          .range(from, from + EXPORT_CHUNK - 1);
+        if (error) throw new Error(`qna db ${error.code}`);
+        const chunk = (data ?? []) as ExportRow[];
+        rows.push(...chunk);
+        if (chunk.length < EXPORT_CHUNK) break;
+      }
+
+      const names = await assigneeNames(
+        db,
+        rows.flatMap((row) => (row.assignee_id ? [row.assignee_id] : [])),
+      );
+      return c.json({
+        items: rows.map((row) => ({
+          number: row.number,
+          kind: row.kind,
+          status: row.status,
+          title: row.title,
+          body: row.body,
+          authorName: row.author_name,
+          authorOrg: row.author_org,
+          isSecret: row.is_secret,
+          hidden: row.hidden_at !== null,
+          deleted: row.deleted_at !== null,
+          redacted: row.redacted_at !== null,
+          intro: introOf(row),
+          answerBody: row.answer_body,
+          answeredAt: row.answered_at
+            ? new Date(row.answered_at).toISOString()
+            : null,
+          assigneeName: row.assignee_id
+            ? (names.get(row.assignee_id) ?? null)
+            : null,
+          createdAt: new Date(row.created_at).toISOString(),
+        })),
+      } satisfies AdminQnaExport);
+    },
+  )
+  .all("/export", methodNotAllowed("GET"))
   .get("/posts", listGuard, validate("query", adminListQuery), async (c) => {
     const { kind, status, page } = c.req.valid("query");
     const db = c.var.supabaseAdmin;
