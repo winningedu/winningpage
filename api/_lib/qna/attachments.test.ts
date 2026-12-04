@@ -103,6 +103,26 @@ describe("attachUploads", () => {
     expect(fake.bucket.remove).not.toHaveBeenCalled();
   });
 
+  test("첫 바이트 읽기는 5초 안에 끝나야 하고 멈춘 읽기는 503 이다", async () => {
+    const fake = setup([jpegRow]);
+    const fetchSpy = vi.fn((_url: string, init?: RequestInit) =>
+      init?.signal?.aborted
+        ? Promise.reject(new DOMException("timeout", "TimeoutError"))
+        : new Promise<Response>(() => undefined),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+    const timeoutSpy = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockImplementation(() => AbortSignal.abort());
+
+    const error = await failure(run(fake, ["a1"]));
+
+    expect(timeoutSpy).toHaveBeenCalledWith(5000);
+    expect(error.status).toBe(503);
+    expect(error.code).toBe(QNA_UPLOAD_ERROR.FILE_CHECK_UNAVAILABLE);
+    timeoutSpy.mockRestore();
+  });
+
   test("png 와 pdf 첫 바이트도 받는다", async () => {
     const png = setup([{ ...jpegRow, mime: "image/png" }]);
     stubHead(PNG);

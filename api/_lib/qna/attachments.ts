@@ -21,6 +21,7 @@ interface PendingUpload {
 
 const HEAD_BYTES = 8;
 const HEAD_SIGNED_SECONDS = 60;
+const HEAD_TIMEOUT_MS = 5000;
 
 /** 형식마다 파일 맨 앞 바이트. */
 const MAGIC: Record<QnaMime, number[]> = {
@@ -38,6 +39,7 @@ async function readHead(url: string): Promise<Uint8Array | null> {
   try {
     const response = await fetch(url, {
       headers: { Range: `bytes=0-${HEAD_BYTES - 1}` },
+      signal: AbortSignal.timeout(HEAD_TIMEOUT_MS),
     });
     if (!response.ok || !response.body) return null;
     // 서버가 Range 를 무시하고 전체를 보내도 앞 8바이트만 읽고 닫는다.
