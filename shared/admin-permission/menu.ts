@@ -34,6 +34,7 @@ export const ADMIN_MENU_KEYS = [
   "notices",
   "faqs",
   "pageContents",
+  "qnaPosts",
   // 서비스 관리, 서비스
   "learningDiagnosis",
   "learningDiagnosisV2SurveyCopy",

@@ -3,7 +3,10 @@
 
 import { z } from "zod";
 
-export const PUBLIC_SETTING_KEYS = ["signup_enabled"] as const;
+export const PUBLIC_SETTING_KEYS = [
+  "signup_enabled",
+  "qna_board_enabled",
+] as const;
 
 /** GET /api/admission/app-setting?key= : 행이 없으면 value 는 null. 해석은 호출한 쪽이 한다. */
 export const appSettingQuery = z.object({

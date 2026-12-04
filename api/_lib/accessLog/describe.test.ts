@@ -91,6 +91,7 @@ describe("menuLabel", () => {
     ["tenant_service_settings", "기관 서비스 설정"],
     ["student_usage_overrides", "학생별 이용 한도"],
     ["members", "회원 목록"],
+    ["qnaPosts", "온라인문의"],
     ["teacherMemo", "선생님 메모"],
     ["teacherMemoList", "선생님 메모 목록"],
     ["classGroup", "반 묶음"],

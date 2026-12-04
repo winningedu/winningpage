@@ -5,24 +5,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isValidTimeZone } from "../../../../src/lib/time/zone.js";
 import { sendAndLog } from "../../messaging/alimtalkSend.js";
+import { formatNoticeTime } from "../../messaging/noticeTime.js";
 
 interface NoticeProfile {
   name: string | null;
   phone: string | null;
   time_zone: string | null;
-}
-
-/** "2026년 12월 1일 오후 3:05". 시간대는 회원 것을 받는다. */
-export function formatNoticeTime(instant: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("ko-KR", {
-    timeZone,
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).format(instant);
 }
 
 export async function notifyKakaoLink(

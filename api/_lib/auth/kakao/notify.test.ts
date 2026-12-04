@@ -11,7 +11,7 @@ import {
   createKitState,
   type KitState,
 } from "../../console/consoleTestKit.js";
-import { formatNoticeTime, notifyKakaoLink } from "./notify.js";
+import { notifyKakaoLink } from "./notify.js";
 
 const AT = new Date("2026-12-01T06:05:00Z");
 let kit: KitState;
@@ -35,17 +35,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
-});
-
-describe("formatNoticeTime", () => {
-  test("회원 시간대의 2026년 12월 1일 오후 3:05 형식", () => {
-    expect(formatNoticeTime(AT, "Asia/Seoul")).toBe(
-      "2026년 12월 1일 오후 3:05",
-    );
-    expect(formatNoticeTime(AT, "America/New_York")).toBe(
-      "2026년 12월 1일 오전 1:05",
-    );
-  });
 });
 
 describe("notifyKakaoLink", () => {

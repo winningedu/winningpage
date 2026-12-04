@@ -6340,6 +6340,191 @@ export type Database = {
           },
         ];
       };
+      qna_attachments: {
+        Row: {
+          byte_size: number;
+          created_at: string;
+          detached_at: string | null;
+          discarded_at: string | null;
+          id: string;
+          mime: string;
+          original_name: string;
+          owner_id: string | null;
+          path: string;
+          post_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          byte_size: number;
+          created_at?: string;
+          detached_at?: string | null;
+          discarded_at?: string | null;
+          id?: string;
+          mime: string;
+          original_name: string;
+          owner_id?: string | null;
+          path: string;
+          post_id?: string | null;
+        };
+        Update: {
+          byte_size?: number;
+          created_at?: string;
+          detached_at?: string | null;
+          discarded_at?: string | null;
+          id?: string;
+          mime?: string;
+          original_name?: string;
+          owner_id?: string | null;
+          path?: string;
+          post_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "qna_attachments_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qna_attachments_post_id_fkey";
+            columns: ["post_id"];
+            isOneToOne: false;
+            referencedRelation: "qna_posts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      qna_posts: {
+        Row: {
+          admin_memo: string | null;
+          answer_body: string | null;
+          answered_at: string | null;
+          answered_by: string | null;
+          assignee_id: string | null;
+          author_id: string | null;
+          author_name: string;
+          author_org: string | null;
+          body: string;
+          contact_name: string | null;
+          created_at: string;
+          deleted_at: string | null;
+          expected_users: number | null;
+          hidden_at: string | null;
+          hidden_by: string | null;
+          id: string;
+          is_secret: boolean;
+          kind: string;
+          number: number;
+          org_name: string | null;
+          org_type: string | null;
+          original_body: string | null;
+          original_title: string | null;
+          redacted_at: string | null;
+          redacted_by: string | null;
+          status: string;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          admin_memo?: string | null;
+          answer_body?: string | null;
+          answered_at?: string | null;
+          answered_by?: string | null;
+          assignee_id?: string | null;
+          author_id?: string | null;
+          author_name: string;
+          author_org?: string | null;
+          body: string;
+          contact_name?: string | null;
+          created_at?: string;
+          deleted_at?: string | null;
+          expected_users?: number | null;
+          hidden_at?: string | null;
+          hidden_by?: string | null;
+          id?: string;
+          is_secret: boolean;
+          kind: string;
+          number?: never;
+          org_name?: string | null;
+          org_type?: string | null;
+          original_body?: string | null;
+          original_title?: string | null;
+          redacted_at?: string | null;
+          redacted_by?: string | null;
+          status: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          admin_memo?: string | null;
+          answer_body?: string | null;
+          answered_at?: string | null;
+          answered_by?: string | null;
+          assignee_id?: string | null;
+          author_id?: string | null;
+          author_name?: string;
+          author_org?: string | null;
+          body?: string;
+          contact_name?: string | null;
+          created_at?: string;
+          deleted_at?: string | null;
+          expected_users?: number | null;
+          hidden_at?: string | null;
+          hidden_by?: string | null;
+          id?: string;
+          is_secret?: boolean;
+          kind?: string;
+          number?: never;
+          org_name?: string | null;
+          org_type?: string | null;
+          original_body?: string | null;
+          original_title?: string | null;
+          redacted_at?: string | null;
+          redacted_by?: string | null;
+          status?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "qna_posts_answered_by_fkey";
+            columns: ["answered_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qna_posts_assignee_id_fkey";
+            columns: ["assignee_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qna_posts_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qna_posts_hidden_by_fkey";
+            columns: ["hidden_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qna_posts_redacted_by_fkey";
+            columns: ["redacted_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       refund_requests: {
         Row: {
           admin_memo: string | null;
@@ -9688,6 +9873,108 @@ export type Database = {
       fn_qa_assert_tenant_join: {
         Args: { p_tenant: string; p_user: string };
         Returns: undefined;
+      };
+      fn_qna_create_post: {
+        Args: {
+          p_attachment_ids: string[];
+          p_author_id: string;
+          p_author_name: string;
+          p_author_org: string;
+          p_body: string;
+          p_contact_name: string;
+          p_expected_users: number;
+          p_is_secret: boolean;
+          p_kind: string;
+          p_org_name: string;
+          p_org_type: string;
+          p_title: string;
+        };
+        Returns: {
+          admin_memo: string | null;
+          answer_body: string | null;
+          answered_at: string | null;
+          answered_by: string | null;
+          assignee_id: string | null;
+          author_id: string | null;
+          author_name: string;
+          author_org: string | null;
+          body: string;
+          contact_name: string | null;
+          created_at: string;
+          deleted_at: string | null;
+          expected_users: number | null;
+          hidden_at: string | null;
+          hidden_by: string | null;
+          id: string;
+          is_secret: boolean;
+          kind: string;
+          number: number;
+          org_name: string | null;
+          org_type: string | null;
+          original_body: string | null;
+          original_title: string | null;
+          redacted_at: string | null;
+          redacted_by: string | null;
+          status: string;
+          title: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "qna_posts";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      fn_qna_update_post: {
+        Args: {
+          p_attachment_ids: string[];
+          p_author_id: string;
+          p_body: string;
+          p_contact_name: string;
+          p_expected_users: number;
+          p_is_secret: boolean;
+          p_org_name: string;
+          p_org_type: string;
+          p_post_id: string;
+          p_title: string;
+        };
+        Returns: {
+          admin_memo: string | null;
+          answer_body: string | null;
+          answered_at: string | null;
+          answered_by: string | null;
+          assignee_id: string | null;
+          author_id: string | null;
+          author_name: string;
+          author_org: string | null;
+          body: string;
+          contact_name: string | null;
+          created_at: string;
+          deleted_at: string | null;
+          expected_users: number | null;
+          hidden_at: string | null;
+          hidden_by: string | null;
+          id: string;
+          is_secret: boolean;
+          kind: string;
+          number: number;
+          org_name: string | null;
+          org_type: string | null;
+          original_body: string | null;
+          original_title: string | null;
+          redacted_at: string | null;
+          redacted_by: string | null;
+          status: string;
+          title: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "qna_posts";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       fn_raise_number_taken: {
         Args: { p_class: string; p_number: number };

@@ -74,6 +74,10 @@
       "destination": "/api/app"
     },
     {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))qna(?:/.*)?)",
+      "destination": "/api/app"
+    },
+    {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))site(?:/.*)?)",
       "destination": "/api/app"
     },
@@ -185,6 +189,10 @@
     {
       "path": "/api/cron/consult-logs-retention",
       "schedule": "0 20 * * *"
+    },
+    {
+      "path": "/api/cron/qna-cleanup",
+      "schedule": "10 20 * * *"
     }
   ]
 }

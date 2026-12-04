@@ -493,6 +493,14 @@ export const boardConfigs: Record<string, BoardConfig> = {
     defaults: {},
   },
 
+  // 온라인문의 게시판(qna_posts). src/pages/admin/qna/QnaPostsAdmin.tsx 가 목록과 상세를 전부 그린다.
+  qnaPosts: {
+    title: "온라인문의 관리",
+    custom: true,
+    customComponentKey: "qnaPosts",
+    searchPlaceholder: "",
+  },
+
   learningDiagnosis: {
     title: "학습진단 관리",
     custom: true,
