@@ -102,7 +102,9 @@ export default function GroupManager() {
           </span>
           {groups.map((g) => (
             <span key={g.id} className="inline-flex items-center gap-0.5">
-              <Chip tone="Neutral">{g.name}</Chip>
+              <Chip tone="Neutral">
+                <span className="min-w-0 break-words">{g.name}</span>
+              </Chip>
               <button
                 type="button"
                 aria-label={`${g.name} 삭제`}

@@ -124,7 +124,7 @@ export default function ServiceWindow({
           overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
           className="max-h-[90vh] max-w-[calc(100%-2rem)] gap-5 overflow-y-auto rounded-2xl p-6 sm:max-w-[50rem]"
         >
-          <DialogTitle className="text-app-section font-semibold text-ink-strong">
+          <DialogTitle className="break-words text-app-section font-semibold text-ink-strong">
             {d?.title ?? "서비스 상세"}
           </DialogTitle>
           {detail.isPending && (

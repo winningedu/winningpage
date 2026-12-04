@@ -203,6 +203,15 @@ describe("ImportSetupPage 그룹 삭제", () => {
 });
 
 describe("ImportSetupPage 긴 그룹 이름", () => {
+  it("등록된 그룹 칩의 이름이 끊을 곳 없는 이름에도 줄바꿈된다", async () => {
+    const long = "그".repeat(200);
+    stubImport({ groups: [{ id: "g9", name: long, studentCount: 0 }] });
+    renderRoutes(routes, "/teacher/import");
+
+    const chip = await screen.findByText(long);
+    expect(chip.className).toContain("break-words");
+  });
+
   it("삭제 확인 창 제목이 끊을 곳 없는 이름에도 줄바꿈된다", async () => {
     const long = "그".repeat(200);
     stubImport({ groups: [{ id: "g9", name: long, studentCount: 0 }] });

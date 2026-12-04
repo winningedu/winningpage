@@ -9,6 +9,7 @@ import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ApiError, api } from "@/lib/http/client";
+import { cn } from "@/lib/utils";
 import { proxyEndResponseSchema } from "../../../shared/console/proxy/end.js";
 import {
   type ProxyStartRequest,
@@ -115,7 +116,7 @@ export default function TenantSwitcher({
   const list = tenants.data;
 
   if (!list?.some((t) => t.id === current.id)) {
-    return <p className={className}>{current.name}</p>;
+    return <p className={cn("break-words", className)}>{current.name}</p>;
   }
 
   return (

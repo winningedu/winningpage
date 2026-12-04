@@ -247,6 +247,30 @@ describe("TenantSwitcher 바꾸기", () => {
 });
 
 describe("TenantSwitcher 긴 기관 이름", () => {
+  it("목록에 없는 현재 기관 이름이 끊을 곳 없어도 줄바꿈된다", async () => {
+    const longName = `학원${"가".repeat(200)}`;
+    stubApi({
+      "GET /api/console/proxy/tenants": { body: { tenants: [TENANTS[0]] } },
+    });
+    renderRoutes(
+      [
+        {
+          path: "/p",
+          element: (
+            <ToastProvider>
+              <TenantSwitcher current={{ id: "t9", name: longName }} />
+            </ToastProvider>
+          ),
+        },
+      ],
+      "/p",
+      proxyMe,
+    );
+
+    const name = await screen.findByText(longName);
+    expect(name.className).toContain("break-words");
+  });
+
   it("바꿀 기관 안내 문구가 끊을 곳 없는 이름에도 줄바꿈된다", async () => {
     const longName = `학원${"가".repeat(200)}`;
     stubApi({

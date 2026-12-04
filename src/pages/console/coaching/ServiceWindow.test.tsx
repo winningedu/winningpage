@@ -445,6 +445,28 @@ describe("W9b 리포트 보기 전용", () => {
 const LONG = "z".repeat(200);
 
 describe("긴 문구가 창 밖으로 넘치지 않는다", () => {
+  it("서비스 상세 창 제목에 break-words 를 단다", async () => {
+    stubApi({
+      "GET /api/console/coaching/service?studentId=s1&service=goal": {
+        body: { detail: { ...goalDetail.detail, title: `t${LONG}` } },
+      },
+    });
+    renderRoutes(
+      [
+        {
+          path: "/p",
+          element: (
+            <ServiceWindow studentId="s1" service="goal" onClose={vi.fn()} />
+          ),
+        },
+      ],
+      "/p",
+    );
+
+    const title = await screen.findByText(`t${LONG}`);
+    expect(title.className).toContain("break-words");
+  });
+
   it("서비스 상세의 지표 값, 보조 문구, 안내, 요약, 상담 포인트에 break-words 를 단다", async () => {
     stubApi({
       "GET /api/console/coaching/service?studentId=s1&service=goal": {
