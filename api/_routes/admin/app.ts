@@ -30,6 +30,7 @@ import { mentorApplicationsDetail } from "./mentor-applications-detail.js";
 import { premiumBook } from "./premium-book.js";
 import { products } from "./products.js";
 import { qna } from "./qna.js";
+import { refundRequests } from "./refund-requests.js";
 import { revenue } from "./revenue.js";
 import { revenuePending } from "./revenue-pending.js";
 import { revenueServices } from "./revenue-services.js";
@@ -82,6 +83,7 @@ export const admin = createAdminApp()
   .route("/premium-book", premiumBook)
   .route("/products", products)
   .route("/qna", qna)
+  .route("/refund-requests", refundRequests)
   .route("/revenue", revenue)
   .route("/revenue", revenuePending)
   .route("/revenue", revenueServices)

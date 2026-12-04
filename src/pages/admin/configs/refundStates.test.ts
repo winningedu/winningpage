@@ -32,7 +32,13 @@ function lastConstraint(name: string): string {
   return sql.slice(start, sql.indexOf("\n", start));
 }
 
-const OPEN = ["requested", "reviewing", "approved", "cash_pending", "processing"];
+const OPEN = [
+  "requested",
+  "reviewing",
+  "approved",
+  "cash_pending",
+  "processing",
+];
 
 describe("상태 값", () => {
   test("여섯 상태(접수, 검토중, 승인, 반려, 현금처리중, 환불완료)와 이전 처리중을 허용한다", () => {
@@ -43,7 +49,9 @@ describe("상태 값", () => {
   });
 
   test("학부모 승인 전에는 접수, 검토중, 반려까지만 간다", () => {
-    const check = lastConstraint("refund_requests_approval_before_processing_check");
+    const check = lastConstraint(
+      "refund_requests_approval_before_processing_check",
+    );
     expect(check).toContain("'requested'");
     expect(check).toContain("'reviewing'");
     expect(check).toContain("'rejected'");
@@ -51,13 +59,15 @@ describe("상태 값", () => {
   });
 
   test("환불 방법에 현금 환급이 있다", () => {
-    expect(lastConstraint("refund_requests_refund_method_check")).toContain("'현금환급'");
+    expect(lastConstraint("refund_requests_refund_method_check")).toContain(
+      "'현금환급'",
+    );
   });
 
   test("반려 사유는 반려 상태에만 있다", () => {
-    expect(lastConstraint("refund_requests_reject_reason_status_check")).toMatch(
-      /reject_reason.*IS NULL.*OR.*status.*= 'rejected'/,
-    );
+    expect(
+      lastConstraint("refund_requests_reject_reason_status_check"),
+    ).toMatch(/reject_reason.*IS NULL.*OR.*status.*= 'rejected'/);
   });
 
   test("현금처리중 건은 송금 증빙 없이 완료로 가지 못한다", () => {
@@ -140,7 +150,9 @@ describe("완료 정본 fn_complete_refund", () => {
   const body = lastFunction("fn_complete_refund");
 
   test("승인, 이전 처리중, 현금처리중만 완료한다(접수와 검토중은 막는다)", () => {
-    expect(body).toMatch(/v_row\.status not in \('approved', 'processing', 'cash_pending'\)/);
+    expect(body).toMatch(
+      /v_row\.status not in \('approved', 'processing', 'cash_pending'\)/,
+    );
   });
 
   test("이미 완료된 건을 다시 완료하지 않는다(WC036)", () => {
@@ -156,9 +168,15 @@ describe("완료 정본 fn_complete_refund", () => {
       expect(body, code).toContain(code);
     }
     expect(body).toContain("fn_revoke_program_access_for_order");
-    expect(body).toMatch(/completed_at\s*=\s*coalesce\(completed_at, now\(\)\)/);
-    expect(body).toMatch(/processed_by\s*=\s*coalesce\(processed_by, auth\.uid\(\)\)/);
-    expect(body).toMatch(/refund_method\s*=\s*coalesce\(refund_method, v_method\)/);
+    expect(body).toMatch(
+      /completed_at\s*=\s*coalesce\(completed_at, now\(\)\)/,
+    );
+    expect(body).toMatch(
+      /processed_by\s*=\s*coalesce\(processed_by, auth\.uid\(\)\)/,
+    );
+    expect(body).toMatch(
+      /refund_method\s*=\s*coalesce\(refund_method, v_method\)/,
+    );
     expect(body).toContain("set_config('winning.refund_completing'");
   });
 });
@@ -173,7 +191,9 @@ describe("환불 처리 대장 뷰", () => {
   });
 
   test("처리일, 결제사 거래번호, 송금 증빙을 싣는다", () => {
-    expect(view).toMatch(/COALESCE\("r"\."completed_at", "r"\."cash_pending_at"\) AS "processed_at"/);
+    expect(view).toMatch(
+      /COALESCE\("r"\."completed_at", "r"\."cash_pending_at"\) AS "processed_at"/,
+    );
     expect(view).toContain('AS "transaction_key"');
     expect(view).toContain('"r"."transfer_proof"');
   });
@@ -181,9 +201,20 @@ describe("환불 처리 대장 뷰", () => {
 
 describe("권한", () => {
   test("새 함수는 authenticated 에만 실행을 준다", () => {
-    for (const fn of ["fn_admin_transition_refund", "fn_start_cash_refund", "fn_complete_cash_refund"]) {
-      expect(sql).toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION "public"."${fn}"\\([^)]*\\) TO "authenticated";`, "i"));
-      expect(sql).not.toMatch(new RegExp(`ON FUNCTION "public"."${fn}"\\([^)]*\\) TO "anon"`, "i"));
+    for (const fn of [
+      "fn_admin_transition_refund",
+      "fn_start_cash_refund",
+      "fn_complete_cash_refund",
+    ]) {
+      expect(sql).toMatch(
+        new RegExp(
+          `GRANT EXECUTE ON FUNCTION "public"."${fn}"\\([^)]*\\) TO "authenticated";`,
+          "i",
+        ),
+      );
+      expect(sql).not.toMatch(
+        new RegExp(`ON FUNCTION "public"."${fn}"\\([^)]*\\) TO "anon"`, "i"),
+      );
     }
   });
 });
