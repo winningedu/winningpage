@@ -70,13 +70,10 @@ export type DetailActivityRow = Pick<
 >;
 
 // report_type 은 DB 에서 text 지만 selfeval_reports_report_type_check 가 네 값으로 묶는다.
-export interface DetailReportRow
-  extends Pick<
-    Tables<"selfeval_reports">,
-    "id" | "revision" | "score" | "created_at"
-  > {
-  report_type: ReportType;
-}
+export type DetailReportRow = Pick<
+  Tables<"selfeval_reports">,
+  "id" | "revision" | "score" | "created_at"
+> & { report_type: ReportType };
 
 export function parseSessionsQuery(
   raw: RawQuery,
