@@ -20,7 +20,9 @@ import {
   adminExportQuery,
   adminListQuery,
   adminMemoBody,
+  adminRedactBody,
   adminStatusBody,
+  adminVersionBody,
   QNA_ADMIN_ERROR,
   type QnaAnswerNotice,
 } from "../../../shared/qna/admin.js";
@@ -138,6 +140,13 @@ interface SaveGuard {
   notNull?: string[];
 }
 
+interface RedactSource {
+  title: string;
+  body: string;
+  original_title: string | null;
+  original_body: string | null;
+}
+
 interface AnswerRow {
   answered_at: string;
   updated_at: string;
@@ -228,7 +237,11 @@ async function saveGuarded<Saved>(
   const { data, error } = await query.select(columns).maybeSingle();
   if (error) dbFailure(error);
   if (data) return data as Saved;
+  return noRowsFailure(db, id);
+}
 
+/** 0행일 때: 없는 글은 404, 있으면 409 STALE. */
+async function noRowsFailure(db: SupabaseClient, id: string): Promise<never> {
   const reread = await db
     .from("qna_posts")
     .select("id")
@@ -259,7 +272,7 @@ async function profileNames(
     .from("profiles")
     .select("id, name")
     .in("id", [...new Set(ids)]);
-  if (error) throw new Error(`qna db ${error.code}`);
+  if (error) dbFailure(error);
   return new Map(
     ((data ?? []) as { id: string; name: string | null }[]).flatMap((row) =>
       row.name ? [[row.id, row.name] as const] : [],
@@ -296,7 +309,7 @@ export const qna = adminFactory
       .select("profile_id, member_name")
       .eq("status", "active")
       .order("member_name");
-    if (error) throw new Error(`qna db ${error.code}`);
+    if (error) dbFailure(error);
     const items = ((data ?? []) as DirectoryRow[]).flatMap((row) =>
       row.member_name ? [{ id: row.profile_id, name: row.member_name }] : [],
     );
@@ -319,7 +332,7 @@ export const qna = adminFactory
           .order("created_at", { ascending: false })
           .order("number", { ascending: false })
           .range(from, from + EXPORT_CHUNK - 1);
-        if (error) throw new Error(`qna db ${error.code}`);
+        if (error) dbFailure(error);
         const chunk = (data ?? []) as ExportRow[];
         rows.push(...chunk);
         if (chunk.length < EXPORT_CHUNK) break;
@@ -367,7 +380,7 @@ export const qna = adminFactory
       .order("created_at", { ascending: false })
       .order("number", { ascending: false })
       .range(from, from + QNA_PAGE_SIZE - 1);
-    if (error) throw new Error(`qna db ${error.code}`);
+    if (error) dbFailure(error);
     const rows = (data ?? []) as PostRow[];
 
     const names = await profileNames(
@@ -411,7 +424,7 @@ export const qna = adminFactory
         .select(DETAIL_COLUMNS)
         .eq("id", id)
         .maybeSingle();
-      if (error) throw new Error(`qna db ${error.code}`);
+      if (error) dbFailure(error);
       const row = data as DetailRow | null;
       if (!row) throw notFound("문의");
 
@@ -423,7 +436,7 @@ export const qna = adminFactory
           .order("created_at"),
         profileNames(db, row.answered_by ? [row.answered_by] : []),
       ]);
-      if (files.error) throw new Error(`qna db ${files.error.code}`);
+      if (files.error) dbFailure(files.error);
       const iso = (value: string | null) =>
         value === null ? null : new Date(value).toISOString();
       return c.json({
@@ -485,7 +498,7 @@ export const qna = adminFactory
         .eq("id", attId)
         .eq("post_id", id)
         .maybeSingle();
-      if (error) throw new Error(`qna db ${error.code}`);
+      if (error) dbFailure(error);
       const file = data as { path: string; original_name: string } | null;
       if (!file) throw notFound("첨부");
       const signed = await db.storage
@@ -608,4 +621,82 @@ export const qna = adminFactory
       return c.json({ updatedAt: row.updated_at } satisfies AdminQnaSaved);
     },
   )
-  .all("/posts/:id/assignee", methodNotAllowed("PATCH"));
+  .all("/posts/:id/assignee", methodNotAllowed("PATCH"))
+  .post(
+    "/posts/:id/hide",
+    writeGuard,
+    validate("param", postIdParams),
+    validate("json", adminVersionBody),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      // hidden_at 이 비어 있을 때만 쓰므로 처음 숨긴 사람과 시각이 남는다.
+      const row = await saveGuarded<{ updated_at: string }>(
+        c.var.supabaseAdmin,
+        id,
+        c.req.valid("json").updatedAt,
+        { hidden_at: new Date().toISOString(), hidden_by: actorId(c) },
+        "updated_at",
+        { isNull: ["hidden_at"] },
+      );
+      return c.json({ updatedAt: row.updated_at } satisfies AdminQnaSaved);
+    },
+  )
+  .all("/posts/:id/hide", methodNotAllowed("POST"))
+  .post(
+    "/posts/:id/unhide",
+    writeGuard,
+    validate("param", postIdParams),
+    validate("json", adminVersionBody),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const row = await saveGuarded<{ updated_at: string }>(
+        c.var.supabaseAdmin,
+        id,
+        c.req.valid("json").updatedAt,
+        { hidden_at: null, hidden_by: null },
+        "updated_at",
+        { notNull: ["hidden_at"] },
+      );
+      return c.json({ updatedAt: row.updated_at } satisfies AdminQnaSaved);
+    },
+  )
+  .all("/posts/:id/unhide", methodNotAllowed("POST"))
+  .post(
+    "/posts/:id/redact",
+    writeGuard,
+    validate("param", postIdParams),
+    validate("json", adminRedactBody),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const { updatedAt, title, body } = c.req.valid("json");
+      const db = c.var.supabaseAdmin;
+      // supabase-js 의 update 는 다른 칸의 coalesce 를 쓸 수 없다. 같은 updated_at 으로 현재 값을 읽고,
+      // 처음 원문(original_*)이 비어 있을 때만 현재 제목, 본문을 담아 쓴다. 쓰기도 같은 updated_at 조건이라
+      // 그 사이 다른 관리자가 고치면 0행이 되어 409 이고, 처음 원문은 덮이지 않는다.
+      const { data, error } = await db
+        .from("qna_posts")
+        .select("title, body, original_title, original_body")
+        .eq("id", id)
+        .eq("updated_at", updatedAt)
+        .maybeSingle();
+      if (error) dbFailure(error);
+      const current = data as RedactSource | null;
+      if (!current) return noRowsFailure(db, id);
+      const row = await saveGuarded<{ updated_at: string }>(
+        db,
+        id,
+        updatedAt,
+        {
+          original_title: current.original_title ?? current.title,
+          original_body: current.original_body ?? current.body,
+          title,
+          body,
+          redacted_at: new Date().toISOString(),
+          redacted_by: actorId(c),
+        },
+        "updated_at",
+      );
+      return c.json({ updatedAt: row.updated_at } satisfies AdminQnaSaved);
+    },
+  )
+  .all("/posts/:id/redact", methodNotAllowed("POST"));
