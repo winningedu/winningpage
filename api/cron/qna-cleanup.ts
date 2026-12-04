@@ -25,6 +25,8 @@ export const config = { runtime: "nodejs" };
 const RETENTION_YEARS = 3;
 const PENDING_HOURS = 24;
 const CHUNK = 100;
+// PostgREST 한 응답의 최대 행 수(max-rows 기본값). 이보다 많으면 쪽으로 나눠 끝까지 읽는다.
+const PAGE = 1000;
 
 const guard = cronRoute({
   authFailureMessage: "Unauthorized",
@@ -37,6 +39,24 @@ function chunks<T>(items: T[]): T[][] {
   for (let i = 0; i < items.length; i += CHUNK)
     out.push(items.slice(i, i + CHUNK));
   return out;
+}
+
+interface PageResult<T> {
+  data: T[] | null;
+  error: { code?: string } | null;
+}
+
+// 읽기를 쪽(PAGE행)으로 끝까지 읽는다. 읽는 동안에는 지우지 않으므로 쪽 경계가 밀리지 않는다(호출한 쪽이 읽기를 마친 뒤 지운다).
+async function readAll<T>(
+  page: (from: number, to: number) => PromiseLike<PageResult<T>>,
+): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await page(from, from + PAGE - 1);
+    if (error) fail(error);
+    out.push(...(data ?? []));
+    if ((data ?? []).length < PAGE) return out;
+  }
 }
 
 // 원본 오류 객체에는 행 내용이 실릴 수 있어 코드만 남긴다.
@@ -66,13 +86,16 @@ async function removeAttachments(admin: Admin, rows: AttachmentRef[]) {
 }
 
 async function sweepPending(admin: Admin, before: string) {
-  const { data, error } = await admin
-    .from("qna_attachments")
-    .select("id, path")
-    .is("post_id", null)
-    .lt("created_at", before);
-  if (error) fail(error);
-  const deleted = await removeAttachments(admin, data ?? []);
+  const rows = await readAll<AttachmentRef>((from, to) =>
+    admin
+      .from("qna_attachments")
+      .select("id, path")
+      .is("post_id", null)
+      .lt("created_at", before)
+      .order("id")
+      .range(from, to),
+  );
+  const deleted = await removeAttachments(admin, rows);
 
   const left = await admin
     .from("qna_attachments")
@@ -84,34 +107,44 @@ async function sweepPending(admin: Admin, before: string) {
 }
 
 async function sweepExpired(admin: Admin, cutoff: string) {
-  const posts = await admin
-    .from("qna_posts")
-    .select("id")
-    .lt("created_at", cutoff);
-  if (posts.error) fail(posts.error);
-  const postIds = (posts.data ?? []).map((p) => p.id as string);
+  const posts = await readAll<{ id: string }>((from, to) =>
+    admin
+      .from("qna_posts")
+      .select("id")
+      .lt("created_at", cutoff)
+      .order("id")
+      .range(from, to),
+  );
+  const postIds = posts.map((p) => p.id);
 
   let attachmentsDeleted = 0;
   for (const part of chunks(postIds)) {
-    const { data, error } = await admin
-      .from("qna_attachments")
-      .select("id, path")
-      .in("post_id", part);
-    if (error) fail(error);
-    attachmentsDeleted += await removeAttachments(admin, data ?? []);
+    const rows = await readAll<AttachmentRef>((from, to) =>
+      admin
+        .from("qna_attachments")
+        .select("id, path")
+        .in("post_id", part)
+        .order("id")
+        .range(from, to),
+    );
+    attachmentsDeleted += await removeAttachments(admin, rows);
   }
 
   // 첨부가 남은 글은 지우지 않는다. 다시 읽어 남은 첨부를 센다.
   let blocked = 0;
   let postsDeleted = 0;
   for (const part of chunks(postIds)) {
-    const { data, error } = await admin
-      .from("qna_attachments")
-      .select("id, post_id")
-      .in("post_id", part);
-    if (error) fail(error);
-    blocked += (data ?? []).length;
-    const held = new Set((data ?? []).map((r) => r.post_id as string));
+    const left = await readAll<{ id: string; post_id: string | null }>(
+      (from, to) =>
+        admin
+          .from("qna_attachments")
+          .select("id, post_id")
+          .in("post_id", part)
+          .order("id")
+          .range(from, to),
+    );
+    blocked += left.length;
+    const held = new Set(left.map((r) => r.post_id as string));
     const free = part.filter((id) => !held.has(id));
     if (free.length === 0) continue;
     const del = await admin.from("qna_posts").delete().in("id", free);

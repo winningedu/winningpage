@@ -39,6 +39,7 @@ vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
       const filters: ((r: Row) => boolean)[] = [];
       let op: "select" | "delete" = "select";
       let head = false;
+      let window: [number, number] = [0, 999];
       const q = {
         select: (_cols: string, opts?: { head?: boolean }) => {
           head = Boolean(opts?.head);
@@ -46,6 +47,12 @@ vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
         },
         delete: () => {
           op = "delete";
+          return q;
+        },
+        order: () => q,
+        // 실제 PostgREST 처럼 range 가 없으면 앞 1000행만 준다(max-rows).
+        range: (from: number, to: number) => {
+          window = [from, Math.min(to, from + 999)];
           return q;
         },
         is: (col: string, v: unknown) => {
@@ -85,7 +92,7 @@ vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
           return resolve(
             head
               ? { data: null, count: hit.length, error: null }
-              : { data: hit, error: null },
+              : { data: hit.slice(window[0], window[1] + 1), error: null },
           );
         },
       };
@@ -205,6 +212,52 @@ describe("GET /api/cron/qna-cleanup", () => {
     expect(state.removeCalls.map((c) => c.length)).toEqual([100, 50]);
     expect(r.body).toMatchObject({ pending: { deleted: 100, blocked: 50 } });
     expect(ids("qna_attachments")).toHaveLength(50);
+  });
+
+  test("대기 첨부가 1000개를 넘어도 한 번에 모두 지우고 남은 수는 0이다", async () => {
+    state.tables.qna_attachments = Array.from({ length: 1500 }, (_, i) => ({
+      id: `a${i}`,
+      post_id: null,
+      path: `p/${i}`,
+      created_at: HOURS_AGO(30),
+    }));
+
+    const r = await get("Bearer cron-secret");
+
+    expect(r.body).toMatchObject({ pending: { deleted: 1500, blocked: 0 } });
+    expect(ids("qna_attachments")).toEqual([]);
+  });
+
+  test("만료 글이 1000개를 넘어도 모두 지운다", async () => {
+    state.tables.qna_posts = Array.from({ length: 1200 }, (_, i) => ({
+      id: `post${i}`,
+      created_at: "2023-01-01T00:00:00.000Z",
+    }));
+
+    const r = await get("Bearer cron-secret");
+
+    expect(r.body).toMatchObject({
+      expired: { attachmentsDeleted: 0, postsDeleted: 1200, blocked: 0 },
+    });
+    expect(ids("qna_posts")).toEqual([]);
+  });
+
+  test("만료 글의 첨부가 한 묶음에서 1000개를 넘어도 모두 지운다", async () => {
+    state.tables.qna_posts = [
+      { id: "big", created_at: "2023-01-01T00:00:00.000Z" },
+    ];
+    state.tables.qna_attachments = Array.from({ length: 1100 }, (_, i) => ({
+      id: `b${i}`,
+      post_id: "big",
+      path: `p/b${i}`,
+      created_at: HOURS_AGO(9000),
+    }));
+
+    const r = await get("Bearer cron-secret");
+
+    expect(r.body).toMatchObject({
+      expired: { attachmentsDeleted: 1100, postsDeleted: 1, blocked: 0 },
+    });
   });
 
   test("3년 지난 글에 나중에 붙은 첨부(첨부 created_at 은 최근)도 같은 날 첨부와 함께 글을 지운다", async () => {
