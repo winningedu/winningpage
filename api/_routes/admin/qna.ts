@@ -7,15 +7,26 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   type AdminQnaAssignees,
+  type AdminQnaDetail,
   type AdminQnaExport,
   type AdminQnaList,
+  adminAttachmentParams,
   adminExportQuery,
   adminListQuery,
 } from "../../../shared/qna/admin.js";
-import { QNA_PAGE_SIZE, type QnaIntro } from "../../../shared/qna/posts.js";
+import {
+  postIdParams,
+  QNA_PAGE_SIZE,
+  type QnaIntro,
+} from "../../../shared/qna/posts.js";
+import {
+  type AttachmentUrl,
+  QNA_BUCKET,
+  QNA_SIGNED_URL_SECONDS,
+} from "../../../shared/qna/uploads.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { methodNotAllowed, notFound } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 
 interface DirectoryRow {
@@ -56,6 +67,28 @@ interface ExportRow extends PostRow {
 // 엑셀 행은 본문과 답변까지 읽되 가리기 전 원문과 관리자 메모는 읽지 않는다(계획 7 N10, 검토 15 N1).
 const EXPORT_COLUMNS = `${LIST_COLUMNS}, body, answer_body, author_org`;
 
+interface DetailRow extends ExportRow {
+  answered_by: string | null;
+  admin_memo: string | null;
+  original_title: string | null;
+  original_body: string | null;
+  updated_at: string;
+}
+
+interface AttachmentRow {
+  id: string;
+  original_name: string;
+  mime: AdminQnaDetail["attachments"][number]["mime"];
+  byte_size: number;
+  detached_at: string | null;
+  created_at: string;
+}
+
+const DETAIL_COLUMNS = `${EXPORT_COLUMNS}, answered_by, admin_memo, original_title, original_body, updated_at`;
+
+const ATTACHMENT_COLUMNS =
+  "id, original_name, mime, byte_size, detached_at, created_at";
+
 // Supabase 는 한 번에 1000행까지만 주므로 이 크기로 나눠 끝까지 읽는다.
 const EXPORT_CHUNK = 1000;
 
@@ -84,8 +117,8 @@ const listGuard = admin({
   unhandledMessage: "온라인문의 목록을 불러오지 못했습니다.",
   logLabel: "[admin/qna/posts]",
 });
-// 담당자 id 들의 이름을 한 번에 읽는다(글마다 읽지 않는다).
-async function assigneeNames(
+// 프로필 id 들의 이름을 한 번에 읽는다(담당자, 답변자. 글마다 읽지 않는다).
+async function profileNames(
   db: SupabaseClient,
   ids: string[],
 ): Promise<Map<string, string>> {
@@ -106,6 +139,16 @@ const exportGuard = admin({
   permission: { key: () => "qnaPosts" },
   unhandledMessage: "온라인문의 내려받기 자료를 불러오지 못했습니다.",
   logLabel: "[admin/qna/export]",
+});
+const detailGuard = admin({
+  permission: { key: () => "qnaPosts" },
+  unhandledMessage: "온라인문의를 불러오지 못했습니다.",
+  logLabel: "[admin/qna/posts/id]",
+});
+const attachmentGuard = admin({
+  permission: { key: () => "qnaPosts" },
+  unhandledMessage: "첨부 주소를 만들지 못했습니다.",
+  logLabel: "[admin/qna/posts/id/attachments]",
 });
 const assigneesGuard = admin({
   permission: { key: () => "qnaPosts" },
@@ -150,7 +193,7 @@ export const qna = adminFactory
         if (chunk.length < EXPORT_CHUNK) break;
       }
 
-      const names = await assigneeNames(
+      const names = await profileNames(
         db,
         rows.flatMap((row) => (row.assignee_id ? [row.assignee_id] : [])),
       );
@@ -195,7 +238,7 @@ export const qna = adminFactory
     if (error) throw new Error(`qna db ${error.code}`);
     const rows = (data ?? []) as PostRow[];
 
-    const names = await assigneeNames(
+    const names = await profileNames(
       db,
       rows.flatMap((row) => (row.assignee_id ? [row.assignee_id] : [])),
     );
@@ -223,4 +266,103 @@ export const qna = adminFactory
       pageSize: QNA_PAGE_SIZE,
     } satisfies AdminQnaList);
   })
-  .all("/posts", methodNotAllowed("GET"));
+  .all("/posts", methodNotAllowed("GET"))
+  .get(
+    "/posts/:id",
+    detailGuard,
+    validate("param", postIdParams),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const db = c.var.supabaseAdmin;
+      const { data, error } = await db
+        .from("qna_posts")
+        .select(DETAIL_COLUMNS)
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw new Error(`qna db ${error.code}`);
+      const row = data as DetailRow | null;
+      if (!row) throw notFound("문의");
+
+      const [files, names] = await Promise.all([
+        db
+          .from("qna_attachments")
+          .select(ATTACHMENT_COLUMNS)
+          .eq("post_id", id)
+          .order("created_at"),
+        profileNames(db, row.answered_by ? [row.answered_by] : []),
+      ]);
+      if (files.error) throw new Error(`qna db ${files.error.code}`);
+      const iso = (value: string | null) =>
+        value === null ? null : new Date(value).toISOString();
+      return c.json({
+        id: row.id,
+        number: row.number,
+        kind: row.kind,
+        status: row.status,
+        title: row.title,
+        body: row.body,
+        isSecret: row.is_secret,
+        authorName: row.author_name,
+        authorOrg: row.author_org,
+        intro: introOf(row),
+        answer:
+          row.answer_body !== null && row.answered_at !== null
+            ? {
+                body: row.answer_body,
+                answeredAt: new Date(row.answered_at).toISOString(),
+                answeredByName: row.answered_by
+                  ? (names.get(row.answered_by) ?? null)
+                  : null,
+              }
+            : null,
+        adminMemo: row.admin_memo,
+        assigneeId: row.assignee_id,
+        hiddenAt: iso(row.hidden_at),
+        redactedAt: iso(row.redacted_at),
+        original:
+          row.original_title !== null && row.original_body !== null
+            ? { title: row.original_title, body: row.original_body }
+            : null,
+        deletedAt: iso(row.deleted_at),
+        createdAt: new Date(row.created_at).toISOString(),
+        // 낙관적 잠금 토큰이라 DB 문자열 그대로 준다.
+        updatedAt: row.updated_at,
+        attachments: ((files.data ?? []) as AttachmentRow[]).map((file) => ({
+          id: file.id,
+          originalName: file.original_name,
+          mime: file.mime,
+          byteSize: file.byte_size,
+          detached: file.detached_at !== null,
+          createdAt: new Date(file.created_at).toISOString(),
+        })),
+      } satisfies AdminQnaDetail);
+    },
+  )
+  .all("/posts/:id", methodNotAllowed("GET"))
+  .get(
+    "/posts/:id/attachments/:attId",
+    attachmentGuard,
+    validate("param", adminAttachmentParams),
+    async (c) => {
+      const { id, attId } = c.req.valid("param");
+      const db = c.var.supabaseAdmin;
+      // 그 글에 붙은 첨부만. 대기 첨부(post_id null)와 다른 글 첨부는 없는 것이다.
+      const { data, error } = await db
+        .from("qna_attachments")
+        .select("path, original_name")
+        .eq("id", attId)
+        .eq("post_id", id)
+        .maybeSingle();
+      if (error) throw new Error(`qna db ${error.code}`);
+      const file = data as { path: string; original_name: string } | null;
+      if (!file) throw notFound("첨부");
+      const signed = await db.storage
+        .from(QNA_BUCKET)
+        .createSignedUrl(file.path, QNA_SIGNED_URL_SECONDS, {
+          download: file.original_name,
+        });
+      if (signed.error || !signed.data) throw new Error("qna sign failed");
+      return c.json({ url: signed.data.signedUrl } satisfies AttachmentUrl);
+    },
+  )
+  .all("/posts/:id/attachments/:attId", methodNotAllowed("GET"));
