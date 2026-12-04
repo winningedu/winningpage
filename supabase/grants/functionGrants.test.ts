@@ -19,6 +19,8 @@ describe("서버 전용 함수는 service_role 만 실행한다", () => {
     "fn_idempotency_claim",
     "fn_idempotency_complete",
     "fn_idempotency_release",
+    "fn_qna_create_post",
+    "fn_qna_update_post",
     "check_email_signup_state",
     "increment_board_view",
   ])("%s", (fn) => {

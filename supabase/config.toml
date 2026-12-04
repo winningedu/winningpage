@@ -138,6 +138,11 @@ public = false
 file_size_limit = "10MiB"
 allowed_mime_types = ["image/png", "image/jpeg", "image/webp", "application/pdf"]
 
+[storage.buckets.qna-attachments]
+public = false
+file_size_limit = "30MiB"
+allowed_mime_types = ["image/jpeg", "image/png", "application/pdf"]
+
 # Allow connections via S3 compatible clients
 [storage.s3_protocol]
 enabled = true
