@@ -189,6 +189,30 @@ describe("GET /api/qna/posts/:id", () => {
 });
 
 describe("GET /api/qna/posts", () => {
+  test("끝을 넘은 쪽(PostgREST 범위 오류 PGRST103)은 500 이 아니라 빈 목록이다", async () => {
+    setup({
+      tables: {
+        qna_posts: () => ({
+          data: null,
+          error: {
+            code: "PGRST103",
+            message: "Requested range not satisfiable",
+          },
+        }),
+      },
+    });
+
+    const res = await callQna(app, "GET", "/api/qna/posts?page=9999");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      items: [],
+      total: 0,
+      page: 9999,
+      pageSize: QNA_PAGE_SIZE,
+    });
+  });
+
   test("삭제 글을 빼고 최신순으로 한 쪽씩 읽고 Z 시각과 가린 이름만 준다", async () => {
     const fake = setup({
       tables: {

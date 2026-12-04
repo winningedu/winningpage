@@ -60,6 +60,9 @@ interface EditState {
   redacted_at: string | null;
 }
 
+/** PostgREST: 요청한 범위가 결과 끝을 넘었다. */
+const OUT_OF_RANGE = "PGRST103";
+
 const NO_STORE = { "Cache-Control": "no-store" };
 
 const SAVE_MESSAGE: Record<keyof typeof QNA_DB_ERROR, string> = {
@@ -213,7 +216,8 @@ export const posts = baseFactory
         .ilike("title", `%${escapeIlike(q)}%`);
     }
     const { data, error, count } = await query;
-    if (error) throw qnaDbError(error);
+    // 끝을 넘은 쪽은 PostgREST 가 범위 오류(PGRST103)로 답한다. 빈 목록으로 돌려준다.
+    if (error && error.code !== OUT_OF_RANGE) throw qnaDbError(error);
 
     return c.json({
       items: ((data as QnaPost[] | null) ?? []).map((row) =>
