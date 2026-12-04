@@ -95,7 +95,7 @@ export default function AdmissionSectionEditModal({
             모달과 동일한 md:w-[min(78vw,70rem)] (sm:max-w-sm 해제). */}
         <DialogContentBox className="flex max-h-[85vh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[calc(100%-2rem)] md:w-[min(78vw,70rem)]">
           <DialogHeader className="border-b px-6 pb-4 pt-6 text-left md:px-12">
-            <p className="text-sm font-medium text-primary">
+            <p className="min-w-0 break-words text-sm font-medium text-primary">
               <span className="inline-flex items-center gap-2">
                 {universityName || "(대학명 없음)"}
                 {dirty && (
@@ -108,7 +108,9 @@ export default function AdmissionSectionEditModal({
                 )}
               </span>
             </p>
-            <DialogTitle className="text-xl">{sectionLabel}</DialogTitle>
+            <DialogTitle className="break-words text-xl">
+              {sectionLabel}
+            </DialogTitle>
           </DialogHeader>
           <ScrollArea
             axis="both"
