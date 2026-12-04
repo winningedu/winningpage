@@ -87,3 +87,109 @@ $$;
 revoke all on function public.fn_qna_posts_touch_updated_at() from public, anon, authenticated;
 
 create or replace trigger trg_qna_posts_updated_at before update on public.qna_posts for each row execute function public.fn_qna_posts_touch_updated_at();
+
+-- 글 등록 한 트랜잭션(service_role 전용). 회원마다 잠그고, 최근 1시간 글(삭제 글 포함)이 이미 5건이면 WC111.
+-- 글을 넣고 대기 첨부를 붙인다. 붙일 수 있는 것은 그 회원의 것, 아직 글에 안 붙은 것, 버리지 않은 것, 23시간 안의 것이다
+-- (24시간 정리 크론과 겹치지 않는다). 붙은 수가 목록 길이와 다르면 WC112. 붙인 뒤 글의 첨부가 5개 또는 합계 30MB(31457280 바이트,
+-- shared/qna/uploads.ts 와 같은 값)를 넘으면 WC113. 예외가 나면 글도 연결도 남지 않는다. 상태는 도입이면 received, 아니면 waiting.
+create or replace function public.fn_qna_create_post(p_author_id uuid, p_author_name text, p_author_org text, p_kind text, p_title text, p_body text, p_is_secret boolean, p_org_name text, p_org_type text, p_contact_name text, p_expected_users integer, p_attachment_ids uuid[]) returns public.qna_posts
+  language plpgsql security definer
+  set search_path to ''
+  as $$
+declare
+  v_ids uuid[] := coalesce(p_attachment_ids, '{}'::uuid[]);
+  v_post public.qna_posts;
+  v_count integer;
+  v_linked integer;
+  v_bytes bigint;
+begin
+  if p_author_id is null then
+    raise exception 'author required' using errcode = '22023';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended('qna_post:' || p_author_id::text, 0));
+
+  select count(*) into v_count from public.qna_posts p
+   where p.author_id = p_author_id and p.created_at > now() - interval '1 hour';
+  if v_count >= 5 then
+    raise exception 'qna_post_rate_limited' using errcode = 'WC111';
+  end if;
+
+  insert into public.qna_posts (author_id, author_name, author_org, kind, org_name, org_type, contact_name, expected_users, title, body, is_secret, status)
+  values (p_author_id, p_author_name, p_author_org, p_kind, p_org_name, p_org_type, p_contact_name, p_expected_users, p_title, p_body, p_is_secret, case when p_kind = 'intro' then 'received' else 'waiting' end)
+  returning * into v_post;
+
+  update public.qna_attachments a set post_id = v_post.id
+   where a.id = any(v_ids) and a.owner_id = p_author_id and a.post_id is null and a.discarded_at is null and a.created_at > now() - interval '23 hours';
+  get diagnostics v_linked = row_count;
+  if v_linked <> cardinality(v_ids) then
+    raise exception 'qna_attachment_invalid' using errcode = 'WC112';
+  end if;
+
+  select count(*), coalesce(sum(a.byte_size), 0) into v_count, v_bytes from public.qna_attachments a
+   where a.post_id = v_post.id and a.detached_at is null;
+  if v_count > 5 or v_bytes > 31457280 then
+    raise exception 'qna_attachment_limit' using errcode = 'WC113';
+  end if;
+
+  return v_post;
+end;
+$$;
+
+comment on function public.fn_qna_create_post(uuid, text, text, text, text, text, boolean, text, text, text, integer, uuid[]) is '온라인문의 글 등록(service_role 전용). 회원별 잠금, 최근 1시간 5건이면 WC111, 첨부 연결 수 불일치 WC112, 연결 뒤 5개 30MB 초과 WC113, 작성자 없음 22023. 한 트랜잭션이라 실패하면 아무것도 남지 않는다.';
+
+revoke all on function public.fn_qna_create_post(uuid, text, text, text, text, text, boolean, text, text, text, integer, uuid[]) from public, anon, authenticated;
+grant execute on function public.fn_qna_create_post(uuid, text, text, text, text, text, boolean, text, text, text, integer, uuid[]) to service_role;
+
+-- 작성자 글 수정 한 트랜잭션(service_role 전용). p_attachment_ids 는 수정 뒤 남을 첨부 전체 목록이다. kind 는 바꾸지 않는다.
+-- (1) 본인 글이고 답변 전, 삭제 전, 가리기 전, 상태가 waiting 또는 received 일 때만 고친다. 0행이면 WC114(라우트가 한 번 읽어 404, 409 를 가른다).
+-- (2) 목록에 없는 붙은 첨부에 detached_at 을 찍는다(행과 파일은 남는다).
+-- (3) 목록 중 이 글에 아직 안 붙은 id 를 등록과 같은 조건으로 붙인다. 수가 다르면 WC112(뺀 첨부, 다른 글 첨부도 여기서 걸린다).
+-- (4) 붙은 첨부가 5개 또는 합계 30MB 를 넘으면 WC113.
+create or replace function public.fn_qna_update_post(p_post_id uuid, p_author_id uuid, p_title text, p_body text, p_is_secret boolean, p_org_name text, p_org_type text, p_contact_name text, p_expected_users integer, p_attachment_ids uuid[]) returns public.qna_posts
+  language plpgsql security definer
+  set search_path to ''
+  as $$
+declare
+  v_ids uuid[] := coalesce(p_attachment_ids, '{}'::uuid[]);
+  v_post public.qna_posts;
+  v_expected integer;
+  v_linked integer;
+  v_count integer;
+  v_bytes bigint;
+begin
+  update public.qna_posts p
+     set title = p_title, body = p_body, is_secret = p_is_secret, org_name = p_org_name, org_type = p_org_type, contact_name = p_contact_name, expected_users = p_expected_users
+   where p.id = p_post_id and p.author_id = p_author_id and p.answered_at is null and p.deleted_at is null and p.redacted_at is null and p.status in ('waiting', 'received')
+  returning * into v_post;
+  if not found then
+    raise exception 'qna_post_not_editable' using errcode = 'WC114';
+  end if;
+
+  update public.qna_attachments a set detached_at = now()
+   where a.post_id = p_post_id and a.detached_at is null and a.id <> all(v_ids);
+
+  select count(*) into v_expected from unnest(v_ids) as u(id)
+   where not exists (select 1 from public.qna_attachments a where a.id = u.id and a.post_id = p_post_id and a.detached_at is null);
+
+  update public.qna_attachments a set post_id = p_post_id
+   where a.id = any(v_ids) and a.owner_id = p_author_id and a.post_id is null and a.discarded_at is null and a.created_at > now() - interval '23 hours';
+  get diagnostics v_linked = row_count;
+  if v_linked <> v_expected then
+    raise exception 'qna_attachment_invalid' using errcode = 'WC112';
+  end if;
+
+  select count(*), coalesce(sum(a.byte_size), 0) into v_count, v_bytes from public.qna_attachments a
+   where a.post_id = p_post_id and a.detached_at is null;
+  if v_count > 5 or v_bytes > 31457280 then
+    raise exception 'qna_attachment_limit' using errcode = 'WC113';
+  end if;
+
+  return v_post;
+end;
+$$;
+
+comment on function public.fn_qna_update_post(uuid, uuid, text, text, boolean, text, text, text, integer, uuid[]) is '온라인문의 작성자 글 수정(service_role 전용). p_attachment_ids 는 남을 첨부 전체. 고칠 수 없는 글 WC114, 첨부 연결 수 불일치 WC112, 5개 30MB 초과 WC113. 한 트랜잭션이라 실패하면 아무것도 바뀌지 않는다.';
+
+revoke all on function public.fn_qna_update_post(uuid, uuid, text, text, boolean, text, text, text, integer, uuid[]) from public, anon, authenticated;
+grant execute on function public.fn_qna_update_post(uuid, uuid, text, text, boolean, text, text, text, integer, uuid[]) to service_role;
