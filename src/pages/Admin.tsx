@@ -69,6 +69,7 @@ import LearningDiagnosisAdmin from "@/pages/admin/learning-diagnosis/LearningDia
 import MembersAdmin from "@/pages/admin/members/MembersAdmin";
 import MentorApplicationsAdmin from "@/pages/admin/mentor/MentorApplicationsAdmin";
 import PremiumBookAdmin from "@/pages/admin/premium-book/PremiumBookAdmin";
+import QnaPostsAdmin from "@/pages/admin/qna/QnaPostsAdmin";
 import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import {
@@ -550,6 +551,7 @@ const CUSTOM_COMPONENT_REGISTRY: Record<
   knowledgeEvals: EvalsAdmin,
   serviceCreditAdjust: ServiceCreditAdjustEntry,
   inquirySessions: InquirySessionsAdmin,
+  qnaPosts: QnaPostsAdmin,
   hqDashboard: HqDashboardAdmin,
   webAnalytics: WebAnalyticsAdmin,
 };
