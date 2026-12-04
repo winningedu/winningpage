@@ -338,6 +338,27 @@ async function insertAlertRecipients(db: SupabaseClient, ids: string[]) {
   if (error) dbFailure(error);
 }
 
+/** 고른 직원이 모두 활성 본사 관리자(담당자 후보와 같은 규칙)인가. 하나라도 아니면 400. */
+async function requireAdminCandidates(
+  db: SupabaseClient,
+  ids: string[],
+): Promise<void> {
+  if (ids.length === 0) return;
+  const { data, error } = await db
+    .from("admin_member_directory")
+    .select("profile_id")
+    .in("profile_id", ids)
+    .eq("status", "active");
+  if (error) dbFailure(error);
+  if (((data ?? []) as { profile_id: string }[]).length !== ids.length) {
+    throw new ProblemError(
+      400,
+      "알림은 본사 관리자만 받을 수 있어요.",
+      QNA_ADMIN_ERROR.ALERT_RECIPIENT_INVALID,
+    );
+  }
+}
+
 /** 갱신. 화면이 받은 updated_at 과 같을 때만 쓰고, 0행이면 다른 관리자가 먼저 고친 것이라 409 STALE 이다. */
 async function updateAlertRecipients(
   db: SupabaseClient,
@@ -399,7 +420,11 @@ export const qna = adminFactory
   })
   .all("/assignees", methodNotAllowed("GET"))
   .get("/alert-recipients", alertRecipientsGuard, async (c) =>
-    c.json(await readAlertRecipients(c.var.supabaseAdmin)),
+    c.json(
+      (await readAlertRecipients(
+        c.var.supabaseAdmin,
+      )) satisfies AdminQnaAlertRecipients,
+    ),
   )
   .put(
     "/alert-recipients",
@@ -408,11 +433,15 @@ export const qna = adminFactory
     async (c) => {
       const { updatedAt, ids } = c.req.valid("json");
       const db = c.var.supabaseAdmin;
+      await requireAdminCandidates(db, ids);
       if (updatedAt === null) await insertAlertRecipients(db, ids);
       else await updateAlertRecipients(db, ids, updatedAt);
-      return c.json(await readAlertRecipients(db));
+      return c.json(
+        (await readAlertRecipients(db)) satisfies AdminQnaAlertRecipients,
+      );
     },
   )
+  .all("/alert-recipients", methodNotAllowed("GET", "PUT"))
   .get(
     "/export",
     exportGuard,

@@ -29,6 +29,7 @@ beforeEach(() => {
 describe("/api/admin/qna 경로 표", () => {
   test.each([
     ["/api/admin/qna/assignees", "GET, HEAD"],
+    ["/api/admin/qna/alert-recipients", "GET, HEAD, PUT"],
     ["/api/admin/qna/export", "GET, HEAD"],
     ["/api/admin/qna/posts", "GET, HEAD"],
     [`/api/admin/qna/posts/${ID}`, "GET, HEAD"],

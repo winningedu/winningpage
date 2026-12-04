@@ -176,3 +176,74 @@ describe("PUT 갱신과 동시 저장", () => {
     expect(store.app_settings[0]?.value).toEqual([A1]);
   });
 });
+
+describe("PUT 검증", () => {
+  test("본사 관리자가 아닌 직원이 하나라도 있으면 400 이고 아무것도 쓰지 않는다", async () => {
+    saved([A1]);
+    setup("edit");
+    for (const stranger of [
+      SUSPENDED,
+      "00000000-0000-4000-8000-0000000000ff",
+    ]) {
+      const r = await put({ updatedAt: dbTime(0), ids: [A2, stranger] });
+      expect(r.status).toBe(400);
+      expect(problemCode(r.body)).toBe(QNA_ADMIN_ERROR.ALERT_RECIPIENT_INVALID);
+    }
+    expect(store.app_settings[0]?.value).toEqual([A1]);
+    expect(store.app_settings[0]?.updated_at).toBe(dbTime(0));
+  });
+
+  test.each([
+    [
+      "열한 명",
+      Array.from(
+        { length: 11 },
+        (_, i) =>
+          `00000000-0000-4000-8000-0000000001${String(i).padStart(2, "0")}`,
+      ),
+    ],
+    ["같은 직원 두 번", [A1, A1]],
+    ["uuid 가 아닌 값", ["not-a-uuid"]],
+  ])("%s 이면 400 VALIDATION_FAILED 이다", async (_name, ids) => {
+    setup("edit");
+    const r = await put({ updatedAt: null, ids });
+    expect(r.status).toBe(400);
+    expect(problemCode(r.body)).toBe("VALIDATION_FAILED");
+    expect(store.app_settings).toEqual([]);
+  });
+
+  test("빈 목록은 알림을 끄는 저장으로 받는다", async () => {
+    saved([A1]);
+    setup("edit");
+    const r = await put({ updatedAt: dbTime(0), ids: [] });
+    expect(r.status).toBe(200);
+    expect(store.app_settings[0]?.value).toEqual([]);
+    expect(adminAlertRecipientsSchema.parse(r.body).items).toEqual([]);
+  });
+
+  test("열 명까지는 받는다", async () => {
+    const ids = Array.from(
+      { length: 10 },
+      (_, i) =>
+        `00000000-0000-4000-8000-0000000002${String(i).padStart(2, "0")}`,
+    );
+    store.admin_member_directory = ids.map((id, i) => ({
+      profile_id: id,
+      member_name: `직원${i}`,
+      status: "active",
+    }));
+    setup("edit");
+    const r = await put({ updatedAt: null, ids });
+    expect(r.status).toBe(200);
+    expect(store.app_settings[0]?.value).toEqual(ids);
+  });
+
+  test("저장 요청은 다른 쓰기처럼 감사 행을 예약한다", async () => {
+    setup("edit");
+    await put({ updatedAt: null, ids: [A1] });
+    expect(kit.audit).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.objectContaining({ requestedKey: "qnaPosts" }),
+    );
+  });
+});
