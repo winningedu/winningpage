@@ -32,7 +32,7 @@ export function productRow(over: Partial<AdminProduct> = {}): AdminProduct {
 }
 
 // 성장설계 판매 중 1, 숨김 1, 심화탐구 판매 중 2(묶음 1, 할인 없음 1)
-export const items: AdminProduct[] = [
+const items: AdminProduct[] = [
   productRow(),
   productRow({
     id: "00000000-0000-4000-8000-000000000002",

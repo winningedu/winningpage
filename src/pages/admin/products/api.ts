@@ -20,7 +20,7 @@ type CategoryCreateInput = z.input<typeof categoryCreateBody>;
 type CategoryUpdateInput = z.input<typeof categoryUpdateBody>;
 type ProductUpdateInput = z.input<typeof productUpdateBody>;
 
-export const productKeys = {
+const productKeys = {
   all: ["admin", "products"] as const,
   list: () => [...productKeys.all, "list"] as const,
 };

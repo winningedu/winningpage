@@ -25,6 +25,8 @@ import {
 import ExportDialog from "./ExportDialog";
 import { PRODUCTS_PATH } from "./paths";
 
+type StatusTab = "selling" | "hidden";
+
 // 명세 PRD-01#4 의 칸 순서. 관리하기 칸은 고정 칸이라 따로 그린다.
 const LIST_COLUMNS = [
   "추천배지",
@@ -39,8 +41,6 @@ const LIST_COLUMNS = [
 const MANAGE_COLUMN = "관리하기";
 const LIST_COLUMN_COUNT = LIST_COLUMNS.length + 1;
 const ALL_CATEGORY = "전체";
-
-type StatusTab = "selling" | "hidden";
 
 export default function ProductList() {
   const canEdit = useCanEditSection();

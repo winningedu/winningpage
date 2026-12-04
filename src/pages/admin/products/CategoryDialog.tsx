@@ -24,9 +24,6 @@ import {
   useUpdateCategory,
 } from "./api";
 
-// 선택 칸의 값. 빈 문자열은 아직 고르지 않은 상태, 이 값은 새로입력하기다.
-const NEW_CATEGORY = "__new__";
-
 interface CategoryDialogProps {
   categories: readonly ProductCategory[];
   onClose: () => void;
@@ -36,6 +33,9 @@ interface FieldErrors {
   choice?: string;
   name?: string;
 }
+
+// 선택 칸의 값. 빈 문자열은 아직 고르지 않은 상태, 이 값은 새로입력하기다.
+const NEW_CATEGORY = "__new__";
 
 // 카테고리 추가(PRD-01-1). 기존 카테고리는 설명만 고치고, 새로입력하기는 이름과 설명으로 만든다.
 export default function CategoryDialog({
