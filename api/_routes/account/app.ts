@@ -4,6 +4,7 @@
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { changePhone } from "./change-phone.js";
 import { checkServiceAccess } from "./check-service-access.js";
+import { createServiceTicket } from "./create-service-ticket.js";
 import { deleteAccount } from "./delete-account.js";
 import { findAccountByPhone } from "./find-account-by-phone.js";
 import { lookupChild } from "./lookup-child.js";
@@ -20,6 +21,7 @@ export const account = publicFactory
   .createApp()
   .route("/change-phone", changePhone)
   .route("/check-service-access", checkServiceAccess)
+  .route("/create-service-ticket", createServiceTicket)
   .route("/delete-account", deleteAccount)
   .route("/find-account-by-phone", findAccountByPhone)
   .route("/lookup-child", lookupChild)
