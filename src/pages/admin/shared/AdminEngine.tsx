@@ -626,7 +626,7 @@ function buildFieldRenderItems<T extends AdminRow = AdminRow>(
       items.push({
         type: "header",
         groupKey: field.group,
-        label: HWP_SECTION_LABELS[field.group] || field.group,
+        label: HWP_SECTION_LABELS[field.group],
         summary: summarizeHwpSection(field.group, form),
       });
     }
@@ -1111,16 +1111,17 @@ export function AdminForm<T extends AdminRow = AdminRow>({
   //     required 검사는 saveForm의 상태 기반 검사로 충분하다.
   //   모드 B(origin === 'form'): 기존 계약 유지 — requestSubmit()이 HTML 검증을
   //     정상적으로 태워 폼 하단 [저장]과 완전히 동일한 경로가 된다(:660 주석).
+  // 라벨이 없는 키는 제목에 키 그대로 보이지 않게 비운다. 모집요강 설정의 group 이
+  // 모두 섹션 키라는 것은 configs/admission.sections.test.ts 가 지킨다.
+  const modalLabel =
+    modalSection === null
+      ? undefined
+      : HWP_SECTION_LABELS[modalSection as SectionKey];
   const sectionEditModal = (
     <AdmissionSectionEditModal
       open={Boolean(modalSection)}
       {...(modalSection !== null ? { sectionKey: modalSection } : {})}
-      {...(modalSection !== null
-        ? {
-            sectionLabel:
-              HWP_SECTION_LABELS[modalSection as SectionKey] || modalSection,
-          }
-        : {})}
+      {...(modalLabel ? { sectionLabel: modalLabel } : {})}
       universityName={form.university_name}
       dirty={dirty}
       origin={origin}

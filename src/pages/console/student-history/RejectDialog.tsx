@@ -1,8 +1,9 @@
 // W13c 거절 사유 창. 사유가 비어 있으면 서버를 부르지 않고 확정을 막는다(공백만 쓴 것도 비어 있는 것으로 본다).
 
 import { useId, useState } from "react";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import Notice from "../Notice";
 
 interface RejectDialogProps {
@@ -39,7 +40,7 @@ export default function RejectDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
+      <DialogContentBox
         showCloseButton={false}
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
         className="gap-5 rounded-2xl px-5 pt-7 pb-6 shadow-popover ring-0 sm:max-w-[30rem]"
@@ -91,7 +92,7 @@ export default function RejectDialog({
             거절 확정
           </Button>
         </div>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

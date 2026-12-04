@@ -189,7 +189,7 @@ export default function AddMockExamGradeModal({
       submitDisabled={!canSubmit}
     >
       {error && (
-        <p className="rounded-lg bg-[#FCE4E4] px-3 py-2 text-app-label leading-normal text-[#D14343]">
+        <p className="break-words rounded-lg bg-[#FCE4E4] px-3 py-2 text-app-label leading-normal text-[#D14343]">
           {error}
         </p>
       )}

@@ -932,6 +932,64 @@ describe("W13 빵부스러기", () => {
   });
 });
 
+describe("W13a, W13b 긴 문구", () => {
+  const LONG = "김".repeat(200);
+  const longRow = (over: Record<string, unknown> = {}) => [
+    student(1, { name: LONG, ...over }),
+    student(2),
+  ];
+
+  it("이력 창 제목이 끊을 곳 없는 긴 이름에도 줄바꿈된다", async () => {
+    stubStudents({
+      [STUDENTS_URL]: { body: studentsBody(longRow()) },
+      [HISTORY_DIALOG]: { status: 500, body: {} },
+    });
+    renderRoutes(routes, "/teacher/student-history?tab=students");
+    await screen.findByText("검색 결과 2명");
+
+    fireEvent.click(screen.getByText(LONG));
+
+    const title = await screen.findByText(`${LONG} 학년도별 이력`);
+    expect(title.className).toContain("break-words");
+  });
+
+  it("직접 변경 창의 대상 학생과 현재 값 줄이 줄바꿈된다", async () => {
+    const longClass = "반".repeat(200);
+    stubStudents(
+      {
+        [STUDENTS_URL]: {
+          body: studentsBody(
+            longRow({
+              enrollment: {
+                grade: "고2",
+                groupId: null,
+                classId: "c3",
+                className: longClass,
+                number: 1,
+                version: 4,
+              },
+            }),
+          ),
+        },
+        [SCHOOL_YEAR]: { body: { schoolYear: 2026 } },
+      },
+      adminMe,
+    );
+    renderRoutes(routes, "/teacher/student-history?tab=students");
+    await screen.findByText("검색 결과 2명");
+
+    fireEvent.click(
+      within(row(LONG)).getByRole("button", { name: "직접 변경" }),
+    );
+
+    const target = await screen.findByText(`대상 학생: ${LONG}`);
+    expect(target.className).toContain("break-words");
+    expect(
+      screen.getByText(new RegExp(`^지금 .*${longClass}`)).className,
+    ).toContain("break-words");
+  });
+});
+
 describe("W13a 학년도별 이력 창", () => {
   const openHistory = async (name = "김서연") => {
     await screen.findByText("검색 결과 2명");

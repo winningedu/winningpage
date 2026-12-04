@@ -136,3 +136,25 @@ test("호출 표의 숫자 열은 머리글과 셀 모두 오른쪽 정렬, 셀�
     expectNumericColumn(table, name);
   }
 });
+
+describe("CallsTab 상태 칸", () => {
+  test("상태 값이 ok, error 가 아니라 성공, 오류로 보인다", () => {
+    render(
+      <CallsTab
+        data={{
+          items: [item, { ...item, id: "c2", status: "error" }],
+          total: 2,
+          page: 1,
+          pageSize: 20,
+        }}
+        page={1}
+        pageSize={20}
+        onPage={vi.fn()}
+      />,
+    );
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("성공")).toBeInTheDocument();
+    expect(within(table).getByText("오류")).toBeInTheDocument();
+    expect(within(table).queryByText("error")).not.toBeInTheDocument();
+  });
+});

@@ -1,12 +1,12 @@
 import type { ReactNode, RefObject } from "react";
 import { useRef, useState } from "react";
 import { useReactToPrint } from "react-to-print";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { formatCoverDate } from "@/components/report/formatCoverDate";
 import { formatGradeLabel } from "@/components/report/formatGradeLabel";
 import ReportCoverPage from "@/components/report/ReportCoverPage";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -182,7 +182,7 @@ export default function ReportModalShell({
           처리한다(수동 onClick 불필요). Base UI Popup은 `role="dialog"`는 자동으로
           배선하지만 `aria-modal`은 붙이지 않는다(전수 검색 0건 — 의도적 생략으로 보인다).
           이 셸은 항상 모달로만 쓰이므로 리터럴로 보강한다. */}
-      <DialogContent
+      <DialogContentBox
         showCloseButton={false}
         aria-modal="true"
         {...(finalFocus !== undefined ? { finalFocus } : {})}
@@ -301,7 +301,7 @@ export default function ReportModalShell({
               : footer}
           </DialogFooter>
         ) : null}
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

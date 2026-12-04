@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy } from "lucide-react";
 import { useState } from "react";
+import { AlertDialogContentBox } from "@/components/DialogContentBox";
 import {
   AlertDialog,
-  AlertDialogContent,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
@@ -136,7 +136,7 @@ export default function SchoolAdminPanel({
           open
           onOpenChange={(_open, eventDetails) => eventDetails.cancel()}
         >
-          <AlertDialogContent className="data-[size=default]:sm:max-w-md">
+          <AlertDialogContentBox className="data-[size=default]:sm:max-w-md">
             <AlertDialogHeader>
               <AlertDialogTitle className="text-lg font-semibold">
                 전체 관리자를 발급했습니다
@@ -147,7 +147,7 @@ export default function SchoolAdminPanel({
                 아이디
               </div>
               <div className="flex items-center gap-2">
-                <span className="flex-1 border border-gray-300 bg-gray-50 px-3 py-2 font-mono text-lg font-semibold tracking-widest">
+                <span className="min-w-0 flex-1 break-all border border-gray-300 bg-gray-50 px-3 py-2 font-mono text-lg font-semibold tracking-widest">
                   {issued.loginId}
                 </span>
                 <ActionButton
@@ -166,7 +166,7 @@ export default function SchoolAdminPanel({
                     임시 비밀번호
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="flex-1 border border-gray-300 bg-gray-50 px-3 py-2 font-mono text-lg font-semibold tracking-widest">
+                    <span className="min-w-0 flex-1 break-all border border-gray-300 bg-gray-50 px-3 py-2 font-mono text-lg font-semibold tracking-widest">
                       {issued.tempPassword}
                     </span>
                     <ActionButton
@@ -193,7 +193,7 @@ export default function SchoolAdminPanel({
             <AlertDialogFooter>
               <ActionButton onClick={() => setIssued(null)}>확인</ActionButton>
             </AlertDialogFooter>
-          </AlertDialogContent>
+          </AlertDialogContentBox>
         </AlertDialog>
       )}
 

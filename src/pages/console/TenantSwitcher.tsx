@@ -5,14 +5,11 @@
 import { type Query, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ApiError, api } from "@/lib/http/client";
+import { cn } from "@/lib/utils";
 import { proxyEndResponseSchema } from "../../../shared/console/proxy/end.js";
 import {
   type ProxyStartRequest,
@@ -119,7 +116,7 @@ export default function TenantSwitcher({
   const list = tenants.data;
 
   if (!list?.some((t) => t.id === current.id)) {
-    return <p className={className}>{current.name}</p>;
+    return <p className={cn("break-words", className)}>{current.name}</p>;
   }
 
   return (
@@ -145,9 +142,9 @@ export default function TenantSwitcher({
           if (!open && !switching) close();
         }}
       >
-        <DialogContent showCloseButton={false}>
+        <DialogContentBox showCloseButton={false}>
           <DialogTitle>기관 바꾸기</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="break-words">
             {`바꿀 기관: ${target?.name ?? ""}`}
             <br />
             지금 대행은 끝나고, 고른 사유로 새 대행이 시작돼요.
@@ -170,7 +167,7 @@ export default function TenantSwitcher({
               바꾸기
             </Button>
           </div>
-        </DialogContent>
+        </DialogContentBox>
       </Dialog>
     </>
   );

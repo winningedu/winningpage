@@ -276,7 +276,7 @@ function FinalReportModal({
 }
 
 /** 뷰어 로딩/에러 중 임시로 뜨는 얇은 오버레이 — 세 모달 공통, 딤은 `ReportModalShell`과 같은 톤. */
-function ViewerStatusOverlay({
+export function ViewerStatusOverlay({
   loading,
   error,
   onDismiss,
@@ -295,7 +295,7 @@ function ViewerStatusOverlay({
       {/* biome-ignore lint/a11y/noStaticElementInteractions: 배경 클릭이 안쪽까지 닫지 않도록 막는 stopPropagation 가드일 뿐, 키보드로 도달할 사용자 동작이 없다. */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: 위와 동일. */}
       <div
-        className="max-w-sm rounded-xl bg-white px-6 py-5 text-center text-app-card-title font-medium leading-5.25 text-ink shadow-[0_24px_60px_rgba(0,0,0,0.24)]"
+        className="max-h-[85dvh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto break-words rounded-xl bg-white px-6 py-5 text-center text-app-card-title font-medium leading-5.25 text-ink shadow-[0_24px_60px_rgba(0,0,0,0.24)]"
         onClick={(event) => event.stopPropagation()}
       >
         {loading ? "리포트를 불러오는 중…" : error}

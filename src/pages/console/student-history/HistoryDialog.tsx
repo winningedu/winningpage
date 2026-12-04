@@ -4,8 +4,9 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import {
   Table,
   TableBody,
@@ -69,12 +70,12 @@ export default function HistoryDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
+      <DialogContentBox
         showCloseButton={false}
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
         className="gap-5 rounded-2xl px-5 pt-7 pb-6 shadow-popover ring-0 sm:max-w-[32.5rem]"
       >
-        <DialogTitle className="text-app-dialog-title font-semibold tracking-[-0.02em] text-ink-strong">
+        <DialogTitle className="break-words text-app-dialog-title font-semibold tracking-[-0.02em] text-ink-strong">
           {`${detail?.name ?? listName} 학년도별 이력`}
         </DialogTitle>
         {history.isError && (
@@ -144,7 +145,7 @@ export default function HistoryDialog({
             코칭
           </Button>
         </div>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

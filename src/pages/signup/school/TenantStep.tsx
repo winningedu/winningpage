@@ -1,4 +1,5 @@
 // 2단계 소속 확인(사 #100, #7, 결정 r4). 소속코드를 확인하면 기관명이 보인다.
+
 import { useState } from "react";
 import {
   AuthTitle,
@@ -6,7 +7,8 @@ import {
   PrimaryButton,
   TextField,
 } from "@/components/auth";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { DialogContentBox } from "@/components/DialogContentBox";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { useSignup } from "@/context/SignupContext";
 import { isValidTenantCodeFormat, normalizeTenantCode } from "@/lib/tenantCode";
 import { useLookupTenant } from "./api";
@@ -113,7 +115,7 @@ export default function TenantStep({
       />
 
       <Dialog open={confirmingCatchAll} onOpenChange={setConfirmingCatchAll}>
-        <DialogContent showCloseButton={false}>
+        <DialogContentBox showCloseButton={false}>
           <DialogTitle>{TENANT_MESSAGES.askCatchAll}</DialogTitle>
           <div className="flex gap-3">
             <OutlineButton onClick={() => setConfirmingCatchAll(false)}>
@@ -123,7 +125,7 @@ export default function TenantStep({
               기타 소속으로 가입
             </PrimaryButton>
           </div>
-        </DialogContent>
+        </DialogContentBox>
       </Dialog>
     </>
   );

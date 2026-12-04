@@ -9,9 +9,9 @@ import {
   useParams,
   useSearchParams,
 } from "react-router";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -61,9 +61,11 @@ import {
   areaLabel,
   canRecover,
   ledgerLabel,
+  reportTypeLabel,
   SELFEVAL_STATUS_OPTIONS,
   statusLabel,
   stepLabel,
+  stepStatusLabel,
   terminalLabel,
 } from "./row";
 
@@ -184,7 +186,7 @@ function SelfevalSessionsScreen({ title }: { title: string }) {
       {error && (
         <div
           role="alert"
-          className="mb-4 border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-600"
+          className="mb-4 break-words border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-600"
         >
           {error}
         </div>
@@ -360,7 +362,7 @@ function SessionDetailDialog({
   const alert = shownMessage && (
     <div
       role="alert"
-      className="border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
+      className="break-words border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
     >
       {shownMessage}
     </div>
@@ -380,7 +382,7 @@ function SessionDetailDialog({
         onClose();
       }}
     >
-      <DialogContent className="sm:max-w-[34rem]">
+      <DialogContentBox className="sm:max-w-[34rem]">
         {id !== null &&
           (detail ? (
             <>
@@ -389,10 +391,12 @@ function SessionDetailDialog({
                   {detail.studentName ?? "-"} (
                   {statusLabel(detail.session.status)})
                 </DialogTitle>
-                <DialogDescription>{detail.email ?? "-"}</DialogDescription>
+                <DialogDescription className="break-all">
+                  {detail.email ?? "-"}
+                </DialogDescription>
               </DialogHeader>
 
-              <div className="text-sm">
+              <div className="break-all text-sm">
                 <span className="font-semibold text-gray-500">세션 </span>
                 {detail.session.id} / {stepLabel(detail.session.current_step)} /
                 차감{" "}
@@ -410,7 +414,7 @@ function SessionDetailDialog({
                   >
                     <span className="font-medium">{p.label}</span>
                     <span className="text-gray-500">
-                      {p.status}, 시도 {p.attempts}
+                      {stepStatusLabel(p.status)}, 시도 {p.attempts}
                     </span>
                   </li>
                 ))}
@@ -441,7 +445,7 @@ function SessionDetailDialog({
                   : detail.reports
                       .map(
                         (r) =>
-                          `${r.type} r${r.revision}${r.score === null ? "" : ` (${r.score}점)`}`,
+                          `${reportTypeLabel(r.type)} r${r.revision}${r.score === null ? "" : ` (${r.score}점)`}`,
                       )
                       .join(", ")}
               </div>
@@ -488,7 +492,7 @@ function SessionDetailDialog({
               )}
             </>
           ))}
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }
@@ -571,7 +575,7 @@ function GrantDialog({
         onClose();
       }}
     >
-      <DialogContent className="sm:max-w-[28rem] [&>*]:min-w-0">
+      <DialogContentBox className="sm:max-w-[28rem]">
         <DialogHeader>
           <DialogTitle>이용권 부여</DialogTitle>
         </DialogHeader>
@@ -613,7 +617,7 @@ function GrantDialog({
           </ul>
         )}
 
-        <div className="text-sm font-medium">
+        <div className="break-all text-sm font-medium">
           선택된 학생:{" "}
           {student
             ? `${student.name ?? "-"} (${student.email ?? "-"})`
@@ -654,7 +658,7 @@ function GrantDialog({
             닫기
           </ActionButton>
         </div>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

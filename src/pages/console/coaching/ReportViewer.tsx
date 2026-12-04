@@ -2,8 +2,9 @@
 // 워터마크는 스크롤하지 않는 겹침 칸이라 글이 길어도 보이는 쪽을 덮는다. 인쇄물에서는 통째로 숨고(@media print), 오른쪽 클릭 메뉴와 글 선택을 막는다.
 // 휴대폰에서는 화면 전체를 쓴다.
 
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { useConsoleMe } from "../useConsoleMe";
 import type { ServiceKey } from "./types";
 import { useReport } from "./useCoaching";
@@ -35,7 +36,7 @@ export default function ReportViewer({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
+      <DialogContentBox
         showCloseButton={false}
         aria-describedby={undefined}
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
@@ -43,10 +44,10 @@ export default function ReportViewer({
         onContextMenu={(e) => e.preventDefault()}
       >
         <style>{PRINT_RULE}</style>
-        <DialogTitle className="px-6 pt-6 text-app-section font-semibold text-ink-strong">
+        <DialogTitle className="px-6 pt-6 break-words text-app-section font-semibold text-ink-strong">
           {title}
         </DialogTitle>
-        <div className="relative min-h-0 flex-1">
+        <div className="relative min-h-0 min-w-0 flex-1">
           <div className="h-full overflow-y-auto px-6 pb-6">
             <div className="relative flex flex-col gap-5">
               {report.isPending && (
@@ -63,7 +64,7 @@ export default function ReportViewer({
                 </p>
               )}
               {report.data?.summary && (
-                <p className="text-app-body text-ink-strong">
+                <p className="break-words text-app-body text-ink-strong">
                   {report.data.summary}
                 </p>
               )}
@@ -71,11 +72,11 @@ export default function ReportViewer({
                 // biome-ignore lint/suspicious/noArrayIndexKey: 서버가 준 순서 그대로 그린다
                 <section key={i} className="flex flex-col gap-1">
                   {s.title && (
-                    <h3 className="text-app-label font-semibold text-ink-strong">
+                    <h3 className="break-words text-app-label font-semibold text-ink-strong">
                       {s.title}
                     </h3>
                   )}
-                  <p className="whitespace-pre-line text-app-body text-ink-strong">
+                  <p className="break-words whitespace-pre-line text-app-body text-ink-strong">
                     {s.text}
                   </p>
                 </section>
@@ -97,7 +98,7 @@ export default function ReportViewer({
             닫기
           </Button>
         </div>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

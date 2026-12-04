@@ -190,6 +190,26 @@ describe("SchoolAdminPanel", () => {
     );
   });
 
+  test("끊을 곳 없는 긴 아이디와 임시 비밀번호가 모달 밖으로 넘치지 않는다", async () => {
+    const long = "L".repeat(200);
+    vi.mocked(api.issueSchoolAdmin).mockResolvedValue({
+      loginId: `id${long}`,
+      tempPassword: `pw${long}`,
+    });
+    renderPanel();
+    await screen.findByText("박관리");
+    fill("이름", "김새로");
+    fill("전화번호", "010-1111-2222");
+    fireEvent.click(screen.getByRole("button", { name: "발급" }));
+
+    const dialog = await screen.findByRole("alertdialog");
+    for (const text of [`id${long}`, `pw${long}`]) {
+      const span = within(dialog).getByText(text);
+      expect(span.className).toContain("min-w-0");
+      expect(span.className).toContain("break-all");
+    }
+  });
+
   test("임시 비밀번호는 모달에 한 번만 보이고 닫으면 다시 볼 수 없다", async () => {
     vi.mocked(api.issueSchoolAdmin).mockResolvedValue({
       loginId: "NEWLOGIN2345AB",

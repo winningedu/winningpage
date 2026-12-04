@@ -50,6 +50,34 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+describe("선생님 메모 패널 긴 문구", () => {
+  it("끊을 곳 없는 긴 본문과 작성자가 칸 밖으로 넘치지 않는다", async () => {
+    const long = "m".repeat(200);
+    render({
+      [LIST_URL]: {
+        body: {
+          memos: [
+            {
+              id: "m9",
+              body: long,
+              createdAt: "2026-10-28T01:00:00Z",
+              authorName: `a${long}`,
+              canDelete: false,
+            },
+          ],
+        },
+      },
+    });
+
+    const body = await screen.findByText(long);
+    expect(body.className).toContain("break-words");
+    expect(body.parentElement?.className).toContain("min-w-0");
+    expect(screen.getByText(`2026.10.28 a${long}`).className).toContain(
+      "break-words",
+    );
+  });
+});
+
 describe("선생님 메모 패널", () => {
   it("메모를 날짜와 작성자와 함께 보이고 남의 메모에는 삭제 대신 안내를 둔다", async () => {
     render();

@@ -4,8 +4,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useState } from "react";
 import type { z } from "zod";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { ApiError, api } from "@/lib/http/client";
 import {
   type deleteGroupRequestSchema,
@@ -100,8 +101,14 @@ export default function GroupManager() {
             {groups.length === 0 ? "등록된 그룹: 없음" : "등록된 그룹"}
           </span>
           {groups.map((g) => (
-            <span key={g.id} className="inline-flex items-center gap-0.5">
-              <Chip tone="Neutral">{g.name}</Chip>
+            <span
+              key={g.id}
+              data-group-item
+              className="inline-flex max-w-full items-center gap-0.5"
+            >
+              <Chip tone="Neutral">
+                <span className="wrap-anywhere">{g.name}</span>
+              </Chip>
               <button
                 type="button"
                 aria-label={`${g.name} 삭제`}
@@ -118,14 +125,14 @@ export default function GroupManager() {
         open={target !== null}
         onOpenChange={(o) => !o && setTarget(null)}
       >
-        <DialogContent
+        <DialogContentBox
           showCloseButton={false}
           overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
           className="gap-5 rounded-2xl px-5 pt-7 pb-6 shadow-popover ring-0 sm:max-w-[27.5rem]"
         >
           {target && (
             <>
-              <DialogTitle className="text-app-dialog-title font-semibold tracking-[-0.02em] text-ink-strong">
+              <DialogTitle className="break-words text-app-dialog-title font-semibold tracking-[-0.02em] text-ink-strong">
                 {target.name}{" "}
                 {blocked ? "그룹을 지울 수 없어요" : "그룹을 삭제할까요?"}
               </DialogTitle>
@@ -154,7 +161,7 @@ export default function GroupManager() {
               </div>
             </>
           )}
-        </DialogContent>
+        </DialogContentBox>
       </Dialog>
     </section>
   );

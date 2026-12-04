@@ -2,8 +2,9 @@
 // 서버가 준 지표, 표, 상담 포인트를 그대로 그리고, 리포트 보기(W9b)는 이 창 위에 덮어 연다.
 
 import { useState } from "react";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import ReportViewer from "./ReportViewer";
 import type { ServiceDetail, ServiceKey } from "./types";
 import { useServiceDetail } from "./useCoaching";
@@ -117,13 +118,13 @@ export default function ServiceWindow({
   return (
     <>
       <Dialog open onOpenChange={(open) => !open && !report && onClose()}>
-        <DialogContent
+        <DialogContentBox
           showCloseButton={false}
           aria-describedby={undefined}
           overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
           className="max-h-[90vh] max-w-[calc(100%-2rem)] gap-5 overflow-y-auto rounded-2xl p-6 sm:max-w-[50rem]"
         >
-          <DialogTitle className="text-app-section font-semibold text-ink-strong">
+          <DialogTitle className="break-words text-app-section font-semibold text-ink-strong">
             {d?.title ?? "서비스 상세"}
           </DialogTitle>
           {detail.isPending && (
@@ -145,20 +146,26 @@ export default function ServiceWindow({
                     className="flex flex-col gap-1 rounded-xl bg-surface-muted p-4"
                   >
                     <dt className="text-app-caption text-ink-sub">{m.label}</dt>
-                    <dd className="text-app-card-title font-bold text-ink-strong">
+                    <dd className="break-words text-app-card-title font-bold text-ink-strong">
                       {m.value}
                     </dd>
                     {m.sub && (
-                      <dd className="text-app-caption text-ink-sub">{m.sub}</dd>
+                      <dd className="break-words text-app-caption text-ink-sub">
+                        {m.sub}
+                      </dd>
                     )}
                   </div>
                 ))}
               </dl>
               {d.notice && (
-                <p className="text-app-caption text-ink-sub">{d.notice}</p>
+                <p className="break-words text-app-caption text-ink-sub">
+                  {d.notice}
+                </p>
               )}
               {d.summary && (
-                <p className="text-app-body text-ink-strong">{d.summary}</p>
+                <p className="break-words text-app-body text-ink-strong">
+                  {d.summary}
+                </p>
               )}
               {d.bars && <AreaBars bars={d.bars} />}
               {d.table && <DataTable table={d.table} />}
@@ -169,7 +176,10 @@ export default function ServiceWindow({
                     상담 포인트
                   </h3>
                   {d.points.map((p) => (
-                    <p key={p} className="text-app-body text-ink-strong">
+                    <p
+                      key={p}
+                      className="break-words text-app-body text-ink-strong"
+                    >
                       {p}
                     </p>
                   ))}
@@ -189,7 +199,7 @@ export default function ServiceWindow({
               닫기
             </Button>
           </div>
-        </DialogContent>
+        </DialogContentBox>
       </Dialog>
       {report && (
         <ReportViewer

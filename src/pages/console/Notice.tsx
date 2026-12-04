@@ -9,7 +9,7 @@ export default function Notice({ tone, children }: NoticeProps) {
   return (
     <div
       className={cn(
-        "rounded-lg px-4 py-3 text-app-label",
+        "rounded-lg px-4 py-3 text-app-label break-words",
         tone === "Info"
           ? "bg-surface-muted text-ink-sub"
           : "bg-surface-danger text-ink-danger",

@@ -67,10 +67,10 @@ export default function ConfirmModal({
           )}
         >
           <div className="mx-auto flex w-full max-w-90.5 flex-col items-center gap-9 text-center">
-            <DialogTitle className="text-[1.5rem] font-semibold leading-[1.3] tracking-[-0.03rem] text-ink">
+            <DialogTitle className="break-words text-[1.5rem] font-semibold leading-[1.3] tracking-[-0.03rem] text-ink">
               {title}
             </DialogTitle>
-            <p className="text-[1rem] font-normal leading-[1.3] tracking-[-0.02rem] text-ink-sub">
+            <p className="break-words text-[1rem] font-normal leading-[1.3] tracking-[-0.02rem] text-ink-sub">
               {children}
             </p>
             <button

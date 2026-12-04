@@ -50,7 +50,8 @@ export const inquirySession = z.object({
     modes: z.record(
       z.string(),
       z.object({
-        status: z.string(),
+        // 서버 parseGenerationState 가 이 네 값으로만 정규화한다.
+        status: z.enum(["pending", "running", "ok", "failed"]),
         attempts: z.number(),
         startedAt: z.string().nullable(),
         finishedAt: z.string().nullable(),

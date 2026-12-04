@@ -37,7 +37,10 @@ export default function TextField({
         {...inputProps}
       />
       {error && (
-        <p id={errorId} className="text-app-label font-medium text-ink-danger">
+        <p
+          id={errorId}
+          className="break-words text-app-label font-medium text-ink-danger"
+        >
           {error}
         </p>
       )}

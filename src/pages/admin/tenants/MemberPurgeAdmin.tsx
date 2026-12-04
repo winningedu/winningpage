@@ -7,11 +7,11 @@ import {
   useNavigate,
   useParams,
 } from "react-router";
+import { AlertDialogContentBox } from "@/components/DialogContentBox";
 import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
@@ -228,7 +228,7 @@ function PurgePanel({
             setTypedName("");
           }}
         >
-          <AlertDialogContent
+          <AlertDialogContentBox
             className="data-[size=default]:sm:max-w-md"
             initialFocus={cancelRef}
           >
@@ -260,7 +260,7 @@ function PurgePanel({
                 삭제
               </AlertDialogAction>
             </AlertDialogFooter>
-          </AlertDialogContent>
+          </AlertDialogContentBox>
         </AlertDialog>
       )}
       {previewQuery.isPending && (

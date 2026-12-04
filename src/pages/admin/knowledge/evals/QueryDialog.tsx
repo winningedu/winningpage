@@ -1,8 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -27,20 +27,18 @@ import {
   type KnowledgeType,
   toGoldenRow,
 } from "./form";
-import type { ExpectedResource, GoldenRowInput } from "./types";
+import ResourceTitle, { TITLES_ERROR } from "./ResourceTitle";
+import type { ExpectedResource, GoldenRowInput, ResourceTitles } from "./types";
 
 interface QueryDialogProps {
   knowledgeType: KnowledgeType;
   target: GoldenQuery | null;
-  titles: Record<string, string>;
+  titles: ResourceTitles;
   onClose: () => void;
   onSaved: () => void;
 }
 
-function draftFrom(
-  target: GoldenQuery | null,
-  titles: Record<string, string>,
-): GoldenDraft {
+function draftFrom(target: GoldenQuery | null): GoldenDraft {
   if (!target) return EMPTY_GOLDEN_DRAFT;
   return {
     grade: target.grade,
@@ -49,10 +47,7 @@ function draftFrom(
     selectedTopic: target.selected_topic ?? "",
     assessmentInfo: target.assessment_info ?? "",
     note: target.note ?? "",
-    expected: target.expected_resource_ids.map((id) => ({
-      id,
-      title: titles[id] ?? id,
-    })),
+    expected: target.expected_resource_ids,
   };
 }
 
@@ -63,9 +58,9 @@ export default function QueryDialog({
   onClose,
   onSaved,
 }: QueryDialogProps) {
-  const [draft, setDraft] = useState<GoldenDraft>(() =>
-    draftFrom(target, titles),
-  );
+  const [draft, setDraft] = useState<GoldenDraft>(() => draftFrom(target));
+  // 검색에서 골라 넣은 자료는 검색 결과의 제목을 그대로 쓴다.
+  const [picked, setPicked] = useState<Record<string, string>>({});
   const [term, setTerm] = useState("");
   const [message, setMessage] = useState("");
 
@@ -96,17 +91,22 @@ export default function QueryDialog({
   }
 
   function addExpected(resource: ExpectedResource) {
+    setPicked((prev) => ({ ...prev, [resource.id]: resource.title }));
     setDraft((prev) =>
-      prev.expected.some((item) => item.id === resource.id)
+      prev.expected.includes(resource.id)
         ? prev
-        : { ...prev, expected: [...prev.expected, resource] },
+        : { ...prev, expected: [...prev.expected, resource.id] },
     );
+  }
+
+  function titleSource(id: string): ResourceTitles {
+    return id in picked ? { titles: picked, status: "ready" } : titles;
   }
 
   function removeExpected(id: string) {
     setDraft((prev) => ({
       ...prev,
-      expected: prev.expected.filter((item) => item.id !== id),
+      expected: prev.expected.filter((item) => item !== id),
     }));
   }
 
@@ -135,7 +135,7 @@ export default function QueryDialog({
         onClose();
       }}
     >
-      <DialogContent className="sm:max-w-[44rem]">
+      <DialogContentBox className="sm:max-w-[44rem]">
         <DialogHeader>
           <DialogTitle>{target ? "질의 편집" : "질의 추가"}</DialogTitle>
           <DialogDescription>
@@ -143,107 +143,119 @@ export default function QueryDialog({
             지식 항목입니다.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-3 gap-3">
-          <Field label="학년">
-            <TextInput
-              value={draft.grade}
-              onChange={set("grade")}
-              placeholder="고2"
-            />
-          </Field>
-          <Field label="과목">
-            <TextInput value={draft.subject} onChange={set("subject")} />
-          </Field>
-          <Field label="진로">
-            <TextInput value={draft.career} onChange={set("career")} />
-          </Field>
-        </div>
-        <Field label="주제">
-          <TextInput
-            value={draft.selectedTopic}
-            onChange={set("selectedTopic")}
-          />
-        </Field>
-        <Field label="수행평가 안내문">
-          <Textarea
-            value={draft.assessmentInfo}
-            onChange={set("assessmentInfo")}
-          />
-        </Field>
-        <Field label="메모">
-          <TextInput value={draft.note} onChange={set("note")} />
-        </Field>
-
-        <div>
-          <div className="mb-1 text-xs font-medium text-muted-foreground">
-            기대 자료
+        <div className="flex max-h-[50vh] flex-col gap-4 overflow-y-auto">
+          <div className="grid grid-cols-3 gap-3">
+            <Field label="학년">
+              <TextInput
+                value={draft.grade}
+                onChange={set("grade")}
+                placeholder="고2"
+              />
+            </Field>
+            <Field label="과목">
+              <TextInput value={draft.subject} onChange={set("subject")} />
+            </Field>
+            <Field label="진로">
+              <TextInput value={draft.career} onChange={set("career")} />
+            </Field>
           </div>
-          <ul className="mb-2 space-y-1">
-            {draft.expected.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-center justify-between border border-border px-3 py-2 text-sm"
-              >
-                <span>{item.title}</span>
-                <ActionButton
-                  variant="light"
-                  onClick={() => removeExpected(item.id)}
-                >
-                  빼기
-                </ActionButton>
-              </li>
-            ))}
-          </ul>
-          <form
-            className="flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              search();
-            }}
-          >
+          <Field label="주제">
             <TextInput
-              value={term}
-              onChange={setTerm}
-              placeholder="자료 제목 검색"
+              value={draft.selectedTopic}
+              onChange={set("selectedTopic")}
             />
-            <ActionButton
-              type="submit"
-              variant="light"
-              disabled={searchResources.isPending}
+          </Field>
+          <Field label="수행평가 안내문">
+            <Textarea
+              value={draft.assessmentInfo}
+              onChange={set("assessmentInfo")}
+            />
+          </Field>
+          <Field label="메모">
+            <TextInput value={draft.note} onChange={set("note")} />
+          </Field>
+
+          <div>
+            <div className="mb-1 text-xs font-medium text-muted-foreground">
+              기대 자료
+            </div>
+            {titles.status === "error" && (
+              <p role="alert" className="mb-1 text-sm text-destructive">
+                {TITLES_ERROR}
+              </p>
+            )}
+            <ul className="mb-2 space-y-1">
+              {draft.expected.map((id) => (
+                <li
+                  key={id}
+                  className="flex items-center justify-between border border-border px-3 py-2 text-sm"
+                >
+                  <ResourceTitle id={id} source={titleSource(id)} />
+                  <ActionButton
+                    variant="light"
+                    onClick={() => removeExpected(id)}
+                  >
+                    빼기
+                  </ActionButton>
+                </li>
+              ))}
+            </ul>
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                search();
+              }}
             >
-              검색
-            </ActionButton>
-          </form>
-          {results && (
-            <ScrollArea className="mt-2 max-h-[14rem]">
-              {results.length === 0 ? (
-                <div className="py-4 text-center text-sm text-muted-foreground">
-                  검색 결과가 없습니다.
-                </div>
-              ) : (
-                <ul className="space-y-1">
-                  {results.map((item) => (
-                    <li
-                      key={item.id}
-                      className="flex items-center justify-between px-3 py-1 text-sm"
-                    >
-                      <span>{item.title}</span>
-                      <ActionButton
-                        variant="light"
-                        onClick={() => addExpected(item)}
+              <TextInput
+                value={term}
+                onChange={setTerm}
+                placeholder="자료 제목 검색"
+              />
+              <ActionButton
+                type="submit"
+                variant="light"
+                disabled={searchResources.isPending}
+              >
+                검색
+              </ActionButton>
+            </form>
+            {results && (
+              <ScrollArea className="mt-2 max-h-[14rem]">
+                {results.length === 0 ? (
+                  <div className="py-4 text-center text-sm text-muted-foreground">
+                    검색 결과가 없습니다.
+                  </div>
+                ) : (
+                  <ul className="space-y-1">
+                    {results.map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex items-center justify-between px-3 py-1 text-sm"
                       >
-                        추가
-                      </ActionButton>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </ScrollArea>
-          )}
+                        <span className="min-w-0 break-words">
+                          {item.title}
+                        </span>
+                        <ActionButton
+                          variant="light"
+                          onClick={() => addExpected(item)}
+                        >
+                          추가
+                        </ActionButton>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </ScrollArea>
+            )}
+          </div>
         </div>
 
         {message && (
-          <div role="alert" className="text-sm font-medium text-destructive">
+          <div
+            role="alert"
+            className="break-words text-sm font-medium text-destructive"
+          >
             {message}
           </div>
         )}
@@ -255,7 +267,7 @@ export default function QueryDialog({
             저장
           </ActionButton>
         </div>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

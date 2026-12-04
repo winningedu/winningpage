@@ -20,6 +20,7 @@ import {
 import ErrorBox from "./ErrorBox";
 import type { KnowledgeType } from "./form";
 import QueryDialog from "./QueryDialog";
+import { resourceLabelText, TITLES_ERROR } from "./ResourceTitle";
 import { Td, Th } from "./TableCells";
 import useResourceTitles from "./useResourceTitles";
 
@@ -65,6 +66,7 @@ export default function QueriesTab({
   return (
     <div className="bg-white p-6 shadow-sm">
       <ErrorBox message={error} />
+      <ErrorBox message={titles.status === "error" ? TITLES_ERROR : ""} />
       <div className="mb-4 flex items-center gap-3">
         {!list.isPending && (
           <span className="text-sm text-muted-foreground">
@@ -118,7 +120,7 @@ export default function QueriesTab({
                   </Td>
                   <TableCell
                     title={item.expected_resource_ids
-                      .map((id) => titles[id] ?? id)
+                      .map((id) => resourceLabelText(id, titles))
                       .join("\n")}
                   >
                     {item.expected_resource_ids.length}

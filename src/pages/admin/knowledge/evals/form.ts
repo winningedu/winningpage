@@ -4,7 +4,7 @@ import type {
   KnowledgeType,
   SweepResponse,
 } from "../../../../../shared/knowledge-eval/contract.js";
-import type { EvalParams, ExpectedResource, GoldenRowInput } from "./types.js";
+import type { EvalParams, GoldenRowInput } from "./types.js";
 
 /** 서버 EvalParams 와 같은 키. */
 export type EvalParamKey =
@@ -49,7 +49,8 @@ export interface GoldenDraft {
   selectedTopic: string;
   assessmentInfo: string;
   note: string;
-  expected: ExpectedResource[];
+  /** 기대 자료 id. 제목은 화면이 그릴 때 찾는다. */
+  expected: string[];
 }
 
 export const PARAM_FIELDS: { key: EvalParamKey; label: string }[] = [
@@ -214,7 +215,7 @@ export function toGoldenRow(
       selected_topic: optional(draft.selectedTopic),
       assessment_info: optional(draft.assessmentInfo),
       note: optional(draft.note),
-      expected_resource_ids: draft.expected.map((item) => item.id),
+      expected_resource_ids: draft.expected,
     },
   };
 }

@@ -1,9 +1,9 @@
+import { DialogContentBox } from "@/components/DialogContentBox";
 import SectionedReportView, {
   getVisibleSections,
 } from "@/components/performance/report/SectionedReportView";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -92,7 +92,7 @@ export default function TopicDetailModal({
       {/* 딤 — `#00000066`(검정 40%, §5.11 실측 = `performance-dim` 토큰). 블러는 유지한다
           (`ReportModalShell`과 달리 이 모달의 딤 실측은 무블러 요구가 없다). X 버튼은
           시안에 없으므로 `showCloseButton={false}`. */}
-      <DialogContent
+      <DialogContentBox
         showCloseButton={false}
         // Base UI Popup은 aria-modal을 자동 배선하지 않는다 — 리터럴로 명시.
         // `DialogContent`는 알지 못하는 props를 그대로 내부 Popup에 전달한다.
@@ -187,14 +187,14 @@ export default function TopicDetailModal({
             본문의 비대칭 우측값(3.625rem, 스크롤바 거터 포함값)으로 "맞추면" 47.375rem 대신
             43.125 + 2.125 + 3.625 = 48.875rem이 되어 모달 폭을 1.25rem 초과한다 — 본문 우측
             인셋과 푸터 인셋은 서로 다른 산출식이라 맞바꾸지 말 것.
-            버튼에 `shrink-0`을 줘 794px 미만(모달 47.625rem/762px 미만)에서 컨테이너가
-            좁아져도 라벨이 2줄로 무너지지 않게 한다(완화 목적 — 셸 자체가 이 폭 미만에서
+            버튼은 `min-w-0`으로 두고 `shrink-0`을 주지 않아, 794px 미만(모달 47.625rem/762px
+            미만)에서는 위 폭을 최대값으로 삼아 줄어든다(셸 자체가 이 폭 미만에서
             이미 반응형 분기가 없으므로 여기서 과하게 대응하지 않는다). */}
         <DialogFooter className="mx-0 mb-0 flex h-20 shrink-0 flex-row items-center justify-start gap-5 sm:justify-start rounded-b-2xl border-t border-performance-line bg-white p-0 px-8.5">
           <button
             type="button"
             onClick={onClose}
-            className="flex h-13 w-63.75 max-w-full shrink-0 items-center justify-center rounded-xl border border-performance-line text-app-card-title font-medium leading-5 text-ink-sub transition hover:bg-performance-bubble active:scale-[0.97] motion-reduce:active:scale-100"
+            className="flex h-13 w-63.75 max-w-full min-w-0 items-center justify-center rounded-xl border border-performance-line text-app-card-title font-medium leading-5 text-ink-sub transition hover:bg-performance-bubble active:scale-[0.97] motion-reduce:active:scale-100"
           >
             다른 주제 보기
           </button>
@@ -202,12 +202,12 @@ export default function TopicDetailModal({
             type="button"
             onClick={() => onConfirm?.(topic)}
             disabled={!onConfirm || !hasVisibleDetail}
-            className="flex h-13 w-103.75 max-w-full shrink-0 items-center justify-center rounded-xl bg-primary text-app-card-title font-semibold leading-5 text-white transition hover:bg-primary/90 active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:bg-performance-line disabled:hover:bg-performance-line disabled:active:scale-100"
+            className="flex h-13 w-103.75 max-w-full min-w-0 items-center justify-center rounded-xl bg-primary text-app-card-title font-semibold leading-5 text-white transition hover:bg-primary/90 active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:bg-performance-line disabled:hover:bg-performance-line disabled:active:scale-100"
           >
             이 주제로 확정하기
           </button>
         </DialogFooter>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

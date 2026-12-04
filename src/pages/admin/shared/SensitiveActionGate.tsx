@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -132,7 +132,7 @@ export function useSensitiveActionGate() {
         close();
       }}
     >
-      <DialogContent showCloseButton={false} className="sm:max-w-105">
+      <DialogContentBox showCloseButton={false} className="sm:max-w-105">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold">
             {state.request.title}
@@ -180,7 +180,9 @@ export function useSensitiveActionGate() {
         </label>
 
         {state.error && (
-          <p className="text-sm font-semibold text-red-600">{state.error}</p>
+          <p className="break-words text-sm font-semibold text-red-600">
+            {state.error}
+          </p>
         )}
 
         <DialogFooter>
@@ -191,7 +193,7 @@ export function useSensitiveActionGate() {
             {state.busy ? "확인 중…" : "확인"}
           </ActionButton>
         </DialogFooter>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   ) : null;
 

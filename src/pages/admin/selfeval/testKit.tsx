@@ -47,7 +47,7 @@ export function detailBody(over: Record<string, unknown> = {}) {
     studentName: "최학생",
     email: "choi@example.com",
     terminal: null,
-    progress: [{ step: "1", label: "입력", status: "done", attempts: 1 }],
+    progress: [{ step: "1", label: "입력", status: "ok", attempts: 1 }],
     activities: [
       {
         activityRecordId: "abcdef1234567890",

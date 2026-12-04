@@ -72,7 +72,7 @@ export default function DesignBody({ design, compact = false }: Props) {
   const gap = compact ? "gap-3" : "gap-4";
 
   return (
-    <div className={`flex flex-col ${gap}`}>
+    <div className={`flex flex-col break-words ${gap}`}>
       <Card title="탐구 개요" compact={compact}>
         <Table aria-label="탐구 개요">
           <TableHeader>
@@ -282,7 +282,7 @@ export default function DesignBody({ design, compact = false }: Props) {
               <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-04 text-app-caption font-semibold text-ink-strong">
                 {row.no}
               </span>
-              <span className="flex flex-col">
+              <span className="flex min-w-0 flex-col">
                 <span className="text-app-label text-ink-strong">
                   {row.text}
                 </span>
