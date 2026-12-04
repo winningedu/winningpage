@@ -185,6 +185,10 @@
     {
       "path": "/api/cron/consult-logs-retention",
       "schedule": "0 20 * * *"
+    },
+    {
+      "path": "/api/cron/qna-cleanup",
+      "schedule": "10 20 * * *"
     }
   ]
 }
