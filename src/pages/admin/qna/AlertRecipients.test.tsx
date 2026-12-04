@@ -1,7 +1,7 @@
 // 온라인문의 관리 목록의 "새 문의 알림 받는 직원" 칸. 고른 직원 표시, 여럿 고르기와 저장, 충돌, 읽기 전용.
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock(
@@ -10,7 +10,7 @@ vi.mock(
 );
 
 import { toast } from "@/components/ui/toast";
-import { on, resetApi } from "@/pages/admin/shared/fakeApi";
+import { callsTo, on, resetApi } from "@/pages/admin/shared/fakeApi";
 import { LIST, listBody, renderQna } from "./testKit";
 
 const RECIPIENTS = "admin/qna/alert-recipients";
@@ -52,4 +52,38 @@ test("읽기 전용이면 고른 직원 이름과 프로필 안내만 보이고 
   expect(
     screen.queryByRole("button", { name: "알림 받는 직원 저장" }),
   ).toBeNull();
+});
+
+const toastTitle = () =>
+  document.querySelector('[data-slot="toast-title"]')?.textContent;
+
+test("편집 권한이면 후보 전체를 체크박스로 보이고 고른 직원이 체크돼 있다", async () => {
+  renderQna();
+
+  const checks = await screen.findAllByRole("checkbox");
+  expect(checks.map((box) => (box as HTMLInputElement).checked)).toEqual([
+    true,
+    true,
+    false,
+  ]);
+  expect(screen.getByRole("checkbox", { name: "박관리" })).not.toBeChecked();
+});
+
+test("직원을 더 골라 저장하면 PUT 으로 받은 updatedAt 과 고른 id 를 보내고 알린다", async () => {
+  on("PUT", RECIPIENTS, {
+    items: [STAFF[1], STAFF[0], STAFF[2]],
+    updatedAt: "2026-12-01 00:00:02.123456+00",
+  });
+  renderQna();
+
+  fireEvent.click(await screen.findByRole("checkbox", { name: "박관리" }));
+  fireEvent.click(screen.getByRole("button", { name: "알림 받는 직원 저장" }));
+
+  await waitFor(() =>
+    expect(toastTitle()).toBe("알림 받는 직원을 저장했어요."),
+  );
+  expect(callsTo("PUT", RECIPIENTS)[0]?.options.json).toEqual({
+    updatedAt: "2026-12-01 00:00:01.123456+00",
+    ids: [STAFF[1]?.id, STAFF[0]?.id, STAFF[2]?.id],
+  });
 });

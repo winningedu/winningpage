@@ -6,6 +6,7 @@ import { api } from "@/lib/http/client";
 import {
   type AdminExportQuery,
   type AdminListQuery,
+  type adminAlertRecipientsBody,
   adminAlertRecipientsSchema,
   adminAnswerSavedSchema,
   type adminAssigneeBody,
@@ -104,6 +105,19 @@ export function useQnaAlertRecipients() {
       api
         .get(`${BASE}/alert-recipients`, { signal })
         .json(adminAlertRecipientsSchema),
+  });
+}
+
+/** 받는 직원 전체를 통째로 바꾼다. 끝나면(성공이든 충돌이든) 다시 받아 다음 저장이 새 updatedAt 을 쓰게 한다. */
+export function useQnaAlertRecipientsSave() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (json: z.input<typeof adminAlertRecipientsBody>) =>
+      api
+        .put(`${BASE}/alert-recipients`, { json })
+        .json(adminAlertRecipientsSchema),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: keys.alertRecipients() }),
   });
 }
 
