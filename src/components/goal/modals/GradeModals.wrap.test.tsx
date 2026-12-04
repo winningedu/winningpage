@@ -19,12 +19,12 @@ describe("성적 추가 모달 서버 오류 줄바꿈", () => {
           term: "1학기",
           enteredAt: "2026-12-01",
           subjects: {
-            korean: 1,
-            math: 1,
-            english: 1,
-            social_history: 1,
-            science: 1,
-            second_language: 1,
+            korean: "1",
+            math: "1",
+            english: "1",
+            social_history: "1",
+            science: "1",
+            second_language: "1",
           },
         }}
       />,
@@ -43,7 +43,13 @@ describe("성적 추가 모달 서버 오류 줄바꿈", () => {
         initialEntry={{
           term: "3월",
           examDate: "2026-03-01",
-          subjects: { korean: 1, math: 1, english: 1, tam1: 1, tam2: 1 },
+          subjects: {
+            korean: "1",
+            math: "1",
+            english: "1",
+            tam1: "1",
+            tam2: "1",
+          },
         }}
       />,
     );

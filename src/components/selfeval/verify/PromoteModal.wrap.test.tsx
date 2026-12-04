@@ -24,7 +24,7 @@ function renderModal(props: { planItemTitle: string | null; message: string }) {
       busy={false}
       initial={initial}
       planItemTitle={props.planItemTitle}
-      mandatoryFixes={[{ key: "k", message: props.message }]}
+      mandatoryFixes={[{ key: "cliche", message: props.message }]}
       onClose={vi.fn()}
       onSubmit={vi.fn()}
     />,
