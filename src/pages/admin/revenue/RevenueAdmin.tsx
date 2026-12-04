@@ -349,7 +349,9 @@ export default function RevenueAdmin() {
             rows={filteredPeriod}
             pending={pending}
             timeZone={timeZone}
-            periodLabel={`${periodFrom} ~ ${periodTo}`}
+            periodFrom={periodFrom}
+            periodTo={periodTo}
+            todayYmd={todayYmd}
           />
         )}
       </section>

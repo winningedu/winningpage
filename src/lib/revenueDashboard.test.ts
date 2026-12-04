@@ -231,9 +231,9 @@ test("집계 요약은 원장이 있는 3행만 낸다", () => {
   // 파일18 은 5행이지만 매출조정·매출취소는 원장 자체가 없다(수기 조정 화면은
   // 2026-08-23 삭제). 없는 숫자를 0으로 지어내지 않는다.
   expect(summary.map((entry) => entry.label)).toEqual([
-    "총 매출 건수",
-    "감면 적용 건수",
-    "환불 처리 건수",
+    "총 매출",
+    "감면 적용",
+    "환불 처리",
   ]);
   expect(summary[1]).toMatchObject({ count: 1, amount: 5000 });
   expect(summary[2]).toMatchObject({ count: 1, amount: 1000 });

@@ -217,17 +217,17 @@ export function buildSummaryRows(rows: RevenueRowLike[]): SummaryRow[] {
 
   return [
     {
-      label: "총 매출 건수",
+      label: "총 매출",
       count: rows.length,
       amount: sum(rows, (row) => num(row.list_amount)),
     },
     {
-      label: "감면 적용 건수",
+      label: "감면 적용",
       count: discounted.length,
       amount: sum(discounted, (row) => num(row.discount_amount)),
     },
     {
-      label: "환불 처리 건수",
+      label: "환불 처리",
       count: refunded.length,
       amount: sum(refunded, (row) => num(row.refunded_amount)),
     },
