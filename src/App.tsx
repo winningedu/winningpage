@@ -18,7 +18,6 @@ import alimtalkLinkRoutes from "./routes/alimtalkLinkRoutes";
 import applyRoutes from "./routes/applyRoutes";
 import authRoutes from "./routes/authRoutes";
 import contentRoutes from "./routes/contentRoutes";
-import demoRoutes from "./routes/demoRoutes";
 import diagnosisRoutes from "./routes/diagnosisRoutes";
 import dynamicPageRoutes from "./routes/dynamicPageRoutes";
 import goalAppRoutes from "./routes/goalAppRoutes";
@@ -130,8 +129,6 @@ const routes: RouteObject[] = [
       ...teacherConsoleRoutes,
 
       ...adminRoutes,
-
-      ...demoRoutes,
 
       { path: "*", Component: () => <Navigate to="/" replace /> },
     ],

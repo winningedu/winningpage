@@ -200,7 +200,6 @@ describe("requireAdminMiddleware 목록 선받기", () => {
     ["수정 주소", "/admin/banners/12"],
     ["커스텀 섹션", "/admin/hqDashboard"],
     ["/admin 자체", "/admin"],
-    ["/demo", "/demo"],
   ])("%s 는 선받기를 하지 않는다", async (_label, path) => {
     const calls: string[] = [];
     route(

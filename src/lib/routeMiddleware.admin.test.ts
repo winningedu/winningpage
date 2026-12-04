@@ -215,21 +215,4 @@ describe("requireAdminMiddleware", () => {
 
     expect(permissionCalls()).toHaveLength(1);
   });
-
-  it("/demo 는 메뉴 권한을 보지 않고 관리자만 통과시킨다", async () => {
-    permissions({});
-
-    await expect(enter("/demo")).resolves.toBeUndefined();
-  });
-
-  it("/demo 는 관리자가 아니면 막는다", async () => {
-    mocks.get.mockImplementation(
-      respondWith(() => {
-        throw apiError(403, "FORBIDDEN");
-      }),
-    );
-    activation(() => ({ status: null }));
-
-    expectHomeReplace(await rejection("/demo"));
-  });
 });

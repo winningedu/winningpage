@@ -6,14 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "**",
-      "!dist",
-      "!dist-ssr",
-      "!build",
-      "!src/demo/html",
-      "!supabase/templates"
-    ]
+    "includes": ["**", "!dist", "!dist-ssr", "!build", "!supabase/templates"]
   },
   "formatter": {
     "enabled": true,

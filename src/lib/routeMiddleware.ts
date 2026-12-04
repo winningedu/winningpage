@@ -94,8 +94,8 @@ export const requireAuthMiddleware: MiddlewareFunction = async ({
 };
 
 /**
- * /admin/<키> 에서 섹션 키를 뽑는다. /admin 자체와 /demo 계열은 null 이다
- * (전자는 index 라우트가 기본 섹션으로 보내고, 후자는 섹션 개념이 없다).
+ * /admin/<키> 에서 섹션 키를 뽑는다. /admin 자체는 null 이다
+ * (index 라우트가 기본 섹션으로 보낸다).
  */
 function adminSectionKeyFromUrl(request: Request): string | null {
   const { pathname } = new URL(request.url);
@@ -167,7 +167,7 @@ function prefetchAdminEngineList(request: Request) {
   return options.queryKey;
 }
 
-// 2) /admin, /demo, /demo/:demoKey — role=admin 확인(ProtectedAdmin.jsx 이관).
+// 2) /admin — role=admin 확인(ProtectedAdmin.jsx 이관).
 export const requireAdminMiddleware: MiddlewareFunction = async ({
   request,
 }) => {
