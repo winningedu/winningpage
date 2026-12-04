@@ -39,6 +39,7 @@ vi.mock("@/context/AuthProvider", () => ({
 
 import { ToastProvider } from "@/context/ToastContext";
 import { ApiError } from "@/lib/http/client";
+import { QNA_TITLE_MAX } from "../../../shared/qna/posts.js";
 import QnaBoard from "./QnaBoard";
 
 const ROWS = [
@@ -229,6 +230,34 @@ describe("QnaBoard 목록", () => {
         q: "영수증",
       }),
     );
+  });
+
+  test("검색 칸은 계약의 검색어 상한까지만 받는다", async () => {
+    respond(ROWS);
+    renderBoard();
+    await screen.findByText("리포트 PDF 저장이 안 돼요");
+
+    expect(
+      screen.getByRole("textbox", { name: "문의 제목 검색" }),
+    ).toHaveAttribute("maxlength", String(QNA_TITLE_MAX));
+  });
+
+  test("목록을 읽지 못하면 한 줄 안내를 보인다", async () => {
+    mocks.get.mockReturnValue({
+      json: async () => {
+        throw new ApiError({
+          status: 500,
+          code: "INTERNAL_ERROR",
+          detail: "문의 글을 불러오지 못했어요.",
+        });
+      },
+    });
+    renderBoard();
+
+    expect(
+      await screen.findByText("문의 글을 불러오지 못했어요."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("등록된 문의가 없어요.")).toBeNull();
   });
 
   test("쪽 번호를 누르면 그 쪽을 읽는다", async () => {

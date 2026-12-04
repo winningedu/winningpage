@@ -19,11 +19,13 @@ import { formatDate } from "@/lib/time/format";
 import { KIND_LABEL, STATUS_LABEL } from "../../../shared/qna/labels.js";
 import {
   QNA_KINDS,
+  QNA_TITLE_MAX,
   type QnaKind,
   type QnaListQuery,
   type QnaPostList,
 } from "../../../shared/qna/posts.js";
 import { useQnaPosts } from "./api";
+import { qnaErrorMessage } from "./errors";
 
 // 온라인문의 아래쪽 게시판 목록(결정 10). 최신순 10개씩, 유형 탭, 제목 검색, 회원은 "내 문의".
 // 필터와 쪽은 주소(?page, kind, mine, q)에 두어 글 보기에서 돌아와도 그대로다.
@@ -149,6 +151,7 @@ export default function QnaBoard() {
           onChange={setKeyword}
           ariaLabel="문의 제목 검색"
           placeholder="제목 검색"
+          maxLength={QNA_TITLE_MAX}
         />
       </form>
 
@@ -164,7 +167,11 @@ export default function QnaBoard() {
           <span>등록일</span>
           <span>상태</span>
         </div>
-        {list && list.items.length === 0 ? (
+        {postsQuery.isError ? (
+          <p className="py-16 text-center text-sm font-bold text-gray-400">
+            {qnaErrorMessage(postsQuery.error)}
+          </p>
+        ) : list && list.items.length === 0 ? (
           <p className="py-16 text-center text-sm font-bold text-gray-400">
             {site.boardEmpty ?? "등록된 문의가 없어요."}
           </p>
