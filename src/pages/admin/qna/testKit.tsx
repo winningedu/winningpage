@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { Toaster } from "@/components/ui/toast";
+import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
 import QnaPostsAdmin from "./QnaPostsAdmin";
 
@@ -124,6 +125,7 @@ export function renderQna(
         <RouterProvider router={router} />
       </SectionEditAccessProvider>
       <Toaster />
+      <ConfirmAdminHost />
     </QueryClientProvider>,
   );
   return { router, client, ...view };

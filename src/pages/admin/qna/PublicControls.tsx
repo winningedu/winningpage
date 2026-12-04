@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toastWarning } from "@/pages/admin/shared/adminToast";
+import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import { ActionButton } from "@/pages/admin/shared/formFields";
 import type { AdminQnaDetail } from "../../../../shared/qna/admin.js";
 import { QNA_BODY_MAX, QNA_TITLE_MAX } from "../../../../shared/qna/posts.js";
@@ -63,12 +64,19 @@ export default function PublicControls({ post }: { post: AdminQnaDetail }) {
             <ActionButton
               variant="light"
               disabled={busy}
-              onClick={() =>
+              onClick={async () => {
+                const ok = await confirmAdmin({
+                  title: "이 글을 비공개로 전환할까요?",
+                  description:
+                    "전환하면 작성자와 관리자만 볼 수 있어요. 비공개 해제로 되돌릴 수 있어요.",
+                  confirmLabel: "전환",
+                });
+                if (!ok) return;
                 void run(
                   { method: "post", path: "hide", json: { updatedAt } },
                   "비공개로 전환했어요.",
-                )
-              }
+                );
+              }}
             >
               비공개로 전환
             </ActionButton>

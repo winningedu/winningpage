@@ -165,6 +165,31 @@ test("메모를 저장하고, 비우면 null 로 보낸다", async () => {
   });
 });
 
+test("비공개로 전환은 먼저 확인을 묻고, 취소하면 보내지 않고 확인하면 보낸다", async () => {
+  on("POST", `${POST1}/hide`, { updatedAt: NEXT });
+  renderQna(`${PATH}/${ID1}`);
+
+  fireEvent.click(await screen.findByRole("button", { name: "비공개로 전환" }));
+  expect(
+    await screen.findByText("이 글을 비공개로 전환할까요?"),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText(
+      "전환하면 작성자와 관리자만 볼 수 있어요. 비공개 해제로 되돌릴 수 있어요.",
+    ),
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "취소" }));
+  await waitFor(() =>
+    expect(screen.queryByText("이 글을 비공개로 전환할까요?")).toBeNull(),
+  );
+  expect(callsTo("POST", `${POST1}/hide`)).toHaveLength(0);
+
+  fireEvent.click(screen.getByRole("button", { name: "비공개로 전환" }));
+  fireEvent.click(await screen.findByRole("button", { name: "전환" }));
+  await waitFor(() => expect(toastTitle()).toBe("비공개로 전환했어요."));
+  expect(callsTo("POST", `${POST1}/hide`)).toHaveLength(1);
+});
+
 test("비공개로 전환하고, 숨긴 글은 비공개 해제를 보인다", async () => {
   on("POST", `${POST1}/hide`, { updatedAt: NEXT });
   renderQna(`${PATH}/${ID1}`);
@@ -175,6 +200,7 @@ test("비공개로 전환하고, 숨긴 글은 비공개 해제를 보인다", a
     ),
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "비공개로 전환" }));
+  fireEvent.click(await screen.findByRole("button", { name: "전환" }));
   await waitFor(() => expect(toastTitle()).toBe("비공개로 전환했어요."));
   expect(callsTo("POST", `${POST1}/hide`)[0]?.options.json).toEqual({
     updatedAt: VERSION,
@@ -233,6 +259,7 @@ test("다른 관리자가 먼저 바꿨으면(409) 알리고 다시 불러온다
   renderQna(`${PATH}/${ID1}`);
 
   fireEvent.click(await screen.findByRole("button", { name: "비공개로 전환" }));
+  fireEvent.click(await screen.findByRole("button", { name: "전환" }));
 
   await waitFor(() =>
     expect(toastTitle()).toBe(
