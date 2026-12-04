@@ -191,11 +191,11 @@ export default function MemoPanel({
         )}
         <ul className="flex flex-col divide-y divide-line">
           {memos.map((m) => (
-            <li key={m.id} className="flex flex-col gap-1 py-3">
-              <p className="text-app-caption text-ink-sub">
+            <li key={m.id} className="flex min-w-0 flex-col gap-1 py-3">
+              <p className="break-words text-app-caption text-ink-sub">
                 {dateOf(m.createdAt)} {m.authorName}
               </p>
-              <p className="text-app-label font-semibold text-ink-strong">
+              <p className="break-words text-app-label font-semibold text-ink-strong">
                 {m.body}
               </p>
               {m.canDelete ? (
