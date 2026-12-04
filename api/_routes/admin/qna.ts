@@ -13,10 +13,14 @@ import {
   type AdminQnaDetail,
   type AdminQnaExport,
   type AdminQnaList,
+  type AdminQnaSaved,
   adminAnswerBody,
+  adminAssigneeBody,
   adminAttachmentParams,
   adminExportQuery,
   adminListQuery,
+  adminMemoBody,
+  adminStatusBody,
   QNA_ADMIN_ERROR,
   type QnaAnswerNotice,
 } from "../../../shared/qna/admin.js";
@@ -160,6 +164,32 @@ function actorId(c: Context<AdminEnv>): string {
   const userId = c.var.userId;
   if (!userId) throw new Error("qna actor missing");
   return userId;
+}
+
+/** 상태 변경과 담당자 지정은 도입 문의만이다. */
+async function requireIntro(db: SupabaseClient, id: string): Promise<void> {
+  if ((await readKind(db, id)) !== "intro") {
+    throw new ProblemError(
+      400,
+      "도입 문의만 바꿀 수 있어요.",
+      QNA_ADMIN_ERROR.INTRO_ONLY,
+    );
+  }
+}
+
+/** 활성 본사 관리자인가. 담당자 후보 목록(/assignees)과 같은 규칙이다. */
+async function isActiveHqAdmin(
+  db: SupabaseClient,
+  profileId: string,
+): Promise<boolean> {
+  const { data, error } = await db
+    .from("admin_member_directory")
+    .select("profile_id")
+    .eq("profile_id", profileId)
+    .eq("status", "active")
+    .maybeSingle();
+  if (error) dbFailure(error);
+  return data !== null;
 }
 
 /** 글의 유형. 없으면 404. */
@@ -510,4 +540,72 @@ export const qna = adminFactory
       } satisfies AdminQnaAnswerSaved);
     },
   )
-  .all("/posts/:id/answer", methodNotAllowed("POST"));
+  .all("/posts/:id/answer", methodNotAllowed("POST"))
+  .patch(
+    "/posts/:id/status",
+    writeGuard,
+    validate("param", postIdParams),
+    validate("json", adminStatusBody),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const { updatedAt, status } = c.req.valid("json");
+      const db = c.var.supabaseAdmin;
+      await requireIntro(db, id);
+      const row = await saveGuarded<{ updated_at: string }>(
+        db,
+        id,
+        updatedAt,
+        { status },
+        "updated_at",
+      );
+      return c.json({ updatedAt: row.updated_at } satisfies AdminQnaSaved);
+    },
+  )
+  .all("/posts/:id/status", methodNotAllowed("PATCH"))
+  .patch(
+    "/posts/:id/memo",
+    writeGuard,
+    validate("param", postIdParams),
+    validate("json", adminMemoBody),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const { updatedAt, memo } = c.req.valid("json");
+      const row = await saveGuarded<{ updated_at: string }>(
+        c.var.supabaseAdmin,
+        id,
+        updatedAt,
+        { admin_memo: memo },
+        "updated_at",
+      );
+      return c.json({ updatedAt: row.updated_at } satisfies AdminQnaSaved);
+    },
+  )
+  .all("/posts/:id/memo", methodNotAllowed("PATCH"))
+  .patch(
+    "/posts/:id/assignee",
+    writeGuard,
+    validate("param", postIdParams),
+    validate("json", adminAssigneeBody),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const { updatedAt, assigneeId } = c.req.valid("json");
+      const db = c.var.supabaseAdmin;
+      await requireIntro(db, id);
+      if (assigneeId !== null && !(await isActiveHqAdmin(db, assigneeId))) {
+        throw new ProblemError(
+          400,
+          "담당자는 본사 관리자만 지정할 수 있어요.",
+          QNA_ADMIN_ERROR.ASSIGNEE_INVALID,
+        );
+      }
+      const row = await saveGuarded<{ updated_at: string }>(
+        db,
+        id,
+        updatedAt,
+        { assignee_id: assigneeId },
+        "updated_at",
+      );
+      return c.json({ updatedAt: row.updated_at } satisfies AdminQnaSaved);
+    },
+  )
+  .all("/posts/:id/assignee", methodNotAllowed("PATCH"));
