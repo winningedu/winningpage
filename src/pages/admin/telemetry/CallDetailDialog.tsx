@@ -1,6 +1,6 @@
+import { DialogContentBox } from "@/components/DialogContentBox";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -36,7 +36,7 @@ export default function CallDetailDialog({
 
   return (
     <Dialog open={row !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[36rem]">
+      <DialogContentBox className="sm:max-w-[36rem]">
         {row && (
           <>
             <DialogHeader>
@@ -59,7 +59,7 @@ export default function CallDetailDialog({
             </dl>
           </>
         )}
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

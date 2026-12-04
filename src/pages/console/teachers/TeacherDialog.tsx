@@ -1,7 +1,8 @@
 // W14, W16 창들의 공통 틀. 제목과 본문을 가운데 창에 담고 어두운 배경을 깐다. 버튼은 창마다 그린다.
 
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 interface TeacherDialogProps {
@@ -27,7 +28,7 @@ export default function TeacherDialog({
 }: TeacherDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
+      <DialogContentBox
         showCloseButton={false}
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
         className={cn(
@@ -39,7 +40,7 @@ export default function TeacherDialog({
           {title}
         </DialogTitle>
         {children}
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

@@ -1,7 +1,8 @@
 // W11a 학년그룹 일괄 변경 확인 창. 숫자는 미리보기 응답의 summary 다.
 
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import type { PreviewResponse } from "../../../../shared/console/school-year/rollover/preview.js";
 import Notice from "../Notice";
 
@@ -38,7 +39,7 @@ export default function RolloverConfirmDialog({
       ];
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !applying && onCancel()}>
-      <DialogContent
+      <DialogContentBox
         showCloseButton={false}
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
         className="gap-5 rounded-2xl px-5 pt-7 pb-6 shadow-popover ring-0 sm:max-w-[30rem]"
@@ -87,7 +88,7 @@ export default function RolloverConfirmDialog({
             확인
           </Button>
         </div>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

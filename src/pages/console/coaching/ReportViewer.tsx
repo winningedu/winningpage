@@ -2,8 +2,9 @@
 // 워터마크는 스크롤하지 않는 겹침 칸이라 글이 길어도 보이는 쪽을 덮는다. 인쇄물에서는 통째로 숨고(@media print), 오른쪽 클릭 메뉴와 글 선택을 막는다.
 // 휴대폰에서는 화면 전체를 쓴다.
 
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { useConsoleMe } from "../useConsoleMe";
 import type { ServiceKey } from "./types";
 import { useReport } from "./useCoaching";
@@ -35,7 +36,7 @@ export default function ReportViewer({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
+      <DialogContentBox
         showCloseButton={false}
         aria-describedby={undefined}
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
@@ -97,7 +98,7 @@ export default function ReportViewer({
             닫기
           </Button>
         </div>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

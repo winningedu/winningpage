@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { AlertDialogContentBox } from "@/components/DialogContentBox";
 import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
@@ -86,7 +86,7 @@ export function ConfirmAdminHost() {
       {options ? (
         // 줄에 선 호출은 창을 닫지 않고 내용만 바뀌므로, id 로 다시 마운트해 호출마다
         // initialFocus 가 돈다. 닫힘 애니메이션이 생략되는 것은 겉모습일 뿐이라 받아들인다.
-        <AlertDialogContent
+        <AlertDialogContentBox
           key={pending?.id}
           initialFocus={options.destructive ? cancelRef : actionRef}
         >
@@ -110,7 +110,7 @@ export function ConfirmAdminHost() {
               {options.confirmLabel ?? "확인"}
             </AlertDialogAction>
           </AlertDialogFooter>
-        </AlertDialogContent>
+        </AlertDialogContentBox>
       ) : null}
     </AlertDialog>
   );

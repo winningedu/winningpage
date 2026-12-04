@@ -1,8 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -135,7 +135,7 @@ export default function QueryDialog({
         onClose();
       }}
     >
-      <DialogContent className="sm:max-w-[44rem]">
+      <DialogContentBox className="sm:max-w-[44rem]">
         <DialogHeader>
           <DialogTitle>{target ? "질의 편집" : "질의 추가"}</DialogTitle>
           <DialogDescription>
@@ -255,7 +255,7 @@ export default function QueryDialog({
             저장
           </ActionButton>
         </div>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

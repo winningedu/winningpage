@@ -1,11 +1,11 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import GoalCard from "@/components/goal/GoalCard";
 import { GROWTH_PATHS } from "@/components/growth/growthPaths";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -221,7 +221,7 @@ export default function SurveyForm({
       </div>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent showCloseButton={false}>
+        <DialogContentBox showCloseButton={false}>
           <DialogHeader>
             <DialogTitle>{emptyCount}문항이 비어 있어요</DialogTitle>
             <DialogDescription>
@@ -241,7 +241,7 @@ export default function SurveyForm({
               넘어가기
             </Button>
           </DialogFooter>
-        </DialogContent>
+        </DialogContentBox>
       </Dialog>
     </div>
   );

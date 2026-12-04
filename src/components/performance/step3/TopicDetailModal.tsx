@@ -1,9 +1,9 @@
+import { DialogContentBox } from "@/components/DialogContentBox";
 import SectionedReportView, {
   getVisibleSections,
 } from "@/components/performance/report/SectionedReportView";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -92,7 +92,7 @@ export default function TopicDetailModal({
       {/* 딤 — `#00000066`(검정 40%, §5.11 실측 = `performance-dim` 토큰). 블러는 유지한다
           (`ReportModalShell`과 달리 이 모달의 딤 실측은 무블러 요구가 없다). X 버튼은
           시안에 없으므로 `showCloseButton={false}`. */}
-      <DialogContent
+      <DialogContentBox
         showCloseButton={false}
         // Base UI Popup은 aria-modal을 자동 배선하지 않는다 — 리터럴로 명시.
         // `DialogContent`는 알지 못하는 props를 그대로 내부 Popup에 전달한다.
@@ -207,7 +207,7 @@ export default function TopicDetailModal({
             이 주제로 확정하기
           </button>
         </DialogFooter>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

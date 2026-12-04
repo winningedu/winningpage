@@ -1,8 +1,8 @@
 import { type ReactNode, useEffect, useReducer, useRef, useState } from "react";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -109,7 +109,7 @@ export function UploadDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && requestClose()}>
-      <DialogContent className="sm:max-w-lg" showCloseButton={!busy}>
+      <DialogContentBox className="sm:max-w-lg" showCloseButton={!busy}>
         <DialogHeader>
           <DialogTitle>{target.title} 파일 추가</DialogTitle>
           <DialogDescription>
@@ -185,7 +185,7 @@ export function UploadDialog({
             }}
           />
         </DialogFooter>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

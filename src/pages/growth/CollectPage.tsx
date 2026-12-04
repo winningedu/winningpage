@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import {
   CollectSection,
@@ -40,7 +41,6 @@ import type { UploadOutcome } from "@/components/growth/types";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -389,7 +389,7 @@ export default function CollectPage() {
       )}
 
       <Dialog open={skipOpen} onOpenChange={setSkipOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContentBox className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>1학년 자료 없이 진행해요</DialogTitle>
             <DialogDescription>
@@ -410,7 +410,7 @@ export default function CollectPage() {
               리포트 만들기
             </Button>
           </DialogFooter>
-        </DialogContent>
+        </DialogContentBox>
       </Dialog>
     </>
   );

@@ -8,11 +8,11 @@ import { useMutation } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { useReducer, useRef } from "react";
 import * as XLSX from "xlsx";
+import { DialogContentBox } from "@/components/DialogContentBox";
 
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -192,7 +192,7 @@ export default function BulkPanel({
           dispatch({ type: "close" });
         }}
       >
-        <DialogContent className="sm:max-w-[60rem]">
+        <DialogContentBox className="sm:max-w-[60rem]">
           <DialogHeader>
             <DialogTitle>{config.title} 엑셀 올리기 미리보기</DialogTitle>
             <DialogDescription>
@@ -256,7 +256,7 @@ export default function BulkPanel({
               </Button>
             </div>
           </div>
-        </DialogContent>
+        </DialogContentBox>
       </Dialog>
     </div>
   );

@@ -9,9 +9,9 @@ import {
   useParams,
   useSearchParams,
 } from "react-router";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -348,7 +348,7 @@ function ReportDetailDialog({
         onClose();
       }}
     >
-      <DialogContent className="sm:max-w-[32rem]">
+      <DialogContentBox className="sm:max-w-[32rem]">
         {!row ? (
           <>
             <DialogHeader>
@@ -439,7 +439,7 @@ function ReportDetailDialog({
               ))}
           </>
         )}
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }
@@ -521,7 +521,7 @@ function GrantDialog({
         onClose();
       }}
     >
-      <DialogContent className="sm:max-w-[28rem] [&>*]:min-w-0">
+      <DialogContentBox className="sm:max-w-[28rem]">
         <DialogHeader>
           <DialogTitle>이용권 부여</DialogTitle>
         </DialogHeader>
@@ -606,7 +606,7 @@ function GrantDialog({
             닫기
           </ActionButton>
         </div>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

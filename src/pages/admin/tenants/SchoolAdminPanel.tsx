@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy } from "lucide-react";
 import { useState } from "react";
+import { AlertDialogContentBox } from "@/components/DialogContentBox";
 import {
   AlertDialog,
-  AlertDialogContent,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
@@ -136,7 +136,7 @@ export default function SchoolAdminPanel({
           open
           onOpenChange={(_open, eventDetails) => eventDetails.cancel()}
         >
-          <AlertDialogContent className="data-[size=default]:sm:max-w-md">
+          <AlertDialogContentBox className="data-[size=default]:sm:max-w-md">
             <AlertDialogHeader>
               <AlertDialogTitle className="text-lg font-semibold">
                 전체 관리자를 발급했습니다
@@ -193,7 +193,7 @@ export default function SchoolAdminPanel({
             <AlertDialogFooter>
               <ActionButton onClick={() => setIssued(null)}>확인</ActionButton>
             </AlertDialogFooter>
-          </AlertDialogContent>
+          </AlertDialogContentBox>
         </AlertDialog>
       )}
 

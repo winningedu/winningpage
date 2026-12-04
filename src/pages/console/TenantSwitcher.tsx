@@ -5,13 +5,9 @@
 import { type Query, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ApiError, api } from "@/lib/http/client";
 import { proxyEndResponseSchema } from "../../../shared/console/proxy/end.js";
 import {
@@ -145,7 +141,7 @@ export default function TenantSwitcher({
           if (!open && !switching) close();
         }}
       >
-        <DialogContent showCloseButton={false}>
+        <DialogContentBox showCloseButton={false}>
           <DialogTitle>기관 바꾸기</DialogTitle>
           <DialogDescription>
             {`바꿀 기관: ${target?.name ?? ""}`}
@@ -170,7 +166,7 @@ export default function TenantSwitcher({
               바꾸기
             </Button>
           </div>
-        </DialogContent>
+        </DialogContentBox>
       </Dialog>
     </>
   );

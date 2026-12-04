@@ -1,9 +1,9 @@
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogTitle,
@@ -75,7 +75,7 @@ export default function AppModal({
           + 블러)이 아니라 `bg-black/40`(불투명 딤)이 이 셸 실측이라 `overlayClassName`으로
           덮어쓴다. Base UI Popup은 `aria-modal`을 자동 배선하지 않으므로 리터럴로 보강한다
           (`DialogContent`는 알지 못하는 props를 그대로 Popup에 전달한다). */}
-      <DialogContent
+      <DialogContentBox
         showCloseButton={false}
         aria-modal="true"
         overlayClassName="z-100 bg-black/40"
@@ -131,7 +131,7 @@ export default function AppModal({
             {submitLabel}
           </button>
         </DialogFooter>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

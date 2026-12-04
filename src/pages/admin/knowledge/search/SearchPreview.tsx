@@ -6,11 +6,11 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import { DialogContentBox } from "@/components/DialogContentBox";
 
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -130,7 +130,7 @@ export default function SearchPreview({ config }: { config: PreviewConfig }) {
           setOpen(false);
         }}
       >
-        <DialogContent className="sm:max-w-[64rem]">
+        <DialogContentBox className="sm:max-w-[64rem]">
           <DialogHeader>
             <DialogTitle>{config.title} 검색 테스트</DialogTitle>
             <DialogDescription>{MODE_DESCRIPTIONS[mode]}</DialogDescription>
@@ -242,7 +242,7 @@ export default function SearchPreview({ config }: { config: PreviewConfig }) {
               <SearchResultTable result={result} />
             </div>
           )}
-        </DialogContent>
+        </DialogContentBox>
       </Dialog>
     </div>
   );

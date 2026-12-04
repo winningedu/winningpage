@@ -2,8 +2,9 @@
 // 서버가 준 지표, 표, 상담 포인트를 그대로 그리고, 리포트 보기(W9b)는 이 창 위에 덮어 연다.
 
 import { useState } from "react";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import ReportViewer from "./ReportViewer";
 import type { ServiceDetail, ServiceKey } from "./types";
 import { useServiceDetail } from "./useCoaching";
@@ -117,7 +118,7 @@ export default function ServiceWindow({
   return (
     <>
       <Dialog open onOpenChange={(open) => !open && !report && onClose()}>
-        <DialogContent
+        <DialogContentBox
           showCloseButton={false}
           aria-describedby={undefined}
           overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
@@ -189,7 +190,7 @@ export default function ServiceWindow({
               닫기
             </Button>
           </div>
-        </DialogContent>
+        </DialogContentBox>
       </Dialog>
       {report && (
         <ReportViewer

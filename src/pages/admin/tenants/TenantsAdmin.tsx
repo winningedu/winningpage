@@ -2,9 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router";
+import { AlertDialogContentBox } from "@/components/DialogContentBox";
 import {
   AlertDialog,
-  AlertDialogContent,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
@@ -136,7 +136,7 @@ export default function TenantsAdmin({ config }: TenantsAdminProps) {
           open
           onOpenChange={(_open, eventDetails) => eventDetails.cancel()}
         >
-          <AlertDialogContent className="data-[size=default]:sm:max-w-md">
+          <AlertDialogContentBox className="data-[size=default]:sm:max-w-md">
             <AlertDialogHeader>
               <AlertDialogTitle className="text-lg font-semibold">
                 기관을 발급했습니다
@@ -164,7 +164,7 @@ export default function TenantsAdmin({ config }: TenantsAdminProps) {
                 확인
               </ActionButton>
             </AlertDialogFooter>
-          </AlertDialogContent>
+          </AlertDialogContentBox>
         </AlertDialog>
       )}
       <Routes>

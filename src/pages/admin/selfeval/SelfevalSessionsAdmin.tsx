@@ -9,9 +9,9 @@ import {
   useParams,
   useSearchParams,
 } from "react-router";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -380,7 +380,7 @@ function SessionDetailDialog({
         onClose();
       }}
     >
-      <DialogContent className="sm:max-w-[34rem]">
+      <DialogContentBox className="sm:max-w-[34rem]">
         {id !== null &&
           (detail ? (
             <>
@@ -488,7 +488,7 @@ function SessionDetailDialog({
               )}
             </>
           ))}
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }
@@ -571,7 +571,7 @@ function GrantDialog({
         onClose();
       }}
     >
-      <DialogContent className="sm:max-w-[28rem] [&>*]:min-w-0">
+      <DialogContentBox className="sm:max-w-[28rem]">
         <DialogHeader>
           <DialogTitle>이용권 부여</DialogTitle>
         </DialogHeader>
@@ -654,7 +654,7 @@ function GrantDialog({
             닫기
           </ActionButton>
         </div>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

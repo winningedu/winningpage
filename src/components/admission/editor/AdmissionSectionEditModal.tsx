@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import AdmissionSurface from "@/components/admission/AdmissionSurface";
 import AdmissionModalStyles from "@/components/admission/modal/AdmissionModalStyles";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -93,7 +93,7 @@ export default function AdmissionSectionEditModal({
         {/* shadcn 기본(grid gap-4 p-4 sm:max-w-sm)을 편집 표 규격으로 덮는다:
             내부 스크롤을 본문 div 하나에 몰기 위해 p-0 + flex-col, 폭은 구
             모달과 동일한 md:w-[min(78vw,70rem)] (sm:max-w-sm 해제). */}
-        <DialogContent className="flex max-h-[85vh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[calc(100%-2rem)] md:w-[min(78vw,70rem)]">
+        <DialogContentBox className="flex max-h-[85vh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[calc(100%-2rem)] md:w-[min(78vw,70rem)]">
           <DialogHeader className="border-b px-6 pb-4 pt-6 text-left md:px-12">
             <p className="text-sm font-medium text-primary">
               <span className="inline-flex items-center gap-2">
@@ -132,7 +132,7 @@ export default function AdmissionSectionEditModal({
               </Button>
             </div>
           </DialogFooter>
-        </DialogContent>
+        </DialogContentBox>
       </Dialog>
     </>
   );

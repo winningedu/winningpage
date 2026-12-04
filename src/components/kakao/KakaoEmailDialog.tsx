@@ -1,8 +1,8 @@
 // copy.md 4절: 카카오 계정에 인증된 이메일이 없어 카카오로 시작할 수 없다는 안내 창.
 // 그 이메일로 가입한 계정이 있는지는 말하지 않는다.
+import { DialogContentBox } from "@/components/DialogContentBox";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogTitle,
@@ -27,7 +27,7 @@ export default function KakaoEmailDialog({
         if (!next) onClose();
       }}
     >
-      <DialogContent showCloseButton={false} className="gap-5 bg-white p-6">
+      <DialogContentBox showCloseButton={false} className="gap-5 bg-white p-6">
         <DialogTitle className="text-lg font-bold text-ink-title">
           {KAKAO_COPY.emailUnverifiedTitle}
         </DialogTitle>
@@ -52,7 +52,7 @@ export default function KakaoEmailDialog({
             {KAKAO_COPY.close}
           </button>
         </DialogFooter>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

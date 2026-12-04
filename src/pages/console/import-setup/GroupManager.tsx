@@ -4,8 +4,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useState } from "react";
 import type { z } from "zod";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { ApiError, api } from "@/lib/http/client";
 import {
   type deleteGroupRequestSchema,
@@ -118,7 +119,7 @@ export default function GroupManager() {
         open={target !== null}
         onOpenChange={(o) => !o && setTarget(null)}
       >
-        <DialogContent
+        <DialogContentBox
           showCloseButton={false}
           overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
           className="gap-5 rounded-2xl px-5 pt-7 pb-6 shadow-popover ring-0 sm:max-w-[27.5rem]"
@@ -154,7 +155,7 @@ export default function GroupManager() {
               </div>
             </>
           )}
-        </DialogContent>
+        </DialogContentBox>
       </Dialog>
     </section>
   );

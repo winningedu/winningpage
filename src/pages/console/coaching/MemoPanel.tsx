@@ -4,8 +4,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { useId, useRef, useState } from "react";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
 import { memoHideResponseSchema } from "../../../../shared/console/memos/hide.js";
@@ -27,7 +28,7 @@ interface DeleteDialogProps {
 function DeleteDialog({ busy, error, onConfirm, onClose }: DeleteDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
+      <DialogContentBox
         showCloseButton={false}
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
         className="gap-5 rounded-2xl px-5 pt-7 pb-6 shadow-popover ring-0 sm:max-w-[30rem]"
@@ -56,7 +57,7 @@ function DeleteDialog({ busy, error, onConfirm, onClose }: DeleteDialogProps) {
             삭제
           </Button>
         </div>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

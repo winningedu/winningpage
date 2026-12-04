@@ -1,7 +1,7 @@
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -29,7 +29,7 @@ export default function EmptyAssetsDialog({
         if (!next) onPickActivity();
       }}
     >
-      <DialogContent showCloseButton={false}>
+      <DialogContentBox showCloseButton={false}>
         <DialogHeader>
           <DialogTitle className="text-app-card-title font-bold text-ink-strong">
             고른 활동이 없어요
@@ -58,7 +58,7 @@ export default function EmptyAssetsDialog({
             예비 주제로 추천받기
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }
