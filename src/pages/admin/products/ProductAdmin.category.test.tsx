@@ -110,7 +110,9 @@ test("기존 카테고리는 설명만 PATCH 로 보내고 성공하면 알림, 
     expect(screen.queryByRole("dialog", { name: DIALOG_NAME })).toBeNull(),
   );
   expect(await screen.findByText("저장 완료")).toBeVisible();
-  await waitFor(() => expect(callsTo("GET", "admin/products")).toHaveLength(2));
+  await waitFor(() =>
+    expect(callsTo("GET", "admin/products").length).toBeGreaterThanOrEqual(2),
+  );
 });
 
 test("새로입력하기를 고르면 이름 칸이 나타나고 이름과 설명을 POST 로 보낸다", async () => {

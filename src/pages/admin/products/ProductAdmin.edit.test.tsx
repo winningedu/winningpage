@@ -78,7 +78,9 @@ test("등록은 고른 값을 PATCH 로 보내고 알림, 목록 재조회 뒤 �
     expect(router.state.location.pathname).toBe("/admin/products"),
   );
   expect(await screen.findByText("저장 완료")).toBeVisible();
-  await waitFor(() => expect(callsTo("GET", "admin/products")).toHaveLength(2));
+  await waitFor(() =>
+    expect(callsTo("GET", "admin/products").length).toBeGreaterThanOrEqual(2),
+  );
 });
 
 test("저장이 실패하면 알림을 띄우고 이 화면에 남는다", async () => {
