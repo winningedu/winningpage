@@ -5,7 +5,7 @@
 import type { Tables } from "../../../../src/types/database.types.js";
 import { escapeIlike, parseListQuery } from "../../growth/ops/list.js";
 import { parseStepState, progress } from "../session.js";
-import type { StepTerminal } from "../types.js";
+import type { ReportType, StepTerminal } from "../types.js";
 
 export type { ProfileSummary } from "../../types.js";
 export { escapeIlike };
@@ -69,10 +69,11 @@ export type DetailActivityRow = Pick<
   "activity_record_id" | "role" | "fit_score" | "analysis_source"
 >;
 
+// report_type 은 DB 에서 text 지만 selfeval_reports_report_type_check 가 네 값으로 묶는다.
 export type DetailReportRow = Pick<
   Tables<"selfeval_reports">,
-  "id" | "report_type" | "revision" | "score" | "created_at"
->;
+  "id" | "revision" | "score" | "created_at"
+> & { report_type: ReportType };
 
 export function parseSessionsQuery(
   raw: RawQuery,

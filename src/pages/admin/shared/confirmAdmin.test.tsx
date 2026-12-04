@@ -15,6 +15,22 @@ afterEach(() => {
   if (cancel) fireEvent.click(cancel);
 });
 
+describe("confirmAdmin 긴 문구", () => {
+  test("끊을 곳 없는 긴 제목과 설명이 break-words 로 줄바꿈된다", async () => {
+    const long = "d".repeat(200);
+    render(<ConfirmAdminHost />);
+
+    act(() => {
+      void confirmAdmin({ title: `t${long}`, description: `d${long}` });
+    });
+
+    expect((await screen.findByText(`t${long}`)).className).toContain(
+      "break-words",
+    );
+    expect(screen.getByText(`d${long}`).className).toContain("break-words");
+  });
+});
+
 describe("confirmAdmin", () => {
   test("확인 버튼을 누르면 true 로 끝난다", async () => {
     render(<ConfirmAdminHost />);

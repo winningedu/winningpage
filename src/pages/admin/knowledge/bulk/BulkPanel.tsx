@@ -8,11 +8,11 @@ import { useMutation } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { useReducer, useRef } from "react";
 import * as XLSX from "xlsx";
+import { DialogContentBox } from "@/components/DialogContentBox";
 
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -192,7 +192,7 @@ export default function BulkPanel({
           dispatch({ type: "close" });
         }}
       >
-        <DialogContent className="sm:max-w-[60rem]">
+        <DialogContentBox className="sm:max-w-[60rem]">
           <DialogHeader>
             <DialogTitle>{config.title} 엑셀 올리기 미리보기</DialogTitle>
             <DialogDescription>
@@ -203,25 +203,27 @@ export default function BulkPanel({
           </DialogHeader>
 
           {draft && (
-            <PreviewTable
-              parse={draft.parse}
-              dedupe={dedupe}
-              selected={draft.selected}
-              disabled={busy}
-              onToggle={(rowNo) => dispatch({ type: "toggle", rowNo })}
-            />
+            <div className="max-h-[50vh] overflow-y-auto">
+              <PreviewTable
+                parse={draft.parse}
+                dedupe={dedupe}
+                selected={draft.selected}
+                disabled={busy}
+                onToggle={(rowNo) => dispatch({ type: "toggle", rowNo })}
+              />
+            </div>
           )}
 
           {error && (
             <p
               role="alert"
-              className="border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+              className="break-words border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
             >
               {error}
             </p>
           )}
 
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <ApplyProgress
               progress={progress}
               selectedCount={draft?.selected.size ?? 0}
@@ -256,7 +258,7 @@ export default function BulkPanel({
               </Button>
             </div>
           </div>
-        </DialogContent>
+        </DialogContentBox>
       </Dialog>
     </div>
   );

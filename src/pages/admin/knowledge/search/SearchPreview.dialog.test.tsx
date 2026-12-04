@@ -85,3 +85,38 @@ describe("SearchPreview 다이얼로그", () => {
     );
   });
 });
+
+describe("SearchPreview 긴 문구와 높이", () => {
+  test("검색 실패의 긴 문구가 break-words 로 줄바꿈된다", async () => {
+    const long = "e".repeat(200);
+    vi.mocked(api.postSearchPreview).mockRejectedValue(new Error(long));
+    await openDialog();
+
+    fireEvent.click(screen.getByRole("button", { name: "검색" }));
+
+    expect((await screen.findByRole("alert")).className).toContain(
+      "break-words",
+    );
+  });
+
+  test("입력 칸 격자는 좁은 화면에서 2열이고 sm 부터 4열이다", async () => {
+    const dialog = await openDialog();
+
+    const grid = dialog.querySelector('[class~="grid-cols-2"]');
+    expect(grid?.className).toContain("sm:grid-cols-4");
+    expect(grid?.querySelector('[class~="col-span-2"]')?.className).toContain(
+      "sm:col-span-4",
+    );
+  });
+
+  test("본문은 max-h-[50vh] 스크롤 칸에 있고 제목은 그 밖에 있다", async () => {
+    const dialog = await openDialog();
+
+    const body = dialog.querySelector('[class~="max-h-[50vh]"]');
+    expect(body?.className).toContain("overflow-y-auto");
+    expect(body?.contains(screen.getByRole("button", { name: "검색" }))).toBe(
+      true,
+    );
+    expect(body?.contains(screen.getByText(TITLE))).toBe(false);
+  });
+});

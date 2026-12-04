@@ -37,7 +37,7 @@ export default function IssuedPanel({ rows, onClose }: IssuedPanelProps) {
           >
             <strong className="font-semibold text-ink-strong">{`${r.name} 선생님`}</strong>
             {", 아이디 "}
-            <span>{r.loginId}</span>
+            <span className="break-all">{r.loginId}</span>
           </li>
         ))}
       </ul>

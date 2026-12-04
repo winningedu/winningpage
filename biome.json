@@ -34,6 +34,21 @@
     "rules": {
       "preset": "recommended",
       "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "@/components/ui/dialog": {
+                "importNames": ["DialogContent"],
+                "message": "DialogContent 대신 src/components/DialogContentBox.tsx의 DialogContentBox를 쓴다."
+              },
+              "@/components/ui/alert-dialog": {
+                "importNames": ["AlertDialogContent"],
+                "message": "AlertDialogContent 대신 src/components/DialogContentBox.tsx의 AlertDialogContentBox를 쓴다."
+              }
+            }
+          }
+        },
         "noEnum": "error",
         "noNamespace": "error",
         "useImportType": "error"
@@ -41,6 +56,16 @@
     }
   },
   "overrides": [
+    {
+      "includes": ["src/components/DialogContentBox.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": "off"
+          }
+        }
+      }
+    },
     {
       "includes": ["**/*.css"],
       "linter": {

@@ -203,3 +203,18 @@ describe("GrowthReportsAdmin 상세 라우트", () => {
     expect(router.state.location.search).toBe("?status=completed");
   });
 });
+
+describe("상세 단계 상태", () => {
+  test("단계 상태가 영어 값이 아니라 한국어로 보인다", async () => {
+    on(
+      "GET",
+      detailPath("r-1"),
+      reportItem({
+        progress: [{ step: 1, label: "설문", status: "running", attempts: 1 }],
+      }),
+    );
+    renderGrowth("/admin/growthReports/r-1");
+    const dialog = await screen.findByRole("dialog", { name: /김학생/ });
+    expect(within(dialog).getByText("진행 중, 시도 1")).toBeInTheDocument();
+  });
+});

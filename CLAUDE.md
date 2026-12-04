@@ -45,6 +45,7 @@ Repo-specific facts and exceptions. General placement and naming rules live in t
 - baseline 은 줄이기만 하고 절대 올리지 않는다. 도메인이 0이 되면 `--update` 로 baseline 에서 빼고 그 뒤로 0을 지킨다. 새 도메인과 새 파일은 처음부터 0이다.
 - 출처: Node TypeScript 문서(nodejs.org/api/typescript.html, 타입 지우기, `verbatimModuleSyntax`, `erasableSyntaxOnly`, enum 과 namespace 제한), TypeScript Handbook Everyday Types(객체 타입은 `interface` 와 `type` 둘 다 가능하며 소유자가 `interface` 로 정함), Biome 규칙 `style/noEnum`, `style/noNamespace`, `style/useImportType`, Hono Validation 가이드(검증기는 입력 검증용이고, 이 저장소는 RPC 타입 대신 공유 zod 계약을 쓴다).
 
+- Dialogs use `DialogContentBox` / `AlertDialogContentBox` from `src/components/DialogContentBox.tsx`, never `DialogContent` / `AlertDialogContent` from `src/components/ui/` directly (Biome `noRestrictedImports` enforces it).
 - npm only. Never run pnpm or yarn.
 - No fallback constants. Missing data means do not render, or surface an error.
 

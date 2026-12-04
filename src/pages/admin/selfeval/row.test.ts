@@ -3,8 +3,10 @@ import {
   areaLabel,
   canRecover,
   ledgerLabel,
+  reportTypeLabel,
   statusLabel,
   stepLabel,
+  stepStatusLabel,
   terminalLabel,
 } from "./row";
 
@@ -45,5 +47,23 @@ describe("selfevalSessionsRow", () => {
     expect(canRecover({ status: "archived", terminal: t })).toBe(true);
     expect(canRecover({ status: "archived", terminal: null })).toBe(false);
     expect(canRecover({ status: "completed", terminal: t })).toBe(false);
+  });
+});
+
+describe("단계 상태 라벨", () => {
+  test("대기, 진행 중, 완료, 실패로 보인다", () => {
+    expect(stepStatusLabel("pending")).toBe("대기");
+    expect(stepStatusLabel("running")).toBe("진행 중");
+    expect(stepStatusLabel("ok")).toBe("완료");
+    expect(stepStatusLabel("failed")).toBe("실패");
+  });
+});
+
+describe("리포트 유형 라벨", () => {
+  test("생성본, 편집본, 검증 리포트, 최종본으로 보인다", () => {
+    expect(reportTypeLabel("generation")).toBe("생성본");
+    expect(reportTypeLabel("edited")).toBe("편집본");
+    expect(reportTypeLabel("verification")).toBe("검증 리포트");
+    expect(reportTypeLabel("final")).toBe("최종본");
   });
 });

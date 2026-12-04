@@ -23,7 +23,7 @@ export interface CallListItem {
   attempt: number;
   retryReason: string | null;
   transportAttempt: number;
-  status: string;
+  status: "ok" | "error";
   errorCode: string | null;
   errorMessage: string | null;
   finishReason: string | null;
@@ -61,7 +61,8 @@ export function toCallListItem(row: CallRow): CallListItem {
     attempt: row.attempt,
     retryReason: row.retry_reason,
     transportAttempt: row.transport_attempt,
-    status: row.status,
+    // 컬럼은 text 지만 ai_model_calls_status_check 가 ok, error 로 묶는다.
+    status: row.status as CallListItem["status"],
     errorCode: row.error_code,
     errorMessage: row.error_message,
     finishReason: row.finish_reason,

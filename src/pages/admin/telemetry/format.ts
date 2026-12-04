@@ -1,4 +1,8 @@
+import type { CallItem } from "./api";
+
 // AI 호출 계기판 표시 변환. 값이 없으면 빈 문자열을 돌려준다(대체 숫자를 만들지 않는다).
+type CallStatus = CallItem["status"];
+
 interface Option {
   value: string;
   label: string;
@@ -17,10 +21,18 @@ export const KIND_OPTIONS: Option[] = [
   { value: "embed", label: "임베딩" },
 ];
 
-export const STATUS_OPTIONS: Option[] = [
-  { value: "ok", label: "성공" },
-  { value: "error", label: "오류" },
-];
+const STATUS_LABELS: Record<CallStatus, string> = {
+  ok: "성공",
+  error: "오류",
+};
+
+export const STATUS_OPTIONS: Option[] = Object.entries(STATUS_LABELS).map(
+  ([value, label]) => ({ value, label }),
+);
+
+export function statusLabel(status: CallStatus): string {
+  return STATUS_LABELS[status];
+}
 
 export function serviceLabel(key: string): string {
   return SERVICE_OPTIONS.find((o) => o.value === key)?.label ?? key;

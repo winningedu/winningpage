@@ -269,7 +269,9 @@ export default function ChangePhoneModal({
           </label>
 
           {errorMsg && (
-            <p className="mt-4 text-[0.8125rem] text-error">{errorMsg}</p>
+            <p className="mt-4 break-words text-[0.8125rem] text-error">
+              {errorMsg}
+            </p>
           )}
         </ScrollArea>
 
@@ -350,7 +352,9 @@ export default function ChangePhoneModal({
           </p>
 
           {errorMsg && (
-            <p className="mt-4 text-[0.8125rem] text-error">{errorMsg}</p>
+            <p className="mt-4 break-words text-[0.8125rem] text-error">
+              {errorMsg}
+            </p>
           )}
 
           <div className="mt-7 grid w-full grid-cols-2 gap-2">
@@ -447,7 +451,9 @@ export default function ChangePhoneModal({
           </label>
 
           {errorMsg && (
-            <p className="mt-4 text-[0.8125rem] text-error">{errorMsg}</p>
+            <p className="mt-4 break-words text-[0.8125rem] text-error">
+              {errorMsg}
+            </p>
           )}
         </ScrollArea>
 
@@ -553,7 +559,9 @@ export default function ChangePhoneModal({
         </label>
 
         {errorMsg && (
-          <p className="mt-4 text-[0.8125rem] text-error">{errorMsg}</p>
+          <p className="mt-4 break-words text-[0.8125rem] text-error">
+            {errorMsg}
+          </p>
         )}
       </ScrollArea>
 

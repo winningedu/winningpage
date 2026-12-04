@@ -6,11 +6,11 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import { DialogContentBox } from "@/components/DialogContentBox";
 
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -130,119 +130,121 @@ export default function SearchPreview({ config }: { config: PreviewConfig }) {
           setOpen(false);
         }}
       >
-        <DialogContent className="sm:max-w-[64rem]">
+        <DialogContentBox className="sm:max-w-[64rem]">
           <DialogHeader>
             <DialogTitle>{config.title} 검색 테스트</DialogTitle>
             <DialogDescription>{MODE_DESCRIPTIONS[mode]}</DialogDescription>
           </DialogHeader>
 
-          <div className="grid grid-cols-4 gap-3">
-            <Field label="학년">
-              <Select value={form.grade} onChange={(v) => change("grade", v)}>
-                <option value="">지정 안 함</option>
-                {GRADE_OPTIONS.map((grade) => (
-                  <option key={grade} value={grade}>
-                    {grade}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="교과군 또는 과목">
-              <TextInput
-                value={form.subject}
-                onChange={(v) => change("subject", v)}
-                placeholder="예: 물리학"
-              />
-            </Field>
-            <Field label="희망 진로">
-              <TextInput
-                value={form.career}
-                onChange={(v) => change("career", v)}
-              />
-            </Field>
-            <Field label="주제">
-              <TextInput
-                value={form.selectedTopic}
-                onChange={(v) => change("selectedTopic", v)}
-              />
-            </Field>
-            <div className="col-span-4">
-              <Field label="수행평가 안내문">
-                <Textarea
-                  value={form.assessmentInfo}
-                  onChange={(v) => change("assessmentInfo", v)}
-                  rows={3}
+          <div className="flex max-h-[50vh] flex-col gap-4 overflow-y-auto">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Field label="학년">
+                <Select value={form.grade} onChange={(v) => change("grade", v)}>
+                  <option value="">지정 안 함</option>
+                  {GRADE_OPTIONS.map((grade) => (
+                    <option key={grade} value={grade}>
+                      {grade}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="교과군 또는 과목">
+                <TextInput
+                  value={form.subject}
+                  onChange={(v) => change("subject", v)}
+                  placeholder="예: 물리학"
                 />
               </Field>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-4">
-              <fieldset className="inline-flex items-center gap-3 text-xs font-medium">
-                <legend className="sr-only">검색 방식</legend>
-                {MODE_OPTIONS.map((option) => (
-                  <label
-                    key={option.value}
-                    className="inline-flex items-center gap-1"
-                  >
-                    <input
-                      type="radio"
-                      name={`search-preview-mode-${knowledgeType}`}
-                      value={option.value}
-                      className="accent-primary"
-                      checked={mode === option.value}
-                      onChange={() => setMode(option.value)}
-                    />
-                    {option.label}
-                  </label>
-                ))}
-              </fieldset>
-              <label className="inline-flex items-center gap-2 text-xs font-medium">
-                <input
-                  type="checkbox"
-                  className="accent-primary"
-                  checked={includeOtherSubjects}
-                  onChange={(e) => setIncludeOtherSubjects(e.target.checked)}
+              <Field label="희망 진로">
+                <TextInput
+                  value={form.career}
+                  onChange={(v) => change("career", v)}
                 />
-                다른 교과군 카드도 포함
-              </label>
+              </Field>
+              <Field label="주제">
+                <TextInput
+                  value={form.selectedTopic}
+                  onChange={(v) => change("selectedTopic", v)}
+                />
+              </Field>
+              <div className="col-span-2 sm:col-span-4">
+                <Field label="수행평가 안내문">
+                  <Textarea
+                    value={form.assessmentInfo}
+                    onChange={(v) => change("assessmentInfo", v)}
+                    rows={3}
+                  />
+                </Field>
+              </div>
             </div>
-            <Button
-              type="button"
-              size="lg"
-              className="font-semibold"
-              onClick={runSearch}
-              disabled={busy}
-            >
-              {busy ? "검색 중" : "검색"}
-            </Button>
-          </div>
 
-          {message && (
-            <p
-              role="alert"
-              className="border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
-            >
-              {message}
-            </p>
-          )}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-4">
+                <fieldset className="inline-flex items-center gap-3 text-xs font-medium">
+                  <legend className="sr-only">검색 방식</legend>
+                  {MODE_OPTIONS.map((option) => (
+                    <label
+                      key={option.value}
+                      className="inline-flex items-center gap-1"
+                    >
+                      <input
+                        type="radio"
+                        name={`search-preview-mode-${knowledgeType}`}
+                        value={option.value}
+                        className="accent-primary"
+                        checked={mode === option.value}
+                        onChange={() => setMode(option.value)}
+                      />
+                      {option.label}
+                    </label>
+                  ))}
+                </fieldset>
+                <label className="inline-flex items-center gap-2 text-xs font-medium">
+                  <input
+                    type="checkbox"
+                    className="accent-primary"
+                    checked={includeOtherSubjects}
+                    onChange={(e) => setIncludeOtherSubjects(e.target.checked)}
+                  />
+                  다른 교과군 카드도 포함
+                </label>
+              </div>
+              <Button
+                type="button"
+                size="lg"
+                className="font-semibold"
+                onClick={runSearch}
+                disabled={busy}
+              >
+                {busy ? "검색 중" : "검색"}
+              </Button>
+            </div>
 
-          {result && (
-            <div className="max-h-[24rem] overflow-y-auto border border-border text-xs">
-              <p className="bg-muted/50 px-2 py-1 text-muted-foreground">
-                {isHybridResult ? "하이브리드" : "벡터만"}, threshold{" "}
-                {result.threshold}, 결과 {result.items.length}건
+            {message && (
+              <p
+                role="alert"
+                className="break-words border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+              >
+                {message}
               </p>
-              {isHybridResult && (
-                <p className="bg-muted/50 px-2 pb-1 break-all text-muted-foreground">
-                  단어 질의: {result.keywordQuery || "없음(뜻 검색만 반영)"}
+            )}
+
+            {result && (
+              <div className="max-h-[24rem] overflow-y-auto border border-border text-xs">
+                <p className="bg-muted/50 px-2 py-1 text-muted-foreground">
+                  {isHybridResult ? "하이브리드" : "벡터만"}, threshold{" "}
+                  {result.threshold}, 결과 {result.items.length}건
                 </p>
-              )}
-              <SearchResultTable result={result} />
-            </div>
-          )}
-        </DialogContent>
+                {isHybridResult && (
+                  <p className="bg-muted/50 px-2 pb-1 break-all text-muted-foreground">
+                    단어 질의: {result.keywordQuery || "없음(뜻 검색만 반영)"}
+                  </p>
+                )}
+                <SearchResultTable result={result} />
+              </div>
+            )}
+          </div>
+        </DialogContentBox>
       </Dialog>
     </div>
   );

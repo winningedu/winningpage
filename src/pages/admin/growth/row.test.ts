@@ -5,6 +5,7 @@ import {
   ledgerLabel,
   statusLabel,
   stepLabel,
+  stepStatusLabel,
   terminalLabel,
 } from "./row";
 
@@ -61,5 +62,14 @@ describe("canRecover", () => {
       false,
     );
     expect(canRecover({ ...base, status: "completed", terminal })).toBe(false);
+  });
+});
+
+describe("단계 상태 라벨", () => {
+  test("대기, 진행 중, 완료, 실패로 보인다", () => {
+    expect(stepStatusLabel("pending")).toBe("대기");
+    expect(stepStatusLabel("running")).toBe("진행 중");
+    expect(stepStatusLabel("ok")).toBe("완료");
+    expect(stepStatusLabel("failed")).toBe("실패");
   });
 });

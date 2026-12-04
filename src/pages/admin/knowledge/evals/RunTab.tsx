@@ -35,6 +35,7 @@ import {
   toParamOverrides,
 } from "./form";
 import { formatMetric, formatParams, RECALL_KS } from "./format";
+import ResourceTitle, { TITLES_ERROR } from "./ResourceTitle";
 import SweepSection from "./SweepSection";
 import { Td, Th } from "./TableCells";
 import type { EvalParams } from "./types";
@@ -170,37 +171,42 @@ function PerQueryTable({ perQuery }: { perQuery: PerQueryResult[] }) {
     q.expectedIds.map((id, index) => ({
       key: `${q.queryId}:${id}`,
       label: q.label,
-      title: titles[id] ?? id,
+      id,
       rank: q.ranks[index] ?? null,
     })),
   );
   return (
-    <AdminTableFrame label="질의별 결과">
-      <TableHeader>
-        <TableRow className="hover:bg-transparent">
-          <Th>질의</Th>
-          <Th>기대 자료</Th>
-          <Th>순위</Th>
-          <Th>적중 여부</Th>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((row) => (
-          <TableRow key={row.key}>
-            <TableCell className="font-medium whitespace-normal">
-              {row.label}
-            </TableCell>
-            <Td className="whitespace-normal">{row.title}</Td>
-            <Td>{row.rank ?? ""}</Td>
-            <TableCell
-              className={`font-medium ${row.rank === null ? "text-destructive" : "text-primary"}`}
-            >
-              {row.rank === null ? "미적중" : "적중"}
-            </TableCell>
+    <>
+      <ErrorBox message={titles.status === "error" ? TITLES_ERROR : ""} />
+      <AdminTableFrame label="질의별 결과">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <Th>질의</Th>
+            <Th>기대 자료</Th>
+            <Th>순위</Th>
+            <Th>적중 여부</Th>
           </TableRow>
-        ))}
-      </TableBody>
-    </AdminTableFrame>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow key={row.key}>
+              <TableCell className="font-medium whitespace-normal">
+                {row.label}
+              </TableCell>
+              <Td className="whitespace-normal">
+                <ResourceTitle id={row.id} source={titles} />
+              </Td>
+              <Td>{row.rank ?? ""}</Td>
+              <TableCell
+                className={`font-medium ${row.rank === null ? "text-destructive" : "text-primary"}`}
+              >
+                {row.rank === null ? "미적중" : "적중"}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </AdminTableFrame>
+    </>
   );
 }
 

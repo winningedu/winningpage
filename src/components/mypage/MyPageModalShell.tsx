@@ -79,12 +79,12 @@ export default function MyPageModalShell({
             <div className={`text-center ${HEADER_PADDING[size]}`}>
               <h2
                 id={autoTitleId}
-                className="text-[1.25rem] font-bold leading-[1.4] text-ink-title"
+                className="break-words text-[1.25rem] font-bold leading-[1.4] text-ink-title"
               >
                 {title}
               </h2>
               {subtitle && (
-                <p className="mt-4 break-keep text-[0.8125rem] leading-[1.6] text-ink-sub">
+                <p className="mt-4 break-keep break-words text-[0.8125rem] leading-[1.6] text-ink-sub">
                   {subtitle}
                 </p>
               )}

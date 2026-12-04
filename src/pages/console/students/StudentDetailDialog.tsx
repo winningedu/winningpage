@@ -4,8 +4,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -98,12 +99,12 @@ export default function StudentDetailDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
+      <DialogContentBox
         showCloseButton={false}
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
         className="max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto rounded-2xl px-5 pt-7 pb-6 shadow-popover ring-0 sm:max-w-[37rem] lg:max-w-[40rem] lg:px-7"
       >
-        <DialogTitle className="text-app-dialog-title font-semibold tracking-[-0.02em] text-ink-strong">
+        <DialogTitle className="break-words text-app-dialog-title font-semibold tracking-[-0.02em] text-ink-strong">
           {detail?.name ?? "학생 상세"}
         </DialogTitle>
         {query.isError && (
@@ -116,7 +117,7 @@ export default function StudentDetailDialog({
         )}
         {detail && (
           <>
-            <p className="text-app-label text-ink-sub">
+            <p className="break-words text-app-label text-ink-sub">
               {[
                 slotLabel(detail.enrollment, gradeLabel),
                 detail.enrollment.homeroomName &&
@@ -264,7 +265,7 @@ export default function StudentDetailDialog({
             개인종합코칭으로
           </Button>
         </div>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

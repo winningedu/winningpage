@@ -4,8 +4,9 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { z } from "zod";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { ApiError, api } from "@/lib/http/client";
 import { schoolYearResponseSchema } from "../../../../shared/console/school-year.js";
 import {
@@ -186,7 +187,7 @@ export default function DirectChangeDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
+      <DialogContentBox
         showCloseButton={false}
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
         className="max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto rounded-2xl px-5 pt-7 pb-6 shadow-popover ring-0 sm:max-w-[32.5rem]"
@@ -195,8 +196,8 @@ export default function DirectChangeDialog({
           학생 정보 직접 변경
         </DialogTitle>
         <div className="flex flex-col gap-1">
-          <p className="text-app-label text-ink-strong">{`대상 학생: ${student.name}`}</p>
-          <p className="text-app-caption text-ink-sub">{`지금 ${current}`}</p>
+          <p className="break-words text-app-label text-ink-strong">{`대상 학생: ${student.name}`}</p>
+          <p className="break-words text-app-caption text-ink-sub">{`지금 ${current}`}</p>
         </div>
         {ready && (
           <div className="flex flex-col gap-4">
@@ -299,7 +300,7 @@ export default function DirectChangeDialog({
             저장
           </Button>
         </div>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

@@ -264,7 +264,7 @@ export default function AddScheduleFullModal({
       </div>
 
       {errorMessage && (
-        <p className="text-app-label text-error">{errorMessage}</p>
+        <p className="break-words text-app-label text-error">{errorMessage}</p>
       )}
 
       {isEditing && (

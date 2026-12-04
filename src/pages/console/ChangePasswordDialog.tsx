@@ -3,8 +3,9 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
 import { ApiError, api } from "@/lib/http/client";
 import {
@@ -130,7 +131,7 @@ export default function ChangePasswordDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent
+      <DialogContentBox
         showCloseButton={false}
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
         className="gap-5 rounded-2xl px-5 pt-7 pb-6 shadow-popover ring-0 sm:max-w-[30rem]"
@@ -223,7 +224,7 @@ export default function ChangePasswordDialog({
             </div>
           </form>
         )}
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

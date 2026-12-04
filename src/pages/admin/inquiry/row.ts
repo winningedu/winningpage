@@ -3,11 +3,12 @@ import type { InquirySession } from "../../../../shared/inquiry-session/contract
 
 export type InquirySessionItem = InquirySession;
 export type InquiryTerminal = NonNullable<InquirySession["terminal"]>;
+type StepStatus = InquirySession["generation"]["modes"][string]["status"];
 
 export interface InquiryModeRow {
   mode: string;
   label: string;
-  status: string;
+  status: StepStatus;
   attempts: number;
   issues: string[];
 }
@@ -35,8 +36,19 @@ const MODE_LABELS: [string, string][] = [
   ["evaluation_report", "평가 리포트"],
 ];
 
+const STEP_STATUS_LABELS: Record<StepStatus, string> = {
+  pending: "대기",
+  running: "진행 중",
+  ok: "완료",
+  failed: "실패",
+};
+
 export function statusLabel(status: string): string {
   return STATUS_LABELS[status] ?? status;
+}
+
+export function stepStatusLabel(status: StepStatus): string {
+  return STEP_STATUS_LABELS[status];
 }
 
 export function stepLabel(step: number): string {

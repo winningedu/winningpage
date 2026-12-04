@@ -32,6 +32,7 @@ vi.mock("./run", () => ({
 
 import { renderWithQuery } from "../testKit";
 import BulkPanel from "./BulkPanel";
+import * as run from "./run";
 
 const config = {
   title: "위닝 수행 주제 DB",
@@ -119,5 +120,39 @@ describe("BulkPanel 미리보기 다이얼로그", () => {
         screen.queryByRole("dialog", { name: TITLE }),
       ).not.toBeInTheDocument(),
     );
+  });
+});
+
+describe("BulkPanel 미리보기 긴 문구와 높이", () => {
+  test("반영 실패의 긴 문구가 break-words 로 줄바꿈된다", async () => {
+    const long = "e".repeat(200);
+    vi.mocked(run.runDedupe).mockImplementationOnce(async ({ dispatch }) => {
+      dispatch({ type: "dedupeStarted", progress: "검사 중" });
+      dispatch({ type: "dedupeFailed", message: long });
+    });
+    await openPreview();
+
+    fireEvent.click(screen.getByRole("button", { name: "중복 검사" }));
+
+    expect((await screen.findByRole("alert")).className).toContain(
+      "break-words",
+    );
+  });
+
+  test("버튼 줄은 좁은 창에서 줄바꿈된다", async () => {
+    await openPreview();
+
+    const row = screen.getByRole("button", { name: "반영" }).parentElement
+      ?.parentElement;
+    expect(row?.className).toContain("flex-wrap");
+  });
+
+  test("미리보기 표는 max-h-[50vh] 스크롤 칸에 있고 제목은 그 밖에 있다", async () => {
+    const dialog = await openPreview();
+
+    const body = dialog.querySelector('[class~="max-h-[50vh]"]');
+    expect(body?.className).toContain("overflow-y-auto");
+    expect(body?.contains(screen.getByText("새 자료"))).toBe(true);
+    expect(body?.contains(screen.getByText(TITLE))).toBe(false);
   });
 });

@@ -51,7 +51,8 @@ export default function AdmissionModalStyles() {
 
         .admission-modal-sheet { background: #fff; border: none; border-radius: 1.5rem; box-shadow: 0 1.875rem 5rem -1.25rem rgba(1, 50, 98, 0.35); }
         .admission-modal-sheet-head { border-bottom: 1px solid #e5e7eb; background: #ffffff; }
-        .admission-modal-sheet-title { text-align: center; color: #525252; font-weight: 600; text-decoration: none; letter-spacing: -0.02em; }
+        .admission-modal-sheet-title { text-align: center; color: #525252; font-weight: 600; text-decoration: none; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+        .admission-modal-sheet-head p { overflow-wrap: anywhere; }
 
         /* 어드민 편집 모달 본문. 공개(.admission-modal-body)의 두 줄만 그대로
            가져오고 숨김 규칙은 **의도적으로 가져오지 않는다** — 편집 표

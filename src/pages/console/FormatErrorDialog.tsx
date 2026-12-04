@@ -1,7 +1,8 @@
 // 두 콘솔 업로드(학생 명단 미리보기, 선생님 엑셀)가 같이 쓰는 형식 오류 확인 창. 틀린 칸마다 한 줄씩 보인다.
 
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import type { FormatErrorItem } from "./types";
 
 interface FormatErrorDialogProps {
@@ -43,7 +44,7 @@ export default function FormatErrorDialog({
   const count = rows || items.length;
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent
+      <DialogContentBox
         showCloseButton={false}
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
         className="gap-5 rounded-2xl px-5 pt-7 pb-6 shadow-popover ring-0 sm:max-w-[30rem]"
@@ -69,7 +70,7 @@ export default function FormatErrorDialog({
             확인
           </Button>
         </div>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

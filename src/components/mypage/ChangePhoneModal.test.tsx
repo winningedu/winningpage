@@ -386,3 +386,58 @@ describe("ChangePhoneModal, 번호 변경 확정", () => {
     ).toBe(false);
   });
 });
+
+// 서버가 준 문구에 끊을 곳 없는 긴 값이 와도 상자를 넘지 않는다.
+describe("ChangePhoneModal, 서버 문구 줄바꿈", () => {
+  const LONG =
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+
+  beforeEach(() => {
+    mockGetSession.mockReset();
+    mockSignInWithPassword.mockReset();
+    mockGetSession.mockResolvedValue({
+      data: { session: { user: { email: "student@example.com" } } },
+    });
+    mockSignInWithPassword.mockResolvedValue({ error: null });
+  });
+
+  it("인증번호 발송 실패 문구가 break-words 다", async () => {
+    stubFetch(async () => problemResponse(400, "bad", LONG));
+    renderModal();
+    await passAuthStep();
+    fireEvent.change(screen.getByPlaceholderText("010-0000-0000"), {
+      target: { value: "010-5555-6666" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "인증번호 보내기" }));
+
+    expect(await screen.findByText(LONG)).toHaveClass("break-words");
+  });
+
+  it("인증번호 확인 실패 문구가 break-words 다", async () => {
+    stubFetch(async (request) =>
+      new URL(request.url).pathname === "/api/send-phone-code"
+        ? jsonResponse({
+            expires_in: 180,
+            cooldown: 60,
+            dry_run: false,
+            channel: "alimtalk",
+          })
+        : problemResponse(400, "bad", LONG),
+    );
+    renderModal();
+    await passAuthStep();
+    fireEvent.change(screen.getByPlaceholderText("010-0000-0000"), {
+      target: { value: "010-5555-6666" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "인증번호 보내기" }));
+    fireEvent.change(
+      await screen.findByPlaceholderText(
+        "카카오톡으로 보낸 인증번호를 입력해주세요",
+      ),
+      { target: { value: "123456" } },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+
+    expect(await screen.findByText(LONG)).toHaveClass("break-words");
+  });
+});

@@ -144,7 +144,7 @@ describe("toGoldenRow", () => {
     selectedTopic: "마찰력",
     assessmentInfo: "",
     note: "",
-    expected: [{ id: "r1", title: "자료 1" }],
+    expected: ["r1"],
   };
 
   test("앞뒤 공백을 지우고 빈 선택 칸은 null 로 저장한다", () => {

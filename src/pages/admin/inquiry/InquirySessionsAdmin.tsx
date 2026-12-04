@@ -9,9 +9,9 @@ import {
   useParams,
   useSearchParams,
 } from "react-router";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -66,6 +66,7 @@ import {
   modeRows,
   statusLabel,
   stepLabel,
+  stepStatusLabel,
   terminalLabel,
 } from "./row";
 
@@ -196,7 +197,7 @@ function InquirySessionsScreen({ config }: Props) {
       {error && (
         <div
           role="alert"
-          className="mb-4 border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-600"
+          className="mb-4 break-words border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-600"
         >
           {error}
         </div>
@@ -357,7 +358,7 @@ function SessionDetailDialog({
         onClose();
       }}
     >
-      <DialogContent className="sm:max-w-[32rem]">
+      <DialogContentBox className="sm:max-w-[32rem]">
         {!row ? (
           <>
             <DialogHeader>
@@ -371,7 +372,7 @@ function SessionDetailDialog({
             ) : (
               <div
                 role="alert"
-                className="border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
+                className="break-words border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
               >
                 {error}
               </div>
@@ -383,7 +384,9 @@ function SessionDetailDialog({
               <DialogTitle>
                 {row.studentName ?? "-"} ({statusLabel(row.status)})
               </DialogTitle>
-              <DialogDescription>{row.email ?? "-"}</DialogDescription>
+              <DialogDescription className="break-all">
+                {row.email ?? "-"}
+              </DialogDescription>
             </DialogHeader>
 
             <ul className="divide-y divide-gray-100 border border-gray-200 text-sm">
@@ -392,11 +395,11 @@ function SessionDetailDialog({
                   <div className="flex items-center justify-between">
                     <span className="font-medium">{m.label}</span>
                     <span className="text-gray-500">
-                      {m.status}, 시도 {m.attempts}
+                      {stepStatusLabel(m.status)}, 시도 {m.attempts}
                     </span>
                   </div>
                   {m.issues.length > 0 && (
-                    <ul className="mt-1 list-disc pl-5 text-xs text-red-600">
+                    <ul className="mt-1 list-disc break-words pl-5 text-xs text-red-600">
                       {m.issues.map((issue, n) => (
                         // biome-ignore lint/suspicious/noArrayIndexKey: 이슈 문자열은 중복될 수 있고 목록은 정적이다.
                         <li key={n}>{issue}</li>
@@ -416,7 +419,7 @@ function SessionDetailDialog({
             {recover.error && (
               <div
                 role="alert"
-                className="border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
+                className="break-words border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
               >
                 {inquiryErrorText(recover.error)}
               </div>
@@ -456,7 +459,7 @@ function SessionDetailDialog({
               ))}
           </>
         )}
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }
@@ -544,7 +547,7 @@ function GrantDialog({
         onClose();
       }}
     >
-      <DialogContent className="sm:max-w-[28rem] [&>*]:min-w-0">
+      <DialogContentBox className="sm:max-w-[28rem]">
         <DialogHeader>
           <DialogTitle>이용권 부여</DialogTitle>
         </DialogHeader>
@@ -591,7 +594,7 @@ function GrantDialog({
           </ul>
         )}
 
-        <div className="text-sm font-medium">
+        <div className="break-all text-sm font-medium">
           선택된 학생:{" "}
           {student
             ? `${student.name ?? "-"} (${student.email ?? "-"})`
@@ -648,7 +651,7 @@ function GrantDialog({
             닫기
           </ActionButton>
         </div>
-      </DialogContent>
+      </DialogContentBox>
     </Dialog>
   );
 }

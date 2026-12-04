@@ -3,6 +3,7 @@ import type { GrowthReport } from "../../../../shared/growth-report/contract.js"
 
 export type GrowthReportItem = GrowthReport;
 export type GrowthReportTerminal = NonNullable<GrowthReport["terminal"]>;
+type StepStatus = GrowthReport["progress"][number]["status"];
 
 const GROWTH_STEP_COUNT = 8;
 
@@ -20,8 +21,19 @@ const STATUS_LABELS: Record<string, string> = {
   archived: "종결",
 };
 
+const STEP_STATUS_LABELS: Record<StepStatus, string> = {
+  pending: "대기",
+  running: "진행 중",
+  ok: "완료",
+  failed: "실패",
+};
+
 export function statusLabel(status: string): string {
   return STATUS_LABELS[status] ?? status;
+}
+
+export function stepStatusLabel(status: StepStatus): string {
+  return STEP_STATUS_LABELS[status];
 }
 
 export function stepLabel(step: number): string {
