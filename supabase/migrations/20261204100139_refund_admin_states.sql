@@ -617,7 +617,8 @@ CREATE OR REPLACE VIEW "public"."admin_refund_ledger" WITH ("security_invoker"='
     "tenant"."name" AS "tenant_name",
     COALESCE("r"."completed_at", "r"."cash_pending_at") AS "processed_at",
     ("r"."toss_cancel" ->> 'transactionKey'::"text") AS "transaction_key",
-    "r"."transfer_proof"
+    "r"."transfer_proof",
+    concat_ws(' ', "r"."reason", ('(온라인 신청 #' || "r"."id" || ' 연계)')) AS "reason_label"
    FROM ((((("public"."refund_requests" "r"
      LEFT JOIN "public"."orders" "o" ON (("o"."id" = "r"."order_id")))
      LEFT JOIN "public"."profiles" "student" ON (("student"."id" = "r"."student_profile_id")))
@@ -626,7 +627,7 @@ CREATE OR REPLACE VIEW "public"."admin_refund_ledger" WITH ("security_invoker"='
      LEFT JOIN "public"."tenants" "tenant" ON (("tenant"."id" = COALESCE("student"."tenant_id", "payer"."tenant_id"))))
   WHERE ("r"."status" = ANY (ARRAY['completed'::"text", 'cash_pending'::"text"]));
 
-COMMENT ON VIEW "public"."admin_refund_ledger" IS '「환불 처리 대장」 화면의 원천(REV-04). 완료 건과 진행 중인 현금처리중 건을 함께 싣는다. 처리일(processed_at)은 완료 시각, 완료 전에는 현금 환급으로 넘긴 시각이다. 결제사 거래번호는 토스 취소 응답의 transactionKey, 송금 증빙은 transfer_proof. security_invoker=on 이라 refund_requests 의 RLS 가 그대로 적용된다.';
+COMMENT ON VIEW "public"."admin_refund_ledger" IS '「환불 처리 대장」 화면의 원천(REV-04). 완료 건과 진행 중인 현금처리중 건을 함께 싣는다. 처리일(processed_at)은 완료 시각, 완료 전에는 현금 환급으로 넘긴 시각이다. 결제사 거래번호는 토스 취소 응답의 transactionKey, 송금 증빙은 transfer_proof. reason_label 은 사유에 접수 경로 꼬리표를 붙인 값이다(REV-04#3, 지금은 온라인 신청만 대장에 오른다). security_invoker=on 이라 refund_requests 의 RLS 가 그대로 적용된다.';
 
 REVOKE ALL ON FUNCTION "public"."fn_admin_transition_refund"("p_refund_request_id" bigint, "p_action" "text", "p_reason" "text") FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION "public"."fn_admin_transition_refund"("p_refund_request_id" bigint, "p_action" "text", "p_reason" "text") TO "authenticated";

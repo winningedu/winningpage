@@ -1,0 +1,360 @@
+// 환불 신청 줄 버튼과 환불 금액 계산 창(REV-02#5, #6, #7, REV-02-1#1, REV-01-2#1, #3, #4, #7, #8, REV-04#5, #6).
+
+import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: { get: http.get, post: http.post },
+}));
+
+import { Toaster, toast } from "@/components/ui/toast";
+import RefundRowActions from "./RefundRowActions";
+
+const DETAIL = {
+  id: 7,
+  order_id: "ORD-1",
+  order_name: "[이용권] 학습진단",
+  amount: 8000,
+  reason: "단순 변심",
+  status: "approved",
+  approval_status: "approved",
+  reject_reason: null,
+  created_at: "2026-12-01T01:00:00Z",
+  payer_name: "QA학부모",
+  student_name: "QA학생",
+  order: {
+    list_amount: 10000,
+    discount_amount: 2000,
+    amount: 8000,
+    paid_at: "2026-11-30T01:00:00Z",
+  },
+};
+
+const CASH_ITEMS = [
+  {
+    id: 7,
+    student_name: "QA학생",
+    program_name: "[이용권] 학습진단",
+    refund_amount: 8000,
+    processed_at: "2026-12-02T01:00:00Z",
+  },
+];
+
+let detail: Record<string, unknown> = DETAIL;
+
+beforeEach(() => {
+  detail = DETAIL;
+  http.get.mockImplementation((path: string) => ({
+    json: async () =>
+      path.endsWith("/cash-pending") ? { items: CASH_ITEMS } : detail,
+  }));
+  http.post.mockImplementation(() => ({
+    json: async () => ({ id: 7, status: "completed" }),
+  }));
+});
+
+afterEach(() => {
+  toast.close();
+  http.get.mockReset();
+  http.post.mockReset();
+});
+
+function renderActions(
+  kind: "request" | "ledger",
+  row: Record<string, unknown>,
+) {
+  const onChanged = vi.fn();
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <RefundRowActions kind={kind} row={row} onChanged={onChanged} />
+      <Toaster />
+    </QueryClientProvider>,
+  );
+  return onChanged;
+}
+
+const toastTitle = () =>
+  waitFor(() => {
+    const title = document.querySelector('[data-slot="toast-title"]');
+    if (!title) throw new Error("토스트가 아직 없다");
+    return title;
+  });
+
+describe("환불 신청 목록 줄", () => {
+  test("접수 건은 검토 시작만 있고 누르면 검토중으로 바꾼다", async () => {
+    const onChanged = renderActions("request", { id: 7, status: "requested" });
+    expect(
+      screen.queryByRole("button", { name: "승인" }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "검토 시작" }));
+
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(http.post).toHaveBeenCalledWith(
+      "admin/refund-requests/7/transition",
+      expect.objectContaining({ json: { action: "start_review" } }),
+    );
+    expect(await toastTitle()).toHaveTextContent("검토를 시작했습니다.");
+  });
+
+  test("검토중 건의 승인은 안내 문구를 보인다", async () => {
+    renderActions("request", { id: 7, status: "reviewing" });
+
+    fireEvent.click(screen.getByRole("button", { name: "승인" }));
+
+    expect(await toastTitle()).toHaveTextContent(
+      "환불 신청이 승인되었습니다. 환불 처리 버튼으로 마무리해주세요.",
+    );
+    expect(http.post).toHaveBeenCalledWith(
+      "admin/refund-requests/7/transition",
+      expect.objectContaining({ json: { action: "approve" } }),
+    );
+  });
+
+  test("반려는 기본 사유를 채운 창을 열고 사유를 함께 보낸다", async () => {
+    renderActions("request", { id: 7, status: "reviewing" });
+
+    fireEvent.click(screen.getByRole("button", { name: "반려" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("textbox")).toHaveValue(
+      "환불 규정에 부합하지 않음",
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "반려하기" }));
+
+    expect(await toastTitle()).toHaveTextContent("환불 신청이 반려되었습니다.");
+    expect(http.post).toHaveBeenCalledWith(
+      "admin/refund-requests/7/transition",
+      expect.objectContaining({
+        json: { action: "reject", reason: "환불 규정에 부합하지 않음" },
+      }),
+    );
+  });
+
+  test("반려 사유를 비우면 빈 사유로 보내 서버가 '사유 미입력'으로 저장한다", async () => {
+    renderActions("request", { id: 7, status: "reviewing" });
+
+    fireEvent.click(screen.getByRole("button", { name: "반려" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "반려하기" }));
+
+    await waitFor(() =>
+      expect(http.post).toHaveBeenCalledWith(
+        "admin/refund-requests/7/transition",
+        expect.objectContaining({ json: { action: "reject", reason: "" } }),
+      ),
+    );
+  });
+
+  test("반려, 환불완료 건에는 처리 버튼이 없다", () => {
+    renderActions("request", { id: 7, status: "completed" });
+    expect(
+      screen.queryByRole("button", { name: "환불처리" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "환불완료" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("상세는 환불 신청 상세 창에 지정 항목과 반려 사유를 보인다", async () => {
+    detail = { ...DETAIL, status: "rejected", reject_reason: "사유 미입력" };
+    renderActions("request", { id: 7, status: "rejected" });
+
+    fireEvent.click(screen.getByRole("button", { name: "상세" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "환불 신청 상세",
+    });
+
+    for (const text of [
+      "ORD-1",
+      "QA학생",
+      "8,000원",
+      "단순 변심",
+      "반려",
+      "사유 미입력",
+    ]) {
+      expect(await within(dialog).findByText(text)).toBeInTheDocument();
+    }
+  });
+});
+
+describe("환불 금액 계산 창", () => {
+  async function openWindow() {
+    renderActions("request", { id: 7, status: "approved" });
+    fireEvent.click(screen.getByRole("button", { name: "환불처리" }));
+    return screen.findByRole("dialog", { name: "환불 금액 계산" });
+  }
+
+  test("취소 상품, 결제 정보, 환불 정보를 차례로 보이고 최종 금액 칸은 막혀 있다", async () => {
+    const dialog = await openWindow();
+
+    expect(
+      await within(dialog).findByText("[이용권] 학습진단"),
+    ).toBeInTheDocument();
+    const headings = within(dialog)
+      .getAllByRole("heading", { level: 3 })
+      .map((h) => h.textContent);
+    expect(headings).toEqual([
+      "취소 상품 1",
+      "결제 정보",
+      "환불 정보",
+      "환불 방법",
+    ]);
+    expect(within(dialog).getByText("10,000원")).toBeInTheDocument();
+    expect(within(dialog).getByText("2,000원")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("최종 환불 금액")).toBeDisabled();
+    expect(within(dialog).getByLabelText("최종 환불 금액")).toHaveValue(
+      "8,000",
+    );
+    expect(within(dialog).getByLabelText("매출조정")).not.toBeChecked();
+  });
+
+  test("카드 환불이 기본이고 승인하면 토스 결제취소를 요청한다", async () => {
+    const dialog = await openWindow();
+
+    expect(
+      await within(dialog).findByLabelText("카드 환불 (토스페이먼츠 연동)"),
+    ).toBeChecked();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "8,000원 환불 승인하기" }),
+    );
+
+    expect(await toastTitle()).toHaveTextContent(
+      "토스페이먼츠 API로 환불 요청이 전송되어 처리가 완료되었습니다.",
+    );
+    expect(http.post).toHaveBeenCalledWith(
+      "complete-refund",
+      expect.objectContaining({ json: { refundRequestId: 7 } }),
+    );
+  });
+
+  test("현금 환급을 고르면 현금처리중으로 등록한다", async () => {
+    const dialog = await openWindow();
+
+    fireEvent.click(
+      await within(dialog).findByLabelText("현금 환급 (수기 송금)"),
+    );
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "8,000원 환불 승인하기" }),
+    );
+
+    expect(await toastTitle()).toHaveTextContent(
+      "현금 환불 건으로 등록되었습니다. 송금 완료 후 완료 처리 목록에서 마무리해주세요.",
+    );
+    expect(http.post).toHaveBeenCalledWith(
+      "admin/refund-requests/7/cash",
+      expect.objectContaining({ json: {} }),
+    );
+  });
+
+  test("뒤로가기는 처리하지 않고 닫는다", async () => {
+    const dialog = await openWindow();
+    fireEvent.click(
+      await within(dialog).findByRole("button", { name: "뒤로가기" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(http.post).not.toHaveBeenCalled();
+  });
+});
+
+describe("현금 환불 완료 처리", () => {
+  test("대장의 현금처리중 줄은 완료 처리로 창을 열고 송금 증빙이 비면 막는다", async () => {
+    detail = { ...DETAIL, status: "cash_pending" };
+    const onChanged = renderActions("ledger", {
+      id: 7,
+      status: "cash_pending",
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "완료 처리" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "환불 금액 계산",
+    });
+    const list = await within(dialog).findByRole("region", {
+      name: "현금 환불 완료 처리 대기",
+    });
+    expect(
+      within(dialog).queryByRole("button", { name: /환불 승인하기/ }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(
+      await within(list).findByRole("button", { name: "완료 처리" }),
+    );
+    expect(
+      await within(list).findByText("송금증 또는 송금 내역을 입력해주세요."),
+    ).toBeInTheDocument();
+    expect(http.post).not.toHaveBeenCalled();
+
+    fireEvent.change(
+      within(list).getByPlaceholderText("송금증 번호 또는 송금 내역 입력"),
+      {
+        target: { value: "국민 123 송금" },
+      },
+    );
+    fireEvent.click(within(list).getByRole("button", { name: "완료 처리" }));
+
+    expect(await toastTitle()).toHaveTextContent(
+      "현금 환불이 완료 처리되었습니다.",
+    );
+    expect(http.post).toHaveBeenCalledWith(
+      "admin/refund-requests/7/cash-complete",
+      expect.objectContaining({ json: { transferProof: "국민 123 송금" } }),
+    );
+    expect(onChanged).toHaveBeenCalled();
+  });
+
+  test("대장의 처리완료 줄에는 완료 처리가 없다", () => {
+    renderActions("ledger", { id: 7, status: "completed" });
+    expect(
+      screen.queryByRole("button", { name: "완료 처리" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("대장 상세는 상세 정보 창에 상태, 거래번호, 송금 증빙을 보인다", async () => {
+    renderActions("ledger", {
+      id: 7,
+      status: "completed",
+      processed_at: "2026-12-02T01:00:00Z",
+      student_name: "QA학생",
+      program_name: "[이용권] 학습진단",
+      tenant_name: "한빛 학원",
+      paid_amount: 8000,
+      refund_amount: 8000,
+      refund_method: "카드취소",
+      processed_by_name: "관리자",
+      reason_label: "단순 변심 (온라인 신청 #7 연계)",
+      transaction_key: "tx-123",
+      transfer_proof: null,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "상세" }));
+    const dialog = await screen.findByRole("dialog", { name: "상세 정보" });
+    for (const text of [
+      "처리완료",
+      "tx-123",
+      "단순 변심 (온라인 신청 #7 연계)",
+      "한빛 학원",
+    ]) {
+      expect(within(dialog).getByText(text)).toBeInTheDocument();
+    }
+    expect(within(dialog).queryByText("송금 증빙")).not.toBeInTheDocument();
+  });
+});

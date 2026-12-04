@@ -1,0 +1,72 @@
+// 환불 처리 대장 상세(REV-04#6). 대장 줄의 값을 그대로 보이고, 결제사 거래번호와 송금 증빙은 있을 때만 보인다.
+
+import { DialogContentBox } from "@/components/DialogContentBox";
+import {
+  Dialog,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { formatDateTime } from "@/lib/time/format";
+import { formatWon, LEDGER_STATUS_OPTIONS } from "./refundStatus";
+
+interface LedgerDetailDialogProps {
+  row: Record<string, unknown>;
+  onClose: () => void;
+}
+
+const text = (value: unknown) =>
+  value === null || value === undefined ? "" : String(value);
+const money = (value: unknown) =>
+  typeof value === "number" ? formatWon(value) : "";
+
+export default function LedgerDetailDialog({
+  row,
+  onClose,
+}: LedgerDetailDialogProps) {
+  const rows: [string, string][] = [
+    [
+      "처리일",
+      typeof row.processed_at === "string"
+        ? formatDateTime(row.processed_at)
+        : "",
+    ],
+    ["수강자명", text(row.student_name)],
+    ["프로그램", text(row.program_name)],
+    ["소속코드", text(row.tenant_name)],
+    ["납부금액", money(row.paid_amount)],
+    ["환불금액", money(row.refund_amount)],
+    ["환불방법", text(row.refund_method)],
+    ["처리자", text(row.processed_by_name)],
+    ["사유", text(row.reason_label)],
+    [
+      "상태",
+      LEDGER_STATUS_OPTIONS.find((option) => option.value === row.status)
+        ?.label ?? text(row.status),
+    ],
+  ];
+  if (row.transaction_key)
+    rows.push(["결제사 거래번호", text(row.transaction_key)]);
+  if (row.transfer_proof) rows.push(["송금 증빙", text(row.transfer_proof)]);
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContentBox className="sm:max-w-[28rem]">
+        <DialogHeader>
+          <DialogTitle>상세 정보</DialogTitle>
+          <DialogDescription className="sr-only">
+            환불 처리 대장 한 줄의 내용을 봅니다.
+          </DialogDescription>
+        </DialogHeader>
+        <dl className="grid gap-2">
+          {rows.map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-4 text-sm">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="text-right font-medium">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </DialogContentBox>
+    </Dialog>
+  );
+}

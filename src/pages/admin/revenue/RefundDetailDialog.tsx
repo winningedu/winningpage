@@ -1,0 +1,63 @@
+// 환불 신청 상세(REV-02-1#1). 주문번호, 수강자명, 환불신청금액, 신청사유, 신청일시, 상태를 보이고 반려된 건은 반려사유도 보인다.
+
+import { useQuery } from "@tanstack/react-query";
+import { DialogContentBox } from "@/components/DialogContentBox";
+import {
+  Dialog,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { formatDateTime } from "@/lib/time/format";
+import { refundDetailQuery } from "./refundApi";
+import { formatWon, REFUND_STATUS_OPTIONS } from "./refundStatus";
+
+interface RefundDetailDialogProps {
+  refundRequestId: number;
+  onClose: () => void;
+}
+
+export default function RefundDetailDialog({
+  refundRequestId,
+  onClose,
+}: RefundDetailDialogProps) {
+  const { data: detail } = useQuery(refundDetailQuery(refundRequestId));
+  const rows: [string, string][] = detail
+    ? [
+        ["주문번호", detail.order_id],
+        ["수강자명", detail.student_name ?? ""],
+        ["환불신청금액", formatWon(detail.amount)],
+        ["신청사유", detail.reason ?? ""],
+        ["신청일시", formatDateTime(detail.created_at)],
+        [
+          "상태",
+          REFUND_STATUS_OPTIONS.find((option) => option.value === detail.status)
+            ?.label ?? detail.status,
+        ],
+        ...(detail.status === "rejected"
+          ? ([["반려사유", detail.reject_reason ?? ""]] as [string, string][])
+          : []),
+      ]
+    : [];
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContentBox className="sm:max-w-[28rem]">
+        <DialogHeader>
+          <DialogTitle>환불 신청 상세</DialogTitle>
+          <DialogDescription className="sr-only">
+            환불 신청 한 건의 내용을 봅니다.
+          </DialogDescription>
+        </DialogHeader>
+        <dl className="grid gap-2">
+          {rows.map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-4 text-sm">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="text-right font-medium">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </DialogContentBox>
+    </Dialog>
+  );
+}

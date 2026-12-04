@@ -1,0 +1,154 @@
+// 환불 신청 내역(REV-02#5, #7)과 환불 처리 대장(REV-04#5, #6) 줄의 관리 버튼. 범용 표(AdminTable)의 rowActions 로 붙는다.
+// 상태마다 맞는 버튼만 보인다. "환불완료"로 바로 바꾸는 버튼은 두지 않는다(카드 환불을 마치거나 현금 환불을 완료 처리할 때만 된다).
+
+import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
+import type { RefundTransitionAction } from "../../../../shared/refund/contract.js";
+import { toastSuccess } from "../shared/adminToast";
+import LedgerDetailDialog from "./LedgerDetailDialog";
+import RefundAmountDialog from "./RefundAmountDialog";
+import RefundDetailDialog from "./RefundDetailDialog";
+import RefundRejectDialog from "./RefundRejectDialog";
+import { transitionRefund } from "./refundApi";
+import { toastRefundFailure } from "./refundFailure";
+import { ledgerActions, refundActions } from "./refundStatus";
+
+export type RefundRowKind = "request" | "ledger";
+
+interface RefundRowActionsProps {
+  kind: RefundRowKind;
+  row: Record<string, unknown>;
+  onChanged: () => void;
+}
+
+type OpenDialog = "detail" | "amount" | "reject" | null;
+
+const TRANSITION_DONE: Record<RefundTransitionAction, string> = {
+  start_review: "검토를 시작했습니다.",
+  approve: "환불 신청이 승인되었습니다. 환불 처리 버튼으로 마무리해주세요.",
+  reject: "환불 신청이 반려되었습니다.",
+};
+
+const LINK =
+  "whitespace-nowrap text-xs font-bold text-gray-500 hover:text-blue-600 disabled:cursor-not-allowed disabled:text-gray-300";
+
+export default function RefundRowActions({
+  kind,
+  row,
+  onChanged,
+}: RefundRowActionsProps) {
+  const id = Number(row.id);
+  const status = String(row.status);
+  const [dialog, setDialog] = useState<OpenDialog>(null);
+  const transition = useMutation({
+    mutationFn: ({
+      action,
+      reason,
+    }: {
+      action: RefundTransitionAction;
+      reason?: string;
+    }) =>
+      transitionRefund(
+        id,
+        reason === undefined ? { action } : { action, reason },
+      ),
+    onSuccess: (_row, { action }) => {
+      toastSuccess(TRANSITION_DONE[action]);
+      setDialog(null);
+      onChanged();
+    },
+    onError: (error) => toastRefundFailure("환불 신청 처리 실패", error),
+  });
+  const run = (action: RefundTransitionAction) => {
+    if (!transition.isPending) transition.mutate({ action });
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className={LINK}
+        onClick={() => setDialog("detail")}
+      >
+        상세
+      </button>
+      {kind === "request" &&
+        refundActions(status).map((action) =>
+          action === "start_review" ? (
+            <button
+              key={action}
+              type="button"
+              className={LINK}
+              disabled={transition.isPending}
+              onClick={() => run("start_review")}
+            >
+              검토 시작
+            </button>
+          ) : action === "approve" ? (
+            <button
+              key={action}
+              type="button"
+              className={LINK}
+              disabled={transition.isPending}
+              onClick={() => run("approve")}
+            >
+              승인
+            </button>
+          ) : action === "reject" ? (
+            <button
+              key={action}
+              type="button"
+              className={LINK}
+              onClick={() => setDialog("reject")}
+            >
+              반려
+            </button>
+          ) : (
+            <button
+              key={action}
+              type="button"
+              className={LINK}
+              onClick={() => setDialog("amount")}
+            >
+              환불처리
+            </button>
+          ),
+        )}
+      {kind === "ledger" &&
+        ledgerActions(status).map((action) => (
+          <button
+            key={action}
+            type="button"
+            className={LINK}
+            onClick={() => setDialog("amount")}
+          >
+            완료 처리
+          </button>
+        ))}
+
+      {dialog === "detail" &&
+        (kind === "request" ? (
+          <RefundDetailDialog
+            refundRequestId={id}
+            onClose={() => setDialog(null)}
+          />
+        ) : (
+          <LedgerDetailDialog row={row} onClose={() => setDialog(null)} />
+        ))}
+      {dialog === "amount" && (
+        <RefundAmountDialog
+          refundRequestId={id}
+          onClose={() => setDialog(null)}
+          onChanged={onChanged}
+        />
+      )}
+      {dialog === "reject" && (
+        <RefundRejectDialog
+          pending={transition.isPending}
+          onSubmit={(reason) => transition.mutate({ action: "reject", reason })}
+          onClose={() => setDialog(null)}
+        />
+      )}
+    </>
+  );
+}

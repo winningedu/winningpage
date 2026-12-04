@@ -8592,6 +8592,7 @@ export type Database = {
           processed_by_name: string | null;
           program_name: string | null;
           reason: string | null;
+          reason_label: string | null;
           refund_amount: number;
           refund_method: string | null;
           status: string;

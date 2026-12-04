@@ -197,6 +197,12 @@ describe("환불 처리 대장 뷰", () => {
     expect(view).toContain('AS "transaction_key"');
     expect(view).toContain('"r"."transfer_proof"');
   });
+
+  test("사유에 온라인 신청 연계 꼬리표를 붙인다(REV-04#3)", () => {
+    expect(view).toMatch(
+      /concat_ws\(' ', "r"\."reason", \('\(온라인 신청 #' \|\| "r"\."id" \|\| ' 연계\)'\)\) AS "reason_label"/,
+    );
+  });
 });
 
 describe("권한", () => {

@@ -1,0 +1,306 @@
+// 환불 금액 계산 창(REV-01-2). 환불 신청 내역의 "환불처리"와 환불 처리 대장의 "완료 처리"에서 그 건을 실은 채로 연다.
+// 위에서부터 취소 상품, 결제 정보, 환불 정보, 환불 방법과 버튼이다. 현금처리중 건은 환불 방법 대신 현금 환불 완료 처리 대기 목록을 보인다.
+
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { DialogContentBox } from "@/components/DialogContentBox";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
+import { formatDateTime } from "@/lib/time/format";
+import type { RefundDetail } from "../../../../shared/refund/contract.js";
+import { toastSuccess } from "../shared/adminToast";
+import {
+  completeCardRefund,
+  completeCashRefund,
+  refundCashPendingQuery,
+  refundDetailQuery,
+  startCashRefund,
+} from "./refundApi";
+import { toastRefundFailure } from "./refundFailure";
+import {
+  approveButtonLabel,
+  formatWon,
+  paymentLines,
+  type RefundMethod,
+  validateRefundSubmit,
+} from "./refundStatus";
+
+interface RefundAmountDialogProps {
+  refundRequestId: number;
+  onClose: () => void;
+  onChanged: () => void;
+}
+
+interface InfoRowProps {
+  label: string;
+  value: string;
+}
+
+const METHOD_LABEL: Record<RefundMethod, string> = {
+  card: "카드 환불 (토스페이먼츠 연동)",
+  cash: "현금 환급 (수기 송금)",
+};
+
+const won = (amount: number | null) =>
+  amount === null ? "" : formatWon(amount);
+
+function InfoRow({ label, value }: InfoRowProps) {
+  return (
+    <div className="flex justify-between gap-4 text-sm">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="text-right font-medium">{value}</dd>
+    </div>
+  );
+}
+
+function CancelledProduct({ detail }: { detail: RefundDetail }) {
+  return (
+    <section className="grid gap-2">
+      <h3 className="text-sm font-semibold">
+        취소 상품 <span className="text-destructive">1</span>
+      </h3>
+      <dl className="grid gap-1.5">
+        <InfoRow label="상품명" value={detail.order_name ?? ""} />
+        <InfoRow label="결제자" value={detail.payer_name ?? ""} />
+        <InfoRow label="이용 학생" value={detail.student_name ?? ""} />
+        <InfoRow
+          label="결제일시"
+          value={
+            detail.order?.paid_at ? formatDateTime(detail.order.paid_at) : ""
+          }
+        />
+        <InfoRow label="환불 사유" value={detail.reason ?? ""} />
+      </dl>
+    </section>
+  );
+}
+
+function PaymentInfo({ detail }: { detail: RefundDetail }) {
+  if (!detail.order) return null;
+  const lines = paymentLines(detail.order);
+  return (
+    <section className="grid gap-2">
+      <h3 className="text-sm font-semibold">결제 정보</h3>
+      <dl className="grid gap-1.5">
+        <InfoRow label="정상가" value={won(lines.listPrice)} />
+        <InfoRow label="할인가" value={won(lines.discount)} />
+        <Separator />
+        <InfoRow label="판매가" value={won(lines.salePrice)} />
+      </dl>
+    </section>
+  );
+}
+
+// 매출조정 체크를 켜고 금액을 고치는 일(REV-01-2#5)은 이 묶음에 들지 않아 체크는 꺼진 채 막아 둔다.
+function RefundInfo({ amount }: { amount: number }) {
+  return (
+    <section className="grid gap-2">
+      <h3 className="text-sm font-semibold">환불 정보</h3>
+      <dl className="grid gap-1.5">
+        <InfoRow label="환불 금액" value={formatWon(amount)} />
+      </dl>
+      <div className="flex items-center gap-3">
+        <label
+          htmlFor="refund-final-amount"
+          className="shrink-0 text-sm text-muted-foreground"
+        >
+          최종 환불 금액
+        </label>
+        <Input
+          id="refund-final-amount"
+          disabled
+          value={amount.toLocaleString("ko-KR")}
+          className="text-right"
+        />
+        <label className="flex shrink-0 items-center gap-1.5 text-sm">
+          <input type="checkbox" disabled checked={false} readOnly />
+          매출조정
+        </label>
+      </div>
+    </section>
+  );
+}
+
+function CashPendingList({ onChanged }: { onChanged: () => void }) {
+  const { data: items } = useQuery(refundCashPendingQuery);
+  const [proofs, setProofs] = useState<Record<number, string>>({});
+  const [missing, setMissing] = useState<number | null>(null);
+  const complete = useMutation({
+    mutationFn: ({
+      id,
+      transferProof,
+    }: {
+      id: number;
+      transferProof: string;
+    }) => completeCashRefund(id, { transferProof }),
+    onSuccess: () => {
+      toastSuccess("현금 환불이 완료 처리되었습니다.");
+      onChanged();
+    },
+    onError: (error) => toastRefundFailure("현금 환불 완료 처리 실패", error),
+  });
+
+  function submit(id: number) {
+    const transferProof = (proofs[id] ?? "").trim();
+    if (!transferProof) {
+      setMissing(id);
+      return;
+    }
+    setMissing(null);
+    complete.mutate({ id, transferProof });
+  }
+
+  return (
+    <section aria-label="현금 환불 완료 처리 대기" className="grid gap-2">
+      <h3 className="text-sm font-semibold">현금 환불 완료 처리 대기</h3>
+      <ul className="grid gap-3">
+        {items?.map((item) => (
+          <li key={item.id} className="grid gap-1.5 rounded-md border p-3">
+            <p className="text-sm">
+              {item.student_name}, {item.program_name},{" "}
+              {formatWon(item.refund_amount)}
+            </p>
+            <div className="flex gap-2">
+              <Input
+                placeholder="송금증 번호 또는 송금 내역 입력"
+                value={proofs[item.id] ?? ""}
+                onChange={(event) =>
+                  setProofs({ ...proofs, [item.id]: event.target.value })
+                }
+              />
+              <Button
+                type="button"
+                disabled={complete.isPending}
+                onClick={() => submit(item.id)}
+              >
+                완료 처리
+              </Button>
+            </div>
+            {missing === item.id && (
+              <p className="text-sm text-destructive">
+                송금증 또는 송금 내역을 입력해주세요.
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ApproveForm({
+  detail,
+  onClose,
+  onChanged,
+}: {
+  detail: RefundDetail;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
+  const [method, setMethod] = useState<RefundMethod | null>("card");
+  const [error, setError] = useState<string | null>(null);
+  const approve = useMutation({
+    mutationFn: async (chosen: RefundMethod) => {
+      if (chosen === "card") await completeCardRefund(detail.id);
+      else await startCashRefund(detail.id);
+    },
+    onSuccess: (_result, chosen) => {
+      toastSuccess(
+        chosen === "card"
+          ? "토스페이먼츠 API로 환불 요청이 전송되어 처리가 완료되었습니다."
+          : "현금 환불 건으로 등록되었습니다. 송금 완료 후 완료 처리 목록에서 마무리해주세요.",
+      );
+      onChanged();
+      onClose();
+    },
+    onError: (failure) => toastRefundFailure("환불 처리 실패", failure),
+  });
+
+  function submit() {
+    const invalid = validateRefundSubmit({ method, amount: detail.amount });
+    setError(invalid);
+    if (invalid || !method || approve.isPending) return;
+    approve.mutate(method);
+  }
+
+  return (
+    <>
+      <section className="grid gap-2">
+        <h3 className="text-sm font-semibold">환불 방법</h3>
+        <div role="radiogroup" aria-label="환불 방법" className="grid gap-1.5">
+          {(Object.keys(METHOD_LABEL) as RefundMethod[]).map((value) => (
+            <label key={value} className="flex items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name="refund-method"
+                value={value}
+                checked={method === value}
+                onChange={() => setMethod(value)}
+              />
+              {METHOD_LABEL[value]}
+            </label>
+          ))}
+        </div>
+        {error && <p className="text-sm text-destructive">{error}</p>}
+      </section>
+      <DialogFooter>
+        <Button type="button" variant="secondary" onClick={onClose}>
+          뒤로가기
+        </Button>
+        <Button type="button" disabled={approve.isPending} onClick={submit}>
+          {approveButtonLabel(detail.amount)}
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+export default function RefundAmountDialog({
+  refundRequestId,
+  onClose,
+  onChanged,
+}: RefundAmountDialogProps) {
+  const { data: detail } = useQuery(refundDetailQuery(refundRequestId));
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContentBox className="max-h-[90vh] overflow-y-auto sm:max-w-[32rem]">
+        <DialogHeader>
+          <DialogTitle>환불 금액 계산</DialogTitle>
+          <DialogDescription className="sr-only">
+            취소 상품과 결제 금액을 확인하고 환불 방법을 골라 처리합니다.
+          </DialogDescription>
+        </DialogHeader>
+        {detail && (
+          <div className="grid gap-5">
+            <CancelledProduct detail={detail} />
+            <PaymentInfo detail={detail} />
+            <RefundInfo amount={detail.amount} />
+            {detail.status === "cash_pending" ? (
+              <CashPendingList
+                onChanged={() => {
+                  onChanged();
+                  onClose();
+                }}
+              />
+            ) : (
+              <ApproveForm
+                detail={detail}
+                onClose={onClose}
+                onChanged={onChanged}
+              />
+            )}
+          </div>
+        )}
+      </DialogContentBox>
+    </Dialog>
+  );
+}
