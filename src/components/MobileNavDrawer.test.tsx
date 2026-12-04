@@ -314,3 +314,17 @@ describe("MobileNavDrawer B2B 변형 모양", () => {
     );
   });
 });
+
+describe("MobileNavDrawer 긴 이름", () => {
+  const LONG =
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+
+  it("이름은 한 줄로 줄이고 소속명은 줄바꿈한다", () => {
+    renderDrawer({ displayName: `이름${LONG}`, orgName: `소속${LONG}` });
+
+    expect(
+      screen.getByText(`이름${LONG}님 학생회원`, { selector: "span" }),
+    ).toHaveClass("min-w-0", "truncate");
+    expect(screen.getByText(`소속${LONG}`)).toHaveClass("break-words");
+  });
+});

@@ -31,7 +31,7 @@ export default function VideoPlayerDialog({
           <div className="flex items-start gap-4 px-5 pt-5">
             <DialogPrimitive.Title
               id="video-player-title"
-              className="flex-1 text-[1.125rem] font-semibold leading-[1.575rem] text-ink-strong"
+              className="min-w-0 flex-1 break-words text-[1.125rem] font-semibold leading-[1.575rem] text-ink-strong"
             >
               {title}
             </DialogPrimitive.Title>

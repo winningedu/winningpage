@@ -62,20 +62,22 @@ function LoggedInHead({
   orgName?: string | undefined;
 }) {
   const row = (
-    <div className="flex items-center gap-2 whitespace-nowrap">
+    <div className="flex min-w-0 items-center gap-2 whitespace-nowrap">
       {csatDDay && (
         <span className="rounded-sm bg-primary px-2.5 py-1 text-xs text-white">
           {csatDDay}
         </span>
       )}
-      <span className="text-sm font-medium text-[#1e293b]">{name}</span>
+      <span className="min-w-0 truncate text-sm font-medium text-[#1e293b]">
+        {name}
+      </span>
     </div>
   );
   if (!orgName) return row;
   return (
     <div className="flex flex-col gap-2">
       {row}
-      <span className="w-fit rounded-sm bg-surface-muted px-2.5 py-1 text-xs text-ink-strong">
+      <span className="w-fit break-words rounded-sm bg-surface-muted px-2.5 py-1 text-xs text-ink-strong">
         {orgName}
       </span>
     </div>
