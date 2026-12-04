@@ -623,3 +623,292 @@ describe("POST /api/qna/posts", () => {
     spy.mockRestore();
   });
 });
+
+const EDIT_BODY = {
+  title: " 새 제목 ",
+  body: "새 본문",
+  isSecret: true,
+  intro: null,
+  attachmentIds: [AID],
+};
+
+function editState(over: Record<string, unknown> = {}) {
+  return {
+    id: ID,
+    kind: "usage",
+    author_id: USER_ID,
+    deleted_at: null,
+    answered_at: null,
+    status: "waiting",
+    redacted_at: null,
+    ...over,
+  };
+}
+
+function editFake(
+  options: {
+    switch?: unknown;
+    states?: (Record<string, unknown> | null)[];
+    attached?: string[];
+    rpcError?: { code: string; details?: string } | null;
+    updated?: unknown[];
+  } = {},
+) {
+  const states = [...(options.states ?? [editState()])];
+  return setup({
+    tables: {
+      app_settings: () => ({
+        data: { value: "switch" in options ? options.switch : true },
+        error: null,
+      }),
+      qna_posts: (query) =>
+        query.calls.some((call) => call.method === "update")
+          ? { data: options.updated ?? [{ id: ID }], error: null }
+          : {
+              data: states.length > 1 ? states.shift() : states[0],
+              error: null,
+            },
+      qna_attachments: () => ({
+        data: (options.attached ?? []).map((id) => ({ id })),
+        error: null,
+      }),
+    },
+    rpcs: {
+      fn_qna_update_post: () =>
+        options.rpcError
+          ? { data: null, error: options.rpcError }
+          : { data: { id: ID }, error: null },
+    },
+  });
+}
+
+const patch = (body: unknown = EDIT_BODY, token = true) =>
+  callQna(app, "PATCH", `/api/qna/posts/${ID}`, { token, body });
+
+describe("PATCH /api/qna/posts/:id", () => {
+  test("로그인이 없으면 401", async () => {
+    editFake();
+    expect((await patch(EDIT_BODY, false)).status).toBe(401);
+  });
+
+  test("스위치가 닫혀 있으면 403 이고 저장하지 않는다", async () => {
+    const fake = editFake({ switch: false });
+    const res = await patch();
+    expect(res.status).toBe(403);
+    expect(res.body).toMatchObject({ code: "qna_board_closed" });
+    expect(fake.recorder.rpcCalls).toHaveLength(0);
+  });
+
+  test("새 첨부만 검사하고 남길 첨부 전체 목록으로 fn_qna_update_post 를 부른다", async () => {
+    const OLD = "55555555-5555-4555-8555-555555555555";
+    const fake = editFake({ attached: [OLD] });
+    const res = await patch({ ...EDIT_BODY, attachmentIds: [OLD, AID] });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ id: ID });
+    expect(attachUploads).toHaveBeenCalledWith(fake.client, USER_ID, [AID]);
+    expect(fake.recorder.rpcCalls).toEqual([
+      {
+        name: "fn_qna_update_post",
+        args: {
+          p_post_id: ID,
+          p_author_id: USER_ID,
+          p_title: "새 제목",
+          p_body: "새 본문",
+          p_is_secret: true,
+          p_org_name: null,
+          p_org_type: null,
+          p_contact_name: null,
+          p_expected_users: null,
+          p_attachment_ids: [OLD, AID],
+        },
+      },
+    ]);
+  });
+
+  test("도입 글이 아닌데 intro 가 있으면 400", async () => {
+    const fake = editFake();
+    const res = await patch({
+      ...INTRO_BODY,
+      kind: undefined,
+      attachmentIds: [],
+    });
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ code: "VALIDATION_FAILED" });
+    expect(fake.recorder.rpcCalls).toHaveLength(0);
+  });
+
+  test("도입 글인데 intro 가 null 이면 400, 있으면 기관 정보를 넘긴다", async () => {
+    const fake = editFake({
+      states: [editState({ kind: "intro", status: "received" })],
+    });
+    expect((await patch({ ...EDIT_BODY, attachmentIds: [] })).status).toBe(400);
+    const ok = await patch({
+      ...INTRO_BODY,
+      kind: undefined,
+      attachmentIds: [],
+    });
+    expect(ok.status).toBe(200);
+    expect(fake.recorder.rpcCalls[0]?.args).toMatchObject({
+      p_org_name: "A학교",
+      p_org_type: "school",
+      p_contact_name: "박담당",
+      p_expected_users: 30,
+    });
+  });
+
+  test.each([
+    ["없는 글", null, 404, "NOT_FOUND"],
+    ["남의 글", editState({ author_id: "other" }), 404, "NOT_FOUND"],
+    [
+      "삭제된 글",
+      editState({ deleted_at: "2026-12-04T00:00:00Z" }),
+      404,
+      "NOT_FOUND",
+    ],
+    [
+      "답변된 글",
+      editState({ answered_at: "2026-12-04T00:00:00Z", status: "answered" }),
+      409,
+      "qna_post_locked",
+    ],
+    [
+      "상태가 상담 중인 도입 글",
+      editState({ kind: "intro", status: "consulting" }),
+      409,
+      "qna_post_locked",
+    ],
+    [
+      "가려진 글",
+      editState({ redacted_at: "2026-12-04T00:00:00Z" }),
+      409,
+      "qna_post_redacted",
+    ],
+  ])("%s 은 %i %s 이고 저장하지 않는다", async (_name, state, status, code) => {
+    const fake = editFake({ states: [state] });
+    const res = await patch();
+    expect(res.status).toBe(status);
+    expect(res.body).toMatchObject({ code });
+    expect(fake.recorder.rpcCalls).toHaveLength(0);
+  });
+
+  test("판정 순서: 삭제 글이 답변됐고 가려졌어도 404, 답변된 글이 가려졌어도 locked", async () => {
+    editFake({
+      states: [
+        editState({
+          deleted_at: "2026-12-04T00:00:00Z",
+          answered_at: "2026-12-04T00:00:00Z",
+          redacted_at: "2026-12-04T00:00:00Z",
+          status: "answered",
+        }),
+      ],
+    });
+    expect((await patch()).status).toBe(404);
+    editFake({
+      states: [
+        editState({
+          answered_at: "2026-12-04T00:00:00Z",
+          redacted_at: "2026-12-04T00:00:00Z",
+          status: "answered",
+        }),
+      ],
+    });
+    const res = await patch();
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({ code: "qna_post_locked" });
+  });
+
+  test("고친 문구: 답변 글 409 는 안내 문구를 싣는다", async () => {
+    editFake({
+      states: [
+        editState({ answered_at: "2026-12-04T00:00:00Z", status: "answered" }),
+      ],
+    });
+    const res = await patch();
+    expect(res.body).toMatchObject({
+      detail: "답변이 등록된 글은 수정하거나 삭제할 수 없어요",
+    });
+  });
+
+  test("읽은 뒤 답변이 달려 WC114 가 나면 다시 읽어 409 POST_LOCKED 로 답한다", async () => {
+    editFake({
+      states: [
+        editState(),
+        editState({ answered_at: "2026-12-04T00:00:00Z", status: "answered" }),
+      ],
+      rpcError: { code: "WC114" },
+    });
+    const res = await patch();
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({ code: "qna_post_locked" });
+  });
+
+  test.each([
+    ["WC111", 429, "qna_post_rate_limited"],
+    ["WC112", 400, "qna_attachment_invalid"],
+    ["WC113", 400, "qna_attachment_limit"],
+  ])("DB 오류 %s 는 %i %s", async (code, status, problem) => {
+    editFake({ rpcError: { code } });
+    const res = await patch();
+    expect(res.status).toBe(status);
+    expect(res.body).toMatchObject({ code: problem });
+  });
+});
+
+describe("DELETE /api/qna/posts/:id", () => {
+  const del = (token = true) =>
+    callQna(app, "DELETE", `/api/qna/posts/${ID}`, { token });
+
+  test("로그인이 없으면 401", async () => {
+    editFake();
+    expect((await del(false)).status).toBe(401);
+  });
+
+  test("스위치가 닫혀 있어도 삭제된다: 조건을 건 갱신으로 deleted_at 을 찍고 204", async () => {
+    const fake = editFake({ switch: false });
+    const res = await del();
+    expect(res.status).toBe(204);
+    expect(res.body).toBeNull();
+    expect(fake.recorder.queries.some((q) => q.table === "app_settings")).toBe(
+      false,
+    );
+    const calls = postsQuery(fake);
+    expect(calls[0]?.method).toBe("update");
+    expect(calls[0]?.args[0]).toMatchObject({ deleted_at: expect.any(String) });
+    expect(calls).toContainEqual({ method: "eq", args: ["id", ID] });
+    expect(calls).toContainEqual({
+      method: "eq",
+      args: ["author_id", USER_ID],
+    });
+    expect(calls).toContainEqual({ method: "is", args: ["answered_at", null] });
+    expect(calls).toContainEqual({ method: "is", args: ["deleted_at", null] });
+    expect(calls).toContainEqual({
+      method: "in",
+      args: ["status", ["waiting", "received"]],
+    });
+  });
+
+  test.each([
+    ["없는 글", null, 404, "NOT_FOUND"],
+    ["남의 글", editState({ author_id: "other" }), 404, "NOT_FOUND"],
+    [
+      "이미 삭제된 글",
+      editState({ deleted_at: "2026-12-04T00:00:00Z" }),
+      404,
+      "NOT_FOUND",
+    ],
+    [
+      "답변된 글",
+      editState({ answered_at: "2026-12-04T00:00:00Z", status: "answered" }),
+      409,
+      "qna_post_locked",
+    ],
+  ])(
+    "갱신된 행이 없으면 다시 읽어 %s 는 %i %s",
+    async (_name, state, status, code) => {
+      editFake({ states: [state], updated: [] });
+      const res = await del();
+      expect(res.status).toBe(status);
+      expect(res.body).toMatchObject({ code });
+    },
+  );
+});

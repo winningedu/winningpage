@@ -14,6 +14,7 @@ import {
   QNA_DB_ERROR,
   QNA_ERROR,
   QNA_PAGE_SIZE,
+  updatePostBody,
 } from "../../../shared/qna/posts.js";
 import { notifyConsultReceived } from "../../_lib/consult/notify.js";
 import { escapeIlike } from "../../_lib/growth/ops/list.js";
@@ -108,6 +109,59 @@ async function readAuthor(db: SupabaseClient, uid: string) {
     if (tenant && !tenant.is_catch_all) org = tenant.name;
   }
   return { name, org: org ?? (profile?.school_name?.trim() || null) };
+}
+
+interface EditState {
+  kind: string;
+  author_id: string | null;
+  deleted_at: string | null;
+  answered_at: string | null;
+  status: string;
+  redacted_at: string | null;
+}
+
+const EDITABLE_STATUS = ["waiting", "received"];
+
+async function readEditState(db: SupabaseClient, id: string) {
+  const { data, error } = await db
+    .from("qna_posts")
+    .select("kind, author_id, deleted_at, answered_at, status, redacted_at")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw qnaDbError(error);
+  return data as EditState | null;
+}
+
+const lockedProblem = () =>
+  new ProblemError(
+    409,
+    "답변이 등록된 글은 수정하거나 삭제할 수 없어요",
+    QNA_ERROR.POST_LOCKED,
+  );
+
+/**
+ * 고치거나 지울 수 없는 글의 응답(리뷰 14 N2). 순서: 없는 글, 남의 글, 삭제 글은 404, 답변됐거나 상태가 waiting, received 가 아니면 409 POST_LOCKED,
+ * 가려진 글은 409 POST_REDACTED(삭제는 가려진 글도 된다). 고칠 수 있으면 null.
+ */
+function blockedProblem(
+  state: EditState | null,
+  uid: string,
+  forDelete: boolean,
+): Error | null {
+  if (!state || state.author_id !== uid || state.deleted_at !== null) {
+    return notFound("글");
+  }
+  if (state.answered_at !== null || !EDITABLE_STATUS.includes(state.status)) {
+    return lockedProblem();
+  }
+  if (!forDelete && state.redacted_at !== null) {
+    return new ProblemError(
+      409,
+      "관리자가 개인정보를 가린 글은 수정할 수 없어요",
+      QNA_ERROR.POST_REDACTED,
+    );
+  }
+  return null;
 }
 
 const memberGuard = user({
@@ -237,4 +291,94 @@ export const posts = baseFactory
       >,
     );
   })
-  .all("/:id", methodNotAllowed("GET"));
+  .patch(
+    "/:id",
+    memberGuard,
+    validate("param", postIdParams),
+    validate("json", updatePostBody),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const body = c.req.valid("json");
+      const db = c.var.supabaseAdmin;
+      const uid = c.var.user.id;
+      await assertQnaBoardOpen(db);
+
+      const state = await readEditState(db, id);
+      const blocked = blockedProblem(state, uid, false);
+      if (blocked) throw blocked;
+      if ((state?.kind === "intro") !== (body.intro !== null)) {
+        throw new ProblemError(
+          400,
+          VALIDATION_FAILED_MESSAGE,
+          PROBLEM_CODE.VALIDATION_FAILED,
+          {
+            errors: [
+              { path: "intro", message: "도입 문의만 기관 정보를 받아요" },
+            ],
+          },
+        );
+      }
+
+      // 이미 이 글에 붙은 첨부는 검사하지 않고 새로 붙일 것만 검사한다.
+      const { data: attached, error: attachedError } = await db
+        .from("qna_attachments")
+        .select("id")
+        .eq("post_id", id)
+        .is("detached_at", null);
+      if (attachedError) throw qnaDbError(attachedError);
+      const kept = new Set(
+        ((attached as { id: string }[] | null) ?? []).map((a) => a.id),
+      );
+      await attachUploads(
+        db,
+        uid,
+        body.attachmentIds.filter((attachmentId) => !kept.has(attachmentId)),
+      );
+
+      const { error } = await db.rpc("fn_qna_update_post", {
+        p_post_id: id,
+        p_author_id: uid,
+        p_title: body.title,
+        p_body: body.body,
+        p_is_secret: body.isSecret,
+        p_org_name: body.intro?.orgName ?? null,
+        p_org_type: body.intro?.orgType ?? null,
+        p_contact_name: body.intro?.contactName ?? null,
+        p_expected_users: body.intro?.expectedUsers ?? null,
+        p_attachment_ids: body.attachmentIds,
+      });
+      if (error?.code === "WC114") {
+        // 읽은 뒤에 답변이 달렸거나 가려진 경우. 다시 읽어 같은 순서로 가른다.
+        throw (
+          blockedProblem(await readEditState(db, id), uid, false) ??
+          lockedProblem()
+        );
+      }
+      if (error) throw saveProblem(error);
+      return c.json({ id } satisfies z.output<typeof postSavedSchema>);
+    },
+  )
+  .delete("/:id", memberGuard, validate("param", postIdParams), async (c) => {
+    const { id } = c.req.valid("param");
+    const db = c.var.supabaseAdmin;
+    const uid = c.var.user.id;
+    // 스위치와 상관없이 지울 수 있다. 조건을 건 갱신 한 번이라 답변과 겹쳐도 어긋나지 않는다.
+    const { data, error } = await db
+      .from("qna_posts")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("author_id", uid)
+      .is("answered_at", null)
+      .is("deleted_at", null)
+      .in("status", EDITABLE_STATUS)
+      .select("id");
+    if (error) throw qnaDbError(error);
+    if (((data as unknown[] | null) ?? []).length === 0) {
+      throw (
+        blockedProblem(await readEditState(db, id), uid, true) ??
+        lockedProblem()
+      );
+    }
+    return c.body(null, 204);
+  })
+  .all("/:id", methodNotAllowed("DELETE", "GET", "PATCH"));
