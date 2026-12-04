@@ -371,7 +371,7 @@ function SessionDetailDialog({
             ) : (
               <div
                 role="alert"
-                className="border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
+                className="break-words border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
               >
                 {error}
               </div>
@@ -383,7 +383,9 @@ function SessionDetailDialog({
               <DialogTitle>
                 {row.studentName ?? "-"} ({statusLabel(row.status)})
               </DialogTitle>
-              <DialogDescription>{row.email ?? "-"}</DialogDescription>
+              <DialogDescription className="break-all">
+                {row.email ?? "-"}
+              </DialogDescription>
             </DialogHeader>
 
             <ul className="divide-y divide-gray-100 border border-gray-200 text-sm">
@@ -396,7 +398,7 @@ function SessionDetailDialog({
                     </span>
                   </div>
                   {m.issues.length > 0 && (
-                    <ul className="mt-1 list-disc pl-5 text-xs text-red-600">
+                    <ul className="mt-1 list-disc break-words pl-5 text-xs text-red-600">
                       {m.issues.map((issue, n) => (
                         // biome-ignore lint/suspicious/noArrayIndexKey: 이슈 문자열은 중복될 수 있고 목록은 정적이다.
                         <li key={n}>{issue}</li>
@@ -416,7 +418,7 @@ function SessionDetailDialog({
             {recover.error && (
               <div
                 role="alert"
-                className="border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
+                className="break-words border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
               >
                 {inquiryErrorText(recover.error)}
               </div>
@@ -591,7 +593,7 @@ function GrantDialog({
           </ul>
         )}
 
-        <div className="text-sm font-medium">
+        <div className="break-all text-sm font-medium">
           선택된 학생:{" "}
           {student
             ? `${student.name ?? "-"} (${student.email ?? "-"})`
