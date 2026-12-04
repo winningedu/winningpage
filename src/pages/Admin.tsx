@@ -108,7 +108,6 @@ import { productsConfigs } from "./admin/configs/products";
 import { revenueConfigs } from "./admin/configs/revenue";
 import { winningConfigs } from "./admin/configs/winning";
 import {
-  completeRefund as completeRefundRequest,
   createSectionRow,
   deleteSectionRow,
   fetchExportChunk,
@@ -139,6 +138,11 @@ import {
 } from "./admin/knowledge/review/cycle";
 import SearchPreview from "./admin/knowledge/search/SearchPreview";
 import SectionCopyPanel from "./admin/landing/SectionCopyPanel";
+import RefundMenuBadge from "./admin/revenue/RefundMenuBadge";
+import RefundRowActions, {
+  type RefundRowKind,
+} from "./admin/revenue/RefundRowActions";
+import { refundKeys } from "./admin/revenue/refundApi";
 import SelfevalSessionsAdmin from "./admin/selfeval/SelfevalSessionsAdmin";
 import ServiceCreditAdjustEntry from "./admin/service-credit/ServiceCreditAdjustEntry";
 import {
@@ -210,6 +214,8 @@ interface AdminSectionConfig {
   tabs?: { key: string; label: string }[];
   searchPlaceholder?: string;
   serverPaginate?: boolean;
+  // 목록 검색이 보는 칸. 없으면 줄의 모든 값을 본다.
+  searchKeys?: string[];
   homepage?: boolean;
   guideText?: string;
   listSummaryKey?: string;
@@ -285,6 +291,12 @@ const HIDDEN_PAGE_SLUGS = [
 ];
 
 const SEARCH_DEBOUNCE_MS = 300;
+
+// 줄 버튼(RefundRowActions)을 붙이는 환불 메뉴.
+const REFUND_ROW_KIND: Partial<Record<string, RefundRowKind>> = {
+  refundRequests: "request",
+  refundLedger: "ledger",
+};
 
 const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
   // 통계: 본사 대시보드(우리 DB)와 방문 분석(Vercel Web Analytics). 분석 grill 2026-11-23.
@@ -833,6 +845,9 @@ function AdminSidebar({ activeKey }: { activeKey: string }) {
                                   >
                                     {item.label}
                                   </SidebarMenuButton>
+                                  {item.key === "refundRequests" && (
+                                    <RefundMenuBadge />
+                                  )}
                                 </SidebarMenuItem>
                               </Fragment>
                             );
@@ -1113,6 +1128,14 @@ export function AdminSectionRoute({ section }: { section: string }) {
     });
   }
 
+  // 환불 신청 내역과 환불 처리 대장의 줄 버튼(RefundRowActions). 처리 버튼은 지금 메뉴의 수정 권한일 때만 보이고,
+  // 처리 뒤에는 목록과 메뉴 배지를 다시 받는다.
+  const refundRowKind = REFUND_ROW_KIND[activeKey];
+  function refreshRefunds() {
+    loadRows();
+    queryClient.invalidateQueries({ queryKey: refundKeys.all });
+  }
+
   // 쓰기 요청. 목록 갱신(invalidate)과 토스트는 호출부가 순서대로 처리한다.
   const reviewMutation = useMutation({
     mutationFn: (id: string) => markSectionReviewed(activeKey, id),
@@ -1122,9 +1145,6 @@ export function AdminSectionRoute({ section }: { section: string }) {
   });
   // 저장 뒤 임베딩 요청. 저장과 토스트는 이 응답을 기다리지 않는다(실패는 함수 안에서 로그만 남긴다).
   const embedMutation = useMutation({ mutationFn: requestWinningEmbedding });
-  const refundMutation = useMutation({
-    mutationFn: (id: string | number) => completeRefundRequest(id),
-  });
   const metaMutation = useMutation({
     mutationFn: ({
       id,
@@ -1183,10 +1203,16 @@ export function AdminSectionRoute({ section }: { section: string }) {
 
     const q = keyword.trim().toLowerCase();
     if (!q) return base;
-    return base.filter((row) => searchable(row).includes(q));
+    const keys = config.searchKeys;
+    return base.filter((row) =>
+      searchable(
+        keys ? Object.fromEntries(keys.map((key) => [key, row[key]])) : row,
+      ).includes(q),
+    );
   }, [
     rows,
     keyword,
+    config.searchKeys,
     config.serverPaginate,
     config.listFilter?.key,
     activeListFilter,
@@ -1467,44 +1493,6 @@ export function AdminSectionRoute({ section }: { section: string }) {
       removeSectionFiles(activeKey, referencedPaths);
 
     setMutationSeq((seq) => seq + 1);
-    await loadRows();
-  }
-
-  // refundRequests 탭 전용 — '환불완료'는 fn_complete_refund RPC 직접 호출이
-  // 아니라 api/complete-refund 서버 라우트를 거친다(2026-08-22, 환불 갭 해결
-  // 확정 설계). 그 라우트가 토스 결제취소(카드 부분취소·가상계좌/계좌이체
-  // 취소)를 먼저 실행하고, **성공했을 때만** fn_complete_refund 를 호출한다 —
-  // 예전처럼 RPC를 바로 부르면 DB 상태만 완료로 바뀌고 실제로는 아무도
-  // 돈을 돌려주지 않은 채 남는다(qa-payment 환불 흐름 점검 보고).
-  // (제네릭 PATCH 로는 completed 로 못 가게 status select 에서 이미 뺐다, ①).
-  async function completeRefund(row: AdminRow) {
-    if (
-      !(await confirmAdmin({
-        title: "환불을 완료 처리하시겠습니까?",
-        confirmLabel: "완료 처리",
-        destructive: true,
-      }))
-    ) {
-      return;
-    }
-
-    // 같은 버튼을 연달아 눌러도 토스 취소 요청이 겹치지 않게 한다.
-    if (refundMutation.isPending) return;
-    try {
-      await refundMutation.mutateAsync(row.id);
-    } catch (error) {
-      // 토스 에러 메시지를 그대로 보여준다(팀 리드 지시) — reportAdminError의
-      // WC 코드 매핑을 거치면 "요청을 처리하지 못했습니다"류 일반 문구로
-      // 뭉개져 카드사·계좌 거부 사유(예: 이미 취소된 결제, 잔액 부족)가
-      // 안 보인다. 여기는 admin 전용 화면이라 원문 노출 위험이 낮다.
-      console.error("환불 완료 처리 실패:", error);
-      alert(
-        `환불 완료 처리 실패: ${error instanceof ApiError ? error.detail : (error as Error).message}`,
-      );
-      return;
-    }
-
-    toastSuccess("환불 완료 처리되었습니다.");
     await loadRows();
   }
 
@@ -1899,8 +1887,16 @@ export function AdminSectionRoute({ section }: { section: string }) {
                 totalCount={totalCount}
                 onEdit={editRow}
                 onDelete={deleteRow}
-                activeKey={activeKey}
-                onCompleteRefund={completeRefund}
+                {...(refundRowKind && {
+                  rowActions: (row: AdminRow) => (
+                    <RefundRowActions
+                      kind={refundRowKind}
+                      row={row}
+                      canProcess={canEdit}
+                      onChanged={refreshRefunds}
+                    />
+                  ),
+                })}
                 onOpenSection={openRowSection}
                 // view 권한이면 대학명 셀이 메타 수정 창을 열지 않는다(저장이 403 으로 막힌다).
                 {...(!config.readOnly && { onOpenMetaEdit: setMetaEditRow })}

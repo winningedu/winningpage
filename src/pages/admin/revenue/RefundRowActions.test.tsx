@@ -73,6 +73,7 @@ afterEach(() => {
 function renderActions(
   kind: "request" | "ledger",
   row: Record<string, unknown>,
+  canProcess = true,
 ) {
   const onChanged = vi.fn();
   render(
@@ -81,7 +82,12 @@ function renderActions(
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <RefundRowActions kind={kind} row={row} onChanged={onChanged} />
+      <RefundRowActions
+        kind={kind}
+        row={row}
+        canProcess={canProcess}
+        onChanged={onChanged}
+      />
       <Toaster />
     </QueryClientProvider>,
   );
@@ -161,6 +167,14 @@ describe("환불 신청 목록 줄", () => {
         expect.objectContaining({ json: { action: "reject", reason: "" } }),
       ),
     );
+  });
+
+  test("환불 신청 수정 권한이 없으면 상세만 보인다", () => {
+    renderActions("request", { id: 7, status: "reviewing" }, false);
+    expect(screen.getByRole("button", { name: "상세" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "승인" }),
+    ).not.toBeInTheDocument();
   });
 
   test("반려, 환불완료 건에는 처리 버튼이 없다", () => {

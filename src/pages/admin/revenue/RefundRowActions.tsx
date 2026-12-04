@@ -18,6 +18,8 @@ export type RefundRowKind = "request" | "ledger";
 interface RefundRowActionsProps {
   kind: RefundRowKind;
   row: Record<string, unknown>;
+  /** 환불 신청 메뉴(refundRequests)의 수정 권한. 없으면 상세만 보인다(처리 API 가 같은 권한으로 막는다). */
+  canProcess: boolean;
   onChanged: () => void;
 }
 
@@ -35,6 +37,7 @@ const LINK =
 export default function RefundRowActions({
   kind,
   row,
+  canProcess,
   onChanged,
 }: RefundRowActionsProps) {
   const id = Number(row.id);
@@ -72,7 +75,8 @@ export default function RefundRowActions({
       >
         상세
       </button>
-      {kind === "request" &&
+      {canProcess &&
+        kind === "request" &&
         refundActions(status).map((action) =>
           action === "start_review" ? (
             <button
@@ -114,7 +118,8 @@ export default function RefundRowActions({
             </button>
           ),
         )}
-      {kind === "ledger" &&
+      {canProcess &&
+        kind === "ledger" &&
         ledgerActions(status).map((action) => (
           <button
             key={action}

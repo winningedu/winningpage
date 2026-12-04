@@ -81,7 +81,7 @@ describe("섹션 레지스트리", () => {
     ]);
   });
 
-  test("refundRequests 는 승인 여부와 처리 결과 컬럼을 쓸 수 없다(상태, 금액은 폼 필드)", () => {
+  test("refundRequests 는 승인 여부, 상태, 처리 결과 컬럼을 쓸 수 없다(상태는 전이 함수 전용)", () => {
     const { writable } = SECTIONS.refundRequests;
     for (const column of [
       "approval_status",
@@ -89,10 +89,10 @@ describe("섹션 레지스트리", () => {
       "processed_by",
       "toss_cancel",
       "gross_amount",
+      "status",
     ]) {
       expect(writable).not.toContain(column);
     }
-    expect(writable).toContain("status");
     expect(writable).toContain("admin_memo");
   });
 

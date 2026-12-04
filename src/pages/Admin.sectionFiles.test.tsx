@@ -13,7 +13,6 @@ const engine = vi.hoisted(() => ({
   issueUpload: vi.fn(),
   previewUpload: vi.fn(),
   removeUploads: vi.fn(),
-  completeRefund: vi.fn(),
   requestEmbedding: vi.fn(),
 }));
 const put = vi.hoisted(() => vi.fn());
@@ -209,67 +208,17 @@ describe("임베딩 요청", () => {
   });
 });
 
-describe("환불 완료", () => {
-  const REFUND = {
-    id: 5,
-    approval_status: "approved",
-    status: "requested",
-  };
-
-  async function clickRefund() {
-    fireEvent.click(await screen.findByRole("button", { name: "환불완료" }));
-    fireEvent.click(
-      within(await screen.findByRole("alertdialog")).getByRole("button", {
-        name: "완료 처리",
-      }),
+describe("환불 처리", () => {
+  // REV-02#5: 상태를 환불완료로 바로 바꾸는 줄 버튼은 두지 않는다. 승인 건은 환불처리로 환불 금액 계산 창을 연다.
+  it("승인 건에는 환불처리가 있고 환불완료 버튼은 없다", async () => {
+    engine.fetchSectionList.mockResolvedValue(
+      listOf({ id: 5, approval_status: "approved", status: "approved" }),
     );
-  }
-
-  it("확인 뒤 complete-refund 를 한 번 부르고 성공 토스트를 보인다", async () => {
-    engine.fetchSectionList.mockResolvedValue(listOf(REFUND));
-    engine.completeRefund.mockResolvedValue({ refund: {} });
     renderSection("refundRequests");
 
-    await clickRefund();
-
-    await waitFor(() => expect(engine.completeRefund).toHaveBeenCalledWith(5));
-    await waitFor(() =>
-      expect(
-        document.querySelector('[data-slot="toast-title"]'),
-      ).toHaveTextContent("환불 완료 처리되었습니다."),
-    );
-  });
-
-  it("처리 중에는 같은 버튼을 다시 눌러도 요청을 더 보내지 않는다", async () => {
-    engine.fetchSectionList.mockResolvedValue(listOf(REFUND));
-    engine.completeRefund.mockReturnValue(new Promise(() => {}));
-    renderSection("refundRequests");
-
-    await clickRefund();
-    await waitFor(() => expect(engine.completeRefund).toHaveBeenCalledTimes(1));
-    await clickRefund();
-
-    expect(engine.completeRefund).toHaveBeenCalledTimes(1);
-  });
-
-  it("실패하면 서버 안내문을 알림창으로 보인다", async () => {
-    engine.fetchSectionList.mockResolvedValue(listOf(REFUND));
-    engine.completeRefund.mockRejectedValue(
-      new ApiError({
-        status: 409,
-        code: "WC036",
-        detail: "지금 상태에서는 환불 완료 처리를 할 수 없습니다.",
-      }),
-    );
-    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
-    renderSection("refundRequests");
-
-    await clickRefund();
-
-    await waitFor(() =>
-      expect(alertSpy).toHaveBeenCalledWith(
-        "환불 완료 처리 실패: 지금 상태에서는 환불 완료 처리를 할 수 없습니다.",
-      ),
-    );
+    expect(
+      await screen.findByRole("button", { name: "환불처리" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "환불완료" })).toBeNull();
   });
 });

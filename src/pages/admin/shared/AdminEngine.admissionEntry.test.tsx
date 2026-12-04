@@ -173,11 +173,8 @@ const Trash2 = () => <i data-icon="trash2" />;
 const Settings = () => <i data-icon="settings" />;
 // 슬라이스가 ui TableCell 을 쓰므로 같은 td 로 렌더하는 스텁을 둔다.
 const TableCell = (props: any) => <td {...props} />;
-// activeKey: 관리 열 마지막 분기(환불완료 버튼, refundRequests 탭 전용)가
-// 참조하는 자유 변수. entry:9/11 검사 대상(✏️/⚙️/🗑)과 무관해 항상 그
-// 분기를 비활성으로 둔다 — onCompleteRefund/isRefundCompletionBlocked는
-// && 단락 평가로 아예 호출되지 않으므로 스텁이 필요 없다.
-const activeKey = "admissionGuidelines";
+// rowActions: 관리 열 끝의 메뉴별 줄 버튼 자리가 참조하는 자유 변수. entry:9/11 검사 대상과 무관해 비워 둔다.
+const rowActions: any = undefined;
 export default function ManageCellHarness({ config, row, onEdit, onDelete, onOpenMetaEdit }: any) {
   return (
     <table><tbody><tr>
@@ -395,9 +392,14 @@ describe("어드민 대학모집요강 편집 진입 경로 검증", () => {
     ).toBe(true);
   });
 
-  test("entry:5. `hideRowEdit: true` 가 configs/ 전체에서 정확히 1회, admissionGuidelines config 안에만 있다(35개 메뉴 감염 방지)", () => {
+  test("entry:5. `hideRowEdit: true` 는 admissionGuidelines 와 환불 처리 대장(refundLedger, 상세 정보 창이 대신함)에만 있다(35개 메뉴 감염 방지)", () => {
     const { count, owners } = scanConfigFlag(/\bhideRowEdit:\s*true\b/g);
-    const pass = count === 1 && owners[0]?.owner === "admissionGuidelines";
+    const pass =
+      count === 2 &&
+      owners
+        .map((entry) => entry.owner)
+        .sort()
+        .join() === "admissionGuidelines,refundLedger";
     expect(pass, JSON.stringify({ count, owners })).toBe(true);
   });
 

@@ -34,11 +34,18 @@ const viewBody = sql.slice(viewStart, sql.indexOf(";\n", viewStart));
 
 type LedgerConfig = {
   table: string;
+  order?: string;
+  searchKeys?: string[];
+  hideRowEdit?: boolean;
   readOnly?: boolean;
   noCreate?: boolean;
   excel?: boolean;
   sensitiveDownload?: boolean;
-  columns: { key: string; label: string }[];
+  columns: {
+    key: string;
+    label: string;
+    options?: { value: string; label: string }[];
+  }[];
   fields?: { key: string; readOnly?: boolean }[];
 };
 
@@ -119,10 +126,24 @@ test("QA 273 — 환불 신청 내역에 신청일과 처리일이 함께 있다
   expect(keys).toContain("completed_at");
 });
 
-test("QA 275 — 대장에 파일18 의 열이 모두 있다", () => {
-  const keys = ledger.columns.map((column) => column.key);
-  for (const key of [
-    "completed_at",
+test("REV-04#2: 대장 칸이 번호부터 상태까지 차례로 있다", () => {
+  // 관리 칸은 줄 버튼(RefundRowActions)이 그린다. 소속코드 칸은 무엇을 보일지 정하는 중이라 지금처럼 소속명을 보인다.
+  expect(ledger.columns.map((column) => column.label)).toEqual([
+    "번호",
+    "처리일",
+    "수강자명",
+    "프로그램",
+    "소속",
+    "납부금액",
+    "환불금액",
+    "환불방법",
+    "처리자",
+    "사유",
+    "상태",
+  ]);
+  expect(ledger.columns.map((column) => column.key)).toEqual([
+    "id",
+    "processed_at",
     "student_name",
     "program_name",
     "tenant_name",
@@ -130,10 +151,45 @@ test("QA 275 — 대장에 파일18 의 열이 모두 있다", () => {
     "refund_amount",
     "refund_method",
     "processed_by_name",
-    "reason",
-  ]) {
-    expect(keys, `${key} 가 대장 컬럼에 없다`).toContain(key);
-  }
+    "reason_label",
+    "status",
+  ]);
+});
+
+test("REV-04#5: 대장 상태 라벨은 처리완료와 현금처리중이다", () => {
+  const status = ledger.columns.find((column) => column.key === "status");
+  expect(status?.options).toEqual([
+    { value: "completed", label: "처리완료" },
+    { value: "cash_pending", label: "현금처리중" },
+  ]);
+});
+
+test("REV-04#4: 처리일 늦은 순이고 수강자명과 프로그램으로 찾는다", () => {
+  expect(ledger.order).toBe("processed_at");
+  expect(ledger.searchKeys).toEqual(["student_name", "program_name"]);
+});
+
+test("REV-04#6: 상세는 줄 버튼의 상세 정보 창이 맡아 범용 폼 진입점을 끈다", () => {
+  expect(ledger.hideRowEdit).toBe(true);
+});
+
+test("REV-02#3: 환불 신청 목록은 여섯 상태 라벨을 쓰고 승인 여부 칸이 없다", () => {
+  const keys = requests.columns.map((column) => column.key);
+  expect(keys).not.toContain("approval_status");
+  const status = requests.columns.find((column) => column.key === "status");
+  expect(status?.options?.map((option) => option.label)).toEqual([
+    "접수",
+    "검토중",
+    "승인",
+    "반려",
+    "현금처리중",
+    "환불완료",
+    "처리중",
+  ]);
+});
+
+test("REV-02#5: 상태는 처리 버튼으로만 바꾸고 수정 폼에서 고르지 않는다", () => {
+  expect(requests.fields?.map((field) => field.key)).not.toContain("status");
 });
 
 test("대장은 읽기 전용이고 상세 필드도 편집 불가다", () => {

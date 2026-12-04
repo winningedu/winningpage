@@ -10,7 +10,6 @@ const http = vi.hoisted(() => ({
 vi.mock("@/lib/http/client", () => ({ api: http }));
 
 import {
-  completeRefund,
   createSectionRow,
   deleteSectionRow,
   fetchExportChunk,
@@ -180,19 +179,6 @@ describe("업로드 호출", () => {
     expect(http.delete).toHaveBeenCalledWith("admin/uploads", {
       json: { section: "notices", paths: ["a.png", "b.png"] },
     });
-  });
-});
-
-describe("completeRefund", () => {
-  it("POST complete-refund 에 refundRequestId 를 보낸다", async () => {
-    http.post.mockReturnValue(reply({ alreadyCompleted: true }));
-
-    const result = await completeRefund(12);
-
-    expect(http.post).toHaveBeenCalledWith("complete-refund", {
-      json: { refundRequestId: 12 },
-    });
-    expect(result).toEqual({ alreadyCompleted: true });
   });
 });
 
