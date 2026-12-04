@@ -63,7 +63,7 @@ const REFUND = {
   order_id: "o1",
   amount: 5000,
   reason: "단순 변심",
-  status: "requested",
+  status: "approved",
   approval_status: "approved",
   refund_bank: null,
   refund_account: null,
@@ -180,6 +180,29 @@ describe("사전 검사", () => {
       code: "WC036",
       detail: "지금 상태에서는 환불 완료 처리를 할 수 없습니다.",
     });
+  });
+
+  // REV-02#3: 카드 환불은 관리자가 승인한 건(이전 처리중 포함)만 한다. 접수, 검토중은 관리자 승인 전이고,
+  // 현금처리중은 현금 환급으로 정한 건이라 토스로 다시 돌려주지 않는다(두 번 환불 방지).
+  test.each(["requested", "reviewing", "cash_pending"])(
+    "관리자 승인 건이 아닌 %s 는 409 WC036 이고 토스를 부르지 않는다",
+    async (status) => {
+      kit.state.rows.refund_requests = () => ({ ...REFUND, status });
+
+      const r = await call({ refundRequestId: 7 });
+
+      expect(r.status).toBe(409);
+      expect(r.body).toMatchObject({ code: "WC036" });
+      expect(toss).not.toHaveBeenCalled();
+    },
+  );
+
+  test("이전 처리중 건은 그대로 카드 환불을 진행한다", async () => {
+    kit.state.rows.refund_requests = () => ({ ...REFUND, status: "processing" });
+
+    const r = await call({ refundRequestId: 7 });
+
+    expect(r.status).toBe(200);
   });
 
   test("주문이 없으면 404 ORDER_NOT_FOUND", async () => {

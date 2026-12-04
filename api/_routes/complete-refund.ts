@@ -14,7 +14,7 @@
 //   2) refund_requests + orders 를 service role 로 읽는다(어드민은 남의
 //      주문도 봐야 하므로 RLS 우회가 필요하다).
 //   3) 상태 선검사 — approval_status='approved', status in
-//      (requested, processing) 가 아니면 토스를 부르기 전에 막는다(돈이
+//      (approved, processing) 가 아니면 토스를 부르기 전에 막는다(돈이
 //      움직인 뒤 fn_complete_refund 가 거부하는 사고를 사전에 차단).
 //   4) 토스 결제 조회(GET /v1/payments/{paymentKey})로 **이 환불 건 금액과
 //      같은 취소가 이미 있는지** 확인한다 — 있으면(재클릭·네트워크 재시도)
@@ -270,7 +270,9 @@ export default defineHandler({
         "WC035",
       );
     }
-    if (!["requested", "processing"].includes(refundRequest.status)) {
+    // 관리자 승인(approved)이나 이전 처리중(processing) 건만 카드 환불한다. 접수, 검토중은 승인 전이고 현금처리중은
+    // 현금 환급으로 정한 건이다(REV-02#3, REV-01-2#7). fn_complete_refund 도 같은 상태를 다시 본다.
+    if (!["approved", "processing"].includes(refundRequest.status)) {
       return sendError(
         res,
         "problem",
