@@ -35,6 +35,13 @@ const MESSAGES: Record<string, string> = {
     "파일을 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.",
 };
 
+/** 화면이 먼저 거른 코드(업로드 신고값 검사, 첨부 한도)의 문구. */
+export function qnaCodeMessage(code: string): string {
+  return (
+    MESSAGES[code] ?? "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요."
+  );
+}
+
 export function qnaErrorMessage(error: unknown): string {
   if (error instanceof ApiError) return MESSAGES[error.code] ?? error.detail;
   return "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.";

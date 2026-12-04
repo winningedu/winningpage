@@ -80,6 +80,11 @@ export function toCreateBody(values: QnaFormValues): CreatePostInput {
   return createPostBody.parse(rawBody(values));
 }
 
+/** 작성자 칸 "이름 (소속)". 소속이 없으면 이름만. */
+export function authorLabelOf(name: string, org: string | null): string {
+  return org ? `${name} (${org})` : name;
+}
+
 /** 브라우저가 형식을 비워 주면 확장자로 채운다. 그 밖의 형식은 그대로 두어 업로드 검사가 거절하게 한다. */
 export function mimeOf(file: File): string {
   if (file.type) return file.type;
