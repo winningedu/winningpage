@@ -51,12 +51,18 @@ export default function PublicControls({ post }: { post: AdminQnaDetail }) {
             <ActionButton
               variant="light"
               disabled={busy}
-              onClick={() =>
+              onClick={async () => {
+                const ok = await confirmAdmin({
+                  title: "이 글을 다시 공개할까요?",
+                  description: "해제하면 공개 목록에 다시 보여요.",
+                  confirmLabel: "공개",
+                });
+                if (!ok) return;
                 void run(
                   { method: "post", path: "unhide", json: { updatedAt } },
                   "비공개를 해제했어요.",
-                )
-              }
+                );
+              }}
             >
               비공개 해제
             </ActionButton>

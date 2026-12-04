@@ -211,9 +211,29 @@ test("비공개로 전환하고, 숨긴 글은 비공개 해제를 보인다", a
   on("POST", `${POST2}/unhide`, { updatedAt: NEXT });
   renderQna(`${PATH}/${ID2}`);
   fireEvent.click(await screen.findByRole("button", { name: "비공개 해제" }));
+  fireEvent.click(await screen.findByRole("button", { name: "공개" }));
   await waitFor(() =>
     expect(callsTo("POST", `${POST2}/unhide`)).toHaveLength(1),
   );
+});
+
+test("비공개 해제는 먼저 확인을 묻고, 취소하면 보내지 않는다", async () => {
+  on("GET", POST2, { ...introDetail, hiddenAt: "2026-11-30T00:00:00Z" });
+  on("POST", `${POST2}/unhide`, { updatedAt: NEXT });
+  renderQna(`${PATH}/${ID2}`);
+
+  fireEvent.click(await screen.findByRole("button", { name: "비공개 해제" }));
+  expect(
+    await screen.findByText("이 글을 다시 공개할까요?"),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText("해제하면 공개 목록에 다시 보여요."),
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "취소" }));
+  await waitFor(() =>
+    expect(screen.queryByText("이 글을 다시 공개할까요?")).toBeNull(),
+  );
+  expect(callsTo("POST", `${POST2}/unhide`)).toHaveLength(0);
 });
 
 test("개인정보 가리기는 고친 제목과 본문을 보내고, 가리기 전 원문을 보인다", async () => {
