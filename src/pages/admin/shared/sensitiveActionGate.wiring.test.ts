@@ -30,6 +30,11 @@ const GATED_SCREENS = [
     actions: ["download"],
   },
   {
+    rel: "src/pages/admin/qna/QnaPostList.tsx",
+    resourceKey: "qnaPosts",
+    actions: ["download"],
+  },
+  {
     rel: "src/pages/admin/revenue/RevenueAdmin.tsx",
     resourceKey: "revenue",
     actions: ["download"],

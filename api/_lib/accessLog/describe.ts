@@ -101,6 +101,7 @@ const MENU_LABELS: Record<string, string> = {
   members: "회원 목록",
   mentorApplications: "멘토 신청 내역",
   premiumConsults: "프리미엄 상담 신청 내역",
+  qnaPosts: "온라인문의",
   revenue: "매출 및 결제",
 };
 
