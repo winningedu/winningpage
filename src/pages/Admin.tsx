@@ -69,6 +69,7 @@ import LearningDiagnosisAdmin from "@/pages/admin/learning-diagnosis/LearningDia
 import MembersAdmin from "@/pages/admin/members/MembersAdmin";
 import MentorApplicationsAdmin from "@/pages/admin/mentor/MentorApplicationsAdmin";
 import PremiumBookAdmin from "@/pages/admin/premium-book/PremiumBookAdmin";
+import ProductAdmin from "@/pages/admin/products/ProductAdmin";
 import QnaPostsAdmin from "@/pages/admin/qna/QnaPostsAdmin";
 import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
@@ -103,6 +104,7 @@ import { boardConfigs } from "./admin/configs/board";
 import { goalConfigs } from "./admin/configs/goal";
 import { mainConfigs } from "./admin/configs/main";
 import { memberConfigs } from "./admin/configs/member";
+import { productsConfigs } from "./admin/configs/products";
 import { revenueConfigs } from "./admin/configs/revenue";
 import { winningConfigs } from "./admin/configs/winning";
 import {
@@ -445,6 +447,7 @@ const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
       { key: "refundRequests", label: "환불 신청 내역" },
       // QA 275 — 완료된 환불의 결과 원장(파일18 「환불 처리 대장」).
       { key: "refundLedger", label: "환불 처리 대장" },
+      { key: "products", label: "상품관리" },
       { key: "coupons", label: "쿠폰관리" },
     ],
   },
@@ -469,6 +472,7 @@ const CONFIGS: Record<string, AdminSectionConfig> = {
   ...memberConfigs,
   ...winningConfigs,
   ...revenueConfigs,
+  ...productsConfigs,
   ...goalConfigs,
   ...adminSettingsConfigs,
   ...analyticsConfigs,
@@ -539,6 +543,7 @@ const CUSTOM_COMPONENT_REGISTRY: Record<
   ComponentType<CustomSectionProps>
 > = {
   coupons: CouponAdmin,
+  products: ProductAdmin,
   learningDiagnosis: LearningDiagnosisAdmin,
   goalStudents: GoalStudentsAdmin,
   adminAccessLogs: AccessLogsAdmin,

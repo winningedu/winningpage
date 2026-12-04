@@ -1,0 +1,16 @@
+import { Navigate, Route, Routes } from "react-router";
+import ProductEditPage from "./ProductEditPage";
+import ProductList from "./ProductList";
+import { PRODUCTS_PATH } from "./paths";
+
+// 어드민 "상품관리". 화면마다 주소가 있어 새로고침과 뒤로가기가 그대로 동작한다.
+// 섹션 라우트가 products/* 라 아래 Routes 가 나머지 경로를 맡는다.
+export default function ProductAdmin() {
+  return (
+    <Routes>
+      <Route index element={<ProductList />} />
+      <Route path=":id/edit" element={<ProductEditPage />} />
+      <Route path="*" element={<Navigate to={PRODUCTS_PATH} replace />} />
+    </Routes>
+  );
+}

@@ -1,0 +1,200 @@
+import { useState } from "react";
+import { Link } from "react-router";
+import { Button } from "@/components/ui/button";
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
+import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
+import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
+import { useLoadErrorToast, useProductList } from "./api";
+import {
+  discountText,
+  moneyText,
+  registeredDateText,
+  salePriceText,
+  statusText,
+} from "./display";
+import { PRODUCTS_PATH } from "./paths";
+
+// 명세 PRD-01#4 의 칸 순서. 관리하기 칸은 고정 칸이라 따로 그린다.
+const LIST_COLUMNS = [
+  "추천배지",
+  "카테고리",
+  "상품명",
+  "정상가",
+  "할인율",
+  "판매가",
+  "상태",
+  "등록일자",
+] as const;
+const MANAGE_COLUMN = "관리하기";
+const LIST_COLUMN_COUNT = LIST_COLUMNS.length + 1;
+const ALL_CATEGORY = "전체";
+
+type StatusTab = "selling" | "hidden";
+
+export default function ProductList() {
+  const canEdit = useCanEditSection();
+  const query = useProductList();
+  useLoadErrorToast(query.error);
+  // null 이 전체다.
+  const [categoryKey, setCategoryKey] = useState<string | null>(null);
+  const [tab, setTab] = useState<StatusTab>("selling");
+
+  const categories = query.data?.categories ?? [];
+  const inCategory = (query.data?.items ?? []).filter(
+    (product) => categoryKey === null || product.service_key === categoryKey,
+  );
+  const selling = inCategory.filter((product) => product.is_active);
+  const hidden = inCategory.filter((product) => !product.is_active);
+  const shown = tab === "selling" ? selling : hidden;
+
+  return (
+    <div className="flex items-start gap-6">
+      <div className="w-56 shrink-0 bg-white px-4 py-5 shadow-sm">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-xl font-semibold">상품관리</h1>
+        </div>
+        <nav aria-label="카테고리" className="mt-4">
+          <ul className="flex flex-col gap-1">
+            {query.data &&
+              [{ key: null, name: ALL_CATEGORY }, ...categories].map(
+                (category) => (
+                  <li key={category.key ?? ALL_CATEGORY}>
+                    <button
+                      type="button"
+                      aria-pressed={categoryKey === category.key}
+                      onClick={() => setCategoryKey(category.key)}
+                      className={cn(
+                        "w-full rounded-md border px-3 py-2 text-left text-sm",
+                        categoryKey === category.key
+                          ? "border-gray-900 bg-muted font-semibold"
+                          : "border-transparent hover:bg-muted",
+                      )}
+                    >
+                      {category.name}
+                    </button>
+                  </li>
+                ),
+              )}
+          </ul>
+        </nav>
+      </div>
+
+      <div className="min-w-0 flex-1 bg-white p-6 shadow-sm">
+        {query.isPending ? (
+          <AdminTableSkeleton
+            columns={LIST_COLUMN_COUNT}
+            label="상품 목록을 불러오는 중입니다."
+          />
+        ) : query.isError ? (
+          <div role="alert" className="py-12 text-center text-sm text-red-600">
+            상품 목록을 불러오지 못했어요.
+          </div>
+        ) : (
+          <>
+            <Tabs
+              value={tab}
+              onValueChange={(value) => setTab(value as StatusTab)}
+            >
+              <TabsList variant="line">
+                <TabsTrigger value="selling">
+                  판매 중({selling.length})
+                </TabsTrigger>
+                <TabsTrigger value="hidden">숨김({hidden.length})</TabsTrigger>
+              </TabsList>
+            </Tabs>
+
+            <AdminTableFrame label="상품 목록" className="mt-4 min-w-240">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  {LIST_COLUMNS.map((name) => (
+                    <TableHead
+                      scope="col"
+                      key={name}
+                      className="px-3 py-3 text-left font-semibold whitespace-normal"
+                    >
+                      {name}
+                    </TableHead>
+                  ))}
+                  <TableHead
+                    scope="col"
+                    className="sticky right-0 w-28 bg-background px-3 py-3 text-center font-semibold whitespace-normal"
+                  >
+                    {MANAGE_COLUMN}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {shown.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={LIST_COLUMN_COUNT}
+                      className="py-12 text-center text-muted-foreground whitespace-normal"
+                    >
+                      등록된 상품이 없습니다.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  shown.map((product) => (
+                    <TableRow
+                      key={product.id}
+                      className="group border-gray-100 hover:bg-muted"
+                    >
+                      <TableCell className="px-3 py-3">
+                        {product.is_recommended ? "ON" : "OFF"}
+                      </TableCell>
+                      <TableCell className="px-3 py-3 whitespace-normal">
+                        {product.service_name}
+                      </TableCell>
+                      <TableCell className="px-3 py-3 whitespace-normal">
+                        {product.name}
+                      </TableCell>
+                      <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
+                        {moneyText(product.list_price)}
+                      </TableCell>
+                      <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
+                        {discountText(product.list_price, product.price)}
+                      </TableCell>
+                      <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
+                        {salePriceText(product.list_price, product.price)}
+                      </TableCell>
+                      <TableCell className="px-3 py-3 whitespace-nowrap">
+                        {statusText(product.is_active)}
+                      </TableCell>
+                      <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
+                        {registeredDateText(product.created_at)}
+                      </TableCell>
+                      <TableCell className="sticky right-0 bg-background px-3 py-3 text-center group-hover:bg-muted">
+                        {canEdit && !product.is_bundle && (
+                          <Button
+                            variant="link"
+                            size="sm"
+                            render={
+                              <Link
+                                to={`${PRODUCTS_PATH}/${product.id}/edit`}
+                              />
+                            }
+                          >
+                            수정
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </AdminTableFrame>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

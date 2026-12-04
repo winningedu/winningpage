@@ -145,6 +145,15 @@ describe("AdminSidebar 하위 경로", () => {
     const current = await screen.findByRole("link", { name: "쿠폰관리" });
     expect(current).toHaveAttribute("aria-current", "page");
   });
+
+  it("/admin/products/p1/edit 에서도 상품관리 항목이 현재 섹션으로 강조된다", async () => {
+    state.allowed = new Set(["products", "banners"]);
+    renderShell("/admin/products/p1/edit");
+
+    const current = await screen.findByRole("link", { name: "상품관리" });
+    expect(current).toHaveAttribute("href", "/admin/products");
+    expect(current).toHaveAttribute("aria-current", "page");
+  });
 });
 
 describe("AdminSidebar 메뉴", () => {
