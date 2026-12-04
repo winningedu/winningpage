@@ -41,7 +41,9 @@ export default function HandoffModal({
           {rows.map((row) => (
             <div key={row.label}>
               <dt className="text-app-caption text-ink-sub">{row.label}</dt>
-              <dd className="text-app-label text-ink-strong">{row.value}</dd>
+              <dd className="break-words text-app-label text-ink-strong">
+                {row.value}
+              </dd>
             </div>
           ))}
         </dl>

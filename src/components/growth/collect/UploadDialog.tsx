@@ -132,7 +132,7 @@ export function UploadDialog({
                 className="flex h-28 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-line bg-surface-04 text-app-label text-ink-sub hover:bg-surface-03"
               >
                 {file ? (
-                  <span className="font-medium text-ink-strong">
+                  <span className="break-all font-medium text-ink-strong">
                     {file.name}
                   </span>
                 ) : (
@@ -216,14 +216,14 @@ function PhaseBody({
       );
     case "ok":
       return (
-        <p role="status" className="text-app-body text-ink-strong">
+        <p role="status" className="break-words text-app-body text-ink-strong">
           {state.topic ? `주제를 뽑았어요: ${state.topic}` : "추출을 마쳤어요."}
         </p>
       );
     case "failed":
     case "limit":
       return (
-        <p role="alert" className="text-app-body text-error">
+        <p role="alert" className="break-words text-app-body text-error">
           {state.message}
         </p>
       );

@@ -111,7 +111,7 @@ export default function AppModal({
           {/* 블록 pitch(93px = 5.8125rem)는 라벨(21)+간격(27)+컨트롤(39) 합(87)에 근접한 값이라,
               필드 블록 사이는 별도 큰 gap 없이 살짝만(0.5rem) 띄운다 — ModalField가 라벨→컨트롤
               간격(1.6875rem)을 자체 보유하므로 여기서는 블록 간 최소 여백만 추가. */}
-          <div className="flex flex-col gap-2 pb-7.5">{children}</div>
+          <div className="flex min-w-0 flex-col gap-2 pb-7.5">{children}</div>
         </ScrollArea>
 
         <DialogFooter className="mx-0 mb-0 grid grid-cols-2 gap-2 rounded-b-xl border-t border-[#F0F0F0] bg-white p-0 px-7.5 py-5">

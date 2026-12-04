@@ -70,7 +70,9 @@ export default function PromoteModal({
             </p>
             <ul className="mt-2 flex list-disc flex-col gap-1 pl-5">
               {mandatoryFixes.map((f) => (
-                <li key={f.key}>{f.message}</li>
+                <li key={f.key} className="break-words">
+                  {f.message}
+                </li>
               ))}
             </ul>
           </div>
@@ -103,7 +105,7 @@ export default function PromoteModal({
           </label>
         ))}
         {planItemTitle !== null && (
-          <label className="flex items-start gap-2 text-app-label text-ink-strong">
+          <label className="flex min-w-0 items-start gap-2 break-words text-app-label text-ink-strong">
             <input
               type="checkbox"
               className="mt-0.5"
