@@ -4,6 +4,8 @@
 import {
   type CreatePostInput,
   createPostBody,
+  type QnaPostDetail,
+  type UpdatePostInput,
 } from "../../../shared/qna/posts.js";
 import type { QNA_MIME_TYPES } from "../../../shared/qna/uploads.js";
 import type { QnaFormValues } from "./types";
@@ -78,6 +80,32 @@ export function validate(values: QnaFormValues): FieldErrors {
 /** validate 가 빈 결과일 때만 부른다. */
 export function toCreateBody(values: QnaFormValues): CreatePostInput {
   return createPostBody.parse(rawBody(values));
+}
+
+/** 수정 본문. kind 는 바꿀 수 없어 보내지 않는다. */
+export function toUpdateBody(values: QnaFormValues): UpdatePostInput {
+  const { kind: _kind, ...rest } = toCreateBody(values);
+  return rest;
+}
+
+/** 본인 글 응답을 수정 입력으로 바꾼다. 이미 붙은 첨부는 pending 이 아니다(빼도 버리지 않는다, Q1). */
+export function valuesOf(post: QnaPostDetail): QnaFormValues {
+  const intro = post.own?.intro;
+  return {
+    kind: post.kind,
+    title: post.title,
+    body: post.body,
+    isSecret: post.isSecret,
+    intro: intro
+      ? { ...intro, expectedUsers: String(intro.expectedUsers) }
+      : emptyValues().intro,
+    attachments: (post.attachments ?? []).map((attachment) => ({
+      id: attachment.id,
+      name: attachment.originalName,
+      byteSize: attachment.byteSize,
+      pending: false,
+    })),
+  };
 }
 
 /** 작성자 칸 "이름 (소속)". 소속이 없으면 이름만. */

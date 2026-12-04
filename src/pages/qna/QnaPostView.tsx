@@ -18,23 +18,14 @@ import type { QnaPostDetail } from "../../../shared/qna/posts.js";
 import { useAttachmentUrl, useDeletePost, useQnaPost } from "./api";
 import { LOCKED_TEXT, qnaErrorMessage, REDACTED_TEXT } from "./errors";
 import { KIND_LABEL, SECRET_SCOPE, STATUS_LABEL } from "./labels";
+import { ownerAction } from "./ownerAction";
 
 // 글 보기(/online-inquiry/:id). 본문과 답변은 일반 텍스트로만 그린다(결정 20, 줄바꿈은 whitespace-pre-wrap).
 // 작성자는 답변 전이고 상태가 답변대기(도입은 접수)일 때만 수정, 삭제한다(결정 14). 가린 글은 삭제만(결정 29).
 
 type Attachment = NonNullable<QnaPostDetail["attachments"]>[number];
 
-type OwnerAction = "edit" | "deleteOnly" | "locked";
-
 const LIST_PATH = "/online-inquiry";
-
-const OPEN_STATUSES: readonly string[] = ["waiting", "received"];
-
-function ownerAction(post: QnaPostDetail): OwnerAction {
-  if (post.answer !== null || !OPEN_STATUSES.includes(post.status))
-    return "locked";
-  return post.own?.redacted ? "deleteOnly" : "edit";
-}
 
 export default function QnaPostView() {
   const { id = "" } = useParams();
