@@ -40,14 +40,14 @@ export default function CallDetailDialog({
         {row && (
           <>
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitle className="break-words">
                 {serviceLabel(row.service)} {row.feature}
               </DialogTitle>
-              <DialogDescription>
+              <DialogDescription className="break-words">
                 {formatDate(row.createdAt)} / {row.model}
               </DialogDescription>
             </DialogHeader>
-            <dl className="divide-y divide-border border border-border text-sm">
+            <dl className="max-h-[50vh] divide-y divide-border overflow-y-auto border border-border text-sm">
               {fields.map(([label, value]) => (
                 <div key={label} className="flex gap-3 px-3 py-2">
                   <dt className="w-[9rem] shrink-0 font-medium text-muted-foreground">
