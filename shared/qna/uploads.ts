@@ -107,9 +107,9 @@ export function checkUploadFile(
   return null;
 }
 
-/** 저장하는 원래 파일 이름. 경로 문자(/, \\)와 제어 문자를 지우고, 길면 확장자를 남기고 앞을 자른다. */
+/** 저장하는 원래 파일 이름. 경로 문자(/, \\)와 제어, 서식 문자(Cc, Cf)를 지우고, 길면 확장자를 남기고 앞을 자른다. */
 export function cleanFileName(name: string): string {
-  const cleaned = name.replace(/[/\\\p{Cc}]/gu, "").trim();
+  const cleaned = name.replace(/[/\\\p{Cc}\p{Cf}]/gu, "").trim();
   if (cleaned.length <= QNA_FILE_NAME_MAX) return cleaned;
   const dot = cleaned.lastIndexOf(".");
   const extension = dot > 0 ? cleaned.slice(dot) : "";
