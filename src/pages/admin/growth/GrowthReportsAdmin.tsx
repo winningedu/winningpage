@@ -362,7 +362,7 @@ function ReportDetailDialog({
             ) : (
               <div
                 role="alert"
-                className="border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
+                className="break-words border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
               >
                 {error}
               </div>
@@ -374,7 +374,9 @@ function ReportDetailDialog({
               <DialogTitle>
                 {row.studentName ?? "-"} ({statusLabel(row.status)})
               </DialogTitle>
-              <DialogDescription>{row.email ?? "-"}</DialogDescription>
+              <DialogDescription className="break-all">
+                {row.email ?? "-"}
+              </DialogDescription>
             </DialogHeader>
 
             <ul className="divide-y divide-gray-100 border border-gray-200 text-sm">
@@ -402,7 +404,7 @@ function ReportDetailDialog({
             {recover.error && (
               <div
                 role="alert"
-                className="border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
+                className="break-words border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
               >
                 {growthErrorText(recover.error)}
               </div>
@@ -568,7 +570,7 @@ function GrantDialog({
           </ul>
         )}
 
-        <div className="text-sm font-medium">
+        <div className="break-all text-sm font-medium">
           선택된 학생:{" "}
           {student
             ? `${student.name ?? "-"} (${student.email ?? "-"})`
