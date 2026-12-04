@@ -9,13 +9,18 @@ const FAILED = "파일을 올리지 못했어요.";
 export async function putSignedUpload(
   uploadUrl: string,
   file: File,
-  options: { cacheControl?: string; signal?: AbortSignal } = {},
+  options: {
+    cacheControl?: string;
+    contentType?: string;
+    signal?: AbortSignal;
+  } = {},
 ): Promise<void> {
   try {
     await ky.put(uploadUrl, {
       body: file,
       headers: {
-        "Content-Type": file.type || "application/octet-stream",
+        "Content-Type":
+          options.contentType || file.type || "application/octet-stream",
         "cache-control": `max-age=${options.cacheControl ?? "3600"}`,
       },
       // 재시도는 호출부 몫이고, 큰 파일은 15초 기본 제한에 걸리면 안 된다.
