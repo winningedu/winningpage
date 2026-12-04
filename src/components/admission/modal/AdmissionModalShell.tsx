@@ -183,13 +183,13 @@ export default function AdmissionModalShell({
             </DialogPrimitive.Close>
             <p
               id={`${idPrefix}-university-name`}
-              className="break-words text-center text-base font-medium tracking-[-0.02em] text-primary"
+              className="text-center text-base font-medium tracking-[-0.02em] text-primary"
             >
               {eyebrow}
             </p>
             <h3
               id={`${idPrefix}-title`}
-              className="admission-modal-sheet-title mt-1 break-words text-xl md:text-[1.75rem]"
+              className="admission-modal-sheet-title mt-1 text-xl md:text-[1.75rem]"
             >
               {title}
             </h3>
