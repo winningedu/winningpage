@@ -27,20 +27,18 @@ import {
   type KnowledgeType,
   toGoldenRow,
 } from "./form";
-import type { ExpectedResource, GoldenRowInput } from "./types";
+import ResourceTitle, { TITLES_ERROR } from "./ResourceTitle";
+import type { ExpectedResource, GoldenRowInput, ResourceTitles } from "./types";
 
 interface QueryDialogProps {
   knowledgeType: KnowledgeType;
   target: GoldenQuery | null;
-  titles: Record<string, string>;
+  titles: ResourceTitles;
   onClose: () => void;
   onSaved: () => void;
 }
 
-function draftFrom(
-  target: GoldenQuery | null,
-  titles: Record<string, string>,
-): GoldenDraft {
+function draftFrom(target: GoldenQuery | null): GoldenDraft {
   if (!target) return EMPTY_GOLDEN_DRAFT;
   return {
     grade: target.grade,
@@ -49,10 +47,7 @@ function draftFrom(
     selectedTopic: target.selected_topic ?? "",
     assessmentInfo: target.assessment_info ?? "",
     note: target.note ?? "",
-    expected: target.expected_resource_ids.map((id) => ({
-      id,
-      title: titles[id] ?? id,
-    })),
+    expected: target.expected_resource_ids,
   };
 }
 
@@ -63,9 +58,9 @@ export default function QueryDialog({
   onClose,
   onSaved,
 }: QueryDialogProps) {
-  const [draft, setDraft] = useState<GoldenDraft>(() =>
-    draftFrom(target, titles),
-  );
+  const [draft, setDraft] = useState<GoldenDraft>(() => draftFrom(target));
+  // 검색에서 골라 넣은 자료는 검색 결과의 제목을 그대로 쓴다.
+  const [picked, setPicked] = useState<Record<string, string>>({});
   const [term, setTerm] = useState("");
   const [message, setMessage] = useState("");
 
@@ -96,17 +91,22 @@ export default function QueryDialog({
   }
 
   function addExpected(resource: ExpectedResource) {
+    setPicked((prev) => ({ ...prev, [resource.id]: resource.title }));
     setDraft((prev) =>
-      prev.expected.some((item) => item.id === resource.id)
+      prev.expected.includes(resource.id)
         ? prev
-        : { ...prev, expected: [...prev.expected, resource] },
+        : { ...prev, expected: [...prev.expected, resource.id] },
     );
+  }
+
+  function titleSource(id: string): ResourceTitles {
+    return id in picked ? { titles: picked, status: "ready" } : titles;
   }
 
   function removeExpected(id: string) {
     setDraft((prev) => ({
       ...prev,
-      expected: prev.expected.filter((item) => item.id !== id),
+      expected: prev.expected.filter((item) => item !== id),
     }));
   }
 
@@ -179,16 +179,21 @@ export default function QueryDialog({
             <div className="mb-1 text-xs font-medium text-muted-foreground">
               기대 자료
             </div>
+            {titles.status === "error" && (
+              <p role="alert" className="mb-1 text-sm text-destructive">
+                {TITLES_ERROR}
+              </p>
+            )}
             <ul className="mb-2 space-y-1">
-              {draft.expected.map((item) => (
+              {draft.expected.map((id) => (
                 <li
-                  key={item.id}
+                  key={id}
                   className="flex items-center justify-between border border-border px-3 py-2 text-sm"
                 >
-                  <span className="min-w-0 break-words">{item.title}</span>
+                  <ResourceTitle id={id} source={titleSource(id)} />
                   <ActionButton
                     variant="light"
-                    onClick={() => removeExpected(item.id)}
+                    onClick={() => removeExpected(id)}
                   >
                     빼기
                   </ActionButton>

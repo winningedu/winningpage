@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { useState } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock(
@@ -26,7 +27,7 @@ function renderDialog() {
     <QueryDialog
       knowledgeType="topic_pattern"
       target={target}
-      titles={{}}
+      titles={{ titles: {}, status: "ready" }}
       onClose={onClose}
       onSaved={onSaved}
     />,
@@ -134,15 +135,15 @@ describe("QueryDialog 긴 제목과 높이", () => {
       <QueryDialog
         knowledgeType="topic_pattern"
         target={target}
-        titles={{ r1: `e${LONG}` }}
+        titles={{ titles: { r1: `e${LONG}` }, status: "ready" }}
         onClose={onClose}
         onSaved={onSaved}
       />,
     );
 
     const expected = await screen.findByText(`e${LONG}`);
-    expect(expected.className).toContain("min-w-0");
     expect(expected.className).toContain("break-words");
+    expect(expected.closest("li > div")?.className).toContain("min-w-0");
     fireEvent.change(screen.getByPlaceholderText("자료 제목 검색"), {
       target: { value: "t" },
     });
@@ -163,5 +164,73 @@ describe("QueryDialog 긴 제목과 높이", () => {
     expect(body?.contains(screen.getByRole("button", { name: "저장" }))).toBe(
       false,
     );
+  });
+});
+
+describe("QueryDialog 기대 자료 제목", () => {
+  function renderWith(
+    titles: Record<string, string>,
+    status: "loading" | "error" | "ready",
+  ) {
+    return renderInRouter(
+      <QueryDialog
+        knowledgeType="topic_pattern"
+        target={target}
+        titles={{ titles, status }}
+        onClose={onClose}
+        onSaved={onSaved}
+      />,
+    );
+  }
+
+  test("없는 자료는 uuid 대신 찾을 수 없는 자료로 보이고 id 는 보조로 붙는다", async () => {
+    renderWith({}, "ready");
+    expect(await screen.findByText("찾을 수 없는 자료")).toBeInTheDocument();
+    expect(screen.getByText("r1").className).toContain("text-xs");
+  });
+
+  test("제목이 빈 자료는 제목 없는 자료로 보인다", async () => {
+    renderWith({ r1: "" }, "ready");
+    expect(await screen.findByText("제목 없는 자료")).toBeInTheDocument();
+  });
+
+  test("제목을 불러오는 중에는 찾을 수 없다고 하지 않는다", async () => {
+    renderWith({}, "loading");
+    await screen.findByRole("dialog");
+    expect(screen.queryByText("찾을 수 없는 자료")).not.toBeInTheDocument();
+    expect(screen.queryByText("r1")).not.toBeInTheDocument();
+  });
+
+  test("제목을 불러오지 못하면 한 줄로 알린다", async () => {
+    renderWith({}, "error");
+    expect(
+      await screen.findByText("자료 제목을 불러오지 못했어요"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("찾을 수 없는 자료")).not.toBeInTheDocument();
+  });
+
+  test("제목을 불러오기 전에 열어도 불러온 뒤에는 제목이 보인다", async () => {
+    let load: () => void = () => {};
+    function Harness() {
+      const [ready, setReady] = useState(false);
+      load = () => setReady(true);
+      return (
+        <QueryDialog
+          knowledgeType="topic_pattern"
+          target={target}
+          titles={
+            ready
+              ? { titles: { r1: "자료 1" }, status: "ready" }
+              : { titles: {}, status: "loading" }
+          }
+          onClose={onClose}
+          onSaved={onSaved}
+        />
+      );
+    }
+    renderInRouter(<Harness />);
+    await screen.findByRole("dialog");
+    act(() => load());
+    expect(await screen.findByText("자료 1")).toBeInTheDocument();
   });
 });
