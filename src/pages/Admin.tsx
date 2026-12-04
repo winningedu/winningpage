@@ -431,7 +431,7 @@ const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
     items: [
       // 납부상태·수강료·감면액·납부액 컬럼을 가진 사실상 결제 원장이라 회원관리가
       // 아니라 여기 둔다 — 회원 상세의 결제내역 탭과 역할이 겹치는 것도 피한다.
-      { key: "revenue", label: "매출 및 결제" },
+      { key: "revenue", label: "매출/환불 관리" },
       { key: "enrollments", label: "수강 신청 내역" },
       // 「매출 조정」·「매출 정산」·「일일정산」은 2026-08-23 에 없앴다.
       // 셋 다 운영자가 손으로 적는 수기 장부였고, 앞의 둘은 화면이 그리던 컬럼이

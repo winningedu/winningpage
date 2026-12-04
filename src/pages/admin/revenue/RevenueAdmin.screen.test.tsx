@@ -8,6 +8,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
@@ -75,6 +76,7 @@ function mockApi() {
   }));
 }
 
+import { revenueConfigs } from "../configs/revenue";
 import { choosePeriod } from "./periodPicker.testkit";
 import RevenueAdmin from "./RevenueAdmin";
 
@@ -108,6 +110,30 @@ afterEach(() => {
   cleanup();
   get.mockReset();
   hold = null;
+});
+
+test("화면은 위에서부터 전체 요약, 기간별 요약, 상세 순서로 나뉜다", async () => {
+  renderScreen();
+  await screen.findByText("목표결제자");
+
+  expect(
+    screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
+  ).toEqual(["전체 요약", "기간별 요약", "상세"]);
+  const detail = screen.getByRole("region", { name: "상세" });
+  expect(
+    within(detail).getByRole("button", { name: "엑셀 다운로드" }),
+  ).toBeInTheDocument();
+  expect(
+    within(detail).getByRole("columnheader", { name: "결제일시" }),
+  ).toBeInTheDocument();
+  const period = screen.getByRole("region", { name: "기간별 요약" });
+  expect(
+    within(period).getByRole("button", { name: /^기간 선택/ }),
+  ).toBeInTheDocument();
+});
+
+test("화면 제목은 매출/환불 관리다", () => {
+  expect(revenueConfigs.revenue?.title).toBe("매출/환불 관리");
 });
 
 test("서비스 탭은 role=tab 이고 누르면 해당 서비스 행만 남는다", async () => {
