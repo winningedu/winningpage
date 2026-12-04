@@ -220,7 +220,7 @@ describe("PATCH /api/admin/sections/:key/:id", () => {
 });
 
 describe("PATCH 는 폼이 만들 수 있는 컬럼만 쓴다", () => {
-  test("refundRequests 는 승인 여부와 처리 결과를 바꿀 수 없다(조용히 버린다)", async () => {
+  test("refundRequests 는 승인 여부, 상태, 처리 결과를 바꿀 수 없다(조용히 버린다, 상태는 전이 함수 전용)", async () => {
     seedAdmin(kit.state, "edit", "refundRequests");
     kit.db.tables.refund_requests = [
       { id: "q1", status: "requested", approval_status: "pending" },
@@ -236,7 +236,7 @@ describe("PATCH 는 폼이 만들 수 있는 컬럼만 쓴다", () => {
     expect(r.status).toBe(200);
     expect(kit.db.tables.refund_requests?.[0]).toEqual({
       id: "q1",
-      status: "rejected",
+      status: "requested",
       admin_memo: "메모",
       approval_status: "pending",
     });
