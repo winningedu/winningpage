@@ -5,21 +5,30 @@ import type { z } from "zod";
 import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import {
   listQuery,
+  type postDetailSchema,
+  postIdParams,
   type postListSchema,
   QNA_PAGE_SIZE,
 } from "../../../shared/qna/posts.js";
 import { escapeIlike } from "../../_lib/growth/ops/list.js";
 import { baseFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";
 import { nodeHeaders } from "../../_lib/hono/request.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { resolveUser } from "../../_lib/httpAuth.js";
 import { AUTH_REQUIRED_MESSAGE } from "../../_lib/httpResponse.js";
 import { qnaDbError } from "../../_lib/qna/dbError.js";
+import { readViewablePost } from "../../_lib/qna/readPost.js";
 import {
   QNA_POST_COLUMNS,
+  type QnaAttachmentRow,
   type QnaPostRow,
+  toDetail,
   toListItem,
 } from "../../_lib/qna/visibility.js";
 
@@ -74,4 +83,31 @@ export const posts = baseFactory
       pageSize: QNA_PAGE_SIZE,
     } satisfies z.output<typeof postListSchema>);
   })
-  .all("/", methodNotAllowed("GET"));
+  .all("/", methodNotAllowed("GET"))
+  .get("/:id", readGuard, validate("param", postIdParams), async (c) => {
+    const { id } = c.req.valid("param");
+    const authed = await resolveUser({ headers: nodeHeaders(c) });
+    const uid = authed?.userId ?? null;
+    const db = c.var.supabaseAdmin();
+    const row = await readViewablePost(db, id, uid);
+    if (!row) throw notFound("글");
+
+    // 비회원에게는 첨부 키를 싣지 않는다(결정 7).
+    let attachments: QnaAttachmentRow[] | undefined;
+    if (uid) {
+      const { data, error } = await db
+        .from("qna_attachments")
+        .select("id, original_name, mime, byte_size")
+        .eq("post_id", row.id)
+        .is("detached_at", null)
+        .order("created_at", { ascending: true });
+      if (error) throw qnaDbError(error);
+      attachments = (data as QnaAttachmentRow[] | null) ?? [];
+    }
+    return c.json(
+      toDetail(row, uid, attachments) satisfies z.output<
+        typeof postDetailSchema
+      >,
+    );
+  })
+  .all("/:id", methodNotAllowed("GET"));

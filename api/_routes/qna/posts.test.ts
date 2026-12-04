@@ -56,6 +56,121 @@ const postsQuery = (fake: ReturnType<typeof setup>) =>
 
 beforeEach(() => setup());
 
+const ID = "22222222-2222-4222-8222-222222222222";
+
+function detailFake(
+  post: Record<string, unknown> | null,
+  attachments: unknown[] = [],
+) {
+  return setup({
+    tables: {
+      qna_posts: () => ({ data: post, error: null }),
+      qna_attachments: () => ({ data: attachments, error: null }),
+    },
+  });
+}
+
+describe("GET /api/qna/posts/:id", () => {
+  test("없거나 삭제된 글은 404 이고 삭제 글은 조건으로 걸러 읽는다", async () => {
+    const fake = detailFake(null);
+    const res = await callQna(app, "GET", `/api/qna/posts/${ID}`);
+    expect(res.status).toBe(404);
+    expect(res.body).toMatchObject({ code: "NOT_FOUND" });
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(postsQuery(fake)).toContainEqual({
+      method: "is",
+      args: ["deleted_at", null],
+    });
+    expect(postsQuery(fake)).toContainEqual({ method: "eq", args: ["id", ID] });
+  });
+
+  test.each([
+    ["비밀글", { is_secret: true }],
+    ["숨김 글", { hidden_at: "2026-12-04T00:00:00Z" }],
+  ])("남의 %s 은 404 이고 첨부도 읽지 않는다", async (_name, over) => {
+    const fake = detailFake(row(over));
+    const res = await callQna(app, "GET", `/api/qna/posts/${ID}`, {
+      token: true,
+    });
+    expect(res.status).toBe(404);
+    expect(
+      fake.recorder.queries.some((q) => q.table === "qna_attachments"),
+    ).toBe(false);
+  });
+
+  test("본인의 잠긴 글은 열리고 own 에 소속과 가림 여부가 있다", async () => {
+    detailFake(
+      row({
+        is_secret: true,
+        author_id: USER_ID,
+        redacted_at: "2026-12-04T00:00:00Z",
+      }),
+    );
+    const res = await callQna(app, "GET", `/api/qna/posts/${ID}`, {
+      token: true,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      isMine: true,
+      authorName: "김하늘",
+      own: { authorOrg: "위닝고", intro: null, redacted: true },
+    });
+    expect(JSON.stringify(res.body)).not.toContain("original_");
+  });
+
+  test("비회원 응답에는 attachments 키가 없고 첨부를 읽지 않으며 own 도 null", async () => {
+    const fake = detailFake(row());
+    const res = await callQna(app, "GET", `/api/qna/posts/${ID}`);
+    expect(res.status).toBe(200);
+    expect(res.body).not.toHaveProperty("attachments");
+    expect(res.body?.own).toBeNull();
+    expect(
+      fake.recorder.queries.some((q) => q.table === "qna_attachments"),
+    ).toBe(false);
+  });
+
+  test("회원은 빼지 않은 첨부 목록을 받고 답변은 Z 시각이다", async () => {
+    const fake = detailFake(
+      row({
+        answer_body: "답",
+        answered_at: "2026-12-05T00:00:00+00:00",
+        status: "answered",
+      }),
+      [
+        {
+          id: "a1",
+          original_name: "a.pdf",
+          mime: "application/pdf",
+          byte_size: 5,
+        },
+      ],
+    );
+    const res = await callQna(app, "GET", `/api/qna/posts/${ID}`, {
+      token: true,
+    });
+    expect(res.body).toMatchObject({
+      attachments: [
+        {
+          id: "a1",
+          originalName: "a.pdf",
+          mime: "application/pdf",
+          byteSize: 5,
+        },
+      ],
+      answer: { body: "답", answeredAt: "2026-12-05T00:00:00.000Z" },
+    });
+    const calls =
+      fake.recorder.queries.find((q) => q.table === "qna_attachments")?.calls ??
+      [];
+    expect(calls).toContainEqual({ method: "eq", args: ["post_id", "p1"] });
+    expect(calls).toContainEqual({ method: "is", args: ["detached_at", null] });
+  });
+
+  test("id 가 uuid 가 아니면 400", async () => {
+    expect((await callQna(app, "GET", "/api/qna/posts/abc")).status).toBe(400);
+  });
+});
+
 describe("GET /api/qna/posts", () => {
   test("삭제 글을 빼고 최신순으로 한 쪽씩 읽고 Z 시각과 가린 이름만 준다", async () => {
     const fake = setup({
