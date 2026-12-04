@@ -82,6 +82,14 @@ async function enter(path: string) {
   return requireAdminMiddleware({ request }, () => {});
 }
 
+/** 바깥 사람에게는 모르는 주소와 똑같이 보여야 한다: 홈으로 가는 replace 리다이렉트. */
+function expectHomeReplace(caught: unknown) {
+  expect(caught).toBeInstanceOf(Response);
+  const response = caught as Response;
+  expect(response.headers.get("Location")).toBe("/");
+  expect(response.headers.get("X-Remix-Replace")).toBe("true");
+}
+
 async function rejection(path: string) {
   try {
     await enter(path);
@@ -116,14 +124,10 @@ describe("requireAdminMiddleware", () => {
     expect(mocks.post).not.toHaveBeenCalled();
   });
 
-  it("세션이 없으면 로그인으로 보낸다", async () => {
+  it("세션이 없으면 홈으로 replace 한다", async () => {
     mocks.getSession.mockResolvedValue({ data: { session: null } });
-    vi.stubGlobal("window", { location: { hash: "" } });
 
-    const caught = await rejection("/admin/banners");
-
-    expect(caught).toBeInstanceOf(Response);
-    expect((caught as Response).headers.get("Location")).toContain("/login");
+    expectHomeReplace(await rejection("/admin/banners"));
     expect(mocks.get).not.toHaveBeenCalled();
   });
 

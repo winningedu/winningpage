@@ -1,5 +1,5 @@
 import type { MiddlewareFunction } from "react-router";
-import { redirect } from "react-router";
+import { redirect, replace } from "react-router";
 import { site } from "@/config/site";
 import type { GateableProgram } from "@/config/types";
 import {
@@ -50,6 +50,14 @@ function loginRedirect(request: Request) {
   return redirect(
     `/login?redirect=${encodeURIComponent(currentPathWithQuery(request))}`,
   );
+}
+
+/**
+ * 관리자 영역에 들어올 수 없는 사람은 모르는 주소(App.tsx 의 "*" 라우트, Navigate replace)와
+ * 똑같이 홈으로 replace 된다. 주소가 있는지, 권한이 모자란 건지 바깥에서 구별할 수 없어야 한다.
+ */
+function adminHomeRedirect() {
+  return replace("/");
 }
 
 /** 판정 불가(check-failed) 마커 — ErrorBoundary가 잡아 그 자리에서 재시도 UI를 그린다. */
@@ -179,7 +187,7 @@ export const requireAdminMiddleware: MiddlewareFunction = async ({
   const user = sessionData.session?.user;
 
   if (!user) {
-    throw loginRedirect(request);
+    throw adminHomeRedirect();
   }
 
   const listKey = prefetchAdminEngineList(request);
