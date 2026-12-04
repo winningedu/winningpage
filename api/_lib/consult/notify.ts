@@ -10,9 +10,6 @@ import { formatNoticeTime } from "../messaging/noticeTime.js";
 import { isQaAccount } from "../qaAccount.js";
 import { isSchoolmentorSite } from "../site.js";
 
-/** 새 문의 알림을 받을 직원 id 목록(JSON 배열)을 담는 app_settings 키. */
-export const CONSULT_ALERT_RECIPIENTS_KEY = "consult_alert_recipient_ids";
-
 interface RecipientProfile {
   id: string;
   phone: string | null;
@@ -27,6 +24,9 @@ interface ConsultReceivedInput {
   receivedAt: string;
   authorId: string | null;
 }
+
+/** 새 문의 알림을 받을 직원 id 목록(JSON 배열)을 담는 app_settings 키. */
+export const CONSULT_ALERT_RECIPIENTS_KEY = "consult_alert_recipient_ids";
 
 function routeLabel(route: ConsultReceivedInput["route"]): string {
   if (route === "qnaIntro") return "온라인문의 도입 문의";
