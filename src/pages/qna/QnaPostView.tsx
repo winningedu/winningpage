@@ -23,6 +23,19 @@ import { ownerAction } from "./ownerAction";
 // 글 보기(/online-inquiry/:id). 본문과 답변은 일반 텍스트로만 그린다(결정 20, 줄바꿈은 whitespace-pre-wrap).
 // 작성자는 답변 전이고 상태가 답변대기(도입은 접수)일 때만 수정, 삭제한다(결정 14). 가린 글은 삭제만(결정 29).
 
+interface ViewShellProps {
+  children?: ReactNode;
+}
+
+interface PostBodyProps {
+  post: QnaPostDetail;
+}
+
+interface AttachmentListProps {
+  attachments: Attachment[];
+  secret: boolean;
+}
+
 type Attachment = NonNullable<QnaPostDetail["attachments"]>[number];
 
 const LIST_PATH = "/online-inquiry";
@@ -50,10 +63,6 @@ export default function QnaPostView() {
   );
 }
 
-interface ViewShellProps {
-  children?: ReactNode;
-}
-
 function ViewShell({ children }: ViewShellProps) {
   return (
     <main className="min-h-screen bg-white pt-16 text-ink">
@@ -69,10 +78,6 @@ function ViewShell({ children }: ViewShellProps) {
       </div>
     </main>
   );
-}
-
-interface PostBodyProps {
-  post: QnaPostDetail;
 }
 
 function PostBody({ post }: PostBodyProps) {
@@ -133,11 +138,6 @@ function PostBody({ post }: PostBodyProps) {
       {post.own ? <OwnerActions post={post} /> : null}
     </article>
   );
-}
-
-interface AttachmentListProps {
-  attachments: Attachment[];
-  secret: boolean;
 }
 
 function AttachmentList({ attachments, secret }: AttachmentListProps) {

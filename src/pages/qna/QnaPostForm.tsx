@@ -15,6 +15,11 @@ import type { IntroInput, QnaFormValues } from "./types";
 // 글쓰기와 수정 공용 입력(결정 12, 13, 15, 21). 모든 칸에 레이블, 오류는 칸 아래 글과 aria-invalid 로 알린다.
 // 수정에서는 유형을 바꿀 수 없다.
 
+interface FieldErrorProps {
+  id: string;
+  message: string | undefined;
+}
+
 interface QnaPostFormProps {
   heading: string;
   initialValues: QnaFormValues;
@@ -343,11 +348,6 @@ export default function QnaPostForm({
       </div>
     </main>
   );
-}
-
-interface FieldErrorProps {
-  id: string;
-  message: string | undefined;
 }
 
 function FieldError({ id, message }: FieldErrorProps) {

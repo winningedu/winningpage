@@ -28,6 +28,11 @@ import { KIND_LABEL, STATUS_LABEL } from "./labels";
 // 온라인문의 아래쪽 게시판 목록(결정 10). 최신순 10개씩, 유형 탭, 제목 검색, 회원은 "내 문의".
 // 필터와 쪽은 주소(?page, kind, mine, q)에 두어 글 보기에서 돌아와도 그대로다.
 
+interface QnaBoardRowProps {
+  row: QnaRow;
+  onOpen: () => void;
+}
+
 type QnaRow = QnaPostList["items"][number];
 
 type Tab = QnaKind | "all" | "mine";
@@ -228,11 +233,6 @@ export default function QnaBoard() {
       </Dialog>
     </section>
   );
-}
-
-interface QnaBoardRowProps {
-  row: QnaRow;
-  onOpen: () => void;
 }
 
 // 휴대폰은 제목 줄과 "유형, 작성자, 날짜, 상태" 줄 두 줄, md 이상은 여섯 칸 한 줄.

@@ -12,6 +12,11 @@ import type { QnaFormValues } from "./types";
 // 수정(/online-inquiry/:id/edit). 본인 글이고 수정할 수 있을 때만 입력 칸을 그린다(결정 14, 29).
 // 작성자 칸은 등록 때 남은 이름과 소속 사본이다. 유형은 바꿀 수 없다.
 
+interface NoticeProps {
+  text: string;
+  backTo: string;
+}
+
 export default function QnaEdit() {
   const { id = "" } = useParams();
   const { userId } = useAuth();
@@ -88,11 +93,6 @@ export default function QnaEdit() {
       }}
     />
   );
-}
-
-interface NoticeProps {
-  text: string;
-  backTo: string;
 }
 
 function Notice({ text, backTo }: NoticeProps) {
