@@ -45,6 +45,20 @@ describe("createPostBody", () => {
     expect(ok(createPostBody, { ...base, kind: "etc" })).toBe(true);
   });
 
+  test("제목, 기관명, 담당자 이름은 줄바꿈 같은 제어 문자를 받지 않고 본문은 받는다", () => {
+    const intro = (over: Record<string, unknown>) =>
+      ok(createPostBody, {
+        ...base,
+        kind: "intro",
+        intro: { ...INTRO, ...over },
+      });
+    expect(intro({ contactName: "박담당\n[긴급] 가짜 줄" })).toBe(false);
+    expect(intro({ orgName: "A학교\r\nB" })).toBe(false);
+    expect(intro({ orgName: "A\tB" })).toBe(false);
+    expect(ok(createPostBody, { ...base, title: "첫줄\n둘째" })).toBe(false);
+    expect(ok(createPostBody, { ...base, body: "첫줄\n둘째" })).toBe(true);
+  });
+
   test("도입 칸: 기관 유형은 넷 중 하나, 예상 인원은 1 이상 정수, 이름은 비울 수 없다", () => {
     const intro = (over: Record<string, unknown>) =>
       ok(createPostBody, {
@@ -121,6 +135,11 @@ describe("listQuery", () => {
     expect(listQuery.parse({})).toEqual({ page: 1, mine: false });
     expect(ok(listQuery, { page: "0" })).toBe(false);
     expect(ok(listQuery, { kind: "faq" })).toBe(false);
+  });
+
+  test("쪽은 상한이 있다", () => {
+    expect(ok(listQuery, { page: "10000" })).toBe(true);
+    expect(ok(listQuery, { page: "10001" })).toBe(false);
   });
 });
 

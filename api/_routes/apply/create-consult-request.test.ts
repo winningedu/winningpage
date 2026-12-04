@@ -9,6 +9,11 @@ import {
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
+const notify = vi.hoisted(() => vi.fn());
+vi.mock("../../_lib/consult/notify.js", () => ({
+  notifyConsultReceived: notify,
+}));
+
 vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
@@ -53,6 +58,12 @@ const post = async (
 beforeEach(() => {
   kit.state = createKitState();
   kit.state.user = { id: "u1", email: "u1@t.local" };
+  kit.state.rows.premium_consult_requests = () => ({
+    id: "r1",
+    created_at: "2026-12-01T06:05:00.000Z",
+  });
+  notify.mockReset();
+  notify.mockResolvedValue(undefined);
   vi.spyOn(console, "log").mockImplementation(() => {});
 });
 
@@ -105,6 +116,41 @@ describe("POST /api/create-consult-request", () => {
       service: "대입컨설팅 프로그램",
       message: "문의",
     });
+  });
+});
+
+describe("POST /api/create-consult-request - 담당자 알림", () => {
+  test("저장 뒤 담당자 알림을 한 번 부른다", async () => {
+    const r = await post(VALID);
+
+    expect(r.status).toBe(200);
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(notify).toHaveBeenCalledWith(expect.anything(), {
+      route: "consultRequest",
+      table: "premium_consult_requests",
+      rowId: "r1",
+      applicantName: "김상담",
+      receivedAt: "2026-12-01T06:05:00.000Z",
+      authorId: null,
+    });
+  });
+
+  test("알림이 던져도 200 이다", async () => {
+    notify.mockRejectedValue(new Error("boom"));
+
+    const r = await post(VALID);
+
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({});
+  });
+
+  test("저장하지 못한 요청은 알림을 부르지 않는다", async () => {
+    kit.state.insertErrors.premium_consult_requests = { code: "XX000" };
+
+    const r = await post(VALID);
+
+    expect(r.status).toBe(500);
+    expect(notify).not.toHaveBeenCalled();
   });
 });
 

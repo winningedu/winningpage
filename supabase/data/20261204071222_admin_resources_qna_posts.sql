@@ -5,3 +5,6 @@
 -- 역할 부여(admin_role_permissions)는 소유자가 한다.
 -- 멱등: admin_resources_pkey(key) 충돌이면 아무것도 바꾸지 않는다.
 insert into public.admin_resources (key, group_title, label, sort_order, is_active) values ('qnaPosts', '고객안내 관리', '온라인문의', 350, true) on conflict (key) do nothing;
+
+-- 실행 기록
+-- 2026-12-04 dev(gjowqdiopinhixfivnkx): admin_resources qnaPosts 0행 > 1행(온라인문의, 350). 다시 실행해도 변화 없음.

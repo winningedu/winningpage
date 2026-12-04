@@ -109,6 +109,13 @@ describe("공개 설정", () => {
     );
   });
 
+  test("app-setting 은 온라인문의 스위치 qna_board_enabled 도 읽는다", async () => {
+    setup({ app_settings: { data: [{ value: true }] } });
+    expect(
+      (await get("/api/admission/app-setting?key=qna_board_enabled")).body,
+    ).toEqual({ value: true });
+  });
+
   test("active-year 는 숫자를 주고 없거나 숫자가 아니면 404", async () => {
     setup({ app_settings: { data: [{ value: 2027 }] } });
     expect((await get("/api/admission/active-year")).body).toEqual({

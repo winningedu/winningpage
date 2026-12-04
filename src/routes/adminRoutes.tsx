@@ -38,6 +38,7 @@ const SPLAT_SECTION_KEYS: ReadonlySet<string> = new Set([
   "serviceCreditAdjust",
   "mentorApplications",
   "premiumBookPages",
+  "qnaPosts",
 ]);
 
 const ENGINE_SECTION_KEYS: ReadonlySet<string> = new Set(

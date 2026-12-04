@@ -23,6 +23,8 @@ interface BoardSearchBarProps {
   ariaLabel: string;
   /** 기본 '검색' */
   placeholder?: string;
+  /** 입력 글자 수 상한. 없으면 제한 없음 */
+  maxLength?: number;
   /** 래퍼에 덧붙일 유틸리티 클래스 */
   className?: string;
 }
@@ -32,6 +34,7 @@ export default function BoardSearchBar({
   onChange,
   ariaLabel,
   placeholder = "검색",
+  maxLength,
   className = "",
 }: BoardSearchBarProps) {
   return (
@@ -48,6 +51,7 @@ export default function BoardSearchBar({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
+        maxLength={maxLength}
         aria-label={ariaLabel}
         className="h-full w-full bg-transparent pl-5 pr-12 text-base font-semibold text-ink outline-hidden placeholder:text-line"
       />

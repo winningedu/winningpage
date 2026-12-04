@@ -80,6 +80,7 @@ const ADMIN_ACCESS_RESOURCE_OPTIONS: FieldOption[] = [
   { value: "members", label: "회원 목록" },
   { value: "mentorApplications", label: "멘토 신청 내역" },
   { value: "premiumConsults", label: "프리미엄 상담 신청 내역" },
+  { value: "qnaPosts", label: "온라인문의" },
   { value: "revenue", label: "매출 및 결제" },
 ];
 

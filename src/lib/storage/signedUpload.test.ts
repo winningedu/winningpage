@@ -67,6 +67,15 @@ describe("putSignedUpload", () => {
     );
   });
 
+  test("contentType 을 넘기면 파일 타입보다 먼저 Content-Type 으로 실린다", async () => {
+    const spy = stubFetch(async () => new Response("{}", { status: 200 }));
+    const file = new File(["x"], "a.jpg");
+
+    await putSignedUpload(URL_WITH_TOKEN, file, { contentType: "image/jpeg" });
+
+    expect(sent(spy).headers.get("content-type")).toBe("image/jpeg");
+  });
+
   test("HTTP 실패는 HTTP_<status> ApiError 이고 재시도하지 않는다", async () => {
     const spy = stubFetch(async () => new Response("no", { status: 403 }));
 

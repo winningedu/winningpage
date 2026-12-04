@@ -13,3 +13,6 @@ on conflict (id) do update
 set public = excluded.public,
     file_size_limit = excluded.file_size_limit,
     allowed_mime_types = excluded.allowed_mime_types;
+
+-- 실행 기록
+-- 2026-12-04 dev(gjowqdiopinhixfivnkx): storage.buckets qna-attachments 0행 > 1행(31457280 바이트, image/jpeg, image/png, application/pdf). 다시 실행해도 변화 없음.

@@ -7,6 +7,7 @@ import {
   bodyText,
   introFields,
   QNA_INTRO_STATUSES,
+  QNA_PAGE_MAX,
   qnaKind,
   qnaStatus,
   titleText,
@@ -61,7 +62,7 @@ export const QNA_MEMO_MAX = 2000;
 export const adminListQuery = z.object({
   kind: qnaKind.optional(),
   status: qnaStatus.optional(),
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(QNA_PAGE_MAX).default(1),
 });
 
 /** 엑셀용 전체 목록(목록과 같은 필터, 쪽 없음). */

@@ -38,6 +38,11 @@ describe("checkUploadFile", () => {
 });
 
 describe("cleanFileName", () => {
+  test("방향 바꾸기 같은 서식 문자(Cf)도 지운다", () => {
+    expect(cleanFileName("a\u202Efdp.exe")).toBe("afdp.exe");
+    expect(cleanFileName("b\u200B\u2066c.pdf")).toBe("bc.pdf");
+  });
+
   test("경로 문자와 제어 문자를 지우고 앞뒤 공백을 자른다", () => {
     expect(cleanFileName(" ../a/b\\c\u0000\u001f\u007f.pdf ")).toBe(
       "..abc.pdf",
