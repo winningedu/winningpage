@@ -61,7 +61,12 @@ function setup(level: string | null = "view") {
 }
 
 beforeEach(() => {
-  store = createQnaStore({ profiles: [{ id: ANSWERER, name: "김본사" }] });
+  store = createQnaStore({
+    profiles: [{ id: ANSWERER, name: "프로필 이름" }],
+    admin_member_directory: [
+      { profile_id: ANSWERER, member_name: "김본사", status: "active" },
+    ],
+  });
   signed.mockReset();
   signed.mockResolvedValue({
     data: { signedUrl: "https://signed.example/x" },

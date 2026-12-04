@@ -259,20 +259,20 @@ const listGuard = admin({
   unhandledMessage: "온라인문의 목록을 불러오지 못했습니다.",
   logLabel: "[admin/qna/posts]",
 });
-// 프로필 id 들의 이름을 한 번에 읽는다(담당자, 답변자. 글마다 읽지 않는다).
-async function profileNames(
+// 관리자 id 들의 이름을 한 번에 읽는다(담당자, 답변자. 글마다 읽지 않는다). 담당자 후보(/assignees)와 같은 admin_member_directory 가 원본이다.
+async function adminNames(
   db: SupabaseClient,
   ids: string[],
 ): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
   const { data, error } = await db
-    .from("profiles")
-    .select("id, name")
-    .in("id", [...new Set(ids)]);
+    .from("admin_member_directory")
+    .select("profile_id, member_name")
+    .in("profile_id", [...new Set(ids)]);
   if (error) dbFailure(error);
   return new Map(
-    ((data ?? []) as { id: string; name: string | null }[]).flatMap((row) =>
-      row.name ? [[row.id, row.name] as const] : [],
+    ((data ?? []) as DirectoryColumns[]).flatMap((row) =>
+      row.member_name ? [[row.profile_id, row.member_name] as const] : [],
     ),
   );
 }
@@ -335,7 +335,7 @@ export const qna = adminFactory
         if (chunk.length < EXPORT_CHUNK) break;
       }
 
-      const names = await profileNames(
+      const names = await adminNames(
         db,
         rows.flatMap((row) => (row.assignee_id ? [row.assignee_id] : [])),
       );
@@ -380,7 +380,7 @@ export const qna = adminFactory
     if (error) dbFailure(error);
     const rows = (data ?? []) as PostColumns[];
 
-    const names = await profileNames(
+    const names = await adminNames(
       db,
       rows.flatMap((row) => (row.assignee_id ? [row.assignee_id] : [])),
     );
@@ -431,7 +431,7 @@ export const qna = adminFactory
           .select(ATTACHMENT_COLUMNS)
           .eq("post_id", id)
           .order("created_at"),
-        profileNames(db, row.answered_by ? [row.answered_by] : []),
+        adminNames(db, row.answered_by ? [row.answered_by] : []),
       ]);
       if (files.error) dbFailure(files.error);
       const iso = (value: string | null) =>

@@ -42,7 +42,10 @@ const ASSIGNEE = "20000000-0000-4000-8000-000000000001";
 
 beforeEach(() => {
   store = createQnaStore({
-    profiles: [{ id: ASSIGNEE, name: "김본사" }],
+    profiles: [{ id: ASSIGNEE, name: "프로필 이름" }],
+    admin_member_directory: [
+      { profile_id: ASSIGNEE, member_name: "김본사", status: "active" },
+    ],
   });
 });
 
@@ -146,7 +149,11 @@ describe("GET /api/admin/qna/posts", () => {
       intro: null,
       assigneeName: null,
     });
-    expect(admin.queries.filter((q) => q.table === "profiles")).toHaveLength(2);
+    // 권한 확인이 profiles 를 한 번 읽는 것 말고는 이름을 admin_member_directory 에서 한 번에 읽는다.
+    expect(admin.queries.filter((q) => q.table === "profiles")).toHaveLength(1);
+    expect(
+      admin.queries.filter((q) => q.table === "admin_member_directory"),
+    ).toHaveLength(1);
   });
 
   test("유형과 상태 필터와 쪽을 적용한다", async () => {

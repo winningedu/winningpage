@@ -40,7 +40,12 @@ function setup(level: string | null = "view") {
 const ASSIGNEE = "20000000-0000-4000-8000-000000000001";
 
 beforeEach(() => {
-  store = createQnaStore({ profiles: [{ id: ASSIGNEE, name: "김본사" }] });
+  store = createQnaStore({
+    profiles: [{ id: ASSIGNEE, name: "프로필 이름" }],
+    admin_member_directory: [
+      { profile_id: ASSIGNEE, member_name: "김본사", status: "active" },
+    ],
+  });
 });
 
 afterEach(() => {
