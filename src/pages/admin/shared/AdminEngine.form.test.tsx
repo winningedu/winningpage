@@ -155,6 +155,13 @@ describe("AdminForm 저장 중복 방지", () => {
       return screen.getByRole("button", { name: "저장" });
     }
 
+    test("라벨이 없는 섹션 키는 모달 제목에 키 그대로 나오지 않는다", () => {
+      openListModal(vi.fn());
+      const title = document.querySelector('[data-slot="dialog-title"]');
+      expect(title).not.toBeNull();
+      expect(title?.textContent).toBe("");
+    });
+
     test("첫 저장이 끝나기 전에 모달 저장을 두 번 불러도 한 번만 저장한다", async () => {
       let finish: () => void = () => {};
       const onSave = vi.fn(
