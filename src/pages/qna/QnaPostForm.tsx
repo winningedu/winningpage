@@ -32,7 +32,11 @@ interface QnaPostFormProps {
   submitLabel: string;
   submitting: boolean;
   submitError: string | null;
-  onSubmit: (values: QnaFormValues) => void;
+  /** dropUpload 는 서버가 거절하며 이미 지운 첨부를 목록에서 뺀다. */
+  onSubmit: (
+    values: QnaFormValues,
+    dropUpload: (attachmentId: string) => void,
+  ) => void;
   /** 아직 글에 붙지 않은 첨부를 버린 뒤 부른다. */
   onCancel: () => void;
 }
@@ -92,7 +96,16 @@ export default function QnaPostForm({
       );
       return;
     }
-    onSubmit(values);
+    onSubmit(values, dropUpload);
+  }
+
+  function dropUpload(attachmentId: string) {
+    setValues((current) => ({
+      ...current,
+      attachments: current.attachments.filter(
+        (item) => item.id !== attachmentId,
+      ),
+    }));
   }
 
   function cancel() {

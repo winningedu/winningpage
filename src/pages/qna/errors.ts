@@ -49,6 +49,14 @@ export function qnaCodeMessage(code: string): string {
   );
 }
 
+/** 서버가 내용을 거절하며 이미 지운 첨부의 id. 그 첨부는 버리는 요청 없이 목록에서만 뺀다. */
+export function rejectedUploadId(error: unknown): string | null {
+  if (!(error instanceof ApiError)) return null;
+  if (error.code !== QNA_UPLOAD_ERROR.FILE_CONTENT) return null;
+  const id = error.problem?.attachmentId;
+  return typeof id === "string" ? id : null;
+}
+
 export function qnaErrorMessage(error: unknown): string {
   if (error instanceof ApiError) return MESSAGES[error.code] ?? error.detail;
   return "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
