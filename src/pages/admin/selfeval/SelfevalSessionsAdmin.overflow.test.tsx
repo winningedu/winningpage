@@ -22,6 +22,17 @@ beforeEach(() => {
 });
 
 describe("SelfevalSessionsAdmin 긴 문구", () => {
+  test("목록을 읽지 못했을 때 긴 서버 문구가 break-words 로 줄바꿈된다", async () => {
+    on("GET", LIST_PATH, () => {
+      throw new FakeApiError(400, "VALIDATION_FAILED", LONG);
+    });
+    renderSelfeval();
+
+    expect((await screen.findByRole("alert")).className).toContain(
+      "break-words",
+    );
+  });
+
   test("상세를 읽지 못했을 때 긴 서버 문구가 break-words 로 줄바꿈된다", async () => {
     on("GET", DETAIL_PATH, () => {
       throw new FakeApiError(500, "BOOM", LONG);

@@ -31,6 +31,23 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+describe("InquirySessionsAdmin 목록 오류", () => {
+  test("목록을 읽지 못했을 때 긴 서버 문구가 break-words 로 줄바꿈된다", async () => {
+    on("GET", LIST, () => {
+      throw new ApiError({
+        status: 400,
+        code: "INVALID_QUERY",
+        detail: LONG,
+      });
+    });
+    renderInquiry();
+
+    expect((await screen.findByRole("alert")).className).toContain(
+      "break-words",
+    );
+  });
+});
+
 describe("InquirySessionsAdmin 긴 문구", () => {
   test("상세를 읽지 못했을 때 긴 서버 문구가 break-words 로 줄바꿈된다", async () => {
     on("GET", detailPath("s-1"), () => {

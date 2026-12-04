@@ -196,7 +196,7 @@ function InquirySessionsScreen({ config }: Props) {
       {error && (
         <div
           role="alert"
-          className="mb-4 border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-600"
+          className="mb-4 break-words border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-600"
         >
           {error}
         </div>
