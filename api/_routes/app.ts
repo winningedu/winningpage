@@ -16,6 +16,7 @@ import { growth } from "./growth/app.js";
 import { inquiry } from "./inquiry/app.js";
 import { mypage } from "./mypage/app.js";
 import { performance } from "./performance/app.js";
+import { qna } from "./qna/app.js";
 import { selfeval } from "./selfeval/app.js";
 import { signup } from "./signup/app.js";
 import { site } from "./site/app.js";
@@ -36,6 +37,7 @@ export const app = createRootApp()
   .route("/api/inquiry", inquiry)
   .route("/api/mypage", mypage)
   .route("/api/performance", performance)
+  .route("/api/qna", qna)
   .route("/api/selfeval", selfeval)
   .route("/api/signup", signup)
   .route("/api/site", site)
