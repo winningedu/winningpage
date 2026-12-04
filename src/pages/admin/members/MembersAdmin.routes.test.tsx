@@ -105,6 +105,18 @@ function mockServer(overrides: Record<string, unknown> = {}) {
         },
       ],
     },
+    "admin/members/p-kim/consults": {
+      items: [
+        {
+          id: "c-1",
+          kind: "visit",
+          status: "done",
+          consultedAt: "2026-02-01T00:00:00.000Z",
+          content: "방문 상담 기록",
+          counselorName: "운영팀",
+        },
+      ],
+    },
     "admin/tenant-options": { items: [] },
     ...overrides,
   });
@@ -174,19 +186,19 @@ test.each([
   ["services", "growth"],
   ["pay", "성장 설계"],
   ["msg", "안내드립니다"],
+  ["consult", "방문 상담 기록"],
 ])("%s 탭 주소로 바로 들어오면 그 탭의 데이터를 보인다", async (tab, text) => {
   renderMembers(`/admin/members/p-kim/${tab}`);
 
   expect(await screen.findByText(text)).toBeInTheDocument();
 });
 
-test.each([
-  ["consult", /상담 원장 테이블 도입 후 열립니다/],
-  ["usage", /확정 후 열립니다\(기획 확인 대기\)/],
-])("%s 탭은 준비 중 안내를 보인다", async (tab, text) => {
-  renderMembers(`/admin/members/p-kim/${tab}`);
+test("usage 탭은 준비 중 안내를 보인다", async () => {
+  renderMembers("/admin/members/p-kim/usage");
 
-  expect(await screen.findByText(text)).toBeInTheDocument();
+  expect(
+    await screen.findByText(/확정 후 열립니다\(기획 확인 대기\)/),
+  ).toBeInTheDocument();
 });
 
 test("탭을 누르면 주소가 바뀌고 알 수 없는 탭은 프로필로 돌아간다", async () => {

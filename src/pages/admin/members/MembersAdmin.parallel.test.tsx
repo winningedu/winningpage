@@ -80,6 +80,20 @@ test("기본 탭의 연결 정보 요청은 회원 응답 전에 함께 나간�
   expect(requested().filter((p) => p === `${MEMBER}/links`)).toHaveLength(1);
 });
 
+test("주소의 탭이 상담이면 상담 목록 요청이 회원 응답 전에 함께 나간다", async () => {
+  const pending = serveDeferred([MEMBER, `${MEMBER}/consults`]);
+  renderMembers("/admin/members/p-student/consult");
+
+  await waitFor(() => expect(requested()).toContain(MEMBER));
+  await waitFor(() => expect(requested()).toContain(`${MEMBER}/consults`));
+
+  pending.get(MEMBER)?.resolve(KIM);
+  pending.get(`${MEMBER}/consults`)?.resolve({ items: [] });
+  expect(
+    await screen.findByText("등록된 상담이 없습니다."),
+  ).toBeInTheDocument();
+});
+
 test("주소의 탭이 결제내역이면 주문 요청이 회원 응답 전에 함께 나간다", async () => {
   const pending = serveDeferred([MEMBER, `${MEMBER}/orders`]);
   renderMembers("/admin/members/p-student/pay");
