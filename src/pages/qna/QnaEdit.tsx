@@ -7,6 +7,7 @@ import {
   LOCKED_TEXT,
   qnaErrorMessage,
   REDACTED_TEXT,
+  rejectedUploadId,
   submitErrorMessage,
 } from "./errors";
 import { authorLabelOf, toUpdateBody, valuesOf } from "./formValues";
@@ -59,7 +60,10 @@ export default function QnaEdit() {
     );
   }
 
-  function submit(values: QnaFormValues) {
+  function submit(
+    values: QnaFormValues,
+    dropUpload: (attachmentId: string) => void,
+  ) {
     if (!userId) return;
     update.mutate(toUpdateBody(values), {
       onSuccess: () => {
@@ -67,6 +71,8 @@ export default function QnaEdit() {
         navigate(viewPath);
       },
       onError: (error) => {
+        const rejected = rejectedUploadId(error);
+        if (rejected) dropUpload(rejected);
         if (error instanceof ApiError && error.status === 401) {
           saveDraft(draftKey, userId, values);
           navigate(`/login?redirect=${encodeURIComponent(`${viewPath}/edit`)}`);
