@@ -242,7 +242,7 @@ describe("SiteFooter - 위닝 SNS 아이콘", () => {
       "https://pf.kakao.com/_EfjwX",
       "https://blog.naver.com/winningedu",
       "https://clip.naver.com/@winningedu",
-      "https://www.youtube.com/@winningedu-100",
+      "https://www.youtube.com/@winningedu-100/shorts",
       "https://www.instagram.com/winningedu.official/",
     ]);
     for (const link of links) {
