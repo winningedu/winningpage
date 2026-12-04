@@ -13,7 +13,7 @@ export const LIST = "admin/qna/posts";
 export const ID1 = "7f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";
 export const ID2 = "8a4d3b21-6c2f-4d66-8b63-1a7e2a9a0c22";
 export const ATT1 = "9b5e4c32-7d3a-4e77-9c74-2b8f3b0b1d33";
-export const ATT2 = "ac6f5d43-8e4b-4f88-8d85-3c9a4c1c2e44";
+const ATT2 = "ac6f5d43-8e4b-4f88-8d85-3c9a4c1c2e44";
 export const ADMIN1 = "bd7a6e54-9f5c-4a99-9e96-4dab5d2d3f55";
 
 export const usageRow = {

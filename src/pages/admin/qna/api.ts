@@ -1,27 +1,44 @@
 // 온라인문의 관리 화면의 서버 호출. 응답은 shared/qna 계약 스키마로 검증하고 조회는 react-query 키로 묶는다.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { z } from "zod";
 import { api } from "@/lib/http/client";
 import {
   type AdminExportQuery,
   type AdminListQuery,
   adminAnswerSavedSchema,
+  type adminAssigneeBody,
   adminAssigneesSchema,
   adminDetailSchema,
   adminExportSchema,
   adminListSchema,
+  type adminMemoBody,
+  type adminRedactBody,
   adminSavedSchema,
+  type adminStatusBody,
+  type adminVersionBody,
 } from "../../../../shared/qna/admin.js";
 import { attachmentUrlSchema } from "../../../../shared/qna/uploads.js";
 
 /** 답변 외 동작. 하위 경로마다 감사 행이 따로 남는다. */
 export type QnaAction =
-  | { method: "patch"; path: "status" | "memo" | "assignee"; json: object }
-  | { method: "post"; path: "hide" | "unhide" | "redact"; json: object };
+  | { method: "patch"; path: "status"; json: z.input<typeof adminStatusBody> }
+  | { method: "patch"; path: "memo"; json: z.input<typeof adminMemoBody> }
+  | {
+      method: "patch";
+      path: "assignee";
+      json: z.input<typeof adminAssigneeBody>;
+    }
+  | {
+      method: "post";
+      path: "hide" | "unhide";
+      json: z.input<typeof adminVersionBody>;
+    }
+  | { method: "post"; path: "redact"; json: z.input<typeof adminRedactBody> };
 
 const BASE = "admin/qna";
 
-export const keys = {
+const keys = {
   all: ["admin", "qna"] as const,
   list: (query: AdminListQuery) => [...keys.all, "list", query] as const,
   detail: (id: string) => [...keys.all, "detail", id] as const,
