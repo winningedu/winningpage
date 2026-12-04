@@ -25,12 +25,6 @@ import {
   uploadUrlResponse,
 } from "../../../shared/qna/uploads.js";
 
-interface UploadInput {
-  file: File;
-  /** 확장자로 채운 형식. 브라우저가 file.type 을 비워 보내는 경우가 있다. */
-  mime: QnaMime;
-}
-
 const KEYS = {
   all: ["qna"],
   list: (query: QnaListQuery) => ["qna", "posts", query],
@@ -114,7 +108,8 @@ export function useDeletePost(id: string) {
  */
 export function useUploadAttachment() {
   return useMutation({
-    mutationFn: async ({ file, mime }: UploadInput) => {
+    // mime 은 확장자로 채운 형식이다. 브라우저가 file.type 을 비워 보내는 경우가 있다.
+    mutationFn: async ({ file, mime }: { file: File; mime: QnaMime }) => {
       const target = await api
         .post("qna/upload-url", {
           json: { fileName: file.name, mimeType: mime, byteSize: file.size },
