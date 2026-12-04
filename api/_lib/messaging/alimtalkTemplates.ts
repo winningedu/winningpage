@@ -311,6 +311,51 @@ ${siteBrand()} 계정의 카카오 로그인 연결이 해제되었습니다.
     smsFallback: () =>
       `[${siteBrand()}] 카카오 연결이 해제되었습니다. 본인이 아니라면 온라인문의로 알려 주세요.`,
   },
+
+  // 아래 두 본문은 초안이다(out/build.py draft 1, 결정 25). 코드 환경변수를 채우기 전에 알리고 승인 문안
+  // (UO_6953, UO_6954, UO_6956, UO_6957)과 글자 단위로 대조해 이 본문을 승인 문안으로 바꾼다.
+
+  /** 온라인문의 답변 등록 안내. 작성자 본인 번호로 보낸다. */
+  qnaAnswered: {
+    codeEnv: "ALIGO_TPL_QNA_ANSWERED",
+    subject: "문의 답변 안내",
+    secretVars: ["고객명", "문의제목"],
+    build: (vars) => `안녕하세요, ${v(vars, "고객명")}님.
+${siteBrand()}에 남기신 문의에 답변이 등록되었습니다.
+
+■ 문의 제목: ${v(vars, "문의제목")}
+■ 답변 일시: ${v(vars, "답변일시")}
+
+아래 버튼을 눌러 답변을 확인해 주세요.`,
+    button: () => ({
+      name: "답변 확인하기",
+      linkType: "WL",
+      linkTypeName: "웹링크",
+      linkMo: `${siteWww()}/online-inquiry`,
+      linkPc: `${siteWww()}/online-inquiry`,
+    }),
+  },
+
+  /** 새 문의 접수 안내. 담당자 번호로 보낸다. */
+  consultReceived: {
+    codeEnv: "ALIGO_TPL_CONSULT_RECEIVED",
+    subject: "문의 접수 안내",
+    secretVars: ["신청자명"],
+    build: (vars) => `${siteBrand()}에 새 문의가 접수되었습니다.
+
+■ 접수 경로: ${v(vars, "접수경로")}
+■ 신청자: ${v(vars, "신청자명")}
+■ 접수 일시: ${v(vars, "접수일시")}
+
+관리자 화면에서 내용을 확인해 주세요.`,
+    button: () => ({
+      name: "관리자 화면 열기",
+      linkType: "WL",
+      linkTypeName: "웹링크",
+      linkMo: `${siteWww()}/admin`,
+      linkPc: `${siteWww()}/admin`,
+    }),
+  },
 } satisfies Record<string, AlimtalkTemplate>;
 
 export type AlimtalkTemplateKey = keyof typeof templates;
