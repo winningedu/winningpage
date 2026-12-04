@@ -110,6 +110,16 @@ beforeEach(() => {
 });
 
 describe("QnaEdit", () => {
+  test("수정 화면에도 제목은 모두에게 보인다는 안내를 보인다", async () => {
+    renderEdit();
+
+    expect(
+      await screen.findByText(
+        "비밀글도 제목은 모두에게 보여요. 제목에 개인정보를 적지 마세요.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   test("본인 글 값을 채우고 유형은 바꿀 수 없으며 작성자는 이름 (작성 때 소속)이다", async () => {
     renderEdit();
 
