@@ -28,6 +28,7 @@ import { membersDetail } from "./members-detail.js";
 import { mentorApplications } from "./mentor-applications.js";
 import { mentorApplicationsDetail } from "./mentor-applications-detail.js";
 import { premiumBook } from "./premium-book.js";
+import { qna } from "./qna.js";
 import { revenue } from "./revenue.js";
 import { revenuePending } from "./revenue-pending.js";
 import { revenueServices } from "./revenue-services.js";
@@ -78,6 +79,7 @@ export const admin = createAdminApp()
   .route("/mentor-applications", mentorApplications)
   .route("/mentor-applications", mentorApplicationsDetail)
   .route("/premium-book", premiumBook)
+  .route("/qna", qna)
   .route("/revenue", revenue)
   .route("/revenue", revenuePending)
   .route("/revenue", revenueServices)

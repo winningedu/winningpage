@@ -8,6 +8,10 @@ describe("ADMIN_MENU_KEYS", () => {
     expect(new Set(ADMIN_MENU_KEYS).size).toBe(ADMIN_MENU_KEYS.length);
   });
 
+  test("온라인문의 관리자 라우트가 쓰는 qnaPosts 키가 있다", () => {
+    expect(ADMIN_MENU_KEYS).toContain("qnaPosts");
+  });
+
   test("별칭 메뉴와 대상 메뉴가 함께 있다", () => {
     expect(ADMIN_MENU_KEYS).toEqual(
       expect.arrayContaining(["memberPurge", "memberPurgeLogs", "tenants"]),
