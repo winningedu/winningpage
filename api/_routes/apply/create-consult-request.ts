@@ -18,6 +18,7 @@ import {
   type createConsultRequestResponseSchema,
 } from "../../../shared/apply/create-consult-request.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+import { notifyConsultReceived } from "../../_lib/consult/notify.js";
 import { USAGE_GUIDE_SERVICE_OPTIONS } from "../../_lib/consult/usageGuideServices.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
@@ -226,11 +227,30 @@ export const createConsultRequest = publicFactory
       }
 
       // status는 기본값('new')에 맡긴다. 명시적으로 넣지 않는다.
-      const { error: insertError } = await supabase
+      const { data: saved, error: insertError } = await supabase
         .from("premium_consult_requests")
-        .insert(input);
+        .insert(input)
+        .select("id, created_at")
+        .single();
 
       if (insertError) throw insertError;
+
+      // 담당자 알림은 저장 뒤의 부가 일이다(결정 25). 실패해도 접수는 성공으로 답한다.
+      try {
+        await notifyConsultReceived(supabase, {
+          route: "consultRequest",
+          table: "premium_consult_requests",
+          rowId: saved.id,
+          applicantName: input.name,
+          receivedAt: saved.created_at,
+          authorId: null,
+        });
+      } catch (error) {
+        console.error(
+          "[create-consult-request] 담당자 알림 오류:",
+          error instanceof Error ? error.name : "unknown",
+        );
+      }
 
       return c.json({} satisfies Response);
     } catch (error) {
