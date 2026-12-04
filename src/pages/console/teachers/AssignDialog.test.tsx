@@ -92,6 +92,15 @@ describe("W16a 담당 표", () => {
     expect(within(extra).getByText("5반")).toBeTruthy();
   });
 
+  it("담당 표가 좁은 창에서 가로로 스크롤되도록 감싼다", () => {
+    stubApi({ "GET /api/console/groups": { body: { groups: [] } } });
+    open();
+
+    expect(screen.getByRole("table").parentElement?.className).toContain(
+      "overflow-x-auto",
+    );
+  });
+
   it("추가 담당을 해제하면 그 반만 지우는 요청을 보내고 목록을 다시 읽게 한다", async () => {
     const calls = stubApi({
       "GET /api/console/groups": { body: { groups: [] } },

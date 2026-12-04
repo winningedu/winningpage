@@ -36,7 +36,7 @@ export default function TeacherDialog({
           wide ? "sm:max-w-[35rem]" : "sm:max-w-[30rem]",
         )}
       >
-        <DialogTitle className="text-app-dialog-title font-semibold tracking-[-0.02em] text-ink-strong">
+        <DialogTitle className="break-words text-app-dialog-title font-semibold tracking-[-0.02em] text-ink-strong">
           {title}
         </DialogTitle>
         {children}

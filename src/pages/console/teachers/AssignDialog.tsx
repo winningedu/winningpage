@@ -82,39 +82,41 @@ export default function AssignDialog({
       wide
     >
       <div className="flex flex-col gap-4">
-        <table className="w-full text-app-label text-ink">
-          <thead>
-            <tr className="border-b border-line text-left text-ink-sub">
-              <th className="py-2 font-medium">구분</th>
-              <th className="py-2 font-medium">학년</th>
-              <th className="py-2 font-medium">반</th>
-              <th className="py-2 text-right font-medium">학생 수</th>
-              <th className="py-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {teacher.classes.map((c) => (
-              <tr key={c.id} className="border-b border-line">
-                <td className="py-2">{c.isPrimary ? "주 담당" : "추가"}</td>
-                <td className="py-2">
-                  {gradeGroupLabel(c.grade, c.groupName, gradeLabel)}
-                </td>
-                <td className="py-2">{`${c.name}반`}</td>
-                <td className="py-2 text-right">{c.activeStudents}</td>
-                <td className="py-2 text-right">
-                  <Button
-                    type="button"
-                    disabled={lastClass || busy}
-                    onClick={() => release(c.id)}
-                    className="h-8 rounded-lg bg-surface-muted px-3 text-app-label font-semibold text-ink-strong hover:bg-surface-muted disabled:opacity-40"
-                  >
-                    담당 해제
-                  </Button>
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-app-label text-ink">
+            <thead>
+              <tr className="border-b border-line text-left text-ink-sub">
+                <th className="py-2 font-medium">구분</th>
+                <th className="py-2 font-medium">학년</th>
+                <th className="py-2 font-medium">반</th>
+                <th className="py-2 text-right font-medium">학생 수</th>
+                <th className="py-2" />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {teacher.classes.map((c) => (
+                <tr key={c.id} className="border-b border-line">
+                  <td className="py-2">{c.isPrimary ? "주 담당" : "추가"}</td>
+                  <td className="py-2">
+                    {gradeGroupLabel(c.grade, c.groupName, gradeLabel)}
+                  </td>
+                  <td className="py-2">{`${c.name}반`}</td>
+                  <td className="py-2 text-right">{c.activeStudents}</td>
+                  <td className="py-2 text-right">
+                    <Button
+                      type="button"
+                      disabled={lastClass || busy}
+                      onClick={() => release(c.id)}
+                      className="h-8 rounded-lg bg-surface-muted px-3 text-app-label font-semibold text-ink-strong hover:bg-surface-muted disabled:opacity-40"
+                    >
+                      담당 해제
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {teacher.classes.length === 0 && (
           <p className="text-app-label text-ink-sub">담당 반이 아직 없어요</p>
         )}
