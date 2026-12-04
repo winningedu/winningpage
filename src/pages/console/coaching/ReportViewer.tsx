@@ -44,10 +44,10 @@ export default function ReportViewer({
         onContextMenu={(e) => e.preventDefault()}
       >
         <style>{PRINT_RULE}</style>
-        <DialogTitle className="px-6 pt-6 text-app-section font-semibold text-ink-strong">
+        <DialogTitle className="px-6 pt-6 break-words text-app-section font-semibold text-ink-strong">
           {title}
         </DialogTitle>
-        <div className="relative min-h-0 flex-1">
+        <div className="relative min-h-0 min-w-0 flex-1">
           <div className="h-full overflow-y-auto px-6 pb-6">
             <div className="relative flex flex-col gap-5">
               {report.isPending && (
@@ -64,7 +64,7 @@ export default function ReportViewer({
                 </p>
               )}
               {report.data?.summary && (
-                <p className="text-app-body text-ink-strong">
+                <p className="break-words text-app-body text-ink-strong">
                   {report.data.summary}
                 </p>
               )}
@@ -72,11 +72,11 @@ export default function ReportViewer({
                 // biome-ignore lint/suspicious/noArrayIndexKey: 서버가 준 순서 그대로 그린다
                 <section key={i} className="flex flex-col gap-1">
                   {s.title && (
-                    <h3 className="text-app-label font-semibold text-ink-strong">
+                    <h3 className="break-words text-app-label font-semibold text-ink-strong">
                       {s.title}
                     </h3>
                   )}
-                  <p className="whitespace-pre-line text-app-body text-ink-strong">
+                  <p className="break-words whitespace-pre-line text-app-body text-ink-strong">
                     {s.text}
                   </p>
                 </section>

@@ -146,20 +146,26 @@ export default function ServiceWindow({
                     className="flex flex-col gap-1 rounded-xl bg-surface-muted p-4"
                   >
                     <dt className="text-app-caption text-ink-sub">{m.label}</dt>
-                    <dd className="text-app-card-title font-bold text-ink-strong">
+                    <dd className="break-words text-app-card-title font-bold text-ink-strong">
                       {m.value}
                     </dd>
                     {m.sub && (
-                      <dd className="text-app-caption text-ink-sub">{m.sub}</dd>
+                      <dd className="break-words text-app-caption text-ink-sub">
+                        {m.sub}
+                      </dd>
                     )}
                   </div>
                 ))}
               </dl>
               {d.notice && (
-                <p className="text-app-caption text-ink-sub">{d.notice}</p>
+                <p className="break-words text-app-caption text-ink-sub">
+                  {d.notice}
+                </p>
               )}
               {d.summary && (
-                <p className="text-app-body text-ink-strong">{d.summary}</p>
+                <p className="break-words text-app-body text-ink-strong">
+                  {d.summary}
+                </p>
               )}
               {d.bars && <AreaBars bars={d.bars} />}
               {d.table && <DataTable table={d.table} />}
@@ -170,7 +176,10 @@ export default function ServiceWindow({
                     상담 포인트
                   </h3>
                   {d.points.map((p) => (
-                    <p key={p} className="text-app-body text-ink-strong">
+                    <p
+                      key={p}
+                      className="break-words text-app-body text-ink-strong"
+                    >
                       {p}
                     </p>
                   ))}

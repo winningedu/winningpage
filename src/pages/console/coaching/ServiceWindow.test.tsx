@@ -19,6 +19,8 @@ import {
   stubApi,
 } from "../testUtils";
 import CoachingPage from "./CoachingPage";
+import ReportViewer from "./ReportViewer";
+import ServiceWindow from "./ServiceWindow";
 import type { Coaching } from "./types";
 
 const routes = [
@@ -437,5 +439,74 @@ describe("W9b 리포트 보기 전용", () => {
         "리포트를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요",
       ),
     ).toBeTruthy();
+  });
+});
+
+const LONG = "z".repeat(200);
+
+describe("긴 문구가 창 밖으로 넘치지 않는다", () => {
+  it("서비스 상세의 지표 값, 보조 문구, 안내, 요약, 상담 포인트에 break-words 를 단다", async () => {
+    stubApi({
+      "GET /api/console/coaching/service?studentId=s1&service=goal": {
+        body: {
+          detail: {
+            ...goalDetail.detail,
+            metrics: [{ label: "지표", value: `v${LONG}`, sub: `s${LONG}` }],
+            notice: `n${LONG}`,
+            summary: `m${LONG}`,
+            points: [`p${LONG}`],
+          },
+        },
+      },
+    });
+    renderRoutes(
+      [
+        {
+          path: "/p",
+          element: (
+            <ServiceWindow studentId="s1" service="goal" onClose={vi.fn()} />
+          ),
+        },
+      ],
+      "/p",
+    );
+
+    for (const prefix of ["v", "s", "n", "m", "p"]) {
+      const el = await screen.findByText(`${prefix}${LONG}`);
+      expect(el.className, prefix).toContain("break-words");
+    }
+  });
+
+  it("리포트의 제목, 요약, 소제목, 본문에 break-words 를 단다", async () => {
+    stubApi({
+      "GET /api/console/coaching/report?studentId=s1&service=goal": {
+        body: {
+          title: `t${LONG}`,
+          summary: `m${LONG}`,
+          sections: [{ title: `h${LONG}`, text: `b${LONG}` }],
+        },
+      },
+    });
+    renderRoutes(
+      [
+        {
+          path: "/p",
+          element: (
+            <ReportViewer
+              studentId="s1"
+              service="goal"
+              fallbackTitle="리포트"
+              onClose={vi.fn()}
+            />
+          ),
+        },
+      ],
+      "/p",
+    );
+
+    for (const prefix of ["t", "m", "h", "b"]) {
+      const el = await screen.findByText(`${prefix}${LONG}`);
+      expect(el.className, prefix).toContain("break-words");
+    }
   });
 });
