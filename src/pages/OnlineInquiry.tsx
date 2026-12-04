@@ -1,7 +1,10 @@
+import { useQuery } from "@tanstack/react-query";
 import kakaoChatPhone from "@/assets/inquiry/kakao-chat-phone.png";
 import kakaoLogo from "@/assets/inquiry/kakao-logo.png";
 import { COMPANY } from "@/data/company";
+import { appSettingBoolQuery } from "@/lib/admission/appSetting";
 import { trackEvent } from "@/lib/analytics";
+import QnaBoard from "@/pages/qna/QnaBoard";
 
 // 온라인 문의 — 카카오톡 채널 상담 유도 랜딩 (Figma 4275:2588).
 // 러프 구현 방침: 구조·위계·컬러·카피는 시안대로, 세부 수치는 재량.
@@ -30,6 +33,13 @@ const FEATURE_CARDS = [
 
 export default function OnlineInquiry() {
   const kakaoChannelUrl = COMPANY.kakaoChannelUrl;
+  // 게시판 출시 스위치. true 일 때만 안내 한 줄과 아래 게시판을 그린다(null 은 미확인이라 그리지 않는다).
+  const boardOpen =
+    useQuery({
+      ...appSettingBoolQuery("qna_board_enabled"),
+      refetchOnWindowFocus: false,
+      retry: false,
+    }).data === true;
 
   return (
     <main className="min-h-screen bg-white pt-16 text-[#0D1B2A]">
@@ -95,10 +105,17 @@ export default function OnlineInquiry() {
                   버튼을 누르면 위닝에듀 카카오톡 채널 채팅창이 새 창으로
                   열립니다.
                 </p>
+                {boardOpen ? (
+                  <p className="break-keep text-sm font-medium text-[#2f2f2f]">
+                    게시판에 남긴 문의는 답변이 등록되면 알림톡으로 알려 드려요.
+                  </p>
+                ) : null}
               </div>
             ) : null}
           </div>
         </div>
+
+        {boardOpen ? <QnaBoard /> : null}
       </div>
     </main>
   );
