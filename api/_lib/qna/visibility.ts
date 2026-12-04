@@ -1,11 +1,8 @@
-// 온라인문의 보기 규칙(결정 4, 7). 잠긴 글 = 비밀글 또는 관리자 숨김 글. 남의 잠긴 글은 목록에서 제목을 가리고 상세, 첨부는 404 다.
+// 온라인문의 보기 규칙(결정 33, 34, 7). 잠긴 글 = 비밀글 또는 미게시 글. 남의 잠긴 글은 상세, 첨부가 404 다.
+// 목록에서는 비밀글도 실제 제목과 자물쇠를 보이고, 미게시 글은 작성자 본인에게만 내려간다(라우트가 거른다).
 // 응답으로 나가는 모양은 이 파일이 만든다. author_id, 관리자 칸, 가리기 전 원문은 여기서 골라 담지 않으므로 응답에 실리지 않는다.
 
-import {
-  QNA_SECRET_TITLE,
-  type QnaPostDetail,
-  type QnaPostList,
-} from "../../../shared/qna/posts.js";
+import type { QnaPostDetail, QnaPostList } from "../../../shared/qna/posts.js";
 import { maskName } from "../console/maskName.js";
 import type { QnaAttachment, QnaPost } from "./types.js";
 
@@ -30,13 +27,13 @@ export function toListItem(
   uid: string | null,
 ): QnaPostList["items"][number] {
   const mine = isMine(row, uid);
-  const locked = isLocked(row);
   return {
     id: row.id,
     number: row.number,
     kind: row.kind,
-    title: locked && !mine ? QNA_SECRET_TITLE : row.title,
-    locked,
+    title: row.title,
+    locked: row.is_secret,
+    unpublished: row.hidden_at !== null,
     authorName: mine ? row.author_name : maskQnaName(row.author_name),
     status: row.status,
     createdAt: new Date(row.created_at).toISOString(),

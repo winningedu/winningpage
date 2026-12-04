@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import { QNA_SECRET_TITLE } from "../../../shared/qna/posts.js";
 import type { QnaPost } from "./types.js";
 import {
   isLocked,
@@ -55,14 +54,15 @@ describe("보기 규칙", () => {
     expect(isMine({ ...ROW, author_id: null }, null)).toBe(false);
   });
 
-  test("목록: 남의 잠긴 글은 제목을 가리고 이름을 가리며 Z 시각을 준다", () => {
+  test("목록: 남의 비밀글도 실제 제목과 자물쇠를 주고 이름은 가리며 Z 시각을 준다", () => {
     const item = toListItem({ ...ROW, is_secret: true }, "u2");
     expect(item).toEqual({
       id: "p1",
       number: 7,
       kind: "usage",
-      title: QNA_SECRET_TITLE,
+      title: "제목",
       locked: true,
+      unpublished: false,
       authorName: "김*늘",
       status: "waiting",
       createdAt: "2026-12-04T01:02:03.000Z",
@@ -70,14 +70,15 @@ describe("보기 규칙", () => {
     });
   });
 
-  test("목록: 본인 잠긴 글은 제목과 실명을 그대로 준다", () => {
+  test("목록: 본인 미게시 글은 제목과 실명을 주고 자물쇠 없이 미게시로 표시한다", () => {
     const item = toListItem(
       { ...ROW, hidden_at: "2026-12-04T00:00:00Z" },
       "u1",
     );
     expect(item).toMatchObject({
       title: "제목",
-      locked: true,
+      locked: false,
+      unpublished: true,
       authorName: "김하늘",
       isMine: true,
     });
@@ -96,6 +97,7 @@ describe("보기 규칙", () => {
         "number",
         "status",
         "title",
+        "unpublished",
       ].sort(),
     );
   });

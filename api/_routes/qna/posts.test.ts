@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { QNA_PAGE_SIZE, QNA_SECRET_TITLE } from "../../../shared/qna/posts.js";
+import { QNA_PAGE_SIZE } from "../../../shared/qna/posts.js";
 import {
   callQna,
   createQnaFake,
@@ -237,8 +237,9 @@ describe("GET /api/qna/posts", () => {
     });
     const items = res.body?.items as Record<string, unknown>[];
     expect(items[0]).toMatchObject({
-      title: QNA_SECRET_TITLE,
+      title: "제목",
       locked: true,
+      unpublished: false,
       authorName: "김*늘",
       createdAt: "2026-12-04T01:02:03.000Z",
       isMine: false,
@@ -287,40 +288,72 @@ describe("GET /api/qna/posts", () => {
     });
   });
 
-  test("제목 검색은 잠기지 않은 글과 본인 글에만 걸고 검색어는 or() 에 넣지 않는다", async () => {
+  test("로그인 없는 목록은 미게시 글을 서버에서 뺀다", async () => {
+    const fake = setup();
+    await callQna(app, "GET", "/api/qna/posts");
+    expect(postsQuery(fake)).toContainEqual({
+      method: "is",
+      args: ["hidden_at", null],
+    });
+    expect(postsQuery(fake).some((c) => c.method === "or")).toBe(false);
+  });
+
+  test("로그인한 목록은 미게시 글 중 본인 글만 남긴다", async () => {
+    const fake = setup();
+    await callQna(app, "GET", "/api/qna/posts", { token: true });
+    const calls = postsQuery(fake);
+    expect(calls).toContainEqual({
+      method: "or",
+      args: [`hidden_at.is.null,author_id.eq.${USER_ID}`],
+    });
+    expect(calls).not.toContainEqual({
+      method: "is",
+      args: ["hidden_at", null],
+    });
+  });
+
+  test("본인 미게시 글은 unpublished 로 내려간다", async () => {
+    setup({
+      tables: {
+        qna_posts: () => ({
+          data: [
+            row({ author_id: USER_ID, hidden_at: "2026-12-04T00:00:00Z" }),
+          ],
+          count: 1,
+        }),
+      },
+    });
+    const res = await callQna(app, "GET", "/api/qna/posts", { token: true });
+    expect(((res.body?.items ?? []) as unknown[])[0]).toMatchObject({
+      unpublished: true,
+      locked: false,
+      isMine: true,
+    });
+  });
+
+  test("제목 검색은 비밀글도 포함하고 검색어는 or() 에 넣지 않는다", async () => {
     const fake = setup();
     await callQna(app, "GET", "/api/qna/posts?q=%EB%B9%84%EB%B0%80_%25,x)", {
       token: true,
     });
     const calls = postsQuery(fake);
     expect(calls).toContainEqual({
-      method: "or",
-      args: [
-        `and(is_secret.eq.false,hidden_at.is.null),author_id.eq.${USER_ID}`,
-      ],
-    });
-    expect(calls).toContainEqual({
       method: "ilike",
       args: ["title", "%비밀\\_\\%x%"],
     });
     const or = calls.find((c) => c.method === "or")?.args[0] as string;
+    expect(or).toBe(`hidden_at.is.null,author_id.eq.${USER_ID}`);
+    expect(or).not.toContain("is_secret");
     expect(or).not.toContain("비밀");
   });
 
-  test("로그인 없는 검색은 잠기지 않은 글만 건다", async () => {
+  test("로그인 없는 검색도 비밀글은 거르지 않고 미게시 글만 뺀다", async () => {
     const fake = setup();
     await callQna(app, "GET", "/api/qna/posts?q=abc");
-    expect(postsQuery(fake)).toContainEqual({
-      method: "or",
-      args: ["and(is_secret.eq.false,hidden_at.is.null)"],
-    });
-  });
-
-  test("검색어가 없으면 잠금 조건을 걸지 않고 목록에 잠긴 글을 둔다", async () => {
-    const fake = setup();
-    await callQna(app, "GET", "/api/qna/posts");
-    expect(postsQuery(fake).some((c) => c.method === "or")).toBe(false);
-    expect(postsQuery(fake).some((c) => c.method === "ilike")).toBe(false);
+    const calls = postsQuery(fake);
+    expect(calls).toContainEqual({ method: "is", args: ["hidden_at", null] });
+    expect(calls.some((c) => c.method === "or")).toBe(false);
+    expect(calls.some((c) => c.args[0] === "is_secret")).toBe(false);
   });
 
   test("kind 로 거른다", async () => {
