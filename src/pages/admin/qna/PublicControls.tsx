@@ -14,12 +14,10 @@ interface RedactDraft {
   body: string;
 }
 
-const HIDE_NOTICE =
-  "공개 글에 개인정보가 보이면 비공개로 바꿔요. 누가 언제 바꿨는지 기록해요.";
 const REDACT_NOTICE =
   "본문의 연락처 같은 개인정보를 가려서 다시 올려요. 원문은 기록으로만 남아요.";
 
-// 비공개 전환과 해제(약관 임시조치 해제, 잘못 숨긴 글 되돌리기), 개인정보 가리기. 수정 권한일 때만 그린다.
+// 개인정보 가리기. 수정 권한일 때만 그린다. 미게시와 다시 게시는 UnpublishButton 이 상태 옆에 있다.
 export default function PublicControls({ post }: { post: AdminQnaDetail }) {
   const { run, busy } = useRunAction(post.id);
   const [redact, setRedact] = useState<RedactDraft | null>(null);
@@ -52,50 +50,6 @@ export default function PublicControls({ post }: { post: AdminQnaDetail }) {
   return (
     <Section title="공개 관리">
       <div className="space-y-4 px-5 py-4">
-        <div>
-          <p className="mb-2 text-sm text-muted-foreground">{HIDE_NOTICE}</p>
-          {post.hiddenAt ? (
-            <ActionButton
-              variant="light"
-              disabled={busy}
-              onClick={async () => {
-                const ok = await confirmAdmin({
-                  title: "이 글을 다시 공개할까요?",
-                  description: "해제하면 공개 목록에 다시 보여요.",
-                  confirmLabel: "공개",
-                });
-                if (!ok) return;
-                void run(
-                  { method: "post", path: "unhide", json: { updatedAt } },
-                  "비공개를 해제했어요.",
-                );
-              }}
-            >
-              비공개 해제
-            </ActionButton>
-          ) : (
-            <ActionButton
-              variant="light"
-              disabled={busy}
-              onClick={async () => {
-                const ok = await confirmAdmin({
-                  title: "이 글을 비공개로 전환할까요?",
-                  description:
-                    "전환하면 작성자와 관리자만 볼 수 있어요. 비공개 해제로 되돌릴 수 있어요.",
-                  confirmLabel: "전환",
-                });
-                if (!ok) return;
-                void run(
-                  { method: "post", path: "hide", json: { updatedAt } },
-                  "비공개로 전환했어요.",
-                );
-              }}
-            >
-              비공개로 전환
-            </ActionButton>
-          )}
-        </div>
-
         {redact ? (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">{REDACT_NOTICE}</p>
