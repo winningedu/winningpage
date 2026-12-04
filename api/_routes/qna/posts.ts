@@ -179,9 +179,6 @@ const readGuard = publicRoute({
   headers: NO_STORE,
 });
 
-/** 잠기지 않은 글의 조건. or() 에는 고정된 열 조건과 회원 id(uuid)만 넣고 검색어는 넣지 않는다. */
-const UNLOCKED = "and(is_secret.eq.false,hidden_at.is.null)";
-
 export const posts = baseFactory
   .createApp()
   .get("/author", memberGuard, async (c) => {
@@ -210,11 +207,12 @@ export const posts = baseFactory
       .range((page - 1) * QNA_PAGE_SIZE, page * QNA_PAGE_SIZE - 1);
     if (kind) query = query.eq("kind", kind);
     if (mine && uid) query = query.eq("author_id", uid);
-    if (q) {
-      query = query
-        .or(uid ? `${UNLOCKED},author_id.eq.${uid}` : UNLOCKED)
-        .ilike("title", `%${escapeIlike(q)}%`);
-    }
+    // 미게시 글은 본인에게만(결정 34). 개수와 쪽이 맞도록 서버에서 거른다. or() 에는 고정된 열 조건과 회원 id(uuid)만 넣는다.
+    query = uid
+      ? query.or(`hidden_at.is.null,author_id.eq.${uid}`)
+      : query.is("hidden_at", null);
+    // 비밀글도 제목 검색에 포함한다(결정 33).
+    if (q) query = query.ilike("title", `%${escapeIlike(q)}%`);
     const { data, error, count } = await query;
     // 끝을 넘은 쪽은 PostgREST 가 범위 오류(PGRST103)로 답한다. 빈 목록으로 돌려준다.
     if (error && error.code !== OUT_OF_RANGE) throw qnaDbError(error);

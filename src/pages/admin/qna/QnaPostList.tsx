@@ -64,7 +64,7 @@ const STATUS_OPTIONS = Object.keys(STATUS_LABEL) as QnaStatus[];
 function flagsOf(row: ExportRow): string {
   return [
     row.isSecret && "비밀",
-    row.hidden && "숨김",
+    row.hidden && "미게시",
     row.deleted && "삭제",
     row.redacted && "가림",
   ]
@@ -104,7 +104,7 @@ function Flags({
       {row.isSecret && (
         <span className="mr-1 text-muted-foreground">[비밀]</span>
       )}
-      {row.hidden && <span className="mr-1 text-amber-700">[숨김]</span>}
+      {row.hidden && <span className="mr-1 text-amber-700">[미게시]</span>}
       {row.deleted && <span className="mr-1 text-destructive">[삭제]</span>}
     </>
   );

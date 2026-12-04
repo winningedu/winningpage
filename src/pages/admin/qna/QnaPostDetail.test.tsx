@@ -1,4 +1,4 @@
-// 온라인문의 관리 상세. 표시, 답변과 알림 결과 토스트, 도입 문의 상태와 담당자, 메모, 숨김, 가리기, 충돌, 첨부, 읽기 전용.
+// 온라인문의 관리 상세. 표시, 답변과 알림 결과 토스트, 도입 문의 상태와 담당자, 메모, 미게시, 가리기, 충돌, 첨부, 읽기 전용.
 
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
@@ -165,75 +165,63 @@ test("메모를 저장하고, 비우면 null 로 보낸다", async () => {
   });
 });
 
-test("비공개로 전환은 먼저 확인을 묻고, 취소하면 보내지 않고 확인하면 보낸다", async () => {
+test("미게시는 상태 옆 문의 정보 칸에 있고, 먼저 확인을 묻고, 취소하면 보내지 않고 확인하면 보낸다", async () => {
   on("POST", `${POST1}/hide`, { updatedAt: NEXT });
   renderQna(`${PATH}/${ID1}`);
 
-  fireEvent.click(await screen.findByRole("button", { name: "비공개로 전환" }));
+  const button = await screen.findByRole("button", { name: "미게시" });
   expect(
-    await screen.findByText("이 글을 비공개로 전환할까요?"),
+    button.compareDocumentPosition(screen.getByText("질문")) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  fireEvent.click(button);
+  expect(
+    await screen.findByText("이 글을 미게시로 바꿀까요?"),
   ).toBeInTheDocument();
   expect(
     screen.getByText(
-      "전환하면 작성자와 관리자만 볼 수 있어요. 비공개 해제로 되돌릴 수 있어요.",
+      "미게시하면 공개 게시판에서 사라지고 작성자 본인에게만 보여요. 다시 게시로 되돌릴 수 있고, 누가 언제 바꿨는지 기록해요.",
     ),
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "취소" }));
   await waitFor(() =>
-    expect(screen.queryByText("이 글을 비공개로 전환할까요?")).toBeNull(),
+    expect(screen.queryByText("이 글을 미게시로 바꿀까요?")).toBeNull(),
   );
   expect(callsTo("POST", `${POST1}/hide`)).toHaveLength(0);
 
-  fireEvent.click(screen.getByRole("button", { name: "비공개로 전환" }));
-  fireEvent.click(await screen.findByRole("button", { name: "전환" }));
-  await waitFor(() => expect(toastTitle()).toBe("비공개로 전환했어요."));
+  fireEvent.click(screen.getByRole("button", { name: "미게시" }));
+  fireEvent.click(await screen.findByRole("button", { name: "미게시하기" }));
+  await waitFor(() => expect(toastTitle()).toBe("미게시로 바꿨어요."));
   expect(callsTo("POST", `${POST1}/hide`)).toHaveLength(1);
-});
-
-test("비공개로 전환하고, 숨긴 글은 비공개 해제를 보인다", async () => {
-  on("POST", `${POST1}/hide`, { updatedAt: NEXT });
-  renderQna(`${PATH}/${ID1}`);
-
-  expect(
-    await screen.findByText(
-      "공개 글에 개인정보가 보이면 비공개로 바꿔요. 누가 언제 바꿨는지 기록해요.",
-    ),
-  ).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "비공개로 전환" }));
-  fireEvent.click(await screen.findByRole("button", { name: "전환" }));
-  await waitFor(() => expect(toastTitle()).toBe("비공개로 전환했어요."));
   expect(callsTo("POST", `${POST1}/hide`)[0]?.options.json).toEqual({
     updatedAt: VERSION,
   });
-  cleanup();
-
-  on("GET", POST2, { ...introDetail, hiddenAt: "2026-11-30T00:00:00Z" });
-  on("POST", `${POST2}/unhide`, { updatedAt: NEXT });
-  renderQna(`${PATH}/${ID2}`);
-  fireEvent.click(await screen.findByRole("button", { name: "비공개 해제" }));
-  fireEvent.click(await screen.findByRole("button", { name: "공개" }));
-  await waitFor(() =>
-    expect(callsTo("POST", `${POST2}/unhide`)).toHaveLength(1),
-  );
 });
 
-test("비공개 해제는 먼저 확인을 묻고, 취소하면 보내지 않는다", async () => {
+test("미게시 글은 다시 게시 버튼과 미게시 표시를 보이고, 다시 게시는 확인 뒤 보낸다", async () => {
   on("GET", POST2, { ...introDetail, hiddenAt: "2026-11-30T00:00:00Z" });
   on("POST", `${POST2}/unhide`, { updatedAt: NEXT });
   renderQna(`${PATH}/${ID2}`);
 
-  fireEvent.click(await screen.findByRole("button", { name: "비공개 해제" }));
+  expect(await screen.findByText("미게시")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "미게시" })).toBeNull();
+  fireEvent.click(await screen.findByRole("button", { name: "다시 게시" }));
   expect(
-    await screen.findByText("이 글을 다시 공개할까요?"),
+    await screen.findByText("이 글을 다시 게시할까요?"),
   ).toBeInTheDocument();
   expect(
-    screen.getByText("해제하면 공개 목록에 다시 보여요."),
+    screen.getByText("다시 게시하면 공개 목록에 다시 보여요."),
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "취소" }));
   await waitFor(() =>
-    expect(screen.queryByText("이 글을 다시 공개할까요?")).toBeNull(),
+    expect(screen.queryByText("이 글을 다시 게시할까요?")).toBeNull(),
   );
   expect(callsTo("POST", `${POST2}/unhide`)).toHaveLength(0);
+
+  fireEvent.click(screen.getByRole("button", { name: "다시 게시" }));
+  fireEvent.click(await screen.findByRole("button", { name: "게시하기" }));
+  await waitFor(() => expect(toastTitle()).toBe("다시 게시했어요."));
+  expect(callsTo("POST", `${POST2}/unhide`)).toHaveLength(1);
 });
 
 test("개인정보 가리기는 고친 제목과 본문을 보내고, 가리기 전 원문을 보인다", async () => {
@@ -302,8 +290,8 @@ test("다른 관리자가 먼저 바꿨으면(409) 알리고 다시 불러온다
   });
   renderQna(`${PATH}/${ID1}`);
 
-  fireEvent.click(await screen.findByRole("button", { name: "비공개로 전환" }));
-  fireEvent.click(await screen.findByRole("button", { name: "전환" }));
+  fireEvent.click(await screen.findByRole("button", { name: "미게시" }));
+  fireEvent.click(await screen.findByRole("button", { name: "미게시하기" }));
 
   await waitFor(() =>
     expect(toastTitle()).toBe(
@@ -346,7 +334,7 @@ test("읽기 권한만 있으면 바꾸는 버튼이 없다", async () => {
     await screen.findByText("이수희", { exact: false }),
   ).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "답변 등록" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "비공개로 전환" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "미게시" })).toBeNull();
   expect(screen.queryByRole("button", { name: "개인정보 가리기" })).toBeNull();
   expect(screen.queryByRole("button", { name: "메모 저장" })).toBeNull();
   expect(screen.queryByRole("combobox", { name: "상태" })).toBeNull();
