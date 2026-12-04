@@ -4,14 +4,24 @@
 // 권한: 메뉴 products. GET 은 view, 쓰기는 edit.
 // 카테고리는 products.service_key 묶음(이름 service_name, 설명 service_desc)이고, 상품이 아직 없는 카테고리만 product_categories 에 둔다.
 
+import { randomUUID } from "node:crypto";
+import { categoryCreateBody } from "../../../shared/products/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { validate } from "../../_lib/hono/validate.js";
 
 const listGuard = admin({
   permission: { key: "products" },
   unhandledMessage: "상품 목록을 불러오지 못했어요.",
   logLabel: "[admin/products]",
+});
+
+const categoryCreateGuard = admin({
+  permission: { key: "products", level: "edit" },
+  audit: { action: "create" },
+  unhandledMessage: "카테고리를 추가하지 못했어요.",
+  logLabel: "[admin/products/categories]",
 });
 
 export const products = adminFactory
@@ -75,4 +85,21 @@ export const products = adminFactory
     }
     return c.json({ categories: [...categories.values()], items });
   })
-  .all("/", methodNotAllowed("GET"));
+  .all("/", methodNotAllowed("GET"))
+  // POST /categories { name, description? }: 새 카테고리를 product_categories 에 만든다. 키는 서버가 만든 uuid 다.
+  .post(
+    "/categories",
+    categoryCreateGuard,
+    validate("json", categoryCreateBody),
+    async (c) => {
+      const { name, description } = c.req.valid("json");
+      const { data, error } = await c.var.supabaseAdmin
+        .from("product_categories")
+        .insert({ key: randomUUID(), name, description: description ?? null })
+        .select("key, name, description")
+        .single();
+      if (error) throw new Error("product_categories insert failed");
+      return c.json(data, 201);
+    },
+  )
+  .all("/categories", methodNotAllowed("POST"));

@@ -174,3 +174,54 @@ describe("GET /api/admin/products", () => {
     expect(problemCode(r.body)).toBe("FORBIDDEN");
   });
 });
+
+describe("POST /api/admin/products/categories", () => {
+  const url = { app, path: "/api/admin/products/categories" };
+  const post = (body: unknown) => callRoute(url, { method: "POST", body });
+  const created = (patch: Record<string, unknown> = {}) => ({
+    key: "k1",
+    name: "새 카테고리",
+    description: null,
+    ...patch,
+  });
+  // 중복 확인 읽기와 insert 가 같은 표를 쓰므로 호출에 insert 가 있는지로 답을 가른다.
+  const categoriesTable =
+    (existing: unknown[], inserted: Respond = ok(created())): Respond =>
+    (query) =>
+      argsOf(query, "insert")
+        ? inserted(query)
+        : { data: existing, error: null };
+
+  test("view 권한으로는 403 FORBIDDEN 이고 쓰지 않는다", async () => {
+    const admin = setup("view");
+    const r = await post({ name: "새 카테고리" });
+    expect(r.status).toBe(403);
+    expect(problemCode(r.body)).toBe("FORBIDDEN");
+    expect(admin.queries.map((q) => q.table)).not.toContain(
+      "product_categories",
+    );
+  });
+
+  test("edit 권한이면 201 과 새 카테고리를 돌려주고 uuid 키로 저장한다", async () => {
+    tables.products = ok([]);
+    tables.product_categories = categoriesTable(
+      [],
+      ok(created({ description: "설명" })),
+    );
+    const admin = setup("edit");
+    const r = await post({ name: " 새 카테고리 ", description: " 설명 " });
+    expect(r.status).toBe(201);
+    expect(r.body).toEqual(created({ description: "설명" }));
+    const insert = admin.queries
+      .filter((q) => q.table === "product_categories")
+      .map((q) => argsOf(q, "insert")?.[0])
+      .find(Boolean);
+    expect(insert).toEqual({
+      key: expect.stringMatching(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+      ),
+      name: "새 카테고리",
+      description: "설명",
+    });
+  });
+});
