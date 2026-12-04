@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   userId: null as string | null,
   usageGuide: false,
+  refresh: vi.fn(),
 }));
 
 vi.mock("@/config/site", async (importOriginal) => {
@@ -29,12 +30,15 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
   api: { get: mocks.get },
 }));
-vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+vi.mock("@/lib/supabase", () => ({
+  supabase: { auth: { refreshSession: mocks.refresh } },
+}));
 vi.mock("@/context/AuthProvider", () => ({
   useAuth: () => ({ userId: mocks.userId, isReady: true }),
 }));
 
 import { ToastProvider } from "@/context/ToastContext";
+import { ApiError } from "@/lib/http/client";
 import QnaBoard from "./QnaBoard";
 
 const ROWS = [
@@ -309,5 +313,36 @@ describe("QnaBoard 이용안내 안내 줄", () => {
         (_, node) => node?.tagName === "P" && node.textContent === LINE,
       ),
     ).toBeNull();
+  });
+});
+
+// "내 문의" 는 서버가 회원을 못 풀면 401 이다(검토 14 N3). 화면은 세션을 갱신하고 한 번 더 부른다.
+describe("QnaBoard 내 문의 401", () => {
+  test("세션을 갱신하고 다시 불러 내 글을 보인다", async () => {
+    mocks.userId = "u1";
+    respond(ROWS);
+    renderBoard();
+    await screen.findByText("리포트 PDF 저장이 안 돼요");
+    let calls = 0;
+    mocks.get.mockImplementation(() => ({
+      json: async () => {
+        calls += 1;
+        if (calls === 1)
+          throw new ApiError({
+            status: 401,
+            code: "unauthenticated",
+            detail: "x",
+          });
+        return { items: [ROWS[2]], total: 1, page: 1, pageSize: 10 };
+      },
+    }));
+
+    fireEvent.click(screen.getByRole("button", { name: "내 문의" }));
+
+    expect(await screen.findByText("내가 쓴 비밀글")).toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(screen.queryByText("리포트 PDF 저장이 안 돼요")).toBeNull(),
+    );
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });
 });
