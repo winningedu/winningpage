@@ -5,11 +5,15 @@
 // 카테고리는 products.service_key 묶음(이름 service_name, 설명 service_desc)이고, 상품이 아직 없는 카테고리만 product_categories 에 둔다.
 
 import { randomUUID } from "node:crypto";
+import type { z } from "zod";
 import {
+  type adminProductSchema,
   categoryCreateBody,
   categoryKeyParams,
   categoryUpdateBody,
   PRODUCT_ERROR,
+  productIdParams,
+  productUpdateBody,
 } from "../../../shared/products/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
@@ -19,6 +23,8 @@ import {
   ProblemError,
 } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
+
+type ProductRow = Omit<z.output<typeof adminProductSchema>, "is_bundle">;
 
 const listGuard = admin({
   permission: { key: "products" },
@@ -40,6 +46,33 @@ const categoryUpdateGuard = admin({
   logLabel: "[admin/products/categories/[key]]",
 });
 
+const PRODUCT_COLUMNS =
+  "id, service_key, service_name, service_desc, name, list_price, price, is_recommended, is_active, is_orderable, created_at, service_sort_order, sort_order";
+
+// 목록 읽기에만 쓰는 service_desc, 정렬 칸은 응답에 싣지 않는다.
+function toAdminProduct(product: ProductRow, isBundle: boolean) {
+  return {
+    id: product.id,
+    service_key: product.service_key,
+    service_name: product.service_name,
+    name: product.name,
+    list_price: product.list_price,
+    price: product.price,
+    is_recommended: product.is_recommended,
+    is_active: product.is_active,
+    is_orderable: product.is_orderable,
+    created_at: product.created_at,
+    is_bundle: isBundle,
+  };
+}
+
+const productUpdateGuard = admin({
+  permission: { key: "products", level: "edit" },
+  audit: { action: "update" },
+  unhandledMessage: "상품을 고치지 못했어요.",
+  logLabel: "[admin/products/id]",
+});
+
 const duplicateCategory = () =>
   new ProblemError(
     409,
@@ -56,9 +89,7 @@ export const products = adminFactory
     const [productRows, bundleRows, categoryRows] = await Promise.all([
       db
         .from("products")
-        .select(
-          "id, service_key, service_name, service_desc, name, list_price, price, is_recommended, is_active, is_orderable, created_at, service_sort_order, sort_order",
-        )
+        .select(PRODUCT_COLUMNS)
         .order("service_sort_order", { ascending: true })
         .order("sort_order", { ascending: true })
         .order("created_at", { ascending: true }),
@@ -87,19 +118,7 @@ export const products = adminFactory
           description: product.service_desc,
         });
       }
-      return {
-        id: product.id,
-        service_key: product.service_key,
-        service_name: product.service_name,
-        name: product.name,
-        list_price: product.list_price,
-        price: product.price,
-        is_recommended: product.is_recommended,
-        is_active: product.is_active,
-        is_orderable: product.is_orderable,
-        created_at: product.created_at,
-        is_bundle: bundleIds.has(product.id),
-      };
+      return toAdminProduct(product, bundleIds.has(product.id));
     });
     for (const category of categoryRows.data ?? []) {
       if (!categories.has(category.key)) {
@@ -181,4 +200,31 @@ export const products = adminFactory
       return c.json({ key, name, description });
     },
   )
-  .all("/categories/:key", methodNotAllowed("PATCH"));
+  .all("/categories/:key", methodNotAllowed("PATCH"))
+  // PATCH /:id { is_recommended }: 상품 하나의 추천 배지를 바꾼다. 같은 값을 다시 보내도 결과가 같다.
+  .patch(
+    "/:id",
+    productUpdateGuard,
+    validate("param", productIdParams),
+    validate("json", productUpdateBody),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const db = c.var.supabaseAdmin;
+      const updated = await db
+        .from("products")
+        .update({ is_recommended: c.req.valid("json").is_recommended })
+        .eq("id", id)
+        .select(PRODUCT_COLUMNS)
+        .maybeSingle();
+      if (updated.error) throw new Error("products update failed");
+      if (!updated.data) throw notFound("상품");
+      const bundle = await db
+        .from("bundle_items")
+        .select("product_id")
+        .eq("product_id", id)
+        .limit(1);
+      if (bundle.error) throw new Error("bundle_items read failed");
+      return c.json(toAdminProduct(updated.data, Boolean(bundle.data?.length)));
+    },
+  )
+  .all("/:id", methodNotAllowed("PATCH"));

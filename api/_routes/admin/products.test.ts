@@ -393,3 +393,84 @@ describe("PATCH /api/admin/products/categories/:key", () => {
     expect(r.headers.allow).toContain("PATCH");
   });
 });
+
+describe("PATCH /api/admin/products/:id", () => {
+  const url = { app, path: "/api/admin/products/:id" };
+  const patch = (body: unknown = { is_recommended: true }, id = PRODUCT_ID) =>
+    callRoute(url, { method: "PATCH", body, query: { id } });
+
+  test("view 권한으로는 403 FORBIDDEN 이고 쓰지 않는다", async () => {
+    const admin = setup("view");
+    const r = await patch();
+    expect(r.status).toBe(403);
+    expect(problemCode(r.body)).toBe("FORBIDDEN");
+    expect(admin.queries.map((q) => q.table)).not.toContain("products");
+  });
+
+  test("추천 배지를 바꾸고 묶음 여부를 붙인 상품을 돌려준다", async () => {
+    tables.products = ok(row({ is_recommended: true }));
+    tables.bundle_items = ok([{ product_id: PRODUCT_ID }]);
+    const admin = setup("edit");
+    const r = await patch();
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({
+      id: PRODUCT_ID,
+      is_recommended: true,
+      is_bundle: true,
+    });
+    expect(r.body).not.toHaveProperty("service_desc");
+    const query = firstQuery(admin, "products");
+    expect(argsOf(query, "update")).toEqual([{ is_recommended: true }]);
+    expect(argsOf(query, "eq")).toEqual(["id", PRODUCT_ID]);
+  });
+
+  test("없는 상품이면 404 NOT_FOUND 다", async () => {
+    tables.products = ok(null);
+    setup("edit");
+    const r = await patch();
+    expect(r.status).toBe(404);
+    expect(problemCode(r.body)).toBe("NOT_FOUND");
+  });
+
+  test.each(["products", "bundle_items"])(
+    "%s 읽기나 쓰기가 실패하면 500 INTERNAL_ERROR 다",
+    async (table) => {
+      tables.products = ok(row());
+      tables.bundle_items = ok([]);
+      tables[table] = fail();
+      setup("edit");
+      const r = await patch();
+      expect(r.status).toBe(500);
+      expect(problemCode(r.body)).toBe("INTERNAL_ERROR");
+    },
+  );
+
+  test.each([
+    ["불리언이 아닌 값", { is_recommended: "yes" }],
+    ["빈 본문", {}],
+  ])("%s 이면 400 VALIDATION_FAILED 이고 쓰지 않는다", async (_l, body) => {
+    const admin = setup("edit");
+    const r = await patch(body);
+    expect(r.status).toBe(400);
+    expect(problemCode(r.body)).toBe("VALIDATION_FAILED");
+    expect(admin.queries.map((q) => q.table)).not.toContain("products");
+  });
+
+  test("uuid 가 아닌 id 는 400 VALIDATION_FAILED 이다", async () => {
+    setup("edit");
+    const r = await patch({ is_recommended: true }, "x");
+    expect(r.status).toBe(400);
+    expect(problemCode(r.body)).toBe("VALIDATION_FAILED");
+  });
+
+  test("POST 는 405 이고 Allow 는 PATCH 다", async () => {
+    setup("edit");
+    const r = await callRoute(url, {
+      method: "POST",
+      body: {},
+      query: { id: PRODUCT_ID },
+    });
+    expect(r.status).toBe(405);
+    expect(r.headers.allow).toContain("PATCH");
+  });
+});
