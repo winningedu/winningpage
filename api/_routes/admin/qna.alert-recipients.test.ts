@@ -113,3 +113,34 @@ describe("GET /api/admin/qna/alert-recipients", () => {
     expect(JSON.stringify(r.body)).not.toContain("9999");
   });
 });
+
+function put(body: Record<string, unknown>) {
+  return callRoute(route, { method: "PUT", body });
+}
+
+describe("PUT /api/admin/qna/alert-recipients", () => {
+  test("view 권한이면 403 이고 아무것도 쓰지 않는다", async () => {
+    setup("view");
+    const r = await put({ updatedAt: null, ids: [A1] });
+    expect(r.status).toBe(403);
+    expect(store.app_settings).toEqual([]);
+  });
+
+  test("처음 저장하면 목록을 한 키에 쓰고 이름과 새 updatedAt 을 준다", async () => {
+    setup("edit");
+    const r = await put({ updatedAt: null, ids: [A2, A1] });
+    expect(r.status).toBe(200);
+    expect(store.app_settings).toHaveLength(1);
+    expect(store.app_settings[0]).toMatchObject({
+      key: CONSULT_ALERT_RECIPIENTS_KEY,
+      value: [A2, A1],
+    });
+    expect(adminAlertRecipientsSchema.parse(r.body)).toEqual({
+      items: [
+        { id: A2, name: "이운영" },
+        { id: A1, name: "김본사" },
+      ],
+      updatedAt: store.app_settings[0]?.updated_at,
+    });
+  });
+});

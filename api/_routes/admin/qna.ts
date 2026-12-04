@@ -14,6 +14,7 @@ import {
   type AdminQnaExport,
   type AdminQnaList,
   type AdminQnaSaved,
+  adminAlertRecipientsBody,
   adminAnswerBody,
   adminAssigneeBody,
   adminAttachmentParams,
@@ -318,6 +319,25 @@ async function readAlertRecipients(
   };
 }
 
+const alertRecipientsWriteGuard = admin({
+  permission: { key: "qnaPosts" },
+  unhandledMessage: "새 문의 알림 받는 직원을 저장하지 못했습니다.",
+  logLabel: "[admin/qna/alert-recipients]",
+});
+
+/** 처음 저장. 그 사이 다른 관리자가 먼저 저장했으면(키 중복 23505) 409 STALE 이다. */
+async function insertAlertRecipients(db: SupabaseClient, ids: string[]) {
+  const { error } = await db
+    .from("app_settings")
+    .insert({ key: CONSULT_ALERT_RECIPIENTS_KEY, value: ids })
+    .select("updated_at")
+    .single();
+  if (error?.code === "23505") {
+    throw new ProblemError(409, STALE_MESSAGE, QNA_ADMIN_ERROR.STALE);
+  }
+  if (error) dbFailure(error);
+}
+
 const exportGuard = admin({
   permission: { key: "qnaPosts" },
   unhandledMessage: "온라인문의 내려받기 자료를 불러오지 못했습니다.",
@@ -361,6 +381,17 @@ export const qna = adminFactory
   .all("/assignees", methodNotAllowed("GET"))
   .get("/alert-recipients", alertRecipientsGuard, async (c) =>
     c.json(await readAlertRecipients(c.var.supabaseAdmin)),
+  )
+  .put(
+    "/alert-recipients",
+    alertRecipientsWriteGuard,
+    validate("json", adminAlertRecipientsBody),
+    async (c) => {
+      const { updatedAt, ids } = c.req.valid("json");
+      const db = c.var.supabaseAdmin;
+      if (updatedAt === null) await insertAlertRecipients(db, ids);
+      return c.json(await readAlertRecipients(db));
+    },
   )
   .get(
     "/export",
