@@ -15,7 +15,18 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => state.db,
 }));
 
+vi.mock("../../_lib/consult/notify.js", () => ({
+  notifyConsultReceived: vi.fn(async () => undefined),
+}));
+
+vi.mock("../../_lib/qna/attachments.js", () => ({
+  attachUploads: vi.fn(async () => undefined),
+}));
+
+import { notifyConsultReceived } from "../../_lib/consult/notify.js";
+import { ProblemError } from "../../_lib/hono/problem.js";
 import { createRootApp } from "../../_lib/hono/root.js";
+import { attachUploads } from "../../_lib/qna/attachments.js";
 import { qna } from "./app.js";
 
 const app = createRootApp().route("/api/qna", qna);
@@ -54,7 +65,13 @@ function setup(options: QnaFakeOptions = {}) {
 const postsQuery = (fake: ReturnType<typeof setup>) =>
   fake.recorder.queries.find((q) => q.table === "qna_posts")?.calls ?? [];
 
-beforeEach(() => setup());
+beforeEach(() => {
+  setup();
+  vi.mocked(notifyConsultReceived).mockReset();
+  vi.mocked(notifyConsultReceived).mockResolvedValue(undefined);
+  vi.mocked(attachUploads).mockReset();
+  vi.mocked(attachUploads).mockResolvedValue(undefined);
+});
 
 const ID = "22222222-2222-4222-8222-222222222222";
 
@@ -335,6 +352,274 @@ describe("GET /api/qna/posts", () => {
       .join(" ");
     expect(logged).toContain("qna db XX000");
     expect(logged).not.toContain("비밀 본문 문장");
+    spy.mockRestore();
+  });
+});
+
+const NEW_ID = "33333333-3333-4333-8333-333333333333";
+const AID = "44444444-4444-4444-8444-444444444444";
+
+const CREATED = {
+  id: NEW_ID,
+  created_at: "2026-12-04T05:06:07.123+00:00",
+};
+
+const USAGE_BODY = {
+  kind: "usage",
+  title: " 제목 ",
+  body: "본문",
+  isSecret: false,
+  intro: null,
+  attachmentIds: [],
+};
+
+const INTRO_BODY = {
+  ...USAGE_BODY,
+  kind: "intro",
+  intro: {
+    orgName: "A학교",
+    orgType: "school",
+    contactName: "박담당",
+    expectedUsers: 30,
+  },
+};
+
+interface MemberFake {
+  switch?: unknown;
+  profile?: Record<string, unknown> | null;
+  tenant?: Record<string, unknown> | null;
+  rpcError?: { code: string; details?: string } | null;
+}
+
+function memberFake(options: MemberFake = {}) {
+  const fake = setup({
+    tables: {
+      app_settings: () => ({
+        data: "switch" in options ? { value: options.switch } : { value: true },
+        error: null,
+      }),
+      profiles: () => ({
+        data:
+          options.profile === undefined
+            ? { name: "김하늘", tenant_id: "t1", school_name: "옛학교" }
+            : options.profile,
+        error: null,
+      }),
+      tenants: () => ({
+        data:
+          options.tenant === undefined
+            ? { name: "위닝고등학교", is_catch_all: false }
+            : options.tenant,
+        error: null,
+      }),
+    },
+    rpcs: {
+      fn_qna_create_post: () =>
+        options.rpcError
+          ? { data: null, error: options.rpcError }
+          : { data: CREATED, error: null },
+    },
+  });
+  return fake;
+}
+
+describe("POST /api/qna/posts", () => {
+  test("로그인이 없으면 401", async () => {
+    memberFake();
+    const res = await callQna(app, "POST", "/api/qna/posts", {
+      body: USAGE_BODY,
+    });
+    expect(res.status).toBe(401);
+  });
+
+  test("본문 형식이 틀리면 400", async () => {
+    memberFake();
+    const res = await callQna(app, "POST", "/api/qna/posts", {
+      token: true,
+      body: { ...USAGE_BODY, title: "" },
+    });
+    expect(res.status).toBe(400);
+  });
+
+  test.each([
+    ["행 없음", "none"],
+    ["false", false],
+    ["문자열 true", "true"],
+  ])(
+    "스위치가 닫혀 있으면(%s) 403 BOARD_CLOSED 이고 저장하지 않는다",
+    async (_name, value) => {
+      const fake =
+        value === "none"
+          ? setup({
+              tables: { app_settings: () => ({ data: null, error: null }) },
+            })
+          : memberFake({ switch: value });
+      const res = await callQna(app, "POST", "/api/qna/posts", {
+        token: true,
+        body: USAGE_BODY,
+      });
+      expect(res.status).toBe(403);
+      expect(res.body).toMatchObject({ code: "qna_board_closed" });
+      expect(fake.recorder.rpcCalls).toHaveLength(0);
+      expect(attachUploads).not.toHaveBeenCalled();
+    },
+  );
+
+  test("프로필 이름이 비어 있으면 400 PROFILE_NAME_MISSING 이고 대신 채우지 않는다", async () => {
+    const fake = memberFake({
+      profile: { name: "  ", tenant_id: null, school_name: null },
+    });
+    const res = await callQna(app, "POST", "/api/qna/posts", {
+      token: true,
+      body: USAGE_BODY,
+    });
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ code: "qna_profile_name_missing" });
+    expect(fake.recorder.rpcCalls).toHaveLength(0);
+  });
+
+  test("이름과 소속(기관 이름)을 서버가 채워 fn_qna_create_post 를 부르고 201 { id }", async () => {
+    const fake = memberFake();
+    const res = await callQna(app, "POST", "/api/qna/posts", {
+      token: true,
+      body: { ...USAGE_BODY, attachmentIds: [AID] },
+    });
+    expect(res.status).toBe(201);
+    expect(res.body).toEqual({ id: NEW_ID });
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(attachUploads).toHaveBeenCalledWith(fake.client, USER_ID, [AID]);
+    expect(fake.recorder.rpcCalls).toEqual([
+      {
+        name: "fn_qna_create_post",
+        args: {
+          p_author_id: USER_ID,
+          p_author_name: "김하늘",
+          p_author_org: "위닝고등학교",
+          p_kind: "usage",
+          p_title: "제목",
+          p_body: "본문",
+          p_is_secret: false,
+          p_org_name: null,
+          p_org_type: null,
+          p_contact_name: null,
+          p_expected_users: null,
+          p_attachment_ids: [AID],
+        },
+      },
+    ]);
+    expect(notifyConsultReceived).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [
+      "기관이 기본 소속이면 학교 이름",
+      { name: "기본", is_catch_all: true },
+      "옛학교",
+    ],
+    ["기관이 없으면 학교 이름", null, "옛학교"],
+  ])("소속: %s", async (_name, tenant, expected) => {
+    const fake = memberFake({ tenant });
+    await callQna(app, "POST", "/api/qna/posts", {
+      token: true,
+      body: USAGE_BODY,
+    });
+    expect(fake.recorder.rpcCalls[0]?.args.p_author_org).toBe(expected);
+  });
+
+  test("기관도 학교 이름도 없으면 소속은 null", async () => {
+    const fake = memberFake({
+      profile: { name: "김하늘", tenant_id: null, school_name: null },
+    });
+    await callQna(app, "POST", "/api/qna/posts", {
+      token: true,
+      body: USAGE_BODY,
+    });
+    expect(fake.recorder.rpcCalls[0]?.args.p_author_org).toBeNull();
+  });
+
+  test("첨부 검사가 거절하면 그 오류가 나가고 글은 저장하지 않는다", async () => {
+    const fake = memberFake();
+    vi.mocked(attachUploads).mockRejectedValue(
+      new ProblemError(400, "x", "qna_file_content"),
+    );
+    const res = await callQna(app, "POST", "/api/qna/posts", {
+      token: true,
+      body: { ...USAGE_BODY, attachmentIds: [AID] },
+    });
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ code: "qna_file_content" });
+    expect(fake.recorder.rpcCalls).toHaveLength(0);
+  });
+
+  test.each([
+    ["WC111", 429, "qna_post_rate_limited"],
+    ["WC112", 400, "qna_attachment_invalid"],
+    ["WC113", 400, "qna_attachment_limit"],
+    ["23514", 400, "VALIDATION_FAILED"],
+  ])("DB 오류 %s 는 %i %s", async (code, status, problem) => {
+    memberFake({ rpcError: { code } });
+    const res = await callQna(app, "POST", "/api/qna/posts", {
+      token: true,
+      body: USAGE_BODY,
+    });
+    expect(res.status).toBe(status);
+    expect(res.body).toMatchObject({ code: problem });
+  });
+
+  test("그 밖의 DB 오류는 500 이고 로그에는 코드만 남는다", async () => {
+    memberFake({ rpcError: { code: "XX000", details: "비밀 본문 문장" } });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const res = await callQna(app, "POST", "/api/qna/posts", {
+      token: true,
+      body: USAGE_BODY,
+    });
+    expect(res.status).toBe(500);
+    const logged = spy.mock.calls
+      .flat()
+      .map((arg) =>
+        arg instanceof Error
+          ? `${arg.message} ${JSON.stringify(arg)}`
+          : String(arg),
+      )
+      .join(" ");
+    expect(logged).toContain("qna db XX000");
+    expect(logged).not.toContain("비밀 본문 문장");
+    spy.mockRestore();
+  });
+
+  test("도입 문의는 저장 뒤 담당자 알림을 신청자명과 접수 시각으로 보낸다", async () => {
+    const fake = memberFake();
+    const res = await callQna(app, "POST", "/api/qna/posts", {
+      token: true,
+      body: INTRO_BODY,
+    });
+    expect(res.status).toBe(201);
+    expect(fake.recorder.rpcCalls[0]?.args).toMatchObject({
+      p_kind: "intro",
+      p_org_name: "A학교",
+      p_org_type: "school",
+      p_contact_name: "박담당",
+      p_expected_users: 30,
+    });
+    expect(notifyConsultReceived).toHaveBeenCalledWith(fake.client, {
+      route: "qnaIntro",
+      table: "qna_posts",
+      rowId: NEW_ID,
+      applicantName: "박담당",
+      receivedAt: "2026-12-04T05:06:07.123Z",
+      authorId: USER_ID,
+    });
+  });
+
+  test("알림이 던져도 글 등록 응답은 성공이다", async () => {
+    memberFake();
+    vi.mocked(notifyConsultReceived).mockRejectedValue(new Error("alert down"));
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const res = await callQna(app, "POST", "/api/qna/posts", {
+      token: true,
+      body: INTRO_BODY,
+    });
+    expect(res.status).toBe(201);
     spy.mockRestore();
   });
 });
