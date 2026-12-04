@@ -21,6 +21,11 @@ import type {
   AdminQnaExport,
 } from "../../../../shared/qna/admin.js";
 import {
+  KIND_LABEL,
+  ORG_TYPE_LABEL,
+  STATUS_LABEL,
+} from "../../../../shared/qna/labels.js";
+import {
   QNA_KINDS,
   type QnaKind,
   type QnaStatus,
@@ -28,12 +33,7 @@ import {
   qnaStatus,
 } from "../../../../shared/qna/posts.js";
 import { fetchQnaExport, useQnaList } from "./api";
-import {
-  introSummary,
-  KIND_LABELS,
-  ORG_TYPE_LABELS,
-  STATUS_LABELS,
-} from "./labels";
+import { introSummary } from "./labels";
 import { QNA_POSTS_PATH } from "./paths";
 
 type ExportRow = AdminQnaExport["items"][number];
@@ -58,7 +58,7 @@ const EXPORT_COLUMNS = [
   { key: "flags", label: "표시" },
 ];
 
-const STATUS_OPTIONS = Object.keys(STATUS_LABELS) as QnaStatus[];
+const STATUS_OPTIONS = Object.keys(STATUS_LABEL) as QnaStatus[];
 
 function flagsOf(row: ExportRow): string {
   return [
@@ -75,14 +75,14 @@ function flagsOf(row: ExportRow): string {
 function exportRowOf(row: ExportRow): Record<string, unknown> {
   return {
     number: row.number,
-    kind: KIND_LABELS[row.kind],
-    status: STATUS_LABELS[row.status],
+    kind: KIND_LABEL[row.kind],
+    status: STATUS_LABEL[row.status],
     title: row.title,
     body: row.body,
     authorName: row.authorName,
     authorOrg: row.authorOrg ?? "",
     orgName: row.intro?.orgName ?? "",
-    orgType: row.intro ? ORG_TYPE_LABELS[row.intro.orgType] : "",
+    orgType: row.intro ? ORG_TYPE_LABEL[row.intro.orgType] : "",
     contactName: row.intro?.contactName ?? "",
     expectedUsers: row.intro?.expectedUsers ?? "",
     createdAt: formatDateTime(row.createdAt),
@@ -189,7 +189,7 @@ export default function QnaPostList() {
                 <option value="">전체 유형</option>
                 {QNA_KINDS.map((value: QnaKind) => (
                   <option key={value} value={value}>
-                    {KIND_LABELS[value]}
+                    {KIND_LABEL[value]}
                   </option>
                 ))}
               </Select>
@@ -206,7 +206,7 @@ export default function QnaPostList() {
                 <option value="">전체 상태</option>
                 {STATUS_OPTIONS.map((value) => (
                   <option key={value} value={value}>
-                    {STATUS_LABELS[value]}
+                    {STATUS_LABEL[value]}
                   </option>
                 ))}
               </Select>
@@ -256,7 +256,7 @@ export default function QnaPostList() {
               {data?.items.map((row) => (
                 <TableRow key={row.id}>
                   <TableCell>{row.number}</TableCell>
-                  <TableCell>{KIND_LABELS[row.kind]}</TableCell>
+                  <TableCell>{KIND_LABEL[row.kind]}</TableCell>
                   <TableCell className="max-w-120 whitespace-normal">
                     <Link
                       to={{
@@ -278,7 +278,7 @@ export default function QnaPostList() {
                     )}
                   </TableCell>
                   <TableCell>{formatDate(row.createdAt)}</TableCell>
-                  <TableCell>{STATUS_LABELS[row.status]}</TableCell>
+                  <TableCell>{STATUS_LABEL[row.status]}</TableCell>
                   <TableCell>{row.assigneeName ?? "-"}</TableCell>
                 </TableRow>
               ))}

@@ -14,10 +14,11 @@ import { site } from "@/config/site";
 import { useToast } from "@/context/ToastContext";
 import { ApiError } from "@/lib/http/client";
 import { formatDate } from "@/lib/time/format";
+import { KIND_LABEL, STATUS_LABEL } from "../../../shared/qna/labels.js";
 import type { QnaPostDetail } from "../../../shared/qna/posts.js";
 import { useAttachmentUrl, useDeletePost, useQnaPost } from "./api";
 import { LOCKED_TEXT, qnaErrorMessage, REDACTED_TEXT } from "./errors";
-import { KIND_LABEL, SECRET_SCOPE, STATUS_LABEL } from "./labels";
+import { SECRET_SCOPE } from "./labels";
 import { ownerAction } from "./ownerAction";
 
 // 글 보기(/online-inquiry/:id). 본문과 답변은 일반 텍스트로만 그린다(결정 20, 줄바꿈은 whitespace-pre-wrap).

@@ -2,9 +2,13 @@ import type { ReactNode } from "react";
 import { formatDateTime } from "@/lib/time/format";
 import { Field, Select } from "@/pages/admin/shared/formFields";
 import type { AdminQnaDetail } from "../../../../shared/qna/admin.js";
+import {
+  KIND_LABEL,
+  ORG_TYPE_LABEL,
+  STATUS_LABEL,
+} from "../../../../shared/qna/labels.js";
 import { QNA_INTRO_STATUSES } from "../../../../shared/qna/posts.js";
 import { useQnaAssignees } from "./api";
-import { KIND_LABELS, ORG_TYPE_LABELS, STATUS_LABELS } from "./labels";
 import Section from "./Section";
 import { useRunAction } from "./useRunAction";
 
@@ -65,7 +69,7 @@ export default function PostInfo({ post, canEdit }: PostInfoProps) {
 
   return (
     <Section title="문의 정보">
-      <Row label="유형">{KIND_LABELS[post.kind]}</Row>
+      <Row label="유형">{KIND_LABEL[post.kind]}</Row>
       <Row label="상태">
         {isIntro && canEdit ? (
           <div className="w-40">
@@ -73,14 +77,14 @@ export default function PostInfo({ post, canEdit }: PostInfoProps) {
               <Select value={post.status} onChange={changeStatus}>
                 {QNA_INTRO_STATUSES.map((status) => (
                   <option key={status} value={status}>
-                    {STATUS_LABELS[status]}
+                    {STATUS_LABEL[status]}
                   </option>
                 ))}
               </Select>
             </Field>
           </div>
         ) : (
-          <span>{STATUS_LABELS[post.status]}</span>
+          <span>{STATUS_LABEL[post.status]}</span>
         )}
       </Row>
       <Row label="작성자">
@@ -100,7 +104,7 @@ export default function PostInfo({ post, canEdit }: PostInfoProps) {
       {post.intro && (
         <>
           <Row label="기관명">{post.intro.orgName}</Row>
-          <Row label="기관 유형">{ORG_TYPE_LABELS[post.intro.orgType]}</Row>
+          <Row label="기관 유형">{ORG_TYPE_LABEL[post.intro.orgType]}</Row>
           <Row label="기관 담당자">{post.intro.contactName}</Row>
           <Row label="예상 이용 인원">
             {`${post.intro.expectedUsers.toLocaleString()}명`}

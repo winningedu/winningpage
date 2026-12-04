@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import { KIND_LABEL, ORG_TYPE_LABEL } from "../../../shared/qna/labels.js";
 import {
   QNA_BODY_MAX,
   QNA_ORG_TYPES,
@@ -9,7 +10,7 @@ import AttachmentField from "./AttachmentField";
 import { useDiscardUpload } from "./api";
 import FaqPreview from "./FaqPreview";
 import { type FieldErrors, validate } from "./formValues";
-import { KIND_LABEL, ORG_TYPE_LABEL, SECRET_SCOPE } from "./labels";
+import { SECRET_SCOPE } from "./labels";
 import type { IntroInput, QnaFormValues } from "./types";
 
 // 글쓰기와 수정 공용 입력(결정 12, 13, 15, 21). 모든 칸에 레이블, 오류는 칸 아래 글과 aria-invalid 로 알린다.
