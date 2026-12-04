@@ -129,6 +129,20 @@ describe("QnaBoard 목록", () => {
     });
   });
 
+  test("유형, 작성자, 날짜, 상태는 제목과 떨어진 한 묶음이다", async () => {
+    respond(ROWS);
+    renderBoard();
+
+    const title = await screen.findByText("리포트 PDF 저장이 안 돼요");
+    const row = title.closest("li") as HTMLElement;
+    const group = within(row).getByText("이용 문의")
+      .parentElement as HTMLElement;
+    expect(within(group).getByText("박*연")).toBeInTheDocument();
+    expect(within(group).getByText("2026-11-30")).toBeInTheDocument();
+    expect(within(group).getByText("답변완료")).toBeInTheDocument();
+    expect(group).not.toContainElement(title);
+  });
+
   test("잠긴 글은 자물쇠(대체 텍스트 비밀글)와 서버가 준 제목을 보인다", async () => {
     respond(ROWS);
     renderBoard();

@@ -244,11 +244,8 @@ function QnaBoardRow({ row, onOpen }: QnaBoardRowProps) {
         onClick={onOpen}
         className="grid w-full grid-cols-1 gap-1 px-2 py-4 text-left text-sm text-ink transition hover:bg-gray-50 md:grid-cols-[4rem_6rem_1fr_6rem_7rem_6rem] md:items-center md:gap-0 md:text-center"
       >
-        <span className="hidden md:block">{row.number}</span>
-        <span className="order-2 inline md:order-none">
-          {KIND_LABEL[row.kind]}
-        </span>
-        <span className="order-1 flex min-w-0 items-center gap-1.5 font-semibold md:order-none md:px-3 md:text-left">
+        <span className="hidden md:order-1 md:block">{row.number}</span>
+        <span className="flex min-w-0 items-center gap-1.5 font-semibold md:order-3 md:px-3 md:text-left">
           {row.locked ? (
             <Lock
               role="img"
@@ -258,14 +255,15 @@ function QnaBoardRow({ row, onOpen }: QnaBoardRowProps) {
           ) : null}
           <span className="truncate">{row.title}</span>
         </span>
-        <span className="order-2 text-ink-sub md:order-none md:text-ink">
-          {row.authorName}
-        </span>
-        <span className="order-2 text-ink-sub md:order-none md:text-ink">
-          {formatDate(row.createdAt)}
-        </span>
-        <span className="order-2 font-semibold text-primary md:order-none">
-          {STATUS_LABEL[row.status]}
+        <span className="flex flex-wrap gap-x-2 text-ink-sub md:contents">
+          <span className="md:order-2 md:text-ink">{KIND_LABEL[row.kind]}</span>
+          <span className="md:order-4 md:text-ink">{row.authorName}</span>
+          <span className="md:order-5 md:text-ink">
+            {formatDate(row.createdAt)}
+          </span>
+          <span className="font-semibold text-primary md:order-6">
+            {STATUS_LABEL[row.status]}
+          </span>
         </span>
       </button>
     </li>
