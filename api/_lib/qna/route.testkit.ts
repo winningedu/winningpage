@@ -15,6 +15,36 @@ export interface QnaFakeOptions {
   userId?: string;
 }
 
+/** 루트 앱에 붙인 영역 앱으로 요청한다. token 이 있으면 Bearer 로 싣는다. */
+export async function callQna(
+  app: {
+    request: (
+      input: string,
+      init?: RequestInit,
+    ) => Response | Promise<Response>;
+  },
+  method: string,
+  path: string,
+  options: { body?: unknown; token?: boolean } = {},
+) {
+  const headers: Record<string, string> = {};
+  if (options.token) headers.Authorization = "Bearer good";
+  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  const res = await app.request(path, {
+    method,
+    headers,
+    ...(options.body !== undefined
+      ? { body: JSON.stringify(options.body) }
+      : {}),
+  });
+  const text = await res.text();
+  return {
+    status: res.status,
+    headers: res.headers,
+    body: text ? (JSON.parse(text) as Record<string, unknown>) : null,
+  };
+}
+
 export const USER_ID = "11111111-1111-4111-8111-111111111111";
 
 export function createQnaFake(options: QnaFakeOptions = {}) {
