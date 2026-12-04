@@ -1,6 +1,6 @@
 // 쿠폰 화면 문구와 표시 함수. 문구는 승인된 규범이라 값을 바꾸지 않는다.
 
-import { formatDateTime } from "@/lib/time/format";
+import { formatDate, formatDateTime } from "@/lib/time/format";
 import {
   COUPON_ERROR,
   COUPON_GRANT_TYPES,
@@ -136,6 +136,35 @@ export const VALID_PERIOD_ORDER_TEXT =
   "사용 시작일은 사용 기한보다 늦을 수 없습니다.";
 
 export const INPUT_CLASS = "h-9 w-full px-3 text-sm";
+
+// 달력 날짜 'YYYY-MM-DD' 를 'YYYY. MM. DD' 로 보인다. 시간대 변환이 없는 날짜 값이다.
+export function calendarDateText(date: string) {
+  return date.replaceAll("-", ". ");
+}
+
+// 등록 시각(timestamptz)을 보는 사람의 브라우저 시간대 날짜 'YYYY. MM. DD' 로 보인다.
+export function registeredDateText(instant: string) {
+  return calendarDateText(formatDate(instant));
+}
+
+// 사용기간 칸의 줄. 시작일과 종료일 중 있는 것만 한 줄씩 보인다.
+export function periodLines(row: {
+  valid_from: string | null;
+  valid_until: string | null;
+}): string[] {
+  const lines: string[] = [];
+  if (row.valid_from) lines.push(`${calendarDateText(row.valid_from)} 부터`);
+  if (row.valid_until) lines.push(`${calendarDateText(row.valid_until)} 까지`);
+  return lines;
+}
+
+// 쿠폰명/혜택 칸의 혜택 줄. 할인 금액, 최소 결제 금액 순서다.
+export function benefitText(row: {
+  discount_amount: number;
+  min_amount: number;
+}) {
+  return `${FIELD_LABEL.discount_amount} ${moneyText(row.discount_amount)} / ${FIELD_LABEL.min_amount} ${moneyText(row.min_amount)}`;
+}
 
 export function moneyText(value: number | string | null | undefined) {
   return `${Number(value || 0).toLocaleString()}원`;

@@ -20,22 +20,31 @@ import {
   useLoadErrorToast,
 } from "./api";
 import {
+  benefitText,
   boolText,
-  FieldName,
-  flagMark,
+  FIELD_LABEL,
   GRANT_TYPE_LABEL,
   GRANTS_ACTION_LABEL,
   HISTORY_ACTION_LABEL,
-  moneyText,
   nullableText,
+  periodLines,
+  registeredDateText,
   TITLE,
-  UNLIMITED_FALLBACK,
-  UNLIMITED_LABEL,
 } from "./copy";
 import { COUPONS_PATH } from "./paths";
 
-// 번호, 데이터 13열, 관리. 스켈레톤 열 수가 된다.
-const LIST_COLUMN_COUNT = 15;
+// 명세 CPN-01#5 의 칸 순서. 관리하기 칸은 고정 칸이라 따로 그린다.
+const LIST_COLUMNS = [
+  "쿠폰명/혜택",
+  "발행대상",
+  "상태",
+  "사용/발행",
+  "사용기간",
+  "등록일자",
+] as const;
+const MANAGE_COLUMN = "관리하기";
+// 스켈레톤과 빈 행의 열 수.
+const LIST_COLUMN_COUNT = LIST_COLUMNS.length + 1;
 
 export default function CouponList() {
   const navigate = useNavigate();
@@ -51,6 +60,11 @@ export default function CouponList() {
     byCoupon: {},
     truncated: false,
   };
+  const tenantNames = useMemo(
+    () =>
+      new Map((query.data?.tenants ?? []).map((t) => [t.id, t.name] as const)),
+    [query.data],
+  );
   const grantedCouponIds = useMemo(
     () => new Set(query.data?.grantedCouponIds ?? []),
     [query.data],
@@ -103,51 +117,25 @@ export default function CouponList() {
             전체 <span className="text-blue-600">{coupons.length}</span>건
           </div>
 
-          <AdminTableFrame label="쿠폰 목록" className="min-w-285">
+          <AdminTableFrame label="쿠폰 목록" className="min-w-240">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead
-                  scope="col"
-                  className="w-14 px-3 py-3 text-left font-semibold whitespace-normal"
-                >
-                  번호
-                </TableHead>
-                {[
-                  "slug",
-                  "title",
-                  "kind",
-                  "discount_amount",
-                  "min_amount",
-                  "valid_until",
-                  "max_uses_per_user",
-                  "max_redemptions",
-                  "stackable",
-                  "grant_type",
-                  "grant_on_signup",
-                  "used",
-                  "is_active",
-                ].map((key) => (
+                {LIST_COLUMNS.map((name) => (
                   <TableHead
                     scope="col"
-                    key={key}
-                    className={`px-3 py-3 font-semibold whitespace-normal ${
-                      key === "discount_amount" || key === "min_amount"
-                        ? "text-right"
-                        : "text-left"
-                    }`}
+                    key={name}
+                    className="px-3 py-3 text-left font-semibold whitespace-normal"
                   >
-                    <FieldName k={key} />
+                    {name}
                   </TableHead>
                 ))}
-                {/* 관리 칼럼을 sticky 로 고정한다. 칼럼이 12개라 1440 이하에서
-                        표가 컨테이너보다 넓어지는데(페이지 가로 스크롤은 0 이지만
-                        표 안에서 잘린다), 액션이 오른쪽 끝에 있어 기본 화면에서
-                        보이지 않으면 발급,이력 진입점이 없는 화면이 된다. */}
+                {/* 관리하기 칸을 sticky 로 고정한다. 좁은 화면에서 표가 가로로 넘쳐도
+                    발급, 이력 진입점이 기본 화면에 보이게 한다. */}
                 <TableHead
                   scope="col"
                   className="sticky right-0 w-28 bg-background px-3 py-3 text-center font-semibold whitespace-normal"
                 >
-                  관리
+                  {MANAGE_COLUMN}
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -156,14 +144,14 @@ export default function CouponList() {
               {coupons.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={15}
+                    colSpan={LIST_COLUMN_COUNT}
                     className="py-12 text-center text-muted-foreground whitespace-normal"
                   >
                     등록된 데이터가 없습니다.
                   </TableCell>
                 </TableRow>
               ) : (
-                coupons.map((row, index) => {
+                coupons.map((row) => {
                   const used = redemptionStats.byCoupon[row.id] || {
                     active: 0,
                     total: 0,
@@ -176,83 +164,60 @@ export default function CouponList() {
                         row.is_active ? "" : "bg-muted text-muted-foreground"
                       }`}
                     >
+                      {/* 쿠폰명/혜택: 쿠폰명 아래에 할인 금액과 최소 결제 금액을 붙여
+                          금액을 이름만 보고 오해하지 않게 한다. */}
                       <TableCell className="px-3 py-3 whitespace-normal">
-                        {index + 1}
-                      </TableCell>
-
-                      {/* slug 단독으로 판단하지 않도록 금액을 같은 셀에 붙여
-                              보여준다, 'signup-6000' 이 실제로 2,000원이던
-                              사고(sql/55 P1-2)가 여기서 반복되지 않게 하는 지점이다. */}
-                      <TableCell className="px-3 py-3 whitespace-normal">
-                        <div className="font-mono text-[0.8125rem] font-bold">
-                          {row.slug}
-                        </div>
-                        <div className="text-xs font-bold text-blue-600">
-                          {moneyText(row.discount_amount)}
+                        <div className="font-semibold">{row.title}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {benefitText(row)}
                         </div>
                         {row.code && (
-                          <div className="font-mono text-xs text-gray-500">
+                          <div className="font-mono text-xs text-muted-foreground">
                             {row.code}
                           </div>
                         )}
                       </TableCell>
 
+                      {/* 발행대상: 배포 방식(GRANT_TYPE_LABEL)과 소속, 가입 시 자동 발급 여부. */}
                       <TableCell className="px-3 py-3 whitespace-normal">
-                        {row.title}
-                      </TableCell>
-                      {/* 파생 칼럼(DB 컬럼 아님), tenant_id 가 있으면 단체,
-                              없고 code+총 발행 수량 1이면 선물, 그 외 할인
-                              (2026-08-27 org_code 기준 결정, 2026-09-22
-                              tenant_id 로 축 전환. 세 종류를 한눈에 구분). */}
-                      <TableCell className="px-3 py-3 whitespace-normal">
-                        {row.tenant_id
-                          ? "단체"
-                          : row.code && row.max_redemptions === 1
-                            ? "선물"
-                            : "할인"}
-                      </TableCell>
-                      <TableCell className="px-3 py-3 text-right whitespace-nowrap tabular-nums">
-                        {moneyText(row.discount_amount)}
-                      </TableCell>
-                      <TableCell className="px-3 py-3 text-right whitespace-nowrap tabular-nums">
-                        {moneyText(row.min_amount)}
-                      </TableCell>
-                      <TableCell className="px-3 py-3 whitespace-normal">
-                        {row.valid_until ??
-                          UNLIMITED_LABEL ??
-                          UNLIMITED_FALLBACK}
-                      </TableCell>
-                      <TableCell className="px-3 py-3 whitespace-normal">
-                        {nullableText(row.max_uses_per_user)}
-                      </TableCell>
-                      <TableCell className="px-3 py-3 whitespace-normal">
-                        {nullableText(row.max_redemptions)}
-                      </TableCell>
-                      <TableCell className="px-3 py-3 whitespace-normal">
-                        {flagMark(row.stackable)}
-                      </TableCell>
-
-                      {/* 표시는 GRANT_TYPE_LABEL(승인된 한국어 라벨), DB 값
-                              auto/granted 는 이 칼럼에 노출하지 않는다. 폼의 라디오도
-                              같은 매핑을 쓰므로 화면 사이에서 말이 바뀌지 않는다. */}
-                      <TableCell className="px-3 py-3 whitespace-normal">
-                        {GRANT_TYPE_LABEL[row.grant_type] ?? row.grant_type}
-                      </TableCell>
-                      <TableCell className="px-3 py-3 whitespace-normal">
-                        {flagMark(row.grant_on_signup)}
-                      </TableCell>
-
-                      {/* 유효 건수 / 전체 건수(무효화 포함)를 둘 다 보여준다,
-                              void 한 이력이 사라지지 않는 것이 이 도메인의 원칙이라
-                              전체만 보이면 "왜 소진인데 쓸 수 있나" 를, 유효만 보이면
-                              "되돌린 기록" 을 각각 놓친다. */}
-                      <TableCell className="px-3 py-3 font-mono text-[0.8125rem] whitespace-normal">
-                        {used.active} / {used.total}
-                        {redemptionStats.truncated && "+"}
+                        <div>
+                          {GRANT_TYPE_LABEL[row.grant_type] ?? row.grant_type}
+                        </div>
+                        {row.tenant_id && (
+                          <div className="text-xs text-muted-foreground">
+                            {tenantNames.get(row.tenant_id)}
+                          </div>
+                        )}
+                        {row.grant_on_signup && (
+                          <div className="text-xs text-muted-foreground">
+                            {FIELD_LABEL.grant_on_signup}
+                          </div>
+                        )}
                       </TableCell>
 
                       <TableCell className="px-3 py-3 whitespace-normal">
                         {boolText(row.is_active)}
+                      </TableCell>
+
+                      {/* 사용/발행: 무효화하지 않은 사용 수 / 총 발행 수량. 사용 통계가 잘렸으면 + 를 붙인다. */}
+                      <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
+                        {used.active}
+                        {redemptionStats.truncated && "+"} /{" "}
+                        {nullableText(row.max_redemptions)}
+                      </TableCell>
+
+                      <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
+                        {row.valid_from === null && row.valid_until === null
+                          ? "-"
+                          : periodLines(row).map((line) => (
+                              <div key={line}>{line}</div>
+                            ))}
+                      </TableCell>
+
+                      <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
+                        {row.created_at
+                          ? registeredDateText(row.created_at)
+                          : "-"}
                       </TableCell>
 
                       <TableCell
