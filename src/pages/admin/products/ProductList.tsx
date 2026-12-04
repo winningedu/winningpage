@@ -14,6 +14,7 @@ import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import { useLoadErrorToast, useProductList } from "./api";
+import CategoryDialog from "./CategoryDialog";
 import {
   discountText,
   moneyText,
@@ -47,6 +48,7 @@ export default function ProductList() {
   // null 이 전체다.
   const [categoryKey, setCategoryKey] = useState<string | null>(null);
   const [tab, setTab] = useState<StatusTab>("selling");
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
 
   const categories = query.data?.categories ?? [];
   const inCategory = (query.data?.items ?? []).filter(
@@ -61,6 +63,15 @@ export default function ProductList() {
       <div className="w-56 shrink-0 bg-white px-4 py-5 shadow-sm">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-xl font-semibold">상품관리</h1>
+          {canEdit && query.data && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setCategoryDialogOpen(true)}
+            >
+              추가
+            </Button>
+          )}
         </div>
         <nav aria-label="카테고리" className="mt-4">
           <ul className="flex flex-col gap-1">
@@ -195,6 +206,12 @@ export default function ProductList() {
           </>
         )}
       </div>
+      {categoryDialogOpen && query.data && (
+        <CategoryDialog
+          categories={query.data.categories}
+          onClose={() => setCategoryDialogOpen(false)}
+        />
+      )}
     </div>
   );
 }
