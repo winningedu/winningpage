@@ -1,5 +1,4 @@
 import type { RouteObject } from "react-router";
-import { AdminAccessBoundary } from "@/components/routeGuards/RouteGuardUi";
 import { requireAdminMiddleware } from "@/lib/routeMiddleware";
 
 // 데모 라우트 공용 청크 로딩 폴백 — /admin 것과 같은 스타일로 맞춘다. route.lazy가
@@ -28,7 +27,6 @@ const demoRoutes: RouteObject[] = [
     },
     middleware: [requireAdminMiddleware],
     HydrateFallback: DemoChunkLoadingFallback,
-    ErrorBoundary: AdminAccessBoundary,
   },
   {
     path: "/demo/:demoKey",
@@ -38,7 +36,6 @@ const demoRoutes: RouteObject[] = [
     },
     middleware: [requireAdminMiddleware],
     HydrateFallback: DemoChunkLoadingFallback,
-    ErrorBoundary: AdminAccessBoundary,
   },
 ];
 

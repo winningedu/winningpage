@@ -1,6 +1,5 @@
 import type { RouteObject } from "react-router";
 import { Navigate } from "react-router";
-import { AdminAccessBoundary } from "@/components/routeGuards/RouteGuardUi";
 import { requireAdminMiddleware } from "@/lib/routeMiddleware";
 // Admin 섹션 라우트 목록 — CONFIGS(Admin.tsx, 도메인 config 8개 파일 + 폼 컴포넌트를
 // 물고 있어 무겁다) 대신 이 파일만 정적으로 import한다. adminSectionKeys.ts 상단
@@ -73,7 +72,6 @@ const adminRoutes: RouteObject[] = [
     // 첫 렌더에 이 라우트가 fallbackIndex 후보에서 빠져 상위(RootLayout, 자체 폴백 없음)
     // 까지 올라가 빈 화면이 뜬다.
     HydrateFallback: AdminShellSkeleton,
-    ErrorBoundary: AdminAccessBoundary,
     children: [
       {
         index: true,

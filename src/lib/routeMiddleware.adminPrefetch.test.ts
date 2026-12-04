@@ -45,9 +45,7 @@ const { sectionListQueryOptions } = await import(
 );
 const { ApiError } = await import("./http/client");
 const { queryClient } = await import("./queryClient");
-const { AdminForbiddenError, requireAdminMiddleware } = await import(
-  "./routeMiddleware"
-);
+const { requireAdminMiddleware } = await import("./routeMiddleware");
 
 function apiError(status: number | null, code = "ERR") {
   return new ApiError({ status, code, detail: "x" });
@@ -65,6 +63,14 @@ async function enter(path: string) {
   const request = new Request(`http://localhost${path}`);
   // @ts-expect-error - 이 미들웨어는 request 외 인자를 쓰지 않는다.
   return requireAdminMiddleware({ request }, () => {});
+}
+
+/** 바깥 사람에게는 모르는 주소와 똑같이 보여야 한다: 홈으로 가는 replace 리다이렉트. */
+function expectHomeReplace(caught: unknown) {
+  expect(caught).toBeInstanceOf(Response);
+  const response = caught as Response;
+  expect(response.headers.get("Location")).toBe("/");
+  expect(response.headers.get("X-Remix-Replace")).toBe("true");
 }
 
 async function rejection(path: string) {
@@ -324,9 +330,7 @@ describe("requireAdminMiddleware 목록 선받기", () => {
     );
     mocks.post.mockImplementation(respondWith(() => ({ status: null })));
 
-    expect(await rejection("/admin/banners")).toBeInstanceOf(
-      AdminForbiddenError,
-    );
+    expectHomeReplace(await rejection("/admin/banners"));
     await Promise.resolve();
     expect(
       queryClient.getQueryCache().find({ queryKey: listKey("banners") }),
@@ -343,9 +347,7 @@ describe("requireAdminMiddleware 목록 선받기", () => {
       calls,
     );
 
-    expect(await rejection("/admin/banners")).toBeInstanceOf(
-      AdminForbiddenError,
-    );
+    expectHomeReplace(await rejection("/admin/banners"));
     await Promise.resolve();
     expect(
       queryClient.getQueryCache().find({ queryKey: listKey("banners") }),

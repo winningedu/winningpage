@@ -39,9 +39,7 @@ vi.mock("./http/client", async (importActual) => ({
 
 const { ApiError } = await import("./http/client");
 const { queryClient } = await import("./queryClient");
-const { AdminForbiddenError, requireAdminMiddleware } = await import(
-  "./routeMiddleware"
-);
+const { requireAdminMiddleware } = await import("./routeMiddleware");
 
 function apiError(status: number | null, code = "ERR") {
   return new ApiError({ status, code, detail: "x" });
@@ -143,9 +141,7 @@ describe("requireAdminMiddleware", () => {
   it("들어갈 수 있는 메뉴가 하나도 없으면 막는다", async () => {
     permissions({});
 
-    expect(await rejection("/admin/banners")).toBeInstanceOf(
-      AdminForbiddenError,
-    );
+    expectHomeReplace(await rejection("/admin/banners"));
   });
 
   it("관리자가 아니고 활성화도 안 되면 막고, 다음 이동은 요청 없이 막는다", async () => {
@@ -156,15 +152,11 @@ describe("requireAdminMiddleware", () => {
     );
     activation(() => ({ status: null }));
 
-    expect(await rejection("/admin/banners")).toBeInstanceOf(
-      AdminForbiddenError,
-    );
+    expectHomeReplace(await rejection("/admin/banners"));
     expect(mocks.post).toHaveBeenCalledTimes(1);
     expect(mocks.post.mock.calls[0]?.[0]).toBe("admin/me/activate");
 
-    expect(await rejection("/admin/banners")).toBeInstanceOf(
-      AdminForbiddenError,
-    );
+    expectHomeReplace(await rejection("/admin/banners"));
     expect(permissionCalls()).toHaveLength(1);
     expect(mocks.post).toHaveBeenCalledTimes(1);
   });
@@ -179,12 +171,8 @@ describe("requireAdminMiddleware", () => {
       throw apiError(500, "INTERNAL_ERROR");
     });
 
-    expect(await rejection("/admin/banners")).toBeInstanceOf(
-      AdminForbiddenError,
-    );
-    expect(await rejection("/admin/banners")).toBeInstanceOf(
-      AdminForbiddenError,
-    );
+    expectHomeReplace(await rejection("/admin/banners"));
+    expectHomeReplace(await rejection("/admin/banners"));
     expect(mocks.post).toHaveBeenCalledTimes(1);
   });
 
@@ -212,9 +200,7 @@ describe("requireAdminMiddleware", () => {
       }),
     );
 
-    expect(await rejection("/admin/banners")).toBeInstanceOf(
-      AdminForbiddenError,
-    );
+    expectHomeReplace(await rejection("/admin/banners"));
     expect(mocks.post).not.toHaveBeenCalled();
 
     permissions({ banners: "edit" });
@@ -244,6 +230,6 @@ describe("requireAdminMiddleware", () => {
     );
     activation(() => ({ status: null }));
 
-    expect(await rejection("/demo")).toBeInstanceOf(AdminForbiddenError);
+    expectHomeReplace(await rejection("/demo"));
   });
 });
