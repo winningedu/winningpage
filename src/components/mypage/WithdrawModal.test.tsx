@@ -166,3 +166,37 @@ describe("WithdrawModal 탈퇴 요청", () => {
     expect(mocks.post).not.toHaveBeenCalled();
   });
 });
+
+describe("WithdrawModal 긴 문구 줄바꿈과 높이", () => {
+  it("서버 오류 문구가 break-words 다", async () => {
+    mocks.post.mockReturnValue({
+      json: async () => {
+        throw new ApiError({
+          status: 500,
+          code: "unknown",
+          detail:
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        });
+      },
+    });
+    renderModal();
+
+    goToConfirm();
+    fireEvent.click(screen.getByRole("button", { name: "탈퇴하기" }));
+
+    expect(
+      await screen.findByText(
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      ),
+    ).toHaveClass("break-words");
+  });
+
+  it("패널이 화면 높이를 넘으면 스크롤된다", () => {
+    renderModal();
+
+    expect(screen.getByRole("dialog")).toHaveClass(
+      "max-h-[90dvh]",
+      "overflow-y-auto",
+    );
+  });
+});

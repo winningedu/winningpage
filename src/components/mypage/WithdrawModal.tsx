@@ -159,7 +159,7 @@ export default function WithdrawModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="withdraw-modal-title"
-        className="w-full max-w-104 rounded-perf-modal bg-white p-6 shadow-[0_24px_60px_rgba(0,0,0,0.24)]"
+        className="max-h-[90dvh] w-full max-w-104 overflow-y-auto rounded-perf-modal bg-white p-6 shadow-[0_24px_60px_rgba(0,0,0,0.24)]"
         onClick={(e) => e.stopPropagation()}
       >
         {step === "reasons" && (
@@ -302,7 +302,7 @@ export default function WithdrawModal({
             </label>
 
             {errorMsg && (
-              <div className="mt-4 rounded-xl bg-[#FCEAEE] px-4 py-3 text-xs text-[#D6336C]">
+              <div className="mt-4 break-words rounded-xl bg-[#FCEAEE] px-4 py-3 text-xs text-[#D6336C]">
                 {errorMsg}
               </div>
             )}
