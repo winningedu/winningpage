@@ -30,6 +30,7 @@ import { ymdIn } from "@/lib/time/day";
 import { browserTimeZone } from "@/lib/time/zone";
 import {
   fetchMember,
+  fetchMemberConsults,
   fetchMemberLinks,
   fetchMemberMessages,
   fetchMemberOrders,
@@ -41,6 +42,9 @@ import {
   putMemberTenant,
   sendMemberMessage,
 } from "@/pages/admin/members/api";
+import ConsultPane, {
+  type ConsultDraft,
+} from "@/pages/admin/members/ConsultPane";
 import { AdminTable } from "@/pages/admin/shared/AdminEngine";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { reportAdminError } from "@/pages/admin/shared/adminErrors";
@@ -121,17 +125,10 @@ type ProfileRow = MemberRow;
 // (「위닝에듀 Admin · 고객조회」 — 두 파일은 바이트 단위로 동일)과 기획자
 // 와이어프레임 두 가지다.
 //
-// 탭은 최종적으로 6개다: 고객상세정보 / 이용서비스 / 결제내역 / 상담 /
-// 알림톡·문자 / 서비스이용내역(활동로그). 이 파일은 그중 **앞의 세 개**만
-// 구현한다 — 나머지 셋은 선행 작업이 있다:
-//   · 상담          : 상담 원장 테이블이 아직 없다(수기 등록 화면).
-//   · 알림톡·문자   : 발송 로그 테이블 + aligo 다중 템플릿 일반화가 먼저다
-//                     (api/_lib/messaging/aligo.ts 는 인증번호 단일 템플릿 전용이고
-//                      발송 이력을 남기지 않는다).
-//   · 서비스이용내역: 기획자가 와이어프레임에 "어디서-누가-무슨 행동을 했는지
-//                     로직이 다 정해져야 한다"고 미확정으로 남겨둔 항목이다.
-// 탭 정의(TABS)에는 여섯 개를 모두 두고 미구현분은 안내만 띄운다 — 나중에
-// 붙일 자리를 화면에서 먼저 보이게 해 기획자·클라이언트와 합을 맞추기 위해서다.
+// 탭은 6개다: 고객상세정보, 이용서비스, 결제내역, 상담, 알림톡문자, 서비스이용내역(활동로그).
+// 상담 탭(ConsultPane.tsx)은 관리자가 남기는 수기 상담 기록의 등록과 목록이다(수정, 삭제 없음).
+// 서비스이용내역만 아직 없다. 기획자가 와이어프레임에 "어디서-누가-무슨 행동을 했는지
+// 로직이 다 정해져야 한다"고 미확정으로 남겨둔 항목이라 탭 정의(TABS)에 두고 안내만 띄운다.
 //
 // 제네릭 CRUD 를 쓰지 않는 이유: 이 화면은 profiles 한 테이블이 아니라
 // parent_child_links / program_access / orders 를 함께 읽고, 개인정보 마스킹과
@@ -178,11 +175,7 @@ const TABS = [
   { key: "profile", label: "고객 상세 정보" },
   { key: "services", label: "이용서비스" },
   { key: "pay", label: "결제내역" },
-  {
-    key: "consult",
-    label: "상담",
-    pending: "상담 원장 테이블 도입 후 열립니다.",
-  },
+  { key: "consult", label: "상담" },
   { key: "msg", label: "알림톡·문자" },
   {
     key: "usage",
@@ -457,7 +450,12 @@ function useMemberTabQueries(memberId: string, tab: string) {
     queryFn: ({ signal }) => fetchMemberMessages(memberId, signal),
     enabled: tab === "msg",
   });
-  return { links, services, orders, messages };
+  const consults = useQuery({
+    queryKey: memberKeys.consults(memberId),
+    queryFn: ({ signal }) => fetchMemberConsults(memberId, signal),
+    enabled: tab === "consult",
+  });
+  return { links, services, orders, messages, consults };
 }
 
 function MemberDetailRoute({ config }: MembersAdminProps) {
@@ -536,7 +534,7 @@ function MemberDetail({
   // 개인정보 반출 게이트 (QA 269 마스킹 해제).
   const { requestAccess, gate } = useSensitiveActionGate();
 
-  const { links, services, orders, messages } = tabQueries;
+  const { links, services, orders, messages, consults } = tabQueries;
   const activeQuery =
     tab === "profile"
       ? links
@@ -546,7 +544,9 @@ function MemberDetail({
           ? orders
           : tab === "msg"
             ? messages
-            : null;
+            : tab === "consult"
+              ? consults
+              : null;
   const detailLoading = activeQuery?.isPending ?? false;
   const activeError = activeQuery?.error ?? null;
   const detailError = activeError
@@ -571,6 +571,8 @@ function MemberDetail({
   }, [tenantOptions.error]);
 
   const [draft, setDraft] = useState("");
+  // 상담 등록 폼 입력. 문자 draft 처럼 여기 두어 탭을 오가도 남는다.
+  const [consultDraft, setConsultDraft] = useState<ConsultDraft | null>(null);
   // 회원구분(QA 186) — dev 가 제네릭 폼 필드로 추가했는데 이 화면이 custom 으로
   // 바뀌면서 그 폼이 사라졌다. 목록에 값만 뜨고 고칠 데가 없으면 요구가 반쪽이라
   // 여기서 인라인으로 편집한다. 고정 목록이 아니라 자유 텍스트다(DB CHECK 없음).
@@ -594,7 +596,8 @@ function MemberDetail({
   const dirty =
     categoryDraft.trim() !== (member.member_category ?? "") ||
     guardianPhoneDraft.trim() !== (member.guardian_phone ?? "") ||
-    moveDirty;
+    moveDirty ||
+    (consultDraft?.content.trim() ?? "") !== "";
   useUnsavedGuard(
     dirty,
     (next) =>
@@ -936,6 +939,14 @@ function MemberDetail({
               setDraft={setDraft}
               onSend={sendMessage}
               sending={sendMutation.isPending}
+            />
+          ) : tab === "consult" ? (
+            <ConsultPane
+              memberId={member.id}
+              inactive={member.is_active === false}
+              items={consults.data?.items ?? []}
+              draft={consultDraft}
+              setDraft={setConsultDraft}
             />
           ) : (
             <PayPane

@@ -251,6 +251,8 @@ describe("메서드와 경로", () => {
     ["/api/admin/members/:id/messages", "GET, HEAD"],
     ["/api/admin/members/:id/orders", "GET, HEAD"],
     ["/api/admin/members/:id/services", "GET, HEAD"],
+    ["/api/admin/members/:id/consults", "GET, HEAD, POST"],
+    ["/api/admin/members/:id/consult-counselors", "GET, HEAD"],
   ])("%s 에 맞지 않는 메서드는 405 와 Allow(%s) 다", async (path, allow) => {
     const r = await callRoute(
       { app, path },

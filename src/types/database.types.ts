@@ -4391,6 +4391,68 @@ export type Database = {
         };
         Relationships: [];
       };
+      member_consult_logs: {
+        Row: {
+          consulted_at: string;
+          content: string;
+          counselor_id: string | null;
+          counselor_name: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: string;
+          member_id: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          consulted_at: string;
+          content: string;
+          counselor_id?: string | null;
+          counselor_name?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind: string;
+          member_id: string;
+          status: string;
+        };
+        Update: {
+          consulted_at?: string;
+          content?: string;
+          counselor_id?: string | null;
+          counselor_name?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: string;
+          member_id?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "member_consult_logs_counselor_id_fkey";
+            columns: ["counselor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "member_consult_logs_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "member_consult_logs_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       mentor_applications: {
         Row: {
           admission_history: string;

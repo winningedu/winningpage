@@ -181,6 +181,10 @@
     {
       "path": "/api/cron/admin-uploads-tmp-cleanup",
       "schedule": "50 19 * * *"
+    },
+    {
+      "path": "/api/cron/consult-logs-retention",
+      "schedule": "0 20 * * *"
     }
   ]
 }
