@@ -27,10 +27,6 @@
     "outsideHandler": 1,
     "okSuccess": 2
   },
-  "api/zoom-webhook.ts": {
-    "legacyError": 8,
-    "outsideHandler": 1
-  },
   "src/components/mypage/MyServicesTab.tsx": {
     "browserDb": 2
   },
