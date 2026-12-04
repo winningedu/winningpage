@@ -37,6 +37,13 @@ interface Draft {
   to: string | null;
 }
 
+interface MonthGridProps {
+  month: string;
+  todayYmd: string;
+  draft: Draft;
+  onPick: (ymd: string) => void;
+}
+
 const WEEKDAY_HEADS = ["일", "월", "화", "수", "목", "금", "토"];
 
 function monthTitle(month: string): string {
@@ -206,14 +213,11 @@ export default function PeriodPicker({ from, to, todayYmd, onConfirm }: Props) {
   );
 }
 
-interface MonthGridProps {
-  month: string;
-  todayYmd: string;
-  draft: Draft;
-  onPick: (ymd: string) => void;
-}
-
 function MonthGrid({ month, todayYmd, draft, onPick }: MonthGridProps) {
+  const weeks = monthWeeks(month);
+  // 1일 앞의 빈 칸 수. 1일 버튼을 그만큼 밀어 요일 칸에 맞춘다.
+  const leading = weeks[0]?.filter((cell) => cell === null).length ?? 0;
+  const days = weeks.flat().filter((cell): cell is string => cell !== null);
   return (
     <div>
       <p className="mb-2 text-center text-sm font-semibold">
@@ -225,39 +229,36 @@ function MonthGrid({ month, todayYmd, draft, onPick }: MonthGridProps) {
             {head}
           </span>
         ))}
-        {monthWeeks(month)
-          .flat()
-          .map((ymd, index) => {
-            if (!ymd) return <span key={`${month}-${index}`} />;
-            const isEnd = ymd === draft.from || ymd === draft.to;
-            const inRange = Boolean(
-              draft.from && draft.to && ymd > draft.from && ymd < draft.to,
-            );
-            const isToday = ymd === todayYmd;
-            return (
-              <button
-                key={ymd}
-                type="button"
-                aria-label={dayLabel(ymd)}
-                aria-pressed={isEnd}
-                aria-current={isToday ? "date" : undefined}
-                data-in-range={inRange || undefined}
-                disabled={ymd > todayYmd}
-                onClick={() => onPick(ymd)}
-                className={cn(
-                  "h-9 rounded-md tabular-nums hover:bg-muted disabled:pointer-events-none disabled:text-muted-foreground/40",
-                  inRange && "rounded-none bg-primary/10",
-                  isEnd &&
-                    "bg-primary text-primary-foreground hover:bg-primary",
-                  isToday &&
-                    !isEnd &&
-                    "font-semibold text-primary ring-1 ring-primary ring-inset",
-                )}
-              >
-                {Number(ymd.slice(8))}
-              </button>
-            );
-          })}
+        {days.map((ymd, index) => {
+          const isEnd = ymd === draft.from || ymd === draft.to;
+          const inRange = Boolean(
+            draft.from && draft.to && ymd > draft.from && ymd < draft.to,
+          );
+          const isToday = ymd === todayYmd;
+          return (
+            <button
+              key={ymd}
+              type="button"
+              aria-label={dayLabel(ymd)}
+              aria-pressed={isEnd}
+              aria-current={isToday ? "date" : undefined}
+              data-in-range={inRange || undefined}
+              disabled={ymd > todayYmd}
+              onClick={() => onPick(ymd)}
+              style={index === 0 ? { gridColumnStart: leading + 1 } : undefined}
+              className={cn(
+                "h-9 rounded-md tabular-nums hover:bg-muted disabled:pointer-events-none disabled:text-muted-foreground/40",
+                inRange && "rounded-none bg-primary/10",
+                isEnd && "bg-primary text-primary-foreground hover:bg-primary",
+                isToday &&
+                  !isEnd &&
+                  "font-semibold text-primary ring-1 ring-primary ring-inset",
+              )}
+            >
+              {Number(ymd.slice(8))}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
