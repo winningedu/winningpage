@@ -13,6 +13,7 @@ import {
   postRow,
   type QnaStore,
   qnaTables,
+  type Row,
 } from "../../_lib/qna/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
@@ -45,10 +46,7 @@ function setup(level: string | null = "edit") {
   return kit.admin as ReturnType<typeof createAdminFake>;
 }
 
-const answer = (
-  post: { id: unknown; updated_at: unknown },
-  body: Record<string, unknown> = {},
-) =>
+const answer = (post: Row, body: Record<string, unknown> = {}) =>
   callRoute(route, {
     method: "POST",
     query: { id: String(post.id) },

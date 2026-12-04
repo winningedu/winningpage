@@ -12,6 +12,7 @@ import {
   postRow,
   type QnaStore,
   qnaTables,
+  type Row,
 } from "../../_lib/qna/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
@@ -39,11 +40,7 @@ function setup(level: string | null = "edit", userId = "admin-1") {
   return fake;
 }
 
-function post(
-  action: string,
-  target: { id: unknown; updated_at: unknown },
-  body: Record<string, unknown> = {},
-) {
+function post(action: string, target: Row, body: Record<string, unknown> = {}) {
   return callRoute(
     { app, path: `/api/admin/qna/posts/:id/${action}` },
     {
@@ -54,7 +51,7 @@ function post(
   );
 }
 
-const next = (target: { id: unknown }, response: { body: unknown }) => ({
+const next = (target: Row, response: { body: unknown }) => ({
   id: target.id,
   updated_at: (response.body as { updatedAt: string }).updatedAt,
 });

@@ -253,12 +253,12 @@ async function noRowsFailure(db: SupabaseClient, id: string): Promise<never> {
 }
 
 const writeGuard = admin({
-  permission: { key: () => "qnaPosts" },
+  permission: { key: "qnaPosts" },
   unhandledMessage: "온라인문의를 저장하지 못했습니다.",
   logLabel: "[admin/qna/posts/id/action]",
 });
 const listGuard = admin({
-  permission: { key: () => "qnaPosts" },
+  permission: { key: "qnaPosts" },
   unhandledMessage: "온라인문의 목록을 불러오지 못했습니다.",
   logLabel: "[admin/qna/posts]",
 });
@@ -281,22 +281,22 @@ async function profileNames(
 }
 
 const exportGuard = admin({
-  permission: { key: () => "qnaPosts" },
+  permission: { key: "qnaPosts" },
   unhandledMessage: "온라인문의 내려받기 자료를 불러오지 못했습니다.",
   logLabel: "[admin/qna/export]",
 });
 const detailGuard = admin({
-  permission: { key: () => "qnaPosts" },
+  permission: { key: "qnaPosts" },
   unhandledMessage: "온라인문의를 불러오지 못했습니다.",
   logLabel: "[admin/qna/posts/id]",
 });
 const attachmentGuard = admin({
-  permission: { key: () => "qnaPosts" },
+  permission: { key: "qnaPosts" },
   unhandledMessage: "첨부 주소를 만들지 못했습니다.",
   logLabel: "[admin/qna/posts/id/attachments]",
 });
 const assigneesGuard = admin({
-  permission: { key: () => "qnaPosts" },
+  permission: { key: "qnaPosts" },
   unhandledMessage: "담당자 후보를 불러오지 못했습니다.",
   logLabel: "[admin/qna/assignees]",
 });
