@@ -213,3 +213,9 @@ export const postDetailSchema = z.object({
 
 /** POST, PATCH 성공 응답. DELETE 는 204 다. */
 export const postSavedSchema = z.object({ id: z.string() });
+
+/** GET /api/qna/posts/author. 글을 저장할 때 서버가 채우는 이름과 소속을 미리 보여 준다. */
+export const authorPreviewSchema = z.object({
+  name: z.string(),
+  org: z.string().nullable(),
+});

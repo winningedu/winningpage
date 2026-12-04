@@ -2,8 +2,7 @@ import { useNavigate } from "react-router";
 import { useAuth } from "@/context/AuthProvider";
 import { useToast } from "@/context/ToastContext";
 import { ApiError } from "@/lib/http/client";
-import { useMyProfile, useMyTenant } from "@/lib/mypage/hooks";
-import { useCreatePost } from "./api";
+import { useCreatePost, useQnaAuthor } from "./api";
 import { clearDraft, readDraft, saveDraft } from "./draft";
 import { qnaErrorMessage, submitErrorMessage } from "./errors";
 import { authorLabelOf, emptyValues, toCreateBody } from "./formValues";
@@ -11,7 +10,7 @@ import QnaPostForm from "./QnaPostForm";
 import type { QnaFormValues } from "./types";
 
 // 글쓰기(/online-inquiry/write). 이름과 소속은 서버가 프로필에서 채우고(결정 11), 화면은 미리 보여 준다.
-// 소속은 기관 이름, 없으면 학교 이름, 둘 다 없으면 이름만.
+// 소속은 서버가 정한 값을 그대로 쓴다(기관 이름, 기본 소속이거나 없으면 학교 이름, 둘 다 없으면 이름만).
 
 const DRAFT = "write";
 const LIST_PATH = "/online-inquiry";
@@ -19,27 +18,25 @@ const SELF_PATH = "/online-inquiry/write";
 
 export default function QnaWrite() {
   const { userId } = useAuth();
-  const profile = useMyProfile();
-  const tenant = useMyTenant(true);
+  const author = useQnaAuthor(Boolean(userId));
   const create = useCreatePost();
   const navigate = useNavigate();
   const toast = useToast();
 
-  if (!userId || profile.isPending || tenant.isPending) {
+  if (!userId || author.isPending) {
     return <main className="min-h-screen pt-16" aria-busy="true" />;
   }
-  if (profile.isError || tenant.isError) {
+  if (author.isError) {
     return (
       <main className="min-h-screen pt-16">
         <p className="py-24 text-center text-sm font-bold text-gray-400">
-          {qnaErrorMessage(profile.error ?? tenant.error)}
+          {qnaErrorMessage(author.error)}
         </p>
       </main>
     );
   }
 
-  const name = profile.data.name ?? "";
-  const org = tenant.data.tenant?.name || profile.data.school_name || null;
+  const { name, org } = author.data;
 
   function submit(values: QnaFormValues) {
     if (!userId) return;

@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
 import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import {
+  type authorPreviewSchema,
   createPostBody,
   listQuery,
   type postDetailSchema,
@@ -180,6 +181,11 @@ const UNLOCKED = "and(is_secret.eq.false,hidden_at.is.null)";
 
 export const posts = baseFactory
   .createApp()
+  .get("/author", memberGuard, async (c) => {
+    const author = await readAuthor(c.var.supabaseAdmin, c.var.user.id);
+    return c.json(author satisfies z.output<typeof authorPreviewSchema>);
+  })
+  .all("/author", methodNotAllowed("GET"))
   .get("/", readGuard, validate("query", listQuery), async (c) => {
     const { page, kind, q, mine } = c.req.valid("query");
     const authed = await resolveUser({ headers: nodeHeaders(c) });

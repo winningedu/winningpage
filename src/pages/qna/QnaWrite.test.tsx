@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   delete: vi.fn(),
   put: vi.fn(),
   createResult: null as unknown,
+  author: null as unknown,
 }));
 
 vi.mock("@/lib/http/client", async (importOriginal) => ({
@@ -42,7 +43,7 @@ const FAQS = ["질문 하나", "질문 둘", "질문 셋", "질문 넷"].map(
   }),
 );
 
-const PROFILE = { id: "u1", name: "김민준", school_name: "위닝고등학교" };
+const AUTHOR = { name: "김민준", org: "위닝고등학교" };
 
 function respond(value: unknown) {
   return {
@@ -88,10 +89,10 @@ beforeEach(() => {
   for (const fn of [mocks.get, mocks.post, mocks.delete, mocks.put])
     fn.mockReset();
   mocks.createResult = { id: "p1" };
+  mocks.author = AUTHOR;
   mocks.get.mockImplementation((path: string) => {
     if (path === "site/faqs") return respond({ items: FAQS });
-    if (path === "mypage/profile") return respond(PROFILE);
-    if (path === "mypage/tenant") return respond({ tenant: null });
+    if (path === "qna/posts/author") return respond(mocks.author);
     throw new Error(`unexpected GET ${path}`);
   });
   mocks.post.mockImplementation((path: string) => {
@@ -138,6 +139,28 @@ describe("QnaWrite 안내와 입력 칸", () => {
     expect(
       await screen.findByDisplayValue("김민준 (위닝고등학교)"),
     ).toHaveAttribute("readonly");
+  });
+
+  test("작성자 칸은 서버가 저장할 때 쓰는 소속을 따른다(기본 소속 회원은 학교)", async () => {
+    mocks.author = { name: "김민준", org: "옛학교" };
+    renderWrite();
+
+    expect(await screen.findByDisplayValue("김민준 (옛학교)")).toHaveAttribute(
+      "readonly",
+    );
+    expect(mocks.get).not.toHaveBeenCalledWith(
+      "mypage/tenant",
+      expect.anything(),
+    );
+  });
+
+  test("소속이 없으면 이름만 보인다", async () => {
+    mocks.author = { name: "김민준", org: null };
+    renderWrite();
+
+    expect(await screen.findByDisplayValue("김민준")).toHaveAttribute(
+      "readonly",
+    );
   });
 
   test("비밀글은 켜진 채로 시작하고 글자 수를 센다", async () => {

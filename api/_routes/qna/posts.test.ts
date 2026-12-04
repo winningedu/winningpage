@@ -423,6 +423,43 @@ function memberFake(options: MemberFake = {}) {
   return fake;
 }
 
+describe("GET /api/qna/posts/author", () => {
+  test("로그인이 없으면 401", async () => {
+    memberFake();
+    const res = await callQna(app, "GET", "/api/qna/posts/author");
+    expect(res.status).toBe(401);
+  });
+
+  test("저장할 때와 같은 규칙으로 이름과 소속을 준다", async () => {
+    memberFake();
+    const res = await callQna(app, "GET", "/api/qna/posts/author", {
+      token: true,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ name: "김하늘", org: "위닝고등학교" });
+    expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
+  test("기관이 기본 소속이면 학교 이름을 준다", async () => {
+    memberFake({ tenant: { name: "기본", is_catch_all: true } });
+    const res = await callQna(app, "GET", "/api/qna/posts/author", {
+      token: true,
+    });
+    expect(res.body).toEqual({ name: "김하늘", org: "옛학교" });
+  });
+
+  test("이름이 없으면 저장과 같이 400", async () => {
+    memberFake({
+      profile: { name: null, tenant_id: null, school_name: null },
+    });
+    const res = await callQna(app, "GET", "/api/qna/posts/author", {
+      token: true,
+    });
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ code: "qna_profile_name_missing" });
+  });
+});
+
 describe("POST /api/qna/posts", () => {
   test("로그인이 없으면 401", async () => {
     memberFake();

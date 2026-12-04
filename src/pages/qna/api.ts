@@ -11,6 +11,7 @@ import { ApiError, api } from "@/lib/http/client";
 import { putSignedUpload } from "@/lib/storage/signedUpload";
 import { supabase } from "@/lib/supabase";
 import {
+  authorPreviewSchema,
   type CreatePostInput,
   postDetailSchema,
   postListSchema,
@@ -68,6 +69,18 @@ export function useQnaPost(id: string) {
     queryFn: ({ signal }) =>
       api.get(`qna/posts/${id}`, { signal }).json(postDetailSchema),
     retry: false,
+  });
+}
+
+/** 글쓰기 화면의 작성자 미리보기. 저장할 때 서버가 채우는 이름과 소속을 그대로 받는다. */
+export function useQnaAuthor(enabled: boolean) {
+  return useQuery({
+    queryKey: ["qna", "author"],
+    queryFn: ({ signal }) =>
+      api.get("qna/posts/author", { signal }).json(authorPreviewSchema),
+    enabled,
+    retry: false,
+    refetchOnWindowFocus: false,
   });
 }
 
