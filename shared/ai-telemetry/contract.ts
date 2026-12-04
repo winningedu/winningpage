@@ -166,7 +166,8 @@ export const callItemSchema = z.object({
   attempt: z.number(),
   retryReason: nullableString,
   transportAttempt: z.number(),
-  status: z.string(),
+  // ai_model_calls_status_check 와 같은 값.
+  status: z.enum(["ok", "error"]),
   errorCode: nullableString,
   errorMessage: nullableString,
   finishReason: nullableString,

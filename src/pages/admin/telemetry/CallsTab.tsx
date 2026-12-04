@@ -16,6 +16,7 @@ import {
   formatMs,
   formatNullableInt,
   serviceLabel,
+  statusLabel,
 } from "./format";
 import { Th } from "./TableCells";
 
@@ -108,7 +109,7 @@ export default function CallsTab({
                     row.status === "error" && "font-medium text-destructive",
                   )}
                 >
-                  {row.status}
+                  {statusLabel(row.status)}
                 </TableCell>
                 <TableCell className="px-3 py-3">
                   {row.finishReason ?? ""}

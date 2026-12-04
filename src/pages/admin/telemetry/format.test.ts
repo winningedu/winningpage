@@ -9,6 +9,7 @@ import {
   SERVICE_OPTIONS,
   STATUS_OPTIONS,
   serviceLabel,
+  statusLabel,
 } from "./format";
 
 describe("formatUsd", () => {
@@ -74,5 +75,13 @@ describe("옵션 목록", () => {
     ]);
     expect(KIND_OPTIONS.map((o) => o.value)).toEqual(["generate", "embed"]);
     expect(STATUS_OPTIONS.map((o) => o.value)).toEqual(["ok", "error"]);
+  });
+});
+
+describe("statusLabel", () => {
+  test("호출 상태는 필터와 같은 한국어로 보인다", () => {
+    expect(statusLabel("ok")).toBe("성공");
+    expect(statusLabel("error")).toBe("오류");
+    expect(STATUS_OPTIONS.map((o) => o.label)).toEqual(["성공", "오류"]);
   });
 });
