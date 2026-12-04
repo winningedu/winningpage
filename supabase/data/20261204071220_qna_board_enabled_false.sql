@@ -7,3 +7,4 @@ insert into public.app_settings (key, value) values ('qna_board_enabled', 'false
 
 -- 실행 기록
 -- 2026-12-04 dev(gjowqdiopinhixfivnkx): app_settings qna_board_enabled 없음 > false. 다시 실행해도 변화 없음.
+-- 2026-12-04 Winning prod(ykrpjcsubmbenfcnwlzd), Schoolmentor prod(aalujumpwlnwlemnqrus): 실행 안 함. 사용자 지시로 같은 날 바로 켜서(true 파일) 이 단계를 건너뛰었다.

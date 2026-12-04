@@ -260,6 +260,9 @@ function QnaBoardRow({ row, onOpen }: QnaBoardRowProps) {
               className="h-4 w-4 shrink-0 text-ink-sub"
             />
           ) : null}
+          {row.unpublished ? (
+            <span className="shrink-0 text-ink-sub">[미게시]</span>
+          ) : null}
           <span className="truncate">{row.title}</span>
         </span>
         <span className="flex flex-wrap gap-x-2 text-ink-sub md:contents">

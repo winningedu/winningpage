@@ -175,6 +175,16 @@ describe("QnaWrite 안내와 입력 칸", () => {
     expect(screen.getByText("5 / 3000")).toBeInTheDocument();
   });
 
+  test("비밀글 칸 아래에 제목은 모두에게 보인다는 안내를 보인다", async () => {
+    renderWrite();
+
+    expect(
+      await screen.findByText(
+        "비밀글도 제목은 모두에게 보여요. 제목에 개인정보를 적지 마세요.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   test("도입 문의를 고르면 기관 칸이 나오고 담당자 이름은 계정 이름으로 채운다", async () => {
     renderWrite();
 

@@ -83,7 +83,7 @@ test("목록 행에 번호, 유형, 표시 붙은 제목, 작성자와 기관 �
   expect(within(usage).getByText("7")).toBeInTheDocument();
   expect(within(usage).getByText("이용 문의")).toBeInTheDocument();
   expect(within(usage).getByText("[비밀]")).toBeInTheDocument();
-  expect(within(usage).queryByText("[숨김]")).toBeNull();
+  expect(within(usage).queryByText("[미게시]")).toBeNull();
   expect(within(usage).getByText("김민준")).toBeInTheDocument();
   expect(
     within(usage).getByText(formatDate("2026-11-29T03:00:00Z")),
@@ -95,7 +95,7 @@ test("목록 행에 번호, 유형, 표시 붙은 제목, 작성자와 기관 �
     .getByText("학교 단위 도입 견적 문의")
     .closest("tr") as HTMLElement;
   expect(within(intro).getByText("도입 문의")).toBeInTheDocument();
-  expect(within(intro).getByText("[숨김]")).toBeInTheDocument();
+  expect(within(intro).getByText("[미게시]")).toBeInTheDocument();
   expect(within(intro).getByText("[삭제]")).toBeInTheDocument();
   expect(
     within(intro).getByText("(위닝고등학교, 학교, 120명)"),
@@ -214,7 +214,7 @@ test("엑셀은 qnaPosts 게이트를 거친 뒤 같은 필터의 전체 목록�
     authorOrg: "",
     createdAt: formatDateTime("2026-11-29T03:00:00Z"),
     answeredAt: formatDateTime("2026-11-30T05:00:00Z"),
-    flags: "비밀, 숨김, 가림",
+    flags: "비밀, 미게시, 가림",
   });
   expect(JSON.stringify(file?.rows)).not.toContain("original");
 });

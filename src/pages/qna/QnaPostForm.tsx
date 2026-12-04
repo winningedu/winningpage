@@ -320,15 +320,20 @@ export default function QnaPostForm({
             onUploadingChange={setUploading}
           />
 
-          <label className="flex items-center gap-2 text-base">
-            <input
-              type="checkbox"
-              checked={values.isSecret}
-              onChange={(event) => set("isSecret", event.target.checked)}
-              className="h-4 w-4 accent-primary"
-            />
-            비밀글로 쓰기 ({SECRET_SCOPE})
-          </label>
+          <div className="flex flex-col gap-1">
+            <label className="flex items-center gap-2 text-base">
+              <input
+                type="checkbox"
+                checked={values.isSecret}
+                onChange={(event) => set("isSecret", event.target.checked)}
+                className="h-4 w-4 accent-primary"
+              />
+              비밀글로 쓰기 ({SECRET_SCOPE})
+            </label>
+            <p className="break-keep text-sm text-ink-sub">
+              비밀글도 제목은 모두에게 보여요. 제목에 개인정보를 적지 마세요.
+            </p>
+          </div>
 
           <p className="break-keep rounded-2xl bg-gray-50 p-4 text-xs text-ink-sub">
             문의를 처리하려고 작성자 이름, 소속, 문의 내용을 이용해요. 문의는
