@@ -4,14 +4,79 @@
 // 글자 그대로인 경로(/assignees, /export)를 /posts/:id 계열보다 먼저 등록한다(검토 15 N13).
 // 담당자 후보와 담당자 지정 검사는 같은 규칙이다: 본사 관리자 = admin_members 상태 active(기관 선생님은 teachers 표라 여기 없다).
 
-import type { AdminQnaAssignees } from "../../../shared/qna/admin.js";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  type AdminQnaAssignees,
+  type AdminQnaList,
+  adminListQuery,
+} from "../../../shared/qna/admin.js";
+import { QNA_PAGE_SIZE, type QnaIntro } from "../../../shared/qna/posts.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { validate } from "../../_lib/hono/validate.js";
 
 interface DirectoryRow {
   profile_id: string;
   member_name: string | null;
+}
+
+interface PostRow {
+  id: string;
+  number: number;
+  kind: AdminQnaList["items"][number]["kind"];
+  title: string;
+  author_name: string;
+  status: AdminQnaList["items"][number]["status"];
+  is_secret: boolean;
+  hidden_at: string | null;
+  deleted_at: string | null;
+  redacted_at: string | null;
+  answered_at: string | null;
+  org_name: string | null;
+  org_type: QnaIntro["orgType"] | null;
+  contact_name: string | null;
+  expected_users: number | null;
+  assignee_id: string | null;
+  created_at: string;
+}
+
+// 목록은 본문, 답변, 원문, 메모를 읽지 않는다(검토 14 N7).
+const LIST_COLUMNS =
+  "id, number, kind, title, author_name, status, is_secret, hidden_at, deleted_at, redacted_at, answered_at, org_name, org_type, contact_name, expected_users, assignee_id, created_at";
+
+/** 도입 문의 칸. 도입이 아니면 null(DB check 가 도입일 때만 채운다). */
+function introOf(row: PostRow): QnaIntro | null {
+  if (row.kind !== "intro") return null;
+  return {
+    orgName: row.org_name ?? "",
+    orgType: row.org_type ?? "school",
+    contactName: row.contact_name ?? "",
+    expectedUsers: row.expected_users ?? 0,
+  };
+}
+
+const listGuard = admin({
+  permission: { key: () => "qnaPosts" },
+  unhandledMessage: "온라인문의 목록을 불러오지 못했습니다.",
+  logLabel: "[admin/qna/posts]",
+});
+// 담당자 id 들의 이름을 한 번에 읽는다(글마다 읽지 않는다).
+async function assigneeNames(
+  db: SupabaseClient,
+  ids: string[],
+): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const { data, error } = await db
+    .from("profiles")
+    .select("id, name")
+    .in("id", [...new Set(ids)]);
+  if (error) throw new Error(`qna db ${error.code}`);
+  return new Map(
+    ((data ?? []) as { id: string; name: string | null }[]).flatMap((row) =>
+      row.name ? [[row.id, row.name] as const] : [],
+    ),
+  );
 }
 
 const assigneesGuard = admin({
@@ -34,4 +99,47 @@ export const qna = adminFactory
     );
     return c.json({ items } satisfies AdminQnaAssignees);
   })
-  .all("/assignees", methodNotAllowed("GET"));
+  .all("/assignees", methodNotAllowed("GET"))
+  .get("/posts", listGuard, validate("query", adminListQuery), async (c) => {
+    const { kind, status, page } = c.req.valid("query");
+    const db = c.var.supabaseAdmin;
+    const from = (page - 1) * QNA_PAGE_SIZE;
+    let query = db.from("qna_posts").select(LIST_COLUMNS, { count: "exact" });
+    if (kind) query = query.eq("kind", kind);
+    if (status) query = query.eq("status", status);
+    const { data, error, count } = await query
+      .order("created_at", { ascending: false })
+      .order("number", { ascending: false })
+      .range(from, from + QNA_PAGE_SIZE - 1);
+    if (error) throw new Error(`qna db ${error.code}`);
+    const rows = (data ?? []) as PostRow[];
+
+    const names = await assigneeNames(
+      db,
+      rows.flatMap((row) => (row.assignee_id ? [row.assignee_id] : [])),
+    );
+    return c.json({
+      items: rows.map((row) => ({
+        id: row.id,
+        number: row.number,
+        kind: row.kind,
+        title: row.title,
+        authorName: row.author_name,
+        status: row.status,
+        isSecret: row.is_secret,
+        hidden: row.hidden_at !== null,
+        deleted: row.deleted_at !== null,
+        redacted: row.redacted_at !== null,
+        answered: row.answered_at !== null,
+        intro: introOf(row),
+        assigneeName: row.assignee_id
+          ? (names.get(row.assignee_id) ?? null)
+          : null,
+        createdAt: new Date(row.created_at).toISOString(),
+      })),
+      total: count ?? 0,
+      page,
+      pageSize: QNA_PAGE_SIZE,
+    } satisfies AdminQnaList);
+  })
+  .all("/posts", methodNotAllowed("GET"));
