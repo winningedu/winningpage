@@ -295,6 +295,17 @@ export const requireOnlineInquiryAvailableMiddleware: MiddlewareFunction =
     }
   };
 
+// 2c-1) /online-inquiry/write, :id, :id/edit - 온라인문의 게시판 출시 스위치(app_settings.qna_board_enabled).
+// 운영은 약관 공지 기간 동안 false 로 배포된다. true 가 아니면(false 는 물론 null=미확인도) 목록으로 보낸다.
+// 목록(/online-inquiry)은 카카오톡 안내가 있어 막지 않고 화면이 게시판 영역만 숨긴다.
+export const requireQnaBoardEnabledMiddleware: MiddlewareFunction =
+  async () => {
+    const enabled = await getAppSettingBool("qna_board_enabled");
+    if (enabled !== true) {
+      throw redirect("/online-inquiry");
+    }
+  };
+
 // 2d) /page/premium/*, /premium-apply - 프리미엄을 숨기는 사이트(site.features.premium=
 // false, 스쿨멘토)는 메뉴, 카드에서 빼는 것에 더해 직접 URL 진입도 홈으로 되돌린다.
 // 2c와 같은 이유로 빌드타임 상수를 동기 판정한다.
