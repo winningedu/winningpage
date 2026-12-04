@@ -4,5 +4,10 @@
 
 import { baseFactory } from "../../_lib/hono/factory.js";
 import { posts } from "./posts.js";
+import { uploads, uploadUrl } from "./uploads.js";
 
-export const qna = baseFactory.createApp().route("/posts", posts);
+export const qna = baseFactory
+  .createApp()
+  .route("/posts", posts)
+  .route("/upload-url", uploadUrl)
+  .route("/uploads", uploads);
