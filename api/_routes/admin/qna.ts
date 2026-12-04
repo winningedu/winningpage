@@ -5,7 +5,6 @@
 // 담당자 후보와 담당자 지정 검사는 같은 규칙이다: 본사 관리자 = admin_members 상태 active(기관 선생님은 teachers 표라 여기 없다).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Context } from "hono";
 import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import {
   type AdminQnaAnswerSaved,
@@ -37,7 +36,6 @@ import {
   QNA_SIGNED_URL_SECONDS,
 } from "../../../shared/qna/uploads.js";
 import { admin } from "../../_lib/hono/admin.js";
-import type { AdminEnv } from "../../_lib/hono/factory.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import {
   methodNotAllowed,
@@ -48,12 +46,12 @@ import { validate } from "../../_lib/hono/validate.js";
 import { VALIDATION_FAILED_MESSAGE } from "../../_lib/httpResponse.js";
 import { notifyQnaAnswered } from "../../_lib/qna/notify.js";
 
-interface DirectoryRow {
+interface DirectoryColumns {
   profile_id: string;
   member_name: string | null;
 }
 
-interface PostRow {
+interface PostColumns {
   id: string;
   number: number;
   kind: AdminQnaList["items"][number]["kind"];
@@ -73,20 +71,13 @@ interface PostRow {
   created_at: string;
 }
 
-// 목록은 본문, 답변, 원문, 메모를 읽지 않는다(검토 14 N7).
-const LIST_COLUMNS =
-  "id, number, kind, title, author_name, status, is_secret, hidden_at, deleted_at, redacted_at, answered_at, org_name, org_type, contact_name, expected_users, assignee_id, created_at";
-
-interface ExportRow extends PostRow {
+interface ExportColumns extends PostColumns {
   body: string;
   answer_body: string | null;
   author_org: string | null;
 }
 
-// 엑셀 행은 본문과 답변까지 읽되 가리기 전 원문과 관리자 메모는 읽지 않는다(계획 7 N10, 검토 15 N1).
-const EXPORT_COLUMNS = `${LIST_COLUMNS}, body, answer_body, author_org`;
-
-interface DetailRow extends ExportRow {
+interface DetailColumns extends ExportColumns {
   answered_by: string | null;
   admin_memo: string | null;
   original_title: string | null;
@@ -94,7 +85,7 @@ interface DetailRow extends ExportRow {
   updated_at: string;
 }
 
-interface AttachmentRow {
+interface AttachmentColumns {
   id: string;
   original_name: string;
   mime: AdminQnaDetail["attachments"][number]["mime"];
@@ -102,6 +93,33 @@ interface AttachmentRow {
   detached_at: string | null;
   created_at: string;
 }
+
+/** 화면이 받은 updated_at 과 같을 때만 쓰는 조건에 더하는 열 조건. */
+interface SaveGuard {
+  isNull?: string[];
+  notNull?: string[];
+}
+
+interface RedactSource {
+  title: string;
+  body: string;
+  original_title: string | null;
+  original_body: string | null;
+}
+
+interface AnswerColumns {
+  answered_at: string;
+  updated_at: string;
+  author_id: string | null;
+  title: string;
+}
+
+// 목록은 본문, 답변, 원문, 메모를 읽지 않는다(검토 14 N7).
+const LIST_COLUMNS =
+  "id, number, kind, title, author_name, status, is_secret, hidden_at, deleted_at, redacted_at, answered_at, org_name, org_type, contact_name, expected_users, assignee_id, created_at";
+
+// 엑셀 행은 본문과 답변까지 읽되 가리기 전 원문과 관리자 메모는 읽지 않는다(계획 7 N10, 검토 15 N1).
+const EXPORT_COLUMNS = `${LIST_COLUMNS}, body, answer_body, author_org`;
 
 const DETAIL_COLUMNS = `${EXPORT_COLUMNS}, answered_by, admin_memo, original_title, original_body, updated_at`;
 
@@ -112,7 +130,7 @@ const ATTACHMENT_COLUMNS =
 const EXPORT_CHUNK = 1000;
 
 /** 도입 문의 칸. 도입이 아니면 null(DB check 가 도입일 때만 채운다). */
-function introOf(row: PostRow): QnaIntro | null {
+function introOf(row: PostColumns): QnaIntro | null {
   const { org_name, org_type, contact_name, expected_users } = row;
   if (
     row.kind !== "intro" ||
@@ -134,26 +152,6 @@ function introOf(row: PostRow): QnaIntro | null {
 const STALE_MESSAGE =
   "다른 관리자가 먼저 고쳤어요. 새로 불러온 뒤 다시 시도해 주세요.";
 
-/** 화면이 받은 updated_at 과 같을 때만 쓰는 조건에 더하는 열 조건. */
-interface SaveGuard {
-  isNull?: string[];
-  notNull?: string[];
-}
-
-interface RedactSource {
-  title: string;
-  body: string;
-  original_title: string | null;
-  original_body: string | null;
-}
-
-interface AnswerRow {
-  answered_at: string;
-  updated_at: string;
-  author_id: string | null;
-  title: string;
-}
-
 /**
  * DB 오류를 응답으로 바꾼다. check 위반(23514)은 400 VALIDATION_FAILED, 나머지는 코드만 담아 던진다.
  * 오류 객체의 message, details 에는 글 내용이 실릴 수 있어 그대로 던지지 않는다(검토 15 N7).
@@ -169,8 +167,7 @@ function dbFailure(error: { code?: string }): never {
   throw new Error(`qna db ${error.code}`);
 }
 
-function actorId(c: Context<AdminEnv>): string {
-  const userId = c.var.userId;
+function actorId(userId: string | undefined): string {
   if (!userId) throw new Error("qna actor missing");
   return userId;
 }
@@ -210,7 +207,7 @@ async function readKind(db: SupabaseClient, id: string) {
     .maybeSingle();
   if (error) dbFailure(error);
   if (!data) throw notFound("문의");
-  return (data as { kind: PostRow["kind"] }).kind;
+  return (data as { kind: PostColumns["kind"] }).kind;
 }
 
 /**
@@ -310,7 +307,7 @@ export const qna = adminFactory
       .eq("status", "active")
       .order("member_name");
     if (error) dbFailure(error);
-    const items = ((data ?? []) as DirectoryRow[]).flatMap((row) =>
+    const items = ((data ?? []) as DirectoryColumns[]).flatMap((row) =>
       row.member_name ? [{ id: row.profile_id, name: row.member_name }] : [],
     );
     return c.json({ items } satisfies AdminQnaAssignees);
@@ -323,7 +320,7 @@ export const qna = adminFactory
     async (c) => {
       const { kind, status } = c.req.valid("query");
       const db = c.var.supabaseAdmin;
-      const rows: ExportRow[] = [];
+      const rows: ExportColumns[] = [];
       for (let from = 0; ; from += EXPORT_CHUNK) {
         let query = db.from("qna_posts").select(EXPORT_COLUMNS);
         if (kind) query = query.eq("kind", kind);
@@ -333,7 +330,7 @@ export const qna = adminFactory
           .order("number", { ascending: false })
           .range(from, from + EXPORT_CHUNK - 1);
         if (error) dbFailure(error);
-        const chunk = (data ?? []) as ExportRow[];
+        const chunk = (data ?? []) as ExportColumns[];
         rows.push(...chunk);
         if (chunk.length < EXPORT_CHUNK) break;
       }
@@ -381,7 +378,7 @@ export const qna = adminFactory
       .order("number", { ascending: false })
       .range(from, from + QNA_PAGE_SIZE - 1);
     if (error) dbFailure(error);
-    const rows = (data ?? []) as PostRow[];
+    const rows = (data ?? []) as PostColumns[];
 
     const names = await profileNames(
       db,
@@ -425,7 +422,7 @@ export const qna = adminFactory
         .eq("id", id)
         .maybeSingle();
       if (error) dbFailure(error);
-      const row = data as DetailRow | null;
+      const row = data as DetailColumns | null;
       if (!row) throw notFound("문의");
 
       const [files, names] = await Promise.all([
@@ -472,14 +469,16 @@ export const qna = adminFactory
         createdAt: new Date(row.created_at).toISOString(),
         // 낙관적 잠금 토큰이라 DB 문자열 그대로 준다.
         updatedAt: row.updated_at,
-        attachments: ((files.data ?? []) as AttachmentRow[]).map((file) => ({
-          id: file.id,
-          originalName: file.original_name,
-          mime: file.mime,
-          byteSize: file.byte_size,
-          detached: file.detached_at !== null,
-          createdAt: new Date(file.created_at).toISOString(),
-        })),
+        attachments: ((files.data ?? []) as AttachmentColumns[]).map(
+          (file) => ({
+            id: file.id,
+            originalName: file.original_name,
+            mime: file.mime,
+            byteSize: file.byte_size,
+            detached: file.detached_at !== null,
+            createdAt: new Date(file.created_at).toISOString(),
+          }),
+        ),
       } satisfies AdminQnaDetail);
     },
   )
@@ -522,14 +521,14 @@ export const qna = adminFactory
       const db = c.var.supabaseAdmin;
       const kind = await readKind(db, id);
       // 첫 답변만: answered_at, deleted_at 이 비어 있을 때만 쓴다(답변 수정은 두지 않는다).
-      const row = await saveGuarded<AnswerRow>(
+      const row = await saveGuarded<AnswerColumns>(
         db,
         id,
         updatedAt,
         {
           answer_body: body,
           answered_at: new Date().toISOString(),
-          answered_by: actorId(c),
+          answered_by: actorId(c.var.userId),
           ...(kind === "intro" ? {} : { status: "answered" }),
         },
         "answered_at, updated_at, author_id, title",
@@ -634,7 +633,10 @@ export const qna = adminFactory
         c.var.supabaseAdmin,
         id,
         c.req.valid("json").updatedAt,
-        { hidden_at: new Date().toISOString(), hidden_by: actorId(c) },
+        {
+          hidden_at: new Date().toISOString(),
+          hidden_by: actorId(c.var.userId),
+        },
         "updated_at",
         { isNull: ["hidden_at"] },
       );
@@ -692,7 +694,7 @@ export const qna = adminFactory
           title,
           body,
           redacted_at: new Date().toISOString(),
-          redacted_by: actorId(c),
+          redacted_by: actorId(c.var.userId),
         },
         "updated_at",
       );
