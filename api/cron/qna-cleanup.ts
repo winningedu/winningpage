@@ -20,6 +20,11 @@ interface AttachmentRef {
   path: string;
 }
 
+interface PageRead<T> {
+  data: T[] | null;
+  error: { code?: string } | null;
+}
+
 export const config = { runtime: "nodejs" };
 
 const RETENTION_YEARS = 3;
@@ -41,14 +46,9 @@ function chunks<T>(items: T[]): T[][] {
   return out;
 }
 
-interface PageResult<T> {
-  data: T[] | null;
-  error: { code?: string } | null;
-}
-
 // 읽기를 쪽(PAGE행)으로 끝까지 읽는다. 읽는 동안에는 지우지 않으므로 쪽 경계가 밀리지 않는다(호출한 쪽이 읽기를 마친 뒤 지운다).
 async function readAll<T>(
-  page: (from: number, to: number) => PromiseLike<PageResult<T>>,
+  page: (from: number, to: number) => PromiseLike<PageRead<T>>,
 ): Promise<T[]> {
   const out: T[] = [];
   for (let from = 0; ; from += PAGE) {
