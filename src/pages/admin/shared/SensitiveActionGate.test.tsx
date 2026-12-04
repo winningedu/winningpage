@@ -58,6 +58,21 @@ beforeEach(() => {
   log.write.mockResolvedValue({ ok: true });
 });
 
+describe("SensitiveActionGate 긴 문구", () => {
+  test("끊을 곳 없는 긴 오류 문구가 break-words 로 줄바꿈된다", async () => {
+    const long = "e".repeat(200);
+    log.verify.mockResolvedValue({ ok: false, message: long });
+    openGate();
+    fireEvent.change(await screen.findByLabelText(/사유/), {
+      target: { value: "점검" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+
+    expect((await screen.findByText(long)).className).toContain("break-words");
+  });
+});
+
 describe("SensitiveActionGate", () => {
   test("Esc 로 닫으면 게이트만 닫히고 onGranted 는 부르지 않는다", async () => {
     openGate();

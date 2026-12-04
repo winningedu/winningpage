@@ -180,7 +180,9 @@ export function useSensitiveActionGate() {
         </label>
 
         {state.error && (
-          <p className="text-sm font-semibold text-red-600">{state.error}</p>
+          <p className="break-words text-sm font-semibold text-red-600">
+            {state.error}
+          </p>
         )}
 
         <DialogFooter>

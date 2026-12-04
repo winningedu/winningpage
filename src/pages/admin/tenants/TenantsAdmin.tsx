@@ -143,11 +143,11 @@ export default function TenantsAdmin({ config }: TenantsAdminProps) {
               </AlertDialogTitle>
             </AlertDialogHeader>
             <div>
-              <div className="mb-1 text-sm font-medium text-gray-500">
+              <div className="mb-1 break-words text-sm font-medium text-gray-500">
                 {issuedTenant.name}
               </div>
               <div className="flex items-center gap-2">
-                <span className="flex-1 border border-gray-300 bg-gray-50 px-3 py-2 font-mono text-lg font-semibold tracking-widest">
+                <span className="min-w-0 flex-1 break-all border border-gray-300 bg-gray-50 px-3 py-2 font-mono text-lg font-semibold tracking-widest">
                   {issuedTenant.code}
                 </span>
                 <ActionButton

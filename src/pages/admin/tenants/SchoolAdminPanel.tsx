@@ -147,7 +147,7 @@ export default function SchoolAdminPanel({
                 아이디
               </div>
               <div className="flex items-center gap-2">
-                <span className="flex-1 border border-gray-300 bg-gray-50 px-3 py-2 font-mono text-lg font-semibold tracking-widest">
+                <span className="min-w-0 flex-1 break-all border border-gray-300 bg-gray-50 px-3 py-2 font-mono text-lg font-semibold tracking-widest">
                   {issued.loginId}
                 </span>
                 <ActionButton
@@ -166,7 +166,7 @@ export default function SchoolAdminPanel({
                     임시 비밀번호
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="flex-1 border border-gray-300 bg-gray-50 px-3 py-2 font-mono text-lg font-semibold tracking-widest">
+                    <span className="min-w-0 flex-1 break-all border border-gray-300 bg-gray-50 px-3 py-2 font-mono text-lg font-semibold tracking-widest">
                       {issued.tempPassword}
                     </span>
                     <ActionButton

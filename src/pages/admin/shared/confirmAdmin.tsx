@@ -91,9 +91,11 @@ export function ConfirmAdminHost() {
           initialFocus={options.destructive ? cancelRef : actionRef}
         >
           <AlertDialogHeader>
-            <AlertDialogTitle>{options.title}</AlertDialogTitle>
+            <AlertDialogTitle className="break-words">
+              {options.title}
+            </AlertDialogTitle>
             {options.description ? (
-              <AlertDialogDescription className="whitespace-pre-line">
+              <AlertDialogDescription className="break-words whitespace-pre-line">
                 {options.description}
               </AlertDialogDescription>
             ) : null}

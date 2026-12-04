@@ -334,13 +334,14 @@ describe("TenantsAdmin 표 접근성", () => {
 });
 
 describe("TenantsAdmin 발급 코드 모달(플래그 꺼짐)", () => {
-  async function openIssuedDialog() {
+  async function openIssuedDialog(created: Record<string, unknown> = {}) {
     state.hqTenantAdmin = false;
     state.created = {
       ...BASE,
       id: "tenant-new",
       code: "NEWC2345",
       name: "새기관",
+      ...created,
     };
     const view = renderAdmin();
     await screen.findByText("한빛고");
@@ -358,6 +359,19 @@ describe("TenantsAdmin 발급 코드 모달(플래그 꺼짐)", () => {
     });
     expect(within(dialog).getByText("NEWC2345")).toBeTruthy();
     expect(router.state.location.pathname).toBe("/admin/tenants");
+  });
+
+  test("끊을 곳 없는 긴 기관 이름과 코드가 모달 밖으로 넘치지 않는다", async () => {
+    const long = "N".repeat(200);
+    await openIssuedDialog({ name: `n${long}`, code: `c${long}` });
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText(`n${long}`).className).toContain(
+      "break-words",
+    );
+    const code = within(dialog).getByText(`c${long}`);
+    expect(code.className).toContain("min-w-0");
+    expect(code.className).toContain("break-all");
   });
 
   test("Esc 와 바깥 누름으로 닫히지 않고 확인으로만 닫힌다", async () => {
