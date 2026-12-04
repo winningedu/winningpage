@@ -7,11 +7,17 @@
 import { randomUUID } from "node:crypto";
 import {
   categoryCreateBody,
+  categoryKeyParams,
+  categoryUpdateBody,
   PRODUCT_ERROR,
 } from "../../../shared/products/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 
 const listGuard = admin({
@@ -25,6 +31,13 @@ const categoryCreateGuard = admin({
   audit: { action: "create" },
   unhandledMessage: "카테고리를 추가하지 못했어요.",
   logLabel: "[admin/products/categories]",
+});
+
+const categoryUpdateGuard = admin({
+  permission: { key: "products", level: "edit" },
+  audit: { action: "update" },
+  unhandledMessage: "카테고리 설명을 고치지 못했어요.",
+  logLabel: "[admin/products/categories/[key]]",
 });
 
 const duplicateCategory = () =>
@@ -134,4 +147,38 @@ export const products = adminFactory
       return c.json(data, 201);
     },
   )
-  .all("/categories", methodNotAllowed("POST"));
+  .all("/categories", methodNotAllowed("POST"))
+  // PATCH /categories/:key { description }: 카테고리 설명만 바꾼다(이름은 관리자 화면에서 바꾸지 않는다).
+  //   키는 products.service_key 이거나 product_categories.key 라서 두 표에 같은 값을 쓴다.
+  //   멱등: 두 쓰기가 같은 값을 정하는 갱신이라 한 쪽만 쓰고 끊겨도 같은 요청을 다시 보내면 두 표가 같은 값으로 모인다.
+  //   설명을 보내지 않으면 설명을 비운다(null).
+  .patch(
+    "/categories/:key",
+    categoryUpdateGuard,
+    validate("param", categoryKeyParams),
+    validate("json", categoryUpdateBody),
+    async (c) => {
+      const { key } = c.req.valid("param");
+      const description = c.req.valid("json").description ?? null;
+      const db = c.var.supabaseAdmin;
+      const fromProducts = await db
+        .from("products")
+        .update({ service_desc: description })
+        .eq("service_key", key)
+        .select("service_name");
+      if (fromProducts.error) throw new Error("products update failed");
+      const fromCategories = await db
+        .from("product_categories")
+        .update({ description })
+        .eq("key", key)
+        .select("name");
+      if (fromCategories.error) {
+        throw new Error("product_categories update failed");
+      }
+      const name =
+        fromProducts.data?.[0]?.service_name ?? fromCategories.data?.[0]?.name;
+      if (name === undefined) throw notFound("카테고리");
+      return c.json({ key, name, description });
+    },
+  )
+  .all("/categories/:key", methodNotAllowed("PATCH"));

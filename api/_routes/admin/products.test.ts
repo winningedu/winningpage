@@ -296,3 +296,100 @@ describe("POST /api/admin/products/categories", () => {
     expect(r.headers.allow).toContain("POST");
   });
 });
+
+describe("PATCH /api/admin/products/categories/:key", () => {
+  const url = { app, path: "/api/admin/products/categories/:key" };
+  const patch = (body: unknown = { description: " 새 설명 " }, key = "goal") =>
+    callRoute(url, { method: "PATCH", body, query: { key } });
+
+  test("view 권한으로는 403 FORBIDDEN 이고 쓰지 않는다", async () => {
+    const admin = setup("view");
+    const r = await patch();
+    expect(r.status).toBe(403);
+    expect(problemCode(r.body)).toBe("FORBIDDEN");
+    expect(admin.queries.map((q) => q.table)).not.toContain("products");
+    expect(admin.queries.map((q) => q.table)).not.toContain(
+      "product_categories",
+    );
+  });
+
+  test("상품 카테고리와 새 카테고리 표 두 곳에 같은 설명을 쓰고 이름은 건드리지 않는다", async () => {
+    tables.products = ok([{ service_name: "목표관리" }]);
+    tables.product_categories = ok([]);
+    const admin = setup("edit");
+    const r = await patch();
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({
+      key: "goal",
+      name: "목표관리",
+      description: "새 설명",
+    });
+    const productsQuery = firstQuery(admin, "products");
+    expect(argsOf(productsQuery, "update")).toEqual([
+      { service_desc: "새 설명" },
+    ]);
+    expect(argsOf(productsQuery, "eq")).toEqual(["service_key", "goal"]);
+    const categoryQuery = firstQuery(admin, "product_categories");
+    expect(argsOf(categoryQuery, "update")).toEqual([
+      { description: "새 설명" },
+    ]);
+    expect(argsOf(categoryQuery, "eq")).toEqual(["key", "goal"]);
+  });
+
+  test("새 카테고리 표에만 있으면 그 이름을 돌려준다", async () => {
+    tables.products = ok([]);
+    tables.product_categories = ok([{ name: "새 카테고리" }]);
+    setup("edit");
+    const r = await patch({ description: "" }, "k1");
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({
+      key: "k1",
+      name: "새 카테고리",
+      description: null,
+    });
+  });
+
+  test("두 표 어디에도 없으면 404 NOT_FOUND 다", async () => {
+    tables.products = ok([]);
+    tables.product_categories = ok([]);
+    setup("edit");
+    const r = await patch();
+    expect(r.status).toBe(404);
+    expect(problemCode(r.body)).toBe("NOT_FOUND");
+  });
+
+  test.each(["products", "product_categories"])(
+    "%s 쓰기가 실패하면 500 INTERNAL_ERROR 다",
+    async (table) => {
+      tables.products = ok([{ service_name: "목표관리" }]);
+      tables.product_categories = ok([]);
+      tables[table] = fail();
+      setup("edit");
+      const r = await patch();
+      expect(r.status).toBe(500);
+      expect(problemCode(r.body)).toBe("INTERNAL_ERROR");
+    },
+  );
+
+  test("501자 설명은 400 VALIDATION_FAILED 이고 쓰지 않는다", async () => {
+    const admin = setup("edit");
+    const r = await patch({ description: "가".repeat(501) });
+    expect(r.status).toBe(400);
+    expect(problemCode(r.body)).toBe("VALIDATION_FAILED");
+    expect(admin.queries.map((q) => q.table)).not.toContain("products");
+    expect(admin.queries.map((q) => q.table)).not.toContain(
+      "product_categories",
+    );
+  });
+
+  test("POST 는 405 이고 Allow 는 PATCH 다", async () => {
+    setup("edit");
+    const r = await callRoute(url, {
+      method: "POST",
+      body: {},
+      query: { key: "goal" },
+    });
+    expect(r.status).toBe(405);
+    expect(r.headers.allow).toContain("PATCH");
+  });
+});
