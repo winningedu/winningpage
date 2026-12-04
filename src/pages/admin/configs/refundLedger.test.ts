@@ -105,9 +105,12 @@ test("기존 완료 건을 소급해서 채우지 않는다", () => {
   );
 });
 
-test("대장 뷰는 완료 건만 싣고 security_invoker 다", () => {
+test("대장 뷰는 완료 건과 현금처리중 건만 싣고 security_invoker 다", () => {
+  // REV-04#1: 완료 건과 진행 중(현금처리중) 건을 함께 모은다.
   expect(viewBody).toContain(`WITH ("security_invoker"='on')`);
-  expect(viewBody).toMatch(/WHERE \("r"\."status" = 'completed'::"text"\)/);
+  expect(viewBody).toMatch(
+    /WHERE \("r"\."status" = ANY \(ARRAY\['completed'::"text", 'cash_pending'::"text"\]\)\)/,
+  );
 });
 
 test("QA 273 — 환불 신청 내역에 신청일과 처리일이 함께 있다", () => {

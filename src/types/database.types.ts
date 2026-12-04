@@ -6536,6 +6536,7 @@ export type Database = {
           approval_responded_at: string | null;
           approval_status: string;
           bundle_return_amount: number | null;
+          cash_pending_at: string | null;
           company_fault: boolean;
           completed_at: string | null;
           coupon_restored_at: string | null;
@@ -6556,11 +6557,13 @@ export type Database = {
           refund_bank: string | null;
           refund_holder: string | null;
           refund_method: string | null;
+          reject_reason: string | null;
           requested_by: string;
           status: string;
           student_profile_id: string;
           terms_version: string;
           toss_cancel: Json | null;
+          transfer_proof: string | null;
           user_id: string;
           within_withdrawal: boolean | null;
         };
@@ -6572,6 +6575,7 @@ export type Database = {
           approval_responded_at?: string | null;
           approval_status: string;
           bundle_return_amount?: number | null;
+          cash_pending_at?: string | null;
           company_fault?: boolean;
           completed_at?: string | null;
           coupon_restored_at?: string | null;
@@ -6592,11 +6596,13 @@ export type Database = {
           refund_bank?: string | null;
           refund_holder?: string | null;
           refund_method?: string | null;
+          reject_reason?: string | null;
           requested_by: string;
           status?: string;
           student_profile_id: string;
           terms_version?: string;
           toss_cancel?: Json | null;
+          transfer_proof?: string | null;
           user_id: string;
           within_withdrawal?: boolean | null;
         };
@@ -6607,6 +6613,7 @@ export type Database = {
           approval_responded_at?: string | null;
           approval_status?: string;
           bundle_return_amount?: number | null;
+          cash_pending_at?: string | null;
           company_fault?: boolean;
           completed_at?: string | null;
           coupon_restored_at?: string | null;
@@ -6627,11 +6634,13 @@ export type Database = {
           refund_bank?: string | null;
           refund_holder?: string | null;
           refund_method?: string | null;
+          reject_reason?: string | null;
           requested_by?: string;
           status?: string;
           student_profile_id?: string;
           terms_version?: string;
           toss_cancel?: Json | null;
+          transfer_proof?: string | null;
           user_id?: string;
           within_withdrawal?: boolean | null;
         };
@@ -8579,6 +8588,7 @@ export type Database = {
           order_id: string;
           org_code: string | null;
           paid_amount: number | null;
+          processed_at: string | null;
           processed_by_name: string | null;
           program_name: string | null;
           reason: string | null;
@@ -8587,6 +8597,8 @@ export type Database = {
           status: string;
           student_name: string | null;
           tenant_name: string | null;
+          transaction_key: string | null;
+          transfer_proof: string | null;
         };
         ComputedFields: never;
         Relationships: [
@@ -8989,6 +9001,7 @@ export type Database = {
           approval_responded_at: string | null;
           approval_status: string;
           bundle_return_amount: number | null;
+          cash_pending_at: string | null;
           company_fault: boolean;
           completed_at: string | null;
           coupon_restored_at: string | null;
@@ -9009,11 +9022,13 @@ export type Database = {
           refund_bank: string | null;
           refund_holder: string | null;
           refund_method: string | null;
+          reject_reason: string | null;
           requested_by: string;
           status: string;
           student_profile_id: string;
           terms_version: string;
           toss_cancel: Json | null;
+          transfer_proof: string | null;
           user_id: string;
           within_withdrawal: boolean | null;
         };
@@ -9027,6 +9042,53 @@ export type Database = {
       fn_admin_set_profile_tenant: {
         Args: { p_profile_id: string; p_tenant_id: string };
         Returns: undefined;
+      };
+      fn_admin_transition_refund: {
+        Args: { p_action: string; p_reason?: string; p_refund_request_id: number };
+        Returns: {
+          admin_memo: string | null;
+          amount: number;
+          approval_reject_reason: string | null;
+          approval_responded_at: string | null;
+          approval_status: string;
+          bundle_return_amount: number | null;
+          cash_pending_at: string | null;
+          company_fault: boolean;
+          completed_at: string | null;
+          coupon_restored_at: string | null;
+          created_at: string;
+          gross_amount: number | null;
+          id: number;
+          needs_review: boolean;
+          order_id: string;
+          order_item_id: number | null;
+          order_item_ids: number[] | null;
+          order_name: string | null;
+          parent_profile_id: string;
+          policy_code: string | null;
+          processed_by: string | null;
+          quote: Json | null;
+          reason: string | null;
+          refund_account: string | null;
+          refund_bank: string | null;
+          refund_holder: string | null;
+          refund_method: string | null;
+          reject_reason: string | null;
+          requested_by: string;
+          status: string;
+          student_profile_id: string;
+          terms_version: string;
+          toss_cancel: Json | null;
+          transfer_proof: string | null;
+          user_id: string;
+          within_withdrawal: boolean | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "refund_requests";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       fn_agree_payment_terms: {
         Args: Record<PropertyKey, never>;
@@ -9138,8 +9200,8 @@ export type Database = {
         };
         Returns: string;
       };
-      fn_complete_refund: {
-        Args: { p_admin_memo?: string; p_refund_request_id: number };
+      fn_complete_cash_refund: {
+        Args: { p_refund_request_id: number; p_transfer_proof: string };
         Returns: {
           admin_memo: string | null;
           amount: number;
@@ -9147,6 +9209,7 @@ export type Database = {
           approval_responded_at: string | null;
           approval_status: string;
           bundle_return_amount: number | null;
+          cash_pending_at: string | null;
           company_fault: boolean;
           completed_at: string | null;
           coupon_restored_at: string | null;
@@ -9167,11 +9230,60 @@ export type Database = {
           refund_bank: string | null;
           refund_holder: string | null;
           refund_method: string | null;
+          reject_reason: string | null;
           requested_by: string;
           status: string;
           student_profile_id: string;
           terms_version: string;
           toss_cancel: Json | null;
+          transfer_proof: string | null;
+          user_id: string;
+          within_withdrawal: boolean | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "refund_requests";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      fn_complete_refund: {
+        Args: { p_admin_memo?: string; p_refund_request_id: number };
+        Returns: {
+          admin_memo: string | null;
+          amount: number;
+          approval_reject_reason: string | null;
+          approval_responded_at: string | null;
+          approval_status: string;
+          bundle_return_amount: number | null;
+          cash_pending_at: string | null;
+          company_fault: boolean;
+          completed_at: string | null;
+          coupon_restored_at: string | null;
+          created_at: string;
+          gross_amount: number | null;
+          id: number;
+          needs_review: boolean;
+          order_id: string;
+          order_item_id: number | null;
+          order_item_ids: number[] | null;
+          order_name: string | null;
+          parent_profile_id: string;
+          policy_code: string | null;
+          processed_by: string | null;
+          quote: Json | null;
+          reason: string | null;
+          refund_account: string | null;
+          refund_bank: string | null;
+          refund_holder: string | null;
+          refund_method: string | null;
+          reject_reason: string | null;
+          requested_by: string;
+          status: string;
+          student_profile_id: string;
+          terms_version: string;
+          toss_cancel: Json | null;
+          transfer_proof: string | null;
           user_id: string;
           within_withdrawal: boolean | null;
         };
@@ -10056,6 +10168,7 @@ export type Database = {
           approval_responded_at: string | null;
           approval_status: string;
           bundle_return_amount: number | null;
+          cash_pending_at: string | null;
           company_fault: boolean;
           completed_at: string | null;
           coupon_restored_at: string | null;
@@ -10076,11 +10189,13 @@ export type Database = {
           refund_bank: string | null;
           refund_holder: string | null;
           refund_method: string | null;
+          reject_reason: string | null;
           requested_by: string;
           status: string;
           student_profile_id: string;
           terms_version: string;
           toss_cancel: Json | null;
+          transfer_proof: string | null;
           user_id: string;
           within_withdrawal: boolean | null;
         };
@@ -10125,6 +10240,7 @@ export type Database = {
           approval_responded_at: string | null;
           approval_status: string;
           bundle_return_amount: number | null;
+          cash_pending_at: string | null;
           company_fault: boolean;
           completed_at: string | null;
           coupon_restored_at: string | null;
@@ -10145,11 +10261,13 @@ export type Database = {
           refund_bank: string | null;
           refund_holder: string | null;
           refund_method: string | null;
+          reject_reason: string | null;
           requested_by: string;
           status: string;
           student_profile_id: string;
           terms_version: string;
           toss_cancel: Json | null;
+          transfer_proof: string | null;
           user_id: string;
           within_withdrawal: boolean | null;
         };
@@ -10346,6 +10464,53 @@ export type Database = {
         }[];
       };
       fn_signup_time_zone: { Args: { p_user_id: string }; Returns: string };
+      fn_start_cash_refund: {
+        Args: { p_refund_request_id: number };
+        Returns: {
+          admin_memo: string | null;
+          amount: number;
+          approval_reject_reason: string | null;
+          approval_responded_at: string | null;
+          approval_status: string;
+          bundle_return_amount: number | null;
+          cash_pending_at: string | null;
+          company_fault: boolean;
+          completed_at: string | null;
+          coupon_restored_at: string | null;
+          created_at: string;
+          gross_amount: number | null;
+          id: number;
+          needs_review: boolean;
+          order_id: string;
+          order_item_id: number | null;
+          order_item_ids: number[] | null;
+          order_name: string | null;
+          parent_profile_id: string;
+          policy_code: string | null;
+          processed_by: string | null;
+          quote: Json | null;
+          reason: string | null;
+          refund_account: string | null;
+          refund_bank: string | null;
+          refund_holder: string | null;
+          refund_method: string | null;
+          reject_reason: string | null;
+          requested_by: string;
+          status: string;
+          student_profile_id: string;
+          terms_version: string;
+          toss_cancel: Json | null;
+          transfer_proof: string | null;
+          user_id: string;
+          within_withdrawal: boolean | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "refund_requests";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       fn_student_parent: {
         Args: Record<PropertyKey, never>;
         Returns: {
