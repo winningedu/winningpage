@@ -23,6 +23,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get },
 }));
 
+import { addDaysYmd, dayStartUtc, ymdIn } from "@/lib/time/day";
 import RevenueAdmin from "./RevenueAdmin";
 
 beforeEach(() => {
@@ -36,7 +37,7 @@ beforeEach(() => {
   }));
 });
 
-// 호출 순서는 [이번 달, 선택 기간] 이다.
+// 호출 순서는 [올해, 선택 기간] 이다.
 function revenueRanges() {
   return get.mock.calls
     .filter(([path]) => path === "admin/revenue")
@@ -61,6 +62,18 @@ function renderAt(url: string) {
 }
 
 afterEach(cleanup);
+
+test("전체 요약은 브라우저 시간대의 올해 1월 1일 0시부터 내일 0시 전까지 조회한다", async () => {
+  zone.current = "Asia/Seoul";
+  renderAt("/admin/revenue");
+  await screen.findByText("이 기간에 결제 내역이 없습니다.");
+
+  const today = ymdIn(new Date(), "Asia/Seoul");
+  expect(revenueRanges()[0]).toEqual({
+    from: dayStartUtc(`${today.slice(0, 4)}-01-01`, "Asia/Seoul"),
+    toExclusive: dayStartUtc(addDaysYmd(today, 1), "Asia/Seoul"),
+  });
+});
 
 async function search(from: string, to: string) {
   renderAt("/admin/revenue");

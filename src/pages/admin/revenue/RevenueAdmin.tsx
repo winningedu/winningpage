@@ -14,7 +14,8 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ApiError } from "@/lib/http/client";
-import { addDaysYmd, dayRangeUtc, ymdIn } from "@/lib/time/day";
+import { buildOverview } from "@/lib/revenueDashboard";
+import { dayRangeUtc, ymdIn } from "@/lib/time/day";
 import { formatDateTime } from "@/lib/time/format";
 import { browserTimeZone } from "@/lib/time/zone";
 import {
@@ -80,28 +81,16 @@ const REVENUE_EXPORT_COLUMNS = [
   { key: "revenue_status", label: "상태" },
 ];
 
-/** 달력 날짜 기준 이번 주 월요일의 YYYY-MM-DD. 주 시작은 월요일로 본다. */
-function weekStartYmdOf(todayYmd: string): string {
-  const [y = 0, m = 0, d = 0] = todayYmd.split("-").map(Number);
-  // getUTCDay 는 0=일요일. 월요일을 0 으로 옮긴다.
-  const offset = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
-  return addDaysYmd(todayYmd, -offset);
-}
-
 function formatMoney(value: number): string {
   return `${Math.round(value).toLocaleString("ko-KR")}원`;
-}
-
-function sumNet(rows: RevenueRow[]): number {
-  return rows.reduce((sum, row) => sum + Number(row.net_amount || 0), 0);
 }
 
 export default function RevenueAdmin() {
   // 화면의 "오늘"과 기간은 보는 사람의 브라우저 시간대 기준이다.
   const timeZone = useMemo(() => browserTimeZone(), []);
   const todayYmd = useMemo(() => ymdIn(new Date(), timeZone), [timeZone]);
-  const weekStartYmd = useMemo(() => weekStartYmdOf(todayYmd), [todayYmd]);
-  const monthStartYmd = useMemo(() => `${todayYmd.slice(0, 7)}-01`, [todayYmd]);
+  const monthStartYmd = `${todayYmd.slice(0, 7)}-01`;
+  const yearStartYmd = `${todayYmd.slice(0, 4)}-01-01`;
 
   const [searchParams, setSearchParams] = useSearchParams();
   // 새로고침해도 탭과 기간이 남도록 URL 이 정본이다. 없으면 전체, 이번 달 1일~오늘.
@@ -113,14 +102,14 @@ export default function RevenueAdmin() {
   const [fromYmd, setFromYmd] = useState(periodFrom);
   const [toYmd, setToYmd] = useState(periodTo);
 
-  // 이번 달 1일~오늘. 오늘, 이번 주, 이번 달 카드 셋을 이 한 번의 조회로 다 계산한다
-  // (이번 달이 나머지 둘을 포함하므로 따로 부를 이유가 없다).
+  // 올해 1월 1일~오늘. 전체 요약(REV-01#4)의 주간, 월간, 연간 금액을 이 한 번의 조회로
+  // 다 계산한다(올해가 나머지 둘을 포함한다). 기간 선택과 상관없이 같다.
   // 상한은 '미만'으로 비교한다, 다음 날 0시 직전의 1초도 새지 않는다.
-  const monthRange = dayRangeUtc(monthStartYmd, todayYmd, timeZone);
-  const monthQuery = useQuery(
-    revenueRowsQuery(monthRange.from, monthRange.toExclusive),
+  const yearRange = dayRangeUtc(yearStartYmd, todayYmd, timeZone);
+  const yearQuery = useQuery(
+    revenueRowsQuery(yearRange.from, yearRange.toExclusive),
   );
-  // 달력으로 고른 기간. 표와 네 번째 카드가 같이 쓴다.
+  // 달력으로 고른 기간. 대시보드와 표가 같이 쓴다.
   const periodRange = dayRangeUtc(periodFrom, periodTo, timeZone);
   const periodQuery = useQuery(
     revenueRowsQuery(periodRange.from, periodRange.toExclusive),
@@ -133,18 +122,18 @@ export default function RevenueAdmin() {
   const pendingQuery = useQuery(revenuePendingQuery);
 
   // 처음 받을 때와 기간 키가 바뀔 때만 스켈레톤이다. 배경 재조회는 행을 그대로 둔다.
-  const loading = monthQuery.isPending || periodQuery.isPending;
+  const loading = yearQuery.isPending || periodQuery.isPending;
   const queryClient = useQueryClient();
-  const loadError = monthQuery.error ?? periodQuery.error;
+  const loadError = yearQuery.error ?? periodQuery.error;
   const error = loadError
     ? loadError instanceof ApiError
       ? loadError.detail
       : loadError.message
     : "";
   // 실패하면 이전 값 대신 빈 목록을 보인다(조회 실패 때 옛 매출이 남지 않도록).
-  const monthRows = useMemo<RevenueRow[]>(
-    () => (monthQuery.error ? [] : (monthQuery.data ?? [])),
-    [monthQuery.data, monthQuery.error],
+  const yearRows = useMemo<RevenueRow[]>(
+    () => (yearQuery.error ? [] : (yearQuery.data ?? [])),
+    [yearQuery.data, yearQuery.error],
   );
   const periodRows = useMemo<RevenueRow[]>(
     () => (periodQuery.error ? [] : (periodQuery.data ?? [])),
@@ -212,12 +201,12 @@ export default function RevenueAdmin() {
 
   // 서비스 필터는 이미 받아온 행에 걸면 된다, 탭을 옮길 때마다 다시 조회하면
   // 같은 기간을 반복해서 긁는다.
-  const filteredMonth = useMemo(
+  const filteredYear = useMemo(
     () =>
       activeService === "all"
-        ? monthRows
-        : monthRows.filter((row) => row.service_key === activeService),
-    [monthRows, activeService],
+        ? yearRows
+        : yearRows.filter((row) => row.service_key === activeService),
+    [yearRows, activeService],
   );
   const filteredPeriod = useMemo(
     () =>
@@ -227,35 +216,10 @@ export default function RevenueAdmin() {
     [periodRows, activeService],
   );
 
-  const todayTotal = useMemo(
-    () =>
-      sumNet(
-        filteredMonth.filter(
-          (row) => row.paid_at && ymdIn(row.paid_at, timeZone) === todayYmd,
-        ),
-      ),
-    [filteredMonth, todayYmd, timeZone],
+  const overview = useMemo(
+    () => buildOverview(filteredYear, todayYmd, timeZone),
+    [filteredYear, todayYmd, timeZone],
   );
-
-  const weekTotal = useMemo(
-    () =>
-      sumNet(
-        filteredMonth.filter(
-          (row) => row.paid_at && ymdIn(row.paid_at, timeZone) >= weekStartYmd,
-        ),
-      ),
-    [filteredMonth, weekStartYmd, timeZone],
-  );
-
-  const monthTotal = useMemo(() => sumNet(filteredMonth), [filteredMonth]);
-  const periodTotal = useMemo(() => sumNet(filteredPeriod), [filteredPeriod]);
-
-  const cards = [
-    { label: `${todayYmd} 매출`, value: todayTotal },
-    { label: "이번 주 매출", value: weekTotal },
-    { label: "이번 달 매출", value: monthTotal },
-    { label: "선택 기간 매출", value: periodTotal },
-  ];
 
   const tabs: ServiceTab[] = [{ key: "all", label: "전체" }, ...serviceTabs];
 
@@ -311,27 +275,45 @@ export default function RevenueAdmin() {
           </TabsList>
         </Tabs>
 
-        {loading ? (
-          <div className="mb-5">
+        <section aria-labelledby="revenue-overview" className="mb-5">
+          <h2 id="revenue-overview" className="mb-3 text-base font-semibold">
+            전체 요약
+          </h2>
+          {loading ? (
             <AdminCardsSkeleton
-              count={cards.length}
+              count={3}
               label="매출 요약을 불러오는 중입니다."
             />
-          </div>
-        ) : (
-          <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {cards.map((card) => (
-              <Card key={card.label} size="sm" className="bg-muted px-2">
-                <div className="text-sm font-medium text-muted-foreground">
-                  {card.label}
-                </div>
-                <div className="text-2xl font-semibold">
-                  {formatMoney(card.value)}
-                </div>
-              </Card>
-            ))}
-          </div>
-        )}
+          ) : (
+            <div className="grid gap-3 lg:grid-cols-3">
+              {overview.map((card) => (
+                <Card key={card.key} size="sm" className="bg-muted px-2">
+                  <h3 className="text-sm font-medium text-muted-foreground">
+                    {card.label}
+                  </h3>
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                    {(
+                      [
+                        ["주간", card.week],
+                        ["월간", card.month],
+                        ["연간", card.year],
+                      ] as const
+                    ).map(([term, value]) => (
+                      <div key={term} className="contents">
+                        <dt className="text-sm text-muted-foreground">
+                          {term}
+                        </dt>
+                        <dd className="text-right text-lg font-semibold tabular-nums">
+                          {formatMoney(value)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </Card>
+              ))}
+            </div>
+          )}
+        </section>
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-medium text-muted-foreground">

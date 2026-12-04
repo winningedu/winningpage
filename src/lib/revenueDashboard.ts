@@ -10,7 +10,7 @@
 // ⚠️ 매출은 net_amount 합이다(사용자 확정 2026-08-23). 환불은 "승인"이 아니라
 //    실제 환불 완료 기준이고, 그 판정도 뷰가 마쳤다.
 
-import { ymdIn } from "./time/day";
+import { addDaysYmd, ymdIn } from "./time/day";
 
 export interface RevenueRowLike {
   paid_at: string | null;
@@ -40,6 +40,14 @@ export interface ProgramShare {
   name: string;
   amount: number;
   pct: number;
+}
+
+export interface OverviewCard {
+  key: "sales" | "refund" | "net";
+  label: string;
+  week: number;
+  month: number;
+  year: number;
 }
 
 export interface SummaryRow {
@@ -145,6 +153,57 @@ export function buildProgramShare(rows: RevenueRowLike[]): ProgramShare[] {
   return [...byProgram.entries()]
     .map(([name, amount]) => ({ name, amount, pct: percent(amount, total) }))
     .sort((a, b) => b.amount - a.amount);
+}
+
+/** 달력 날짜 기준 그 주 월요일의 YYYY-MM-DD. 주 시작은 월요일로 본다. */
+function weekStartYmdOf(todayYmd: string): string {
+  const [y = 0, m = 0, d = 0] = todayYmd.split("-").map(Number);
+  // getUTCDay 는 0=일요일. 월요일을 0 으로 옮긴다(달력 날짜 계산이라 시간대와 무관하다).
+  const offset = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
+  return addDaysYmd(todayYmd, -offset);
+}
+
+/**
+ * 전체 요약(REV-01#4). 매출(실납부), 환불 완료 금액, 순매출 카드 셋에 주간(이번 주 월요일부터),
+ * 월간(이번 달 1일부터), 연간(올해 1월 1일부터) 금액을 함께 낸다. 셋 다 오늘을 넣는다.
+ * 날짜는 넘겨받은 시간대(보는 사람의 브라우저 시간대)로 자른다.
+ */
+export function buildOverview(
+  rows: RevenueRowLike[],
+  todayYmd: string,
+  timeZone: string,
+): OverviewCard[] {
+  const starts = {
+    week: weekStartYmdOf(todayYmd),
+    month: `${todayYmd.slice(0, 7)}-01`,
+    year: `${todayYmd.slice(0, 4)}-01-01`,
+  };
+  const days = rows.flatMap((row) =>
+    row.paid_at ? [{ row, ymd: ymdIn(row.paid_at, timeZone) }] : [],
+  );
+  const total = (from: string, pick: (row: RevenueRowLike) => number) =>
+    days
+      .filter(({ ymd }) => ymd >= from && ymd <= todayYmd)
+      .reduce((sum, { row }) => sum + pick(row), 0);
+  const card = (
+    key: OverviewCard["key"],
+    label: string,
+    pick: (row: RevenueRowLike) => number,
+  ): OverviewCard => ({
+    key,
+    label,
+    week: total(starts.week, pick),
+    month: total(starts.month, pick),
+    year: total(starts.year, pick),
+  });
+
+  return [
+    card("sales", "주간 / 월간 / 연간 매출", (row) => num(row.paid_amount)),
+    card("refund", "주간 / 월간 / 연간 환불 완료 금액", (row) =>
+      num(row.refunded_amount),
+    ),
+    card("net", "주간 / 월간 / 연간 순매출", (row) => num(row.net_amount)),
+  ];
 }
 
 /**

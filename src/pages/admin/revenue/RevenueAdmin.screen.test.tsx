@@ -15,7 +15,8 @@ import { afterEach, expect, test, vi } from "vitest";
 const row = (id: number, service: string, name: string) => ({
   order_item_id: id,
   order_id: `o-${id}`,
-  paid_at: "2026-11-02T03:00:00Z",
+  // 전체 요약(올해)에 들지 않는 지난 해다.
+  paid_at: "2020-11-02T03:00:00Z",
   payer_name: name,
   payer_email: null,
   student_name: "학생",
@@ -45,7 +46,17 @@ let revenueItems: unknown[] = [];
 let hold: Promise<void> | null = null;
 
 function mockApi() {
-  revenueItems = [row(1, "goal", "목표결제자"), row(2, "mentor", "멘토결제자")];
+  revenueItems = [
+    row(1, "goal", "목표결제자"),
+    row(2, "mentor", "멘토결제자"),
+    {
+      ...row(9, "goal", "방금결제자"),
+      paid_at: new Date().toISOString(),
+      paid_amount: 3000,
+      refunded_amount: 1000,
+      net_amount: 2000,
+    },
+  ];
   get.mockImplementation((path: string) => ({
     json: async () => {
       if (path === "admin/revenue") {
@@ -140,16 +151,34 @@ test("표에 결제수단과 승인번호 칸이 있다", async () => {
   expect(
     screen.getByRole("columnheader", { name: "승인번호" }),
   ).toBeInTheDocument();
-  expect(screen.getAllByText("신한카드")).toHaveLength(2);
+  expect(screen.getAllByText("신한카드")).toHaveLength(3);
   expect(screen.getByText("A1")).toBeInTheDocument();
 });
 
-test("선택 기간 매출 타일은 작은 카드다", async () => {
+test("전체 요약은 매출, 환불 완료 금액, 순매출 작은 카드 셋에 주간, 월간, 연간 금액을 함께 보인다", async () => {
   renderScreen();
   await screen.findByText("목표결제자");
 
-  const tile = screen.getByText("선택 기간 매출").closest('[data-slot="card"]');
-  expect(tile).toHaveAttribute("data-size", "sm");
+  const overview = screen.getByRole("region", { name: "전체 요약" });
+  const cards = overview.querySelectorAll('[data-slot="card"]');
+  expect(cards).toHaveLength(3);
+  for (const card of cards) expect(card).toHaveAttribute("data-size", "sm");
+  expect(
+    [...cards].map((card) => card.querySelector("h3")?.textContent),
+  ).toEqual([
+    "주간 / 월간 / 연간 매출",
+    "주간 / 월간 / 연간 환불 완료 금액",
+    "주간 / 월간 / 연간 순매출",
+  ]);
+  // 방금 결제한 행은 이번 주, 이번 달, 올해에 모두 든다(3000원 결제, 1000원 환불).
+  const [sales, refund, net] = [...cards].map((card) => card.textContent);
+  expect(sales).toContain("주간3,000원");
+  expect(sales).toContain("월간3,000원");
+  expect(sales).toContain("연간3,000원");
+  expect(refund).toContain("연간1,000원");
+  expect(net).toContain("연간2,000원");
+  expect(screen.queryByText(/^\d{4}-\d{2}-\d{2} 매출$/)).toBeNull();
+  expect(screen.queryByText("선택 기간 매출")).toBeNull();
 });
 
 test("불러오는 동안 표와 요약 카드 자리에 스켈레톤이 role=status 로 보인다", async () => {
@@ -162,9 +191,9 @@ test("불러오는 동안 표와 요약 카드 자리에 스켈레톤이 role=st
     10,
   );
   const cards = screen.getByRole("status", { name: CARDS_LABEL });
-  expect(cards.querySelectorAll('[data-part="card"]')).toHaveLength(4);
+  expect(cards.querySelectorAll('[data-part="card"]')).toHaveLength(3);
   // 응답 전에 0원 카드를 보이지 않는다.
-  expect(screen.queryByText("선택 기간 매출")).toBeNull();
+  expect(screen.queryByText("주간 / 월간 / 연간 매출")).toBeNull();
   expect(screen.queryByText("0원")).toBeNull();
 });
 
