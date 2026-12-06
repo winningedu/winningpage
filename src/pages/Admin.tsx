@@ -9,6 +9,7 @@ import {
   type ComponentType,
   type CSSProperties,
   Fragment,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -74,7 +75,9 @@ import QnaPostsAdmin from "@/pages/admin/qna/QnaPostsAdmin";
 import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import {
+  MenuEditAccessProvider,
   SectionEditAccessProvider,
+  useCanEditMenu,
   useCanEditSection,
 } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
@@ -1128,9 +1131,10 @@ export function AdminSectionRoute({ section }: { section: string }) {
     });
   }
 
-  // 환불 신청 내역과 환불 처리 대장의 줄 버튼(RefundRowActions). 처리 버튼은 지금 메뉴의 수정 권한일 때만 보이고,
-  // 처리 뒤에는 목록과 메뉴 배지를 다시 받는다.
+  // 환불 신청 내역과 환불 처리 대장의 줄 버튼(RefundRowActions). 처리 API 가 refundRequests 수정 권한으로 막으므로
+  // 대장에서도 그 권한일 때만 처리 버튼을 보인다(2026-12-07 결정). 처리 뒤에는 목록과 메뉴 배지를 다시 받는다.
   const refundRowKind = REFUND_ROW_KIND[activeKey];
+  const canProcessRefund = useCanEditMenu("refundRequests");
   function refreshRefunds() {
     loadRows();
     queryClient.invalidateQueries({ queryKey: refundKeys.all });
@@ -1892,7 +1896,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
                     <RefundRowActions
                       kind={refundRowKind}
                       row={row}
-                      canProcess={canEdit}
+                      canProcess={canProcessRefund}
                       onChanged={refreshRefunds}
                     />
                   ),
@@ -1995,6 +1999,13 @@ export function AdminLayout() {
   const canEdit = access
     ? canEditSection(access.permissions, access.isSuper, activeKey)
     : false;
+  const canEditMenu = useCallback(
+    (menuKey: string) =>
+      access
+        ? canEditSection(access.permissions, access.isSuper, menuKey)
+        : false,
+    [access],
+  );
 
   async function logout() {
     // 공용 PC에 학습진단 초안(성적, 목표 학교)이 남지 않게 함께 지운다.
@@ -2025,7 +2036,9 @@ export function AdminLayout() {
           <main>
             <div className="min-h-[calc(100vh-3.5rem)] px-4 py-8 xl:px-7">
               <SectionEditAccessProvider value={canEdit}>
-                <Outlet />
+                <MenuEditAccessProvider value={canEditMenu}>
+                  <Outlet />
+                </MenuEditAccessProvider>
               </SectionEditAccessProvider>
             </div>
           </main>

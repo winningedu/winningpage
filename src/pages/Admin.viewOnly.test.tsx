@@ -171,6 +171,25 @@ describe("엔진 섹션의 쓰기 동작", () => {
     expect(screen.queryByRole("button", { name: "완료 처리" })).toBeNull();
   });
 
+  it("대장 수정 권한만 있고 환불 신청은 보기 권한이면 대장에 완료 처리가 없다", async () => {
+    state.permissions = { refundLedger: "edit", refundRequests: "view" };
+    state.rows = [{ id: 1, status: "cash_pending" }];
+    renderInLayout("refundLedger");
+
+    await screen.findByRole("button", { name: "상세" });
+    expect(screen.queryByRole("button", { name: "완료 처리" })).toBeNull();
+  });
+
+  it("환불 신청 수정 권한이 있으면 대장이 보기 권한이어도 완료 처리가 보인다", async () => {
+    state.permissions = { refundLedger: "view", refundRequests: "edit" };
+    state.rows = [{ id: 1, status: "cash_pending" }];
+    renderInLayout("refundLedger");
+
+    expect(
+      await screen.findByRole("button", { name: "완료 처리" }),
+    ).toBeInTheDocument();
+  });
+
   it("권한 맵에 없는 메뉴는 쓰기 동작을 닫는다(fail-closed)", async () => {
     state.isSuper = false;
     state.permissions = {};
