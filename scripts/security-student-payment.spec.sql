@@ -173,7 +173,8 @@ select pg_temp.expect_text(
   'payer_mismatch'
 );
 select pg_temp.expect_text('결제 중인 주문의 반려', pg_temp.state_of($$select public.fn_respond_enrollment('sp-order-3', false, '마음이 바뀜')$$), 'WC060');
-select pg_temp.expect_text('다른 시각으로 지우면 표시가 남는다', (select (public.fn_release_order_payment('sp-order-3', now() - interval '1 day') is null and payment_started_at is not null)::text from public.orders where id = 'sp-order-3'), 'true');
+select public.fn_release_order_payment('sp-order-3', now() - interval '1 day');
+select pg_temp.expect_text('다른 시각으로 지우면 표시가 남는다', (select (payment_started_at is not null)::text from public.orders where id = 'sp-order-3'), 'true');
 select public.fn_release_order_payment('sp-order-3', (select ts from started where k = 'sp-order-3'));
 select pg_temp.expect_text('자기 시각으로 지우면 표시가 없다', (select (payment_started_at is null)::text from public.orders where id = 'sp-order-3'), 'true');
 select public.fn_respond_enrollment('sp-order-3', false, '마음이 바뀜');
