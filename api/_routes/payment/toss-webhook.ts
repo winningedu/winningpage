@@ -127,9 +127,8 @@ const APPROVAL_CLOSED = new Set(["rejected", "superseded"]);
 //   결제 취소 POST /v1/payments/{paymentKey}/cancel, cancelAmount "값이 없으면 전액 취소됩니다."
 //   멱등키 "멱등키는 처음 요청에 사용한 날부터 15일간 유효합니다." "같은 요청이 두 번 일어나도 실제로 요청이
 //   이루어지지 않고 첫 번째 요청 응답과 같은 응답을 보내줍니다." 그래서 키는 주문 id 에서만 만든다, 웹훅 재전송이 같은 키를 쓴다.
-//   에러 코드 표 "400 ALREADY_CANCELED_PAYMENT 이미 취소된 결제 입니다." 는 이미 돈이 돌아간 것이라 성공으로 기록한다.
+//   취소가 거절되면(ALREADY_CANCELED_PAYMENT, NOT_CANCELABLE_PAYMENT, 5xx 모두) 결제를 다시 조회해 CANCELED 면 성공으로 기록한다.
 const TOSS_PAYMENT_URL = "https://api.tosspayments.com/v1/payments";
-const TOSS_ALREADY_CANCELED = "ALREADY_CANCELED_PAYMENT";
 const AUTO_CANCEL_REASON =
   "학부모가 반려하거나 대체한 신청의 결제라 자동 취소합니다.";
 
@@ -375,7 +374,7 @@ export const tossWebhook = publicFactory
           },
         );
         let cancelData: TossPayment = await cancelRes.json();
-        if (!cancelRes.ok && cancelData?.code !== TOSS_ALREADY_CANCELED) {
+        if (!cancelRes.ok) {
           console.error(
             "toss-webhook: 늦은 승인 자동 취소 실패:",
             orderId,
@@ -413,23 +412,37 @@ export const tossWebhook = publicFactory
           orderId,
           autoCancel.reason,
         );
-        const { error: recordError } = await supabaseAdmin
-          .from("orders")
-          .update({
-            status: "canceled",
-            // cancelData 는 토스 취소 응답 원본이라 JSON-safe 다(위 p_raw 주석과 같은 이유의 캐스트).
-            raw: {
-              ...asJsonRecord(order.raw),
-              auto_cancel: autoCancel,
-            } as unknown as Json,
-          })
-          .eq("id", orderId);
+        // 주문 기록(status canceled, raw.auto_cancel, 결제일)과 환불 처리 대장의 처리완료 행(카드취소, 처리자 시스템)을 한 트랜잭션으로 남긴다.
+        // 대장의 결제사 거래번호는 취소 항목의 transactionKey 라 마지막 취소 항목을 따로 넘긴다(응답에 cancels 가 없으면 응답 전체).
+        const cancels = Array.isArray(cancelData.cancels)
+          ? cancelData.cancels
+          : [];
+        const { error: recordError } = await supabaseAdmin.rpc(
+          "fn_record_auto_cancel",
+          {
+            p_order_id: orderId,
+            p_paid_at: payment.approvedAt ?? null,
+            p_method: payment.method ?? null,
+            // 토스 취소 응답 원본이라 JSON-safe 다(위 p_raw 주석과 같은 이유의 캐스트).
+            p_cancel: (cancels.at(-1) ?? cancelData) as unknown as Json,
+            p_auto_cancel: autoCancel as unknown as Json,
+          },
+        );
         if (recordError) {
-          console.error(
-            "toss-webhook: 자동 취소 기록 실패:",
-            orderId,
-            recordError,
-          );
+          // 돈은 이미 돌아갔다. 영구 오류는 로그만 남기고 200 으로 닫는다. 일시 오류는 500 으로 재전송을 부른다(취소는 같은 멱등키라 다시 나가지 않는다).
+          if (isPermanentDbError(recordError)) {
+            console.error(
+              "toss-webhook 영구 오류(자동 취소 기록):",
+              orderId,
+              recordError,
+            );
+            return respond({
+              ignored: true,
+              reason: "permanent_db_error",
+              code: recordError.code,
+            });
+          }
+          throw new Error(`fn_record_auto_cancel 실패: ${recordError.message}`);
         }
         return respond({ status: "canceled", autoCanceled: true });
       }

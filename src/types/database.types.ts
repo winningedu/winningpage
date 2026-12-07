@@ -10603,6 +10603,16 @@ export type Database = {
         }[];
       };
       fn_signup_time_zone: { Args: { p_user_id: string }; Returns: string };
+      fn_record_auto_cancel: {
+        Args: {
+          p_auto_cancel: Json;
+          p_cancel: Json;
+          p_method: string | null;
+          p_order_id: string;
+          p_paid_at: string | null;
+        };
+        Returns: Database["public"]["Tables"]["refund_requests"]["Row"];
+      };
       fn_open_auto_cancel_refund: {
         Args: {
           p_failure: Json;

@@ -185,19 +185,31 @@ describe("반려, 대체된 주문의 늦은 승인은 자동 취소한다", () 
   }
 
   test.each(["rejected", "superseded"])(
-    "%s 주문에 DONE 이 오면 토스 결제를 전액 취소하고 주문에 기록한다",
+    "%s 주문에 DONE 이 오면 토스 결제를 전액 취소하고 주문 기록과 처리완료 환불을 한 RPC 로 남긴다",
     async (approvalStatus) => {
       const kit = newKit();
       kit.state.rows.orders = () =>
         closedOrder({ approval_status: approvalStatus });
-      const canceled = { status: "CANCELED", paymentKey: PAYMENT_KEY };
+      const cancelEntry = { transactionKey: "tx_1", cancelAmount: 10000 };
+      const canceled = {
+        status: "CANCELED",
+        paymentKey: PAYMENT_KEY,
+        cancels: [cancelEntry],
+      };
       kit.toss
         .mockResolvedValueOnce(json(200, done))
         .mockResolvedValueOnce(json(200, canceled));
+      kit.state.rpc.fn_record_auto_cancel = () => ({
+        data: { id: 42 },
+        error: null,
+      });
 
       const actual = await send(kit);
 
-      expect(actual.status).toBe(200);
+      expect(actual).toEqual({
+        status: 200,
+        body: { status: "canceled", autoCanceled: true },
+      });
       const effects = effectsOf(kit);
       expect(effects.toss).toHaveLength(2);
       expect(effects.toss[1]).toMatchObject({
@@ -209,25 +221,20 @@ describe("반려, 대체된 주문의 늦은 승인은 자동 취소한다", () 
       expect(effects.toss[1]?.body).not.toHaveProperty("cancelAmount");
       expect(effects.toss[1]?.body).toHaveProperty("cancelReason");
       // 확정 RPC 와 권한 부여는 부르지 않는다(취소된 주문을 되살리지 않는다).
-      expect(effects.rpcs.map((call) => call.name)).not.toContain(
-        "fn_finalize_paid_order",
-      );
-      expect(effects.rpcs.map((call) => call.name)).not.toContain(
-        "fn_grant_program_access_for_order",
-      );
-      expect(effects.updates).toEqual([
+      expect(effects.updates).toEqual([]);
+      // 대장(REV-04)의 결제사 거래번호는 취소 항목의 transactionKey 라 마지막 취소 항목을 따로 넘긴다.
+      expect(effects.rpcs).toEqual([
         {
-          table: "orders",
-          filters: { id: ORDER_ID },
-          values: {
-            status: "canceled",
-            raw: {
-              kept: true,
-              auto_cancel: {
-                at: "2026-12-07T00:00:00.000Z",
-                reason: `approval_${approvalStatus}`,
-                toss: canceled,
-              },
+          name: "fn_record_auto_cancel",
+          args: {
+            p_order_id: ORDER_ID,
+            p_paid_at: done.approvedAt,
+            p_method: "카드",
+            p_cancel: cancelEntry,
+            p_auto_cancel: {
+              at: "2026-12-07T00:00:00.000Z",
+              reason: `approval_${approvalStatus}`,
+              toss: canceled,
             },
           },
         },
@@ -342,41 +349,46 @@ describe("반려, 대체된 주문의 늦은 승인은 자동 취소한다", () 
     ]);
   });
 
-  test("토스가 이미 취소된 결제라고 답하면 성공으로 기록하고 200 이다", async () => {
-    const kit = newKit();
-    kit.state.rows.orders = () => closedOrder();
-    const already = {
-      code: "ALREADY_CANCELED_PAYMENT",
-      message: "이미 취소된 결제 입니다.",
-    };
-    kit.toss
-      .mockResolvedValueOnce(json(200, done))
-      .mockResolvedValueOnce(json(400, already));
+  test.each([
+    ["ALREADY_CANCELED_PAYMENT", "이미 취소된 결제 입니다."],
+    ["NOT_CANCELABLE_PAYMENT", "취소 할 수 없는 결제 입니다."],
+  ])(
+    "토스 취소가 %s 로 거절돼도 다시 조회해 CANCELED 면 성공으로 기록하고 200 이다",
+    async (code, message) => {
+      const kit = newKit();
+      kit.state.rows.orders = () => closedOrder();
+      const cancelEntry = { transactionKey: "tx_2", cancelAmount: 10000 };
+      const recheck = { ...done, status: "CANCELED", cancels: [cancelEntry] };
+      kit.toss
+        .mockResolvedValueOnce(json(200, done))
+        .mockResolvedValueOnce(json(400, { code, message }))
+        .mockResolvedValueOnce(json(200, recheck));
+      kit.state.rpc.fn_record_auto_cancel = () => ({
+        data: { id: 42 },
+        error: null,
+      });
 
-    const actual = await send(kit);
+      const actual = await send(kit);
 
-    expect(actual).toEqual({
-      status: 200,
-      body: { status: "canceled", autoCanceled: true },
-    });
-    expect(effectsOf(kit).updates).toEqual([
-      {
-        table: "orders",
-        filters: { id: ORDER_ID },
-        values: {
-          status: "canceled",
-          raw: {
-            kept: true,
-            auto_cancel: {
-              at: "2026-12-07T00:00:00.000Z",
-              reason: "approval_rejected",
-              toss: already,
-            },
-          },
-        },
-      },
-    ]);
-  });
+      expect(actual).toEqual({
+        status: 200,
+        body: { status: "canceled", autoCanceled: true },
+      });
+      const effects = effectsOf(kit);
+      expect(effects.toss.map((call) => call.method)).toEqual([
+        "GET",
+        "POST",
+        "GET",
+      ]);
+      expect(effects.rpcs.map((call) => call.name)).toEqual([
+        "fn_record_auto_cancel",
+      ]);
+      expect(effects.rpcs[0]?.args).toMatchObject({
+        p_cancel: cancelEntry,
+        p_auto_cancel: { reason: "approval_rejected", toss: recheck },
+      });
+    },
+  );
 
   test("취소 뒤 재전송에 토스 조회가 CANCELED 면 다시 취소하지 않고 기록을 덮지 않는다", async () => {
     const kit = newKit();
