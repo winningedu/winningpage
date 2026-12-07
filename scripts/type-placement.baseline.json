@@ -53,27 +53,7 @@
     "sharedTypeOutsideTypesFile": 1,
     "objectTypeAlias": 4
   },
-  "api/_routes/complete-refund.ts": {
-    "handContractType": 2,
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 4,
-    "longInlineObjectType": 1
-  },
-  "api/_routes/confirm-payment.ts": {
-    "handContractType": 2,
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 2,
-    "longInlineObjectType": 1
-  },
   "api/_routes/dispatch.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
-  },
-  "api/_routes/request-enrollment.ts": {
-    "handContractType": 1,
-    "objectTypeAlias": 1
-  },
-  "api/_routes/toss-webhook.ts": {
     "lateTypeDecl": 1,
     "objectTypeAlias": 1
   },

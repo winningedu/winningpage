@@ -102,6 +102,10 @@
       "destination": "/api/app"
     },
     {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))(?:complete-refund|confirm-payment|request-enrollment|toss-webhook)/?)",
+      "destination": "/api/app"
+    },
+    {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))(?:create-consult-request|mentor-apply(?:/faq)?|mentor-apply-upload-url)/?)",
       "destination": "/api/app"
     },

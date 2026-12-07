@@ -15,6 +15,7 @@ import { goal } from "./goal/app.js";
 import { growth } from "./growth/app.js";
 import { inquiry } from "./inquiry/app.js";
 import { mypage } from "./mypage/app.js";
+import { payment } from "./payment/app.js";
 import { performance } from "./performance/app.js";
 import { qna } from "./qna/app.js";
 import { selfeval } from "./selfeval/app.js";
@@ -25,6 +26,7 @@ import { studentProfile } from "./student-profile/app.js";
 export const app = createRootApp()
   .route("/api", account)
   .route("/api", apply)
+  .route("/api", payment)
   .route("/api/admin", admin)
   .route("/api/admission", admission)
   .route("/api/auth", auth)

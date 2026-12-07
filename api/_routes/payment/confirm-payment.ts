@@ -55,6 +55,13 @@ import { tossFetch } from "../../_lib/tossFetch.js";
 // 토스 결제 승인(POST /v1/payments/confirm), 조회(GET .../orders/{orderId}) 두
 // 응답 모두 이 라우트가 실제로 읽는 필드만 담는다. 실패 응답의 code/message도
 // 같은 JSON 변수(`data`)로 받으므로 여기 포함한다.
+interface GrantInput {
+  orderId: string;
+  userId: string;
+  paidAt: string | null;
+  restoreRevoked?: boolean;
+}
+
 interface CouponCheck {
   ok: boolean;
   coupon_id: string;
@@ -148,17 +155,7 @@ function accessNotAttempted(reason: string) {
 // 복구할 수 있다. 성공 페이지를 새로고침하면 멱등 upsert 로 자동 재시도된다.
 async function grantAndLog(
   supabaseAdmin: SupabaseClient,
-  {
-    orderId,
-    userId,
-    paidAt,
-    restoreRevoked,
-  }: {
-    orderId: string;
-    userId: string;
-    paidAt: string | null;
-    restoreRevoked?: boolean;
-  },
+  { orderId, userId, paidAt, restoreRevoked }: GrantInput,
 ) {
   const access = await grantProgramAccessForOrder(supabaseAdmin, {
     orderId,

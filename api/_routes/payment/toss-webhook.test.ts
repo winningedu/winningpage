@@ -129,3 +129,22 @@ describe("Hono 규칙이 강제하는 차이", () => {
     expect(response.headers.get("allow")).toBe("POST");
   });
 });
+
+describe("토스 호출 옵션", () => {
+  test("토스 호출은 프록시 없이 60초 타임아웃으로 나간다", async () => {
+    const scenario = tossWebhookScenarios.find(
+      (s) =>
+        s.name ===
+        "입금 확인(paid 전이)은 한 트랜잭션 RPC 로 확정하고 권한을 준다",
+    );
+    if (!scenario) throw new Error("기준 시나리오가 없다");
+    const kit = newKit();
+    scenario.setup(kit);
+    applyEnv(kit);
+    await requestScenario(app, "/api/toss-webhook", scenario);
+    expect(hoisted.toss).toHaveBeenCalled();
+    for (const [, init] of hoisted.toss.mock.calls) {
+      expect(init).toMatchObject({ direct: true, timeoutMs: 60_000 });
+    }
+  });
+});

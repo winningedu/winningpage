@@ -235,6 +235,49 @@ describe("vercel.json rewrite", () => {
   });
 });
 
+// 결제 라우트 네 개는 토스 승인(60초)과 주문 재조회(60초)가 이어져 시간 한도 진입 함수가 아니라 /api/app 으로 간다.
+const PAYMENT_AUTH: Record<string, ReturnType<typeof routeAuth>> = {
+  "/api/complete-refund": { auth: "admin", permission: "menu" },
+  "/api/confirm-payment": { auth: "user" },
+  "/api/request-enrollment": { auth: "user" },
+  "/api/toss-webhook": { auth: "none" },
+};
+
+describe("결제 라우트", () => {
+  test.each(Object.keys(PAYMENT_AUTH))(
+    "%s 는 POST 라우트이고 첫 미들웨어가 정해진 인증이다",
+    (pattern) => {
+      const route = methodRoutes.find(
+        (r) => r.method === "POST" && r.path === pattern,
+      );
+      expect(route).toBeDefined();
+      expect(routeAuth(route?.handler)).toEqual(PAYMENT_AUTH[pattern]);
+    },
+  );
+
+  test.each(Object.keys(PAYMENT_AUTH))(
+    "%s 는 끝 슬래시와 관계없이 /api/app 으로 간다(app-30, app-60 이 아니다)",
+    (pattern) => {
+      expect(destinationOf(pattern)).toBe("/api/app");
+      expect(destinationOf(`${pattern}/`)).toBe("/api/app");
+    },
+  );
+
+  test("점 구간이 있는 결제 경로는 rewrite 에 걸리지 않는다", () => {
+    expect(
+      destinationOf("/api/confirm-payment/../change-phone")?.startsWith(
+        "/api/app",
+      ),
+    ).not.toBe(true);
+  });
+
+  test("매니페스트에는 남지 않는다", () => {
+    for (const pattern of Object.keys(PAYMENT_AUTH)) {
+      expect(defaultRoutes).not.toHaveProperty(pattern.replace("/api/", ""));
+    }
+  });
+});
+
 describe("끝 슬래시", () => {
   test("옮긴 모든 관리자 경로의 끝 슬래시 주소는 모든 메서드에 없는 주소와 같은 problem 404 다", async () => {
     const request = (url: string, method: string) =>
