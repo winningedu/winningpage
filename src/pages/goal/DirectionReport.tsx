@@ -50,9 +50,16 @@ export default function DirectionReport() {
 
   const [result, setResult] = useState<DirectionReportResult | null>(null);
 
+  // 탭이나 reportId가 바뀌면 이전 응답을 바로 비운다(로딩 표시). 렌더 중에 비워야 아래
+  // URL 동기화 effect가 이전 탭의 활성 기간을 새 탭 URL에 되살리지 않는다.
+  const [resultKey, setResultKey] = useState({ tab, reportIdParam });
+  if (resultKey.tab !== tab || resultKey.reportIdParam !== reportIdParam) {
+    setResultKey({ tab, reportIdParam });
+    setResult(null);
+  }
+
   useEffect(() => {
     let alive = true;
-    setResult(null);
     fetchGoalReport("direction", reportIdParam, tab).then((r) => {
       if (alive) setResult(r);
     });

@@ -79,9 +79,15 @@ export default function GrowthReport() {
   // 통과시키므로 정상 경로에선 kind는 대개 'success'다 — 그 외는 방어적 분기.
   const [result, setResult] = useState<GoalReportResult | null>(null);
 
+  // 탭이나 기간이 바뀌면 이전 응답을 바로 비운다(로딩 표시).
+  const [resultKey, setResultKey] = useState({ period, at });
+  if (resultKey.period !== period || resultKey.at !== at) {
+    setResultKey({ period, at });
+    setResult(null);
+  }
+
   useEffect(() => {
     let alive = true;
-    setResult(null);
     fetchGoalReport(period, at).then((r) => {
       if (alive) setResult(r);
     });
