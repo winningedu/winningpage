@@ -72,11 +72,16 @@ function newKit(): PaymentKit {
   return kit;
 }
 
-// 결제 때 시간대 저장(새 동작)이 낸 profiles 쓰기는 이전 기록에 없다. 이전 기록과 같은 효과인지 볼 때만 뺀다(저장은 아래 describe 가 따로 본다).
+// 결제 때 시간대 저장과 결제 시작 표시(새 동작)가 낸 profiles 쓰기와 RPC 는 이전 기록에 없다. 이전 기록과 같은 효과인지 볼 때만 뺀다(각각 아래 describe 가 따로 본다).
+const ORDER_PAYMENT_RPCS = [
+  "fn_claim_order_payment",
+  "fn_release_order_payment",
+];
 function withoutTimeZoneWrite(effects: ReturnType<typeof effectsOf>) {
   return {
     ...effects,
     updates: effects.updates.filter((update) => update.table !== "profiles"),
+    rpcs: effects.rpcs.filter((rpc) => !ORDER_PAYMENT_RPCS.includes(rpc.name)),
   };
 }
 
@@ -410,5 +415,43 @@ describe("학생 결제는 승인 방식과 결제자를 맞춰 본다", () => {
       detail: "학부모가 결제 요청을 반려해 결제하지 못했습니다.",
     });
     expect(hoisted.toss).not.toHaveBeenCalled();
+  });
+});
+
+// 학생이 결제를 시작하면 학부모는 더는 반려할 수 없다(사용자 결정 2026-12-07). 토스 호출 전에 주문을 잠그고 결제 시작 표시를 남긴다.
+describe("토스 호출 전에 주문을 잡는다", () => {
+  const first = confirmPaymentScenarios.find(
+    (scenario) =>
+      scenario.name ===
+      "카드 승인 성공은 한 트랜잭션 RPC 로 확정하고 권한을 준다",
+  );
+  if (!first) throw new Error("기준 시나리오가 없다");
+
+  const STARTED_AT = "2026-12-07T00:00:00.000Z";
+  const claimed = () => ({
+    data: { ok: true, started_at: STARTED_AT },
+    error: null,
+  });
+  const names = (kit: PaymentKit) => kit.rpcCalls.map((call) => call.name);
+
+  test("토스 승인을 부르기 전에 fn_claim_order_payment 를 결제자 id 와 함께 부른다", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    kit.state.rpc.fn_claim_order_payment = claimed;
+    applyEnv(kit);
+    let rpcsBeforeToss: string[] = [];
+    hoisted.toss.mockImplementation(async () => {
+      rpcsBeforeToss = names(kit);
+      return new Response(
+        JSON.stringify({ status: "DONE", method: "카드", orderId: "order_1" }),
+        { status: 200 },
+      );
+    });
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(200);
+    expect(rpcsBeforeToss).toContain("fn_claim_order_payment");
+    expect(
+      kit.rpcCalls.find((call) => call.name === "fn_claim_order_payment")?.args,
+    ).toEqual({ p_order_id: "order_1", p_payer: "student-1" });
   });
 });

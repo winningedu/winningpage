@@ -514,6 +514,15 @@ export const confirmPayment = userFactory
           }
         }
 
+        // 토스를 부르기 전에 주문을 잡는다. 학생이 결제를 시작하면 학부모는 더는 반려할 수 없다(fn_respond_enrollment 가 결제 시작 표시를 본다).
+        if (order) {
+          const { error: claimError } = await supabaseAdmin.rpc(
+            "fn_claim_order_payment",
+            { p_order_id: orderId, p_payer: userId },
+          );
+          if (claimError) throw claimError;
+        }
+
         // 토스 승인 API 호출. 주문이 있으면 DB 금액을, 없으면 요청 금액을 사용한다.
         const confirmAmount = order ? Number(order.amount) : Number(amount);
         const auth = Buffer.from(`${secretKey}:`).toString("base64");

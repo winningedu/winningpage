@@ -56,6 +56,11 @@ const FINALIZED = {
   error: null,
 };
 
+const CLAIMED = {
+  data: { ok: true, started_at: "2026-12-07T00:00:00.000Z" },
+  error: null,
+};
+
 const GRANT_OK = {
   data: {
     ok: true,
@@ -71,6 +76,7 @@ function base(kit: PaymentKit, row: Record<string, unknown> | null = order()) {
   kit.state.user = { id: "student-1", email: "s@example.com" } as never;
   kit.state.rows.orders = () => row;
   kit.state.rpc.fn_finalize_paid_order = () => FINALIZED;
+  kit.state.rpc.fn_claim_order_payment = () => CLAIMED;
   kit.state.rpc.fn_grant_program_access_for_order = () => GRANT_OK;
 }
 
