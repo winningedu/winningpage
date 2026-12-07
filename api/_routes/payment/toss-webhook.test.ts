@@ -307,6 +307,26 @@ describe("반려, 대체된 주문의 늦은 승인은 자동 취소한다", () 
     ]);
   });
 
+  test("시스템 환불 신청을 열다 열린 신청 유일 인덱스(23505)에 걸리면 주문 id 를 담은 오류 로그를 남기고 200 이다", async () => {
+    const kit = newKit();
+    kit.state.rows.orders = () => closedOrder();
+    kit.toss.mockResolvedValueOnce(json(200, { ...done, paymentKey: "" }));
+    kit.state.rpc.fn_open_auto_cancel_refund = () => ({
+      data: null,
+      error: { code: "23505", message: "duplicate key" },
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const actual = await send(kit);
+
+    expect(actual.status).toBe(200);
+    expect(logged).toHaveBeenCalledWith(
+      expect.stringContaining("refund_requests_open_order_uniq"),
+      ORDER_ID,
+    );
+    logged.mockRestore();
+  });
+
   test("자동 취소를 기록한 주문에 DONE 이 다시 오면 다시 취소하지 않고 200 이다", async () => {
     const kit = newKit();
     kit.state.rows.orders = () =>

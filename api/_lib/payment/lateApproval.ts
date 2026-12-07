@@ -104,6 +104,13 @@ export async function refundLateApproval(
     );
     if (openError) {
       if (isPermanentDbError(openError)) {
+        // 열린 환불 신청이 이미 있어 유일 인덱스에 걸린 경우는 주문 id 로 찾을 수 있게 따로 남긴다(알림 장치는 없다).
+        if (openError.code === "23505") {
+          console.error(
+            "늦은 승인 시스템 환불 신청 중복(refund_requests_open_order_uniq):",
+            orderId,
+          );
+        }
         console.error(
           "늦은 승인 영구 오류(자동 취소 실패 기록):",
           orderId,
