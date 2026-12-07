@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import { useAuth } from "@/context/AuthProvider";
 import { useMyProfile, useStudentParent } from "@/lib/mypage/hooks";
 import PaymentDetailModal from "./PaymentDetailModal";
@@ -9,6 +10,7 @@ import {
   formatOrderId,
   formatProductNames,
   resolveOrderStatus,
+  resolvePendingOrderStatus,
 } from "./paymentRows";
 import RefundNoticeModal from "./RefundNoticeModal";
 import RefundRequestModal from "./RefundRequestModal";
@@ -53,6 +55,7 @@ type Order = {
   paid_at?: string | null;
   status?: string;
   approval_status?: string;
+  approval_method?: string;
   reject_reason?: string | null;
   is_fake_entitlement?: boolean;
   order_items?: { name: string; product_id?: string | null }[];
@@ -75,9 +78,7 @@ type Refund = {
 // (아직 학부모 승인/거절 전, 결제 자체가 시작되지 않음)만 학생 고유 분기다.
 function resolveStudentStatus(order: Order, refunds: Refund[]) {
   if (order.status === "pending") {
-    return order.approval_status === "approved"
-      ? "enrollment_approved"
-      : "enrollment_requested";
+    return resolvePendingOrderStatus(order, "student");
   }
   return resolveOrderStatus(order, refunds);
 }
@@ -96,6 +97,7 @@ export default function PaymentsTab({
   const [detailOrder, setDetailOrder] = useState<Order | null>(null);
   const [refundOrder, setRefundOrder] = useState<Order | null>(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
+  const navigate = useNavigate();
   // 세션은 AuthProvider(전역 단일 구독)에서 읽는다(명세 B-3 §4).
   const { userId: uid } = useAuth();
 
@@ -137,7 +139,19 @@ export default function PaymentsTab({
           ...(o.is_fake_entitlement && { note: "(개발용)" }),
           raw: o,
         }))}
-        onSelect={(row) => setDetailOrder(row.raw as Order)}
+        onSelect={(row) => {
+          const order = row.raw as Order;
+          // 학부모가 동의한 주문은 배지 문구("결제하기") 그대로 학생 결제 화면으로 간다.
+          if (
+            order.status === "pending" &&
+            resolvePendingOrderStatus(order, "student") ===
+              "student_consent_pay"
+          ) {
+            navigate(`/checkout?order=${encodeURIComponent(order.id)}`);
+            return;
+          }
+          setDetailOrder(order);
+        }}
         renderStatus={(row) => (
           <PaymentStatusBadge
             status={resolveStudentStatus(row.raw as Order, refunds)}

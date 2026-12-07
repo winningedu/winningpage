@@ -9,6 +9,7 @@ type OrderStatusInput = {
   id?: string;
   status?: string | null;
   approval_status?: string | null;
+  approval_method?: string | null;
 };
 
 type RefundStatusInput = {
@@ -114,6 +115,29 @@ export function resolveOrderStatus(
   if (refund.approval_status === "rejected") return "refund_parent_rejected";
 
   return "refund_requested";
+}
+
+// 학부모 결제 내역에서 쓰는 상태. 학생이 결제한 주문(동의만 함)은 결제 완료 대신 "학생 결제 완료"로 보인다.
+// 환불이 걸린 주문은 resolveOrderStatus 의 환불 상태가 먼저다.
+export function resolveParentOrderStatus(
+  order: OrderStatusInput,
+  refunds: RefundStatusInput[],
+) {
+  const status = resolveOrderStatus(order, refunds);
+  return status === "paid" && order.approval_method === "consent_only"
+    ? "parent_student_paid"
+    : status;
+}
+
+// 결제 전(status='pending') 주문의 상태 배지 키. 동의만 한 주문(approval_method='consent_only')만 새 문구를 쓰고,
+// 학부모가 직접 결제하려고 수락한 주문은 지금 문구("결제 대기") 그대로다.
+export function resolvePendingOrderStatus(
+  order: Pick<OrderStatusInput, "approval_status" | "approval_method">,
+  viewer: "parent" | "student",
+) {
+  if (order.approval_status !== "approved") return "enrollment_requested";
+  if (order.approval_method !== "consent_only") return "enrollment_approved";
+  return viewer === "parent" ? "parent_consented" : "student_consent_pay";
 }
 
 // refund 행의 quote(jsonb 산정 라인 배열, unknown)에서 대상 상품명들을 뽑아

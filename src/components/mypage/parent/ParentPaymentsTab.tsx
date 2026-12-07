@@ -8,7 +8,8 @@ import {
   formatOrderId,
   formatProductNames,
   refundTargetNames,
-  resolveOrderStatus,
+  resolveParentOrderStatus,
+  resolvePendingOrderStatus,
 } from "@/components/mypage/paymentRows";
 import ReceiptModal from "@/components/mypage/ReceiptModal";
 import RefundNoticeModal from "@/components/mypage/RefundNoticeModal";
@@ -66,6 +67,7 @@ type Order = {
   amount: number;
   status?: string;
   approval_status?: string;
+  approval_method?: string;
   reject_reason?: string | null;
   student_profile_id?: string;
   created_at?: string;
@@ -262,16 +264,12 @@ export default function ParentPaymentsTab({
             if (row.kind === "pending")
               return (
                 <PaymentStatusBadge
-                  status={
-                    (row.raw as Order).approval_status === "approved"
-                      ? "enrollment_approved"
-                      : "enrollment_requested"
-                  }
+                  status={resolvePendingOrderStatus(row.raw as Order, "parent")}
                 />
               );
             return (
               <PaymentStatusBadge
-                status={resolveOrderStatus(row.raw as Order, refunds)}
+                status={resolveParentOrderStatus(row.raw as Order, refunds)}
               />
             );
           }}
@@ -285,7 +283,7 @@ export default function ParentPaymentsTab({
         // 컴포넌트가 `!order`로 조기 리턴하므로 status는 어차피 안 쓰인다. 키 생략으로
         // 대체(동작 동일).
         {...(detailOrder && {
-          status: resolveOrderStatus(detailOrder, refunds),
+          status: resolveParentOrderStatus(detailOrder, refunds),
         })}
         onClose={() => setDetailOrder(null)}
         onRequestRefund={handleRequestRefund}

@@ -2,6 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -77,14 +78,24 @@ const ORDER = {
   approval_status: "requested",
 };
 
-function renderTab() {
+function LocationProbe() {
+  const location = useLocation();
+  return (
+    <p data-testid="location">{`${location.pathname}${location.search}`}</p>
+  );
+}
+
+function renderTab(orders: Record<string, unknown>[] = [ORDER]) {
   return render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <PaymentsTab orders={[ORDER]} />
+      <MemoryRouter>
+        <PaymentsTab orders={orders as never} />
+        <LocationProbe />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -124,5 +135,34 @@ describe("PaymentsTab 신청자와 결제담당 이름", () => {
 
     expect(await screen.findByText("김학생(학생)")).toBeInTheDocument();
     expect(screen.getByText("학부모님")).toBeInTheDocument();
+  });
+});
+
+// 동의만 한 주문. 근거 callmentor-notes/decisions.md "2026-12-04 위닝 3차 답변 반영" 1-1 (가), (나):
+// 동의 뒤 학생 신청 내역은 "학부모 동의 완료, 결제하기"이고 학생이 결제 화면에서 결제한다.
+describe("PaymentsTab 동의만 한 주문", () => {
+  const CONSENTED = {
+    ...ORDER,
+    approval_status: "approved",
+    approval_method: "consent_only",
+  };
+
+  it("배지는 학부모 동의 완료, 결제하기이고 행을 누르면 학생 결제 화면으로 간다", async () => {
+    renderTab([CONSENTED]);
+
+    expect(screen.getByText("학부모 동의 완료, 결제하기")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("위닝 목표관리"));
+
+    expect(screen.getByTestId("location")).toHaveTextContent(
+      "/checkout?order=order_1_abc",
+    );
+  });
+
+  it("학부모가 직접 결제하려고 수락한 주문은 지금 문구 그대로다", async () => {
+    renderTab([
+      { ...ORDER, approval_status: "approved", approval_method: "parent_pays" },
+    ]);
+
+    expect(screen.getByText("결제 대기")).toBeInTheDocument();
   });
 });

@@ -46,6 +46,7 @@ const PENDING = {
   amount: 1000,
   status: "pending",
   approval_status: "requested",
+  approval_method: "parent_pays",
   student_profile_id: "s1",
   created_at: "2026-11-02T00:00:00Z",
   order_items: [],
@@ -69,7 +70,7 @@ const CHILDREN = {
   ],
 };
 
-function renderTab() {
+function renderTab(orders: Record<string, unknown>[] = []) {
   return render(
     <QueryClientProvider
       client={
@@ -77,7 +78,7 @@ function renderTab() {
       }
     >
       <MemoryRouter>
-        <ParentPaymentsTab />
+        <ParentPaymentsTab orders={orders as never} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -129,5 +130,50 @@ describe("ParentPaymentsTab 결제 요청 목록", () => {
     expect(
       await screen.findByText("결제 내역이 없습니다."),
     ).toBeInTheDocument();
+  });
+});
+
+// 동의만 한 주문. 근거 callmentor-notes/decisions.md "2026-12-04 위닝 3차 답변 반영" 1-1 (가), (라):
+// 학부모 결제 내역은 동의 뒤 "동의함(학생 결제 대기)", 학생이 결제하면 "학생 결제 완료"다.
+describe("ParentPaymentsTab 동의만 한 주문", () => {
+  it("동의한 주문은 동의함(학생 결제 대기) 배지다", async () => {
+    mocks.get.mockImplementation(async (path: string) => {
+      if (path === "mypage/pending-orders")
+        return {
+          items: [
+            {
+              ...PENDING,
+              approval_status: "approved",
+              approval_method: "consent_only",
+            },
+          ],
+        };
+      if (path === "mypage/children") return CHILDREN;
+      throw new Error(`unexpected ${path}`);
+    });
+    renderTab();
+
+    expect(
+      await screen.findByText("동의함(학생 결제 대기)"),
+    ).toBeInTheDocument();
+  });
+
+  it("학생이 결제한 주문은 학생 결제 완료 배지다", async () => {
+    mocks.get.mockImplementation(async (path: string) => {
+      if (path === "mypage/pending-orders") return { items: [] };
+      if (path === "mypage/children") return CHILDREN;
+      throw new Error(`unexpected ${path}`);
+    });
+    renderTab([
+      {
+        ...PENDING,
+        status: "paid",
+        paid_at: "2026-12-07T01:00:00Z",
+        approval_status: "approved",
+        approval_method: "consent_only",
+      },
+    ]);
+
+    expect(await screen.findByText("학생 결제 완료")).toBeInTheDocument();
   });
 });
