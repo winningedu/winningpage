@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import AddWorkbookModal from "@/components/goal/modals/AddWorkbookModal";
 import EffortSubjectCard from "@/components/goal/plan/EffortSubjectCard";
@@ -16,14 +17,14 @@ import {
   addGoalTimerSubject,
   createGoalWorkbook,
   deleteGoalWorkbook,
-  fetchGoalPlanTasks,
-  fetchGoalTimer,
-  fetchGoalWorkbooks,
   shelveGoalWorkbook,
   updateGoalWorkbook,
 } from "@/lib/goalApi";
-import { goalStudentQueryOptions, queryClient } from "@/lib/queryClient";
-import { ymdIn } from "@/lib/time/day";
+import {
+  goalConnectedTasksQueryOptions,
+  goalTimerSubjectsQueryOptions,
+  goalWorkbooksQueryOptions,
+} from "@/lib/queryClient";
 
 interface WorkbookDraft {
   subject: string;
@@ -93,89 +94,40 @@ export default function Efforts() {
   const { userId } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
   const [presetSubject, setPresetSubject] = useState<string | null>(null);
-  const [workbooks, setWorkbooks] = useState<Workbook[]>([]);
   // "완독! 책장에 꽂기" 직후 스택에 드롭 애니메이션을 걸 책 id. 1회성이라 잠시 뒤 비운다.
   const [droppingBookId, setDroppingBookId] = useState<number | null>(null);
-  const [loadError, setLoadError] = useState(false);
   const [addSubjectOpen, setAddSubjectOpen] = useState(false);
+  const qc = useQueryClient();
+  const workbooksQuery = useQuery(goalWorkbooksQueryOptions(userId));
+  // 조회가 실패해도 이전 목록은 그대로 두고 안내 문구만 보인다(재시도 안내).
+  // no-session/not-allowed는 RequireGoalAccess가 라우트 진입 전에 이미 걸러낸다
+  // (App.jsx:198/318 — 이 페이지는 그 게이트 안쪽에서만 렌더된다). 여기 도달했다면
+  // 세션 만료 등 방어적 상황이다.
+  const workbooks: Workbook[] = workbooksQuery.data ?? [];
+  const loadError = workbooksQuery.isError;
   // 노출 과목 목록 — GET /api/goal/timer visibleSubjects(열공 타이머와 동일 소스, QA
-  // 행361). 로딩 중엔 Timer.tsx와 같은 기본 4과목으로 잠깐 보여준다.
-  const [visibleSubjects, setVisibleSubjects] = useState<string[]>(
-    DEFAULT_TIMER_SUBJECTS,
-  );
+  // 행361). 로딩 중이거나 실패하면 Timer.tsx와 같은 기본 4과목으로 보여준다.
+  const timerSubjectsQuery = useQuery(goalTimerSubjectsQueryOptions(userId));
+  const visibleSubjects = timerSubjectsQuery.data ?? DEFAULT_TIMER_SUBJECTS;
   // 오늘 날짜 기준 workbook_id → 연결된 과제 목록. 연결이 없는 문제집은 이 맵에
   // 아예 키가 없다(EffortWorkbookRow가 조회 실패해도 폴백 문구 없이 그냥 안 보임).
-  const [connectedTasksByWorkbookId, setConnectedTasksByWorkbookId] = useState<
-    Map<number, ConnectedTask[]>
-  >(new Map());
-
-  function applyWorkbooksOutcome(
-    outcome: Awaited<ReturnType<typeof fetchGoalWorkbooks>>,
-  ) {
-    if (outcome.kind === "success") {
-      setWorkbooks(outcome.workbooks);
-      setLoadError(false);
-      return;
-    }
-    // no-session/not-allowed는 RequireGoalAccess가 라우트 진입 전에 이미 걸러낸다
-    // (App.jsx:198/318 — 이 페이지는 그 게이트 안쪽에서만 렌더된다). 여기 도달했다면
-    // 세션 만료 등 방어적 상황이라 재시도 안내만 하고 화면을 비우지 않는다.
-    console.error("[Efforts] 문제집 목록 조회 실패:", outcome);
-    setLoadError(true);
-  }
+  // 이 목록은 보조 정보라 실패해도 loadError처럼 화면을 막지 않는다.
+  const connectedTasksQuery = useQuery(goalConnectedTasksQueryOptions(userId));
+  const connectedTasksByWorkbookId = groupConnectedTasks(
+    connectedTasksQuery.data,
+  );
 
   async function loadWorkbooks() {
-    applyWorkbooksOutcome(await fetchGoalWorkbooks());
-  }
-
-  function applyVisibleSubjects(
-    result: Awaited<ReturnType<typeof fetchGoalTimer>>,
-  ) {
-    if (result.kind === "success" && result.summary?.visibleSubjects?.length) {
-      setVisibleSubjects(result.summary.visibleSubjects);
-    }
+    await qc.invalidateQueries({
+      queryKey: goalWorkbooksQueryOptions(userId).queryKey,
+    });
   }
 
   async function loadVisibleSubjects() {
-    applyVisibleSubjects(await fetchGoalTimer());
-  }
-
-  // 오늘 하루치 계획 과제 중 workbook_id가 걸린 것만 문제집별로 묶는다(QA 행286-B).
-  // 실패해도 조용히 넘어간다 — 이 목록은 보조 정보라 loadError처럼 화면을 막지 않는다.
-  async function fetchConnectedTasks() {
-    // 학생 시간대의 오늘. 학생 응답(timeZone)이 없으면 오늘을 계산하지 않는다.
-    const student = await queryClient
-      .ensureQueryData(goalStudentQueryOptions(userId))
-      .catch(() => null);
-    if (student?.kind !== "onboarded") return null;
-    const tz = student.student.timeZone;
-    const today = ymdIn(new Date(), tz);
-    const result = await fetchGoalPlanTasks({ from: today, to: today });
-    if (result.kind !== "success") {
-      console.error("[Efforts] 오늘 연결된 계획 과제 조회 실패:", result);
-      return null;
-    }
-    const grouped = new Map<number, ConnectedTask[]>();
-    for (const task of result.tasks) {
-      if (task.workbookId == null) continue;
-      const list = grouped.get(task.workbookId) ?? [];
-      list.push({ id: task.id, title: task.title, status: task.status });
-      grouped.set(task.workbookId, list);
-    }
-    return grouped;
-  }
-
-  const onMountLoadWorkbooks = useEffectEvent(() => {
-    fetchGoalWorkbooks().then(applyWorkbooksOutcome);
-    fetchGoalTimer().then(applyVisibleSubjects);
-    fetchConnectedTasks().then((grouped) => {
-      if (grouped) setConnectedTasksByWorkbookId(grouped);
+    await qc.invalidateQueries({
+      queryKey: goalTimerSubjectsQueryOptions(userId).queryKey,
     });
-  });
-
-  useEffect(() => {
-    onMountLoadWorkbooks();
-  }, []);
+  }
 
   const canAddMoreSubjects =
     visibleSubjects.length < TIMER_SUBJECT_CATALOG.length;
@@ -387,6 +339,25 @@ export default function Efforts() {
       />
     </>
   );
+}
+
+// 오늘 하루치 계획 과제 중 workbook_id가 걸린 것만 문제집별로 묶는다(QA 행286-B).
+function groupConnectedTasks(
+  tasks: ReadonlyArray<{
+    id: string | number;
+    title: string;
+    status: ConnectedTask["status"];
+    workbookId?: number | null;
+  }> = [],
+) {
+  const grouped = new Map<number, ConnectedTask[]>();
+  for (const task of tasks) {
+    if (task.workbookId == null) continue;
+    const list = grouped.get(task.workbookId) ?? [];
+    list.push({ id: task.id, title: task.title, status: task.status });
+    grouped.set(task.workbookId, list);
+  }
+  return grouped;
 }
 
 // 완독 카운트 뱃지 — 인스턴스 내부 텍스트라 정확한 HEX가 없어 근사 연보라 톤(추정,

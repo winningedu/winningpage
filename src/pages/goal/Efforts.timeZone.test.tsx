@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -48,9 +49,11 @@ describe("Efforts: 오늘 연결 과제 조회 범위", () => {
       student: { timeZone },
     });
     render(
-      <MemoryRouter>
-        <Efforts />
-      </MemoryRouter>,
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <Efforts />
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
     await waitFor(() =>
       expect(api.fetchGoalPlanTasks).toHaveBeenCalledWith({
@@ -63,9 +66,11 @@ describe("Efforts: 오늘 연결 과제 조회 범위", () => {
   it("학생 응답에 timeZone이 없으면(미온보딩) 오늘을 계산하지 않고 조회하지 않는다", async () => {
     api.fetchGoalStudent.mockResolvedValue({ kind: "not-onboarded" });
     render(
-      <MemoryRouter>
-        <Efforts />
-      </MemoryRouter>,
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <Efforts />
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
     await waitFor(() => expect(api.fetchGoalStudent).toHaveBeenCalled());
     await waitFor(() => expect(api.fetchGoalWorkbooks).toHaveBeenCalled());
@@ -84,9 +89,11 @@ describe("Efforts: 최초 로드", () => {
 
   function renderEfforts() {
     return render(
-      <MemoryRouter>
-        <Efforts />
-      </MemoryRouter>,
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <Efforts />
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
   }
 

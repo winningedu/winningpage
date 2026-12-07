@@ -14,10 +14,17 @@ import {
 } from "../../shared/account/session-check.js";
 import { bootstrapResponse } from "../../shared/performance/bootstrap.js";
 import { fetchEntitlement } from "./entitlement";
-import { fetchGoalStudent, fetchTodayGoalRecord } from "./goalApi";
+import {
+  fetchGoalPlanTasks,
+  fetchGoalStudent,
+  fetchGoalTimer,
+  fetchGoalWorkbooks,
+  fetchTodayGoalRecord,
+} from "./goalApi";
 import { ApiError, api, hasSession } from "./http/client";
 import { performanceRequest } from "./performance/apiClient";
 import { supabase } from "./supabase";
+import { ymdIn } from "./time/day";
 
 type PerformanceBootstrapPayload = z.output<typeof bootstrapResponse>;
 
@@ -174,6 +181,76 @@ export function goalDailyRecordQueryOptions(userId: string | null) {
     queryFn: () => fetchTodayGoalRecord(),
     staleTime: GOAL_DAILY_RECORD_STALE_MS,
     enabled: !!userId,
+  });
+}
+
+// 나의 노력(Efforts.tsx)과 리포트 화면(GrowthReport/DirectionReport)의 조회는 예전에
+// 화면에 들어올 때마다 새로 fetch하고 창 초점이나 재마운트로는 다시 부르지 않았다. 그 동작을
+// 그대로 두려고 staleTime을 무한으로, gcTime을 0으로 둔다: 쓰기 뒤 갱신은 호출부의
+// invalidateQueries가 맡고(활성 쿼리는 staleTime과 무관하게 다시 조회된다), 화면을 떠나면
+// 캐시가 사라져 다시 들어올 때 빈 상태에서 새로 조회한다. 실패(kind !== 'success')는
+// 던져서 error 상태로 두면 이전 data가 그대로 남아 "실패해도 화면을 비우지 않는다"가 된다.
+// 재시도는 하지 않는다(예전에도 없었다).
+const FRESH_PER_VISIT = {
+  staleTime: Number.POSITIVE_INFINITY,
+  gcTime: 0,
+  retry: 0,
+} as const;
+
+// GET /api/goal/workbooks, Efforts.tsx 문제집 목록.
+export function goalWorkbooksQueryOptions(userId: string | null) {
+  return queryOptions({
+    queryKey: ["goal", "workbooks", userId] as const,
+    queryFn: async () => {
+      const outcome = await fetchGoalWorkbooks();
+      if (outcome.kind !== "success") {
+        console.error("[Efforts] 문제집 목록 조회 실패:", outcome);
+        throw new Error("goal-workbooks-load-failed");
+      }
+      return outcome.workbooks;
+    },
+    enabled: !!userId,
+    ...FRESH_PER_VISIT,
+  });
+}
+
+// GET /api/goal/timer 의 visibleSubjects. 열공 타이머와 같은 소스(QA 행361)다. 응답이
+// 비었거나 실패면 던져서, 호출부가 가진 기본 과목 목록을 그대로 쓰게 한다.
+export function goalTimerSubjectsQueryOptions(userId: string | null) {
+  return queryOptions({
+    queryKey: ["goal", "timer-subjects", userId] as const,
+    queryFn: async () => {
+      const result = await fetchGoalTimer();
+      const subjects =
+        result.kind === "success" ? result.summary?.visibleSubjects : undefined;
+      if (!subjects?.length) throw new Error("goal-timer-subjects-empty");
+      return subjects;
+    },
+    enabled: !!userId,
+    ...FRESH_PER_VISIT,
+  });
+}
+
+// 학생 시간대의 오늘 하루치 계획 과제(QA 행286-B). 학생 응답에 시간대가 없으면(미온보딩)
+// 오늘을 계산하지 않고 조회도 하지 않는다.
+export function goalConnectedTasksQueryOptions(userId: string | null) {
+  return queryOptions({
+    queryKey: ["goal", "connected-tasks", userId] as const,
+    queryFn: async () => {
+      const student = await queryClient
+        .ensureQueryData(goalStudentQueryOptions(userId))
+        .catch(() => null);
+      if (student?.kind !== "onboarded") return [];
+      const today = ymdIn(new Date(), student.student.timeZone);
+      const result = await fetchGoalPlanTasks({ from: today, to: today });
+      if (result.kind !== "success") {
+        console.error("[Efforts] 오늘 연결된 계획 과제 조회 실패:", result);
+        throw new Error("goal-connected-tasks-load-failed");
+      }
+      return result.tasks;
+    },
+    enabled: !!userId,
+    ...FRESH_PER_VISIT,
   });
 }
 
