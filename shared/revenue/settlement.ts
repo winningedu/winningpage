@@ -69,7 +69,13 @@ export const settlementDailyResponseSchema = z.object({
 /** "일일 정산" 메뉴 배지와 대시보드 "일일정산 미마감 건"(REV-01#2, #8). 플랫폼 시간대의 어제까지 항목이 있고 마감되지 않은 날 수다. */
 export const settlementBadgeSchema = z.object({ open: z.number().int() });
 
-/** 월별 정산 한 줄(REV-07#1). 그 달에 속한 일일 정산 값의 합이다. 비고(REV-07#2)는 "마감 기준월"이 정해지지 않아 싣지 않는다. */
+/** 월별 정산 비고(REV-07#2). 이번 달 전의 달 가운데 줄이 모두 마감완료인 달만 완료이고, 그 밖의 달(이번 달 포함)은 예정이다. */
+export const SETTLEMENT_MONTH_NOTE = {
+  DONE: "월 정산 마감 완료",
+  PENDING: "월말 정산 마감 예정",
+} as const;
+
+/** 월별 정산 한 줄(REV-07#1). 그 달에 속한 일일 정산 값의 합이다. 줄이 생기는 날(REV-06#1)이 없는 달은 줄이 없다. */
 export const settlementMonthSchema = z.object({
   settlement_month: z.string().regex(/^\d{4}-\d{2}$/),
   sale_amount: amount,
@@ -77,6 +83,7 @@ export const settlementMonthSchema = z.object({
   paid_amount: amount,
   refund_amount: amount,
   net_amount: amount,
+  note: z.enum([SETTLEMENT_MONTH_NOTE.DONE, SETTLEMENT_MONTH_NOTE.PENDING]),
 });
 
 export const settlementMonthlyResponseSchema = z.object({

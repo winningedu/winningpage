@@ -18,7 +18,7 @@ import { settlementMonthlyQuery } from "./api";
 
 // ---------------------------------------------------------------------------
 // 월별 정산(REV-07). 그 달에 속한 일일 정산 값의 합을 최근 달부터 보인다.
-// 엑셀 다운로드 말고는 검색, 필터, 편집이 없다(REV-07#3). 비고(REV-07#2)는 "마감 기준월"이 정해지지 않아 비워 둔다.
+// 엑셀 다운로드 말고는 검색, 필터, 편집이 없다(REV-07#3). 비고(REV-07#2)는 서버가 단 마감 상태를 그대로 보인다.
 // ---------------------------------------------------------------------------
 
 const AMOUNT_KEYS = [
@@ -66,7 +66,7 @@ export default function MonthlySettlementAdmin() {
       onGranted: () => {
         downloadCsv(
           "월별정산.csv",
-          months.map((row, index) => ({ ...row, no: index + 1, note: "" })),
+          months.map((row, index) => ({ ...row, no: index + 1 })),
           CSV_COLUMNS,
         );
         toastSuccess(
@@ -137,7 +137,7 @@ export default function MonthlySettlementAdmin() {
                           {formatValue(row[key], "money")}
                         </TableCell>
                       ))}
-                      <TableCell className="px-3 py-3" />
+                      <TableCell className="px-3 py-3">{row.note}</TableCell>
                     </TableRow>
                   ))
                 )}

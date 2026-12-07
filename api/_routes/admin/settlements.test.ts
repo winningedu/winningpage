@@ -251,7 +251,13 @@ describe("GET /api/admin/settlements/badge", () => {
 });
 
 describe("GET /api/admin/settlements/monthly", () => {
-  test("일일 정산 값을 달마다 더해 최근 달부터 돌려준다", async () => {
+  const MONTH_DONE = "월 정산 마감 완료";
+  const MONTH_PENDING = "월말 정산 마감 예정";
+
+  test("일일 정산 값을 달마다 더해 최근 달부터 돌려주고 마감 상태를 비고로 단다", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 테스트 시간대(UTC+13)로 12월 3일이라 이번 달은 2026-12 다.
+    vi.setSystemTime(new Date("2026-12-02T11:00:00Z"));
     rpcs.fn_settlement_days = () => ({
       data: [
         day({ settlement_date: "2026-11-30" }),
@@ -269,7 +275,9 @@ describe("GET /api/admin/settlements/monthly", () => {
     });
     const admin = setup(view("monthlySettlement"));
     const r = await callRoute(monthly);
+    vi.useRealTimers();
     expect(r.status).toBe(200);
+    // 이번 달(12월)은 마감한 날뿐이어도 아직 끝나지 않아 예정이고, 11월은 미마감 날이 남아 예정이다.
     expect(r.body).toEqual({
       items: [
         {
@@ -279,6 +287,7 @@ describe("GET /api/admin/settlements/monthly", () => {
           paid_amount: 18000,
           refund_amount: 5000,
           net_amount: 13000,
+          note: MONTH_PENDING,
         },
         {
           settlement_month: "2026-11",
@@ -287,6 +296,7 @@ describe("GET /api/admin/settlements/monthly", () => {
           paid_amount: 36000,
           refund_amount: 5000,
           net_amount: 31000,
+          note: MONTH_PENDING,
         },
       ],
     });
@@ -295,6 +305,45 @@ describe("GET /api/admin/settlements/monthly", () => {
       p_from: null,
       p_to: null,
     });
+  });
+
+  test("이번 달 전의 달은 줄이 모두 마감완료일 때만 월 정산 마감 완료로 적는다", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T11:00:00Z"));
+    const closedAt = "2026-12-02T01:00:00Z";
+    rpcs.fn_settlement_days = () => ({
+      data: [
+        day({ settlement_date: "2026-10-05", closed_at: closedAt }),
+        day({ settlement_date: "2026-10-06", closed_at: closedAt }),
+        day({ settlement_date: "2026-11-05", closed_at: closedAt }),
+        day({ settlement_date: "2026-11-06" }),
+      ],
+      error: null,
+    });
+    setup(view("monthlySettlement"));
+    const r = await callRoute(monthly);
+    vi.useRealTimers();
+    const notes = (r.body as { items: { settlement_month: string; note: string }[] }).items.map(
+      (item) => [item.settlement_month, item.note],
+    );
+    expect(notes).toEqual([
+      ["2026-11", MONTH_PENDING],
+      ["2026-10", MONTH_DONE],
+    ]);
+  });
+
+  test("줄이 없는 달은 목록에 줄이 없다", async () => {
+    rpcs.fn_settlement_days = () => ({
+      data: [day({ settlement_date: "2026-11-05" })],
+      error: null,
+    });
+    setup(view("monthlySettlement"));
+    const r = await callRoute(monthly);
+    expect(
+      (r.body as { items: { settlement_month: string }[] }).items.map(
+        (item) => item.settlement_month,
+      ),
+    ).toEqual(["2026-11"]);
   });
 
   test("일일 정산 권한만으로는 월별 정산을 볼 수 없다", async () => {

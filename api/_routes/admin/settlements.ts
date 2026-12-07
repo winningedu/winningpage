@@ -4,6 +4,7 @@
 // 환불금액은 환불 처리 대장(admin_refund_ledger 뷰)을 처리일로 모은다(REV-06#1). 요청과 응답 모양은 shared/revenue/settlement.ts 를 따른다.
 
 import {
+  SETTLEMENT_MONTH_NOTE,
   SETTLEMENT_PROBLEM_CODE,
   type SettlementBadge,
   type SettlementDailyResponse,
@@ -66,8 +67,14 @@ const AMOUNT_KEYS = [
 ] as const;
 
 // 일일 정산 줄을 달로 묶어 더한다(REV-07#1). 날짜가 이미 플랫폼 시간대로 자른 달력 날짜라 앞 7자가 그 달이다.
-function sumByMonth(rows: SettlementDayRow[]): SettlementMonth[] {
+// 줄이 없는 달은 만들지 않는다. 비고(REV-07#2)는 이번 달 전의 달 가운데 줄이 모두 마감완료인 달만 완료다.
+// 줄이 하나도 없는 지난 달은 줄이 없어 여기 나오지 않고, 그 달의 날은 DB 함수가 닫힌 날로 본다(fn_settlement_days).
+function sumByMonth(
+  rows: SettlementDayRow[],
+  currentMonth: string,
+): SettlementMonth[] {
   const months = new Map<string, SettlementMonth>();
+  const allClosed = new Map<string, boolean>();
   for (const row of rows) {
     const key = row.settlement_date.slice(0, 7);
     const month = months.get(key) ?? {
@@ -77,9 +84,16 @@ function sumByMonth(rows: SettlementDayRow[]): SettlementMonth[] {
       paid_amount: 0,
       refund_amount: 0,
       net_amount: 0,
+      note: SETTLEMENT_MONTH_NOTE.PENDING,
     };
     for (const amountKey of AMOUNT_KEYS) month[amountKey] += row[amountKey];
     months.set(key, month);
+    allClosed.set(key, (allClosed.get(key) ?? true) && row.closed_at !== null);
+  }
+  for (const [key, month] of months) {
+    if (key < currentMonth && allClosed.get(key)) {
+      month.note = SETTLEMENT_MONTH_NOTE.DONE;
+    }
   }
   return [...months.values()].sort((a, b) =>
     b.settlement_month.localeCompare(a.settlement_month),
@@ -162,7 +176,10 @@ export const settlements = adminFactory
       { p_tz: tz, p_from: null, p_to: null },
     );
     if (error) throw new Error("settlement months read failed");
-    const items = sumByMonth((data ?? []) as SettlementDayRow[]);
+    const items = sumByMonth(
+      (data ?? []) as SettlementDayRow[],
+      ymdIn(new Date(), tz).slice(0, 7),
+    );
     return c.json({ items } satisfies SettlementMonthlyResponse);
   })
   .all("/monthly", methodNotAllowed("GET"))

@@ -46,6 +46,7 @@ const month = (patch: Record<string, unknown> = {}) => ({
   paid_amount: 18000,
   refund_amount: 5000,
   net_amount: 13000,
+  note: "월말 정산 마감 예정",
   ...patch,
 });
 
@@ -69,7 +70,12 @@ beforeEach(() => {
   vi.resetAllMocks();
   gate.requests = [];
   http.get.mockReturnValue(
-    reply({ items: [month(), month({ settlement_month: "2026-11" })] }),
+    reply({
+      items: [
+        month(),
+        month({ settlement_month: "2026-11", note: "월 정산 마감 완료" }),
+      ],
+    }),
   );
 });
 
@@ -94,6 +100,12 @@ describe("MonthlySettlementAdmin", () => {
     ]);
     expect(within(rows[1] as HTMLElement).getByText("2026-12")).toBeTruthy();
     expect(within(rows[1] as HTMLElement).getByText("13,000원")).toBeTruthy();
+    expect(
+      within(rows[1] as HTMLElement).getByText("월말 정산 마감 예정"),
+    ).toBeTruthy();
+    expect(
+      within(rows[2] as HTMLElement).getByText("월 정산 마감 완료"),
+    ).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(
@@ -128,6 +140,7 @@ describe("MonthlySettlementAdmin", () => {
     expect((rows as Record<string, unknown>[])[1]).toMatchObject({
       no: 2,
       settlement_month: "2026-11",
+      note: "월 정산 마감 완료",
     });
   });
 
