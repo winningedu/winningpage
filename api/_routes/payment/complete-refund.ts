@@ -62,6 +62,7 @@ interface TossCancelEntry {
 }
 
 interface TossPaymentLookup {
+  status?: string;
   cancels?: TossCancelEntry[] | null;
   code?: string;
   message?: string;
@@ -93,6 +94,12 @@ export interface TossCancelInput {
 const TOSS_PAYMENT_QUERY_URL = "https://api.tosspayments.com/v1/payments";
 const TOSS_CANCEL_PATH_SUFFIX = "cancel";
 const TOSS_INVALID_REFUND_ACCOUNT = "INVALID_REFUND_ACCOUNT_INFO";
+// 토스 에러 코드 표(read 2026-12-07): "403 EXCEED_MAX_REFUND_DUE 환불 가능한 기간이 지났습니다.", "403 NOT_CANCELABLE_PAYMENT 취소 할 수 없는 결제 입니다."
+// NOT_CANCELABLE_PAYMENT 는 이미 취소된 결제에도 오므로(토스 FAQ) 조회가 CANCELED 가 아닐 때만 취소 불가로 본다.
+const TOSS_CANCEL_UNAVAILABLE = new Set([
+  "EXCEED_MAX_REFUND_DUE",
+  "NOT_CANCELABLE_PAYMENT",
+]);
 
 // 토스가 준 에러 코드는 우리 코드와 섞이지 않게 별도 멤버로 싣는다.
 function tossExtra(code: unknown): Record<string, unknown> | undefined {
@@ -405,6 +412,29 @@ export const completeRefund = createAdminApp()
               "환불계좌의 예금주가 결제한 구매자명과 달라 토스가 환불을 거절했습니다. 학생 명의 계좌인지 확인하고, 학생 명의 계좌가 없으면 학부모 명의 계좌로 현금 환급 처리해 주세요.",
               COMPLETE_REFUND_CODE.REFUND_ACCOUNT_MISMATCH,
               tossExtra(cancelData.code),
+            );
+          }
+          // 토스가 더는 이 결제를 취소할 수 없다고 했다. 그 시각을 남겨야 시스템 환불의 카드 결제도 현금 환급(fn_start_cash_refund)으로 갈 수 있다.
+          if (
+            TOSS_CANCEL_UNAVAILABLE.has(String(cancelData?.code)) &&
+            queried.status !== "CANCELED"
+          ) {
+            const { error: refusedError } = await supabaseAdmin
+              .from("refund_requests")
+              .update({ card_cancel_refused_at: new Date().toISOString() })
+              .eq("id", refundRequestId);
+            if (refusedError) {
+              console.error(
+                "refund_requests.card_cancel_refused_at 저장 실패:",
+                refundRequestId,
+                refusedError,
+              );
+            }
+            throw problem(
+              409,
+              "토스가 이 결제를 더는 취소할 수 없다고 답했습니다. 현금 환급으로 처리해 주세요.",
+              COMPLETE_REFUND_CODE.CARD_CANCEL_UNAVAILABLE,
+              tossExtra(cancelData?.code),
             );
           }
           throw problem(

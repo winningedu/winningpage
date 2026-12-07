@@ -14,6 +14,8 @@ export const COMPLETE_REFUND_CODE = {
   TOSS_CANCEL_FAILED: "TOSS_CANCEL_FAILED",
   /** 토스가 환불계좌의 번호나 예금주가 결제한 구매자명과 맞지 않다고 거절했다(토스 코드 INVALID_REFUND_ACCOUNT_INFO). */
   REFUND_ACCOUNT_MISMATCH: "REFUND_ACCOUNT_MISMATCH",
+  // 토스가 결제를 더는 취소할 수 없다고 답했다(EXCEED_MAX_REFUND_DUE, 취소되지 않은 NOT_CANCELABLE_PAYMENT). 현금 환급으로 처리한다.
+  CARD_CANCEL_UNAVAILABLE: "CARD_CANCEL_UNAVAILABLE",
   /** 학부모 명의 계좌로 받는 신청이라 토스 자동 환불 대상이 아니다. 현금 환급으로 처리한다. */
   REFUND_PARENT_ACCOUNT: "REFUND_PARENT_ACCOUNT",
   REFUND_COMPLETE_FAILED: "REFUND_COMPLETE_FAILED",
