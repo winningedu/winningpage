@@ -13,6 +13,33 @@ alter table public.refund_requests
 comment on column public.refund_requests.created_by_system is '토스 웹훅이 닫힌 주문의 늦은 결제를 돌려주려고 학부모 이름으로 만든 환불 신청(fn_open_auto_cancel_refund, fn_record_auto_cancel). 재견적과 쿠폰 복원을 하지 않는다.';
 comment on column public.refund_requests.card_cancel_refused_at is '토스가 이 환불의 결제를 더는 취소할 수 없다고 답한 시각(EXCEED_MAX_REFUND_DUE, 취소되지 않은 NOT_CANCELABLE_PAYMENT). 시스템 환불의 카드 결제는 이 값이 있어야 현금 환급한다(WC132).';
 
+-- 서버만 쓰는 두 컬럼은 관리자 토큰의 직접 UPDATE(RLS refund_requests_admin_update_all, 어드민 섹션 편집기)로 바꾸지 못하게 한다(WC136).
+-- 표 권한(GRANT ALL TO authenticated)이 있으면 컬럼 단위 REVOKE 는 효과가 없어(PostgreSQL REVOKE 문서) 트리거로 막는다.
+-- 판정은 current_user 다. PostgREST 는 JWT 역할로 SET ROLE 해 관리자 토큰은 authenticated, 서버 키(complete-refund 의 취소 불가 기록)는 service_role 이고,
+-- SECURITY DEFINER 함수 안에서는 소유자(postgres)다. auth.role() 은 JWT 값이라 definer 함수 안에서도 authenticated 로 남아 서버 함수와 직접 UPDATE 를 가르지 못한다.
+-- 그래서 이 함수는 SECURITY INVOKER 다(definer 면 current_user 가 늘 소유자가 된다).
+create or replace function public.fn_refund_requests_guard_server_columns() returns trigger
+  language plpgsql
+  set search_path to ''
+  as $$
+begin
+  if (new.card_cancel_refused_at is distinct from old.card_cancel_refused_at
+      or new.created_by_system is distinct from old.created_by_system)
+     and current_user in ('anon', 'authenticated') then
+    raise exception 'refund_server_column_protected'
+      using errcode = 'WC136',
+            detail  = format('refund_request_id=%s', old.id);
+  end if;
+  return new;
+end;
+$$;
+
+comment on function public.fn_refund_requests_guard_server_columns() is 'refund_requests.card_cancel_refused_at, created_by_system 은 서버(service_role, SECURITY DEFINER 함수)만 바꾼다. anon, authenticated 의 직접 UPDATE 는 WC136.';
+
+revoke all on function public.fn_refund_requests_guard_server_columns() from public, anon, authenticated;
+
+create or replace trigger trg_refund_requests_guard_server_columns before update of card_cancel_refused_at, created_by_system on public.refund_requests for each row execute function public.fn_refund_requests_guard_server_columns();
+
 create or replace function public.fn_open_auto_cancel_refund(p_order_id text, p_kind text, p_paid_at timestamptz, p_method text, p_payment_key text, p_failure jsonb)
 returns public.refund_requests
 language plpgsql security definer

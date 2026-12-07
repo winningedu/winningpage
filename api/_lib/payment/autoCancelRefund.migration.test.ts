@@ -249,3 +249,26 @@ test("새 함수는 service_role 만 부른다(한 문장 한 줄)", () => {
     );
   }
 });
+
+// 서버만 쓰는 두 컬럼(card_cancel_refused_at, created_by_system)은 관리자 토큰의 직접 UPDATE(RLS refund_requests_admin_update_all)로 바꾸지 못한다(보안 검토 2026-12-07, 조정자 결정 b).
+// 표 권한은 그대로 두고 BEFORE UPDATE 트리거가 막는다. 판정은 current_user 다: PostgREST 는 JWT 역할로 SET ROLE 하므로 관리자 토큰은 authenticated,
+// 서버 키는 service_role 이고, SECURITY DEFINER 함수 안에서는 소유자(postgres)다. auth.role() 은 JWT 값이라 definer 함수 안에서도 authenticated 로 남아 가르지 못한다.
+test("서버 전용 컬럼은 anon, authenticated 의 UPDATE 로 바꿀 수 없다(WC136)", () => {
+  const body = functionBody(sql, "fn_refund_requests_guard_server_columns");
+  expect(body).not.toBe("");
+  expect(body).not.toMatch(/security definer/i);
+  expect(body).toMatch(
+    /new\.card_cancel_refused_at is distinct from old\.card_cancel_refused_at/,
+  );
+  expect(body).toMatch(
+    /new\.created_by_system is distinct from old\.created_by_system/,
+  );
+  expect(body).toMatch(/current_user in \('anon', 'authenticated'\)/);
+  expect(body).toMatch(/errcode = 'WC136'/);
+  expect(sql).toMatch(
+    /^create or replace trigger trg_refund_requests_guard_server_columns before update of card_cancel_refused_at, created_by_system on public\.refund_requests for each row execute function public\.fn_refund_requests_guard_server_columns\(\);$/m,
+  );
+  expect(sql).toMatch(
+    /^revoke all on function public\.fn_refund_requests_guard_server_columns\(\) from public, anon, authenticated;$/m,
+  );
+});
