@@ -1,0 +1,102 @@
+import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
+import type { z } from "zod";
+import MyPageModalShell from "@/components/mypage/MyPageModalShell";
+import ModalFooter from "@/components/mypage/modal/ModalFooter";
+import RefundAccountFields from "@/components/mypage/RefundAccountFields";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { api } from "@/lib/http/client";
+import {
+  type setRefundAccountBody,
+  setRefundAccountResponse,
+} from "../../../../shared/mypage/refund.js";
+
+// 학부모 환불계좌 입력 모달. 닫힌(반려, 대체) 주문에 가상계좌 입금이 들어오면 시스템이 학부모 명의 환불 신청을 계좌 없이 만든다
+// (fn_open_auto_cancel_refund, 사용자 결정 2026-12-07). 학부모가 여기서 계좌를 넣어야 관리자가 환불처리를 한다.
+// 시안 없음. 노출 문구는 신규 카피라 위닝 확인이 필요하다.
+
+interface SystemRefundRequest {
+  id: number;
+  order_name?: string | null;
+}
+
+interface RefundAccountModalProps {
+  open: boolean;
+  request: SystemRefundRequest | null;
+  // 학부모가 동의만 하고 학생이 결제한 주문이다(approval_method='consent_only').
+  studentPaid: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+export default function RefundAccountModal({
+  open,
+  request,
+  onClose,
+  onSaved,
+}: RefundAccountModalProps) {
+  const [bank, setBank] = useState("");
+  const [account, setAccount] = useState("");
+  const [holder, setHolder] = useState("");
+  const save = useMutation({
+    mutationFn: (json: z.input<typeof setRefundAccountBody>) =>
+      api
+        .post("mypage/refund-account", { json })
+        .json(setRefundAccountResponse),
+    onSuccess: onSaved,
+  });
+
+  if (!open || !request) return null;
+
+  const valid =
+    Boolean(bank) && account.trim().length > 0 && holder.trim().length > 0;
+
+  return (
+    <MyPageModalShell
+      open={open}
+      onClose={onClose}
+      size="sm"
+      title="환불받을 계좌를 입력해 주세요"
+      subtitle="입금된 금액을 돌려드리려면 환불계좌가 필요해요."
+      footer={
+        <ModalFooter
+          buttons={[
+            {
+              key: "close",
+              label: "닫기",
+              variant: "neutral",
+              onClick: onClose,
+            },
+            {
+              key: "save",
+              label: save.isPending ? "저장 중..." : "저장",
+              variant: "primary",
+              disabled: save.isPending || !valid,
+              onClick: () =>
+                save.mutate({
+                  refund_request_id: request.id,
+                  refund_bank: bank,
+                  refund_account: account.trim(),
+                  refund_holder: holder.trim(),
+                }),
+            },
+          ]}
+        />
+      }
+    >
+      <ScrollArea className="flex-1 px-6">
+        <p className="mt-6 truncate text-[0.9375rem] font-semibold text-ink">
+          {request.order_name}
+        </p>
+        <RefundAccountFields
+          bank={bank}
+          account={account}
+          holder={holder}
+          onBankChange={setBank}
+          onAccountChange={setAccount}
+          onHolderChange={setHolder}
+        />
+      </ScrollArea>
+    </MyPageModalShell>
+  );
+}
