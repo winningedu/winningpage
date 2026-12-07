@@ -113,6 +113,8 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
     order: "requested_at",
     readOnly: true,
     excel: true,
+    // 수강자명과 환불 사유가 함께 나가므로 다운로드는 REV-01#18 게이트를 탄다.
+    sensitiveDownload: true,
     columns: [
       { key: "payer_name", label: "수강자명" },
       { key: "program_name", label: "프로그램" },
