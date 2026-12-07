@@ -45,3 +45,38 @@ test("fn_late_cancel_blocked 는 서버 키만 부른다", () => {
     /grant execute on function public\.fn_late_cancel_blocked\(text\) to service_role;/,
   );
 });
+
+// fn_complete_refund 는 직전 정의(_auto_cancel_refund.sql)에 가드 하나만 더해 다시 만든다.
+function previousCompleteRefund(): string {
+  const file = fs
+    .readdirSync(MIGRATIONS)
+    .find((name) => name.endsWith("_auto_cancel_refund.sql"));
+  const source = file
+    ? fs.readFileSync(path.join(MIGRATIONS, file), "utf8")
+    : "";
+  const start = source.indexOf(
+    'CREATE OR REPLACE FUNCTION "public"."fn_complete_refund"',
+  );
+  return source.slice(start, source.indexOf("$$;", start + 200) + 3);
+}
+
+test("fn_complete_refund 는 토스 거절 전의 시스템 환불 신청을 현금 경로로 완료하지 못하게 WC132 로 막고 나머지 본문은 그대로다", () => {
+  const guard = `  -- 시스템이 만든 환불은 토스가 취소할 수 없다고 답하기 전에는 현금 경로로 완료하지 못한다(fn_start_cash_refund 와 같은 WC132).
+  -- 관리자 토큰의 직접 UPDATE 로 현금처리중과 송금 증빙을 채워도 여기서 막는다.
+  if v_row.status = 'cash_pending'
+     and v_row.created_by_system
+     and v_row.card_cancel_refused_at is null then
+    raise exception 'card_cancel_still_possible' using errcode = 'WC132';
+  end if;
+
+`;
+  const anchor = "  -- 시스템이 만든 늦은 승인 환불은 늘 결제 전액이다";
+  const previous = previousCompleteRefund();
+  expect(previous).toContain(anchor);
+  const expected = previous.replace(anchor, () => guard + anchor);
+  const start = sql.indexOf(
+    'CREATE OR REPLACE FUNCTION "public"."fn_complete_refund"',
+  );
+  expect(start).toBeGreaterThanOrEqual(0);
+  expect(sql.slice(start, start + expected.length)).toBe(expected);
+});
