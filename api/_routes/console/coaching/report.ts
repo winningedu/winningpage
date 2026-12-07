@@ -7,6 +7,7 @@
 import { z } from "zod";
 import {
   coachingReportQuerySchema,
+  growthReportSchema,
   performanceReportSchema,
   type ReportView,
 } from "../../../../shared/console/coaching/report.js";
@@ -28,6 +29,10 @@ import {
 } from "../../../_lib/console/reportView.js";
 import { loadServiceUsage } from "../../../_lib/console/serviceUsage.js";
 import { requireScopedEnrollment } from "../../../_lib/console/studentScope.js";
+import {
+  detailBody,
+  type StoredReportRow,
+} from "../../../_lib/growth/report/view.js";
 import { consoleAuth } from "../../../_lib/hono/console.js";
 import { consoleFactory } from "../../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
@@ -45,6 +50,11 @@ const performanceViewSchema = performanceReportSchema.pick({
   design: true,
   evaluation: true,
 });
+
+const growthViewSchema = growthReportSchema.shape.report;
+
+const GROWTH_REPORT_COLUMNS =
+  "id, status, current_step, track, narrative_theme, grade_subthemes, stage, axis_scores, consistency, sections, signals, issued_at, activity_ids, step_state, last_activity_at, created_at";
 
 const legacyDiagnosisSchema = z.object({
   payload: z.record(z.string(), z.unknown()),
@@ -134,13 +144,38 @@ async function loadReport(
       };
     }
     case "growth": {
-      const row = await readLatest<Pick<Tables<"growth_reports">, "sections">>(
+      const row = await readLatest<StoredReportRow>(
         admin,
         "growth_reports",
-        "sections",
+        GROWTH_REPORT_COLUMNS,
         (q) => q.eq("profile_id", studentId).eq("status", "completed"),
       );
-      return row ? textReport(service, "", reportSections(row.sections)) : null;
+      if (!row) return null;
+      const ids = row.activity_ids ?? [];
+      const activities =
+        ids.length === 0
+          ? []
+          : await readAll<
+              Pick<Tables<"activity_records">, "grade_label" | "semester">
+            >(admin, "activity_records", "grade_label, semester", (q) =>
+              q.eq("profile_id", studentId).in("id", ids),
+            );
+      // 학생 본인 보기와 같은 조립이다(학부모 보기처럼 성적 섹션을 빼지 않는다). 실천 계획은 본문이 그리지 않아 싣지 않는다.
+      const detail = detailBody(
+        row,
+        [],
+        activities.map((a) => ({
+          gradeLabel: a.grade_label,
+          semester: a.semester,
+        })),
+        { parent: false },
+      );
+      const parsed = growthViewSchema.safeParse(detail);
+      if (!parsed.success) {
+        logInvalid(service, parsed.error);
+        return null;
+      }
+      return { service, title: TITLE[service], report: parsed.data };
     }
     case "performance": {
       const sessions = await readAll<

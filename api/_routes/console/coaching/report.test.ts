@@ -417,6 +417,60 @@ describe("GET /api/console/coaching/report", () => {
     });
   });
 
+  test("growth: the newest completed report in the full student view, without the plan items", async () => {
+    const sections = [
+      { id: "2-01", title: "탐구 주제", format: "text", body: "생명과학 탐구" },
+    ];
+    const report = {
+      id: "g1",
+      profile_id: "s1",
+      status: "completed",
+      current_step: 8,
+      track: "고2",
+      narrative_theme: "생명과학 탐구",
+      grade_subthemes: null,
+      stage: "탐색",
+      axis_scores: null,
+      consistency: null,
+      sections,
+      signals: null,
+      issued_at: "2026-10-01T00:00:00Z",
+      activity_ids: ["a1"],
+      step_state: {},
+      last_activity_at: "2026-10-02T00:00:00Z",
+      created_at: "2026-09-01T00:00:00Z",
+    };
+    kit.state.rows.growth_profiles = (f) =>
+      matchRows([{ profile_id: "s1" }], f);
+    kit.state.rows.growth_reports = (f) =>
+      matchRows(
+        [
+          report,
+          { ...report, id: "g0", status: "draft", created_at: "2026-11-01" },
+        ],
+        f,
+      );
+    kit.state.rows.activity_records = (f) =>
+      matchRows(
+        [{ id: "a1", profile_id: "s1", grade_label: "고1", semester: 1 }],
+        f,
+      );
+    const r = await get({ studentId: "s1", service: "growth" });
+    const body = coachingReportResponseSchema.parse(r.body);
+    expect(body).toEqual({
+      service: "growth",
+      title: "성장설계 리포트",
+      report: {
+        narrative: { theme: "생명과학 탐구", subthemes: null, stage: "탐색" },
+        overview: expect.any(Array),
+        sections,
+        omitted: expect.anything(),
+        excludedSectionIds: [],
+      },
+    });
+    expect(r.body).not.toHaveProperty("report.planItems");
+  });
+
   test("selfeval: the newest ready report document of the student's sessions", async () => {
     const payload = JSON.parse(
       JSON.stringify(buildReport(sampleInput(), null).payload),
