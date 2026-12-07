@@ -16,6 +16,10 @@ export type SettlementDailyResponse = z.output<
 export const SETTLEMENT_PROBLEM_CODE = {
   /** app_settings.settlement_time_zone 이 없다. 기본값을 쓰지 않는다. */
   TIME_ZONE_MISSING: "SETTLEMENT_TIME_ZONE_MISSING",
+  /** 이미 마감한 날이다. 마감은 되돌리지 않는다(REV-06#4). */
+  ALREADY_CLOSED: "SETTLEMENT_ALREADY_CLOSED",
+  /** 플랫폼 시간대의 오늘이나 앞날이라 아직 마감할 수 없다. */
+  NOT_CLOSABLE: "SETTLEMENT_NOT_CLOSABLE",
 } as const;
 
 const amount = z.number();
@@ -26,6 +30,9 @@ export const settlementDailyQuery = z.object({
   to: z.iso.date().optional(),
   status: z.enum(["closed", "open"]).optional(),
 });
+
+/** 마감 처리 경로 인자(POST /daily/:date/close). */
+export const settlementCloseParams = z.object({ date: z.iso.date() });
 
 /** 일일 정산 한 줄. closed_at 이 있으면 마감완료이고 금액은 마감 때 찍어 둔 값이다. */
 export const settlementDaySchema = z.object({

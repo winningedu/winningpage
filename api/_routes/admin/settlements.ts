@@ -8,6 +8,7 @@ import {
   SETTLEMENT_PROBLEM_CODE,
   type SettlementDailyResponse,
   type SettlementDay,
+  settlementCloseParams,
   settlementDailyQuery,
 } from "../../../shared/revenue/settlement.js";
 import { ymdIn } from "../../../src/lib/time/day.js";
@@ -25,6 +26,24 @@ const dailyView = admin({
   unhandledMessage: "일일 정산을 불러오지 못했어요.",
   logLabel: "[admin/settlements]",
 });
+
+const dailyClose = admin({
+  permission: { key: "dailySettlement", level: "edit" },
+  unhandledMessage: "일일 정산을 마감하지 못했어요.",
+  logLabel: "[admin/settlements]",
+});
+
+// fn_close_settlement 가 던지는 SQLSTATE. 23505 는 settlement_closings 의 날짜 기본 키 충돌(두 번째 마감), WC140 은 오늘이나 앞날이다.
+const CLOSE_ERRORS: Record<string, { code: string; message: string }> = {
+  "23505": {
+    code: SETTLEMENT_PROBLEM_CODE.ALREADY_CLOSED,
+    message: "이미 마감된 날입니다. 목록을 새로 불러와 주세요.",
+  },
+  WC140: {
+    code: SETTLEMENT_PROBLEM_CODE.NOT_CLOSABLE,
+    message: "지난 날만 마감할 수 있습니다.",
+  },
+};
 
 async function settlementTimeZone(c: Context<AdminEnv>): Promise<string> {
   const { data, error } = await c.var.supabaseAdmin
@@ -78,4 +97,26 @@ export const settlements = adminFactory
       return c.json({ items } satisfies SettlementDailyResponse);
     },
   )
-  .all("/daily", methodNotAllowed("GET"));
+  .all("/daily", methodNotAllowed("GET"))
+  // POST /daily/:date/close: 그 날을 마감한다(REV-06#4). 합계 계산과 기록이 한 함수 한 트랜잭션이고, 날짜 기본 키가 두 번째 마감을 막는다.
+  .post(
+    "/daily/:date/close",
+    dailyClose,
+    validate("param", settlementCloseParams),
+    async (c) => {
+      const { date } = c.req.valid("param");
+      const tz = await settlementTimeZone(c);
+      const { data, error } = await c.var.supabaseAdmin.rpc(
+        "fn_close_settlement",
+        { p_tz: tz, p_date: date, p_admin: c.var.userId },
+      );
+      if (error) {
+        const mapped = error.code ? CLOSE_ERRORS[error.code] : undefined;
+        if (!mapped) throw new Error("settlement close failed");
+        throw new ProblemError(409, mapped.message, mapped.code);
+      }
+      const row = data as SettlementDayRow;
+      return c.json({ ...row, status: "closed" } satisfies SettlementDay);
+    },
+  )
+  .all("/daily/:date/close", methodNotAllowed("POST"));

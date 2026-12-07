@@ -20,6 +20,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
 import { app } from "../app.js";
 
 const daily = { app, path: "/api/admin/settlements/daily" };
+const close = { app, path: "/api/admin/settlements/daily/:date/close" };
 
 // 테스트용 시간대 이름. 값은 데이터(app_settings)에서 오고 코드는 이름을 모른다.
 const ZONE = "Pacific/Auckland";
@@ -44,6 +45,7 @@ function setup(permissions: { resource_key: string; level: string }[]) {
 }
 
 const view = (key: string) => [{ resource_key: key, level: "view" }];
+const edit = (key: string) => [{ resource_key: key, level: "edit" }];
 
 beforeEach(() => {
   tables = { app_settings: () => ({ data: { value: ZONE }, error: null }) };
@@ -145,5 +147,73 @@ describe("GET /api/admin/settlements/daily", () => {
         { ...day({ settlement_date: "2026-12-02" }), status: "open" },
       ],
     });
+  });
+});
+
+describe("POST /api/admin/settlements/daily/:date/close", () => {
+  const closed = day({ closed_at: "2026-12-02T01:00:00Z" });
+
+  test("편집 권한이 있으면 그 날을 마감하고 찍어 둔 합계를 마감완료로 돌려준다", async () => {
+    rpcs.fn_close_settlement = () => ({ data: closed, error: null });
+    const admin = setup(edit("dailySettlement"));
+    const r = await callRoute(close, {
+      method: "POST",
+      query: { date: "2026-12-01" },
+    });
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ ...closed, status: "closed" });
+    expect(admin.rpcCalls).toEqual([
+      {
+        name: "fn_close_settlement",
+        args: { p_tz: ZONE, p_date: "2026-12-01", p_admin: "admin-1" },
+      },
+    ]);
+  });
+
+  test("조회 권한만 있으면 403 이고 마감 함수를 부르지 않는다", async () => {
+    const admin = setup(view("dailySettlement"));
+    const r = await callRoute(close, {
+      method: "POST",
+      query: { date: "2026-12-01" },
+    });
+    expect(r.status).toBe(403);
+    expect(admin.rpcCalls).toEqual([]);
+  });
+
+  test("이미 마감된 날은 409 SETTLEMENT_ALREADY_CLOSED 로 답한다", async () => {
+    rpcs.fn_close_settlement = () => ({
+      data: null,
+      error: { code: "23505", message: "duplicate key" },
+    });
+    setup(edit("dailySettlement"));
+    const r = await callRoute(close, {
+      method: "POST",
+      query: { date: "2026-12-01" },
+    });
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ code: "SETTLEMENT_ALREADY_CLOSED" });
+  });
+
+  test("오늘이나 앞날은 409 SETTLEMENT_NOT_CLOSABLE 로 답한다", async () => {
+    rpcs.fn_close_settlement = () => ({
+      data: null,
+      error: { code: "WC140", message: "not closable" },
+    });
+    setup(edit("dailySettlement"));
+    const r = await callRoute(close, {
+      method: "POST",
+      query: { date: "2026-12-01" },
+    });
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ code: "SETTLEMENT_NOT_CLOSABLE" });
+  });
+
+  test("날짜 형식이 아니면 400 이다", async () => {
+    setup(edit("dailySettlement"));
+    const r = await callRoute(close, {
+      method: "POST",
+      query: { date: "2026-02-30" },
+    });
+    expect(r.status).toBe(400);
   });
 });
