@@ -4,7 +4,7 @@
 // 열람마다 report_view 접근 로그를 남기고(교 #66) 남기지 못하면 500 이라 리포트를 보여 주지 않는다.
 // 범위는 코칭 조회와 같다. 목표관리는 저장된 리포트가 없어 404 NO_REPORT 다.
 
-import type { z } from "zod";
+import { z } from "zod";
 import {
   coachingReportQuerySchema,
   type ReportView,
@@ -26,6 +26,13 @@ import { consoleAuth } from "../../../_lib/hono/console.js";
 import { consoleFactory } from "../../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
 import { validate } from "../../../_lib/hono/validate.js";
+
+const legacyDiagnosisSchema = z.object({
+  payload: z.record(z.string(), z.unknown()),
+  snapshot: z.object({
+    profile: z.object({ gradeLevel: z.unknown() }).optional(),
+  }),
+});
 
 /** 값은 개인정보일 수 있어 어긋난 경로만 남긴다. */
 function logInvalid(service: ServiceKey, error: z.ZodError) {
@@ -89,7 +96,23 @@ async function loadReport(
           },
         };
       }
-      return null;
+      // 옛 리포트는 문서 스키마가 없어 객체인지만 본다. snapshot 은 학년 답(빈 학년 채우기)만 싣는다.
+      const legacy = legacyDiagnosisSchema.safeParse(row);
+      if (!legacy.success) {
+        logInvalid("diagnosis", legacy.error);
+        return null;
+      }
+      const gradeLevel = legacy.data.snapshot.profile?.gradeLevel;
+      return {
+        service,
+        title: TITLE[service],
+        report: {
+          schema_version: row.schema_version,
+          diagnosed_at: row.diagnosed_at,
+          payload: legacy.data.payload,
+          snapshot: { profile: { gradeLevel } },
+        },
+      };
     }
     case "growth": {
       const row = await readLatest<Pick<Tables<"growth_reports">, "sections">>(

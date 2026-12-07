@@ -281,6 +281,67 @@ describe("GET /api/console/coaching/report", () => {
     });
   });
 
+  test("diagnosis: a v3 payload that fails the document schema is 404 and logs only the issue paths", async () => {
+    const payload = storedV3();
+    payload.pages.p1.title = 42;
+    kit.state.rows.diagnosis_reports = (f) =>
+      matchRows(
+        [
+          {
+            attempt_id: "d1",
+            profile_id: "s1",
+            created_at: "2026-03-10",
+            diagnosed_at: "2026-03-10T00:00:00Z",
+            schema_version: SCHEMA_VERSION,
+            payload,
+            snapshot: {},
+          },
+        ],
+        f,
+      );
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await get({ studentId: "s1", service: "diagnosis" });
+    expect(r.status).toBe(404);
+    expect(r.body).toMatchObject({ code: "NO_REPORT" });
+    const logged = JSON.stringify(error.mock.calls);
+    expect(logged).toContain("pages.p1.title");
+    expect(logged).not.toContain("42");
+    expect(audits()).toEqual([]);
+  });
+
+  test("diagnosis: an older row keeps its payload and only the grade answer of the snapshot", async () => {
+    const payload = { student: { name: null }, headlineLines: ["요약"] };
+    kit.state.rows.diagnosis_reports = (f) =>
+      matchRows(
+        [
+          {
+            attempt_id: "d1",
+            profile_id: "s1",
+            created_at: "2026-03-10",
+            diagnosed_at: "2026-03-10T00:00:00Z",
+            schema_version: "2026-08-v2",
+            payload,
+            snapshot: {
+              profile: { gradeLevel: "g2", phone: "010" },
+              answers: { q9: "비공개" },
+            },
+          },
+        ],
+        f,
+      );
+    const r = await get({ studentId: "s1", service: "diagnosis" });
+    expect(coachingReportResponseSchema.parse(r.body)).toEqual({
+      service: "diagnosis",
+      title: "학습진단 리포트",
+      report: {
+        schema_version: "2026-08-v2",
+        diagnosed_at: "2026-03-10T00:00:00Z",
+        payload,
+        snapshot: { profile: { gradeLevel: "g2" } },
+      },
+    });
+  });
+
   test("performance: the summary and the titled sections of the latest evaluation report", async () => {
     kit.state.rows.performance_reports = (f) =>
       matchRows(
