@@ -18,6 +18,7 @@ const STATUS_BY_CODE: Record<string, number> = {
   [REFUND_ERROR.ACCOUNT_REQUIRED]: 400,
   [REFUND_ERROR.ITEMS_INVALID]: 409,
   [REFUND_ERROR.ITEMS_OVERLAP]: 409,
+  [REFUND_ERROR.ACCOUNT_PARENT_NAMED_NOT_ALLOWED]: 409,
 };
 
 export function refundError(error: { code?: string } & Error): Error {

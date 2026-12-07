@@ -114,6 +114,24 @@ describe("POST /api/mypage/refund-response", () => {
     });
   });
 
+  test("학부모 명의 계좌 표시는 p_account_parent_named 로 넘긴다", async () => {
+    kit.rpc.fn_respond_refund = { data: ROW, error: null };
+
+    await call("POST", {
+      refund_request_id: 7,
+      approve: true,
+      refund_bank: "국민",
+      refund_account: "123456",
+      refund_holder: "김학부모",
+      account_parent_named: true,
+    });
+
+    expect(kit.calls[0]?.args).toMatchObject({
+      p_refund_request_id: 7,
+      p_account_parent_named: true,
+    });
+  });
+
   test("반려는 사유를 p_reject_reason 으로 넘긴다", async () => {
     kit.rpc.fn_respond_refund = {
       data: { ...ROW, approval_status: "rejected" },
@@ -147,6 +165,7 @@ describe("POST /api/mypage/refund-response", () => {
     ["WC028", 409],
     ["WC029", 400],
     ["WC058", 400],
+    ["WC131", 409],
   ])(
     "함수가 %s 로 거부하면 %i 이고 같은 code 를 싣는다",
     async (code, status) => {

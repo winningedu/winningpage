@@ -21,6 +21,8 @@ export const REFUND_ERROR = {
   ACCOUNT_REQUIRED: "WC058",
   ITEMS_INVALID: "WC060",
   ITEMS_OVERLAP: "WC061",
+  /** 학부모 명의 계좌 표시는 학생이 결제한 가상계좌 주문에만 쓸 수 있다. */
+  ACCOUNT_PARENT_NAMED_NOT_ALLOWED: "WC131",
 } as const;
 
 const orderId = z.string().min(1);
@@ -61,6 +63,8 @@ const refundAccount = {
   refund_bank: z.string().exactOptional(),
   refund_account: z.string().exactOptional(),
   refund_holder: z.string().exactOptional(),
+  /** 학생이 결제한 가상계좌 주문에서 학생 명의 계좌가 없어 학부모 명의 계좌로 받는다. 어드민이 현금 환급으로 처리한다. */
+  account_parent_named: z.boolean().exactOptional(),
 };
 
 /** 금액은 받지 않는다. 서버가 fn_refund_quote 로 다시 산정해 기록한다. */

@@ -118,6 +118,22 @@ describe("POST /api/mypage/refund-request", () => {
     });
   });
 
+  test("학생 명의 계좌가 없다는 표시는 p_account_parent_named 로 넘긴다", async () => {
+    kit.rpc.fn_request_refund = { data: ROW, error: null };
+
+    await call("POST", {
+      order_id: "order_1",
+      reason: "단순 변심",
+      account_parent_named: true,
+    });
+
+    expect(kit.calls[0]?.args).toEqual({
+      p_order_id: "order_1",
+      p_reason: "단순 변심",
+      p_account_parent_named: true,
+    });
+  });
+
   test("사유가 비면 400 이고 부르지 않는다", async () => {
     const r = await call("POST", { order_id: "order_1", reason: "" });
 
@@ -145,6 +161,7 @@ describe("POST /api/mypage/refund-request", () => {
     ["WC058", 400],
     ["WC060", 409],
     ["WC061", 409],
+    ["WC131", 409],
   ])(
     "함수가 %s 로 거부하면 %i 이고 같은 code 를 싣는다",
     async (code, status) => {
