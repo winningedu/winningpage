@@ -42,6 +42,11 @@ import {
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
 import {
+  APPROVAL_CLOSED,
+  type LateApprovalPayment,
+  refundLateApproval,
+} from "../../_lib/payment/lateApproval.js";
+import {
   type GrantProgramAccessOptions,
   grantProgramAccessForOrder,
 } from "../../_lib/programAccess.js";
@@ -301,6 +306,54 @@ async function releaseOrderPayment(
     p_started_at: startedAt,
   });
   if (error) console.error("결제 시작 표시 지우기 실패:", orderId, error);
+}
+
+// 토스 승인은 났는데 확정 전에 학부모가 반려하거나 대체해 주문이 닫힌 늦은 승인이면 웹훅과 같은 규칙으로 돌려주고 409 를 만든다
+// (전액 자동 취소, 실패나 가상계좌 입금은 시스템 환불 신청, api/_lib/payment/lateApproval.ts). 토스 오류 문구와 코드는 고객에게 싣지 않는다.
+// 주문이 닫히지 않았거나 돌려준 결과가 불확실하면(토스 조회 실패, 영구 DB 오류) null 이다. 호출부가 기존 500 으로 수동 대조를 부른다.
+async function refundIfClosedMeanwhile(
+  supabaseAdmin: SupabaseClient,
+  {
+    orderId,
+    payment,
+    secretKey,
+  }: { orderId: string; payment: LateApprovalPayment; secretKey: string },
+): Promise<ProblemError | null> {
+  const { data: current, error } = await supabaseAdmin
+    .from("orders")
+    .select("approval_status")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (error || !current || !APPROVAL_CLOSED.has(current.approval_status)) {
+    return null;
+  }
+  const outcome = await refundLateApproval(supabaseAdmin, {
+    orderId,
+    approvalStatus: current.approval_status,
+    payment,
+    secretKey,
+  });
+  if (
+    outcome.kind !== "auto_canceled" &&
+    outcome.kind !== "auto_cancel_failed" &&
+    outcome.kind !== "late_deposit_refund"
+  ) {
+    return null;
+  }
+  const autoCanceled = outcome.kind === "auto_canceled";
+  // 신규 카피, 위닝 확인 필요.
+  return new ProblemError(
+    409,
+    autoCanceled
+      ? "학부모가 결제 요청을 반려하거나 다른 상품으로 바꿔 이 결제를 취소했습니다. 결제 금액은 결제하신 수단으로 돌아갑니다."
+      : "학부모가 결제 요청을 반려하거나 다른 상품으로 바꿔 이 결제는 환불로 돌려드립니다.",
+    CODE.ORDER_NOT_APPROVED,
+    {
+      orderStatus: "canceled",
+      approvalStatus: current.approval_status,
+      autoCanceled,
+    },
+  );
 }
 
 const MESSAGE = "결제 승인 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.";
@@ -788,6 +841,12 @@ export const confirmPayment = userFactory
               finalizeError,
               finalizeResult,
             });
+            const lateApproval = await refundIfClosedMeanwhile(supabaseAdmin, {
+              orderId,
+              payment: { ...data, paymentKey } as LateApprovalPayment,
+              secretKey,
+            });
+            if (lateApproval) throw lateApproval;
             throw new ProblemError(
               500,
               "결제 승인 처리 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.",

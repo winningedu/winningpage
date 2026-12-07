@@ -734,3 +734,73 @@ describe("토스 호출 전에 주문을 잡는다", () => {
     });
   });
 });
+
+// 결제창이 열린 사이 학부모가 반려하거나 대체해 확정(fn_finalize_paid_order)이 실패한 늦은 승인은 웹훅과 같은 규칙으로 돌려준다
+// (전액 자동 취소, 실패면 시스템 환불 신청, api/_lib/payment/lateApproval.ts). 고객에게 토스 오류 문구와 코드는 보이지 않는다.
+describe("확정 전에 닫힌 주문의 늦은 승인", () => {
+  const first = confirmPaymentScenarios.find(
+    (scenario) =>
+      scenario.name ===
+      "카드 승인 성공은 한 트랜잭션 RPC 로 확정하고 권한을 준다",
+  );
+  if (!first) throw new Error("기준 시나리오가 없다");
+
+  const closedAfterFinalize = (kit: PaymentKit, approvalStatus: string) => {
+    first.setup(kit);
+    const opened = kit.state.rows.orders;
+    let reads = 0;
+    kit.state.rows.orders = (filters) => {
+      reads += 1;
+      const row = opened?.(filters) as Record<string, unknown> | null;
+      return reads === 1
+        ? row
+        : { ...row, status: "canceled", approval_status: approvalStatus };
+    };
+    kit.state.rpc.fn_finalize_paid_order = () => ({
+      data: { ok: false },
+      error: null,
+    });
+  };
+
+  test("토스에서 전액 자동 취소하고 기록한 뒤 409 로 반려를 알린다", async () => {
+    const kit = newKit();
+    closedAfterFinalize(kit, "rejected");
+    kit.state.rpc.fn_record_auto_cancel = () => ({ data: {}, error: null });
+    applyEnv(kit);
+    hoisted.toss
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            status: "DONE",
+            method: "카드",
+            paymentKey: "pk_1",
+            approvedAt: "2026-12-07T00:00:00Z",
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            status: "CANCELED",
+            cancels: [{ transactionKey: "tx" }],
+          }),
+        ),
+      );
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+
+    expect(actual.status).toBe(409);
+    expect(actual.body).toMatchObject({
+      code: "ORDER_NOT_APPROVED",
+      autoCanceled: true,
+    });
+    const [url, init] = hoisted.toss.mock.calls[1] as [string, RequestInit];
+    expect(url).toBe("https://api.tosspayments.com/v1/payments/pk_1/cancel");
+    expect(init.headers).toMatchObject({
+      "Idempotency-Key": "auto-cancel-order_1",
+    });
+    expect(JSON.parse(String(init.body))).not.toHaveProperty("cancelAmount");
+    expect(effectsOf(kit).rpcs.map((rpc) => rpc.name)).toContain(
+      "fn_record_auto_cancel",
+    );
+  });
+});
