@@ -26,6 +26,8 @@ export interface ConsoleRouteOptions extends RouteOptions {
   allowMustChange?: boolean;
   /** 읽기 전용 대행에서도 GET 이 아닌 요청을 허용한다. 데이터를 바꾸지 않는 POST(미리보기, 내려받기와 출력 기록)만 켠다. */
   allowReadOnlyProxy?: boolean;
+  /** Authorization 헤더가 없으면 폼 본문의 token 필드를 Bearer 토큰으로 쓴다. 숨김 form 제출은 헤더를 실을 수 없다. */
+  formToken?: boolean;
 }
 
 export const consoleAuth = (options: ConsoleRouteOptions) =>
@@ -39,7 +41,18 @@ export const consoleAuth = (options: ConsoleRouteOptions) =>
       const timeZone = readTimeZone({ headers: nodeHeaders(c) });
       if (timeZone) c.set("timeZone", timeZone);
 
-      const authed = await resolveUser({ headers: nodeHeaders(c) });
+      const headers = nodeHeaders(c);
+      if (options.formToken && !headers.authorization) {
+        const form = (c.req.header("content-type") ?? "").includes(
+          "application/x-www-form-urlencoded",
+        )
+          ? await c.req.parseBody()
+          : {};
+        if (typeof form.token === "string") {
+          headers.authorization = `Bearer ${form.token}`;
+        }
+      }
+      const authed = await resolveUser({ headers });
       if (!authed) {
         throw new ProblemError(
           401,
