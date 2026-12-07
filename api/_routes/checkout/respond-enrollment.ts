@@ -15,13 +15,16 @@ import {
   respondEnrollmentBody,
   type respondEnrollmentResponse,
 } from "../../../shared/checkout/respond-enrollment.js";
+import {
+  RESPOND_PROBLEMS,
+  rpcProblem,
+} from "../../_lib/checkout/rpcProblem.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
-import { RESPOND_PROBLEMS, rpcProblem } from "./rpcProblem.js";
 
 const guard = user({
   unhandledMessage: "결제 요청에 응답하지 못했습니다.",

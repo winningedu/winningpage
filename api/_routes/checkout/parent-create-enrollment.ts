@@ -14,13 +14,13 @@ import {
   parentCreateEnrollmentBody,
   type parentCreateEnrollmentResponse,
 } from "../../../shared/checkout/parent-create-enrollment.js";
+import { CREATE_PROBLEMS, rpcProblem } from "../../_lib/checkout/rpcProblem.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
-import { CREATE_PROBLEMS, rpcProblem } from "./rpcProblem.js";
 
 const guard = user({
   unhandledMessage: "상품 변경 결제 요청을 만들지 못했습니다.",
