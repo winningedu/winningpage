@@ -3,6 +3,11 @@ import type { ReactNode } from "react";
 import { formatDate, formatDateTime } from "@/lib/time/format";
 import { orderContractQuery } from "./api";
 
+interface Row {
+  label: string;
+  value: ReactNode;
+}
+
 // 계약 내용 블록. 결제 완료 화면(PaymentSuccess)과 주문 상세(PaymentDetailModal, 학생 신청 내역과 학부모 결제 내역)가
 // 같은 값을 같은 모양으로 보이도록 한 곳에 둔다. 값은 서버가 주문 읽기 권한(RLS) 아래에서 읽어 준다.
 // 값이 없는 칸은 그리지 않고, 조회 중이거나 실패하면 블록 전체를 그리지 않는다(지어낸 값이 없다).
@@ -11,11 +16,6 @@ import { orderContractQuery } from "./api";
 // 약관 본문이 아니라 규정이 어디 있는지만 알리는 안내다. 문구는 임시이고 승인 없이 바꿀 수 있다.
 const WITHDRAWAL_NOTICE =
   "청약철회와 환불은 결제 약관의 환불 규정에 따라 처리됩니다.";
-
-interface Row {
-  label: string;
-  value: ReactNode;
-}
 
 function usageText(period: { startsAt: string; expiresAt: string | null }) {
   const start = formatDate(period.startsAt);

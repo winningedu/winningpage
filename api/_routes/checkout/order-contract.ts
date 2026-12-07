@@ -24,17 +24,17 @@ import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
 
-// 호출 때마다 결제 약관 이름 하나를 가리킨다(user_term_agreements 가 가리키는 terms 행의 code).
-const PAYMENT_TERMS_CODE = "payment_terms";
-
-interface GrantRow {
+interface GrantPeriod {
   starts_at: string;
   expires_at: string | null;
 }
 
-interface AgreementRow {
+interface AgreedTerms {
   terms: { version: string; title: string; route: string | null } | null;
 }
+
+// 호출 때마다 결제 약관 이름 하나를 가리킨다(user_term_agreements 가 가리키는 terms 행의 code).
+const PAYMENT_TERMS_CODE = "payment_terms";
 
 const guard = user({
   unhandledMessage: "계약 내용을 불러오지 못했습니다.",
@@ -43,7 +43,7 @@ const guard = user({
 });
 
 // 가장 이른 시작과 가장 늦은 끝. 끝이 없는 기록이 하나라도 있으면 끝은 없다.
-function usagePeriodOf(grants: GrantRow[]) {
+function usagePeriodOf(grants: GrantPeriod[]) {
   const [first, ...rest] = grants;
   if (!first) return null;
   let startsAt = first.starts_at;
@@ -106,7 +106,7 @@ export const orderContract = userFactory
       agreements
         .order("agreed_at", { ascending: false })
         .limit(1)
-        .overrideTypes<AgreementRow[], { merge: false }>(),
+        .overrideTypes<AgreedTerms[], { merge: false }>(),
     ]);
     if (items.error) throw items.error;
     if (payer.error) throw payer.error;
@@ -122,7 +122,7 @@ export const orderContract = userFactory
       productNames: (items.data ?? []).map((item) => item.name),
       paidAmount: order.paid_at && !hideAmount ? order.amount : null,
       paidAt: order.paid_at,
-      usagePeriod: usagePeriodOf((grants.data ?? []) as GrantRow[]),
+      usagePeriod: usagePeriodOf((grants.data ?? []) as GrantPeriod[]),
       payerName: payer.data?.name ?? null,
       terms,
     } satisfies z.output<typeof orderContractResponse>);
