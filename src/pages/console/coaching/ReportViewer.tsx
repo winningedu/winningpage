@@ -13,6 +13,7 @@ import {
   ScoreCard,
 } from "@/components/performance/step5/EvaluationReportModal";
 import StoredDiagnosisReport from "@/components/renewal/report/StoredDiagnosisReport";
+import SelfevalReportDocument from "@/components/selfeval/report/SelfevalReportDocument";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { useConsoleMe } from "../useConsoleMe";
@@ -111,6 +112,12 @@ export default function ReportViewer({
                     </section>
                   )}
                 </>
+              )}
+              {data?.service === "selfeval" && (
+                <SelfevalReportDocument
+                  payload={data.report}
+                  studentName={null}
+                />
               )}
               {text?.summary && (
                 <p className="break-words text-app-body text-ink-strong">

@@ -2,6 +2,7 @@
 
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SAMPLE_PAYLOAD } from "@/components/selfeval/report/testFixtures";
 import { scoreDiagnosisV3 } from "@/lib/diagnosis-v3";
 import {
   CALC_EXAMPLE_CONTEXT,
@@ -145,6 +146,22 @@ describe("ReportViewer", () => {
     expect(viewer.querySelectorAll(".performance-report-surface").length).toBe(
       2,
     );
+    expectViewOnly(viewer);
+  });
+
+  it("자기평가는 학생과 같은 리포트 문서로 그리고 다시 만들기 버튼은 두지 않는다", async () => {
+    const viewer = await show("selfeval", {
+      service: "selfeval",
+      title: "자기평가 리포트",
+      report: { ...SAMPLE_PAYLOAD, composeMissing: true },
+    });
+    expect(
+      (await within(viewer).findAllByText(SAMPLE_PAYLOAD.cover.subjectTitle))
+        .length,
+    ).toBeGreaterThan(0);
+    expect(
+      within(viewer).getByText("설명 문장을 만들지 못해 비워 두었어요."),
+    ).toBeTruthy();
     expectViewOnly(viewer);
   });
 });

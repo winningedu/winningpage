@@ -23,8 +23,8 @@ interface Props {
   payload: ReportPayload;
   /** 계정에서 읽은 이름. 없으면 이름 칸과 바닥글 이름을 그리지 않는다. */
   studentName: string | null;
-  /** 설명 칸이 비었을 때 다시 만들기(No.201). */
-  onRebuild: () => void;
+  /** 설명 칸이 비었을 때 다시 만들기(No.201). 없으면(교사 콘솔 열람 전용) 버튼을 두지 않는다. */
+  onRebuild?: () => void;
 }
 
 const TITLES = REPORT_COVER_PRESETS.selfevalReport.areas as readonly string[];
@@ -56,9 +56,11 @@ export default function SelfevalReportDocument({
               ? "설명 문장을 만들지 못해 비워 두었어요."
               : "일부 설명 문장을 만들지 못해 비워 두었어요."}
           </p>
-          <Button type="button" variant="outline" onClick={onRebuild}>
-            다시 만들기
-          </Button>
+          {onRebuild && (
+            <Button type="button" variant="outline" onClick={onRebuild}>
+              다시 만들기
+            </Button>
+          )}
         </div>
       )}
       <ReportCoverPage
