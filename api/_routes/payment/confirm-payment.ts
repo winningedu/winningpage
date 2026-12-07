@@ -46,6 +46,7 @@ import {
   type LateApprovalPayment,
   refundLateApproval,
 } from "../../_lib/payment/lateApproval.js";
+import { cancelUnpaidVirtualAccount } from "../../_lib/payment/virtualAccountCancel.js";
 import {
   type GrantProgramAccessOptions,
   grantProgramAccessForOrder,
@@ -321,11 +322,34 @@ async function refundIfClosedMeanwhile(
 ): Promise<ProblemError | null> {
   const { data: current, error } = await supabaseAdmin
     .from("orders")
-    .select("approval_status")
+    .select("approval_status, raw")
     .eq("id", orderId)
     .maybeSingle();
   if (error || !current || !APPROVAL_CLOSED.has(current.approval_status)) {
     return null;
+  }
+  // 가상계좌 승인은 계좌 발급일 뿐 입금 전이다. 환불 신청을 열지 않고 미입금 가상계좌를 토스에서 취소한다(웹훅의 입금 대기 경로와 같다).
+  // 취소 실패는 주문 기록과 로그만 남긴다(돈이 들어온 적이 없다). 신규 카피, 위닝 확인 필요.
+  if (payment.status === "WAITING_FOR_DEPOSIT") {
+    const canceled = await cancelUnpaidVirtualAccount(supabaseAdmin, {
+      orderId,
+      paymentKey: String(payment.paymentKey ?? ""),
+      raw:
+        current.raw && typeof current.raw === "object"
+          ? (current.raw as Record<string, unknown>)
+          : {},
+      secretKey,
+    });
+    return new ProblemError(
+      409,
+      "학부모가 결제 요청을 반려하거나 다른 상품으로 바꿔 발급된 가상계좌를 취소했습니다. 입금하지 마세요.",
+      CODE.ORDER_NOT_APPROVED,
+      {
+        orderStatus: "canceled",
+        approvalStatus: current.approval_status,
+        virtualAccountCanceled: canceled,
+      },
+    );
   }
   const outcome = await refundLateApproval(supabaseAdmin, {
     orderId,

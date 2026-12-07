@@ -858,4 +858,37 @@ describe("확정 전에 닫힌 주문의 늦은 승인", () => {
     expect(actual.body).toMatchObject({ code: "PAYMENT_RECORD_FAILED" });
     expect(hoisted.toss).toHaveBeenCalledTimes(1);
   });
+
+  // 가상계좌는 승인이 계좌 발급일 뿐 입금 전이다. 시스템 환불 신청을 열지 않고 미입금 가상계좌를 토스에서 취소한다(웹훅의 입금 대기 경로와 같다).
+  test("가상계좌 발급이면 환불 신청 없이 미입금 가상계좌를 취소한다", async () => {
+    const kit = newKit();
+    closedAfterFinalize(kit, "rejected");
+    applyEnv(kit);
+    hoisted.toss
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            status: "WAITING_FOR_DEPOSIT",
+            method: "가상계좌",
+            paymentKey: "pk_1",
+            virtualAccount: { accountNumber: "X" },
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "CANCELED" })),
+      );
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+
+    expect(actual.status).toBe(409);
+    expect(actual.body).toMatchObject({ code: "ORDER_NOT_APPROVED" });
+    const [url, init] = hoisted.toss.mock.calls[1] as [string, RequestInit];
+    expect(url).toBe("https://api.tosspayments.com/v1/payments/pk_1/cancel");
+    expect(init.headers).toMatchObject({
+      "Idempotency-Key": "va-cancel-order_1",
+    });
+    expect(effectsOf(kit).rpcs.map((rpc) => rpc.name)).not.toContain(
+      "fn_open_auto_cancel_refund",
+    );
+  });
 });
