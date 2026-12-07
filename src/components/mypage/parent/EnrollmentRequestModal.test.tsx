@@ -1,0 +1,127 @@
+import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({ post: vi.fn() }));
+
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: {
+    post: (...args: unknown[]) => ({
+      json: async (schema: { parse: (value: unknown) => unknown }) =>
+        schema.parse(await mocks.post(...args)),
+    }),
+  },
+}));
+
+import { ApiError } from "@/lib/http/client";
+import EnrollmentRequestModal from "./EnrollmentRequestModal";
+
+const ORDER = { id: "o1", order_name: "테스트 주문", amount: 10000 };
+const RESPONDED = {
+  items: [
+    {
+      order_id: "o1",
+      status: "canceled",
+      approval_status: "rejected",
+      amount: 10000,
+      discount_amount: 0,
+      applied_coupon_ids: [],
+      skipped_coupon_ids: [],
+    },
+  ],
+};
+
+function renderModal(onRejected = vi.fn()) {
+  render(
+    <MemoryRouter>
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { mutations: { retry: false } } })
+        }
+      >
+        <EnrollmentRequestModal
+          open
+          order={ORDER}
+          onClose={() => {}}
+          onRejected={onRejected}
+        />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+  return onRejected;
+}
+
+function startReject(reason: string) {
+  fireEvent.click(screen.getByRole("button", { name: "반려" }));
+  if (reason) {
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: reason },
+    });
+  }
+  fireEvent.click(screen.getByRole("button", { name: "반려하기" }));
+}
+
+beforeEach(() => {
+  mocks.post.mockReset();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("EnrollmentRequestModal 반려", () => {
+  it("사유를 적고 반려하면 앞뒤 공백을 뗀 사유와 Idempotency-Key 로 서버에 보내고 끝나면 알린다", async () => {
+    mocks.post.mockResolvedValue(RESPONDED);
+    const onRejected = renderModal();
+
+    startReject("  잘못 신청  ");
+
+    await waitFor(() => expect(onRejected).toHaveBeenCalled());
+    expect(mocks.post).toHaveBeenCalledWith(
+      "checkout/respond-enrollment",
+      expect.objectContaining({
+        json: { orderId: "o1", approve: false, rejectReason: "잘못 신청" },
+        headers: { "Idempotency-Key": expect.any(String) },
+      }),
+    );
+  });
+
+  it("사유가 비면 서버를 부르지 않고 안내한다", () => {
+    const onRejected = renderModal();
+
+    startReject("");
+
+    expect(screen.getByText("반려 사유를 입력해 주세요.")).toBeVisible();
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect(onRejected).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["ORDER_NOT_FOUND", "요청을 찾을 수 없습니다."],
+    ["NOT_ORDER_PARENT", "이 요청에 응답할 권한이 없습니다."],
+    ["ORDER_NOT_PENDING", "이미 처리된 요청입니다."],
+    ["REJECT_REASON_REQUIRED", "반려 사유를 입력해 주세요."],
+    ["INTERNAL_ERROR", "처리에 실패했습니다. 잠시 후 다시 시도해 주세요."],
+  ])("서버 오류 %s 는 안내 문구로 보이고 알리지 않는다", async (code, text) => {
+    mocks.post.mockRejectedValue(
+      new ApiError({ status: 409, code, detail: "서버 원문" }),
+    );
+    const onRejected = renderModal();
+
+    startReject("사유");
+
+    expect(await screen.findByText(text)).toBeVisible();
+    expect(onRejected).not.toHaveBeenCalled();
+  });
+
+  it("처리 중에는 반려하기 버튼을 막는다", async () => {
+    mocks.post.mockReturnValue(new Promise(() => {}));
+    renderModal();
+
+    startReject("사유");
+
+    expect(
+      await screen.findByRole("button", { name: "처리 중..." }),
+    ).toBeDisabled();
+  });
+});
