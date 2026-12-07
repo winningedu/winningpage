@@ -57,6 +57,7 @@ const REFUND = {
   quote: [],
   order_item_ids: null,
   terms_version: "v10",
+  account_parent_named: false,
 };
 
 let client: QueryClient;

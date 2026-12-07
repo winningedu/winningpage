@@ -963,6 +963,7 @@ export const SECTIONS = {
     allowDelete: false,
     noCreate: true,
     columns: [
+      "account_parent_named",
       "admin_memo",
       "amount",
       "approval_reject_reason",
