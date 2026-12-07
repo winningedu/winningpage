@@ -32,12 +32,14 @@ interface RefundAccountModalProps {
 export default function RefundAccountModal({
   open,
   request,
+  studentPaid,
   onClose,
   onSaved,
 }: RefundAccountModalProps) {
   const [bank, setBank] = useState("");
   const [account, setAccount] = useState("");
   const [holder, setHolder] = useState("");
+  const [parentNamed, setParentNamed] = useState(false);
   const save = useMutation({
     mutationFn: (json: z.input<typeof setRefundAccountBody>) =>
       api
@@ -78,6 +80,8 @@ export default function RefundAccountModal({
                   refund_bank: bank,
                   refund_account: account.trim(),
                   refund_holder: holder.trim(),
+                  // 토스는 예금주가 결제한 구매자와 같아야 환불한다. 학생이 결제한 주문만 학부모 명의 계좌를 고를 수 있다(WC131).
+                  ...(studentPaid ? { account_parent_named: parentNamed } : {}),
                 }),
             },
           ]}
@@ -88,6 +92,16 @@ export default function RefundAccountModal({
         <p className="mt-6 truncate text-[0.9375rem] font-semibold text-ink">
           {request.order_name}
         </p>
+        {studentPaid && (
+          <label className="mt-4 flex cursor-pointer items-center gap-2 text-[0.875rem] text-ink">
+            <input
+              type="checkbox"
+              checked={parentNamed}
+              onChange={(e) => setParentNamed(e.target.checked)}
+            />
+            학생 명의 계좌가 없어요
+          </label>
+        )}
         <RefundAccountFields
           bank={bank}
           account={account}

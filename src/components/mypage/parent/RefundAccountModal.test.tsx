@@ -95,4 +95,28 @@ describe("RefundAccountModal", () => {
       }),
     );
   });
+
+  it("학생이 결제한 주문이면 학생 명의 계좌가 없다는 선택을 보이고 켜면 함께 보낸다", async () => {
+    renderModal({ studentPaid: true });
+    fireEvent.click(screen.getByLabelText("학생 명의 계좌가 없어요"));
+    fillAccount();
+
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+    await waitFor(() => expect(mocks.post).toHaveBeenCalled());
+    expect(mocks.post).toHaveBeenCalledWith(
+      "mypage/refund-account",
+      expect.objectContaining({
+        json: expect.objectContaining({ account_parent_named: true }),
+      }),
+    );
+  });
+
+  it("학부모가 결제한 주문에는 그 선택이 없다", () => {
+    renderModal();
+
+    expect(
+      screen.queryByLabelText("학생 명의 계좌가 없어요"),
+    ).not.toBeInTheDocument();
+  });
 });
