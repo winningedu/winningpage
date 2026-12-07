@@ -11,46 +11,16 @@ import {
   confirmPaymentResponse,
 } from "../../shared/payment/confirm-payment.js";
 
-export interface CardInfo {
-  cardType?: string;
-  issuerCode?: string;
-  number?: string;
-  installmentPlanMonths?: number;
-  approveNo?: string;
-}
-
-export interface VirtualAccountInfo {
-  customerName?: string;
-  dueDate?: string;
-  bank?: string;
-  bankCode?: string;
-  accountNumber?: string;
-  // 결제 시점에 구매자가 미리 입력한 환불계좌(토스 결제위젯이 요청하도록
-  // 설정한 경우에만 온다 — src/pages/checkout/ParentCheckout.tsx의 현재
-  // virtualAccount 옵션(cashReceipt/validHours)은 이걸 요청하지 않으므로
-  // 실제로는 거의 항상 비어 있다). 있으면 환불계좌 입력 폼(RefundRequestModal/
-  // RefundApprovalModal)이 프리필에 쓴다 — 값을 지어내지 않고 실제로 있을 때만.
-  refundReceiveAccount?: {
-    bank?: string;
-    accountNumber?: string;
-    holderName?: string;
-  };
-}
-
-export interface EasyPayInfo {
-  provider?: string;
-}
-
-// 현금영수증 — 가상계좌 결제 요청 시 cashReceipt:{type:"소득공제"}를 넘기면
-// (src/pages/checkout/ParentCheckout.tsx) 토스가 입금 확인 시 자동 발급하고,
-// 그 결과가 결제 조회 응답의 cashReceipt 서브 객체로 실린다. 문서상 필드 중
-// 이 저장소가 실제로 읽는 것만 담는다(발급 여부 판정은 receiptUrl 유무로 한다
-// — MyPage 영수증 화면은 발급 전 주문에 빈 링크를 보여주면 안 된다).
-export interface CashReceiptInfo {
-  type?: string;
-  issueNumber?: string;
-  receiptUrl?: string;
-}
+// 결제 수단별 정보. 계약(shared/payment/confirm-payment.ts)의 승인 응답에서 뽑는다.
+// 가상계좌 refundReceiveAccount 는 결제 시점에 구매자가 미리 입력한 환불계좌다(토스 결제위젯이 요청하도록
+// 설정한 경우에만 온다 — ParentCheckout 의 virtualAccount 옵션은 이걸 요청하지 않아 거의 항상 비어 있다).
+// 있으면 환불계좌 입력 폼(RefundRequestModal/RefundApprovalModal)이 프리필에 쓴다 — 값을 지어내지 않고 실제로 있을 때만.
+// 현금영수증은 가상계좌 결제 요청에 cashReceipt:{type:"소득공제"}를 넘기면 토스가 입금 확인 시 자동 발급하고,
+// 발급 여부 판정은 receiptUrl 유무로 한다(MyPage 영수증 화면은 발급 전 주문에 빈 링크를 보여주면 안 된다).
+export type CardInfo = NonNullable<PaymentInfo["card"]>;
+export type VirtualAccountInfo = NonNullable<PaymentInfo["virtualAccount"]>;
+export type EasyPayInfo = NonNullable<PaymentInfo["easyPay"]>;
+export type CashReceiptInfo = NonNullable<PaymentInfo["cashReceipt"]>;
 
 // 서버 승인 응답(토스 승인 응답에 이용 권한 부여 결과 access 를 얹은 것). 계약은 shared/payment/confirm-payment.ts 다.
 export type PaymentInfo = z.output<typeof confirmPaymentResponse>;
@@ -65,7 +35,7 @@ export type PaymentConfirmationStatus =
   | "missing_params";
 
 // 토스 결제 응답의 method(한글)를 분석 이벤트 값으로 바꾼다.
-function toAnalyticsMethod(method: string | undefined) {
+function toAnalyticsMethod(method: string | null | undefined) {
   if (method === "카드") return "card";
   if (method === "간편결제") return "easy_pay";
   if (method === "계좌이체") return "transfer";
