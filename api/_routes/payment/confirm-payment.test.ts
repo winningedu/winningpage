@@ -1,6 +1,14 @@
-// POST /api/confirm-payment (Hono). 이전 핸들러와 같은 상태, 같은 DB 쓰기와 토스 호출을 내는지 시나리오 표로 본다.
-// 이전 결과는 api/_lib/payment/recorded/confirm-payment.json 에 있다. 이전 바디가 이미 problem 이라 매핑은 같다.
-// 다른 점(Hono 규칙이 강제): Idempotency-Key 없으면 400, 405 에 Allow 헤더, 같은 키 재요청은 저장한 응답을 돌려준다.
+// POST /api/confirm-payment (Hono). 이전 핸들러와 같은 상태, 같은 DB 쓰기, RPC, 토스 호출을 내는지 시나리오 표로 본다.
+// 이전 결과는 api/_lib/payment/recorded/confirm-payment.json, 이전 바디에서 새 바디로 가는 매핑은 api/_lib/payment/confirmPayment.scenarios.testkit.ts 의 next 표다(브라우저 작업이 읽는다).
+// Hono 규칙이 강제하는 차이:
+//   1. 오류 바디가 { error } 에서 problem 으로 바뀐다(code 는 shared/payment/confirm-payment.ts). 문구는 그대로다.
+//      이전 바디의 status(주문 상태)는 problem 의 status 와 겹쳐 orderStatus 로, 토스 재조회 상태는 tossStatus, 토스 오류 코드는 tossCode 로 싣는다.
+//   2. 성공 바디는 이전과 같다(토스 응답에 access 를 얹음). 이전에도 최상위 ok 필드는 없었다.
+//   3. 로그인이 승인 호출 전에 필수다(user 미들웨어). 토큰이 없거나 잘못되면 401 이고 DB 와 토스를 부르지 않는다. 이전은 새 승인에 로그인을 요구하지 않았다.
+//      재요청 경로의 소유자 확인은 로그인 사용자 id 와 주문 user_id 비교이고, 소유자가 아니면 access 에 not_order_owner 가 실리는 것은 같다.
+//   4. Idempotency-Key 헤더가 없으면 400, 같은 키 재요청은 첫 응답을 돌려주고 토스를 다시 부르지 않으며, 처리 중이면 409, 다른 본문이면 422 다. 5xx 도 24시간 저장되므로 사용자가 다시 시도하려면 새 키가 필요하다.
+//   5. 405 에 Allow 헤더가 붙는다. 본문 모양이 틀리면(문자열이 아닌 id 등) 400 VALIDATION_FAILED 다.
+//   6. 처리하지 못한 예외의 500 바디는 예외 원문 대신 고정 문구다. 서버 설정 오류는 공통 500 문구다.
 
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";

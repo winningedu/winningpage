@@ -185,7 +185,7 @@ export const timeoutError = () => new DOMException("timeout", "TimeoutError");
 export const PAYMENT_ENV = {
   TOSS_SECRET_KEY: "toss-secret",
   VITE_SUPABASE_PUBLISHABLE_KEY: "pub-key",
-  WINNING_SUPABASE_URL: "https://w.supabase.co",
+  WINNING_SUPABASE_URL: "https://db.example.test",
 } as const;
 
 /** 실행마다 달라지는 주문 번호만 고정하고 JSON 으로 만든다(이전과 새 라우트의 기록을 같은 글자로 비교한다). */

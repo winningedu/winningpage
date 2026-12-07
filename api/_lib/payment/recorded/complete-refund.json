@@ -152,7 +152,7 @@
       ],
       "userClients": [
         {
-          "url": "https://w.supabase.co",
+          "url": "https://db.example.test",
           "key": "pub-key",
           "token": "Bearer token",
           "rpcs": [
@@ -415,7 +415,7 @@
       ],
       "userClients": [
         {
-          "url": "https://w.supabase.co",
+          "url": "https://db.example.test",
           "key": "pub-key",
           "token": "Bearer token",
           "rpcs": [
@@ -783,7 +783,7 @@
       ],
       "userClients": [
         {
-          "url": "https://w.supabase.co",
+          "url": "https://db.example.test",
           "key": "pub-key",
           "token": "Bearer token",
           "rpcs": [
@@ -961,7 +961,7 @@
       ],
       "userClients": [
         {
-          "url": "https://w.supabase.co",
+          "url": "https://db.example.test",
           "key": "pub-key",
           "token": "Bearer token",
           "rpcs": [
@@ -1038,7 +1038,7 @@
       ],
       "userClients": [
         {
-          "url": "https://w.supabase.co",
+          "url": "https://db.example.test",
           "key": "pub-key",
           "token": "Bearer token",
           "rpcs": [
@@ -1102,7 +1102,7 @@
       ],
       "userClients": [
         {
-          "url": "https://w.supabase.co",
+          "url": "https://db.example.test",
           "key": "pub-key",
           "token": "Bearer token",
           "rpcs": [
@@ -1166,7 +1166,7 @@
       ],
       "userClients": [
         {
-          "url": "https://w.supabase.co",
+          "url": "https://db.example.test",
           "key": "pub-key",
           "token": "Bearer token",
           "rpcs": [
@@ -1231,7 +1231,7 @@
       ],
       "userClients": [
         {
-          "url": "https://w.supabase.co",
+          "url": "https://db.example.test",
           "key": "pub-key",
           "token": "Bearer token",
           "rpcs": [
@@ -1296,7 +1296,7 @@
       ],
       "userClients": [
         {
-          "url": "https://w.supabase.co",
+          "url": "https://db.example.test",
           "key": "pub-key",
           "token": "Bearer token",
           "rpcs": [
@@ -1361,7 +1361,7 @@
       ],
       "userClients": [
         {
-          "url": "https://w.supabase.co",
+          "url": "https://db.example.test",
           "key": "pub-key",
           "token": "Bearer token",
           "rpcs": [

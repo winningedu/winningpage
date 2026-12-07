@@ -2,6 +2,8 @@
 // 이전 결과는 api/_lib/payment/recorded/toss-webhook.json 에 있고, 바디가 바뀌는 곳은 시나리오의 next 표가 정한다.
 // 토스는 상태 코드만 읽으므로 상태는 모두 같다. 다른 점: 오류 바디가 problem, 성공 바디에서 ok 필드 제거, 405 에 Allow 헤더.
 // 인증과 Idempotency-Key 는 없다(토스가 호출한다). 웹훅 재전송은 상태 확인과 멱등 RPC 가 막는다.
+// 그 밖의 차이: 일시 오류의 500 바디는 예외 원문 대신 고정 문구이고, 깨진 JSON 본문은 400 이다(이전은 Vercel 본문 파서가 먼저 막았다). 서버 설정 오류는 공통 500 문구다.
+// 이전 바디의 detail(주문 확정 결과)과 revoke 는 problem 확장 멤버 finalize, revoke 로 싣는다.
 
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
