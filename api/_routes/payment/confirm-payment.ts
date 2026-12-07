@@ -95,6 +95,13 @@ interface OrderRecord {
   raw: TossPaymentData | null;
 }
 
+// fn_claim_order_payment 가 거절할 때 돌려주는 jsonb 의 모양.
+interface ClaimRefusal {
+  reason?: string;
+  order_status?: string;
+  approval_status?: string;
+}
+
 const CODE = CONFIRM_PAYMENT_CODE;
 
 const TOSS_CONFIRM_URL = "https://api.tosspayments.com/v1/payments/confirm";
@@ -208,6 +215,56 @@ function tossConfirmFailed(status: number, data: TossPaymentData) {
   );
 }
 
+// 잠근 뒤 검사(fn_claim_order_payment)가 거절했을 때의 problem. 잠그기 전 검사와 같은 코드와 문구다.
+// 주문이 없는 경우도 already_processed 로 온다(주문은 지워지지 않아 읽은 뒤에 사라질 수 없다).
+function orderNotApproved(orderStatus: string, approvalStatus: string) {
+  return new ProblemError(
+    409,
+    // 학생 결제창이 열린 동안 학부모가 반려했으면 학생에게 반려를 알린다(토스 승인 전).
+    approvalStatus === "rejected"
+      ? "학부모가 결제 요청을 반려해 결제하지 못했습니다."
+      : "학부모 승인이 완료되지 않은 주문입니다.",
+    CODE.ORDER_NOT_APPROVED,
+    { orderStatus, approvalStatus },
+  );
+}
+
+function claimRefused(claim: ClaimRefusal | null) {
+  const orderStatus = claim?.order_status ?? "";
+  switch (claim?.reason) {
+    case "not_approved":
+      return orderNotApproved(orderStatus, claim.approval_status ?? "");
+    case "refunded":
+      return new ProblemError(
+        409,
+        "이미 환불된 주문입니다.",
+        CODE.ORDER_REFUNDED,
+        { orderStatus },
+      );
+    case "already_processed":
+      return new ProblemError(
+        409,
+        "이미 처리된 결제입니다.",
+        CODE.ORDER_ALREADY_PROCESSED,
+        { orderStatus },
+      );
+    case "payer_mismatch":
+      return new ProblemError(
+        403,
+        "결제자가 아닌 사람은 이 주문을 결제할 수 없습니다.",
+        CODE.PAYER_MISMATCH,
+      );
+    case "parent_link_removed":
+      return new ProblemError(
+        409,
+        "학부모 연결이 해제되어 결제할 수 없습니다.",
+        CODE.PARENT_LINK_REMOVED,
+      );
+    default:
+      return new ProblemError(500, MESSAGE, CODE.PAYMENT_CHECK_FAILED);
+  }
+}
+
 const MESSAGE = "결제 승인 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.";
 
 const guard = user({
@@ -279,18 +336,7 @@ export const confirmPayment = userFactory
           // DB 불변식상 이미 approved 여야 하므로 이 게이트에 걸리지 않는다, 실제로
           // 걸리는 대상은 미승인 상태에서 승인 호출을 시도하는 pending 주문이다.
           if (order.approval_status !== APPROVAL_APPROVED) {
-            throw new ProblemError(
-              409,
-              // 학생 결제창이 열린 동안 학부모가 반려했으면 학생에게 반려를 알린다(토스 승인 전).
-              order.approval_status === "rejected"
-                ? "학부모가 결제 요청을 반려해 결제하지 못했습니다."
-                : "학부모 승인이 완료되지 않은 주문입니다.",
-              CODE.ORDER_NOT_APPROVED,
-              {
-                orderStatus: order.status,
-                approvalStatus: order.approval_status,
-              },
-            );
+            throw orderNotApproved(order.status, order.approval_status);
           }
 
           if (order.status === STATUS_REFUNDED) {
@@ -516,11 +562,15 @@ export const confirmPayment = userFactory
 
         // 토스를 부르기 전에 주문을 잡는다. 학생이 결제를 시작하면 학부모는 더는 반려할 수 없다(fn_respond_enrollment 가 결제 시작 표시를 본다).
         if (order) {
-          const { error: claimError } = await supabaseAdmin.rpc(
+          const { data: claim, error: claimError } = await supabaseAdmin.rpc(
             "fn_claim_order_payment",
-            { p_order_id: orderId, p_payer: userId },
+            {
+              p_order_id: orderId,
+              p_payer: userId,
+            },
           );
           if (claimError) throw claimError;
+          if (claim?.ok !== true) throw claimRefused(claim);
         }
 
         // 토스 승인 API 호출. 주문이 있으면 DB 금액을, 없으면 요청 금액을 사용한다.

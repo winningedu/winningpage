@@ -454,4 +454,70 @@ describe("토스 호출 전에 주문을 잡는다", () => {
       kit.rpcCalls.find((call) => call.name === "fn_claim_order_payment")?.args,
     ).toEqual({ p_order_id: "order_1", p_payer: "student-1" });
   });
+
+  test.each([
+    [
+      "학부모가 반려한 주문",
+      { reason: "not_approved", approval_status: "rejected" },
+      409,
+      "ORDER_NOT_APPROVED",
+    ],
+    [
+      "학부모 승인 전인 주문",
+      { reason: "not_approved", approval_status: "requested" },
+      409,
+      "ORDER_NOT_APPROVED",
+    ],
+    ["환불된 주문", { reason: "refunded" }, 409, "ORDER_REFUNDED"],
+    [
+      "이미 처리된 주문",
+      { reason: "already_processed", order_status: "paid" },
+      409,
+      "ORDER_ALREADY_PROCESSED",
+    ],
+    ["결제자가 아닌 사람", { reason: "payer_mismatch" }, 403, "PAYER_MISMATCH"],
+    [
+      "학부모 연결이 해제된 주문",
+      { reason: "parent_link_removed" },
+      409,
+      "PARENT_LINK_REMOVED",
+    ],
+  ])(
+    "잠근 뒤 검사에서 %s 이면 토스를 부르지 않고 같은 problem 코드로 막는다",
+    async (_name, refusal, status, code) => {
+      const kit = newKit();
+      first.setup(kit);
+      kit.state.rpc.fn_claim_order_payment = () => ({
+        data: { ok: false, ...refusal },
+        error: null,
+      });
+      applyEnv(kit);
+      const actual = await requestScenario(app, "/api/confirm-payment", first);
+      expect(actual.status).toBe(status);
+      expect(actual.body).toMatchObject({ code });
+      expect(hoisted.toss).not.toHaveBeenCalled();
+      expect(names(kit)).not.toContain("fn_release_order_payment");
+    },
+  );
+
+  test("학부모가 반려한 주문은 반려 문구와 승인 상태를 싣는다", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    kit.state.rpc.fn_claim_order_payment = () => ({
+      data: {
+        ok: false,
+        reason: "not_approved",
+        order_status: "pending",
+        approval_status: "rejected",
+      },
+      error: null,
+    });
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.body).toMatchObject({
+      approvalStatus: "rejected",
+      orderStatus: "pending",
+      detail: "학부모가 결제 요청을 반려해 결제하지 못했습니다.",
+    });
+  });
 });
