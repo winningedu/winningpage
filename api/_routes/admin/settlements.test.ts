@@ -250,6 +250,41 @@ describe("GET /api/admin/settlements/badge", () => {
   });
 });
 
+describe("미마감 필터와 메뉴 배지의 건수(REV-06#4, REV-01#2)", () => {
+  test("상태를 미마감만 걸고 기간을 거르지 않으면 줄 수가 배지 숫자와 같고 오늘 줄이 있으면 하나 많다", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 테스트 시간대(UTC+13)로 12월 3일이다.
+    vi.setSystemTime(new Date("2026-12-02T11:00:00Z"));
+    const closedAt = "2026-12-02T01:00:00Z";
+    const withoutToday = [
+      day({ settlement_date: "2026-12-02" }),
+      day({ settlement_date: "2026-12-01", closed_at: closedAt }),
+      day({ settlement_date: "2026-11-30" }),
+    ];
+    const countFor = async (rows: ReturnType<typeof day>[]) => {
+      rpcs.fn_settlement_days = (args) => ({
+        data: rows.filter((row) => !args.p_to || row.settlement_date <= args.p_to),
+        error: null,
+      });
+      setup(view("dailySettlement"));
+      const list = await callRoute(daily, { query: { status: "open" } });
+      const badgeResult = await callRoute(badge);
+      return {
+        rows: (list.body as { items: unknown[] }).items.length,
+        badge: (badgeResult.body as { open: number }).open,
+      };
+    };
+    const quiet = await countFor(withoutToday);
+    const busy = await countFor([
+      day({ settlement_date: "2026-12-03" }),
+      ...withoutToday,
+    ]);
+    vi.useRealTimers();
+    expect(quiet).toEqual({ rows: 2, badge: 2 });
+    expect(busy).toEqual({ rows: 3, badge: 2 });
+  });
+});
+
 describe("GET /api/admin/settlements/monthly", () => {
   const MONTH_DONE = "월 정산 마감 완료";
   const MONTH_PENDING = "월말 정산 마감 예정";
