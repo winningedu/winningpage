@@ -1,8 +1,10 @@
-// W9b 리포트 보기 전용. 글만 보이고 인쇄와 내려받기가 없다. 열람자 이름이 워터마크로 깔리고
+// W9b 리포트 보기 전용. 학생이 보는 리포트 컴포넌트로 그리되 그 안의 저장, 인쇄 같은 동작은 빼고(readOnly) 인쇄와 내려받기가 없다.
+// 창 폭은 학습진단 A4 시트(70rem)가 들어가게 잡는다. 열람자 이름이 워터마크로 깔리고
 // 워터마크는 스크롤하지 않는 겹침 칸이라 글이 길어도 보이는 쪽을 덮는다. 인쇄물에서는 통째로 숨고(@media print), 오른쪽 클릭 메뉴와 글 선택을 막는다.
 // 휴대폰에서는 화면 전체를 쓴다.
 
 import { DialogContentBox } from "@/components/DialogContentBox";
+import StoredDiagnosisReport from "@/components/renewal/report/StoredDiagnosisReport";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { useConsoleMe } from "../useConsoleMe";
@@ -33,7 +35,8 @@ export default function ReportViewer({
       " ",
     );
   const title = report.data?.title ?? fallbackTitle;
-  const text = report.data && "sections" in report.data ? report.data : null;
+  const data = report.data && "service" in report.data ? report.data : null;
+  const text = report.data && !("service" in report.data) ? report.data : null;
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -41,7 +44,7 @@ export default function ReportViewer({
         showCloseButton={false}
         aria-describedby={undefined}
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
-        className="coaching-report-viewer h-dvh max-w-none gap-4 overflow-hidden rounded-none p-0 select-none sm:h-[90vh] sm:max-w-[48rem] sm:rounded-2xl"
+        className="coaching-report-viewer h-dvh max-w-none gap-4 overflow-hidden rounded-none p-0 select-none sm:h-[90vh] sm:max-w-[76rem] sm:rounded-2xl"
         onContextMenu={(e) => e.preventDefault()}
       >
         <style>{PRINT_RULE}</style>
@@ -63,6 +66,9 @@ export default function ReportViewer({
                 <p className="text-app-body text-ink-sub">
                   열람할 리포트가 없어요
                 </p>
+              )}
+              {data?.service === "diagnosis" && (
+                <StoredDiagnosisReport row={data.report} readOnly />
               )}
               {text?.summary && (
                 <p className="break-words text-app-body text-ink-strong">

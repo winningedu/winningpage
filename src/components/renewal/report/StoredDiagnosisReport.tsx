@@ -15,6 +15,8 @@ interface StoredDiagnosisReportProps {
   >;
   /** PDF file name student; legacy view falls back to payload student name */
   studentName?: string | null;
+  /** view only (teacher console): the report without its PDF button */
+  readOnly?: boolean;
 }
 
 /**
@@ -25,6 +27,7 @@ interface StoredDiagnosisReportProps {
 export default function StoredDiagnosisReport({
   row,
   studentName,
+  readOnly = false,
 }: StoredDiagnosisReportProps) {
   if (row.schema_version === SCHEMA_VERSION) {
     const parsed = diagnosisV3DocumentSchema.safeParse(row.payload);
@@ -49,6 +52,7 @@ export default function StoredDiagnosisReport({
         laterPages={<LaterPages pages={pages} />}
         diagnosedAt={row.diagnosed_at}
         studentName={studentName ?? null}
+        readOnly={readOnly}
       />
     );
   }

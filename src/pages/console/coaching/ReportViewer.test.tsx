@@ -1,0 +1,82 @@
+// W9b 리포트 보기 전용. 서비스마다 학생이 보는 리포트 컴포넌트로 그리고, 워터마크는 깔고, 저장과 인쇄 같은 동작 버튼은 두지 않는다.
+
+import { screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { scoreDiagnosisV3 } from "@/lib/diagnosis-v3";
+import {
+  CALC_EXAMPLE_CONTEXT,
+  validAnswers,
+} from "@/lib/diagnosis-v3/testFixtures";
+import { SCHEMA_VERSION } from "@/lib/diagnosis-v3/version";
+import { renderRoutes, stubApi } from "../testUtils";
+import ReportViewer from "./ReportViewer";
+import type { ServiceKey } from "./types";
+
+const ACTIONS = /인쇄|다운|내려받기|PDF|저장|공유|복사|다시 만들기|이어서/;
+
+async function show(service: ServiceKey, body: unknown) {
+  stubApi({
+    [`GET /api/console/coaching/report?studentId=s1&service=${service}`]: {
+      body,
+    },
+  });
+  renderRoutes(
+    [
+      {
+        path: "/p",
+        element: (
+          <ReportViewer
+            studentId="s1"
+            service={service}
+            fallbackTitle="리포트"
+            onClose={vi.fn()}
+          />
+        ),
+      },
+    ],
+    "/p",
+  );
+  return screen.findByRole("dialog");
+}
+
+/** 워터마크가 깔리고 동작 버튼은 닫기 하나뿐이다. */
+function expectViewOnly(viewer: HTMLElement) {
+  expect(
+    within(viewer).getAllByText(/박지훈.*열람 전용/).length,
+  ).toBeGreaterThan(0);
+  expect(within(viewer).queryByRole("button", { name: ACTIONS })).toBeNull();
+  expect(
+    within(viewer)
+      .getAllByRole("button")
+      .map((b) => b.textContent),
+  ).toEqual(["닫기"]);
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("ReportViewer", () => {
+  it("학습진단은 학생과 같은 v3 리포트 시트로 그리고 PDF 버튼은 두지 않는다", async () => {
+    const payload = JSON.parse(
+      JSON.stringify(
+        scoreDiagnosisV3(validAnswers("H12"), CALC_EXAMPLE_CONTEXT),
+      ),
+    );
+    const viewer = await show("diagnosis", {
+      service: "diagnosis",
+      title: "학습진단 리포트",
+      report: {
+        schema_version: SCHEMA_VERSION,
+        diagnosed_at: "2026-11-10T03:00:00.000Z",
+        payload,
+        snapshot: null,
+      },
+    });
+    await within(viewer).findAllByText(payload.pages.p1.title);
+    expect(viewer.querySelectorAll(".fd-report-sheet").length).toBeGreaterThan(
+      1,
+    );
+    expectViewOnly(viewer);
+  });
+});
