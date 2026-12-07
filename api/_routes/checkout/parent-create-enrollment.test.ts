@@ -20,6 +20,11 @@ vi.mock("../../_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: (token: string) => createUserClient(token),
 }));
 
+const vaCancel = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("../../_lib/payment/virtualAccountCancel.js", () => ({
+  cancelVirtualAccountAfterClose: vaCancel,
+}));
+
 import { createRootApp } from "../../_lib/hono/root.js";
 import { parentCreateEnrollment } from "./parent-create-enrollment.js";
 
@@ -154,5 +159,30 @@ describe("POST /api/checkout/parent-create-enrollment", () => {
 
     expect(r.status).toBe(405);
     expect(r.res.headers.get("allow")).toBe("POST");
+  });
+});
+
+// 대체로 닫힌 원 주문에 미입금 가상계좌가 남아 있으면 토스에서 취소한다(사용자 결정 2026-12-07). 실패해도 응답은 그대로다.
+describe("대체 뒤 원 주문의 가상계좌 취소", () => {
+  beforeEach(() => vaCancel.mockClear());
+
+  test("새 결제 요청을 만들면 원 주문의 가상계좌 취소를 부른다", async () => {
+    kit.rpc.fn_parent_create_enrollment = { data: [ROW], error: null };
+
+    const r = await call("POST");
+
+    expect(r.status).toBe(200);
+    expect(vaCancel).toHaveBeenCalledWith(expect.anything(), "o1");
+  });
+
+  test("RPC 가 실패하면 부르지 않는다", async () => {
+    kit.rpc.fn_parent_create_enrollment = {
+      data: null,
+      error: pgError("WC053", "raised"),
+    };
+
+    await call("POST");
+
+    expect(vaCancel).not.toHaveBeenCalled();
   });
 });

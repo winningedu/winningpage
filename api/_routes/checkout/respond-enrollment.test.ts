@@ -20,6 +20,11 @@ vi.mock("../../_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: (token: string) => createUserClient(token),
 }));
 
+const vaCancel = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("../../_lib/payment/virtualAccountCancel.js", () => ({
+  cancelVirtualAccountAfterClose: vaCancel,
+}));
+
 import { createRootApp } from "../../_lib/hono/root.js";
 import { respondEnrollment } from "./respond-enrollment.js";
 
@@ -211,5 +216,34 @@ describe("POST /api/checkout/respond-enrollment", () => {
 
     expect(r.status).toBe(405);
     expect(r.res.headers.get("allow")).toBe("POST");
+  });
+});
+
+// 반려로 닫힌 주문에 미입금 가상계좌가 남아 있으면 토스에서 취소한다(사용자 결정 2026-12-07). 실패해도 반려 응답은 그대로다.
+describe("반려 뒤 가상계좌 취소", () => {
+  beforeEach(() => vaCancel.mockClear());
+
+  test("반려가 성공하면 그 주문의 가상계좌 취소를 부른다", async () => {
+    kit.rpc.fn_respond_enrollment = {
+      data: [{ ...ROW, status: "canceled", approval_status: "rejected" }],
+      error: null,
+    };
+
+    const r = await call("POST", REJECT);
+
+    expect(r.status).toBe(200);
+    expect(vaCancel).toHaveBeenCalledWith(expect.anything(), "o1");
+  });
+
+  test("수락이나 실패한 반려는 부르지 않는다", async () => {
+    kit.rpc.fn_respond_enrollment = { data: [ROW], error: null };
+    await call("POST", APPROVE);
+    kit.rpc.fn_respond_enrollment = {
+      data: null,
+      error: pgError("WC040", "raised"),
+    };
+    await call("POST", REJECT);
+
+    expect(vaCancel).not.toHaveBeenCalled();
   });
 });

@@ -20,6 +20,7 @@ import { idempotency } from "../../_lib/hono/idempotency.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
+import { cancelVirtualAccountAfterClose } from "../../_lib/payment/virtualAccountCancel.js";
 import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
 
 const guard = user({
@@ -46,6 +47,11 @@ export const parentCreateEnrollment = userFactory
         },
       );
       if (error) rpcProblem(error, CREATE_PROBLEMS);
+      // 대체로 닫힌 원 주문에 미입금 가상계좌가 남아 있으면 토스에서 취소한다(사용자 결정 2026-12-07). 실패는 기록과 로그만 한다.
+      await cancelVirtualAccountAfterClose(
+        c.var.supabaseAdmin,
+        originalOrderId,
+      );
 
       return c.json({ items: data } satisfies z.output<
         typeof parentCreateEnrollmentResponse
