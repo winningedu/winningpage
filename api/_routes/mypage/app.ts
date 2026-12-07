@@ -14,6 +14,7 @@ import { pendingOrderCount } from "./pending-order-count.js";
 import { pendingOrders } from "./pending-orders.js";
 import { profile } from "./profile.js";
 import { programEntry } from "./program-entry.js";
+import { refundAccount } from "./refund-account.js";
 import { refundQuote } from "./refund-quote.js";
 import { refundRequest } from "./refund-request.js";
 import { refundResponse } from "./refund-response.js";
@@ -38,6 +39,7 @@ export const mypage = userFactory
   .route("/refund-quote", refundQuote)
   .route("/refund-request", refundRequest)
   .route("/refund-response", refundResponse)
+  .route("/refund-account", refundAccount)
   .route("/service-grants", serviceGrants)
   .route("/student-parent", studentParent)
   .route("/tenant", tenant);

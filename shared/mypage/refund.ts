@@ -23,6 +23,8 @@ export const REFUND_ERROR = {
   ITEMS_OVERLAP: "WC061",
   /** 학부모 명의 계좌 표시는 학생이 결제한 가상계좌 주문에만 쓸 수 있다. */
   ACCOUNT_PARENT_NAMED_NOT_ALLOWED: "WC131",
+  /** 환불계좌를 넣을 수 있는 시스템 환불 신청(승인, 가상계좌 주문)이 아니다. */
+  ACCOUNT_NOT_SETTABLE: "WC134",
 } as const;
 
 const orderId = z.string().min(1);
@@ -95,6 +97,20 @@ export const respondRefundResponse = z.looseObject({
   id: z.number(),
   status: z.string(),
   approval_status: z.string(),
+});
+
+/** 계좌 없는 시스템 환불 신청(닫힌 주문의 가상계좌 입금)에 학부모가 넣는 환불계좌. 세 칸 모두 필수다. */
+export const setRefundAccountBody = z.strictObject({
+  refund_request_id: z.number().int().positive(),
+  refund_bank: z.string().trim().min(1),
+  refund_account: z.string().trim().min(1),
+  refund_holder: z.string().trim().min(1),
+  account_parent_named: z.boolean().exactOptional(),
+});
+
+export const setRefundAccountResponse = z.looseObject({
+  id: z.number(),
+  status: z.string(),
 });
 
 export const orderItemsQuery = z.object({ order_id: orderId });
