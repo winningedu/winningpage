@@ -2,6 +2,12 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { coachingReportResponseSchema } from "../../../../shared/console/coaching/report.js";
+import { scoreDiagnosisV3 } from "../../../../src/lib/diagnosis-v3/index.js";
+import {
+  CALC_EXAMPLE_CONTEXT,
+  validAnswers,
+} from "../../../../src/lib/diagnosis-v3/testFixtures.js";
+import { SCHEMA_VERSION } from "../../../../src/lib/diagnosis-v3/version.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {
@@ -10,6 +16,8 @@ import {
   matchRows,
   schoolAdminActor,
 } from "../../../_lib/console/consoleTestKit.js";
+import { buildReport } from "../../../_lib/selfeval/report/build.js";
+import { sampleInput } from "../../../_lib/selfeval/report/sample.testkit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
@@ -24,6 +32,20 @@ import { app } from "../../app.js";
 const route = { app, path: "/api/console/coaching/report" };
 const get = (query: Record<string, string>) =>
   callRoute(route, { method: "GET", query });
+
+/** maybeSingle() 로 id 한 건을 읽는 조회에는 행 하나를, 그 밖에는 목록을 돌려준다. */
+const oneOrAll = <R extends Record<string, unknown>>(
+  rows: R[],
+  f: Record<string, unknown>,
+) =>
+  typeof f.id === "string"
+    ? (matchRows(rows, f)[0] ?? null)
+    : matchRows(rows, f);
+
+const storedV3 = () =>
+  JSON.parse(
+    JSON.stringify(scoreDiagnosisV3(validAnswers("H12"), CALC_EXAMPLE_CONTEXT)),
+  );
 
 const enrollment = (over: Record<string, unknown>) => ({
   tenant_id: "tenant-1",
@@ -231,7 +253,8 @@ describe("GET /api/console/coaching/report", () => {
     expect(audits()).toEqual([]);
   });
 
-  test("diagnosis: the summary lines as text, and one report_view record", async () => {
+  test("diagnosis: the stored v3 row the student view draws, and one report_view record", async () => {
+    const payload = storedV3();
     kit.state.rows.diagnosis_reports = (f) =>
       matchRows(
         [
@@ -239,16 +262,10 @@ describe("GET /api/console/coaching/report", () => {
             attempt_id: "d1",
             profile_id: "s1",
             created_at: "2026-03-10",
-            diagnosed_at: "2026-03-10",
-            payload: {
-              ...DIAGNOSIS_PAYLOAD,
-              headlineLines: ["계획 설계가 가장 시급해요", "실행은 보통이에요"],
-              readiness: {
-                ...DIAGNOSIS_PAYLOAD.readiness,
-                summaryLines: ["준비도는 점검이 필요해요"],
-              },
-            },
-            snapshot: {},
+            diagnosed_at: "2026-03-10T00:00:00Z",
+            schema_version: SCHEMA_VERSION,
+            payload,
+            snapshot: { answers: { q1: "비공개" } },
           },
         ],
         f,
@@ -257,12 +274,14 @@ describe("GET /api/console/coaching/report", () => {
     expect(r.status).toBe(200);
     expect(r.headers["cache-control"]).toBe("no-store");
     expect(coachingReportResponseSchema.parse(r.body)).toEqual({
+      service: "diagnosis",
       title: "학습진단 리포트",
-      summary: "",
-      sections: [
-        { title: "요약", text: "계획 설계가 가장 시급해요\n실행은 보통이에요" },
-        { title: "학교생활 준비도", text: "준비도는 점검이 필요해요" },
-      ],
+      report: {
+        schema_version: SCHEMA_VERSION,
+        diagnosed_at: "2026-03-10T00:00:00Z",
+        payload,
+        snapshot: null,
+      },
     });
     expect(audits()).toHaveLength(1);
     expect(audits()[0]?.row).toMatchObject({
@@ -273,46 +292,482 @@ describe("GET /api/console/coaching/report", () => {
     });
   });
 
-  test("performance: the summary and the titled sections of the latest evaluation report", async () => {
+  test("diagnosis: a v3 payload that fails the document schema is 404 and logs only the issue paths", async () => {
+    const payload = storedV3();
+    payload.pages.p1.title = 42;
+    kit.state.rows.diagnosis_reports = (f) =>
+      matchRows(
+        [
+          {
+            attempt_id: "d1",
+            profile_id: "s1",
+            created_at: "2026-03-10",
+            diagnosed_at: "2026-03-10T00:00:00Z",
+            schema_version: SCHEMA_VERSION,
+            payload,
+            snapshot: {},
+          },
+        ],
+        f,
+      );
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await get({ studentId: "s1", service: "diagnosis" });
+    expect(r.status).toBe(404);
+    expect(r.body).toMatchObject({ code: "NO_REPORT" });
+    const logged = JSON.stringify(error.mock.calls);
+    expect(logged).toContain("pages.p1.title");
+    expect(logged).not.toContain("42");
+    expect(audits()).toEqual([]);
+  });
+
+  test("diagnosis: an older row keeps its payload and only the grade answer of the snapshot", async () => {
+    const payload = { student: { name: null }, headlineLines: ["요약"] };
+    kit.state.rows.diagnosis_reports = (f) =>
+      matchRows(
+        [
+          {
+            attempt_id: "d1",
+            profile_id: "s1",
+            created_at: "2026-03-10",
+            diagnosed_at: "2026-03-10T00:00:00Z",
+            schema_version: "2026-08-v2",
+            payload,
+            snapshot: {
+              profile: { gradeLevel: "g2", phone: "010" },
+              answers: { q9: "비공개" },
+            },
+          },
+        ],
+        f,
+      );
+    const r = await get({ studentId: "s1", service: "diagnosis" });
+    expect(coachingReportResponseSchema.parse(r.body)).toEqual({
+      service: "diagnosis",
+      title: "학습진단 리포트",
+      report: {
+        schema_version: "2026-08-v2",
+        diagnosed_at: "2026-03-10T00:00:00Z",
+        payload,
+        snapshot: { profile: { gradeLevel: "g2" } },
+      },
+    });
+  });
+
+  test("performance: the design and evaluation reports of the session with the newest report, as the student view reads them", async () => {
+    const designSections = [
+      {
+        id: "topic",
+        label: "주제",
+        blocks: [
+          { type: "keyValue", rows: [{ label: "주제명", value: "광합성" }] },
+        ],
+      },
+    ];
+    const evaluationSections = [
+      { id: "fix", label: "보완할 점", text: "근거를 더 쓰세요" },
+    ];
     kit.state.rows.performance_reports = (f) =>
       matchRows(
         [
           {
-            id: "pr1",
-            session_id: "p1",
+            id: "old",
+            session_id: "p2",
             report_type: "evaluation",
-            score: 73,
-            created_at: "2026-10-01",
-            summary: "이전 평가",
-            sections: [],
+            created_at: "2026-09-01",
+            score: 50,
+            summary: "예전 세션",
+            sections: { sections: [{ label: "x", text: "예전" }] },
           },
           {
-            id: "pr2",
+            id: "d1",
+            session_id: "p1",
+            report_type: "design",
+            created_at: "2026-10-01",
+            score: null,
+            summary: null,
+            sections: {
+              structure: { secret: "구조" },
+              resources: [{ title: "자료" }],
+              sections: designSections,
+            },
+          },
+          {
+            id: "e1",
             session_id: "p1",
             report_type: "evaluation",
-            score: 80,
             created_at: "2026-10-20",
+            score: 80,
             summary: "수행평가 종합 의견",
-            sections: [
-              {
-                title: "보완할 점",
-                body: ["근거를 더 쓰세요"],
-                format: "list",
-              },
-            ],
+            sections: {
+              structure: { secret: "구조" },
+              sections: evaluationSections,
+            },
+          },
+          {
+            id: "f1",
+            session_id: "p1",
+            report_type: "final_submission",
+            created_at: "2026-10-21",
+            sections: { sections: [{ label: "최종", text: "제출본" }] },
           },
         ],
         f,
       );
     const r = await get({ studentId: "s1", service: "performance" });
     expect(coachingReportResponseSchema.parse(r.body)).toEqual({
+      service: "performance",
       title: "수행평가 리포트",
-      summary: "수행평가 종합 의견",
-      sections: [{ title: "보완할 점", text: "근거를 더 쓰세요" }],
+      design: { sections: designSections },
+      evaluation: {
+        score: 80,
+        summary: "수행평가 종합 의견",
+        sections: evaluationSections,
+      },
     });
   });
 
-  test("goal has no stored report, and a service the student does not use has none either", async () => {
+  test("growth: the newest completed report in the full student view, without the plan items", async () => {
+    const sections = [
+      { id: "2-01", title: "탐구 주제", format: "text", body: "생명과학 탐구" },
+    ];
+    const report = {
+      id: "g1",
+      profile_id: "s1",
+      status: "completed",
+      current_step: 8,
+      track: "고2",
+      narrative_theme: "생명과학 탐구",
+      grade_subthemes: null,
+      stage: "탐색",
+      axis_scores: null,
+      consistency: null,
+      sections,
+      signals: null,
+      issued_at: "2026-10-01T00:00:00Z",
+      activity_ids: ["a1"],
+      step_state: {},
+      last_activity_at: "2026-10-02T00:00:00Z",
+      created_at: "2026-09-01T00:00:00Z",
+    };
+    kit.state.rows.growth_profiles = (f) =>
+      matchRows([{ profile_id: "s1" }], f);
+    kit.state.rows.growth_reports = (f) =>
+      matchRows(
+        [
+          report,
+          { ...report, id: "g0", status: "draft", created_at: "2026-11-01" },
+        ],
+        f,
+      );
+    kit.state.rows.activity_records = (f) =>
+      matchRows(
+        [{ id: "a1", profile_id: "s1", grade_label: "고1", semester: 1 }],
+        f,
+      );
+    const r = await get({ studentId: "s1", service: "growth" });
+    const body = coachingReportResponseSchema.parse(r.body);
+    expect(body).toEqual({
+      service: "growth",
+      title: "성장설계 리포트",
+      report: {
+        narrative: { theme: "생명과학 탐구", subthemes: null, stage: "탐색" },
+        overview: expect.any(Array),
+        sections,
+        omitted: expect.anything(),
+        excludedSectionIds: [],
+      },
+    });
+    expect(r.body).not.toHaveProperty("report.planItems");
+  });
+
+  test("selfeval: the newest ready report document of the student's sessions", async () => {
+    const payload = JSON.parse(
+      JSON.stringify(buildReport(sampleInput(), null).payload),
+    );
+    kit.state.rows.selfeval_sessions = (f) =>
+      matchRows(
+        [
+          { id: "se1", profile_id: "s1" },
+          { id: "se2", profile_id: "s1" },
+        ],
+        f,
+      );
+    kit.state.rows.selfeval_report_views = (f) =>
+      matchRows(
+        [
+          {
+            session_id: "se1",
+            status: "ready",
+            built_at: "2026-10-01T00:00:00Z",
+            payload: {
+              ...payload,
+              cover: { ...payload.cover, subjectTitle: "예전" },
+            },
+            tag_map: { P1: "비공개" },
+          },
+          {
+            session_id: "se2",
+            status: "ready",
+            built_at: "2026-10-20T00:00:00Z",
+            payload,
+            tag_map: { P1: "비공개" },
+          },
+          {
+            session_id: "se1",
+            status: "failed",
+            built_at: "2026-10-30T00:00:00Z",
+            payload: {},
+            tag_map: {},
+          },
+        ],
+        f,
+      );
+    const r = await get({ studentId: "s1", service: "selfeval" });
+    expect(coachingReportResponseSchema.parse(r.body)).toEqual({
+      service: "selfeval",
+      title: "자기평가 리포트",
+      report: payload,
+    });
+  });
+
+  test("inquiry: the design and evaluation reports of the newest session that has one, as the student report page builds them", async () => {
+    const session = {
+      id: "i2",
+      profile_id: "s1",
+      status: "completed",
+      grade_label: "고2",
+      semester: 1,
+      career: "의사",
+      area: "subject",
+      subject: "생명과학",
+      activity_name: null,
+      growth_report_id: null,
+      plan_item_id: null,
+      reply_pending: false,
+      selected_topic_id: "t1",
+      design_report_id: "d1",
+      latest_evaluation_id: "e1",
+      final_report_id: null,
+      generation_state: {},
+      topic_round_count: 1,
+      evaluation_count: 1,
+      last_activity_at: "2026-10-05T00:00:00Z",
+      completed_at: "2026-10-05T00:00:00Z",
+      created_at: "2026-10-01T00:00:00Z",
+    };
+    kit.state.rows.inquiry_sessions = (f) =>
+      oneOrAll(
+        [
+          session,
+          // 더 새 세션이지만 아직 리포트가 없다
+          {
+            ...session,
+            id: "i3",
+            design_report_id: null,
+            latest_evaluation_id: null,
+            created_at: "2026-11-01T00:00:00Z",
+          },
+        ],
+        f,
+      );
+    kit.state.rows.inquiry_topics = (f) =>
+      oneOrAll(
+        [
+          {
+            id: "t1",
+            profile_id: "s1",
+            round: 1,
+            idx: 1,
+            link_kind: "followup",
+            linkage_type: "direct",
+            fit: "off",
+            selected: true,
+            detail: {
+              title: "제목",
+              subtitle: "부제",
+              question: "질문",
+              hypothesis1: "가설1",
+              hypothesis2: "가설2",
+              verifiability: "",
+              concepts: [],
+              methodSteps: [],
+              sourceCandidates: [],
+              reason: "",
+              careerLink: "",
+              nextDirection: "",
+              path: { from: "배양 실험", via: "후속", to: "질문" },
+              fitReason: null,
+              followUpQuestions: [],
+            },
+          },
+        ],
+        f,
+      );
+    kit.state.rows.inquiry_assets = () => [];
+    kit.state.rows.inquiry_reports = (f) =>
+      oneOrAll(
+        [
+          {
+            id: "d1",
+            profile_id: "s1",
+            report_type: "design",
+            topic_id: "t1",
+            submission_id: null,
+            score: null,
+            label: null,
+            created_at: "2026-10-03T00:00:00Z",
+            sections: {
+              verifiability: "검증 가능",
+              sections: [],
+              sourceTable: [],
+              searchPlan: [],
+              interpretQuestions: {
+                same: "a",
+                different: "b",
+                insufficient: "c",
+              },
+              scope: { minimum: [], optional: [] },
+            },
+          },
+          {
+            id: "e1",
+            profile_id: "s1",
+            report_type: "evaluation",
+            topic_id: "t1",
+            submission_id: "sub1",
+            score: 72,
+            label: "ready_with_minor_edits",
+            created_at: "2026-10-04T00:00:00Z",
+            sections: {
+              total: 71,
+              label: "revision_needed",
+              items: [],
+              coreErrors: [],
+              fixFirst: [],
+              mustFix: [],
+              checklist: [],
+              sources: [],
+              placeholders: {},
+            },
+          },
+        ],
+        f,
+      );
+    kit.state.rows.inquiry_submissions = (f) =>
+      oneOrAll(
+        [
+          {
+            id: "sub1",
+            profile_id: "s1",
+            revision: 3,
+            sections: {},
+            char_counts: {},
+            is_draft: false,
+            updated_at: "2026-10-04T00:00:00Z",
+          },
+        ],
+        f,
+      );
+    const r = await get({ studentId: "s1", service: "inquiry" });
+    expect(r.status).toBe(200);
+    const body = coachingReportResponseSchema.parse(r.body);
+    expect(body).toMatchObject({
+      service: "inquiry",
+      title: "심화탐구 리포트",
+      design: {
+        verifiability: "검증 가능",
+        overview: {
+          topicTitle: "제목",
+          startActivity: "배양 실험",
+          stageLabel: expect.any(String),
+        },
+        reliability: "C",
+      },
+      evaluation: {
+        id: "e1",
+        total: 72,
+        label: "ready_with_minor_edits",
+        revision: 3,
+      },
+    });
+  });
+
+  test("goal: the newest stored direction report of each kind, in the student direction report shape", async () => {
+    const doc = (kind: "naesin" | "jungsi", sourceLabel: string) => ({
+      kind,
+      sourceType: "naesin",
+      sourceLabel,
+      generatedAt: "2026-10-01T00:00:00Z",
+      scaleMax: 5,
+      overallAverage: 2.5,
+      subjectAverage: [],
+      studentType: { title: "균형형", summary: "고르게 관리하고 있어요" },
+      subjectReports: [
+        {
+          key: "korean",
+          label: "국어",
+          grade: 2.4,
+          percentile: 88,
+          pyramidLevel: 2,
+          status: "유지",
+          direction: "독서량을 늘려요",
+          books: ["책 한 권"],
+        },
+      ],
+    });
+    kit.state.rows.goal_direction_reports = (f) =>
+      matchRows(
+        [
+          {
+            id: 1,
+            profile_id: "s1",
+            kind: "naesin",
+            source_label: "1학기 중간",
+            created_at: "2026-09-01",
+            payload: doc("naesin", "1학기 중간"),
+          },
+          {
+            id: 2,
+            profile_id: "s1",
+            kind: "naesin",
+            source_label: "1학기 기말",
+            created_at: "2026-10-01",
+            payload: doc("naesin", "1학기 기말"),
+          },
+        ],
+        f,
+      );
+    const r = await get({ studentId: "s1", service: "goal" });
+    expect(coachingReportResponseSchema.parse(r.body)).toEqual({
+      service: "goal",
+      title: "목표관리 리포트",
+      naesin: {
+        heading: "1학기 기말",
+        meta: "5등급제",
+        scaleMax: 5,
+        summary: {
+          meta: "5등급제",
+          typeLabel: "균형형",
+          body: "고르게 관리하고 있어요",
+        },
+        subjects: [
+          {
+            key: "korean",
+            name: "국어",
+            grade: 2.4,
+            zoneLabel: "유지",
+            badge: "2.40 등급",
+            body: "독서량을 늘려요",
+            materials: ["책 한 권"],
+          },
+        ],
+      },
+      jeongsi: null,
+    });
+  });
+
+  test("goal without a stored direction report, and a service the student does not use, have none", async () => {
+    kit.state.rows.goal_direction_reports = () => [];
     const goal = await get({ studentId: "s1", service: "goal" });
     expect(goal.status).toBe(404);
     expect(goal.body).toMatchObject({ code: "NO_REPORT" });
@@ -325,14 +780,14 @@ describe("GET /api/console/coaching/report", () => {
   });
 
   test.each([
-    ["diagnosis", "diagnosis_reports"],
-    ["growth", "growth_reports"],
-    ["performance", "performance_reports"],
-    ["inquiry", "inquiry_reports"],
-    ["selfeval", "selfeval_reports"],
+    ["diagnosis", "diagnosis_reports", 1, "created_at"],
+    ["growth", "growth_reports", 1, "created_at"],
+    // 가장 최근 리포트의 세션, 그 세션의 설계와 평가 리포트 한 행씩
+    ["performance", "performance_reports", 3, "created_at"],
+    ["selfeval", "selfeval_report_views", 1, "built_at"],
   ])(
-    "%s: reads only the latest row of the report table, newest first, instead of every payload",
-    async (service, table) => {
+    "%s: reads only the latest rows of the report table, newest first, instead of every payload",
+    async (service, table, count, column) => {
       kit.state.rows.growth_profiles = (f) =>
         matchRows([{ profile_id: "s1" }], f);
       kit.state.rows.selfeval_sessions = (f) =>
@@ -358,11 +813,13 @@ describe("GET /api/console/coaching/report", () => {
       const reads = kit.state.reads.filter(
         (r) => r.table === table && r.limit !== undefined,
       );
-      expect(reads).toHaveLength(1);
-      expect(reads[0]).toMatchObject({
-        orderBy: { column: "created_at", ascending: false },
-        limit: 1,
-      });
+      expect(reads).toHaveLength(count);
+      for (const read of reads) {
+        expect(read).toMatchObject({
+          orderBy: { column, ascending: false },
+          limit: 1,
+        });
+      }
     },
   );
 
@@ -375,7 +832,10 @@ describe("GET /api/console/coaching/report", () => {
             attempt_id: "d1",
             profile_id: "s1",
             created_at: "2026-03-10",
-            payload: { headlineLines: ["요약"] },
+            diagnosed_at: "2026-03-10T00:00:00Z",
+            schema_version: SCHEMA_VERSION,
+            payload: storedV3(),
+            snapshot: {},
           },
         ],
         f,

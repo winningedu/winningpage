@@ -31,6 +31,8 @@ interface ReportV3ViewProps {
   diagnosedAt?: string | null;
   /** overrides the cover student name in the PDF file name (profile name) */
   studentName?: string | null;
+  /** view only (teacher console): no PDF button */
+  readOnly?: boolean;
 }
 
 // Same A4 print rule as DiagnosisReportView (legacy view): the rule is a
@@ -68,6 +70,7 @@ export default function ReportV3View({
   laterPages,
   diagnosedAt,
   studentName,
+  readOnly = false,
 }: ReportV3ViewProps) {
   const mainRef = useRef<HTMLElement>(null);
   const [isPreparingServerPdf, setIsPreparingServerPdf] = useState(false);
@@ -168,16 +171,18 @@ export default function ReportV3View({
         <Page05Obstacles page={pages.p5} tocTitle={tocTitle(5)} />
         <Page06School page={pages.p6} tocTitle={tocTitle(6)} />
         {laterPages}
-        <div className="fd-no-print">
-          <button
-            type="button"
-            onClick={handlePdfDownload}
-            disabled={isPreparingServerPdf}
-            className="flex h-perf-inset w-63.25 items-center justify-center rounded-[1.875rem] bg-primary px-10 py-5 text-[1.25rem] font-semibold text-white transition-colors duration-150 hover:bg-[#01427e] focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isPreparingServerPdf ? PDF_BUTTON_BUSY_LABEL : PDF_BUTTON_LABEL}
-          </button>
-        </div>
+        {!readOnly && (
+          <div className="fd-no-print">
+            <button
+              type="button"
+              onClick={handlePdfDownload}
+              disabled={isPreparingServerPdf}
+              className="flex h-perf-inset w-63.25 items-center justify-center rounded-[1.875rem] bg-primary px-10 py-5 text-[1.25rem] font-semibold text-white transition-colors duration-150 hover:bg-[#01427e] focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isPreparingServerPdf ? PDF_BUTTON_BUSY_LABEL : PDF_BUTTON_LABEL}
+            </button>
+          </div>
+        )}
       </div>
     </main>
   );
