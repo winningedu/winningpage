@@ -455,7 +455,9 @@ describe("현금 환불 완료 처리", () => {
     ).toBeInTheDocument();
 
     fireEvent.change(
-      await within(list).findByPlaceholderText("송금증 번호 또는 송금 내역 입력"),
+      await within(list).findByPlaceholderText(
+        "송금증 번호 또는 송금 내역 입력",
+      ),
       { target: { value: "국민 123 송금" } },
     );
     fireEvent.click(within(list).getByRole("button", { name: "완료 처리" }));

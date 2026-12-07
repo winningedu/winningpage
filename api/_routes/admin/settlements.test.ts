@@ -263,7 +263,9 @@ describe("미마감 필터와 메뉴 배지의 건수(REV-06#4, REV-01#2)", () =
     ];
     const countFor = async (rows: ReturnType<typeof day>[]) => {
       rpcs.fn_settlement_days = (args) => ({
-        data: rows.filter((row) => !args.p_to || row.settlement_date <= args.p_to),
+        data: rows.filter(
+          (row) => !args.p_to || row.settlement_date <= args.p_to,
+        ),
         error: null,
       });
       setup(view("dailySettlement"));
@@ -358,9 +360,9 @@ describe("GET /api/admin/settlements/monthly", () => {
     setup(view("monthlySettlement"));
     const r = await callRoute(monthly);
     vi.useRealTimers();
-    const notes = (r.body as { items: { settlement_month: string; note: string }[] }).items.map(
-      (item) => [item.settlement_month, item.note],
-    );
+    const notes = (
+      r.body as { items: { settlement_month: string; note: string }[] }
+    ).items.map((item) => [item.settlement_month, item.note]);
     expect(notes).toEqual([
       ["2026-11", MONTH_PENDING],
       ["2026-10", MONTH_DONE],
