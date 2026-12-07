@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ post: vi.fn() }));
@@ -34,9 +34,20 @@ const RESPONDED = {
   ],
 };
 
-function renderModal(onRejected = vi.fn()) {
+function LocationProbe() {
+  const location = useLocation();
+  return (
+    <p data-testid="location">{`${location.pathname}${location.search}`}</p>
+  );
+}
+
+function renderModal(
+  onRejected = vi.fn(),
+  order: Record<string, unknown> = ORDER,
+) {
   render(
     <MemoryRouter>
+      <LocationProbe />
       <QueryClientProvider
         client={
           new QueryClient({ defaultOptions: { mutations: { retry: false } } })
@@ -44,7 +55,7 @@ function renderModal(onRejected = vi.fn()) {
       >
         <EnrollmentRequestModal
           open
-          order={ORDER}
+          order={order as typeof ORDER}
           onClose={() => {}}
           onRejected={onRejected}
         />
@@ -123,5 +134,52 @@ describe("EnrollmentRequestModal 반려", () => {
     expect(
       await screen.findByRole("button", { name: "처리 중..." }),
     ).toBeDisabled();
+  });
+});
+
+// 근거 callmentor-notes/decisions.md "2026-12-04 위닝 3차 답변 반영" 1-1 (가), (마): 학부모는 결제 없이 동의만 할 수 있고,
+// 동의한 주문은 학생만 결제하므로 학부모에게는 결제 버튼이 없다. 동의 뒤에도 반려는 할 수 있다.
+describe("EnrollmentRequestModal 동의", () => {
+  it("승인 전 주문에는 동의 버튼이 있고 누르면 동의 화면으로 간다", () => {
+    renderModal(vi.fn(), {
+      ...ORDER,
+      approval_status: "requested",
+      approval_method: "parent_pays",
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "동의" }));
+
+    expect(screen.getByTestId("location")).toHaveTextContent(
+      "/checkout?order=o1&consent=1",
+    );
+  });
+
+  it("동의한 주문은 결제 버튼과 동의 버튼이 없고 반려는 할 수 있다", () => {
+    renderModal(vi.fn(), {
+      ...ORDER,
+      approval_status: "approved",
+      approval_method: "consent_only",
+    });
+
+    expect(
+      screen.queryByRole("button", { name: "결제" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "동의" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "반려" })).toBeInTheDocument();
+  });
+
+  it("학부모가 직접 결제하려고 수락한 주문은 결제 버튼이 그대로다", () => {
+    renderModal(vi.fn(), {
+      ...ORDER,
+      approval_status: "approved",
+      approval_method: "parent_pays",
+    });
+
+    expect(screen.getByRole("button", { name: "결제" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "동의" }),
+    ).not.toBeInTheDocument();
   });
 });

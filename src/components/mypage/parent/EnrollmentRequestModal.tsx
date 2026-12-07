@@ -17,7 +17,8 @@ import { CHECKOUT_CODE } from "../../../../shared/checkout/codes.js";
 // 영원히 남거나 둘 중 하나). 서버에는 이미 fn_respond_enrollment(p_approve
 // =false)가 있어서 화면만 붙였다. 노출 문구는 전부 신규 카피 — 승인 필요.
 //
-// 버튼은 [닫기|반려|결제] 3개 고정 — approval_status 와 무관하다. 서버가
+// 버튼은 [닫기|반려|결제]가 기본이다. 학부모가 결제 없이 동의만 하는 길(1-1 (가))이 생겨, 승인 전 주문에는 [동의]가 더해지고
+// 동의만 한 주문(approval_method='consent_only')은 학생만 결제하므로 [결제]가 빠진다(반려는 그대로 된다). 서버가
 // sql/86 부터 반려를 approved 건까지 허용해서(수락은 했지만 아직 결제 전),
 // 화면에서 분기해 숨길 이유가 없어졌다. 반려 사유는 서버가 필수로 요구한다
 // (WC025) — 자녀가 왜 반려됐는지 알아야 다시 신청할 수 있기 때문이다.
@@ -38,6 +39,7 @@ type EnrollmentOrder = {
   order_name?: string | null;
   amount: number;
   approval_status?: string;
+  approval_method?: string;
   student_profile_id?: string;
   order_items?: {
     name: string;
@@ -163,13 +165,32 @@ export default function EnrollmentRequestModal({
                 variant: "destructive-outline",
                 onClick: () => setRejecting(true),
               },
-              {
-                key: "pay",
-                label: "결제",
-                variant: "primary",
-                onClick: () =>
-                  navigate(`/checkout?order=${encodeURIComponent(order.id)}`),
-              },
+              ...(order.approval_status === "requested"
+                ? [
+                    {
+                      key: "consent",
+                      label: "동의",
+                      variant: "primary" as const,
+                      onClick: () =>
+                        navigate(
+                          `/checkout?order=${encodeURIComponent(order.id)}&consent=1`,
+                        ),
+                    },
+                  ]
+                : []),
+              ...(order.approval_method === "consent_only"
+                ? []
+                : [
+                    {
+                      key: "pay",
+                      label: "결제",
+                      variant: "primary" as const,
+                      onClick: () =>
+                        navigate(
+                          `/checkout?order=${encodeURIComponent(order.id)}`,
+                        ),
+                    },
+                  ]),
             ]}
           />
         )
