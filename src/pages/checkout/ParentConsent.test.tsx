@@ -105,6 +105,14 @@ beforeEach(() => {
   mocks.post.mockReset();
 });
 
+describe("ParentConsent 이용 기간", () => {
+  it("동의할 때는 이용 권한이 아직 없어 이용 기간 값의 출처가 비어 있으므로 이용 기간을 그리지 않는다", () => {
+    renderConsent();
+
+    expect(screen.queryByText(/이용 기간/)).not.toBeInTheDocument();
+  });
+});
+
 describe("ParentConsent", () => {
   it("상품, 금액, 환불 규칙을 보이고 쿠폰 선택은 없다", () => {
     renderConsent();
