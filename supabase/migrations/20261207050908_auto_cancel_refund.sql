@@ -380,12 +380,11 @@ begin
             detail  = format('refund_request_id=%s status=%s', p_refund_request_id, v_row.status);
   end if;
 
-  -- 시스템이 만든 늦은 승인 환불은 원 결제수단으로 돌려준다. 카드, 간편결제처럼 토스 취소로 돌려주는 결제는 토스가 더는 취소할 수 없다고
-  -- 답한 건(card_cancel_refused_at, complete-refund 가 남긴다)만 현금 환급한다(카드가맹점 표준약관 제5조 ⑦, 사용자 결정 2026-12-07).
+  -- 시스템이 만든 늦은 승인 환불은 결제수단(카드, 간편결제, 계좌이체, 가상계좌)과 상관없이 토스 취소로 돌려준다. 가상계좌는 학부모가 넣은
+  -- 환불계좌로 토스가 돌려준다(REV-01-2#7). 토스가 더는 취소할 수 없다고 답한 건(card_cancel_refused_at, complete-refund 가 남긴다)만
+  -- 현금 환급한다(카드가맹점 표준약관 제5조 ⑦, 사용자 결정 2026-12-07).
   if v_row.created_by_system
-     and v_row.card_cancel_refused_at is null
-     and not ((v_order.raw -> 'virtualAccount') is not null
-              and (v_order.raw -> 'virtualAccount') <> 'null'::jsonb) then
+     and v_row.card_cancel_refused_at is null then
     raise exception 'card_cancel_still_possible' using errcode = 'WC132';
   end if;
 
