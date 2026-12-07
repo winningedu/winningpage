@@ -159,7 +159,7 @@ function DailyRecordBody({ timeZone }: { timeZone: string }) {
     }
   }
 
-  // 방어적 분기 — RequireGoalAccess가 이미 온보딩·이용권을 걸러 정상 경로에선
+  // 방어적 분기. RequireGoalAccess가 이미 온보딩과 이용권을 걸러 정상 경로에선
   // 여기 도달하지 않는다(Dashboard.jsx의 동일 패턴 참고). 페이지는 빈 상태로 둔다.
   // 오류 기록은 최초 도착 결과에 대해서만 한 번 남긴다.
   const failureLoggedRef = useRef(false);

@@ -64,7 +64,7 @@ function serviceStatusText(service: ChildService) {
   if (service.unlimited_period) return "이용중";
   if (service.expires_at) {
     if (!Number.isNaN(new Date(service.expires_at).getTime())) {
-      // expires_at 은 배타 상한(sql/64) — 표시용 만료일은 마지막 이용일이다.
+      // expires_at 은 배타 상한(sql/64)이라 표시용 만료일은 마지막 이용일이다.
       return `이용중 ~${lastUsableDay(service.expires_at).replaceAll("-", ".")}`;
     }
   }
