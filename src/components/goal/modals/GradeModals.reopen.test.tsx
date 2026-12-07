@@ -13,7 +13,7 @@ describe("성적, 일정, 문제집 모달은 다시 열릴 때 폼을 initial �
     const entry = {
       term: "1학년 1학기",
       enteredAt: "2026-03-02",
-      subjects: { korean: 2, math: 3 },
+      subjects: { korean: "2", math: "3" },
     };
     const props = {
       onClose: vi.fn(),
@@ -56,7 +56,7 @@ describe("성적, 일정, 문제집 모달은 다시 열릴 때 폼을 initial �
     const entry = {
       term: "3월",
       examDate: "2026-03-26",
-      subjects: { korean: 90 },
+      subjects: { korean: "90" },
     };
     const props = { onClose: vi.fn(), onSubmit: vi.fn() };
     const { rerender } = render(
