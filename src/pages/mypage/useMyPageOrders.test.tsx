@@ -28,6 +28,7 @@ const ORDER = {
   paid_at: "2026-11-02T00:00:00Z",
   status: "paid",
   approval_status: "approved",
+  approval_method: "parent_pays",
   reject_reason: null,
   method: "카드",
   vat: "91",

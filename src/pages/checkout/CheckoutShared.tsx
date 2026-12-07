@@ -3,6 +3,15 @@ import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
+interface AgreementCheckRowProps {
+  label: ReactNode;
+  body: ReactNode;
+  checked: boolean;
+  expanded: boolean;
+  onToggleCheck: () => void;
+  onToggleExpand: () => void;
+}
+
 // 학부모 결제 화면(ParentCheckout), 학부모 동의 화면(ParentConsent), 학생 결제 화면(StudentCheckout)이 같이 쓰는 조각.
 // ParentCheckout 에 있던 것을 그대로 옮겼다.
 
@@ -42,14 +51,7 @@ export function AgreementCheckRow({
   expanded,
   onToggleCheck,
   onToggleExpand,
-}: {
-  label: ReactNode;
-  body: ReactNode;
-  checked: boolean;
-  expanded: boolean;
-  onToggleCheck: () => void;
-  onToggleExpand: () => void;
-}) {
+}: AgreementCheckRowProps) {
   return (
     <div className="rounded-xl border border-line">
       <div className="flex items-center gap-3 px-4 py-3.5">

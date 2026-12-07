@@ -372,7 +372,7 @@
     "objectTypeAlias": 1
   },
   "src/pages/checkout/ParentCheckout.tsx": {
-    "longInlineObjectType": 2
+    "longInlineObjectType": 1
   },
   "src/pages/checkout/StudentEnrollmentRequest.tsx": {
     "lateTypeDecl": 3
