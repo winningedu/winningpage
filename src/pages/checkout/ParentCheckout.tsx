@@ -18,6 +18,7 @@ import { useTermsDocs } from "@/hooks/useTermsDocs";
 import { trackEvent } from "@/lib/analytics";
 import { useRespondEnrollment } from "@/lib/checkout/hooks";
 import { ApiError } from "@/lib/http/client";
+import { useMyProfile } from "@/lib/mypage/hooks";
 import {
   filterOrgProducts,
   type ServiceProduct,
@@ -37,6 +38,7 @@ import {
   AgreementCheckRow,
   OrderNotActionable,
   PAY_METHODS,
+  PAYER_NAME_MISSING_TEXT,
   PAYMENT_TERM_CODES,
   SECTION_HEADING,
 } from "./CheckoutShared";
@@ -256,6 +258,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
   const couponByCode = useCouponByCode();
   const parentCreate = useParentCreateEnrollment();
   const respond = useRespondEnrollment();
+  const profile = useMyProfile();
   // 동의 문서 본문. 로드 전/실패 시에는 체크할 수 없다 — 무엇에 동의하는지 보여주지
   // 못한 채 동의를 받지 않는다(하드코딩 폴백 없음).
   const {
@@ -632,12 +635,19 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
     hasSelection &&
     !loading &&
     paymentTermsReady &&
+    !profile.isPending &&
     !missingOrderItem;
 
   async function handlePay() {
     if (!canPay) return;
     // canPay가 Boolean(order)를 이미 검사하므로 도달 시 항상 non-null이다.
     if (!order) return;
+    // 결제자 이름은 토스 customerName 이다. 이름이 없으면 수락, 상품 변경, 약관 동의 같은 어떤 기록도 남기기 전에 막는다.
+    const customerName = profile.data?.name?.trim();
+    if (!customerName) {
+      setPayError(PAYER_NAME_MISSING_TEXT);
+      return;
+    }
     setLoading(true);
     setPayError(null);
     try {
@@ -751,6 +761,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
         successUrl: `${window.location.origin}/payment/success`,
         failUrl: `${window.location.origin}/payment/fail`,
         customerEmail: user?.email ?? null,
+        customerName,
       };
 
       if (method === "VIRTUAL_ACCOUNT") {

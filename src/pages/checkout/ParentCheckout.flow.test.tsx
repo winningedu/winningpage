@@ -133,8 +133,31 @@ const RESPONDED = {
   ],
 };
 
-function serve({ agreed = true, coupons = [COUPON] } = {}) {
+const PROFILE = {
+  id: "p1",
+  name: "김학부모",
+  email: "p@example.com",
+  phone: null,
+  guardian_phone: null,
+  region: null,
+  school_type: null,
+  school_name: null,
+  member_type: "parent",
+  role: "user",
+  birth_date: null,
+  gender: null,
+  time_zone: "UTC",
+  marketing_agreed: null,
+  ads_agreed: null,
+};
+
+function serve({
+  agreed = true,
+  coupons = [COUPON],
+  profile = PROFILE as Record<string, unknown>,
+} = {}) {
   mocks.get.mockImplementation(async (path: string) => {
+    if (path === "mypage/profile") return profile;
     if (path === "checkout/order") return { order: ORDER, items: [ITEM] };
     if (path === "checkout/usable-coupons") {
       return { items: coupons, stackable: { c1: false } };
@@ -350,6 +373,34 @@ describe("ParentCheckout 서버 호출", () => {
         "학생이 지금 결제하고 있어 상품을 바꿀 수 없습니다.",
       ),
     ).toBeVisible();
+    expect(mocks.requestPayment).not.toHaveBeenCalled();
+  });
+
+  it("결제창에 결제자의 프로필 이름을 customerName 으로 넘긴다", async () => {
+    serve();
+    mocks.post.mockResolvedValue(RESPONDED);
+    renderCheckout();
+
+    fireEvent.click(await payButton());
+
+    await waitFor(() => expect(mocks.requestPayment).toHaveBeenCalled());
+    expect(mocks.requestPayment).toHaveBeenCalledWith(
+      expect.objectContaining({ customerName: "김학부모" }),
+    );
+  });
+
+  it("프로필 이름이 없으면 수락도 결제창도 없이 안내한다(대신 채울 값이 없다)", async () => {
+    serve({ profile: { ...PROFILE, name: null } });
+    renderCheckout();
+
+    fireEvent.click(await payButton());
+
+    expect(
+      await screen.findByText(
+        "결제자 이름이 없어 결제할 수 없습니다. 내 정보에서 이름을 확인해 주세요.",
+      ),
+    ).toBeVisible();
+    expect(mocks.post).not.toHaveBeenCalled();
     expect(mocks.requestPayment).not.toHaveBeenCalled();
   });
 

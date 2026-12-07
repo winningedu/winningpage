@@ -52,6 +52,10 @@ vi.mock("@/hooks/useTermsDocs", () => ({
   useTermsDocs: () => ({ docs: null, loading: false, error: null }),
 }));
 
+vi.mock("@/lib/mypage/hooks", () => ({
+  useMyProfile: () => ({ isPending: false, data: { name: "김학부모" } }),
+}));
+
 vi.mock("@/lib/products", () => ({
   filterOrgProducts: (services: unknown[]) => services,
   useMatchedTenantIds: () => ({ ids: [], loaded: true }),
