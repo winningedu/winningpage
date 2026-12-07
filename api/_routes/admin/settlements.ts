@@ -10,6 +10,7 @@ import {
   type SettlementDay,
   settlementDailyQuery,
 } from "../../../shared/revenue/settlement.js";
+import { ymdIn } from "../../../src/lib/time/day.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { type AdminEnv, adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
@@ -43,6 +44,14 @@ async function settlementTimeZone(c: Context<AdminEnv>): Promise<string> {
   return tz;
 }
 
+function dayStatus(
+  row: SettlementDayRow,
+  today: string,
+): SettlementDay["status"] {
+  if (row.closed_at) return "closed";
+  return row.settlement_date >= today ? "in_progress" : "open";
+}
+
 export const settlements = adminFactory
   .createApp()
   .get(
@@ -57,12 +66,14 @@ export const settlements = adminFactory
         { p_tz: tz, p_from: query.from ?? null, p_to: query.to ?? null },
       );
       if (error) throw new Error("settlement days read failed");
+      const today = ymdIn(new Date(), tz);
       const items = ((data ?? []) as SettlementDayRow[])
-        .map((row) => ({
-          ...row,
-          status: row.closed_at ? ("closed" as const) : ("open" as const),
-        }))
-        .filter((row) => !query.status || row.status === query.status)
+        .map((row) => ({ ...row, status: dayStatus(row, today) }))
+        .filter(
+          (row) =>
+            !query.status ||
+            (query.status === "closed") === (row.status === "closed"),
+        )
         .sort((a, b) => b.settlement_date.localeCompare(a.settlement_date));
       return c.json({ items } satisfies SettlementDailyResponse);
     },

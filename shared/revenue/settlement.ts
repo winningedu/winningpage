@@ -20,7 +20,7 @@ export const SETTLEMENT_PROBLEM_CODE = {
 
 const amount = z.number();
 
-/** 일일 정산 조회 조건(REV-06#3). 기간 양끝은 포함이고 비우면 그쪽 끝을 두지 않는다. */
+/** 일일 정산 조회 조건(REV-06#3). 기간 양끝은 포함이고 비우면 그쪽 끝을 두지 않는다. open(미마감)은 마감되지 않은 줄 전부다(오늘 포함). */
 export const settlementDailyQuery = z.object({
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
@@ -36,7 +36,8 @@ export const settlementDaySchema = z.object({
   refund_amount: amount,
   net_amount: amount,
   closed_at: z.string().nullable(),
-  status: z.enum(["closed", "open"]),
+  /** in_progress 는 플랫폼 시간대의 오늘이다. 아직 마감할 수 없다. */
+  status: z.enum(["closed", "open", "in_progress"]),
 });
 
 export const settlementDailyResponseSchema = z.object({

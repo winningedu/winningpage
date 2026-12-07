@@ -123,4 +123,27 @@ describe("GET /api/admin/settlements/daily", () => {
     const s = await callRoute(daily, { query: { status: "done" } });
     expect(s.status).toBe(400);
   });
+
+  test("플랫폼 시간대의 오늘 줄은 진행중으로 돌려주고 미마감 필터에는 들어간다", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // UTC 로는 12월 2일 11시지만 테스트 시간대(UTC+13)로는 12월 3일이다.
+    vi.setSystemTime(new Date("2026-12-02T11:00:00Z"));
+    rpcs.fn_settlement_days = () => ({
+      data: [
+        day({ settlement_date: "2026-12-03" }),
+        day({ settlement_date: "2026-12-02" }),
+      ],
+      error: null,
+    });
+    setup(view("dailySettlement"));
+    const r = await callRoute(daily, { query: { status: "open" } });
+    vi.useRealTimers();
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({
+      items: [
+        { ...day({ settlement_date: "2026-12-03" }), status: "in_progress" },
+        { ...day({ settlement_date: "2026-12-02" }), status: "open" },
+      ],
+    });
+  });
 });
