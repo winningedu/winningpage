@@ -166,6 +166,8 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
     table: "refund_requests",
     searchPlaceholder: "환불 신청 검색",
     excel: true,
+    // REV-02#8: 다운로드 규칙은 REV-01#18과 같다. 환불 계좌번호가 함께 나가므로 게이트를 탄다.
+    sensitiveDownload: true,
     noCreate: true,
     columns: [
       { key: "order_id", label: "주문번호" },

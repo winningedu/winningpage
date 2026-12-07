@@ -208,3 +208,9 @@ test("대장 다운로드는 개인정보 게이트를 탄다", () => {
   expect(ledger.excel).toBe(true);
   expect(ledger.sensitiveDownload).toBe(true);
 });
+
+test("REV-02#8: 환불 신청 내역 다운로드도 대장과 같은 게이트를 탄다", () => {
+  // 신청자, 사유, 환불 계좌번호가 파일로 나간다. 규칙은 REV-01#18과 같다.
+  expect(requests.excel).toBe(true);
+  expect(requests.sensitiveDownload).toBe(true);
+});
