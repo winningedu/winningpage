@@ -265,6 +265,19 @@ function claimRefused(claim: ClaimRefusal | null) {
   }
 }
 
+// 지우기가 실패해도 원래 오류를 가리면 안 된다. 남은 표시는 fn_order_payment_hold_interval 이 지나면 스스로 무시된다.
+async function releaseOrderPayment(
+  supabaseAdmin: SupabaseClient,
+  orderId: string,
+  startedAt: string,
+) {
+  const { error } = await supabaseAdmin.rpc("fn_release_order_payment", {
+    p_order_id: orderId,
+    p_started_at: startedAt,
+  });
+  if (error) console.error("결제 시작 표시 지우기 실패:", orderId, error);
+}
+
 const MESSAGE = "결제 승인 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.";
 
 const guard = user({
@@ -560,6 +573,7 @@ export const confirmPayment = userFactory
           }
         }
 
+        let claimedAt = "";
         // 토스를 부르기 전에 주문을 잡는다. 학생이 결제를 시작하면 학부모는 더는 반려할 수 없다(fn_respond_enrollment 가 결제 시작 표시를 본다).
         if (order) {
           const { data: claim, error: claimError } = await supabaseAdmin.rpc(
@@ -571,67 +585,95 @@ export const confirmPayment = userFactory
           );
           if (claimError) throw claimError;
           if (claim?.ok !== true) throw claimRefused(claim);
+          claimedAt = claim.started_at;
         }
 
         // 토스 승인 API 호출. 주문이 있으면 DB 금액을, 없으면 요청 금액을 사용한다.
         const confirmAmount = order ? Number(order.amount) : Number(amount);
         const auth = Buffer.from(`${secretKey}:`).toString("base64");
-        const tossRes = await tossFetch(TOSS_CONFIRM_URL, {
-          method: "POST",
-          headers: {
-            Authorization: `Basic ${auth}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ paymentKey, orderId, amount: confirmAmount }),
-        });
+        // 승인 호출이 실패하거나 시간 초과로 끝나면 이 요청이 남긴 결제 시작 표시만 지운다(다시 결제하면 다시 남는다).
+        // 승인이 성공하면 지우지 않는다. 주문이 paid 로 넘어가면 반려는 WC040 으로 이미 막히고, 표시는 결제를 시작한 시각의 기록으로 남는다.
+        let data: TossPaymentData;
+        try {
+          const tossRes = await tossFetch(TOSS_CONFIRM_URL, {
+            method: "POST",
+            headers: {
+              Authorization: `Basic ${auth}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              paymentKey,
+              orderId,
+              amount: confirmAmount,
+            }),
+          });
 
-        let data: TossPaymentData = await tossRes.json();
+          data = await tossRes.json();
 
-        if (!tossRes.ok) {
-          if (isAlreadyProcessedTossError(data?.code)) {
-            // 우리 쪽 승인 요청이 실패로 보여도, 토스가 "이미 처리된 결제"라고
-            // 답했다면 이전 시도(네트워크 유실로 응답만 못 받은 재시도 등)가 실제로는
-            // 성공했다는 뜻이다. 실패로 확정하지 않고 토스 조회 API로 정본 상태를 다시
-            // 얻어 아래 성공 경로에 그대로 합류시킨다(멱등 재시도 복구).
-            const queryRes = await tossFetch(
-              `${TOSS_ORDER_QUERY_URL}/${encodeURIComponent(orderId)}`,
-              {
-                headers: { Authorization: `Basic ${auth}` },
-              },
-            );
-            const queried: TossPaymentData = await queryRes.json();
-
-            // 재조회 status 게이트: ALREADY_PROCESSED 가 곧 "성공"을 뜻하지 않는다,         // 이전 시도가 승인까지는 갔지만 이후 취소/만료됐을 수 있다(1차 승인 성공         // DB 확정 UPDATE 실패로 pending 잔존 토스 콘솔 취소/VA 만료 사용자가
-            // 성공 URL 재시도 confirm 이 ALREADY_PROCESSED 재조회 status=CANCELED).
-            // 여기서 무조건 성공 경로에 합류시키면 취소, 환불된 결제가 paid 주문 +
-            // 프로그램 권한(회수분 복원 포함)으로 부활한다. DONE/WAITING_FOR_DEPOSIT
-            // 만 성공 경로 진입을 허용하고, 나머지(CANCELED/PARTIAL_CANCELED/EXPIRED/
-            // ABORTED 등)는 orders 를 건드리지 않고 종결 상태 정리는 웹훅(mapStatus
-            // 경로)에 맡긴다.
-            const RECOVERABLE_TOSS_STATUSES = new Set([
-              "DONE",
-              "WAITING_FOR_DEPOSIT",
-            ]);
-
-            if (
-              queryRes.ok &&
-              RECOVERABLE_TOSS_STATUSES.has(queried?.status ?? "")
-            ) {
-              data = queried;
-            } else if (queryRes.ok) {
-              console.error(
-                "이미 처리된 결제 재조회 성공했으나 상태가 회수 불가:",
-                orderId,
-                queried?.status,
+          if (!tossRes.ok) {
+            if (isAlreadyProcessedTossError(data?.code)) {
+              // 우리 쪽 승인 요청이 실패로 보여도, 토스가 "이미 처리된 결제"라고
+              // 답했다면 이전 시도(네트워크 유실로 응답만 못 받은 재시도 등)가 실제로는
+              // 성공했다는 뜻이다. 실패로 확정하지 않고 토스 조회 API로 정본 상태를 다시
+              // 얻어 아래 성공 경로에 그대로 합류시킨다(멱등 재시도 복구).
+              const queryRes = await tossFetch(
+                `${TOSS_ORDER_QUERY_URL}/${encodeURIComponent(orderId)}`,
+                {
+                  headers: { Authorization: `Basic ${auth}` },
+                },
               );
-              throw new ProblemError(
-                409,
-                "이미 처리된 결제입니다.",
-                CODE.ORDER_ALREADY_PROCESSED,
-                { tossStatus: queried?.status },
-              );
+              const queried: TossPaymentData = await queryRes.json();
+
+              // 재조회 status 게이트: ALREADY_PROCESSED 가 곧 "성공"을 뜻하지 않는다,         // 이전 시도가 승인까지는 갔지만 이후 취소/만료됐을 수 있다(1차 승인 성공         // DB 확정 UPDATE 실패로 pending 잔존 토스 콘솔 취소/VA 만료 사용자가
+              // 성공 URL 재시도 confirm 이 ALREADY_PROCESSED 재조회 status=CANCELED).
+              // 여기서 무조건 성공 경로에 합류시키면 취소, 환불된 결제가 paid 주문 +
+              // 프로그램 권한(회수분 복원 포함)으로 부활한다. DONE/WAITING_FOR_DEPOSIT
+              // 만 성공 경로 진입을 허용하고, 나머지(CANCELED/PARTIAL_CANCELED/EXPIRED/
+              // ABORTED 등)는 orders 를 건드리지 않고 종결 상태 정리는 웹훅(mapStatus
+              // 경로)에 맡긴다.
+              const RECOVERABLE_TOSS_STATUSES = new Set([
+                "DONE",
+                "WAITING_FOR_DEPOSIT",
+              ]);
+
+              if (
+                queryRes.ok &&
+                RECOVERABLE_TOSS_STATUSES.has(queried?.status ?? "")
+              ) {
+                data = queried;
+              } else if (queryRes.ok) {
+                console.error(
+                  "이미 처리된 결제 재조회 성공했으나 상태가 회수 불가:",
+                  orderId,
+                  queried?.status,
+                );
+                throw new ProblemError(
+                  409,
+                  "이미 처리된 결제입니다.",
+                  CODE.ORDER_ALREADY_PROCESSED,
+                  { tossStatus: queried?.status },
+                );
+              } else {
+                console.error(
+                  "이미 처리된 결제 재조회 실패:",
+                  orderId,
+                  queried,
+                );
+                if (order) {
+                  await supabaseAdmin
+                    .from("orders")
+                    .update({ status: STATUS_FAILED })
+                    .eq("id", orderId)
+                    .eq("status", STATUS_PENDING);
+                }
+                throw tossConfirmFailed(tossRes.status, data);
+              }
             } else {
-              console.error("이미 처리된 결제 재조회 실패:", orderId, queried);
+              // 토스가 실패를 반환한 경우 (금액 위변조, 토스 승인 자체가 거절된 경우 등)
+              // 주문 실패 기록. 단 아직 승인 전인 주문(pending)만 덮어쓴다. 웹훅이
+              // 먼저 canceled/paid 로 올려놓은 주문을 이 경로가 failed 로 지우면 취소
+              // 이력과 승인실패가 구분되지 않고, paid_at 이 남은 채 status 만 failed 인
+              // 모순 레코드가 생긴다.
               if (order) {
                 await supabaseAdmin
                   .from("orders")
@@ -641,21 +683,11 @@ export const confirmPayment = userFactory
               }
               throw tossConfirmFailed(tossRes.status, data);
             }
-          } else {
-            // 토스가 실패를 반환한 경우 (금액 위변조, 토스 승인 자체가 거절된 경우 등)
-            // 주문 실패 기록. 단 아직 승인 전인 주문(pending)만 덮어쓴다. 웹훅이
-            // 먼저 canceled/paid 로 올려놓은 주문을 이 경로가 failed 로 지우면 취소
-            // 이력과 승인실패가 구분되지 않고, paid_at 이 남은 채 status 만 failed 인
-            // 모순 레코드가 생긴다.
-            if (order) {
-              await supabaseAdmin
-                .from("orders")
-                .update({ status: STATUS_FAILED })
-                .eq("id", orderId)
-                .eq("status", STATUS_PENDING);
-            }
-            throw tossConfirmFailed(tossRes.status, data);
           }
+        } catch (error) {
+          if (order)
+            await releaseOrderPayment(supabaseAdmin, orderId, claimedAt);
+          throw error;
         }
 
         // 승인 성공 주문을 확정한다. 단 가상계좌는 아직 입금 전이므로 paid 로 올리지

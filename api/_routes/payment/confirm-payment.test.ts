@@ -520,4 +520,70 @@ describe("토스 호출 전에 주문을 잡는다", () => {
       detail: "학부모가 결제 요청을 반려해 결제하지 못했습니다.",
     });
   });
+
+  describe("토스 승인이 실패하면 이 요청이 남긴 표시를 지운다", () => {
+    const releases = (kit: PaymentKit) =>
+      kit.rpcCalls.filter((call) => call.name === "fn_release_order_payment");
+
+    test("토스가 거절하면 같은 주문과 시작 시각으로 지우고 거절 응답은 그대로다", async () => {
+      const kit = newKit();
+      first.setup(kit);
+      kit.state.rpc.fn_claim_order_payment = claimed;
+      applyEnv(kit);
+      hoisted.toss.mockImplementation(
+        async () =>
+          new Response(
+            JSON.stringify({ code: "REJECT_CARD_COMPANY", message: "거절" }),
+            { status: 400 },
+          ),
+      );
+      const actual = await requestScenario(app, "/api/confirm-payment", first);
+      expect(actual.status).toBe(400);
+      expect(actual.body).toMatchObject({ code: "TOSS_CONFIRM_FAILED" });
+      expect(releases(kit).map((call) => call.args)).toEqual([
+        { p_order_id: "order_1", p_started_at: STARTED_AT },
+      ]);
+    });
+
+    test("토스 호출이 시간 초과로 끝나도 지우고 오류를 그대로 올린다", async () => {
+      const kit = newKit();
+      first.setup(kit);
+      kit.state.rpc.fn_claim_order_payment = claimed;
+      applyEnv(kit);
+      hoisted.toss.mockRejectedValue(new Error("timeout"));
+      const actual = await requestScenario(app, "/api/confirm-payment", first);
+      expect(actual.status).toBe(500);
+      expect(releases(kit)).toHaveLength(1);
+    });
+
+    test("지우기가 실패해도 원래 거절 응답을 가리지 않는다", async () => {
+      const kit = newKit();
+      first.setup(kit);
+      kit.state.rpc.fn_claim_order_payment = claimed;
+      kit.state.rpc.fn_release_order_payment = () => ({
+        data: null,
+        error: { message: "db down" },
+      });
+      applyEnv(kit);
+      hoisted.toss.mockImplementation(
+        async () =>
+          new Response(JSON.stringify({ code: "REJECT_CARD_COMPANY" }), {
+            status: 400,
+          }),
+      );
+      const actual = await requestScenario(app, "/api/confirm-payment", first);
+      expect(actual.status).toBe(400);
+      expect(actual.body).toMatchObject({ code: "TOSS_CONFIRM_FAILED" });
+    });
+
+    test("승인에 성공하면 지우지 않는다(주문이 paid 로 넘어가면 반려는 이미 막힌다)", async () => {
+      const kit = newKit();
+      first.setup(kit);
+      kit.state.rpc.fn_claim_order_payment = claimed;
+      applyEnv(kit);
+      const actual = await requestScenario(app, "/api/confirm-payment", first);
+      expect(actual.status).toBe(200);
+      expect(releases(kit)).toEqual([]);
+    });
+  });
 });
