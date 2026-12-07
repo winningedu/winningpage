@@ -455,3 +455,125 @@ describe("반려, 대체된 주문의 늦은 승인은 자동 취소한다", () 
     );
   });
 });
+
+// 반려, 대체로 닫힌 주문에 발급된 가상계좌는 입금 전에 토스에서 취소해 반납한다(사용자 결정 2026-12-07).
+// 토스 결제 취소 문서(read 2026-12-07): 입금 전에는 "일반 결제와 똑같이 취소하세요. refundReceiveAccount 파라미터를 추가할 필요 없습니다."
+describe("닫힌 주문에 온 입금 대기는 가상계좌를 취소한다", () => {
+  const ORDER_ID = "order_1";
+  const PAYMENT_KEY = "pay_key_va";
+  const CANCEL_URL = `https://api.tosspayments.com/v1/payments/${PAYMENT_KEY}/cancel`;
+  const waiting = {
+    status: "WAITING_FOR_DEPOSIT",
+    paymentKey: PAYMENT_KEY,
+    method: "가상계좌",
+    virtualAccount: { accountNumber: "X" },
+  };
+  const closedOrder = (raw: Record<string, unknown> = { kept: true }) => ({
+    id: ORDER_ID,
+    user_id: "parent-1",
+    status: "canceled",
+    approval_status: "superseded",
+    paid_at: null,
+    raw,
+  });
+
+  async function send(kit: PaymentKit) {
+    applyEnv(kit);
+    return requestScenario(app, "/api/toss-webhook", {
+      name: "va-cancel",
+      body: { orderId: ORDER_ID },
+      setup: () => {},
+      headers: FROM_TOSS,
+    });
+  }
+
+  test("토스에 전액 취소를 보내고 주문 raw 에 남기며 200 이다", async () => {
+    const kit = newKit();
+    kit.state.rows.orders = () => closedOrder();
+    const canceled = { status: "CANCELED", paymentKey: PAYMENT_KEY };
+    kit.toss
+      .mockResolvedValueOnce(json(200, waiting))
+      .mockResolvedValueOnce(json(200, canceled));
+
+    const actual = await send(kit);
+
+    expect(actual).toEqual({
+      status: 200,
+      body: { status: "canceled", virtualAccountCanceled: true },
+    });
+    const effects = effectsOf(kit);
+    expect(effects.toss[1]).toMatchObject({
+      method: "POST",
+      url: CANCEL_URL,
+      headers: { "Idempotency-Key": `va-cancel-${ORDER_ID}` },
+    });
+    expect(effects.toss[1]?.body).not.toHaveProperty("cancelAmount");
+    expect(effects.toss[1]?.body).not.toHaveProperty("refundReceiveAccount");
+    expect(effects.updates).toEqual([
+      {
+        table: "orders",
+        filters: { id: ORDER_ID },
+        values: {
+          raw: {
+            kept: true,
+            virtual_account_cancel: {
+              at: "2026-12-07T00:00:00.000Z",
+              toss: canceled,
+            },
+          },
+        },
+      },
+    ]);
+    expect(effects.rpcs).toEqual([]);
+  });
+
+  test("취소가 실패하면 환불 신청 없이 주문 raw 에 실패만 남기고 200 이다", async () => {
+    const kit = newKit();
+    kit.state.rows.orders = () => closedOrder();
+    kit.toss
+      .mockResolvedValueOnce(json(200, waiting))
+      .mockResolvedValueOnce(
+        json(500, { code: "COMMON_ERROR", message: "일시적인 오류" }),
+      );
+
+    const actual = await send(kit);
+
+    expect(actual).toEqual({
+      status: 200,
+      body: { status: "canceled", virtualAccountCancelFailed: true },
+    });
+    const effects = effectsOf(kit);
+    expect(effects.rpcs).toEqual([]);
+    expect(effects.updates).toEqual([
+      {
+        table: "orders",
+        filters: { id: ORDER_ID },
+        values: {
+          raw: {
+            kept: true,
+            virtual_account_cancel_error: {
+              at: "2026-12-07T00:00:00.000Z",
+              tossCode: "COMMON_ERROR",
+            },
+          },
+        },
+      },
+    ]);
+  });
+
+  test("이미 취소를 기록한 주문은 다시 취소하지 않고 200 이다", async () => {
+    const kit = newKit();
+    kit.state.rows.orders = () =>
+      closedOrder({ virtual_account_cancel: { at: "x" } });
+    kit.toss.mockResolvedValueOnce(json(200, waiting));
+
+    const actual = await send(kit);
+
+    expect(actual).toEqual({
+      status: 200,
+      body: { status: "canceled", unchanged: true },
+    });
+    expect(effectsOf(kit).toss.map((call) => call.method)).toEqual(["GET"]);
+    expect(effectsOf(kit).updates).toEqual([]);
+  });
+});

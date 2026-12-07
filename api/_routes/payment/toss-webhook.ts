@@ -45,6 +45,7 @@ import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";
 import { validate } from "../../_lib/hono/validate.js";
+import { cancelUnpaidVirtualAccount } from "../../_lib/payment/virtualAccountCancel.js";
 import {
   type GrantProgramAccessResult,
   grantProgramAccessForOrder,
@@ -470,6 +471,28 @@ export const tossWebhook = publicFactory
           throw new Error(`fn_record_auto_cancel 실패: ${recordError.message}`);
         }
         return respond({ status: "canceled", autoCanceled: true });
+      }
+
+      // 닫힌 주문에 발급된 가상계좌(입금 대기)는 입금 전에 취소해 반납한다. 실패는 주문 기록과 로그만 남기고 200 으로 닫는다.
+      if (
+        nextStatus === "waiting_deposit" &&
+        APPROVAL_CLOSED.has(order.approval_status)
+      ) {
+        const rawRecord = asJsonRecord(order.raw);
+        if (Object.hasOwn(rawRecord, "virtual_account_cancel")) {
+          return respond({ status: "canceled", unchanged: true });
+        }
+        const canceled = await cancelUnpaidVirtualAccount(supabaseAdmin, {
+          orderId,
+          paymentKey: clean(payment.paymentKey),
+          raw: rawRecord,
+          secretKey,
+        });
+        return respond(
+          canceled
+            ? { status: "canceled", virtualAccountCanceled: true }
+            : { status: "canceled", virtualAccountCancelFailed: true },
+        );
       }
 
       if (
