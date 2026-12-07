@@ -100,6 +100,7 @@ const TOSS_CANCEL_UNAVAILABLE = new Set([
   "EXCEED_MAX_REFUND_DUE",
   "NOT_CANCELABLE_PAYMENT",
 ]);
+const TOSS_CANCELED_STATUS = new Set(["CANCELED", "PARTIAL_CANCELED"]);
 
 // 토스가 준 에러 코드는 우리 코드와 섞이지 않게 별도 멤버로 싣는다.
 function tossExtra(code: unknown): Record<string, unknown> | undefined {
@@ -414,10 +415,29 @@ export const completeRefund = createAdminApp()
               tossExtra(cancelData.code),
             );
           }
-          // 토스가 더는 이 결제를 취소할 수 없다고 했다. 그 시각을 남겨야 시스템 환불의 카드 결제도 현금 환급(fn_start_cash_refund)으로 갈 수 있다.
+          // 토스가 더는 이 결제를 취소할 수 없다고 했다. 거절 뒤 결제를 다시 조회해 판정한다(취소 전 조회 뒤 다른 경로가 취소했을 수 있다).
+          // 다시 조회한 결제에 이 환불 건의 취소가 있으면 기취소 경로처럼 그 취소로 완료 처리한다.
+          // 취소되지 않은 결제일 때만 그 시각을 남겨 시스템 환불도 현금 환급(fn_start_cash_refund)으로 갈 수 있게 한다.
+          if (!TOSS_CANCEL_UNAVAILABLE.has(String(cancelData?.code))) {
+            throw problem(
+              cancelRes.status,
+              cancelData?.message || "토스 결제취소에 실패했습니다.",
+              COMPLETE_REFUND_CODE.TOSS_CANCEL_FAILED,
+              tossExtra(cancelData?.code),
+            );
+          }
+          const freshRes = await tossFetch(
+            `${TOSS_PAYMENT_QUERY_URL}/${encodeURIComponent(paymentKey)}`,
+            { headers: { Authorization: `Basic ${auth}` } },
+          );
+          const fresh: TossPaymentLookup = await freshRes.json();
+          cancelResult = freshRes.ok
+            ? findMatchingCancel(fresh.cancels, cancelAmount, refundRequest.id)
+            : null;
           if (
-            TOSS_CANCEL_UNAVAILABLE.has(String(cancelData?.code)) &&
-            queried.status !== "CANCELED"
+            !cancelResult &&
+            freshRes.ok &&
+            !TOSS_CANCELED_STATUS.has(String(fresh.status))
           ) {
             const { error: refusedError } = await supabaseAdmin
               .from("refund_requests")
@@ -437,20 +457,22 @@ export const completeRefund = createAdminApp()
               tossExtra(cancelData?.code),
             );
           }
-          throw problem(
-            cancelRes.status,
-            cancelData?.message || "토스 결제취소에 실패했습니다.",
-            COMPLETE_REFUND_CODE.TOSS_CANCEL_FAILED,
-            tossExtra(cancelData?.code),
-          );
+          if (!cancelResult) {
+            throw problem(
+              cancelRes.status,
+              cancelData?.message || "토스 결제취소에 실패했습니다.",
+              COMPLETE_REFUND_CODE.TOSS_CANCEL_FAILED,
+              tossExtra(cancelData?.code),
+            );
+          }
+        } else {
+          cancelResult =
+            findMatchingCancel(
+              cancelData.cancels,
+              cancelAmount,
+              refundRequest.id,
+            ) || cancelData;
         }
-
-        cancelResult =
-          findMatchingCancel(
-            cancelData.cancels,
-            cancelAmount,
-            refundRequest.id,
-          ) || cancelData;
       }
 
       // 증빙 저장. 재클릭으로 기취소를 찾은 경우도 다시 저장해 둔다(첫 시도가 여기 도달하기 전에 끊겼을 수 있다).

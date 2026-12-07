@@ -278,24 +278,99 @@ describe("Hono 규칙이 강제하는 차이", () => {
     },
   );
 
-  test("이미 취소된 결제의 NOT_CANCELABLE_PAYMENT 는 취소 불가로 남기지 않는다", async () => {
+  // 취소 불가 판정은 취소 호출 전 조회가 아니라 거절 뒤 다시 조회한 상태로 한다(그 사이 다른 경로가 취소했을 수 있다, toss-webhook 과 같은 방식).
+  test("거절 뒤 다시 조회해 취소 전일 때만 취소 불가 시각을 남긴다", async () => {
     const kit = newKit();
     first.setup(kit);
     applyEnv(kit);
     hoisted.toss
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ status: "CANCELED", cancels: [] })),
+        new Response(JSON.stringify({ status: "DONE", cancels: [] })),
       )
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({ code: "NOT_CANCELABLE_PAYMENT", message: "x" }),
           { status: 403 },
         ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "DONE", cancels: [] })),
       );
     const actual = await requestScenario(app, "/api/complete-refund", first);
-    expect(actual.body).toMatchObject({ code: "TOSS_CANCEL_FAILED" });
-    expect(kit.state.updates).toEqual([]);
+    expect(actual.body).toMatchObject({ code: "CARD_CANCEL_UNAVAILABLE" });
+    expect(hoisted.toss).toHaveBeenCalledTimes(3);
+    expect(hoisted.toss.mock.calls[2]?.[1]).not.toHaveProperty("method");
+    expect(kit.state.updates).toEqual([
+      {
+        table: "refund_requests",
+        filters: { id: "7" },
+        values: { card_cancel_refused_at: "2026-12-07T00:00:00.000Z" },
+      },
+    ]);
   });
+
+  test("거절 뒤 다시 조회한 결제에 이 환불 건의 취소가 있으면 남기지 않고 완료 처리로 맞춘다", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    applyEnv(kit);
+    const mine = { cancelAmount: 5000, cancelReason: "[rr:7] 단순 변심" };
+    hoisted.toss
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "DONE", cancels: [] })),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ code: "NOT_CANCELABLE_PAYMENT", message: "x" }),
+          { status: 403 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "CANCELED", cancels: [mine] })),
+      );
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual.status).toBe(200);
+    expect(kit.state.updates).toEqual([
+      {
+        table: "refund_requests",
+        filters: { id: "7" },
+        values: { toss_cancel: mine },
+      },
+    ]);
+    expect(hoisted.userRpc).toHaveBeenCalledWith(
+      "fn_complete_refund",
+      expect.anything(),
+    );
+  });
+
+  test.each(["CANCELED", "PARTIAL_CANCELED"])(
+    "거절 뒤 다시 조회한 결제가 %s 이고 이 건의 취소가 없으면 남기지 않는다",
+    async (status) => {
+      const kit = newKit();
+      first.setup(kit);
+      applyEnv(kit);
+      hoisted.toss
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ status: "DONE", cancels: [] })),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({ code: "NOT_CANCELABLE_PAYMENT", message: "x" }),
+            { status: 403 },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              status,
+              cancels: [{ cancelAmount: 1000, cancelReason: "[rr:9] 남의 것" }],
+            }),
+          ),
+        );
+      const actual = await requestScenario(app, "/api/complete-refund", first);
+      expect(actual.body).toMatchObject({ code: "TOSS_CANCEL_FAILED" });
+      expect(kit.state.updates).toEqual([]);
+    },
+  );
 
   test("POST 가 아니면 405 와 Allow", async () => {
     const kit = newKit();
