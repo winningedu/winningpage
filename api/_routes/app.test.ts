@@ -228,6 +228,8 @@ describe("vercel.json rewrite", () => {
       "/api/selfeval/reports/..",
       "/api/qna/../goal",
       "/api/qna/posts/..",
+      "/api/checkout/../goal",
+      "/api/checkout/order/..",
     ];
     expect(
       dotted.filter((url) => destinationOf(url)?.startsWith("/api/app")),

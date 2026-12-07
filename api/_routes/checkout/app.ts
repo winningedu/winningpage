@@ -1,0 +1,7 @@
+// 결제 화면 영역 앱(주문 조회, 쿠폰, 약관 동의, 수락과 반려). 루트 앱(api/_routes/app.ts)이 .route("/api/checkout", checkout) 로 붙인다.
+// 라우트마다 하위 앱을 여기서 .route() 로 잇는다. vercel.json 이 /api/checkout 아래 경로를 /api/app 진입 함수로 보낸다(api/_routes/app.test.ts 가 본다).
+
+import { userFactory } from "../../_lib/hono/factory.js";
+import { checkoutOrder } from "./order.js";
+
+export const checkout = userFactory.createApp().route("/order", checkoutOrder);
