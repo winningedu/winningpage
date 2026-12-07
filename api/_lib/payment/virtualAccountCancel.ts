@@ -6,6 +6,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Json } from "../../../src/types/database.types.js";
+import { getEnv } from "../supabaseAdmin.js";
 import { tossFetch } from "../tossFetch.js";
 
 interface CancelTarget {
@@ -16,6 +17,7 @@ interface CancelTarget {
 }
 
 const TOSS_PAYMENT_URL = "https://api.tosspayments.com/v1/payments";
+const TOSS_PAYMENT_BY_ORDER_URL = `${TOSS_PAYMENT_URL}/orders`;
 const CANCEL_REASON =
   "학부모가 반려하거나 대체한 신청의 가상계좌라 입금 전에 취소합니다.";
 
@@ -70,4 +72,53 @@ export async function cancelUnpaidVirtualAccount(
     console.error("가상계좌 취소 기록 실패:", orderId, error);
   }
   return Object.hasOwn(marker, "virtual_account_cancel");
+}
+
+/**
+ * 학부모가 반려하거나 대체해 닫은 주문에 미입금 가상계좌가 발급돼 있으면 취소한다(반려, 대체 라우트가 RPC 성공 뒤 부른다).
+ * 주문은 pending 일 때만 닫히므로(WC040) 가상계좌가 있는 경우는 승인 요청이 끊겨 주문에 반영되지 않은 때뿐이고, 그때는 결제 시작 표시
+ * (payment_started_at)가 남아 있다. 표시가 없으면 토스를 부르지 않는다. 상태의 정본은 토스 조회다. 어떤 실패도 던지지 않는다(반려를 막지 않는다).
+ */
+export async function cancelVirtualAccountAfterClose(
+  supabaseAdmin: SupabaseClient,
+  orderId: string,
+): Promise<void> {
+  try {
+    const { data: order, error } = await supabaseAdmin
+      .from("orders")
+      .select("id, payment_started_at, raw")
+      .eq("id", orderId)
+      .maybeSingle();
+    if (error || !order) {
+      console.error("가상계좌 취소 확인용 주문 조회 실패:", orderId, error);
+      return;
+    }
+    if (!order.payment_started_at) return;
+
+    const secretKey = getEnv("TOSS_SECRET_KEY");
+    if (!secretKey) {
+      console.error("가상계좌 취소 확인에 TOSS_SECRET_KEY 가 없음:", orderId);
+      return;
+    }
+    const auth = Buffer.from(`${secretKey}:`).toString("base64");
+    const res = await tossFetch(
+      `${TOSS_PAYMENT_BY_ORDER_URL}/${encodeURIComponent(orderId)}`,
+      { headers: { Authorization: `Basic ${auth}` } },
+    );
+    const payment = (await res.json()) as Record<string, unknown>;
+    if (!res.ok || payment?.status !== "WAITING_FOR_DEPOSIT") return;
+
+    const raw =
+      order.raw && typeof order.raw === "object" && !Array.isArray(order.raw)
+        ? (order.raw as Record<string, unknown>)
+        : {};
+    await cancelUnpaidVirtualAccount(supabaseAdmin, {
+      orderId,
+      paymentKey: String(payment.paymentKey ?? "").trim(),
+      raw,
+      secretKey,
+    });
+  } catch (cause) {
+    console.error("가상계좌 취소 확인 실패:", orderId, cause);
+  }
 }
