@@ -60,6 +60,8 @@ export const myOrder = z.object({
   paid_at: z.string().nullable(),
   status: z.string(),
   approval_status: z.string(),
+  // parent_pays 학부모 결제, consent_only 학부모가 동의만 하고 학생이 결제.
+  approval_method: z.string(),
   reject_reason: z.string().nullable(),
   method: z.string().nullable(),
   vat: z.union([z.string(), z.number()]).nullable(),

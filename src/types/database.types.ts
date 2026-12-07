@@ -4767,7 +4767,10 @@ export type Database = {
       orders: {
         Row: {
           amount: number;
+          approval_method: string;
           approval_status: string;
+          consented_at: string | null;
+          consented_by: string | null;
           coupon_id: string | null;
           created_at: string;
           customer_email: string;
@@ -4791,7 +4794,10 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           amount: number;
+          approval_method?: string;
           approval_status?: string;
+          consented_at?: string | null;
+          consented_by?: string | null;
           coupon_id?: string | null;
           created_at?: string;
           customer_email: string;
@@ -4814,7 +4820,10 @@ export type Database = {
         };
         Update: {
           amount?: number;
+          approval_method?: string;
           approval_status?: string;
+          consented_at?: string | null;
+          consented_by?: string | null;
           coupon_id?: string | null;
           created_at?: string;
           customer_email?: string;
@@ -4848,6 +4857,13 @@ export type Database = {
             columns: ["coupon_id"];
             isOneToOne: false;
             referencedRelation: "coupons";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "orders_consented_by_fkey";
+            columns: ["consented_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
           {
@@ -9045,7 +9061,11 @@ export type Database = {
         Returns: undefined;
       };
       fn_admin_transition_refund: {
-        Args: { p_action: string; p_reason?: string; p_refund_request_id: number };
+        Args: {
+          p_action: string;
+          p_reason?: string;
+          p_refund_request_id: number;
+        };
         Returns: {
           admin_memo: string | null;
           amount: number;
@@ -9318,6 +9338,17 @@ export type Database = {
           p_source_kind: string;
         };
         Returns: string;
+      };
+      fn_consent_enrollment: {
+        Args: { p_order_id: string };
+        Returns: {
+          amount: number;
+          approval_method: string;
+          approval_status: string;
+          consented_at: string;
+          order_id: string;
+          status: string;
+        }[];
       };
       fn_coupon_by_code:
         | {

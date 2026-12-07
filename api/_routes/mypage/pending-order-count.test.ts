@@ -71,6 +71,7 @@ describe("GET /api/mypage/pending-order-count", () => {
           ["eq", ["parent_profile_id", ME]],
           ["eq", ["status", "pending"]],
           ["in", ["approval_status", ["requested", "approved"]]],
+          ["eq", ["approval_method", "parent_pays"]],
         ],
       },
     ]);

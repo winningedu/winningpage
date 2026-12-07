@@ -10,6 +10,7 @@ export const checkoutOrderResponse = z.looseObject({
     id: z.string(),
     status: z.string(),
     approval_status: z.string(),
+    approval_method: z.string(),
     order_name: z.string().nullable(),
     list_amount: z.number(),
     discount_amount: z.number(),

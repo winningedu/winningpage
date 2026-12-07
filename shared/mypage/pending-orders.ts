@@ -12,6 +12,7 @@ export const myPendingOrder = z.object({
   amount: z.number(),
   status: z.string(),
   approval_status: z.string(),
+  approval_method: z.string(),
   student_profile_id: z.string(),
   created_at: z.string(),
   order_items: z.array(orderItem),

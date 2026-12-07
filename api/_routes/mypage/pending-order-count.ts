@@ -28,7 +28,9 @@ export const pendingOrderCount = userFactory
       .select("id", { count: "exact", head: true })
       .eq("parent_profile_id", c.var.user.id)
       .eq("status", "pending")
-      .in("approval_status", ["requested", "approved"]);
+      .in("approval_status", ["requested", "approved"])
+      // 학부모가 동의만 한 주문은 학생의 결제를 기다리는 것이라 학부모의 "결제 요청" 수에서 뺀다.
+      .eq("approval_method", "parent_pays");
     if (error) throw error;
     return c.json({
       count: count ?? 0,

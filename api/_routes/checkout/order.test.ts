@@ -90,7 +90,7 @@ describe("GET /api/checkout/order", () => {
           [
             "select",
             [
-              "id, status, approval_status, order_name, list_amount, discount_amount, amount, student_profile_id",
+              "id, status, approval_status, approval_method, order_name, list_amount, discount_amount, amount, student_profile_id",
             ],
           ],
           ["eq", ["id", "o1"]],

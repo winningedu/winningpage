@@ -289,11 +289,11 @@ describe("학생 결제는 승인 방식과 결제자를 맞춰 본다", () => {
   );
   if (!first) throw new Error("기준 시나리오가 없다");
 
-  function setupOrder(
+  const setupOrder = (
     kit: PaymentKit,
     payer: string,
     over: Record<string, unknown>,
-  ) {
+  ) => {
     first.setup(kit);
     kit.state.user = { id: payer, email: "p@example.com" } as never;
     kit.state.rows.orders = () => ({
@@ -311,7 +311,7 @@ describe("학생 결제는 승인 방식과 결제자를 맞춰 본다", () => {
       ...over,
     });
     kit.state.rpc.fn_is_linked_pair = () => ({ data: true, error: null });
-  }
+  };
 
   const finalized = (kit: PaymentKit) =>
     kit.rpcCalls.some((call) => call.name === "fn_finalize_paid_order");

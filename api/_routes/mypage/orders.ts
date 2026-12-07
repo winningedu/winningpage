@@ -26,7 +26,7 @@ const guard = user({
 });
 
 const ORDER_COLUMNS =
-  "id, order_name, amount, paid_at, status, approval_status, reject_reason, method, vat:raw->>vat, card:raw->card, virtual_account:raw->virtualAccount, easy_pay:raw->easyPay, cash_receipt:raw->cashReceipt, approved_at:raw->>approvedAt, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title))";
+  "id, order_name, amount, paid_at, status, approval_status, approval_method, reject_reason, method, vat:raw->>vat, card:raw->card, virtual_account:raw->virtualAccount, easy_pay:raw->easyPay, cash_receipt:raw->cashReceipt, approved_at:raw->>approvedAt, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title))";
 
 const REFUND_COLUMNS =
   "id, order_id, order_name, amount, gross_amount, reason, status, approval_status, student_profile_id, created_at, quote, order_item_ids, terms_version";
@@ -40,7 +40,8 @@ export const orders = userFactory
       client
         .from("orders")
         .select(ORDER_COLUMNS)
-        .or(`user_id.eq.${me},student_profile_id.eq.${me}`)
+        // 동의만 한 주문은 결제자(user_id)가 학생이라 학부모는 parent_profile_id 로 찾는다. 학부모 결제 주문은 둘이 같아 결과가 같다.
+        .or(`parent_profile_id.eq.${me},student_profile_id.eq.${me}`)
         .in("status", [
           "pending",
           "paid",

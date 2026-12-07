@@ -24,7 +24,7 @@ const guard = user({
 
 // list_amount, discount_amount, coupon_redemptions 는 확인 모달의 원금, 할인 금액, 쿠폰 행 분해용이다.
 const PENDING_COLUMNS =
-  "id, order_name, amount, status, approval_status, student_profile_id, created_at, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title))";
+  "id, order_name, amount, status, approval_status, approval_method, student_profile_id, created_at, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title))";
 
 export const pendingOrders = userFactory
   .createApp()

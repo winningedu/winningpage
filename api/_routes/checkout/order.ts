@@ -34,7 +34,7 @@ export const checkoutOrder = userFactory
     const { data: order, error } = await db
       .from("orders")
       .select(
-        "id, status, approval_status, order_name, list_amount, discount_amount, amount, student_profile_id",
+        "id, status, approval_status, approval_method, order_name, list_amount, discount_amount, amount, student_profile_id",
       )
       .eq("id", orderId)
       .maybeSingle();
