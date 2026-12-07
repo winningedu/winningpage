@@ -209,6 +209,38 @@ select pg_temp.expect_text(
   'true'
 );
 
+-- 10-2) 학생이 결제한 가상계좌 주문의 환불: 학생 명의 계좌가 없으면 학부모 명의 계좌 신청으로 표시한다(WC131 은 그 밖의 주문).
+select pg_temp.mk_request('sp-order-7');
+select pg_temp.mk_request('sp-order-8');
+select pg_temp.as_user((select v from fx where k = 'parent'));
+select public.fn_consent_enrollment('sp-order-7');
+select public.fn_consent_enrollment('sp-order-8');
+update public.orders set status = 'paid', paid_at = '2026-12-07T01:00:00Z', raw = '{"virtualAccount": {"bank": "신한"}}'::jsonb where id = 'sp-order-7';
+update public.orders set status = 'paid', paid_at = '2026-12-07T01:00:00Z', raw = '{}'::jsonb where id = 'sp-order-8';
+select public.fn_grant_program_access_for_order('sp-order-7', (select v from fx where k = 'student'), '2026-12-07T01:00:00Z');
+select public.fn_grant_program_access_for_order('sp-order-8', (select v from fx where k = 'student'), '2026-12-07T01:00:00Z');
+
+select pg_temp.as_user((select v from fx where k = 'student'));
+create temp table parent_named (k text primary key, id bigint);
+insert into parent_named select 'sp-order-7', (public.fn_request_refund('sp-order-7', '변심', null, null, null, null, true)).id;
+select pg_temp.expect_text('표시한 신청', (select account_parent_named::text from public.refund_requests where id = (select id from parent_named where k = 'sp-order-7')), 'true');
+select pg_temp.expect_text('학생 신청은 학부모 승인을 기다린다', (select approval_status from public.refund_requests where id = (select id from parent_named where k = 'sp-order-7')), 'requested');
+select pg_temp.expect_text(
+  '가상계좌가 아닌 주문의 표시',
+  pg_temp.state_of($$select public.fn_request_refund('sp-order-8', '변심', null, null, null, null, true)$$),
+  'WC131'
+);
+select pg_temp.expect_text(
+  '표시 없는 신청의 기본값',
+  (select (public.fn_request_refund('sp-order-8', '변심')).account_parent_named::text),
+  'false'
+);
+
+select pg_temp.as_user((select v from fx where k = 'parent'));
+select public.fn_respond_refund((select id from parent_named where k = 'sp-order-7'), true, null, '신한', '110123456789', '김학부모');
+select pg_temp.expect_text('승인 뒤에도 표시가 남는다', (select account_parent_named::text from public.refund_requests where id = (select id from parent_named where k = 'sp-order-7')), 'true');
+select pg_temp.expect_text('승인한 신청의 계좌 예금주', (select refund_holder from public.refund_requests where id = (select id from parent_named where k = 'sp-order-7')), '김학부모');
+
 -- 11) 새 함수는 서버 전용이다(anon, authenticated 실행 불가).
 select pg_temp.expect_text(
   'claim 은 authenticated 가 실행할 수 없다',
