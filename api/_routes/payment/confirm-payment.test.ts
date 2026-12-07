@@ -545,14 +545,22 @@ describe("토스 호출 전에 주문을 잡는다", () => {
       ]);
     });
 
-    test("토스 호출이 시간 초과로 끝나도 지우고 오류를 그대로 올린다", async () => {
+    test("이미 처리된 결제 재조회가 취소로 확정되면 지운다", async () => {
       const kit = newKit();
       first.setup(kit);
       kit.state.rpc.fn_claim_order_payment = claimed;
       applyEnv(kit);
-      hoisted.toss.mockRejectedValue(new Error("timeout"));
+      hoisted.toss
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ code: "ALREADY_PROCESSED_PAYMENT" }), {
+            status: 400,
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ status: "CANCELED" }), { status: 200 }),
+        );
       const actual = await requestScenario(app, "/api/confirm-payment", first);
-      expect(actual.status).toBe(500);
+      expect(actual.status).toBe(409);
       expect(releases(kit)).toHaveLength(1);
     });
 
@@ -583,6 +591,80 @@ describe("토스 호출 전에 주문을 잡는다", () => {
       applyEnv(kit);
       const actual = await requestScenario(app, "/api/confirm-payment", first);
       expect(actual.status).toBe(200);
+      expect(releases(kit)).toEqual([]);
+    });
+  });
+
+  describe("토스 결과가 불확실하면 표시를 지우지 않는다(5분 뒤 스스로 풀린다)", () => {
+    const releases = (kit: PaymentKit) =>
+      kit.rpcCalls.filter((call) => call.name === "fn_release_order_payment");
+
+    test("토스 호출이 시간 초과로 끝나면 지우지 않고 오류를 그대로 올린다", async () => {
+      const kit = newKit();
+      first.setup(kit);
+      kit.state.rpc.fn_claim_order_payment = claimed;
+      applyEnv(kit);
+      hoisted.toss.mockRejectedValue(new Error("timeout"));
+      const actual = await requestScenario(app, "/api/confirm-payment", first);
+      expect(actual.status).toBe(500);
+      expect(releases(kit)).toEqual([]);
+    });
+
+    test("토스가 5xx 로 답하면 지우지 않는다", async () => {
+      const kit = newKit();
+      first.setup(kit);
+      kit.state.rpc.fn_claim_order_payment = claimed;
+      applyEnv(kit);
+      hoisted.toss.mockImplementation(
+        async () =>
+          new Response(
+            JSON.stringify({ code: "FAILED_INTERNAL_SYSTEM_PROCESSING" }),
+            {
+              status: 500,
+            },
+          ),
+      );
+      const actual = await requestScenario(app, "/api/confirm-payment", first);
+      expect(actual.status).toBe(500);
+      expect(actual.body).toMatchObject({ code: "TOSS_CONFIRM_FAILED" });
+      expect(releases(kit)).toEqual([]);
+    });
+
+    test("이미 처리된 결제 재조회가 실패하면 지우지 않는다", async () => {
+      const kit = newKit();
+      first.setup(kit);
+      kit.state.rpc.fn_claim_order_payment = claimed;
+      applyEnv(kit);
+      hoisted.toss
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ code: "ALREADY_PROCESSED_PAYMENT" }), {
+            status: 400,
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ code: "NOT_FOUND_PAYMENT" }), {
+            status: 404,
+          }),
+        );
+      const actual = await requestScenario(app, "/api/confirm-payment", first);
+      expect(actual.body).toMatchObject({ code: "TOSS_CONFIRM_FAILED" });
+      expect(releases(kit)).toEqual([]);
+    });
+
+    test("이미 처리된 결제 재조회 호출이 던지면 지우지 않는다", async () => {
+      const kit = newKit();
+      first.setup(kit);
+      kit.state.rpc.fn_claim_order_payment = claimed;
+      applyEnv(kit);
+      hoisted.toss
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ code: "ALREADY_PROCESSED_PAYMENT" }), {
+            status: 400,
+          }),
+        )
+        .mockRejectedValueOnce(new Error("network"));
+      const actual = await requestScenario(app, "/api/confirm-payment", first);
+      expect(actual.status).toBe(500);
       expect(releases(kit)).toEqual([]);
     });
   });

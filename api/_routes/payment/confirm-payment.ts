@@ -125,6 +125,13 @@ const STATUS_WAITING_DEPOSIT = "waiting_deposit";
 // 복구될 수 있어야 한다(실패 기록이 pending 만 덮으므로 재시도 자체는 안전하다).
 const STATUS_CANCELED = "canceled";
 const STATUS_FAILED = "failed";
+// 토스 조회가 승인되지 않았다고 확정하는 상태. 이 상태면 결제 시작 표시를 지운다.
+const TERMINAL_TOSS_STATUSES = new Set([
+  "CANCELED",
+  "PARTIAL_CANCELED",
+  "ABORTED",
+  "EXPIRED",
+]);
 // refunded 는 fn_complete_refund 로만 도달하는 종결 상태다(웹훅/토스 응답으로는
 // 오지 않는다). 재승인 호출을 걸어 부활을 막는다, DB 트리거(sql/71 WC039)가
 // orders.status 를 refunded 에서 되돌리는 UPDATE 자체를 막는 이중 방어선이다.
@@ -591,8 +598,12 @@ export const confirmPayment = userFactory
         // 토스 승인 API 호출. 주문이 있으면 DB 금액을, 없으면 요청 금액을 사용한다.
         const confirmAmount = order ? Number(order.amount) : Number(amount);
         const auth = Buffer.from(`${secretKey}:`).toString("base64");
-        // 승인 호출이 실패하거나 시간 초과로 끝나면 이 요청이 남긴 결제 시작 표시만 지운다(다시 결제하면 다시 남는다).
+        // 결제 시작 표시는 토스가 승인하지 않았다고 확정한 응답일 때만 지운다(4xx 승인 거절, 재조회로 취소, 만료 확정).
+        // 결과가 불확실하면(시간 초과, 네트워크 예외, 던져진 모든 오류, 토스 5xx, 재조회 실패) 지우지 않는다.
+        // 이유: 그 사이 토스가 승인했을 수 있어서, 지워서 반려를 열면 돈이 나간 주문을 학부모가 반려할 수 있다.
+        // 남긴 표시는 fn_order_payment_hold_interval(5분)이 지나면 스스로 무시되고, 그 안에 학생이 다시 시도하면 ALREADY_PROCESSED 복구가 주문을 확정한다.
         // 승인이 성공하면 지우지 않는다. 주문이 paid 로 넘어가면 반려는 WC040 으로 이미 막히고, 표시는 결제를 시작한 시각의 기록으로 남는다.
+        let definiteFailure = false;
         let data: TossPaymentData;
         try {
           const tossRes = await tossFetch(TOSS_CONFIRM_URL, {
@@ -642,6 +653,9 @@ export const confirmPayment = userFactory
               ) {
                 data = queried;
               } else if (queryRes.ok) {
+                definiteFailure = TERMINAL_TOSS_STATUSES.has(
+                  queried?.status ?? "",
+                );
                 console.error(
                   "이미 처리된 결제 재조회 성공했으나 상태가 회수 불가:",
                   orderId,
@@ -681,11 +695,12 @@ export const confirmPayment = userFactory
                   .eq("id", orderId)
                   .eq("status", STATUS_PENDING);
               }
+              definiteFailure = tossRes.status < 500;
               throw tossConfirmFailed(tossRes.status, data);
             }
           }
         } catch (error) {
-          if (order)
+          if (order && definiteFailure)
             await releaseOrderPayment(supabaseAdmin, orderId, claimedAt);
           throw error;
         }
