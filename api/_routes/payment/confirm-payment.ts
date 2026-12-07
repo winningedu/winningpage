@@ -281,7 +281,10 @@ export const confirmPayment = userFactory
           if (order.approval_status !== APPROVAL_APPROVED) {
             throw new ProblemError(
               409,
-              "학부모 승인이 완료되지 않은 주문입니다.",
+              // 학생 결제창이 열린 동안 학부모가 반려했으면 학생에게 반려를 알린다(토스 승인 전).
+              order.approval_status === "rejected"
+                ? "학부모가 결제 요청을 반려해 결제하지 못했습니다."
+                : "학부모 승인이 완료되지 않은 주문입니다.",
               CODE.ORDER_NOT_APPROVED,
               {
                 orderStatus: order.status,

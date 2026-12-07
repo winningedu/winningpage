@@ -370,6 +370,7 @@ describe("학생 결제는 승인 방식과 결제자를 맞춰 본다", () => {
     expect(actual.body).toMatchObject({
       code: "ORDER_NOT_APPROVED",
       approvalStatus: "rejected",
+      detail: "학부모가 결제 요청을 반려해 결제하지 못했습니다.",
     });
     expect(hoisted.toss).not.toHaveBeenCalled();
   });
