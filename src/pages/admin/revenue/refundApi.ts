@@ -2,9 +2,9 @@
 // 돈과 환불 상태를 바꾸는 POST 는 Idempotency-Key 를 싣는다(@/lib/http/idempotency). 실패한 같은 요청은 같은 키, 성공 뒤에는 새 키다.
 
 import { queryOptions } from "@tanstack/react-query";
-import { z } from "zod";
 import { api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
+import { completeRefundResponse } from "../../../../shared/payment/complete-refund.js";
 import {
   type RefundCashCompleteBody,
   type RefundTransitionBody,
@@ -77,15 +77,19 @@ export function completeCashRefund(id: number, body: RefundCashCompleteBody) {
   return post(cashCompleteKey, `${BASE}/${id}/cash-complete`, body);
 }
 
-// 응답 모양은 서버(api/_routes/complete-refund.ts)가 정한다. 화면은 성공 여부만 쓴다.
-const cardRefundResultSchema = z.object({
-  alreadyCompleted: z.boolean().optional(),
-  refund: z.unknown().optional(),
-});
+const cardRefundKey = idempotencyKey();
 
-/** 카드 환불. 토스 결제취소가 성공해야만 완료로 바뀐다. 서버가 환불 건 id 로 토스 멱등 키를 고정한다. */
-export function completeCardRefund(refundRequestId: number) {
-  return api
-    .post("complete-refund", { json: { refundRequestId } })
-    .json(cardRefundResultSchema);
+/**
+ * 카드 환불. 토스 결제취소가 성공해야만 완료로 바뀐다. 서버가 환불 건 id 로 토스 멱등 키를 고정하고,
+ * 돈을 바꾸는 POST 라 Idempotency-Key 도 필수다(api/_routes/payment/complete-refund.ts). 계약은 shared/payment/complete-refund.ts 다.
+ */
+export async function completeCardRefund(refundRequestId: number) {
+  const path = "complete-refund";
+  const json = { refundRequestId };
+  const call = cardRefundKey.start(path, json);
+  const result = await api
+    .post(path, { json, headers: call.headers })
+    .json(completeRefundResponse);
+  call.done();
+  return result;
 }
