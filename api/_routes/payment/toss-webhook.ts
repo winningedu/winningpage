@@ -64,6 +64,7 @@ interface TossPayment {
   approvedAt?: string | null;
   cancels?: unknown[] | null;
   balanceAmount?: number | null;
+  virtualAccount?: unknown;
   message?: string;
   code?: string;
 }
@@ -131,6 +132,10 @@ const APPROVAL_CLOSED = new Set(["rejected", "superseded"]);
 const TOSS_PAYMENT_URL = "https://api.tosspayments.com/v1/payments";
 const AUTO_CANCEL_REASON =
   "학부모가 반려하거나 대체한 신청의 결제라 자동 취소합니다.";
+
+function isVirtualAccountPayment(payment: TossPayment) {
+  return payment.virtualAccount != null || payment.method === "가상계좌";
+}
 
 function autoCancelIdempotencyKey(orderId: string) {
   return `auto-cancel-${orderId}`;
@@ -315,6 +320,7 @@ export const tossWebhook = publicFactory
         // 첫 실패에서 실패 기록과 시스템 환불 신청(학부모 명의, 승인, 전액)을 한 트랜잭션 RPC 로 남기고 200 으로 닫는다(사용자 결정 2026-12-07).
         // 관리자가 환불처리(complete-refund)로 마친다. 인증 없는 엔드포인트라 토스의 오류 문구와 코드는 바디에 싣지 않는다(주문 기록과 로그에만 남긴다).
         const openAutoCancelRefund = async (
+          kind: "card_cancel_failed" | "virtual_account_deposit",
           reason: string,
           tossCode: string | null,
         ) => {
@@ -322,7 +328,7 @@ export const tossWebhook = publicFactory
             "fn_open_auto_cancel_refund",
             {
               p_order_id: orderId,
-              p_kind: "card_cancel_failed",
+              p_kind: kind,
               p_paid_at: payment.approvedAt ?? null,
               p_method: payment.method ?? null,
               p_failure: { at: new Date().toISOString(), reason, tossCode },
@@ -346,20 +352,38 @@ export const tossWebhook = publicFactory
             );
           }
           console.error(
-            "toss-webhook: 늦은 승인 자동 취소 실패, 시스템 환불 신청을 만들었다:",
+            "toss-webhook: 닫힌 주문의 결제라 시스템 환불 신청을 만들었다:",
             orderId,
             reason,
             tossCode,
           );
-          return respond({ status: "canceled", autoCancelFailed: true });
+          return respond(
+            kind === "virtual_account_deposit"
+              ? { status: "canceled", lateDepositRefund: true }
+              : { status: "canceled", autoCancelFailed: true },
+          );
         };
+        // 가상계좌 입금은 환불계좌 없이 취소할 수 없다(토스 결제 취소 문서, read 2026-12-07: "구매자가 가상계좌에 입금한 후에 결제를
+        // 취소하려면 환불을 위해 구매자의 환불계좌 정보가 필요합니다."). 토스를 부르지 않고 계좌 없는 시스템 환불 신청을 만든다.
+        // 학부모가 마이페이지에서 계좌를 넣으면 관리자가 환불처리로 마친다.
+        if (isVirtualAccountPayment(payment)) {
+          return openAutoCancelRefund(
+            "virtual_account_deposit",
+            "virtual_account_deposit",
+            null,
+          );
+        }
         const paymentKey = clean(payment.paymentKey);
         if (!paymentKey) {
           console.error(
             "toss-webhook: 늦은 승인 자동 취소에 paymentKey 가 없음:",
             orderId,
           );
-          return openAutoCancelRefund("payment_key_missing", null);
+          return openAutoCancelRefund(
+            "card_cancel_failed",
+            "payment_key_missing",
+            null,
+          );
         }
         const cancelRes = await tossFetch(
           `${TOSS_PAYMENT_URL}/${encodeURIComponent(paymentKey)}/cancel`,
@@ -396,6 +420,7 @@ export const tossWebhook = publicFactory
           }
           if (clean(recheck.status) !== "CANCELED") {
             return openAutoCancelRefund(
+              "card_cancel_failed",
               "toss_cancel_failed",
               cancelData?.code ?? null,
             );

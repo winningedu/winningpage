@@ -29,4 +29,6 @@ export const tossWebhookResponse = z.looseObject({
   autoCanceled: z.boolean().optional(),
   // 늦은 승인 자동 취소가 실패해 시스템 환불 신청을 만들었다(관리자가 환불처리로 마친다).
   autoCancelFailed: z.boolean().optional(),
+  // 닫힌 주문에 가상계좌 입금이 와서 계좌 없는 시스템 환불 신청을 만들었다(학부모가 계좌를 넣은 뒤 관리자가 마친다).
+  lateDepositRefund: z.boolean().optional(),
 });

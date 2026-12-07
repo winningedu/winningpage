@@ -242,6 +242,48 @@ describe("반려, 대체된 주문의 늦은 승인은 자동 취소한다", () 
     },
   );
 
+  test("가상계좌 입금이 닫힌 주문에 오면 토스 취소를 부르지 않고 계좌 없는 시스템 환불 신청을 만들고 200 이다", async () => {
+    const kit = newKit();
+    kit.state.rows.orders = () => closedOrder();
+    const deposited = {
+      ...done,
+      method: "가상계좌",
+      virtualAccount: { accountNumber: "X" },
+    };
+    kit.toss.mockResolvedValueOnce(json(200, deposited));
+    kit.state.rpc.fn_open_auto_cancel_refund = () => ({
+      data: { id: 43 },
+      error: null,
+    });
+
+    const actual = await send(kit);
+
+    // 입금 뒤 취소에는 환불계좌가 있어야 해서(토스 결제 취소 문서, read 2026-12-07) 학부모가 마이페이지에서 계좌를 넣은 뒤 관리자가 처리한다.
+    expect(actual).toEqual({
+      status: 200,
+      body: { status: "canceled", lateDepositRefund: true },
+    });
+    const effects = effectsOf(kit);
+    expect(effects.toss.map((call) => call.method)).toEqual(["GET"]);
+    expect(effects.updates).toEqual([]);
+    expect(effects.rpcs).toEqual([
+      {
+        name: "fn_open_auto_cancel_refund",
+        args: {
+          p_order_id: ORDER_ID,
+          p_kind: "virtual_account_deposit",
+          p_paid_at: done.approvedAt,
+          p_method: "가상계좌",
+          p_failure: {
+            at: "2026-12-07T00:00:00.000Z",
+            reason: "virtual_account_deposit",
+            tossCode: null,
+          },
+        },
+      },
+    ]);
+  });
+
   test("자동 취소를 기록한 주문에 DONE 이 다시 오면 다시 취소하지 않고 200 이다", async () => {
     const kit = newKit();
     kit.state.rows.orders = () =>
