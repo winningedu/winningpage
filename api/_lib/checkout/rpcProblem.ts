@@ -40,6 +40,14 @@ export const RESPOND_PROBLEMS: RpcProblemTable = {
   },
 };
 
+/** fn_consent_enrollment: 주문 없음, 학부모 아님, 이미 처리됨(승인 축, 주문 상태 축). 코드는 fn_respond_enrollment 와 같다. */
+export const CONSENT_PROBLEMS: RpcProblemTable = {
+  WC021: NOT_FOUND,
+  WC022: NOT_PARENT,
+  WC023: NOT_PENDING,
+  WC040: NOT_PENDING,
+};
+
 /** fn_parent_create_enrollment: 원 주문 없음, 학부모 아님, 원 주문이 이미 처리됨. */
 export const CREATE_PROBLEMS: RpcProblemTable = {
   WC051: NOT_FOUND,
