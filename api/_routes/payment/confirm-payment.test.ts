@@ -845,6 +845,26 @@ describe("확정 전에 닫힌 주문의 늦은 승인", () => {
     );
   });
 
+  test("이미 현금으로 돌려준 시스템 환불 신청이 있으면 토스 취소를 부르지 않고 409 로 환불 안내를 한다", async () => {
+    const kit = newKit();
+    closedAfterFinalize(kit, "rejected");
+    kit.state.rpc.fn_late_cancel_blocked = () => ({ data: true, error: null });
+    applyEnv(kit);
+    hoisted.toss.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ status: "DONE", method: "카드", paymentKey: "pk_1" }),
+      ),
+    );
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+
+    expect(actual.status).toBe(409);
+    expect(actual.body).toMatchObject({
+      code: "ORDER_NOT_APPROVED",
+      autoCanceled: false,
+    });
+    expect(hoisted.toss).toHaveBeenCalledTimes(1);
+  });
+
   test("주문이 아직 승인 상태면 기존처럼 500 이고 토스 취소를 부르지 않는다", async () => {
     const kit = newKit();
     first.setup(kit);

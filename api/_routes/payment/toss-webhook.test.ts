@@ -224,6 +224,7 @@ describe("반려, 대체된 주문의 늦은 승인은 자동 취소한다", () 
       expect(effects.updates).toEqual([]);
       // 대장(REV-04)의 결제사 거래번호는 취소 항목의 transactionKey 라 마지막 취소 항목을 따로 넘긴다.
       expect(effects.rpcs).toEqual([
+        { name: "fn_late_cancel_blocked", args: { p_order_id: ORDER_ID } },
         {
           name: "fn_record_auto_cancel",
           args: {
@@ -283,6 +284,26 @@ describe("반려, 대체된 주문의 늦은 승인은 자동 취소한다", () 
           },
         },
       },
+    ]);
+  });
+
+  // 첫 자동 취소 실패 뒤 관리자가 토스 거절을 기록하고 현금으로 돌려준 주문에 웹훅이 다시 오면 토스 취소를 내보내지 않는다(카드 이중 환불 방지).
+  test("이미 현금으로 돌려준 시스템 환불 신청이 있으면 토스 취소를 내보내지 않고 재시도 없이 200 이다", async () => {
+    const kit = newKit();
+    kit.state.rows.orders = () => closedOrder();
+    kit.toss.mockResolvedValueOnce(json(200, done));
+    kit.state.rpc.fn_late_cancel_blocked = () => ({ data: true, error: null });
+
+    const actual = await send(kit);
+
+    expect(actual).toEqual({
+      status: 200,
+      body: { ignored: true, reason: "refund_already_handled" },
+    });
+    const effects = effectsOf(kit);
+    expect(effects.toss.map((call) => call.method)).toEqual(["GET"]);
+    expect(effects.rpcs).toEqual([
+      { name: "fn_late_cancel_blocked", args: { p_order_id: ORDER_ID } },
     ]);
   });
 
@@ -346,6 +367,7 @@ describe("반려, 대체된 주문의 늦은 승인은 자동 취소한다", () 
     ]);
     expect(effects.updates).toEqual([]);
     expect(effects.rpcs).toEqual([
+      { name: "fn_late_cancel_blocked", args: { p_order_id: ORDER_ID } },
       {
         name: "fn_open_auto_cancel_refund",
         args: {
@@ -427,9 +449,10 @@ describe("반려, 대체된 주문의 늦은 승인은 자동 취소한다", () 
         "GET",
       ]);
       expect(effects.rpcs.map((call) => call.name)).toEqual([
+        "fn_late_cancel_blocked",
         "fn_record_auto_cancel",
       ]);
-      expect(effects.rpcs[0]?.args).toMatchObject({
+      expect(effects.rpcs[1]?.args).toMatchObject({
         p_cancel: cancelEntry,
         p_auto_cancel: { reason: "approval_rejected", toss: recheck },
       });

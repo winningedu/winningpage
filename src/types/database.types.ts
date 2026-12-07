@@ -9957,6 +9957,10 @@ export type Database = {
           title: string;
         }[];
       };
+      fn_late_cancel_blocked: {
+        Args: { p_order_id: string };
+        Returns: boolean;
+      };
       fn_local_date: { Args: { p_ts: string; p_tz: string }; Returns: string };
       fn_login_lock_begin: {
         Args: { p_account_hash: string; p_pair_hash: string };

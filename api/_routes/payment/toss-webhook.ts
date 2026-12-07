@@ -308,6 +308,8 @@ export const tossWebhook = publicFactory
             return respond({ status: "canceled", autoCancelFailed: true });
           case "late_deposit_refund":
             return respond({ status: "canceled", lateDepositRefund: true });
+          case "refund_already_handled":
+            return respond({ ignored: true, reason: "refund_already_handled" });
           case "permanent_db_error":
             return respond({
               ignored: true,

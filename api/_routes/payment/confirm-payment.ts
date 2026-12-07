@@ -360,7 +360,8 @@ async function refundIfClosedMeanwhile(
   if (
     outcome.kind !== "auto_canceled" &&
     outcome.kind !== "auto_cancel_failed" &&
-    outcome.kind !== "late_deposit_refund"
+    outcome.kind !== "late_deposit_refund" &&
+    outcome.kind !== "refund_already_handled"
   ) {
     return null;
   }

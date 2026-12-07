@@ -29,6 +29,7 @@ export type LateApprovalOutcome =
   | { kind: "auto_canceled" }
   | { kind: "auto_cancel_failed" }
   | { kind: "late_deposit_refund" }
+  | { kind: "refund_already_handled" }
   | { kind: "toss_query_failed" }
   | { kind: "permanent_db_error"; code: string | undefined };
 
@@ -141,6 +142,22 @@ export async function refundLateApproval(
       "payment_key_missing",
       null,
     );
+  }
+  // 이미 토스 거절이 기록됐거나 현금으로 돌려준 시스템 환불 신청이 있으면 토스 취소를 내보내지 않는다(카드 이중 환불 방지).
+  // 판정 RPC 오류는 던져 재시도를 부른다(취소가 나가기 전이라 안전하다).
+  const { data: blocked, error: blockedError } = await supabaseAdmin.rpc(
+    "fn_late_cancel_blocked",
+    { p_order_id: orderId },
+  );
+  if (blockedError) {
+    throw new Error(`fn_late_cancel_blocked 실패: ${blockedError.message}`);
+  }
+  if (blocked === true) {
+    console.error(
+      "늦은 승인: 이미 처리된 환불이 있어 토스 취소를 건너뛴다:",
+      orderId,
+    );
+    return { kind: "refund_already_handled" };
   }
   const cancelRes = await tossFetch(
     `${TOSS_PAYMENT_URL}/${encodeURIComponent(paymentKey)}/cancel`,
