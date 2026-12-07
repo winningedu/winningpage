@@ -16,6 +16,7 @@ import { bootstrapResponse } from "../../shared/performance/bootstrap.js";
 import { fetchEntitlement } from "./entitlement";
 import {
   fetchGoalPlanTasks,
+  fetchGoalReport,
   fetchGoalStudent,
   fetchGoalTimer,
   fetchGoalWorkbooks,
@@ -227,6 +228,33 @@ export function goalTimerSubjectsQueryOptions(userId: string | null) {
       return subjects;
     },
     enabled: !!userId,
+    ...FRESH_PER_VISIT,
+  });
+}
+
+// GET /api/goal/report 성장 리포트(GrowthReport.tsx). period는 탭(weekly/monthly), at은
+// 그 탭 안의 주/달 키다. 결과는 kind 로 나뉜 응답 그대로 캐싱한다(화면이 kind 를 해석한다).
+// 인자 없이 호출하던 모양을 그대로 두려고 at 이 없으면 한 인자로만 부른다.
+export function goalGrowthReportQueryOptions(
+  period: "weekly" | "monthly",
+  at: string | undefined,
+) {
+  return queryOptions({
+    queryKey: ["goal", "report", period, at] as const,
+    queryFn: () => fetchGoalReport(period, at),
+    ...FRESH_PER_VISIT,
+  });
+}
+
+// GET /api/goal/report 학습방향 리포트(DirectionReport.tsx). reportId 가 없으면 서버가
+// 가장 최근 리포트를 고른다.
+export function goalDirectionReportQueryOptions(
+  tab: "naesin" | "jeongsi",
+  reportId: string | undefined,
+) {
+  return queryOptions({
+    queryKey: ["goal", "report", "direction", tab, reportId] as const,
+    queryFn: () => fetchGoalReport("direction", reportId, tab),
     ...FRESH_PER_VISIT,
   });
 }
