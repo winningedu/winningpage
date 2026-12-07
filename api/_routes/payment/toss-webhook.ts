@@ -301,7 +301,17 @@ export const tossWebhook = publicFactory
       // 전이 시도는 DB 제약이 최종적으로 막지만(23514 위 isPermanentDbError 로
       // 200 처리), 여기서 먼저 걸러 토스 조회 이후의 불필요한 업데이트 시도와
       // 오해의 소지가 있는 로그를 줄인다.
+      // 반려, 대체로 종결된 주문에 온 늦은 승인은 무시하지 않고 토스 결제를 전액 취소해 돈을 돌려준다(권한은 주지 않는다).
       if (nextStatus === "paid" && APPROVAL_CLOSED.has(order.approval_status)) {
+        // 앞선 전송이 이미 취소하고 기록했다(토스 조회가 아직 DONE 을 돌려주는 짧은 사이의 재전송). 다시 부르지 않고 200 으로 닫는다.
+        // 기록이 없는 재전송은 아래 취소를 같은 멱등키로 다시 보내므로 토스가 첫 응답을 그대로 돌려준다.
+        if (Object.hasOwn(asJsonRecord(order.raw), "auto_cancel")) {
+          return respond({
+            status: "canceled",
+            autoCanceled: true,
+            unchanged: true,
+          });
+        }
         const cancelRes = await tossFetch(
           `${TOSS_PAYMENT_URL}/${encodeURIComponent(clean(payment.paymentKey))}/cancel`,
           {

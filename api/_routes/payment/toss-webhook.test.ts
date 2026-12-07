@@ -234,4 +234,35 @@ describe("반려, 대체된 주문의 늦은 승인은 자동 취소한다", () 
       ]);
     },
   );
+
+  test("자동 취소를 기록한 주문에 DONE 이 다시 오면 다시 취소하지 않고 200 이다", async () => {
+    const kit = newKit();
+    kit.state.rows.orders = () =>
+      closedOrder({
+        raw: { auto_cancel: { at: "2026-12-06T23:55:00.000Z" } },
+      });
+    kit.toss.mockResolvedValueOnce(json(200, done));
+
+    const actual = await send(kit);
+
+    expect(actual.status).toBe(200);
+    const effects = effectsOf(kit);
+    expect(effects.toss.map((call) => call.method)).toEqual(["GET"]);
+    expect(effects.updates).toEqual([]);
+  });
+
+  test("아직 응답 전(requested)인 주문은 자동 취소하지 않는다", async () => {
+    const kit = newKit();
+    kit.state.rows.orders = () =>
+      closedOrder({ status: "pending", approval_status: "requested" });
+    kit.toss.mockResolvedValueOnce(json(200, done));
+
+    const actual = await send(kit);
+
+    expect(actual).toEqual({
+      status: 200,
+      body: { ignored: true, reason: "approval_not_approved" },
+    });
+    expect(effectsOf(kit).toss.map((call) => call.method)).toEqual(["GET"]);
+  });
 });
