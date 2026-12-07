@@ -20,26 +20,7 @@
     "legacyError": 8,
     "outsideHandler": 1
   },
-  "src/components/mypage/parent/EnrollmentRequestModal.tsx": {
-    "browserDb": 1
-  },
-  "src/hooks/usePaymentConfirmation.ts": {
-    "legacyFetch": 1
-  },
   "src/lib/paidServiceAccess.ts": {
     "legacyFetch": 1
-  },
-  "src/pages/checkout/ParentCheckout.tsx": {
-    "browserDb": 6
-  },
-  "src/pages/checkout/StudentEnrollmentRequest.tsx": {
-    "browserDb": 1,
-    "legacyFetch": 1
-  },
-  "src/pages/checkout/useEnrollmentOrder.ts": {
-    "browserDb": 2
-  },
-  "src/pages/checkout/usePaymentAgreementHistory.ts": {
-    "browserDb": 1
   }
 }

@@ -13,7 +13,6 @@
     "src/components/admission/editor/AdmissionBlockEditor.tsx": 2,
     "src/components/mypage/RefundRequestModal.tsx": 4,
     "src/components/mypage/parent/RefundApprovalModal.tsx": 1,
-    "src/hooks/usePaymentConfirmation.ts": 1,
     "src/pages/checkout/ParentCheckout.tsx": 1
   }
 }

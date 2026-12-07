@@ -336,9 +336,6 @@
     "lateTypeDecl": 1,
     "objectTypeAlias": 1
   },
-  "src/hooks/usePaymentConfirmation.ts": {
-    "sharedTypeOutsideTypesFile": 4
-  },
   "src/lib/entitlement.ts": {
     "lateTypeDecl": 2,
     "objectTypeAlias": 2
@@ -378,8 +375,7 @@
     "longInlineObjectType": 2
   },
   "src/pages/checkout/StudentEnrollmentRequest.tsx": {
-    "lateTypeDecl": 3,
-    "longInlineObjectType": 1
+    "lateTypeDecl": 3
   },
   "src/pages/mypage/useMyPageProfile.ts": {
     "sharedTypeOutsideTypesFile": 1
