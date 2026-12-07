@@ -295,4 +295,18 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
       },
     ],
   },
+
+  // REV-06 일일 정산, REV-07 월별 정산. 서버 /api/admin/settlements 가 합계와 마감을 맡는 custom 화면이다(src/pages/admin/settlement/).
+  dailySettlement: {
+    title: "일일 정산",
+    custom: true,
+    customComponentKey: "dailySettlement",
+    searchPlaceholder: "",
+  },
+  monthlySettlement: {
+    title: "월별 정산",
+    custom: true,
+    customComponentKey: "monthlySettlement",
+    searchPlaceholder: "",
+  },
 };

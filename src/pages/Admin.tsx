@@ -148,6 +148,9 @@ import RefundRowActions, {
 import { refundKeys } from "./admin/revenue/refundApi";
 import SelfevalSessionsAdmin from "./admin/selfeval/SelfevalSessionsAdmin";
 import ServiceCreditAdjustEntry from "./admin/service-credit/ServiceCreditAdjustEntry";
+import DailySettlementAdmin from "./admin/settlement/DailySettlementAdmin";
+import MonthlySettlementAdmin from "./admin/settlement/MonthlySettlementAdmin";
+import SettlementMenuBadge from "./admin/settlement/SettlementMenuBadge";
 import {
   AdminConfigTabs,
   type AdminField,
@@ -462,6 +465,9 @@ const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
       { key: "refundRequests", label: "환불 신청 내역" },
       // QA 275 — 완료된 환불의 결과 원장(파일18 「환불 처리 대장」).
       { key: "refundLedger", label: "환불 처리 대장" },
+      // REV-06, REV-07. 예전 수기 장부 「일일정산」(daily_settlements)과 다른 화면이다. 합계는 매출 내역과 환불 처리 대장에서 저절로 모은다.
+      { key: "dailySettlement", label: "일일 정산" },
+      { key: "monthlySettlement", label: "월별 정산" },
       { key: "products", label: "상품관리" },
       { key: "coupons", label: "쿠폰관리" },
     ],
@@ -563,6 +569,8 @@ const CUSTOM_COMPONENT_REGISTRY: Record<
   goalStudents: GoalStudentsAdmin,
   adminAccessLogs: AccessLogsAdmin,
   revenue: RevenueAdmin,
+  dailySettlement: DailySettlementAdmin,
+  monthlySettlement: MonthlySettlementAdmin,
   memberPurge: MemberPurgeAdmin,
   memberPurgeLogs: PurgeLogsAdmin,
   growthReports: GrowthReportsAdmin,
@@ -850,6 +858,9 @@ function AdminSidebar({ activeKey }: { activeKey: string }) {
                                   </SidebarMenuButton>
                                   {item.key === "refundRequests" && (
                                     <RefundMenuBadge />
+                                  )}
+                                  {item.key === "dailySettlement" && (
+                                    <SettlementMenuBadge />
                                   )}
                                 </SidebarMenuItem>
                               </Fragment>
