@@ -83,17 +83,31 @@ function WeeklyPlanBody({ timeZone }: { timeZone: string }) {
   const todayKey = getTodayShortKeyInWeek(weekDates, new Date(), timeZone);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: TODO(useEffectEvent) weekDates는 weekOffset의 순함수라 weekOffset만 의존성으로 둔다 — 매 렌더 새 배열 참조 때문에 무한 재요청되는 것을 막는다.
-  const loadTasks = useCallback(() => {
+  const fetchWeekTasks = useCallback(
+    () =>
+      // weekDates는 항상 getWeekDates()가 만든 7일치 배열이라 첫/끝 원소가 항상 존재한다.
+      fetchGoalPlanTasks({ from: weekDates[0]!, to: weekDates[6]! }).then(
+        (r) => r as PlanTasksResult,
+      ),
+    [weekOffset],
+  );
+
+  // 주가 바뀌면 이전 주 결과를 비우고(로딩 표시) 새 주를 조회한다.
+  const [resultWeekOffset, setResultWeekOffset] = useState(weekOffset);
+  if (resultWeekOffset !== weekOffset) {
+    setResultWeekOffset(weekOffset);
     setResult(null);
-    // weekDates는 항상 getWeekDates()가 만든 7일치 배열이라 첫/끝 원소가 항상 존재한다.
-    fetchGoalPlanTasks({ from: weekDates[0]!, to: weekDates[6]! }).then((r) =>
-      setResult(r as PlanTasksResult),
-    );
-  }, [weekOffset]);
+  }
 
   useEffect(() => {
-    loadTasks();
-  }, [loadTasks]);
+    fetchWeekTasks().then(setResult);
+  }, [fetchWeekTasks]);
+
+  // 과제를 만들거나 지운 뒤 같은 주를 다시 조회한다.
+  function loadTasks() {
+    setResult(null);
+    fetchWeekTasks().then(setResult);
+  }
 
   function handleAddTask(dayLabel: string, dateYmd: string) {
     setSelectedDay(dayLabel);
