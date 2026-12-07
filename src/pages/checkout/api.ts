@@ -134,11 +134,18 @@ export function useParentCreateEnrollment() {
     mutationFn: async (json: z.input<typeof parentCreateEnrollmentBody>) => {
       const path = "checkout/parent-create-enrollment";
       const { headers, done } = parentCreateKey.start(path, json);
-      const result = await api
-        .post(path, { json, headers })
-        .json(parentCreateEnrollmentResponse);
-      done();
-      return result;
+      try {
+        const result = await api
+          .post(path, { json, headers })
+          .json(parentCreateEnrollmentResponse);
+        done();
+        return result;
+      } catch (error) {
+        // 서버는 5xx 도 끝난 결과로 24시간 저장해 같은 키에 그대로 돌려준다. 응답을 받았으면 키를 풀어
+        // 다시 시도가 라우트를 다시 돌게 한다(상태 검사가 두 번째 줄이다). 응답을 못 받은 재전송만 같은 키다.
+        if (error instanceof ApiError && error.status !== null) done();
+        throw error;
+      }
     },
   });
 }

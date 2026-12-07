@@ -7,7 +7,7 @@ import {
   type respondEnrollmentBody,
   respondEnrollmentResponse,
 } from "../../../shared/checkout/respond-enrollment.js";
-import { api } from "../http/client";
+import { ApiError, api } from "../http/client";
 import { idempotencyKey } from "../http/idempotency";
 
 const respondKey = idempotencyKey();
@@ -17,11 +17,18 @@ export function useRespondEnrollment() {
     mutationFn: async (json: z.input<typeof respondEnrollmentBody>) => {
       const path = "checkout/respond-enrollment";
       const { headers, done } = respondKey.start(path, json);
-      const result = await api
-        .post(path, { json, headers })
-        .json(respondEnrollmentResponse);
-      done();
-      return result;
+      try {
+        const result = await api
+          .post(path, { json, headers })
+          .json(respondEnrollmentResponse);
+        done();
+        return result;
+      } catch (error) {
+        // 서버는 5xx 도 끝난 결과로 24시간 저장해 같은 키에 그대로 돌려준다. 응답을 받았으면 키를 풀어
+        // 다시 시도가 라우트를 다시 돌게 한다(상태 검사가 두 번째 줄이다). 응답을 못 받은 재전송만 같은 키다.
+        if (error instanceof ApiError && error.status !== null) done();
+        throw error;
+      }
     },
   });
 }
