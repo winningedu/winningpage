@@ -50,6 +50,7 @@ import {
   QA_ACCOUNT_RESTRICTED_CODE,
 } from "../../_lib/qaAccount.js";
 import { getEnv } from "../../_lib/supabaseAdmin.js";
+import { TimeZoneRequiredError } from "../../_lib/timeZone.js";
 import { tossFetch } from "../../_lib/tossFetch.js";
 
 // 토스 결제 승인(POST /v1/payments/confirm), 조회(GET .../orders/{orderId}) 두
@@ -217,6 +218,11 @@ export const confirmPayment = userFactory
   .post(
     "/",
     guard,
+    // 결제 때 시간대 저장: X-Time-Zone 이 없으면 결제를 막는다(docs/현황/2026-12-03-전수조사.md "받지 못하면 결제를 막는다"). 멱등 키를 쓰기 전에 걸러 400 이 키에 묶이지 않게 한다.
+    async (c, next) => {
+      if (!c.var.timeZone) throw new TimeZoneRequiredError();
+      await next();
+    },
     idempotency(),
     validate("json", confirmPaymentBody),
     async (c) => {
@@ -441,6 +447,17 @@ export const confirmPayment = userFactory
               },
             );
           }
+        }
+
+        // 결제한 사람의 profiles.time_zone 을 브라우저 시간대로 덮어쓴다(내정보 값보다 앞선다).
+        // 부여의 하루 경계가 이 값을 읽는다. 돈이 움직이기 전에 쓰고, 실패하면 토스를 부르지 않는다.
+        const { error: timeZoneError } = await supabaseAdmin
+          .from("profiles")
+          .update({ time_zone: c.var.timeZone })
+          .eq("id", userId);
+        if (timeZoneError) {
+          console.error("결제 시간대 저장 실패:", timeZoneError);
+          throw new ProblemError(500, MESSAGE, CODE.PAYMENT_CHECK_FAILED);
         }
 
         // 토스 승인 API 호출. 주문이 있으면 DB 금액을, 없으면 요청 금액을 사용한다.

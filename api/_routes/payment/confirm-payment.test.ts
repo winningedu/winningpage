@@ -19,6 +19,7 @@ import {
   effectsOf,
   expectParity,
   PAYMENT_ENV,
+  PAYMENT_TEST_TIME_ZONE,
   type PaymentKit,
   type Recorded,
   requestScenario,
@@ -69,6 +70,14 @@ function newKit(): PaymentKit {
   return kit;
 }
 
+// 결제 때 시간대 저장(새 동작)이 낸 profiles 쓰기는 이전 기록에 없다. 이전 기록과 같은 효과인지 볼 때만 뺀다(저장은 아래 describe 가 따로 본다).
+function withoutTimeZoneWrite(effects: ReturnType<typeof effectsOf>) {
+  return {
+    ...effects,
+    updates: effects.updates.filter((update) => update.table !== "profiles"),
+  };
+}
+
 function applyEnv(kit: PaymentKit) {
   for (const [key, value] of Object.entries({ ...PAYMENT_ENV, ...kit.env })) {
     vi.stubEnv(key, value);
@@ -104,7 +113,12 @@ describe("이전 핸들러와 같은 결과", () => {
         "/api/confirm-payment",
         scenario,
       );
-      expectParity(scenario, recorded[scenario.name], actual, effectsOf(kit));
+      expectParity(
+        scenario,
+        recorded[scenario.name],
+        actual,
+        withoutTimeZoneWrite(effectsOf(kit)),
+      );
     },
   );
 });
@@ -212,5 +226,54 @@ describe("토스 호출 옵션", () => {
     for (const [, init] of hoisted.toss.mock.calls) {
       expect(init).toMatchObject({ direct: true, timeoutMs: 60_000 });
     }
+  });
+});
+
+// 결제 때 시간대 저장. 근거 docs/현황/2026-12-03-전수조사.md "결제 때 시간대 저장": "모든 상품 결제에서 브라우저 시간대를 받아 결제한 사람의 profiles.time_zone에 저장하고, 받지 못하면 결제를 막는다."
+describe("결제 때 시간대 저장", () => {
+  const first = confirmPaymentScenarios.find(
+    (scenario) =>
+      scenario.name ===
+      "카드 승인 성공은 한 트랜잭션 RPC 로 확정하고 권한을 준다",
+  );
+  if (!first) throw new Error("기준 시나리오가 없다");
+
+  test("X-Time-Zone 이 없으면 400 TIME_ZONE_REQUIRED 이고 토스도 확정도 부르지 않는다", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", {
+      ...first,
+      headers: { "x-time-zone": "" },
+    });
+    expect(actual.status).toBe(400);
+    expect(actual.body).toMatchObject({ code: "TIME_ZONE_REQUIRED" });
+    expect(hoisted.toss).not.toHaveBeenCalled();
+    expect(kit.rpcCalls.map((call) => call.name)).not.toContain(
+      "fn_finalize_paid_order",
+    );
+    expect(kit.state.updates).toEqual([]);
+  });
+
+  test("결제자 profiles.time_zone 을 토스 승인 전에 헤더 값으로 덮어쓴다", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    applyEnv(kit);
+    let writesBeforeToss = -1;
+    hoisted.toss.mockImplementation(async () => {
+      writesBeforeToss = kit.state.updates.length;
+      return new Response(
+        JSON.stringify({ status: "DONE", method: "카드", orderId: "order_1" }),
+        { status: 200 },
+      );
+    });
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(200);
+    expect(writesBeforeToss).toBe(1);
+    expect(kit.state.updates[0]).toMatchObject({
+      table: "profiles",
+      values: { time_zone: PAYMENT_TEST_TIME_ZONE },
+      filters: { id: "student-1" },
+    });
   });
 });

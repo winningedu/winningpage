@@ -208,6 +208,9 @@ interface RequestableApp {
   request: (input: string, init?: RequestInit) => Response | Promise<Response>;
 }
 
+/** 시나리오 요청이 기본으로 싣는 브라우저 시간대. 시나리오 헤더가 빈 문자열이면 뺀다. */
+export const PAYMENT_TEST_TIME_ZONE = "Europe/Paris"; // tz-literal-ok: 테스트가 보내는 브라우저 시간대 값
+
 /** 새 Hono 라우트에 시나리오를 요청 한 번으로 보낸다. 멱등 키와 토큰은 시나리오 헤더가 덮어쓸 수 있다. */
 export async function requestScenario(
   app: RequestableApp,
@@ -218,6 +221,7 @@ export async function requestScenario(
     "content-type": "application/json",
     authorization: "Bearer token",
     "idempotency-key": "key-1",
+    "x-time-zone": PAYMENT_TEST_TIME_ZONE,
     ...scenario.headers,
   };
   for (const [name, value] of Object.entries(headers)) {
