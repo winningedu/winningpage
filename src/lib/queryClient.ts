@@ -229,7 +229,7 @@ export function sessionCheckQueryOptions(userId: string | null) {
 const PERFORMANCE_BOOTSTRAP_STALE_MS = 15_000;
 
 // entitlement/goalStudent와 동일한 이유로 queryKey에 userId를 포함한다(리뷰 CRITICAL
-// C1). accessToken은 SessionContext가 이미 들고 있는 값을 그대로 받는다 — 이 파일이
+// C1). accessToken은 로그인 여부 가드(enabled)로만 쓴다. 토큰은 공용 클라이언트가 붙인다. 이 파일이
 // supabase.auth.getSession()을 새로 부르지 않는다(호출부가 이미 세션을 구독 중이므로
 // 중복 조회가 된다).
 export function performanceBootstrapQueryOptions(
@@ -242,7 +242,6 @@ export function performanceBootstrapQueryOptions(
       const result = await performanceRequest(
         api
           .get("performance/bootstrap", {
-            headers: { Authorization: `Bearer ${accessToken}` },
             signal,
           })
           .json(bootstrapResponse),
