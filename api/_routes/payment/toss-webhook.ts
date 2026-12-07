@@ -59,6 +59,7 @@ import { tossFetch } from "../../_lib/tossFetch.js";
 // message/code는 조회 실패(!tossRes.ok) 시 토스가 돌려주는 에러 바디 필드다.
 interface TossPayment {
   status: string;
+  paymentKey?: string;
   method?: string | null;
   approvedAt?: string | null;
   cancels?: unknown[] | null;
@@ -116,6 +117,24 @@ const SIDE_EFFECT_STATUSES = new Set(["paid", "canceled"]);
 const STATUS_REFUNDED = "refunded";
 
 const APPROVAL_APPROVED = "approved";
+
+// 학부모가 반려(fn_respond_enrollment)하거나 상품을 바꿔 대체(fn_parent_create_enrollment)한 주문의 승인축 값.
+// 두 함수 모두 orders.status 를 canceled 로 함께 내리고, 이 두 값에서 다른 값으로 가는 경로는 없다(종결).
+// requested 는 종결이 아니므로 자동 취소하지 않는다(학부모가 아직 수락할 수 있다).
+const APPROVAL_CLOSED = new Set(["rejected", "superseded"]);
+
+// 늦은 승인 자동 취소(사용자 결정 2026-12-07). 토스 문서(read 2026-12-07):
+//   결제 취소 POST /v1/payments/{paymentKey}/cancel, cancelAmount "값이 없으면 전액 취소됩니다."
+//   멱등키 "멱등키는 처음 요청에 사용한 날부터 15일간 유효합니다." "같은 요청이 두 번 일어나도 실제로 요청이
+//   이루어지지 않고 첫 번째 요청 응답과 같은 응답을 보내줍니다." 그래서 키는 주문 id 에서만 만든다, 웹훅 재전송이 같은 키를 쓴다.
+//   에러 코드 표 "400 ALREADY_CANCELED_PAYMENT 이미 취소된 결제 입니다." 는 이미 돈이 돌아간 것이라 성공으로 기록한다.
+const TOSS_PAYMENT_URL = "https://api.tosspayments.com/v1/payments";
+const AUTO_CANCEL_REASON =
+  "학부모가 반려하거나 대체한 신청의 결제라 자동 취소합니다.";
+
+function autoCancelIdempotencyKey(orderId: string) {
+  return `auto-cancel-${orderId}`;
+}
 
 // SQLSTATE 23xxx(제약 위반) 또는 이 저장소가 쓰는 WCxxx(도메인 예외, sql/68, 69, 71)
 // 는 재시도해도 결과가 같은 영구 오류다, 200 으로 닫아 토스의 재시도 폭주를
@@ -282,6 +301,51 @@ export const tossWebhook = publicFactory
       // 전이 시도는 DB 제약이 최종적으로 막지만(23514 위 isPermanentDbError 로
       // 200 처리), 여기서 먼저 걸러 토스 조회 이후의 불필요한 업데이트 시도와
       // 오해의 소지가 있는 로그를 줄인다.
+      if (nextStatus === "paid" && APPROVAL_CLOSED.has(order.approval_status)) {
+        const cancelRes = await tossFetch(
+          `${TOSS_PAYMENT_URL}/${encodeURIComponent(clean(payment.paymentKey))}/cancel`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Basic ${auth}`,
+              "Content-Type": "application/json",
+              "Idempotency-Key": autoCancelIdempotencyKey(orderId),
+            },
+            body: JSON.stringify({ cancelReason: AUTO_CANCEL_REASON }),
+          },
+        );
+        const cancelData: TossPayment = await cancelRes.json();
+        const autoCancel = {
+          at: new Date().toISOString(),
+          reason: `approval_${order.approval_status}`,
+          toss: cancelData,
+        };
+        console.info(
+          "toss-webhook: 반려, 대체 주문의 늦은 승인 자동 취소:",
+          orderId,
+          autoCancel.reason,
+        );
+        const { error: recordError } = await supabaseAdmin
+          .from("orders")
+          .update({
+            status: "canceled",
+            // cancelData 는 토스 취소 응답 원본이라 JSON-safe 다(위 p_raw 주석과 같은 이유의 캐스트).
+            raw: {
+              ...asJsonRecord(order.raw),
+              auto_cancel: autoCancel,
+            } as Json,
+          })
+          .eq("id", orderId);
+        if (recordError) {
+          console.error(
+            "toss-webhook: 자동 취소 기록 실패:",
+            orderId,
+            recordError,
+          );
+        }
+        return respond({ status: "canceled", autoCanceled: true });
+      }
+
       if (
         nextStatus === "paid" &&
         order.approval_status !== APPROVAL_APPROVED

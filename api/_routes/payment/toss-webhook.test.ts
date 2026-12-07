@@ -12,6 +12,7 @@ import {
   createPaymentKit,
   effectsOf,
   expectParity,
+  json,
   PAYMENT_ENV,
   type PaymentKit,
   type Recorded,
@@ -149,4 +150,88 @@ describe("토스 호출 옵션", () => {
       expect(init).toMatchObject({ direct: true, timeoutMs: 60_000 });
     }
   });
+});
+
+// 승인 표시가 남은 채 5분이 지나 학부모가 반려하거나 대체한 주문에 토스가 나중에 DONE 을 알리는 경우(사용자 결정 2026-12-07).
+// 돈만 빠져나가고 권한은 없는 상태가 되므로 웹훅이 토스 결제를 전액 취소해 돌려준다.
+describe("반려, 대체된 주문의 늦은 승인은 자동 취소한다", () => {
+  const ORDER_ID = "order_1";
+  const PAYMENT_KEY = "pay_key_1";
+  const CANCEL_URL = `https://api.tosspayments.com/v1/payments/${PAYMENT_KEY}/cancel`;
+  const done = {
+    status: "DONE",
+    paymentKey: PAYMENT_KEY,
+    method: "카드",
+    approvedAt: "2026-12-06T23:50:00+00:00",
+  };
+  const closedOrder = (over: Record<string, unknown> = {}) => ({
+    id: ORDER_ID,
+    user_id: "parent-1",
+    status: "canceled",
+    approval_status: "rejected",
+    paid_at: null,
+    raw: { kept: true },
+    ...over,
+  });
+
+  async function send(kit: PaymentKit) {
+    applyEnv(kit);
+    return requestScenario(app, "/api/toss-webhook", {
+      name: "auto-cancel",
+      body: { orderId: ORDER_ID },
+      setup: () => {},
+      headers: FROM_TOSS,
+    });
+  }
+
+  test.each(["rejected", "superseded"])(
+    "%s 주문에 DONE 이 오면 토스 결제를 전액 취소하고 주문에 기록한다",
+    async (approvalStatus) => {
+      const kit = newKit();
+      kit.state.rows.orders = () =>
+        closedOrder({ approval_status: approvalStatus });
+      const canceled = { status: "CANCELED", paymentKey: PAYMENT_KEY };
+      kit.toss
+        .mockResolvedValueOnce(json(200, done))
+        .mockResolvedValueOnce(json(200, canceled));
+
+      const actual = await send(kit);
+
+      expect(actual.status).toBe(200);
+      const effects = effectsOf(kit);
+      expect(effects.toss).toHaveLength(2);
+      expect(effects.toss[1]).toMatchObject({
+        method: "POST",
+        url: CANCEL_URL,
+        headers: { "Idempotency-Key": `auto-cancel-${ORDER_ID}` },
+      });
+      // cancelAmount 를 넣지 않으면 전액 취소다.
+      expect(effects.toss[1].body).not.toHaveProperty("cancelAmount");
+      expect(effects.toss[1].body).toHaveProperty("cancelReason");
+      // 확정 RPC 와 권한 부여는 부르지 않는다(취소된 주문을 되살리지 않는다).
+      expect(effects.rpcs.map((call) => call.name)).not.toContain(
+        "fn_finalize_paid_order",
+      );
+      expect(effects.rpcs.map((call) => call.name)).not.toContain(
+        "fn_grant_program_access_for_order",
+      );
+      expect(effects.updates).toEqual([
+        {
+          table: "orders",
+          filters: { id: ORDER_ID },
+          values: {
+            status: "canceled",
+            raw: {
+              kept: true,
+              auto_cancel: {
+                at: "2026-12-07T00:00:00.000Z",
+                reason: `approval_${approvalStatus}`,
+                toss: canceled,
+              },
+            },
+          },
+        },
+      ]);
+    },
+  );
 });

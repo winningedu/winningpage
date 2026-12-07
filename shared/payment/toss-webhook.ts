@@ -26,4 +26,5 @@ export const tossWebhookResponse = z.looseObject({
   unchanged: z.boolean().optional(),
   access: z.unknown().optional(),
   revoke: z.unknown().optional(),
+  autoCanceled: z.boolean().optional(),
 });
