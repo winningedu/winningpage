@@ -4782,6 +4782,7 @@ export type Database = {
           paid_at: string | null;
           parent_profile_id: string;
           payment_key: string | null;
+          payment_started_at: string | null;
           raw: Json | null;
           reject_reason: string | null;
           requested_at: string;
@@ -4809,6 +4810,7 @@ export type Database = {
           paid_at?: string | null;
           parent_profile_id: string;
           payment_key?: string | null;
+          payment_started_at?: string | null;
           raw?: Json | null;
           reject_reason?: string | null;
           requested_at?: string;
@@ -4835,6 +4837,7 @@ export type Database = {
           paid_at?: string | null;
           parent_profile_id?: string;
           payment_key?: string | null;
+          payment_started_at?: string | null;
           raw?: Json | null;
           reject_reason?: string | null;
           requested_at?: string;
@@ -9203,6 +9206,10 @@ export type Database = {
           org_type: string;
         }[];
       };
+      fn_claim_order_payment: {
+        Args: { p_order_id: string; p_payer: string };
+        Returns: Json;
+      };
       fn_class_delete: {
         Args: { p_class_id: string; p_tenant: string };
         Returns: {
@@ -9950,6 +9957,10 @@ export type Database = {
           consumed_sessions: string;
         }[];
       };
+      fn_order_payment_hold_interval: {
+        Args: Record<PropertyKey, never>;
+        Returns: unknown;
+      };
       fn_parent_children: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -10157,6 +10168,10 @@ export type Database = {
           terms_version: string;
           within_withdrawal: boolean;
         }[];
+      };
+      fn_release_order_payment: {
+        Args: { p_order_id: string; p_started_at: string };
+        Returns: undefined;
       };
       fn_request_enrollment: {
         Args: {

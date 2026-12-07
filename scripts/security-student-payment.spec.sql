@@ -156,4 +156,50 @@ select pg_temp.expect_text(
   'true'
 );
 
+-- 10) 결제 시작 표시: 학생이 결제를 시작하면 학부모는 반려할 수 없다(WC060). 표시는 server 전용 RPC 가 남기고 지운다.
+select pg_temp.mk_request('sp-order-3');
+select pg_temp.mk_request('sp-order-4');
+select pg_temp.as_user((select v from fx where k = 'parent'));
+select public.fn_consent_enrollment('sp-order-3');
+select public.fn_consent_enrollment('sp-order-4');
+
+create temp table started (k text primary key, ts timestamptz);
+insert into started
+select 'sp-order-3', (public.fn_claim_order_payment('sp-order-3', (select v from fx where k = 'student')) ->> 'started_at')::timestamptz;
+select pg_temp.expect_text('결제 시작 표시가 남는다', (select (payment_started_at = (select ts from started where k = 'sp-order-3'))::text from public.orders where id = 'sp-order-3'), 'true');
+select pg_temp.expect_text(
+  '결제자가 아닌 사람의 claim',
+  (public.fn_claim_order_payment('sp-order-3', (select v from fx where k = 'parent')) ->> 'reason'),
+  'payer_mismatch'
+);
+select pg_temp.expect_text('결제 중인 주문의 반려', pg_temp.state_of($$select public.fn_respond_enrollment('sp-order-3', false, '마음이 바뀜')$$), 'WC060');
+select pg_temp.expect_text('다른 시각으로 지우면 표시가 남는다', (select (public.fn_release_order_payment('sp-order-3', now() - interval '1 day') is null and payment_started_at is not null)::text from public.orders where id = 'sp-order-3'), 'true');
+select public.fn_release_order_payment('sp-order-3', (select ts from started where k = 'sp-order-3'));
+select pg_temp.expect_text('자기 시각으로 지우면 표시가 없다', (select (payment_started_at is null)::text from public.orders where id = 'sp-order-3'), 'true');
+select public.fn_respond_enrollment('sp-order-3', false, '마음이 바뀜');
+select pg_temp.expect_text('표시를 지운 뒤 반려', (select approval_status from public.orders where id = 'sp-order-3'), 'rejected');
+select pg_temp.expect_text(
+  '반려된 주문의 claim',
+  (public.fn_claim_order_payment('sp-order-3', (select v from fx where k = 'student')) ->> 'reason'),
+  'not_approved'
+);
+
+-- 서버가 죽어 못 지운 표시(5분 초과)는 반려를 막지 못한다.
+select public.fn_claim_order_payment('sp-order-4', (select v from fx where k = 'student'));
+update public.orders set payment_started_at = now() - interval '6 minutes' where id = 'sp-order-4';
+select public.fn_respond_enrollment('sp-order-4', false, '마음이 바뀜');
+select pg_temp.expect_text('오래된 표시는 반려를 막지 않는다', (select approval_status from public.orders where id = 'sp-order-4'), 'rejected');
+
+-- 11) 새 함수는 서버 전용이다(anon, authenticated 실행 불가).
+select pg_temp.expect_text(
+  'claim 은 authenticated 가 실행할 수 없다',
+  has_function_privilege('authenticated', 'public.fn_claim_order_payment(text, uuid)', 'execute')::text,
+  'false'
+);
+select pg_temp.expect_text(
+  'release 는 anon 이 실행할 수 없다',
+  has_function_privilege('anon', 'public.fn_release_order_payment(text, timestamptz)', 'execute')::text,
+  'false'
+);
+
 rollback;
