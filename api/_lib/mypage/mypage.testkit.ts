@@ -70,6 +70,7 @@ export function createUserClient(token: string) {
           return builder;
         },
         // 끝 메서드 없이 await 하는 목록 조회.
+        // biome-ignore lint/suspicious/noThenProperty: Supabase 쿼리 빌더처럼 await 할 수 있어야 한다.
         then: (
           resolve: (value: Result) => unknown,
           reject?: (reason: unknown) => unknown,
