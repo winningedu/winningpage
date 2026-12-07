@@ -93,6 +93,10 @@ export const myRefund = z.object({
   terms_version: z.string(),
   /** 학생이 결제한 가상계좌 주문에서 학생 명의 계좌가 없어 학부모 명의 계좌로 받는 신청이다. */
   account_parent_named: z.boolean(),
+  /** 토스 웹훅이 닫힌 주문의 늦은 결제를 돌려주려고 만든 신청이다. */
+  created_by_system: z.boolean(),
+  /** 닫힌 주문에 들어온 가상계좌 입금의 시스템 신청인데 환불계좌가 아직 없다. 학부모가 마이페이지에서 넣는다. */
+  needs_refund_account: z.boolean(),
 });
 
 export const myOrdersResponse = z.looseObject({

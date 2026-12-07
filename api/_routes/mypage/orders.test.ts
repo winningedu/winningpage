@@ -43,7 +43,7 @@ const ORDER_COLUMNS =
   "id, order_name, amount, paid_at, status, approval_status, approval_method, reject_reason, method, vat:raw->>vat, card:raw->card, virtual_account:raw->virtualAccount, easy_pay:raw->easyPay, cash_receipt:raw->cashReceipt, approved_at:raw->>approvedAt, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title))";
 
 const REFUND_COLUMNS =
-  "id, order_id, order_name, amount, gross_amount, reason, status, approval_status, student_profile_id, created_at, quote, order_item_ids, terms_version, account_parent_named";
+  "id, order_id, order_name, amount, gross_amount, reason, status, approval_status, student_profile_id, created_at, quote, order_item_ids, terms_version, account_parent_named, created_by_system, refund_bank";
 
 const ORDER = {
   id: "order_1_abc",
@@ -89,6 +89,7 @@ const REFUND = {
   order_item_ids: null,
   terms_version: "v10",
   account_parent_named: false,
+  created_by_system: false,
 };
 
 describe("GET /api/mypage/orders", () => {
@@ -101,12 +102,19 @@ describe("GET /api/mypage/orders", () => {
 
   test("옛 브라우저 조회와 같은 사슬로 두 목록을 읽어 돌려준다", async () => {
     kit.rows.orders = { data: [ORDER], error: null };
-    kit.rows.refund_requests = { data: [REFUND], error: null };
+    kit.rows.refund_requests = {
+      data: [{ ...REFUND, refund_bank: null }],
+      error: null,
+    };
 
     const r = await call("GET");
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ orders: [ORDER], refunds: [REFUND] });
+    // 은행 이름은 계좌 입력 여부 판정에만 쓰고 응답에 싣지 않는다.
+    expect(r.body).toEqual({
+      orders: [ORDER],
+      refunds: [{ ...REFUND, needs_refund_account: false }],
+    });
     expect(kit.calls).toEqual([
       {
         token: GOOD_TOKEN,
@@ -137,6 +145,59 @@ describe("GET /api/mypage/orders", () => {
       },
     ]);
   });
+
+  // 닫힌 주문에 가상계좌 입금이 와서 시스템이 만든 환불 신청은 학부모가 환불계좌를 넣어야 관리자가 처리할 수 있다(사용자 결정 2026-12-07).
+  test.each([
+    [
+      { created_by_system: true, status: "approved", refund_bank: null },
+      true,
+      true,
+    ],
+    [
+      { created_by_system: true, status: "approved", refund_bank: "신한" },
+      true,
+      false,
+    ],
+    [
+      { created_by_system: true, status: "approved", refund_bank: null },
+      false,
+      false,
+    ],
+    [
+      { created_by_system: false, status: "approved", refund_bank: null },
+      true,
+      false,
+    ],
+    [
+      { created_by_system: true, status: "completed", refund_bank: null },
+      true,
+      false,
+    ],
+  ])(
+    "환불 %o, 가상계좌 주문 %s 이면 needs_refund_account 는 %s",
+    async (refund, va, expected) => {
+      kit.rows.orders = {
+        data: [
+          {
+            ...ORDER,
+            status: "canceled",
+            virtual_account: va ? { accountNumber: "X" } : null,
+          },
+        ],
+        error: null,
+      };
+      kit.rows.refund_requests = {
+        data: [{ ...REFUND, order_id: ORDER.id, ...refund }],
+        error: null,
+      };
+
+      const r = await call("GET");
+
+      expect(r.status).toBe(200);
+      expect(r.body.refunds[0].needs_refund_account).toBe(expected);
+      expect(r.body.refunds[0]).not.toHaveProperty("refund_bank");
+    },
+  );
 
   test("내역이 없으면 빈 목록 둘이다", async () => {
     kit.rows.orders = { data: [], error: null };

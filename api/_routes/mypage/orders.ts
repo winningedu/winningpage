@@ -29,7 +29,7 @@ const ORDER_COLUMNS =
   "id, order_name, amount, paid_at, status, approval_status, approval_method, reject_reason, method, vat:raw->>vat, card:raw->card, virtual_account:raw->virtualAccount, easy_pay:raw->easyPay, cash_receipt:raw->cashReceipt, approved_at:raw->>approvedAt, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title))";
 
 const REFUND_COLUMNS =
-  "id, order_id, order_name, amount, gross_amount, reason, status, approval_status, student_profile_id, created_at, quote, order_item_ids, terms_version, account_parent_named";
+  "id, order_id, order_name, amount, gross_amount, reason, status, approval_status, student_profile_id, created_at, quote, order_item_ids, terms_version, account_parent_named, created_by_system, refund_bank";
 
 export const orders = userFactory
   .createApp()
@@ -60,9 +60,24 @@ export const orders = userFactory
     ]);
     if (orderRows.error) throw orderRows.error;
     if (refundRows.error) throw refundRows.error;
+    // 닫힌 주문에 들어온 가상계좌 입금의 시스템 환불 신청(승인)은 학부모가 환불계좌를 넣어야 관리자가 처리한다(POST /api/mypage/refund-account).
+    // 은행 이름은 이 판정에만 쓰고 응답에 싣지 않는다.
+    const virtualAccountOrders = new Set(
+      orderRows.data
+        .filter((order) => order.virtual_account !== null)
+        .map((order) => order.id),
+    );
+    const refunds = refundRows.data.map(({ refund_bank, ...refund }) => ({
+      ...refund,
+      needs_refund_account:
+        refund.created_by_system &&
+        refund.status === "approved" &&
+        refund_bank === null &&
+        virtualAccountOrders.has(refund.order_id),
+    }));
     return c.json({
       orders: orderRows.data,
-      refunds: refundRows.data,
+      refunds,
     } satisfies OrdersBody);
   })
   .all("/", methodNotAllowed("GET"));
