@@ -15,6 +15,7 @@ import {
   json,
   PAYMENT_ENV,
   type PaymentKit,
+  problem,
   type Recorded,
   requestScenario,
 } from "../../_lib/payment/paymentParity.testkit.js";
@@ -264,5 +265,25 @@ describe("반려, 대체된 주문의 늦은 승인은 자동 취소한다", () 
       body: { ignored: true, reason: "approval_not_approved" },
     });
     expect(effectsOf(kit).toss.map((call) => call.method)).toEqual(["GET"]);
+  });
+
+  test("토스 취소가 실패하면 502 AUTO_CANCEL_FAILED 로 재전송을 부르고 주문을 바꾸지 않는다", async () => {
+    const kit = newKit();
+    kit.state.rows.orders = () => closedOrder();
+    kit.toss
+      .mockResolvedValueOnce(json(200, done))
+      .mockResolvedValueOnce(
+        json(500, { code: "COMMON_ERROR", message: "일시적인 오류" }),
+      );
+
+    const actual = await send(kit);
+
+    expect(actual).toEqual({
+      status: 502,
+      body: problem(502, "AUTO_CANCEL_FAILED", "일시적인 오류", {
+        tossCode: "COMMON_ERROR",
+      }),
+    });
+    expect(effectsOf(kit).updates).toEqual([]);
   });
 });

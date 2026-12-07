@@ -9,6 +9,8 @@ export const TOSS_WEBHOOK_CODE = {
   TOSS_QUERY_FAILED: "TOSS_QUERY_FAILED",
   ORDER_FINALIZE_FAILED: "ORDER_FINALIZE_FAILED",
   PROGRAM_ACCESS_REVOKE_FAILED: "PROGRAM_ACCESS_REVOKE_FAILED",
+  // 반려, 대체된 주문의 늦은 승인을 토스가 취소해 주지 않았다. 5xx 라 토스가 웹훅을 다시 보낸다.
+  AUTO_CANCEL_FAILED: "AUTO_CANCEL_FAILED",
 } as const;
 
 // 레거시 가상계좌 웹훅({ orderId, secret, ... })과 PAYMENT_STATUS_CHANGED({ data: { orderId, secret, ... } }) 두 형태를 받는다.

@@ -325,6 +325,22 @@ export const tossWebhook = publicFactory
           },
         );
         const cancelData: TossPayment = await cancelRes.json();
+        if (!cancelRes.ok) {
+          // 5xx 로 답하는 이유: 돈이 아직 학생에게 돌아가지 않았다. 토스는 200 이 아니면 웹훅을 다시 보낸다(문서, read 2026-12-07:
+          // "200 응답을 보내지 않고 최초의 웹훅 전송이 실패하면 최대 7회(최초 전송으로부터 3일 19시간 후)까지 웹훅을 재전송합니다.").
+          // 재전송이 같은 멱등키로 취소를 다시 시도하는 유일한 경로라, 200 으로 닫으면 환불이 영영 일어나지 않는다.
+          console.error(
+            "toss-webhook: 늦은 승인 자동 취소 실패:",
+            orderId,
+            cancelData,
+          );
+          throw new ProblemError(
+            502,
+            cancelData?.message ?? "토스 결제 자동 취소 실패",
+            TOSS_WEBHOOK_CODE.AUTO_CANCEL_FAILED,
+            cancelData?.code ? { tossCode: cancelData.code } : undefined,
+          );
+        }
         const autoCancel = {
           at: new Date().toISOString(),
           reason: `approval_${order.approval_status}`,
