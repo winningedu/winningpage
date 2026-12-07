@@ -44,14 +44,12 @@ class SessionDetailError extends Error {
 
 /**
  * 재방문 세션 1건의 재개 분기 재료 조회.
- * @param {{accessToken: string, sessionId: string}} params
+ * @param {{sessionId: string}} params
  * @throws {SessionDetailError}
  */
 export async function fetchSessionDetail({
-  accessToken,
   sessionId,
 }: {
-  accessToken: string;
   sessionId: string;
 }): Promise<SessionDetail> {
   let result: PerformanceResult<SessionDetail>;
@@ -61,7 +59,6 @@ export async function fetchSessionDetail({
       api
         .get("performance/session", {
           searchParams: { sessionId },
-          headers: { Authorization: `Bearer ${accessToken}` },
         })
         .json(sessionDetailResponse),
     );

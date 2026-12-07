@@ -41,7 +41,6 @@ function serverAnswers() {
 }
 
 const params = (files: File[]) => ({
-  accessToken: "access",
   sessionId: "3f2a9c1e-5b7d-4e8a-9c3b-1a2b3c4d5e6f",
   files,
 });
