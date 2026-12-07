@@ -1549,7 +1549,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
 
     // 내보낼 행이 없으면 비밀번호와 사유를 받기 전에 알리고 게이트를 열지 않는다.
     if (rowCount === 0) {
-      toastWarning("내보낼 데이터가 없습니다.");
+      toastWarning("내보낼 표 데이터가 없습니다.");
       return;
     }
 
