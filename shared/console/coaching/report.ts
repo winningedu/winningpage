@@ -3,6 +3,7 @@
 
 import { z } from "zod";
 import { reportResponse as diagnosisReportResponse } from "../../diagnosis/report.js";
+import { reportPayloadSchema } from "../../selfeval/report.js";
 import { serviceKeySchema } from "../coaching.js";
 
 export type ReportView = z.output<typeof coachingReportResponseSchema>;
@@ -43,6 +44,13 @@ export const performanceReportSchema = z.object({
     .nullable(),
 });
 
+/** 자기평가: 학생 리포트 화면이 그리는 문서(표지와 01~05장). */
+const selfevalReportSchema = z.object({
+  service: z.literal("selfeval"),
+  title: z.string(),
+  report: reportPayloadSchema,
+});
+
 const textReportSchema = z.object({
   title: z.string(),
   /** 수행평가 리포트만 요약 문장이 있다. 나머지는 빈 문자열이다. */
@@ -53,5 +61,6 @@ const textReportSchema = z.object({
 export const coachingReportResponseSchema = z.union([
   diagnosisReportSchema,
   performanceReportSchema,
+  selfevalReportSchema,
   textReportSchema,
 ]);

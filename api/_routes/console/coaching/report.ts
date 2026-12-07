@@ -12,11 +12,16 @@ import {
 } from "../../../../shared/console/coaching/report.js";
 import type { ServiceKey } from "../../../../shared/console/coaching.js";
 import { COACHING_ERROR } from "../../../../shared/console/contract.js";
+import { reportPayloadSchema } from "../../../../shared/selfeval/report.js";
 import { diagnosisV3DocumentSchema } from "../../../../src/lib/diagnosis-v3/document.js";
 import { SCHEMA_VERSION } from "../../../../src/lib/diagnosis-v3/version.js";
 import type { Tables } from "../../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
-import { readAll, readLatest } from "../../../_lib/console/directory.js";
+import {
+  readAll,
+  readLatest,
+  readQuery,
+} from "../../../_lib/console/directory.js";
 import {
   type ReportSection,
   reportSections,
@@ -192,12 +197,30 @@ async function loadReport(
       return row ? textReport(service, "", reportSections(row.sections)) : null;
     }
     case "selfeval": {
-      const row = await readLatest<
-        Pick<Tables<"selfeval_reports">, "sections">
-      >(admin, "selfeval_reports", "sections", (q) =>
-        q.eq("profile_id", studentId),
+      const sessions = await readAll<Pick<Tables<"selfeval_sessions">, "id">>(
+        admin,
+        "selfeval_sessions",
+        "id",
+        (q) => q.eq("profile_id", studentId),
       );
-      return row ? textReport(service, "", reportSections(row.sections)) : null;
+      const ids = sessions.map((s) => s.id);
+      if (ids.length === 0) return null;
+      const { data, error } = await readQuery<
+        Pick<Tables<"selfeval_report_views">, "payload">
+      >(admin, "selfeval_report_views", "payload")
+        .in("session_id", ids)
+        .eq("status", "ready")
+        .order("built_at", { ascending: false })
+        .limit(1);
+      if (error) throw new Error("selfeval_report_views latest read failed");
+      const row = data?.[0];
+      if (!row) return null;
+      const parsed = reportPayloadSchema.safeParse(row.payload);
+      if (!parsed.success) {
+        logInvalid(service, parsed.error);
+        return null;
+      }
+      return { service, title: TITLE[service], report: parsed.data };
     }
     default:
       return null;

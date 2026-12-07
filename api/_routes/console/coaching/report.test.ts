@@ -16,6 +16,8 @@ import {
   matchRows,
   schoolAdminActor,
 } from "../../../_lib/console/consoleTestKit.js";
+import { buildReport } from "../../../_lib/selfeval/report/build.js";
+import { sampleInput } from "../../../_lib/selfeval/report/sample.testkit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
@@ -415,6 +417,56 @@ describe("GET /api/console/coaching/report", () => {
     });
   });
 
+  test("selfeval: the newest ready report document of the student's sessions", async () => {
+    const payload = JSON.parse(
+      JSON.stringify(buildReport(sampleInput(), null).payload),
+    );
+    kit.state.rows.selfeval_sessions = (f) =>
+      matchRows(
+        [
+          { id: "se1", profile_id: "s1" },
+          { id: "se2", profile_id: "s1" },
+        ],
+        f,
+      );
+    kit.state.rows.selfeval_report_views = (f) =>
+      matchRows(
+        [
+          {
+            session_id: "se1",
+            status: "ready",
+            built_at: "2026-10-01T00:00:00Z",
+            payload: {
+              ...payload,
+              cover: { ...payload.cover, subjectTitle: "예전" },
+            },
+            tag_map: { P1: "비공개" },
+          },
+          {
+            session_id: "se2",
+            status: "ready",
+            built_at: "2026-10-20T00:00:00Z",
+            payload,
+            tag_map: { P1: "비공개" },
+          },
+          {
+            session_id: "se1",
+            status: "failed",
+            built_at: "2026-10-30T00:00:00Z",
+            payload: {},
+            tag_map: {},
+          },
+        ],
+        f,
+      );
+    const r = await get({ studentId: "s1", service: "selfeval" });
+    expect(coachingReportResponseSchema.parse(r.body)).toEqual({
+      service: "selfeval",
+      title: "자기평가 리포트",
+      report: payload,
+    });
+  });
+
   test("goal has no stored report, and a service the student does not use has none either", async () => {
     const goal = await get({ studentId: "s1", service: "goal" });
     expect(goal.status).toBe(404);
@@ -428,15 +480,15 @@ describe("GET /api/console/coaching/report", () => {
   });
 
   test.each([
-    ["diagnosis", "diagnosis_reports", 1],
-    ["growth", "growth_reports", 1],
+    ["diagnosis", "diagnosis_reports", 1, "created_at"],
+    ["growth", "growth_reports", 1, "created_at"],
     // 가장 최근 리포트의 세션, 그 세션의 설계와 평가 리포트 한 행씩
-    ["performance", "performance_reports", 3],
-    ["inquiry", "inquiry_reports", 1],
-    ["selfeval", "selfeval_reports", 1],
+    ["performance", "performance_reports", 3, "created_at"],
+    ["inquiry", "inquiry_reports", 1, "created_at"],
+    ["selfeval", "selfeval_report_views", 1, "built_at"],
   ])(
     "%s: reads only the latest rows of the report table, newest first, instead of every payload",
-    async (service, table, count) => {
+    async (service, table, count, column) => {
       kit.state.rows.growth_profiles = (f) =>
         matchRows([{ profile_id: "s1" }], f);
       kit.state.rows.selfeval_sessions = (f) =>
@@ -465,7 +517,7 @@ describe("GET /api/console/coaching/report", () => {
       expect(reads).toHaveLength(count);
       for (const read of reads) {
         expect(read).toMatchObject({
-          orderBy: { column: "created_at", ascending: false },
+          orderBy: { column, ascending: false },
           limit: 1,
         });
       }
