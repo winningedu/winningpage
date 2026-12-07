@@ -454,18 +454,19 @@ export default function Dashboard() {
   const [savedRecordBanner, setSavedRecordBanner] = useState<{
     idealSusi: number;
     minSusi: number;
-  } | null>(null);
+  } | null>(() => {
+    const state = location.state as {
+      dailyRecordSaved?: { idealSusi: number; minSusi: number };
+    } | null;
+    return state?.dailyRecordSaved ?? null;
+  });
 
   // location/navigate를 의존성에 넣으면 아래 navigate(..., {state:null}) 호출로 location이
   // 바뀔 때마다 이 effect가 다시 돌아 방금 지운 state를 스스로 다시 읽는 무한 루프가 된다.
   // biome-ignore lint/correctness/useExhaustiveDependencies: 최초 마운트 시 진입 시점의 location.state를 1회만 확인하는 의도적 설계다.
   useEffect(() => {
-    const state = location.state as {
-      dailyRecordSaved?: { idealSusi: number; minSusi: number };
-    } | null;
-    if (!state?.dailyRecordSaved) return;
+    if (!savedRecordBanner) return;
 
-    setSavedRecordBanner(state.dailyRecordSaved);
     navigate(location.pathname, { replace: true, state: null });
 
     const timer = setTimeout(
