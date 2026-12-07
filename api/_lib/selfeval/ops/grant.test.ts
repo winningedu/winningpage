@@ -50,7 +50,7 @@ describe("buildGrantRow", () => {
       granted_sessions: 5,
       expires_at: null,
       validity_days: null,
-      starts_at: now,
+      starts_at: "2026-10-05T15:00:00.000Z",
     });
     expect(r.memo).toContain("자기평가서");
   });
