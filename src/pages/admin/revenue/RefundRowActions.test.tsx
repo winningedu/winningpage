@@ -34,6 +34,7 @@ const DETAIL = {
   created_at: "2026-12-01T01:00:00Z",
   payer_name: "QA학부모",
   student_name: "QA학생",
+  card_only: false,
   order: {
     list_amount: 10000,
     discount_amount: 2000,
@@ -463,5 +464,39 @@ describe("현금 환불 완료 처리", () => {
       expect(within(dialog).getByText(text)).toBeInTheDocument();
     }
     expect(within(dialog).queryByText("송금 증빙")).not.toBeInTheDocument();
+  });
+});
+
+// 시스템이 만든 늦은 승인 환불의 카드, 간편결제는 원 결제수단으로만 돌려준다(사용자 결정 2026-12-07, 카드가맹점 표준약관 제5조 ⑦).
+describe("카드 환불만 되는 시스템 환불 신청", () => {
+  test("환불 금액 계산 창은 현금 환급 선택을 보이지 않는다", async () => {
+    detail = { ...DETAIL, account_parent_named: false, card_only: true };
+    renderActions("request", { id: 7, status: "approved" });
+
+    fireEvent.click(screen.getByRole("button", { name: "환불처리" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "환불 금액 계산",
+    });
+
+    expect(
+      await within(dialog).findByLabelText("카드 환불 (토스페이먼츠 연동)"),
+    ).toBeChecked();
+    expect(
+      within(dialog).queryByLabelText("현금 환급 (수기 송금)"),
+    ).not.toBeInTheDocument();
+  });
+
+  test("토스가 취소 불가라고 답한 뒤(card_only 아님)에는 현금 환급을 고를 수 있다", async () => {
+    detail = { ...DETAIL, account_parent_named: false, card_only: false };
+    renderActions("request", { id: 7, status: "approved" });
+
+    fireEvent.click(screen.getByRole("button", { name: "환불처리" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "환불 금액 계산",
+    });
+
+    expect(
+      await within(dialog).findByLabelText("현금 환급 (수기 송금)"),
+    ).toBeInTheDocument();
   });
 });

@@ -241,7 +241,9 @@ function ApproveForm({
         <div role="radiogroup" aria-label="환불 방법" className="grid gap-1.5">
           {(Object.keys(METHOD_LABEL) as RefundMethod[])
             .filter(
-              (value) => !(detail.account_parent_named && value === "card"),
+              (value) =>
+                !(detail.account_parent_named && value === "card") &&
+                !(detail.card_only && value === "cash"),
             )
             .map((value) => (
               <label key={value} className="flex items-center gap-2 text-sm">
