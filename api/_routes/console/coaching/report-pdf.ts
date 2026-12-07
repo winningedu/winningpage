@@ -139,7 +139,7 @@ export const coachingReportPdf = consoleFactory
     const { studentId, html, filename, baseUrl } = parsed.data;
 
     // 날짜는 열람자 시간대로 자른다. 헤더가 없으면 폼 필드, 둘 다 없거나 틀리면 기본값 없이 거절한다.
-    const timeZone = c.var.timeZone ?? parsed.data.timeZone;
+    const timeZone = c.var.timeZone ?? (parsed.data.timeZone || undefined);
     if (timeZone === undefined) {
       throw new ProblemError(
         400,

@@ -48,7 +48,7 @@ export const consoleAuth = (options: ConsoleRouteOptions) =>
         )
           ? await c.req.parseBody()
           : {};
-        if (typeof form.token === "string") {
+        if (typeof form.token === "string" && form.token !== "") {
           headers.authorization = `Bearer ${form.token}`;
         }
       }

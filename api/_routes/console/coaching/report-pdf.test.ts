@@ -74,6 +74,10 @@ function post(
           : "application/json",
       referer: "https://winningpage.vercel.app/console/coaching",
       "x-forwarded-for": "203.0.113.7",
+      // JSON 호출은 폼 token 필드를 쓰지 않고 Bearer 헤더로 인증한다.
+      ...(as === "json" && body.token
+        ? { authorization: `Bearer ${body.token}` }
+        : {}),
       ...options.headers,
     },
     body:
@@ -147,6 +151,12 @@ beforeEach(() => {
           login_id: "teacher01",
           tenant_id: "tenant-1",
         },
+        {
+          id: "admin-teacher-1",
+          name: "김관리",
+          login_id: "admin01",
+          tenant_id: "tenant-1",
+        },
       ],
       f,
     )[0] ?? null;
@@ -218,5 +228,128 @@ describe("POST /api/console/coaching/report-pdf", () => {
       teacher_id: "t1",
       meta: { service: "diagnosis" },
     });
+  });
+
+  test("a school admin and a writable HQ proxy may also download; the proxy mark carries the tenant name", async () => {
+    kit.state.actor = schoolAdminActor();
+    expect((await post({ studentId: S2 })).status).toBe(200);
+
+    kit.state.actor = {
+      ...schoolAdminActor(),
+      kind: "hq_proxy",
+      teacher_id: null,
+      proxy_session_id: "ps-1",
+    };
+    expect((await post({ studentId: S2 })).status).toBe(200);
+    const rendered = kit.render.mock.calls[1]?.[0] as { html: string };
+    expect(rendered.html).toContain("위닝고등학교 2026-12-08");
+  });
+
+  test("a read-only proxy is 403 READ_ONLY_PROXY, with no audit row and no render", async () => {
+    kit.state.actor = {
+      ...schoolAdminActor(),
+      kind: "hq_proxy",
+      teacher_id: null,
+      proxy_session_id: "ps-1",
+    };
+    kit.state.rows.proxy_sessions = () => ({ reason: "read_only" });
+    const r = await post({}, { as: "json" });
+    expect(r.status).toBe(403);
+    expect(await r.json()).toMatchObject({ code: "READ_ONLY_PROXY" });
+    expect(auditRows()).toEqual([]);
+    expect(kit.render).not.toHaveBeenCalled();
+  });
+
+  test("a student out of scope is the same hidden 404 as the report view", async () => {
+    const r = await post({ studentId: S2 }, { as: "json" });
+    expect(r.status).toBe(404);
+    expect(await r.json()).toMatchObject({ code: "NOT_FOUND" });
+    expect(auditRows()).toEqual([]);
+    expect(kit.render).not.toHaveBeenCalled();
+  });
+
+  test("a student without a stored diagnosis report is 404 NO_REPORT", async () => {
+    const r = await post({ studentId: S3 }, { as: "json" });
+    expect(r.status).toBe(404);
+    expect(await r.json()).toMatchObject({ code: "NO_REPORT" });
+    expect(auditRows()).toEqual([]);
+    expect(kit.render).not.toHaveBeenCalled();
+  });
+
+  test("a failed audit write is a 500 and no PDF is rendered", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    kit.state.insertErrors.admin_access_logs = { code: "XX000" };
+    const r = await post({}, { as: "json" });
+    expect(r.status).toBe(500);
+    expect(kit.render).not.toHaveBeenCalled();
+  });
+
+  test("the viewer identity comes from the server actor, never from client fields", async () => {
+    await post({ name: "해커", loginId: "hacker", viewer: "해커" });
+    const rendered = kit.render.mock.calls[0]?.[0] as { html: string };
+    expect(rendered.html).not.toContain("해커");
+    expect(rendered.html).toContain("박지훈 teacher01");
+  });
+
+  test("the date uses the X-Time-Zone header over the field, and a missing or invalid zone is 400", async () => {
+    await post(
+      {},
+      { headers: { "x-time-zone": "Pacific/Kiritimati" } }, // tz-literal-ok: 헤더가 필드보다 앞서는지 검증
+    );
+    const rendered = kit.render.mock.calls[0]?.[0] as { html: string };
+    expect(rendered.html).toContain("2026-12-09");
+
+    const missing = await post({ timeZone: "" }, { as: "json" });
+    expect(missing.status).toBe(400);
+    expect(await missing.json()).toMatchObject({ code: "TIME_ZONE_REQUIRED" });
+    const invalid = await post({ timeZone: "+09:00" }, { as: "json" });
+    expect(invalid.status).toBe(400);
+    expect(await invalid.json()).toMatchObject({ code: "INVALID_TIME_ZONE" });
+    expect(kit.render).toHaveBeenCalledTimes(1);
+  });
+
+  test("scripts are stripped from the document before it is rendered", async () => {
+    await post({
+      html: "<html><head></head><body><script>alert(1)</script><main>리포트</main></body></html>",
+    });
+    const rendered = kit.render.mock.calls[0]?.[0] as { html: string };
+    expect(rendered.html).not.toContain("alert(1)");
+  });
+
+  test("form requests get an HTML error page, json requests get problem json", async () => {
+    const form = await post({ token: "" });
+    expect(form.status).toBe(401);
+    expect(form.headers.get("content-type")).toContain("text/html");
+    expect(await form.text()).toContain("PDF를 만들지 못했습니다");
+
+    const json = await post({ token: "" }, { as: "json" });
+    expect(json.status).toBe(401);
+    expect(json.headers.get("content-type")).toContain("problem+json");
+  });
+
+  test("an oversized document is 413 and a foreign baseUrl is 400", async () => {
+    const big = await post(
+      { html: "a".repeat(3 * 1024 * 1024 + 1) },
+      { as: "json" },
+    );
+    expect(big.status).toBe(413);
+    const foreign = await post(
+      { baseUrl: "https://evil.example" },
+      { as: "json" },
+    );
+    expect(foreign.status).toBe(400);
+    expect(kit.render).not.toHaveBeenCalled();
+  });
+
+  test("a bearer header works for json callers and GET is 405", async () => {
+    const r = await post(
+      { token: "" },
+      { as: "json", headers: { authorization: "Bearer t-ok" } },
+    );
+    expect(r.status).toBe(200);
+    const get = await app.request("/api/console/coaching/report-pdf", {
+      method: "GET",
+    });
+    expect(get.status).toBe(405);
   });
 });
