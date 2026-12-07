@@ -803,4 +803,59 @@ describe("확정 전에 닫힌 주문의 늦은 승인", () => {
       "fn_record_auto_cancel",
     );
   });
+
+  test("자동 취소가 실패하고 다시 조회해도 취소 전이면 시스템 환불 신청을 열고 토스 사유는 싣지 않는다", async () => {
+    const kit = newKit();
+    closedAfterFinalize(kit, "superseded");
+    kit.state.rpc.fn_open_auto_cancel_refund = () => ({
+      data: {},
+      error: null,
+    });
+    applyEnv(kit);
+    hoisted.toss
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            status: "DONE",
+            method: "카드",
+            paymentKey: "pk_1",
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: "NOT_CANCELABLE_PAYMENT",
+            message: "취소 불가",
+          }),
+          { status: 403 },
+        ),
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ status: "DONE" })));
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+
+    expect(actual.status).toBe(409);
+    expect(actual.body).toMatchObject({
+      code: "ORDER_NOT_APPROVED",
+      autoCanceled: false,
+    });
+    expect(JSON.stringify(actual.body)).not.toMatch(/NOT_CANCELABLE|취소 불가/);
+    expect(effectsOf(kit).rpcs.map((rpc) => rpc.name)).toContain(
+      "fn_open_auto_cancel_refund",
+    );
+  });
+
+  test("주문이 아직 승인 상태면 기존처럼 500 이고 토스 취소를 부르지 않는다", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    kit.state.rpc.fn_finalize_paid_order = () => ({
+      data: { ok: false },
+      error: null,
+    });
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(500);
+    expect(actual.body).toMatchObject({ code: "PAYMENT_RECORD_FAILED" });
+    expect(hoisted.toss).toHaveBeenCalledTimes(1);
+  });
 });
