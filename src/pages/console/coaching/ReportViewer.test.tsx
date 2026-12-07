@@ -2,6 +2,7 @@
 
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeDesign } from "@/components/inquiry/design/designFixture";
 import { SAMPLE_PAYLOAD } from "@/components/selfeval/report/testFixtures";
 import { scoreDiagnosisV3 } from "@/lib/diagnosis-v3";
 import {
@@ -187,6 +188,40 @@ describe("ReportViewer", () => {
     expect(await within(viewer).findByText("생명과학 탐구")).toBeTruthy();
     expect(within(viewer).getByText("탐구 주제 정리")).toBeTruthy();
     expect(within(viewer).getByText("꼭 알아 두세요")).toBeTruthy();
+    expectViewOnly(viewer);
+  });
+
+  it("심화탐구는 보관함 상세와 같은 설계 리포트와 평가 리포트를 함께 그린다", async () => {
+    const design = makeDesign();
+    const viewer = await show("inquiry", {
+      service: "inquiry",
+      title: "심화탐구 리포트",
+      design,
+      evaluation: {
+        id: "e1",
+        revision: 1,
+        createdAt: "2026-10-06T00:00:00Z",
+        total: 91.3,
+        label: "ready_with_minor_edits",
+        items: [],
+        coreErrors: [],
+        fixFirst: [],
+        mustFix: [],
+        checklist: [],
+        sources: [],
+        placeholders: {},
+      },
+    });
+    expect(
+      await within(viewer).findByRole("heading", { name: "설계 리포트" }),
+    ).toBeTruthy();
+    expect(
+      within(viewer).getByRole("heading", { name: "평가 리포트" }),
+    ).toBeTruthy();
+    expect(
+      within(viewer).getAllByText(design.verifiability).length,
+    ).toBeGreaterThan(0);
+    expect(within(viewer).getByRole("region", { name: "총점" })).toBeTruthy();
     expectViewOnly(viewer);
   });
 });

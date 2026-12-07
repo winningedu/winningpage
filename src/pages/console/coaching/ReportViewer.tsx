@@ -3,8 +3,11 @@
 // 워터마크는 스크롤하지 않는 겹침 칸이라 글이 길어도 보이는 쪽을 덮는다. 인쇄물에서는 통째로 숨고(@media print), 오른쪽 클릭 메뉴와 글 선택을 막는다.
 // 휴대폰에서는 화면 전체를 쓴다.
 
+import type { ReactNode } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import GrowthReportBody from "@/components/growth/report/ReportBody";
+import DesignBody from "@/components/inquiry/design/DesignBody";
+import EvaluationBody from "@/components/inquiry/evaluate/EvaluationBody";
 import PerformanceReportSurface from "@/components/performance/report/PerformanceReportSurface";
 import SectionedReportView, {
   getVisibleSections,
@@ -22,6 +25,11 @@ import { useConsoleMe } from "../useConsoleMe";
 import type { ServiceKey } from "./types";
 import { useReport } from "./useCoaching";
 
+interface ReportPartProps {
+  title: string;
+  children: ReactNode;
+}
+
 interface ReportViewerProps {
   studentId: string;
   service: ServiceKey;
@@ -29,9 +37,17 @@ interface ReportViewerProps {
   onClose: () => void;
 }
 
-/** 설계 리포트와 평가 리포트처럼 한 서비스의 리포트 둘을 위아래로 놓을 때의 제목. */
-const PART_HEADING =
-  "break-words text-app-card-title font-bold text-ink-strong";
+/** 설계 리포트와 평가 리포트처럼 한 서비스의 리포트 둘을 위아래로 놓는다. */
+function ReportPart({ title, children }: ReportPartProps) {
+  return (
+    <section className="flex flex-col gap-4">
+      <h3 className="break-words text-app-card-title font-bold text-ink-strong">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
 
 const PRINT_RULE =
   "@media print { .coaching-report-viewer { display: none !important; } }";
@@ -88,18 +104,16 @@ export default function ReportViewer({
               {data?.service === "performance" && (
                 <>
                   {data.design && (
-                    <section className="flex flex-col gap-4">
-                      <h3 className={PART_HEADING}>설계 리포트</h3>
+                    <ReportPart title="설계 리포트">
                       <PerformanceReportSurface>
                         <SectionedReportView
                           sections={getVisibleSections(data.design.sections)}
                         />
                       </PerformanceReportSurface>
-                    </section>
+                    </ReportPart>
                   )}
                   {data.evaluation && (
-                    <section className="flex flex-col gap-4">
-                      <h3 className={PART_HEADING}>평가 리포트</h3>
+                    <ReportPart title="평가 리포트">
                       <PerformanceReportSurface className="flex flex-col gap-10">
                         <ScoreCard
                           score={normalizeScore(data.evaluation.score)}
@@ -111,7 +125,21 @@ export default function ReportViewer({
                           )}
                         />
                       </PerformanceReportSurface>
-                    </section>
+                    </ReportPart>
+                  )}
+                </>
+              )}
+              {data?.service === "inquiry" && (
+                <>
+                  {data.design && (
+                    <ReportPart title="설계 리포트">
+                      <DesignBody design={data.design} compact />
+                    </ReportPart>
+                  )}
+                  {data.evaluation && (
+                    <ReportPart title="평가 리포트">
+                      <EvaluationBody evaluation={data.evaluation} compact />
+                    </ReportPart>
                   )}
                 </>
               )}
