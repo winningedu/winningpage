@@ -92,6 +92,7 @@ const ORDER = {
   id: "o1",
   status: "pending",
   approval_status: "requested",
+  approval_method: "parent_pays",
   order_name: "테스트 주문",
   list_amount: 10000,
   discount_amount: 0,

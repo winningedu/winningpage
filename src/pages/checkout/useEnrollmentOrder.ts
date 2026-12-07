@@ -32,9 +32,11 @@ export function useEnrollmentOrder(orderId: string) {
   //               걸려 not_actionable 로 막혔고, 그래서 학부모가 수락 후
   //               결제창을 닫으면 그 주문을 되살릴 방법이 아예 없었다
   //               (docs/mypage-payment-handoff.md 작업 2).
+  // 학부모가 동의만 한 주문(consent_only)은 학생만 결제하므로 학부모 결제 화면에서는 진행할 수 없다.
   const actionable =
     order !== null &&
     order.status === "pending" &&
+    order.approval_method !== "consent_only" &&
     ["requested", "approved"].includes(order.approval_status);
 
   // 'not_found' | 'not_actionable' — 어느 쪽이든 화면은 OrderNotActionable 로 수렴한다.

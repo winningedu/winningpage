@@ -22,6 +22,7 @@ const ORDER = {
   id: "o1",
   status: "pending",
   approval_status: "requested",
+  approval_method: "parent_pays",
   order_name: "테스트 주문",
   list_amount: 10000,
   discount_amount: 1000,
@@ -102,6 +103,23 @@ describe("useEnrollmentOrder", () => {
     expect(result.current.orderError).toBe("not_actionable");
     expect(result.current.order?.status).toBe("paid");
     expect(result.current.orderItems).toEqual([]);
+    expect(result.current.approvedOrder).toBeNull();
+  });
+
+  it("학부모가 동의만 한 주문은 학생만 결제하므로 not_actionable 이다", async () => {
+    mocks.get.mockResolvedValue({
+      order: {
+        ...ORDER,
+        approval_status: "approved",
+        approval_method: "consent_only",
+      },
+      items: [ITEM],
+    });
+
+    const { result } = renderHook(() => useEnrollmentOrder("o1"), { wrapper });
+
+    await waitFor(() => expect(result.current.orderLoading).toBe(false));
+    expect(result.current.orderError).toBe("not_actionable");
     expect(result.current.approvedOrder).toBeNull();
   });
 
