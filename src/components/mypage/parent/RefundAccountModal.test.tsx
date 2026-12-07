@@ -33,6 +33,7 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
+import { ApiError } from "@/lib/http/client";
 import RefundAccountModal from "./RefundAccountModal";
 
 const REQUEST = { id: 7, order_name: "위닝 목표관리" };
@@ -110,6 +111,24 @@ describe("RefundAccountModal", () => {
         json: expect.objectContaining({ account_parent_named: true }),
       }),
     );
+  });
+
+  it("저장이 거절되면 코드에 맞는 안내를 보이고 저장 완료를 알리지 않는다", async () => {
+    mocks.post.mockRejectedValue(
+      new ApiError({ status: 409, code: "WC134", detail: "x" }),
+    );
+    const onSaved = vi.fn();
+    renderModal({ onSaved });
+    fillAccount();
+
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+    expect(
+      await screen.findByText(
+        "이미 처리됐거나 계좌를 넣을 수 없는 신청입니다.",
+      ),
+    ).toBeInTheDocument();
+    expect(onSaved).not.toHaveBeenCalled();
   });
 
   it("학부모가 결제한 주문에는 그 선택이 없다", () => {

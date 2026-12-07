@@ -5,7 +5,7 @@ import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import ModalFooter from "@/components/mypage/modal/ModalFooter";
 import RefundAccountFields from "@/components/mypage/RefundAccountFields";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { api } from "@/lib/http/client";
+import { ApiError, api } from "@/lib/http/client";
 import {
   type setRefundAccountBody,
   setRefundAccountResponse,
@@ -14,6 +14,17 @@ import {
 // 학부모 환불계좌 입력 모달. 닫힌(반려, 대체) 주문에 가상계좌 입금이 들어오면 시스템이 학부모 명의 환불 신청을 계좌 없이 만든다
 // (fn_open_auto_cancel_refund, 사용자 결정 2026-12-07). 학부모가 여기서 계좌를 넣어야 관리자가 환불처리를 한다.
 // 시안 없음. 노출 문구는 신규 카피라 위닝 확인이 필요하다.
+
+const SAVE_ERROR_TEXT: Record<string, string> = {
+  WC026: "환불 신청을 찾을 수 없습니다.",
+  WC027: "이 환불 신청에 계좌를 넣을 권한이 없습니다.",
+  WC058: "은행, 계좌번호, 예금주를 모두 입력해 주세요.",
+  WC131:
+    "학생 명의 계좌가 없다는 선택은 학생이 결제한 가상계좌 주문에만 할 수 있습니다.",
+  WC134: "이미 처리됐거나 계좌를 넣을 수 없는 신청입니다.",
+};
+const SAVE_UNKNOWN_ERROR_TEXT =
+  "저장에 실패했습니다. 잠시 후 다시 시도해 주세요.";
 
 interface SystemRefundRequest {
   id: number;
@@ -110,6 +121,13 @@ export default function RefundAccountModal({
           onAccountChange={setAccount}
           onHolderChange={setHolder}
         />
+        {save.error && (
+          <p className="mt-4 text-[0.8125rem] text-error">
+            {(save.error instanceof ApiError &&
+              SAVE_ERROR_TEXT[save.error.code]) ||
+              SAVE_UNKNOWN_ERROR_TEXT}
+          </p>
+        )}
       </ScrollArea>
     </MyPageModalShell>
   );
