@@ -61,6 +61,11 @@ type PerformanceRow = Pick<
   "score" | "summary" | "sections"
 >;
 
+type DirectionRow = Pick<
+  Tables<"goal_direction_reports">,
+  "source_label" | "payload"
+>;
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -78,11 +83,6 @@ const growthViewSchema = growthReportSchema.shape.report;
 
 const GROWTH_REPORT_COLUMNS =
   "id, status, current_step, track, narrative_theme, grade_subthemes, stage, axis_scores, consistency, sections, signals, issued_at, activity_ids, step_state, last_activity_at, created_at";
-
-type DirectionRow = Pick<
-  Tables<"goal_direction_reports">,
-  "source_label" | "payload"
->;
 
 /**
  * 저장된 학습방향 리포트를 학생 학습방향 리포트 본문의 모양으로 바꾼다(goal/report 와 같은 배지와 요약).
