@@ -1,11 +1,17 @@
 import { z } from "zod";
 
-const reportKindSchema = z.enum(["naesin", "jungsi"]);
 export type ReportKind = z.output<typeof reportKindSchema>;
-const directionSourceTypeSchema = z.enum(["intake", "naesin", "mogo"]);
 export type DirectionSourceType = z.output<typeof directionSourceTypeSchema>;
-const inquiryTrackSchema = z.enum(["과탐", "사탐", ""]);
 export type InquiryTrack = z.output<typeof inquiryTrackSchema>;
+export type NaesinSubjectGroup = z.output<typeof naesinSubjectGroupSchema>;
+export type SubjectGradeItem = z.output<typeof subjectGradeItemSchema>;
+export type DirectionReportDocument = z.output<
+  typeof directionReportDocumentSchema
+>;
+
+const reportKindSchema = z.enum(["naesin", "jungsi"]);
+const directionSourceTypeSchema = z.enum(["intake", "naesin", "mogo"]);
+const inquiryTrackSchema = z.enum(["과탐", "사탐", ""]);
 
 const naesinSubjectGroupSchema = z.enum([
   "국어군",
@@ -15,7 +21,6 @@ const naesinSubjectGroupSchema = z.enum([
   "과학군",
   "제2외국어군",
 ]);
-export type NaesinSubjectGroup = z.output<typeof naesinSubjectGroupSchema>;
 
 const subjectGradeItemSchema = z.object({
   key: z.string(),
@@ -28,7 +33,6 @@ const subjectGradeItemSchema = z.object({
   group: naesinSubjectGroupSchema.optional(),
   groupLabel: naesinSubjectGroupSchema.optional(),
 });
-export type SubjectGradeItem = z.output<typeof subjectGradeItemSchema>;
 
 /** goal_direction_reports.payload 를 읽는 자리에서 쓰는 검증기. 타입은 여기서 나온다. */
 export const directionReportDocumentSchema = z.object({
@@ -53,6 +57,3 @@ export const directionReportDocumentSchema = z.object({
     }),
   ),
 });
-export type DirectionReportDocument = z.output<
-  typeof directionReportDocumentSchema
->;
