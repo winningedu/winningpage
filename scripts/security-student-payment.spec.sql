@@ -1,0 +1,152 @@
+-- =====================================================================
+-- 학생 결제 SQL 스펙: fn_consent_enrollment, orders 결제자 제약, 권한 부여와 회수의 결제자 확인, 결제자 시간대
+-- 근거: callmentor-notes/decisions.md "2026-12-04 위닝 3차 답변 반영" 1-1 (가)~(마)
+--
+-- 실행: 마이그레이션이 전부 적용된 스택에서
+--   psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/security-student-payment.spec.sql
+--
+-- 전체가 한 트랜잭션이고 마지막에 ROLLBACK 한다. 단언 실패는 예외로 터져 psql 이 비정상 종료한다.
+-- =====================================================================
+begin;
+
+create function pg_temp.expect_text(t text, got text, want text) returns void
+language plpgsql as $$
+begin
+  if got is distinct from want then
+    raise exception '[FAIL] %: got %, want %', t, got, want;
+  end if;
+  raise notice '[PASS] % = %', t, want;
+end $$;
+
+-- sql 을 실행해 나는 SQLSTATE. 오류가 없으면 'ok'.
+create function pg_temp.state_of(p_sql text) returns text
+language plpgsql as $$
+begin
+  execute p_sql;
+  return 'ok';
+exception when others then
+  return sqlstate;
+end $$;
+
+create function pg_temp.as_user(p_uid uuid) returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', p_uid::text, true);
+end $$;
+
+create function pg_temp.mk_user(p_email text, p_member_type text, p_tz text) returns uuid
+language plpgsql as $$
+declare
+  v_id uuid := gen_random_uuid();
+begin
+  insert into auth.users (
+    id, instance_id, aud, role, email, encrypted_password,
+    created_at, updated_at, raw_app_meta_data, raw_user_meta_data
+  ) values (
+    v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+    p_email, 'x', now(), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
+  );
+  insert into public.profiles (id, name, role, member_type, email, time_zone)
+  values (v_id, p_email, 'user', p_member_type, p_email, p_tz)
+  on conflict (id) do update
+    set role = excluded.role, member_type = excluded.member_type, name = excluded.name, time_zone = excluded.time_zone;
+  return v_id;
+end $$;
+
+create temp table fx (k text primary key, v uuid);
+insert into fx values ('parent', pg_temp.mk_user('parent@pay-spec.test', 'parent', 'Europe/Paris'));
+insert into fx values ('student', pg_temp.mk_user('student@pay-spec.test', 'student', 'America/New_York'));
+insert into fx values ('other', pg_temp.mk_user('other@pay-spec.test', 'parent', 'Europe/Paris'));
+insert into public.parent_child_links (parent_id, student_id, status, responded_at)
+values ((select v from fx where k = 'parent'), (select v from fx where k = 'student'), 'approved', now());
+
+insert into public.products
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months)
+values ('zt', 'spec', 'goal-1m', 'sp-goal-1m', 'sp-target', 25000, 25000, 1);
+insert into public.program_access (id, program_key) select v, 'sp-target' from fx where k = 'student' on conflict do nothing;
+
+-- 학생이 요청한 주문 두 건(학부모가 user_id 인 기존 모양).
+create function pg_temp.mk_request(p_order_id text) returns void
+language plpgsql as $$
+declare
+  v_parent uuid := (select v from fx where k = 'parent');
+  v_student uuid := (select v from fx where k = 'student');
+begin
+  insert into public.orders (
+    id, user_id, status, order_name, list_amount, discount_amount, amount, customer_email,
+    student_profile_id, parent_profile_id
+  ) values (
+    p_order_id, v_parent, 'pending', p_order_id, 25000, 0, 25000, 'spec@test.local', v_student, v_parent
+  );
+  insert into public.order_items (order_id, product_slug, service_key, name, list_price, price, quantity, product_id)
+  select p_order_id, p.slug, p.service_key, p.name, 25000, 25000, 1, p.id
+    from public.products p where p.slug = 'sp-goal-1m';
+end $$;
+
+select pg_temp.mk_request('sp-order-1');
+select pg_temp.mk_request('sp-order-2');
+
+-- 1) 기존 모양 주문은 학부모 결제다.
+select pg_temp.expect_text('기본 승인 방식', (select approval_method from public.orders where id = 'sp-order-1'), 'parent_pays');
+
+-- 2) 학부모가 아닌 사람은 동의할 수 없다(WC022).
+select pg_temp.as_user((select v from fx where k = 'other'));
+select pg_temp.expect_text('학부모 아닌 사람의 동의', pg_temp.state_of($$select public.fn_consent_enrollment('sp-order-1')$$), 'WC022');
+
+-- 3) 학부모의 동의: 승인, 방식, 동의자, 동의 시각을 남기고 결제자(user_id)를 학생으로 바꾼다. 금액과 쿠폰은 그대로다.
+select pg_temp.as_user((select v from fx where k = 'parent'));
+select public.fn_consent_enrollment('sp-order-1');
+select pg_temp.expect_text('동의 뒤 승인 상태', (select approval_status from public.orders where id = 'sp-order-1'), 'approved');
+select pg_temp.expect_text('동의 뒤 승인 방식', (select approval_method from public.orders where id = 'sp-order-1'), 'consent_only');
+select pg_temp.expect_text('동의한 학부모', (select (consented_by = (select v from fx where k = 'parent'))::text from public.orders where id = 'sp-order-1'), 'true');
+select pg_temp.expect_text('동의 시각', (select (consented_at is not null)::text from public.orders where id = 'sp-order-1'), 'true');
+select pg_temp.expect_text('결제자는 학생', (select (user_id = student_profile_id)::text from public.orders where id = 'sp-order-1'), 'true');
+select pg_temp.expect_text('금액은 그대로', (select amount::text from public.orders where id = 'sp-order-1'), '25000');
+
+-- 4) 같은 주문에 다시 동의할 수 없다(WC023).
+select pg_temp.expect_text('두 번째 동의', pg_temp.state_of($$select public.fn_consent_enrollment('sp-order-1')$$), 'WC023');
+
+-- 5) 동의 뒤에도 학부모는 반려할 수 있다.
+select public.fn_respond_enrollment('sp-order-1', false, '마음이 바뀜');
+select pg_temp.expect_text('동의 뒤 반려', (select approval_status from public.orders where id = 'sp-order-1'), 'rejected');
+
+-- 6) 연결이 해제됐으면 동의할 수 없다(WC042).
+update public.parent_child_links set status = 'rejected' where parent_id = (select v from fx where k = 'parent');
+select pg_temp.expect_text('연결 해제 뒤 동의', pg_temp.state_of($$select public.fn_consent_enrollment('sp-order-2')$$), 'WC042');
+update public.parent_child_links set status = 'approved' where parent_id = (select v from fx where k = 'parent');
+
+-- 7) 결제자 제약: 동의만 함이 아닌 주문의 user_id 를 학생으로 바꿀 수 없다.
+select pg_temp.expect_text('학부모 결제 주문의 학생 user_id', pg_temp.state_of($$update public.orders set user_id = student_profile_id where id = 'sp-order-2'$$), '23514');
+
+-- 8) 학생 결제: 동의한 주문을 학생이 결제자로 부여한다. 하루 경계는 결제한 사람(학생)의 시간대다.
+select public.fn_consent_enrollment('sp-order-2');
+update public.orders set status = 'paid', paid_at = '2026-12-07T01:00:00Z' where id = 'sp-order-2';
+select pg_temp.expect_text(
+  '학부모를 결제자로 넣으면 막힌다',
+  pg_temp.state_of(format($f$select public.fn_grant_program_access_for_order('sp-order-2', %L, '2026-12-07T01:00:00Z')$f$, (select v from fx where k = 'parent'))),
+  'WC011'
+);
+select pg_temp.expect_text(
+  '학생 결제자 부여',
+  (public.fn_grant_program_access_for_order('sp-order-2', (select v from fx where k = 'student'), '2026-12-07T01:00:00Z') ->> 'ok'),
+  'true'
+);
+-- 학생 시간대(America/New_York)에서 2026-12-07T01:00Z 는 12월 6일 저녁이라 이용 시작은 그 지역 12월 6일 자정이다.
+select pg_temp.expect_text(
+  '결제한 사람 시간대의 하루 경계',
+  (select (starts_at = public.fn_day_start('2026-12-06'::date, 'America/New_York'))::text
+     from public.program_access_grants where order_id = 'sp-order-2'),
+  'true'
+);
+
+-- 9) 회수도 학생 결제자를 받는다.
+select pg_temp.expect_text(
+  '학생 결제자 회수',
+  (public.fn_revoke_program_access_for_order('sp-order-2', (select v from fx where k = 'student')) ->> 'ok'),
+  'true'
+);
+
+rollback;
