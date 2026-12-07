@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Input } from "@/components/ui/input";
 import {
   TableBody,
   TableCell,
@@ -10,10 +12,13 @@ import { ApiError } from "@/lib/http/client";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastError, toastSuccess } from "@/pages/admin/shared/adminToast";
 import { formatValue } from "@/pages/admin/shared/csvExport";
-import { ActionButton } from "@/pages/admin/shared/formFields";
+import { ActionButton, Field, Select } from "@/pages/admin/shared/formFields";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import type { SettlementDay } from "../../../../shared/revenue/settlement.js";
+import type {
+  SettlementDailyQuery,
+  SettlementDay,
+} from "../../../../shared/revenue/settlement.js";
 import { closeSettlement, settlementDailyQuery, settlementKeys } from "./api";
 
 // ---------------------------------------------------------------------------
@@ -50,7 +55,16 @@ const STATUS_LABEL: Record<SettlementDay["status"], string> = {
 
 export default function DailySettlementAdmin() {
   const canEdit = useCanEditSection();
-  const query = useQuery(settlementDailyQuery({}));
+  // 조회 기간(시작일, 종료일)과 상태 필터(REV-06#3). 빈 값은 조건에서 뺀다.
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [status, setStatus] = useState("");
+  const filters: SettlementDailyQuery = {
+    ...(from && { from }),
+    ...(to && { to }),
+    ...((status === "closed" || status === "open") && { status }),
+  };
+  const query = useQuery(settlementDailyQuery(filters));
   const days = query.data ?? [];
   const error = query.error
     ? query.error instanceof ApiError
@@ -78,7 +92,48 @@ export default function DailySettlementAdmin() {
   return (
     <div>
       <div className="mb-6 bg-white px-6 py-5 shadow-sm">
-        <h1 className="text-xl font-semibold">일일 정산</h1>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-[10rem]">
+            <Field label="시작일">
+              <Input
+                type="date"
+                value={from}
+                onChange={(event) => setFrom(event.target.value)}
+                className="h-10 font-medium"
+              />
+            </Field>
+          </div>
+          <div className="w-[10rem]">
+            <Field label="종료일">
+              <Input
+                type="date"
+                value={to}
+                onChange={(event) => setTo(event.target.value)}
+                className="h-10 font-medium"
+              />
+            </Field>
+          </div>
+          <div className="w-[10rem]">
+            <Field label="상태">
+              <Select value={status} onChange={setStatus}>
+                <option value="">전체 상태</option>
+                <option value="closed">마감완료</option>
+                <option value="open">미마감</option>
+              </Select>
+            </Field>
+          </div>
+          <ActionButton
+            variant="light"
+            onClick={() => {
+              setFrom("");
+              setTo("");
+              setStatus("");
+            }}
+          >
+            초기화
+          </ActionButton>
+        </div>
+        <h1 className="mt-4 text-xl font-semibold">일일 정산</h1>
       </div>
 
       {error && (

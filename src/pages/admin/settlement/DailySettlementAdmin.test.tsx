@@ -146,4 +146,47 @@ describe("DailySettlementAdmin", () => {
     await screen.findAllByText("미마감");
     expect(screen.queryByRole("button", { name: "마감 처리" })).toBeNull();
   });
+
+  test("조회 기간과 상태 필터를 서버 조건으로 보내고 초기화는 둘 다 비운다", async () => {
+    renderDaily();
+    await screen.findAllByText("미마감");
+    fireEvent.change(screen.getByLabelText("시작일"), {
+      target: { value: "2026-11-01" },
+    });
+    fireEvent.change(screen.getByLabelText("종료일"), {
+      target: { value: "2026-11-30" },
+    });
+    fireEvent.change(screen.getByLabelText("상태"), {
+      target: { value: "closed" },
+    });
+    await vi.waitFor(() =>
+      expect(http.get).toHaveBeenLastCalledWith(
+        "admin/settlements/daily",
+        expect.objectContaining({
+          searchParams: {
+            from: "2026-11-01",
+            to: "2026-11-30",
+            status: "closed",
+          },
+        }),
+      ),
+    );
+    expect(
+      within(screen.getByLabelText("상태"))
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["전체 상태", "마감완료", "미마감"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "초기화" }));
+    expect((screen.getByLabelText("시작일") as HTMLInputElement).value).toBe(
+      "",
+    );
+    expect((screen.getByLabelText("상태") as HTMLSelectElement).value).toBe("");
+    await vi.waitFor(() =>
+      expect(http.get).toHaveBeenLastCalledWith(
+        "admin/settlements/daily",
+        expect.objectContaining({ searchParams: {} }),
+      ),
+    );
+  });
 });
