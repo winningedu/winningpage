@@ -276,9 +276,12 @@ begin
   returning * into v_row;
 
   -- 부분해지면 대상 라인만 회수한다(제33조의2 ② , 잔여 구성서비스 존속 ⑧).
-  v_revoke_result := public.fn_revoke_program_access_for_order(
-    v_row.order_id, v_order.user_id, 'refunded', 'refund_completed',
-    v_row.order_item_ids);
+  -- 시스템 환불의 늦은 결제는 이용권을 준 적이 없어(웹훅이 부여하지 않는다) 회수하지 않는다.
+  if not v_row.created_by_system then
+    v_revoke_result := public.fn_revoke_program_access_for_order(
+      v_row.order_id, v_order.user_id, 'refunded', 'refund_completed',
+      v_row.order_item_ids);
+  end if;
 
   -- 주문 종결은 살아있는 부여가 0이 됐을 때만(§3-2). 부분환불 주문은
   -- 'paid' 로 남고, "일부 환불" 표시는 화면이 완료 누적액으로 파생한다

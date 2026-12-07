@@ -62,6 +62,10 @@ const COMPLETE_PATCHES: [string, string][] = [
     "  if v_row.terms_version <> 'v9' then\n    if coalesce(v_quote.coupon_restore",
     "  if v_row.terms_version <> 'v9' and not v_row.created_by_system then\n    if coalesce(v_quote.coupon_restore",
   ],
+  [
+    "  v_revoke_result := public.fn_revoke_program_access_for_order(\n    v_row.order_id, v_order.user_id, 'refunded', 'refund_completed',\n    v_row.order_item_ids);",
+    "  -- 시스템 환불의 늦은 결제는 이용권을 준 적이 없어(웹훅이 부여하지 않는다) 회수하지 않는다.\n  if not v_row.created_by_system then\n    v_revoke_result := public.fn_revoke_program_access_for_order(\n      v_row.order_id, v_order.user_id, 'refunded', 'refund_completed',\n      v_row.order_item_ids);\n  end if;",
+  ],
 ];
 
 const CASH_PATCHES: [string, string][] = [
@@ -149,6 +153,13 @@ test("시스템 환불 신청은 학부모 명의, 승인, 주문 전액이고 �
   expect(body).not.toMatch(/tossCode/);
   // 환불처리(complete-refund)가 토스를 부를 결제 키를 채운다.
   expect(body).toMatch(/payment_key = coalesce\(payment_key, p_payment_key\)/);
+});
+
+test("시스템 환불 완료는 이용권 회수를 부르지 않는다(늦은 결제는 이용권을 준 적이 없다)", () => {
+  const body = functionBody(sql, "fn_complete_refund");
+  expect(body).toMatch(
+    /if not v_row\.created_by_system then\n\s+v_revoke_result := public\.fn_revoke_program_access_for_order\(/,
+  );
 });
 
 test("자동 취소 성공은 주문 기록과 처리완료 카드취소 행을 한 함수에서 남긴다", () => {
