@@ -56,7 +56,7 @@ function setup(level: string | null = "edit") {
 
 beforeEach(() => {
   profiles = () => ({
-    data: { id: PROFILE, member_type: "student" },
+    data: { id: PROFILE, member_type: "student", time_zone: "Asia/Seoul" },
     error: null,
   });
   grants = () => ({ data: { id: GRANT_ID }, error: null });
@@ -107,6 +107,48 @@ describe("POST /api/admin/growth-grant", () => {
     });
     expect(admin.rpcCalls.map((c) => c.name)).toContain(
       "fn_sync_program_access_cache",
+    );
+  });
+
+  test("months 를 주면 만료일은 회원 시간대의 하루 시작이다", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-06T00:00:00.000Z"));
+    const admin = setup();
+    profiles = () => ({
+      data: {
+        id: PROFILE,
+        member_type: "student",
+        time_zone: "America/New_York",
+      },
+      error: null,
+    });
+    const r = await post({ ...BODY, months: 6 });
+    vi.useRealTimers();
+    expect(r.status).toBe(200);
+    const row = argsOf(
+      firstQuery(admin, "program_access_grants"),
+      "insert",
+    )?.[0];
+    expect(row).toMatchObject({
+      granted_months: 6,
+      expires_at: "2027-04-05T04:00:00.000Z",
+    });
+  });
+
+  test("회원 시간대가 올바르지 않으면 months 부여는 409 INVALID_TIME_ZONE 이고 넣지 않는다", async () => {
+    const admin = setup();
+    profiles = () => ({
+      data: { id: PROFILE, member_type: "student", time_zone: "KST" },
+      error: null,
+    });
+    const r = await post({ ...BODY, months: 6 });
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("INVALID_TIME_ZONE");
+    expect((r.body as { detail: string }).detail).toBe(
+      "회원 시간대가 올바르지 않아 만료일을 계산할 수 없습니다.",
+    );
+    expect(admin.queries.map((q) => q.table)).not.toContain(
+      "program_access_grants",
     );
   });
 

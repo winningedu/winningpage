@@ -12,7 +12,7 @@
 //
 // 응답 200 { grantId, quota: { quotaTotal, quotaUsed, quotaRemaining, planEndsAt, planLabel } }
 // 오류(problem): 400 VALIDATION_FAILED, 400 INVALID_BODY, 400 NOT_STUDENT, 404 PROFILE_NOT_FOUND,
-//   401/403 인증, 405 METHOD_NOT_ALLOWED, 500
+//   409 INVALID_TIME_ZONE(months 를 줬는데 회원 시간대가 올바르지 않음), 401/403 인증, 405 METHOD_NOT_ALLOWED, 500
 //
 // 본문은 zod 가 모양을 보고 모르는 키를 버린다. 값 규칙은 validateGrantBody 가 맡고 insert 는 buildGrantRow 의 컬럼만 쓴다.
 // 멱등 키는 아직 없다(후속 PR). 판단과 조립은 api/_lib/selfeval/ops/grant.ts.
@@ -22,6 +22,7 @@ import {
   type SelfevalGrantResult,
   selfevalGrantBody,
 } from "../../../shared/selfeval-ops/contract.js";
+import { requireMemberTimeZone } from "../../_lib/growth/memberZone.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";
@@ -67,7 +68,7 @@ export const selfevalGrant = adminFactory
 
       const { data: profile, error: profileError } = await db
         .from("profiles")
-        .select("id, member_type")
+        .select("id, member_type, time_zone")
         .eq("id", body.profileId)
         .maybeSingle();
       if (profileError)
@@ -87,7 +88,14 @@ export const selfevalGrant = adminFactory
         );
       }
 
-      const row = buildGrantRow(body, actorId, new Date().toISOString());
+      // 개월 경계는 회원 시간대로 자른다. 기간이 없거나 endsAt 이면 시간대를 쓰지 않는다.
+      if (body.months !== null) requireMemberTimeZone(profile.time_zone);
+      const row = buildGrantRow(
+        body,
+        actorId,
+        new Date().toISOString(),
+        profile.time_zone,
+      );
       const { data: inserted, error: insertError } = await db
         .from("program_access_grants")
         .insert(row)

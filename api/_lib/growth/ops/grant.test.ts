@@ -68,9 +68,10 @@ describe("validateGrantBody", () => {
 describe("buildGrantRow", () => {
   const now = "2026-10-06T00:00:00.000Z";
   const base = { profileId: PID, sessionQuota: 5, months: null, endsAt: null };
+  const TZ = "Asia/Seoul";
 
   it("기간이 없으면 만료와 기간 컬럼이 모두 null 이다(회차만 한정)", () => {
-    const r = buildGrantRow(base, "admin-1", now);
+    const r = buildGrantRow(base, "admin-1", now, TZ);
     expect(r).toMatchObject({
       profile_id: PID,
       program_key: "growth",
@@ -85,11 +86,21 @@ describe("buildGrantRow", () => {
     });
   });
 
-  it("months 는 granted_months 와 같은 날짜 개월 뒤 만료로 만든다", () => {
-    const r = buildGrantRow({ ...base, months: 6 }, "a", now);
+  it("months 는 회원 시간대의 같은 날짜 개월 뒤 하루 시작으로 만료를 만든다", () => {
+    const r = buildGrantRow({ ...base, months: 6 }, "a", now, TZ);
     expect(r.granted_months).toBe(6);
     expect(r.validity_days).toBeNull();
-    expect(r.expires_at).toBe("2027-04-06T00:00:00.000Z");
+    expect(r.expires_at).toBe("2027-04-05T15:00:00.000Z");
+  });
+
+  it("같은 순간도 회원 시간대에 따라 만료 하루 경계가 달라진다", () => {
+    const r = buildGrantRow(
+      { ...base, months: 6 },
+      "a",
+      now,
+      "America/New_York",
+    );
+    expect(r.expires_at).toBe("2027-04-05T04:00:00.000Z");
   });
 
   it("월말은 다음 달로 넘치지 않고 말일로 맞춘다", () => {
@@ -97,8 +108,9 @@ describe("buildGrantRow", () => {
       { ...base, months: 1 },
       "a",
       "2026-01-31T00:00:00.000Z",
+      TZ,
     );
-    expect(r.expires_at).toBe("2026-02-28T00:00:00.000Z");
+    expect(r.expires_at).toBe("2026-02-27T15:00:00.000Z");
   });
 
   it("endsAt 은 validity_days 를 올림 일수로 채우고 expires_at 을 그대로 쓴다", () => {
@@ -106,6 +118,7 @@ describe("buildGrantRow", () => {
       { ...base, endsAt: "2026-10-16T12:00:00.000Z" },
       "a",
       now,
+      TZ,
     );
     expect(r.granted_months).toBeNull();
     expect(r.validity_days).toBe(11);
@@ -113,6 +126,8 @@ describe("buildGrantRow", () => {
   });
 
   it("endsAt 이 시작 시각 이전이면 만들지 않는다", () => {
-    expect(() => buildGrantRow({ ...base, endsAt: now }, "a", now)).toThrow();
+    expect(() =>
+      buildGrantRow({ ...base, endsAt: now }, "a", now, TZ),
+    ).toThrow();
   });
 });

@@ -20,9 +20,10 @@ export function buildGrantRow(
   body: Parameters<typeof buildGrowthGrantRow>[0],
   actorId: string,
   nowIso: string,
+  tz: string,
 ): GrantRow {
   return {
-    ...buildGrowthGrantRow(body, actorId, nowIso),
+    ...buildGrowthGrantRow(body, actorId, nowIso, tz),
     program_key: SELFEVAL_PROGRAM_KEY,
     memo: "관리자 수동 부여(자기평가서 운영 도구)",
   };

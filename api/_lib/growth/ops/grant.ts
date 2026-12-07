@@ -1,3 +1,4 @@
+import { addMonthsIn } from "../../../../src/lib/time/day.js";
 import type { Tables } from "../../../../src/types/database.types.js";
 export interface GrantInput {
   profileId: string;
@@ -105,12 +106,13 @@ export function buildGrantRow(
   body: GrantInput,
   actorId: string,
   nowIso: string,
+  tz: string,
 ): GrantRow {
   let expiresAt: string | null = null;
   let validityDays: number | null = null;
 
   if (body.months !== null) {
-    expiresAt = addMonthsUtc(nowIso, body.months);
+    expiresAt = addMonthsIn(nowIso, body.months, tz);
   } else if (body.endsAt !== null) {
     const span = Date.parse(body.endsAt) - Date.parse(nowIso);
     if (span <= 0) throw new Error("endsAt 이 시작 시각보다 늦어야 합니다.");
