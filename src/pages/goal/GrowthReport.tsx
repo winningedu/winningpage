@@ -1,14 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import GoalCard from "@/components/goal/GoalCard";
 import GrowthReportBody, {
   type GrowthReport as GrowthReportData,
 } from "@/components/goal/report/GrowthReportBody";
 import { useAuth } from "@/context/AuthProvider";
-import type { FetchGoalStudentResult } from "@/lib/goalApi";
-import { fetchGoalReport } from "@/lib/goalApi";
-import { goalStudentQueryOptions } from "@/lib/queryClient";
+import type { FetchGoalStudentResult, fetchGoalReport } from "@/lib/goalApi";
+import {
+  goalGrowthReportQueryOptions,
+  goalStudentQueryOptions,
+} from "@/lib/queryClient";
 
 type ReportPeriod = (typeof VALID_PERIODS)[number];
 
@@ -77,24 +78,9 @@ export default function GrowthReport() {
   // goalApi.js의 kind 계약을 이 컴포넌트가 다시 해석하는 지점을 하나로 좁혀 둔다).
   // null = 아직 응답 도착 전(로딩 중). RequireGoalAccess가 이미 onboarded:true만
   // 통과시키므로 정상 경로에선 kind는 대개 'success'다 — 그 외는 방어적 분기.
-  const [result, setResult] = useState<GoalReportResult | null>(null);
-
-  // 탭이나 기간이 바뀌면 이전 응답을 바로 비운다(로딩 표시).
-  const [resultKey, setResultKey] = useState({ period, at });
-  if (resultKey.period !== period || resultKey.at !== at) {
-    setResultKey({ period, at });
-    setResult(null);
-  }
-
-  useEffect(() => {
-    let alive = true;
-    fetchGoalReport(period, at).then((r) => {
-      if (alive) setResult(r);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [period, at]);
+  // 탭이나 기간이 바뀌면 쿼리 키가 바뀌어 이전 응답이 바로 비워진다(로딩 표시).
+  const reportQuery = useQuery(goalGrowthReportQueryOptions(period, at));
+  const result: GoalReportResult | null = reportQuery.data ?? null;
 
   function handlePeriodChange(nextPeriod: ReportPeriod) {
     setSearchParams((prev) => {
