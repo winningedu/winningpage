@@ -13,6 +13,7 @@ import { pendingOrderCount } from "./pending-order-count.js";
 import { pendingOrders } from "./pending-orders.js";
 import { profile } from "./profile.js";
 import { programEntry } from "./program-entry.js";
+import { serviceGrants } from "./service-grants.js";
 import { studentParent } from "./student-parent.js";
 import { tenant } from "./tenant.js";
 
@@ -29,5 +30,6 @@ export const mypage = userFactory
   .route("/pending-orders", pendingOrders)
   .route("/profile", profile)
   .route("/program-entry", programEntry)
+  .route("/service-grants", serviceGrants)
   .route("/student-parent", studentParent)
   .route("/tenant", tenant);
