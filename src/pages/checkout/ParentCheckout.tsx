@@ -129,6 +129,8 @@ const PRODUCT_CHANGED_NO_COUPON_TEXT =
   "신청한 상품을 변경하면 쿠폰을 적용할 수 없어요. 쿠폰을 사용하려면 처음 신청한 상품 그대로 결제해 주세요.";
 // 고정 계약 상수 목록의 승인된 재사용 문구 — 신규 아님.
 const GENERIC_FAIL_TEXT = "결제요청에 실패했습니다.";
+const PAYMENT_IN_PROGRESS_TEXT =
+  "학생이 지금 결제하고 있어 상품을 바꿀 수 없습니다.";
 
 // fn_usable_coupons/fn_coupon_by_code 공통 반환 형태(owner_profile_id/owner_is_student
 // 포함 — dev pg_proc 실측). code 는 P1-1 하드닝 이후 반환되지 않는다(Checkout.jsx:149 주석과 동일).
@@ -199,6 +201,8 @@ function mapCheckoutError(err: unknown) {
   if (code === CHECKOUT_CODE.NOT_ORDER_PARENT) return NOT_PARENT_TEXT;
   if (code === CHECKOUT_CODE.ORDER_NOT_PENDING) return ALREADY_PROCESSED_TEXT;
   if (code === CHECKOUT_CODE.ORDER_NOT_FOUND) return LOAD_FAILED_TEXT;
+  if (code === CHECKOUT_CODE.PAYMENT_IN_PROGRESS)
+    return PAYMENT_IN_PROGRESS_TEXT;
   return GENERIC_FAIL_TEXT;
 }
 

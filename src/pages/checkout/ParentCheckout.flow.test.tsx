@@ -330,6 +330,29 @@ describe("ParentCheckout 서버 호출", () => {
     },
   );
 
+  it("학생이 결제 중이라 상품 변경이 막히면 안내하고 결제창을 열지 않는다", async () => {
+    serve();
+    mocks.post.mockRejectedValue(
+      new ApiError({
+        status: 409,
+        code: "PAYMENT_IN_PROGRESS",
+        detail: "서버 원문",
+      }),
+    );
+    renderCheckout();
+    await screen.findByText("신규 쿠폰");
+    fireEvent.click(await screen.findByText("상품 p2"));
+
+    fireEvent.click(await payButton());
+
+    expect(
+      await screen.findByText(
+        "학생이 지금 결제하고 있어 상품을 바꿀 수 없습니다.",
+      ),
+    ).toBeVisible();
+    expect(mocks.requestPayment).not.toHaveBeenCalled();
+  });
+
   it("서버가 쿠폰 일부를 뺐으면 금액 변경 안내를 보인다", async () => {
     serve();
     mocks.post.mockResolvedValue({
