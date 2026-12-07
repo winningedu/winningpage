@@ -9,6 +9,7 @@ import { linkCode } from "./link-code.js";
 import { orders } from "./orders.js";
 import { parentLink } from "./parent-link.js";
 import { pendingOrderCount } from "./pending-order-count.js";
+import { pendingOrders } from "./pending-orders.js";
 import { profile } from "./profile.js";
 import { programEntry } from "./program-entry.js";
 import { studentParent } from "./student-parent.js";
@@ -23,6 +24,7 @@ export const mypage = userFactory
   .route("/orders", orders)
   .route("/parent-link", parentLink)
   .route("/pending-order-count", pendingOrderCount)
+  .route("/pending-orders", pendingOrders)
   .route("/profile", profile)
   .route("/program-entry", programEntry)
   .route("/student-parent", studentParent)
