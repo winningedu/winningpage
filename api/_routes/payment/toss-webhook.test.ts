@@ -15,7 +15,6 @@ import {
   json,
   PAYMENT_ENV,
   type PaymentKit,
-  problem,
   type Recorded,
   requestScenario,
 } from "../../_lib/payment/paymentParity.testkit.js";
@@ -267,69 +266,79 @@ describe("반려, 대체된 주문의 늦은 승인은 자동 취소한다", () 
     expect(effectsOf(kit).toss.map((call) => call.method)).toEqual(["GET"]);
   });
 
-  test("토스 취소가 실패하면 502 AUTO_CANCEL_FAILED 로 재전송을 부르고 주문을 바꾸지 않는다", async () => {
+  test("토스 취소가 실패하고 다시 조회해도 취소 전이면 실패 기록과 시스템 환불 신청을 한 RPC 로 남기고 200 이다", async () => {
     const kit = newKit();
     kit.state.rows.orders = () => closedOrder();
     kit.toss
       .mockResolvedValueOnce(json(200, done))
       .mockResolvedValueOnce(
         json(500, { code: "COMMON_ERROR", message: "일시적인 오류" }),
-      );
+      )
+      .mockResolvedValueOnce(json(200, done));
+    kit.state.rpc.fn_open_auto_cancel_refund = () => ({
+      data: { id: 41 },
+      error: null,
+    });
 
     const actual = await send(kit);
 
-    // 인증 없는 엔드포인트라 토스의 오류 문구와 코드는 바디에 싣지 않고 주문 기록과 로그에만 남긴다.
+    // 인증 없는 엔드포인트라 토스의 오류 문구와 코드는 바디에 싣지 않는다. 200 이라 토스가 재전송하지 않고 관리자가 환불처리로 마친다.
     expect(actual).toEqual({
-      status: 502,
-      body: problem(502, "AUTO_CANCEL_FAILED", "토스 결제 자동 취소 실패"),
+      status: 200,
+      body: { status: "canceled", autoCancelFailed: true },
     });
-    // 상태와 auto_cancel 은 그대로 두어 재전송이 다시 취소를 시도하게 하고, 실패만 운영자가 보게 남긴다.
-    expect(effectsOf(kit).updates).toEqual([
+    const effects = effectsOf(kit);
+    expect(effects.toss.map((call) => [call.method, call.url])).toEqual([
+      ["GET", `https://api.tosspayments.com/v1/payments/orders/${ORDER_ID}`],
+      ["POST", CANCEL_URL],
+      ["GET", `https://api.tosspayments.com/v1/payments/orders/${ORDER_ID}`],
+    ]);
+    expect(effects.updates).toEqual([]);
+    expect(effects.rpcs).toEqual([
       {
-        table: "orders",
-        filters: { id: ORDER_ID },
-        values: {
-          raw: {
-            kept: true,
-            auto_cancel_error: {
-              at: "2026-12-07T00:00:00.000Z",
-              reason: "toss_cancel_failed",
-              tossCode: "COMMON_ERROR",
-            },
+        name: "fn_open_auto_cancel_refund",
+        args: {
+          p_order_id: ORDER_ID,
+          p_kind: "card_cancel_failed",
+          p_paid_at: done.approvedAt,
+          p_method: "카드",
+          p_failure: {
+            at: "2026-12-07T00:00:00.000Z",
+            reason: "toss_cancel_failed",
+            tossCode: "COMMON_ERROR",
           },
         },
       },
     ]);
   });
 
-  test("토스 조회에 paymentKey 가 없으면 취소를 부르지 않고 502 로 재전송을 부른다", async () => {
+  test("토스 조회에 paymentKey 가 없으면 취소를 부르지 않고 시스템 환불 신청을 만들고 200 이다", async () => {
     const kit = newKit();
     kit.state.rows.orders = () => closedOrder();
     kit.toss.mockResolvedValueOnce(json(200, { ...done, paymentKey: "" }));
+    kit.state.rpc.fn_open_auto_cancel_refund = () => ({
+      data: { id: 41 },
+      error: null,
+    });
 
     const actual = await send(kit);
 
     expect(actual).toEqual({
-      status: 502,
-      body: problem(502, "AUTO_CANCEL_FAILED", "토스 결제 자동 취소 실패"),
+      status: 200,
+      body: { status: "canceled", autoCancelFailed: true },
     });
     const effects = effectsOf(kit);
     expect(effects.toss.map((call) => call.method)).toEqual(["GET"]);
-    expect(effects.updates).toEqual([
-      {
-        table: "orders",
-        filters: { id: ORDER_ID },
-        values: {
-          raw: {
-            kept: true,
-            auto_cancel_error: {
-              at: "2026-12-07T00:00:00.000Z",
-              reason: "payment_key_missing",
-              tossCode: null,
-            },
-          },
+    expect(effects.updates).toEqual([]);
+    expect(effects.rpcs.map((call) => call.args)).toEqual([
+      expect.objectContaining({
+        p_kind: "card_cancel_failed",
+        p_failure: {
+          at: "2026-12-07T00:00:00.000Z",
+          reason: "payment_key_missing",
+          tossCode: null,
         },
-      },
+      }),
     ]);
   });
 

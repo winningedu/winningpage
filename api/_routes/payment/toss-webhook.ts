@@ -313,37 +313,46 @@ export const tossWebhook = publicFactory
             unchanged: true,
           });
         }
-        // 실패는 운영자가 볼 수 있게 raw.auto_cancel_error 에 남기고 auto_cancel 은 두지 않아 재전송이 다시 시도한다.
-        // 인증 없는 엔드포인트라 토스의 오류 문구와 코드는 바디에 싣지 않는다(로그와 주문 기록에만 남긴다).
-        const failAutoCancel = async (
+        // 첫 실패에서 실패 기록과 시스템 환불 신청(학부모 명의, 승인, 전액)을 한 트랜잭션 RPC 로 남기고 200 으로 닫는다(사용자 결정 2026-12-07).
+        // 관리자가 환불처리(complete-refund)로 마친다. 인증 없는 엔드포인트라 토스의 오류 문구와 코드는 바디에 싣지 않는다(주문 기록과 로그에만 남긴다).
+        const openAutoCancelRefund = async (
           reason: string,
           tossCode: string | null,
-        ): Promise<never> => {
-          const { error: markError } = await supabaseAdmin
-            .from("orders")
-            .update({
-              raw: {
-                ...asJsonRecord(order.raw),
-                auto_cancel_error: {
-                  at: new Date().toISOString(),
-                  reason,
-                  tossCode,
-                },
-              } as unknown as Json,
-            })
-            .eq("id", orderId);
-          if (markError) {
-            console.error(
-              "toss-webhook: 자동 취소 실패 기록 실패:",
-              orderId,
-              markError,
+        ) => {
+          const { error: openError } = await supabaseAdmin.rpc(
+            "fn_open_auto_cancel_refund",
+            {
+              p_order_id: orderId,
+              p_kind: "card_cancel_failed",
+              p_paid_at: payment.approvedAt ?? null,
+              p_method: payment.method ?? null,
+              p_failure: { at: new Date().toISOString(), reason, tossCode },
+            },
+          );
+          if (openError) {
+            if (isPermanentDbError(openError)) {
+              console.error(
+                "toss-webhook 영구 오류(자동 취소 실패 기록):",
+                orderId,
+                openError,
+              );
+              return respond({
+                ignored: true,
+                reason: "permanent_db_error",
+                code: openError.code,
+              });
+            }
+            throw new Error(
+              `fn_open_auto_cancel_refund 실패: ${openError.message}`,
             );
           }
-          throw new ProblemError(
-            502,
-            "토스 결제 자동 취소 실패",
-            TOSS_WEBHOOK_CODE.AUTO_CANCEL_FAILED,
+          console.error(
+            "toss-webhook: 늦은 승인 자동 취소 실패, 시스템 환불 신청을 만들었다:",
+            orderId,
+            reason,
+            tossCode,
           );
+          return respond({ status: "canceled", autoCancelFailed: true });
         };
         const paymentKey = clean(payment.paymentKey);
         if (!paymentKey) {
@@ -351,7 +360,7 @@ export const tossWebhook = publicFactory
             "toss-webhook: 늦은 승인 자동 취소에 paymentKey 가 없음:",
             orderId,
           );
-          return failAutoCancel("payment_key_missing", null);
+          return openAutoCancelRefund("payment_key_missing", null);
         }
         const cancelRes = await tossFetch(
           `${TOSS_PAYMENT_URL}/${encodeURIComponent(paymentKey)}/cancel`,
@@ -365,17 +374,34 @@ export const tossWebhook = publicFactory
             body: JSON.stringify({ cancelReason: AUTO_CANCEL_REASON }),
           },
         );
-        const cancelData: TossPayment = await cancelRes.json();
+        let cancelData: TossPayment = await cancelRes.json();
         if (!cancelRes.ok && cancelData?.code !== TOSS_ALREADY_CANCELED) {
-          // 5xx 로 답하는 이유: 돈이 아직 학생에게 돌아가지 않았다. 토스는 200 이 아니면 웹훅을 다시 보낸다(문서, read 2026-12-07:
-          // "200 응답을 보내지 않고 최초의 웹훅 전송이 실패하면 최대 7회(최초 전송으로부터 3일 19시간 후)까지 웹훅을 재전송합니다.").
-          // 재전송이 같은 멱등키로 취소를 다시 시도하는 유일한 경로라, 200 으로 닫으면 환불이 영영 일어나지 않는다.
           console.error(
             "toss-webhook: 늦은 승인 자동 취소 실패:",
             orderId,
             cancelData,
           );
-          return failAutoCancel("toss_cancel_failed", cancelData?.code ?? null);
+          // 실패로 남기기 전에 결제를 다시 조회한다. 토스 FAQ(read 2026-12-07): NOT_CANCELABLE_PAYMENT 는 이미 취소된 결제에도 온다,
+          // 타임아웃이나 5xx 도 실제로는 처리됐을 수 있어 조회로 확인하라고 한다. 이미 CANCELED 면 성공으로 기록한다.
+          const recheckRes = await tossFetch(
+            `${TOSS_PAYMENT_BY_ORDER_URL}/${encodeURIComponent(orderId)}`,
+            { headers: { Authorization: `Basic ${auth}` } },
+          );
+          const recheck: TossPayment = await recheckRes.json();
+          if (!recheckRes.ok) {
+            throw new ProblemError(
+              502,
+              "토스 결제 조회 실패",
+              TOSS_WEBHOOK_CODE.TOSS_QUERY_FAILED,
+            );
+          }
+          if (clean(recheck.status) !== "CANCELED") {
+            return openAutoCancelRefund(
+              "toss_cancel_failed",
+              cancelData?.code ?? null,
+            );
+          }
+          cancelData = recheck;
         }
         const autoCancel = {
           at: new Date().toISOString(),
