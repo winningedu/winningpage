@@ -1,8 +1,15 @@
+import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import type { z } from "zod";
 import { trackEvent } from "@/lib/analytics";
-import { apiFetch, getAuthHeader } from "@/lib/apiFetch";
 import { clearCart } from "@/lib/cart";
+import { ApiError, api } from "@/lib/http/client";
+import { idempotencyKey } from "@/lib/http/idempotency";
 import { queryClient } from "@/lib/queryClient";
+import {
+  type confirmPaymentBody,
+  confirmPaymentResponse,
+} from "../../shared/payment/confirm-payment.js";
 
 export interface CardInfo {
   cardType?: string;
@@ -45,27 +52,8 @@ export interface CashReceiptInfo {
   receiptUrl?: string;
 }
 
-interface AccessResult {
-  ok?: boolean;
-  granted?: string[];
-  skipped?: string[];
-  error?: string;
-}
-
-export interface PaymentInfo {
-  orderId?: string;
-  card?: CardInfo;
-  virtualAccount?: VirtualAccountInfo;
-  easyPay?: EasyPayInfo;
-  cashReceipt?: CashReceiptInfo;
-  method?: string;
-  approvedAt?: string;
-  requestedAt?: string;
-  totalAmount?: number;
-  vat?: number;
-  status?: string;
-  access?: AccessResult;
-}
+// 서버 승인 응답(토스 승인 응답에 이용 권한 부여 결과 access 를 얹은 것). 계약은 shared/payment/confirm-payment.ts 다.
+export type PaymentInfo = z.output<typeof confirmPaymentResponse>;
 
 // missing_params 는 error 와 분리한다 — 파라미터 없는 재방문(예: 가상계좌
 // 구매자가 계좌번호를 다시 보려고 히스토리로 돌아오는 경우)은 실패가 아니라
@@ -84,8 +72,19 @@ function toAnalyticsMethod(method: string | undefined) {
   return "other";
 }
 
+// 토스 승인 API 와 주문 재조회가 각각 최대 60초라 서버 응답이 약 120초까지 걸릴 수 있다
+// (api/_lib/tossFetch.ts 의 TOSS_TIMEOUT_MS 60초 x 2). 클라이언트 기본 15초에 끊기면 응답을 못 받고
+// 서버만 승인을 끝내므로, 서버가 자기 타임아웃으로 돌려주는 problem 응답을 받을 수 있게 그보다 조금 길게 둔다.
+const CONFIRM_TIMEOUT_MS = 130_000;
+
+// 승인 한 번에 키 하나다. 응답을 못 받고(네트워크, 타임아웃) 다시 보내는 것만 같은 키를 쓴다.
+// 서버는 5xx 도 끝난 결과로 24시간 저장해 같은 키에는 그대로 돌려주는데(api/_lib/hono/idempotency.ts),
+// 5xx(예: 토스 타임아웃) 뒤에는 라우트를 다시 돌려 토스 "이미 처리됨" 복구가 주문을 바로잡아야 한다.
+// 그래서 서버 응답을 받은 뒤(성공, 4xx, 5xx)의 사용자 재시도는 새 키를 쓴다.
+const confirmKey = idempotencyKey();
+
 /**
- * 토스 결제 승인을 서버(api/confirm-payment)에 확정 요청하고 결과를 반환한다.
+ * 토스 결제 승인을 서버(api/_routes/payment/confirm-payment.ts)에 확정 요청하고 결과를 반환한다.
  * 승인 성공 시 장바구니를 비우는 부수효과도 여기서 함께 처리한다.
  */
 export function usePaymentConfirmation({
@@ -100,6 +99,23 @@ export function usePaymentConfirmation({
   const [status, setStatus] = useState<PaymentConfirmationStatus>("confirming");
   const [errorMsg, setErrorMsg] = useState("");
   const [payment, setPayment] = useState<PaymentInfo | null>(null); // 승인 응답(토스 raw)
+  const confirm = useMutation({
+    mutationFn: async (json: z.input<typeof confirmPaymentBody>) => {
+      const path = "confirm-payment";
+      const { headers, done } = confirmKey.start(path, json);
+      try {
+        const result = await api
+          .post(path, { json, headers, timeout: CONFIRM_TIMEOUT_MS })
+          .json(confirmPaymentResponse);
+        done();
+        return result;
+      } catch (error) {
+        if (error instanceof ApiError && error.status !== null) done();
+        throw error;
+      }
+    },
+  });
+  const confirmPayment = confirm.mutateAsync;
 
   useEffect(() => {
     if (!paymentKey || !orderId || !amount) {
@@ -110,61 +126,40 @@ export function usePaymentConfirmation({
     let cancelled = false;
     (async () => {
       try {
-        const authHeader = await getAuthHeader();
-
-        const res = await apiFetch("/api/confirm-payment", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...authHeader,
-          },
-          body: JSON.stringify({ paymentKey, orderId, amount }),
-        });
-
-        let result: PaymentInfo & { error?: string } = {};
-        try {
-          result = await res.json();
-        } catch {
-          result = {};
-        }
+        const result = await confirmPayment({ paymentKey, orderId, amount });
 
         if (cancelled) return;
 
-        if (!res.ok || result?.error) {
-          setStatus("error");
-          setErrorMsg(result?.error ?? "결제 승인에 실패했습니다.");
-        } else {
-          setPayment(result);
-          setStatus("done");
-          // 가상계좌는 입금 전(WAITING_FOR_DEPOSIT)이라 완료가 아니다. 입금은 DB 기준으로 센다.
-          if (result.status === "DONE") {
-            trackEvent("payment_complete", {
-              method: toAnalyticsMethod(result.method),
-            });
-          }
-          clearCart();
-          // 결제 직후 이용권 상태가 바뀌었으므로(예: goal 미보유 → 보유), 캐시된
-          // entitlement(staleTime 15초, queryClient.ts)를 즉시 무효화한다 — 그대로
-          // 두면 방금 결제한 사용자가 최대 15초간 "이용권 없음" 판정을 그대로 받을
-          // 수 있다. serviceKey별로 나누지 않고 'entitlement' 전체를 무효화한다 —
-          // (invalidateQueries는 부분 키 매칭이라 ['entitlement', userId, serviceKey]
-          // 형태의 실제 키도 이 짧은 키로 전부 걸린다.)
-          // 이 응답(access.granted)이 어떤 서비스에 권한을 부여했는지는 알지만,
-          // 결제 완료 시점의 무효화 비용은 낮고 실수로 한 서비스를 빠뜨릴 위험이
-          // 더 크다.
-          queryClient.invalidateQueries({ queryKey: ["entitlement"] });
+        setPayment(result);
+        setStatus("done");
+        // 가상계좌는 입금 전(WAITING_FOR_DEPOSIT)이라 완료가 아니다. 입금은 DB 기준으로 센다.
+        if (result.status === "DONE") {
+          trackEvent("payment_complete", {
+            method: toAnalyticsMethod(result.method),
+          });
         }
+        clearCart();
+        // 결제 직후 이용권 상태가 바뀌었으므로(예: goal 미보유 → 보유), 캐시된
+        // entitlement(staleTime 15초, queryClient.ts)를 즉시 무효화한다 — 그대로
+        // 두면 방금 결제한 사용자가 최대 15초간 "이용권 없음" 판정을 그대로 받을
+        // 수 있다. serviceKey별로 나누지 않고 'entitlement' 전체를 무효화한다 —
+        // (invalidateQueries는 부분 키 매칭이라 ['entitlement', userId, serviceKey]
+        // 형태의 실제 키도 이 짧은 키로 전부 걸린다.)
+        // 이 응답(access.granted)이 어떤 서비스에 권한을 부여했는지는 알지만,
+        // 결제 완료 시점의 무효화 비용은 낮고 실수로 한 서비스를 빠뜨릴 위험이
+        // 더 크다.
+        queryClient.invalidateQueries({ queryKey: ["entitlement"] });
       } catch (err) {
         if (cancelled) return;
         setStatus("error");
-        setErrorMsg(String(err?.message ?? err));
+        setErrorMsg(err instanceof Error ? err.message : String(err));
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [paymentKey, orderId, amount]);
+  }, [paymentKey, orderId, amount, confirmPayment]);
 
   return { status, errorMsg, payment };
 }
