@@ -30,6 +30,8 @@ const RESPOND_ERROR_TEXT: Record<string, string> = {
   [CHECKOUT_CODE.NOT_ORDER_PARENT]: "이 요청에 응답할 권한이 없습니다.",
   [CHECKOUT_CODE.ORDER_NOT_PENDING]: "이미 처리된 요청입니다.",
   [CHECKOUT_CODE.REJECT_REASON_REQUIRED]: REASON_REQUIRED_TEXT,
+  [CHECKOUT_CODE.PAYMENT_IN_PROGRESS]:
+    "학생이 지금 결제하고 있어 반려할 수 없습니다.",
 };
 const RESPOND_UNKNOWN_ERROR_TEXT =
   "처리에 실패했습니다. 잠시 후 다시 시도해 주세요.";

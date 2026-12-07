@@ -112,6 +112,7 @@ describe("EnrollmentRequestModal 반려", () => {
     ["NOT_ORDER_PARENT", "이 요청에 응답할 권한이 없습니다."],
     ["ORDER_NOT_PENDING", "이미 처리된 요청입니다."],
     ["REJECT_REASON_REQUIRED", "반려 사유를 입력해 주세요."],
+    ["PAYMENT_IN_PROGRESS", "학생이 지금 결제하고 있어 반려할 수 없습니다."],
     ["INTERNAL_ERROR", "처리에 실패했습니다. 잠시 후 다시 시도해 주세요."],
   ])("서버 오류 %s 는 안내 문구로 보이고 알리지 않는다", async (code, text) => {
     mocks.post.mockRejectedValue(
