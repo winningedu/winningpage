@@ -106,6 +106,9 @@ const REFUND_ERROR_TEXT = {
   // 열린 다른 신청과 대상 항목이 겹친다(부분해지 축, WC007과 별도).
   // ⚠ 신규 카피 — 승인 필요.
   WC061: "선택한 항목에 이미 진행 중인 환불 신청이 있습니다.",
+  // 학생 명의 계좌가 없다는 선택은 학생이 결제한 가상계좌 주문에만 서버가 받는다.
+  WC131:
+    "학생 명의 계좌가 없다는 선택은 학생이 결제한 가상계좌 주문에만 할 수 있습니다.",
 };
 const REFUND_UNKNOWN_ERROR_TEXT =
   "환불 신청에 실패했습니다. 잠시 후 다시 시도해 주세요.";
@@ -117,6 +120,8 @@ type RefundOrder = {
   id: string;
   order_name?: string | null;
   amount: number;
+  // consent_only 는 학부모가 동의만 하고 학생이 결제한 주문이다.
+  approval_method?: string;
   virtual_account?: VirtualAccountInfo | null;
 };
 
@@ -201,6 +206,8 @@ export default function RefundRequestModal({
   const saving = requestRefund.isPending;
   const [submitError, setSubmitError] = useState("");
 
+  // 학생이 결제한 가상계좌 주문에서 학생 명의 계좌가 없어 학부모 명의 계좌로 받는다(토스는 예금주가 결제한 구매자명과 같아야 환불한다).
+  const [accountParentNamed, setAccountParentNamed] = useState(false);
   const [refundBank, setRefundBank] = useState("");
   const [refundAccount, setRefundAccount] = useState("");
   const [refundHolder, setRefundHolder] = useState("");
@@ -210,6 +217,9 @@ export default function RefundRequestModal({
   const isVirtualAccountOrder = Boolean(virtualAccount);
   // 계좌 필드는 학부모(asStudent=false) + 가상계좌 결제 건에서만 필요하다.
   const showAccountFields = !asStudent && isVirtualAccountOrder;
+  const canChooseParentNamed =
+    isVirtualAccountOrder && order?.approval_method === "consent_only";
+  const parentNamed = canChooseParentNamed && accountParentNamed;
 
   // 열릴 때마다 산정을 새로 받는다. 회차 소비·기간 경과는 시간이 지나면
   // 바뀌므로 캐시하지 않는다. virtualAccount는 order 프롭에서 파생되는데,
@@ -231,6 +241,7 @@ export default function RefundRequestModal({
     setReason("");
     setEtcText("");
     setSubmitError("");
+    setAccountParentNamed(false);
     // 결제 시점에 이미 환불계좌가 있으면(위 VirtualAccountInfo.refundReceiveAccount
     // 주석 참고) 프리필하고, 없으면 빈 값 — 지어내지 않는다.
     const prefill = virtualAccount?.refundReceiveAccount;
@@ -392,6 +403,7 @@ export default function RefundRequestModal({
               refund_holder: refundHolder.trim(),
             }
           : {}),
+        ...(parentNamed ? { account_parent_named: true } : {}),
       });
     } catch (error) {
       console.error("환불 신청 저장 실패:", error);
@@ -434,6 +446,7 @@ export default function RefundRequestModal({
     allLines,
     selectedIds,
     isPartialSelection,
+    parentNamed,
   ]);
 
   if (!open || !order) return null;
@@ -683,6 +696,38 @@ export default function RefundRequestModal({
             );
           })()}
         </div>
+
+        {/* 학생이 결제한 가상계좌 주문: 학생 명의 계좌가 없으면 학부모 명의 계좌로 받는다. 학생 신청이면 학부모가 승인할 때 계좌를 입력한다. */}
+        {canChooseParentNamed && !blockedByPolicy && (
+          <div className="mt-4">
+            <label className="flex cursor-pointer items-center gap-2 text-[0.875rem] text-ink">
+              <input
+                type="checkbox"
+                checked={accountParentNamed}
+                onChange={(e) => {
+                  setAccountParentNamed(e.target.checked);
+                  // 결제 때 받은 계좌는 학생 명의다. 학부모 명의 계좌는 새로 입력한다.
+                  const prefill = virtualAccount?.refundReceiveAccount;
+                  setRefundBank(e.target.checked ? "" : prefill?.bank || "");
+                  setRefundAccount(
+                    e.target.checked ? "" : prefill?.accountNumber || "",
+                  );
+                  setRefundHolder(
+                    e.target.checked ? "" : prefill?.holderName || "",
+                  );
+                }}
+              />
+              학생 명의 계좌가 없어요
+            </label>
+            {parentNamed && (
+              <p className="mt-1 break-keep text-[0.75rem] leading-relaxed text-ink-sub">
+                {asStudent
+                  ? "학부모님 명의 계좌로 환불받아요. 학부모님이 환불을 승인할 때 계좌를 입력해요."
+                  : "학부모님 명의 계좌를 입력해 주세요. 운영팀이 예금주를 확인하고 직접 송금해요."}
+              </p>
+            )}
+          </div>
+        )}
 
         {/* 환불계좌 — 학부모 + 가상계좌 결제 건만(위 파일 상단 주석 참고).
               0원 환불이면 계좌도 필요 없으므로 blockedByPolicy 와 함께 숨긴다. */}
