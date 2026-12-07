@@ -991,7 +991,6 @@ export default function PerformanceChatPage() {
     (async () => {
       try {
         const data = await fetchSubmissionForm({
-          accessToken,
           sessionId: createdSession.id,
         });
         if (!alive) return;
@@ -1026,7 +1025,6 @@ export default function PerformanceChatPage() {
       api
         .post("performance/session", {
           json: { action, basicInfo: values },
-          headers: { Authorization: `Bearer ${accessToken}` },
         })
         .json(sessionWriteResponse),
     );
@@ -1126,7 +1124,6 @@ export default function PerformanceChatPage() {
 
     try {
       const data = await recommendTopics({
-        accessToken,
         sessionId: activeSession.id,
       });
 
@@ -1185,13 +1182,11 @@ export default function PerformanceChatPage() {
 
     try {
       const attachmentIds = await uploadGuidePhotos({
-        accessToken,
         sessionId: createdSession.id,
         files,
       });
 
       await analyzeGuideUpload({
-        accessToken,
         sessionId: createdSession.id,
         attachmentIds,
       });
@@ -1222,7 +1217,6 @@ export default function PerformanceChatPage() {
 
     try {
       await submitManualGuide({
-        accessToken,
         sessionId: createdSession.id,
         freetext,
       });
@@ -1290,7 +1284,6 @@ export default function PerformanceChatPage() {
 
     try {
       const data = await requestDesignReport({
-        accessToken,
         sessionId: activeSession.id,
         topicId: topic.id,
       });
@@ -1402,7 +1395,6 @@ export default function PerformanceChatPage() {
 
     try {
       const data = await requestEvaluation({
-        accessToken,
         sessionId: createdSession.id,
         submissionId: targetSubmissionId,
       });
@@ -1470,7 +1462,6 @@ export default function PerformanceChatPage() {
 
     try {
       const data = await saveSubmission({
-        accessToken,
         sessionId: createdSession.id,
         fields,
         mode: "draft",
@@ -1519,7 +1510,6 @@ export default function PerformanceChatPage() {
 
     try {
       const data = await saveSubmission({
-        accessToken,
         sessionId: createdSession.id,
         fields,
         mode: "submit",
@@ -1619,7 +1609,6 @@ export default function PerformanceChatPage() {
       let data: z.output<typeof finalizeResponse> | undefined;
       try {
         data = await finalizeSubmission({
-          accessToken,
           sessionId: createdSession.id,
           submissionId: evaluatedSubmissionId,
           action,
@@ -1638,7 +1627,6 @@ export default function PerformanceChatPage() {
           throw error;
         keptPointer = true;
         data = await finalizeSubmission({
-          accessToken,
           sessionId: createdSession.id,
           submissionId: failure.finalSubmissionId,
           action,
@@ -1840,11 +1828,7 @@ export default function PerformanceChatPage() {
     entryDispatch({ type: "resumeStart" });
 
     try {
-      // 이 함수는 bootstrapLoading이 false로 바뀐 뒤(§5.4 진입 분기 판정 이펙트)에만
-      // 호출된다 — 그 이펙트는 bootstrap 조회(accessToken 필수, 위 이펙트)가 끝난 뒤에만
-      // bootstrapLoading을 false로 내리므로 이 시점의 accessToken은 항상 존재한다.
       const data = await fetchSessionDetail({
-        accessToken: accessToken as string,
         sessionId,
       });
       applyResumedSession(data);

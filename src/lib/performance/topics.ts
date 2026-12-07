@@ -101,15 +101,13 @@ class TopicRequestError extends Error {
  * 주제 추천 1회. **최초 추천과 재추천이 같은 엔드포인트다** — 다른 점은 `round`뿐이고,
  * 그마저 서버가 기존 라운드 수를 세어 스스로 정하므로 의도 확인용으로만 보낸다(§8.6 `round?`).
  *
- * @param {{accessToken: string, sessionId: string, round?: number}} params
+ * @param {{sessionId: string, round?: number}} params
  * @throws {TopicRequestError}
  */
 export async function recommendTopics({
-  accessToken,
   sessionId,
   round,
 }: {
-  accessToken: string;
   sessionId: string;
   round?: number;
 }) {
@@ -122,7 +120,6 @@ export async function recommendTopics({
           json: (round
             ? { sessionId, round }
             : { sessionId }) satisfies RecommendTopicsBodyInput,
-          headers: { Authorization: `Bearer ${accessToken}` },
           timeout: AI_CALL_TIMEOUT_MS,
         })
         .json(recommendTopicsResponse),

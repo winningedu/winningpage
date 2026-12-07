@@ -59,7 +59,6 @@ function toError(failure: Extract<PerformanceResult<unknown>, { ok: false }>) {
 }
 
 async function callReportsApi<T>(
-  accessToken: string,
   searchParams: ReportsQueryInput,
   schema: z.ZodType<T>,
 ): Promise<T> {
@@ -70,7 +69,6 @@ async function callReportsApi<T>(
       api
         .get("performance/reports", {
           searchParams,
-          headers: { Authorization: `Bearer ${accessToken}` },
         })
         .json(schema),
     );
@@ -89,18 +87,16 @@ async function callReportsApi<T>(
  * @throws {ReportsError}
  */
 export async function fetchSavedReportsList({
-  accessToken,
   cursor = null,
   limit,
 }: {
-  accessToken: string;
   cursor?: string | null;
   limit?: number;
 }) {
   const searchParams: ReportsQueryInput = {};
   if (cursor) searchParams.cursor = cursor;
   if (limit) searchParams.limit = String(limit);
-  return callReportsApi(accessToken, searchParams, reportsListResponse);
+  return callReportsApi(searchParams, reportsListResponse);
 }
 
 /**
@@ -108,11 +104,9 @@ export async function fetchSavedReportsList({
  * @throws {ReportsError}
  */
 export async function fetchSavedReportDetail({
-  accessToken,
   sessionId,
 }: {
-  accessToken: string;
   sessionId: string;
 }) {
-  return callReportsApi(accessToken, { sessionId }, reportDetailResponse);
+  return callReportsApi({ sessionId }, reportDetailResponse);
 }

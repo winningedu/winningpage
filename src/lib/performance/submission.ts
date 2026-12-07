@@ -54,7 +54,6 @@ interface SaveFailureExtra {
 }
 
 interface SaveSubmissionArgs {
-  accessToken: string;
   sessionId: string;
   fields: Record<string, string>;
   mode: "draft" | "submit";
@@ -145,14 +144,12 @@ function toError(failure: Extract<PerformanceResult<unknown>, { ok: false }>) {
 
 /**
  * STEP5 제출폼 렌더 재료 1회 조회.
- * @param {{accessToken: string, sessionId: string}} params
+ * @param {{sessionId: string}} params
  * @throws {SubmissionError}
  */
 export async function fetchSubmissionForm({
-  accessToken,
   sessionId,
 }: {
-  accessToken: string;
   sessionId: string;
 }) {
   let result: PerformanceResult<z.output<typeof submissionFormResponse>>;
@@ -162,7 +159,6 @@ export async function fetchSubmissionForm({
       api
         .get("performance/submission", {
           searchParams: { sessionId },
-          headers: { Authorization: `Bearer ${accessToken}` },
         })
         .json(submissionFormResponse),
     );
@@ -180,14 +176,13 @@ export async function fetchSubmissionForm({
 /**
  * 중간 저장 / 제출 1회.
  *
- * @param {{accessToken: string, sessionId: string, fields: Record<string,string>,
+ * @param {{sessionId: string, fields: Record<string,string>,
  *   mode: 'draft'|'submit'}} params `fields`는 **스키마에 선언된 키만** 담아야 한다
  *   (서버가 나머지를 `400 UNKNOWN_FIELD`로 거절한다 — 조용히 버리면 학생이 쓴 내용이
  *   소리 없이 사라지기 때문이다).
  * @throws {SubmissionError}
  */
 export async function saveSubmission({
-  accessToken,
   sessionId,
   fields,
   mode,
@@ -199,7 +194,6 @@ export async function saveSubmission({
       api
         .put("performance/submission", {
           json: { sessionId, fields, mode } satisfies SubmissionBodyInput,
-          headers: { Authorization: `Bearer ${accessToken}` },
         })
         .json(submissionSaveResponse),
     );
