@@ -177,3 +177,55 @@ describe("ParentPaymentsTab 동의만 한 주문", () => {
     expect(await screen.findByText("학생 결제 완료")).toBeInTheDocument();
   });
 });
+
+// 학생이 결제한 가상계좌 주문에서 학생 명의 계좌가 없다고 표시한 환불 요청은 목록에서 알아볼 수 있다.
+describe("ParentPaymentsTab 환불 요청 목록", () => {
+  const REFUND = {
+    id: 7,
+    order_id: "order_9",
+    order_name: "위닝 목표관리",
+    amount: 900,
+    gross_amount: 1000,
+    status: "requested",
+    approval_status: "requested",
+    student_profile_id: "s1",
+    created_at: "2026-11-03T00:00:00Z",
+    quote: [],
+    order_item_ids: null,
+    terms_version: "v10",
+  };
+
+  function renderRefunds(refunds: Record<string, unknown>[]) {
+    mocks.get.mockImplementation(async (path: string) => {
+      if (path === "mypage/pending-orders") return { items: [] };
+      if (path === "mypage/children") return CHILDREN;
+      throw new Error(`unexpected ${path}`);
+    });
+    return render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <MemoryRouter>
+          <ParentPaymentsTab orders={[]} refunds={refunds as never} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  }
+
+  it("학부모 명의 계좌로 표시한 요청에 라벨을 붙인다", async () => {
+    renderRefunds([{ ...REFUND, account_parent_named: true }]);
+
+    expect(
+      await screen.findByText("위닝 목표관리 (학부모 명의 계좌)"),
+    ).toBeInTheDocument();
+  });
+
+  it("표시하지 않은 요청에는 라벨이 없다", async () => {
+    renderRefunds([{ ...REFUND, account_parent_named: false }]);
+
+    expect(await screen.findByText("위닝 목표관리")).toBeInTheDocument();
+    expect(screen.queryByText(/학부모 명의 계좌/)).not.toBeInTheDocument();
+  });
+});

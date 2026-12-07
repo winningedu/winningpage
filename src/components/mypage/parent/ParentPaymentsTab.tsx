@@ -115,6 +115,7 @@ type Refund = {
   quote?: unknown;
   order_item_ids?: number[] | null;
   terms_version?: string;
+  account_parent_named?: boolean;
 };
 
 type ParentPaymentsTabProps = {
@@ -206,7 +207,9 @@ export default function ParentPaymentsTab({
       // 부분해지 신청이면 대상 항목명만 나열한다 — order_name(전체 주문
       // 상품명)을 그대로 쓰면 환불 대상이 아닌 항목까지 포함된 것처럼
       // 보인다.
-      productText: refundTargetNames(r) || r.order_name || "",
+      productText:
+        (refundTargetNames(r) || r.order_name || "") +
+        (r.account_parent_named ? " (학부모 명의 계좌)" : ""),
       amountText: formatKRW(r.gross_amount || r.amount),
       raw: r,
     })),
@@ -338,6 +341,12 @@ export default function ParentPaymentsTab({
             ? (orders.find((o) => o.id === approvalRequest.order_id)
                 ?.virtual_account ?? null)
             : null
+        }
+        studentPaid={
+          approvalRequest
+            ? orders.find((o) => o.id === approvalRequest.order_id)
+                ?.approval_method === "consent_only"
+            : false
         }
         childName={
           approvalRequest?.student_profile_id
