@@ -10630,6 +10630,16 @@ export type Database = {
         };
         Returns: Database["public"]["Tables"]["refund_requests"]["Row"];
       };
+      fn_set_system_refund_account: {
+        Args: {
+          p_account_parent_named?: boolean;
+          p_refund_account: string;
+          p_refund_bank: string;
+          p_refund_holder: string;
+          p_refund_request_id: number;
+        };
+        Returns: Database["public"]["Tables"]["refund_requests"]["Row"];
+      };
       fn_start_cash_refund: {
         Args: { p_refund_request_id: number };
         Returns: {
