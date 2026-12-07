@@ -131,42 +131,50 @@ function DailyRecordBody({ timeZone }: { timeZone: string }) {
   // 폼 프리필은 데이터가 "처음 도착했을 때" 딱 한 번만 적용한다(기존 마운트 1회
   // 동작과 동일) — 그대로 data를 effect 의존성에 넣으면 저장 후 invalidate로
   // 캐시가 갱신될 때마다(staleTime 만료·포커스 재조회 포함) 사용자가 편집 중인
-  // 입력값을 서버값으로 되돌려 버린다. appliedRef가 최초 1회만 통과시킨다.
-  const prefillAppliedRef = useRef(false);
-  useEffect(() => {
-    if (!dailyRecordResult || prefillAppliedRef.current) return;
-    prefillAppliedRef.current = true;
+  // 입력값을 서버값으로 되돌려 버린다. prefillApplied가 최초 1회만 통과시킨다.
+  const [prefillApplied, setPrefillApplied] = useState(false);
+  if (dailyRecordResult && !prefillApplied) {
+    setPrefillApplied(true);
+    if (dailyRecordResult.kind === "success") {
+      setCooldown(dailyRecordResult.cooldown);
+      setSummary(dailyRecordResult.summary);
+      setTomorrowTargets(dailyRecordResult.tomorrowTargets);
 
-    const result = dailyRecordResult;
-    if (result.kind !== "success") {
-      // 방어적 분기 — RequireGoalAccess가 이미 온보딩·이용권을 걸러 정상 경로에선
-      // 여기 도달하지 않는다(Dashboard.jsx의 동일 패턴 참고). 페이지는 빈 상태로 둔다.
-      if (result.kind !== "no-session") {
-        console.error("[DailyRecord] 오늘 기록 조회 실패:", result.kind);
+      const { record } = dailyRecordResult;
+      if (record) {
+        setStudyHours(record.studyHours || 0);
+        setCondition(record.bodyCondition || null);
+        setStudyItems(
+          (record.tasks || [])
+            .map((label: string) => TASK_CODE_BY_LABEL[label])
+            .filter((code): code is string => Boolean(code)),
+        );
+        setDisturbances(
+          (record.reasons || [])
+            .map((label: string) => REASON_CODE_BY_LABEL[label])
+            .filter((code): code is string => Boolean(code)),
+        );
+        setRetrospect(record.memo || "");
       }
-      return;
     }
+  }
 
-    setCooldown(result.cooldown);
-    setSummary(result.summary);
-    setTomorrowTargets(result.tomorrowTargets);
-
-    const { record } = result;
-    if (!record) return;
-
-    setStudyHours(record.studyHours || 0);
-    setCondition(record.bodyCondition || null);
-    setStudyItems(
-      (record.tasks || [])
-        .map((label: string) => TASK_CODE_BY_LABEL[label])
-        .filter((code): code is string => Boolean(code)),
-    );
-    setDisturbances(
-      (record.reasons || [])
-        .map((label: string) => REASON_CODE_BY_LABEL[label])
-        .filter((code): code is string => Boolean(code)),
-    );
-    setRetrospect(record.memo || "");
+  // 방어적 분기 — RequireGoalAccess가 이미 온보딩·이용권을 걸러 정상 경로에선
+  // 여기 도달하지 않는다(Dashboard.jsx의 동일 패턴 참고). 페이지는 빈 상태로 둔다.
+  // 오류 기록은 최초 도착 결과에 대해서만 한 번 남긴다.
+  const failureLoggedRef = useRef(false);
+  useEffect(() => {
+    if (!dailyRecordResult || failureLoggedRef.current) return;
+    failureLoggedRef.current = true;
+    if (
+      dailyRecordResult.kind !== "success" &&
+      dailyRecordResult.kind !== "no-session"
+    ) {
+      console.error(
+        "[DailyRecord] 오늘 기록 조회 실패:",
+        dailyRecordResult.kind,
+      );
+    }
   }, [dailyRecordResult]);
 
   // `없었음`은 다른 방해 요인과 상호배타 처리(part-09 §247 "추정").
