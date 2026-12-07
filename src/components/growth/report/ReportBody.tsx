@@ -14,8 +14,17 @@ import {
 import SectionBodyView from "./SectionBodyView";
 import { normalizeBody } from "./sectionBody";
 
+/** 본문이 그리는 칸만. 교사 콘솔은 상세 응답 전체가 아니라 이 칸만 받는다. */
+interface BodyDetail {
+  timeZone: string;
+  report: Pick<
+    ReportDetail["report"],
+    "narrative" | "overview" | "sections" | "omitted" | "excludedSectionIds"
+  >;
+}
+
 interface Props {
-  detail: ReportDetail;
+  detail: BodyDetail;
   parentView?: boolean;
 }
 

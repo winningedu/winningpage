@@ -164,4 +164,29 @@ describe("ReportViewer", () => {
     ).toBeTruthy();
     expectViewOnly(viewer);
   });
+
+  it("성장설계는 학생과 같은 리포트 본문으로 그린다", async () => {
+    const viewer = await show("growth", {
+      service: "growth",
+      title: "성장설계 리포트",
+      report: {
+        narrative: { theme: "생명과학 탐구", subthemes: null, stage: "탐색" },
+        overview: [],
+        sections: [
+          {
+            id: "2-01",
+            title: "탐구 주제 정리",
+            format: "text",
+            body: "세포 호흡을 더 파고든다",
+          },
+        ],
+        omitted: null,
+        excludedSectionIds: [],
+      },
+    });
+    expect(await within(viewer).findByText("생명과학 탐구")).toBeTruthy();
+    expect(within(viewer).getByText("탐구 주제 정리")).toBeTruthy();
+    expect(within(viewer).getByText("꼭 알아 두세요")).toBeTruthy();
+    expectViewOnly(viewer);
+  });
 });

@@ -4,6 +4,7 @@
 // 휴대폰에서는 화면 전체를 쓴다.
 
 import { DialogContentBox } from "@/components/DialogContentBox";
+import GrowthReportBody from "@/components/growth/report/ReportBody";
 import PerformanceReportSurface from "@/components/performance/report/PerformanceReportSurface";
 import SectionedReportView, {
   getVisibleSections,
@@ -16,6 +17,7 @@ import StoredDiagnosisReport from "@/components/renewal/report/StoredDiagnosisRe
 import SelfevalReportDocument from "@/components/selfeval/report/SelfevalReportDocument";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
+import { browserTimeZone } from "@/lib/time/zone";
 import { useConsoleMe } from "../useConsoleMe";
 import type { ServiceKey } from "./types";
 import { useReport } from "./useCoaching";
@@ -112,6 +114,11 @@ export default function ReportViewer({
                     </section>
                   )}
                 </>
+              )}
+              {data?.service === "growth" && (
+                <GrowthReportBody
+                  detail={{ timeZone: browserTimeZone(), report: data.report }}
+                />
               )}
               {data?.service === "selfeval" && (
                 <SelfevalReportDocument
