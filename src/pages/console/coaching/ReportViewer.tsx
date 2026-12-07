@@ -1,9 +1,10 @@
 // W9b 리포트 보기 전용. 학생이 보는 리포트 컴포넌트로 그리되 그 안의 저장, 인쇄 같은 동작은 빼고(readOnly) 인쇄와 내려받기가 없다.
+// 단 학습진단만 이 창의 PDF 저장 버튼 하나를 둔다. 서버(POST /api/console/coaching/report-pdf)가 열람 범위를 확인하고 감사 행과 열람자 워터마크를 넣는다.
 // 창 폭은 학습진단 A4 시트(70rem)가 들어가게 잡는다. 열람자 이름이 워터마크로 깔리고
 // 워터마크는 스크롤하지 않는 겹침 칸이라 글이 길어도 보이는 쪽을 덮는다. 인쇄물에서는 통째로 숨고(@media print), 오른쪽 클릭 메뉴와 글 선택을 막는다.
 // 휴대폰에서는 화면 전체를 쓴다.
 
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import DirectionReportBody from "@/components/goal/report/DirectionReportBody";
 import GrowthReportBody from "@/components/growth/report/ReportBody";
@@ -21,7 +22,13 @@ import StoredDiagnosisReport from "@/components/renewal/report/StoredDiagnosisRe
 import SelfevalReportDocument from "@/components/selfeval/report/SelfevalReportDocument";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
+import { buildPrintDocument } from "@/lib/report/buildPrintDocument";
+import {
+  downloadReportPdf,
+  getReportAccessToken,
+} from "@/lib/report/downloadReportPdf";
 import { browserTimeZone } from "@/lib/time/zone";
+import { buildReportFileName } from "@/pages/renewal/reportFileName";
 import { useConsoleMe } from "../useConsoleMe";
 import type { ServiceKey } from "./types";
 import { useReport } from "./useCoaching";
@@ -50,6 +57,11 @@ function ReportPart({ title, children }: ReportPartProps) {
   );
 }
 
+const PDF_ENDPOINT = "/api/console/coaching/report-pdf";
+
+// 폼 제출(최상위 내비게이션)은 완료 이벤트가 없어 고정 시간 뒤에 버튼을 되살린다.
+const PDF_BUSY_MS = 3000;
+
 const PRINT_RULE =
   "@media print { .coaching-report-viewer { display: none !important; } }";
 
@@ -68,6 +80,47 @@ export default function ReportViewer({
     );
   const title = report.data?.title ?? fallbackTitle;
   const data = report.data;
+  const reportRef = useRef<HTMLDivElement>(null);
+  const [pdfState, setPdfState] = useState<"idle" | "busy" | "error">("idle");
+  const busyTimer = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (busyTimer.current !== null) window.clearTimeout(busyTimer.current);
+    },
+    [],
+  );
+
+  // 캡처 대상은 학생 화면의 PDF 버튼과 같은 인쇄 루트(fd-print-area)다. 워터마크 겹침은 이 밖에 있고 서버가 따로 넣는다.
+  const savePdf = async () => {
+    const root =
+      reportRef.current?.querySelector<HTMLElement>(".fd-print-area");
+    if (!root || data?.service !== "diagnosis") return;
+    setPdfState("busy");
+    busyTimer.current = window.setTimeout(
+      () => setPdfState("idle"),
+      PDF_BUSY_MS,
+    );
+    try {
+      const accessToken = await getReportAccessToken();
+      if (!accessToken) throw new Error("no session");
+      const filename = buildReportFileName({
+        studentName: null,
+        diagnosedAt: data.report.diagnosed_at,
+      });
+      downloadReportPdf({
+        html: buildPrintDocument({ root, title: filename }),
+        filename,
+        accessToken,
+        endpoint: PDF_ENDPOINT,
+        extraFields: { studentId, timeZone: browserTimeZone() },
+      });
+    } catch (error) {
+      console.error("[console/report-viewer] PDF 저장 실패:", error);
+      if (busyTimer.current !== null) window.clearTimeout(busyTimer.current);
+      setPdfState("error");
+    }
+  };
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -84,7 +137,7 @@ export default function ReportViewer({
         </DialogTitle>
         <div className="relative min-h-0 min-w-0 flex-1">
           <div className="h-full overflow-y-auto px-6 pb-6">
-            <div className="relative flex flex-col gap-5">
+            <div ref={reportRef} className="relative flex flex-col gap-5">
               {report.isPending && (
                 <p className="text-app-body text-ink-sub">불러오는 중</p>
               )}
@@ -184,7 +237,22 @@ export default function ReportViewer({
             ))}
           </div>
         </div>
-        <div className="flex justify-end px-6 pb-6">
+        <div className="flex items-center justify-end gap-2 px-6 pb-6">
+          {pdfState === "error" && (
+            <p className="text-app-body text-ink-danger">
+              PDF를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요
+            </p>
+          )}
+          {data?.service === "diagnosis" && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pdfState === "busy"}
+              onClick={() => void savePdf()}
+            >
+              PDF 저장
+            </Button>
+          )}
           <Button type="button" variant="outline" onClick={onClose}>
             닫기
           </Button>

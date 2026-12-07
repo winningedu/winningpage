@@ -44,6 +44,12 @@ const routeSourceFiles = listFiles(ROUTES_DIR)
 
 const honoAppFiles = routeSourceFiles.filter(isHonoAppFile).sort();
 
+// Chromium 메모리를 나누지 않으려고 api/report-pdf.ts 진입 함수가 직접 붙이는 하위 앱은 루트 앱 밖에서 붙는다.
+const reportPdfEntrySource = fs.readFileSync(
+  path.join(ROUTES_DIR, "..", "report-pdf.ts"),
+  "utf8",
+);
+
 // 라우트 키 = api/_routes 기준 상대 경로에서 확장자를 뗀 값
 const handlerKeys = routeSourceFiles
   .filter((rel) => !isHonoAppFile(rel))
@@ -87,6 +93,9 @@ describe("Hono 앱 파일", () => {
       .filter((rel) => rel !== "app.ts")
       .filter(
         (rel) =>
+          !reportPdfEntrySource.includes(
+            `"./_routes/${rel.replace(/\.ts$/, ".js")}"`,
+          ) &&
           !honoAppFiles.some((other, index) => {
             if (other === rel) return false;
             const spec = path.posix.relative(
