@@ -11,6 +11,20 @@ import {
   setRefundAccountResponse,
 } from "../../../../shared/mypage/refund.js";
 
+interface AccountRefund {
+  id: number;
+  order_name?: string | null;
+}
+
+interface RefundAccountModalProps {
+  open: boolean;
+  request: AccountRefund | null;
+  // 학부모가 동의만 하고 학생이 결제한 주문이다(approval_method='consent_only').
+  studentPaid: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}
+
 // 학부모 환불계좌 입력 모달. 닫힌(반려, 대체) 주문에 가상계좌 입금이 들어오면 시스템이 학부모 명의 환불 신청을 계좌 없이 만든다
 // (fn_open_auto_cancel_refund, 사용자 결정 2026-12-07). 학부모가 여기서 계좌를 넣어야 관리자가 환불처리를 한다.
 // 시안 없음. 노출 문구는 신규 카피라 위닝 확인이 필요하다.
@@ -25,20 +39,6 @@ const SAVE_ERROR_TEXT: Record<string, string> = {
 };
 const SAVE_UNKNOWN_ERROR_TEXT =
   "저장에 실패했습니다. 잠시 후 다시 시도해 주세요.";
-
-interface SystemRefundRequest {
-  id: number;
-  order_name?: string | null;
-}
-
-interface RefundAccountModalProps {
-  open: boolean;
-  request: SystemRefundRequest | null;
-  // 학부모가 동의만 하고 학생이 결제한 주문이다(approval_method='consent_only').
-  studentPaid: boolean;
-  onClose: () => void;
-  onSaved: () => void;
-}
 
 export default function RefundAccountModal({
   open,
