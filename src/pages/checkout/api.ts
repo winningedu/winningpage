@@ -23,6 +23,10 @@ import {
 import { paymentAgreementResponse } from "../../../shared/checkout/payment-agreement.js";
 import { purchasedProductsResponse } from "../../../shared/checkout/purchased-products.js";
 import { usableCouponsResponse } from "../../../shared/checkout/usable-coupons.js";
+import {
+  type requestEnrollmentBody,
+  requestEnrollmentResponse,
+} from "../../../shared/payment/request-enrollment.js";
 
 /** 결제 요청 주문과 상품. 화면을 열 때마다 새로 읽는다. */
 export function checkoutOrderQuery(orderId: string) {
@@ -122,6 +126,23 @@ export function useParentCreateEnrollment() {
       const result = await api
         .post(path, { json, headers })
         .json(parentCreateEnrollmentResponse);
+      done();
+      return result;
+    },
+  });
+}
+
+const requestEnrollmentKey = idempotencyKey();
+
+/** 학생이 결제 요청(수강신청)을 만든다. 같은 요청의 재전송은 같은 키, 성공 뒤에는 새 키다. */
+export function useRequestEnrollment() {
+  return useMutation({
+    mutationFn: async (json: z.input<typeof requestEnrollmentBody>) => {
+      const path = "request-enrollment";
+      const { headers, done } = requestEnrollmentKey.start(path, json);
+      const result = await api
+        .post(path, { json, headers })
+        .json(requestEnrollmentResponse);
       done();
       return result;
     },

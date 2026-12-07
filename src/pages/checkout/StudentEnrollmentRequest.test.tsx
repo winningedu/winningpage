@@ -8,7 +8,8 @@ const mocks = vi.hoisted(() => ({
   parentLink: { parentId: "parent-1" } as { parentId: string } | null,
   addons: [] as unknown[],
   allowed: {} as Record<string, boolean | null>,
-  apiFetch: vi.fn(),
+  post: vi.fn(),
+  session: true,
   getPurchased: vi.fn(),
   services: [] as unknown[],
   entitlementCalls: [] as string[],
@@ -30,7 +31,12 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
       json: async (schema: { parse: (value: unknown) => unknown }) =>
         schema.parse(await mocks.getPurchased(...args)),
     }),
+    post: (...args: unknown[]) => ({
+      json: async (schema: { parse: (value: unknown) => unknown }) =>
+        schema.parse(await mocks.post(...args)),
+    }),
   },
+  hasSession: async () => mocks.session,
 }));
 vi.mock("@/lib/products", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/products")>()),
@@ -53,11 +59,8 @@ vi.mock("@/lib/parentLink", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/parentLink")>()),
   getApprovedParentLink: async () => mocks.parentLink,
 }));
-vi.mock("@/lib/apiFetch", () => ({
-  getAuthHeader: async () => ({ Authorization: "Bearer t" }),
-  apiFetch: mocks.apiFetch,
-}));
 
+import { ApiError } from "@/lib/http/client";
 import StudentEnrollmentRequest from "./StudentEnrollmentRequest";
 
 function addon(serviceKey: string, serviceName: string): AddonProduct {
@@ -97,7 +100,8 @@ beforeEach(() => {
     addon("inquiry", "위닝 심화탐구"),
   ];
   mocks.allowed = { suhaeng: true, inquiry: false };
-  mocks.apiFetch.mockReset();
+  mocks.post.mockReset();
+  mocks.session = true;
   mocks.entitlementCalls = [];
   mocks.parentLink = { parentId: "parent-1" };
   mocks.site.key = "winning";
@@ -119,13 +123,13 @@ describe("StudentEnrollmentRequest 추가 이용권", () => {
   });
 
   it("2회를 고르면 합계가 4,000원이고 요청 body 에 수량이 담긴다", async () => {
-    mocks.apiFetch.mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        orderId: "order_1",
-        amount: 4000,
-        parentName: "학부모",
-      }),
+    mocks.post.mockResolvedValue({
+      orderId: "order_1",
+      orderName: "[추가 1회] 위닝 수행평가",
+      listAmount: 4000,
+      discountAmount: 0,
+      amount: 4000,
+      parentName: "학부모",
     });
     renderPage();
     const plus = await screen.findByRole("button", {
@@ -135,9 +139,14 @@ describe("StudentEnrollmentRequest 추가 이용권", () => {
     fireEvent.click(plus);
     expect(screen.getAllByText("4,000원").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "결제 요청" }));
-    await waitFor(() => expect(mocks.apiFetch).toHaveBeenCalled());
-    const body = JSON.parse(mocks.apiFetch.mock.calls[0]?.[1].body);
-    expect(body.items).toEqual([{ id: "suhaeng-extra", quantity: 2 }]);
+    await waitFor(() => expect(mocks.post).toHaveBeenCalled());
+    expect(mocks.post).toHaveBeenCalledWith(
+      "request-enrollment",
+      expect.objectContaining({
+        json: { items: [{ id: "suhaeng-extra", quantity: 2 }] },
+        headers: { "Idempotency-Key": expect.any(String) },
+      }),
+    );
   });
 
   it("서비스를 고르면 하단 바 결제 요청 버튼 옆에 부모 결제 안내글이 보인다", async () => {
@@ -158,10 +167,13 @@ describe("StudentEnrollmentRequest 추가 이용권", () => {
   });
 
   it("이용권 없음 응답이면 안내 문구를 모달로 보인다", async () => {
-    mocks.apiFetch.mockResolvedValue({
-      ok: false,
-      json: async () => ({ error: "addon_requires_live_grant" }),
-    });
+    mocks.post.mockRejectedValue(
+      new ApiError({
+        status: 409,
+        code: "ADDON_REQUIRES_LIVE_GRANT",
+        detail: "서버 원문",
+      }),
+    );
     renderPage();
     fireEvent.click(
       await screen.findByRole("button", {
@@ -262,5 +274,83 @@ describe("StudentEnrollmentRequest 부산 특가 학생당 1회 구매 제한", 
     expect(
       (await screen.findAllByText("부산 9900 상품")).length,
     ).toBeGreaterThan(0);
+  });
+});
+
+describe("StudentEnrollmentRequest 요청 실패 분기", () => {
+  async function submit() {
+    renderPage();
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "위닝 수행평가 추가 수량 늘리기",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "결제 요청" }));
+  }
+
+  const fail = (status: number | null, code: string) =>
+    mocks.post.mockRejectedValue(
+      new ApiError({ status, code, detail: "서버 원문" }),
+    );
+
+  it("NO_LINKED_PARENT 는 학부모 미연결 모달을 띄운다", async () => {
+    fail(409, "NO_LINKED_PARENT");
+    await submit();
+    expect(
+      await screen.findByText(/아직 연결된 학부모 계정이 없어요/),
+    ).toBeTruthy();
+  });
+
+  it("DUPLICATE_OPEN_REQUEST 는 진행 중인 요청 안내를 보인다", async () => {
+    fail(409, "DUPLICATE_OPEN_REQUEST");
+    await submit();
+    expect(
+      await screen.findByText("이미 진행 중인 결제 요청이 있어요."),
+    ).toBeTruthy();
+  });
+
+  it.each([
+    [500, "ENROLLMENT_REQUEST_FAILED"],
+    [400, "INVALID_QUANTITY"],
+    [409, "PRODUCT_NOT_ORDERABLE"],
+    [null, "NETWORK"],
+  ])("그 밖의 실패(%s %s)는 범용 실패 안내를 보인다", async (status, code) => {
+    fail(status, code);
+    await submit();
+    expect(await screen.findByText("결제요청에 실패했습니다.")).toBeTruthy();
+  });
+
+  it("로그인 세션이 없으면 서버를 부르지 않고 미연결 모달을 띄운다", async () => {
+    mocks.session = false;
+    await submit();
+    expect(
+      await screen.findByText(/아직 연결된 학부모 계정이 없어요/),
+    ).toBeTruthy();
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+
+  it("실패한 같은 요청을 다시 보내면 같은 키이고, 성공한 뒤에는 새 키다", async () => {
+    fail(null, "NETWORK");
+    await submit();
+    await screen.findByText("결제요청에 실패했습니다.");
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    mocks.post.mockResolvedValue({
+      orderId: "order_1",
+      orderName: "x",
+      listAmount: 2000,
+      discountAmount: 0,
+      amount: 2000,
+      parentName: null,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "결제 요청" }));
+    await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(2));
+
+    const keys = mocks.post.mock.calls.map(
+      (call) =>
+        (call[1] as { headers: Record<string, string> }).headers[
+          "Idempotency-Key"
+        ],
+    );
+    expect(keys[1]).toBe(keys[0]);
   });
 });
