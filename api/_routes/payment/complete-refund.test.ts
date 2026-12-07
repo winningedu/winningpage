@@ -243,7 +243,7 @@ describe("Hono 규칙이 강제하는 차이", () => {
     expect(hoisted.userRpc).not.toHaveBeenCalled();
   });
 
-  // 카드, 간편결제는 원 결제수단으로만 돌려주고 현금 환급은 토스가 더는 취소할 수 없다고 답한 뒤에만 한다(사용자 결정 2026-12-07).
+  // 시스템 환불은 결제수단과 상관없이 토스 취소로 돌려주고 현금 환급은 토스가 더는 취소할 수 없다고 답한 뒤에만 한다(사용자 결정 2026-12-07).
   // 그 답을 refund_requests.card_cancel_refused_at 에 남겨 fn_start_cash_refund 가 현금 환급을 허용하게 한다.
   test.each(["EXCEED_MAX_REFUND_DUE", "NOT_CANCELABLE_PAYMENT"])(
     "토스가 %s 로 취소를 거절하고 조회가 취소 전이면 취소 불가 시각을 남기고 409 CARD_CANCEL_UNAVAILABLE 이다",
