@@ -58,6 +58,8 @@ const REFUND = {
   order_item_ids: null,
   terms_version: "v10",
   account_parent_named: false,
+  created_by_system: false,
+  needs_refund_account: false,
 };
 
 let client: QueryClient;
