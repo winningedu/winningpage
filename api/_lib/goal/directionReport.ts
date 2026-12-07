@@ -1,3 +1,12 @@
+import type {
+  DirectionReportDocument,
+  DirectionSourceType,
+  InquiryTrack,
+  NaesinSubjectGroup,
+  ReportKind,
+  SubjectGradeItem,
+} from "./directionReportSchema.js";
+
 interface SubjectAverageItem {
   key: string;
   label: string;
@@ -17,51 +26,6 @@ interface SubjectAverageItem {
 // 새 shape을 우선 쓰고 없으면 기존 shape(과목 4개 flat 등급 / 등급→백분위 근사)으로
 // 동작해야 한다(팀장 지시). 두 어댑터가 그 분기를 전담하고, assembleReport 이후
 // 원본 포팅 로직은 shape을 모른다.
-
-export type ReportKind = "naesin" | "jungsi";
-export type DirectionSourceType = "intake" | "naesin" | "mogo";
-export type InquiryTrack = "과탐" | "사탐" | "";
-
-export type NaesinSubjectGroup =
-  | "국어군"
-  | "수학군"
-  | "영어군"
-  | "사회·역사군"
-  | "과학군"
-  | "제2외국어군";
-
-export interface SubjectGradeItem {
-  key: string;
-  label: string;
-  grade: number | null;
-  // 정시 카드 백분위 병기("백분위 88 · 3등급") 전용 — 원본에는 없는 필드.
-  // 밴드·유형 판정에는 쓰지 않는다(등급만 쓴다, §4.2 그대로).
-  percentile?: number | null;
-  track?: InquiryTrack;
-  group?: NaesinSubjectGroup;
-  groupLabel?: NaesinSubjectGroup;
-}
-
-export interface DirectionReportDocument {
-  kind: ReportKind;
-  sourceType: DirectionSourceType;
-  sourceLabel: string;
-  generatedAt: string;
-  scaleMax: 5 | 9;
-  overallAverage: number | null;
-  subjectAverage: SubjectGradeItem[];
-  studentType: { title: string; summary: string };
-  subjectReports: {
-    key: string;
-    label: string;
-    grade: number | null;
-    percentile: number | null;
-    pyramidLevel: number | null;
-    status: string;
-    direction: string;
-    books: string[];
-  }[];
-}
 
 export type GradeBand = "top" | "mid" | "low" | "none";
 

@@ -70,11 +70,12 @@ import {
 } from "../../../src/lib/goal/report/insights.js";
 import { addDaysYmd, dayStartUtc, ymdIn } from "../../../src/lib/time/day.js";
 import type { Tables } from "../../../src/types/database.types.js";
+import { buildGoalDirectionReport } from "../../_lib/goal/directionReport.js";
 import {
-  buildGoalDirectionReport,
   type DirectionReportDocument,
+  directionReportDocumentSchema,
   type ReportKind,
-} from "../../_lib/goal/directionReport.js";
+} from "../../_lib/goal/directionReportSchema.js";
 import { goalFail } from "../../_lib/goal/problem.js";
 import {
   checkLinkedPair,
@@ -581,7 +582,16 @@ async function buildDirectionReport({
 
   const chosen =
     reports.find((r) => String(r.id) === String(reportIdParam)) || reports[0];
-  const payload = chosen.payload;
+  const parsed = directionReportDocumentSchema.safeParse(chosen.payload);
+  if (!parsed.success) {
+    // 값은 개인정보일 수 있어 경로만 남긴다.
+    console.error(
+      "goal/report stored direction payload invalid:",
+      parsed.error.issues.map((issue) => issue.path.join(".")),
+    );
+    return null;
+  }
+  const payload = parsed.data;
   const nowYmd = ymdIn(new Date(), timeZone);
 
   const subjects = payload.subjectReports.map((s: DirectionSubjectReport) => ({
@@ -705,6 +715,9 @@ export const report = userFactory
           reportIdParam: query.reportId,
           timeZone,
         });
+        if (!report) {
+          return goalFail(c, 500, { detail: "저장된 리포트를 읽지 못했어요." });
+        }
         return c.json({ report });
       }
 
