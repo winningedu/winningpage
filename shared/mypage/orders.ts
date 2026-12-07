@@ -91,6 +91,8 @@ export const myRefund = z.object({
   quote: z.unknown(),
   order_item_ids: z.array(z.number()).nullable(),
   terms_version: z.string(),
+  /** 학생이 결제한 가상계좌 주문에서 학생 명의 계좌가 없어 학부모 명의 계좌로 받는 신청이다. */
+  account_parent_named: z.boolean(),
 });
 
 export const myOrdersResponse = z.looseObject({

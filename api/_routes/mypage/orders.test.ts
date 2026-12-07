@@ -43,7 +43,7 @@ const ORDER_COLUMNS =
   "id, order_name, amount, paid_at, status, approval_status, approval_method, reject_reason, method, vat:raw->>vat, card:raw->card, virtual_account:raw->virtualAccount, easy_pay:raw->easyPay, cash_receipt:raw->cashReceipt, approved_at:raw->>approvedAt, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title))";
 
 const REFUND_COLUMNS =
-  "id, order_id, order_name, amount, gross_amount, reason, status, approval_status, student_profile_id, created_at, quote, order_item_ids, terms_version";
+  "id, order_id, order_name, amount, gross_amount, reason, status, approval_status, student_profile_id, created_at, quote, order_item_ids, terms_version, account_parent_named";
 
 const ORDER = {
   id: "order_1_abc",
@@ -88,6 +88,7 @@ const REFUND = {
   quote: [],
   order_item_ids: null,
   terms_version: "v10",
+  account_parent_named: false,
 };
 
 describe("GET /api/mypage/orders", () => {

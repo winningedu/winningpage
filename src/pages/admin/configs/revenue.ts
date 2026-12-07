@@ -23,7 +23,7 @@ import type { FieldOption } from "@/pages/admin/types";
 interface RevenueColumn {
   key: string;
   label: string;
-  type?: "money" | "date" | "select";
+  type?: "money" | "date" | "select" | "yesNo";
   options?: FieldOption[];
 }
 
