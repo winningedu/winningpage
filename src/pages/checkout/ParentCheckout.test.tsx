@@ -73,9 +73,9 @@ vi.mock("@/lib/toss", () => ({
   }),
 }));
 
-function renderCheckout() {
+function renderCheckout(entry = "/checkout/parent?order=o1") {
   render(
-    <MemoryRouter initialEntries={["/checkout/parent?order=o1"]}>
+    <MemoryRouter initialEntries={[entry]}>
       <QueryClientProvider client={new QueryClient()}>
         <ParentCheckout />
       </QueryClientProvider>
@@ -117,5 +117,18 @@ describe("ParentCheckout 결제 시작 이벤트", () => {
     expect(vi.mocked(trackEvent).mock.invocationCallOrder[0]).toBeLessThan(
       mocks.requestPayment.mock.invocationCallOrder[0] as number,
     );
+  });
+});
+
+describe("ParentCheckout consent 진입", () => {
+  it("consent=1 이면 결제 화면이 아니라 동의 화면으로 간다(이 주문은 이미 수락돼 동의할 일이 없다는 안내)", () => {
+    renderCheckout("/checkout?order=o1&consent=1");
+
+    expect(
+      screen.getByText("이미 처리된 결제 요청입니다."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /결제하기$/ }),
+    ).not.toBeInTheDocument();
   });
 });
