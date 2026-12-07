@@ -2,6 +2,8 @@
 // 판단은 bootstrap, views, assets 의 순수 함수에 둔다.
 
 import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
+import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
+import { loadMemberTimeZone } from "../growth/memberZone.js";
 import { ProblemError } from "../hono/problem.js";
 import {
   findProgramAccessRow,
@@ -165,6 +167,8 @@ export function buildHandoffView(
     grade: string | null;
     target: { area: Area; subject: string | null } | null;
     nowIso: string;
+    /** 회원 시간대(profiles.time_zone). */
+    timeZone: string;
   },
 ): HandoffView | null {
   if (!source) return null;
@@ -174,6 +178,7 @@ export function buildHandoffView(
     sessionGrade: asGradeLabel(input.grade),
     target: input.target,
     nowIso: input.nowIso,
+    timeZone: input.timeZone,
   });
 }
 
@@ -187,7 +192,11 @@ export async function loadHandoffView(
     nowIso: string;
   },
 ): Promise<HandoffView | null> {
-  return buildHandoffView(await loadHandoffSource(db, userId), input);
+  const [source, timeZone] = await allInOrder(
+    loadHandoffSource(db, userId),
+    loadMemberTimeZone(db, userId),
+  );
+  return buildHandoffView(source, { ...input, timeZone });
 }
 
 export async function loadAssetViews(
