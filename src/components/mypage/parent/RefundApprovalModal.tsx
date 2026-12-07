@@ -1,4 +1,6 @@
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
+import type { z } from "zod";
 import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import ModalFooter from "@/components/mypage/modal/ModalFooter";
@@ -8,7 +10,12 @@ import RefundAccountFields from "@/components/mypage/RefundAccountFields";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatKRW } from "@/data/pricingCatalog";
 import type { VirtualAccountInfo } from "@/hooks/usePaymentConfirmation";
-import { supabase } from "@/lib/supabase";
+import { ApiError, api } from "@/lib/http/client";
+import {
+  orderItemsResponse,
+  type respondRefundBody,
+  respondRefundResponse,
+} from "../../../../shared/mypage/refund.js";
 
 // 학부모 환불 확인 모달 — 자녀가 보낸 환불 요청을 승인/반려한다.
 //
@@ -92,7 +99,11 @@ export default function RefundApprovalModal({
 }: RefundApprovalModalProps) {
   const [rejecting, setRejecting] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
-  const [saving, setSaving] = useState(false);
+  const respondRefund = useMutation({
+    mutationFn: (json: z.input<typeof respondRefundBody>) =>
+      api.post("mypage/refund-response", { json }).json(respondRefundResponse),
+  });
+  const saving = respondRefund.isPending;
   const [errorMsg, setErrorMsg] = useState("");
 
   const [refundBank, setRefundBank] = useState("");
@@ -100,32 +111,25 @@ export default function RefundApprovalModal({
   const [refundHolder, setRefundHolder] = useState("");
 
   // order_item_id → product_id — 구성 이용권 내역(bundleComposition) 조회
-  // 키. RefundRequestModal과 같은 근거로 직접 읽는다(request prop에는
-  // product_id가 없다).
-  const [orderItemProductIds, setOrderItemProductIds] = useState<
-    Record<number, string | null>
-  >({});
+  // 키. RefundRequestModal과 같은 근거로 서버 경로(GET /api/mypage/order-items)에서
+  // 읽는다(request prop에는 product_id가 없다). 실패해도 조용히 생략한다.
+  const orderId = request?.order_id;
+  const orderItems = useQuery({
+    queryKey: ["mypage", "order-items", orderId],
+    queryFn: ({ signal }) =>
+      api
+        .get("mypage/order-items", {
+          searchParams: { order_id: orderId ?? "" },
+          signal,
+        })
+        .json(orderItemsResponse),
+    enabled: open && !!orderId,
+    refetchOnWindowFocus: false,
+  });
+  const orderItemProductIds: Record<number, string | null> = {};
+  for (const row of orderItems.data?.items ?? [])
+    orderItemProductIds[row.id] = row.product_id ?? null;
   const bundleMap = useBundleCompositionMap(Object.values(orderItemProductIds));
-
-  useEffect(() => {
-    setOrderItemProductIds({});
-    const orderId = request?.order_id;
-    if (!open || !orderId) return;
-    let alive = true;
-    supabase
-      .from("order_items")
-      .select("id, product_id")
-      .eq("order_id", orderId)
-      .then(({ data, error }) => {
-        if (!alive || error || !data) return;
-        const map: Record<number, string | null> = {};
-        for (const row of data) map[row.id] = row.product_id ?? null;
-        setOrderItemProductIds(map);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [open, request?.order_id]);
 
   const isVirtualAccountOrder = Boolean(virtualAccount);
 
@@ -161,32 +165,29 @@ export default function RefundApprovalModal({
         return;
       }
 
-      setSaving(true);
       setErrorMsg("");
 
-      const { error } = await supabase.rpc("fn_respond_refund", {
-        p_refund_request_id: request.id,
-        p_approve: approve,
-        // p_reject_reason은 DEFAULT NULL이 있는 optional 인자다. exactOptionalPropertyTypes
-        // 하에서는 명시적 null도 금지라 키 자체를 조건부로 스프레드한다(reason은
-        // approve=true일 때 항상 null이라 이 경우 인자를 생략해도 동일하다).
-        ...(reason ? { p_reject_reason: reason } : {}),
-        // 가상계좌 결제 건만 실어 보낸다(RefundRequestModal과 같은 이유).
-        ...(approve && isVirtualAccountOrder
-          ? {
-              p_refund_bank: refundBank,
-              p_refund_account: refundAccount.trim(),
-              p_refund_holder: refundHolder.trim(),
-            }
-          : {}),
-      });
-
-      setSaving(false);
-
-      if (error) {
+      try {
+        await respondRefund.mutateAsync({
+          refund_request_id: request.id,
+          approve,
+          // reject_reason은 반려일 때만 싣는다(exactOptionalPropertyTypes 하에서는
+          // 명시적 undefined도 금지라 키 자체를 조건부로 스프레드한다).
+          ...(reason ? { reject_reason: reason } : {}),
+          // 가상계좌 결제 건만 실어 보낸다(RefundRequestModal과 같은 이유).
+          ...(approve && isVirtualAccountOrder
+            ? {
+                refund_bank: refundBank,
+                refund_account: refundAccount.trim(),
+                refund_holder: refundHolder.trim(),
+              }
+            : {}),
+        });
+      } catch (error) {
         console.error("환불 요청 응답 실패:", error);
         setErrorMsg(
-          RESPOND_ERROR_TEXT[error.code] || RESPOND_UNKNOWN_ERROR_TEXT,
+          RESPOND_ERROR_TEXT[error instanceof ApiError ? error.code : ""] ||
+            RESPOND_UNKNOWN_ERROR_TEXT,
         );
         return;
       }
@@ -198,6 +199,7 @@ export default function RefundApprovalModal({
     [
       request,
       saving,
+      respondRefund,
       rejectReason,
       onResponded,
       accountFieldsValid,
