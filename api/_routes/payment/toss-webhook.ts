@@ -360,7 +360,7 @@ export const tossWebhook = publicFactory
             raw: {
               ...asJsonRecord(order.raw),
               auto_cancel: autoCancel,
-            } as Json,
+            } as unknown as Json,
           })
           .eq("id", orderId);
         if (recordError) {

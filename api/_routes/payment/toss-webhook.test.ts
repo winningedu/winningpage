@@ -207,8 +207,8 @@ describe("반려, 대체된 주문의 늦은 승인은 자동 취소한다", () 
         headers: { "Idempotency-Key": `auto-cancel-${ORDER_ID}` },
       });
       // cancelAmount 를 넣지 않으면 전액 취소다.
-      expect(effects.toss[1].body).not.toHaveProperty("cancelAmount");
-      expect(effects.toss[1].body).toHaveProperty("cancelReason");
+      expect(effects.toss[1]?.body).not.toHaveProperty("cancelAmount");
+      expect(effects.toss[1]?.body).toHaveProperty("cancelReason");
       // 확정 RPC 와 권한 부여는 부르지 않는다(취소된 주문을 되살리지 않는다).
       expect(effects.rpcs.map((call) => call.name)).not.toContain(
         "fn_finalize_paid_order",
