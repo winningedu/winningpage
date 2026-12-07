@@ -41,6 +41,14 @@ export const settlementMonthlyQuery = queryOptions({
     ).items,
 });
 
+/** 미마감 일자 수. 메뉴 배지와 매출 대시보드 "일일정산 미마감 건"이 같은 키로 함께 쓴다(REV-01#2, #8). */
+export const settlementBadgeQuery = queryOptions({
+  queryKey: settlementKeys.badge(),
+  queryFn: async ({ signal }) =>
+    (await api.get(`${BASE}/badge`, { signal }).json(settlementBadgeSchema))
+      .open,
+});
+
 /** 그 날을 마감한다(REV-06#4). 두 번째 마감은 서버가 409 로 막는다(날짜 기본 키라 같은 요청을 다시 보내도 기록이 둘이 되지 않는다). */
 export function closeSettlement(date: string) {
   return api.post(`${BASE}/daily/${date}/close`).json(settlementDaySchema);
