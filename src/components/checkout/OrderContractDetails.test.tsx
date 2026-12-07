@@ -32,7 +32,7 @@ const CONTRACT = {
     expiresAt: "2027-01-07T15:00:00Z",
   },
   payerName: "김학부모",
-  terms: { version: "Ver11", title: "결제 약관", route: "/payment-terms" },
+  terms: { version: "Ver11", title: "결제 약관", content: "제1조 Ver11 본문" },
 };
 
 function renderBlock() {
@@ -78,7 +78,8 @@ describe("OrderContractDetails", () => {
       ),
     ).toBeVisible();
     const link = screen.getByRole("link", { name: "결제 약관 Ver11" });
-    expect(link).toHaveAttribute("href", "/payment-terms");
+    // 최신 약관(/payment-terms)이 아니라 이 주문의 결제자가 동의한 판을 여는 화면이다.
+    expect(link).toHaveAttribute("href", "/payment-terms/order/o1");
     expect(link).toHaveAttribute("target", "_blank");
   });
 
@@ -119,10 +120,10 @@ describe("OrderContractDetails", () => {
     expect(await screen.findByText("2026-12-07부터")).toBeVisible();
   });
 
-  it("약관 경로가 없으면 링크 없이 버전만 보인다", async () => {
+  it("동의한 판의 본문이 저장되지 않았으면 링크 없이 버전만 보인다(최신 판으로 대신하지 않는다)", async () => {
     mocks.get.mockResolvedValue({
       ...CONTRACT,
-      terms: { version: "Ver11", title: "결제 약관", route: null },
+      terms: { version: "Ver11", title: "결제 약관", content: null },
     });
 
     renderBlock();

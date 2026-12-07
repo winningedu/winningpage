@@ -7,6 +7,7 @@
 //   program_access_grants: 권한 수혜자(학생) 본인만 읽을 수 있어 학부모가 볼 수 없다. 이 주문의 회수되지 않은 기록만 읽는다.
 //   profiles: 본인 행만 읽을 수 있어 학생이 학부모 결제자 이름을 볼 수 없다. 결제자(orders.user_id)의 이름만 읽는다.
 //   user_term_agreements, terms: 결제자의 동의 기록이다. 결제 시각 이전에 동의한 결제 약관(payment_terms) 중 가장 늦은 한 건이다. 이후 판이 바뀌어 비활성이 된 약관도 동의한 판 그대로 읽는다.
+//     본문(content)도 그 판의 것을 싣는다. 계약 내용의 약관 링크는 최신 판이 아니라 이 본문을 보여 준다(사용자 결정 2026-12-07).
 // 결제자가 아닌 학생에게는 결제 금액을 주지 않는다(학생 화면 금액 비표시 정책이 그대로다).
 // 읽기만 하므로 Idempotency-Key 를 받지 않는다.
 //
@@ -30,7 +31,7 @@ interface GrantPeriod {
 }
 
 interface AgreedTerms {
-  terms: { version: string; title: string; route: string | null } | null;
+  terms: { version: string; title: string; content: string | null } | null;
 }
 
 // 호출 때마다 결제 약관 이름 하나를 가리킨다(user_term_agreements 가 가리키는 terms 행의 code).
@@ -84,7 +85,7 @@ export const orderContract = userFactory
     const admin = c.var.supabaseAdmin;
     let agreements = admin
       .from("user_term_agreements")
-      .select("agreed_at, terms!inner(version, title, route)")
+      .select("agreed_at, terms!inner(version, title, content)")
       .eq("user_id", order.user_id)
       .eq("agreed", true)
       .eq("terms.code", PAYMENT_TERMS_CODE);

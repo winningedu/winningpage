@@ -16,12 +16,12 @@ export const orderContractResponse = z.looseObject({
     .object({ startsAt: z.string(), expiresAt: z.string().nullable() })
     .nullable(),
   payerName: z.string().nullable(),
-  /** 결제자가 결제 시점에 동의한 결제 약관 버전. route 는 약관 문서 경로다. */
+  /** 결제자가 결제 시점에 동의한 결제 약관 버전과 그 판의 본문. 본문이 저장되지 않은 판이면 content 는 null 이고 화면은 링크를 그리지 않는다. */
   terms: z
     .object({
       version: z.string(),
       title: z.string(),
-      route: z.string().nullable(),
+      content: z.string().nullable(),
     })
     .nullable(),
 });

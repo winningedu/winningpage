@@ -111,7 +111,7 @@ function seed() {
         terms: {
           version: "Ver11",
           title: "결제 약관",
-          route: "/payment-terms",
+          content: "제1조 (목적) Ver11 본문",
         },
       },
     ],
@@ -147,7 +147,7 @@ describe("GET /api/checkout/order-contract", () => {
     expect(kit.calls).toEqual([]);
   });
 
-  test("상품명, 결제 금액과 시각, 이용 기간, 결제자 이름, 동의한 약관 버전을 돌려준다", async () => {
+  test("상품명, 결제 금액과 시각, 이용 기간, 결제자 이름, 동의한 약관 버전과 그 판의 본문을 돌려준다", async () => {
     seed();
 
     const r = await call("GET");
@@ -163,7 +163,12 @@ describe("GET /api/checkout/order-contract", () => {
         expiresAt: "2027-01-07T15:00:00Z",
       },
       payerName: "김학부모",
-      terms: { version: "Ver11", title: "결제 약관", route: "/payment-terms" },
+      // 링크는 최신 약관이 아니라 결제자가 동의한 판의 본문을 보여야 한다(사용자 결정 2026-12-07).
+      terms: {
+        version: "Ver11",
+        title: "결제 약관",
+        content: "제1조 (목적) Ver11 본문",
+      },
     });
   });
 
@@ -216,6 +221,11 @@ describe("GET /api/checkout/order-contract", () => {
     expect(byTable.user_term_agreements).toContainEqual([
       "eq",
       ["terms.code", "payment_terms"],
+    ]);
+    // 동의 기록이 가리키는 그 판(terms 행)의 본문을 읽는다. 최신 판으로 가는 경로(route)는 읽지 않는다.
+    expect(byTable.user_term_agreements).toContainEqual([
+      "select",
+      ["agreed_at, terms!inner(version, title, content)"],
     ]);
     // 결제 시각 이전에 동의한 기록만 본다.
     expect(byTable.user_term_agreements).toContainEqual([

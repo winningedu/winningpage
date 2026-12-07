@@ -45,9 +45,10 @@ export default function OrderContractDetails({ orderId }: { orderId: string }) {
     const text = `${data.terms.title} ${data.terms.version}`;
     rows.push({
       label: "결제 약관",
-      value: data.terms.route ? (
+      // 링크는 결제자가 동의한 판의 본문을 여는 화면이다. 본문이 저장되지 않은 판이면 최신 판으로 대신하지 않고 링크를 그리지 않는다.
+      value: data.terms.content ? (
         <a
-          href={data.terms.route}
+          href={`/payment-terms/order/${encodeURIComponent(orderId)}`}
           target="_blank"
           rel="noopener noreferrer"
           className="underline"
