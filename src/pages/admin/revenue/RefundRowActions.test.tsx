@@ -429,6 +429,44 @@ describe("현금 환불 완료 처리", () => {
     expect(onChanged).toHaveBeenCalled();
   });
 
+  test("환불 신청 목록의 현금처리중 건은 환불처리로 열어도 환불 정보 없이 완료 처리 대기 목록만 보이고 대장에 줄을 새로 올리지 않는다(REV-02#5, REV-01-2#1)", async () => {
+    detail = { ...DETAIL, status: "cash_pending" };
+    renderActions("request", { id: 7, status: "cash_pending" });
+
+    fireEvent.click(screen.getByRole("button", { name: "환불처리" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "환불 금액 계산",
+    });
+    const list = await within(dialog).findByRole("region", {
+      name: "현금 환불 완료 처리 대기",
+    });
+    expect(within(dialog).queryByText("환불 정보")).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByLabelText("최종 환불 금액"),
+    ).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("radiogroup")).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("button", { name: /환불 승인하기/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        "현금 환불 완료 처리 대기 목록에서 송금 증빙을 적고 완료 처리해 주세요.",
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.change(
+      await within(list).findByPlaceholderText("송금증 번호 또는 송금 내역 입력"),
+      { target: { value: "국민 123 송금" } },
+    );
+    fireEvent.click(within(list).getByRole("button", { name: "완료 처리" }));
+    expect(await toastTitle()).toHaveTextContent(
+      "현금 환불이 완료 처리되었습니다.",
+    );
+    expect(http.post.mock.calls.map(([path]) => path)).toEqual([
+      "admin/refund-requests/7/cash-complete",
+    ]);
+  });
+
   test("대장의 처리완료 줄에는 완료 처리가 없다", () => {
     renderActions("ledger", { id: 7, status: "completed" });
     expect(

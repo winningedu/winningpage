@@ -1,5 +1,5 @@
 // 환불 금액 계산 창(REV-01-2). 환불 신청 내역의 "환불처리"와 환불 처리 대장의 "완료 처리"에서 그 건을 실은 채로 연다.
-// 위에서부터 취소 상품, 결제 정보, 환불 정보, 환불 방법과 버튼이다. 현금처리중 건은 환불 방법 대신 현금 환불 완료 처리 대기 목록을 보인다.
+// 위에서부터 취소 상품, 결제 정보, 환불 정보, 환불 방법과 버튼이다. 현금처리중 건은 환불 정보, 환불 방법, 승인 버튼 없이 현금 환불 완료 처리 대기 목록만 보인다(REV-01-2#1).
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -161,6 +161,9 @@ function CashPendingList({ onChanged }: { onChanged: () => void }) {
   return (
     <section aria-label="현금 환불 완료 처리 대기" className="grid gap-2">
       <h3 className="text-sm font-semibold">현금 환불 완료 처리 대기</h3>
+      <p className="text-sm text-muted-foreground">
+        현금 환불 완료 처리 대기 목록에서 송금 증빙을 적고 완료 처리해 주세요.
+      </p>
       <ul className="grid gap-3">
         {items?.map((item) => (
           <li key={item.id} className="grid gap-1.5 rounded-md border p-3">
@@ -300,7 +303,6 @@ export default function RefundAmountDialog({
           <div className="grid gap-5">
             <CancelledProduct detail={detail} />
             <PaymentInfo detail={detail} />
-            <RefundInfo amount={detail.amount} />
             {detail.status === "cash_pending" ? (
               <CashPendingList
                 onChanged={() => {
@@ -309,11 +311,14 @@ export default function RefundAmountDialog({
                 }}
               />
             ) : (
-              <ApproveForm
-                detail={detail}
-                onClose={onClose}
-                onChanged={onChanged}
-              />
+              <>
+                <RefundInfo amount={detail.amount} />
+                <ApproveForm
+                  detail={detail}
+                  onClose={onClose}
+                  onChanged={onChanged}
+                />
+              </>
             )}
           </div>
         )}
