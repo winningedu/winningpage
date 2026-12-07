@@ -788,7 +788,7 @@ export default function MyServicesTab() {
 
   // 부여 원장(program_access_grants)+소비 원장(performance_credit_ledger)을
   // 서버 경로(GET /api/mypage/service-grants)로 읽는다. 서버가 본인 RLS 로 두 원장을
-  // 함께 읽는다 — PaymentsTab.tsx의 이용완료 판정과 같은 조합·같은 근거(파일 상단
+  // 함께 읽는다, PaymentsTab.tsx의 이용완료 판정과 같은 조합, 같은 근거(파일 상단
   // 주석 참고). 읽기에 실패하면 옛 화면처럼 빈 원장으로 보고 경고만 남긴다.
   const serviceGrants = useQuery({
     queryKey: ["mypage", "service-grants", userId],

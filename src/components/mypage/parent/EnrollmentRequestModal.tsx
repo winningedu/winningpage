@@ -94,7 +94,7 @@ export default function EnrollmentRequestModal({
     setErrorMsg("");
 
     try {
-      // couponIds 는 수락에만 쓴다 — 반려 흐름에서는 키 자체를 생략한다.
+      // couponIds 는 수락에만 쓴다, 반려 흐름에서는 키 자체를 생략한다.
       await respond.mutateAsync({
         orderId: order.id,
         approve: false,

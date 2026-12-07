@@ -14,8 +14,8 @@ import {
 
 // 결제 수단별 정보. 계약(shared/payment/confirm-payment.ts)의 승인 응답에서 뽑는다.
 // 가상계좌 refundReceiveAccount 는 결제 시점에 구매자가 미리 입력한 환불계좌다(토스 결제위젯이 요청하도록
-// 설정한 경우에만 온다 — ParentCheckout 의 virtualAccount 옵션은 이걸 요청하지 않아 거의 항상 비어 있다).
-// 있으면 환불계좌 입력 폼(RefundRequestModal/RefundApprovalModal)이 프리필에 쓴다 — 값을 지어내지 않고 실제로 있을 때만.
+// 설정한 경우에만 온다, ParentCheckout 의 virtualAccount 옵션은 이걸 요청하지 않아 거의 항상 비어 있다).
+// 있으면 환불계좌 입력 폼(RefundRequestModal/RefundApprovalModal)이 프리필에 쓴다, 값을 지어내지 않고 실제로 있을 때만.
 // 현금영수증은 가상계좌 결제 요청에 cashReceipt:{type:"소득공제"}를 넘기면 토스가 입금 확인 시 자동 발급하고,
 // 발급 여부 판정은 receiptUrl 유무로 한다(MyPage 영수증 화면은 발급 전 주문에 빈 링크를 보여주면 안 된다).
 export type CardInfo = NonNullable<PaymentInfo["card"]>;
@@ -126,10 +126,10 @@ export function usePaymentConfirmation({
           });
         }
         clearCart();
-        // 결제 직후 이용권 상태가 바뀌었으므로(예: goal 미보유 → 보유), 캐시된
-        // entitlement(staleTime 15초, queryClient.ts)를 즉시 무효화한다 — 그대로
+        // 결제 직후 이용권 상태가 바뀌었으므로(예: goal 미보유에서 보유로), 캐시된
+        // entitlement(staleTime 15초, queryClient.ts)를 즉시 무효화한다, 그대로
         // 두면 방금 결제한 사용자가 최대 15초간 "이용권 없음" 판정을 그대로 받을
-        // 수 있다. serviceKey별로 나누지 않고 'entitlement' 전체를 무효화한다 —
+        // 수 있다. serviceKey별로 나누지 않고 'entitlement' 전체를 무효화한다,
         // (invalidateQueries는 부분 키 매칭이라 ['entitlement', userId, serviceKey]
         // 형태의 실제 키도 이 짧은 키로 전부 걸린다.)
         // 이 응답(access.granted)이 어떤 서비스에 권한을 부여했는지는 알지만,

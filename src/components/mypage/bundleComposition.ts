@@ -6,7 +6,7 @@ import { bundleItemsResponse } from "../../../shared/mypage/bundle-items.js";
 // 번들 상품(busan-9900 등)의 구성 내역 표기 — 영수증(ReceiptModal)·결제 상세
 // (PaymentDetailModal)이 공유한다(태스크6, 2026-09-01).
 //
-// 스냅샷을 저장하지 않고 렌더 시 bundle_items를 조회한다(서버 경로 경유) — 번들 정의가
+// 스냅샷을 저장하지 않고 렌더 시 bundle_items를 조회한다(서버 경로 경유), 번들 정의가
 // 바뀌면 새 slug로 낸다는 원칙(부산캠퍼스 번들 설계 주석)이라 과거 주문도
 // 지금의 bundle_items 값을 그대로 보여줘도 무방하다.
 //
@@ -62,7 +62,7 @@ export function useBundleCompositionMap(
   // 정렬한 문자열을 안정적인 질의 키로 쓴다.
   const key = uniqueIds.slice().sort().join(",");
 
-  // 조회 실패 시 구성 라인만 조용히 생략한다(팀 리드 지시) — 전체 모달을
+  // 조회 실패 시 구성 라인만 조용히 생략한다(팀 리드 지시), 전체 모달을
   // 에러로 막지 않는다. 번들 아닌 주문(uniqueIds가 매칭 없음)도 items가
   // 빈 배열이라 자연히 빈 map이 된다.
   const { data } = useQuery({

@@ -181,7 +181,7 @@ function mergeStackable(
   }));
 }
 
-// 상품 변경 경로(hasChanged)의 토스 주문명 — api/_routes/payment/request-enrollment.ts 의
+// 상품 변경 경로(hasChanged)의 토스 주문명, api/_routes/payment/request-enrollment.ts 의
 // buildOrderName 과 동일 규칙(첫 상품명 + 2개 이상이면 " 외 N건"). 원 주문의
 // order_name 을 그대로 쓰면 실제로 결제하는 상품과 결제창 표기가 달라진다.
 function buildOrderNameFromItems(items: SelectedItem[]) {
@@ -191,7 +191,7 @@ function buildOrderNameFromItems(items: SelectedItem[]) {
 }
 
 // 수락(fn_respond_enrollment)과 상품 변경(fn_parent_create_enrollment)이 raise 하는 오류를
-// 서버가 옮겨 준 problem code 로 매핑한다 — 원문(err.detail)은 화면에 그대로 노출하지 않는다.
+// 서버가 옮겨 준 problem code 로 매핑한다, 원문(err.detail)은 화면에 그대로 노출하지 않는다.
 // 주문 없음, 학부모 아님, 이미 처리됨 말고는 사용자가 원인을 구분해도 대응 행동이 없어
 // 기존 GENERIC_FAIL_TEXT 로 뭉뚱그린다.
 function mapCheckoutError(err: unknown) {
@@ -474,7 +474,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
 
   // 쿠폰 목록 — subtotal 은 요청 시점 amount(쿠폰 미적용, Baseline fn_respond_enrollment
   // 주석 "v_subtotal := v_order.amount"). 서버(/api/checkout/usable-coupons)가 p_student_profile_id 와
-  // p_order_id 를 fn_usable_coupons 에 그대로 넘긴다 — 학생 id 가 있어야 granted 쿠폰(학생/학부모
+  // p_order_id 를 fn_usable_coupons 에 그대로 넘긴다, 학생 id 가 있어야 granted 쿠폰(학생/학부모
   // 발급분)이 잡히고, 주문 id 가 있어야 org 한정 상품이 든 주문의 쿠폰이 org_product_excluded 로 배제된다.
   // stackable 은 RPC 반환에 없어 서버가 카탈로그에서 함께 읽어 준다(위 mergeStackable).
   const couponQuery = useUsableCoupons(order, !isResume);
@@ -563,7 +563,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
     const code = couponCode.trim();
     if (!code) return;
 
-    // p_order_id — 쿠폰 목록과 동일 배선(위 주석 참고). 학생 id 는 optional 이라
+    // p_order_id, 쿠폰 목록과 동일 배선(위 주석 참고). 학생 id 는 optional 이라
     // 값이 있을 때만 싣는다.
     const result = await couponByCode
       .mutateAsync({

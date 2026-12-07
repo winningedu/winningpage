@@ -24,11 +24,11 @@ export function useEnrollmentOrder(orderId: string) {
 
   const order = query.data?.order ?? null;
 
-  // 진입 게이트 — 결제 전(status='pending') 주문만 받는다. 승인축은 두 값을
+  // 진입 게이트, 결제 전(status='pending') 주문만 받는다. 승인축은 두 값을
   // 모두 통과시킨다.
   //   requested = 아직 수락 전. 수락 + 쿠폰 선택 + 결제를 여기서 다 한다.
   //   approved  = 수락(fn_respond_enrollment)까지 끝났는데 토스 결제창만 닫힌
-  //               상태 → **재개 모드**. 2026-08-13 이전에는 이 값이 게이트에
+  //               상태이면 **재개 모드**. 2026-08-13 이전에는 이 값이 게이트에
   //               걸려 not_actionable 로 막혔고, 그래서 학부모가 수락 후
   //               결제창을 닫으면 그 주문을 되살릴 방법이 아예 없었다
   //               (docs/mypage-payment-handoff.md 작업 2).
@@ -39,14 +39,14 @@ export function useEnrollmentOrder(orderId: string) {
     order.approval_method !== "consent_only" &&
     ["requested", "approved"].includes(order.approval_status);
 
-  // 'not_found' | 'not_actionable' — 어느 쪽이든 화면은 OrderNotActionable 로 수렴한다.
+  // 'not_found' | 'not_actionable', 어느 쪽이든 화면은 OrderNotActionable 로 수렴한다.
   const orderError: "not_found" | "not_actionable" | null = query.isError
     ? "not_found"
     : order !== null && !actionable
       ? "not_actionable"
       : null;
 
-  // 재개 모드 — 수락이 이미 끝났으므로 fn_respond_enrollment 를 다시 부르면
+  // 재개 모드, 수락이 이미 끝났으므로 fn_respond_enrollment 를 다시 부르면
   // 안 된다(재호출은 enrollment_not_pending 으로 죽는다, 위 approvedOrder 주석).
   // handlePay 가 그 RPC 를 건너뛰고 곧장 토스를 부르도록, 승인 결과와 같은
   // 모양을 DB 행에서 만들어 미리 채운다. 금액은 쿠폰 귀속까지 반영된 확정값

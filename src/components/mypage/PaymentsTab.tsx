@@ -109,7 +109,7 @@ export default function PaymentsTab({
   const profile = useMyProfile(!!uid);
   const studentParent = useStudentParent(!!uid);
 
-  // 서버는 approved 를 먼저 정렬해 돌려준다 — 첫 행만 쓴다.
+  // 서버는 approved 를 먼저 정렬해 돌려준다, 첫 행만 쓴다.
   const names = {
     student: profile.data?.name || "",
     parent: studentParent.data?.items[0]?.parent_name || "",

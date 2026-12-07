@@ -376,13 +376,13 @@ export default function RefundRequestModal({
       await requestRefund.mutateAsync({
         order_id: orderId,
         reason: finalReason,
-        // 구성서비스 일부만 선택했을 때만 실어 보낸다 — 전체 선택은 생략해야
+        // 구성서비스 일부만 선택했을 때만 실어 보낸다, 전체 선택은 생략해야
         // 서버가 scope='order' 로 산정한다(§2-10, 전체를 배열로 넘겨도 서버가
         // 승격은 하지만 의도를 명확히 하는 쪽을 따른다).
         ...(isPartialSelection
           ? { order_item_ids: Array.from(selectedIds) }
           : {}),
-        // 가상계좌 결제 건만 실어 보낸다 — 카드 결제 건에 빈 문자열을 보내면
+        // 가상계좌 결제 건만 실어 보낸다, 카드 결제 건에 빈 문자열을 보내면
         // fn_request_refund 가 저장은 하되(스키마상 막지 않는다) 의미 없는 값이
         // refund_requests 에 남는다.
         ...(showAccountFields

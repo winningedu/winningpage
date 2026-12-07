@@ -1,6 +1,6 @@
 // PaymentDetailModal의 "현금영수증 보기" 버튼(QA 시트 행310) 노출 조건 회귀
 // 테스트. order_items에 product_id를 주지 않아 useBundleCompositionMap의
-// 서버 조회가 트리거되지 않는다(빈 productIds → key="" → enabled false,
+// 서버 조회가 트리거되지 않는다(빈 productIds 이면 key="" 이고 enabled false,
 // bundleComposition.ts 참고). 훅이 react-query 라 QueryClientProvider 로 감싼다.
 
 import "@testing-library/jest-dom/vitest";

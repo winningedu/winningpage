@@ -145,7 +145,7 @@ export default function StudentEnrollmentRequest() {
   // 세션은 AuthProvider(전역 단일 구독)에서 읽는다(명세 B-3 §4).
   const { user } = useAuth();
 
-  // 부산캠퍼스 특가 학생당 1회 구매 제한(위 상단 주석) — 본인 orders 는 서버가 호출자
+  // 부산캠퍼스 특가 학생당 1회 구매 제한(위 상단 주석), 본인 orders 는 서버가 호출자
   // 토큰으로 읽어 RLS 가 그대로 적용된다. 서버(fn_request_enrollment WC066)가 정본이고
   // 이건 UX 전용이라 읽기가 실패하면 감추지 않는다.
   const requestEnrollment = useRequestEnrollment();
@@ -291,7 +291,7 @@ export default function StudentEnrollmentRequest() {
         return;
       }
 
-      // id 만 보낸다 — parentProfileId·금액류는 서버가 신뢰하지 않고 무시한다
+      // id 만 보낸다, parentProfileId, 금액류는 서버가 신뢰하지 않고 무시한다
       // (api/_routes/payment/request-enrollment.ts 신뢰 경계 주석 참고).
       let created: Awaited<ReturnType<typeof requestEnrollment.mutateAsync>>;
       try {
@@ -366,7 +366,7 @@ export default function StudentEnrollmentRequest() {
                 {completedOrder.id}
               </dd>
             </div>
-            {/* 연결된 학부모 — api/_routes/payment/request-enrollment.ts 가 조회한 parentName을
+            {/* 연결된 학부모, api/_routes/payment/request-enrollment.ts 가 조회한 parentName을
                 그대로 표시만 한다(QA F2, 2026-08-27). */}
             <div className="flex items-center justify-between gap-4 bg-white px-4 py-3">
               <dt className="shrink-0 text-[0.875rem] font-medium text-ink">
