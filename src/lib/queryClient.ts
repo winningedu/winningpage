@@ -233,6 +233,39 @@ export function goalTimerSubjectsQueryOptions(userId: string | null) {
   });
 }
 
+// GET /api/goal/timer 열공 타이머 요약(Timer.tsx). receivedAtMs 는 응답을 받은 순간의 내 시각이라
+// 서버 시각과의 차이(clockOffsetMs)를 화면이 렌더 중에 Date.now() 없이 구하게 해 준다.
+// 실패(kind 가 error 등)는 던져서 이전 data 를 남긴 채 error 상태로 두고, 세션 없음과 권한 없음은
+// 예전처럼 화면을 바꾸지 않으려고 이전 data 를 그대로 돌려준다.
+interface GoalTimerSnapshot {
+  summary: Extract<
+    Awaited<ReturnType<typeof fetchGoalTimer>>,
+    { kind: "success" }
+  >["summary"];
+  receivedAtMs: number;
+}
+
+export function goalTimerQueryOptions(userId: string | null) {
+  return queryOptions({
+    queryKey: ["goal", "timer", userId] as const,
+    queryFn: async ({
+      client,
+      queryKey,
+    }): Promise<GoalTimerSnapshot | null> => {
+      const result = await fetchGoalTimer();
+      if (result.kind === "success") {
+        return { summary: result.summary, receivedAtMs: Date.now() };
+      }
+      if (result.kind === "no-session" || result.kind === "not-allowed") {
+        return client.getQueryData<GoalTimerSnapshot>(queryKey) ?? null;
+      }
+      throw new Error("goal-timer-load-failed");
+    },
+    enabled: !!userId,
+    ...FRESH_PER_VISIT,
+  });
+}
+
 // GET /api/goal/report 성장 리포트(GrowthReport.tsx). period는 탭(weekly/monthly), at은
 // 그 탭 안의 주/달 키다. 결과는 kind 로 나뉜 응답 그대로 캐싱한다(화면이 kind 를 해석한다).
 // 인자 없이 호출하던 모양을 그대로 두려고 at 이 없으면 한 인자로만 부른다.
