@@ -9,6 +9,7 @@ import type {
   ValidationError,
 } from "@/lib/diagnosis-v3";
 import { QUESTION_IDS } from "@/lib/diagnosis-v3/codes";
+import { diagnosisV3DocumentSchema } from "@/lib/diagnosis-v3/document";
 import {
   DIAGNOSIS_SUBMIT_CODE,
   diagnosisAnswerReason,
@@ -57,12 +58,9 @@ export type AdmissionTargetResult =
   | { ok: true; target: AdmissionTarget }
   | { ok: false };
 
-// The wire payload is open (stored jsonb); the engine type narrows it here.
+// The wire payload is open (stored jsonb); the document schema checks it here.
 const submitResponse = diagnosisSubmitResponse.extend({
-  payload: z.custom<DiagnosisV3Document>(
-    (value) =>
-      typeof value === "object" && value !== null && !Array.isArray(value),
-  ),
+  payload: diagnosisV3DocumentSchema,
 });
 
 // INVALID_ANSWERS problem errors: path is the question id, message the reason token.

@@ -3,7 +3,7 @@ import DiagnosisReportView, {
 } from "@/components/renewal/report/DiagnosisReportView";
 import LaterPages from "@/components/renewal/report/v3/LaterPages";
 import ReportV3View from "@/components/renewal/report/v3/ReportV3View";
-import type { DiagnosisV3Document } from "@/lib/diagnosis-v3/types";
+import { diagnosisV3DocumentSchema } from "@/lib/diagnosis-v3/document";
 import { SCHEMA_VERSION } from "@/lib/diagnosis-v3/version";
 import { withStoredGradeRaw } from "@/lib/diagnosisReport";
 import type { DiagnosisReportRow } from "@/lib/diagnosisReportQueries";
@@ -27,7 +27,22 @@ export default function StoredDiagnosisReport({
   studentName,
 }: StoredDiagnosisReportProps) {
   if (row.schema_version === SCHEMA_VERSION) {
-    const { pages } = row.payload as unknown as DiagnosisV3Document;
+    const parsed = diagnosisV3DocumentSchema.safeParse(row.payload);
+    if (!parsed.success) {
+      // Values can hold personal data, so only the issue paths are logged.
+      console.warn(
+        "[diagnosis-report] stored v3 payload invalid:",
+        parsed.error.issues.map((issue) => issue.path.join(".")),
+      );
+      return (
+        <main className="flex min-h-screen items-center justify-center bg-white pt-16">
+          <p className="text-[0.9375rem] font-medium text-ink">
+            리포트를 찾을 수 없습니다.
+          </p>
+        </main>
+      );
+    }
+    const { pages } = parsed.data;
     return (
       <ReportV3View
         pages={pages}

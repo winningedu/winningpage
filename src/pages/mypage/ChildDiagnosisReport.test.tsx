@@ -4,8 +4,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import { laterPages } from "@/components/renewal/report/v3/laterPagesFixture";
-import { FRONT_PAGES } from "@/components/renewal/report/v3/testPages";
+import { scoreDiagnosisV3 } from "@/lib/diagnosis-v3";
+import {
+  CALC_EXAMPLE_CONTEXT,
+  validAnswers,
+} from "@/lib/diagnosis-v3/testFixtures";
 import { SCHEMA_VERSION } from "@/lib/diagnosis-v3/version";
 import { buildReport } from "@/lib/diagnosisReport";
 import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
@@ -61,11 +64,12 @@ describe("ChildDiagnosisReport", () => {
       schema_version: SCHEMA_VERSION,
       diagnosed_at: "2026-11-10T03:00:00.000Z",
       snapshot: {},
-      payload: {
-        version: SCHEMA_VERSION,
-        scores: {},
-        pages: { ...FRONT_PAGES, ...laterPages },
-      },
+      // A real engine document read back from jsonb: the report parses the stored payload.
+      payload: JSON.parse(
+        JSON.stringify(
+          scoreDiagnosisV3(validAnswers("H12"), CALC_EXAMPLE_CONTEXT),
+        ),
+      ),
     });
     const { container } = renderRoute();
     await waitFor(() =>
