@@ -4,6 +4,10 @@
 import { z } from "zod";
 import { reportResponse as diagnosisReportResponse } from "../../diagnosis/report.js";
 import { reportDetailResponseSchema } from "../../growth/reports.js";
+import {
+  designViewSchema,
+  evaluationViewSchema,
+} from "../../inquiry/contract.js";
 import { reportPayloadSchema } from "../../selfeval/report.js";
 import { serviceKeySchema } from "../coaching.js";
 
@@ -58,6 +62,14 @@ export const growthReportSchema = z.object({
   }),
 });
 
+/** 심화탐구: 학생 보관함 상세와 같은 설계 리포트와 평가 리포트. 없는 쪽은 null 이다. */
+export const inquiryReportSchema = z.object({
+  service: z.literal("inquiry"),
+  title: z.string(),
+  design: designViewSchema.nullable(),
+  evaluation: evaluationViewSchema.nullable(),
+});
+
 /** 자기평가: 학생 리포트 화면이 그리는 문서(표지와 01~05장). */
 const selfevalReportSchema = z.object({
   service: z.literal("selfeval"),
@@ -75,6 +87,7 @@ const textReportSchema = z.object({
 export const coachingReportResponseSchema = z.union([
   diagnosisReportSchema,
   growthReportSchema,
+  inquiryReportSchema,
   performanceReportSchema,
   selfevalReportSchema,
   textReportSchema,

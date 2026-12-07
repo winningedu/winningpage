@@ -33,6 +33,15 @@ const route = { app, path: "/api/console/coaching/report" };
 const get = (query: Record<string, string>) =>
   callRoute(route, { method: "GET", query });
 
+/** maybeSingle() 로 id 한 건을 읽는 조회에는 행 하나를, 그 밖에는 목록을 돌려준다. */
+const oneOrAll = <R extends Record<string, unknown>>(
+  rows: R[],
+  f: Record<string, unknown>,
+) =>
+  typeof f.id === "string"
+    ? (matchRows(rows, f)[0] ?? null)
+    : matchRows(rows, f);
+
 const storedV3 = () =>
   JSON.parse(
     JSON.stringify(scoreDiagnosisV3(validAnswers("H12"), CALC_EXAMPLE_CONTEXT)),
@@ -521,6 +530,168 @@ describe("GET /api/console/coaching/report", () => {
     });
   });
 
+  test("inquiry: the design and evaluation reports of the newest session that has one, as the student report page builds them", async () => {
+    const session = {
+      id: "i2",
+      profile_id: "s1",
+      status: "completed",
+      grade_label: "고2",
+      semester: 1,
+      career: "의사",
+      area: "subject",
+      subject: "생명과학",
+      activity_name: null,
+      growth_report_id: null,
+      plan_item_id: null,
+      reply_pending: false,
+      selected_topic_id: "t1",
+      design_report_id: "d1",
+      latest_evaluation_id: "e1",
+      final_report_id: null,
+      generation_state: {},
+      topic_round_count: 1,
+      evaluation_count: 1,
+      last_activity_at: "2026-10-05T00:00:00Z",
+      completed_at: "2026-10-05T00:00:00Z",
+      created_at: "2026-10-01T00:00:00Z",
+    };
+    kit.state.rows.inquiry_sessions = (f) =>
+      oneOrAll(
+        [
+          session,
+          // 더 새 세션이지만 아직 리포트가 없다
+          {
+            ...session,
+            id: "i3",
+            design_report_id: null,
+            latest_evaluation_id: null,
+            created_at: "2026-11-01T00:00:00Z",
+          },
+        ],
+        f,
+      );
+    kit.state.rows.inquiry_topics = (f) =>
+      oneOrAll(
+        [
+          {
+            id: "t1",
+            profile_id: "s1",
+            round: 1,
+            idx: 1,
+            link_kind: "followup",
+            linkage_type: "direct",
+            fit: "off",
+            selected: true,
+            detail: {
+              title: "제목",
+              subtitle: "부제",
+              question: "질문",
+              hypothesis1: "가설1",
+              hypothesis2: "가설2",
+              verifiability: "",
+              concepts: [],
+              methodSteps: [],
+              sourceCandidates: [],
+              reason: "",
+              careerLink: "",
+              nextDirection: "",
+              path: { from: "배양 실험", via: "후속", to: "질문" },
+              fitReason: null,
+              followUpQuestions: [],
+            },
+          },
+        ],
+        f,
+      );
+    kit.state.rows.inquiry_assets = () => [];
+    kit.state.rows.inquiry_reports = (f) =>
+      oneOrAll(
+        [
+          {
+            id: "d1",
+            profile_id: "s1",
+            report_type: "design",
+            topic_id: "t1",
+            submission_id: null,
+            score: null,
+            label: null,
+            created_at: "2026-10-03T00:00:00Z",
+            sections: {
+              verifiability: "검증 가능",
+              sections: [],
+              sourceTable: [],
+              searchPlan: [],
+              interpretQuestions: {
+                same: "a",
+                different: "b",
+                insufficient: "c",
+              },
+              scope: { minimum: [], optional: [] },
+            },
+          },
+          {
+            id: "e1",
+            profile_id: "s1",
+            report_type: "evaluation",
+            topic_id: "t1",
+            submission_id: "sub1",
+            score: 72,
+            label: "ready_with_minor_edits",
+            created_at: "2026-10-04T00:00:00Z",
+            sections: {
+              total: 71,
+              label: "revision_needed",
+              items: [],
+              coreErrors: [],
+              fixFirst: [],
+              mustFix: [],
+              checklist: [],
+              sources: [],
+              placeholders: {},
+            },
+          },
+        ],
+        f,
+      );
+    kit.state.rows.inquiry_submissions = (f) =>
+      oneOrAll(
+        [
+          {
+            id: "sub1",
+            profile_id: "s1",
+            revision: 3,
+            sections: {},
+            char_counts: {},
+            is_draft: false,
+            updated_at: "2026-10-04T00:00:00Z",
+          },
+        ],
+        f,
+      );
+    const r = await get({ studentId: "s1", service: "inquiry" });
+    expect(r.status).toBe(200);
+    const body = coachingReportResponseSchema.parse(r.body);
+    expect(body).toMatchObject({
+      service: "inquiry",
+      title: "심화탐구 리포트",
+      design: {
+        verifiability: "검증 가능",
+        overview: {
+          topicTitle: "제목",
+          startActivity: "배양 실험",
+          stageLabel: expect.any(String),
+        },
+        reliability: "C",
+      },
+      evaluation: {
+        id: "e1",
+        total: 72,
+        label: "ready_with_minor_edits",
+        revision: 3,
+      },
+    });
+  });
+
   test("goal has no stored report, and a service the student does not use has none either", async () => {
     const goal = await get({ studentId: "s1", service: "goal" });
     expect(goal.status).toBe(404);
@@ -538,7 +709,6 @@ describe("GET /api/console/coaching/report", () => {
     ["growth", "growth_reports", 1, "created_at"],
     // 가장 최근 리포트의 세션, 그 세션의 설계와 평가 리포트 한 행씩
     ["performance", "performance_reports", 3, "created_at"],
-    ["inquiry", "inquiry_reports", 1, "created_at"],
     ["selfeval", "selfeval_report_views", 1, "built_at"],
   ])(
     "%s: reads only the latest rows of the report table, newest first, instead of every payload",
