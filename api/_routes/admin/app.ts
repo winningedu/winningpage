@@ -43,6 +43,7 @@ import { selfevalSessions } from "./selfeval-sessions.js";
 import { sendMessage } from "./send-message.js";
 import { serviceCreditAdjust } from "./service-credit-adjust.js";
 import { serviceCreditSummary } from "./service-credit-summary.js";
+import { settlements } from "./settlements.js";
 import { staff } from "./staff.js";
 import { staffDetail } from "./staff-detail.js";
 import { students } from "./students.js";
@@ -94,6 +95,7 @@ export const admin = createAdminApp()
   .route("/selfeval-recover", selfevalRecover)
   .route("/selfeval-sessions", selfevalSessions)
   .route("/send-message", sendMessage)
+  .route("/settlements", settlements)
   .route("/service-credit-adjust", serviceCreditAdjust)
   .route("/service-credit-summary", serviceCreditSummary)
   .route("/staff", staff)

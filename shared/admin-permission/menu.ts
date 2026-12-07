@@ -74,6 +74,8 @@ export const ADMIN_MENU_KEYS = [
   "refunds",
   "refundRequests",
   "refundLedger",
+  "dailySettlement",
+  "monthlySettlement",
   "products",
   "coupons",
   // 직원관리, 20260822000010_admin_permissions 의 admin_resources 시드에도

@@ -1,0 +1,84 @@
+// /api/admin/settlements 계약 검증. 일일 정산 목록, 마감, 월별 정산, 미마감 배지(REV-06, REV-07, REV-01#2).
+// 날짜는 app_settings.settlement_time_zone 에 저장한 플랫폼 시간대로 자른 달력 날짜다.
+
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  callRoute,
+  createAdminFake,
+  type Respond,
+  type Result,
+} from "../../_lib/adminRoute.testkit.js";
+
+const kit = vi.hoisted(() => ({ admin: null as unknown }));
+
+vi.mock("../../_lib/supabaseAdmin.js", () => ({
+  getEnv: () => "winning",
+  isSupabaseConfigError: () => false,
+  createSupabaseAdmin: () => kit.admin,
+}));
+
+import { app } from "../app.js";
+
+const daily = { app, path: "/api/admin/settlements/daily" };
+
+// 테스트용 시간대 이름. 값은 데이터(app_settings)에서 오고 코드는 이름을 모른다.
+const ZONE = "Pacific/Auckland";
+
+const day = (patch: Record<string, unknown> = {}) => ({
+  settlement_date: "2026-12-01",
+  sale_amount: 20000,
+  discount_amount: 2000,
+  paid_amount: 18000,
+  refund_amount: 5000,
+  net_amount: 13000,
+  closed_at: null,
+  ...patch,
+});
+
+let tables: Record<string, Respond> = {};
+let rpcs: Record<string, (args: Record<string, unknown>) => Result> = {};
+
+function setup(permissions: { resource_key: string; level: string }[]) {
+  kit.admin = createAdminFake({ permissions, tables, rpcs });
+  return kit.admin as ReturnType<typeof createAdminFake>;
+}
+
+const view = (key: string) => [{ resource_key: key, level: "view" }];
+
+beforeEach(() => {
+  tables = { app_settings: () => ({ data: { value: ZONE }, error: null }) };
+  rpcs = { fn_settlement_days: () => ({ data: [], error: null }) };
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("GET /api/admin/settlements/daily", () => {
+  test("저장된 시간대로 자른 일자별 합계를 최근 날짜부터 상태와 함께 돌려준다", async () => {
+    rpcs.fn_settlement_days = () => ({
+      data: [
+        day({ settlement_date: "2026-11-30" }),
+        day({ closed_at: "2026-12-02T01:00:00Z" }),
+      ],
+      error: null,
+    });
+    const admin = setup(view("dailySettlement"));
+    const r = await callRoute(daily);
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({
+      items: [
+        { ...day({ closed_at: "2026-12-02T01:00:00Z" }), status: "closed" },
+        { ...day({ settlement_date: "2026-11-30" }), status: "open" },
+      ],
+    });
+    expect(admin.rpcCalls).toEqual([
+      {
+        name: "fn_settlement_days",
+        args: { p_tz: ZONE, p_from: null, p_to: null },
+      },
+    ]);
+  });
+});

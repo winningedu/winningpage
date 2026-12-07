@@ -1,0 +1,52 @@
+// /api/admin/settlements 아래 일일 정산과 월별 정산(REV-06, REV-07). 관리자 앱(api/_routes/admin/app.ts)이 .route("/settlements", settlements) 로 붙인다.
+// 날짜와 달은 app_settings.settlement_time_zone 에 저장한 플랫폼 시간대 하나로 자른다(소유자 결정 2026-12-07). 값이 없으면 기본값을 쓰지 않고 실패한다.
+// 합계는 DB 함수 fn_settlement_days 한 곳에서 낸다. 판매금액, 감면액, 실납부금액은 매출 화면과 같은 admin_revenue_items 뷰를 결제일로,
+// 환불금액은 환불 처리 대장(admin_refund_ledger 뷰)을 처리일로 모은다(REV-06#1). 요청과 응답 모양은 shared/revenue/settlement.ts 를 따른다.
+
+import type { Context } from "hono";
+import type {
+  SettlementDailyResponse,
+  SettlementDay,
+} from "../../../shared/revenue/settlement.js";
+import { admin } from "../../_lib/hono/admin.js";
+import { type AdminEnv, adminFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+
+interface SettlementDayRow extends Omit<SettlementDay, "status"> {}
+
+const SETTING_KEY = "settlement_time_zone";
+
+const dailyView = admin({
+  permission: { key: "dailySettlement" },
+  unhandledMessage: "일일 정산을 불러오지 못했어요.",
+  logLabel: "[admin/settlements]",
+});
+
+async function settlementTimeZone(c: Context<AdminEnv>): Promise<string> {
+  const { data, error } = await c.var.supabaseAdmin
+    .from("app_settings")
+    .select("value")
+    .eq("key", SETTING_KEY)
+    .maybeSingle();
+  if (error) throw new Error("app_settings read failed");
+  return data?.value as string;
+}
+
+export const settlements = adminFactory
+  .createApp()
+  .get("/daily", dailyView, async (c) => {
+    const tz = await settlementTimeZone(c);
+    const { data, error } = await c.var.supabaseAdmin.rpc(
+      "fn_settlement_days",
+      { p_tz: tz, p_from: null, p_to: null },
+    );
+    if (error) throw new Error("settlement days read failed");
+    const items = ((data ?? []) as SettlementDayRow[])
+      .map((row) => ({
+        ...row,
+        status: row.closed_at ? ("closed" as const) : ("open" as const),
+      }))
+      .sort((a, b) => b.settlement_date.localeCompare(a.settlement_date));
+    return c.json({ items } satisfies SettlementDailyResponse);
+  })
+  .all("/daily", methodNotAllowed("GET"));
