@@ -20,6 +20,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
 import { app } from "../app.js";
 
 const daily = { app, path: "/api/admin/settlements/daily" };
+const monthly = { app, path: "/api/admin/settlements/monthly" };
 const badge = { app, path: "/api/admin/settlements/badge" };
 const close = { app, path: "/api/admin/settlements/daily/:date/close" };
 
@@ -245,5 +246,59 @@ describe("GET /api/admin/settlements/badge", () => {
       p_from: null,
       p_to: "2026-12-02",
     });
+  });
+});
+
+describe("GET /api/admin/settlements/monthly", () => {
+  test("일일 정산 값을 달마다 더해 최근 달부터 돌려준다", async () => {
+    rpcs.fn_settlement_days = () => ({
+      data: [
+        day({ settlement_date: "2026-11-30" }),
+        day({
+          settlement_date: "2026-12-01",
+          closed_at: "2026-12-02T01:00:00Z",
+        }),
+        day({
+          settlement_date: "2026-11-02",
+          refund_amount: 0,
+          net_amount: 18000,
+        }),
+      ],
+      error: null,
+    });
+    const admin = setup(view("monthlySettlement"));
+    const r = await callRoute(monthly);
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({
+      items: [
+        {
+          settlement_month: "2026-12",
+          sale_amount: 20000,
+          discount_amount: 2000,
+          paid_amount: 18000,
+          refund_amount: 5000,
+          net_amount: 13000,
+        },
+        {
+          settlement_month: "2026-11",
+          sale_amount: 40000,
+          discount_amount: 4000,
+          paid_amount: 36000,
+          refund_amount: 5000,
+          net_amount: 31000,
+        },
+      ],
+    });
+    expect(admin.rpcCalls[0]?.args).toEqual({
+      p_tz: ZONE,
+      p_from: null,
+      p_to: null,
+    });
+  });
+
+  test("일일 정산 권한만으로는 월별 정산을 볼 수 없다", async () => {
+    setup(view("dailySettlement"));
+    const r = await callRoute(monthly);
+    expect(r.status).toBe(403);
   });
 });

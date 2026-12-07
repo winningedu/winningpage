@@ -8,6 +8,12 @@ export type SettlementDay = z.output<typeof settlementDaySchema>;
 
 export type SettlementBadge = z.output<typeof settlementBadgeSchema>;
 
+export type SettlementMonth = z.output<typeof settlementMonthSchema>;
+
+export type SettlementMonthlyResponse = z.output<
+  typeof settlementMonthlyResponseSchema
+>;
+
 export type SettlementDailyQuery = z.input<typeof settlementDailyQuery>;
 
 export type SettlementDailyResponse = z.output<
@@ -55,3 +61,17 @@ export const settlementDailyResponseSchema = z.object({
 
 /** "일일 정산" 메뉴 배지와 대시보드 "일일정산 미마감 건"(REV-01#2, #8). 플랫폼 시간대의 어제까지 항목이 있고 마감되지 않은 날 수다. */
 export const settlementBadgeSchema = z.object({ open: z.number().int() });
+
+/** 월별 정산 한 줄(REV-07#1). 그 달에 속한 일일 정산 값의 합이다. 비고(REV-07#2)는 "마감 기준월"이 정해지지 않아 싣지 않는다. */
+export const settlementMonthSchema = z.object({
+  settlement_month: z.string().regex(/^\d{4}-\d{2}$/),
+  sale_amount: amount,
+  discount_amount: amount,
+  paid_amount: amount,
+  refund_amount: amount,
+  net_amount: amount,
+});
+
+export const settlementMonthlyResponseSchema = z.object({
+  items: z.array(settlementMonthSchema),
+});

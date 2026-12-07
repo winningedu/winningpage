@@ -9,6 +9,8 @@ import {
   type SettlementBadge,
   type SettlementDailyResponse,
   type SettlementDay,
+  type SettlementMonth,
+  type SettlementMonthlyResponse,
   settlementCloseParams,
   settlementDailyQuery,
 } from "../../../shared/revenue/settlement.js";
@@ -45,6 +47,41 @@ const CLOSE_ERRORS: Record<string, { code: string; message: string }> = {
     message: "지난 날만 마감할 수 있습니다.",
   },
 };
+
+const monthlyView = admin({
+  permission: { key: "monthlySettlement" },
+  unhandledMessage: "월별 정산을 불러오지 못했어요.",
+  logLabel: "[admin/settlements]",
+});
+
+const AMOUNT_KEYS = [
+  "sale_amount",
+  "discount_amount",
+  "paid_amount",
+  "refund_amount",
+  "net_amount",
+] as const;
+
+// 일일 정산 줄을 달로 묶어 더한다(REV-07#1). 날짜가 이미 플랫폼 시간대로 자른 달력 날짜라 앞 7자가 그 달이다.
+function sumByMonth(rows: SettlementDayRow[]): SettlementMonth[] {
+  const months = new Map<string, SettlementMonth>();
+  for (const row of rows) {
+    const key = row.settlement_date.slice(0, 7);
+    const month = months.get(key) ?? {
+      settlement_month: key,
+      sale_amount: 0,
+      discount_amount: 0,
+      paid_amount: 0,
+      refund_amount: 0,
+      net_amount: 0,
+    };
+    for (const amountKey of AMOUNT_KEYS) month[amountKey] += row[amountKey];
+    months.set(key, month);
+  }
+  return [...months.values()].sort((a, b) =>
+    b.settlement_month.localeCompare(a.settlement_month),
+  );
+}
 
 async function settlementTimeZone(c: Context<AdminEnv>): Promise<string> {
   const { data, error } = await c.var.supabaseAdmin
@@ -114,6 +151,18 @@ export const settlements = adminFactory
     return c.json({ open } satisfies SettlementBadge);
   })
   .all("/badge", methodNotAllowed("GET"))
+  // GET /monthly: 월별 정산(REV-07). 조회 조건 없이 전체 달을 최근 달부터 돌려준다(REV-07#3).
+  .get("/monthly", monthlyView, async (c) => {
+    const tz = await settlementTimeZone(c);
+    const { data, error } = await c.var.supabaseAdmin.rpc(
+      "fn_settlement_days",
+      { p_tz: tz, p_from: null, p_to: null },
+    );
+    if (error) throw new Error("settlement months read failed");
+    const items = sumByMonth((data ?? []) as SettlementDayRow[]);
+    return c.json({ items } satisfies SettlementMonthlyResponse);
+  })
+  .all("/monthly", methodNotAllowed("GET"))
   // POST /daily/:date/close: 그 날을 마감한다(REV-06#4). 합계 계산과 기록이 한 함수 한 트랜잭션이고, 날짜 기본 키가 두 번째 마감을 막는다.
   .post(
     "/daily/:date/close",
