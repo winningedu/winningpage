@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -11,11 +12,15 @@ import {
   type DiagnosisReportListItem,
   listDiagnosisReports,
 } from "@/lib/diagnosisReportQueries";
+import { api } from "@/lib/http/client";
 import {
   SURVEY_FIRST_STEP_PATH,
   SURVEY_REPORT_PATH,
 } from "@/lib/renewalSurvey";
-import { supabase } from "@/lib/supabase";
+import {
+  type MyServiceGrant,
+  myServiceGrantsResponse,
+} from "../../../shared/mypage/service-grants.js";
 import MyPageModalShell from "./MyPageModalShell";
 import ModalFooter from "./modal/ModalFooter";
 import ServiceCard from "./ServiceCard";
@@ -85,19 +90,6 @@ import ServiceCard from "./ServiceCard";
  */
 
 const MS_PER_DAY = 86400000;
-
-type Grant = {
-  id: string;
-  program_key: string;
-  granted_sessions: number | null;
-  /** 기간제 grant 분해 다이얼로그("N개월: 시작~만료")에 쓴다. */
-  granted_months: number | null;
-  starts_at: string;
-  expires_at: string | null;
-  first_accessed_at: string | null;
-};
-
-type LedgerRow = { grant_id: string; delta: number };
 
 type ServiceCategory = "session" | "diagnosis" | "duration";
 
@@ -219,7 +211,7 @@ function formatDateSpaced(date: Date | null) {
 }
 
 function parseGrant(
-  grant: Grant,
+  grant: MyServiceGrant,
   usedByGrant: Record<string, number>,
 ): ParsedGrant {
   const meta = PROGRAM_KEY_META[grant.program_key] ?? {
@@ -788,9 +780,6 @@ export default function MyServicesTab() {
     };
   }, [userId]);
 
-  const [grants, setGrants] = useState<Grant[]>([]);
-  const [usedByGrant, setUsedByGrant] = useState<Record<string, number>>({});
-  const [loaded, setLoaded] = useState(false);
   // 유효기간 분해 다이얼로그가 열려 있는 서비스 — 훅이라 조기 반환(로딩/빈
   // 상태)보다 먼저 선언한다(React hooks 규칙).
   const [detailService, setDetailService] = useState<AggregatedService | null>(
@@ -798,49 +787,29 @@ export default function MyServicesTab() {
   );
 
   // 부여 원장(program_access_grants)+소비 원장(performance_credit_ledger)을
-  // 본인 RLS로 직접 읽는다 — PaymentsTab.tsx의 이용완료 판정과 같은 조합·같은
-  // 근거(파일 상단 주석 참고).
+  // 서버 경로(GET /api/mypage/service-grants)로 읽는다. 서버가 본인 RLS 로 두 원장을
+  // 함께 읽는다 — PaymentsTab.tsx의 이용완료 판정과 같은 조합·같은 근거(파일 상단
+  // 주석 참고). 읽기에 실패하면 옛 화면처럼 빈 원장으로 보고 경고만 남긴다.
+  const serviceGrants = useQuery({
+    queryKey: ["mypage", "service-grants", userId],
+    queryFn: ({ signal }) =>
+      api
+        .get("mypage/service-grants", { signal })
+        .json(myServiceGrantsResponse),
+    enabled: !!userId,
+    refetchOnWindowFocus: false,
+  });
+  const loaded = !!userId && !serviceGrants.isPending;
+  const grants: MyServiceGrant[] = serviceGrants.data?.grants ?? [];
+  const usedByGrant: Record<string, number> = {};
+  for (const row of serviceGrants.data?.ledger ?? []) {
+    usedByGrant[row.grant_id] =
+      (usedByGrant[row.grant_id] ?? 0) + -Number(row.delta || 0);
+  }
   useEffect(() => {
-    let alive = true;
-    if (!userId) return undefined;
-
-    (async () => {
-      const [g, l] = await Promise.all([
-        supabase
-          .from("program_access_grants")
-          .select(
-            "id, program_key, granted_sessions, granted_months, starts_at, expires_at, first_accessed_at",
-          )
-          .eq("profile_id", userId)
-          .is("revoked_at", null)
-          .overrideTypes<Grant[], { merge: false }>(),
-        supabase
-          .from("performance_credit_ledger")
-          .select("grant_id, delta")
-          .eq("profile_id", userId)
-          .overrideTypes<LedgerRow[], { merge: false }>(),
-      ]);
-
-      if (!alive) return;
-
-      if (g.error) console.warn("부여 원장 조회 실패:", g.error.message);
-      if (l.error) console.warn("소비 원장 조회 실패:", l.error.message);
-
-      const used: Record<string, number> = {};
-      for (const row of l.data ?? []) {
-        used[row.grant_id] =
-          (used[row.grant_id] ?? 0) + -Number(row.delta || 0);
-      }
-
-      setUsedByGrant(used);
-      setGrants(g.data ?? []);
-      setLoaded(true);
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, [userId]);
+    if (serviceGrants.isError)
+      console.warn("이용 원장 조회 실패:", serviceGrants.error.message);
+  }, [serviceGrants.isError, serviceGrants.error]);
 
   if (!loaded || !reportLoaded) {
     return <Loading />;

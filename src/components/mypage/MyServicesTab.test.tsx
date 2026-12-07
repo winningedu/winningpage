@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -33,41 +34,39 @@ vi.mock("@/lib/diagnosisReportQueries", () => ({
     mockListDiagnosisReports(...args),
 }));
 
-// 컴포넌트의 실제 호출 체인(.select().eq()[.is()].overrideTypes())에서
-// overrideTypes()가 항상 마지막 호출이라, 그 자리에서만 진짜 Promise를
-// 돌려주면 await가 동작한다 — 중간 메서드는 체이닝용 일반 객체를 반환한다
-// (biome noThenProperty: 객체 리터럴에 then 키를 직접 정의하지 않는다).
-type QueryBuilder = {
-  select: () => QueryBuilder;
-  eq: () => QueryBuilder;
-  is: () => QueryBuilder;
-  overrideTypes: () => Promise<{ data: unknown; error: null }>;
-};
-
-function makeQuery(data: unknown): QueryBuilder {
-  const api: QueryBuilder = {
-    select: () => api,
-    eq: () => api,
-    is: () => api,
-    overrideTypes: () => Promise.resolve({ data, error: null }),
-  };
-  return api;
-}
-
-vi.mock("@/lib/supabase", () => ({
-  supabase: {
-    from: (table: string) =>
-      makeQuery(
-        table === "program_access_grants" ? state.grants : state.ledger,
-      ),
+// 나의 서비스 서버 경로(GET /api/mypage/service-grants)가 두 원장을 함께 돌려준다.
+// api.get(...).json(schema) 흉내. 스키마로 한 번 읽어 계약과 맞는지도 본다.
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: {
+    get: () => ({
+      json: async (schema: { parse: (value: unknown) => unknown }) =>
+        schema.parse({ grants: state.grants, ledger: state.ledger }),
+    }),
   },
 }));
 
+vi.mock("@/lib/supabase", () => ({
+  supabase: {
+    auth: {
+      onAuthStateChange: () => ({
+        data: { subscription: { unsubscribe: () => {} } },
+      }),
+      getSession: async () => ({ data: { session: null }, error: null }),
+    },
+  },
+}));
+
+const queryClient = () =>
+  new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
 function renderTab() {
   return render(
-    <MemoryRouter>
-      <MyServicesTab />
-    </MemoryRouter>,
+    <QueryClientProvider client={queryClient()}>
+      <MemoryRouter>
+        <MyServicesTab />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -140,6 +139,37 @@ describe("MyServicesTab — 무료 진단 합성 카드", () => {
     );
     expect(screen.getAllByText("위닝 학습진단")).toHaveLength(1);
     expect(screen.queryByText("무료 1회")).not.toBeInTheDocument();
+  });
+});
+
+describe("MyServicesTab 서버 경로", () => {
+  afterEach(() => {
+    state.grants = [];
+    state.ledger = [];
+    mockListDiagnosisReports.mockReset();
+  });
+
+  it("회차 소비 원장을 grant 별로 합산해 잔여 회차를 보여 준다", async () => {
+    state.grants = [
+      {
+        id: "grant-suhaeng",
+        program_key: "suhaeng",
+        granted_sessions: 6,
+        granted_months: null,
+        starts_at: "2026-01-01T00:00:00Z",
+        expires_at: "2099-01-01T00:00:00Z",
+        first_accessed_at: null,
+      },
+    ];
+    state.ledger = [
+      { grant_id: "grant-suhaeng", delta: -1 },
+      { grant_id: "grant-suhaeng", delta: -2 },
+    ];
+    mockListDiagnosisReports.mockResolvedValue([]);
+
+    renderTab();
+
+    expect(await screen.findByText("잔여 3회")).toBeInTheDocument();
   });
 });
 
@@ -252,9 +282,11 @@ describe("MyServicesTab - 스쿨멘토 서비스 이름", () => {
     const { default: Tab } = await import("./MyServicesTab");
 
     render(
-      <MemoryRouter>
-        <Tab />
-      </MemoryRouter>,
+      <QueryClientProvider client={queryClient()}>
+        <MemoryRouter>
+          <Tab />
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     await waitFor(() =>
