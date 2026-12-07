@@ -133,9 +133,7 @@ describe("PerformanceChatPage 최초 정보 조회", () => {
       submission: null,
     });
     const view = renderPage();
-    expect(
-      await screen.findByText("정보를 불러오는 중입니다."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("정보를 불러오는 중입니다.")).toBeInTheDocument();
     await vi.waitFor(() =>
       expect(
         screen.queryByText("정보를 불러오는 중입니다."),
@@ -157,9 +155,7 @@ describe("PerformanceChatPage 최초 정보 조회", () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(
-      await screen.findByText("정보를 불러오는 중입니다."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("정보를 불러오는 중입니다.")).toBeInTheDocument();
 
     release({
       profile: { name: "이서연", schoolType: null },

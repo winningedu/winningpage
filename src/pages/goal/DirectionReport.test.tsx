@@ -55,8 +55,10 @@ describe("DirectionReport 조회", () => {
 
   it("서버가 고른 기본 리포트를 URL의 reportId에 반영한다", async () => {
     renderAt("/goal/direction");
-    expect(await screen.findByTestId("body")).toHaveTextContent(
-      "naesin:naesin-latest",
+    await vi.waitFor(() =>
+      expect(screen.getByTestId("body")).toHaveTextContent(
+        "naesin:naesin-latest",
+      ),
     );
     await vi.waitFor(() =>
       expect(screen.getByTestId("search")).toHaveTextContent(
@@ -74,9 +76,11 @@ describe("DirectionReport 조회", () => {
     renderAt("/goal/direction?tab=naesin&reportId=r1");
     fireEvent.click(await screen.findByText("tab-jeongsi"));
 
-    expect(
-      await screen.findByText("jeongsi:jeongsi-latest"),
-    ).toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(screen.getByTestId("body")).toHaveTextContent(
+        "jeongsi:jeongsi-latest",
+      ),
+    );
     await vi.waitFor(() =>
       expect(screen.getByTestId("search")).toHaveTextContent(
         "tab=jeongsi&reportId=jeongsi-latest",
