@@ -63,7 +63,7 @@ const refundAccount = {
 };
 
 /** 금액은 받지 않는다. 서버가 fn_refund_quote 로 다시 산정해 기록한다. */
-export const requestRefundBody = z.object({
+export const requestRefundBody = z.strictObject({
   order_id: orderId,
   reason: z.string().min(1),
   /** 구성서비스 일부만 신청할 때만 싣는다. 없으면 주문 전체다. */
@@ -78,7 +78,7 @@ export const requestRefundResponse = z.looseObject({
   approval_status: z.string(),
 });
 
-export const respondRefundBody = z.object({
+export const respondRefundBody = z.strictObject({
   refund_request_id: z.number().int().positive(),
   approve: z.boolean(),
   /** 반려일 때만 싣는다. */

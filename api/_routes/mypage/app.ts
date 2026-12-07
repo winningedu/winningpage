@@ -15,6 +15,7 @@ import { pendingOrders } from "./pending-orders.js";
 import { profile } from "./profile.js";
 import { programEntry } from "./program-entry.js";
 import { refundQuote } from "./refund-quote.js";
+import { refundRequest } from "./refund-request.js";
 import { serviceGrants } from "./service-grants.js";
 import { studentParent } from "./student-parent.js";
 import { tenant } from "./tenant.js";
@@ -34,6 +35,7 @@ export const mypage = userFactory
   .route("/profile", profile)
   .route("/program-entry", programEntry)
   .route("/refund-quote", refundQuote)
+  .route("/refund-request", refundRequest)
   .route("/service-grants", serviceGrants)
   .route("/student-parent", studentParent)
   .route("/tenant", tenant);
