@@ -81,4 +81,13 @@ describe("GET /api/admin/settlements/daily", () => {
       },
     ]);
   });
+
+  test("플랫폼 시간대 설정이 없으면 기본값 없이 코드가 있는 problem 으로 답하고 합계를 읽지 않는다", async () => {
+    tables.app_settings = () => ({ data: null, error: null });
+    const admin = setup(view("dailySettlement"));
+    const r = await callRoute(daily);
+    expect(r.status).toBe(500);
+    expect(r.body).toMatchObject({ code: "SETTLEMENT_TIME_ZONE_MISSING" });
+    expect(admin.rpcCalls).toEqual([]);
+  });
 });

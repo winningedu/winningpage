@@ -4,13 +4,14 @@
 // 환불금액은 환불 처리 대장(admin_refund_ledger 뷰)을 처리일로 모은다(REV-06#1). 요청과 응답 모양은 shared/revenue/settlement.ts 를 따른다.
 
 import type { Context } from "hono";
-import type {
-  SettlementDailyResponse,
-  SettlementDay,
+import {
+  SETTLEMENT_PROBLEM_CODE,
+  type SettlementDailyResponse,
+  type SettlementDay,
 } from "../../../shared/revenue/settlement.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { type AdminEnv, adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 
 interface SettlementDayRow extends Omit<SettlementDay, "status"> {}
 
@@ -29,7 +30,15 @@ async function settlementTimeZone(c: Context<AdminEnv>): Promise<string> {
     .eq("key", SETTING_KEY)
     .maybeSingle();
   if (error) throw new Error("app_settings read failed");
-  return data?.value as string;
+  const tz = data?.value;
+  if (typeof tz !== "string" || tz === "") {
+    throw new ProblemError(
+      500,
+      "정산 시간대가 설정되지 않았어요. 운영 설정을 확인해 주세요.",
+      SETTLEMENT_PROBLEM_CODE.TIME_ZONE_MISSING,
+    );
+  }
+  return tz;
 }
 
 export const settlements = adminFactory

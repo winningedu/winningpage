@@ -10,6 +10,12 @@ export type SettlementDailyResponse = z.output<
   typeof settlementDailyResponseSchema
 >;
 
+/** 정산 problem 응답의 도메인 code. 브라우저가 ApiError.code 로 비교한다. */
+export const SETTLEMENT_PROBLEM_CODE = {
+  /** app_settings.settlement_time_zone 이 없다. 기본값을 쓰지 않는다. */
+  TIME_ZONE_MISSING: "SETTLEMENT_TIME_ZONE_MISSING",
+} as const;
+
 const amount = z.number();
 
 /** 일일 정산 한 줄. closed_at 이 있으면 마감완료이고 금액은 마감 때 찍어 둔 값이다. */
