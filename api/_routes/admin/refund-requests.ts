@@ -74,7 +74,7 @@ const RPC_ERRORS: Record<string, RpcProblem> = {
     status: 409,
     code: "WC132",
     message:
-      "카드 환불로 돌려줄 수 있는 결제입니다. 토스가 취소할 수 없다고 답한 뒤에만 현금 환급할 수 있습니다.",
+      "토스 결제 취소로 돌려줄 수 있는 결제입니다. 토스가 취소할 수 없다고 답한 뒤에만 현금 환급할 수 있습니다.",
   },
   WC130: {
     status: 400,
@@ -140,7 +140,7 @@ export const refundRequests = adminFactory
     const [order, names] = await Promise.all([
       db
         .from("orders")
-        .select("list_amount, discount_amount, amount, paid_at, raw")
+        .select("list_amount, discount_amount, amount, paid_at")
         .eq("id", request.order_id)
         .maybeSingle(),
       db
@@ -160,23 +160,13 @@ export const refundRequests = adminFactory
       card_cancel_refused_at,
       ...rest
     } = request;
-    const { raw, ...orderAmounts } = order.data ?? { raw: null };
-    const virtualAccount =
-      raw && typeof raw === "object" && !Array.isArray(raw)
-        ? (raw as Record<string, unknown>).virtualAccount
-        : null;
     return c.json({
       ...rest,
       payer_name: nameOf(user_id),
       student_name: nameOf(student_profile_id),
-      // 시스템이 만든 늦은 승인 환불의 카드, 간편결제는 토스가 취소 불가라고 답하기 전까지 카드 환불만 한다(fn_start_cash_refund WC132 와 같은 판정).
-      card_only:
-        created_by_system === true &&
-        card_cancel_refused_at === null &&
-        virtualAccount == null,
-      order: order.data
-        ? (orderAmounts as NonNullable<RefundDetail["order"]>)
-        : null,
+      // 시스템이 만든 늦은 승인 환불은 결제수단과 상관없이 토스가 취소 불가라고 답하기 전까지 토스 취소로만 돌려준다(fn_start_cash_refund WC132 와 같은 판정).
+      card_only: created_by_system === true && card_cancel_refused_at === null,
+      order: order.data ?? null,
     } satisfies RefundDetail);
   })
   .all("/:id", methodNotAllowed("GET"))

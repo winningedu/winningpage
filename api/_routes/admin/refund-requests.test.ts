@@ -303,7 +303,8 @@ describe("읽기", () => {
     });
   });
 
-  // 시스템이 만든 늦은 승인 환불의 카드, 간편결제는 원 결제수단으로만 돌려준다(사용자 결정 2026-12-07). 토스가 취소 불가라고 답하기 전에는 현금 환급을 보이지 않는다.
+  // 시스템이 만든 늦은 승인 환불은 결제수단(카드, 간편결제, 계좌이체, 가상계좌)과 상관없이 토스 취소로만 돌려준다(사용자 결정 2026-12-07, REV-01-2#7).
+  // 토스가 취소 불가라고 답하기 전에는 현금 환급을 보이지 않는다.
   test.each([
     [{ created_by_system: true, card_cancel_refused_at: null }, {}, true],
     [
@@ -317,7 +318,12 @@ describe("읽기", () => {
     [
       { created_by_system: true, card_cancel_refused_at: null },
       { virtualAccount: { bank: "신한" } },
-      false,
+      true,
+    ],
+    [
+      { created_by_system: true, card_cancel_refused_at: null },
+      { method: "계좌이체", transfer: { bankCode: "88" } },
+      true,
     ],
     [{ created_by_system: false, card_cancel_refused_at: null }, {}, false],
   ])(
