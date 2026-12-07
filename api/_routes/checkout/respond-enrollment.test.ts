@@ -167,6 +167,7 @@ describe("POST /api/checkout/respond-enrollment", () => {
     ["WC022", 403, "NOT_ORDER_PARENT"],
     ["WC023", 409, "ORDER_NOT_PENDING"],
     ["WC040", 409, "ORDER_NOT_PENDING"],
+    ["WC060", 409, "PAYMENT_IN_PROGRESS"],
     ["WC025", 400, "REJECT_REASON_REQUIRED"],
   ])("RPC %s 는 %i %s 로 옮기고 키를 푼다", async (pg, status, code) => {
     kit.rpc.fn_respond_enrollment = {

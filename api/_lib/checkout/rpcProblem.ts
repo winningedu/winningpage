@@ -27,12 +27,17 @@ const NOT_PENDING: RpcProblem = {
   code: CHECKOUT_CODE.ORDER_NOT_PENDING,
 };
 
-/** fn_respond_enrollment: 주문 없음, 학부모 아님, 이미 처리됨(승인 축, 주문 상태 축), 반려 사유 필수. */
+/** fn_respond_enrollment: 주문 없음, 학부모 아님, 이미 처리됨(승인 축, 주문 상태 축), 학생이 결제 중이라 반려 불가, 반려 사유 필수. */
 export const RESPOND_PROBLEMS: RpcProblemTable = {
   WC021: NOT_FOUND,
   WC022: NOT_PARENT,
   WC023: NOT_PENDING,
   WC040: NOT_PENDING,
+  WC060: {
+    status: 409,
+    message: "학생이 결제를 진행하고 있어 반려할 수 없습니다.",
+    code: CHECKOUT_CODE.PAYMENT_IN_PROGRESS,
+  },
   WC025: {
     status: 400,
     message: "반려 사유를 입력해 주세요.",
