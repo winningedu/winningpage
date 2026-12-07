@@ -4,10 +4,14 @@
 import { userFactory } from "../../_lib/hono/factory.js";
 import { couponByCode } from "./coupon-by-code.js";
 import { checkoutOrder } from "./order.js";
+import { paymentAgreement } from "./payment-agreement.js";
+import { purchasedProducts } from "./purchased-products.js";
 import { usableCoupons } from "./usable-coupons.js";
 
 export const checkout = userFactory
   .createApp()
   .route("/coupon-by-code", couponByCode)
   .route("/order", checkoutOrder)
+  .route("/payment-agreement", paymentAgreement)
+  .route("/purchased-products", purchasedProducts)
   .route("/usable-coupons", usableCoupons);
