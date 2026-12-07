@@ -1,12 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import type { z } from "zod";
-import type { checkoutOrderResponse } from "../../../shared/checkout/order.js";
 import { checkoutOrderQuery } from "./api";
-
-export type Order = z.output<typeof checkoutOrderResponse>["order"];
-
-export type OrderItem = z.output<typeof checkoutOrderResponse>["items"][number];
 
 export interface ApprovedOrder {
   order_id: string;

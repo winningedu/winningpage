@@ -23,11 +23,12 @@ import { CHECKOUT_CODE } from "../../../../shared/checkout/codes.js";
 // (WC025) — 자녀가 왜 반려됐는지 알아야 다시 신청할 수 있기 때문이다.
 // 학생 쪽 뱃지 문구가 "학부모 반려"라 거절이 아닌 반려가 정본 용어.
 
+const REASON_REQUIRED_TEXT = "반려 사유를 입력해 주세요.";
 const RESPOND_ERROR_TEXT: Record<string, string> = {
   [CHECKOUT_CODE.ORDER_NOT_FOUND]: "요청을 찾을 수 없습니다.",
   [CHECKOUT_CODE.NOT_ORDER_PARENT]: "이 요청에 응답할 권한이 없습니다.",
   [CHECKOUT_CODE.ORDER_NOT_PENDING]: "이미 처리된 요청입니다.",
-  [CHECKOUT_CODE.REJECT_REASON_REQUIRED]: "반려 사유를 입력해 주세요.",
+  [CHECKOUT_CODE.REJECT_REASON_REQUIRED]: REASON_REQUIRED_TEXT,
 };
 const RESPOND_UNKNOWN_ERROR_TEXT =
   "처리에 실패했습니다. 잠시 후 다시 시도해 주세요.";
@@ -84,7 +85,7 @@ export default function EnrollmentRequestModal({
     if (!order?.id || saving) return;
     const trimmed = reason.trim();
     if (!trimmed) {
-      setErrorMsg(RESPOND_ERROR_TEXT[CHECKOUT_CODE.REJECT_REASON_REQUIRED]);
+      setErrorMsg(REASON_REQUIRED_TEXT);
       return;
     }
 
