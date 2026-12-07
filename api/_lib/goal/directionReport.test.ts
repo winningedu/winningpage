@@ -300,7 +300,6 @@ describe("buildGoalDirectionReport — 통합", () => {
       legacyEntry: {
         subjects: { korean: 60, math: 55, english: 65, science: 50 },
       },
-      gradePercentile: GRADE_PERCENTILE,
     });
     expect(payload.scaleMax).toBe(9);
     expect(payload.subjectReports).toHaveLength(4);

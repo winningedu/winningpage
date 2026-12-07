@@ -1,3 +1,4 @@
+import { GRADE_PERCENTILE } from "../../../src/lib/goal/calc/jeongsi.js";
 import type {
   DirectionReportDocument,
   DirectionSourceType,
@@ -88,7 +89,6 @@ export interface BuildGoalDirectionReportArgs {
   naesinScores?: unknown;
   mockExamScores?: unknown;
   legacyEntry?: LegacyScoreEntry;
-  gradePercentile?: Record<number, { min: number; max: number }>;
 }
 
 export interface BuiltDirectionReport {
@@ -709,11 +709,10 @@ export function buildGoalDirectionReport(
     return { payload, snapshot: resolved.snapshot };
   }
 
-  // biome-ignore lint/style/noNonNullAssertion: gradePercentile은 kind==='jungsi' 호출부(report.ts)가 항상 GRADE_PERCENTILE 상수를 넘긴다.
   const resolved = resolveJungsiSubjectAverage(
     args.mockExamScores,
     args.legacyEntry,
-    args.gradePercentile!,
+    GRADE_PERCENTILE,
   );
   const payload = assembleDirectionReport({
     kind: "jungsi",

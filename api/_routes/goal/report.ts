@@ -33,7 +33,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { GOAL_ERROR } from "../../../shared/goal/contract.js";
 import { reportQuery } from "../../../shared/goal/report.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import { GRADE_PERCENTILE } from "../../../src/lib/goal/calc/jeongsi.js";
 import {
   bucketTimeSlots,
   buildMonthlyWeeks,
@@ -550,7 +549,6 @@ async function ensureDirectionReports(
     naesinScores: student.naesin_scores,
     mockExamScores: student.mock_exam_scores,
     legacyEntry,
-    gradePercentile: GRADE_PERCENTILE,
   });
 
   const saved = await saveGoalDirectionReport(supabaseAdmin, profileId, {
