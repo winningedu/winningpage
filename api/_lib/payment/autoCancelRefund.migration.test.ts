@@ -68,6 +68,11 @@ const COMPLETE_PATCHES: [string, string][] = [
   ],
 ];
 
+const COMPLETE_AMOUNT_PATCH: [string, string] = [
+  "  -- 재견적 가드(WC039)",
+  "  -- 시스템이 만든 늦은 승인 환불은 늘 결제 전액이다(캐논 결정 2026-12-07). 정책 산정이나 매출조정으로 바뀐 금액은 받지 않는다.\n  if v_row.created_by_system and v_row.amount <> v_order.amount then\n    raise exception 'system_refund_amount_fixed'\n      using errcode = 'WC135',\n            detail  = format('refund_request_id=%s amount=%s orders.amount=%s', p_refund_request_id, v_row.amount, v_order.amount);\n  end if;\n\n  -- 재견적 가드(WC039)",
+];
+
 const CASH_PATCHES: [string, string][] = [
   [
     "  -- 돈이 사람 손으로 나가기 전에",
@@ -76,6 +81,18 @@ const CASH_PATCHES: [string, string][] = [
   [
     "  if v_row.terms_version <> 'v9' then",
     "  if v_row.terms_version <> 'v9' and not v_row.created_by_system then",
+  ],
+];
+
+const CASH_AMOUNT_PATCH: [string, string] = [
+  "  -- 돈이 사람 손으로 나가기 전에",
+  "  -- 시스템이 만든 늦은 승인 환불은 늘 결제 전액이다(캐논 결정 2026-12-07). 정책 산정이나 매출조정으로 바뀐 금액은 받지 않는다.\n  if v_row.created_by_system and v_row.amount <> v_order.amount then\n    raise exception 'system_refund_amount_fixed'\n      using errcode = 'WC135',\n            detail  = format('refund_request_id=%s amount=%s orders.amount=%s', p_refund_request_id, v_row.amount, v_order.amount);\n  end if;\n\n  -- 돈이 사람 손으로 나가기 전에",
+];
+
+const REQUOTE_PATCHES: [string, string][] = [
+  [
+    "  -- Ver9 행은 재산정 금지",
+    "  -- 시스템이 만든 늦은 승인 환불은 늘 결제 전액이라 재산정하지 않는다(캐논 결정 2026-12-07).\n  if v_row.created_by_system then\n    raise exception 'system_refund_amount_fixed' using errcode = 'WC135';\n  end if;\n\n  -- Ver9 행은 재산정 금지",
   ],
 ];
 
@@ -111,7 +128,7 @@ test("fn_complete_refund 는 최신 본문에 시스템 환불 분기만 더해 
   const old = functionBody(adminStates, "fn_complete_refund");
   expect(old).not.toBe("");
   expect(functionBody(sql, "fn_complete_refund")).toBe(
-    applyPatches(old, COMPLETE_PATCHES),
+    applyPatches(old, [...COMPLETE_PATCHES, COMPLETE_AMOUNT_PATCH]),
   );
 });
 
@@ -119,7 +136,15 @@ test("fn_start_cash_refund 는 최신 본문에 시스템 환불 분기와 WC132
   const old = functionBody(adminStates, "fn_start_cash_refund");
   expect(old).not.toBe("");
   expect(functionBody(sql, "fn_start_cash_refund")).toBe(
-    applyPatches(old, CASH_PATCHES),
+    applyPatches(old, [...CASH_PATCHES, CASH_AMOUNT_PATCH]),
+  );
+});
+
+test("fn_admin_requote_refund 는 최신 본문에 시스템 환불 재산정 거부(WC135)만 더해 다시 만든다", () => {
+  const old = functionBody(adminStates, "fn_admin_requote_refund");
+  expect(old).not.toBe("");
+  expect(functionBody(sql, "fn_admin_requote_refund")).toBe(
+    applyPatches(old, REQUOTE_PATCHES),
   );
 });
 

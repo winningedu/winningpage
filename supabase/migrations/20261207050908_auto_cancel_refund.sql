@@ -270,6 +270,13 @@ begin
     raise exception 'transfer_proof_required' using errcode = 'WC130';
   end if;
 
+  -- 시스템이 만든 늦은 승인 환불은 늘 결제 전액이다(캐논 결정 2026-12-07). 정책 산정이나 매출조정으로 바뀐 금액은 받지 않는다.
+  if v_row.created_by_system and v_row.amount <> v_order.amount then
+    raise exception 'system_refund_amount_fixed'
+      using errcode = 'WC135',
+            detail  = format('refund_request_id=%s amount=%s orders.amount=%s', p_refund_request_id, v_row.amount, v_order.amount);
+  end if;
+
   -- 재견적 가드(WC039) , 신청 이후 추가 이용이 생겨 산정액이 줄었으면
   -- 거부한다. 금액이 바뀌면 신청자에게 다시 동의를 받아야 하므로 조용히
   -- 깎지 않는다. 신청 시점과 같은 조건(대상 항목, 회사 귀책)으로 재현한다.
@@ -434,6 +441,13 @@ begin
     raise exception 'card_cancel_still_possible' using errcode = 'WC132';
   end if;
 
+  -- 시스템이 만든 늦은 승인 환불은 늘 결제 전액이다(캐논 결정 2026-12-07). 정책 산정이나 매출조정으로 바뀐 금액은 받지 않는다.
+  if v_row.created_by_system and v_row.amount <> v_order.amount then
+    raise exception 'system_refund_amount_fixed'
+      using errcode = 'WC135',
+            detail  = format('refund_request_id=%s amount=%s orders.amount=%s', p_refund_request_id, v_row.amount, v_order.amount);
+  end if;
+
   -- 돈이 사람 손으로 나가기 전에 fn_complete_refund 와 같은 재견적(WC039)과 누적 상한(WC037)을 본다.
   if v_row.terms_version <> 'v9' and not v_row.created_by_system then
     select * into v_quote
@@ -465,6 +479,87 @@ begin
          refund_method   = '현금환급',
          cash_pending_at = now(),
          processed_by    = coalesce(processed_by, auth.uid())
+   where id = p_refund_request_id
+  returning * into v_row;
+
+  return v_row;
+end;
+$$;
+
+CREATE OR REPLACE FUNCTION "public"."fn_admin_requote_refund"("p_refund_request_id" bigint, "p_company_fault" boolean) RETURNS "public"."refund_requests"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
+declare
+  v_order_id text;
+  v_row      public.refund_requests;
+  v_quote    record;
+begin
+  if not public.is_admin() then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+
+  -- 락 순서는 fn_complete_refund 와 동일하게 advisory(주문) to 행 FOR UPDATE.
+  -- 역순으로 잡으면 완료 RPC 와 데드락 쌍이 된다.
+  select r.order_id into v_order_id
+    from public.refund_requests r
+   where r.id = p_refund_request_id;
+
+  if v_order_id is null then
+    raise exception 'refund_request_not_found' using errcode = 'WC026';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(v_order_id, 100));
+
+  select * into v_row from public.refund_requests where id = p_refund_request_id for update;
+  if not found then
+    raise exception 'refund_request_not_found' using errcode = 'WC026';
+  end if;
+
+  if v_row.approval_status <> 'approved' then
+    raise exception 'refund_not_approved_for_completion' using errcode = 'WC035';
+  end if;
+
+  if v_row.status not in ('requested', 'reviewing', 'approved', 'processing') then
+    raise exception 'refund_completion_not_processable'
+      using errcode = 'WC036',
+            detail  = format('refund_request_id=%s status=%s', p_refund_request_id, v_row.status);
+  end if;
+
+  -- 시스템이 만든 늦은 승인 환불은 늘 결제 전액이라 재산정하지 않는다(캐논 결정 2026-12-07).
+  if v_row.created_by_system then
+    raise exception 'system_refund_amount_fixed' using errcode = 'WC135';
+  end if;
+
+  -- Ver9 행은 재산정 금지(§3-4) , 신청 시점 약관으로 확정된 금액이다.
+  if v_row.terms_version = 'v9' then
+    raise exception 'refund_requote_terms_v9'
+      using errcode = 'WC062',
+            detail  = format('refund_request_id=%s , v9 산정 건은 재산정하지 않는다(§3-4)', p_refund_request_id);
+  end if;
+
+  select * into v_quote
+    from public.fn_refund_quote(v_row.order_id, v_row.order_item_ids,
+                                p_company_fault, now());
+
+  -- 감액은 어드민 단독 갱신 불가 , 신청자가 동의한 금액보다 줄어드는
+  -- 변경은 재동의(반려 후 재신청)가 필요하다(§2-9 권장: 증액만 허용).
+  if v_quote.refund_amount < v_row.amount then
+    raise exception 'refund_requote_decrease'
+      using errcode = 'WC063',
+            detail  = format('refund_request_id=%s current=%s requote=%s , 감액 재산정은 반려 후 재신청으로 처리할 것',
+                             p_refund_request_id, v_row.amount, v_quote.refund_amount);
+  end if;
+
+  update public.refund_requests
+     set company_fault        = p_company_fault,
+         amount               = v_quote.refund_amount,
+         gross_amount         = v_quote.gross_amount,
+         policy_code          = v_quote.policy_code,
+         needs_review         = v_quote.needs_review,
+         within_withdrawal    = v_quote.within_withdrawal,
+         bundle_return_amount = v_quote.bundle_return_amount,
+         quote                = v_quote.lines
    where id = p_refund_request_id
   returning * into v_row;
 
