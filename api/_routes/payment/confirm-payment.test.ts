@@ -667,5 +667,70 @@ describe("토스 호출 전에 주문을 잡는다", () => {
       expect(actual.status).toBe(500);
       expect(releases(kit)).toEqual([]);
     });
+
+    test.each([
+      ["ALREADY_PROCESSING_REQUEST", 400],
+      ["UNAPPROVED_ORDER_ID", 400],
+      ["PROVIDER_ERROR", 400],
+      ["NOT_FOUND_PAYMENT_SESSION", 404],
+      ["SOME_UNKNOWN_CODE", 400],
+    ])(
+      "허용 목록에 없는 4xx(%s)는 다른 승인이 진행 중일 수 있어 지우지 않는다",
+      async (code, status) => {
+        const kit = newKit();
+        first.setup(kit);
+        kit.state.rpc.fn_claim_order_payment = claimed;
+        applyEnv(kit);
+        hoisted.toss.mockImplementation(
+          async () => new Response(JSON.stringify({ code }), { status }),
+        );
+        const actual = await requestScenario(
+          app,
+          "/api/confirm-payment",
+          first,
+        );
+        expect(actual.status).toBe(status);
+        expect(actual.body).toMatchObject({ code: "TOSS_CONFIRM_FAILED" });
+        expect(releases(kit)).toEqual([]);
+      },
+    );
+
+    test.each([
+      "REJECT_CARD_COMPANY",
+      "REJECT_CARD_PAYMENT",
+      "INVALID_CARD_NUMBER",
+      "EXCEED_MAX_PAYMENT_AMOUNT",
+    ])("승인 거절이 분명한 코드(%s)는 지운다", async (code) => {
+      const kit = newKit();
+      first.setup(kit);
+      kit.state.rpc.fn_claim_order_payment = claimed;
+      applyEnv(kit);
+      hoisted.toss.mockImplementation(
+        async () => new Response(JSON.stringify({ code }), { status: 403 }),
+      );
+      await requestScenario(app, "/api/confirm-payment", first);
+      expect(releases(kit)).toHaveLength(1);
+    });
+
+    test("이미 처리된 결제 재조회가 PARTIAL_CANCELED 이면 승인은 됐고 돈이 남아 있어 지우지 않는다", async () => {
+      const kit = newKit();
+      first.setup(kit);
+      kit.state.rpc.fn_claim_order_payment = claimed;
+      applyEnv(kit);
+      hoisted.toss
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ code: "ALREADY_PROCESSED_PAYMENT" }), {
+            status: 400,
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ status: "PARTIAL_CANCELED" }), {
+            status: 200,
+          }),
+        );
+      const actual = await requestScenario(app, "/api/confirm-payment", first);
+      expect(actual.status).toBe(409);
+      expect(releases(kit)).toEqual([]);
+    });
   });
 });

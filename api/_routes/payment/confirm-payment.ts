@@ -126,11 +126,29 @@ const STATUS_WAITING_DEPOSIT = "waiting_deposit";
 const STATUS_CANCELED = "canceled";
 const STATUS_FAILED = "failed";
 // 토스 조회가 승인되지 않았다고 확정하는 상태. 이 상태면 결제 시작 표시를 지운다.
-const TERMINAL_TOSS_STATUSES = new Set([
-  "CANCELED",
-  "PARTIAL_CANCELED",
-  "ABORTED",
-  "EXPIRED",
+// PARTIAL_CANCELED 는 승인된 뒤 일부만 취소된 상태라 돈이 남아 있으므로 넣지 않는다(표시를 지우면 반려가 열린다).
+const TERMINAL_TOSS_STATUSES = new Set(["CANCELED", "ABORTED", "EXPIRED"]);
+
+// 토스 승인 API 가 "이 승인은 되지 않았다"고 분명히 알리는 오류 코드(카드, 계좌 거절, 한도, 카드 정보 오류).
+// 이 밖의 4xx(ALREADY_PROCESSING_REQUEST, UNAPPROVED_ORDER_ID, PROVIDER_ERROR, NOT_FOUND_* 등)는 같은 주문의 다른 승인 요청이
+// 아직 진행 중일 수 있어(탭 두 개, 키 두 개) 지우지 않는다. 그 경우 표시는 fn_order_payment_hold_interval(5분) 뒤 스스로 풀린다.
+// 출처: https://docs.tosspayments.com/reference/error-codes "코어 API 결제 승인" 표, 2026-12-07 확인.
+const TOSS_NOT_APPROVED_CODES = new Set([
+  "REJECT_CARD_COMPANY",
+  "REJECT_CARD_PAYMENT",
+  "REJECT_ACCOUNT_PAYMENT",
+  "INVALID_REJECT_CARD",
+  "INVALID_CARD_NUMBER",
+  "INVALID_CARD_EXPIRATION",
+  "INVALID_STOPPED_CARD",
+  "INVALID_CARD_LOST_OR_STOLEN",
+  "BELOW_MINIMUM_AMOUNT",
+  "EXCEED_MAX_AMOUNT",
+  "EXCEED_MAX_PAYMENT_AMOUNT",
+  "EXCEED_MAX_DAILY_PAYMENT_COUNT",
+  "EXCEED_MAX_MONTHLY_PAYMENT_AMOUNT",
+  "EXCEED_MAX_ONE_DAY_AMOUNT",
+  "EXCEED_MAX_CARD_INSTALLMENT_PLAN",
 ]);
 // refunded 는 fn_complete_refund 로만 도달하는 종결 상태다(웹훅/토스 응답으로는
 // 오지 않는다). 재승인 호출을 걸어 부활을 막는다, DB 트리거(sql/71 WC039)가
@@ -695,7 +713,9 @@ export const confirmPayment = userFactory
                   .eq("id", orderId)
                   .eq("status", STATUS_PENDING);
               }
-              definiteFailure = tossRes.status < 500;
+              definiteFailure = TOSS_NOT_APPROVED_CODES.has(
+                String(data?.code ?? ""),
+              );
               throw tossConfirmFailed(tossRes.status, data);
             }
           }
