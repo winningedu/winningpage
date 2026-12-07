@@ -1,6 +1,7 @@
 import { Check, CheckCircle2, Clock, Copy } from "lucide-react";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
+import OrderContractDetails from "@/components/checkout/OrderContractDetails";
 import { COMPANY } from "@/data/company";
 import { useMemberType } from "@/hooks/useMemberType";
 import type { PaymentInfo } from "@/hooks/usePaymentConfirmation";
@@ -619,6 +620,13 @@ export default function PaymentSuccess() {
               ))}
             </dl>
           </div>
+
+          {/* 계약 내용: 결제자가 누구든 같은 블록이다(주문 상세와 같은 컴포넌트). 값이 없으면 스스로 그리지 않는다. */}
+          {orderId && (
+            <div className="mx-auto mt-6 w-full max-w-162.5 rounded-2xl border border-line px-5 sm:px-8">
+              <OrderContractDetails orderId={orderId} />
+            </div>
+          )}
 
           {/* 이용 안내 — 운영 모델은 '즉시 입장'(사용자 확정)이다. 결제 승인
                 시점에 api/_routes/confirm-payment.js 가 권한을 자동 부여하므로 "담당

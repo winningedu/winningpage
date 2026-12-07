@@ -16,6 +16,11 @@ vi.mock("@/hooks/usePaymentConfirmation", () => ({
 vi.mock("@/hooks/useMemberType", () => ({
   useMemberType: () => ({ kind: "student" }),
 }));
+vi.mock("@/components/checkout/OrderContractDetails", () => ({
+  default: ({ orderId }: { orderId: string }) => (
+    <p>{`계약 내용 블록 ${orderId}`}</p>
+  ),
+}));
 vi.mock("@/hooks/useSignupEnabled", () => ({
   useSignupEnabled: () => false,
 }));
@@ -65,6 +70,26 @@ describe("PaymentSuccess 카카오 문의 클릭 이벤트", () => {
     expect(trackEvent).toHaveBeenCalledWith("kakao_inquiry_click", {
       location: "payment",
     });
+  });
+});
+
+describe("PaymentSuccess 계약 내용", () => {
+  it("결제가 끝나면 주문의 계약 내용 블록을 보인다(결제자가 누구든 같다)", () => {
+    mocks.confirmation = {
+      status: "done",
+      errorMsg: "",
+      payment: { status: "DONE", totalAmount: 1000, access: { ok: true } },
+    };
+    renderPage();
+
+    expect(screen.getByText("계약 내용 블록 o1")).toBeInTheDocument();
+  });
+
+  it("결제를 확인하지 못한 화면에는 보이지 않는다", () => {
+    mocks.confirmation = { status: "error", errorMsg: "x", payment: null };
+    renderPage();
+
+    expect(screen.queryByText(/계약 내용 블록/)).not.toBeInTheDocument();
   });
 });
 
