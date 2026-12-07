@@ -6,6 +6,8 @@ import { z } from "zod";
 
 export type SettlementDay = z.output<typeof settlementDaySchema>;
 
+export type SettlementDailyQuery = z.input<typeof settlementDailyQuery>;
+
 export type SettlementDailyResponse = z.output<
   typeof settlementDailyResponseSchema
 >;
@@ -17,6 +19,13 @@ export const SETTLEMENT_PROBLEM_CODE = {
 } as const;
 
 const amount = z.number();
+
+/** 일일 정산 조회 조건(REV-06#3). 기간 양끝은 포함이고 비우면 그쪽 끝을 두지 않는다. */
+export const settlementDailyQuery = z.object({
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+  status: z.enum(["closed", "open"]).optional(),
+});
 
 /** 일일 정산 한 줄. closed_at 이 있으면 마감완료이고 금액은 마감 때 찍어 둔 값이다. */
 export const settlementDaySchema = z.object({

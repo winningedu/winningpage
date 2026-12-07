@@ -90,4 +90,37 @@ describe("GET /api/admin/settlements/daily", () => {
     expect(r.body).toMatchObject({ code: "SETTLEMENT_TIME_ZONE_MISSING" });
     expect(admin.rpcCalls).toEqual([]);
   });
+
+  test("조회 기간을 함수 인자로 넘기고 상태 필터로 마감완료나 미마감 줄만 돌려준다", async () => {
+    rpcs.fn_settlement_days = () => ({
+      data: [
+        day({ settlement_date: "2026-11-30" }),
+        day({ closed_at: "2026-12-02T01:00:00Z" }),
+      ],
+      error: null,
+    });
+    const admin = setup(view("dailySettlement"));
+    const r = await callRoute(daily, {
+      query: { from: "2026-11-01", to: "2026-12-01", status: "closed" },
+    });
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({
+      items: [
+        { ...day({ closed_at: "2026-12-02T01:00:00Z" }), status: "closed" },
+      ],
+    });
+    expect(admin.rpcCalls[0]?.args).toEqual({
+      p_tz: ZONE,
+      p_from: "2026-11-01",
+      p_to: "2026-12-01",
+    });
+  });
+
+  test("날짜 형식이 아닌 기간과 모르는 상태는 400 으로 막는다", async () => {
+    setup(view("dailySettlement"));
+    const r = await callRoute(daily, { query: { from: "2026-13-01" } });
+    expect(r.status).toBe(400);
+    const s = await callRoute(daily, { query: { status: "done" } });
+    expect(s.status).toBe(400);
+  });
 });

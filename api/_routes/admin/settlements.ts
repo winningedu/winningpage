@@ -8,10 +8,12 @@ import {
   SETTLEMENT_PROBLEM_CODE,
   type SettlementDailyResponse,
   type SettlementDay,
+  settlementDailyQuery,
 } from "../../../shared/revenue/settlement.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { type AdminEnv, adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
+import { validate } from "../../_lib/hono/validate.js";
 
 interface SettlementDayRow extends Omit<SettlementDay, "status"> {}
 
@@ -43,19 +45,26 @@ async function settlementTimeZone(c: Context<AdminEnv>): Promise<string> {
 
 export const settlements = adminFactory
   .createApp()
-  .get("/daily", dailyView, async (c) => {
-    const tz = await settlementTimeZone(c);
-    const { data, error } = await c.var.supabaseAdmin.rpc(
-      "fn_settlement_days",
-      { p_tz: tz, p_from: null, p_to: null },
-    );
-    if (error) throw new Error("settlement days read failed");
-    const items = ((data ?? []) as SettlementDayRow[])
-      .map((row) => ({
-        ...row,
-        status: row.closed_at ? ("closed" as const) : ("open" as const),
-      }))
-      .sort((a, b) => b.settlement_date.localeCompare(a.settlement_date));
-    return c.json({ items } satisfies SettlementDailyResponse);
-  })
+  .get(
+    "/daily",
+    dailyView,
+    validate("query", settlementDailyQuery),
+    async (c) => {
+      const query = c.req.valid("query");
+      const tz = await settlementTimeZone(c);
+      const { data, error } = await c.var.supabaseAdmin.rpc(
+        "fn_settlement_days",
+        { p_tz: tz, p_from: query.from ?? null, p_to: query.to ?? null },
+      );
+      if (error) throw new Error("settlement days read failed");
+      const items = ((data ?? []) as SettlementDayRow[])
+        .map((row) => ({
+          ...row,
+          status: row.closed_at ? ("closed" as const) : ("open" as const),
+        }))
+        .filter((row) => !query.status || row.status === query.status)
+        .sort((a, b) => b.settlement_date.localeCompare(a.settlement_date));
+      return c.json({ items } satisfies SettlementDailyResponse);
+    },
+  )
   .all("/daily", methodNotAllowed("GET"));
