@@ -142,6 +142,13 @@ select pg_temp.expect_text(
   'true'
 );
 
+-- 8-1) 환불 산정도 결제자(orders.user_id, 학생)의 시간대로 이용 기간을 센다. 학부모 time_zone 이 아니라 학생 time_zone 을 읽어도 산정이 끝난다.
+select pg_temp.expect_text(
+  '학생 결제 주문의 환불 산정',
+  pg_temp.state_of($$select * from public.fn_refund_quote('sp-order-2')$$),
+  'ok'
+);
+
 -- 9) 회수도 학생 결제자를 받는다.
 select pg_temp.expect_text(
   '학생 결제자 회수',
