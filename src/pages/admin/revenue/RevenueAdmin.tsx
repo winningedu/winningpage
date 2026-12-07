@@ -233,7 +233,7 @@ export default function RevenueAdmin() {
 
   function requestExport() {
     if (filteredPeriod.length === 0) {
-      toastWarning("내보낼 데이터가 없습니다.");
+      toastWarning("내보낼 표 데이터가 없습니다.");
       return;
     }
 
