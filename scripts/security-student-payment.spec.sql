@@ -191,6 +191,24 @@ update public.orders set payment_started_at = now() - interval '6 minutes' where
 select public.fn_respond_enrollment('sp-order-4', false, '마음이 바뀜');
 select pg_temp.expect_text('오래된 표시는 반려를 막지 않는다', (select approval_status from public.orders where id = 'sp-order-4'), 'rejected');
 
+-- 10-1) 결제 중인 주문은 학부모가 상품을 바꿔 대체할 수 없다(WC060). 표시가 5분을 넘었으면 막지 않는다.
+select pg_temp.mk_request('sp-order-5');
+select pg_temp.mk_request('sp-order-6');
+select pg_temp.expect_text('대체 전 상태', (select approval_status from public.orders where id = 'sp-order-5'), 'requested');
+update public.orders set payment_started_at = now() where id = 'sp-order-5';
+select pg_temp.expect_text(
+  '결제 중인 주문의 상품 변경',
+  pg_temp.state_of(format($f$select * from public.fn_parent_create_enrollment('sp-order-5', '[{"product_id": "%s"}]'::jsonb)$f$, (select id from public.products where slug = 'sp-goal-1m'))),
+  'WC060'
+);
+select pg_temp.expect_text('막힌 주문은 대체되지 않는다', (select approval_status from public.orders where id = 'sp-order-5'), 'requested');
+update public.orders set payment_started_at = now() - interval '6 minutes' where id = 'sp-order-6';
+select pg_temp.expect_text(
+  '오래된 표시는 상품 변경을 막지 않는다',
+  (pg_temp.state_of(format($f$select * from public.fn_parent_create_enrollment('sp-order-6', '[{"product_id": "%s"}]'::jsonb)$f$, (select id from public.products where slug = 'sp-goal-1m'))) <> 'WC060')::text,
+  'true'
+);
+
 -- 11) 새 함수는 서버 전용이다(anon, authenticated 실행 불가).
 select pg_temp.expect_text(
   'claim 은 authenticated 가 실행할 수 없다',
