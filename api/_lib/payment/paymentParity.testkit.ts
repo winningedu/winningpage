@@ -52,6 +52,8 @@ export interface PaymentKit {
   userRpc: ReturnType<typeof vi.fn>;
   /** 시나리오가 덮어쓰는 환경 변수. 테스트가 stubEnv 로 적용한다. */
   env: Record<string, string>;
+  /** 테이블별 읽기 오류. 있으면 그 테이블의 읽기가 이 오류로 끝난다. */
+  selectErrors: Record<string, { code?: string; message: string }>;
 }
 
 export interface ScenarioNext {
@@ -84,6 +86,7 @@ export function createPaymentKit(
     userClients: [],
     userRpc,
     env: {},
+    selectErrors: {},
   };
 }
 
@@ -94,6 +97,16 @@ export function recordingAdmin(kit: PaymentKit) {
   fake.rpc = (name: string, args: Record<string, unknown>) => {
     kit.rpcCalls.push({ name, args });
     return rpc(name, args);
+  };
+  const from = fake.from;
+  fake.from = (table: string) => {
+    const chain = from(table);
+    const error = kit.selectErrors[table];
+    if (error) {
+      chain.maybeSingle = async () => ({ data: null, error });
+      chain.single = async () => ({ data: null, error });
+    }
+    return chain;
   };
   return fake;
 }

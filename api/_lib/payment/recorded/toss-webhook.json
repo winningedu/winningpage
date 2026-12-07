@@ -1,0 +1,1079 @@
+{
+  "orderId 가 없으면 200 으로 닫는다": {
+    "status": 200,
+    "body": {
+      "ignored": true,
+      "reason": "orderId 없음"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "data.orderId 형태도 받는다": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "unchanged": true,
+      "status": "waiting_deposit"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "토스 시크릿이 없으면 500": {
+    "status": 500,
+    "body": {
+      "error": "서버에 TOSS_SECRET_KEY 가 설정되지 않았습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "주문 조회가 영구 오류면 200 으로 닫는다": {
+    "status": 200,
+    "body": {
+      "ignored": true,
+      "reason": "permanent_db_error",
+      "code": "23505"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "주문 조회가 일시 오류면 500 으로 재시도를 부른다": {
+    "status": 500,
+    "body": {
+      "error": "conn"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "주문이 없으면 200 으로 닫는다": {
+    "status": 200,
+    "body": {
+      "ignored": true,
+      "reason": "주문 없음"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "환불 종결 주문은 토스를 부르지 않고 200 으로 닫는다": {
+    "status": 200,
+    "body": {
+      "ignored": true,
+      "reason": "refunded_order_immutable"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "저장된 secret 과 다른 secret 은 200 으로 닫는다": {
+    "status": 200,
+    "body": {
+      "ignored": true,
+      "reason": "secret 불일치"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "토스 조회가 실패하면 502": {
+    "status": 502,
+    "body": {
+      "error": "결제 없음",
+      "code": "NOT_FOUND_PAYMENT"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "토스 조회 실패에 메시지가 없으면 고정 문구": {
+    "status": 502,
+    "body": {
+      "error": "토스 결제 조회 실패"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "토스 조회가 타임아웃되면 500 이고 주문을 바꾸지 않는다": {
+    "status": 500,
+    "body": {
+      "error": "timeout"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "지원하지 않는 토스 상태는 200 으로 닫는다": {
+    "status": 200,
+    "body": {
+      "ignored": true,
+      "reason": "미지원 status(IN_PROGRESS)"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "미승인 주문의 paid 전이는 200 으로 닫는다": {
+    "status": 200,
+    "body": {
+      "ignored": true,
+      "reason": "approval_not_approved"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "상태가 그대로인 입금 대기는 unchanged": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "unchanged": true,
+      "status": "waiting_deposit"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "입금 대기로 새로 바뀌면 주문을 갱신한다": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "status": "waiting_deposit"
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "orders",
+          "values": {
+            "status": "waiting_deposit",
+            "method": "가상계좌",
+            "raw": {
+              "status": "WAITING_FOR_DEPOSIT",
+              "method": "가상계좌",
+              "approvedAt": "2026-12-06T01:00:00+00:00"
+            }
+          },
+          "filters": {
+            "id": "order_1"
+          }
+        }
+      ],
+      "rpcs": [],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "입금 확인(paid 전이)은 한 트랜잭션 RPC 로 확정하고 권한을 준다": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "status": "paid",
+      "access": {
+        "ok": true,
+        "granted": [
+          "growth"
+        ],
+        "service_keys": [
+          "growth"
+        ],
+        "skipped": [],
+        "ledger_inserted": 1
+      }
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_finalize_paid_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_status": "paid",
+            "p_payment_key": null,
+            "p_method": "가상계좌",
+            "p_paid_at": "2026-12-06T01:00:00+00:00",
+            "p_raw": {
+              "status": "DONE",
+              "method": "가상계좌",
+              "approvedAt": "2026-12-06T01:00:00+00:00"
+            },
+            "p_require_pending_or_failed": false,
+            "p_restore_revoked": true
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "권한 부여가 실패하면 raw 에 실패 표식을 남기고 200": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "status": "paid",
+      "access": {
+        "ok": false,
+        "granted": [],
+        "error": "boom",
+        "skipped": []
+      }
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "orders",
+          "values": {
+            "raw": {
+              "status": "DONE",
+              "method": "가상계좌",
+              "approvedAt": "2026-12-06T01:00:00+00:00",
+              "access_grant_error": {
+                "error": "boom",
+                "at": "2026-12-07T00:00:00.000Z"
+              }
+            }
+          },
+          "filters": {
+            "id": "order_1"
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_finalize_paid_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_status": "paid",
+            "p_payment_key": null,
+            "p_method": "가상계좌",
+            "p_paid_at": "2026-12-06T01:00:00+00:00",
+            "p_raw": {
+              "status": "DONE",
+              "method": "가상계좌",
+              "approvedAt": "2026-12-06T01:00:00+00:00"
+            },
+            "p_require_pending_or_failed": false,
+            "p_restore_revoked": true
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "확정 RPC 가 영구 오류면 200 으로 닫는다": {
+    "status": 200,
+    "body": {
+      "ignored": true,
+      "reason": "permanent_db_error",
+      "code": "23514"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_finalize_paid_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_status": "paid",
+            "p_payment_key": null,
+            "p_method": "가상계좌",
+            "p_paid_at": "2026-12-06T01:00:00+00:00",
+            "p_raw": {
+              "status": "DONE",
+              "method": "가상계좌",
+              "approvedAt": "2026-12-06T01:00:00+00:00"
+            },
+            "p_require_pending_or_failed": false,
+            "p_restore_revoked": true
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "확정 RPC 가 일시 오류면 500": {
+    "status": 500,
+    "body": {
+      "error": "conn"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_finalize_paid_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_status": "paid",
+            "p_payment_key": null,
+            "p_method": "가상계좌",
+            "p_paid_at": "2026-12-06T01:00:00+00:00",
+            "p_raw": {
+              "status": "DONE",
+              "method": "가상계좌",
+              "approvedAt": "2026-12-06T01:00:00+00:00"
+            },
+            "p_require_pending_or_failed": false,
+            "p_restore_revoked": true
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "확정 RPC 가 ok:false 면 500 과 결과": {
+    "status": 500,
+    "body": {
+      "error": "주문 확정 실패",
+      "detail": {
+        "ok": false,
+        "error": "no_row"
+      }
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_finalize_paid_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_status": "paid",
+            "p_payment_key": null,
+            "p_method": "가상계좌",
+            "p_paid_at": "2026-12-06T01:00:00+00:00",
+            "p_raw": {
+              "status": "DONE",
+              "method": "가상계좌",
+              "approvedAt": "2026-12-06T01:00:00+00:00"
+            },
+            "p_require_pending_or_failed": false,
+            "p_restore_revoked": true
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "이미 paid 인 주문의 재전송은 부여만 다시 시도한다(회수 복원 없음)": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "status": "paid",
+      "unchanged": true,
+      "access": {
+        "ok": true,
+        "granted": [
+          "growth"
+        ],
+        "serviceKeys": [
+          "growth"
+        ],
+        "skipped": [],
+        "error": null,
+        "ledgerInserted": 0
+      }
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_grant_program_access_for_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_user_id": "student-1",
+            "p_paid_at": "2026-12-05T00:00:00Z",
+            "p_restore_revoked": false
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "재전송 부여가 실패하면 raw 에 표식을 남기고 200": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "status": "paid",
+      "unchanged": true,
+      "access": {
+        "ok": false,
+        "granted": [],
+        "serviceKeys": [],
+        "skipped": [],
+        "error": "fk"
+      }
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "orders",
+          "values": {
+            "raw": {
+              "access_grant_error": {
+                "error": "fk",
+                "at": "2026-12-07T00:00:00.000Z"
+              }
+            }
+          },
+          "filters": {
+            "id": "order_1"
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_grant_program_access_for_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_user_id": "student-1",
+            "p_paid_at": null,
+            "p_restore_revoked": false
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "재전송 부여가 성공하면 이전 실패 표식을 지운다": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "status": "paid",
+      "unchanged": true,
+      "access": {
+        "ok": true,
+        "granted": [
+          "growth"
+        ],
+        "serviceKeys": [],
+        "skipped": [],
+        "error": null,
+        "ledgerInserted": 0
+      }
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "orders",
+          "values": {
+            "raw": {
+              "access_grant_recovered_at": "2026-12-07T00:00:00.000Z"
+            }
+          },
+          "filters": {
+            "id": "order_1"
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_grant_program_access_for_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_user_id": "student-1",
+            "p_paid_at": null,
+            "p_restore_revoked": false
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "취소는 주문을 canceled 로 바꾸고 권한을 회수한다(승인된 적 있음은 refunded)": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "status": "canceled",
+      "revoke": {
+        "ok": true,
+        "revoked": [
+          "growth"
+        ],
+        "serviceKeys": [],
+        "skipped": [],
+        "error": null,
+        "ledgerClosed": 1
+      }
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "orders",
+          "values": {
+            "status": "canceled",
+            "method": "가상계좌",
+            "raw": {
+              "status": "CANCELED",
+              "method": "가상계좌",
+              "approvedAt": "2026-12-06T01:00:00+00:00"
+            }
+          },
+          "filters": {
+            "id": "order_1"
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_revoke_program_access_for_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_user_id": "student-1",
+            "p_payment_status": "refunded",
+            "p_reason": "order_revoked"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "승인된 적 없는 만료는 cancelled 로 회수한다": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "status": "canceled",
+      "revoke": {
+        "ok": true,
+        "revoked": [],
+        "serviceKeys": [],
+        "skipped": [],
+        "error": null,
+        "ledgerClosed": 0
+      }
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "orders",
+          "values": {
+            "status": "canceled",
+            "method": "가상계좌",
+            "raw": {
+              "status": "EXPIRED",
+              "method": "가상계좌"
+            }
+          },
+          "filters": {
+            "id": "order_1"
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_revoke_program_access_for_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_user_id": "student-1",
+            "p_payment_status": "cancelled",
+            "p_reason": "order_revoked"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "부분 취소에 잔액이 남으면 회수하지 않는다": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "status": "canceled",
+      "revoke": {
+        "ok": true,
+        "revoked": [],
+        "skipped": [
+          {
+            "reason": "partial_cancel_balance_left"
+          }
+        ]
+      }
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "orders",
+          "values": {
+            "status": "canceled",
+            "method": "가상계좌",
+            "raw": {
+              "status": "PARTIAL_CANCELED",
+              "method": "가상계좌",
+              "approvedAt": "2026-12-06T01:00:00+00:00",
+              "balanceAmount": 1000
+            }
+          },
+          "filters": {
+            "id": "order_1"
+          }
+        }
+      ],
+      "rpcs": [],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "부분 취소의 잔액이 0 이면 회수한다": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "status": "canceled",
+      "revoke": {
+        "ok": true,
+        "revoked": [],
+        "serviceKeys": [],
+        "skipped": [],
+        "error": null,
+        "ledgerClosed": 0
+      }
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "orders",
+          "values": {
+            "status": "canceled",
+            "method": "가상계좌",
+            "raw": {
+              "status": "PARTIAL_CANCELED",
+              "method": "가상계좌",
+              "approvedAt": "2026-12-06T01:00:00+00:00",
+              "balanceAmount": 0
+            }
+          },
+          "filters": {
+            "id": "order_1"
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_revoke_program_access_for_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_user_id": "student-1",
+            "p_payment_status": "refunded",
+            "p_reason": "order_revoked"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "이미 canceled 인 주문의 재전송도 회수를 다시 시도한다": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "status": "canceled",
+      "unchanged": true,
+      "revoke": {
+        "ok": true,
+        "revoked": [],
+        "serviceKeys": [],
+        "skipped": [],
+        "error": null,
+        "ledgerClosed": 0
+      }
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_revoke_program_access_for_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_user_id": "student-1",
+            "p_payment_status": "refunded",
+            "p_reason": "order_revoked"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "회수가 실패하면 500 과 결과": {
+    "status": 500,
+    "body": {
+      "error": "program_access 회수 실패",
+      "revoke": {
+        "ok": false,
+        "revoked": [],
+        "serviceKeys": [],
+        "skipped": [],
+        "error": "db"
+      }
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "orders",
+          "values": {
+            "status": "canceled",
+            "method": "가상계좌",
+            "raw": {
+              "status": "CANCELED",
+              "method": "가상계좌",
+              "approvedAt": "2026-12-06T01:00:00+00:00"
+            }
+          },
+          "filters": {
+            "id": "order_1"
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_revoke_program_access_for_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_user_id": "student-1",
+            "p_payment_status": "refunded",
+            "p_reason": "order_revoked"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "ABORTED 는 failed 로 갱신한다": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "status": "failed"
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "orders",
+          "values": {
+            "status": "failed",
+            "method": "가상계좌",
+            "raw": {
+              "status": "ABORTED",
+              "method": "가상계좌",
+              "approvedAt": "2026-12-06T01:00:00+00:00"
+            }
+          },
+          "filters": {
+            "id": "order_1"
+          }
+        }
+      ],
+      "rpcs": [],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "주문 갱신이 영구 오류면 200 으로 닫는다": {
+    "status": 200,
+    "body": {
+      "ignored": true,
+      "reason": "permanent_db_error",
+      "code": "WC039"
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "orders",
+          "values": {
+            "status": "waiting_deposit",
+            "method": "가상계좌",
+            "raw": {
+              "status": "WAITING_FOR_DEPOSIT",
+              "method": "가상계좌",
+              "approvedAt": "2026-12-06T01:00:00+00:00"
+            }
+          },
+          "filters": {
+            "id": "order_1"
+          }
+        }
+      ],
+      "rpcs": [],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "주문 갱신이 일시 오류면 500": {
+    "status": 500,
+    "body": {
+      "error": "x"
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "orders",
+          "values": {
+            "status": "waiting_deposit",
+            "method": "가상계좌",
+            "raw": {
+              "status": "WAITING_FOR_DEPOSIT",
+              "method": "가상계좌",
+              "approvedAt": "2026-12-06T01:00:00+00:00"
+            }
+          },
+          "filters": {
+            "id": "order_1"
+          }
+        }
+      ],
+      "rpcs": [],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  }
+}
