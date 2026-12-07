@@ -180,7 +180,8 @@ export const settlements = adminFactory
         if (!mapped) throw new Error("settlement close failed");
         throw new ProblemError(409, mapped.message, mapped.code);
       }
-      const row = data as SettlementDayRow;
+      const [row] = (data ?? []) as SettlementDayRow[];
+      if (!row) throw new Error("settlement close returned no row");
       return c.json({ ...row, status: "closed" } satisfies SettlementDay);
     },
   )

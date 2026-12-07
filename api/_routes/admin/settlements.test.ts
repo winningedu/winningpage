@@ -156,7 +156,8 @@ describe("POST /api/admin/settlements/daily/:date/close", () => {
   const closed = day({ closed_at: "2026-12-02T01:00:00Z" });
 
   test("편집 권한이 있으면 그 날을 마감하고 찍어 둔 합계를 마감완료로 돌려준다", async () => {
-    rpcs.fn_close_settlement = () => ({ data: closed, error: null });
+    // RETURNS TABLE 함수라 PostgREST 는 한 줄짜리 배열로 돌려준다.
+    rpcs.fn_close_settlement = () => ({ data: [closed], error: null });
     const admin = setup(edit("dailySettlement"));
     const r = await callRoute(close, {
       method: "POST",
