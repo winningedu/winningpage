@@ -89,6 +89,34 @@ const ITEM = {
   service_key: "goal",
 };
 
+const PROFILE = {
+  id: "s1",
+  name: "김학생",
+  email: "s@example.com",
+  phone: null,
+  guardian_phone: null,
+  region: null,
+  school_type: null,
+  school_name: null,
+  member_type: "student",
+  role: "user",
+  birth_date: null,
+  gender: null,
+  time_zone: "UTC",
+  marketing_agreed: null,
+  ads_agreed: null,
+};
+
+function serve(
+  order: Record<string, unknown> = ORDER,
+  profile: Record<string, unknown> = PROFILE,
+) {
+  mocks.get.mockImplementation(async (path: string) => {
+    if (path === "mypage/profile") return profile;
+    return { order, items: [ITEM] };
+  });
+}
+
 function renderCheckout() {
   render(
     <MemoryRouter initialEntries={["/checkout?order=o1"]}>
@@ -106,7 +134,7 @@ function renderCheckout() {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.agreed = true;
-  mocks.get.mockResolvedValue({ order: ORDER, items: [ITEM] });
+  serve();
   mocks.requestPayment.mockResolvedValue(undefined);
 });
 
@@ -137,6 +165,37 @@ describe("StudentCheckout", () => {
     expect(mocks.post).not.toHaveBeenCalled();
   });
 
+  it("결제창에 결제자의 프로필 이름을 customerName 으로 넘긴다", async () => {
+    renderCheckout();
+
+    fireEvent.click(await screen.findByRole("button", { name: /결제하기$/ }));
+
+    await waitFor(() => expect(mocks.requestPayment).toHaveBeenCalled());
+    expect(mocks.requestPayment).toHaveBeenCalledWith(
+      expect.objectContaining({ customerName: "김학생" }),
+    );
+  });
+
+  it("프로필 이름이 없으면 약관 동의 기록도 결제창도 없이 안내한다(대신 채울 값이 없다)", async () => {
+    mocks.agreed = false;
+    serve(ORDER, { ...PROFILE, name: " " });
+    renderCheckout();
+    await screen.findByText("목표관리 1개월");
+    for (const box of await screen.findAllByRole("checkbox")) {
+      fireEvent.click(box);
+    }
+
+    fireEvent.click(await screen.findByRole("button", { name: /결제하기$/ }));
+
+    expect(
+      await screen.findByText(
+        "결제자 이름이 없어 결제할 수 없습니다. 내 정보에서 이름을 확인해 주세요.",
+      ),
+    ).toBeInTheDocument();
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect(mocks.requestPayment).not.toHaveBeenCalled();
+  });
+
   it("처음 결제하는 학생은 약관 동의를 기록한 뒤 결제창을 연다", async () => {
     mocks.agreed = false;
     mocks.post.mockResolvedValue({ agreed: true });
@@ -154,10 +213,7 @@ describe("StudentCheckout", () => {
   });
 
   it("학부모가 반려한 주문은 반려를 알리고 결제 버튼이 없다", async () => {
-    mocks.get.mockResolvedValue({
-      order: { ...ORDER, status: "canceled", approval_status: "rejected" },
-      items: [ITEM],
-    });
+    serve({ ...ORDER, status: "canceled", approval_status: "rejected" });
     renderCheckout();
 
     expect(
@@ -169,13 +225,10 @@ describe("StudentCheckout", () => {
   });
 
   it("학부모 동의 전 주문은 동의를 기다리는 중이라고 알린다", async () => {
-    mocks.get.mockResolvedValue({
-      order: {
-        ...ORDER,
-        approval_status: "requested",
-        approval_method: "parent_pays",
-      },
-      items: [ITEM],
+    serve({
+      ...ORDER,
+      approval_status: "requested",
+      approval_method: "parent_pays",
     });
     renderCheckout();
 

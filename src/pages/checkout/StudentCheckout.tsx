@@ -3,6 +3,7 @@ import { useState } from "react";
 import { formatKRW } from "@/data/pricingCatalog";
 import { useTermsDocs } from "@/hooks/useTermsDocs";
 import { trackEvent } from "@/lib/analytics";
+import { useMyProfile } from "@/lib/mypage/hooks";
 import { supabase } from "@/lib/supabase";
 import { ANONYMOUS, getTossPayments } from "@/lib/toss";
 import { checkoutOrderQuery, useAgreePaymentTerms } from "./api";
@@ -10,6 +11,7 @@ import {
   AgreementCheckRow,
   OrderNotActionable,
   PAY_METHODS,
+  PAYER_NAME_MISSING_TEXT,
   PAYMENT_TERM_CODES,
   SECTION_HEADING,
 } from "./CheckoutShared";
@@ -39,6 +41,7 @@ export default function StudentCheckout({ orderId }: { orderId: string }) {
   const query = useQuery(checkoutOrderQuery(orderId));
   const [paymentAgreed, setPaymentAgreed] = usePaymentAgreementHistory();
   const agreeTerms = useAgreePaymentTerms();
+  const profile = useMyProfile();
   const {
     docs: paymentDocs,
     loading: paymentDocsLoading,
@@ -85,10 +88,17 @@ export default function StudentCheckout({ orderId }: { orderId: string }) {
 
   const paymentTermsReady =
     paymentAgreed === true || (checkedRefund && checkedPayment);
-  const canPay = !loading && paymentTermsReady && items.length > 0;
+  const canPay =
+    !loading && !profile.isPending && paymentTermsReady && items.length > 0;
 
   async function handlePay() {
     if (!canPay) return;
+    // 결제자 이름은 토스 customerName 이다. 이름이 없으면 어떤 기록도 남기기 전에 막는다.
+    const customerName = profile.data?.name?.trim();
+    if (!customerName) {
+      setPayError(PAYER_NAME_MISSING_TEXT);
+      return;
+    }
     setLoading(true);
     setPayError(null);
     try {
@@ -129,6 +139,7 @@ export default function StudentCheckout({ orderId }: { orderId: string }) {
         successUrl: `${window.location.origin}/payment/success`,
         failUrl: `${window.location.origin}/payment/fail`,
         customerEmail: user?.email ?? null,
+        customerName,
       };
 
       if (method === "VIRTUAL_ACCOUNT") {

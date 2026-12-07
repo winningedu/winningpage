@@ -27,6 +27,10 @@ export const PAY_METHODS: {
 
 // MyPage 섹션 헤딩(ParentPaymentsTab.tsx 등)과 위계를 맞추기 위해 반응형 확대를
 // 의도적으로 제거했다(사용자 확정, 2026-08-19), sm:2rem 이면 h1과 같은 크기가 된다.
+// 토스는 가상계좌 환불 때 예금주가 결제한 구매자명과 같은지 본다(공식 문서). 그래서 결제창에는 결제자의 프로필 이름을 넘기고, 이름이 없으면 대신 채울 값 없이 결제를 막는다.
+export const PAYER_NAME_MISSING_TEXT =
+  "결제자 이름이 없어 결제할 수 없습니다. 내 정보에서 이름을 확인해 주세요.";
+
 export const SECTION_HEADING =
   "text-[1.5rem] font-semibold leading-[1.3] tracking-[-0.02em] text-ink";
 
