@@ -6549,6 +6549,7 @@ export type Database = {
       };
       refund_requests: {
         Row: {
+          account_parent_named: boolean;
           admin_memo: string | null;
           amount: number;
           approval_reject_reason: string | null;
@@ -6588,6 +6589,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          account_parent_named?: boolean;
           admin_memo?: string | null;
           amount?: number;
           approval_reject_reason?: string | null;
@@ -6626,6 +6628,7 @@ export type Database = {
           within_withdrawal?: boolean | null;
         };
         Update: {
+          account_parent_named?: boolean;
           admin_memo?: string | null;
           amount?: number;
           approval_reject_reason?: string | null;
@@ -10201,6 +10204,7 @@ export type Database = {
       };
       fn_request_refund: {
         Args: {
+          p_account_parent_named?: boolean;
           p_order_id: string;
           p_order_item_ids?: number[];
           p_reason: string;
@@ -10209,6 +10213,7 @@ export type Database = {
           p_refund_holder?: string;
         };
         Returns: {
+          account_parent_named: boolean;
           admin_memo: string | null;
           amount: number;
           approval_reject_reason: string | null;
@@ -10273,6 +10278,7 @@ export type Database = {
       };
       fn_respond_refund: {
         Args: {
+          p_account_parent_named?: boolean;
           p_approve: boolean;
           p_refund_account?: string;
           p_refund_bank?: string;
@@ -10281,6 +10287,7 @@ export type Database = {
           p_reject_reason?: string;
         };
         Returns: {
+          account_parent_named: boolean;
           admin_memo: string | null;
           amount: number;
           approval_reject_reason: string | null;
