@@ -222,6 +222,7 @@ export const confirmPaymentScenarios: Scenario[] = [
     (kit) => base(kit, order({ status: "paid", payment_key: PK, raw: done() })),
     {
       status: 401,
+      effects: "none",
       body: problem(401, "UNAUTHENTICATED", "로그인이 필요합니다."),
     },
     { headers: { authorization: "" } },

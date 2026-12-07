@@ -54,13 +54,10 @@ import {
 import { getEnv } from "../../_lib/supabaseAdmin.js";
 import { tossFetch } from "../../_lib/tossFetch.js";
 
-const TOSS_PAYMENT_BY_ORDER_URL =
-  "https://api.tosspayments.com/v1/payments/orders";
-
 // 토스 결제 조회 API(GET /v1/payments/orders/{orderId}) 응답 중 이 라우트가
 // 실제로 읽는 필드만 담는다. 문서의 다른 필드는 싣지 않는다.
 // message/code는 조회 실패(!tossRes.ok) 시 토스가 돌려주는 에러 바디 필드다.
-type TossPayment = {
+interface TossPayment {
   status: string;
   method?: string | null;
   approvedAt?: string | null;
@@ -68,7 +65,10 @@ type TossPayment = {
   balanceAmount?: number | null;
   message?: string;
   code?: string;
-};
+}
+
+const TOSS_PAYMENT_BY_ORDER_URL =
+  "https://api.tosspayments.com/v1/payments/orders";
 
 function clean(value: unknown) {
   return String(value || "").trim();

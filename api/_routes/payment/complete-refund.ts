@@ -55,33 +55,43 @@ import { validate } from "../../_lib/hono/validate.js";
 import { getEnv } from "../../_lib/supabaseAdmin.js";
 import { tossFetch } from "../../_lib/tossFetch.js";
 
-const TOSS_PAYMENT_QUERY_URL = "https://api.tosspayments.com/v1/payments";
-const TOSS_CANCEL_PATH_SUFFIX = "cancel";
-
-type TossCancelEntry = {
+interface TossCancelEntry {
   cancelAmount?: number;
   cancelReason?: string;
   [key: string]: unknown;
-};
+}
 
-type TossPaymentQueryResponse = {
+interface TossPaymentLookup {
   cancels?: TossCancelEntry[] | null;
   code?: string;
   message?: string;
   [key: string]: unknown;
-};
+}
 
-type RefundReceiveAccount = {
+interface RefundReceiveAccount {
   bank: string;
   accountNumber: string;
   holderName: string;
-};
+}
 
-export type TossCancelRequestBody = {
+export interface CancelRequestInput {
+  cancelReason: string;
+  cancelAmount: number;
+  isVirtualAccount: boolean;
+  refundRequestId: string | number;
+  refundBank?: string | null;
+  refundAccount?: string | null;
+  refundHolder?: string | null;
+}
+
+export interface TossCancelInput {
   cancelReason: string;
   cancelAmount: number;
   refundReceiveAccount?: RefundReceiveAccount;
-};
+}
+
+const TOSS_PAYMENT_QUERY_URL = "https://api.tosspayments.com/v1/payments";
+const TOSS_CANCEL_PATH_SUFFIX = "cancel";
 
 // 토스가 준 에러 코드는 우리 코드와 섞이지 않게 별도 멤버로 싣는다.
 function tossExtra(code: unknown): Record<string, unknown> | undefined {
@@ -177,21 +187,15 @@ const CANCEL_REASON_MAX_LENGTH = 200;
  * 예금주 중 하나라도 비어 있으면 refundReceiveAccount 를 채우지 않는다,  * 호출부가 그 경우 토스를 부르기 전에 422 로 막아야 한다(값을 지어내지
  * 않는다).
  */
-export function buildCancelRequestBody(params: {
-  cancelReason: string;
-  cancelAmount: number;
-  isVirtualAccount: boolean;
-  refundRequestId: string | number;
-  refundBank?: string | null;
-  refundAccount?: string | null;
-  refundHolder?: string | null;
-}): TossCancelRequestBody {
+export function buildCancelRequestBody(
+  params: CancelRequestInput,
+): TossCancelInput {
   const taggedReason =
     `${refundRequestTag(params.refundRequestId)} ${params.cancelReason}`.slice(
       0,
       CANCEL_REASON_MAX_LENGTH,
     );
-  const body: TossCancelRequestBody = {
+  const body: TossCancelInput = {
     cancelReason: taggedReason,
     cancelAmount: params.cancelAmount,
   };
@@ -326,7 +330,7 @@ export const completeRefund = createAdminApp()
         `${TOSS_PAYMENT_QUERY_URL}/${encodeURIComponent(paymentKey)}`,
         { headers: { Authorization: `Basic ${auth}` } },
       );
-      const queried: TossPaymentQueryResponse = await queryRes.json();
+      const queried: TossPaymentLookup = await queryRes.json();
 
       if (!queryRes.ok) {
         throw problem(
@@ -379,7 +383,7 @@ export const completeRefund = createAdminApp()
             body: JSON.stringify(cancelBody),
           },
         );
-        const cancelData: TossPaymentQueryResponse = await cancelRes.json();
+        const cancelData: TossPaymentLookup = await cancelRes.json();
 
         if (!cancelRes.ok) {
           // 돈이 안 움직였다. DB 를 건드리지 않고 토스 에러를 그대로 올린다.

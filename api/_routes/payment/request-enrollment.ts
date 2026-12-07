@@ -40,10 +40,8 @@ import {
   QA_ACCOUNT_RESTRICTED_CODE,
 } from "../../_lib/qaAccount.js";
 
-const CODE = REQUEST_ENROLLMENT_CODE;
-
 // products 테이블에서 조회한 행 중 이 라우트가 실제로 읽는 필드만 담는다.
-interface ProductRow {
+interface ProductRecord {
   id: string;
   slug: string;
   service_key: string;
@@ -61,6 +59,8 @@ interface RequestedItem {
   quantity: unknown;
 }
 
+const CODE = REQUEST_ENROLLMENT_CODE;
+
 const FAILED_MESSAGE = "결제요청에 실패했습니다.";
 const INVALID_QUANTITY_MESSAGE = "결제 수량이 올바르지 않습니다.";
 const NO_LINKED_PARENT_MESSAGE =
@@ -70,7 +70,7 @@ function clean(value: unknown) {
   return String(value || "").trim();
 }
 
-function buildOrderName(products: ProductRow[]) {
+function buildOrderName(products: ProductRecord[]) {
   if (products.length === 0) return "위닝에듀 서비스";
   const first = products[0]?.name || "위닝에듀 서비스";
   return products.length === 1 ? first : `${first} 외 ${products.length - 1}건`;
@@ -213,8 +213,8 @@ export const requestEnrollment = userFactory
         );
       }
 
-      const quantityOf = (p: ProductRow) => quantityById.get(p.id) ?? 1;
-      const validQuantity = (p: ProductRow) =>
+      const quantityOf = (p: ProductRecord) => quantityById.get(p.id) ?? 1;
+      const validQuantity = (p: ProductRecord) =>
         p.addon_only
           ? quantityOf(p) >= 1 && quantityOf(p) <= ADDON_MAX_QUANTITY
           : quantityOf(p) === 1;

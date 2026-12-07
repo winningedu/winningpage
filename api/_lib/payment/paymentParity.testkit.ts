@@ -60,6 +60,8 @@ export interface PaymentKit {
 export interface ScenarioNext {
   status?: number;
   body: unknown;
+  /** "none" 이면 새 라우트는 DB 와 토스를 전혀 부르지 않는다(이전은 불렀다). 인증이 먼저가 되어 생기는 차이에만 쓴다. */
+  effects?: "none";
 }
 
 export interface Scenario {
@@ -242,6 +244,15 @@ export function expectParity(
   expect(normalize(actual.body)).toEqual(
     scenario.next ? scenario.next.body : withoutOk(old.body),
   );
+  if (scenario.next?.effects === "none") {
+    expect(normalize(effects)).toEqual({
+      updates: [],
+      rpcs: [],
+      toss: [],
+      userClients: [],
+    });
+    return;
+  }
   expect(normalize(effects)).toEqual(old.effects);
 }
 
