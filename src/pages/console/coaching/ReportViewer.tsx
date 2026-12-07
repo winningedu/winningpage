@@ -1,19 +1,53 @@
-// W9b 리포트 보기 전용. 글만 보이고 인쇄와 내려받기가 없다. 열람자 이름이 워터마크로 깔리고
+// W9b 리포트 보기 전용. 학생이 보는 리포트 컴포넌트로 그리되 그 안의 저장, 인쇄 같은 동작은 빼고(readOnly) 인쇄와 내려받기가 없다.
+// 창 폭은 학습진단 A4 시트(70rem)가 들어가게 잡는다. 열람자 이름이 워터마크로 깔리고
 // 워터마크는 스크롤하지 않는 겹침 칸이라 글이 길어도 보이는 쪽을 덮는다. 인쇄물에서는 통째로 숨고(@media print), 오른쪽 클릭 메뉴와 글 선택을 막는다.
 // 휴대폰에서는 화면 전체를 쓴다.
 
+import type { ReactNode } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
+import DirectionReportBody from "@/components/goal/report/DirectionReportBody";
+import GrowthReportBody from "@/components/growth/report/ReportBody";
+import DesignBody from "@/components/inquiry/design/DesignBody";
+import EvaluationBody from "@/components/inquiry/evaluate/EvaluationBody";
+import PerformanceReportSurface from "@/components/performance/report/PerformanceReportSurface";
+import SectionedReportView, {
+  getVisibleSections,
+} from "@/components/performance/report/SectionedReportView";
+import {
+  normalizeScore,
+  ScoreCard,
+} from "@/components/performance/step5/EvaluationReportModal";
+import StoredDiagnosisReport from "@/components/renewal/report/StoredDiagnosisReport";
+import SelfevalReportDocument from "@/components/selfeval/report/SelfevalReportDocument";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
+import { browserTimeZone } from "@/lib/time/zone";
 import { useConsoleMe } from "../useConsoleMe";
 import type { ServiceKey } from "./types";
 import { useReport } from "./useCoaching";
+
+interface ReportPartProps {
+  title: string;
+  children: ReactNode;
+}
 
 interface ReportViewerProps {
   studentId: string;
   service: ServiceKey;
   fallbackTitle: string;
   onClose: () => void;
+}
+
+/** 설계 리포트와 평가 리포트처럼 한 서비스의 리포트 둘을 위아래로 놓는다. */
+function ReportPart({ title, children }: ReportPartProps) {
+  return (
+    <section className="flex flex-col gap-4">
+      <h3 className="break-words text-app-card-title font-bold text-ink-strong">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
 }
 
 const PRINT_RULE =
@@ -33,6 +67,7 @@ export default function ReportViewer({
       " ",
     );
   const title = report.data?.title ?? fallbackTitle;
+  const data = report.data;
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -40,7 +75,7 @@ export default function ReportViewer({
         showCloseButton={false}
         aria-describedby={undefined}
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
-        className="coaching-report-viewer h-dvh max-w-none gap-4 overflow-hidden rounded-none p-0 select-none sm:h-[90vh] sm:max-w-[48rem] sm:rounded-2xl"
+        className="coaching-report-viewer h-dvh max-w-none gap-4 overflow-hidden rounded-none p-0 select-none sm:h-[90vh] sm:max-w-[76rem] sm:rounded-2xl"
         onContextMenu={(e) => e.preventDefault()}
       >
         <style>{PRINT_RULE}</style>
@@ -63,24 +98,80 @@ export default function ReportViewer({
                   열람할 리포트가 없어요
                 </p>
               )}
-              {report.data?.summary && (
-                <p className="break-words text-app-body text-ink-strong">
-                  {report.data.summary}
-                </p>
+              {data?.service === "diagnosis" && (
+                <StoredDiagnosisReport row={data.report} readOnly />
               )}
-              {report.data?.sections.map((s, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: 서버가 준 순서 그대로 그린다
-                <section key={i} className="flex flex-col gap-1">
-                  {s.title && (
-                    <h3 className="break-words text-app-label font-semibold text-ink-strong">
-                      {s.title}
-                    </h3>
+              {data?.service === "performance" && (
+                <>
+                  {data.design && (
+                    <ReportPart title="설계 리포트">
+                      <PerformanceReportSurface>
+                        <SectionedReportView
+                          sections={getVisibleSections(data.design.sections)}
+                        />
+                      </PerformanceReportSurface>
+                    </ReportPart>
                   )}
-                  <p className="break-words whitespace-pre-line text-app-body text-ink-strong">
-                    {s.text}
-                  </p>
-                </section>
-              ))}
+                  {data.evaluation && (
+                    <ReportPart title="평가 리포트">
+                      <PerformanceReportSurface className="flex flex-col gap-10">
+                        <ScoreCard
+                          score={normalizeScore(data.evaluation.score)}
+                          summary={data.evaluation.summary.trim()}
+                        />
+                        <SectionedReportView
+                          sections={getVisibleSections(
+                            data.evaluation.sections,
+                          )}
+                        />
+                      </PerformanceReportSurface>
+                    </ReportPart>
+                  )}
+                </>
+              )}
+              {data?.service === "inquiry" && (
+                <>
+                  {data.design && (
+                    <ReportPart title="설계 리포트">
+                      <DesignBody design={data.design} compact />
+                    </ReportPart>
+                  )}
+                  {data.evaluation && (
+                    <ReportPart title="평가 리포트">
+                      <EvaluationBody evaluation={data.evaluation} compact />
+                    </ReportPart>
+                  )}
+                </>
+              )}
+              {data?.service === "goal" && (
+                <>
+                  {data.naesin && (
+                    <ReportPart title="내신 리포트">
+                      <DirectionReportBody
+                        report={{ ...data.naesin, periodChips: [] }}
+                      />
+                    </ReportPart>
+                  )}
+                  {data.jeongsi && (
+                    <ReportPart title="정시 리포트">
+                      <DirectionReportBody
+                        report={{ ...data.jeongsi, periodChips: [] }}
+                      />
+                    </ReportPart>
+                  )}
+                </>
+              )}
+              {data?.service === "growth" && (
+                <GrowthReportBody
+                  detail={{ timeZone: browserTimeZone(), report: data.report }}
+                />
+              )}
+              {data?.service === "selfeval" && (
+                <SelfevalReportDocument
+                  payload={data.report}
+                  studentName={null}
+                />
+              )}
             </div>
           </div>
           <div

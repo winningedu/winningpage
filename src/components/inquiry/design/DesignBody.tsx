@@ -21,7 +21,8 @@ import {
 
 interface Props {
   design: DesignView;
-  topic: TopicView;
+  /** 본문이 읽지 않는다. 교사 콘솔 열람은 넘기지 않는다. */
+  topic?: TopicView;
   /** 작성 화면 서랍처럼 좁은 곳에서 여백을 줄인다. */
   compact?: boolean | undefined;
 }

@@ -157,15 +157,18 @@ describe("진행 문구", () => {
     const seen: string[] = [];
     const status = () =>
       screen.queryByText(/업로드 중|데이터베이스 반영 중/)?.textContent ?? "";
-    // 화면이 그려질 틈을 준 뒤에 문구를 읽는다.
-    const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+    // 새 문구가 그려질 때까지 기다린 뒤 읽는다. 매크로태스크 한 번으로는 렌더가 끝났다는 보장이 없다.
+    const readNext = () =>
+      vi.waitFor(() => {
+        const text = status();
+        expect(text).not.toBe(seen.at(-1) ?? "");
+        return text;
+      });
     hoisted.put.mockImplementation(async () => {
-      await tick();
-      seen.push(status());
+      seen.push(await readNext());
     });
     on("POST", APPLY, async () => {
-      await tick();
-      seen.push(status());
+      seen.push(await readNext());
       return { items: [] };
     });
     fireEvent.click(await convert());

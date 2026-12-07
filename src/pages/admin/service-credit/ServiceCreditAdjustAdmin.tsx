@@ -16,6 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/http/client";
+import { lastUsableDay } from "@/lib/time/format";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import {
   ActionButton,
@@ -46,11 +47,13 @@ const REQUEST_ERROR = "요청에 실패했습니다.";
 const errorText = (error: unknown, fallback: string) =>
   error instanceof ApiError ? error.detail : fallback;
 
-function formatDate(value: string | null) {
+// expires_at 은 배타 상한이라 마지막 이용일을 보인다.
+function formatExpiryDate(value: string | null) {
   if (!value) return "-";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleDateString("ko-KR");
+  if (Number.isNaN(new Date(value).getTime())) return value;
+  return new Date(lastUsableDay(value)).toLocaleDateString("ko-KR", {
+    timeZone: "UTC",
+  });
 }
 
 function formatCount(value: number | null) {
@@ -59,7 +62,7 @@ function formatCount(value: number | null) {
 
 function formatExpiry(row: ServiceCreditRow) {
   if (row.liveCount > 0 && row.expiresAt === null) return "무기한";
-  return formatDate(row.expiresAt);
+  return formatExpiryDate(row.expiresAt);
 }
 
 /** 입력값을 요청 본문으로 바꾼다. 잘못된 입력이면 안내 문구를 돌려준다. */

@@ -9,7 +9,7 @@
 
 import type { z } from "zod";
 import type { adjustBody } from "../../../shared/service-credit/contract.js";
-import { addMonthsIn } from "../../../src/lib/time/day.js";
+import { addMonthsIn, dayStartUtc, ymdIn } from "../../../src/lib/time/day.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { SERVICE_CREDIT_PROGRAMS } from "./programs.js";
 
@@ -153,7 +153,7 @@ export function buildAdjustGrantRow(
     granted_months: body.months,
     validity_days: null,
     paid_amount: 0,
-    starts_at: nowIso,
+    starts_at: dayStartUtc(ymdIn(nowIso, tz), tz),
     expires_at:
       body.months === null ? null : addMonthsIn(nowIso, body.months, tz),
     memo: `${ADJUST_MEMO_PREFIX}${body.reason}`,

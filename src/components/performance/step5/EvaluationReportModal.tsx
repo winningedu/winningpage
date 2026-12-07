@@ -177,7 +177,7 @@ export default function EvaluationReportModal({
  * 근거로 1.5rem을 채택했다(1rem/1.3125rem이면 박스가 21px이어야 한다). 화면상으로도 종합
  * 점수는 이 모달에서 가장 먼저 읽혀야 하는 값이다.
  */
-function ScoreCard({
+export function ScoreCard({
   score,
   summary,
 }: {
@@ -227,7 +227,9 @@ function ScoreCard({
  * 범위를 벗어나거나 숫자가 아니면 카드에서 점수 줄만 뺀다 — 억지로 0으로 보정하면 화면이
  * "0점"이라는 사실이 아닌 단정을 한다.
  */
-function normalizeScore(value: number | null | undefined): number | null {
+export function normalizeScore(
+  value: number | null | undefined,
+): number | null {
   if (typeof value !== "number" || !Number.isFinite(value)) return null;
   const rounded = Math.round(value);
   if (rounded < 0 || rounded > MAX_SCORE) return null;

@@ -350,12 +350,33 @@ export default function PerformanceReportsPage() {
   //   `report`가 있어야만 연다는 계약을 그대로 따른다 — `ReportModalShell` 호출부 계약).
   const [viewer, setViewer] = useState<ViewerState>(null);
 
+  // 조회가 새로 시작되는 렌더에서 로딩을 켜고 이전 오류를 비운다(아래 두 효과가 다시 도는
+  // 조건과 같다).
+  const [loadKey, setLoadKey] = useState({
+    isDetailMode,
+    accessToken,
+    routeSessionId,
+  });
+  if (
+    loadKey.isDetailMode !== isDetailMode ||
+    loadKey.accessToken !== accessToken ||
+    loadKey.routeSessionId !== routeSessionId
+  ) {
+    setLoadKey({ isDetailMode, accessToken, routeSessionId });
+    if (!isDetailMode && accessToken) {
+      setListLoading(true);
+      setListError(null);
+    }
+    if (isDetailMode && accessToken && routeSessionId) {
+      setDetailLoading(true);
+      setDetailError(null);
+    }
+  }
+
   useEffect(() => {
     if (isDetailMode || !accessToken) return undefined;
 
     let alive = true;
-    setListLoading(true);
-    setListError(null);
 
     (async () => {
       try {
@@ -389,8 +410,6 @@ export default function PerformanceReportsPage() {
     if (!isDetailMode || !accessToken || !routeSessionId) return undefined;
 
     let alive = true;
-    setDetailLoading(true);
-    setDetailError(null);
 
     (async () => {
       try {

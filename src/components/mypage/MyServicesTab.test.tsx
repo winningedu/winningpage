@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import MyServicesTab from "./MyServicesTab";
@@ -391,5 +391,88 @@ describe("MyServicesTab - 학습진단 리포트가 여러 건일 때 (QA 2026-1
         screen.getByRole("link", { name: "결과 리포트 보기" }),
       ).toHaveAttribute("href", "/learning-diagnosis/report/attempt-2"),
     );
+  });
+});
+
+describe("MyServicesTab 만료일 표시", () => {
+  afterEach(() => {
+    state.grants = [];
+    state.ledger = [];
+    mockListDiagnosisReports.mockReset();
+  });
+
+  // expires_at 은 배타 상한이다. 화면에는 마지막 이용일을 보인다.
+  const startsAt = new Date(2026, 0, 1).toISOString();
+
+  function periodGrant(expiresAt: Date) {
+    return {
+      id: "grant-period",
+      program_key: "target",
+      granted_sessions: null,
+      granted_months: 1,
+      starts_at: startsAt,
+      expires_at: expiresAt.toISOString(),
+      first_accessed_at: null,
+    };
+  }
+
+  it("기간권 카드는 자정이 아닌 만료 값의 그날을 끝 날짜로 보인다", async () => {
+    state.grants = [periodGrant(new Date(2099, 0, 1, 10, 0, 0))];
+    mockListDiagnosisReports.mockResolvedValue([]);
+
+    renderTab();
+
+    expect(
+      await screen.findByText("2026.01.01 ~ 2099.01.01"),
+    ).toBeInTheDocument();
+  });
+
+  it("기간권 카드는 현지 자정 만료 값의 전날을 끝 날짜로 보인다", async () => {
+    state.grants = [periodGrant(new Date(2099, 0, 1))];
+    mockListDiagnosisReports.mockResolvedValue([]);
+
+    renderTab();
+
+    expect(
+      await screen.findByText("2026.01.01 ~ 2098.12.31"),
+    ).toBeInTheDocument();
+  });
+
+  it("기간권 유효기간 상세 행도 같은 끝 날짜를 쓴다", async () => {
+    state.grants = [periodGrant(new Date(2099, 0, 1))];
+    mockListDiagnosisReports.mockResolvedValue([]);
+
+    renderTab();
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: /2026\.01\.01 ~ 2098\.12\.31/,
+      }),
+    );
+
+    expect(await screen.findAllByText("2026.01.01 ~ 2098.12.31")).toHaveLength(
+      2,
+    );
+  });
+
+  it("회차권 유효기간 상세는 마지막 이용일까지로 보인다", async () => {
+    state.grants = [
+      {
+        id: "grant-session",
+        program_key: "inquiry",
+        granted_sessions: 3,
+        granted_months: null,
+        starts_at: startsAt,
+        expires_at: new Date(2099, 0, 1).toISOString(),
+        first_accessed_at: null,
+      },
+    ];
+    mockListDiagnosisReports.mockResolvedValue([]);
+
+    renderTab();
+    fireEvent.click(
+      await screen.findByRole("button", { name: /유효기간 최대/ }),
+    );
+
+    expect(await screen.findByText(/\(2098\.12\.31까지\)/)).toBeInTheDocument();
   });
 });

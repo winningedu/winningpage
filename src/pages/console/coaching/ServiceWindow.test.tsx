@@ -337,15 +337,23 @@ describe("W9a 서비스 상세 창", () => {
   });
 });
 
+// 리포트 본문은 서비스마다 학생 화면 컴포넌트가 그린다(ReportViewer.test). 여기서는 상세 창에서 여는 흐름과 창 틀만 본다.
+const REPORT = {
+  service: "performance",
+  title: "수행평가 리포트",
+  design: null,
+  evaluation: {
+    score: null,
+    summary: "",
+    sections: [{ label: "보완할 점", text: "근거를 더 쓰세요" }],
+  },
+};
+
 describe("W9b 리포트 보기 전용", () => {
   it("리포트 글에 워터마크를 두고 인쇄와 내려받기 버튼을 두지 않는다", async () => {
     render({
       "GET /api/console/coaching/report?studentId=s1&service=goal": {
-        body: {
-          title: "목표관리 리포트",
-          summary: "한 주 요약",
-          sections: [{ title: "보완할 점", text: "근거를 더 쓰세요" }],
-        },
+        body: REPORT,
       },
     });
     const dialog = await openGoal();
@@ -355,9 +363,8 @@ describe("W9b 리포트 보기 전용", () => {
     );
 
     const viewer = await screen.findByRole("dialog", {
-      name: "목표관리 리포트",
+      name: "수행평가 리포트",
     });
-    expect(within(viewer).getByText("한 주 요약")).toBeTruthy();
     expect(within(viewer).getByText("보완할 점")).toBeTruthy();
     expect(within(viewer).getByText("근거를 더 쓰세요")).toBeTruthy();
     expect(
@@ -374,11 +381,7 @@ describe("W9b 리포트 보기 전용", () => {
   it("워터마크는 스크롤하지 않는 칸에 스크롤 칸과 나란히 깔려 글 길이와 상관없이 보이는 쪽을 덮는다", async () => {
     render({
       "GET /api/console/coaching/report?studentId=s1&service=goal": {
-        body: {
-          title: "목표관리 리포트",
-          summary: "",
-          sections: [{ title: "보완할 점", text: "근거를 더 쓰세요" }],
-        },
+        body: REPORT,
       },
     });
     const dialog = await openGoal();
@@ -386,7 +389,7 @@ describe("W9b 리포트 보기 전용", () => {
       within(dialog).getByRole("button", { name: "리포트 보기" }),
     );
     const viewer = await screen.findByRole("dialog", {
-      name: "목표관리 리포트",
+      name: "수행평가 리포트",
     });
     const layer = (await within(viewer).findAllByText(/박지훈.*열람 전용/))[0]
       ?.parentElement as HTMLElement;
@@ -499,14 +502,10 @@ describe("긴 문구가 창 밖으로 넘치지 않는다", () => {
     }
   });
 
-  it("리포트의 제목, 요약, 소제목, 본문에 break-words 를 단다", async () => {
+  it("리포트 제목에 break-words 를 단다", async () => {
     stubApi({
       "GET /api/console/coaching/report?studentId=s1&service=goal": {
-        body: {
-          title: `t${LONG}`,
-          summary: `m${LONG}`,
-          sections: [{ title: `h${LONG}`, text: `b${LONG}` }],
-        },
+        body: { ...REPORT, title: `t${LONG}` },
       },
     });
     renderRoutes(
@@ -526,9 +525,7 @@ describe("긴 문구가 창 밖으로 넘치지 않는다", () => {
       "/p",
     );
 
-    for (const prefix of ["t", "m", "h", "b"]) {
-      const el = await screen.findByText(`${prefix}${LONG}`);
-      expect(el.className, prefix).toContain("break-words");
-    }
+    const el = await screen.findByText(`t${LONG}`);
+    expect(el.className).toContain("break-words");
   });
 });

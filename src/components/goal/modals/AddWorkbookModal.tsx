@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import AppModal from "@/components/goal/AppModal";
 import ModalField from "@/components/goal/ModalField";
 import SegmentedChipGroup from "@/components/goal/SegmentedChipGroup";
@@ -58,13 +58,23 @@ export default function AddWorkbookModal({
 
   // 열릴 때마다 프리셀렉트 과목만 남기고 나머지 필드는 초기화한다(추정, part-11 §120
   // "카드의 + 문제집 추가 클릭 → 해당 과목이 프리셀렉트된 모달 오픈").
-  useEffect(() => {
-    if (!open) return;
-    setSubject(initialSubject);
-    setTitle("");
-    setCurrentPage(DEFAULT_CURRENT_PAGE);
-    setTotalPage(DEFAULT_TOTAL_PAGE);
-  }, [open, initialSubject]);
+  const [lastOpened, setLastOpened] = useState<{
+    open: boolean;
+    initialSubject: typeof initialSubject;
+  } | null>(null);
+  if (
+    lastOpened === null ||
+    lastOpened.open !== open ||
+    lastOpened.initialSubject !== initialSubject
+  ) {
+    setLastOpened({ open, initialSubject });
+    if (open) {
+      setSubject(initialSubject);
+      setTitle("");
+      setCurrentPage(DEFAULT_CURRENT_PAGE);
+      setTotalPage(DEFAULT_TOTAL_PAGE);
+    }
+  }
 
   // 현재 페이지가 전체 페이지를 넘으면 등록 불가(사용자 확정 2026-09-02).
   const totalPageValue = Number(totalPage) || 0;

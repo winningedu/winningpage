@@ -1,5 +1,5 @@
 import type { ChangeEvent } from "react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import RecordCooldownSummary from "@/components/goal/dashboard/RecordCooldownSummary";
 import GoalCard from "@/components/goal/GoalCard";
 import GoalProgressBar from "@/components/goal/GoalProgressBar";
@@ -120,9 +120,11 @@ export default function TodayGoalCard({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
+  const [syncedStudyHours, setSyncedStudyHours] = useState(data.studyHours);
+  if (data.studyHours !== syncedStudyHours) {
+    setSyncedStudyHours(data.studyHours);
     setPendingHours(data.studyHours);
-  }, [data.studyHours]);
+  }
 
   const handleHoursChange = (event: ChangeEvent<HTMLInputElement>) => {
     const raw = event.target.value;

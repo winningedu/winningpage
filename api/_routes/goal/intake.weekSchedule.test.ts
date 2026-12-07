@@ -130,9 +130,15 @@ function weekOf(monday: typeof VALID_DAY) {
   );
 }
 
-const ZERO_STUDY_HOURS = Object.fromEntries(
-  ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((key) => [key, 0]),
-);
+const ZERO_STUDY_HOURS = {
+  mon: 0,
+  tue: 0,
+  wed: 0,
+  thu: 0,
+  fri: 0,
+  sat: 0,
+  sun: 0,
+};
 
 describe("buildWeeklySchedule", () => {
   it("QA 행293 검산 예시(가용 6.5h)에 대학 배율을 곱한 값을 산출한다", () => {

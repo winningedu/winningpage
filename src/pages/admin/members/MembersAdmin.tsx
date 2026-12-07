@@ -27,6 +27,7 @@ import { site } from "@/config/site";
 import { ApiError } from "@/lib/http/client";
 import { formatPhoneInput } from "@/lib/phoneVerification";
 import { ymdIn } from "@/lib/time/day";
+import { lastUsableDay } from "@/lib/time/format";
 import { browserTimeZone } from "@/lib/time/zone";
 import {
   fetchMember,
@@ -206,6 +207,14 @@ function formatDate(value?: string | null) {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return String(value);
   return d.toLocaleDateString("ko-KR");
+}
+
+// expires_at 은 배타 상한이라 마지막 이용일을 보인다. 표기는 formatDate 와 같다.
+function formatExpiryDate(value: string) {
+  if (Number.isNaN(new Date(value).getTime())) return value;
+  return new Date(lastUsableDay(value)).toLocaleDateString("ko-KR", {
+    timeZone: "UTC",
+  });
 }
 
 function formatDateTime(value?: string | null) {
@@ -1218,7 +1227,7 @@ function ServicesPane({ accesses }: { accesses: ProgramAccessRow[] }) {
 
             <div className="mt-3 text-sm text-muted-foreground">
               {startsAt || expiresAt
-                ? `${formatDate(startsAt)} ~ ${expiresAt ? formatDate(expiresAt) : "무기한"}`
+                ? `${formatDate(startsAt)} ~ ${expiresAt ? formatExpiryDate(expiresAt) : "무기한"}`
                 : "기간 정보 없음"}
             </div>
 
