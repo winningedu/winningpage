@@ -1,5 +1,12 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -56,20 +63,25 @@ vi.mock("@/components/performance/step5/SubmissionForm", () => ({
 
 import PerformanceChatPage from "./PerformanceChatPage";
 
+const client = new QueryClient();
+
 function renderPage() {
   return render(
-    <MemoryRouter initialEntries={["/app/performance/s1"]}>
-      <Routes>
-        <Route
-          path="/app/performance/:sessionId"
-          element={<PerformanceChatPage />}
-        />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={["/app/performance/s1"]}>
+        <Routes>
+          <Route
+            path="/app/performance/:sessionId"
+            element={<PerformanceChatPage />}
+          />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
 beforeEach(() => {
+  client.clear();
   mocks.session.value = { access_token: "token-1" };
   mocks.userId.value = "u1";
   mocks.bootstrap.mockResolvedValue({
@@ -118,7 +130,9 @@ describe("PerformanceChatPage 제출폼 재료 조회", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "제출폼 다시 불러오기" }),
     );
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
+    );
 
     release({ schema: { fields: [] }, submission: null });
     expect(await screen.findByText("제출폼 본문")).toBeInTheDocument();
@@ -146,14 +160,16 @@ describe("PerformanceChatPage 최초 정보 조회", () => {
     );
     mocks.userId.value = "u2";
     view.rerender(
-      <MemoryRouter initialEntries={["/app/performance/s1"]}>
-        <Routes>
-          <Route
-            path="/app/performance/:sessionId"
-            element={<PerformanceChatPage />}
-          />
-        </Routes>
-      </MemoryRouter>,
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/app/performance/s1"]}>
+          <Routes>
+            <Route
+              path="/app/performance/:sessionId"
+              element={<PerformanceChatPage />}
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
     expect(screen.getByText("정보를 불러오는 중입니다.")).toBeInTheDocument();
 

@@ -24,6 +24,7 @@ import {
 } from "./goalApi";
 import { ApiError, api, hasSession } from "./http/client";
 import { performanceRequest } from "./performance/apiClient";
+import { fetchSubmissionForm } from "./performance/submission";
 import { supabase } from "./supabase";
 import { ymdIn } from "./time/day";
 
@@ -358,6 +359,37 @@ export function performanceBootstrapQueryOptions(
     },
     staleTime: PERFORMANCE_BOOTSTRAP_STALE_MS,
     enabled: !!userId && !!accessToken,
+    retry: 0,
+  });
+}
+
+// GET /api/performance/submission, STEP5 제출폼 재료(스키마와 이어 쓸 초안).
+// 설계 리포트가 준비된 세션에서 한 번만 조회하고, 실패하면 호출부의 "다시 불러오기"가
+// refetch 한다. 화면을 떠나면 캐시를 버리고(gcTime 0), 창 초점으로는 다시 부르지 않는다.
+// 실패는 서버가 준 에러 객체 그대로 던진다(호출부가 userMessage 를 읽는다).
+export function performanceSubmissionFormQueryOptions(
+  sessionId: string | null,
+  ready: boolean,
+) {
+  return queryOptions({
+    queryKey: ["performance", "submission-form", sessionId] as const,
+    queryFn: async () => {
+      if (!sessionId) throw new Error("performance-submission-no-session");
+      try {
+        return await fetchSubmissionForm({ sessionId });
+      } catch (error) {
+        const code =
+          typeof error === "object" && error !== null && "code" in error
+            ? error.code
+            : undefined;
+        // 서버는 원 예외를 응답에 싣지 않는다(§8.6 공통 규약), 콘솔에만 코드를 남긴다.
+        console.error("[performance] 제출폼 조회 실패:", code, error);
+        throw error;
+      }
+    },
+    enabled: ready && !!sessionId,
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
     retry: 0,
   });
 }
