@@ -278,6 +278,80 @@ describe("Hono 규칙이 강제하는 차이", () => {
     },
   );
 
+  // 시스템 환불 신청은 학부모 이름으로 만들어 학부모 명의 계좌도 막지 않고 토스에 보낸다. 토스가 계좌를 거절하면 그 답을 남겨 현금 환급으로 넘긴다(가상계좌 신청이 막다른 길이 되지 않게).
+  const systemVirtualAccount = (kit: PaymentKit) => {
+    first.setup(kit);
+    kit.state.rows.refund_requests = () => ({
+      id: 7,
+      order_id: "o1",
+      amount: 5000,
+      reason: "[입금 후 환불]",
+      status: "approved",
+      approval_status: "approved",
+      refund_bank: "88",
+      refund_account: "110123456789",
+      refund_holder: "김학부모",
+      account_parent_named: true,
+      created_by_system: true,
+    });
+    kit.state.rows.orders = () => ({
+      id: "o1",
+      payment_key: "pk1",
+      raw: { virtualAccount: { bank: "88" } },
+    });
+  };
+
+  test("학부모 명의 계좌의 시스템 신청은 막지 않고 환불계좌를 실어 토스 취소를 보낸다", async () => {
+    const kit = newKit();
+    systemVirtualAccount(kit);
+    applyEnv(kit);
+    hoisted.toss
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "DONE", cancels: [] })),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            cancels: [{ cancelAmount: 5000, cancelReason: "[rr:7] x" }],
+          }),
+        ),
+      );
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual.status).toBe(200);
+    const body = JSON.parse(String(hoisted.toss.mock.calls[1]?.[1]?.body));
+    expect(body.refundReceiveAccount).toEqual({
+      bank: "88",
+      accountNumber: "110123456789",
+      holderName: "김학부모",
+    });
+  });
+
+  test("토스가 시스템 신청의 환불계좌를 거절하면 취소 불가 시각을 남긴다", async () => {
+    const kit = newKit();
+    systemVirtualAccount(kit);
+    applyEnv(kit);
+    hoisted.toss
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "DONE", cancels: [] })),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ code: "INVALID_REFUND_ACCOUNT_INFO", message: "x" }),
+          { status: 400 },
+        ),
+      );
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual.status).toBe(422);
+    expect(actual.body).toMatchObject({ code: "REFUND_ACCOUNT_MISMATCH" });
+    expect(kit.state.updates).toEqual([
+      {
+        table: "refund_requests",
+        filters: { id: "7" },
+        values: { card_cancel_refused_at: "2026-12-07T00:00:00.000Z" },
+      },
+    ]);
+  });
+
   // 취소 불가 판정은 취소 호출 전 조회가 아니라 거절 뒤 다시 조회한 상태로 한다(그 사이 다른 경로가 취소했을 수 있다, toss-webhook 과 같은 방식).
   test("거절 뒤 다시 조회해 취소 전일 때만 취소 불가 시각을 남긴다", async () => {
     const kit = newKit();

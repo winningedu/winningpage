@@ -260,7 +260,7 @@ export const completeRefund = createAdminApp()
       const { data: refundRequest, error: refundError } = await supabaseAdmin
         .from("refund_requests")
         .select(
-          "id, order_id, amount, reason, status, approval_status, refund_bank, refund_account, refund_holder, account_parent_named",
+          "id, order_id, amount, reason, status, approval_status, refund_bank, refund_account, refund_holder, account_parent_named, created_by_system",
         )
         .eq("id", refundRequestId)
         .maybeSingle();
@@ -298,7 +298,11 @@ export const completeRefund = createAdminApp()
       }
 
       // 학부모 명의 계좌로 받는 신청은 토스가 예금주와 구매자명을 대조해 거절하므로 토스를 부르지 않는다. 어드민이 현금 환급(fn_start_cash_refund)으로 처리한다.
-      if (refundRequest.account_parent_named) {
+      // 시스템 신청은 학부모 이름으로 만들어 학부모 계좌가 결제자 계좌일 수 있어 토스에 보낸다. 거절되면 아래에서 그 답을 남겨 현금 환급으로 넘긴다.
+      if (
+        refundRequest.account_parent_named &&
+        !refundRequest.created_by_system
+      ) {
         throw problem(
           409,
           "학부모 명의 계좌로 받는 환불 신청입니다. 현금 환급으로 처리해 주세요.",
@@ -359,6 +363,21 @@ export const completeRefund = createAdminApp()
         );
       }
 
+      // 토스가 이 환불을 돌려줄 수 없다고 답한 시각. 시스템 환불은 이 값이 있어야 현금 환급한다(WC132).
+      const recordRefusal = async () => {
+        const { error: refusedError } = await supabaseAdmin
+          .from("refund_requests")
+          .update({ card_cancel_refused_at: new Date().toISOString() })
+          .eq("id", refundRequestId);
+        if (refusedError) {
+          console.error(
+            "refund_requests.card_cancel_refused_at 저장 실패:",
+            refundRequestId,
+            refusedError,
+          );
+        }
+      };
+
       let cancelResult: TossCancelEntry | Record<string, unknown> | null =
         findMatchingCancel(queried.cancels, cancelAmount, refundRequest.id);
 
@@ -408,6 +427,8 @@ export const completeRefund = createAdminApp()
           console.error("토스 결제취소 실패:", refundRequestId, cancelData);
           // 토스가 환불계좌의 번호나 예금주가 결제 구매자명과 다르다고 한 경우다. 우리가 이름을 따로 대조하지 않고 토스 판정을 그대로 알린다.
           if (cancelData?.code === TOSS_INVALID_REFUND_ACCOUNT) {
+            // 시스템 신청은 토스가 계좌를 거절한 답을 남겨 현금 환급(fn_start_cash_refund)으로 넘긴다.
+            if (refundRequest.created_by_system) await recordRefusal();
             throw problem(
               422,
               "환불계좌의 예금주가 결제한 구매자명과 달라 토스가 환불을 거절했습니다. 학생 명의 계좌인지 확인하고, 학생 명의 계좌가 없으면 학부모 명의 계좌로 현금 환급 처리해 주세요.",
@@ -439,17 +460,7 @@ export const completeRefund = createAdminApp()
             freshRes.ok &&
             !TOSS_CANCELED_STATUS.has(String(fresh.status))
           ) {
-            const { error: refusedError } = await supabaseAdmin
-              .from("refund_requests")
-              .update({ card_cancel_refused_at: new Date().toISOString() })
-              .eq("id", refundRequestId);
-            if (refusedError) {
-              console.error(
-                "refund_requests.card_cancel_refused_at 저장 실패:",
-                refundRequestId,
-                refusedError,
-              );
-            }
+            await recordRefusal();
             throw problem(
               409,
               "토스가 이 결제를 더는 취소할 수 없다고 답했습니다. 현금 환급으로 처리해 주세요.",
