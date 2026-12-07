@@ -19,6 +19,8 @@ export const COMPLETE_REFUND_CODE = {
   /** 학부모 명의 계좌로 받는 신청이라 토스 자동 환불 대상이 아니다. 현금 환급으로 처리한다. */
   REFUND_PARENT_ACCOUNT: "REFUND_PARENT_ACCOUNT",
   REFUND_COMPLETE_FAILED: "REFUND_COMPLETE_FAILED",
+  /** 늦은 승인을 돌려주는 시스템 환불 신청인데 금액이 결제 전액이 아니다. */
+  SYSTEM_REFUND_AMOUNT_FIXED: "SYSTEM_REFUND_AMOUNT_FIXED",
   /** 아직 관리자 승인 전인 환불 신청(DB 함수 코드). */
   NOT_APPROVED: "WC035",
   /** 카드 환불을 할 수 없는 상태(DB 함수 코드). */

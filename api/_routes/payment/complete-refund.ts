@@ -312,7 +312,7 @@ export const completeRefund = createAdminApp()
 
       const { data: order, error: orderError } = await supabaseAdmin
         .from("orders")
-        .select("id, payment_key, raw")
+        .select("id, payment_key, amount, raw")
         .eq("id", refundRequest.order_id)
         .maybeSingle();
 
@@ -321,6 +321,18 @@ export const completeRefund = createAdminApp()
           404,
           "주문을 찾을 수 없습니다.",
           COMPLETE_REFUND_CODE.ORDER_NOT_FOUND,
+        );
+      }
+
+      // 시스템 신청(늦은 승인)은 늘 결제 전액을 돌려준다(캐논 결정 2026-12-07). 다른 금액이면 돈이 움직이기 전에 막는다. fn_complete_refund 도 WC135 로 다시 본다.
+      if (
+        refundRequest.created_by_system &&
+        Number(refundRequest.amount) !== Number(order.amount)
+      ) {
+        throw problem(
+          409,
+          "늦은 결제를 돌려주는 시스템 환불은 결제 금액 전액으로만 처리할 수 있습니다.",
+          COMPLETE_REFUND_CODE.SYSTEM_REFUND_AMOUNT_FIXED,
         );
       }
 

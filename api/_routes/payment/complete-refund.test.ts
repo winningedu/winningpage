@@ -297,6 +297,7 @@ describe("Hono 규칙이 강제하는 차이", () => {
     kit.state.rows.orders = () => ({
       id: "o1",
       payment_key: "pk1",
+      amount: 5000,
       raw: { virtualAccount: { bank: "88" } },
     });
   };
@@ -324,6 +325,24 @@ describe("Hono 규칙이 강제하는 차이", () => {
       accountNumber: "110123456789",
       holderName: "김학부모",
     });
+  });
+
+  // 시스템 신청은 늘 결제 전액을 돌려준다(캐논 결정 2026-12-07). 금액이 주문 금액과 다르면 토스를 부르기 전에 막는다.
+  test("시스템 신청의 금액이 주문 금액과 다르면 409 SYSTEM_REFUND_AMOUNT_FIXED 이고 토스를 부르지 않는다", async () => {
+    const kit = newKit();
+    systemVirtualAccount(kit);
+    kit.state.rows.orders = () => ({
+      id: "o1",
+      payment_key: "pk1",
+      amount: 8000,
+      raw: { virtualAccount: { bank: "88" } },
+    });
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual.status).toBe(409);
+    expect(actual.body).toMatchObject({ code: "SYSTEM_REFUND_AMOUNT_FIXED" });
+    expect(hoisted.toss).not.toHaveBeenCalled();
+    expect(hoisted.userRpc).not.toHaveBeenCalled();
   });
 
   test("토스가 시스템 신청의 환불계좌를 거절하면 취소 불가 시각을 남긴다", async () => {
