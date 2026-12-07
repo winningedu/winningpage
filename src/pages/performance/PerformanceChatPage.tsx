@@ -869,11 +869,19 @@ export default function PerformanceChatPage() {
     setQuotaBannerVisible,
   ]);
 
+  // 계정이나 토큰이 바뀌면 새 판정이 끝날 때까지 다시 로딩으로 둔다.
+  const [bootstrapKey, setBootstrapKey] = useState({ accessToken, userId });
+  if (
+    bootstrapKey.accessToken !== accessToken ||
+    bootstrapKey.userId !== userId
+  ) {
+    setBootstrapKey({ accessToken, userId });
+    if (accessToken) setBootstrapLoading(true);
+  }
+
   useEffect(() => {
     let alive = true;
     if (!accessToken) return undefined;
-
-    setBootstrapLoading(true);
 
     (async () => {
       try {
@@ -980,13 +988,36 @@ export default function PerformanceChatPage() {
    * 서버가 스키마와 **이어서 쓸 초안**을 함께 준다. 화면이 이미 값을 들고 있으면 덮어쓰지
    * 않는다 — 재시도 조회가 작성 중인 원고를 서버 스냅샷으로 되돌리면 안 된다.
    */
+  // 조회가 새로 시작되는 렌더에서 이전 오류 문구를 비운다(효과가 다시 도는 조건과 같다).
+  const [submissionLoadKey, setSubmissionLoadKey] = useState({
+    designPhase,
+    accessToken,
+    createdSession,
+    submissionLoadToken,
+  });
+  if (
+    submissionLoadKey.designPhase !== designPhase ||
+    submissionLoadKey.accessToken !== accessToken ||
+    submissionLoadKey.createdSession !== createdSession ||
+    submissionLoadKey.submissionLoadToken !== submissionLoadToken
+  ) {
+    setSubmissionLoadKey({
+      designPhase,
+      accessToken,
+      createdSession,
+      submissionLoadToken,
+    });
+    if (designPhase === "ready" && accessToken && createdSession) {
+      setSubmissionLoadError(null);
+    }
+  }
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: TODO(useEffectEvent) submissionSchema는 의도적으로 deps에서 뺐다(위 주석) — 성공 직후 재실행돼 같은 GET을 두 번 쏘는 걸 막는다. 재조회 트리거는 submissionLoadToken 하나뿐이다.
   useEffect(() => {
     if (designPhase !== "ready" || !accessToken || !createdSession)
       return undefined;
 
     let alive = true;
-    setSubmissionLoadError(null);
 
     (async () => {
       try {

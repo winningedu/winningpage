@@ -71,3 +71,33 @@ describe("WeeklyPlan 학생 시간대의 이번 주", () => {
     );
   });
 });
+
+describe("WeeklyPlan 주 이동", () => {
+  test("다음 주로 이동하면 불러오는 중 표시를 거쳐 그 주를 조회한다", async () => {
+    const pending: Array<(value: unknown) => void> = [];
+    vi.mocked(fetchGoalPlanTasks).mockClear();
+    render(<WeeklyPlan />);
+    await vi.waitFor(() => expect(fetchGoalPlanTasks).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() =>
+      expect(screen.queryByText(/불러오는 중/)).not.toBeInTheDocument(),
+    );
+
+    vi.mocked(fetchGoalPlanTasks).mockImplementationOnce(
+      () => new Promise((resolve) => pending.push(resolve)) as never,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "다음 주" }));
+    expect(screen.getByText(/주간 계획을 불러오는 중/)).toBeInTheDocument();
+
+    const nextWeek = getWeekDates(1, new Date(), "Asia/Seoul");
+    await vi.waitFor(() =>
+      expect(fetchGoalPlanTasks).toHaveBeenLastCalledWith({
+        from: nextWeek[0],
+        to: nextWeek[6],
+      }),
+    );
+    pending[0]?.({ kind: "success", tasks: [] });
+    await vi.waitFor(() =>
+      expect(screen.queryByText(/불러오는 중/)).not.toBeInTheDocument(),
+    );
+  });
+});

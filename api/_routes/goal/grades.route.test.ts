@@ -28,6 +28,9 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
 
 import { callGoal } from "../../_lib/goal/route.testkit.js";
 
+// 루트 앱 import 는 무거워(단독 3초대) 첫 테스트가 5초 제한을 먹는다. 수집 단계에서 미리 불러 둔다.
+await import("../../_routes/app.js");
+
 const naesinEntry = {
   term: "고2 1학기 중간",
   enteredAt: "2026-05-01",

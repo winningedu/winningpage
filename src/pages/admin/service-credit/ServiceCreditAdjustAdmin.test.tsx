@@ -168,6 +168,34 @@ describe("ServiceCreditAdjustAdmin 학생 화면", () => {
     expect(callsTo("GET", SEARCH_PATH)).toHaveLength(0);
   });
 
+  test("만료 열은 배타 상한의 마지막 이용일을 보인다", async () => {
+    const withExpiry = (expiresAt: Date) => ({
+      ...SUMMARY,
+      items: ROWS.map((row) =>
+        row.programKey === "growth"
+          ? { ...row, expiresAt: expiresAt.toISOString() }
+          : row,
+      ),
+    });
+
+    on("GET", SUMMARY_PATH, withExpiry(new Date(2026, 11, 1, 10, 0, 0)));
+    const view = await openStudent();
+    expect(
+      within(screen.getByRole("row", { name: /위닝 성장설계/ })).getByText(
+        "2026. 12. 1.",
+      ),
+    ).toBeInTheDocument();
+    view.unmount();
+
+    on("GET", SUMMARY_PATH, withExpiry(new Date(2026, 11, 1)));
+    await openStudent();
+    expect(
+      within(screen.getByRole("row", { name: /위닝 성장설계/ })).getByText(
+        "2026. 11. 30.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   test("열 머리글은 scope col 을 가진다", async () => {
     await openStudent();
     expect(

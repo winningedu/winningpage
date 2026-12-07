@@ -1,4 +1,8 @@
-import { addMonthsIn } from "../../../../src/lib/time/day.js";
+import {
+  addMonthsIn,
+  dayStartUtc,
+  ymdIn,
+} from "../../../../src/lib/time/day.js";
 import type { Tables } from "../../../../src/types/database.types.js";
 export interface GrantInput {
   profileId: string;
@@ -116,7 +120,7 @@ export function buildGrantRow(
     granted_months: body.months,
     validity_days: validityDays,
     paid_amount: 0,
-    starts_at: nowIso,
+    starts_at: dayStartUtc(ymdIn(nowIso, tz), tz),
     expires_at: expiresAt,
     memo: "관리자 수동 부여(성장설계 운영 도구)",
   };

@@ -349,4 +349,29 @@ describe("EffortWorkbookRow", () => {
 
     resolvers[1]?.(true);
   });
+
+  test("서버 값이 바뀌면 로컬 초안과 삭제 확인 상태를 새 값으로 맞춘다", () => {
+    const props = {
+      subject: "korean" as const,
+      onUpdate: vi.fn().mockResolvedValue(true),
+      onDelete: vi.fn(),
+      onShelve: vi.fn(),
+    };
+    const { rerender } = render(<EffortWorkbookRow book={BOOK} {...props} />);
+    fireEvent.change(screen.getByLabelText("문제집 이름"), {
+      target: { value: "입력 중" },
+    });
+    fireEvent.click(screen.getByLabelText("문제집 삭제"));
+    expect(screen.queryByLabelText("문제집 삭제")).not.toBeInTheDocument();
+
+    rerender(
+      <EffortWorkbookRow
+        book={{ ...BOOK, title: "새 제목", currentPage: 100 }}
+        {...props}
+      />,
+    );
+    expect(screen.getByLabelText("문제집 이름")).toHaveValue("새 제목");
+    expect(screen.getByDisplayValue("100")).toBeInTheDocument();
+    expect(screen.getByLabelText("문제집 삭제")).toBeInTheDocument();
+  });
 });

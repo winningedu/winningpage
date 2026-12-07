@@ -63,24 +63,27 @@ export default function UniversitySelect({
     : NO_DEPARTMENTS;
   const wrapperRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  const [syncedUniversity, setSyncedUniversity] = useState(value.university);
+  if (value.university !== syncedUniversity) {
+    setSyncedUniversity(value.university);
     setSearchTerm(value.university || "");
-  }, [value.university]);
+  }
 
   // 검색 디바운스 - 드롭다운이 열려 있고 입력이 있을 때만 조회한다(전량 프리로드 금지,
   // universitySearch.ts 헤더 주석 참고).
+  const debounceIdle = !isOpen || !searchTerm.trim();
+  if (debounceIdle && debouncedTerm !== "") {
+    setDebouncedTerm("");
+  }
   useEffect(() => {
-    if (!isOpen || !searchTerm.trim()) {
-      setDebouncedTerm("");
-      return;
-    }
+    if (debounceIdle) return;
 
     const timer = setTimeout(() => {
       setDebouncedTerm(searchTerm);
     }, SEARCH_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
-  }, [searchTerm, isOpen]);
+  }, [searchTerm, debounceIdle]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {

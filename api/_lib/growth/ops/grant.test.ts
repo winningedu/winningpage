@@ -82,7 +82,7 @@ describe("buildGrantRow", () => {
       validity_days: null,
       expires_at: null,
       paid_amount: 0,
-      starts_at: now,
+      starts_at: "2026-10-05T15:00:00.000Z",
     });
   });
 
@@ -111,6 +111,13 @@ describe("buildGrantRow", () => {
       TZ,
     );
     expect(r.expires_at).toBe("2026-02-27T15:00:00.000Z");
+  });
+
+  it("starts_at 은 회원 시간대의 그날 00:00 이고 만료는 지금 기준 그대로다", () => {
+    const at0943 = "2026-10-06T00:43:00.000Z"; // 서울 09:43
+    const r = buildGrantRow({ ...base, months: 6 }, "a", at0943, TZ);
+    expect(r.starts_at).toBe("2026-10-05T15:00:00.000Z");
+    expect(r.expires_at).toBe("2027-04-05T15:00:00.000Z");
   });
 
   it("endsAt 은 validity_days 를 올림 일수로 채우고 expires_at 을 그대로 쓴다", () => {

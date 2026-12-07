@@ -12,6 +12,15 @@ export function formatDate(instant: Date | string, tz?: string): string {
   return ymdIn(instant, tz ?? browserTimeZone());
 }
 
+/**
+ * 이용 만료 시각(expires_at, 배타 상한)의 마지막 이용일 YYYY-MM-DD.
+ * 상한보다 1ms 앞선 순간이 tz 에서 속한 날이다. 시간대를 생략하면 브라우저 시간대.
+ */
+export function lastUsableDay(expiresAt: Date | string, tz?: string): string {
+  const lastInstant = new Date(new Date(expiresAt).getTime() - 1);
+  return ymdIn(lastInstant, tz ?? browserTimeZone());
+}
+
 /** tz 의 YYYY-MM-DD HH:mm (24시간). */
 export function formatDateTime(instant: Date | string, tz?: string): string {
   const zoneName = tz ?? browserTimeZone();

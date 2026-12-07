@@ -109,11 +109,19 @@ export default function EffortWorkbookRow({
   // key={book.id}로 렌더되므로 다른 책으로 바뀌는 경우는 항상 재마운트고, 같은
   // 인스턴스가 살아있는 동안은 book.id가 바뀔 일이 없다(biome
   // lint/correctness/useExhaustiveDependencies 지적 반영).
-  useEffect(() => {
+  const [syncedBook, setSyncedBook] = useState({
+    title: book.title,
+    currentPage: book.currentPage,
+  });
+  if (
+    syncedBook.title !== book.title ||
+    syncedBook.currentPage !== book.currentPage
+  ) {
+    setSyncedBook({ title: book.title, currentPage: book.currentPage });
     setTitle(book.title);
     setCurrentPage(String(book.currentPage ?? 0));
     setConfirmingDelete(false);
-  }, [book.title, book.currentPage]);
+  }
 
   // 언마운트 시 대기 중인 타이머를 정리한다.
   useEffect(() => {

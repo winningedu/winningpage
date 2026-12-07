@@ -19,6 +19,7 @@ import {
 } from "@/lib/goal/calc/index.js";
 import {
   addGoalTimerSubject,
+  type fetchGoalStudent,
   fetchGoalTimer,
   setGoalTimerTarget,
   startGoalTimer,
@@ -52,10 +53,30 @@ interface TimerSummary {
 
 const POLL_INTERVAL_MS = 20 * 1000; // GET 폴링 15~30초 범위(임무 지시)
 
+// 오늘 요일 이상 목표 총합(과목별 목표 기본값 산출용, 저장하지 않는 파생값).
+// 학생 응답이 없거나 온보딩 전이면 null이다.
+function deriveIdealTodayHours(
+  goalStudentResult: Awaited<ReturnType<typeof fetchGoalStudent>> | undefined,
+): number | null {
+  if (goalStudentResult?.kind !== "onboarded") return null;
+  // goalApi.ts는 weeklySchedule을 Record<string, unknown>으로만 선언한다(넓은 계약).
+  // 실제 값 모양은 Dashboard.tsx가 이미 쓰는 {ideal, min} 레코드와 같다.
+  const weeklySchedule = (goalStudentResult.student?.weeklySchedule ||
+    {}) as Record<string, { ideal: number; min: number } | undefined>;
+  // getDayIndexFromYMDServer는 항상 0~6을 반환하고 VIRTUAL_DAY_NAMES는 7개 고정이다.
+  const dayName =
+    VIRTUAL_DAY_NAMES[
+      getDayIndexFromYMDServer(
+        ymdIn(new Date(), goalStudentResult.student.timeZone),
+      )
+    ]!;
+  const idealToday = weeklySchedule?.[dayName]?.ideal;
+  return typeof idealToday === "number" ? idealToday : null;
+}
+
 export default function Timer() {
   const [summary, setSummary] = useState<TimerSummary | null>(null);
   const [clockOffsetMs, setClockOffsetMs] = useState(0);
-  const [idealTodayHours, setIdealTodayHours] = useState<number | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [addSubjectOpen, setAddSubjectOpen] = useState(false);
   const [, setTick] = useState(0);
@@ -83,21 +104,30 @@ export default function Timer() {
     setLoadError(false);
   }, []);
 
-  const reload = useCallback(async () => {
-    const result = await fetchGoalTimer();
-    if (result.kind === "success") {
-      applySummary(result.summary);
-    } else if (result.kind !== "no-session" && result.kind !== "not-allowed") {
-      setLoadError(true);
-    }
-  }, [applySummary]);
+  const applyTimerResult = useCallback(
+    (result: Awaited<ReturnType<typeof fetchGoalTimer>>) => {
+      if (result.kind === "success") {
+        applySummary(result.summary);
+      } else if (
+        result.kind !== "no-session" &&
+        result.kind !== "not-allowed"
+      ) {
+        setLoadError(true);
+      }
+    },
+    [applySummary],
+  );
 
-  // 최초 로드(타이머 요약)는 reload()가, 오늘 요일 이상 목표 총합(과목별 목표
+  const reload = useCallback(async () => {
+    applyTimerResult(await fetchGoalTimer());
+  }, [applyTimerResult]);
+
+  // 최초 로드(타이머 요약)는 이 effect가, 오늘 요일 이상 목표 총합(과목별 목표
   // 기본값 산출용, 저장하지 않는 파생값)은 ['goal','student'] 쿼리 캐시(아래
   // useQuery)가 각각 맡는다.
   useEffect(() => {
-    reload();
-  }, [reload]);
+    fetchGoalTimer().then(applyTimerResult);
+  }, [applyTimerResult]);
 
   // 캐시(src/lib/queryClient.ts)를 그대로 구독한다 — goal 진입 시 미들웨어·
   // Dashboard.tsx가 이미 채워둔 응답을 재사용해 이 페이지 전용 재요청을 없앤다
@@ -105,22 +135,7 @@ export default function Timer() {
   const { userId } = useAuth();
   const { data: goalStudentResult } = useQuery(goalStudentQueryOptions(userId));
 
-  useEffect(() => {
-    if (goalStudentResult?.kind !== "onboarded") return;
-    // goalApi.ts는 weeklySchedule을 Record<string, unknown>으로만 선언한다(넓은 계약) —
-    // 실제 값 모양은 Dashboard.tsx가 이미 쓰는 {ideal, min} 레코드와 같다.
-    const weeklySchedule = (goalStudentResult.student?.weeklySchedule ||
-      {}) as Record<string, { ideal: number; min: number } | undefined>;
-    // getDayIndexFromYMDServer는 항상 0~6을 반환하고 VIRTUAL_DAY_NAMES는 7개 고정이다.
-    const dayName =
-      VIRTUAL_DAY_NAMES[
-        getDayIndexFromYMDServer(
-          ymdIn(new Date(), goalStudentResult.student.timeZone),
-        )
-      ]!;
-    const idealToday = weeklySchedule?.[dayName]?.ideal;
-    setIdealTodayHours(typeof idealToday === "number" ? idealToday : null);
-  }, [goalStudentResult]);
+  const idealTodayHours = deriveIdealTodayHours(goalStudentResult);
 
   // 노출 과목 목록(GET /api/goal/timer visibleSubjects, QA B9) — "+ 과목 추가"로 늘어날
   // 수 있어 요일 목표 총합을 나눌 분모가 더 이상 고정 4가 아니다. summary가 아직 없으면

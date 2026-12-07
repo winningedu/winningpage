@@ -81,6 +81,43 @@ describe("ChildCard", () => {
     ).toBeInTheDocument();
   });
 
+  it("기간권 만료일은 배타 상한의 마지막 이용일로 보인다", () => {
+    // 현지 시각 10시(자정 아님): 상한 전날이 아니라 그날이 마지막 이용일이다.
+    const expiresAt = new Date(2026, 11, 1, 10, 0, 0).toISOString();
+    renderCard({
+      ...APPROVED_CHILD,
+      services: [
+        {
+          program_key: "target",
+          program_name: "위닝 목표관리",
+          unlimited_period: false,
+          expires_at: expiresAt,
+          remaining: null,
+        },
+      ],
+    });
+
+    expect(screen.getByText("이용중 ~2026.12.01")).toBeInTheDocument();
+  });
+
+  it("현지 자정 만료 값은 전날이 마지막 이용일이다", () => {
+    const expiresAt = new Date(2026, 11, 1).toISOString();
+    renderCard({
+      ...APPROVED_CHILD,
+      services: [
+        {
+          program_key: "target",
+          program_name: "위닝 목표관리",
+          unlimited_period: false,
+          expires_at: expiresAt,
+          remaining: null,
+        },
+      ],
+    });
+
+    expect(screen.getByText("이용중 ~2026.11.30")).toBeInTheDocument();
+  });
+
   it("pending 상태는 링크와 안내 문구가 없다", () => {
     renderCard(PENDING_CHILD);
 
