@@ -4789,6 +4789,7 @@ export type Database = {
           method: string | null;
           order_name: string | null;
           paid_at: string | null;
+          paid_recorded_at: string | null;
           parent_profile_id: string;
           payment_key: string | null;
           payment_started_at: string | null;
@@ -4817,6 +4818,7 @@ export type Database = {
           method?: string | null;
           order_name?: string | null;
           paid_at?: string | null;
+          paid_recorded_at?: string | null;
           parent_profile_id: string;
           payment_key?: string | null;
           payment_started_at?: string | null;
@@ -4844,6 +4846,7 @@ export type Database = {
           method?: string | null;
           order_name?: string | null;
           paid_at?: string | null;
+          paid_recorded_at?: string | null;
           parent_profile_id?: string;
           payment_key?: string | null;
           payment_started_at?: string | null;

@@ -191,8 +191,9 @@ describe("환불 처리 대장 뷰", () => {
   });
 
   test("처리일, 결제사 거래번호, 송금 증빙을 싣는다", () => {
+    // 현금 환급은 현금처리중으로 올린 시각이 처리일이고 완료해도 바뀌지 않는다(REV-04#2).
     expect(view).toMatch(
-      /COALESCE\("r"\."completed_at", "r"\."cash_pending_at"\) AS "processed_at"/,
+      /COALESCE\("r"\."cash_pending_at", "r"\."completed_at"\) AS "processed_at"/,
     );
     expect(view).toContain('AS "transaction_key"');
     expect(view).toContain('"r"."transfer_proof"');

@@ -59,17 +59,47 @@ describe("settlement_closings", () => {
 describe("fn_settlement_days", () => {
   const fn = lastFunction("fn_settlement_days");
 
-  test("판매, 감면, 실납부는 매출 내역을 결제일로, 환불은 환불 처리 대장을 처리일로 모은다", () => {
+  test("판매, 감면, 실납부는 매출 내역을 결제일로, 환불은 환불 처리 대장에 올라간 날로 모은다", () => {
     expect(fn).toContain("public.admin_revenue_items");
     expect(fn).toContain("public.fn_local_date(i.paid_at, p_tz)");
     expect(fn).toContain("public.admin_refund_ledger");
     expect(fn).toContain("public.fn_local_date(l.processed_at, p_tz)");
   });
 
-  test("기간 끝은 시간대의 하루 시작으로 자르고 마감한 날은 찍어 둔 값을 돌려준다", () => {
-    expect(fn).toContain("public.fn_day_start(p_from, p_tz)");
-    expect(fn).toContain("public.fn_day_start(p_to + 1, p_tz)");
+  test("결제가 저장된 날은 주문의 paid_recorded_at 을 시간대로 자른 날이고, 없으면 결제일이다", () => {
+    expect(fn).toContain("join public.orders o on o.id = i.order_id");
+    expect(fn).toMatch(
+      /public\.fn_local_date\(coalesce\(o\.paid_recorded_at, i\.paid_at\), p_tz\)/,
+    );
+  });
+
+  test("결제일이 닫힌 날이면 저장된 날로 옮기고 닫히지 않았으면 결제일에 그대로 둔다(REV-06#1)", () => {
+    expect(fn).toMatch(
+      /case when [\s\S]*then e\.saved_day else e\.natural_day end as settled_on/,
+    );
+  });
+
+  test("닫힌 날은 마감한 날과, 이번 달 전의 달 가운데 마감하지 않은 줄이 없는 달에 속한 날이다(REV-07#2)", () => {
     expect(fn).toContain("public.settlement_closings");
+    expect(fn).toContain("to_char(e.natural_day, 'YYYY-MM')");
+    expect(fn).toMatch(/open_months/);
+  });
+
+  test("월 마감 판정은 달이 끝난 뒤 저장된 기록을 보지 않아 완료한 달이 바뀌지 않는다", () => {
+    expect(fn).toMatch(
+      /to_char\(e\.saved_day, 'YYYY-MM'\) = to_char\(e\.natural_day, 'YYYY-MM'\)/,
+    );
+  });
+
+  test("기간 끝은 정산일(시간대의 날짜)로 자르고 마감한 날은 찍어 둔 값을 돌려준다", () => {
+    expect(fn).toMatch(/p_from is null or l\.settled_on >= p_from/);
+    expect(fn).toMatch(/p_to is null or l\.settled_on <= p_to/);
+    expect(fn).toContain("public.settlement_closings");
+  });
+
+  test("기록이 있는 날만 줄이 생기고 닫힌 날에는 새 줄이 생기지 않는다", () => {
+    expect(fn).not.toContain("generate_series");
+    expect(fn).toMatch(/where not \(/);
   });
 });
 
@@ -85,7 +115,43 @@ describe("fn_close_settlement", () => {
   });
 });
 
+describe("orders.paid_recorded_at", () => {
+  const sql = MIGRATIONS_SQL.toLowerCase();
+
+  test("결제일이 처음 채워질 때 서버 시각을 한 번 찍는 트리거가 있다", () => {
+    expect(sql).toMatch(
+      /alter table public\.orders\s+add column paid_recorded_at timestamp with time zone/,
+    );
+    const fnText = lastFunction("fn_orders_stamp_paid_recorded_at");
+    expect(fnText).toContain("new.paid_recorded_at := now()");
+    expect(fnText).toContain("old.paid_at is not null");
+    expect(sql).toMatch(
+      /create or replace trigger trg_orders_stamp_paid_recorded_at before insert or update of paid_at on public\.orders for each row execute function public\.fn_orders_stamp_paid_recorded_at\(\)/,
+    );
+  });
+});
+
+describe("admin_refund_ledger 처리일", () => {
+  test("현금 환급을 완료 처리해도 처리일이 바뀌지 않게 현금처리중으로 올린 시각을 먼저 쓴다(REV-04#2)", () => {
+    const lower = MIGRATIONS_SQL.toLowerCase();
+    const start = lower.lastIndexOf(
+      'create or replace view "public"."admin_refund_ledger"',
+    );
+    const view = lower.slice(start, lower.indexOf(";", start));
+    expect(view).toContain(
+      'coalesce("r"."cash_pending_at", "r"."completed_at") as "processed_at"',
+    );
+  });
+});
+
 describe("권한", () => {
+  test("트리거 함수는 PUBLIC, anon, authenticated 에서 회수한다", () => {
+    const acl = grantRevokeLines("fn_orders_stamp_paid_recorded_at");
+    expect(revokesPublic(acl)).toBe(true);
+    expect(hasExecute(acl, "anon")).toBe(false);
+    expect(hasExecute(acl, "authenticated")).toBe(false);
+  });
+
   test.each(["fn_settlement_days", "fn_close_settlement"])(
     "%s 는 서버(service_role)만 실행한다",
     (name) => {
