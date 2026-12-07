@@ -187,6 +187,62 @@ describe("Hono 규칙이 강제하는 차이", () => {
     );
   });
 
+  test("가상계좌 취소를 토스가 INVALID_REFUND_ACCOUNT_INFO 로 거절하면 422 REFUND_ACCOUNT_MISMATCH 이고 완료로 바꾸지 않는다", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    kit.state.rows.refund_requests = () => ({
+      id: 7,
+      order_id: "o1",
+      amount: 5000,
+      reason: "단순 변심",
+      status: "approved",
+      approval_status: "approved",
+      refund_bank: "신한",
+      refund_account: "110123456789",
+      refund_holder: "김학부모",
+    });
+    kit.state.rows.orders = () => ({
+      id: "o1",
+      payment_key: "pk1",
+      raw: { virtualAccount: { bank: "신한" } },
+    });
+    applyEnv(kit);
+    hoisted.toss
+      .mockResolvedValueOnce(new Response(JSON.stringify({ cancels: [] })))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: "INVALID_REFUND_ACCOUNT_INFO",
+            message: "환불 계좌 정보가 일치하지 않습니다.",
+          }),
+          { status: 400 },
+        ),
+      );
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual.status).toBe(422);
+    expect(actual.body).toMatchObject({
+      code: "REFUND_ACCOUNT_MISMATCH",
+      tossCode: "INVALID_REFUND_ACCOUNT_INFO",
+    });
+    expect(hoisted.userRpc).not.toHaveBeenCalled();
+  });
+
+  test("학부모 명의 계좌 신청은 토스를 부르기 전에 409 REFUND_PARENT_ACCOUNT 로 막고 현금 환급으로 안내한다", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    const row = kit.state.rows.refund_requests;
+    kit.state.rows.refund_requests = (...args: unknown[]) => ({
+      ...(row as (...a: unknown[]) => Record<string, unknown>)(...args),
+      account_parent_named: true,
+    });
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual.status).toBe(409);
+    expect(actual.body).toMatchObject({ code: "REFUND_PARENT_ACCOUNT" });
+    expect(hoisted.toss).not.toHaveBeenCalled();
+    expect(hoisted.userRpc).not.toHaveBeenCalled();
+  });
+
   test("POST 가 아니면 405 와 Allow", async () => {
     const kit = newKit();
     applyEnv(kit);

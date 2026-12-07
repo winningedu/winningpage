@@ -92,6 +92,7 @@ export interface TossCancelInput {
 
 const TOSS_PAYMENT_QUERY_URL = "https://api.tosspayments.com/v1/payments";
 const TOSS_CANCEL_PATH_SUFFIX = "cancel";
+const TOSS_INVALID_REFUND_ACCOUNT = "INVALID_REFUND_ACCOUNT_INFO";
 
 // 토스가 준 에러 코드는 우리 코드와 섞이지 않게 별도 멤버로 싣는다.
 function tossExtra(code: unknown): Record<string, unknown> | undefined {
@@ -251,7 +252,7 @@ export const completeRefund = createAdminApp()
       const { data: refundRequest, error: refundError } = await supabaseAdmin
         .from("refund_requests")
         .select(
-          "id, order_id, amount, reason, status, approval_status, refund_bank, refund_account, refund_holder",
+          "id, order_id, amount, reason, status, approval_status, refund_bank, refund_account, refund_holder, account_parent_named",
         )
         .eq("id", refundRequestId)
         .maybeSingle();
@@ -285,6 +286,15 @@ export const completeRefund = createAdminApp()
           409,
           "지금 상태에서는 환불 완료 처리를 할 수 없습니다.",
           COMPLETE_REFUND_CODE.STATUS_NOT_REFUNDABLE,
+        );
+      }
+
+      // 학부모 명의 계좌로 받는 신청은 토스가 예금주와 구매자명을 대조해 거절하므로 토스를 부르지 않는다. 어드민이 현금 환급(fn_start_cash_refund)으로 처리한다.
+      if (refundRequest.account_parent_named) {
+        throw problem(
+          409,
+          "학부모 명의 계좌로 받는 환불 신청입니다. 현금 환급으로 처리해 주세요.",
+          COMPLETE_REFUND_CODE.REFUND_PARENT_ACCOUNT,
         );
       }
 
@@ -388,6 +398,15 @@ export const completeRefund = createAdminApp()
         if (!cancelRes.ok) {
           // 돈이 안 움직였다. DB 를 건드리지 않고 토스 에러를 그대로 올린다.
           console.error("토스 결제취소 실패:", refundRequestId, cancelData);
+          // 토스가 환불계좌의 번호나 예금주가 결제 구매자명과 다르다고 한 경우다. 우리가 이름을 따로 대조하지 않고 토스 판정을 그대로 알린다.
+          if (cancelData?.code === TOSS_INVALID_REFUND_ACCOUNT) {
+            throw problem(
+              422,
+              "환불계좌의 예금주가 결제한 구매자명과 달라 토스가 환불을 거절했습니다. 학생 명의 계좌인지 확인하고, 학생 명의 계좌가 없으면 학부모 명의 계좌로 현금 환급 처리해 주세요.",
+              COMPLETE_REFUND_CODE.REFUND_ACCOUNT_MISMATCH,
+              tossExtra(cancelData.code),
+            );
+          }
           throw problem(
             cancelRes.status,
             cancelData?.message || "토스 결제취소에 실패했습니다.",
