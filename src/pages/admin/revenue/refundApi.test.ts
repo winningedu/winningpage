@@ -51,4 +51,15 @@ describe("completeCardRefund", () => {
     expect(keyOf(1)).toBe(keyOf(0));
     expect(keyOf(2)).not.toBe(keyOf(1));
   });
+
+  it("서버 응답(5xx)을 받은 뒤 다시 시도하면 새 키를 쓴다(토스 기존 취소 조회 복구가 다시 돈다)", async () => {
+    mocks.post.mockRejectedValueOnce(
+      new ApiError({ status: 502, code: "TOSS_CANCEL_FAILED", detail: "x" }),
+    );
+    await expect(completeCardRefund(9)).rejects.toThrow();
+    mocks.post.mockResolvedValue({});
+    await completeCardRefund(9);
+
+    expect(keyOf(1)).not.toBe(keyOf(0));
+  });
 });

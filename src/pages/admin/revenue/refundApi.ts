@@ -2,7 +2,7 @@
 // 돈과 환불 상태를 바꾸는 POST 는 Idempotency-Key 를 싣는다(@/lib/http/idempotency). 실패한 같은 요청은 같은 키, 성공 뒤에는 새 키다.
 
 import { queryOptions } from "@tanstack/react-query";
-import { api } from "@/lib/http/client";
+import { ApiError, api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
 import { completeRefundResponse } from "../../../../shared/payment/complete-refund.js";
 import {
@@ -87,9 +87,17 @@ export async function completeCardRefund(refundRequestId: number) {
   const path = "complete-refund";
   const json = { refundRequestId };
   const call = cardRefundKey.start(path, json);
-  const result = await api
-    .post(path, { json, headers: call.headers })
-    .json(completeRefundResponse);
-  call.done();
-  return result;
+  try {
+    const result = await api
+      .post(path, { json, headers: call.headers })
+      .json(completeRefundResponse);
+    call.done();
+    return result;
+  } catch (error) {
+    // 서버는 5xx 도 끝난 결과로 24시간 저장해 같은 키에 그대로 돌려준다. 5xx 뒤의 다시 시도는 라우트를
+    // 다시 돌려야 하므로(토스에 이미 있는 취소 조회, 환불 건 id 로 고정한 토스 멱등 키가 두 번째 줄이다)
+    // 응답을 받았으면 키를 푼다. 응답을 못 받은 재전송(네트워크, 타임아웃)만 같은 키를 쓴다.
+    if (error instanceof ApiError && error.status !== null) call.done();
+    throw error;
+  }
 }
