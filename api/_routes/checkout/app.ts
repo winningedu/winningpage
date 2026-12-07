@@ -3,5 +3,9 @@
 
 import { userFactory } from "../../_lib/hono/factory.js";
 import { checkoutOrder } from "./order.js";
+import { usableCoupons } from "./usable-coupons.js";
 
-export const checkout = userFactory.createApp().route("/order", checkoutOrder);
+export const checkout = userFactory
+  .createApp()
+  .route("/order", checkoutOrder)
+  .route("/usable-coupons", usableCoupons);
