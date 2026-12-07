@@ -4,7 +4,9 @@
 
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { completeRefund } from "./complete-refund.js";
+import { tossWebhook } from "./toss-webhook.js";
 
 export const payment = publicFactory
   .createApp()
-  .route("/complete-refund", completeRefund);
+  .route("/complete-refund", completeRefund)
+  .route("/toss-webhook", tossWebhook);

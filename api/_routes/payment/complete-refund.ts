@@ -420,8 +420,9 @@ export const completeRefund = createAdminApp()
       const { data: completeResult, error: completeError } = await userClient(
         c,
       ).rpc("fn_complete_refund", {
-        p_refund_request_id: refundRequestId,
-        p_admin_memo: null,
+        // PostgREST 는 문자열 id 도 받는다(이전 핸들러가 본문 값을 그대로 보냈다). 생성 타입은 number, string 이다.
+        p_refund_request_id: refundRequestId as number,
+        p_admin_memo: null as unknown as string,
       });
 
       if (completeError) {

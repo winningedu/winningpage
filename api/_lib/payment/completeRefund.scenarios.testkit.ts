@@ -8,7 +8,19 @@ import {
   timeoutError,
 } from "./paymentParity.testkit.js";
 
-const REFUND = {
+interface RefundRow {
+  id: number;
+  order_id: string;
+  amount: number;
+  reason: string;
+  status: string;
+  approval_status: string;
+  refund_bank: string | null;
+  refund_account: string | null;
+  refund_holder: string | null;
+}
+
+const REFUND: RefundRow = {
   id: 7,
   order_id: "o1",
   amount: 5000,
@@ -24,7 +36,7 @@ const CANCELLED = {
   cancels: [{ cancelAmount: 5000, cancelReason: "[rr:7] 단순 변심" }],
 };
 
-function base(kit: PaymentKit, overrides: Partial<typeof REFUND> = {}) {
+function base(kit: PaymentKit, overrides: Partial<RefundRow> = {}) {
   kit.state.rows.profiles = () => ({ role: "admin" });
   kit.state.rows.refund_requests = () => ({ ...REFUND, ...overrides });
   kit.state.rows.orders = () => ({ id: "o1", payment_key: "pk1", raw: {} });

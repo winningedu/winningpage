@@ -72,7 +72,7 @@ test("이전 toss-webhook 의 시나리오별 결과를 기록한다", async () 
       effects: effectsOf(kit),
     });
   }
-  await expect(JSON.stringify(recorded, null, 2)).toMatchFileSnapshot(
+  await expect(`${JSON.stringify(recorded, null, 2)}\n`).toMatchFileSnapshot(
     "../../_lib/payment/recorded/toss-webhook.json",
   );
 });
