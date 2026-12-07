@@ -4,6 +4,14 @@
 // 휴대폰에서는 화면 전체를 쓴다.
 
 import { DialogContentBox } from "@/components/DialogContentBox";
+import PerformanceReportSurface from "@/components/performance/report/PerformanceReportSurface";
+import SectionedReportView, {
+  getVisibleSections,
+} from "@/components/performance/report/SectionedReportView";
+import {
+  normalizeScore,
+  ScoreCard,
+} from "@/components/performance/step5/EvaluationReportModal";
 import StoredDiagnosisReport from "@/components/renewal/report/StoredDiagnosisReport";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
@@ -17,6 +25,10 @@ interface ReportViewerProps {
   fallbackTitle: string;
   onClose: () => void;
 }
+
+/** 설계 리포트와 평가 리포트처럼 한 서비스의 리포트 둘을 위아래로 놓을 때의 제목. */
+const PART_HEADING =
+  "break-words text-app-card-title font-bold text-ink-strong";
 
 const PRINT_RULE =
   "@media print { .coaching-report-viewer { display: none !important; } }";
@@ -69,6 +81,36 @@ export default function ReportViewer({
               )}
               {data?.service === "diagnosis" && (
                 <StoredDiagnosisReport row={data.report} readOnly />
+              )}
+              {data?.service === "performance" && (
+                <>
+                  {data.design && (
+                    <section className="flex flex-col gap-4">
+                      <h3 className={PART_HEADING}>설계 리포트</h3>
+                      <PerformanceReportSurface>
+                        <SectionedReportView
+                          sections={getVisibleSections(data.design.sections)}
+                        />
+                      </PerformanceReportSurface>
+                    </section>
+                  )}
+                  {data.evaluation && (
+                    <section className="flex flex-col gap-4">
+                      <h3 className={PART_HEADING}>평가 리포트</h3>
+                      <PerformanceReportSurface className="flex flex-col gap-10">
+                        <ScoreCard
+                          score={normalizeScore(data.evaluation.score)}
+                          summary={data.evaluation.summary.trim()}
+                        />
+                        <SectionedReportView
+                          sections={getVisibleSections(
+                            data.evaluation.sections,
+                          )}
+                        />
+                      </PerformanceReportSurface>
+                    </section>
+                  )}
+                </>
               )}
               {text?.summary && (
                 <p className="break-words text-app-body text-ink-strong">

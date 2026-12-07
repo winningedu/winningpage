@@ -104,4 +104,47 @@ describe("ReportViewer", () => {
     expect(viewer.querySelector(".fd-mobile-notice")).toBeNull();
     expectViewOnly(viewer);
   });
+
+  it("수행평가는 설계 리포트와 평가 리포트를 학생과 같은 섹션 뷰로 함께 그린다", async () => {
+    const viewer = await show("performance", {
+      service: "performance",
+      title: "수행평가 리포트",
+      design: {
+        sections: [
+          {
+            id: "topic",
+            label: "주제 설계",
+            blocks: [
+              {
+                kind: "keyValue",
+                rows: [{ label: "주제명", content: "광합성 속도" }],
+              },
+            ],
+          },
+        ],
+      },
+      evaluation: {
+        score: 80,
+        summary: "수행평가 종합 의견",
+        sections: [{ id: "fix", label: "보완할 점", text: "근거를 더 쓰세요" }],
+      },
+    });
+    expect(
+      await within(viewer).findByRole("heading", { name: "설계 리포트" }),
+    ).toBeTruthy();
+    expect(
+      within(viewer).getByRole("heading", { name: "평가 리포트" }),
+    ).toBeTruthy();
+    expect(
+      within(viewer).getByRole("heading", { name: "주제 설계" }),
+    ).toBeTruthy();
+    expect(within(viewer).getByText("광합성 속도")).toBeTruthy();
+    expect(within(viewer).getByText("100점 만점에 80점")).toBeTruthy();
+    expect(within(viewer).getByText("수행평가 종합 의견")).toBeTruthy();
+    expect(within(viewer).getByText("근거를 더 쓰세요")).toBeTruthy();
+    expect(viewer.querySelectorAll(".performance-report-surface").length).toBe(
+      2,
+    );
+    expectViewOnly(viewer);
+  });
 });

@@ -29,10 +29,10 @@ const diagnosisReportSchema = z.object({
 
 /** 수행평가 리포트 섹션. 학생 화면(SectionedReportView)이 읽는 칸만 둔다. */
 const performanceSectionSchema = z.object({
-  id: z.string().optional(),
+  id: z.string().exactOptional(),
   label: z.string(),
-  text: z.string().optional(),
-  blocks: z.array(z.record(z.string(), z.unknown())).optional(),
+  text: z.string().exactOptional(),
+  blocks: z.array(z.record(z.string(), z.unknown())).exactOptional(),
 });
 
 /** 수행평가: 같은 세션의 설계 리포트와 평가 리포트. 없는 쪽은 null 이다. */
