@@ -1,12 +1,20 @@
 // PaymentDetailModal의 "현금영수증 보기" 버튼(QA 시트 행310) 노출 조건 회귀
 // 테스트. order_items에 product_id를 주지 않아 useBundleCompositionMap의
-// supabase 조회가 트리거되지 않는다(빈 productIds → key="" → early return,
-// bundleComposition.ts 참고) — 별도 모킹 없이 렌더 가능하다.
+// 서버 조회가 트리거되지 않는다(빈 productIds → key="" → enabled false,
+// bundleComposition.ts 참고). 훅이 react-query 라 QueryClientProvider 로 감싼다.
 
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render as rtlRender, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import PaymentDetailModal from "./PaymentDetailModal";
+
+function render(ui: ReactElement) {
+  return rtlRender(
+    <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>,
+  );
+}
 
 const BASE_ORDER = {
   id: "order_1",

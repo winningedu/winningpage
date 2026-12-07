@@ -13,6 +13,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/config/site", () => ({ site: mocks.site }));
 vi.mock("react-router", () => ({ useNavigate: () => vi.fn() }));
+// 번들 구성 훅은 react-query 라 이 테스트의 관심 밖이다(이 화면의 카탈로그 구성 줄만 쓴다).
+vi.mock("@/components/mypage/bundleComposition", () => ({
+  useBundleCompositionMap: () => new Map(),
+}));
 vi.mock("@/context/AuthProvider", () => ({
   useAuth: () => ({ user: { id: "student-1" } }),
 }));
