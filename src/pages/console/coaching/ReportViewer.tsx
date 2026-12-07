@@ -5,6 +5,7 @@
 
 import type { ReactNode } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
+import DirectionReportBody from "@/components/goal/report/DirectionReportBody";
 import GrowthReportBody from "@/components/growth/report/ReportBody";
 import DesignBody from "@/components/inquiry/design/DesignBody";
 import EvaluationBody from "@/components/inquiry/evaluate/EvaluationBody";
@@ -138,6 +139,24 @@ export default function ReportViewer({
                   {data.evaluation && (
                     <ReportPart title="평가 리포트">
                       <EvaluationBody evaluation={data.evaluation} compact />
+                    </ReportPart>
+                  )}
+                </>
+              )}
+              {data?.service === "goal" && (
+                <>
+                  {data.naesin && (
+                    <ReportPart title="내신 리포트">
+                      <DirectionReportBody
+                        report={{ ...data.naesin, periodChips: [] }}
+                      />
+                    </ReportPart>
+                  )}
+                  {data.jeongsi && (
+                    <ReportPart title="정시 리포트">
+                      <DirectionReportBody
+                        report={{ ...data.jeongsi, periodChips: [] }}
+                      />
                     </ReportPart>
                   )}
                 </>

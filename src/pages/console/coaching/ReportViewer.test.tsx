@@ -224,4 +224,44 @@ describe("ReportViewer", () => {
     expect(within(viewer).getByRole("region", { name: "총점" })).toBeTruthy();
     expectViewOnly(viewer);
   });
+
+  it("목표관리는 학생과 같은 학습방향 리포트 본문으로 그리고 탭과 회차 선택은 두지 않는다", async () => {
+    const viewer = await show("goal", {
+      service: "goal",
+      title: "목표관리 리포트",
+      naesin: {
+        heading: "1학기 기말",
+        meta: "5등급제",
+        scaleMax: 5,
+        summary: {
+          meta: "5등급제",
+          typeLabel: "균형형",
+          body: "고르게 관리하고 있어요",
+        },
+        subjects: [
+          {
+            key: "korean",
+            name: "국어",
+            grade: 2.4,
+            zoneLabel: "유지",
+            badge: "2.40 등급",
+            body: "독서량을 늘려요",
+            materials: ["책 한 권"],
+          },
+        ],
+      },
+      jeongsi: null,
+    });
+    expect(
+      await within(viewer).findByRole("heading", { name: "내신 리포트" }),
+    ).toBeTruthy();
+    expect(
+      within(viewer).queryByRole("heading", { name: "정시 리포트" }),
+    ).toBeNull();
+    expect(within(viewer).getByText("1학기 기말")).toBeTruthy();
+    expect(within(viewer).getByText("균형형")).toBeTruthy();
+    expect(within(viewer).getByText("독서량을 늘려요")).toBeTruthy();
+    expect(within(viewer).queryByRole("tab")).toBeNull();
+    expectViewOnly(viewer);
+  });
 });

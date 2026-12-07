@@ -35,11 +35,12 @@ interface DirectionReport {
   }>;
 }
 
+/** 탭과 회차 핸들러가 없으면(교사 콘솔 열람 전용) 탭과 회차 칩을 그리지 않는다. */
 interface DirectionReportBodyProps {
-  tab: string;
-  onTabChange: (value: string) => void;
+  tab?: string;
+  onTabChange?: (value: string) => void;
   report: DirectionReport;
-  onPeriodChange: (value: string) => void;
+  onPeriodChange?: (value: string) => void;
 }
 
 const TAB_OPTIONS = [
@@ -57,14 +58,16 @@ export default function DirectionReportBody({
     <>
       <GoalPageHeader title={report.heading} meta={report.meta} />
       <div className="max-w-goal-content flex flex-col gap-7 px-4 pb-24 md:px-12">
-        <GoalTabs
-          tabs={TAB_OPTIONS}
-          value={tab}
-          onChange={onTabChange}
-          ariaLabel="리포트 유형"
-          gap="1.25rem"
-        />
-        {report.periodChips.length > 0 && (
+        {tab !== undefined && onTabChange && (
+          <GoalTabs
+            tabs={TAB_OPTIONS}
+            value={tab}
+            onChange={onTabChange}
+            ariaLabel="리포트 유형"
+            gap="1.25rem"
+          />
+        )}
+        {onPeriodChange && report.periodChips.length > 0 && (
           <PeriodChipRow
             options={report.periodChips}
             value={report.activePeriod}
