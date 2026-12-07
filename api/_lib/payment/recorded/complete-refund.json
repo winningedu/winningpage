@@ -1,0 +1,1380 @@
+{
+  "보기 권한뿐이면 403": {
+    "status": 403,
+    "body": {
+      "type": "about:blank",
+      "title": "Forbidden",
+      "status": 403,
+      "detail": "이 메뉴를 쓸 권한이 없습니다.",
+      "code": "FORBIDDEN"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "QA 관리자는 403 QA_ACCOUNT_READ_ONLY": {
+    "status": 403,
+    "body": {
+      "code": "QA_ACCOUNT_READ_ONLY",
+      "detail": "QA 계정이라 이 기능은 작동하지 않아요.",
+      "type": "about:blank",
+      "title": "Forbidden",
+      "status": 403
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "refundRequestId 없음은 400 VALIDATION_FAILED": {
+    "status": 400,
+    "body": {
+      "errors": [
+        {
+          "path": "refundRequestId",
+          "message": "refundRequestId 가 필요합니다."
+        }
+      ],
+      "type": "about:blank",
+      "title": "Bad Request",
+      "status": 400,
+      "detail": "요청 값이 올바르지 않아요.",
+      "code": "VALIDATION_FAILED"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "문자열 id 도 받는다": {
+    "status": 200,
+    "body": {
+      "refund": {
+        "id": 7,
+        "status": "completed"
+      }
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "refund_requests",
+          "values": {
+            "toss_cancel": {
+              "cancels": []
+            }
+          },
+          "filters": {
+            "id": "7"
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/pk1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/pk1/cancel",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json",
+            "Idempotency-Key": "refund-request-7"
+          },
+          "body": {
+            "cancelReason": "[rr:7] 단순 변심",
+            "cancelAmount": 5000
+          }
+        }
+      ],
+      "userClients": [
+        {
+          "url": "https://w.supabase.co",
+          "key": "pub-key",
+          "token": "Bearer token",
+          "rpcs": [
+            {
+              "name": "fn_complete_refund",
+              "args": {
+                "p_refund_request_id": "7",
+                "p_admin_memo": null
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "없는 환불 신청은 404": {
+    "status": 404,
+    "body": {
+      "type": "about:blank",
+      "title": "Not Found",
+      "status": 404,
+      "detail": "환불 신청을 찾을 수 없습니다.",
+      "code": "REFUND_NOT_FOUND"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "이미 완료된 건은 alreadyCompleted": {
+    "status": 200,
+    "body": {
+      "alreadyCompleted": true
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "승인 전 신청은 409 WC035": {
+    "status": 409,
+    "body": {
+      "type": "about:blank",
+      "title": "Conflict",
+      "status": 409,
+      "detail": "아직 승인되지 않은 환불 신청입니다.",
+      "code": "WC035"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "거절 상태는 409 WC036": {
+    "status": 409,
+    "body": {
+      "type": "about:blank",
+      "title": "Conflict",
+      "status": 409,
+      "detail": "지금 상태에서는 환불 완료 처리를 할 수 없습니다.",
+      "code": "WC036"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "접수 상태는 409 WC036": {
+    "status": 409,
+    "body": {
+      "type": "about:blank",
+      "title": "Conflict",
+      "status": 409,
+      "detail": "지금 상태에서는 환불 완료 처리를 할 수 없습니다.",
+      "code": "WC036"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "검토중 상태는 409 WC036": {
+    "status": 409,
+    "body": {
+      "type": "about:blank",
+      "title": "Conflict",
+      "status": 409,
+      "detail": "지금 상태에서는 환불 완료 처리를 할 수 없습니다.",
+      "code": "WC036"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "현금처리중 상태는 409 WC036": {
+    "status": 409,
+    "body": {
+      "type": "about:blank",
+      "title": "Conflict",
+      "status": 409,
+      "detail": "지금 상태에서는 환불 완료 처리를 할 수 없습니다.",
+      "code": "WC036"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "이전 처리중 건은 카드 환불을 진행한다": {
+    "status": 200,
+    "body": {
+      "refund": {
+        "id": 7,
+        "status": "completed"
+      }
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "refund_requests",
+          "values": {
+            "toss_cancel": {
+              "cancelAmount": 5000,
+              "cancelReason": "[rr:7] 단순 변심"
+            }
+          },
+          "filters": {
+            "id": 7
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/pk1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": [
+        {
+          "url": "https://w.supabase.co",
+          "key": "pub-key",
+          "token": "Bearer token",
+          "rpcs": [
+            {
+              "name": "fn_complete_refund",
+              "args": {
+                "p_refund_request_id": 7,
+                "p_admin_memo": null
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "주문이 없으면 404": {
+    "status": 404,
+    "body": {
+      "type": "about:blank",
+      "title": "Not Found",
+      "status": 404,
+      "detail": "주문을 찾을 수 없습니다.",
+      "code": "ORDER_NOT_FOUND"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "승인 키가 없으면 409 PAYMENT_KEY_MISSING": {
+    "status": 409,
+    "body": {
+      "type": "about:blank",
+      "title": "Conflict",
+      "status": 409,
+      "detail": "결제 승인 키가 없어 토스 결제취소를 진행할 수 없습니다.",
+      "code": "PAYMENT_KEY_MISSING"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "토스 시크릿이 없으면 500": {
+    "status": 500,
+    "body": {
+      "type": "about:blank",
+      "title": "Internal Server Error",
+      "status": 500,
+      "detail": "서버에 TOSS_SECRET_KEY 가 설정되지 않았습니다.",
+      "code": "TOSS_SECRET_MISSING"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "결제 조회 타임아웃은 500": {
+    "status": 500,
+    "body": {
+      "type": "about:blank",
+      "title": "Internal Server Error",
+      "status": 500,
+      "detail": "환불 완료 처리 중 오류가 발생했습니다.",
+      "code": "INTERNAL_ERROR"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/pk1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "취소 요청 타임아웃은 500": {
+    "status": 500,
+    "body": {
+      "type": "about:blank",
+      "title": "Internal Server Error",
+      "status": 500,
+      "detail": "환불 완료 처리 중 오류가 발생했습니다.",
+      "code": "INTERNAL_ERROR"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/pk1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/pk1/cancel",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json",
+            "Idempotency-Key": "refund-request-7"
+          },
+          "body": {
+            "cancelReason": "[rr:7] 단순 변심",
+            "cancelAmount": 5000
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "결제 조회 실패는 502 TOSS_QUERY_FAILED": {
+    "status": 502,
+    "body": {
+      "tossCode": "NOT_FOUND_PAYMENT",
+      "type": "about:blank",
+      "title": "Bad Gateway",
+      "status": 502,
+      "detail": "결제를 찾을 수 없어요",
+      "code": "TOSS_QUERY_FAILED"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/pk1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "결제 조회 실패에 메시지가 없으면 고정 문구": {
+    "status": 502,
+    "body": {
+      "type": "about:blank",
+      "title": "Bad Gateway",
+      "status": 502,
+      "detail": "토스 결제 조회에 실패했습니다.",
+      "code": "TOSS_QUERY_FAILED"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/pk1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "가상계좌인데 환불계좌가 없으면 422": {
+    "status": 422,
+    "body": {
+      "type": "about:blank",
+      "title": "Unprocessable Entity",
+      "status": 422,
+      "detail": "가상계좌 환불에는 환불계좌(은행/계좌번호/예금주) 정보가 필요합니다.",
+      "code": "REFUND_ACCOUNT_REQUIRED"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/pk1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "가상계좌 환불은 환불계좌를 취소 요청에 싣는다": {
+    "status": 200,
+    "body": {
+      "refund": {
+        "id": 7,
+        "status": "completed"
+      }
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "refund_requests",
+          "values": {
+            "toss_cancel": {
+              "cancelAmount": 5000,
+              "cancelReason": "[rr:7] 단순 변심"
+            }
+          },
+          "filters": {
+            "id": 7
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/pk1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/pk1/cancel",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json",
+            "Idempotency-Key": "refund-request-7"
+          },
+          "body": {
+            "cancelReason": "[rr:7] 단순 변심",
+            "cancelAmount": 5000,
+            "refundReceiveAccount": {
+              "bank": "088",
+              "accountNumber": "11012345678",
+              "holderName": "홍길동"
+            }
+          }
+        }
+      ],
+      "userClients": [
+        {
+          "url": "https://w.supabase.co",
+          "key": "pub-key",
+          "token": "Bearer token",
+          "rpcs": [
+            {
+              "name": "fn_complete_refund",
+              "args": {
+                "p_refund_request_id": 7,
+                "p_admin_memo": null
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "취소 실패는 토스 상태를 유지한다": {
+    "status": 400,
+    "body": {
+      "tossCode": "ALREADY_CANCELED_PAYMENT",
+      "type": "about:blank",
+      "title": "Bad Request",
+      "status": 400,
+      "detail": "이미 취소됨",
+      "code": "TOSS_CANCEL_FAILED"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/pk1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/pk1/cancel",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json",
+            "Idempotency-Key": "refund-request-7"
+          },
+          "body": {
+            "cancelReason": "[rr:7] 단순 변심",
+            "cancelAmount": 5000
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "취소 실패에 메시지가 없으면 고정 문구": {
+    "status": 400,
+    "body": {
+      "type": "about:blank",
+      "title": "Bad Request",
+      "status": 400,
+      "detail": "토스 결제취소에 실패했습니다.",
+      "code": "TOSS_CANCEL_FAILED"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/pk1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/pk1/cancel",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json",
+            "Idempotency-Key": "refund-request-7"
+          },
+          "body": {
+            "cancelReason": "[rr:7] 단순 변심",
+            "cancelAmount": 5000
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "새 취소는 환불 건 고정 Idempotency-Key 와 태그 사유로 나간다": {
+    "status": 200,
+    "body": {
+      "refund": {
+        "id": 7,
+        "status": "completed"
+      }
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "refund_requests",
+          "values": {
+            "toss_cancel": {
+              "cancelAmount": 5000,
+              "cancelReason": "[rr:7] 단순 변심"
+            }
+          },
+          "filters": {
+            "id": 7
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/pk1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/pk1/cancel",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json",
+            "Idempotency-Key": "refund-request-7"
+          },
+          "body": {
+            "cancelReason": "[rr:7] 단순 변심",
+            "cancelAmount": 5000
+          }
+        }
+      ],
+      "userClients": [
+        {
+          "url": "https://w.supabase.co",
+          "key": "pub-key",
+          "token": "Bearer token",
+          "rpcs": [
+            {
+              "name": "fn_complete_refund",
+              "args": {
+                "p_refund_request_id": 7,
+                "p_admin_memo": null
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "새 취소 응답에 매칭 항목이 없으면 응답 원본을 증빙으로 저장한다": {
+    "status": 200,
+    "body": {
+      "refund": {
+        "id": 7,
+        "status": "completed"
+      }
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "refund_requests",
+          "values": {
+            "toss_cancel": {
+              "cancels": [],
+              "status": "CANCELED"
+            }
+          },
+          "filters": {
+            "id": 7
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/pk1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/pk1/cancel",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json",
+            "Idempotency-Key": "refund-request-7"
+          },
+          "body": {
+            "cancelReason": "[rr:7] 단순 변심",
+            "cancelAmount": 5000
+          }
+        }
+      ],
+      "userClients": [
+        {
+          "url": "https://w.supabase.co",
+          "key": "pub-key",
+          "token": "Bearer token",
+          "rpcs": [
+            {
+              "name": "fn_complete_refund",
+              "args": {
+                "p_refund_request_id": 7,
+                "p_admin_memo": null
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "기취소가 있으면 새 취소 없이 증빙을 저장하고 어드민 토큰으로 완료한다": {
+    "status": 200,
+    "body": {
+      "refund": {
+        "id": 7,
+        "status": "completed"
+      }
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "refund_requests",
+          "values": {
+            "toss_cancel": {
+              "cancelAmount": 5000,
+              "cancelReason": "[rr:7] 단순 변심"
+            }
+          },
+          "filters": {
+            "id": 7
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/pk1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": [
+        {
+          "url": "https://w.supabase.co",
+          "key": "pub-key",
+          "token": "Bearer token",
+          "rpcs": [
+            {
+              "name": "fn_complete_refund",
+              "args": {
+                "p_refund_request_id": 7,
+                "p_admin_memo": null
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "증빙 저장이 실패해도 완료를 이어간다": {
+    "status": 200,
+    "body": {
+      "refund": {
+        "id": 7,
+        "status": "completed"
+      }
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "refund_requests",
+          "values": {
+            "toss_cancel": {
+              "cancelAmount": 5000,
+              "cancelReason": "[rr:7] 단순 변심"
+            }
+          },
+          "filters": {
+            "id": 7
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/pk1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": [
+        {
+          "url": "https://w.supabase.co",
+          "key": "pub-key",
+          "token": "Bearer token",
+          "rpcs": [
+            {
+              "name": "fn_complete_refund",
+              "args": {
+                "p_refund_request_id": 7,
+                "p_admin_memo": null
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "완료 RPC 가 WC 코드로 실패하면 409 이고 그 코드를 쓴다": {
+    "status": 409,
+    "body": {
+      "type": "about:blank",
+      "title": "Conflict",
+      "status": 409,
+      "detail": "환불 완료된 주문",
+      "code": "WC039"
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "refund_requests",
+          "values": {
+            "toss_cancel": {
+              "cancelAmount": 5000,
+              "cancelReason": "[rr:7] 단순 변심"
+            }
+          },
+          "filters": {
+            "id": 7
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/pk1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": [
+        {
+          "url": "https://w.supabase.co",
+          "key": "pub-key",
+          "token": "Bearer token",
+          "rpcs": [
+            {
+              "name": "fn_complete_refund",
+              "args": {
+                "p_refund_request_id": 7,
+                "p_admin_memo": null
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "완료 RPC 오류에 코드가 없으면 고정 문구": {
+    "status": 409,
+    "body": {
+      "type": "about:blank",
+      "title": "Conflict",
+      "status": 409,
+      "detail": "환불 완료 처리에 실패했습니다. 잠시 뒤 다시 눌러 주세요.",
+      "code": "REFUND_COMPLETE_FAILED"
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "refund_requests",
+          "values": {
+            "toss_cancel": {
+              "cancelAmount": 5000,
+              "cancelReason": "[rr:7] 단순 변심"
+            }
+          },
+          "filters": {
+            "id": 7
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/pk1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": [
+        {
+          "url": "https://w.supabase.co",
+          "key": "pub-key",
+          "token": "Bearer token",
+          "rpcs": [
+            {
+              "name": "fn_complete_refund",
+              "args": {
+                "p_refund_request_id": 7,
+                "p_admin_memo": null
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "WC 가 아닌 DB 오류 코드는 응답에 싣지 않는다": {
+    "status": 409,
+    "body": {
+      "type": "about:blank",
+      "title": "Conflict",
+      "status": 409,
+      "detail": "환불 완료 처리에 실패했습니다. 잠시 뒤 다시 눌러 주세요.",
+      "code": "REFUND_COMPLETE_FAILED"
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "refund_requests",
+          "values": {
+            "toss_cancel": {
+              "cancelAmount": 5000,
+              "cancelReason": "[rr:7] 단순 변심"
+            }
+          },
+          "filters": {
+            "id": 7
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        },
+        {
+          "name": "fn_admin_effective_permissions",
+          "args": {
+            "p_profile_id": "profile-1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/pk1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": [
+        {
+          "url": "https://w.supabase.co",
+          "key": "pub-key",
+          "token": "Bearer token",
+          "rpcs": [
+            {
+              "name": "fn_complete_refund",
+              "args": {
+                "p_refund_request_id": 7,
+                "p_admin_memo": null
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
