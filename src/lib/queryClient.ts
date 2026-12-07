@@ -30,6 +30,16 @@ import { ymdIn } from "./time/day";
 
 type PerformanceBootstrapPayload = z.output<typeof bootstrapResponse>;
 
+// receivedAtMs 는 타이머 응답을 받은 순간의 내 시각이라, 서버 시각과의 차이를 화면이 렌더 중에
+// Date.now() 없이 구하게 해 준다.
+interface GoalTimerSnapshot {
+  summary: Extract<
+    Awaited<ReturnType<typeof fetchGoalTimer>>,
+    { kind: "success" }
+  >["summary"];
+  receivedAtMs: number;
+}
+
 // 킥(다른 기기 로그인으로 인한 강제 세션 종료) 감지, 탭 focus 시
 // api/session-check를 물어본다(전역 기본값 refetchOnWindowFocus:true, 위
 // QueryClient 참고). 폴링, Realtime은 쓰지 않는다, focus 시점에만 확인해도
@@ -233,18 +243,9 @@ export function goalTimerSubjectsQueryOptions(userId: string | null) {
   });
 }
 
-// GET /api/goal/timer 열공 타이머 요약(Timer.tsx). receivedAtMs 는 응답을 받은 순간의 내 시각이라
-// 서버 시각과의 차이(clockOffsetMs)를 화면이 렌더 중에 Date.now() 없이 구하게 해 준다.
-// 실패(kind 가 error 등)는 던져서 이전 data 를 남긴 채 error 상태로 두고, 세션 없음과 권한 없음은
-// 예전처럼 화면을 바꾸지 않으려고 이전 data 를 그대로 돌려준다.
-interface GoalTimerSnapshot {
-  summary: Extract<
-    Awaited<ReturnType<typeof fetchGoalTimer>>,
-    { kind: "success" }
-  >["summary"];
-  receivedAtMs: number;
-}
-
+// GET /api/goal/timer 열공 타이머 요약(Timer.tsx). 실패(kind 가 error 등)는 던져서 이전 data 를
+// 남긴 채 error 상태로 두고, 세션 없음과 권한 없음은 예전처럼 화면을 바꾸지 않으려고 이전
+// data 를 그대로 돌려준다.
 export function goalTimerQueryOptions(userId: string | null) {
   return queryOptions({
     queryKey: ["goal", "timer", userId] as const,
