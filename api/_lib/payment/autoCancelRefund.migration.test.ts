@@ -170,6 +170,40 @@ test("자동 취소 성공은 주문 기록과 처리완료 카드취소 행을 
   expect(body).toMatch(/v_order\.raw \? 'auto_cancel'/);
 });
 
+// 같은 주문을 두 번 돌려주지 않는다: 자동 취소 성공은 열린 시스템 신청을 닫고, 이미 돌려준 금액이 있으면 거부한다(보안 검토 2026-12-07).
+test("자동 취소 성공은 열린 시스템 신청을 토스 취소로 완료 처리하고 새 행을 넣지 않는다", () => {
+  const body = functionBody(sql, "fn_record_auto_cancel");
+  const open = body.indexOf("r.status in ('approved', 'processing')");
+  expect(open).toBeGreaterThan(body.indexOf("pg_advisory_xact_lock"));
+  expect(body).toMatch(
+    /perform set_config\('winning\.refund_completing', v_open\.id::text, true\);/,
+  );
+  expect(body).toMatch(
+    /update public\.refund_requests\s+set status\s+= 'completed',[\s\S]*toss_cancel\s+= p_cancel,[\s\S]*where id = v_open\.id/,
+  );
+  // 열린 신청을 닫으면 insert 전에 돌아간다.
+  expect(body.indexOf("return v_row;", open)).toBeLessThan(
+    body.indexOf("insert into public.refund_requests"),
+  );
+});
+
+test("자동 취소 성공은 이미 완료나 현금처리중인 환불이 있으면 WC037 로 거부한다", () => {
+  const body = functionBody(sql, "fn_record_auto_cancel");
+  expect(body).toMatch(
+    /r\.status in \('completed', 'cash_pending'\)[\s\S]*errcode = 'WC037'/,
+  );
+  expect(body.indexOf("errcode = 'WC037'")).toBeLessThan(
+    body.indexOf("update public.orders"),
+  );
+});
+
+test("자동 취소가 기록된 주문에는 시스템 환불 신청을 열지 않는다", () => {
+  const body = functionBody(sql, "fn_open_auto_cancel_refund");
+  const guard = body.indexOf("v_order.raw ? 'auto_cancel'");
+  expect(guard).toBeGreaterThan(body.indexOf("for update"));
+  expect(guard).toBeLessThan(body.indexOf("update public.orders"));
+});
+
 test("새 함수는 service_role 만 부른다(한 문장 한 줄)", () => {
   for (const sig of [
     "fn_open_auto_cancel_refund(text, text, timestamptz, text, text, jsonb)",

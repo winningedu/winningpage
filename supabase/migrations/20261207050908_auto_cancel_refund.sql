@@ -39,6 +39,16 @@ begin
     raise exception 'order_not_closed' using errcode = 'WC133';
   end if;
 
+  -- 자동 취소가 이미 기록된 주문(fn_record_auto_cancel)은 돈이 돌아갔다. 신청을 새로 열지 않고 그 처리완료 행을 돌려준다.
+  if jsonb_typeof(v_order.raw) = 'object' and v_order.raw ? 'auto_cancel' then
+    select r.* into v_row
+      from public.refund_requests r
+     where r.order_id = p_order_id and r.created_by_system and r.status = 'completed'
+     order by r.id
+     limit 1;
+    return v_row;
+  end if;
+
   -- 실패 기록(카드)이나 입금 기록(가상계좌)을 주문 raw 에 얹는다. 토스 오류 코드는 이 기록에만 있고 고객이 보는 환불 사유에는 넣지 않는다.
   -- 가상계좌 입금은 환불처리(complete-refund)가 환불계좌를 실어 보내도록 raw.virtualAccount 를 채운다(승인 응답이 주문에 반영되지 않았을 수 있다).
   v_raw := case when jsonb_typeof(v_order.raw) = 'object' then v_order.raw else '{}'::jsonb end;
@@ -97,7 +107,7 @@ $$;
 
 alter function public.fn_open_auto_cancel_refund(text, text, timestamptz, text, text, jsonb) owner to postgres;
 
-comment on function public.fn_open_auto_cancel_refund(text, text, timestamptz, text, text, jsonb) is '반려, 대체로 닫힌 주문에 늦게 온 결제를 돌려줄 시스템 환불 신청(학부모 명의, 승인, 주문 전액)을 실패 또는 입금 기록과 한 트랜잭션에서 만든다. card_cancel_failed 는 토스 자동 취소 실패, virtual_account_deposit 은 가상계좌 입금(계좌 없음). 주문당 하나를 다시 쓴다. 닫히지 않은 주문은 WC133.';
+comment on function public.fn_open_auto_cancel_refund(text, text, timestamptz, text, text, jsonb) is '반려, 대체로 닫힌 주문에 늦게 온 결제를 돌려줄 시스템 환불 신청(학부모 명의, 승인, 주문 전액)을 실패 또는 입금 기록과 한 트랜잭션에서 만든다. card_cancel_failed 는 토스 자동 취소 실패, virtual_account_deposit 은 가상계좌 입금(계좌 없음). 주문당 하나를 다시 쓴다. 자동 취소가 이미 기록된 주문은 새로 열지 않고 그 처리완료 행을 돌려준다. 닫히지 않은 주문은 WC133.';
 
 revoke all on function public.fn_open_auto_cancel_refund(text, text, timestamptz, text, text, jsonb) from public, anon, authenticated;
 grant execute on function public.fn_open_auto_cancel_refund(text, text, timestamptz, text, text, jsonb) to service_role;
@@ -108,8 +118,10 @@ language plpgsql security definer
 set search_path to 'public', 'pg_temp'
 as $$
 declare
-  v_order public.orders;
-  v_row   public.refund_requests;
+  v_order   public.orders;
+  v_row     public.refund_requests;
+  v_open    public.refund_requests;
+  v_settled integer;
 begin
   perform pg_advisory_xact_lock(hashtextextended(p_order_id, 100));
 
@@ -132,6 +144,27 @@ begin
     return v_row;
   end if;
 
+  -- 앞선 자동 취소 실패로 연 시스템 신청(관리자 처리 전)이 있으면 그 신청을 이 토스 취소로 닫는다. 새 행을 넣으면 같은 결제를 두 번 돌려준다.
+  select r.* into v_open
+    from public.refund_requests r
+   where r.order_id = p_order_id
+     and r.created_by_system
+     and r.status in ('approved', 'processing')
+   order by r.id
+   limit 1
+   for update;
+
+  -- 이미 돌려준(완료) 금액이나 사람이 송금 중인(현금처리중) 금액이 있으면 전액 취소를 더 기록하지 않는다(fn_complete_refund 의 누적 상한과 같다).
+  select coalesce(sum(r.amount), 0) into v_settled
+    from public.refund_requests r
+   where r.order_id = p_order_id
+     and r.status in ('completed', 'cash_pending');
+  if v_settled + v_order.amount > v_order.amount then
+    raise exception 'refund_amount_exceeds_paid'
+      using errcode = 'WC037',
+            detail  = format('order_id=%s settled_amount=%s orders.amount=%s', p_order_id, v_settled, v_order.amount);
+  end if;
+
   update public.orders
      set status  = 'canceled',
          paid_at = coalesce(paid_at, p_paid_at),
@@ -139,6 +172,19 @@ begin
          raw     = case when jsonb_typeof(raw) = 'object' then raw else '{}'::jsonb end
                    || jsonb_build_object('auto_cancel', p_auto_cancel)
    where id = p_order_id;
+
+  if v_open.id is not null then
+    -- refund_requests_guard_direct_completion 은 이 설정이 있는 완료만 받는다(fn_complete_refund 와 같은 방식).
+    perform set_config('winning.refund_completing', v_open.id::text, true);
+    update public.refund_requests
+       set status        = 'completed',
+           refund_method = '카드취소',
+           toss_cancel   = p_cancel,
+           completed_at  = now()
+     where id = v_open.id
+    returning * into v_row;
+    return v_row;
+  end if;
 
   -- 환불 처리 대장(REV-04)의 처리완료 행. 처리자(processed_by)는 비워 대장이 시스템으로 보인다. 결제사 거래번호는 toss_cancel 의 transactionKey.
   -- 완료로 바로 넣는다. refund_requests_guard_direct_completion 은 UPDATE 트리거라 INSERT 에는 걸리지 않는다.
@@ -163,7 +209,7 @@ $$;
 
 alter function public.fn_record_auto_cancel(text, timestamptz, text, jsonb, jsonb) owner to postgres;
 
-comment on function public.fn_record_auto_cancel(text, timestamptz, text, jsonb, jsonb) is '반려, 대체로 닫힌 주문의 늦은 승인을 토스가 취소한 뒤 부른다. 주문을 canceled 로 두고 raw.auto_cancel 과 결제일을 남기며, 환불 처리 대장에 처리완료 카드취소 행(처리자 시스템)을 같은 트랜잭션으로 넣는다. 재전송은 같은 행을 돌려준다.';
+comment on function public.fn_record_auto_cancel(text, timestamptz, text, jsonb, jsonb) is '반려, 대체로 닫힌 주문의 늦은 승인을 토스가 취소한 뒤 부른다. 주문을 canceled 로 두고 raw.auto_cancel 과 결제일을 남기며, 환불 처리 대장에 처리완료 카드취소 행(처리자 시스템)을 같은 트랜잭션으로 넣는다. 관리자 처리 전인 시스템 신청이 있으면 새 행 대신 그 신청을 이 취소로 완료한다. 완료나 현금처리중 환불이 이미 있으면 WC037. 재전송은 같은 행을 돌려준다.';
 
 revoke all on function public.fn_record_auto_cancel(text, timestamptz, text, jsonb, jsonb) from public, anon, authenticated;
 grant execute on function public.fn_record_auto_cancel(text, timestamptz, text, jsonb, jsonb) to service_role;
