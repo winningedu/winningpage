@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import TodayGoalCard from "./TodayGoalCard";
 
@@ -40,5 +40,25 @@ describe("TodayGoalCard 달성률 행 반응형 레이아웃", () => {
     const card = container.firstElementChild;
     expect(card).toHaveClass("md:h-102.25");
     expect(card).not.toHaveClass("h-102.25");
+  });
+});
+
+describe("TodayGoalCard 입력값 동기화", () => {
+  test("서버 확정 학습 시간이 바뀌면 입력 중이던 값도 그 값으로 맞춘다", () => {
+    const { rerender } = render(
+      <TodayGoalCard timeZone="Asia/Seoul" data={data as never} />,
+    );
+    const input = screen.getByRole("spinbutton");
+    expect(input).toHaveValue(2);
+    fireEvent.change(input, { target: { value: "7" } });
+    expect(input).toHaveValue(7);
+
+    rerender(
+      <TodayGoalCard
+        timeZone="Asia/Seoul"
+        data={{ ...data, studyHours: 3.5 } as never}
+      />,
+    );
+    expect(screen.getByRole("spinbutton")).toHaveValue(3.5);
   });
 });

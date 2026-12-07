@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import AppModal from "@/components/goal/AppModal";
 import ModalField from "@/components/goal/ModalField";
 import SegmentedChipGroup from "@/components/goal/SegmentedChipGroup";
@@ -90,7 +90,16 @@ export default function AddScheduleFullModal({
   // 이 모달은 Schedules.jsx에 상시 마운트돼 `initial`이 최초 null → 값 있는 객체로 나중에 바뀔 수
   // 있다. useState 초기화자는 마운트 시 1회만 실행되므로 그 갱신을 반영하려면 `open`이 true로 바뀔
   // 때마다 폼을 다시 채워야 한다(AddWorkbookModal.jsx의 동일 패턴 준용).
-  useEffect(() => {
+  const [lastOpened, setLastOpened] = useState<{
+    open: boolean;
+    initial: ScheduleInitial | null;
+  } | null>(null);
+  if (
+    lastOpened === null ||
+    lastOpened.open !== open ||
+    lastOpened.initial !== initial
+  ) {
+    setLastOpened({ open, initial });
     if (open) {
       setScheduleType(initial?.scheduleType ?? EMPTY_FORM.scheduleType);
       setTitle(initial?.title ?? EMPTY_FORM.title);
@@ -98,7 +107,7 @@ export default function AddScheduleFullModal({
       setMemo(initial?.memo ?? EMPTY_FORM.memo);
       setErrorMessage("");
     }
-  }, [open, initial]);
+  }
 
   const canSubmit =
     Boolean(scheduleType) &&

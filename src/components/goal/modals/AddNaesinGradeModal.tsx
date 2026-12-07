@@ -1,5 +1,5 @@
 import type { ChangeEvent } from "react";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import AppModal from "@/components/goal/AppModal";
 import ModalField from "@/components/goal/ModalField";
 import { ymdIn } from "@/lib/time/day";
@@ -136,10 +136,18 @@ export default function AddNaesinGradeModal({
   // AppModal은 열려 있는 동안 언마운트되지 않는다(Dialog가 내부에서 열림 상태만 토글) —
   // 그래서 open으로 전환될 때마다 initialEntry 기준으로 폼을 다시 채운다(수정 대상이
   // 바뀌었거나, 직전 추가/수정 이후 남은 값을 지우기 위해).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: resetForm은 매 렌더 새로 생성되는 클로저라 deps에 넣으면 무한 루프가 된다 — open/initialEntry 변경 시에만 재실행하는 것이 의도.
-  useEffect(() => {
+  const [lastOpened, setLastOpened] = useState<{
+    open: boolean;
+    initialEntry: NaesinEntry | undefined;
+  } | null>(null);
+  if (
+    lastOpened === null ||
+    lastOpened.open !== open ||
+    lastOpened.initialEntry !== initialEntry
+  ) {
+    setLastOpened({ open, initialEntry });
     if (open) resetForm();
-  }, [open, initialEntry]);
+  }
 
   const canSubmit =
     !submitting &&
