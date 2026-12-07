@@ -176,4 +176,27 @@ describe("contentSummary", () => {
       }),
     ).toBe("학생 상세");
   });
+
+  const writeRow = (status: unknown) => ({
+    action: "update",
+    resourceKey: "tenants",
+    rowCount: null,
+    meta: { status },
+  });
+
+  test("2xx 쓰기 기록은 결과를 붙이지 않는다", () => {
+    expect(contentSummary(writeRow(200))).toBe("기관 계약 정보");
+  });
+
+  test("4xx 쓰기 기록은 실패와 상태 코드를 붙인다", () => {
+    expect(contentSummary(writeRow(422))).toBe("기관 계약 정보 실패(422)");
+  });
+
+  test("5xx 쓰기 기록은 실패와 상태 코드를 붙인다", () => {
+    expect(contentSummary(writeRow(500))).toBe("기관 계약 정보 실패(500)");
+  });
+
+  test("meta.status 가 문자열이면 출력이 바뀌지 않는다", () => {
+    expect(contentSummary(writeRow("inactive"))).toBe("기관 계약 정보");
+  });
 });

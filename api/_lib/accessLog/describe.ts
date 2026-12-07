@@ -174,7 +174,13 @@ export function contentSummary(entry: AccessLogContentInput): string {
   } else if (entry.action === "export" && entry.rowCount !== null) {
     detail = `반 ${entry.rowCount}`;
   }
-  return detail === "" ? label : `${label} (${detail})`;
+  const text = detail === "" ? label : `${label} (${detail})`;
+  // adminWrite 가 meta.status 에 HTTP 상태를 숫자로 남긴다. 문자열 status 는 다른 뜻이라 건드리지 않는다.
+  const status = entry.meta?.status;
+  if (typeof status === "number" && status >= 400) {
+    return `${text} 실패(${status})`;
+  }
+  return text;
 }
 
 export function actionsOfKind(kind: AccessLogKind): string[] {
