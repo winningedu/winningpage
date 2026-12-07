@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const kit = vi.hoisted(() => ({
   getUser: vi.fn(),
+  rpc: vi.fn(),
   render: vi.fn(),
   clientCreated: vi.fn(),
 }));
@@ -14,7 +15,7 @@ vi.mock("../supabaseAdmin.js", () => ({
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => {
     kit.clientCreated();
-    return { auth: { getUser: kit.getUser } };
+    return { auth: { getUser: kit.getUser }, rpc: kit.rpc };
   },
 }));
 
@@ -42,6 +43,7 @@ beforeEach(() => {
     data: { user: { id: `user-${userSeq}` } },
     error: null,
   });
+  kit.rpc.mockResolvedValue({ error: null });
   kit.render.mockResolvedValue(Buffer.from("%PDF-1.4 test"));
 });
 
@@ -54,6 +56,7 @@ function post(fields: Record<string, string>, as: "form" | "json" = "form") {
           ? "application/x-www-form-urlencoded"
           : "application/json",
       referer: "https://winningpage.vercel.app/services/goal",
+      "x-forwarded-for": "203.0.113.7",
     },
     body:
       as === "form"
@@ -81,7 +84,7 @@ describe("성공", () => {
 });
 
 describe("인증", () => {
-  test("token 이 없으면 401 problem 이고 DB 를 만들지 않는다", async () => {
+  test("token 이 없으면 401 problem 이고 getUser 를 부르지 않는다", async () => {
     const response = await post({ ...VALID, token: "" }, "json");
 
     expect(response.status).toBe(401);
@@ -93,7 +96,7 @@ describe("인증", () => {
       detail: "로그인이 필요합니다.",
       code: "UNAUTHENTICATED",
     });
-    expect(kit.clientCreated).not.toHaveBeenCalled();
+    expect(kit.getUser).not.toHaveBeenCalled();
   });
 
   test("토큰 검증이 실패하면 401 이다", async () => {
@@ -103,6 +106,72 @@ describe("인증", () => {
     expect(response.status).toBe(401);
     expect((await response.json()).detail).toBe("로그인이 필요합니다.");
     expect(kit.render).not.toHaveBeenCalled();
+  });
+});
+
+describe("IP 한도", () => {
+  test("IP 가 한도를 넘으면 429 이고 토큰 검증(getUser)을 부르지 않는다", async () => {
+    kit.rpc.mockResolvedValue({ error: { code: "WC109", message: "limit" } });
+    const response = await post(VALID, "json");
+
+    expect(response.status).toBe(429);
+    expect(await response.json()).toMatchObject({
+      detail: "요청이 너무 잦습니다. 1분 뒤 다시 시도해 주세요.",
+      code: "REPORT_PDF_RATE_LIMITED",
+    });
+    expect(kit.getUser).not.toHaveBeenCalled();
+  });
+
+  test("한도 안이면 report-pdf 범위 60회 1분으로 세고 getUser 로 넘어간다", async () => {
+    const response = await post(VALID, "json");
+
+    expect(response.status).toBe(200);
+    expect(kit.rpc).toHaveBeenCalledWith("fn_take_ip_attempt", {
+      p_scope: "report-pdf",
+      p_ip: "203.0.113.7",
+      p_max: 60,
+      p_window_seconds: 60,
+    });
+    expect(kit.getUser).toHaveBeenCalledWith("t-ok");
+  });
+
+  test("폼 요청이 한도를 넘으면 HTML 429 페이지다", async () => {
+    kit.rpc.mockResolvedValue({ error: { code: "WC109", message: "limit" } });
+    const response = await post(VALID);
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("content-type")).toBe(
+      "text/html; charset=utf-8",
+    );
+    expect(await response.text()).toContain(
+      "요청이 너무 잦습니다. 1분 뒤 다시 시도해 주세요. (429)",
+    );
+    expect(kit.getUser).not.toHaveBeenCalled();
+  });
+
+  test("한도 조회가 DB 오류로 실패하면 500 이고 getUser 를 부르지 않는다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    kit.rpc.mockResolvedValue({ error: { code: "XX000", message: "db down" } });
+    const response = await post(VALID, "json");
+
+    expect(response.status).toBe(500);
+    expect(kit.getUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("IP 확인", () => {
+  test("클라이언트 IP 를 알 수 없으면 400 이고 getUser 를 부르지 않는다", async () => {
+    const response = await app.request("/api/report-pdf", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(VALID),
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      code: "CLIENT_IP_MISSING",
+    });
+    expect(kit.getUser).not.toHaveBeenCalled();
   });
 });
 

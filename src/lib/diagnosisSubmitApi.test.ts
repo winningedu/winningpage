@@ -15,6 +15,11 @@ vi.mock("./diagnosisAdmissionMasterQueries", () => ({
   fetchAdmissionDepartments: (key: string) => mockDepartments(key),
 }));
 
+import { scoreDiagnosisV3 } from "./diagnosis-v3";
+import {
+  CALC_EXAMPLE_CONTEXT,
+  validAnswers,
+} from "./diagnosis-v3/testFixtures";
 import { NO_SUBJECT_REFLECTION_LABEL } from "./diagnosisAdmissionCascade";
 import {
   resolveAdmissionTarget,
@@ -23,6 +28,11 @@ import {
 
 const ATTEMPT_ID = "98af95da-47bf-4cee-8a2e-7d70d07fb1c9";
 const ANSWERS = { q1: 3 };
+
+// A real engine document read back from jsonb, as the server returns it.
+const DOCUMENT = JSON.parse(
+  JSON.stringify(scoreDiagnosisV3(validAnswers("H12"), CALC_EXAMPLE_CONTEXT)),
+);
 
 const fetchMock = vi.fn();
 const bodies = new WeakMap<Request, string>();
@@ -94,11 +104,11 @@ const submit = () =>
 
 describe("submitDiagnosisV3", () => {
   test("attemptId와 answers를 /api/diagnosis/submit 에 POST 하고 결과를 돌려준다", async () => {
-    ok({ schemaVersion: "2026-11-v3", payload: { pages: [] } });
+    ok({ schemaVersion: "2026-11-v3", payload: DOCUMENT });
     expect(await submit()).toEqual({
       ok: true,
       schemaVersion: "2026-11-v3",
-      payload: { pages: [] },
+      payload: DOCUMENT,
     });
     expect(new URL(lastRequest().url).pathname).toBe("/api/diagnosis/submit");
     expect(lastRequest().method).toBe("POST");
@@ -161,6 +171,11 @@ describe("submitDiagnosisV3", () => {
 
   test("계약과 어긋난 200 은 network 처럼 다시 시도하게 한다", async () => {
     ok({ schemaVersion: 3 });
+    expect(await submit()).toEqual({ ok: false, reason: "network" });
+  });
+
+  test("리포트 문서 모양이 아닌 payload 는 network 처럼 다시 시도하게 한다", async () => {
+    ok({ schemaVersion: "2026-11-v3", payload: { pages: [] } });
     expect(await submit()).toEqual({ ok: false, reason: "network" });
   });
 });

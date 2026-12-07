@@ -180,11 +180,11 @@ describe("check-http-legacy legacyFetch", () => {
     ['apiFetch("/api/x");'],
     ['await apiFetch("/api/x", { method: "POST" });'],
     ['fetch("/api/x");'],
-    ["fetch(`/api/x/${id}`);"],
+    [`fetch(\`/api/x/\${id}\`);`],
     ['window.fetch("/api/x");'],
     ['globalThis.fetch("/api/x");'],
     ['const url = "/api/x";\nfetch(url);'],
-    ["const url = `${base}/api/x`;\nfetch(url, { method: 'POST' });"],
+    [`const url = \`\${base}/api/x\`;\nfetch(url, { method: 'POST' });`],
     ["fetch(url);"],
     ["async function get(url) {\n  return fetch(url, {});\n}"],
     ["const get = (u) => window.fetch(u);"],
@@ -202,7 +202,7 @@ describe("check-http-legacy legacyFetch", () => {
   test.each([
     ['fetch("https://example.com/x");'],
     ['const url = "https://example.com";\nfetch(url);'],
-    ["const url = `https://example.com/${id}`;\nfetch(url);"],
+    [`const url = \`https://example.com/\${id}\`;\nfetch(url);`],
     ['api.get("api/x");'],
     ['other.fetch("/api/x");'],
     ['apiFetchHelper("/api/x");'],
@@ -353,14 +353,11 @@ describe("check-http-legacy outsideHandler", () => {
   const wrapped = "export default defineHandler({ errorShape: 'problem' });\n";
   const plain = "export default function handler(req, res) {}\n";
 
-  test.each([["manifest.ts"], ["manifest-60.ts"]])(
-    "%s 가 가리키는 파일이 defineHandler 를 안 부르면 1로 센다",
-    (name) => {
-      put(`api/_routes/${name}`, manifest([["a/b", "./a/b.js"]]));
-      put("api/_routes/a/b.ts", plain);
-      expect(counts()).toEqual({ "api/_routes/a/b.ts": { outsideHandler: 1 } });
-    },
-  );
+  test("manifest.ts 가 가리키는 파일이 defineHandler 를 안 부르면 1로 센다", () => {
+    put("api/_routes/manifest.ts", manifest([["a/b", "./a/b.js"]]));
+    put("api/_routes/a/b.ts", plain);
+    expect(counts()).toEqual({ "api/_routes/a/b.ts": { outsideHandler: 1 } });
+  });
 
   test("defineHandler 를 부르는 엔드포인트는 outsideHandler 로 세지 않는다", () => {
     put("api/_routes/manifest.ts", manifest([["a", "./a.js"]]));

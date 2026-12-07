@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { GRADE_PERCENTILE } from "../../../src/lib/goal/calc/jeongsi.js";
-import type { SubjectGradeItem } from "./directionReport.js";
 import {
   buildGoalDirectionReport,
   decideStudentType,
@@ -8,6 +7,7 @@ import {
   resolveJungsiSubjectAverage,
   resolveNaesinSubjectAverage,
 } from "./directionReport.js";
+import type { SubjectGradeItem } from "./directionReportSchema.js";
 
 const subj = (key: string, grade: number | null): SubjectGradeItem => ({
   key,
@@ -300,7 +300,6 @@ describe("buildGoalDirectionReport — 통합", () => {
       legacyEntry: {
         subjects: { korean: 60, math: 55, english: 65, science: 50 },
       },
-      gradePercentile: GRADE_PERCENTILE,
     });
     expect(payload.scaleMax).toBe(9);
     expect(payload.subjectReports).toHaveLength(4);

@@ -1235,7 +1235,6 @@ export async function regenerateDirectionReports(
       naesinScores: savedRow.naesin_scores,
       mockExamScores: savedRow.mock_exam_scores,
       legacyEntry,
-      gradePercentile: GRADE_PERCENTILE,
     });
     await saveGoalDirectionReport(supabaseAdmin, profileId, {
       kind,
