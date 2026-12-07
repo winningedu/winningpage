@@ -59,6 +59,14 @@ interface ConnectedTask {
   status: "pending" | "done" | "fail";
 }
 
+// 오늘 계획 과제 조회 응답의 한 행에서 이 화면이 읽는 필드.
+interface PlanTaskRow {
+  id: string | number;
+  title: string;
+  status: ConnectedTask["status"];
+  workbookId?: number | null;
+}
+
 // 나의 노력 — Figma 4026:6046(디자이너 시안 재구현).
 // 실데이터 배선(mockEfforts 제거) — src/data/goalPlanMock.js의 mockEfforts/mockEffortsEmpty는
 // 더 이상 이 화면이 쓰지 않는다(디자인 참고용으로만 파일에 남겨둔다, 소비처 재확인 후 정리는
@@ -342,14 +350,7 @@ export default function Efforts() {
 }
 
 // 오늘 하루치 계획 과제 중 workbook_id가 걸린 것만 문제집별로 묶는다(QA 행286-B).
-function groupConnectedTasks(
-  tasks: ReadonlyArray<{
-    id: string | number;
-    title: string;
-    status: ConnectedTask["status"];
-    workbookId?: number | null;
-  }> = [],
-) {
+function groupConnectedTasks(tasks: readonly PlanTaskRow[] = []) {
   const grouped = new Map<number, ConnectedTask[]>();
   for (const task of tasks) {
     if (task.workbookId == null) continue;
