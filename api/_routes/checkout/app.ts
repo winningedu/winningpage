@@ -5,6 +5,7 @@ import { userFactory } from "../../_lib/hono/factory.js";
 import { agreePaymentTerms } from "./agree-payment-terms.js";
 import { couponByCode } from "./coupon-by-code.js";
 import { checkoutOrder } from "./order.js";
+import { parentCreateEnrollment } from "./parent-create-enrollment.js";
 import { paymentAgreement } from "./payment-agreement.js";
 import { purchasedProducts } from "./purchased-products.js";
 import { respondEnrollment } from "./respond-enrollment.js";
@@ -15,6 +16,7 @@ export const checkout = userFactory
   .route("/agree-payment-terms", agreePaymentTerms)
   .route("/coupon-by-code", couponByCode)
   .route("/order", checkoutOrder)
+  .route("/parent-create-enrollment", parentCreateEnrollment)
   .route("/payment-agreement", paymentAgreement)
   .route("/purchased-products", purchasedProducts)
   .route("/respond-enrollment", respondEnrollment)

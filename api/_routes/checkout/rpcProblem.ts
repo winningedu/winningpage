@@ -40,6 +40,13 @@ export const RESPOND_PROBLEMS: RpcProblemTable = {
   },
 };
 
+/** fn_parent_create_enrollment: 원 주문 없음, 학부모 아님, 원 주문이 이미 처리됨. */
+export const CREATE_PROBLEMS: RpcProblemTable = {
+  WC051: NOT_FOUND,
+  WC052: NOT_PARENT,
+  WC053: NOT_PENDING,
+};
+
 export function rpcProblem(error: unknown, table: RpcProblemTable): never {
   const code = (error as { code?: unknown } | null)?.code;
   const known = typeof code === "string" ? table[code] : undefined;
