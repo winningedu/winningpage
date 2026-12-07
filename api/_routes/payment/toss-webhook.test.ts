@@ -286,4 +286,40 @@ describe("반려, 대체된 주문의 늦은 승인은 자동 취소한다", () 
     });
     expect(effectsOf(kit).updates).toEqual([]);
   });
+
+  test("토스가 이미 취소된 결제라고 답하면 성공으로 기록하고 200 이다", async () => {
+    const kit = newKit();
+    kit.state.rows.orders = () => closedOrder();
+    const already = {
+      code: "ALREADY_CANCELED_PAYMENT",
+      message: "이미 취소된 결제 입니다.",
+    };
+    kit.toss
+      .mockResolvedValueOnce(json(200, done))
+      .mockResolvedValueOnce(json(400, already));
+
+    const actual = await send(kit);
+
+    expect(actual).toEqual({
+      status: 200,
+      body: { status: "canceled", autoCanceled: true },
+    });
+    expect(effectsOf(kit).updates).toEqual([
+      {
+        table: "orders",
+        filters: { id: ORDER_ID },
+        values: {
+          status: "canceled",
+          raw: {
+            kept: true,
+            auto_cancel: {
+              at: "2026-12-07T00:00:00.000Z",
+              reason: "approval_rejected",
+              toss: already,
+            },
+          },
+        },
+      },
+    ]);
+  });
 });

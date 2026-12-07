@@ -129,6 +129,7 @@ const APPROVAL_CLOSED = new Set(["rejected", "superseded"]);
 //   이루어지지 않고 첫 번째 요청 응답과 같은 응답을 보내줍니다." 그래서 키는 주문 id 에서만 만든다, 웹훅 재전송이 같은 키를 쓴다.
 //   에러 코드 표 "400 ALREADY_CANCELED_PAYMENT 이미 취소된 결제 입니다." 는 이미 돈이 돌아간 것이라 성공으로 기록한다.
 const TOSS_PAYMENT_URL = "https://api.tosspayments.com/v1/payments";
+const TOSS_ALREADY_CANCELED = "ALREADY_CANCELED_PAYMENT";
 const AUTO_CANCEL_REASON =
   "학부모가 반려하거나 대체한 신청의 결제라 자동 취소합니다.";
 
@@ -325,7 +326,7 @@ export const tossWebhook = publicFactory
           },
         );
         const cancelData: TossPayment = await cancelRes.json();
-        if (!cancelRes.ok) {
+        if (!cancelRes.ok && cancelData?.code !== TOSS_ALREADY_CANCELED) {
           // 5xx 로 답하는 이유: 돈이 아직 학생에게 돌아가지 않았다. 토스는 200 이 아니면 웹훅을 다시 보낸다(문서, read 2026-12-07:
           // "200 응답을 보내지 않고 최초의 웹훅 전송이 실패하면 최대 7회(최초 전송으로부터 3일 19시간 후)까지 웹훅을 재전송합니다.").
           // 재전송이 같은 멱등키로 취소를 다시 시도하는 유일한 경로라, 200 으로 닫으면 환불이 영영 일어나지 않는다.
