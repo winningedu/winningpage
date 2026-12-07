@@ -280,12 +280,8 @@
       "status": "paid",
       "access": {
         "ok": true,
-        "granted": [
-          "growth"
-        ],
-        "service_keys": [
-          "growth"
-        ],
+        "granted": ["growth"],
+        "service_keys": ["growth"],
         "skipped": [],
         "ledger_inserted": 1
       }
@@ -514,12 +510,8 @@
       "unchanged": true,
       "access": {
         "ok": true,
-        "granted": [
-          "growth"
-        ],
-        "serviceKeys": [
-          "growth"
-        ],
+        "granted": ["growth"],
+        "serviceKeys": ["growth"],
         "skipped": [],
         "error": null,
         "ledgerInserted": 0
@@ -612,9 +604,7 @@
       "unchanged": true,
       "access": {
         "ok": true,
-        "granted": [
-          "growth"
-        ],
+        "granted": ["growth"],
         "serviceKeys": [],
         "skipped": [],
         "error": null,
@@ -665,9 +655,7 @@
       "status": "canceled",
       "revoke": {
         "ok": true,
-        "revoked": [
-          "growth"
-        ],
+        "revoked": ["growth"],
         "serviceKeys": [],
         "skipped": [],
         "error": null,

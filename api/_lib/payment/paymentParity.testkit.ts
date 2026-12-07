@@ -2,6 +2,7 @@
 // 이전 핸들러의 실행 결과(상태, 바디, DB 쓰기와 RPC 인자, 토스 호출)는 recorded/*.json 에 남겨 두고, Hono 라우트는 같은 시나리오를 돌려
 // 상태와 효과가 같고 바디가 시나리오의 next 표(이전 바디에서 새 바디로 가는 고정 매핑)와 같은지 본다. 테스트 파일에서만 import 한다.
 
+import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { expect, type vi } from "vitest";
 import {
   createFakeAdmin,
@@ -105,6 +106,9 @@ export function recordingAdmin(kit: PaymentKit) {
     if (error) {
       chain.maybeSingle = async () => ({ data: null, error });
       chain.single = async () => ({ data: null, error });
+      // biome-ignore lint/suspicious/noThenProperty: 쿼리 빌더처럼 await 할 수 있어야 한다.
+      chain.then = (resolve: (value: unknown) => unknown) =>
+        resolve({ data: null, error });
     }
     return chain;
   };
@@ -239,4 +243,49 @@ export function expectParity(
     scenario.next ? scenario.next.body : withoutOk(old.body),
   );
   expect(normalize(effects)).toEqual(old.effects);
+}
+
+interface OldResult {
+  status: number;
+  body: unknown;
+}
+
+/** 이전 defineHandler 핸들러를 가짜 req, res 로 한 번 부른다. 시나리오 헤더로 토큰을 뺄 수 있다. */
+export async function callOldHandler(
+  handler: (req: VercelRequest, res: VercelResponse) => Promise<unknown>,
+  scenario: Scenario,
+): Promise<OldResult> {
+  const headers: Record<string, string> = {
+    authorization: "Bearer token",
+    ...scenario.headers,
+  };
+  for (const [name, value] of Object.entries(headers)) {
+    if (value === "") delete headers[name];
+  }
+  const captured: OldResult = { status: 0, body: undefined };
+  const res = {
+    setHeader: () => res,
+    status(code: number) {
+      captured.status = code;
+      return res;
+    },
+    json(payload: unknown) {
+      captured.body = payload;
+      return res;
+    },
+    end(payload?: string) {
+      if (payload) captured.body = JSON.parse(payload);
+      return res;
+    },
+  } as unknown as VercelResponse;
+  await handler(
+    {
+      method: "POST",
+      headers,
+      query: {},
+      body: scenario.body,
+    } as unknown as VercelRequest,
+    res,
+  );
+  return captured;
 }
