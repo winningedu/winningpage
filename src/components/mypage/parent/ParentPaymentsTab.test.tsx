@@ -1,7 +1,7 @@
 // 학부모 결제 내역 탭: 자녀가 보낸 결제 요청 목록과 자녀 이름을 /api/mypage/* 로 읽는다.
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -219,6 +219,25 @@ describe("ParentPaymentsTab 환불 요청 목록", () => {
 
     expect(
       await screen.findByText("위닝 목표관리 (학부모 명의 계좌)"),
+    ).toBeInTheDocument();
+  });
+
+  // 닫힌 주문에 가상계좌 입금이 와서 시스템이 만든 신청(승인)은 학부모가 환불계좌를 넣어야 관리자가 처리한다(사용자 결정 2026-12-07).
+  it("환불계좌가 필요한 시스템 신청은 행으로 보이고 누르면 계좌 입력 모달이 열린다", async () => {
+    renderRefunds([
+      {
+        ...REFUND,
+        status: "approved",
+        approval_status: "approved",
+        created_by_system: true,
+        needs_refund_account: true,
+      },
+    ]);
+
+    fireEvent.click(await screen.findByText("환불계좌 입력 필요"));
+
+    expect(
+      await screen.findByText("환불받을 계좌를 입력해 주세요"),
     ).toBeInTheDocument();
   });
 

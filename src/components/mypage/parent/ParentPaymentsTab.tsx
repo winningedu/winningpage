@@ -26,6 +26,7 @@ import { api } from "@/lib/http/client";
 import { useMyChildren } from "@/lib/mypage/hooks";
 import { pendingOrdersResponse } from "../../../../shared/mypage/pending-orders.js";
 import EnrollmentRequestModal from "./EnrollmentRequestModal";
+import RefundAccountModal from "./RefundAccountModal";
 import RefundApprovalModal from "./RefundApprovalModal";
 
 // 학부모 "결제 내역" 탭 — 확정 디자인 3967:3944(내용 있음) / 3967:4412(빈 상태).
@@ -116,6 +117,8 @@ type Refund = {
   order_item_ids?: number[] | null;
   terms_version?: string;
   account_parent_named?: boolean;
+  // 닫힌 주문에 들어온 가상계좌 입금의 시스템 신청인데 환불계좌가 없다(GET /api/mypage/orders 가 판정).
+  needs_refund_account?: boolean;
 };
 
 type ParentPaymentsTabProps = {
@@ -136,6 +139,7 @@ export default function ParentPaymentsTab({
   const [refundOrder, setRefundOrder] = useState<Order | null>(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [approvalRequest, setApprovalRequest] = useState<Refund | null>(null);
+  const [accountRequest, setAccountRequest] = useState<Refund | null>(null);
   const [enrollmentRequest, setEnrollmentRequest] = useState<Order | null>(
     null,
   );
@@ -180,6 +184,9 @@ export default function ParentPaymentsTab({
     (r) => r.approval_status === "requested",
   );
 
+  // 시스템이 만든 환불 신청(승인)에 학부모가 환불계좌를 넣어야 관리자가 처리한다(사용자 결정 2026-12-07). 할 일이라 맨 위에 둔다.
+  const accountRequests = refunds.filter((r) => r.needs_refund_account);
+
   const historyOrders = orders.filter((o) => o.status !== "pending");
 
   function handleRequestRefund() {
@@ -196,6 +203,16 @@ export default function ParentPaymentsTab({
   }
 
   const rows = [
+    ...accountRequests.map((r) => ({
+      key: `account-${r.id}`,
+      kind: "account" as const,
+      ...(r.order_id !== undefined && { idFull: r.order_id }),
+      idText: formatOrderId(r.order_id),
+      dateText: formatApprovedAt(r.created_at),
+      productText: r.order_name || "",
+      amountText: formatKRW(r.gross_amount || r.amount),
+      raw: r,
+    })),
     ...refundRequests.map((r) => ({
       key: `refund-${r.id}`,
       kind: "refund" as const,
@@ -256,12 +273,22 @@ export default function ParentPaymentsTab({
           emptyText="결제 내역이 없습니다."
           rows={rows}
           onSelect={(row) => {
-            if (row.kind === "refund") setApprovalRequest(row.raw as Refund);
+            if (row.kind === "account") setAccountRequest(row.raw as Refund);
+            else if (row.kind === "refund")
+              setApprovalRequest(row.raw as Refund);
             else if (row.kind === "pending")
               setEnrollmentRequest(row.raw as Order);
             else setDetailOrder(row.raw as Order);
           }}
           renderStatus={(row) => {
+            // 신규 카피, 위닝 확인 필요.
+            if (row.kind === "account")
+              return (
+                <PaymentStatusBadge
+                  status="refund_approval_pending"
+                  label="환불계좌 입력 필요"
+                />
+              );
             if (row.kind === "refund")
               return <PaymentStatusBadge status="refund_approval_pending" />;
             if (row.kind === "pending")
@@ -327,6 +354,22 @@ export default function ParentPaymentsTab({
         onClose={() => setEnrollmentRequest(null)}
         onRejected={() => {
           setEnrollmentRequest(null);
+          refreshAll();
+        }}
+      />
+
+      <RefundAccountModal
+        open={!!accountRequest}
+        request={accountRequest}
+        studentPaid={
+          accountRequest
+            ? orders.find((o) => o.id === accountRequest.order_id)
+                ?.approval_method === "consent_only"
+            : false
+        }
+        onClose={() => setAccountRequest(null)}
+        onSaved={() => {
+          setAccountRequest(null);
           refreshAll();
         }}
       />
