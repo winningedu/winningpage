@@ -4,11 +4,12 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { trackEvent } from "@/lib/analytics";
 
-const mocks = vi.hoisted(() => ({ post: vi.fn() }));
+const mocks = vi.hoisted(() => ({ post: vi.fn(), hasSession: vi.fn() }));
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  hasSession: () => mocks.hasSession(),
   api: {
     post: (...args: unknown[]) => ({
       json: async (schema: { parse: (value: unknown) => unknown }) =>
@@ -53,6 +54,8 @@ const keyOf = (call: number) => {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.post.mockReset();
+  mocks.hasSession.mockReset();
+  mocks.hasSession.mockResolvedValue(true);
 });
 
 describe("usePaymentConfirmation 결제 완료 이벤트", () => {
@@ -164,5 +167,28 @@ describe("usePaymentConfirmation 서버 호출", () => {
     await waitFor(() => expect(second.result.current.status).toBe("error"));
 
     expect(keyOf(1)).not.toBe(keyOf(0));
+  });
+});
+
+describe("usePaymentConfirmation 로그인 필요", () => {
+  it("승인이 401 UNAUTHENTICATED 면 login_required 가 된다(오류 문구 없이 로그인으로 보낸다)", async () => {
+    mocks.post.mockRejectedValue(
+      new ApiError({
+        status: 401,
+        code: "UNAUTHENTICATED",
+        detail: "로그인이 필요합니다.",
+      }),
+    );
+    const { result } = confirm("noauth");
+
+    await waitFor(() => expect(result.current.status).toBe("login_required"));
+  });
+
+  it("세션이 없으면 승인 요청을 보내지 않고 login_required 가 된다", async () => {
+    mocks.hasSession.mockResolvedValue(false);
+    const { result } = confirm("nosession");
+
+    await waitFor(() => expect(result.current.status).toBe("login_required"));
+    expect(mocks.post).not.toHaveBeenCalled();
   });
 });

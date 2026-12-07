@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 import type { z } from "zod";
 import { trackEvent } from "@/lib/analytics";
 import { clearCart } from "@/lib/cart";
-import { ApiError, api } from "@/lib/http/client";
+import { ApiError, api, hasSession } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
 import { queryClient } from "@/lib/queryClient";
+import { PROBLEM_CODE } from "../../shared/http/codes.js";
 import {
   type confirmPaymentBody,
   confirmPaymentResponse,
@@ -25,6 +26,8 @@ export type CashReceiptInfo = NonNullable<PaymentInfo["cashReceipt"]>;
 // 서버 승인 응답(토스 승인 응답에 이용 권한 부여 결과 access 를 얹은 것). 계약은 shared/payment/confirm-payment.ts 다.
 export type PaymentInfo = z.output<typeof confirmPaymentResponse>;
 
+// login_required 도 error 와 분리한다. 승인 라우트는 로그인이 필요해서, 카드앱 전환 등으로 세션 없이
+// 성공 주소에 돌아온 결제자는 실패 화면이 아니라 로그인으로 보내 같은 주소에서 승인을 이어 가게 한다.
 // missing_params 는 error 와 분리한다 — 파라미터 없는 재방문(예: 가상계좌
 // 구매자가 계좌번호를 다시 보려고 히스토리로 돌아오는 경우)은 실패가 아니라
 // 정상적인 재방문이라 빨간 에러 취급을 하면 안 된다.
@@ -32,7 +35,20 @@ export type PaymentConfirmationStatus =
   | "confirming"
   | "done"
   | "error"
+  | "login_required"
   | "missing_params";
+
+// 요청을 보내기 전에 세션이 없음을 알았을 때 던진다. 서버의 401 UNAUTHENTICATED 와 같이 로그인으로 보낸다.
+class LoginRequiredError extends Error {}
+
+function isLoginRequired(error: unknown) {
+  return (
+    error instanceof LoginRequiredError ||
+    (error instanceof ApiError &&
+      error.status === 401 &&
+      error.code === PROBLEM_CODE.UNAUTHENTICATED)
+  );
+}
 
 // 토스 결제 응답의 method(한글)를 분석 이벤트 값으로 바꾼다.
 function toAnalyticsMethod(method: string | null | undefined) {
@@ -72,6 +88,7 @@ export function usePaymentConfirmation({
   const confirm = useMutation({
     mutationFn: async (json: z.input<typeof confirmPaymentBody>) => {
       const path = "confirm-payment";
+      if (!(await hasSession())) throw new LoginRequiredError();
       const { headers, done } = confirmKey.start(path, json);
       try {
         const result = await api
@@ -121,6 +138,10 @@ export function usePaymentConfirmation({
         queryClient.invalidateQueries({ queryKey: ["entitlement"] });
       } catch (err) {
         if (cancelled) return;
+        if (isLoginRequired(err)) {
+          setStatus("login_required");
+          return;
+        }
         setStatus("error");
         setErrorMsg(err instanceof Error ? err.message : String(err));
       }
