@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { formatDate, formatDateTime } from "./format.js";
+import { formatDate, formatDateTime, lastUsableDay } from "./format.js";
 import * as zone from "./zone.js";
 
 afterEach(() => {
@@ -17,6 +17,36 @@ describe("formatDate", () => {
   it("시간대를 생략하면 브라우저 시간대를 쓴다", () => {
     vi.spyOn(zone, "browserTimeZone").mockReturnValue("Asia/Seoul");
     expect(formatDate("2026-11-22T15:00:00Z")).toBe("2026-11-23");
+  });
+});
+
+describe("lastUsableDay", () => {
+  it("현지 자정 값은 전날을 마지막 이용일로 낸다", () => {
+    expect(lastUsableDay("2026-12-31T15:00:00Z", "Asia/Seoul")).toBe(
+      "2026-12-31",
+    );
+  });
+
+  it("자정이 아닌 값은 그날을 마지막 이용일로 낸다", () => {
+    expect(lastUsableDay("2026-12-01T05:30:00Z", "Asia/Seoul")).toBe(
+      "2026-12-01",
+    );
+  });
+
+  it("월 말일 자정 값은 말일을 낸다", () => {
+    expect(lastUsableDay("2026-11-30T15:00:00Z", "Asia/Seoul")).toBe(
+      "2026-11-30",
+    );
+    expect(lastUsableDay("2026-03-01T00:00:00Z", "UTC")).toBe("2026-02-28");
+  });
+
+  it("연 말일 자정 값은 12월 31일을 낸다", () => {
+    expect(lastUsableDay("2027-01-01T00:00:00Z", "UTC")).toBe("2026-12-31");
+  });
+
+  it("시간대를 생략하면 브라우저 시간대를 쓴다", () => {
+    vi.spyOn(zone, "browserTimeZone").mockReturnValue("Asia/Seoul");
+    expect(lastUsableDay(new Date("2026-12-31T15:00:00Z"))).toBe("2026-12-31");
   });
 });
 
