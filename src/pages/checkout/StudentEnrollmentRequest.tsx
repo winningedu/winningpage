@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import successCheck from "@/assets/checkout/success-check-60.svg";
@@ -13,8 +14,8 @@ import {
   useMatchedTenantIds,
   useProducts,
 } from "@/lib/products";
-import { supabase } from "@/lib/supabase";
 import AddonSection from "./AddonSection";
+import { purchasedProductsQuery } from "./api";
 
 // 부산캠퍼스 특가(2026-09-01, supabase/migrations/20260901050445) 학생당 1회
 // 구매 제한 — 서버는 WC066 으로 이미 막지만(fn_request_enrollment), UX상
@@ -143,35 +144,19 @@ export default function StudentEnrollmentRequest() {
   // 세션은 AuthProvider(전역 단일 구독)에서 읽는다(명세 B-3 §4).
   const { user } = useAuth();
 
-  // 부산캠퍼스 특가 학생당 1회 구매 제한(위 상단 주석) — 본인 orders 는 RLS로
-  // 조회 가능하다. 서버(fn_request_enrollment WC066)가 정본이고 이건 UX 전용.
-  const [hasPurchasedBusan9900, setHasPurchasedBusan9900] = useState(false);
-  useEffect(() => {
-    if (!user) return undefined;
-    let alive = true;
-    (async () => {
-      const { data, error: purchaseError } = await supabase
-        .from("orders")
-        .select("id, order_items(product_slug)")
-        .eq("student_profile_id", user.id)
-        .in("status", ["paid", "waiting_deposit"]);
-      if (!alive) return;
-      if (purchaseError) {
-        console.warn("구매 이력 조회 실패:", purchaseError.message);
-        return;
-      }
-      const purchased = (data || []).some((o) =>
-        (o.order_items || []).some(
-          (it: { product_slug: string | null }) =>
-            it.product_slug === "busan-9900",
-        ),
-      );
-      setHasPurchasedBusan9900(purchased);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [user]);
+  // 부산캠퍼스 특가 학생당 1회 구매 제한(위 상단 주석) — 본인 orders 는 서버가 호출자
+  // 토큰으로 읽어 RLS 가 그대로 적용된다. 서버(fn_request_enrollment WC066)가 정본이고
+  // 이건 UX 전용이라 읽기가 실패하면 감추지 않는다.
+  const purchased = useQuery({
+    ...purchasedProductsQuery(),
+    enabled: Boolean(user),
+  });
+  if (purchased.error) {
+    console.warn("구매 이력 조회 실패:", purchased.error.message);
+  }
+  const hasPurchasedBusan9900 = (purchased.data?.items ?? []).some(
+    (it) => it.product_slug === "busan-9900",
+  );
 
   const visibleServices = useMemo(
     () =>
