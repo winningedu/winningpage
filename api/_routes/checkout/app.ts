@@ -2,6 +2,7 @@
 // 라우트마다 하위 앱을 여기서 .route() 로 잇는다. vercel.json 이 /api/checkout 아래 경로를 /api/app 진입 함수로 보낸다(api/_routes/app.test.ts 가 본다).
 
 import { userFactory } from "../../_lib/hono/factory.js";
+import { agreePaymentTerms } from "./agree-payment-terms.js";
 import { couponByCode } from "./coupon-by-code.js";
 import { checkoutOrder } from "./order.js";
 import { paymentAgreement } from "./payment-agreement.js";
@@ -10,6 +11,7 @@ import { usableCoupons } from "./usable-coupons.js";
 
 export const checkout = userFactory
   .createApp()
+  .route("/agree-payment-terms", agreePaymentTerms)
   .route("/coupon-by-code", couponByCode)
   .route("/order", checkoutOrder)
   .route("/payment-agreement", paymentAgreement)

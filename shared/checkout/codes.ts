@@ -1,5 +1,9 @@
-// 결제 화면 서버 호출의 problem code. 서버(api/_routes/checkout)가 내고 브라우저(src/pages/checkout)가 ApiError.code 로 비교한다.
+// 결제 화면 서버 호출의 problem code. 서버(api/_routes/checkout)가 내고 브라우저(src/pages/checkout, src/components/mypage/parent)가 ApiError.code 로 비교한다.
+// 수락, 반려, 상품 변경 RPC 가 raise 하는 SQLSTATE(WC021 WC051 주문 없음, WC022 WC052 학부모 아님, WC023 WC040 WC053 이미 처리됨, WC025 반려 사유 필수)를 옮긴 것이다.
 
 export const CHECKOUT_CODE = {
   ORDER_NOT_FOUND: "ORDER_NOT_FOUND",
+  NOT_ORDER_PARENT: "NOT_ORDER_PARENT",
+  ORDER_NOT_PENDING: "ORDER_NOT_PENDING",
+  REJECT_REASON_REQUIRED: "REJECT_REASON_REQUIRED",
 } as const;
