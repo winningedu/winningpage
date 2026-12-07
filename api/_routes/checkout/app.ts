@@ -6,6 +6,7 @@ import { agreePaymentTerms } from "./agree-payment-terms.js";
 import { consentEnrollment } from "./consent-enrollment.js";
 import { couponByCode } from "./coupon-by-code.js";
 import { checkoutOrder } from "./order.js";
+import { orderContract } from "./order-contract.js";
 import { parentCreateEnrollment } from "./parent-create-enrollment.js";
 import { paymentAgreement } from "./payment-agreement.js";
 import { purchasedProducts } from "./purchased-products.js";
@@ -18,6 +19,7 @@ export const checkout = userFactory
   .route("/consent-enrollment", consentEnrollment)
   .route("/coupon-by-code", couponByCode)
   .route("/order", checkoutOrder)
+  .route("/order-contract", orderContract)
   .route("/parent-create-enrollment", parentCreateEnrollment)
   .route("/payment-agreement", paymentAgreement)
   .route("/purchased-products", purchasedProducts)

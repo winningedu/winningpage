@@ -1,0 +1,27 @@
+// 계약 내용 조회 계약. GET /api/checkout/order-contract?orderId= 의 요청, 응답 스키마.
+// 결제 완료 화면과 주문 상세가 같은 블록으로 보여 주는 값만 싣는다. 값을 못 읽은 칸은 null 이고 화면은 그 칸을 그리지 않는다.
+
+import { z } from "zod";
+
+export const orderContractQuery = z.object({ orderId: z.string().min(1) });
+
+export const orderContractResponse = z.looseObject({
+  orderId: z.string(),
+  productNames: z.array(z.string()),
+  /** 결제가 확정된 주문의 결제 금액. 결제하지 않은 학생에게는 금액을 보이지 않는 정책이라 null 이다. */
+  paidAmount: z.number().nullable(),
+  paidAt: z.string().nullable(),
+  /** 이 주문의 이용 권한 기록에서 가장 이른 시작과 가장 늦은 끝. 끝이 없는(횟수 이용권) 기록이 있으면 expiresAt 은 null 이다. */
+  usagePeriod: z
+    .object({ startsAt: z.string(), expiresAt: z.string().nullable() })
+    .nullable(),
+  payerName: z.string().nullable(),
+  /** 결제자가 결제 시점에 동의한 결제 약관 버전. route 는 약관 문서 경로다. */
+  terms: z
+    .object({
+      version: z.string(),
+      title: z.string(),
+      route: z.string().nullable(),
+    })
+    .nullable(),
+});
