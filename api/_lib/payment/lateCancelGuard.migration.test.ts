@@ -80,3 +80,31 @@ test("fn_complete_refund 는 토스 거절 전의 시스템 환불 신청을 현
   expect(start).toBeGreaterThanOrEqual(0);
   expect(sql.slice(start, start + expected.length)).toBe(expected);
 });
+
+test("서버 전용 컬럼 가드는 anon, authenticated 의 직접 UPDATE 가 시스템 환불 신청을 현금처리중으로 넘기거나 방법, 증빙, 토스 취소를 바꾸지 못하게 막는다", () => {
+  const body = functionBody("fn_refund_requests_guard_server_columns");
+  expect(body).not.toBe("");
+  // SECURITY INVOKER 여야 current_user 가 호출자 역할로 남는다(definer 면 늘 소유자다).
+  expect(body).not.toMatch(/security definer/i);
+  expect(body).toContain("current_user in ('anon', 'authenticated')");
+  // 기존 두 컬럼 보호는 그대로다.
+  expect(body).toContain(
+    "new.card_cancel_refused_at is distinct from old.card_cancel_refused_at",
+  );
+  expect(body).toContain(
+    "new.created_by_system is distinct from old.created_by_system",
+  );
+  expect(body).toContain("old.created_by_system");
+  expect(body).toContain("new.status = 'cash_pending'");
+  expect(body).toContain("old.status is distinct from 'cash_pending'");
+  for (const column of ["refund_method", "transfer_proof", "toss_cancel"]) {
+    expect(body).toContain(`new.${column} is distinct from old.${column}`);
+  }
+  expect(body).toContain("errcode = 'WC136'");
+});
+
+test("서버 전용 컬럼 가드 트리거는 넓힌 컬럼 목록의 UPDATE 에서 돈다", () => {
+  expect(sql).toMatch(
+    /create or replace trigger trg_refund_requests_guard_server_columns before update of card_cancel_refused_at, created_by_system, status, refund_method, transfer_proof, toss_cancel on public\.refund_requests for each row execute function public\.fn_refund_requests_guard_server_columns\(\);/,
+  );
+});

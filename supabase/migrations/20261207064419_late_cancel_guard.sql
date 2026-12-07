@@ -213,3 +213,32 @@ begin
   return v_row;
 end;
 $$;
+
+-- 서버 전용 컬럼 가드를 넓힌다(WC136). 시스템이 만든 환불 신청은 관리자 토큰의 직접 UPDATE(RLS refund_requests_admin_update_all)로
+-- 현금처리중으로 넘기거나 환불 방법, 송금 증빙, 토스 취소 기록을 바꾸지 못한다. 현금 환급은 fn_start_cash_refund 와 fn_complete_cash_refund 가 한다.
+-- 정당한 경로는 모두 이 가드를 지난다: 위 두 함수와 fn_complete_refund 는 SECURITY DEFINER 라 current_user 가 소유자이고,
+-- complete-refund 의 toss_cancel 과 카드 취소 불가 저장은 service_role 이다. 그래서 별도 트랜잭션 설정 없이 current_user 로 가른다.
+create or replace function public.fn_refund_requests_guard_server_columns() returns trigger
+  language plpgsql
+  set search_path to ''
+  as $$
+begin
+  if current_user in ('anon', 'authenticated')
+     and (new.card_cancel_refused_at is distinct from old.card_cancel_refused_at
+          or new.created_by_system is distinct from old.created_by_system
+          or (old.created_by_system
+              and ((new.status = 'cash_pending' and old.status is distinct from 'cash_pending')
+                   or new.refund_method is distinct from old.refund_method
+                   or new.transfer_proof is distinct from old.transfer_proof
+                   or new.toss_cancel is distinct from old.toss_cancel))) then
+    raise exception 'refund_server_column_protected'
+      using errcode = 'WC136',
+            detail  = format('refund_request_id=%s', old.id);
+  end if;
+  return new;
+end;
+$$;
+
+comment on function public.fn_refund_requests_guard_server_columns() is 'refund_requests.card_cancel_refused_at, created_by_system 은 서버만 바꾼다. 시스템 환불 신청의 현금처리중 전이, refund_method, transfer_proof, toss_cancel 도 anon, authenticated 의 직접 UPDATE 는 WC136.';
+
+create or replace trigger trg_refund_requests_guard_server_columns before update of card_cancel_refused_at, created_by_system, status, refund_method, transfer_proof, toss_cancel on public.refund_requests for each row execute function public.fn_refund_requests_guard_server_columns();
