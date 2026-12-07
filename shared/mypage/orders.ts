@@ -1,0 +1,98 @@
+// 마이페이지 결제 내역 계약. GET /api/mypage/orders 의 응답 스키마와, 결제 대기 주문 목록(pending-orders)이 함께 쓰는 주문 조각.
+// 칸은 결제 화면(목록, 상세, 영수증, 환불 신청)이 읽는 것만 싣는다. 카드, 가상계좌, 간편결제, 현금영수증은 토스 승인 응답(orders.raw)의 하위 객체를 그대로 담는다.
+
+import { z } from "zod";
+
+export type MyOrder = z.output<typeof myOrder>;
+export type MyRefund = z.output<typeof myRefund>;
+
+export const orderItem = z.object({
+  name: z.string(),
+  list_price: z.number(),
+  price: z.number(),
+  quantity: z.number(),
+  product_id: z.string().nullable(),
+});
+
+const couponTitle = z.object({ title: z.string().nullable() });
+
+export const couponRedemption = z.object({
+  discount_amount: z.number(),
+  voided_at: z.string().nullable(),
+  // 비활성 쿠폰이면 embed 가 null 이다.
+  coupons: z.union([couponTitle, z.array(couponTitle)]).nullable(),
+});
+
+const card = z.object({
+  cardType: z.string().optional(),
+  issuerCode: z.string().optional(),
+  number: z.string().optional(),
+  installmentPlanMonths: z.number().optional(),
+  approveNo: z.string().optional(),
+});
+
+const virtualAccount = z.object({
+  customerName: z.string().optional(),
+  dueDate: z.string().optional(),
+  bank: z.string().optional(),
+  bankCode: z.string().optional(),
+  accountNumber: z.string().optional(),
+  refundReceiveAccount: z
+    .object({
+      bank: z.string().optional(),
+      accountNumber: z.string().optional(),
+      holderName: z.string().optional(),
+    })
+    .optional(),
+});
+
+const easyPay = z.object({ provider: z.string().optional() });
+
+const cashReceipt = z.object({
+  type: z.string().optional(),
+  issueNumber: z.string().optional(),
+  receiptUrl: z.string().optional(),
+});
+
+export const myOrder = z.object({
+  id: z.string(),
+  order_name: z.string().nullable(),
+  amount: z.number(),
+  paid_at: z.string().nullable(),
+  status: z.string(),
+  approval_status: z.string(),
+  reject_reason: z.string().nullable(),
+  method: z.string().nullable(),
+  vat: z.union([z.string(), z.number()]).nullable(),
+  card: card.nullable(),
+  virtual_account: virtualAccount.nullable(),
+  easy_pay: easyPay.nullable(),
+  cash_receipt: cashReceipt.nullable(),
+  approved_at: z.string().nullable(),
+  order_items: z.array(orderItem),
+  list_amount: z.number(),
+  discount_amount: z.number(),
+  coupon_redemptions: z.array(couponRedemption),
+});
+
+export const myRefund = z.object({
+  id: z.number(),
+  order_id: z.string(),
+  order_name: z.string().nullable(),
+  amount: z.number(),
+  gross_amount: z.number().nullable(),
+  reason: z.string().nullable(),
+  status: z.string(),
+  approval_status: z.string(),
+  student_profile_id: z.string(),
+  created_at: z.string(),
+  // 산정 라인 배열(jsonb). 원소 키는 산정 시점 버전에 따라 달라 소비 측이 방어적으로 읽는다.
+  quote: z.unknown(),
+  order_item_ids: z.array(z.number()).nullable(),
+  terms_version: z.string(),
+});
+
+export const myOrdersResponse = z.looseObject({
+  orders: z.array(myOrder),
+  refunds: z.array(myRefund),
+});

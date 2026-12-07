@@ -65,6 +65,7 @@ export function createUserClient(token: string) {
           call.chain.push(["order", args]);
           return builder;
         },
+        overrideTypes: () => builder,
         is: (...args: unknown[]) => {
           call.chain.push(["is", args]);
           return builder;

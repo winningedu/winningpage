@@ -6,6 +6,7 @@ import { approvedParentLink } from "./approved-parent-link.js";
 import { children } from "./children.js";
 import { headerProfile } from "./header-profile.js";
 import { linkCode } from "./link-code.js";
+import { orders } from "./orders.js";
 import { parentLink } from "./parent-link.js";
 import { pendingOrderCount } from "./pending-order-count.js";
 import { profile } from "./profile.js";
@@ -19,6 +20,7 @@ export const mypage = userFactory
   .route("/children", children)
   .route("/header-profile", headerProfile)
   .route("/link-code", linkCode)
+  .route("/orders", orders)
   .route("/parent-link", parentLink)
   .route("/pending-order-count", pendingOrderCount)
   .route("/profile", profile)
