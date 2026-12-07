@@ -85,6 +85,8 @@ interface OrderRecord {
   id: string;
   user_id: string | null;
   parent_profile_id: string | null;
+  student_profile_id: string | null;
+  approval_method: string;
   amount: number;
   status: string;
   approval_status: string;
@@ -121,6 +123,8 @@ const STATUS_FAILED = "failed";
 // orders.status 를 refunded 에서 되돌리는 UPDATE 자체를 막는 이중 방어선이다.
 const STATUS_REFUNDED = "refunded";
 const APPROVAL_APPROVED = "approved";
+// orders.approval_method. consent_only 는 학부모가 결제 없이 동의만 한 주문이라 학생만 결제한다(fn_consent_enrollment).
+const APPROVAL_METHOD_CONSENT_ONLY = "consent_only";
 
 // 토스 "이미 처리된 결제" 계열 오류 코드. 정확한 코드명이 SDK 버전에 따라
 // 갈릴 수 있어 접두어로도 잡는다, 이 경우는 우리 쪽 실패가 아니라 이전 시도가
@@ -255,7 +259,7 @@ export const confirmPayment = userFactory
           // user_id / paid_at 은 권한 부여용이다(부여 대상 사용자 + 이용 시작 시각).
           // approval_status/payment_key 는 승인 호출 전 게이트용이다(아래).
           .select(
-            "id, user_id, parent_profile_id, amount, status, approval_status, payment_key, paid_at, raw",
+            "id, user_id, parent_profile_id, student_profile_id, approval_method, amount, status, approval_status, payment_key, paid_at, raw",
           )
           .eq("id", orderId)
           .maybeSingle();
@@ -369,6 +373,41 @@ export const confirmPayment = userFactory
               { orderStatus: order.status },
             );
           }
+          // 결제자와 승인 방식 맞추기. 근거 callmentor-notes/decisions.md "2026-12-04 위닝 3차 답변 반영" 1-1 (마):
+          // "\"동의만 함\" 주문은 학생만 결제한다. 학부모가 직접 내려면 반려한 뒤 학생이 다시 요청하게 한다. 서버는 결제 승인 때 결제자를 승인 방식과 맞춰 본다."
+          // 동의만 함 주문은 학생만, 그 밖의 주문(학부모 결제)은 학생이 아닌 사람만 결제한다.
+          const consentOnly =
+            order.approval_method === APPROVAL_METHOD_CONSENT_ONLY;
+          const payerIsStudent = userId === order.student_profile_id;
+          if (consentOnly !== payerIsStudent) {
+            throw new ProblemError(
+              403,
+              consentOnly
+                ? "학부모 동의가 끝난 주문은 학생만 결제할 수 있습니다."
+                : "학생이 결제할 수 없는 주문입니다.",
+              CODE.PAYER_MISMATCH,
+            );
+          }
+
+          // 결제 승인 때 학부모 연결이 해제됐으면 학생 결제를 막는다(같은 (마) 문단 "결제 승인 때 학부모 연결이 해제됐으면 결제를 막는다").
+          if (consentOnly) {
+            const { data: linked, error: linkError } = await supabaseAdmin.rpc(
+              "fn_is_linked_pair",
+              {
+                p_a: order.student_profile_id,
+                p_b: order.parent_profile_id,
+              },
+            );
+            if (linkError) throw linkError;
+            if (linked !== true) {
+              throw new ProblemError(
+                409,
+                "학부모 연결이 해제되어 결제할 수 없습니다.",
+                CODE.PARENT_LINK_REMOVED,
+              );
+            }
+          }
+
           if (Number(order.amount) !== Number(amount)) {
             throw new ProblemError(
               400,

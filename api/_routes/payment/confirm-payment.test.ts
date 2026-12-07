@@ -9,6 +9,8 @@
 //   4. Idempotency-Key 헤더가 없으면 400, 같은 키 재요청은 첫 응답을 돌려주고 토스를 다시 부르지 않으며, 처리 중이면 409, 다른 본문이면 422 다. 5xx 도 24시간 저장되므로 사용자가 다시 시도하려면 새 키가 필요하다.
 //   5. 405 에 Allow 헤더가 붙는다. 본문 모양이 틀리면(문자열이 아닌 id 등) 400 VALIDATION_FAILED 다.
 //   6. 처리하지 못한 예외의 500 바디는 예외 원문 대신 고정 문구다. 서버 설정 오류는 공통 500 문구다.
+//   7. (2단계, 학생 결제) X-Time-Zone 이 없으면 400 TIME_ZONE_REQUIRED 이고, 있으면 토스 승인 전에 결제자 profiles.time_zone 을 덮어쓴다(이전 기록에 없는 profiles 쓰기 한 번). 이전 기록과 비교할 때는 이 쓰기만 뺀다.
+//   8. (2단계) 승인 방식이 동의만 함인 주문은 학생만, 그 밖의 주문은 학생이 아닌 사람만 결제한다(403 PAYER_MISMATCH). 동의만 함 주문은 학부모 연결이 해제됐으면 409 PARENT_LINK_REMOVED 다. 둘 다 토스 호출 전이다.
 
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -275,5 +277,100 @@ describe("결제 때 시간대 저장", () => {
       values: { time_zone: PAYMENT_TEST_TIME_ZONE },
       filters: { id: "student-1" },
     });
+  });
+});
+
+// 학생 결제. 근거 callmentor-notes/decisions.md "2026-12-04 위닝 3차 답변 반영" 1-1 (마): "\"동의만 함\" 주문은 학생만 결제한다. ... 서버는 결제 승인 때 결제자를 승인 방식과 맞춰 본다. ... 결제 승인 때 학부모 연결이 해제됐으면 결제를 막는다."
+describe("학생 결제는 승인 방식과 결제자를 맞춰 본다", () => {
+  const first = confirmPaymentScenarios.find(
+    (scenario) =>
+      scenario.name ===
+      "카드 승인 성공은 한 트랜잭션 RPC 로 확정하고 권한을 준다",
+  );
+  if (!first) throw new Error("기준 시나리오가 없다");
+
+  function setupOrder(
+    kit: PaymentKit,
+    payer: string,
+    over: Record<string, unknown>,
+  ) {
+    first.setup(kit);
+    kit.state.user = { id: payer, email: "p@example.com" } as never;
+    kit.state.rows.orders = () => ({
+      id: "order_1",
+      user_id: "student-1",
+      student_profile_id: "student-1",
+      parent_profile_id: "parent-1",
+      approval_method: "consent_only",
+      amount: 9000,
+      status: "pending",
+      approval_status: "approved",
+      payment_key: null,
+      paid_at: null,
+      raw: null,
+      ...over,
+    });
+    kit.state.rpc.fn_is_linked_pair = () => ({ data: true, error: null });
+  }
+
+  const finalized = (kit: PaymentKit) =>
+    kit.rpcCalls.some((call) => call.name === "fn_finalize_paid_order");
+
+  test("동의만 한 주문을 학생이 결제하면 승인한다", async () => {
+    const kit = newKit();
+    setupOrder(kit, "student-1", {});
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(200);
+    expect(finalized(kit)).toBe(true);
+  });
+
+  test("동의만 한 주문을 학부모가 결제하려 하면 403 PAYER_MISMATCH 이고 토스를 부르지 않는다", async () => {
+    const kit = newKit();
+    setupOrder(kit, "parent-1", {});
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(403);
+    expect(actual.body).toMatchObject({ code: "PAYER_MISMATCH" });
+    expect(hoisted.toss).not.toHaveBeenCalled();
+    expect(finalized(kit)).toBe(false);
+  });
+
+  test("학부모 결제 주문을 학생이 결제하려 하면 403 PAYER_MISMATCH 이고 토스를 부르지 않는다", async () => {
+    const kit = newKit();
+    setupOrder(kit, "student-1", {
+      approval_method: "parent_pays",
+      user_id: "parent-1",
+    });
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(403);
+    expect(actual.body).toMatchObject({ code: "PAYER_MISMATCH" });
+    expect(hoisted.toss).not.toHaveBeenCalled();
+  });
+
+  test("학부모 연결이 해제됐으면 409 PARENT_LINK_REMOVED 이고 토스를 부르지 않는다", async () => {
+    const kit = newKit();
+    setupOrder(kit, "student-1", {});
+    kit.state.rpc.fn_is_linked_pair = () => ({ data: false, error: null });
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(409);
+    expect(actual.body).toMatchObject({ code: "PARENT_LINK_REMOVED" });
+    expect(hoisted.toss).not.toHaveBeenCalled();
+    expect(finalized(kit)).toBe(false);
+  });
+
+  test("결제창이 열린 동안 학부모가 반려했으면 토스를 부르지 않고 409 ORDER_NOT_APPROVED 로 반려를 알린다", async () => {
+    const kit = newKit();
+    setupOrder(kit, "student-1", { approval_status: "rejected" });
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(409);
+    expect(actual.body).toMatchObject({
+      code: "ORDER_NOT_APPROVED",
+      approvalStatus: "rejected",
+    });
+    expect(hoisted.toss).not.toHaveBeenCalled();
   });
 });
