@@ -45,6 +45,11 @@ import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";
 import { validate } from "../../_lib/hono/validate.js";
+import {
+  APPROVAL_CLOSED,
+  isPermanentDbError,
+  refundLateApproval,
+} from "../../_lib/payment/lateApproval.js";
 import { cancelUnpaidVirtualAccount } from "../../_lib/payment/virtualAccountCancel.js";
 import {
   type GrantProgramAccessResult,
@@ -119,36 +124,6 @@ const SIDE_EFFECT_STATUSES = new Set(["paid", "canceled"]);
 const STATUS_REFUNDED = "refunded";
 
 const APPROVAL_APPROVED = "approved";
-
-// 학부모가 반려(fn_respond_enrollment)하거나 상품을 바꿔 대체(fn_parent_create_enrollment)한 주문의 승인축 값.
-// 두 함수 모두 orders.status 를 canceled 로 함께 내리고, 이 두 값에서 다른 값으로 가는 경로는 없다(종결).
-// requested 는 종결이 아니므로 자동 취소하지 않는다(학부모가 아직 수락할 수 있다).
-const APPROVAL_CLOSED = new Set(["rejected", "superseded"]);
-
-// 늦은 승인 자동 취소(사용자 결정 2026-12-07). 토스 문서(read 2026-12-07):
-//   결제 취소 POST /v1/payments/{paymentKey}/cancel, cancelAmount "값이 없으면 전액 취소됩니다."
-//   멱등키 "멱등키는 처음 요청에 사용한 날부터 15일간 유효합니다." "같은 요청이 두 번 일어나도 실제로 요청이
-//   이루어지지 않고 첫 번째 요청 응답과 같은 응답을 보내줍니다." 그래서 키는 주문 id 에서만 만든다, 웹훅 재전송이 같은 키를 쓴다.
-//   취소가 거절되면(ALREADY_CANCELED_PAYMENT, NOT_CANCELABLE_PAYMENT, 5xx 모두) 결제를 다시 조회해 CANCELED 면 성공으로 기록한다.
-const TOSS_PAYMENT_URL = "https://api.tosspayments.com/v1/payments";
-const AUTO_CANCEL_REASON =
-  "학부모가 반려하거나 대체한 신청의 결제라 자동 취소합니다.";
-
-function isVirtualAccountPayment(payment: TossPayment) {
-  return payment.virtualAccount != null || payment.method === "가상계좌";
-}
-
-function autoCancelIdempotencyKey(orderId: string) {
-  return `auto-cancel-${orderId}`;
-}
-
-// SQLSTATE 23xxx(제약 위반) 또는 이 저장소가 쓰는 WCxxx(도메인 예외, sql/68, 69, 71)
-// 는 재시도해도 결과가 같은 영구 오류다, 200 으로 닫아 토스의 재시도 폭주를
-// 막는다. 그 외(네트워크, 일시적 DB 장애)는 500 으로 재시도를 유도한다.
-function isPermanentDbError(error: { code?: string } | null | undefined) {
-  const code = String(error?.code || "").trim();
-  return /^23\d{3}$/.test(code) || /^WC\d{3}$/.test(code);
-}
 
 // 부여 실패를 운영자가 볼 수 있는 곳에 남긴다.
 //
@@ -318,168 +293,34 @@ export const tossWebhook = publicFactory
             unchanged: true,
           });
         }
-        // 첫 실패에서 실패 기록과 시스템 환불 신청(학부모 명의, 승인, 전액)을 한 트랜잭션 RPC 로 남기고 200 으로 닫는다(사용자 결정 2026-12-07).
-        // 관리자가 환불처리(complete-refund)로 마친다. 인증 없는 엔드포인트라 토스의 오류 문구와 코드는 바디에 싣지 않는다(주문 기록과 로그에만 남긴다).
-        const openAutoCancelRefund = async (
-          kind: "card_cancel_failed" | "virtual_account_deposit",
-          reason: string,
-          tossCode: string | null,
-        ) => {
-          const { error: openError } = await supabaseAdmin.rpc(
-            "fn_open_auto_cancel_refund",
-            {
-              p_order_id: orderId,
-              p_kind: kind,
-              p_paid_at: payment.approvedAt ?? null,
-              p_method: payment.method ?? null,
-              p_payment_key: clean(payment.paymentKey) || null,
-              p_failure: {
-                at: new Date().toISOString(),
-                reason,
-                tossCode,
-                // 가상계좌는 환불처리가 환불계좌를 실어 보내도록 주문 raw.virtualAccount 를 채운다(SQL 이 비어 있을 때만 쓴다).
-                ...(kind === "virtual_account_deposit"
-                  ? { virtualAccount: payment.virtualAccount ?? null }
-                  : {}),
-              },
-            },
-          );
-          if (openError) {
-            if (isPermanentDbError(openError)) {
-              console.error(
-                "toss-webhook 영구 오류(자동 취소 실패 기록):",
-                orderId,
-                openError,
-              );
-              return respond({
-                ignored: true,
-                reason: "permanent_db_error",
-                code: openError.code,
-              });
-            }
-            throw new Error(
-              `fn_open_auto_cancel_refund 실패: ${openError.message}`,
-            );
-          }
-          console.error(
-            "toss-webhook: 닫힌 주문의 결제라 시스템 환불 신청을 만들었다:",
-            orderId,
-            reason,
-            tossCode,
-          );
-          return respond(
-            kind === "virtual_account_deposit"
-              ? { status: "canceled", lateDepositRefund: true }
-              : { status: "canceled", autoCancelFailed: true },
-          );
-        };
-        // 가상계좌 입금은 환불계좌 없이 취소할 수 없다(토스 결제 취소 문서, read 2026-12-07: "구매자가 가상계좌에 입금한 후에 결제를
-        // 취소하려면 환불을 위해 구매자의 환불계좌 정보가 필요합니다."). 토스를 부르지 않고 계좌 없는 시스템 환불 신청을 만든다.
-        // 학부모가 마이페이지에서 계좌를 넣으면 관리자가 환불처리로 마친다.
-        if (isVirtualAccountPayment(payment)) {
-          return openAutoCancelRefund(
-            "virtual_account_deposit",
-            "virtual_account_deposit",
-            null,
-          );
-        }
-        const paymentKey = clean(payment.paymentKey);
-        if (!paymentKey) {
-          console.error(
-            "toss-webhook: 늦은 승인 자동 취소에 paymentKey 가 없음:",
-            orderId,
-          );
-          return openAutoCancelRefund(
-            "card_cancel_failed",
-            "payment_key_missing",
-            null,
-          );
-        }
-        const cancelRes = await tossFetch(
-          `${TOSS_PAYMENT_URL}/${encodeURIComponent(paymentKey)}/cancel`,
-          {
-            method: "POST",
-            headers: {
-              Authorization: `Basic ${auth}`,
-              "Content-Type": "application/json",
-              "Idempotency-Key": autoCancelIdempotencyKey(orderId),
-            },
-            body: JSON.stringify({ cancelReason: AUTO_CANCEL_REASON }),
-          },
-        );
-        let cancelData: TossPayment = await cancelRes.json();
-        if (!cancelRes.ok) {
-          console.error(
-            "toss-webhook: 늦은 승인 자동 취소 실패:",
-            orderId,
-            cancelData,
-          );
-          // 실패로 남기기 전에 결제를 다시 조회한다. 토스 FAQ(read 2026-12-07): NOT_CANCELABLE_PAYMENT 는 이미 취소된 결제에도 온다,
-          // 타임아웃이나 5xx 도 실제로는 처리됐을 수 있어 조회로 확인하라고 한다. 이미 CANCELED 면 성공으로 기록한다.
-          const recheckRes = await tossFetch(
-            `${TOSS_PAYMENT_BY_ORDER_URL}/${encodeURIComponent(orderId)}`,
-            { headers: { Authorization: `Basic ${auth}` } },
-          );
-          const recheck: TossPayment = await recheckRes.json();
-          if (!recheckRes.ok) {
+        // 카드, 간편결제, 계좌이체는 전액 자동 취소, 실패나 가상계좌 입금은 시스템 환불 신청(api/_lib/payment/lateApproval.ts, 결제 승인 경로와 공유).
+        // 인증 없는 엔드포인트라 토스의 오류 문구와 코드는 바디에 싣지 않는다(주문 기록과 로그에만 남긴다).
+        const outcome = await refundLateApproval(supabaseAdmin, {
+          orderId,
+          approvalStatus: order.approval_status,
+          payment,
+          secretKey,
+        });
+        switch (outcome.kind) {
+          case "auto_canceled":
+            return respond({ status: "canceled", autoCanceled: true });
+          case "auto_cancel_failed":
+            return respond({ status: "canceled", autoCancelFailed: true });
+          case "late_deposit_refund":
+            return respond({ status: "canceled", lateDepositRefund: true });
+          case "permanent_db_error":
+            return respond({
+              ignored: true,
+              reason: "permanent_db_error",
+              code: outcome.code,
+            });
+          case "toss_query_failed":
             throw new ProblemError(
               502,
               "토스 결제 조회 실패",
               TOSS_WEBHOOK_CODE.TOSS_QUERY_FAILED,
             );
-          }
-          if (clean(recheck.status) !== "CANCELED") {
-            return openAutoCancelRefund(
-              "card_cancel_failed",
-              "toss_cancel_failed",
-              cancelData?.code ?? null,
-            );
-          }
-          cancelData = recheck;
         }
-        const autoCancel = {
-          at: new Date().toISOString(),
-          reason: `approval_${order.approval_status}`,
-          toss: cancelData,
-        };
-        console.info(
-          "toss-webhook: 반려, 대체 주문의 늦은 승인 자동 취소:",
-          orderId,
-          autoCancel.reason,
-        );
-        // 주문 기록(status canceled, raw.auto_cancel, 결제일)과 환불 처리 대장의 처리완료 행(카드취소, 처리자 시스템)을 한 트랜잭션으로 남긴다.
-        // 대장의 결제사 거래번호는 취소 항목의 transactionKey 라 마지막 취소 항목을 따로 넘긴다(응답에 cancels 가 없으면 응답 전체).
-        const cancels = Array.isArray(cancelData.cancels)
-          ? cancelData.cancels
-          : [];
-        const { error: recordError } = await supabaseAdmin.rpc(
-          "fn_record_auto_cancel",
-          {
-            p_order_id: orderId,
-            p_paid_at: payment.approvedAt ?? null,
-            p_method: payment.method ?? null,
-            // 토스 취소 응답 원본이라 JSON-safe 다(위 p_raw 주석과 같은 이유의 캐스트).
-            p_cancel: (cancels.at(-1) ?? cancelData) as unknown as Json,
-            p_auto_cancel: autoCancel as unknown as Json,
-          },
-        );
-        if (recordError) {
-          // 돈은 이미 돌아갔다. 영구 오류는 로그만 남기고 200 으로 닫는다. 일시 오류는 500 으로 재전송을 부른다(취소는 같은 멱등키라 다시 나가지 않는다).
-          if (isPermanentDbError(recordError)) {
-            console.error(
-              "toss-webhook 영구 오류(자동 취소 기록):",
-              orderId,
-              recordError,
-            );
-            return respond({
-              ignored: true,
-              reason: "permanent_db_error",
-              code: recordError.code,
-            });
-          }
-          throw new Error(`fn_record_auto_cancel 실패: ${recordError.message}`);
-        }
-        return respond({ status: "canceled", autoCanceled: true });
       }
 
       // 닫힌 주문에 발급된 가상계좌(입금 대기)는 입금 전에 취소해 반납한다. 실패는 주문 기록과 로그만 남기고 200 으로 닫는다.
