@@ -9,6 +9,10 @@ export interface DownloadReportPdfInput {
   html: string;
   filename: string;
   accessToken: string;
+  /** 기본은 학생, 학부모 PDF 경로(/api/report-pdf). 교사 콘솔은 자기 경로를 준다. */
+  endpoint?: string;
+  /** 폼에 더 싣는 필드(교사 콘솔의 studentId, timeZone). */
+  extraFields?: Record<string, string>;
 }
 
 const REPORT_PDF_ENDPOINT = "/api/report-pdf";
@@ -31,6 +35,8 @@ export function downloadReportPdf({
   html,
   filename,
   accessToken,
+  endpoint = REPORT_PDF_ENDPOINT,
+  extraFields = {},
 }: DownloadReportPdfInput): void {
   const baseUrl = window.location.origin;
 
@@ -41,6 +47,7 @@ export function downloadReportPdf({
     filename,
     token: accessToken,
     baseUrl,
+    ...extraFields,
   }).toString().length;
 
   if (encodedSize > MAX_ENCODED_PAYLOAD_BYTES) {
@@ -49,7 +56,7 @@ export function downloadReportPdf({
 
   const form = document.createElement("form");
   form.method = "post";
-  form.action = REPORT_PDF_ENDPOINT;
+  form.action = endpoint;
   form.enctype = "application/x-www-form-urlencoded";
   form.style.display = "none";
 
@@ -57,6 +64,9 @@ export function downloadReportPdf({
   appendHiddenField(form, "filename", filename);
   appendHiddenField(form, "token", accessToken);
   appendHiddenField(form, "baseUrl", baseUrl);
+  for (const [name, value] of Object.entries(extraFields)) {
+    appendHiddenField(form, name, value);
+  }
 
   document.body.appendChild(form);
   form.submit();

@@ -1,6 +1,6 @@
 // W9b 리포트 보기 전용. 서비스마다 학생이 보는 리포트 컴포넌트로 그리고, 워터마크는 깔고, 저장과 인쇄 같은 동작 버튼은 두지 않는다.
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeDesign } from "@/components/inquiry/design/designFixture";
 import { SAMPLE_PAYLOAD } from "@/components/selfeval/report/testFixtures";
@@ -12,9 +12,21 @@ import {
 import { SCHEMA_VERSION } from "@/lib/diagnosis-v3/version";
 import { buildReport } from "@/lib/diagnosisReport";
 import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
-import { renderRoutes, stubApi } from "../testUtils";
+import { browserTimeZone } from "@/lib/time/zone";
+import { buildReportFileName } from "@/pages/renewal/reportFileName";
+import { problem, renderRoutes, stubApi } from "../testUtils";
 import ReportViewer from "./ReportViewer";
 import type { ServiceKey } from "./types";
+
+const pdf = vi.hoisted(() => ({
+  download: vi.fn(),
+  token: vi.fn(),
+}));
+
+vi.mock("@/lib/report/downloadReportPdf", () => ({
+  downloadReportPdf: pdf.download,
+  getReportAccessToken: pdf.token,
+}));
 
 const ACTIONS = /인쇄|다운|내려받기|PDF|저장|공유|복사|다시 만들기|이어서/;
 
@@ -43,25 +55,41 @@ async function show(service: ServiceKey, body: unknown) {
   return screen.findByRole("dialog");
 }
 
-/** 워터마크가 깔리고 동작 버튼은 닫기 하나뿐이다. */
-function expectViewOnly(viewer: HTMLElement) {
+/** 워터마크가 깔리고 동작 버튼은 buttons(기본은 닫기 하나)뿐이다. */
+function expectViewOnly(viewer: HTMLElement, buttons = ["닫기"]) {
   expect(
     within(viewer).getAllByText(/박지훈.*열람 전용/).length,
   ).toBeGreaterThan(0);
-  expect(within(viewer).queryByRole("button", { name: ACTIONS })).toBeNull();
+  expect(
+    within(viewer)
+      .queryAllByRole("button", { name: ACTIONS })
+      .map((b) => b.textContent),
+  ).toEqual(buttons.filter((name) => ACTIONS.test(name)));
   expect(
     within(viewer)
       .getAllByRole("button")
       .map((b) => b.textContent),
-  ).toEqual(["닫기"]);
+  ).toEqual(buttons);
 }
+
+const diagnosisBody = (payload: unknown) => ({
+  service: "diagnosis",
+  title: "학습진단 리포트",
+  report: {
+    schema_version: SCHEMA_VERSION,
+    diagnosed_at: "2026-11-10T03:00:00.000Z",
+    payload,
+    snapshot: null,
+  },
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.clearAllMocks();
 });
 
 describe("ReportViewer", () => {
-  it("학습진단은 학생과 같은 v3 리포트 시트로 그리고 PDF 버튼은 두지 않는다", async () => {
+  it("학습진단은 학생과 같은 v3 리포트 시트로 그리고 PDF 저장 버튼 하나만 둔다", async () => {
     const payload = JSON.parse(
       JSON.stringify(
         scoreDiagnosisV3(validAnswers("H12"), CALC_EXAMPLE_CONTEXT),
@@ -81,10 +109,10 @@ describe("ReportViewer", () => {
     expect(viewer.querySelectorAll(".fd-report-sheet").length).toBeGreaterThan(
       1,
     );
-    expectViewOnly(viewer);
+    expectViewOnly(viewer, ["PDF 저장", "닫기"]);
   });
 
-  it("옛 학습진단 리포트도 학생과 같은 A4 시트로 그리고 모바일 PDF 안내와 버튼은 두지 않는다", async () => {
+  it("옛 학습진단 리포트도 학생과 같은 A4 시트로 그리고 모바일 PDF 안내와 학생용 버튼은 두지 않는다", async () => {
     const payload = JSON.parse(JSON.stringify(buildReport(makeInput())));
     const viewer = await show("diagnosis", {
       service: "diagnosis",
@@ -104,7 +132,7 @@ describe("ReportViewer", () => {
     const sheets = viewer.querySelector(".fd-desktop-report");
     expect(sheets?.classList.contains("hidden")).toBe(false);
     expect(viewer.querySelector(".fd-mobile-notice")).toBeNull();
-    expectViewOnly(viewer);
+    expectViewOnly(viewer, ["PDF 저장", "닫기"]);
   });
 
   it("수행평가는 설계 리포트와 평가 리포트를 학생과 같은 섹션 뷰로 함께 그린다", async () => {
@@ -263,5 +291,81 @@ describe("ReportViewer", () => {
     expect(within(viewer).getByText("독서량을 늘려요")).toBeTruthy();
     expect(within(viewer).queryByRole("tab")).toBeNull();
     expectViewOnly(viewer);
+  });
+
+  it("PDF 저장은 리포트 시트만 담아 콘솔 경로로 보내고 워터마크는 서버가 넣는다", async () => {
+    pdf.token.mockResolvedValue("tok");
+    const payload = JSON.parse(
+      JSON.stringify(
+        scoreDiagnosisV3(validAnswers("H12"), CALC_EXAMPLE_CONTEXT),
+      ),
+    );
+    const viewer = await show("diagnosis", diagnosisBody(payload));
+    await within(viewer).findAllByText(payload.pages.p1.title);
+
+    fireEvent.click(within(viewer).getByRole("button", { name: "PDF 저장" }));
+
+    await waitFor(() => expect(pdf.download).toHaveBeenCalledTimes(1));
+    const input = pdf.download.mock.calls[0]?.[0];
+    expect(input).toMatchObject({
+      accessToken: "tok",
+      endpoint: "/api/console/coaching/report-pdf",
+      extraFields: { studentId: "s1", timeZone: browserTimeZone() },
+      filename: buildReportFileName({
+        studentName: null,
+        diagnosedAt: "2026-11-10T03:00:00.000Z",
+      }),
+    });
+    expect(input.html).toContain("fd-report-sheet");
+    expect(input.html).not.toContain("열람 전용");
+  });
+
+  it("토큰이 없으면 보내지 않고 안내만 띄운다", async () => {
+    pdf.token.mockResolvedValue(null);
+    const payload = JSON.parse(
+      JSON.stringify(
+        scoreDiagnosisV3(validAnswers("H12"), CALC_EXAMPLE_CONTEXT),
+      ),
+    );
+    const viewer = await show("diagnosis", diagnosisBody(payload));
+    await within(viewer).findAllByText(payload.pages.p1.title);
+
+    fireEvent.click(within(viewer).getByRole("button", { name: "PDF 저장" }));
+
+    expect(
+      await within(viewer).findByText(/PDF를 만들지 못했어요/),
+    ).toBeTruthy();
+    expect(pdf.download).not.toHaveBeenCalled();
+  });
+
+  it("리포트가 없거나 불러오는 중이면 PDF 저장 버튼이 없다", async () => {
+    stubApi({
+      "GET /api/console/coaching/report?studentId=s1&service=diagnosis":
+        problem(404, "NO_REPORT"),
+    });
+    renderRoutes(
+      [
+        {
+          path: "/p",
+          element: (
+            <ReportViewer
+              studentId="s1"
+              service="diagnosis"
+              fallbackTitle="리포트"
+              onClose={vi.fn()}
+            />
+          ),
+        },
+      ],
+      "/p",
+    );
+    const viewer = await screen.findByRole("dialog");
+    expect(
+      within(viewer).queryByRole("button", { name: "PDF 저장" }),
+    ).toBeNull();
+    await within(viewer).findByText("열람할 리포트가 없어요");
+    expect(
+      within(viewer).queryByRole("button", { name: "PDF 저장" }),
+    ).toBeNull();
   });
 });

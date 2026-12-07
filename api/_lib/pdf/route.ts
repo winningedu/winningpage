@@ -61,7 +61,7 @@ const REPORT_PDF_IP_LIMIT = {
   windowSeconds: 60,
 };
 
-function isFormRequest(c: Context): boolean {
+export function isFormRequest(c: Context): boolean {
   return (c.req.header("content-type") ?? "").includes(
     "application/x-www-form-urlencoded",
   );
@@ -81,7 +81,7 @@ function fail(c: Context, status: number, message: string, code: string) {
 }
 
 /** 폼 또는 JSON 본문. 읽지 못하면 비어 있는 것으로 본다. */
-async function readBody(c: Context): Promise<unknown> {
+export async function readBody(c: Context): Promise<unknown> {
   const type = c.req.header("content-type") ?? "";
   try {
     if (type.includes("application/json")) return await c.req.json();

@@ -185,6 +185,21 @@ describe("vercel.json rewrite", () => {
     expect(hijacked).toEqual([]);
   });
 
+  test("콘솔 학습진단 PDF 는 Chromium 을 따로 쓰는 report-pdf 진입 함수로 가고 점 구간은 걸리지 않는다", () => {
+    expect({
+      pdf: destinationOf("/api/console/coaching/report-pdf"),
+      pdfSlash: destinationOf("/api/console/coaching/report-pdf/"),
+      report: destinationOf("/api/console/coaching/report"),
+    }).toEqual({
+      pdf: "/api/report-pdf",
+      pdfSlash: "/api/report-pdf",
+      report: "/api/app",
+    });
+    expect(["/api/app", "/api/report-pdf"]).not.toContain(
+      destinationOf("/api/console/coaching/../report-pdf"),
+    );
+  });
+
   test("모르는 관리자 경로도 Hono 진입 함수로 가고 시간 한도 경로는 유지한다", () => {
     expect({
       unknown: destinationOf("/api/admin/does-not-exist"),

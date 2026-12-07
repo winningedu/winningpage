@@ -203,7 +203,7 @@ async function loadInquiryReports(admin: Db, studentId: string) {
   return design || evaluation ? { design, evaluation } : null;
 }
 
-async function loadServiceReport(
+export async function loadServiceReport(
   admin: Parameters<typeof readAll>[0],
   service: ServiceKey,
   studentId: string,

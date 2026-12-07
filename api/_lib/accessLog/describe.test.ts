@@ -94,6 +94,7 @@ describe("menuLabel", () => {
     ["qnaPosts", "온라인문의"],
     ["teacherMemo", "선생님 메모"],
     ["teacherMemoList", "선생님 메모 목록"],
+    ["coachingReportPdf", "코칭 리포트 PDF"],
     ["classGroup", "반 묶음"],
     ["classCapacity", "반 정원"],
     ["console.teachers", "선생님 계정 관리"],
