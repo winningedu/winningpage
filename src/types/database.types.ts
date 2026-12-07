@@ -7310,6 +7310,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      settlement_closings: {
+        Row: {
+          closed_at: string;
+          closed_by: string | null;
+          discount_amount: number;
+          net_amount: number;
+          paid_amount: number;
+          refund_amount: number;
+          sale_amount: number;
+          settlement_date: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          closed_at?: string;
+          closed_by?: string | null;
+          discount_amount: number;
+          net_amount: number;
+          paid_amount: number;
+          refund_amount: number;
+          sale_amount: number;
+          settlement_date: string;
+        };
+        Update: {
+          closed_at?: string;
+          closed_by?: string | null;
+          discount_amount?: number;
+          net_amount?: number;
+          paid_amount?: number;
+          refund_amount?: number;
+          sale_amount?: number;
+          settlement_date?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "settlement_closings_closed_by_fkey";
+            columns: ["closed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       special_highschool_acceptance_rates: {
         Row: {
           created_at: string | null;
@@ -9334,6 +9376,18 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      fn_close_settlement: {
+        Args: { p_admin: string; p_date: string; p_tz: string };
+        Returns: {
+          closed_at: string;
+          discount_amount: number;
+          net_amount: number;
+          paid_amount: number;
+          refund_amount: number;
+          sale_amount: number;
+          settlement_date: string;
+        }[];
+      };
       fn_console_actor: {
         Args: { p_profile_id: string };
         Returns: {
@@ -10526,6 +10580,18 @@ export type Database = {
         Returns: {
           name: string;
           tenant_id: string;
+        }[];
+      };
+      fn_settlement_days: {
+        Args: { p_from: string; p_to: string; p_tz: string };
+        Returns: {
+          closed_at: string | null;
+          discount_amount: number;
+          net_amount: number;
+          paid_amount: number;
+          refund_amount: number;
+          sale_amount: number;
+          settlement_date: string;
         }[];
       };
       fn_signup_tenant_lookup: {
