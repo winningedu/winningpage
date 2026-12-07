@@ -8,7 +8,7 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import type { z } from "zod";
-import { api } from "@/lib/http/client";
+import { ApiError, api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
 import { agreePaymentTermsResponse } from "../../../shared/checkout/agree-payment-terms.js";
 import {
@@ -134,17 +134,25 @@ export function useParentCreateEnrollment() {
 
 const requestEnrollmentKey = idempotencyKey();
 
-/** 학생이 결제 요청(수강신청)을 만든다. 같은 요청의 재전송은 같은 키, 성공 뒤에는 새 키다. */
+/** 학생이 결제 요청(수강신청)을 만든다. 응답을 못 받은 재전송만 같은 키이고, 서버 응답(성공, 4xx, 5xx)을 받은 뒤에는 새 키다. */
 export function useRequestEnrollment() {
   return useMutation({
     mutationFn: async (json: z.input<typeof requestEnrollmentBody>) => {
       const path = "request-enrollment";
       const { headers, done } = requestEnrollmentKey.start(path, json);
-      const result = await api
-        .post(path, { json, headers })
-        .json(requestEnrollmentResponse);
-      done();
-      return result;
+      try {
+        const result = await api
+          .post(path, { json, headers })
+          .json(requestEnrollmentResponse);
+        done();
+        return result;
+      } catch (error) {
+        // 서버는 5xx 도 끝난 결과로 24시간 저장해 같은 키에 그대로 돌려준다. 5xx 뒤의 다시 시도는 라우트를
+        // 다시 돌려야 하므로(WC043 중복 요청 가드가 두 번째 줄이다) 응답을 받았으면 키를 푼다.
+        // 응답을 못 받은 재전송(네트워크, 타임아웃)만 같은 키를 쓴다.
+        if (error instanceof ApiError && error.status !== null) done();
+        throw error;
+      }
     },
   });
 }

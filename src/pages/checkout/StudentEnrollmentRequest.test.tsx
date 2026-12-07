@@ -353,4 +353,21 @@ describe("StudentEnrollmentRequest 요청 실패 분기", () => {
     );
     expect(keys[1]).toBe(keys[0]);
   });
+
+  it("서버 응답(5xx)을 받은 뒤 다시 보내면 새 키를 쓴다", async () => {
+    fail(500, "ENROLLMENT_REQUEST_FAILED");
+    await submit();
+    await screen.findByText("결제요청에 실패했습니다.");
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    fireEvent.click(screen.getByRole("button", { name: "결제 요청" }));
+    await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(2));
+
+    const keys = mocks.post.mock.calls.map(
+      (call) =>
+        (call[1] as { headers: Record<string, string> }).headers[
+          "Idempotency-Key"
+        ],
+    );
+    expect(keys[1]).not.toBe(keys[0]);
+  });
 });
