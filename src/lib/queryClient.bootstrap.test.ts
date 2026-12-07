@@ -27,7 +27,10 @@ describe("performanceBootstrapQueryOptions", () => {
       .catch(() => undefined);
 
     expect(mocks.get).toHaveBeenCalledTimes(1);
-    const [path, options] = mocks.get.mock.calls[0];
+    const [path, options] = mocks.get.mock.calls[0] as [
+      string,
+      { signal: AbortSignal; headers?: unknown },
+    ];
     expect(path).toBe("performance/bootstrap");
     expect(options.signal).toBeInstanceOf(AbortSignal);
     expect(options.headers).toBeUndefined();
