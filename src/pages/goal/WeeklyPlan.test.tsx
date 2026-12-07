@@ -95,7 +95,7 @@ describe("WeeklyPlan 주 이동", () => {
         to: nextWeek[6],
       }),
     );
-    pending[0]!({ kind: "success", tasks: [] });
+    pending[0]?.({ kind: "success", tasks: [] });
     await vi.waitFor(() =>
       expect(screen.queryByText(/불러오는 중/)).not.toBeInTheDocument(),
     );
