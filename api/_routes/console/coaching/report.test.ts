@@ -2,6 +2,12 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { coachingReportResponseSchema } from "../../../../shared/console/coaching/report.js";
+import { scoreDiagnosisV3 } from "../../../../src/lib/diagnosis-v3/index.js";
+import {
+  CALC_EXAMPLE_CONTEXT,
+  validAnswers,
+} from "../../../../src/lib/diagnosis-v3/testFixtures.js";
+import { SCHEMA_VERSION } from "../../../../src/lib/diagnosis-v3/version.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {
@@ -24,6 +30,11 @@ import { app } from "../../app.js";
 const route = { app, path: "/api/console/coaching/report" };
 const get = (query: Record<string, string>) =>
   callRoute(route, { method: "GET", query });
+
+const storedV3 = () =>
+  JSON.parse(
+    JSON.stringify(scoreDiagnosisV3(validAnswers("H12"), CALC_EXAMPLE_CONTEXT)),
+  );
 
 const enrollment = (over: Record<string, unknown>) => ({
   tenant_id: "tenant-1",
@@ -231,7 +242,8 @@ describe("GET /api/console/coaching/report", () => {
     expect(audits()).toEqual([]);
   });
 
-  test("diagnosis: the summary lines as text, and one report_view record", async () => {
+  test("diagnosis: the stored v3 row the student view draws, and one report_view record", async () => {
+    const payload = storedV3();
     kit.state.rows.diagnosis_reports = (f) =>
       matchRows(
         [
@@ -239,16 +251,10 @@ describe("GET /api/console/coaching/report", () => {
             attempt_id: "d1",
             profile_id: "s1",
             created_at: "2026-03-10",
-            diagnosed_at: "2026-03-10",
-            payload: {
-              ...DIAGNOSIS_PAYLOAD,
-              headlineLines: ["계획 설계가 가장 시급해요", "실행은 보통이에요"],
-              readiness: {
-                ...DIAGNOSIS_PAYLOAD.readiness,
-                summaryLines: ["준비도는 점검이 필요해요"],
-              },
-            },
-            snapshot: {},
+            diagnosed_at: "2026-03-10T00:00:00Z",
+            schema_version: SCHEMA_VERSION,
+            payload,
+            snapshot: { answers: { q1: "비공개" } },
           },
         ],
         f,
@@ -257,12 +263,14 @@ describe("GET /api/console/coaching/report", () => {
     expect(r.status).toBe(200);
     expect(r.headers["cache-control"]).toBe("no-store");
     expect(coachingReportResponseSchema.parse(r.body)).toEqual({
+      service: "diagnosis",
       title: "학습진단 리포트",
-      summary: "",
-      sections: [
-        { title: "요약", text: "계획 설계가 가장 시급해요\n실행은 보통이에요" },
-        { title: "학교생활 준비도", text: "준비도는 점검이 필요해요" },
-      ],
+      report: {
+        schema_version: SCHEMA_VERSION,
+        diagnosed_at: "2026-03-10T00:00:00Z",
+        payload,
+        snapshot: null,
+      },
     });
     expect(audits()).toHaveLength(1);
     expect(audits()[0]?.row).toMatchObject({
@@ -375,7 +383,10 @@ describe("GET /api/console/coaching/report", () => {
             attempt_id: "d1",
             profile_id: "s1",
             created_at: "2026-03-10",
-            payload: { headlineLines: ["요약"] },
+            diagnosed_at: "2026-03-10T00:00:00Z",
+            schema_version: SCHEMA_VERSION,
+            payload: storedV3(),
+            snapshot: {},
           },
         ],
         f,

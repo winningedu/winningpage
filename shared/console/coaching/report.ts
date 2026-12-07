@@ -1,6 +1,8 @@
-// GET /api/console/coaching/report 계약. W9b 리포트 보기 전용(글만, 인쇄와 내려받기 없음).
+// GET /api/console/coaching/report 계약. W9b 리포트 보기 전용(인쇄와 내려받기 없음).
+// 서비스마다 학생 화면의 리포트 컴포넌트가 읽는 저장 리포트를 그대로 돌려준다. 그 컴포넌트가 그리지 않는 칸은 싣지 않는다.
 
 import { z } from "zod";
+import { reportResponse as diagnosisReportResponse } from "../../diagnosis/report.js";
 import { serviceKeySchema } from "../coaching.js";
 
 export type ReportView = z.output<typeof coachingReportResponseSchema>;
@@ -10,9 +12,23 @@ export const coachingReportQuerySchema = z.object({
   service: serviceKeySchema,
 });
 
-export const coachingReportResponseSchema = z.object({
+/** 학습진단: 저장 행. payload 는 서버가 v3 문서 스키마로 확인한 뒤 싣는다. snapshot 은 옛 리포트의 학년만 담는다. */
+const diagnosisReportSchema = z.object({
+  service: z.literal("diagnosis"),
+  title: z.string(),
+  report: diagnosisReportResponse
+    .pick({ schema_version: true, diagnosed_at: true, payload: true })
+    .extend({ snapshot: z.unknown() }),
+});
+
+const textReportSchema = z.object({
   title: z.string(),
   /** 수행평가 리포트만 요약 문장이 있다. 나머지는 빈 문자열이다. */
   summary: z.string(),
   sections: z.array(z.object({ title: z.string(), text: z.string() })),
 });
+
+export const coachingReportResponseSchema = z.union([
+  diagnosisReportSchema,
+  textReportSchema,
+]);

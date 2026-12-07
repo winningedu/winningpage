@@ -33,6 +33,7 @@ export default function ReportViewer({
       " ",
     );
   const title = report.data?.title ?? fallbackTitle;
+  const text = report.data && "sections" in report.data ? report.data : null;
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -63,12 +64,12 @@ export default function ReportViewer({
                   열람할 리포트가 없어요
                 </p>
               )}
-              {report.data?.summary && (
+              {text?.summary && (
                 <p className="break-words text-app-body text-ink-strong">
-                  {report.data.summary}
+                  {text.summary}
                 </p>
               )}
-              {report.data?.sections.map((s, i) => (
+              {text?.sections.map((s, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: 서버가 준 순서 그대로 그린다
                 <section key={i} className="flex flex-col gap-1">
                   {s.title && (

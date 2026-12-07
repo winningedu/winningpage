@@ -7,15 +7,16 @@
 import type { z } from "zod";
 import {
   coachingReportQuerySchema,
-  type coachingReportResponseSchema,
+  type ReportView,
 } from "../../../../shared/console/coaching/report.js";
 import type { ServiceKey } from "../../../../shared/console/coaching.js";
 import { COACHING_ERROR } from "../../../../shared/console/contract.js";
+import { diagnosisV3DocumentSchema } from "../../../../src/lib/diagnosis-v3/document.js";
+import { SCHEMA_VERSION } from "../../../../src/lib/diagnosis-v3/version.js";
 import type { Tables } from "../../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { readAll, readLatest } from "../../../_lib/console/directory.js";
 import {
-  flattenText,
   type ReportSection,
   reportSections,
 } from "../../../_lib/console/reportView.js";
@@ -26,8 +27,22 @@ import { consoleFactory } from "../../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
 import { validate } from "../../../_lib/hono/validate.js";
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+/** 값은 개인정보일 수 있어 어긋난 경로만 남긴다. */
+function logInvalid(service: ServiceKey, error: z.ZodError) {
+  console.error(
+    `[console/coaching/report] stored ${service} report invalid:`,
+    error.issues.map((issue) => issue.path.join(".")),
+  );
+}
+
+const textReport = (
+  service: ServiceKey,
+  summary: string,
+  sections: ReportSection[],
+) =>
+  summary === "" && sections.length === 0
+    ? null
+    : { title: TITLE[service], summary, sections };
 
 const TITLE: Record<ServiceKey, string> = {
   diagnosis: "학습진단 리포트",
@@ -42,27 +57,39 @@ async function loadReport(
   admin: Parameters<typeof readAll>[0],
   service: ServiceKey,
   studentId: string,
-): Promise<{ summary: string; sections: ReportSection[] } | null> {
+): Promise<ReportView | null> {
   switch (service) {
     case "diagnosis": {
       const row = await readLatest<
-        Pick<Tables<"diagnosis_reports">, "payload">
-      >(admin, "diagnosis_reports", "payload", (q) =>
-        q.eq("profile_id", studentId),
+        Pick<
+          Tables<"diagnosis_reports">,
+          "schema_version" | "diagnosed_at" | "payload" | "snapshot"
+        >
+      >(
+        admin,
+        "diagnosis_reports",
+        "schema_version, diagnosed_at, payload, snapshot",
+        (q) => q.eq("profile_id", studentId),
       );
-      const payload = isRecord(row?.payload) ? row.payload : undefined;
-      if (!payload) return null;
-      const readiness = isRecord(payload.readiness)
-        ? payload.readiness
-        : undefined;
-      const sections = [
-        { title: "요약", text: flattenText(payload.headlineLines) },
-        {
-          title: "학교생활 준비도",
-          text: flattenText(readiness?.summaryLines),
-        },
-      ].filter((s) => s.text !== "");
-      return { summary: "", sections };
+      if (!row) return null;
+      if (row.schema_version === SCHEMA_VERSION) {
+        const parsed = diagnosisV3DocumentSchema.safeParse(row.payload);
+        if (!parsed.success) {
+          logInvalid("diagnosis", parsed.error);
+          return null;
+        }
+        return {
+          service,
+          title: TITLE[service],
+          report: {
+            schema_version: row.schema_version,
+            diagnosed_at: row.diagnosed_at,
+            payload: parsed.data,
+            snapshot: null,
+          },
+        };
+      }
+      return null;
     }
     case "growth": {
       const row = await readLatest<Pick<Tables<"growth_reports">, "sections">>(
@@ -71,9 +98,7 @@ async function loadReport(
         "sections",
         (q) => q.eq("profile_id", studentId).eq("status", "completed"),
       );
-      return row
-        ? { summary: "", sections: reportSections(row.sections) }
-        : null;
+      return row ? textReport(service, "", reportSections(row.sections)) : null;
     }
     case "performance": {
       const sessions = await readAll<
@@ -89,7 +114,7 @@ async function loadReport(
         q.in("session_id", ids).eq("report_type", "evaluation"),
       );
       return row
-        ? { summary: row.summary ?? "", sections: reportSections(row.sections) }
+        ? textReport(service, row.summary ?? "", reportSections(row.sections))
         : null;
     }
     case "inquiry": {
@@ -99,9 +124,7 @@ async function loadReport(
         "sections",
         (q) => q.eq("profile_id", studentId),
       );
-      return row
-        ? { summary: "", sections: reportSections(row.sections) }
-        : null;
+      return row ? textReport(service, "", reportSections(row.sections)) : null;
     }
     case "selfeval": {
       const row = await readLatest<
@@ -109,9 +132,7 @@ async function loadReport(
       >(admin, "selfeval_reports", "sections", (q) =>
         q.eq("profile_id", studentId),
       );
-      return row
-        ? { summary: "", sections: reportSections(row.sections) }
-        : null;
+      return row ? textReport(service, "", reportSections(row.sections)) : null;
     }
     default:
       return null;
@@ -137,7 +158,7 @@ export const coachingReport = consoleFactory
     const report = used.includes(service)
       ? await loadReport(admin, service, studentId)
       : null;
-    if (!report || (report.summary === "" && report.sections.length === 0)) {
+    if (!report) {
       throw new ProblemError(
         404,
         "열람할 리포트가 없습니다.",
@@ -154,9 +175,6 @@ export const coachingReport = consoleFactory
         meta: { service },
       },
     );
-    return c.json({
-      title: TITLE[service],
-      ...report,
-    } satisfies z.output<typeof coachingReportResponseSchema>);
+    return c.json(report);
   })
   .all("/", methodNotAllowed("GET"));
