@@ -93,8 +93,6 @@ export interface SiteConfig {
     // 스쿨멘토 푸터 운영위탁 줄의 사업 유형 문구(예: 소프트웨어 사업자). 없으면 그 조각을 그리지 않는다.
     businessType?: string;
     mailOrderNo?: string;
-    // 전자상거래법 제10조 표시 항목. 값이 있는 사이트만 푸터에 호스팅 제공자 줄을 그린다.
-    hostingProvider?: string;
     supportChannelLabel?: string;
     tel?: string;
     centerTel?: string;
@@ -171,7 +169,6 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       patentNo: "10-3038224",
       bizRegNo: "266-88-03449",
       mailOrderNo: "제2026-세종아름-0264호",
-      hostingProvider: "Vercel Inc.",
       address: "(본점) 세종특별자치시 마음안1로 61, 404호",
       tel: "010-3664-0081",
       centerTel: "051-902-0080",
