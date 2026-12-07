@@ -117,6 +117,7 @@ describe("POST /api/checkout/parent-create-enrollment", () => {
     ["WC051", 404, "ORDER_NOT_FOUND"],
     ["WC052", 403, "NOT_ORDER_PARENT"],
     ["WC053", 409, "ORDER_NOT_PENDING"],
+    ["WC060", 409, "PAYMENT_IN_PROGRESS"],
   ])("RPC %s 는 %i %s 로 옮기고 키를 푼다", async (pg, status, code) => {
     kit.rpc.fn_parent_create_enrollment = {
       data: null,

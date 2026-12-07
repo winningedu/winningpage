@@ -58,11 +58,16 @@ export const CONSENT_PROBLEMS: RpcProblemTable = {
   },
 };
 
-/** fn_parent_create_enrollment: 원 주문 없음, 학부모 아님, 원 주문이 이미 처리됨. */
+/** fn_parent_create_enrollment: 원 주문 없음, 학부모 아님, 원 주문이 이미 처리됨, 학생이 결제 중이라 상품 변경 불가. */
 export const CREATE_PROBLEMS: RpcProblemTable = {
   WC051: NOT_FOUND,
   WC052: NOT_PARENT,
   WC053: NOT_PENDING,
+  WC060: {
+    status: 409,
+    message: "학생이 지금 결제하고 있어 상품을 바꿀 수 없습니다.",
+    code: CHECKOUT_CODE.PAYMENT_IN_PROGRESS,
+  },
 };
 
 export function rpcProblem(error: unknown, table: RpcProblemTable): never {
