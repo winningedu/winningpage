@@ -24,34 +24,34 @@ export const couponRedemption = z.object({
 });
 
 const card = z.object({
-  cardType: z.string().optional(),
-  issuerCode: z.string().optional(),
-  number: z.string().optional(),
-  installmentPlanMonths: z.number().optional(),
-  approveNo: z.string().optional(),
+  cardType: z.string().exactOptional(),
+  issuerCode: z.string().exactOptional(),
+  number: z.string().exactOptional(),
+  installmentPlanMonths: z.number().exactOptional(),
+  approveNo: z.string().exactOptional(),
 });
 
 const virtualAccount = z.object({
-  customerName: z.string().optional(),
-  dueDate: z.string().optional(),
-  bank: z.string().optional(),
-  bankCode: z.string().optional(),
-  accountNumber: z.string().optional(),
+  customerName: z.string().exactOptional(),
+  dueDate: z.string().exactOptional(),
+  bank: z.string().exactOptional(),
+  bankCode: z.string().exactOptional(),
+  accountNumber: z.string().exactOptional(),
   refundReceiveAccount: z
     .object({
-      bank: z.string().optional(),
-      accountNumber: z.string().optional(),
-      holderName: z.string().optional(),
+      bank: z.string().exactOptional(),
+      accountNumber: z.string().exactOptional(),
+      holderName: z.string().exactOptional(),
     })
-    .optional(),
+    .exactOptional(),
 });
 
-const easyPay = z.object({ provider: z.string().optional() });
+const easyPay = z.object({ provider: z.string().exactOptional() });
 
 const cashReceipt = z.object({
-  type: z.string().optional(),
-  issueNumber: z.string().optional(),
-  receiptUrl: z.string().optional(),
+  type: z.string().exactOptional(),
+  issueNumber: z.string().exactOptional(),
+  receiptUrl: z.string().exactOptional(),
 });
 
 export const myOrder = z.object({

@@ -66,8 +66,8 @@ type Order = {
   reject_reason?: string | null;
   student_profile_id?: string;
   created_at?: string;
-  paid_at?: string;
-  method?: string;
+  paid_at?: string | null;
+  method?: string | null;
   vat?: number | string | null;
   // 영수증(ReceiptModal) 전용 — useMyPageOrders.ts 와 동일 이유(그쪽 주석 참고).
   card?: CardInfo | null;

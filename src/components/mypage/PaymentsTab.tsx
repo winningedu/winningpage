@@ -47,10 +47,10 @@ const STUDENT_HEADERS = {
 
 type Order = {
   id: string;
-  order_name?: string;
+  order_name?: string | null;
   amount: number;
   created_at?: string;
-  paid_at?: string;
+  paid_at?: string | null;
   status?: string;
   approval_status?: string;
   reject_reason?: string | null;

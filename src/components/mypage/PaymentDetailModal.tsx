@@ -62,10 +62,10 @@ function formatApprovedAtDetail(
 
 type PaymentOrder = {
   id: string;
-  method?: string;
+  method?: string | null;
   order_name?: string | null;
   created_at?: string;
-  paid_at?: string;
+  paid_at?: string | null;
   vat?: number | string | null;
   amount: number;
   reject_reason?: string | null;
