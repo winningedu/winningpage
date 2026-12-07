@@ -1,8 +1,10 @@
 import "@testing-library/jest-dom/vitest";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { fetchGoalPlanTasks } from "@/lib/goalApi";
 import { getWeekDates } from "@/lib/goalPlanUtils";
+import { queryClient } from "@/lib/queryClient";
 import WeeklyPlan from "./WeeklyPlan";
 
 const createGoalPlanTask = vi.hoisted(() => vi.fn());
@@ -21,6 +23,18 @@ vi.mock("@/lib/goalApi", () => ({
   createGoalPlanTask,
 }));
 
+function renderPlan() {
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <WeeklyPlan />
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  queryClient.clear();
+});
+
 describe("WeeklyPlan 선택요일반복 펼침", () => {
   beforeEach(() => {
     createGoalPlanTask.mockReset();
@@ -28,7 +42,7 @@ describe("WeeklyPlan 선택요일반복 펼침", () => {
   });
 
   test("화 목을 고르면 표시 중인 주의 그 2일에만 과제를 만든다", async () => {
-    render(<WeeklyPlan />);
+    renderPlan();
     fireEvent.click((await screen.findAllByText("+ 추가"))[0]!);
     fireEvent.click(screen.getByRole("radio", { name: "수학" }));
     fireEvent.change(screen.getByLabelText("할 일", { exact: false }), {
@@ -65,7 +79,7 @@ describe("WeeklyPlan 학생 시간대의 이번 주", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-22T15:30:00Z"));
     studentZone.value = zone;
-    render(<WeeklyPlan />);
+    renderPlan();
     await vi.waitFor(() =>
       expect(fetchGoalPlanTasks).toHaveBeenCalledWith({ from, to }),
     );
@@ -76,7 +90,7 @@ describe("WeeklyPlan 주 이동", () => {
   test("다음 주로 이동하면 불러오는 중 표시를 거쳐 그 주를 조회한다", async () => {
     const pending: Array<(value: unknown) => void> = [];
     vi.mocked(fetchGoalPlanTasks).mockClear();
-    render(<WeeklyPlan />);
+    renderPlan();
     await vi.waitFor(() => expect(fetchGoalPlanTasks).toHaveBeenCalledTimes(1));
     await vi.waitFor(() =>
       expect(screen.queryByText(/불러오는 중/)).not.toBeInTheDocument(),

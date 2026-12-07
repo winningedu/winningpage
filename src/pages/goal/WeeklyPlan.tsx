@@ -1,5 +1,6 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import GoalCard from "@/components/goal/GoalCard";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import {
@@ -9,11 +10,7 @@ import {
 import AddTaskModal from "@/components/goal/modals/AddTaskModal";
 import WeekdayPlanBoard from "@/components/goal/plan/WeekdayPlanBoard";
 import { useStudentTimeZone } from "@/hooks/useStudentTimeZone";
-import {
-  createGoalPlanTask,
-  deleteGoalPlanTask,
-  fetchGoalPlanTasks,
-} from "@/lib/goalApi";
+import { createGoalPlanTask, deleteGoalPlanTask } from "@/lib/goalApi";
 import {
   durationLabelToMinutes,
   formatWeekRangeLabel,
@@ -21,6 +18,7 @@ import {
   getWeekDates,
   WEEKDAY_LABELS,
 } from "@/lib/goalPlanUtils";
+import { goalWeekTasksQueryOptions } from "@/lib/queryClient";
 
 interface WeeklyTaskDraft {
   subject: string;
@@ -70,43 +68,52 @@ export default function WeeklyPlan() {
   return <WeeklyPlanBody timeZone={timeZone} />;
 }
 
+// weekDates(YYYY-MM-DD) → WeekdayPlanBoard가 기대하는 {day, date, dateYmd, tasks} 7개.
+function buildBoardDays(weekDates: string[], tasks: PlanTask[]) {
+  const tasksByDate = new Map<string, PlanTask[]>();
+  for (const task of tasks) {
+    const list = tasksByDate.get(task.planDate) || [];
+    list.push(task);
+    tasksByDate.set(task.planDate, list);
+  }
+
+  return weekDates.map((dateYmd, i) => ({
+    // weekDates는 7개 고정, WEEKDAY_LABELS도 7개 고정이라 i는 항상 유효 인덱스다.
+    day: WEEKDAY_LABELS[i]!,
+    date: Number(dateYmd.slice(8, 10)),
+    dateYmd,
+    tasks: (tasksByDate.get(dateYmd) || []).map((task) => ({
+      id: task.id,
+      subject: task.subject,
+      title: task.title,
+      workbookTitle: task.workbookTitle ?? null,
+      pageFrom: task.pageFrom ?? null,
+      pageTo: task.pageTo ?? null,
+    })),
+  }));
+}
+
 function WeeklyPlanBody({ timeZone }: { timeZone: string }) {
   const [weekOffset, setWeekOffset] = useState(0);
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  // null = 로딩 중. 이후로는 discriminated union('success'|'not-allowed'|'error'|...) 그대로 보관한다
-  // (Dashboard.jsx result 상태와 동일 패턴 — goalApi.js kind 계약을 다시 해석하는 지점을 좁힌다).
-  const [result, setResult] = useState<PlanTasksResult | null>(null);
+  const qc = useQueryClient();
 
   const weekDates = getWeekDates(weekOffset, new Date(), timeZone);
   const todayKey = getTodayShortKeyInWeek(weekDates, new Date(), timeZone);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: TODO(useEffectEvent) weekDates는 weekOffset의 순함수라 weekOffset만 의존성으로 둔다 — 매 렌더 새 배열 참조 때문에 무한 재요청되는 것을 막는다.
-  const fetchWeekTasks = useCallback(
-    () =>
-      // weekDates는 항상 getWeekDates()가 만든 7일치 배열이라 첫/끝 원소가 항상 존재한다.
-      fetchGoalPlanTasks({ from: weekDates[0]!, to: weekDates[6]! }).then(
-        (r) => r as PlanTasksResult,
-      ),
-    [weekOffset],
+  // 조회 중이면 결과를 비워(로딩 표시) 주를 옮기거나 과제를 바꾼 뒤의 다시 조회를 같은 화면으로 보인다.
+  const query = useQuery(
+    goalWeekTasksQueryOptions(weekDates[0]!, weekDates[6]!),
   );
-
-  // 주가 바뀌면 이전 주 결과를 비우고(로딩 표시) 새 주를 조회한다.
-  const [resultWeekOffset, setResultWeekOffset] = useState(weekOffset);
-  if (resultWeekOffset !== weekOffset) {
-    setResultWeekOffset(weekOffset);
-    setResult(null);
-  }
-
-  useEffect(() => {
-    fetchWeekTasks().then(setResult);
-  }, [fetchWeekTasks]);
+  const result = query.isFetching
+    ? null
+    : ((query.data as PlanTasksResult | undefined) ?? null);
 
   // 과제를 만들거나 지운 뒤 같은 주를 다시 조회한다.
   function loadTasks() {
-    setResult(null);
-    fetchWeekTasks().then(setResult);
+    qc.invalidateQueries({ queryKey: ["goal", "plan-tasks"] });
   }
 
   function handleAddTask(dayLabel: string, dateYmd: string) {
@@ -189,31 +196,6 @@ function WeeklyPlanBody({ timeZone }: { timeZone: string }) {
     loadTasks();
   }
 
-  // weekDates(YYYY-MM-DD) → WeekdayPlanBoard가 기대하는 {day, date, dateYmd, tasks} 7개.
-  function buildBoardDays(tasks: PlanTask[]) {
-    const tasksByDate = new Map<string, PlanTask[]>();
-    for (const task of tasks) {
-      const list = tasksByDate.get(task.planDate) || [];
-      list.push(task);
-      tasksByDate.set(task.planDate, list);
-    }
-
-    return weekDates.map((dateYmd, i) => ({
-      // weekDates는 7개 고정, WEEKDAY_LABELS도 7개 고정이라 i는 항상 유효 인덱스다.
-      day: WEEKDAY_LABELS[i]!,
-      date: Number(dateYmd.slice(8, 10)),
-      dateYmd,
-      tasks: (tasksByDate.get(dateYmd) || []).map((task) => ({
-        id: task.id,
-        subject: task.subject,
-        title: task.title,
-        workbookTitle: task.workbookTitle ?? null,
-        pageFrom: task.pageFrom ?? null,
-        pageTo: task.pageTo ?? null,
-      })),
-    }));
-  }
-
   const headerActions = (
     <div className="flex items-center gap-1">
       <button
@@ -265,7 +247,7 @@ function WeeklyPlanBody({ timeZone }: { timeZone: string }) {
 
         {result?.kind === "success" && (
           <WeekdayPlanBoard
-            days={buildBoardDays(result.tasks)}
+            days={buildBoardDays(weekDates, result.tasks)}
             onAddTask={handleAddTask}
             onDeleteTask={handleDeleteTask}
             todayKey={todayKey}

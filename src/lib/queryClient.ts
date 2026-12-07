@@ -266,6 +266,17 @@ export function goalTimerQueryOptions(userId: string | null) {
   });
 }
 
+// GET /api/goal/plan-tasks 주간 학습 계획표(WeeklyPlan.tsx). from, to 는 학생 시간대로 자른 그 주의
+// 첫날과 끝날이다. 결과는 kind 로 나뉜 응답 그대로 캐싱한다(화면이 kind 를 해석한다). 과제를
+// 만들거나 지운 뒤에는 호출부가 ['goal','plan-tasks'] 를 무효화해 같은 주를 다시 조회한다.
+export function goalWeekTasksQueryOptions(from: string, to: string) {
+  return queryOptions({
+    queryKey: ["goal", "plan-tasks", from, to] as const,
+    queryFn: () => fetchGoalPlanTasks({ from, to }),
+    ...FRESH_PER_VISIT,
+  });
+}
+
 // GET /api/goal/report 성장 리포트(GrowthReport.tsx). period는 탭(weekly/monthly), at은
 // 그 탭 안의 주/달 키다. 결과는 kind 로 나뉜 응답 그대로 캐싱한다(화면이 kind 를 해석한다).
 // 인자 없이 호출하던 모양을 그대로 두려고 at 이 없으면 한 인자로만 부른다.
