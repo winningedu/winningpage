@@ -3,7 +3,7 @@
 //
 // 마이페이지 결제 내역: 본인이 결제했거나 신청한 주문과, 본인이 낸 환불 신청. 계약은 shared/mypage/orders.ts 다.
 // 두 조회는 옛 브라우저 조회(useMyPageOrders)와 같다. 호출자 토큰의 클라이언트로 읽어 orders, refund_requests RLS 가 그대로 적용된다.
-//   주문은 쌍 구조(sql/68)라 orders.user_id(결제한 사람, 학부모)와 student_profile_id(학생)를 OR 로 함께 본다.
+//   주문은 쌍 구조(sql/68)라 orders.user_id(결제자)와 student_profile_id(학생)를 OR 로 함께 본다.
 //   가상계좌는 승인 직후 paid 가 아니라 waiting_deposit 이라 두 상태를 함께 읽는다. 부가세와 카드, 가상계좌, 간편결제, 현금영수증은
 //   토스 승인 응답(orders.raw)의 필요한 값만 JSON 경로로 뽑는다(raw 전체는 행당 수 KB).
 //   환불 신청도 두 축(student_profile_id, parent_profile_id)으로 함께 본다.
