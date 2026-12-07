@@ -17,6 +17,26 @@ const toast = vi.hoisted(() => ({
 }));
 vi.mock("@/pages/admin/shared/adminToast", () => toast);
 
+const csv = vi.hoisted(() => ({ downloadCsv: vi.fn() }));
+vi.mock("@/pages/admin/shared/csvExport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/shared/csvExport")>()),
+  downloadCsv: csv.downloadCsv,
+}));
+
+// 게이트는 SensitiveActionGate.test.tsx 가 따로 본다. 여기서는 요청 내용을 받고 바로 승인한다.
+const gate = vi.hoisted(() => ({ requests: [] as Record<string, unknown>[] }));
+vi.mock("@/pages/admin/shared/SensitiveActionGate", () => ({
+  useSensitiveActionGate: () => ({
+    requestAccess: (
+      request: Record<string, unknown> & { onGranted: () => void },
+    ) => {
+      gate.requests.push(request);
+      request.onGranted();
+    },
+    gate: null,
+  }),
+}));
+
 import { ApiError } from "@/lib/http/client";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
 import DailySettlementAdmin from "./DailySettlementAdmin";
@@ -54,6 +74,7 @@ function renderDaily(canEdit = true) {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  gate.requests = [];
   http.get.mockReturnValue(
     reply({
       items: [
@@ -143,13 +164,13 @@ describe("DailySettlementAdmin", () => {
 
   test("조회 권한만 있으면 마감 처리 버튼을 그리지 않는다", async () => {
     renderDaily(false);
-    await screen.findAllByText("미마감");
+    await screen.findByText("마감완료", { selector: "td" });
     expect(screen.queryByRole("button", { name: "마감 처리" })).toBeNull();
   });
 
   test("조회 기간과 상태 필터를 서버 조건으로 보내고 초기화는 둘 다 비운다", async () => {
     renderDaily();
-    await screen.findAllByText("미마감");
+    await screen.findByText("마감완료", { selector: "td" });
     fireEvent.change(screen.getByLabelText("시작일"), {
       target: { value: "2026-11-01" },
     });
@@ -188,5 +209,47 @@ describe("DailySettlementAdmin", () => {
         expect.objectContaining({ searchParams: {} }),
       ),
     );
+  });
+
+  test("엑셀 다운로드는 게이트를 거쳐 관리 칸 없이 지금 목록을 CSV 로 내려받는다", async () => {
+    renderDaily();
+    await screen.findByText("마감완료", { selector: "td" });
+    fireEvent.click(screen.getByRole("button", { name: "엑셀 다운로드" }));
+    expect(gate.requests[0]).toMatchObject({
+      action: "download",
+      resourceKey: "dailySettlement",
+      rowCount: 3,
+    });
+    const [, rows, columns] = csv.downloadCsv.mock.calls[0] ?? [];
+    expect((columns as { label: string }[]).map((c) => c.label)).toEqual([
+      "번호",
+      "정산일",
+      "판매금액",
+      "감면액",
+      "실납부금액",
+      "환불금액",
+      "순매출액",
+      "상태",
+    ]);
+    expect((rows as Record<string, unknown>[])[2]).toMatchObject({
+      no: 3,
+      settlement_date: "2026-12-01",
+      status_label: "마감완료",
+    });
+    expect(toast.toastSuccess).toHaveBeenCalledWith(
+      "CSV 파일이 다운로드되었습니다. (Excel에서 바로 열 수 있습니다)",
+    );
+  });
+
+  test("내보낼 줄이 없으면 안내만 띄우고 게이트를 열지 않는다", async () => {
+    http.get.mockReturnValue(reply({ items: [] }));
+    renderDaily();
+    await screen.findByText("등록된 데이터가 없습니다.");
+    fireEvent.click(screen.getByRole("button", { name: "엑셀 다운로드" }));
+    expect(toast.toastWarning).toHaveBeenCalledWith(
+      "내보낼 표 데이터가 없습니다.",
+    );
+    expect(gate.requests).toEqual([]);
+    expect(csv.downloadCsv).not.toHaveBeenCalled();
   });
 });

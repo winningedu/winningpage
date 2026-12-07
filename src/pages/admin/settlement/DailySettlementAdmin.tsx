@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Download } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   TableBody,
@@ -10,9 +12,14 @@ import {
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/http/client";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
-import { toastError, toastSuccess } from "@/pages/admin/shared/adminToast";
-import { formatValue } from "@/pages/admin/shared/csvExport";
+import {
+  toastError,
+  toastSuccess,
+  toastWarning,
+} from "@/pages/admin/shared/adminToast";
+import { downloadCsv, formatValue } from "@/pages/admin/shared/csvExport";
 import { ActionButton, Field, Select } from "@/pages/admin/shared/formFields";
+import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import type {
@@ -46,6 +53,18 @@ const AMOUNT_KEYS = [
   "refund_amount",
   "net_amount",
 ] as const;
+
+// 내려받기 칸(REV-06#5, REV-01#18). 관리 칸은 뺀다.
+const CSV_COLUMNS = [
+  { key: "no", label: "번호" },
+  { key: "settlement_date", label: "정산일" },
+  { key: "sale_amount", label: "판매금액", type: "money" },
+  { key: "discount_amount", label: "감면액", type: "money" },
+  { key: "paid_amount", label: "실납부금액", type: "money" },
+  { key: "refund_amount", label: "환불금액", type: "money" },
+  { key: "net_amount", label: "순매출액", type: "money" },
+  { key: "status_label", label: "상태" },
+];
 
 const STATUS_LABEL: Record<SettlementDay["status"], string> = {
   closed: "마감완료",
@@ -89,8 +108,40 @@ export default function DailySettlementAdmin() {
       queryClient.invalidateQueries({ queryKey: settlementKeys.all }),
   });
 
+  const { requestAccess, gate } = useSensitiveActionGate();
+
+  // REV-01#18 순서: 내보낼 줄 확인, 사유와 비밀번호(게이트), 접근 기록, 내려받기.
+  function requestExport() {
+    if (days.length === 0) {
+      toastWarning("내보낼 표 데이터가 없습니다.");
+      return;
+    }
+    requestAccess({
+      action: "download",
+      resourceKey: "dailySettlement",
+      title: "일일 정산 다운로드",
+      description: `일일 정산 ${days.length.toLocaleString()}건이 CSV 파일로 저장됩니다.`,
+      rowCount: days.length,
+      onGranted: () => {
+        downloadCsv(
+          "일일정산.csv",
+          days.map((row, index) => ({
+            ...row,
+            no: index + 1,
+            status_label: STATUS_LABEL[row.status],
+          })),
+          CSV_COLUMNS,
+        );
+        toastSuccess(
+          "CSV 파일이 다운로드되었습니다. (Excel에서 바로 열 수 있습니다)",
+        );
+      },
+    });
+  }
+
   return (
     <div>
+      {gate}
       <div className="mb-6 bg-white px-6 py-5 shadow-sm">
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-[10rem]">
@@ -133,7 +184,13 @@ export default function DailySettlementAdmin() {
             초기화
           </ActionButton>
         </div>
-        <h1 className="mt-4 text-xl font-semibold">일일 정산</h1>
+        <div className="mt-4 flex items-center justify-between gap-2">
+          <h1 className="text-xl font-semibold">일일 정산</h1>
+          <Button type="button" size="lg" onClick={requestExport}>
+            <Download size={14} aria-hidden="true" />
+            엑셀 다운로드
+          </Button>
+        </div>
       </div>
 
       {error && (
