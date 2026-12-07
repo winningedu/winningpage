@@ -89,19 +89,6 @@ export function validateGrantBody(
   };
 }
 
-/** 같은 날짜 n개월 뒤. 대상 달에 그 날이 없으면 말일로 맞춘다. */
-export function addMonthsUtc(iso: string, months: number): string {
-  const d = new Date(iso);
-  const day = d.getUTCDate();
-  d.setUTCDate(1);
-  d.setUTCMonth(d.getUTCMonth() + months);
-  const last = new Date(
-    Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0),
-  ).getUTCDate();
-  d.setUTCDate(Math.min(day, last));
-  return d.toISOString();
-}
-
 export function buildGrantRow(
   body: GrantInput,
   actorId: string,
