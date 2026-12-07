@@ -342,42 +342,76 @@ describe("GET /api/console/coaching/report", () => {
     });
   });
 
-  test("performance: the summary and the titled sections of the latest evaluation report", async () => {
+  test("performance: the design and evaluation reports of the session with the newest report, as the student view reads them", async () => {
+    const designSections = [
+      {
+        id: "topic",
+        label: "주제",
+        blocks: [
+          { type: "keyValue", rows: [{ label: "주제명", value: "광합성" }] },
+        ],
+      },
+    ];
+    const evaluationSections = [
+      { id: "fix", label: "보완할 점", text: "근거를 더 쓰세요" },
+    ];
     kit.state.rows.performance_reports = (f) =>
       matchRows(
         [
           {
-            id: "pr1",
-            session_id: "p1",
+            id: "old",
+            session_id: "p2",
             report_type: "evaluation",
-            score: 73,
-            created_at: "2026-10-01",
-            summary: "이전 평가",
-            sections: [],
+            created_at: "2026-09-01",
+            score: 50,
+            summary: "예전 세션",
+            sections: { sections: [{ label: "x", text: "예전" }] },
           },
           {
-            id: "pr2",
+            id: "d1",
+            session_id: "p1",
+            report_type: "design",
+            created_at: "2026-10-01",
+            score: null,
+            summary: null,
+            sections: {
+              structure: { secret: "구조" },
+              resources: [{ title: "자료" }],
+              sections: designSections,
+            },
+          },
+          {
+            id: "e1",
             session_id: "p1",
             report_type: "evaluation",
-            score: 80,
             created_at: "2026-10-20",
+            score: 80,
             summary: "수행평가 종합 의견",
-            sections: [
-              {
-                title: "보완할 점",
-                body: ["근거를 더 쓰세요"],
-                format: "list",
-              },
-            ],
+            sections: {
+              structure: { secret: "구조" },
+              sections: evaluationSections,
+            },
+          },
+          {
+            id: "f1",
+            session_id: "p1",
+            report_type: "final_submission",
+            created_at: "2026-10-21",
+            sections: { sections: [{ label: "최종", text: "제출본" }] },
           },
         ],
         f,
       );
     const r = await get({ studentId: "s1", service: "performance" });
     expect(coachingReportResponseSchema.parse(r.body)).toEqual({
+      service: "performance",
       title: "수행평가 리포트",
-      summary: "수행평가 종합 의견",
-      sections: [{ title: "보완할 점", text: "근거를 더 쓰세요" }],
+      design: { sections: designSections },
+      evaluation: {
+        score: 80,
+        summary: "수행평가 종합 의견",
+        sections: evaluationSections,
+      },
     });
   });
 
@@ -394,14 +428,15 @@ describe("GET /api/console/coaching/report", () => {
   });
 
   test.each([
-    ["diagnosis", "diagnosis_reports"],
-    ["growth", "growth_reports"],
-    ["performance", "performance_reports"],
-    ["inquiry", "inquiry_reports"],
-    ["selfeval", "selfeval_reports"],
+    ["diagnosis", "diagnosis_reports", 1],
+    ["growth", "growth_reports", 1],
+    // 가장 최근 리포트의 세션, 그 세션의 설계와 평가 리포트 한 행씩
+    ["performance", "performance_reports", 3],
+    ["inquiry", "inquiry_reports", 1],
+    ["selfeval", "selfeval_reports", 1],
   ])(
-    "%s: reads only the latest row of the report table, newest first, instead of every payload",
-    async (service, table) => {
+    "%s: reads only the latest rows of the report table, newest first, instead of every payload",
+    async (service, table, count) => {
       kit.state.rows.growth_profiles = (f) =>
         matchRows([{ profile_id: "s1" }], f);
       kit.state.rows.selfeval_sessions = (f) =>
@@ -427,11 +462,13 @@ describe("GET /api/console/coaching/report", () => {
       const reads = kit.state.reads.filter(
         (r) => r.table === table && r.limit !== undefined,
       );
-      expect(reads).toHaveLength(1);
-      expect(reads[0]).toMatchObject({
-        orderBy: { column: "created_at", ascending: false },
-        limit: 1,
-      });
+      expect(reads).toHaveLength(count);
+      for (const read of reads) {
+        expect(read).toMatchObject({
+          orderBy: { column: "created_at", ascending: false },
+          limit: 1,
+        });
+      }
     },
   );
 

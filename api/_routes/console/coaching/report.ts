@@ -7,6 +7,7 @@
 import { z } from "zod";
 import {
   coachingReportQuerySchema,
+  performanceReportSchema,
   type ReportView,
 } from "../../../../shared/console/coaching/report.js";
 import type { ServiceKey } from "../../../../shared/console/coaching.js";
@@ -26,6 +27,19 @@ import { consoleAuth } from "../../../_lib/hono/console.js";
 import { consoleFactory } from "../../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
 import { validate } from "../../../_lib/hono/validate.js";
+
+type PerformanceRow = Pick<
+  Tables<"performance_reports">,
+  "score" | "summary" | "sections"
+>;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const performanceViewSchema = performanceReportSchema.pick({
+  design: true,
+  evaluation: true,
+});
 
 const legacyDiagnosisSchema = z.object({
   payload: z.record(z.string(), z.unknown()),
@@ -131,14 +145,42 @@ async function loadReport(
       );
       const ids = sessions.map((s) => s.id);
       if (ids.length === 0) return null;
-      const row = await readLatest<
-        Pick<Tables<"performance_reports">, "summary" | "sections">
-      >(admin, "performance_reports", "summary, sections", (q) =>
-        q.in("session_id", ids).eq("report_type", "evaluation"),
+      const newest = await readLatest<
+        Pick<Tables<"performance_reports">, "session_id">
+      >(admin, "performance_reports", "session_id", (q) =>
+        q.in("session_id", ids).in("report_type", ["design", "evaluation"]),
       );
-      return row
-        ? textReport(service, row.summary ?? "", reportSections(row.sections))
-        : null;
+      if (!newest) return null;
+      const latestOf = (reportType: string) =>
+        readLatest<PerformanceRow>(
+          admin,
+          "performance_reports",
+          "score, summary, sections",
+          (q) =>
+            q.eq("session_id", newest.session_id).eq("report_type", reportType),
+        );
+      const [design, evaluation] = await Promise.all([
+        latestOf("design"),
+        latestOf("evaluation"),
+      ]);
+      // 저장 봉투({ sections, structure, ... })에서 학생 화면이 그리는 칸만 꺼낸다(performance/reports 와 같은 규칙).
+      const envelope = (row: PerformanceRow | undefined) =>
+        isRecord(row?.sections) ? row.sections : {};
+      const parsed = performanceViewSchema.safeParse({
+        design: design ? { sections: envelope(design).sections } : null,
+        evaluation: evaluation
+          ? {
+              score: evaluation.score ?? envelope(evaluation).score ?? null,
+              summary: evaluation.summary ?? envelope(evaluation).summary ?? "",
+              sections: envelope(evaluation).sections,
+            }
+          : null,
+      });
+      if (!parsed.success) {
+        logInvalid(service, parsed.error);
+        return null;
+      }
+      return { service, title: TITLE[service], ...parsed.data };
     }
     case "inquiry": {
       const row = await readLatest<Pick<Tables<"inquiry_reports">, "sections">>(

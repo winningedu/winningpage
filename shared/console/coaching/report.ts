@@ -21,6 +21,28 @@ const diagnosisReportSchema = z.object({
     .extend({ snapshot: z.unknown() }),
 });
 
+/** 수행평가 리포트 섹션. 학생 화면(SectionedReportView)이 읽는 칸만 둔다. */
+const performanceSectionSchema = z.object({
+  id: z.string().optional(),
+  label: z.string(),
+  text: z.string().optional(),
+  blocks: z.array(z.record(z.string(), z.unknown())).optional(),
+});
+
+/** 수행평가: 같은 세션의 설계 리포트와 평가 리포트. 없는 쪽은 null 이다. */
+export const performanceReportSchema = z.object({
+  service: z.literal("performance"),
+  title: z.string(),
+  design: z.object({ sections: z.array(performanceSectionSchema) }).nullable(),
+  evaluation: z
+    .object({
+      score: z.number().nullable(),
+      summary: z.string(),
+      sections: z.array(performanceSectionSchema),
+    })
+    .nullable(),
+});
+
 const textReportSchema = z.object({
   title: z.string(),
   /** 수행평가 리포트만 요약 문장이 있다. 나머지는 빈 문자열이다. */
@@ -30,5 +52,6 @@ const textReportSchema = z.object({
 
 export const coachingReportResponseSchema = z.union([
   diagnosisReportSchema,
+  performanceReportSchema,
   textReportSchema,
 ]);
