@@ -469,6 +469,27 @@ describe("현금 환불 완료 처리", () => {
 
 // 시스템이 만든 늦은 승인 환불은 결제수단(카드, 간편결제, 계좌이체, 가상계좌)과 상관없이 토스 취소로만 돌려준다(사용자 결정 2026-12-07, 카드가맹점 표준약관 제5조 ⑦, REV-01-2#7).
 describe("토스 취소로만 돌려주는 시스템 환불 신청", () => {
+  // 시스템 신청은 학부모 명의 계좌도 먼저 토스 취소로 보낸다(토스가 거절하면 그때 현금 환급).
+  test("학부모 명의 계좌의 시스템 신청도 카드 환불(토스) 하나를 골라 둔다", async () => {
+    detail = { ...DETAIL, account_parent_named: true, card_only: true };
+    renderActions("request", { id: 7, status: "approved" });
+
+    fireEvent.click(screen.getByRole("button", { name: "환불처리" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "환불 금액 계산",
+    });
+
+    expect(
+      await within(dialog).findByLabelText("카드 환불 (토스페이먼츠 연동)"),
+    ).toBeChecked();
+    expect(
+      within(dialog).queryByLabelText("현금 환급 (수기 송금)"),
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByText(/토스 자동 환불이 되지 않습니다/),
+    ).not.toBeInTheDocument();
+  });
+
   test("환불 금액 계산 창은 현금 환급 선택을 보이지 않는다", async () => {
     detail = { ...DETAIL, account_parent_named: false, card_only: true };
     renderActions("request", { id: 7, status: "approved" });

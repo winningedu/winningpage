@@ -206,8 +206,10 @@ function ApproveForm({
   onChanged: () => void;
 }) {
   // 학부모 명의 계좌로 받는 신청은 토스가 예금주와 구매자명을 대조해 거절하므로 현금 환급만 있다.
+  // 시스템 신청(card_only)은 학부모 명의 계좌도 먼저 토스 취소로 보낸다. 토스가 거절하면 card_only 가 풀려 현금 환급만 남는다.
+  const cashOnly = detail.account_parent_named && !detail.card_only;
   const [method, setMethod] = useState<RefundMethod | null>(
-    detail.account_parent_named ? "cash" : "card",
+    cashOnly ? "cash" : "card",
   );
   const [error, setError] = useState<string | null>(null);
   const approve = useMutation({
@@ -242,7 +244,7 @@ function ApproveForm({
           {(Object.keys(METHOD_LABEL) as RefundMethod[])
             .filter(
               (value) =>
-                !(detail.account_parent_named && value === "card") &&
+                !(cashOnly && value === "card") &&
                 !(detail.card_only && value === "cash"),
             )
             .map((value) => (
@@ -258,7 +260,7 @@ function ApproveForm({
               </label>
             ))}
         </div>
-        {detail.account_parent_named && (
+        {cashOnly && (
           <p className="text-sm text-muted-foreground">
             학부모 명의 계좌로 받는 환불이라 토스 자동 환불이 되지 않습니다.
             계좌의 예금주를 확인하고 현금 환급으로 송금해 주세요.
