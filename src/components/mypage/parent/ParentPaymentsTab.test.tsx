@@ -1,0 +1,133 @@
+// 학부모 결제 내역 탭: 자녀가 보낸 결제 요청 목록과 자녀 이름을 /api/mypage/* 로 읽는다.
+import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  // api.get(...).json(schema) 흉내. 스키마로 한 번 읽어 계약과 맞는지도 본다.
+  json:
+    (fn: (...args: unknown[]) => unknown) =>
+    (...args: unknown[]) => ({
+      json: async (schema: { parse: (value: unknown) => unknown }) =>
+        schema.parse(await fn(...args)),
+    }),
+  get: vi.fn(),
+}));
+
+vi.mock("@/config/site", () => ({
+  site: { key: "winning", features: { studentEnrollment: false }, company: {} },
+}));
+vi.mock("@/context/AuthProvider", () => ({
+  useAuth: () => ({ userId: "parent-1" }),
+}));
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: { get: mocks.json((...args) => mocks.get(...args)) },
+}));
+vi.mock("@/lib/supabase", () => ({
+  supabase: {
+    auth: {
+      onAuthStateChange: () => ({
+        data: { subscription: { unsubscribe: () => {} } },
+      }),
+      getSession: async () => ({ data: { session: null }, error: null }),
+    },
+  },
+}));
+
+import { ApiError } from "@/lib/http/client";
+import ParentPaymentsTab from "./ParentPaymentsTab";
+
+const PENDING = {
+  id: "order_1_abc",
+  order_name: "위닝 목표관리",
+  amount: 1000,
+  status: "pending",
+  approval_status: "requested",
+  student_profile_id: "s1",
+  created_at: "2026-11-02T00:00:00Z",
+  order_items: [],
+  list_amount: 1000,
+  discount_amount: 0,
+  coupon_redemptions: [],
+};
+
+const CHILDREN = {
+  items: [
+    {
+      link_id: "l1",
+      student_profile_id: "s1",
+      link_status: "approved",
+      linked_at: null,
+      student_name: "김자녀",
+      school_type: null,
+      school_name: null,
+      services: [],
+    },
+  ],
+};
+
+function renderTab() {
+  return render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <MemoryRouter>
+        <ParentPaymentsTab />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  mocks.get.mockReset();
+  mocks.get.mockImplementation(async (path: string) => {
+    if (path === "mypage/pending-orders") return { items: [PENDING] };
+    if (path === "mypage/children") return CHILDREN;
+    throw new Error(`unexpected ${path}`);
+  });
+});
+
+describe("ParentPaymentsTab 결제 요청 목록", () => {
+  it("결제 요청을 서버 경로로 읽고 자녀 이름을 상품 앞에 붙인다", async () => {
+    renderTab();
+
+    // 이름과 상품 사이 구분자는 가운뎃점(U+00B7)이다.
+    expect(await screen.findByText(/김자녀 \u00b7 /)).toBeInTheDocument();
+    expect(mocks.get).toHaveBeenCalledWith(
+      "mypage/pending-orders",
+      expect.anything(),
+    );
+    expect(mocks.get).toHaveBeenCalledWith(
+      "mypage/children",
+      expect.anything(),
+    );
+  });
+
+  it("자녀 목록을 못 읽어도 결제 요청은 이름 없이 보여준다", async () => {
+    mocks.get.mockImplementation(async (path: string) => {
+      if (path === "mypage/pending-orders") return { items: [PENDING] };
+      throw new ApiError({ status: 500, code: "X", detail: "boom" });
+    });
+    renderTab();
+
+    expect(await screen.findByText(/위닝 목표관리/)).toBeInTheDocument();
+    expect(screen.queryByText(/김자녀/)).not.toBeInTheDocument();
+  });
+
+  it("결제 요청을 못 읽으면 빈 내역 안내를 보여준다", async () => {
+    mocks.get.mockImplementation(async (path: string) => {
+      if (path === "mypage/children") return CHILDREN;
+      throw new ApiError({ status: 500, code: "X", detail: "boom" });
+    });
+    renderTab();
+
+    expect(
+      await screen.findByText("결제 내역이 없습니다."),
+    ).toBeInTheDocument();
+  });
+});

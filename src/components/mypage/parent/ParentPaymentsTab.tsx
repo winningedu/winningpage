@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
 import PaymentDetailModal from "@/components/mypage/PaymentDetailModal";
 import PaymentStatusBadge from "@/components/mypage/PaymentStatusBadge";
 import PaymentTable from "@/components/mypage/PaymentTable";
@@ -20,7 +21,9 @@ import type {
   EasyPayInfo,
   VirtualAccountInfo,
 } from "@/hooks/usePaymentConfirmation";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/lib/http/client";
+import { useMyChildren } from "@/lib/mypage/hooks";
+import { pendingOrdersResponse } from "../../../../shared/mypage/pending-orders.js";
 import EnrollmentRequestModal from "./EnrollmentRequestModal";
 import RefundApprovalModal from "./RefundApprovalModal";
 
@@ -125,9 +128,6 @@ export default function ParentPaymentsTab({
   refunds = [],
   onRefresh,
 }: ParentPaymentsTabProps) {
-  const [pendingOrders, setPendingOrders] = useState<Order[]>([]);
-  const [nameById, setNameById] = useState<Record<string, string>>({});
-
   const [detailOrder, setDetailOrder] = useState<Order | null>(null);
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
   const [refundOrder, setRefundOrder] = useState<Order | null>(null);
@@ -141,46 +141,35 @@ export default function ParentPaymentsTab({
   const { userId: uid } = useAuth();
 
   // 결제 대기 주문은 상위(MyPage)가 내려주는 orders 에도 포함되어 있지만
-  // (학생 화면이 필요로 함), 이 섹션은 여기서 직접 최신 상태로 다시 읽는다.
-  // historyOrders(아래)는 이 pending 주문과 안 겹치도록 필터링한다.
-  const reloadPending = useCallback(async () => {
-    if (!uid) return;
+  // (학생 화면이 필요로 함), 이 섹션은 여기서 직접 최신 상태로 다시 읽는다
+  // (GET /api/mypage/pending-orders). historyOrders(아래)는 이 pending 주문과 안
+  // 겹치도록 필터링한다. 읽기에 실패하면 이전 목록을 그대로 둔다.
+  const pending = useQuery({
+    queryKey: ["mypage", "pending-orders", uid],
+    queryFn: ({ signal }) =>
+      api.get("mypage/pending-orders", { signal }).json(pendingOrdersResponse),
+    enabled: !!uid,
+    refetchOnWindowFocus: false,
+  });
+  const pendingOrders = pending.data?.items ?? [];
 
-    const [pend, children] = await Promise.all([
-      supabase
-        .from("orders")
-        // list_amount/discount_amount/coupon_redemptions — EnrollmentRequestModal의
-        // "원금"/"할인 금액"/"쿠폰" 행 분해용(useMyPageOrders.ts와 동일 이유).
-        .select(
-          "id, order_name, amount, status, approval_status, student_profile_id, created_at, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title))",
-        )
-        .eq("parent_profile_id", uid)
-        .eq("status", "pending")
-        .in("approval_status", ["requested", "approved"])
-        .order("created_at", { ascending: false }),
-      supabase.rpc("fn_parent_children"),
-    ]);
+  // 자녀 이름은 GET /api/mypage/children(fn_parent_children, sql/73)으로만 얻을 수 있다.
+  const children = useMyChildren(!!uid);
+  const nameById: Record<string, string> = {};
+  for (const child of children.data?.items ?? [])
+    nameById[child.student_profile_id] = child.student_name ?? "";
 
-    if (!pend.error) setPendingOrders(pend.data || []);
-    if (!children.error && Array.isArray(children.data)) {
-      const map: Record<string, string> = {};
-      for (const child of children.data)
-        map[child.student_profile_id] = child.student_name;
-      setNameById(map);
-    }
-  }, [uid]);
-
-  useEffect(() => {
-    reloadPending();
-  }, [reloadPending]);
+  const reloadPending = pending.refetch;
+  const reloadChildren = children.refetch;
 
   // 세 섹션(환불요청·결제 신청하기·지난 결제내역)은 데이터 출처가 갈린다 —
   // 1·3은 상위 orders/refunds, 2는 여기 pendingOrders. 어느 섹션의 액션이든
   // 다른 섹션의 상태(배지·목록·건수)를 바꿀 수 있으므로 항상 전부 다시 읽는다.
   const refreshAll = useCallback(() => {
     reloadPending();
+    reloadChildren();
     onRefresh?.();
-  }, [reloadPending, onRefresh]);
+  }, [reloadPending, reloadChildren, onRefresh]);
 
   // 자녀가 보낸 환불 요청 — 학부모 본인 신청은 제약상 즉시 approved 라
   // 이 목록에 남지 않는다(refund_requests_parent_auto_approve_check).
