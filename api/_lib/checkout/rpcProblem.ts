@@ -40,12 +40,17 @@ export const RESPOND_PROBLEMS: RpcProblemTable = {
   },
 };
 
-/** fn_consent_enrollment: 주문 없음, 학부모 아님, 이미 처리됨(승인 축, 주문 상태 축). 코드는 fn_respond_enrollment 와 같다. */
+/** fn_consent_enrollment: 주문 없음, 학부모 아님, 이미 처리됨(승인 축, 주문 상태 축), 연결 해제. 앞의 코드는 fn_respond_enrollment 와 같다. */
 export const CONSENT_PROBLEMS: RpcProblemTable = {
   WC021: NOT_FOUND,
   WC022: NOT_PARENT,
   WC023: NOT_PENDING,
   WC040: NOT_PENDING,
+  WC042: {
+    status: 409,
+    message: "학부모 연결이 해제되어 동의할 수 없습니다.",
+    code: CHECKOUT_CODE.PARENT_LINK_REMOVED,
+  },
 };
 
 /** fn_parent_create_enrollment: 원 주문 없음, 학부모 아님, 원 주문이 이미 처리됨. */
