@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { trackEvent } from "@/lib/analytics";
 import PaymentSuccess from "./PaymentSuccess";
@@ -65,5 +65,33 @@ describe("PaymentSuccess 카카오 문의 클릭 이벤트", () => {
     expect(trackEvent).toHaveBeenCalledWith("kakao_inquiry_click", {
       location: "payment",
     });
+  });
+});
+
+function LoginProbe() {
+  const { pathname, search } = useLocation();
+  return <p>{`${pathname}${search}`}</p>;
+}
+
+describe("PaymentSuccess 로그인 필요", () => {
+  it("승인에 로그인이 필요하면 같은 성공 주소(쿼리 포함)를 redirect 로 달아 로그인으로 보낸다", () => {
+    mocks.confirmation = {
+      status: "login_required",
+      errorMsg: "",
+      payment: null,
+    };
+    const success = "/payment/success?paymentKey=pk&orderId=o1&amount=1000";
+    render(
+      <MemoryRouter initialEntries={[success]}>
+        <Routes>
+          <Route path="/payment/success" element={<PaymentSuccess />} />
+          <Route path="/login" element={<LoginProbe />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByText(`/login?redirect=${encodeURIComponent(success)}`),
+    ).toBeInTheDocument();
   });
 });

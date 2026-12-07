@@ -1,6 +1,6 @@
 import { Check, CheckCircle2, Clock, Copy } from "lucide-react";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { COMPANY } from "@/data/company";
 import { useMemberType } from "@/hooks/useMemberType";
 import type { PaymentInfo } from "@/hooks/usePaymentConfirmation";
@@ -260,6 +260,7 @@ function buildRows({
 export default function PaymentSuccess() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   const paymentKey = params.get("paymentKey");
   const orderId = params.get("orderId");
   const amount = params.get("amount");
@@ -275,6 +276,15 @@ export default function PaymentSuccess() {
   // 계좌번호 복사 피드백. 2초 후 자동으로 꺼진다.
   const [copied, setCopied] = useState(false);
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // 승인은 로그인이 필요하다. 세션 없이 돌아왔으면 로그인 뒤 같은 주소(쿼리 포함)로 와서 승인을 이어 간다.
+  useEffect(() => {
+    if (status === "login_required") {
+      navigate(`/login?redirect=${encodeURIComponent(pathname + search)}`, {
+        replace: true,
+      });
+    }
+  }, [status, navigate, pathname, search]);
 
   useEffect(() => {
     return () => {
