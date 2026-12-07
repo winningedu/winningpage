@@ -332,7 +332,16 @@ export const tossWebhook = publicFactory
               p_kind: kind,
               p_paid_at: payment.approvedAt ?? null,
               p_method: payment.method ?? null,
-              p_failure: { at: new Date().toISOString(), reason, tossCode },
+              p_payment_key: clean(payment.paymentKey) || null,
+              p_failure: {
+                at: new Date().toISOString(),
+                reason,
+                tossCode,
+                // 가상계좌는 환불처리가 환불계좌를 실어 보내도록 주문 raw.virtualAccount 를 채운다(SQL 이 비어 있을 때만 쓴다).
+                ...(kind === "virtual_account_deposit"
+                  ? { virtualAccount: payment.virtualAccount ?? null }
+                  : {}),
+              },
             },
           );
           if (openError) {

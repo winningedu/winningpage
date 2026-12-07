@@ -274,10 +274,12 @@ describe("반려, 대체된 주문의 늦은 승인은 자동 취소한다", () 
           p_kind: "virtual_account_deposit",
           p_paid_at: done.approvedAt,
           p_method: "가상계좌",
+          p_payment_key: PAYMENT_KEY,
           p_failure: {
             at: "2026-12-07T00:00:00.000Z",
             reason: "virtual_account_deposit",
             tossCode: null,
+            virtualAccount: { accountNumber: "X" },
           },
         },
       },
@@ -351,6 +353,7 @@ describe("반려, 대체된 주문의 늦은 승인은 자동 취소한다", () 
           p_kind: "card_cancel_failed",
           p_paid_at: done.approvedAt,
           p_method: "카드",
+          p_payment_key: PAYMENT_KEY,
           p_failure: {
             at: "2026-12-07T00:00:00.000Z",
             reason: "toss_cancel_failed",
@@ -382,6 +385,7 @@ describe("반려, 대체된 주문의 늦은 승인은 자동 취소한다", () 
     expect(effects.rpcs.map((call) => call.args)).toEqual([
       expect.objectContaining({
         p_kind: "card_cancel_failed",
+        p_payment_key: null,
         p_failure: {
           at: "2026-12-07T00:00:00.000Z",
           reason: "payment_key_missing",

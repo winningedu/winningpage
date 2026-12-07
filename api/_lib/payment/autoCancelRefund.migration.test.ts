@@ -1,0 +1,181 @@
+// 늦은 승인 자동 취소 환불 마이그레이션 회귀 테스트(사용자 결정 2026-12-07).
+// fn_complete_refund, fn_start_cash_refund 는 최신 정의(_refund_admin_states.sql)에 패치만 더해 다시 만든다. 원래 본문이 그대로 남았는지를 패치 표로 잠근다.
+// 새 함수와 뷰는 DB 없이 문장 단위로 본다(로컬 스택은 공유라 마이그레이션을 적용하지 않는다).
+
+import fs from "node:fs";
+import path from "node:path";
+import { expect, test } from "vitest";
+
+const MIGRATIONS = path.resolve(
+  import.meta.dirname,
+  "../../../supabase/migrations",
+);
+
+function read(suffix: string): string {
+  const file = fs.readdirSync(MIGRATIONS).find((name) => name.endsWith(suffix));
+  return file ? fs.readFileSync(path.join(MIGRATIONS, file), "utf8") : "";
+}
+
+const sql = read("_auto_cancel_refund.sql");
+const adminStates = read("_refund_admin_states.sql");
+const revenueItems = read("_admin_revenue_items_payment_info.sql");
+
+// 함수 정의 하나(CREATE 부터 $$; 까지).
+function functionBody(source: string, name: string): string {
+  const start = source.search(
+    new RegExp(
+      `create or replace function (?:"public"\\.|public\\.)"?${name}"?\\(`,
+      "i",
+    ),
+  );
+  if (start < 0) return "";
+  return source.slice(
+    start,
+    source.indexOf("$$;", source.indexOf("$$", start) + 2) + 3,
+  );
+}
+
+// 뷰 정의 하나(CREATE 부터 첫 ";\n" 까지).
+function viewBody(source: string, name: string): string {
+  const start = source.indexOf(`CREATE OR REPLACE VIEW "public"."${name}"`);
+  if (start < 0) return "";
+  return source.slice(start, source.indexOf(";\n", start) + 2);
+}
+
+function applyPatches(source: string, patches: [string, string][]): string {
+  return patches.reduce((text, [from, to]) => {
+    expect(text).toContain(from);
+    return text.replace(from, () => to);
+  }, source);
+}
+
+const COMPLETE_PATCHES: [string, string][] = [
+  [
+    "  if v_row.terms_version <> 'v9' then\n    select * into v_quote",
+    "  -- 시스템이 만든 늦은 승인 환불(created_by_system)은 닫힌(canceled) 주문의 결제 전액이라 재견적하지 않는다. fn_refund_quote 는 paid 가 아닌 주문에 WC006 을 던진다.\n  if v_row.terms_version <> 'v9' and not v_row.created_by_system then\n    select * into v_quote",
+  ],
+  [
+    "  if not exists (\n    select 1 from public.program_access_grants g",
+    "  -- 시스템 환불의 주문은 반려, 대체로 이미 canceled 다. orders_approval_before_payment_check 가 미승인 주문의 refunded 를 막으므로 상태를 두고 끝낸다.\n  if not v_row.created_by_system and not exists (\n    select 1 from public.program_access_grants g",
+  ],
+  [
+    "  if v_row.terms_version <> 'v9' then\n    if coalesce(v_quote.coupon_restore",
+    "  if v_row.terms_version <> 'v9' and not v_row.created_by_system then\n    if coalesce(v_quote.coupon_restore",
+  ],
+];
+
+const CASH_PATCHES: [string, string][] = [
+  [
+    "  -- 돈이 사람 손으로 나가기 전에",
+    "  -- 시스템이 만든 늦은 승인 환불은 원 결제수단으로 돌려준다. 카드, 간편결제처럼 토스 취소로 돌려주는 결제는 토스가 더는 취소할 수 없다고\n  -- 답한 건(card_cancel_refused_at, complete-refund 가 남긴다)만 현금 환급한다(카드가맹점 표준약관 제5조 ⑦, 사용자 결정 2026-12-07).\n  if v_row.created_by_system\n     and v_row.card_cancel_refused_at is null\n     and not ((v_order.raw -> 'virtualAccount') is not null\n              and (v_order.raw -> 'virtualAccount') <> 'null'::jsonb) then\n    raise exception 'card_cancel_still_possible' using errcode = 'WC132';\n  end if;\n\n  -- 돈이 사람 손으로 나가기 전에",
+  ],
+  [
+    "  if v_row.terms_version <> 'v9' then",
+    "  if v_row.terms_version <> 'v9' and not v_row.created_by_system then",
+  ],
+];
+
+const LEDGER_PATCHES: [string, string][] = [
+  [
+    `    "handler"."name" AS "processed_by_name",`,
+    `        CASE
+            WHEN ("r"."created_by_system" AND ("r"."processed_by" IS NULL)) THEN '시스템'::"text"
+            ELSE "handler"."name"
+        END AS "processed_by_name",`,
+  ],
+];
+
+const REVENUE_PATCHES: [string, string][] = [
+  [
+    `  WHERE ("a"."order_status" = ANY (ARRAY['paid'::"text", 'refunded'::"text"]));`,
+    `  WHERE (("a"."order_status" = ANY (ARRAY['paid'::"text", 'refunded'::"text"])) OR (EXISTS ( SELECT 1
+           FROM "public"."refund_requests" "sr"
+          WHERE (("sr"."order_id" = "a"."order_id") AND "sr"."created_by_system"))));`,
+  ],
+];
+
+test("refund_requests 에 시스템 생성 표시와 카드 취소 불가 시각 컬럼을 더한다", () => {
+  expect(sql).toMatch(
+    /alter table public\.refund_requests\s+add column created_by_system boolean not null default false;/i,
+  );
+  expect(sql).toMatch(
+    /alter table public\.refund_requests\s+add column card_cancel_refused_at timestamptz;/i,
+  );
+});
+
+test("fn_complete_refund 는 최신 본문에 시스템 환불 분기만 더해 다시 만든다", () => {
+  const old = functionBody(adminStates, "fn_complete_refund");
+  expect(old).not.toBe("");
+  expect(functionBody(sql, "fn_complete_refund")).toBe(
+    applyPatches(old, COMPLETE_PATCHES),
+  );
+});
+
+test("fn_start_cash_refund 는 최신 본문에 시스템 환불 분기와 WC132 만 더해 다시 만든다", () => {
+  const old = functionBody(adminStates, "fn_start_cash_refund");
+  expect(old).not.toBe("");
+  expect(functionBody(sql, "fn_start_cash_refund")).toBe(
+    applyPatches(old, CASH_PATCHES),
+  );
+});
+
+test("환불 처리 대장은 처리자 없는 시스템 행만 시스템으로 보이고 나머지는 그대로다", () => {
+  const old = viewBody(adminStates, "admin_refund_ledger");
+  expect(old).not.toBe("");
+  expect(viewBody(sql, "admin_refund_ledger")).toBe(
+    applyPatches(old, LEDGER_PATCHES),
+  );
+});
+
+test("매출 항목은 시스템 환불이 걸린 닫힌 주문의 결제도 싣고 나머지 줄은 그대로다", () => {
+  const old = viewBody(revenueItems, "admin_revenue_items");
+  expect(old).not.toBe("");
+  expect(viewBody(sql, "admin_revenue_items")).toBe(
+    applyPatches(old, REVENUE_PATCHES),
+  );
+});
+
+test("시스템 환불 신청은 학부모 명의, 승인, 주문 전액이고 주문당 하나를 다시 쓴다", () => {
+  const body = functionBody(sql, "fn_open_auto_cancel_refund");
+  expect(body).toMatch(/security definer/i);
+  expect(body).toMatch(
+    /pg_advisory_xact_lock\(hashtextextended\(p_order_id, 100\)\)/,
+  );
+  expect(body).toMatch(/for update/);
+  expect(body).toMatch(/approval_status not in \('rejected', 'superseded'\)/);
+  expect(body).toMatch(/v_order\.parent_profile_id, v_order\.id/);
+  expect(body).toMatch(/'approved', now\(\)/);
+  expect(body).toMatch(/r\.created_by_system/);
+  expect(body).not.toMatch(/tossCode/);
+  // 환불처리(complete-refund)가 토스를 부를 결제 키를 채운다.
+  expect(body).toMatch(/payment_key = coalesce\(payment_key, p_payment_key\)/);
+});
+
+test("자동 취소 성공은 주문 기록과 처리완료 카드취소 행을 한 함수에서 남긴다", () => {
+  const body = functionBody(sql, "fn_record_auto_cancel");
+  expect(body).toMatch(/security definer/i);
+  expect(body).toMatch(/status\s+= 'canceled'/);
+  expect(body).toMatch(/'completed', '카드취소', p_cancel/);
+  expect(body).toMatch(/v_order\.raw \? 'auto_cancel'/);
+});
+
+test("새 함수는 service_role 만 부른다(한 문장 한 줄)", () => {
+  for (const sig of [
+    "fn_open_auto_cancel_refund(text, text, timestamptz, text, text, jsonb)",
+    "fn_record_auto_cancel(text, timestamptz, text, jsonb, jsonb)",
+  ]) {
+    const escaped = sig.replace(/[()]/g, "\\$&");
+    expect(sql).toMatch(
+      new RegExp(
+        `^revoke all on function public\\.${escaped} from public, anon, authenticated;$`,
+        "m",
+      ),
+    );
+    expect(sql).toMatch(
+      new RegExp(
+        `^grant execute on function public\\.${escaped} to service_role;$`,
+        "m",
+      ),
+    );
+  }
+});
