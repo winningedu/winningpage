@@ -313,8 +313,48 @@ export const tossWebhook = publicFactory
             unchanged: true,
           });
         }
+        // 실패는 운영자가 볼 수 있게 raw.auto_cancel_error 에 남기고 auto_cancel 은 두지 않아 재전송이 다시 시도한다.
+        // 인증 없는 엔드포인트라 토스의 오류 문구와 코드는 바디에 싣지 않는다(로그와 주문 기록에만 남긴다).
+        const failAutoCancel = async (
+          reason: string,
+          tossCode: string | null,
+        ): Promise<never> => {
+          const { error: markError } = await supabaseAdmin
+            .from("orders")
+            .update({
+              raw: {
+                ...asJsonRecord(order.raw),
+                auto_cancel_error: {
+                  at: new Date().toISOString(),
+                  reason,
+                  tossCode,
+                },
+              } as unknown as Json,
+            })
+            .eq("id", orderId);
+          if (markError) {
+            console.error(
+              "toss-webhook: 자동 취소 실패 기록 실패:",
+              orderId,
+              markError,
+            );
+          }
+          throw new ProblemError(
+            502,
+            "토스 결제 자동 취소 실패",
+            TOSS_WEBHOOK_CODE.AUTO_CANCEL_FAILED,
+          );
+        };
+        const paymentKey = clean(payment.paymentKey);
+        if (!paymentKey) {
+          console.error(
+            "toss-webhook: 늦은 승인 자동 취소에 paymentKey 가 없음:",
+            orderId,
+          );
+          return failAutoCancel("payment_key_missing", null);
+        }
         const cancelRes = await tossFetch(
-          `${TOSS_PAYMENT_URL}/${encodeURIComponent(clean(payment.paymentKey))}/cancel`,
+          `${TOSS_PAYMENT_URL}/${encodeURIComponent(paymentKey)}/cancel`,
           {
             method: "POST",
             headers: {
@@ -335,12 +375,7 @@ export const tossWebhook = publicFactory
             orderId,
             cancelData,
           );
-          throw new ProblemError(
-            502,
-            cancelData?.message ?? "토스 결제 자동 취소 실패",
-            TOSS_WEBHOOK_CODE.AUTO_CANCEL_FAILED,
-            cancelData?.code ? { tossCode: cancelData.code } : undefined,
-          );
+          return failAutoCancel("toss_cancel_failed", cancelData?.code ?? null);
         }
         const autoCancel = {
           at: new Date().toISOString(),
