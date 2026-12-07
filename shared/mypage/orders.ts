@@ -4,7 +4,6 @@
 import { z } from "zod";
 
 export type MyOrder = z.output<typeof myOrder>;
-export type MyRefund = z.output<typeof myRefund>;
 
 export const orderItem = z.object({
   name: z.string(),

@@ -7,17 +7,14 @@ import {
 import { api } from "@/lib/http/client";
 import {
   type MyOrder,
-  type MyRefund,
   myOrdersResponse,
 } from "../../../shared/mypage/orders.js";
 import type { SessionUser } from "./useMyPageProfile";
 
 // 결제 내역 한 건. 칸의 정본은 shared/mypage/orders.ts 계약이고, 로컬 QA 가짜 이용권 주문만 표시 칸을 더한다.
-export interface Order extends MyOrder {
+interface Order extends MyOrder {
   is_fake_entitlement?: boolean;
 }
-
-export type Refund = MyRefund;
 
 // 결제 내역 + 환불 신청 내역. user가 정해지면 서버 경로(GET /api/mypage/orders) 한 번으로 두 목록을 읽고,
 // reload는 결제/환불 관련 액션(환불 신청·환불 응답 등) 후 두 목록을 함께 다시 불러올 때 쓴다 —
