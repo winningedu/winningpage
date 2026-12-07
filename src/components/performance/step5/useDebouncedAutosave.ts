@@ -49,6 +49,11 @@ export function useDebouncedAutosave<T>({
   onSaveRef.current = onSave;
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
+  // isEqual도 ref로 읽는다. 호출부가 매 렌더 새 함수를 넘겨도 타이머가 리셋되지 않는다.
+  const isEqualRef = useRef(isEqual);
+  useEffect(() => {
+    isEqualRef.current = isEqual;
+  });
 
   // 훅이 처음 값을 받은 시점(=마운트, 재개 복원분을 포함한 초기값)을 "이미 저장된 값"
   // 으로 본다 — 그래야 재개(이어서 하기)로 막 복원된 초안을 아무 입력 없이 곧장
@@ -102,7 +107,7 @@ export function useDebouncedAutosave<T>({
       return;
     }
     const target = valueRef.current;
-    if (!force && isEqual(target, lastSavedRef.current)) return;
+    if (!force && isEqualRef.current(target, lastSavedRef.current)) return;
 
     savingRef.current = true;
     const savePromise = onSaveRef
@@ -130,11 +135,17 @@ export function useDebouncedAutosave<T>({
     return savePromise;
   }
 
+  // 디바운스 타이머가 나중에 발화할 때 그 시점의 최신 attemptSave를 부르도록 ref에 둔다.
+  const attemptSaveRef = useRef(attemptSave);
+  useEffect(() => {
+    attemptSaveRef.current = attemptSave;
+  });
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: onSave/enabled는 ref로 최신값을 읽는다 — 의존성에 넣으면 호출부가 매 렌더 새 함수를 넘길 때마다 타이머가 리셋된다.
   useEffect(() => {
     clearTimer();
     if (!enabled) return undefined;
-    if (isEqual(value, lastSavedRef.current)) return undefined;
+    if (isEqualRef.current(value, lastSavedRef.current)) return undefined;
 
     // 실제로 값이 저장본과 달라져 새 타이머를 거는 시점 = "진짜 편집"이다. 제출 직후
     // `suspendUnmountFlush()`로 세워둔 스위치를 여기서 내린다 — 제출이 실패해 폼이
@@ -145,7 +156,7 @@ export function useDebouncedAutosave<T>({
 
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
-      attemptSave();
+      attemptSaveRef.current();
     }, delayMs);
 
     return clearTimer;
@@ -169,7 +180,7 @@ export function useDebouncedAutosave<T>({
       const flushLatest = () => {
         if (
           enabledRef.current &&
-          !isEqual(valueRef.current, lastSavedRef.current)
+          !isEqualRef.current(valueRef.current, lastSavedRef.current)
         ) {
           onSaveRef.current(valueRef.current).catch(() => {
             // 언마운트 이후라 화면에 실패를 알릴 수단이 없다 — 콘솔에만 남긴다.

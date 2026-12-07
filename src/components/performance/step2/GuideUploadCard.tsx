@@ -118,7 +118,9 @@ export default function GuideUploadCard({
   // 언마운트 시 남은 objectURL 해제. `photos`를 의존성에 넣으면 매 변경마다 해제돼
   // 미리보기가 깨지므로 ref로 최신 목록을 따로 들고 본다.
   const photosRef = useRef(photos);
-  photosRef.current = photos;
+  useEffect(() => {
+    photosRef.current = photos;
+  });
   useEffect(
     () => () => {
       photosRef.current.forEach((photo) => {
