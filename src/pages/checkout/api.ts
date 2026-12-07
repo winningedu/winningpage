@@ -1,0 +1,118 @@
+// 결제 화면의 서버 호출(/api/checkout/*). 응답은 shared/checkout 의 zod 스키마로 읽는다. 읽기는 react-query 옵션으로, 쓰기는 useMutation 으로 둔다.
+// 돈, 쿠폰을 바꾸는 POST 의 Idempotency-Key 는 사용자 행동 하나에 하나다. 실패한 같은 요청은 같은 키, 성공 뒤에는 새 키다(@/lib/http/idempotency).
+
+import { queryOptions, useMutation } from "@tanstack/react-query";
+import type { z } from "zod";
+import { api } from "@/lib/http/client";
+import { idempotencyKey } from "@/lib/http/idempotency";
+import { agreePaymentTermsResponse } from "../../../shared/checkout/agree-payment-terms.js";
+import {
+  type couponByCodeBody,
+  couponByCodeResponse,
+} from "../../../shared/checkout/coupon-by-code.js";
+import { checkoutOrderResponse } from "../../../shared/checkout/order.js";
+import {
+  type parentCreateEnrollmentBody,
+  parentCreateEnrollmentResponse,
+} from "../../../shared/checkout/parent-create-enrollment.js";
+import { paymentAgreementResponse } from "../../../shared/checkout/payment-agreement.js";
+import { purchasedProductsResponse } from "../../../shared/checkout/purchased-products.js";
+import { usableCouponsResponse } from "../../../shared/checkout/usable-coupons.js";
+
+/** 결제 요청 주문과 상품. 화면을 열 때마다 새로 읽는다. */
+export function checkoutOrderQuery(orderId: string) {
+  return queryOptions({
+    queryKey: ["checkout", "order", orderId],
+    queryFn: ({ signal }) =>
+      api
+        .get("checkout/order", { searchParams: { orderId }, signal })
+        .json(checkoutOrderResponse),
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** 결제 약관 3종에 모두 동의한 적이 있는지. */
+export function paymentAgreementQuery() {
+  return queryOptions({
+    queryKey: ["checkout", "payment-agreement"],
+    queryFn: ({ signal }) =>
+      api
+        .get("checkout/payment-agreement", { signal })
+        .json(paymentAgreementResponse),
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** 본인이 결제를 마쳤거나 입금 대기 중인 주문의 상품 slug. */
+export function purchasedProductsQuery() {
+  return queryOptions({
+    queryKey: ["checkout", "purchased-products"],
+    queryFn: ({ signal }) =>
+      api
+        .get("checkout/purchased-products", { signal })
+        .json(purchasedProductsResponse),
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** 쓸 수 있는 쿠폰과 중복 사용 여부. 학생 id 가 없으면 인자를 싣지 않는다. */
+export function usableCouponsQuery(order: {
+  id: string;
+  amount: number;
+  student_profile_id: string | null;
+}) {
+  return queryOptions({
+    queryKey: ["checkout", "usable-coupons", order.id, order.amount],
+    queryFn: ({ signal }) =>
+      api
+        .get("checkout/usable-coupons", {
+          searchParams: {
+            orderId: order.id,
+            subtotal: order.amount,
+            ...(order.student_profile_id
+              ? { studentProfileId: order.student_profile_id }
+              : {}),
+          },
+          signal,
+        })
+        .json(usableCouponsResponse),
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** 입력한 쿠폰 코드 조회. 읽기만 해서 키가 없다. */
+export function useCouponByCode() {
+  return useMutation({
+    mutationFn: (json: z.input<typeof couponByCodeBody>) =>
+      api.post("checkout/coupon-by-code", { json }).json(couponByCodeResponse),
+  });
+}
+
+/** 결제 약관 동의 기록. 같은 행을 덮어쓰는 upsert 라 키가 없다. */
+export function useAgreePaymentTerms() {
+  return useMutation({
+    mutationFn: () =>
+      api.post("checkout/agree-payment-terms").json(agreePaymentTermsResponse),
+  });
+}
+
+const parentCreateKey = idempotencyKey();
+
+/** 상품을 바꿔 새 결제 요청을 만든다. */
+export function useParentCreateEnrollment() {
+  return useMutation({
+    mutationFn: async (json: z.input<typeof parentCreateEnrollmentBody>) => {
+      const path = "checkout/parent-create-enrollment";
+      const { headers, done } = parentCreateKey.start(path, json);
+      const result = await api
+        .post(path, { json, headers })
+        .json(parentCreateEnrollmentResponse);
+      done();
+      return result;
+    },
+  });
+}
