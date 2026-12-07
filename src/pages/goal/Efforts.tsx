@@ -109,8 +109,9 @@ export default function Efforts() {
     Map<number, ConnectedTask[]>
   >(new Map());
 
-  async function loadWorkbooks() {
-    const outcome = await fetchGoalWorkbooks();
+  function applyWorkbooksOutcome(
+    outcome: Awaited<ReturnType<typeof fetchGoalWorkbooks>>,
+  ) {
     if (outcome.kind === "success") {
       setWorkbooks(outcome.workbooks);
       setLoadError(false);
@@ -123,27 +124,36 @@ export default function Efforts() {
     setLoadError(true);
   }
 
-  async function loadVisibleSubjects() {
-    const result = await fetchGoalTimer();
+  async function loadWorkbooks() {
+    applyWorkbooksOutcome(await fetchGoalWorkbooks());
+  }
+
+  function applyVisibleSubjects(
+    result: Awaited<ReturnType<typeof fetchGoalTimer>>,
+  ) {
     if (result.kind === "success" && result.summary?.visibleSubjects?.length) {
       setVisibleSubjects(result.summary.visibleSubjects);
     }
   }
 
+  async function loadVisibleSubjects() {
+    applyVisibleSubjects(await fetchGoalTimer());
+  }
+
   // 오늘 하루치 계획 과제 중 workbook_id가 걸린 것만 문제집별로 묶는다(QA 행286-B).
   // 실패해도 조용히 넘어간다 — 이 목록은 보조 정보라 loadError처럼 화면을 막지 않는다.
-  async function loadConnectedTasks() {
+  async function fetchConnectedTasks() {
     // 학생 시간대의 오늘. 학생 응답(timeZone)이 없으면 오늘을 계산하지 않는다.
     const student = await queryClient
       .ensureQueryData(goalStudentQueryOptions(userId))
       .catch(() => null);
-    if (student?.kind !== "onboarded") return;
+    if (student?.kind !== "onboarded") return null;
     const tz = student.student.timeZone;
     const today = ymdIn(new Date(), tz);
     const result = await fetchGoalPlanTasks({ from: today, to: today });
     if (result.kind !== "success") {
       console.error("[Efforts] 오늘 연결된 계획 과제 조회 실패:", result);
-      return;
+      return null;
     }
     const grouped = new Map<number, ConnectedTask[]>();
     for (const task of result.tasks) {
@@ -152,13 +162,15 @@ export default function Efforts() {
       list.push({ id: task.id, title: task.title, status: task.status });
       grouped.set(task.workbookId, list);
     }
-    setConnectedTasksByWorkbookId(grouped);
+    return grouped;
   }
 
   const onMountLoadWorkbooks = useEffectEvent(() => {
-    loadWorkbooks();
-    loadVisibleSubjects();
-    loadConnectedTasks();
+    fetchGoalWorkbooks().then(applyWorkbooksOutcome);
+    fetchGoalTimer().then(applyVisibleSubjects);
+    fetchConnectedTasks().then((grouped) => {
+      if (grouped) setConnectedTasksByWorkbookId(grouped);
+    });
   });
 
   useEffect(() => {
