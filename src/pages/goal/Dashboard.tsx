@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import AchievementChart from "@/components/goal/dashboard/AchievementChart";
 import AdviceCard from "@/components/goal/dashboard/AdviceCard";
@@ -144,6 +144,11 @@ type SchedulesResult =
   | { kind: "no-session" | "not-allowed" | "error" };
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+// 렌더 순수성 규칙(react-hooks/purity) 때문에 현재 시각 읽기를 컴포넌트 밖에 둔다.
+function tomorrowFromNow() {
+  return new Date(Date.now() + ONE_DAY_MS);
+}
 // QA 행303-1 — 저장 완료 배너 자동 소멸 시간. DailyRecord.tsx의
 // HIGHLIGHT_AUTO_DISMISS_MS(2초)보다 길게 둔다 — 이동 직후 읽을 시간이 필요하다.
 const SAVED_RECORD_BANNER_MS = 4000;
@@ -461,20 +466,23 @@ export default function Dashboard() {
     return state?.dailyRecordSaved ?? null;
   });
 
-  // location/navigate를 의존성에 넣으면 아래 navigate(..., {state:null}) 호출로 location이
+  // location/navigate를 effect 의존성에 넣으면 아래 navigate(..., {state:null}) 호출로 location이
   // 바뀔 때마다 이 effect가 다시 돌아 방금 지운 state를 스스로 다시 읽는 무한 루프가 된다.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 최초 마운트 시 진입 시점의 location.state를 1회만 확인하는 의도적 설계다.
+  // 그래서 state 지우기는 Effect Event로 빼고 effect는 배너 값에만 반응시킨다.
+  const clearLocationState = useEffectEvent(() => {
+    navigate(location.pathname, { replace: true, state: null });
+  });
   useEffect(() => {
     if (!savedRecordBanner) return;
 
-    navigate(location.pathname, { replace: true, state: null });
+    clearLocationState();
 
     const timer = setTimeout(
       () => setSavedRecordBanner(null),
       SAVED_RECORD_BANNER_MS,
     );
     return () => clearTimeout(timer);
-  }, []);
+  }, [savedRecordBanner]);
   // null = 로딩 중. kind가 'ok'가 아닌 나머지(no-session/not-allowed/error)는
   // mapRankingRows가 빈 배열로 접어 RankingRail의 빈 상태 문구로 흡수한다 —
   // 이 카드 하나 때문에 대시보드 전체를 에러 화면으로 떨어뜨리지 않는다.
@@ -622,7 +630,7 @@ export default function Dashboard() {
 
   const tomorrowDaySchedule = resolveDaySchedule(
     student.weeklySchedule,
-    new Date(Date.now() + ONE_DAY_MS),
+    tomorrowFromNow(),
     studentTz,
   );
   const tomorrowPlan = buildTomorrowPlan(

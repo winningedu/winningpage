@@ -1,6 +1,6 @@
 import { Loader2 } from "lucide-react";
 import type { ChangeEvent, FormEvent } from "react";
-import { memo, useCallback, useId, useMemo, useRef } from "react";
+import { memo, useCallback, useEffect, useId, useMemo, useRef } from "react";
 import type { z } from "zod";
 import {
   checkFieldsMinLength,
@@ -289,14 +289,20 @@ export default function SubmissionForm({
   const errorId = `${idPrefix}-error`;
   const submitErrorId = `${idPrefix}-submit-error`;
 
-  const fields = Array.isArray(schema?.fields) ? schema.fields : [];
+  const schemaFields = schema?.fields;
+  const fields = useMemo(
+    () => (Array.isArray(schemaFields) ? schemaFields : []),
+    [schemaFields],
+  );
 
   // 변경 핸들러를 **한 번만** 만든다(파일 상단 ⓑ). `value`/`onChange`를 의존성으로 넣으면
   // 매 타이핑마다 새 함수가 되어 `memo`가 전부 무력화된다 — 최신 값은 ref로 읽는다.
   const valueRef = useRef(value);
-  valueRef.current = value;
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
+  useEffect(() => {
+    valueRef.current = value;
+    onChangeRef.current = onChange;
+  });
 
   const handleFieldChange = useCallback((key: string, next: string) => {
     onChangeRef.current?.({ ...valueRef.current, [key]: next });
