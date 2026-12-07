@@ -723,3 +723,16 @@ export function buildGoalDirectionReport(
   });
   return { payload, snapshot: resolved.snapshot };
 }
+
+/** 저장된 리포트 payload → 과목 카드 배지 문자열. 내신은 등급만, 정시는 "백분위 N · M등급"(§설계 5). */
+export function formatSubjectBadge(
+  kind: ReportKind,
+  grade: number | null | undefined,
+  percentile: number | null | undefined,
+) {
+  if (grade == null) return "미입력";
+  if (kind === "naesin") return `${grade.toFixed(2)} 등급`;
+  return percentile != null
+    ? `백분위 ${percentile} · ${grade}등급`
+    : `${grade}등급`;
+}

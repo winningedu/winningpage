@@ -692,7 +692,82 @@ describe("GET /api/console/coaching/report", () => {
     });
   });
 
-  test("goal has no stored report, and a service the student does not use has none either", async () => {
+  test("goal: the newest stored direction report of each kind, in the student direction report shape", async () => {
+    const doc = (kind: "naesin" | "jungsi", sourceLabel: string) => ({
+      kind,
+      sourceType: "naesin",
+      sourceLabel,
+      generatedAt: "2026-10-01T00:00:00Z",
+      scaleMax: 5,
+      overallAverage: 2.5,
+      subjectAverage: [],
+      studentType: { title: "균형형", summary: "고르게 관리하고 있어요" },
+      subjectReports: [
+        {
+          key: "korean",
+          label: "국어",
+          grade: 2.4,
+          percentile: 88,
+          pyramidLevel: 2,
+          status: "유지",
+          direction: "독서량을 늘려요",
+          books: ["책 한 권"],
+        },
+      ],
+    });
+    kit.state.rows.goal_direction_reports = (f) =>
+      matchRows(
+        [
+          {
+            id: 1,
+            profile_id: "s1",
+            kind: "naesin",
+            source_label: "1학기 중간",
+            created_at: "2026-09-01",
+            payload: doc("naesin", "1학기 중간"),
+          },
+          {
+            id: 2,
+            profile_id: "s1",
+            kind: "naesin",
+            source_label: "1학기 기말",
+            created_at: "2026-10-01",
+            payload: doc("naesin", "1학기 기말"),
+          },
+        ],
+        f,
+      );
+    const r = await get({ studentId: "s1", service: "goal" });
+    expect(coachingReportResponseSchema.parse(r.body)).toEqual({
+      service: "goal",
+      title: "목표관리 리포트",
+      naesin: {
+        heading: "1학기 기말",
+        meta: "5등급제",
+        scaleMax: 5,
+        summary: {
+          meta: "5등급제",
+          typeLabel: "균형형",
+          body: "고르게 관리하고 있어요",
+        },
+        subjects: [
+          {
+            key: "korean",
+            name: "국어",
+            grade: 2.4,
+            zoneLabel: "유지",
+            badge: "2.40 등급",
+            body: "독서량을 늘려요",
+            materials: ["책 한 권"],
+          },
+        ],
+      },
+      jeongsi: null,
+    });
+  });
+
+  test("goal without a stored direction report, and a service the student does not use, have none", async () => {
+    kit.state.rows.goal_direction_reports = () => [];
     const goal = await get({ studentId: "s1", service: "goal" });
     expect(goal.status).toBe(404);
     expect(goal.body).toMatchObject({ code: "NO_REPORT" });

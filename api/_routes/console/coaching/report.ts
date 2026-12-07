@@ -3,7 +3,7 @@
 // W9b 리포트 보기 전용. 학생이 쓰는 서비스의 가장 최근 저장 리포트를 학생 화면의 리포트 컴포넌트가 읽는 모양으로 돌려준다(인쇄와 내려받기 없음).
 // 저장 값은 계약 스키마로 확인하고, 어긋나면 값 없이 경로만 남기고 404 NO_REPORT 로 답한다.
 // 열람마다 report_view 접근 로그를 남기고(교 #66) 남기지 못하면 500 이라 리포트를 보여 주지 않는다.
-// 범위는 코칭 조회와 같다. 목표관리는 저장된 리포트가 없어 404 NO_REPORT 다.
+// 범위는 코칭 조회와 같다. 목표관리는 저장된 학습방향 리포트(goal_direction_reports)를 보여 주고, 주간과 월간 성장 리포트는 저장본이 없어 싣지 않는다.
 
 import { z } from "zod";
 import {
@@ -27,6 +27,8 @@ import {
 } from "../../../_lib/console/directory.js";
 import { loadServiceUsage } from "../../../_lib/console/serviceUsage.js";
 import { requireScopedEnrollment } from "../../../_lib/console/studentScope.js";
+import { formatSubjectBadge } from "../../../_lib/goal/directionReport.js";
+import { directionReportDocumentSchema } from "../../../_lib/goal/directionReportSchema.js";
 import {
   detailBody,
   type StoredReportRow,
@@ -76,6 +78,44 @@ const growthViewSchema = growthReportSchema.shape.report;
 
 const GROWTH_REPORT_COLUMNS =
   "id, status, current_step, track, narrative_theme, grade_subthemes, stage, axis_scores, consistency, sections, signals, issued_at, activity_ids, step_state, last_activity_at, created_at";
+
+type DirectionRow = Pick<
+  Tables<"goal_direction_reports">,
+  "source_label" | "payload"
+>;
+
+/**
+ * 저장된 학습방향 리포트를 학생 학습방향 리포트 본문의 모양으로 바꾼다(goal/report 와 같은 배지와 요약).
+ * 메타는 등급제만 싣는다. payload 가 계약 모양이 아니면 경로만 남기고 undefined 다.
+ */
+function directionView(row: DirectionRow) {
+  const parsed = directionReportDocumentSchema.safeParse(row.payload);
+  if (!parsed.success) {
+    logInvalid("goal", parsed.error);
+    return undefined;
+  }
+  const payload = parsed.data;
+  const meta = `${payload.scaleMax}등급제`;
+  return {
+    heading: row.source_label,
+    meta,
+    scaleMax: payload.scaleMax,
+    summary: {
+      meta,
+      typeLabel: payload.studentType.title,
+      body: payload.studentType.summary,
+    },
+    subjects: payload.subjectReports.map((s) => ({
+      key: s.key,
+      name: s.label,
+      grade: s.grade,
+      zoneLabel: s.status,
+      badge: formatSubjectBadge(payload.kind, s.grade, s.percentile),
+      body: s.direction,
+      materials: s.books,
+    })),
+  };
+}
 
 const legacyDiagnosisSchema = z.object({
   payload: z.record(z.string(), z.unknown()),
@@ -332,8 +372,32 @@ async function loadServiceReport(
       }
       return { service, title: TITLE[service], report: parsed.data };
     }
-    default:
-      return null;
+    case "goal": {
+      const [naesin, jungsi] = await Promise.all([
+        readLatest<DirectionRow>(
+          admin,
+          "goal_direction_reports",
+          "source_label, payload",
+          (q) => q.eq("profile_id", studentId).eq("kind", "naesin"),
+        ),
+        readLatest<DirectionRow>(
+          admin,
+          "goal_direction_reports",
+          "source_label, payload",
+          (q) => q.eq("profile_id", studentId).eq("kind", "jungsi"),
+        ),
+      ]);
+      if (!naesin && !jungsi) return null;
+      const naesinView = naesin ? directionView(naesin) : null;
+      const jeongsiView = jungsi ? directionView(jungsi) : null;
+      if (naesinView === undefined || jeongsiView === undefined) return null;
+      return {
+        service,
+        title: TITLE[service],
+        naesin: naesinView,
+        jeongsi: jeongsiView,
+      };
+    }
   }
 }
 

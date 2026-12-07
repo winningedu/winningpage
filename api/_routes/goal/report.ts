@@ -69,7 +69,10 @@ import {
 } from "../../../src/lib/goal/report/insights.js";
 import { addDaysYmd, dayStartUtc, ymdIn } from "../../../src/lib/time/day.js";
 import type { Tables } from "../../../src/types/database.types.js";
-import { buildGoalDirectionReport } from "../../_lib/goal/directionReport.js";
+import {
+  buildGoalDirectionReport,
+  formatSubjectBadge,
+} from "../../_lib/goal/directionReport.js";
 import {
   type DirectionReportDocument,
   directionReportDocumentSchema,
@@ -503,19 +506,6 @@ async function buildGrowthReport({
 /** track('naesin'|'jeongsi') → 빌더 kind('naesin'|'jungsi'). 철자가 다른 두 어휘를 여기서만 잇는다. */
 function trackToKind(track: ReportTrack): ReportKind {
   return track === "jeongsi" ? "jungsi" : "naesin";
-}
-
-/** 저장된 리포트 payload → 과목 카드 배지 문자열. 내신은 등급만, 정시는 "백분위 N · M등급"(§설계 5). */
-function formatSubjectBadge(
-  kind: ReportKind,
-  grade: number | null | undefined,
-  percentile: number | null | undefined,
-) {
-  if (grade == null) return "미입력";
-  if (kind === "naesin") return `${grade.toFixed(2)} 등급`;
-  return percentile != null
-    ? `백분위 ${percentile} · ${grade}등급`
-    : `${grade}등급`;
 }
 
 /**

@@ -18,6 +18,37 @@ export const coachingReportQuerySchema = z.object({
   service: serviceKeySchema,
 });
 
+/** 학습방향 리포트 한 종류(내신 또는 정시). 학생 학습방향 리포트 본문이 그리는 칸만 둔다. */
+const directionViewSchema = z.object({
+  heading: z.string(),
+  meta: z.string(),
+  scaleMax: z.union([z.literal(5), z.literal(9)]),
+  summary: z.object({
+    meta: z.string(),
+    typeLabel: z.string(),
+    body: z.string(),
+  }),
+  subjects: z.array(
+    z.object({
+      key: z.string(),
+      name: z.string(),
+      grade: z.number().nullable(),
+      zoneLabel: z.string(),
+      badge: z.string(),
+      body: z.string(),
+      materials: z.array(z.string()),
+    }),
+  ),
+});
+
+/** 목표관리: 저장된 학습방향 리포트의 종류별 가장 최근 것. 없는 쪽은 null 이다. */
+export const goalReportSchema = z.object({
+  service: z.literal("goal"),
+  title: z.string(),
+  naesin: directionViewSchema.nullable(),
+  jeongsi: directionViewSchema.nullable(),
+});
+
 /** 학습진단: 저장 행. payload 는 서버가 v3 문서 스키마로 확인한 뒤 싣는다. snapshot 은 옛 리포트의 학년만 담는다. */
 const diagnosisReportSchema = z.object({
   service: z.literal("diagnosis"),
@@ -79,6 +110,7 @@ const selfevalReportSchema = z.object({
 
 export const coachingReportResponseSchema = z.discriminatedUnion("service", [
   diagnosisReportSchema,
+  goalReportSchema,
   growthReportSchema,
   inquiryReportSchema,
   performanceReportSchema,
