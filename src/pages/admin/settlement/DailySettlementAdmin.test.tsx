@@ -10,6 +10,14 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: http,
 }));
 
+const toast = vi.hoisted(() => ({
+  toastSuccess: vi.fn(),
+  toastError: vi.fn(),
+  toastWarning: vi.fn(),
+}));
+vi.mock("@/pages/admin/shared/adminToast", () => toast);
+
+import { ApiError } from "@/lib/http/client";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
 import DailySettlementAdmin from "./DailySettlementAdmin";
 
@@ -89,5 +97,53 @@ describe("DailySettlementAdmin", () => {
       "admin/settlements/daily",
       expect.objectContaining({ searchParams: {} }),
     );
+  });
+
+  test("마감 처리를 누르면 그 날을 마감하고 안내 문구를 띄운 뒤 목록을 다시 읽는다", async () => {
+    http.post.mockReturnValue(
+      reply(
+        day({
+          settlement_date: "2026-12-02",
+          status: "closed",
+          closed_at: "2026-12-03T00:00:00Z",
+        }),
+      ),
+    );
+    renderDaily();
+    fireEvent.click(await screen.findByRole("button", { name: "마감 처리" }));
+    await vi.waitFor(() =>
+      expect(toast.toastSuccess).toHaveBeenCalledWith(
+        "2026-12-02 정산이 마감 처리되었습니다.",
+      ),
+    );
+    expect(http.post).toHaveBeenCalledWith(
+      "admin/settlements/daily/2026-12-02/close",
+    );
+    await vi.waitFor(() => expect(http.get).toHaveBeenCalledTimes(2));
+  });
+
+  test("마감이 거절되면 서버 문구로 오류를 띄운다", async () => {
+    http.post.mockReturnValue({
+      json: async () => {
+        throw new ApiError({
+          status: 409,
+          code: "SETTLEMENT_ALREADY_CLOSED",
+          detail: "이미 마감된 날입니다. 목록을 새로 불러와 주세요.",
+        });
+      },
+    });
+    renderDaily();
+    fireEvent.click(await screen.findByRole("button", { name: "마감 처리" }));
+    await vi.waitFor(() =>
+      expect(toast.toastError).toHaveBeenCalledWith(
+        "이미 마감된 날입니다. 목록을 새로 불러와 주세요.",
+      ),
+    );
+  });
+
+  test("조회 권한만 있으면 마감 처리 버튼을 그리지 않는다", async () => {
+    renderDaily(false);
+    await screen.findAllByText("미마감");
+    expect(screen.queryByRole("button", { name: "마감 처리" })).toBeNull();
   });
 });

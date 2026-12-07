@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   TableBody,
   TableCell,
@@ -8,12 +8,13 @@ import {
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/http/client";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import { toastError, toastSuccess } from "@/pages/admin/shared/adminToast";
 import { formatValue } from "@/pages/admin/shared/csvExport";
 import { ActionButton } from "@/pages/admin/shared/formFields";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import type { SettlementDay } from "../../../../shared/revenue/settlement.js";
-import { settlementDailyQuery } from "./api";
+import { closeSettlement, settlementDailyQuery, settlementKeys } from "./api";
 
 // ---------------------------------------------------------------------------
 // 일일 정산(REV-06). 날짜마다 매출과 환불 합계를 보이고, 지난 미마감 날을 마감한다.
@@ -56,6 +57,23 @@ export default function DailySettlementAdmin() {
       ? query.error.detail
       : "일일 정산을 불러오지 못했어요."
     : "";
+  const queryClient = useQueryClient();
+  // 마감 뒤에는 목록과 메뉴 배지, 대시보드 "일일정산 미마감 건"을 같이 다시 읽는다(모두 settlementKeys.all 아래다).
+  const close = useMutation({
+    mutationFn: closeSettlement,
+    onSuccess: (row) => {
+      toastSuccess(`${row.settlement_date} 정산이 마감 처리되었습니다.`);
+    },
+    onError: (failure) => {
+      toastError(
+        failure instanceof ApiError
+          ? failure.detail
+          : "일일 정산을 마감하지 못했어요.",
+      );
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: settlementKeys.all }),
+  });
 
   return (
     <div>
@@ -118,7 +136,12 @@ export default function DailySettlementAdmin() {
                       </TableCell>
                       <TableCell className="px-3 py-3">
                         {canEdit && row.status === "open" && (
-                          <ActionButton>마감 처리</ActionButton>
+                          <ActionButton
+                            disabled={close.isPending}
+                            onClick={() => close.mutate(row.settlement_date)}
+                          >
+                            마감 처리
+                          </ActionButton>
                         )}
                       </TableCell>
                     </TableRow>
