@@ -42,7 +42,10 @@ const PAYLOAD = {
   code: "WELCOME",
   tenant_id: null,
   title: "가입 환영",
+  discount_type: "amount",
   discount_amount: 1000,
+  discount_rate: null,
+  max_discount_amount: null,
   min_amount: 0,
   is_active: true,
   stackable: false,
@@ -310,6 +313,10 @@ describe("POST /api/admin/coupons", () => {
     ["uuid 가 아닌 tenant_id", { tenant_id: "x" }],
     ["빈 title", { title: "" }],
     ["정수가 아닌 discount_amount", { discount_amount: 1.5 }],
+    ["잘못된 discount_type", { discount_type: "free" }],
+    ["discount_type 없음", { discount_type: undefined }],
+    ["정수가 아닌 discount_rate", { discount_rate: 10.5 }],
+    ["정수가 아닌 max_discount_amount", { max_discount_amount: 1.5 }],
     ["잘못된 grant_type", { grant_type: "other" }],
     ["날짜가 아닌 valid_until", { valid_until: "2026-12-31T00:00:00Z" }],
     ["날짜가 아닌 valid_from", { valid_from: "2026-12-01T00:00:00Z" }],
@@ -353,6 +360,22 @@ describe("POST /api/admin/coupons", () => {
     });
     setup("edit");
     const r = await post();
+    expect(r.status).toBe(422);
+    expect(problemCode(r.body)).toBe("COUPON_CHECK_FAILED");
+  });
+
+  test("할인 크기 제약 위반 23514 도 422 COUPON_CHECK_FAILED 다", async () => {
+    adminTables.coupons = fail({
+      code: "23514",
+      message: 'violates check constraint "coupons_discount_size_check"',
+    });
+    setup("edit");
+    const r = await post({
+      ...PAYLOAD,
+      discount_type: "rate",
+      discount_amount: null,
+      discount_rate: 100,
+    });
     expect(r.status).toBe(422);
     expect(problemCode(r.body)).toBe("COUPON_CHECK_FAILED");
   });
