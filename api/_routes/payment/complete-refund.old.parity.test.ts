@@ -1,6 +1,7 @@
-// 이전 complete-refund 핸들러의 실행 결과를 시나리오 표대로 기록한다. 기록(recorded/complete-refund.json)은 새 Hono 라우트 테스트가 읽는다.
+// 이전 complete-refund 핸들러의 실행 결과가 기록(recorded/complete-refund.json)과 같은지 본다. 기록은 새 Hono 라우트 테스트가 읽는다.
 // 이전 핸들러를 지울 때 이 파일도 함께 지운다. 기록 파일은 남는다.
 
+import { readFileSync } from "node:fs";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { callHandler } from "../../_lib/console/consoleTestKit.js";
@@ -93,7 +94,12 @@ test("이전 complete-refund 의 시나리오별 결과를 기록한다", async 
       effects: effectsOf(kit),
     });
   }
-  await expect(`${JSON.stringify(recorded, null, 2)}\n`).toMatchFileSnapshot(
-    "../../_lib/payment/recorded/complete-refund.json",
+  const file = readFileSync(
+    new URL(
+      "../../_lib/payment/recorded/complete-refund.json",
+      import.meta.url,
+    ),
+    "utf8",
   );
+  expect(recorded).toEqual(JSON.parse(file));
 });
