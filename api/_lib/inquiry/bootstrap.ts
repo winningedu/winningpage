@@ -26,6 +26,7 @@ interface BuildHandoffForSessionArgs {
   /** 세션의 제출 영역과 과목. 세션이 없으면 null. */
   target: { area: Area; subject: string | null } | null;
   nowIso: string;
+  timeZone: string;
 }
 
 const GRADE_LABELS: readonly GradeLabel[] = ["고1", "고2", "고3"];
@@ -173,5 +174,6 @@ export function buildHandoffForSession(
     sessionGrade: input.sessionGrade,
     subject: input.target?.area === "subject" ? input.target.subject : null,
     nowIso: input.nowIso,
+    timeZone: input.timeZone,
   });
 }

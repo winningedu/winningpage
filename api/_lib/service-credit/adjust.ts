@@ -9,8 +9,8 @@
 
 import type { z } from "zod";
 import type { adjustBody } from "../../../shared/service-credit/contract.js";
+import { addMonthsIn } from "../../../src/lib/time/day.js";
 import type { Tables } from "../../../src/types/database.types.js";
-import { addMonthsUtc } from "../growth/ops/grant.js";
 import { SERVICE_CREDIT_PROGRAMS } from "./programs.js";
 
 /** validateAdjustBody 를 통과한 본문. months 는 없으면 null 로 채운다. */
@@ -139,6 +139,7 @@ export function buildAdjustGrantRow(
   body: AdjustBody,
   actorId: string,
   nowIso: string,
+  tz: string,
 ): AdjustGrantRow {
   const periodBased = SERVICE_CREDIT_PROGRAMS.some(
     (p) => p.programKey === body.programKey && p.periodBased,
@@ -153,7 +154,8 @@ export function buildAdjustGrantRow(
     validity_days: null,
     paid_amount: 0,
     starts_at: nowIso,
-    expires_at: body.months === null ? null : addMonthsUtc(nowIso, body.months),
+    expires_at:
+      body.months === null ? null : addMonthsIn(nowIso, body.months, tz),
     memo: `${ADJUST_MEMO_PREFIX}${body.reason}`,
   };
 }

@@ -1,5 +1,7 @@
 // 성장설계 수신 8종 조립(명세 No.107~109, 111, 178, 181, 개발계획 §1 과제 매칭, §2 23, §6 12, 13).
 // DB 행은 인자로 받는다. axis_scores 는 성장설계 AxisEvaluation[](axis, verdict, optional)로 저장된다.
+import { addMonthsIn } from "../../../src/lib/time/day.js";
+import { isValidTimeZone } from "../../../src/lib/time/zone.js";
 import { HANDOFF_STALE_MONTHS, STAGE_BY_GRADE } from "./constants.js";
 import type {
   GradeLabel,
@@ -15,6 +17,8 @@ interface BuildHandoffArgs {
   sessionGrade: GradeLabel;
   subject: string | null;
   nowIso: string;
+  /** 회원 시간대(profiles.time_zone). 발행 후 개월 경계를 자르는 데 쓴다. */
+  timeZone: string;
 }
 
 const GRADES: readonly GradeLabel[] = ["고1", "고2", "고3"];
@@ -39,17 +43,23 @@ export function pickLatestCompleted(
   return best;
 }
 
-/** 발행 후 HANDOFF_STALE_MONTHS 개월을 넘겼는지. 말일 발행은 달 말일로 맞춘다. */
-export function isStale(issuedAt: string, nowIso: string): boolean {
-  const d = new Date(issuedAt);
-  const day = d.getUTCDate();
-  d.setUTCDate(1);
-  d.setUTCMonth(d.getUTCMonth() + HANDOFF_STALE_MONTHS);
-  const lastDay = new Date(
-    Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0),
-  ).getUTCDate();
-  d.setUTCDate(Math.min(day, lastDay));
-  return Date.parse(nowIso) > d.getTime();
+/**
+ * 발행 후 HANDOFF_STALE_MONTHS 개월을 넘겼는지. 기준은 회원 시간대의 발행 날짜 + 개월의 하루 시작 순간이고,
+ * 말일 발행은 달 말일로 맞춘다. 시간대가 올바른 이름이 아니면 대체값 없이 던진다.
+ */
+export function isStale(
+  issuedAt: string,
+  nowIso: string,
+  timeZone: string,
+): boolean {
+  if (!isValidTimeZone(timeZone))
+    throw new Error(
+      "회원 시간대가 올바르지 않아 오래됨 여부를 계산할 수 없습니다.",
+    );
+  return (
+    Date.parse(nowIso) >
+    Date.parse(addMonthsIn(issuedAt, HANDOFF_STALE_MONTHS, timeZone))
+  );
 }
 
 export function parseStage(raw: string | null): Stage | null {
@@ -134,7 +144,7 @@ export function buildHandoff(
       category: i.category,
       axis: i.axis,
     })),
-    stale: isStale(report.issued_at, input.nowIso),
+    stale: isStale(report.issued_at, input.nowIso, input.timeZone),
     stageMismatch:
       stage !== null && stage !== STAGE_BY_GRADE[input.sessionGrade],
     autoSelectedPlanItemId: autoSelected?.id ?? null,

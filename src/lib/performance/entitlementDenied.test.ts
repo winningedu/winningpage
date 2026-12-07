@@ -60,18 +60,15 @@ const DISABLED = "기관에서 제공하지 않는 서비스예요.";
 const TERM_CAP = "이번 학기 이용 횟수를 모두 썼어요. 선생님께 문의해 주세요.";
 
 const calls = {
-  evaluate: () =>
-    requestEvaluation({ accessToken: "t", sessionId: "s", submissionId: "x" }),
+  evaluate: () => requestEvaluation({ sessionId: "s", submissionId: "x" }),
   finalize: () =>
     finalizeSubmission({
-      accessToken: "t",
       sessionId: "s",
       submissionId: "x",
       action: "confirm",
     }),
-  design: () =>
-    requestDesignReport({ accessToken: "t", sessionId: "s", topicId: "p" }),
-  topics: () => recommendTopics({ accessToken: "t", sessionId: "s" }),
+  design: () => requestDesignReport({ sessionId: "s", topicId: "p" }),
+  topics: () => recommendTopics({ sessionId: "s" }),
 };
 
 function deny(extra: object = {}) {

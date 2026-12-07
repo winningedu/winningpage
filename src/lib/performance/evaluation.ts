@@ -66,7 +66,6 @@ interface FinalizeFailureExtra {
 }
 
 interface FinalizeArgs {
-  accessToken: string;
   sessionId: string;
   submissionId: string;
   action: "confirm" | "new_assessment";
@@ -142,7 +141,6 @@ async function postJson<T>(
   path: "performance/evaluate" | "performance/finalize",
   body: EvaluateBodyInput | FinalizeBodyInput,
   schema: z.ZodType<T>,
-  accessToken: string,
   fallbackMap: Record<string, string>,
   genericMessage: string,
   timeoutMs: number = DEFAULT_TIMEOUT_MS,
@@ -154,7 +152,6 @@ async function postJson<T>(
       api
         .post(path, {
           json: body,
-          headers: { Authorization: `Bearer ${accessToken}` },
           timeout: timeoutMs,
         })
         .json(schema),
@@ -192,15 +189,13 @@ async function postJson<T>(
 /**
  * 평가 리포트 1회. 같은 `submissionId`로 다시 부르면 모델을 부르지 않고 저장분을 돌려준다.
  *
- * @param {{accessToken: string, sessionId: string, submissionId: string}} params
+ * @param {{sessionId: string, submissionId: string}} params
  * @throws {EvaluationRequestError}
  */
 export async function requestEvaluation({
-  accessToken,
   sessionId,
   submissionId,
 }: {
-  accessToken: string;
   sessionId: string;
   submissionId: string;
 }) {
@@ -208,7 +203,6 @@ export async function requestEvaluation({
     "performance/evaluate",
     { sessionId, submissionId },
     evaluateResponse,
-    accessToken,
     EVALUATE_FALLBACK,
     EVALUATE_GENERIC,
     AI_CALL_TIMEOUT_MS,
@@ -221,13 +215,12 @@ export async function requestEvaluation({
  * `new_assessment`에서만 다음 세션(`nextSessionId`)을 준비한다는 것뿐이다.
  * `추가 평가 받기`는 이 호출을 쓰지 않는다(확정 없이 폼 복원).
  *
- * @param {{accessToken: string, sessionId: string, submissionId: string,
+ * @param {{sessionId: string, submissionId: string,
  *   action: 'confirm'|'new_assessment'}} params
  * @returns {Promise<object>} §8.6 성공 응답 전체.
  * @throws {EvaluationRequestError}
  */
 export async function finalizeSubmission({
-  accessToken,
   sessionId,
   submissionId,
   action,
@@ -236,7 +229,6 @@ export async function finalizeSubmission({
     "performance/finalize",
     { sessionId, submissionId, action },
     finalizeResponse,
-    accessToken,
     FINALIZE_FALLBACK,
     FINALIZE_GENERIC,
   );

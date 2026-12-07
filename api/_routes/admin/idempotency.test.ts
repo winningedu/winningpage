@@ -105,6 +105,42 @@ describe.each(ROUTES)("POST %s", (path, query) => {
   });
 });
 
+describe("거절된 요청의 감사 행", () => {
+  const PATH = "/api/admin/growth-grant";
+  const post = (headers: Record<string, string>) =>
+    callRoute(
+      { app, path: PATH },
+      { method: "POST", query: {}, body: {}, headers },
+    );
+
+  test.each([
+    ["Idempotency-Key 없음", { state: "claimed" }, "", 400],
+    ["처리 중인 키", { state: "in_flight" }, "k-1", 409],
+    ["본문이 다른 키", { state: "mismatch" }, "k-1", 422],
+  ])(
+    "%s 는 거절 상태가 meta.status 에 남아 200 성공과 구분된다",
+    async (_name, claim, key, status) => {
+      setup(claim);
+      const r = await post({ "idempotency-key": key });
+      expect(r.status).toBe(status);
+      expect(kit.audit).toHaveBeenCalledTimes(1);
+      const input = kit.audit.mock.calls[0]?.[1];
+      expect(input.statusCode).toBe(status);
+      expect(buildAdminAuditRow(input).meta).toMatchObject({ status });
+    },
+  );
+
+  test("끝난 키를 재생한 200 은 meta.status 200 과 replay 로 남는다", async () => {
+    setup({ state: "done", status: 200, body: {} });
+    await post({ "idempotency-key": "k-1" });
+    const input = kit.audit.mock.calls[0]?.[1];
+    expect(buildAdminAuditRow(input).meta).toMatchObject({
+      status: 200,
+      replay: true,
+    });
+  });
+});
+
 describe("감사 행", () => {
   test("재생한 응답의 감사 행은 meta.replay 가 true 다", () => {
     const row = buildAdminAuditRow({

@@ -341,6 +341,7 @@ describe("buildHandoffForSession", () => {
       subject: string | null;
     } | null,
     nowIso: "2026-10-06T00:00:00.000Z",
+    timeZone: "UTC",
   };
 
   it("가장 최근 완료 회차로 수신 8종과 자동 선택 과제를 만든다", () => {

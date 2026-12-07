@@ -359,9 +359,7 @@ export default function PerformanceReportsPage() {
 
     (async () => {
       try {
-        const data = (await fetchSavedReportsList({
-          accessToken,
-        })) as SavedReportPage;
+        const data = (await fetchSavedReportsList({})) as SavedReportPage;
         if (!alive) return;
         setItems(Array.isArray(data?.items) ? data.items : []);
         setNextCursor(data?.nextCursor || null);
@@ -400,7 +398,6 @@ export default function PerformanceReportsPage() {
         const data: SavedReportDetail =
           cached ||
           ((await fetchSavedReportDetail({
-            accessToken,
             sessionId: routeSessionId,
           })) as SavedReportDetail);
         if (!alive) return;
@@ -434,7 +431,6 @@ export default function PerformanceReportsPage() {
     setListLoadingMore(true);
     try {
       const data = (await fetchSavedReportsList({
-        accessToken,
         cursor: nextCursor,
       })) as SavedReportPage;
       setItems((prev) => [
@@ -484,7 +480,6 @@ export default function PerformanceReportsPage() {
       let data = detailCacheRef.current.get(sessionId);
       if (!data) {
         data = (await fetchSavedReportDetail({
-          accessToken,
           sessionId,
         })) as SavedReportDetail;
         detailCacheRef.current.set(sessionId, data);

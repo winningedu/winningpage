@@ -1,3 +1,4 @@
+import { addMonthsIn } from "../../../../src/lib/time/day.js";
 import type { Tables } from "../../../../src/types/database.types.js";
 export interface GrantInput {
   profileId: string;
@@ -88,29 +89,17 @@ export function validateGrantBody(
   };
 }
 
-/** 같은 날짜 n개월 뒤. 대상 달에 그 날이 없으면 말일로 맞춘다. */
-export function addMonthsUtc(iso: string, months: number): string {
-  const d = new Date(iso);
-  const day = d.getUTCDate();
-  d.setUTCDate(1);
-  d.setUTCMonth(d.getUTCMonth() + months);
-  const last = new Date(
-    Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0),
-  ).getUTCDate();
-  d.setUTCDate(Math.min(day, last));
-  return d.toISOString();
-}
-
 export function buildGrantRow(
   body: GrantInput,
   actorId: string,
   nowIso: string,
+  tz: string,
 ): GrantRow {
   let expiresAt: string | null = null;
   let validityDays: number | null = null;
 
   if (body.months !== null) {
-    expiresAt = addMonthsUtc(nowIso, body.months);
+    expiresAt = addMonthsIn(nowIso, body.months, tz);
   } else if (body.endsAt !== null) {
     const span = Date.parse(body.endsAt) - Date.parse(nowIso);
     if (span <= 0) throw new Error("endsAt 이 시작 시각보다 늦어야 합니다.");

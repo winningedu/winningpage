@@ -27,6 +27,7 @@ import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
 import type { SessionResponse } from "../../../shared/inquiry/session.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+import { loadMemberTimeZone } from "../../_lib/growth/memberZone.js";
 import { completePlanItemFromProgram } from "../../_lib/growth/plan/complete.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
@@ -210,12 +211,14 @@ export const session = userFactory
     const row = created ? created.row : await loadOpenSession(db, userId);
 
     // 수신 읽기는 학년을 몰라도 되므로 프로필, 후보, 세션 부품과 함께 시작한다. 조립만 프로필 뒤에 한다.
-    const [profile, recordRows, parts, handoffSource] = await allInOrder(
-      loadStudentProfile(db, userId),
-      loadRecordCandidates(db, userId),
-      row ? loadSessionParts(db, userId, row) : Promise.resolve(null),
-      loadHandoffSource(db, userId, created?.reports),
-    );
+    const [profile, recordRows, parts, handoffSource, timeZone] =
+      await allInOrder(
+        loadStudentProfile(db, userId),
+        loadRecordCandidates(db, userId),
+        row ? loadSessionParts(db, userId, row) : Promise.resolve(null),
+        loadHandoffSource(db, userId, created?.reports),
+        loadMemberTimeZone(db, userId),
+      );
     const records = recordRows.map(toRecordCandidate);
     // 학년은 세션 값이 우선이고 없으면 공용 프로필 값이다. 졸업과 N수는 학년으로 읽지 않는다.
     const grade = asGradeLabel(row?.grade_label ?? profile?.grade);
@@ -240,6 +243,7 @@ export const session = userFactory
         grade,
         target: row,
         nowIso,
+        timeZone,
       }),
       records: sortRecordCandidates(records),
       subjectCounts: subjectCounts(records),
