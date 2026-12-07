@@ -1,0 +1,48 @@
+// 결제 RPC 가 raise 한 SQLSTATE 를 problem 응답으로 옮긴다. 표에 없는 오류는 그대로 던져 500 으로 남긴다.
+
+import { CHECKOUT_CODE } from "../../../shared/checkout/codes.js";
+import { ProblemError } from "../../_lib/hono/problem.js";
+
+interface RpcProblem {
+  status: 400 | 403 | 404 | 409;
+  message: string;
+  code: string;
+}
+
+export type RpcProblemTable = Record<string, RpcProblem>;
+
+const NOT_FOUND: RpcProblem = {
+  status: 404,
+  message: "결제 요청을 찾을 수 없습니다.",
+  code: CHECKOUT_CODE.ORDER_NOT_FOUND,
+};
+const NOT_PARENT: RpcProblem = {
+  status: 403,
+  message: "학부모 본인만 진행할 수 있는 결제 요청입니다.",
+  code: CHECKOUT_CODE.NOT_ORDER_PARENT,
+};
+const NOT_PENDING: RpcProblem = {
+  status: 409,
+  message: "이미 처리된 결제 요청입니다.",
+  code: CHECKOUT_CODE.ORDER_NOT_PENDING,
+};
+
+/** fn_respond_enrollment: 주문 없음, 학부모 아님, 이미 처리됨(승인 축, 주문 상태 축), 반려 사유 필수. */
+export const RESPOND_PROBLEMS: RpcProblemTable = {
+  WC021: NOT_FOUND,
+  WC022: NOT_PARENT,
+  WC023: NOT_PENDING,
+  WC040: NOT_PENDING,
+  WC025: {
+    status: 400,
+    message: "반려 사유를 입력해 주세요.",
+    code: CHECKOUT_CODE.REJECT_REASON_REQUIRED,
+  },
+};
+
+export function rpcProblem(error: unknown, table: RpcProblemTable): never {
+  const code = (error as { code?: unknown } | null)?.code;
+  const known = typeof code === "string" ? table[code] : undefined;
+  if (!known) throw error;
+  throw new ProblemError(known.status, known.message, known.code);
+}

@@ -7,6 +7,7 @@ import { couponByCode } from "./coupon-by-code.js";
 import { checkoutOrder } from "./order.js";
 import { paymentAgreement } from "./payment-agreement.js";
 import { purchasedProducts } from "./purchased-products.js";
+import { respondEnrollment } from "./respond-enrollment.js";
 import { usableCoupons } from "./usable-coupons.js";
 
 export const checkout = userFactory
@@ -16,4 +17,5 @@ export const checkout = userFactory
   .route("/order", checkoutOrder)
   .route("/payment-agreement", paymentAgreement)
   .route("/purchased-products", purchasedProducts)
+  .route("/respond-enrollment", respondEnrollment)
   .route("/usable-coupons", usableCoupons);
