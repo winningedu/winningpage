@@ -76,6 +76,12 @@ const RPC_ERRORS: Record<string, RpcProblem> = {
     message:
       "토스 결제 취소로 돌려줄 수 있는 결제입니다. 토스가 취소할 수 없다고 답한 뒤에만 현금 환급할 수 있습니다.",
   },
+  WC135: {
+    status: 409,
+    code: "WC135",
+    message:
+      "늦은 결제를 돌려주는 시스템 환불은 결제 금액 전액으로만 처리할 수 있습니다.",
+  },
   WC130: {
     status: 400,
     code: "WC130",

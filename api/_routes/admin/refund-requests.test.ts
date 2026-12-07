@@ -185,6 +185,8 @@ describe("현금 환급", () => {
     ["WC037", 409],
     ["WC039", 409],
     ["WC036", 409],
+    ["WC132", 409],
+    ["WC135", 409],
   ])("등록 함수 오류 %s 는 %i 다", async (code, status) => {
     rpcs.fn_start_cash_refund = () => ({ data: null, error: { code } });
     setup();
