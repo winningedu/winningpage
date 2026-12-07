@@ -6,7 +6,12 @@ export interface CouponForm {
   slug: string;
   code: string;
   title: string;
+  // 혜택 종류(amount, rate). 비율 할인은 discount_rate 와 max_discount_amount, 금액 할인은 discount_amount 를 쓴다.
+  discount_type: string;
   discount_amount: number | string;
+  discount_rate: number | string;
+  // 비율 할인의 최대 할인 금액. 빈 문자열이면 넣지 않은 것(위 끝 없음)이다.
+  max_discount_amount: number | string;
   min_amount: number | string;
   stackable: boolean;
   grant_type: string;

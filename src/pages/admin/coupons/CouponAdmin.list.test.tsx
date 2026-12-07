@@ -135,8 +135,33 @@ test("쿠폰명/혜택 칸은 쿠폰명 아래에 혜택을 작은 회색 글씨
   const cell = cellOf("쿠폰명/혜택");
   expect(cell.children[0]?.textContent).toBe("선물 쿠폰");
   const benefit = cell.children[1] as HTMLElement;
-  expect(benefit.textContent).toBe("할인 금액 1,000원 / 최소 결제 금액 0원");
+  expect(benefit.textContent).toBe("1,000원 할인 (0원 이상 구매시)");
   expect(benefit).toHaveClass("text-xs", "text-muted-foreground");
+});
+
+test("비율 할인 쿠폰의 혜택 줄은 할인 비율, 최소 주문 금액, 최대 할인 금액 순서다", async () => {
+  on(
+    "GET",
+    "admin/coupons",
+    listBody({
+      items: [
+        {
+          ...couponRow,
+          discount_type: "rate",
+          discount_amount: null,
+          discount_rate: 10,
+          max_discount_amount: 10000,
+          min_amount: 50000,
+        },
+      ],
+    }),
+  );
+  renderCoupons();
+  await screen.findByRole("button", { name: "수정" });
+  const benefit = cellOf("쿠폰명/혜택").children[1] as HTMLElement;
+  expect(benefit.textContent).toBe(
+    "10% 할인 (50,000원 이상 구매시 / 최대 10,000원)",
+  );
 });
 
 test("사용 건수, 발급 이력 버튼 게이트, 열화(null)가 예전과 같다", async () => {

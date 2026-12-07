@@ -64,11 +64,118 @@ test("이름 없던 체크박스와 입력에 한국어 이름이 있다", async
   expect(screen.getByRole("textbox", { name: "고객 입력 코드" })).toBeVisible();
   expect(screen.getByRole("spinbutton", { name: "할인 금액" })).toBeVisible();
   expect(
-    screen.getByRole("spinbutton", { name: "최소 결제 금액" }),
+    screen.getByRole("spinbutton", { name: "최소 주문 금액" }),
   ).toBeVisible();
   expect(
     screen.getByRole("combobox", { name: "소속(단체 쿠폰)" }),
   ).toBeVisible();
+});
+
+test("혜택 종류는 비율 할인과 금액 할인이고 처음에는 금액 할인 칸이 보인다", async () => {
+  await openCreate();
+  const rate = screen.getByRole("radio", { name: "비율 할인" });
+  const amount = screen.getByRole("radio", { name: "금액 할인" });
+  expect(amount).toBeChecked();
+  expect(rate).not.toBeChecked();
+  expect(
+    screen.getByText("설정한 비율만큼 할인하는 혜택을 제공해요"),
+  ).toBeVisible();
+  expect(
+    screen.getByText("설정한 금액만큼 할인하는 혜택을 제공해요"),
+  ).toBeVisible();
+  expect(screen.getByRole("spinbutton", { name: "할인 금액" })).toBeVisible();
+  expect(screen.queryByRole("spinbutton", { name: "할인 비율" })).toBeNull();
+  expect(
+    screen.queryByRole("spinbutton", { name: "최대 할인 금액" }),
+  ).toBeNull();
+
+  fireEvent.click(rate);
+  expect(screen.getByRole("spinbutton", { name: "할인 비율" })).toBeVisible();
+  expect(
+    screen.getByRole("spinbutton", { name: "최대 할인 금액" }),
+  ).toBeVisible();
+  expect(screen.queryByRole("spinbutton", { name: "할인 금액" })).toBeNull();
+});
+
+test("비율 할인 저장은 할인 금액 없이 비율과 최대 할인 금액을 보내고 비운 최대 할인 금액은 null 이다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  const { router } = await openCreate();
+  fillRequired();
+  fireEvent.click(screen.getByRole("radio", { name: "비율 할인" }));
+  fireEvent.change(screen.getByRole("spinbutton", { name: "할인 비율" }), {
+    target: { value: "10" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/admin/coupons"),
+  );
+  expect(callsTo("POST", "admin/coupons")[0]?.options.json).toMatchObject({
+    discount_type: "rate",
+    discount_amount: null,
+    discount_rate: 10,
+    max_discount_amount: null,
+  });
+});
+
+test("최대 할인 금액을 넣으면 그 값을 보낸다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  const { router } = await openCreate();
+  fillRequired();
+  fireEvent.click(screen.getByRole("radio", { name: "비율 할인" }));
+  fireEvent.change(screen.getByRole("spinbutton", { name: "할인 비율" }), {
+    target: { value: "10" },
+  });
+  fireEvent.change(screen.getByRole("spinbutton", { name: "최대 할인 금액" }), {
+    target: { value: "15000" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/admin/coupons"),
+  );
+  expect(callsTo("POST", "admin/coupons")[0]?.options.json).toMatchObject({
+    discount_rate: 10,
+    max_discount_amount: 15000,
+  });
+});
+
+test.each([
+  ["할인 비율 0", "할인 비율", "0"],
+  ["할인 비율 100", "할인 비율", "100"],
+  ["빈 할인 비율", "할인 비율", ""],
+  ["최대 할인 금액 0", "최대 할인 금액", "0"],
+])("%s 이면 저장을 막는다", async (_label, field, value) => {
+  await openCreate();
+  fillRequired();
+  fireEvent.click(screen.getByRole("radio", { name: "비율 할인" }));
+  fireEvent.change(screen.getByRole("spinbutton", { name: "할인 비율" }), {
+    target: { value: "10" },
+  });
+  fireEvent.change(screen.getByRole("spinbutton", { name: field }), {
+    target: { value },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+  await waitFor(() =>
+    expect(toastTexts().title).toBe(`${field} 항목을 입력해주세요.`),
+  );
+  expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+});
+
+test("비율 할인 쿠폰을 수정으로 열면 비율과 최대 할인 금액을 채운다", async () => {
+  on("GET", "admin/coupons/c1", {
+    ...couponRow,
+    discount_type: "rate",
+    discount_amount: null,
+    discount_rate: 15,
+    max_discount_amount: 20000,
+  });
+  renderCoupons("/admin/coupons/c1/edit");
+  expect(
+    await screen.findByRole("spinbutton", { name: "할인 비율" }),
+  ).toHaveValue(15);
+  expect(screen.getByRole("radio", { name: "비율 할인" })).toBeChecked();
+  expect(
+    screen.getByRole("spinbutton", { name: "최대 할인 금액" }),
+  ).toHaveValue(20000);
 });
 
 test("할인 금액 입력은 숫자만 남기고 문자열로 유지한다", async () => {
@@ -136,7 +243,10 @@ test("등록 저장은 payload 를 POST 하고 목록으로 돌아온다", async
     code: null,
     tenant_id: null,
     title: "새 쿠폰",
+    discount_type: "amount",
     discount_amount: 2000,
+    discount_rate: null,
+    max_discount_amount: null,
     min_amount: 0,
     is_active: true,
     stackable: false,
@@ -278,7 +388,7 @@ test("수정 저장은 id 를 경로로 PATCH 한다", async () => {
 
 test("저장 오류 코드는 예전 문구로 보인다", async () => {
   const CHECK =
-    "할인 금액\u00b7최소 결제 금액을 확인해 주세요. 할인 금액은 0보다 커야 하고, 최소 결제 금액은 0 이상이어야 합니다.";
+    "할인 비율, 할인 금액, 최대 할인 금액, 최소 주문 금액을 확인해 주세요. 할인 비율은 1부터 99까지, 할인 금액과 최대 할인 금액은 1원 이상, 최소 주문 금액은 0원 이상이어야 합니다.";
   const CAP =
     "배포 방식과 1인당 사용 횟수가 맞지 않습니다. 발급형은 1인당 사용 횟수가 1이어야 하고, 조건형은 무제한이어야 합니다.";
   const cases: [string, number, string][] = [

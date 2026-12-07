@@ -2,10 +2,18 @@
 
 import { formatDate, formatDateTime } from "@/lib/time/format";
 import {
+  COUPON_DISCOUNT_TYPES,
   COUPON_ERROR,
   COUPON_GRANT_TYPES,
+  type CouponRow,
 } from "../../../../shared/coupon/contract.js";
 import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
+
+// 할인 크기를 그리는 데 쓰는 쿠폰 칸.
+type DiscountSize = Pick<
+  CouponRow,
+  "discount_type" | "discount_amount" | "discount_rate" | "max_discount_amount"
+>;
 
 // DB 컬럼명으로 대체하던 폴백은 제거했다(FieldName 참고), 라벨이 아직
 // 승인되지 않은 자리는 값 그대로 null 로 두어 아무것도 그리지 않는다.
@@ -13,8 +21,11 @@ export const FIELD_LABEL: Record<string, string> = {
   slug: "쿠폰 키", // 값을 바꾸면 시드 멱등성에 영향
   code: "고객 입력 코드",
   title: "쿠폰 이름",
+  discount_type: "혜택 종류",
+  discount_rate: "할인 비율",
   discount_amount: "할인 금액",
-  min_amount: "최소 결제 금액",
+  max_discount_amount: "최대 할인 금액",
+  min_amount: "최소 주문 금액",
   valid_from: "사용 시작일",
   valid_until: "사용 기한",
   is_active: "판매 상태",
@@ -89,7 +100,7 @@ export const REVOKE_ERROR_TEXT: Record<string, string> = {
 // 쿠폰 등록과 수정 실패 문구. 금액 CHECK(COUPON_CHECK_FAILED)와 파생 CHECK(COUPON_CAP_MISMATCH)를 가른다.
 export const COUPON_SAVE_ERROR_TEXT: Record<string, string> = {
   [COUPON_ERROR.COUPON_CHECK_FAILED]:
-    "할인 금액\u00b7최소 결제 금액을 확인해 주세요. 할인 금액은 0보다 커야 하고, 최소 결제 금액은 0 이상이어야 합니다.",
+    "할인 비율, 할인 금액, 최대 할인 금액, 최소 주문 금액을 확인해 주세요. 할인 비율은 1부터 99까지, 할인 금액과 최대 할인 금액은 1원 이상, 최소 주문 금액은 0원 이상이어야 합니다.",
   [COUPON_ERROR.COUPON_CAP_MISMATCH]:
     "배포 방식과 1인당 사용 횟수가 맞지 않습니다. 발급형은 1인당 사용 횟수가 1이어야 하고, 조건형은 무제한이어야 합니다.",
 };
@@ -158,12 +169,19 @@ export function periodLines(row: {
   return lines;
 }
 
-// 쿠폰명/혜택 칸의 혜택 줄. 할인 금액, 최소 결제 금액 순서다.
-export function benefitText(row: {
-  discount_amount: number;
-  min_amount: number;
-}) {
-  return `${FIELD_LABEL.discount_amount} ${moneyText(row.discount_amount)} / ${FIELD_LABEL.min_amount} ${moneyText(row.min_amount)}`;
+// 할인 크기. 비율 할인은 "10%", 금액 할인은 "3,000원"이다.
+export function discountSizeText(row: DiscountSize) {
+  return row.discount_type === "rate"
+    ? `${row.discount_rate}%`
+    : moneyText(row.discount_amount);
+}
+
+// 쿠폰명/혜택 칸의 혜택 줄(CPN-01#6). 할인 크기, 최소 주문 금액, 최대 할인 금액 순서이고 최대 할인 금액은 넣었을 때만 보인다.
+export function benefitText(row: DiscountSize & Pick<CouponRow, "min_amount">) {
+  const conditions = [`${moneyText(row.min_amount)} 이상 구매시`];
+  if (row.discount_type === "rate" && row.max_discount_amount !== null)
+    conditions.push(`최대 ${moneyText(row.max_discount_amount)}`);
+  return `${discountSizeText(row)} 할인 (${conditions.join(" / ")})`;
 }
 
 export function moneyText(value: number | string | null | undefined) {
@@ -202,6 +220,22 @@ export function FieldName({ k }: { k: string }) {
 }
 
 export const GRANT_TYPES: readonly string[] = COUPON_GRANT_TYPES;
+
+export const DISCOUNT_TYPES: readonly string[] = COUPON_DISCOUNT_TYPES;
+
+// 혜택 종류 선택지(CPN-02#4). 순서와 설명은 정본 그대로다.
+export const DISCOUNT_TYPE_OPTIONS = [
+  {
+    value: "rate",
+    label: "비율 할인",
+    description: "설정한 비율만큼 할인하는 혜택을 제공해요",
+  },
+  {
+    value: "amount",
+    label: "금액 할인",
+    description: "설정한 금액만큼 할인하는 혜택을 제공해요",
+  },
+] as const;
 
 // grant_type 표시 라벨(팀 리드 승인, 2026-08-11). 목록 칼럼과 폼 라디오 둘 다
 // 이 라벨로 보여주고, DB 값,폼 상태(form.grant_type)는 GRANT_TYPES 의 영문을

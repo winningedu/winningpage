@@ -2,7 +2,7 @@
 
 import type { CouponSaveInput } from "../../../../shared/coupon/contract.js";
 import type { CouponRow } from "./api";
-import { GRANT_TYPES } from "./copy";
+import { DISCOUNT_TYPES, GRANT_TYPES } from "./copy";
 import type { CouponForm } from "./types.js";
 
 // 신규 등록/수정 폼 로컬 상태, NULLABLE_KEYS 3필드는 `${key}_mode` 3상태 컨트롤과
@@ -14,7 +14,10 @@ export const FORM_KEYS: (keyof CouponForm)[] = [
   "code",
   "tenant_id",
   "title",
+  "discount_type",
+  "discount_rate",
   "discount_amount",
+  "max_discount_amount",
   "min_amount",
   "valid_from",
   "valid_until",
@@ -60,7 +63,11 @@ export function emptyForm(): CouponForm {
     code: "",
     tenant_id: "",
     title: "",
+    // 지금까지 쿠폰은 모두 금액 할인이라 금액 할인으로 연다.
+    discount_type: "amount",
     discount_amount: "",
+    discount_rate: "",
+    max_discount_amount: "",
     min_amount: 0,
     stackable: false,
     // DB DEFAULT 와 같은 값으로 시작한다(sql/55 0-e절), 신규 쿠폰은
@@ -91,7 +98,10 @@ export function rowToForm(row: CouponRow): CouponForm {
   form.code = row.code ?? "";
   form.tenant_id = row.tenant_id ?? "";
   form.title = row.title ?? "";
+  form.discount_type = row.discount_type;
   form.discount_amount = row.discount_amount ?? "";
+  form.discount_rate = row.discount_rate ?? "";
+  form.max_discount_amount = row.max_discount_amount ?? "";
   form.min_amount = row.min_amount ?? 0;
   form.stackable = row.stackable === true;
   // 알 수 없는 값이 오면 조건형으로 떨어뜨리지 않고 원본을 그대로 들고 있다가
@@ -121,6 +131,7 @@ export function formToPayload(form: CouponForm): CouponSaveInput {
   // 조립한다, 루프가 끝나면 slug/title/discount_amount 등 필수 필드까지
   // 전부 채워진 CouponInsert(=CouponUpdate와 키가 같다) 형태가 되므로 반환
   // 직전에 한 번만 좁힌다(동적 키 조립이라 정적으로 좁힐 수 없다).
+  const isRate = form.discount_type === "rate";
   const payload: Record<string, unknown> = {
     slug: String(form.slug ?? "").trim(),
     // code 는 UNIQUE 인데 NULL 은 다중 허용이다, 빈 문자열로 저장하면 두 번째
@@ -131,7 +142,14 @@ export function formToPayload(form: CouponForm): CouponSaveInput {
     // tenant_id 전환과 함께 사라진다.
     tenant_id: form.tenant_id || null,
     title: String(form.title ?? "").trim(),
-    discount_amount: Number(form.discount_amount),
+    // 종류에 맞지 않는 칸은 null 로 보낸다(coupons_discount_size_check).
+    discount_type: form.discount_type,
+    discount_amount: isRate ? null : Number(form.discount_amount),
+    discount_rate: isRate ? Number(form.discount_rate) : null,
+    max_discount_amount:
+      isRate && String(form.max_discount_amount) !== ""
+        ? Number(form.max_discount_amount)
+        : null,
     min_amount: Number(form.min_amount),
     is_active: form.is_active === true,
     stackable: form.stackable === true,
@@ -158,16 +176,34 @@ export function formToPayload(form: CouponForm): CouponSaveInput {
   return payload as unknown as CouponSaveInput;
 }
 
+// 혜택 종류에 따라 보이는 칸. 비율 할인은 할인 비율과 최대 할인 금액, 금액 할인은 할인 금액이다.
+export function isFieldShown(form: CouponForm, key: keyof CouponForm) {
+  if (key === "discount_amount") return form.discount_type !== "rate";
+  if (key === "discount_rate" || key === "max_discount_amount")
+    return form.discount_type === "rate";
+  return true;
+}
+
 // 검증 실패한 첫 키를 반환(없으면 null). 문구는 AdminForm 의 기존 템플릿에
 // 이 키를 끼워 넣어 만든다, 새 문구를 만들지 않는다.
 export function validateForm(form: CouponForm): keyof CouponForm | null {
   if (String(form.slug ?? "").trim() === "") return "slug";
   if (String(form.title ?? "").trim() === "") return "title";
 
-  const discount = Number(form.discount_amount);
-  // DB 에 CHECK 는 없지만 0원/음수 쿠폰은 의미가 없다(fn_redeem_coupons 도
-  // 할인 0원을 적용해도 주문 금액이 그대로다). "안 채운 것" 과 같이 취급한다.
-  if (!Number.isInteger(discount) || discount <= 0) return "discount_amount";
+  // 범위는 DB CHECK(coupons_discount_size_check, coupons_discount_amount_check)와 같다(CPN-02#5).
+  if (!DISCOUNT_TYPES.includes(form.discount_type)) return "discount_type";
+  if (form.discount_type === "rate") {
+    const rate = Number(form.discount_rate);
+    if (!Number.isInteger(rate) || rate < 1 || rate > 99)
+      return "discount_rate";
+    if (String(form.max_discount_amount) !== "") {
+      const max = Number(form.max_discount_amount);
+      if (!Number.isInteger(max) || max < 1) return "max_discount_amount";
+    }
+  } else {
+    const discount = Number(form.discount_amount);
+    if (!Number.isInteger(discount) || discount <= 0) return "discount_amount";
+  }
 
   const min = Number(form.min_amount);
   if (!Number.isInteger(min) || min < 0) return "min_amount";

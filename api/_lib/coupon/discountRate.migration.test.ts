@@ -33,7 +33,9 @@ test("coupons 에 혜택 종류, 할인 비율, 최대 할인 금액 칸과 범�
   expect(sql).toMatch(/add column discount_rate integer/i);
   expect(sql).toMatch(/add column max_discount_amount integer/i);
   expect(sql).toMatch(/alter column discount_amount drop not null/i);
-  expect(sql).toMatch(/coupons_discount_type_check\s+check \(discount_type in \('amount', 'rate'\)\)/i);
+  expect(sql).toMatch(
+    /coupons_discount_type_check\s+check \(discount_type in \('amount', 'rate'\)\)/i,
+  );
   const size = sql.slice(sql.indexOf("coupons_discount_size_check"));
   expect(size).toContain(
     "discount_type = 'amount' and discount_amount is not null and discount_rate is null and max_discount_amount is null",
@@ -47,7 +49,9 @@ test("coupons 에 혜택 종류, 할인 비율, 최대 할인 금액 칸과 범�
 });
 
 test("fn_coupon_discount 는 비율 할인을 원 미만 버림 뒤 최대 할인 금액과 작은 쪽으로 구한다", () => {
-  const start = sql.indexOf("create or replace function public.fn_coupon_discount(");
+  const start = sql.indexOf(
+    "create or replace function public.fn_coupon_discount(",
+  );
   expect(start).toBeGreaterThanOrEqual(0);
   const body = sql.slice(start, sql.indexOf("$$;", start));
   expect(body).toContain("when 'amount' then p_amount");
