@@ -72,10 +72,9 @@ const STUDENT = {
   },
 };
 
-let lastLocation: ReturnType<typeof useLocation> | null = null;
 function LocationProbe() {
-  lastLocation = useLocation();
-  return null;
+  const location = useLocation();
+  return <div data-testid="state">{JSON.stringify(location.state)}</div>;
 }
 
 function renderDashboard(state: unknown) {
@@ -90,7 +89,6 @@ function renderDashboard(state: unknown) {
 }
 
 beforeEach(() => {
-  lastLocation = null;
   for (const fn of Object.values(api)) fn.mockReset();
   api.fetchGoalStudent.mockResolvedValue(STUDENT);
   api.fetchTodayGoalRecord.mockResolvedValue({ kind: "error" });
@@ -110,7 +108,7 @@ describe("Dashboard 기록 저장 배너", () => {
     expect(banner).toHaveTextContent("기록을 저장했어요");
     expect(banner).toHaveTextContent("+1.23%p");
     expect(banner).toHaveTextContent("+0.50%p");
-    expect(lastLocation?.state).toBeNull();
+    expect(screen.getByTestId("state")).toHaveTextContent("null");
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(4000);
