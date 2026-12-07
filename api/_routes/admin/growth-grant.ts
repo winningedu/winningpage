@@ -20,7 +20,6 @@ import {
   type GrowthGrantResult,
   growthGrantBody,
 } from "../../../shared/growth-ops/contract.js";
-import { requireMemberTimeZone } from "../../_lib/growth/memberZone.js";
 import {
   buildGrantRow,
   GROWTH_PROGRAM_KEY,
@@ -31,6 +30,7 @@ import { adminFactory } from "../../_lib/hono/factory.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
+import { requireMemberTimeZone } from "../../_lib/memberTimeZone.js";
 import {
   findProgramAccessRow,
   readQuotaSnapshot,

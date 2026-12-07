@@ -22,12 +22,12 @@ import {
   type SelfevalGrantResult,
   selfevalGrantBody,
 } from "../../../shared/selfeval-ops/contract.js";
-import { requireMemberTimeZone } from "../../_lib/growth/memberZone.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
+import { requireMemberTimeZone } from "../../_lib/memberTimeZone.js";
 import {
   buildGrantRow,
   SELFEVAL_PROGRAM_KEY,
