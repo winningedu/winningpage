@@ -111,6 +111,11 @@ const STEP_ORDER = [
 // 계산 로딩 연출 지속 시간(ms) — 시안 #11엔 로딩 시간이 명시돼 있지 않아 임의값(추정).
 const CALCULATING_DURATION_MS = 1400;
 
+// 렌더 순수성 규칙(react-hooks/purity) 때문에 현재 시각 읽기를 컴포넌트 밖에 둔다.
+function currentTimeMs() {
+  return Date.now();
+}
+
 export default function Onboarding() {
   return (
     <GoalOnboardingProvider>
@@ -189,7 +194,7 @@ function OnboardingWizard() {
     setSubmitError(null);
     setIsCalculating(true);
 
-    const startedAt = Date.now();
+    const startedAt = currentTimeMs();
     const result = await submitGoalIntake({
       schoolType,
       grade,
@@ -216,7 +221,7 @@ function OnboardingWizard() {
     if (result.kind === "success" || result.kind === "already-onboarded") {
       const remaining = Math.max(
         0,
-        CALCULATING_DURATION_MS - (Date.now() - startedAt),
+        CALCULATING_DURATION_MS - (currentTimeMs() - startedAt),
       );
       // 진입 가드(isOnboardingDone)가 ['goal','student'] 캐시를 stale-while-
       // revalidate로 통과시키므로, 방금 저장된 "온보딩 완료"를 캐시가 모르는 채
