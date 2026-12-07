@@ -1,7 +1,12 @@
 // 결제 화면의 서버 호출(/api/checkout/*). 응답은 shared/checkout 의 zod 스키마로 읽는다. 읽기는 react-query 옵션으로, 쓰기는 useMutation 으로 둔다.
 // 돈, 쿠폰을 바꾸는 POST 의 Idempotency-Key 는 사용자 행동 하나에 하나다. 실패한 같은 요청은 같은 키, 성공 뒤에는 새 키다(@/lib/http/idempotency).
 
-import { queryOptions, useMutation } from "@tanstack/react-query";
+import {
+  queryOptions,
+  skipToken,
+  useMutation,
+  useQuery,
+} from "@tanstack/react-query";
 import type { z } from "zod";
 import { api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
@@ -58,27 +63,33 @@ export function purchasedProductsQuery() {
   });
 }
 
-/** 쓸 수 있는 쿠폰과 중복 사용 여부. 학생 id 가 없으면 인자를 싣지 않는다. */
-export function usableCouponsQuery(order: {
-  id: string;
-  amount: number;
-  student_profile_id: string | null;
-}) {
-  return queryOptions({
-    queryKey: ["checkout", "usable-coupons", order.id, order.amount],
-    queryFn: ({ signal }) =>
-      api
-        .get("checkout/usable-coupons", {
-          searchParams: {
-            orderId: order.id,
-            subtotal: order.amount,
-            ...(order.student_profile_id
-              ? { studentProfileId: order.student_profile_id }
-              : {}),
-          },
-          signal,
-        })
-        .json(usableCouponsResponse),
+/** 쓸 수 있는 쿠폰과 중복 사용 여부. 주문이 없거나 enabled 가 false 면 읽지 않는다. 학생 id 가 없으면 인자를 싣지 않는다. */
+export function useUsableCoupons(
+  order: {
+    id: string;
+    amount: number;
+    student_profile_id: string | null;
+  } | null,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ["checkout", "usable-coupons", order?.id, order?.amount],
+    queryFn:
+      order && enabled
+        ? ({ signal }) =>
+            api
+              .get("checkout/usable-coupons", {
+                searchParams: {
+                  orderId: order.id,
+                  subtotal: order.amount,
+                  ...(order.student_profile_id
+                    ? { studentProfileId: order.student_profile_id }
+                    : {}),
+                },
+                signal,
+              })
+              .json(usableCouponsResponse)
+        : skipToken,
     gcTime: 0,
     refetchOnWindowFocus: false,
   });

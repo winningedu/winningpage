@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -62,7 +63,6 @@ vi.mock("@/lib/supabase", () => ({
     auth: {
       getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
     },
-    rpc: vi.fn(),
   },
 }));
 
@@ -76,7 +76,9 @@ vi.mock("@/lib/toss", () => ({
 function renderCheckout() {
   render(
     <MemoryRouter initialEntries={["/checkout/parent?order=o1"]}>
-      <ParentCheckout />
+      <QueryClientProvider client={new QueryClient()}>
+        <ParentCheckout />
+      </QueryClientProvider>
     </MemoryRouter>,
   );
 }
