@@ -3,12 +3,12 @@
 // 합계는 DB 함수 fn_settlement_days 한 곳에서 낸다. 판매금액, 감면액, 실납부금액은 매출 화면과 같은 admin_revenue_items 뷰를 결제일로,
 // 환불금액은 환불 처리 대장(admin_refund_ledger 뷰)을 처리일로 모은다(REV-06#1). 요청과 응답 모양은 shared/revenue/settlement.ts 를 따른다.
 
-import type { Context } from "hono";
 import {
   SETTLEMENT_PROBLEM_CODE,
   type SettlementBadge,
   type SettlementDailyResponse,
   type SettlementDay,
+  type SettlementDayTotals,
   type SettlementMonth,
   type SettlementMonthlyResponse,
   settlementCloseParams,
@@ -16,11 +16,14 @@ import {
 } from "../../../shared/revenue/settlement.js";
 import { addDaysYmd, ymdIn } from "../../../src/lib/time/day.js";
 import { admin } from "../../_lib/hono/admin.js";
-import { type AdminEnv, adminFactory } from "../../_lib/hono/factory.js";
+import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
+import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
 
-interface SettlementDayRow extends Omit<SettlementDay, "status"> {}
+type SettlementDayRow = SettlementDayTotals;
+
+type Db = ReturnType<typeof createSupabaseAdmin>;
 
 const SETTING_KEY = "settlement_time_zone";
 
@@ -83,8 +86,8 @@ function sumByMonth(rows: SettlementDayRow[]): SettlementMonth[] {
   );
 }
 
-async function settlementTimeZone(c: Context<AdminEnv>): Promise<string> {
-  const { data, error } = await c.var.supabaseAdmin
+async function settlementTimeZone(db: Db): Promise<string> {
+  const { data, error } = await db
     .from("app_settings")
     .select("value")
     .eq("key", SETTING_KEY)
@@ -117,7 +120,7 @@ export const settlements = adminFactory
     validate("query", settlementDailyQuery),
     async (c) => {
       const query = c.req.valid("query");
-      const tz = await settlementTimeZone(c);
+      const tz = await settlementTimeZone(c.var.supabaseAdmin);
       const { data, error } = await c.var.supabaseAdmin.rpc(
         "fn_settlement_days",
         { p_tz: tz, p_from: query.from ?? null, p_to: query.to ?? null },
@@ -138,7 +141,7 @@ export const settlements = adminFactory
   .all("/daily", methodNotAllowed("GET"))
   // GET /badge: 미마감 일자 수(REV-01#2). 오늘은 아직 마감할 수 없어 세지 않는다. 함수는 항목이나 마감 기록이 있는 날만 돌려준다.
   .get("/badge", dailyView, async (c) => {
-    const tz = await settlementTimeZone(c);
+    const tz = await settlementTimeZone(c.var.supabaseAdmin);
     const yesterday = addDaysYmd(ymdIn(new Date(), tz), -1);
     const { data, error } = await c.var.supabaseAdmin.rpc(
       "fn_settlement_days",
@@ -153,7 +156,7 @@ export const settlements = adminFactory
   .all("/badge", methodNotAllowed("GET"))
   // GET /monthly: 월별 정산(REV-07). 조회 조건 없이 전체 달을 최근 달부터 돌려준다(REV-07#3).
   .get("/monthly", monthlyView, async (c) => {
-    const tz = await settlementTimeZone(c);
+    const tz = await settlementTimeZone(c.var.supabaseAdmin);
     const { data, error } = await c.var.supabaseAdmin.rpc(
       "fn_settlement_days",
       { p_tz: tz, p_from: null, p_to: null },
@@ -170,7 +173,7 @@ export const settlements = adminFactory
     validate("param", settlementCloseParams),
     async (c) => {
       const { date } = c.req.valid("param");
-      const tz = await settlementTimeZone(c);
+      const tz = await settlementTimeZone(c.var.supabaseAdmin);
       const { data, error } = await c.var.supabaseAdmin.rpc(
         "fn_close_settlement",
         { p_tz: tz, p_date: date, p_admin: c.var.userId },

@@ -6,6 +6,9 @@ import { z } from "zod";
 
 export type SettlementDay = z.output<typeof settlementDaySchema>;
 
+/** 상태를 붙이기 전, 합계 함수(fn_settlement_days, fn_close_settlement)가 돌려주는 한 줄. */
+export type SettlementDayTotals = z.output<typeof settlementDayTotalsSchema>;
+
 export type SettlementBadge = z.output<typeof settlementBadgeSchema>;
 
 export type SettlementMonth = z.output<typeof settlementMonthSchema>;
@@ -53,6 +56,10 @@ export const settlementDaySchema = z.object({
   closed_at: z.string().nullable(),
   /** in_progress 는 플랫폼 시간대의 오늘이다. 아직 마감할 수 없다. */
   status: z.enum(["closed", "open", "in_progress"]),
+});
+
+export const settlementDayTotalsSchema = settlementDaySchema.omit({
+  status: true,
 });
 
 export const settlementDailyResponseSchema = z.object({
