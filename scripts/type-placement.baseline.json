@@ -190,8 +190,8 @@
     "sharedTypeOutsideTypesFile": 1
   },
   "src/components/mypage/MyServicesTab.tsx": {
-    "lateTypeDecl": 9,
-    "objectTypeAlias": 8
+    "lateTypeDecl": 7,
+    "objectTypeAlias": 6
   },
   "src/components/mypage/OrderAmountBreakdown.tsx": {
     "objectTypeAlias": 1,
@@ -224,12 +224,8 @@
     "objectTypeAlias": 1
   },
   "src/components/mypage/RefundRequestModal.tsx": {
-    "lateTypeDecl": 4,
-    "objectTypeAlias": 4
-  },
-  "src/components/mypage/bundleComposition.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
+    "lateTypeDecl": 2,
+    "objectTypeAlias": 2
   },
   "src/components/mypage/modal/RefundAmountSummary.tsx": {
     "objectTypeAlias": 1
@@ -345,8 +341,7 @@
   },
   "src/lib/entitlement.ts": {
     "lateTypeDecl": 2,
-    "objectTypeAlias": 2,
-    "longInlineObjectType": 1
+    "objectTypeAlias": 2
   },
   "src/lib/goalApi.ts": {
     "handContractType": 1
@@ -385,9 +380,6 @@
   "src/pages/checkout/StudentEnrollmentRequest.tsx": {
     "lateTypeDecl": 3,
     "longInlineObjectType": 1
-  },
-  "src/pages/mypage/useMyPageOrders.ts": {
-    "objectTypeAlias": 2
   },
   "src/pages/mypage/useMyPageProfile.ts": {
     "sharedTypeOutsideTypesFile": 1
