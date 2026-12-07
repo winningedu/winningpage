@@ -70,6 +70,12 @@ const RPC_ERRORS: Record<string, RpcProblem> = {
     message:
       "신청 이후 이용이 늘어 환불 금액이 달라졌습니다. 반려 후 다시 신청받아 주세요.",
   },
+  WC132: {
+    status: 409,
+    code: "WC132",
+    message:
+      "카드 환불로 돌려줄 수 있는 결제입니다. 토스가 취소할 수 없다고 답한 뒤에만 현금 환급할 수 있습니다.",
+  },
   WC130: {
     status: 400,
     code: "WC130",
@@ -124,7 +130,7 @@ export const refundRequests = adminFactory
     const { data: request, error } = await db
       .from("refund_requests")
       .select(
-        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named",
+        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, created_by_system, card_cancel_refused_at",
       )
       .eq("id", id)
       .maybeSingle();
@@ -134,7 +140,7 @@ export const refundRequests = adminFactory
     const [order, names] = await Promise.all([
       db
         .from("orders")
-        .select("list_amount, discount_amount, amount, paid_at")
+        .select("list_amount, discount_amount, amount, paid_at, raw")
         .eq("id", request.order_id)
         .maybeSingle(),
       db
@@ -147,12 +153,30 @@ export const refundRequests = adminFactory
     const nameOf = (profileId: string) =>
       names.data?.find((profile) => profile.id === profileId)?.name ?? null;
 
-    const { user_id, student_profile_id, ...rest } = request;
+    const {
+      user_id,
+      student_profile_id,
+      created_by_system,
+      card_cancel_refused_at,
+      ...rest
+    } = request;
+    const { raw, ...orderAmounts } = order.data ?? { raw: null };
+    const virtualAccount =
+      raw && typeof raw === "object" && !Array.isArray(raw)
+        ? (raw as Record<string, unknown>).virtualAccount
+        : null;
     return c.json({
       ...rest,
       payer_name: nameOf(user_id),
       student_name: nameOf(student_profile_id),
-      order: order.data ?? null,
+      // 시스템이 만든 늦은 승인 환불의 카드, 간편결제는 토스가 취소 불가라고 답하기 전까지 카드 환불만 한다(fn_start_cash_refund WC132 와 같은 판정).
+      card_only:
+        created_by_system === true &&
+        card_cancel_refused_at === null &&
+        virtualAccount == null,
+      order: order.data
+        ? (orderAmounts as NonNullable<RefundDetail["order"]>)
+        : null,
     } satisfies RefundDetail);
   })
   .all("/:id", methodNotAllowed("GET"))

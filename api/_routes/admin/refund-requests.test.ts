@@ -303,6 +303,63 @@ describe("읽기", () => {
     });
   });
 
+  // 시스템이 만든 늦은 승인 환불의 카드, 간편결제는 원 결제수단으로만 돌려준다(사용자 결정 2026-12-07). 토스가 취소 불가라고 답하기 전에는 현금 환급을 보이지 않는다.
+  test.each([
+    [{ created_by_system: true, card_cancel_refused_at: null }, {}, true],
+    [
+      {
+        created_by_system: true,
+        card_cancel_refused_at: "2026-12-07T00:00:00Z",
+      },
+      {},
+      false,
+    ],
+    [
+      { created_by_system: true, card_cancel_refused_at: null },
+      { virtualAccount: { bank: "신한" } },
+      false,
+    ],
+    [{ created_by_system: false, card_cancel_refused_at: null }, {}, false],
+  ])(
+    "GET /:id 의 card_only 는 %o, raw %o 에서 %s 다",
+    async (flags, raw, cardOnly) => {
+      tables = {
+        refund_requests: ok({
+          id: 7,
+          order_id: "o1",
+          order_name: "[이용권] 학습진단",
+          amount: 8000,
+          reason: "[자동 취소 실패]",
+          status: "approved",
+          approval_status: "approved",
+          reject_reason: null,
+          created_at: "2026-12-01T00:00:00Z",
+          user_id: "u-payer",
+          student_profile_id: "u-student",
+          account_parent_named: false,
+          ...flags,
+        }),
+        orders: ok({
+          list_amount: 10000,
+          discount_amount: 2000,
+          amount: 8000,
+          paid_at: "2026-11-30T00:00:00Z",
+          raw,
+        }),
+        profiles: ok([]),
+      };
+      setup("view");
+
+      const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+      expect(r.status).toBe(200);
+      const detail = refundDetailSchema.parse(r.body);
+      expect(detail.card_only).toBe(cardOnly);
+      // 주문 raw 는 응답에 싣지 않는다.
+      expect(detail.order).not.toHaveProperty("raw");
+    },
+  );
+
   test("GET /:id 는 없는 신청이면 404 다", async () => {
     tables = { refund_requests: ok(null) };
     setup("view");

@@ -88,6 +88,8 @@ export const refundDetailSchema = z.object({
   student_name: text,
   /** 학생 명의 계좌가 없어 학부모 명의 계좌로 받는 신청이다. 카드 환불(토스)을 막고 현금 환급으로만 처리한다. */
   account_parent_named: z.boolean(),
+  /** 시스템이 만든 늦은 승인 환불의 카드, 간편결제 건이다. 토스가 취소 불가라고 답하기 전까지 현금 환급을 보이지 않는다(서버도 WC132 로 막는다). */
+  card_only: z.boolean(),
   order: z
     .object({
       list_amount: z.number().nullable(),
