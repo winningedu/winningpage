@@ -153,6 +153,7 @@ type AdminFieldType =
   | "blockEditor"
   | "admissionDoc"
   | "boolean"
+  | "yesNo"
   | "money"
   | "maskedPhone"
   | "imageList"

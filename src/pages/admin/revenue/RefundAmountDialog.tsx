@@ -205,7 +205,10 @@ function ApproveForm({
   onClose: () => void;
   onChanged: () => void;
 }) {
-  const [method, setMethod] = useState<RefundMethod | null>("card");
+  // 학부모 명의 계좌로 받는 신청은 토스가 예금주와 구매자명을 대조해 거절하므로 현금 환급만 있다.
+  const [method, setMethod] = useState<RefundMethod | null>(
+    detail.account_parent_named ? "cash" : "card",
+  );
   const [error, setError] = useState<string | null>(null);
   const approve = useMutation({
     mutationFn: async (chosen: RefundMethod) => {
@@ -236,19 +239,29 @@ function ApproveForm({
       <section className="grid gap-2">
         <h3 className="text-sm font-semibold">환불 방법</h3>
         <div role="radiogroup" aria-label="환불 방법" className="grid gap-1.5">
-          {(Object.keys(METHOD_LABEL) as RefundMethod[]).map((value) => (
-            <label key={value} className="flex items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name="refund-method"
-                value={value}
-                checked={method === value}
-                onChange={() => setMethod(value)}
-              />
-              {METHOD_LABEL[value]}
-            </label>
-          ))}
+          {(Object.keys(METHOD_LABEL) as RefundMethod[])
+            .filter(
+              (value) => !(detail.account_parent_named && value === "card"),
+            )
+            .map((value) => (
+              <label key={value} className="flex items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="refund-method"
+                  value={value}
+                  checked={method === value}
+                  onChange={() => setMethod(value)}
+                />
+                {METHOD_LABEL[value]}
+              </label>
+            ))}
         </div>
+        {detail.account_parent_named && (
+          <p className="text-sm text-muted-foreground">
+            학부모 명의 계좌로 받는 환불이라 토스 자동 환불이 되지 않습니다.
+            계좌의 예금주를 확인하고 현금 환급으로 송금해 주세요.
+          </p>
+        )}
         {error && <p className="text-sm text-destructive">{error}</p>}
       </section>
       <DialogFooter>

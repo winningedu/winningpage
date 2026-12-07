@@ -86,6 +86,8 @@ export const refundDetailSchema = z.object({
   created_at: z.string(),
   payer_name: text,
   student_name: text,
+  /** 학생 명의 계좌가 없어 학부모 명의 계좌로 받는 신청이다. 카드 환불(토스)을 막고 현금 환급으로만 처리한다. */
+  account_parent_named: z.boolean(),
   order: z
     .object({
       list_amount: z.number().nullable(),

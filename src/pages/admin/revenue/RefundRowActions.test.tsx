@@ -19,6 +19,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { Toaster, toast } from "@/components/ui/toast";
+import { ApiError } from "@/lib/http/client";
 import RefundRowActions from "./RefundRowActions";
 
 const DETAIL = {
@@ -209,6 +210,69 @@ describe("환불 신청 목록 줄", () => {
   });
 });
 
+describe("학부모 명의 계좌 신청", () => {
+  test("상세에 학부모 명의 계좌라고 보인다", async () => {
+    detail = { ...DETAIL, account_parent_named: true };
+    renderActions("request", { id: 7, status: "approved" });
+
+    fireEvent.click(screen.getByRole("button", { name: "상세" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "환불 신청 상세",
+    });
+
+    expect(
+      await within(dialog).findByText("학부모 명의 계좌"),
+    ).toBeInTheDocument();
+  });
+
+  test("학생 명의 계좌 신청의 상세에는 그 줄이 없다", async () => {
+    detail = { ...DETAIL, account_parent_named: false };
+    renderActions("request", { id: 7, status: "approved" });
+
+    fireEvent.click(screen.getByRole("button", { name: "상세" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "환불 신청 상세",
+    });
+
+    await within(dialog).findByText("ORD-1");
+    expect(
+      within(dialog).queryByText("학부모 명의 계좌"),
+    ).not.toBeInTheDocument();
+  });
+
+  test("환불 금액 계산 창은 카드 환불 선택을 없애고 현금 환급만 안내한다", async () => {
+    detail = { ...DETAIL, account_parent_named: true };
+    renderActions("request", { id: 7, status: "approved" });
+
+    fireEvent.click(screen.getByRole("button", { name: "환불처리" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "환불 금액 계산",
+    });
+
+    expect(
+      await within(dialog).findByLabelText("현금 환급 (수기 송금)"),
+    ).toBeChecked();
+    expect(
+      within(dialog).queryByLabelText("카드 환불 (토스페이먼츠 연동)"),
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        "학부모 명의 계좌로 받는 환불이라 토스 자동 환불이 되지 않습니다. 계좌의 예금주를 확인하고 현금 환급으로 송금해 주세요.",
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "8,000원 환불 승인하기" }),
+    );
+    await waitFor(() =>
+      expect(http.post).toHaveBeenCalledWith(
+        "admin/refund-requests/7/cash",
+        expect.objectContaining({ json: {} }),
+      ),
+    );
+  });
+});
+
 describe("환불 금액 계산 창", () => {
   async function openWindow() {
     renderActions("request", { id: 7, status: "approved" });
@@ -257,6 +321,35 @@ describe("환불 금액 계산 창", () => {
       "complete-refund",
       expect.objectContaining({ json: { refundRequestId: 7 } }),
     );
+  });
+
+  test("토스가 환불계좌 예금주 불일치로 거절하면 서버 안내문을 그대로 보인다", async () => {
+    const dialog = await openWindow();
+    http.post.mockImplementation(() => ({
+      json: async () => {
+        throw new ApiError({
+          status: 422,
+          code: "REFUND_ACCOUNT_MISMATCH",
+          detail:
+            "환불계좌의 예금주가 결제한 구매자명과 달라 토스가 환불을 거절했습니다.",
+        });
+      },
+    }));
+
+    fireEvent.click(
+      await within(dialog).findByRole("button", {
+        name: "8,000원 환불 승인하기",
+      }),
+    );
+
+    expect(await toastTitle()).toHaveTextContent("환불 처리 실패");
+    expect(
+      (
+        await screen.findAllByText(
+          "환불계좌의 예금주가 결제한 구매자명과 달라 토스가 환불을 거절했습니다.",
+        )
+      ).length,
+    ).toBeGreaterThan(0);
   });
 
   test("현금 환급을 고르면 현금처리중으로 등록한다", async () => {

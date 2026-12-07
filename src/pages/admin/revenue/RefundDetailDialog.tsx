@@ -34,6 +34,9 @@ export default function RefundDetailDialog({
           REFUND_STATUS_OPTIONS.find((option) => option.value === detail.status)
             ?.label ?? detail.status,
         ],
+        ...(detail.account_parent_named
+          ? ([["계좌 명의", "학부모 명의 계좌"]] as [string, string][])
+          : []),
         ...(detail.status === "rejected"
           ? ([["반려사유", detail.reject_reason ?? ""]] as [string, string][])
           : []),

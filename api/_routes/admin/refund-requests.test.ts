@@ -271,6 +271,7 @@ describe("읽기", () => {
         created_at: "2026-12-01T00:00:00Z",
         user_id: "u-payer",
         student_profile_id: "u-student",
+        account_parent_named: true,
       }),
       orders: ok({
         list_amount: 10000,
@@ -297,6 +298,7 @@ describe("읽기", () => {
       id: 7,
       payer_name: "QA학부모",
       student_name: "QA학생",
+      account_parent_named: true,
       order: { list_amount: 10000, discount_amount: 2000, amount: 8000 },
     });
   });

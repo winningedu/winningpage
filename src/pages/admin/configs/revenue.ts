@@ -186,6 +186,8 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
       },
       { key: "refund_account", label: "환불 계좌번호" },
       { key: "refund_holder", label: "환불 예금주" },
+      // 학생이 결제한 가상계좌 주문에서 학생 명의 계좌가 없어 학부모 명의 계좌로 받는 신청이다. 토스 자동 환불이 아니라 현금 환급으로 처리한다.
+      { key: "account_parent_named", label: "학부모 명의 계좌", type: "yesNo" },
       {
         key: "status",
         label: "상태",
