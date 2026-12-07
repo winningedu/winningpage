@@ -76,7 +76,7 @@ function expectCommonFooterContent(footer: HTMLElement) {
   ).toBeInTheDocument();
   expect(within(footer).queryByText(/통신판매업/)).not.toBeInTheDocument();
   expect(within(footer).queryByText(/법인등록번호/)).not.toBeInTheDocument();
-  // 호스팅 제공자와 사업자정보 확인은 통신판매업자(위닝)만 보인다.
+  // 호스팅 제공자와 사업자정보 확인 줄은 어느 사이트에도 없다.
   expect(within(footer).queryByText(/호스팅서비스/)).not.toBeInTheDocument();
   expect(
     within(footer).queryByRole("link", { name: "사업자정보 확인" }),
@@ -162,7 +162,6 @@ const WINNING_LINES = [
   "상호명: 주식회사 위닝에듀 | 대표: 강원석",
   "사업자 등록번호: 266-88-03449 | 특허등록: 10-3038224 | 통신판매업 신고번호: 제2026-세종아름-0264호",
   "주소: (본점) 세종특별자치시 마음안1로 61, 404호 | 온라인고객센터 : 카카오 채널 '위닝에듀'",
-  "호스팅서비스 제공자: Vercel Inc. | 사업자정보 확인",
 ];
 
 describe("SiteFooter - 위닝", () => {
@@ -170,7 +169,7 @@ describe("SiteFooter - 위닝", () => {
     siteState.key = "winning";
   });
 
-  it("시안 줄과 호스팅 제공자 줄을 보이고 법인등록번호와 운영위탁은 없다", () => {
+  it("시안 줄을 보이고 호스팅 제공자 줄, 법인등록번호, 운영위탁은 없다", () => {
     renderFooter();
     const footer = screen.getByRole("contentinfo");
 
@@ -187,6 +186,10 @@ describe("SiteFooter - 위닝", () => {
     ).toBeInTheDocument();
     expect(within(footer).queryByText(/법인등록번호/)).not.toBeInTheDocument();
     expect(within(footer).queryByText(/운영위탁/)).not.toBeInTheDocument();
+    expect(within(footer).queryByText(/호스팅서비스/)).not.toBeInTheDocument();
+    expect(
+      within(footer).queryByRole("link", { name: "사업자정보 확인" }),
+    ).not.toBeInTheDocument();
     expect(within(footer).queryByText("WINNING LOGIC")).not.toBeInTheDocument();
   });
 
@@ -197,18 +200,6 @@ describe("SiteFooter - 위닝", () => {
     expect(
       within(footer).getByRole("img", { name: "위닝에듀" }),
     ).toHaveAttribute("src", "/images/winning-logo-horizontal-white.svg");
-  });
-
-  it("사업자정보 확인은 공정위 사업자정보 페이지를 새 창으로 연다", () => {
-    renderFooter();
-    const link = screen.getByRole("link", { name: "사업자정보 확인" });
-
-    expect(link).toHaveAttribute(
-      "href",
-      "https://www.ftc.go.kr/bizCommPop.do?wrkr_no=2668803449",
-    );
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
   it("옛 푸터의 메뉴 컬럼은 없다", () => {

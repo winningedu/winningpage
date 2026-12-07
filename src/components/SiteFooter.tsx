@@ -36,11 +36,6 @@ function roadAddress(address: string) {
   return detailStart < 0 ? address : address.slice(0, detailStart);
 }
 
-// 통신판매업자 정보 공개 페이지(공정거래위원회). 사업자등록번호는 숫자만 넣는다.
-function ftcBizInfoUrl(bizRegNo: string) {
-  return `https://www.ftc.go.kr/bizCommPop.do?wrkr_no=${bizRegNo.replaceAll("-", "")}`;
-}
-
 // 소셜 아이콘: 순서 고정(카카오톡, 네이버 블로그, 네이버 클립, 유튜브, 인스타그램). URL이 설정에 없으면 그
 // 아이콘은 렌더하지 않는다.
 function SocialLinks({
@@ -186,26 +181,6 @@ export default function SiteFooter() {
       <p>
         <PipeItems items={addressItems} />
       </p>
-      {company.hostingProvider && (
-        <p>
-          <span className="whitespace-nowrap">
-            호스팅서비스 제공자: {company.hostingProvider}
-          </span>
-          {company.mailOrderNo && (
-            <>
-              {" | "}
-              <a
-                href={ftcBizInfoUrl(company.bizRegNo)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="whitespace-nowrap underline"
-              >
-                사업자정보 확인
-              </a>
-            </>
-          )}
-        </p>
-      )}
     </div>
   );
 
