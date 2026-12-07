@@ -257,6 +257,17 @@ describe("결제 때 시간대 저장", () => {
     expect(kit.state.updates).toEqual([]);
   });
 
+  test("주문이 없으면 profiles.time_zone 을 쓰지 않는다", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    kit.state.rows.orders = () => null;
+    applyEnv(kit);
+    await requestScenario(app, "/api/confirm-payment", first);
+    expect(
+      kit.state.updates.filter((update) => update.table === "profiles"),
+    ).toEqual([]);
+  });
+
   test("결제자 profiles.time_zone 을 토스 승인 전에 헤더 값으로 덮어쓴다", async () => {
     const kit = newKit();
     first.setup(kit);
@@ -359,6 +370,32 @@ describe("학생 결제는 승인 방식과 결제자를 맞춰 본다", () => {
     expect(actual.body).toMatchObject({ code: "PARENT_LINK_REMOVED" });
     expect(hoisted.toss).not.toHaveBeenCalled();
     expect(finalized(kit)).toBe(false);
+  });
+
+  test("학부모 결제 주문은 주문의 결제자(user_id)인 학부모만 결제한다", async () => {
+    const kit = newKit();
+    setupOrder(kit, "parent-1", {
+      approval_method: "parent_pays",
+      user_id: "parent-1",
+    });
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(200);
+    expect(finalized(kit)).toBe(true);
+  });
+
+  test("학부모 결제 주문을 결제자가 아닌 다른 사람이 결제하려 하면 403 PAYER_MISMATCH 이고 토스를 부르지 않는다", async () => {
+    const kit = newKit();
+    setupOrder(kit, "other-1", {
+      approval_method: "parent_pays",
+      user_id: "parent-1",
+    });
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(403);
+    expect(actual.body).toMatchObject({ code: "PAYER_MISMATCH" });
+    expect(hoisted.toss).not.toHaveBeenCalled();
+    expect(kit.state.updates).toEqual([]);
   });
 
   test("결제창이 열린 동안 학부모가 반려했으면 토스를 부르지 않고 409 ORDER_NOT_APPROVED 로 반려를 알린다", async () => {

@@ -392,6 +392,16 @@ export const confirmPayment = userFactory
             );
           }
 
+          // 모든 주문은 결제자(orders.user_id)와 승인하는 사람이 같아야 한다. orders_user_id_is_payer_check 가
+          // user_id 를 결제자(학부모 결제는 학부모, 동의만 함은 학생)로 맞춰 두므로 위 역할 검사에 걸리지 않는 다른 사람도 여기서 막는다.
+          if (!isOrderOwner(userId, order)) {
+            throw new ProblemError(
+              403,
+              "결제자가 아닌 사람은 이 주문을 결제할 수 없습니다.",
+              CODE.PAYER_MISMATCH,
+            );
+          }
+
           // 결제 승인 때 학부모 연결이 해제됐으면 학생 결제를 막는다(같은 (마) 문단 "결제 승인 때 학부모 연결이 해제됐으면 결제를 막는다").
           if (consentOnly) {
             const { data: linked, error: linkError } = await supabaseAdmin.rpc(
@@ -492,14 +502,16 @@ export const confirmPayment = userFactory
         }
 
         // 결제한 사람의 profiles.time_zone 을 브라우저 시간대로 덮어쓴다(내정보 값보다 앞선다).
-        // 부여의 하루 경계가 이 값을 읽는다. 돈이 움직이기 전에 쓰고, 실패하면 토스를 부르지 않는다.
-        const { error: timeZoneError } = await supabaseAdmin
-          .from("profiles")
-          .update({ time_zone: c.var.timeZone })
-          .eq("id", userId);
-        if (timeZoneError) {
-          console.error("결제 시간대 저장 실패:", timeZoneError);
-          throw new ProblemError(500, MESSAGE, CODE.PAYMENT_CHECK_FAILED);
+        // 부여의 하루 경계가 이 값을 읽는다. 주문, 결제자, 승인, 연결 검사를 모두 통과한 뒤 돈이 움직이기 전에 쓰고, 실패하면 토스를 부르지 않는다.
+        if (order) {
+          const { error: timeZoneError } = await supabaseAdmin
+            .from("profiles")
+            .update({ time_zone: c.var.timeZone })
+            .eq("id", userId);
+          if (timeZoneError) {
+            console.error("결제 시간대 저장 실패:", timeZoneError);
+            throw new ProblemError(500, MESSAGE, CODE.PAYMENT_CHECK_FAILED);
+          }
         }
 
         // 토스 승인 API 호출. 주문이 있으면 DB 금액을, 없으면 요청 금액을 사용한다.
