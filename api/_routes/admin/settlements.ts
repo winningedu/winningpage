@@ -6,12 +6,13 @@
 import type { Context } from "hono";
 import {
   SETTLEMENT_PROBLEM_CODE,
+  type SettlementBadge,
   type SettlementDailyResponse,
   type SettlementDay,
   settlementCloseParams,
   settlementDailyQuery,
 } from "../../../shared/revenue/settlement.js";
-import { ymdIn } from "../../../src/lib/time/day.js";
+import { addDaysYmd, ymdIn } from "../../../src/lib/time/day.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { type AdminEnv, adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
@@ -98,6 +99,21 @@ export const settlements = adminFactory
     },
   )
   .all("/daily", methodNotAllowed("GET"))
+  // GET /badge: 미마감 일자 수(REV-01#2). 오늘은 아직 마감할 수 없어 세지 않는다. 함수는 항목이나 마감 기록이 있는 날만 돌려준다.
+  .get("/badge", dailyView, async (c) => {
+    const tz = await settlementTimeZone(c);
+    const yesterday = addDaysYmd(ymdIn(new Date(), tz), -1);
+    const { data, error } = await c.var.supabaseAdmin.rpc(
+      "fn_settlement_days",
+      { p_tz: tz, p_from: null, p_to: yesterday },
+    );
+    if (error) throw new Error("settlement badge read failed");
+    const open = ((data ?? []) as SettlementDayRow[]).filter(
+      (row) => !row.closed_at,
+    ).length;
+    return c.json({ open } satisfies SettlementBadge);
+  })
+  .all("/badge", methodNotAllowed("GET"))
   // POST /daily/:date/close: 그 날을 마감한다(REV-06#4). 합계 계산과 기록이 한 함수 한 트랜잭션이고, 날짜 기본 키가 두 번째 마감을 막는다.
   .post(
     "/daily/:date/close",

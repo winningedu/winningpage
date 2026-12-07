@@ -6,6 +6,8 @@ import { z } from "zod";
 
 export type SettlementDay = z.output<typeof settlementDaySchema>;
 
+export type SettlementBadge = z.output<typeof settlementBadgeSchema>;
+
 export type SettlementDailyQuery = z.input<typeof settlementDailyQuery>;
 
 export type SettlementDailyResponse = z.output<
@@ -50,3 +52,6 @@ export const settlementDaySchema = z.object({
 export const settlementDailyResponseSchema = z.object({
   items: z.array(settlementDaySchema),
 });
+
+/** "일일 정산" 메뉴 배지와 대시보드 "일일정산 미마감 건"(REV-01#2, #8). 플랫폼 시간대의 어제까지 항목이 있고 마감되지 않은 날 수다. */
+export const settlementBadgeSchema = z.object({ open: z.number().int() });

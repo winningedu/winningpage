@@ -20,6 +20,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
 import { app } from "../app.js";
 
 const daily = { app, path: "/api/admin/settlements/daily" };
+const badge = { app, path: "/api/admin/settlements/badge" };
 const close = { app, path: "/api/admin/settlements/daily/:date/close" };
 
 // 테스트용 시간대 이름. 값은 데이터(app_settings)에서 오고 코드는 이름을 모른다.
@@ -215,5 +216,34 @@ describe("POST /api/admin/settlements/daily/:date/close", () => {
       query: { date: "2026-02-30" },
     });
     expect(r.status).toBe(400);
+  });
+});
+
+describe("GET /api/admin/settlements/badge", () => {
+  test("플랫폼 시간대의 어제까지 항목이 있고 마감되지 않은 날 수를 센다(오늘은 세지 않는다)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 테스트 시간대(UTC+13)로 12월 3일이다.
+    vi.setSystemTime(new Date("2026-12-02T11:00:00Z"));
+    rpcs.fn_settlement_days = () => ({
+      data: [
+        day({ settlement_date: "2026-12-02" }),
+        day({
+          settlement_date: "2026-12-01",
+          closed_at: "2026-12-02T01:00:00Z",
+        }),
+        day({ settlement_date: "2026-11-30" }),
+      ],
+      error: null,
+    });
+    const admin = setup(view("dailySettlement"));
+    const r = await callRoute(badge);
+    vi.useRealTimers();
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ open: 2 });
+    expect(admin.rpcCalls[0]?.args).toEqual({
+      p_tz: ZONE,
+      p_from: null,
+      p_to: "2026-12-02",
+    });
   });
 });
