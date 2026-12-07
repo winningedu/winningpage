@@ -31,10 +31,11 @@ const row = {
   net_amount: 8000,
 };
 
-function renderDashboard(rows = [row]) {
+function renderDashboard(rows = [row], openSettlementDays?: number) {
   render(
     <RevenueDashboard
       rows={rows}
+      openSettlementDays={openSettlementDays}
       pending={{ approvalWaiting: 2, processWaiting: 0 }}
       timeZone="UTC"
       periodFrom="2026-11-01"
@@ -112,4 +113,14 @@ test("인쇄물 머리에 위닝에듀 정산 총괄표, 기준 기간, 출력�
   expect(
     within(root as HTMLElement).getByRole("columnheader", { name: "항목" }),
   ).toBeInTheDocument();
+});
+
+test("처리 필요 항목 맨 위에 일일정산 미마감 건수를 보이고, 건수를 모르면 그 줄을 빼고 그린다", () => {
+  renderDashboard([row], 3);
+  const item = screen.getByText("일일정산 미마감 건").closest("div");
+  expect(item).toHaveTextContent("3건");
+  cleanup();
+
+  renderDashboard([row]);
+  expect(screen.queryByText("일일정산 미마감 건")).toBeNull();
 });

@@ -30,6 +30,7 @@ import {
   paymentMethodLabel,
 } from "@/pages/admin/revenue/paymentDisplay";
 import RevenueDashboard from "@/pages/admin/revenue/RevenueDashboard";
+import { settlementBadgeQuery } from "@/pages/admin/settlement/api";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastWarning } from "@/pages/admin/shared/adminToast";
 import { downloadCsv } from "@/pages/admin/shared/csvExport";
@@ -115,6 +116,8 @@ export default function RevenueAdmin() {
   // 받지 않고 count 만 받는다(화면이 쓰는 건 숫자뿐이고, 환불 신청에는
   // 계좌, 사유 같은 개인정보가 들어 있어 필요 없는 걸 끌어오지 않는다).
   const pendingQuery = useQuery(revenuePendingQuery);
+  // REV-01#8 "일일정산 미마감 건". 메뉴 배지와 같은 쿼리라 마감하면 함께 다시 읽는다. 일일 정산 권한이 없으면(403) 그 줄을 빼고 그린다.
+  const settlementBadge = useQuery(settlementBadgeQuery);
 
   // 처음 받을 때와 기간 키가 바뀔 때만 스켈레톤이다. 배경 재조회는 행을 그대로 둔다.
   const loading = yearQuery.isPending || periodQuery.isPending;
@@ -348,6 +351,7 @@ export default function RevenueAdmin() {
           <RevenueDashboard
             rows={filteredPeriod}
             pending={pending}
+            openSettlementDays={settlementBadge.data}
             timeZone={timeZone}
             periodFrom={periodFrom}
             periodTo={periodTo}

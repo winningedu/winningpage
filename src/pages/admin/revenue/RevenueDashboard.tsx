@@ -30,6 +30,8 @@ interface RevenuePending {
 interface Props {
   rows: RevenueRowLike[];
   pending: RevenuePending;
+  /** 일일정산 미마감 건(REV-01#8, 메뉴 배지와 같은 수). 일일 정산 권한이 없거나 조회에 실패하면 undefined 이고 그 줄을 그리지 않는다. */
+  openSettlementDays?: number | undefined;
   /** 일별 추이를 자를 시간대. 화면과 같은 값을 써야 한다. */
   timeZone: string;
   /** 기준 기간(달력 날짜). 인쇄물 머리와 파일 이름에 쓴다. */
@@ -47,7 +49,7 @@ interface Props {
 //   - 매출조정 / 매출취소 : 수기 조정 장부가 2026-08-23 에 삭제됐다(실제 결제와
 //     연결이 없어 빈 화면이었다). 원장이 없으므로 집계 요약에서 두 행이 빠지고,
 //     처리 필요 항목의 "매출조정/취소 검토중"도 빠진다.
-//   - 일일정산 미마감 : 정산 확정 원장이 없다(QA 313 이 그 건이다).
+//   - 일일정산 미마감 : 일일 정산 마감(settlement_closings)의 미마감 일자 수를 부모가 넘긴다(REV-01#8).
 // 없는 숫자를 0으로 지어내면 "처리할 게 없다"로 읽혀 더 나쁘다 — 행 자체를 뺀다.
 //
 // 계산은 전부 lib/revenueDashboard 에 있다. 여기는 그리기만 한다.
@@ -75,6 +77,7 @@ function formatMoney(value: number): string {
 export default function RevenueDashboard({
   rows,
   pending,
+  openSettlementDays,
   timeZone,
   periodFrom,
   periodTo,
@@ -104,6 +107,9 @@ export default function RevenueDashboard({
   );
 
   const todos = [
+    ...(openSettlementDays === undefined
+      ? []
+      : [{ title: "일일정산 미마감 건", count: openSettlementDays }]),
     { title: "환불 승인·검토 대기", count: pending.approvalWaiting },
     { title: "환불 처리 대기 (승인 완료분)", count: pending.processWaiting },
   ];
@@ -244,11 +250,9 @@ export default function RevenueDashboard({
                 </div>
               ))}
             </div>
-            {/* 파일18 의 "일일정산 미마감"·"매출조정/취소 검토중"은 원장이 없어
-                뺐다. 0건으로 그리면 "처리할 게 없다"로 읽혀 더 나쁘다. */}
+            {/* 파일18 의 "매출조정/취소 검토중"은 원장이 없어 뺐다. 0건으로 그리면 "처리할 게 없다"로 읽혀 더 나쁘다. */}
             <p className="mt-3 text-[11px] font-medium text-muted-foreground">
-              일일정산 미마감 · 매출조정/취소 항목은 해당 원장이 아직 없어
-              표시하지 않습니다.
+              매출조정/취소 항목은 해당 원장이 아직 없어 표시하지 않습니다.
             </p>
           </div>
 
