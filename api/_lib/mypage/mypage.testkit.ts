@@ -14,6 +14,8 @@ export interface UserCall {
 
 interface Result {
   data: unknown;
+  /** head 개수 조회(select 의 count 옵션)의 개수. */
+  count?: number | null;
   /** supabase-js 의 PostgrestError 는 Error 를 잇고 code 를 가진다. */
   error: (Error & { code?: string }) | null;
 }
@@ -51,6 +53,27 @@ export function createUserClient(token: string) {
           call.chain.push(["eq", args]);
           return builder;
         },
+        in: (...args: unknown[]) => {
+          call.chain.push(["in", args]);
+          return builder;
+        },
+        or: (...args: unknown[]) => {
+          call.chain.push(["or", args]);
+          return builder;
+        },
+        order: (...args: unknown[]) => {
+          call.chain.push(["order", args]);
+          return builder;
+        },
+        is: (...args: unknown[]) => {
+          call.chain.push(["is", args]);
+          return builder;
+        },
+        // 끝 메서드 없이 await 하는 목록 조회.
+        then: (
+          resolve: (value: Result) => unknown,
+          reject?: (reason: unknown) => unknown,
+        ) => Promise.resolve(kit.rows[table] ?? OK).then(resolve, reject),
         maybeSingle: async () => {
           call.chain.push(["maybeSingle", []]);
           return kit.rows[table] ?? OK;
