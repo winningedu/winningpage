@@ -36,6 +36,8 @@ interface DiagnosisReportViewProps {
    * (StudentInfoBlock.tsx 주석과 동일 사유).
    */
   studentName?: string | null;
+  /** 열람 전용(교사 콘솔). PDF 버튼과 모바일 PDF 안내를 빼고 A4 시트를 화면 폭과 상관없이 그린다. */
+  readOnly?: boolean;
 }
 
 // QA 행345 — afterprint가 오지 않는 예외 상황(다이얼로그 취소 실패·브라우저 미지원 등)에 대비한
@@ -116,6 +118,7 @@ function formatDiagnosedCoverDate(
 export default function DiagnosisReportView({
   data,
   studentName,
+  readOnly = false,
 }: DiagnosisReportViewProps) {
   const resolvedStudentName = studentName ?? data.student?.name ?? null;
 
@@ -194,7 +197,9 @@ export default function DiagnosisReportView({
       {/* 데스크톱 A4 리포트 — A4 출력물 컨셉(2026-08-20)이므로 lg(1024px) 미만에서는 렌더하지
           않는다. fd-desktop-report 훅으로 report-print.css 가 인쇄 시(뷰포트 무관) 항상
           강제 표시한다. */}
-      <div className="fd-sheet-stack fd-desktop-report hidden flex-col items-center gap-10 px-4 pt-10 pb-10 lg:flex lg:gap-25 lg:px-0 lg:pt-25 lg:pb-25">
+      <div
+        className={`fd-sheet-stack fd-desktop-report ${readOnly ? "flex" : "hidden"} flex-col items-center gap-10 px-4 pt-10 pb-10 lg:flex lg:gap-25 lg:px-0 lg:pt-25 lg:pb-25`}
+      >
         {/* 불성실 응답 경고는 시트 **위**에 둔다 — '결과가 다를 수 있다'는 안내가 리포트 2장을
             다 읽은 뒤에 나오면 기능을 못 한다. 시트 밖인 이유는 승인된 A4 레이아웃의 첫 요소를
             밀어내지 않기 위해서다. */}
@@ -241,7 +246,28 @@ export default function DiagnosisReportView({
         <ReportScreenExtras data={data} totalPages={totalPages} />
 
         {/* PdfDownloadButton.jsx 미배정 — 결정9 스펙(253×60, r30, bg #013262)을 인라인 구현. */}
-        <div className="fd-no-print">
+        {!readOnly && (
+          <div className="fd-no-print">
+            <button
+              type="button"
+              onClick={handlePdfDownload}
+              disabled={isPreparingServerPdf}
+              className="flex h-perf-inset w-63.25 items-center justify-center rounded-[1.875rem] bg-primary px-10 py-5 text-[1.25rem] font-semibold text-white transition-colors duration-150 hover:bg-[#01427e] focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isPreparingServerPdf ? "PDF 만드는 중…" : "PDF 파일로 다운 받기"}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* 모바일 안내 카드 — A4 시트 대신 다운로드 경로만 제공한다. fd-mobile-notice 훅으로
+          report-print.css 가 인쇄에서 항상 숨긴다(모바일에서 인쇄해도 A4가 나가야 한다). */}
+      {!readOnly && (
+        <div className="fd-mobile-notice flex flex-col items-center gap-6 px-6 py-20 text-center lg:hidden">
+          <p className="max-w-70 text-base leading-[1.6] text-ink-sub">
+            학습진단 리포트는 A4 인쇄용 문서로 제공됩니다. PDF 파일로 다운로드해
+            확인해 주세요.
+          </p>
           <button
             type="button"
             onClick={handlePdfDownload}
@@ -251,24 +277,7 @@ export default function DiagnosisReportView({
             {isPreparingServerPdf ? "PDF 만드는 중…" : "PDF 파일로 다운 받기"}
           </button>
         </div>
-      </div>
-
-      {/* 모바일 안내 카드 — A4 시트 대신 다운로드 경로만 제공한다. fd-mobile-notice 훅으로
-          report-print.css 가 인쇄에서 항상 숨긴다(모바일에서 인쇄해도 A4가 나가야 한다). */}
-      <div className="fd-mobile-notice flex flex-col items-center gap-6 px-6 py-20 text-center lg:hidden">
-        <p className="max-w-70 text-base leading-[1.6] text-ink-sub">
-          학습진단 리포트는 A4 인쇄용 문서로 제공됩니다. PDF 파일로 다운로드해
-          확인해 주세요.
-        </p>
-        <button
-          type="button"
-          onClick={handlePdfDownload}
-          disabled={isPreparingServerPdf}
-          className="flex h-perf-inset w-63.25 items-center justify-center rounded-[1.875rem] bg-primary px-10 py-5 text-[1.25rem] font-semibold text-white transition-colors duration-150 hover:bg-[#01427e] focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {isPreparingServerPdf ? "PDF 만드는 중…" : "PDF 파일로 다운 받기"}
-        </button>
-      </div>
+      )}
     </main>
   );
 }

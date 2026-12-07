@@ -1,6 +1,6 @@
 // W9b 리포트 보기 전용. 서비스마다 학생이 보는 리포트 컴포넌트로 그리고, 워터마크는 깔고, 저장과 인쇄 같은 동작 버튼은 두지 않는다.
 
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { scoreDiagnosisV3 } from "@/lib/diagnosis-v3";
 import {
@@ -8,6 +8,8 @@ import {
   validAnswers,
 } from "@/lib/diagnosis-v3/testFixtures";
 import { SCHEMA_VERSION } from "@/lib/diagnosis-v3/version";
+import { buildReport } from "@/lib/diagnosisReport";
+import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
 import { renderRoutes, stubApi } from "../testUtils";
 import ReportViewer from "./ReportViewer";
 import type { ServiceKey } from "./types";
@@ -77,6 +79,29 @@ describe("ReportViewer", () => {
     expect(viewer.querySelectorAll(".fd-report-sheet").length).toBeGreaterThan(
       1,
     );
+    expectViewOnly(viewer);
+  });
+
+  it("옛 학습진단 리포트도 학생과 같은 A4 시트로 그리고 모바일 PDF 안내와 버튼은 두지 않는다", async () => {
+    const payload = JSON.parse(JSON.stringify(buildReport(makeInput())));
+    const viewer = await show("diagnosis", {
+      service: "diagnosis",
+      title: "학습진단 리포트",
+      report: {
+        schema_version: "2026-08-v2",
+        diagnosed_at: "2026-08-10T03:00:00.000Z",
+        payload,
+        snapshot: { profile: {} },
+      },
+    });
+    await waitFor(() =>
+      expect(
+        viewer.querySelectorAll(".fd-report-sheet").length,
+      ).toBeGreaterThan(1),
+    );
+    const sheets = viewer.querySelector(".fd-desktop-report");
+    expect(sheets?.classList.contains("hidden")).toBe(false);
+    expect(viewer.querySelector(".fd-mobile-notice")).toBeNull();
     expectViewOnly(viewer);
   });
 });

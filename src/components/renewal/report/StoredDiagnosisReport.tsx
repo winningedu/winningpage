@@ -15,7 +15,7 @@ interface StoredDiagnosisReportProps {
   >;
   /** PDF file name student; legacy view falls back to payload student name */
   studentName?: string | null;
-  /** view only (teacher console): the report without its PDF button */
+  /** view only (teacher console): the report without its PDF button or PDF notice */
   readOnly?: boolean;
 }
 
@@ -63,6 +63,7 @@ export default function StoredDiagnosisReport({
         withStoredGradeRaw(row.payload, row.snapshot) as DiagnosisReportData
       }
       studentName={studentName ?? null}
+      readOnly={readOnly}
     />
   );
 }
