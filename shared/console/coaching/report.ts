@@ -77,18 +77,10 @@ const selfevalReportSchema = z.object({
   report: reportPayloadSchema,
 });
 
-const textReportSchema = z.object({
-  title: z.string(),
-  /** 수행평가 리포트만 요약 문장이 있다. 나머지는 빈 문자열이다. */
-  summary: z.string(),
-  sections: z.array(z.object({ title: z.string(), text: z.string() })),
-});
-
-export const coachingReportResponseSchema = z.union([
+export const coachingReportResponseSchema = z.discriminatedUnion("service", [
   diagnosisReportSchema,
   growthReportSchema,
   inquiryReportSchema,
   performanceReportSchema,
   selfevalReportSchema,
-  textReportSchema,
 ]);

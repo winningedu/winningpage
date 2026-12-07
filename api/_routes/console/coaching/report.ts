@@ -45,7 +45,6 @@ import {
   loadTopic,
 } from "../../../_lib/inquiry/db.js";
 import { stageLabel, stageOf } from "../../../_lib/inquiry/stage.js";
-import type { Db } from "../../../_lib/inquiry/types.js";
 import {
   primaryAssetOf,
   primaryReliability,
@@ -53,6 +52,7 @@ import {
   toEvaluationView,
   toTopicView,
 } from "../../../_lib/inquiry/views.js";
+import type { Db } from "../../../_lib/types.js";
 
 type PerformanceRow = Pick<
   Tables<"performance_reports">,

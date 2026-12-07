@@ -66,8 +66,7 @@ export default function ReportViewer({
       " ",
     );
   const title = report.data?.title ?? fallbackTitle;
-  const data = report.data && "service" in report.data ? report.data : null;
-  const text = report.data && !("service" in report.data) ? report.data : null;
+  const data = report.data;
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -154,24 +153,6 @@ export default function ReportViewer({
                   studentName={null}
                 />
               )}
-              {text?.summary && (
-                <p className="break-words text-app-body text-ink-strong">
-                  {text.summary}
-                </p>
-              )}
-              {text?.sections.map((s, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: 서버가 준 순서 그대로 그린다
-                <section key={i} className="flex flex-col gap-1">
-                  {s.title && (
-                    <h3 className="break-words text-app-label font-semibold text-ink-strong">
-                      {s.title}
-                    </h3>
-                  )}
-                  <p className="break-words whitespace-pre-line text-app-body text-ink-strong">
-                    {s.text}
-                  </p>
-                </section>
-              ))}
             </div>
           </div>
           <div
