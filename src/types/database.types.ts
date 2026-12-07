@@ -1688,11 +1688,14 @@ export type Database = {
         Row: {
           code: string | null;
           created_at: string;
-          discount_amount: number;
+          discount_amount: number | null;
+          discount_rate: number | null;
+          discount_type: string;
           grant_on_signup: boolean;
           grant_type: string;
           id: string;
           is_active: boolean;
+          max_discount_amount: number | null;
           max_redemptions: number | null;
           max_uses_per_user: number | null;
           min_amount: number;
@@ -1708,11 +1711,14 @@ export type Database = {
         Insert: {
           code?: string | null;
           created_at?: string;
-          discount_amount: number;
+          discount_amount?: number | null;
+          discount_rate?: number | null;
+          discount_type?: string;
           grant_on_signup?: boolean;
           grant_type?: string;
           id?: string;
           is_active?: boolean;
+          max_discount_amount?: number | null;
           max_redemptions?: number | null;
           max_uses_per_user?: number | null;
           min_amount?: number;
@@ -1727,11 +1733,14 @@ export type Database = {
         Update: {
           code?: string | null;
           created_at?: string;
-          discount_amount?: number;
+          discount_amount?: number | null;
+          discount_rate?: number | null;
+          discount_type?: string;
           grant_on_signup?: boolean;
           grant_type?: string;
           id?: string;
           is_active?: boolean;
+          max_discount_amount?: number | null;
           max_redemptions?: number | null;
           max_uses_per_user?: number | null;
           min_amount?: number;
@@ -9400,6 +9409,16 @@ export type Database = {
               valid_until: string;
             }[];
           };
+      fn_coupon_discount: {
+        Args: {
+          p_amount: number;
+          p_base: number;
+          p_max: number;
+          p_rate: number;
+          p_type: string;
+        };
+        Returns: number;
+      };
       fn_coupon_global_redeemed: {
         Args: {
           p_at?: string;

@@ -7,7 +7,7 @@ export type CouponErrorCode = (typeof COUPON_ERROR)[keyof typeof COUPON_ERROR];
 
 /** 브라우저가 보내는 모양. */
 export type CouponSaveInput = z.input<typeof couponSaveBody>;
-/** 서버가 저장하는 모양(14개 컬럼). */
+/** 서버가 저장하는 모양(17개 컬럼). */
 export type CouponSaveValues = z.output<typeof couponSaveBody>;
 export type GrantInput = z.input<typeof grantBody>;
 export type ReasonInput = z.input<typeof reasonBody>;
@@ -32,6 +32,9 @@ export const COUPON_USER_SEARCH_LIMIT = 20;
 export const COUPON_USER_SEARCH_MAX_LENGTH = 100;
 
 export const COUPON_GRANT_TYPES = ["auto", "granted"] as const;
+
+/** 혜택 종류. amount = 금액 할인(discount_amount), rate = 비율 할인(discount_rate, max_discount_amount). */
+export const COUPON_DISCOUNT_TYPES = ["amount", "rate"] as const;
 
 /** 쿠폰 라우트의 도메인 problem code. 공통 코드는 shared/http/codes.ts 다. */
 export const COUPON_ERROR = {
@@ -59,7 +62,11 @@ const couponFields = {
   code: z.string().trim().min(1).nullable(),
   tenant_id: z.uuid().nullable(),
   title: z.string().trim().min(1),
-  discount_amount: z.int(),
+  // 종류별로 쓰지 않는 칸은 null 이다. 범위와 짝은 DB CHECK(coupons_discount_size_check)가 정한다.
+  discount_type: z.enum(COUPON_DISCOUNT_TYPES),
+  discount_amount: z.int().nullable(),
+  discount_rate: z.int().nullable(),
+  max_discount_amount: z.int().nullable(),
   min_amount: z.int(),
   is_active: z.boolean(),
   stackable: z.boolean(),
@@ -111,7 +118,10 @@ export const couponSchema = z.looseObject({
   slug: z.string(),
   code: z.string().nullable(),
   title: z.string(),
-  discount_amount: z.number(),
+  discount_type: z.enum(COUPON_DISCOUNT_TYPES),
+  discount_amount: z.number().nullable(),
+  discount_rate: z.number().nullable(),
+  max_discount_amount: z.number().nullable(),
   min_amount: z.number(),
   valid_from: z.string().nullable(),
   valid_until: z.string().nullable(),
