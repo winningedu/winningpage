@@ -1,0 +1,193 @@
+// 수동처리 환불 거래 함수(예약, 확정, 실패, 현금 완료) 마이그레이션 회귀 테스트.
+// DB 없이 문장 단위로 본다(로컬 스택은 공유라 마이그레이션을 적용하지 않는다).
+
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, test } from "vitest";
+
+const MIGRATIONS = path.resolve(
+  import.meta.dirname,
+  "../../../supabase/migrations",
+);
+
+function migration(suffix: string): string {
+  const file = fs.readdirSync(MIGRATIONS).find((name) => name.endsWith(suffix));
+  return file ? fs.readFileSync(path.join(MIGRATIONS, file), "utf8") : "";
+}
+
+// 함수 정의 하나(CREATE 부터 $$; 까지).
+function functionBody(sql: string, name: string): string {
+  const start = sql.search(
+    new RegExp(`create or replace function public\\.${name}\\(`, "i"),
+  );
+  if (start < 0) return "";
+  return sql.slice(start, sql.indexOf("$$;", sql.indexOf("$$", start) + 2) + 3);
+}
+
+describe("fn_manual_refund_reserve 의 뼈대", () => {
+  const sql = migration("_manual_refund_reserve.sql");
+  const body = functionBody(sql, "fn_manual_refund_reserve");
+
+  test("manual_refunds 를 돌려주고 관리자 확인이 맨 앞이다", () => {
+    expect(body).not.toBe("");
+    expect(body).toMatch(/returns public\.manual_refunds/i);
+    expect(body).toMatch(/security definer/i);
+    expect(body).toContain("set search_path to 'public', 'pg_temp'");
+    const auth = body.indexOf("public.is_admin()");
+    expect(auth).toBeGreaterThan(0);
+    expect(auth).toBeLessThan(body.indexOf("pg_advisory_xact_lock"));
+    expect(body).toContain("errcode = '42501'");
+  });
+
+  test("주문 잠금 다음에 주문 행을 잠그고 그 아래에서 판정한다", () => {
+    const advisory = body.indexOf(
+      "pg_advisory_xact_lock(hashtextextended(p_order_id, 100))",
+    );
+    const orderRow = body.indexOf(
+      "from public.orders where id = p_order_id for update",
+    );
+    const replay = body.indexOf("where window_key = p_window_key");
+    expect(advisory).toBeGreaterThan(0);
+    expect(orderRow).toBeGreaterThan(advisory);
+    expect(replay).toBeGreaterThan(orderRow);
+  });
+
+  test("같은 창 키에 같은 지문이면 그 줄을 그대로 돌려주고 다르면 창을 다시 열라고 한다", () => {
+    expect(body).toContain("request_fingerprint = p_fingerprint");
+    expect(body).toContain("창을 다시 열어 주세요.");
+    expect(body).toContain("errcode = 'WC141'");
+  });
+
+  test("결제가 끝나지 않은 주문은 매출취소 문구로 막는다", () => {
+    expect(body).toContain("v_order.status not in ('paid', 'refunded')");
+    expect(body).toContain("매출취소된 주문입니다. 창을 다시 열어 주세요.");
+    expect(body).toContain("errcode = 'WC142'");
+  });
+
+  test("열린 환불 신청과 처리 중인 수동처리 예약이 있으면 막는다", () => {
+    expect(body).toContain(
+      "r.status in ('requested', 'reviewing', 'approved', 'processing', 'cash_pending')",
+    );
+    expect(body).toContain("r.approval_status <> 'rejected'");
+    expect(body).toContain("m.status = 'processing'");
+    expect(body).toContain(
+      "이 주문에 처리 중인 환불 신청이 있습니다. 환불 신청 내역에서 처리해 주세요.",
+    );
+    expect(body).toContain("errcode = 'WC143'");
+  });
+
+  test("금액은 1원 이상이고 최대 환불 금액을 넘지 못한다", () => {
+    expect(body).toContain("p_amount < 1");
+    expect(body).toContain("errcode = 'WC145'");
+    expect(body).toContain(
+      "p_amount > public.fn_refund_max_amount(p_order_id)",
+    );
+    expect(body).toContain(
+      "다른 환불이 먼저 처리되어 최대 환불 금액이 바뀌었습니다. 창을 다시 열어 주세요.",
+    );
+    expect(body).toContain("errcode = 'WC144'");
+  });
+});
+
+describe("fn_manual_refund_reserve 의 검증과 입력", () => {
+  const sql = migration("_manual_refund_reserve.sql");
+  const body = functionBody(sql, "fn_manual_refund_reserve");
+
+  test("시간대는 결제한 회원 프로필에서 읽고 없으면 기본값 없이 막는다", () => {
+    expect(body).toContain("from public.profiles p");
+    expect(body).toContain("where p.id = v_order.user_id");
+    expect(body).toContain("v_tz is null");
+    expect(body).toContain(
+      "결제한 회원의 시간대가 없어 수동처리할 수 없습니다.",
+    );
+    expect(body).toContain("errcode = 'WC146'");
+    expect(body).not.toMatch(/Asia\/|KST|[+-]09:00/);
+  });
+
+  test("요청일은 결제한 회원의 오늘 이하, 결제일 이상이다", () => {
+    expect(body).toContain("public.fn_local_date(now(), v_tz)");
+    expect(body).toContain("public.fn_local_date(v_order.paid_at, v_tz)");
+    expect(body).toContain("p_request_date > ");
+    expect(body).toContain("p_request_date < ");
+    expect(body).toContain(
+      "오늘보다 뒤의 날이거나 결제일보다 앞선 날은 요청일로 받을 수 없습니다.",
+    );
+    expect(body).toContain("errcode = 'WC147'");
+  });
+
+  test("사유는 앞뒤 공백을 뗀 1자 이상 200자 이하다", () => {
+    expect(body).toContain("btrim(p_reason)");
+    expect(body).toContain("char_length(v_reason) not between 1 and 200");
+    expect(body).toContain("errcode = 'WC148'");
+  });
+
+  test("종류와 방법은 허용된 값만 받는다", () => {
+    expect(body).toContain(
+      "p_kind not in ('general', 'legal_guardian_cancel')",
+    );
+    expect(body).toContain("p_method not in ('카드취소', '계좌이체')");
+    expect(body).toContain("errcode = 'WC149'");
+  });
+
+  test("이용권이 남은 항목이 있으면 항목을 하나 이상 골라야 하고 모두 이 주문 것이어야 한다", () => {
+    expect(body).toContain("fn_manual_refund_context(p_order_id)");
+    expect(body).toContain("환불할 항목을 하나 이상 골라 주세요.");
+    expect(body).toContain("errcode = 'WC150'");
+    expect(body).toContain("from public.order_items oi");
+    expect(body).toContain("oi.order_id = p_order_id");
+  });
+
+  test("법정대리인 취소는 이용권이 남은 항목을 모두 골라야 하고 금액은 최대 이하면 된다", () => {
+    expect(body).toContain(
+      "p_kind = 'legal_guardian_cancel' and v_ids is distinct from v_live",
+    );
+    expect(body).not.toMatch(
+      /p_amount\s*(<>|!=)\s*public\.fn_refund_max_amount/,
+    );
+  });
+
+  test("가상계좌 카드취소는 은행, 계좌, 예금주가 모두 있어야 한다", () => {
+    expect(body).toContain("v_order.raw -> 'virtualAccount'");
+    expect(body).toContain("errcode = 'WC151'");
+    for (const arg of [
+      "p_refund_bank",
+      "p_refund_account",
+      "p_refund_holder",
+    ]) {
+      expect(body).toContain(`nullif(btrim(${arg}), '')`);
+    }
+  });
+
+  test("학생이 결제한 주문의 학부모 명의 계좌는 카드취소를 거절하고 현금으로만 받는다", () => {
+    expect(body).toContain("v_order.approval_method = 'consent_only'");
+    expect(body).toContain("r.account_parent_named");
+    expect(body).toMatch(
+      /p_method = '카드취소'[\s\S]*?v_parent_named[\s\S]*?errcode = 'WC152'/,
+    );
+  });
+
+  test("카드는 processing, 현금은 cash_pending 과 시각을 넣고 처리자를 남긴다", () => {
+    expect(body).toContain("insert into public.manual_refunds");
+    expect(body).toContain(
+      "case when p_method = '카드취소' then 'processing' else 'cash_pending' end",
+    );
+    expect(body).toContain(
+      "case when p_method = '카드취소' then null else now() end",
+    );
+    expect(body).toContain("auth.uid()");
+    expect(body).toContain("v_order.user_id");
+    expect(body).toContain("p_window_key");
+    expect(body).toContain("p_fingerprint");
+    expect(body).toContain("returning * into v_existing");
+  });
+
+  test("서버 토큰으로 실행하되 공개와 익명 실행은 막고 한 문장씩 적는다", () => {
+    const signature =
+      "public.fn_manual_refund_reserve(text, text, integer, text, date, text, text, bigint[], boolean, text, text, text, text)";
+    expect(sql).toContain(`revoke all on function ${signature} from public;`);
+    expect(sql).toContain(`revoke all on function ${signature} from anon;`);
+    expect(sql).toContain(
+      `grant execute on function ${signature} to authenticated;`,
+    );
+  });
+});
