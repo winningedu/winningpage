@@ -54,9 +54,6 @@
   "src/lib/entitlement.ts": {
     "legacyFetch": 1
   },
-  "src/lib/paidServiceAccess.ts": {
-    "legacyFetch": 1
-  },
   "src/pages/checkout/ParentCheckout.tsx": {
     "browserDb": 6
   },
