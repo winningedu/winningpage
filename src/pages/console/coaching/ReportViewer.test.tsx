@@ -38,7 +38,12 @@ vi.mock("@/lib/report/downloadReportPdf", () => ({
 
 const ACTIONS = /인쇄|다운|내려받기|PDF|저장|공유|복사|다시 만들기|이어서/;
 
-async function show(service: ServiceKey, body: unknown, row?: ListedRow) {
+async function show(
+  service: ServiceKey,
+  body: unknown,
+  row?: ListedRow,
+  onClose: () => void = vi.fn(),
+) {
   stubApi({
     [`GET /api/console/coaching/report?studentId=s1&service=${service}`]: {
       body,
@@ -54,7 +59,7 @@ async function show(service: ServiceKey, body: unknown, row?: ListedRow) {
             service={service}
             row={row}
             fallbackTitle="리포트"
-            onClose={vi.fn()}
+            onClose={onClose}
           />
         ),
       },
@@ -911,6 +916,40 @@ describe("ReportViewer 목차", () => {
     fireEvent.click(within(list).getByRole("button", { name: "다음 계획" }));
     expect(scrollTo).toHaveBeenCalledTimes(1);
     expect(menu).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
+describe("ReportViewer 목차 메뉴 Esc", () => {
+  it("Esc 는 목차 메뉴만 닫고 단추로 초점을 돌려주며 한 번 더 누르면 창이 닫힌다", async () => {
+    const onClose = vi.fn();
+    const viewer = await show(
+      "performance",
+      {
+        ...performanceBody,
+        evaluation: {
+          score: 80,
+          summary: "수행평가 종합 의견",
+          sections: [
+            { id: "fix", label: "보완할 점", text: "근거를 더 쓰세요" },
+            { id: "next", label: "다음 계획", text: "자료를 모으세요" },
+          ],
+        },
+      },
+      undefined,
+      onClose,
+    );
+    await within(viewer).findByText("근거를 더 쓰세요");
+    const menu = await within(viewer).findByRole("button", { name: "목차" });
+    fireEvent.click(menu);
+    const list = within(viewer).getByRole("navigation", { name: "목차 메뉴" });
+    fireEvent.keyDown(within(list).getAllByRole("button")[0] as HTMLElement, {
+      key: "Escape",
+    });
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+    expect(document.activeElement).toBe(menu);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(menu, { key: "Escape" });
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 });
 

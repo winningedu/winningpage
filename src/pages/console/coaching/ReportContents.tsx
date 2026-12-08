@@ -1,6 +1,6 @@
 // 리포트 보기 목차. 넓은 화면은 오른쪽에 붙는 칸이고 그보다 좁으면 머리글의 '목차' 단추가 같은 목록을 연다.
 
-import { useState } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { ReportHeading } from "./types";
 
@@ -56,9 +56,20 @@ export function ContentsMenu({
   onJump,
 }: ContentsListProps) {
   const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  // 메뉴가 열려 있을 때 Esc 는 메뉴만 닫는다. 창까지 닫히지 않게 여기서 멈춘다.
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== "Escape" || !open) return;
+    e.stopPropagation();
+    e.nativeEvent.stopImmediatePropagation();
+    setOpen(false);
+    button.current?.focus();
+  };
   return (
-    <div className="relative xl:hidden">
+    // biome-ignore lint/a11y/noStaticElementInteractions: 안쪽 단추와 항목의 키 입력을 받아 Esc 만 가로챈다
+    <div className="relative xl:hidden" onKeyDown={onKeyDown}>
       <Button
+        ref={button}
         type="button"
         variant="outline"
         aria-expanded={open}
