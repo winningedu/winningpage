@@ -109,3 +109,37 @@ describe("학부모 명의 계좌 환불은 카드 완료 경로로 마치지 �
     expect(completeRefund(sql)).toBe(expected);
   });
 });
+
+describe("자동 취소 실패 환불 신청은 결제한 사람의 이름으로 만든다", () => {
+  const sql = migration("_auto_cancel_refund_payer.sql");
+  const previous = migration("_auto_cancel_refund.sql");
+
+  const OLD_USER = `    v_order.parent_profile_id, v_order.id, v_order.order_name, v_order.amount,`;
+  const NEW_USER = `    v_order.user_id, v_order.id, v_order.order_name, v_order.amount,`;
+  const OLD_BY = `    v_order.student_profile_id, v_order.parent_profile_id, v_order.parent_profile_id,`;
+  const NEW_BY = `    v_order.student_profile_id, v_order.parent_profile_id, v_order.user_id,`;
+
+  test("user_id 와 requested_by 는 결제자(orders.user_id)이고 나머지 본문은 그대로다", () => {
+    const before = functionBody(previous, "fn_open_auto_cancel_refund");
+    expect(before).toContain(OLD_USER);
+    expect(before).toContain(OLD_BY);
+    const expected = before
+      .replace(OLD_USER, () => NEW_USER)
+      .replace(OLD_BY, () => NEW_BY)
+      .replace(
+        "  -- 학부모 이름으로 만든다: requested_by = user_id = parent_profile_id 라 refund_requests_parent_auto_approve_check,\n  -- refund_requests_user_id_is_requester_check, refund_requests_requested_by_pair_check 를 지킨다.",
+        () =>
+          "  -- 결제한 사람 이름으로 만든다. 학부모 결제 주문은 orders.user_id 가 학부모라 지금까지와 같고, 학생 결제 주문(동의만 함)은 결제한 학생이다.\n  -- requested_by = user_id = orders.user_id 는 학부모 또는 학생이라 refund_requests_requested_by_pair_check, refund_requests_user_id_is_requester_check 를 지키고,\n  -- 승인(approved, 응답 시각 now())으로 만들어 refund_requests_parent_auto_approve_check 와 승인 짝 제약도 지킨다.",
+      );
+    expect(functionBody(sql, "fn_open_auto_cancel_refund")).toBe(expected);
+  });
+
+  test("서버 키만 부른다", () => {
+    expect(sql).toMatch(
+      /^revoke all on function public\.fn_open_auto_cancel_refund\(text, text, timestamptz, text, text, jsonb\) from public, anon, authenticated;$/m,
+    );
+    expect(sql).toMatch(
+      /^grant execute on function public\.fn_open_auto_cancel_refund\(text, text, timestamptz, text, text, jsonb\) to service_role;$/m,
+    );
+  });
+});
