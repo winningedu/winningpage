@@ -54,7 +54,7 @@ UNION ALL
     concat_ws(' ', "m"."reason", '(수기 접수)') AS "reason_label",
     'manual'::"text" AS "source",
     "m"."request_date" AS "request_date"
-   FROM (((("public"."manual_refunds" "m"
+   FROM ((((("public"."manual_refunds" "m"
      LEFT JOIN "public"."orders" "o" ON (("o"."id" = "m"."order_id")))
      LEFT JOIN "public"."profiles" "student" ON (("student"."id" = "o"."student_profile_id")))
      LEFT JOIN "public"."profiles" "payer" ON (("payer"."id" = "m"."payer_user_id")))
