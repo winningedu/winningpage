@@ -210,3 +210,36 @@ describe("WC037 누적 상한은 수동처리 환불도 센다", () => {
     );
   });
 });
+
+describe("fn_manual_refund_available", () => {
+  const sql = migration("_manual_refund_available.sql");
+  const body = functionBody(sql, "fn_manual_refund_available");
+
+  test("결제가 끝난 주문이고 최대 환불 금액이 1원 이상일 때만 참이다", () => {
+    expect(body).not.toBe("");
+    expect(body).toMatch(/returns boolean/i);
+    expect(body).toContain("o.status in ('paid', 'refunded')");
+    expect(body).toContain("public.fn_refund_max_amount(o.id) >= 1");
+    // 없는 주문은 거짓이다.
+    expect(body).toMatch(/coalesce\(\(/);
+  });
+
+  test("열린 온라인 신청이 있으면 막고 학부모가 반려한 신청은 열린 신청으로 보지 않는다", () => {
+    expect(body).toMatch(
+      /from public\.refund_requests r\s+where r\.order_id = o\.id\s+and r\.status in \('requested', 'reviewing', 'approved', 'processing', 'cash_pending'\)\s+and r\.approval_status <> 'rejected'/,
+    );
+  });
+
+  test("처리 중인 수동처리 예약은 막고 신청 없이 현금처리중인 수동처리는 막지 않는다", () => {
+    expect(body).toMatch(
+      /from public\.manual_refunds m\s+where m\.order_id = o\.id\s+and m\.status = 'processing'/,
+    );
+    expect(body).not.toMatch(/m\.status[^;]*cash_pending/);
+  });
+
+  test("서버가 읽는 뷰 안에서만 부른다", () => {
+    expect(sql).toContain(
+      "revoke all on function public.fn_manual_refund_available(text) from public, anon, authenticated;",
+    );
+  });
+});
