@@ -245,3 +245,32 @@ describe("fn_manual_refund_finalize", () => {
     );
   });
 });
+
+describe("fn_manual_refund_fail", () => {
+  const sql = migration("_manual_refund_fail.sql");
+  const body = functionBody(sql, "fn_manual_refund_fail");
+
+  test("처리 중 예약만 실패로 바꾸고 이용권과 주문은 건드리지 않는다", () => {
+    expect(body).toMatch(/returns public\.manual_refunds/i);
+    expect(body.indexOf("public.is_admin()")).toBeGreaterThan(0);
+    expect(body.indexOf("pg_advisory_xact_lock")).toBeGreaterThan(
+      body.indexOf("public.is_admin()"),
+    );
+    expect(body).toContain("where window_key = p_window_key for update");
+    expect(body).toContain("v_row.status = 'failed'");
+    expect(body).toContain("v_row.status <> 'processing'");
+    expect(body).toContain("errcode = 'WC154'");
+    expect(body).toContain("set status = 'failed'");
+    expect(body).not.toContain("fn_revoke_program_access_for_order");
+    expect(body).not.toContain("update public.orders");
+  });
+
+  test("공개와 익명 실행은 막고 로그인한 관리자 토큰에 연다", () => {
+    const signature = "public.fn_manual_refund_fail(text)";
+    expect(sql).toContain(`revoke all on function ${signature} from public;`);
+    expect(sql).toContain(`revoke all on function ${signature} from anon;`);
+    expect(sql).toContain(
+      `grant execute on function ${signature} to authenticated;`,
+    );
+  });
+});
