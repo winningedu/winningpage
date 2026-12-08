@@ -13,20 +13,17 @@ import {
   manualRefundRowSchema,
 } from "../../../../shared/refund/manual.js";
 
-interface QuoteParams {
-  orderId: string;
-  orderItemIds: number[];
-  requestDate: string;
-}
-
 const BASE = "admin/manual-refunds";
 
-export const manualRefundKeys = {
+const manualRefundKeys = {
   all: ["admin", "manual-refunds"] as const,
   context: (orderId: string) =>
     [...manualRefundKeys.all, "context", orderId] as const,
-  quote: (params: QuoteParams) =>
-    [...manualRefundKeys.all, "quote", params] as const,
+  quote: (params: {
+    orderId: string;
+    orderItemIds: number[];
+    requestDate: string;
+  }) => [...manualRefundKeys.all, "quote", params] as const,
 };
 
 /** 창이 열리는 순간 읽는 값. 열 때마다 새로 읽으므로 캐시를 두지 않는다. */
@@ -41,7 +38,11 @@ export const manualRefundContextQuery = (orderId: string) =>
   });
 
 /** 고른 항목과 요청일 기준의 기본 환불 금액. 항목이 없으면 orderItemIds 를 보내지 않는다. */
-export const manualRefundQuoteQuery = (params: QuoteParams) =>
+export const manualRefundQuoteQuery = (params: {
+  orderId: string;
+  orderItemIds: number[];
+  requestDate: string;
+}) =>
   queryOptions({
     queryKey: manualRefundKeys.quote(params),
     gcTime: 0,

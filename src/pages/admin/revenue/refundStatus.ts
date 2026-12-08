@@ -7,11 +7,6 @@ export type RefundAction = "start_review" | "approve" | "reject" | "process";
 
 export type RefundMethod = "card" | "cash";
 
-export const METHOD_LABEL: Record<RefundMethod, string> = {
-  card: "카드 환불 (토스페이먼츠 연동)",
-  cash: "현금 환급 (수기 송금)",
-};
-
 interface StatusOption {
   value: string;
   label: string;
@@ -27,6 +22,11 @@ interface RefundSubmit {
   method: RefundMethod | null;
   amount: number;
 }
+
+export const METHOD_LABEL: Record<RefundMethod, string> = {
+  card: "카드 환불 (토스페이먼츠 연동)",
+  cash: "현금 환급 (수기 송금)",
+};
 
 export const REFUND_STATUS_OPTIONS: StatusOption[] = [
   { value: "requested", label: "접수" },
