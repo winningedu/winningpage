@@ -247,6 +247,19 @@ describe("EvaluationBody 짧은 글자는 낱말 가운데서 줄을 바꾸지 �
     ).not.toContain(NOWRAP);
   });
 
+  test("글자가 든 알약 칩은 모두 줄을 바꾸지 않거나 낱말 사이에서만 바꾼다", () => {
+    const { container } = render(<EvaluationBody evaluation={evaluation()} />);
+    const chips = Array.from(container.querySelectorAll(".rounded-full"));
+    expect(chips.length).toBeGreaterThan(5);
+    for (const chip of chips) {
+      expect(
+        chip.classList.contains("whitespace-nowrap") ||
+          chip.classList.contains("break-keep"),
+        chip.outerHTML,
+      ).toBe(true);
+    }
+  });
+
   test("충족 배지도 줄을 바꾸지 않는다", () => {
     render(<EvaluationBody evaluation={evaluation()} />);
     expect(screen.getByText(/충족$/, { selector: "span" }).className).toContain(
