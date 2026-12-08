@@ -251,6 +251,14 @@ export function serviceDetail(
       return {
         ...base,
         title: "자기평가 상세",
+        table: reportRows.length
+          ? {
+              heading: "자기평가 리포트 목록",
+              columns: ["학기", "과목", "활동"],
+              rows: reportRows.map((r) => r.cells),
+              rowReports: reportRows.map(rowReportOf),
+            }
+          : null,
         metrics: [
           {
             label: "검증 결과",

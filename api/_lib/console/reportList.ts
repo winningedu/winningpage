@@ -117,6 +117,60 @@ async function growthRows(
     }));
 }
 
+/** 자기평가: 리포트 화면이 준비된(ready) 세션. 최근에 고친 순서다. */
+async function selfevalRows(
+  admin: SupabaseClient,
+  studentId: string,
+): Promise<ReportRow[]> {
+  const sessions = await readAll<
+    Pick<
+      Tables<"selfeval_sessions">,
+      | "id"
+      | "academic_year"
+      | "semester"
+      | "subject"
+      | "activity_name"
+      | "last_activity_at"
+    >
+  >(
+    admin,
+    "selfeval_sessions",
+    "id, academic_year, semester, subject, activity_name, last_activity_at",
+    (q) => q.eq("profile_id", studentId),
+  );
+  if (sessions.length === 0) return [];
+  const views = await readAll<
+    Pick<Tables<"selfeval_report_views">, "session_id">
+  >(
+    admin,
+    "selfeval_report_views",
+    "session_id",
+    (q) =>
+      q
+        .in(
+          "session_id",
+          sessions.map((s) => s.id),
+        )
+        .eq("status", "ready"),
+    "session_id",
+  );
+  const ready = new Set(views.map((v) => v.session_id));
+  return sessions
+    .filter((s) => ready.has(s.id))
+    .sort((a, b) => b.last_activity_at.localeCompare(a.last_activity_at))
+    .map((s) => ({
+      id: s.id,
+      cells: [
+        s.academic_year !== null && s.semester !== null
+          ? `${s.academic_year}년 ${s.semester}학기`
+          : "",
+        s.subject ?? "",
+        s.activity_name ?? "",
+      ],
+      result: true,
+    }));
+}
+
 export async function loadReportRows(
   admin: SupabaseClient,
   service: ServiceKey,
@@ -131,6 +185,8 @@ export async function loadReportRows(
       return inquiryRows(admin, studentId);
     case "growth":
       return growthRows(admin, studentId, zone);
+    case "selfeval":
+      return selfevalRows(admin, studentId);
     default:
       return [];
   }
