@@ -88,14 +88,15 @@ const PDF_ENDPOINT = "/api/console/coaching/report-pdf";
 // 폼 제출(최상위 내비게이션)은 완료 이벤트가 없어 고정 시간 뒤에 버튼을 되살린다.
 const PDF_BUSY_MS = 3000;
 
-// 열람자 표시를 까는 자리(창 안의 왼쪽과 위쪽 백분율). 여섯 곳을 창 전체에 흩는다.
-const WATERMARK_SPOTS: readonly (readonly [number, number])[] = [
-  [6, 12],
-  [52, 20],
-  [26, 42],
-  [66, 52],
-  [8, 74],
-  [48, 84],
+// 열람자 표시를 까는 자리. 글자 가운데를 자리에 맞추므로 양쪽 끝이 잘리지 않는다.
+// 좁은 화면(390px)은 글이 창 폭의 절반을 넘어 가운데 한 줄에 여섯 개를 쌓고, sm 부터는 왼쪽(28%)과 오른쪽(72%) 두 줄에 흩는다.
+const WATERMARK_SPOTS: readonly string[] = [
+  "left-1/2 top-[8%] sm:left-[28%] sm:top-[14%]",
+  "left-1/2 top-[24%] sm:left-[72%] sm:top-[22%]",
+  "left-1/2 top-[40%] sm:left-[28%] sm:top-[44%]",
+  "left-1/2 top-[56%] sm:left-[72%] sm:top-[54%]",
+  "left-1/2 top-[72%] sm:left-[28%] sm:top-[76%]",
+  "left-1/2 top-[88%] sm:left-[72%] sm:top-[86%]",
 ];
 
 const PRINT_RULE =
@@ -349,11 +350,10 @@ export default function ReportViewer({
           </div>
         </section>
         <div aria-hidden className="pointer-events-none absolute inset-0 z-10">
-          {WATERMARK_SPOTS.map(([left, top]) => (
+          {WATERMARK_SPOTS.map((spot) => (
             <span
-              key={`${left}-${top}`}
-              style={{ left: `${left}%`, top: `${top}%` }}
-              className="absolute whitespace-nowrap text-app-label font-semibold text-ink-sub/9 -rotate-12"
+              key={spot}
+              className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-app-label font-semibold text-ink-sub/9 -rotate-12 ${spot}`}
             >
               {mark}
             </span>

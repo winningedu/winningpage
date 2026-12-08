@@ -963,7 +963,17 @@ describe("ReportViewer 워터마크", () => {
     for (const mark of marks) {
       expect(mark.className).toContain("text-ink-sub/9");
       expect(mark.className).toContain("-rotate-12");
+      // 글자 가운데를 자리에 맞춰 양쪽 끝이 잘리지 않게 하고, 좁은 화면에서는 가운데 한 줄에만 놓는다.
+      expect(mark.className).toContain("-translate-x-1/2");
+      expect(mark.className).toContain("-translate-y-1/2");
+      expect(mark.className).toMatch(/(^| )left-1\/2( |$)/);
+      expect(mark.className).toMatch(/sm:left-\[(28|72)%\]/);
     }
+    // 좁은 화면의 한 줄은 서로 겹치지 않는 높이다.
+    const tops = marks.map(
+      (m) => /(?:^| )top-\[(\d+)%\]/.exec(m.className)?.[1],
+    );
+    expect(new Set(tops).size).toBe(6);
   });
 
   it("인쇄물에서는 통째로 숨기고 글 선택과 오른쪽 클릭 메뉴를 막는다", async () => {
