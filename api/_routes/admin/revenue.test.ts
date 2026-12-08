@@ -97,6 +97,14 @@ const VIEW_ROW = {
   approve_no: "00000001",
   easy_pay_provider: null,
   manual_refund_available: true,
+  order_refunded_amount: 0,
+  has_open_request: false,
+  open_refund_request_id: null,
+  has_ledger_row: false,
+  has_cash_pending: false,
+  has_live_pass: true,
+  all_passes_revoked: false,
+  max_refund_amount: 1000,
 };
 
 describe("응답 계약", () => {
@@ -141,7 +149,7 @@ describe("조회", () => {
     await get();
     const query = firstQuery(admin, "admin_revenue_items");
     expect(argsOf(query, "select")?.[0]).toBe(
-      "order_item_id, order_id, paid_at, payer_name, payer_email, student_name, service_key, item_name, list_amount, discount_amount, paid_amount, refunded_amount, revenue_status, net_amount, method, card_issuer_code, approve_no, easy_pay_provider, manual_refund_available",
+      "order_item_id, order_id, paid_at, payer_name, payer_email, student_name, service_key, item_name, list_amount, discount_amount, paid_amount, refunded_amount, revenue_status, net_amount, method, card_issuer_code, approve_no, easy_pay_provider, manual_refund_available, order_refunded_amount, has_open_request, open_refund_request_id, has_ledger_row, has_cash_pending, has_live_pass, all_passes_revoked, max_refund_amount",
     );
     expect(argsOf(query, "gte")).toEqual(["paid_at", FROM]);
     expect(argsOf(query, "lt")).toEqual(["paid_at", TO]);
