@@ -64,6 +64,12 @@ function dayRow(d: GoalDay): string[] {
   ];
 }
 
+const rowReportOf = (row: ReportRow) => ({
+  id: row.id,
+  ...(row.design !== undefined && { design: row.design }),
+  result: row.result,
+});
+
 export function serviceDetail(
   service: ServiceKey,
   built: Built,
@@ -253,6 +259,14 @@ export function serviceDetail(
       return {
         ...base,
         title: "심화탐구 상세",
+        table: reportRows.length
+          ? {
+              heading: "심화탐구 리포트 목록",
+              columns: ["과목", "탐구 주제", "평가 점수"],
+              rows: reportRows.map((r) => r.cells),
+              rowReports: reportRows.map(rowReportOf),
+            }
+          : null,
         metrics: [
           { label: "탐구 주제", value: data.inquiryTopic ?? "주제 탐색중" },
           ...(m.inquiry.topicFit

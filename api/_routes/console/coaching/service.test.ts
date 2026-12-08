@@ -478,6 +478,82 @@ describe("GET /api/console/coaching/service", () => {
     expect(d.metrics).toContainEqual({ label: "평가 점수", value: "평가 전" });
   });
 
+  test("inquiry: the list is the student archive's completed sessions, each row with its id and which reports exist", async () => {
+    const topic = (id: string, title: string, profile_id = "s1") => ({
+      id,
+      profile_id,
+      round: 1,
+      idx: 1,
+      link_kind: "followup",
+      linkage_type: "direct",
+      fit: "맞음",
+      selected: true,
+      detail: { title },
+    });
+    const session = (over: Record<string, unknown>) => ({
+      profile_id: "s1",
+      status: "completed",
+      subject: "생명과학",
+      design_report_id: null,
+      latest_evaluation_id: null,
+      ...over,
+    });
+    kit.state.rows.inquiry_sessions = (f) =>
+      matchRows(
+        [
+          session({
+            id: "j2",
+            selected_topic_id: "jt2",
+            latest_evaluation_id: "je2",
+            completed_at: "2026-11-01T00:00:00Z",
+            created_at: "2026-10-30T00:00:00Z",
+          }),
+          session({
+            id: "j1",
+            subject: "화학",
+            selected_topic_id: "jt1",
+            design_report_id: "jd1",
+            latest_evaluation_id: "je1",
+            completed_at: "2026-10-01T00:00:00Z",
+            created_at: "2026-09-30T00:00:00Z",
+          }),
+          // 진행 중인 세션은 학생 보관함에도 없다
+          session({
+            id: "j3",
+            status: "in_progress",
+            selected_topic_id: "jt1",
+          }),
+          session({
+            id: "j9",
+            profile_id: "s2",
+            selected_topic_id: "jt9",
+            latest_evaluation_id: "je9",
+            completed_at: "2026-11-02T00:00:00Z",
+          }),
+        ],
+        f,
+      );
+    kit.state.rows.inquiry_topics = (f) =>
+      matchRows([topic("jt1", "광합성 효율"), topic("jt2", "효소 활성")], f);
+    kit.state.rows.inquiry_reports = (f) =>
+      matchRows(
+        [
+          { id: "je1", profile_id: "s1", score: 72, label: "a", sections: {} },
+          { id: "je2", profile_id: "s1", score: 88, label: "a", sections: {} },
+        ],
+        f,
+      );
+    const d = await detailOf("inquiry");
+    expect(d.table?.rows).toEqual([
+      ["생명과학", "효소 활성", "88점"],
+      ["화학", "광합성 효율", "72점"],
+    ]);
+    expect(d.table?.rowReports).toEqual([
+      { id: "j2", design: false, result: true },
+      { id: "j1", design: true, result: true },
+    ]);
+  });
+
   test("growth and self-assessment come from their own reports", async () => {
     kit.state.rows.growth_profiles = (f) =>
       matchRows([{ profile_id: "s1" }], f);

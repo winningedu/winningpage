@@ -3,6 +3,12 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Tables } from "../../../src/types/database.types.js";
+import {
+  listCompletedSessions,
+  loadReportsByIds,
+  loadTopicsByIds,
+} from "../inquiry/db.js";
+import { toReportsListItem } from "../inquiry/views.js";
 import { readAll } from "./directory.js";
 import type { ServiceKey } from "./types.js";
 
@@ -43,6 +49,44 @@ async function performanceRows(
   }));
 }
 
+/** 심화탐구: 학생 보관함이 싣는 완료 세션(주제와 평가 리포트가 있는 것)과 같은 줄이다. */
+async function inquiryRows(
+  admin: SupabaseClient,
+  studentId: string,
+): Promise<ReportRow[]> {
+  const completed = await listCompletedSessions(admin, studentId);
+  const topicIds = completed.flatMap((r) =>
+    r.selected_topic_id ? [r.selected_topic_id] : [],
+  );
+  const evaluationIds = completed.flatMap((r) =>
+    r.latest_evaluation_id ? [r.latest_evaluation_id] : [],
+  );
+  const [topics, evaluations] = await Promise.all([
+    loadTopicsByIds(admin, studentId, topicIds),
+    loadReportsByIds(admin, studentId, evaluationIds),
+  ]);
+  return completed.flatMap((row) => {
+    const item = toReportsListItem(
+      row,
+      topics.find((t) => t.id === row.selected_topic_id) ?? null,
+      evaluations.find((e) => e.id === row.latest_evaluation_id) ?? null,
+    );
+    if (!item) return [];
+    return [
+      {
+        id: row.id,
+        cells: [
+          item.subject ?? "",
+          item.topicTitle,
+          item.score !== null ? `${Math.round(item.score)}점` : "",
+        ],
+        design: row.design_report_id !== null,
+        result: true,
+      },
+    ];
+  });
+}
+
 export async function loadReportRows(
   admin: SupabaseClient,
   service: ServiceKey,
@@ -51,6 +95,8 @@ export async function loadReportRows(
   switch (service) {
     case "performance":
       return performanceRows(admin, studentId);
+    case "inquiry":
+      return inquiryRows(admin, studentId);
     default:
       return [];
   }
