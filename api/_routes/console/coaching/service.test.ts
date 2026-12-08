@@ -445,6 +445,33 @@ describe("GET /api/console/coaching/service", () => {
     ]);
   });
 
+  test("performance: every row carries its id and which of design and result exist", async () => {
+    kit.state.rows.performance_sessions = (f) =>
+      matchRows(
+        [
+          { id: "p1", profile_id: "s1" },
+          { id: "p2", profile_id: "s1" },
+          { id: "p3", profile_id: "s1" },
+        ],
+        f,
+      );
+    kit.state.rows.performance_reports = (f) =>
+      matchRows(
+        [
+          { id: "pr1", session_id: "p1", report_type: "evaluation", score: 73 },
+          { id: "pr3", session_id: "p3", report_type: "design", score: null },
+        ],
+        f,
+      );
+    const d = await detailOf("performance");
+    expect(d.table?.rows).toHaveLength(3);
+    expect(d.table?.rowReports).toEqual([
+      { id: "p1", design: false, result: true },
+      { id: "p2", design: false, result: false },
+      { id: "p3", design: true, result: false },
+    ]);
+  });
+
   test("inquiry: topic, fit and the score before evaluation", async () => {
     const d = await detailOf("inquiry");
     expect(d.metrics).toContainEqual({ label: "주제 적합도", value: "보통" });

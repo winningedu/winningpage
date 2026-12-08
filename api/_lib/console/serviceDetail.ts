@@ -5,6 +5,7 @@ import type { ServiceDetail } from "../../../shared/console/coaching/service.js"
 import { AXIS_NAMES } from "../growth/axes.js";
 import type { buildCoaching } from "./coachingBuild.js";
 import { diagnosisDetail } from "./diagnosisDetail.js";
+import type { ReportRow } from "./reportList.js";
 import type { GoalDay, ServiceKey } from "./types.js";
 
 type Built = Awaited<ReturnType<typeof buildCoaching>>;
@@ -66,6 +67,7 @@ function dayRow(d: GoalDay): string[] {
 export function serviceDetail(
   service: ServiceKey,
   built: Built,
+  reportRows: ReportRow[] = [],
 ): ServiceDetail | null {
   const { data, text } = built;
   const m = data.metrics;
@@ -217,6 +219,14 @@ export function serviceDetail(
                 t.done ? "피드백 완료" : "피드백 대기",
                 t.score !== null ? `${Math.round(t.score)}점` : "",
               ]),
+              rowReports: data.performanceTasks.map((t) => {
+                const row = reportRows.find((r) => r.id === t.id);
+                return {
+                  id: t.id,
+                  design: row?.design ?? false,
+                  result: row?.result ?? false,
+                };
+              }),
             }
           : null,
         points: [],
