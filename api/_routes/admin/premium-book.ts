@@ -19,7 +19,6 @@ import {
   uploadExpired,
   validateUpload,
 } from "../../_lib/admin-uploads/tmp.js";
-import { RouteParamError } from "../../_lib/handler.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import {
@@ -27,6 +26,7 @@ import {
   notFound,
   ProblemError,
 } from "../../_lib/hono/problem.js";
+import { RouteParamError } from "../../_lib/hono/routeParam.js";
 import { validate } from "../../_lib/hono/validate.js";
 import {
   premiumBookPathFromUrl,

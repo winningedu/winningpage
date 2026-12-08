@@ -9,10 +9,10 @@ import {
   type SectionKey,
   sectionCopyBody,
 } from "../../../shared/home-section-copy/contract.js";
-import { RouteParamError } from "../../_lib/handler.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, notFound } from "../../_lib/hono/problem.js";
+import { RouteParamError } from "../../_lib/hono/routeParam.js";
 import { validate } from "../../_lib/hono/validate.js";
 
 // 섹션 키에서 메뉴 키. 라벨(eyebrow)은 랜딩에서 services, mentor 만 그린다.
