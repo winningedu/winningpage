@@ -96,6 +96,14 @@ describe("섹션 레지스트리", () => {
     expect(writable).toContain("admin_memo");
   });
 
+  test("refundRequests 목록은 학생 결제 표시(student_paid)를 더한 뷰에서 읽고 그 칸은 쓰기에서 뗀다", () => {
+    expect(SECTIONS.refundRequests.table).toBe("refund_requests");
+    expect(SECTIONS.refundRequests.listTable).toBe(
+      "admin_refund_request_entries",
+    );
+    expect(SECTIONS.refundRequests.listOnlyColumns).toEqual(["student_paid"]);
+  });
+
   test("지식 DB 두 섹션은 embedding, search_text 를 쓸 수 없다", () => {
     for (const key of [
       "winningSuhaengTopicDb",

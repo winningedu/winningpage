@@ -46,6 +46,9 @@ interface RevenueCrudConfig {
   excel?: boolean;
   readOnly?: boolean;
   noCreate?: boolean;
+  // 목록을 읽는 뷰와 그 뷰에만 있는 칸(AdminConfig.listTable, listOnlyColumns 와 같은 뜻).
+  listTable?: string;
+  listOnlyColumns?: string[];
   // 개인정보 반출 게이트 대상(AdminConfig.sensitiveDownload 와 같은 뜻) — QA 271 계열.
   sensitiveDownload?: boolean;
   // 행 전체 폼 진입점을 끈다(상세는 줄 버튼의 창이 맡는다).
@@ -166,6 +169,8 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
   refundRequests: {
     title: "환불 신청 내역", // MyPage.jsx:642 재사용(같은 데이터의 고객 쪽 헤딩)
     table: "refund_requests",
+    listTable: "admin_refund_request_entries",
+    listOnlyColumns: ["student_paid"],
     searchPlaceholder: "환불 신청 검색",
     excel: true,
     // REV-02#8: 다운로드 규칙은 REV-01#18과 같다. 환불 계좌번호가 함께 나가므로 게이트를 탄다.

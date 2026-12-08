@@ -78,9 +78,9 @@ describe("buildListQuery", () => {
       ["requested_at", false],
     ]);
     // order 가 없으면 created_at 내림차순
-    expect(run("refund_requests", SECTIONS.refundRequests)?.orders).toEqual([
-      ["created_at", false],
-    ]);
+    expect(
+      run("admin_refund_request_entries", SECTIONS.refundRequests)?.orders,
+    ).toEqual([["created_at", false]]);
   });
 
   test("count 를 켜면 전체 건수를 센다", () => {
