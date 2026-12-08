@@ -36,11 +36,36 @@ export function pickActiveIndex({
 
 // 학생 문서의 표지와 직접 적은 목차는 목차의 목차가 되므로 거른다. 긴 글은 제목이 아니라 문장이다.
 const SECTION_HEADINGS = "h2, h3";
-const SKIPPED_AREAS =
-  '[aria-hidden="true"], [hidden], nav, [aria-label$="표지"]';
+const HIDDEN_AREAS = '[aria-hidden="true"], [hidden]';
+const SKIPPED_AREAS = `${HIDDEN_AREAS}, nav, [aria-label$="표지"]`;
 const MAX_HEADING_LENGTH = 30;
 
+// 학습진단 문서는 목차(nav)를 직접 인쇄한다. 항목이 있으면 그 항목이 목차이고, 항목마다 쪽 머리에 다시 적힌 같은 이름이 이동 목표다.
+const OWN_TOC = 'nav[aria-label="목차"]';
+
+function scanOwnToc(body: HTMLElement, toc: Element): ReportHeading[] {
+  const names = Array.from(toc.querySelectorAll("li")).map(
+    (li) => li.querySelector("span:last-child")?.textContent?.trim() ?? "",
+  );
+  const leaves = Array.from(body.querySelectorAll<HTMLElement>("*")).filter(
+    (el) =>
+      el.childElementCount === 0 &&
+      !toc.contains(el) &&
+      !el.closest(HIDDEN_AREAS),
+  );
+  const seen = new Set<string>();
+  return names.flatMap((name) => {
+    const el = leaves.find((leaf) => leaf.textContent?.trim() === name);
+    if (name === "" || !el || seen.has(name)) return [];
+    seen.add(name);
+    return [{ key: name, text: name, el }];
+  });
+}
+
 export function scanHeadings(body: HTMLElement): ReportHeading[] {
+  const toc = body.querySelector(OWN_TOC);
+  const own = toc ? scanOwnToc(body, toc) : [];
+  if (own.length > 0) return own;
   const seen = new Set<string>();
   return Array.from(
     body.querySelectorAll<HTMLElement>(SECTION_HEADINGS),

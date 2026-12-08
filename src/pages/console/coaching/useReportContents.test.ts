@@ -89,3 +89,48 @@ describe("scanHeadings", () => {
     ).toEqual(["보임"]);
   });
 });
+
+describe("scanHeadings 문서가 직접 적은 목차", () => {
+  const page = (name: string) =>
+    `<section><p class="text-sm text-ink-sub"><span>01</span><span>${name}</span></p><h2>${name}을 이렇게 읽을 수 있는 긴 문장 제목입니다 정말로</h2><h3>우선순위1</h3></section>`;
+  const toc = (names: string[]) =>
+    `<nav aria-label="목차"><h2>목차</h2><ol>${names
+      .map((n, i) => `<li><span>0${i + 1}</span><span>${n}</span></li>`)
+      .join("")}</ol></nav>`;
+  const scan = (html: string) => {
+    const body = document.createElement("div");
+    body.innerHTML = html;
+    return { body, found: scanHeadings(body) };
+  };
+
+  it("목차 항목 이름으로 목차를 만들고 목표는 목차 밖에서 이름이 같은 첫 잎 요소다", () => {
+    const { body, found } = scan(
+      `${toc(["진단 요약", "목표 진단"])}${page("진단 요약")}${page("목표 진단")}`,
+    );
+    expect(found.map((h) => h.text)).toEqual(["진단 요약", "목표 진단"]);
+    const headers = body.querySelectorAll("p.text-sm span:last-child");
+    expect(found.map((h) => h.el)).toEqual([headers[0], headers[1]]);
+    expect(body.querySelector("nav")?.contains(found[0]?.el ?? null)).toBe(
+      false,
+    );
+  });
+
+  it("목표를 찾지 못한 항목은 건너뛴다", () => {
+    const { found } = scan(
+      `${toc(["진단 요약", "없는 쪽", "목표 진단"])}${page("진단 요약")}${page("목표 진단")}`,
+    );
+    expect(found.map((h) => h.text)).toEqual(["진단 요약", "목표 진단"]);
+  });
+
+  it("목차 항목에 같은 이름이 겹치면 처음 것만 남긴다", () => {
+    const { found } = scan(
+      `${toc(["진단 요약", "진단 요약"])}${page("진단 요약")}`,
+    );
+    expect(found.map((h) => h.text)).toEqual(["진단 요약"]);
+  });
+
+  it("목차 블록이 없으면 제목을 훑는 기존 방식 그대로다", () => {
+    const { found } = scan("<h2>가</h2><h3>나</h3>");
+    expect(found.map((h) => h.text)).toEqual(["가", "나"]);
+  });
+});
