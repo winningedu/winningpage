@@ -3,6 +3,7 @@
 
 import { z } from "zod";
 import { reportResponse as diagnosisReportResponse } from "../../diagnosis/report.js";
+import { uuidText } from "../../growth/contract.js";
 import { reportDetailResponseSchema } from "../../growth/reports.js";
 import {
   designViewSchema,
@@ -16,6 +17,8 @@ export type ReportView = z.output<typeof coachingReportResponseSchema>;
 export const coachingReportQuerySchema = z.object({
   studentId: z.string().min(1),
   service: serviceKeySchema,
+  /** 목록 줄 하나의 id(수행평가, 심화탐구, 자기평가는 세션, 성장설계는 회차). 없으면 가장 최근 리포트다. */
+  itemId: uuidText.optional(),
 });
 
 /** 학습방향 리포트 한 종류(내신 또는 정시). 학생 학습방향 리포트 본문이 그리는 칸만 둔다. */

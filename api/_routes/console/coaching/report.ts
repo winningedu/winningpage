@@ -25,6 +25,7 @@ import {
   readLatest,
   readQuery,
 } from "../../../_lib/console/directory.js";
+import { outOfScope } from "../../../_lib/console/scope.js";
 import { loadServiceUsage } from "../../../_lib/console/serviceUsage.js";
 import { requireScopedEnrollment } from "../../../_lib/console/studentScope.js";
 import { formatSubjectBadge } from "../../../_lib/goal/directionReport.js";
@@ -207,6 +208,7 @@ export async function loadServiceReport(
   admin: Parameters<typeof readAll>[0],
   service: ServiceKey,
   studentId: string,
+  itemId?: string,
 ): Promise<ReportView | null> {
   switch (service) {
     case "diagnosis": {
@@ -299,10 +301,14 @@ export async function loadServiceReport(
       );
       const ids = sessions.map((s) => s.id);
       if (ids.length === 0) return null;
+      // 줄 id 는 이 학생의 세션일 때만 연다(남의 세션 id 는 없는 것과 같다).
+      if (itemId !== undefined && !ids.includes(itemId)) return null;
       const newest = await readLatest<
         Pick<Tables<"performance_reports">, "session_id">
       >(admin, "performance_reports", "session_id", (q) =>
-        q.in("session_id", ids).in("report_type", ["design", "evaluation"]),
+        q
+          .in("session_id", itemId === undefined ? ids : [itemId])
+          .in("report_type", ["design", "evaluation"]),
       );
       if (!newest) return null;
       const latestOf = (reportType: string) =>
@@ -412,14 +418,16 @@ export const coachingReport = consoleFactory
   .get("/", guard, validate("query", coachingReportQuerySchema), async (c) => {
     const actor = c.var.consoleActor;
     const admin = c.var.supabaseAdmin;
-    const { studentId, service } = c.req.valid("query");
+    const { studentId, service, itemId } = c.req.valid("query");
     await requireScopedEnrollment(admin, actor, studentId);
 
     const used =
       (await loadServiceUsage(admin, [studentId])).get(studentId) ?? [];
     const report = used.includes(service)
-      ? await loadServiceReport(admin, service, studentId)
+      ? await loadServiceReport(admin, service, studentId, itemId)
       : null;
+    // 줄 id 로 연 리포트가 없으면 남의 줄이거나 없는 줄이라 범위 밖과 같은 404 NOT_FOUND 로 답한다(있는지 알려 주지 않는다).
+    if (!report && itemId !== undefined) throw outOfScope();
     if (!report) {
       throw new ProblemError(
         404,
@@ -434,7 +442,7 @@ export const coachingReport = consoleFactory
         action: "report_view",
         resourceKey: "coachingReport",
         targetId: studentId,
-        meta: { service },
+        meta: itemId === undefined ? { service } : { service, itemId },
       },
     );
     return c.json(report);

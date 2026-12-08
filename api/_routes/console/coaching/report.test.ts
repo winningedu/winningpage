@@ -851,3 +851,114 @@ describe("GET /api/console/coaching/report", () => {
     expect(r.status).toBe(405);
   });
 });
+
+const SESSION_A = "11111111-1111-4111-8111-111111111111";
+const SESSION_B = "22222222-2222-4222-8222-222222222222";
+const SESSION_OTHER = "99999999-9999-4999-8999-999999999999";
+
+describe("GET /api/console/coaching/report with itemId", () => {
+  test("performance: opens the session of the row, not the newest one, and records the row id", async () => {
+    kit.state.rows.performance_sessions = (f) =>
+      matchRows(
+        [
+          { id: SESSION_A, profile_id: "s1" },
+          { id: SESSION_B, profile_id: "s1" },
+          { id: SESSION_OTHER, profile_id: "s2" },
+        ],
+        f,
+      );
+    kit.state.rows.performance_reports = (f) =>
+      matchRows(
+        [
+          {
+            id: "old",
+            session_id: SESSION_A,
+            report_type: "evaluation",
+            created_at: "2026-09-01",
+            score: 50,
+            summary: "예전 세션",
+            sections: { sections: [{ label: "x", text: "예전" }] },
+          },
+          {
+            id: "new",
+            session_id: SESSION_B,
+            report_type: "evaluation",
+            created_at: "2026-10-20",
+            score: 80,
+            summary: "최신 세션",
+            sections: { sections: [{ label: "y", text: "최신" }] },
+          },
+        ],
+        f,
+      );
+    const r = await get({
+      studentId: "s1",
+      service: "performance",
+      itemId: SESSION_A,
+    });
+    expect(r.status).toBe(200);
+    expect(coachingReportResponseSchema.parse(r.body)).toEqual({
+      service: "performance",
+      title: "수행평가 리포트",
+      design: null,
+      evaluation: {
+        score: 50,
+        summary: "예전 세션",
+        sections: [{ label: "x", text: "예전" }],
+      },
+    });
+    expect(audits()).toHaveLength(1);
+    expect(audits()[0]?.row).toMatchObject({
+      action: "report_view",
+      meta: { service: "performance", itemId: SESSION_A },
+    });
+  });
+
+  test("an id of another student's row answers like an out-of-scope student and leaves no record", async () => {
+    kit.state.rows.performance_sessions = (f) =>
+      matchRows(
+        [
+          { id: SESSION_A, profile_id: "s1" },
+          { id: SESSION_OTHER, profile_id: "s2" },
+        ],
+        f,
+      );
+    kit.state.rows.performance_reports = (f) =>
+      matchRows(
+        [
+          {
+            id: "e",
+            session_id: SESSION_OTHER,
+            report_type: "evaluation",
+            score: 70,
+            summary: "남의 리포트",
+            sections: { sections: [{ label: "z", text: "남" }] },
+          },
+        ],
+        f,
+      );
+    const foreign = await get({
+      studentId: "s1",
+      service: "performance",
+      itemId: SESSION_OTHER,
+    });
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-A"],
+      teacher_id: "t",
+    });
+    const outOfScope = await get({ studentId: "s2", service: "performance" });
+    expect(foreign.status).toBe(outOfScope.status);
+    expect(foreign.body).toEqual(outOfScope.body);
+    expect(audits()).toEqual([]);
+  });
+
+  test("an itemId that is not a uuid is 400", async () => {
+    const r = await get({
+      studentId: "s1",
+      service: "performance",
+      itemId: "p1",
+    });
+    expect(r.status).toBe(400);
+  });
+});
