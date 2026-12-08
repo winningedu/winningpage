@@ -17,7 +17,7 @@ import { browserTimeZone } from "@/lib/time/zone";
 import { buildReportFileName } from "@/pages/renewal/reportFileName";
 import { problem, renderRoutes, stubApi } from "../testUtils";
 import ReportViewer from "./ReportViewer";
-import type { ServiceKey } from "./types";
+import type { ListedRow, ServiceKey } from "./types";
 
 const pdf = vi.hoisted(() => ({
   download: vi.fn(),
@@ -31,7 +31,7 @@ vi.mock("@/lib/report/downloadReportPdf", () => ({
 
 const ACTIONS = /인쇄|다운|내려받기|PDF|저장|공유|복사|다시 만들기|이어서/;
 
-async function show(service: ServiceKey, body: unknown) {
+async function show(service: ServiceKey, body: unknown, row?: ListedRow) {
   stubApi({
     [`GET /api/console/coaching/report?studentId=s1&service=${service}`]: {
       body,
@@ -45,6 +45,7 @@ async function show(service: ServiceKey, body: unknown) {
           <ReportViewer
             studentId="s1"
             service={service}
+            row={row}
             fallbackTitle="리포트"
             onClose={vi.fn()}
           />
@@ -471,5 +472,58 @@ describe("ReportViewer", () => {
     expect(
       within(viewer).queryByRole("button", { name: "PDF 저장" }),
     ).toBeNull();
+  });
+});
+
+const performanceBody = {
+  service: "performance",
+  title: "수행평가 리포트",
+  design: {
+    sections: [
+      {
+        id: "topic",
+        label: "주제 설계",
+        blocks: [
+          {
+            kind: "keyValue",
+            rows: [{ label: "주제명", content: "광합성 속도" }],
+          },
+        ],
+      },
+    ],
+  },
+  evaluation: {
+    score: 80,
+    summary: "수행평가 종합 의견",
+    sections: [{ id: "fix", label: "보완할 점", text: "근거를 더 쓰세요" }],
+  },
+};
+
+describe("ReportViewer 머리글", () => {
+  it("목록 줄에서 열면 줄 제목을 제목으로, 서비스 이름과 줄 정보를 그 아래 한 줄로 보인다", async () => {
+    const viewer = await show("performance", performanceBody, {
+      title: "함수 탐구",
+      facts: [
+        { label: "과목", value: "수학" },
+        { label: "상태", value: "피드백 완료" },
+      ],
+    });
+    expect(
+      await within(viewer).findByRole("heading", { name: "함수 탐구" }),
+    ).toBeTruthy();
+    const meta = within(viewer).getByTestId("report-meta");
+    expect(meta.textContent).toContain("수행평가");
+    expect(meta.textContent).toContain("수학");
+    expect(meta.textContent).toContain("피드백 완료");
+  });
+
+  it("목록 줄 없이 열면 리포트 제목을 쓰고 서비스 이름만 보인다", async () => {
+    const viewer = await show("performance", performanceBody);
+    expect(
+      await within(viewer).findByRole("heading", { name: "수행평가 리포트" }),
+    ).toBeTruthy();
+    expect(within(viewer).getByTestId("report-meta").textContent).toBe(
+      "수행평가",
+    );
   });
 });

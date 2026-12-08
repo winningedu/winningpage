@@ -32,7 +32,7 @@ import {
 import { browserTimeZone } from "@/lib/time/zone";
 import { buildReportFileName } from "@/pages/renewal/reportFileName";
 import { useConsoleMe } from "../useConsoleMe";
-import type { ServiceKey } from "./types";
+import type { ListedRow, ServiceKey } from "./types";
 import { useReport } from "./useCoaching";
 
 interface ReportPartProps {
@@ -50,6 +50,8 @@ interface ReportViewerProps {
   service: ServiceKey;
   /** 목록 줄 하나의 id. 없으면 가장 최근 리포트다. */
   itemId?: string | undefined;
+  /** 목록 줄에서 열었을 때 그 줄의 제목과 칸. 없으면 리포트 제목만 쓴다. */
+  row?: ListedRow | undefined;
   fallbackTitle: string;
   onClose: () => void;
 }
@@ -88,6 +90,15 @@ function MissingReport({ label }: { label: string }) {
 
 const noop = () => {};
 
+const SERVICE_NAME: Record<ServiceKey, string> = {
+  diagnosis: "학습진단",
+  goal: "목표관리",
+  growth: "성장설계",
+  performance: "수행평가",
+  selfeval: "자기평가",
+  inquiry: "심화탐구",
+};
+
 const PDF_ENDPOINT = "/api/console/coaching/report-pdf";
 
 // 폼 제출(최상위 내비게이션)은 완료 이벤트가 없어 고정 시간 뒤에 버튼을 되살린다.
@@ -100,6 +111,7 @@ export default function ReportViewer({
   studentId,
   service,
   itemId,
+  row,
   fallbackTitle,
   onClose,
 }: ReportViewerProps) {
@@ -112,7 +124,7 @@ export default function ReportViewer({
       /\s+/g,
       " ",
     );
-  const title = report.data?.title ?? fallbackTitle;
+  const title = row?.title ?? report.data?.title ?? fallbackTitle;
   const data = report.data;
   const reportRef = useRef<HTMLDivElement>(null);
   const [pdfState, setPdfState] = useState<"idle" | "busy" | "error">("idle");
@@ -162,15 +174,51 @@ export default function ReportViewer({
         showCloseButton={false}
         aria-describedby={undefined}
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
-        className="coaching-report-viewer h-dvh max-w-none gap-4 overflow-hidden rounded-none p-0 select-none sm:h-[90vh] sm:max-w-[76rem] sm:rounded-2xl"
+        className="coaching-report-viewer h-dvh max-w-none gap-0 overflow-hidden rounded-none p-0 select-none sm:h-[90vh] sm:max-w-[76rem] sm:rounded-2xl"
         onContextMenu={(e) => e.preventDefault()}
       >
         <style>{PRINT_RULE}</style>
-        <DialogTitle className="px-6 pt-6 break-words text-app-section font-semibold text-ink-strong">
-          {title}
-        </DialogTitle>
+        <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 border-b border-line px-6 py-5">
+          <div className="flex min-w-0 flex-col gap-1">
+            <DialogTitle className="break-words text-app-section font-semibold text-ink-strong">
+              {title}
+            </DialogTitle>
+            <p
+              data-testid="report-meta"
+              className="flex flex-wrap gap-x-3 text-app-label text-ink-sub"
+            >
+              <span>{SERVICE_NAME[service]}</span>
+              {row?.facts.map(
+                (fact) =>
+                  fact.value !== "" && (
+                    <span key={fact.label}>{fact.value}</span>
+                  ),
+              )}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {pdfState === "error" && (
+              <p className="text-app-body text-ink-danger">
+                PDF를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요
+              </p>
+            )}
+            {data?.service === "diagnosis" && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={pdfState === "busy"}
+                onClick={() => void savePdf()}
+              >
+                PDF 저장
+              </Button>
+            )}
+            <Button type="button" variant="outline" onClick={onClose}>
+              닫기
+            </Button>
+          </div>
+        </header>
         <div className="relative min-h-0 min-w-0 flex-1">
-          <div className="h-full overflow-y-auto px-6 pb-6">
+          <div className="h-full overflow-y-auto px-6 py-6">
             <div ref={reportRef} className="relative flex flex-col gap-5">
               {report.isPending && (
                 <p className="text-app-body text-ink-sub">불러오는 중</p>
@@ -267,26 +315,6 @@ export default function ReportViewer({
               <span key={i}>{mark}</span>
             ))}
           </div>
-        </div>
-        <div className="flex items-center justify-end gap-2 px-6 pb-6">
-          {pdfState === "error" && (
-            <p className="text-app-body text-ink-danger">
-              PDF를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요
-            </p>
-          )}
-          {data?.service === "diagnosis" && (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={pdfState === "busy"}
-              onClick={() => void savePdf()}
-            >
-              PDF 저장
-            </Button>
-          )}
-          <Button type="button" variant="outline" onClick={onClose}>
-            닫기
-          </Button>
         </div>
       </DialogContentBox>
     </Dialog>

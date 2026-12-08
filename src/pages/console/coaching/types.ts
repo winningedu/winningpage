@@ -10,3 +10,9 @@ export type {
   Signal,
   Target,
 } from "../../../../shared/console/coaching.js";
+
+/** 목록 줄 하나에서 리포트 보기를 열 때 넘기는 줄 정보. 제목은 머리글 제목이고 facts 는 제목을 뺀 칸이다. */
+export interface ListedRow {
+  title: string;
+  facts: { label: string; value: string }[];
+}
