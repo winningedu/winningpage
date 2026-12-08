@@ -25,6 +25,8 @@ export const REFUND_ERROR = {
   ACCOUNT_PARENT_NAMED_NOT_ALLOWED: "WC131",
   /** 환불계좌를 넣을 수 있는 시스템 환불 신청(승인, 가상계좌 주문)이 아니다. */
   ACCOUNT_NOT_SETTABLE: "WC134",
+  /** 관리자가 학부모 승인 전에 반려한 신청이라 학부모가 응답할 수 없다. */
+  ALREADY_REJECTED: "WC155",
 } as const;
 
 const orderId = z.string().min(1);

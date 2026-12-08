@@ -166,6 +166,7 @@ describe("POST /api/mypage/refund-response", () => {
     ["WC029", 400],
     ["WC058", 400],
     ["WC131", 409],
+    ["WC155", 409],
   ])(
     "함수가 %s 로 거부하면 %i 이고 같은 code 를 싣는다",
     async (code, status) => {

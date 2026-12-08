@@ -55,3 +55,26 @@ describe("학생 결제 7일 안 청약철회 신청의 관리자 반려", () =>
     expect(update).not.toMatch(/approval_reject_reason/);
   });
 });
+
+describe("반려된 신청에 학부모가 응답하지 못한다", () => {
+  const sql = migration("_refund_respond_rejected.sql");
+  const body = functionBody(sql, "fn_respond_refund");
+
+  test("status 가 rejected 면 승인, 반려 모두 WC155 로 막고 응답 상태 확인(WC028) 앞에서 본다", () => {
+    expect(body).not.toBe("");
+    const guard = body.search(/v_row\.status = 'rejected'/);
+    expect(guard).toBeGreaterThan(0);
+    expect(body.slice(guard)).toMatch(/^[\s\S]*?errcode = 'WC155'/);
+    expect(body).toContain("이미 반려된 신청입니다.");
+    expect(guard).toBeLessThan(body.indexOf("errcode = 'WC028'"));
+  });
+
+  test("서명, 권한은 그대로다", () => {
+    expect(sql).toMatch(
+      /^revoke all on function public\.fn_respond_refund\(bigint, boolean, text, text, text, text, boolean\) from public, anon;$/m,
+    );
+    expect(sql).toMatch(
+      /^grant execute on function public\.fn_respond_refund\(bigint, boolean, text, text, text, text, boolean\) to authenticated, service_role;$/m,
+    );
+  });
+});
