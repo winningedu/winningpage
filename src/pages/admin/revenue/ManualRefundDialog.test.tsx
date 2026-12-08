@@ -502,13 +502,14 @@ describe("수동처리 창 요청일과 승인 결과", () => {
     fireEvent.click(await approveButton());
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    const [first, second] = http.post.mock.calls as [
-      string,
-      { json: { windowKey: string }; headers: Record<string, string> },
-    ][];
-    expect(second[1].json).toEqual(first[1].json);
-    expect(second[1].headers["Idempotency-Key"]).not.toBe(
-      first[1].headers["Idempotency-Key"],
+    const initOf = (call: number) =>
+      http.post.mock.calls[call]?.[1] as {
+        json: unknown;
+        headers: Record<string, string>;
+      };
+    expect(initOf(1).json).toEqual(initOf(0).json);
+    expect(initOf(1).headers["Idempotency-Key"]).not.toBe(
+      initOf(0).headers["Idempotency-Key"],
     );
   });
 
