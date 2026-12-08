@@ -32,7 +32,9 @@ import {
 import { browserTimeZone } from "@/lib/time/zone";
 import { buildReportFileName } from "@/pages/renewal/reportFileName";
 import { useConsoleMe } from "../useConsoleMe";
+import ReportNotes from "./ReportNotes";
 import ReportTabs from "./ReportTabs";
+import { buildNotes } from "./summaryNotes";
 import type { ListedRow, ReportHalf, ServiceKey } from "./types";
 import { useReport } from "./useCoaching";
 
@@ -234,77 +236,83 @@ export default function ReportViewer({
           <section
             ref={scrollerRef}
             aria-label="리포트 본문"
-            className="h-full overflow-y-auto px-6 py-6"
+            className="h-full overflow-y-auto px-5 py-6"
           >
-            <div
-              ref={reportRef}
-              {...panelProps}
-              className="relative flex flex-col gap-5"
-            >
-              {report.isPending && (
-                <p className="text-app-body text-ink-sub">불러오는 중</p>
-              )}
-              {report.isError && (
-                <p className="text-app-body text-ink-danger">
-                  리포트를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요
-                </p>
-              )}
-              {report.isSuccess && report.data === null && (
-                <p className="text-app-body text-ink-sub">
-                  열람할 리포트가 없어요
-                </p>
-              )}
-              {data?.service === "diagnosis" && (
-                <StoredDiagnosisReport row={data.report} readOnly />
-              )}
-              {data?.service === "performance" &&
-                half === "design" &&
-                data.design && (
-                  <PerformanceReportSurface>
-                    <SectionedReportView
-                      sections={getVisibleSections(data.design.sections)}
-                    />
-                  </PerformanceReportSurface>
+            <div className="mx-auto grid w-full max-w-[76rem] gap-x-6 gap-y-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
+              <ReportNotes notes={buildNotes(data, row)} />
+              <div
+                ref={reportRef}
+                {...panelProps}
+                className="relative flex min-w-0 flex-col gap-5 lg:col-start-2"
+              >
+                {report.isPending && (
+                  <p className="text-app-body text-ink-sub">불러오는 중</p>
                 )}
-              {data?.service === "performance" &&
-                half === "result" &&
-                data.evaluation && (
-                  <PerformanceReportSurface className="flex flex-col gap-10">
-                    <ScoreCard
-                      score={normalizeScore(data.evaluation.score)}
-                      summary={data.evaluation.summary.trim()}
-                    />
-                    <SectionedReportView
-                      sections={getVisibleSections(data.evaluation.sections)}
-                    />
-                  </PerformanceReportSurface>
+                {report.isError && (
+                  <p className="text-app-body text-ink-danger">
+                    리포트를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요
+                  </p>
                 )}
-              {data?.service === "inquiry" &&
-                half === "design" &&
-                data.design && <DesignBody design={data.design} compact />}
-              {data?.service === "inquiry" &&
-                half === "result" &&
-                data.evaluation && (
-                  <EvaluationBody evaluation={data.evaluation} compact />
+                {report.isSuccess && report.data === null && (
+                  <p className="text-app-body text-ink-sub">
+                    열람할 리포트가 없어요
+                  </p>
                 )}
-              {data?.service === "goal" && (
-                // 서버가 이 화면이 그리는 월별 리포트 모양으로 조립해 보낸다(학생 화면과 같은 본문).
-                <GoalMonthlyView
-                  report={data.report as unknown as GoalMonthlyReport}
-                  onMonthChange={setPeriod}
-                />
-              )}
-              {data?.service === "growth" && (
-                <GrowthDesignReportBody
-                  detail={{ timeZone: browserTimeZone(), report: data.report }}
-                />
-              )}
-              {data?.service === "selfeval" && (
-                <SelfevalReportDocument
-                  payload={data.report}
-                  studentName={null}
-                />
-              )}
+                {data?.service === "diagnosis" && (
+                  <StoredDiagnosisReport row={data.report} readOnly />
+                )}
+                {data?.service === "performance" &&
+                  half === "design" &&
+                  data.design && (
+                    <PerformanceReportSurface>
+                      <SectionedReportView
+                        sections={getVisibleSections(data.design.sections)}
+                      />
+                    </PerformanceReportSurface>
+                  )}
+                {data?.service === "performance" &&
+                  half === "result" &&
+                  data.evaluation && (
+                    <PerformanceReportSurface className="flex flex-col gap-10">
+                      <ScoreCard
+                        score={normalizeScore(data.evaluation.score)}
+                        summary={data.evaluation.summary.trim()}
+                      />
+                      <SectionedReportView
+                        sections={getVisibleSections(data.evaluation.sections)}
+                      />
+                    </PerformanceReportSurface>
+                  )}
+                {data?.service === "inquiry" &&
+                  half === "design" &&
+                  data.design && <DesignBody design={data.design} compact />}
+                {data?.service === "inquiry" &&
+                  half === "result" &&
+                  data.evaluation && (
+                    <EvaluationBody evaluation={data.evaluation} compact />
+                  )}
+                {data?.service === "goal" && (
+                  // 서버가 이 화면이 그리는 월별 리포트 모양으로 조립해 보낸다(학생 화면과 같은 본문).
+                  <GoalMonthlyView
+                    report={data.report as unknown as GoalMonthlyReport}
+                    onMonthChange={setPeriod}
+                  />
+                )}
+                {data?.service === "growth" && (
+                  <GrowthDesignReportBody
+                    detail={{
+                      timeZone: browserTimeZone(),
+                      report: data.report,
+                    }}
+                  />
+                )}
+                {data?.service === "selfeval" && (
+                  <SelfevalReportDocument
+                    payload={data.report}
+                    studentName={null}
+                  />
+                )}
+              </div>
             </div>
           </section>
           <div

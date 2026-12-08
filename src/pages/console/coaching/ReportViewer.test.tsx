@@ -586,3 +586,70 @@ describe("ReportViewer 설계 리포트와 결과 리포트", () => {
     },
   );
 });
+
+describe("ReportViewer 왼쪽 요약 칸", () => {
+  const row: ListedRow = {
+    title: "함수 탐구",
+    facts: [
+      { label: "과목", value: "수학" },
+      { label: "상태", value: "피드백 완료" },
+      { label: "점수", value: "" },
+    ],
+  };
+
+  it("수행평가는 줄 정보와 평가 점수, 한 줄 평을 이름과 값 짝으로 보인다", async () => {
+    const viewer = await show("performance", performanceBody, row);
+    const notes = await within(viewer).findByRole("region", { name: "요약" });
+    const pairs = within(notes)
+      .getAllByRole("term")
+      .map((t) => [t.textContent, t.nextElementSibling?.textContent]);
+    expect(pairs).toEqual([
+      ["평가 점수", "80/100"],
+      ["한 줄 평", "수행평가 종합 의견"],
+      ["과목", "수학"],
+      ["상태", "피드백 완료"],
+    ]);
+  });
+
+  it("값이 없는 요약은 만들지 않고 대신 넣는 글도 없다", async () => {
+    const viewer = await show(
+      "performance",
+      {
+        ...performanceBody,
+        evaluation: {
+          ...performanceBody.evaluation,
+          score: null,
+          summary: " ",
+        },
+      },
+      row,
+    );
+    const notes = await within(viewer).findByRole("region", { name: "요약" });
+    expect(
+      within(notes)
+        .getAllByRole("term")
+        .map((t) => t.textContent),
+    ).toEqual(["과목", "상태"]);
+  });
+
+  it("보일 요약이 하나도 없으면 요약 칸을 두지 않는다", async () => {
+    const viewer = await show("performance", {
+      ...performanceBody,
+      evaluation: null,
+    });
+    await within(viewer).findByText("광합성 속도");
+    expect(within(viewer).queryByRole("region", { name: "요약" })).toBeNull();
+  });
+
+  it("평가 점수는 설계 리포트를 보고 있어도 왼쪽에 둔다", async () => {
+    const viewer = await show("performance", performanceBody);
+    fireEvent.click(
+      await within(viewer).findByRole("tab", { name: "설계 리포트" }),
+    );
+    expect(
+      within(within(viewer).getByRole("region", { name: "요약" })).getByText(
+        "평가 점수",
+      ),
+    ).toBeTruthy();
+  });
+});
