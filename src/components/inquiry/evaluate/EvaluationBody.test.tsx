@@ -195,6 +195,66 @@ describe("EvaluationBody 먼저 고칠 것", () => {
   });
 });
 
+describe("EvaluationBody 짧은 글자는 낱말 가운데서 줄을 바꾸지 않는다", () => {
+  const NOWRAP = "whitespace-nowrap";
+
+  test("수준 배지와 점수 칸, 표 머리 칸은 줄을 바꾸지 않는다", () => {
+    render(<EvaluationBody evaluation={evaluation()} />);
+    const table = screen.getByRole("table", { name: "평가표" });
+    expect(within(table).getAllByText("수준 4")[0]?.className).toContain(
+      NOWRAP,
+    );
+    for (const name of ["평가 항목", "점수", "수준", "충족과 미충족"]) {
+      expect(
+        within(table).getByRole("columnheader", { name }).className,
+      ).toContain(NOWRAP);
+    }
+  });
+
+  test("평가 항목 이름은 낱말 사이에서만 줄을 바꾼다", () => {
+    render(<EvaluationBody evaluation={evaluation()} />);
+    const table = screen.getByRole("table", { name: "평가표" });
+    const label = within(table).getAllByRole("rowheader")[0];
+    expect(label?.className).toContain("break-keep");
+    expect(label?.className).not.toContain(NOWRAP);
+  });
+
+  test("먼저 고칠 것 표의 머리 칸과 위치 칸은 줄을 바꾸지 않는다", () => {
+    render(
+      <EvaluationBody
+        evaluation={evaluation({
+          fixFirst: [
+            {
+              location: "III",
+              problem: "규모 보정 과정이 한 줄뿐",
+              impact: "폐사율 비교의 근거가 약해짐",
+              action: "사육두수로 나눈 과정을 적기",
+              check: "계산식이 본문에 있는가",
+            },
+          ],
+        })}
+      />,
+    );
+    const table = screen.getByRole("table", { name: "먼저 고칠 것" });
+    for (const name of ["위치", "확인 기준"]) {
+      expect(
+        within(table).getByRole("columnheader", { name }).className,
+      ).toContain(NOWRAP);
+    }
+    expect(within(table).getByText("Ⅲ절").className).toContain(NOWRAP);
+    expect(
+      within(table).getByText("규모 보정 과정이 한 줄뿐").className,
+    ).not.toContain(NOWRAP);
+  });
+
+  test("충족 배지도 줄을 바꾸지 않는다", () => {
+    render(<EvaluationBody evaluation={evaluation()} />);
+    expect(screen.getByText(/충족$/, { selector: "span" }).className).toContain(
+      NOWRAP,
+    );
+  });
+});
+
 describe("EvaluationBody 필수 수정 목록", () => {
   test("mustFix 가 없으면 그리지 않는다", () => {
     render(<EvaluationBody evaluation={evaluation()} />);

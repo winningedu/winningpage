@@ -21,10 +21,12 @@ interface Props {
 // 평가 리포트 본문. 평가 화면과 보관함 상세가 같은 컴포넌트를 쓴다(계획서 §2 37).
 // 마크다운은 렌더하지 않고 서버가 준 문장을 그대로 텍스트로 그린다.
 const CARD = "rounded-xl border border-border bg-white p-6";
-const TH = "px-3 py-2 text-left text-app-label font-semibold text-ink-sub";
+const TH =
+  "whitespace-nowrap px-3 py-2 text-left text-app-label font-semibold text-ink-sub";
 const TD = "px-3 py-2 align-top text-app-label text-ink-strong";
 const TABLE_WRAP = "overflow-x-auto rounded-lg border border-border";
-const BADGE = "rounded-full px-2 py-0.5 text-app-badge font-semibold";
+const BADGE =
+  "whitespace-nowrap rounded-full px-2 py-0.5 text-app-badge font-semibold";
 
 const TONE_CLASS: Record<LevelTone, string> = {
   good: "bg-surface-04 text-ink-strong",
@@ -61,7 +63,10 @@ function FixTable({ label, rows }: { label: string; rows: FixRow[] }) {
               key={`${r.location}-${r.problem}`}
               className="border-t border-border"
             >
-              <th scope="row" className={`${TD} font-semibold`}>
+              <th
+                scope="row"
+                className={`${TD} whitespace-nowrap font-semibold`}
+              >
                 {r.location}
               </th>
               <td className={TD}>{r.problem}</td>
@@ -138,7 +143,7 @@ export default function EvaluationBody({ evaluation, compact = false }: Props) {
             <tbody>
               {rubricRows.map((r) => (
                 <tr key={r.id} className="border-t border-border">
-                  <th scope="row" className={`${TD} font-semibold`}>
+                  <th scope="row" className={`${TD} break-keep font-semibold`}>
                     {r.label}
                   </th>
                   <td className={`${TD} whitespace-nowrap`}>{r.scoreText}</td>
