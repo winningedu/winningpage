@@ -43,6 +43,14 @@ const row = (id: number, patch: Record<string, unknown>) => ({
   approve_no: `A${id}`,
   easy_pay_provider: null,
   manual_refund_available: false,
+  order_refunded_amount: 0,
+  has_open_request: false,
+  open_refund_request_id: null,
+  has_ledger_row: false,
+  has_cash_pending: false,
+  has_live_pass: true,
+  all_passes_revoked: false,
+  max_refund_amount: 8000,
   ...patch,
 });
 
@@ -52,8 +60,14 @@ const ITEMS = [
     refunded_amount: 3000,
     revenue_status: "refunded",
     manual_refund_available: true,
+    order_refunded_amount: 3000,
   }),
-  row(3, { refunded_amount: 8000, revenue_status: "refunded" }),
+  row(3, {
+    refunded_amount: 8000,
+    revenue_status: "refunded",
+    all_passes_revoked: true,
+    has_live_pass: false,
+  }),
   row(4, {}),
 ];
 

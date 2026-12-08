@@ -85,6 +85,11 @@ const REVENUE_EXPORT_COLUMNS = [
   { key: "revenue_status", label: "상태" },
 ];
 
+// 상세 상태 탭(REV-01#12). 결제대기는 뜻이 정해지지 않아 만들지 않는다.
+const STATUS_TABS = ["결제완료", "환불대기", "환불완료"] as const;
+const STATUS_TAB =
+  "h-auto flex-none px-4 py-2 font-medium group-data-horizontal/tabs:after:bottom-0 data-active:text-primary data-active:after:bg-primary";
+
 function formatMoney(value: number): string {
   return `${Math.round(value).toLocaleString("ko-KR")}원`;
 }
@@ -101,6 +106,7 @@ export default function RevenueAdmin() {
   const activeService = searchParams.get("service") ?? "all";
   const periodFrom = searchParams.get("from") ?? monthStartYmd;
   const periodTo = searchParams.get("to") ?? todayYmd;
+  const activeStatus = searchParams.get("status") ?? "all";
 
   // 올해 1월 1일~오늘. 전체 요약(REV-01#4)의 주간, 월간, 연간 금액을 이 한 번의 조회로
   // 다 계산한다(올해가 나머지 둘을 포함한다). 기간 선택과 상관없이 같다.
@@ -201,6 +207,18 @@ export default function RevenueAdmin() {
     );
   }
 
+  function selectStatus(status: string) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (status === "all") next.delete("status");
+        else next.set("status", status);
+        return next;
+      },
+      { replace: true },
+    );
+  }
+
   function refresh() {
     void queryClient.resetQueries({ queryKey: revenueRowsKey });
   }
@@ -227,6 +245,25 @@ export default function RevenueAdmin() {
     [periodRows, activeService],
   );
 
+  // 상세 표와 내려받기는 고른 상태 탭의 줄만 본다(REV-01#12, #18). 탭 괄호 안은 서비스 탭을 건 줄의 건수다.
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const row of filteredPeriod) {
+      const { label } = revenueStatusWord(row);
+      counts[label] = (counts[label] ?? 0) + 1;
+    }
+    return counts;
+  }, [filteredPeriod]);
+  const detailRows = useMemo(
+    () =>
+      activeStatus === "all"
+        ? filteredPeriod
+        : filteredPeriod.filter(
+            (row) => revenueStatusWord(row).label === activeStatus,
+          ),
+    [filteredPeriod, activeStatus],
+  );
+
   const overview = useMemo(
     () => buildOverview(filteredYear, todayYmd, timeZone),
     [filteredYear, todayYmd, timeZone],
@@ -238,7 +275,7 @@ export default function RevenueAdmin() {
   function exportRevenue() {
     downloadCsv(
       `매출및결제_${periodFrom}_${periodTo}.csv`,
-      filteredPeriod.map((row) => ({
+      detailRows.map((row) => ({
         ...row,
         payment_method_label: paymentMethodLabel(row),
         approval_label: approvalLabel(row),
@@ -248,7 +285,7 @@ export default function RevenueAdmin() {
   }
 
   function requestExport() {
-    if (filteredPeriod.length === 0) {
+    if (detailRows.length === 0) {
       toastWarning("내보낼 표 데이터가 없습니다.");
       return;
     }
@@ -257,8 +294,8 @@ export default function RevenueAdmin() {
       action: "download",
       resourceKey: "revenue",
       title: "매출 및 결제 다운로드",
-      description: `${periodFrom} ~ ${periodTo} 결제 ${filteredPeriod.length.toLocaleString()}건(결제자 이름·이메일 포함)이 CSV 파일로 저장됩니다.`,
-      rowCount: filteredPeriod.length,
+      description: `${periodFrom} ~ ${periodTo} 결제 ${detailRows.length.toLocaleString()}건(결제자 이름·이메일 포함)이 CSV 파일로 저장됩니다.`,
+      rowCount: detailRows.length,
       onGranted: exportRevenue,
     });
   }
@@ -395,6 +432,22 @@ export default function RevenueAdmin() {
             엑셀 다운로드
           </Button>
         </div>
+        <Tabs value={activeStatus} onValueChange={selectStatus}>
+          <TabsList
+            variant="line"
+            aria-label="상태"
+            className="group-data-horizontal/tabs:h-auto w-full flex-wrap justify-start border-b border-border bg-white px-6 shadow-sm"
+          >
+            <TabsTrigger value="all" className={STATUS_TAB}>
+              전체({filteredPeriod.length})
+            </TabsTrigger>
+            {STATUS_TABS.map((label) => (
+              <TabsTrigger key={label} value={label} className={STATUS_TAB}>
+                {label}({statusCounts[label] ?? 0})
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
         {loading ? (
           <AdminTableSkeleton
             columns={11}
@@ -444,7 +497,7 @@ export default function RevenueAdmin() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredPeriod.length === 0 ? (
+                {detailRows.length === 0 ? (
                   <TableRow>
                     <TableCell
                       colSpan={11}
@@ -454,7 +507,7 @@ export default function RevenueAdmin() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredPeriod.map((row) => (
+                  detailRows.map((row) => (
                     <TableRow key={row.order_item_id}>
                       <TableCell className="px-4 py-3">
                         {row.paid_at
@@ -489,7 +542,13 @@ export default function RevenueAdmin() {
                         {(() => {
                           const word = revenueStatusWord(row);
                           return (
-                            <span className="text-gray-600">
+                            <span
+                              className={
+                                word.label === "환불대기"
+                                  ? "text-destructive"
+                                  : "text-gray-600"
+                              }
+                            >
                               {word.label}
                               {word.partial && (
                                 <span className="ml-1 text-xs text-destructive">

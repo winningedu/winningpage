@@ -8,6 +8,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -206,9 +207,13 @@ test("서비스 목록 조회가 실패하면 전체 탭만 남는다", async ()
       expect.anything(),
     ),
   );
-  expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-    "전체",
-  ]);
+  // 첫 탭 줄이 서비스 탭이다(그 아래 "상태" 탭 줄은 상세 상태 탭).
+  const serviceTabs = screen.getAllByRole("tablist")[0] as HTMLElement;
+  expect(
+    within(serviceTabs)
+      .getAllByRole("tab")
+      .map((tab) => tab.textContent),
+  ).toEqual(["전체"]);
 });
 
 test("행 조회가 실패하면 서버 메시지와 함께 알린다", async () => {
