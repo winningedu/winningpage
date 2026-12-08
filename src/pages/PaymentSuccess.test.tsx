@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { trackEvent } from "@/lib/analytics";
 import PaymentSuccess from "./PaymentSuccess";
@@ -15,6 +15,11 @@ vi.mock("@/hooks/usePaymentConfirmation", () => ({
 }));
 vi.mock("@/hooks/useMemberType", () => ({
   useMemberType: () => ({ kind: "student" }),
+}));
+vi.mock("@/components/checkout/OrderContractDetails", () => ({
+  default: ({ orderId }: { orderId: string }) => (
+    <p>{`계약 내용 블록 ${orderId}`}</p>
+  ),
 }));
 vi.mock("@/hooks/useSignupEnabled", () => ({
   useSignupEnabled: () => false,
@@ -65,5 +70,53 @@ describe("PaymentSuccess 카카오 문의 클릭 이벤트", () => {
     expect(trackEvent).toHaveBeenCalledWith("kakao_inquiry_click", {
       location: "payment",
     });
+  });
+});
+
+describe("PaymentSuccess 계약 내용", () => {
+  it("결제가 끝나면 주문의 계약 내용 블록을 보인다(결제자가 누구든 같다)", () => {
+    mocks.confirmation = {
+      status: "done",
+      errorMsg: "",
+      payment: { status: "DONE", totalAmount: 1000, access: { ok: true } },
+    };
+    renderPage();
+
+    expect(screen.getByText("계약 내용 블록 o1")).toBeInTheDocument();
+  });
+
+  it("결제를 확인하지 못한 화면에는 보이지 않는다", () => {
+    mocks.confirmation = { status: "error", errorMsg: "x", payment: null };
+    renderPage();
+
+    expect(screen.queryByText(/계약 내용 블록/)).not.toBeInTheDocument();
+  });
+});
+
+function LoginProbe() {
+  const { pathname, search } = useLocation();
+  return <p>{`${pathname}${search}`}</p>;
+}
+
+describe("PaymentSuccess 로그인 필요", () => {
+  it("승인에 로그인이 필요하면 같은 성공 주소(쿼리 포함)를 redirect 로 달아 로그인으로 보낸다", () => {
+    mocks.confirmation = {
+      status: "login_required",
+      errorMsg: "",
+      payment: null,
+    };
+    const success = "/payment/success?paymentKey=pk&orderId=o1&amount=1000";
+    render(
+      <MemoryRouter initialEntries={[success]}>
+        <Routes>
+          <Route path="/payment/success" element={<PaymentSuccess />} />
+          <Route path="/login" element={<LoginProbe />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByText(`/login?redirect=${encodeURIComponent(success)}`),
+    ).toBeInTheDocument();
   });
 });

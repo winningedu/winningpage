@@ -1,0 +1,32 @@
+// 상품 목록 칸 표시 함수. 화면과 엑셀 내려받기가 같은 계산을 쓴다.
+
+import { formatDate } from "@/lib/time/format";
+
+/** 정상가 대비 할인율(반올림한 정수 %). 할인이 없으면 null. */
+export function discountRate(listPrice: number, price: number): number | null {
+  if (listPrice <= 0 || price >= listPrice) return null;
+  return Math.round(((listPrice - price) / listPrice) * 100);
+}
+
+export function moneyText(amount: number): string {
+  return `${amount.toLocaleString("ko-KR")}원`;
+}
+
+export function discountText(listPrice: number, price: number): string {
+  const rate = discountRate(listPrice, price);
+  return rate === null ? "-" : `${rate}%`;
+}
+
+/** 판매가 칸. 할인이 있을 때만 금액을 보이고 없으면 하이픈이다. */
+export function salePriceText(listPrice: number, price: number): string {
+  return discountRate(listPrice, price) === null ? "-" : moneyText(price);
+}
+
+export function statusText(isActive: boolean): string {
+  return isActive ? "판매 중" : "숨김";
+}
+
+/** 등록 시각을 보는 사람의 브라우저 시간대 날짜 'YYYY. MM. DD' 로 보인다. tz 는 테스트용이다. */
+export function registeredDateText(instant: string, tz?: string): string {
+  return formatDate(instant, tz).replaceAll("-", ". ");
+}

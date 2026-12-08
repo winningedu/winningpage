@@ -1,0 +1,83 @@
+// GET /api/mypage/orders
+// Authorization: Bearer <access_token>
+//
+// 마이페이지 결제 내역: 본인이 결제했거나 신청한 주문과, 본인이 낸 환불 신청. 계약은 shared/mypage/orders.ts 다.
+// 두 조회는 옛 브라우저 조회(useMyPageOrders)와 같다. 호출자 토큰의 클라이언트로 읽어 orders, refund_requests RLS 가 그대로 적용된다.
+//   주문은 쌍 구조(sql/68)라 orders.user_id(결제자)와 student_profile_id(학생)를 OR 로 함께 본다.
+//   가상계좌는 승인 직후 paid 가 아니라 waiting_deposit 이라 두 상태를 함께 읽는다. 부가세와 카드, 가상계좌, 간편결제, 현금영수증은
+//   토스 승인 응답(orders.raw)의 필요한 값만 JSON 경로로 뽑는다(raw 전체는 행당 수 KB).
+//   환불 신청도 두 축(student_profile_id, parent_profile_id)으로 함께 본다.
+//
+//   200 { orders, refunds }   401 UNAUTHENTICATED   500
+
+import type { z } from "zod";
+import type { myOrdersResponse } from "../../../shared/mypage/orders.js";
+import { userFactory } from "../../_lib/hono/factory.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { user } from "../../_lib/hono/user.js";
+import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
+
+type OrdersBody = z.output<typeof myOrdersResponse>;
+
+const guard = user({
+  unhandledMessage: "결제 내역을 불러오지 못했습니다.",
+  logLabel: "mypage/orders",
+  headers: { "Cache-Control": "no-store" },
+});
+
+const ORDER_COLUMNS =
+  "id, order_name, amount, paid_at, status, approval_status, approval_method, reject_reason, method, vat:raw->>vat, card:raw->card, virtual_account:raw->virtualAccount, easy_pay:raw->easyPay, cash_receipt:raw->cashReceipt, approved_at:raw->>approvedAt, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title))";
+
+const REFUND_COLUMNS =
+  "id, order_id, order_name, amount, gross_amount, reason, status, approval_status, student_profile_id, created_at, quote, order_item_ids, terms_version, account_parent_named, created_by_system, refund_bank";
+
+export const orders = userFactory
+  .createApp()
+  .get("/", guard, async (c) => {
+    const client = createSupabaseUserClient(c.var.token);
+    const me = c.var.user.id;
+    const [orderRows, refundRows] = await Promise.all([
+      client
+        .from("orders")
+        .select(ORDER_COLUMNS)
+        // 동의만 한 주문은 결제자(user_id)가 학생이라 학부모는 parent_profile_id 로 찾는다. 학부모 결제 주문은 둘이 같아 결과가 같다.
+        .or(`parent_profile_id.eq.${me},student_profile_id.eq.${me}`)
+        .in("status", [
+          "pending",
+          "paid",
+          "waiting_deposit",
+          "canceled",
+          "refunded",
+        ])
+        // waiting_deposit 은 paid_at 이 null 이라 paid_at 정렬이 불안정하다. created_at 은 항상 있다.
+        .order("created_at", { ascending: false })
+        .overrideTypes<OrdersBody["orders"], { merge: false }>(),
+      client
+        .from("refund_requests")
+        .select(REFUND_COLUMNS)
+        .or(`student_profile_id.eq.${me},parent_profile_id.eq.${me}`)
+        .order("created_at", { ascending: false }),
+    ]);
+    if (orderRows.error) throw orderRows.error;
+    if (refundRows.error) throw refundRows.error;
+    // 닫힌 주문에 들어온 가상계좌 입금의 시스템 환불 신청(승인)은 학부모가 환불계좌를 넣어야 관리자가 처리한다(POST /api/mypage/refund-account).
+    // 은행 이름은 이 판정에만 쓰고 응답에 싣지 않는다.
+    const virtualAccountOrders = new Set(
+      orderRows.data
+        .filter((order) => order.virtual_account !== null)
+        .map((order) => order.id),
+    );
+    const refunds = refundRows.data.map(({ refund_bank, ...refund }) => ({
+      ...refund,
+      needs_refund_account:
+        refund.created_by_system &&
+        refund.status === "approved" &&
+        refund_bank === null &&
+        virtualAccountOrders.has(refund.order_id),
+    }));
+    return c.json({
+      orders: orderRows.data,
+      refunds,
+    } satisfies OrdersBody);
+  })
+  .all("/", methodNotAllowed("GET"));

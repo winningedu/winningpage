@@ -26,7 +26,9 @@ import {
 import {
   boolText,
   COUPON_SAVE_ERROR_TEXT,
+  DISCOUNT_TYPE_OPTIONS,
   dateTimeText,
+  discountSizeText,
   FIELD_LABEL,
   FieldName,
   GIFT_CODE_PRESET_HINT_TEXT,
@@ -39,12 +41,14 @@ import {
   SLUG_DUPLICATE_TEXT,
   TITLE,
   UNSAVED_CONFIRM_TEXT,
+  VALID_PERIOD_ORDER_TEXT,
 } from "./copy";
 import {
   emptyForm,
   FORM_KEYS,
   formToPayload,
   generateGiftCode,
+  isFieldShown,
   NULLABLE_KEYS,
   rowToForm,
   validateForm,
@@ -181,6 +185,10 @@ function CouponFormView({
         toastWarning(ORG_CODE_GRANTED_CONFLICT_TEXT);
         return;
       }
+      if (invalidKey === "valid_from") {
+        toastWarning(VALID_PERIOD_ORDER_TEXT);
+        return;
+      }
       toastWarning(
         `${FIELD_LABEL[invalidKey] ?? invalidKey} 항목을 입력해주세요.`,
       );
@@ -229,7 +237,7 @@ function CouponFormView({
           </div>
         )}
 
-        {FORM_KEYS.map((key) => (
+        {FORM_KEYS.filter((key) => isFieldShown(form, key)).map((key) => (
           <div
             key={key}
             className="grid grid-cols-[13.75rem_1fr] border-b border-border"
@@ -244,8 +252,10 @@ function CouponFormView({
                  , 셋만 별표가 없다. */}
               {key !== "code" &&
                 key !== "tenant_id" &&
+                key !== "valid_from" &&
                 key !== "stackable" &&
-                key !== "grant_on_signup" && (
+                key !== "grant_on_signup" &&
+                key !== "max_discount_amount" && (
                   <span className="ml-1 text-red-500">*</span>
                 )}
             </div>
@@ -371,7 +381,7 @@ function CouponFormView({
                       <span className="font-mono">{slugConflict.slug}</span>
                       <span className="mx-2">{slugConflict.title}</span>
                       <span className="text-blue-600">
-                        {moneyText(slugConflict.discount_amount)}
+                        {discountSizeText(slugConflict)}
                       </span>
                       <span className="ml-2 text-gray-500">
                         {boolText(slugConflict.is_active)}
@@ -379,6 +389,19 @@ function CouponFormView({
                     </div>
                   )}
                 </>
+              )}
+
+              {key === "valid_from" && (
+                // 운영자가 넣는 달력 날짜라 시, 분 없이 날짜만 고른다. 비우면 시작일 없음이다.
+                <span className="block w-40">
+                  <Input
+                    type="date"
+                    aria-label={FIELD_LABEL.valid_from}
+                    value={form.valid_from}
+                    onChange={(e) => patch({ valid_from: e.target.value })}
+                    className={INPUT_CLASS}
+                  />
+                </span>
               )}
 
               {key === "title" && (
@@ -439,13 +462,63 @@ function CouponFormView({
                 </div>
               )}
 
-              {(key === "discount_amount" || key === "min_amount") && (
+              {key === "discount_type" && (
+                // 혜택 종류(CPN-02#4). 서비스 제공은 아직 정하지 않은 칸이 많아 두지 않는다.
+                <div className="flex flex-col gap-2">
+                  {DISCOUNT_TYPE_OPTIONS.map((option) => (
+                    <div key={option.value} className="flex items-center gap-3">
+                      <label className="inline-flex items-center gap-2 text-sm font-bold">
+                        <input
+                          type="radio"
+                          name="discount_type"
+                          className="accent-primary"
+                          checked={form.discount_type === option.value}
+                          onChange={() =>
+                            patch({ discount_type: option.value })
+                          }
+                        />
+                        {option.label}
+                      </label>
+                      <span className="text-xs text-muted-foreground">
+                        {option.description}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {key === "discount_rate" && (
+                <div className="flex items-center gap-3">
+                  <span className="w-40">
+                    <Input
+                      type="number"
+                      aria-label={FIELD_LABEL.discount_rate}
+                      min={1}
+                      max={99}
+                      placeholder="0"
+                      value={form.discount_rate}
+                      onChange={(e) =>
+                        patch({
+                          discount_rate: e.target.value.replace(/[^0-9]/g, ""),
+                        })
+                      }
+                      className={INPUT_CLASS}
+                    />
+                  </span>
+                  <span className="text-sm font-bold">%</span>
+                </div>
+              )}
+
+              {(key === "discount_amount" ||
+                key === "max_discount_amount" ||
+                key === "min_amount") && (
                 <div className="flex items-center gap-3">
                   <span className="w-40">
                     <Input
                       type="number"
                       aria-label={FIELD_LABEL[key]}
-                      min={key === "discount_amount" ? 1 : 0}
+                      min={key === "min_amount" ? 0 : 1}
+                      placeholder="0"
                       value={form[key]}
                       onChange={(e) =>
                         patch({ [key]: e.target.value.replace(/[^0-9]/g, "") })
@@ -455,9 +528,12 @@ function CouponFormView({
                   </span>
                   {/* 금액을 사람이 읽는 형태로 함께 보여준다, 자릿수 오입력
                       (2,000 과 20,000)이 이 도메인의 실제 사고 유형이었다. */}
-                  <span className="text-sm font-bold text-blue-600">
-                    {moneyText(form[key] === "" ? 0 : form[key])}
-                  </span>
+                  {/* 넣지 않아도 되는 최대 할인 금액은 비어 있으면 금액을 보이지 않는다. */}
+                  {!(key === "max_discount_amount" && form[key] === "") && (
+                    <span className="text-sm font-bold text-blue-600">
+                      {moneyText(form[key] === "" ? 0 : form[key])}
+                    </span>
+                  )}
                 </div>
               )}
 

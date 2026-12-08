@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import successCheck from "@/assets/checkout/success-check-60.svg";
@@ -5,16 +6,17 @@ import ConfirmModal from "@/components/checkout/ConfirmModal";
 import ServiceCatalog from "@/components/pricing/ServiceCatalog";
 import { useAuth } from "@/context/AuthProvider";
 import { formatKRW, SERVICE_NOTICES } from "@/data/pricingCatalog";
-import { apiFetch, getAuthHeader } from "@/lib/apiFetch";
 import { fetchEntitlement } from "@/lib/entitlement";
+import { ApiError, hasSession } from "@/lib/http/client";
 import { getApprovedParentLink, linkCodeLabel } from "@/lib/parentLink";
 import {
   filterOrgProducts,
   useMatchedTenantIds,
   useProducts,
 } from "@/lib/products";
-import { supabase } from "@/lib/supabase";
+import { REQUEST_ENROLLMENT_CODE } from "../../../shared/payment/request-enrollment.js";
 import AddonSection from "./AddonSection";
+import { purchasedProductsQuery, useRequestEnrollment } from "./api";
 
 // 부산캠퍼스 특가(2026-09-01, supabase/migrations/20260901050445) 학생당 1회
 // 구매 제한 — 서버는 WC066 으로 이미 막지만(fn_request_enrollment), UX상
@@ -130,7 +132,7 @@ export default function StudentEnrollmentRequest() {
 
   // org 한정 상품 노출 필터(2026-09-01) — 학생 본인 기준(fn_matched_tenant_ids 를
   // 인자 없이 호출 → 본인 + 연결된 학부모의 소속). 표시 전용, 정본은
-  // fn_request_enrollment 의 서버 재검증(api/_routes/request-enrollment.ts WC064 매핑).
+  // fn_request_enrollment 의 서버 재검증(api/_routes/payment/request-enrollment.ts WC064 매핑).
   const { ids: matchedTenantIds } = useMatchedTenantIds();
   const orgFilteredServices = useMemo(
     () => filterOrgProducts(filteredServices, matchedTenantIds),
@@ -143,35 +145,20 @@ export default function StudentEnrollmentRequest() {
   // 세션은 AuthProvider(전역 단일 구독)에서 읽는다(명세 B-3 §4).
   const { user } = useAuth();
 
-  // 부산캠퍼스 특가 학생당 1회 구매 제한(위 상단 주석) — 본인 orders 는 RLS로
-  // 조회 가능하다. 서버(fn_request_enrollment WC066)가 정본이고 이건 UX 전용.
-  const [hasPurchasedBusan9900, setHasPurchasedBusan9900] = useState(false);
-  useEffect(() => {
-    if (!user) return undefined;
-    let alive = true;
-    (async () => {
-      const { data, error: purchaseError } = await supabase
-        .from("orders")
-        .select("id, order_items(product_slug)")
-        .eq("student_profile_id", user.id)
-        .in("status", ["paid", "waiting_deposit"]);
-      if (!alive) return;
-      if (purchaseError) {
-        console.warn("구매 이력 조회 실패:", purchaseError.message);
-        return;
-      }
-      const purchased = (data || []).some((o) =>
-        (o.order_items || []).some(
-          (it: { product_slug: string | null }) =>
-            it.product_slug === "busan-9900",
-        ),
-      );
-      setHasPurchasedBusan9900(purchased);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [user]);
+  // 부산캠퍼스 특가 학생당 1회 구매 제한(위 상단 주석), 본인 orders 는 서버가 호출자
+  // 토큰으로 읽어 RLS 가 그대로 적용된다. 서버(fn_request_enrollment WC066)가 정본이고
+  // 이건 UX 전용이라 읽기가 실패하면 감추지 않는다.
+  const requestEnrollment = useRequestEnrollment();
+  const purchased = useQuery({
+    ...purchasedProductsQuery(),
+    enabled: Boolean(user),
+  });
+  if (purchased.error) {
+    console.warn("구매 이력 조회 실패:", purchased.error.message);
+  }
+  const hasPurchasedBusan9900 = (purchased.data?.items ?? []).some(
+    (it) => it.product_slug === "busan-9900",
+  );
 
   const visibleServices = useMemo(
     () =>
@@ -291,74 +278,48 @@ export default function StudentEnrollmentRequest() {
       // 학부모 연결 판정 — 버튼은 처음부터 비활성화하지 않는다(시안 B는 "시도 후
       // 실패" 모달이다, 팀 리드 지시). 연결이 없으면 여기서 모달을 띄우고 중단한다.
       // (서버도 같은 판정을 다시 한다 — 이 클라이언트 조회는 UX 용이고, 신뢰
-      // 경계는 api/_routes/request-enrollment.js 다.)
+      // 경계는 api/_routes/payment/request-enrollment.ts 다.)
       const parentLink = await getApprovedParentLink(user.id);
       if (!parentLink) {
         setShowFailModal(true);
         return;
       }
 
-      const authHeader = await getAuthHeader();
-      if (!authHeader) {
+      // 로그인 세션이 없으면 서버를 부르지 않고 같은 실패 모달을 띄운다.
+      if (!(await hasSession())) {
         setShowFailModal(true);
         return;
       }
 
-      let response: Response | undefined;
-      let payload:
-        | {
-            error?: string;
-            orderId?: string;
-            amount?: number;
-            parentName?: string | null;
-          }
-        | undefined;
+      // id 만 보낸다, parentProfileId, 금액류는 서버가 신뢰하지 않고 무시한다
+      // (api/_routes/payment/request-enrollment.ts 신뢰 경계 주석 참고).
+      let created: Awaited<ReturnType<typeof requestEnrollment.mutateAsync>>;
       try {
-        response = await apiFetch("/api/request-enrollment", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...authHeader,
-          },
-          // id 만 보낸다 — parentProfileId·금액류는 서버가 신뢰하지 않고 무시한다
-          // (api/_routes/request-enrollment.js 신뢰 경계 주석 참고).
-          body: JSON.stringify({
-            items: [
-              ...selectedItems.map((i) => ({ id: i.id })),
-              ...addonItems.map((i) => ({ id: i.id, quantity: i.quantity })),
-            ],
-          }),
+        created = await requestEnrollment.mutateAsync({
+          items: [
+            ...selectedItems.map((i) => ({ id: i.id })),
+            ...addonItems.map((i) => ({ id: i.id, quantity: i.quantity })),
+          ],
         });
-        payload = await response.json();
-      } catch {
-        setSubmitError(GENERIC_SUBMIT_FAIL);
-        return;
-      }
-
-      if (!response.ok) {
-        if (payload?.error === "no_linked_parent") {
+      } catch (error) {
+        const code = error instanceof ApiError ? error.code : "";
+        if (code === REQUEST_ENROLLMENT_CODE.NO_LINKED_PARENT) {
           setShowFailModal(true);
-          return;
-        }
-        if (payload?.error === "addon_requires_live_grant") {
+        } else if (code === REQUEST_ENROLLMENT_CODE.ADDON_REQUIRES_LIVE_GRANT) {
           setSubmitError(ADDON_REQUIRES_GRANT_FAIL);
-          return;
-        }
-        if (payload?.error === "duplicate_open_request") {
+        } else if (code === REQUEST_ENROLLMENT_CODE.DUPLICATE_OPEN_REQUEST) {
           setSubmitError(DUPLICATE_REQUEST_FAIL);
-          return;
+        } else {
+          setSubmitError(GENERIC_SUBMIT_FAIL);
         }
-        setSubmitError(GENERIC_SUBMIT_FAIL);
         return;
       }
 
       // 서버가 실제로 만든 주문의 id/금액을 그대로 쓴다(표시가는 서버 신뢰값).
-      // response.ok=true 경로에서 payload/orderId/amount는 기존에도 항상 있다고
-      // 가정해온 값 — 타입만 좁힌다(런타임 동작 변경 없음, 실제 누락 가능성은 보고).
       setCompletedOrder({
-        id: payload!.orderId!,
-        amount: payload!.amount!,
-        parentName: payload!.parentName ?? null,
+        id: created.orderId,
+        amount: created.amount,
+        parentName: created.parentName,
       });
     } finally {
       setSubmitting(false);
@@ -405,7 +366,7 @@ export default function StudentEnrollmentRequest() {
                 {completedOrder.id}
               </dd>
             </div>
-            {/* 연결된 학부모 — api/_routes/request-enrollment.ts 가 조회한 parentName을
+            {/* 연결된 학부모, api/_routes/payment/request-enrollment.ts 가 조회한 parentName을
                 그대로 표시만 한다(QA F2, 2026-08-27). */}
             <div className="flex items-center justify-between gap-4 bg-white px-4 py-3">
               <dt className="shrink-0 text-[0.875rem] font-medium text-ink">

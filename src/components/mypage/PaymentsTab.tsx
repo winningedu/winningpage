@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useNavigate } from "react-router";
 import { useAuth } from "@/context/AuthProvider";
-import { supabase } from "@/lib/supabase";
+import { useMyProfile, useStudentParent } from "@/lib/mypage/hooks";
 import PaymentDetailModal from "./PaymentDetailModal";
 import PaymentStatusBadge from "./PaymentStatusBadge";
 import PaymentTable from "./PaymentTable";
@@ -9,6 +10,7 @@ import {
   formatOrderId,
   formatProductNames,
   resolveOrderStatus,
+  resolvePendingOrderStatus,
 } from "./paymentRows";
 import RefundNoticeModal from "./RefundNoticeModal";
 import RefundRequestModal from "./RefundRequestModal";
@@ -47,12 +49,13 @@ const STUDENT_HEADERS = {
 
 type Order = {
   id: string;
-  order_name?: string;
+  order_name?: string | null;
   amount: number;
   created_at?: string;
-  paid_at?: string;
+  paid_at?: string | null;
   status?: string;
   approval_status?: string;
+  approval_method?: string;
   reject_reason?: string | null;
   is_fake_entitlement?: boolean;
   order_items?: { name: string; product_id?: string | null }[];
@@ -75,9 +78,7 @@ type Refund = {
 // (아직 학부모 승인/거절 전, 결제 자체가 시작되지 않음)만 학생 고유 분기다.
 function resolveStudentStatus(order: Order, refunds: Refund[]) {
   if (order.status === "pending") {
-    return order.approval_status === "approved"
-      ? "enrollment_approved"
-      : "enrollment_requested";
+    return resolvePendingOrderStatus(order, "student");
   }
   return resolveOrderStatus(order, refunds);
 }
@@ -96,41 +97,23 @@ export default function PaymentsTab({
   const [detailOrder, setDetailOrder] = useState<Order | null>(null);
   const [refundOrder, setRefundOrder] = useState<Order | null>(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
-  const [names, setNames] = useState({ student: "", parent: "" });
-
+  const navigate = useNavigate();
   // 세션은 AuthProvider(전역 단일 구독)에서 읽는다(명세 B-3 §4).
   const { userId: uid } = useAuth();
 
   // 신청 상세 모달이 "신청자 / 결제담당"을 보여주려면 두 이름이 필요하다.
-  // 본인 이름은 profiles 에서 바로 읽지만, 학부모 이름은 못 읽는다 —
-  // profiles_select_own 이 본인 행만 열어 주기 때문이다. 그래서 학부모는
-  // fn_student_parent(sql/77)로 받는다(fn_parent_children 의 반대 방향).
-  useEffect(() => {
-    let alive = true;
-    if (!uid) return undefined;
+  // 본인 이름은 내 프로필(GET /api/mypage/profile)에서, 학부모 이름은
+  // GET /api/mypage/student-parent(fn_student_parent, sql/77)에서 읽는다.
+  // 학부모 행은 profiles_select_own 이 본인 행만 열어 주므로 직접 못 읽는다.
+  // 두 읽기는 서로 독립이라 하나가 실패해도 다른 하나의 이름은 보인다.
+  const profile = useMyProfile(!!uid);
+  const studentParent = useStudentParent(!!uid);
 
-    (async () => {
-      const [me, parent] = await Promise.all([
-        supabase.from("profiles").select("name").eq("id", uid).maybeSingle(),
-        supabase.rpc("fn_student_parent"),
-      ]);
-
-      if (!alive) return;
-
-      // RPC 는 approved 를 먼저 정렬해 돌려준다 — 첫 행만 쓴다.
-      const parentRow = Array.isArray(parent.data) ? parent.data[0] : null;
-      if (parent.error) console.warn("학부모 조회 실패:", parent.error.message);
-
-      setNames({
-        student: me.data?.name || "",
-        parent: parentRow?.parent_name || "",
-      });
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, [uid]);
+  // 서버는 approved 를 먼저 정렬해 돌려준다, 첫 행만 쓴다.
+  const names = {
+    student: profile.data?.name || "",
+    parent: studentParent.data?.items[0]?.parent_name || "",
+  };
 
   const detailOrderStatus = detailOrder
     ? resolveStudentStatus(detailOrder, refunds)
@@ -156,7 +139,19 @@ export default function PaymentsTab({
           ...(o.is_fake_entitlement && { note: "(개발용)" }),
           raw: o,
         }))}
-        onSelect={(row) => setDetailOrder(row.raw as Order)}
+        onSelect={(row) => {
+          const order = row.raw as Order;
+          // 학부모가 동의한 주문은 배지 문구("결제하기") 그대로 학생 결제 화면으로 간다.
+          if (
+            order.status === "pending" &&
+            resolvePendingOrderStatus(order, "student") ===
+              "student_consent_pay"
+          ) {
+            navigate(`/checkout?order=${encodeURIComponent(order.id)}`);
+            return;
+          }
+          setDetailOrder(order);
+        }}
         renderStatus={(row) => (
           <PaymentStatusBadge
             status={resolveStudentStatus(row.raw as Order, refunds)}

@@ -1,4 +1,6 @@
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
+import type { z } from "zod";
 import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import ModalFooter from "@/components/mypage/modal/ModalFooter";
@@ -8,7 +10,12 @@ import RefundAccountFields from "@/components/mypage/RefundAccountFields";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatKRW } from "@/data/pricingCatalog";
 import type { VirtualAccountInfo } from "@/hooks/usePaymentConfirmation";
-import { supabase } from "@/lib/supabase";
+import { ApiError, api } from "@/lib/http/client";
+import {
+  orderItemsResponse,
+  type respondRefundBody,
+  respondRefundResponse,
+} from "../../../../shared/mypage/refund.js";
 
 // 학부모 환불 확인 모달 — 자녀가 보낸 환불 요청을 승인/반려한다.
 //
@@ -36,7 +43,10 @@ const RESPOND_ERROR_TEXT = {
   WC027: "이 환불 요청에 응답할 권한이 없습니다.",
   WC028: "이미 응답한 환불 요청입니다.",
   WC029: "반려 사유를 입력해 주세요.",
+  WC155: "이미 반려된 신청입니다.",
   WC058: "가상계좌 환불은 환불계좌(은행/계좌번호/예금주) 입력이 필요합니다.",
+  WC131:
+    "학생 명의 계좌가 없다는 선택은 학생이 결제한 가상계좌 주문에만 할 수 있습니다.",
 };
 const RESPOND_UNKNOWN_ERROR_TEXT =
   "처리에 실패했습니다. 잠시 후 다시 시도해 주세요.";
@@ -56,6 +66,8 @@ type RefundRequestRow = {
   quote?: unknown;
   // NULL/빈 배열이면 주문 전체 환불, 값이 있으면 그 order_item_id 들만 대상.
   order_item_ids?: number[] | null;
+  // 학생이 결제한 가상계좌 주문에서 학생 명의 계좌가 없어 학부모 명의 계좌로 받는 신청이다.
+  account_parent_named?: boolean;
 };
 
 type RefundQuoteLine = {
@@ -77,6 +89,8 @@ type RefundApprovalModalProps = {
   open: boolean;
   request: RefundRequestRow | null;
   virtualAccount?: VirtualAccountInfo | null;
+  // 학부모가 동의만 하고 학생이 결제한 주문이다(approval_method='consent_only').
+  studentPaid?: boolean;
   childName?: string;
   onClose: () => void;
   onResponded?: () => void;
@@ -86,48 +100,50 @@ export default function RefundApprovalModal({
   open,
   request,
   virtualAccount,
+  studentPaid = false,
   childName,
   onClose,
   onResponded,
 }: RefundApprovalModalProps) {
   const [rejecting, setRejecting] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
-  const [saving, setSaving] = useState(false);
+  const respondRefund = useMutation({
+    mutationFn: (json: z.input<typeof respondRefundBody>) =>
+      api.post("mypage/refund-response", { json }).json(respondRefundResponse),
+  });
+  const saving = respondRefund.isPending;
   const [errorMsg, setErrorMsg] = useState("");
 
+  const [accountParentNamed, setAccountParentNamed] = useState(false);
   const [refundBank, setRefundBank] = useState("");
   const [refundAccount, setRefundAccount] = useState("");
   const [refundHolder, setRefundHolder] = useState("");
 
   // order_item_id → product_id — 구성 이용권 내역(bundleComposition) 조회
-  // 키. RefundRequestModal과 같은 근거로 직접 읽는다(request prop에는
-  // product_id가 없다).
-  const [orderItemProductIds, setOrderItemProductIds] = useState<
-    Record<number, string | null>
-  >({});
+  // 키. RefundRequestModal과 같은 근거로 서버 경로(GET /api/mypage/order-items)에서
+  // 읽는다(request prop에는 product_id가 없다). 실패해도 조용히 생략한다.
+  const orderId = request?.order_id;
+  const orderItems = useQuery({
+    queryKey: ["mypage", "order-items", orderId],
+    queryFn: ({ signal }) =>
+      api
+        .get("mypage/order-items", {
+          searchParams: { order_id: orderId ?? "" },
+          signal,
+        })
+        .json(orderItemsResponse),
+    enabled: open && !!orderId,
+    refetchOnWindowFocus: false,
+  });
+  const orderItemProductIds: Record<number, string | null> = {};
+  for (const row of orderItems.data?.items ?? [])
+    orderItemProductIds[row.id] = row.product_id ?? null;
   const bundleMap = useBundleCompositionMap(Object.values(orderItemProductIds));
 
-  useEffect(() => {
-    setOrderItemProductIds({});
-    const orderId = request?.order_id;
-    if (!open || !orderId) return;
-    let alive = true;
-    supabase
-      .from("order_items")
-      .select("id, product_id")
-      .eq("order_id", orderId)
-      .then(({ data, error }) => {
-        if (!alive || error || !data) return;
-        const map: Record<number, string | null> = {};
-        for (const row of data) map[row.id] = row.product_id ?? null;
-        setOrderItemProductIds(map);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [open, request?.order_id]);
-
   const isVirtualAccountOrder = Boolean(virtualAccount);
+  // 학생이 결제한 가상계좌 주문만 학생 명의 계좌가 없다는 선택이 있다(토스는 예금주가 결제한 구매자명과 같아야 환불한다).
+  const canChooseParentNamed = isVirtualAccountOrder && studentPaid;
+  const parentNamed = canChooseParentNamed && accountParentNamed;
 
   // request가 바뀔 때마다(다른 신청 건을 열 때) 계좌 입력을 새로 시작한다.
   // 결제 시점에 이미 환불계좌가 있으면(가상계좌 refundReceiveAccount) 프리필한다.
@@ -136,7 +152,10 @@ export default function RefundApprovalModal({
   // 재렌더로 초기화된다.
   // biome-ignore lint/correctness/useExhaustiveDependencies: request?.id(스칼라) 하나로 "다른 신청 건을 열었는가"만 판별한다.
   useEffect(() => {
-    const prefill = virtualAccount?.refundReceiveAccount;
+    // 결제 때 받은 계좌는 학생 명의라, 학생이 학부모 명의 계좌로 표시한 신청에는 채우지 않는다.
+    const flagged = Boolean(request?.account_parent_named);
+    const prefill = flagged ? undefined : virtualAccount?.refundReceiveAccount;
+    setAccountParentNamed(flagged);
     setRefundBank(prefill?.bank || "");
     setRefundAccount(prefill?.accountNumber || "");
     setRefundHolder(prefill?.holderName || "");
@@ -161,32 +180,33 @@ export default function RefundApprovalModal({
         return;
       }
 
-      setSaving(true);
       setErrorMsg("");
 
-      const { error } = await supabase.rpc("fn_respond_refund", {
-        p_refund_request_id: request.id,
-        p_approve: approve,
-        // p_reject_reason은 DEFAULT NULL이 있는 optional 인자다. exactOptionalPropertyTypes
-        // 하에서는 명시적 null도 금지라 키 자체를 조건부로 스프레드한다(reason은
-        // approve=true일 때 항상 null이라 이 경우 인자를 생략해도 동일하다).
-        ...(reason ? { p_reject_reason: reason } : {}),
-        // 가상계좌 결제 건만 실어 보낸다(RefundRequestModal과 같은 이유).
-        ...(approve && isVirtualAccountOrder
-          ? {
-              p_refund_bank: refundBank,
-              p_refund_account: refundAccount.trim(),
-              p_refund_holder: refundHolder.trim(),
-            }
-          : {}),
-      });
-
-      setSaving(false);
-
-      if (error) {
+      try {
+        await respondRefund.mutateAsync({
+          refund_request_id: request.id,
+          approve,
+          // reject_reason은 반려일 때만 싣는다(exactOptionalPropertyTypes 하에서는
+          // 명시적 undefined도 금지라 키 자체를 조건부로 스프레드한다).
+          ...(reason ? { reject_reason: reason } : {}),
+          // 가상계좌 결제 건만 실어 보낸다(RefundRequestModal과 같은 이유).
+          ...(approve && isVirtualAccountOrder
+            ? {
+                refund_bank: refundBank,
+                refund_account: refundAccount.trim(),
+                refund_holder: refundHolder.trim(),
+              }
+            : {}),
+          // 학생이 표시한 값을 학부모가 승인하면서 바꿀 수 있어 선택지가 있으면 켜짐과 꺼짐을 모두 보낸다.
+          ...(approve && canChooseParentNamed
+            ? { account_parent_named: accountParentNamed }
+            : {}),
+        });
+      } catch (error) {
         console.error("환불 요청 응답 실패:", error);
         setErrorMsg(
-          RESPOND_ERROR_TEXT[error.code] || RESPOND_UNKNOWN_ERROR_TEXT,
+          RESPOND_ERROR_TEXT[error instanceof ApiError ? error.code : ""] ||
+            RESPOND_UNKNOWN_ERROR_TEXT,
         );
         return;
       }
@@ -198,10 +218,13 @@ export default function RefundApprovalModal({
     [
       request,
       saving,
+      respondRefund,
       rejectReason,
       onResponded,
       accountFieldsValid,
       isVirtualAccountOrder,
+      canChooseParentNamed,
+      accountParentNamed,
       refundBank,
       refundAccount,
       refundHolder,
@@ -305,6 +328,12 @@ export default function RefundApprovalModal({
             {request.order_name}
           </p>
 
+          {parentNamed && (
+            <p className="mt-1 text-[0.8125rem] font-semibold text-accent">
+              학부모 명의 계좌
+            </p>
+          )}
+
           {/* 구성 이용권 내역(bundleComposition) — 라인이 1개뿐(번들, 부분환불
               없음)이라 아래 "항목별 내역" 박스가 안 뜰 때만 제목 바로 아래
               붙는다. 금액 없이 구성만 — RefundRequestModal과 같은 방침. */}
@@ -376,6 +405,36 @@ export default function RefundApprovalModal({
             </p>
           )}
         </div>
+
+        {canChooseParentNamed && !rejecting && (
+          <div className="mt-4">
+            <label className="flex cursor-pointer items-center gap-2 text-[0.875rem] text-ink">
+              <input
+                type="checkbox"
+                checked={accountParentNamed}
+                onChange={(e) => {
+                  setAccountParentNamed(e.target.checked);
+                  // 결제 때 받은 계좌는 학생 명의다. 학부모 명의 계좌는 새로 입력한다.
+                  const prefill = virtualAccount?.refundReceiveAccount;
+                  setRefundBank(e.target.checked ? "" : prefill?.bank || "");
+                  setRefundAccount(
+                    e.target.checked ? "" : prefill?.accountNumber || "",
+                  );
+                  setRefundHolder(
+                    e.target.checked ? "" : prefill?.holderName || "",
+                  );
+                }}
+              />
+              학생 명의 계좌가 없어요
+            </label>
+            {parentNamed && (
+              <p className="mt-1 break-keep text-[0.75rem] leading-relaxed text-ink-sub">
+                학부모님 명의 계좌를 입력해 주세요. 운영팀이 예금주를 확인하고
+                직접 송금해요.
+              </p>
+            )}
+          </div>
+        )}
 
         {isVirtualAccountOrder && !rejecting && (
           <RefundAccountFields

@@ -131,18 +131,6 @@ export async function removeUploads(section: string, paths: string[]) {
   await api.delete("admin/uploads", { json: { section, paths } });
 }
 
-// 응답 모양은 서버가 정한다. 화면은 성공 여부만 쓴다.
-const refundResultSchema = z.object({
-  alreadyCompleted: z.boolean().optional(),
-  refund: z.unknown().optional(),
-});
-
-export function completeRefund(refundRequestId: string | number) {
-  return api
-    .post("complete-refund", { json: { refundRequestId } })
-    .json(refundResultSchema);
-}
-
 // 저장 뒤 임베딩 요청. 토스트와 저장은 이 응답을 기다리지 않는다.
 export function requestEmbedding(id: string, knowledgeType: string) {
   return api

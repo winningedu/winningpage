@@ -1,7 +1,9 @@
+import { useSearchParams } from "react-router";
 import { useMemberType } from "@/hooks/useMemberType";
 import BlockedMemberNotice from "./checkout/BlockedMemberNotice";
 import MemberTypeRetryNotice from "./checkout/MemberTypeRetryNotice";
 import ParentCheckout from "./checkout/ParentCheckout";
+import StudentCheckout from "./checkout/StudentCheckout";
 import StudentEnrollmentRequest from "./checkout/StudentEnrollmentRequest";
 
 // 리뷰 BLOCK 수정(2026-08-12) — /checkout(App.jsx:109, ProtectedRoute 안쪽)이
@@ -41,6 +43,8 @@ import StudentEnrollmentRequest from "./checkout/StudentEnrollmentRequest";
 //   임시 배선이다(BLOCK 원문 "a·c 간 조정 필요" 참고).
 export default function Checkout() {
   const { loading, userId, memberType, kind, error, refetch } = useMemberType();
+  // 학생이 ?order= 로 오면 학부모가 동의한 주문을 결제하는 화면이다(신청 내역의 "학부모 동의 완료, 결제하기").
+  const orderId = useSearchParams()[0].get("order");
 
   if (loading) {
     return (
@@ -59,7 +63,13 @@ export default function Checkout() {
 
   if (error) return <MemberTypeRetryNotice onRetry={refetch} />;
 
-  if (kind === "student") return <StudentEnrollmentRequest />;
+  if (kind === "student") {
+    return orderId ? (
+      <StudentCheckout orderId={orderId} />
+    ) : (
+      <StudentEnrollmentRequest />
+    );
+  }
   if (kind === "parent") return <ParentCheckout />;
 
   return <BlockedMemberNotice memberType={memberType} />;

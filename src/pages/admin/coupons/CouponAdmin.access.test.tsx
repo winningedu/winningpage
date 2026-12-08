@@ -57,14 +57,14 @@ test("목록은 view 권한에서 등록과 수정을 감추고 이력 버튼은
     await screen.findByRole("button", { name: "사용 이력" }),
   ).toBeVisible();
   expect(screen.getByRole("button", { name: "발급 이력" })).toBeVisible();
-  expect(screen.queryByRole("button", { name: "등록" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "쿠폰 등록" })).toBeNull();
   expect(screen.queryByRole("button", { name: "수정" })).toBeNull();
 });
 
 test("목록은 edit 권한에서 등록과 수정을 보인다", async () => {
   renderCoupons("/admin/coupons", true);
   expect(await screen.findByRole("button", { name: "수정" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "등록" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "쿠폰 등록" })).toBeVisible();
 });
 
 test("등록 주소로 바로 열어도 view 권한이면 저장과 코드 생성 버튼이 없다", async () => {

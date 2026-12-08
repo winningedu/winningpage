@@ -1,4 +1,6 @@
+import { Download, Printer } from "lucide-react";
 import { useMemo } from "react";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -16,6 +18,7 @@ import {
   type RevenueRowLike,
 } from "@/lib/revenueDashboard";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import { downloadCsv } from "@/pages/admin/shared/csvExport";
 
 interface RevenuePending {
   /** 환불 신청 중 아직 승인/반려가 안 난 건. */
@@ -27,9 +30,15 @@ interface RevenuePending {
 interface Props {
   rows: RevenueRowLike[];
   pending: RevenuePending;
+  /** 일일정산 미마감 건(REV-01#8, 메뉴 배지와 같은 수). 일일 정산 권한이 없거나 조회에 실패하면 undefined 이고 그 줄을 그리지 않는다. */
+  openSettlementDays?: number | undefined;
   /** 일별 추이를 자를 시간대. 화면과 같은 값을 써야 한다. */
   timeZone: string;
-  periodLabel: string;
+  /** 기준 기간(달력 날짜). 인쇄물 머리와 파일 이름에 쓴다. */
+  periodFrom: string;
+  periodTo: string;
+  /** 출력일. 보는 사람의 브라우저 시간대로 정한 오늘이다. */
+  todayYmd: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -40,7 +49,7 @@ interface Props {
 //   - 매출조정 / 매출취소 : 수기 조정 장부가 2026-08-23 에 삭제됐다(실제 결제와
 //     연결이 없어 빈 화면이었다). 원장이 없으므로 집계 요약에서 두 행이 빠지고,
 //     처리 필요 항목의 "매출조정/취소 검토중"도 빠진다.
-//   - 일일정산 미마감 : 정산 확정 원장이 없다(QA 313 이 그 건이다).
+//   - 일일정산 미마감 : 일일 정산 마감(settlement_closings)의 미마감 일자 수를 부모가 넘긴다(REV-01#8).
 // 없는 숫자를 0으로 지어내면 "처리할 게 없다"로 읽혀 더 나쁘다 — 행 자체를 뺀다.
 //
 // 계산은 전부 lib/revenueDashboard 에 있다. 여기는 그리기만 한다.
@@ -54,6 +63,13 @@ const TONE_COLOR: Record<string, string> = {
   success: "#2f8f4e",
 };
 
+// 항목별 집계 요약 내보내기 칸(REV-01#10). 화면 표와 같은 세 칸이다.
+const SUMMARY_EXPORT_COLUMNS = [
+  { key: "label", label: "항목" },
+  { key: "count", label: "건수" },
+  { key: "amount", label: "금액" },
+];
+
 function formatMoney(value: number): string {
   return `${Math.round(value).toLocaleString("ko-KR")}원`;
 }
@@ -61,9 +77,13 @@ function formatMoney(value: number): string {
 export default function RevenueDashboard({
   rows,
   pending,
+  openSettlementDays,
   timeZone,
-  periodLabel,
+  periodFrom,
+  periodTo,
+  todayYmd,
 }: Props) {
+  const periodLabel = `${periodFrom} ~ ${periodTo}`;
   const refundedCount = useMemo(
     () => rows.filter((row) => Number(row.refunded_amount ?? 0) > 0).length,
     [rows],
@@ -87,12 +107,47 @@ export default function RevenueDashboard({
   );
 
   const todos = [
+    ...(openSettlementDays === undefined
+      ? []
+      : [{ title: "일일정산 미마감 건", count: openSettlementDays }]),
     { title: "환불 승인·검토 대기", count: pending.approvalWaiting },
     { title: "환불 처리 대기 (승인 완료분)", count: pending.processWaiting },
   ];
 
+  // 개인정보가 없는 합계 표라 개인정보 반출 게이트를 타지 않는다.
+  function exportSummary() {
+    downloadCsv(
+      `항목별집계요약_${periodFrom}_${periodTo}.csv`,
+      summary.map((entry) => ({ ...entry })),
+      SUMMARY_EXPORT_COLUMNS,
+    );
+  }
+
   return (
-    <div className="mb-6 space-y-4">
+    // 정산 총괄표(REV-01#11). 인쇄할 때는 이 영역만 A4 한 장으로 찍는다(src/index.css).
+    <div data-print-root className="mb-6 space-y-4">
+      <div className="flex flex-wrap items-center justify-end gap-2 print:hidden">
+        <p className="text-xs font-medium text-muted-foreground">
+          인쇄 대화상자에서 "PDF로 저장"을 선택하면 정산 총괄표가 1페이지 PDF로
+          저장됩니다.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          onClick={() => window.print()}
+        >
+          <Printer aria-hidden="true" />
+          PDF 다운로드
+        </Button>
+      </div>
+
+      <div className="hidden print:block">
+        <p className="text-lg font-semibold">위닝에듀 정산 총괄표</p>
+        <p className="text-sm">기준 기간 {periodLabel}</p>
+        <p className="text-sm">출력일 {todayYmd}</p>
+      </div>
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {kpis.map((kpi) => (
           <Card
@@ -195,16 +250,27 @@ export default function RevenueDashboard({
                 </div>
               ))}
             </div>
-            {/* 파일18 의 "일일정산 미마감"·"매출조정/취소 검토중"은 원장이 없어
-                뺐다. 0건으로 그리면 "처리할 게 없다"로 읽혀 더 나쁘다. */}
+            {/* 파일18 의 "매출조정/취소 검토중"은 원장이 없어 뺐다. 0건으로 그리면 "처리할 게 없다"로 읽혀 더 나쁘다. */}
             <p className="mt-3 text-[11px] font-medium text-muted-foreground">
-              일일정산 미마감 · 매출조정/취소 항목은 해당 원장이 아직 없어
-              표시하지 않습니다.
+              매출조정/취소 항목은 해당 원장이 아직 없어 표시하지 않습니다.
             </p>
           </div>
 
           <div className="bg-white px-5 py-4 shadow-sm">
-            <div className="text-sm font-semibold">항목별 집계 요약</div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-sm font-semibold">항목별 집계 요약</div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="print:hidden"
+                aria-label="항목별 집계 요약 엑셀 다운로드"
+                onClick={exportSummary}
+              >
+                <Download aria-hidden="true" />
+                엑셀
+              </Button>
+            </div>
             <AdminTableFrame label="항목별 집계 요약" className="mt-3">
               <TableHeader>
                 <TableRow className="text-left hover:bg-transparent">

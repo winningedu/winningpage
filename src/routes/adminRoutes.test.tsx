@@ -23,6 +23,7 @@ describe("adminRoutes 하위 주소가 있는 섹션", () => {
     "mentorApplications",
     "premiumBookPages",
     "qnaPosts",
+    "products",
   ])("%s 는 하위 주소를 받는 splat 경로 하나로 등록된다", (key) => {
     expect(paths).toContain(`${key}/*`);
     expect(paths).not.toContain(key);
@@ -40,6 +41,7 @@ describe("adminRoutes 하위 주소가 있는 섹션", () => {
       "members/*",
       "mentorApplications/*",
       "premiumBookPages/*",
+      "products/*",
       "qnaPosts/*",
       "selfevalSessions/*",
       "serviceCreditAdjust/*",

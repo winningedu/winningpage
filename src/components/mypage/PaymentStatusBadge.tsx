@@ -72,6 +72,21 @@ const STATUS_STYLES: Record<string, { label: string; cls: string }> = {
   refund_partial: { label: "일부 환불", cls: "bg-[#e9f4ff] text-accent" },
   refund_rejected: { label: "환불 반려", cls: "bg-[#f7dad8] text-error" },
 
+  // 학부모가 결제 없이 동의만 한 주문(approval_method='consent_only')의 문구.
+  // 근거 callmentor-notes/decisions.md "2026-12-04 위닝 3차 답변 반영" 1-1 (가), (라).
+  student_consent_pay: {
+    label: "학부모 동의 완료, 결제하기",
+    cls: "bg-performance-tag text-gold",
+  },
+  parent_consented: {
+    label: "동의함(학생 결제 대기)",
+    cls: "bg-performance-tag text-gold",
+  },
+  parent_student_paid: {
+    label: "학생 결제 완료",
+    cls: "bg-[#e9f4ff] text-accent",
+  },
+
   // 자녀가 보낸 결제 요청에 학부모가 아직 승인/거절을 안 함
   // (approval_status='requested'). refund_approval_pending과 같은 대기 톤(노랑).
   enrollment_requested: {

@@ -1,0 +1,456 @@
+import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  get: vi.fn(),
+  post: vi.fn(),
+  requestPayment: vi.fn(),
+}));
+
+vi.mock("@/lib/http/client", async (importOriginal) => {
+  const wrap =
+    (fn: (...args: unknown[]) => Promise<unknown>) =>
+    (...args: unknown[]) => ({
+      json: async (schema: { parse: (value: unknown) => unknown }) =>
+        schema.parse(await fn(...args)),
+    });
+  return {
+    ...(await importOriginal<typeof import("@/lib/http/client")>()),
+    api: {
+      get: (...args: unknown[]) => wrap(mocks.get)(...args),
+      post: (...args: unknown[]) => wrap(mocks.post)(...args),
+    },
+  };
+});
+
+vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+
+vi.mock("@/hooks/useTermsDocs", () => ({
+  useTermsDocs: () => ({
+    docs: {
+      refund_notice: { title: "환불", content: "환불 안내" },
+      payment_terms: { title: "약관", content: "약관 본문" },
+      payment_consent: { title: "동의", content: "동의 본문" },
+    },
+    loading: false,
+    error: null,
+  }),
+}));
+
+const PRODUCT = (id: string, price: number) => ({
+  id,
+  name: `상품 ${id}`,
+  listPrice: price,
+  price,
+  badge: null,
+  recommended: false,
+  isOrderable: true,
+  tenantId: null,
+  saleEndsAt: null,
+});
+
+vi.mock("@/lib/products", () => ({
+  filterOrgProducts: (services: unknown[]) => services,
+  useMatchedTenantIds: () => ({ ids: [], loaded: true }),
+  useProducts: () => ({
+    services: [
+      {
+        key: "goal",
+        name: "목표관리",
+        desc: "",
+        order: 1,
+        products: [PRODUCT("p1", 10000), PRODUCT("p2", 20000)],
+      },
+    ],
+    loading: false,
+    error: null,
+  }),
+}));
+
+vi.mock("@/lib/supabase", () => ({
+  supabase: {
+    auth: {
+      getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+    },
+  },
+}));
+
+vi.mock("@/lib/toss", () => ({
+  ANONYMOUS: "ANONYMOUS",
+  getTossPayments: async () => ({
+    payment: () => ({ requestPayment: mocks.requestPayment }),
+  }),
+}));
+
+import { ApiError } from "@/lib/http/client";
+import ParentCheckout from "./ParentCheckout";
+
+const ORDER = {
+  id: "o1",
+  status: "pending",
+  approval_status: "requested",
+  approval_method: "parent_pays",
+  order_name: "테스트 주문",
+  list_amount: 10000,
+  discount_amount: 0,
+  amount: 10000,
+  student_profile_id: "s1",
+};
+const ITEM = {
+  id: 7,
+  name: "상품 p1",
+  list_price: 10000,
+  price: 10000,
+  quantity: 1,
+  product_id: "p1",
+  service_key: "goal",
+};
+const COUPON = {
+  id: "c1",
+  title: "신규 쿠폰",
+  discount_amount: 1000,
+  min_amount: 0,
+  valid_until: null,
+  is_active: true,
+  eligible: true,
+  reason: null,
+  owner_is_student: true,
+};
+const RESPONDED = {
+  items: [
+    {
+      order_id: "o1",
+      status: "pending",
+      approval_status: "approved",
+      amount: 9000,
+      discount_amount: 1000,
+      applied_coupon_ids: ["c1"],
+      skipped_coupon_ids: [],
+    },
+  ],
+};
+
+const PROFILE = {
+  id: "p1",
+  name: "김학부모",
+  email: "p@example.com",
+  phone: null,
+  guardian_phone: null,
+  region: null,
+  school_type: null,
+  school_name: null,
+  member_type: "parent",
+  role: "user",
+  birth_date: null,
+  gender: null,
+  time_zone: "UTC",
+  marketing_agreed: null,
+  ads_agreed: null,
+};
+
+function serve({
+  agreed = true,
+  coupons = [COUPON],
+  profile = PROFILE as Record<string, unknown>,
+} = {}) {
+  mocks.get.mockImplementation(async (path: string) => {
+    if (path === "mypage/profile") return profile;
+    if (path === "checkout/order") return { order: ORDER, items: [ITEM] };
+    if (path === "checkout/usable-coupons") {
+      return { items: coupons, stackable: { c1: false } };
+    }
+    if (path === "checkout/payment-agreement") return { agreed };
+    throw new Error(`unexpected GET ${path}`);
+  });
+}
+
+function renderCheckout() {
+  render(
+    <MemoryRouter initialEntries={["/checkout/parent?order=o1"]}>
+      <QueryClientProvider
+        client={
+          new QueryClient({
+            defaultOptions: {
+              queries: { retry: false },
+              mutations: { retry: 0 },
+            },
+          })
+        }
+      >
+        <ParentCheckout />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+}
+
+const payButton = () => screen.findByRole("button", { name: /결제하기$/ });
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.get.mockReset();
+  mocks.post.mockReset();
+  mocks.requestPayment.mockResolvedValue(undefined);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+
+describe("ParentCheckout 서버 호출", () => {
+  it("쿠폰 목록을 주문 id, 금액, 학생 id 로 읽어 보여준다", async () => {
+    serve();
+    renderCheckout();
+
+    expect(await screen.findByText("신규 쿠폰")).toBeVisible();
+    expect(mocks.get).toHaveBeenCalledWith(
+      "checkout/usable-coupons",
+      expect.objectContaining({
+        searchParams: {
+          orderId: "o1",
+          subtotal: 10000,
+          studentProfileId: "s1",
+        },
+      }),
+    );
+  });
+
+  it("쿠폰 목록을 못 읽으면 안내 문구를 보인다", async () => {
+    serve();
+    mocks.get.mockImplementation(async (path: string) => {
+      if (path === "checkout/usable-coupons") {
+        throw new ApiError({
+          status: 500,
+          code: "INTERNAL_ERROR",
+          detail: "x",
+        });
+      }
+      if (path === "checkout/payment-agreement") return { agreed: true };
+      return { order: ORDER, items: [ITEM] };
+    });
+    renderCheckout();
+
+    expect(
+      await screen.findByText("쿠폰을 불러오지 못했습니다."),
+    ).toBeVisible();
+  });
+
+  it("없는 쿠폰 코드는 안내하고, 있는 코드는 목록에 더해 고른다", async () => {
+    serve({ coupons: [] });
+    mocks.post.mockResolvedValueOnce({ items: [] });
+    renderCheckout();
+    const input = await screen.findByPlaceholderText("쿠폰 코드 입력");
+
+    fireEvent.change(input, { target: { value: "NOPE" } });
+    fireEvent.click(screen.getByRole("button", { name: "적용" }));
+    expect(
+      await screen.findByText("유효하지 않은 쿠폰 코드입니다."),
+    ).toBeVisible();
+    expect(mocks.post).toHaveBeenCalledWith(
+      "checkout/coupon-by-code",
+      expect.objectContaining({
+        json: {
+          orderId: "o1",
+          code: "NOPE",
+          subtotal: 10000,
+          studentProfileId: "s1",
+        },
+      }),
+    );
+
+    mocks.post.mockResolvedValueOnce({ items: [COUPON] });
+    fireEvent.change(input, { target: { value: "WELCOME" } });
+    fireEvent.click(screen.getByRole("button", { name: "적용" }));
+    expect(await screen.findByText("신규 쿠폰")).toBeVisible();
+  });
+
+  it("처음 동의하는 회원은 약관 동의를 먼저 기록한 뒤 쿠폰 id 와 Idempotency-Key 로 수락하고 확정 금액으로 결제창을 연다", async () => {
+    serve({ agreed: false });
+    mocks.post.mockImplementation(async (path: string) =>
+      path === "checkout/agree-payment-terms" ? { agreed: true } : RESPONDED,
+    );
+    renderCheckout();
+    await screen.findByText("신규 쿠폰");
+    await waitFor(() =>
+      expect(screen.getAllByRole("checkbox")).toHaveLength(2),
+    );
+    for (const box of screen.getAllByRole("checkbox")) fireEvent.click(box);
+    fireEvent.click(screen.getByText("신규 쿠폰"));
+
+    fireEvent.click(await payButton());
+
+    await waitFor(() => expect(mocks.requestPayment).toHaveBeenCalled());
+    expect(mocks.post.mock.calls.map((c) => c[0])).toEqual([
+      "checkout/agree-payment-terms",
+      "checkout/respond-enrollment",
+    ]);
+    expect(mocks.post.mock.calls[1]?.[1]).toEqual(
+      expect.objectContaining({
+        json: { orderId: "o1", approve: true, couponIds: ["c1"] },
+        headers: { "Idempotency-Key": expect.any(String) },
+      }),
+    );
+    expect(mocks.requestPayment).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: { currency: "KRW", value: 9000 },
+        orderId: "o1",
+      }),
+    );
+  });
+
+  it("이미 동의한 회원은 약관 동의를 다시 기록하지 않는다", async () => {
+    serve({ agreed: true });
+    mocks.post.mockResolvedValue(RESPONDED);
+    renderCheckout();
+
+    fireEvent.click(await payButton());
+
+    await waitFor(() => expect(mocks.requestPayment).toHaveBeenCalled());
+    expect(mocks.post.mock.calls.map((c) => c[0])).toEqual([
+      "checkout/respond-enrollment",
+    ]);
+  });
+
+  it("약관 동의 기록이 실패하면 수락하지 않고 실패 문구를 보인다", async () => {
+    serve({ agreed: false });
+    mocks.post.mockRejectedValue(
+      new ApiError({ status: 500, code: "INTERNAL_ERROR", detail: "x" }),
+    );
+    renderCheckout();
+    await screen.findByText("신규 쿠폰");
+    await waitFor(() =>
+      expect(screen.getAllByRole("checkbox")).toHaveLength(2),
+    );
+    for (const box of screen.getAllByRole("checkbox")) fireEvent.click(box);
+
+    fireEvent.click(await payButton());
+
+    expect(await screen.findByText("결제요청에 실패했습니다.")).toBeVisible();
+    expect(mocks.post.mock.calls.map((c) => c[0])).toEqual([
+      "checkout/agree-payment-terms",
+    ]);
+    expect(mocks.requestPayment).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["NOT_ORDER_PARENT", "학부모 본인만 진행할 수 있는 결제 요청이에요."],
+    ["ORDER_NOT_PENDING", "이미 처리된 결제 요청입니다."],
+    ["ORDER_NOT_FOUND", "결제 요청 정보를 불러오지 못했습니다."],
+    ["INTERNAL_ERROR", "결제요청에 실패했습니다."],
+  ])(
+    "수락이 %s 로 실패하면 안내 문구를 보이고 결제창을 열지 않는다",
+    async (code, text) => {
+      serve();
+      mocks.post.mockRejectedValue(
+        new ApiError({ status: 409, code, detail: "서버 원문" }),
+      );
+      renderCheckout();
+
+      fireEvent.click(await payButton());
+
+      expect(await screen.findByText(text)).toBeVisible();
+      expect(mocks.requestPayment).not.toHaveBeenCalled();
+    },
+  );
+
+  it("학생이 결제 중이라 상품 변경이 막히면 안내하고 결제창을 열지 않는다", async () => {
+    serve();
+    mocks.post.mockRejectedValue(
+      new ApiError({
+        status: 409,
+        code: "PAYMENT_IN_PROGRESS",
+        detail: "서버 원문",
+      }),
+    );
+    renderCheckout();
+    await screen.findByText("신규 쿠폰");
+    fireEvent.click(await screen.findByText("상품 p2"));
+
+    fireEvent.click(await payButton());
+
+    expect(
+      await screen.findByText(
+        "학생이 지금 결제하고 있어 상품을 바꿀 수 없습니다.",
+      ),
+    ).toBeVisible();
+    expect(mocks.requestPayment).not.toHaveBeenCalled();
+  });
+
+  it("결제창에 결제자의 프로필 이름을 customerName 으로 넘긴다", async () => {
+    serve();
+    mocks.post.mockResolvedValue(RESPONDED);
+    renderCheckout();
+
+    fireEvent.click(await payButton());
+
+    await waitFor(() => expect(mocks.requestPayment).toHaveBeenCalled());
+    expect(mocks.requestPayment).toHaveBeenCalledWith(
+      expect.objectContaining({ customerName: "김학부모" }),
+    );
+  });
+
+  it("프로필 이름이 없으면 수락도 결제창도 없이 안내한다(대신 채울 값이 없다)", async () => {
+    serve({ profile: { ...PROFILE, name: null } });
+    renderCheckout();
+
+    fireEvent.click(await payButton());
+
+    expect(
+      await screen.findByText(
+        "결제자 이름이 없어 결제할 수 없습니다. 내 정보에서 이름을 확인해 주세요.",
+      ),
+    ).toBeVisible();
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect(mocks.requestPayment).not.toHaveBeenCalled();
+  });
+
+  it("서버가 쿠폰 일부를 뺐으면 금액 변경 안내를 보인다", async () => {
+    serve();
+    mocks.post.mockResolvedValue({
+      items: [
+        {
+          ...RESPONDED.items[0],
+          amount: 10000,
+          skipped_coupon_ids: ["c1"],
+        },
+      ],
+    });
+    renderCheckout();
+    fireEvent.click(await screen.findByText("신규 쿠폰"));
+
+    fireEvent.click(await payButton());
+
+    expect(
+      await screen.findByText(
+        "결제 금액이 변경되었습니다. 쿠폰 적용 내용을 다시 확인해 주세요.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("상품을 바꾸면 새 결제 요청을 만들고 그 금액으로 결제창을 연다", async () => {
+    serve();
+    mocks.post.mockResolvedValue({
+      items: [{ order_id: "o2", amount: 20000, discount_amount: 0 }],
+    });
+    renderCheckout();
+    await screen.findByText("신규 쿠폰");
+    fireEvent.click(await screen.findByText("상품 p2"));
+
+    fireEvent.click(await payButton());
+
+    await waitFor(() => expect(mocks.requestPayment).toHaveBeenCalled());
+    expect(mocks.post).toHaveBeenCalledWith(
+      "checkout/parent-create-enrollment",
+      expect.objectContaining({
+        json: { originalOrderId: "o1", productIds: ["p2"] },
+        headers: { "Idempotency-Key": expect.any(String) },
+      }),
+    );
+    expect(mocks.requestPayment).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: { currency: "KRW", value: 20000 },
+        orderId: "o2",
+      }),
+    );
+  });
+});

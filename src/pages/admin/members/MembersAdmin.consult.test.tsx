@@ -70,6 +70,7 @@ function serve(overrides: Record<string, unknown> = {}) {
     "admin/members": { items: [KIM] },
     "admin/members/p-kim": KIM,
     "admin/members/p-kim/orders": { items: [] },
+    "admin/members/p-kim/refunds": { items: [] },
     "admin/tenant-options": { items: [] },
     [CONSULTS]: { items: ITEMS },
     [COUNSELORS]: { items: [{ id: MENTOR, name: "정하윤" }] },

@@ -34,11 +34,11 @@ import {
   BACK_ACTION_LABEL,
   boolText,
   dateTimeText,
+  discountSizeText,
   FIELD_LABEL,
   FieldName,
   GRANT_ERROR_TEXT,
   INPUT_CLASS,
-  moneyText,
   REVOKE_ACTION_LABEL,
   REVOKE_ERROR_TEXT,
   REVOKE_REASON_PLACEHOLDER,
@@ -166,9 +166,7 @@ export default function CouponGrants() {
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold">
             <span className="font-mono text-[0.8125rem]">{coupon.slug}</span>
             <span>{coupon.title}</span>
-            <span className="text-blue-600">
-              {moneyText(coupon.discount_amount)}
-            </span>
+            <span className="text-blue-600">{discountSizeText(coupon)}</span>
             <span className="text-gray-500">
               {coupon.valid_until ?? UNLIMITED_LABEL ?? UNLIMITED_FALLBACK}
             </span>

@@ -1,3 +1,4 @@
+import OrderContractDetails from "@/components/checkout/OrderContractDetails";
 import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
 import OrderAmountBreakdown from "@/components/mypage/OrderAmountBreakdown";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -62,10 +63,10 @@ function formatApprovedAtDetail(
 
 type PaymentOrder = {
   id: string;
-  method?: string;
+  method?: string | null;
   order_name?: string | null;
   created_at?: string;
-  paid_at?: string;
+  paid_at?: string | null;
   vat?: number | string | null;
   amount: number;
   reject_reason?: string | null;
@@ -307,6 +308,9 @@ export default function PaymentDetailModal({
             </div>
           )}
         </dl>
+
+        {/* 계약 내용은 결제가 확정된 주문에만 있다. 결제 완료 화면과 같은 블록이다. */}
+        {order.paid_at && <OrderContractDetails orderId={order.id} />}
       </ScrollArea>
     </MyPageModalShell>
   );

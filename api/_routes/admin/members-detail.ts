@@ -11,6 +11,8 @@
 // GET /:id/messages: 회원에게 간 알림톡과 문자 이력(최근 100건). 크론과 수동 발송이 같은 표(alimtalk_send_logs)에 남는다.
 // GET /:id/orders: 회원이 학생으로 또는 학부모로 걸린 주문. user_id 는 결제한 학부모라 학생 상세가 비므로 두 축을 OR 로 건다.
 //   id 는 .or() 필터 문자열에 들어가므로 uuid 검증을 통과한 값만 쓴다.
+// GET /:id/refunds: 회원이 신청자(user_id) 또는 이용 학생으로 걸린 환불 신청(REV-02#9). 결제 내역 탭이 주문 아래에 보인다.
+//   권한은 결제 내역과 같다. 환불 계좌는 환불 신청 메뉴 권한 몫이라 싣지 않는다.
 // GET /:id/services: 회원의 이용권(program_access, id 가 회원 id 다). 상세 화면의 이용서비스 표가 쓴다.
 // GET /:id/links: 회원에게 묶인 학부모, 학생(대기, 승인)과 상대 프로필. 학부모면 parent_id 쪽, 아니면 student_id 쪽을 본다.
 //   상대 프로필은 한 번에 읽어 id 로 맞춘다(없으면 null).
@@ -40,6 +42,7 @@ import {
   type MemberLinks,
   type MemberMessages,
   type MemberOrders,
+  type MemberRefunds,
   type MemberServices,
   memberIdParams,
   memberPatchBody,
@@ -357,6 +360,28 @@ export const membersDetail = adminFactory
     },
   )
   .all("/:id/orders", methodNotAllowed("GET"))
+  .get(
+    "/:id/refunds",
+    ordersGuard,
+    validate("param", memberIdParams),
+    async (c) => {
+      const db = c.var.supabaseAdmin;
+      const { id } = c.req.valid("param");
+      const [, { data, error }] = await allInOrder(
+        findMemberStub(db, id),
+        db
+          .from("refund_requests")
+          .select(
+            "id, order_id, amount, reason, status, created_at, completed_at",
+          )
+          .or(`user_id.eq.${id},student_profile_id.eq.${id}`)
+          .order("created_at", { ascending: false }),
+      );
+      if (error) throw new Error("refunds read failed");
+      return c.json({ items: data ?? [] } satisfies MemberRefunds);
+    },
+  )
+  .all("/:id/refunds", methodNotAllowed("GET"))
   .get(
     "/:id/services",
     servicesGuard,

@@ -81,7 +81,7 @@ describe("섹션 레지스트리", () => {
     ]);
   });
 
-  test("refundRequests 는 승인 여부와 처리 결과 컬럼을 쓸 수 없다(상태, 금액은 폼 필드)", () => {
+  test("refundRequests 는 승인 여부, 상태, 처리 결과 컬럼을 쓸 수 없다(상태는 전이 함수 전용)", () => {
     const { writable } = SECTIONS.refundRequests;
     for (const column of [
       "approval_status",
@@ -89,11 +89,19 @@ describe("섹션 레지스트리", () => {
       "processed_by",
       "toss_cancel",
       "gross_amount",
+      "status",
     ]) {
       expect(writable).not.toContain(column);
     }
-    expect(writable).toContain("status");
     expect(writable).toContain("admin_memo");
+  });
+
+  test("refundRequests 목록은 학생 결제 표시(student_paid)를 더한 뷰에서 읽고 그 칸은 쓰기에서 뗀다", () => {
+    expect(SECTIONS.refundRequests.table).toBe("refund_requests");
+    expect(SECTIONS.refundRequests.listTable).toBe(
+      "admin_refund_request_entries",
+    );
+    expect(SECTIONS.refundRequests.listOnlyColumns).toEqual(["student_paid"]);
   });
 
   test("지식 DB 두 섹션은 embedding, search_text 를 쓸 수 없다", () => {

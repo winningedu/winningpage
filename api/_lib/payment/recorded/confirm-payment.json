@@ -1,0 +1,1676 @@
+{
+  "필수 파라미터가 없으면 400": {
+    "status": 400,
+    "body": {
+      "error": "필수 파라미터 누락(paymentKey/orderId/amount)"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "amount 가 0 이면 400": {
+    "status": 400,
+    "body": {
+      "error": "필수 파라미터 누락(paymentKey/orderId/amount)"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "토스 시크릿이 없으면 500": {
+    "status": 500,
+    "body": {
+      "error": "서버에 TOSS_SECRET_KEY 가 설정되지 않았습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "결제 대상 학생이 QA 면 403 이고 토스를 부르지 않는다": {
+    "status": 403,
+    "body": {
+      "error": "QA 계정이라 이 기능은 작동하지 않아요.",
+      "code": "QA_ACCOUNT_RESTRICTED",
+      "detail": "QA 계정이라 이 기능은 작동하지 않아요."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "결제하는 학부모가 QA 면 403": {
+    "status": 403,
+    "body": {
+      "error": "QA 계정이라 이 기능은 작동하지 않아요.",
+      "code": "QA_ACCOUNT_RESTRICTED",
+      "detail": "QA 계정이라 이 기능은 작동하지 않아요."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "학부모 승인 전 주문은 409 이고 토스를 부르지 않는다": {
+    "status": 409,
+    "body": {
+      "error": "학부모 승인이 완료되지 않은 주문입니다.",
+      "status": "pending",
+      "approvalStatus": "pending"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "환불된 주문은 409": {
+    "status": 409,
+    "body": {
+      "error": "이미 환불된 주문입니다.",
+      "status": "refunded"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "paid 이고 같은 결제 키면 소유자에게 멱등 응답과 재부여": {
+    "status": 200,
+    "body": {
+      "status": "DONE",
+      "method": "카드",
+      "orderId": "order_1",
+      "totalAmount": 9000,
+      "alreadyConfirmed": true,
+      "access": {
+        "ok": true,
+        "granted": ["growth"],
+        "serviceKeys": ["growth"],
+        "skipped": [],
+        "error": null,
+        "ledgerInserted": 0
+      }
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_grant_program_access_for_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_user_id": "student-1",
+            "p_paid_at": "2026-12-05T00:00:00Z",
+            "p_restore_revoked": false
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "paid 인데 다른 결제 키면 409": {
+    "status": 409,
+    "body": {
+      "error": "이미 처리된 결제입니다.",
+      "status": "paid"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "paid 인데 저장된 키가 없으면 409": {
+    "status": 409,
+    "body": {
+      "error": "이미 처리된 결제입니다.",
+      "status": "paid"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "paid 이고 소유자가 아니면 재부여 없이 not_order_owner": {
+    "status": 200,
+    "body": {
+      "status": "DONE",
+      "method": "카드",
+      "orderId": "order_1",
+      "totalAmount": 9000,
+      "alreadyConfirmed": true,
+      "access": {
+        "ok": false,
+        "granted": [],
+        "serviceKeys": [],
+        "skipped": [],
+        "error": "not_order_owner"
+      }
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "paid 이고 토큰이 없으면 이전은 not_order_owner, 새 라우트는 401": {
+    "status": 200,
+    "body": {
+      "status": "DONE",
+      "method": "카드",
+      "orderId": "order_1",
+      "totalAmount": 9000,
+      "alreadyConfirmed": true,
+      "access": {
+        "ok": false,
+        "granted": [],
+        "serviceKeys": [],
+        "skipped": [],
+        "error": "not_order_owner"
+      }
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "paid 인데 user_id 가 없으면 order_has_no_user": {
+    "status": 200,
+    "body": {
+      "status": "DONE",
+      "method": "카드",
+      "orderId": "order_1",
+      "totalAmount": 9000,
+      "alreadyConfirmed": true,
+      "access": {
+        "ok": false,
+        "granted": [],
+        "serviceKeys": [],
+        "skipped": [],
+        "error": "order_has_no_user"
+      }
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "raw 가 없는 과거 paid 주문은 DONE 으로 역산한다": {
+    "status": 200,
+    "body": {
+      "status": "DONE",
+      "orderId": "order_1",
+      "totalAmount": 9000,
+      "alreadyConfirmed": true,
+      "access": {
+        "ok": true,
+        "granted": ["growth"],
+        "serviceKeys": ["growth"],
+        "skipped": [],
+        "error": null,
+        "ledgerInserted": 0
+      }
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_grant_program_access_for_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_user_id": "student-1",
+            "p_paid_at": null,
+            "p_restore_revoked": false
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "waiting_deposit 은 승인 호출 없이 멱등 응답이고 부여하지 않는다": {
+    "status": 200,
+    "body": {
+      "status": "WAITING_FOR_DEPOSIT",
+      "method": "카드",
+      "orderId": "order_1",
+      "totalAmount": 9000,
+      "alreadyConfirmed": true,
+      "access": {
+        "ok": false,
+        "granted": [],
+        "serviceKeys": [],
+        "skipped": [],
+        "error": "waiting_deposit"
+      }
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "waiting_deposit 에 raw 가 없으면 WAITING_FOR_DEPOSIT 으로 역산한다": {
+    "status": 200,
+    "body": {
+      "status": "WAITING_FOR_DEPOSIT",
+      "orderId": "order_1",
+      "totalAmount": 9000,
+      "alreadyConfirmed": true,
+      "access": {
+        "ok": false,
+        "granted": [],
+        "serviceKeys": [],
+        "skipped": [],
+        "error": "waiting_deposit"
+      }
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "canceled 주문은 409": {
+    "status": 409,
+    "body": {
+      "error": "이미 처리된 결제입니다.",
+      "status": "canceled"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "주문 금액이 다르면 400": {
+    "status": 400,
+    "body": {
+      "error": "주문 금액이 일치하지 않습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "쿠폰 재검증 RPC 가 실패하면 500 이고 주문을 failed 로 기록한다": {
+    "status": 500,
+    "body": {
+      "error": "결제 승인 확인 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요."
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "orders",
+          "values": {
+            "status": "failed"
+          },
+          "filters": {
+            "id": "order_1",
+            "status": "pending"
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_revalidate_order_coupons",
+          "args": {
+            "p_order_id": "order_1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "쿠폰이 무효면 409 이고 토스를 부르지 않는다": {
+    "status": 409,
+    "body": {
+      "error": "적용한 쿠폰을 사용할 수 없어 결제를 진행하지 못했습니다. 쿠폰을 다시 선택해 주세요.",
+      "couponId": "c1",
+      "reason": "already_used"
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "orders",
+          "values": {
+            "status": "failed"
+          },
+          "filters": {
+            "id": "order_1",
+            "status": "pending"
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_revalidate_order_coupons",
+          "args": {
+            "p_order_id": "order_1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "카드 승인 성공은 한 트랜잭션 RPC 로 확정하고 권한을 준다": {
+    "status": 200,
+    "body": {
+      "status": "DONE",
+      "method": "카드",
+      "orderId": "order_1",
+      "totalAmount": 9000,
+      "access": {
+        "ok": true,
+        "granted": ["growth"],
+        "service_keys": ["growth"],
+        "skipped": [],
+        "error": null,
+        "ledger_inserted": 1
+      }
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_revalidate_order_coupons",
+          "args": {
+            "p_order_id": "order_1"
+          }
+        },
+        {
+          "name": "fn_finalize_paid_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_status": "paid",
+            "p_payment_key": "pk_1",
+            "p_method": "카드",
+            "p_paid_at": "2026-12-07T00:00:00.000Z",
+            "p_raw": {
+              "status": "DONE",
+              "method": "카드",
+              "orderId": "order_1",
+              "totalAmount": 9000
+            },
+            "p_confirm_amount": 9000,
+            "p_require_pending_or_failed": true,
+            "p_restore_revoked": true
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/confirm",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "paymentKey": "pk_1",
+            "orderId": "order_1",
+            "amount": 9000
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "amount 가 문자열이어도(브라우저가 URL 에서 읽은 값) 같은 금액이면 통과한다": {
+    "status": 200,
+    "body": {
+      "status": "DONE",
+      "method": "카드",
+      "orderId": "order_1",
+      "totalAmount": 9000,
+      "access": {
+        "ok": true,
+        "granted": ["growth"],
+        "service_keys": ["growth"],
+        "skipped": [],
+        "error": null,
+        "ledger_inserted": 1
+      }
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_revalidate_order_coupons",
+          "args": {
+            "p_order_id": "order_1"
+          }
+        },
+        {
+          "name": "fn_finalize_paid_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_status": "paid",
+            "p_payment_key": "pk_1",
+            "p_method": "카드",
+            "p_paid_at": "2026-12-07T00:00:00.000Z",
+            "p_raw": {
+              "status": "DONE",
+              "method": "카드",
+              "orderId": "order_1",
+              "totalAmount": 9000
+            },
+            "p_confirm_amount": 9000,
+            "p_require_pending_or_failed": true,
+            "p_restore_revoked": true
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/confirm",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "paymentKey": "pk_1",
+            "orderId": "order_1",
+            "amount": 9000
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "실패했던(failed) 주문은 재시도할 수 있다": {
+    "status": 200,
+    "body": {
+      "status": "DONE",
+      "method": "카드",
+      "orderId": "order_1",
+      "totalAmount": 9000,
+      "access": {
+        "ok": true,
+        "granted": ["growth"],
+        "service_keys": ["growth"],
+        "skipped": [],
+        "error": null,
+        "ledger_inserted": 1
+      }
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_revalidate_order_coupons",
+          "args": {
+            "p_order_id": "order_1"
+          }
+        },
+        {
+          "name": "fn_finalize_paid_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_status": "paid",
+            "p_payment_key": "pk_1",
+            "p_method": "카드",
+            "p_paid_at": "2026-12-07T00:00:00.000Z",
+            "p_raw": {
+              "status": "DONE",
+              "method": "카드",
+              "orderId": "order_1",
+              "totalAmount": 9000
+            },
+            "p_confirm_amount": 9000,
+            "p_require_pending_or_failed": true,
+            "p_restore_revoked": true
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/confirm",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "paymentKey": "pk_1",
+            "orderId": "order_1",
+            "amount": 9000
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "가상계좌 승인은 waiting_deposit 으로 확정하고 paid_at 을 비운다": {
+    "status": 200,
+    "body": {
+      "status": "WAITING_FOR_DEPOSIT",
+      "method": "가상계좌",
+      "orderId": "order_1",
+      "totalAmount": 9000,
+      "virtualAccount": {
+        "accountNumber": "1"
+      },
+      "access": {
+        "ok": true,
+        "granted": [],
+        "skipped": []
+      }
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_revalidate_order_coupons",
+          "args": {
+            "p_order_id": "order_1"
+          }
+        },
+        {
+          "name": "fn_finalize_paid_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_status": "waiting_deposit",
+            "p_payment_key": "pk_1",
+            "p_method": "가상계좌",
+            "p_paid_at": null,
+            "p_raw": {
+              "status": "WAITING_FOR_DEPOSIT",
+              "method": "가상계좌",
+              "orderId": "order_1",
+              "totalAmount": 9000,
+              "virtualAccount": {
+                "accountNumber": "1"
+              }
+            },
+            "p_confirm_amount": 9000,
+            "p_require_pending_or_failed": true,
+            "p_restore_revoked": true
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/confirm",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "paymentKey": "pk_1",
+            "orderId": "order_1",
+            "amount": 9000
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "권한 부여가 실패해도 승인 응답은 200 이고 access 에 실패가 실린다": {
+    "status": 200,
+    "body": {
+      "status": "DONE",
+      "method": "카드",
+      "orderId": "order_1",
+      "totalAmount": 9000,
+      "access": {
+        "ok": false,
+        "granted": [],
+        "error": "boom",
+        "skipped": []
+      }
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_revalidate_order_coupons",
+          "args": {
+            "p_order_id": "order_1"
+          }
+        },
+        {
+          "name": "fn_finalize_paid_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_status": "paid",
+            "p_payment_key": "pk_1",
+            "p_method": "카드",
+            "p_paid_at": "2026-12-07T00:00:00.000Z",
+            "p_raw": {
+              "status": "DONE",
+              "method": "카드",
+              "orderId": "order_1",
+              "totalAmount": 9000
+            },
+            "p_confirm_amount": 9000,
+            "p_require_pending_or_failed": true,
+            "p_restore_revoked": true
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/confirm",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "paymentKey": "pk_1",
+            "orderId": "order_1",
+            "amount": 9000
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "확정 RPC 가 ok:false 면 500": {
+    "status": 500,
+    "body": {
+      "error": "결제 승인 처리 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_revalidate_order_coupons",
+          "args": {
+            "p_order_id": "order_1"
+          }
+        },
+        {
+          "name": "fn_finalize_paid_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_status": "paid",
+            "p_payment_key": "pk_1",
+            "p_method": "카드",
+            "p_paid_at": "2026-12-07T00:00:00.000Z",
+            "p_raw": {
+              "status": "DONE",
+              "method": "카드",
+              "orderId": "order_1",
+              "totalAmount": 9000
+            },
+            "p_confirm_amount": 9000,
+            "p_require_pending_or_failed": true,
+            "p_restore_revoked": true
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/confirm",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "paymentKey": "pk_1",
+            "orderId": "order_1",
+            "amount": 9000
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "확정 RPC 오류면 500": {
+    "status": 500,
+    "body": {
+      "error": "결제 승인 처리 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_revalidate_order_coupons",
+          "args": {
+            "p_order_id": "order_1"
+          }
+        },
+        {
+          "name": "fn_finalize_paid_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_status": "paid",
+            "p_payment_key": "pk_1",
+            "p_method": "카드",
+            "p_paid_at": "2026-12-07T00:00:00.000Z",
+            "p_raw": {
+              "status": "DONE",
+              "method": "카드",
+              "orderId": "order_1",
+              "totalAmount": 9000
+            },
+            "p_confirm_amount": 9000,
+            "p_require_pending_or_failed": true,
+            "p_restore_revoked": true
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/confirm",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "paymentKey": "pk_1",
+            "orderId": "order_1",
+            "amount": 9000
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "토스가 승인을 거절하면 상태를 그대로 올리고 주문을 failed 로 기록한다": {
+    "status": 400,
+    "body": {
+      "error": "카드사 거절",
+      "code": "REJECT_CARD_COMPANY"
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "orders",
+          "values": {
+            "status": "failed"
+          },
+          "filters": {
+            "id": "order_1",
+            "status": "pending"
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_revalidate_order_coupons",
+          "args": {
+            "p_order_id": "order_1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/confirm",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "paymentKey": "pk_1",
+            "orderId": "order_1",
+            "amount": 9000
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "토스 거절에 메시지가 없으면 고정 문구": {
+    "status": 500,
+    "body": {
+      "error": "결제 승인 실패"
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "orders",
+          "values": {
+            "status": "failed"
+          },
+          "filters": {
+            "id": "order_1",
+            "status": "pending"
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_revalidate_order_coupons",
+          "args": {
+            "p_order_id": "order_1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/confirm",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "paymentKey": "pk_1",
+            "orderId": "order_1",
+            "amount": 9000
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "이미 처리된 결제의 재조회가 DONE 이면 성공 경로에 합류한다": {
+    "status": 200,
+    "body": {
+      "status": "DONE",
+      "method": "카드",
+      "orderId": "order_1",
+      "totalAmount": 9000,
+      "access": {
+        "ok": true,
+        "granted": ["growth"],
+        "service_keys": ["growth"],
+        "skipped": [],
+        "error": null,
+        "ledger_inserted": 1
+      }
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_revalidate_order_coupons",
+          "args": {
+            "p_order_id": "order_1"
+          }
+        },
+        {
+          "name": "fn_finalize_paid_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_status": "paid",
+            "p_payment_key": "pk_1",
+            "p_method": "카드",
+            "p_paid_at": "2026-12-07T00:00:00.000Z",
+            "p_raw": {
+              "status": "DONE",
+              "method": "카드",
+              "orderId": "order_1",
+              "totalAmount": 9000
+            },
+            "p_confirm_amount": 9000,
+            "p_require_pending_or_failed": true,
+            "p_restore_revoked": true
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/confirm",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "paymentKey": "pk_1",
+            "orderId": "order_1",
+            "amount": 9000
+          }
+        },
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "이미 처리된 결제의 재조회가 WAITING_FOR_DEPOSIT 이면 성공 경로에 합류한다": {
+    "status": 200,
+    "body": {
+      "status": "WAITING_FOR_DEPOSIT",
+      "method": "카드",
+      "orderId": "order_1",
+      "totalAmount": 9000,
+      "access": {
+        "ok": true,
+        "granted": ["growth"],
+        "service_keys": ["growth"],
+        "skipped": [],
+        "error": null,
+        "ledger_inserted": 1
+      }
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_revalidate_order_coupons",
+          "args": {
+            "p_order_id": "order_1"
+          }
+        },
+        {
+          "name": "fn_finalize_paid_order",
+          "args": {
+            "p_order_id": "order_1",
+            "p_status": "waiting_deposit",
+            "p_payment_key": "pk_1",
+            "p_method": "카드",
+            "p_paid_at": null,
+            "p_raw": {
+              "status": "WAITING_FOR_DEPOSIT",
+              "method": "카드",
+              "orderId": "order_1",
+              "totalAmount": 9000
+            },
+            "p_confirm_amount": 9000,
+            "p_require_pending_or_failed": true,
+            "p_restore_revoked": true
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/confirm",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "paymentKey": "pk_1",
+            "orderId": "order_1",
+            "amount": 9000
+          }
+        },
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "이미 처리된 결제의 재조회가 CANCELED 면 409 이고 주문을 건드리지 않는다": {
+    "status": 409,
+    "body": {
+      "error": "이미 처리된 결제입니다.",
+      "status": "CANCELED"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_revalidate_order_coupons",
+          "args": {
+            "p_order_id": "order_1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/confirm",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "paymentKey": "pk_1",
+            "orderId": "order_1",
+            "amount": 9000
+          }
+        },
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "이미 처리된 결제의 재조회가 실패하면 상태를 올리고 주문을 failed 로 기록한다": {
+    "status": 400,
+    "body": {
+      "error": "이미 처리됨",
+      "code": "ALREADY_PROCESSED_PAYMENT"
+    },
+    "effects": {
+      "updates": [
+        {
+          "table": "orders",
+          "values": {
+            "status": "failed"
+          },
+          "filters": {
+            "id": "order_1",
+            "status": "pending"
+          }
+        }
+      ],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_revalidate_order_coupons",
+          "args": {
+            "p_order_id": "order_1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/confirm",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "paymentKey": "pk_1",
+            "orderId": "order_1",
+            "amount": 9000
+          }
+        },
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "ALREADY_PROCESSED 접두어 코드도 같은 취급이다": {
+    "status": 409,
+    "body": {
+      "error": "이미 처리된 결제입니다.",
+      "status": "EXPIRED"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_revalidate_order_coupons",
+          "args": {
+            "p_order_id": "order_1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/confirm",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "paymentKey": "pk_1",
+            "orderId": "order_1",
+            "amount": 9000
+          }
+        },
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "토스 승인이 타임아웃되면 500 이고 주문은 pending 으로 남는다": {
+    "status": 500,
+    "body": {
+      "error": "timeout"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_revalidate_order_coupons",
+          "args": {
+            "p_order_id": "order_1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/confirm",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "paymentKey": "pk_1",
+            "orderId": "order_1",
+            "amount": 9000
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "이미 처리된 결제의 재조회가 타임아웃되면 500": {
+    "status": 500,
+    "body": {
+      "error": "timeout"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "parent-1"
+          }
+        },
+        {
+          "name": "fn_revalidate_order_coupons",
+          "args": {
+            "p_order_id": "order_1"
+          }
+        }
+      ],
+      "toss": [
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/confirm",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "paymentKey": "pk_1",
+            "orderId": "order_1",
+            "amount": 9000
+          }
+        },
+        {
+          "method": "GET",
+          "url": "https://api.tosspayments.com/v1/payments/orders/order_1",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6"
+          }
+        }
+      ],
+      "userClients": []
+    }
+  },
+  "주문이 없으면 요청 금액으로 토스를 호출하고 권한은 주지 않는다": {
+    "status": 200,
+    "body": {
+      "status": "DONE",
+      "method": "카드",
+      "orderId": "order_1",
+      "totalAmount": 9000,
+      "access": {
+        "ok": false,
+        "granted": [],
+        "serviceKeys": [],
+        "skipped": [],
+        "error": "order_not_found"
+      }
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [
+        {
+          "method": "POST",
+          "url": "https://api.tosspayments.com/v1/payments/confirm",
+          "headers": {
+            "Authorization": "Basic dG9zcy1zZWNyZXQ6",
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "paymentKey": "pk_1",
+            "orderId": "order_1",
+            "amount": 9000
+          }
+        }
+      ],
+      "userClients": []
+    }
+  }
+}

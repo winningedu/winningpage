@@ -1,0 +1,15 @@
+// 환불 신청 내역 메뉴 배지(REV-01#2). 상태가 접수 또는 검토중인 건수를 보이고 0이면 숨긴다. 눌러서 거르는 기능은 두지 않는다.
+
+import { useQuery } from "@tanstack/react-query";
+import { SidebarMenuBadge } from "@/components/ui/sidebar";
+import { refundBadgeQuery } from "./refundApi";
+
+export default function RefundMenuBadge() {
+  const { data: open } = useQuery(refundBadgeQuery);
+  if (!open) return null;
+  return (
+    <SidebarMenuBadge aria-label={`처리할 환불 신청 ${open}건`}>
+      {open}
+    </SidebarMenuBadge>
+  );
+}

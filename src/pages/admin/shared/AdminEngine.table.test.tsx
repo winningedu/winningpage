@@ -224,3 +224,31 @@ describe("AdminTable 가독성", () => {
     expect(cell.classList.contains("whitespace-nowrap")).toBe(true);
   });
 });
+
+describe("AdminTable 줄 식별", () => {
+  test("id 가 같아도 source 가 다른 두 줄은 따로 그린다(환불 처리 대장의 두 원천)", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <AdminTable
+        config={CONFIG as never}
+        rows={
+          [
+            { id: 7, source: "request", title: "온라인 신청" },
+            { id: 7, source: "manual", title: "수동처리" },
+          ] as never
+        }
+        page={1}
+        setPage={() => {}}
+        onEdit={() => {}}
+        onDelete={() => {}}
+      />,
+    );
+
+    expect(screen.getByText("온라인 신청")).toBeTruthy();
+    expect(screen.getByText("수동처리")).toBeTruthy();
+    expect(
+      error.mock.calls.some((call) => String(call[0]).includes("same key")),
+    ).toBe(false);
+    error.mockRestore();
+  });
+});

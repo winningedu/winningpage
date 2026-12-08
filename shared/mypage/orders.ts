@@ -1,0 +1,105 @@
+// 마이페이지 결제 내역 계약. GET /api/mypage/orders 의 응답 스키마와, 결제 대기 주문 목록(pending-orders)이 함께 쓰는 주문 조각.
+// 칸은 결제 화면(목록, 상세, 영수증, 환불 신청)이 읽는 것만 싣는다. 카드, 가상계좌, 간편결제, 현금영수증은 토스 승인 응답(orders.raw)의 하위 객체를 그대로 담는다.
+
+import { z } from "zod";
+
+export type MyOrder = z.output<typeof myOrder>;
+
+export const orderItem = z.object({
+  name: z.string(),
+  list_price: z.number(),
+  price: z.number(),
+  quantity: z.number(),
+  product_id: z.string().nullable(),
+});
+
+const couponTitle = z.object({ title: z.string().nullable() });
+
+export const couponRedemption = z.object({
+  discount_amount: z.number(),
+  voided_at: z.string().nullable(),
+  // 비활성 쿠폰이면 embed 가 null 이다.
+  coupons: z.union([couponTitle, z.array(couponTitle)]).nullable(),
+});
+
+const card = z.object({
+  cardType: z.string().exactOptional(),
+  issuerCode: z.string().exactOptional(),
+  number: z.string().exactOptional(),
+  installmentPlanMonths: z.number().exactOptional(),
+  approveNo: z.string().exactOptional(),
+});
+
+const virtualAccount = z.object({
+  customerName: z.string().exactOptional(),
+  dueDate: z.string().exactOptional(),
+  bank: z.string().exactOptional(),
+  bankCode: z.string().exactOptional(),
+  accountNumber: z.string().exactOptional(),
+  refundReceiveAccount: z
+    .object({
+      bank: z.string().exactOptional(),
+      accountNumber: z.string().exactOptional(),
+      holderName: z.string().exactOptional(),
+    })
+    .exactOptional(),
+});
+
+const easyPay = z.object({ provider: z.string().exactOptional() });
+
+const cashReceipt = z.object({
+  type: z.string().exactOptional(),
+  issueNumber: z.string().exactOptional(),
+  receiptUrl: z.string().exactOptional(),
+});
+
+export const myOrder = z.object({
+  id: z.string(),
+  order_name: z.string().nullable(),
+  amount: z.number(),
+  paid_at: z.string().nullable(),
+  status: z.string(),
+  approval_status: z.string(),
+  // parent_pays 학부모 결제, consent_only 학부모가 동의만 하고 학생이 결제.
+  approval_method: z.string(),
+  reject_reason: z.string().nullable(),
+  method: z.string().nullable(),
+  vat: z.union([z.string(), z.number()]).nullable(),
+  card: card.nullable(),
+  virtual_account: virtualAccount.nullable(),
+  easy_pay: easyPay.nullable(),
+  cash_receipt: cashReceipt.nullable(),
+  approved_at: z.string().nullable(),
+  order_items: z.array(orderItem),
+  list_amount: z.number(),
+  discount_amount: z.number(),
+  coupon_redemptions: z.array(couponRedemption),
+});
+
+export const myRefund = z.object({
+  id: z.number(),
+  order_id: z.string(),
+  order_name: z.string().nullable(),
+  amount: z.number(),
+  gross_amount: z.number().nullable(),
+  reason: z.string().nullable(),
+  status: z.string(),
+  approval_status: z.string(),
+  student_profile_id: z.string(),
+  created_at: z.string(),
+  // 산정 라인 배열(jsonb). 원소 키는 산정 시점 버전에 따라 달라 소비 측이 방어적으로 읽는다.
+  quote: z.unknown(),
+  order_item_ids: z.array(z.number()).nullable(),
+  terms_version: z.string(),
+  /** 학생이 결제한 가상계좌 주문에서 학생 명의 계좌가 없어 학부모 명의 계좌로 받는 신청이다. */
+  account_parent_named: z.boolean(),
+  /** 토스 웹훅이 닫힌 주문의 늦은 결제를 돌려주려고 만든 신청이다. */
+  created_by_system: z.boolean(),
+  /** 닫힌 주문에 들어온 가상계좌 입금의 시스템 신청인데 환불계좌가 아직 없다. 학부모가 마이페이지에서 넣는다. */
+  needs_refund_account: z.boolean(),
+});
+
+export const myOrdersResponse = z.looseObject({
+  orders: z.array(myOrder),
+  refunds: z.array(myRefund),
+});

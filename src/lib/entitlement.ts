@@ -45,12 +45,13 @@ export function getMockPaidOrders(): MockPaidOrder[] {
   ];
 }
 
-import { apiFetch, getAuthHeader } from "./apiFetch";
+import { checkServiceAccessResponse } from "../../shared/account/check-service-access.js";
+import { api, hasSession } from "./http/client";
 import { parseTenantReason, type TenantBlockReason } from "./tenantBlock";
 
 // 이용권 판정은 서버 한 곳(api/_lib/serviceAccess.js hasPaidServiceAccess, program_access +
 // admin_enrollments 조회)이 정본이다. 이 모듈은 그 판정을 다시 구현하지 않고
-// /api/check-service-access를 호출해 물어보기만 한다.
+// /api/check-service-access를 호출해 물어보기만 한다(api 클라이언트, 계약은 shared/account/check-service-access.ts).
 //
 // 과거(2026-08-10 이전) 이 함수는 orders 테이블을 직접 status='paid' + order_name 키워드
 // 매칭으로 조회했다. 서버 규칙(program_access/admin_enrollments 기준)과 완전히 달라서
@@ -122,61 +123,21 @@ export async function fetchEntitlement(
   // 둔다. 소진 UI를 로컬에서 보려면 플래그를 끄고 vercel dev로 실제 응답을 받아야 한다.
   if (FAKE_ENTITLEMENT_ENABLED) return { allowed: true, ...empty };
 
-  const authHeader = await getAuthHeader();
-  if (!authHeader) return { allowed: null, ...empty };
+  if (!(await hasSession())) return { allowed: null, ...empty };
 
   try {
-    const response = await apiFetch(
-      "/api/check-service-access",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...authHeader,
-        },
-        body: JSON.stringify({ service_key: serviceKey }),
-      },
-      { timeoutMs: 15000 },
-    );
-
-    let result: {
-      allowed?: boolean;
-      quotaRemaining?: number;
-      quotaTotal?: number;
-      planEndsAt?: string | null;
-      planLabel?: string | null;
-      tenantReason?: unknown;
-      limitKind?: unknown;
-      detail?: string;
-    } = {};
-    try {
-      result = await response.json();
-    } catch {
-      result = {};
-    }
-
-    if (!response.ok) {
-      console.error(
-        "[entitlement] check-service-access 실패:",
-        response.status,
-        result?.detail,
-      );
-      return { allowed: null, ...empty };
-    }
+    const result = await api
+      .post("check-service-access", { json: { service_key: serviceKey } })
+      .json(checkServiceAccessResponse);
 
     return {
-      allowed: result?.allowed === true,
-      // 구버전 서버(회차 필드 이전 배포)가 응답하면 키 자체가 없다 →
-      // undefined가 아니라 null로 정규화해 호출부가 항상 3값만 보게 한다.
-      quotaRemaining: normalizeQuota(result?.quotaRemaining),
-      quotaTotal: normalizeQuota(result?.quotaTotal),
-      planEndsAt: result?.planEndsAt ?? null,
-      planLabel: result?.planLabel ?? null,
-      tenantReason: parseTenantReason(result?.tenantReason),
-      limitKind:
-        result?.limitKind === "month" || result?.limitKind === "term"
-          ? result.limitKind
-          : null,
+      allowed: result.allowed,
+      quotaRemaining: normalizeQuota(result.quotaRemaining),
+      quotaTotal: normalizeQuota(result.quotaTotal),
+      planEndsAt: result.planEndsAt,
+      planLabel: result.planLabel,
+      tenantReason: parseTenantReason(result.tenantReason),
+      limitKind: result.limitKind ?? null,
     };
   } catch (error) {
     console.error("[entitlement] check-service-access 호출 오류:", error);

@@ -4,7 +4,7 @@ Repo-specific facts and exceptions. General placement and naming rules live in t
 
 ## Placement examples and exceptions
 
-- Domain folders: `api/_lib/goal/`, `api/_lib/inquiry/`, `api/_lib/consult/`, `api/_lib/growth/`, `api/_lib/selfeval/`, `api/_lib/diagnosis/`, `api/_lib/premium-book/`, `src/pages/admin/knowledge/`, `src/pages/admin/staff/`, `src/pages/admin/admission/`, `src/pages/admin/coupons/`, `src/pages/admin/goal/`, `src/pages/admin/learning-diagnosis/`, `src/pages/admin/members/`, `src/pages/admin/mentor/`, `src/pages/admin/premium-book/`, `src/pages/admin/revenue/`, `src/pages/admin/tenants/`.
+- Domain folders: `api/_lib/goal/`, `api/_lib/inquiry/`, `api/_lib/consult/`, `api/_lib/growth/`, `api/_lib/selfeval/`, `api/_lib/diagnosis/`, `api/_lib/premium-book/`, `src/pages/admin/knowledge/`, `src/pages/admin/staff/`, `src/pages/admin/admission/`, `src/pages/admin/coupons/`, `src/pages/admin/goal/`, `src/pages/admin/learning-diagnosis/`, `src/pages/admin/members/`, `src/pages/admin/mentor/`, `src/pages/admin/premium-book/`, `src/pages/admin/revenue/`, `src/pages/admin/settlement/`, `src/pages/admin/tenants/`.
 - Feature folders shared by several domains: `api/_lib/ai/` (gemini, sdkAdapter, telemetry), `api/_lib/messaging/` (aligo, alimtalk).
 - Shared top-level files: `handler.ts`, `http*.ts`, `supabaseAdmin.ts`, `serviceAccess.ts`, `programAccess.ts`, `phoneCode.ts`, `memberTimeZone.ts`, `niceIdentity.ts`, `outbound.ts`, `adminAuth.ts`, `cronAuth.ts`, `site.ts`.
 - `shared/` holds the contract layer used by both the browser and `api/`: per-domain request and response zod schemas, their types, codes, and limits (`shared/<domain>/`). No React, no DOM, no Node-only modules (`node:*`), no DB client, no `@/` alias; relative imports with `.js`. `shared/` imports nothing from `src/` or `api/`. `src/` never imports `api/`; the files that still do are a frozen allowlist in `shared/boundaries.test.ts` that only shrinks.
@@ -63,7 +63,7 @@ Repo-specific facts and exceptions. General placement and naming rules live in t
 
 - Server (`api/`) and DB compute and output in UTC. API instants are ISO 8601 `...Z`.
 - The client converts to the browser zone for display and converts input (pickers, "today", ranges) before sending.
-- Day, week, and month buckets take an IANA zone argument. Zone source: the viewer's `X-Time-Zone` header for screens, `tenants.time_zone` / `profiles.time_zone` for work with no viewer.
+- Day, week, and month buckets take an IANA zone argument. Zone source: the viewer's `X-Time-Zone` header for screens, `tenants.time_zone` / `profiles.time_zone` for work with no viewer. Exception: daily and monthly settlement dates, months, and close status are platform-wide and cut in the stored platform zone `app_settings.settlement_time_zone` (owner decision 2026-12-07; value set by data SQL, never in code).
 - Calendar dates an operator types (coupon end, banner window, contract) stay `date`.
 - Use `src/lib/time/` (TS, shared with `api/`) and the DB helpers `fn_local_date`, `fn_day_start`, `fn_add_months`.
 - Never hardcode a zone. `npm run check:time-zone` enforces it against `scripts/time-zone-literals.baseline.json`, which the coordinator shrinks to zero. A line that truly needs a literal carries `tz-literal-ok: <reason>`. Migrations at or before `20261123153447` (the squashed baseline) are already applied, so the check skips them; later migrations are scanned.

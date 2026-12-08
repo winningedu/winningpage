@@ -1,0 +1,84 @@
+// 상품 관리 화면의 서버 호출. 요청 타입과 응답 스키마는 서버와 같은 계약(shared/products/contract.ts)을 쓰고, 조회는 react-query 키로 묶는다.
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import type { z } from "zod";
+import { api } from "@/lib/http/client";
+import { toastError } from "@/pages/admin/shared/adminToast";
+import {
+  adminProductSchema,
+  type categoryCreateBody,
+  type categoryUpdateBody,
+  productCategorySchema,
+  productListSchema,
+  type productUpdateBody,
+} from "../../../../shared/products/contract.js";
+
+export type AdminProduct = z.output<typeof adminProductSchema>;
+export type ProductCategory = z.output<typeof productCategorySchema>;
+type CategoryCreateInput = z.input<typeof categoryCreateBody>;
+type CategoryUpdateInput = z.input<typeof categoryUpdateBody>;
+type ProductUpdateInput = z.input<typeof productUpdateBody>;
+
+const productKeys = {
+  all: ["admin", "products"] as const,
+  list: () => [...productKeys.all, "list"] as const,
+};
+
+export function useProductList() {
+  return useQuery({
+    queryKey: productKeys.list(),
+    queryFn: ({ signal }) =>
+      api.get("admin/products", { signal }).json(productListSchema),
+  });
+}
+
+/** 카테고리 추가. 이름이 겹치면 서버가 409 PRODUCT_CATEGORY_DUPLICATE 를 돌려준다. */
+export function useCreateCategory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CategoryCreateInput) =>
+      api
+        .post("admin/products/categories", { json: payload })
+        .json(productCategorySchema),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: productKeys.list() }),
+  });
+}
+
+/** 기존 카테고리의 설명 수정. 이름은 바꾸지 않는다. */
+export function useUpdateCategory(key: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CategoryUpdateInput) =>
+      api
+        .patch(`admin/products/categories/${encodeURIComponent(key)}`, {
+          json: payload,
+        })
+        .json(productCategorySchema),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: productKeys.list() }),
+  });
+}
+
+/** 상품 하나 수정. 지금은 추천 배지만 바꾼다. */
+export function useUpdateProduct(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: ProductUpdateInput) =>
+      api
+        .patch(`admin/products/${encodeURIComponent(id)}`, { json: payload })
+        .json(adminProductSchema),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: productKeys.list() }),
+  });
+}
+
+/** 조회 실패를 콘솔과 토스트로 알린다. 원문은 화면에 올리지 않는다. */
+export function useLoadErrorToast(error: unknown) {
+  useEffect(() => {
+    if (!error) return;
+    console.error(error);
+    toastError("상품 목록 조회 실패", "목록을 불러오지 못했어요.");
+  }, [error]);
+}

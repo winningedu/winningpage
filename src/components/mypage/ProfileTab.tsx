@@ -424,7 +424,7 @@ export default function ProfileTab({
         />
       )}
 
-      {/* 시간대 — 날짜 경계(오늘, 만료일)를 이 시간대로 센다. 가입 때 브라우저 값이 저장되며 자동으로는 바뀌지 않는다. */}
+      {/* 시간대, 날짜 경계(오늘, 만료일)를 이 시간대로 센다. 가입 때 브라우저 값이 저장되고, 결제할 때마다 그 기기의 값으로 덮어쓴다. */}
       {timeZone && (
         <ProfileField
           label="시간대"
@@ -452,6 +452,10 @@ export default function ProfileTab({
               </option>
             ))}
           </select>
+          <p className="mt-2 text-[0.75rem] leading-[1.4] text-ink-sub">
+            결제할 때 이 기기의 시간대로 바뀝니다. 날짜 경계는 이 시간대로
+            셉니다.
+          </p>
         </ProfileField>
       )}
 

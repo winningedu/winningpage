@@ -42,6 +42,11 @@ const CARD_ISSUERS: Record<string, string> = {
   34: "수협",
 };
 
+/** 토스 카드사 코드의 표시명. 표에 없는 코드는 undefined 다. */
+export function cardIssuerName(code?: string | null): string | undefined {
+  return CARD_ISSUERS[String(code || "").trim()];
+}
+
 // 토스 은행 코드 → 표시명. 가상계좌 응답이 bank(한글명)를 주는 경우도 있어
 // 그쪽을 먼저 쓰고, 없을 때만 이 표로 코드를 푼다.
 const BANKS: Record<string, string> = {

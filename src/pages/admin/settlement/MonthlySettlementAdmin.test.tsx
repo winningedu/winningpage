@@ -1,0 +1,163 @@
+// 월별 정산 화면(REV-07). 달마다 합계를 최근 달부터 보이고, 내려받기 말고는 조작이 없다.
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+const http = vi.hoisted(() => ({ get: vi.fn() }));
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: http,
+}));
+
+const toast = vi.hoisted(() => ({
+  toastSuccess: vi.fn(),
+  toastError: vi.fn(),
+  toastWarning: vi.fn(),
+}));
+vi.mock("@/pages/admin/shared/adminToast", () => toast);
+
+const csv = vi.hoisted(() => ({ downloadCsv: vi.fn() }));
+vi.mock("@/pages/admin/shared/csvExport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/shared/csvExport")>()),
+  downloadCsv: csv.downloadCsv,
+}));
+
+const gate = vi.hoisted(() => ({ requests: [] as Record<string, unknown>[] }));
+vi.mock("@/pages/admin/shared/SensitiveActionGate", () => ({
+  useSensitiveActionGate: () => ({
+    requestAccess: (
+      request: Record<string, unknown> & { onGranted: () => void },
+    ) => {
+      gate.requests.push(request);
+      request.onGranted();
+    },
+    gate: null,
+  }),
+}));
+
+import { ApiError } from "@/lib/http/client";
+import MonthlySettlementAdmin from "./MonthlySettlementAdmin";
+
+const month = (patch: Record<string, unknown> = {}) => ({
+  settlement_month: "2026-12",
+  sale_amount: 20000,
+  discount_amount: 2000,
+  paid_amount: 18000,
+  refund_amount: 5000,
+  net_amount: 13000,
+  note: "월말 정산 마감 예정",
+  ...patch,
+});
+
+const reply = (body: unknown) => ({
+  json: async (schema: { parse: (value: unknown) => unknown }) =>
+    schema.parse(body),
+});
+
+function renderMonthly() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <MonthlySettlementAdmin />
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  gate.requests = [];
+  http.get.mockReturnValue(
+    reply({
+      items: [
+        month(),
+        month({ settlement_month: "2026-11", note: "월 정산 마감 완료" }),
+      ],
+    }),
+  );
+});
+
+describe("MonthlySettlementAdmin", () => {
+  test("칸 순서대로 달마다 줄을 그리고 검색, 필터, 편집 조작은 없다", async () => {
+    renderMonthly();
+    await screen.findByText("2026-11");
+    const rows = screen.getAllByRole("row");
+    expect(
+      within(rows[0] as HTMLElement)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      "번호",
+      "정산월",
+      "판매금액",
+      "감면액",
+      "실납부금액",
+      "환불금액",
+      "순매출액",
+      "비고",
+    ]);
+    expect(within(rows[1] as HTMLElement).getByText("2026-12")).toBeTruthy();
+    expect(within(rows[1] as HTMLElement).getByText("13,000원")).toBeTruthy();
+    expect(
+      within(rows[1] as HTMLElement).getByText("월말 정산 마감 예정"),
+    ).toBeTruthy();
+    expect(
+      within(rows[2] as HTMLElement).getByText("월 정산 마감 완료"),
+    ).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(
+      screen.getAllByRole("button").map((button) => button.textContent),
+    ).toEqual(["엑셀 다운로드"]);
+    expect(http.get).toHaveBeenCalledWith(
+      "admin/settlements/monthly",
+      expect.anything(),
+    );
+  });
+
+  test("엑셀 다운로드는 게이트를 거쳐 월별 줄을 CSV 로 내려받는다", async () => {
+    renderMonthly();
+    await screen.findByText("2026-11");
+    fireEvent.click(screen.getByRole("button", { name: "엑셀 다운로드" }));
+    expect(gate.requests[0]).toMatchObject({
+      action: "download",
+      resourceKey: "monthlySettlement",
+      rowCount: 2,
+    });
+    const [, rows, columns] = csv.downloadCsv.mock.calls[0] ?? [];
+    expect((columns as { label: string }[]).map((c) => c.label)).toEqual([
+      "번호",
+      "정산월",
+      "판매금액",
+      "감면액",
+      "실납부금액",
+      "환불금액",
+      "순매출액",
+      "비고",
+    ]);
+    expect((rows as Record<string, unknown>[])[1]).toMatchObject({
+      no: 2,
+      settlement_month: "2026-11",
+      note: "월 정산 마감 완료",
+    });
+  });
+
+  test("정산 시간대가 없다는 오류면 표 없이 서버 문구를 보인다", async () => {
+    http.get.mockReturnValue({
+      json: async () => {
+        throw new ApiError({
+          status: 500,
+          code: "SETTLEMENT_TIME_ZONE_MISSING",
+          detail: "정산 시간대가 설정되지 않았어요. 운영 설정을 확인해 주세요.",
+        });
+      },
+    });
+    renderMonthly();
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "정산 시간대가 설정되지 않았어요. 운영 설정을 확인해 주세요.",
+    );
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+});

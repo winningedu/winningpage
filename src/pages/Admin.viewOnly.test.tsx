@@ -140,23 +140,53 @@ describe("엔진 섹션의 쓰기 동작", () => {
     ).toBeInTheDocument();
   });
 
-  it("view 권한이면 환불 신청의 환불완료 버튼이 없다", async () => {
+  it("view 권한이면 환불 신청의 처리 버튼이 없고 상세만 있다", async () => {
     state.permissions = { refundRequests: "view" };
-    state.rows = [{ id: 1, order_id: "o1", amount: 1000 }];
+    state.rows = [{ id: 1, order_id: "o1", amount: 1000, status: "requested" }];
     renderInLayout("refundRequests");
 
     await screen.findByRole("button", { name: "상세 보기" });
-    expect(screen.queryByRole("button", { name: /환불완료/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "상세" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "검토 시작" })).toBeNull();
   });
 
-  it("edit 권한이면 환불 신청의 환불완료 버튼이 보인다", async () => {
+  it("edit 권한이면 상태에 맞는 처리 버튼이 보이고 환불완료로 바로 바꾸는 버튼은 없다", async () => {
     state.permissions = { refundRequests: "edit" };
-    state.rows = [{ id: 1, order_id: "o1", amount: 1000 }];
+    state.rows = [{ id: 1, order_id: "o1", amount: 1000, status: "requested" }];
     renderInLayout("refundRequests");
 
     await screen.findByRole("button", { name: "수정" });
     expect(
-      screen.getByRole("button", { name: /환불완료/ }),
+      screen.getByRole("button", { name: "검토 시작" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /환불완료/ })).toBeNull();
+  });
+
+  it("view 권한이면 대장의 현금처리중 줄에 완료 처리가 없다", async () => {
+    state.permissions = { refundLedger: "view" };
+    state.rows = [{ id: 1, status: "cash_pending" }];
+    renderInLayout("refundLedger");
+
+    await screen.findByRole("button", { name: "상세" });
+    expect(screen.queryByRole("button", { name: "완료 처리" })).toBeNull();
+  });
+
+  it("대장 수정 권한만 있고 환불 신청은 보기 권한이면 대장에 완료 처리가 없다", async () => {
+    state.permissions = { refundLedger: "edit", refundRequests: "view" };
+    state.rows = [{ id: 1, status: "cash_pending" }];
+    renderInLayout("refundLedger");
+
+    await screen.findByRole("button", { name: "상세" });
+    expect(screen.queryByRole("button", { name: "완료 처리" })).toBeNull();
+  });
+
+  it("환불 신청 수정 권한이 있으면 대장이 보기 권한이어도 완료 처리가 보인다", async () => {
+    state.permissions = { refundLedger: "view", refundRequests: "edit" };
+    state.rows = [{ id: 1, status: "cash_pending" }];
+    renderInLayout("refundLedger");
+
+    expect(
+      await screen.findByRole("button", { name: "완료 처리" }),
     ).toBeInTheDocument();
   });
 

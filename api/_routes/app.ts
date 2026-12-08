@@ -8,6 +8,7 @@ import { admission } from "./admission/app.js";
 import { apply } from "./apply/app.js";
 import { auth } from "./auth/app.js";
 import { board } from "./board/app.js";
+import { checkout } from "./checkout/app.js";
 import { consoleApp } from "./console/app.js";
 import { diagnosis } from "./diagnosis/app.js";
 import { enrollment } from "./enrollment/app.js";
@@ -15,6 +16,7 @@ import { goal } from "./goal/app.js";
 import { growth } from "./growth/app.js";
 import { inquiry } from "./inquiry/app.js";
 import { mypage } from "./mypage/app.js";
+import { payment } from "./payment/app.js";
 import { performance } from "./performance/app.js";
 import { qna } from "./qna/app.js";
 import { selfeval } from "./selfeval/app.js";
@@ -25,10 +27,12 @@ import { studentProfile } from "./student-profile/app.js";
 export const app = createRootApp()
   .route("/api", account)
   .route("/api", apply)
+  .route("/api", payment)
   .route("/api/admin", admin)
   .route("/api/admission", admission)
   .route("/api/auth", auth)
   .route("/api/board", board)
+  .route("/api/checkout", checkout)
   .route("/api/console", consoleApp)
   .route("/api/diagnosis", diagnosis)
   .route("/api/enrollment", enrollment)

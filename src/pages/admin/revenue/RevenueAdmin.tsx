@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
   TableBody,
   TableCell,
@@ -14,7 +13,8 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ApiError } from "@/lib/http/client";
-import { addDaysYmd, dayRangeUtc, ymdIn } from "@/lib/time/day";
+import { buildOverview } from "@/lib/revenueDashboard";
+import { dayRangeUtc, ymdIn } from "@/lib/time/day";
 import { formatDateTime } from "@/lib/time/format";
 import { browserTimeZone } from "@/lib/time/zone";
 import {
@@ -24,12 +24,23 @@ import {
   revenueRowsQuery,
   revenueServicesQuery,
 } from "@/pages/admin/revenue/api";
+import ManualRefundDialog from "@/pages/admin/revenue/ManualRefundDialog";
+import PeriodPicker from "@/pages/admin/revenue/PeriodPicker";
+import {
+  approvalLabel,
+  paymentMethodLabel,
+} from "@/pages/admin/revenue/paymentDisplay";
+import RefundAmountDialog from "@/pages/admin/revenue/RefundAmountDialog";
 import RevenueDashboard from "@/pages/admin/revenue/RevenueDashboard";
+import { refundKeys } from "@/pages/admin/revenue/refundApi";
+import { revenueExportRow } from "@/pages/admin/revenue/revenueExport";
+import { revenueStatusWord } from "@/pages/admin/revenue/revenueStatus";
+import { settlementBadgeQuery } from "@/pages/admin/settlement/api";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastWarning } from "@/pages/admin/shared/adminToast";
 import { downloadCsv } from "@/pages/admin/shared/csvExport";
-import { ActionButton } from "@/pages/admin/shared/formFields";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
+import { useCanEditMenu } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminCardsSkeleton } from "@/pages/admin/shared/skeletons/AdminCardsSkeleton";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import type { RevenueServiceTab } from "../../../../shared/revenue/services";
@@ -71,50 +82,42 @@ const REVENUE_EXPORT_COLUMNS = [
   { key: "paid_amount", label: "최종 결제 금액", type: "money" },
   { key: "refunded_amount", label: "환불 금액", type: "money" },
   { key: "net_amount", label: "순매출", type: "money" },
-  { key: "revenue_status", label: "상태" },
+  { key: "payment_method_label", label: "결제수단" },
+  { key: "approval_label", label: "승인번호" },
+  { key: "status_label", label: "상태" },
 ];
 
-/** 달력 날짜 기준 이번 주 월요일의 YYYY-MM-DD. 주 시작은 월요일로 본다. */
-function weekStartYmdOf(todayYmd: string): string {
-  const [y = 0, m = 0, d = 0] = todayYmd.split("-").map(Number);
-  // getUTCDay 는 0=일요일. 월요일을 0 으로 옮긴다.
-  const offset = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
-  return addDaysYmd(todayYmd, -offset);
-}
+// 상세 상태 탭(REV-01#12). 결제대기는 뜻이 정해지지 않아 만들지 않는다.
+const STATUS_TABS = ["결제완료", "환불대기", "환불완료"] as const;
+const STATUS_TAB =
+  "h-auto flex-none px-4 py-2 font-medium group-data-horizontal/tabs:after:bottom-0 data-active:text-primary data-active:after:bg-primary";
 
 function formatMoney(value: number): string {
   return `${Math.round(value).toLocaleString("ko-KR")}원`;
-}
-
-function sumNet(rows: RevenueRow[]): number {
-  return rows.reduce((sum, row) => sum + Number(row.net_amount || 0), 0);
 }
 
 export default function RevenueAdmin() {
   // 화면의 "오늘"과 기간은 보는 사람의 브라우저 시간대 기준이다.
   const timeZone = useMemo(() => browserTimeZone(), []);
   const todayYmd = useMemo(() => ymdIn(new Date(), timeZone), [timeZone]);
-  const weekStartYmd = useMemo(() => weekStartYmdOf(todayYmd), [todayYmd]);
-  const monthStartYmd = useMemo(() => `${todayYmd.slice(0, 7)}-01`, [todayYmd]);
+  const monthStartYmd = `${todayYmd.slice(0, 7)}-01`;
+  const yearStartYmd = `${todayYmd.slice(0, 4)}-01-01`;
 
   const [searchParams, setSearchParams] = useSearchParams();
   // 새로고침해도 탭과 기간이 남도록 URL 이 정본이다. 없으면 전체, 이번 달 1일~오늘.
   const activeService = searchParams.get("service") ?? "all";
   const periodFrom = searchParams.get("from") ?? monthStartYmd;
   const periodTo = searchParams.get("to") ?? todayYmd;
+  const activeStatus = searchParams.get("status") ?? "all";
 
-  // 날짜 입력은 조회를 누를 때까지 화면에만 둔다.
-  const [fromYmd, setFromYmd] = useState(periodFrom);
-  const [toYmd, setToYmd] = useState(periodTo);
-
-  // 이번 달 1일~오늘. 오늘, 이번 주, 이번 달 카드 셋을 이 한 번의 조회로 다 계산한다
-  // (이번 달이 나머지 둘을 포함하므로 따로 부를 이유가 없다).
+  // 올해 1월 1일~오늘. 전체 요약(REV-01#4)의 주간, 월간, 연간 금액을 이 한 번의 조회로
+  // 다 계산한다(올해가 나머지 둘을 포함한다). 기간 선택과 상관없이 같다.
   // 상한은 '미만'으로 비교한다, 다음 날 0시 직전의 1초도 새지 않는다.
-  const monthRange = dayRangeUtc(monthStartYmd, todayYmd, timeZone);
-  const monthQuery = useQuery(
-    revenueRowsQuery(monthRange.from, monthRange.toExclusive),
+  const yearRange = dayRangeUtc(yearStartYmd, todayYmd, timeZone);
+  const yearQuery = useQuery(
+    revenueRowsQuery(yearRange.from, yearRange.toExclusive),
   );
-  // 달력으로 고른 기간. 표와 네 번째 카드가 같이 쓴다.
+  // 달력으로 고른 기간. 대시보드와 표가 같이 쓴다.
   const periodRange = dayRangeUtc(periodFrom, periodTo, timeZone);
   const periodQuery = useQuery(
     revenueRowsQuery(periodRange.from, periodRange.toExclusive),
@@ -125,20 +128,22 @@ export default function RevenueAdmin() {
   // 받지 않고 count 만 받는다(화면이 쓰는 건 숫자뿐이고, 환불 신청에는
   // 계좌, 사유 같은 개인정보가 들어 있어 필요 없는 걸 끌어오지 않는다).
   const pendingQuery = useQuery(revenuePendingQuery);
+  // REV-01#8 "일일정산 미마감 건". 메뉴 배지와 같은 쿼리라 마감하면 함께 다시 읽는다. 일일 정산 권한이 없으면(403) 그 줄을 빼고 그린다.
+  const settlementBadge = useQuery(settlementBadgeQuery);
 
   // 처음 받을 때와 기간 키가 바뀔 때만 스켈레톤이다. 배경 재조회는 행을 그대로 둔다.
-  const loading = monthQuery.isPending || periodQuery.isPending;
+  const loading = yearQuery.isPending || periodQuery.isPending;
   const queryClient = useQueryClient();
-  const loadError = monthQuery.error ?? periodQuery.error;
+  const loadError = yearQuery.error ?? periodQuery.error;
   const error = loadError
     ? loadError instanceof ApiError
       ? loadError.detail
       : loadError.message
     : "";
   // 실패하면 이전 값 대신 빈 목록을 보인다(조회 실패 때 옛 매출이 남지 않도록).
-  const monthRows = useMemo<RevenueRow[]>(
-    () => (monthQuery.error ? [] : (monthQuery.data ?? [])),
-    [monthQuery.data, monthQuery.error],
+  const yearRows = useMemo<RevenueRow[]>(
+    () => (yearQuery.error ? [] : (yearQuery.data ?? [])),
+    [yearQuery.data, yearQuery.error],
   );
   const periodRows = useMemo<RevenueRow[]>(
     () => (periodQuery.error ? [] : (periodQuery.data ?? [])),
@@ -168,11 +173,17 @@ export default function RevenueAdmin() {
     if (loadError) console.error("매출 조회 실패:", loadError);
   }, [loadError]);
 
+  // REV-01#17 수동처리. 환불 신청 메뉴의 수정 권한이 있을 때만 버튼이 보이고, 서버도 같은 권한으로 막는다.
+  const canProcessRefund = useCanEditMenu("refundRequests");
+  const [manualOrderId, setManualOrderId] = useState<string | null>(null);
+  // REV-01#17 환불대기 줄의 승인하기. 학부모 승인이 끝난 열린 신청의 환불 금액 계산 창을 연다.
+  const [approveRequestId, setApproveRequestId] = useState<number | null>(null);
+
   // 개인정보 반출 게이트 (QA 271).
   const { requestAccess, gate } = useSensitiveActionGate();
 
-  function applyPeriod() {
-    // 사용자가 직접 누른 조회라 같은 기간이어도 옛 행 대신 스켈레톤 뒤 새 행을 보인다.
+  // 기간 선택 팝업의 확인. 같은 기간이어도 옛 행 대신 스켈레톤 뒤 새 행을 보인다.
+  function applyPeriod(fromYmd: string, toYmd: string) {
     const next = dayRangeUtc(fromYmd, toYmd, timeZone);
     void queryClient.resetQueries({
       queryKey: revenueRowsQuery(next.from, next.toExclusive).queryKey,
@@ -200,18 +211,35 @@ export default function RevenueAdmin() {
     );
   }
 
+  function selectStatus(status: string) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (status === "all") next.delete("status");
+        else next.set("status", status);
+        return next;
+      },
+      { replace: true },
+    );
+  }
+
   function refresh() {
     void queryClient.resetQueries({ queryKey: revenueRowsKey });
   }
 
+  function refreshAfterManualRefund() {
+    refresh();
+    void queryClient.invalidateQueries({ queryKey: refundKeys.all });
+  }
+
   // 서비스 필터는 이미 받아온 행에 걸면 된다, 탭을 옮길 때마다 다시 조회하면
   // 같은 기간을 반복해서 긁는다.
-  const filteredMonth = useMemo(
+  const filteredYear = useMemo(
     () =>
       activeService === "all"
-        ? monthRows
-        : monthRows.filter((row) => row.service_key === activeService),
-    [monthRows, activeService],
+        ? yearRows
+        : yearRows.filter((row) => row.service_key === activeService),
+    [yearRows, activeService],
   );
   const filteredPeriod = useMemo(
     () =>
@@ -221,50 +249,44 @@ export default function RevenueAdmin() {
     [periodRows, activeService],
   );
 
-  const todayTotal = useMemo(
+  // 상세 표와 내려받기는 고른 상태 탭의 줄만 본다(REV-01#12, #18). 탭 괄호 안은 서비스 탭을 건 줄의 건수다.
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const row of filteredPeriod) {
+      const { label } = revenueStatusWord(row);
+      counts[label] = (counts[label] ?? 0) + 1;
+    }
+    return counts;
+  }, [filteredPeriod]);
+  const detailRows = useMemo(
     () =>
-      sumNet(
-        filteredMonth.filter(
-          (row) => row.paid_at && ymdIn(row.paid_at, timeZone) === todayYmd,
-        ),
-      ),
-    [filteredMonth, todayYmd, timeZone],
+      activeStatus === "all"
+        ? filteredPeriod
+        : filteredPeriod.filter(
+            (row) => revenueStatusWord(row).label === activeStatus,
+          ),
+    [filteredPeriod, activeStatus],
   );
 
-  const weekTotal = useMemo(
-    () =>
-      sumNet(
-        filteredMonth.filter(
-          (row) => row.paid_at && ymdIn(row.paid_at, timeZone) >= weekStartYmd,
-        ),
-      ),
-    [filteredMonth, weekStartYmd, timeZone],
+  const overview = useMemo(
+    () => buildOverview(filteredYear, todayYmd, timeZone),
+    [filteredYear, todayYmd, timeZone],
   );
-
-  const monthTotal = useMemo(() => sumNet(filteredMonth), [filteredMonth]);
-  const periodTotal = useMemo(() => sumNet(filteredPeriod), [filteredPeriod]);
-
-  const cards = [
-    { label: `${todayYmd} 매출`, value: todayTotal },
-    { label: "이번 주 매출", value: weekTotal },
-    { label: "이번 달 매출", value: monthTotal },
-    { label: "선택 기간 매출", value: periodTotal },
-  ];
 
   const tabs: ServiceTab[] = [{ key: "all", label: "전체" }, ...serviceTabs];
 
   // QA 271, 매출, 결제 다운로드. 결제자 이름, 이메일이 함께 나가므로 게이트를 탄다.
   function exportRevenue() {
     downloadCsv(
-      `매출및결제_${fromYmd}_${toYmd}.csv`,
-      filteredPeriod as unknown as Record<string, unknown>[],
+      `매출및결제_${periodFrom}_${periodTo}.csv`,
+      detailRows.map(revenueExportRow),
       REVENUE_EXPORT_COLUMNS,
     );
   }
 
   function requestExport() {
-    if (filteredPeriod.length === 0) {
-      toastWarning("내보낼 데이터가 없습니다.");
+    if (detailRows.length === 0) {
+      toastWarning("내보낼 표 데이터가 없습니다.");
       return;
     }
 
@@ -272,8 +294,8 @@ export default function RevenueAdmin() {
       action: "download",
       resourceKey: "revenue",
       title: "매출 및 결제 다운로드",
-      description: `${fromYmd} ~ ${toYmd} 결제 ${filteredPeriod.length.toLocaleString()}건(결제자 이름·이메일 포함)이 CSV 파일로 저장됩니다.`,
-      rowCount: filteredPeriod.length,
+      description: `${periodFrom} ~ ${periodTo} 결제 ${detailRows.length.toLocaleString()}건(결제자 이름·이메일 포함)이 CSV 파일로 저장됩니다.`,
+      rowCount: detailRows.length,
       onGranted: exportRevenue,
     });
   }
@@ -281,6 +303,21 @@ export default function RevenueAdmin() {
   return (
     <div>
       {gate}
+      {manualOrderId !== null && (
+        <ManualRefundDialog
+          orderId={manualOrderId}
+          onClose={() => setManualOrderId(null)}
+          onChanged={refreshAfterManualRefund}
+        />
+      )}
+
+      {approveRequestId !== null && (
+        <RefundAmountDialog
+          refundRequestId={approveRequestId}
+          onClose={() => setApproveRequestId(null)}
+          onChanged={refreshAfterManualRefund}
+        />
+      )}
 
       <div className="mb-6 bg-white px-6 py-5 shadow-sm">
         {/* 서비스별 탭, 시안의 전체/목표관리/콜멘토/… 줄 */}
@@ -301,56 +338,98 @@ export default function RevenueAdmin() {
           </TabsList>
         </Tabs>
 
-        {loading ? (
-          <div className="mb-5">
+        <section aria-labelledby="revenue-overview" className="mb-5">
+          <h2 id="revenue-overview" className="mb-3 text-base font-semibold">
+            전체 요약
+          </h2>
+          {loading ? (
             <AdminCardsSkeleton
-              count={cards.length}
+              count={3}
               label="매출 요약을 불러오는 중입니다."
             />
-          </div>
-        ) : (
-          <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {cards.map((card) => (
-              <Card key={card.label} size="sm" className="bg-muted px-2">
-                <div className="text-sm font-medium text-muted-foreground">
-                  {card.label}
-                </div>
-                <div className="text-2xl font-semibold">
-                  {formatMoney(card.value)}
-                </div>
-              </Card>
-            ))}
-          </div>
-        )}
+          ) : (
+            <div className="grid gap-3 lg:grid-cols-3">
+              {overview.map((card) => (
+                <Card key={card.key} size="sm" className="bg-muted px-2">
+                  <h3 className="text-sm font-medium text-muted-foreground">
+                    {card.label}
+                  </h3>
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                    {(
+                      [
+                        ["주간", card.week],
+                        ["월간", card.month],
+                        ["연간", card.year],
+                      ] as const
+                    ).map(([term, value]) => (
+                      <div key={term} className="contents">
+                        <dt className="text-sm text-muted-foreground">
+                          {term}
+                        </dt>
+                        <dd className="text-right text-lg font-semibold tabular-nums">
+                          {formatMoney(value)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </Card>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-muted-foreground">
-            기간
-          </span>
-          <Input
-            type="date"
-            aria-label="조회 시작일"
-            value={fromYmd}
-            max={toYmd}
-            onChange={(event) => setFromYmd(event.target.value)}
-            className="h-9 w-auto px-3 text-sm"
+      <section aria-labelledby="revenue-period" className="mb-6">
+        <div className="mb-4 bg-white px-6 py-5 shadow-sm">
+          <h2 id="revenue-period" className="mb-3 text-base font-semibold">
+            기간별 요약
+          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-medium text-muted-foreground">
+              기간
+            </span>
+            <PeriodPicker
+              from={periodFrom}
+              to={periodTo}
+              todayYmd={todayYmd}
+              onConfirm={applyPeriod}
+            />
+            <Button type="button" variant="outline" size="lg" onClick={refresh}>
+              <RefreshCw aria-hidden="true" />
+              새로고침
+            </Button>
+          </div>
+
+          {error && (
+            <p
+              role="alert"
+              className="mt-3 text-sm font-medium text-destructive"
+            >
+              조회에 실패했습니다: {error}
+            </p>
+          )}
+        </div>
+
+        {/* QA 274 총괄 대시보드, 파일18 「정산관리」의 정산 총괄표. 선택 기간과
+          서비스 탭이 적용된 행(filteredPeriod)을 그대로 본다. */}
+        {!loading && (
+          <RevenueDashboard
+            rows={filteredPeriod}
+            pending={pending}
+            openSettlementDays={settlementBadge.data}
+            timeZone={timeZone}
+            periodFrom={periodFrom}
+            periodTo={periodTo}
+            todayYmd={todayYmd}
           />
-          <span className="text-sm text-muted-foreground">~</span>
-          <Input
-            type="date"
-            aria-label="조회 종료일"
-            value={toYmd}
-            min={fromYmd}
-            onChange={(event) => setToYmd(event.target.value)}
-            className="h-9 w-auto px-3 text-sm"
-          />
-          <ActionButton onClick={applyPeriod} disabled={loading}>
-            {loading ? "불러오는 중..." : "조회"}
-          </ActionButton>
-          <Button type="button" variant="outline" size="lg" onClick={refresh}>
-            <RefreshCw aria-hidden="true" />
-            새로고침
-          </Button>
+        )}
+      </section>
+
+      <section aria-labelledby="revenue-detail">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-white px-6 py-4 shadow-sm">
+          <h2 id="revenue-detail" className="text-base font-semibold">
+            상세
+          </h2>
           <Button
             type="button"
             variant="outline"
@@ -361,118 +440,166 @@ export default function RevenueAdmin() {
             엑셀 다운로드
           </Button>
         </div>
-
-        {error && (
-          <p role="alert" className="mt-3 text-sm font-medium text-destructive">
-            조회에 실패했습니다: {error}
-          </p>
-        )}
-      </div>
-
-      {/* QA 274 총괄 대시보드, 파일18 「정산관리」의 정산 총괄표. 선택 기간과
-          서비스 탭이 적용된 행(filteredPeriod)을 그대로 본다. */}
-      {!loading && (
-        <RevenueDashboard
-          rows={filteredPeriod}
-          pending={pending}
-          timeZone={timeZone}
-          periodLabel={`${periodFrom} ~ ${periodTo}`}
-        />
-      )}
-
-      {loading ? (
-        <AdminTableSkeleton
-          columns={8}
-          label="매출 및 결제 목록을 불러오는 중입니다."
-        />
-      ) : (
-        <div className="bg-white shadow-sm">
-          <AdminTableFrame
-            label="매출 및 결제 목록"
-            className="min-w-[62.5rem]"
+        <Tabs value={activeStatus} onValueChange={selectStatus}>
+          <TabsList
+            variant="line"
+            aria-label="상태"
+            className="group-data-horizontal/tabs:h-auto w-full flex-wrap justify-start border-b border-border bg-white px-6 shadow-sm"
           >
-            <TableHeader>
-              <TableRow className="bg-muted text-left hover:bg-transparent">
-                <TableHead scope="col" className={HEAD}>
-                  결제일시
-                </TableHead>
-                <TableHead scope="col" className={HEAD}>
-                  결제자
-                </TableHead>
-                <TableHead scope="col" className={HEAD}>
-                  이용 서비스
-                </TableHead>
-                <TableHead scope="col" className={HEAD}>
-                  이용 학생
-                </TableHead>
-                <TableHead scope="col" className={`${HEAD} text-right`}>
-                  서비스 금액
-                </TableHead>
-                <TableHead scope="col" className={`${HEAD} text-right`}>
-                  할인 금액
-                </TableHead>
-                <TableHead scope="col" className={`${HEAD} text-right`}>
-                  최종 결제 금액
-                </TableHead>
-                <TableHead scope="col" className={`${HEAD} w-24`}>
-                  상태
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredPeriod.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={8}
-                    className="whitespace-normal px-4 py-12 text-center text-muted-foreground"
-                  >
-                    이 기간에 결제 내역이 없습니다.
-                  </TableCell>
+            <TabsTrigger value="all" className={STATUS_TAB}>
+              전체({filteredPeriod.length})
+            </TabsTrigger>
+            {STATUS_TABS.map((label) => (
+              <TabsTrigger key={label} value={label} className={STATUS_TAB}>
+                {label}({statusCounts[label] ?? 0})
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+        {loading ? (
+          <AdminTableSkeleton
+            columns={11}
+            label="매출 및 결제 목록을 불러오는 중입니다."
+          />
+        ) : (
+          <div className="bg-white shadow-sm">
+            <AdminTableFrame
+              label="매출 및 결제 목록"
+              className="min-w-[62.5rem]"
+            >
+              <TableHeader>
+                <TableRow className="bg-muted text-left hover:bg-transparent">
+                  <TableHead scope="col" className={HEAD}>
+                    결제일시
+                  </TableHead>
+                  <TableHead scope="col" className={HEAD}>
+                    결제자
+                  </TableHead>
+                  <TableHead scope="col" className={HEAD}>
+                    이용 서비스
+                  </TableHead>
+                  <TableHead scope="col" className={HEAD}>
+                    이용 학생
+                  </TableHead>
+                  <TableHead scope="col" className={`${HEAD} text-right`}>
+                    서비스 금액
+                  </TableHead>
+                  <TableHead scope="col" className={`${HEAD} text-right`}>
+                    할인 금액
+                  </TableHead>
+                  <TableHead scope="col" className={`${HEAD} text-right`}>
+                    최종 결제 금액
+                  </TableHead>
+                  <TableHead scope="col" className={HEAD}>
+                    결제수단
+                  </TableHead>
+                  <TableHead scope="col" className={HEAD}>
+                    승인번호
+                  </TableHead>
+                  <TableHead scope="col" className={`${HEAD} w-24`}>
+                    상태
+                  </TableHead>
+                  <TableHead scope="col" className={HEAD}>
+                    환불처리
+                  </TableHead>
                 </TableRow>
-              ) : (
-                filteredPeriod.map((row) => (
-                  <TableRow key={row.order_item_id}>
-                    <TableCell className="px-4 py-3">
-                      {row.paid_at
-                        ? formatDateTime(row.paid_at, timeZone)
-                        : "-"}
-                    </TableCell>
-                    <TableCell className="whitespace-normal px-4 py-3 font-medium">
-                      {row.payer_name || row.payer_email || "-"}
-                    </TableCell>
-                    <TableCell className="whitespace-normal px-4 py-3">
-                      {row.item_name || "-"}
-                    </TableCell>
-                    <TableCell className="whitespace-normal px-4 py-3">
-                      {row.student_name || "-"}
-                    </TableCell>
-                    <TableCell className="px-4 py-3 text-right">
-                      {formatMoney(Number(row.list_amount || 0))}
-                    </TableCell>
-                    <TableCell className="px-4 py-3 text-right">
-                      {formatMoney(Number(row.discount_amount || 0))}
-                    </TableCell>
-                    <TableCell className="px-4 py-3 text-right font-medium">
-                      {formatMoney(Number(row.paid_amount || 0))}
-                    </TableCell>
-                    <TableCell className="px-4 py-3">
-                      {row.revenue_status === "refunded" ? (
-                        // 부분환불이면 최종 결제 금액과 실제 환불액이 다르다,
-                        // 상태만 보고 전액이 돌아간 것으로 오해하지 않도록 금액을 같이 쓴다.
-                        <span className="font-medium text-destructive">
-                          환불 {formatMoney(Number(row.refunded_amount || 0))}
-                        </span>
-                      ) : (
-                        <span className="text-gray-600">정상</span>
-                      )}
+              </TableHeader>
+              <TableBody>
+                {detailRows.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={11}
+                      className="whitespace-normal px-4 py-12 text-center text-muted-foreground"
+                    >
+                      이 기간에 결제 내역이 없습니다.
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </AdminTableFrame>
-        </div>
-      )}
+                ) : (
+                  detailRows.map((row) => (
+                    <TableRow key={row.order_item_id}>
+                      <TableCell className="px-4 py-3">
+                        {row.paid_at
+                          ? formatDateTime(row.paid_at, timeZone)
+                          : "-"}
+                      </TableCell>
+                      <TableCell className="whitespace-normal px-4 py-3 font-medium">
+                        {row.payer_name || row.payer_email || "-"}
+                      </TableCell>
+                      <TableCell className="whitespace-normal px-4 py-3">
+                        {row.item_name || "-"}
+                      </TableCell>
+                      <TableCell className="whitespace-normal px-4 py-3">
+                        {row.student_name || "-"}
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-right">
+                        {formatMoney(Number(row.list_amount || 0))}
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-right">
+                        {formatMoney(Number(row.discount_amount || 0))}
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-right font-medium">
+                        {formatMoney(Number(row.paid_amount || 0))}
+                      </TableCell>
+                      <TableCell className="whitespace-normal px-4 py-3">
+                        {paymentMethodLabel(row)}
+                      </TableCell>
+                      <TableCell className="px-4 py-3 tabular-nums">
+                        {approvalLabel(row)}
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        {(() => {
+                          const word = revenueStatusWord(row);
+                          return (
+                            <span
+                              className={
+                                word.label === "환불대기"
+                                  ? "text-destructive"
+                                  : "text-gray-600"
+                              }
+                            >
+                              {word.label}
+                              {word.partial && (
+                                <span className="ml-1 text-xs text-destructive">
+                                  일부 환불
+                                </span>
+                              )}
+                            </span>
+                          );
+                        })()}
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        {canProcessRefund &&
+                          row.open_refund_request_id !== null && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setApproveRequestId(row.open_refund_request_id)
+                              }
+                            >
+                              승인하기
+                            </Button>
+                          )}
+                        {canProcessRefund && row.manual_refund_available && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setManualOrderId(row.order_id)}
+                          >
+                            수동처리
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </AdminTableFrame>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

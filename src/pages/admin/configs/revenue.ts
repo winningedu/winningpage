@@ -1,4 +1,8 @@
 import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
+import {
+  LEDGER_STATUS_OPTIONS,
+  REFUND_STATUS_OPTIONS,
+} from "@/pages/admin/revenue/refundStatus";
 import type { FieldOption } from "@/pages/admin/types";
 
 // payments.status DB CHECK 값(pending|paid|failed|refunded|cancelled)과 화면
@@ -19,7 +23,7 @@ import type { FieldOption } from "@/pages/admin/types";
 interface RevenueColumn {
   key: string;
   label: string;
-  type?: "money" | "date" | "select";
+  type?: "money" | "date" | "select" | "yesNo";
   options?: FieldOption[];
 }
 
@@ -42,8 +46,15 @@ interface RevenueCrudConfig {
   excel?: boolean;
   readOnly?: boolean;
   noCreate?: boolean;
+  // 목록을 읽는 뷰와 그 뷰에만 있는 칸(AdminConfig.listTable, listOnlyColumns 와 같은 뜻).
+  listTable?: string;
+  listOnlyColumns?: string[];
   // 개인정보 반출 게이트 대상(AdminConfig.sensitiveDownload 와 같은 뜻) — QA 271 계열.
   sensitiveDownload?: boolean;
+  // 행 전체 폼 진입점을 끈다(상세는 줄 버튼의 창이 맡는다).
+  hideRowEdit?: boolean;
+  // 목록 검색이 보는 칸. 없으면 줄의 모든 값을 본다.
+  searchKeys?: string[];
   columns: RevenueColumn[];
   fields?: RevenueField[];
   defaults?: Record<string, unknown>;
@@ -60,40 +71,14 @@ interface RevenueCustomConfig {
 
 type RevenueConfig = RevenueCrudConfig | RevenueCustomConfig;
 
-// refund_requests.status DB CHECK 값(requested|processing|completed|rejected)과
-// 화면 라벨을 분리한다 — 저장은 영문, 표시는 한글(MyPage.jsx REFUND_STATUS
-// 재사용). CONFIGS.refundRequests 참고.
-const REFUND_REQUEST_STATUS_OPTIONS: FieldOption[] = [
-  { value: "requested", label: "접수" },
-  { value: "processing", label: "처리중" },
-  { value: "completed", label: "환불완료" },
-  { value: "rejected", label: "반려" },
-];
-
-// 완료 처리는 fn_complete_refund RPC 전용이다(WC038 트리거가 제네릭 PATCH 로의
-// completed 전환을 막는다) — 편집 폼 select 에는 completed 를 노출하지 않는다.
-// 목록 표시(컬럼)는 이미 완료된 행의 라벨도 보여줘야 하므로 위
-// REFUND_REQUEST_STATUS_OPTIONS(완료 포함)를 그대로 쓴다.
-const REFUND_REQUEST_STATUS_EDIT_OPTIONS: FieldOption[] =
-  REFUND_REQUEST_STATUS_OPTIONS.filter(
-    (option) => typeof option === "object" && option.value !== "completed",
-  );
-
-// refund_requests.approval_status DB CHECK 값(requested|approved|rejected) — 학부모가
-// 아닌 신청자가 낸 환불 신청의 승인 여부 축이다(payments.status·refund_requests.status
-// 와는 다른 별개 축, Baseline §8 CHECK 목록 참고). fn_complete_refund 가 approved
-// 아니면 WC035 로 막으므로 목록에서 바로 판별할 수 있어야 한다.
-const REFUND_APPROVAL_STATUS_OPTIONS: FieldOption[] = [
-  { value: "requested", label: "승인대기" },
-  { value: "approved", label: "승인완료" },
-  { value: "rejected", label: "승인반려" },
-];
+// refund_requests.status 와 대장 상태의 화면 라벨은 src/pages/admin/revenue/refundStatus.ts 가 정본이다(REV-02#3, REV-04#5).
+// 상태는 줄 버튼(RefundRowActions)과 전이 함수로만 바꾸므로 수정 폼에 상태 칸을 두지 않는다(REV-02#5).
 
 export const revenueConfigs: Record<string, RevenueConfig> = {
   // 매출 및 결제 — 실제 결제(orders/order_items) 기반. 원천은 admin_revenue_items
   // 뷰(20260823000011)이고 화면은 RevenueAdmin.tsx 가 전부 그린다(제네릭 CRUD 아님).
   revenue: {
-    title: "매출 및 결제",
+    title: "매출/환불 관리",
     custom: true,
     customComponentKey: "revenue",
     searchPlaceholder: "",
@@ -131,6 +116,8 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
     order: "requested_at",
     readOnly: true,
     excel: true,
+    // 수강자명과 환불 사유가 함께 나가므로 다운로드는 REV-01#18 게이트를 탄다.
+    sensitiveDownload: true,
     columns: [
       { key: "payer_name", label: "수강자명" },
       { key: "program_name", label: "프로그램" },
@@ -182,8 +169,12 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
   refundRequests: {
     title: "환불 신청 내역", // MyPage.jsx:642 재사용(같은 데이터의 고객 쪽 헤딩)
     table: "refund_requests",
+    listTable: "admin_refund_request_entries",
+    listOnlyColumns: ["student_paid"],
     searchPlaceholder: "환불 신청 검색",
     excel: true,
+    // REV-02#8: 다운로드 규칙은 REV-01#18과 같다. 환불 계좌번호가 함께 나가므로 게이트를 탄다.
+    sensitiveDownload: true,
     noCreate: true,
     columns: [
       { key: "order_id", label: "주문번호" },
@@ -204,17 +195,13 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
       },
       { key: "refund_account", label: "환불 계좌번호" },
       { key: "refund_holder", label: "환불 예금주" },
-      {
-        key: "approval_status",
-        label: "승인 여부",
-        type: "select",
-        options: REFUND_APPROVAL_STATUS_OPTIONS,
-      },
+      // 학생이 결제한 가상계좌 주문에서 학생 명의 계좌가 없어 학부모 명의 계좌로 받는 신청이다. 토스 자동 환불이 아니라 현금 환급으로 처리한다.
+      { key: "account_parent_named", label: "학부모 명의 계좌", type: "yesNo" },
       {
         key: "status",
         label: "상태",
         type: "select",
-        options: REFUND_REQUEST_STATUS_OPTIONS,
+        options: REFUND_STATUS_OPTIONS,
       },
       { key: "created_at", label: "환불 신청일", type: "date" },
       // QA 273 — 신청일만 있고 처리일이 없어 일자별 환불 집계도 정산 대사도 할 수
@@ -232,14 +219,6 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
       { key: "refund_bank", label: "은행", type: "text" },
       { key: "refund_account", label: "계좌번호", type: "text" },
       { key: "refund_holder", label: "예금주", type: "text" },
-      // completed 는 select 에서 뺐다 — fn_complete_refund RPC 전용(위
-      // REFUND_REQUEST_STATUS_EDIT_OPTIONS 주석 참고, WC038 트리거).
-      {
-        key: "status",
-        label: "상태",
-        type: "select",
-        options: REFUND_REQUEST_STATUS_EDIT_OPTIONS,
-      },
       { key: "admin_memo", label: "관리자 메모", type: "textarea" },
     ],
   },
@@ -266,24 +245,36 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
   refundLedger: {
     title: "환불 처리 대장",
     table: "admin_refund_ledger",
-    searchPlaceholder: "수강자명, 주문번호, 소속명 검색",
-    order: "completed_at",
+    // REV-04#4: 검색은 수강자명과 프로그램, 처리일이 늦은 것부터.
+    searchPlaceholder: "수강자명, 프로그램 검색",
+    searchKeys: ["student_name", "program_name"],
+    order: "processed_at",
     readOnly: true,
     noCreate: true,
     excel: true,
     sensitiveDownload: true,
+    // REV-04#6: 상세는 줄 버튼의 "상세 정보" 창이 맡는다. 현금처리중 줄의 완료 처리도 줄 버튼이다(REV-04#5).
+    hideRowEdit: true,
+    // REV-04#2 의 칸 순서. 관리 칸은 줄 버튼이 그린다. 소속코드 칸에 8자 코드와 소속명 중 무엇을 보일지는
+    // 정하는 중이라(REV 정하는 중 "소속코드 형식") 지금처럼 소속명을 보인다.
     columns: [
-      { key: "completed_at", label: "처리일", type: "date" },
+      { key: "id", label: "번호" },
+      { key: "processed_at", label: "처리일", type: "date" },
       { key: "student_name", label: "수강자명" },
       { key: "program_name", label: "프로그램" },
-      // 2026-09-22 — org_code(자유 입력 text) → tenant_name(tenants FK 조인,
-      // admin_refund_ledger 뷰가 이미 끝에 붙여 반환한다) 로 교체.
       { key: "tenant_name", label: "소속" },
       { key: "paid_amount", label: "납부금액", type: "money" },
       { key: "refund_amount", label: "환불금액", type: "money" },
       { key: "refund_method", label: "환불방법" },
       { key: "processed_by_name", label: "처리자" },
-      { key: "reason", label: "사유" },
+      // REV-04#3: 사유에 접수 경로 꼬리표를 붙인 값(뷰의 reason_label).
+      { key: "reason_label", label: "사유" },
+      {
+        key: "status",
+        label: "상태",
+        type: "select",
+        options: LEDGER_STATUS_OPTIONS,
+      },
     ],
     fields: [
       { key: "completed_at", label: "처리일", type: "text", readOnly: true },
@@ -308,5 +299,19 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
         readOnly: true,
       },
     ],
+  },
+
+  // REV-06 일일 정산, REV-07 월별 정산. 서버 /api/admin/settlements 가 합계와 마감을 맡는 custom 화면이다(src/pages/admin/settlement/).
+  dailySettlement: {
+    title: "일일 정산",
+    custom: true,
+    customComponentKey: "dailySettlement",
+    searchPlaceholder: "",
+  },
+  monthlySettlement: {
+    title: "월별 정산",
+    custom: true,
+    customComponentKey: "monthlySettlement",
+    searchPlaceholder: "",
   },
 };

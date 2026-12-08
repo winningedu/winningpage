@@ -35,6 +35,7 @@ import {
   fetchMemberLinks,
   fetchMemberMessages,
   fetchMemberOrders,
+  fetchMemberRefunds,
   fetchMemberServices,
   fetchMembers,
   fetchTenantOptions,
@@ -46,6 +47,7 @@ import {
 import ConsultPane, {
   type ConsultDraft,
 } from "@/pages/admin/members/ConsultPane";
+import { REFUND_STATUS_OPTIONS } from "@/pages/admin/revenue/refundStatus";
 import { AdminTable } from "@/pages/admin/shared/AdminEngine";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { reportAdminError } from "@/pages/admin/shared/adminErrors";
@@ -74,8 +76,16 @@ import type {
   MemberLinks,
   MemberMessages,
   MemberOrders,
+  MemberRefunds,
   MemberServices,
 } from "../../../../shared/members/detail";
+
+interface PayPaneProps {
+  orders: OrderRow[];
+  refunds: RefundRow[];
+  summary: { thisMonth: number; unpaid: number; total: number };
+  viewerId: string;
+}
 
 interface ProfilePaneProps {
   profile: ProfileRow;
@@ -111,6 +121,7 @@ interface MessagePaneProps {
 type MessageLogRow = MemberMessages["items"][number];
 
 type OrderRow = MemberOrders["items"][number];
+type RefundRow = MemberRefunds["items"][number];
 
 type ProgramAccessRow = MemberServices["items"][number];
 
@@ -454,6 +465,12 @@ function useMemberTabQueries(memberId: string, tab: string) {
     queryFn: ({ signal }) => fetchMemberOrders(memberId, signal),
     enabled: tab === "pay",
   });
+  // 결제내역 탭 아래의 환불 신청(REV-02#9).
+  const refunds = useQuery({
+    queryKey: memberKeys.refunds(memberId),
+    queryFn: ({ signal }) => fetchMemberRefunds(memberId, signal),
+    enabled: tab === "pay",
+  });
   const messages = useQuery({
     queryKey: memberKeys.messages(memberId),
     queryFn: ({ signal }) => fetchMemberMessages(memberId, signal),
@@ -464,7 +481,7 @@ function useMemberTabQueries(memberId: string, tab: string) {
     queryFn: ({ signal }) => fetchMemberConsults(memberId, signal),
     enabled: tab === "consult",
   });
-  return { links, services, orders, messages, consults };
+  return { links, services, orders, refunds, messages, consults };
 }
 
 function MemberDetailRoute({ config }: MembersAdminProps) {
@@ -543,7 +560,7 @@ function MemberDetail({
   // 개인정보 반출 게이트 (QA 269 마스킹 해제).
   const { requestAccess, gate } = useSensitiveActionGate();
 
-  const { links, services, orders, messages, consults } = tabQueries;
+  const { links, services, orders, refunds, messages, consults } = tabQueries;
   const activeQuery =
     tab === "profile"
       ? links
@@ -557,7 +574,9 @@ function MemberDetail({
               ? consults
               : null;
   const detailLoading = activeQuery?.isPending ?? false;
-  const activeError = activeQuery?.error ?? null;
+  const activeError =
+    (tab === "pay" ? (orders.error ?? refunds.error) : activeQuery?.error) ??
+    null;
   const detailError = activeError
     ? "일부 데이터를 불러오지 못했습니다. 아래 항목이 비어 있을 수 있습니다."
     : "";
@@ -960,6 +979,7 @@ function MemberDetail({
           ) : (
             <PayPane
               orders={orderRows}
+              refunds={refunds.data?.items ?? []}
               summary={paySummary}
               viewerId={member.id}
             />
@@ -1248,15 +1268,7 @@ function ServicesPane({ accesses }: { accesses: ProgramAccessRow[] }) {
 // 상세에도, 학생 상세에도 나온다 — 어느 쪽으로 보고 있는지를 「구분」열로 드러내지
 // 않으면 "내가 결제한 것"과 "나를 위해 결제된 것"이 구별되지 않는다.
 // (매출/결제 관리 와이어프레임도 같은 이유로 결제자와 이용 학생을 따로 두고 있다.)
-function PayPane({
-  orders,
-  summary,
-  viewerId,
-}: {
-  orders: OrderRow[];
-  summary: { thisMonth: number; unpaid: number; total: number };
-  viewerId: string;
-}) {
+function PayPane({ orders, refunds, summary, viewerId }: PayPaneProps) {
   return (
     <>
       {/* 참조 HTML 의 요약 3카드 */}
@@ -1364,6 +1376,96 @@ function PayPane({
                     {ORDER_STATUS_LABEL[String(order.status || "")] ||
                       order.status ||
                       "-"}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </AdminTableFrame>
+      </div>
+
+      {/* REV-02#9: 이 회원의 환불 신청. 환불 신청 내역 목록과 같은 칸이되 환불 계좌는 환불 신청 메뉴에서만 본다. */}
+      <div className="mt-4 bg-white shadow-sm">
+        <AdminTableFrame label="환불 신청" className="min-w-215">
+          <TableHeader>
+            <TableRow className="bg-muted hover:bg-transparent">
+              <TableHead
+                scope="col"
+                className="px-4 py-3 font-semibold whitespace-normal"
+              >
+                번호
+              </TableHead>
+              <TableHead
+                scope="col"
+                className="px-4 py-3 font-semibold whitespace-normal"
+              >
+                주문번호
+              </TableHead>
+              <TableHead
+                scope="col"
+                className="text-right px-4 py-3 font-semibold whitespace-normal"
+              >
+                환불 신청 금액
+              </TableHead>
+              <TableHead
+                scope="col"
+                className="px-4 py-3 font-semibold whitespace-normal"
+              >
+                신청 사유
+              </TableHead>
+              <TableHead
+                scope="col"
+                className="px-4 py-3 font-semibold whitespace-normal"
+              >
+                상태
+              </TableHead>
+              <TableHead
+                scope="col"
+                className="px-4 py-3 font-semibold whitespace-normal"
+              >
+                환불 신청일
+              </TableHead>
+              <TableHead
+                scope="col"
+                className="px-4 py-3 font-semibold whitespace-normal"
+              >
+                환불 처리일
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {refunds.length === 0 ? (
+              <TableRow className="hover:bg-transparent">
+                <TableCell
+                  colSpan={7}
+                  className="px-4 py-12 text-center text-muted-foreground"
+                >
+                  환불 신청 내역이 없습니다.
+                </TableCell>
+              </TableRow>
+            ) : (
+              refunds.map((refund) => (
+                <TableRow key={refund.id}>
+                  <TableCell className="px-4 py-3">{refund.id}</TableCell>
+                  <TableCell className="px-4 py-3 font-mono text-xs">
+                    {refund.order_id}
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-right">
+                    {formatMoney(refund.amount)}
+                  </TableCell>
+                  <TableCell className="px-4 py-3 whitespace-normal">
+                    {refund.reason || "-"}
+                  </TableCell>
+                  <TableCell className="px-4 py-3">
+                    {REFUND_STATUS_OPTIONS.find(
+                      (option) => option.value === refund.status,
+                    )?.label ?? refund.status}
+                  </TableCell>
+                  <TableCell className="px-4 py-3">
+                    {formatDate(refund.created_at)}
+                  </TableCell>
+                  <TableCell className="px-4 py-3">
+                    {formatDate(refund.completed_at)}
                   </TableCell>
                 </TableRow>
               ))

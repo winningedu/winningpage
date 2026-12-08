@@ -39,6 +39,16 @@ const GATED_SCREENS = [
     resourceKey: "revenue",
     actions: ["download"],
   },
+  {
+    rel: "src/pages/admin/settlement/DailySettlementAdmin.tsx",
+    resourceKey: "dailySettlement",
+    actions: ["download"],
+  },
+  {
+    rel: "src/pages/admin/settlement/MonthlySettlementAdmin.tsx",
+    resourceKey: "monthlySettlement",
+    actions: ["download"],
+  },
 ];
 
 test.each(GATED_SCREENS)(
