@@ -1798,7 +1798,10 @@ export function AdminTable<T extends AdminRow = AdminRow>({
             </TableRow>
           ) : (
             pageRows.map((row, index) => (
-              <TableRow key={row.id} className="border-b border-gray-100">
+              <TableRow
+                key={row.source ? `${row.source}:${row.id}` : row.id}
+                className="border-b border-gray-100"
+              >
                 <TableCell className="whitespace-normal px-3 py-3">
                   {total - (start + index)}
                 </TableCell>
