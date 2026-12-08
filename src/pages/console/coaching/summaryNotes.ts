@@ -74,13 +74,15 @@ function repeatsHeadline(
 export function buildNotes(
   data: ReportView | null | undefined,
   row: ListedRow | undefined,
+  title: string,
 ): SummaryNote[] {
   const headlines = data ? headlineNotes(data) : [];
   const headline = headlines.find((n) => n.headline);
+  // 머리글 제목과 똑같은 값은 같은 글을 두 번 보이는 것이라 요약에서 뺀다.
   return [
     ...headlines,
     ...(row?.facts.filter(
       (f) => f.value !== "" && !repeatsHeadline(f, headline),
     ) ?? []),
-  ];
+  ].filter((note) => note.value !== title);
 }

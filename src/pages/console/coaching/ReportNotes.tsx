@@ -11,7 +11,7 @@ export default function ReportNotes({ notes }: ReportNotesProps) {
   return (
     <section
       aria-label="요약"
-      className="min-w-0 border-b border-line pb-3 min-[90rem]:col-span-2 min-[112rem]:col-span-1 min-[112rem]:col-start-1 min-[112rem]:border-b-0 min-[112rem]:pb-0"
+      className="min-w-0 break-keep border-b border-line pb-3 min-[90rem]:col-span-2 min-[112rem]:col-span-1 min-[112rem]:col-start-1 min-[112rem]:border-b-0 min-[112rem]:pb-0"
     >
       <dl className="grid grid-cols-2 gap-x-6 sm:flex sm:flex-wrap sm:gap-x-12 min-[112rem]:grid min-[112rem]:grid-cols-1 min-[112rem]:gap-x-6">
         {notes.map((note) => (

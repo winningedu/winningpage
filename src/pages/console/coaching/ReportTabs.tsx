@@ -17,7 +17,7 @@ interface TabSpec {
 }
 
 const TAB_BASE =
-  "px-4 py-2 text-app-label font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50";
+  "whitespace-nowrap px-4 py-2 text-app-label font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50";
 
 export default function ReportTabs({
   active,

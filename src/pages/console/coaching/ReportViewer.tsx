@@ -124,7 +124,7 @@ export default function ReportViewer({
   // 글 리포트는 학생 화면이 쓰는 폭까지만 늘리고, 설계된 문서(학습진단, 목표관리, 성장설계, 자기평가)는 학생 화면의 폭 그대로 둔다.
   const textWidth = TEXT_REPORT_WIDTH[service];
   // 학습진단은 요약이 없고 A4 시트(70rem)가 넓어 왼쪽 칸을 두지 않는다. 줄 정보는 머리글 한 줄에 이미 있다.
-  const notes = service === "diagnosis" ? [] : buildNotes(data, row);
+  const notes = service === "diagnosis" ? [] : buildNotes(data, row, title);
   const hasNotes = notes.length > 0;
   const halves =
     data?.service === "performance" || data?.service === "inquiry"
@@ -223,7 +223,7 @@ export default function ReportViewer({
               )}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {halves && (
               <ReportTabs
                 active={half}

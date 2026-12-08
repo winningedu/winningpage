@@ -782,6 +782,35 @@ describe("ReportViewer 서비스별 요약", () => {
     expect(pairs(notes)).toEqual([["이 학생의 대주제", "생명과학 탐구"]]);
   });
 
+  it("머리글 제목과 값이 똑같은 요약은 놓지 않는다", async () => {
+    const report = {
+      narrative: { theme: "생명과학 탐구", subthemes: null, stage: "탐색" },
+      overview: [],
+      sections: [],
+      omitted: null,
+      excludedSectionIds: [],
+    };
+    const viewer = await show(
+      "growth",
+      { service: "growth", title: "성장설계 리포트", report },
+      {
+        title: "생명과학 탐구",
+        facts: [{ label: "상태", value: "완료" }],
+      },
+    );
+    const notes = await within(viewer).findByRole("region", { name: "요약" });
+    expect(pairs(notes)).toEqual([["상태", "완료"]]);
+  });
+
+  it("요약 칸은 한국어를 어절 단위로만 줄바꿈한다", async () => {
+    const viewer = await show("performance", performanceBody, {
+      title: "함수 탐구",
+      facts: [{ label: "과목", value: "수학" }],
+    });
+    const notes = await within(viewer).findByRole("region", { name: "요약" });
+    expect(notes).toHaveClass("break-keep");
+  });
+
   it("성장설계 대주제가 비어 있으면 요약을 만들지 않는다", async () => {
     const viewer = await show("growth", {
       service: "growth",
@@ -953,6 +982,25 @@ describe("ReportViewer 목차", () => {
     fireEvent.click(within(list).getByRole("button", { name: "다음 계획" }));
     expect(scrollTo).toHaveBeenCalledTimes(1);
     expect(menu).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
+describe("ReportViewer 머리글 좁은 화면", () => {
+  it("설계와 결과 선택 칸은 줄을 바꾸지 않고, 오른쪽 묶음은 모자라면 줄을 바꾼다", async () => {
+    const viewer = await show("performance", {
+      ...performanceBody,
+      evaluation: null,
+    });
+    const tab = await within(viewer).findByRole("tab", {
+      name: "결과 리포트 없음",
+    });
+    expect(tab).toHaveClass("whitespace-nowrap");
+    expect(
+      within(viewer).getByRole("tab", { name: "설계 리포트" }),
+    ).toHaveClass("whitespace-nowrap");
+    const group = viewer.querySelector("header > div:last-child");
+    expect(group).toHaveClass("flex-wrap");
+    expect(group?.contains(tab)).toBe(true);
   });
 });
 
