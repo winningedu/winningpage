@@ -266,3 +266,83 @@ describe("admin_revenue_items 뷰의 manual_refund_available 칸", () => {
     expect(viewDefinition(sql)).toBe(expected);
   });
 });
+
+describe("fn_manual_refund_context", () => {
+  const sql = migration("_manual_refund_context.sql");
+  const body = functionBody(sql, "fn_manual_refund_context");
+
+  test("관리자만 부르고 읽기만 하며 없는 주문은 WC010 이다", () => {
+    expect(body).not.toBe("");
+    expect(body).toMatch(/returns jsonb/i);
+    expect(body).toMatch(/security definer/i);
+    expect(body).toMatch(
+      /if not public\.is_admin\(\) then\s+raise exception 'not_authorized' using errcode = '42501';/,
+    );
+    expect(body).toMatch(
+      /raise exception 'order_not_found' using errcode = 'WC010'/,
+    );
+    expect(body).not.toMatch(/\b(insert into|update public|delete from)\b/i);
+  });
+
+  test("창이 쓰는 값을 모두 돌려준다", () => {
+    for (const key of [
+      "available",
+      "max_refund",
+      "order_status",
+      "paid_at",
+      "list_amount",
+      "discount_amount",
+      "amount",
+      "payer_name",
+      "student_name",
+      "payer_time_zone",
+      "time_zone_missing",
+      "today_in_payer_zone",
+      "paid_date_in_payer_zone",
+      "is_virtual_account",
+      "student_paid",
+      "refund_account_hint",
+      "has_live_pass",
+      "items",
+    ]) {
+      expect(body).toContain(`'${key}'`);
+    }
+    expect(body).toContain("public.fn_manual_refund_available(p_order_id)");
+    expect(body).toContain("public.fn_refund_max_amount(p_order_id)");
+  });
+
+  test("오늘과 결제일은 결제한 사람의 시간대로 자르고 시간대가 없으면 기본값 없이 비운다", () => {
+    expect(body).toContain("p.time_zone");
+    expect(body).toContain("public.fn_local_date(now(), v_tz)");
+    expect(body).toContain("public.fn_local_date(v_order.paid_at, v_tz)");
+    expect(body).toMatch(/v_tz is null/);
+    expect(body).toContain("'time_zone_missing', v_tz is null");
+  });
+
+  test("학생 결제는 동의만 함 주문이고 가상계좌는 raw 로 가른다", () => {
+    expect(body).toContain("v_order.approval_method = 'consent_only'");
+    expect(body).toContain("v_order.raw -> 'virtualAccount'");
+  });
+
+  test("환불 계좌 안내는 학생 결제 주문에서 학생 명의 계좌를 학부모 명의 계좌보다 먼저 고른다", () => {
+    expect(body).toMatch(/order by r\.account_parent_named, r\.id desc/);
+    expect(body).toContain("'parent_named', r.account_parent_named");
+  });
+
+  test("항목마다 이용권이 남았는지와 이미 거뒀는지를 센다", () => {
+    expect(body).toContain("performance_credit_ledger");
+    expect(body).toContain("g.revoked_at is null");
+    expect(body).toContain("'order_item_id', oi.id");
+    expect(body).toContain("'live'");
+    expect(body).toContain("'revoked'");
+  });
+
+  test("로그인한 관리자가 부르고 anon 은 막는다", () => {
+    expect(sql).toContain(
+      "revoke all on function public.fn_manual_refund_context(text) from public, anon;",
+    );
+    expect(sql).toContain(
+      "grant execute on function public.fn_manual_refund_context(text) to authenticated;",
+    );
+  });
+});
