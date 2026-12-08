@@ -146,7 +146,11 @@ const TITLE: Record<ServiceKey, string> = {
  * 리포트가 있는 가장 최근 심화탐구 세션의 설계 리포트와 평가 리포트. 학생 보관함 상세(inquiry/reports)와 같은 도우미로 조립한다.
  * 세션이나 주제가 없으면 null 이다.
  */
-async function loadInquiryReports(admin: Db, studentId: string) {
+async function loadInquiryReports(
+  admin: Db,
+  studentId: string,
+  itemId?: string,
+) {
   const sessions = await readAll<
     Pick<
       Tables<"inquiry_sessions">,
@@ -158,9 +162,13 @@ async function loadInquiryReports(admin: Db, studentId: string) {
     "id, created_at, design_report_id, latest_evaluation_id",
     (q) => q.eq("profile_id", studentId),
   );
-  const newest = sessions
-    .filter((s) => s.design_report_id || s.latest_evaluation_id)
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  // 줄 id 는 이 학생의 세션일 때만 연다. 없으면 리포트가 있는 가장 최근 세션이다.
+  const newest =
+    itemId === undefined
+      ? sessions
+          .filter((s) => s.design_report_id || s.latest_evaluation_id)
+          .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
+      : sessions.find((s) => s.id === itemId);
   if (!newest) return null;
   const row = await loadSession(admin, studentId, newest.id);
   if (!row) return null;
@@ -343,7 +351,7 @@ export async function loadServiceReport(
       return { service, title: TITLE[service], ...parsed.data };
     }
     case "inquiry": {
-      const view = await loadInquiryReports(admin, studentId);
+      const view = await loadInquiryReports(admin, studentId, itemId);
       if (!view) return null;
       const parsed = inquiryViewSchema.safeParse(view);
       if (!parsed.success) {

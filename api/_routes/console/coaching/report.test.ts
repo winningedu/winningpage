@@ -961,4 +961,186 @@ describe("GET /api/console/coaching/report with itemId", () => {
     });
     expect(r.status).toBe(400);
   });
+
+  describe("inquiry", () => {
+    const baseSession = {
+      profile_id: "s1",
+      status: "completed",
+      grade_label: "고2",
+      semester: 1,
+      career: "의사",
+      area: "subject",
+      subject: "생명과학",
+      activity_name: null,
+      growth_report_id: null,
+      plan_item_id: null,
+      reply_pending: false,
+      selected_topic_id: "t1",
+      final_report_id: null,
+      generation_state: {},
+      topic_round_count: 1,
+      evaluation_count: 1,
+      last_activity_at: "2026-10-05T00:00:00Z",
+      completed_at: "2026-10-05T00:00:00Z",
+    };
+    const sessions = [
+      // 더 오래된 줄: 설계 리포트만 있다
+      {
+        ...baseSession,
+        id: SESSION_A,
+        design_report_id: "d1",
+        latest_evaluation_id: null,
+        created_at: "2026-10-01T00:00:00Z",
+      },
+      // 가장 최근 줄: 설계와 결과가 다 있다
+      {
+        ...baseSession,
+        id: SESSION_B,
+        design_report_id: "d2",
+        latest_evaluation_id: "e2",
+        created_at: "2026-11-01T00:00:00Z",
+      },
+      {
+        ...baseSession,
+        id: SESSION_OTHER,
+        profile_id: "s2",
+        design_report_id: "d3",
+        latest_evaluation_id: null,
+        created_at: "2026-11-02T00:00:00Z",
+      },
+    ];
+    const designSections = {
+      verifiability: "검증 가능",
+      sections: [],
+      sourceTable: [],
+      searchPlan: [],
+      interpretQuestions: { same: "a", different: "b", insufficient: "c" },
+      scope: { minimum: [], optional: [] },
+    };
+
+    beforeEach(() => {
+      kit.state.rows.inquiry_sessions = (f) => oneOrAll(sessions, f);
+      kit.state.rows.inquiry_topics = (f) =>
+        oneOrAll(
+          [
+            {
+              id: "t1",
+              profile_id: "s1",
+              round: 1,
+              idx: 1,
+              link_kind: "followup",
+              linkage_type: "direct",
+              fit: "off",
+              selected: true,
+              detail: {
+                title: "제목",
+                subtitle: "부제",
+                question: "질문",
+                hypothesis1: "가설1",
+                hypothesis2: "가설2",
+                verifiability: "",
+                concepts: [],
+                methodSteps: [],
+                sourceCandidates: [],
+                reason: "",
+                careerLink: "",
+                nextDirection: "",
+                path: { from: "배양 실험", via: "후속", to: "질문" },
+                fitReason: null,
+                followUpQuestions: [],
+              },
+            },
+          ],
+          f,
+        );
+      kit.state.rows.inquiry_assets = () => [];
+      kit.state.rows.inquiry_reports = (f) =>
+        oneOrAll(
+          [
+            ["d1", "s1"],
+            ["d2", "s1"],
+            ["d3", "s2"],
+          ]
+            .map(([id, profile_id]) => ({
+              id,
+              profile_id,
+              report_type: "design",
+              topic_id: "t1",
+              submission_id: null,
+              score: null,
+              label: null,
+              created_at: "2026-10-03T00:00:00Z",
+              sections: designSections,
+            }))
+            .concat([
+              {
+                id: "e2",
+                profile_id: "s1",
+                report_type: "evaluation",
+                topic_id: "t1",
+                submission_id: "sub1",
+                score: 72,
+                label: "ready_with_minor_edits",
+                created_at: "2026-10-04T00:00:00Z",
+                sections: {
+                  total: 71,
+                  label: "revision_needed",
+                  items: [],
+                  coreErrors: [],
+                  fixFirst: [],
+                  mustFix: [],
+                  checklist: [],
+                  sources: [],
+                  placeholders: {},
+                } as unknown as typeof designSections,
+              } as never,
+            ]),
+          f,
+        );
+      kit.state.rows.inquiry_submissions = (f) =>
+        oneOrAll(
+          [
+            {
+              id: "sub1",
+              profile_id: "s1",
+              revision: 3,
+              sections: {},
+              char_counts: {},
+              is_draft: false,
+              updated_at: "2026-10-04T00:00:00Z",
+            },
+          ],
+          f,
+        );
+    });
+
+    test("opens the session of the row, with the missing half as null, and records the row id", async () => {
+      const r = await get({
+        studentId: "s1",
+        service: "inquiry",
+        itemId: SESSION_A,
+      });
+      expect(r.status).toBe(200);
+      expect(coachingReportResponseSchema.parse(r.body)).toMatchObject({
+        service: "inquiry",
+        design: { verifiability: "검증 가능" },
+        evaluation: null,
+      });
+      expect(audits()[0]?.row).toMatchObject({
+        action: "report_view",
+        meta: { service: "inquiry", itemId: SESSION_A },
+      });
+    });
+
+    test("another student's session id answers like an out-of-scope request", async () => {
+      const r = await get({
+        studentId: "s1",
+        service: "inquiry",
+        itemId: SESSION_OTHER,
+      });
+      expect(r.status).toBe(404);
+      expect(r.body).toMatchObject({ code: "NOT_FOUND" });
+      expect(audits()).toEqual([]);
+    });
+  });
 });
