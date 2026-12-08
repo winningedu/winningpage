@@ -214,9 +214,9 @@ test("불러오는 동안 표와 요약 카드 자리에 스켈레톤이 role=st
   renderScreen();
 
   const table = screen.getByRole("status", { name: TABLE_LABEL });
-  // 번호 없이 머리글 10칸과 같은 열 수다.
+  // 번호 없이 머리글 11칸(환불처리 칸 포함)과 같은 열 수다.
   expect(table.querySelector('[data-part="header"]')?.children).toHaveLength(
-    10,
+    11,
   );
   const cards = screen.getByRole("status", { name: CARDS_LABEL });
   expect(cards.querySelectorAll('[data-part="card"]')).toHaveLength(3);

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, RefreshCw } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -24,17 +24,21 @@ import {
   revenueRowsQuery,
   revenueServicesQuery,
 } from "@/pages/admin/revenue/api";
+import ManualRefundDialog from "@/pages/admin/revenue/ManualRefundDialog";
 import PeriodPicker from "@/pages/admin/revenue/PeriodPicker";
 import {
   approvalLabel,
   paymentMethodLabel,
 } from "@/pages/admin/revenue/paymentDisplay";
 import RevenueDashboard from "@/pages/admin/revenue/RevenueDashboard";
+import { refundKeys } from "@/pages/admin/revenue/refundApi";
+import { revenueStatusWord } from "@/pages/admin/revenue/revenueStatus";
 import { settlementBadgeQuery } from "@/pages/admin/settlement/api";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastWarning } from "@/pages/admin/shared/adminToast";
 import { downloadCsv } from "@/pages/admin/shared/csvExport";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
+import { useCanEditMenu } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminCardsSkeleton } from "@/pages/admin/shared/skeletons/AdminCardsSkeleton";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import type { RevenueServiceTab } from "../../../../shared/revenue/services";
@@ -161,6 +165,10 @@ export default function RevenueAdmin() {
     if (loadError) console.error("매출 조회 실패:", loadError);
   }, [loadError]);
 
+  // REV-01#17 수동처리. 환불 신청 메뉴의 수정 권한이 있을 때만 버튼이 보이고, 서버도 같은 권한으로 막는다.
+  const canProcessRefund = useCanEditMenu("refundRequests");
+  const [manualOrderId, setManualOrderId] = useState<string | null>(null);
+
   // 개인정보 반출 게이트 (QA 271).
   const { requestAccess, gate } = useSensitiveActionGate();
 
@@ -195,6 +203,11 @@ export default function RevenueAdmin() {
 
   function refresh() {
     void queryClient.resetQueries({ queryKey: revenueRowsKey });
+  }
+
+  function refreshAfterManualRefund() {
+    refresh();
+    void queryClient.invalidateQueries({ queryKey: refundKeys.all });
   }
 
   // 서비스 필터는 이미 받아온 행에 걸면 된다, 탭을 옮길 때마다 다시 조회하면
@@ -253,6 +266,13 @@ export default function RevenueAdmin() {
   return (
     <div>
       {gate}
+      {manualOrderId !== null && (
+        <ManualRefundDialog
+          orderId={manualOrderId}
+          onClose={() => setManualOrderId(null)}
+          onChanged={refreshAfterManualRefund}
+        />
+      )}
 
       <div className="mb-6 bg-white px-6 py-5 shadow-sm">
         {/* 서비스별 탭, 시안의 전체/목표관리/콜멘토/… 줄 */}
@@ -377,7 +397,7 @@ export default function RevenueAdmin() {
         </div>
         {loading ? (
           <AdminTableSkeleton
-            columns={10}
+            columns={11}
             label="매출 및 결제 목록을 불러오는 중입니다."
           />
         ) : (
@@ -418,13 +438,16 @@ export default function RevenueAdmin() {
                   <TableHead scope="col" className={`${HEAD} w-24`}>
                     상태
                   </TableHead>
+                  <TableHead scope="col" className={HEAD}>
+                    환불처리
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredPeriod.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={10}
+                      colSpan={11}
                       className="whitespace-normal px-4 py-12 text-center text-muted-foreground"
                     >
                       이 기간에 결제 내역이 없습니다.
@@ -463,14 +486,30 @@ export default function RevenueAdmin() {
                         {approvalLabel(row)}
                       </TableCell>
                       <TableCell className="px-4 py-3">
-                        {row.revenue_status === "refunded" ? (
-                          // 부분환불이면 최종 결제 금액과 실제 환불액이 다르다,
-                          // 상태만 보고 전액이 돌아간 것으로 오해하지 않도록 금액을 같이 쓴다.
-                          <span className="font-medium text-destructive">
-                            환불 {formatMoney(Number(row.refunded_amount || 0))}
-                          </span>
-                        ) : (
-                          <span className="text-gray-600">정상</span>
+                        {(() => {
+                          const word = revenueStatusWord(row);
+                          return (
+                            <span className="text-gray-600">
+                              {word.label}
+                              {word.partial && (
+                                <span className="ml-1 text-xs text-destructive">
+                                  일부 환불
+                                </span>
+                              )}
+                            </span>
+                          );
+                        })()}
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        {canProcessRefund && row.manual_refund_available && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setManualOrderId(row.order_id)}
+                          >
+                            수동처리
+                          </Button>
                         )}
                       </TableCell>
                     </TableRow>
