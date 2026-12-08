@@ -55,7 +55,7 @@ function scanOwnToc(body: HTMLElement, toc: Element): ReportHeading[] {
   );
   // 요약 쪽 카드 제목처럼 쪽 머리보다 앞에 같은 이름이 있을 수 있어, 항목은 앞 항목의 목표 뒤에서만 찾는다.
   const seen = new Set<string>();
-  let previous: HTMLElement | null = null;
+  let previous = null as HTMLElement | null;
   const found: ReportHeading[] = [];
   for (const name of names) {
     if (name === "" || seen.has(name)) continue;
