@@ -1,8 +1,14 @@
 // W9b 리포트 보기 전용. 서비스마다 학생이 보는 리포트 컴포넌트로 그리고, 워터마크는 깔고, 저장과 인쇄 같은 동작 버튼은 두지 않는다.
 
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeDesign } from "@/components/inquiry/design/designFixture";
 import { SAMPLE_PAYLOAD } from "@/components/selfeval/report/testFixtures";
 import { scoreDiagnosisV3 } from "@/lib/diagnosis-v3";
@@ -57,21 +63,20 @@ async function show(service: ServiceKey, body: unknown, row?: ListedRow) {
   return screen.findByRole("dialog");
 }
 
-/** 워터마크가 깔리고 동작 버튼은 buttons(기본은 닫기 하나)뿐이다. */
+/** 워터마크가 깔리고 동작 버튼은 buttons(기본은 닫기 하나)뿐이다. 목차 단추와 목차 항목은 동작이 아니라 이동이라 센다. */
 function expectViewOnly(viewer: HTMLElement, buttons = ["닫기"]) {
+  const actions = within(viewer)
+    .getAllByRole("button")
+    .filter((b) => !b.closest("nav") && b.textContent !== "목차");
   expect(
     within(viewer).getAllByText(/박지훈.*열람 전용/).length,
   ).toBeGreaterThan(0);
   expect(
-    within(viewer)
-      .queryAllByRole("button", { name: ACTIONS })
+    actions
+      .filter((b) => ACTIONS.test(b.textContent ?? ""))
       .map((b) => b.textContent),
   ).toEqual(buttons.filter((name) => ACTIONS.test(name)));
-  expect(
-    within(viewer)
-      .getAllByRole("button")
-      .map((b) => b.textContent),
-  ).toEqual(buttons);
+  expect(actions.map((b) => b.textContent)).toEqual(buttons);
 }
 
 const diagnosisBody = (payload: unknown) => ({
@@ -213,7 +218,9 @@ describe("ReportViewer", () => {
     expect(
       (await within(viewer).findAllByText("생명과학 탐구")).length,
     ).toBeGreaterThan(0);
-    expect(within(viewer).getByText("탐구 주제 정리")).toBeTruthy();
+    expect(
+      within(viewer).getAllByText("탐구 주제 정리").length,
+    ).toBeGreaterThan(0);
     expect(within(viewer).getByText("꼭 알아 두세요")).toBeTruthy();
     expectViewOnly(viewer);
   });
@@ -754,5 +761,157 @@ describe("ReportViewer 서비스별 요약", () => {
       ["학기", "2026년 1학기"],
       ["과목", "수학"],
     ]);
+  });
+});
+
+// jsdom 은 IntersectionObserver 와 Element.scrollTo 를 구현하지 않는다. 관찰 대상과 콜백을 붙잡는 최소 목을 쓴다.
+class FakeIntersectionObserver {
+  static instances: FakeIntersectionObserver[] = [];
+  observed: Element[] = [];
+  constructor(readonly callback: IntersectionObserverCallback) {
+    FakeIntersectionObserver.instances.push(this);
+  }
+  observe(el: Element) {
+    this.observed.push(el);
+  }
+  unobserve() {}
+  disconnect() {
+    this.observed = [];
+  }
+  takeRecords() {
+    return [];
+  }
+}
+
+/** 관찰 중인 제목 하나가 위쪽 구역에 들어왔다고 알린다. */
+function enter(heading: Element) {
+  const observer = FakeIntersectionObserver.instances.find((o) =>
+    o.observed.includes(heading),
+  );
+  if (!observer) throw new Error("관찰 중인 제목이 아니다");
+  act(() => {
+    observer.callback(
+      [{ target: heading, isIntersecting: true } as IntersectionObserverEntry],
+      observer as unknown as IntersectionObserver,
+    );
+  });
+}
+
+describe("ReportViewer 목차", () => {
+  const scrollTo = vi.fn();
+
+  beforeEach(() => {
+    FakeIntersectionObserver.instances = [];
+    vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
+    Object.defineProperty(Element.prototype, "scrollTo", {
+      configurable: true,
+      value: scrollTo,
+    });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, "scrollTo");
+  });
+
+  const evaluationBody = {
+    ...performanceBody,
+    evaluation: {
+      score: 80,
+      summary: "수행평가 종합 의견",
+      sections: [
+        { id: "fix", label: "보완할 점", text: "근거를 더 쓰세요" },
+        { id: "next", label: "다음 계획", text: "자료를 모으세요" },
+      ],
+    },
+  };
+
+  // 목차는 본문이 그려진 뒤 DOM 을 읽어 만들므로 한 박자 늦게 나타난다.
+  const rail = (viewer: HTMLElement) =>
+    within(viewer).findByRole("navigation", { name: "목차" });
+
+  it("지금 그려진 본문의 제목을 차례대로 목차에 올린다", async () => {
+    const viewer = await show("performance", evaluationBody);
+    await within(viewer).findByText("근거를 더 쓰세요");
+    expect(
+      within(await rail(viewer))
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["종합 평가 점수", "보완할 점", "다음 계획"]);
+  });
+
+  it("제목이 둘보다 적으면 목차를 두지 않는다", async () => {
+    const viewer = await show("performance", {
+      ...performanceBody,
+      evaluation: null,
+    });
+    await within(viewer).findByText("광합성 속도");
+    await act(async () => {}); // 본문 DOM 을 읽는 감시자가 돌 시간을 준다
+    expect(
+      within(viewer).queryByRole("navigation", { name: "목차" }),
+    ).toBeNull();
+    expect(within(viewer).queryByRole("button", { name: "목차" })).toBeNull();
+  });
+
+  it("목차 항목을 누르면 본문을 그 제목 쪽으로 스크롤하고 제목에 초점을 옮긴다", async () => {
+    const viewer = await show("performance", evaluationBody);
+    await within(viewer).findByText("근거를 더 쓰세요");
+    fireEvent.click(
+      within(await rail(viewer)).getByRole("button", { name: "다음 계획" }),
+    );
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo.mock.instances[0]).toBe(
+      within(viewer).getByRole("region", { name: "리포트 본문" }),
+    );
+    expect(document.activeElement).toBe(
+      within(viewer).getByRole("heading", { name: "다음 계획" }),
+    );
+  });
+
+  it("스크롤로 들어온 제목을 목차에서 현재 위치로 표시한다", async () => {
+    const viewer = await show("performance", evaluationBody);
+    await within(viewer).findByText("근거를 더 쓰세요");
+    const nav = await rail(viewer);
+    const current = () =>
+      within(nav)
+        .getAllByRole("button")
+        .filter((b) => b.getAttribute("aria-current") === "true")
+        .map((b) => b.textContent);
+    expect(current()).toEqual(["종합 평가 점수"]);
+    enter(within(viewer).getByRole("heading", { name: "보완할 점" }));
+    expect(current()).toEqual(["보완할 점"]);
+  });
+
+  it("설계와 결과를 바꾸면 목차를 그 쪽의 제목으로 다시 만든다", async () => {
+    const viewer = await show("performance", {
+      ...evaluationBody,
+      design: {
+        sections: [
+          { id: "a", label: "주제 설계", text: "가" },
+          { id: "b", label: "자료 설계", text: "나" },
+        ],
+      },
+    });
+    await within(viewer).findByText("근거를 더 쓰세요");
+    fireEvent.click(within(viewer).getByRole("tab", { name: "설계 리포트" }));
+    await waitFor(() =>
+      expect(
+        within(within(viewer).getByRole("navigation", { name: "목차" }))
+          .getAllByRole("button")
+          .map((b) => b.textContent),
+      ).toEqual(["주제 설계", "자료 설계"]),
+    );
+  });
+
+  it("넓지 않은 화면에서는 머리글의 목차 단추가 같은 목록을 열고 항목을 누르면 닫힌다", async () => {
+    const viewer = await show("performance", evaluationBody);
+    await within(viewer).findByText("근거를 더 쓰세요");
+    const menu = await within(viewer).findByRole("button", { name: "목차" });
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(menu);
+    expect(menu).toHaveAttribute("aria-expanded", "true");
+    const list = within(viewer).getByRole("navigation", { name: "목차 메뉴" });
+    fireEvent.click(within(list).getByRole("button", { name: "다음 계획" }));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(menu).toHaveAttribute("aria-expanded", "false");
   });
 });

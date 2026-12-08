@@ -27,3 +27,11 @@ export interface SummaryNote {
   unit?: string | undefined;
   headline?: boolean | undefined;
 }
+
+/** 지금 그려진 리포트 본문에서 찾은 제목 하나. */
+export interface ReportHeading {
+  /** 같은 글 제목이 여럿이어도 겹치지 않는 목록 키. */
+  key: string;
+  text: string;
+  el: HTMLElement;
+}

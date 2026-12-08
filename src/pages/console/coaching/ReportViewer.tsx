@@ -32,11 +32,13 @@ import {
 import { browserTimeZone } from "@/lib/time/zone";
 import { buildReportFileName } from "@/pages/renewal/reportFileName";
 import { useConsoleMe } from "../useConsoleMe";
+import { ContentsMenu, ContentsRail } from "./ReportContents";
 import ReportNotes from "./ReportNotes";
 import ReportTabs from "./ReportTabs";
 import { buildNotes } from "./summaryNotes";
 import type { ListedRow, ReportHalf, ServiceKey } from "./types";
 import { useReport } from "./useCoaching";
+import { useReportContents } from "./useReportContents";
 
 interface GoalMonthlyViewProps {
   report: GoalMonthlyReport;
@@ -120,6 +122,10 @@ export default function ReportViewer({
         ? "result"
         : "design";
 
+  // 대화상자 내용은 한 박자 늦게 붙으므로 본문 칸은 ref 객체가 아니라 상태로 받는다.
+  const [body, setBody] = useState<HTMLDivElement | null>(null);
+  const contents = useReportContents(body, scrollerRef);
+  const showContents = contents.headings.length >= 2;
   const panelProps = halves
     ? {
         role: "tabpanel",
@@ -133,7 +139,6 @@ export default function ReportViewer({
   useEffect(() => {
     if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
   }, [half]);
-  const reportRef = useRef<HTMLDivElement>(null);
   const [pdfState, setPdfState] = useState<"idle" | "busy" | "error">("idle");
   const busyTimer = useRef<number | null>(null);
 
@@ -146,8 +151,7 @@ export default function ReportViewer({
 
   // 캡처 대상은 학생 화면의 PDF 버튼과 같은 인쇄 루트(fd-print-area)다. 워터마크 겹침은 이 밖에 있고 서버가 따로 넣는다.
   const savePdf = async () => {
-    const root =
-      reportRef.current?.querySelector<HTMLElement>(".fd-print-area");
+    const root = body?.querySelector<HTMLElement>(".fd-print-area");
     if (!root || data?.service !== "diagnosis") return;
     setPdfState("busy");
     busyTimer.current = window.setTimeout(
@@ -212,6 +216,13 @@ export default function ReportViewer({
                 onChange={setChosenHalf}
               />
             )}
+            {showContents && (
+              <ContentsMenu
+                headings={contents.headings}
+                activeIndex={contents.activeIndex}
+                onJump={contents.jump}
+              />
+            )}
             {pdfState === "error" && (
               <p className="text-app-body text-ink-danger">
                 PDF를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요
@@ -238,10 +249,10 @@ export default function ReportViewer({
             aria-label="리포트 본문"
             className="h-full overflow-y-auto px-5 py-6"
           >
-            <div className="mx-auto grid w-full max-w-[76rem] gap-x-6 gap-y-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
+            <div className="mx-auto grid w-full max-w-[76rem] gap-x-6 gap-y-5 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_14rem]">
               <ReportNotes notes={buildNotes(data, row)} />
               <div
-                ref={reportRef}
+                ref={setBody}
                 {...panelProps}
                 className="relative flex min-w-0 flex-col gap-5 lg:col-start-2"
               >
@@ -313,6 +324,13 @@ export default function ReportViewer({
                   />
                 )}
               </div>
+              {showContents && (
+                <ContentsRail
+                  headings={contents.headings}
+                  activeIndex={contents.activeIndex}
+                  onJump={contents.jump}
+                />
+              )}
             </div>
           </section>
           <div

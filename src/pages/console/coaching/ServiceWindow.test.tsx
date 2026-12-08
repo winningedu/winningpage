@@ -365,7 +365,9 @@ describe("W9b 리포트 보기 전용", () => {
     const viewer = await screen.findByRole("dialog", {
       name: "수행평가 리포트",
     });
-    expect(within(viewer).getByText("보완할 점")).toBeTruthy();
+    expect(
+      within(viewer).getByRole("heading", { name: "보완할 점" }),
+    ).toBeTruthy();
     expect(within(viewer).getByText("근거를 더 쓰세요")).toBeTruthy();
     expect(
       within(viewer).getAllByText(/박지훈.*열람 전용/).length,
