@@ -38,7 +38,8 @@ import {
 // (RefundRequestModal)와 입력 시점이 다를 뿐 필드 UI는 RefundAccountFields를
 // 공유한다.
 
-const RESPOND_ERROR_TEXT = {
+const RESPOND_ERROR_TEXT: Record<string, string> &
+  Record<"WC029" | "WC058", string> = {
   WC026: "이미 처리된 환불 요청입니다.",
   WC027: "이 환불 요청에 응답할 권한이 없습니다.",
   WC028: "이미 응답한 환불 요청입니다.",
