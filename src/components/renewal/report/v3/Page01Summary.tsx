@@ -142,8 +142,8 @@ export default function Page01Summary({ page, tocTitle }: Page01SummaryProps) {
         </div>
       </ReportCard>
       {/* 22 r27 */}
-      <section className="flex gap-6 rounded-xl bg-navy-ink p-6 text-white">
-        <h3 className="w-24 shrink-0 text-sm">
+      <section className="flex flex-col gap-2 rounded-xl bg-navy-ink p-6 text-white sm:flex-row sm:gap-6">
+        <h3 className="text-sm sm:w-24 sm:shrink-0">
           <CopyText text={page.one.title} />
         </h3>
         <ul className="flex flex-col gap-1 text-base font-semibold">

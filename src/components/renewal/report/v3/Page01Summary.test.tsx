@@ -66,3 +66,16 @@ describe("Page01Summary 좁은 화면", () => {
     ]);
   });
 });
+
+describe("Page01Summary 이번 달 딱 하나 상자", () => {
+  it("휴대폰에서는 제목 아래에 행동을 쌓고 sm 이상에서 기존 가로 배치를 쓴다", () => {
+    render(<Page01Summary page={p1} tocTitle="진단 요약" />);
+    const box = screen.getByText(p1.one.title).closest("section");
+    expect(box).toHaveClass("flex-col", "gap-2", "sm:flex-row", "sm:gap-6");
+    expect(box).not.toHaveClass("flex-row", "gap-6");
+    expect(screen.getByText(p1.one.title).closest("h3")).toHaveClass(
+      "sm:w-24",
+      "sm:shrink-0",
+    );
+  });
+});
