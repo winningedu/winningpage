@@ -46,7 +46,7 @@ export default function SubjectDirectionCard({
           </h3>
           <span className="text-app-label text-ink-sub">{zoneLabel}</span>
         </div>
-        <span className="inline-flex h-8 w-fit shrink-0 items-center rounded-full bg-[#E0DDF4] px-3 text-app-label font-bold text-[#5B4E9E]">
+        <span className="inline-flex h-8 w-fit shrink-0 items-center whitespace-nowrap rounded-full bg-[#E0DDF4] px-3 text-app-label font-bold text-[#5B4E9E]">
           {badge}
         </span>
       </div>
@@ -75,7 +75,7 @@ export default function SubjectDirectionCard({
             {materials.map((material) => (
               <span
                 key={material}
-                className="inline-flex h-8 w-fit items-center rounded-full bg-goal-cardTone-cream px-3 text-app-label font-medium text-ink-strong"
+                className="inline-flex h-8 w-fit items-center whitespace-nowrap rounded-full bg-goal-cardTone-cream px-3 text-app-label font-medium text-ink-strong"
               >
                 {material}
               </span>

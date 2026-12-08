@@ -365,7 +365,9 @@ describe("W9b 리포트 보기 전용", () => {
     const viewer = await screen.findByRole("dialog", {
       name: "수행평가 리포트",
     });
-    expect(within(viewer).getByText("보완할 점")).toBeTruthy();
+    expect(
+      within(viewer).getByRole("heading", { name: "보완할 점" }),
+    ).toBeTruthy();
     expect(within(viewer).getByText("근거를 더 쓰세요")).toBeTruthy();
     expect(
       within(viewer).getAllByText(/박지훈.*열람 전용/).length,
@@ -378,7 +380,7 @@ describe("W9b 리포트 보기 전용", () => {
     expect(viewer.classList.contains("coaching-report-viewer")).toBe(true);
   });
 
-  it("워터마크는 스크롤하지 않는 칸에 스크롤 칸과 나란히 깔려 글 길이와 상관없이 보이는 쪽을 덮는다", async () => {
+  it("워터마크는 스크롤하지 않는 겹침 칸으로 창 전체 위에 깔려 글 길이와 상관없이 보이는 쪽을 덮는다", async () => {
     render({
       "GET /api/console/coaching/report?studentId=s1&service=goal": {
         body: REPORT,
@@ -393,17 +395,17 @@ describe("W9b 리포트 보기 전용", () => {
     });
     const layer = (await within(viewer).findAllByText(/박지훈.*열람 전용/))[0]
       ?.parentElement as HTMLElement;
-    const wrapper = layer.parentElement as HTMLElement;
     const scroller = screen
       .getByText("근거를 더 쓰세요")
       .closest(".overflow-y-auto") as HTMLElement;
     expect(layer.classList.contains("absolute")).toBe(true);
+    expect(layer.classList.contains("inset-0")).toBe(true);
+    expect(layer.classList.contains("z-10")).toBe(true);
     expect(layer.classList.contains("pointer-events-none")).toBe(true);
     expect(layer.getAttribute("aria-hidden")).toBe("true");
-    expect(layer.querySelectorAll("span")).toHaveLength(12);
-    expect(wrapper.classList.contains("relative")).toBe(true);
-    expect(wrapper.classList.contains("overflow-y-auto")).toBe(false);
-    expect(scroller.parentElement).toBe(wrapper);
+    expect(layer.querySelectorAll("span")).toHaveLength(6);
+    expect(layer.parentElement).toBe(viewer);
+    expect(scroller.parentElement).toBe(viewer);
     expect(scroller.contains(layer)).toBe(false);
   });
 
@@ -622,9 +624,7 @@ describe("줄마다 리포트 보기", () => {
       }),
     );
 
-    const viewer = await screen.findByRole("dialog", {
-      name: "수행평가 리포트",
-    });
+    const viewer = await screen.findByRole("dialog", { name: "실험 보고" });
     expect(await within(viewer).findByText("과학 실험 설계")).toBeTruthy();
     expect(calls.map((c) => c.key)).toContain(
       "GET /api/console/coaching/report?studentId=s1&service=performance&itemId=p3",
@@ -634,6 +634,36 @@ describe("줄마다 리포트 보기", () => {
         c.key.endsWith("/report?studentId=s1&service=performance"),
       ),
     ).toBe(false);
+  });
+
+  it("줄에서 열면 그 줄의 제목을 창 제목으로, 제목을 뺀 칸을 정보 한 줄로 넘긴다", async () => {
+    renderWindow("performance", {
+      "GET /api/console/coaching/service?studentId=s1&service=performance": {
+        body: performanceDetail,
+      },
+      "GET /api/console/coaching/report?studentId=s1&service=performance&itemId=p3":
+        {
+          body: {
+            service: "performance",
+            title: "수행평가 리포트",
+            design: { sections: [{ label: "주제", text: "과학 실험 설계" }] },
+            evaluation: null,
+          },
+        },
+    });
+    const rows = await screen.findAllByRole("row");
+    fireEvent.click(
+      within(rows[3] as HTMLElement).getByRole("button", {
+        name: "리포트 보기",
+      }),
+    );
+
+    const viewer = await screen.findByRole("dialog", { name: "실험 보고" });
+    const meta = within(viewer).getByTestId("report-meta");
+    expect(meta.textContent).toContain("과학");
+    expect(meta.textContent).toContain("피드백 대기");
+    // 점수 칸이 비어 있으면 그 정보는 만들지 않는다
+    expect(meta.querySelectorAll("span")).toHaveLength(3);
   });
 
   it("리포트의 한쪽이 없으면 열고 없는 쪽에 없음 라벨을 보인다", async () => {
@@ -658,9 +688,7 @@ describe("줄마다 리포트 보기", () => {
       }),
     );
 
-    const viewer = await screen.findByRole("dialog", {
-      name: "수행평가 리포트",
-    });
+    const viewer = await screen.findByRole("dialog", { name: "실험 보고" });
     expect(await within(viewer).findByText("결과 리포트 없음")).toBeTruthy();
     expect(within(viewer).queryByText("설계 리포트 없음")).toBeNull();
   });

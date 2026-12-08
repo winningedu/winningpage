@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import Page02Goal from "./Page02Goal";
+import { gridColClasses } from "./testGrids";
 import { FRONT_PAGES } from "./testPages";
 
 const p2 = FRONT_PAGES.p2;
@@ -88,5 +89,27 @@ describe("Page02Goal", () => {
     expect(mid).toHaveTextContent(rungs.mid.answer);
     expect(near).not.toHaveTextContent(rungs.near.text);
     expect(near).not.toHaveTextContent(rungs.near.answer);
+  });
+});
+
+describe("Page02Goal 좁은 화면", () => {
+  it("카드 묶음과 단계 막대는 휴대폰에서 접고 sm 이상에서 기존 열 수를 쓴다", () => {
+    const { container } = render(<Page02Goal page={p2} tocTitle="목표 진단" />);
+    expect(gridColClasses(container)).toEqual([
+      ["grid-cols-1", "sm:grid-cols-2"],
+      ["grid-cols-3", "sm:grid-cols-6"],
+      ["grid-cols-[1fr_auto]"],
+      ["grid-cols-[5rem_1fr_1fr_1fr]"],
+      ["grid-cols-1", "sm:grid-cols-2"],
+    ]);
+  });
+
+  it("2 x 3 행렬은 접을 수 없어 자기 상자 안에서만 가로로 밀린다", () => {
+    const { container } = render(<Page02Goal page={p2} tocTitle="목표 진단" />);
+    const grid = container.querySelector(
+      '[class*="grid-cols-[5rem_1fr_1fr_1fr]"]',
+    );
+    expect(grid).toHaveClass("min-w-[28rem]", "sm:min-w-0");
+    expect(grid?.parentElement).toHaveClass("overflow-x-auto");
   });
 });

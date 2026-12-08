@@ -73,6 +73,11 @@ describe("Page16Services (22 r115-r121)", () => {
     }
   });
 
+  it("keeps Korean words whole inside the preference chips", () => {
+    render(<Page16Services page={p16} />);
+    expect(screen.getByText("PREF1").closest("li")).toHaveClass("break-keep");
+  });
+
   it("keeps the callmentor card on sites where callmentor is open", () => {
     render(<Page16Services page={withCallCard("M3")} />);
     expect(screen.getByText("CALL name")).toBeInTheDocument();

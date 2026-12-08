@@ -42,17 +42,17 @@ function SectionCard({ section }: { section: SectionView }) {
           {section.title}
         </h3>
         {section.format && (
-          <span className="rounded-full bg-surface-04 px-2 py-0.5 text-app-badge text-ink-sub">
+          <span className="whitespace-nowrap rounded-full bg-surface-04 px-2 py-0.5 text-app-badge text-ink-sub">
             {FORMAT_LABELS[section.format]}
           </span>
         )}
         {section.badge && (
-          <span className="rounded-full bg-surface-04 px-2 py-0.5 text-app-badge font-semibold text-ink-strong">
+          <span className="whitespace-nowrap rounded-full bg-surface-04 px-2 py-0.5 text-app-badge font-semibold text-ink-strong">
             {BADGE_LABELS[section.badge]}
           </span>
         )}
         {section.evidenceCount > 0 && (
-          <span className="text-app-caption text-ink-sub">
+          <span className="whitespace-nowrap text-app-caption text-ink-sub">
             근거 {section.evidenceCount}건
           </span>
         )}
@@ -78,7 +78,8 @@ export default function ReportBody({ detail, parentView = false }: Props) {
     : "";
 
   return (
-    <div className="flex flex-col gap-6">
+    // break-keep: 한국어를 어절 단위로만 줄바꿈한다. 루트에서 상속시킨다(renewal/report/ReportSheetA4.tsx 와 같다).
+    <div className="flex flex-col gap-6 break-keep">
       {notice && (
         <section aria-label="제외 항목 안내" className={CARD}>
           <p className="text-app-body text-ink-strong">{notice.message}</p>

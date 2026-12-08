@@ -25,7 +25,7 @@ export default function Page04Cycle({ page, tocTitle }: Page04CycleProps) {
         title={page.title}
         lead={page.lead}
       />
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {/* 22 r49-r50: break marks come from the payload (45 미만) */}
         <ReportCard title={L.myCycle}>
           <RadarChart7 axes={cycle.stages} />

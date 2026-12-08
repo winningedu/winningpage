@@ -31,3 +31,12 @@ describe("PrescriptionTable", () => {
     expect(screen.queryByText(/지렛대/)).toBeNull();
   });
 });
+
+describe("PrescriptionTable 좁은 화면", () => {
+  it("세 칸 표는 자기 상자 안에서만 가로로 밀린다", () => {
+    render(<PrescriptionTable rx={FRONT_PAGES.p4.rx} />);
+    expect(screen.getByRole("table").parentElement).toHaveClass(
+      "overflow-x-auto",
+    );
+  });
+});

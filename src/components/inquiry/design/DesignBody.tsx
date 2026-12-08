@@ -73,7 +73,7 @@ export default function DesignBody({ design, compact = false }: Props) {
   const gap = compact ? "gap-3" : "gap-4";
 
   return (
-    <div className={`flex flex-col break-words ${gap}`}>
+    <div className={`flex flex-col break-keep break-words ${gap}`}>
       <Card title="탐구 개요" compact={compact}>
         <Table aria-label="탐구 개요">
           <TableHeader>
@@ -91,7 +91,7 @@ export default function DesignBody({ design, compact = false }: Props) {
                 <TableCell className={TD}>
                   <span>{row.value}</span>
                   {row.badge && (
-                    <span className="ml-2 rounded-full bg-surface-04 px-2 py-0.5 text-app-badge font-semibold">
+                    <span className="ml-2 whitespace-nowrap rounded-full bg-surface-04 px-2 py-0.5 text-app-badge font-semibold">
                       {row.badge}
                     </span>
                   )}
@@ -149,7 +149,7 @@ export default function DesignBody({ design, compact = false }: Props) {
                   <h3 className="text-app-body font-bold text-ink-strong">
                     {`${card.numeral} ${card.title}`}
                   </h3>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-app-badge text-ink-sub">
+                  <span className="whitespace-nowrap rounded-full bg-white px-2 py-0.5 text-app-badge text-ink-sub">
                     {card.length}
                   </span>
                 </div>
@@ -301,7 +301,7 @@ export default function DesignBody({ design, compact = false }: Props) {
           {design.forbidden.map((text) => (
             <li
               key={text}
-              className="rounded-full bg-amber-50 px-3 py-1 text-app-caption text-ink-strong"
+              className="break-keep rounded-full bg-amber-50 px-3 py-1 text-app-caption text-ink-strong"
             >
               {text}
             </li>

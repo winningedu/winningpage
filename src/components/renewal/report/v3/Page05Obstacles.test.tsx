@@ -2,10 +2,22 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import Page05Obstacles from "./Page05Obstacles";
+import { gridColClasses } from "./testGrids";
 import { FRONT_PAGES } from "./testPages";
 
 const p5 = FRONT_PAGES.p5;
 const TOC = "방해 요인과 마음 상태";
+
+describe("Page05Obstacles 줄바꿈", () => {
+  it("일곱 칸 영역 이름은 한국어 낱말 가운데서 끊기지 않는다", () => {
+    const { container } = render(<Page05Obstacles page={p5} tocTitle={TOC} />);
+    for (const group of container.querySelectorAll("[data-group]")) {
+      expect(group.querySelector("h3 > span:first-child")).toHaveClass(
+        "break-keep",
+      );
+    }
+  });
+});
 
 describe("Page05Obstacles", () => {
   it("groups obstacle options by area, marks the picked ones and counts them", () => {
@@ -57,5 +69,25 @@ describe("Page05Obstacles", () => {
     rerender(<Page05Obstacles page={simple} tocTitle={TOC} />);
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByText("교차 확인 생략")).toBeNull();
+  });
+});
+
+describe("Page05Obstacles 좁은 화면", () => {
+  it("일곱 영역 카드는 휴대폰에서 한 열이고 카드 쌍은 한 열이며 sm 이상은 기존 열 수다", () => {
+    const { container } = render(<Page05Obstacles page={p5} tocTitle={TOC} />);
+    const outer = gridColClasses(container).filter(
+      (names) => !names[0]?.includes("minmax"),
+    );
+    expect(outer).toEqual([
+      ["grid-cols-1", "sm:grid-cols-7"],
+      ["grid-cols-1", "sm:grid-cols-2"],
+    ]);
+  });
+
+  it("세 칸 교차 확인 표는 자기 상자 안에서만 가로로 밀린다", () => {
+    render(<Page05Obstacles page={p5} tocTitle={TOC} />);
+    expect(screen.getByRole("table").parentElement).toHaveClass(
+      "overflow-x-auto",
+    );
   });
 });

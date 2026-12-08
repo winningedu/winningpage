@@ -51,10 +51,10 @@ export default function Page02Goal({ page, tocTitle }: Page02GoalProps) {
         title={page.title}
         lead={page.lead}
       />
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {/* 22 r32 */}
         <ReportCard title={L.goalSpecificity}>
-          <ol className="grid grid-cols-6 gap-1 text-center text-xs">
+          <ol className="grid grid-cols-3 gap-1 text-center text-xs sm:grid-cols-6">
             {specificity.options.map((option, index) => {
               const isSelected = index === specificity.selectedIndex;
               return (
@@ -109,25 +109,27 @@ export default function Page02Goal({ page, tocTitle }: Page02GoalProps) {
       </div>
       {/* 22 r34 */}
       <ReportCard title={L.goalMatrix}>
-        <div className="grid grid-cols-[5rem_1fr_1fr_1fr] gap-2">
-          <span />
-          {MATRIX_COLS.map((col) => (
-            <span key={col.key} className="text-center text-xs text-ink-sub">
-              {col.label}
-            </span>
-          ))}
-          {MATRIX_ROWS.map((row) => (
-            <MatrixRow
-              key={row.key}
-              label={row.label}
-              cells={MATRIX_COLS.map((col) =>
-                matrix.cells.find(
-                  (cell) => cell.cell === `${row.key}_${col.key}`,
-                ),
-              )}
-              highlighted={matrix.highlighted}
-            />
-          ))}
+        <div className="overflow-x-auto">
+          <div className="grid min-w-[28rem] grid-cols-[5rem_1fr_1fr_1fr] gap-2 sm:min-w-0">
+            <span />
+            {MATRIX_COLS.map((col) => (
+              <span key={col.key} className="text-center text-xs text-ink-sub">
+                {col.label}
+              </span>
+            ))}
+            {MATRIX_ROWS.map((row) => (
+              <MatrixRow
+                key={row.key}
+                label={row.label}
+                cells={MATRIX_COLS.map((col) =>
+                  matrix.cells.find(
+                    (cell) => cell.cell === `${row.key}_${col.key}`,
+                  ),
+                )}
+                highlighted={matrix.highlighted}
+              />
+            ))}
+          </div>
         </div>
         {/* 22 r34: NA highlights no cell; its name and desc stand below */}
         {matrix.note && (
@@ -142,7 +144,7 @@ export default function Page02Goal({ page, tocTitle }: Page02GoalProps) {
           </p>
         )}
       </ReportCard>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {/* 22 r35 */}
         <ReportCard title={L.ladder}>
           <ul className="flex flex-col gap-2">

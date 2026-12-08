@@ -12,6 +12,34 @@ function renderBody(over = {}, compact?: boolean) {
   );
 }
 
+describe("DesignBody 본문 줄바꿈", () => {
+  test("본문 루트가 한국어를 어절 단위로만 줄바꿈한다", () => {
+    const { container } = renderBody();
+    expect(container.firstElementChild).toHaveClass("break-keep");
+  });
+});
+
+describe("DesignBody 칩 줄바꿈", () => {
+  test("글자가 든 알약 칩은 줄을 바꾸지 않거나 낱말 사이에서만 바꾼다", () => {
+    const { container } = renderBody();
+    const chips = Array.from(
+      container.querySelectorAll(".rounded-full"),
+    ).filter(
+      // 크기가 정해진 번호 동그라미는 글이 아니라 번호 하나라 줄이 바뀌지 않는다.
+      (el) =>
+        (el.textContent ?? "").trim() !== "" && !/\bsize-/.test(el.className),
+    );
+    expect(chips.length).toBeGreaterThan(2);
+    for (const chip of chips) {
+      expect(
+        chip.classList.contains("whitespace-nowrap") ||
+          chip.classList.contains("break-keep"),
+        chip.outerHTML,
+      ).toBe(true);
+    }
+  });
+});
+
 describe("DesignBody", () => {
   test("탐구 개요 표를 그린다", () => {
     renderBody();

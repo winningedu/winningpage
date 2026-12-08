@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import Page04Cycle from "./Page04Cycle";
+import { gridColClasses } from "./testGrids";
 import { FRONT_PAGES } from "./testPages";
 
 const p4 = FRONT_PAGES.p4;
@@ -32,5 +33,17 @@ describe("Page04Cycle", () => {
     const { why: _why, ...rest } = p4;
     render(<Page04Cycle page={rest} tocTitle="7단계 학습관리 사이클" />);
     expect(screen.queryByText(p4.why?.heading as string)).toBeNull();
+  });
+});
+
+describe("Page04Cycle 휴대폰 열 수", () => {
+  it("사이클 카드 쌍과 처방의 잘한 점 목록은 휴대폰에서 한 열이다", () => {
+    const { container } = render(
+      <Page04Cycle page={p4} tocTitle="7단계 학습관리 사이클" />,
+    );
+    expect(gridColClasses(container)).toEqual([
+      ["grid-cols-1", "sm:grid-cols-2"],
+      ["grid-cols-1", "sm:grid-cols-2"],
+    ]);
   });
 });

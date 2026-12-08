@@ -55,6 +55,19 @@ function makeReport(overrides: Partial<GrowthReport> = {}): GrowthReport {
   };
 }
 
+describe("GrowthReportBody — 줄바꿈", () => {
+  it("본문 루트가 한국어를 어절 단위로만 줄바꿈한다", () => {
+    const { container } = render(
+      <GrowthReportBody
+        period="weekly"
+        onPeriodChange={() => {}}
+        report={makeReport()}
+      />,
+    );
+    expect(container.firstElementChild).toHaveClass("break-keep");
+  });
+});
+
 describe("GrowthReportBody — 표지", () => {
   it("표지에 리포트 제목을 렌더한다", () => {
     render(

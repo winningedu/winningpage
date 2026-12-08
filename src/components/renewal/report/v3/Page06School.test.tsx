@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import Page06School from "./Page06School";
+import { gridColClasses } from "./testGrids";
 import { FRONT_PAGES } from "./testPages";
 
 const p6 = FRONT_PAGES.p6;
@@ -47,5 +48,18 @@ describe("Page06School", () => {
     expect(screen.queryByText(/탐구 주제를 정하기 어려워요/)).toBeNull();
     expect(screen.queryByText(p6.strengthNote as string)).toBeNull();
     expect(screen.getByText(p6.overlap)).toBeInTheDocument();
+  });
+});
+
+describe("Page06School 좁은 화면", () => {
+  it("카드 쌍은 휴대폰에서 한 열이고 sm 이상에서 두 열이다", () => {
+    const { container } = render(<Page06School page={p6} tocTitle={TOC} />);
+    const outer = gridColClasses(container).filter(
+      (names) => !names[0]?.includes("minmax"),
+    );
+    expect(outer).toEqual([
+      ["grid-cols-1", "sm:grid-cols-2"],
+      ["grid-cols-1", "sm:grid-cols-2"],
+    ]);
   });
 });

@@ -150,7 +150,7 @@ export default function SectionBodyView({ body }: { body: BodyView }) {
             <li key={it.text}>
               {it.text}
               {it.evidenceCount > 0 && (
-                <span className="ml-2 text-app-caption text-ink-sub">
+                <span className="ml-2 whitespace-nowrap text-app-caption text-ink-sub">
                   근거 {it.evidenceCount}건
                 </span>
               )}
