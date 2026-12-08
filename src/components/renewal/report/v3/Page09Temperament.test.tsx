@@ -75,3 +75,13 @@ describe("Page09Temperament (22 r86-r94)", () => {
     expect(screen.queryByText("LOWREL text")).toBeNull();
   });
 });
+
+describe("Page09Temperament 좁은 화면", () => {
+  it("차원 줄은 휴대폰에서 이름 아래에 설명을 쌓고 sm 이상에서 기존 가로 배치를 쓴다", () => {
+    render(<Page09Temperament page={p9} />);
+    const row = screen.getAllByRole("listitem")[0];
+    expect(row).toHaveClass("flex-col", "gap-1", "sm:flex-row", "sm:gap-3");
+    expect(row).not.toHaveClass("flex-row", "gap-3");
+    expect(row?.firstElementChild).toHaveClass("sm:w-48", "sm:shrink-0");
+  });
+});

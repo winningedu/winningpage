@@ -31,8 +31,8 @@ export default function Page09Temperament({ page }: { page: Page9 }) {
       {/* 22 r89 */}
       <ul className="flex flex-col gap-2">
         {page.dims.map((d) => (
-          <li key={d.dim} className="flex gap-3">
-            <span className="w-48 shrink-0 text-sm font-bold text-ink">
+          <li key={d.dim} className="flex flex-col gap-1 sm:flex-row sm:gap-3">
+            <span className="text-sm font-bold text-ink sm:w-48 sm:shrink-0">
               <CopyText
                 text={`${d.label} ${d.dim} ${d.score} ${d.levelLabel}`}
               />
