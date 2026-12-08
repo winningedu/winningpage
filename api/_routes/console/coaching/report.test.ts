@@ -1143,4 +1143,94 @@ describe("GET /api/console/coaching/report with itemId", () => {
       expect(audits()).toEqual([]);
     });
   });
+
+  describe("growth", () => {
+    const GROWTH_A = "33333333-3333-4333-8333-333333333333";
+    const GROWTH_B = "44444444-4444-4444-8444-444444444444";
+    const GROWTH_DRAFT = "55555555-5555-4555-8555-555555555555";
+    const GROWTH_OTHER = "66666666-6666-4666-8666-666666666666";
+    const report = {
+      profile_id: "s1",
+      status: "completed",
+      current_step: 8,
+      track: "고2",
+      narrative_theme: "생명과학 탐구",
+      grade_subthemes: null,
+      stage: "탐색",
+      axis_scores: null,
+      consistency: null,
+      signals: null,
+      issued_at: "2026-10-01T00:00:00Z",
+      activity_ids: [],
+      step_state: {},
+      last_activity_at: "2026-10-02T00:00:00Z",
+    };
+    const sectionsOf = (body: string) => [
+      { id: "2-01", title: "탐구 주제", format: "text", body },
+    ];
+
+    beforeEach(() => {
+      kit.state.rows.growth_profiles = (f) =>
+        matchRows([{ profile_id: "s1" }], f);
+      kit.state.rows.growth_reports = (f) =>
+        matchRows(
+          [
+            {
+              ...report,
+              id: GROWTH_A,
+              sections: sectionsOf("예전 회차"),
+              created_at: "2026-09-01",
+            },
+            {
+              ...report,
+              id: GROWTH_B,
+              sections: sectionsOf("최신 회차"),
+              created_at: "2026-10-01",
+            },
+            {
+              ...report,
+              id: GROWTH_DRAFT,
+              status: "draft",
+              sections: null,
+              created_at: "2026-11-01",
+            },
+            {
+              ...report,
+              id: GROWTH_OTHER,
+              profile_id: "s2",
+              sections: sectionsOf("남의 회차"),
+              created_at: "2026-11-02",
+            },
+          ],
+          f,
+        );
+    });
+
+    test("opens the round of the row, not the newest, and records the row id", async () => {
+      const r = await get({
+        studentId: "s1",
+        service: "growth",
+        itemId: GROWTH_A,
+      });
+      expect(r.status).toBe(200);
+      expect(coachingReportResponseSchema.parse(r.body)).toMatchObject({
+        service: "growth",
+        report: { sections: sectionsOf("예전 회차") },
+      });
+      expect(audits()[0]?.row).toMatchObject({
+        action: "report_view",
+        meta: { service: "growth", itemId: GROWTH_A },
+      });
+    });
+
+    test.each([
+      ["another student's round", GROWTH_OTHER],
+      ["a round that is not completed", GROWTH_DRAFT],
+    ])("%s answers like an out-of-scope request", async (_name, itemId) => {
+      const r = await get({ studentId: "s1", service: "growth", itemId });
+      expect(r.status).toBe(404);
+      expect(r.body).toMatchObject({ code: "NOT_FOUND" });
+      expect(audits()).toEqual([]);
+    });
+  });
 });

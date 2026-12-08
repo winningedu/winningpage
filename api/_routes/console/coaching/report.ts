@@ -272,7 +272,10 @@ export async function loadServiceReport(
         admin,
         "growth_reports",
         GROWTH_REPORT_COLUMNS,
-        (q) => q.eq("profile_id", studentId).eq("status", "completed"),
+        (q) => {
+          const owned = q.eq("profile_id", studentId).eq("status", "completed");
+          return itemId === undefined ? owned : owned.eq("id", itemId);
+        },
       );
       if (!row) return null;
       const ids = row.activity_ids ?? [];
