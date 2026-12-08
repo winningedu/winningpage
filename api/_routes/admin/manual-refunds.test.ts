@@ -516,7 +516,8 @@ function toss(replies: { lookup?: () => unknown; cancel?: () => unknown }) {
 
 const cancelCalls = () =>
   kit.toss.mock.calls.filter(
-    ([, init]: [string, { method?: string }?]) => init?.method === "POST",
+    ([, init]: unknown[]) =>
+      (init as { method?: string } | undefined)?.method === "POST",
   );
 
 describe("POST / 카드", () => {
