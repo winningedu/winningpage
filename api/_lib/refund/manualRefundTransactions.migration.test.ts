@@ -191,3 +191,57 @@ describe("fn_manual_refund_reserve 의 검증과 입력", () => {
     );
   });
 });
+
+describe("fn_manual_refund_finalize", () => {
+  const sql = migration("_manual_refund_finalize.sql");
+  const body = functionBody(sql, "fn_manual_refund_finalize");
+  const apply = functionBody(sql, "fn_manual_refund_apply_completion");
+
+  test("관리자 확인 뒤 주문 잠금 아래에서 창 키의 줄을 잠근다", () => {
+    expect(body).toMatch(/returns public\.manual_refunds/i);
+    expect(body).toMatch(/security definer/i);
+    expect(body.indexOf("public.is_admin()")).toBeGreaterThan(0);
+    expect(body).toContain("errcode = '42501'");
+    const advisory = body.indexOf(
+      "pg_advisory_xact_lock(hashtextextended(v_order_id, 100))",
+    );
+    const rowLock = body.indexOf("where window_key = p_window_key for update");
+    expect(advisory).toBeGreaterThan(0);
+    expect(rowLock).toBeGreaterThan(advisory);
+    expect(body).toContain("errcode = 'WC153'");
+  });
+
+  test("이미 완료한 줄은 그대로 돌려주고 처리 중이 아니면 거절한다", () => {
+    expect(body).toContain("v_row.status = 'completed'");
+    expect(body).toContain("v_row.status <> 'processing'");
+    expect(body).toContain("errcode = 'WC154'");
+  });
+
+  test("완료 시각과 토스 취소 응답을 적고 이용권을 거둔다", () => {
+    expect(body).toContain("status = 'completed'");
+    expect(body).toContain("completed_at = now()");
+    expect(body).toContain("toss_cancel = p_toss_cancel");
+    expect(body).toContain("public.fn_manual_refund_apply_completion(");
+  });
+
+  test("완료 뒷일은 선택한 항목만 거두고 이용권이 하나도 안 남을 때만 주문을 환불로 닫는다", () => {
+    expect(apply).not.toBe("");
+    expect(apply).toContain("public.fn_revoke_program_access_for_order(");
+    expect(apply).toContain("'refunded', 'refund_completed'");
+    expect(apply).toContain("cardinality(p_order_item_ids) > 0");
+    expect(apply).toContain("g.revoked_at is null");
+    expect(apply).toContain("set status = 'refunded'");
+    expect(sql).toMatch(
+      /revoke all on function public\.fn_manual_refund_apply_completion\(text, uuid, bigint\[\]\) from public, anon, authenticated;/,
+    );
+  });
+
+  test("공개와 익명 실행은 막고 로그인한 관리자 토큰에 연다", () => {
+    const signature = "public.fn_manual_refund_finalize(text, jsonb)";
+    expect(sql).toContain(`revoke all on function ${signature} from public;`);
+    expect(sql).toContain(`revoke all on function ${signature} from anon;`);
+    expect(sql).toContain(
+      `grant execute on function ${signature} to authenticated;`,
+    );
+  });
+});
