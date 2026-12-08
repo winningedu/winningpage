@@ -346,3 +346,58 @@ describe("fn_manual_refund_context", () => {
     );
   });
 });
+
+describe("admin_refund_ledger 는 온라인 신청 줄과 수동처리 줄을 합친다", () => {
+  const sql = migration("_refund_ledger_manual.sql");
+
+  function viewDefinition(source: string): string {
+    const start = source.indexOf(
+      'CREATE OR REPLACE VIEW "public"."admin_refund_ledger"',
+    );
+    return source.slice(start, source.indexOf(";\n", start) + 2);
+  }
+
+  const reasonLabel = `concat_ws(' ', "r"."reason", ('(온라인 신청 #' || "r"."id" || ' 연계)')) AS "reason_label"\n`;
+
+  test("온라인 신청 쪽은 직전 정의에 source 와 request_date 만 맨 끝에 붙인 것이다", () => {
+    const previous = viewDefinition(migration("_settlement_closed_days.sql"));
+    expect(previous.split(reasonLabel)).toHaveLength(2);
+    const expected = previous
+      .replace(
+        reasonLabel,
+        () =>
+          `concat_ws(' ', "r"."reason", ('(온라인 신청 #' || "r"."id" || ' 연계)')) AS "reason_label",\n    'request'::"text" AS "source",\n    NULL::"date" AS "request_date"\n`,
+      )
+      .replace(/;\n$/, "\nUNION ALL\n");
+    expect(viewDefinition(sql).startsWith(expected)).toBe(true);
+  });
+
+  test("수동처리 쪽은 처리완료와 현금처리중만 싣고 처리일과 사유 꼬리표와 요청일을 단다", () => {
+    const view = viewDefinition(sql);
+    const manual = view.slice(view.indexOf("UNION ALL"));
+    expect(view).toContain("WITH (\"security_invoker\"='on')");
+    expect(manual).toContain('FROM (((("public"."manual_refunds" "m"');
+    expect(manual).toContain(
+      `WHERE ("m"."status" = ANY (ARRAY['completed'::"text", 'cash_pending'::"text"]))`,
+    );
+    // 처리일은 온라인 신청과 같은 규칙이다(현금 환급은 현금처리중으로 올린 시각, 완료해도 바뀌지 않는다).
+    expect(manual).toContain(
+      'COALESCE("m"."cash_pending_at", "m"."completed_at") AS "processed_at"',
+    );
+    expect(manual).toContain(
+      `concat_ws(' ', "m"."reason", '(수기 접수)') AS "reason_label"`,
+    );
+    expect(manual).toContain('\'manual\'::"text" AS "source"');
+    expect(manual).toContain('"m"."request_date" AS "request_date"');
+    expect(manual).toContain('"m"."amount" AS "refund_amount"');
+  });
+
+  test("일일 정산 합계는 대장을 처리일로 모으므로 수동처리 줄도 온라인 줄과 같은 날에 센다", () => {
+    const settlement = migration("_settlement_closed_days.sql");
+    expect(settlement).toContain("from public.admin_refund_ledger l");
+    expect(settlement).toContain("public.fn_local_date(l.processed_at, p_tz)");
+    expect(settlement).toContain("l.refund_amount::numeric");
+    // 대장 뷰의 처리일 칸이 두 줄 모두 같은 이름으로 있어야 위 합계가 그대로 돈다.
+    expect(viewDefinition(sql).match(/AS "processed_at"/g)).toHaveLength(2);
+  });
+});
