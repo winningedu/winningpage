@@ -503,13 +503,6 @@ body {
   box-shadow: 0 18px 50px rgba(13, 27, 42, 0.08);
 }
 
-.blue-gradient-text {
-  background: linear-gradient(90deg, #0d1b2a, #d6b06a);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 .primary-btn {
   display: inline-flex;
   align-items: center;
