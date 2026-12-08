@@ -131,3 +131,82 @@ describe("fn_refund_max_amount", () => {
     );
   });
 });
+
+describe("WC037 누적 상한은 수동처리 환불도 센다", () => {
+  const sql = migration("_refund_cap_counts_manual.sql");
+
+  // 직전 정의에서 함수 하나(CREATE 부터 $$; 까지).
+  function previous(suffix: string, name: string): string {
+    const source = migration(suffix);
+    const start = source.indexOf(
+      `CREATE OR REPLACE FUNCTION "public"."${name}"`,
+    );
+    return source.slice(start, source.indexOf("$$;", start + 200) + 3);
+  }
+
+  function inserted(
+    suffix: string,
+    name: string,
+    anchor: string,
+    insertion: string,
+  ): string {
+    const before = previous(suffix, name);
+    expect(before.split(anchor)).toHaveLength(2);
+    return before.replace(anchor, () => anchor + insertion);
+  }
+
+  test("fn_complete_refund 는 직전 정의에 수동처리 합계 한 문장만 더해 다시 만든다", () => {
+    const expected = inserted(
+      "_late_cancel_guard.sql",
+      "fn_complete_refund",
+      `     and r.status in ('completed', 'cash_pending')
+     and r.id <> p_refund_request_id;
+`,
+      `
+  -- 수동처리 환불(manual_refunds)도 같은 주문의 환불 누적에 든다. 처리 중 예약도 센다.
+  select v_completed_amount + coalesce(sum(m.amount), 0) into v_completed_amount
+    from public.manual_refunds m
+   where m.order_id = v_row.order_id
+     and m.status in ('processing', 'completed', 'cash_pending');
+`,
+    );
+    const start = sql.indexOf(
+      'CREATE OR REPLACE FUNCTION "public"."fn_complete_refund"',
+    );
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(sql.slice(start, start + expected.length)).toBe(expected);
+  });
+
+  test("fn_start_cash_refund 는 직전 정의에 수동처리 합계 한 문장만 더해 다시 만든다", () => {
+    const expected = inserted(
+      "_auto_cancel_refund.sql",
+      "fn_start_cash_refund",
+      `     and r.status in ('completed', 'cash_pending')
+     and r.id <> p_refund_request_id;
+`,
+      `
+  -- 수동처리 환불(manual_refunds)도 같은 주문의 환불 누적에 든다. 처리 중 예약도 센다.
+  select v_settled_amount + coalesce(sum(m.amount), 0) into v_settled_amount
+    from public.manual_refunds m
+   where m.order_id = v_row.order_id
+     and m.status in ('processing', 'completed', 'cash_pending');
+`,
+    );
+    const start = sql.indexOf(
+      'CREATE OR REPLACE FUNCTION "public"."fn_start_cash_refund"',
+    );
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(sql.slice(start, start + expected.length)).toBe(expected);
+  });
+
+  test("fn_refund_completed_amount 는 신청 상한 검사와 견적이 같이 쓰므로 수동처리 환불을 더한다", () => {
+    const body = functionBody(sql, "fn_refund_completed_amount");
+    expect(body).toMatch(/returns integer/i);
+    expect(body).toMatch(
+      /from public\.refund_requests\s+where order_id = p_order_id\s+and status = 'completed'/,
+    );
+    expect(body).toMatch(
+      /from public\.manual_refunds\s+where order_id = p_order_id\s+and status in \('processing', 'completed', 'cash_pending'\)/,
+    );
+  });
+});
