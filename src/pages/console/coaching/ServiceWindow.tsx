@@ -9,6 +9,11 @@ import ReportViewer from "./ReportViewer";
 import type { ServiceDetail, ServiceKey } from "./types";
 import { useServiceDetail } from "./useCoaching";
 
+interface DataTableProps {
+  table: NonNullable<ServiceDetail["table"]>;
+  onOpenReport: (itemId: string) => void;
+}
+
 const GROUP_NAME = {
   execution: "학습 실행 역량",
   readiness: "학교생활 준비도",
@@ -21,11 +26,6 @@ const LISTED_REPORT_SERVICES: readonly ServiceKey[] = [
   "selfeval",
   "growth",
 ];
-
-interface DataTableProps {
-  table: NonNullable<ServiceDetail["table"]>;
-  onOpenReport: (itemId: string) => void;
-}
 
 function DataTable({ table, onOpenReport }: DataTableProps) {
   return (

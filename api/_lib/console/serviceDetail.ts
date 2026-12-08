@@ -5,7 +5,7 @@ import type { ServiceDetail } from "../../../shared/console/coaching/service.js"
 import { AXIS_NAMES } from "../growth/axes.js";
 import type { buildCoaching } from "./coachingBuild.js";
 import { diagnosisDetail } from "./diagnosisDetail.js";
-import type { ReportRow } from "./reportList.js";
+import type { ReportListItem } from "./reportList.js";
 import type { GoalDay, ServiceKey } from "./types.js";
 
 type Built = Awaited<ReturnType<typeof buildCoaching>>;
@@ -64,7 +64,7 @@ function dayRow(d: GoalDay): string[] {
   ];
 }
 
-const rowReportOf = (row: ReportRow) => ({
+const rowReportOf = (row: ReportListItem) => ({
   id: row.id,
   ...(row.design !== undefined && { design: row.design }),
   result: row.result,
@@ -73,7 +73,7 @@ const rowReportOf = (row: ReportRow) => ({
 export function serviceDetail(
   service: ServiceKey,
   built: Built,
-  reportRows: ReportRow[] = [],
+  reportRows: ReportListItem[] = [],
 ): ServiceDetail | null {
   const { data, text } = built;
   const m = data.metrics;

@@ -13,7 +13,7 @@ import { toReportsListItem } from "../inquiry/views.js";
 import { readAll } from "./directory.js";
 import type { ServiceKey } from "./types.js";
 
-export interface ReportRow {
+export interface ReportListItem {
   id: string;
   /** 표에 그릴 칸. 수행평가는 serviceDetail 이 만들어 비어 있다. */
   cells: string[];
@@ -26,7 +26,7 @@ export interface ReportRow {
 async function performanceRows(
   admin: SupabaseClient,
   studentId: string,
-): Promise<ReportRow[]> {
+): Promise<ReportListItem[]> {
   const sessions = await readAll<Pick<Tables<"performance_sessions">, "id">>(
     admin,
     "performance_sessions",
@@ -54,7 +54,7 @@ async function performanceRows(
 async function inquiryRows(
   admin: SupabaseClient,
   studentId: string,
-): Promise<ReportRow[]> {
+): Promise<ReportListItem[]> {
   const completed = await listCompletedSessions(admin, studentId);
   const topicIds = completed.flatMap((r) =>
     r.selected_topic_id ? [r.selected_topic_id] : [],
@@ -93,7 +93,7 @@ async function growthRows(
   admin: SupabaseClient,
   studentId: string,
   zone: string,
-): Promise<ReportRow[]> {
+): Promise<ReportListItem[]> {
   const rounds = await readAll<
     Pick<
       Tables<"growth_reports">,
@@ -121,7 +121,7 @@ async function growthRows(
 async function selfevalRows(
   admin: SupabaseClient,
   studentId: string,
-): Promise<ReportRow[]> {
+): Promise<ReportListItem[]> {
   const sessions = await readAll<
     Pick<
       Tables<"selfeval_sessions">,
@@ -177,7 +177,7 @@ export async function loadReportRows(
   studentId: string,
   /** 보는 사람의 시간대. 날짜 칸을 이 시간대의 달력 날짜로 쓴다. */
   zone: string,
-): Promise<ReportRow[]> {
+): Promise<ReportListItem[]> {
   switch (service) {
     case "performance":
       return performanceRows(admin, studentId);
