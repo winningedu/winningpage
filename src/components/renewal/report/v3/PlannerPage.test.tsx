@@ -85,3 +85,12 @@ describe("PlannerPage (22 r109-r113)", () => {
     ).toHaveLength(1);
   });
 });
+
+describe("PlannerPage 좁은 화면", () => {
+  it("다섯 칸 할 일 표는 휴대폰에서 최소 폭을 지키고 자기 상자 안에서만 가로로 밀린다", () => {
+    render(<PlannerPage page={planner(2)} no={13} />);
+    const table = screen.getByRole("table");
+    expect(table).toHaveClass("min-w-[32rem]", "sm:min-w-0");
+    expect(table.parentElement).toHaveClass("overflow-x-auto");
+  });
+});

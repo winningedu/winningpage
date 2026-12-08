@@ -120,3 +120,12 @@ describe("Page11Plan without reduced weeks", () => {
     expect(screen.queryByText(PLAN_LABELS.reducedWeek)).toBeNull();
   });
 });
+
+describe("Page11Plan 좁은 화면", () => {
+  it("주차 표는 휴대폰에서 최소 폭을 지키고 자기 상자 안에서만 가로로 밀린다", () => {
+    render(<Page11Plan page={p11} />);
+    const table = screen.getByRole("table");
+    expect(table).toHaveClass("min-w-[32rem]", "sm:min-w-0");
+    expect(table.parentElement).toHaveClass("overflow-x-auto");
+  });
+});

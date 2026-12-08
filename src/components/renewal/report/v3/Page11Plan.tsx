@@ -68,55 +68,57 @@ export default function Page11Plan({ page }: { page: Page11 }) {
         <Para>{events.text}</Para>
       )}
       {/* 22 r104: reduced weeks already carry PLAN_REDUCE in their cells */}
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr>
-            <th
-              scope="col"
-              className="w-16 break-keep border border-[#e5e5e5] p-2 text-ink"
-            >
-              {PL.week}
-            </th>
-            {table.columns.map((c) => (
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[32rem] border-collapse text-sm sm:min-w-0">
+          <thead>
+            <tr>
               <th
-                key={c}
                 scope="col"
-                className="break-keep border border-[#e5e5e5] p-2 text-ink"
+                className="w-16 break-keep border border-[#e5e5e5] p-2 text-ink"
               >
-                <CopyText text={c} />
+                {PL.week}
               </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {table.weeks.map((w) => (
-            <tr key={w.week}>
-              <th
-                scope="row"
-                className="break-keep border border-[#e5e5e5] p-2 text-ink"
-              >
-                {`${w.week}${PL.weekSuffix}`}
-                {w.reduced ? (
-                  <span
-                    data-testid="reduced-week"
-                    role="img"
-                    aria-label={PL.reducedWeek}
-                    className={`ms-1 ${REDUCED_DOT}`}
-                  />
-                ) : null}
-              </th>
-              {w.cells.map((cell) => (
-                <td
-                  key={cell}
-                  className="break-keep border border-[#e5e5e5] p-2 text-[#808080]"
+              {table.columns.map((c) => (
+                <th
+                  key={c}
+                  scope="col"
+                  className="break-keep border border-[#e5e5e5] p-2 text-ink"
                 >
-                  <CopyText text={cell} />
-                </td>
+                  <CopyText text={c} />
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {table.weeks.map((w) => (
+              <tr key={w.week}>
+                <th
+                  scope="row"
+                  className="break-keep border border-[#e5e5e5] p-2 text-ink"
+                >
+                  {`${w.week}${PL.weekSuffix}`}
+                  {w.reduced ? (
+                    <span
+                      data-testid="reduced-week"
+                      role="img"
+                      aria-label={PL.reducedWeek}
+                      className={`ms-1 ${REDUCED_DOT}`}
+                    />
+                  ) : null}
+                </th>
+                {w.cells.map((cell) => (
+                  <td
+                    key={cell}
+                    className="break-keep border border-[#e5e5e5] p-2 text-[#808080]"
+                  >
+                    <CopyText text={cell} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {hasReducedWeek ? (
         <p className="flex items-center gap-1 text-sm text-[#808080]">
           <span aria-hidden className={REDUCED_DOT} />

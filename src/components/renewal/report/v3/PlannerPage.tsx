@@ -26,40 +26,42 @@ export default function PlannerPage({
       {/* 22 r110 */}
       <Bullets items={page.done} />
       {/* 22 r111: the completion date column stays blank for the student to fill */}
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr>
-            {PL.columns.map((column) => (
-              <th
-                key={column}
-                scope="col"
-                className="break-keep border border-[#e5e5e5] p-2 text-left font-bold text-ink"
-              >
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {page.tasks.map((t) => (
-            <tr key={`${t.area}-${t.task}`}>
-              <td className="break-keep border border-[#e5e5e5] p-2 text-ink">
-                <CopyText text={t.area} />
-              </td>
-              <td className="break-keep border border-[#e5e5e5] p-2 text-[#808080]">
-                <CopyText text={t.task} />
-              </td>
-              <td className="break-keep border border-[#e5e5e5] p-2 text-[#808080]">
-                <CopyText text={t.due} />
-              </td>
-              <td className="break-keep border border-[#e5e5e5] p-2 text-[#808080]">
-                {t.done && <CopyText text={t.done} />}
-              </td>
-              <td className="w-24 break-keep border border-[#e5e5e5] p-2" />
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[32rem] border-collapse text-sm sm:min-w-0">
+          <thead>
+            <tr>
+              {PL.columns.map((column) => (
+                <th
+                  key={column}
+                  scope="col"
+                  className="break-keep border border-[#e5e5e5] p-2 text-left font-bold text-ink"
+                >
+                  {column}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {page.tasks.map((t) => (
+              <tr key={`${t.area}-${t.task}`}>
+                <td className="break-keep border border-[#e5e5e5] p-2 text-ink">
+                  <CopyText text={t.area} />
+                </td>
+                <td className="break-keep border border-[#e5e5e5] p-2 text-[#808080]">
+                  <CopyText text={t.task} />
+                </td>
+                <td className="break-keep border border-[#e5e5e5] p-2 text-[#808080]">
+                  <CopyText text={t.due} />
+                </td>
+                <td className="break-keep border border-[#e5e5e5] p-2 text-[#808080]">
+                  {t.done && <CopyText text={t.done} />}
+                </td>
+                <td className="w-24 break-keep border border-[#e5e5e5] p-2" />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {/* 22 r112: 7 day cells, each with blank plan and actual minute lines to write on */}
       <ol className="grid grid-cols-1 gap-2 lg:grid-cols-7">
         {page.days.map((d) => (
