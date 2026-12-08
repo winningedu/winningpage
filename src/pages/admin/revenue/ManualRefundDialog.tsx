@@ -20,8 +20,11 @@ import {
 } from "@/components/ui/native-select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
 import {
+  MANUAL_CASH_REGISTERED_MESSAGE,
   MANUAL_REFUND_KINDS,
+  MANUAL_REFUND_METHODS,
   MANUAL_REFUND_REASON_MAX,
   type ManualRefundContext,
 } from "../../../../shared/refund/manual.js";
@@ -32,7 +35,7 @@ import {
   manualRefundQuoteQuery,
 } from "./manualRefundApi";
 import { toastRefundFailure } from "./refundFailure";
-import { formatWon } from "./refundStatus";
+import { formatWon, METHOD_LABEL } from "./refundStatus";
 
 interface ManualRefundDialogProps {
   orderId: string;
@@ -75,6 +78,17 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
   const [reason, setReason] = useState("");
   const [kind, setKind] =
     useState<(typeof MANUAL_REFUND_KINDS)[number]>("general");
+  // 학생이 결제한 주문의 환불 계좌를 학부모 명의로 받았으면 토스가 예금주를 대조해 거절하므로 현금 환급만 있다.
+  const cashOnly =
+    context.student_paid && context.refund_account_hint?.parent_named === true;
+  const [method, setMethod] = useState<(typeof MANUAL_REFUND_METHODS)[number]>(
+    cashOnly ? "cash" : "card",
+  );
+  const hint = context.refund_account_hint;
+  const [bank, setBank] = useState(hint?.bank ?? "");
+  const [accountNumber, setAccountNumber] = useState(hint?.account ?? "");
+  const [holder, setHolder] = useState(hint?.holder ?? "");
+  const needsAccount = method === "card" && context.is_virtual_account;
   const [adjusted, setAdjusted] = useState(false);
   const [finalText, setFinalText] = useState("");
   const [requestDate, setRequestDate] = useState(
@@ -107,15 +121,18 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
         orderId,
         orderItemIds: chosen,
         kind,
-        method: "card",
+        method,
         amount,
         adjusted: adjusted || (legal && differsFromQuote),
         reason: reason.trim(),
         requestDate,
+        ...(needsAccount && { refundAccount: { bank, accountNumber, holder } }),
       }),
     onSuccess: () => {
       toastSuccess(
-        "토스페이먼츠 API로 환불 요청이 전송되어 처리가 완료되었습니다.",
+        method === "card"
+          ? "토스페이먼츠 API로 환불 요청이 전송되어 처리가 완료되었습니다."
+          : MANUAL_CASH_REGISTERED_MESSAGE,
       );
       onChanged();
       onClose();
@@ -163,6 +180,10 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
     }
     if (!Number.isInteger(amount) || amount < 1) {
       setError("환불 금액을 확인해주세요.");
+      return;
+    }
+    if (needsAccount && !(bank && accountNumber.trim() && holder.trim())) {
+      setError("환불 계좌 정보를 모두 입력해주세요.");
       return;
     }
     setError(null);
@@ -273,6 +294,57 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
             환불한 {won(context.amount - quote.max_refund)}을 뺀 값)을 넘어{" "}
             {won(quote.max_refund)}으로 맞췄습니다.
           </p>
+        )}
+      </section>
+      <section className="grid gap-2">
+        <h3 className="text-sm font-semibold">환불 방법</h3>
+        <div role="radiogroup" aria-label="환불 방법" className="grid gap-1.5">
+          {MANUAL_REFUND_METHODS.filter(
+            (value) => !(cashOnly && value === "card"),
+          ).map((value) => (
+            <label key={value} className="flex items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name="manual-refund-method"
+                value={value}
+                checked={method === value}
+                onChange={() => setMethod(value)}
+              />
+              {METHOD_LABEL[value]}
+            </label>
+          ))}
+        </div>
+        {cashOnly && (
+          <p className="text-sm text-muted-foreground">
+            학부모 명의 계좌로 받는 환불이라 토스 자동 환불이 되지 않습니다.
+            계좌의 예금주를 확인하고 현금 환급으로 송금해 주세요.
+          </p>
+        )}
+        {needsAccount && (
+          <div className="grid gap-2">
+            <NativeSelect
+              aria-label="환불 은행"
+              value={bank}
+              onChange={(event) => setBank(event.target.value)}
+            >
+              <NativeSelectOption value="">은행 선택</NativeSelectOption>
+              {BANK_OPTIONS.map((option) => (
+                <NativeSelectOption key={option.value} value={option.value}>
+                  {option.label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <Input
+              aria-label="환불 계좌번호"
+              value={accountNumber}
+              onChange={(event) => setAccountNumber(event.target.value)}
+            />
+            <Input
+              aria-label="예금주"
+              value={holder}
+              onChange={(event) => setHolder(event.target.value)}
+            />
+          </div>
         )}
       </section>
       <section className="grid gap-2">

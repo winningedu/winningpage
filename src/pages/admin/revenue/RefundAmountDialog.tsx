@@ -28,6 +28,7 @@ import { toastRefundFailure } from "./refundFailure";
 import {
   approveButtonLabel,
   formatWon,
+  METHOD_LABEL,
   paymentLines,
   type RefundMethod,
   validateRefundSubmit,
@@ -43,11 +44,6 @@ interface InfoRowProps {
   label: string;
   value: string;
 }
-
-const METHOD_LABEL: Record<RefundMethod, string> = {
-  card: "카드 환불 (토스페이먼츠 연동)",
-  cash: "현금 환급 (수기 송금)",
-};
 
 const won = (amount: number | null) =>
   amount === null ? "" : formatWon(amount);
