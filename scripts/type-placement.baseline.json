@@ -2,12 +2,6 @@
   "api/_lib/console/consoleTestKit.ts": {
     "sharedTypeOutsideTypesFile": 1
   },
-  "api/_lib/handler.ts": {
-    "lateTypeDecl": 3
-  },
-  "api/_lib/httpResponse.ts": {
-    "sharedTypeOutsideTypesFile": 1
-  },
   "api/_lib/messaging/aligo.ts": {
     "handContractType": 2,
     "lateTypeDecl": 3,
@@ -52,10 +46,6 @@
     "lateTypeDecl": 2,
     "sharedTypeOutsideTypesFile": 1,
     "objectTypeAlias": 4
-  },
-  "api/_routes/dispatch.ts": {
-    "lateTypeDecl": 1,
-    "objectTypeAlias": 1
   },
   "src/components/RequireEntitlement.tsx": {
     "lateTypeDecl": 1,

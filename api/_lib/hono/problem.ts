@@ -45,7 +45,7 @@ export function problemResponse(
   );
 }
 
-/** defineHandler 의 검증 실패와 같은 400 VALIDATION_FAILED. */
+/** 검증 실패 400 VALIDATION_FAILED. */
 export function validationFailed(
   c: Context,
   errors: ProblemFieldError[],
@@ -59,7 +59,7 @@ export function validationFailed(
   );
 }
 
-/** QA 계정 차단 403. sendQaBlocked 와 같은 바디다. */
+/** QA 계정 차단 403. */
 export const qaBlocked = (code: string) =>
   new ProblemError(403, QA_ACCOUNT_MESSAGE, code, qaBlockedExtra(code));
 

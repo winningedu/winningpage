@@ -265,7 +265,7 @@ interface OldResult {
   body: unknown;
 }
 
-/** 이전 defineHandler 핸들러를 가짜 req, res 로 한 번 부른다. 시나리오 헤더로 토큰을 뺄 수 있다. */
+/** 이전 핸들러를 가짜 req, res 로 한 번 부른다. 시나리오 헤더로 토큰을 뺄 수 있다. */
 export async function callOldHandler(
   handler: (req: VercelRequest, res: VercelResponse) => Promise<unknown>,
   scenario: Scenario,

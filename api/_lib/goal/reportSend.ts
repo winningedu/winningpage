@@ -240,7 +240,7 @@ export async function loadDailyReportInputs(
   }
   const { data: recordRows, error: recordError } = await recordQuery;
   if (recordError) {
-    // 원래 크론(daily-report.ts)이 이 조회 실패를 500으로 끊었다 — defineHandler의
+    // 원래 크론(daily-report.ts)이 이 조회 실패를 500으로 끊었다 — Hono onError의
     // 최상위 catch가 받아 같은 결과(500)를 낸다. 다만 원본이 실었던 원문
     // error.message는 여기선 싣지 못한다(호출부가 cron·재발송 둘이라 응답 모양이
     // 라우트마다 다르다 — 라우트별 unhandledMessage로 통일하는 편이 안전하다).

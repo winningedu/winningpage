@@ -98,7 +98,7 @@ export interface AdminFakeOptions {
   rpcs?: Record<string, (args: Record<string, unknown>) => Result>;
 }
 
-/** defineHandler(auth:"admin") 를 통과하는 service_role 가짜. 관리자 판정과 권한 rpc 는 여기서 처리한다. */
+/** Hono admin() 을 통과하는 service_role 가짜. 관리자 판정과 권한 rpc 는 여기서 처리한다. */
 export function createAdminFake(options: AdminFakeOptions) {
   // 관리자 판정(select("role"))만 가로채고 나머지 profiles 읽기는 테스트가 정한 응답으로 보낸다.
   const profiles: Respond = (query) =>
@@ -210,7 +210,7 @@ async function callHonoRoute(
 }
 
 /**
- * 라우트를 Bearer 토큰 요청으로 한 번 부른다. defineHandler 핸들러는 가짜 req, res 로, Hono 라우트는 app.request() 로 부른다.
+ * 라우트를 Bearer 토큰 요청으로 한 번 부른다. 가짜 req, res 를 받는 핸들러는 그대로, Hono 라우트는 app.request() 로 부른다.
  * problem 바디와 json 바디를 모두 받는다. Hono 쪽 headers 의 키는 소문자다.
  */
 export async function callRoute(

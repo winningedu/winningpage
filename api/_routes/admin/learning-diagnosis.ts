@@ -1,6 +1,6 @@
 // /api/admin/learning-diagnosis 아래 학습진단 라우트(질문, 답변, 추천 프로그램). 관리자 앱(api/_routes/admin/app.ts)이 .route("/learning-diagnosis", learningDiagnosis) 로 붙인다.
 // 요청 검증은 shared/learning-diagnosis/contract.ts 를 따르고, 목록, 등록, 수정, 삭제는 api/_lib/learning-diagnosis/crud.ts 가 한다.
-// 경로마다 메서드 뒤에 .all(path, methodNotAllowed(...)) 를 단다. 검증 순서는 경로 id, 본문이다(defineHandler 의 query, body 순서).
+// 경로마다 메서드 뒤에 .all(path, methodNotAllowed(...)) 를 단다. 검증 순서는 경로 id, 본문이다(validate() 의 query, body 순서).
 // 권한: 메뉴 learningDiagnosis(GET view, 쓰기 edit). 서비스 롤은 RLS 를 건너뛰므로 옛 RLS(관리자 ALL)가 허용한 동작만 연다.
 
 import {

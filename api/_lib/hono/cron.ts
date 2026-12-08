@@ -1,6 +1,6 @@
-// defineHandler(auth:"cron") 를 Hono 미들웨어로 옮긴 것. Vercel Cron 대상 파일(api/cron/*.ts)이 쓴다.
+// auth:"cron" 라우트의 Hono 미들웨어. Vercel Cron 대상 파일(api/cron/*.ts)이 쓴다.
 //
-// 순서는 defineHandler 와 같다: 오류 문구, 응답 헤더, X-Time-Zone(잘못된 값은 인증보다 먼저 400), CRON_SECRET Bearer 확인(401).
+// 순서: 오류 문구, 응답 헤더, X-Time-Zone(잘못된 값은 인증보다 먼저 400), CRON_SECRET Bearer 확인(401).
 //   CRON_SECRET 이 없으면 무조건 401 이다(isAuthorizedCron, fail-closed). 통과하면 서비스 역할 DB 클라이언트를 둔다.
 
 import type { Handler } from "hono";
@@ -15,7 +15,7 @@ import { createRootApp } from "./root.js";
 import type { RouteOptions } from "./types.js";
 
 interface CronRouteOptions extends RouteOptions {
-  /** 401 문구. 생략하면 defineHandler 의 기본 문구다. */
+  /** 401 문구. 생략하면 기본 문구를 쓴다. */
   authFailureMessage?: string;
 }
 
@@ -51,7 +51,7 @@ export const cronRoute = (options: CronRouteOptions) =>
     { auth: "cron" },
   );
 
-// Hono 는 HEAD 를 GET 핸들러로 답한다. cron GET 은 상태를 바꾸므로 defineHandler 처럼 어떤 일보다 먼저 405 로 막는다.
+// Hono 는 HEAD 를 GET 핸들러로 답한다. cron GET 은 상태를 바꾸므로 어떤 일보다 먼저 405 로 막는다.
 const rejectHead = (...allowed: string[]) =>
   cronFactory.createMiddleware(async (c, next) => {
     if (c.req.method === "HEAD") return methodNotAllowed(...allowed)(c, next);
