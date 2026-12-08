@@ -634,7 +634,7 @@ describe("ReportViewer 왼쪽 요약 칸", () => {
     ],
   };
 
-  it("수행평가는 줄 정보와 평가 점수, 한 줄 평을 이름과 값 짝으로 보인다", async () => {
+  it("수행평가는 평가 점수와 줄 정보를 이름과 값 짝으로 보이고 본문 총평과 겹치는 한 줄 평은 두지 않는다", async () => {
     const viewer = await show("performance", performanceBody, row);
     const notes = await within(viewer).findByRole("region", { name: "요약" });
     const pairs = within(notes)
@@ -642,10 +642,27 @@ describe("ReportViewer 왼쪽 요약 칸", () => {
       .map((t) => [t.textContent, t.nextElementSibling?.textContent]);
     expect(pairs).toEqual([
       ["평가 점수", "80/100"],
-      ["한 줄 평", "수행평가 종합 의견"],
       ["과목", "수학"],
       ["상태", "피드백 완료"],
     ]);
+  });
+
+  it("머리 숫자가 있으면 같은 점수를 담은 줄 정보는 다시 적지 않는다", async () => {
+    const viewer = await show("performance", performanceBody, {
+      title: "함수 탐구",
+      facts: [
+        { label: "과목", value: "수학" },
+        { label: "점수", value: "80점" },
+        { label: "평가 점수", value: "80" },
+        { label: "이전 점수", value: "75점" },
+      ],
+    });
+    const notes = await within(viewer).findByRole("region", { name: "요약" });
+    expect(
+      within(notes)
+        .getAllByRole("term")
+        .map((t) => t.textContent),
+    ).toEqual(["평가 점수", "과목", "이전 점수"]);
   });
 
   it("값이 없는 요약은 만들지 않고 대신 넣는 글도 없다", async () => {

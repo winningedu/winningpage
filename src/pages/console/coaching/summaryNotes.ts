@@ -11,20 +11,17 @@ import type { ListedRow, SummaryNote } from "./types";
 function headlineNotes(data: ReportView): SummaryNote[] {
   if (data.service === "performance" && data.evaluation) {
     const score = normalizeScore(data.evaluation.score);
-    const summary = data.evaluation.summary.trim();
-    return [
-      ...(score !== null
-        ? [
-            {
-              label: "평가 점수",
-              value: String(score),
-              unit: "/100",
-              headline: true,
-            },
-          ]
-        : []),
-      ...(summary !== "" ? [{ label: "한 줄 평", value: summary }] : []),
-    ];
+    // 한 줄 평은 본문 맨 위 총평과 같은 글이라 왼쪽에는 두지 않는다.
+    return score !== null
+      ? [
+          {
+            label: "평가 점수",
+            value: String(score),
+            unit: "/100",
+            headline: true,
+          },
+        ]
+      : [];
   }
   if (data.service === "inquiry" && data.evaluation) {
     return [
@@ -62,12 +59,24 @@ function headlineNotes(data: ReportView): SummaryNote[] {
   return [];
 }
 
+// 줄 정보 값이 점수 하나(예: "80", "80점")이고 머리 숫자와 같은 수면 같은 사실이다.
+function repeatsHeadline(fact: string, headline: SummaryNote | undefined) {
+  const match = /^\s*(\d+(?:\.\d+)?)\s*점?\s*$/.exec(fact);
+  return match !== null && headline !== undefined
+    ? Number(match[1]) === Number(headline.value)
+    : false;
+}
+
 export function buildNotes(
   data: ReportView | null | undefined,
   row: ListedRow | undefined,
 ): SummaryNote[] {
+  const headlines = data ? headlineNotes(data) : [];
+  const headline = headlines.find((n) => n.headline);
   return [
-    ...(data ? headlineNotes(data) : []),
-    ...(row?.facts.filter((f) => f.value !== "") ?? []),
+    ...headlines,
+    ...(row?.facts.filter(
+      (f) => f.value !== "" && !repeatsHeadline(f.value, headline),
+    ) ?? []),
   ];
 }
