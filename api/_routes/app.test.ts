@@ -9,7 +9,6 @@ import entry, { config as entryConfig } from "../app.js";
 import { config as entryConfig30 } from "../app-30.js";
 import { config as entryConfig60 } from "../app-60.js";
 import { app } from "./app.js";
-import { routes as defaultRoutes } from "./manifest.js";
 
 const methodRoutes = app.routes.filter((route) => route.method !== "ALL");
 const routePaths = [...new Set(methodRoutes.map((route) => route.path))];
@@ -171,20 +170,6 @@ describe("vercel.json rewrite", () => {
     expect(misrouted).toEqual([]);
   });
 
-  test("안 옮긴 관리자, 자기평가서, 콘솔 경로는 새 진입 함수로 가지 않는다", () => {
-    const keys = Object.keys(defaultRoutes).filter(
-      (key) =>
-        key.startsWith("admin/") ||
-        key.startsWith("goal/admin/") ||
-        key.startsWith("selfeval/") ||
-        key.startsWith("console/"),
-    );
-    const hijacked = keys
-      .map((key) => `/api/${key.replace(/\[[A-Za-z]+\]/g, "1")}`)
-      .filter((url) => destinationOf(url)?.startsWith("/api/app"));
-    expect(hijacked).toEqual([]);
-  });
-
   test("콘솔 학습진단 PDF 는 Chromium 을 따로 쓰는 report-pdf 진입 함수로 가고 점 구간은 걸리지 않는다", () => {
     expect({
       pdf: destinationOf("/api/console/coaching/report-pdf"),
@@ -287,11 +272,84 @@ describe("결제 라우트", () => {
       ),
     ).not.toBe(true);
   });
+});
 
-  test("매니페스트에는 남지 않는다", () => {
-    for (const pattern of Object.keys(PAYMENT_AUTH)) {
-      expect(defaultRoutes).not.toHaveProperty(pattern.replace("/api/", ""));
-    }
+describe("모르는 /api 경로", () => {
+  test("catch-all rewrite 는 Hono 진입 함수로 가고 점 구간은 받지 않는다", () => {
+    const catchAll = apiRewrites.at(-1);
+    expect(catchAll).toEqual({
+      source: "/api/((?!(?:.*/)?\\.\\.?(?:/|$)).*)",
+      destination: "/api/app",
+      pattern: expect.any(RegExp),
+    });
+    expect(
+      ["/api/change-phone", "/api/.well-known/x", "/api/foo..bar"].map((url) =>
+        destinationOf(url),
+      ),
+    ).toEqual(["/api/app", "/api/app", "/api/app"]);
+    expect(
+      ["/api/goal/../change-phone", "/api/./x", "/api/.."].map((url) =>
+        destinationOf(url),
+      ),
+    ).toEqual([undefined, undefined, undefined]);
+  });
+
+  test("등록하지 않은 경로는 problem 404 NOT_FOUND 다", async () => {
+    const response = await app.request("/api/nonexistent", { method: "GET" });
+    expect(response.status).toBe(404);
+    expect(response.headers.get("content-type")).toContain(
+      "application/problem+json",
+    );
+    expect(await response.json()).toMatchObject({
+      status: 404,
+      code: "NOT_FOUND",
+    });
+  });
+
+  test.each(["__proto__", "constructor", "toString"])(
+    "프로토타입 키 %s 도 404 다",
+    async (key) => {
+      const response = await app.request(`/api/${key}`, { method: "GET" });
+      expect(response.status).toBe(404);
+    },
+  );
+});
+
+describe("api/ 직속 진입 함수", () => {
+  const apiDir = path.join(REPO_ROOT, "api");
+  const listFiles = (dir: string): string[] =>
+    fs
+      .readdirSync(dir, { withFileTypes: true })
+      .flatMap((entry) =>
+        entry.isDirectory()
+          ? listFiles(path.join(dir, entry.name))
+          : [path.join(dir, entry.name)],
+      );
+
+  test("Hono 진입 함수, 크론 대상, report-pdf 외에는 두지 않는다", () => {
+    const crons = (vercelJson as unknown as { crons: { path: string }[] })
+      .crons;
+    const allowed = [
+      "app.ts",
+      "app-30.ts",
+      "app-60.ts",
+      // Chromium 메모리를 AI 핸들러와 한 인스턴스에서 나눠 쓰지 않는다
+      "report-pdf.ts",
+      ...crons.map(
+        ({ path: cronPath }) => `${cronPath.replace(/^\/api\//, "")}.ts`,
+      ),
+    ];
+    const standalone = listFiles(apiDir)
+      .map((file) => path.relative(apiDir, file).split(path.sep).join("/"))
+      .filter(
+        (rel) =>
+          /\.(ts|tsx|js|jsx|mjs|cjs)$/.test(rel) &&
+          !rel.includes(".test.") &&
+          !rel.startsWith("_lib/") &&
+          !rel.startsWith("_routes/"),
+      )
+      .sort();
+    expect(standalone).toEqual([...allowed].sort());
   });
 });
 
@@ -320,7 +378,7 @@ describe("끝 슬래시", () => {
 });
 
 describe("진입 함수", () => {
-  test("fetch 를 내보내고 maxDuration 은 router 진입 함수와 같다", () => {
+  test("fetch 를 내보내고 한도는 진입 함수별로 정해져 있다", () => {
     expect(typeof entry.fetch).toBe("function");
     expect(entryConfig).toEqual({ runtime: "nodejs" });
     expect(entryConfig30).toEqual({ runtime: "nodejs", maxDuration: 30 });

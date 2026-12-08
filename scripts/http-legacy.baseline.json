@@ -1,14 +1,1 @@
-{
-  "api/_lib/handler.ts": {
-    "legacyError": 12
-  },
-  "api/_lib/httpMethod.ts": {
-    "legacyError": 1
-  },
-  "api/_lib/qaAccount.ts": {
-    "legacyError": 1
-  },
-  "api/_routes/dispatch.ts": {
-    "legacyError": 1
-  }
-}
+{}

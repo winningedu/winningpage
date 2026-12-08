@@ -61,7 +61,7 @@ const POLICY_NOTICE =
 // fn_refund_quote.policy_code → 사용자 안내. 산정 규칙은 이용약관 제33조의1이며
 // 코드 어휘는 sql/72 파일 상단 주석과 1:1 대응한다.
 // ⚠ 아래 문구는 시안에 없는 신규 사용자 노출 카피다 — 도입 전 승인 필요.
-const POLICY_TEXT = {
+const POLICY_TEXT: Record<string, string> = {
   before_start: "아직 이용을 시작하지 않아 전액 환불됩니다.",
   sessions_prorated: "사용하지 않은 잔여 횟수만큼 환불됩니다.",
   single_use_closed:
@@ -88,7 +88,7 @@ const POLICY_TEXT = {
 
 // fn_request_refund 의 서버측 거부 사유. WC005~WC007 문구는 기존
 // PaymentsTab 의 것을 그대로 옮겼다(팀 리드 승인 문자열).
-const REFUND_ERROR_TEXT = {
+const REFUND_ERROR_TEXT: Record<string, string> = {
   WC005: "본인 주문이 아닙니다.",
   WC006: "결제가 확인된 주문만 환불 신청할 수 있습니다.",
   WC007: "이미 처리 중인 환불 신청이 있습니다.",
@@ -408,11 +408,7 @@ export default function RefundRequestModal({
     } catch (error) {
       console.error("환불 신청 저장 실패:", error);
       const code = errorCode(error);
-      setSubmitError(
-        code in REFUND_ERROR_TEXT
-          ? REFUND_ERROR_TEXT[code]
-          : REFUND_UNKNOWN_ERROR_TEXT,
-      );
+      setSubmitError(REFUND_ERROR_TEXT[code] ?? REFUND_UNKNOWN_ERROR_TEXT);
 
       // 서버가 "이미 신청이 있다"(WC007) · "이미 환불 완료"(WC037) · "대상
       // 항목이 유효하지 않다"(WC060) · "대상 항목이 열린 신청과 겹친다"(WC061)
@@ -499,7 +495,7 @@ export default function RefundRequestModal({
     hasValidSelection &&
     !saving;
 
-  const policyText = quote ? POLICY_TEXT[quote.policy_code || ""] : "";
+  const policyText = quote ? (POLICY_TEXT[quote.policy_code || ""] ?? "") : "";
 
   return (
     <MyPageModalShell

@@ -194,7 +194,7 @@ export type FakeResponse = {
   headers: Record<string, string>;
 };
 
-/** defineHandler 가 만든 핸들러를 가짜 req/res 로 호출하고 응답을 돌려준다. */
+/** 라우트 핸들러를 가짜 req/res 로 호출하고 응답을 돌려준다. */
 export async function callHandler(
   handler: (req: never, res: never) => unknown,
   body: unknown,

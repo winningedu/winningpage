@@ -350,7 +350,7 @@ export function createFakeAdmin(state: KitState) {
   };
 }
 
-/** defineHandler 가 돌려준 핸들러를 Bearer 토큰 요청으로 한 번 부르고 응답을 모은다. */
+/** 라우트 핸들러를 Bearer 토큰 요청으로 한 번 부르고 응답을 모은다. */
 export async function callHandler(
   handler: (req: VercelRequest, res: VercelResponse) => Promise<void>,
   body: unknown,

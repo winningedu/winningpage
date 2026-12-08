@@ -1,7 +1,1 @@
-{
-  "tsconfig.json": {
-    "src/components/mypage/RefundRequestModal.tsx": 4,
-    "src/components/mypage/parent/RefundApprovalModal.tsx": 1,
-    "src/pages/checkout/ParentCheckout.tsx": 1
-  }
-}
+{}

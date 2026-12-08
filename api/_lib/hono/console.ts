@@ -1,9 +1,9 @@
-// defineHandler(auth:"console") 를 Hono 미들웨어로 옮긴 것. 교사, 학교 관리자, 본사 대행이 쓰는 콘솔 라우트가 쓴다.
+// auth:"console" 라우트의 Hono 미들웨어. 교사, 학교 관리자, 본사 대행이 쓰는 콘솔 라우트가 쓴다.
 //
-// 순서는 defineHandler 와 같다: 오류 문구, 응답 헤더, X-Time-Zone(잘못된 값은 인증보다 먼저 400), Bearer 토큰 인증(401 UNAUTHENTICATED),
+// 순서: 오류 문구, 응답 헤더, X-Time-Zone(잘못된 값은 인증보다 먼저 400), Bearer 토큰 인증(401 UNAUTHENTICATED),
 //   콘솔 행위자(403 NOT_CONSOLE), 임시 비밀번호(403 MUST_CHANGE_PASSWORD), 전체 관리자 전용(403 NOT_SCHOOL_ADMIN), 읽기 전용 대행의 쓰기(403 READ_ONLY_PROXY).
 //   라우트 파일마다 const guard = consoleAuth({...}) 를 하나 만들어 메서드 라우트의 첫 미들웨어로 쓴다.
-//   감사 행은 라우트가 writeConsoleAuditLog 로 직접 남긴다(defineHandler 도 콘솔 자동 감사 행이 없었다).
+//   감사 행은 라우트가 writeConsoleAuditLog 로 직접 남긴다(콘솔 라우트에는 자동 감사 행이 없다).
 
 import { CONSOLE_ERROR } from "../../../shared/console/contract.js";
 import { PROBLEM_CODE } from "../../../shared/http/codes.js";

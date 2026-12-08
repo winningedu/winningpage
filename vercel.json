@@ -127,7 +127,7 @@
     },
     {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$)).*)",
-      "destination": "/api/router"
+      "destination": "/api/app"
     },
     {
       "source": "/services/goal/reports/:period/:reportId",

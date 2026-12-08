@@ -7,7 +7,7 @@ import { notFoundHandler } from "./problem.js";
 import { rawPath, rawRouteKey } from "./request.js";
 
 /**
- * dispatch 와 같은 원문 경로 검사. 빈 구간, ".", "..", 역슬래시, "%", 대괄호가 있으면 라우트를 찾지 않고 404 다.
+ * 원문 경로 검사. 빈 구간, ".", "..", 역슬래시, "%", 대괄호가 있으면 라우트를 찾지 않고 404 다.
  * Request 는 URL 을 표준대로 정규화하므로 보통은 rewrite 의 lookahead 가 먼저 막는다. 원문이 그대로 오는 런타임을 위한 두 번째 줄이다.
  */
 const pathGuard = baseFactory.createMiddleware(async (c, next) => {

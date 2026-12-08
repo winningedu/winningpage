@@ -10,7 +10,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../../src/types/database.types.js";
 
-// createSupabaseAdmin이 env 미설정 시 던지는 메시지. defineHandler(_lib/handler.ts)의
+// createSupabaseAdmin이 env 미설정 시 던지는 메시지. Hono onError(_lib/hono/error.ts)의
 // 최상위 catch가 이 메시지로 "설정 오류"를 식별해 라우트별 unhandledMessage 대신
 // 공통 "서버 설정이 올바르지 않습니다." 500을 낸다(dev 원본 ~20파일의 개별
 // `try { createSupabaseAdmin() } catch { ... }` 패턴과 동일 문구를 재현).

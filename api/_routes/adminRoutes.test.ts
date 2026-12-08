@@ -1,6 +1,6 @@
 // 관리자 라우트 규칙 가드: api/_routes/admin/** 와 api/_routes/goal/admin/** 의 모든 라우트는
-// defineHandler 로 만들고, 호출마다 auth:"admin" 과 permission 을 가져야 한다.
-// 권한 없는 관리자 라우트가 끼어들면 감사 행(쓰기와 조회)도 남지 않으므로(defineHandler 가 permission 이 있을 때만 남긴다) 여기서 막는다.
+// Hono 앱 파일이고, admin() 호출마다 permission 을 가져야 한다.
+// 권한 없는 관리자 라우트가 끼어들면 감사 행(쓰기와 조회)도 남지 않으므로(admin() 이 permission 이 있을 때만 남긴다) 여기서 막는다.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -16,8 +16,7 @@ const ALLOWLIST: Record<string, string> = {
 };
 
 /**
- * defineHandler({ ... }) 호출마다 auth:"admin" 과 permission 이 있는지 보고, 어긋난 점을 돌려준다.
- * Hono 앱 파일(.createApp())은 admin({ ... }) 마다 permission 이 있는지만 본다. 메서드 라우트마다 첫 미들웨어가 메뉴 권한을 거는
+ * Hono 앱 파일(.createApp())의 admin({ ... }) 마다 permission 이 있는지 보고, 어긋난 점을 돌려준다. 메서드 라우트마다 첫 미들웨어가 메뉴 권한을 거는
  * admin() 인지(허용 목록 경로 제외)는 라우트 표 가드(api/_routes/app.test.ts)가 실제 앱에서 본다.
  */
 function checkAdminRouteSource(source: string): string[] {
@@ -35,17 +34,7 @@ function checkAdminRouteSource(source: string): string[] {
             : [],
       );
   }
-  const chunks = source.split("defineHandler({").slice(1);
-  if (chunks.length === 0) return ["defineHandler 를 쓰지 않는다"];
-  const problems: string[] = [];
-  chunks.forEach((chunk, index) => {
-    const label = `defineHandler #${index + 1}`;
-    if (!/auth:\s*"admin"/.test(chunk))
-      problems.push(`${label}: auth:"admin" 이 없다`);
-    if (!/permission:/.test(chunk))
-      problems.push(`${label}: permission 이 없다`);
-  });
-  return problems;
+  return ["Hono 앱 파일이 아니다"];
 }
 
 function routeFiles(dir: string): string[] {
@@ -82,58 +71,23 @@ const AUDIT_EXPECTATIONS: Record<string, string> = {
   "admin/mentor-applications-detail.ts": 'audit: { action: "view" }',
 };
 
-// 조회(GET)는 기본으로 남긴다. GET 을 받는 defineHandler 에서 audit:false 를 쓰려면 여기에 한 줄 이유를 둔다.
-const GET_AUDIT_OPT_OUTS: Record<string, string> = {};
-
-/** GET 을 받으면서 audit:false 로 자동 감사 행을 끈 defineHandler 호출 번호(1부터). */
-function getAuditOptOuts(source: string): number[] {
-  return source
-    .split("defineHandler({")
-    .slice(1)
-    .flatMap((chunk, index) => {
-      const methods = /methods:\s*\[([^\]]*)\]/.exec(chunk)?.[1] ?? "";
-      return /"GET"/.test(methods) && /audit:\s*false/.test(chunk)
-        ? [index + 1]
-        : [];
-    });
-}
-
-describe("getAuditOptOuts", () => {
-  test("GET 핸들러의 audit:false 를 찾는다", () => {
-    const source = `
-      const a = defineHandler({ methods: ["POST"], audit: false, });
-      const b = defineHandler({ methods: ["GET", "PATCH"], audit: false, });
-      const c = defineHandler({ methods: ["GET"], });
-    `;
-    expect(getAuditOptOuts(source)).toEqual([2]);
-  });
-});
-
 describe("checkAdminRouteSource", () => {
   const good = `
-    // defineHandler 를 설명하는 주석
-    export default defineHandler({
-      methods: ["POST"],
-      auth: "admin",
-      permission: { key: "members" },
-    });
+    // admin() 을 설명하는 주석
+    const app = adminFactory.createApp();
+    const guard = admin({ permission: { key: "members" }, logLabel: "[x]" });
   `;
 
-  test("auth:admin 과 permission 이 있으면 통과한다", () => {
+  test("permission 이 있으면 통과한다", () => {
     expect(checkAdminRouteSource(good)).toEqual([]);
   });
 
-  test("auth 가 admin 이 아니면 실패한다", () => {
-    const bad = good.replace('auth: "admin"', 'auth: "user"');
-    expect(checkAdminRouteSource(bad)).toHaveLength(1);
-  });
-
   test("permission 이 없으면 실패한다", () => {
-    const bad = good.replace('permission: { key: "members" },', "");
+    const bad = good.replace('permission: { key: "members" }, ', "");
     expect(checkAdminRouteSource(bad)).toHaveLength(1);
   });
 
-  test("defineHandler 가 없으면 실패한다", () => {
+  test("Hono 앱 파일이 아니면 실패한다", () => {
     expect(
       checkAdminRouteSource("export default function handler() {}"),
     ).toHaveLength(1);
@@ -195,15 +149,6 @@ describe("감사 옵션", () => {
       expect(source).toContain(expected);
     },
   );
-
-  test("GET 의 감사 끄기는 이유 표에 있는 라우트만 쓴다", () => {
-    const files = SCAN_DIRS.flatMap((dir) => routeFiles(join(ROUTES_DIR, dir)));
-    for (const file of files) {
-      const name = relative(ROUTES_DIR, file);
-      if (name in GET_AUDIT_OPT_OUTS) continue;
-      expect(getAuditOptOuts(readFileSync(file, "utf8")), name).toEqual([]);
-    }
-  });
 
   test("표에 없는 라우트는 audit 옵션을 쓰지 않는다", () => {
     const files = SCAN_DIRS.flatMap((dir) => routeFiles(join(ROUTES_DIR, dir)));

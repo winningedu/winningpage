@@ -7,7 +7,7 @@ export function nodeHeaders(c: Context): Record<string, string> {
   return Object.fromEntries(c.req.raw.headers.entries());
 }
 
-/** 요청 주소에서 origin 과 쿼리를 뗀 원문 경로. defineHandler 의 req.url.split("?")[0] 과 같은 값이다. */
+/** 요청 주소에서 origin 과 쿼리를 뗀 원문 경로. req.url.split("?")[0] 과 같은 값이다. */
 export function rawPath(c: Context): string {
   const url = c.req.url;
   const start = url.indexOf("/", url.indexOf("://") + 3);

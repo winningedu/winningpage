@@ -9,7 +9,7 @@
 //   완료로 바꾼다, 돈이 안 돌아갔는데 완료로 찍히는 사고를 구조적으로 막는다.
 //
 // 흐름
-//   1) 어드민 판정과 환불 요청 메뉴 edit 권한(defineHandler auth:"admin" + permission).
+//   1) 어드민 판정과 환불 요청 메뉴 edit 권한(admin() 의 permission).
 //   2) refund_requests + orders 를 service role 로 읽는다(어드민은 남의
 //      주문도 봐야 하므로 RLS 우회가 필요하다).
 //   3) 상태 선검사, approval_status='approved', status in

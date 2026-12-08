@@ -1,9 +1,9 @@
 // =====================================================================
-// strict 미이행 검사: tsconfig 는 아직 strict 가 아니다. 나중에 한 번에 켜기 위해 지금은
+// strict 미이행 검사: tsconfig 는 strict 를 켰지만(2026-12-08) verbatimModuleSyntax, erasableSyntaxOnly 는 아직 끔. 그래서
 // tsc 에 --strict --verbatimModuleSyntax --erasableSyntaxOnly 를 명령행으로 더해 돌리고,
 // 파일별 오류 수를 scripts/strict.baseline.json 에 고정한다. 그보다 늘면 실패한다.
 // 세 옵션은 Node 의 TypeScript 실행(nodejs.org/api/typescript.html)과 맞춘 것이다.
-// 오류가 0이 되면 tsconfig.json 에서 옵션을 켜고 이 검사를 지운다. 절대 baseline 을 올리지 않는다.
+// 남은 두 옵션을 tsconfig.json 에서 켜면 이 검사를 지운다. 절대 baseline 을 올리지 않는다.
 //
 // 프로젝트: tsconfig.json, api/tsconfig.json(있으면 따로 센다. NodeNext 해석이라 오류가 다르다).
 // baseline 모양: { "<프로젝트>": { "<파일>": 오류 수 } }

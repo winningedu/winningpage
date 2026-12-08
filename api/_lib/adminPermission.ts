@@ -1,7 +1,7 @@
-// 어드민 메뉴 권한 서버 판정. defineHandler 의 permission 옵션이 부른다.
+// 어드민 메뉴 권한 서버 판정. Hono admin() 의 permission 옵션이 부른다.
 //
 // 사용법(auth:"admin" 라우트에서만, 라우트 안에서 손으로 권한을 보지 않는다)
-//   defineHandler({ auth: "admin", errorShape: "problem", permission: { key: "members" }, ... })
+//   admin({ permission: { key: "members" } })
 //   경로 파라미터가 메뉴 키면 함수로 준다: permission: { key: (req) => String(req.query.key ?? "") }
 //   level 을 생략하면 GET, HEAD 는 view, 나머지 메서드는 edit 를 요구한다. 읽기 POST 처럼 다르게
 //   요구할 때만 level 을 적는다.
@@ -36,7 +36,7 @@ interface MenuCheck {
   check: Promise<void>;
 }
 
-/** 메뉴 권한 없음. defineHandler 가 403 FORBIDDEN 으로 바꾼다. */
+/** 메뉴 권한 없음. Hono admin() 이 403 FORBIDDEN 으로 바꾼다. */
 export class SectionPermissionDeniedError extends Error {
   constructor() {
     super("이 메뉴를 쓸 권한이 없습니다.");

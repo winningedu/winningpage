@@ -789,7 +789,12 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
         });
       }
     } catch (err) {
-      if (err?.code !== "USER_CANCEL") {
+      const cancelled =
+        typeof err === "object" &&
+        err !== null &&
+        "code" in err &&
+        err.code === "USER_CANCEL";
+      if (!cancelled) {
         console.error("결제 요청 실패:", err);
         setPayError(GENERIC_FAIL_TEXT);
       }
