@@ -4,40 +4,17 @@
 
 import {
   type ManualRefundContext,
+  type ManualRefundQuote,
   manualRefundContextSchema,
   manualRefundOrderQuery,
+  manualRefundQuoteQuery,
 } from "../../../shared/refund/manual.js";
 import { admin, userClient } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
+import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
-import { manualRpc } from "../../_lib/refund/manualRpc.js";
-
-interface RpcProblem {
-  status: 400 | 403 | 404 | 409;
-  code: string;
-  message: string;
-}
-
-// 함수가 던지는 SQLSTATE 와 화면에 보일 문구. 여기 없는 오류는 500 으로 둔다(내부 정보가 섞일 수 있다).
-const RPC_ERRORS: Record<string, RpcProblem> = {
-  "42501": {
-    status: 403,
-    code: "FORBIDDEN",
-    message: "관리자만 처리할 수 있어요.",
-  },
-  WC010: {
-    status: 404,
-    code: "ORDER_NOT_FOUND",
-    message: "주문을 찾을 수 없습니다.",
-  },
-};
-
-function throwRpcError(error: { code?: string }): never {
-  const mapped = error.code ? RPC_ERRORS[error.code] : undefined;
-  if (!mapped) throw new Error("manual refund rpc failed");
-  throw new ProblemError(mapped.status, mapped.message, mapped.code);
-}
+import { manualRefundQuote } from "../../_lib/refund/manualQuote.js";
+import { manualRpc, throwManualRpcError } from "../../_lib/refund/manualRpc.js";
 
 const viewGuard = admin({
   permission: { key: "refundRequests" },
@@ -59,10 +36,27 @@ export const manualRefunds = adminFactory
         "fn_manual_refund_context",
         { p_order_id: orderId },
       );
-      if (error) throwRpcError(error);
+      if (error) throwManualRpcError(error);
       return c.json(
         manualRefundContextSchema.parse(data) satisfies ManualRefundContext,
       );
     },
   )
-  .all("/context", methodNotAllowed("GET"));
+  .all("/context", methodNotAllowed("GET"))
+  // GET /quote?orderId=&orderItemIds=&requestDate=: 고른 항목의 기본 환불 금액. 이용권을 이미 거둔 항목은 0 이라 사람이 조정한다(REV-01-2#10).
+  .get(
+    "/quote",
+    viewGuard,
+    validate("query", manualRefundQuoteQuery),
+    async (c) => {
+      const { orderId, orderItemIds, requestDate } = c.req.valid("query");
+      return c.json(
+        (await manualRefundQuote(userClient(c), {
+          orderId,
+          orderItemIds,
+          requestDate,
+        })) satisfies ManualRefundQuote,
+      );
+    },
+  )
+  .all("/quote", methodNotAllowed("GET"));
