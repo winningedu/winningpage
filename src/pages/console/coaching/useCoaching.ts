@@ -54,9 +54,13 @@ export function useServiceDetail(studentId: string, service: ServiceKey) {
 }
 
 /** 리포트를 열 때마다 서버가 열람 로그를 남기므로 다시 읽어 오지 않고 캐시도 두지 않는다. */
-export function useReport(studentId: string, service: ServiceKey) {
+export function useReport(
+  studentId: string,
+  service: ServiceKey,
+  itemId?: string,
+) {
   return useQuery({
-    queryKey: ["console", "coaching", studentId, "report", service],
+    queryKey: ["console", "coaching", studentId, "report", service, itemId],
     gcTime: 0,
     staleTime: 0,
     queryFn: async ({ signal }) => {
@@ -64,7 +68,11 @@ export function useReport(studentId: string, service: ServiceKey) {
         return await api
           .get("console/coaching/report", {
             signal,
-            searchParams: { studentId, service },
+            searchParams: {
+              studentId,
+              service,
+              ...(itemId === undefined ? {} : { itemId }),
+            },
           })
           .json(coachingReportResponseSchema);
       } catch (error) {

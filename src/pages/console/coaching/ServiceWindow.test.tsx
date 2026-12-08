@@ -529,3 +529,74 @@ describe("긴 문구가 창 밖으로 넘치지 않는다", () => {
     expect(el.className).toContain("break-words");
   });
 });
+
+// 리포트 목록이 있는 네 서비스(수행평가, 심화탐구, 자기평가, 성장설계): 줄마다 오른쪽 '리포트 보기' 버튼이 그 줄의 리포트를 연다.
+const performanceDetail = {
+  detail: {
+    service: "performance",
+    title: "수행평가 상세",
+    metrics: [{ label: "제출", value: "3건" }],
+    table: {
+      heading: "수행평가 목록",
+      columns: ["과목", "제목", "상태", "점수"],
+      rows: [
+        ["수학", "함수 탐구", "피드백 완료", "80점"],
+        ["영어", "에세이", "피드백 대기", ""],
+        ["과학", "실험 보고", "피드백 대기", ""],
+      ],
+      rowReports: [
+        { id: "p1", design: false, result: true },
+        { id: "p2", design: false, result: false },
+        { id: "p3", design: true, result: false },
+      ],
+    },
+    points: [],
+  },
+};
+
+const renderWindow = (service: string, over: Record<string, ApiHandler>) => {
+  const calls = stubApi({
+    "GET /api/console/me": { body: homeroomMe },
+    ...over,
+  });
+  renderRoutes(
+    [
+      {
+        path: "/p",
+        element: (
+          <ServiceWindow
+            studentId="s1"
+            service={service as "performance"}
+            onClose={vi.fn()}
+          />
+        ),
+      },
+    ],
+    "/p",
+  );
+  return calls;
+};
+
+describe("줄마다 리포트 보기", () => {
+  it("리포트가 있는 줄에만 오른쪽 리포트 보기 버튼을 두고 아래쪽 단일 버튼은 없다", async () => {
+    renderWindow("performance", {
+      "GET /api/console/coaching/service?studentId=s1&service=performance": {
+        body: performanceDetail,
+      },
+    });
+
+    const rows = await screen.findAllByRole("row");
+    // 머리글 줄 하나와 데이터 줄 셋
+    expect(rows).toHaveLength(4);
+    const button = (i: number) =>
+      within(rows[i] as HTMLElement).queryByRole("button", {
+        name: "리포트 보기",
+      });
+    expect(button(1)).toBeTruthy();
+    expect(button(2)).toBeNull();
+    expect(button(3)).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "리포트 보기" })).toHaveLength(
+      2,
+    );
+  });
+});

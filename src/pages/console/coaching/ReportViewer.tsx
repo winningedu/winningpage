@@ -41,6 +41,8 @@ interface ReportPartProps {
 interface ReportViewerProps {
   studentId: string;
   service: ServiceKey;
+  /** 목록 줄 하나의 id. 없으면 가장 최근 리포트다. */
+  itemId?: string | undefined;
   fallbackTitle: string;
   onClose: () => void;
 }
@@ -68,11 +70,12 @@ const PRINT_RULE =
 export default function ReportViewer({
   studentId,
   service,
+  itemId,
   fallbackTitle,
   onClose,
 }: ReportViewerProps) {
   const { me } = useConsoleMe();
-  const report = useReport(studentId, service);
+  const report = useReport(studentId, service, itemId);
   const mark =
     `${me.teacher?.name ?? me.tenant.name} ${me.teacher?.loginId ?? ""} 열람 전용`.replace(
       /\s+/g,
