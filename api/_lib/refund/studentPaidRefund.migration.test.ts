@@ -78,3 +78,34 @@ describe("반려된 신청에 학부모가 응답하지 못한다", () => {
     );
   });
 });
+
+describe("학부모 명의 계좌 환불은 카드 완료 경로로 마치지 못한다", () => {
+  const sql = migration("_refund_parent_named_card_guard.sql");
+  const previous = migration("_refund_cap_counts_manual.sql");
+
+  function completeRefund(source: string): string {
+    const start = source.indexOf(
+      'CREATE OR REPLACE FUNCTION "public"."fn_complete_refund"',
+    );
+    return start < 0
+      ? ""
+      : source.slice(start, source.indexOf("$$;", start + 200) + 3);
+  }
+
+  test("fn_complete_refund 는 직전 정의에 WC156 가드 하나만 더한다", () => {
+    const guard = `  -- 학부모 명의 계좌(account_parent_named)는 토스가 예금주 불일치로 돌려주지 못하므로 사람이 보내는 현금 환급으로만 마친다(REV-02#1, REV-04).
+  -- 시스템이 만든 환불은 이 가드 밖이다(토스 취소가 먼저고 거절된 뒤에만 현금, WC132). 현금처리중 건의 완료는 막지 않는다.
+  if v_row.account_parent_named
+     and not v_row.created_by_system
+     and v_row.status in ('approved', 'processing') then
+    raise exception 'parent_named_account_cash_only' using errcode = 'WC156';
+  end if;
+
+`;
+    const anchor = "  -- 시스템이 만든 늦은 승인 환불은 늘 결제 전액이다";
+    const before = completeRefund(previous);
+    expect(before).toContain(anchor);
+    const expected = before.replace(anchor, () => guard + anchor);
+    expect(completeRefund(sql)).toBe(expected);
+  });
+});
