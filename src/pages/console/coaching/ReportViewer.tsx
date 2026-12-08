@@ -37,7 +37,7 @@ import { ContentsMenu, ContentsRail } from "./ReportContents";
 import ReportNotes from "./ReportNotes";
 import ReportTabs from "./ReportTabs";
 import { SERVICE_NAMES } from "./serviceNames";
-import { buildNotes } from "./summaryNotes";
+import { buildNotes, repeatsHeadline } from "./summaryNotes";
 import type { ListedRow, ReportHalf, ServiceKey } from "./types";
 import { useReport } from "./useCoaching";
 import { useReportContents } from "./useReportContents";
@@ -124,8 +124,9 @@ export default function ReportViewer({
   // 글 리포트는 학생 화면이 쓰는 폭까지만 늘리고, 설계된 문서(학습진단, 목표관리, 성장설계, 자기평가)는 학생 화면의 폭 그대로 둔다.
   const textWidth = TEXT_REPORT_WIDTH[service];
   // 학습진단은 요약이 없고 A4 시트(70rem)가 넓어 왼쪽 칸을 두지 않는다. 줄 정보는 머리글 한 줄에 이미 있다.
-  const notes = service === "diagnosis" ? [] : buildNotes(data, row, title);
+  const notes = service === "diagnosis" ? [] : buildNotes(data, title);
   const hasNotes = notes.length > 0;
+  const headline = notes.find((note) => note.headline);
   // 112rem 이상에서 요약을 왼쪽 칸으로 옮기는 것은 글 리포트만이다. 설계된 문서는 학생 화면 폭을 가정한 자기 격자가 있어 본문이 좁아지면 밖으로 삐져나온다.
   const notesBeside = hasNotes && textWidth !== undefined;
   const halves =
@@ -222,7 +223,8 @@ export default function ReportViewer({
               <span>{SERVICE_NAMES.find(([key]) => key === service)?.[1]}</span>
               {row?.facts.map(
                 (fact) =>
-                  fact.value !== "" && (
+                  fact.value !== "" &&
+                  !repeatsHeadline(fact, headline) && (
                     <span key={fact.label}>{fact.value}</span>
                   ),
               )}

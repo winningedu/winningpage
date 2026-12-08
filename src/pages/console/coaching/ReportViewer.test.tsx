@@ -671,20 +671,19 @@ describe("ReportViewer 왼쪽 요약 칸", () => {
     ],
   };
 
-  it("수행평가는 평가 점수와 줄 정보를 이름과 값 짝으로 보이고 본문 총평과 겹치는 한 줄 평은 두지 않는다", async () => {
+  it("수행평가는 평가 점수만 요약에 놓고 줄 정보는 머리글 한 줄에 둔다", async () => {
     const viewer = await show("performance", performanceBody, row);
     const notes = await within(viewer).findByRole("region", { name: "요약" });
     const pairs = within(notes)
       .getAllByRole("term")
       .map((t) => [t.textContent, t.nextElementSibling?.textContent]);
-    expect(pairs).toEqual([
-      ["평가 점수", "80/100"],
-      ["과목", "수학"],
-      ["상태", "피드백 완료"],
-    ]);
+    expect(pairs).toEqual([["평가 점수", "80/ 100"]]);
+    const meta = within(viewer).getByTestId("report-meta");
+    expect(meta).toHaveTextContent("수학");
+    expect(meta).toHaveTextContent("피드백 완료");
   });
 
-  it("머리 숫자가 있으면 같은 점수를 담은 줄 정보는 다시 적지 않는다", async () => {
+  it("머리 숫자가 있으면 같은 점수를 담은 줄 정보는 머리글에도 다시 적지 않는다", async () => {
     const viewer = await show("performance", performanceBody, {
       title: "함수 탐구",
       facts: [
@@ -694,15 +693,13 @@ describe("ReportViewer 왼쪽 요약 칸", () => {
         { label: "결과", value: "80점" },
       ],
     });
-    const notes = await within(viewer).findByRole("region", { name: "요약" });
-    expect(
-      within(notes)
-        .getAllByRole("term")
-        .map((t) => t.textContent),
-    ).toEqual(["평가 점수", "과목"]);
+    await within(viewer).findByRole("region", { name: "요약" });
+    expect(within(viewer).getByTestId("report-meta").textContent).toBe(
+      "수행평가수학",
+    );
   });
 
-  it("머리 숫자가 있으면 이름에 점수가 든 줄 정보는 값이 달라도(반올림 점수) 놓지 않는다", async () => {
+  it("머리 숫자가 있으면 이름에 점수가 든 줄 정보는 값이 달라도(반올림 점수) 머리글에 적지 않는다", async () => {
     const viewer = await show(
       "inquiry",
       { ...inquiryBody, evaluation: { ...inquiryEvaluation, total: 33.8 } },
@@ -714,14 +711,20 @@ describe("ReportViewer 왼쪽 요약 칸", () => {
         ],
       },
     );
-    const notes = await within(viewer).findByRole("region", { name: "요약" });
-    expect(
-      within(notes)
-        .getAllByRole("term")
-        .map((t) => t.textContent),
-    ).toEqual(["총점", "제출 판정", "과목"]);
-    // 머리글 한 줄에는 줄 정보가 그대로 있다.
-    expect(within(viewer).getByTestId("report-meta")).toHaveTextContent("34점");
+    await within(viewer).findByRole("region", { name: "요약" });
+    const meta = within(viewer).getByTestId("report-meta");
+    expect(meta).toHaveTextContent("수학");
+    expect(meta).not.toHaveTextContent("34점");
+  });
+
+  it("머리 숫자가 없으면 줄 정보는 머리글에 그대로 둔다", async () => {
+    const viewer = await show(
+      "performance",
+      { ...performanceBody, evaluation: null },
+      { title: "함수 탐구", facts: [{ label: "점수", value: "50점" }] },
+    );
+    await within(viewer).findByText("광합성 속도");
+    expect(within(viewer).getByTestId("report-meta")).toHaveTextContent("50점");
   });
 
   it("값이 없는 요약은 만들지 않고 대신 넣는 글도 없다", async () => {
@@ -737,12 +740,8 @@ describe("ReportViewer 왼쪽 요약 칸", () => {
       },
       row,
     );
-    const notes = await within(viewer).findByRole("region", { name: "요약" });
-    expect(
-      within(notes)
-        .getAllByRole("term")
-        .map((t) => t.textContent),
-    ).toEqual(["과목", "상태"]);
+    await within(viewer).findByText("근거를 더 쓰세요");
+    expect(within(viewer).queryByRole("region", { name: "요약" })).toBeNull();
   });
 
   it("보일 요약이 하나도 없으면 요약 칸을 두지 않는다", async () => {
@@ -782,6 +781,36 @@ describe("ReportViewer 서비스별 요약", () => {
     ]);
   });
 
+  it("심화탐구는 먼저 고칠 것 첫 건의 할 일을 제출 판정 뒤에 놓고 줄 정보는 요약에 넣지 않는다", async () => {
+    const viewer = await show(
+      "inquiry",
+      {
+        ...inquiryBody,
+        evaluation: {
+          ...inquiryEvaluation,
+          fixFirst: [
+            {
+              location: "III",
+              problem: "규모 보정 과정이 한 줄뿐",
+              impact: "근거가 약해짐",
+              action: "사육두수로 나눈 과정을 적기",
+              check: "계산식이 본문에 있는가",
+            },
+          ],
+        },
+      },
+      { title: "탐구", facts: [{ label: "과목", value: "수학" }] },
+    );
+    const notes = await within(viewer).findByRole("region", { name: "요약" });
+    expect(pairs(notes)).toEqual([
+      ["총점", "91.3/ 100"],
+      ["제출 판정", "소규모 보완 후 제출 가능"],
+      ["먼저 고칠 것", "사육두수로 나눈 과정을 적기"],
+    ]);
+    // 줄 정보는 머리글 한 줄에 있다.
+    expect(within(viewer).getByTestId("report-meta")).toHaveTextContent("수학");
+  });
+
   it("성장설계는 본문 첫 카드의 대주제를 놓는다", async () => {
     const report = {
       narrative: { theme: "생명과학 탐구", subthemes: null, stage: "탐색" },
@@ -810,13 +839,13 @@ describe("ReportViewer 서비스별 요약", () => {
     const viewer = await show(
       "growth",
       { service: "growth", title: "성장설계 리포트", report },
-      {
-        title: "생명과학 탐구",
-        facts: [{ label: "상태", value: "완료" }],
-      },
+      { title: "생명과학 탐구", facts: [] },
     );
-    const notes = await within(viewer).findByRole("region", { name: "요약" });
-    expect(pairs(notes)).toEqual([["상태", "완료"]]);
+    await within(viewer).findByRole("heading", { name: "생명과학 탐구" });
+    await waitFor(() =>
+      expect(within(viewer).queryByText("불러오는 중")).toBeNull(),
+    );
+    expect(within(viewer).queryByRole("region", { name: "요약" })).toBeNull();
   });
 
   it("요약 칸은 한국어를 어절 단위로만 줄바꿈한다", async () => {
@@ -846,7 +875,7 @@ describe("ReportViewer 서비스별 요약", () => {
     expect(within(viewer).queryByRole("region", { name: "요약" })).toBeNull();
   });
 
-  it("줄 정보만 있고 머리 값이 없는 서비스는 줄 정보만 놓는다", async () => {
+  it("머리 값이 없는 서비스는 줄 정보가 있어도 요약 칸을 두지 않는다", async () => {
     const viewer = await show(
       "selfeval",
       {
@@ -856,17 +885,14 @@ describe("ReportViewer 서비스별 요약", () => {
       },
       {
         title: "탐구 활동",
-        facts: [
-          { label: "학기", value: "2026년 1학기" },
-          { label: "과목", value: "수학" },
-        ],
+        facts: [{ label: "학기", value: "2026년 1학기" }],
       },
     );
-    const notes = await within(viewer).findByRole("region", { name: "요약" });
-    expect(pairs(notes)).toEqual([
-      ["학기", "2026년 1학기"],
-      ["과목", "수학"],
-    ]);
+    await within(viewer).findAllByText(SAMPLE_PAYLOAD.cover.subjectTitle);
+    expect(within(viewer).queryByRole("region", { name: "요약" })).toBeNull();
+    expect(within(viewer).getByTestId("report-meta")).toHaveTextContent(
+      "2026년 1학기",
+    );
   });
 });
 
@@ -1146,13 +1172,19 @@ describe("ReportViewer 창 폭과 세 칸", () => {
     cleanup();
 
     const doc = await show(
-      "selfeval",
+      "growth",
       {
-        service: "selfeval",
-        title: "자기평가 리포트",
-        report: { ...SAMPLE_PAYLOAD, composeMissing: true },
+        service: "growth",
+        title: "성장설계 리포트",
+        report: {
+          narrative: { theme: "생명과학 탐구", subthemes: null, stage: "탐색" },
+          overview: [],
+          sections: [],
+          omitted: null,
+          excludedSectionIds: [],
+        },
       },
-      { title: "탐구 활동", facts: [{ label: "상태", value: "완료" }] },
+      { title: "다른 제목", facts: [] },
     );
     await within(doc).findByRole("region", { name: "요약" });
     expect(doc.className).not.toContain("min-[112rem]:max-w");
@@ -1201,7 +1233,7 @@ describe("ReportViewer 창 폭과 세 칸", () => {
     expect(pair).toContain("min-[112rem]:border-b");
   });
 
-  it("설계된 문서(성장설계, 자기평가)는 요약을 어느 폭에서도 본문 위에 두고 글 리포트만 112rem 부터 왼쪽 칸에 둔다", async () => {
+  it("설계된 문서(성장설계)는 요약을 어느 폭에서도 본문 위에 두고 글 리포트만 112rem 부터 왼쪽 칸에 둔다", async () => {
     const facts = [{ label: "상태", value: "완료" }];
     const growth = await show(
       "growth",
@@ -1224,21 +1256,6 @@ describe("ReportViewer 창 폭과 세 칸", () => {
     ).not.toContain("112rem");
     expect(
       growth.querySelector("[data-measure]")?.parentElement?.className,
-    ).not.toContain("112rem");
-    cleanup();
-
-    const doc = await show(
-      "selfeval",
-      {
-        service: "selfeval",
-        title: "자기평가 리포트",
-        report: { ...SAMPLE_PAYLOAD, composeMissing: true },
-      },
-      { title: "탐구 활동", facts },
-    );
-    await within(doc).findByRole("region", { name: "요약" });
-    expect(
-      doc.querySelector("section[aria-label='요약']")?.outerHTML,
     ).not.toContain("112rem");
     cleanup();
 

@@ -6,7 +6,7 @@ import { normalizeNarrative } from "@/components/growth/report/reportLogic";
 import { normalizeScore } from "@/components/performance/step5/EvaluationReportModal";
 import { SUBMISSION_LABELS } from "@/lib/inquiry/labels";
 import type { ReportView } from "../../../../shared/console/coaching/report.js";
-import type { ListedRow, SummaryNote } from "./types";
+import type { SummaryNote } from "./types";
 
 function headlineNotes(data: ReportView): SummaryNote[] {
   if (data.service === "performance" && data.evaluation) {
@@ -17,13 +17,15 @@ function headlineNotes(data: ReportView): SummaryNote[] {
           {
             label: "평가 점수",
             value: String(score),
-            unit: "/100",
+            unit: "/ 100",
             headline: true,
           },
         ]
       : [];
   }
   if (data.service === "inquiry" && data.evaluation) {
+    // 본문 '먼저 고칠 것' 표의 첫 건이 할 일이다. 없거나 비면 놓지 않는다.
+    const firstFix = data.evaluation.fixFirst[0]?.action.trim() ?? "";
     return [
       {
         label: "총점",
@@ -35,6 +37,7 @@ function headlineNotes(data: ReportView): SummaryNote[] {
         label: "제출 판정",
         value: SUBMISSION_LABELS[data.evaluation.label],
       },
+      ...(firstFix !== "" ? [{ label: "먼저 고칠 것", value: firstFix }] : []),
     ];
   }
   if (data.service === "growth") {
@@ -61,7 +64,7 @@ function headlineNotes(data: ReportView): SummaryNote[] {
 
 // 머리 숫자와 같은 점수를 다시 적은 줄 정보다. 이름에 '점수'가 든 줄은 반올림한 값이라 달라도 같은 사실이고,
 // 이름이 달라도 값이 점수 하나(예: "80", "80점")이고 머리 숫자와 같은 수면 같은 사실이다.
-function repeatsHeadline(
+export function repeatsHeadline(
   fact: { label: string; value: string },
   headline: SummaryNote | undefined,
 ) {
@@ -73,16 +76,10 @@ function repeatsHeadline(
 
 export function buildNotes(
   data: ReportView | null | undefined,
-  row: ListedRow | undefined,
   title: string,
 ): SummaryNote[] {
-  const headlines = data ? headlineNotes(data) : [];
-  const headline = headlines.find((n) => n.headline);
-  // 머리글 제목과 똑같은 값은 같은 글을 두 번 보이는 것이라 요약에서 뺀다.
-  return [
-    ...headlines,
-    ...(row?.facts.filter(
-      (f) => f.value !== "" && !repeatsHeadline(f, headline),
-    ) ?? []),
-  ].filter((note) => note.value !== title);
+  // 줄 정보는 머리글 한 줄에 이미 있어 요약에는 넣지 않는다. 머리글 제목과 똑같은 값도 뺀다.
+  return (data ? headlineNotes(data) : []).filter(
+    (note) => note.value !== title,
+  );
 }
