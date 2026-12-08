@@ -2,7 +2,13 @@
 
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
@@ -13,6 +19,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { Toaster, toast } from "@/components/ui/toast";
+import { ApiError } from "@/lib/http/client";
 import ManualRefundDialog from "./ManualRefundDialog";
 
 const CONTEXT = {
@@ -429,5 +436,104 @@ describe("수동처리 창 환불 방법", () => {
         }),
       }),
     );
+  });
+});
+
+describe("수동처리 창 요청일과 승인 결과", () => {
+  async function readyToApprove() {
+    await chooseItem("[이용권] 학습진단");
+    await writeReason();
+    await waitFor(async () =>
+      expect(await approveButton()).toHaveTextContent("6,000원"),
+    );
+  }
+
+  test("요청일은 결제한 회원의 오늘을 채우고 결제일부터 오늘까지만 받는다", async () => {
+    renderDialog();
+    await readyToApprove();
+
+    const date = screen.getByLabelText("요청일");
+    expect(date).toHaveValue("2026-12-08");
+    expect(date).toHaveAttribute("min", "2026-12-01");
+    expect(date).toHaveAttribute("max", "2026-12-08");
+
+    fireEvent.change(date, { target: { value: "2026-12-09" } });
+    fireEvent.click(await approveButton());
+
+    expect(await screen.findByText("요청일을 확인해주세요.")).toBeVisible();
+    expect(http.post).not.toHaveBeenCalled();
+  });
+
+  test("결제한 회원의 시간대가 없으면 요청일을 채우지 않고 안내하며 승인 버튼이 막힌다", async () => {
+    context = {
+      ...CONTEXT,
+      payer_time_zone: null,
+      time_zone_missing: true,
+      today_in_payer_zone: null,
+      paid_date_in_payer_zone: null,
+    };
+    renderDialog();
+
+    expect(
+      await screen.findByText(
+        "결제한 회원의 시간대가 없어 수동처리할 수 없습니다.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByLabelText("요청일")).toHaveValue("");
+    expect(await approveButton(/수동처리$/)).toBeDisabled();
+  });
+
+  test("결제사 결과를 알 수 없으면 같은 창 키로 다시 누를 수 있다(새 Idempotency-Key)", async () => {
+    http.post.mockImplementationOnce(() => ({
+      json: async () => {
+        throw new ApiError({
+          status: 502,
+          code: "MANUAL_REFUND_TOSS_OUTCOME_UNKNOWN",
+          detail: "결제사 응답을 확인하지 못했습니다.",
+        });
+      },
+    }));
+    const { onClose } = renderDialog();
+    await readyToApprove();
+
+    fireEvent.click(await approveButton());
+    expect(await toastTitle()).toHaveTextContent("수동처리 실패");
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(await approveButton());
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    const [first, second] = http.post.mock.calls as [
+      string,
+      { json: { windowKey: string }; headers: Record<string, string> },
+    ][];
+    expect(second[1].json).toEqual(first[1].json);
+    expect(second[1].headers["Idempotency-Key"]).not.toBe(
+      first[1].headers["Idempotency-Key"],
+    );
+  });
+
+  test("확정된 거절이면 그 창은 다시 쓰지 않고 안내만 남는다", async () => {
+    http.post.mockImplementation(() => ({
+      json: async () => {
+        throw new ApiError({
+          status: 409,
+          code: "WC144",
+          detail:
+            "다른 환불이 먼저 처리되어 최대 환불 금액이 바뀌었습니다. 창을 다시 열어 주세요.",
+        });
+      },
+    }));
+    renderDialog();
+    await readyToApprove();
+
+    fireEvent.click(await approveButton());
+
+    expect(
+      await within(screen.getByRole("dialog")).findByRole("alert"),
+    ).toHaveTextContent(
+      "다른 환불이 먼저 처리되어 최대 환불 금액이 바뀌었습니다. 창을 다시 열어 주세요.",
+    );
+    expect(await approveButton()).toBeDisabled();
+    expect(http.post).toHaveBeenCalledTimes(1);
   });
 });

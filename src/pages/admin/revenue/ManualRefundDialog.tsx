@@ -20,9 +20,11 @@ import {
 } from "@/components/ui/native-select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { ApiError } from "@/lib/http/client";
 import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
 import {
   MANUAL_CASH_REGISTERED_MESSAGE,
+  MANUAL_REFUND_CODE,
   MANUAL_REFUND_KINDS,
   MANUAL_REFUND_METHODS,
   MANUAL_REFUND_REASON_MAX,
@@ -72,6 +74,20 @@ function InfoRow({ label, value, struck = false }: InfoRowProps) {
   );
 }
 
+const TIME_ZONE_MISSING_MESSAGE =
+  "결제한 회원의 시간대가 없어 수동처리할 수 없습니다.";
+
+// 결과를 알 수 없거나(응답 없음, 결제사 결과 불명) 입력이 틀린 실패는 같은 창에서 다시 누를 수 있다. 그 밖의 응답은 확정된 거절이라 창을 다시 쓰지 않는다.
+function isReusableFailure(failure: unknown): boolean {
+  if (!(failure instanceof ApiError)) return true;
+  return (
+    failure.status === null ||
+    failure.status === 400 ||
+    failure.status === 422 ||
+    failure.code === MANUAL_REFUND_CODE.TOSS_OUTCOME_UNKNOWN
+  );
+}
+
 function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
   const [windowKey] = useState(() => crypto.randomUUID());
   const [chosen, setChosen] = useState<number[]>([]);
@@ -95,6 +111,8 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
     context.today_in_payer_zone ?? "",
   );
   const [error, setError] = useState<string | null>(null);
+  const [closedMessage, setClosedMessage] = useState<string | null>(null);
+  const noZone = context.time_zone_missing;
 
   const needsItem = context.has_live_pass;
   const itemsReady = !needsItem || chosen.length > 0;
@@ -104,7 +122,7 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
       orderItemIds: chosen,
       requestDate,
     }),
-    enabled: itemsReady && requestDate !== "",
+    enabled: itemsReady && requestDate !== "" && !noZone,
   });
   const legal = kind === "legal_guardian_cancel";
   const amount = adjusted
@@ -137,7 +155,12 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
       onChanged();
       onClose();
     },
-    onError: (failure) => toastRefundFailure("수동처리 실패", failure),
+    onError: (failure) => {
+      toastRefundFailure("수동처리 실패", failure);
+      if (!isReusableFailure(failure) && failure instanceof ApiError) {
+        setClosedMessage(failure.detail);
+      }
+    },
   });
 
   function toggle(id: number) {
@@ -176,6 +199,13 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
           ? "기준 환불액과 다르게 조정하는 경우 조정 사유를 입력해주세요."
           : "환불 사유를 입력해주세요.",
       );
+      return;
+    }
+    if (
+      requestDate < (context.paid_date_in_payer_zone ?? "") ||
+      requestDate > (context.today_in_payer_zone ?? "")
+    ) {
+      setError("요청일을 확인해주세요.");
       return;
     }
     if (!Number.isInteger(amount) || amount < 1) {
@@ -353,11 +383,23 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
           <Input
             id="manual-refund-date"
             type="date"
+            min={context.paid_date_in_payer_zone ?? undefined}
+            max={context.today_in_payer_zone ?? undefined}
             value={requestDate}
             onChange={(event) => setRequestDate(event.target.value)}
           />
         </label>
+        {noZone && (
+          <p className="text-sm text-destructive">
+            {TIME_ZONE_MISSING_MESSAGE}
+          </p>
+        )}
         {error && <p className="text-sm text-destructive">{error}</p>}
+        {closedMessage && (
+          <p role="alert" className="text-sm text-destructive">
+            {closedMessage}
+          </p>
+        )}
       </section>
       <DialogFooter>
         <Button type="button" variant="secondary" onClick={onClose}>
@@ -365,7 +407,9 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
         </Button>
         <Button
           type="button"
-          disabled={!itemsReady || approve.isPending}
+          disabled={
+            !itemsReady || noZone || closedMessage !== null || approve.isPending
+          }
           onClick={submit}
         >
           {formatWon(amount)} 환불 수동처리
