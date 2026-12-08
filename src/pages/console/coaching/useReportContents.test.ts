@@ -33,6 +33,16 @@ describe("pickActiveIndex", () => {
     ).toBe(2);
   });
 
+  it("위치가 차례대로가 아니어도 줄을 지난 항목 가운데 번호가 가장 큰 것이 현재 위치다", () => {
+    expect(
+      pickActiveIndex({
+        ...base,
+        tops: [-300, 500, 40, 900, 80],
+        atBottom: false,
+      }),
+    ).toBe(4);
+  });
+
   it("끝까지 내렸으면 보이는 마지막 제목이 이긴다", () => {
     expect(
       pickActiveIndex({
@@ -113,6 +123,21 @@ describe("scanHeadings 문서가 직접 적은 목차", () => {
     expect(body.querySelector("nav")?.contains(found[0]?.el ?? null)).toBe(
       false,
     );
+  });
+
+  it("앞 항목의 목표보다 앞에 있는 같은 이름(요약 쪽 카드 제목)은 목표로 잡지 않는다", () => {
+    const decoy = '<div class="font-heading">목표 진단</div>';
+    const { body, found } = scan(
+      `${toc(["진단 요약", "성적 진단", "목표 진단"])}<section><p><span>진단 요약</span></p>${decoy}</section>${page("성적 진단")}${page("목표 진단")}`,
+    );
+    expect(found.map((h) => h.text)).toEqual([
+      "진단 요약",
+      "성적 진단",
+      "목표 진단",
+    ]);
+    const header = body.querySelectorAll("p.text-sm span:last-child")[1];
+    expect(found[2]?.el).toBe(header);
+    expect(found[2]?.el.className).not.toContain("font-heading");
   });
 
   it("목표를 찾지 못한 항목은 건너뛴다", () => {

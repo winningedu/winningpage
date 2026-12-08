@@ -53,13 +53,28 @@ function scanOwnToc(body: HTMLElement, toc: Element): ReportHeading[] {
       !toc.contains(el) &&
       !el.closest(HIDDEN_AREAS),
   );
+  // 요약 쪽 카드 제목처럼 쪽 머리보다 앞에 같은 이름이 있을 수 있어, 항목은 앞 항목의 목표 뒤에서만 찾는다.
   const seen = new Set<string>();
-  return names.flatMap((name) => {
-    const el = leaves.find((leaf) => leaf.textContent?.trim() === name);
-    if (name === "" || !el || seen.has(name)) return [];
+  let previous: HTMLElement | null = null;
+  const found: ReportHeading[] = [];
+  for (const name of names) {
+    if (name === "" || seen.has(name)) continue;
+    const after = previous;
+    const el = leaves.find(
+      (leaf) =>
+        leaf.textContent?.trim() === name &&
+        (after === null ||
+          Boolean(
+            after.compareDocumentPosition(leaf) &
+              Node.DOCUMENT_POSITION_FOLLOWING,
+          )),
+    );
+    if (!el) continue;
     seen.add(name);
-    return [{ key: name, text: name, el }];
-  });
+    previous = el;
+    found.push({ key: name, text: name, el });
+  }
+  return found;
 }
 
 export function scanHeadings(body: HTMLElement): ReportHeading[] {
