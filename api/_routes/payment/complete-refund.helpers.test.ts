@@ -8,7 +8,9 @@ import { describe, expect, test } from "vitest";
 import {
   buildCancelRequestBody,
   buildIdempotencyKey,
+  buildTaggedCancelBody,
   findMatchingCancel,
+  findTaggedCancel,
   isVirtualAccountPayment,
   normalizeAccountNumber,
 } from "./complete-refund.js";
@@ -208,5 +210,34 @@ describe("buildIdempotencyKey", () => {
     expect(buildIdempotencyKey(42)).toBe("refund-request-42");
     expect(buildIdempotencyKey("42")).toBe("refund-request-42");
     expect(buildIdempotencyKey(42)).toBe(buildIdempotencyKey(42));
+  });
+});
+
+describe("수동처리 환불 꼬리표", () => {
+  const tag = "[mr:6f1c2d3e]";
+
+  test("findTaggedCancel 은 꼬리표가 붙은 취소만 금액과 무관하게 찾는다", () => {
+    const cancels = [
+      { cancelAmount: 5000 },
+      { cancelAmount: 7000, cancelReason: `${tag} 고객 요청` },
+    ];
+    expect(findTaggedCancel(cancels, tag)).toEqual(cancels[1]);
+    expect(findTaggedCancel([{ cancelAmount: 5000 }], tag)).toBeNull();
+    expect(findTaggedCancel(null, tag)).toBeNull();
+  });
+
+  test("신청 건의 레거시 금액 폴백은 수동처리 꼬리표가 붙은 취소를 남의 것으로 본다", () => {
+    const cancels = [{ cancelAmount: 10000, cancelReason: `${tag} 고객 요청` }];
+    expect(findMatchingCancel(cancels, 10000, 42)).toBeNull();
+  });
+
+  test("buildTaggedCancelBody 는 주어진 꼬리표를 사유 앞에 붙인다", () => {
+    expect(
+      buildTaggedCancelBody(tag, {
+        cancelReason: "고객 요청",
+        cancelAmount: 7000,
+        isVirtualAccount: false,
+      }),
+    ).toEqual({ cancelReason: `${tag} 고객 요청`, cancelAmount: 7000 });
   });
 });

@@ -75,14 +75,17 @@ interface RefundReceiveAccount {
   holderName: string;
 }
 
-export interface CancelRequestInput {
+export interface TaggedCancelInput {
   cancelReason: string;
   cancelAmount: number;
   isVirtualAccount: boolean;
-  refundRequestId: string | number;
   refundBank?: string | null;
   refundAccount?: string | null;
   refundHolder?: string | null;
+}
+
+export interface CancelRequestInput extends TaggedCancelInput {
+  refundRequestId: string | number;
 }
 
 export interface TossCancelInput {
@@ -145,6 +148,23 @@ function refundRequestTag(refundRequestId: string | number): string {
 }
 
 /**
+ * cancels 에서 cancelReason 에 꼬리표가 붙은 취소를 찾는다. 수동처리 환불(`[mr:<창 키>]`)이 쓰고, 금액은 보지 않는다.
+ */
+export function findTaggedCancel(
+  cancels: TossCancelEntry[] | null | undefined,
+  tag: string,
+): TossCancelEntry | null {
+  if (!Array.isArray(cancels)) return null;
+  return (
+    cancels.find(
+      (entry) =>
+        typeof entry?.cancelReason === "string" &&
+        entry.cancelReason.includes(tag),
+    ) ?? null
+  );
+}
+
+/**
  * 토스 결제 조회(GET) 응답의 cancels 배열에서 이 환불 건의 취소를 찾는다.
  *
  * 1순위: cancelReason 에 이 환불 건 태그(`[rr:<id>]`)가 붙은 항목, 있으면
@@ -174,7 +194,7 @@ export function findMatchingCancel(
   const untaggedOrMine = cancels.filter((entry) => {
     const reason =
       typeof entry?.cancelReason === "string" ? entry.cancelReason : "";
-    return !reason.includes("[rr:");
+    return !reason.includes("[rr:") && !reason.includes("[mr:");
   });
 
   return (
@@ -199,11 +219,21 @@ const CANCEL_REASON_MAX_LENGTH = 200;
 export function buildCancelRequestBody(
   params: CancelRequestInput,
 ): TossCancelInput {
-  const taggedReason =
-    `${refundRequestTag(params.refundRequestId)} ${params.cancelReason}`.slice(
-      0,
-      CANCEL_REASON_MAX_LENGTH,
-    );
+  return buildTaggedCancelBody(
+    refundRequestTag(params.refundRequestId),
+    params,
+  );
+}
+
+/** buildCancelRequestBody 의 본체. 꼬리표를 호출부가 정한다(수동처리 환불은 `[mr:<창 키>]`). */
+export function buildTaggedCancelBody(
+  tag: string,
+  params: TaggedCancelInput,
+): TossCancelInput {
+  const taggedReason = `${tag} ${params.cancelReason}`.slice(
+    0,
+    CANCEL_REASON_MAX_LENGTH,
+  );
   const body: TossCancelInput = {
     cancelReason: taggedReason,
     cancelAmount: params.cancelAmount,
