@@ -76,3 +76,27 @@ describe("CoverPage", () => {
     expect(screen.queryByText("학생명")).toBeNull();
   });
 });
+
+describe("CoverPage 좁은 화면", () => {
+  // 서버 PDF 뷰포트(A4 794px)와 데스크톱은 sm(640px) 이상이라 기존 열 수를 그대로 쓴다.
+  it("일곱 칸 단계 점수는 휴대폰에서 네 칸으로 접고 sm 이상에서 일곱 칸이다", () => {
+    render(<CoverPage cover={cover} />);
+    const stages = screen.getByText("우선순위").closest("ol");
+    expect(stages).toHaveClass("grid-cols-4", "sm:grid-cols-7");
+    expect(stages).not.toHaveClass("grid-cols-7");
+  });
+
+  it("목차는 휴대폰에서 한 열이고 sm 이상에서 두 열이다", () => {
+    render(<CoverPage cover={cover} />);
+    const toc = screen.getByRole("navigation").querySelector("ol");
+    expect(toc).toHaveClass("grid-cols-1", "sm:grid-cols-2");
+    expect(toc).not.toHaveClass("grid-cols-2");
+  });
+
+  it("학생 정보 줄은 휴대폰에서 한 열이고 sm 이상에서 1:2:1 세 열이다", () => {
+    render(<CoverPage cover={cover} />);
+    const info = screen.getByText("김위닝").closest("dl");
+    expect(info).toHaveClass("grid-cols-1", "sm:grid-cols-[1fr_2fr_1fr]");
+    expect(info).not.toHaveClass("grid-cols-[1fr_2fr_1fr]");
+  });
+});
