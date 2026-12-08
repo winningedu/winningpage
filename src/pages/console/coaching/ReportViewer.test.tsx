@@ -351,6 +351,23 @@ describe("ReportViewer", () => {
       ]);
     });
 
+    it("요약은 어느 폭에서도 본문 위에 두고 왼쪽 칸으로 옮기지 않는다", async () => {
+      stubApi({
+        "GET /api/console/coaching/report?studentId=s1&service=goal": {
+          body: goalBody("2026-11", "이번 달도 수고했어요", [
+            { label: "달성률", value: "82%" },
+          ]),
+        },
+      });
+      open();
+      const viewer = await screen.findByRole("dialog");
+      const notes = await within(viewer).findByRole("region", { name: "요약" });
+      expect(notes.outerHTML).not.toContain("112rem");
+      expect(viewer.querySelector("[data-measure]")?.className).not.toContain(
+        "112rem",
+      );
+    });
+
     it("달을 고르면 그 달로 새로 요청해 그 달의 리포트를 보여 준다", async () => {
       const calls = stubApi({
         "GET /api/console/coaching/report?studentId=s1&service=goal": {
@@ -1157,6 +1174,55 @@ describe("ReportViewer 창 폭과 세 칸", () => {
     const pair = notes.querySelector("dl > div")?.className ?? "";
     expect(pair).not.toMatch(/(^| )border-b( |$)/);
     expect(pair).toContain("min-[112rem]:border-b");
+  });
+
+  it("설계된 문서(성장설계, 자기평가)는 요약을 어느 폭에서도 본문 위에 두고 글 리포트만 112rem 부터 왼쪽 칸에 둔다", async () => {
+    const facts = [{ label: "상태", value: "완료" }];
+    const growth = await show(
+      "growth",
+      {
+        service: "growth",
+        title: "성장설계 리포트",
+        report: {
+          narrative: { theme: "생명과학 탐구", subthemes: null, stage: "탐색" },
+          overview: [],
+          sections: [],
+          omitted: null,
+          excludedSectionIds: [],
+        },
+      },
+      { title: "다른 제목", facts },
+    );
+    await within(growth).findByRole("region", { name: "요약" });
+    expect(
+      growth.querySelector("section[aria-label='요약']")?.outerHTML,
+    ).not.toContain("112rem");
+    expect(
+      growth.querySelector("[data-measure]")?.parentElement?.className,
+    ).not.toContain("112rem");
+    cleanup();
+
+    const doc = await show(
+      "selfeval",
+      {
+        service: "selfeval",
+        title: "자기평가 리포트",
+        report: { ...SAMPLE_PAYLOAD, composeMissing: true },
+      },
+      { title: "탐구 활동", facts },
+    );
+    await within(doc).findByRole("region", { name: "요약" });
+    expect(
+      doc.querySelector("section[aria-label='요약']")?.outerHTML,
+    ).not.toContain("112rem");
+    cleanup();
+
+    const text = await show("performance", performanceBody, {
+      title: "함수 탐구",
+      facts,
+    });
+    const notes = await within(text).findByRole("region", { name: "요약" });
+    expect(notes.className).toContain("min-[112rem]:col-start-1");
   });
 
   it("학습진단은 요약 칸 없이 본문이 목차 칸까지 창 폭을 다 쓴다", async () => {

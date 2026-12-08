@@ -126,6 +126,8 @@ export default function ReportViewer({
   // 학습진단은 요약이 없고 A4 시트(70rem)가 넓어 왼쪽 칸을 두지 않는다. 줄 정보는 머리글 한 줄에 이미 있다.
   const notes = service === "diagnosis" ? [] : buildNotes(data, row, title);
   const hasNotes = notes.length > 0;
+  // 112rem 이상에서 요약을 왼쪽 칸으로 옮기는 것은 글 리포트만이다. 설계된 문서는 학생 화면 폭을 가정한 자기 격자가 있어 본문이 좁아지면 밖으로 삐져나온다.
+  const notesBeside = hasNotes && textWidth !== undefined;
   const halves =
     data?.service === "performance" || data?.service === "inquiry"
       ? { design: data.design !== null, result: data.evaluation !== null }
@@ -266,18 +268,18 @@ export default function ReportViewer({
         >
           <div
             className={`mx-auto grid w-full gap-x-6 gap-y-5 ${
-              hasNotes
+              notesBeside
                 ? "min-[90rem]:grid-cols-[minmax(0,1fr)_14rem] min-[112rem]:grid-cols-[15rem_minmax(0,1fr)_14rem]"
                 : "min-[90rem]:grid-cols-[minmax(0,1fr)_14rem]"
             }`}
           >
-            <ReportNotes notes={notes} />
+            <ReportNotes notes={notes} beside={notesBeside} />
             <div
               ref={setBody}
               {...panelProps}
               data-measure={textWidth ? "reading" : "document"}
               className={`relative flex min-w-0 flex-col gap-5 ${
-                hasNotes
+                notesBeside
                   ? "min-[90rem]:col-start-1 min-[112rem]:col-start-2"
                   : "min-[90rem]:col-start-1"
               } ${textWidth ?? "overflow-x-auto"}`}
