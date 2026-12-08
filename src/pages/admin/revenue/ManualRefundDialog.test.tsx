@@ -219,3 +219,110 @@ describe("수동처리 창 취소 상품과 승인", () => {
     expect(http.post).not.toHaveBeenCalled();
   });
 });
+
+describe("수동처리 창 환불 정보와 매출조정", () => {
+  test("이미 환불한 금액 때문에 줄였으면 최종 환불 금액 아래에 줄인 까닭을 보인다", async () => {
+    context = { ...CONTEXT, amount: 10000, max_refund: 8000 };
+    quote = {
+      calculated: 9000,
+      final: 8000,
+      clamped_reason: "max",
+      max_refund: 8000,
+    };
+    renderDialog();
+    await chooseItem("[이용권] 학습진단");
+
+    expect(
+      await screen.findByText(
+        "환불 금액이 최대 환불 금액 8,000원(낸 금액에서 이미 환불한 2,000원을 뺀 값)을 넘어 8,000원으로 맞췄습니다.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByLabelText("최종 환불 금액")).toHaveValue("8,000");
+  });
+
+  test("매출조정을 켜면 환불 금액에 취소선이 서고 최종 환불 금액을 직접 넣으며 최대 환불 금액보다 큰 값은 최대로 맞춘다", async () => {
+    renderDialog();
+    await chooseItem("[이용권] 학습진단");
+    await waitFor(async () =>
+      expect(await approveButton()).toHaveTextContent("6,000원"),
+    );
+    const finalAmount = screen.getByLabelText("최종 환불 금액");
+    expect(finalAmount).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "매출조정" }));
+
+    expect(finalAmount).toBeEnabled();
+    expect(screen.getByText("최대 환불 금액: 8,000원")).toBeVisible();
+    expect(screen.getByText("6,000원")).toHaveClass("line-through");
+    fireEvent.change(finalAmount, { target: { value: "7000" } });
+    expect(await approveButton()).toHaveTextContent("7,000원 환불 수동처리");
+    fireEvent.change(finalAmount, { target: { value: "9000" } });
+    expect(await approveButton()).toHaveTextContent("8,000원 환불 수동처리");
+  });
+
+  test("매출조정으로 금액을 바꾼 채 사유 없이 누르면 조정 사유를 요구하고, 사유를 적으면 adjusted 로 보낸다", async () => {
+    renderDialog();
+    await chooseItem("[이용권] 학습진단");
+    await waitFor(async () =>
+      expect(await approveButton()).toHaveTextContent("6,000원"),
+    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "매출조정" }));
+    fireEvent.change(screen.getByLabelText("최종 환불 금액"), {
+      target: { value: "7000" },
+    });
+
+    fireEvent.click(await approveButton());
+    expect(
+      await screen.findByText(
+        "기준 환불액과 다르게 조정하는 경우 조정 사유를 입력해주세요.",
+      ),
+    ).toBeVisible();
+    expect(http.post).not.toHaveBeenCalled();
+
+    await writeReason("고객 합의");
+    fireEvent.click(await approveButton());
+
+    await waitFor(() => expect(http.post).toHaveBeenCalled());
+    expect(http.post).toHaveBeenCalledWith(
+      "admin/manual-refunds",
+      expect.objectContaining({
+        json: expect.objectContaining({
+          amount: 7000,
+          adjusted: true,
+          reason: "고객 합의",
+        }),
+      }),
+    );
+  });
+
+  test("환불 종류 법정대리인 취소는 이용권이 남은 항목을 모두 고르고 최대 환불 금액을 채운다", async () => {
+    renderDialog();
+    await writeReason();
+    expect(await screen.findByLabelText("환불 종류")).toHaveValue("general");
+
+    fireEvent.change(screen.getByLabelText("환불 종류"), {
+      target: { value: "legal_guardian_cancel" },
+    });
+
+    expect(
+      await screen.findByRole("heading", { name: /취소 상품/ }),
+    ).toHaveTextContent("취소 상품 2");
+    await waitFor(() =>
+      expect(screen.getByLabelText("최종 환불 금액")).toHaveValue("8,000"),
+    );
+    fireEvent.click(await approveButton());
+
+    await waitFor(() => expect(http.post).toHaveBeenCalled());
+    expect(http.post).toHaveBeenCalledWith(
+      "admin/manual-refunds",
+      expect.objectContaining({
+        json: expect.objectContaining({
+          kind: "legal_guardian_cancel",
+          orderItemIds: [11, 12],
+          amount: 8000,
+          adjusted: true,
+        }),
+      }),
+    );
+  });
+});

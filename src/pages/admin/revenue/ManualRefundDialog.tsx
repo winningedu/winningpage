@@ -14,9 +14,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  MANUAL_REFUND_KINDS,
   MANUAL_REFUND_REASON_MAX,
   type ManualRefundContext,
 } from "../../../../shared/refund/manual.js";
@@ -42,16 +47,24 @@ interface FormProps extends ManualRefundDialogProps {
 interface InfoRowProps {
   label: string;
   value: string;
+  struck?: boolean;
 }
+
+const KIND_LABEL: Record<(typeof MANUAL_REFUND_KINDS)[number], string> = {
+  general: "일반",
+  legal_guardian_cancel: "법정대리인 취소",
+};
 
 const won = (amount: number | null) =>
   amount === null ? "" : formatWon(amount);
 
-function InfoRow({ label, value }: InfoRowProps) {
+function InfoRow({ label, value, struck = false }: InfoRowProps) {
   return (
     <div className="flex justify-between gap-4 text-sm">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right font-medium">{value}</dd>
+      <dd className={`text-right font-medium ${struck ? "line-through" : ""}`}>
+        {value}
+      </dd>
     </div>
   );
 }
@@ -60,6 +73,10 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
   const [windowKey] = useState(() => crypto.randomUUID());
   const [chosen, setChosen] = useState<number[]>([]);
   const [reason, setReason] = useState("");
+  const [kind, setKind] =
+    useState<(typeof MANUAL_REFUND_KINDS)[number]>("general");
+  const [adjusted, setAdjusted] = useState(false);
+  const [finalText, setFinalText] = useState("");
   const [requestDate, setRequestDate] = useState(
     context.today_in_payer_zone ?? "",
   );
@@ -75,7 +92,13 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
     }),
     enabled: itemsReady && requestDate !== "",
   });
-  const amount = quote?.final ?? 0;
+  const legal = kind === "legal_guardian_cancel";
+  const amount = adjusted
+    ? Number(finalText || 0)
+    : legal
+      ? context.max_refund
+      : (quote?.final ?? 0);
+  const differsFromQuote = amount !== quote?.final;
 
   const approve = useMutation({
     mutationFn: () =>
@@ -83,10 +106,10 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
         windowKey,
         orderId,
         orderItemIds: chosen,
-        kind: "general",
+        kind,
         method: "card",
         amount,
-        adjusted: false,
+        adjusted: adjusted || (legal && differsFromQuote),
         reason: reason.trim(),
         requestDate,
       }),
@@ -106,9 +129,40 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
     );
   }
 
+  function changeKind(next: (typeof MANUAL_REFUND_KINDS)[number]) {
+    setKind(next);
+    if (next === "legal_guardian_cancel") {
+      setChosen(
+        context.items
+          .filter((item) => item.live)
+          .map((item) => item.order_item_id),
+      );
+    }
+  }
+
+  function changeAdjusted(next: boolean) {
+    setAdjusted(next);
+    if (next) setFinalText(String(quote?.final ?? 0));
+  }
+
+  function changeFinal(text: string) {
+    const digits = text.replace(/\D/g, "");
+    setFinalText(
+      digits === "" ? "" : String(Math.min(Number(digits), context.max_refund)),
+    );
+  }
+
   function submit() {
     if (!reason.trim()) {
-      setError("환불 사유를 입력해주세요.");
+      setError(
+        adjusted && differsFromQuote
+          ? "기준 환불액과 다르게 조정하는 경우 조정 사유를 입력해주세요."
+          : "환불 사유를 입력해주세요.",
+      );
+      return;
+    }
+    if (!Number.isInteger(amount) || amount < 1) {
+      setError("환불 금액을 확인해주세요.");
       return;
     }
     setError(null);
@@ -143,6 +197,20 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
           <InfoRow label="결제자" value={context.payer_name ?? ""} />
           <InfoRow label="이용 학생" value={context.student_name ?? ""} />
         </dl>
+        <label className="grid gap-1 text-sm" htmlFor="manual-refund-kind">
+          <span className="text-muted-foreground">환불 종류</span>
+          <NativeSelect
+            id="manual-refund-kind"
+            value={kind}
+            onChange={(event) => changeKind(event.target.value as typeof kind)}
+          >
+            {MANUAL_REFUND_KINDS.map((value) => (
+              <NativeSelectOption key={value} value={value}>
+                {KIND_LABEL[value]}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </label>
         <label className="grid gap-1 text-sm" htmlFor="manual-refund-reason">
           <span className="text-muted-foreground">환불 사유</span>
           <Textarea
@@ -165,7 +233,11 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
       <section className="grid gap-2">
         <h3 className="text-sm font-semibold">환불 정보</h3>
         <dl className="grid gap-1.5">
-          <InfoRow label="환불 금액" value={won(quote?.calculated ?? null)} />
+          <InfoRow
+            label="환불 금액"
+            value={won(quote?.calculated ?? null)}
+            struck={adjusted}
+          />
         </dl>
         <div className="flex items-center gap-3">
           <label
@@ -176,11 +248,32 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
           </label>
           <Input
             id="manual-refund-final-amount"
-            disabled
-            value={amount.toLocaleString("ko-KR")}
+            disabled={!adjusted}
+            value={adjusted ? finalText : amount.toLocaleString("ko-KR")}
+            onChange={(event) => changeFinal(event.target.value)}
             className="text-right"
           />
+          <label className="flex shrink-0 items-center gap-1.5 text-sm">
+            <input
+              type="checkbox"
+              checked={adjusted}
+              onChange={(event) => changeAdjusted(event.target.checked)}
+            />
+            매출조정
+          </label>
         </div>
+        {adjusted && (
+          <p className="text-sm text-muted-foreground">
+            최대 환불 금액: {won(context.max_refund)}
+          </p>
+        )}
+        {!adjusted && !legal && quote?.clamped_reason === "max" && (
+          <p className="text-sm text-muted-foreground">
+            환불 금액이 최대 환불 금액 {won(quote.max_refund)}(낸 금액에서 이미
+            환불한 {won(context.amount - quote.max_refund)}을 뺀 값)을 넘어{" "}
+            {won(quote.max_refund)}으로 맞췄습니다.
+          </p>
+        )}
       </section>
       <section className="grid gap-2">
         <label className="grid gap-1 text-sm" htmlFor="manual-refund-date">
