@@ -19,7 +19,7 @@ export default function ScoreBars({ bars }: ScoreBarsProps) {
         return (
           <li
             key={bar.code}
-            className="grid grid-cols-[7rem_1fr_2.5rem_auto] items-center gap-3 text-sm"
+            className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_2.5rem_auto] items-center gap-3 text-sm"
           >
             <span className="text-ink-strong">
               <CopyText text={bar.label} />

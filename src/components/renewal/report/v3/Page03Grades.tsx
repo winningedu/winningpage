@@ -80,7 +80,7 @@ export default function Page03Grades({ page, tocTitle }: Page03GradesProps) {
                     <td className="py-2 pr-4 font-semibold">
                       {SUBJECT_LABELS[row.subject]}
                     </td>
-                    <td className="flex items-center gap-2 py-2">
+                    <td className="flex flex-wrap items-center gap-2 py-2">
                       <StatusBadge>{VERDICT_LABELS[row.verdict]}</StatusBadge>
                       <span>
                         <CopyText text={row.text} />

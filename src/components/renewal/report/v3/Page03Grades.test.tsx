@@ -6,6 +6,16 @@ import { FRONT_PAGES } from "./testPages";
 
 const p3 = FRONT_PAGES.p3;
 
+describe("Page03Grades 좁은 화면", () => {
+  it("판정 배지와 설명 줄은 모자라면 줄을 바꿔 배지가 밖으로 나가지 않는다", () => {
+    render(<Page03Grades page={p3} tocTitle="성적 진단" />);
+    const cell = within(screen.getByRole("table"))
+      .getByText("점검")
+      .closest("td") as HTMLElement;
+    expect(cell).toHaveClass("flex-wrap");
+  });
+});
+
 describe("Page03Grades", () => {
   it("shows metrics, grade bars, the subject verdict table and exam ops", () => {
     render(<Page03Grades page={p3} tocTitle="성적 진단" />);
