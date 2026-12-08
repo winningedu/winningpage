@@ -3,6 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 import {
   act,
+  cleanup,
   fireEvent,
   screen,
   waitFor,
@@ -937,5 +938,47 @@ describe("ReportViewer 워터마크", () => {
     expect(viewer.classList.contains("coaching-report-viewer")).toBe(true);
     expect(viewer.classList.contains("select-none")).toBe(true);
     expect(fireEvent.contextMenu(viewer)).toBe(false);
+  });
+});
+
+describe("ReportViewer 본문 폭", () => {
+  it("글 리포트는 읽기 좋은 폭으로 좁히고 설계된 문서는 자기 폭 그대로 둔다", async () => {
+    const text = await show("performance", performanceBody);
+    await within(text).findByText("근거를 더 쓰세요");
+    expect(
+      text.querySelector("[data-measure]")?.getAttribute("data-measure"),
+    ).toBe("reading");
+    expect(text.querySelector("[data-measure]")?.className).toContain(
+      "max-w-[45rem]",
+    );
+    cleanup();
+
+    const doc = await show("selfeval", {
+      service: "selfeval",
+      title: "자기평가 리포트",
+      report: { ...SAMPLE_PAYLOAD, composeMissing: true },
+    });
+    await within(doc).findAllByText(SAMPLE_PAYLOAD.cover.subjectTitle);
+    const body = doc.querySelector("[data-measure]");
+    expect(body?.getAttribute("data-measure")).toBe("document");
+    expect(body?.className).not.toContain("max-w-");
+    expect(body?.className).toContain("overflow-x-auto");
+  });
+});
+
+describe("ReportViewer 학습진단 PDF 저장 상태", () => {
+  it("저장을 누르면 보내는 동안 단추를 끈다", async () => {
+    pdf.token.mockResolvedValue("tok");
+    const payload = JSON.parse(
+      JSON.stringify(
+        scoreDiagnosisV3(validAnswers("H12"), CALC_EXAMPLE_CONTEXT),
+      ),
+    );
+    const viewer = await show("diagnosis", diagnosisBody(payload));
+    await within(viewer).findAllByText(payload.pages.p1.title);
+    const save = within(viewer).getByRole("button", { name: "PDF 저장" });
+    fireEvent.click(save);
+    expect(save).toBeDisabled();
+    await waitFor(() => expect(pdf.download).toHaveBeenCalledTimes(1));
   });
 });

@@ -121,6 +121,8 @@ export default function ReportViewer({
   const data = report.data;
   const [chosenHalf, setChosenHalf] = useState<ReportHalf | null>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
+  // 글 리포트는 읽기 좋은 폭으로 좁히고, 설계된 문서(학습진단, 목표관리, 성장설계, 자기평가)는 학생 화면의 폭 그대로 둔다.
+  const isTextReport = service === "performance" || service === "inquiry";
   const halves =
     data?.service === "performance" || data?.service === "inquiry"
       ? { design: data.design !== null, result: data.evaluation !== null }
@@ -263,7 +265,10 @@ export default function ReportViewer({
             <div
               ref={setBody}
               {...panelProps}
-              className="relative flex min-w-0 flex-col gap-5 lg:col-start-2"
+              data-measure={isTextReport ? "reading" : "document"}
+              className={`relative flex min-w-0 flex-col gap-5 lg:col-start-2 ${
+                isTextReport ? "max-w-[45rem]" : "overflow-x-auto"
+              }`}
             >
               {report.isPending && (
                 <p className="text-app-body text-ink-sub">불러오는 중</p>
