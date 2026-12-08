@@ -21,6 +21,7 @@
 
 import { Link } from "react-router";
 import type { MyChild } from "../../../../shared/mypage/children.js";
+import { lastUsableDay } from "../../../lib/time/format";
 
 type ChildService = MyChild["services"][number];
 
@@ -62,14 +63,9 @@ function serviceStatusText(service: ChildService) {
   }
   if (service.unlimited_period) return "이용중";
   if (service.expires_at) {
-    const d = new Date(service.expires_at);
-    if (!Number.isNaN(d.getTime())) {
-      // expires_at 은 배타 상한(sql/64) — 표시용 만료일은 하루 뺀 날짜다.
-      d.setDate(d.getDate() - 1);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `이용중 ~${y}.${m}.${day}`;
+    if (!Number.isNaN(new Date(service.expires_at).getTime())) {
+      // expires_at 은 배타 상한(sql/64)이라 표시용 만료일은 마지막 이용일이다.
+      return `이용중 ~${lastUsableDay(service.expires_at).replaceAll("-", ".")}`;
     }
   }
   return "이용중";

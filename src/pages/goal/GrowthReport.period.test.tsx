@@ -92,4 +92,25 @@ describe("GrowthReport 기간 선택", () => {
     expect(screen.getByTestId("search")).not.toHaveTextContent("at=");
     expect(fetchReportMock).toHaveBeenLastCalledWith("monthly", undefined);
   });
+
+  it("기간이 바뀌면 새 응답이 올 때까지 불러오는 중 문구를 보인다", async () => {
+    renderAt("/goal/report?period=weekly");
+    fireEvent.click(await screen.findByText("pick-past"));
+    await screen.findByText("2026-11-09");
+
+    let release: (value: unknown) => void = () => {};
+    fetchReportMock.mockImplementationOnce(
+      () => new Promise((resolve) => (release = resolve)),
+    );
+    fireEvent.click(screen.getByText("tab-monthly"));
+    expect(
+      await screen.findByText("리포트를 불러오는 중입니다…"),
+    ).toBeInTheDocument();
+
+    release({
+      kind: "success",
+      report: { activePeriod: "2026-11", periodOptions: [] },
+    });
+    expect(await screen.findByText("2026-11")).toBeInTheDocument();
+  });
 });

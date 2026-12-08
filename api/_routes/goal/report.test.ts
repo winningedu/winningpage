@@ -26,6 +26,7 @@ const repo = vi.hoisted(() => ({
   timeZoneCalls: 0,
   logCalls: 0,
   earliestCalls: 0,
+  directionRows: [] as Record<string, unknown>[],
 }));
 
 vi.mock("../../_lib/goal/repo.js", () => ({
@@ -61,6 +62,7 @@ vi.mock("../../_lib/goal/repo.js", () => ({
     repo.logCalls += 1;
     return null;
   },
+  listGoalDirectionReports: async () => repo.directionRows,
   fetchEarliestProbabilityLog: async () => {
     repo.earliestCalls += 1;
     return null;
@@ -68,8 +70,8 @@ vi.mock("../../_lib/goal/repo.js", () => ({
 }));
 
 import { reportResponse } from "../../../shared/goal/report.js";
+import { snapshotBounds } from "../../_lib/goal/growthReport.js";
 import { callGoal } from "../../_lib/goal/route.testkit.js";
-import { snapshotBounds } from "./report.js";
 
 async function getReport(query: Record<string, string>) {
   const { status, body } = await callGoal("report", { query });
@@ -291,5 +293,66 @@ describe("리포트 읽기", () => {
     release();
 
     expect((await request).status).toBe(200);
+  });
+});
+
+describe("저장된 학습방향 리포트 읽기", () => {
+  const stored = {
+    kind: "naesin",
+    sourceType: "intake",
+    sourceLabel: "내 현재 위치",
+    generatedAt: "2026-11-24T03:00:00.000Z",
+    scaleMax: 5,
+    overallAverage: null,
+    subjectAverage: [{ key: "korean", label: "국어", grade: null }],
+    studentType: { title: "유형", summary: "요약" },
+    subjectReports: [
+      {
+        key: "korean",
+        label: "국어",
+        grade: null,
+        percentile: null,
+        pyramidLevel: null,
+        status: "상태",
+        direction: "방향",
+        books: [],
+      },
+    ],
+  };
+  const row = (payload: unknown) => ({
+    id: "r1",
+    source_label: "내 현재 위치",
+    payload,
+  });
+
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    repo.timeZone = "Asia/Seoul";
+    repo.student = {
+      onboarded_at: "2026-10-01T00:00:00Z",
+      status: "active",
+    };
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test("형식이 맞는 payload 는 200 으로 읽는다", async () => {
+    repo.directionRows = [row(stored)];
+    const r = await callGoal("report", { query: { type: "direction" } });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({
+      report: { scaleMax: 5, summary: { typeLabel: "유형" } },
+    });
+  });
+
+  test("형식이 깨진 payload 는 500 problem 이고 로그에는 경로만 남는다", async () => {
+    repo.directionRows = [row({ ...stored, scaleMax: 7, sourceLabel: "비밀" })];
+    const r = await callGoal("report", { query: { type: "direction" } });
+    expect(r.status).toBe(500);
+    expect(r.body).toMatchObject({ code: "INTERNAL_ERROR" });
+    const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
+    expect(logged).toContain("scaleMax");
+    expect(logged).not.toContain("비밀");
   });
 });

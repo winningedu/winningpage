@@ -82,6 +82,7 @@ describe("validateAdjustBody", () => {
 
 describe("buildAdjustGrantRow", () => {
   const NOW = "2026-10-29T00:00:00.000Z";
+  const TZ = "Asia/Seoul";
   const ACTOR = "223e4567-e89b-42d3-a456-426614174000";
   const body = {
     profileId: PID,
@@ -92,7 +93,7 @@ describe("buildAdjustGrantRow", () => {
   };
 
   it("회차형 추가는 granted_sessions 만 채우고 기간은 무기한이다", () => {
-    expect(buildAdjustGrantRow(body, ACTOR, NOW)).toEqual({
+    expect(buildAdjustGrantRow(body, ACTOR, NOW, TZ)).toEqual({
       profile_id: PID,
       program_key: "growth",
       granted_by: "admin",
@@ -101,17 +102,24 @@ describe("buildAdjustGrantRow", () => {
       granted_months: null,
       validity_days: null,
       paid_amount: 0,
-      starts_at: NOW,
+      starts_at: "2026-10-28T15:00:00.000Z",
       expires_at: null,
       memo: `관리자 이용횟수 조정: 클레임 보상`,
     });
   });
 
   it("months 를 주면 granted_months 와 expires_at 을 채운다", () => {
-    const row = buildAdjustGrantRow({ ...body, months: 3 }, ACTOR, NOW);
+    const row = buildAdjustGrantRow({ ...body, months: 3 }, ACTOR, NOW, TZ);
     expect(row.granted_sessions).toBe(2);
     expect(row.granted_months).toBe(3);
-    expect(row.expires_at).toBe("2027-01-29T00:00:00.000Z");
+    expect(row.expires_at).toBe("2027-01-28T15:00:00.000Z");
+  });
+
+  it("starts_at 은 회원 시간대의 그날 00:00 이고 만료는 지금 기준 그대로다", () => {
+    const at0943 = "2026-10-29T00:43:00.000Z"; // 서울 09:43
+    const row = buildAdjustGrantRow({ ...body, months: 3 }, ACTOR, at0943, TZ);
+    expect(row.starts_at).toBe("2026-10-28T15:00:00.000Z");
+    expect(row.expires_at).toBe("2027-01-28T15:00:00.000Z");
   });
 
   it("기간형 target 은 granted_sessions 가 null 이다", () => {
@@ -119,10 +127,11 @@ describe("buildAdjustGrantRow", () => {
       { ...body, programKey: "target", delta: 1, months: 2 },
       ACTOR,
       NOW,
+      TZ,
     );
     expect(row.granted_sessions).toBeNull();
     expect(row.granted_months).toBe(2);
-    expect(row.expires_at).toBe("2026-12-29T00:00:00.000Z");
+    expect(row.expires_at).toBe("2026-12-28T15:00:00.000Z");
   });
 });
 

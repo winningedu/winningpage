@@ -10,6 +10,7 @@ import {
 import { QNA_INTRO_STATUSES } from "../../../../shared/qna/posts.js";
 import { useQnaAssignees } from "./api";
 import Section from "./Section";
+import UnpublishButton from "./UnpublishButton";
 import { useRunAction } from "./useRunAction";
 
 interface PostInfoProps {
@@ -29,7 +30,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 function flagsOf(post: AdminQnaDetail): string[] {
   return [
     post.isSecret && "비밀글",
-    post.hiddenAt && "숨김",
+    post.hiddenAt && "미게시",
     post.redactedAt && "가림",
     post.deletedAt && "삭제",
   ].filter((flag): flag is string => Boolean(flag));
@@ -71,21 +72,24 @@ export default function PostInfo({ post, canEdit }: PostInfoProps) {
     <Section title="문의 정보">
       <Row label="유형">{KIND_LABEL[post.kind]}</Row>
       <Row label="상태">
-        {isIntro && canEdit ? (
-          <div className="w-40">
-            <Field label="상태">
-              <Select value={post.status} onChange={changeStatus}>
-                {QNA_INTRO_STATUSES.map((status) => (
-                  <option key={status} value={status}>
-                    {STATUS_LABEL[status]}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </div>
-        ) : (
-          <span>{STATUS_LABEL[post.status]}</span>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {isIntro && canEdit ? (
+            <div className="w-40">
+              <Field label="상태">
+                <Select value={post.status} onChange={changeStatus}>
+                  {QNA_INTRO_STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {STATUS_LABEL[status]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+          ) : (
+            <span>{STATUS_LABEL[post.status]}</span>
+          )}
+          {canEdit && <UnpublishButton post={post} />}
+        </div>
       </Row>
       <Row label="작성자">
         {`${post.authorName}${post.authorOrg ? ` (${post.authorOrg})` : ""}`}

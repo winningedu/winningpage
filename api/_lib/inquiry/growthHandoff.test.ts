@@ -57,14 +57,44 @@ describe("pickLatestCompleted (No.108)", () => {
 });
 
 describe("isStale (No.107, 181)", () => {
+  // 기준은 회원 시간대의 발행 날짜 + 6개월의 하루 시작 순간이고, 그 순간을 넘어야(>) 오래된 것이다.
   it("발행 후 6개월을 넘으면 오래된 것이다", () => {
-    expect(isStale("2026-04-06T00:00:00Z", "2026-10-06T00:00:00Z")).toBe(false);
-    expect(isStale("2026-04-06T00:00:00Z", "2026-10-06T00:00:01Z")).toBe(true);
-    expect(isStale("2026-09-01T00:00:00Z", "2026-10-06T00:00:00Z")).toBe(false);
+    expect(isStale("2026-04-06T00:00:00Z", "2026-10-06T00:00:00Z", "UTC")).toBe(
+      false,
+    );
+    expect(isStale("2026-04-06T00:00:00Z", "2026-10-06T00:00:01Z", "UTC")).toBe(
+      true,
+    );
+    expect(isStale("2026-09-01T00:00:00Z", "2026-10-06T00:00:00Z", "UTC")).toBe(
+      false,
+    );
   });
   it("말일 발행은 6개월 뒤 말일로 계산한다", () => {
-    expect(isStale("2026-08-31T00:00:00Z", "2027-02-28T00:00:00Z")).toBe(false);
-    expect(isStale("2026-08-31T00:00:00Z", "2027-03-01T00:00:00Z")).toBe(true);
+    expect(isStale("2026-08-31T00:00:00Z", "2027-02-28T00:00:00Z", "UTC")).toBe(
+      false,
+    );
+    expect(isStale("2026-08-31T00:00:00Z", "2027-03-01T00:00:00Z", "UTC")).toBe(
+      true,
+    );
+  });
+  it("회원 시간대의 같은 날짜 6개월 뒤 하루 시작이 경계다", () => {
+    const issued = "2026-04-06T00:00:00Z";
+    expect(isStale(issued, "2026-10-05T15:00:00Z", "Asia/Seoul")).toBe(false);
+    expect(isStale(issued, "2026-10-05T15:00:01Z", "Asia/Seoul")).toBe(true);
+    expect(isStale(issued, "2026-10-05T04:00:00Z", "America/New_York")).toBe(
+      false,
+    );
+    expect(isStale(issued, "2026-10-05T04:00:01Z", "America/New_York")).toBe(
+      true,
+    );
+  });
+  it("시간대 이름이 올바르지 않으면 대체값 없이 던진다", () => {
+    expect(() =>
+      isStale("2026-04-06T00:00:00Z", "2026-10-06T00:00:00Z", "KST"),
+    ).toThrow();
+    expect(() =>
+      isStale("2026-04-06T00:00:00Z", "2026-10-06T00:00:00Z", ""),
+    ).toThrow();
   });
 });
 
@@ -195,6 +225,7 @@ describe("buildHandoff (No.107, 109, 178)", () => {
     sessionGrade: "고2" as const,
     subject: "수학",
     nowIso: "2026-10-06T00:00:00Z",
+    timeZone: "UTC",
   };
   it("8종 값을 모양에 맞게 채운다", () => {
     const h = buildHandoff(input);

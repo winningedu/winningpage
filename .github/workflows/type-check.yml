@@ -130,6 +130,10 @@ jobs:
       - name: strict baseline
         run: npm run check:strict
 
+      # goal, performance, app-shell 의 글자 크기 토큰과 React 훅 규칙을 eslint 로 검사한다.
+      - name: lint typescale
+        run: npm run lint:typescale
+
   # type-coverage 는 타입 검사를 처음부터 다시 해서 38초에서 70초가 걸린다.
   # static 잡에 두면 그 잡이 가장 늦게 끝나므로 따로 떼어 동시에 돌린다.
   type-coverage:

@@ -38,9 +38,10 @@ describe("validateGrantBody", () => {
 });
 
 describe("buildGrantRow", () => {
+  const TZ = "Asia/Seoul";
   it("program_key 는 selfeval 이고 admin 부여에 actor 를 채운다", () => {
     expect(SELFEVAL_PROGRAM_KEY).toBe("selfeval");
-    const r = buildGrantRow(base, "admin-1", now);
+    const r = buildGrantRow(base, "admin-1", now, TZ);
     expect(r).toMatchObject({
       profile_id: PID,
       program_key: "selfeval",
@@ -49,15 +50,15 @@ describe("buildGrantRow", () => {
       granted_sessions: 5,
       expires_at: null,
       validity_days: null,
-      starts_at: now,
+      starts_at: "2026-10-05T15:00:00.000Z",
     });
     expect(r.memo).toContain("자기평가서");
   });
 
-  it("months 는 개월 뒤 만료를 만든다", () => {
-    const r = buildGrantRow({ ...base, months: 6 }, "a", now);
+  it("months 는 회원 시간대의 개월 뒤 하루 시작으로 만료를 만든다", () => {
+    const r = buildGrantRow({ ...base, months: 6 }, "a", now, TZ);
     expect(r.granted_months).toBe(6);
-    expect(r.expires_at).toBe("2027-04-06T00:00:00.000Z");
+    expect(r.expires_at).toBe("2027-04-05T15:00:00.000Z");
   });
 
   it("endsAt 은 validity_days 를 올림 일수로 채운다", () => {
@@ -65,6 +66,7 @@ describe("buildGrantRow", () => {
       { ...base, endsAt: "2026-10-16T12:00:00.000Z" },
       "a",
       now,
+      TZ,
     );
     expect(r.validity_days).toBe(11);
   });

@@ -3,6 +3,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { AREAS, TRACK_CODES, TRACK_NAMES } from "./codes.js";
+import { diagnosisV3DocumentSchema } from "./document.js";
 import {
   type DiagnosisV3Answers,
   type DiagnosisV3Context,
@@ -685,6 +686,19 @@ describe("98_전수검증 r11-r17", () => {
   // 98 r11 실행 오류 0건
   it("r11 실행 오류: scoreDiagnosisV3 never throws on any sweep set", () => {
     expect(corpus().all.length).toBeGreaterThan(RANDOM_SETS);
+  });
+
+  // stored data fit: every sweep payload read back from jsonb passes the stored-document schema
+  it("stored document schema accepts every sweep payload after a jsonb round trip", () => {
+    const failures = corpus().all.flatMap((r) => {
+      const result = diagnosisV3DocumentSchema.safeParse(
+        JSON.parse(JSON.stringify(r.payload)),
+      );
+      return result.success
+        ? []
+        : result.error.issues.map((issue) => issue.path.join("."));
+    });
+    expect([...new Set(failures)]).toEqual([]);
   });
 
   // 98 r12 빈칸 미치환: no {placeholder}, None, undefined or NaN; plus 12_금지어

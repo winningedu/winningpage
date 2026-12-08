@@ -142,6 +142,8 @@ interface GrowthReportBodyProps {
   /** 지금 보여 주는 리포트의 기간 키(주간 = 월요일 YMD, 월간 = YYYY-MM). */
   activePeriod?: string | undefined;
   onPeriodKeyChange?: ((key: string) => void) | undefined;
+  /** 열람 전용(교사 콘솔). 주간 월간 탭과 PDF 저장 버튼을 두지 않고 달 선택만 남긴다. 기본은 학생과 학부모 화면 그대로다. */
+  readOnly?: boolean;
 }
 
 function isReportPeriod(value: string): value is "weekly" | "monthly" {
@@ -185,6 +187,7 @@ export default function GrowthReportBody({
   periodOptions,
   activePeriod,
   onPeriodKeyChange,
+  readOnly = false,
 }: GrowthReportBodyProps) {
   const { overview, execution, outcome, strategy, mentorComment, admission } =
     report;
@@ -241,16 +244,18 @@ export default function GrowthReportBody({
     <div className="max-w-goal-content px-4 pb-24 pt-perf-inset md:px-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <GoalTabs
-            tabs={PERIOD_TABS}
-            value={period}
-            onChange={(value) => {
-              if (isReportPeriod(value)) onPeriodChange(value);
-            }}
-            ariaLabel="리포트 기간"
-            gap="0.5rem"
-            variant="boxed"
-          />
+          {readOnly ? null : (
+            <GoalTabs
+              tabs={PERIOD_TABS}
+              value={period}
+              onChange={(value) => {
+                if (isReportPeriod(value)) onPeriodChange(value);
+              }}
+              ariaLabel="리포트 기간"
+              gap="0.5rem"
+              variant="boxed"
+            />
+          )}
           {periodOptions && periodOptions.length > 0 ? (
             <NativeSelect
               aria-label="리포트 기간 선택"
@@ -273,14 +278,16 @@ export default function GrowthReportBody({
             </NativeSelect>
           ) : null}
         </div>
-        <button
-          type="button"
-          onClick={handlePdfButtonClick}
-          disabled={isPreparingServerPdf}
-          className="flex h-9 shrink-0 items-center rounded-lg border border-line px-4 text-app-label font-semibold leading-[1.2] text-ink-strong transition-colors hover:bg-surface-04 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {isPreparingServerPdf ? "PDF 만드는 중…" : "PDF 저장"}
-        </button>
+        {readOnly ? null : (
+          <button
+            type="button"
+            onClick={handlePdfButtonClick}
+            disabled={isPreparingServerPdf}
+            className="flex h-9 shrink-0 items-center rounded-lg border border-line px-4 text-app-label font-semibold leading-[1.2] text-ink-strong transition-colors hover:bg-surface-04 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isPreparingServerPdf ? "PDF 만드는 중…" : "PDF 저장"}
+          </button>
+        )}
       </div>
 
       <div ref={contentRef}>

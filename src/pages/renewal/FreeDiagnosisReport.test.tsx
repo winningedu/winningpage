@@ -6,8 +6,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import { laterPages } from "@/components/renewal/report/v3/laterPagesFixture";
-import { FRONT_PAGES } from "@/components/renewal/report/v3/testPages";
+import { scoreDiagnosisV3 } from "@/lib/diagnosis-v3";
+import {
+  CALC_EXAMPLE_CONTEXT,
+  validAnswers,
+} from "@/lib/diagnosis-v3/testFixtures";
 import { SCHEMA_VERSION } from "@/lib/diagnosis-v3/version";
 import { buildReport } from "@/lib/diagnosisReport";
 import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
@@ -25,12 +28,15 @@ vi.mock("@/context/AuthProvider", () => ({
 }));
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
-const v3Row = (pages: object) => ({
+// A real engine document read back from jsonb: the report parses the stored payload.
+const v3Row = (track: "H12" | "M3") => ({
   attempt_id: "a1",
   schema_version: SCHEMA_VERSION,
   diagnosed_at: "2026-11-10T03:00:00.000Z",
   snapshot: {},
-  payload: { version: SCHEMA_VERSION, scores: {}, pages },
+  payload: JSON.parse(
+    JSON.stringify(scoreDiagnosisV3(validAnswers(track), CALC_EXAMPLE_CONTEXT)),
+  ),
 });
 
 function renderRoute(path: string, state?: unknown) {
@@ -56,9 +62,7 @@ function renderRoute(path: string, state?: unknown) {
 
 describe("FreeDiagnosisReport", () => {
   it("renders the v3 report with all 16 numbered pages for a v3 row", async () => {
-    fetchDiagnosisReport.mockResolvedValue(
-      v3Row({ ...FRONT_PAGES, ...laterPages }),
-    );
+    fetchDiagnosisReport.mockResolvedValue(v3Row("H12"));
     const { container } = renderRoute("/report/a1");
 
     await waitFor(() =>
@@ -74,10 +78,7 @@ describe("FreeDiagnosisReport", () => {
   });
 
   it("renders 15 numbered pages without page 7 for an M3 row", async () => {
-    const { p7: _omitted, ...withoutP7 } = laterPages;
-    fetchDiagnosisReport.mockResolvedValue(
-      v3Row({ ...FRONT_PAGES, ...withoutP7 }),
-    );
+    fetchDiagnosisReport.mockResolvedValue(v3Row("M3"));
     const { container } = renderRoute("/report/a1");
 
     await waitFor(() =>
@@ -128,9 +129,7 @@ describe("FreeDiagnosisReport", () => {
 
     it("after a submit, absorbs one Back and re-pushes the URL on popstate", async () => {
       const push = vi.spyOn(window.history, "pushState");
-      fetchDiagnosisReport.mockResolvedValue(
-        v3Row({ ...FRONT_PAGES, ...laterPages }),
-      );
+      fetchDiagnosisReport.mockResolvedValue(v3Row("H12"));
       renderRoute("/report/a1", { fromSubmit: true });
       await flush();
       await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
@@ -141,9 +140,7 @@ describe("FreeDiagnosisReport", () => {
 
     it("leaves history alone for a stored link opened without a submit", async () => {
       const push = vi.spyOn(window.history, "pushState");
-      fetchDiagnosisReport.mockResolvedValue(
-        v3Row({ ...FRONT_PAGES, ...laterPages }),
-      );
+      fetchDiagnosisReport.mockResolvedValue(v3Row("H12"));
       renderRoute("/report/a1");
       await flush();
       window.dispatchEvent(new PopStateEvent("popstate"));

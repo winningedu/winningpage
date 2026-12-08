@@ -47,10 +47,10 @@ import {
   AI_MODEL_PRICING_SETTING_KEY,
   parsePricingTable,
 } from "../../_lib/ai/telemetry/pricing.js";
-import { RouteParamError } from "../../_lib/handler.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { RouteParamError } from "../../_lib/hono/routeParam.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { TimeZoneRequiredError } from "../../_lib/timeZone.js";
 

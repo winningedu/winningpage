@@ -129,6 +129,8 @@ export default function ReportModalShell({
   finalFocus,
 }: ReportModalShellProps) {
   const contentRef = useRef<HTMLDivElement>(null);
+  // print가 렌더 중에 footer 렌더 함수로 넘어가므로 print 안에서는 ref 대신 이 상태를 읽는다.
+  const [contentEl, setContentEl] = useState<HTMLDivElement | null>(null);
   const reactToPrint = useReactToPrint({
     contentRef,
     pageStyle: PRINT_PAGE_STYLE,
@@ -149,12 +151,12 @@ export default function ReportModalShell({
       trackEvent("report_export", { service: "performance", method: "print" });
       return;
     }
-    if (!contentRef.current || isPreparingServerPdf) return;
+    if (!contentEl || isPreparingServerPdf) return;
     // 폼 제출(최상위 내비게이션)은 완료 이벤트가 없어 고정 타이머로 버튼을 복구한다.
     setIsPreparingServerPdf(true);
     window.setTimeout(() => setIsPreparingServerPdf(false), 3000);
 
-    const root = contentRef.current;
+    const root = contentEl;
     const fileName = documentTitle;
     void (async () => {
       const accessToken = await getReportAccessToken();
@@ -200,7 +202,13 @@ export default function ReportModalShell({
         {/* 인쇄 대상 — 헤더+본문만 감싼다. 딤·푸터·앱 셸은 이 wrapper 밖이라 인쇄에서 자연히
             빠진다. `display: contents`라 패널의 flex 레이아웃(헤더/본문/푸터 순서)에는
             영향을 주지 않는다. */}
-        <div ref={contentRef} className="contents">
+        <div
+          ref={(el) => {
+            contentRef.current = el;
+            setContentEl(el);
+          }}
+          className="contents"
+        >
           {/* 표지(QA 2차 시트 행37·51) — 인쇄 전용, 화면 모달에는 보이지 않는다
               ("print:block hidden 류" 결정). variant="flow"의 인쇄 전용 규칙이 한
               페이지를 채우고 break-after:page로 본문(헤더+스크롤 영역)을 다음

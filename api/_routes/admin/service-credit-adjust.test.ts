@@ -34,7 +34,12 @@ const handler = { app, path: "/api/admin/service-credit-adjust" };
 const PID = "223e4567-e89b-42d3-a456-426614174000";
 
 let profiles: Respond = () => ({
-  data: { id: PID, member_type: "student", role: "user" },
+  data: {
+    id: PID,
+    member_type: "student",
+    role: "user",
+    time_zone: "Asia/Seoul",
+  },
   error: null,
 });
 let summary = {
@@ -72,7 +77,12 @@ function setup(level: string | null = "edit") {
 
 beforeEach(() => {
   profiles = () => ({
-    data: { id: PID, member_type: "student", role: "user" },
+    data: {
+      id: PID,
+      member_type: "student",
+      role: "user",
+      time_zone: "Asia/Seoul",
+    },
     error: null,
   });
   summary = {
@@ -125,6 +135,61 @@ describe("POST /api/admin/service-credit-adjust", () => {
     });
     expect(admin.rpcCalls.map((c) => c.name)).toContain(
       "fn_sync_program_access_cache",
+    );
+  });
+
+  test("months 를 주면 만료일은 회원 시간대의 하루 시작이다", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-06T00:00:00.000Z"));
+    const admin = setup();
+    profiles = () => ({
+      data: {
+        id: PID,
+        member_type: "student",
+        role: "user",
+        time_zone: "America/New_York",
+      },
+      error: null,
+    });
+    const r = await post({
+      profileId: PID,
+      programKey: "growth",
+      delta: 3,
+      months: 6,
+      reason: "보상 지급",
+    });
+    vi.useRealTimers();
+    expect(r.status).toBe(200);
+    expect(
+      argsOf(firstQuery(admin, "program_access_grants"), "insert")?.[0],
+    ).toMatchObject({
+      granted_months: 6,
+      expires_at: "2027-04-05T04:00:00.000Z",
+    });
+  });
+
+  test("회원 시간대가 올바르지 않으면 months 추가는 409 INVALID_TIME_ZONE 이고 넣지 않는다", async () => {
+    const admin = setup();
+    profiles = () => ({
+      data: {
+        id: PID,
+        member_type: "student",
+        role: "user",
+        time_zone: "KST",
+      },
+      error: null,
+    });
+    const r = await post({
+      profileId: PID,
+      programKey: "growth",
+      delta: 3,
+      months: 6,
+      reason: "보상 지급",
+    });
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("INVALID_TIME_ZONE");
+    expect(admin.queries.map((q) => q.table)).not.toContain(
+      "program_access_grants",
     );
   });
 

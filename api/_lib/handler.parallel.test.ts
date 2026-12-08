@@ -17,7 +17,8 @@ vi.mock("./accessLog/adminWrite.js", async (importOriginal) => ({
   scheduleAdminAudit: kit.audit,
 }));
 
-import { defineHandler, RouteParamError } from "./handler.js";
+import { defineHandler } from "./handler.js";
+import { RouteParamError } from "./hono/routeParam.js";
 
 type Result = { data: unknown; error: unknown };
 type Step = "role" | "qa" | "permission";

@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { useSearchParams } from "react-router";
 import GoalCard from "@/components/goal/GoalCard";
 import DirectionReportBody from "@/components/goal/report/DirectionReportBody";
-import { fetchGoalReport } from "@/lib/goalApi";
+import type { fetchGoalReport } from "@/lib/goalApi";
+import { goalDirectionReportQueryOptions } from "@/lib/queryClient";
 
 type DirectionTab = (typeof VALID_TABS)[number];
 
@@ -48,18 +50,12 @@ export default function DirectionReport() {
     : "naesin";
   const reportIdParam = searchParams.get("reportId") || undefined;
 
-  const [result, setResult] = useState<DirectionReportResult | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    setResult(null);
-    fetchGoalReport("direction", reportIdParam, tab).then((r) => {
-      if (alive) setResult(r);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [tab, reportIdParam]);
+  // 탭이나 reportId가 바뀌면 쿼리 키가 바뀌어 이전 응답이 바로 비워진다(로딩 표시). 비워져야
+  // 아래 URL 동기화 effect가 이전 탭의 활성 기간을 새 탭 URL에 되살리지 않는다.
+  const reportQuery = useQuery(
+    goalDirectionReportQueryOptions(tab, reportIdParam),
+  );
+  const result: DirectionReportResult | null = reportQuery.data ?? null;
 
   // 서버가 고른 기본 리포트를 URL에 반영한다 — 새로고침·공유 링크에서도 같은 리포트가 열리도록.
   useEffect(() => {

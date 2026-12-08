@@ -39,7 +39,6 @@ import { AI_CALL_TIMEOUT_MS, performanceRequest } from "./apiClient";
 import type { PerformanceResult } from "./types";
 
 interface DesignReportArgs {
-  accessToken: string;
   sessionId: string;
   topicId: string;
   regenerate?: boolean;
@@ -105,11 +104,10 @@ class DesignReportError extends Error {
  * 주제 확정 + 설계 리포트 생성 1회. **두 일이 서버에서 한 트랜잭션이다**(§8.6 근거 —
  * 외부 앱의 2회 왕복 결함 회피). 그래서 클라이언트에 "확정만 하는" 호출은 없다.
  *
- * @param {{accessToken: string, sessionId: string, topicId: string, regenerate?: boolean}} params
+ * @param {{sessionId: string, topicId: string, regenerate?: boolean}} params
  * @throws {DesignReportError}
  */
 export async function requestDesignReport({
-  accessToken,
   sessionId,
   topicId,
   regenerate = false,
@@ -123,7 +121,6 @@ export async function requestDesignReport({
           json: (regenerate
             ? { sessionId, topicId, regenerate: true }
             : { sessionId, topicId }) satisfies DesignReportBodyInput,
-          headers: { Authorization: `Bearer ${accessToken}` },
           timeout: AI_CALL_TIMEOUT_MS,
         })
         .json(designReportResponse),

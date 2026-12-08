@@ -1,5 +1,24 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readInquiryAccess, readInquiryQuota } from "./compose.js";
+
+const mocks = vi.hoisted(() => ({
+  loadGrowthReports: vi.fn(),
+  loadMemberTimeZone: vi.fn(),
+}));
+
+vi.mock("./db.js", async (importActual) => ({
+  ...(await importActual<typeof import("./db.js")>()),
+  loadGrowthReports: mocks.loadGrowthReports,
+  loadPendingDeepPlanItems: vi.fn(async () => []),
+}));
+vi.mock("../growth/memberZone.js", () => ({
+  loadMemberTimeZone: mocks.loadMemberTimeZone,
+}));
+
+import {
+  loadHandoffView,
+  readInquiryAccess,
+  readInquiryQuota,
+} from "./compose.js";
 
 const row = (over: Record<string, unknown> = {}) => ({
   allowed: true,
@@ -78,5 +97,34 @@ describe("readInquiryQuota", () => {
     expect(await readInquiryQuota(db, "u1")).toMatchObject({
       quotaRemaining: null,
     });
+  });
+});
+
+describe("loadHandoffView", () => {
+  const REPORT = {
+    id: "g1",
+    status: "completed",
+    issued_at: "2026-04-06T00:00:00.000Z",
+    narrative_theme: null,
+    grade_subthemes: [],
+    stage: "flower",
+    axis_scores: [],
+    signals: null,
+  };
+  const view = (nowIso: string) =>
+    loadHandoffView({} as never, "u1", { grade: "고2", target: null, nowIso });
+
+  it("오래됨 경계는 회원 시간대의 6개월 뒤 하루 시작이다", async () => {
+    mocks.loadGrowthReports.mockResolvedValue([REPORT]);
+    mocks.loadMemberTimeZone.mockResolvedValue("Asia/Seoul");
+    expect((await view("2026-10-05T15:00:00.000Z"))?.stale).toBe(false);
+    expect((await view("2026-10-05T15:00:01.000Z"))?.stale).toBe(true);
+    expect(mocks.loadMemberTimeZone).toHaveBeenCalledWith({}, "u1");
+  });
+
+  it("회원 시간대가 올바르지 않으면 던진다", async () => {
+    mocks.loadGrowthReports.mockResolvedValue([REPORT]);
+    mocks.loadMemberTimeZone.mockResolvedValue("KST");
+    await expect(view("2026-10-06T00:00:00.000Z")).rejects.toThrow();
   });
 });

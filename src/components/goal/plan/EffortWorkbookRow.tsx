@@ -1,11 +1,5 @@
 import { X } from "lucide-react";
-import {
-  type KeyboardEvent,
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-} from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import {
   getBookDarkTextClass,
   getBookLightBgClass,
@@ -109,11 +103,19 @@ export default function EffortWorkbookRow({
   // key={book.id}로 렌더되므로 다른 책으로 바뀌는 경우는 항상 재마운트고, 같은
   // 인스턴스가 살아있는 동안은 book.id가 바뀔 일이 없다(biome
   // lint/correctness/useExhaustiveDependencies 지적 반영).
-  useEffect(() => {
+  const [syncedBook, setSyncedBook] = useState({
+    title: book.title,
+    currentPage: book.currentPage,
+  });
+  if (
+    syncedBook.title !== book.title ||
+    syncedBook.currentPage !== book.currentPage
+  ) {
+    setSyncedBook({ title: book.title, currentPage: book.currentPage });
     setTitle(book.title);
     setCurrentPage(String(book.currentPage ?? 0));
     setConfirmingDelete(false);
-  }, [book.title, book.currentPage]);
+  }
 
   // 언마운트 시 대기 중인 타이머를 정리한다.
   useEffect(() => {
@@ -157,11 +159,10 @@ export default function EffortWorkbookRow({
     return Object.keys(patch).length > 0 ? patch : null;
   }
 
-  // 실제 저장 실행 — useEffectEvent로 감싸 디바운스 타이머가 나중에(600ms 뒤) 발동할
-  // 때도, handleShelve가 즉시 호출할 때도 항상 "그 시점의 최신" title/currentPage/
-  // book을 본다(리렌더마다 새로 만들어지는 buildPatch를 그대로 참조해도 안전 —
-  // Effect Event는 호출 시점 최신 렌더의 함수 본문을 실행한다).
-  const performSave = useEffectEvent(async (): Promise<boolean> => {
+  // 실제 저장 실행. 디바운스 타이머(600ms 뒤)와 재저장은 performSaveRef로 불러
+  // 그 시점에 커밋된 최신 렌더의 title/currentPage/book을 본다. blur/꽂기는 클릭
+  // 시점 렌더의 이 함수를 바로 부른다.
+  async function performSave(): Promise<boolean> {
     const patch = buildPatch();
     if (!patch) {
       setSaveState("idle");
@@ -184,7 +185,7 @@ export default function EffortWorkbookRow({
     }
     if (retryPendingRef.current) {
       retryPendingRef.current = false;
-      return performSave();
+      return performSaveRef.current();
     }
     setSaveState("saved");
     if (savedResetTimerRef.current != null)
@@ -194,6 +195,10 @@ export default function EffortWorkbookRow({
       SAVED_LABEL_HOLD_MS,
     );
     return true;
+  }
+  const performSaveRef = useRef(performSave);
+  useEffect(() => {
+    performSaveRef.current = performSave;
   });
 
   // 디바운스 스케줄링 — title/currentPage(또는 그 비교 기준인 book.*)가 바뀔 때만
@@ -212,7 +217,7 @@ export default function EffortWorkbookRow({
 
     saveTimerRef.current = window.setTimeout(() => {
       saveTimerRef.current = null;
-      void performSave();
+      void performSaveRef.current();
     }, AUTOSAVE_DELAY_MS);
     return () => {
       if (saveTimerRef.current != null) {

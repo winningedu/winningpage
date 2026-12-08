@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, test } from "vitest";
 import { SECTIONS } from "../admin-sections/registry.js";
-import { RouteParamError } from "../handler.js";
+import { RouteParamError } from "../hono/routeParam.js";
 import { promoteTempUploads, UploadExpiredError } from "./promote.js";
 import { createFakeStorage } from "./storageTestKit.js";
 

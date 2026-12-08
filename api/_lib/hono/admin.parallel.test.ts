@@ -16,9 +16,9 @@ vi.mock("../accessLog/adminWrite.js", async (importOriginal) => ({
   scheduleAdminAudit: kit.audit,
 }));
 
-import { RouteParamError } from "../handler.js";
 import { admin, createAdminApp } from "./admin.js";
 import { createRootApp } from "./root.js";
+import { RouteParamError } from "./routeParam.js";
 
 type Result = { data: unknown; error: unknown };
 type Step = "role" | "qa" | "permission";

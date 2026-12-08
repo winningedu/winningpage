@@ -4,8 +4,8 @@
 import type { Context } from "hono";
 import { UPLOAD_ERROR } from "../../../shared/uploads/preview.js";
 import { uploadRulesFor } from "../admin-sections/uploadRules.js";
-import { RouteParamError } from "../handler.js";
 import { ProblemError } from "../hono/problem.js";
+import { RouteParamError } from "../hono/routeParam.js";
 import type { UploadField } from "../types.js";
 
 export interface ParsedTempName {

@@ -63,4 +63,48 @@ describe("downloadReportPdf", () => {
 
     submitSpy.mockRestore();
   });
+
+  it("endpoint 와 extraFields 를 주면 그 주소로 추가 필드까지 담아 제출한다", () => {
+    const submitSpy = vi
+      .spyOn(HTMLFormElement.prototype, "submit")
+      .mockImplementation(() => {});
+
+    downloadReportPdf({
+      html: "<html></html>",
+      filename: "리포트",
+      accessToken: "test-token",
+      endpoint: "/api/console/coaching/report-pdf",
+      extraFields: { studentId: "s1", timeZone: "UTC" },
+    });
+
+    const form = submitSpy.mock.instances[0] as HTMLFormElement;
+    expect(form.getAttribute("action")).toBe(
+      "/api/console/coaching/report-pdf",
+    );
+    const fieldValue = (name: string) =>
+      (form.querySelector(`input[name="${name}"]`) as HTMLInputElement).value;
+    expect(fieldValue("studentId")).toBe("s1");
+    expect(fieldValue("timeZone")).toBe("UTC");
+    expect(fieldValue("token")).toBe("test-token");
+
+    submitSpy.mockRestore();
+  });
+
+  it("추가 필드도 4MB 크기 계산에 들어간다", () => {
+    const submitSpy = vi
+      .spyOn(HTMLFormElement.prototype, "submit")
+      .mockImplementation(() => {});
+
+    expect(() =>
+      downloadReportPdf({
+        html: "<html></html>",
+        filename: "리포트",
+        accessToken: "test-token",
+        extraFields: { big: "a".repeat(4 * 1024 * 1024 + 1) },
+      }),
+    ).toThrow("PDF 문서가 너무 큽니다");
+    expect(submitSpy).not.toHaveBeenCalled();
+
+    submitSpy.mockRestore();
+  });
 });

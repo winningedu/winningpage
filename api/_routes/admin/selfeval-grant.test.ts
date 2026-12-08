@@ -34,7 +34,7 @@ const route = { app, path: "/api/admin/selfeval-grant" };
 const PID = "223e4567-e89b-42d3-a456-426614174000";
 
 let profiles: Respond = () => ({
-  data: { id: PID, member_type: "student" },
+  data: { id: PID, member_type: "student", time_zone: "Asia/Seoul" },
   error: null,
 });
 let grants: Respond = () => ({ data: { id: "grant-1" }, error: null });
@@ -56,7 +56,10 @@ function setup(level: string | null = "edit") {
 }
 
 beforeEach(() => {
-  profiles = () => ({ data: { id: PID, member_type: "student" }, error: null });
+  profiles = () => ({
+    data: { id: PID, member_type: "student", time_zone: "Asia/Seoul" },
+    error: null,
+  });
   grants = () => ({ data: { id: "grant-1" }, error: null });
   syncError = null;
 });
@@ -125,6 +128,45 @@ describe("POST /api/admin/selfeval-grant", () => {
       granted_months: 2,
       paid_amount: 0,
     });
+  });
+
+  test("months 를 주면 만료일은 회원 시간대의 하루 시작이다", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-06T00:00:00.000Z"));
+    const admin = setup();
+    profiles = () => ({
+      data: {
+        id: PID,
+        member_type: "student",
+        time_zone: "America/New_York",
+      },
+      error: null,
+    });
+    const r = await post({ profileId: PID, sessionQuota: 3, months: 6 });
+    vi.useRealTimers();
+    expect(r.status).toBe(200);
+    const row = argsOf(
+      firstQuery(admin, "program_access_grants"),
+      "insert",
+    )?.[0];
+    expect(row).toMatchObject({
+      granted_months: 6,
+      expires_at: "2027-04-05T04:00:00.000Z",
+    });
+  });
+
+  test("회원 시간대가 올바르지 않으면 months 부여는 409 INVALID_TIME_ZONE 이고 넣지 않는다", async () => {
+    const admin = setup();
+    profiles = () => ({
+      data: { id: PID, member_type: "student", time_zone: "KST" },
+      error: null,
+    });
+    const r = await post();
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("INVALID_TIME_ZONE");
+    expect(admin.queries.map((q) => q.table)).not.toContain(
+      "program_access_grants",
+    );
   });
 
   test("view 권한이면 403 이고 아무것도 쓰지 않는다", async () => {

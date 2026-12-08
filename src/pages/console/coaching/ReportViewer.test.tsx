@@ -1,0 +1,475 @@
+// W9b 리포트 보기 전용. 서비스마다 학생이 보는 리포트 컴포넌트로 그리고, 워터마크는 깔고, 저장과 인쇄 같은 동작 버튼은 두지 않는다.
+
+import "@testing-library/jest-dom/vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeDesign } from "@/components/inquiry/design/designFixture";
+import { SAMPLE_PAYLOAD } from "@/components/selfeval/report/testFixtures";
+import { scoreDiagnosisV3 } from "@/lib/diagnosis-v3";
+import {
+  CALC_EXAMPLE_CONTEXT,
+  validAnswers,
+} from "@/lib/diagnosis-v3/testFixtures";
+import { SCHEMA_VERSION } from "@/lib/diagnosis-v3/version";
+import { buildReport } from "@/lib/diagnosisReport";
+import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
+import { browserTimeZone } from "@/lib/time/zone";
+import { buildReportFileName } from "@/pages/renewal/reportFileName";
+import { problem, renderRoutes, stubApi } from "../testUtils";
+import ReportViewer from "./ReportViewer";
+import type { ServiceKey } from "./types";
+
+const pdf = vi.hoisted(() => ({
+  download: vi.fn(),
+  token: vi.fn(),
+}));
+
+vi.mock("@/lib/report/downloadReportPdf", () => ({
+  downloadReportPdf: pdf.download,
+  getReportAccessToken: pdf.token,
+}));
+
+const ACTIONS = /인쇄|다운|내려받기|PDF|저장|공유|복사|다시 만들기|이어서/;
+
+async function show(service: ServiceKey, body: unknown) {
+  stubApi({
+    [`GET /api/console/coaching/report?studentId=s1&service=${service}`]: {
+      body,
+    },
+  });
+  renderRoutes(
+    [
+      {
+        path: "/p",
+        element: (
+          <ReportViewer
+            studentId="s1"
+            service={service}
+            fallbackTitle="리포트"
+            onClose={vi.fn()}
+          />
+        ),
+      },
+    ],
+    "/p",
+  );
+  return screen.findByRole("dialog");
+}
+
+/** 워터마크가 깔리고 동작 버튼은 buttons(기본은 닫기 하나)뿐이다. */
+function expectViewOnly(viewer: HTMLElement, buttons = ["닫기"]) {
+  expect(
+    within(viewer).getAllByText(/박지훈.*열람 전용/).length,
+  ).toBeGreaterThan(0);
+  expect(
+    within(viewer)
+      .queryAllByRole("button", { name: ACTIONS })
+      .map((b) => b.textContent),
+  ).toEqual(buttons.filter((name) => ACTIONS.test(name)));
+  expect(
+    within(viewer)
+      .getAllByRole("button")
+      .map((b) => b.textContent),
+  ).toEqual(buttons);
+}
+
+const diagnosisBody = (payload: unknown) => ({
+  service: "diagnosis",
+  title: "학습진단 리포트",
+  report: {
+    schema_version: SCHEMA_VERSION,
+    diagnosed_at: "2026-11-10T03:00:00.000Z",
+    payload,
+    snapshot: null,
+  },
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+describe("ReportViewer", () => {
+  it("학습진단은 학생과 같은 v3 리포트 시트로 그리고 PDF 저장 버튼 하나만 둔다", async () => {
+    const payload = JSON.parse(
+      JSON.stringify(
+        scoreDiagnosisV3(validAnswers("H12"), CALC_EXAMPLE_CONTEXT),
+      ),
+    );
+    const viewer = await show("diagnosis", {
+      service: "diagnosis",
+      title: "학습진단 리포트",
+      report: {
+        schema_version: SCHEMA_VERSION,
+        diagnosed_at: "2026-11-10T03:00:00.000Z",
+        payload,
+        snapshot: null,
+      },
+    });
+    await within(viewer).findAllByText(payload.pages.p1.title);
+    expect(viewer.querySelectorAll(".fd-report-sheet").length).toBeGreaterThan(
+      1,
+    );
+    expectViewOnly(viewer, ["PDF 저장", "닫기"]);
+  });
+
+  it("옛 학습진단 리포트도 학생과 같은 A4 시트로 그리고 모바일 PDF 안내와 학생용 버튼은 두지 않는다", async () => {
+    const payload = JSON.parse(JSON.stringify(buildReport(makeInput())));
+    const viewer = await show("diagnosis", {
+      service: "diagnosis",
+      title: "학습진단 리포트",
+      report: {
+        schema_version: "2026-08-v2",
+        diagnosed_at: "2026-08-10T03:00:00.000Z",
+        payload,
+        snapshot: { profile: {} },
+      },
+    });
+    await waitFor(() =>
+      expect(
+        viewer.querySelectorAll(".fd-report-sheet").length,
+      ).toBeGreaterThan(1),
+    );
+    const sheets = viewer.querySelector(".fd-desktop-report");
+    expect(sheets?.classList.contains("hidden")).toBe(false);
+    expect(viewer.querySelector(".fd-mobile-notice")).toBeNull();
+    expectViewOnly(viewer, ["PDF 저장", "닫기"]);
+  });
+
+  it("수행평가는 설계 리포트와 결과 리포트를 학생과 같은 섹션 뷰로 함께 그린다", async () => {
+    const viewer = await show("performance", {
+      service: "performance",
+      title: "수행평가 리포트",
+      design: {
+        sections: [
+          {
+            id: "topic",
+            label: "주제 설계",
+            blocks: [
+              {
+                kind: "keyValue",
+                rows: [{ label: "주제명", content: "광합성 속도" }],
+              },
+            ],
+          },
+        ],
+      },
+      evaluation: {
+        score: 80,
+        summary: "수행평가 종합 의견",
+        sections: [{ id: "fix", label: "보완할 점", text: "근거를 더 쓰세요" }],
+      },
+    });
+    expect(
+      await within(viewer).findByRole("heading", { name: "설계 리포트" }),
+    ).toBeTruthy();
+    expect(
+      within(viewer).getByRole("heading", { name: "결과 리포트" }),
+    ).toBeTruthy();
+    expect(
+      within(viewer).getByRole("heading", { name: "주제 설계" }),
+    ).toBeTruthy();
+    expect(within(viewer).getByText("광합성 속도")).toBeTruthy();
+    expect(within(viewer).getByText("100점 만점에 80점")).toBeTruthy();
+    expect(within(viewer).getByText("수행평가 종합 의견")).toBeTruthy();
+    expect(within(viewer).getByText("근거를 더 쓰세요")).toBeTruthy();
+    expect(viewer.querySelectorAll(".performance-report-surface").length).toBe(
+      2,
+    );
+    expectViewOnly(viewer);
+  });
+
+  it("수행평가에서 설계 리포트가 없으면 설계 리포트 없음 라벨을 보이고 결과 리포트는 그대로 그린다", async () => {
+    const viewer = await show("performance", {
+      service: "performance",
+      title: "수행평가 리포트",
+      design: null,
+      evaluation: {
+        score: 80,
+        summary: "수행평가 종합 의견",
+        sections: [{ id: "fix", label: "보완할 점", text: "근거를 더 쓰세요" }],
+      },
+    });
+    expect(await within(viewer).findByText("설계 리포트 없음")).toBeTruthy();
+    expect(within(viewer).queryByText("결과 리포트 없음")).toBeNull();
+    expect(
+      within(viewer).getByRole("heading", { name: "결과 리포트" }),
+    ).toBeTruthy();
+  });
+
+  it("자기평가는 학생과 같은 리포트 문서로 그리고 다시 만들기 버튼은 두지 않는다", async () => {
+    const viewer = await show("selfeval", {
+      service: "selfeval",
+      title: "자기평가 리포트",
+      report: { ...SAMPLE_PAYLOAD, composeMissing: true },
+    });
+    expect(
+      (await within(viewer).findAllByText(SAMPLE_PAYLOAD.cover.subjectTitle))
+        .length,
+    ).toBeGreaterThan(0);
+    expect(
+      within(viewer).getByText("설명 문장을 만들지 못해 비워 두었어요."),
+    ).toBeTruthy();
+    expectViewOnly(viewer);
+  });
+
+  it("성장설계는 학생과 같은 리포트 본문으로 그린다", async () => {
+    const viewer = await show("growth", {
+      service: "growth",
+      title: "성장설계 리포트",
+      report: {
+        narrative: { theme: "생명과학 탐구", subthemes: null, stage: "탐색" },
+        overview: [],
+        sections: [
+          {
+            id: "2-01",
+            title: "탐구 주제 정리",
+            format: "text",
+            body: "세포 호흡을 더 파고든다",
+          },
+        ],
+        omitted: null,
+        excludedSectionIds: [],
+      },
+    });
+    expect(await within(viewer).findByText("생명과학 탐구")).toBeTruthy();
+    expect(within(viewer).getByText("탐구 주제 정리")).toBeTruthy();
+    expect(within(viewer).getByText("꼭 알아 두세요")).toBeTruthy();
+    expectViewOnly(viewer);
+  });
+
+  it("심화탐구는 보관함 상세와 같은 설계 리포트와 결과 리포트를 함께 그린다", async () => {
+    const design = makeDesign();
+    const viewer = await show("inquiry", {
+      service: "inquiry",
+      title: "심화탐구 리포트",
+      design,
+      evaluation: {
+        id: "e1",
+        revision: 1,
+        createdAt: "2026-10-06T00:00:00Z",
+        total: 91.3,
+        label: "ready_with_minor_edits",
+        items: [],
+        coreErrors: [],
+        fixFirst: [],
+        mustFix: [],
+        checklist: [],
+        sources: [],
+        placeholders: {},
+      },
+    });
+    expect(
+      await within(viewer).findByRole("heading", { name: "설계 리포트" }),
+    ).toBeTruthy();
+    expect(
+      within(viewer).getByRole("heading", { name: "결과 리포트" }),
+    ).toBeTruthy();
+    expect(
+      within(viewer).getAllByText(design.verifiability).length,
+    ).toBeGreaterThan(0);
+    expect(within(viewer).getByRole("region", { name: "총점" })).toBeTruthy();
+    expectViewOnly(viewer);
+  });
+
+  describe("목표관리", () => {
+    const goalBody = (activePeriod: string, narrative: string) => ({
+      service: "goal",
+      title: "목표관리 리포트",
+      report: {
+        period: "monthly",
+        heading: "월간 성장 리포트",
+        periodLabel: `${activePeriod}-01 ~ ${activePeriod}-30`,
+        periodOptions: [
+          { value: "2026-11", label: "이번 달 2026년 11월" },
+          { value: "2026-10", label: "2026년 10월" },
+        ],
+        activePeriod,
+        hero: { narrative, kpis: [] },
+        overview: {
+          achievement: { rows: [] },
+          studyTime: { bars: [] },
+          condition: { rows: [] },
+        },
+        execution: {
+          subjectShare: { rows: [] },
+          timeSlot: { rows: [] },
+          distraction: { rows: [] },
+        },
+        outcome: {
+          coreItems: { rows: [] },
+          conditionTiles: { tiles: [] },
+          admission: {},
+        },
+        mentorComment: null,
+        admission: {
+          upper: {
+            university: "가나대 경영학과",
+            susi: { delta: { direction: "up", value: "0%p" }, rate: 0 },
+            jeongsi: { delta: { direction: "up", value: "0%p" }, rate: 0 },
+          },
+          lower: {
+            university: "",
+            susi: { delta: { direction: "up", value: "0%p" }, rate: 0 },
+            jeongsi: { delta: { direction: "up", value: "0%p" }, rate: 0 },
+          },
+        },
+      },
+    });
+
+    const open = () =>
+      renderRoutes(
+        [
+          {
+            path: "/p",
+            element: (
+              <ReportViewer
+                studentId="s1"
+                service="goal"
+                fallbackTitle="리포트"
+                onClose={vi.fn()}
+              />
+            ),
+          },
+        ],
+        "/p",
+      );
+
+    it("월별 성장 리포트를 이번 달로 열고 주간 탭과 PDF 저장 없이 달 선택만 둔다", async () => {
+      stubApi({
+        "GET /api/console/coaching/report?studentId=s1&service=goal": {
+          body: goalBody("2026-11", "이번 달도 수고했어요"),
+        },
+      });
+      open();
+      const viewer = await screen.findByRole("dialog");
+      expect(
+        await within(viewer).findByText("이번 달도 수고했어요"),
+      ).toBeTruthy();
+      expect(within(viewer).getByLabelText("리포트 기간 선택")).toHaveValue(
+        "2026-11",
+      );
+      expect(within(viewer).queryByRole("tab")).toBeNull();
+      expect(within(viewer).queryByText("내신 리포트")).toBeNull();
+      expectViewOnly(viewer);
+    });
+
+    it("달을 고르면 그 달로 새로 요청해 그 달의 리포트를 보여 준다", async () => {
+      const calls = stubApi({
+        "GET /api/console/coaching/report?studentId=s1&service=goal": {
+          body: goalBody("2026-11", "이번 달도 수고했어요"),
+        },
+        "GET /api/console/coaching/report?studentId=s1&service=goal&period=2026-10":
+          { body: goalBody("2026-10", "지난달 기록이에요") },
+      });
+      open();
+      const viewer = await screen.findByRole("dialog");
+      fireEvent.change(
+        await within(viewer).findByLabelText("리포트 기간 선택"),
+        {
+          target: { value: "2026-10" },
+        },
+      );
+      expect(await within(viewer).findByText("지난달 기록이에요")).toBeTruthy();
+      expect(calls.map((c) => c.key)).toContain(
+        "GET /api/console/coaching/report?studentId=s1&service=goal&period=2026-10",
+      );
+      expect(within(viewer).getByLabelText("리포트 기간 선택")).toHaveValue(
+        "2026-10",
+      );
+      expectViewOnly(viewer);
+    });
+
+    it("만들 수 없는 학생은 열람할 리포트가 없다고 안내한다", async () => {
+      stubApi({
+        "GET /api/console/coaching/report?studentId=s1&service=goal": problem(
+          404,
+          "NO_REPORT",
+          "열람할 리포트가 없습니다.",
+        ),
+      });
+      open();
+      const viewer = await screen.findByRole("dialog");
+      expect(
+        await within(viewer).findByText("열람할 리포트가 없어요"),
+      ).toBeTruthy();
+      expect(within(viewer).queryByLabelText("리포트 기간 선택")).toBeNull();
+    });
+  });
+
+  it("PDF 저장은 리포트 시트만 담아 콘솔 경로로 보내고 워터마크는 서버가 넣는다", async () => {
+    pdf.token.mockResolvedValue("tok");
+    const payload = JSON.parse(
+      JSON.stringify(
+        scoreDiagnosisV3(validAnswers("H12"), CALC_EXAMPLE_CONTEXT),
+      ),
+    );
+    const viewer = await show("diagnosis", diagnosisBody(payload));
+    await within(viewer).findAllByText(payload.pages.p1.title);
+
+    fireEvent.click(within(viewer).getByRole("button", { name: "PDF 저장" }));
+
+    await waitFor(() => expect(pdf.download).toHaveBeenCalledTimes(1));
+    const input = pdf.download.mock.calls[0]?.[0];
+    expect(input).toMatchObject({
+      accessToken: "tok",
+      endpoint: "/api/console/coaching/report-pdf",
+      extraFields: { studentId: "s1", timeZone: browserTimeZone() },
+      filename: buildReportFileName({
+        studentName: null,
+        diagnosedAt: "2026-11-10T03:00:00.000Z",
+      }),
+    });
+    expect(input.html).toContain("fd-report-sheet");
+    expect(input.html).not.toContain("열람 전용");
+  });
+
+  it("토큰이 없으면 보내지 않고 안내만 띄운다", async () => {
+    pdf.token.mockResolvedValue(null);
+    const payload = JSON.parse(
+      JSON.stringify(
+        scoreDiagnosisV3(validAnswers("H12"), CALC_EXAMPLE_CONTEXT),
+      ),
+    );
+    const viewer = await show("diagnosis", diagnosisBody(payload));
+    await within(viewer).findAllByText(payload.pages.p1.title);
+
+    fireEvent.click(within(viewer).getByRole("button", { name: "PDF 저장" }));
+
+    expect(
+      await within(viewer).findByText(/PDF를 만들지 못했어요/),
+    ).toBeTruthy();
+    expect(pdf.download).not.toHaveBeenCalled();
+  });
+
+  it("리포트가 없거나 불러오는 중이면 PDF 저장 버튼이 없다", async () => {
+    stubApi({
+      "GET /api/console/coaching/report?studentId=s1&service=diagnosis":
+        problem(404, "NO_REPORT"),
+    });
+    renderRoutes(
+      [
+        {
+          path: "/p",
+          element: (
+            <ReportViewer
+              studentId="s1"
+              service="diagnosis"
+              fallbackTitle="리포트"
+              onClose={vi.fn()}
+            />
+          ),
+        },
+      ],
+      "/p",
+    );
+    const viewer = await screen.findByRole("dialog");
+    expect(
+      within(viewer).queryByRole("button", { name: "PDF 저장" }),
+    ).toBeNull();
+    await within(viewer).findByText("열람할 리포트가 없어요");
+    expect(
+      within(viewer).queryByRole("button", { name: "PDF 저장" }),
+    ).toBeNull();
+  });
+});

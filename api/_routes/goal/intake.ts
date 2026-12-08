@@ -106,10 +106,12 @@ interface MogoRoundScores {
   exp2: { percentile: number };
 }
 
+type WeekdayShort = (typeof WEEKDAYS)[number]["short"];
+
 interface WeeklyScheduleInput {
   ideal: { university: string; department: string };
   min: { university: string; department: string };
-  studyHours: Record<string, number>;
+  studyHours: Record<WeekdayShort, number>;
   weekSchedule: Record<string, DayPattern>;
 }
 
@@ -300,7 +302,7 @@ const WEEKDAYS = [
   { short: "fri", long: "friday", label: "금요일" },
   { short: "sat", long: "saturday", label: "토요일" },
   { short: "sun", long: "sunday", label: "일요일" },
-];
+] as const;
 
 // onboardingOptions.js WEEK_SCHEDULE_* 상수와 글자 단위로 같다(QA 행293, 원본 계약
 // target/components/IntakeForm.tsx:1814-1920 "0~30, 자정 넘김은 24 가산").
@@ -869,13 +871,20 @@ export function validateIntakeBody(body: unknown) {
   if (!isPlainObject(body.studyHours))
     return { error: fail("요일별 자습 시간이 올바르지 않습니다.") };
 
-  const studyHours: Record<string, number> = {};
   for (const { short } of WEEKDAYS) {
     if (!isValidHours(body.studyHours[short], STUDY_HOURS_MAX)) {
       return { error: fail("요일별 자습 시간은 0~24 사이여야 합니다.") };
     }
-    studyHours[short] = Number(body.studyHours[short]);
   }
+  const studyHours: Record<WeekdayShort, number> = {
+    mon: Number(body.studyHours.mon),
+    tue: Number(body.studyHours.tue),
+    wed: Number(body.studyHours.wed),
+    thu: Number(body.studyHours.thu),
+    fri: Number(body.studyHours.fri),
+    sat: Number(body.studyHours.sat),
+    sun: Number(body.studyHours.sun),
+  };
 
   // QA 행293 — 이전 버전의 단일 세트 4필드(dailySchedule)는 더 이상 받지 않는다.
   // weekSchedule 이 없는 요청(구버전 클라이언트가 여전히 dailySchedule 을 보내는 경우
@@ -1194,7 +1203,7 @@ export function buildWeeklySchedule({
 }: WeeklyScheduleInput) {
   const selfStudyHours: Record<string, number> = {};
   for (const { short, long } of WEEKDAYS) {
-    selfStudyHours[long] = studyHours[short]!;
+    selfStudyHours[long] = studyHours[short];
   }
 
   return calculateWeekSchedule({
@@ -1235,7 +1244,6 @@ export async function regenerateDirectionReports(
       naesinScores: savedRow.naesin_scores,
       mockExamScores: savedRow.mock_exam_scores,
       legacyEntry,
-      gradePercentile: GRADE_PERCENTILE,
     });
     await saveGoalDirectionReport(supabaseAdmin, profileId, {
       kind,

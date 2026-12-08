@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import type { ReactNode, RefObject } from "react";
 import {
   forwardRef,
@@ -30,7 +31,6 @@ import EvaluationBranchActions from "@/components/performance/step5/EvaluationBr
 import EvaluationReportModal from "@/components/performance/step5/EvaluationReportModal";
 import SubmissionForm, {
   type SubmissionFieldValues,
-  type SubmissionSchema,
 } from "@/components/performance/step5/SubmissionForm";
 import { usePerformanceShell } from "@/context/PerformanceShellContext";
 import { useSession } from "@/context/SessionContext";
@@ -49,14 +49,12 @@ import {
 } from "@/lib/performance/guideUpload";
 import { pickKnownSchoolType } from "@/lib/performance/schoolType";
 import { fetchSessionDetail } from "@/lib/performance/session";
-import {
-  fetchSubmissionForm,
-  saveSubmission,
-} from "@/lib/performance/submission";
+import { saveSubmission } from "@/lib/performance/submission";
 import { recommendTopics } from "@/lib/performance/topics";
 import type { EvaluationReport, Topic } from "@/lib/performance/types";
 import {
   performanceBootstrapQueryOptions,
+  performanceSubmissionFormQueryOptions,
   queryClient,
 } from "@/lib/queryClient";
 import {
@@ -726,15 +724,9 @@ export default function PerformanceChatPage() {
   //   그리면 문항형 학생에게 없는 칸을 보여 주고 저장은 `400 UNKNOWN_FIELD`로 죽는다.
   //   `submissionValue`가 **평가 슬라이스와 독립된 축**인 것이 중요하다 — `추가 평가 받기`가
   //   `evaluationPhase`만 `'idle'`로 되돌려도 작성값이 그대로 남아 폼이 복원된다(§12.2 L2372).
-  const [submissionSchema, setSubmissionSchema] =
-    useState<SubmissionSchema | null>(null);
   const [submissionValue, setSubmissionValue] = useState<SubmissionFieldValues>(
     {},
   );
-  const [submissionLoadError, setSubmissionLoadError] = useState<string | null>(
-    null,
-  );
-  const [submissionLoadToken, setSubmissionLoadToken] = useState(0);
   const [savingDraft, setSavingDraft] = useState(false);
   const [submittingWork, setSubmittingWork] = useState(false);
   // `savingDraft`/`submittingWork` state는 렌더용이고, 아래 가드(`handleSaveDraft`/
@@ -869,11 +861,19 @@ export default function PerformanceChatPage() {
     setQuotaBannerVisible,
   ]);
 
+  // 계정이나 토큰이 바뀌면 새 판정이 끝날 때까지 다시 로딩으로 둔다.
+  const [bootstrapKey, setBootstrapKey] = useState({ accessToken, userId });
+  if (
+    bootstrapKey.accessToken !== accessToken ||
+    bootstrapKey.userId !== userId
+  ) {
+    setBootstrapKey({ accessToken, userId });
+    if (accessToken) setBootstrapLoading(true);
+  }
+
   useEffect(() => {
     let alive = true;
     if (!accessToken) return undefined;
-
-    setBootstrapLoading(true);
 
     (async () => {
       try {
@@ -980,42 +980,28 @@ export default function PerformanceChatPage() {
    * 서버가 스키마와 **이어서 쓸 초안**을 함께 준다. 화면이 이미 값을 들고 있으면 덮어쓰지
    * 않는다 — 재시도 조회가 작성 중인 원고를 서버 스냅샷으로 되돌리면 안 된다.
    */
-  // biome-ignore lint/correctness/useExhaustiveDependencies: TODO(useEffectEvent) submissionSchema는 의도적으로 deps에서 뺐다(위 주석) — 성공 직후 재실행돼 같은 GET을 두 번 쏘는 걸 막는다. 재조회 트리거는 submissionLoadToken 하나뿐이다.
-  useEffect(() => {
-    if (designPhase !== "ready" || !accessToken || !createdSession)
-      return undefined;
-
-    let alive = true;
-    setSubmissionLoadError(null);
-
-    (async () => {
-      try {
-        const data = await fetchSubmissionForm({
-          accessToken,
-          sessionId: createdSession.id,
-        });
-        if (!alive) return;
-        setSubmissionSchema(data.schema);
-        setSubmissionValue((prev) =>
-          Object.keys(prev).length ? prev : data.submission?.fields || {},
-        );
-      } catch (error) {
-        const failure = isThrownFields(error) ? error : null;
-        if (!alive) return;
-        // 서버는 원 예외를 응답에 싣지 않는다(§8.6 공통 규약) — 콘솔에만 코드를 남긴다.
-        console.error("[performance] 제출폼 조회 실패:", failure?.code, error);
-        setSubmissionLoadError(
-          failure?.userMessage || SUBMISSION_LOAD_FAILED_FALLBACK,
-        );
-      }
-    })();
-
-    return () => {
-      alive = false;
-    };
-    // 결과 상태(`submissionSchema`)는 의존성에 넣지 않는다 — 넣으면 성공 직후 이펙트가 다시
-    // 돌아 같은 GET을 두 번 쏜다. 재조회 트리거는 `submissionLoadToken` 하나뿐이다.
-  }, [designPhase, accessToken, createdSession, submissionLoadToken]);
+  const submissionQuery = useQuery(
+    performanceSubmissionFormQueryOptions(
+      createdSession?.id ?? null,
+      designPhase === "ready" && !!accessToken,
+    ),
+  );
+  const submissionSchema = submissionQuery.data?.schema ?? null;
+  // 새 응답이 올 때마다 한 번만 값을 맞춘다. 화면이 이미 값을 들고 있으면 덮어쓰지 않는다.
+  const [appliedSubmission, setAppliedSubmission] =
+    useState<typeof submissionQuery.data>(undefined);
+  if (submissionQuery.data && submissionQuery.data !== appliedSubmission) {
+    const data = submissionQuery.data;
+    setAppliedSubmission(data);
+    setSubmissionValue((prev) =>
+      Object.keys(prev).length ? prev : data.submission?.fields || {},
+    );
+  }
+  // 조회가 새로 시작되면(다시 불러오기) 쿼리가 오류를 비운다.
+  const submissionLoadError = submissionQuery.isError
+    ? (isThrownFields(submissionQuery.error) ? submissionQuery.error : null)
+        ?.userMessage || SUBMISSION_LOAD_FAILED_FALLBACK
+    : null;
 
   /** 세션 생성/이어받기 1회. `action`은 `sessionStartMode`가 정한다(아래 주석). */
   async function postSession(
@@ -1026,7 +1012,6 @@ export default function PerformanceChatPage() {
       api
         .post("performance/session", {
           json: { action, basicInfo: values },
-          headers: { Authorization: `Bearer ${accessToken}` },
         })
         .json(sessionWriteResponse),
     );
@@ -1126,7 +1111,6 @@ export default function PerformanceChatPage() {
 
     try {
       const data = await recommendTopics({
-        accessToken,
         sessionId: activeSession.id,
       });
 
@@ -1185,13 +1169,11 @@ export default function PerformanceChatPage() {
 
     try {
       const attachmentIds = await uploadGuidePhotos({
-        accessToken,
         sessionId: createdSession.id,
         files,
       });
 
       await analyzeGuideUpload({
-        accessToken,
         sessionId: createdSession.id,
         attachmentIds,
       });
@@ -1222,7 +1204,6 @@ export default function PerformanceChatPage() {
 
     try {
       await submitManualGuide({
-        accessToken,
         sessionId: createdSession.id,
         freetext,
       });
@@ -1290,7 +1271,6 @@ export default function PerformanceChatPage() {
 
     try {
       const data = await requestDesignReport({
-        accessToken,
         sessionId: activeSession.id,
         topicId: topic.id,
       });
@@ -1402,7 +1382,6 @@ export default function PerformanceChatPage() {
 
     try {
       const data = await requestEvaluation({
-        accessToken,
         sessionId: createdSession.id,
         submissionId: targetSubmissionId,
       });
@@ -1470,7 +1449,6 @@ export default function PerformanceChatPage() {
 
     try {
       const data = await saveSubmission({
-        accessToken,
         sessionId: createdSession.id,
         fields,
         mode: "draft",
@@ -1519,7 +1497,6 @@ export default function PerformanceChatPage() {
 
     try {
       const data = await saveSubmission({
-        accessToken,
         sessionId: createdSession.id,
         fields,
         mode: "submit",
@@ -1547,7 +1524,7 @@ export default function PerformanceChatPage() {
 
   /** 제출폼 재료 조회 실패 후 재시도. 값·스키마를 비우지 않는다(있으면 그대로 유지). */
   function handleRetrySubmissionLoad() {
-    setSubmissionLoadToken((n) => n + 1);
+    void submissionQuery.refetch();
   }
 
   /**
@@ -1619,7 +1596,6 @@ export default function PerformanceChatPage() {
       let data: z.output<typeof finalizeResponse> | undefined;
       try {
         data = await finalizeSubmission({
-          accessToken,
           sessionId: createdSession.id,
           submissionId: evaluatedSubmissionId,
           action,
@@ -1638,7 +1614,6 @@ export default function PerformanceChatPage() {
           throw error;
         keptPointer = true;
         data = await finalizeSubmission({
-          accessToken,
           sessionId: createdSession.id,
           submissionId: failure.finalSubmissionId,
           action,
@@ -1730,9 +1705,7 @@ export default function PerformanceChatPage() {
     setDesignError(null);
     setDesignModalOpen(false);
 
-    setSubmissionSchema(null);
     setSubmissionValue({});
-    setSubmissionLoadError(null);
     setSubmissionSaveError(null);
     setSubmissionSubmitError(null);
     setSubmissionSavedAt(null);
@@ -1840,11 +1813,7 @@ export default function PerformanceChatPage() {
     entryDispatch({ type: "resumeStart" });
 
     try {
-      // 이 함수는 bootstrapLoading이 false로 바뀐 뒤(§5.4 진입 분기 판정 이펙트)에만
-      // 호출된다 — 그 이펙트는 bootstrap 조회(accessToken 필수, 위 이펙트)가 끝난 뒤에만
-      // bootstrapLoading을 false로 내리므로 이 시점의 accessToken은 항상 존재한다.
       const data = await fetchSessionDetail({
-        accessToken: accessToken as string,
         sessionId,
       });
       applyResumedSession(data);

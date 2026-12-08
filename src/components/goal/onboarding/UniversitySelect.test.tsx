@@ -108,3 +108,56 @@ describe("UniversitySelect 읽기", () => {
     expect(await screen.findByText("경영학과")).toBeInTheDocument();
   });
 });
+
+describe("UniversitySelect 입력창 동기화", () => {
+  it("외부에서 선택된 대학이 바뀌면 입력창 글자도 그 대학으로 맞춘다", () => {
+    const { rerender } = render(
+      <UniversitySelect
+        target="upper"
+        value={{ university: "서울대학교", department: "" }}
+        onChange={vi.fn()}
+      />,
+      { wrapper: QueryTestProvider },
+    );
+    const input = screen.getByRole("combobox", { name: "상한 목표 대학교" });
+    expect(input).toHaveValue("서울대학교");
+    fireEvent.change(input, { target: { value: "연세" } });
+    expect(input).toHaveValue("연세");
+
+    rerender(
+      <UniversitySelect
+        target="upper"
+        value={{ university: "고려대학교", department: "" }}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole("combobox", { name: "상한 목표 대학교" }),
+    ).toHaveValue("고려대학교");
+  });
+
+  it("입력을 지우면 디바운스 검색어도 비워져 검색을 멈춘다", async () => {
+    respond({
+      "admission/university-search": {
+        items: [{ university_name: "서울대학교", department_name: "경영학과" }],
+      },
+    });
+    render(
+      <UniversitySelect
+        target="upper"
+        value={{ university: "", department: "" }}
+        onChange={vi.fn()}
+      />,
+      { wrapper: QueryTestProvider },
+    );
+    const input = screen.getByRole("combobox", { name: "상한 목표 대학교" });
+    fireEvent.change(input, { target: { value: "서울" } });
+    expect(await screen.findByText("서울대학교")).toBeInTheDocument();
+    mocks.get.mockClear();
+
+    fireEvent.change(input, { target: { value: "" } });
+    fireEvent.change(input, { target: { value: "서울" } });
+    // 비웠다가 다시 입력하면 이전 검색어가 남아 있지 않고 디바운스를 다시 기다린다.
+    expect(mocks.get).not.toHaveBeenCalled();
+  });
+});

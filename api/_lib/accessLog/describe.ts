@@ -79,6 +79,7 @@ const MENU_LABELS: Record<string, string> = {
   coaching: "코칭",
   coachingPdf: "코칭 PDF",
   coachingReport: "코칭 리포트",
+  coachingReportPdf: "코칭 리포트 PDF",
   coachingService: "코칭 서비스",
   counselStatus: "상담 상태",
   studentDetail: "학생 상세",
@@ -174,7 +175,13 @@ export function contentSummary(entry: AccessLogContentInput): string {
   } else if (entry.action === "export" && entry.rowCount !== null) {
     detail = `반 ${entry.rowCount}`;
   }
-  return detail === "" ? label : `${label} (${detail})`;
+  const text = detail === "" ? label : `${label} (${detail})`;
+  // adminWrite 가 meta.status 에 HTTP 상태를 숫자로 남긴다. 문자열 status 는 다른 뜻이라 건드리지 않는다.
+  const status = entry.meta?.status;
+  if (typeof status === "number" && status >= 400) {
+    return `${text} 실패(${status})`;
+  }
+  return text;
 }
 
 export function actionsOfKind(kind: AccessLogKind): string[] {

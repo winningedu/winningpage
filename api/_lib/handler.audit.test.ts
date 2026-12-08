@@ -227,7 +227,7 @@ describe("종료 경로마다 한 줄", () => {
   });
 
   test("권한 키 함수가 던진 400 은 대상 메뉴가 없어 남기지 않는다", async () => {
-    const { RouteParamError } = await import("./handler.js");
+    const { RouteParamError } = await import("./hono/routeParam.js");
     const r = await call(
       route({
         permission: {

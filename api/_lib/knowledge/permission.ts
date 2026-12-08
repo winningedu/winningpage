@@ -3,7 +3,7 @@
 
 import type { Context } from "hono";
 import { SECTIONS } from "../admin-sections/registry.js";
-import { RouteParamError } from "../handler.js";
+import { RouteParamError } from "../hono/routeParam.js";
 
 const KNOWLEDGE_TABLE = "winning_assessment_knowledge_items";
 

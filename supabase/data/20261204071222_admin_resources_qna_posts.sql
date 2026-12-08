@@ -8,3 +8,4 @@ insert into public.admin_resources (key, group_title, label, sort_order, is_acti
 
 -- 실행 기록
 -- 2026-12-04 dev(gjowqdiopinhixfivnkx): admin_resources qnaPosts 0행 > 1행(온라인문의, 350). 다시 실행해도 변화 없음.
+-- 2026-12-04 Winning prod(ykrpjcsubmbenfcnwlzd), Schoolmentor prod(aalujumpwlnwlemnqrus): admin_resources qnaPosts 0행 > 1행.

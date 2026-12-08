@@ -1,3 +1,13 @@
+import { GRADE_PERCENTILE } from "../../../src/lib/goal/calc/jeongsi.js";
+import type {
+  DirectionReportDocument,
+  DirectionSourceType,
+  InquiryTrack,
+  NaesinSubjectGroup,
+  ReportKind,
+  SubjectGradeItem,
+} from "./directionReportSchema.js";
+
 interface SubjectAverageItem {
   key: string;
   label: string;
@@ -17,51 +27,6 @@ interface SubjectAverageItem {
 // 새 shape을 우선 쓰고 없으면 기존 shape(과목 4개 flat 등급 / 등급→백분위 근사)으로
 // 동작해야 한다(팀장 지시). 두 어댑터가 그 분기를 전담하고, assembleReport 이후
 // 원본 포팅 로직은 shape을 모른다.
-
-export type ReportKind = "naesin" | "jungsi";
-export type DirectionSourceType = "intake" | "naesin" | "mogo";
-export type InquiryTrack = "과탐" | "사탐" | "";
-
-export type NaesinSubjectGroup =
-  | "국어군"
-  | "수학군"
-  | "영어군"
-  | "사회·역사군"
-  | "과학군"
-  | "제2외국어군";
-
-export interface SubjectGradeItem {
-  key: string;
-  label: string;
-  grade: number | null;
-  // 정시 카드 백분위 병기("백분위 88 · 3등급") 전용 — 원본에는 없는 필드.
-  // 밴드·유형 판정에는 쓰지 않는다(등급만 쓴다, §4.2 그대로).
-  percentile?: number | null;
-  track?: InquiryTrack;
-  group?: NaesinSubjectGroup;
-  groupLabel?: NaesinSubjectGroup;
-}
-
-export interface DirectionReportDocument {
-  kind: ReportKind;
-  sourceType: DirectionSourceType;
-  sourceLabel: string;
-  generatedAt: string;
-  scaleMax: 5 | 9;
-  overallAverage: number | null;
-  subjectAverage: SubjectGradeItem[];
-  studentType: { title: string; summary: string };
-  subjectReports: {
-    key: string;
-    label: string;
-    grade: number | null;
-    percentile: number | null;
-    pyramidLevel: number | null;
-    status: string;
-    direction: string;
-    books: string[];
-  }[];
-}
 
 export type GradeBand = "top" | "mid" | "low" | "none";
 
@@ -124,7 +89,6 @@ export interface BuildGoalDirectionReportArgs {
   naesinScores?: unknown;
   mockExamScores?: unknown;
   legacyEntry?: LegacyScoreEntry;
-  gradePercentile?: Record<number, { min: number; max: number }>;
 }
 
 export interface BuiltDirectionReport {
@@ -745,11 +709,10 @@ export function buildGoalDirectionReport(
     return { payload, snapshot: resolved.snapshot };
   }
 
-  // biome-ignore lint/style/noNonNullAssertion: gradePercentile은 kind==='jungsi' 호출부(report.ts)가 항상 GRADE_PERCENTILE 상수를 넘긴다.
   const resolved = resolveJungsiSubjectAverage(
     args.mockExamScores,
     args.legacyEntry,
-    args.gradePercentile!,
+    GRADE_PERCENTILE,
   );
   const payload = assembleDirectionReport({
     kind: "jungsi",
@@ -759,4 +722,17 @@ export function buildGoalDirectionReport(
     scaleMax: resolved.scaleMax,
   });
   return { payload, snapshot: resolved.snapshot };
+}
+
+/** 저장된 리포트 payload → 과목 카드 배지 문자열. 내신은 등급만, 정시는 "백분위 N · M등급"(§설계 5). */
+export function formatSubjectBadge(
+  kind: ReportKind,
+  grade: number | null | undefined,
+  percentile: number | null | undefined,
+) {
+  if (grade == null) return "미입력";
+  if (kind === "naesin") return `${grade.toFixed(2)} 등급`;
+  return percentile != null
+    ? `백분위 ${percentile} · ${grade}등급`
+    : `${grade}등급`;
 }

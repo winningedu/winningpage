@@ -285,8 +285,8 @@ export const requireSignupEnabledMiddleware: MiddlewareFunction = async () => {
 };
 
 // 2c) /online-inquiry — 카카오톡 채널 상담 랜딩 게이트. site.company.kakaoChannelUrl이
-// 없으면(스쿨멘토처럼 카카오 채널 자체가 없는 사이트) 안내 문구만 남는 죽은
-// 페이지가 되므로 홈으로 되돌린다. site.company는 빌드타임 상수라 DB 조회 없이
+// 없는 사이트에서는 안내 문구만 남는 죽은 페이지가 되므로 홈으로 되돌린다. 스쿨멘토는
+// 위닝에듀 상담 채널을 같이 쓴다(sites.ts 결정 1, 2026-11-05). site.company는 빌드타임 상수라 DB 조회 없이
 // 동기 판정한다(async는 다른 미들웨어들과 시그니처를 맞추기 위함).
 export const requireOnlineInquiryAvailableMiddleware: MiddlewareFunction =
   async () => {

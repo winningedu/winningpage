@@ -24,6 +24,9 @@ import {
 import { publicFactory } from "../hono/factory.js";
 import { methodNotAllowed, problemResponse } from "../hono/problem.js";
 import { publicRoute } from "../hono/public.js";
+import { nodeHeaders } from "../hono/request.js";
+import { takeIpAttempt } from "../ipAttempt.js";
+import { getClientIp } from "../phoneCode.js";
 import { renderReportPdf } from "./render.js";
 import {
   buildContentDispositionHeader,
@@ -50,7 +53,15 @@ const rateLimiter = createSlidingWindowRateLimiter(
   REPORT_PDF_RATE_LIMIT_WINDOW_MS,
 );
 
-function isFormRequest(c: Context): boolean {
+// 토큰 검증(auth.getUser)은 잘못된 토큰에도 Supabase 인증 호출을 쓴다. 사용자 한도는 사용자 id 가 있어야 걸리므로 그 앞을 IP 로 막는다.
+// 한 학교 NAT 뒤 여러 학생이 함께 받아도 걸리지 않게 넉넉하게 잡았고, 사용자당 1분 5회 한도는 그대로다.
+const REPORT_PDF_IP_LIMIT = {
+  scope: "report-pdf",
+  max: 60,
+  windowSeconds: 60,
+};
+
+export function isFormRequest(c: Context): boolean {
   return (c.req.header("content-type") ?? "").includes(
     "application/x-www-form-urlencoded",
   );
@@ -70,7 +81,7 @@ function fail(c: Context, status: number, message: string, code: string) {
 }
 
 /** 폼 또는 JSON 본문. 읽지 못하면 비어 있는 것으로 본다. */
-async function readBody(c: Context): Promise<unknown> {
+export async function readBody(c: Context): Promise<unknown> {
   const type = c.req.header("content-type") ?? "";
   try {
     if (type.includes("application/json")) return await c.req.json();
@@ -89,6 +100,22 @@ export const reportPdf = publicFactory
     const { html, filename, token, baseUrl } = reportPdfBody.parse(
       await readBody(c),
     );
+
+    // 토큰 없는 요청과 잘못된 토큰도 모두 세도록 다른 검사보다 먼저 센다.
+    const ip = getClientIp({ headers: nodeHeaders(c) });
+    if (!ip) {
+      return fail(c, 400, "요청 위치를 확인할 수 없어요.", "CLIENT_IP_MISSING");
+    }
+    if (
+      !(await takeIpAttempt(c.var.supabaseAdmin(), ip, REPORT_PDF_IP_LIMIT))
+    ) {
+      return fail(
+        c,
+        429,
+        "요청이 너무 잦습니다. 1분 뒤 다시 시도해 주세요.",
+        REPORT_PDF_ERROR.RATE_LIMITED,
+      );
+    }
 
     if (!token) {
       return fail(c, 401, "로그인이 필요합니다.", PROBLEM_CODE.UNAUTHENTICATED);

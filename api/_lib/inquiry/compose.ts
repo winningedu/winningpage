@@ -2,6 +2,8 @@
 // 판단은 bootstrap, views, assets 의 순수 함수에 둔다.
 
 import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
+import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
+import { loadMemberTimeZone } from "../growth/memberZone.js";
 import { ProblemError } from "../hono/problem.js";
 import {
   findProgramAccessRow,
@@ -53,6 +55,14 @@ export interface SessionParts {
 export interface HandoffSource {
   reports: GrowthReportRow[];
   planItems: PlanItemRow[];
+}
+
+/** 수신 8종 조립 입력. timeZone 은 회원 시간대(profiles.time_zone)다. */
+export interface HandoffViewInput {
+  grade: string | null;
+  target: { area: Area; subject: string | null } | null;
+  nowIso: string;
+  timeZone: string;
 }
 
 /** 라우트가 던지는 도메인 problem. extra 는 problem 확장 멤버다(code, status 같은 표준 이름은 쓸 수 없다). */
@@ -161,11 +171,7 @@ export async function loadHandoffSource(
 /** 읽은 결과에서 수신 8종을 만든다. 완료 회차나 학년이 없으면 null. */
 export function buildHandoffView(
   source: HandoffSource | null,
-  input: {
-    grade: string | null;
-    target: { area: Area; subject: string | null } | null;
-    nowIso: string;
-  },
+  input: HandoffViewInput,
 ): HandoffView | null {
   if (!source) return null;
   return buildHandoffForSession({
@@ -174,6 +180,7 @@ export function buildHandoffView(
     sessionGrade: asGradeLabel(input.grade),
     target: input.target,
     nowIso: input.nowIso,
+    timeZone: input.timeZone,
   });
 }
 
@@ -181,13 +188,13 @@ export function buildHandoffView(
 export async function loadHandoffView(
   db: Db,
   userId: string,
-  input: {
-    grade: string | null;
-    target: { area: Area; subject: string | null } | null;
-    nowIso: string;
-  },
+  input: Omit<HandoffViewInput, "timeZone">,
 ): Promise<HandoffView | null> {
-  return buildHandoffView(await loadHandoffSource(db, userId), input);
+  const [source, timeZone] = await allInOrder(
+    loadHandoffSource(db, userId),
+    loadMemberTimeZone(db, userId),
+  );
+  return buildHandoffView(source, { ...input, timeZone });
 }
 
 export async function loadAssetViews(

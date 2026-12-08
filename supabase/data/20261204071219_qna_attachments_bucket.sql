@@ -16,3 +16,4 @@ set public = excluded.public,
 
 -- 실행 기록
 -- 2026-12-04 dev(gjowqdiopinhixfivnkx): storage.buckets qna-attachments 0행 > 1행(31457280 바이트, image/jpeg, image/png, application/pdf). 다시 실행해도 변화 없음.
+-- 2026-12-04 Winning prod(ykrpjcsubmbenfcnwlzd), Schoolmentor prod(aalujumpwlnwlemnqrus): storage.buckets qna-attachments 0행 > 1행.

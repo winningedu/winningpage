@@ -12,10 +12,10 @@ import {
   studentSearchQuery,
 } from "../../../shared/student/contract.js";
 import type { Tables } from "../../../src/types/database.types.js";
-import { RouteParamError } from "../../_lib/handler.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { RouteParamError } from "../../_lib/hono/routeParam.js";
 import { validate } from "../../_lib/hono/validate.js";
 
 const searchGuard = admin({

@@ -38,6 +38,8 @@ vi.mock("@/config/site", () => ({
   site: {
     brandName: "스쿨멘토",
     logo: { horizontal: "/images/schoolmentor-logo-horizontal.png" },
+    // 콘솔 리포트 보기가 import 하는 성장설계 리포트 본문이 불러올 때 문구 규칙을 읽는다.
+    features: { stripWinningPrefix: true },
   },
 }));
 

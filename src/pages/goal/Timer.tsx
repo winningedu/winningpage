@@ -1,6 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { z } from "zod";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import AddSubjectButton from "@/components/goal/study/AddSubjectButton";
 import AddSubjectModal from "@/components/goal/study/AddSubjectModal";
@@ -19,14 +18,16 @@ import {
 } from "@/lib/goal/calc/index.js";
 import {
   addGoalTimerSubject,
-  fetchGoalTimer,
+  type fetchGoalStudent,
   setGoalTimerTarget,
   startGoalTimer,
   stopGoalTimer,
 } from "@/lib/goalApi";
-import { goalStudentQueryOptions } from "@/lib/queryClient";
+import {
+  goalStudentQueryOptions,
+  goalTimerQueryOptions,
+} from "@/lib/queryClient";
 import { ymdIn } from "@/lib/time/day";
-import type { timerSummary } from "../../../shared/goal/timer.js";
 
 // 열공 타이머(#25) 기본 4과목 스톱워치 2×2(420×241) + 전체 합계 바(860×100) + 오늘 세션
 // 기록 패널(420×382). part-09 §45~144. QA B9(2026-08-27)로 "+ 과목 추가"가 생겨 카드
@@ -39,8 +40,6 @@ import type { timerSummary } from "../../../shared/goal/timer.js";
 // setInterval이 하는 일은 화면 갱신 트리거(tick)뿐이고, 실제 누적은 항상 서버 재조회로
 // 확정된다(폴링·visibilitychange·start/stop 직후 reload).
 // GET /api/goal/timer 응답(camelCase) — api/_routes/goal/timer.js 헤더 주석 참고.
-type GoalTimerSummaryBody = z.output<typeof timerSummary>;
-
 interface TimerSummary {
   date: string;
   running: { subject: string; startedAt: string } | null;
@@ -52,24 +51,53 @@ interface TimerSummary {
 
 const POLL_INTERVAL_MS = 20 * 1000; // GET 폴링 15~30초 범위(임무 지시)
 
-export default function Timer() {
-  const [summary, setSummary] = useState<TimerSummary | null>(null);
-  const [clockOffsetMs, setClockOffsetMs] = useState(0);
-  const [idealTodayHours, setIdealTodayHours] = useState<number | null>(null);
-  const [loadError, setLoadError] = useState(false);
-  const [addSubjectOpen, setAddSubjectOpen] = useState(false);
-  const [, setTick] = useState(0);
-  const pendingRef = useRef(false);
+// 오늘 요일 이상 목표 총합(과목별 목표 기본값 산출용, 저장하지 않는 파생값).
+// 학생 응답이 없거나 온보딩 전이면 null이다.
+function deriveIdealTodayHours(
+  goalStudentResult: Awaited<ReturnType<typeof fetchGoalStudent>> | undefined,
+): number | null {
+  if (goalStudentResult?.kind !== "onboarded") return null;
+  // goalApi.ts는 weeklySchedule을 Record<string, unknown>으로만 선언한다(넓은 계약).
+  // 실제 값 모양은 Dashboard.tsx가 이미 쓰는 {ideal, min} 레코드와 같다.
+  const weeklySchedule = (goalStudentResult.student?.weeklySchedule ||
+    {}) as Record<string, { ideal: number; min: number } | undefined>;
+  // getDayIndexFromYMDServer는 항상 0~6을 반환하고 VIRTUAL_DAY_NAMES는 7개 고정이다.
+  const dayName =
+    VIRTUAL_DAY_NAMES[
+      getDayIndexFromYMDServer(
+        ymdIn(new Date(), goalStudentResult.student.timeZone),
+      )
+    ]!;
+  const idealToday = weeklySchedule?.[dayName]?.ideal;
+  return typeof idealToday === "number" ? idealToday : null;
+}
 
-  const applySummary = useCallback((body: GoalTimerSummaryBody) => {
+export default function Timer() {
+  const [addSubjectOpen, setAddSubjectOpen] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const pendingRef = useRef(false);
+  const qc = useQueryClient();
+
+  // 타이머 요약은 ['goal','timer'] 쿼리가 맡는다. 실패하면 이전 요약을 둔 채 안내 문구만
+  // 보이고(isError), 다시 성공하면 사라진다.
+  const { userId } = useAuth();
+  const timerOptions = goalTimerQueryOptions(userId);
+  const {
+    data: snapshot,
+    isError: loadError,
+    refetch,
+  } = useQuery(timerOptions);
+
+  const summary = useMemo<TimerSummary | null>(() => {
+    if (!snapshot) return null;
+    const body = snapshot.summary;
     const subjectSeconds: Record<string, number> = {};
     for (const row of body.subjects || [])
       subjectSeconds[row.subject] = row.seconds;
     const subjectTargets: Record<string, number> = {};
     for (const row of body.targets || [])
       subjectTargets[row.subject] = row.targetHours;
-
-    setSummary({
+    return {
       date: body.date,
       running: body.running || null,
       subjectSeconds,
@@ -78,49 +106,24 @@ export default function Timer() {
       visibleSubjects: body.visibleSubjects?.length
         ? body.visibleSubjects
         : DEFAULT_TIMER_SUBJECTS,
-    });
-    setClockOffsetMs(new Date(body.serverNow).getTime() - Date.now());
-    setLoadError(false);
-  }, []);
+    };
+  }, [snapshot]);
+  // 마지막 응답의 serverNow − 응답을 받은 순간의 내 시각.
+  const clockOffsetMs = snapshot
+    ? new Date(snapshot.summary.serverNow).getTime() - snapshot.receivedAtMs
+    : 0;
 
   const reload = useCallback(async () => {
-    const result = await fetchGoalTimer();
-    if (result.kind === "success") {
-      applySummary(result.summary);
-    } else if (result.kind !== "no-session" && result.kind !== "not-allowed") {
-      setLoadError(true);
-    }
-  }, [applySummary]);
+    await refetch();
+  }, [refetch]);
 
-  // 최초 로드(타이머 요약)는 reload()가, 오늘 요일 이상 목표 총합(과목별 목표
-  // 기본값 산출용, 저장하지 않는 파생값)은 ['goal','student'] 쿼리 캐시(아래
-  // useQuery)가 각각 맡는다.
-  useEffect(() => {
-    reload();
-  }, [reload]);
-
-  // 캐시(src/lib/queryClient.ts)를 그대로 구독한다 — goal 진입 시 미들웨어·
+  // 오늘 요일 이상 목표 총합(과목별 목표 기본값 산출용, 저장하지 않는 파생값)은
+  // ['goal','student'] 쿼리 캐시를 그대로 구독한다 — goal 진입 시 미들웨어·
   // Dashboard.tsx가 이미 채워둔 응답을 재사용해 이 페이지 전용 재요청을 없앤다
   // (명세 B-3 §5, 캐시 키의 userId는 리뷰 C1).
-  const { userId } = useAuth();
   const { data: goalStudentResult } = useQuery(goalStudentQueryOptions(userId));
 
-  useEffect(() => {
-    if (goalStudentResult?.kind !== "onboarded") return;
-    // goalApi.ts는 weeklySchedule을 Record<string, unknown>으로만 선언한다(넓은 계약) —
-    // 실제 값 모양은 Dashboard.tsx가 이미 쓰는 {ideal, min} 레코드와 같다.
-    const weeklySchedule = (goalStudentResult.student?.weeklySchedule ||
-      {}) as Record<string, { ideal: number; min: number } | undefined>;
-    // getDayIndexFromYMDServer는 항상 0~6을 반환하고 VIRTUAL_DAY_NAMES는 7개 고정이다.
-    const dayName =
-      VIRTUAL_DAY_NAMES[
-        getDayIndexFromYMDServer(
-          ymdIn(new Date(), goalStudentResult.student.timeZone),
-        )
-      ]!;
-    const idealToday = weeklySchedule?.[dayName]?.ideal;
-    setIdealTodayHours(typeof idealToday === "number" ? idealToday : null);
-  }, [goalStudentResult]);
+  const idealTodayHours = deriveIdealTodayHours(goalStudentResult);
 
   // 노출 과목 목록(GET /api/goal/timer visibleSubjects, QA B9) — "+ 과목 추가"로 늘어날
   // 수 있어 요일 목표 총합을 나눌 분모가 더 이상 고정 4가 아니다. summary가 아직 없으면
@@ -149,7 +152,7 @@ export default function Timer() {
 
   // 표시용 1초 틱 — 서버 재조회 없이 진행 중 카드의 경과 표시만 갱신한다.
   useEffect(() => {
-    const intervalId = setInterval(() => setTick((t) => t + 1), 1000);
+    const intervalId = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(intervalId);
   }, []);
 
@@ -160,7 +163,9 @@ export default function Timer() {
   // 앱 안 어디에 있어도 실행 중 세션이 있으면 계속 하트비트가 나간다(이중 전송
   // 방지를 위해 이 페이지 쪽 발송은 제거).
 
-  const estimatedNowMs = Date.now() + clockOffsetMs;
+  // 응답을 받은 순간보다 이른 시각으로 세지 않게 둘 중 늦은 쪽을 쓴다.
+  const estimatedNowMs =
+    Math.max(nowMs, snapshot?.receivedAtMs ?? 0) + clockOffsetMs;
   const runningSubject = summary?.running?.subject ?? null;
   const runningStartedAtMs = summary?.running?.startedAt
     ? new Date(summary.running.startedAt).getTime()
@@ -190,11 +195,19 @@ export default function Timer() {
   const handleTargetChange = async (subjectId: string, hours: number) => {
     const result = await setGoalTimerTarget(subjectId, hours);
     if (result.kind === "success") {
-      setSummary((prev) =>
+      qc.setQueryData(timerOptions.queryKey, (prev) =>
         prev
           ? {
               ...prev,
-              subjectTargets: { ...prev.subjectTargets, [subjectId]: hours },
+              summary: {
+                ...prev.summary,
+                targets: [
+                  ...(prev.summary.targets || []).filter(
+                    (row) => row.subject !== subjectId,
+                  ),
+                  { subject: subjectId, targetHours: hours },
+                ],
+              },
             }
           : prev,
       );

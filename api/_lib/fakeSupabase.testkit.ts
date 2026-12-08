@@ -45,11 +45,13 @@ class Query {
   private ambiguousEmbed = false;
   private returnUpdated = false;
   private deleting = false;
+  private db: FakeDb;
+  private table: string;
 
-  constructor(
-    private db: FakeDb,
-    private table: string,
-  ) {}
+  constructor(db: FakeDb, table: string) {
+    this.db = db;
+    this.table = table;
+  }
 
   select(cols = "*") {
     // update(...).select() 는 갱신된 행을 돌려준다(조건부 선점 확인용).

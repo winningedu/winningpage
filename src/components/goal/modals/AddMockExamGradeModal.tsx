@@ -1,5 +1,5 @@
 import type { ChangeEvent } from "react";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import AppModal from "@/components/goal/AppModal";
 import { MOCK_EXAM_ROUNDS } from "@/components/goal/goalFormOptions";
 import ModalField from "@/components/goal/ModalField";
@@ -144,10 +144,18 @@ export default function AddMockExamGradeModal({
 
   // AddNaesinGradeModal과 동일한 이유(AppModal이 open 동안 언마운트되지 않음) — open으로
   // 전환될 때마다 initialEntry 기준으로 폼을 다시 채운다.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: resetForm은 매 렌더 새로 생성되는 클로저라 deps에 넣으면 무한 루프가 된다 — open/initialEntry 변경 시에만 재실행하는 것이 의도.
-  useEffect(() => {
+  const [lastOpened, setLastOpened] = useState<{
+    open: boolean;
+    initialEntry: MockExamEntry | undefined;
+  } | null>(null);
+  if (
+    lastOpened === null ||
+    lastOpened.open !== open ||
+    lastOpened.initialEntry !== initialEntry
+  ) {
+    setLastOpened({ open, initialEntry });
     if (open) resetForm();
-  }, [open, initialEntry]);
+  }
 
   const canSubmit =
     !submitting &&

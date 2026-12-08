@@ -337,15 +337,23 @@ describe("W9a 서비스 상세 창", () => {
   });
 });
 
+// 리포트 본문은 서비스마다 학생 화면 컴포넌트가 그린다(ReportViewer.test). 여기서는 상세 창에서 여는 흐름과 창 틀만 본다.
+const REPORT = {
+  service: "performance",
+  title: "수행평가 리포트",
+  design: null,
+  evaluation: {
+    score: null,
+    summary: "",
+    sections: [{ label: "보완할 점", text: "근거를 더 쓰세요" }],
+  },
+};
+
 describe("W9b 리포트 보기 전용", () => {
   it("리포트 글에 워터마크를 두고 인쇄와 내려받기 버튼을 두지 않는다", async () => {
     render({
       "GET /api/console/coaching/report?studentId=s1&service=goal": {
-        body: {
-          title: "목표관리 리포트",
-          summary: "한 주 요약",
-          sections: [{ title: "보완할 점", text: "근거를 더 쓰세요" }],
-        },
+        body: REPORT,
       },
     });
     const dialog = await openGoal();
@@ -355,9 +363,8 @@ describe("W9b 리포트 보기 전용", () => {
     );
 
     const viewer = await screen.findByRole("dialog", {
-      name: "목표관리 리포트",
+      name: "수행평가 리포트",
     });
-    expect(within(viewer).getByText("한 주 요약")).toBeTruthy();
     expect(within(viewer).getByText("보완할 점")).toBeTruthy();
     expect(within(viewer).getByText("근거를 더 쓰세요")).toBeTruthy();
     expect(
@@ -374,11 +381,7 @@ describe("W9b 리포트 보기 전용", () => {
   it("워터마크는 스크롤하지 않는 칸에 스크롤 칸과 나란히 깔려 글 길이와 상관없이 보이는 쪽을 덮는다", async () => {
     render({
       "GET /api/console/coaching/report?studentId=s1&service=goal": {
-        body: {
-          title: "목표관리 리포트",
-          summary: "",
-          sections: [{ title: "보완할 점", text: "근거를 더 쓰세요" }],
-        },
+        body: REPORT,
       },
     });
     const dialog = await openGoal();
@@ -386,7 +389,7 @@ describe("W9b 리포트 보기 전용", () => {
       within(dialog).getByRole("button", { name: "리포트 보기" }),
     );
     const viewer = await screen.findByRole("dialog", {
-      name: "목표관리 리포트",
+      name: "수행평가 리포트",
     });
     const layer = (await within(viewer).findAllByText(/박지훈.*열람 전용/))[0]
       ?.parentElement as HTMLElement;
@@ -499,14 +502,10 @@ describe("긴 문구가 창 밖으로 넘치지 않는다", () => {
     }
   });
 
-  it("리포트의 제목, 요약, 소제목, 본문에 break-words 를 단다", async () => {
+  it("리포트 제목에 break-words 를 단다", async () => {
     stubApi({
       "GET /api/console/coaching/report?studentId=s1&service=goal": {
-        body: {
-          title: `t${LONG}`,
-          summary: `m${LONG}`,
-          sections: [{ title: `h${LONG}`, text: `b${LONG}` }],
-        },
+        body: { ...REPORT, title: `t${LONG}` },
       },
     });
     renderRoutes(
@@ -526,9 +525,201 @@ describe("긴 문구가 창 밖으로 넘치지 않는다", () => {
       "/p",
     );
 
-    for (const prefix of ["t", "m", "h", "b"]) {
-      const el = await screen.findByText(`${prefix}${LONG}`);
-      expect(el.className, prefix).toContain("break-words");
-    }
+    const el = await screen.findByText(`t${LONG}`);
+    expect(el.className).toContain("break-words");
+  });
+});
+
+// 리포트 목록이 있는 네 서비스(수행평가, 심화탐구, 자기평가, 성장설계): 줄마다 오른쪽 '리포트 보기' 버튼이 그 줄의 리포트를 연다.
+const performanceDetail = {
+  detail: {
+    service: "performance",
+    title: "수행평가 상세",
+    metrics: [{ label: "제출", value: "3건" }],
+    table: {
+      heading: "수행평가 목록",
+      columns: ["과목", "제목", "상태", "점수"],
+      rows: [
+        ["수학", "함수 탐구", "피드백 완료", "80점"],
+        ["영어", "에세이", "피드백 대기", ""],
+        ["과학", "실험 보고", "피드백 대기", ""],
+      ],
+      rowReports: [
+        { id: "p1", design: false, result: true },
+        { id: "p2", design: false, result: false },
+        { id: "p3", design: true, result: false },
+      ],
+    },
+    points: [],
+  },
+};
+
+const renderWindow = (service: string, over: Record<string, ApiHandler>) => {
+  const calls = stubApi({
+    "GET /api/console/me": { body: homeroomMe },
+    ...over,
+  });
+  renderRoutes(
+    [
+      {
+        path: "/p",
+        element: (
+          <ServiceWindow
+            studentId="s1"
+            service={service as "performance"}
+            onClose={vi.fn()}
+          />
+        ),
+      },
+    ],
+    "/p",
+  );
+  return calls;
+};
+
+describe("줄마다 리포트 보기", () => {
+  it("리포트가 있는 줄에만 오른쪽 리포트 보기 버튼을 두고 아래쪽 단일 버튼은 없다", async () => {
+    renderWindow("performance", {
+      "GET /api/console/coaching/service?studentId=s1&service=performance": {
+        body: performanceDetail,
+      },
+    });
+
+    const rows = await screen.findAllByRole("row");
+    // 머리글 줄 하나와 데이터 줄 셋
+    expect(rows).toHaveLength(4);
+    const button = (i: number) =>
+      within(rows[i] as HTMLElement).queryByRole("button", {
+        name: "리포트 보기",
+      });
+    expect(button(1)).toBeTruthy();
+    expect(button(2)).toBeNull();
+    expect(button(3)).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "리포트 보기" })).toHaveLength(
+      2,
+    );
+  });
+
+  it("줄의 버튼은 그 줄의 id 로 리포트를 열고 가장 최근 리포트를 열지 않는다", async () => {
+    const calls = renderWindow("performance", {
+      "GET /api/console/coaching/service?studentId=s1&service=performance": {
+        body: performanceDetail,
+      },
+      "GET /api/console/coaching/report?studentId=s1&service=performance&itemId=p3":
+        {
+          body: {
+            service: "performance",
+            title: "수행평가 리포트",
+            design: { sections: [{ label: "주제", text: "과학 실험 설계" }] },
+            evaluation: null,
+          },
+        },
+    });
+    const rows = await screen.findAllByRole("row");
+    fireEvent.click(
+      within(rows[3] as HTMLElement).getByRole("button", {
+        name: "리포트 보기",
+      }),
+    );
+
+    const viewer = await screen.findByRole("dialog", {
+      name: "수행평가 리포트",
+    });
+    expect(await within(viewer).findByText("과학 실험 설계")).toBeTruthy();
+    expect(calls.map((c) => c.key)).toContain(
+      "GET /api/console/coaching/report?studentId=s1&service=performance&itemId=p3",
+    );
+    expect(
+      calls.some((c) =>
+        c.key.endsWith("/report?studentId=s1&service=performance"),
+      ),
+    ).toBe(false);
+  });
+
+  it("리포트의 한쪽이 없으면 열고 없는 쪽에 없음 라벨을 보인다", async () => {
+    renderWindow("performance", {
+      "GET /api/console/coaching/service?studentId=s1&service=performance": {
+        body: performanceDetail,
+      },
+      "GET /api/console/coaching/report?studentId=s1&service=performance&itemId=p3":
+        {
+          body: {
+            service: "performance",
+            title: "수행평가 리포트",
+            design: { sections: [{ label: "주제", text: "과학 실험 설계" }] },
+            evaluation: null,
+          },
+        },
+    });
+    const rows = await screen.findAllByRole("row");
+    fireEvent.click(
+      within(rows[3] as HTMLElement).getByRole("button", {
+        name: "리포트 보기",
+      }),
+    );
+
+    const viewer = await screen.findByRole("dialog", {
+      name: "수행평가 리포트",
+    });
+    expect(await within(viewer).findByText("결과 리포트 없음")).toBeTruthy();
+    expect(within(viewer).queryByText("설계 리포트 없음")).toBeNull();
+  });
+
+  it.each([
+    ["inquiry", "table"],
+    ["selfeval", "table"],
+    ["growth", "secondTable"],
+  ] as const)(
+    "%s 는 목록 줄마다 버튼이 있고 id 로 그 줄의 리포트를 연다",
+    async (service, slot) => {
+      const list = {
+        heading: "목록",
+        columns: ["가"],
+        rows: [["첫째"], ["둘째"]],
+        rowReports: [
+          { id: "r1", result: true },
+          { id: "r2", result: true },
+        ],
+      };
+      const calls = renderWindow(service, {
+        [`GET /api/console/coaching/service?studentId=s1&service=${service}`]: {
+          body: {
+            detail: {
+              service,
+              title: "상세",
+              metrics: [],
+              table: null,
+              points: [],
+              [slot]: list,
+            },
+          },
+        },
+      });
+      const rows = await screen.findAllByRole("row");
+      expect(
+        screen.getAllByRole("button", { name: "리포트 보기" }),
+      ).toHaveLength(2);
+      fireEvent.click(
+        within(rows[2] as HTMLElement).getByRole("button", {
+          name: "리포트 보기",
+        }),
+      );
+      await waitFor(() =>
+        expect(calls.map((c) => c.key)).toContain(
+          `GET /api/console/coaching/report?studentId=s1&service=${service}&itemId=r2`,
+        ),
+      );
+    },
+  );
+
+  it("목표관리와 학습진단은 아래쪽 단일 리포트 보기 버튼을 그대로 둔다", async () => {
+    renderWindow("goal", {
+      "GET /api/console/coaching/service?studentId=s1&service=goal": {
+        body: goalDetail,
+      },
+    });
+    expect(
+      await screen.findByRole("button", { name: "리포트 보기" }),
+    ).toBeTruthy();
   });
 });

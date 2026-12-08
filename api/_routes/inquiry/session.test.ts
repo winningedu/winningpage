@@ -1,6 +1,6 @@
 // POST /api/inquiry/session 의 이용 게이트와 새 세션 생성 전 한도 확인(Hono 라우트를 루트 앱으로 부른다).
 // 스쿨멘토에서 막히면 기존 코드(403 NO_ENTITLEMENT, 429 QUOTA_EXHAUSTED)에 tenantReason 이 더해진다.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionResponse } from "../../../shared/inquiry/session.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 
@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   resendPendingReplies: vi.fn(),
   createSession: vi.fn(),
   loadSessionParts: vi.fn(),
+  loadMemberTimeZone: vi.fn(),
 }));
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
@@ -40,6 +41,9 @@ vi.mock("../../_lib/inquiry/db.js", () => ({
   loadStudentProfile: mocks.loadStudentProfile,
   replaceAssets: vi.fn(),
   updateSessionInfo: vi.fn(),
+}));
+vi.mock("../../_lib/growth/memberZone.js", () => ({
+  loadMemberTimeZone: mocks.loadMemberTimeZone,
 }));
 vi.mock("../../_lib/inquiry/reply.js", () => ({
   resendPendingReplies: mocks.resendPendingReplies,
@@ -79,6 +83,7 @@ beforeEach(() => {
   mocks.loadGrowthReports.mockResolvedValue([]);
   mocks.loadStudentProfile.mockResolvedValue(null);
   mocks.resendPendingReplies.mockResolvedValue(false);
+  mocks.loadMemberTimeZone.mockResolvedValue("UTC");
 });
 
 describe("inquiry/session 이용 게이트", () => {
@@ -232,5 +237,50 @@ describe("inquiry/session 읽기 시작 순서", () => {
     const res = await post({ action: "create", info: INFO });
     expect(res.status).toBe(200);
     expect(mocks.loadGrowthReports).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("inquiry/session 수신 오래됨 판정의 회원 시간대", () => {
+  const REPORT = {
+    id: "g1",
+    status: "completed",
+    issued_at: "2026-04-06T00:00:00.000Z",
+    narrative_theme: null,
+    grade_subthemes: [],
+    stage: "flower",
+    axis_scores: [],
+    signals: null,
+  };
+  // 서울로는 6개월 경계(10-05T15:00Z)를 지났고 UTC 로는 아직 안 지난 순간이다.
+  const NOW = "2026-10-05T16:00:00.000Z";
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(NOW));
+    mocks.loadGrowthReports.mockResolvedValue([REPORT]);
+    mocks.loadStudentProfile.mockResolvedValue({
+      grade: "고2",
+      semester: 1,
+      career: null,
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ["Asia/Seoul", true],
+    ["UTC", false],
+  ])("회원 시간대 %s 이면 stale 은 %s 다", async (zone, stale) => {
+    mocks.loadMemberTimeZone.mockResolvedValue(zone);
+    const res = await post({ action: "resume" });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ handoff: { stale } });
+  });
+
+  it("회원 시간대가 올바르지 않으면 500 이고 대체값을 쓰지 않는다", async () => {
+    mocks.loadMemberTimeZone.mockResolvedValue("KST");
+    const res = await post({ action: "resume" });
+    expect(res.status).toBe(500);
   });
 });

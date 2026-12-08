@@ -25,11 +25,12 @@ vi.mock("../supabaseAdmin.js", () => ({
 // vitest.setup.ts 가 기본으로 끈 실제 감사 적재 모듈을 쓴다.
 vi.unmock("../accessLog/adminWrite.js");
 
-import { defineHandler, RouteParamError } from "../handler.js";
+import { defineHandler } from "../handler.js";
 import { QaBlockedError } from "../qaAccount.js";
 import { admin, createAdminApp } from "./admin.js";
 import { methodNotAllowed } from "./problem.js";
 import { createRootApp } from "./root.js";
+import { RouteParamError } from "./routeParam.js";
 import { validate } from "./validate.js";
 
 const ID = "7f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";

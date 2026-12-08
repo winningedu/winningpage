@@ -2046,11 +2046,15 @@ export function AdminLayout() {
 
           <main>
             <div className="min-h-[calc(100vh-3.5rem)] px-4 py-8 xl:px-7">
-              <SectionEditAccessProvider value={canEdit}>
-                <MenuEditAccessProvider value={canEditMenu}>
-                  <Outlet />
-                </MenuEditAccessProvider>
-              </SectionEditAccessProvider>
+              {/* 세션이 끝나면(로그아웃) 섹션을 내린다. 남겨 두면 캐시가 비워진 쿼리를
+                  다시 만들어 토큰 없는 요청이 나간다. */}
+              {userId && (
+                <SectionEditAccessProvider value={canEdit}>
+                  <MenuEditAccessProvider value={canEditMenu}>
+                    <Outlet />
+                  </MenuEditAccessProvider>
+                </SectionEditAccessProvider>
+              )}
             </div>
           </main>
         </div>

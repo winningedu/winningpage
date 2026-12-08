@@ -5,6 +5,7 @@ import type { ServiceDetail } from "../../../shared/console/coaching/service.js"
 import { AXIS_NAMES } from "../growth/axes.js";
 import type { buildCoaching } from "./coachingBuild.js";
 import { diagnosisDetail } from "./diagnosisDetail.js";
+import type { ReportListItem } from "./reportList.js";
 import type { GoalDay, ServiceKey } from "./types.js";
 
 type Built = Awaited<ReturnType<typeof buildCoaching>>;
@@ -63,9 +64,16 @@ function dayRow(d: GoalDay): string[] {
   ];
 }
 
+const rowReportOf = (row: ReportListItem) => ({
+  id: row.id,
+  ...(row.design !== undefined && { design: row.design }),
+  result: row.result,
+});
+
 export function serviceDetail(
   service: ServiceKey,
   built: Built,
+  reportRows: ReportListItem[] = [],
 ): ServiceDetail | null {
   const { data, text } = built;
   const m = data.metrics;
@@ -188,6 +196,14 @@ export function serviceDetail(
             }
           : null,
         points: [],
+        ...(reportRows.length && {
+          secondTable: {
+            heading: "성장설계 리포트 목록",
+            columns: ["주제", "발행일"],
+            rows: reportRows.map((r) => r.cells),
+            rowReports: reportRows.map(rowReportOf),
+          },
+        }),
       };
     }
     case "performance": {
@@ -217,6 +233,14 @@ export function serviceDetail(
                 t.done ? "피드백 완료" : "피드백 대기",
                 t.score !== null ? `${Math.round(t.score)}점` : "",
               ]),
+              rowReports: data.performanceTasks.map((t) => {
+                const row = reportRows.find((r) => r.id === t.id);
+                return {
+                  id: t.id,
+                  design: row?.design ?? false,
+                  result: row?.result ?? false,
+                };
+              }),
             }
           : null,
         points: [],
@@ -227,6 +251,14 @@ export function serviceDetail(
       return {
         ...base,
         title: "자기평가 상세",
+        table: reportRows.length
+          ? {
+              heading: "자기평가 리포트 목록",
+              columns: ["학기", "과목", "활동"],
+              rows: reportRows.map((r) => r.cells),
+              rowReports: reportRows.map(rowReportOf),
+            }
+          : null,
         metrics: [
           {
             label: "검증 결과",
@@ -243,6 +275,14 @@ export function serviceDetail(
       return {
         ...base,
         title: "심화탐구 상세",
+        table: reportRows.length
+          ? {
+              heading: "심화탐구 리포트 목록",
+              columns: ["과목", "탐구 주제", "평가 점수"],
+              rows: reportRows.map((r) => r.cells),
+              rowReports: reportRows.map(rowReportOf),
+            }
+          : null,
         metrics: [
           { label: "탐구 주제", value: data.inquiryTopic ?? "주제 탐색중" },
           ...(m.inquiry.topicFit

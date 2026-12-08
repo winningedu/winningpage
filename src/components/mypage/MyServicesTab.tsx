@@ -17,6 +17,7 @@ import {
   SURVEY_FIRST_STEP_PATH,
   SURVEY_REPORT_PATH,
 } from "@/lib/renewalSurvey";
+import { lastUsableDay } from "@/lib/time/format";
 import {
   type MyServiceGrant,
   myServiceGrantsResponse,
@@ -199,6 +200,12 @@ function formatDate(date: Date | null) {
   const m = String(date.getMonth() + 1).padStart(2, "0");
   const d = String(date.getDate()).padStart(2, "0");
   return `${y}.${m}.${d}`;
+}
+
+// "YYYY.MM.DD" 이용 만료 시각(expires_at, 배타 상한)의 마지막 이용일.
+function formatEndDate(expiresAt: Date | null) {
+  if (!expiresAt) return "-";
+  return lastUsableDay(expiresAt).replaceAll("-", ".");
 }
 
 // "YYYY. MM. DD" — 완료일 단독 표기(시안의 무료진단/콜멘토 완료 카드 날짜 형식).
@@ -442,7 +449,7 @@ function toViewModel(
   } else {
     metaLeft =
       startsAt || expiresAt
-        ? `${formatDate(startsAt)} ~ ${formatDate(expiresAt)}`
+        ? `${formatDate(startsAt)} ~ ${formatEndDate(expiresAt)}`
         : "-";
     metaRight = isOngoing
       ? remainingDays !== null
@@ -680,7 +687,7 @@ function ServiceValidityDetailModal({
             left: `${g.remaining}회`,
             right:
               days !== null
-                ? `유효기간 ${days}일 (${formatDate(g.expiresAt)}까지)`
+                ? `유효기간 ${days}일 (${formatEndDate(g.expiresAt)}까지)`
                 : "-",
           };
         })
@@ -690,7 +697,7 @@ function ServiceValidityDetailModal({
         .map((g) => ({
           key: g.id,
           left: g.grantedMonths ? `${g.grantedMonths}개월` : "-",
-          right: `${formatDate(g.startsAt)} ~ ${formatDate(g.expiresAt)}`,
+          right: `${formatDate(g.startsAt)} ~ ${formatEndDate(g.expiresAt)}`,
         }));
 
   return (

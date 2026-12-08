@@ -58,7 +58,6 @@ import {
   gradeUpdateBody,
   type gradeWriteResponse,
 } from "../../../shared/goal/grades.js";
-import { GRADE_PERCENTILE } from "../../../src/lib/goal/calc/jeongsi.js";
 import { buildGoalDirectionReport } from "../../_lib/goal/directionReport.js";
 import { goalFail } from "../../_lib/goal/problem.js";
 import {
@@ -383,7 +382,6 @@ async function handlePost(
     sourceLabel: record.term,
     grade: row.grade,
     legacyEntry: record,
-    gradePercentile: GRADE_PERCENTILE,
   });
   await saveGoalDirectionReport(supabaseAdmin, profileId, {
     kind: type === "naesin" ? "naesin" : "jungsi",

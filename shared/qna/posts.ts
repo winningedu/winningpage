@@ -1,7 +1,7 @@
 // 온라인문의 게시판 공개, 회원 API 계약. GET, POST /api/qna/posts, GET, PATCH, DELETE /api/qna/posts/:id.
 // 서버(api/_routes/qna/)는 요청 스키마로 검증하고, 브라우저(src/pages/qna/api.ts)는 응답 스키마로 검증한다.
-// 보기 규칙: 삭제 글은 모두에게 404. 잠긴 글(is_secret 또는 hidden_at)이면서 본인 글이 아니면 목록에서 locked true 와
-// 제목 QNA_SECRET_TITLE, 상세와 첨부는 404. 응답에 answered_by, admin_memo, assignee_id, author_id, 가리기 전 원문은 없다.
+// 보기 규칙: 삭제 글은 모두에게 404. 비밀글(is_secret)은 목록과 검색에 실제 제목과 locked true 로 보이고(결정 33),
+// 본인 글이 아니면 상세와 첨부는 404. 미게시 글(hidden_at)은 본인 글만 목록, 상세에 나오고 unpublished true 다(결정 34). 응답에 answered_by, admin_memo, assignee_id, author_id, 가리기 전 원문은 없다.
 
 import { z } from "zod";
 import { QNA_MIME_TYPES, QNA_POST_FILE_COUNT } from "./uploads.js";
@@ -59,9 +59,6 @@ export const QNA_PAGE_MAX = 10000;
 
 /** 회원별 최근 1시간 글 수. 이미 이만큼이면 다음 글은 WC111(삭제 글 포함). */
 export const QNA_HOURLY_POST_LIMIT = 5;
-
-/** 남의 잠긴 글이 목록에서 받는 제목(결정 4). */
-export const QNA_SECRET_TITLE = "비밀글입니다";
 
 /**
  * 게시판 problem code. 없는 글, 삭제 글, 남의 잠긴 글은 공통 NOT_FOUND(404), 로그인 없는 "내 문의" 는 UNAUTHENTICATED(401).
@@ -133,7 +130,7 @@ const attachmentIds = z
 /** 경로 :id 가 글 uuid 인 라우트. */
 export const postIdParams = z.object({ id: z.guid() });
 
-/** GET /api/qna/posts. q 는 잠기지 않은 글과 본인 글의 제목에만 건다. mine 은 로그인 필요. */
+/** GET /api/qna/posts. q 는 공개 목록에 나오는 글의 제목에 건다. mine 은 로그인 필요. */
 export const listQuery = z.object({
   page: z.coerce.number().int().min(1).max(QNA_PAGE_MAX).default(1),
   kind: qnaKind.optional(),
@@ -172,10 +169,11 @@ const postListItem = z.object({
   id: z.string(),
   number: z.number(),
   kind: qnaKind,
-  /** 남의 잠긴 글이면 QNA_SECRET_TITLE. */
   title: z.string(),
-  /** 자물쇠 표시. is_secret 또는 hidden_at. */
+  /** 자물쇠 표시. is_secret. */
   locked: z.boolean(),
+  /** 미게시 글(hidden_at). 본인 글일 때만 목록에 나오고 "[미게시]" 로 표시한다. */
+  unpublished: z.boolean(),
   /** 본인 글이면 원래 이름, 아니면 maskName 값. */
   authorName: z.string(),
   status: qnaStatus,

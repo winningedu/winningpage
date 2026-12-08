@@ -38,6 +38,10 @@
       "destination": "/api/app"
     },
     {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/coaching/report-pdf/?)",
+      "destination": "/api/report-pdf"
+    },
+    {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:admission-coaching|assign-pool|change-password|classes|classes/capacity|classes/delete|coaching|coaching/print-log|coaching/report|coaching/service|coaching/students|counsel-status|dashboard|enrollment-requests|enrollment-requests/count|enrollment-requests/decide|enrollment/export|enrollment/summary|first-password|graduates|groups|groups/delete|me|memos|memos/hide|org-info|org-info/confirm|proxy/end|proxy/start|proxy/tenants|school-year|school-year/rollover|school-year/rollover/preview|service-status|students|students/detail|students/enrollment|students/enrollment-history|students/flag|students/history|teachers/accounts|teachers/assignments|teachers/connect-preview|teachers/delete|teachers/import|teachers/import-preview|teachers/issue|teachers/list|teachers/name|teachers/register|teachers/reissue|teachers/status|teachers/unissued)/?)",
       "destination": "/api/app"
     },
@@ -102,7 +106,7 @@
       "destination": "/api/app"
     },
     {
-      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))(?:auth/(?:kakao/(?:callback|link-login|pending|session|signup|start|status|unlink|unlink-webhook)|login|teacher-reset-password)|signup/(?:complete-profile|email-state|profile-status|school-student|tenant-lookup)|change-phone|check-service-access|delete-account|find-account-by-phone|lookup-child|nice-identity-callback|nice-identity-result|nice-identity-start|reset-password-by-phone|send-phone-code|session-check|signup-welcome|verify-phone-code)/?)",
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))(?:auth/(?:kakao/(?:callback|link-login|pending|session|signup|start|status|unlink|unlink-webhook)|login|teacher-reset-password)|signup/(?:complete-profile|email-state|profile-status|school-student|tenant-lookup)|change-phone|check-service-access|create-service-ticket|delete-account|find-account-by-phone|lookup-child|nice-identity-callback|nice-identity-result|nice-identity-start|reset-password-by-phone|send-phone-code|session-check|signup-welcome|verify-phone-code)/?)",
       "destination": "/api/app"
     },
     {

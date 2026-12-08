@@ -68,7 +68,6 @@ const RESPONSE_SCHEMA = {
 // 그때도 화면에는 무언가 말해야 하므로 호출부가 폴백 문구를 쓴다.
 async function postJson<Path extends keyof typeof RESPONSE_SCHEMA>(
   path: Path,
-  accessToken: string,
   body: UploadUrlBodyInput | AnalyzeGuideBodyInput | DiscardAttachmentBodyInput,
   timeoutMs: number = DEFAULT_TIMEOUT_MS,
 ) {
@@ -77,7 +76,6 @@ async function postJson<Path extends keyof typeof RESPONSE_SCHEMA>(
       api
         .post(path, {
           json: body,
-          headers: { Authorization: `Bearer ${accessToken}` },
           timeout: timeoutMs,
         })
         .json(RESPONSE_SCHEMA[path]),
@@ -91,15 +89,13 @@ async function postJson<Path extends keyof typeof RESPONSE_SCHEMA>(
  * 사진 N장을 업로드하고 `attachmentId[]`를 돌려준다. 한 장이라도 실패하면 이번 시도에
  * 만든 첨부를 전부 회수한 뒤 던진다(부분 성공 상태를 남기지 않는다).
  *
- * @param {{accessToken: string, sessionId: string, files: File[]}} params
+ * @param {{sessionId: string, files: File[]}} params
  * @returns {Promise<string[]>} 업로드 순서대로의 attachmentId
  */
 export async function uploadGuidePhotos({
-  accessToken,
   sessionId,
   files,
 }: {
-  accessToken: string;
   sessionId: string;
   files: File[];
 }) {
@@ -108,7 +104,7 @@ export async function uploadGuidePhotos({
   try {
     for (const file of files) {
       // ① 토큰 발급 — 이 시점에 `pending` 행이 생긴다(= 자리 점유 시작).
-      const result = await postJson("performance/upload-url", accessToken, {
+      const result = await postJson("performance/upload-url", {
         sessionId,
         mimeType: file.type,
         byteSize: file.size,
@@ -137,7 +133,6 @@ export async function uploadGuidePhotos({
     return uploaded;
   } catch (error) {
     await discardAttachments({
-      accessToken,
       sessionId,
       attachmentIds: uploaded,
     });
@@ -150,17 +145,14 @@ export async function uploadGuidePhotos({
  * 경로·MIME·크기를 실어 보내지 않는다(§8.8 BLOCK).
  */
 export async function analyzeGuideUpload({
-  accessToken,
   sessionId,
   attachmentIds,
 }: {
-  accessToken: string;
   sessionId: string;
   attachmentIds: string[];
 }) {
   const result = await postJson(
     "performance/analyze-guide",
-    accessToken,
     { sessionId, attachmentIds },
     AI_CALL_TIMEOUT_MS,
   );
@@ -178,15 +170,13 @@ export async function analyzeGuideUpload({
  * 서버가 모델을 부르지 않고 `guide_input_mode='manual'` + `guide_freetext`를 채운다.
  */
 export async function submitManualGuide({
-  accessToken,
   sessionId,
   freetext,
 }: {
-  accessToken: string;
   sessionId: string;
   freetext: string;
 }) {
-  const result = await postJson("performance/analyze-guide", accessToken, {
+  const result = await postJson("performance/analyze-guide", {
     sessionId,
     freetext,
   });
@@ -204,17 +194,15 @@ export async function submitManualGuide({
  * 회수에 실패한 자리는 24시간 고아 스윕(`cleanup-attachments.js`)이 결국 치운다.
  */
 async function discardAttachments({
-  accessToken,
   sessionId,
   attachmentIds,
 }: {
-  accessToken: string;
   sessionId: string;
   attachmentIds: string[];
 }) {
   for (const attachmentId of attachmentIds) {
     try {
-      await postJson("performance/discard-attachment", accessToken, {
+      await postJson("performance/discard-attachment", {
         sessionId,
         attachmentId,
       });

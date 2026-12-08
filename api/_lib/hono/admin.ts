@@ -26,7 +26,6 @@ import {
   SectionPermissionDeniedError,
   startMenuCheck,
 } from "../adminPermission.js";
-import { RouteParamError } from "../handler.js";
 import { resolveUser } from "../httpAuth.js";
 import { AUTH_REQUIRED_MESSAGE } from "../httpResponse.js";
 import { isReadMethod } from "../qaAccount.js";
@@ -37,6 +36,7 @@ import { readTimeZone } from "../timeZone.js";
 import { type AdminEnv, adminFactory } from "./factory.js";
 import { ProblemError, qaBlocked } from "./problem.js";
 import { nodeHeaders, rawPath } from "./request.js";
+import { RouteParamError } from "./routeParam.js";
 import type { RouteOptions } from "./types.js";
 
 export interface AdminRouteOptions extends RouteOptions {

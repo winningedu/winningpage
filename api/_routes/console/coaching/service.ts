@@ -13,6 +13,7 @@ import {
 import { COACHING_ERROR } from "../../../../shared/console/contract.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { buildCoaching } from "../../../_lib/console/coachingBuild.js";
+import { loadReportRows } from "../../../_lib/console/reportList.js";
 import { serviceDetail } from "../../../_lib/console/serviceDetail.js";
 import { loadServiceUsage } from "../../../_lib/console/serviceUsage.js";
 import { requireScopedEnrollment } from "../../../_lib/console/studentScope.js";
@@ -51,6 +52,7 @@ export const coachingService = consoleFactory
             enrollment.grade,
             viewerZone,
           ),
+          await loadReportRows(admin, service, studentId, viewerZone),
         )
       : null;
     if (!detail) {

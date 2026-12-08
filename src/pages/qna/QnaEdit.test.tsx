@@ -5,19 +5,28 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 
 const A1 = "6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b";
+const A2 = "7a2e3d4c-5b6f-4071-9b8c-0d1e2f3a4b5c";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   patch: vi.fn(),
   delete: vi.fn(),
+  upload: vi.fn(),
+  put: vi.fn(),
   post: null as unknown,
   patchResult: null as unknown,
 }));
 
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
-  api: { get: mocks.get, patch: mocks.patch, delete: mocks.delete },
+  api: {
+    get: mocks.get,
+    patch: mocks.patch,
+    post: mocks.upload,
+    delete: mocks.delete,
+  },
 }));
+vi.mock("@/lib/storage/signedUpload", () => ({ putSignedUpload: mocks.put }));
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 vi.mock("@/context/AuthProvider", () => ({
   useAuth: () => ({ userId: "u1", isReady: true }),
@@ -79,6 +88,17 @@ beforeEach(() => {
   mocks.get.mockReset();
   mocks.patch.mockReset();
   mocks.delete.mockReset();
+  mocks.upload.mockReset();
+  mocks.put.mockReset();
+  mocks.upload.mockImplementation(() =>
+    respond({
+      attachmentId: A2,
+      path: "x.png",
+      token: "t",
+      signedUrl: "https://upload.test/x",
+    }),
+  );
+  mocks.put.mockResolvedValue(undefined);
   mocks.post = MY_POST;
   mocks.patchResult = { id: "p7" };
   mocks.get.mockImplementation((path: string) => {
@@ -90,6 +110,16 @@ beforeEach(() => {
 });
 
 describe("QnaEdit", () => {
+  test("수정 화면에도 제목은 모두에게 보인다는 안내를 보인다", async () => {
+    renderEdit();
+
+    expect(
+      await screen.findByText(
+        "비밀글도 제목은 모두에게 보여요. 제목에 개인정보를 적지 마세요.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   test("본인 글 값을 채우고 유형은 바꿀 수 없으며 작성자는 이름 (작성 때 소속)이다", async () => {
     renderEdit();
 
@@ -106,6 +136,38 @@ describe("QnaEdit", () => {
     expect(screen.getByText("이용 문의")).toBeInTheDocument();
     expect(screen.getByDisplayValue("김민준 (위닝학원)")).toBeInTheDocument();
     expect(screen.getByText("결제내역.png")).toBeInTheDocument();
+  });
+
+  test("서버가 내용을 거절한 새 첨부는 DELETE 없이 목록에서 빼고 안내는 남긴다", async () => {
+    mocks.patchResult = new ApiError({
+      status: 400,
+      code: "qna_file_content",
+      detail: "x",
+      problem: {
+        type: "about:blank",
+        title: "Bad Request",
+        status: 400,
+        detail: "x",
+        code: "qna_file_content",
+        attachmentId: A2,
+      },
+    });
+    renderEdit();
+    fireEvent.change(await screen.findByLabelText("첨부 파일 (선택)"), {
+      target: { files: [new File(["png"], "캡처.png", { type: "image/png" })] },
+    });
+    await screen.findByText("캡처.png");
+
+    fireEvent.click(screen.getByRole("button", { name: "수정 완료" }));
+
+    expect(
+      await screen.findByText(
+        "파일 내용이 jpg, png, pdf 형식이 아니에요. 다른 파일을 올려 주세요.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("캡처.png")).toBeNull();
+    expect(screen.getByText("결제내역.png")).toBeInTheDocument();
+    expect(mocks.delete).not.toHaveBeenCalled();
   });
 
   test("이미 붙은 첨부를 빼면 버리지 않고, 남길 첨부 목록으로 고친 뒤 글 보기로 간다", async () => {

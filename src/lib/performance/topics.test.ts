@@ -52,7 +52,7 @@ function failWithProblem(status: number, body: Record<string, unknown>) {
 
 async function failWith(body: Record<string, unknown>) {
   failWithProblem(409, body);
-  return recommendTopics({ accessToken: "t", sessionId: "s" }).catch((e) => e);
+  return recommendTopics({ sessionId: "s" }).catch((e) => e);
 }
 
 describe("recommendTopics 실패의 tenantReason", () => {

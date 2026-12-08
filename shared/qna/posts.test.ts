@@ -144,27 +144,31 @@ describe("listQuery", () => {
 });
 
 describe("응답", () => {
-  test("목록 행: 잠긴 글 표시와 가린 작성자 이름", () => {
-    expect(
-      postListSchema.parse({
-        items: [
-          {
-            id: A,
-            number: 12,
-            kind: "usage",
-            title: "비밀글입니다",
-            locked: true,
-            authorName: "김*준",
-            status: "waiting",
-            createdAt: "2026-12-04T01:00:00.000Z",
-            isMine: false,
-          },
-        ],
-        total: 1,
-        page: 1,
-        pageSize: 10,
-      }).items[0]?.locked,
-    ).toBe(true);
+  test("목록 행: 비밀글 표시와 미게시 표시와 가린 작성자 이름", () => {
+    const parsed = postListSchema.parse({
+      items: [
+        {
+          id: A,
+          number: 12,
+          kind: "usage",
+          title: "내 이름이 들어간 제목",
+          locked: true,
+          unpublished: true,
+          authorName: "김*준",
+          status: "waiting",
+          createdAt: "2026-12-04T01:00:00.000Z",
+          isMine: false,
+        },
+      ],
+      total: 1,
+      page: 1,
+      pageSize: 10,
+    });
+    expect(parsed.items[0]).toMatchObject({
+      title: "내 이름이 들어간 제목",
+      locked: true,
+      unpublished: true,
+    });
   });
 
   test("비회원 상세에는 첨부 칸이 없고, 본인 글이 아니면 own 이 null 이다", () => {
