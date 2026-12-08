@@ -6,8 +6,10 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
-import DirectionReportBody from "@/components/goal/report/DirectionReportBody";
-import GrowthReportBody from "@/components/growth/report/ReportBody";
+import GoalMonthlyReportBody, {
+  type GrowthReport as GoalMonthlyReport,
+} from "@/components/goal/report/GrowthReportBody";
+import GrowthDesignReportBody from "@/components/growth/report/ReportBody";
 import DesignBody from "@/components/inquiry/design/DesignBody";
 import EvaluationBody from "@/components/inquiry/evaluate/EvaluationBody";
 import PerformanceReportSurface from "@/components/performance/report/PerformanceReportSurface";
@@ -38,6 +40,11 @@ interface ReportPartProps {
   children: ReactNode;
 }
 
+interface GoalMonthlyViewProps {
+  report: GoalMonthlyReport;
+  onMonthChange: (month: string) => void;
+}
+
 interface ReportViewerProps {
   studentId: string;
   service: ServiceKey;
@@ -59,10 +66,27 @@ function ReportPart({ title, children }: ReportPartProps) {
   );
 }
 
+/** 목표관리 월별 리포트. 주간 탭과 PDF 저장 없이 달 선택만 둔다. */
+function GoalMonthlyView({ report, onMonthChange }: GoalMonthlyViewProps) {
+  return (
+    <GoalMonthlyReportBody
+      period="monthly"
+      onPeriodChange={noop}
+      report={report}
+      periodOptions={report.periodOptions}
+      activePeriod={report.activePeriod}
+      onPeriodKeyChange={onMonthChange}
+      readOnly
+    />
+  );
+}
+
 /** 한쪽만 있는 리포트의 없는 쪽(학생 보관함 카드의 '리포트 없음' 라벨과 같은 쓰임). */
 function MissingReport({ label }: { label: string }) {
   return <p className="text-app-body text-ink-sub">{label}</p>;
 }
+
+const noop = () => {};
 
 const PDF_ENDPOINT = "/api/console/coaching/report-pdf";
 
@@ -80,7 +104,9 @@ export default function ReportViewer({
   onClose,
 }: ReportViewerProps) {
   const { me } = useConsoleMe();
-  const report = useReport(studentId, service, itemId);
+  // 목표관리 월별 리포트의 달(YYYY-MM). 없으면 서버가 학생 시간대의 이번 달로 연다.
+  const [period, setPeriod] = useState<string | undefined>(undefined);
+  const report = useReport(studentId, service, itemId, period);
   const mark =
     `${me.teacher?.name ?? me.tenant.name} ${me.teacher?.loginId ?? ""} 열람 전용`.replace(
       /\s+/g,
@@ -213,25 +239,14 @@ export default function ReportViewer({
                 </>
               )}
               {data?.service === "goal" && (
-                <>
-                  {data.naesin && (
-                    <ReportPart title="내신 리포트">
-                      <DirectionReportBody
-                        report={{ ...data.naesin, periodChips: [] }}
-                      />
-                    </ReportPart>
-                  )}
-                  {data.jeongsi && (
-                    <ReportPart title="정시 리포트">
-                      <DirectionReportBody
-                        report={{ ...data.jeongsi, periodChips: [] }}
-                      />
-                    </ReportPart>
-                  )}
-                </>
+                // 서버가 이 화면이 그리는 월별 리포트 모양으로 조립해 보낸다(학생 화면과 같은 본문).
+                <GoalMonthlyView
+                  report={data.report as unknown as GoalMonthlyReport}
+                  onMonthChange={setPeriod}
+                />
               )}
               {data?.service === "growth" && (
-                <GrowthReportBody
+                <GrowthDesignReportBody
                   detail={{ timeZone: browserTimeZone(), report: data.report }}
                 />
               )}

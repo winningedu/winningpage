@@ -58,9 +58,18 @@ export function useReport(
   studentId: string,
   service: ServiceKey,
   itemId?: string,
+  period?: string,
 ) {
   return useQuery({
-    queryKey: ["console", "coaching", studentId, "report", service, itemId],
+    queryKey: [
+      "console",
+      "coaching",
+      studentId,
+      "report",
+      service,
+      itemId,
+      period,
+    ],
     gcTime: 0,
     staleTime: 0,
     queryFn: async ({ signal }) => {
@@ -72,6 +81,7 @@ export function useReport(
               studentId,
               service,
               ...(itemId === undefined ? {} : { itemId }),
+              ...(period === undefined ? {} : { period }),
             },
           })
           .json(coachingReportResponseSchema);

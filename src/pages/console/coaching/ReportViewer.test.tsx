@@ -1,5 +1,6 @@
 // W9b 리포트 보기 전용. 서비스마다 학생이 보는 리포트 컴포넌트로 그리고, 워터마크는 깔고, 저장과 인쇄 같은 동작 버튼은 두지 않는다.
 
+import "@testing-library/jest-dom/vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeDesign } from "@/components/inquiry/design/designFixture";
@@ -271,44 +272,129 @@ describe("ReportViewer", () => {
     expectViewOnly(viewer);
   });
 
-  it("목표관리는 학생과 같은 학습방향 리포트 본문으로 그리고 탭과 회차 선택은 두지 않는다", async () => {
-    const viewer = await show("goal", {
+  describe("목표관리", () => {
+    const goalBody = (activePeriod: string, narrative: string) => ({
       service: "goal",
       title: "목표관리 리포트",
-      naesin: {
-        heading: "1학기 기말",
-        meta: "5등급제",
-        scaleMax: 5,
-        summary: {
-          meta: "5등급제",
-          typeLabel: "균형형",
-          body: "고르게 관리하고 있어요",
+      report: {
+        period: "monthly",
+        heading: "월간 성장 리포트",
+        periodLabel: `${activePeriod}-01 ~ ${activePeriod}-30`,
+        periodOptions: [
+          { value: "2026-11", label: "이번 달 2026년 11월" },
+          { value: "2026-10", label: "2026년 10월" },
+        ],
+        activePeriod,
+        hero: { narrative, kpis: [] },
+        overview: {
+          achievement: { rows: [] },
+          studyTime: { bars: [] },
+          condition: { rows: [] },
         },
-        subjects: [
+        execution: {
+          subjectShare: { rows: [] },
+          timeSlot: { rows: [] },
+          distraction: { rows: [] },
+        },
+        outcome: {
+          coreItems: { rows: [] },
+          conditionTiles: { tiles: [] },
+          admission: {},
+        },
+        mentorComment: null,
+        admission: {
+          upper: {
+            university: "가나대 경영학과",
+            susi: { delta: { direction: "up", value: "0%p" }, rate: 0 },
+            jeongsi: { delta: { direction: "up", value: "0%p" }, rate: 0 },
+          },
+          lower: {
+            university: "",
+            susi: { delta: { direction: "up", value: "0%p" }, rate: 0 },
+            jeongsi: { delta: { direction: "up", value: "0%p" }, rate: 0 },
+          },
+        },
+      },
+    });
+
+    const open = () =>
+      renderRoutes(
+        [
           {
-            key: "korean",
-            name: "국어",
-            grade: 2.4,
-            zoneLabel: "유지",
-            badge: "2.40 등급",
-            body: "독서량을 늘려요",
-            materials: ["책 한 권"],
+            path: "/p",
+            element: (
+              <ReportViewer
+                studentId="s1"
+                service="goal"
+                fallbackTitle="리포트"
+                onClose={vi.fn()}
+              />
+            ),
           },
         ],
-      },
-      jeongsi: null,
+        "/p",
+      );
+
+    it("월별 성장 리포트를 이번 달로 열고 주간 탭과 PDF 저장 없이 달 선택만 둔다", async () => {
+      stubApi({
+        "GET /api/console/coaching/report?studentId=s1&service=goal": {
+          body: goalBody("2026-11", "이번 달도 수고했어요"),
+        },
+      });
+      open();
+      const viewer = await screen.findByRole("dialog");
+      expect(
+        await within(viewer).findByText("이번 달도 수고했어요"),
+      ).toBeTruthy();
+      expect(within(viewer).getByLabelText("리포트 기간 선택")).toHaveValue(
+        "2026-11",
+      );
+      expect(within(viewer).queryByRole("tab")).toBeNull();
+      expect(within(viewer).queryByText("내신 리포트")).toBeNull();
+      expectViewOnly(viewer);
     });
-    expect(
-      await within(viewer).findByRole("heading", { name: "내신 리포트" }),
-    ).toBeTruthy();
-    expect(
-      within(viewer).queryByRole("heading", { name: "정시 리포트" }),
-    ).toBeNull();
-    expect(within(viewer).getByText("1학기 기말")).toBeTruthy();
-    expect(within(viewer).getByText("균형형")).toBeTruthy();
-    expect(within(viewer).getByText("독서량을 늘려요")).toBeTruthy();
-    expect(within(viewer).queryByRole("tab")).toBeNull();
-    expectViewOnly(viewer);
+
+    it("달을 고르면 그 달로 새로 요청해 그 달의 리포트를 보여 준다", async () => {
+      const calls = stubApi({
+        "GET /api/console/coaching/report?studentId=s1&service=goal": {
+          body: goalBody("2026-11", "이번 달도 수고했어요"),
+        },
+        "GET /api/console/coaching/report?studentId=s1&service=goal&period=2026-10":
+          { body: goalBody("2026-10", "지난달 기록이에요") },
+      });
+      open();
+      const viewer = await screen.findByRole("dialog");
+      fireEvent.change(
+        await within(viewer).findByLabelText("리포트 기간 선택"),
+        {
+          target: { value: "2026-10" },
+        },
+      );
+      expect(await within(viewer).findByText("지난달 기록이에요")).toBeTruthy();
+      expect(calls.map((c) => c.key)).toContain(
+        "GET /api/console/coaching/report?studentId=s1&service=goal&period=2026-10",
+      );
+      expect(within(viewer).getByLabelText("리포트 기간 선택")).toHaveValue(
+        "2026-10",
+      );
+      expectViewOnly(viewer);
+    });
+
+    it("만들 수 없는 학생은 열람할 리포트가 없다고 안내한다", async () => {
+      stubApi({
+        "GET /api/console/coaching/report?studentId=s1&service=goal": problem(
+          404,
+          "NO_REPORT",
+          "열람할 리포트가 없습니다.",
+        ),
+      });
+      open();
+      const viewer = await screen.findByRole("dialog");
+      expect(
+        await within(viewer).findByText("열람할 리포트가 없어요"),
+      ).toBeTruthy();
+      expect(within(viewer).queryByLabelText("리포트 기간 선택")).toBeNull();
+    });
   });
 
   it("PDF 저장은 리포트 시트만 담아 콘솔 경로로 보내고 워터마크는 서버가 넣는다", async () => {
