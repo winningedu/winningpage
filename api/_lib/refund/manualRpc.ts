@@ -39,6 +39,11 @@ const RPC_ERRORS: Record<string, RpcProblem> = {
     code: "ORDER_NOT_FOUND",
     message: "주문을 찾을 수 없습니다.",
   },
+  WC130: {
+    status: 400,
+    code: "WC130",
+    message: "송금증 또는 송금 내역을 입력해주세요.",
+  },
   WC141: {
     status: 409,
     code: "WC141",
@@ -60,6 +65,17 @@ const RPC_ERRORS: Record<string, RpcProblem> = {
     code: "WC144",
     message:
       "다른 환불이 먼저 처리되어 최대 환불 금액이 바뀌었습니다. 창을 다시 열어 주세요.",
+  },
+  WC153: {
+    status: 404,
+    code: "WC153",
+    message: "수동처리 환불을 찾을 수 없습니다.",
+  },
+  WC154: {
+    status: 409,
+    code: "WC154",
+    message:
+      "지금 상태에서는 이 처리를 할 수 없습니다. 목록을 새로 불러와 주세요.",
   },
   WC145: {
     status: 400,

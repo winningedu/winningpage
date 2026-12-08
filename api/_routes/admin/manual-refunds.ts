@@ -3,6 +3,10 @@
 // 권한: 메뉴 refundRequests, GET 은 view, 쓰기는 edit(REV-01#19).
 
 import {
+  refundCashCompleteBody,
+  refundIdParams,
+} from "../../../shared/refund/contract.js";
+import {
   type ManualRefundContext,
   type ManualRefundQuote,
   type ManualRefundRow,
@@ -10,6 +14,7 @@ import {
   manualRefundCreateBody,
   manualRefundOrderQuery,
   manualRefundQuoteQuery,
+  manualRefundRowSchema,
 } from "../../../shared/refund/manual.js";
 import { admin, userClient } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
@@ -31,6 +36,10 @@ const editGuard = admin({
   unhandledMessage: "수동처리 환불을 처리하지 못했어요.",
   logLabel: "[admin/manual-refunds]",
 });
+
+// 함수가 돌려준 행에 출처를 붙인다. 환불 처리 대장의 온라인 신청 줄과 id 가 겹칠 수 있어 화면이 (source, id) 로 가른다.
+const manualRefundRowOf = (data: unknown): ManualRefundRow =>
+  manualRefundRowSchema.parse({ ...(data as object), source: "manual" });
 
 export const manualRefunds = adminFactory
   .createApp()
@@ -85,4 +94,26 @@ export const manualRefunds = adminFactory
       return c.json({ ...row, source: "manual" } satisfies ManualRefundRow);
     },
   )
-  .all("/", methodNotAllowed("POST"));
+  .all("/", methodNotAllowed("POST"))
+  // POST /:id/cash-complete { transferProof }: 송금 증빙을 받고 현금 환급을 완료한다(REV-01-2#8). 환불 처리 대장의 처리일은 바뀌지 않는다.
+  .post(
+    "/:id/cash-complete",
+    editGuard,
+    idempotency(),
+    validate("param", refundIdParams),
+    validate("json", refundCashCompleteBody),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const { data, error } = await manualRpc(
+        userClient(c),
+        "fn_manual_refund_complete_cash",
+        {
+          p_manual_refund_id: id,
+          p_transfer_proof: c.req.valid("json").transferProof,
+        },
+      );
+      if (error) throwManualRpcError(error);
+      return c.json(manualRefundRowOf(data));
+    },
+  )
+  .all("/:id/cash-complete", methodNotAllowed("POST"));

@@ -780,3 +780,69 @@ describe("POST / 카드", () => {
     expect(kit.toss).not.toHaveBeenCalled();
   });
 });
+
+describe("POST /:id/cash-complete", () => {
+  const post = (body: unknown, id = "3") =>
+    callRoute(route("/:id/cash-complete"), {
+      method: "POST",
+      query: { id },
+      body,
+    });
+
+  test("송금 증빙을 다듬어 현금 완료 함수에 넘기고 완료된 줄을 manual 출처로 돌려준다", async () => {
+    rpcs.fn_manual_refund_complete_cash = () => ({
+      data: reservedRow({ status: "completed" }),
+      error: null,
+    });
+    setup();
+
+    const r = await post({ transferProof: "  국민 123-45 송금 완료  " });
+
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({
+      id: 3,
+      source: "manual",
+      status: "completed",
+    });
+    expect(userRecorder.rpcCalls).toEqual([
+      {
+        name: "fn_manual_refund_complete_cash",
+        args: {
+          p_manual_refund_id: 3,
+          p_transfer_proof: "국민 123-45 송금 완료",
+        },
+      },
+    ]);
+  });
+
+  test("송금 증빙이 비면 400 이고 함수를 부르지 않는다", async () => {
+    setup();
+    const r = await post({ transferProof: "   " });
+    expect(r.status).toBe(400);
+    expect(JSON.stringify(r.body)).toContain(
+      "송금증 또는 송금 내역을 입력해주세요.",
+    );
+    expect(userRecorder.rpcCalls).toHaveLength(0);
+  });
+
+  test.each([
+    ["WC153", 404],
+    ["WC154", 409],
+    ["WC130", 400],
+  ])("함수 오류 %s 는 %i 다", async (code, status) => {
+    rpcs.fn_manual_refund_complete_cash = () => ({
+      data: null,
+      error: { code },
+    });
+    setup();
+    const r = await post({ transferProof: "송금 완료" });
+    expect(r.status).toBe(status);
+    expect(problemCode(r.body)).toBe(code);
+  });
+
+  test("보기 권한뿐이면 403 이다", async () => {
+    setup("view");
+    expect((await post({ transferProof: "송금 완료" })).status).toBe(403);
+    expect(userRecorder.rpcCalls).toHaveLength(0);
+  });
+});
