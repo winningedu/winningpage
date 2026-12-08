@@ -36,6 +36,7 @@ import { useConsoleMe } from "../useConsoleMe";
 import { ContentsMenu, ContentsRail } from "./ReportContents";
 import ReportNotes from "./ReportNotes";
 import ReportTabs from "./ReportTabs";
+import { SERVICE_NAMES } from "./serviceNames";
 import { buildNotes } from "./summaryNotes";
 import type { ListedRow, ReportHalf, ServiceKey } from "./types";
 import { useReport } from "./useCoaching";
@@ -73,15 +74,6 @@ function GoalMonthlyView({ report, onMonthChange }: GoalMonthlyViewProps) {
 }
 
 const noop = () => {};
-
-const SERVICE_NAME: Record<ServiceKey, string> = {
-  diagnosis: "학습진단",
-  goal: "목표관리",
-  growth: "성장설계",
-  performance: "수행평가",
-  selfeval: "자기평가",
-  inquiry: "심화탐구",
-};
 
 const PDF_ENDPOINT = "/api/console/coaching/report-pdf";
 
@@ -212,7 +204,7 @@ export default function ReportViewer({
               data-testid="report-meta"
               className="flex flex-wrap gap-x-3 text-app-label text-ink-sub"
             >
-              <span>{SERVICE_NAME[service]}</span>
+              <span>{SERVICE_NAMES.find(([key]) => key === service)?.[1]}</span>
               {row?.facts.map(
                 (fact) =>
                   fact.value !== "" && (
