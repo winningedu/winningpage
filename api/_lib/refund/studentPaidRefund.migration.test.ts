@@ -143,3 +143,44 @@ describe("자동 취소 실패 환불 신청은 결제한 사람의 이름으로
     );
   });
 });
+
+describe("학생 결제 주문의 시스템 환불 계좌 입력", () => {
+  const sql = migration("_system_refund_account_payer.sql");
+  const previous = migration("_system_refund_account.sql");
+  const body = functionBody(sql, "fn_set_system_refund_account");
+
+  test("결제한 학생과 학부모 모두 계좌를 넣을 수 있고 다른 사람은 WC027 이다", () => {
+    expect(body).not.toBe("");
+    expect(body).toMatch(
+      /auth\.uid\(\) is distinct from v_row\.user_id\s+and v_row\.parent_profile_id is distinct from auth\.uid\(\)[\s\S]*?errcode = 'WC027'/,
+    );
+  });
+
+  test("학생 결제 주문에서 학부모가 넣은 계좌는 학부모 명의로 표시한다", () => {
+    expect(body).toMatch(
+      /v_parent_named :=[\s\S]*?v_order\.user_id = v_order\.student_profile_id\s+and v_row\.parent_profile_id = auth\.uid\(\)/,
+    );
+    expect(body).toMatch(/account_parent_named\s+= v_parent_named/);
+  });
+
+  test("나머지 판정(WC134, WC058, WC131)은 직전 정의 그대로다", () => {
+    const before = functionBody(previous, "fn_set_system_refund_account");
+    for (const code of ["WC026", "WC134", "WC058", "WC131"]) {
+      expect(body.split(`errcode = '${code}'`).length).toBe(
+        before.split(`errcode = '${code}'`).length,
+      );
+    }
+    expect(body).toContain(
+      "perform pg_advisory_xact_lock(hashtextextended(v_order_id, 100));",
+    );
+  });
+
+  test("로그인 사용자만 부른다", () => {
+    expect(sql).toMatch(
+      /^revoke all on function public\.fn_set_system_refund_account\(bigint, text, text, text, boolean\) from public, anon;$/m,
+    );
+    expect(sql).toMatch(
+      /^grant execute on function public\.fn_set_system_refund_account\(bigint, text, text, text, boolean\) to authenticated, service_role;$/m,
+    );
+  });
+});
