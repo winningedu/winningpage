@@ -21,8 +21,10 @@ export type QaBlockCode =
 
 /** 라우트가 던지면 defineHandler 가 403 으로 바꿔 응답한다. */
 export class QaBlockedError extends Error {
-  constructor(readonly code: QaBlockCode) {
+  readonly code: QaBlockCode;
+  constructor(code: QaBlockCode) {
     super(QA_ACCOUNT_MESSAGE);
+    this.code = code;
   }
 }
 

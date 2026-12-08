@@ -1,9 +1,15 @@
 import { useId } from "react";
 import ImeSafeInput from "@/components/admission/editor/ImeSafeInput";
 
+interface HeadingBlock {
+  kind: string;
+  text?: string;
+  [key: string]: unknown;
+}
+
 type HeadingBlockEditorProps = {
-  block: { text?: string };
-  onChange: (block: { text?: string }) => void;
+  block: HeadingBlock;
+  onChange: (block: HeadingBlock) => void;
 };
 
 // HeadingBlock 최소 편집기 — text 하나.

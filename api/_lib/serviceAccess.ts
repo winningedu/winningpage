@@ -694,7 +694,7 @@ export async function findProgramAccessRow(
   // 유효한 행(0)을 만료·환불·정지된 행(1)보다 앞에 둔다. 진입 게이트
   // (checkProgramAccessTable)는 fn_program_access_state RPC로 판정하므로
   // 이 술어와 별개다 — 여기는 표시용 행을 고르는 로컬 판정일 뿐이다.
-  const statusRank = (row) => {
+  const statusRank = (row: ProgramAccessRow) => {
     const endsAt = row.access_expires_at || row.expires_at || null;
     const expired = endsAt ? new Date(endsAt).getTime() <= Date.now() : false;
     return isPaidStatus(row.payment_status) &&
@@ -703,16 +703,16 @@ export async function findProgramAccessRow(
       ? 0
       : 1;
   };
-  const columnRank = (row) => {
+  const columnRank = (row: ProgramAccessRow) => {
     if (row.id === userId) return 0;
     if (row.profile_id === userId) return 1;
     return 2;
   };
-  const keyRank = (row) => {
+  const keyRank = (row: ProgramAccessRow) => {
     const index = config.program_keys.indexOf(row.program_key);
     return index === -1 ? config.program_keys.length : index;
   };
-  const freshness = (row) =>
+  const freshness = (row: ProgramAccessRow) =>
     new Date(row.updated_at || row.created_at || 0).getTime();
 
   const sorted = [...data].sort(
@@ -879,7 +879,7 @@ export async function readQuotaSnapshot(
     console.warn(
       `[serviceAccess] fn_program_access_grants_summary 호출 실패 — 회차 표시를 "정보 없음"으로 흡수합니다` +
         `(판정에는 영향 없음. program_key=${row.program_key}, user=${userId})`,
-      error?.message || error,
+      error instanceof Error ? error.message : error,
     );
     return {
       quotaTotal: null,
