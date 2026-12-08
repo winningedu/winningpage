@@ -78,7 +78,7 @@ export default function GoalGaugeCard({
           <span className="text-app-body font-semibold leading-[1.4] text-ink-strong">
             {label}
           </span>
-          <span className="rounded-full bg-white px-3 py-1 text-app-caption font-medium text-ink-sub">
+          <span className="whitespace-nowrap rounded-full bg-white px-3 py-1 text-app-caption font-medium text-ink-sub">
             {round}
           </span>
         </div>

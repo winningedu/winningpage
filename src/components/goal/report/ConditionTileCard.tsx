@@ -26,13 +26,15 @@ function ConditionTile({ emoji, label, value, avg }: ConditionTileProps) {
       <span className="text-app-stat leading-none" aria-hidden="true">
         {emoji}
       </span>
-      <span className="text-app-label font-semibold text-ink-strong">
+      <span className="whitespace-nowrap text-app-label font-semibold text-ink-strong">
         {label}
       </span>
       <span className="text-app-body font-bold leading-[1.3] text-ink-strong">
         {value}
       </span>
-      <span className="text-app-caption text-ink-sub">{avg}</span>
+      <span className="whitespace-nowrap text-app-caption text-ink-sub">
+        {avg}
+      </span>
     </div>
   );
 }
