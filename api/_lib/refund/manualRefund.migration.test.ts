@@ -376,7 +376,7 @@ describe("admin_refund_ledger 는 온라인 신청 줄과 수동처리 줄을 �
     const view = viewDefinition(sql);
     const manual = view.slice(view.indexOf("UNION ALL"));
     expect(view).toContain("WITH (\"security_invoker\"='on')");
-    expect(manual).toContain('FROM (((("public"."manual_refunds" "m"');
+    expect(manual).toContain('FROM ((((("public"."manual_refunds" "m"');
     expect(manual).toContain(
       `WHERE ("m"."status" = ANY (ARRAY['completed'::"text", 'cash_pending'::"text"]))`,
     );
