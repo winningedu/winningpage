@@ -243,6 +243,31 @@ describe("Hono 규칙이 강제하는 차이", () => {
     expect(hoisted.userRpc).not.toHaveBeenCalled();
   });
 
+  test("토스 취소 뒤 DB 가 학부모 명의 계좌 카드 완료를 WC156 으로 막으면 한국어 안내를 싣는다(토스 취소는 다시 보내지 않았다)", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    applyEnv(kit);
+    hoisted.toss.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          status: "DONE",
+          cancels: [{ cancelAmount: 5000, cancelReason: "[rr:7] 단순 변심" }],
+        }),
+      ),
+    );
+    hoisted.userRpc.mockResolvedValue({
+      data: null,
+      error: { code: "WC156", message: "parent_named_account_cash_only" },
+    });
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual.status).toBe(409);
+    expect(actual.body).toMatchObject({ code: "WC156" });
+    expect(JSON.stringify(actual.body)).toContain(
+      "학부모 명의 계좌로 받는 환불 신청입니다. 현금 환급으로 처리해 주세요.",
+    );
+    expect(hoisted.toss).toHaveBeenCalledTimes(1);
+  });
+
   // 시스템 환불은 결제수단과 상관없이 토스 취소로 돌려주고 현금 환급은 토스가 더는 취소할 수 없다고 답한 뒤에만 한다(사용자 결정 2026-12-07).
   // 그 답을 refund_requests.card_cancel_refused_at 에 남겨 fn_start_cash_refund 가 현금 환급을 허용하게 한다.
   test.each(["EXCEED_MAX_REFUND_DUE", "NOT_CANCELABLE_PAYMENT"])(

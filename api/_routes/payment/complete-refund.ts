@@ -261,6 +261,12 @@ export function buildIdempotencyKey(refundRequestId: string | number): string {
   return `refund-request-${refundRequestId}`;
 }
 
+// fn_complete_refund 가 영문 사유로 던지는 코드의 안내문. 서버가 토스를 부르기 전에 막는 경우의 경쟁 상태에서만 닿는다.
+const OWN_ERROR_MESSAGE: Record<string, string> = {
+  WC156:
+    "학부모 명의 계좌로 받는 환불 신청입니다. 현금 환급으로 처리해 주세요.",
+};
+
 const guard = admin({
   // 토스 취소가 실제 돈을 움직이므로 환불 요청 메뉴의 edit 가 필요하다.
   permission: { key: "refundRequests", level: "edit" },
@@ -564,10 +570,13 @@ export const completeRefund = createAdminApp()
         );
         // WC 코드는 함수가 직접 만든 한국어 안내문이라 그대로 싣는다. 그 밖의 DB 오류는 내부 정보가 섞일 수 있어 고정 문구만 보낸다.
         const isOwnError = /^WC\d+$/.test(completeError.code ?? "");
+        // 함수가 영문 사유만 던지는 코드는 화면에 보일 한국어 문구를 따로 둔다.
+        const ownMessage =
+          OWN_ERROR_MESSAGE[completeError.code ?? ""] ?? completeError.message;
         throw problem(
           409,
           isOwnError
-            ? completeError.message
+            ? ownMessage
             : "환불 완료 처리에 실패했습니다. 잠시 뒤 다시 눌러 주세요.",
           isOwnError
             ? (completeError.code as string)
