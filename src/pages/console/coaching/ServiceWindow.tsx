@@ -6,12 +6,43 @@ import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import ReportViewer from "./ReportViewer";
-import type { ServiceDetail, ServiceKey } from "./types";
+import type { ListedRow, ServiceDetail, ServiceKey } from "./types";
 import { useServiceDetail } from "./useCoaching";
 
+type DetailTable = NonNullable<ServiceDetail["table"]>;
+
 interface DataTableProps {
-  table: NonNullable<ServiceDetail["table"]>;
-  onOpenReport: (itemId: string) => void;
+  service: ServiceKey;
+  table: DetailTable;
+  onOpenReport: (itemId: string, row: ListedRow) => void;
+}
+
+interface OpenedReport {
+  itemId: string | undefined;
+  row?: ListedRow;
+}
+
+/** 서비스마다 목록 표에서 줄 제목이 되는 열. 이 열은 리포트 창 머리글 제목이 되고 정보 칸에서는 뺀다. */
+const ROW_TITLE_COLUMN: Partial<Record<ServiceKey, string>> = {
+  performance: "제목",
+  inquiry: "탐구 주제",
+  growth: "주제",
+  selfeval: "활동",
+};
+
+function listedRow(
+  service: ServiceKey,
+  table: DetailTable,
+  cells: string[],
+): ListedRow {
+  const titleColumn = ROW_TITLE_COLUMN[service];
+  const titleIndex = table.columns.findIndex((c) => c === titleColumn);
+  return {
+    title: cells[titleIndex] || undefined,
+    facts: table.columns.flatMap((label, i) =>
+      i === titleIndex || !cells[i] ? [] : [{ label, value: cells[i] }],
+    ),
+  };
 }
 
 const GROUP_NAME = {
@@ -27,7 +58,7 @@ const LISTED_REPORT_SERVICES: readonly ServiceKey[] = [
   "growth",
 ];
 
-function DataTable({ table, onOpenReport }: DataTableProps) {
+function DataTable({ service, table, onOpenReport }: DataTableProps) {
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-app-label font-semibold text-ink-strong">
@@ -66,7 +97,12 @@ function DataTable({ table, onOpenReport }: DataTableProps) {
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => onOpenReport(item.id)}
+                          onClick={() =>
+                            onOpenReport(
+                              item.id,
+                              listedRow(service, table, row),
+                            )
+                          }
                         >
                           리포트 보기
                         </Button>
@@ -143,9 +179,7 @@ export default function ServiceWindow({
   onClose: () => void;
 }) {
   const detail = useServiceDetail(studentId, service);
-  const [report, setReport] = useState<{ itemId: string | undefined } | null>(
-    null,
-  );
+  const [report, setReport] = useState<OpenedReport | null>(null);
   const d = detail.data;
 
   return (
@@ -206,14 +240,16 @@ export default function ServiceWindow({
               {d.bars && <AreaBars bars={d.bars} />}
               {d.table && (
                 <DataTable
+                  service={service}
                   table={d.table}
-                  onOpenReport={(itemId) => setReport({ itemId })}
+                  onOpenReport={(itemId, row) => setReport({ itemId, row })}
                 />
               )}
               {d.secondTable && (
                 <DataTable
+                  service={service}
                   table={d.secondTable}
-                  onOpenReport={(itemId) => setReport({ itemId })}
+                  onOpenReport={(itemId, row) => setReport({ itemId, row })}
                 />
               )}
               {d.points.length > 0 && (
@@ -254,6 +290,7 @@ export default function ServiceWindow({
           studentId={studentId}
           service={service}
           itemId={report.itemId}
+          row={report.row}
           fallbackTitle={d?.title ?? "리포트"}
           onClose={() => setReport(null)}
         />

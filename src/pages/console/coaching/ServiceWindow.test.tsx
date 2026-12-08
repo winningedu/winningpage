@@ -622,9 +622,7 @@ describe("줄마다 리포트 보기", () => {
       }),
     );
 
-    const viewer = await screen.findByRole("dialog", {
-      name: "수행평가 리포트",
-    });
+    const viewer = await screen.findByRole("dialog", { name: "실험 보고" });
     expect(await within(viewer).findByText("과학 실험 설계")).toBeTruthy();
     expect(calls.map((c) => c.key)).toContain(
       "GET /api/console/coaching/report?studentId=s1&service=performance&itemId=p3",
@@ -634,6 +632,36 @@ describe("줄마다 리포트 보기", () => {
         c.key.endsWith("/report?studentId=s1&service=performance"),
       ),
     ).toBe(false);
+  });
+
+  it("줄에서 열면 그 줄의 제목을 창 제목으로, 제목을 뺀 칸을 정보 한 줄로 넘긴다", async () => {
+    renderWindow("performance", {
+      "GET /api/console/coaching/service?studentId=s1&service=performance": {
+        body: performanceDetail,
+      },
+      "GET /api/console/coaching/report?studentId=s1&service=performance&itemId=p3":
+        {
+          body: {
+            service: "performance",
+            title: "수행평가 리포트",
+            design: { sections: [{ label: "주제", text: "과학 실험 설계" }] },
+            evaluation: null,
+          },
+        },
+    });
+    const rows = await screen.findAllByRole("row");
+    fireEvent.click(
+      within(rows[3] as HTMLElement).getByRole("button", {
+        name: "리포트 보기",
+      }),
+    );
+
+    const viewer = await screen.findByRole("dialog", { name: "실험 보고" });
+    const meta = within(viewer).getByTestId("report-meta");
+    expect(meta.textContent).toContain("과학");
+    expect(meta.textContent).toContain("피드백 대기");
+    // 점수 칸이 비어 있으면 그 정보는 만들지 않는다
+    expect(meta.querySelectorAll("span")).toHaveLength(3);
   });
 
   it("리포트의 한쪽이 없으면 열고 없는 쪽에 없음 라벨을 보인다", async () => {
@@ -658,9 +686,7 @@ describe("줄마다 리포트 보기", () => {
       }),
     );
 
-    const viewer = await screen.findByRole("dialog", {
-      name: "수행평가 리포트",
-    });
+    const viewer = await screen.findByRole("dialog", { name: "실험 보고" });
     expect(await within(viewer).findByText("결과 리포트 없음")).toBeTruthy();
     expect(within(viewer).queryByText("설계 리포트 없음")).toBeNull();
   });
