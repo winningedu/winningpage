@@ -97,6 +97,17 @@ describe("EvaluationBody 평가표", () => {
     expect(within(table).getAllByText("요건 4개 모두 충족")).toHaveLength(6);
   });
 
+  test("점수 칸과 수준 칸은 줄을 바꾸지 않고 다른 칸은 그대로 둔다", () => {
+    render(<EvaluationBody evaluation={evaluation()} />);
+    const table = screen.getByRole("table", { name: "평가표" });
+    const [score] = within(table).getAllByText("10 / 25");
+    const [level] = within(table).getAllByText("수준 4");
+    expect(score?.closest("td")?.className).toContain("whitespace-nowrap");
+    expect(level?.closest("td")?.className).toContain("whitespace-nowrap");
+    const [met] = within(table).getAllByText("요건 4개 모두 충족");
+    expect(met?.closest("td")?.className).not.toContain("whitespace-nowrap");
+  });
+
   test("산식 문구를 보여 준다", () => {
     render(<EvaluationBody evaluation={evaluation()} />);
     expect(screen.getByText(/항목 점수 = 배점 × 수준 ÷ 4/)).toBeVisible();
@@ -248,6 +259,9 @@ describe("EvaluationBody 출처 확인", () => {
     expect(within(table).getByText("사용자 제공 미확인")).toBeVisible();
     expect(within(table).getByText("직접 확인해 주세요")).toBeVisible();
     expect(within(table).getByText("검색 예정")).toBeVisible();
+    expect(within(table).getByText("검색 예정").className).toContain(
+      "whitespace-nowrap",
+    );
   });
 
   test("자료가 없으면 표 대신 안내", () => {

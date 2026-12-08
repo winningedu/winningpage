@@ -141,8 +141,8 @@ export default function EvaluationBody({ evaluation, compact = false }: Props) {
                   <th scope="row" className={`${TD} font-semibold`}>
                     {r.label}
                   </th>
-                  <td className={TD}>{r.scoreText}</td>
-                  <td className={TD}>
+                  <td className={`${TD} whitespace-nowrap`}>{r.scoreText}</td>
+                  <td className={`${TD} whitespace-nowrap`}>
                     <span className={`${BADGE} ${TONE_CLASS[r.tone]}`}>
                       {r.levelText}
                     </span>
@@ -285,7 +285,7 @@ export default function EvaluationBody({ evaluation, compact = false }: Props) {
                     </th>
                     <td className={TD}>
                       <span
-                        className={`${BADGE} bg-surface-04 text-ink-strong`}
+                        className={`${BADGE} whitespace-nowrap bg-surface-04 text-ink-strong`}
                       >
                         {s.statusLabel}
                       </span>
