@@ -11,7 +11,11 @@ import RefundDetailDialog from "./RefundDetailDialog";
 import RefundRejectDialog from "./RefundRejectDialog";
 import { transitionRefund } from "./refundApi";
 import { toastRefundFailure } from "./refundFailure";
-import { ledgerActions, refundActions } from "./refundStatus";
+import {
+  awaitsParentApproval,
+  ledgerActions,
+  refundActions,
+} from "./refundStatus";
 
 export type RefundRowKind = "request" | "ledger";
 
@@ -77,7 +81,10 @@ export default function RefundRowActions({
       </button>
       {canProcess &&
         kind === "request" &&
-        refundActions(status).map((action) =>
+        [
+          ...refundActions(status),
+          ...(awaitsParentApproval(row) ? (["reject"] as const) : []),
+        ].map((action) =>
           action === "start_review" ? (
             <button
               key={action}

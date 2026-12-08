@@ -507,6 +507,60 @@ describe("현금 환불 완료 처리", () => {
   });
 });
 
+// 학생이 결제한 주문의 7일 안 청약철회 신청이 학부모 승인을 기다리는 동안은 접수 상태에서도 반려할 수 있다(REV-02#5). 서버는 학부모 승인 없이 이 반려를 받는다.
+describe("학부모 승인 대기 학생 신청의 반려", () => {
+  const WAITING = {
+    id: 7,
+    status: "requested",
+    approval_status: "requested",
+    requested_by: "student-1",
+    student_profile_id: "student-1",
+    within_withdrawal: true,
+    student_paid: true,
+  };
+
+  test("접수 줄에 검토 시작과 함께 반려가 보이고 반려 사유를 보내 반려한다", async () => {
+    const onChanged = renderActions("request", WAITING);
+
+    expect(screen.getByRole("button", { name: "검토 시작" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "반려" }));
+    fireEvent.click(await screen.findByRole("button", { name: "반려하기" }));
+
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(http.post).toHaveBeenCalledWith(
+      "admin/refund-requests/7/transition",
+      expect.objectContaining({
+        json: { action: "reject", reason: "환불 규정에 부합하지 않음" },
+      }),
+    );
+  });
+
+  test.each([
+    ["학부모가 이미 응답했다", { approval_status: "approved" }],
+    ["학부모가 신청했다", { requested_by: "parent-1" }],
+    ["7일 안 청약철회가 아니다", { within_withdrawal: false }],
+    ["학생이 결제한 주문이 아니다", { student_paid: false }],
+    ["이미 반려됐다", { status: "rejected" }],
+  ])("%s 면 접수 줄에도 반려가 없다", (_name, patch) => {
+    renderActions("request", { ...WAITING, ...patch });
+
+    expect(
+      screen.queryByRole("button", { name: "반려" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("반려된 줄은 닫힌 채 처리 버튼이 없다", () => {
+    renderActions("request", { ...WAITING, status: "rejected" });
+
+    expect(
+      screen.queryByRole("button", { name: "검토 시작" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "반려" }),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe("수동처리 건의 대장 줄", () => {
   test("대장 상세는 수동처리 줄에만 요청일을 보인다(REV-04#6)", async () => {
     renderActions("ledger", {

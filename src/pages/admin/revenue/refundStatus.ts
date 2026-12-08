@@ -54,6 +54,20 @@ export function refundActions(status: string): RefundAction[] {
   return [];
 }
 
+/**
+ * 학생이 결제한 주문의 7일 안 청약철회 신청이 학부모 승인을 기다리는 접수 줄(REV-02#5). 이 줄은 학부모 승인 없이도 반려할 수 있다.
+ * 서버(fn_admin_transition_refund)가 같은 조건을 다시 본다. student_paid 는 신청 목록 뷰(admin_refund_request_entries)가 싣는다.
+ */
+export function awaitsParentApproval(row: Record<string, unknown>): boolean {
+  return (
+    row.status === "requested" &&
+    row.approval_status === "requested" &&
+    row.requested_by === row.student_profile_id &&
+    row.within_withdrawal === true &&
+    row.student_paid === true
+  );
+}
+
 /** 환불 처리 대장 줄의 버튼(REV-04#5). 현금처리중 줄에만 완료 처리가 있다. */
 export function ledgerActions(status: string): "complete_cash"[] {
   return status === "cash_pending" ? ["complete_cash"] : [];
