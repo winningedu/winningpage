@@ -60,6 +60,13 @@ interface GrowthReportArgs {
   timeZone: string;
 }
 
+interface PeriodOptionsArgs {
+  type: GrowthReportType;
+  student: ReportStudent;
+  nowYmd: string;
+  timeZone: string;
+}
+
 function formatHoursMinutesLabel(hoursFloat: number) {
   const totalMinutes = Math.round(hoursFloat * 60);
   const h = Math.floor(totalMinutes / 60);
@@ -82,13 +89,6 @@ export function snapshotBounds(
     startIso: dayStartUtc(period.start, timeZone),
     endExclusiveIso: dayStartUtc(addDaysYmd(period.end, 1), timeZone),
   };
-}
-
-interface PeriodOptionsArgs {
-  type: GrowthReportType;
-  student: ReportStudent;
-  nowYmd: string;
-  timeZone: string;
 }
 
 /** 지난 리포트 선택 목록(최신순). 학생 화면과 콘솔 열람이 같은 목록을 쓴다. */
