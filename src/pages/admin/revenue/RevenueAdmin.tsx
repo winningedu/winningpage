@@ -33,6 +33,7 @@ import {
 import RefundAmountDialog from "@/pages/admin/revenue/RefundAmountDialog";
 import RevenueDashboard from "@/pages/admin/revenue/RevenueDashboard";
 import { refundKeys } from "@/pages/admin/revenue/refundApi";
+import { revenueExportRow } from "@/pages/admin/revenue/revenueExport";
 import { revenueStatusWord } from "@/pages/admin/revenue/revenueStatus";
 import { settlementBadgeQuery } from "@/pages/admin/settlement/api";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
@@ -83,7 +84,7 @@ const REVENUE_EXPORT_COLUMNS = [
   { key: "net_amount", label: "순매출", type: "money" },
   { key: "payment_method_label", label: "결제수단" },
   { key: "approval_label", label: "승인번호" },
-  { key: "revenue_status", label: "상태" },
+  { key: "status_label", label: "상태" },
 ];
 
 // 상세 상태 탭(REV-01#12). 결제대기는 뜻이 정해지지 않아 만들지 않는다.
@@ -278,11 +279,7 @@ export default function RevenueAdmin() {
   function exportRevenue() {
     downloadCsv(
       `매출및결제_${periodFrom}_${periodTo}.csv`,
-      detailRows.map((row) => ({
-        ...row,
-        payment_method_label: paymentMethodLabel(row),
-        approval_label: approvalLabel(row),
-      })),
+      detailRows.map(revenueExportRow),
       REVENUE_EXPORT_COLUMNS,
     );
   }
