@@ -42,17 +42,17 @@ function SectionCard({ section }: { section: SectionView }) {
           {section.title}
         </h3>
         {section.format && (
-          <span className="rounded-full bg-surface-04 px-2 py-0.5 text-app-badge text-ink-sub">
+          <span className="whitespace-nowrap rounded-full bg-surface-04 px-2 py-0.5 text-app-badge text-ink-sub">
             {FORMAT_LABELS[section.format]}
           </span>
         )}
         {section.badge && (
-          <span className="rounded-full bg-surface-04 px-2 py-0.5 text-app-badge font-semibold text-ink-strong">
+          <span className="whitespace-nowrap rounded-full bg-surface-04 px-2 py-0.5 text-app-badge font-semibold text-ink-strong">
             {BADGE_LABELS[section.badge]}
           </span>
         )}
         {section.evidenceCount > 0 && (
-          <span className="text-app-caption text-ink-sub">
+          <span className="whitespace-nowrap text-app-caption text-ink-sub">
             근거 {section.evidenceCount}건
           </span>
         )}
