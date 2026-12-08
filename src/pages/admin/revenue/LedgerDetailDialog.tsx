@@ -31,6 +31,9 @@ export default function LedgerDetailDialog({
         ? formatDateTime(row.processed_at)
         : "",
     ],
+    ...(row.source === "manual" && row.request_date
+      ? [["요청일", text(row.request_date)] as [string, string]]
+      : []),
     ["수강자명", text(row.student_name)],
     ["프로그램", text(row.program_name)],
     ["소속코드", text(row.tenant_name)],

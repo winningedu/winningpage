@@ -15,8 +15,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { formatDateTime } from "@/lib/time/format";
-import type { RefundDetail } from "../../../../shared/refund/contract.js";
+import type {
+  RefundCashPendingList,
+  RefundDetail,
+} from "../../../../shared/refund/contract.js";
 import { toastSuccess } from "../shared/adminToast";
+import { completeManualCashRefund } from "./manualRefundApi";
 import {
   completeCardRefund,
   completeCashRefund,
@@ -36,14 +40,20 @@ import {
 
 interface RefundAmountDialogProps {
   refundRequestId: number;
+  /** manual 은 수동처리 대장 줄에서 연 창이다. 환불 신청 상세가 없어 현금 환불 완료 처리 대기 목록만 보인다. */
+  source?: "request" | "manual";
   onClose: () => void;
   onChanged: () => void;
 }
+
+type CashPendingItem = RefundCashPendingList["items"][number];
 
 interface InfoRowProps {
   label: string;
   value: string;
 }
+
+const cashRowKey = (item: CashPendingItem) => `${item.source}:${item.id}`;
 
 const won = (amount: number | null) =>
   amount === null ? "" : formatWon(amount);
@@ -127,16 +137,25 @@ function RefundInfo({ amount }: { amount: number }) {
 
 function CashPendingList({ onChanged }: { onChanged: () => void }) {
   const { data: items } = useQuery(refundCashPendingQuery);
-  const [proofs, setProofs] = useState<Record<number, string>>({});
-  const [missing, setMissing] = useState<number | null>(null);
+  // 두 원천(온라인 신청, 수동처리)의 id 는 겹칠 수 있어 출처와 id 를 묶어 줄을 가른다.
+  const [proofs, setProofs] = useState<Record<string, string>>({});
+  const [missing, setMissing] = useState<string | null>(null);
   const complete = useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       id,
+      source,
       transferProof,
     }: {
       id: number;
+      source: "request" | "manual";
       transferProof: string;
-    }) => completeCashRefund(id, { transferProof }),
+    }) => {
+      if (source === "manual") {
+        await completeManualCashRefund(id, { transferProof });
+      } else {
+        await completeCashRefund(id, { transferProof });
+      }
+    },
     onSuccess: () => {
       toastSuccess("현금 환불이 완료 처리되었습니다.");
       onChanged();
@@ -144,14 +163,15 @@ function CashPendingList({ onChanged }: { onChanged: () => void }) {
     onError: (error) => toastRefundFailure("현금 환불 완료 처리 실패", error),
   });
 
-  function submit(id: number) {
-    const transferProof = (proofs[id] ?? "").trim();
+  function submit(item: CashPendingItem) {
+    const rowKey = cashRowKey(item);
+    const transferProof = (proofs[rowKey] ?? "").trim();
     if (!transferProof) {
-      setMissing(id);
+      setMissing(rowKey);
       return;
     }
     setMissing(null);
-    complete.mutate({ id, transferProof });
+    complete.mutate({ id: item.id, source: item.source, transferProof });
   }
 
   return (
@@ -162,7 +182,10 @@ function CashPendingList({ onChanged }: { onChanged: () => void }) {
       </p>
       <ul className="grid gap-3">
         {items?.map((item) => (
-          <li key={item.id} className="grid gap-1.5 rounded-md border p-3">
+          <li
+            key={cashRowKey(item)}
+            className="grid gap-1.5 rounded-md border p-3"
+          >
             <p className="text-sm">
               {item.student_name}, {item.program_name},{" "}
               {formatWon(item.refund_amount)}
@@ -170,20 +193,23 @@ function CashPendingList({ onChanged }: { onChanged: () => void }) {
             <div className="flex gap-2">
               <Input
                 placeholder="송금증 번호 또는 송금 내역 입력"
-                value={proofs[item.id] ?? ""}
+                value={proofs[cashRowKey(item)] ?? ""}
                 onChange={(event) =>
-                  setProofs({ ...proofs, [item.id]: event.target.value })
+                  setProofs({
+                    ...proofs,
+                    [cashRowKey(item)]: event.target.value,
+                  })
                 }
               />
               <Button
                 type="button"
                 disabled={complete.isPending}
-                onClick={() => submit(item.id)}
+                onClick={() => submit(item)}
               >
                 완료 처리
               </Button>
             </div>
-            {missing === item.id && (
+            {missing === cashRowKey(item) && (
               <p className="text-sm text-destructive">
                 송금증 또는 송금 내역을 입력해주세요.
               </p>
@@ -281,10 +307,14 @@ function ApproveForm({
 
 export default function RefundAmountDialog({
   refundRequestId,
+  source = "request",
   onClose,
   onChanged,
 }: RefundAmountDialogProps) {
-  const { data: detail } = useQuery(refundDetailQuery(refundRequestId));
+  const { data: detail } = useQuery({
+    ...refundDetailQuery(refundRequestId),
+    enabled: source === "request",
+  });
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -295,6 +325,14 @@ export default function RefundAmountDialog({
             취소 상품과 결제 금액을 확인하고 환불 방법을 골라 처리합니다.
           </DialogDescription>
         </DialogHeader>
+        {source === "manual" && (
+          <CashPendingList
+            onChanged={() => {
+              onChanged();
+              onClose();
+            }}
+          />
+        )}
         {detail && (
           <div className="grid gap-5">
             <CancelledProduct detail={detail} />

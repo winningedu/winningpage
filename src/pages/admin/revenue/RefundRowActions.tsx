@@ -143,6 +143,7 @@ export default function RefundRowActions({
       {dialog === "amount" && (
         <RefundAmountDialog
           refundRequestId={id}
+          source={row.source === "manual" ? "manual" : "request"}
           onClose={() => setDialog(null)}
           onChanged={onChanged}
         />

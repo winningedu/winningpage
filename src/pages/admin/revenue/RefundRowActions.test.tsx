@@ -507,6 +507,102 @@ describe("현금 환불 완료 처리", () => {
   });
 });
 
+describe("수동처리 건의 대장 줄", () => {
+  test("대장 상세는 수동처리 줄에만 요청일을 보인다(REV-04#6)", async () => {
+    renderActions("ledger", {
+      id: 3,
+      source: "manual",
+      status: "completed",
+      request_date: "2026-12-08",
+      reason_label: "고객 전화 요청 (수기 접수)",
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "상세" }));
+    const dialog = await screen.findByRole("dialog", { name: "상세 정보" });
+
+    expect(within(dialog).getByText("요청일")).toBeInTheDocument();
+    expect(within(dialog).getByText("2026-12-08")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("고객 전화 요청 (수기 접수)"),
+    ).toBeInTheDocument();
+  });
+
+  test("온라인 신청 줄의 대장 상세에는 요청일이 없다", async () => {
+    renderActions("ledger", {
+      id: 7,
+      source: "request",
+      status: "completed",
+      request_date: null,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "상세" }));
+    const dialog = await screen.findByRole("dialog", { name: "상세 정보" });
+
+    expect(within(dialog).queryByText("요청일")).not.toBeInTheDocument();
+  });
+
+  test("수동처리 줄의 완료 처리는 환불 신청 상세를 읽지 않고 수동처리 완료 처리 주소로 보낸다", async () => {
+    http.get.mockImplementation((path: string) => ({
+      json: async () => {
+        if (path.endsWith("/cash-pending")) {
+          return {
+            items: [
+              { ...CASH_ITEMS[0], id: 3, source: "manual" },
+              { ...CASH_ITEMS[0], id: 3, source: "request" },
+            ],
+          };
+        }
+        throw new Error(`읽으면 안 되는 주소 ${path}`);
+      },
+    }));
+    renderActions("ledger", {
+      id: 3,
+      source: "manual",
+      status: "cash_pending",
+    });
+
+    for (const [index, proof] of ["수동 송금", "온라인 송금"].entries()) {
+      // 완료 처리가 끝나면 창이 닫히므로 다음 건은 다시 연다.
+      fireEvent.click(screen.getByRole("button", { name: "완료 처리" }));
+      const dialog = await screen.findByRole("dialog", {
+        name: "환불 금액 계산",
+      });
+      const list = await within(dialog).findByRole("region", {
+        name: "현금 환불 완료 처리 대기",
+      });
+      const items = await within(list).findAllByRole("listitem");
+      expect(items).toHaveLength(2);
+      const item = items[index] as HTMLElement;
+      fireEvent.change(
+        within(item).getByPlaceholderText("송금증 번호 또는 송금 내역 입력"),
+        { target: { value: proof } },
+      );
+      fireEvent.click(within(item).getByRole("button", { name: "완료 처리" }));
+      await waitFor(() => expect(http.post).toHaveBeenCalledTimes(index + 1));
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("dialog", { name: "환불 금액 계산" }),
+        ).not.toBeInTheDocument(),
+      );
+    }
+
+    expect(http.post).toHaveBeenNthCalledWith(
+      1,
+      "admin/manual-refunds/3/cash-complete",
+      expect.objectContaining({ json: { transferProof: "수동 송금" } }),
+    );
+    expect(http.post).toHaveBeenNthCalledWith(
+      2,
+      "admin/refund-requests/3/cash-complete",
+      expect.objectContaining({ json: { transferProof: "온라인 송금" } }),
+    );
+    expect(http.get).not.toHaveBeenCalledWith(
+      "admin/refund-requests/3",
+      expect.anything(),
+    );
+  });
+});
+
 // 시스템이 만든 늦은 승인 환불은 결제수단(카드, 간편결제, 계좌이체, 가상계좌)과 상관없이 토스 취소로만 돌려준다(사용자 결정 2026-12-07, 카드가맹점 표준약관 제5조 ⑦, REV-01-2#7).
 describe("토스 취소로만 돌려주는 시스템 환불 신청", () => {
   // 시스템 신청은 늘 결제 전액을 돌려준다(캐논 결정 2026-12-07). 최종 환불 금액과 매출조정은 고칠 수 없다(서버도 WC135 로 막는다).
