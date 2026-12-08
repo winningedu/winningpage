@@ -63,6 +63,7 @@ insert into fx values ('other', pg_temp.mk_user('other@pay-spec.test', 'parent',
 insert into public.parent_child_links (parent_id, student_id, status, responded_at)
 values ((select v from fx where k = 'parent'), (select v from fx where k = 'student'), 'approved', now());
 
+insert into public.programs (program_key, name) values ('sp-target', 'sp-target') on conflict (program_key) do nothing;
 insert into public.products
   (service_key, service_name, name, slug, program_key, list_price, price, duration_months)
 values ('zt', 'spec', 'goal-1m', 'sp-goal-1m', 'sp-target', 25000, 25000, 1);
