@@ -24,7 +24,7 @@ export default function Page06School({ page, tocTitle }: Page06SchoolProps) {
         title={page.title}
         lead={page.lead}
       />
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {/* 22 r65: already low to high in the payload */}
         <ReportCard title={tocTitle}>
           <p>
@@ -55,7 +55,7 @@ export default function Page06School({ page, tocTitle }: Page06SchoolProps) {
         </ReportCard>
       </div>
       {/* 22 r68 */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <ReportCard title={L.strengths}>
           <TextBlockList blocks={page.strengths} />
           {page.strengthNote && (

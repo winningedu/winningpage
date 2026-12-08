@@ -28,7 +28,7 @@ export default function Page05Obstacles({
       />
       {/* 22 r57 */}
       <ReportCard title={L.obstacles}>
-        <div className="grid grid-cols-7 gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-7">
           {page.groups.map((group) => {
             const pickedCount = group.options.filter(
               (option) => option.selected,
@@ -64,7 +64,7 @@ export default function Page05Obstacles({
           })}
         </div>
       </ReportCard>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {/* 22 r58 */}
         <ReportCard title={L.mind}>
           <ScoreBars bars={page.mind.bars} />
@@ -90,38 +90,40 @@ export default function Page05Obstacles({
       {page.crossCheck && (
         <ReportCard title={L.crossCheck}>
           {page.crossCheck.kind === "items" ? (
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-ink-title text-xs text-ink-sub">
-                <tr>
-                  <th className="py-2 font-normal">{L.crossOption}</th>
-                  <th className="py-2 font-normal">{L.crossAnswers}</th>
-                  <th className="py-2 font-normal">{L.verdict}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {page.crossCheck.items.map((item) => (
-                  <tr key={item.option} className="border-b border-line">
-                    <td className="py-2 pr-4">
-                      <CopyText text={item.option} />
-                    </td>
-                    <td className="py-2 pr-4">
-                      <CopyText
-                        text={item.answers
-                          .map(
-                            (answer) => `${answer.question} ${answer.answer}`,
-                          )
-                          .join(", ")}
-                      />
-                      {L.joiner}
-                      <CopyText text={item.area.label} /> {item.area.score}
-                    </td>
-                    <td className="py-2 font-semibold">
-                      <CopyText text={item.text} />
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-ink-title text-xs text-ink-sub">
+                  <tr>
+                    <th className="py-2 font-normal">{L.crossOption}</th>
+                    <th className="py-2 font-normal">{L.crossAnswers}</th>
+                    <th className="py-2 font-normal">{L.verdict}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {page.crossCheck.items.map((item) => (
+                    <tr key={item.option} className="border-b border-line">
+                      <td className="py-2 pr-4">
+                        <CopyText text={item.option} />
+                      </td>
+                      <td className="py-2 pr-4">
+                        <CopyText
+                          text={item.answers
+                            .map(
+                              (answer) => `${answer.question} ${answer.answer}`,
+                            )
+                            .join(", ")}
+                        />
+                        {L.joiner}
+                        <CopyText text={item.area.label} /> {item.area.score}
+                      </td>
+                      <td className="py-2 font-semibold">
+                        <CopyText text={item.text} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
             <p>
               <CopyText text={page.crossCheck.text} />
