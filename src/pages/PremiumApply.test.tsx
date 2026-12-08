@@ -58,12 +58,12 @@ const problem = (status: number, code: string, detail: string) =>
     },
   });
 
-function fillAndSubmit() {
+function fillAndSubmit(phone = "010-1234-5678") {
   fireEvent.change(screen.getByPlaceholderText("예 : 홍길동"), {
     target: { value: "홍길동" },
   });
   fireEvent.change(screen.getByPlaceholderText("010-0000-0000"), {
-    target: { value: "010-1234-5678" },
+    target: { value: phone },
   });
   fireEvent.change(screen.getByLabelText("이용하고 싶으신 서비스 *"), {
     target: { value: "대입컨설팅 프로그램" },
@@ -98,6 +98,17 @@ describe("PremiumApply 상담 신청 이벤트", () => {
         agree: true,
       },
     });
+  });
+
+  it("휴대폰 번호가 아니면 휴대폰 번호 안내를 보여 주고 보내지 않는다", async () => {
+    renderPage();
+
+    fillAndSubmit("2931234567");
+
+    expect(
+      await screen.findByText("휴대폰 번호(010으로 시작)를 입력해주세요."),
+    ).toBeInTheDocument();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it("서버가 거절하면 서버 문구를 보여 주고 이벤트를 보내지 않는다", async () => {
