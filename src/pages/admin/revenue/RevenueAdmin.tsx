@@ -30,6 +30,7 @@ import {
   approvalLabel,
   paymentMethodLabel,
 } from "@/pages/admin/revenue/paymentDisplay";
+import RefundAmountDialog from "@/pages/admin/revenue/RefundAmountDialog";
 import RevenueDashboard from "@/pages/admin/revenue/RevenueDashboard";
 import { refundKeys } from "@/pages/admin/revenue/refundApi";
 import { revenueStatusWord } from "@/pages/admin/revenue/revenueStatus";
@@ -174,6 +175,8 @@ export default function RevenueAdmin() {
   // REV-01#17 수동처리. 환불 신청 메뉴의 수정 권한이 있을 때만 버튼이 보이고, 서버도 같은 권한으로 막는다.
   const canProcessRefund = useCanEditMenu("refundRequests");
   const [manualOrderId, setManualOrderId] = useState<string | null>(null);
+  // REV-01#17 환불대기 줄의 승인하기. 학부모 승인이 끝난 열린 신청의 환불 금액 계산 창을 연다.
+  const [approveRequestId, setApproveRequestId] = useState<number | null>(null);
 
   // 개인정보 반출 게이트 (QA 271).
   const { requestAccess, gate } = useSensitiveActionGate();
@@ -307,6 +310,14 @@ export default function RevenueAdmin() {
         <ManualRefundDialog
           orderId={manualOrderId}
           onClose={() => setManualOrderId(null)}
+          onChanged={refreshAfterManualRefund}
+        />
+      )}
+
+      {approveRequestId !== null && (
+        <RefundAmountDialog
+          refundRequestId={approveRequestId}
+          onClose={() => setApproveRequestId(null)}
           onChanged={refreshAfterManualRefund}
         />
       )}
@@ -560,6 +571,19 @@ export default function RevenueAdmin() {
                         })()}
                       </TableCell>
                       <TableCell className="px-4 py-3">
+                        {canProcessRefund &&
+                          row.open_refund_request_id !== null && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setApproveRequestId(row.open_refund_request_id)
+                              }
+                            >
+                              승인하기
+                            </Button>
+                          )}
                         {canProcessRefund && row.manual_refund_available && (
                           <Button
                             type="button"

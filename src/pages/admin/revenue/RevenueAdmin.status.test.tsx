@@ -151,3 +151,44 @@ describe("상세 상태 탭", () => {
     );
   });
 });
+
+describe("환불대기 줄의 승인하기", () => {
+  test("학부모 승인이 끝난 열린 신청이 있는 줄에만, 환불처리 권한이 있을 때 보인다", async () => {
+    renderScreen(true);
+
+    expect(
+      within(await rowOf("결제자3")).getByRole("button", { name: "승인하기" }),
+    ).toBeVisible();
+    // 학부모 승인을 기다리는 신청이 열려 있는 줄(남은 질문)은 만들지 않는다.
+    expect(
+      within(await rowOf("결제자4")).queryByRole("button", {
+        name: "승인하기",
+      }),
+    ).toBeNull();
+    expect(screen.getAllByRole("button", { name: "승인하기" })).toHaveLength(1);
+    cleanup();
+
+    renderScreen(false);
+    expect(
+      within(await rowOf("결제자3")).queryByRole("button", {
+        name: "승인하기",
+      }),
+    ).toBeNull();
+  });
+
+  test("누르면 그 열린 신청을 실은 환불 금액 계산 창이 열린다", async () => {
+    renderScreen(true);
+
+    fireEvent.click(
+      within(await rowOf("결제자3")).getByRole("button", { name: "승인하기" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "환불 금액 계산" }),
+    ).toBeVisible();
+    expect(get).toHaveBeenCalledWith(
+      "admin/refund-requests/77",
+      expect.anything(),
+    );
+  });
+});
