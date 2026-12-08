@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import Page03Grades from "./Page03Grades";
+import { gridColClasses } from "./testGrids";
 import { FRONT_PAGES } from "./testPages";
 
 const p3 = FRONT_PAGES.p3;
@@ -120,5 +121,17 @@ describe("Page03Grades", () => {
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.getByText("판정 생략 안내")).toBeInTheDocument();
     expect(screen.queryByRole("list")).toBeNull();
+  });
+});
+
+describe("Page03Grades 휴대폰 열 수", () => {
+  it("지표 카드와 성적 카드는 휴대폰에서 한 열이고 sm 이상에서 기존 열 수를 쓴다", () => {
+    const { container } = render(
+      <Page03Grades page={p3} tocTitle="성적 진단" />,
+    );
+    expect(gridColClasses(container)).toEqual([
+      ["grid-cols-1", "sm:grid-cols-3"],
+      ["grid-cols-1", "sm:grid-cols-2"],
+    ]);
   });
 });
