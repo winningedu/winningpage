@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 // 목차의 현재 위치 고르기와 제목 거르기. jsdom 은 배치가 없어 위치는 숫자로 넘기고, 제목은 만든 DOM 으로 본다.
 
 import { describe, expect, it } from "vitest";
-import { pickActiveIndex } from "./useReportContents";
+import { pickActiveIndex, scanHeadings } from "./useReportContents";
 
 describe("pickActiveIndex", () => {
   const base = { scrollerTop: 100, scrollerBottom: 700, line: 96 };
@@ -40,5 +41,51 @@ describe("pickActiveIndex", () => {
         atBottom: true,
       }),
     ).toBe(3);
+  });
+});
+
+describe("scanHeadings", () => {
+  const texts = (html: string) => {
+    const body = document.createElement("div");
+    body.innerHTML = html;
+    return scanHeadings(body).map((h) => h.text);
+  };
+
+  it("본문 안 h2 와 h3 만 차례대로 올리고 h1 과 h4 는 뺀다", () => {
+    expect(
+      texts("<h1>리포트 제목</h1><h2>가</h2><h3>나</h3><h4>다</h4><h2>라</h2>"),
+    ).toEqual(["가", "나", "라"]);
+  });
+
+  it("표지와 문서가 직접 적은 목차 안의 제목은 뺀다", () => {
+    expect(
+      texts(
+        `<section aria-label="자기평가 리포트 표지"><h2>표지 제목</h2></section>
+         <nav aria-label="목차"><h2>차례 머리</h2></nav>
+         <h2>본문 가</h2><h2>본문 나</h2>`,
+      ),
+    ).toEqual(["본문 가", "본문 나"]);
+  });
+
+  it("글자가 같은 제목은 처음 것만 남긴다", () => {
+    expect(
+      texts("<h2>같은 제목</h2><h2>다른 제목</h2><h2>같은 제목</h2>"),
+    ).toEqual(["같은 제목", "다른 제목"]);
+  });
+
+  it("목차라는 제목과 서른 글자가 넘는 문장은 뺀다", () => {
+    expect(
+      texts(
+        `<h2>목차</h2><h2>${"가".repeat(31)}</h2><h2>${"나".repeat(30)}</h2><h3>보임</h3>`,
+      ),
+    ).toEqual(["나".repeat(30), "보임"]);
+  });
+
+  it("숨긴 제목은 뺀다", () => {
+    expect(
+      texts(
+        '<h2 hidden>숨김</h2><div aria-hidden="true"><h2>가림</h2></div><h2>보임</h2>',
+      ),
+    ).toEqual(["보임"]);
   });
 });

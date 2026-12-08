@@ -34,18 +34,29 @@ export function pickActiveIndex({
   return active;
 }
 
-function scanHeadings(body: HTMLElement): ReportHeading[] {
-  const seen = new Map<string, number>();
-  return Array.from(body.querySelectorAll<HTMLElement>("h1, h2, h3")).flatMap(
-    (el) => {
-      const text = el.textContent?.trim() ?? "";
-      if (text === "" || el.closest('[aria-hidden="true"], [hidden]'))
-        return [];
-      const nth = seen.get(text) ?? 0;
-      seen.set(text, nth + 1);
-      return [{ key: `${text}#${nth}`, text, el }];
-    },
-  );
+// 학생 문서의 표지와 직접 적은 목차는 목차의 목차가 되므로 거른다. 긴 글은 제목이 아니라 문장이다.
+const SECTION_HEADINGS = "h2, h3";
+const SKIPPED_AREAS =
+  '[aria-hidden="true"], [hidden], nav, [aria-label$="표지"]';
+const MAX_HEADING_LENGTH = 30;
+
+export function scanHeadings(body: HTMLElement): ReportHeading[] {
+  const seen = new Set<string>();
+  return Array.from(
+    body.querySelectorAll<HTMLElement>(SECTION_HEADINGS),
+  ).flatMap((el) => {
+    const text = el.textContent?.trim() ?? "";
+    if (
+      text === "" ||
+      text === "목차" ||
+      text.length > MAX_HEADING_LENGTH ||
+      seen.has(text) ||
+      el.closest(SKIPPED_AREAS)
+    )
+      return [];
+    seen.add(text);
+    return [{ key: text, text, el }];
+  });
 }
 
 function sameHeadings(a: ReportHeading[], b: ReportHeading[]) {
