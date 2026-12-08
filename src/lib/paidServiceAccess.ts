@@ -1,4 +1,5 @@
-import { apiFetch, getAuthHeader } from "./apiFetch";
+import { createServiceTicketResponse } from "../../shared/account/create-service-ticket.js";
+import { ApiError, api, hasSession } from "./http/client";
 
 // 로컬 QA 전용 결제 게이트 우회 플래그.
 // 사용법: .env.local에 VITE_DISABLE_PAID_GATE=true 를 추가하고 개발 서버를 재시작한다.
@@ -229,40 +230,26 @@ export async function openPaidServiceOrAlert(
   setButtonLoading(targetEl, true, "입장 확인 중...");
 
   try {
-    const authHeader = await getAuthHeader();
-
-    if (!authHeader) {
+    if (!(await hasSession())) {
       window.alert(PAID_MESSAGE);
       return true;
     }
 
-    const response = await apiFetch("/api/create-service-ticket", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...authHeader,
-      },
-      body: JSON.stringify({ service_key: config.serviceKey }),
-    });
-
-    let result: { redirect_url?: string; detail?: string } = {};
-    try {
-      result = await response.json();
-    } catch {
-      result = {};
-    }
-
-    if (!response.ok || !result?.redirect_url) {
-      window.alert(result?.detail || PAID_MESSAGE);
-      return true;
-    }
+    const result = await api
+      .post("create-service-ticket", {
+        json: { service_key: config.serviceKey },
+      })
+      .json(createServiceTicketResponse);
 
     setButtonLoading(targetEl, true, "이동 중...");
     window.location.href = result.redirect_url;
     return true;
   } catch (error) {
     console.error("유료 서비스 접근 확인 오류:", error);
-    window.alert(PAID_MESSAGE);
+    window.alert(
+      (error instanceof ApiError && error.problem ? error.detail : "") ||
+        PAID_MESSAGE,
+    );
     return true;
   } finally {
     // 정상 이동은 페이지가 바뀌므로 보이지 않지만, 실패/차단 시 커서를 복구한다.

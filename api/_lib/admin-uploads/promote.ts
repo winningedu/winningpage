@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { mapBounded } from "../../../src/lib/concurrency/mapBounded.js";
 import type { getSection } from "../admin-sections/registry.js";
 
-import { RouteParamError } from "../handler.js";
+import { RouteParamError } from "../hono/routeParam.js";
 import {
   destinationPath,
   PUBLIC_BUCKET,

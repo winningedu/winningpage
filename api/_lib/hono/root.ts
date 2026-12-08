@@ -1,11 +1,10 @@
 // 서비스 루트 앱의 공통 층: 원문 경로 검사, 요청 로그, JSON charset, notFound, onError. 영역 앱은 .route() 로 붙인다(api/_routes/app.ts).
 
-import { rawRouteKey } from "../../_routes/dispatch.js";
 import { handleError } from "./error.js";
 import { baseFactory } from "./factory.js";
 import { requestLog } from "./log.js";
 import { notFoundHandler } from "./problem.js";
-import { rawPath } from "./request.js";
+import { rawPath, rawRouteKey } from "./request.js";
 
 /**
  * dispatch 와 같은 원문 경로 검사. 빈 구간, ".", "..", 역슬래시, "%", 대괄호가 있으면 라우트를 찾지 않고 404 다.

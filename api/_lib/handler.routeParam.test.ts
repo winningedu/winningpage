@@ -17,7 +17,8 @@ vi.mock("./supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { defineHandler, RouteParamError } from "./handler.js";
+import { defineHandler } from "./handler.js";
+import { RouteParamError } from "./hono/routeParam.js";
 
 async function callHandler(
   handler: (req: VercelRequest, res: VercelResponse) => Promise<void>,
