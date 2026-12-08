@@ -200,7 +200,7 @@ export default function ReportViewer({
         showCloseButton={false}
         aria-describedby={undefined}
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
-        className="coaching-report-viewer h-dvh max-w-none grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden rounded-none p-0 select-none sm:h-[90vh] sm:max-w-[90rem] sm:rounded-2xl"
+        className="coaching-report-viewer h-dvh max-w-none grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden rounded-none p-0 select-none sm:h-[90vh] sm:max-w-[min(90rem,calc(100vw-4rem))] sm:rounded-2xl"
         onContextMenu={(e) => e.preventDefault()}
       >
         <style>{PRINT_RULE}</style>
@@ -266,7 +266,7 @@ export default function ReportViewer({
           <div
             className={`mx-auto grid w-full gap-x-6 gap-y-5 ${
               hasNotes
-                ? "min-[90rem]:grid-cols-[15rem_minmax(0,1fr)_14rem]"
+                ? "min-[90rem]:grid-cols-[minmax(0,1fr)_14rem] min-[112rem]:grid-cols-[15rem_minmax(0,1fr)_14rem]"
                 : "min-[90rem]:grid-cols-[minmax(0,1fr)_14rem]"
             }`}
           >
@@ -276,7 +276,9 @@ export default function ReportViewer({
               {...panelProps}
               data-measure={textWidth ? "reading" : "document"}
               className={`relative flex min-w-0 flex-col gap-5 ${
-                hasNotes ? "min-[90rem]:col-start-2" : "min-[90rem]:col-start-1"
+                hasNotes
+                  ? "min-[90rem]:col-start-1 min-[112rem]:col-start-2"
+                  : "min-[90rem]:col-start-1"
               } ${textWidth ?? "overflow-x-auto"}`}
             >
               {report.isPending && (

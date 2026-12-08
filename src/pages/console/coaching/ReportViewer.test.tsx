@@ -1044,16 +1044,39 @@ describe("ReportViewer 본문 폭", () => {
 });
 
 describe("ReportViewer 창 폭과 세 칸", () => {
-  it("창은 90rem 까지 넓어지고 세 칸은 90rem 이상에서만 나란히 놓는다", async () => {
+  it("창은 화면 폭에서 4rem 을 뺀 만큼, 최대 90rem 까지 넓어진다", async () => {
     const viewer = await show("performance", performanceBody);
-    await within(viewer).findByText("근거를 더 쓰세요");
-    expect(viewer.className).toContain("sm:max-w-[90rem]");
-    expect(viewer.className).not.toContain("sm:max-w-[76rem]");
+    expect(viewer.className).toContain(
+      "sm:max-w-[min(90rem,calc(100vw-4rem))]",
+    );
+    expect(viewer.className).not.toContain("sm:max-w-[90rem]");
+    expect(viewer.className).toContain("max-w-none");
+  });
+
+  it("오른쪽 목차는 90rem 이상에서, 왼쪽 요약 칸은 112rem 이상에서만 옆에 놓고 그 사이는 요약을 본문 위에 둔다", async () => {
+    const viewer = await show("performance", performanceBody, {
+      title: "함수 탐구",
+      facts: [{ label: "과목", value: "수학" }],
+    });
+    const notes = await within(viewer).findByRole("region", { name: "요약" });
     const grid = viewer.querySelector("[data-measure]")?.parentElement;
     expect(grid?.className).toContain(
-      "min-[90rem]:grid-cols-[15rem_minmax(0,1fr)_14rem]",
+      "min-[90rem]:grid-cols-[minmax(0,1fr)_14rem]",
+    );
+    expect(grid?.className).toContain(
+      "min-[112rem]:grid-cols-[15rem_minmax(0,1fr)_14rem]",
     );
     expect(grid?.className).not.toMatch(/(^| )(lg|xl):/);
+    expect(notes.className).toContain("min-[90rem]:col-span-2");
+    expect(notes.className).toContain("min-[112rem]:col-span-1");
+    expect(notes.className).not.toContain("min-[90rem]:col-start");
+    const body = viewer.querySelector("[data-measure]");
+    expect(body?.className).toContain("min-[90rem]:col-start-1");
+    expect(body?.className).toContain("min-[112rem]:col-start-2");
+    // 요약 칸이 모자란 폭에서 세로로 쌓이지 않게 두 줄 묶음은 112rem 이전까지 쓴다.
+    expect(notes.querySelector("dl")?.className).toContain(
+      "min-[112rem]:grid-cols-1",
+    );
   });
 
   it("학습진단은 요약 칸 없이 본문이 목차 칸까지 창 폭을 다 쓴다", async () => {
