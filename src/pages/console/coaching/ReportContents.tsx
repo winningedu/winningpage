@@ -10,22 +10,37 @@ interface ContentsListProps {
   onJump: (index: number) => void;
 }
 
-const ITEM =
-  "w-full rounded-md px-2 py-1.5 text-left text-app-label outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50";
+interface ContentsListViewProps extends ContentsListProps {
+  /** 오른쪽 목차는 줄 위에 항목을 놓고, 머리글 메뉴는 줄 없이 쓴다. */
+  track: boolean;
+}
 
-function ContentsList({ headings, activeIndex, onJump }: ContentsListProps) {
+const ITEM =
+  "w-full py-1.5 text-left text-app-label outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50";
+const MENU_ITEM = `${ITEM} rounded-md px-2`;
+// 오른쪽 목차는 2px 줄 위에 현재 항목만 남색 조각을 얹는다(승인된 시안).
+const RAIL_ITEM = `${ITEM} -ml-0.5 rounded-none border-l-2 pl-3 pr-2`;
+
+function ContentsList({
+  headings,
+  activeIndex,
+  onJump,
+  track,
+}: ContentsListViewProps) {
   return (
-    <ul className="flex flex-col gap-0.5">
+    <ul
+      className={`flex flex-col ${track ? "border-l-2 border-line" : "gap-0.5"}`}
+    >
       {headings.map((h, i) => (
         <li key={h.key}>
           <button
             type="button"
             aria-current={i === activeIndex ? "true" : undefined}
             onClick={() => onJump(i)}
-            className={`${ITEM} break-words ${
+            className={`${track ? RAIL_ITEM : MENU_ITEM} break-words ${
               i === activeIndex
-                ? "font-bold text-primary"
-                : "text-ink-sub hover:text-ink-strong"
+                ? `font-bold text-primary ${track ? "border-primary" : ""}`
+                : `text-ink-sub hover:text-ink-strong ${track ? "border-transparent" : ""}`
             }`}
           >
             {h.text}
@@ -44,7 +59,7 @@ export function ContentsRail(props: ContentsListProps) {
       className="sticky top-0 hidden max-h-full min-w-0 self-start overflow-y-auto min-[90rem]:col-start-[-2] min-[90rem]:block"
     >
       <p className="px-2 pb-2 text-app-caption text-ink-sub">목차</p>
-      <ContentsList {...props} />
+      <ContentsList {...props} track />
     </nav>
   );
 }
@@ -85,6 +100,7 @@ export function ContentsMenu({
           className="absolute right-0 top-full z-10 mt-2 max-h-[60vh] w-64 overflow-y-auto rounded-xl border border-line bg-white p-2 shadow-lg"
         >
           <ContentsList
+            track={false}
             headings={headings}
             activeIndex={activeIndex}
             onJump={(i) => {

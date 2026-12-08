@@ -993,6 +993,28 @@ describe("ReportViewer 목차", () => {
     expect(current()).toEqual(["보완할 점"]);
   });
 
+  it("오른쪽 목차는 2px 줄 위에 항목마다 왼쪽 줄을 두고 현재 항목만 남색이며 머리글 메뉴에는 줄을 두지 않는다", async () => {
+    const viewer = await show("performance", evaluationBody);
+    await within(viewer).findByText("근거를 더 쓰세요");
+    const nav = await rail(viewer);
+    expect(nav.querySelector("ul")?.className).toContain("border-l-2");
+    expect(nav.querySelector("ul")?.className).toContain("border-line");
+    const items = within(nav).getAllByRole("button");
+    for (const item of items) {
+      for (const c of ["-ml-0.5", "rounded-none", "border-l-2", "pl-3"]) {
+        expect(item.className).toContain(c);
+      }
+    }
+    expect(items[0]?.className).toContain("border-primary");
+    expect(items[1]?.className).toContain("border-transparent");
+    fireEvent.click(within(viewer).getByRole("button", { name: "목차" }));
+    const list = within(viewer).getByRole("navigation", { name: "목차 메뉴" });
+    expect(list.querySelector("ul")?.className).not.toContain("border-l-2");
+    expect(within(list).getAllByRole("button")[0]?.className).not.toContain(
+      "border-l-2",
+    );
+  });
+
   it("설계와 결과를 바꾸면 목차를 그 쪽의 제목으로 다시 만든다", async () => {
     const viewer = await show("performance", {
       ...evaluationBody,
@@ -1044,6 +1066,61 @@ describe("ReportViewer 머리글 좁은 화면", () => {
     const group = viewer.querySelector("header > div:last-child");
     expect(group).toHaveClass("flex-wrap");
     expect(group?.contains(tab)).toBe(true);
+  });
+});
+
+describe("ReportViewer 틀 다듬기", () => {
+  const rowFacts = {
+    title: "함수 탐구",
+    facts: [{ label: "과목", value: "수학" }],
+  };
+
+  it("본문 옆 요약 칸은 목차 칸처럼 위에 붙어 따라오고 요약 숫자 뒤 단위에 간격을 둔다", async () => {
+    const viewer = await show("performance", performanceBody, rowFacts);
+    const notes = await within(viewer).findByRole("region", { name: "요약" });
+    for (const c of [
+      "min-[112rem]:sticky",
+      "min-[112rem]:top-0",
+      "min-[112rem]:self-start",
+    ]) {
+      expect(notes.className).toContain(c);
+    }
+    expect(within(notes).getByText("/ 100")).toHaveClass("ml-1");
+  });
+
+  it("옆에 서지 않는 요약 칸은 붙어 따라오지 않는다", async () => {
+    const viewer = await show(
+      "growth",
+      {
+        service: "growth",
+        title: "성장설계 리포트",
+        report: {
+          narrative: { theme: "생명과학 탐구", subthemes: null, stage: "탐색" },
+          overview: [],
+          sections: [],
+          omitted: null,
+          excludedSectionIds: [],
+        },
+      },
+      { title: "다른 제목", facts: [] },
+    );
+    const notes = await within(viewer).findByRole("region", { name: "요약" });
+    expect(notes.className).not.toContain("sticky");
+  });
+
+  it("본문 스크롤 칸의 왼쪽 여백은 머리글과 같은 px-6 이다", async () => {
+    const viewer = await show("performance", performanceBody);
+    expect(
+      within(viewer).getByRole("region", { name: "리포트 본문" }).className,
+    ).toContain("px-6");
+  });
+
+  it("목차로 옮긴 초점이 브라우저 기본 윤곽선을 그리지 않게 한다", async () => {
+    const viewer = await show("performance", performanceBody);
+    await within(viewer).findByText("근거를 더 쓰세요");
+    expect(viewer.querySelector("[data-measure]")?.className).toContain(
+      "[&_[tabindex='-1']:focus]:outline-none",
+    );
   });
 });
 

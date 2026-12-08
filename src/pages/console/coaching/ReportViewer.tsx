@@ -269,7 +269,7 @@ export default function ReportViewer({
         <section
           ref={scrollerRef}
           aria-label="리포트 본문"
-          className="min-h-0 overflow-y-auto px-5 py-6"
+          className="min-h-0 overflow-y-auto px-6 py-6"
         >
           <div
             className={`mx-auto grid w-full gap-x-6 gap-y-5 ${
@@ -285,7 +285,7 @@ export default function ReportViewer({
               ref={setBody}
               {...panelProps}
               data-measure={textWidth ? "reading" : "document"}
-              className={`relative flex min-w-0 flex-col gap-5 ${
+              className={`relative flex min-w-0 flex-col gap-5 [&_[tabindex='-1']:focus]:outline-none ${
                 notesBeside
                   ? "min-[90rem]:col-start-1 min-[112rem]:col-start-2"
                   : "min-[90rem]:col-start-1"

@@ -15,7 +15,7 @@ export default function ReportNotes({ notes, beside }: ReportNotesProps) {
       aria-label="요약"
       className={`min-w-0 break-keep border-b border-line pb-3 min-[90rem]:col-span-2 ${
         beside
-          ? "min-[112rem]:col-span-1 min-[112rem]:col-start-1 min-[112rem]:border-b-0 min-[112rem]:pb-0"
+          ? "min-[112rem]:sticky min-[112rem]:top-0 min-[112rem]:col-span-1 min-[112rem]:col-start-1 min-[112rem]:self-start min-[112rem]:border-b-0 min-[112rem]:pb-0"
           : ""
       }`}
     >
@@ -45,7 +45,7 @@ export default function ReportNotes({ notes, beside }: ReportNotesProps) {
             >
               {note.value}
               {note.unit && (
-                <span className="text-app-label font-medium text-ink-sub">
+                <span className="ml-1 text-app-label font-medium text-ink-sub">
                   {note.unit}
                 </span>
               )}
