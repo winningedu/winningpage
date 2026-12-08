@@ -513,6 +513,21 @@ describe("ReportViewer 머리글", () => {
     expect(meta.textContent).toContain("피드백 완료");
   });
 
+  it("제목과 줄 정보 한 줄은 한국어를 어절 단위로만 줄바꿈한다", async () => {
+    const viewer = await show("performance", performanceBody, {
+      title: "함수 탐구",
+      facts: [{ label: "과목", value: "수학" }],
+    });
+    // break-keep 은 상속되므로 머리글 묶음 칸에 있으면 제목과 줄 정보 둘 다 따른다.
+    const title = await within(viewer).findByRole("heading", {
+      name: "함수 탐구",
+    });
+    expect(title.closest(".break-keep")).not.toBeNull();
+    expect(
+      within(viewer).getByTestId("report-meta").closest(".break-keep"),
+    ).not.toBeNull();
+  });
+
   it("목록 줄 없이 열면 리포트 제목을 쓰고 서비스 이름만 보인다", async () => {
     const viewer = await show("performance", performanceBody);
     expect(

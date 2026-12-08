@@ -205,7 +205,8 @@ export default function ReportViewer({
       >
         <style>{PRINT_RULE}</style>
         <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 border-b border-line px-6 py-5">
-          <div className="flex min-w-0 flex-col gap-1">
+          {/* break-keep 는 제목(break-words 와 같이 쓸 수 없다)과 줄 정보에 상속시킨다 */}
+          <div className="flex min-w-0 flex-col gap-1 break-keep">
             <DialogTitle className="break-words text-app-section font-semibold text-ink-strong">
               {title}
             </DialogTitle>
