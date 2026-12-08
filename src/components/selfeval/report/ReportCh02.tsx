@@ -65,7 +65,7 @@ function RecordRow({ row }: { row: ReportCh02Row }) {
           {row.tag}
         </span>
         <span
-          className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-bold leading-none ${
+          className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[0.6875rem] font-bold leading-none ${
             muted ? "bg-surface-04 text-ink-sub" : KIND_STYLE[row.kind]
           }`}
         >
@@ -101,7 +101,7 @@ function RecordRow({ row }: { row: ReportCh02Row }) {
         </span>
         <span className="text-ink-sub">{roleLine}</span>
         {row.sentenceNumbers.length > 0 && (
-          <span className="rounded-full border border-line px-2 py-0.5 text-ink-strong">
+          <span className="whitespace-nowrap rounded-full border border-line px-2 py-0.5 text-ink-strong">
             {circledList(row.sentenceNumbers)}
           </span>
         )}
