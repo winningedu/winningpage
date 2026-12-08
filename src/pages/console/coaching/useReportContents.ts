@@ -4,9 +4,6 @@
 import { type RefObject, useCallback, useEffect, useState } from "react";
 import type { ReportHeading } from "./types";
 
-// 현재 위치를 가르는 줄은 스크롤 칸 위에서 6rem 아래다.
-const ACTIVE_LINE_REM = 6;
-
 interface ActiveInput {
   /** 제목마다 화면 위에서 잰 위쪽 위치. */
   tops: number[];
@@ -17,6 +14,9 @@ interface ActiveInput {
   /** 조금이라도 내려왔고 맨 끝에 닿았을 때만 참이다. */
   atBottom: boolean;
 }
+
+// 현재 위치를 가르는 줄은 스크롤 칸 위에서 6rem 아래다.
+const ACTIVE_LINE_REM = 6;
 
 /** 현재 위치는 늘 하나다. 줄을 지난 마지막 제목이고, 끝에 닿았으면 보이는 마지막 제목이 이긴다. */
 export function pickActiveIndex({
