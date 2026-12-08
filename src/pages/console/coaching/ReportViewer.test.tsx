@@ -1073,10 +1073,27 @@ describe("ReportViewer 창 폭과 세 칸", () => {
     const body = viewer.querySelector("[data-measure]");
     expect(body?.className).toContain("min-[90rem]:col-start-1");
     expect(body?.className).toContain("min-[112rem]:col-start-2");
-    // 요약 칸이 모자란 폭에서 세로로 쌓이지 않게 두 줄 묶음은 112rem 이전까지 쓴다.
-    expect(notes.querySelector("dl")?.className).toContain(
-      "min-[112rem]:grid-cols-1",
-    );
+  });
+
+  it("요약 묶음은 휴대폰에서 두 칸, sm 부터 내용 폭만큼 한 줄로 늘어놓고 묶음 아래에 가는 선을 두며 112rem 이상에서는 세로 목록이다", async () => {
+    const viewer = await show("performance", performanceBody, {
+      title: "함수 탐구",
+      facts: [{ label: "과목", value: "수학" }],
+    });
+    const notes = await within(viewer).findByRole("region", { name: "요약" });
+    const list = notes.querySelector("dl")?.className ?? "";
+    expect(list).toContain("grid-cols-2");
+    for (const c of ["sm:flex", "sm:flex-wrap", "sm:gap-x-12"]) {
+      expect(list).toContain(c);
+    }
+    expect(list).toContain("min-[112rem]:grid");
+    expect(list).toContain("min-[112rem]:grid-cols-1");
+    // 묶음 아래 가는 선은 넓은 화면의 세로 목록(짝마다 선)에서 짝 선으로 바뀐다.
+    expect(notes.className).toContain("border-b border-line");
+    expect(notes.className).toContain("min-[112rem]:border-b-0");
+    const pair = notes.querySelector("dl > div")?.className ?? "";
+    expect(pair).not.toMatch(/(^| )border-b( |$)/);
+    expect(pair).toContain("min-[112rem]:border-b");
   });
 
   it("학습진단은 요약 칸 없이 본문이 목차 칸까지 창 폭을 다 쓴다", async () => {
