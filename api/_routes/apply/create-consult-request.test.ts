@@ -117,6 +117,31 @@ describe("POST /api/create-consult-request", () => {
       message: "문의",
     });
   });
+
+  test("0 으로 시작하지 않는 10자리 번호는 400 이고 저장도 알림도 없다", async () => {
+    const r = await post({ ...VALID, phone: "2931234567" });
+
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({
+      code: CONSULT_REQUEST_ERROR.INVALID_PHONE,
+    });
+    expect(kit.state.inserts).toEqual([]);
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  test("휴대폰이 아닌 번호는 400 이다", async () => {
+    const r = await post({ ...VALID, phone: "02-1234-5678" });
+
+    expect(r.status).toBe(400);
+    expect(kit.state.inserts).toEqual([]);
+  });
+
+  test("하이픈 없는 휴대폰 번호는 받는다", async () => {
+    const r = await post({ ...VALID, phone: "01012345678" });
+
+    expect(r.status).toBe(200);
+    expect(kit.state.inserts[0]?.row).toMatchObject({ phone: "01012345678" });
+  });
 });
 
 describe("POST /api/create-consult-request - 담당자 알림", () => {

@@ -16,7 +16,7 @@ import { usePremiumBookPages } from "@/components/premiumBook/usePremiumBookPage
 import { trackEvent } from "@/lib/analytics";
 import { useCreateConsultRequest } from "@/lib/apply/hooks";
 import { ApiError } from "@/lib/http/client";
-import { formatPhoneInput } from "@/lib/phoneVerification";
+import { formatPhoneInput, isValidMobile } from "@/lib/phoneVerification";
 
 // 화면 문구와 서비스 선택지. 같은 틀을 쓰는 이용안내(스쿨멘토) 화면은 UsageGuide.tsx가
 // 자기 문구를 넘긴다. 위닝에듀 프리미엄 화면은 아래 PREMIUM_APPLY_COPY 그대로다.
@@ -123,13 +123,12 @@ function validateForm(
   }
 
   const phone = form.phone.trim();
-  const phoneDigits = phone.replace(/[^0-9]/g, "");
   if (!phone) {
     errors.phone = "연락처를 입력해주세요.";
   } else if (!PHONE_ALLOWED_PATTERN.test(phone)) {
     errors.phone = "연락처는 숫자와 하이픈(-)만 입력할 수 있습니다.";
-  } else if (phoneDigits.length < 9 || phoneDigits.length > 13) {
-    errors.phone = "연락처 자릿수를 확인해주세요.";
+  } else if (!isValidMobile(phone)) {
+    errors.phone = "휴대폰 번호(010으로 시작)를 입력해주세요.";
   }
 
   const email = form.email.trim();

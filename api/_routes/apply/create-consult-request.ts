@@ -26,7 +26,11 @@ import { publicRoute } from "../../_lib/hono/public.js";
 import { nodeHeaders } from "../../_lib/hono/request.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { takeIpAttempt } from "../../_lib/ipAttempt.js";
-import { getClientIp } from "../../_lib/phoneCode.js";
+import {
+  getClientIp,
+  isValidMobile,
+  normalizePhone,
+} from "../../_lib/phoneCode.js";
 import { assertNotQaRequester } from "../../_lib/qaAccount.js";
 import { isSchoolmentorSite } from "../../_lib/site.js";
 
@@ -78,12 +82,6 @@ function clean(value: unknown) {
   return String(value ?? "").trim();
 }
 
-// 하이픈 제거 후 숫자만 남긴 값이 9~13자리인지. 서비스 전화/국제번호까지
-// 폭넓게 받되 명백히 짧거나 긴 값은 거른다.
-function isValidPhoneDigits(digits: string) {
-  return /^[0-9]{9,13}$/.test(digits);
-}
-
 // 형식 검증기를 새로 들이지 않고 '@' 앞뒤 존재, 공백 없음만 보는
 // 최소 검사다. 실제 유효성은 상담 연락 시 확인된다.
 function isValidEmail(value: string) {
@@ -111,8 +109,8 @@ function readInput(
       CONSULT_REQUEST_ERROR.INVALID_PHONE,
     );
   }
-  const phone = phoneInput.replace(/-/g, "");
-  if (!isValidPhoneDigits(phone)) {
+  const phone = normalizePhone(phoneInput);
+  if (!isValidMobile(phone)) {
     return new ProblemError(
       400,
       "휴대폰 번호 형식이 올바르지 않습니다.",
