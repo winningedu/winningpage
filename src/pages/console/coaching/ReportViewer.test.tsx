@@ -135,7 +135,7 @@ describe("ReportViewer", () => {
     expectViewOnly(viewer, ["PDF 저장", "닫기"]);
   });
 
-  it("수행평가는 설계 리포트와 평가 리포트를 학생과 같은 섹션 뷰로 함께 그린다", async () => {
+  it("수행평가는 설계 리포트와 결과 리포트를 학생과 같은 섹션 뷰로 함께 그린다", async () => {
     const viewer = await show("performance", {
       service: "performance",
       title: "수행평가 리포트",
@@ -163,7 +163,7 @@ describe("ReportViewer", () => {
       await within(viewer).findByRole("heading", { name: "설계 리포트" }),
     ).toBeTruthy();
     expect(
-      within(viewer).getByRole("heading", { name: "평가 리포트" }),
+      within(viewer).getByRole("heading", { name: "결과 리포트" }),
     ).toBeTruthy();
     expect(
       within(viewer).getByRole("heading", { name: "주제 설계" }),
@@ -176,6 +176,24 @@ describe("ReportViewer", () => {
       2,
     );
     expectViewOnly(viewer);
+  });
+
+  it("수행평가에서 설계 리포트가 없으면 설계 리포트 없음 라벨을 보이고 결과 리포트는 그대로 그린다", async () => {
+    const viewer = await show("performance", {
+      service: "performance",
+      title: "수행평가 리포트",
+      design: null,
+      evaluation: {
+        score: 80,
+        summary: "수행평가 종합 의견",
+        sections: [{ id: "fix", label: "보완할 점", text: "근거를 더 쓰세요" }],
+      },
+    });
+    expect(await within(viewer).findByText("설계 리포트 없음")).toBeTruthy();
+    expect(within(viewer).queryByText("결과 리포트 없음")).toBeNull();
+    expect(
+      within(viewer).getByRole("heading", { name: "결과 리포트" }),
+    ).toBeTruthy();
   });
 
   it("자기평가는 학생과 같은 리포트 문서로 그리고 다시 만들기 버튼은 두지 않는다", async () => {
@@ -219,7 +237,7 @@ describe("ReportViewer", () => {
     expectViewOnly(viewer);
   });
 
-  it("심화탐구는 보관함 상세와 같은 설계 리포트와 평가 리포트를 함께 그린다", async () => {
+  it("심화탐구는 보관함 상세와 같은 설계 리포트와 결과 리포트를 함께 그린다", async () => {
     const design = makeDesign();
     const viewer = await show("inquiry", {
       service: "inquiry",
@@ -244,7 +262,7 @@ describe("ReportViewer", () => {
       await within(viewer).findByRole("heading", { name: "설계 리포트" }),
     ).toBeTruthy();
     expect(
-      within(viewer).getByRole("heading", { name: "평가 리포트" }),
+      within(viewer).getByRole("heading", { name: "결과 리포트" }),
     ).toBeTruthy();
     expect(
       within(viewer).getAllByText(design.verifiability).length,

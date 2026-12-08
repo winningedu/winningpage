@@ -47,7 +47,7 @@ interface ReportViewerProps {
   onClose: () => void;
 }
 
-/** 설계 리포트와 평가 리포트처럼 한 서비스의 리포트 둘을 위아래로 놓는다. */
+/** 설계 리포트와 결과 리포트처럼 한 서비스의 리포트 둘을 위아래로 놓는다. */
 function ReportPart({ title, children }: ReportPartProps) {
   return (
     <section className="flex flex-col gap-4">
@@ -57,6 +57,11 @@ function ReportPart({ title, children }: ReportPartProps) {
       {children}
     </section>
   );
+}
+
+/** 한쪽만 있는 리포트의 없는 쪽(학생 보관함 카드의 '리포트 없음' 라벨과 같은 쓰임). */
+function MissingReport({ label }: { label: string }) {
+  return <p className="text-app-body text-ink-sub">{label}</p>;
 }
 
 const PDF_ENDPOINT = "/api/console/coaching/report-pdf";
@@ -159,6 +164,7 @@ export default function ReportViewer({
               )}
               {data?.service === "performance" && (
                 <>
+                  {!data.design && <MissingReport label="설계 리포트 없음" />}
                   {data.design && (
                     <ReportPart title="설계 리포트">
                       <PerformanceReportSurface>
@@ -169,7 +175,7 @@ export default function ReportViewer({
                     </ReportPart>
                   )}
                   {data.evaluation && (
-                    <ReportPart title="평가 리포트">
+                    <ReportPart title="결과 리포트">
                       <PerformanceReportSurface className="flex flex-col gap-10">
                         <ScoreCard
                           score={normalizeScore(data.evaluation.score)}
@@ -183,19 +189,26 @@ export default function ReportViewer({
                       </PerformanceReportSurface>
                     </ReportPart>
                   )}
+                  {!data.evaluation && (
+                    <MissingReport label="결과 리포트 없음" />
+                  )}
                 </>
               )}
               {data?.service === "inquiry" && (
                 <>
+                  {!data.design && <MissingReport label="설계 리포트 없음" />}
                   {data.design && (
                     <ReportPart title="설계 리포트">
                       <DesignBody design={data.design} compact />
                     </ReportPart>
                   )}
                   {data.evaluation && (
-                    <ReportPart title="평가 리포트">
+                    <ReportPart title="결과 리포트">
                       <EvaluationBody evaluation={data.evaluation} compact />
                     </ReportPart>
+                  )}
+                  {!data.evaluation && (
+                    <MissingReport label="결과 리포트 없음" />
                   )}
                 </>
               )}

@@ -599,4 +599,69 @@ describe("줄마다 리포트 보기", () => {
       2,
     );
   });
+
+  it("줄의 버튼은 그 줄의 id 로 리포트를 열고 가장 최근 리포트를 열지 않는다", async () => {
+    const calls = renderWindow("performance", {
+      "GET /api/console/coaching/service?studentId=s1&service=performance": {
+        body: performanceDetail,
+      },
+      "GET /api/console/coaching/report?studentId=s1&service=performance&itemId=p3":
+        {
+          body: {
+            service: "performance",
+            title: "수행평가 리포트",
+            design: { sections: [{ label: "주제", text: "과학 실험 설계" }] },
+            evaluation: null,
+          },
+        },
+    });
+    const rows = await screen.findAllByRole("row");
+    fireEvent.click(
+      within(rows[3] as HTMLElement).getByRole("button", {
+        name: "리포트 보기",
+      }),
+    );
+
+    const viewer = await screen.findByRole("dialog", {
+      name: "수행평가 리포트",
+    });
+    expect(await within(viewer).findByText("과학 실험 설계")).toBeTruthy();
+    expect(calls.map((c) => c.key)).toContain(
+      "GET /api/console/coaching/report?studentId=s1&service=performance&itemId=p3",
+    );
+    expect(
+      calls.some((c) =>
+        c.key.endsWith("/report?studentId=s1&service=performance"),
+      ),
+    ).toBe(false);
+  });
+
+  it("리포트의 한쪽이 없으면 열고 없는 쪽에 없음 라벨을 보인다", async () => {
+    renderWindow("performance", {
+      "GET /api/console/coaching/service?studentId=s1&service=performance": {
+        body: performanceDetail,
+      },
+      "GET /api/console/coaching/report?studentId=s1&service=performance&itemId=p3":
+        {
+          body: {
+            service: "performance",
+            title: "수행평가 리포트",
+            design: { sections: [{ label: "주제", text: "과학 실험 설계" }] },
+            evaluation: null,
+          },
+        },
+    });
+    const rows = await screen.findAllByRole("row");
+    fireEvent.click(
+      within(rows[3] as HTMLElement).getByRole("button", {
+        name: "리포트 보기",
+      }),
+    );
+
+    const viewer = await screen.findByRole("dialog", {
+      name: "수행평가 리포트",
+    });
+    expect(await within(viewer).findByText("결과 리포트 없음")).toBeTruthy();
+    expect(within(viewer).queryByText("설계 리포트 없음")).toBeNull();
+  });
 });
