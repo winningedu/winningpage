@@ -4,27 +4,27 @@
 import type { PostgrestError } from "@supabase/supabase-js";
 import { ProblemError } from "../hono/problem.js";
 
-export interface RpcResult {
+interface RpcProblem {
+  status: 400 | 403 | 404 | 409;
+  code: string;
+  message: string;
+}
+
+export interface RpcOutcome {
   data: unknown;
   error: Pick<PostgrestError, "code" | "message"> | null;
 }
 
 interface RpcClient {
-  rpc: (name: string, args: Record<string, unknown>) => PromiseLike<RpcResult>;
+  rpc: (name: string, args: Record<string, unknown>) => PromiseLike<RpcOutcome>;
 }
 
 export function manualRpc(
   client: unknown,
   name: string,
   args: Record<string, unknown>,
-): PromiseLike<RpcResult> {
+): PromiseLike<RpcOutcome> {
   return (client as RpcClient).rpc(name, args);
-}
-
-interface RpcProblem {
-  status: 400 | 403 | 404 | 409;
-  code: string;
-  message: string;
 }
 
 // 함수가 던지는 SQLSTATE 와 화면에 보일 문구. 여기 없는 오류는 500 으로 둔다(내부 정보가 섞일 수 있다).

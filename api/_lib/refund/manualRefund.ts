@@ -13,6 +13,22 @@ import { completeManualCardRefund } from "./manualCard.js";
 import { manualRefundQuote } from "./manualQuote.js";
 import { manualRpc, throwManualRpcError } from "./manualRpc.js";
 
+interface FingerprintReader {
+  from: (table: string) => {
+    select: (columns: string) => {
+      eq: (
+        column: string,
+        value: string,
+      ) => {
+        maybeSingle: () => PromiseLike<{
+          data: { request_fingerprint: string } | null;
+          error: unknown;
+        }>;
+      };
+    };
+  };
+}
+
 // DB 행에서 쓰는 필드. 출처(source)는 응답을 만들 때 붙인다.
 const dbRowSchema = manualRefundRowSchema.omit({ source: true });
 
@@ -35,22 +51,6 @@ export function manualRefundFingerprint(body: ManualRefundCreateBody): string {
       ]),
     )
     .digest("hex");
-}
-
-interface FingerprintReader {
-  from: (table: string) => {
-    select: (columns: string) => {
-      eq: (
-        column: string,
-        value: string,
-      ) => {
-        maybeSingle: () => PromiseLike<{
-          data: { request_fingerprint: string } | null;
-          error: unknown;
-        }>;
-      };
-    };
-  };
 }
 
 // 이미 같은 내용으로 잡힌 창인지. 그렇다면 이어받기이므로 금액 규칙을 다시 보지 않는다(처음 접수 때 지났고, 그 줄이 최대 환불 금액을 줄여 놓았다).

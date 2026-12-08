@@ -9,16 +9,16 @@ import {
 import { dayStartUtc } from "../../../src/lib/time/day.js";
 import { manualRpc, throwManualRpcError } from "./manualRpc.js";
 
-const quoteRowsSchema = z.array(z.object({ refund_amount: z.number() }));
-
-// 이용권을 이미 거둔 항목(WC060)과 결제 상태가 paid 가 아닌 주문(WC006)은 환불 규정으로 돌려줄 금액이 없다. 0 으로 보고 사람이 금액을 조정하게 한다(REV-01-2#10).
-const QUOTE_ZERO_CODES = new Set(["WC060", "WC006"]);
-
 export interface ManualRefundQuoteInput {
   orderId: string;
   orderItemIds: number[] | undefined;
   requestDate: string;
 }
+
+const quoteRowsSchema = z.array(z.object({ refund_amount: z.number() }));
+
+// 이용권을 이미 거둔 항목(WC060)과 결제 상태가 paid 가 아닌 주문(WC006)은 환불 규정으로 돌려줄 금액이 없다. 0 으로 보고 사람이 금액을 조정하게 한다(REV-01-2#10).
+const QUOTE_ZERO_CODES = new Set(["WC060", "WC006"]);
 
 export async function manualRefundQuote(
   client: unknown,

@@ -113,7 +113,7 @@ export const manualRefunds = adminFactory
         },
       );
       if (error) throwManualRpcError(error);
-      return c.json(manualRefundRowOf(data));
+      return c.json(manualRefundRowOf(data) satisfies ManualRefundRow);
     },
   )
   .all("/:id/cash-complete", methodNotAllowed("POST"));

@@ -20,11 +20,6 @@ import { getEnv } from "../supabaseAdmin.js";
 import { tossFetch } from "../tossFetch.js";
 import { manualRpc, throwManualRpcError } from "./manualRpc.js";
 
-const dbRowSchema = manualRefundRowSchema.omit({ source: true });
-
-// 재시도로 바뀔 수 있는 4xx. 그 밖의 4xx 는 결제사가 분명히 거절한 것이다.
-const RETRYABLE_CLIENT_STATUS = new Set([408, 429]);
-
 export interface ManualCardInput {
   orderId: string;
   windowKey: string;
@@ -50,6 +45,11 @@ interface OrderRead {
     };
   };
 }
+
+const dbRowSchema = manualRefundRowSchema.omit({ source: true });
+
+// 재시도로 바뀔 수 있는 4xx. 그 밖의 4xx 는 결제사가 분명히 거절한 것이다.
+const RETRYABLE_CLIENT_STATUS = new Set([408, 429]);
 
 const unknownOutcome = (message: string) =>
   new ProblemError(502, message, MANUAL_REFUND_CODE.TOSS_OUTCOME_UNKNOWN);
