@@ -73,7 +73,7 @@ export default function Page11Plan({ page }: { page: Page11 }) {
           <tr>
             <th
               scope="col"
-              className="w-16 border border-[#e5e5e5] p-2 text-ink"
+              className="w-16 break-keep border border-[#e5e5e5] p-2 text-ink"
             >
               {PL.week}
             </th>
@@ -81,7 +81,7 @@ export default function Page11Plan({ page }: { page: Page11 }) {
               <th
                 key={c}
                 scope="col"
-                className="border border-[#e5e5e5] p-2 text-ink"
+                className="break-keep border border-[#e5e5e5] p-2 text-ink"
               >
                 <CopyText text={c} />
               </th>
@@ -91,7 +91,10 @@ export default function Page11Plan({ page }: { page: Page11 }) {
         <tbody>
           {table.weeks.map((w) => (
             <tr key={w.week}>
-              <th scope="row" className="border border-[#e5e5e5] p-2 text-ink">
+              <th
+                scope="row"
+                className="break-keep border border-[#e5e5e5] p-2 text-ink"
+              >
                 {`${w.week}${PL.weekSuffix}`}
                 {w.reduced ? (
                   <span
@@ -105,7 +108,7 @@ export default function Page11Plan({ page }: { page: Page11 }) {
               {w.cells.map((cell) => (
                 <td
                   key={cell}
-                  className="border border-[#e5e5e5] p-2 text-[#808080]"
+                  className="break-keep border border-[#e5e5e5] p-2 text-[#808080]"
                 >
                   <CopyText text={cell} />
                 </td>

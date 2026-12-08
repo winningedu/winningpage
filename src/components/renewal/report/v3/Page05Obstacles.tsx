@@ -40,7 +40,7 @@ export default function Page05Obstacles({
                 className={`flex flex-col gap-2 rounded-lg p-2 text-xs ${pickedCount > 0 ? "border-2 border-navy-ink" : "bg-surface-card"}`}
               >
                 <h3 className="flex justify-between font-semibold">
-                  <span>
+                  <span className="break-keep">
                     <CopyText text={group.area} />
                   </span>
                   <span>{pickedCount}</span>

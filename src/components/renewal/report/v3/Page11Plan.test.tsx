@@ -7,6 +7,18 @@ import { PLAN_LABELS, REPORT_LABELS } from "./parts/labels";
 
 vi.mock("@/config/site", () => ({ site: { brandName: "TEST" } }));
 
+describe("Page11Plan 줄바꿈", () => {
+  it("표 칸의 한국어 낱말은 가운데서 끊기지 않는다", () => {
+    const { container } = render(<Page11Plan page={p11} />);
+    const cells = container.querySelectorAll(
+      'th[class*="e5e5e5"], td[class*="e5e5e5"]',
+    );
+    expect(cells.length).toBeGreaterThan(4);
+    for (const cell of cells)
+      expect(cell, cell.outerHTML).toHaveClass("break-keep");
+  });
+});
+
 describe("Page11Plan (22 r101-r107)", () => {
   it("renders head, urgency, events, the 3 x 4 table, numbers, tips and checkpoints", () => {
     render(<Page11Plan page={p11} />);

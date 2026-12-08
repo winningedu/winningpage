@@ -22,7 +22,9 @@ export default function CoverPage({ cover }: { cover: CoverPageData }) {
               data-broken={stage.broken ? "true" : undefined}
               className={`flex flex-col gap-1 border-t-2 pt-2 ${stage.broken ? "border-dashed border-error text-error" : "border-line"}`}
             >
-              <span className={`text-xs ${stage.broken ? "" : "text-ink-sub"}`}>
+              <span
+                className={`break-keep text-xs ${stage.broken ? "" : "text-ink-sub"}`}
+              >
                 <CopyText text={stage.label} />
               </span>
               <span className="text-xl font-semibold tabular-nums">

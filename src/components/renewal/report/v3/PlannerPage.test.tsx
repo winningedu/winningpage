@@ -6,6 +6,18 @@ import PlannerPage from "./PlannerPage";
 
 vi.mock("@/config/site", () => ({ site: { brandName: "TEST" } }));
 
+describe("PlannerPage 줄바꿈", () => {
+  it("표 칸의 한국어 낱말은 가운데서 끊기지 않는다", () => {
+    const { container } = render(<PlannerPage page={planner(2)} no={13} />);
+    const cells = container.querySelectorAll(
+      'th[class*="e5e5e5"], td[class*="e5e5e5"]',
+    );
+    expect(cells.length).toBeGreaterThan(4);
+    for (const cell of cells)
+      expect(cell, cell.outerHTML).toHaveClass("break-keep");
+  });
+});
+
 describe("PlannerPage (22 r109-r113)", () => {
   it("renders week head, done criteria, task table, 7 day cells and slip rules", () => {
     render(<PlannerPage page={planner(2)} no={13} />);

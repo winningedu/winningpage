@@ -33,7 +33,7 @@ export default function PlannerPage({
               <th
                 key={column}
                 scope="col"
-                className="border border-[#e5e5e5] p-2 text-left font-bold text-ink"
+                className="break-keep border border-[#e5e5e5] p-2 text-left font-bold text-ink"
               >
                 {column}
               </th>
@@ -43,19 +43,19 @@ export default function PlannerPage({
         <tbody>
           {page.tasks.map((t) => (
             <tr key={`${t.area}-${t.task}`}>
-              <td className="border border-[#e5e5e5] p-2 text-ink">
+              <td className="break-keep border border-[#e5e5e5] p-2 text-ink">
                 <CopyText text={t.area} />
               </td>
-              <td className="border border-[#e5e5e5] p-2 text-[#808080]">
+              <td className="break-keep border border-[#e5e5e5] p-2 text-[#808080]">
                 <CopyText text={t.task} />
               </td>
-              <td className="border border-[#e5e5e5] p-2 text-[#808080]">
+              <td className="break-keep border border-[#e5e5e5] p-2 text-[#808080]">
                 <CopyText text={t.due} />
               </td>
-              <td className="border border-[#e5e5e5] p-2 text-[#808080]">
+              <td className="break-keep border border-[#e5e5e5] p-2 text-[#808080]">
                 {t.done && <CopyText text={t.done} />}
               </td>
-              <td className="w-24 border border-[#e5e5e5] p-2" />
+              <td className="w-24 break-keep border border-[#e5e5e5] p-2" />
             </tr>
           ))}
         </tbody>

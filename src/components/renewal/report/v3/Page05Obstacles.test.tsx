@@ -7,6 +7,17 @@ import { FRONT_PAGES } from "./testPages";
 const p5 = FRONT_PAGES.p5;
 const TOC = "방해 요인과 마음 상태";
 
+describe("Page05Obstacles 줄바꿈", () => {
+  it("일곱 칸 영역 이름은 한국어 낱말 가운데서 끊기지 않는다", () => {
+    const { container } = render(<Page05Obstacles page={p5} tocTitle={TOC} />);
+    for (const group of container.querySelectorAll("[data-group]")) {
+      expect(group.querySelector("h3 > span:first-child")).toHaveClass(
+        "break-keep",
+      );
+    }
+  });
+});
+
 describe("Page05Obstacles", () => {
   it("groups obstacle options by area, marks the picked ones and counts them", () => {
     const { container } = render(<Page05Obstacles page={p5} tocTitle={TOC} />);

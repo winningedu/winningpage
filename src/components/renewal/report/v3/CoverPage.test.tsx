@@ -6,6 +6,13 @@ import { FRONT_PAGES } from "./testPages";
 
 const cover = FRONT_PAGES.cover;
 
+describe("CoverPage 줄바꿈", () => {
+  it("일곱 칸 단계 이름은 한국어 낱말 가운데서 끊기지 않는다", () => {
+    render(<CoverPage cover={cover} />);
+    expect(screen.getByText("우선순위")).toHaveClass("break-keep");
+  });
+});
+
 describe("CoverPage", () => {
   it("shows student, grade and school type, date, headline, stages and basis", () => {
     render(<CoverPage cover={cover} />);
