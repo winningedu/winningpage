@@ -6,18 +6,7 @@
 // "loading", 스켈레톤 등)도 함께 멈춰버렸다("뻑"). 여기서 타임아웃을 걸어
 // 반드시 유한 시간 안에 실패로 정리되도록 한다 — 그래야 호출부가 재시도 UI로
 // 넘어갈 수 있다.
-//
-// getAuthHeader()가 반환하는 모양(Authorization 헤더 객체 | null)과 세션 없음
-// 판정(session.user + session.access_token 둘 다 있어야 유효)은 이 저장소가
-// 이미 곳곳에서 쓰던 관례(예: goalApi.ts의 구 getAuthHeader)를 그대로 옮긴 것이다.
-//
-// getAuthHeader()는 apiFetch()가 자동으로 부르지 않는다 — 각 호출부(entitlement.ts,
-// goalApi.ts 등)가 apiFetch() 호출 전에 직접 await한다. 그 덕에 인증 헤더 조회
-// 시간이 apiFetch()의 타임아웃 예산을 갉아먹지 않는다(타이머는 apiFetch() 호출
-// 시점에만 시작된다) — 리뷰에서 지적된 "타임아웃이 getAuthHeader() 대기 시간까지
-// 포함한다" 문제는 자동 첨부 기능 자체를 없애 구조적으로 해소했다.
 
-import { supabase } from "./supabase";
 import { browserTimeZone, isValidTimeZone } from "./time/zone";
 
 export interface ApiFetchOptions {
@@ -36,20 +25,6 @@ class ApiFetchTimeoutError extends Error {
     super(message);
     this.name = "ApiFetchTimeoutError";
   }
-}
-
-/**
- * 현재 세션을 조회해 Authorization 헤더를 만든다.
- * 세션이 없으면 null을 반환한다 — 호출부는 이를 즉시 '세션 없음'으로 처리해야 한다.
- */
-export async function getAuthHeader(): Promise<{
-  Authorization: string;
-} | null> {
-  const { data } = await supabase.auth.getSession();
-  const session = data?.session;
-  if (!session?.user || !session?.access_token) return null;
-
-  return { Authorization: `Bearer ${session.access_token}` };
 }
 
 /**
