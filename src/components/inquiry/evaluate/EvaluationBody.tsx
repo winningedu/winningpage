@@ -333,7 +333,7 @@ export default function EvaluationBody({ evaluation, compact = false }: Props) {
             {NOT_PRODUCED.map((t) => (
               <li
                 key={t}
-                className="rounded-full bg-surface-04 px-3 py-1 text-app-label text-ink-sub"
+                className="break-keep rounded-full bg-surface-04 px-3 py-1 text-app-label text-ink-sub"
               >
                 {t}
               </li>
