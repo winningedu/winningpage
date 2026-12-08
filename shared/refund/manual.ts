@@ -7,6 +7,10 @@ export type ManualRefundContext = z.output<typeof manualRefundContextSchema>;
 
 export type ManualRefundQuote = z.output<typeof manualRefundQuoteSchema>;
 
+export type ManualRefundCreateBody = z.input<typeof manualRefundCreateBody>;
+
+export type ManualRefundRow = z.output<typeof manualRefundRowSchema>;
+
 export const manualRefundOrderQuery = z.object({
   orderId: z.string().min(1),
 });
@@ -75,4 +79,61 @@ export const manualRefundQuoteSchema = z.object({
   final: z.number(),
   clamped_reason: z.literal("max").nullable(),
   max_refund: z.number(),
+});
+
+export const MANUAL_REFUND_KINDS = [
+  "general",
+  "legal_guardian_cancel",
+] as const;
+
+/** card 는 결제사(토스) 취소, cash 는 현금 환급이다. DB 의 refund_method 는 카드취소, 계좌이체 다(refund_requests 와 같은 말). */
+export const MANUAL_REFUND_METHODS = ["card", "cash"] as const;
+
+export const MANUAL_REFUND_METHOD_LABEL = {
+  card: "카드취소",
+  cash: "계좌이체",
+} as const;
+
+export const MANUAL_REFUND_REASON_MAX = 200;
+
+export const MANUAL_CASH_REGISTERED_MESSAGE =
+  "현금 환불 건으로 등록되었습니다. 송금 완료 후 완료 처리 목록에서 마무리해주세요.";
+
+export const manualRefundStatusSchema = z.enum([
+  "processing",
+  "completed",
+  "cash_pending",
+  "failed",
+]);
+
+/**
+ * 환불 창 하나가 보내는 수동처리 환불. windowKey 는 창을 열 때 한 번 만든 uuid 이고, 같은 창의 재시도는 같은 값을 쓴다(결제사 Idempotency-Key 이기도 하다).
+ * 부모 명의 계좌인지는 서버가 저장된 환불 계좌 힌트로 가리므로 본문에 없다.
+ */
+export const manualRefundCreateBody = z.object({
+  windowKey: z.uuid(),
+  orderId: z.string().min(1),
+  orderItemIds: z.array(z.number().int().positive()),
+  kind: z.enum(MANUAL_REFUND_KINDS),
+  method: z.enum(MANUAL_REFUND_METHODS),
+  amount: z.number().int(),
+  /** 매출조정에 체크해 계산값과 다른 금액을 직접 넣은 건이다(REV-01-2#10). */
+  adjusted: z.boolean(),
+  reason: z.string().trim(),
+  requestDate: calendarDate,
+  refundAccount: z
+    .object({
+      bank: z.string(),
+      accountNumber: z.string(),
+      holder: z.string(),
+    })
+    .optional(),
+});
+
+/** 환불 줄. 함수가 행 전체를 돌려주므로 쓰는 필드만 적고 나머지는 열어 둔다. 환불 처리 대장과 구분하려고 source 를 단다. */
+export const manualRefundRowSchema = z.looseObject({
+  id: z.number(),
+  source: z.literal("manual"),
+  status: manualRefundStatusSchema,
+  amount: z.number(),
 });

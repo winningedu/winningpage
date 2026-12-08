@@ -34,6 +34,7 @@ vi.mock("../../_lib/outbound.js", () => ({
 import {
   manualRefundContextSchema,
   manualRefundQuoteSchema,
+  manualRefundRowSchema,
 } from "../../../shared/refund/manual.js";
 import { app } from "../app.js";
 
@@ -75,6 +76,11 @@ const CONTEXT = {
   has_live_pass: true,
   items: [{ order_item_id: 11, name: "성장설계", live: true, revoked: false }],
 };
+
+const quoteRow = (refund_amount: number) => ({
+  data: [{ order_id: "ORD-1", refund_amount }],
+  error: null,
+});
 
 beforeEach(() => {
   tables = {};
@@ -134,10 +140,6 @@ describe("GET /quote", () => {
         ...query,
       },
     });
-  const quoteRow = (refund_amount: number) => ({
-    data: [{ order_id: "ORD-1", refund_amount }],
-    error: null,
-  });
 
   test("요청일 하루의 첫 순간을 결제한 회원의 시간대로 잘라 환불 계산 함수에 넘긴다", async () => {
     rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
@@ -240,5 +242,249 @@ describe("GET /quote", () => {
     expect(userRecorder.rpcCalls.at(-1)?.args).not.toHaveProperty(
       "p_order_item_ids",
     );
+  });
+});
+
+const WINDOW_KEY = "6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f";
+
+const BODY = {
+  windowKey: WINDOW_KEY,
+  orderId: "ORD-1",
+  orderItemIds: [11],
+  kind: "general",
+  method: "cash",
+  amount: 50000,
+  adjusted: true,
+  reason: "  고객 요청  ",
+  requestDate: "2026-12-05",
+};
+
+const reservedRow = (overrides: Record<string, unknown> = {}) => ({
+  id: 3,
+  order_id: "ORD-1",
+  amount: 50000,
+  status: "cash_pending",
+  refund_method: "계좌이체",
+  window_key: WINDOW_KEY,
+  ...overrides,
+});
+
+describe("POST / 현금", () => {
+  const post = (body: Record<string, unknown> = {}) =>
+    callRoute(route(""), { method: "POST", body: { ...BODY, ...body } });
+
+  test("관리자 토큰으로 예약 함수를 부르고 현금처리중 줄을 manual 출처로 돌려준다", async () => {
+    rpcs.fn_manual_refund_reserve = () => ({
+      data: reservedRow(),
+      error: null,
+    });
+    setup();
+
+    const r = await post();
+
+    expect(r.status).toBe(200);
+    expect(manualRefundRowSchema.parse(r.body)).toMatchObject({
+      id: 3,
+      source: "manual",
+      status: "cash_pending",
+      amount: 50000,
+    });
+    expect(userRecorder.rpcCalls).toEqual([
+      {
+        name: "fn_manual_refund_reserve",
+        args: {
+          p_order_id: "ORD-1",
+          p_window_key: WINDOW_KEY,
+          p_amount: 50000,
+          p_reason: "고객 요청",
+          p_request_date: "2026-12-05",
+          p_kind: "general",
+          p_method: "계좌이체",
+          p_order_item_ids: [11],
+          p_adjusted: true,
+          p_refund_bank: null,
+          p_refund_account: null,
+          p_refund_holder: null,
+          p_fingerprint: expect.stringMatching(/^[0-9a-f]{64}$/),
+        },
+      },
+    ]);
+    expect(kit.toss).not.toHaveBeenCalled();
+  });
+
+  test("매출조정이 아닌 건의 금액이 견적과 다르면 409 WC144 이고 예약 함수를 부르지 않는다", async () => {
+    rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
+    rpcs.fn_refund_quote = () => quoteRow(40000);
+    setup();
+
+    const r = await post({ adjusted: false, amount: 50000 });
+
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("WC144");
+    expect(userRecorder.rpcCalls.map((call) => call.name)).not.toContain(
+      "fn_manual_refund_reserve",
+    );
+  });
+
+  test("매출조정이 아닌 건은 견적과 같은 금액으로 예약한다", async () => {
+    rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
+    rpcs.fn_refund_quote = () => quoteRow(50000);
+    rpcs.fn_manual_refund_reserve = () => ({
+      data: reservedRow(),
+      error: null,
+    });
+    setup();
+
+    const r = await post({ adjusted: false, amount: 50000 });
+
+    expect(r.status).toBe(200);
+    expect(userRecorder.rpcCalls.at(-1)?.name).toBe("fn_manual_refund_reserve");
+  });
+
+  test("견적이 최대 환불 금액을 넘어 맞춰진 건은 맞춰진 금액으로 예약한다", async () => {
+    rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
+    rpcs.fn_refund_quote = () => quoteRow(120000);
+    rpcs.fn_manual_refund_reserve = () => ({
+      data: reservedRow(),
+      error: null,
+    });
+    setup();
+
+    expect((await post({ adjusted: false, amount: 90000 })).status).toBe(200);
+  });
+
+  test("같은 창 키와 같은 내용의 이어받기는 견적을 다시 보지 않는다", async () => {
+    let fingerprint = "";
+    rpcs.fn_manual_refund_reserve = (args) => {
+      fingerprint = String(args.p_fingerprint);
+      return { data: reservedRow(), error: null };
+    };
+    rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
+    rpcs.fn_refund_quote = () => quoteRow(50000);
+    setup();
+    await post({ adjusted: false });
+
+    tables.manual_refunds = () => ({
+      data: { request_fingerprint: fingerprint },
+      error: null,
+    });
+    setup();
+    const r = await post({ adjusted: false });
+
+    expect(r.status).toBe(200);
+    expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
+      "fn_manual_refund_reserve",
+    ]);
+  });
+
+  test("지문은 내용이 같으면 같고(항목 순서, 사유 앞뒤 공백 무관) 금액이 다르면 다르다", async () => {
+    const fingerprints: string[] = [];
+    rpcs.fn_manual_refund_reserve = (args) => {
+      fingerprints.push(String(args.p_fingerprint));
+      return { data: reservedRow(), error: null };
+    };
+    setup();
+
+    await post({ orderItemIds: [11, 12] });
+    await post({ orderItemIds: [12, 11], reason: "고객 요청" });
+    await post({ orderItemIds: [11, 12], amount: 49000 });
+
+    expect(fingerprints[0]).toBe(fingerprints[1]);
+    expect(fingerprints[0]).not.toBe(fingerprints[2]);
+  });
+
+  test("환불 계좌는 숫자만 남겨 넘긴다", async () => {
+    rpcs.fn_manual_refund_reserve = () => ({
+      data: reservedRow(),
+      error: null,
+    });
+    setup();
+
+    await post({
+      refundAccount: {
+        bank: " 국민 ",
+        accountNumber: "123-45-678",
+        holder: " 홍길동 ",
+      },
+    });
+
+    expect(userRecorder.rpcCalls[0]?.args).toMatchObject({
+      p_refund_bank: "국민",
+      p_refund_account: "12345678",
+      p_refund_holder: "홍길동",
+    });
+  });
+
+  test.each([
+    ["WC141", 409, "창을 다시 열어 주세요."],
+    ["WC142", 409, "매출취소된 주문입니다. 창을 다시 열어 주세요."],
+    [
+      "WC143",
+      409,
+      "이 주문에 처리 중인 환불 신청이 있습니다. 환불 신청 내역에서 처리해 주세요.",
+    ],
+    [
+      "WC144",
+      409,
+      "다른 환불이 먼저 처리되어 최대 환불 금액이 바뀌었습니다. 창을 다시 열어 주세요.",
+    ],
+    ["WC145", 400, "환불 금액은 1원 이상이어야 합니다."],
+    ["WC146", 409, "결제한 회원의 시간대가 없어 수동처리할 수 없습니다."],
+    [
+      "WC147",
+      400,
+      "오늘보다 뒤의 날이거나 결제일보다 앞선 날은 요청일로 받을 수 없습니다.",
+    ],
+    ["WC148", 400, "환불 사유는 1자 이상 200자 이하로 적어 주세요."],
+    ["WC149", 400, "환불 종류, 방법, 고른 항목이 맞지 않습니다."],
+    ["WC150", 400, "환불할 항목을 하나 이상 골라 주세요."],
+    [
+      "WC151",
+      400,
+      "가상계좌 결제의 카드취소는 환불 계좌의 은행, 계좌번호, 예금주가 모두 필요합니다.",
+    ],
+    [
+      "WC152",
+      409,
+      "학부모 명의 계좌는 결제사 취소로 처리할 수 없습니다. 현금 환급으로 처리해 주세요.",
+    ],
+    ["WC010", 404, "주문을 찾을 수 없습니다."],
+    ["42501", 403, "관리자만 처리할 수 있어요."],
+  ])(
+    "예약 함수 오류 %s 는 %i 이고 안내 문구를 싣는다",
+    async (code, status, message) => {
+      rpcs.fn_manual_refund_reserve = () => ({ data: null, error: { code } });
+      setup();
+
+      const r = await post();
+
+      expect(r.status).toBe(status);
+      expect(problemCode(r.body)).toBe(
+        code === "42501"
+          ? "FORBIDDEN"
+          : code === "WC010"
+            ? "ORDER_NOT_FOUND"
+            : code,
+      );
+      expect(JSON.stringify(r.body)).toContain(message);
+    },
+  );
+
+  test("보기 권한뿐이면 403 이고 함수를 부르지 않는다", async () => {
+    setup("view");
+    expect((await post()).status).toBe(403);
+    expect(userRecorder.rpcCalls).toHaveLength(0);
+  });
+
+  test.each([
+    ["창 키가 uuid 가 아니면", { windowKey: "abc" }],
+    ["종류를 모르면", { kind: "other" }],
+    ["방법을 모르면", { method: "wire" }],
+    ["금액이 정수가 아니면", { amount: 100.5 }],
+    ["요청일이 날짜가 아니면", { requestDate: "12/05" }],
+  ])("%s 400 이다", async (_name, override) => {
+    setup();
+    expect((await post(override)).status).toBe(400);
+    expect(userRecorder.rpcCalls).toHaveLength(0);
   });
 });

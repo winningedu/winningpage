@@ -1,0 +1,121 @@
+// 수동처리 환불 접수. 요청 지문과 금액 규칙, 예약 함수 호출을 한곳에 둔다.
+// 같은 창 키의 재시도는 지문이 같으면 같은 줄로 돌아오고, 내용이 바뀌면 예약 함수가 WC141 로 거절한다.
+
+import { createHash } from "node:crypto";
+import {
+  MANUAL_REFUND_METHOD_LABEL,
+  type ManualRefundCreateBody,
+  manualRefundRowSchema,
+} from "../../../shared/refund/manual.js";
+import { normalizeAccountNumber } from "../../_routes/payment/complete-refund.js";
+import { ProblemError } from "../hono/problem.js";
+import { manualRefundQuote } from "./manualQuote.js";
+import { manualRpc, throwManualRpcError } from "./manualRpc.js";
+
+// DB 행에서 쓰는 필드. 출처(source)는 응답을 만들 때 붙인다.
+const dbRowSchema = manualRefundRowSchema.omit({ source: true });
+
+export function manualRefundFingerprint(body: ManualRefundCreateBody): string {
+  const account = body.refundAccount;
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        body.orderId,
+        body.amount,
+        [...body.orderItemIds].sort((a, b) => a - b),
+        body.kind,
+        body.method,
+        body.adjusted,
+        body.reason,
+        body.requestDate,
+        account?.bank.trim() ?? null,
+        normalizeAccountNumber(account?.accountNumber) || null,
+        account?.holder.trim() ?? null,
+      ]),
+    )
+    .digest("hex");
+}
+
+interface FingerprintReader {
+  from: (table: string) => {
+    select: (columns: string) => {
+      eq: (
+        column: string,
+        value: string,
+      ) => {
+        maybeSingle: () => PromiseLike<{
+          data: { request_fingerprint: string } | null;
+          error: unknown;
+        }>;
+      };
+    };
+  };
+}
+
+// 이미 같은 내용으로 잡힌 창인지. 그렇다면 이어받기이므로 금액 규칙을 다시 보지 않는다(처음 접수 때 지났고, 그 줄이 최대 환불 금액을 줄여 놓았다).
+async function isResume(
+  admin: unknown,
+  windowKey: string,
+  fingerprint: string,
+): Promise<boolean> {
+  const { data, error } = await (admin as FingerprintReader)
+    .from("manual_refunds")
+    .select("request_fingerprint")
+    .eq("window_key", windowKey)
+    .maybeSingle();
+  if (error) throw new Error("manual_refunds read failed");
+  return data?.request_fingerprint === fingerprint;
+}
+
+/**
+ * 금액 규칙(REV-01-2#4, #10)을 보고 예약 함수를 부른다. 매출조정이 아니면 금액은 견적의 최대 환불 금액으로 맞춘 값과 같아야 하고,
+ * 매출조정이면 최대 환불 금액 이하라는 것만 예약 함수가 본다. 돌려주는 줄은 처음 접수한 줄이거나 이어받은 줄이다.
+ */
+export async function reserveManualRefund(
+  clients: { admin: unknown; user: unknown },
+  body: ManualRefundCreateBody,
+) {
+  const fingerprint = manualRefundFingerprint(body);
+
+  if (
+    !body.adjusted &&
+    !(await isResume(clients.admin, body.windowKey, fingerprint))
+  ) {
+    const quote = await manualRefundQuote(clients.user, {
+      orderId: body.orderId,
+      orderItemIds:
+        body.orderItemIds.length > 0 ? body.orderItemIds : undefined,
+      requestDate: body.requestDate,
+    });
+    if (body.amount !== quote.final) {
+      throw new ProblemError(
+        409,
+        "다른 환불이 먼저 처리되어 최대 환불 금액이 바뀌었습니다. 창을 다시 열어 주세요.",
+        "WC144",
+      );
+    }
+  }
+
+  const account = body.refundAccount;
+  const { data, error } = await manualRpc(
+    clients.user,
+    "fn_manual_refund_reserve",
+    {
+      p_order_id: body.orderId,
+      p_window_key: body.windowKey,
+      p_amount: body.amount,
+      p_reason: body.reason,
+      p_request_date: body.requestDate,
+      p_kind: body.kind,
+      p_method: MANUAL_REFUND_METHOD_LABEL[body.method],
+      p_order_item_ids: body.orderItemIds,
+      p_adjusted: body.adjusted,
+      p_refund_bank: account?.bank.trim() || null,
+      p_refund_account: normalizeAccountNumber(account?.accountNumber) || null,
+      p_refund_holder: account?.holder.trim() || null,
+      p_fingerprint: fingerprint,
+    },
+  );
+  if (error) throwManualRpcError(error);
+  return dbRowSchema.parse(data);
+}

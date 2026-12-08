@@ -39,10 +39,70 @@ const RPC_ERRORS: Record<string, RpcProblem> = {
     code: "ORDER_NOT_FOUND",
     message: "주문을 찾을 수 없습니다.",
   },
+  WC141: {
+    status: 409,
+    code: "WC141",
+    message: "창을 다시 열어 주세요.",
+  },
+  WC142: {
+    status: 409,
+    code: "WC142",
+    message: "매출취소된 주문입니다. 창을 다시 열어 주세요.",
+  },
+  WC143: {
+    status: 409,
+    code: "WC143",
+    message:
+      "이 주문에 처리 중인 환불 신청이 있습니다. 환불 신청 내역에서 처리해 주세요.",
+  },
+  WC144: {
+    status: 409,
+    code: "WC144",
+    message:
+      "다른 환불이 먼저 처리되어 최대 환불 금액이 바뀌었습니다. 창을 다시 열어 주세요.",
+  },
+  WC145: {
+    status: 400,
+    code: "WC145",
+    message: "환불 금액은 1원 이상이어야 합니다.",
+  },
   WC146: {
     status: 409,
     code: "WC146",
     message: "결제한 회원의 시간대가 없어 수동처리할 수 없습니다.",
+  },
+  WC147: {
+    status: 400,
+    code: "WC147",
+    message:
+      "오늘보다 뒤의 날이거나 결제일보다 앞선 날은 요청일로 받을 수 없습니다.",
+  },
+  WC148: {
+    status: 400,
+    code: "WC148",
+    message: "환불 사유는 1자 이상 200자 이하로 적어 주세요.",
+  },
+  WC149: {
+    status: 400,
+    code: "WC149",
+    message: "환불 종류, 방법, 고른 항목이 맞지 않습니다.",
+  },
+  WC150: {
+    status: 400,
+    code: "WC150",
+    message: "환불할 항목을 하나 이상 골라 주세요.",
+  },
+  WC151: {
+    status: 400,
+    code: "WC151",
+    message:
+      "가상계좌 결제의 카드취소는 환불 계좌의 은행, 계좌번호, 예금주가 모두 필요합니다.",
+  },
+  WC152: {
+    status: 409,
+    code: "WC152",
+    message:
+      "학부모 명의 계좌는 결제사 취소로 처리할 수 없습니다. 현금 환급으로 처리해 주세요.",
   },
 };
 

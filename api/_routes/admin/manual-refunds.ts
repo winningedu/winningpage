@@ -5,20 +5,30 @@
 import {
   type ManualRefundContext,
   type ManualRefundQuote,
+  type ManualRefundRow,
   manualRefundContextSchema,
+  manualRefundCreateBody,
   manualRefundOrderQuery,
   manualRefundQuoteQuery,
 } from "../../../shared/refund/manual.js";
 import { admin, userClient } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
+import { idempotency } from "../../_lib/hono/idempotency.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { manualRefundQuote } from "../../_lib/refund/manualQuote.js";
+import { reserveManualRefund } from "../../_lib/refund/manualRefund.js";
 import { manualRpc, throwManualRpcError } from "../../_lib/refund/manualRpc.js";
 
 const viewGuard = admin({
   permission: { key: "refundRequests" },
   unhandledMessage: "수동처리 환불 정보를 불러오지 못했어요.",
+  logLabel: "[admin/manual-refunds]",
+});
+
+const editGuard = admin({
+  permission: { key: "refundRequests", level: "edit" },
+  unhandledMessage: "수동처리 환불을 처리하지 못했어요.",
   logLabel: "[admin/manual-refunds]",
 });
 
@@ -59,4 +69,20 @@ export const manualRefunds = adminFactory
       );
     },
   )
-  .all("/quote", methodNotAllowed("GET"));
+  .all("/quote", methodNotAllowed("GET"))
+  // POST /: 수동처리 환불 한 건. 한도, 열린 신청, 요청일, 항목, 계좌는 예약 함수가 주문 잠금 아래에서 다시 본다.
+  .post(
+    "/",
+    editGuard,
+    idempotency(),
+    validate("json", manualRefundCreateBody),
+    async (c) => {
+      const body = c.req.valid("json");
+      const row = await reserveManualRefund(
+        { admin: c.var.supabaseAdmin, user: userClient(c) },
+        body,
+      );
+      return c.json({ ...row, source: "manual" } satisfies ManualRefundRow);
+    },
+  )
+  .all("/", methodNotAllowed("POST"));
