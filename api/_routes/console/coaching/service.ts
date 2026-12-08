@@ -52,7 +52,7 @@ export const coachingService = consoleFactory
             enrollment.grade,
             viewerZone,
           ),
-          await loadReportRows(admin, service, studentId),
+          await loadReportRows(admin, service, studentId, viewerZone),
         )
       : null;
     if (!detail) {

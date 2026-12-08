@@ -2,6 +2,7 @@
 // 수행평가는 기존 목록 줄에 붙일 리포트 유무만 읽는다. 목록 줄 자체는 serviceDetail 이 만든다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { ymdIn } from "../../../src/lib/time/day.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import {
   listCompletedSessions,
@@ -87,16 +88,49 @@ async function inquiryRows(
   });
 }
 
+/** 성장설계: 학생 보관함이 싣는 완료 회차. 발행일은 보는 사람 시간대의 날짜다. */
+async function growthRows(
+  admin: SupabaseClient,
+  studentId: string,
+  zone: string,
+): Promise<ReportRow[]> {
+  const rounds = await readAll<
+    Pick<
+      Tables<"growth_reports">,
+      "id" | "narrative_theme" | "issued_at" | "last_activity_at"
+    >
+  >(
+    admin,
+    "growth_reports",
+    "id, narrative_theme, issued_at, last_activity_at",
+    (q) => q.eq("profile_id", studentId).eq("status", "completed"),
+  );
+  return [...rounds]
+    .sort((a, b) => b.last_activity_at.localeCompare(a.last_activity_at))
+    .map((r) => ({
+      id: r.id,
+      cells: [
+        r.narrative_theme ?? "",
+        r.issued_at ? ymdIn(r.issued_at, zone) : "",
+      ],
+      result: true,
+    }));
+}
+
 export async function loadReportRows(
   admin: SupabaseClient,
   service: ServiceKey,
   studentId: string,
+  /** 보는 사람의 시간대. 날짜 칸을 이 시간대의 달력 날짜로 쓴다. */
+  zone: string,
 ): Promise<ReportRow[]> {
   switch (service) {
     case "performance":
       return performanceRows(admin, studentId);
     case "inquiry":
       return inquiryRows(admin, studentId);
+    case "growth":
+      return growthRows(admin, studentId, zone);
     default:
       return [];
   }

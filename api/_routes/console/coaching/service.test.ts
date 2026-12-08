@@ -604,6 +604,46 @@ describe("GET /api/console/coaching/service", () => {
     ]);
   });
 
+  test("growth: the report list is the completed rounds the student archive lists, each row with its id and a result report", async () => {
+    kit.state.rows.growth_profiles = (f) =>
+      matchRows([{ profile_id: "s1" }], f);
+    const round = (over: Record<string, unknown>) => ({
+      profile_id: "s1",
+      status: "completed",
+      narrative_theme: "지속가능한 도시",
+      axis_scores: null,
+      sections: null,
+      issued_at: "2026-10-01T00:00:00Z",
+      last_activity_at: "2026-10-02T00:00:00Z",
+      created_at: "2026-10-01",
+      ...over,
+    });
+    kit.state.rows.growth_reports = (f) =>
+      matchRows(
+        [
+          round({
+            id: "g2",
+            narrative_theme: "해양 생태",
+            issued_at: "2026-11-01T16:00:00Z",
+            last_activity_at: "2026-11-02T00:00:00Z",
+          }),
+          round({ id: "g1" }),
+          round({ id: "g0", status: "draft", issued_at: null }),
+          round({ id: "g9", profile_id: "s2" }),
+        ],
+        f,
+      );
+    const g = await detailOf("growth");
+    expect(g.secondTable?.rows).toEqual([
+      ["해양 생태", "2026-11-02"],
+      ["지속가능한 도시", "2026-10-01"],
+    ]);
+    expect(g.secondTable?.rowReports).toEqual([
+      { id: "g2", result: true },
+      { id: "g1", result: true },
+    ]);
+  });
+
   test("POST is 405", async () => {
     const r = await callRoute(route, { method: "POST", body: {} });
     expect(r.status).toBe(405);

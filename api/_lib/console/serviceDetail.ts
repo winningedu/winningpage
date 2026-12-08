@@ -196,6 +196,14 @@ export function serviceDetail(
             }
           : null,
         points: [],
+        ...(reportRows.length && {
+          secondTable: {
+            heading: "성장설계 리포트 목록",
+            columns: ["주제", "발행일"],
+            rows: reportRows.map((r) => r.cells),
+            rowReports: reportRows.map(rowReportOf),
+          },
+        }),
       };
     }
     case "performance": {
