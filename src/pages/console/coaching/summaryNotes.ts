@@ -2,6 +2,7 @@
 // 머리 숫자는 학생 본문이 머리에 보이는 값과 같은 값만 쓴다.
 
 import type { GrowthReport as GoalMonthlyReport } from "@/components/goal/report/GrowthReportBody";
+import { normalizeNarrative } from "@/components/growth/report/reportLogic";
 import { normalizeScore } from "@/components/performance/step5/EvaluationReportModal";
 import { SUBMISSION_LABELS } from "@/lib/inquiry/labels";
 import type { ReportView } from "../../../../shared/console/coaching/report.js";
@@ -40,8 +41,11 @@ function headlineNotes(data: ReportView): SummaryNote[] {
     ];
   }
   if (data.service === "growth") {
-    const theme = data.report.narrative?.theme?.trim();
-    return theme ? [{ label: "이 학생의 대주제", value: theme }] : [];
+    // 본문 첫 카드와 같은 읽기(normalizeNarrative)라 본문이 그리지 않는 대주제는 여기도 없다.
+    const narrative = normalizeNarrative(data.report.narrative);
+    return narrative
+      ? [{ label: "이 학생의 대주제", value: narrative.theme }]
+      : [];
   }
   if (data.service === "goal") {
     // 서버가 월별 리포트 모양으로 조립해 보낸다(ReportViewer 의 본문 캐스트와 같다).
@@ -59,7 +63,7 @@ function headlineNotes(data: ReportView): SummaryNote[] {
 }
 
 export function buildNotes(
-  data: ReportView | undefined,
+  data: ReportView | null | undefined,
   row: ListedRow | undefined,
 ): SummaryNote[] {
   return [

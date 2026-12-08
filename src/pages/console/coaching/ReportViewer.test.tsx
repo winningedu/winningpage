@@ -769,7 +769,9 @@ describe("ReportViewer 서비스별 요약", () => {
 class FakeIntersectionObserver {
   static instances: FakeIntersectionObserver[] = [];
   observed: Element[] = [];
-  constructor(readonly callback: IntersectionObserverCallback) {
+  callback: IntersectionObserverCallback;
+  constructor(callback: IntersectionObserverCallback) {
+    this.callback = callback;
     FakeIntersectionObserver.instances.push(this);
   }
   observe(el: Element) {
