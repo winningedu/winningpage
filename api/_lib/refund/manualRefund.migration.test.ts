@@ -15,6 +15,15 @@ function migration(suffix: string): string {
   return file ? fs.readFileSync(path.join(MIGRATIONS, file), "utf8") : "";
 }
 
+// 함수 정의 하나(CREATE 부터 $; 까지).
+function functionBody(sql: string, name: string): string {
+  const start = sql.search(
+    new RegExp(`create or replace function public\\.${name}\\(`, "i"),
+  );
+  if (start < 0) return "";
+  return sql.slice(start, sql.indexOf("$;", sql.indexOf("$", start) + 2) + 3);
+}
+
 describe("manual_refunds 표", () => {
   const sql = migration("_manual_refunds_table.sql");
 
@@ -89,6 +98,36 @@ describe("manual_refunds 표", () => {
     );
     expect(sql).toMatch(
       /create or replace trigger trg_qa_admin_write_block before insert or delete or update on public\.manual_refunds for each statement execute function public\.fn_block_qa_admin_write\(\);/,
+    );
+  });
+});
+
+describe("fn_refund_max_amount", () => {
+  const sql = migration("_refund_max_amount.sql");
+  const body = functionBody(sql, "fn_refund_max_amount");
+
+  test("결제 금액에서 대장에 올라간 온라인 환불과 수동처리 환불을 뺀다", () => {
+    expect(body).not.toBe("");
+    expect(body).toMatch(/returns integer/i);
+    expect(body).toContain("o.amount");
+    expect(body).toMatch(
+      /from public\.refund_requests r\s+where r\.order_id = o\.id\s+and r\.status in \('completed', 'cash_pending'\)/,
+    );
+    // 처리 중 예약도 센다. 동시에 연 다른 창이 같은 돈을 또 돌려주지 못하게 한다.
+    expect(body).toMatch(
+      /from public\.manual_refunds m\s+where m\.order_id = o\.id\s+and m\.status in \('processing', 'completed', 'cash_pending'\)/,
+    );
+  });
+
+  test("결제한 금액이 쿠폰 할인 뒤 금액이고 음수로 내려가지 않으며 없는 주문은 0이다", () => {
+    expect(body).toContain("greatest(0,");
+    expect(body).toMatch(/coalesce\(\(select/);
+    expect(body).not.toContain("list_amount");
+  });
+
+  test("서버 함수 안에서만 부른다", () => {
+    expect(sql).toContain(
+      "revoke all on function public.fn_refund_max_amount(text) from public, anon, authenticated;",
     );
   });
 });
