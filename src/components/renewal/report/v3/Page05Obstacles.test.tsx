@@ -73,13 +73,13 @@ describe("Page05Obstacles", () => {
 });
 
 describe("Page05Obstacles 좁은 화면", () => {
-  it("일곱 영역 카드는 휴대폰에서 두 열이고 카드 쌍은 한 열이며 sm 이상은 기존 열 수다", () => {
+  it("일곱 영역 카드는 휴대폰에서 한 열이고 카드 쌍은 한 열이며 sm 이상은 기존 열 수다", () => {
     const { container } = render(<Page05Obstacles page={p5} tocTitle={TOC} />);
     const outer = gridColClasses(container).filter(
       (names) => !names[0]?.includes("minmax"),
     );
     expect(outer).toEqual([
-      ["grid-cols-2", "sm:grid-cols-7"],
+      ["grid-cols-1", "sm:grid-cols-7"],
       ["grid-cols-1", "sm:grid-cols-2"],
     ]);
   });

@@ -28,7 +28,7 @@ export default function Page05Obstacles({
       />
       {/* 22 r57 */}
       <ReportCard title={L.obstacles}>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-7">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-7">
           {page.groups.map((group) => {
             const pickedCount = group.options.filter(
               (option) => option.selected,
