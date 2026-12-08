@@ -92,7 +92,7 @@ $$;
 revoke all on function public.fn_release_order_payment(text, timestamptz) from public, anon, authenticated;
 grant execute on function public.fn_release_order_payment(text, timestamptz) to service_role;
 
--- 반려 게이트. 본문은 20261204084914_coupon_valid_from.sql 의 최신 정의 그대로이고 WC040 검사 바로 뒤에 결제 시작 표시 검사만 더했다.
+-- 반려 게이트. 본문은 20261204094227_coupon_valid_from.sql 의 최신 정의 그대로이고 WC040 검사 바로 뒤에 결제 시작 표시 검사만 더했다.
 CREATE OR REPLACE FUNCTION "public"."fn_respond_enrollment"("p_order_id" "text", "p_approve" boolean, "p_reject_reason" "text" DEFAULT NULL::"text", "p_coupon_ids" "uuid"[] DEFAULT NULL::"uuid"[]) RETURNS TABLE("order_id" "text", "status" "text", "approval_status" "text", "amount" integer, "discount_amount" integer, "applied_coupon_ids" "uuid"[], "skipped_coupon_ids" "uuid"[])
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_temp'

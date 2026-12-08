@@ -3,7 +3,7 @@
 -- 기존 쿠폰은 모두 금액 할인이라 기본값 'amount' 로 그대로 쓴다.
 -- 할인액은 fn_coupon_discount 한 곳에서 구한다. 결제 화면 목록(fn_usable_coupons, fn_coupon_by_code)과 승인 때 청구(fn_respond_enrollment)가
 -- 같은 함수에 같은 금액(주문의 판매가 합계, 상품 자체 할인 뒤)을 넘기므로 화면에 보인 할인과 청구 할인이 같다.
--- 판정 함수 다섯은 마지막 정의(20261204084914, 20261207021643)를 그대로 옮기고 할인액 부분만 바꾼다.
+-- 판정 함수 다섯은 마지막 정의(20261204094227, 20261207021643)를 그대로 옮기고 할인액 부분만 바꾼다.
 
 alter table public.coupons
   add column discount_type text not null default 'amount',
