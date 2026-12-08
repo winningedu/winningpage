@@ -87,6 +87,16 @@ const PDF_ENDPOINT = "/api/console/coaching/report-pdf";
 // 폼 제출(최상위 내비게이션)은 완료 이벤트가 없어 고정 시간 뒤에 버튼을 되살린다.
 const PDF_BUSY_MS = 3000;
 
+// 열람자 표시를 까는 자리(창 안의 왼쪽과 위쪽 백분율). 여섯 곳을 창 전체에 흩는다.
+const WATERMARK_SPOTS: readonly (readonly [number, number])[] = [
+  [6, 12],
+  [52, 20],
+  [26, 42],
+  [66, 52],
+  [8, 74],
+  [48, 84],
+];
+
 const PRINT_RULE =
   "@media print { .coaching-report-viewer { display: none !important; } }";
 
@@ -185,7 +195,7 @@ export default function ReportViewer({
         showCloseButton={false}
         aria-describedby={undefined}
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
-        className="coaching-report-viewer h-dvh max-w-none gap-0 overflow-hidden rounded-none p-0 select-none sm:h-[90vh] sm:max-w-[76rem] sm:rounded-2xl"
+        className="coaching-report-viewer h-dvh max-w-none grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden rounded-none p-0 select-none sm:h-[90vh] sm:max-w-[76rem] sm:rounded-2xl"
         onContextMenu={(e) => e.preventDefault()}
       >
         <style>{PRINT_RULE}</style>
@@ -243,105 +253,105 @@ export default function ReportViewer({
             </Button>
           </div>
         </header>
-        <div className="relative min-h-0 min-w-0 flex-1">
-          <section
-            ref={scrollerRef}
-            aria-label="리포트 본문"
-            className="h-full overflow-y-auto px-5 py-6"
-          >
-            <div className="mx-auto grid w-full max-w-[76rem] gap-x-6 gap-y-5 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_14rem]">
-              <ReportNotes notes={buildNotes(data, row)} />
-              <div
-                ref={setBody}
-                {...panelProps}
-                className="relative flex min-w-0 flex-col gap-5 lg:col-start-2"
-              >
-                {report.isPending && (
-                  <p className="text-app-body text-ink-sub">불러오는 중</p>
+        <section
+          ref={scrollerRef}
+          aria-label="리포트 본문"
+          className="min-h-0 overflow-y-auto px-5 py-6"
+        >
+          <div className="mx-auto grid w-full max-w-[76rem] gap-x-6 gap-y-5 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_14rem]">
+            <ReportNotes notes={buildNotes(data, row)} />
+            <div
+              ref={setBody}
+              {...panelProps}
+              className="relative flex min-w-0 flex-col gap-5 lg:col-start-2"
+            >
+              {report.isPending && (
+                <p className="text-app-body text-ink-sub">불러오는 중</p>
+              )}
+              {report.isError && (
+                <p className="text-app-body text-ink-danger">
+                  리포트를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요
+                </p>
+              )}
+              {report.isSuccess && report.data === null && (
+                <p className="text-app-body text-ink-sub">
+                  열람할 리포트가 없어요
+                </p>
+              )}
+              {data?.service === "diagnosis" && (
+                <StoredDiagnosisReport row={data.report} readOnly />
+              )}
+              {data?.service === "performance" &&
+                half === "design" &&
+                data.design && (
+                  <PerformanceReportSurface>
+                    <SectionedReportView
+                      sections={getVisibleSections(data.design.sections)}
+                    />
+                  </PerformanceReportSurface>
                 )}
-                {report.isError && (
-                  <p className="text-app-body text-ink-danger">
-                    리포트를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요
-                  </p>
+              {data?.service === "performance" &&
+                half === "result" &&
+                data.evaluation && (
+                  <PerformanceReportSurface className="flex flex-col gap-10">
+                    <ScoreCard
+                      score={normalizeScore(data.evaluation.score)}
+                      summary={data.evaluation.summary.trim()}
+                    />
+                    <SectionedReportView
+                      sections={getVisibleSections(data.evaluation.sections)}
+                    />
+                  </PerformanceReportSurface>
                 )}
-                {report.isSuccess && report.data === null && (
-                  <p className="text-app-body text-ink-sub">
-                    열람할 리포트가 없어요
-                  </p>
+              {data?.service === "inquiry" &&
+                half === "design" &&
+                data.design && <DesignBody design={data.design} compact />}
+              {data?.service === "inquiry" &&
+                half === "result" &&
+                data.evaluation && (
+                  <EvaluationBody evaluation={data.evaluation} compact />
                 )}
-                {data?.service === "diagnosis" && (
-                  <StoredDiagnosisReport row={data.report} readOnly />
-                )}
-                {data?.service === "performance" &&
-                  half === "design" &&
-                  data.design && (
-                    <PerformanceReportSurface>
-                      <SectionedReportView
-                        sections={getVisibleSections(data.design.sections)}
-                      />
-                    </PerformanceReportSurface>
-                  )}
-                {data?.service === "performance" &&
-                  half === "result" &&
-                  data.evaluation && (
-                    <PerformanceReportSurface className="flex flex-col gap-10">
-                      <ScoreCard
-                        score={normalizeScore(data.evaluation.score)}
-                        summary={data.evaluation.summary.trim()}
-                      />
-                      <SectionedReportView
-                        sections={getVisibleSections(data.evaluation.sections)}
-                      />
-                    </PerformanceReportSurface>
-                  )}
-                {data?.service === "inquiry" &&
-                  half === "design" &&
-                  data.design && <DesignBody design={data.design} compact />}
-                {data?.service === "inquiry" &&
-                  half === "result" &&
-                  data.evaluation && (
-                    <EvaluationBody evaluation={data.evaluation} compact />
-                  )}
-                {data?.service === "goal" && (
-                  // 서버가 이 화면이 그리는 월별 리포트 모양으로 조립해 보낸다(학생 화면과 같은 본문).
-                  <GoalMonthlyView
-                    report={data.report as unknown as GoalMonthlyReport}
-                    onMonthChange={setPeriod}
-                  />
-                )}
-                {data?.service === "growth" && (
-                  <GrowthDesignReportBody
-                    detail={{
-                      timeZone: browserTimeZone(),
-                      report: data.report,
-                    }}
-                  />
-                )}
-                {data?.service === "selfeval" && (
-                  <SelfevalReportDocument
-                    payload={data.report}
-                    studentName={null}
-                  />
-                )}
-              </div>
-              {showContents && (
-                <ContentsRail
-                  headings={contents.headings}
-                  activeIndex={contents.activeIndex}
-                  onJump={contents.jump}
+              {data?.service === "goal" && (
+                // 서버가 이 화면이 그리는 월별 리포트 모양으로 조립해 보낸다(학생 화면과 같은 본문).
+                <GoalMonthlyView
+                  report={data.report as unknown as GoalMonthlyReport}
+                  onMonthChange={setPeriod}
+                />
+              )}
+              {data?.service === "growth" && (
+                <GrowthDesignReportBody
+                  detail={{
+                    timeZone: browserTimeZone(),
+                    report: data.report,
+                  }}
+                />
+              )}
+              {data?.service === "selfeval" && (
+                <SelfevalReportDocument
+                  payload={data.report}
+                  studentName={null}
                 />
               )}
             </div>
-          </section>
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 grid grid-cols-2 content-around gap-y-24 text-center text-app-label font-semibold text-ink-sub/20 -rotate-12"
-          >
-            {Array.from({ length: 12 }, (_, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: 같은 글을 반복해 깐다
-              <span key={i}>{mark}</span>
-            ))}
+            {showContents && (
+              <ContentsRail
+                headings={contents.headings}
+                activeIndex={contents.activeIndex}
+                onJump={contents.jump}
+              />
+            )}
           </div>
+        </section>
+        <div aria-hidden className="pointer-events-none absolute inset-0 z-10">
+          {WATERMARK_SPOTS.map(([left, top]) => (
+            <span
+              key={`${left}-${top}`}
+              style={{ left: `${left}%`, top: `${top}%` }}
+              className="absolute whitespace-nowrap text-app-label font-semibold text-ink-sub/9 -rotate-12"
+            >
+              {mark}
+            </span>
+          ))}
         </div>
       </DialogContentBox>
     </Dialog>

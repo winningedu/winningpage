@@ -915,3 +915,27 @@ describe("ReportViewer 목차", () => {
     expect(menu).toHaveAttribute("aria-expanded", "false");
   });
 });
+
+describe("ReportViewer 워터마크", () => {
+  it("열람자 표시를 여섯 곳에 옅게 비스듬히 깐다", async () => {
+    const viewer = await show("performance", performanceBody);
+    const marks = await within(viewer).findAllByText(
+      "박지훈 SM26HB83K7MPQ2 열람 전용",
+    );
+    expect(marks).toHaveLength(6);
+    for (const mark of marks) {
+      expect(mark.className).toContain("text-ink-sub/9");
+      expect(mark.className).toContain("-rotate-12");
+    }
+  });
+
+  it("인쇄물에서는 통째로 숨기고 글 선택과 오른쪽 클릭 메뉴를 막는다", async () => {
+    const viewer = await show("performance", performanceBody);
+    expect(viewer.querySelector("style")?.textContent).toBe(
+      "@media print { .coaching-report-viewer { display: none !important; } }",
+    );
+    expect(viewer.classList.contains("coaching-report-viewer")).toBe(true);
+    expect(viewer.classList.contains("select-none")).toBe(true);
+    expect(fireEvent.contextMenu(viewer)).toBe(false);
+  });
+});
