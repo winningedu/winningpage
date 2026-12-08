@@ -22,6 +22,7 @@ import { knowledgeEval } from "./knowledge-eval.js";
 import { knowledgeItems } from "./knowledge-items.js";
 import { knowledgeSearch } from "./knowledge-search.js";
 import { learningDiagnosis } from "./learning-diagnosis.js";
+import { manualRefunds } from "./manual-refunds.js";
 import { me } from "./me.js";
 import { members } from "./members.js";
 import { membersDetail } from "./members-detail.js";
@@ -84,6 +85,7 @@ export const admin = createAdminApp()
   .route("/premium-book", premiumBook)
   .route("/products", products)
   .route("/qna", qna)
+  .route("/manual-refunds", manualRefunds)
   .route("/refund-requests", refundRequests)
   .route("/revenue", revenue)
   .route("/revenue", revenuePending)
