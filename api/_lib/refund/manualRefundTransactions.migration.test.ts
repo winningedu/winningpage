@@ -274,3 +274,56 @@ describe("fn_manual_refund_fail", () => {
     );
   });
 });
+
+describe("fn_manual_refund_complete_cash", () => {
+  const sql = migration("_manual_refund_complete_cash.sql");
+  const body = functionBody(sql, "fn_manual_refund_complete_cash");
+
+  test("송금 증빙이 없으면 WC130 으로 막는다", () => {
+    expect(body).toMatch(/returns public\.manual_refunds/i);
+    expect(body.indexOf("public.is_admin()")).toBeGreaterThan(0);
+    expect(body).toContain("nullif(btrim(p_transfer_proof), '')");
+    expect(body).toContain("errcode = 'WC130'");
+    expect(body.indexOf("errcode = 'WC130'")).toBeLessThan(
+      body.indexOf("pg_advisory_xact_lock"),
+    );
+  });
+
+  test("주문 잠금 아래에서 현금처리중 줄만 완료하고 아니면 WC154 로 막는다", () => {
+    expect(body).toContain(
+      "pg_advisory_xact_lock(hashtextextended(v_order_id, 100))",
+    );
+    expect(body).toContain("where m.id = p_manual_refund_id");
+    expect(body).toContain("v_row.status <> 'cash_pending'");
+    expect(body).toContain("errcode = 'WC154'");
+    expect(body).toContain("errcode = 'WC153'");
+  });
+
+  test("완료 시각과 증빙을 적고 처리일 cash_pending_at 은 건드리지 않는다", () => {
+    expect(body).toContain("status = 'completed'");
+    expect(body).toContain("completed_at = now()");
+    expect(body).toContain("transfer_proof = v_proof");
+    expect(body).not.toContain("cash_pending_at =");
+  });
+
+  test("이용권 회수와 주문 종결은 완료 뒷일 함수가 한다", () => {
+    expect(body).toContain("public.fn_manual_refund_apply_completion(");
+  });
+
+  test("공개와 익명 실행은 막고 로그인한 관리자 토큰에 연다", () => {
+    const signature = "public.fn_manual_refund_complete_cash(bigint, text)";
+    expect(sql).toContain(`revoke all on function ${signature} from public;`);
+    expect(sql).toContain(`revoke all on function ${signature} from anon;`);
+    expect(sql).toContain(
+      `grant execute on function ${signature} to authenticated;`,
+    );
+  });
+
+  test("현금처리중 수동처리 줄은 환불 처리 대장에 (source, id) 로 올라 현금 대기 목록이 그대로 읽는다", () => {
+    const ledger = migration("_refund_ledger_manual.sql");
+    expect(ledger).toContain('\'manual\'::"text" AS "source"');
+    expect(ledger).toContain(
+      '"m"."status" = ANY (ARRAY[\'completed\'::"text", \'cash_pending\'::"text"])',
+    );
+  });
+});
