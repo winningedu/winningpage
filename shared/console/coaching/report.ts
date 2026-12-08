@@ -1,8 +1,9 @@
 // GET /api/console/coaching/report 계약. W9b 리포트 보기 전용(인쇄와 내려받기 없음).
-// 서비스마다 학생 화면의 리포트 컴포넌트가 읽는 저장 리포트를 그대로 돌려준다. 그 컴포넌트가 그리지 않는 칸은 싣지 않는다.
+// 서비스마다 학생 화면의 리포트 컴포넌트가 읽는 리포트를 그대로 돌려준다. 그 컴포넌트가 그리지 않는 칸은 싣지 않는다.
 
 import { z } from "zod";
 import { reportResponse as diagnosisReportResponse } from "../../diagnosis/report.js";
+import { reportPayload as goalReportPayload } from "../../goal/report.js";
 import { uuidText } from "../../growth/contract.js";
 import { reportDetailResponseSchema } from "../../growth/reports.js";
 import {
@@ -19,37 +20,18 @@ export const coachingReportQuerySchema = z.object({
   service: serviceKeySchema,
   /** 목록 줄 하나의 id(수행평가, 심화탐구, 자기평가는 세션, 성장설계는 회차). 없으면 가장 최근 리포트다. */
   itemId: uuidText.optional(),
+  /** 목표관리 월별 리포트의 달(YYYY-MM). 없으면 학생 시간대의 이번 달이다. */
+  period: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .optional(),
 });
 
-/** 학습방향 리포트 한 종류(내신 또는 정시). 학생 학습방향 리포트 본문이 그리는 칸만 둔다. */
-const directionViewSchema = z.object({
-  heading: z.string(),
-  meta: z.string(),
-  scaleMax: z.union([z.literal(5), z.literal(9)]),
-  summary: z.object({
-    meta: z.string(),
-    typeLabel: z.string(),
-    body: z.string(),
-  }),
-  subjects: z.array(
-    z.object({
-      key: z.string(),
-      name: z.string(),
-      grade: z.number().nullable(),
-      zoneLabel: z.string(),
-      badge: z.string(),
-      body: z.string(),
-      materials: z.array(z.string()),
-    }),
-  ),
-});
-
-/** 목표관리: 저장된 학습방향 리포트의 종류별 가장 최근 것. 없는 쪽은 null 이다. */
+/** 목표관리: 학생 월별 성장 리포트(GET /api/goal/report?type=monthly 와 같은 본문). 선택 가능한 달 목록(periodOptions)과 지금 달(activePeriod)이 본문에 들어 있다. */
 export const goalReportSchema = z.object({
   service: z.literal("goal"),
   title: z.string(),
-  naesin: directionViewSchema.nullable(),
-  jeongsi: directionViewSchema.nullable(),
+  report: goalReportPayload,
 });
 
 /** 학습진단: 저장 행. payload 는 서버가 v3 문서 스키마로 확인한 뒤 싣는다. snapshot 은 옛 리포트의 학년만 담는다. */

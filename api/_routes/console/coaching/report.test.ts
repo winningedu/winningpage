@@ -692,85 +692,7 @@ describe("GET /api/console/coaching/report", () => {
     });
   });
 
-  test("goal: the newest stored direction report of each kind, in the student direction report shape", async () => {
-    const doc = (kind: "naesin" | "jungsi", sourceLabel: string) => ({
-      kind,
-      sourceType: "naesin",
-      sourceLabel,
-      generatedAt: "2026-10-01T00:00:00Z",
-      scaleMax: 5,
-      overallAverage: 2.5,
-      subjectAverage: [],
-      studentType: { title: "균형형", summary: "고르게 관리하고 있어요" },
-      subjectReports: [
-        {
-          key: "korean",
-          label: "국어",
-          grade: 2.4,
-          percentile: 88,
-          pyramidLevel: 2,
-          status: "유지",
-          direction: "독서량을 늘려요",
-          books: ["책 한 권"],
-        },
-      ],
-    });
-    kit.state.rows.goal_direction_reports = (f) =>
-      matchRows(
-        [
-          {
-            id: 1,
-            profile_id: "s1",
-            kind: "naesin",
-            source_label: "1학기 중간",
-            created_at: "2026-09-01",
-            payload: doc("naesin", "1학기 중간"),
-          },
-          {
-            id: 2,
-            profile_id: "s1",
-            kind: "naesin",
-            source_label: "1학기 기말",
-            created_at: "2026-10-01",
-            payload: doc("naesin", "1학기 기말"),
-          },
-        ],
-        f,
-      );
-    const r = await get({ studentId: "s1", service: "goal" });
-    expect(coachingReportResponseSchema.parse(r.body)).toEqual({
-      service: "goal",
-      title: "목표관리 리포트",
-      naesin: {
-        heading: "1학기 기말",
-        meta: "5등급제",
-        scaleMax: 5,
-        summary: {
-          meta: "5등급제",
-          typeLabel: "균형형",
-          body: "고르게 관리하고 있어요",
-        },
-        subjects: [
-          {
-            key: "korean",
-            name: "국어",
-            grade: 2.4,
-            zoneLabel: "유지",
-            badge: "2.40 등급",
-            body: "독서량을 늘려요",
-            materials: ["책 한 권"],
-          },
-        ],
-      },
-      jeongsi: null,
-    });
-  });
-
-  test("goal without a stored direction report, and a service the student does not use, have none", async () => {
-    kit.state.rows.goal_direction_reports = () => [];
-    const goal = await get({ studentId: "s1", service: "goal" });
-    expect(goal.status).toBe(404);
-    expect(goal.body).toMatchObject({ code: "NO_REPORT" });
+  test("a service the student does not use has no report", async () => {
     const selfeval = await get({ studentId: "s1", service: "selfeval" });
     expect(selfeval.body).toMatchObject({
       code: "NO_REPORT",
@@ -1340,5 +1262,155 @@ describe("GET /api/console/coaching/report with itemId", () => {
       expect(r.body).toMatchObject({ code: "NOT_FOUND" });
       expect(audits()).toEqual([]);
     });
+  });
+});
+
+describe("GET /api/console/coaching/report, goal monthly report", () => {
+  // 이 순간은 서울에서는 12월 1일, 로스앤젤레스에서는 11월 30일이다.
+  const NOW = new Date("2026-12-01T03:00:00Z");
+
+  const goalStudent = (over: Record<string, unknown> = {}) => ({
+    profile_id: "s1",
+    ideal_university: "가나대",
+    ideal_department: "경영학과",
+    min_university: "다라대",
+    min_department: "경영학과",
+    status: "active",
+    onboarded_at: "2026-09-10T00:00:00Z",
+    actual_start_date: "2026-09-10",
+    ...over,
+  });
+
+  const useGoalStudent = (over: Record<string, unknown> = {}) => {
+    // 학생 한 행을 읽는 조회(maybeSingle)에는 행 하나를, 사용 여부와 목표군 조회에는 목록을 돌려준다.
+    kit.state.rows.goal_students = (f) => {
+      const rows = matchRows([goalStudent(over)], f);
+      return typeof f.profile_id === "string" ? (rows[0] ?? null) : rows;
+    };
+  };
+
+  const useZone = (timeZone: string | null) => {
+    kit.state.rows.profiles = (f) => {
+      const rows = matchRows(
+        [{ id: "s1", name: "김서연", time_zone: timeZone }],
+        f,
+      );
+      return typeof f.id === "string" ? (rows[0] ?? null) : rows;
+    };
+  };
+
+  beforeEach(() => {
+    vi.setSystemTime(NOW);
+    useGoalStudent();
+    useZone("America/Los_Angeles");
+  });
+
+  test("opens this month in the student's time zone with the month options, and records the month", async () => {
+    const r = await get({ studentId: "s1", service: "goal" });
+    expect(r.status).toBe(200);
+    const body = coachingReportResponseSchema.parse(r.body);
+    expect(body).toMatchObject({
+      service: "goal",
+      title: "목표관리 리포트",
+      report: {
+        period: "monthly",
+        activePeriod: "2026-11",
+        periodOptions: [
+          { value: "2026-11", label: "이번 달 2026년 11월" },
+          { value: "2026-10", label: "2026년 10월" },
+          { value: "2026-09", label: "2026년 9월" },
+        ],
+      },
+    });
+    expect(audits()).toHaveLength(1);
+    expect(audits()[0]?.row).toMatchObject({
+      action: "report_view",
+      meta: { service: "goal", period: "2026-11" },
+    });
+  });
+  test("another month of the student's list opens that month and records it", async () => {
+    const r = await get({
+      studentId: "s1",
+      service: "goal",
+      period: "2026-10",
+    });
+    expect(r.status).toBe(200);
+    expect(coachingReportResponseSchema.parse(r.body)).toMatchObject({
+      service: "goal",
+      report: { period: "monthly", activePeriod: "2026-10" },
+    });
+    expect(audits()[0]?.row).toMatchObject({
+      action: "report_view",
+      meta: { service: "goal", period: "2026-10" },
+    });
+  });
+
+  test.each(["2026-13", "2026-1", "november", "2026-10-01"])(
+    "the malformed month %s is a 400 with no audit row",
+    async (period) => {
+      const r = await get({ studentId: "s1", service: "goal", period });
+      expect(r.status).toBe(400);
+      expect(audits()).toEqual([]);
+    },
+  );
+
+  test.each([
+    ["before the student started", "2026-08"],
+    ["after this month", "2026-12"],
+  ])(
+    "a month %s answers like an out-of-scope request",
+    async (_name, period) => {
+      const r = await get({ studentId: "s1", service: "goal", period });
+      expect(r.status).toBe(404);
+      expect(r.body).toMatchObject({ code: "NOT_FOUND" });
+      expect(audits()).toEqual([]);
+    },
+  );
+
+  test("another tenant's student is rejected before any report is built", async () => {
+    const r = await get({
+      studentId: "s9",
+      service: "goal",
+      period: "2026-10",
+    });
+    expect(r.status).toBe(404);
+    expect(r.body).toMatchObject({ code: "NOT_FOUND" });
+    expect(audits()).toEqual([]);
+    expect(
+      kit.state.reads.some((read) => read.table === "goal_daily_records"),
+    ).toBe(false);
+  });
+
+  test.each([
+    ["has not finished onboarding", { onboarded_at: null }],
+    ["is waiting for cuts", { status: "awaiting_cuts" }],
+  ])(
+    "a student who %s has no monthly report (404 NO_REPORT)",
+    async (_name, over) => {
+      useGoalStudent(over);
+      const r = await get({ studentId: "s1", service: "goal" });
+      expect(r.status).toBe(404);
+      expect(r.body).toMatchObject({
+        code: "NO_REPORT",
+        detail: "열람할 리포트가 없습니다.",
+      });
+      expect(audits()).toEqual([]);
+    },
+  );
+
+  test("a student with no time zone fails instead of falling back to a default", async () => {
+    useZone(null);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await get({ studentId: "s1", service: "goal" });
+    expect(r.status).toBe(500);
+    expect(audits()).toEqual([]);
+  });
+
+  test("a failed audit write is a 500, so the monthly report is never shown unrecorded", async () => {
+    kit.state.insertErrors.admin_access_logs = { code: "XX000" };
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await get({ studentId: "s1", service: "goal" });
+    expect(r.status).toBe(500);
+    expect(r.body).not.toHaveProperty("report");
   });
 });

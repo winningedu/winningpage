@@ -93,6 +93,8 @@ export function matchRows<R extends Record<string, unknown>>(
       // gte(col, v) 는 "col>=" 키로 담긴다. 날짜 문자열은 사전순 비교로 충분하다.
       if (col.endsWith(">="))
         return String(row[col.slice(0, -2)]) >= String(want);
+      if (col.endsWith("<="))
+        return String(row[col.slice(0, -2)]) <= String(want);
       if (col.endsWith("<"))
         return String(row[col.slice(0, -1)]) < String(want);
       return Array.isArray(want)
@@ -264,6 +266,10 @@ export function createFakeAdmin(state: KitState) {
       };
       chain.gte = (col: string, value: unknown) => {
         filters[`${col}>=`] = value;
+        return chain;
+      };
+      chain.lte = (col: string, value: unknown) => {
+        filters[`${col}<=`] = value;
         return chain;
       };
       chain.lt = (col: string, value: unknown) => {

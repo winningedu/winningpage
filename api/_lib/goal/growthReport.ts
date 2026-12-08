@@ -84,6 +84,28 @@ export function snapshotBounds(
   };
 }
 
+interface PeriodOptionsArgs {
+  type: GrowthReportType;
+  student: ReportStudent;
+  nowYmd: string;
+  timeZone: string;
+}
+
+/** 지난 리포트 선택 목록(최신순). 학생 화면과 콘솔 열람이 같은 목록을 쓴다. */
+export function reportPeriodOptions({
+  type,
+  student,
+  nowYmd,
+  timeZone,
+}: PeriodOptionsArgs) {
+  return listReportPeriodOptions(
+    type,
+    student.actual_start_date ||
+      ymdIn(new Date(student.onboarded_at), timeZone),
+    nowYmd,
+  );
+}
+
 export async function buildGrowthReport({
   supabaseAdmin,
   profileId,
@@ -275,17 +297,12 @@ export async function buildGrowthReport({
   // monthly에서만 뒤이어 strategy 키를 추가한다(아래), 조건부 확장 shape이라
   // 넓은 인덱스 타입으로 선언한다(응답은 res.json 으로 그대로 나가고 이 함수
   // 내부에서 report.xxx로 재조회하지 않는다).
-  const report: Record<string, unknown> = {
+  const report: Record<string, unknown> & { activePeriod: string } = {
     period: type,
     heading: type === "monthly" ? "월간 성장 리포트" : "주간 성장 리포트",
     periodLabel: period.periodLabel,
     // 지난 리포트 선택용. 시작일은 actual_start_date, 없으면 onboarded_at 의 학생 현지 날짜다.
-    periodOptions: listReportPeriodOptions(
-      type,
-      student.actual_start_date ||
-        ymdIn(new Date(student.onboarded_at), timeZone),
-      nowYmd,
-    ),
+    periodOptions: reportPeriodOptions({ type, student, nowYmd, timeZone }),
     activePeriod: period.periodKey,
     hero: { narrative: heroNarrative, kpis },
     overview: {
