@@ -202,7 +202,10 @@ export default function ReportViewer({
         showCloseButton={false}
         aria-describedby={undefined}
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
-        className="coaching-report-viewer h-dvh max-w-none grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden rounded-none p-0 select-none sm:h-[90vh] sm:max-w-[min(90rem,calc(100vw-4rem))] sm:rounded-2xl"
+        className={`coaching-report-viewer h-dvh max-w-none grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden rounded-none p-0 select-none sm:h-[90vh] sm:max-w-[min(90rem,calc(100vw-4rem))] sm:rounded-2xl ${
+          // 요약이 본문 옆 15rem 칸이 되면 본문이 좁아지므로 창을 그만큼 넓혀 1440 때의 본문 폭을 지킨다.
+          notesBeside ? "min-[112rem]:max-w-[min(105rem,calc(100vw-4rem))]" : ""
+        }`}
         onContextMenu={(e) => e.preventDefault()}
       >
         <style>{PRINT_RULE}</style>

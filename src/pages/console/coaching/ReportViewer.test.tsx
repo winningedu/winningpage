@@ -1133,6 +1133,31 @@ describe("ReportViewer 창 폭과 세 칸", () => {
     expect(viewer.className).toContain("max-w-none");
   });
 
+  it("요약이 본문 옆에 서는 글 리포트는 112rem 부터 창을 105rem 까지 넓혀 본문 폭을 지킨다", async () => {
+    const text = await show("performance", performanceBody, {
+      title: "함수 탐구",
+      facts: [{ label: "과목", value: "수학" }],
+    });
+    await within(text).findByRole("region", { name: "요약" });
+    expect(text.className).toContain(
+      "min-[112rem]:max-w-[min(105rem,calc(100vw-4rem))]",
+    );
+    expect(text.className).toContain("sm:max-w-[min(90rem,calc(100vw-4rem))]");
+    cleanup();
+
+    const doc = await show(
+      "selfeval",
+      {
+        service: "selfeval",
+        title: "자기평가 리포트",
+        report: { ...SAMPLE_PAYLOAD, composeMissing: true },
+      },
+      { title: "탐구 활동", facts: [{ label: "상태", value: "완료" }] },
+    );
+    await within(doc).findByRole("region", { name: "요약" });
+    expect(doc.className).not.toContain("min-[112rem]:max-w");
+  });
+
   it("오른쪽 목차는 90rem 이상에서, 왼쪽 요약 칸은 112rem 이상에서만 옆에 놓고 그 사이는 요약을 본문 위에 둔다", async () => {
     const viewer = await show("performance", performanceBody, {
       title: "함수 탐구",
