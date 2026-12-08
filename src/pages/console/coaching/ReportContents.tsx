@@ -36,12 +36,12 @@ function ContentsList({ headings, activeIndex, onJump }: ContentsListProps) {
   );
 }
 
-/** 넓은 화면의 오른쪽 목차. 본문 스크롤 칸 안에서 위에 붙어 따라온다. */
+/** 90rem 이상 화면의 오른쪽 목차(마지막 칸). 본문 스크롤 칸 안에서 위에 붙어 따라온다. */
 export function ContentsRail(props: ContentsListProps) {
   return (
     <nav
       aria-label="목차"
-      className="sticky top-0 hidden max-h-full min-w-0 self-start overflow-y-auto xl:col-start-3 xl:block"
+      className="sticky top-0 hidden max-h-full min-w-0 self-start overflow-y-auto min-[90rem]:col-start-[-2] min-[90rem]:block"
     >
       <p className="px-2 pb-2 text-app-caption text-ink-sub">목차</p>
       <ContentsList {...props} />
@@ -67,7 +67,7 @@ export function ContentsMenu({
   };
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: 안쪽 단추와 항목의 키 입력을 받아 Esc 만 가로챈다
-    <div className="relative xl:hidden" onKeyDown={onKeyDown}>
+    <div className="relative min-[90rem]:hidden" onKeyDown={onKeyDown}>
       <Button
         ref={button}
         type="button"

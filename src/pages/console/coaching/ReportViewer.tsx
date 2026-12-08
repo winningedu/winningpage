@@ -75,6 +75,12 @@ function GoalMonthlyView({ report, onMonthChange }: GoalMonthlyViewProps) {
 
 const noop = () => {};
 
+// 글 리포트의 본문 최대 폭. 수행평가는 학생 리포트 창 본문(max-w-282), 심화탐구는 학생 보관함 상세(83.75rem)와 같다.
+const TEXT_REPORT_WIDTH: Partial<Record<ServiceKey, string>> = {
+  performance: "max-w-[70.5rem]",
+  inquiry: "max-w-[83.75rem]",
+};
+
 const PDF_ENDPOINT = "/api/console/coaching/report-pdf";
 
 // 폼 제출(최상위 내비게이션)은 완료 이벤트가 없어 고정 시간 뒤에 버튼을 되살린다.
@@ -115,8 +121,11 @@ export default function ReportViewer({
   const data = report.data;
   const [chosenHalf, setChosenHalf] = useState<ReportHalf | null>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
-  // 글 리포트는 읽기 좋은 폭으로 좁히고, 설계된 문서(학습진단, 목표관리, 성장설계, 자기평가)는 학생 화면의 폭 그대로 둔다.
-  const isTextReport = service === "performance" || service === "inquiry";
+  // 글 리포트는 학생 화면이 쓰는 폭까지만 늘리고, 설계된 문서(학습진단, 목표관리, 성장설계, 자기평가)는 학생 화면의 폭 그대로 둔다.
+  const textWidth = TEXT_REPORT_WIDTH[service];
+  // 학습진단은 요약이 없고 A4 시트(70rem)가 넓어 왼쪽 칸을 두지 않는다. 줄 정보는 머리글 한 줄에 이미 있다.
+  const notes = service === "diagnosis" ? [] : buildNotes(data, row);
+  const hasNotes = notes.length > 0;
   const halves =
     data?.service === "performance" || data?.service === "inquiry"
       ? { design: data.design !== null, result: data.evaluation !== null }
@@ -191,7 +200,7 @@ export default function ReportViewer({
         showCloseButton={false}
         aria-describedby={undefined}
         overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
-        className="coaching-report-viewer h-dvh max-w-none grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden rounded-none p-0 select-none sm:h-[90vh] sm:max-w-[76rem] sm:rounded-2xl"
+        className="coaching-report-viewer h-dvh max-w-none grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden rounded-none p-0 select-none sm:h-[90vh] sm:max-w-[90rem] sm:rounded-2xl"
         onContextMenu={(e) => e.preventDefault()}
       >
         <style>{PRINT_RULE}</style>
@@ -254,15 +263,21 @@ export default function ReportViewer({
           aria-label="리포트 본문"
           className="min-h-0 overflow-y-auto px-5 py-6"
         >
-          <div className="mx-auto grid w-full max-w-[76rem] gap-x-6 gap-y-5 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_14rem]">
-            <ReportNotes notes={buildNotes(data, row)} />
+          <div
+            className={`mx-auto grid w-full gap-x-6 gap-y-5 ${
+              hasNotes
+                ? "min-[90rem]:grid-cols-[15rem_minmax(0,1fr)_14rem]"
+                : "min-[90rem]:grid-cols-[minmax(0,1fr)_14rem]"
+            }`}
+          >
+            <ReportNotes notes={notes} />
             <div
               ref={setBody}
               {...panelProps}
-              data-measure={isTextReport ? "reading" : "document"}
-              className={`relative flex min-w-0 flex-col gap-5 lg:col-start-2 ${
-                isTextReport ? "max-w-[45rem]" : "overflow-x-auto"
-              }`}
+              data-measure={textWidth ? "reading" : "document"}
+              className={`relative flex min-w-0 flex-col gap-5 ${
+                hasNotes ? "min-[90rem]:col-start-2" : "min-[90rem]:col-start-1"
+              } ${textWidth ?? "overflow-x-auto"}`}
             >
               {report.isPending && (
                 <p className="text-app-body text-ink-sub">불러오는 중</p>

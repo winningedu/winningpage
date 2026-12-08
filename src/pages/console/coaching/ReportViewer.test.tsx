@@ -994,8 +994,17 @@ describe("ReportViewer 본문 폭", () => {
     expect(
       text.querySelector("[data-measure]")?.getAttribute("data-measure"),
     ).toBe("reading");
+    // 학생 수행평가 리포트 창 본문(performance-report-body)의 max-w-282 와 같은 70.5rem 이다.
     expect(text.querySelector("[data-measure]")?.className).toContain(
-      "max-w-[45rem]",
+      "max-w-[70.5rem]",
+    );
+    cleanup();
+
+    // 학생 심화탐구 기록 화면 본문(ReportDetailPage BODY)의 83.75rem 이다.
+    const inquiry = await show("inquiry", inquiryBody);
+    await within(inquiry).findAllByText(/총점/);
+    expect(inquiry.querySelector("[data-measure]")?.className).toContain(
+      "max-w-[83.75rem]",
     );
     cleanup();
 
@@ -1009,6 +1018,39 @@ describe("ReportViewer 본문 폭", () => {
     expect(body?.getAttribute("data-measure")).toBe("document");
     expect(body?.className).not.toContain("max-w-");
     expect(body?.className).toContain("overflow-x-auto");
+  });
+});
+
+describe("ReportViewer 창 폭과 세 칸", () => {
+  it("창은 90rem 까지 넓어지고 세 칸은 90rem 이상에서만 나란히 놓는다", async () => {
+    const viewer = await show("performance", performanceBody);
+    await within(viewer).findByText("근거를 더 쓰세요");
+    expect(viewer.className).toContain("sm:max-w-[90rem]");
+    expect(viewer.className).not.toContain("sm:max-w-[76rem]");
+    const grid = viewer.querySelector("[data-measure]")?.parentElement;
+    expect(grid?.className).toContain(
+      "min-[90rem]:grid-cols-[15rem_minmax(0,1fr)_14rem]",
+    );
+    expect(grid?.className).not.toMatch(/(^| )(lg|xl):/);
+  });
+
+  it("학습진단은 요약 칸 없이 본문이 목차 칸까지 창 폭을 다 쓴다", async () => {
+    const payload = JSON.parse(
+      JSON.stringify(
+        scoreDiagnosisV3(validAnswers("H12"), CALC_EXAMPLE_CONTEXT),
+      ),
+    );
+    const viewer = await show("diagnosis", diagnosisBody(payload), {
+      title: "학습진단",
+      facts: [{ label: "상태", value: "완료" }],
+    });
+    await within(viewer).findAllByText(payload.pages.p1.title);
+    expect(within(viewer).queryByRole("region", { name: "요약" })).toBeNull();
+    const grid = viewer.querySelector("[data-measure]")?.parentElement;
+    expect(grid?.className).toContain(
+      "min-[90rem]:grid-cols-[minmax(0,1fr)_14rem]",
+    );
+    expect(grid?.className).not.toContain("15rem_");
   });
 });
 

@@ -9,8 +9,8 @@ interface ReportNotesProps {
 export default function ReportNotes({ notes }: ReportNotesProps) {
   if (notes.length === 0) return null;
   return (
-    <section aria-label="요약" className="min-w-0 lg:col-start-1">
-      <dl className="grid grid-cols-2 gap-x-6 lg:grid-cols-1">
+    <section aria-label="요약" className="min-w-0 min-[90rem]:col-start-1">
+      <dl className="grid grid-cols-2 gap-x-6 min-[90rem]:grid-cols-1">
         {notes.map((note) => (
           <div
             key={note.label}
