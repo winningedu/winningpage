@@ -4,8 +4,35 @@
 import { type RefObject, useCallback, useEffect, useState } from "react";
 import type { ReportHeading } from "./types";
 
-// 본문 칸 위쪽 20% 구역에 들어온 제목이 현재 위치다. IntersectionObserver rootMargin 은 px 과 % 만 받는다.
-const ACTIVE_ZONE_MARGIN = "0px 0px -80% 0px";
+// 현재 위치를 가르는 줄은 스크롤 칸 위에서 6rem 아래다.
+const ACTIVE_LINE_REM = 6;
+
+interface ActiveInput {
+  /** 제목마다 화면 위에서 잰 위쪽 위치. */
+  tops: number[];
+  scrollerTop: number;
+  scrollerBottom: number;
+  /** 줄이 스크롤 칸 위에서 얼마나 내려와 있는지(px). */
+  line: number;
+  /** 조금이라도 내려왔고 맨 끝에 닿았을 때만 참이다. */
+  atBottom: boolean;
+}
+
+/** 현재 위치는 늘 하나다. 줄을 지난 마지막 제목이고, 끝에 닿았으면 보이는 마지막 제목이 이긴다. */
+export function pickActiveIndex({
+  tops,
+  scrollerTop,
+  scrollerBottom,
+  line,
+  atBottom,
+}: ActiveInput): number {
+  const limit = atBottom ? scrollerBottom : scrollerTop + line;
+  let active = 0;
+  tops.forEach((top, i) => {
+    if (atBottom ? top < limit : top <= limit) active = i;
+  });
+  return active;
+}
 
 function scanHeadings(body: HTMLElement): ReportHeading[] {
   const seen = new Map<string, number>();
@@ -56,22 +83,28 @@ export function useReportContents(
   }, [body]);
 
   useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return undefined;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const index = headings.findIndex((h) => h.el === entry.target);
-          if (index < 0) continue;
-          if (entry.isIntersecting) setActiveIndex(index);
-          // 구역 아래로 내려간 제목은 위로 스크롤하며 벗어난 것이라 바로 앞 제목이 현재 위치다.
-          else if (entry.boundingClientRect.top > (entry.rootBounds?.top ?? 0))
-            setActiveIndex(Math.max(index - 1, 0));
-        }
-      },
-      { root: scrollerRef.current, rootMargin: ACTIVE_ZONE_MARGIN },
-    );
-    for (const h of headings) observer.observe(h.el);
-    return () => observer.disconnect();
+    const scroller = scrollerRef.current;
+    if (!scroller || headings.length === 0) return undefined;
+    const update = () => {
+      const rect = scroller.getBoundingClientRect();
+      const rem = Number.parseFloat(
+        getComputedStyle(document.documentElement).fontSize,
+      );
+      setActiveIndex(
+        pickActiveIndex({
+          tops: headings.map((h) => h.el.getBoundingClientRect().top),
+          scrollerTop: rect.top,
+          scrollerBottom: rect.bottom,
+          line: ACTIVE_LINE_REM * rem,
+          atBottom:
+            scroller.scrollTop > 0 &&
+            scroller.scrollTop + scroller.clientHeight >=
+              scroller.scrollHeight - 1,
+        }),
+      );
+    };
+    scroller.addEventListener("scroll", update, { passive: true });
+    return () => scroller.removeEventListener("scroll", update);
   }, [headings, scrollerRef]);
 
   const jump = useCallback(

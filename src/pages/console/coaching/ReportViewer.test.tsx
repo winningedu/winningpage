@@ -765,47 +765,10 @@ describe("ReportViewer 서비스별 요약", () => {
   });
 });
 
-// jsdom 은 IntersectionObserver 와 Element.scrollTo 를 구현하지 않는다. 관찰 대상과 콜백을 붙잡는 최소 목을 쓴다.
-class FakeIntersectionObserver {
-  static instances: FakeIntersectionObserver[] = [];
-  observed: Element[] = [];
-  callback: IntersectionObserverCallback;
-  constructor(callback: IntersectionObserverCallback) {
-    this.callback = callback;
-    FakeIntersectionObserver.instances.push(this);
-  }
-  observe(el: Element) {
-    this.observed.push(el);
-  }
-  unobserve() {}
-  disconnect() {
-    this.observed = [];
-  }
-  takeRecords() {
-    return [];
-  }
-}
-
-/** 관찰 중인 제목 하나가 위쪽 구역에 들어왔다고 알린다. */
-function enter(heading: Element) {
-  const observer = FakeIntersectionObserver.instances.find((o) =>
-    o.observed.includes(heading),
-  );
-  if (!observer) throw new Error("관찰 중인 제목이 아니다");
-  act(() => {
-    observer.callback(
-      [{ target: heading, isIntersecting: true } as IntersectionObserverEntry],
-      observer as unknown as IntersectionObserver,
-    );
-  });
-}
-
 describe("ReportViewer 목차", () => {
   const scrollTo = vi.fn();
 
   beforeEach(() => {
-    FakeIntersectionObserver.instances = [];
-    vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
     Object.defineProperty(Element.prototype, "scrollTo", {
       configurable: true,
       value: scrollTo,
@@ -880,7 +843,22 @@ describe("ReportViewer 목차", () => {
         .filter((b) => b.getAttribute("aria-current") === "true")
         .map((b) => b.textContent);
     expect(current()).toEqual(["종합 평가 점수"]);
-    enter(within(viewer).getByRole("heading", { name: "보완할 점" }));
+    // 배치가 없는 jsdom 이라 제목 위치를 직접 정한다. 칸 위 0 에서 6rem(96px) 줄 아래로 내려간 제목은 아직 지나지 않았다.
+    const tops: Record<string, number> = {
+      "종합 평가 점수": -400,
+      "보완할 점": 40,
+      "다음 계획": 500,
+    };
+    for (const [name, top] of Object.entries(tops)) {
+      vi.spyOn(
+        within(viewer).getByRole("heading", { name }),
+        "getBoundingClientRect",
+      ).mockReturnValue({ top } as DOMRect);
+    }
+    document.documentElement.style.fontSize = "16px";
+    fireEvent.scroll(
+      within(viewer).getByRole("region", { name: "리포트 본문" }),
+    );
     expect(current()).toEqual(["보완할 점"]);
   });
 
