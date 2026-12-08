@@ -372,10 +372,11 @@ export async function loadServiceReport(
       );
       const ids = sessions.map((s) => s.id);
       if (ids.length === 0) return null;
+      if (itemId !== undefined && !ids.includes(itemId)) return null;
       const { data, error } = await readQuery<
         Pick<Tables<"selfeval_report_views">, "payload">
       >(admin, "selfeval_report_views", "payload")
-        .in("session_id", ids)
+        .in("session_id", itemId === undefined ? ids : [itemId])
         .eq("status", "ready")
         .order("built_at", { ascending: false })
         .limit(1);

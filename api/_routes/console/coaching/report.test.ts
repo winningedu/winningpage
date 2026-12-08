@@ -857,6 +857,32 @@ const SESSION_B = "22222222-2222-4222-8222-222222222222";
 const SESSION_OTHER = "99999999-9999-4999-8999-999999999999";
 
 describe("GET /api/console/coaching/report with itemId", () => {
+  test("a failed audit write is a 500 for a row report too", async () => {
+    kit.state.insertErrors.admin_access_logs = { code: "XX000" };
+    kit.state.rows.performance_sessions = (f) =>
+      matchRows([{ id: SESSION_A, profile_id: "s1" }], f);
+    kit.state.rows.performance_reports = (f) =>
+      matchRows(
+        [
+          {
+            id: "d",
+            session_id: SESSION_A,
+            report_type: "design",
+            sections: { sections: [{ label: "x", text: "설계" }] },
+          },
+        ],
+        f,
+      );
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await get({
+      studentId: "s1",
+      service: "performance",
+      itemId: SESSION_A,
+    });
+    expect(r.status).toBe(500);
+    expect(r.body).not.toHaveProperty("design");
+  });
+
   test("performance: opens the session of the row, not the newest one, and records the row id", async () => {
     kit.state.rows.performance_sessions = (f) =>
       matchRows(
@@ -1228,6 +1254,88 @@ describe("GET /api/console/coaching/report with itemId", () => {
       ["a round that is not completed", GROWTH_DRAFT],
     ])("%s answers like an out-of-scope request", async (_name, itemId) => {
       const r = await get({ studentId: "s1", service: "growth", itemId });
+      expect(r.status).toBe(404);
+      expect(r.body).toMatchObject({ code: "NOT_FOUND" });
+      expect(audits()).toEqual([]);
+    });
+  });
+
+  describe("selfeval", () => {
+    const payload = JSON.parse(
+      JSON.stringify(buildReport(sampleInput(), null).payload),
+    );
+    const SELF_A = "77777777-7777-4777-8777-777777777777";
+    const SELF_B = "88888888-8888-4888-8888-888888888888";
+    const SELF_FAILED = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
+    beforeEach(() => {
+      kit.state.rows.selfeval_sessions = (f) =>
+        matchRows(
+          [
+            { id: SELF_A, profile_id: "s1" },
+            { id: SELF_B, profile_id: "s1" },
+            { id: SELF_FAILED, profile_id: "s1" },
+            { id: SESSION_OTHER, profile_id: "s2" },
+          ],
+          f,
+        );
+      kit.state.rows.selfeval_report_views = (f) =>
+        matchRows(
+          [
+            {
+              session_id: SELF_A,
+              status: "ready",
+              built_at: "2026-10-01T00:00:00Z",
+              payload: {
+                ...payload,
+                cover: { ...payload.cover, subjectTitle: "예전" },
+              },
+            },
+            {
+              session_id: SELF_B,
+              status: "ready",
+              built_at: "2026-10-20T00:00:00Z",
+              payload,
+            },
+            {
+              session_id: SELF_FAILED,
+              status: "failed",
+              built_at: "2026-10-30T00:00:00Z",
+              payload: {},
+            },
+            {
+              session_id: SESSION_OTHER,
+              status: "ready",
+              built_at: "2026-11-01T00:00:00Z",
+              payload,
+            },
+          ],
+          f,
+        );
+    });
+
+    test("opens the report of the row's session, not the newest, and records the row id", async () => {
+      const r = await get({
+        studentId: "s1",
+        service: "selfeval",
+        itemId: SELF_A,
+      });
+      expect(r.status).toBe(200);
+      expect(coachingReportResponseSchema.parse(r.body)).toMatchObject({
+        service: "selfeval",
+        report: { cover: { subjectTitle: "예전" } },
+      });
+      expect(audits()[0]?.row).toMatchObject({
+        action: "report_view",
+        meta: { service: "selfeval", itemId: SELF_A },
+      });
+    });
+
+    test.each([
+      ["another student's session", SESSION_OTHER],
+      ["a session whose report is not ready", SELF_FAILED],
+    ])("%s answers like an out-of-scope request", async (_name, itemId) => {
+      const r = await get({ studentId: "s1", service: "selfeval", itemId });
       expect(r.status).toBe(404);
       expect(r.body).toMatchObject({ code: "NOT_FOUND" });
       expect(audits()).toEqual([]);
