@@ -55,14 +55,15 @@ import { validate } from "../../_lib/hono/validate.js";
 import { getEnv } from "../../_lib/supabaseAdmin.js";
 import { tossFetch } from "../../_lib/tossFetch.js";
 
-interface TossCancelEntry {
+export interface TossCancelEntry {
   cancelAmount?: number;
   cancelReason?: string;
   [key: string]: unknown;
 }
 
-interface TossPaymentLookup {
+export interface TossPaymentLookup {
   status?: string;
+  balanceAmount?: number;
   cancels?: TossCancelEntry[] | null;
   code?: string;
   message?: string;
@@ -94,7 +95,8 @@ export interface TossCancelInput {
   refundReceiveAccount?: RefundReceiveAccount;
 }
 
-const TOSS_PAYMENT_QUERY_URL = "https://api.tosspayments.com/v1/payments";
+export const TOSS_PAYMENT_QUERY_URL =
+  "https://api.tosspayments.com/v1/payments";
 const TOSS_CANCEL_PATH_SUFFIX = "cancel";
 const TOSS_INVALID_REFUND_ACCOUNT = "INVALID_REFUND_ACCOUNT_INFO";
 // 토스 에러 코드 표(read 2026-12-07): "403 EXCEED_MAX_REFUND_DUE 환불 가능한 기간이 지났습니다.", "403 NOT_CANCELABLE_PAYMENT 취소 할 수 없는 결제 입니다."

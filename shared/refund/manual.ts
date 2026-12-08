@@ -96,6 +96,13 @@ export const MANUAL_REFUND_METHOD_LABEL = {
 
 export const MANUAL_REFUND_REASON_MAX = 200;
 
+export const MANUAL_REFUND_CODE = {
+  /** 토스 결제취소 결과를 알 수 없다(5xx, 시간 초과, 네트워크). 줄은 처리 중으로 남는다. 같은 창 키와 같은 내용으로 다시 보내면 토스에 취소가 있는지 먼저 보고 이어받는다. */
+  TOSS_OUTCOME_UNKNOWN: "MANUAL_REFUND_TOSS_OUTCOME_UNKNOWN",
+  /** 결제사에서 더 취소할 수 있는 잔액(balanceAmount)보다 큰 금액이다. 줄은 실패로 닫힌다. */
+  TOSS_BALANCE_EXCEEDED: "MANUAL_REFUND_TOSS_BALANCE_EXCEEDED",
+} as const;
+
 export const MANUAL_CASH_REGISTERED_MESSAGE =
   "현금 환불 건으로 등록되었습니다. 송금 완료 후 완료 처리 목록에서 마무리해주세요.";
 

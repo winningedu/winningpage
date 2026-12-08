@@ -9,6 +9,7 @@ import {
 } from "../../../shared/refund/manual.js";
 import { normalizeAccountNumber } from "../../_routes/payment/complete-refund.js";
 import { ProblemError } from "../hono/problem.js";
+import { completeManualCardRefund } from "./manualCard.js";
 import { manualRefundQuote } from "./manualQuote.js";
 import { manualRpc, throwManualRpcError } from "./manualRpc.js";
 
@@ -117,5 +118,16 @@ export async function reserveManualRefund(
     },
   );
   if (error) throwManualRpcError(error);
-  return dbRowSchema.parse(data);
+  const row = dbRowSchema.parse(data);
+
+  // 현금은 예약이 곧 현금처리중이다. 카드는 처리 중인 줄을 토스로 돌려준다. 같은 창이 이미 닫힌 줄은 그대로 돌려준다.
+  if (row.status === "failed") throwManualRpcError({ code: "WC141" });
+  if (row.status !== "processing") return row;
+  return completeManualCardRefund(clients, {
+    orderId: body.orderId,
+    windowKey: body.windowKey,
+    amount: body.amount,
+    reason: body.reason,
+    refundAccount: body.refundAccount,
+  });
 }
