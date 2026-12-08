@@ -56,6 +56,13 @@ function detail(over: Record<string, unknown> = {}): ReportDetail {
   } as ReportDetail;
 }
 
+describe("ReportBody 줄바꿈", () => {
+  it("본문 루트가 한국어를 어절 단위로만 줄바꿈한다", () => {
+    const { container } = render(<ReportBody detail={detail()} />);
+    expect(container.firstElementChild).toHaveClass("break-keep");
+  });
+});
+
 describe("ReportBody", () => {
   it("한눈에 카드 6개를 그대로 그린다", () => {
     render(<ReportBody detail={detail()} />);

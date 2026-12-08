@@ -91,7 +91,8 @@ export default function EvaluationBody({ evaluation, compact = false }: Props) {
   const placeholderLines = buildPlaceholderLines(evaluation.placeholders);
 
   return (
-    <div className="flex flex-col gap-4">
+    // break-keep: 한국어를 어절 단위로만 줄바꿈한다. 루트에서 상속시킨다(renewal/report/ReportSheetA4.tsx 와 같다).
+    <div className="flex flex-col gap-4 break-keep">
       <section aria-label="총점" className={CARD}>
         <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
           <p className="flex items-baseline gap-2">

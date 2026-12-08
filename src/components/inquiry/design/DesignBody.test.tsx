@@ -12,6 +12,13 @@ function renderBody(over = {}, compact?: boolean) {
   );
 }
 
+describe("DesignBody 본문 줄바꿈", () => {
+  test("본문 루트가 한국어를 어절 단위로만 줄바꿈한다", () => {
+    const { container } = renderBody();
+    expect(container.firstElementChild).toHaveClass("break-keep");
+  });
+});
+
 describe("DesignBody 칩 줄바꿈", () => {
   test("글자가 든 알약 칩은 줄을 바꾸지 않거나 낱말 사이에서만 바꾼다", () => {
     const { container } = renderBody();

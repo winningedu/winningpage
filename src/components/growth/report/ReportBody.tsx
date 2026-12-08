@@ -78,7 +78,8 @@ export default function ReportBody({ detail, parentView = false }: Props) {
     : "";
 
   return (
-    <div className="flex flex-col gap-6">
+    // break-keep: 한국어를 어절 단위로만 줄바꿈한다. 루트에서 상속시킨다(renewal/report/ReportSheetA4.tsx 와 같다).
+    <div className="flex flex-col gap-6 break-keep">
       {notice && (
         <section aria-label="제외 항목 안내" className={CARD}>
           <p className="text-app-body text-ink-strong">{notice.message}</p>

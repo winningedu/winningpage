@@ -195,6 +195,13 @@ describe("EvaluationBody 먼저 고칠 것", () => {
   });
 });
 
+describe("EvaluationBody 본문 줄바꿈", () => {
+  test("본문 루트가 한국어를 어절 단위로만 줄바꿈한다", () => {
+    const { container } = render(<EvaluationBody evaluation={evaluation()} />);
+    expect(container.firstElementChild).toHaveClass("break-keep");
+  });
+});
+
 describe("EvaluationBody 짧은 글자는 낱말 가운데서 줄을 바꾸지 않는다", () => {
   const NOWRAP = "whitespace-nowrap";
 
