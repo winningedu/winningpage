@@ -659,7 +659,7 @@ describe("ReportViewer 왼쪽 요약 칸", () => {
         { label: "과목", value: "수학" },
         { label: "점수", value: "80점" },
         { label: "평가 점수", value: "80" },
-        { label: "이전 점수", value: "75점" },
+        { label: "결과", value: "80점" },
       ],
     });
     const notes = await within(viewer).findByRole("region", { name: "요약" });
@@ -667,7 +667,29 @@ describe("ReportViewer 왼쪽 요약 칸", () => {
       within(notes)
         .getAllByRole("term")
         .map((t) => t.textContent),
-    ).toEqual(["평가 점수", "과목", "이전 점수"]);
+    ).toEqual(["평가 점수", "과목"]);
+  });
+
+  it("머리 숫자가 있으면 이름에 점수가 든 줄 정보는 값이 달라도(반올림 점수) 놓지 않는다", async () => {
+    const viewer = await show(
+      "inquiry",
+      { ...inquiryBody, evaluation: { ...inquiryEvaluation, total: 33.8 } },
+      {
+        title: "탐구",
+        facts: [
+          { label: "과목", value: "수학" },
+          { label: "평가 점수", value: "34점" },
+        ],
+      },
+    );
+    const notes = await within(viewer).findByRole("region", { name: "요약" });
+    expect(
+      within(notes)
+        .getAllByRole("term")
+        .map((t) => t.textContent),
+    ).toEqual(["총점", "제출 판정", "과목"]);
+    // 머리글 한 줄에는 줄 정보가 그대로 있다.
+    expect(within(viewer).getByTestId("report-meta")).toHaveTextContent("34점");
   });
 
   it("값이 없는 요약은 만들지 않고 대신 넣는 글도 없다", async () => {

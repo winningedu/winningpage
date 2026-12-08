@@ -59,12 +59,16 @@ function headlineNotes(data: ReportView): SummaryNote[] {
   return [];
 }
 
-// 줄 정보 값이 점수 하나(예: "80", "80점")이고 머리 숫자와 같은 수면 같은 사실이다.
-function repeatsHeadline(fact: string, headline: SummaryNote | undefined) {
-  const match = /^\s*(\d+(?:\.\d+)?)\s*점?\s*$/.exec(fact);
-  return match !== null && headline !== undefined
-    ? Number(match[1]) === Number(headline.value)
-    : false;
+// 머리 숫자와 같은 점수를 다시 적은 줄 정보다. 이름에 '점수'가 든 줄은 반올림한 값이라 달라도 같은 사실이고,
+// 이름이 달라도 값이 점수 하나(예: "80", "80점")이고 머리 숫자와 같은 수면 같은 사실이다.
+function repeatsHeadline(
+  fact: { label: string; value: string },
+  headline: SummaryNote | undefined,
+) {
+  if (headline === undefined) return false;
+  if (fact.label.includes("점수")) return true;
+  const match = /^\s*(\d+(?:\.\d+)?)\s*점?\s*$/.exec(fact.value);
+  return match !== null && Number(match[1]) === Number(headline.value);
 }
 
 export function buildNotes(
@@ -76,7 +80,7 @@ export function buildNotes(
   return [
     ...headlines,
     ...(row?.facts.filter(
-      (f) => f.value !== "" && !repeatsHeadline(f.value, headline),
+      (f) => f.value !== "" && !repeatsHeadline(f, headline),
     ) ?? []),
   ];
 }
