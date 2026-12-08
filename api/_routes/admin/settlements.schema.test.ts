@@ -54,6 +54,12 @@ describe("settlement_closings", () => {
       /create policy [^;]* on public\.settlement_closings/,
     );
   });
+
+  test("QA 계정 쓰기 차단 트리거를 달아 둔다", () => {
+    expect(MIGRATIONS_SQL).toMatch(
+      /create or replace trigger trg_qa_admin_write_block before insert or delete or update on public\.settlement_closings for each statement execute function public\.fn_block_qa_admin_write\(\);/,
+    );
+  });
 });
 
 describe("fn_settlement_days", () => {

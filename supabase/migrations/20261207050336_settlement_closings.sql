@@ -17,6 +17,8 @@ comment on table public.settlement_closings is '일일 정산 마감 기록(REV-
 
 alter table public.settlement_closings enable row level security;
 
+create or replace trigger trg_qa_admin_write_block before insert or delete or update on public.settlement_closings for each statement execute function public.fn_block_qa_admin_write();
+
 -- 일자별 합계(REV-06#1). 판매금액, 감면액, 실납부금액은 매출 화면과 같은 admin_revenue_items 뷰를 결제일(paid_at)로,
 -- 환불금액은 환불 처리 대장 admin_refund_ledger 뷰를 처리일(processed_at)로 모은다. 순매출액은 실납부금액에서 환불금액을 뺀 값이다.
 -- 항목이 있거나 마감 기록이 있는 날만 돌려준다. 마감한 날은 찍어 둔 값과 마감 시각을, 나머지는 지금 값과 null 을 돌려준다.
