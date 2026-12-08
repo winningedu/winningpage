@@ -210,7 +210,9 @@ describe("ReportViewer", () => {
         excludedSectionIds: [],
       },
     });
-    expect(await within(viewer).findByText("생명과학 탐구")).toBeTruthy();
+    expect(
+      (await within(viewer).findAllByText("생명과학 탐구")).length,
+    ).toBeGreaterThan(0);
     expect(within(viewer).getByText("탐구 주제 정리")).toBeTruthy();
     expect(within(viewer).getByText("꼭 알아 두세요")).toBeTruthy();
     expectViewOnly(viewer);
@@ -228,7 +230,11 @@ describe("ReportViewer", () => {
   });
 
   describe("목표관리", () => {
-    const goalBody = (activePeriod: string, narrative: string) => ({
+    const goalBody = (
+      activePeriod: string,
+      narrative: string,
+      kpis: { label: string; value: string }[] = [],
+    ) => ({
       service: "goal",
       title: "목표관리 리포트",
       report: {
@@ -240,7 +246,7 @@ describe("ReportViewer", () => {
           { value: "2026-10", label: "2026년 10월" },
         ],
         activePeriod,
-        hero: { narrative, kpis: [] },
+        hero: { narrative, kpis },
         overview: {
           achievement: { rows: [] },
           studyTime: { bars: [] },
@@ -307,6 +313,29 @@ describe("ReportViewer", () => {
       expect(within(viewer).queryByRole("tab")).toBeNull();
       expect(within(viewer).queryByText("내신 리포트")).toBeNull();
       expectViewOnly(viewer);
+    });
+
+    it("왼쪽 요약에는 본문 머리 카드가 보이는 값 중 앞의 둘만 놓는다", async () => {
+      stubApi({
+        "GET /api/console/coaching/report?studentId=s1&service=goal": {
+          body: goalBody("2026-11", "이번 달도 수고했어요", [
+            { label: "달성률", value: "82%" },
+            { label: "공부 시간", value: "34시간" },
+            { label: "집중도", value: "좋음" },
+          ]),
+        },
+      });
+      open();
+      const viewer = await screen.findByRole("dialog");
+      const notes = await within(viewer).findByRole("region", { name: "요약" });
+      expect(
+        within(notes)
+          .getAllByRole("term")
+          .map((t) => [t.textContent, t.nextElementSibling?.textContent]),
+      ).toEqual([
+        ["달성률", "82%"],
+        ["공부 시간", "34시간"],
+      ]);
     });
 
     it("달을 고르면 그 달로 새로 요청해 그 달의 리포트를 보여 준다", async () => {
@@ -651,5 +680,79 @@ describe("ReportViewer 왼쪽 요약 칸", () => {
         "평가 점수",
       ),
     ).toBeTruthy();
+  });
+});
+
+describe("ReportViewer 서비스별 요약", () => {
+  const pairs = (notes: HTMLElement) =>
+    within(notes)
+      .getAllByRole("term")
+      .map((t) => [t.textContent, t.nextElementSibling?.textContent]);
+
+  it("심화탐구는 본문 총점 카드와 같은 총점과 제출 판정을 놓는다", async () => {
+    const viewer = await show("inquiry", inquiryBody);
+    const notes = await within(viewer).findByRole("region", { name: "요약" });
+    expect(pairs(notes)).toEqual([
+      ["총점", "91.3/ 100"],
+      ["제출 판정", "소규모 보완 후 제출 가능"],
+    ]);
+  });
+
+  it("성장설계는 본문 첫 카드의 대주제를 놓는다", async () => {
+    const report = {
+      narrative: { theme: "생명과학 탐구", subthemes: null, stage: "탐색" },
+      overview: [],
+      sections: [],
+      omitted: null,
+      excludedSectionIds: [],
+    };
+    const viewer = await show("growth", {
+      service: "growth",
+      title: "성장설계 리포트",
+      report,
+    });
+    const notes = await within(viewer).findByRole("region", { name: "요약" });
+    expect(pairs(notes)).toEqual([["이 학생의 대주제", "생명과학 탐구"]]);
+  });
+
+  it("성장설계 대주제가 비어 있으면 요약을 만들지 않는다", async () => {
+    const viewer = await show("growth", {
+      service: "growth",
+      title: "성장설계 리포트",
+      report: {
+        narrative: { theme: null, subthemes: null, stage: "탐색" },
+        overview: [],
+        sections: [],
+        omitted: null,
+        excludedSectionIds: [],
+      },
+    });
+    await waitFor(() =>
+      expect(within(viewer).queryByText("불러오는 중")).toBeNull(),
+    );
+    expect(within(viewer).queryByRole("region", { name: "요약" })).toBeNull();
+  });
+
+  it("줄 정보만 있고 머리 값이 없는 서비스는 줄 정보만 놓는다", async () => {
+    const viewer = await show(
+      "selfeval",
+      {
+        service: "selfeval",
+        title: "자기평가 리포트",
+        report: { ...SAMPLE_PAYLOAD, composeMissing: true },
+      },
+      {
+        title: "탐구 활동",
+        facts: [
+          { label: "학기", value: "2026년 1학기" },
+          { label: "과목", value: "수학" },
+        ],
+      },
+    );
+    const notes = await within(viewer).findByRole("region", { name: "요약" });
+    expect(pairs(notes)).toEqual([
+      ["학기", "2026년 1학기"],
+      ["과목", "수학"],
+    ]);
   });
 });
