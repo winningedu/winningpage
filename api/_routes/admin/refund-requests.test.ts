@@ -380,10 +380,19 @@ describe("읽기", () => {
       admin_refund_ledger: ok([
         {
           id: 7,
+          source: "request",
           student_name: "QA학생",
           program_name: "[이용권] 학습진단",
           refund_amount: 8000,
           processed_at: "2026-12-02T00:00:00Z",
+        },
+        {
+          id: 7,
+          source: "manual",
+          student_name: "QA학생",
+          program_name: "[이용권] 성장설계",
+          refund_amount: 5000,
+          processed_at: "2026-12-03T00:00:00Z",
         },
       ]),
     };
@@ -392,8 +401,17 @@ describe("읽기", () => {
     const r = await callRoute(route("/cash-pending"));
 
     expect(r.status).toBe(200);
-    expect(refundCashPendingListSchema.parse(r.body).items).toHaveLength(1);
+    // 두 원천의 id 는 겹칠 수 있어 줄은 (source, id) 로 가른다. 완료 처리도 source 에 맞는 라우트로 간다.
+    expect(
+      refundCashPendingListSchema
+        .parse(r.body)
+        .items.map((item) => [item.source, item.id]),
+    ).toEqual([
+      ["request", 7],
+      ["manual", 7],
+    ]);
     const query = admin.queries.find((q) => q.table === "admin_refund_ledger");
+    expect(query && argsOf(query, "select")?.[0]).toContain("source");
     expect(query && argsOf(query, "eq")).toEqual(["status", "cash_pending"]);
     expect(query && argsOf(query, "order")).toEqual([
       "processed_at",

@@ -11,6 +11,7 @@ import {
   type RefundDetail,
   type RefundRow,
   refundCashCompleteBody,
+  refundCashPendingListSchema,
   refundIdParams,
   refundRowSchema,
   refundTransitionBody,
@@ -122,11 +123,18 @@ export const refundRequests = adminFactory
   .get("/cash-pending", viewGuard, async (c) => {
     const { data, error } = await c.var.supabaseAdmin
       .from("admin_refund_ledger")
-      .select("id, student_name, program_name, refund_amount, processed_at")
+      .select(
+        "id, source, student_name, program_name, refund_amount, processed_at",
+      )
       .eq("status", "cash_pending")
       .order("processed_at", { ascending: true });
     if (error) throw new Error("cash pending read failed");
-    return c.json({ items: data ?? [] } satisfies RefundCashPendingList);
+    // source 는 gen:types 를 다시 돌리기 전까지 생성 타입의 대장 뷰에 없어 zod 로 검증해 모양을 정한다.
+    return c.json(
+      refundCashPendingListSchema.parse({
+        items: data ?? [],
+      }) satisfies RefundCashPendingList,
+    );
   })
   .all("/cash-pending", methodNotAllowed("GET"))
   // GET /:id: 환불 금액 계산 창과 환불 신청 상세가 쓰는 한 건. 결제자, 이용 학생 이름과 주문의 정상가, 할인, 판매가를 붙인다.

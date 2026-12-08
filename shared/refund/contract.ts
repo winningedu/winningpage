@@ -105,6 +105,8 @@ export const refundCashPendingListSchema = z.object({
   items: z.array(
     z.object({
       id: z.number(),
+      /** request 는 온라인 신청(/refund-requests/:id/cash-complete), manual 은 수동처리(/manual-refunds/:id/cash-complete)다. 두 원천의 id 는 겹칠 수 있다. */
+      source: z.enum(["request", "manual"]),
       student_name: text,
       program_name: text,
       refund_amount: z.number(),
