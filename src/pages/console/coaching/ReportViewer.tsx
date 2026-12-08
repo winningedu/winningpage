@@ -4,7 +4,7 @@
 // 워터마크는 스크롤하지 않는 겹침 칸이라 글이 길어도 보이는 쪽을 덮는다. 인쇄물에서는 통째로 숨고(@media print), 오른쪽 클릭 메뉴와 글 선택을 막는다.
 // 휴대폰에서는 화면 전체를 쓴다.
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import GoalMonthlyReportBody, {
   type GrowthReport as GoalMonthlyReport,
@@ -32,13 +32,9 @@ import {
 import { browserTimeZone } from "@/lib/time/zone";
 import { buildReportFileName } from "@/pages/renewal/reportFileName";
 import { useConsoleMe } from "../useConsoleMe";
-import type { ListedRow, ServiceKey } from "./types";
+import ReportTabs from "./ReportTabs";
+import type { ListedRow, ReportHalf, ServiceKey } from "./types";
 import { useReport } from "./useCoaching";
-
-interface ReportPartProps {
-  title: string;
-  children: ReactNode;
-}
 
 interface GoalMonthlyViewProps {
   report: GoalMonthlyReport;
@@ -56,18 +52,6 @@ interface ReportViewerProps {
   onClose: () => void;
 }
 
-/** 설계 리포트와 결과 리포트처럼 한 서비스의 리포트 둘을 위아래로 놓는다. */
-function ReportPart({ title, children }: ReportPartProps) {
-  return (
-    <section className="flex flex-col gap-4">
-      <h3 className="break-words text-app-card-title font-bold text-ink-strong">
-        {title}
-      </h3>
-      {children}
-    </section>
-  );
-}
-
 /** 목표관리 월별 리포트. 주간 탭과 PDF 저장 없이 달 선택만 둔다. */
 function GoalMonthlyView({ report, onMonthChange }: GoalMonthlyViewProps) {
   return (
@@ -81,11 +65,6 @@ function GoalMonthlyView({ report, onMonthChange }: GoalMonthlyViewProps) {
       readOnly
     />
   );
-}
-
-/** 한쪽만 있는 리포트의 없는 쪽(학생 보관함 카드의 '리포트 없음' 라벨과 같은 쓰임). */
-function MissingReport({ label }: { label: string }) {
-  return <p className="text-app-body text-ink-sub">{label}</p>;
 }
 
 const noop = () => {};
@@ -126,6 +105,32 @@ export default function ReportViewer({
     );
   const title = row?.title ?? report.data?.title ?? fallbackTitle;
   const data = report.data;
+  const [chosenHalf, setChosenHalf] = useState<ReportHalf | null>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const halves =
+    data?.service === "performance" || data?.service === "inquiry"
+      ? { design: data.design !== null, result: data.evaluation !== null }
+      : null;
+  const half: ReportHalf =
+    chosenHalf !== null && halves?.[chosenHalf]
+      ? chosenHalf
+      : halves?.result
+        ? "result"
+        : "design";
+
+  const panelProps = halves
+    ? {
+        role: "tabpanel",
+        id: "report-panel",
+        "aria-labelledby": `report-tab-${half}`,
+      }
+    : {};
+
+  // 쪽을 바꾸면 본문을 맨 위에서 다시 읽는다.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: half 가 바뀔 때만 맨 위로 되돌린다
+  useEffect(() => {
+    if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
+  }, [half]);
   const reportRef = useRef<HTMLDivElement>(null);
   const [pdfState, setPdfState] = useState<"idle" | "busy" | "error">("idle");
   const busyTimer = useRef<number | null>(null);
@@ -197,6 +202,14 @@ export default function ReportViewer({
             </p>
           </div>
           <div className="flex items-center gap-2">
+            {halves && (
+              <ReportTabs
+                active={half}
+                hasDesign={halves.design}
+                hasResult={halves.result}
+                onChange={setChosenHalf}
+              />
+            )}
             {pdfState === "error" && (
               <p className="text-app-body text-ink-danger">
                 PDF를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요
@@ -218,8 +231,16 @@ export default function ReportViewer({
           </div>
         </header>
         <div className="relative min-h-0 min-w-0 flex-1">
-          <div className="h-full overflow-y-auto px-6 py-6">
-            <div ref={reportRef} className="relative flex flex-col gap-5">
+          <section
+            ref={scrollerRef}
+            aria-label="리포트 본문"
+            className="h-full overflow-y-auto px-6 py-6"
+          >
+            <div
+              ref={reportRef}
+              {...panelProps}
+              className="relative flex flex-col gap-5"
+            >
               {report.isPending && (
                 <p className="text-app-body text-ink-sub">불러오는 중</p>
               )}
@@ -236,56 +257,36 @@ export default function ReportViewer({
               {data?.service === "diagnosis" && (
                 <StoredDiagnosisReport row={data.report} readOnly />
               )}
-              {data?.service === "performance" && (
-                <>
-                  {!data.design && <MissingReport label="설계 리포트 없음" />}
-                  {data.design && (
-                    <ReportPart title="설계 리포트">
-                      <PerformanceReportSurface>
-                        <SectionedReportView
-                          sections={getVisibleSections(data.design.sections)}
-                        />
-                      </PerformanceReportSurface>
-                    </ReportPart>
-                  )}
-                  {data.evaluation && (
-                    <ReportPart title="결과 리포트">
-                      <PerformanceReportSurface className="flex flex-col gap-10">
-                        <ScoreCard
-                          score={normalizeScore(data.evaluation.score)}
-                          summary={data.evaluation.summary.trim()}
-                        />
-                        <SectionedReportView
-                          sections={getVisibleSections(
-                            data.evaluation.sections,
-                          )}
-                        />
-                      </PerformanceReportSurface>
-                    </ReportPart>
-                  )}
-                  {!data.evaluation && (
-                    <MissingReport label="결과 리포트 없음" />
-                  )}
-                </>
-              )}
-              {data?.service === "inquiry" && (
-                <>
-                  {!data.design && <MissingReport label="설계 리포트 없음" />}
-                  {data.design && (
-                    <ReportPart title="설계 리포트">
-                      <DesignBody design={data.design} compact />
-                    </ReportPart>
-                  )}
-                  {data.evaluation && (
-                    <ReportPart title="결과 리포트">
-                      <EvaluationBody evaluation={data.evaluation} compact />
-                    </ReportPart>
-                  )}
-                  {!data.evaluation && (
-                    <MissingReport label="결과 리포트 없음" />
-                  )}
-                </>
-              )}
+              {data?.service === "performance" &&
+                half === "design" &&
+                data.design && (
+                  <PerformanceReportSurface>
+                    <SectionedReportView
+                      sections={getVisibleSections(data.design.sections)}
+                    />
+                  </PerformanceReportSurface>
+                )}
+              {data?.service === "performance" &&
+                half === "result" &&
+                data.evaluation && (
+                  <PerformanceReportSurface className="flex flex-col gap-10">
+                    <ScoreCard
+                      score={normalizeScore(data.evaluation.score)}
+                      summary={data.evaluation.summary.trim()}
+                    />
+                    <SectionedReportView
+                      sections={getVisibleSections(data.evaluation.sections)}
+                    />
+                  </PerformanceReportSurface>
+                )}
+              {data?.service === "inquiry" &&
+                half === "design" &&
+                data.design && <DesignBody design={data.design} compact />}
+              {data?.service === "inquiry" &&
+                half === "result" &&
+                data.evaluation && (
+                  <EvaluationBody evaluation={data.evaluation} compact />
+                )}
               {data?.service === "goal" && (
                 // 서버가 이 화면이 그리는 월별 리포트 모양으로 조립해 보낸다(학생 화면과 같은 본문).
                 <GoalMonthlyView
@@ -305,7 +306,7 @@ export default function ReportViewer({
                 />
               )}
             </div>
-          </div>
+          </section>
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0 grid grid-cols-2 content-around gap-y-24 text-center text-app-label font-semibold text-ink-sub/20 -rotate-12"

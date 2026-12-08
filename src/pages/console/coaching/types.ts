@@ -16,3 +16,6 @@ export interface ListedRow {
   title?: string | undefined;
   facts: { label: string; value: string }[];
 }
+
+/** 수행평가와 심화탐구 리포트의 두 쪽. */
+export type ReportHalf = "design" | "result";

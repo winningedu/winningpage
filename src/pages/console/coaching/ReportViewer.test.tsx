@@ -90,6 +90,28 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+const inquiryEvaluation = {
+  id: "e1",
+  revision: 1,
+  createdAt: "2026-10-06T00:00:00Z",
+  total: 91.3,
+  label: "ready_with_minor_edits",
+  items: [],
+  coreErrors: [],
+  fixFirst: [],
+  mustFix: [],
+  checklist: [],
+  sources: [],
+  placeholders: {},
+};
+
+const inquiryBody = {
+  service: "inquiry",
+  title: "심화탐구 리포트",
+  design: makeDesign(),
+  evaluation: inquiryEvaluation,
+};
+
 describe("ReportViewer", () => {
   it("학습진단은 학생과 같은 v3 리포트 시트로 그리고 PDF 저장 버튼 하나만 둔다", async () => {
     const payload = JSON.parse(
@@ -137,65 +159,20 @@ describe("ReportViewer", () => {
     expectViewOnly(viewer, ["PDF 저장", "닫기"]);
   });
 
-  it("수행평가는 설계 리포트와 결과 리포트를 학생과 같은 섹션 뷰로 함께 그린다", async () => {
-    const viewer = await show("performance", {
-      service: "performance",
-      title: "수행평가 리포트",
-      design: {
-        sections: [
-          {
-            id: "topic",
-            label: "주제 설계",
-            blocks: [
-              {
-                kind: "keyValue",
-                rows: [{ label: "주제명", content: "광합성 속도" }],
-              },
-            ],
-          },
-        ],
-      },
-      evaluation: {
-        score: 80,
-        summary: "수행평가 종합 의견",
-        sections: [{ id: "fix", label: "보완할 점", text: "근거를 더 쓰세요" }],
-      },
-    });
+  it("수행평가 결과 리포트는 학생과 같은 점수 카드와 섹션 뷰로 그린다", async () => {
+    const viewer = await show("performance", performanceBody);
     expect(
-      await within(viewer).findByRole("heading", { name: "설계 리포트" }),
+      await within(viewer).findByRole("heading", { name: "보완할 점" }),
     ).toBeTruthy();
+    expect(within(viewer).getAllByText("100점 만점에 80점")).toHaveLength(1);
     expect(
-      within(viewer).getByRole("heading", { name: "결과 리포트" }),
-    ).toBeTruthy();
-    expect(
-      within(viewer).getByRole("heading", { name: "주제 설계" }),
-    ).toBeTruthy();
-    expect(within(viewer).getByText("광합성 속도")).toBeTruthy();
-    expect(within(viewer).getByText("100점 만점에 80점")).toBeTruthy();
-    expect(within(viewer).getByText("수행평가 종합 의견")).toBeTruthy();
+      within(viewer).getAllByText("수행평가 종합 의견").length,
+    ).toBeGreaterThan(0);
     expect(within(viewer).getByText("근거를 더 쓰세요")).toBeTruthy();
     expect(viewer.querySelectorAll(".performance-report-surface").length).toBe(
-      2,
+      1,
     );
     expectViewOnly(viewer);
-  });
-
-  it("수행평가에서 설계 리포트가 없으면 설계 리포트 없음 라벨을 보이고 결과 리포트는 그대로 그린다", async () => {
-    const viewer = await show("performance", {
-      service: "performance",
-      title: "수행평가 리포트",
-      design: null,
-      evaluation: {
-        score: 80,
-        summary: "수행평가 종합 의견",
-        sections: [{ id: "fix", label: "보완할 점", text: "근거를 더 쓰세요" }],
-      },
-    });
-    expect(await within(viewer).findByText("설계 리포트 없음")).toBeTruthy();
-    expect(within(viewer).queryByText("결과 리포트 없음")).toBeNull();
-    expect(
-      within(viewer).getByRole("heading", { name: "결과 리포트" }),
-    ).toBeTruthy();
   });
 
   it("자기평가는 학생과 같은 리포트 문서로 그리고 다시 만들기 버튼은 두지 않는다", async () => {
@@ -239,37 +216,14 @@ describe("ReportViewer", () => {
     expectViewOnly(viewer);
   });
 
-  it("심화탐구는 보관함 상세와 같은 설계 리포트와 결과 리포트를 함께 그린다", async () => {
-    const design = makeDesign();
-    const viewer = await show("inquiry", {
-      service: "inquiry",
-      title: "심화탐구 리포트",
-      design,
-      evaluation: {
-        id: "e1",
-        revision: 1,
-        createdAt: "2026-10-06T00:00:00Z",
-        total: 91.3,
-        label: "ready_with_minor_edits",
-        items: [],
-        coreErrors: [],
-        fixFirst: [],
-        mustFix: [],
-        checklist: [],
-        sources: [],
-        placeholders: {},
-      },
-    });
+  it("심화탐구 결과 리포트는 보관함 상세와 같은 본문으로 그린다", async () => {
+    const viewer = await show("inquiry", inquiryBody);
     expect(
-      await within(viewer).findByRole("heading", { name: "설계 리포트" }),
+      await within(viewer).findByRole("region", { name: "총점" }),
     ).toBeTruthy();
     expect(
-      within(viewer).getByRole("heading", { name: "결과 리포트" }),
-    ).toBeTruthy();
-    expect(
-      within(viewer).getAllByText(design.verifiability).length,
-    ).toBeGreaterThan(0);
-    expect(within(viewer).getByRole("region", { name: "총점" })).toBeTruthy();
+      within(viewer).queryAllByText(inquiryBody.design.verifiability),
+    ).toHaveLength(0);
     expectViewOnly(viewer);
   });
 
@@ -526,4 +480,109 @@ describe("ReportViewer 머리글", () => {
       "수행평가",
     );
   });
+});
+
+describe("ReportViewer 설계 리포트와 결과 리포트", () => {
+  it("결과 리포트가 있으면 결과 리포트를 먼저 열고 그 한쪽만 그린다", async () => {
+    const viewer = await show("performance", performanceBody);
+    const tabs = await within(viewer).findAllByRole("tab");
+    expect(tabs.map((t) => t.textContent)).toEqual([
+      "설계 리포트",
+      "결과 리포트",
+    ]);
+    expect(
+      within(viewer).getByRole("tab", { name: "결과 리포트" }),
+    ).toHaveAttribute("aria-selected", "true");
+    expect(within(viewer).getByText("근거를 더 쓰세요")).toBeTruthy();
+    expect(within(viewer).queryByText("광합성 속도")).toBeNull();
+  });
+
+  it("설계 리포트 쪽을 고르면 설계 리포트만 그린다", async () => {
+    const viewer = await show("performance", performanceBody);
+    fireEvent.click(
+      await within(viewer).findByRole("tab", { name: "설계 리포트" }),
+    );
+    expect(within(viewer).getByText("광합성 속도")).toBeTruthy();
+    expect(within(viewer).queryByText("근거를 더 쓰세요")).toBeNull();
+    expect(
+      within(viewer).getByRole("tab", { name: "설계 리포트" }),
+    ).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("결과 리포트가 없으면 설계 리포트를 먼저 열고 결과 쪽은 없음 표시로 끈다", async () => {
+    const viewer = await show("performance", {
+      ...performanceBody,
+      evaluation: null,
+    });
+    expect(await within(viewer).findByText("광합성 속도")).toBeTruthy();
+    const missing = within(viewer).getByRole("tab", {
+      name: "결과 리포트 없음",
+    });
+    expect(missing).toBeDisabled();
+    expect(
+      within(viewer).getByRole("tab", { name: "설계 리포트" }),
+    ).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("설계 리포트가 없으면 결과 리포트를 열고 설계 쪽은 없음 표시로 끈다", async () => {
+    const viewer = await show("performance", {
+      ...performanceBody,
+      design: null,
+    });
+    expect(await within(viewer).findByText("근거를 더 쓰세요")).toBeTruthy();
+    expect(
+      within(viewer).getByRole("tab", { name: "설계 리포트 없음" }),
+    ).toBeDisabled();
+    expect(within(viewer).queryByText("설계 리포트")).toBeNull();
+  });
+
+  it("심화탐구도 같은 선택을 두고 설계 리포트를 고르면 설계 본문만 그린다", async () => {
+    const viewer = await show("inquiry", inquiryBody);
+    fireEvent.click(
+      await within(viewer).findByRole("tab", { name: "설계 리포트" }),
+    );
+    expect(
+      within(viewer).getAllByText(inquiryBody.design.verifiability).length,
+    ).toBeGreaterThan(0);
+    expect(within(viewer).queryByRole("region", { name: "총점" })).toBeNull();
+  });
+
+  it("고르면 본문 스크롤을 맨 위로 되돌린다", async () => {
+    const viewer = await show("performance", performanceBody);
+    const scroller = await within(viewer).findByRole("region", {
+      name: "리포트 본문",
+    });
+    scroller.scrollTop = 300;
+    fireEvent.click(within(viewer).getByRole("tab", { name: "설계 리포트" }));
+    expect(scroller.scrollTop).toBe(0);
+  });
+
+  it.each(["diagnosis", "goal", "growth", "selfeval"] as const)(
+    "%s 에는 설계와 결과 선택을 두지 않는다",
+    async (service) => {
+      stubApi({
+        [`GET /api/console/coaching/report?studentId=s1&service=${service}`]:
+          problem(404, "NO_REPORT"),
+      });
+      renderRoutes(
+        [
+          {
+            path: "/p",
+            element: (
+              <ReportViewer
+                studentId="s1"
+                service={service}
+                fallbackTitle="리포트"
+                onClose={vi.fn()}
+              />
+            ),
+          },
+        ],
+        "/p",
+      );
+      const viewer = await screen.findByRole("dialog");
+      await within(viewer).findByText("열람할 리포트가 없어요");
+      expect(within(viewer).queryByRole("tablist")).toBeNull();
+    },
+  );
 });
