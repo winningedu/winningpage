@@ -270,7 +270,9 @@ export default function ReportViewer({
             className={`mx-auto grid w-full gap-x-6 gap-y-5 ${
               notesBeside
                 ? "min-[90rem]:grid-cols-[minmax(0,1fr)_14rem] min-[112rem]:grid-cols-[15rem_minmax(0,1fr)_14rem]"
-                : "min-[90rem]:grid-cols-[minmax(0,1fr)_14rem]"
+                : service === "diagnosis"
+                  ? "min-[90rem]:grid-cols-[minmax(0,1fr)_12rem] min-[90rem]:gap-x-4"
+                  : "min-[90rem]:grid-cols-[minmax(0,1fr)_14rem]"
             }`}
           >
             <ReportNotes notes={notes} beside={notesBeside} />

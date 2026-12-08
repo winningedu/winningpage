@@ -1238,9 +1238,12 @@ describe("ReportViewer 창 폭과 세 칸", () => {
     await within(viewer).findAllByText(payload.pages.p1.title);
     expect(within(viewer).queryByRole("region", { name: "요약" })).toBeNull();
     const grid = viewer.querySelector("[data-measure]")?.parentElement;
+    // 1440 에서 창 안쪽 폭 86rem 에 목차 칸 12rem 과 간격을 빼고도 A4 시트(70rem)가 들어간다.
     expect(grid?.className).toContain(
-      "min-[90rem]:grid-cols-[minmax(0,1fr)_14rem]",
+      "min-[90rem]:grid-cols-[minmax(0,1fr)_12rem]",
     );
+    // 세로 스크롤바 폭(약 1rem)이 들어와도 모자라지 않게 간격도 줄인다.
+    expect(grid?.className).toContain("min-[90rem]:gap-x-4");
     expect(grid?.className).not.toContain("15rem_");
   });
 });
