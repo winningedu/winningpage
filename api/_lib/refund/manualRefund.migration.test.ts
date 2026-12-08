@@ -243,3 +243,26 @@ describe("fn_manual_refund_available", () => {
     );
   });
 });
+
+describe("admin_revenue_items 뷰의 manual_refund_available 칸", () => {
+  const sql = migration("_revenue_manual_refund_available.sql");
+
+  function viewDefinition(source: string): string {
+    const start = source.indexOf(
+      'CREATE OR REPLACE VIEW "public"."admin_revenue_items"',
+    );
+    return source.slice(start, source.indexOf(";\n", start) + 2);
+  }
+
+  test("직전 뷰 정의에 칸 하나를 맨 끝에 붙인 것 말고는 그대로다", () => {
+    const previous = viewDefinition(migration("_auto_cancel_refund.sql"));
+    const anchor = 'AS "easy_pay_provider"\n';
+    expect(previous.split(anchor)).toHaveLength(2);
+    const expected = previous.replace(
+      anchor,
+      () =>
+        `AS "easy_pay_provider",\n    "public"."fn_manual_refund_available"("a"."order_id") AS "manual_refund_available"\n`,
+    );
+    expect(viewDefinition(sql)).toBe(expected);
+  });
+});

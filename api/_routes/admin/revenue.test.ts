@@ -96,6 +96,7 @@ const VIEW_ROW = {
   card_issuer_code: "41",
   approve_no: "00000001",
   easy_pay_provider: null,
+  manual_refund_available: true,
 };
 
 describe("응답 계약", () => {
@@ -140,7 +141,7 @@ describe("조회", () => {
     await get();
     const query = firstQuery(admin, "admin_revenue_items");
     expect(argsOf(query, "select")?.[0]).toBe(
-      "order_item_id, order_id, paid_at, payer_name, payer_email, student_name, service_key, item_name, list_amount, discount_amount, paid_amount, refunded_amount, revenue_status, net_amount, method, card_issuer_code, approve_no, easy_pay_provider",
+      "order_item_id, order_id, paid_at, payer_name, payer_email, student_name, service_key, item_name, list_amount, discount_amount, paid_amount, refunded_amount, revenue_status, net_amount, method, card_issuer_code, approve_no, easy_pay_provider, manual_refund_available",
     );
     expect(argsOf(query, "gte")).toEqual(["paid_at", FROM]);
     expect(argsOf(query, "lt")).toEqual(["paid_at", TO]);

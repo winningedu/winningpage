@@ -51,6 +51,7 @@ test("order_item_id 가 bigint 라 숫자로 내려와도 매출 행을 읽는�
         card_issuer_code: null,
         approve_no: null,
         easy_pay_provider: null,
+        manual_refund_available: true,
       },
     ],
   };

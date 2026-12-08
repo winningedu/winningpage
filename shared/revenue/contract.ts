@@ -38,6 +38,8 @@ export const revenueRowSchema = z.object({
   card_issuer_code: z.string().nullable(),
   approve_no: z.string().nullable(),
   easy_pay_provider: z.string().nullable(),
+  // 수동처리 버튼이 보이는지(REV-01#17). 결제 끝난 주문, 최대 환불 금액 1원 이상, 열린 신청 없음을 DB 함수가 판정한다.
+  manual_refund_available: z.boolean(),
 });
 
 export const revenueResponseSchema = z.object({
