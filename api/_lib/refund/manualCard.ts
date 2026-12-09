@@ -121,18 +121,7 @@ export async function completeManualCardRefund(
       console.error("fn_manual_refund_fail 실패:", input.windowKey, error);
   };
 
-  const { data: order, error: orderError } = await (clients.admin as OrderRead)
-    .from("orders")
-    .select("payment_key, raw")
-    .eq("id", input.orderId)
-    .maybeSingle();
-  if (orderError || !order) {
-    throw new ProblemError(
-      404,
-      "주문을 찾을 수 없습니다.",
-      COMPLETE_REFUND_CODE.ORDER_NOT_FOUND,
-    );
-  }
+  const order = await readOrder(clients.admin, input.orderId);
 
   const paymentKey = String(order.payment_key ?? "").trim();
   if (!paymentKey) {
@@ -144,40 +133,13 @@ export async function completeManualCardRefund(
     );
   }
 
-  const secretKey = getEnv("TOSS_SECRET_KEY");
-  if (!secretKey) {
-    throw new ProblemError(
-      500,
-      "서버에 TOSS_SECRET_KEY 가 설정되지 않았습니다.",
-      COMPLETE_REFUND_CODE.TOSS_SECRET_MISSING,
-    );
-  }
-  const authorization = `Basic ${Buffer.from(`${secretKey}:`).toString("base64")}`;
-  const paymentUrl = `${TOSS_PAYMENT_QUERY_URL}/${encodeURIComponent(paymentKey)}`;
-
-  let lookup: TossPaymentLookup;
-  try {
-    const response = await tossFetch(paymentUrl, {
-      headers: { Authorization: authorization },
-    });
-    lookup = await response.json();
-    if (!response.ok) {
-      console.error(
-        "토스 수동처리 결제 조회 실패:",
-        input.windowKey,
-        response.status,
-        lookup?.code,
-      );
-      throw unknownOutcome(
-        lookup?.message || "토스 결제 조회에 실패했습니다. 다시 시도해 주세요.",
-      );
-    }
-  } catch (error) {
-    if (error instanceof ProblemError) throw error;
-    throw unknownOutcome(
-      "토스 결제 조회 결과를 받지 못했습니다. 다시 시도해 주세요.",
-    );
-  }
+  const { authorization, paymentUrl } = tossTarget(paymentKey);
+  const lookup = await lookupTossPayment(
+    paymentUrl,
+    authorization,
+    input.windowKey,
+    unknownOutcome,
+  );
 
   let cancel: unknown = findTaggedCancel(lookup.cancels, tag);
   if (!cancel) {
@@ -261,17 +223,131 @@ export async function completeManualCardRefund(
   }
 
   // 토스 취소는 끝났다. 확정이 실패해도 줄은 처리 중으로 남아 같은 창 키로 다시 보내면 이 단계만 되풀이된다.
+  return finalizeManualRefund(user, input.windowKey, cancel as Json);
+}
+
+// 토스 호출에 쓰는 인증 헤더와 결제 주소.
+function tossTarget(paymentKey: string) {
+  const secretKey = getEnv("TOSS_SECRET_KEY");
+  if (!secretKey) {
+    throw new ProblemError(
+      500,
+      "서버에 TOSS_SECRET_KEY 가 설정되지 않았습니다.",
+      COMPLETE_REFUND_CODE.TOSS_SECRET_MISSING,
+    );
+  }
+  return {
+    authorization: `Basic ${Buffer.from(`${secretKey}:`).toString("base64")}`,
+    paymentUrl: `${TOSS_PAYMENT_QUERY_URL}/${encodeURIComponent(paymentKey)}`,
+  };
+}
+
+async function readOrder(admin: unknown, orderId: string) {
+  const { data: order, error } = await (admin as OrderRead)
+    .from("orders")
+    .select("payment_key, raw")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (error || !order) {
+    throw new ProblemError(
+      404,
+      "주문을 찾을 수 없습니다.",
+      COMPLETE_REFUND_CODE.ORDER_NOT_FOUND,
+    );
+  }
+  return order;
+}
+
+// 결제 조회. 조회가 안 되면 호출한 흐름이 정한 오류를 던진다(다시 보내기는 결과 불명, 실패로 닫기는 닫지 않는다).
+async function lookupTossPayment(
+  paymentUrl: string,
+  authorization: string,
+  windowKey: string,
+  failure: (message: string) => ProblemError,
+): Promise<TossPaymentLookup> {
+  try {
+    const response = await tossFetch(paymentUrl, {
+      headers: { Authorization: authorization },
+    });
+    const lookup: TossPaymentLookup = await response.json();
+    if (!response.ok) {
+      console.error(
+        "토스 수동처리 결제 조회 실패:",
+        windowKey,
+        response.status,
+        lookup?.code,
+      );
+      throw failure(
+        lookup?.message || "토스 결제 조회에 실패했습니다. 다시 시도해 주세요.",
+      );
+    }
+    return lookup;
+  } catch (error) {
+    if (error instanceof ProblemError) throw error;
+    throw failure("토스 결제 조회 결과를 받지 못했습니다. 다시 시도해 주세요.");
+  }
+}
+
+async function finalizeManualRefund(
+  user: unknown,
+  windowKey: string,
+  cancel: Json,
+) {
   const finalized = await manualRpc(user, "fn_manual_refund_finalize", {
-    p_window_key: input.windowKey,
-    p_toss_cancel: cancel as Json,
+    p_window_key: windowKey,
+    p_toss_cancel: cancel,
   });
   if (finalized.error) {
     console.error(
       "토스 취소 성공, fn_manual_refund_finalize 실패:",
-      input.windowKey,
+      windowKey,
       finalized.error,
     );
     throwManualRpcError(finalized.error);
   }
   return dbRowSchema.parse(finalized.data);
+}
+
+// 실패로 닫기. 결제사 조회로 이 창의 꼬리표가 붙은 취소가 없음을 확인한 때만 닫고, 있으면 실패가 아니라 처리완료로 확정한다.
+// 조회가 안 되면 닫지 않는다(확인 없이 닫는 길은 없다). 마지막 결제사 답이 처리 중 계열이면 DB 함수가 닫지 않는다(WC158).
+export async function failManualCardRefundAfterLookup(
+  clients: { admin: unknown; user: unknown },
+  windowKey: string,
+) {
+  const { data, error } = await manualRpc(
+    clients.user,
+    "fn_manual_refund_resume",
+    { p_window_key: windowKey },
+  );
+  if (error) throwManualRpcError(error);
+  const row = manualRefundStoredRowSchema.parse(data);
+
+  const lookupFailed = () =>
+    new ProblemError(
+      502,
+      "결제사 확인이 되지 않아 닫을 수 없습니다. 개발팀에 알려 주세요.",
+      MANUAL_REFUND_CODE.TOSS_LOOKUP_FAILED,
+    );
+  const order = await readOrder(clients.admin, row.order_id);
+  const paymentKey = String(order.payment_key ?? "").trim();
+  if (!paymentKey) throw lookupFailed();
+  const { authorization, paymentUrl } = tossTarget(paymentKey);
+  const lookup = await lookupTossPayment(
+    paymentUrl,
+    authorization,
+    windowKey,
+    lookupFailed,
+  );
+
+  const cancel = findTaggedCancel(lookup.cancels, `[mr:${windowKey}]`);
+  if (cancel) {
+    return finalizeManualRefund(clients.user, windowKey, cancel as Json);
+  }
+  const closed = await manualRpc(
+    clients.user,
+    "fn_manual_refund_fail_after_lookup",
+    { p_window_key: windowKey },
+  );
+  if (closed.error) throwManualRpcError(closed.error);
+  return dbRowSchema.parse(closed.data);
 }

@@ -22,7 +22,10 @@ import { adminFactory } from "../../_lib/hono/factory.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
-import { resumeManualCardRefund } from "../../_lib/refund/manualCard.js";
+import {
+  failManualCardRefundAfterLookup,
+  resumeManualCardRefund,
+} from "../../_lib/refund/manualCard.js";
 import { manualRefundQuote } from "../../_lib/refund/manualQuote.js";
 import { reserveManualRefund } from "../../_lib/refund/manualRefund.js";
 import { manualRpc, throwManualRpcError } from "../../_lib/refund/manualRpc.js";
@@ -133,4 +136,19 @@ export const manualRefunds = adminFactory
       return c.json({ ...row, source: "manual" } satisfies ManualRefundRow);
     },
   )
-  .all("/:windowKey/resume", methodNotAllowed("POST"));
+  .all("/:windowKey/resume", methodNotAllowed("POST"))
+  // POST /:windowKey/fail-after-lookup: 처리 중 줄을 실패로 닫는다(REV-01#17). 먼저 결제사에서 이 창의 취소를 찾아 있으면 처리완료로 확정하고, 결제사 확인이 안 되면 닫지 않는다.
+  .post(
+    "/:windowKey/fail-after-lookup",
+    editGuard,
+    validate("param", manualRefundWindowParams),
+    async (c) => {
+      const { windowKey } = c.req.valid("param");
+      const row = await failManualCardRefundAfterLookup(
+        { admin: c.var.supabaseAdmin, user: userClient(c) },
+        windowKey,
+      );
+      return c.json({ ...row, source: "manual" } satisfies ManualRefundRow);
+    },
+  )
+  .all("/:windowKey/fail-after-lookup", methodNotAllowed("POST"));

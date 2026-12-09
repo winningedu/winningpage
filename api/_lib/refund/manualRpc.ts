@@ -120,6 +120,11 @@ const RPC_ERRORS: Record<string, RpcProblem> = {
     message:
       "학부모 명의 계좌는 결제사 취소로 처리할 수 없습니다. 현금 환급으로 처리해 주세요.",
   },
+  WC158: {
+    status: 409,
+    code: "WC158",
+    message: "결제사가 아직 처리 중입니다. 잠시 뒤 다시 확인해 주세요.",
+  },
   WC157: {
     status: 409,
     code: "WC157",

@@ -1029,3 +1029,143 @@ describe("POST /:windowKey/resume", () => {
     expect(userRecorder.rpcCalls).toHaveLength(0);
   });
 });
+
+describe("POST /:windowKey/fail-after-lookup", () => {
+  const post = (windowKey = WINDOW_KEY) =>
+    callRoute(route("/:windowKey/fail-after-lookup"), {
+      method: "POST",
+      query: { windowKey },
+    });
+
+  beforeEach(() => {
+    tables.orders = () => ({
+      data: { payment_key: "pk_1", raw: {} },
+      error: null,
+    });
+    rpcs.fn_manual_refund_resume = () => ({
+      data: reservedRow(STORED),
+      error: null,
+    });
+    rpcs.fn_manual_refund_fail_after_lookup = () => ({
+      data: reservedRow({ ...STORED, status: "failed" }),
+      error: null,
+    });
+    rpcs.fn_manual_refund_finalize = () => ({
+      data: reservedRow({ ...STORED, status: "completed" }),
+      error: null,
+    });
+  });
+
+  test("토스에 이 창의 취소가 없으면 조회 뒤 실패로 닫는다", async () => {
+    toss({
+      lookup: () => tossReply(200, { status: "DONE", balanceAmount: 90000 }),
+    });
+    setup();
+
+    const r = await post();
+
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ id: 3, source: "manual", status: "failed" });
+    expect(cancelCalls()).toHaveLength(0);
+    expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
+      "fn_manual_refund_resume",
+      "fn_manual_refund_fail_after_lookup",
+    ]);
+    expect(userRecorder.rpcCalls.at(-1)?.args).toEqual({
+      p_window_key: WINDOW_KEY,
+    });
+  });
+
+  test("토스에 이 창의 취소가 있으면 실패로 닫지 않고 처리완료로 확정한다", async () => {
+    toss({
+      lookup: () =>
+        tossReply(200, {
+          status: "PARTIAL_CANCELED",
+          balanceAmount: 40000,
+          cancels: [CANCEL_ENTRY],
+        }),
+    });
+    setup();
+
+    const r = await post();
+
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ status: "completed" });
+    expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
+      "fn_manual_refund_resume",
+      "fn_manual_refund_finalize",
+    ]);
+    expect(userRecorder.rpcCalls.at(-1)?.args).toEqual({
+      p_window_key: WINDOW_KEY,
+      p_toss_cancel: CANCEL_ENTRY,
+    });
+  });
+
+  test.each([
+    ["401", () => tossReply(401, { code: "UNAUTHORIZED_KEY" })],
+    ["403", () => tossReply(403, { code: "API_KEY_ACCESS_DENIED" })],
+    ["404", () => tossReply(404, { code: "NOT_FOUND_PAYMENT" })],
+    ["네트워크 오류", () => new Error("socket hang up")],
+  ])(
+    "결제사 조회가 안 되면(%s) 닫지 않고 502 와 안내 문구를 돌려준다",
+    async (_name, lookup) => {
+      toss({ lookup });
+      setup();
+
+      const r = await post();
+
+      expect(r.status).toBe(502);
+      expect(problemCode(r.body)).toBe("MANUAL_REFUND_TOSS_LOOKUP_FAILED");
+      expect((r.body as { detail: string }).detail).toBe(
+        "결제사 확인이 되지 않아 닫을 수 없습니다. 개발팀에 알려 주세요.",
+      );
+      expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
+        "fn_manual_refund_resume",
+      ]);
+    },
+  );
+
+  test("마지막 결제사 답이 처리 중 계열이면 409 WC158 과 안내 문구다", async () => {
+    rpcs.fn_manual_refund_fail_after_lookup = () => ({
+      data: null,
+      error: { code: "WC158" },
+    });
+    toss({
+      lookup: () => tossReply(200, { status: "DONE", balanceAmount: 90000 }),
+    });
+    setup();
+
+    const r = await post();
+
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("WC158");
+    expect((r.body as { detail: string }).detail).toBe(
+      "결제사가 아직 처리 중입니다. 잠시 뒤 다시 확인해 주세요.",
+    );
+  });
+
+  test.each([
+    ["WC153", 404],
+    ["WC154", 409],
+  ])(
+    "줄을 읽는 함수 오류 %s 는 %i 이고 토스를 부르지 않는다",
+    async (code, status) => {
+      rpcs.fn_manual_refund_resume = () => ({ data: null, error: { code } });
+      setup();
+      const r = await post();
+      expect(r.status).toBe(status);
+      expect(kit.toss).not.toHaveBeenCalled();
+    },
+  );
+
+  test("보기 권한뿐이면 403 이다", async () => {
+    setup("view");
+    expect((await post()).status).toBe(403);
+    expect(userRecorder.rpcCalls).toHaveLength(0);
+  });
+
+  test("창 키가 uuid 가 아니면 400 이다", async () => {
+    setup();
+    expect((await post("abc")).status).toBe(400);
+  });
+});
