@@ -302,7 +302,7 @@ export const coupons = adminFactory
   // POST /grants/:id/revoke { reason?: string }: 발급 한 건을 회수한다. 이미 회수된 발급은 409 GRANT_ALREADY_REVOKED, 없으면 404.
   //   fn_revoke_coupon_grant 가 auth.uid() 로 is_admin() 을 확인하므로 관리자 토큰 클라이언트로 부른다.
   //   회수는 revoked_at 이 비었을 때만 바뀌는 조건부 갱신이라 다시 불러도 두 번 회수되지 않는다.
-  //   검증 순서는 본문, 경로 id 다(defineHandler 의 body, query 순서).
+  //   검증 순서는 본문, 경로 id 다(validate() 의 body, query 순서).
   .post(
     "/grants/:id/revoke",
     revokeGuard,

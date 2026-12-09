@@ -45,11 +45,13 @@ class Query {
   private ambiguousEmbed = false;
   private returnUpdated = false;
   private deleting = false;
+  private db: FakeDb;
+  private table: string;
 
-  constructor(
-    private db: FakeDb,
-    private table: string,
-  ) {}
+  constructor(db: FakeDb, table: string) {
+    this.db = db;
+    this.table = table;
+  }
 
   select(cols = "*") {
     // update(...).select() 는 갱신된 행을 돌려준다(조건부 선점 확인용).
@@ -192,7 +194,7 @@ export type FakeResponse = {
   headers: Record<string, string>;
 };
 
-/** defineHandler 가 만든 핸들러를 가짜 req/res 로 호출하고 응답을 돌려준다. */
+/** 라우트 핸들러를 가짜 req/res 로 호출하고 응답을 돌려준다. */
 export async function callHandler(
   handler: (req: never, res: never) => unknown,
   body: unknown,

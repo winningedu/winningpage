@@ -40,12 +40,16 @@ const PAYLOAD = {
   code: null,
   tenant_id: null,
   title: "가입 환영",
+  discount_type: "amount",
   discount_amount: 1000,
+  discount_rate: null,
+  max_discount_amount: null,
   min_amount: 0,
   is_active: true,
   stackable: false,
   grant_type: "granted",
   grant_on_signup: false,
+  valid_from: null,
   valid_until: null,
   max_uses_per_user: 1,
   max_redemptions: null,
@@ -154,7 +158,7 @@ describe("PATCH /api/admin/coupons/:id", () => {
     expect(problemCode(r.body)).toBe("NOT_FOUND");
   });
 
-  test("coupons 컬럼이지만 화면이 만들지 않는 키는 조용히 버리고 13개 키만 고친다", async () => {
+  test("coupons 컬럼이지만 화면이 만들지 않는 키는 조용히 버리고 14개 키만 고친다", async () => {
     const admin = setup("edit");
     const r = await patch({
       ...PAYLOAD,

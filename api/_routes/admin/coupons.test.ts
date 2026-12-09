@@ -42,12 +42,16 @@ const PAYLOAD = {
   code: "WELCOME",
   tenant_id: null,
   title: "가입 환영",
+  discount_type: "amount",
   discount_amount: 1000,
+  discount_rate: null,
+  max_discount_amount: null,
   min_amount: 0,
   is_active: true,
   stackable: false,
   grant_type: "auto",
   grant_on_signup: false,
+  valid_from: "2026-12-01",
   valid_until: "2026-12-31",
   max_uses_per_user: null,
   max_redemptions: null,
@@ -255,7 +259,7 @@ describe("POST /api/admin/coupons", () => {
     expect(argsOf(firstQuery(admin, "coupons"), "insert")).toEqual([PAYLOAD]);
   });
 
-  test("coupons 컬럼이지만 화면이 만들지 않는 키는 조용히 버리고 13개 키만 저장한다", async () => {
+  test("coupons 컬럼이지만 화면이 만들지 않는 키는 조용히 버리고 14개 키만 저장한다", async () => {
     adminTables.coupons = ok({ id: "new" });
     const admin = setup("edit");
     const r = await post({
@@ -309,8 +313,14 @@ describe("POST /api/admin/coupons", () => {
     ["uuid 가 아닌 tenant_id", { tenant_id: "x" }],
     ["빈 title", { title: "" }],
     ["정수가 아닌 discount_amount", { discount_amount: 1.5 }],
+    ["잘못된 discount_type", { discount_type: "free" }],
+    ["discount_type 없음", { discount_type: undefined }],
+    ["정수가 아닌 discount_rate", { discount_rate: 10.5 }],
+    ["정수가 아닌 max_discount_amount", { max_discount_amount: 1.5 }],
     ["잘못된 grant_type", { grant_type: "other" }],
     ["날짜가 아닌 valid_until", { valid_until: "2026-12-31T00:00:00Z" }],
+    ["날짜가 아닌 valid_from", { valid_from: "2026-12-01T00:00:00Z" }],
+    ["valid_from 없음", { valid_from: undefined }],
     ["정의되지 않은 키", { extra: 1 }],
   ])(
     "%s 이면 400 VALIDATION_FAILED 이고 쓰지 않는다",
@@ -350,6 +360,22 @@ describe("POST /api/admin/coupons", () => {
     });
     setup("edit");
     const r = await post();
+    expect(r.status).toBe(422);
+    expect(problemCode(r.body)).toBe("COUPON_CHECK_FAILED");
+  });
+
+  test("할인 크기 제약 위반 23514 도 422 COUPON_CHECK_FAILED 다", async () => {
+    adminTables.coupons = fail({
+      code: "23514",
+      message: 'violates check constraint "coupons_discount_size_check"',
+    });
+    setup("edit");
+    const r = await post({
+      ...PAYLOAD,
+      discount_type: "rate",
+      discount_amount: null,
+      discount_rate: 100,
+    });
     expect(r.status).toBe(422);
     expect(problemCode(r.body)).toBe("COUPON_CHECK_FAILED");
   });

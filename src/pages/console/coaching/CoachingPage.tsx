@@ -17,6 +17,7 @@ import CoachingRadar, { axisStatusText } from "./CoachingRadar";
 import { GoalOpinionCard, Narrative, ServiceCards } from "./CoachingSections";
 import MemoPanel from "./MemoPanel";
 import ServiceWindow from "./ServiceWindow";
+import { SERVICE_NAMES } from "./serviceNames";
 import type {
   Coaching,
   PickerStudent,
@@ -37,15 +38,6 @@ interface StudentPickerProps {
   onSearch: (q: string) => void;
   onPick: (id: string) => void;
 }
-
-const SERVICE_NAMES: [ServiceKey, string][] = [
-  ["diagnosis", "학습진단"],
-  ["goal", "목표관리"],
-  ["growth", "성장설계"],
-  ["performance", "수행평가"],
-  ["selfeval", "자기평가"],
-  ["inquiry", "심화탐구"],
-];
 
 const SIGNAL: Record<Signal, { label: string; tone: ChipTone }> = {
   focus: { label: "집중 코칭", tone: "Danger" },
@@ -438,7 +430,7 @@ export default function CoachingPage() {
           )}
           {studentId && (
             <div className="flex max-w-content flex-col gap-6 px-4 pb-24 md:px-8 lg:flex-row lg:items-start lg:px-12">
-              <div className="order-first lg:order-last">
+              <div className="order-first lg:order-last lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto">
                 <MemoPanel
                   key={studentId}
                   studentId={studentId}

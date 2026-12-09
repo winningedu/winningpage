@@ -136,7 +136,7 @@ describe("Admin CSV 다운로드 게이트", () => {
     );
 
     await waitFor(() =>
-      expect(toastTitles()).toContain("내보낼 데이터가 없습니다."),
+      expect(toastTitles()).toContain("내보낼 표 데이터가 없습니다."),
     );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });

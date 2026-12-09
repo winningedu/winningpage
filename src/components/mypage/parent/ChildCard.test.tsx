@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import type { MyChild } from "../../../../shared/mypage/children.js";
@@ -130,5 +130,25 @@ describe("ChildCard", () => {
     expect(
       screen.getByText("자녀가 연결 요청을 수락하면 이용 내역이 표시돼요"),
     ).toBeInTheDocument();
+  });
+});
+
+describe("ChildCard 서비스 이름 전체 보기", () => {
+  it("말줄임 이름은 터치로 열리는 버튼이고 누르면 전체 이름이 팝오버로 보인다", () => {
+    renderCard(APPROVED_CHILD);
+    const trigger = screen.getByRole("button", { name: "위닝 목표관리" });
+    expect(trigger.tagName).toBe("BUTTON");
+    expect(trigger).toHaveClass("truncate");
+    expect(trigger).toHaveTextContent("위닝 목표관리");
+    expect(screen.getAllByText("위닝 목표관리")).toHaveLength(1);
+
+    fireEvent.click(trigger);
+
+    expect(screen.getAllByText("위닝 목표관리")).toHaveLength(2);
+    expect(screen.getByRole("dialog")).toHaveTextContent("위닝 목표관리");
+    expect(screen.getByRole("dialog")).toHaveClass(
+      "break-keep",
+      "wrap-anywhere",
+    );
   });
 });

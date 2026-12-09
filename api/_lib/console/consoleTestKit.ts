@@ -93,6 +93,8 @@ export function matchRows<R extends Record<string, unknown>>(
       // gte(col, v) 는 "col>=" 키로 담긴다. 날짜 문자열은 사전순 비교로 충분하다.
       if (col.endsWith(">="))
         return String(row[col.slice(0, -2)]) >= String(want);
+      if (col.endsWith("<="))
+        return String(row[col.slice(0, -2)]) <= String(want);
       if (col.endsWith("<"))
         return String(row[col.slice(0, -1)]) < String(want);
       return Array.isArray(want)
@@ -266,6 +268,10 @@ export function createFakeAdmin(state: KitState) {
         filters[`${col}>=`] = value;
         return chain;
       };
+      chain.lte = (col: string, value: unknown) => {
+        filters[`${col}<=`] = value;
+        return chain;
+      };
       chain.lt = (col: string, value: unknown) => {
         filters[`${col}<`] = value;
         return chain;
@@ -344,7 +350,7 @@ export function createFakeAdmin(state: KitState) {
   };
 }
 
-/** defineHandler 가 돌려준 핸들러를 Bearer 토큰 요청으로 한 번 부르고 응답을 모은다. */
+/** 라우트 핸들러를 Bearer 토큰 요청으로 한 번 부르고 응답을 모은다. */
 export async function callHandler(
   handler: (req: VercelRequest, res: VercelResponse) => Promise<void>,
   body: unknown,

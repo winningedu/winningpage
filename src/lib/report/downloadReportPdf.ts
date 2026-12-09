@@ -73,8 +73,7 @@ export function downloadReportPdf({
   form.remove();
 }
 
-/** apiFetch.ts의 getAuthHeader()와 같은 세션 조회 관례 — 여기서는 Authorization
- * 헤더가 아니라 폼 필드에 실을 원문 토큰이 필요해 access_token을 직접 반환한다.
+/** Authorization 헤더가 아니라 폼 필드에 실을 원문 토큰이 필요해 access_token을 직접 반환한다.
  * 세션이 없으면 null(호출부가 '로그인이 필요합니다' 등으로 처리). */
 export async function getReportAccessToken(): Promise<string | null> {
   const { data } = await supabase.auth.getSession();

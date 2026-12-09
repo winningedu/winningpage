@@ -9,7 +9,6 @@ import entry, { config as entryConfig } from "../app.js";
 import { config as entryConfig30 } from "../app-30.js";
 import { config as entryConfig60 } from "../app-60.js";
 import { app } from "./app.js";
-import { routes as defaultRoutes } from "./manifest.js";
 
 const methodRoutes = app.routes.filter((route) => route.method !== "ALL");
 const routePaths = [...new Set(methodRoutes.map((route) => route.path))];
@@ -171,20 +170,6 @@ describe("vercel.json rewrite", () => {
     expect(misrouted).toEqual([]);
   });
 
-  test("안 옮긴 관리자, 자기평가서, 콘솔 경로는 새 진입 함수로 가지 않는다", () => {
-    const keys = Object.keys(defaultRoutes).filter(
-      (key) =>
-        key.startsWith("admin/") ||
-        key.startsWith("goal/admin/") ||
-        key.startsWith("selfeval/") ||
-        key.startsWith("console/"),
-    );
-    const hijacked = keys
-      .map((key) => `/api/${key.replace(/\[[A-Za-z]+\]/g, "1")}`)
-      .filter((url) => destinationOf(url)?.startsWith("/api/app"));
-    expect(hijacked).toEqual([]);
-  });
-
   test("콘솔 학습진단 PDF 는 Chromium 을 따로 쓰는 report-pdf 진입 함수로 가고 점 구간은 걸리지 않는다", () => {
     expect({
       pdf: destinationOf("/api/console/coaching/report-pdf"),
@@ -243,10 +228,128 @@ describe("vercel.json rewrite", () => {
       "/api/selfeval/reports/..",
       "/api/qna/../goal",
       "/api/qna/posts/..",
+      "/api/checkout/../goal",
+      "/api/checkout/order/..",
     ];
     expect(
       dotted.filter((url) => destinationOf(url)?.startsWith("/api/app")),
     ).toEqual([]);
+  });
+});
+
+// 결제 라우트 네 개는 토스 승인(60초)과 주문 재조회(60초)가 이어져 시간 한도 진입 함수가 아니라 /api/app 으로 간다.
+const PAYMENT_AUTH: Record<string, ReturnType<typeof routeAuth>> = {
+  "/api/complete-refund": { auth: "admin", permission: "menu" },
+  "/api/confirm-payment": { auth: "user" },
+  "/api/request-enrollment": { auth: "user" },
+  "/api/toss-webhook": { auth: "none" },
+};
+
+describe("결제 라우트", () => {
+  test.each(Object.keys(PAYMENT_AUTH))(
+    "%s 는 POST 라우트이고 첫 미들웨어가 정해진 인증이다",
+    (pattern) => {
+      const route = methodRoutes.find(
+        (r) => r.method === "POST" && r.path === pattern,
+      );
+      expect(route).toBeDefined();
+      expect(routeAuth(route?.handler)).toEqual(PAYMENT_AUTH[pattern]);
+    },
+  );
+
+  test.each(Object.keys(PAYMENT_AUTH))(
+    "%s 는 끝 슬래시와 관계없이 /api/app 으로 간다(app-30, app-60 이 아니다)",
+    (pattern) => {
+      expect(destinationOf(pattern)).toBe("/api/app");
+      expect(destinationOf(`${pattern}/`)).toBe("/api/app");
+    },
+  );
+
+  test("점 구간이 있는 결제 경로는 rewrite 에 걸리지 않는다", () => {
+    expect(
+      destinationOf("/api/confirm-payment/../change-phone")?.startsWith(
+        "/api/app",
+      ),
+    ).not.toBe(true);
+  });
+});
+
+describe("모르는 /api 경로", () => {
+  test("catch-all rewrite 는 Hono 진입 함수로 가고 점 구간은 받지 않는다", () => {
+    const catchAll = apiRewrites.at(-1);
+    expect(catchAll).toEqual({
+      source: "/api/((?!(?:.*/)?\\.\\.?(?:/|$)).*)",
+      destination: "/api/app",
+      pattern: expect.any(RegExp),
+    });
+    expect(
+      ["/api/change-phone", "/api/.well-known/x", "/api/foo..bar"].map((url) =>
+        destinationOf(url),
+      ),
+    ).toEqual(["/api/app", "/api/app", "/api/app"]);
+    expect(
+      ["/api/goal/../change-phone", "/api/./x", "/api/.."].map((url) =>
+        destinationOf(url),
+      ),
+    ).toEqual([undefined, undefined, undefined]);
+  });
+
+  test("등록하지 않은 경로는 problem 404 NOT_FOUND 다", async () => {
+    const response = await app.request("/api/nonexistent", { method: "GET" });
+    expect(response.status).toBe(404);
+    expect(response.headers.get("content-type")).toContain(
+      "application/problem+json",
+    );
+    expect(await response.json()).toMatchObject({
+      status: 404,
+      code: "NOT_FOUND",
+    });
+  });
+
+  test.each(["__proto__", "constructor", "toString"])(
+    "프로토타입 키 %s 도 404 다",
+    async (key) => {
+      const response = await app.request(`/api/${key}`, { method: "GET" });
+      expect(response.status).toBe(404);
+    },
+  );
+});
+
+describe("api/ 직속 진입 함수", () => {
+  const apiDir = path.join(REPO_ROOT, "api");
+  const listFiles = (dir: string): string[] =>
+    fs
+      .readdirSync(dir, { withFileTypes: true })
+      .flatMap((entry) =>
+        entry.isDirectory()
+          ? listFiles(path.join(dir, entry.name))
+          : [path.join(dir, entry.name)],
+      );
+
+  test("Hono 진입 함수, 크론 대상, report-pdf 외에는 두지 않는다", () => {
+    const crons = (vercelJson as unknown as { crons: { path: string }[] })
+      .crons;
+    const allowed = [
+      "app.ts",
+      "app-30.ts",
+      "app-60.ts",
+      // Chromium 메모리를 AI 핸들러와 한 인스턴스에서 나눠 쓰지 않는다
+      "report-pdf.ts",
+      ...crons.map(
+        ({ path: cronPath }) => `${cronPath.replace(/^\/api\//, "")}.ts`,
+      ),
+    ];
+    const standalone = listFiles(apiDir)
+      .map((file) => path.relative(apiDir, file).split(path.sep).join("/"))
+      .filter(
+        (rel) =>
+          /\.(ts|tsx|js|jsx|mjs|cjs)$/.test(rel) &&
+          !rel.includes(".test.") &&
+          !rel.startsWith("_lib/") &&
+          !rel.startsWith("_routes/"),
+      )
+      .sort();
+    expect(standalone).toEqual([...allowed].sort());
   });
 });
 
@@ -275,7 +378,7 @@ describe("끝 슬래시", () => {
 });
 
 describe("진입 함수", () => {
-  test("fetch 를 내보내고 maxDuration 은 router 진입 함수와 같다", () => {
+  test("fetch 를 내보내고 한도는 진입 함수별로 정해져 있다", () => {
     expect(typeof entry.fetch).toBe("function");
     expect(entryConfig).toEqual({ runtime: "nodejs" });
     expect(entryConfig30).toEqual({ runtime: "nodejs", maxDuration: 30 });

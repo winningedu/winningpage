@@ -1,6 +1,6 @@
-// defineHandler(auth:"admin" | "user", errorShape:"problem") 를 Hono 미들웨어로 옮긴 것.
+// auth:"admin" 라우트의 Hono 미들웨어.
 //
-// 순서는 defineHandler 와 같다: 요청 로그, 메서드(405), 응답 헤더, X-Time-Zone, 인증(관리자 판정과 QA 쓰기 차단), 메뉴 권한, 검증, 핸들러, 감사.
+// 순서: 요청 로그, 메서드(405), 응답 헤더, X-Time-Zone, 인증(관리자 판정과 QA 쓰기 차단), 메뉴 권한, 검증, 핸들러, 감사.
 //   루트 앱(root.ts)이 원문 경로 검사, 요청 로그, JSON charset, notFound, onError 를, 관리자 앱(createAdminApp)이 감사를 한 번 건다.
 //   라우트 파일마다 const guard = admin({...}) 를 하나 만들어 메서드 라우트의 첫 미들웨어로 쓰고, 메서드들 뒤에 .all(path, methodNotAllowed(...)) 를 단다.
 //   검증은 validate.ts 의 zValidator 가 라우트에서 한다. 오류는 던지고 error.ts 가 problem 응답으로 바꾼다.
@@ -26,7 +26,6 @@ import {
   SectionPermissionDeniedError,
   startMenuCheck,
 } from "../adminPermission.js";
-import { RouteParamError } from "../handler.js";
 import { resolveUser } from "../httpAuth.js";
 import { AUTH_REQUIRED_MESSAGE } from "../httpResponse.js";
 import { isReadMethod } from "../qaAccount.js";
@@ -37,6 +36,7 @@ import { readTimeZone } from "../timeZone.js";
 import { type AdminEnv, adminFactory } from "./factory.js";
 import { ProblemError, qaBlocked } from "./problem.js";
 import { nodeHeaders, rawPath } from "./request.js";
+import { RouteParamError } from "./routeParam.js";
 import type { RouteOptions } from "./types.js";
 
 export interface AdminRouteOptions extends RouteOptions {
@@ -160,7 +160,7 @@ function logAuthTiming(
   );
 }
 
-/** defineHandler auth:"admin". 관리자 판정(QA 관리자의 쓰기 차단 포함)과 메뉴 권한을 본다. */
+/** 관리자 라우트. 관리자 판정(QA 관리자의 쓰기 차단 포함)과 메뉴 권한을 본다. */
 export const admin = (options: AdminRouteOptions) =>
   registered(
     adminFactory.createMiddleware(async (c, next) => {
@@ -240,7 +240,7 @@ export const admin = (options: AdminRouteOptions) =>
     },
   );
 
-/** defineHandler auth:"user". 관리자가 되기 전 사용자가 부르는 라우트(admin/me/activate)용. */
+/** 사용자 라우트. 관리자 되기 전 사용자가 부르는 라우트(admin/me/activate)용. */
 export const user = (options: RouteOptions) =>
   registered(
     adminFactory.createMiddleware(async (c, next) => {

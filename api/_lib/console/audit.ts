@@ -1,6 +1,6 @@
 // 콘솔 감사 로그. 변경과 열람을 admin_access_logs 에 남긴다.
 //
-// 적재에 실패하면 예외를 던진다. 호출부(쓰기 라우트)는 이를 잡지 않으므로 defineHandler 가
+// 적재에 실패하면 예외를 던진다. 호출부(쓰기 라우트)는 이를 잡지 않으므로 Hono onError 가
 // 500 을 내고, 남기지 못한 변경은 성공으로 끝나지 않는다. 임시 비밀번호는 meta 에 넣지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";

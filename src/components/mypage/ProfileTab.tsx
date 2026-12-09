@@ -363,11 +363,11 @@ export default function ProfileTab({
             <div className="rounded-xl border border-line bg-surface-card px-4 py-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm text-ink">
+                  <span className="break-keep text-sm text-ink">
                     {parentLink.parent_name || "학부모님"}
                   </span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                    className={`break-keep rounded-full px-2 py-0.5 text-xs font-semibold ${
                       parentLink.link_status === "approved"
                         ? "bg-surface-info text-accent"
                         : "bg-surface-footer text-ink-sub"
@@ -424,34 +424,41 @@ export default function ProfileTab({
         />
       )}
 
-      {/* 시간대 — 날짜 경계(오늘, 만료일)를 이 시간대로 센다. 가입 때 브라우저 값이 저장되며 자동으로는 바뀌지 않는다. */}
+      {/* 시간대, 날짜 경계(오늘, 만료일)를 이 시간대로 센다. 가입 때 브라우저 값이 저장되고, 결제할 때마다 그 기기의 값으로 덮어쓴다. */}
       {timeZone && (
         <ProfileField
           label="시간대"
           className="mb-5"
+          stackBelowSm
           actions={
             <button
               type="button"
               onClick={saveTimeZone}
               disabled={savingTimeZone || timeZoneDraft === timeZone}
-              className="h-13 shrink-0 whitespace-nowrap rounded-xl border border-line px-4 text-sm text-ink transition hover:bg-surface-card disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-13 w-full shrink-0 whitespace-nowrap rounded-xl border border-line px-4 text-sm text-ink transition hover:bg-surface-card disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
               시간대 저장
             </button>
           }
         >
-          <select
-            aria-label="시간대"
-            value={timeZoneDraft}
-            onChange={(e) => setTimeZoneDraft(e.target.value)}
-            className="h-13 w-full rounded-xl border border-line px-4 text-base text-ink outline-hidden focus:border-primary"
-          >
-            {timeZoneOptions(timeZone).map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
+          <div className="min-w-0 flex-1">
+            <select
+              aria-label="시간대"
+              value={timeZoneDraft}
+              onChange={(e) => setTimeZoneDraft(e.target.value)}
+              className="h-13 w-full rounded-xl border border-line px-4 text-base text-ink outline-hidden focus:border-primary"
+            >
+              {timeZoneOptions(timeZone).map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <p className="mt-2 text-[0.75rem] leading-[1.4] text-ink-sub">
+              결제할 때 이 기기의 시간대로 바뀝니다. 날짜 경계는 이 시간대로
+              셉니다.
+            </p>
+          </div>
         </ProfileField>
       )}
 

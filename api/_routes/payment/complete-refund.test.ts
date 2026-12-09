@@ -1,0 +1,522 @@
+// POST /api/complete-refund (Hono). 이전 핸들러와 같은 상태, 같은 DB 쓰기와 토스 호출을 내는지 시나리오 표로 본다.
+// 이전 결과는 api/_lib/payment/recorded/complete-refund.json 에 있다. 이전 바디가 이미 problem 이라 매핑은 같다.
+// 다른 점(Hono 규칙이 강제): Idempotency-Key 없으면 400, 405 에 Allow 헤더, 같은 키 재요청은 저장한 응답을 돌려준다.
+
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { completeRefundScenarios } from "../../_lib/payment/completeRefund.scenarios.testkit.js";
+import {
+  assertUniqueNames,
+  createPaymentKit,
+  effectsOf,
+  expectParity,
+  PAYMENT_ENV,
+  type PaymentKit,
+  type Recorded,
+  requestScenario,
+} from "../../_lib/payment/paymentParity.testkit.js";
+
+const hoisted = vi.hoisted(() => ({
+  current: null as unknown as PaymentKit,
+  toss: vi.fn(),
+  userRpc: vi.fn(),
+}));
+
+vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => {
+  const { recordingAdmin } = await import(
+    "../../_lib/payment/paymentParity.testkit.js"
+  );
+  return {
+    ...(await importOriginal<typeof import("../../_lib/supabaseAdmin.js")>()),
+    createSupabaseAdmin: () => recordingAdmin(hoisted.current),
+  };
+});
+vi.mock("../../_lib/outbound.js", () => ({
+  outboundFetch: (...args: unknown[]) => hoisted.toss(...args),
+}));
+vi.mock("@supabase/supabase-js", () => ({
+  createClient: (
+    url: string,
+    key: string,
+    options: { global: { headers: { Authorization: string } } },
+  ) => {
+    const rpcs: { name: string; args: Record<string, unknown> }[] = [];
+    hoisted.current.userClients.push({
+      url,
+      key,
+      token: options.global.headers.Authorization,
+      rpcs,
+    });
+    return {
+      rpc: (name: string, args: Record<string, unknown>) => {
+        rpcs.push({ name, args });
+        return hoisted.userRpc(name, args);
+      },
+    };
+  },
+}));
+
+import { createRootApp } from "../../_lib/hono/root.js";
+import { payment } from "./app.js";
+
+const app = createRootApp().route("/api", payment);
+const recorded = JSON.parse(
+  readFileSync(
+    new URL(
+      "../../_lib/payment/recorded/complete-refund.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+) as Record<string, Recorded>;
+
+function newKit(): PaymentKit {
+  hoisted.toss.mockReset();
+  hoisted.userRpc.mockReset();
+  const kit = createPaymentKit(hoisted.toss, hoisted.userRpc);
+  kit.state.rpc.fn_idempotency_claim = () => ({
+    data: { state: "claimed" },
+    error: null,
+  });
+  hoisted.current = kit;
+  return kit;
+}
+
+function applyEnv(kit: PaymentKit) {
+  for (const [key, value] of Object.entries({ ...PAYMENT_ENV, ...kit.env })) {
+    vi.stubEnv(key, value);
+  }
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-07T00:00:00Z"));
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "info").mockImplementation(() => {});
+  vi.spyOn(console, "log").mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe("이전 핸들러와 같은 결과", () => {
+  test("시나리오 이름이 겹치지 않는다", () => {
+    assertUniqueNames(completeRefundScenarios);
+  });
+
+  test.each(completeRefundScenarios.map((s) => [s.name, s] as const))(
+    "%s",
+    async (_name, scenario) => {
+      const kit = newKit();
+      scenario.setup(kit);
+      applyEnv(kit);
+      const actual = await requestScenario(
+        app,
+        "/api/complete-refund",
+        scenario,
+      );
+      expectParity(scenario, recorded[scenario.name], actual, effectsOf(kit));
+    },
+  );
+});
+
+describe("Hono 규칙이 강제하는 차이", () => {
+  const first = completeRefundScenarios.find(
+    (scenario) => scenario.name === "문자열 id 도 받는다",
+  );
+  if (!first) throw new Error("기준 시나리오가 없다");
+
+  test("Idempotency-Key 가 없으면 400 IDEMPOTENCY_KEY_REQUIRED 이고 토스를 부르지 않는다", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/complete-refund", {
+      ...first,
+      headers: { "idempotency-key": "" },
+    });
+    expect(actual.status).toBe(400);
+    expect(actual.body).toMatchObject({ code: "IDEMPOTENCY_KEY_REQUIRED" });
+    expect(hoisted.toss).not.toHaveBeenCalled();
+  });
+
+  test("끝난 키는 저장한 응답을 돌려주고 토스를 다시 부르지 않는다", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    applyEnv(kit);
+    kit.state.rpc.fn_idempotency_claim = () => ({
+      data: { state: "done", status: 200, body: { refund: { id: 7 } } },
+      error: null,
+    });
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual).toEqual({ status: 200, body: { refund: { id: 7 } } });
+    expect(hoisted.toss).not.toHaveBeenCalled();
+  });
+
+  test("같은 키가 처리 중이면 409, 다른 본문이면 422 이고 토스를 부르지 않는다", async () => {
+    for (const [state, status, code] of [
+      ["in_flight", 409, "IDEMPOTENCY_KEY_IN_FLIGHT"],
+      ["mismatch", 422, "IDEMPOTENCY_KEY_MISMATCH"],
+    ] as const) {
+      const kit = newKit();
+      first.setup(kit);
+      applyEnv(kit);
+      kit.state.rpc.fn_idempotency_claim = () => ({
+        data: { state },
+        error: null,
+      });
+      const actual = await requestScenario(app, "/api/complete-refund", first);
+      expect(actual.status).toBe(status);
+      expect(actual.body).toMatchObject({ code });
+    }
+    expect(hoisted.toss).not.toHaveBeenCalled();
+  });
+
+  test("토큰이 없으면 401 이고 DB 를 읽지 않는다", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/complete-refund", {
+      ...first,
+      headers: { authorization: "" },
+    });
+    expect(actual.status).toBe(401);
+    expect(kit.state.reads.map((r) => r.table)).not.toContain(
+      "refund_requests",
+    );
+  });
+
+  test("가상계좌 취소를 토스가 INVALID_REFUND_ACCOUNT_INFO 로 거절하면 422 REFUND_ACCOUNT_MISMATCH 이고 완료로 바꾸지 않는다", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    kit.state.rows.refund_requests = () => ({
+      id: 7,
+      order_id: "o1",
+      amount: 5000,
+      reason: "단순 변심",
+      status: "approved",
+      approval_status: "approved",
+      refund_bank: "신한",
+      refund_account: "110123456789",
+      refund_holder: "김학부모",
+    });
+    kit.state.rows.orders = () => ({
+      id: "o1",
+      payment_key: "pk1",
+      raw: { virtualAccount: { bank: "신한" } },
+    });
+    applyEnv(kit);
+    hoisted.toss
+      .mockResolvedValueOnce(new Response(JSON.stringify({ cancels: [] })))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: "INVALID_REFUND_ACCOUNT_INFO",
+            message: "환불 계좌 정보가 일치하지 않습니다.",
+          }),
+          { status: 400 },
+        ),
+      );
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual.status).toBe(422);
+    expect(actual.body).toMatchObject({
+      code: "REFUND_ACCOUNT_MISMATCH",
+      tossCode: "INVALID_REFUND_ACCOUNT_INFO",
+    });
+    expect(hoisted.userRpc).not.toHaveBeenCalled();
+  });
+
+  test("학부모 명의 계좌 신청은 토스를 부르기 전에 409 REFUND_PARENT_ACCOUNT 로 막고 현금 환급으로 안내한다", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    const row = kit.state.rows.refund_requests;
+    kit.state.rows.refund_requests = (...args: unknown[]) => ({
+      ...(row as (...a: unknown[]) => Record<string, unknown>)(...args),
+      account_parent_named: true,
+    });
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual.status).toBe(409);
+    expect(actual.body).toMatchObject({ code: "REFUND_PARENT_ACCOUNT" });
+    expect(hoisted.toss).not.toHaveBeenCalled();
+    expect(hoisted.userRpc).not.toHaveBeenCalled();
+  });
+
+  test("토스 취소 뒤 DB 가 학부모 명의 계좌 카드 완료를 WC156 으로 막으면 한국어 안내를 싣는다(토스 취소는 다시 보내지 않았다)", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    applyEnv(kit);
+    hoisted.toss.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          status: "DONE",
+          cancels: [{ cancelAmount: 5000, cancelReason: "[rr:7] 단순 변심" }],
+        }),
+      ),
+    );
+    hoisted.userRpc.mockResolvedValue({
+      data: null,
+      error: { code: "WC156", message: "parent_named_account_cash_only" },
+    });
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual.status).toBe(409);
+    expect(actual.body).toMatchObject({ code: "WC156" });
+    expect(JSON.stringify(actual.body)).toContain(
+      "학부모 명의 계좌로 받는 환불 신청입니다. 현금 환급으로 처리해 주세요.",
+    );
+    expect(hoisted.toss).toHaveBeenCalledTimes(1);
+  });
+
+  // 시스템 환불은 결제수단과 상관없이 토스 취소로 돌려주고 현금 환급은 토스가 더는 취소할 수 없다고 답한 뒤에만 한다(사용자 결정 2026-12-07).
+  // 그 답을 refund_requests.card_cancel_refused_at 에 남겨 fn_start_cash_refund 가 현금 환급을 허용하게 한다.
+  test.each(["EXCEED_MAX_REFUND_DUE", "NOT_CANCELABLE_PAYMENT"])(
+    "토스가 %s 로 취소를 거절하고 조회가 취소 전이면 취소 불가 시각을 남기고 409 CARD_CANCEL_UNAVAILABLE 이다",
+    async (tossCode) => {
+      const kit = newKit();
+      first.setup(kit);
+      applyEnv(kit);
+      hoisted.toss
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ status: "DONE", cancels: [] })),
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ code: tossCode, message: "x" }), {
+            status: 403,
+          }),
+        );
+      const actual = await requestScenario(app, "/api/complete-refund", first);
+      expect(actual.status).toBe(409);
+      expect(actual.body).toMatchObject({
+        code: "CARD_CANCEL_UNAVAILABLE",
+        tossCode,
+      });
+      expect(kit.state.updates).toEqual([
+        {
+          table: "refund_requests",
+          // 기준 시나리오는 문자열 id 를 보낸다(toss_cancel 저장과 같은 값을 쓴다).
+          filters: { id: "7" },
+          values: { card_cancel_refused_at: "2026-12-07T00:00:00.000Z" },
+        },
+      ]);
+      expect(hoisted.userRpc).not.toHaveBeenCalled();
+    },
+  );
+
+  // 시스템 환불 신청은 학부모 이름으로 만들어 학부모 명의 계좌도 막지 않고 토스에 보낸다. 토스가 계좌를 거절하면 그 답을 남겨 현금 환급으로 넘긴다(가상계좌 신청이 막다른 길이 되지 않게).
+  const systemVirtualAccount = (kit: PaymentKit) => {
+    first.setup(kit);
+    kit.state.rows.refund_requests = () => ({
+      id: 7,
+      order_id: "o1",
+      amount: 5000,
+      reason: "[입금 후 환불]",
+      status: "approved",
+      approval_status: "approved",
+      refund_bank: "88",
+      refund_account: "110123456789",
+      refund_holder: "김학부모",
+      account_parent_named: true,
+      created_by_system: true,
+    });
+    kit.state.rows.orders = () => ({
+      id: "o1",
+      payment_key: "pk1",
+      amount: 5000,
+      raw: { virtualAccount: { bank: "88" } },
+    });
+  };
+
+  test("학부모 명의 계좌의 시스템 신청은 막지 않고 환불계좌를 실어 토스 취소를 보낸다", async () => {
+    const kit = newKit();
+    systemVirtualAccount(kit);
+    applyEnv(kit);
+    hoisted.toss
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "DONE", cancels: [] })),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            cancels: [{ cancelAmount: 5000, cancelReason: "[rr:7] x" }],
+          }),
+        ),
+      );
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual.status).toBe(200);
+    const body = JSON.parse(String(hoisted.toss.mock.calls[1]?.[1]?.body));
+    expect(body.refundReceiveAccount).toEqual({
+      bank: "88",
+      accountNumber: "110123456789",
+      holderName: "김학부모",
+    });
+  });
+
+  // 시스템 신청은 늘 결제 전액을 돌려준다(캐논 결정 2026-12-07). 금액이 주문 금액과 다르면 토스를 부르기 전에 막는다.
+  test("시스템 신청의 금액이 주문 금액과 다르면 409 SYSTEM_REFUND_AMOUNT_FIXED 이고 토스를 부르지 않는다", async () => {
+    const kit = newKit();
+    systemVirtualAccount(kit);
+    kit.state.rows.orders = () => ({
+      id: "o1",
+      payment_key: "pk1",
+      amount: 8000,
+      raw: { virtualAccount: { bank: "88" } },
+    });
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual.status).toBe(409);
+    expect(actual.body).toMatchObject({ code: "SYSTEM_REFUND_AMOUNT_FIXED" });
+    expect(hoisted.toss).not.toHaveBeenCalled();
+    expect(hoisted.userRpc).not.toHaveBeenCalled();
+  });
+
+  test("토스가 시스템 신청의 환불계좌를 거절하면 취소 불가 시각을 남긴다", async () => {
+    const kit = newKit();
+    systemVirtualAccount(kit);
+    applyEnv(kit);
+    hoisted.toss
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "DONE", cancels: [] })),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ code: "INVALID_REFUND_ACCOUNT_INFO", message: "x" }),
+          { status: 400 },
+        ),
+      );
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual.status).toBe(422);
+    expect(actual.body).toMatchObject({ code: "REFUND_ACCOUNT_MISMATCH" });
+    expect(kit.state.updates).toEqual([
+      {
+        table: "refund_requests",
+        filters: { id: "7" },
+        values: { card_cancel_refused_at: "2026-12-07T00:00:00.000Z" },
+      },
+    ]);
+  });
+
+  // 취소 불가 판정은 취소 호출 전 조회가 아니라 거절 뒤 다시 조회한 상태로 한다(그 사이 다른 경로가 취소했을 수 있다, toss-webhook 과 같은 방식).
+  test("거절 뒤 다시 조회해 취소 전일 때만 취소 불가 시각을 남긴다", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    applyEnv(kit);
+    hoisted.toss
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "DONE", cancels: [] })),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ code: "NOT_CANCELABLE_PAYMENT", message: "x" }),
+          { status: 403 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "DONE", cancels: [] })),
+      );
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual.body).toMatchObject({ code: "CARD_CANCEL_UNAVAILABLE" });
+    expect(hoisted.toss).toHaveBeenCalledTimes(3);
+    expect(hoisted.toss.mock.calls[2]?.[1]).not.toHaveProperty("method");
+    expect(kit.state.updates).toEqual([
+      {
+        table: "refund_requests",
+        filters: { id: "7" },
+        values: { card_cancel_refused_at: "2026-12-07T00:00:00.000Z" },
+      },
+    ]);
+  });
+
+  test("거절 뒤 다시 조회한 결제에 이 환불 건의 취소가 있으면 남기지 않고 완료 처리로 맞춘다", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    applyEnv(kit);
+    const mine = { cancelAmount: 5000, cancelReason: "[rr:7] 단순 변심" };
+    hoisted.toss
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "DONE", cancels: [] })),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ code: "NOT_CANCELABLE_PAYMENT", message: "x" }),
+          { status: 403 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "CANCELED", cancels: [mine] })),
+      );
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual.status).toBe(200);
+    expect(kit.state.updates).toEqual([
+      {
+        table: "refund_requests",
+        filters: { id: "7" },
+        values: { toss_cancel: mine },
+      },
+    ]);
+    expect(hoisted.userRpc).toHaveBeenCalledWith(
+      "fn_complete_refund",
+      expect.anything(),
+    );
+  });
+
+  test.each(["CANCELED", "PARTIAL_CANCELED"])(
+    "거절 뒤 다시 조회한 결제가 %s 이고 이 건의 취소가 없으면 남기지 않는다",
+    async (status) => {
+      const kit = newKit();
+      first.setup(kit);
+      applyEnv(kit);
+      hoisted.toss
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ status: "DONE", cancels: [] })),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({ code: "NOT_CANCELABLE_PAYMENT", message: "x" }),
+            { status: 403 },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              status,
+              cancels: [{ cancelAmount: 1000, cancelReason: "[rr:9] 남의 것" }],
+            }),
+          ),
+        );
+      const actual = await requestScenario(app, "/api/complete-refund", first);
+      expect(actual.body).toMatchObject({ code: "TOSS_CANCEL_FAILED" });
+      expect(kit.state.updates).toEqual([]);
+    },
+  );
+
+  test("POST 가 아니면 405 와 Allow", async () => {
+    const kit = newKit();
+    applyEnv(kit);
+    const response = await app.request("/api/complete-refund", {
+      method: "GET",
+      headers: { authorization: "Bearer token" },
+    });
+    expect(response.status).toBe(405);
+    expect(response.headers.get("allow")).toBe("POST");
+  });
+});
+
+describe("토스 호출 옵션", () => {
+  test("토스 호출은 프록시 없이 60초 타임아웃으로 나간다", async () => {
+    const scenario = completeRefundScenarios.find(
+      (s) =>
+        s.name ===
+        "새 취소는 환불 건 고정 Idempotency-Key 와 태그 사유로 나간다",
+    );
+    if (!scenario) throw new Error("기준 시나리오가 없다");
+    const kit = newKit();
+    scenario.setup(kit);
+    applyEnv(kit);
+    await requestScenario(app, "/api/complete-refund", scenario);
+    expect(hoisted.toss).toHaveBeenCalled();
+    for (const [, init] of hoisted.toss.mock.calls) {
+      expect(init).toMatchObject({ direct: true, timeoutMs: 60_000 });
+    }
+  });
+});

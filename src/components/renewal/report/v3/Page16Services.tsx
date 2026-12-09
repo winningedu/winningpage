@@ -51,7 +51,7 @@ export default function Page16Services({ page }: { page: Page16 }) {
             {page.preferences.map((chip) => (
               <li
                 key={chip}
-                className="rounded-full border border-[#e5e5e5] px-3 py-1 text-sm text-ink"
+                className="break-keep rounded-full border border-[#e5e5e5] px-3 py-1 text-sm text-ink"
               >
                 <CopyText text={chip} />
               </li>

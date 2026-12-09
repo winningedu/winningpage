@@ -44,7 +44,12 @@ export default function MyPage() {
   const navigate = useNavigate();
 
   const { user, profile, loading } = useMyPageProfile(navigate);
-  const { orders, refunds, reload: reloadOrders } = useMyPageOrders(user);
+  const {
+    orders,
+    refunds,
+    loadError,
+    reload: reloadOrders,
+  } = useMyPageOrders(user);
   // 스쿨멘토 학적. 입력 안내와 내 정보 행이 같이 쓴다. 위닝은 읽지 않는다.
   const enrollment = useMyEnrollment();
 
@@ -124,12 +129,14 @@ export default function MyPage() {
                 <ParentPaymentsTab
                   orders={orders}
                   refunds={refunds}
+                  loadError={loadError}
                   onRefresh={refreshPayments}
                 />
               ) : (
                 <PaymentsTab
                   orders={orders}
                   refunds={refunds}
+                  loadError={loadError}
                   onRefundSubmitted={reloadOrders}
                 />
               )}

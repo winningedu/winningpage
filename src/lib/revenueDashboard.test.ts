@@ -9,6 +9,7 @@
 import { expect, test } from "vitest";
 import {
   buildDailyTrend,
+  buildOverview,
   buildProgramShare,
   buildRevenueKpis,
   buildSummaryRows,
@@ -28,6 +29,90 @@ const row = (over: Partial<RevenueRowLike> = {}): RevenueRowLike => ({
 });
 
 const SEOUL = "Asia/Seoul";
+
+// REV-01#4 전체 요약. 오늘은 2026-11-04(수)이고 주는 월요일 11-02 부터, 달은 11-01 부터, 해는 01-01 부터다.
+test("전체 요약은 매출, 환불 완료 금액, 순매출 카드 셋에 주간, 월간, 연간 금액을 함께 낸다", () => {
+  const rows = [
+    // 서울 11-04 오전 1시, UTC 로는 11-03. 오늘에 든다.
+    row({
+      paid_at: "2026-11-03T16:00:00Z",
+      paid_amount: 1000,
+      refunded_amount: 100,
+      net_amount: 900,
+    }),
+    // 서울 11-02(월) 0시 직후. 이번 주 첫날이다.
+    row({
+      paid_at: "2026-11-01T15:30:00Z",
+      paid_amount: 2000,
+      refunded_amount: 0,
+      net_amount: 2000,
+    }),
+    // 서울 11-01(일) 23시 30분. 지난주라 주간에서 빠지고 월간에는 든다.
+    row({
+      paid_at: "2026-11-01T14:30:00Z",
+      paid_amount: 4000,
+      refunded_amount: 400,
+      net_amount: 3600,
+    }),
+    // 서울 10-31. 월간에서 빠지고 연간에만 든다.
+    row({
+      paid_at: "2026-10-31T03:00:00Z",
+      paid_amount: 8000,
+      refunded_amount: 0,
+      net_amount: 8000,
+    }),
+    row({
+      paid_at: null,
+      paid_amount: 16000,
+      refunded_amount: 0,
+      net_amount: 16000,
+    }),
+  ];
+
+  expect(buildOverview(rows, "2026-11-04", SEOUL)).toEqual([
+    {
+      key: "sales",
+      label: "주간 / 월간 / 연간 매출",
+      week: 3000,
+      month: 7000,
+      year: 15000,
+    },
+    {
+      key: "refund",
+      label: "주간 / 월간 / 연간 환불 완료 금액",
+      week: 100,
+      month: 500,
+      year: 500,
+    },
+    {
+      key: "net",
+      label: "주간 / 월간 / 연간 순매출",
+      week: 2900,
+      month: 6500,
+      year: 14500,
+    },
+  ]);
+});
+
+test("전체 요약은 오늘 뒤의 결제와 올해 앞의 결제를 세지 않는다", () => {
+  const rows = [
+    row({ paid_at: "2025-12-31T03:00:00Z", paid_amount: 1, net_amount: 1 }),
+    row({ paid_at: "2026-11-05T03:00:00Z", paid_amount: 2, net_amount: 2 }),
+  ];
+
+  const [sales] = buildOverview(rows, "2026-11-04", SEOUL);
+  expect(sales).toMatchObject({ week: 0, month: 0, year: 0 });
+});
+
+test("오늘이 월요일이면 주간은 오늘 하루다", () => {
+  const rows = [
+    row({ paid_at: "2026-11-02T03:00:00Z", paid_amount: 5, net_amount: 5 }),
+    row({ paid_at: "2026-11-01T03:00:00Z", paid_amount: 7, net_amount: 7 }),
+  ];
+
+  const [sales] = buildOverview(rows, "2026-11-02", SEOUL);
+  expect(sales).toMatchObject({ week: 5, month: 12, year: 12 });
+});
 const LOS_ANGELES = "America/Los_Angeles";
 
 test("순매출액은 net_amount 합이다 (paid − refund 재계산이 아니다)", () => {
@@ -146,9 +231,9 @@ test("집계 요약은 원장이 있는 3행만 낸다", () => {
   // 파일18 은 5행이지만 매출조정·매출취소는 원장 자체가 없다(수기 조정 화면은
   // 2026-08-23 삭제). 없는 숫자를 0으로 지어내지 않는다.
   expect(summary.map((entry) => entry.label)).toEqual([
-    "총 매출 건수",
-    "감면 적용 건수",
-    "환불 처리 건수",
+    "총 매출",
+    "감면 적용",
+    "환불 처리",
   ]);
   expect(summary[1]).toMatchObject({ count: 1, amount: 5000 });
   expect(summary[2]).toMatchObject({ count: 1, amount: 1000 });

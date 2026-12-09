@@ -35,7 +35,7 @@ export default function Page03Grades({ page, tocTitle }: Page03GradesProps) {
         lead={page.lead}
       />
       {/* 22 r40-r42 */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {metrics.map(([label, value]) => (
           <ReportCard key={label} title={label}>
             <p className="text-xl font-bold">
@@ -46,7 +46,7 @@ export default function Page03Grades({ page, tocTitle }: Page03GradesProps) {
       </div>
       {/* 22 r43: switch on and q6s answered */}
       {bars && (
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <ReportCard title={L.schoolGrades}>
             <GradeList label={L.schoolGrades} grades={bars.school} />
           </ReportCard>
@@ -80,7 +80,7 @@ export default function Page03Grades({ page, tocTitle }: Page03GradesProps) {
                     <td className="py-2 pr-4 font-semibold">
                       {SUBJECT_LABELS[row.subject]}
                     </td>
-                    <td className="flex items-center gap-2 py-2">
+                    <td className="flex flex-wrap items-center gap-2 py-2">
                       <StatusBadge>{VERDICT_LABELS[row.verdict]}</StatusBadge>
                       <span>
                         <CopyText text={row.text} />

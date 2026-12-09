@@ -65,6 +65,7 @@ beforeEach(() => {
     "admin/members/p-kim": KIM,
     "admin/members/p-kim/links": { items: [] },
     "admin/members/p-kim/orders": { items: [] },
+    "admin/members/p-kim/refunds": { items: [] },
     "admin/tenant-options": {
       items: [
         { id: "t-1", name: "가나고", org_type: "학교", is_catch_all: false },

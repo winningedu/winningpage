@@ -73,6 +73,7 @@ export interface DiagnosisMeta {
 
 export interface CoachingData {
   performanceTasks: {
+    id: string;
     title: string | null;
     subject: string | null;
     done: boolean;
@@ -606,6 +607,7 @@ export async function loadCoachingData(
         }
       : null,
     performanceTasks: perf.map((s) => ({
+      id: s.id,
       title:
         performanceTopics.find((t) => t.id === s.selected_topic_id)?.title ??
         null,

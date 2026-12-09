@@ -1,4 +1,4 @@
-// user() 미들웨어: 로그인 사용자 라우트(defineHandler auth:"user")를 Hono 로 옮긴 것의 동작.
+// user() 미들웨어: 로그인 사용자 라우트의 동작.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createAdminFake } from "../adminRoute.testkit.js";

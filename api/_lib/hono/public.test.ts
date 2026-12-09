@@ -1,4 +1,4 @@
-// publicRoute() 미들웨어: 인증 없는 라우트(defineHandler auth:"none")를 Hono 로 옮긴 것의 동작.
+// publicRoute() 미들웨어: 인증 없는 라우트의 동작.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createAdminFake } from "../adminRoute.testkit.js";

@@ -66,6 +66,10 @@
       "destination": "/api/app"
     },
     {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))checkout(?:/.*)?)",
+      "destination": "/api/app"
+    },
+    {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))goal(?:/.*)?)",
       "destination": "/api/app"
     },
@@ -106,6 +110,10 @@
       "destination": "/api/app"
     },
     {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))(?:complete-refund|confirm-payment|request-enrollment|toss-webhook)/?)",
+      "destination": "/api/app"
+    },
+    {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))(?:create-consult-request|mentor-apply(?:/faq)?|mentor-apply-upload-url)/?)",
       "destination": "/api/app"
     },
@@ -119,7 +127,7 @@
     },
     {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$)).*)",
-      "destination": "/api/router"
+      "destination": "/api/app"
     },
     {
       "source": "/services/goal/reports/:period/:reportId",

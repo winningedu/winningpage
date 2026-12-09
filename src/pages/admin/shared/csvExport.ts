@@ -31,6 +31,8 @@ export function formatValue(
 
   if (type === "boolean") return value ? "사용" : "미사용";
 
+  if (type === "yesNo") return value ? "예" : "아니오";
+
   // 멘토 신청 내역 목록 전용 — 개인정보 최소 노출(팀장 지시). 상세 화면에서는 마스킹 없이
   // 원본 휴대폰번호를 그대로 보여준다.
   if (type === "maskedPhone") {

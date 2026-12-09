@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 
 // 마이페이지 탭바(Figma 3762:18713 학생/멘토, 3762:20390 학부모).
@@ -16,9 +17,51 @@ interface MyPageTabsProps {
 
 export default function MyPageTabs({ tabs, activeTab }: MyPageTabsProps) {
   const [searchParams] = useSearchParams();
+  const navRef = useRef<HTMLElement>(null);
+  const activeLinkRef = useRef<HTMLAnchorElement>(null);
+
+  // 탭 폭이 바뀌는 입력(라벨, 배지)을 한 키로 묶는다. 배지는 마운트 뒤에 로드된다.
+  const layoutKey = tabs
+    .map(
+      (tab) =>
+        `${tab.key}:${tab.label}:${(tab.badges || []).map((b) => `${b.label}${b.count}`).join(",")}`,
+    )
+    .join("|");
+
+  // 활성 탭이 가려져 있으면 탭 줄만 가로로 스크롤한다. scrollIntoView 는
+  // 페이지 세로 스크롤까지 움직일 수 있어 scrollLeft 를 직접 맞춘다.
+  // nav 가 positioned 가 아니라 offsetLeft 는 body 기준이다. rect 로 nav 기준 위치를 구한다.
+  // nav 자체 크기가 바뀌는 경우(회전, 웹폰트 늦은 로드)는 ResizeObserver 로 다시 맞춘다.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: activeTab 과 탭 폭(layoutKey)이 바뀔 때마다 다시 맞춘다
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const center = () => {
+      const link = activeLinkRef.current;
+      if (!link) return;
+      const linkRect = link.getBoundingClientRect();
+      const navRect = nav.getBoundingClientRect();
+      const target =
+        nav.scrollLeft +
+        (linkRect.left - navRect.left) -
+        (nav.clientWidth - linkRect.width) / 2;
+      nav.scrollLeft = Math.min(
+        Math.max(0, nav.scrollWidth - nav.clientWidth),
+        Math.max(0, target),
+      );
+    };
+    center();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(center);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [activeTab, layoutKey]);
 
   return (
-    <nav className="mt-16 flex border-b border-line">
+    <nav
+      ref={navRef}
+      className="mt-16 flex overflow-x-auto border-b border-line"
+    >
       {tabs.map((tab) => {
         const isActive = tab.key === activeTab;
         const params = new URLSearchParams(searchParams);
@@ -27,10 +70,11 @@ export default function MyPageTabs({ tabs, activeTab }: MyPageTabsProps) {
         return (
           <Link
             key={tab.key}
+            ref={isActive ? activeLinkRef : undefined}
             to={{ search: `?${params.toString()}` }}
             replace
             aria-current={isActive ? "page" : undefined}
-            className={`border-b-[0.1875rem] p-6 text-[1.5rem] leading-[1.3] tracking-[-0.02em] transition-colors ${
+            className={`shrink-0 whitespace-nowrap border-b-[0.1875rem] p-3 text-[1.125rem] sm:p-6 sm:text-[1.5rem] leading-[1.3] tracking-[-0.02em] transition-colors ${
               isActive
                 ? "border-primary font-semibold text-primary"
                 : "border-transparent font-medium text-line hover:text-ink"

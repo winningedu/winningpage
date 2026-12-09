@@ -1,9 +1,15 @@
 import { useId } from "react";
 import ImeSafeTextarea from "@/components/admission/editor/ImeSafeTextarea";
 
+interface PreTextBlock {
+  kind: string;
+  text?: string;
+  [key: string]: unknown;
+}
+
 type PreTextBlockEditorProps = {
-  block: { text?: string };
-  onChange: (block: { text?: string }) => void;
+  block: PreTextBlock;
+  onChange: (block: PreTextBlock) => void;
 };
 
 // PreTextBlock 최소 편집기 — textarea 하나(여러 줄 원문 텍스트).

@@ -1,0 +1,105 @@
+// 환불 신청 상태의 화면 라벨, 상태별 처리 버튼, 환불 금액 계산 창의 금액과 제출 검증.
+// 상태 값은 shared/refund/contract.ts 의 refundStatusSchema(DB CHECK)와 같다. 라벨은 기획(REV-02#3, REV-04#5)을 따른다.
+
+import type { RefundDetail } from "../../../../shared/refund/contract.js";
+
+export type RefundAction = "start_review" | "approve" | "reject" | "process";
+
+export type RefundMethod = "card" | "cash";
+
+interface StatusOption {
+  value: string;
+  label: string;
+}
+
+interface PaymentLines {
+  listPrice: number | null;
+  discount: number | null;
+  salePrice: number;
+}
+
+interface RefundSubmit {
+  method: RefundMethod | null;
+  amount: number;
+}
+
+export const METHOD_LABEL: Record<RefundMethod, string> = {
+  card: "카드 환불 (토스페이먼츠 연동)",
+  cash: "현금 환급 (수기 송금)",
+};
+
+export const REFUND_STATUS_OPTIONS: StatusOption[] = [
+  { value: "requested", label: "접수" },
+  { value: "reviewing", label: "검토중" },
+  { value: "approved", label: "승인" },
+  { value: "rejected", label: "반려" },
+  { value: "cash_pending", label: "현금처리중" },
+  { value: "completed", label: "환불완료" },
+  // 이전 화면이 쓰던 값. 새 흐름은 만들지 않지만 남아 있는 행을 읽게 둔다.
+  { value: "processing", label: "처리중" },
+];
+
+export const LEDGER_STATUS_OPTIONS: StatusOption[] = [
+  { value: "completed", label: "처리완료" },
+  { value: "cash_pending", label: "현금처리중" },
+];
+
+/** 환불 신청 목록 줄의 처리 버튼(REV-02#5). 접수는 검토 시작, 검토중은 승인과 반려, 승인과 현금처리중은 환불처리. */
+export function refundActions(status: string): RefundAction[] {
+  if (status === "requested") return ["start_review"];
+  if (status === "reviewing") return ["approve", "reject"];
+  if (["approved", "processing", "cash_pending"].includes(status)) {
+    return ["process"];
+  }
+  return [];
+}
+
+/**
+ * 학생이 결제한 주문의 7일 안 청약철회 신청이 학부모 승인을 기다리는 접수 줄(REV-02#5). 이 줄은 학부모 승인 없이도 반려할 수 있다.
+ * 서버(fn_admin_transition_refund)가 같은 조건을 다시 본다. student_paid 는 신청 목록 뷰(admin_refund_request_entries)가 싣는다.
+ */
+export function awaitsParentApproval(row: Record<string, unknown>): boolean {
+  return (
+    row.status === "requested" &&
+    row.approval_status === "requested" &&
+    row.requested_by === row.student_profile_id &&
+    row.within_withdrawal === true &&
+    row.student_paid === true
+  );
+}
+
+/** 환불 처리 대장 줄의 버튼(REV-04#5). 현금처리중 줄에만 완료 처리가 있다. */
+export function ledgerActions(status: string): "complete_cash"[] {
+  return status === "cash_pending" ? ["complete_cash"] : [];
+}
+
+/** 결제 정보 줄(REV-01-2#3). 값이 없는 칸은 지어내지 않고 비운다. */
+export function paymentLines(
+  order: NonNullable<RefundDetail["order"]>,
+): PaymentLines {
+  return {
+    listPrice: order.list_amount,
+    discount: order.discount_amount,
+    salePrice: order.amount,
+  };
+}
+
+export function formatWon(amount: number): string {
+  return `${amount.toLocaleString("ko-KR")}원`;
+}
+
+/** 승인 버튼 글자(REV-01-2#9). 금액은 최종 환불 금액이다. */
+export function approveButtonLabel(amount: number): string {
+  return `${formatWon(amount)} 환불 승인하기`;
+}
+
+/** 제출 전 검증(REV-01-2#7). 통과하면 null. */
+export function validateRefundSubmit({
+  method,
+  amount,
+}: RefundSubmit): string | null {
+  if (!method) return "환불 방법을 선택해주세요.";
+  if (!Number.isFinite(amount) || amount < 0)
+    return "환불 금액을 확인해주세요.";
+  return null;
+}

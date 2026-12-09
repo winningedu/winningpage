@@ -1,0 +1,919 @@
+{
+  "상품이 없으면 400": {
+    "status": 400,
+    "body": {
+      "error": "선택된 상품이 없습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "id 가 빈 항목은 걸러져 상품 없음 400": {
+    "status": 400,
+    "body": {
+      "error": "선택된 상품이 없습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "items 가 없는 본문은 상품 없음 400": {
+    "status": 400,
+    "body": {
+      "error": "선택된 상품이 없습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "문자열 수량은 400": {
+    "status": 400,
+    "body": {
+      "error": "결제 수량이 올바르지 않습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "소수 수량은 400": {
+    "status": 400,
+    "body": {
+      "error": "결제 수량이 올바르지 않습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "같은 상품이 두 번이면 400": {
+    "status": 400,
+    "body": {
+      "error": "중복된 상품이 포함되어 있습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "토큰이 없으면 401": {
+    "status": 401,
+    "body": {
+      "error": "로그인이 필요합니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "토큰이 없고 상품도 없으면 이전은 400, 새 라우트는 401": {
+    "status": 400,
+    "body": {
+      "error": "선택된 상품이 없습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "만료된 토큰은 401": {
+    "status": 401,
+    "body": {
+      "error": "로그인이 만료되었습니다. 다시 로그인해 주세요."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "QA 학생은 403 이고 주문을 만들지 않는다": {
+    "status": 403,
+    "body": {
+      "error": "QA 계정이라 이 기능은 작동하지 않아요.",
+      "code": "QA_ACCOUNT_RESTRICTED",
+      "detail": "QA 계정이라 이 기능은 작동하지 않아요."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "프로필 조회 오류는 500": {
+    "status": 500,
+    "body": {
+      "error": "결제요청에 실패했습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "학생이 아니면 403": {
+    "status": 403,
+    "body": {
+      "error": "학생 회원만 이용할 수 있습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "학부모 연결 조회 오류는 500": {
+    "status": 500,
+    "body": {
+      "error": "결제요청에 실패했습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "연결된 학부모가 없으면 409 no_linked_parent": {
+    "status": 409,
+    "body": {
+      "error": "no_linked_parent"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "상품 조회 오류는 500": {
+    "status": 500,
+    "body": {
+      "error": "상품 정보를 불러오지 못했습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "판매 중이 아닌 상품이 섞이면 400": {
+    "status": 400,
+    "body": {
+      "error": "판매 중이 아닌 상품이 포함되어 있습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "일반 상품 수량 2 는 400": {
+    "status": 400,
+    "body": {
+      "error": "결제 수량이 올바르지 않습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "추가 이용권 수량 11 은 400": {
+    "status": 400,
+    "body": {
+      "error": "결제 수량이 올바르지 않습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "추가 이용권 수량 0 은 400": {
+    "status": 400,
+    "body": {
+      "error": "결제 수량이 올바르지 않습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "수량을 생략하면 1 이고 금액은 서버가 다시 계산한다": {
+    "status": 200,
+    "body": {
+      "orderId": "order_db",
+      "orderName": "위닝 수행평가",
+      "listAmount": 10000,
+      "discountAmount": 0,
+      "amount": 9000,
+      "parentName": "학부모"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_request_enrollment",
+          "args": {
+            "p_order_id": "order_X",
+            "p_student_profile_id": "student-1",
+            "p_parent_profile_id": "parent-1",
+            "p_customer_email": "s@example.com",
+            "p_order_name": "위닝 수행평가",
+            "p_items": [
+              {
+                "product_id": "p1",
+                "product_slug": "suhaeng-monthly",
+                "service_key": "suhaeng",
+                "name": "위닝 수행평가",
+                "list_price": 10000,
+                "price": 9000,
+                "quantity": 1
+              }
+            ],
+            "p_list_amount": 10000,
+            "p_subtotal": 9000
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "추가 이용권 수량 2 는 금액을 두 배로 계산한다": {
+    "status": 200,
+    "body": {
+      "orderId": "order_db",
+      "orderName": "[추가 1회] 위닝 수행평가",
+      "listAmount": 4000,
+      "discountAmount": 0,
+      "amount": 4000,
+      "parentName": "학부모"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_request_enrollment",
+          "args": {
+            "p_order_id": "order_X",
+            "p_student_profile_id": "student-1",
+            "p_parent_profile_id": "parent-1",
+            "p_customer_email": "s@example.com",
+            "p_order_name": "[추가 1회] 위닝 수행평가",
+            "p_items": [
+              {
+                "product_id": "a1",
+                "product_slug": "suhaeng-extra",
+                "service_key": "suhaeng",
+                "name": "[추가 1회] 위닝 수행평가",
+                "list_price": 2000,
+                "price": 2000,
+                "quantity": 2
+              }
+            ],
+            "p_list_amount": 4000,
+            "p_subtotal": 4000
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "상품 둘이면 주문명은 첫 상품 외 1건이다": {
+    "status": 200,
+    "body": {
+      "orderId": "order_db",
+      "orderName": "위닝 수행평가 외 1건",
+      "listAmount": 16000,
+      "discountAmount": 0,
+      "amount": 15000,
+      "parentName": "학부모"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_request_enrollment",
+          "args": {
+            "p_order_id": "order_X",
+            "p_student_profile_id": "student-1",
+            "p_parent_profile_id": "parent-1",
+            "p_customer_email": "s@example.com",
+            "p_order_name": "위닝 수행평가 외 1건",
+            "p_items": [
+              {
+                "product_id": "p1",
+                "product_slug": "suhaeng-monthly",
+                "service_key": "suhaeng",
+                "name": "위닝 수행평가",
+                "list_price": 10000,
+                "price": 9000,
+                "quantity": 1
+              },
+              {
+                "product_id": "a1",
+                "product_slug": "suhaeng-extra",
+                "service_key": "suhaeng",
+                "name": "[추가 1회] 위닝 수행평가",
+                "list_price": 2000,
+                "price": 2000,
+                "quantity": 3
+              }
+            ],
+            "p_list_amount": 16000,
+            "p_subtotal": 15000
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "연결된 학부모 이름이 없으면 parentName 은 null": {
+    "status": 200,
+    "body": {
+      "orderId": "order_db",
+      "orderName": "위닝 수행평가",
+      "listAmount": 10000,
+      "discountAmount": 0,
+      "amount": 9000,
+      "parentName": null
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_request_enrollment",
+          "args": {
+            "p_order_id": "order_X",
+            "p_student_profile_id": "student-1",
+            "p_parent_profile_id": "parent-1",
+            "p_customer_email": "s@example.com",
+            "p_order_name": "위닝 수행평가",
+            "p_items": [
+              {
+                "product_id": "p1",
+                "product_slug": "suhaeng-monthly",
+                "service_key": "suhaeng",
+                "name": "위닝 수행평가",
+                "list_price": 10000,
+                "price": 9000,
+                "quantity": 1
+              }
+            ],
+            "p_list_amount": 10000,
+            "p_subtotal": 9000
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "RPC 가 WC043 이면 409 duplicate_open_request": {
+    "status": 409,
+    "body": {
+      "error": "duplicate_open_request"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_request_enrollment",
+          "args": {
+            "p_order_id": "order_X",
+            "p_student_profile_id": "student-1",
+            "p_parent_profile_id": "parent-1",
+            "p_customer_email": "s@example.com",
+            "p_order_name": "[추가 1회] 위닝 수행평가",
+            "p_items": [
+              {
+                "product_id": "a1",
+                "product_slug": "suhaeng-extra",
+                "service_key": "suhaeng",
+                "name": "[추가 1회] 위닝 수행평가",
+                "list_price": 2000,
+                "price": 2000,
+                "quantity": 1
+              }
+            ],
+            "p_list_amount": 2000,
+            "p_subtotal": 2000
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "RPC 가 WC042 이면 409 no_linked_parent": {
+    "status": 409,
+    "body": {
+      "error": "no_linked_parent"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_request_enrollment",
+          "args": {
+            "p_order_id": "order_X",
+            "p_student_profile_id": "student-1",
+            "p_parent_profile_id": "parent-1",
+            "p_customer_email": "s@example.com",
+            "p_order_name": "[추가 1회] 위닝 수행평가",
+            "p_items": [
+              {
+                "product_id": "a1",
+                "product_slug": "suhaeng-extra",
+                "service_key": "suhaeng",
+                "name": "[추가 1회] 위닝 수행평가",
+                "list_price": 2000,
+                "price": 2000,
+                "quantity": 1
+              }
+            ],
+            "p_list_amount": 2000,
+            "p_subtotal": 2000
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "RPC 가 WC001 이면 400": {
+    "status": 400,
+    "body": {
+      "error": "결제 금액이 올바르지 않습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_request_enrollment",
+          "args": {
+            "p_order_id": "order_X",
+            "p_student_profile_id": "student-1",
+            "p_parent_profile_id": "parent-1",
+            "p_customer_email": "s@example.com",
+            "p_order_name": "[추가 1회] 위닝 수행평가",
+            "p_items": [
+              {
+                "product_id": "a1",
+                "product_slug": "suhaeng-extra",
+                "service_key": "suhaeng",
+                "name": "[추가 1회] 위닝 수행평가",
+                "list_price": 2000,
+                "price": 2000,
+                "quantity": 1
+              }
+            ],
+            "p_list_amount": 2000,
+            "p_subtotal": 2000
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "RPC 가 WC067 이면 409 addon_requires_live_grant": {
+    "status": 409,
+    "body": {
+      "error": "addon_requires_live_grant"
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_request_enrollment",
+          "args": {
+            "p_order_id": "order_X",
+            "p_student_profile_id": "student-1",
+            "p_parent_profile_id": "parent-1",
+            "p_customer_email": "s@example.com",
+            "p_order_name": "[추가 1회] 위닝 수행평가",
+            "p_items": [
+              {
+                "product_id": "a1",
+                "product_slug": "suhaeng-extra",
+                "service_key": "suhaeng",
+                "name": "[추가 1회] 위닝 수행평가",
+                "list_price": 2000,
+                "price": 2000,
+                "quantity": 1
+              }
+            ],
+            "p_list_amount": 2000,
+            "p_subtotal": 2000
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "RPC 가 WC068 이면 400": {
+    "status": 400,
+    "body": {
+      "error": "결제 수량이 올바르지 않습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_request_enrollment",
+          "args": {
+            "p_order_id": "order_X",
+            "p_student_profile_id": "student-1",
+            "p_parent_profile_id": "parent-1",
+            "p_customer_email": "s@example.com",
+            "p_order_name": "[추가 1회] 위닝 수행평가",
+            "p_items": [
+              {
+                "product_id": "a1",
+                "product_slug": "suhaeng-extra",
+                "service_key": "suhaeng",
+                "name": "[추가 1회] 위닝 수행평가",
+                "list_price": 2000,
+                "price": 2000,
+                "quantity": 1
+              }
+            ],
+            "p_list_amount": 2000,
+            "p_subtotal": 2000
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "RPC 가 WC064 이면 409 범용 실패": {
+    "status": 409,
+    "body": {
+      "error": "결제요청에 실패했습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_request_enrollment",
+          "args": {
+            "p_order_id": "order_X",
+            "p_student_profile_id": "student-1",
+            "p_parent_profile_id": "parent-1",
+            "p_customer_email": "s@example.com",
+            "p_order_name": "[추가 1회] 위닝 수행평가",
+            "p_items": [
+              {
+                "product_id": "a1",
+                "product_slug": "suhaeng-extra",
+                "service_key": "suhaeng",
+                "name": "[추가 1회] 위닝 수행평가",
+                "list_price": 2000,
+                "price": 2000,
+                "quantity": 1
+              }
+            ],
+            "p_list_amount": 2000,
+            "p_subtotal": 2000
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "RPC 가 WC065 이면 409 범용 실패": {
+    "status": 409,
+    "body": {
+      "error": "결제요청에 실패했습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_request_enrollment",
+          "args": {
+            "p_order_id": "order_X",
+            "p_student_profile_id": "student-1",
+            "p_parent_profile_id": "parent-1",
+            "p_customer_email": "s@example.com",
+            "p_order_name": "[추가 1회] 위닝 수행평가",
+            "p_items": [
+              {
+                "product_id": "a1",
+                "product_slug": "suhaeng-extra",
+                "service_key": "suhaeng",
+                "name": "[추가 1회] 위닝 수행평가",
+                "list_price": 2000,
+                "price": 2000,
+                "quantity": 1
+              }
+            ],
+            "p_list_amount": 2000,
+            "p_subtotal": 2000
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "RPC 가 WC066 이면 409 범용 실패": {
+    "status": 409,
+    "body": {
+      "error": "결제요청에 실패했습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_request_enrollment",
+          "args": {
+            "p_order_id": "order_X",
+            "p_student_profile_id": "student-1",
+            "p_parent_profile_id": "parent-1",
+            "p_customer_email": "s@example.com",
+            "p_order_name": "[추가 1회] 위닝 수행평가",
+            "p_items": [
+              {
+                "product_id": "a1",
+                "product_slug": "suhaeng-extra",
+                "service_key": "suhaeng",
+                "name": "[추가 1회] 위닝 수행평가",
+                "list_price": 2000,
+                "price": 2000,
+                "quantity": 1
+              }
+            ],
+            "p_list_amount": 2000,
+            "p_subtotal": 2000
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "RPC 가 그 밖의 오류면 500": {
+    "status": 500,
+    "body": {
+      "error": "결제요청에 실패했습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_request_enrollment",
+          "args": {
+            "p_order_id": "order_X",
+            "p_student_profile_id": "student-1",
+            "p_parent_profile_id": "parent-1",
+            "p_customer_email": "s@example.com",
+            "p_order_name": "[추가 1회] 위닝 수행평가",
+            "p_items": [
+              {
+                "product_id": "a1",
+                "product_slug": "suhaeng-extra",
+                "service_key": "suhaeng",
+                "name": "[추가 1회] 위닝 수행평가",
+                "list_price": 2000,
+                "price": 2000,
+                "quantity": 1
+              }
+            ],
+            "p_list_amount": 2000,
+            "p_subtotal": 2000
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  },
+  "RPC 응답에 amount 가 없으면 500": {
+    "status": 500,
+    "body": {
+      "error": "결제요청에 실패했습니다."
+    },
+    "effects": {
+      "updates": [],
+      "rpcs": [
+        {
+          "name": "fn_is_qa_account",
+          "args": {
+            "p_profile_id": "student-1"
+          }
+        },
+        {
+          "name": "fn_request_enrollment",
+          "args": {
+            "p_order_id": "order_X",
+            "p_student_profile_id": "student-1",
+            "p_parent_profile_id": "parent-1",
+            "p_customer_email": "s@example.com",
+            "p_order_name": "위닝 수행평가",
+            "p_items": [
+              {
+                "product_id": "p1",
+                "product_slug": "suhaeng-monthly",
+                "service_key": "suhaeng",
+                "name": "위닝 수행평가",
+                "list_price": 10000,
+                "price": 9000,
+                "quantity": 1
+              }
+            ],
+            "p_list_amount": 10000,
+            "p_subtotal": 9000
+          }
+        }
+      ],
+      "toss": [],
+      "userClients": []
+    }
+  }
+}

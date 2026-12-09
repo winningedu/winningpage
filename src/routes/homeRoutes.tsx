@@ -2,6 +2,7 @@ import type { RouteObject } from "react-router";
 import { AuthCheckingFallback } from "@/components/routeGuards/RouteGuardUi";
 import { requireAuthMiddleware } from "@/lib/routeMiddleware";
 import Checkout from "@/pages/Checkout";
+import OrderPaymentTerms from "@/pages/checkout/OrderPaymentTerms";
 import Home from "@/pages/Home";
 import Legal from "@/pages/Legal";
 import PaymentFail from "@/pages/PaymentFail";
@@ -30,6 +31,13 @@ const homeRoutes: RouteObject[] = [
   { path: "/privacy", Component: () => <Legal code="privacy_policy" /> },
   { path: "/refund", Component: () => <Legal code="refund_policy" /> },
   { path: "/payment-terms", Component: () => <Legal code="payment_terms" /> },
+  // 주문 계약 내용의 약관 링크. 최신 판이 아니라 이 주문의 결제자가 동의한 판을 보인다. 주문 읽기 권한이 있어야 한다.
+  {
+    path: "/payment-terms/order/:orderId",
+    Component: OrderPaymentTerms,
+    middleware: [requireAuthMiddleware],
+    HydrateFallback: AuthCheckingFallback,
+  },
   {
     path: "/payment-consent",
     Component: () => <Legal code="payment_consent" />,

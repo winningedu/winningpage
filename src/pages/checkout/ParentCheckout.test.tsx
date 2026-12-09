@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -51,6 +52,10 @@ vi.mock("@/hooks/useTermsDocs", () => ({
   useTermsDocs: () => ({ docs: null, loading: false, error: null }),
 }));
 
+vi.mock("@/lib/mypage/hooks", () => ({
+  useMyProfile: () => ({ isPending: false, data: { name: "김학부모" } }),
+}));
+
 vi.mock("@/lib/products", () => ({
   filterOrgProducts: (services: unknown[]) => services,
   useMatchedTenantIds: () => ({ ids: [], loaded: true }),
@@ -62,7 +67,6 @@ vi.mock("@/lib/supabase", () => ({
     auth: {
       getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
     },
-    rpc: vi.fn(),
   },
 }));
 
@@ -73,10 +77,12 @@ vi.mock("@/lib/toss", () => ({
   }),
 }));
 
-function renderCheckout() {
+function renderCheckout(entry = "/checkout/parent?order=o1") {
   render(
-    <MemoryRouter initialEntries={["/checkout/parent?order=o1"]}>
-      <ParentCheckout />
+    <MemoryRouter initialEntries={[entry]}>
+      <QueryClientProvider client={new QueryClient()}>
+        <ParentCheckout />
+      </QueryClientProvider>
     </MemoryRouter>,
   );
 }
@@ -115,5 +121,18 @@ describe("ParentCheckout 결제 시작 이벤트", () => {
     expect(vi.mocked(trackEvent).mock.invocationCallOrder[0]).toBeLessThan(
       mocks.requestPayment.mock.invocationCallOrder[0] as number,
     );
+  });
+});
+
+describe("ParentCheckout consent 진입", () => {
+  it("consent=1 이면 결제 화면이 아니라 동의 화면으로 간다(이 주문은 이미 수락돼 동의할 일이 없다는 안내)", () => {
+    renderCheckout("/checkout?order=o1&consent=1");
+
+    expect(
+      screen.getByText("이미 처리된 결제 요청입니다."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /결제하기$/ }),
+    ).not.toBeInTheDocument();
   });
 });

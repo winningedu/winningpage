@@ -33,6 +33,27 @@ export const revenueRowSchema = z.object({
   refunded_amount: z.number().nullable(),
   revenue_status: z.string(),
   net_amount: z.number().nullable(),
+  // 토스 결제 응답에서 뽑은 결제수단 정보(REV-01#14). 카드사는 코드라 화면이 이름으로 바꾼다.
+  method: z.string().nullable(),
+  card_issuer_code: z.string().nullable(),
+  approve_no: z.string().nullable(),
+  easy_pay_provider: z.string().nullable(),
+  // 수동처리 버튼이 보이는지(REV-01#17). 결제 끝난 주문, 최대 환불 금액 1원 이상, 열린 신청 없음을 DB 함수가 판정한다.
+  manual_refund_available: z.boolean(),
+  // 상태 말(REV-01#12)을 가리는 주문 단위 값. 환불한 금액은 처리완료 환불만 센다. 승인하기가 여는 신청은 학부모 승인이 끝난 열린 신청이다.
+  order_refunded_amount: z.number(),
+  has_open_request: z.boolean(),
+  open_refund_request_id: z.number().nullable(),
+  has_ledger_row: z.boolean(),
+  has_cash_pending: z.boolean(),
+  has_live_pass: z.boolean(),
+  all_passes_revoked: z.boolean(),
+  max_refund_amount: z.number(),
+  // 서버가 정한 상태 말(fn_order_status_words)과 처리 중 수동처리(REV-01#17). 처리 중 줄은 주문마다 하나이고 그 창 키를 싣는다.
+  status_word: z.string().nullable(),
+  status_partial: z.boolean().nullable(),
+  has_processing_manual_refund: z.boolean(),
+  processing_manual_refund_window_key: z.uuid().nullable(),
 });
 
 export const revenueResponseSchema = z.object({

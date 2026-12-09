@@ -46,6 +46,7 @@ const memo = (over: Record<string, unknown>) => ({
   proxy_session_id: null,
   body: "진로 상담 필요",
   request_id: REQUEST_ID,
+  school_year: 2026,
   created_at: "2026-10-28T01:00:00Z",
   hidden_at: null,
   ...over,
@@ -74,6 +75,19 @@ const MEMOS = [
     proxy_session_id: "ps2",
     body: "다른 대행 세션 입력",
     created_at: "2026-10-21T01:00:00Z",
+  }),
+  memo({
+    id: "m7",
+    school_year: 2025,
+    body: "지난 학년도 담임 메모",
+    created_at: "2025-10-01T01:00:00Z",
+  }),
+  memo({
+    id: "m8",
+    school_year: 2025,
+    author_teacher_id: "t-admin",
+    body: "지난 학년도 관리자 메모",
+    created_at: "2025-10-02T01:00:00Z",
   }),
 ];
 
@@ -150,6 +164,18 @@ describe("GET /api/console/memos", () => {
     ]);
   });
 
+  test("a homeroom does not see memos of a past school year", async () => {
+    const ids = (await memosOf()).map((m) => m.id);
+    expect(ids).not.toContain("m7");
+    expect(ids).not.toContain("m8");
+  });
+
+  test("a memo not yet stamped with a school year counts as the current year", async () => {
+    kit.state.rows.teacher_memos = (f) =>
+      matchRows([memo({ id: "old", school_year: null })], f);
+    expect((await memosOf()).map((m) => m.id)).toEqual(["old"]);
+  });
+
   test("opening the list leaves a view audit record and a failing audit write fails the request", async () => {
     const r = await get();
     expect(r.status).toBe(200);
@@ -172,22 +198,29 @@ describe("GET /api/console/memos", () => {
     expect(kit.state.inserts).toEqual([]);
   });
 
-  test("a proxy session sees memos like a school admin, only those written in the same proxy session, and may delete them", async () => {
+  test("a proxy session sees memos like a school admin, the same proxy session's current-year memos and every past-year memo, and may delete only its own", async () => {
     kit.state.actor = schoolAdminActor({
       kind: "hq_proxy",
       teacher_id: null,
       proxy_session_id: "ps1",
     });
     const memos = await memosOf();
-    expect(memos.map((m) => [m.id, m.canDelete])).toEqual([["m5", true]]);
+    expect(memos.map((m) => [m.id, m.canDelete])).toEqual([
+      ["m5", true],
+      ["m8", false],
+      ["m7", false],
+    ]);
     expect(memos[0]?.authorName).toBe("본사 대행");
   });
 
-  test("a school admin sees only the own memos", async () => {
+  test("a school admin sees the own current-year memos and every past-year memo, never others' current-year memos", async () => {
     kit.state.actor = schoolAdminActor({ teacher_id: "t-admin" });
     const memos = await memosOf();
-    expect(memos.map((m) => m.id)).toEqual(["m2"]);
-    expect(memos[0]?.canDelete).toBe(true);
+    expect(memos.map((m) => [m.id, m.canDelete])).toEqual([
+      ["m2", true],
+      ["m8", true],
+      ["m7", false],
+    ]);
   });
 
   test("a missing studentId is 400 and a student out of scope is 404", async () => {
@@ -225,6 +258,7 @@ describe("POST /api/console/memos", () => {
       author_teacher_id: "t-home",
       body: "오늘 상담 내용",
       request_id: REQUEST_ID,
+      school_year: 2026,
     });
     expect(savedOf(r)).toMatchObject({
       id: "new",
@@ -293,6 +327,7 @@ describe("POST /api/console/memos", () => {
       proxy_session_id: "ps1",
       body: "오늘 상담 내용",
       request_id: REQUEST_ID,
+      school_year: 2026,
     });
     expect(savedOf(r)).toMatchObject({
       id: "new",

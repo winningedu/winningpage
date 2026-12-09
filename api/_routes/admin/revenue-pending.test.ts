@@ -84,7 +84,8 @@ describe("GET /api/admin/revenue/pending", () => {
     ]);
     expect(process && argsOf(process, "in")).toEqual([
       "status",
-      ["requested", "processing"],
+      // 처리 대기는 관리자 승인 건과 현금처리중 건이다(REV-01#2 "환불처리"). processing 은 이전 화면의 값이다.
+      ["approved", "processing", "cash_pending"],
     ]);
   });
 

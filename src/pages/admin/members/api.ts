@@ -19,6 +19,7 @@ import {
   memberLinksSchema,
   memberMessagesSchema,
   memberOrdersSchema,
+  memberRefundsSchema,
   memberServicesSchema,
 } from "../../../../shared/members/detail.js";
 
@@ -42,6 +43,7 @@ export const memberKeys = {
   links: (id: string) => ["admin", "members", id, "links"] as const,
   services: (id: string) => ["admin", "members", id, "services"] as const,
   orders: (id: string) => ["admin", "members", id, "orders"] as const,
+  refunds: (id: string) => ["admin", "members", id, "refunds"] as const,
   messages: (id: string) => ["admin", "members", id, "messages"] as const,
   consults: (id: string) => ["admin", "members", id, "consults"] as const,
   consultCounselors: (id: string) =>
@@ -66,6 +68,9 @@ export const fetchMemberServices = (id: string, signal?: AbortSignal) =>
 
 export const fetchMemberOrders = (id: string, signal?: AbortSignal) =>
   api.get(`${one(id)}/orders`, opts(signal)).json(memberOrdersSchema);
+
+export const fetchMemberRefunds = (id: string, signal?: AbortSignal) =>
+  api.get(`${one(id)}/refunds`, opts(signal)).json(memberRefundsSchema);
 
 export const fetchMemberMessages = (id: string, signal?: AbortSignal) =>
   api.get(`${one(id)}/messages`, opts(signal)).json(memberMessagesSchema);

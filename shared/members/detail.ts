@@ -10,6 +10,7 @@ export type MemberTenantBody = z.input<typeof memberTenantBody>;
 export type MemberLinks = z.output<typeof memberLinksSchema>;
 export type MemberServices = z.output<typeof memberServicesSchema>;
 export type MemberOrders = z.output<typeof memberOrdersSchema>;
+export type MemberRefunds = z.output<typeof memberRefundsSchema>;
 export type MemberMessages = z.output<typeof memberMessagesSchema>;
 
 /** 회원 상세 경로가 쓰는 도메인 오류 코드. 문구는 서버가 정한다. */
@@ -92,6 +93,21 @@ export const memberOrdersSchema = z.object({
       method: nullishText,
       paid_at: nullishText,
       created_at: nullishText,
+    }),
+  ),
+});
+
+/** GET /:id/refunds 응답(REV-02#9). 회원이 신청자 또는 이용 학생인 환불 신청. 환불 신청 목록과 같은 칸이되 환불 계좌는 싣지 않는다. */
+export const memberRefundsSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.number(),
+      order_id: z.string(),
+      amount: z.number(),
+      reason: nullishText,
+      status: z.string(),
+      created_at: z.string(),
+      completed_at: nullishText,
     }),
   ),
 });

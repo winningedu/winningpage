@@ -22,13 +22,16 @@ import { knowledgeEval } from "./knowledge-eval.js";
 import { knowledgeItems } from "./knowledge-items.js";
 import { knowledgeSearch } from "./knowledge-search.js";
 import { learningDiagnosis } from "./learning-diagnosis.js";
+import { manualRefunds } from "./manual-refunds.js";
 import { me } from "./me.js";
 import { members } from "./members.js";
 import { membersDetail } from "./members-detail.js";
 import { mentorApplications } from "./mentor-applications.js";
 import { mentorApplicationsDetail } from "./mentor-applications-detail.js";
 import { premiumBook } from "./premium-book.js";
+import { products } from "./products.js";
 import { qna } from "./qna.js";
+import { refundRequests } from "./refund-requests.js";
 import { revenue } from "./revenue.js";
 import { revenuePending } from "./revenue-pending.js";
 import { revenueServices } from "./revenue-services.js";
@@ -41,6 +44,7 @@ import { selfevalSessions } from "./selfeval-sessions.js";
 import { sendMessage } from "./send-message.js";
 import { serviceCreditAdjust } from "./service-credit-adjust.js";
 import { serviceCreditSummary } from "./service-credit-summary.js";
+import { settlements } from "./settlements.js";
 import { staff } from "./staff.js";
 import { staffDetail } from "./staff-detail.js";
 import { students } from "./students.js";
@@ -79,7 +83,10 @@ export const admin = createAdminApp()
   .route("/mentor-applications", mentorApplications)
   .route("/mentor-applications", mentorApplicationsDetail)
   .route("/premium-book", premiumBook)
+  .route("/products", products)
   .route("/qna", qna)
+  .route("/manual-refunds", manualRefunds)
+  .route("/refund-requests", refundRequests)
   .route("/revenue", revenue)
   .route("/revenue", revenuePending)
   .route("/revenue", revenueServices)
@@ -90,6 +97,7 @@ export const admin = createAdminApp()
   .route("/selfeval-recover", selfevalRecover)
   .route("/selfeval-sessions", selfevalSessions)
   .route("/send-message", sendMessage)
+  .route("/settlements", settlements)
   .route("/service-credit-adjust", serviceCreditAdjust)
   .route("/service-credit-summary", serviceCreditSummary)
   .route("/staff", staff)

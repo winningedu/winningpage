@@ -102,8 +102,8 @@ function buildPaymentRows(order: ReceiptOrder): ReceiptRow[] {
   if (isCardPayment && card) {
     pushRow(rows, "카드번호", formatCardNumber(card.number));
     pushRow(rows, "할부", installmentLabel(card.installmentPlanMonths));
-  } else if (virtualAccount) {
-    // 현금성 결제(가상계좌/계좌이체)는 승인번호 대신 입금 계좌 정보를 보여준다.
+  } else if (virtualAccount && order.paid_at) {
+    // 현금성 결제(가상계좌/계좌이체)는 승인번호 대신 입금 계좌 정보를 보여준다. 입금 전에는 상세의 입금 안내 블록에서만 본다.
     pushRow(rows, "입금 계좌", accountLabel(virtualAccount));
     pushRow(rows, "입금자명", virtualAccount.customerName);
 
@@ -167,7 +167,7 @@ function ReceiptSection({
             <dt className="shrink-0 text-[0.875rem] text-ink-sub">
               {row.label}
             </dt>
-            <dd className="truncate text-right text-[0.875rem] text-ink-strong">
+            <dd className="min-w-0 break-keep wrap-anywhere text-right text-[0.875rem] text-ink-strong">
               {row.href ? (
                 <a
                   href={row.href}

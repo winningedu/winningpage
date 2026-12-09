@@ -56,13 +56,13 @@ export default function DiagnosisReportList({
             to={reportHref(report.attempt_id)}
             className="flex items-center justify-between gap-4 rounded-xl border border-[#e5e5e5] px-6 py-5 transition hover:bg-surface-04"
           >
-            <span className="text-[0.9375rem] font-medium text-ink">
+            <span className="break-keep text-[0.9375rem] font-medium text-ink">
               {/* 최신순 목록이라 마지막(가장 오래된) 행이 1회차다. */}
               {reports.length - index}회차 학습진단
               {ROW_SEPARATOR}
               {formatDiagnosedAt(report.diagnosed_at)}
             </span>
-            <span className="text-[0.875rem] font-medium text-accent">
+            <span className="break-keep text-[0.875rem] font-medium text-accent">
               {OPEN_LABEL}
             </span>
           </Link>

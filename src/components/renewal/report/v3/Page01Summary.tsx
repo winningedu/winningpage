@@ -34,7 +34,7 @@ export default function Page01Summary({ page, tocTitle }: Page01SummaryProps) {
         title={page.title}
         lead={page.lead}
       />
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {/* 22 r12-r18 */}
         <ReportCard title={L.profile}>
           <dl className="grid grid-cols-[6rem_1fr] gap-y-2">
@@ -81,7 +81,7 @@ export default function Page01Summary({ page, tocTitle }: Page01SummaryProps) {
         </ReportCard>
       </div>
       {/* 22 r20-r22 */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <ReportCard title={page.kpi1.label}>
           <p className="text-xl font-bold">
             <CopyText text={page.kpi1.area.label} /> {page.kpi1.area.score}
@@ -128,7 +128,7 @@ export default function Page01Summary({ page, tocTitle }: Page01SummaryProps) {
         <p className="text-ink-sub">
           <CopyText text={page.traitIntro} />
         </p>
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {page.traits.map((trait) => (
             <section key={trait.heading} className="flex flex-col gap-1">
               <h4 className="font-semibold">
@@ -142,8 +142,8 @@ export default function Page01Summary({ page, tocTitle }: Page01SummaryProps) {
         </div>
       </ReportCard>
       {/* 22 r27 */}
-      <section className="flex gap-6 rounded-xl bg-navy-ink p-6 text-white">
-        <h3 className="w-24 shrink-0 text-sm">
+      <section className="flex flex-col gap-2 rounded-xl bg-navy-ink p-6 text-white sm:flex-row sm:gap-6">
+        <h3 className="text-sm sm:w-24 sm:shrink-0">
           <CopyText text={page.one.title} />
         </h3>
         <ul className="flex flex-col gap-1 text-base font-semibold">

@@ -29,7 +29,7 @@ export default function InfoRowList({ rows }: InfoRowListProps) {
         >
           <dt className="shrink-0 text-[0.875rem] text-ink-sub">{row.label}</dt>
           <dd
-            className="truncate text-right text-[0.875rem] text-ink-strong"
+            className="min-w-0 break-keep wrap-anywhere text-right text-[0.875rem] text-ink-strong"
             title={typeof row.value === "string" ? row.value : undefined}
           >
             {row.value}

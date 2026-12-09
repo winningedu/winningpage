@@ -9,7 +9,10 @@ import {
   RouterProvider,
 } from "react-router";
 import { AdminSectionRoute } from "@/pages/Admin";
-import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
+import {
+  MenuEditAccessProvider,
+  SectionEditAccessProvider,
+} from "@/pages/admin/shared/sectionEditAccess";
 import { TestQueryProvider } from "./testQuery";
 
 export function renderSectionRoutes(
@@ -20,7 +23,9 @@ export function renderSectionRoutes(
   // 쓰기 흐름을 보는 테스트용 도우미라 edit 권한으로 연다. view 화면은 Admin.viewOnly.test.tsx 가 본다.
   const element = (
     <SectionEditAccessProvider value={true}>
-      <AdminSectionRoute section={section} />
+      <MenuEditAccessProvider value={() => true}>
+        <AdminSectionRoute section={section} />
+      </MenuEditAccessProvider>
     </SectionEditAccessProvider>
   );
   const router = createMemoryRouter(

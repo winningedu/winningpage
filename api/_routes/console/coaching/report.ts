@@ -3,7 +3,7 @@
 // W9b 리포트 보기 전용. 학생이 쓰는 서비스의 가장 최근 저장 리포트를 학생 화면의 리포트 컴포넌트가 읽는 모양으로 돌려준다(인쇄와 내려받기 없음).
 // 저장 값은 계약 스키마로 확인하고, 어긋나면 값 없이 경로만 남기고 404 NO_REPORT 로 답한다.
 // 열람마다 report_view 접근 로그를 남기고(교 #66) 남기지 못하면 500 이라 리포트를 보여 주지 않는다.
-// 범위는 코칭 조회와 같다. 목표관리는 저장된 학습방향 리포트(goal_direction_reports)를 보여 주고, 주간과 월간 성장 리포트는 저장본이 없어 싣지 않는다.
+// 범위는 코칭 조회와 같다. 목표관리는 저장본이 아니라 학생 화면과 같은 월별 성장 리포트를 달(period, YYYY-MM)마다 조립해 보여 주고(기본은 학생 시간대의 이번 달), 주간 리포트는 싣지 않는다.
 
 import { z } from "zod";
 import {
@@ -18,6 +18,7 @@ import { COACHING_ERROR } from "../../../../shared/console/contract.js";
 import { reportPayloadSchema } from "../../../../shared/selfeval/report.js";
 import { diagnosisV3DocumentSchema } from "../../../../src/lib/diagnosis-v3/document.js";
 import { SCHEMA_VERSION } from "../../../../src/lib/diagnosis-v3/version.js";
+import { ymdIn } from "../../../../src/lib/time/day.js";
 import type { Tables } from "../../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import {
@@ -25,10 +26,17 @@ import {
   readLatest,
   readQuery,
 } from "../../../_lib/console/directory.js";
+import { outOfScope } from "../../../_lib/console/scope.js";
 import { loadServiceUsage } from "../../../_lib/console/serviceUsage.js";
 import { requireScopedEnrollment } from "../../../_lib/console/studentScope.js";
-import { formatSubjectBadge } from "../../../_lib/goal/directionReport.js";
-import { directionReportDocumentSchema } from "../../../_lib/goal/directionReportSchema.js";
+import {
+  buildGrowthReport,
+  reportPeriodOptions,
+} from "../../../_lib/goal/growthReport.js";
+import {
+  fetchStudentRow,
+  getStudentTimeZone,
+} from "../../../_lib/goal/repo.js";
 import {
   detailBody,
   type StoredReportRow,
@@ -61,11 +69,6 @@ type PerformanceRow = Pick<
   "score" | "summary" | "sections"
 >;
 
-type DirectionRow = Pick<
-  Tables<"goal_direction_reports">,
-  "source_label" | "payload"
->;
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -83,39 +86,6 @@ const growthViewSchema = growthReportSchema.shape.report;
 
 const GROWTH_REPORT_COLUMNS =
   "id, status, current_step, track, narrative_theme, grade_subthemes, stage, axis_scores, consistency, sections, signals, issued_at, activity_ids, step_state, last_activity_at, created_at";
-
-/**
- * 저장된 학습방향 리포트를 학생 학습방향 리포트 본문의 모양으로 바꾼다(goal/report 와 같은 배지와 요약).
- * 메타는 등급제만 싣는다. payload 가 계약 모양이 아니면 경로만 남기고 undefined 다.
- */
-function directionView(row: DirectionRow) {
-  const parsed = directionReportDocumentSchema.safeParse(row.payload);
-  if (!parsed.success) {
-    logInvalid("goal", parsed.error);
-    return undefined;
-  }
-  const payload = parsed.data;
-  const meta = `${payload.scaleMax}등급제`;
-  return {
-    heading: row.source_label,
-    meta,
-    scaleMax: payload.scaleMax,
-    summary: {
-      meta,
-      typeLabel: payload.studentType.title,
-      body: payload.studentType.summary,
-    },
-    subjects: payload.subjectReports.map((s) => ({
-      key: s.key,
-      name: s.label,
-      grade: s.grade,
-      zoneLabel: s.status,
-      badge: formatSubjectBadge(payload.kind, s.grade, s.percentile),
-      body: s.direction,
-      materials: s.books,
-    })),
-  };
-}
 
 const legacyDiagnosisSchema = z.object({
   payload: z.record(z.string(), z.unknown()),
@@ -145,7 +115,11 @@ const TITLE: Record<ServiceKey, string> = {
  * 리포트가 있는 가장 최근 심화탐구 세션의 설계 리포트와 평가 리포트. 학생 보관함 상세(inquiry/reports)와 같은 도우미로 조립한다.
  * 세션이나 주제가 없으면 null 이다.
  */
-async function loadInquiryReports(admin: Db, studentId: string) {
+async function loadInquiryReports(
+  admin: Db,
+  studentId: string,
+  itemId?: string,
+) {
   const sessions = await readAll<
     Pick<
       Tables<"inquiry_sessions">,
@@ -157,9 +131,13 @@ async function loadInquiryReports(admin: Db, studentId: string) {
     "id, created_at, design_report_id, latest_evaluation_id",
     (q) => q.eq("profile_id", studentId),
   );
-  const newest = sessions
-    .filter((s) => s.design_report_id || s.latest_evaluation_id)
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  // 줄 id 는 이 학생의 세션일 때만 연다. 없으면 리포트가 있는 가장 최근 세션이다.
+  const newest =
+    itemId === undefined
+      ? sessions
+          .filter((s) => s.design_report_id || s.latest_evaluation_id)
+          .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
+      : sessions.find((s) => s.id === itemId);
   if (!newest) return null;
   const row = await loadSession(admin, studentId, newest.id);
   if (!row) return null;
@@ -203,10 +181,45 @@ async function loadInquiryReports(admin: Db, studentId: string) {
   return design || evaluation ? { design, evaluation } : null;
 }
 
+/**
+ * 학생 화면의 월별 성장 리포트와 같은 본문. 학생 시간대의 이번 달이 기본이고, 달은 학생의 선택 목록 안에 있어야 한다(밖이면 범위 밖과 같은 404).
+ * 온보딩을 마친 활성 학생이 아니면 만들 수 없어 null 이다. 시간대를 모르면 기본값 없이 오류가 난다.
+ */
+async function loadGoalMonthlyReport(
+  admin: Db,
+  studentId: string,
+  period?: string,
+) {
+  const student = await fetchStudentRow(admin, studentId);
+  if (!student?.onboarded_at || student.status !== "active") return null;
+  const timeZone = await getStudentTimeZone(admin, studentId);
+  const nowYmd = ymdIn(new Date(), timeZone);
+  const options = reportPeriodOptions({
+    type: "monthly",
+    student,
+    nowYmd,
+    timeZone,
+  });
+  if (period !== undefined && !options.some((o) => o.value === period)) {
+    throw outOfScope();
+  }
+  return buildGrowthReport({
+    supabaseAdmin: admin,
+    profileId: studentId,
+    student,
+    type: "monthly",
+    periodParam: period,
+    nowYmd,
+    timeZone,
+  });
+}
+
 export async function loadServiceReport(
   admin: Parameters<typeof readAll>[0],
   service: ServiceKey,
   studentId: string,
+  itemId?: string,
+  period?: string,
 ): Promise<ReportView | null> {
   switch (service) {
     case "diagnosis": {
@@ -262,7 +275,10 @@ export async function loadServiceReport(
         admin,
         "growth_reports",
         GROWTH_REPORT_COLUMNS,
-        (q) => q.eq("profile_id", studentId).eq("status", "completed"),
+        (q) => {
+          const owned = q.eq("profile_id", studentId).eq("status", "completed");
+          return itemId === undefined ? owned : owned.eq("id", itemId);
+        },
       );
       if (!row) return null;
       const ids = row.activity_ids ?? [];
@@ -299,10 +315,14 @@ export async function loadServiceReport(
       );
       const ids = sessions.map((s) => s.id);
       if (ids.length === 0) return null;
+      // 줄 id 는 이 학생의 세션일 때만 연다(남의 세션 id 는 없는 것과 같다).
+      if (itemId !== undefined && !ids.includes(itemId)) return null;
       const newest = await readLatest<
         Pick<Tables<"performance_reports">, "session_id">
       >(admin, "performance_reports", "session_id", (q) =>
-        q.in("session_id", ids).in("report_type", ["design", "evaluation"]),
+        q
+          .in("session_id", itemId === undefined ? ids : [itemId])
+          .in("report_type", ["design", "evaluation"]),
       );
       if (!newest) return null;
       const latestOf = (reportType: string) =>
@@ -337,7 +357,7 @@ export async function loadServiceReport(
       return { service, title: TITLE[service], ...parsed.data };
     }
     case "inquiry": {
-      const view = await loadInquiryReports(admin, studentId);
+      const view = await loadInquiryReports(admin, studentId, itemId);
       if (!view) return null;
       const parsed = inquiryViewSchema.safeParse(view);
       if (!parsed.success) {
@@ -355,10 +375,11 @@ export async function loadServiceReport(
       );
       const ids = sessions.map((s) => s.id);
       if (ids.length === 0) return null;
+      if (itemId !== undefined && !ids.includes(itemId)) return null;
       const { data, error } = await readQuery<
         Pick<Tables<"selfeval_report_views">, "payload">
       >(admin, "selfeval_report_views", "payload")
-        .in("session_id", ids)
+        .in("session_id", itemId === undefined ? ids : [itemId])
         .eq("status", "ready")
         .order("built_at", { ascending: false })
         .limit(1);
@@ -373,32 +394,19 @@ export async function loadServiceReport(
       return { service, title: TITLE[service], report: parsed.data };
     }
     case "goal": {
-      const [naesin, jungsi] = await Promise.all([
-        readLatest<DirectionRow>(
-          admin,
-          "goal_direction_reports",
-          "source_label, payload",
-          (q) => q.eq("profile_id", studentId).eq("kind", "naesin"),
-        ),
-        readLatest<DirectionRow>(
-          admin,
-          "goal_direction_reports",
-          "source_label, payload",
-          (q) => q.eq("profile_id", studentId).eq("kind", "jungsi"),
-        ),
-      ]);
-      if (!naesin && !jungsi) return null;
-      const naesinView = naesin ? directionView(naesin) : null;
-      const jeongsiView = jungsi ? directionView(jungsi) : null;
-      if (naesinView === undefined || jeongsiView === undefined) return null;
-      return {
-        service,
-        title: TITLE[service],
-        naesin: naesinView,
-        jeongsi: jeongsiView,
-      };
+      const report = await loadGoalMonthlyReport(admin, studentId, period);
+      return report ? { service, title: TITLE[service], report } : null;
     }
   }
+}
+
+/** 열람 로그의 meta. 줄 id 로 열었으면 id 를, 목표관리는 실제로 보여 준 달을 함께 남긴다. */
+function auditMeta(report: ReportView, itemId: string | undefined) {
+  if (itemId !== undefined) return { service: report.service, itemId };
+  if (report.service === "goal") {
+    return { service: report.service, period: report.report.activePeriod };
+  }
+  return { service: report.service };
 }
 
 const guard = consoleAuth({
@@ -412,14 +420,16 @@ export const coachingReport = consoleFactory
   .get("/", guard, validate("query", coachingReportQuerySchema), async (c) => {
     const actor = c.var.consoleActor;
     const admin = c.var.supabaseAdmin;
-    const { studentId, service } = c.req.valid("query");
+    const { studentId, service, itemId, period } = c.req.valid("query");
     await requireScopedEnrollment(admin, actor, studentId);
 
     const used =
       (await loadServiceUsage(admin, [studentId])).get(studentId) ?? [];
     const report = used.includes(service)
-      ? await loadServiceReport(admin, service, studentId)
+      ? await loadServiceReport(admin, service, studentId, itemId, period)
       : null;
+    // 줄 id 로 연 리포트가 없으면 남의 줄이거나 없는 줄이라 범위 밖과 같은 404 NOT_FOUND 로 답한다(있는지 알려 주지 않는다).
+    if (!report && itemId !== undefined) throw outOfScope();
     if (!report) {
       throw new ProblemError(
         404,
@@ -434,7 +444,7 @@ export const coachingReport = consoleFactory
         action: "report_view",
         resourceKey: "coachingReport",
         targetId: studentId,
-        meta: { service },
+        meta: auditMeta(report, itemId),
       },
     );
     return c.json(report);

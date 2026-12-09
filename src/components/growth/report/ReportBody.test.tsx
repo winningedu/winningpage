@@ -56,6 +56,13 @@ function detail(over: Record<string, unknown> = {}): ReportDetail {
   } as ReportDetail;
 }
 
+describe("ReportBody 줄바꿈", () => {
+  it("본문 루트가 한국어를 어절 단위로만 줄바꿈한다", () => {
+    const { container } = render(<ReportBody detail={detail()} />);
+    expect(container.firstElementChild).toHaveClass("break-keep");
+  });
+});
+
 describe("ReportBody", () => {
   it("한눈에 카드 6개를 그대로 그린다", () => {
     render(<ReportBody detail={detail()} />);
@@ -117,6 +124,33 @@ describe("ReportBody", () => {
       "2부 위닝 A부터 E 5축 진단 (1항목)",
       "3부 남은 기간 설계 (1항목)",
     ]);
+  });
+
+  it("배지와 근거 수는 줄을 바꾸지 않는다", () => {
+    render(
+      <ReportBody
+        detail={detail({
+          sections: [
+            section({
+              id: "1-2",
+              title: "장기 목표",
+              evidence_ids: ["a", "b", "c"],
+            }),
+            section({
+              id: "3-11",
+              title: "목록",
+              format: "list",
+              body: { items: [{ text: "항목A", evidence_ids: ["x"] }] },
+            }),
+          ],
+        })}
+      />,
+    );
+    const card = screen.getByLabelText("1-2 장기 목표");
+    for (const text of ["서술", "확인된 사실", "근거 3건"]) {
+      expect(within(card).getByText(text)).toHaveClass("whitespace-nowrap");
+    }
+    expect(screen.getByText("근거 1건")).toHaveClass("whitespace-nowrap");
   });
 
   it("섹션 카드에 번호 제목 형식 배지 근거 수를 표시하고 근거 0이면 생략한다", () => {

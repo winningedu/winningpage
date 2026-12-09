@@ -7,6 +7,18 @@ import { PLAN_LABELS, REPORT_LABELS } from "./parts/labels";
 
 vi.mock("@/config/site", () => ({ site: { brandName: "TEST" } }));
 
+describe("Page11Plan 줄바꿈", () => {
+  it("표 칸의 한국어 낱말은 가운데서 끊기지 않는다", () => {
+    const { container } = render(<Page11Plan page={p11} />);
+    const cells = container.querySelectorAll(
+      'th[class*="e5e5e5"], td[class*="e5e5e5"]',
+    );
+    expect(cells.length).toBeGreaterThan(4);
+    for (const cell of cells)
+      expect(cell, cell.outerHTML).toHaveClass("break-keep");
+  });
+});
+
 describe("Page11Plan (22 r101-r107)", () => {
   it("renders head, urgency, events, the 3 x 4 table, numbers, tips and checkpoints", () => {
     render(<Page11Plan page={p11} />);
@@ -106,5 +118,14 @@ describe("Page11Plan without reduced weeks", () => {
     const weeks = p11.table.weeks.map((w) => ({ ...w, reduced: false }));
     render(<Page11Plan page={{ ...p11, table: { ...p11.table, weeks } }} />);
     expect(screen.queryByText(PLAN_LABELS.reducedWeek)).toBeNull();
+  });
+});
+
+describe("Page11Plan 좁은 화면", () => {
+  it("주차 표는 휴대폰에서 최소 폭을 지키고 자기 상자 안에서만 가로로 밀린다", () => {
+    render(<Page11Plan page={p11} />);
+    const table = screen.getByRole("table");
+    expect(table).toHaveClass("min-w-[32rem]", "sm:min-w-0");
+    expect(table.parentElement).toHaveClass("overflow-x-auto");
   });
 });

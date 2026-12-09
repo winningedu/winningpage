@@ -277,6 +277,15 @@ end $$;
 -- 어드민(완료·재산정 RPC 호출자).
 do $$ begin perform pg_temp.mk_user('admin@t.local', 'admin', null); end $$;
 
+-- 완료 RPC 는 fn_admin_can('refundRequests','edit') 로 권한을 본다. 같은 방식으로 권한을 준다.
+insert into public.admin_resources (key, group_title, label)
+values ('refundRequests', 'ver10-spec', '환불 처리')
+on conflict (key) do nothing;
+insert into public.admin_members (profile_id, status)
+select id, 'active' from public.profiles where email = 'admin@t.local';
+insert into public.admin_member_permissions (profile_id, resource_key, level)
+select id, 'refundRequests', 'edit' from public.profiles where email = 'admin@t.local';
+
 -- ---------------------------------------------------------------------
 -- T1~T13 — 산정(fn_refund_quote) 단언. 기준 시각 2026-09-01 12:00 KST.
 -- ---------------------------------------------------------------------

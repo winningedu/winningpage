@@ -3,7 +3,7 @@
 // 서버 안내만 role="alert"로 보인다.
 
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock("@/config/site", () => ({
@@ -57,6 +57,7 @@ function mockServer(overrides: Record<string, unknown> = {}) {
     "admin/members/p-student": KIM,
     "admin/members/p-student/links": { items: [] },
     "admin/members/p-student/orders": { items: [] },
+    "admin/members/p-student/refunds": { items: [] },
     "admin/tenant-options": { items: [] },
     ...overrides,
   });
@@ -97,7 +98,9 @@ test("결제내역 표의 머리글은 scope=col이다", async () => {
   await openDetail();
   fireEvent.click(await screen.findByRole("tab", { name: "결제내역" }));
 
-  const header = await screen.findByRole("columnheader", { name: "주문번호" });
+  const header = within(
+    await screen.findByRole("region", { name: "결제 내역" }),
+  ).getByRole("columnheader", { name: "주문번호" });
   expect(header).toHaveAttribute("scope", "col");
 });
 
@@ -105,7 +108,9 @@ test("결제내역 표는 이름 붙은 가로 스크롤 영역 안에 있고 �
   await openDetail();
   fireEvent.click(await screen.findByRole("tab", { name: "결제내역" }));
 
-  const header = await screen.findByRole("columnheader", { name: "주문번호" });
+  const header = within(
+    await screen.findByRole("region", { name: "결제 내역" }),
+  ).getByRole("columnheader", { name: "주문번호" });
   const region = screen.getByRole("region", { name: "결제 내역" });
   expect(region).toContainElement(header);
   expect(header.closest("table")).toHaveClass("break-keep");

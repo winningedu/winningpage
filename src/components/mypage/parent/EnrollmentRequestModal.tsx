@@ -5,7 +5,9 @@ import ModalFooter from "@/components/mypage/modal/ModalFooter";
 import RejectReasonField from "@/components/mypage/modal/RejectReasonField";
 import OrderAmountBreakdown from "@/components/mypage/OrderAmountBreakdown";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { supabase } from "@/lib/supabase";
+import { useRespondEnrollment } from "@/lib/checkout/hooks";
+import { ApiError } from "@/lib/http/client";
+import { CHECKOUT_CODE } from "../../../../shared/checkout/codes.js";
 
 // 학부모 결제요청 확인 모달 — 자녀가 올린 결제 요청을 결제하거나 반려한다.
 //
@@ -15,18 +17,21 @@ import { supabase } from "@/lib/supabase";
 // 영원히 남거나 둘 중 하나). 서버에는 이미 fn_respond_enrollment(p_approve
 // =false)가 있어서 화면만 붙였다. 노출 문구는 전부 신규 카피 — 승인 필요.
 //
-// 버튼은 [닫기|반려|결제] 3개 고정 — approval_status 와 무관하다. 서버가
+// 버튼은 [닫기|반려|결제]가 기본이다. 학부모가 결제 없이 동의만 하는 길(1-1 (가))이 생겨, 승인 전 주문에는 [동의]가 더해지고
+// 동의만 한 주문(approval_method='consent_only')은 학생만 결제하므로 [결제]가 빠진다(반려는 그대로 된다). 서버가
 // sql/86 부터 반려를 approved 건까지 허용해서(수락은 했지만 아직 결제 전),
 // 화면에서 분기해 숨길 이유가 없어졌다. 반려 사유는 서버가 필수로 요구한다
 // (WC025) — 자녀가 왜 반려됐는지 알아야 다시 신청할 수 있기 때문이다.
 // 학생 쪽 뱃지 문구가 "학부모 반려"라 거절이 아닌 반려가 정본 용어.
 
-const RESPOND_ERROR_TEXT = {
-  WC021: "요청을 찾을 수 없습니다.",
-  WC022: "이 요청에 응답할 권한이 없습니다.",
-  WC023: "이미 처리된 요청입니다.",
-  WC040: "이미 처리된 요청입니다.",
-  WC025: "반려 사유를 입력해 주세요.",
+const REASON_REQUIRED_TEXT = "반려 사유를 입력해 주세요.";
+const RESPOND_ERROR_TEXT: Record<string, string> = {
+  [CHECKOUT_CODE.ORDER_NOT_FOUND]: "요청을 찾을 수 없습니다.",
+  [CHECKOUT_CODE.NOT_ORDER_PARENT]: "이 요청에 응답할 권한이 없습니다.",
+  [CHECKOUT_CODE.ORDER_NOT_PENDING]: "이미 처리된 요청입니다.",
+  [CHECKOUT_CODE.REJECT_REASON_REQUIRED]: REASON_REQUIRED_TEXT,
+  [CHECKOUT_CODE.PAYMENT_IN_PROGRESS]:
+    "학생이 지금 결제하고 있어 반려할 수 없습니다.",
 };
 const RESPOND_UNKNOWN_ERROR_TEXT =
   "처리에 실패했습니다. 잠시 후 다시 시도해 주세요.";
@@ -36,6 +41,7 @@ type EnrollmentOrder = {
   order_name?: string | null;
   amount: number;
   approval_status?: string;
+  approval_method?: string;
   student_profile_id?: string;
   order_items?: {
     name: string;
@@ -75,40 +81,40 @@ export default function EnrollmentRequestModal({
 
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
-  const [saving, setSaving] = useState(false);
+  const respond = useRespondEnrollment();
+  const saving = respond.isPending;
   const [errorMsg, setErrorMsg] = useState("");
 
   const reject = useCallback(async () => {
     if (!order?.id || saving) return;
     const trimmed = reason.trim();
     if (!trimmed) {
-      setErrorMsg(RESPOND_ERROR_TEXT.WC025);
+      setErrorMsg(REASON_REQUIRED_TEXT);
       return;
     }
 
-    setSaving(true);
     setErrorMsg("");
 
-    const { error } = await supabase.rpc("fn_respond_enrollment", {
-      p_order_id: order.id,
-      p_approve: false,
-      p_reject_reason: trimmed,
-      // p_coupon_ids는 DEFAULT NULL이 있는 optional 인자 — 거절 흐름에서는
-      // 의미가 없어 인자 자체를 생략한다(과거 명시적 null 전달과 런타임 동일).
-    });
-
-    setSaving(false);
-
-    if (error) {
+    try {
+      // couponIds 는 수락에만 쓴다, 반려 흐름에서는 키 자체를 생략한다.
+      await respond.mutateAsync({
+        orderId: order.id,
+        approve: false,
+        rejectReason: trimmed,
+      });
+    } catch (error) {
       console.error("결제 요청 거절 실패:", error);
-      setErrorMsg(RESPOND_ERROR_TEXT[error.code] || RESPOND_UNKNOWN_ERROR_TEXT);
+      setErrorMsg(
+        (error instanceof ApiError && RESPOND_ERROR_TEXT[error.code]) ||
+          RESPOND_UNKNOWN_ERROR_TEXT,
+      );
       return;
     }
 
     setRejecting(false);
     setReason("");
     onRejected?.();
-  }, [order, saving, reason, onRejected]);
+  }, [order, saving, reason, onRejected, respond]);
 
   if (!open || !order) return null;
 
@@ -161,13 +167,32 @@ export default function EnrollmentRequestModal({
                 variant: "destructive-outline",
                 onClick: () => setRejecting(true),
               },
-              {
-                key: "pay",
-                label: "결제",
-                variant: "primary",
-                onClick: () =>
-                  navigate(`/checkout?order=${encodeURIComponent(order.id)}`),
-              },
+              ...(order.approval_status === "requested"
+                ? [
+                    {
+                      key: "consent",
+                      label: "동의",
+                      variant: "primary" as const,
+                      onClick: () =>
+                        navigate(
+                          `/checkout?order=${encodeURIComponent(order.id)}&consent=1`,
+                        ),
+                    },
+                  ]
+                : []),
+              ...(order.approval_method === "consent_only"
+                ? []
+                : [
+                    {
+                      key: "pay",
+                      label: "결제",
+                      variant: "primary" as const,
+                      onClick: () =>
+                        navigate(
+                          `/checkout?order=${encodeURIComponent(order.id)}`,
+                        ),
+                    },
+                  ]),
             ]}
           />
         )

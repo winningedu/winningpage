@@ -5,8 +5,6 @@
 // 위닝 DB 에서는 qa_accounts 가 비어 있어 isQaAccount 가 항상 false 이고 동작은 달라지지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { VercelResponse } from "@vercel/node";
-import { type ErrorShape, sendError } from "./httpResponse.js";
 import { getBearerToken } from "./serviceAccess.js";
 
 export const QA_ACCOUNT_MESSAGE = "QA 계정이라 이 기능은 작동하지 않아요.";
@@ -19,10 +17,12 @@ export type QaBlockCode =
   | typeof QA_ACCOUNT_READ_ONLY_CODE
   | typeof QA_ACCOUNT_RESTRICTED_CODE;
 
-/** 라우트가 던지면 defineHandler 가 403 으로 바꿔 응답한다. */
+/** 라우트가 던지면 Hono 미들웨어가 403 으로 바꿔 응답한다. */
 export class QaBlockedError extends Error {
-  constructor(readonly code: QaBlockCode) {
+  readonly code: QaBlockCode;
+  constructor(code: QaBlockCode) {
     super(QA_ACCOUNT_MESSAGE);
+    this.code = code;
   }
 }
 
@@ -70,15 +70,6 @@ export async function assertNotQaAccount(
 /** QA 차단 403 바디에 얹는 멤버. 어떤 에러 바디 형태든 최상위에 code 와 detail 을 함께 싣는다(Hono 쪽도 이것을 쓴다). */
 export function qaBlockedExtra(code: string): Record<string, unknown> {
   return { code, detail: QA_ACCOUNT_MESSAGE };
-}
-
-/** 403 응답. */
-export function sendQaBlocked(
-  res: VercelResponse,
-  shape: ErrorShape,
-  code: string,
-): void {
-  sendError(res, shape, 403, QA_ACCOUNT_MESSAGE, code, qaBlockedExtra(code));
 }
 
 /**

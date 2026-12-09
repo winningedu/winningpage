@@ -97,6 +97,17 @@ describe("EvaluationBody 평가표", () => {
     expect(within(table).getAllByText("요건 4개 모두 충족")).toHaveLength(6);
   });
 
+  test("점수 칸과 수준 칸은 줄을 바꾸지 않고 다른 칸은 그대로 둔다", () => {
+    render(<EvaluationBody evaluation={evaluation()} />);
+    const table = screen.getByRole("table", { name: "평가표" });
+    const [score] = within(table).getAllByText("10 / 25");
+    const [level] = within(table).getAllByText("수준 4");
+    expect(score?.closest("td")?.className).toContain("whitespace-nowrap");
+    expect(level?.closest("td")?.className).toContain("whitespace-nowrap");
+    const [met] = within(table).getAllByText("요건 4개 모두 충족");
+    expect(met?.closest("td")?.className).not.toContain("whitespace-nowrap");
+  });
+
   test("산식 문구를 보여 준다", () => {
     render(<EvaluationBody evaluation={evaluation()} />);
     expect(screen.getByText(/항목 점수 = 배점 × 수준 ÷ 4/)).toBeVisible();
@@ -184,6 +195,86 @@ describe("EvaluationBody 먼저 고칠 것", () => {
   });
 });
 
+describe("EvaluationBody 본문 줄바꿈", () => {
+  test("본문 루트가 한국어를 어절 단위로만 줄바꿈한다", () => {
+    const { container } = render(<EvaluationBody evaluation={evaluation()} />);
+    expect(container.firstElementChild).toHaveClass("break-keep");
+  });
+});
+
+describe("EvaluationBody 짧은 글자는 낱말 가운데서 줄을 바꾸지 않는다", () => {
+  const NOWRAP = "whitespace-nowrap";
+
+  test("수준 배지와 점수 칸, 표 머리 칸은 줄을 바꾸지 않는다", () => {
+    render(<EvaluationBody evaluation={evaluation()} />);
+    const table = screen.getByRole("table", { name: "평가표" });
+    expect(within(table).getAllByText("수준 4")[0]?.className).toContain(
+      NOWRAP,
+    );
+    for (const name of ["평가 항목", "점수", "수준", "충족과 미충족"]) {
+      expect(
+        within(table).getByRole("columnheader", { name }).className,
+      ).toContain(NOWRAP);
+    }
+  });
+
+  test("평가 항목 이름은 낱말 사이에서만 줄을 바꾼다", () => {
+    render(<EvaluationBody evaluation={evaluation()} />);
+    const table = screen.getByRole("table", { name: "평가표" });
+    const label = within(table).getAllByRole("rowheader")[0];
+    expect(label?.className).toContain("break-keep");
+    expect(label?.className).not.toContain(NOWRAP);
+  });
+
+  test("먼저 고칠 것 표의 머리 칸과 위치 칸은 줄을 바꾸지 않는다", () => {
+    render(
+      <EvaluationBody
+        evaluation={evaluation({
+          fixFirst: [
+            {
+              location: "III",
+              problem: "규모 보정 과정이 한 줄뿐",
+              impact: "폐사율 비교의 근거가 약해짐",
+              action: "사육두수로 나눈 과정을 적기",
+              check: "계산식이 본문에 있는가",
+            },
+          ],
+        })}
+      />,
+    );
+    const table = screen.getByRole("table", { name: "먼저 고칠 것" });
+    for (const name of ["위치", "확인 기준"]) {
+      expect(
+        within(table).getByRole("columnheader", { name }).className,
+      ).toContain(NOWRAP);
+    }
+    expect(within(table).getByText("Ⅲ절").className).toContain(NOWRAP);
+    expect(
+      within(table).getByText("규모 보정 과정이 한 줄뿐").className,
+    ).not.toContain(NOWRAP);
+  });
+
+  test("글자가 든 알약 칩은 모두 줄을 바꾸지 않거나 낱말 사이에서만 바꾼다", () => {
+    const { container } = render(<EvaluationBody evaluation={evaluation()} />);
+    const chips = Array.from(container.querySelectorAll(".rounded-full"));
+    expect(chips.length).toBeGreaterThan(5);
+    for (const chip of chips) {
+      expect(
+        chip.classList.contains("whitespace-nowrap") ||
+          chip.classList.contains("break-keep"),
+        chip.outerHTML,
+      ).toBe(true);
+    }
+  });
+
+  test("충족 배지도 줄을 바꾸지 않는다", () => {
+    render(<EvaluationBody evaluation={evaluation()} />);
+    expect(screen.getByText(/충족$/, { selector: "span" }).className).toContain(
+      NOWRAP,
+    );
+  });
+});
+
 describe("EvaluationBody 필수 수정 목록", () => {
   test("mustFix 가 없으면 그리지 않는다", () => {
     render(<EvaluationBody evaluation={evaluation()} />);
@@ -248,6 +339,9 @@ describe("EvaluationBody 출처 확인", () => {
     expect(within(table).getByText("사용자 제공 미확인")).toBeVisible();
     expect(within(table).getByText("직접 확인해 주세요")).toBeVisible();
     expect(within(table).getByText("검색 예정")).toBeVisible();
+    expect(within(table).getByText("검색 예정").className).toContain(
+      "whitespace-nowrap",
+    );
   });
 
   test("자료가 없으면 표 대신 안내", () => {

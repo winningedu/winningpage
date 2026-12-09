@@ -1,4 +1,4 @@
-// 관리자 요청(쓰기와 조회)의 감사 행(admin_access_logs)을 만들고 적재한다. defineHandler 가 응답 뒤에 부른다.
+// 관리자 요청(쓰기와 조회)의 감사 행(admin_access_logs)을 만들고 적재한다. Hono 관리자 미들웨어가 응답 뒤에 부른다.
 // 쓰기가 서비스 롤로 나가 DB 트리거가 auth.uid() 를 못 보므로, 누가 어느 메뉴를 바꿨는지는 여기서 남긴다.
 // 조회도 남긴다: 개인정보의 안전성 확보조치 기준의 접속기록은 처리한 업무에 조회를 포함한다.
 // 요청 본문, 응답 본문, 쿼리 값, user agent 는 싣지 않는다(개인정보가 섞일 수 있다).
@@ -11,7 +11,7 @@ import { scheduleAfterResponse } from "../afterResponse.js";
 
 /** 감사 행에 쓰는 요청 값. VercelRequest 와 Hono 미들웨어(api/_lib/hono/admin.ts)가 같은 모양으로 넘긴다. */
 export type AuditRequest = Pick<VercelRequest, "method" | "url" | "headers"> & {
-  /** 경로 값(dispatch 가 담은 req.query 또는 Hono 경로 파라미터). */
+  /** 경로 값(Hono 경로 파라미터). */
   query?: Record<string, unknown>;
 };
 

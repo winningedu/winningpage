@@ -15,14 +15,16 @@ export default function CoverPage({ cover }: { cover: CoverPageData }) {
         <p className="text-xl font-semibold">
           <CopyText text={cover.headline} />
         </p>
-        <ol className="grid grid-cols-7 gap-2">
+        <ol className="grid grid-cols-4 gap-2 sm:grid-cols-7">
           {cover.stages.map((stage) => (
             <li
               key={stage.code}
               data-broken={stage.broken ? "true" : undefined}
               className={`flex flex-col gap-1 border-t-2 pt-2 ${stage.broken ? "border-dashed border-error text-error" : "border-line"}`}
             >
-              <span className={`text-xs ${stage.broken ? "" : "text-ink-sub"}`}>
+              <span
+                className={`break-keep text-xs ${stage.broken ? "" : "text-ink-sub"}`}
+              >
                 <CopyText text={stage.label} />
               </span>
               <span className="text-xl font-semibold tabular-nums">
@@ -40,7 +42,7 @@ export default function CoverPage({ cover }: { cover: CoverPageData }) {
       </section>
       <nav aria-label={REPORT_LABELS.coverToc} className="flex flex-col gap-3">
         <h2 className="text-sm text-ink-sub">{REPORT_LABELS.coverToc}</h2>
-        <ol className="grid grid-cols-2 gap-x-8">
+        <ol className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
           {cover.toc.map((entry) => (
             <li
               key={entry.page}
@@ -54,7 +56,7 @@ export default function CoverPage({ cover }: { cover: CoverPageData }) {
           ))}
         </ol>
       </nav>
-      <dl className="grid grid-cols-[1fr_2fr_1fr] border-t border-line pt-4">
+      <dl className="grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-[1fr_2fr_1fr] sm:gap-0">
         {cover.studentName && (
           <div className="flex flex-col gap-1">
             <dt className="text-xs text-ink-sub">

@@ -53,7 +53,7 @@ test("내보낼 매출 행이 없으면 게이트를 열지 않고 경고 토스
   await waitFor(() =>
     expect(
       document.querySelector('[data-slot="toast-title"]'),
-    ).toHaveTextContent("내보낼 데이터가 없습니다."),
+    ).toHaveTextContent("내보낼 표 데이터가 없습니다."),
   );
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(alertSpy).not.toHaveBeenCalled();

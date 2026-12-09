@@ -503,13 +503,6 @@ body {
   box-shadow: 0 18px 50px rgba(13, 27, 42, 0.08);
 }
 
-.blue-gradient-text {
-  background: linear-gradient(90deg, #0d1b2a, #d6b06a);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 .primary-btn {
   display: inline-flex;
   align-items: center;
@@ -1100,4 +1093,26 @@ body {
    ui/** 는 직접 수정하지 않는 파일이라 고치지 않고 여기서 덮는다. */
 [data-slot="toast-viewport"] {
   z-index: 60;
+}
+
+/* 매출/환불 관리의 정산 총괄표 PDF(REV-01#11). 인쇄할 때 data-print-root 영역만 남기고
+   나머지(어드민 사이드바, 머리, 다른 구역)는 감춘다. 조상은 남겨야 영역이 보이므로
+   "영역을 품은 요소"와 "영역 안의 요소"를 뺀 나머지만 감춘다.
+   용지는 이름 붙인 페이지로 A4 세로를 정해 다른 인쇄(진단 리포트의 @page)와 섞이지 않게 한다. */
+@media print {
+  body:has([data-print-root])
+    *:not(:has([data-print-root])):not([data-print-root]):not(
+      [data-print-root] *
+    ) {
+    display: none;
+  }
+
+  [data-print-root] {
+    page: settlement;
+  }
+}
+
+@page settlement {
+  size: A4 portrait;
+  margin: 0.75rem;
 }

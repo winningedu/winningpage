@@ -55,6 +55,19 @@ function makeReport(overrides: Partial<GrowthReport> = {}): GrowthReport {
   };
 }
 
+describe("GrowthReportBody — 줄바꿈", () => {
+  it("본문 루트가 한국어를 어절 단위로만 줄바꿈한다", () => {
+    const { container } = render(
+      <GrowthReportBody
+        period="weekly"
+        onPeriodChange={() => {}}
+        report={makeReport()}
+      />,
+    );
+    expect(container.firstElementChild).toHaveClass("break-keep");
+  });
+});
+
 describe("GrowthReportBody — 표지", () => {
   it("표지에 리포트 제목을 렌더한다", () => {
     render(
@@ -303,5 +316,46 @@ describe("GrowthReportBody, 리포트 기간 선택", () => {
     expect(
       within(select).getByRole("option", { name: "2026-09-15 ~ 2026-09-21" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("GrowthReportBody, 읽기 전용", () => {
+  const options = [
+    { value: "2026-09", label: "이번 달 2026년 9월" },
+    { value: "2026-08", label: "2026년 8월" },
+  ];
+
+  it("읽기 전용이면 주간 월간 탭과 PDF 저장 버튼을 빼고 달 선택은 남긴다", () => {
+    render(
+      <GrowthReportBody
+        period="monthly"
+        onPeriodChange={() => {}}
+        report={makeReport()}
+        periodOptions={options}
+        activePeriod="2026-09"
+        onPeriodKeyChange={() => {}}
+        readOnly
+      />,
+    );
+
+    expect(screen.queryByRole("tablist", { name: "리포트 기간" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /PDF/ })).toBeNull();
+    expect(screen.getByLabelText("리포트 기간 선택")).toHaveValue("2026-09");
+  });
+
+  it("기본은 탭과 PDF 저장 버튼을 그대로 둔다", () => {
+    render(
+      <GrowthReportBody
+        period="monthly"
+        onPeriodChange={() => {}}
+        report={makeReport()}
+        periodOptions={options}
+        activePeriod="2026-09"
+        onPeriodKeyChange={() => {}}
+      />,
+    );
+
+    expect(screen.getByRole("tablist", { name: "리포트 기간" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "PDF 저장" })).toBeVisible();
   });
 });

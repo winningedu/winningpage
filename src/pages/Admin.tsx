@@ -9,6 +9,7 @@ import {
   type ComponentType,
   type CSSProperties,
   Fragment,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -69,11 +70,14 @@ import LearningDiagnosisAdmin from "@/pages/admin/learning-diagnosis/LearningDia
 import MembersAdmin from "@/pages/admin/members/MembersAdmin";
 import MentorApplicationsAdmin from "@/pages/admin/mentor/MentorApplicationsAdmin";
 import PremiumBookAdmin from "@/pages/admin/premium-book/PremiumBookAdmin";
+import ProductAdmin from "@/pages/admin/products/ProductAdmin";
 import QnaPostsAdmin from "@/pages/admin/qna/QnaPostsAdmin";
 import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import {
+  MenuEditAccessProvider,
   SectionEditAccessProvider,
+  useCanEditMenu,
   useCanEditSection,
 } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
@@ -103,10 +107,10 @@ import { boardConfigs } from "./admin/configs/board";
 import { goalConfigs } from "./admin/configs/goal";
 import { mainConfigs } from "./admin/configs/main";
 import { memberConfigs } from "./admin/configs/member";
+import { productsConfigs } from "./admin/configs/products";
 import { revenueConfigs } from "./admin/configs/revenue";
 import { winningConfigs } from "./admin/configs/winning";
 import {
-  completeRefund as completeRefundRequest,
   createSectionRow,
   deleteSectionRow,
   fetchExportChunk,
@@ -137,8 +141,16 @@ import {
 } from "./admin/knowledge/review/cycle";
 import SearchPreview from "./admin/knowledge/search/SearchPreview";
 import SectionCopyPanel from "./admin/landing/SectionCopyPanel";
+import RefundMenuBadge from "./admin/revenue/RefundMenuBadge";
+import RefundRowActions, {
+  type RefundRowKind,
+} from "./admin/revenue/RefundRowActions";
+import { refundKeys } from "./admin/revenue/refundApi";
 import SelfevalSessionsAdmin from "./admin/selfeval/SelfevalSessionsAdmin";
 import ServiceCreditAdjustEntry from "./admin/service-credit/ServiceCreditAdjustEntry";
+import DailySettlementAdmin from "./admin/settlement/DailySettlementAdmin";
+import MonthlySettlementAdmin from "./admin/settlement/MonthlySettlementAdmin";
+import SettlementMenuBadge from "./admin/settlement/SettlementMenuBadge";
 import {
   AdminConfigTabs,
   type AdminField,
@@ -208,6 +220,8 @@ interface AdminSectionConfig {
   tabs?: { key: string; label: string }[];
   searchPlaceholder?: string;
   serverPaginate?: boolean;
+  // 목록 검색이 보는 칸. 없으면 줄의 모든 값을 본다.
+  searchKeys?: string[];
   homepage?: boolean;
   guideText?: string;
   listSummaryKey?: string;
@@ -283,6 +297,12 @@ const HIDDEN_PAGE_SLUGS = [
 ];
 
 const SEARCH_DEBOUNCE_MS = 300;
+
+// 줄 버튼(RefundRowActions)을 붙이는 환불 메뉴.
+const REFUND_ROW_KIND: Partial<Record<string, RefundRowKind>> = {
+  refundRequests: "request",
+  refundLedger: "ledger",
+};
 
 const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
   // 통계: 본사 대시보드(우리 DB)와 방문 분석(Vercel Web Analytics). 분석 grill 2026-11-23.
@@ -431,7 +451,7 @@ const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
     items: [
       // 납부상태·수강료·감면액·납부액 컬럼을 가진 사실상 결제 원장이라 회원관리가
       // 아니라 여기 둔다 — 회원 상세의 결제내역 탭과 역할이 겹치는 것도 피한다.
-      { key: "revenue", label: "매출 및 결제" },
+      { key: "revenue", label: "매출/환불 관리" },
       { key: "enrollments", label: "수강 신청 내역" },
       // 「매출 조정」·「매출 정산」·「일일정산」은 2026-08-23 에 없앴다.
       // 셋 다 운영자가 손으로 적는 수기 장부였고, 앞의 둘은 화면이 그리던 컬럼이
@@ -445,6 +465,10 @@ const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
       { key: "refundRequests", label: "환불 신청 내역" },
       // QA 275 — 완료된 환불의 결과 원장(파일18 「환불 처리 대장」).
       { key: "refundLedger", label: "환불 처리 대장" },
+      // REV-06, REV-07. 예전 수기 장부 「일일정산」(daily_settlements)과 다른 화면이다. 합계는 매출 내역과 환불 처리 대장에서 저절로 모은다.
+      { key: "dailySettlement", label: "일일 정산" },
+      { key: "monthlySettlement", label: "월별 정산" },
+      { key: "products", label: "상품관리" },
       { key: "coupons", label: "쿠폰관리" },
     ],
   },
@@ -469,6 +493,7 @@ const CONFIGS: Record<string, AdminSectionConfig> = {
   ...memberConfigs,
   ...winningConfigs,
   ...revenueConfigs,
+  ...productsConfigs,
   ...goalConfigs,
   ...adminSettingsConfigs,
   ...analyticsConfigs,
@@ -539,10 +564,13 @@ const CUSTOM_COMPONENT_REGISTRY: Record<
   ComponentType<CustomSectionProps>
 > = {
   coupons: CouponAdmin,
+  products: ProductAdmin,
   learningDiagnosis: LearningDiagnosisAdmin,
   goalStudents: GoalStudentsAdmin,
   adminAccessLogs: AccessLogsAdmin,
   revenue: RevenueAdmin,
+  dailySettlement: DailySettlementAdmin,
+  monthlySettlement: MonthlySettlementAdmin,
   memberPurge: MemberPurgeAdmin,
   memberPurgeLogs: PurgeLogsAdmin,
   growthReports: GrowthReportsAdmin,
@@ -828,6 +856,12 @@ function AdminSidebar({ activeKey }: { activeKey: string }) {
                                   >
                                     {item.label}
                                   </SidebarMenuButton>
+                                  {item.key === "refundRequests" && (
+                                    <RefundMenuBadge />
+                                  )}
+                                  {item.key === "dailySettlement" && (
+                                    <SettlementMenuBadge />
+                                  )}
                                 </SidebarMenuItem>
                               </Fragment>
                             );
@@ -1108,6 +1142,15 @@ export function AdminSectionRoute({ section }: { section: string }) {
     });
   }
 
+  // 환불 신청 내역과 환불 처리 대장의 줄 버튼(RefundRowActions). 처리 API 가 refundRequests 수정 권한으로 막으므로
+  // 대장에서도 그 권한일 때만 처리 버튼을 보인다(2026-12-07 결정). 처리 뒤에는 목록과 메뉴 배지를 다시 받는다.
+  const refundRowKind = REFUND_ROW_KIND[activeKey];
+  const canProcessRefund = useCanEditMenu("refundRequests");
+  function refreshRefunds() {
+    loadRows();
+    queryClient.invalidateQueries({ queryKey: refundKeys.all });
+  }
+
   // 쓰기 요청. 목록 갱신(invalidate)과 토스트는 호출부가 순서대로 처리한다.
   const reviewMutation = useMutation({
     mutationFn: (id: string) => markSectionReviewed(activeKey, id),
@@ -1117,9 +1160,6 @@ export function AdminSectionRoute({ section }: { section: string }) {
   });
   // 저장 뒤 임베딩 요청. 저장과 토스트는 이 응답을 기다리지 않는다(실패는 함수 안에서 로그만 남긴다).
   const embedMutation = useMutation({ mutationFn: requestWinningEmbedding });
-  const refundMutation = useMutation({
-    mutationFn: (id: string | number) => completeRefundRequest(id),
-  });
   const metaMutation = useMutation({
     mutationFn: ({
       id,
@@ -1178,10 +1218,16 @@ export function AdminSectionRoute({ section }: { section: string }) {
 
     const q = keyword.trim().toLowerCase();
     if (!q) return base;
-    return base.filter((row) => searchable(row).includes(q));
+    const keys = config.searchKeys;
+    return base.filter((row) =>
+      searchable(
+        keys ? Object.fromEntries(keys.map((key) => [key, row[key]])) : row,
+      ).includes(q),
+    );
   }, [
     rows,
     keyword,
+    config.searchKeys,
     config.serverPaginate,
     config.listFilter?.key,
     activeListFilter,
@@ -1465,44 +1511,6 @@ export function AdminSectionRoute({ section }: { section: string }) {
     await loadRows();
   }
 
-  // refundRequests 탭 전용 — '환불완료'는 fn_complete_refund RPC 직접 호출이
-  // 아니라 api/complete-refund 서버 라우트를 거친다(2026-08-22, 환불 갭 해결
-  // 확정 설계). 그 라우트가 토스 결제취소(카드 부분취소·가상계좌/계좌이체
-  // 취소)를 먼저 실행하고, **성공했을 때만** fn_complete_refund 를 호출한다 —
-  // 예전처럼 RPC를 바로 부르면 DB 상태만 완료로 바뀌고 실제로는 아무도
-  // 돈을 돌려주지 않은 채 남는다(qa-payment 환불 흐름 점검 보고).
-  // (제네릭 PATCH 로는 completed 로 못 가게 status select 에서 이미 뺐다, ①).
-  async function completeRefund(row: AdminRow) {
-    if (
-      !(await confirmAdmin({
-        title: "환불을 완료 처리하시겠습니까?",
-        confirmLabel: "완료 처리",
-        destructive: true,
-      }))
-    ) {
-      return;
-    }
-
-    // 같은 버튼을 연달아 눌러도 토스 취소 요청이 겹치지 않게 한다.
-    if (refundMutation.isPending) return;
-    try {
-      await refundMutation.mutateAsync(row.id);
-    } catch (error) {
-      // 토스 에러 메시지를 그대로 보여준다(팀 리드 지시) — reportAdminError의
-      // WC 코드 매핑을 거치면 "요청을 처리하지 못했습니다"류 일반 문구로
-      // 뭉개져 카드사·계좌 거부 사유(예: 이미 취소된 결제, 잔액 부족)가
-      // 안 보인다. 여기는 admin 전용 화면이라 원문 노출 위험이 낮다.
-      console.error("환불 완료 처리 실패:", error);
-      alert(
-        `환불 완료 처리 실패: ${error instanceof ApiError ? error.detail : (error as Error).message}`,
-      );
-      return;
-    }
-
-    toastSuccess("환불 완료 처리되었습니다.");
-    await loadRows();
-  }
-
   // AdmissionMetaEditModal 저장 경로. saveRow와 같은 변환(config.rowToForm/
   // formToPayload)·같은 table·같은 supabase update를 그대로 타되, saveRow가
   // 의존하는 editingRow/mode 상태는 건드리지 않는다(목록은 계속 'list'
@@ -1552,7 +1560,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
 
     // 내보낼 행이 없으면 비밀번호와 사유를 받기 전에 알리고 게이트를 열지 않는다.
     if (rowCount === 0) {
-      toastWarning("내보낼 데이터가 없습니다.");
+      toastWarning("내보낼 표 데이터가 없습니다.");
       return;
     }
 
@@ -1894,8 +1902,16 @@ export function AdminSectionRoute({ section }: { section: string }) {
                 totalCount={totalCount}
                 onEdit={editRow}
                 onDelete={deleteRow}
-                activeKey={activeKey}
-                onCompleteRefund={completeRefund}
+                {...(refundRowKind && {
+                  rowActions: (row: AdminRow) => (
+                    <RefundRowActions
+                      kind={refundRowKind}
+                      row={row}
+                      canProcess={canProcessRefund}
+                      onChanged={refreshRefunds}
+                    />
+                  ),
+                })}
                 onOpenSection={openRowSection}
                 // view 권한이면 대학명 셀이 메타 수정 창을 열지 않는다(저장이 403 으로 막힌다).
                 {...(!config.readOnly && { onOpenMetaEdit: setMetaEditRow })}
@@ -1994,6 +2010,13 @@ export function AdminLayout() {
   const canEdit = access
     ? canEditSection(access.permissions, access.isSuper, activeKey)
     : false;
+  const canEditMenu = useCallback(
+    (menuKey: string) =>
+      access
+        ? canEditSection(access.permissions, access.isSuper, menuKey)
+        : false,
+    [access],
+  );
 
   async function logout() {
     // 공용 PC에 학습진단 초안(성적, 목표 학교)이 남지 않게 함께 지운다.
@@ -2027,7 +2050,9 @@ export function AdminLayout() {
                   다시 만들어 토큰 없는 요청이 나간다. */}
               {userId && (
                 <SectionEditAccessProvider value={canEdit}>
-                  <Outlet />
+                  <MenuEditAccessProvider value={canEditMenu}>
+                    <Outlet />
+                  </MenuEditAccessProvider>
                 </SectionEditAccessProvider>
               )}
             </div>

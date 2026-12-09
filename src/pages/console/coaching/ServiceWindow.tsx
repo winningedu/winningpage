@@ -6,15 +6,59 @@ import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import ReportViewer from "./ReportViewer";
-import type { ServiceDetail, ServiceKey } from "./types";
+import type { ListedRow, ServiceDetail, ServiceKey } from "./types";
 import { useServiceDetail } from "./useCoaching";
+
+type DetailTable = NonNullable<ServiceDetail["table"]>;
+
+interface DataTableProps {
+  service: ServiceKey;
+  table: DetailTable;
+  onOpenReport: (itemId: string, row: ListedRow) => void;
+}
+
+interface OpenedReport {
+  itemId: string | undefined;
+  row?: ListedRow;
+}
+
+/** 서비스마다 목록 표에서 줄 제목이 되는 열. 이 열은 리포트 창 머리글 제목이 되고 정보 칸에서는 뺀다. */
+const ROW_TITLE_COLUMN: Partial<Record<ServiceKey, string>> = {
+  performance: "제목",
+  inquiry: "탐구 주제",
+  growth: "주제",
+  selfeval: "활동",
+};
+
+function listedRow(
+  service: ServiceKey,
+  table: DetailTable,
+  cells: string[],
+): ListedRow {
+  const titleColumn = ROW_TITLE_COLUMN[service];
+  const titleIndex = table.columns.findIndex((c) => c === titleColumn);
+  return {
+    title: cells[titleIndex] || undefined,
+    facts: table.columns.flatMap((label, i) =>
+      i === titleIndex || !cells[i] ? [] : [{ label, value: cells[i] }],
+    ),
+  };
+}
 
 const GROUP_NAME = {
   execution: "학습 실행 역량",
   readiness: "학교생활 준비도",
 } as const;
 
-function DataTable({ table }: { table: NonNullable<ServiceDetail["table"]> }) {
+/** 리포트 목록이 있는 서비스는 줄마다 리포트 보기 버튼을 둔다. 아래쪽 단일 버튼은 이 서비스들에는 없다. */
+const LISTED_REPORT_SERVICES: readonly ServiceKey[] = [
+  "performance",
+  "inquiry",
+  "selfeval",
+  "growth",
+];
+
+function DataTable({ service, table, onOpenReport }: DataTableProps) {
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-app-label font-semibold text-ink-strong">
@@ -29,22 +73,45 @@ function DataTable({ table }: { table: NonNullable<ServiceDetail["table"]> }) {
                   {c}
                 </th>
               ))}
+              {table.rowReports && <th className="py-2 font-medium" />}
             </tr>
           </thead>
           <tbody>
-            {table.rows.map((row) => (
-              <tr
-                key={row.join("|")}
-                className="border-t border-line text-ink-strong"
-              >
-                {row.map((cell, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: 열 순서가 곧 키다
-                  <td key={i} className="py-2 pr-3">
-                    {cell}
-                  </td>
-                ))}
-              </tr>
-            ))}
+            {table.rows.map((row, rowIndex) => {
+              const item = table.rowReports?.[rowIndex];
+              return (
+                <tr
+                  key={item?.id ?? row.join("|")}
+                  className="border-t border-line text-ink-strong"
+                >
+                  {row.map((cell, i) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: 열 순서가 곧 키다
+                    <td key={i} className="py-2 pr-3">
+                      {cell}
+                    </td>
+                  ))}
+                  {table.rowReports && (
+                    <td className="py-2 text-right">
+                      {item && (item.design || item.result) && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            onOpenReport(
+                              item.id,
+                              listedRow(service, table, row),
+                            )
+                          }
+                        >
+                          리포트 보기
+                        </Button>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -112,12 +179,15 @@ export default function ServiceWindow({
   onClose: () => void;
 }) {
   const detail = useServiceDetail(studentId, service);
-  const [report, setReport] = useState(false);
+  const [report, setReport] = useState<OpenedReport | null>(null);
   const d = detail.data;
 
   return (
     <>
-      <Dialog open onOpenChange={(open) => !open && !report && onClose()}>
+      <Dialog
+        open
+        onOpenChange={(open) => !open && report === null && onClose()}
+      >
         <DialogContentBox
           showCloseButton={false}
           aria-describedby={undefined}
@@ -168,8 +238,20 @@ export default function ServiceWindow({
                 </p>
               )}
               {d.bars && <AreaBars bars={d.bars} />}
-              {d.table && <DataTable table={d.table} />}
-              {d.secondTable && <DataTable table={d.secondTable} />}
+              {d.table && (
+                <DataTable
+                  service={service}
+                  table={d.table}
+                  onOpenReport={(itemId, row) => setReport({ itemId, row })}
+                />
+              )}
+              {d.secondTable && (
+                <DataTable
+                  service={service}
+                  table={d.secondTable}
+                  onOpenReport={(itemId, row) => setReport({ itemId, row })}
+                />
+              )}
               {d.points.length > 0 && (
                 <div className="flex flex-col gap-1">
                   <h3 className="text-app-label font-semibold text-ink-strong">
@@ -188,25 +270,29 @@ export default function ServiceWindow({
             </>
           )}
           <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setReport(true)}
-            >
-              리포트 보기
-            </Button>
+            {!LISTED_REPORT_SERVICES.includes(service) && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setReport({ itemId: undefined })}
+              >
+                리포트 보기
+              </Button>
+            )}
             <Button type="button" onClick={onClose}>
               닫기
             </Button>
           </div>
         </DialogContentBox>
       </Dialog>
-      {report && (
+      {report !== null && (
         <ReportViewer
           studentId={studentId}
           service={service}
+          itemId={report.itemId}
+          row={report.row}
           fallbackTitle={d?.title ?? "리포트"}
-          onClose={() => setReport(false)}
+          onClose={() => setReport(null)}
         />
       )}
     </>

@@ -208,7 +208,7 @@ export async function grantProgramAccessForOrder(
     result.ledgerInserted = Number(payload.ledger_inserted ?? 0);
     return result;
   } catch (err) {
-    result.error = String(err?.message ?? err);
+    result.error = String(err instanceof Error ? err.message : err);
     return result;
   }
 }
@@ -316,7 +316,7 @@ export async function revokeProgramAccessForOrder(
     result.ledgerClosed = Number(payload.ledger_closed ?? 0);
     return result;
   } catch (err) {
-    result.error = String(err?.message ?? err);
+    result.error = String(err instanceof Error ? err.message : err);
     return result;
   }
 }

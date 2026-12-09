@@ -97,8 +97,7 @@ interface AdminTableProps<T extends AdminRow = AdminRow> {
   totalCount?: number;
   onEdit: (row: T) => void;
   onDelete: (row: T) => void;
-  activeKey?: string;
-  onCompleteRefund?: (row: T) => void;
+  rowActions?: (row: T) => ReactNode;
   onOpenSection?: (row: T, sectionKey: SectionKey) => void;
   onOpenMetaEdit?: (row: T) => void;
   onMarkReviewed?: (row: T) => void;
@@ -154,6 +153,7 @@ type AdminFieldType =
   | "blockEditor"
   | "admissionDoc"
   | "boolean"
+  | "yesNo"
   | "money"
   | "maskedPhone"
   | "imageList"
@@ -248,6 +248,8 @@ export interface AdminConfig<T extends AdminRow = AdminRow> {
   guideText?: string;
   listSummaryKey?: string;
   hideRowEdit?: boolean;
+  // 목록 검색이 보는 칸. 없으면 줄의 모든 값을 본다.
+  searchKeys?: string[];
   showMetaEdit?: boolean;
   // 행 관리 열에 "검토 완료" 버튼을 둔다. 지식 DB 메뉴(last_reviewed_at)에만 켠다.
   knowledgeReview?: boolean;
@@ -1625,16 +1627,6 @@ export function AdminForm<T extends AdminRow = AdminRow>({
   );
 }
 
-// fn_complete_refund 가 그대로 거부할 상태를 버튼 단계에서 먼저 막는다(Baseline
-// §2 fn_complete_refund 본문 WC035/WC036 조건과 동일) — refundRequests 탭
-// 전용 판정이라 activeKey==='refundRequests' 일 때만 쓰인다.
-function isRefundCompletionBlocked(row: AdminRow | null | undefined) {
-  if (!row) return true;
-  if (row.approval_status !== "approved") return true;
-  if (!["requested", "processing"].includes(row.status)) return true;
-  return false;
-}
-
 // config.tabs: 탭마다 실제 라우트(/admin/{key})인 섹션 단위 이동이라 ARIA tab 이 아니라
 // 링크 내비게이션이다. 활성 탭은 aria-current="page" 로 알린다.
 export function AdminConfigTabs({
@@ -1680,8 +1672,7 @@ export function AdminTable<T extends AdminRow = AdminRow>({
   totalCount,
   onEdit,
   onDelete,
-  activeKey,
-  onCompleteRefund,
+  rowActions,
   onOpenSection,
   onOpenMetaEdit,
   onMarkReviewed,
@@ -1807,7 +1798,10 @@ export function AdminTable<T extends AdminRow = AdminRow>({
             </TableRow>
           ) : (
             pageRows.map((row, index) => (
-              <TableRow key={row.id} className="border-b border-gray-100">
+              <TableRow
+                key={row.source ? `${row.source}:${row.id}` : row.id}
+                className="border-b border-gray-100"
+              >
                 <TableCell className="whitespace-normal px-3 py-3">
                   {total - (start + index)}
                 </TableCell>
@@ -2054,21 +2048,8 @@ export function AdminTable<T extends AdminRow = AdminRow>({
                       </button>
                     )}
 
-                    {activeKey === "refundRequests" && !config.readOnly && (
-                      <button
-                        type="button"
-                        onClick={() => onCompleteRefund?.(row)}
-                        disabled={isRefundCompletionBlocked(row)}
-                        title={
-                          isRefundCompletionBlocked(row)
-                            ? "승인완료 + 접수·처리중 상태의 신청만 환불 완료 처리할 수 있어요."
-                            : "환불완료 처리"
-                        }
-                        className="whitespace-nowrap text-xs font-bold text-gray-500 hover:text-blue-600 disabled:cursor-not-allowed disabled:text-gray-300"
-                      >
-                        환불완료
-                      </button>
-                    )}
+                    {/* 메뉴마다 붙는 줄 버튼(예: 환불 신청 처리 버튼). 호출부가 권한과 상태를 보고 그린다. */}
+                    {rowActions?.(row)}
                   </div>
                 </TableCell>
               </TableRow>

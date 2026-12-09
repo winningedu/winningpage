@@ -23,6 +23,13 @@ describe("StatusBadge area state colors (15 r17)", () => {
   });
 });
 
+describe("StatusBadge 줄바꿈", () => {
+  it("짧은 배지 글자는 낱말 가운데서 줄을 바꾸지 않는다", () => {
+    render(<StatusBadge state="WEAK">보완 필요</StatusBadge>);
+    expect(screen.getByText("보완 필요")).toHaveClass("whitespace-nowrap");
+  });
+});
+
 describe("ScoreBars colors by state", () => {
   it("colors each bar fill and badge by the payload state code, not by the score", () => {
     const bar = (code: string, score: number, stateCode: string) =>

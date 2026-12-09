@@ -12,10 +12,19 @@ export const coachingServiceQuerySchema = z.object({
   service: serviceKeySchema,
 });
 
+/** 리포트 목록 줄 하나가 연 수 있는 리포트. design 은 설계 리포트가 있는 서비스(수행평가, 심화탐구)에만 있다. */
+const rowReportSchema = z.object({
+  id: z.string(),
+  design: z.boolean().optional(),
+  result: z.boolean(),
+});
+
 const detailTableSchema = z.object({
   heading: z.string(),
   columns: z.array(z.string()),
   rows: z.array(z.array(z.string())),
+  /** 리포트 목록 표: rows 와 같은 순서로 줄마다 id 와 리포트 유무를 싣는다. */
+  rowReports: z.array(rowReportSchema).optional(),
 });
 
 const diagnosisBarSchema = z.object({

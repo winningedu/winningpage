@@ -83,6 +83,13 @@ describe("02장 과목별 수행, 심화 활동", () => {
     expect(dots("P1")).toHaveAccessibleName("반영도 4/5");
   });
 
+  test("종류 배지와 문장 번호 칩은 줄을 바꾸지 않는다", () => {
+    renderDoc();
+    const p1 = within(ch()).getByTestId("ch02-row-P1");
+    expect(within(p1).getByText("수행")).toHaveClass("whitespace-nowrap");
+    expect(within(p1).getByText("①②⑤⑧")).toHaveClass("whitespace-nowrap");
+  });
+
   test("진행 중 기록은 진행 중으로 적고 회색으로 그린다, 문장 번호는 없다", () => {
     renderDoc();
     const d2 = within(ch()).getByTestId("ch02-row-D2");

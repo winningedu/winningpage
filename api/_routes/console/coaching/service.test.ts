@@ -216,6 +216,7 @@ beforeEach(() => {
     );
   kit.state.rows.selfeval_sessions = () => [];
   kit.state.rows.selfeval_reports = () => [];
+  kit.state.rows.selfeval_report_views = () => [];
   kit.state.rows.inquiry_sessions = (f) =>
     matchRows(
       [
@@ -445,10 +446,113 @@ describe("GET /api/console/coaching/service", () => {
     ]);
   });
 
+  test("performance: every row carries its id and which of design and result exist", async () => {
+    kit.state.rows.performance_sessions = (f) =>
+      matchRows(
+        [
+          { id: "p1", profile_id: "s1" },
+          { id: "p2", profile_id: "s1" },
+          { id: "p3", profile_id: "s1" },
+        ],
+        f,
+      );
+    kit.state.rows.performance_reports = (f) =>
+      matchRows(
+        [
+          { id: "pr1", session_id: "p1", report_type: "evaluation", score: 73 },
+          { id: "pr3", session_id: "p3", report_type: "design", score: null },
+        ],
+        f,
+      );
+    const d = await detailOf("performance");
+    expect(d.table?.rows).toHaveLength(3);
+    expect(d.table?.rowReports).toEqual([
+      { id: "p1", design: false, result: true },
+      { id: "p2", design: false, result: false },
+      { id: "p3", design: true, result: false },
+    ]);
+  });
+
   test("inquiry: topic, fit and the score before evaluation", async () => {
     const d = await detailOf("inquiry");
     expect(d.metrics).toContainEqual({ label: "주제 적합도", value: "보통" });
     expect(d.metrics).toContainEqual({ label: "평가 점수", value: "평가 전" });
+  });
+
+  test("inquiry: the list is the student archive's completed sessions, each row with its id and which reports exist", async () => {
+    const topic = (id: string, title: string, profile_id = "s1") => ({
+      id,
+      profile_id,
+      round: 1,
+      idx: 1,
+      link_kind: "followup",
+      linkage_type: "direct",
+      fit: "맞음",
+      selected: true,
+      detail: { title },
+    });
+    const session = (over: Record<string, unknown>) => ({
+      profile_id: "s1",
+      status: "completed",
+      subject: "생명과학",
+      design_report_id: null,
+      latest_evaluation_id: null,
+      ...over,
+    });
+    kit.state.rows.inquiry_sessions = (f) =>
+      matchRows(
+        [
+          session({
+            id: "j2",
+            selected_topic_id: "jt2",
+            latest_evaluation_id: "je2",
+            completed_at: "2026-11-01T00:00:00Z",
+            created_at: "2026-10-30T00:00:00Z",
+          }),
+          session({
+            id: "j1",
+            subject: "화학",
+            selected_topic_id: "jt1",
+            design_report_id: "jd1",
+            latest_evaluation_id: "je1",
+            completed_at: "2026-10-01T00:00:00Z",
+            created_at: "2026-09-30T00:00:00Z",
+          }),
+          // 진행 중인 세션은 학생 보관함에도 없다
+          session({
+            id: "j3",
+            status: "in_progress",
+            selected_topic_id: "jt1",
+          }),
+          session({
+            id: "j9",
+            profile_id: "s2",
+            selected_topic_id: "jt9",
+            latest_evaluation_id: "je9",
+            completed_at: "2026-11-02T00:00:00Z",
+          }),
+        ],
+        f,
+      );
+    kit.state.rows.inquiry_topics = (f) =>
+      matchRows([topic("jt1", "광합성 효율"), topic("jt2", "효소 활성")], f);
+    kit.state.rows.inquiry_reports = (f) =>
+      matchRows(
+        [
+          { id: "je1", profile_id: "s1", score: 72, label: "a", sections: {} },
+          { id: "je2", profile_id: "s1", score: 88, label: "a", sections: {} },
+        ],
+        f,
+      );
+    const d = await detailOf("inquiry");
+    expect(d.table?.rows).toEqual([
+      ["생명과학", "효소 활성", "88점"],
+      ["화학", "광합성 효율", "72점"],
+    ]);
+    expect(d.table?.rowReports).toEqual([
+      { id: "j2", design: false, result: true },
+      { id: "j1", design: true, result: true },
+    ]);
   });
 
   test("growth and self-assessment come from their own reports", async () => {
@@ -498,6 +602,93 @@ describe("GET /api/console/coaching/service", () => {
     expect(g.table?.rows).toEqual([["학업역량", "주의", "2 / 5"]]);
     expect((await detailOf("selfeval")).metrics).toEqual([
       { label: "검증 결과", value: "90점" },
+    ]);
+  });
+
+  test("growth: the report list is the completed rounds the student archive lists, each row with its id and a result report", async () => {
+    kit.state.rows.growth_profiles = (f) =>
+      matchRows([{ profile_id: "s1" }], f);
+    const round = (over: Record<string, unknown>) => ({
+      profile_id: "s1",
+      status: "completed",
+      narrative_theme: "지속가능한 도시",
+      axis_scores: null,
+      sections: null,
+      issued_at: "2026-10-01T00:00:00Z",
+      last_activity_at: "2026-10-02T00:00:00Z",
+      created_at: "2026-10-01",
+      ...over,
+    });
+    kit.state.rows.growth_reports = (f) =>
+      matchRows(
+        [
+          round({
+            id: "g2",
+            narrative_theme: "해양 생태",
+            issued_at: "2026-11-01T16:00:00Z",
+            last_activity_at: "2026-11-02T00:00:00Z",
+          }),
+          round({ id: "g1" }),
+          round({ id: "g0", status: "draft", issued_at: null }),
+          round({ id: "g9", profile_id: "s2" }),
+        ],
+        f,
+      );
+    const g = await detailOf("growth");
+    expect(g.secondTable?.rows).toEqual([
+      ["해양 생태", "2026-11-02"],
+      ["지속가능한 도시", "2026-10-01"],
+    ]);
+    expect(g.secondTable?.rowReports).toEqual([
+      { id: "g2", result: true },
+      { id: "g1", result: true },
+    ]);
+  });
+
+  test("selfeval: the list is the sessions whose report view is ready, newest first, each row with its id and a result report", async () => {
+    const session = (over: Record<string, unknown>) => ({
+      profile_id: "s1",
+      academic_year: 2026,
+      semester: 1,
+      subject: "생명과학",
+      activity_name: "탐구 보고서",
+      last_activity_at: "2026-10-01T00:00:00Z",
+      ...over,
+    });
+    kit.state.rows.selfeval_sessions = (f) =>
+      matchRows(
+        [
+          session({ id: "se1" }),
+          session({
+            id: "se2",
+            semester: 2,
+            subject: "화학",
+            activity_name: null,
+            last_activity_at: "2026-11-01T00:00:00Z",
+          }),
+          session({ id: "se3" }),
+          session({ id: "se9", profile_id: "s2" }),
+        ],
+        f,
+      );
+    kit.state.rows.selfeval_report_views = (f) =>
+      matchRows(
+        [
+          { session_id: "se1", status: "ready" },
+          { session_id: "se2", status: "ready" },
+          { session_id: "se3", status: "failed" },
+          { session_id: "se9", status: "ready" },
+        ],
+        f,
+      );
+    const d = await detailOf("selfeval");
+    expect(d.table?.rows).toEqual([
+      ["2026년 2학기", "화학", ""],
+      ["2026년 1학기", "생명과학", "탐구 보고서"],
+    ]);
+    expect(d.table?.rowReports).toEqual([
+      { id: "se2", result: true },
+      { id: "se1", result: true },
     ]);
   });
 

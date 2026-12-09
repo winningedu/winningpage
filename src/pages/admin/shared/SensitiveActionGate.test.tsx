@@ -232,4 +232,24 @@ describe("SensitiveActionGate", () => {
     expect(log.verify).not.toHaveBeenCalled();
     expect(onGranted).not.toHaveBeenCalled();
   });
+  test("비밀번호 확인이 실패하면 접근 기록을 남기지 않고 승인하지 않는다", async () => {
+    // REV-01#18: 사유 확인, 비밀번호 확인, 접근 기록, 내려받기 순서다.
+    log.verify.mockResolvedValue({
+      ok: false,
+      message: "비밀번호가 맞지 않습니다.",
+    });
+    openGate();
+    fireEvent.change(await screen.findByLabelText("관리자 비밀번호"), {
+      target: { value: "wrong" },
+    });
+    fireEvent.change(screen.getByLabelText(/사유/), {
+      target: { value: "월간 정산" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+
+    expect(await screen.findByText("비밀번호가 맞지 않습니다.")).toBeTruthy();
+    expect(log.write).not.toHaveBeenCalled();
+    expect(onGranted).not.toHaveBeenCalled();
+  });
 });

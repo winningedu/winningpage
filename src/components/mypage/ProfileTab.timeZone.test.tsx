@@ -94,6 +94,17 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("ProfileTab 시간대", () => {
+  // 근거 docs/현황/2026-12-03-전수조사.md "결제 때 시간대 저장": 결제 때 기기의 값으로 덮어쓰므로 시간대 칸 안내 문구를 바꾼다.
+  it("안내 문구는 결제할 때 이 기기의 시간대로 바뀐다고 알린다", async () => {
+    renderTab();
+
+    expect(
+      await screen.findByText(
+        "결제할 때 이 기기의 시간대로 바뀝니다. 날짜 경계는 이 시간대로 셉니다.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("저장된 시간대가 미리 선택돼 있다", async () => {
     renderTab();
 
@@ -113,6 +124,19 @@ describe("ProfileTab 시간대", () => {
       expect(mocks.patch).toHaveBeenCalledWith("mypage/profile", {
         json: { time_zone: "Europe/Paris" },
       }),
+    );
+  });
+
+  it("모바일에서는 시간대 선택과 저장 버튼을 세로로 쌓고 sm 부터 한 줄로 둔다", async () => {
+    renderTab();
+
+    const select = await screen.findByRole("combobox", { name: "시간대" });
+    const group = screen.getByRole("group", { name: "시간대" });
+    expect(group).toHaveClass("flex-col", "sm:flex-row");
+    expect(select.parentElement).toHaveClass("min-w-0", "flex-1");
+    expect(screen.getByRole("button", { name: "시간대 저장" })).toHaveClass(
+      "w-full",
+      "sm:w-auto",
     );
   });
 

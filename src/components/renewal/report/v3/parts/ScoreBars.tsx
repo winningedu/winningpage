@@ -19,7 +19,7 @@ export default function ScoreBars({ bars }: ScoreBarsProps) {
         return (
           <li
             key={bar.code}
-            className="grid grid-cols-[7rem_1fr_2.5rem_auto] items-center gap-3 text-sm"
+            className="grid grid-cols-[minmax(0,1fr)_2.5rem_auto] items-center gap-x-3 gap-y-2 text-sm sm:grid-cols-[minmax(0,7rem)_minmax(0,1fr)_2.5rem_auto]"
           >
             <span className="text-ink-strong">
               <CopyText text={bar.label} />
@@ -27,7 +27,7 @@ export default function ScoreBars({ bars }: ScoreBarsProps) {
             <div
               role="img"
               aria-label={`${joinCopyLines(bar.label)} ${bar.score}`}
-              className="h-2 overflow-hidden rounded-full bg-surface-muted"
+              className="order-last col-span-3 h-2 overflow-hidden rounded-full bg-surface-muted sm:order-none sm:col-span-1"
             >
               <div
                 className={`h-full rounded-full ${STATE_FILL_CLASS[state]}`}

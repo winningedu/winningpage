@@ -34,16 +34,24 @@ const viewBody = sql.slice(viewStart, sql.indexOf(";\n", viewStart));
 
 type LedgerConfig = {
   table: string;
+  order?: string;
+  searchKeys?: string[];
+  hideRowEdit?: boolean;
   readOnly?: boolean;
   noCreate?: boolean;
   excel?: boolean;
   sensitiveDownload?: boolean;
-  columns: { key: string; label: string }[];
+  columns: {
+    key: string;
+    label: string;
+    options?: { value: string; label: string }[];
+  }[];
   fields?: { key: string; readOnly?: boolean }[];
 };
 
 const ledger = revenueConfigs.refundLedger as unknown as LedgerConfig;
 const requests = revenueConfigs.refundRequests as unknown as LedgerConfig;
+const manual = revenueConfigs.refunds as unknown as LedgerConfig;
 
 // fn_complete_refund 원문이 지키던 가드들. 하나라도 빠지면 환불이 새거나
 // 승인 절차가 무력화된다.
@@ -105,9 +113,12 @@ test("기존 완료 건을 소급해서 채우지 않는다", () => {
   );
 });
 
-test("대장 뷰는 완료 건만 싣고 security_invoker 다", () => {
+test("대장 뷰는 완료 건과 현금처리중 건만 싣고 security_invoker 다", () => {
+  // REV-04#1: 완료 건과 진행 중(현금처리중) 건을 함께 모은다.
   expect(viewBody).toContain(`WITH ("security_invoker"='on')`);
-  expect(viewBody).toMatch(/WHERE \("r"\."status" = 'completed'::"text"\)/);
+  expect(viewBody).toMatch(
+    /WHERE \("r"\."status" = ANY \(ARRAY\['completed'::"text", 'cash_pending'::"text"\]\)\)/,
+  );
 });
 
 test("QA 273 — 환불 신청 내역에 신청일과 처리일이 함께 있다", () => {
@@ -116,10 +127,24 @@ test("QA 273 — 환불 신청 내역에 신청일과 처리일이 함께 있다
   expect(keys).toContain("completed_at");
 });
 
-test("QA 275 — 대장에 파일18 의 열이 모두 있다", () => {
-  const keys = ledger.columns.map((column) => column.key);
-  for (const key of [
-    "completed_at",
+test("REV-04#2: 대장 칸이 번호부터 상태까지 차례로 있다", () => {
+  // 관리 칸은 줄 버튼(RefundRowActions)이 그린다. 소속코드 칸은 무엇을 보일지 정하는 중이라 지금처럼 소속명을 보인다.
+  expect(ledger.columns.map((column) => column.label)).toEqual([
+    "번호",
+    "처리일",
+    "수강자명",
+    "프로그램",
+    "소속",
+    "납부금액",
+    "환불금액",
+    "환불방법",
+    "처리자",
+    "사유",
+    "상태",
+  ]);
+  expect(ledger.columns.map((column) => column.key)).toEqual([
+    "id",
+    "processed_at",
     "student_name",
     "program_name",
     "tenant_name",
@@ -127,10 +152,45 @@ test("QA 275 — 대장에 파일18 의 열이 모두 있다", () => {
     "refund_amount",
     "refund_method",
     "processed_by_name",
-    "reason",
-  ]) {
-    expect(keys, `${key} 가 대장 컬럼에 없다`).toContain(key);
-  }
+    "reason_label",
+    "status",
+  ]);
+});
+
+test("REV-04#5: 대장 상태 라벨은 처리완료와 현금처리중이다", () => {
+  const status = ledger.columns.find((column) => column.key === "status");
+  expect(status?.options).toEqual([
+    { value: "completed", label: "처리완료" },
+    { value: "cash_pending", label: "현금처리중" },
+  ]);
+});
+
+test("REV-04#4: 처리일 늦은 순이고 수강자명과 프로그램으로 찾는다", () => {
+  expect(ledger.order).toBe("processed_at");
+  expect(ledger.searchKeys).toEqual(["student_name", "program_name"]);
+});
+
+test("REV-04#6: 상세는 줄 버튼의 상세 정보 창이 맡아 범용 폼 진입점을 끈다", () => {
+  expect(ledger.hideRowEdit).toBe(true);
+});
+
+test("REV-02#3: 환불 신청 목록은 여섯 상태 라벨을 쓰고 승인 여부 칸이 없다", () => {
+  const keys = requests.columns.map((column) => column.key);
+  expect(keys).not.toContain("approval_status");
+  const status = requests.columns.find((column) => column.key === "status");
+  expect(status?.options?.map((option) => option.label)).toEqual([
+    "접수",
+    "검토중",
+    "승인",
+    "반려",
+    "현금처리중",
+    "환불완료",
+    "처리중",
+  ]);
+});
+
+test("REV-02#5: 상태는 처리 버튼으로만 바꾸고 수정 폼에서 고르지 않는다", () => {
+  expect(requests.fields?.map((field) => field.key)).not.toContain("status");
 });
 
 test("대장은 읽기 전용이고 상세 필드도 편집 불가다", () => {
@@ -148,4 +208,16 @@ test("대장 다운로드는 개인정보 게이트를 탄다", () => {
   // 수강자명·소속명이 파일로 나간다.
   expect(ledger.excel).toBe(true);
   expect(ledger.sensitiveDownload).toBe(true);
+});
+
+test("REV-02#8: 환불 신청 내역 다운로드도 대장과 같은 게이트를 탄다", () => {
+  // 신청자, 사유, 환불 계좌번호가 파일로 나간다. 규칙은 REV-01#18과 같다.
+  expect(requests.excel).toBe(true);
+  expect(requests.sensitiveDownload).toBe(true);
+});
+
+test("환불 수기 대장 다운로드도 같은 게이트를 탄다", () => {
+  // 수강자명과 환불 사유가 파일로 나간다. REV-03은 이 대장을 REV-04에 합쳤고 REV-04#9 규칙은 REV-01#18과 같다.
+  expect(manual.excel).toBe(true);
+  expect(manual.sensitiveDownload).toBe(true);
 });

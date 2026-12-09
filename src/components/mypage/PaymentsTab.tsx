@@ -1,14 +1,17 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useNavigate } from "react-router";
 import { useAuth } from "@/context/AuthProvider";
-import { supabase } from "@/lib/supabase";
+import { useMyProfile, useStudentParent } from "@/lib/mypage/hooks";
 import PaymentDetailModal from "./PaymentDetailModal";
 import PaymentStatusBadge from "./PaymentStatusBadge";
+import PaymentsLoadError from "./PaymentsLoadError";
 import PaymentTable from "./PaymentTable";
 import {
-  formatApprovedAt,
   formatOrderId,
+  formatOrderListDate,
   formatProductNames,
   resolveOrderStatus,
+  resolvePendingOrderStatus,
 } from "./paymentRows";
 import RefundNoticeModal from "./RefundNoticeModal";
 import RefundRequestModal from "./RefundRequestModal";
@@ -47,12 +50,15 @@ const STUDENT_HEADERS = {
 
 type Order = {
   id: string;
-  order_name?: string;
+  order_name?: string | null;
   amount: number;
   created_at?: string;
-  paid_at?: string;
+  paid_at?: string | null;
   status?: string;
+  status_word?: string;
+  max_refund_amount?: number;
   approval_status?: string;
+  approval_method?: string;
   reject_reason?: string | null;
   is_fake_entitlement?: boolean;
   order_items?: { name: string; product_id?: string | null }[];
@@ -75,9 +81,7 @@ type Refund = {
 // (아직 학부모 승인/거절 전, 결제 자체가 시작되지 않음)만 학생 고유 분기다.
 function resolveStudentStatus(order: Order, refunds: Refund[]) {
   if (order.status === "pending") {
-    return order.approval_status === "approved"
-      ? "enrollment_approved"
-      : "enrollment_requested";
+    return resolvePendingOrderStatus(order, "student");
   }
   return resolveOrderStatus(order, refunds);
 }
@@ -85,52 +89,37 @@ function resolveStudentStatus(order: Order, refunds: Refund[]) {
 type PaymentsTabProps = {
   orders?: Order[];
   refunds?: Refund[];
+  // 결제 내역 읽기 실패. 켜지면 빈 상태 대신 오류 안내를 그린다.
+  loadError?: boolean;
   onRefundSubmitted?: () => void;
 };
 
 export default function PaymentsTab({
   orders = [],
   refunds = [],
+  loadError = false,
   onRefundSubmitted,
 }: PaymentsTabProps) {
   const [detailOrder, setDetailOrder] = useState<Order | null>(null);
   const [refundOrder, setRefundOrder] = useState<Order | null>(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
-  const [names, setNames] = useState({ student: "", parent: "" });
-
+  const navigate = useNavigate();
   // 세션은 AuthProvider(전역 단일 구독)에서 읽는다(명세 B-3 §4).
   const { userId: uid } = useAuth();
 
   // 신청 상세 모달이 "신청자 / 결제담당"을 보여주려면 두 이름이 필요하다.
-  // 본인 이름은 profiles 에서 바로 읽지만, 학부모 이름은 못 읽는다 —
-  // profiles_select_own 이 본인 행만 열어 주기 때문이다. 그래서 학부모는
-  // fn_student_parent(sql/77)로 받는다(fn_parent_children 의 반대 방향).
-  useEffect(() => {
-    let alive = true;
-    if (!uid) return undefined;
+  // 본인 이름은 내 프로필(GET /api/mypage/profile)에서, 학부모 이름은
+  // GET /api/mypage/student-parent(fn_student_parent, sql/77)에서 읽는다.
+  // 학부모 행은 profiles_select_own 이 본인 행만 열어 주므로 직접 못 읽는다.
+  // 두 읽기는 서로 독립이라 하나가 실패해도 다른 하나의 이름은 보인다.
+  const profile = useMyProfile(!!uid);
+  const studentParent = useStudentParent(!!uid);
 
-    (async () => {
-      const [me, parent] = await Promise.all([
-        supabase.from("profiles").select("name").eq("id", uid).maybeSingle(),
-        supabase.rpc("fn_student_parent"),
-      ]);
-
-      if (!alive) return;
-
-      // RPC 는 approved 를 먼저 정렬해 돌려준다 — 첫 행만 쓴다.
-      const parentRow = Array.isArray(parent.data) ? parent.data[0] : null;
-      if (parent.error) console.warn("학부모 조회 실패:", parent.error.message);
-
-      setNames({
-        student: me.data?.name || "",
-        parent: parentRow?.parent_name || "",
-      });
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, [uid]);
+  // 서버는 approved 를 먼저 정렬해 돌려준다, 첫 행만 쓴다.
+  const names = {
+    student: profile.data?.name || "",
+    parent: studentParent.data?.items[0]?.parent_name || "",
+  };
 
   const detailOrderStatus = detailOrder
     ? resolveStudentStatus(detailOrder, refunds)
@@ -142,27 +131,43 @@ export default function PaymentsTab({
         신청 내역
       </h2>
 
-      <PaymentTable
-        headers={STUDENT_HEADERS}
-        showAmount={false}
-        emptyText="아직 신청한 서비스가 없어요"
-        rows={orders.map((o) => ({
-          key: o.id,
-          idFull: o.id,
-          idText: formatOrderId(o.id),
-          // 결제 전 건은 승인일시가 없다 — 신청 시각(created_at)이 이 표의 축이다.
-          dateText: formatApprovedAt(o.created_at || o.paid_at),
-          productText: formatProductNames(o),
-          ...(o.is_fake_entitlement && { note: "(개발용)" }),
-          raw: o,
-        }))}
-        onSelect={(row) => setDetailOrder(row.raw as Order)}
-        renderStatus={(row) => (
-          <PaymentStatusBadge
-            status={resolveStudentStatus(row.raw as Order, refunds)}
-          />
-        )}
-      />
+      {loadError ? (
+        <PaymentsLoadError />
+      ) : (
+        <PaymentTable
+          headers={STUDENT_HEADERS}
+          showAmount={false}
+          emptyText="아직 신청한 서비스가 없어요"
+          rows={orders.map((o) => ({
+            key: o.id,
+            idFull: o.id,
+            idText: formatOrderId(o.id),
+            // 결제한 주문은 결제 시각, 결제 전이거나 입금 대기는 신청 시각이다.
+            dateText: formatOrderListDate(o),
+            productText: formatProductNames(o),
+            ...(o.is_fake_entitlement && { note: "(개발용)" }),
+            raw: o,
+          }))}
+          onSelect={(row) => {
+            const order = row.raw as Order;
+            // 학부모가 동의한 주문은 배지 문구("결제하기") 그대로 학생 결제 화면으로 간다.
+            if (
+              order.status === "pending" &&
+              resolvePendingOrderStatus(order, "student") ===
+                "student_consent_pay"
+            ) {
+              navigate(`/checkout?order=${encodeURIComponent(order.id)}`);
+              return;
+            }
+            setDetailOrder(order);
+          }}
+          renderStatus={(row) => (
+            <PaymentStatusBadge
+              status={resolveStudentStatus(row.raw as Order, refunds)}
+            />
+          )}
+        />
+      )}
 
       <PaymentDetailModal
         open={!!detailOrder}

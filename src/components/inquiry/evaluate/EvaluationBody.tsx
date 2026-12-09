@@ -21,10 +21,12 @@ interface Props {
 // 평가 리포트 본문. 평가 화면과 보관함 상세가 같은 컴포넌트를 쓴다(계획서 §2 37).
 // 마크다운은 렌더하지 않고 서버가 준 문장을 그대로 텍스트로 그린다.
 const CARD = "rounded-xl border border-border bg-white p-6";
-const TH = "px-3 py-2 text-left text-app-label font-semibold text-ink-sub";
+const TH =
+  "whitespace-nowrap px-3 py-2 text-left text-app-label font-semibold text-ink-sub";
 const TD = "px-3 py-2 align-top text-app-label text-ink-strong";
 const TABLE_WRAP = "overflow-x-auto rounded-lg border border-border";
-const BADGE = "rounded-full px-2 py-0.5 text-app-badge font-semibold";
+const BADGE =
+  "whitespace-nowrap rounded-full px-2 py-0.5 text-app-badge font-semibold";
 
 const TONE_CLASS: Record<LevelTone, string> = {
   good: "bg-surface-04 text-ink-strong",
@@ -61,7 +63,10 @@ function FixTable({ label, rows }: { label: string; rows: FixRow[] }) {
               key={`${r.location}-${r.problem}`}
               className="border-t border-border"
             >
-              <th scope="row" className={`${TD} font-semibold`}>
+              <th
+                scope="row"
+                className={`${TD} whitespace-nowrap font-semibold`}
+              >
                 {r.location}
               </th>
               <td className={TD}>{r.problem}</td>
@@ -86,7 +91,8 @@ export default function EvaluationBody({ evaluation, compact = false }: Props) {
   const placeholderLines = buildPlaceholderLines(evaluation.placeholders);
 
   return (
-    <div className="flex flex-col gap-4">
+    // break-keep: 한국어를 어절 단위로만 줄바꿈한다. 루트에서 상속시킨다(renewal/report/ReportSheetA4.tsx 와 같다).
+    <div className="flex flex-col gap-4 break-keep">
       <section aria-label="총점" className={CARD}>
         <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
           <p className="flex items-baseline gap-2">
@@ -138,11 +144,11 @@ export default function EvaluationBody({ evaluation, compact = false }: Props) {
             <tbody>
               {rubricRows.map((r) => (
                 <tr key={r.id} className="border-t border-border">
-                  <th scope="row" className={`${TD} font-semibold`}>
+                  <th scope="row" className={`${TD} break-keep font-semibold`}>
                     {r.label}
                   </th>
-                  <td className={TD}>{r.scoreText}</td>
-                  <td className={TD}>
+                  <td className={`${TD} whitespace-nowrap`}>{r.scoreText}</td>
+                  <td className={`${TD} whitespace-nowrap`}>
                     <span className={`${BADGE} ${TONE_CLASS[r.tone]}`}>
                       {r.levelText}
                     </span>
@@ -285,7 +291,7 @@ export default function EvaluationBody({ evaluation, compact = false }: Props) {
                     </th>
                     <td className={TD}>
                       <span
-                        className={`${BADGE} bg-surface-04 text-ink-strong`}
+                        className={`${BADGE} whitespace-nowrap bg-surface-04 text-ink-strong`}
                       >
                         {s.statusLabel}
                       </span>
@@ -328,7 +334,7 @@ export default function EvaluationBody({ evaluation, compact = false }: Props) {
             {NOT_PRODUCED.map((t) => (
               <li
                 key={t}
-                className="rounded-full bg-surface-04 px-3 py-1 text-app-label text-ink-sub"
+                className="break-keep rounded-full bg-surface-04 px-3 py-1 text-app-label text-ink-sub"
               >
                 {t}
               </li>
