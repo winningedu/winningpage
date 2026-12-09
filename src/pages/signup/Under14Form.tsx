@@ -127,6 +127,7 @@ function getSignupRpcMessage(raw?: string) {
   // 서버가 생년월일 누락으로 거절하면 입력 단계로 돌려보낸다. invalid_gender 등은 서버 스키마가
   // 최신이 아닌 배포를 대비해 메시지를 함께 둔다.
   if (message.includes("birth_date_required")) {
+    // 신규 카피, 승인 필요
     return "생년월일 입력 단계로 돌아가 주세요.";
   }
   if (message.includes("invalid_gender")) {
@@ -602,6 +603,12 @@ export default function Under14Form() {
         !isValidTenantCodeFormat(formData.orgCode)
       ) {
         setFormError("소속코드 형식을 확인해 주세요. (영문·숫자 8자)");
+        return;
+      }
+
+      // 학생 생년월일은 StudentBirth 단계의 값이다. 8자리가 아니면(새로고침 등으로 잃음) 보내지 않고 그 단계로 돌려보낸다.
+      if (birthDate.length !== 8) {
+        navigate("/signup/student/birth", { replace: true });
         return;
       }
 
