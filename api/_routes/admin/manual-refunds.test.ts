@@ -94,7 +94,7 @@ describe("GET /context", () => {
 
   test("관리자 토큰으로 컨텍스트 함수를 부르고 결과를 그대로 돌려준다", async () => {
     rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
-    setup("view");
+    setup();
 
     const r = await get();
 
@@ -107,6 +107,13 @@ describe("GET /context", () => {
 
   test("메뉴 권한이 없으면 403 이고 함수를 부르지 않는다", async () => {
     setup(null);
+    const r = await get();
+    expect(r.status).toBe(403);
+    expect(userRecorder.rpcCalls).toHaveLength(0);
+  });
+
+  test("보기 권한뿐이면 403 이고 함수를 부르지 않는다(DB 함수가 edit 를 본다)", async () => {
+    setup("view");
     const r = await get();
     expect(r.status).toBe(403);
     expect(userRecorder.rpcCalls).toHaveLength(0);
@@ -144,7 +151,7 @@ describe("GET /quote", () => {
   test("요청일 하루의 첫 순간을 결제한 회원의 시간대로 잘라 환불 계산 함수에 넘긴다", async () => {
     rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
     rpcs.fn_refund_quote = () => quoteRow(50000);
-    setup("view");
+    setup();
 
     const r = await get();
 
@@ -163,6 +170,13 @@ describe("GET /quote", () => {
         p_at: "2026-12-04T15:00:00.000Z",
       },
     });
+  });
+
+  test("보기 권한뿐이면 403 이고 함수를 부르지 않는다(DB 함수가 edit 를 본다)", async () => {
+    setup("view");
+    const r = await get();
+    expect(r.status).toBe(403);
+    expect(userRecorder.rpcCalls).toHaveLength(0);
   });
 
   test("계산값이 최대 환불 금액을 넘으면 최대 금액으로 맞추고 이유를 max 로 돌려준다", async () => {
@@ -421,7 +435,7 @@ describe("POST / 현금", () => {
     [
       "WC143",
       409,
-      "이 주문에 처리 중인 환불 신청이 있습니다. 환불 신청 내역에서 처리해 주세요.",
+      '이 주문에 처리 중인 수동처리가 있습니다. "처리 중"에서 마무리해 주세요.',
     ],
     [
       "WC144",
@@ -448,6 +462,11 @@ describe("POST / 현금", () => {
       409,
       "학부모 명의 계좌는 결제사 취소로 처리할 수 없습니다. 현금 환급으로 처리해 주세요.",
     ],
+    [
+      "WC157",
+      409,
+      "이용권이 남은 항목이 없어 법정대리인 취소를 할 수 없습니다.",
+    ],
     ["WC010", 404, "주문을 찾을 수 없습니다."],
     ["42501", 403, "관리자만 처리할 수 있어요."],
   ])(
@@ -466,7 +485,7 @@ describe("POST / 현금", () => {
             ? "ORDER_NOT_FOUND"
             : code,
       );
-      expect(JSON.stringify(r.body)).toContain(message);
+      expect((r.body as { detail: string }).detail).toBe(message);
     },
   );
 
@@ -569,6 +588,20 @@ describe("POST / 카드", () => {
       cancelReason: `${TAG} 고객 요청`,
       cancelAmount: 50000,
     });
+    expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
+      "fn_manual_refund_reserve",
+      "fn_manual_refund_record_reply",
+      "fn_manual_refund_record_reply",
+      "fn_manual_refund_finalize",
+    ]);
+    expect(userRecorder.rpcCalls[1]?.args).toEqual({
+      p_window_key: WINDOW_KEY,
+      p_reply: { status: null, sent_at: expect.any(String) },
+    });
+    expect(userRecorder.rpcCalls[2]?.args).toEqual({
+      p_window_key: WINDOW_KEY,
+      p_reply: { status: 200 },
+    });
     expect(userRecorder.rpcCalls.at(-1)).toEqual({
       name: "fn_manual_refund_finalize",
       args: { p_window_key: WINDOW_KEY, p_toss_cancel: CANCEL_ENTRY },
@@ -597,8 +630,22 @@ describe("POST / 카드", () => {
     expect(JSON.stringify(r.body)).toContain("환불 가능한 기간이 지났습니다.");
     expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
       "fn_manual_refund_reserve",
+      "fn_manual_refund_record_reply",
+      "fn_manual_refund_record_reply",
       "fn_manual_refund_fail",
     ]);
+    expect(userRecorder.rpcCalls[1]?.args).toEqual({
+      p_window_key: WINDOW_KEY,
+      p_reply: { status: null, sent_at: expect.any(String) },
+    });
+    expect(userRecorder.rpcCalls[2]?.args).toEqual({
+      p_window_key: WINDOW_KEY,
+      p_reply: {
+        status: 403,
+        code: "EXCEED_MAX_REFUND_DUE",
+        message: "환불 가능한 기간이 지났습니다.",
+      },
+    });
     expect(userRecorder.rpcCalls.at(-1)?.args).toEqual({
       p_window_key: WINDOW_KEY,
     });
@@ -624,11 +671,62 @@ describe("POST / 카드", () => {
 
       expect(r.status).toBe(502);
       expect(problemCode(r.body)).toBe("MANUAL_REFUND_TOSS_OUTCOME_UNKNOWN");
-      expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
-        "fn_manual_refund_reserve",
-      ]);
+      expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual(
+        _name === "네트워크 오류"
+          ? ["fn_manual_refund_reserve", "fn_manual_refund_record_reply"]
+          : [
+              "fn_manual_refund_reserve",
+              "fn_manual_refund_record_reply",
+              "fn_manual_refund_record_reply",
+            ],
+      );
+      // 보냄 표시는 어떤 결과든 남는다. 네트워크 오류면 표시가 마지막 기록이라 결과 불명으로 읽힌다.
+      expect(userRecorder.rpcCalls[1]?.args).toEqual({
+        p_window_key: WINDOW_KEY,
+        p_reply: { status: null, sent_at: expect.any(String) },
+      });
     },
   );
+
+  test("토스 취소를 보내기 전에 보냄 표시를 먼저 남긴다", async () => {
+    const callsAtCancel: string[][] = [];
+    toss({
+      lookup: () =>
+        tossReply(200, { status: "DONE", balanceAmount: 90000, cancels: null }),
+      cancel: () => {
+        callsAtCancel.push(userRecorder.rpcCalls.map((call) => call.name));
+        return tossReply(200, { cancels: [CANCEL_ENTRY] });
+      },
+    });
+    setup();
+
+    await post();
+
+    expect(callsAtCancel).toEqual([
+      ["fn_manual_refund_reserve", "fn_manual_refund_record_reply"],
+    ]);
+  });
+
+  test("보냄 표시를 남기지 못하면 토스에 취소를 보내지 않고 오류를 돌려준다", async () => {
+    rpcs.fn_manual_refund_record_reply = () => ({
+      data: null,
+      error: { code: "XX000" },
+    });
+    toss({
+      lookup: () =>
+        tossReply(200, { status: "DONE", balanceAmount: 90000, cancels: null }),
+      cancel: () => tossReply(200, { cancels: [CANCEL_ENTRY] }),
+    });
+    setup();
+
+    const r = await post();
+
+    expect(r.status).toBe(500);
+    expect(cancelCalls()).toHaveLength(0);
+    expect(userRecorder.rpcCalls.map((call) => call.name)).not.toContain(
+      "fn_manual_refund_finalize",
+    );
+  });
 
   test("끊겼던 요청을 같은 창 키로 다시 보내면 토스에 이미 있는 취소로 확정하고 취소를 다시 보내지 않는다", async () => {
     toss({
@@ -701,6 +799,36 @@ describe("POST / 카드", () => {
     });
   });
 
+  test.each([
+    "IDEMPOTENT_REQUEST_PROCESSING",
+    "ALREADY_REFUNDING_PAYMENT",
+    "PROVIDER_ERROR",
+    "ALREADY_PROCESSING_REQUEST",
+  ])(
+    "토스가 %s 로 4xx 를 돌려주면 처리 중으로 보고 줄을 닫지 않고 502 로 알린다",
+    async (tossCode) => {
+      toss({
+        lookup: () => tossReply(200, { status: "DONE", balanceAmount: 90000 }),
+        cancel: () => tossReply(409, { code: tossCode, message: "처리 중" }),
+      });
+      setup();
+
+      const r = await post();
+
+      expect(r.status).toBe(502);
+      expect(problemCode(r.body)).toBe("MANUAL_REFUND_TOSS_OUTCOME_UNKNOWN");
+      expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
+        "fn_manual_refund_reserve",
+        "fn_manual_refund_record_reply",
+        "fn_manual_refund_record_reply",
+      ]);
+      expect(userRecorder.rpcCalls[2]?.args).toEqual({
+        p_window_key: WINDOW_KEY,
+        p_reply: { status: 409, code: tossCode, message: "처리 중" },
+      });
+    },
+  );
+
   test("결제 조회가 실패하면 줄을 처리 중으로 두고 취소를 보내지 않는다", async () => {
     toss({ lookup: () => tossReply(500, { message: "토스 오류" }) });
     setup();
@@ -708,7 +836,7 @@ describe("POST / 카드", () => {
     const r = await post();
 
     expect(r.status).toBe(502);
-    expect(problemCode(r.body)).toBe("TOSS_QUERY_FAILED");
+    expect(problemCode(r.body)).toBe("MANUAL_REFUND_TOSS_OUTCOME_UNKNOWN");
     expect(cancelCalls()).toHaveLength(0);
     expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
       "fn_manual_refund_reserve",
@@ -845,5 +973,390 @@ describe("POST /:id/cash-complete", () => {
     setup("view");
     expect((await post({ transferProof: "송금 완료" })).status).toBe(403);
     expect(userRecorder.rpcCalls).toHaveLength(0);
+  });
+});
+
+const STORED = {
+  status: "processing",
+  refund_method: "카드취소",
+  refund_kind: "general",
+  request_date: "2026-12-08",
+  reason: "고객 요청",
+  refund_bank: null,
+  refund_account: null,
+  refund_holder: null,
+};
+
+describe("GET /:windowKey", () => {
+  const get = (windowKey = WINDOW_KEY) =>
+    callRoute(route("/:windowKey"), { query: { windowKey } });
+
+  beforeEach(() => {
+    rpcs.fn_manual_refund_resume = () => ({
+      data: reservedRow(STORED),
+      error: null,
+    });
+  });
+
+  test("저장된 처리 중 줄의 금액, 종류, 방법, 사유, 요청일을 읽기 함수로 돌려준다", async () => {
+    setup();
+
+    const r = await get();
+
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({
+      amount: 50000,
+      refund_kind: "general",
+      refund_method: "카드취소",
+      reason: "고객 요청",
+      request_date: "2026-12-08",
+    });
+    expect(userRecorder.rpcCalls).toEqual([
+      { name: "fn_manual_refund_resume", args: { p_window_key: WINDOW_KEY } },
+    ]);
+    expect(kit.toss).not.toHaveBeenCalled();
+  });
+
+  test("저장된 환불 계좌번호는 끝 4자리만 남기고 가려서 돌려준다", async () => {
+    rpcs.fn_manual_refund_resume = () => ({
+      data: reservedRow({
+        ...STORED,
+        refund_bank: "국민",
+        refund_account: "123456789012",
+        refund_holder: "김학부모",
+      }),
+      error: null,
+    });
+    setup();
+
+    const r = await get();
+
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({
+      refund_bank: "국민",
+      refund_account: "****9012",
+      refund_holder: "김학부모",
+    });
+    expect(JSON.stringify(r.body)).not.toContain("123456789012");
+  });
+
+  test("계좌번호가 4자리 이하면 전부 가린다", async () => {
+    rpcs.fn_manual_refund_resume = () => ({
+      data: reservedRow({ ...STORED, refund_account: "123" }),
+      error: null,
+    });
+    setup();
+    expect((await get()).body).toMatchObject({ refund_account: "****" });
+  });
+
+  test.each([
+    ["WC153", 404],
+    ["WC154", 409],
+  ])("함수 오류 %s 는 %i 이다", async (code, status) => {
+    rpcs.fn_manual_refund_resume = () => ({ data: null, error: { code } });
+    setup();
+    const r = await get();
+    expect(r.status).toBe(status);
+    expect(problemCode(r.body)).toBe(code);
+  });
+
+  test("보기 권한뿐이면 403 이다", async () => {
+    setup("view");
+    expect((await get()).status).toBe(403);
+    expect(userRecorder.rpcCalls).toHaveLength(0);
+  });
+
+  test("창 키가 uuid 가 아니면 400 이다", async () => {
+    setup();
+    expect((await get("abc")).status).toBe(400);
+  });
+});
+
+describe("POST /:windowKey/resume", () => {
+  const post = (windowKey = WINDOW_KEY) =>
+    callRoute(route("/:windowKey/resume"), {
+      method: "POST",
+      query: { windowKey },
+    });
+
+  beforeEach(() => {
+    tables.orders = () => ({
+      data: { payment_key: "pk_1", raw: {} },
+      error: null,
+    });
+    rpcs.fn_manual_refund_resume = () => ({
+      data: reservedRow(STORED),
+      error: null,
+    });
+    rpcs.fn_manual_refund_finalize = () => ({
+      data: reservedRow({ ...STORED, status: "completed" }),
+      error: null,
+    });
+  });
+
+  test("저장된 줄의 금액과 사유로 같은 창 키를 달아 토스에 다시 요청하고 확정한다", async () => {
+    toss({
+      lookup: () => tossReply(200, { status: "DONE", balanceAmount: 90000 }),
+      cancel: () => tossReply(200, { cancels: [CANCEL_ENTRY] }),
+    });
+    setup();
+
+    const r = await post();
+
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({
+      id: 3,
+      source: "manual",
+      status: "completed",
+    });
+    const [, init] = cancelCalls()[0] as [
+      string,
+      { headers: Record<string, string>; body: string },
+    ];
+    expect(init.headers["Idempotency-Key"]).toBe(`manual-refund-${WINDOW_KEY}`);
+    expect(JSON.parse(init.body)).toEqual({
+      cancelReason: `${TAG} 고객 요청`,
+      cancelAmount: 50000,
+    });
+    expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
+      "fn_manual_refund_resume",
+      "fn_manual_refund_record_reply",
+      "fn_manual_refund_record_reply",
+      "fn_manual_refund_finalize",
+    ]);
+    expect(userRecorder.rpcCalls[0]?.args).toEqual({
+      p_window_key: WINDOW_KEY,
+    });
+  });
+
+  test("저장된 환불 계좌번호는 가리지 않고 토스에 그대로 보낸다", async () => {
+    rpcs.fn_manual_refund_resume = () => ({
+      data: reservedRow({
+        ...STORED,
+        refund_bank: "국민",
+        refund_account: "123456789012",
+        refund_holder: "김학부모",
+      }),
+      error: null,
+    });
+    tables.orders = () => ({
+      data: { payment_key: "pk_1", raw: { virtualAccount: { bank: "국민" } } },
+      error: null,
+    });
+    toss({
+      lookup: () =>
+        tossReply(200, { status: "DONE", balanceAmount: 90000, cancels: null }),
+      cancel: () => tossReply(200, { cancels: [CANCEL_ENTRY] }),
+    });
+    setup();
+
+    await post();
+
+    const [, init] = cancelCalls()[0] as [string, { body: string }];
+    expect(JSON.parse(init.body).refundReceiveAccount).toMatchObject({
+      accountNumber: "123456789012",
+    });
+  });
+
+  test("토스에 이 창의 취소가 이미 있으면 다시 보내지 않고 그 취소로 확정한다", async () => {
+    toss({
+      lookup: () =>
+        tossReply(200, {
+          status: "PARTIAL_CANCELED",
+          balanceAmount: 40000,
+          cancels: [CANCEL_ENTRY],
+        }),
+    });
+    setup();
+
+    const r = await post();
+
+    expect(r.status).toBe(200);
+    expect(cancelCalls()).toHaveLength(0);
+    expect(userRecorder.rpcCalls.at(-1)).toEqual({
+      name: "fn_manual_refund_finalize",
+      args: { p_window_key: WINDOW_KEY, p_toss_cancel: CANCEL_ENTRY },
+    });
+  });
+
+  test("결과를 알 수 없으면 줄을 닫지 않고 502 로 알린다", async () => {
+    toss({
+      lookup: () => tossReply(200, { status: "DONE", balanceAmount: 90000 }),
+      cancel: () =>
+        tossReply(500, { code: "FAILED_INTERNAL_SYSTEM_PROCESSING" }),
+    });
+    setup();
+
+    const r = await post();
+
+    expect(r.status).toBe(502);
+    expect(problemCode(r.body)).toBe("MANUAL_REFUND_TOSS_OUTCOME_UNKNOWN");
+    expect(userRecorder.rpcCalls.map((call) => call.name)).not.toContain(
+      "fn_manual_refund_fail",
+    );
+  });
+
+  test.each([
+    ["WC153", 404],
+    ["WC154", 409],
+  ])("함수 오류 %s 는 %i 이고 토스를 부르지 않는다", async (code, status) => {
+    rpcs.fn_manual_refund_resume = () => ({ data: null, error: { code } });
+    setup();
+    const r = await post();
+    expect(r.status).toBe(status);
+    expect(problemCode(r.body)).toBe(code);
+    expect(kit.toss).not.toHaveBeenCalled();
+  });
+
+  test("보기 권한뿐이면 403 이고 함수를 부르지 않는다", async () => {
+    setup("view");
+    expect((await post()).status).toBe(403);
+    expect(userRecorder.rpcCalls).toHaveLength(0);
+  });
+
+  test("창 키가 uuid 가 아니면 400 이다", async () => {
+    setup();
+    expect((await post("abc")).status).toBe(400);
+    expect(userRecorder.rpcCalls).toHaveLength(0);
+  });
+});
+
+describe("POST /:windowKey/fail-after-lookup", () => {
+  const post = (windowKey = WINDOW_KEY) =>
+    callRoute(route("/:windowKey/fail-after-lookup"), {
+      method: "POST",
+      query: { windowKey },
+    });
+
+  beforeEach(() => {
+    tables.orders = () => ({
+      data: { payment_key: "pk_1", raw: {} },
+      error: null,
+    });
+    rpcs.fn_manual_refund_resume = () => ({
+      data: reservedRow(STORED),
+      error: null,
+    });
+    rpcs.fn_manual_refund_fail_after_lookup = () => ({
+      data: reservedRow({ ...STORED, status: "failed" }),
+      error: null,
+    });
+    rpcs.fn_manual_refund_finalize = () => ({
+      data: reservedRow({ ...STORED, status: "completed" }),
+      error: null,
+    });
+  });
+
+  test("토스에 이 창의 취소가 없으면 조회 뒤 실패로 닫는다", async () => {
+    toss({
+      lookup: () => tossReply(200, { status: "DONE", balanceAmount: 90000 }),
+    });
+    setup();
+
+    const r = await post();
+
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ id: 3, source: "manual", status: "failed" });
+    expect(cancelCalls()).toHaveLength(0);
+    expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
+      "fn_manual_refund_resume",
+      "fn_manual_refund_fail_after_lookup",
+    ]);
+    expect(userRecorder.rpcCalls.at(-1)?.args).toEqual({
+      p_window_key: WINDOW_KEY,
+    });
+  });
+
+  test("토스에 이 창의 취소가 있으면 실패로 닫지 않고 처리완료로 확정한다", async () => {
+    toss({
+      lookup: () =>
+        tossReply(200, {
+          status: "PARTIAL_CANCELED",
+          balanceAmount: 40000,
+          cancels: [CANCEL_ENTRY],
+        }),
+    });
+    setup();
+
+    const r = await post();
+
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ status: "completed" });
+    expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
+      "fn_manual_refund_resume",
+      "fn_manual_refund_finalize",
+    ]);
+    expect(userRecorder.rpcCalls.at(-1)?.args).toEqual({
+      p_window_key: WINDOW_KEY,
+      p_toss_cancel: CANCEL_ENTRY,
+    });
+  });
+
+  test.each([
+    ["401", () => tossReply(401, { code: "UNAUTHORIZED_KEY" })],
+    ["403", () => tossReply(403, { code: "API_KEY_ACCESS_DENIED" })],
+    ["404", () => tossReply(404, { code: "NOT_FOUND_PAYMENT" })],
+    ["네트워크 오류", () => new Error("socket hang up")],
+  ])(
+    "결제사 조회가 안 되면(%s) 닫지 않고 502 와 안내 문구를 돌려준다",
+    async (_name, lookup) => {
+      toss({ lookup });
+      setup();
+
+      const r = await post();
+
+      expect(r.status).toBe(502);
+      expect(problemCode(r.body)).toBe("MANUAL_REFUND_TOSS_LOOKUP_FAILED");
+      expect((r.body as { detail: string }).detail).toBe(
+        "결제사 확인이 되지 않아 닫을 수 없습니다. 개발팀에 알려 주세요.",
+      );
+      expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
+        "fn_manual_refund_resume",
+      ]);
+    },
+  );
+
+  test("마지막 결제사 답이 처리 중 계열이면 409 WC158 과 안내 문구다", async () => {
+    rpcs.fn_manual_refund_fail_after_lookup = () => ({
+      data: null,
+      error: { code: "WC158" },
+    });
+    toss({
+      lookup: () => tossReply(200, { status: "DONE", balanceAmount: 90000 }),
+    });
+    setup();
+
+    const r = await post();
+
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("WC158");
+    expect((r.body as { detail: string }).detail).toBe(
+      "결제사가 아직 처리 중입니다. 잠시 뒤 다시 확인해 주세요.",
+    );
+  });
+
+  test.each([
+    ["WC153", 404],
+    ["WC154", 409],
+  ])(
+    "줄을 읽는 함수 오류 %s 는 %i 이고 토스를 부르지 않는다",
+    async (code, status) => {
+      rpcs.fn_manual_refund_resume = () => ({ data: null, error: { code } });
+      setup();
+      const r = await post();
+      expect(r.status).toBe(status);
+      expect(kit.toss).not.toHaveBeenCalled();
+    },
+  );
+
+  test("보기 권한뿐이면 403 이다", async () => {
+    setup("view");
+    expect((await post()).status).toBe(403);
+    expect(userRecorder.rpcCalls).toHaveLength(0);
+  });
+
+  test("창 키가 uuid 가 아니면 400 이다", async () => {
+    setup();
+    expect((await post("abc")).status).toBe(400);
   });
 });

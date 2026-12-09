@@ -16,12 +16,16 @@ const base = {
   has_live_pass: true,
   all_passes_revoked: false,
   max_refund_amount: 8000,
+  status_word: "결제완료",
+  status_partial: false,
+  has_processing_manual_refund: false,
+  processing_manual_refund_window_key: null,
 };
 
 describe("revenueExportRow", () => {
   test("상태 칸은 화면과 같은 상태 말이다", () => {
     expect(
-      revenueExportRow({ ...base, has_open_request: true }).status_label,
+      revenueExportRow({ ...base, status_word: "환불대기" }).status_label,
     ).toBe("환불대기");
     expect(revenueExportRow(base).status_label).toBe("결제완료");
   });

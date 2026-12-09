@@ -2,9 +2,12 @@
 // 보기 버튼). 폴백 없이 receiptUrl 유무만으로 버튼 노출을 결정하는 규칙이
 // 핵심이라, 그 판정 자체를 순수 함수 단위로 고정한다.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
+  formatApprovedAt,
+  formatOrderListDate,
   getCashReceipt,
+  resolveOrderStatus,
   resolveParentOrderStatus,
   resolvePendingOrderStatus,
 } from "./paymentRows";
@@ -86,11 +89,118 @@ describe("resolvePendingOrderStatus", () => {
   });
 });
 
+// 상태 말은 서버(fn_my_order_status)가 정한다. 화면은 orders.status 로 다시 정하지 않고 환불 신청의 진행(승인 대기, 반려 등)만 덧붙인다.
+describe("resolveOrderStatus 서버 상태 말", () => {
+  const order = (status_word: string, extra: object = {}) => ({
+    id: "o1",
+    status: "paid",
+    status_word,
+    approval_status: "approved",
+    approval_method: "parent_pays",
+    ...extra,
+  });
+
+  it.each([
+    ["결제 완료", "paid"],
+    ["일부 환불", "refund_partial"],
+    ["환불 완료", "refund_completed"],
+    ["환불 대기", "refund_waiting"],
+    ["결제 취소", "payment_canceled"],
+    ["입금 기한 만료", "deposit_expired"],
+    ["결제 대기", "pending"],
+  ])("상태 말 %s 는 배지 키 %s 다", (word, key) => {
+    expect(resolveOrderStatus(order(word), [])).toBe(key);
+  });
+
+  it("주문 상태가 waiting_deposit 이어도 상태 말이 입금 기한 만료면 만료로 본다", () => {
+    expect(
+      resolveOrderStatus(
+        order("입금 기한 만료", { status: "waiting_deposit" }),
+        [],
+      ),
+    ).toBe("deposit_expired");
+  });
+
+  it("처리완료 환불 줄이 있어도 주문 상태가 아니라 상태 말을 따른다", () => {
+    const done = {
+      order_id: "o1",
+      status: "completed",
+      approval_status: "approved",
+    };
+    expect(resolveOrderStatus(order("결제 완료"), [done])).toBe("paid");
+    expect(
+      resolveOrderStatus(order("일부 환불", { status: "refunded" }), [done]),
+    ).toBe("refund_partial");
+  });
+
+  it("끝난 상태 말은 진행 중인 환불 신청보다 먼저다", () => {
+    const open = {
+      order_id: "o1",
+      status: "requested",
+      approval_status: "approved",
+    };
+    expect(resolveOrderStatus(order("환불 완료"), [open])).toBe(
+      "refund_completed",
+    );
+    expect(resolveOrderStatus(order("결제 완료"), [open])).toBe(
+      "refund_requested",
+    );
+  });
+});
+
+// 서버는 열린 환불 신청이 있으면 신청 진행과 상관없이 환불 대기라고 한다. 신청 줄이 세부 배지를 정한다.
+describe("resolveOrderStatus 환불 대기의 세부 배지", () => {
+  const order = {
+    id: "o1",
+    status_word: "환불 대기",
+    approval_status: "approved",
+    approval_method: "parent_pays",
+  };
+
+  it("학부모 승인을 기다리는 신청이면 승인 대기 배지다", () => {
+    const open = {
+      order_id: "o1",
+      status: "requested",
+      approval_status: "requested",
+    };
+    expect(resolveOrderStatus(order, [open])).toBe("refund_approval_pending");
+  });
+
+  it("학부모 승인이 끝난 신청이면 환불 신청 배지다", () => {
+    const open = {
+      order_id: "o1",
+      status: "reviewing",
+      approval_status: "approved",
+    };
+    expect(resolveOrderStatus(order, [open])).toBe("refund_requested");
+  });
+
+  it("더 최근 줄이 끝난 신청이어도 열린 신청이 배지를 정한다", () => {
+    const done = {
+      order_id: "o1",
+      status: "completed",
+      approval_status: "approved",
+    };
+    const open = {
+      order_id: "o1",
+      status: "requested",
+      approval_status: "requested",
+    };
+    expect(resolveOrderStatus(order, [done, open])).toBe(
+      "refund_approval_pending",
+    );
+  });
+
+  it("열린 신청 줄이 보이지 않으면 서버 말 그대로 환불 대기다", () => {
+    expect(resolveOrderStatus(order, [])).toBe("refund_waiting");
+  });
+});
+
 describe("resolveParentOrderStatus", () => {
   it("학생이 결제한 주문은 학부모 결제 내역에 학생 결제 완료다", () => {
     const order = {
       id: "o1",
-      status: "paid",
+      status_word: "결제 완료",
       approval_status: "approved",
       approval_method: "consent_only",
     };
@@ -100,7 +210,7 @@ describe("resolveParentOrderStatus", () => {
   it("학부모가 결제한 주문은 결제 완료 그대로다", () => {
     const order = {
       id: "o1",
-      status: "paid",
+      status_word: "결제 완료",
       approval_status: "approved",
       approval_method: "parent_pays",
     };
@@ -110,7 +220,7 @@ describe("resolveParentOrderStatus", () => {
   it("학생이 결제한 주문도 환불이 걸리면 환불 상태가 먼저다", () => {
     const order = {
       id: "o1",
-      status: "paid",
+      status_word: "결제 완료",
       approval_status: "approved",
       approval_method: "consent_only",
     };
@@ -120,5 +230,46 @@ describe("resolveParentOrderStatus", () => {
       approval_status: "approved",
     };
     expect(resolveParentOrderStatus(order, [refund])).toBe("refund_requested");
+  });
+});
+
+describe("formatApprovedAt", () => {
+  const originalTz = process.env.TZ;
+  afterEach(() => {
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+  });
+
+  it("UTC 값을 앞 10자로 자르지 않고 보는 사람 브라우저 시간대의 날짜로 보인다", () => {
+    process.env.TZ = "Asia/Seoul";
+    expect(formatApprovedAt("2026-11-30T16:30:00Z")).toBe("2026/12/01");
+    process.env.TZ = "America/Los_Angeles";
+    expect(formatApprovedAt("2026-12-01T03:00:00Z")).toBe("2026/11/30");
+  });
+
+  it("값이 없으면 대시다", () => {
+    expect(formatApprovedAt(null)).toBe("-");
+  });
+});
+
+describe("formatOrderListDate", () => {
+  it("결제한 주문은 결제 시각의 날짜를 보인다", () => {
+    process.env.TZ = "UTC";
+    expect(
+      formatOrderListDate({
+        paid_at: "2026-12-03T00:00:00Z",
+        created_at: "2026-12-01T00:00:00Z",
+      }),
+    ).toBe("2026/12/03");
+  });
+
+  it("결제 전이거나 입금 대기인 주문은 신청 시각(created_at)의 날짜를 보인다", () => {
+    process.env.TZ = "UTC";
+    expect(
+      formatOrderListDate({
+        paid_at: null,
+        created_at: "2026-12-01T00:00:00Z",
+      }),
+    ).toBe("2026/12/01");
   });
 });

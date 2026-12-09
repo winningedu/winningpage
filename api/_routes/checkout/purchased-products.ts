@@ -14,6 +14,9 @@ import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
 
+// 입금 기한이 지난 가상계좌 주문은 status 가 waiting_deposit 으로 남아 있어도 입금 대기가 아니다. 상태 말은 서버 함수 fn_my_order_status 가 정한다(REV-01#12).
+const EXPIRED_WORD = "입금 기한 만료";
+
 const guard = user({
   unhandledMessage: "구매 이력을 불러오지 못했습니다.",
   logLabel: "checkout/purchased-products",
@@ -23,17 +26,37 @@ const guard = user({
 export const purchasedProducts = userFactory
   .createApp()
   .get("/", guard, async (c) => {
-    const { data, error } = await createSupabaseUserClient(c.var.token)
+    const client = createSupabaseUserClient(c.var.token);
+    const { data, error } = await client
       .from("orders")
-      .select("id, order_items(product_slug)")
+      .select("id, status, order_items(product_slug)")
       .eq("student_profile_id", c.var.user.id)
       .in("status", ["paid", "waiting_deposit"]);
     if (error) throw error;
 
+    const waitingIds = data
+      .filter((order) => order.status === "waiting_deposit")
+      .map((order) => order.id);
+    const expired = new Set<string>();
+    if (waitingIds.length > 0) {
+      const { data: words, error: wordsError } = await client.rpc(
+        "fn_my_order_status",
+        { p_order_ids: waitingIds },
+      );
+      if (wordsError) throw wordsError;
+      for (const row of words) {
+        if (row.status_word === EXPIRED_WORD) expired.add(row.order_id);
+      }
+    }
+
     return c.json({
-      items: data.flatMap((order) =>
-        order.order_items.map((item) => ({ product_slug: item.product_slug })),
-      ),
+      items: data
+        .filter((order) => !expired.has(order.id))
+        .flatMap((order) =>
+          order.order_items.map((item) => ({
+            product_slug: item.product_slug,
+          })),
+        ),
     } satisfies z.output<typeof purchasedProductsResponse>);
   })
   .all("/", methodNotAllowed("GET"));

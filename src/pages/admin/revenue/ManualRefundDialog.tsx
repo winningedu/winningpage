@@ -55,10 +55,13 @@ interface InfoRowProps {
   struck?: boolean;
 }
 
-const KIND_LABEL: Record<(typeof MANUAL_REFUND_KINDS)[number], string> = {
-  general: "일반",
-  legal_guardian_cancel: "법정대리인 취소",
-};
+export const KIND_LABEL: Record<(typeof MANUAL_REFUND_KINDS)[number], string> =
+  {
+    general: "일반",
+    legal_guardian_cancel: "법정대리인 취소",
+  };
+
+const NO_LIVE_PASS_LEGAL_LABEL = "법정대리인 취소 (이용권 없음)";
 
 const won = (amount: number | null) =>
   amount === null ? "" : formatWon(amount);
@@ -256,8 +259,14 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
             onChange={(event) => changeKind(event.target.value as typeof kind)}
           >
             {MANUAL_REFUND_KINDS.map((value) => (
-              <NativeSelectOption key={value} value={value}>
-                {KIND_LABEL[value]}
+              <NativeSelectOption
+                key={value}
+                value={value}
+                disabled={value === "legal_guardian_cancel" && !needsItem}
+              >
+                {value === "legal_guardian_cancel" && !needsItem
+                  ? NO_LIVE_PASS_LEGAL_LABEL
+                  : KIND_LABEL[value]}
               </NativeSelectOption>
             ))}
           </NativeSelect>

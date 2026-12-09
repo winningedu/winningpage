@@ -21,6 +21,7 @@ export type MockPaidOrder = {
   order_name: string;
   amount: number;
   paid_at: string;
+  status_word: string;
   is_fake_entitlement: true;
 };
 
@@ -33,6 +34,7 @@ export function getMockPaidOrders(): MockPaidOrder[] {
       order_name: "[12개월] 위닝 목표관리",
       amount: 252000,
       paid_at: now,
+      status_word: "결제 완료",
       is_fake_entitlement: true,
     },
     {
@@ -40,6 +42,7 @@ export function getMockPaidOrders(): MockPaidOrder[] {
       order_name: "[3개월 6회 이용권] 위닝 수행평가",
       amount: 24000,
       paid_at: now,
+      status_word: "결제 완료",
       is_fake_entitlement: true,
     },
   ];

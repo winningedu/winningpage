@@ -4412,6 +4412,7 @@ export type Database = {
           completed_at: string | null;
           created_at: string;
           id: number;
+          last_toss_reply: Json | null;
           order_id: string;
           order_item_ids: number[] | null;
           payer_user_id: string;
@@ -4438,6 +4439,7 @@ export type Database = {
           completed_at?: string | null;
           created_at?: string;
           id?: never;
+          last_toss_reply?: Json | null;
           order_id: string;
           order_item_ids?: number[] | null;
           payer_user_id: string;
@@ -4463,6 +4465,7 @@ export type Database = {
           completed_at?: string | null;
           created_at?: string;
           id?: never;
+          last_toss_reply?: Json | null;
           order_id?: string;
           order_item_ids?: number[] | null;
           payer_user_id?: string;
@@ -8921,6 +8924,7 @@ export type Database = {
           has_ledger_row: boolean | null;
           has_live_pass: boolean | null;
           has_open_request: boolean | null;
+          has_processing_manual_refund: boolean | null;
           item_name: string;
           list_amount: number | null;
           manual_refund_available: boolean | null;
@@ -8937,10 +8941,13 @@ export type Database = {
           payer_email: string | null;
           payer_name: string | null;
           payer_profile_id: string;
+          processing_manual_refund_window_key: string | null;
           quantity: number | null;
           refunded_amount: number | null;
           revenue_status: string | null;
           service_key: string | null;
+          status_partial: boolean | null;
+          status_word: string | null;
           student_name: string | null;
           student_profile_id: string;
         };
@@ -10244,6 +10251,7 @@ export type Database = {
           completed_at: string | null;
           created_at: string;
           id: number;
+          last_toss_reply: Json | null;
           order_id: string;
           order_item_ids: number[] | null;
           payer_user_id: string;
@@ -10279,6 +10287,42 @@ export type Database = {
           completed_at: string | null;
           created_at: string;
           id: number;
+          last_toss_reply: Json | null;
+          order_id: string;
+          order_item_ids: number[] | null;
+          payer_user_id: string;
+          processed_by: string | null;
+          reason: string;
+          refund_account: string | null;
+          refund_bank: string | null;
+          refund_holder: string | null;
+          refund_kind: string;
+          refund_method: string;
+          request_date: string;
+          request_fingerprint: string;
+          status: string;
+          toss_cancel: Json | null;
+          transfer_proof: string | null;
+          window_key: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "manual_refunds";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      fn_manual_refund_fail_after_lookup: {
+        Args: { p_window_key: string };
+        Returns: {
+          account_parent_named: boolean;
+          adjusted: boolean;
+          amount: number;
+          cash_pending_at: string | null;
+          completed_at: string | null;
+          created_at: string;
+          id: number;
+          last_toss_reply: Json | null;
           order_id: string;
           order_item_ids: number[] | null;
           payer_user_id: string;
@@ -10313,6 +10357,42 @@ export type Database = {
           completed_at: string | null;
           created_at: string;
           id: number;
+          last_toss_reply: Json | null;
+          order_id: string;
+          order_item_ids: number[] | null;
+          payer_user_id: string;
+          processed_by: string | null;
+          reason: string;
+          refund_account: string | null;
+          refund_bank: string | null;
+          refund_holder: string | null;
+          refund_kind: string;
+          refund_method: string;
+          request_date: string;
+          request_fingerprint: string;
+          status: string;
+          toss_cancel: Json | null;
+          transfer_proof: string | null;
+          window_key: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "manual_refunds";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      fn_manual_refund_record_reply: {
+        Args: { p_reply: Json; p_window_key: string };
+        Returns: {
+          account_parent_named: boolean;
+          adjusted: boolean;
+          amount: number;
+          cash_pending_at: string | null;
+          completed_at: string | null;
+          created_at: string;
+          id: number;
+          last_toss_reply: Json | null;
           order_id: string;
           order_item_ids: number[] | null;
           payer_user_id: string;
@@ -10361,6 +10441,42 @@ export type Database = {
           completed_at: string | null;
           created_at: string;
           id: number;
+          last_toss_reply: Json | null;
+          order_id: string;
+          order_item_ids: number[] | null;
+          payer_user_id: string;
+          processed_by: string | null;
+          reason: string;
+          refund_account: string | null;
+          refund_bank: string | null;
+          refund_holder: string | null;
+          refund_kind: string;
+          refund_method: string;
+          request_date: string;
+          request_fingerprint: string;
+          status: string;
+          toss_cancel: Json | null;
+          transfer_proof: string | null;
+          window_key: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "manual_refunds";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      fn_manual_refund_resume: {
+        Args: { p_window_key: string };
+        Returns: {
+          account_parent_named: boolean;
+          adjusted: boolean;
+          amount: number;
+          cash_pending_at: string | null;
+          completed_at: string | null;
+          created_at: string;
+          id: number;
+          last_toss_reply: Json | null;
           order_id: string;
           order_item_ids: number[] | null;
           payer_user_id: string;
@@ -10409,6 +10525,15 @@ export type Database = {
           number: number;
           profile_id: string;
           protected: boolean;
+        }[];
+      };
+      fn_my_order_status: {
+        Args: { p_order_ids: string[] };
+        Returns: {
+          max_refund_amount: number;
+          order_id: string;
+          refunded_amount: number;
+          status_word: string;
         }[];
       };
       fn_my_tenant: {
@@ -10499,6 +10624,10 @@ export type Database = {
         Args: { p_order_id: string };
         Returns: boolean;
       };
+      fn_order_completed_refund_amount: {
+        Args: { p_order_id: string };
+        Returns: number;
+      };
       fn_order_consumption_state: {
         Args: { p_order_id: string };
         Returns: {
@@ -10526,6 +10655,21 @@ export type Database = {
       fn_order_processable_refund_request: {
         Args: { p_order_id: string };
         Returns: number;
+      };
+      fn_order_status_open_refund_request: {
+        Args: { p_order_id: string };
+        Returns: boolean;
+      };
+      fn_order_status_words: {
+        Args: { p_order_id: string };
+        Returns: {
+          partial: boolean;
+          status_word: string;
+        }[];
+      };
+      fn_order_virtual_account_expired: {
+        Args: { p_order_id: string };
+        Returns: boolean;
       };
       fn_parent_children: {
         Args: Record<PropertyKey, never>;

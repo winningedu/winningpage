@@ -2,7 +2,11 @@ import OrderContractDetails from "@/components/checkout/OrderContractDetails";
 import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
 import OrderAmountBreakdown from "@/components/mypage/OrderAmountBreakdown";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import type { CashReceiptInfo } from "@/hooks/usePaymentConfirmation";
+import type {
+  CashReceiptInfo,
+  VirtualAccountInfo,
+} from "@/hooks/usePaymentConfirmation";
+import DepositGuide from "./DepositGuide";
 import MyPageModalShell from "./MyPageModalShell";
 import InfoRowList from "./modal/InfoRowList";
 import ModalFooter from "./modal/ModalFooter";
@@ -37,6 +41,9 @@ const STATUS_TEXT: Record<string, string> = {
   refund_processing: "환불 진행 중",
   refund_completed: "환불 완료",
   refund_partial: "일부 환불",
+  refund_waiting: "환불 대기",
+  payment_canceled: "결제 취소",
+  deposit_expired: "입금 기한 만료",
   refund_rejected: "환불 반려",
   superseded: "다른 상품으로 결제됨",
   enrollment_parent_rejected: "학부모 반려",
@@ -45,6 +52,10 @@ const STATUS_TEXT: Record<string, string> = {
   // 재사용한다(신규 어휘를 만들지 않는다).
   enrollment_requested: "승인 필요",
   enrollment_approved: "결제 대기",
+  // 동의만 한 주문의 문구. 목록 배지(PaymentStatusBadge)와 같은 말이다.
+  parent_student_paid: "학생 결제 완료",
+  parent_consented: "동의함(학생 결제 대기)",
+  student_consent_pay: "학부모 동의 완료, 결제하기",
 };
 
 function formatApprovedAtDetail(
@@ -61,6 +72,21 @@ function formatApprovedAtDetail(
   return `${y}. ${m}. ${day}. ${hh}:${mm}`;
 }
 
+// 결제자는 결제한 사람(orders.user_id)이다. 동의만 한 주문(consent_only)은 학생, 학부모 결제 주문은 학부모다.
+// 승인된 결제나 발급된 가상계좌가 있기 전에는 아직 정해지지 않았으니 "-"다(동의 전 user_id 는 학부모다).
+function payerText(
+  order: {
+    paid_at?: string | null;
+    approval_method?: string | null;
+    virtual_account?: VirtualAccountInfo | null;
+  },
+  parentName?: string,
+) {
+  if (!order.paid_at && !order.virtual_account) return "-";
+  if (order.approval_method === "consent_only") return "본인";
+  return parentName ? `${parentName} 학부모님` : "학부모님";
+}
+
 type PaymentOrder = {
   id: string;
   method?: string | null;
@@ -70,6 +96,9 @@ type PaymentOrder = {
   vat?: number | string | null;
   amount: number;
   reject_reason?: string | null;
+  // parent_pays 학부모 결제, consent_only 학부모가 동의만 하고 학생이 결제.
+  approval_method?: string | null;
+  virtual_account?: VirtualAccountInfo | null;
   order_items?: {
     name: string;
     list_price?: number;
@@ -89,6 +118,8 @@ type PaymentOrder = {
   // 현금영수증 버튼(QA 시트 행310) — getCashReceipt(paymentRows.ts)가 이 값에서
   // receiptUrl 유무를 판정한다.
   cash_receipt?: CashReceiptInfo | null;
+  // 서버가 정한 지금 환불 신청할 수 있는 최대 금액(fn_my_order_status). 0이면 [환불 신청]을 보이지 않는다.
+  max_refund_amount?: number;
 };
 
 type PaymentDetailModalProps = {
@@ -139,8 +170,8 @@ export default function PaymentDetailModal({
           value: studentName ? `${studentName}(학생)` : "학생 본인",
         },
         {
-          label: "결제담당",
-          value: parentName ? `${parentName} 학부모님` : "학부모님",
+          label: "결제자",
+          value: payerText(order, parentName),
         },
         // 결제 전이면 아직 없다 — 대시로 둔다(0원·미정 같은 값을 만들지 않는다).
         {
@@ -180,14 +211,20 @@ export default function PaymentDetailModal({
   // 없고 잔여 구성서비스가 살아 있는 상태라, 남은 항목의 재신청 경로를 열어
   // 둔다(서버도 회수된 라인만 WC060 으로 거르고 잔여 신청은 받는다).
   const canRequestRefund =
-    (status === "paid" || status === "refund_partial") && !isSuperseded;
+    (status === "paid" || status === "refund_partial") &&
+    !isSuperseded &&
+    (order.max_refund_amount ?? 0) > 0;
 
   // 영수증은 결제가 실제로 이뤄진 건에만 있다 — superseded(대체됨)·
   // enrollment_parent_rejected(반려) 주문은 결제된 적이 없어 영수증을
   // 보여주면 안 된다. 학생에게는 영수증 자체를 아예 보여주지 않는다(결제
   // 수단·부가세 등 금액 부속 정보라 asStudent 금액 비표시 정책과 같은 축).
+  // 입금 전(가상계좌 입금 대기)에는 카드 영수증도 현금영수증도 아직 없다. 입금 계좌는 입금 안내 블록에서 본다.
+  const isDepositPending = status === "pending" && !!order.virtual_account;
   const canViewReceipt =
     !asStudent &&
+    !isDepositPending &&
+    status !== "deposit_expired" &&
     status !== "superseded" &&
     status !== "enrollment_parent_rejected";
 
@@ -257,6 +294,13 @@ export default function PaymentDetailModal({
           <p className="mt-5 rounded-lg bg-surface-04 px-4 py-3 text-center text-[0.875rem] text-ink-sub">
             학부모님이 다른 상품으로 결제하셨어요.
           </p>
+        )}
+
+        {isDepositPending && order.virtual_account && (
+          <DepositGuide
+            virtualAccount={order.virtual_account}
+            {...(asStudent && { amount: order.amount })}
+          />
         )}
 
         <dl className="mt-7.5 flex flex-col pb-7.5">

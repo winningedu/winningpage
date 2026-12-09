@@ -25,6 +25,7 @@ const ORDER = {
   id: "order_1_abc",
   order_name: "위닝 목표관리",
   amount: 1000,
+  created_at: "2026-11-01T00:00:00Z",
   paid_at: "2026-11-02T00:00:00Z",
   status: "paid",
   approval_status: "approved",
@@ -41,6 +42,9 @@ const ORDER = {
   list_amount: 1000,
   discount_amount: 0,
   coupon_redemptions: [],
+  status_word: "결제 완료",
+  refunded_amount: 0,
+  max_refund_amount: 1000,
 };
 
 const REFUND = {

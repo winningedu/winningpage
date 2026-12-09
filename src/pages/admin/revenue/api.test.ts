@@ -60,6 +60,10 @@ test("order_item_id 가 bigint 라 숫자로 내려와도 매출 행을 읽는�
         has_live_pass: true,
         all_passes_revoked: false,
         max_refund_amount: 1000,
+        status_word: "결제 완료",
+        status_partial: false,
+        has_processing_manual_refund: false,
+        processing_manual_refund_window_key: null,
       },
     ],
   };

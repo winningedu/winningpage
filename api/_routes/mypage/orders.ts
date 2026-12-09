@@ -11,13 +11,21 @@
 //   200 { orders, refunds }   401 UNAUTHENTICATED   500
 
 import type { z } from "zod";
-import type { myOrdersResponse } from "../../../shared/mypage/orders.js";
+import {
+  myOrderStatusRow,
+  type myOrdersResponse,
+} from "../../../shared/mypage/orders.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
 
 type OrdersBody = z.output<typeof myOrdersResponse>;
+
+type OrderRow = Omit<
+  OrdersBody["orders"][number],
+  "status_word" | "refunded_amount" | "max_refund_amount"
+>;
 
 const guard = user({
   unhandledMessage: "결제 내역을 불러오지 못했습니다.",
@@ -26,7 +34,7 @@ const guard = user({
 });
 
 const ORDER_COLUMNS =
-  "id, order_name, amount, paid_at, status, approval_status, approval_method, reject_reason, method, vat:raw->>vat, card:raw->card, virtual_account:raw->virtualAccount, easy_pay:raw->easyPay, cash_receipt:raw->cashReceipt, approved_at:raw->>approvedAt, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title))";
+  "id, order_name, amount, paid_at, status, approval_status, approval_method, reject_reason, method, created_at, vat:raw->>vat, card:raw->card, virtual_account:raw->virtualAccount, easy_pay:raw->easyPay, cash_receipt:raw->cashReceipt, approved_at:raw->>approvedAt, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title))";
 
 const REFUND_COLUMNS =
   "id, order_id, order_name, amount, gross_amount, reason, status, approval_status, student_profile_id, created_at, quote, order_item_ids, terms_version, account_parent_named, created_by_system, refund_bank";
@@ -51,7 +59,7 @@ export const orders = userFactory
         ])
         // waiting_deposit 은 paid_at 이 null 이라 paid_at 정렬이 불안정하다. created_at 은 항상 있다.
         .order("created_at", { ascending: false })
-        .overrideTypes<OrdersBody["orders"], { merge: false }>(),
+        .overrideTypes<OrderRow[], { merge: false }>(),
       client
         .from("refund_requests")
         .select(REFUND_COLUMNS)
@@ -60,6 +68,30 @@ export const orders = userFactory
     ]);
     if (orderRows.error) throw orderRows.error;
     if (refundRows.error) throw refundRows.error;
+    // 상태 말과 환불 금액은 서버 함수가 매출 상세와 같은 규칙으로 정한다. 줄이 없는 주문(두 읽기 사이에 상태가 바뀜)은 상태를 지어내지 않고 빼고 기록한다.
+    const statusByOrder = new Map<string, z.output<typeof myOrderStatusRow>>();
+    if (orderRows.data.length > 0) {
+      const { data, error } = await client.rpc("fn_my_order_status", {
+        p_order_ids: orderRows.data.map((order) => order.id),
+      });
+      if (error) throw error;
+      for (const row of myOrderStatusRow.array().parse(data)) {
+        statusByOrder.set(row.order_id, row);
+      }
+    }
+    const ordersWithStatus = orderRows.data.flatMap((order) => {
+      const status = statusByOrder.get(order.id);
+      if (!status) {
+        console.error("mypage/orders: 상태 줄이 없는 주문을 뺍니다", order.id);
+        return [];
+      }
+      return {
+        ...order,
+        status_word: status.status_word,
+        refunded_amount: status.refunded_amount,
+        max_refund_amount: status.max_refund_amount,
+      };
+    });
     // 닫힌 주문에 들어온 가상계좌 입금의 시스템 환불 신청(승인)은 학부모가 환불계좌를 넣어야 관리자가 처리한다(POST /api/mypage/refund-account).
     // 은행 이름은 이 판정에만 쓰고 응답에 싣지 않는다.
     const virtualAccountOrders = new Set(
@@ -76,7 +108,7 @@ export const orders = userFactory
         virtualAccountOrders.has(refund.order_id),
     }));
     return c.json({
-      orders: orderRows.data,
+      orders: ordersWithStatus,
       refunds,
     } satisfies OrdersBody);
   })

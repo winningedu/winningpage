@@ -11,6 +11,15 @@ export type ManualRefundCreateBody = z.input<typeof manualRefundCreateBody>;
 
 export type ManualRefundRow = z.output<typeof manualRefundRowSchema>;
 
+export type ManualRefundStoredRow = z.output<
+  typeof manualRefundStoredRowSchema
+>;
+
+/** 처리 중 줄의 다시 시도와 실패로 닫기가 받는 경로 값. 창 키는 매출 상세의 processing_manual_refund_window_key 다. */
+export const manualRefundWindowParams = z.object({
+  windowKey: z.uuid(),
+});
+
 export const manualRefundOrderQuery = z.object({
   orderId: z.string().min(1),
 });
@@ -99,6 +108,8 @@ export const MANUAL_REFUND_REASON_MAX = 200;
 export const MANUAL_REFUND_CODE = {
   /** 토스 결제취소 결과를 알 수 없다(5xx, 시간 초과, 네트워크). 줄은 처리 중으로 남는다. 같은 창 키와 같은 내용으로 다시 보내면 토스에 취소가 있는지 먼저 보고 이어받는다. */
   TOSS_OUTCOME_UNKNOWN: "MANUAL_REFUND_TOSS_OUTCOME_UNKNOWN",
+  /** 실패로 닫기 전에 결제사 조회가 되지 않았다(키, 접근 정책, 네트워크). 확인 없이 닫는 길은 없어 줄은 처리 중으로 남는다. */
+  TOSS_LOOKUP_FAILED: "MANUAL_REFUND_TOSS_LOOKUP_FAILED",
   /** 결제사에서 더 취소할 수 있는 잔액(balanceAmount)보다 큰 금액이다. 줄은 실패로 닫힌다. */
   TOSS_BALANCE_EXCEEDED: "MANUAL_REFUND_TOSS_BALANCE_EXCEEDED",
 } as const;
@@ -144,3 +155,17 @@ export const manualRefundRowSchema = z.looseObject({
   status: manualRefundStatusSchema,
   amount: z.number(),
 });
+
+/** 처리 중 줄을 다시 보낼 때 DB 함수 fn_manual_refund_resume 이 돌려주는 저장된 줄. 쓰는 필드만 적는다. */
+export const manualRefundStoredRowSchema = manualRefundRowSchema
+  .omit({ source: true })
+  .extend({
+    order_id: z.string(),
+    refund_kind: z.enum(MANUAL_REFUND_KINDS),
+    request_date: calendarDate,
+    refund_method: z.string(),
+    reason: z.string(),
+    refund_bank: text,
+    refund_account: text,
+    refund_holder: text,
+  });

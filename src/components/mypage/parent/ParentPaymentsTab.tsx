@@ -7,6 +7,7 @@ import PaymentTable from "@/components/mypage/PaymentTable";
 import {
   formatApprovedAt,
   formatOrderId,
+  formatOrderListDate,
   formatProductNames,
   refundTargetNames,
   resolveParentOrderStatus,
@@ -68,6 +69,8 @@ type Order = {
   order_name?: string | null;
   amount: number;
   status?: string;
+  status_word?: string;
+  max_refund_amount?: number;
   approval_status?: string;
   approval_method?: string;
   reject_reason?: string | null;
@@ -258,7 +261,7 @@ export default function ParentPaymentsTab({
       kind: "history" as const,
       idFull: o.id,
       idText: formatOrderId(o.id),
-      dateText: formatApprovedAt(o.paid_at),
+      dateText: formatOrderListDate(o),
       productText: formatProductNames(o),
       amountText: formatKRW(o.amount),
       ...(o.is_fake_entitlement && { note: "(개발용)" }),

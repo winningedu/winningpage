@@ -277,6 +277,19 @@ export const tossWebhook = publicFactory
         });
       }
 
+      // 부분취소에 잔액이 남으면 결제는 유효하다. 주문 상태, 권한, 늦은 승인 취소 어느 것도 건드리지 않는다.
+      // (원장의 환불 기록은 환불 경로가 맡는다. 제안 r4 H1)
+      if (
+        clean(payment.status) === "PARTIAL_CANCELED" &&
+        Number(payment.balanceAmount ?? 0) > 0
+      ) {
+        return respond({
+          unchanged: true,
+          status: order.status,
+          reason: "partial_cancel_balance_left",
+        });
+      }
+
       // paid 확정, 권한 부여는 학부모 승인(approval_status='approved')이 전제다
       // (sql/68 orders_approval_before_payment_check). 미승인 주문에 대한 paid
       // 전이 시도는 DB 제약이 최종적으로 막지만(23514 위 isPermanentDbError 로

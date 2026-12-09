@@ -76,10 +76,52 @@ describe("GET /api/checkout/purchased-products", () => {
         kind: "from",
         name: "orders",
         chain: [
-          ["select", ["id, order_items(product_slug)"]],
+          ["select", ["id, status, order_items(product_slug)"]],
           ["eq", ["student_profile_id", "me"]],
           ["in", ["status", ["paid", "waiting_deposit"]]],
         ],
+      },
+    ]);
+  });
+
+  test("입금 기한이 지난 가상계좌 주문은 서버 상태 말로 걸러 상품을 내지 않는다", async () => {
+    kit.rows.orders = {
+      data: [
+        { id: "paid1", status: "paid", order_items: [{ product_slug: "a" }] },
+        {
+          id: "va-expired",
+          status: "waiting_deposit",
+          order_items: [{ product_slug: "b" }],
+        },
+        {
+          id: "va-waiting",
+          status: "waiting_deposit",
+          order_items: [{ product_slug: "c" }],
+        },
+      ],
+      error: null,
+    };
+    kit.rpc.fn_my_order_status = {
+      data: [
+        { order_id: "va-expired", status_word: "입금 기한 만료" },
+        { order_id: "va-waiting", status_word: "결제 대기" },
+      ],
+      error: null,
+    };
+
+    const r = await call("GET");
+
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({
+      items: [{ product_slug: "a" }, { product_slug: "c" }],
+    });
+    expect(kit.calls.filter((x) => x.kind === "rpc")).toEqual([
+      {
+        token: GOOD_TOKEN,
+        kind: "rpc",
+        name: "fn_my_order_status",
+        args: { p_order_ids: ["va-expired", "va-waiting"] },
+        chain: [],
       },
     ]);
   });

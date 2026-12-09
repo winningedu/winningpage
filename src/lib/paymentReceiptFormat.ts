@@ -104,6 +104,29 @@ export function formatDateTime(iso?: string | null) {
   return `${date} ${time}`;
 }
 
+// 입금기한 표시 + 렌더 시점 기준 잔여 시간. 시안(1882-14746)은 formatDate 로
+// 날짜만 찍었지만 실제 마감은 validHours 로 정해지는 특정 '시각'이다, 날짜만
+// 보여주면 마감일 23시 이체가 늦는 사고로 이어진다(적극적 오인 유발, P0).
+// formatDateTime 으로 시각까지 보여주고 남은 시간을 병기한다. remaining 은
+// 마감이 이미 지난 경우도 문구가 깨지지 않도록 별도 문구를 돌려준다.
+export function depositDeadlineInfo(iso?: string | null) {
+  if (!iso) return { text: "-", remaining: null };
+  const due = new Date(iso);
+  if (Number.isNaN(due.getTime())) return { text: "-", remaining: null };
+
+  const text = formatDateTime(iso);
+  const diffMs = due.getTime() - Date.now();
+  if (diffMs <= 0) return { text, remaining: "기한 만료" };
+
+  const diffMinutes = Math.round(diffMs / 60000);
+  if (diffMinutes < 60) return { text, remaining: `${diffMinutes}분 후 마감` };
+
+  const diffHours = Math.round(diffMinutes / 60);
+  if (diffHours < 24) return { text, remaining: `${diffHours}시간 후 마감` };
+
+  return { text, remaining: `${Math.round(diffHours / 24)}일 후 마감` };
+}
+
 type MethodInfo = {
   card?: CardInfo | null | undefined;
   easyPay?: EasyPayInfo | null | undefined;

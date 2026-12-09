@@ -8,9 +8,11 @@ import type { PaymentInfo } from "@/hooks/usePaymentConfirmation";
 import { usePaymentConfirmation } from "@/hooks/usePaymentConfirmation";
 import { useSignupEnabled } from "@/hooks/useSignupEnabled";
 import { trackEvent } from "@/lib/analytics";
+import { copyToClipboard } from "@/lib/clipboard";
 import { openPaidServiceOrAlert } from "@/lib/paidServiceAccess";
 import {
   accountLabel,
+  depositDeadlineInfo,
   formatCardNumber,
   formatDateTime,
   installmentLabel,
@@ -122,58 +124,6 @@ function formatDate(iso?: string | null) {
   return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
 }
 
-// 입금기한 표시 + 렌더 시점 기준 잔여 시간. 시안(1882-14746)은 formatDate 로
-// 날짜만 찍었지만 실제 마감은 validHours 로 정해지는 특정 '시각'이다 — 날짜만
-// 보여주면 마감일 23시 이체가 늦는 사고로 이어진다(적극적 오인 유발, P0).
-// formatDateTime 으로 시각까지 보여주고 남은 시간을 병기한다. remaining 은
-// 마감이 이미 지난 경우도 문구가 깨지지 않도록 별도 문구를 돌려준다.
-function depositDeadlineInfo(iso?: string | null) {
-  if (!iso) return { text: "-", remaining: null };
-  const due = new Date(iso);
-  if (Number.isNaN(due.getTime())) return { text: "-", remaining: null };
-
-  const text = formatDateTime(iso);
-  const diffMs = due.getTime() - Date.now();
-  if (diffMs <= 0) return { text, remaining: "기한 만료" };
-
-  const diffMinutes = Math.round(diffMs / 60000);
-  if (diffMinutes < 60) return { text, remaining: `${diffMinutes}분 후 마감` };
-
-  const diffHours = Math.round(diffMinutes / 60);
-  if (diffHours < 24) return { text, remaining: `${diffHours}시간 후 마감` };
-
-  return { text, remaining: `${Math.round(diffHours / 24)}일 후 마감` };
-}
-
-// Clipboard API 는 secure context(HTTPS/localhost) 에서만 쓸 수 있다. 로컬
-// http dev 서버·구형 webview 등에서는 document.execCommand('copy') 폴백으로
-// 넘어간다. 둘 다 실패해도 예외를 던지지 않고 false 만 돌려준다 — 버튼이
-// 사라지거나 화면이 깨지는 대신, 호출부가 복사 성공 피드백만 건너뛴다.
-async function copyToClipboard(text: string) {
-  if (navigator.clipboard && window.isSecureContext) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      // 폴백으로 이어간다.
-    }
-  }
-  try {
-    const textarea = document.createElement("textarea");
-    textarea.value = text;
-    textarea.style.position = "fixed";
-    textarea.style.opacity = "0";
-    document.body.appendChild(textarea);
-    textarea.focus();
-    textarea.select();
-    const ok = document.execCommand("copy");
-    document.body.removeChild(textarea);
-    return ok;
-  } catch {
-    return false;
-  }
-}
-
 function formatKRW(value: number | string | null | undefined) {
   if (value === null || value === undefined || value === "") return "-";
   return `${Number(value).toLocaleString("ko-KR")}원`;
@@ -238,10 +188,9 @@ function buildRows({
         label: "할부 개월",
         value: installmentLabel(card.installmentPlanMonths),
       });
-      rows.push({
-        label: "카드사 승인 번호",
-        value: String(card.approveNo || "").trim() || "-",
-      });
+      // 승인번호가 없으면 대시를 찍지 않고 행을 생략한다.
+      const approveNo = String(card.approveNo || "").trim();
+      if (approveNo) rows.push({ label: "카드사 승인 번호", value: approveNo });
     }
     rows.push({
       label: "최종 승인 시간",
