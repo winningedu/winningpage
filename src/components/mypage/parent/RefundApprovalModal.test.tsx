@@ -80,6 +80,14 @@ beforeEach(() => {
 });
 
 describe("RefundApprovalModal 서버 경로", () => {
+  it("주문명 제목은 잘리지 않고 줄바꿈된다", async () => {
+    renderModal();
+
+    const title = await screen.findByText("위닝 목표관리", { selector: "p" });
+    expect(title).not.toHaveClass("truncate");
+    expect(title).toHaveClass("break-keep");
+  });
+
   it("열면 주문 번호로 주문 항목을 읽는다", async () => {
     renderModal();
 
