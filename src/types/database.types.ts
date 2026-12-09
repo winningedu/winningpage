@@ -11404,6 +11404,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      fn_student_can_pay_alone: {
+        Args: { p_student_id: string };
+        Returns: boolean;
+      };
       fn_student_parent: {
         Args: Record<PropertyKey, never>;
         Returns: {
