@@ -11,6 +11,7 @@ import CatchAllTenantField from "@/components/enrollment/CatchAllTenantField";
 import ChangeRequestSection from "@/components/enrollment/ChangeRequestSection";
 import type { MyEnrollmentState } from "@/components/enrollment/useMyEnrollment";
 import { site } from "@/config/site";
+import { ApiError } from "@/lib/http/client";
 import { useKakaoStatus } from "@/lib/kakao/api";
 import { KAKAO_COPY } from "@/lib/kakao/copy";
 import {
@@ -23,9 +24,14 @@ import {
   useUpdateProfile,
 } from "@/lib/mypage/hooks";
 import { linkCodeLabel } from "@/lib/parentLink";
+import { ymdIn } from "@/lib/time/day";
 import { isValidTimeZone } from "@/lib/time/zone";
 import type { Tables } from "@/types/database.types";
-import type { UpdateProfileBody } from "../../../shared/mypage/profile.js";
+import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import {
+  PROFILE_CODE,
+  type UpdateProfileBody,
+} from "../../../shared/mypage/profile.js";
 import ChangeEmailModal from "./ChangeEmailModal";
 import ChangePasswordModal from "./ChangePasswordModal";
 import ChangePhoneModal from "./ChangePhoneModal";
@@ -107,6 +113,20 @@ function timeZoneOptions(current: string): string[] {
   names.add("UTC");
   if (current) names.add(current);
   return [...names].sort();
+}
+
+// 신규 카피, 승인 필요
+const BIRTH_DATE_PAST_ONLY = "생년월일은 오늘 이전 날짜로 입력해 주세요.";
+
+// 생년월일 저장 거절 사유별 안내. 신규 카피, 승인 필요
+function birthDateErrorMessage(error: unknown) {
+  const code = error instanceof ApiError ? error.code : "";
+  if (code === PROFILE_CODE.BIRTH_DATE_LOCKED)
+    return "이미 저장된 생년월일이 있어요. 화면을 새로 고쳐 확인해 주세요.";
+  if (code === PROFILE_CODE.NOT_STUDENT)
+    return "학생 계정만 생년월일을 입력할 수 있어요.";
+  if (code === PROBLEM_CODE.VALIDATION_FAILED) return BIRTH_DATE_PAST_ONLY;
+  return "저장에 실패했습니다. 잠시 후 다시 시도해 주세요.";
 }
 
 function cleanText(value: unknown) {
@@ -317,12 +337,17 @@ export default function ProfileTab({
 
   // 생년월일은 비어 있을 때 한 번만 넣는다. 저장하면 서버가 값을 잠근다.
   async function saveBirthDate() {
+    // 오늘은 회원 시간대로 센다(서버도 같은 기준으로 다시 본다).
+    if (birthDateDraft >= ymdIn(new Date(), timeZone)) {
+      setErrorMsg(BIRTH_DATE_PAST_ONLY);
+      return;
+    }
     setSavingBirthDate(true);
     try {
       await updateProfile.mutateAsync({ birth_date: birthDateDraft });
     } catch (error) {
       console.error("생년월일 저장 실패:", error);
-      setErrorMsg("저장에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+      setErrorMsg(birthDateErrorMessage(error));
       return;
     } finally {
       setSavingBirthDate(false);
@@ -442,7 +467,7 @@ export default function ProfileTab({
               <button
                 type="button"
                 onClick={saveBirthDate}
-                disabled={savingBirthDate || !birthDateDraft}
+                disabled={savingBirthDate || !birthDateDraft || !timeZone}
                 className="h-13 w-full shrink-0 whitespace-nowrap rounded-xl border border-line px-4 text-sm text-ink transition hover:bg-surface-card disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               >
                 생년월일 저장

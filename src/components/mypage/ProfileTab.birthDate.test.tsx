@@ -7,7 +7,6 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -190,4 +189,44 @@ describe("ProfileTab 생년월일 입력", () => {
       screen.queryByRole("button", { name: "생년월일 저장" }),
     ).not.toBeInTheDocument();
   });
+  async function submitBirthDate(value: string) {
+    fireEvent.change(
+      await screen.findByLabelText("생년월일", { selector: "input" }),
+      {
+        target: { value },
+      },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "생년월일 저장" }));
+  }
+
+  it("오늘 이후 날짜는 서버에 보내지 않고 안내한다", async () => {
+    renderTab();
+
+    await submitBirthDate("2999-01-01");
+
+    expect(await screen.findByText(/오늘 이전 날짜/)).toBeInTheDocument();
+    expect(mocks.patch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["BIRTH_DATE_LOCKED", 409, /이미 저장된 생년월일/],
+    ["NOT_STUDENT", 403, /학생 계정만/],
+    ["VALIDATION_FAILED", 400, /오늘 이전 날짜/],
+    ["INTERNAL_ERROR", 500, /저장에 실패했습니다/],
+  ])(
+    "서버가 %s 로 거절하면 한글 안내를 보이고 입력 칸을 남긴다",
+    async (code, status, message) => {
+      mocks.patch.mockRejectedValue(
+        new ApiError({ status, code, detail: "x" }),
+      );
+      renderTab();
+
+      await submitBirthDate("2010-03-04");
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(
+        screen.getByLabelText("생년월일", { selector: "input" }),
+      ).not.toHaveAttribute("readonly");
+    },
+  );
 });
