@@ -91,6 +91,7 @@ describe("POST /api/checkout/consent-enrollment", () => {
     ["WC023", 409, "ORDER_NOT_PENDING"],
     ["WC040", 409, "ORDER_NOT_PENDING"],
     ["WC042", 409, "PARENT_LINK_REMOVED"],
+    ["WC044", 403, "STUDENT_AGE_NOT_ELIGIBLE"],
   ])("RPC %s 는 %i %s problem 이 된다", async (sqlstate, status, code) => {
     kit.rpc.fn_consent_enrollment = {
       data: null,
