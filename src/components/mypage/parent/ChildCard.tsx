@@ -22,6 +22,7 @@
 import { Link } from "react-router";
 import type { MyChild } from "../../../../shared/mypage/children.js";
 import { lastUsableDay } from "../../../lib/time/format";
+import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover";
 
 type ChildService = MyChild["services"][number];
 
@@ -125,9 +126,15 @@ export default function ChildCard({ child, onRemove }: ChildCardProps) {
                 key={service.program_key}
                 className="flex items-center justify-between gap-3 rounded-lg bg-surface-04 px-4 py-2.5"
               >
-                <span className="truncate text-[0.8125rem] text-ink">
-                  {service.program_name}
-                </span>
+                <Popover>
+                  <PopoverTrigger
+                    aria-label={service.program_name}
+                    className="min-w-0 truncate text-left text-[0.8125rem] text-ink"
+                  >
+                    {service.program_name}
+                  </PopoverTrigger>
+                  <PopoverContent>{service.program_name}</PopoverContent>
+                </Popover>
                 <div className="flex shrink-0 items-center gap-3">
                   <span className="text-[0.8125rem] font-medium text-accent">
                     {serviceStatusText(service)}
