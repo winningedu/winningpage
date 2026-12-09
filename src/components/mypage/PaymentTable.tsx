@@ -82,15 +82,15 @@ export default function PaymentTable({
 
   return (
     <div className="mt-6">
-      <Table className="table-fixed">
-        <colgroup>
+      <Table className="table-fixed max-sm:block">
+        <colgroup className="max-sm:hidden">
           {colWidths.map((width, i) => (
             // 열 개수·순서 고정(주문번호/일시/상품/[금액]/상태), 재정렬 없음 — index 키로 충분.
             // biome-ignore lint/suspicious/noArrayIndexKey: 고정된 colgroup, 재정렬 없음
             <col key={i} style={width ? { width } : undefined} />
           ))}
         </colgroup>
-        <TableHeader>
+        <TableHeader className="max-sm:sr-only">
           <TableRow className="hover:bg-transparent">
             <TableHead className="text-ink-sub">{headers.id}</TableHead>
             <TableHead className="text-ink-sub">{headers.date}</TableHead>
@@ -105,7 +105,7 @@ export default function PaymentTable({
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody className="max-sm:block">
           {rows.map((row) => (
             <TableRow
               key={row.key}
@@ -117,31 +117,48 @@ export default function PaymentTable({
                   onSelect?.(row);
                 }
               }}
-              className="cursor-pointer border-b-0 hover:bg-surface-04"
+              className="cursor-pointer border-b-0 hover:bg-surface-04 max-sm:mb-3 max-sm:block max-sm:rounded-lg max-sm:bg-surface-04 max-sm:p-3"
             >
               <TableCell
                 title={row.idFull || row.idText}
-                className="whitespace-nowrap font-semibold text-ink-strong"
+                data-label={headers.id}
+                className="max-sm:flex max-sm:gap-3 max-sm:whitespace-normal max-sm:text-left max-sm:px-0 max-sm:py-1 max-sm:before:content-[attr(data-label)] max-sm:before:w-20 max-sm:before:shrink-0 max-sm:before:text-ink-sub max-sm:break-all whitespace-nowrap font-semibold text-ink-strong"
               >
                 {row.idText}
               </TableCell>
-              <TableCell className="truncate text-ink-sub">
+              <TableCell
+                data-label={headers.date}
+                className="max-sm:flex max-sm:gap-3 max-sm:whitespace-normal max-sm:text-left max-sm:px-0 max-sm:py-1 max-sm:before:content-[attr(data-label)] max-sm:before:w-20 max-sm:before:shrink-0 max-sm:before:text-ink-sub text-ink-sub"
+              >
                 {row.dateText}
               </TableCell>
-              <TableCell className="truncate whitespace-normal text-ink-strong">
-                {row.productText}
-                {row.note && (
-                  <span className="ml-1.5 shrink-0 text-xs text-ink-sub">
-                    {row.note}
-                  </span>
-                )}
+              <TableCell
+                data-label={headers.product}
+                className="max-sm:flex max-sm:gap-3 max-sm:whitespace-normal max-sm:text-left max-sm:px-0 max-sm:py-1 max-sm:before:content-[attr(data-label)] max-sm:before:w-20 max-sm:before:shrink-0 max-sm:before:text-ink-sub whitespace-normal text-ink-strong"
+              >
+                <span>
+                  {row.productText}
+                  {row.note && (
+                    <span className="ml-1.5 shrink-0 text-xs text-ink-sub">
+                      {row.note}
+                    </span>
+                  )}
+                </span>
               </TableCell>
               {showAmount && (
-                <TableCell className="text-right text-ink-strong">
+                <TableCell
+                  data-label={headers.amount}
+                  className="max-sm:flex max-sm:gap-3 max-sm:whitespace-normal max-sm:text-left max-sm:px-0 max-sm:py-1 max-sm:before:content-[attr(data-label)] max-sm:before:w-20 max-sm:before:shrink-0 max-sm:before:text-ink-sub text-right text-ink-strong"
+                >
                   {row.amountText}
                 </TableCell>
               )}
-              <TableCell className="text-center">{renderStatus(row)}</TableCell>
+              <TableCell
+                data-label={headers.status}
+                className="max-sm:flex max-sm:gap-3 max-sm:whitespace-normal max-sm:text-left max-sm:px-0 max-sm:py-1 max-sm:before:content-[attr(data-label)] max-sm:before:w-20 max-sm:before:shrink-0 max-sm:before:text-ink-sub text-center"
+              >
+                {renderStatus(row)}
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>
