@@ -95,6 +95,15 @@ const STATUS_WORD_KEY: Record<string, string> = {
 // 환불 신청이 진행 중이어도 배지를 바꾸지 않는 상태 말. 주문이 이미 끝났거나 돈이 아직 들어오지 않았다.
 const OPEN_REFUND_APPLIES = new Set(["결제 완료", "일부 환불"]);
 
+// 열린 환불 신청의 처리 상태(서버 fn_order_has_open_refund_request).
+const OPEN_REFUND_STATUSES = new Set([
+  "requested",
+  "reviewing",
+  "approved",
+  "processing",
+  "cash_pending",
+]);
+
 // order + 매칭되는 refund_requests 최신 행으로 상태 배지 키를 계산한다.
 // refunds 는 상위(MyPage)가 created_at desc 로 정렬해 내려주므로 첫 매칭이 최신이다.
 //
@@ -116,6 +125,19 @@ export function resolveOrderStatus(
   const word = order.status_word ?? "";
   // 모르는 말이 오면 서버 말 그대로 중립 배지에 보인다.
   const wordKey = STATUS_WORD_KEY[word] ?? word;
+  if (word === "환불 대기") {
+    // 서버는 열린 신청이 있으면 환불 대기라고 한다. 열린 신청 줄이 세부 배지를 정한다(fn_order_has_open_refund_request 와 같은 열림 규칙).
+    const open = refunds.find(
+      (r) =>
+        r.order_id === order.id &&
+        OPEN_REFUND_STATUSES.has(r.status ?? "") &&
+        r.approval_status !== "rejected",
+    );
+    if (!open) return wordKey;
+    return open.approval_status === "requested"
+      ? "refund_approval_pending"
+      : "refund_requested";
+  }
   if (!OPEN_REFUND_APPLIES.has(word)) return wordKey;
 
   const refund = refunds.find((r) => r.order_id === order.id);

@@ -148,6 +148,54 @@ describe("resolveOrderStatus 서버 상태 말", () => {
   });
 });
 
+// 서버는 열린 환불 신청이 있으면 신청 진행과 상관없이 환불 대기라고 한다. 신청 줄이 세부 배지를 정한다.
+describe("resolveOrderStatus 환불 대기의 세부 배지", () => {
+  const order = {
+    id: "o1",
+    status_word: "환불 대기",
+    approval_status: "approved",
+    approval_method: "parent_pays",
+  };
+
+  it("학부모 승인을 기다리는 신청이면 승인 대기 배지다", () => {
+    const open = {
+      order_id: "o1",
+      status: "requested",
+      approval_status: "requested",
+    };
+    expect(resolveOrderStatus(order, [open])).toBe("refund_approval_pending");
+  });
+
+  it("학부모 승인이 끝난 신청이면 환불 신청 배지다", () => {
+    const open = {
+      order_id: "o1",
+      status: "reviewing",
+      approval_status: "approved",
+    };
+    expect(resolveOrderStatus(order, [open])).toBe("refund_requested");
+  });
+
+  it("더 최근 줄이 끝난 신청이어도 열린 신청이 배지를 정한다", () => {
+    const done = {
+      order_id: "o1",
+      status: "completed",
+      approval_status: "approved",
+    };
+    const open = {
+      order_id: "o1",
+      status: "requested",
+      approval_status: "requested",
+    };
+    expect(resolveOrderStatus(order, [done, open])).toBe(
+      "refund_approval_pending",
+    );
+  });
+
+  it("열린 신청 줄이 보이지 않으면 서버 말 그대로 환불 대기다", () => {
+    expect(resolveOrderStatus(order, [])).toBe("refund_waiting");
+  });
+});
+
 describe("resolveParentOrderStatus", () => {
   it("학생이 결제한 주문은 학부모 결제 내역에 학생 결제 완료다", () => {
     const order = {
