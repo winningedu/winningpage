@@ -1017,6 +1017,38 @@ describe("GET /:windowKey", () => {
     expect(kit.toss).not.toHaveBeenCalled();
   });
 
+  test("저장된 환불 계좌번호는 끝 4자리만 남기고 가려서 돌려준다", async () => {
+    rpcs.fn_manual_refund_resume = () => ({
+      data: reservedRow({
+        ...STORED,
+        refund_bank: "국민",
+        refund_account: "123456789012",
+        refund_holder: "김학부모",
+      }),
+      error: null,
+    });
+    setup();
+
+    const r = await get();
+
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({
+      refund_bank: "국민",
+      refund_account: "****9012",
+      refund_holder: "김학부모",
+    });
+    expect(JSON.stringify(r.body)).not.toContain("123456789012");
+  });
+
+  test("계좌번호가 4자리 이하면 전부 가린다", async () => {
+    rpcs.fn_manual_refund_resume = () => ({
+      data: reservedRow({ ...STORED, refund_account: "123" }),
+      error: null,
+    });
+    setup();
+    expect((await get()).body).toMatchObject({ refund_account: "****" });
+  });
+
   test.each([
     ["WC153", 404],
     ["WC154", 409],
@@ -1094,6 +1126,35 @@ describe("POST /:windowKey/resume", () => {
     ]);
     expect(userRecorder.rpcCalls[0]?.args).toEqual({
       p_window_key: WINDOW_KEY,
+    });
+  });
+
+  test("저장된 환불 계좌번호는 가리지 않고 토스에 그대로 보낸다", async () => {
+    rpcs.fn_manual_refund_resume = () => ({
+      data: reservedRow({
+        ...STORED,
+        refund_bank: "국민",
+        refund_account: "123456789012",
+        refund_holder: "김학부모",
+      }),
+      error: null,
+    });
+    tables.orders = () => ({
+      data: { payment_key: "pk_1", raw: { virtualAccount: { bank: "국민" } } },
+      error: null,
+    });
+    toss({
+      lookup: () =>
+        tossReply(200, { status: "DONE", balanceAmount: 90000, cancels: null }),
+      cancel: () => tossReply(200, { cancels: [CANCEL_ENTRY] }),
+    });
+    setup();
+
+    await post();
+
+    const [, init] = cancelCalls()[0] as [string, { body: string }];
+    expect(JSON.parse(init.body).refundReceiveAccount).toMatchObject({
+      accountNumber: "123456789012",
     });
   });
 

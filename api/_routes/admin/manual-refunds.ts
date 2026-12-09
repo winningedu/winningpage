@@ -42,6 +42,12 @@ const editGuard = admin({
 const manualRefundRowOf = (data: unknown): ManualRefundRow =>
   manualRefundRowSchema.parse({ ...(data as object), source: "manual" });
 
+// 화면에는 환불 계좌번호의 끝 4자리만 보인다. 다시 시도와 실패로 닫기는 서버가 저장된 값을 그대로 쓴다.
+const maskAccount = (account: string | null) =>
+  account === null
+    ? null
+    : `****${account.length > 4 ? account.slice(-4) : ""}`;
+
 export const manualRefunds = adminFactory
   .createApp()
   // GET /context?orderId=: 환불 창이 여는 순간에 읽는 값(최대 환불 금액, 시간대, 이용권이 남은 항목).
@@ -118,7 +124,7 @@ export const manualRefunds = adminFactory
     },
   )
   .all("/:id/cash-complete", methodNotAllowed("POST"))
-  // GET /:windowKey: 처리 중 줄의 저장된 내용(금액, 종류, 방법, 사유, 요청일). 읽기 전용 함수 fn_manual_refund_resume 이 돌려주며 다시 시도 창이 보이는 값이다.
+  // GET /:windowKey: 처리 중 줄의 저장된 내용(금액, 종류, 방법, 사유, 요청일). 읽기 전용 함수 fn_manual_refund_resume 이 돌려주며 다시 시도 창이 보이는 값이다. 환불 계좌번호는 가려서 보낸다.
   .get(
     "/:windowKey",
     editGuard,
@@ -131,9 +137,11 @@ export const manualRefunds = adminFactory
         { p_window_key: windowKey },
       );
       if (error) throwManualRpcError(error);
-      return c.json(
-        manualRefundStoredRowSchema.parse(data) satisfies ManualRefundStoredRow,
-      );
+      const row = manualRefundStoredRowSchema.parse(data);
+      return c.json({
+        ...row,
+        refund_account: maskAccount(row.refund_account),
+      } satisfies ManualRefundStoredRow);
     },
   )
   .all("/:windowKey", methodNotAllowed("GET"))
