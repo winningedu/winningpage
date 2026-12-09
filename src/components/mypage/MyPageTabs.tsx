@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 
 // 마이페이지 탭바(Figma 3762:18713 학생/멘토, 3762:20390 학부모).
@@ -16,9 +17,27 @@ interface MyPageTabsProps {
 
 export default function MyPageTabs({ tabs, activeTab }: MyPageTabsProps) {
   const [searchParams] = useSearchParams();
+  const navRef = useRef<HTMLElement>(null);
+  const activeLinkRef = useRef<HTMLAnchorElement>(null);
+
+  // 활성 탭이 가려져 있으면 탭 줄만 가로로 스크롤한다. scrollIntoView 는
+  // 페이지 세로 스크롤까지 움직일 수 있어 scrollLeft 를 직접 맞춘다.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: activeTab 이 바뀔 때마다 다시 맞춘다
+  useEffect(() => {
+    const nav = navRef.current;
+    const link = activeLinkRef.current;
+    if (!nav || !link) return;
+    nav.scrollLeft = Math.max(
+      0,
+      link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2,
+    );
+  }, [activeTab]);
 
   return (
-    <nav className="mt-16 flex overflow-x-auto border-b border-line">
+    <nav
+      ref={navRef}
+      className="mt-16 flex overflow-x-auto border-b border-line"
+    >
       {tabs.map((tab) => {
         const isActive = tab.key === activeTab;
         const params = new URLSearchParams(searchParams);
@@ -27,6 +46,7 @@ export default function MyPageTabs({ tabs, activeTab }: MyPageTabsProps) {
         return (
           <Link
             key={tab.key}
+            ref={isActive ? activeLinkRef : undefined}
             to={{ search: `?${params.toString()}` }}
             replace
             aria-current={isActive ? "page" : undefined}

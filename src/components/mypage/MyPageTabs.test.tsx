@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import MyPageTabs from "./MyPageTabs";
 
 const TABS = [
@@ -24,6 +24,72 @@ function renderTabs() {
     </MemoryRouter>,
   );
 }
+
+const GEOMETRY: Record<string, { left: number; width: number }> = {
+  "나의 서비스": { left: 0, width: 100 },
+  "결제 내역": { left: 100, width: 200 },
+  "내 정보": { left: 300, width: 80 },
+};
+const NAV_WIDTH = 320;
+
+function mockGeometry() {
+  const geometryOf = (el: HTMLElement) =>
+    Object.entries(GEOMETRY).find(([label]) =>
+      el.textContent?.startsWith(label),
+    )?.[1];
+  vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockImplementation(
+    function (this: HTMLElement) {
+      return geometryOf(this)?.left ?? 0;
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
+    function (this: HTMLElement) {
+      return geometryOf(this)?.width ?? 0;
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(
+    function (this: HTMLElement) {
+      return this.tagName === "NAV" ? NAV_WIDTH : 0;
+    },
+  );
+}
+
+describe("MyPageTabs 활성 탭 스크롤", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("활성 탭이 화면 밖이면 nav 를 가로로 스크롤해 가운데에 둔다", () => {
+    mockGeometry();
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    const { rerender } = render(
+      <MemoryRouter>
+        <MyPageTabs tabs={TABS} activeTab="profile" />
+      </MemoryRouter>,
+    );
+    const nav = screen.getByRole("navigation");
+
+    // 300 - (320 - 80) / 2
+    expect(nav.scrollLeft).toBe(180);
+
+    rerender(
+      <MemoryRouter>
+        <MyPageTabs tabs={TABS} activeTab="services" />
+      </MemoryRouter>,
+    );
+    // 가운데 맞춤이 음수면 0 에서 멈춘다
+    expect(nav.scrollLeft).toBe(0);
+
+    rerender(
+      <MemoryRouter>
+        <MyPageTabs tabs={TABS} activeTab="payments" />
+      </MemoryRouter>,
+    );
+    // 100 - (320 - 200) / 2
+    expect(nav.scrollLeft).toBe(40);
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
 
 describe("MyPageTabs 모바일 줄바꿈", () => {
   it("탭 글자는 모바일에서 작게 한 줄로, sm 이상에서 원래 크기와 여백이다", () => {
