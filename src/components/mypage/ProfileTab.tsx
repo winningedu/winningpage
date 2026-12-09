@@ -125,6 +125,8 @@ function birthDateErrorMessage(error: unknown) {
     return "이미 저장된 생년월일이 있어요. 화면을 새로 고쳐 확인해 주세요.";
   if (code === PROFILE_CODE.NOT_STUDENT)
     return "학생 계정만 생년월일을 입력할 수 있어요.";
+  if (code === PROFILE_CODE.BIRTH_DATE_NOT_UNDER14)
+    return "법정대리인 본인확인을 마친 학생이라 만 14세 미만이 되는 생년월일만 입력할 수 있어요.";
   if (code === PROBLEM_CODE.VALIDATION_FAILED) return BIRTH_DATE_PAST_ONLY;
   return "저장에 실패했습니다. 잠시 후 다시 시도해 주세요.";
 }
