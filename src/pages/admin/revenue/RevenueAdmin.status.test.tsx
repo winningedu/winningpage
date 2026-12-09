@@ -50,7 +50,7 @@ const row = (id: number, patch: Record<string, unknown>) => ({
   has_live_pass: true,
   all_passes_revoked: false,
   max_refund_amount: 8000,
-  status_word: "결제 완료",
+  status_word: "결제완료",
   status_partial: false,
   has_processing_manual_refund: false,
   processing_manual_refund_window_key: null,
@@ -59,10 +59,14 @@ const row = (id: number, patch: Record<string, unknown>) => ({
 
 const ITEMS = [
   row(1, {}),
-  row(2, { order_refunded_amount: 3000 }),
-  row(3, { has_open_request: true, open_refund_request_id: 77 }),
-  row(4, { has_open_request: true }),
-  row(5, { all_passes_revoked: true, has_live_pass: false }),
+  row(2, { order_refunded_amount: 3000, status_partial: true }),
+  row(3, {
+    status_word: "환불대기",
+    has_open_request: true,
+    open_refund_request_id: 77,
+  }),
+  row(4, { status_word: "환불대기", has_open_request: true }),
+  row(5, { status_word: "환불완료" }),
 ];
 
 beforeEach(() => {

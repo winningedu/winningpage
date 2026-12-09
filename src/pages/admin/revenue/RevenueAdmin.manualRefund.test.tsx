@@ -51,7 +51,7 @@ const row = (id: number, patch: Record<string, unknown>) => ({
   has_live_pass: true,
   all_passes_revoked: false,
   max_refund_amount: 8000,
-  status_word: "결제 완료",
+  status_word: "결제완료",
   status_partial: false,
   has_processing_manual_refund: false,
   processing_manual_refund_window_key: null,
@@ -65,12 +65,12 @@ const ITEMS = [
     revenue_status: "refunded",
     manual_refund_available: true,
     order_refunded_amount: 3000,
+    status_partial: true,
   }),
   row(3, {
     refunded_amount: 8000,
     revenue_status: "refunded",
-    all_passes_revoked: true,
-    has_live_pass: false,
+    status_word: "환불완료",
   }),
   row(4, {}),
 ];

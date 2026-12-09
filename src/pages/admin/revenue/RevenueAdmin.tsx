@@ -35,7 +35,6 @@ import RefundAmountDialog from "@/pages/admin/revenue/RefundAmountDialog";
 import RevenueDashboard from "@/pages/admin/revenue/RevenueDashboard";
 import { refundKeys } from "@/pages/admin/revenue/refundApi";
 import { revenueExportRow } from "@/pages/admin/revenue/revenueExport";
-import { revenueStatusWord } from "@/pages/admin/revenue/revenueStatus";
 import { settlementBadgeQuery } from "@/pages/admin/settlement/api";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastWarning } from "@/pages/admin/shared/adminToast";
@@ -258,8 +257,8 @@ export default function RevenueAdmin() {
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const row of filteredPeriod) {
-      const { label } = revenueStatusWord(row);
-      counts[label] = (counts[label] ?? 0) + 1;
+      if (row.status_word === null) continue;
+      counts[row.status_word] = (counts[row.status_word] ?? 0) + 1;
     }
     return counts;
   }, [filteredPeriod]);
@@ -267,9 +266,7 @@ export default function RevenueAdmin() {
     () =>
       activeStatus === "all"
         ? filteredPeriod
-        : filteredPeriod.filter(
-            (row) => revenueStatusWord(row).label === activeStatus,
-          ),
+        : filteredPeriod.filter((row) => row.status_word === activeStatus),
     [filteredPeriod, activeStatus],
   );
 
@@ -560,25 +557,22 @@ export default function RevenueAdmin() {
                         {approvalLabel(row)}
                       </TableCell>
                       <TableCell className="px-4 py-3">
-                        {(() => {
-                          const word = revenueStatusWord(row);
-                          return (
-                            <span
-                              className={
-                                word.label === "환불대기"
-                                  ? "text-destructive"
-                                  : "text-gray-600"
-                              }
-                            >
-                              {word.label}
-                              {word.partial && (
-                                <span className="ml-1 text-xs text-destructive">
-                                  일부 환불
-                                </span>
-                              )}
-                            </span>
-                          );
-                        })()}
+                        {row.status_word !== null && (
+                          <span
+                            className={
+                              row.status_word === "환불대기"
+                                ? "text-destructive"
+                                : "text-gray-600"
+                            }
+                          >
+                            {row.status_word}
+                            {row.status_partial && (
+                              <span className="ml-1 text-xs text-destructive">
+                                일부 환불
+                              </span>
+                            )}
+                          </span>
+                        )}
                       </TableCell>
                       <TableCell className="px-4 py-3">
                         {canProcessRefund &&
