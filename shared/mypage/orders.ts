@@ -42,6 +42,8 @@ const virtualAccount = z.object({
       accountNumber: z.string().exactOptional(),
       holderName: z.string().exactOptional(),
     })
+    // 환불계좌가 생기기 전에는 토스가 null 로 돌려준다.
+    .nullable()
     .exactOptional(),
 });
 
