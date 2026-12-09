@@ -91,3 +91,32 @@ describe("나머지 환불 처리 함수", () => {
     expect(body).not.toContain("is_admin()");
   });
 });
+
+describe("환불 표 RLS 정책", () => {
+  const sql = migration("_refund_policies_admin_can.sql");
+
+  test("조회 정책은 환불 처리 권한 view 로 연다", () => {
+    expect(sql).toMatch(
+      /alter policy "refund_requests select own" on public\.refund_requests\s+using \(auth\.uid\(\) = student_profile_id or auth\.uid\(\) = parent_profile_id or public\.fn_admin_can\('refundRequests', 'view'\)\);/,
+    );
+    expect(sql).toMatch(
+      /alter policy refund_requests_admin_select_all on public\.refund_requests\s+using \(public\.fn_admin_can\('refundRequests', 'view'\)\);/,
+    );
+    expect(sql).toMatch(
+      /alter policy manual_refunds_admin_select on public\.manual_refunds\s+using \(public\.fn_admin_can\('refundRequests', 'view'\)\);/,
+    );
+  });
+
+  test("쓰기 정책은 환불 처리 권한 edit 로 연다", () => {
+    expect(sql).toMatch(
+      /alter policy refund_requests_admin_update_all on public\.refund_requests\s+using \(public\.fn_admin_can\('refundRequests', 'edit'\)\)\s+with check \(public\.fn_admin_can\('refundRequests', 'edit'\)\);/,
+    );
+    expect(sql).toMatch(
+      /alter policy refunds_admin_all on public\.refunds\s+using \(public\.fn_admin_can\('refundRequests', 'edit'\)\)\s+with check \(public\.fn_admin_can\('refundRequests', 'edit'\)\);/,
+    );
+  });
+
+  test("is_admin 만으로 여는 정책을 남기지 않는다", () => {
+    expect(sql.replace(/^--.*$/gm, "")).not.toContain("is_admin");
+  });
+});
