@@ -613,7 +613,7 @@ export default function RefundRequestModal({
                         onChange={() => toggleSelected(line.order_item_id)}
                         className="h-4 w-4 shrink-0 rounded border-line accent-accent"
                       />
-                      <span className="flex-1 truncate text-[0.875rem] text-ink">
+                      <span className="min-w-0 flex-1 break-keep wrap-anywhere text-[0.875rem] text-ink">
                         {line.item_name}
                       </span>
                       {!asStudent && (
