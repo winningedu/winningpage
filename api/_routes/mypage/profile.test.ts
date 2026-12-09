@@ -173,6 +173,100 @@ describe("PATCH /api/mypage/profile", () => {
   });
 });
 
+describe("PATCH /api/mypage/profile 생년월일", () => {
+  const readRow = (extra: Record<string, unknown> = {}) => {
+    kit.rows.profiles = {
+      data: {
+        member_type: "student",
+        birth_date: null,
+        time_zone: "Asia/Seoul",
+        ...extra,
+      },
+      error: null,
+    };
+  };
+  const upserts = () =>
+    kit.calls.flatMap((call) =>
+      call.chain.filter(([method]) => method === "upsert"),
+    );
+
+  test("학생이고 생년월일이 비어 있으면 저장한다(저장 전에 본인 행을 읽는다)", async () => {
+    readRow();
+
+    const r = await call("PATCH", { birth_date: "2010-03-04" });
+
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ birth_date: "2010-03-04" });
+    expect(kit.calls[0]?.chain).toContainEqual(["eq", ["id", ME]]);
+    expect(upserts()[0]?.[1][0]).toMatchObject({
+      id: ME,
+      birth_date: "2010-03-04",
+    });
+  });
+
+  test("이미 생년월일이 있으면 409 BIRTH_DATE_LOCKED 이고 저장하지 않는다", async () => {
+    readRow({ birth_date: "2010-03-04" });
+
+    const r = await call("PATCH", { birth_date: "2011-01-01" });
+
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ code: "BIRTH_DATE_LOCKED" });
+    expect(upserts()).toEqual([]);
+  });
+
+  test("학생이 아니면 403 NOT_STUDENT 이고 저장하지 않는다", async () => {
+    readRow({ member_type: "parent" });
+
+    const r = await call("PATCH", { birth_date: "2010-03-04" });
+
+    expect(r.status).toBe(403);
+    expect(r.body).toMatchObject({ code: "NOT_STUDENT" });
+    expect(upserts()).toEqual([]);
+  });
+
+  test("프로필 행이 없으면 403 NOT_STUDENT 다", async () => {
+    kit.rows.profiles = { data: null, error: null };
+
+    const r = await call("PATCH", { birth_date: "2010-03-04" });
+
+    expect(r.status).toBe(403);
+    expect(r.body).toMatchObject({ code: "NOT_STUDENT" });
+  });
+
+  test("오늘이나 미래 날짜는 저장된 시간대의 오늘로 가려 400 이다", async () => {
+    readRow({ time_zone: "Pacific/Kiritimati" });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-09T12:00:00Z"));
+    try {
+      // Kiritimati(UTC+14)는 이미 12월 10일이라 12월 10일은 오늘이다.
+      const today = await call("PATCH", { birth_date: "2026-12-10" });
+      expect(today.status).toBe(400);
+      expect(today.body).toMatchObject({ code: "VALIDATION_FAILED" });
+      expect(upserts()).toEqual([]);
+
+      const yesterday = await call("PATCH", { birth_date: "2026-12-09" });
+      expect(yesterday.status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("생년월일 없이 보낸 저장은 본인 행을 미리 읽지 않는다", async () => {
+    const r = await call("PATCH", { school_name: "x" });
+
+    expect(r.status).toBe(200);
+    expect(kit.calls).toHaveLength(1);
+  });
+
+  test("미리 읽기 오류는 500 이다", async () => {
+    kit.rows.profiles = { data: null, error: new Error("boom") };
+
+    const r = await call("PATCH", { birth_date: "2010-03-04" });
+
+    expect(r.status).toBe(500);
+  });
+});
+
 describe("메서드", () => {
   test("GET, PATCH 가 아니면 405 와 Allow 를 준다", async () => {
     const res = await app.request("/api/mypage/profile", {
