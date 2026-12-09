@@ -538,3 +538,29 @@ describe("수동처리 창 요청일과 승인 결과", () => {
     expect(http.post).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("수동처리 창 법정대리인 취소 선택", () => {
+  test("이용권이 남은 항목이 없는 주문은 법정대리인 취소를 고를 수 없고 이유를 적는다", async () => {
+    context = {
+      ...CONTEXT,
+      has_live_pass: false,
+      items: [{ ...CONTEXT.items[2] }],
+    };
+    renderDialog();
+
+    const option = await screen.findByRole("option", {
+      name: "법정대리인 취소 (이용권 없음)",
+    });
+    expect(option).toBeDisabled();
+    expect(screen.getByRole("option", { name: "일반" })).toBeEnabled();
+  });
+
+  test("이용권이 남은 항목이 있으면 법정대리인 취소를 그대로 고를 수 있다", async () => {
+    renderDialog();
+
+    const option = await screen.findByRole("option", {
+      name: "법정대리인 취소",
+    });
+    expect(option).toBeEnabled();
+  });
+});
