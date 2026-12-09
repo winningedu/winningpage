@@ -146,5 +146,9 @@ describe("ChildCard 서비스 이름 전체 보기", () => {
 
     expect(screen.getAllByText("위닝 목표관리")).toHaveLength(2);
     expect(screen.getByRole("dialog")).toHaveTextContent("위닝 목표관리");
+    expect(screen.getByRole("dialog")).toHaveClass(
+      "break-keep",
+      "wrap-anywhere",
+    );
   });
 });

@@ -133,7 +133,9 @@ export default function ChildCard({ child, onRemove }: ChildCardProps) {
                   >
                     {service.program_name}
                   </PopoverTrigger>
-                  <PopoverContent>{service.program_name}</PopoverContent>
+                  <PopoverContent className="break-keep wrap-anywhere">
+                    {service.program_name}
+                  </PopoverContent>
                 </Popover>
                 <div className="flex shrink-0 items-center gap-3">
                   <span className="text-[0.8125rem] font-medium text-accent">
