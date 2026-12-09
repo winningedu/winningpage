@@ -77,6 +77,20 @@ export const myOrder = z.object({
   list_amount: z.number(),
   discount_amount: z.number(),
   coupon_redemptions: z.array(couponRedemption),
+  /** 서버가 정한 결제 상태 말(fn_my_order_status): 결제 완료, 일부 환불, 환불 완료, 환불 대기, 결제 취소, 입금 기한 만료, 결제 대기. orders.status 로 다시 정하지 않는다. */
+  status_word: z.string(),
+  /** 처리완료 환불 신청과 처리완료 수동처리의 합계(원). */
+  refunded_amount: z.number(),
+  /** 지금 환불 신청할 수 있는 최대 금액(원). 0이면 [환불 신청]을 보이지 않는다. */
+  max_refund_amount: z.number(),
+});
+
+/** fn_my_order_status 가 주문마다 돌려주는 줄. GET /api/mypage/orders 가 주문에 합쳐 싣는다. */
+export const myOrderStatusRow = z.object({
+  order_id: z.string(),
+  status_word: z.string(),
+  refunded_amount: z.number(),
+  max_refund_amount: z.number(),
 });
 
 export const myRefund = z.object({

@@ -11,13 +11,29 @@
 //   200 { orders, refunds }   401 UNAUTHENTICATED   500
 
 import type { z } from "zod";
-import type { myOrdersResponse } from "../../../shared/mypage/orders.js";
+import {
+  myOrderStatusRow,
+  type myOrdersResponse,
+} from "../../../shared/mypage/orders.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
 
 type OrdersBody = z.output<typeof myOrdersResponse>;
+
+type OrderRow = Omit<
+  OrdersBody["orders"][number],
+  "status_word" | "refunded_amount" | "max_refund_amount"
+>;
+
+// 생성 타입(src/types/database.types.ts)은 gen:types 로만 만들고 아직 이 함수를 모른다. rpc 경계에서만 타입을 풀고 돌려받은 값은 zod 로 검증한다.
+interface StatusRpcClient {
+  rpc: (
+    name: "fn_my_order_status",
+    args: { p_order_ids: string[] },
+  ) => PromiseLike<{ data: unknown; error: Error | null }>;
+}
 
 const guard = user({
   unhandledMessage: "결제 내역을 불러오지 못했습니다.",
@@ -51,7 +67,7 @@ export const orders = userFactory
         ])
         // waiting_deposit 은 paid_at 이 null 이라 paid_at 정렬이 불안정하다. created_at 은 항상 있다.
         .order("created_at", { ascending: false })
-        .overrideTypes<OrdersBody["orders"], { merge: false }>(),
+        .overrideTypes<OrderRow[], { merge: false }>(),
       client
         .from("refund_requests")
         .select(REFUND_COLUMNS)
@@ -60,6 +76,28 @@ export const orders = userFactory
     ]);
     if (orderRows.error) throw orderRows.error;
     if (refundRows.error) throw refundRows.error;
+    // 상태 말과 환불 금액은 서버 함수가 매출 상세와 같은 규칙으로 정한다. 줄이 없는 주문은 상태를 지어내지 않고 오류로 둔다.
+    const statusByOrder = new Map<string, z.output<typeof myOrderStatusRow>>();
+    if (orderRows.data.length > 0) {
+      const { data, error } = await (client as unknown as StatusRpcClient).rpc(
+        "fn_my_order_status",
+        { p_order_ids: orderRows.data.map((order) => order.id) },
+      );
+      if (error) throw error;
+      for (const row of myOrderStatusRow.array().parse(data)) {
+        statusByOrder.set(row.order_id, row);
+      }
+    }
+    const ordersWithStatus = orderRows.data.map((order) => {
+      const status = statusByOrder.get(order.id);
+      if (!status) throw new Error(`order status missing: ${order.id}`);
+      return {
+        ...order,
+        status_word: status.status_word,
+        refunded_amount: status.refunded_amount,
+        max_refund_amount: status.max_refund_amount,
+      };
+    });
     // 닫힌 주문에 들어온 가상계좌 입금의 시스템 환불 신청(승인)은 학부모가 환불계좌를 넣어야 관리자가 처리한다(POST /api/mypage/refund-account).
     // 은행 이름은 이 판정에만 쓰고 응답에 싣지 않는다.
     const virtualAccountOrders = new Set(
@@ -76,7 +114,7 @@ export const orders = userFactory
         virtualAccountOrders.has(refund.order_id),
     }));
     return c.json({
-      orders: orderRows.data,
+      orders: ordersWithStatus,
       refunds,
     } satisfies OrdersBody);
   })

@@ -93,6 +93,19 @@ const REFUND = {
   created_by_system: false,
 };
 
+const STATUS_ROW = {
+  order_id: ORDER.id,
+  status_word: "결제 완료",
+  refunded_amount: 0,
+  max_refund_amount: 1000,
+};
+
+const STATUS_FIELDS = {
+  status_word: "결제 완료",
+  refunded_amount: 0,
+  max_refund_amount: 1000,
+};
+
 describe("GET /api/mypage/orders", () => {
   test("토큰이 없으면 401 이고 아무것도 부르지 않는다", async () => {
     const r = await call("GET", {});
@@ -103,6 +116,7 @@ describe("GET /api/mypage/orders", () => {
 
   test("옛 브라우저 조회와 같은 사슬로 두 목록을 읽어 돌려준다", async () => {
     kit.rows.orders = { data: [ORDER], error: null };
+    kit.rpc.fn_my_order_status = { data: [STATUS_ROW], error: null };
     kit.rows.refund_requests = {
       data: [{ ...REFUND, refund_bank: null }],
       error: null,
@@ -113,7 +127,7 @@ describe("GET /api/mypage/orders", () => {
     expect(r.status).toBe(200);
     // 은행 이름은 계좌 입력 여부 판정에만 쓰고 응답에 싣지 않는다.
     expect(r.body).toEqual({
-      orders: [ORDER],
+      orders: [{ ...ORDER, ...STATUS_FIELDS }],
       refunds: [{ ...REFUND, needs_refund_account: false }],
     });
     expect(kit.calls).toEqual([
@@ -144,7 +158,60 @@ describe("GET /api/mypage/orders", () => {
           ["order", ["created_at", { ascending: false }]],
         ],
       },
+      {
+        token: GOOD_TOKEN,
+        kind: "rpc",
+        name: "fn_my_order_status",
+        args: { p_order_ids: [ORDER.id] },
+        chain: [],
+      },
     ]);
+  });
+
+  test("상태 말과 환불 금액은 서버 함수가 준 값을 주문마다 싣는다", async () => {
+    kit.rows.orders = {
+      data: [ORDER, { ...ORDER, id: "order_2" }],
+      error: null,
+    };
+    kit.rpc.fn_my_order_status = {
+      data: [
+        STATUS_ROW,
+        {
+          order_id: "order_2",
+          status_word: "일부 환불",
+          refunded_amount: 400,
+          max_refund_amount: 600,
+        },
+      ],
+      error: null,
+    };
+    kit.rows.refund_requests = { data: [], error: null };
+
+    const r = await call("GET");
+
+    expect(r.status).toBe(200);
+    expect(r.body.orders[1]).toMatchObject({
+      id: "order_2",
+      status_word: "일부 환불",
+      refunded_amount: 400,
+      max_refund_amount: 600,
+    });
+  });
+
+  test("상태 함수가 어떤 주문의 줄을 주지 않으면 상태를 지어내지 않고 500 이다", async () => {
+    kit.rows.orders = { data: [ORDER], error: null };
+    kit.rpc.fn_my_order_status = { data: [], error: null };
+    kit.rows.refund_requests = { data: [], error: null };
+
+    expect((await call("GET")).status).toBe(500);
+  });
+
+  test("상태 함수 오류는 500 이다", async () => {
+    kit.rows.orders = { data: [ORDER], error: null };
+    kit.rpc.fn_my_order_status = { data: null, error: new Error("boom") };
+    kit.rows.refund_requests = { data: [], error: null };
+
+    expect((await call("GET")).status).toBe(500);
   });
 
   // 닫힌 주문에 가상계좌 입금이 와서 시스템이 만든 환불 신청은 학부모가 환불계좌를 넣어야 관리자가 처리할 수 있다(사용자 결정 2026-12-07).
@@ -187,6 +254,7 @@ describe("GET /api/mypage/orders", () => {
         ],
         error: null,
       };
+      kit.rpc.fn_my_order_status = { data: [STATUS_ROW], error: null };
       kit.rows.refund_requests = {
         data: [{ ...REFUND, order_id: ORDER.id, ...refund }],
         error: null,
