@@ -489,17 +489,24 @@ export default function ProfileTab({
                 type="date"
                 aria-label="생년월일"
                 max={birthDateMax}
+                aria-describedby="birth-date-notice birth-date-warning"
                 value={birthDateDraft}
                 onChange={(e) => setBirthDateDraft(e.target.value)}
                 className="h-13 w-full rounded-xl border border-line px-4 text-base text-ink outline-hidden focus:border-primary"
               />
               {/* 신규 카피, 승인 필요 */}
-              <p className="mt-2 break-keep text-[0.75rem] leading-[1.4] text-ink-sub">
+              <p
+                id="birth-date-notice"
+                className="mt-2 break-keep text-[0.75rem] leading-[1.4] text-ink-sub"
+              >
                 생년월일이 없으면 만 14세 이상인지 확인할 수 없어 본인 명의로
                 결제할 수 없어요.
               </p>
               {/* 신규 카피, 승인 필요 */}
-              <p className="mt-1 break-keep text-[0.75rem] leading-[1.4] text-ink-sub">
+              <p
+                id="birth-date-warning"
+                className="mt-1 break-keep text-[0.75rem] leading-[1.4] text-ink-sub"
+              >
                 한 번 저장하면 바꿀 수 없어요. 정확히 입력해 주세요.
               </p>
             </div>

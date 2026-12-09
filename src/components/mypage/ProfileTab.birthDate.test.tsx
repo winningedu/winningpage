@@ -156,6 +156,20 @@ describe("ProfileTab 생년월일 입력", () => {
     }
   });
 
+  it("입력 칸이 두 안내 문구를 aria-describedby 로 가리킨다", async () => {
+    renderTab();
+
+    const input = await screen.findByLabelText("생년월일", {
+      selector: "input",
+    });
+    const ids = (input.getAttribute("aria-describedby") ?? "").split(" ");
+    expect(ids).toHaveLength(2);
+    expect(ids.map((id) => document.getElementById(id)?.textContent)).toEqual([
+      expect.stringContaining("생년월일이 없으면"),
+      expect.stringContaining("저장하면 바꿀 수 없어요"),
+    ]);
+  });
+
   it("이미 생년월일이 있는 학생은 읽기 전용이다", async () => {
     mocks.get.mockImplementation(async (path: string) =>
       path === "mypage/profile"
