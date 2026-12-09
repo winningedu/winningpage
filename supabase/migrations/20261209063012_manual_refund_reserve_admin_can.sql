@@ -110,6 +110,10 @@ begin
      where (e ->> 'live')::boolean
      order by 1);
 
+  if p_kind = 'legal_guardian_cancel' and cardinality(v_live) = 0 then
+    raise exception '이용권이 남은 항목이 없어 법정대리인 취소를 할 수 없습니다.' using errcode = 'WC157';
+  end if;
+
   v_ids := array(select distinct i from unnest(coalesce(p_order_item_ids, '{}'::bigint[])) i order by 1);
 
   if (cardinality(v_live) > 0 and cardinality(v_ids) = 0)

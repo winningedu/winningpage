@@ -36,4 +36,19 @@ describe("fn_manual_refund_reserve", () => {
     expect(body).toMatch(EDIT_GUARD);
     expect(body).not.toContain("is_admin()");
   });
+
+  test("이용권이 남은 항목이 없으면 법정대리인 취소를 WC157 로 막는다", () => {
+    expect(body).toMatch(
+      /p_kind = 'legal_guardian_cancel' and cardinality\(v_live\) = 0 then\s+raise exception '이용권이 남은 항목이 없어 법정대리인 취소를 할 수 없습니다\.' using errcode = 'WC157';/,
+    );
+  });
+
+  test("권한 확인 말고는 직전 정의의 시그니처와 권한 부여를 그대로 둔다", () => {
+    expect(sql).toMatch(
+      /revoke all on function public\.fn_manual_refund_reserve\(text, text, integer, text, date, text, text, bigint\[\], boolean, text, text, text, text\) from public;/,
+    );
+    expect(sql).toMatch(
+      /grant execute on function public\.fn_manual_refund_reserve\(text, text, integer, text, date, text, text, bigint\[\], boolean, text, text, text, text\) to authenticated;/,
+    );
+  });
 });
