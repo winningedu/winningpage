@@ -113,6 +113,8 @@ $$;
 
 comment on function public.fn_consent_enrollment(text) is '학부모가 결제 없이 동의만 한다(approval_method = consent_only). 쿠폰은 붙이지 않고 user_id 를 학생(결제자)으로 바꾼다. 주문 없음 WC021, 학부모 아님 WC022, 이미 처리됨 WC023/WC040, 연결 해제 WC042, 학생이 만 14세 미만이거나 생년월일이 없음 WC044.';
 
+revoke all on function public.fn_consent_enrollment(text) from public;
+revoke all on function public.fn_consent_enrollment(text) from anon;
 grant execute on function public.fn_consent_enrollment(text) to authenticated;
 
 -- 위닝 가입 완료: 만 14세 미만 가입에서 학생의 생년월일과 성별을 법정대리인의 PASS 값으로 덮던 것을 걷어낸다.

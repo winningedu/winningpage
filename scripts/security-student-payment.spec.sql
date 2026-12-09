@@ -413,4 +413,13 @@ select pg_temp.expect_text('2월 29일생은 윤년 2월 29일에 만 14세', pu
 select pg_temp.expect_text('생일 하루 전은 만 14세 전', public.fn_age_14_reached('2012-05-06', '2026-05-05')::text, 'false');
 select pg_temp.expect_text('생일 당일은 만 14세', public.fn_age_14_reached('2012-05-06', '2026-05-06')::text, 'true');
 
+-- 16. 동의만 함 RPC 는 로그인한 사용자만 실행한다(anon 과 public 은 불가).
+select pg_temp.expect_text('fn_consent_enrollment 는 anon 이 실행할 수 없다', has_function_privilege('anon', 'public.fn_consent_enrollment(text)', 'execute')::text, 'false');
+select pg_temp.expect_text(
+  'fn_consent_enrollment 는 PUBLIC 에 열려 있지 않다',
+  (not exists (select 1 from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a where p.oid = 'public.fn_consent_enrollment(text)'::regprocedure and a.grantee = 0))::text,
+  'true'
+);
+select pg_temp.expect_text('fn_consent_enrollment 는 authenticated 가 실행할 수 있다', has_function_privilege('authenticated', 'public.fn_consent_enrollment(text)', 'execute')::text, 'true');
+
 rollback;
