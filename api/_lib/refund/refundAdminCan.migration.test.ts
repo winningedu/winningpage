@@ -52,3 +52,22 @@ describe("fn_manual_refund_reserve", () => {
     );
   });
 });
+
+describe("fn_manual_refund_context", () => {
+  const sql = migration("_manual_refund_context_admin_can_payer.sql");
+  const body = functionBody(sql, "fn_manual_refund_context");
+
+  test("환불 처리 권한(edit)이 없으면 42501 로 막는다", () => {
+    expect(body).not.toBe("");
+    expect(body).toMatch(
+      /if not public\.fn_admin_can\('refundRequests', 'edit'\) then\s+raise exception 'not_authorized' using errcode = '42501';/,
+    );
+    expect(body).not.toContain("is_admin()");
+  });
+
+  test("결제자는 승인된 결제나 발급된 가상계좌가 있는 주문에서만 orders.user_id 로 정하고 아니면 null 이다", () => {
+    expect(body).toMatch(
+      /if v_order\.paid_at is not null or v_virtual then\s+select p\.name into v_payer_name\s+from public\.profiles p\s+where p\.id = v_order\.user_id;\s+end if;/,
+    );
+  });
+});
