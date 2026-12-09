@@ -11,6 +11,7 @@ import {
   manualRefundContextSchema,
   manualRefundQuoteSchema,
   manualRefundRowSchema,
+  manualRefundStoredRowSchema,
 } from "../../../../shared/refund/manual.js";
 
 const BASE = "admin/manual-refunds";
@@ -19,6 +20,8 @@ const manualRefundKeys = {
   all: ["admin", "manual-refunds"] as const,
   context: (orderId: string) =>
     [...manualRefundKeys.all, "context", orderId] as const,
+  stored: (windowKey: string) =>
+    [...manualRefundKeys.all, "stored", windowKey] as const,
   quote: (params: {
     orderId: string;
     orderItemIds: number[];
@@ -59,6 +62,17 @@ export const manualRefundQuoteQuery = (params: {
           signal,
         })
         .json(manualRefundQuoteSchema),
+  });
+
+/** 처리 중 줄에 저장된 내용(금액, 종류, 방법, 사유, 요청일). 창을 열 때마다 새로 읽는다. */
+export const storedManualRefundQuery = (windowKey: string) =>
+  queryOptions({
+    queryKey: manualRefundKeys.stored(windowKey),
+    gcTime: 0,
+    queryFn: ({ signal }) =>
+      api
+        .get(`${BASE}/${windowKey}`, { signal })
+        .json(manualRefundStoredRowSchema),
   });
 
 const createKey = idempotencyKey();

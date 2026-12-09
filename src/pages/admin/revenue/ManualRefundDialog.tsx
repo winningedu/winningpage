@@ -55,10 +55,11 @@ interface InfoRowProps {
   struck?: boolean;
 }
 
-const KIND_LABEL: Record<(typeof MANUAL_REFUND_KINDS)[number], string> = {
-  general: "일반",
-  legal_guardian_cancel: "법정대리인 취소",
-};
+export const KIND_LABEL: Record<(typeof MANUAL_REFUND_KINDS)[number], string> =
+  {
+    general: "일반",
+    legal_guardian_cancel: "법정대리인 취소",
+  };
 
 const NO_LIVE_PASS_LEGAL_LABEL = "법정대리인 취소 (이용권 없음)";
 

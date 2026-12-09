@@ -59,6 +59,22 @@ const row = (id: number, patch: Record<string, unknown>) => ({
   ...patch,
 });
 
+const WINDOW_KEY = "6f1c1c0e-4b53-4d0e-9a53-0d0f4a6f3b21";
+
+const STORED = {
+  id: 7,
+  status: "processing",
+  amount: 12000,
+  refund_kind: "legal_guardian_cancel",
+  refund_method: "카드취소",
+  request_date: "2026-12-08",
+  reason: "고객 요청",
+  order_id: "o-1",
+  refund_bank: null,
+  refund_account: null,
+  refund_holder: null,
+};
+
 const ITEMS = [
   row(1, {
     manual_refund_available: false,
@@ -72,6 +88,7 @@ beforeEach(() => {
     json: async () => {
       if (path === "admin/revenue") return { items: ITEMS };
       if (path === "admin/revenue/services") return { items: [] };
+      if (path === `admin/manual-refunds/${WINDOW_KEY}`) return STORED;
       return { approvalWaiting: 0, processWaiting: 0 };
     },
   }));
@@ -139,6 +156,45 @@ describe("처리 중 수동처리", () => {
       await screen.findByRole("button", { name: "다시 시도" }),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "실패로 닫기" })).toBeVisible();
+  });
+
+  test("처리 중을 누르면 저장된 금액, 종류, 방법, 사유, 요청일을 보인다", async () => {
+    renderScreen(true);
+    fireEvent.click(
+      within(await rowOf("결제자1")).getByRole("button", { name: "처리 중" }),
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(await dialog.findByText("12,000원")).toBeVisible();
+    expect(dialog.getByText("법정대리인 취소")).toBeVisible();
+    expect(dialog.getByText("카드취소")).toBeVisible();
+    expect(dialog.getByText("고객 요청")).toBeVisible();
+    expect(dialog.getByText("2026-12-08")).toBeVisible();
+    expect(get).toHaveBeenCalledWith(
+      `admin/manual-refunds/${WINDOW_KEY}`,
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+
+  test("저장된 줄을 읽지 못하면 값을 보이지 않고 오류를 보인다", async () => {
+    const base = get.getMockImplementation() as (p: string) => unknown;
+    get.mockImplementation((path: string) =>
+      path === `admin/manual-refunds/${WINDOW_KEY}`
+        ? {
+            json: async () => {
+              throw new Error("boom");
+            },
+          }
+        : base(path),
+    );
+    renderScreen(true);
+    fireEvent.click(
+      within(await rowOf("결제자1")).getByRole("button", { name: "처리 중" }),
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(
+      await dialog.findByText("저장된 환불 내용을 불러오지 못했습니다."),
+    ).toBeVisible();
+    expect(dialog.queryByText("고객 요청")).toBeNull();
   });
 
   test("다시 시도는 창 키로 resume 을 부른다", async () => {
