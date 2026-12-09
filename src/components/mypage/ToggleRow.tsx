@@ -30,7 +30,7 @@ export default function ToggleRow({
       className={`flex h-13 items-center justify-between gap-4 rounded-xl border border-line px-5 ${className}`}
     >
       <div className="min-w-0">
-        <p className="text-base text-ink">{label}</p>
+        <p className="break-keep text-base text-ink">{label}</p>
         {description && (
           <p className="mt-0.5 break-keep text-sm text-ink-sub">
             {description}
