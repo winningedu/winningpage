@@ -64,6 +64,13 @@ export default function ServiceCard({ card }: ServiceCardProps) {
     (action) => action.disabled,
   )?.disabledReason;
 
+  const metaSpans = (
+    <>
+      <span className="break-keep">{metaLeft}</span>
+      <span className="break-keep">{metaRight}</span>
+    </>
+  );
+
   return (
     <div className="flex flex-col gap-4.75 rounded-perf-modal border border-[#d9d9d9] bg-white p-8">
       <div className="flex items-center justify-between gap-3">
@@ -100,13 +107,11 @@ export default function ServiceCard({ card }: ServiceCardProps) {
           onClick={onMetaClick}
           className="flex items-center justify-between gap-2 text-left text-[0.875rem] leading-[1.4] tracking-[-0.0175rem] text-ink-sub transition hover:text-ink"
         >
-          <span className="break-keep">{metaLeft}</span>
-          <span className="break-keep">{metaRight}</span>
+          {metaSpans}
         </button>
       ) : (
         <div className="flex items-center justify-between gap-2 text-[0.875rem] leading-[1.4] tracking-[-0.0175rem] text-ink-sub">
-          <span className="break-keep">{metaLeft}</span>
-          <span className="break-keep">{metaRight}</span>
+          {metaSpans}
         </div>
       )}
 
