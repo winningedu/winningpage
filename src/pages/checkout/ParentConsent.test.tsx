@@ -158,7 +158,7 @@ describe("ParentConsent", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("/checkout");
   });
 
-  it("자녀가 만 14세 미만이거나 생년월일이 없으면 생년월일 안내 문구를 보인다", async () => {
+  it("자녀가 만 14세 미만이거나 생년월일이 없으면 동의만 할 수 없다는 안내 문구를 보인다", async () => {
     mocks.post.mockRejectedValue(
       new ApiError({
         status: 403,
@@ -172,7 +172,7 @@ describe("ParentConsent", () => {
 
     expect(
       await screen.findByText(
-        "자녀가 마이페이지에서 생년월일을 입력해야 동의할 수 있어요.",
+        "자녀가 만 14세 미만이거나 생년월일을 입력하지 않았으면 동의만 할 수 없어요. 직접 결제해 주세요.",
       ),
     ).toBeInTheDocument();
   });

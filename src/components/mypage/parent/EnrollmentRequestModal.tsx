@@ -35,7 +35,7 @@ const RESPOND_ERROR_TEXT: Record<string, string> = {
 };
 // 신규 카피, 승인 필요.
 const CONSENT_UNAVAILABLE_TEXT =
-  "자녀가 마이페이지에서 생년월일을 입력하면 결제 없이 동의만 할 수 있어요.";
+  "자녀가 만 14세 미만이거나 생년월일을 입력하지 않았으면 동의만 할 수 없어요. 직접 결제해 주세요.";
 const RESPOND_UNKNOWN_ERROR_TEXT =
   "처리에 실패했습니다. 잠시 후 다시 시도해 주세요.";
 

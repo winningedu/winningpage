@@ -182,7 +182,11 @@ describe("EnrollmentRequestModal 동의", () => {
     expect(
       screen.queryByRole("button", { name: "동의" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText(/생년월일/)).toBeVisible();
+    expect(
+      screen.getByText(
+        "자녀가 만 14세 미만이거나 생년월일을 입력하지 않았으면 동의만 할 수 없어요. 직접 결제해 주세요.",
+      ),
+    ).toBeVisible();
     expect(screen.getByRole("button", { name: "닫기" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "반려" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "결제" })).toBeInTheDocument();
