@@ -51,6 +51,14 @@ const dbRowSchema = manualRefundRowSchema.omit({ source: true });
 // 재시도로 바뀔 수 있는 4xx. 그 밖의 4xx 는 결제사가 분명히 거절한 것이다.
 const RETRYABLE_CLIENT_STATUS = new Set([408, 429]);
 
+// 결제사가 이미 이 취소를 처리 중이거나 결과를 알 수 없다고 답하는 코드. 4xx 여도 거절이 아니라 결과 불명으로 본다.
+const IN_PROGRESS_TOSS_CODES = new Set([
+  "IDEMPOTENT_REQUEST_PROCESSING",
+  "ALREADY_REFUNDING_PAYMENT",
+  "PROVIDER_ERROR",
+  "ALREADY_PROCESSING_REQUEST",
+]);
+
 const unknownOutcome = (message: string) =>
   new ProblemError(502, message, MANUAL_REFUND_CODE.TOSS_OUTCOME_UNKNOWN);
 
@@ -111,10 +119,14 @@ export async function completeManualCardRefund(
     });
     lookup = await response.json();
     if (!response.ok) {
-      throw new ProblemError(
-        502,
-        lookup?.message || "토스 결제 조회에 실패했습니다.",
-        COMPLETE_REFUND_CODE.TOSS_QUERY_FAILED,
+      console.error(
+        "토스 수동처리 결제 조회 실패:",
+        input.windowKey,
+        response.status,
+        lookup?.code,
+      );
+      throw unknownOutcome(
+        lookup?.message || "토스 결제 조회에 실패했습니다. 다시 시도해 주세요.",
       );
     }
   } catch (error) {
@@ -170,7 +182,17 @@ export async function completeManualCardRefund(
       );
     }
 
-    if (status >= 500 || RETRYABLE_CLIENT_STATUS.has(status)) {
+    if (
+      status >= 500 ||
+      RETRYABLE_CLIENT_STATUS.has(status) ||
+      (status >= 400 && IN_PROGRESS_TOSS_CODES.has(String(data?.code)))
+    ) {
+      console.error(
+        "토스 수동처리 결제취소 결과 불명:",
+        input.windowKey,
+        status,
+        data?.code,
+      );
       throw unknownOutcome(
         "토스 결제취소 결과를 알 수 없습니다. 같은 내용으로 다시 시도해 주세요.",
       );

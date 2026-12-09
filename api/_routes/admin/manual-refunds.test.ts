@@ -701,6 +701,30 @@ describe("POST / 카드", () => {
     });
   });
 
+  test.each([
+    "IDEMPOTENT_REQUEST_PROCESSING",
+    "ALREADY_REFUNDING_PAYMENT",
+    "PROVIDER_ERROR",
+    "ALREADY_PROCESSING_REQUEST",
+  ])(
+    "토스가 %s 로 4xx 를 돌려주면 처리 중으로 보고 줄을 닫지 않고 502 로 알린다",
+    async (tossCode) => {
+      toss({
+        lookup: () => tossReply(200, { status: "DONE", balanceAmount: 90000 }),
+        cancel: () => tossReply(409, { code: tossCode, message: "처리 중" }),
+      });
+      setup();
+
+      const r = await post();
+
+      expect(r.status).toBe(502);
+      expect(problemCode(r.body)).toBe("MANUAL_REFUND_TOSS_OUTCOME_UNKNOWN");
+      expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
+        "fn_manual_refund_reserve",
+      ]);
+    },
+  );
+
   test("결제 조회가 실패하면 줄을 처리 중으로 두고 취소를 보내지 않는다", async () => {
     toss({ lookup: () => tossReply(500, { message: "토스 오류" }) });
     setup();
@@ -708,7 +732,7 @@ describe("POST / 카드", () => {
     const r = await post();
 
     expect(r.status).toBe(502);
-    expect(problemCode(r.body)).toBe("TOSS_QUERY_FAILED");
+    expect(problemCode(r.body)).toBe("MANUAL_REFUND_TOSS_OUTCOME_UNKNOWN");
     expect(cancelCalls()).toHaveLength(0);
     expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
       "fn_manual_refund_reserve",
