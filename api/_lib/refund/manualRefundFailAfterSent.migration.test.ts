@@ -24,14 +24,28 @@ function functionBody(sql: string, name: string): string {
 }
 
 function quotedList(text: string): string[] {
-  return [...text.matchAll(/['"]([^'"]+)['"]/g)].map((match) => match[1]);
+  return [...text.matchAll(/['"]([^'"]+)['"]/g)].flatMap(
+    (match) => match[1] ?? [],
+  );
 }
 
 function numberList(text: string): number[] {
   return [...text.matchAll(/\d+/g)].map((match) => Number(match[0]));
 }
 
-const sql = migration("_manual_refund_fail_after_sent.sql");
+// 같은 함수를 다시 정의한 가장 늦은 마이그레이션이 지금 정의다.
+const sql =
+  fs
+    .readdirSync(MIGRATIONS)
+    .filter((name) => name.endsWith(".sql"))
+    .sort()
+    .map((name) => fs.readFileSync(path.join(MIGRATIONS, name), "utf8"))
+    .filter((text) =>
+      /create or replace function public\.fn_manual_refund_fail_after_lookup\(/i.test(
+        text,
+      ),
+    )
+    .at(-1) ?? "";
 const body = functionBody(sql, "fn_manual_refund_fail_after_lookup");
 const manualCard = fs.readFileSync(
   path.resolve(import.meta.dirname, "manualCard.ts"),
@@ -65,6 +79,12 @@ describe("fn_manual_refund_fail_after_lookup 보냄 표시", () => {
     expect(body).toContain("errcode = 'WC158'");
     expect(body).toContain(
       "결제사가 아직 처리 중입니다. 잠시 뒤 다시 확인해 주세요.",
+    );
+  });
+
+  test("status 가 null 이면 비교가 NULL 이 되어 건너뛰지 않도록 null 을 먼저 막는다", () => {
+    expect(body).toMatch(
+      /if v_status is null or not \(v_status between 400 and 499/,
     );
   });
 

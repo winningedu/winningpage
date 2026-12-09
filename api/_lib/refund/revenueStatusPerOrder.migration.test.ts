@@ -18,8 +18,8 @@ function migration(suffix: string): string {
 function columnNames(sql: string): string[] {
   const start = sql.lastIndexOf(' SELECT "a"."order_item_id"');
   const end = sql.indexOf("FROM (", start);
-  return [...sql.slice(start, end).matchAll(/ AS "([a-z_]+)"/g)].map(
-    (match) => match[1],
+  return [...sql.slice(start, end).matchAll(/ AS "([a-z_]+)"/g)].flatMap(
+    (match) => match[1] ?? [],
   );
 }
 
