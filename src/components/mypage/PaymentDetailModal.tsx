@@ -6,6 +6,7 @@ import type {
   CashReceiptInfo,
   VirtualAccountInfo,
 } from "@/hooks/usePaymentConfirmation";
+import DepositGuide from "./DepositGuide";
 import MyPageModalShell from "./MyPageModalShell";
 import InfoRowList from "./modal/InfoRowList";
 import ModalFooter from "./modal/ModalFooter";
@@ -211,8 +212,11 @@ export default function PaymentDetailModal({
   // enrollment_parent_rejected(반려) 주문은 결제된 적이 없어 영수증을
   // 보여주면 안 된다. 학생에게는 영수증 자체를 아예 보여주지 않는다(결제
   // 수단·부가세 등 금액 부속 정보라 asStudent 금액 비표시 정책과 같은 축).
+  // 입금 전(가상계좌 입금 대기)에는 카드 영수증도 현금영수증도 아직 없다. 입금 계좌는 입금 안내 블록에서 본다.
+  const isDepositPending = status === "pending" && !!order.virtual_account;
   const canViewReceipt =
     !asStudent &&
+    !isDepositPending &&
     status !== "superseded" &&
     status !== "enrollment_parent_rejected";
 
@@ -282,6 +286,13 @@ export default function PaymentDetailModal({
           <p className="mt-5 rounded-lg bg-surface-04 px-4 py-3 text-center text-[0.875rem] text-ink-sub">
             학부모님이 다른 상품으로 결제하셨어요.
           </p>
+        )}
+
+        {isDepositPending && order.virtual_account && (
+          <DepositGuide
+            virtualAccount={order.virtual_account}
+            {...(asStudent && { amount: order.amount })}
+          />
         )}
 
         <dl className="mt-7.5 flex flex-col pb-7.5">
