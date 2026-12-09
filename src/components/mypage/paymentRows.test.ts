@@ -2,8 +2,10 @@
 // 보기 버튼). 폴백 없이 receiptUrl 유무만으로 버튼 노출을 결정하는 규칙이
 // 핵심이라, 그 판정 자체를 순수 함수 단위로 고정한다.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
+  formatApprovedAt,
+  formatOrderListDate,
   getCashReceipt,
   resolveParentOrderStatus,
   resolvePendingOrderStatus,
@@ -120,5 +122,46 @@ describe("resolveParentOrderStatus", () => {
       approval_status: "approved",
     };
     expect(resolveParentOrderStatus(order, [refund])).toBe("refund_requested");
+  });
+});
+
+describe("formatApprovedAt", () => {
+  const originalTz = process.env.TZ;
+  afterEach(() => {
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+  });
+
+  it("UTC 값을 앞 10자로 자르지 않고 보는 사람 브라우저 시간대의 날짜로 보인다", () => {
+    process.env.TZ = "Asia/Seoul";
+    expect(formatApprovedAt("2026-11-30T16:30:00Z")).toBe("2026/12/01");
+    process.env.TZ = "America/Los_Angeles";
+    expect(formatApprovedAt("2026-12-01T03:00:00Z")).toBe("2026/11/30");
+  });
+
+  it("값이 없으면 대시다", () => {
+    expect(formatApprovedAt(null)).toBe("-");
+  });
+});
+
+describe("formatOrderListDate", () => {
+  it("결제한 주문은 결제 시각의 날짜를 보인다", () => {
+    process.env.TZ = "UTC";
+    expect(
+      formatOrderListDate({
+        paid_at: "2026-12-03T00:00:00Z",
+        created_at: "2026-12-01T00:00:00Z",
+      }),
+    ).toBe("2026/12/03");
+  });
+
+  it("결제 전이거나 입금 대기인 주문은 신청 시각(created_at)의 날짜를 보인다", () => {
+    process.env.TZ = "UTC";
+    expect(
+      formatOrderListDate({
+        paid_at: null,
+        created_at: "2026-12-01T00:00:00Z",
+      }),
+    ).toBe("2026/12/01");
   });
 });

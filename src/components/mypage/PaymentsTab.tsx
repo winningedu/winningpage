@@ -7,8 +7,8 @@ import PaymentStatusBadge from "./PaymentStatusBadge";
 import PaymentsLoadError from "./PaymentsLoadError";
 import PaymentTable from "./PaymentTable";
 import {
-  formatApprovedAt,
   formatOrderId,
+  formatOrderListDate,
   formatProductNames,
   resolveOrderStatus,
   resolvePendingOrderStatus,
@@ -140,8 +140,8 @@ export default function PaymentsTab({
             key: o.id,
             idFull: o.id,
             idText: formatOrderId(o.id),
-            // 결제 전 건은 승인일시가 없다 — 신청 시각(created_at)이 이 표의 축이다.
-            dateText: formatApprovedAt(o.created_at || o.paid_at),
+            // 결제한 주문은 결제 시각, 결제 전이거나 입금 대기는 신청 시각이다.
+            dateText: formatOrderListDate(o),
             productText: formatProductNames(o),
             ...(o.is_fake_entitlement && { note: "(개발용)" }),
             raw: o,

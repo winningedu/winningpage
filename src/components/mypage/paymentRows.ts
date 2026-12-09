@@ -4,6 +4,7 @@
 
 import { formatKRW } from "@/data/pricingCatalog";
 import type { CashReceiptInfo } from "@/hooks/usePaymentConfirmation";
+import { formatDate } from "@/lib/time/format";
 
 type OrderStatusInput = {
   id?: string;
@@ -23,15 +24,22 @@ type RefundQuoteInput = {
   order_item_ids?: number[] | null;
 };
 
-// 승인/신청 일시 YYYY/MM/DD.
+// 승인/신청 일시 YYYY/MM/DD. 보는 사람 브라우저 시간대의 날짜다(문자열을 자르지 않는다).
 export function formatApprovedAt(
   value: string | number | Date | null | undefined,
 ) {
   if (!value) return "-";
-  const raw = String(value).slice(0, 10);
-  const [y, m, d] = raw.split("-");
-  if (!y || !m || !d) return raw;
-  return `${y}/${m}/${d}`;
+  const instant = new Date(value);
+  if (Number.isNaN(instant.getTime())) return "-";
+  return formatDate(instant).replaceAll("-", "/");
+}
+
+// 목록의 일시. 결제한 주문은 결제 시각, 결제 전이거나 입금 대기 주문은 신청 시각이다.
+export function formatOrderListDate(order: {
+  paid_at?: string | null | undefined;
+  created_at?: string | null | undefined;
+}) {
+  return formatApprovedAt(order.paid_at || order.created_at);
 }
 
 // 표시용 주문번호. 실데이터의 토스 orderId(order_1785898468780_adf9e6aa,
