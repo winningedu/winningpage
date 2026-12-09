@@ -600,7 +600,7 @@ export default function RefundRequestModal({
                 return (
                   <div key={line.order_item_id}>
                     <label
-                      className={`flex h-11 cursor-pointer items-center gap-3 rounded-xl border px-4 transition ${
+                      className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-4 py-2 transition ${
                         checked
                           ? "border-accent bg-surface-info"
                           : "border-line"
