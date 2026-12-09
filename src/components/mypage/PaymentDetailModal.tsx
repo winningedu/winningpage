@@ -41,6 +41,9 @@ const STATUS_TEXT: Record<string, string> = {
   refund_processing: "환불 진행 중",
   refund_completed: "환불 완료",
   refund_partial: "일부 환불",
+  refund_waiting: "환불 대기",
+  payment_canceled: "결제 취소",
+  deposit_expired: "입금 기한 만료",
   refund_rejected: "환불 반려",
   superseded: "다른 상품으로 결제됨",
   enrollment_parent_rejected: "학부모 반려",
@@ -115,6 +118,8 @@ type PaymentOrder = {
   // 현금영수증 버튼(QA 시트 행310) — getCashReceipt(paymentRows.ts)가 이 값에서
   // receiptUrl 유무를 판정한다.
   cash_receipt?: CashReceiptInfo | null;
+  // 서버가 정한 지금 환불 신청할 수 있는 최대 금액(fn_my_order_status). 0이면 [환불 신청]을 보이지 않는다.
+  max_refund_amount?: number;
 };
 
 type PaymentDetailModalProps = {
@@ -206,7 +211,9 @@ export default function PaymentDetailModal({
   // 없고 잔여 구성서비스가 살아 있는 상태라, 남은 항목의 재신청 경로를 열어
   // 둔다(서버도 회수된 라인만 WC060 으로 거르고 잔여 신청은 받는다).
   const canRequestRefund =
-    (status === "paid" || status === "refund_partial") && !isSuperseded;
+    (status === "paid" || status === "refund_partial") &&
+    !isSuperseded &&
+    (order.max_refund_amount ?? 0) > 0;
 
   // 영수증은 결제가 실제로 이뤄진 건에만 있다 — superseded(대체됨)·
   // enrollment_parent_rejected(반려) 주문은 결제된 적이 없어 영수증을
@@ -217,6 +224,7 @@ export default function PaymentDetailModal({
   const canViewReceipt =
     !asStudent &&
     !isDepositPending &&
+    status !== "deposit_expired" &&
     status !== "superseded" &&
     status !== "enrollment_parent_rejected";
 

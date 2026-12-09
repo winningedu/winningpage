@@ -7,6 +7,7 @@ import {
   formatApprovedAt,
   formatOrderListDate,
   getCashReceipt,
+  resolveOrderStatus,
   resolveParentOrderStatus,
   resolvePendingOrderStatus,
 } from "./paymentRows";
@@ -88,11 +89,70 @@ describe("resolvePendingOrderStatus", () => {
   });
 });
 
+// 상태 말은 서버(fn_my_order_status)가 정한다. 화면은 orders.status 로 다시 정하지 않고 환불 신청의 진행(승인 대기, 반려 등)만 덧붙인다.
+describe("resolveOrderStatus 서버 상태 말", () => {
+  const order = (status_word: string, extra: object = {}) => ({
+    id: "o1",
+    status: "paid",
+    status_word,
+    approval_status: "approved",
+    approval_method: "parent_pays",
+    ...extra,
+  });
+
+  it.each([
+    ["결제 완료", "paid"],
+    ["일부 환불", "refund_partial"],
+    ["환불 완료", "refund_completed"],
+    ["환불 대기", "refund_waiting"],
+    ["결제 취소", "payment_canceled"],
+    ["입금 기한 만료", "deposit_expired"],
+    ["결제 대기", "pending"],
+  ])("상태 말 %s 는 배지 키 %s 다", (word, key) => {
+    expect(resolveOrderStatus(order(word), [])).toBe(key);
+  });
+
+  it("주문 상태가 waiting_deposit 이어도 상태 말이 입금 기한 만료면 만료로 본다", () => {
+    expect(
+      resolveOrderStatus(
+        order("입금 기한 만료", { status: "waiting_deposit" }),
+        [],
+      ),
+    ).toBe("deposit_expired");
+  });
+
+  it("처리완료 환불 줄이 있어도 주문 상태가 아니라 상태 말을 따른다", () => {
+    const done = {
+      order_id: "o1",
+      status: "completed",
+      approval_status: "approved",
+    };
+    expect(resolveOrderStatus(order("결제 완료"), [done])).toBe("paid");
+    expect(
+      resolveOrderStatus(order("일부 환불", { status: "refunded" }), [done]),
+    ).toBe("refund_partial");
+  });
+
+  it("끝난 상태 말은 진행 중인 환불 신청보다 먼저다", () => {
+    const open = {
+      order_id: "o1",
+      status: "requested",
+      approval_status: "approved",
+    };
+    expect(resolveOrderStatus(order("환불 완료"), [open])).toBe(
+      "refund_completed",
+    );
+    expect(resolveOrderStatus(order("결제 완료"), [open])).toBe(
+      "refund_requested",
+    );
+  });
+});
+
 describe("resolveParentOrderStatus", () => {
   it("학생이 결제한 주문은 학부모 결제 내역에 학생 결제 완료다", () => {
     const order = {
       id: "o1",
-      status: "paid",
+      status_word: "결제 완료",
       approval_status: "approved",
       approval_method: "consent_only",
     };
@@ -102,7 +162,7 @@ describe("resolveParentOrderStatus", () => {
   it("학부모가 결제한 주문은 결제 완료 그대로다", () => {
     const order = {
       id: "o1",
-      status: "paid",
+      status_word: "결제 완료",
       approval_status: "approved",
       approval_method: "parent_pays",
     };
@@ -112,7 +172,7 @@ describe("resolveParentOrderStatus", () => {
   it("학생이 결제한 주문도 환불이 걸리면 환불 상태가 먼저다", () => {
     const order = {
       id: "o1",
-      status: "paid",
+      status_word: "결제 완료",
       approval_status: "approved",
       approval_method: "consent_only",
     };

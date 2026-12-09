@@ -55,6 +55,8 @@ type Order = {
   created_at?: string;
   paid_at?: string | null;
   status?: string;
+  status_word?: string;
+  max_refund_amount?: number;
   approval_status?: string;
   approval_method?: string;
   reject_reason?: string | null;

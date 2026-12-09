@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/time/format";
 
 type OrderStatusInput = {
   id?: string;
-  status?: string | null;
+  status_word?: string | null;
   approval_status?: string | null;
   approval_method?: string | null;
 };
@@ -81,42 +81,45 @@ export function getCashReceipt(order: {
   };
 }
 
+// 서버가 정한 상태 말(fn_my_order_status)이 배지 키가 된다. 화면은 orders.status 로 다시 정하지 않는다.
+const STATUS_WORD_KEY: Record<string, string> = {
+  "결제 완료": "paid",
+  "일부 환불": "refund_partial",
+  "환불 완료": "refund_completed",
+  "환불 대기": "refund_waiting",
+  "결제 취소": "payment_canceled",
+  "입금 기한 만료": "deposit_expired",
+  "결제 대기": "pending",
+};
+
+// 환불 신청이 진행 중이어도 배지를 바꾸지 않는 상태 말. 주문이 이미 끝났거나 돈이 아직 들어오지 않았다.
+const OPEN_REFUND_APPLIES = new Set(["결제 완료", "일부 환불"]);
+
 // order + 매칭되는 refund_requests 최신 행으로 상태 배지 키를 계산한다.
 // refunds 는 상위(MyPage)가 created_at desc 로 정렬해 내려주므로 첫 매칭이 최신이다.
 //
-// refund_requests 는 축이 둘이다(sql/68) — status(어드민 처리축)와
-// approval_status(학부모 승인축). 둘을 함께 보지 않으면 "학부모 확인 대기"와
-// "어드민 처리 중"이 같은 배지로 뭉개진다.
+// 결제 상태 자체(결제 완료, 일부 환불, 환불 완료, 환불 대기, 결제 취소, 입금 기한 만료, 결제 대기)는 서버의 status_word 다.
+// refund_requests 는 축이 둘이다(sql/68) — status(어드민 처리축)와 approval_status(학부모 승인축).
+// 결제 완료와 일부 환불인 주문에 환불 신청이 열려 있거나 반려됐으면 그 진행 상태를 먼저 보인다.
 export function resolveOrderStatus(
   order: OrderStatusInput,
   refunds: RefundStatusInput[],
 ) {
   // 학부모가 다른 상품 구성으로 새로 결제해 이 주문을 대체함
-  // (fn_parent_create_enrollment). 반려가 아니라 대체라 환불 대상이 아니고,
-  // waiting_deposit 체크보다도 먼저 봐야 한다 — 그래야 어떤 경우에도 환불
-  // 매칭이나 다른 상태로 오분류되지 않는다.
+  // (fn_parent_create_enrollment). 반려가 아니라 대체라 환불 대상이 아니다.
   if (order.approval_status === "superseded") return "superseded";
 
   // 학부모가 결제 요청(수강신청) 자체를 반려함(fn_respond_enrollment,
-  // p_approve=false) — status 는 canceled 로 함께 떨어지므로 이 분기가
-  // 없으면 아래 "매칭되는 refund 없음 → paid" 폴백에 걸려 반려 건이
-  // "결제 완료"로 잘못 표시된다(돈이 들어온 적이 없는 주문이다).
+  // p_approve=false) — 돈이 들어온 적이 없는 주문이다.
   if (order.approval_status === "rejected") return "enrollment_parent_rejected";
 
-  // 가상계좌 미입금(waiting_deposit)은 환불 대상이 아니므로 refunds 매칭보다 먼저
-  // 본다 — 돈이 안 들어온 주문이라 refund_requests 행이 있을 수 없다.
-  if (order.status === "waiting_deposit") return "pending";
+  const word = order.status_word ?? "";
+  // 모르는 말이 오면 서버 말 그대로 중립 배지에 보인다.
+  const wordKey = STATUS_WORD_KEY[word] ?? word;
+  if (!OPEN_REFUND_APPLIES.has(word)) return wordKey;
 
   const refund = refunds.find((r) => r.order_id === order.id);
-  if (!refund) return "paid";
-
-  // 어드민 처리축이 종결된 건이 먼저다 — 제약상 이 두 값은 승인 이후에만
-  // 나올 수 있다(refund_requests_approval_before_processing_check).
-  if (refund.status === "completed") {
-    // v10 부분해지(구성서비스 단위) 완료는 주문 전체가 끝난 게 아니라
-    // order.status 가 'paid' 로 남는다 — "일부 환불"은 이 조합으로만 파생된다.
-    return order.status === "refunded" ? "refund_completed" : "refund_partial";
-  }
+  if (!refund || refund.status === "completed") return wordKey;
   if (refund.status === "rejected") return "refund_rejected";
 
   if (refund.approval_status === "requested") return "refund_approval_pending";

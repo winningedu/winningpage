@@ -69,6 +69,8 @@ type Order = {
   order_name?: string | null;
   amount: number;
   status?: string;
+  status_word?: string;
+  max_refund_amount?: number;
   approval_status?: string;
   approval_method?: string;
   reject_reason?: string | null;

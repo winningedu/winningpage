@@ -185,6 +185,7 @@ describe("ParentPaymentsTab 동의만 한 주문", () => {
       {
         ...PENDING,
         status: "paid",
+        status_word: "결제 완료",
         paid_at: "2026-12-07T01:00:00Z",
         approval_status: "approved",
         approval_method: "consent_only",
