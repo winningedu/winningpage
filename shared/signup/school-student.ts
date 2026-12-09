@@ -64,7 +64,7 @@ export const schoolStudentBody = z
     /** 숫자만. 14세 미만은 본인 번호가 선택이라 없을 수 있다. */
     phone: optionalMobile,
     identityRequestId: optionalText,
-    /** 14세 미만은 본인확인(PASS)이 정본이라 없을 수 있다(그때는 identityRequestId 가 있다). */
+    /** 학생 본인이 입력한 값이다. 본인확인(PASS)이 있어도 필수라 아래 superRefine 이 null 을 거절한다. */
     birthDate: isoDate.nullish().transform((value) => value ?? null),
     gender: z
       .string({ error: INVALID })
