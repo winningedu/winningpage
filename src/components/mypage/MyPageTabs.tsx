@@ -31,21 +31,30 @@ export default function MyPageTabs({ tabs, activeTab }: MyPageTabsProps) {
   // 활성 탭이 가려져 있으면 탭 줄만 가로로 스크롤한다. scrollIntoView 는
   // 페이지 세로 스크롤까지 움직일 수 있어 scrollLeft 를 직접 맞춘다.
   // nav 가 positioned 가 아니라 offsetLeft 는 body 기준이다. rect 로 nav 기준 위치를 구한다.
+  // nav 자체 크기가 바뀌는 경우(회전, 웹폰트 늦은 로드)는 ResizeObserver 로 다시 맞춘다.
   // biome-ignore lint/correctness/useExhaustiveDependencies: activeTab 과 탭 폭(layoutKey)이 바뀔 때마다 다시 맞춘다
   useEffect(() => {
     const nav = navRef.current;
-    const link = activeLinkRef.current;
-    if (!nav || !link) return;
-    const linkRect = link.getBoundingClientRect();
-    const navRect = nav.getBoundingClientRect();
-    const target =
-      nav.scrollLeft +
-      (linkRect.left - navRect.left) -
-      (nav.clientWidth - linkRect.width) / 2;
-    nav.scrollLeft = Math.min(
-      Math.max(0, nav.scrollWidth - nav.clientWidth),
-      Math.max(0, target),
-    );
+    if (!nav) return;
+    const center = () => {
+      const link = activeLinkRef.current;
+      if (!link) return;
+      const linkRect = link.getBoundingClientRect();
+      const navRect = nav.getBoundingClientRect();
+      const target =
+        nav.scrollLeft +
+        (linkRect.left - navRect.left) -
+        (nav.clientWidth - linkRect.width) / 2;
+      nav.scrollLeft = Math.min(
+        Math.max(0, nav.scrollWidth - nav.clientWidth),
+        Math.max(0, target),
+      );
+    };
+    center();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(center);
+    observer.observe(nav);
+    return () => observer.disconnect();
   }, [activeTab, layoutKey]);
 
   return (

@@ -157,6 +157,54 @@ describe("MyPageTabs 활성 탭 스크롤", () => {
   });
 });
 
+describe("MyPageTabs nav 크기 변화", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("nav 크기가 바뀌면 활성 탭을 다시 맞추고 정리 때 observer 를 끊는다", () => {
+    let notify: () => void = () => {};
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    class FakeResizeObserver {
+      constructor(callback: () => void) {
+        notify = callback;
+      }
+      observe = observe;
+      disconnect = disconnect;
+      unobserve = vi.fn();
+    }
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    mockGeometry(BASE_LAYOUT, 500);
+    const { unmount } = render(wrap(TABS, "profile"));
+    const nav = screen.getByRole("navigation");
+    expect(observe).toHaveBeenCalledWith(nav);
+    // 300 - 120
+    expect(nav.scrollLeft).toBe(180);
+
+    // 폰트가 늦게 로드돼 활성 탭이 오른쪽으로 밀린다. 탭 구성은 그대로다
+    layout = { ...BASE_LAYOUT, "내 정보": { left: 400, width: 80 } };
+    scrollWidth = 650;
+    notify();
+
+    // 400 - 120
+    expect(nav.scrollLeft).toBe(280);
+
+    unmount();
+    expect(disconnect).toHaveBeenCalled();
+  });
+
+  it("ResizeObserver 가 없어도 깨지지 않는다", () => {
+    vi.stubGlobal("ResizeObserver", undefined);
+    mockGeometry(BASE_LAYOUT, 430);
+
+    render(wrap(TABS, "profile"));
+
+    expect(screen.getByRole("navigation").scrollLeft).toBe(110);
+  });
+});
+
 describe("MyPageTabs 모바일 줄바꿈", () => {
   it("탭 글자는 모바일에서 작게 한 줄로, sm 이상에서 원래 크기와 여백이다", () => {
     renderTabs();
