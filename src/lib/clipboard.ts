@@ -27,6 +27,35 @@ export async function copyTextWithToast(
   }
 }
 
+// Clipboard API 는 secure context(HTTPS/localhost) 에서만 쓸 수 있다. 로컬
+// http dev 서버와 구형 webview 등에서는 document.execCommand('copy') 폴백으로
+// 넘어간다. 둘 다 실패해도 예외를 던지지 않고 false 만 돌려준다, 버튼이
+// 사라지거나 화면이 깨지는 대신, 호출부가 복사 성공 피드백만 건너뛴다.
+export async function copyToClipboard(text: string) {
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // 폴백으로 이어간다.
+    }
+  }
+  try {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 /** 화면 요소의 보이는 글. jsdom 처럼 innerText 가 없는 환경에서는 textContent 로 읽는다. */
 export function elementPlainText(el: HTMLElement | null): string {
   if (!el) return "";
