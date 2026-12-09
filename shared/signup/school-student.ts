@@ -3,6 +3,7 @@
 // 소속코드는 null("기타")과 빈 값을 구분해야 해서 키가 있어야 한다. 모르는 키는 버린다.
 
 import { z } from "zod";
+import { isoDate } from "../common/iso-date.js";
 
 /** 브라우저가 보내는 모양. */
 export type SchoolSignupBody = z.input<typeof schoolStudentBody>;
@@ -47,18 +48,6 @@ const requiredText = z
   .trim()
   .min(1, INVALID)
   .max(MAX_TEXT_LENGTH, INVALID);
-
-const isoDate = z.string({ error: INVALID }).refine(
-  (value) => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-    const parsed = new Date(`${value}T00:00:00Z`);
-    return (
-      !Number.isNaN(parsed.getTime()) &&
-      parsed.toISOString().slice(0, 10) === value // tz-literal-ok: Date.UTC 로 만든 날짜를 되돌려 YYYY-MM-DD 실존 여부만 본다(시간대 무관)
-    );
-  },
-  { error: INVALID },
-);
 
 /** 필수 동의. true 가 아니면 거절한다. */
 const mustBeTrue = z
