@@ -94,7 +94,7 @@ describe("GET /context", () => {
 
   test("관리자 토큰으로 컨텍스트 함수를 부르고 결과를 그대로 돌려준다", async () => {
     rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
-    setup("view");
+    setup();
 
     const r = await get();
 
@@ -107,6 +107,13 @@ describe("GET /context", () => {
 
   test("메뉴 권한이 없으면 403 이고 함수를 부르지 않는다", async () => {
     setup(null);
+    const r = await get();
+    expect(r.status).toBe(403);
+    expect(userRecorder.rpcCalls).toHaveLength(0);
+  });
+
+  test("보기 권한뿐이면 403 이고 함수를 부르지 않는다(DB 함수가 edit 를 본다)", async () => {
+    setup("view");
     const r = await get();
     expect(r.status).toBe(403);
     expect(userRecorder.rpcCalls).toHaveLength(0);
@@ -144,7 +151,7 @@ describe("GET /quote", () => {
   test("요청일 하루의 첫 순간을 결제한 회원의 시간대로 잘라 환불 계산 함수에 넘긴다", async () => {
     rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
     rpcs.fn_refund_quote = () => quoteRow(50000);
-    setup("view");
+    setup();
 
     const r = await get();
 
@@ -163,6 +170,13 @@ describe("GET /quote", () => {
         p_at: "2026-12-04T15:00:00.000Z",
       },
     });
+  });
+
+  test("보기 권한뿐이면 403 이고 함수를 부르지 않는다(DB 함수가 edit 를 본다)", async () => {
+    setup("view");
+    const r = await get();
+    expect(r.status).toBe(403);
+    expect(userRecorder.rpcCalls).toHaveLength(0);
   });
 
   test("계산값이 최대 환불 금액을 넘으면 최대 금액으로 맞추고 이유를 max 로 돌려준다", async () => {

@@ -1,6 +1,6 @@
 // /api/admin/manual-refunds 아래 수동처리 환불 라우트(REV-01#17, REV-01-2#9). 관리자 앱(api/_routes/admin/app.ts)이 .route("/manual-refunds", manualRefunds) 로 붙인다.
 // 요청 검증과 응답 모양은 shared/refund/manual.ts 를 따른다. DB 함수는 auth.uid() 로 is_admin() 과 처리자를 보므로 관리자 본인 토큰 클라이언트로 부른다.
-// 권한: 메뉴 refundRequests, GET 은 view, 쓰기는 edit(REV-01#19).
+// 권한: 메뉴 refundRequests, 환불 창이 쓰는 DB 함수가 edit 를 보므로 모든 라우트가 edit 다(REV-01#19).
 
 import {
   refundCashCompleteBody,
@@ -32,12 +32,6 @@ import { manualRefundQuote } from "../../_lib/refund/manualQuote.js";
 import { reserveManualRefund } from "../../_lib/refund/manualRefund.js";
 import { manualRpc, throwManualRpcError } from "../../_lib/refund/manualRpc.js";
 
-const viewGuard = admin({
-  permission: { key: "refundRequests" },
-  unhandledMessage: "수동처리 환불 정보를 불러오지 못했어요.",
-  logLabel: "[admin/manual-refunds]",
-});
-
 const editGuard = admin({
   permission: { key: "refundRequests", level: "edit" },
   unhandledMessage: "수동처리 환불을 처리하지 못했어요.",
@@ -53,7 +47,7 @@ export const manualRefunds = adminFactory
   // GET /context?orderId=: 환불 창이 여는 순간에 읽는 값(최대 환불 금액, 시간대, 이용권이 남은 항목).
   .get(
     "/context",
-    viewGuard,
+    editGuard,
     validate("query", manualRefundOrderQuery),
     async (c) => {
       const { orderId } = c.req.valid("query");
@@ -72,7 +66,7 @@ export const manualRefunds = adminFactory
   // GET /quote?orderId=&orderItemIds=&requestDate=: 고른 항목의 기본 환불 금액. 이용권을 이미 거둔 항목은 0 이라 사람이 조정한다(REV-01-2#10).
   .get(
     "/quote",
-    viewGuard,
+    editGuard,
     validate("query", manualRefundQuoteQuery),
     async (c) => {
       const { orderId, orderItemIds, requestDate } = c.req.valid("query");
