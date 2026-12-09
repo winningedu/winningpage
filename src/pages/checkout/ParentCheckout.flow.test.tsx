@@ -336,10 +336,6 @@ describe("ParentCheckout 서버 호출", () => {
     ["NOT_ORDER_PARENT", "학부모 본인만 진행할 수 있는 결제 요청이에요."],
     ["ORDER_NOT_PENDING", "이미 처리된 결제 요청입니다."],
     ["ORDER_NOT_FOUND", "결제 요청 정보를 불러오지 못했습니다."],
-    [
-      "STUDENT_AGE_NOT_ELIGIBLE",
-      "마이페이지에서 생년월일을 입력해야 내 이름으로 결제할 수 있어요.",
-    ],
     ["INTERNAL_ERROR", "결제요청에 실패했습니다."],
   ])(
     "수락이 %s 로 실패하면 안내 문구를 보이고 결제창을 열지 않는다",

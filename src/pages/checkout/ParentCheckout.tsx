@@ -133,9 +133,6 @@ const PRODUCT_CHANGED_NO_COUPON_TEXT =
 const GENERIC_FAIL_TEXT = "결제요청에 실패했습니다.";
 const PAYMENT_IN_PROGRESS_TEXT =
   "학생이 지금 결제하고 있어 상품을 바꿀 수 없습니다.";
-// 신규 카피, 승인 필요. 학생이 만 14세 미만이거나 생년월일이 없을 때(ParentConsent 의 자녀용 문구와 같은 안내, 결제하는 학생 기준).
-const AGE_NOT_ELIGIBLE_TEXT =
-  "마이페이지에서 생년월일을 입력해야 내 이름으로 결제할 수 있어요.";
 
 // fn_usable_coupons/fn_coupon_by_code 공통 반환 형태(owner_profile_id/owner_is_student
 // 포함 — dev pg_proc 실측). code 는 P1-1 하드닝 이후 반환되지 않는다(Checkout.jsx:149 주석과 동일).
@@ -208,8 +205,6 @@ function mapCheckoutError(err: unknown) {
   if (code === CHECKOUT_CODE.ORDER_NOT_FOUND) return LOAD_FAILED_TEXT;
   if (code === CHECKOUT_CODE.PAYMENT_IN_PROGRESS)
     return PAYMENT_IN_PROGRESS_TEXT;
-  if (code === CHECKOUT_CODE.STUDENT_AGE_NOT_ELIGIBLE)
-    return AGE_NOT_ELIGIBLE_TEXT;
   return GENERIC_FAIL_TEXT;
 }
 
