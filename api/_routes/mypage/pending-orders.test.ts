@@ -38,6 +38,7 @@ const call = async (method: string, headers: Record<string, string> = AUTH) => {
 
 beforeEach(() => {
   kit.reset();
+  kit.adminRpc.fn_is_linked_pair = { data: true, error: null };
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -102,6 +103,13 @@ describe("GET /api/mypage/pending-orders", () => {
       {
         token: SERVICE_ROLE,
         kind: "rpc",
+        name: "fn_is_linked_pair",
+        args: { p_a: "s1", p_b: ME },
+        chain: [],
+      },
+      {
+        token: SERVICE_ROLE,
+        kind: "rpc",
         name: "fn_student_can_pay_alone",
         args: { p_student_id: "s1" },
         chain: [],
@@ -139,8 +147,39 @@ describe("GET /api/mypage/pending-orders", () => {
       ["o3", true],
     ]);
     expect(
-      kit.calls.filter((call) => call.kind === "rpc").map((call) => call.args),
+      kit.calls
+        .filter((call) => call.name === "fn_student_can_pay_alone")
+        .map((call) => call.args),
     ).toEqual([{ p_student_id: "s1" }, { p_student_id: "s2" }]);
+  });
+
+  test("연결이 끊긴 자녀는 나이 확인을 부르지 않고 false 로 붙는다(옛 요청으로 나이대를 알 수 없다)", async () => {
+    kit.rows.orders = { data: [ROW], error: null };
+    kit.adminRpc.fn_is_linked_pair = { data: false, error: null };
+    kit.adminRpc.fn_student_can_pay_alone = { data: true, error: null };
+
+    const r = await call("GET");
+
+    expect(r.status).toBe(200);
+    expect(r.body.items[0].student_can_pay_alone).toBe(false);
+    expect(kit.calls.filter((call) => call.kind === "rpc")).toEqual([
+      {
+        token: SERVICE_ROLE,
+        kind: "rpc",
+        name: "fn_is_linked_pair",
+        args: { p_a: "s1", p_b: ME },
+        chain: [],
+      },
+    ]);
+  });
+
+  test("연결 확인 RPC 오류는 500 이다", async () => {
+    kit.rows.orders = { data: [ROW], error: null };
+    kit.adminRpc.fn_is_linked_pair = { data: null, error: new Error("boom") };
+
+    const r = await call("GET");
+
+    expect(r.status).toBe(500);
   });
 
   test("확인이 true 가 아니면 false 로 붙는다", async () => {

@@ -4,7 +4,7 @@
 // 학부모가 받은 결제 요청(결제 대기 주문) 목록. 계약은 shared/mypage/pending-orders.ts 다.
 // 옛 브라우저 조회(ParentPaymentsTab)와 같은 조건이다: parent_profile_id 가 본인, status 가 pending, approval_status 가 requested 또는 approved, 최신순.
 // 호출자 토큰의 클라이언트로 읽어 orders RLS 가 그대로 적용된다.
-// 각 요청에 student_can_pay_alone 을 붙인다. RLS 로 걸러진 행의 자녀(student_profile_id)마다 한 번씩 서비스 롤로 fn_student_can_pay_alone 을 부른다(나이 계산은 DB 에서만 한다).
+// 각 요청에 student_can_pay_alone 을 붙인다. RLS 로 걸러진 행의 자녀(student_profile_id)마다 한 번씩 서비스 롤로 fn_is_linked_pair 로 연결을 확인하고, 연결돼 있을 때만 fn_student_can_pay_alone 을 부른다(나이 계산은 DB 에서만 한다). 연결이 끊겼으면 false 다.
 //
 //   200 { items }   401 UNAUTHENTICATED   500
 
@@ -46,6 +46,14 @@ export const pendingOrders = userFactory
     const studentIds = [...new Set(data.map((row) => row.student_profile_id))];
     const answers = await Promise.all(
       studentIds.map(async (id) => {
+        // 연결이 끊긴 자녀의 나이대는 옛 요청을 쥔 학부모에게도 알리지 않는다.
+        const { data: linked, error: linkError } =
+          await c.var.supabaseAdmin.rpc("fn_is_linked_pair", {
+            p_a: id,
+            p_b: c.var.user.id,
+          });
+        if (linkError) throw linkError;
+        if (linked !== true) return [id, false] as const;
         const { data: canPay, error: rpcError } = await c.var.supabaseAdmin.rpc(
           "fn_student_can_pay_alone",
           { p_student_id: id },
