@@ -19,7 +19,8 @@ import {
 import { ProblemError } from "../hono/problem.js";
 import { getEnv } from "../supabaseAdmin.js";
 import { tossFetch } from "../tossFetch.js";
-import { throwManualRpcError, type UserDb } from "./manualRpc.js";
+import { throwManualRpcError } from "./manualRpc.js";
+import type { UserDb } from "./types.js";
 
 export interface ManualCardInput {
   orderId: string;

@@ -7,7 +7,8 @@ import {
   manualRefundContextSchema,
 } from "../../../shared/refund/manual.js";
 import { dayStartUtc } from "../../../src/lib/time/day.js";
-import { throwManualRpcError, type UserDb } from "./manualRpc.js";
+import { throwManualRpcError } from "./manualRpc.js";
+import type { UserDb } from "./types.js";
 
 export interface ManualRefundQuoteInput {
   orderId: string;

@@ -11,7 +11,8 @@ import { normalizeAccountNumber } from "../../_routes/payment/complete-refund.js
 import { ProblemError } from "../hono/problem.js";
 import { completeManualCardRefund } from "./manualCard.js";
 import { manualRefundQuote } from "./manualQuote.js";
-import { throwManualRpcError, type UserDb } from "./manualRpc.js";
+import { throwManualRpcError } from "./manualRpc.js";
+import type { UserDb } from "./types.js";
 
 interface FingerprintReader {
   from: (table: string) => {
