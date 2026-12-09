@@ -71,3 +71,23 @@ describe("fn_manual_refund_context", () => {
     );
   });
 });
+
+describe("나머지 환불 처리 함수", () => {
+  const sql = migration("_refund_functions_admin_can.sql");
+
+  test.each([
+    "fn_admin_requote_refund",
+    "fn_complete_refund",
+    "fn_admin_transition_refund",
+    "fn_start_cash_refund",
+    "fn_complete_cash_refund",
+    "fn_manual_refund_finalize",
+    "fn_manual_refund_fail",
+    "fn_manual_refund_complete_cash",
+  ])("%s 는 환불 처리 권한(edit)이 없으면 42501 로 막는다", (name) => {
+    const body = functionBody(sql, name);
+    expect(body).not.toBe("");
+    expect(body).toMatch(EDIT_GUARD);
+    expect(body).not.toContain("is_admin()");
+  });
+});
