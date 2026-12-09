@@ -574,6 +574,15 @@ describe("POST / 카드", () => {
       cancelReason: `${TAG} 고객 요청`,
       cancelAmount: 50000,
     });
+    expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
+      "fn_manual_refund_reserve",
+      "fn_manual_refund_record_reply",
+      "fn_manual_refund_finalize",
+    ]);
+    expect(userRecorder.rpcCalls[1]?.args).toEqual({
+      p_window_key: WINDOW_KEY,
+      p_reply: { status: 200 },
+    });
     expect(userRecorder.rpcCalls.at(-1)).toEqual({
       name: "fn_manual_refund_finalize",
       args: { p_window_key: WINDOW_KEY, p_toss_cancel: CANCEL_ENTRY },
@@ -602,8 +611,17 @@ describe("POST / 카드", () => {
     expect(JSON.stringify(r.body)).toContain("환불 가능한 기간이 지났습니다.");
     expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
       "fn_manual_refund_reserve",
+      "fn_manual_refund_record_reply",
       "fn_manual_refund_fail",
     ]);
+    expect(userRecorder.rpcCalls[1]?.args).toEqual({
+      p_window_key: WINDOW_KEY,
+      p_reply: {
+        status: 403,
+        code: "EXCEED_MAX_REFUND_DUE",
+        message: "환불 가능한 기간이 지났습니다.",
+      },
+    });
     expect(userRecorder.rpcCalls.at(-1)?.args).toEqual({
       p_window_key: WINDOW_KEY,
     });
@@ -629,9 +647,11 @@ describe("POST / 카드", () => {
 
       expect(r.status).toBe(502);
       expect(problemCode(r.body)).toBe("MANUAL_REFUND_TOSS_OUTCOME_UNKNOWN");
-      expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
-        "fn_manual_refund_reserve",
-      ]);
+      expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual(
+        _name === "네트워크 오류"
+          ? ["fn_manual_refund_reserve"]
+          : ["fn_manual_refund_reserve", "fn_manual_refund_record_reply"],
+      );
     },
   );
 
@@ -726,7 +746,12 @@ describe("POST / 카드", () => {
       expect(problemCode(r.body)).toBe("MANUAL_REFUND_TOSS_OUTCOME_UNKNOWN");
       expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
         "fn_manual_refund_reserve",
+        "fn_manual_refund_record_reply",
       ]);
+      expect(userRecorder.rpcCalls[1]?.args).toEqual({
+        p_window_key: WINDOW_KEY,
+        p_reply: { status: 409, code: tossCode, message: "처리 중" },
+      });
     },
   );
 

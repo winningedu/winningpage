@@ -69,6 +69,20 @@ export async function completeManualCardRefund(
   const { user } = clients;
   const tag = `[mr:${input.windowKey}]`;
 
+  // 토스 취소 요청의 답을 줄에 남긴다. 실패로 닫기 전에 결제사가 아직 처리 중인지 보는 데 쓴다. 남기지 못해도 환불 흐름은 이어 간다.
+  const recordReply = async (reply: Record<string, Json>) => {
+    const { error } = await manualRpc(user, "fn_manual_refund_record_reply", {
+      p_window_key: input.windowKey,
+      p_reply: reply,
+    });
+    if (error)
+      console.error(
+        "fn_manual_refund_record_reply 실패:",
+        input.windowKey,
+        error,
+      );
+  };
+
   // 결제사가 거절해 돈이 움직이지 않았을 때 줄을 실패로 닫는다. 닫기에 실패해도 먼저 난 거절을 알린다.
   const closeAsFailed = async () => {
     const { error } = await manualRpc(user, "fn_manual_refund_fail", {
@@ -181,6 +195,13 @@ export async function completeManualCardRefund(
         "토스 결제취소 결과를 받지 못했습니다. 같은 내용으로 다시 시도해 주세요.",
       );
     }
+    await recordReply({
+      status,
+      ...(typeof data?.code === "string" ? { code: data.code } : {}),
+      ...(typeof data?.message === "string" && status >= 400
+        ? { message: data.message }
+        : {}),
+    });
 
     if (
       status >= 500 ||
