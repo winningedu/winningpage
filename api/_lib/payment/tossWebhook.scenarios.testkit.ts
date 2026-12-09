@@ -270,13 +270,6 @@ export const tossWebhookScenarios: Scenario[] = [
       error: null,
     });
   }),
-  call("부분 취소에 잔액이 남으면 회수하지 않는다", (kit) => {
-    base(
-      kit,
-      payment("PARTIAL_CANCELED", { balanceAmount: 1000 }),
-      order({ status: "paid" }),
-    );
-  }),
   call("부분 취소의 잔액이 0 이면 회수한다", (kit) => {
     base(
       kit,

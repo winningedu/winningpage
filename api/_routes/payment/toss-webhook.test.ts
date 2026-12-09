@@ -133,6 +133,46 @@ describe("Hono 규칙이 강제하는 차이", () => {
   });
 });
 
+// 부분취소(PARTIAL_CANCELED)에 잔액이 남으면 주문은 그대로 둔다(제안 r4 H1). 상태 변경, 확정 RPC, 권한 회수와 복구, 늦은 승인 자동 취소는 모두 하지 않는다.
+describe("부분 취소에 잔액이 남으면 주문을 건드리지 않는다", () => {
+  const partial = { status: "PARTIAL_CANCELED", balanceAmount: 1000 };
+
+  test.each([
+    ["paid", "approved"],
+    ["paid", "rejected"],
+    ["canceled", "approved"],
+  ])(
+    "orders.status %s, 승인 %s 주문은 업데이트, RPC, 취소 호출 없이 200 으로 닫는다",
+    async (status, approvalStatus) => {
+      const kit = newKit();
+      kit.state.rows.orders = () => ({
+        id: "order_1",
+        user_id: "student-1",
+        status,
+        approval_status: approvalStatus,
+        paid_at: "2026-12-06T01:00:00+00:00",
+        raw: {},
+      });
+      kit.toss.mockResolvedValue(json(200, partial));
+      applyEnv(kit);
+
+      const actual = await requestScenario(app, "/api/toss-webhook", {
+        name: "partial-balance",
+        body: { orderId: "order_1" },
+        setup: () => {},
+        headers: FROM_TOSS,
+      });
+
+      expect(actual.status).toBe(200);
+      expect(actual.body).toMatchObject({ unchanged: true, status });
+      const effects = effectsOf(kit);
+      expect(effects.updates).toEqual([]);
+      expect(effects.rpcs).toEqual([]);
+      expect(effects.toss).toHaveLength(1);
+    },
+  );
+});
+
 describe("토스 호출 옵션", () => {
   test("토스 호출은 프록시 없이 60초 타임아웃으로 나간다", async () => {
     const scenario = tossWebhookScenarios.find(
