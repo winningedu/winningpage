@@ -47,6 +47,7 @@ const virtualAccountInfo = z.looseObject({
       accountNumber: z.string().optional(),
       holderName: z.string().optional(),
     })
+    .nullable()
     .optional(),
 });
 
