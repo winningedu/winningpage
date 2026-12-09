@@ -10,11 +10,6 @@ const MIGRATIONS = path.resolve(
   "../../../supabase/migrations",
 );
 
-function migration(suffix: string): string {
-  const file = fs.readdirSync(MIGRATIONS).find((name) => name.endsWith(suffix));
-  return file ? fs.readFileSync(path.join(MIGRATIONS, file), "utf8") : "";
-}
-
 function functionBody(sql: string, name: string): string {
   const start = sql.search(
     new RegExp(`create or replace function public\\.${name}\\(`, "i"),

@@ -11,7 +11,7 @@ import { normalizeAccountNumber } from "../../_routes/payment/complete-refund.js
 import { ProblemError } from "../hono/problem.js";
 import { completeManualCardRefund } from "./manualCard.js";
 import { manualRefundQuote } from "./manualQuote.js";
-import { manualRpc, throwManualRpcError } from "./manualRpc.js";
+import { throwManualRpcError, type UserDb } from "./manualRpc.js";
 
 interface FingerprintReader {
   from: (table: string) => {
@@ -73,7 +73,7 @@ async function isResume(
  * 매출조정이면 최대 환불 금액 이하라는 것만 예약 함수가 본다. 돌려주는 줄은 처음 접수한 줄이거나 이어받은 줄이다.
  */
 export async function reserveManualRefund(
-  clients: { admin: unknown; user: unknown },
+  clients: { admin: unknown; user: UserDb },
   body: ManualRefundCreateBody,
 ) {
   const fingerprint = manualRefundFingerprint(body);
@@ -98,25 +98,23 @@ export async function reserveManualRefund(
   }
 
   const account = body.refundAccount;
-  const { data, error } = await manualRpc(
-    clients.user,
-    "fn_manual_refund_reserve",
-    {
-      p_order_id: body.orderId,
-      p_window_key: body.windowKey,
-      p_amount: body.amount,
-      p_reason: body.reason,
-      p_request_date: body.requestDate,
-      p_kind: body.kind,
-      p_method: MANUAL_REFUND_METHOD_LABEL[body.method],
-      p_order_item_ids: body.orderItemIds,
-      p_adjusted: body.adjusted,
-      p_refund_bank: account?.bank.trim() || null,
-      p_refund_account: normalizeAccountNumber(account?.accountNumber) || null,
-      p_refund_holder: account?.holder.trim() || null,
-      p_fingerprint: fingerprint,
-    },
-  );
+  const { data, error } = await clients.user.rpc("fn_manual_refund_reserve", {
+    p_order_id: body.orderId,
+    p_window_key: body.windowKey,
+    p_amount: body.amount,
+    p_reason: body.reason,
+    p_request_date: body.requestDate,
+    p_kind: body.kind,
+    p_method: MANUAL_REFUND_METHOD_LABEL[body.method],
+    p_order_item_ids: body.orderItemIds,
+    p_adjusted: body.adjusted,
+    // 생성 타입은 기본값 없는 text 인자를 string 으로만 적지만 함수는 null(계좌 없음)을 받는다.
+    p_refund_bank: (account?.bank.trim() || null) as string,
+    p_refund_account: (normalizeAccountNumber(account?.accountNumber) ||
+      null) as string,
+    p_refund_holder: (account?.holder.trim() || null) as string,
+    p_fingerprint: fingerprint,
+  });
   if (error) throwManualRpcError(error);
   const row = dbRowSchema.parse(data);
 

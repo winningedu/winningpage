@@ -1,7 +1,7 @@
-// 수동처리 환불 DB 함수 호출과 오류 매핑. 생성 타입(src/types/database.types.ts)은 gen:types 로만 만들고 손으로 고치지 않으며 아직 이 함수들을 모른다.
-// 그래서 rpc 경계에서만 타입을 풀고, 돌려받은 값은 호출하는 쪽이 zod 로 검증한다. gen:types 를 돌린 뒤에는 client.rpc 를 바로 부르도록 바꾼다.
+// 수동처리 환불 DB 함수 호출의 오류 매핑. rpc 는 생성 타입(src/types/database.types.ts)이 붙은 클라이언트로 바로 부르고, jsonb 로 돌려받는 값은 호출하는 쪽이 zod 로 검증한다.
 
-import type { PostgrestError } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "../../../src/types/database.types.js";
 import { ProblemError } from "../hono/problem.js";
 
 interface RpcProblem {
@@ -10,22 +10,8 @@ interface RpcProblem {
   message: string;
 }
 
-export interface RpcOutcome {
-  data: unknown;
-  error: Pick<PostgrestError, "code" | "message"> | null;
-}
-
-interface RpcClient {
-  rpc: (name: string, args: Record<string, unknown>) => PromiseLike<RpcOutcome>;
-}
-
-export function manualRpc(
-  client: unknown,
-  name: string,
-  args: Record<string, unknown>,
-): PromiseLike<RpcOutcome> {
-  return (client as RpcClient).rpc(name, args);
-}
+// 관리자 본인 토큰으로 만든 클라이언트(auth.uid() 로 권한을 확인하는 함수용).
+export type UserDb = SupabaseClient<Database>;
 
 // 함수가 던지는 SQLSTATE 와 화면에 보일 문구. 여기 없는 오류는 500 으로 둔다(내부 정보가 섞일 수 있다).
 const RPC_ERRORS: Record<string, RpcProblem> = {

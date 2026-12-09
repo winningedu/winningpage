@@ -30,7 +30,7 @@ import {
 } from "../../_lib/refund/manualCard.js";
 import { manualRefundQuote } from "../../_lib/refund/manualQuote.js";
 import { reserveManualRefund } from "../../_lib/refund/manualRefund.js";
-import { manualRpc, throwManualRpcError } from "../../_lib/refund/manualRpc.js";
+import { throwManualRpcError } from "../../_lib/refund/manualRpc.js";
 
 const editGuard = admin({
   permission: { key: "refundRequests", level: "edit" },
@@ -57,8 +57,7 @@ export const manualRefunds = adminFactory
     validate("query", manualRefundOrderQuery),
     async (c) => {
       const { orderId } = c.req.valid("query");
-      const { data, error } = await manualRpc(
-        userClient(c),
+      const { data, error } = await userClient(c).rpc(
         "fn_manual_refund_context",
         { p_order_id: orderId },
       );
@@ -111,8 +110,7 @@ export const manualRefunds = adminFactory
     validate("json", refundCashCompleteBody),
     async (c) => {
       const { id } = c.req.valid("param");
-      const { data, error } = await manualRpc(
-        userClient(c),
+      const { data, error } = await userClient(c).rpc(
         "fn_manual_refund_complete_cash",
         {
           p_manual_refund_id: id,
@@ -131,8 +129,7 @@ export const manualRefunds = adminFactory
     validate("param", manualRefundWindowParams),
     async (c) => {
       const { windowKey } = c.req.valid("param");
-      const { data, error } = await manualRpc(
-        userClient(c),
+      const { data, error } = await userClient(c).rpc(
         "fn_manual_refund_resume",
         { p_window_key: windowKey },
       );

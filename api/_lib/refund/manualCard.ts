@@ -19,7 +19,7 @@ import {
 import { ProblemError } from "../hono/problem.js";
 import { getEnv } from "../supabaseAdmin.js";
 import { tossFetch } from "../tossFetch.js";
-import { manualRpc, throwManualRpcError } from "./manualRpc.js";
+import { throwManualRpcError, type UserDb } from "./manualRpc.js";
 
 export interface ManualCardInput {
   orderId: string;
@@ -65,14 +65,12 @@ const unknownOutcome = (message: string) =>
 
 // 처리 중으로 남은 줄을 저장된 내용 그대로 다시 보낸다. 같은 창 키라 토스 Idempotency-Key 가 같고, 이미 이 창의 취소가 있으면 취소를 다시 보내지 않고 그 취소로 확정한다.
 export async function resumeManualCardRefund(
-  clients: { admin: unknown; user: unknown },
+  clients: { admin: unknown; user: UserDb },
   windowKey: string,
 ) {
-  const { data, error } = await manualRpc(
-    clients.user,
-    "fn_manual_refund_resume",
-    { p_window_key: windowKey },
-  );
+  const { data, error } = await clients.user.rpc("fn_manual_refund_resume", {
+    p_window_key: windowKey,
+  });
   if (error) throwManualRpcError(error);
   const row = manualRefundStoredRowSchema.parse(data);
   return completeManualCardRefund(clients, {
@@ -92,7 +90,7 @@ export async function resumeManualCardRefund(
 }
 
 export async function completeManualCardRefund(
-  clients: { admin: unknown; user: unknown },
+  clients: { admin: unknown; user: UserDb },
   input: ManualCardInput,
 ) {
   const { user } = clients;
@@ -100,7 +98,7 @@ export async function completeManualCardRefund(
 
   // 토스 취소 요청의 답을 줄에 남긴다. 실패로 닫기 전에 결제사가 아직 처리 중인지 보는 데 쓴다. 남기지 못해도 환불 흐름은 이어 간다.
   const recordReply = async (reply: Record<string, Json>) => {
-    const { error } = await manualRpc(user, "fn_manual_refund_record_reply", {
+    const { error } = await user.rpc("fn_manual_refund_record_reply", {
       p_window_key: input.windowKey,
       p_reply: reply,
     });
@@ -114,7 +112,7 @@ export async function completeManualCardRefund(
 
   // 결제사가 거절해 돈이 움직이지 않았을 때 줄을 실패로 닫는다. 닫기에 실패해도 먼저 난 거절을 알린다.
   const closeAsFailed = async () => {
-    const { error } = await manualRpc(user, "fn_manual_refund_fail", {
+    const { error } = await user.rpc("fn_manual_refund_fail", {
       p_window_key: input.windowKey,
     });
     if (error)
@@ -168,7 +166,7 @@ export async function completeManualCardRefund(
     });
 
     // 보냄 표시. 표시 없이 취소를 보내지 않는다. 취소가 가고 답을 못 받아도 이 표시가 남아 실패로 닫지 못하게 한다.
-    const sent = await manualRpc(user, "fn_manual_refund_record_reply", {
+    const sent = await user.rpc("fn_manual_refund_record_reply", {
       p_window_key: input.windowKey,
       p_reply: { status: null, sent_at: new Date().toISOString() },
     });
@@ -303,11 +301,11 @@ async function lookupTossPayment(
 }
 
 async function finalizeManualRefund(
-  user: unknown,
+  user: UserDb,
   windowKey: string,
   cancel: Json,
 ) {
-  const finalized = await manualRpc(user, "fn_manual_refund_finalize", {
+  const finalized = await user.rpc("fn_manual_refund_finalize", {
     p_window_key: windowKey,
     p_toss_cancel: cancel,
   });
@@ -325,14 +323,12 @@ async function finalizeManualRefund(
 // 실패로 닫기. 결제사 조회로 이 창의 꼬리표가 붙은 취소가 없음을 확인한 때만 닫고, 있으면 실패가 아니라 처리완료로 확정한다.
 // 조회가 안 되면 닫지 않는다(확인 없이 닫는 길은 없다). 마지막 결제사 답이 처리 중 계열이면 DB 함수가 닫지 않는다(WC158).
 export async function failManualCardRefundAfterLookup(
-  clients: { admin: unknown; user: unknown },
+  clients: { admin: unknown; user: UserDb },
   windowKey: string,
 ) {
-  const { data, error } = await manualRpc(
-    clients.user,
-    "fn_manual_refund_resume",
-    { p_window_key: windowKey },
-  );
+  const { data, error } = await clients.user.rpc("fn_manual_refund_resume", {
+    p_window_key: windowKey,
+  });
   if (error) throwManualRpcError(error);
   const row = manualRefundStoredRowSchema.parse(data);
 
@@ -357,11 +353,9 @@ export async function failManualCardRefundAfterLookup(
   if (cancel) {
     return finalizeManualRefund(clients.user, windowKey, cancel as Json);
   }
-  const closed = await manualRpc(
-    clients.user,
-    "fn_manual_refund_fail_after_lookup",
-    { p_window_key: windowKey },
-  );
+  const closed = await clients.user.rpc("fn_manual_refund_fail_after_lookup", {
+    p_window_key: windowKey,
+  });
   if (closed.error) throwManualRpcError(closed.error);
   return dbRowSchema.parse(closed.data);
 }

@@ -7,7 +7,7 @@ import {
   manualRefundContextSchema,
 } from "../../../shared/refund/manual.js";
 import { dayStartUtc } from "../../../src/lib/time/day.js";
-import { manualRpc, throwManualRpcError } from "./manualRpc.js";
+import { throwManualRpcError, type UserDb } from "./manualRpc.js";
 
 export interface ManualRefundQuoteInput {
   orderId: string;
@@ -21,10 +21,10 @@ const quoteRowsSchema = z.array(z.object({ refund_amount: z.number() }));
 const QUOTE_ZERO_CODES = new Set(["WC060", "WC006"]);
 
 export async function manualRefundQuote(
-  client: unknown,
+  client: UserDb,
   input: ManualRefundQuoteInput,
 ): Promise<ManualRefundQuote> {
-  const context = await manualRpc(client, "fn_manual_refund_context", {
+  const context = await client.rpc("fn_manual_refund_context", {
     p_order_id: input.orderId,
   });
   if (context.error) throwManualRpcError(context.error);
@@ -33,7 +33,7 @@ export async function manualRefundQuote(
   );
   if (!payer_time_zone) throwManualRpcError({ code: "WC146" });
 
-  const quote = await manualRpc(client, "fn_refund_quote", {
+  const quote = await client.rpc("fn_refund_quote", {
     p_order_id: input.orderId,
     ...(input.orderItemIds ? { p_order_item_ids: input.orderItemIds } : {}),
     p_at: dayStartUtc(input.requestDate, payer_time_zone),
