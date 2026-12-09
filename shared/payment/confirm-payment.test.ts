@@ -35,3 +35,39 @@ describe("confirmPaymentResponse", () => {
     expect(parsed.success).toBe(true);
   });
 });
+
+const VIRTUAL_ACCOUNT_RESPONSE = {
+  status: "WAITING_FOR_DEPOSIT",
+  method: "가상계좌",
+  card: null,
+  easyPay: null,
+  approvedAt: null,
+  virtualAccount: {
+    accountType: "일반",
+    accountNumber: "X123456789012",
+    bankCode: "20",
+    customerName: "홍길동",
+    dueDate: "2026-12-10T23:59:59+09:00",
+    refundStatus: "NONE",
+    expired: false,
+    settlementStatus: "INCOMPLETED",
+    refundReceiveAccount: null,
+  },
+  cashReceipt: {
+    type: "소득공제",
+    issueNumber: "123456789",
+    receiptUrl: "https://example.com/receipt",
+  },
+  totalAmount: 10000,
+  vat: 909,
+  requestedAt: "2026-12-09T10:00:00+09:00",
+  access: { ok: false, error: "waiting_deposit" },
+};
+
+describe("confirmPaymentResponse 가상계좌", () => {
+  test("입금 대기 응답의 refundReceiveAccount 가 null 이어도 통과한다", () => {
+    const parsed = confirmPaymentResponse.safeParse(VIRTUAL_ACCOUNT_RESPONSE);
+    expect(parsed.error?.issues).toBeUndefined();
+    expect(parsed.success).toBe(true);
+  });
+});
