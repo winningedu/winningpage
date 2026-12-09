@@ -10,12 +10,13 @@ const specPath = path.join(ROOT, "scripts/refund-status.spec.sql");
 const spec = fs.existsSync(specPath) ? fs.readFileSync(specPath, "utf8") : "";
 
 describe("db-migrations-ci 워크플로", () => {
-  test("스펙 반복문이 scripts/refund-*.spec.sql 을 돈다", () => {
+  test("스펙 반복문이 scripts/refund-status.spec.sql 만 돈다", () => {
     const workflow = fs.readFileSync(
       path.join(ROOT, ".github/workflows/db-migrations-ci.yml"),
       "utf8",
     );
-    expect(workflow).toContain("scripts/refund-*.spec.sql");
+    expect(workflow).toContain("scripts/refund-status.spec.sql");
+    expect(workflow).not.toContain("scripts/refund-*.spec.sql");
   });
 });
 
