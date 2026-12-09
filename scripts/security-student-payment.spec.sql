@@ -368,16 +368,40 @@ select pg_temp.expect_text('만 14세 미만 가입은 폼의 생년월일과 �
 select pg_temp.expect_text('만 14세 미만으로 가입한 학생은 본인 결제 불가',
   public.fn_student_can_pay_alone((select v from fx where k = 'u14-form'))::text, 'false');
 
--- 폼이 생년월일을 보내지 않아도 법정대리인의 생일이 학생 프로필에 들어가지 않는다(비어 있으면 본인 결제는 막힌다).
+-- 폼이 생년월일을 보내지 않으면 가입이 거절된다(birth_date_required). 법정대리인의 생일이 학생 프로필에 들어가지 않고, 생년월일 없는 학생도 만들지 않는다.
+-- 성별은 이 화면이 보내지 않으므로 요구하지 않는다(위 첫 가입은 성별을 보냈지만 필수는 아니다).
+create function pg_temp.message_of(p_sql text) returns text
+language plpgsql as $$
+begin
+  execute p_sql;
+  return 'ok';
+exception when others then
+  return sqlstate || ':' || sqlerrm;
+end $$;
+grant execute on function pg_temp.message_of(text) to authenticated;
+
 select pg_temp.as_user((select v from fx where k = 'u14-none'));
 set local role authenticated;
 select pg_temp.u14_signup_sql('sp-u14-none@t.local', 'sp-rid-none', null, null) as q \gset
-:q ;
+select pg_temp.message_of(:'q') as got \gset
 reset role;
-select pg_temp.expect_text('폼 값이 없으면 생년월일과 성별은 비어 있다(PASS 값을 대신 넣지 않는다)',
+select pg_temp.expect_text('만 14세 미만 가입에 폼 생년월일이 없으면 거절한다', :'got', 'P0001:birth_date_required');
+select pg_temp.expect_text('거절된 가입은 생년월일과 성별을 채우지 않는다',
   (select coalesce(birth_date::text, '-') || ':' || coalesce(gender, '-') from public.profiles where id = (select v from fx where k = 'u14-none')),
   '-:-');
-select pg_temp.expect_text('생년월일이 비면 본인 결제 불가',
-  public.fn_student_can_pay_alone((select v from fx where k = 'u14-none'))::text, 'false');
+select pg_temp.expect_text('거절된 가입은 본인확인을 소비하지 않는다',
+  (select (consumed_at is null)::text from public.identity_verifications where request_id = 'sp-rid-none'), 'true');
+
+-- 생년월일만 보내고 성별은 보내지 않아도 가입된다(이 화면은 성별을 보내지 않는다).
+insert into fx values ('u14-birth-only', pg_temp.mk_user('sp-u14-bo@t.local', 'student', 'Asia/Seoul'));
+select pg_temp.mk_guardian_iv('sp-rid-bo');
+select pg_temp.as_user((select v from fx where k = 'u14-birth-only'));
+set local role authenticated;
+select pg_temp.u14_signup_sql('sp-u14-bo@t.local', 'sp-rid-bo', '2018-05-06', null) as q \gset
+:q ;
+reset role;
+select pg_temp.expect_text('생년월일만 보내면 성별은 비어 있고 생년월일은 폼 값이다',
+  (select birth_date::text || ':' || coalesce(gender, '-') from public.profiles where id = (select v from fx where k = 'u14-birth-only')),
+  '2018-05-06:-');
 
 rollback;

@@ -98,6 +98,7 @@ comment on function public.fn_consent_enrollment(text) is '학부모가 결제 �
 grant execute on function public.fn_consent_enrollment(text) to authenticated;
 
 -- 위닝 가입 완료: 만 14세 미만 가입에서 학생의 생년월일과 성별을 법정대리인의 PASS 값으로 덮던 것을 걷어낸다.
+-- 대신 만 14세 미만 가입도 폼의 생년월일(p_birth_date)이 없으면 birth_date_required 로 거절한다(성별은 요구하지 않는다).
 -- 20261123153447 의 정의에서 그 덮어쓰기만 뺐다. 그 밖의 본문, 인자, 권한(EXECUTE)은 그대로다.
 CREATE OR REPLACE FUNCTION "public"."complete_signup_profile"("p_name" "text", "p_username" "text", "p_phone" "text", "p_email" "text", "p_region" "text", "p_school_type" "text", "p_school_name" "text", "p_member_type" "text", "p_terms_service_agreed" boolean, "p_privacy_required_agreed" boolean, "p_identity_required_agreed" boolean, "p_privacy_optional_agreed" boolean, "p_marketing_agreed" boolean, "p_ads_agreed" boolean, "p_guardian_phone" "text" DEFAULT NULL::"text", "p_guardian_consent" boolean DEFAULT false, "p_identity_request_id" "text" DEFAULT NULL::"text", "p_birth_date" "date" DEFAULT NULL::"date", "p_gender" "text" DEFAULT NULL::"text", "p_org_code" "text" DEFAULT NULL::"text") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
@@ -221,9 +222,8 @@ begin
   end if;
 
   -- ── 생년월일,성별 (QA 2026-08-22) ──────────────────────────────
-  -- 우선 입력값을 그대로 정규화,검증한다. 14세 미만 흐름은 프런트가 이 두 값을 보내지
-  -- 않으므로(PASS 값이 정본) 여기서는 통과하고, 아래 법정대리인 본인확인 블록에서
-  -- identity_verifications 값으로 덮어쓴다.
+  -- 입력값을 그대로 정규화,검증한다. 14세 미만 흐름도 이 값을 쓴다(PASS 값은 법정대리인의 것이라 덮지 않는다).
+  -- 14세 미만은 성별을 보내지 않으며, 생년월일은 아래 본인확인 블록이 필수로 확인한다.
   v_birth_date := p_birth_date;
   v_gender     := nullif(trim(coalesce(p_gender, '')), '');
 
@@ -282,7 +282,11 @@ begin
 
     -- PASS 는 법정대리인(성인)의 본인확인이다. 학생의 생년월일과 성별은 폼 값(p_birth_date, p_gender)을 그대로 쓰고
     -- PASS 값으로 덮지 않는다(덮으면 성인의 생일이 학생 프로필에 들어가 fn_student_can_pay_alone 이 열린다).
-    -- 폼이 보내지 않으면 비어 있고, 비어 있으면 본인 결제는 막힌다(학생이 마이페이지에서 한 번 채운다).
+    -- 생년월일은 이 가입 경로에서도 필수다. 폼이 보내지 않으면 가입을 거절한다(생년월일 없는 학생을 만들지 않는다).
+    -- 성별은 이 화면이 보내지 않으므로 요구하지 않는다.
+    if v_birth_date is null then
+      raise exception 'birth_date_required';
+    end if;
 
     -- 법정대리인(학부모) 번호도 PASS 콜백이 저장한 mobile_no가 정본이다 - 있으면
     -- 폼 입력값(p_guardian_phone)을 무시하고 덮어쓴다. 없으면 입력값을 그대로 쓴다.
