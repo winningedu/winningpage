@@ -26,6 +26,8 @@ interface ProfileFieldProps {
   helperText?: ReactNode;
   children?: ReactNode;
   actions?: ReactNode;
+  /** 모바일(sm 미만)에서 입력과 actions 를 세로로 쌓는다. 좁은 폭에서 가로로 못 담는 행용. */
+  stackBelowSm?: boolean;
   className?: string;
 }
 
@@ -44,6 +46,7 @@ export default function ProfileField({
   helperText,
   children,
   actions,
+  stackBelowSm = false,
   className = "",
 }: ProfileFieldProps) {
   const labelId = useId();
@@ -63,7 +66,11 @@ export default function ProfileField({
       )}
 
       <div
-        className="flex items-center gap-2"
+        className={
+          stackBelowSm
+            ? "flex flex-col gap-2 sm:flex-row sm:items-center"
+            : "flex items-center gap-2"
+        }
         {...(children ? { role: "group", "aria-labelledby": labelId } : {})}
       >
         {children || (

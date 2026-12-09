@@ -127,6 +127,19 @@ describe("ProfileTab 시간대", () => {
     );
   });
 
+  it("모바일에서는 시간대 선택과 저장 버튼을 세로로 쌓고 sm 부터 한 줄로 둔다", async () => {
+    renderTab();
+
+    const select = await screen.findByRole("combobox", { name: "시간대" });
+    const group = screen.getByRole("group", { name: "시간대" });
+    expect(group).toHaveClass("flex-col", "sm:flex-row");
+    expect(select.parentElement).toHaveClass("min-w-0", "flex-1");
+    expect(screen.getByRole("button", { name: "시간대 저장" })).toHaveClass(
+      "w-full",
+      "sm:w-auto",
+    );
+  });
+
   it("서버가 거부하면 오류 문구를 보인다", async () => {
     mocks.patch.mockRejectedValue(
       new ApiError({ status: 500, code: "INTERNAL_ERROR", detail: "x" }),
