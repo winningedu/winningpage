@@ -5,13 +5,13 @@ import type { VirtualAccountInfo } from "@/hooks/usePaymentConfirmation";
 import { copyToClipboard } from "@/lib/clipboard";
 import { accountLabel, depositDeadlineInfo } from "@/lib/paymentReceiptFormat";
 
-const COPY_FEEDBACK_MS = 2000;
-
 interface DepositGuideProps {
   virtualAccount: VirtualAccountInfo;
   // 입금 금액. 금액을 숨기는 학생 상세는 이 블록에서만 금액을 보여 준다.
   amount?: number;
 }
+
+const COPY_FEEDBACK_MS = 2000;
 
 // 입금 대기 중인 가상계좌 주문의 입금 안내. 입금기한은 보는 사람 브라우저 시간대로 보인다.
 export default function DepositGuide({
