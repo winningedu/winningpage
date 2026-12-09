@@ -20,18 +20,33 @@ export default function MyPageTabs({ tabs, activeTab }: MyPageTabsProps) {
   const navRef = useRef<HTMLElement>(null);
   const activeLinkRef = useRef<HTMLAnchorElement>(null);
 
+  // 탭 폭이 바뀌는 입력(라벨, 배지)을 한 키로 묶는다. 배지는 마운트 뒤에 로드된다.
+  const layoutKey = tabs
+    .map(
+      (tab) =>
+        `${tab.key}:${tab.label}:${(tab.badges || []).map((b) => `${b.label}${b.count}`).join(",")}`,
+    )
+    .join("|");
+
   // 활성 탭이 가려져 있으면 탭 줄만 가로로 스크롤한다. scrollIntoView 는
   // 페이지 세로 스크롤까지 움직일 수 있어 scrollLeft 를 직접 맞춘다.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: activeTab 이 바뀔 때마다 다시 맞춘다
+  // nav 가 positioned 가 아니라 offsetLeft 는 body 기준이다. rect 로 nav 기준 위치를 구한다.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: activeTab 과 탭 폭(layoutKey)이 바뀔 때마다 다시 맞춘다
   useEffect(() => {
     const nav = navRef.current;
     const link = activeLinkRef.current;
     if (!nav || !link) return;
-    nav.scrollLeft = Math.max(
-      0,
-      link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2,
+    const linkRect = link.getBoundingClientRect();
+    const navRect = nav.getBoundingClientRect();
+    const target =
+      nav.scrollLeft +
+      (linkRect.left - navRect.left) -
+      (nav.clientWidth - linkRect.width) / 2;
+    nav.scrollLeft = Math.min(
+      Math.max(0, nav.scrollWidth - nav.clientWidth),
+      Math.max(0, target),
     );
-  }, [activeTab]);
+  }, [activeTab, layoutKey]);
 
   return (
     <nav
