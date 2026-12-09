@@ -83,7 +83,9 @@ const GET_BY_PATH: Record<string, unknown> = {
   "mypage/tenant": { tenant: { name: "가온학원" } },
 };
 
-function renderTab(props: { isParent?: boolean; isTeacher?: boolean } = {}) {
+function renderTab(
+  props: { isParent?: boolean; isTeacher?: boolean; entry?: string } = {},
+) {
   return render(
     <QueryClientProvider
       client={
@@ -95,7 +97,7 @@ function renderTab(props: { isParent?: boolean; isTeacher?: boolean } = {}) {
         })
       }
     >
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[props.entry ?? "/mypage?tab=profile"]}>
         <ProfileTab
           user={{ id: "u1", email: "a@example.com" }}
           profile={{ id: "u1", name: "김학생" }}
@@ -229,4 +231,13 @@ describe("ProfileTab 생년월일 입력", () => {
       ).not.toHaveAttribute("readonly");
     },
   );
+  it("주소의 #birth-date 로 들어오면 입력 칸으로 스크롤한다", async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderTab({ entry: "/mypage?tab=profile#birth-date" });
+
+    await screen.findByLabelText("생년월일", { selector: "input" });
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+    expect(scrollIntoView.mock.contexts[0]).toHaveAttribute("id", "birth-date");
+  });
 });

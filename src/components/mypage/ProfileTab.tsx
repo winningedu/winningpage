@@ -6,7 +6,7 @@
 
 import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import CatchAllTenantField from "@/components/enrollment/CatchAllTenantField";
 import ChangeRequestSection from "@/components/enrollment/ChangeRequestSection";
 import type { MyEnrollmentState } from "@/components/enrollment/useMyEnrollment";
@@ -399,6 +399,12 @@ export default function ProfileTab({
     !isTeacher &&
     profileQuery.data !== undefined &&
     !form.birth_date;
+  // 결제 요청 화면의 안내 링크(#birth-date)로 들어오면 입력 칸이 그려진 뒤 그 자리로 내려간다.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!canEnterBirthDate || hash !== "#birth-date") return;
+    document.getElementById("birth-date")?.scrollIntoView({ block: "center" });
+  }, [canEnterBirthDate, hash]);
 
   const schoolSummary =
     [form.school_name, form.school_type].filter(Boolean).join(" · ") || "-";
