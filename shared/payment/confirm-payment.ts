@@ -68,14 +68,17 @@ export const confirmPaymentResponse = z.looseObject({
   orderId: z.string().optional(),
   status: z.string().optional(),
   method: z.string().nullable().optional(),
-  approvedAt: z.string().optional(),
+  approvedAt: z.string().nullable().optional(),
   requestedAt: z.string().optional(),
   totalAmount: z.number().optional(),
   vat: z.number().optional(),
-  card: cardInfo.optional(),
-  virtualAccount: virtualAccountInfo.optional(),
-  easyPay: z.looseObject({ provider: z.string().optional() }).optional(),
-  cashReceipt: cashReceiptInfo.optional(),
+  card: cardInfo.nullable().optional(),
+  virtualAccount: virtualAccountInfo.nullable().optional(),
+  easyPay: z
+    .looseObject({ provider: z.string().optional() })
+    .nullable()
+    .optional(),
+  cashReceipt: cashReceiptInfo.nullable().optional(),
   alreadyConfirmed: z.boolean().optional(),
   access: accessResult,
 });
