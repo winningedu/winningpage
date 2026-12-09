@@ -38,15 +38,15 @@ function renderTable(showAmount = true, onSelect = vi.fn()) {
 describe("PaymentTable 모바일 카드", () => {
   it("모바일에서 thead 는 화면 밖으로 숨기고 colgroup 은 감춘다", () => {
     const { container } = renderTable();
-    expect(container.querySelector("thead")).toHaveClass("max-sm:sr-only");
-    expect(container.querySelector("colgroup")).toHaveClass("max-sm:hidden");
+    expect(container.querySelector("thead")).toHaveClass("max-md:sr-only");
+    expect(container.querySelector("colgroup")).toHaveClass("max-md:hidden");
   });
 
   it("table, tbody, tr 이 모바일에서 block 카드로 쌓인다", () => {
     const { container } = renderTable();
-    expect(container.querySelector("table")).toHaveClass("max-sm:block");
-    expect(container.querySelector("tbody")).toHaveClass("max-sm:block");
-    expect(container.querySelector("tbody tr")).toHaveClass("max-sm:block");
+    expect(container.querySelector("table")).toHaveClass("max-md:block");
+    expect(container.querySelector("tbody")).toHaveClass("max-md:block");
+    expect(container.querySelector("tbody tr")).toHaveClass("max-md:block");
   });
 
   it("각 셀이 headers 라벨을 data-label 로 갖는다", () => {
@@ -60,7 +60,7 @@ describe("PaymentTable 모바일 카드", () => {
       "상태",
     ]);
     for (const cell of cells) {
-      expect(cell).toHaveClass("max-sm:before:content-[attr(data-label)]");
+      expect(cell).toHaveClass("max-md:before:content-[attr(data-label)]");
     }
   });
 
@@ -79,8 +79,8 @@ describe("PaymentTable 모바일 카드", () => {
     const cells = container.querySelectorAll("tbody td");
     expect(cells[1]).not.toHaveClass("truncate");
     expect(cells[2]).not.toHaveClass("truncate");
-    expect(cells[1]).toHaveClass("max-sm:whitespace-normal");
-    expect(cells[2]).toHaveClass("max-sm:whitespace-normal");
+    expect(cells[1]).toHaveClass("max-md:whitespace-normal");
+    expect(cells[2]).toHaveClass("max-md:whitespace-normal");
   });
 
   it("showAmount=false 면 금액과 금액 라벨이 DOM 에 없다", () => {
@@ -91,6 +91,12 @@ describe("PaymentTable 모바일 카드", () => {
     );
     expect(labels).toEqual(["주문번호", "일시", "상품", "상태"]);
     expect(container.innerHTML).not.toContain("18,000");
+  });
+
+  it("카드 유틸리티는 md 기준이고 sm 전용 유틸리티가 남아 있지 않다", () => {
+    const { container } = renderTable();
+    expect(container.innerHTML).not.toMatch(/max-sm:/);
+    expect(container.innerHTML).not.toMatch(/(^|[\s"])sm:/);
   });
 
   it("클릭과 Enter, Space 로 선택하고 tabIndex 를 유지한다", () => {
