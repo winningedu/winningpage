@@ -905,11 +905,66 @@ describe("POST /:id/cash-complete", () => {
 const STORED = {
   status: "processing",
   refund_method: "카드취소",
+  refund_kind: "general",
+  request_date: "2026-12-08",
   reason: "고객 요청",
   refund_bank: null,
   refund_account: null,
   refund_holder: null,
 };
+
+describe("GET /:windowKey", () => {
+  const get = (windowKey = WINDOW_KEY) =>
+    callRoute(route("/:windowKey"), { query: { windowKey } });
+
+  beforeEach(() => {
+    rpcs.fn_manual_refund_resume = () => ({
+      data: reservedRow(STORED),
+      error: null,
+    });
+  });
+
+  test("저장된 처리 중 줄의 금액, 종류, 방법, 사유, 요청일을 읽기 함수로 돌려준다", async () => {
+    setup();
+
+    const r = await get();
+
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({
+      amount: 50000,
+      refund_kind: "general",
+      refund_method: "카드취소",
+      reason: "고객 요청",
+      request_date: "2026-12-08",
+    });
+    expect(userRecorder.rpcCalls).toEqual([
+      { name: "fn_manual_refund_resume", args: { p_window_key: WINDOW_KEY } },
+    ]);
+    expect(kit.toss).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["WC153", 404],
+    ["WC154", 409],
+  ])("함수 오류 %s 는 %i 이다", async (code, status) => {
+    rpcs.fn_manual_refund_resume = () => ({ data: null, error: { code } });
+    setup();
+    const r = await get();
+    expect(r.status).toBe(status);
+    expect(problemCode(r.body)).toBe(code);
+  });
+
+  test("보기 권한뿐이면 403 이다", async () => {
+    setup("view");
+    expect((await get()).status).toBe(403);
+    expect(userRecorder.rpcCalls).toHaveLength(0);
+  });
+
+  test("창 키가 uuid 가 아니면 400 이다", async () => {
+    setup();
+    expect((await get("abc")).status).toBe(400);
+  });
+});
 
 describe("POST /:windowKey/resume", () => {
   const post = (windowKey = WINDOW_KEY) =>

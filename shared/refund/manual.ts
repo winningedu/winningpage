@@ -161,6 +161,8 @@ export const manualRefundStoredRowSchema = manualRefundRowSchema
   .omit({ source: true })
   .extend({
     order_id: z.string(),
+    refund_kind: z.enum(MANUAL_REFUND_KINDS),
+    request_date: calendarDate,
     reason: z.string(),
     refund_bank: text,
     refund_account: text,

@@ -10,11 +10,13 @@ import {
   type ManualRefundContext,
   type ManualRefundQuote,
   type ManualRefundRow,
+  type ManualRefundStoredRow,
   manualRefundContextSchema,
   manualRefundCreateBody,
   manualRefundOrderQuery,
   manualRefundQuoteQuery,
   manualRefundRowSchema,
+  manualRefundStoredRowSchema,
   manualRefundWindowParams,
 } from "../../../shared/refund/manual.js";
 import { admin, userClient } from "../../_lib/hono/admin.js";
@@ -122,6 +124,25 @@ export const manualRefunds = adminFactory
     },
   )
   .all("/:id/cash-complete", methodNotAllowed("POST"))
+  // GET /:windowKey: 처리 중 줄의 저장된 내용(금액, 종류, 방법, 사유, 요청일). 읽기 전용 함수 fn_manual_refund_resume 이 돌려주며 다시 시도 창이 보이는 값이다.
+  .get(
+    "/:windowKey",
+    editGuard,
+    validate("param", manualRefundWindowParams),
+    async (c) => {
+      const { windowKey } = c.req.valid("param");
+      const { data, error } = await manualRpc(
+        userClient(c),
+        "fn_manual_refund_resume",
+        { p_window_key: windowKey },
+      );
+      if (error) throwManualRpcError(error);
+      return c.json(
+        manualRefundStoredRowSchema.parse(data) satisfies ManualRefundStoredRow,
+      );
+    },
+  )
+  .all("/:windowKey", methodNotAllowed("GET"))
   // POST /:windowKey/resume: 처리 중으로 남은 카드 줄을 저장된 내용과 같은 창 키로 결제사에 다시 요청한다(REV-01#17). 결제사 Idempotency-Key 와 확정 함수가 같은 창 키로 되풀이를 막아 따로 멱등 키를 받지 않는다.
   .post(
     "/:windowKey/resume",
