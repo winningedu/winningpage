@@ -24,7 +24,7 @@ import {
   useUpdateProfile,
 } from "@/lib/mypage/hooks";
 import { linkCodeLabel } from "@/lib/parentLink";
-import { ymdIn } from "@/lib/time/day";
+import { addDaysYmd, ymdIn } from "@/lib/time/day";
 import { isValidTimeZone } from "@/lib/time/zone";
 import type { Tables } from "@/types/database.types";
 import { PROBLEM_CODE } from "../../../shared/http/codes.js";
@@ -399,6 +399,10 @@ export default function ProfileTab({
     !isTeacher &&
     profileQuery.data !== undefined &&
     !form.birth_date;
+  // 입력 가능한 마지막 날은 회원 시간대의 어제다(서버도 오늘 이후는 거절한다).
+  const birthDateMax = timeZone
+    ? addDaysYmd(ymdIn(new Date(), timeZone), -1)
+    : undefined;
   // 결제 요청 화면의 안내 링크(#birth-date)로 들어오면 입력 칸이 그려진 뒤 그 자리로 내려간다.
   const { hash } = useLocation();
   useEffect(() => {
@@ -484,6 +488,7 @@ export default function ProfileTab({
               <input
                 type="date"
                 aria-label="생년월일"
+                max={birthDateMax}
                 value={birthDateDraft}
                 onChange={(e) => setBirthDateDraft(e.target.value)}
                 className="h-13 w-full rounded-xl border border-line px-4 text-base text-ink outline-hidden focus:border-primary"

@@ -140,6 +140,22 @@ describe("ProfileTab 생년월일 입력", () => {
     expect(screen.getByText(/생년월일이 없으면/)).toBeInTheDocument();
   });
 
+  it("입력 칸의 최대 날짜는 프로필 시간대의 어제다", async () => {
+    // 2026-11-30T16:00Z 는 서울 12-01 이라 UTC 날짜로 세면 하루 어긋난다.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-30T16:00:00Z"));
+    try {
+      renderTab();
+
+      const input = await screen.findByLabelText("생년월일", {
+        selector: "input",
+      });
+      await waitFor(() => expect(input).toHaveAttribute("max", "2026-11-30"));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("이미 생년월일이 있는 학생은 읽기 전용이다", async () => {
     mocks.get.mockImplementation(async (path: string) =>
       path === "mypage/profile"
