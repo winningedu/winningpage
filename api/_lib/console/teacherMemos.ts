@@ -14,6 +14,7 @@ type MemoRow = Pick<
   | "proxy_session_id"
   | "body"
   | "request_id"
+  | "school_year"
   | "created_at"
   | "hidden_at"
 >;
@@ -24,7 +25,7 @@ interface MemoAuthor {
 }
 
 const MEMO_COLUMNS =
-  "id, student_id, author_teacher_id, proxy_session_id, body, request_id, created_at, hidden_at";
+  "id, student_id, author_teacher_id, proxy_session_id, body, request_id, school_year, created_at, hidden_at";
 const PROXY_AUTHOR_NAME = "본사 대행";
 
 /** 조건을 건 메모를 id 순으로 끝까지 읽는다. */

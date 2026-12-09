@@ -7973,6 +7973,7 @@ export type Database = {
           id: string;
           proxy_session_id: string | null;
           request_id: string;
+          school_year: number | null;
           student_id: string;
           tenant_id: string;
         };
@@ -7985,6 +7986,7 @@ export type Database = {
           id?: string;
           proxy_session_id?: string | null;
           request_id: string;
+          school_year?: number | null;
           student_id: string;
           tenant_id: string;
         };
@@ -7996,6 +7998,7 @@ export type Database = {
           id?: string;
           proxy_session_id?: string | null;
           request_id?: string;
+          school_year?: number | null;
           student_id?: string;
           tenant_id?: string;
         };
