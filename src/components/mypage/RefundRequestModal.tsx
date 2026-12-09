@@ -549,7 +549,7 @@ export default function RefundRequestModal({
         {/* 금액 3행 */}
         <div className="mt-6">
           <p
-            className="break-keep text-[0.9375rem] font-semibold text-ink"
+            className="break-keep wrap-anywhere text-[0.9375rem] font-semibold text-ink"
             title={order.order_name ?? undefined}
           >
             {order.order_name}

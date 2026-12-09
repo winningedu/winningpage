@@ -730,7 +730,7 @@ function ServiceValidityDetailModal({
               <span className="shrink-0 text-[0.875rem] font-semibold text-ink">
                 {row.left}
               </span>
-              <span className="min-w-0 break-keep text-right text-[0.875rem] text-ink-sub">
+              <span className="min-w-0 break-keep wrap-anywhere text-right text-[0.875rem] text-ink-sub">
                 {row.right}
               </span>
             </div>

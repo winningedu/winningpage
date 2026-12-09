@@ -507,7 +507,7 @@ describe("MyServicesTab 만료일 표시", () => {
       "2026.01.01 ~ 2098.12.31",
     );
     expect(value).not.toHaveClass("truncate");
-    expect(value).toHaveClass("break-keep", "min-w-0");
+    expect(value).toHaveClass("break-keep", "wrap-anywhere", "min-w-0");
   });
 
   it("회차권 유효기간 상세는 마지막 이용일까지로 보인다", async () => {

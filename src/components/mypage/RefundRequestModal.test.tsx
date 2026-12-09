@@ -107,7 +107,7 @@ describe("RefundRequestModal 서버 경로", () => {
 
     const title = await screen.findByText("위닝 목표관리", { selector: "p" });
     expect(title).not.toHaveClass("truncate");
-    expect(title).toHaveClass("break-keep");
+    expect(title).toHaveClass("break-keep", "wrap-anywhere");
   });
 
   it("열면 주문 번호로 산정과 주문 항목을 읽고 환불 금액을 보여준다", async () => {

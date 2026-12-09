@@ -323,7 +323,7 @@ export default function RefundApprovalModal({
       <ScrollArea className="flex-1 px-6">
         <div className="mt-6">
           <p
-            className="break-keep text-[0.9375rem] font-semibold text-ink"
+            className="break-keep wrap-anywhere text-[0.9375rem] font-semibold text-ink"
             title={request.order_name ?? undefined}
           >
             {request.order_name}

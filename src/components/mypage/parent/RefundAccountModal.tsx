@@ -100,7 +100,7 @@ export default function RefundAccountModal({
       }
     >
       <ScrollArea className="flex-1 px-6">
-        <p className="mt-6 break-keep text-[0.9375rem] font-semibold text-ink">
+        <p className="mt-6 break-keep wrap-anywhere text-[0.9375rem] font-semibold text-ink">
           {request.order_name}
         </p>
         {studentPaid && (

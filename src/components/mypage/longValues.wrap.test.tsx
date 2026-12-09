@@ -19,7 +19,7 @@ describe("긴 값 줄바꿈", () => {
 
     const value = screen.getByText(LONG);
     expect(value).not.toHaveClass("truncate");
-    expect(value).toHaveClass("break-keep", "min-w-0");
+    expect(value).toHaveClass("break-keep", "wrap-anywhere", "min-w-0");
   });
 
   it("ReceiptModal 상품명 값은 잘리지 않고 줄바꿈된다", () => {
@@ -32,7 +32,7 @@ describe("긴 값 줄바꿈", () => {
 
     const value = screen.getByText(LONG);
     expect(value).not.toHaveClass("truncate");
-    expect(value).toHaveClass("break-keep", "min-w-0");
+    expect(value).toHaveClass("break-keep", "wrap-anywhere", "min-w-0");
   });
 
   it("OrderAmountBreakdown 결제 상품명은 잘리지 않고 줄바꿈된다", () => {
@@ -49,6 +49,6 @@ describe("긴 값 줄바꿈", () => {
 
     const name = screen.getByText(LONG);
     expect(name).not.toHaveClass("truncate");
-    expect(name).toHaveClass("break-keep", "min-w-0");
+    expect(name).toHaveClass("break-keep", "wrap-anywhere", "min-w-0");
   });
 });
