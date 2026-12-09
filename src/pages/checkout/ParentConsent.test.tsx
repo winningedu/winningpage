@@ -158,6 +158,25 @@ describe("ParentConsent", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("/checkout");
   });
 
+  it("자녀가 만 14세 미만이거나 생년월일이 없으면 생년월일 안내 문구를 보인다", async () => {
+    mocks.post.mockRejectedValue(
+      new ApiError({
+        status: 403,
+        code: "STUDENT_AGE_NOT_ELIGIBLE",
+        detail: "x",
+      }),
+    );
+    renderConsent();
+
+    fireEvent.click(screen.getByRole("button", { name: "동의" }));
+
+    expect(
+      await screen.findByText(
+        "자녀가 마이페이지에서 생년월일을 입력해야 동의할 수 있어요.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("학부모 연결이 해제됐으면 안내 문구를 보인다", async () => {
     mocks.post.mockRejectedValue(
       new ApiError({ status: 409, code: "PARENT_LINK_REMOVED", detail: "x" }),

@@ -23,6 +23,8 @@ const LOAD_FAILED_TEXT = "결제 요청 정보를 불러오지 못했습니다."
 const ALREADY_PROCESSED_TEXT = "이미 처리된 결제 요청입니다.";
 const NOT_PARENT_TEXT = "학부모 본인만 진행할 수 있는 결제 요청이에요.";
 const LINK_REMOVED_TEXT = "학부모 연결이 해제되어 동의할 수 없어요.";
+const AGE_NOT_ELIGIBLE_TEXT =
+  "자녀가 마이페이지에서 생년월일을 입력해야 동의할 수 있어요.";
 const GENERIC_FAIL_TEXT = "동의하지 못했습니다. 잠시 후 다시 시도해 주세요.";
 const CONSENT_GUIDE_TEXT =
   "동의하면 학생이 위 금액으로 직접 결제해요. 쿠폰은 동의할 때 쓸 수 없고, 쿠폰을 쓰거나 상품을 바꾸려면 동의하지 않고 직접 결제해 주세요. 동의한 뒤에도 결제 전에는 반려할 수 있어요.";
@@ -33,6 +35,8 @@ function consentErrorText(error: unknown) {
   if (code === CHECKOUT_CODE.ORDER_NOT_PENDING) return ALREADY_PROCESSED_TEXT;
   if (code === CHECKOUT_CODE.ORDER_NOT_FOUND) return LOAD_FAILED_TEXT;
   if (code === CHECKOUT_CODE.PARENT_LINK_REMOVED) return LINK_REMOVED_TEXT;
+  if (code === CHECKOUT_CODE.STUDENT_AGE_NOT_ELIGIBLE)
+    return AGE_NOT_ELIGIBLE_TEXT;
   return GENERIC_FAIL_TEXT;
 }
 
