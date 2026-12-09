@@ -120,3 +120,35 @@ describe("PaymentSuccess 로그인 필요", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("PaymentSuccess 승인번호 행", () => {
+  const card = { cardType: "신용", number: "12345678****", approveNo: "" };
+  function paid(approveNo?: string) {
+    mocks.confirmation = {
+      status: "done",
+      errorMsg: "",
+      payment: {
+        status: "DONE",
+        orderId: "o1",
+        totalAmount: 1000,
+        card: { ...card, ...(approveNo !== undefined && { approveNo }) },
+        access: { ok: true },
+      },
+    };
+  }
+
+  it("승인번호가 있으면 보인다", () => {
+    paid("30123456");
+    renderPage();
+
+    expect(screen.getByText("카드사 승인 번호")).toBeInTheDocument();
+    expect(screen.getByText("30123456")).toBeInTheDocument();
+  });
+
+  it("승인번호가 없으면 대시를 찍지 않고 행을 숨긴다", () => {
+    paid("");
+    renderPage();
+
+    expect(screen.queryByText("카드사 승인 번호")).not.toBeInTheDocument();
+  });
+});

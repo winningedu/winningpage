@@ -238,10 +238,9 @@ function buildRows({
         label: "할부 개월",
         value: installmentLabel(card.installmentPlanMonths),
       });
-      rows.push({
-        label: "카드사 승인 번호",
-        value: String(card.approveNo || "").trim() || "-",
-      });
+      // 승인번호가 없으면 대시를 찍지 않고 행을 생략한다.
+      const approveNo = String(card.approveNo || "").trim();
+      if (approveNo) rows.push({ label: "카드사 승인 번호", value: approveNo });
     }
     rows.push({
       label: "최종 승인 시간",
