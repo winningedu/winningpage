@@ -9415,6 +9415,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      fn_age_14_reached: {
+        Args: { p_birth: string; p_on: string };
+        Returns: boolean;
+      };
       fn_agree_payment_terms: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
@@ -11403,6 +11407,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      fn_student_can_pay_alone: {
+        Args: { p_student_id: string };
+        Returns: boolean;
       };
       fn_student_parent: {
         Args: Record<PropertyKey, never>;

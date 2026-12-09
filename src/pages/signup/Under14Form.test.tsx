@@ -62,17 +62,23 @@ const PWNED_MESSAGE =
   "유출된 적 있는 비밀번호예요. 다른 비밀번호를 입력해 주세요.";
 const PASSWORD = "Abcd1234!";
 
+function Where() {
+  return <div data-testid="where">{useLocation().pathname}</div>;
+}
+
 // 비밀번호를 뺀 나머지 항목을 모두 채운 상태로 시작한다.
-function Seed() {
+function Seed({ birth = "20120305" }: { birth?: string }) {
   const {
     setMemberType,
     updateFormData,
     updateAgreements,
     updateVerification,
+    setBirthDate,
   } = useSignup();
   // biome-ignore lint/correctness/useExhaustiveDependencies: 처음 한 번만 채운다
   useEffect(() => {
     setMemberType("student");
+    setBirthDate(birth);
     updateFormData({
       name: "홍길동",
       phone: "010-1234-5678",
@@ -104,12 +110,15 @@ function Seed() {
   return null;
 }
 
-function renderForm() {
+function renderForm(birth?: string) {
   render(
     <MemoryRouter>
       <SignupProvider>
-        <Seed />
+        <Seed {...(birth === undefined ? {} : { birth })} />
         <Under14Form />
+        <Routes>
+          <Route path="*" element={<Where />} />
+        </Routes>
       </SignupProvider>
     </MemoryRouter>,
   );
@@ -237,7 +246,7 @@ describe("Under14Form 유출 비밀번호", () => {
     expect(screen.queryByText(PWNED_MESSAGE)).toBeNull();
   });
 
-  it("가입 완료를 서버 라우트 본문으로 보내고 생년월일과 성별은 보내지 않는다", async () => {
+  it("가입 완료를 서버 라우트 본문으로 보내고 학생 생년월일은 보내되 성별은 보내지 않는다", async () => {
     const input = renderForm();
 
     fireEvent.change(input, { target: { value: PASSWORD } });
@@ -249,8 +258,54 @@ describe("Under14Form 유출 비밀번호", () => {
       memberType: "student",
       email: "a@example.com",
     });
-    expect(body).not.toHaveProperty("birthDate");
+    expect(body.birthDate).toBe("2012-03-05");
     expect(body).not.toHaveProperty("gender");
+  });
+
+  it("생년월일이 8자리가 아니면 가입 처리 전에 생년월일 입력 단계로 돌려보낸다", async () => {
+    const input = renderForm("");
+
+    fireEvent.change(input, { target: { value: PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("where").textContent).toBe(
+        "/signup/student/birth",
+      ),
+    );
+    expect(mocks.completeProfile).not.toHaveBeenCalled();
+  });
+
+  it("서버가 생년월일 누락으로 거절하면 입력 단계로 돌아가라고 안내한다", async () => {
+    mocks.completeProfile.mockResolvedValue({
+      kind: "rejected",
+      message: "birth_date_required",
+    });
+    const input = renderForm();
+
+    fireEvent.change(input, { target: { value: PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+
+    expect(
+      await screen.findByText("생년월일 입력 단계로 돌아가 주세요."),
+    ).toBeTruthy();
+  });
+
+  it("서버가 만 14세 이상 생년월일로 거절하면 생년월일을 다시 확인하고 입력 단계로 돌아가라고 안내한다", async () => {
+    mocks.completeProfile.mockResolvedValue({
+      kind: "rejected",
+      message: "birth_date_not_under14",
+    });
+    const input = renderForm();
+
+    fireEvent.change(input, { target: { value: PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+
+    expect(
+      await screen.findByText(
+        "학생 생년월일이 만 14세 미만이 아닙니다. 생년월일을 다시 확인하고 생년월일 입력 단계로 돌아가 주세요.",
+      ),
+    ).toBeTruthy();
   });
 });
 

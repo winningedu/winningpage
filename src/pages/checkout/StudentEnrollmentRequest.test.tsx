@@ -16,7 +16,14 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/config/site", () => ({ site: mocks.site }));
-vi.mock("react-router", () => ({ useNavigate: () => vi.fn() }));
+vi.mock("react-router", async () => {
+  const { createElement } = await import("react");
+  return {
+    useNavigate: () => vi.fn(),
+    Link: ({ to, children }: { to: string; children: unknown }) =>
+      createElement("a", { href: to }, children as never),
+  };
+});
 // 번들 구성 훅은 react-query 라 이 테스트의 관심 밖이다(이 화면의 카탈로그 구성 줄만 쓴다).
 vi.mock("@/components/mypage/bundleComposition", () => ({
   useBundleCompositionMap: () => new Map(),
@@ -369,5 +376,59 @@ describe("StudentEnrollmentRequest 요청 실패 분기", () => {
         ],
     );
     expect(keys[1]).not.toBe(keys[0]);
+  });
+});
+
+describe("StudentEnrollmentRequest 생년월일 안내", () => {
+  const PROFILE = {
+    id: "student-1",
+    name: "김학생",
+    email: null,
+    phone: null,
+    guardian_phone: null,
+    region: null,
+    school_type: null,
+    school_name: null,
+    member_type: "student",
+    role: "user",
+    birth_date: null as string | null,
+    gender: null,
+    time_zone: "Asia/Seoul",
+    marketing_agreed: null,
+    ads_agreed: null,
+  };
+
+  function mockProfile(birthDate: string | null) {
+    mocks.getPurchased.mockImplementation(async (path: string) =>
+      path === "mypage/profile"
+        ? { ...PROFILE, birth_date: birthDate }
+        : { items: [] },
+    );
+  }
+
+  it("생년월일이 없으면 입력 전에는 동의만으로 승인할 수 없다는 안내와 입력 칸 링크를 보인다", async () => {
+    mockProfile(null);
+    renderPage();
+
+    expect(await screen.findByText(/생년월일을 입력한 뒤에/)).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: "생년월일 입력하러 가기" })
+        .getAttribute("href"),
+    ).toBe("/mypage?tab=profile#birth-date");
+  });
+
+  it("생년월일이 있으면 안내를 그리지 않는다", async () => {
+    mockProfile("2010-03-04");
+    renderPage();
+
+    await waitFor(() =>
+      expect(mocks.getPurchased).toHaveBeenCalledWith(
+        "mypage/profile",
+        expect.anything(),
+      ),
+    );
+    await Promise.resolve();
+    expect(screen.queryByText(/생년월일을 입력한 뒤에/)).toBeNull();
   });
 });

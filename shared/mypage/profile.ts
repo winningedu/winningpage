@@ -1,7 +1,8 @@
 // 마이페이지 본인 프로필 계약. GET, PATCH /api/mypage/profile 의 요청과 응답 스키마.
-// 읽기는 본인 행의 화면용 칸만 돌려준다. 저장은 학교, 시간대, 수신 동의 다섯 칸만 받는다(이름, 연락처, 역할, 소속은 다른 경로가 맡는다).
+// 읽기는 본인 행의 화면용 칸만 돌려준다. 저장은 학교, 시간대, 수신 동의, 생년월일 여섯 칸만 받는다(이름, 연락처, 역할, 소속은 다른 경로가 맡는다). 생년월일은 학생이 비어 있을 때 한 번만 넣을 수 있다.
 
 import { z } from "zod";
+import { isoDate } from "../common/iso-date.js";
 
 export type UpdateProfileBody = z.input<typeof updateProfileBody>;
 
@@ -31,6 +32,8 @@ export const updateProfileBody = z
     time_zone: z.string().min(1).optional(),
     marketing_agreed: z.boolean().optional(),
     ads_agreed: z.boolean().optional(),
+    // 학생이 처음 한 번만 넣을 수 있다. 오늘 이전인지와 학생인지, 이미 값이 있는지는 라우트가 본다.
+    birth_date: isoDate.optional(),
   })
   .refine((body) => Object.keys(body).length > 0, {
     message: "저장할 값이 없습니다.",
@@ -43,4 +46,15 @@ export const updateProfileResponse = z.looseObject({
   time_zone: z.string().optional(),
   marketing_agreed: z.boolean().optional(),
   ads_agreed: z.boolean().optional(),
+  birth_date: z.string().optional(),
 });
+
+/** PATCH 의 birth_date 거절 사유. 400 VALIDATION_FAILED 는 PROBLEM_CODE 를 쓴다. */
+export const PROFILE_CODE = {
+  /** 학생이 아닌 프로필(학부모 등)은 생년월일을 직접 넣을 수 없다. 403. */
+  NOT_STUDENT: "NOT_STUDENT",
+  /** 이미 생년월일이 있어 바꿀 수 없다. 409. */
+  BIRTH_DATE_LOCKED: "BIRTH_DATE_LOCKED",
+  /** 법정대리인 본인확인으로 가입한 학생이 그 확인 날짜에 만 14세 이상이 되는 날짜를 넣었다. 400. */
+  BIRTH_DATE_NOT_UNDER14: "BIRTH_DATE_NOT_UNDER14",
+} as const;

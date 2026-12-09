@@ -3,6 +3,7 @@
 // 소속코드는 null("기타")과 빈 값을 구분해야 해서 키가 있어야 한다. 모르는 키는 버린다.
 
 import { z } from "zod";
+import { isoDate } from "../common/iso-date.js";
 
 /** 브라우저가 보내는 모양. */
 export type SchoolSignupBody = z.input<typeof schoolStudentBody>;
@@ -48,18 +49,6 @@ const requiredText = z
   .min(1, INVALID)
   .max(MAX_TEXT_LENGTH, INVALID);
 
-const isoDate = z.string({ error: INVALID }).refine(
-  (value) => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-    const parsed = new Date(`${value}T00:00:00Z`);
-    return (
-      !Number.isNaN(parsed.getTime()) &&
-      parsed.toISOString().slice(0, 10) === value // tz-literal-ok: Date.UTC 로 만든 날짜를 되돌려 YYYY-MM-DD 실존 여부만 본다(시간대 무관)
-    );
-  },
-  { error: INVALID },
-);
-
 /** 필수 동의. true 가 아니면 거절한다. */
 const mustBeTrue = z
   .boolean({ error: INVALID })
@@ -75,7 +64,7 @@ export const schoolStudentBody = z
     /** 숫자만. 14세 미만은 본인 번호가 선택이라 없을 수 있다. */
     phone: optionalMobile,
     identityRequestId: optionalText,
-    /** 14세 미만은 본인확인(PASS)이 정본이라 없을 수 있다(그때는 identityRequestId 가 있다). */
+    /** 학생 본인이 입력한 값이다. 본인확인(PASS)이 있어도 필수라 아래 superRefine 이 null 을 거절한다. */
     birthDate: isoDate.nullish().transform((value) => value ?? null),
     gender: z
       .string({ error: INVALID })
@@ -105,8 +94,8 @@ export const schoolStudentBody = z
     agreePrivacyAdditional: flag,
   })
   .superRefine((value, context) => {
-    // 본인확인(14세 미만)이 없으면 생년월일과 성별이 정본이라 필수다.
-    if (value.identityRequestId) return;
+    // 본인확인(PASS)은 법정대리인(성인)의 것이라 학생의 생년월일과 성별을 대신하지 못한다(fn_student_signup 도 늘 폼 값을 받는다).
+    // 그래서 본인확인 여부와 관계없이 생년월일과 성별은 필수다.
     for (const field of ["birthDate", "gender"] as const) {
       if (value[field] === null) {
         context.addIssue({ code: "custom", path: [field], message: INVALID });

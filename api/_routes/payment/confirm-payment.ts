@@ -581,6 +581,21 @@ export const confirmPayment = userFactory
                 CODE.PARENT_LINK_REMOVED,
               );
             }
+
+            // 학생이 본인 명의로 결제하려면 만 14세 이상이어야 한다(생일 당일부터, 학생 시간대의 오늘). 나이 계산은 DB 함수가 한다.
+            // 동의 때 막았더라도 그 뒤 생년월일, 시간대가 바뀌었을 수 있어 결제 승인 때 한 번 더 본다. 토스 호출 전이다.
+            const { data: canPayAlone, error: ageError } =
+              await supabaseAdmin.rpc("fn_student_can_pay_alone", {
+                p_student_id: order.student_profile_id,
+              });
+            if (ageError) throw ageError;
+            if (canPayAlone !== true) {
+              throw new ProblemError(
+                403,
+                "만 14세 미만이거나 생년월일이 없는 학생은 본인 명의로 결제할 수 없습니다.",
+                CODE.STUDENT_AGE_NOT_ELIGIBLE,
+              );
+            }
           }
 
           if (Number(order.amount) !== Number(amount)) {

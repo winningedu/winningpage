@@ -3,6 +3,8 @@
 
 export const GOOD_TOKEN = "good-token";
 export const ME = "me";
+/** 서비스 롤 클라이언트(createSupabaseAdmin)가 부른 RPC 를 kit.calls 에 남길 때의 token 칸 값. */
+export const SERVICE_ROLE = "service-role";
 
 export interface UserCall {
   token: string;
@@ -23,11 +25,14 @@ interface Result {
 export const kit = {
   calls: [] as UserCall[],
   rpc: {} as Record<string, Result>,
+  /** 서비스 롤 클라이언트의 rpc 결과. */
+  adminRpc: {} as Record<string, Result | ((args: unknown) => Result)>,
   rows: {} as Record<string, Result>,
   writes: {} as Record<string, Result>,
   reset() {
     kit.calls = [];
     kit.rpc = {};
+    kit.adminRpc = {};
     kit.rows = {};
     kit.writes = {};
   },
@@ -92,6 +97,17 @@ export function createUserClient(token: string) {
 
 export function createAuthAdmin() {
   return {
+    rpc: async (name: string, args?: unknown) => {
+      kit.calls.push({
+        token: SERVICE_ROLE,
+        kind: "rpc",
+        name,
+        args,
+        chain: [],
+      });
+      const result = kit.adminRpc[name] ?? OK;
+      return typeof result === "function" ? result(args) : result;
+    },
     auth: {
       getUser: async (token: string) =>
         token === GOOD_TOKEN
