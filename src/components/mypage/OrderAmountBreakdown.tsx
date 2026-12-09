@@ -44,7 +44,7 @@ function Row({
     <div>
       <div className="mt-2 flex items-center justify-between gap-3 text-[0.9375rem]">
         <span
-          className={`truncate ${bold ? "font-bold text-ink-strong" : "text-ink"}`}
+          className={`min-w-0 break-keep ${bold ? "font-bold text-ink-strong" : "text-ink"}`}
           title={label}
         >
           {label}
