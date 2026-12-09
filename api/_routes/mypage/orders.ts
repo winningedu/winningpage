@@ -27,14 +27,6 @@ type OrderRow = Omit<
   "status_word" | "refunded_amount" | "max_refund_amount"
 >;
 
-// 생성 타입(src/types/database.types.ts)은 gen:types 로만 만들고 아직 이 함수를 모른다. rpc 경계에서만 타입을 풀고 돌려받은 값은 zod 로 검증한다.
-interface StatusRpcClient {
-  rpc: (
-    name: "fn_my_order_status",
-    args: { p_order_ids: string[] },
-  ) => PromiseLike<{ data: unknown; error: Error | null }>;
-}
-
 const guard = user({
   unhandledMessage: "결제 내역을 불러오지 못했습니다.",
   logLabel: "mypage/orders",
@@ -79,10 +71,9 @@ export const orders = userFactory
     // 상태 말과 환불 금액은 서버 함수가 매출 상세와 같은 규칙으로 정한다. 줄이 없는 주문(두 읽기 사이에 상태가 바뀜)은 상태를 지어내지 않고 빼고 기록한다.
     const statusByOrder = new Map<string, z.output<typeof myOrderStatusRow>>();
     if (orderRows.data.length > 0) {
-      const { data, error } = await (client as unknown as StatusRpcClient).rpc(
-        "fn_my_order_status",
-        { p_order_ids: orderRows.data.map((order) => order.id) },
-      );
+      const { data, error } = await client.rpc("fn_my_order_status", {
+        p_order_ids: orderRows.data.map((order) => order.id),
+      });
       if (error) throw error;
       for (const row of myOrderStatusRow.array().parse(data)) {
         statusByOrder.set(row.order_id, row);
