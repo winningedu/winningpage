@@ -129,3 +129,45 @@ describe("상태 말 함수를 부르는 환불 완료 처리", () => {
     expect(sql).not.toMatch(/^\s*(insert|delete)\b/im);
   });
 });
+
+describe("admin_revenue_items 상태 말과 수동처리 환불 금액", () => {
+  const sql = migration("_revenue_view_status_word.sql");
+
+  test("직전 정의의 칸 뒤 맨 끝에 상태 말 칸을 붙인다", () => {
+    expect(sql).toMatch(
+      /CREATE OR REPLACE VIEW "public"\."admin_revenue_items" WITH \("security_invoker"='on'\)/,
+    );
+    const columns = [
+      '"max_refund_amount"',
+      '"status_word"',
+      '"status_partial"',
+    ];
+    const positions = columns.map((column) => sql.indexOf(` AS ${column}`));
+    expect(positions.every((position) => position > 0)).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+  });
+
+  test("상태 말은 뷰가 따로 정하지 않고 fn_order_status_words 에서 읽는다", () => {
+    expect(sql).toContain('"public"."fn_order_status_words"("a"."order_id")');
+    expect(sql).toMatch(/"sw"\."status_word" AS "status_word"/);
+    expect(sql).toMatch(/"sw"\."partial" AS "status_partial"/);
+  });
+
+  test("수동처리 처리완료 합계는 주문의 가장 작은 항목 줄에 한 번만 싣는다", () => {
+    expect(sql).toContain(
+      'min("oi"."id") OVER (PARTITION BY "oi"."order_id") AS "first_order_item_id"',
+    );
+    const start = sql.indexOf("LEFT JOIN LATERAL ( SELECT (COALESCE((");
+    const end = sql.indexOf('AS "refunded_amount") "refund" ON (true)');
+    expect(start).toBeGreaterThan(0);
+    expect(end).toBeGreaterThan(start);
+    const block = sql.slice(start, end);
+    expect(block).toContain('"a"."order_item_id" = "a"."first_order_item_id"');
+    expect(block).toMatch(/"public"\."manual_refunds"[^;]*'completed'::"text"/);
+    expect(block).not.toContain("cash_pending");
+  });
+
+  test("권한 문장과 데이터 문장이 없다", () => {
+    expect(sql).not.toMatch(/^\s*(grant|revoke|insert|update|delete)\b/im);
+  });
+});
