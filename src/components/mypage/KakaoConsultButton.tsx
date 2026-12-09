@@ -25,8 +25,8 @@ export default function KakaoConsultButton() {
   if (!url) return null;
 
   return (
-    <div className="fixed bottom-perf-inset right-25 z-40 hidden flex-col items-end gap-3 lg:flex">
-      <div className="rounded-2xl bg-white px-5 py-3 text-[0.875rem] font-medium leading-5 text-ink-title shadow-[0_8px_24px_rgba(13,27,42,0.16)]">
+    <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-3 lg:bottom-perf-inset lg:right-25">
+      <div className="hidden rounded-2xl bg-white px-5 py-3 text-[0.875rem] font-medium leading-5 text-ink-title shadow-[0_8px_24px_rgba(13,27,42,0.16)] lg:block">
         궁금한 점은 카카오톡으로 바로 물어보세요
       </div>
 

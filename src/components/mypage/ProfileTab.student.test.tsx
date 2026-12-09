@@ -137,6 +137,16 @@ describe("ProfileTab 학생", () => {
     expect(screen.getByText(/가나고/)).toBeInTheDocument();
   });
 
+  it("좁은 화면에서 한글 라벨이 글자 중간에서 끊기지 않게 break-keep 을 쓴다", async () => {
+    renderTab();
+
+    expect(await screen.findByText("김학부모")).toHaveClass("break-keep");
+    expect(screen.getByText("연결됨")).toHaveClass("break-keep");
+    for (const label of screen.getAllByRole("switch")) {
+      expect(label.parentElement?.querySelector("p")).toHaveClass("break-keep");
+    }
+  });
+
   it("학부모 연결이 없으면 안내 문구다", async () => {
     mocks.get.mockImplementation(async (path: string) =>
       path === "mypage/student-parent" ? { items: [] } : GET_BY_PATH[path],

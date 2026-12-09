@@ -167,7 +167,7 @@ function ReceiptSection({
             <dt className="shrink-0 text-[0.875rem] text-ink-sub">
               {row.label}
             </dt>
-            <dd className="truncate text-right text-[0.875rem] text-ink-strong">
+            <dd className="min-w-0 break-keep wrap-anywhere text-right text-[0.875rem] text-ink-strong">
               {row.href ? (
                 <a
                   href={row.href}

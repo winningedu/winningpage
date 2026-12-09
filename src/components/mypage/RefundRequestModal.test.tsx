@@ -102,6 +102,51 @@ async function submit() {
 }
 
 describe("RefundRequestModal 서버 경로", () => {
+  it("주문명 제목은 잘리지 않고 줄바꿈된다", async () => {
+    renderModal();
+
+    const title = await screen.findByText("위닝 목표관리", { selector: "p" });
+    expect(title).not.toHaveClass("truncate");
+    expect(title).toHaveClass("break-keep", "wrap-anywhere");
+  });
+
+  it("구성서비스 선택 목록의 항목명은 잘리지 않고 줄바꿈된다", async () => {
+    mocks.get.mockImplementation(async (path: string) => {
+      if (path === "mypage/refund-quote")
+        return {
+          ...QUOTE,
+          lines: [
+            { ...QUOTE.lines[0], item_name: "구성서비스 가" },
+            {
+              order_item_id: 2,
+              item_name: "구성서비스 나",
+              paid_allocated: 500,
+              refund: 400,
+            },
+          ],
+        };
+      if (path === "mypage/order-items")
+        return {
+          items: [
+            { id: 1, product_id: null },
+            { id: 2, product_id: null },
+          ],
+        };
+      if (path === "mypage/bundle-items") return { items: [] };
+      throw new Error(`unexpected ${path}`);
+    });
+    renderModal();
+
+    const name = await screen.findByText("구성서비스 나", { selector: "span" });
+    expect(name).not.toHaveClass("truncate");
+    expect(name).toHaveClass(
+      "min-w-0",
+      "flex-1",
+      "break-keep",
+      "wrap-anywhere",
+    );
+  });
+
   it("열면 주문 번호로 산정과 주문 항목을 읽고 환불 금액을 보여준다", async () => {
     renderModal();
 

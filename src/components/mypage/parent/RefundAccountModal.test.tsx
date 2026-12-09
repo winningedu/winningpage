@@ -75,6 +75,14 @@ beforeEach(() => {
 });
 
 describe("RefundAccountModal", () => {
+  it("주문명 제목은 잘리지 않고 줄바꿈된다", async () => {
+    renderModal();
+
+    const title = await screen.findByText("위닝 목표관리", { selector: "p" });
+    expect(title).not.toHaveClass("truncate");
+    expect(title).toHaveClass("break-keep", "wrap-anywhere");
+  });
+
   it("세 칸을 채워 저장하면 환불계좌를 보내고 저장 완료를 알린다", async () => {
     const onSaved = vi.fn();
     renderModal({ onSaved });

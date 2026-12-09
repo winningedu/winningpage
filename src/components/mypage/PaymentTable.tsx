@@ -28,6 +28,9 @@ import {
 // 보이면 안 된다(2026-08-13 확정 정책 불변, 형식만 통일). 열 자체를 숨김
 // 처리(CSS)하는 대신 렌더하지 않는다 — DOM에 금액이 아예 없어야 값이 실수로
 // 새는 경로(접근성 트리·검색 등)를 원천 차단한다. 학부모 5열은 그대로 둔다.
+// 모바일 카드에서 셀 하나는 "라벨 + 값" 한 줄이다. 다섯 셀이 같은 규칙을 쓴다.
+const CARD_CELL =
+  "max-md:flex max-md:gap-3 max-md:whitespace-normal max-md:text-left max-md:px-0 max-md:py-1 max-md:before:content-[attr(data-label)] max-md:before:w-20 max-md:before:shrink-0 max-md:before:text-ink-sub max-md:break-keep max-md:wrap-anywhere";
 const COL_WIDTHS = ["14rem", "7rem", undefined, "7rem", "8rem"];
 const COL_WIDTHS_NO_AMOUNT = ["14rem", "7rem", undefined, "8rem"];
 
@@ -82,15 +85,15 @@ export default function PaymentTable({
 
   return (
     <div className="mt-6">
-      <Table className="table-fixed">
-        <colgroup>
+      <Table className="table-fixed max-md:block">
+        <colgroup className="max-md:hidden">
           {colWidths.map((width, i) => (
             // 열 개수·순서 고정(주문번호/일시/상품/[금액]/상태), 재정렬 없음 — index 키로 충분.
             // biome-ignore lint/suspicious/noArrayIndexKey: 고정된 colgroup, 재정렬 없음
             <col key={i} style={width ? { width } : undefined} />
           ))}
         </colgroup>
-        <TableHeader>
+        <TableHeader className="max-md:sr-only">
           <TableRow className="hover:bg-transparent">
             <TableHead className="text-ink-sub">{headers.id}</TableHead>
             <TableHead className="text-ink-sub">{headers.date}</TableHead>
@@ -105,7 +108,7 @@ export default function PaymentTable({
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody className="max-md:block">
           {rows.map((row) => (
             <TableRow
               key={row.key}
@@ -117,31 +120,48 @@ export default function PaymentTable({
                   onSelect?.(row);
                 }
               }}
-              className="cursor-pointer border-b-0 hover:bg-surface-04"
+              className="cursor-pointer border-b-0 hover:bg-surface-04 max-md:mb-3 max-md:block max-md:rounded-lg max-md:bg-surface-04 max-md:p-3"
             >
               <TableCell
                 title={row.idFull || row.idText}
-                className="whitespace-nowrap font-semibold text-ink-strong"
+                data-label={headers.id}
+                className={`${CARD_CELL} whitespace-nowrap font-semibold text-ink-strong`}
               >
                 {row.idText}
               </TableCell>
-              <TableCell className="truncate text-ink-sub">
+              <TableCell
+                data-label={headers.date}
+                className={`${CARD_CELL} text-ink-sub`}
+              >
                 {row.dateText}
               </TableCell>
-              <TableCell className="truncate whitespace-normal text-ink-strong">
-                {row.productText}
-                {row.note && (
-                  <span className="ml-1.5 shrink-0 text-xs text-ink-sub">
-                    {row.note}
-                  </span>
-                )}
+              <TableCell
+                data-label={headers.product}
+                className={`${CARD_CELL} whitespace-normal text-ink-strong`}
+              >
+                <span>
+                  {row.productText}
+                  {row.note && (
+                    <span className="ml-1.5 shrink-0 text-xs text-ink-sub">
+                      {row.note}
+                    </span>
+                  )}
+                </span>
               </TableCell>
               {showAmount && (
-                <TableCell className="text-right text-ink-strong">
+                <TableCell
+                  data-label={headers.amount}
+                  className={`${CARD_CELL} text-right text-ink-strong`}
+                >
                   {row.amountText}
                 </TableCell>
               )}
-              <TableCell className="text-center">{renderStatus(row)}</TableCell>
+              <TableCell
+                data-label={headers.status}
+                className={`${CARD_CELL} text-center`}
+              >
+                {renderStatus(row)}
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>

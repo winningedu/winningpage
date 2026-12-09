@@ -1,6 +1,12 @@
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import MyServicesTab from "./MyServicesTab";
@@ -484,6 +490,24 @@ describe("MyServicesTab 만료일 표시", () => {
     expect(await screen.findAllByText("2026.01.01 ~ 2098.12.31")).toHaveLength(
       2,
     );
+  });
+
+  it("기간권 유효기간 상세 행 값은 잘리지 않고 줄바꿈된다", async () => {
+    state.grants = [periodGrant(new Date(2099, 0, 1))];
+    mockListDiagnosisReports.mockResolvedValue([]);
+
+    renderTab();
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: /2026\.01\.01 ~ 2098\.12\.31/,
+      }),
+    );
+
+    const value = within(await screen.findByRole("dialog")).getByText(
+      "2026.01.01 ~ 2098.12.31",
+    );
+    expect(value).not.toHaveClass("truncate");
+    expect(value).toHaveClass("break-keep", "wrap-anywhere", "min-w-0");
   });
 
   it("회차권 유효기간 상세는 마지막 이용일까지로 보인다", async () => {

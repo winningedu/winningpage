@@ -549,7 +549,7 @@ export default function RefundRequestModal({
         {/* 금액 3행 */}
         <div className="mt-6">
           <p
-            className="truncate text-[0.9375rem] font-semibold text-ink"
+            className="break-keep wrap-anywhere text-[0.9375rem] font-semibold text-ink"
             title={order.order_name ?? undefined}
           >
             {order.order_name}
@@ -600,7 +600,7 @@ export default function RefundRequestModal({
                 return (
                   <div key={line.order_item_id}>
                     <label
-                      className={`flex h-11 cursor-pointer items-center gap-3 rounded-xl border px-4 transition ${
+                      className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-4 py-2 transition ${
                         checked
                           ? "border-accent bg-surface-info"
                           : "border-line"
@@ -613,7 +613,7 @@ export default function RefundRequestModal({
                         onChange={() => toggleSelected(line.order_item_id)}
                         className="h-4 w-4 shrink-0 rounded border-line accent-accent"
                       />
-                      <span className="flex-1 truncate text-[0.875rem] text-ink">
+                      <span className="min-w-0 flex-1 break-keep wrap-anywhere text-[0.875rem] text-ink">
                         {line.item_name}
                       </span>
                       {!asStudent && (
