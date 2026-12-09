@@ -171,3 +171,51 @@ describe("admin_revenue_items 상태 말과 수동처리 환불 금액", () => {
     expect(sql).not.toMatch(/^\s*(grant|revoke|insert|update|delete)\b/im);
   });
 });
+
+describe("fn_my_order_status", () => {
+  const sql = migration("_my_order_status.sql");
+  const body = functionBody(sql, "fn_my_order_status");
+
+  test("주문 번호 목록을 받아 주문별 상태 말, 환불한 금액, 최대 환불 금액을 돌려준다", () => {
+    expect(body).not.toBe("");
+    expect(body).toMatch(
+      /fn_my_order_status\(p_order_ids text\[\]\) returns table \(order_id text, status_word text, refunded_amount integer, max_refund_amount integer\)/,
+    );
+    expect(body).toContain("fn_order_status_words(o.id)");
+    expect(body).toContain("fn_order_completed_refund_amount(o.id)");
+    expect(body).toContain("fn_refund_max_amount(o.id)");
+  });
+
+  test("보는 사람이 결제자, 학생, 학부모인 주문만 돌려준다", () => {
+    expect(body).toContain("o.id = any(p_order_ids)");
+    expect(body).toMatch(
+      /o\.user_id = auth\.uid\(\)[\s\S]*o\.student_profile_id = auth\.uid\(\)[\s\S]*o\.parent_profile_id = auth\.uid\(\)/,
+    );
+    expect(body).toContain(
+      "o.status in ('pending', 'paid', 'waiting_deposit', 'canceled', 'refunded')",
+    );
+  });
+
+  test("마이페이지는 띄어 쓴 말을 쓰고 일부 환불은 말로 돌려준다", () => {
+    for (const word of [
+      "결제 완료",
+      "환불 완료",
+      "일부 환불",
+      "입금 기한 만료",
+      "결제 취소",
+      "환불 대기",
+    ]) {
+      expect(body).toContain(`'${word}'`);
+    }
+  });
+
+  test("로그인한 사용자만 부르고 anon 은 막는다", () => {
+    expect(sql).toMatch(
+      /^revoke all on function public\.fn_my_order_status\(text\[\]\) from public, anon, authenticated;$/m,
+    );
+    expect(sql).toMatch(
+      /^grant execute on function public\.fn_my_order_status\(text\[\]\) to authenticated;$/m,
+    );
+    expect(sql).not.toMatch(/^\s*(insert|update|delete)\b/im);
+  });
+});
