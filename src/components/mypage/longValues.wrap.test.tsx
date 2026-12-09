@@ -9,12 +9,26 @@ vi.mock("./bundleComposition", () => ({
 
 import InfoRowList from "./modal/InfoRowList";
 import OrderAmountBreakdown from "./OrderAmountBreakdown";
+import ReceiptModal from "./ReceiptModal";
 
 const LONG = "가나다라마바사아자차카타파하".repeat(8);
 
 describe("긴 값 줄바꿈", () => {
   it("InfoRowList 값은 잘리지 않고 줄바꿈된다", () => {
     render(<InfoRowList rows={[{ label: "상품명", value: LONG }]} />);
+
+    const value = screen.getByText(LONG);
+    expect(value).not.toHaveClass("truncate");
+    expect(value).toHaveClass("break-keep", "min-w-0");
+  });
+
+  it("ReceiptModal 상품명 값은 잘리지 않고 줄바꿈된다", () => {
+    render(
+      <ReceiptModal
+        open
+        order={{ order_name: LONG, amount: 1000, method: "카드" }}
+      />,
+    );
 
     const value = screen.getByText(LONG);
     expect(value).not.toHaveClass("truncate");
