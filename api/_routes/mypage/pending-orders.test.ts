@@ -1,5 +1,5 @@
 // GET /api/mypage/pending-orders: 학부모가 받은 결제 요청 목록(ParentPaymentsTab 의 결제 신청하기 섹션).
-// 조회는 옛 브라우저 조회와 같은 사슬이다. 옛 조회와 다른 점: 조회 오류는 빈 목록으로 삼키지 않고 500 이다(화면은 이전 목록을 그대로 둔다).
+// 조회는 옛 브라우저 조회와 같은 사슬이다. 각 요청에는 자녀가 본인 명의로 결제할 수 있는지(student_can_pay_alone, 만 14세 이상)를 DB 함수로 확인해 붙인다. 옛 조회와 다른 점: 조회 오류는 빈 목록으로 삼키지 않고 500 이다(화면은 이전 목록을 그대로 둔다).
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
@@ -8,6 +8,7 @@ import {
   GOOD_TOKEN,
   kit,
   ME,
+  SERVICE_ROLE,
 } from "../../_lib/mypage/mypage.testkit.js";
 
 vi.mock("../../_lib/supabaseAdmin.js", () => ({
@@ -77,11 +78,14 @@ describe("GET /api/mypage/pending-orders", () => {
 
   test("옛 브라우저 조회와 같은 사슬로 호출자 토큰의 클라이언트가 읽는다", async () => {
     kit.rows.orders = { data: [ROW], error: null };
+    kit.adminRpc.fn_student_can_pay_alone = { data: true, error: null };
 
     const r = await call("GET");
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ items: [ROW] });
+    expect(r.body).toEqual({
+      items: [{ ...ROW, student_can_pay_alone: true }],
+    });
     expect(kit.calls).toEqual([
       {
         token: GOOD_TOKEN,
@@ -95,7 +99,69 @@ describe("GET /api/mypage/pending-orders", () => {
           ["order", ["created_at", { ascending: false }]],
         ],
       },
+      {
+        token: SERVICE_ROLE,
+        kind: "rpc",
+        name: "fn_student_can_pay_alone",
+        args: { p_student_id: "s1" },
+        chain: [],
+      },
     ]);
+  });
+
+  test("자녀마다 한 번만 확인하고 자녀별 결과를 각 요청에 붙인다", async () => {
+    kit.rows.orders = {
+      data: [
+        { ...ROW, id: "o1" },
+        { ...ROW, id: "o2", student_profile_id: "s2" },
+        { ...ROW, id: "o3" },
+      ],
+      error: null,
+    };
+    kit.adminRpc.fn_student_can_pay_alone = (args) => ({
+      data: (args as { p_student_id: string }).p_student_id === "s1",
+      error: null,
+    });
+
+    const r = await call("GET");
+
+    expect(r.status).toBe(200);
+    expect(
+      r.body.items.map(
+        (item: { id: string; student_can_pay_alone: boolean }) => [
+          item.id,
+          item.student_can_pay_alone,
+        ],
+      ),
+    ).toEqual([
+      ["o1", true],
+      ["o2", false],
+      ["o3", true],
+    ]);
+    expect(
+      kit.calls.filter((call) => call.kind === "rpc").map((call) => call.args),
+    ).toEqual([{ p_student_id: "s1" }, { p_student_id: "s2" }]);
+  });
+
+  test("확인이 true 가 아니면 false 로 붙는다", async () => {
+    kit.rows.orders = { data: [ROW], error: null };
+    kit.adminRpc.fn_student_can_pay_alone = { data: null, error: null };
+
+    const r = await call("GET");
+
+    expect(r.body.items[0].student_can_pay_alone).toBe(false);
+  });
+
+  test("확인 RPC 오류는 500 이다", async () => {
+    kit.rows.orders = { data: [ROW], error: null };
+    kit.adminRpc.fn_student_can_pay_alone = {
+      data: null,
+      error: new Error("boom"),
+    };
+
+    const r = await call("GET");
+
+    expect(r.status).toBe(500);
   });
 
   test("결제 요청이 없으면 빈 목록이다", async () => {
@@ -105,6 +171,7 @@ describe("GET /api/mypage/pending-orders", () => {
 
     expect(r.status).toBe(200);
     expect(r.body).toEqual({ items: [] });
+    expect(kit.calls.some((call) => call.kind === "rpc")).toBe(false);
   });
 
   test("조회 오류는 500 이다", async () => {

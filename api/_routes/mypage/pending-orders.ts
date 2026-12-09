@@ -4,6 +4,7 @@
 // 학부모가 받은 결제 요청(결제 대기 주문) 목록. 계약은 shared/mypage/pending-orders.ts 다.
 // 옛 브라우저 조회(ParentPaymentsTab)와 같은 조건이다: parent_profile_id 가 본인, status 가 pending, approval_status 가 requested 또는 approved, 최신순.
 // 호출자 토큰의 클라이언트로 읽어 orders RLS 가 그대로 적용된다.
+// 각 요청에 student_can_pay_alone 을 붙인다. RLS 로 걸러진 행의 자녀(student_profile_id)마다 한 번씩 서비스 롤로 fn_student_can_pay_alone 을 부른다(나이 계산은 DB 에서만 한다).
 //
 //   200 { items }   401 UNAUTHENTICATED   500
 
@@ -15,6 +16,10 @@ import { user } from "../../_lib/hono/user.js";
 import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
 
 type PendingOrdersBody = z.output<typeof pendingOrdersResponse>;
+type PendingRow = Omit<
+  PendingOrdersBody["items"][number],
+  "student_can_pay_alone"
+>;
 
 const guard = user({
   unhandledMessage: "결제 요청을 불러오지 못했습니다.",
@@ -36,8 +41,24 @@ export const pendingOrders = userFactory
       .eq("status", "pending")
       .in("approval_status", ["requested", "approved"])
       .order("created_at", { ascending: false })
-      .overrideTypes<PendingOrdersBody["items"], { merge: false }>();
+      .overrideTypes<PendingRow[], { merge: false }>();
     if (error) throw error;
-    return c.json({ items: data } satisfies PendingOrdersBody);
+    const studentIds = [...new Set(data.map((row) => row.student_profile_id))];
+    const answers = await Promise.all(
+      studentIds.map(async (id) => {
+        const { data: canPay, error: rpcError } = await c.var.supabaseAdmin.rpc(
+          "fn_student_can_pay_alone",
+          { p_student_id: id },
+        );
+        if (rpcError) throw rpcError;
+        return [id, canPay === true] as const;
+      }),
+    );
+    const canPayAlone = new Map(answers);
+    const items = data.map((row) => ({
+      ...row,
+      student_can_pay_alone: canPayAlone.get(row.student_profile_id) === true,
+    }));
+    return c.json({ items } satisfies PendingOrdersBody);
   })
   .all("/", methodNotAllowed("GET"));
