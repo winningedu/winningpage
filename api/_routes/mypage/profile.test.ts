@@ -251,6 +251,26 @@ describe("PATCH /api/mypage/profile 생년월일", () => {
     }
   });
 
+  test.each([
+    ["WC160", 403, "NOT_STUDENT"],
+    ["WC159", 400, "VALIDATION_FAILED"],
+    ["WC161", 400, "BIRTH_DATE_NOT_UNDER14"],
+  ])(
+    "DB 가 생년월일 첫 입력을 %s 로 거절하면 %i %s 로 옮긴다",
+    async (sqlstate, status, code) => {
+      readRow();
+      kit.writes.profiles = {
+        data: null,
+        error: Object.assign(new Error("rule"), { code: sqlstate }),
+      };
+
+      const r = await call("PATCH", { birth_date: "2010-03-04" });
+
+      expect(r.status).toBe(status);
+      expect(r.body).toMatchObject({ code });
+    },
+  );
+
   test("생년월일 없이 보낸 저장은 본인 행을 미리 읽지 않는다", async () => {
     const r = await call("PATCH", { school_name: "x" });
 

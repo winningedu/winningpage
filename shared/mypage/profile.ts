@@ -55,4 +55,6 @@ export const PROFILE_CODE = {
   NOT_STUDENT: "NOT_STUDENT",
   /** 이미 생년월일이 있어 바꿀 수 없다. 409. */
   BIRTH_DATE_LOCKED: "BIRTH_DATE_LOCKED",
+  /** 법정대리인 본인확인으로 가입한 학생이 그 확인 날짜에 만 14세 이상이 되는 날짜를 넣었다. 400. */
+  BIRTH_DATE_NOT_UNDER14: "BIRTH_DATE_NOT_UNDER14",
 } as const;

@@ -8,10 +8,11 @@
 //
 //   GET   200 본인 행(화면용 칸만)   404 NOT_FOUND   500
 //   PATCH 200 저장한 칸              400 VALIDATION_FAILED(허용 밖 칸, 빈 본문, 올바르지 않은 시간대, 오늘 이후의 생년월일)
-//                                    403 NOT_STUDENT(생년월일은 학생만)   409 BIRTH_DATE_LOCKED(이미 값이 있음)   500
+//                                    403 NOT_STUDENT(생년월일은 학생만)   409 BIRTH_DATE_LOCKED(이미 값이 있음)
+//                                    400 BIRTH_DATE_NOT_UNDER14(법정대리인 본인확인으로 가입한 학생에게 맞지 않는 날짜)   500
 // 생년월일은 학생이 비어 있을 때 한 번만 넣는다. 저장 전에 본인 행(member_type, birth_date, time_zone)을 읽어 가리고,
 // "과거인가" 는 그 행에 저장된 시간대의 오늘로 비교한다. 읽고 쓰는 사이에 다른 요청이 먼저 넣는 경쟁은
-// 트리거 fn_profiles_lock_identity_fields 가 마지막으로 막는다(그 드문 경우는 500).
+// 트리거 fn_profiles_lock_identity_fields 가 마지막으로 막는다(이미 값이 있는 경쟁은 500, 학생만, 오늘 이전, 법정대리인 본인확인 규칙은 WC160, WC159, WC161 을 위 코드로 옮긴다).
 
 import type { z } from "zod";
 import { PROBLEM_CODE } from "../../../shared/http/codes.js";
@@ -41,6 +42,27 @@ const guard = user({
 
 const PROFILE_COLUMNS =
   "id, name, email, phone, guardian_phone, region, school_type, school_name, member_type, role, birth_date, gender, time_zone, marketing_agreed, ads_agreed";
+
+const BIRTH_DATE_PROBLEMS: Record<string, ProblemError> = {
+  WC160: new ProblemError(
+    403,
+    "생년월일은 학생 계정만 입력할 수 있습니다.",
+    PROFILE_CODE.NOT_STUDENT,
+  ),
+  WC159: new ProblemError(
+    400,
+    "생년월일은 오늘보다 앞선 날짜여야 합니다.",
+    PROBLEM_CODE.VALIDATION_FAILED,
+  ),
+  WC161: new ProblemError(
+    400,
+    "법정대리인 본인확인으로 가입한 학생은 만 14세 미만이 되는 생년월일만 입력할 수 있습니다.",
+    PROFILE_CODE.BIRTH_DATE_NOT_UNDER14,
+  ),
+};
+
+const birthDateProblem = (code: string | undefined) =>
+  code === undefined ? undefined : BIRTH_DATE_PROBLEMS[code];
 
 export const profile = userFactory
   .createApp()
@@ -115,7 +137,8 @@ export const profile = userFactory
       },
       { onConflict: "id" },
     );
-    if (error) throw error;
+    // DB 트리거(fn_profiles_lock_identity_fields)가 생년월일 첫 입력 규칙을 마지막으로 지킨다. 라우트 검사를 거치지 않은 경쟁에도 같은 거절을 준다.
+    if (error) throw birthDateProblem(error.code) ?? error;
     return c.json(body satisfies z.output<typeof updateProfileResponse>);
   })
   .all("/", methodNotAllowed("GET", "PATCH"));
