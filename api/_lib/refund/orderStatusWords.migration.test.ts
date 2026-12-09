@@ -299,3 +299,38 @@ describe("처리 중 수동처리 다시 시도와 실패로 닫기", () => {
     expect(sql).not.toMatch(/^\s*(insert|delete)\b/im);
   });
 });
+
+describe("admin_revenue_items 처리 중 수동처리 칸", () => {
+  const sql = migration("_revenue_view_processing_manual_refund.sql");
+
+  test("직전 정의의 칸 뒤 맨 끝에 처리 중 칸을 붙인다", () => {
+    expect(sql).toMatch(
+      /CREATE OR REPLACE VIEW "public"\."admin_revenue_items" WITH \("security_invoker"='on'\)/,
+    );
+    const columns = [
+      '"status_partial"',
+      '"has_processing_manual_refund"',
+      '"processing_manual_refund_window_key"',
+    ];
+    const positions = columns.map((column) => sql.indexOf(` AS ${column}`));
+    expect(positions.every((position) => position > 0)).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+  });
+
+  test("처리 중 줄은 주문마다 하나이고 그 줄의 창 키를 싣는다", () => {
+    expect(sql).toMatch(
+      /"public"\."manual_refunds" "pm"[\s\S]*"pm"\."status" = 'processing'::"text"/,
+    );
+    expect(sql).toMatch(
+      /"pr"\."window_key" AS "processing_manual_refund_window_key"/,
+    );
+    expect(sql).toMatch(
+      /\("pr"\."window_key" IS NOT NULL\) AS "has_processing_manual_refund"/,
+    );
+  });
+
+  test("앞선 칸과 권한, 데이터 문장은 건드리지 않는다", () => {
+    expect(sql).toContain('"sw"."partial" AS "status_partial"');
+    expect(sql).not.toMatch(/^\s*(grant|revoke|insert|update|delete)\b/im);
+  });
+});
