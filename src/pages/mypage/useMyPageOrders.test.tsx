@@ -25,6 +25,7 @@ const ORDER = {
   id: "order_1_abc",
   order_name: "위닝 목표관리",
   amount: 1000,
+  created_at: "2026-11-01T00:00:00Z",
   paid_at: "2026-11-02T00:00:00Z",
   status: "paid",
   approval_status: "approved",

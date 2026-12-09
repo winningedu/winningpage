@@ -2,7 +2,10 @@ import OrderContractDetails from "@/components/checkout/OrderContractDetails";
 import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
 import OrderAmountBreakdown from "@/components/mypage/OrderAmountBreakdown";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import type { CashReceiptInfo } from "@/hooks/usePaymentConfirmation";
+import type {
+  CashReceiptInfo,
+  VirtualAccountInfo,
+} from "@/hooks/usePaymentConfirmation";
 import MyPageModalShell from "./MyPageModalShell";
 import InfoRowList from "./modal/InfoRowList";
 import ModalFooter from "./modal/ModalFooter";
@@ -45,6 +48,10 @@ const STATUS_TEXT: Record<string, string> = {
   // 재사용한다(신규 어휘를 만들지 않는다).
   enrollment_requested: "승인 필요",
   enrollment_approved: "결제 대기",
+  // 동의만 한 주문의 문구. 목록 배지(PaymentStatusBadge)와 같은 말이다.
+  parent_student_paid: "학생 결제 완료",
+  parent_consented: "동의함(학생 결제 대기)",
+  student_consent_pay: "학부모 동의 완료, 결제하기",
 };
 
 function formatApprovedAtDetail(
@@ -61,6 +68,21 @@ function formatApprovedAtDetail(
   return `${y}. ${m}. ${day}. ${hh}:${mm}`;
 }
 
+// 결제자는 결제한 사람(orders.user_id)이다. 동의만 한 주문(consent_only)은 학생, 학부모 결제 주문은 학부모다.
+// 승인된 결제나 발급된 가상계좌가 있기 전에는 아직 정해지지 않았으니 "-"다(동의 전 user_id 는 학부모다).
+function payerText(
+  order: {
+    paid_at?: string | null;
+    approval_method?: string | null;
+    virtual_account?: VirtualAccountInfo | null;
+  },
+  parentName?: string,
+) {
+  if (!order.paid_at && !order.virtual_account) return "-";
+  if (order.approval_method === "consent_only") return "본인";
+  return parentName ? `${parentName} 학부모님` : "학부모님";
+}
+
 type PaymentOrder = {
   id: string;
   method?: string | null;
@@ -70,6 +92,9 @@ type PaymentOrder = {
   vat?: number | string | null;
   amount: number;
   reject_reason?: string | null;
+  // parent_pays 학부모 결제, consent_only 학부모가 동의만 하고 학생이 결제.
+  approval_method?: string | null;
+  virtual_account?: VirtualAccountInfo | null;
   order_items?: {
     name: string;
     list_price?: number;
@@ -139,8 +164,8 @@ export default function PaymentDetailModal({
           value: studentName ? `${studentName}(학생)` : "학생 본인",
         },
         {
-          label: "결제담당",
-          value: parentName ? `${parentName} 학부모님` : "학부모님",
+          label: "결제자",
+          value: payerText(order, parentName),
         },
         // 결제 전이면 아직 없다 — 대시로 둔다(0원·미정 같은 값을 만들지 않는다).
         {

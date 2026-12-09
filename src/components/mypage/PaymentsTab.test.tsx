@@ -1,4 +1,4 @@
-// 학생 신청 내역 탭: 신청 상세 모달의 신청자, 결제담당 이름을 /api/mypage/* 로 읽는다.
+// 학생 신청 내역 탭: 신청 상세 모달의 신청자, 결제자 이름을 /api/mypage/* 로 읽는다.
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -112,9 +112,18 @@ beforeEach(() => {
   });
 });
 
-describe("PaymentsTab 신청자와 결제담당 이름", () => {
+// 학부모가 결제한 주문이다. 결제자 행은 승인된 결제가 있을 때만 값을 보인다.
+const PARENT_PAID_ORDER = {
+  ...ORDER,
+  status: "paid",
+  approval_status: "approved",
+  approval_method: "parent_pays",
+  paid_at: "2026-11-02T01:00:00Z",
+};
+
+describe("PaymentsTab 신청자와 결제자 이름", () => {
   it("본인 이름과 연결된 학부모 이름을 서버 경로로 읽어 상세 모달에 보여준다", async () => {
-    renderTab();
+    renderTab([PARENT_PAID_ORDER]);
     await vi.waitFor(() =>
       expect(mocks.get).toHaveBeenCalledWith(
         "mypage/student-parent",
@@ -127,12 +136,12 @@ describe("PaymentsTab 신청자와 결제담당 이름", () => {
     expect(screen.getByText("김학부모 학부모님")).toBeInTheDocument();
   });
 
-  it("학부모 조회가 실패해도 본인 이름은 보여주고 결제담당은 기본 문구다", async () => {
+  it("학부모 조회가 실패해도 본인 이름은 보여주고 결제자는 기본 문구다", async () => {
     mocks.get.mockImplementation(async (path: string) => {
       if (path === "mypage/profile") return PROFILE;
       throw new ApiError({ status: 500, code: "X", detail: "boom" });
     });
-    renderTab();
+    renderTab([PARENT_PAID_ORDER]);
     await vi.waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(2));
     fireEvent.click(screen.getByText("위닝 목표관리"));
 
