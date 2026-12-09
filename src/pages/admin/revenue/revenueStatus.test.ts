@@ -11,10 +11,6 @@ const row = (patch: Partial<Parameters<typeof revenueStatusWord>[0]> = {}) => ({
   has_live_pass: true,
   all_passes_revoked: false,
   max_refund_amount: 8000,
-  status_word: "결제 완료",
-  status_partial: false,
-  has_processing_manual_refund: false,
-  processing_manual_refund_window_key: null,
   ...patch,
 });
 
@@ -56,10 +52,6 @@ describe("revenueStatusWord 결제완료와 환불대기", () => {
           has_cash_pending: true,
           has_live_pass: false,
           max_refund_amount: 0,
-          status_word: "결제 완료",
-          status_partial: false,
-          has_processing_manual_refund: false,
-          processing_manual_refund_window_key: null,
         }),
       ),
     ).toEqual({ label: "결제완료", partial: false });
@@ -81,10 +73,6 @@ describe("revenueStatusWord 환불완료", () => {
         row({
           has_live_pass: false,
           max_refund_amount: 0,
-          status_word: "결제 완료",
-          status_partial: false,
-          has_processing_manual_refund: false,
-          processing_manual_refund_window_key: null,
           has_ledger_row: true,
           order_refunded_amount: 8000,
         }),
@@ -96,10 +84,6 @@ describe("revenueStatusWord 환불완료", () => {
     const done = {
       has_live_pass: false,
       max_refund_amount: 0,
-      status_word: "결제 완료",
-      status_partial: false,
-      has_processing_manual_refund: false,
-      processing_manual_refund_window_key: null,
       has_ledger_row: true,
     };
     expect(

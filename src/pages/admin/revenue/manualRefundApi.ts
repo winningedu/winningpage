@@ -90,3 +90,15 @@ export async function completeManualCashRefund(
   call.done();
   return result;
 }
+
+/** 처리 중 줄을 저장된 내용 그대로 다시 시도한다. 서버가 창 키로 결제사의 취소를 이어받으므로 Idempotency-Key 는 싣지 않는다. */
+export function resumeManualRefund(windowKey: string) {
+  return api.post(`${BASE}/${windowKey}/resume`).json(manualRefundRowSchema);
+}
+
+/** 결제사에서 이 창의 취소를 먼저 찾아 보고, 없다고 확인될 때만 서버가 실패로 닫는다. */
+export function failManualRefundAfterLookup(windowKey: string) {
+  return api
+    .post(`${BASE}/${windowKey}/fail-after-lookup`)
+    .json(manualRefundRowSchema);
+}

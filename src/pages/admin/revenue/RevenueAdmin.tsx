@@ -26,6 +26,7 @@ import {
 } from "@/pages/admin/revenue/api";
 import ManualRefundDialog from "@/pages/admin/revenue/ManualRefundDialog";
 import PeriodPicker from "@/pages/admin/revenue/PeriodPicker";
+import ProcessingRefundDialog from "@/pages/admin/revenue/ProcessingRefundDialog";
 import {
   approvalLabel,
   paymentMethodLabel,
@@ -176,6 +177,10 @@ export default function RevenueAdmin() {
   // REV-01#17 수동처리. 환불 신청 메뉴의 수정 권한이 있을 때만 버튼이 보이고, 서버도 같은 권한으로 막는다.
   const canProcessRefund = useCanEditMenu("refundRequests");
   const [manualOrderId, setManualOrderId] = useState<string | null>(null);
+  // 처리 중 수동처리 줄의 창 키. 다시 시도와 실패로 닫기 창을 연다.
+  const [processingWindowKey, setProcessingWindowKey] = useState<string | null>(
+    null,
+  );
   // REV-01#17 환불대기 줄의 승인하기. 학부모 승인이 끝난 열린 신청의 환불 금액 계산 창을 연다.
   const [approveRequestId, setApproveRequestId] = useState<number | null>(null);
 
@@ -307,6 +312,14 @@ export default function RevenueAdmin() {
         <ManualRefundDialog
           orderId={manualOrderId}
           onClose={() => setManualOrderId(null)}
+          onChanged={refreshAfterManualRefund}
+        />
+      )}
+
+      {processingWindowKey !== null && (
+        <ProcessingRefundDialog
+          windowKey={processingWindowKey}
+          onClose={() => setProcessingWindowKey(null)}
           onChanged={refreshAfterManualRefund}
         />
       )}
@@ -581,6 +594,26 @@ export default function RevenueAdmin() {
                               승인하기
                             </Button>
                           )}
+                        {row.has_processing_manual_refund &&
+                          (canProcessRefund &&
+                          row.processing_manual_refund_window_key !== null ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setProcessingWindowKey(
+                                  row.processing_manual_refund_window_key,
+                                )
+                              }
+                            >
+                              처리 중
+                            </Button>
+                          ) : (
+                            <span className="text-sm text-ink-sub">
+                              처리 중
+                            </span>
+                          ))}
                         {canProcessRefund && row.manual_refund_available && (
                           <Button
                             type="button"
