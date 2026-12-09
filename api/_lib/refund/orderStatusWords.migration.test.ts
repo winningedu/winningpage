@@ -96,3 +96,36 @@ describe("fn_order_status_words", () => {
     expect(sql).not.toMatch(/^\s*(insert|update|delete)\b/im);
   });
 });
+
+describe("상태 말 함수를 부르는 환불 완료 처리", () => {
+  const sql = migration("_order_status_words_callers.sql");
+
+  test("fn_complete_refund 는 상태 말이 환불완료일 때만 주문을 환불로 닫고 권한 확인을 그대로 둔다", () => {
+    const body = functionBody(sql, "fn_complete_refund");
+    expect(body).not.toBe("");
+    expect(body).toMatch(
+      /if not public\.fn_admin_can\('refundRequests', 'edit'\) then/,
+    );
+    expect(body).toMatch(
+      /fn_order_status_words\(v_row\.order_id\)[\s\S]*= '환불완료'[\s\S]*set status = 'refunded'/,
+    );
+    expect(body).not.toMatch(
+      /program_access_grants g\s+where g\.order_id = v_row\.order_id and g\.revoked_at is null/,
+    );
+  });
+
+  test("fn_manual_refund_apply_completion 도 같은 함수로 주문을 환불로 닫고 거둔 뒤에 본다", () => {
+    const body = functionBody(sql, "fn_manual_refund_apply_completion");
+    expect(body).toMatch(
+      /fn_revoke_program_access_for_order[\s\S]*fn_order_status_words\(p_order_id\)[\s\S]*= '환불완료'[\s\S]*set status = 'refunded'/,
+    );
+    expect(body).not.toMatch(
+      /not exists \(\s+select 1\s+from public\.program_access_grants/,
+    );
+  });
+
+  test("시그니처가 같아 권한 부여는 그대로 두고 데이터 문장이 없다", () => {
+    expect(sql).not.toMatch(/^\s*(grant|revoke)\b/im);
+    expect(sql).not.toMatch(/^\s*(insert|delete)\b/im);
+  });
+});
