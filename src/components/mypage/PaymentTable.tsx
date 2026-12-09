@@ -28,6 +28,9 @@ import {
 // 보이면 안 된다(2026-08-13 확정 정책 불변, 형식만 통일). 열 자체를 숨김
 // 처리(CSS)하는 대신 렌더하지 않는다 — DOM에 금액이 아예 없어야 값이 실수로
 // 새는 경로(접근성 트리·검색 등)를 원천 차단한다. 학부모 5열은 그대로 둔다.
+// 모바일 카드에서 셀 하나는 "라벨 + 값" 한 줄이다. 다섯 셀이 같은 규칙을 쓴다.
+const CARD_CELL =
+  "max-md:flex max-md:gap-3 max-md:whitespace-normal max-md:text-left max-md:px-0 max-md:py-1 max-md:before:content-[attr(data-label)] max-md:before:w-20 max-md:before:shrink-0 max-md:before:text-ink-sub max-md:break-keep max-md:wrap-anywhere";
 const COL_WIDTHS = ["14rem", "7rem", undefined, "7rem", "8rem"];
 const COL_WIDTHS_NO_AMOUNT = ["14rem", "7rem", undefined, "8rem"];
 
@@ -122,19 +125,19 @@ export default function PaymentTable({
               <TableCell
                 title={row.idFull || row.idText}
                 data-label={headers.id}
-                className="max-md:flex max-md:gap-3 max-md:whitespace-normal max-md:text-left max-md:px-0 max-md:py-1 max-md:before:content-[attr(data-label)] max-md:before:w-20 max-md:before:shrink-0 max-md:before:text-ink-sub max-md:break-keep max-md:wrap-anywhere whitespace-nowrap font-semibold text-ink-strong"
+                className={`${CARD_CELL} whitespace-nowrap font-semibold text-ink-strong`}
               >
                 {row.idText}
               </TableCell>
               <TableCell
                 data-label={headers.date}
-                className="max-md:flex max-md:gap-3 max-md:whitespace-normal max-md:text-left max-md:px-0 max-md:py-1 max-md:before:content-[attr(data-label)] max-md:before:w-20 max-md:before:shrink-0 max-md:before:text-ink-sub max-md:break-keep max-md:wrap-anywhere text-ink-sub"
+                className={`${CARD_CELL} text-ink-sub`}
               >
                 {row.dateText}
               </TableCell>
               <TableCell
                 data-label={headers.product}
-                className="max-md:flex max-md:gap-3 max-md:whitespace-normal max-md:text-left max-md:px-0 max-md:py-1 max-md:before:content-[attr(data-label)] max-md:before:w-20 max-md:before:shrink-0 max-md:before:text-ink-sub max-md:break-keep max-md:wrap-anywhere whitespace-normal text-ink-strong"
+                className={`${CARD_CELL} whitespace-normal text-ink-strong`}
               >
                 <span>
                   {row.productText}
@@ -148,14 +151,14 @@ export default function PaymentTable({
               {showAmount && (
                 <TableCell
                   data-label={headers.amount}
-                  className="max-md:flex max-md:gap-3 max-md:whitespace-normal max-md:text-left max-md:px-0 max-md:py-1 max-md:before:content-[attr(data-label)] max-md:before:w-20 max-md:before:shrink-0 max-md:before:text-ink-sub max-md:break-keep max-md:wrap-anywhere text-right text-ink-strong"
+                  className={`${CARD_CELL} text-right text-ink-strong`}
                 >
                   {row.amountText}
                 </TableCell>
               )}
               <TableCell
                 data-label={headers.status}
-                className="max-md:flex max-md:gap-3 max-md:whitespace-normal max-md:text-left max-md:px-0 max-md:py-1 max-md:before:content-[attr(data-label)] max-md:before:w-20 max-md:before:shrink-0 max-md:before:text-ink-sub max-md:break-keep max-md:wrap-anywhere text-center"
+                className={`${CARD_CELL} text-center`}
               >
                 {renderStatus(row)}
               </TableCell>
