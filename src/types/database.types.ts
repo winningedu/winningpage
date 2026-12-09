@@ -9415,6 +9415,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      fn_age_14_reached: {
+        Args: { p_birth: string; p_on: string };
+        Returns: boolean;
+      };
       fn_agree_payment_terms: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
