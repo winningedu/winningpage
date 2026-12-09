@@ -19,7 +19,7 @@ interface Order extends MyOrder {
 // 결제 내역 + 환불 신청 내역. user가 정해지면 서버 경로(GET /api/mypage/orders) 한 번으로 두 목록을 읽고,
 // reload는 결제/환불 관련 액션(환불 신청, 환불 응답 등) 후 두 목록을 함께 다시 불러올 때 쓴다,
 // 환불만 갱신하면 지난 결제내역의 상태 배지·주문 상태가 stale 로 남는다.
-// 읽기에 실패하면 빈 목록이다(이 화면은 오류 안내가 없다).
+// 읽기에 실패하면 목록은 비고 loadError 가 켜진다. 화면은 빈 상태 대신 오류 안내를 보여야 한다.
 // 조회 조건(쌍 구조 두 축, 상태 목록, 정렬)은 서버 api/_routes/mypage/orders.ts 에 있다.
 export function useMyPageOrders(user: SessionUser | null) {
   const query = useQuery({
@@ -50,6 +50,7 @@ export function useMyPageOrders(user: SessionUser | null) {
   return {
     orders,
     refunds: query.data?.refunds ?? [],
+    loadError: query.isError,
     reload: () => query.refetch(),
   };
 }

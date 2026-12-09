@@ -106,6 +106,22 @@ describe("useMyPageOrders", () => {
     expect(result.current.refunds).toEqual([]);
   });
 
+  it("응답이 계약과 맞지 않으면 빈 목록이 아니라 읽기 실패로 알린다", async () => {
+    mocks.get.mockResolvedValue({ orders: [{ id: 1 }], refunds: [] });
+    const { result } = renderHook(() => useMyPageOrders(USER), { wrapper });
+
+    await waitFor(() => expect(result.current.loadError).toBe(true));
+    expect(result.current.orders).toEqual([]);
+  });
+
+  it("읽기에 성공하면 읽기 실패가 아니다", async () => {
+    mocks.get.mockResolvedValue({ orders: [ORDER], refunds: [] });
+    const { result } = renderHook(() => useMyPageOrders(USER), { wrapper });
+
+    await waitFor(() => expect(result.current.orders).toHaveLength(1));
+    expect(result.current.loadError).toBe(false);
+  });
+
   it("reload 는 두 목록을 함께 다시 읽는다", async () => {
     mocks.get.mockResolvedValue({ orders: [ORDER], refunds: [] });
     const { result } = renderHook(() => useMyPageOrders(USER), { wrapper });
