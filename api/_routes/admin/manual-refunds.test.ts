@@ -577,9 +577,14 @@ describe("POST / 카드", () => {
     expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
       "fn_manual_refund_reserve",
       "fn_manual_refund_record_reply",
+      "fn_manual_refund_record_reply",
       "fn_manual_refund_finalize",
     ]);
     expect(userRecorder.rpcCalls[1]?.args).toEqual({
+      p_window_key: WINDOW_KEY,
+      p_reply: { status: null, sent_at: expect.any(String) },
+    });
+    expect(userRecorder.rpcCalls[2]?.args).toEqual({
       p_window_key: WINDOW_KEY,
       p_reply: { status: 200 },
     });
@@ -612,9 +617,14 @@ describe("POST / 카드", () => {
     expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
       "fn_manual_refund_reserve",
       "fn_manual_refund_record_reply",
+      "fn_manual_refund_record_reply",
       "fn_manual_refund_fail",
     ]);
     expect(userRecorder.rpcCalls[1]?.args).toEqual({
+      p_window_key: WINDOW_KEY,
+      p_reply: { status: null, sent_at: expect.any(String) },
+    });
+    expect(userRecorder.rpcCalls[2]?.args).toEqual({
       p_window_key: WINDOW_KEY,
       p_reply: {
         status: 403,
@@ -649,11 +659,60 @@ describe("POST / 카드", () => {
       expect(problemCode(r.body)).toBe("MANUAL_REFUND_TOSS_OUTCOME_UNKNOWN");
       expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual(
         _name === "네트워크 오류"
-          ? ["fn_manual_refund_reserve"]
-          : ["fn_manual_refund_reserve", "fn_manual_refund_record_reply"],
+          ? ["fn_manual_refund_reserve", "fn_manual_refund_record_reply"]
+          : [
+              "fn_manual_refund_reserve",
+              "fn_manual_refund_record_reply",
+              "fn_manual_refund_record_reply",
+            ],
       );
+      // 보냄 표시는 어떤 결과든 남는다. 네트워크 오류면 표시가 마지막 기록이라 결과 불명으로 읽힌다.
+      expect(userRecorder.rpcCalls[1]?.args).toEqual({
+        p_window_key: WINDOW_KEY,
+        p_reply: { status: null, sent_at: expect.any(String) },
+      });
     },
   );
+
+  test("토스 취소를 보내기 전에 보냄 표시를 먼저 남긴다", async () => {
+    const callsAtCancel: string[][] = [];
+    toss({
+      lookup: () =>
+        tossReply(200, { status: "DONE", balanceAmount: 90000, cancels: null }),
+      cancel: () => {
+        callsAtCancel.push(userRecorder.rpcCalls.map((call) => call.name));
+        return tossReply(200, { cancels: [CANCEL_ENTRY] });
+      },
+    });
+    setup();
+
+    await post();
+
+    expect(callsAtCancel).toEqual([
+      ["fn_manual_refund_reserve", "fn_manual_refund_record_reply"],
+    ]);
+  });
+
+  test("보냄 표시를 남기지 못하면 토스에 취소를 보내지 않고 오류를 돌려준다", async () => {
+    rpcs.fn_manual_refund_record_reply = () => ({
+      data: null,
+      error: { code: "XX000" },
+    });
+    toss({
+      lookup: () =>
+        tossReply(200, { status: "DONE", balanceAmount: 90000, cancels: null }),
+      cancel: () => tossReply(200, { cancels: [CANCEL_ENTRY] }),
+    });
+    setup();
+
+    const r = await post();
+
+    expect(r.status).toBe(500);
+    expect(cancelCalls()).toHaveLength(0);
+    expect(userRecorder.rpcCalls.map((call) => call.name)).not.toContain(
+      "fn_manual_refund_finalize",
+    );
+  });
 
   test("끊겼던 요청을 같은 창 키로 다시 보내면 토스에 이미 있는 취소로 확정하고 취소를 다시 보내지 않는다", async () => {
     toss({
@@ -747,8 +806,9 @@ describe("POST / 카드", () => {
       expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
         "fn_manual_refund_reserve",
         "fn_manual_refund_record_reply",
+        "fn_manual_refund_record_reply",
       ]);
-      expect(userRecorder.rpcCalls[1]?.args).toEqual({
+      expect(userRecorder.rpcCalls[2]?.args).toEqual({
         p_window_key: WINDOW_KEY,
         p_reply: { status: 409, code: tossCode, message: "처리 중" },
       });
@@ -1014,6 +1074,7 @@ describe("POST /:windowKey/resume", () => {
     });
     expect(userRecorder.rpcCalls.map((call) => call.name)).toEqual([
       "fn_manual_refund_resume",
+      "fn_manual_refund_record_reply",
       "fn_manual_refund_record_reply",
       "fn_manual_refund_finalize",
     ]);

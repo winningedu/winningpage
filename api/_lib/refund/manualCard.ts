@@ -167,6 +167,20 @@ export async function completeManualCardRefund(
       refundHolder: input.refundAccount?.holder ?? null,
     });
 
+    // 보냄 표시. 표시 없이 취소를 보내지 않는다. 취소가 가고 답을 못 받아도 이 표시가 남아 실패로 닫지 못하게 한다.
+    const sent = await manualRpc(user, "fn_manual_refund_record_reply", {
+      p_window_key: input.windowKey,
+      p_reply: { status: null, sent_at: new Date().toISOString() },
+    });
+    if (sent.error) {
+      console.error(
+        "fn_manual_refund_record_reply(보냄 표시) 실패:",
+        input.windowKey,
+        sent.error,
+      );
+      throwManualRpcError(sent.error);
+    }
+
     let status: number;
     let data: TossPaymentLookup;
     try {
