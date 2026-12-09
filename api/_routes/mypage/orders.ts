@@ -76,7 +76,7 @@ export const orders = userFactory
     ]);
     if (orderRows.error) throw orderRows.error;
     if (refundRows.error) throw refundRows.error;
-    // 상태 말과 환불 금액은 서버 함수가 매출 상세와 같은 규칙으로 정한다. 줄이 없는 주문은 상태를 지어내지 않고 오류로 둔다.
+    // 상태 말과 환불 금액은 서버 함수가 매출 상세와 같은 규칙으로 정한다. 줄이 없는 주문(두 읽기 사이에 상태가 바뀜)은 상태를 지어내지 않고 빼고 기록한다.
     const statusByOrder = new Map<string, z.output<typeof myOrderStatusRow>>();
     if (orderRows.data.length > 0) {
       const { data, error } = await (client as unknown as StatusRpcClient).rpc(
@@ -88,9 +88,12 @@ export const orders = userFactory
         statusByOrder.set(row.order_id, row);
       }
     }
-    const ordersWithStatus = orderRows.data.map((order) => {
+    const ordersWithStatus = orderRows.data.flatMap((order) => {
       const status = statusByOrder.get(order.id);
-      if (!status) throw new Error(`order status missing: ${order.id}`);
+      if (!status) {
+        console.error("mypage/orders: 상태 줄이 없는 주문을 뺍니다", order.id);
+        return [];
+      }
       return {
         ...order,
         status_word: status.status_word,

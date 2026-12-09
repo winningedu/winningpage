@@ -198,12 +198,24 @@ describe("GET /api/mypage/orders", () => {
     });
   });
 
-  test("상태 함수가 어떤 주문의 줄을 주지 않으면 상태를 지어내지 않고 500 이다", async () => {
-    kit.rows.orders = { data: [ORDER], error: null };
-    kit.rpc.fn_my_order_status = { data: [], error: null };
+  test("상태 함수가 어떤 주문의 줄을 주지 않으면(두 읽기 사이에 상태가 바뀜) 그 주문만 빼고 기록하며 500 이 아니다", async () => {
+    kit.rows.orders = {
+      data: [ORDER, { ...ORDER, id: "order_2" }],
+      error: null,
+    };
+    kit.rpc.fn_my_order_status = { data: [STATUS_ROW], error: null };
     kit.rows.refund_requests = { data: [], error: null };
 
-    expect((await call("GET")).status).toBe(500);
+    const r = await call("GET");
+
+    expect(r.status).toBe(200);
+    expect(r.body.orders.map((order: { id: string }) => order.id)).toEqual([
+      ORDER.id,
+    ]);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("mypage/orders"),
+      "order_2",
+    );
   });
 
   test("상태 함수 오류는 500 이다", async () => {
