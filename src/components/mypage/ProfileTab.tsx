@@ -477,6 +477,7 @@ export default function ProfileTab({
                 disabled={savingBirthDate || !birthDateDraft || !timeZone}
                 className="h-13 w-full shrink-0 whitespace-nowrap rounded-xl border border-line px-4 text-sm text-ink transition hover:bg-surface-card disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               >
+                {/* 신규 카피, 승인 필요 */}
                 생년월일 저장
               </button>
             }
