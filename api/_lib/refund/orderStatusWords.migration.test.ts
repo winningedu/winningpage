@@ -334,3 +334,40 @@ describe("admin_revenue_items 처리 중 수동처리 칸", () => {
     expect(sql).not.toMatch(/^\s*(grant|revoke|insert|update|delete)\b/im);
   });
 });
+
+describe("상태 말의 열린 신청에서 현금처리중 제외", () => {
+  const sql = migration("_order_status_words_cash_pending.sql");
+  const open = functionBody(sql, "fn_order_status_open_refund_request");
+  const words = functionBody(sql, "fn_order_status_words");
+
+  test("결제 뒤 주문의 현금처리중 신청은 열린 신청이 아니다(결제완료에 둔다)", () => {
+    expect(open).not.toBe("");
+    expect(open).toMatch(
+      /r\.status in \('requested', 'reviewing', 'approved', 'processing'\)/,
+    );
+    expect(open).toMatch(/r\.approval_status <> 'rejected'/);
+  });
+
+  test("취소 또는 실패한 주문의 현금처리중 신청만 열린 신청으로 센다(환불대기)", () => {
+    expect(open).toMatch(
+      /r\.status = 'cash_pending'[\s\S]*o\.status in \('canceled', 'failed'\)/,
+    );
+  });
+
+  test("상태 말 함수는 새 열린 신청 함수를 부르고 나머지 순서는 그대로다", () => {
+    expect(words).toContain("fn_order_status_open_refund_request(o.id)");
+    expect(words).not.toContain("fn_order_has_open_refund_request");
+    expect(words).toContain("fn_order_virtual_account_expired(o.id)");
+    expect(words).toContain("'결제취소'");
+  });
+
+  test("수동처리 가능 여부가 쓰는 fn_order_has_open_refund_request 는 건드리지 않고 권한을 닫는다", () => {
+    expect(sql).not.toMatch(
+      /create or replace function public\.fn_order_has_open_refund_request/i,
+    );
+    expect(sql).toMatch(
+      /^revoke all on function public\.fn_order_status_open_refund_request\(text\) from public, anon, authenticated;$/m,
+    );
+    expect(sql).not.toMatch(/^\s*(insert|update|delete)\b/im);
+  });
+});
