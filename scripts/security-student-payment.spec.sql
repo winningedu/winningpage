@@ -322,4 +322,62 @@ select pg_temp.expect_text('만 14세 지난 학생 주문의 동의', pg_temp.s
 select public.fn_respond_enrollment('sp-order-9', false, '직접 결제');
 select pg_temp.expect_text('만 14세 미만 학생 주문의 반려', (select approval_status from public.orders where id = 'sp-order-9'), 'rejected');
 
+-- ---------------------------------------------------------------------
+-- 14. 위닝 가입 완료(complete_signup_profile): 만 14세 미만의 PASS 는 법정대리인(성인)의 것이다.
+--     학생 프로필의 생년월일과 성별은 폼 값만 쓰고 PASS 값으로 덮지 않는다(덮으면 성인 생일이 들어가 본인 결제가 열린다).
+-- ---------------------------------------------------------------------
+insert into public.app_settings (key, value) values ('signup_enabled', 'true'::jsonb)
+on conflict (key) do update set value = 'true'::jsonb;
+update public.app_settings set value = 'false'::jsonb where key = 'require_tenant_on_signup';
+
+create function pg_temp.mk_guardian_iv(p_rid text) returns void
+language plpgsql as $$
+begin
+  insert into public.identity_verifications (request_id, purpose, status, is_under14, birth_date, gender, mobile,
+    verified_at, expires_at)
+  values (p_rid, 'under14_guardian', 'verified', false, date '1980-05-06', '1', '01070000001',
+    now() - interval '1 minute', now() + interval '1 hour');
+end $$;
+
+create function pg_temp.u14_signup_sql(p_email text, p_rid text, p_birth text, p_gender text) returns text
+language sql as $$
+  select format($f$select public.complete_signup_profile(
+    p_name => %1$L, p_username => %1$L, p_phone => '', p_email => %1$L,
+    p_region => '서울', p_school_type => '중학교', p_school_name => 'sp-school',
+    p_member_type => 'student', p_terms_service_agreed => true, p_privacy_required_agreed => true,
+    p_identity_required_agreed => true, p_privacy_optional_agreed => false,
+    p_marketing_agreed => false, p_ads_agreed => false, p_guardian_phone => '010-0000-0000',
+    p_guardian_consent => true, p_identity_request_id => %2$L, p_birth_date => %3$L::date,
+    p_gender => %4$L, p_org_code => '')$f$, p_email, p_rid, p_birth, p_gender)
+$$;
+grant execute on function pg_temp.u14_signup_sql(text, text, text, text) to authenticated;
+
+insert into fx values ('u14-form', pg_temp.mk_user('sp-u14-form@t.local', 'student', 'Asia/Seoul'));
+insert into fx values ('u14-none', pg_temp.mk_user('sp-u14-none@t.local', 'student', 'Asia/Seoul'));
+select pg_temp.mk_guardian_iv('sp-rid-form');
+select pg_temp.mk_guardian_iv('sp-rid-none');
+
+select pg_temp.as_user((select v from fx where k = 'u14-form'));
+set local role authenticated;
+select pg_temp.u14_signup_sql('sp-u14-form@t.local', 'sp-rid-form', '2018-05-06', '여') as q \gset
+:q ;
+reset role;
+select pg_temp.expect_text('만 14세 미만 가입은 폼의 생년월일과 성별을 쓴다(PASS 법정대리인 값이 아니다)',
+  (select birth_date || ':' || gender from public.profiles where id = (select v from fx where k = 'u14-form')),
+  '2018-05-06:여');
+select pg_temp.expect_text('만 14세 미만으로 가입한 학생은 본인 결제 불가',
+  public.fn_student_can_pay_alone((select v from fx where k = 'u14-form'))::text, 'false');
+
+-- 폼이 생년월일을 보내지 않아도 법정대리인의 생일이 학생 프로필에 들어가지 않는다(비어 있으면 본인 결제는 막힌다).
+select pg_temp.as_user((select v from fx where k = 'u14-none'));
+set local role authenticated;
+select pg_temp.u14_signup_sql('sp-u14-none@t.local', 'sp-rid-none', null, null) as q \gset
+:q ;
+reset role;
+select pg_temp.expect_text('폼 값이 없으면 생년월일과 성별은 비어 있다(PASS 값을 대신 넣지 않는다)',
+  (select coalesce(birth_date::text, '-') || ':' || coalesce(gender, '-') from public.profiles where id = (select v from fx where k = 'u14-none')),
+  '-:-');
+select pg_temp.expect_text('생년월일이 비면 본인 결제 불가',
+  public.fn_student_can_pay_alone((select v from fx where k = 'u14-none'))::text, 'false');
+
 rollback;
