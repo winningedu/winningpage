@@ -20,7 +20,7 @@ import { validate } from "../../_lib/hono/validate.js";
 const PAGE_SIZE = 1000;
 
 const VIEW_COLUMNS =
-  "order_item_id, order_id, paid_at, payer_name, payer_email, student_name, service_key, item_name, list_amount, discount_amount, paid_amount, refunded_amount, revenue_status, net_amount, method, card_issuer_code, approve_no, easy_pay_provider, manual_refund_available, order_refunded_amount, has_open_request, open_refund_request_id, has_ledger_row, has_cash_pending, has_live_pass, all_passes_revoked, max_refund_amount";
+  "order_item_id, order_id, paid_at, payer_name, payer_email, student_name, service_key, item_name, list_amount, discount_amount, paid_amount, refunded_amount, revenue_status, net_amount, method, card_issuer_code, approve_no, easy_pay_provider, manual_refund_available, order_refunded_amount, has_open_request, open_refund_request_id, has_ledger_row, has_cash_pending, has_live_pass, all_passes_revoked, max_refund_amount, status_word, status_partial, has_processing_manual_refund, processing_manual_refund_window_key";
 
 const guard = admin({
   permission: { key: "revenue" },

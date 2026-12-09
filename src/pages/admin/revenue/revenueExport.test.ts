@@ -16,6 +16,10 @@ const base = {
   has_live_pass: true,
   all_passes_revoked: false,
   max_refund_amount: 8000,
+  status_word: "결제 완료",
+  status_partial: false,
+  has_processing_manual_refund: false,
+  processing_manual_refund_window_key: null,
 };
 
 describe("revenueExportRow", () => {

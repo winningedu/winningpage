@@ -105,6 +105,10 @@ const VIEW_ROW = {
   has_live_pass: true,
   all_passes_revoked: false,
   max_refund_amount: 1000,
+  status_word: "결제 완료",
+  status_partial: false,
+  has_processing_manual_refund: false,
+  processing_manual_refund_window_key: null,
 };
 
 describe("응답 계약", () => {
@@ -149,7 +153,7 @@ describe("조회", () => {
     await get();
     const query = firstQuery(admin, "admin_revenue_items");
     expect(argsOf(query, "select")?.[0]).toBe(
-      "order_item_id, order_id, paid_at, payer_name, payer_email, student_name, service_key, item_name, list_amount, discount_amount, paid_amount, refunded_amount, revenue_status, net_amount, method, card_issuer_code, approve_no, easy_pay_provider, manual_refund_available, order_refunded_amount, has_open_request, open_refund_request_id, has_ledger_row, has_cash_pending, has_live_pass, all_passes_revoked, max_refund_amount",
+      "order_item_id, order_id, paid_at, payer_name, payer_email, student_name, service_key, item_name, list_amount, discount_amount, paid_amount, refunded_amount, revenue_status, net_amount, method, card_issuer_code, approve_no, easy_pay_provider, manual_refund_available, order_refunded_amount, has_open_request, open_refund_request_id, has_ledger_row, has_cash_pending, has_live_pass, all_passes_revoked, max_refund_amount, status_word, status_partial, has_processing_manual_refund, processing_manual_refund_window_key",
     );
     expect(argsOf(query, "gte")).toEqual(["paid_at", FROM]);
     expect(argsOf(query, "lt")).toEqual(["paid_at", TO]);

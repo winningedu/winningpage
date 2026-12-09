@@ -49,6 +49,11 @@ export const revenueRowSchema = z.object({
   has_live_pass: z.boolean(),
   all_passes_revoked: z.boolean(),
   max_refund_amount: z.number(),
+  // 서버가 정한 상태 말(fn_order_status_words)과 처리 중 수동처리(REV-01#17). 처리 중 줄은 주문마다 하나이고 그 창 키를 싣는다.
+  status_word: z.string().nullable(),
+  status_partial: z.boolean().nullable(),
+  has_processing_manual_refund: z.boolean(),
+  processing_manual_refund_window_key: z.uuid().nullable(),
 });
 
 export const revenueResponseSchema = z.object({
