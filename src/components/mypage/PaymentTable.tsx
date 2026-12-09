@@ -122,19 +122,19 @@ export default function PaymentTable({
               <TableCell
                 title={row.idFull || row.idText}
                 data-label={headers.id}
-                className="max-md:flex max-md:gap-3 max-md:whitespace-normal max-md:text-left max-md:px-0 max-md:py-1 max-md:before:content-[attr(data-label)] max-md:before:w-20 max-md:before:shrink-0 max-md:before:text-ink-sub max-md:break-all whitespace-nowrap font-semibold text-ink-strong"
+                className="max-md:flex max-md:gap-3 max-md:whitespace-normal max-md:text-left max-md:px-0 max-md:py-1 max-md:before:content-[attr(data-label)] max-md:before:w-20 max-md:before:shrink-0 max-md:before:text-ink-sub max-md:break-keep max-md:wrap-anywhere whitespace-nowrap font-semibold text-ink-strong"
               >
                 {row.idText}
               </TableCell>
               <TableCell
                 data-label={headers.date}
-                className="max-md:flex max-md:gap-3 max-md:whitespace-normal max-md:text-left max-md:px-0 max-md:py-1 max-md:before:content-[attr(data-label)] max-md:before:w-20 max-md:before:shrink-0 max-md:before:text-ink-sub text-ink-sub"
+                className="max-md:flex max-md:gap-3 max-md:whitespace-normal max-md:text-left max-md:px-0 max-md:py-1 max-md:before:content-[attr(data-label)] max-md:before:w-20 max-md:before:shrink-0 max-md:before:text-ink-sub max-md:break-keep max-md:wrap-anywhere text-ink-sub"
               >
                 {row.dateText}
               </TableCell>
               <TableCell
                 data-label={headers.product}
-                className="max-md:flex max-md:gap-3 max-md:whitespace-normal max-md:text-left max-md:px-0 max-md:py-1 max-md:before:content-[attr(data-label)] max-md:before:w-20 max-md:before:shrink-0 max-md:before:text-ink-sub whitespace-normal text-ink-strong"
+                className="max-md:flex max-md:gap-3 max-md:whitespace-normal max-md:text-left max-md:px-0 max-md:py-1 max-md:before:content-[attr(data-label)] max-md:before:w-20 max-md:before:shrink-0 max-md:before:text-ink-sub max-md:break-keep max-md:wrap-anywhere whitespace-normal text-ink-strong"
               >
                 <span>
                   {row.productText}
@@ -148,14 +148,14 @@ export default function PaymentTable({
               {showAmount && (
                 <TableCell
                   data-label={headers.amount}
-                  className="max-md:flex max-md:gap-3 max-md:whitespace-normal max-md:text-left max-md:px-0 max-md:py-1 max-md:before:content-[attr(data-label)] max-md:before:w-20 max-md:before:shrink-0 max-md:before:text-ink-sub text-right text-ink-strong"
+                  className="max-md:flex max-md:gap-3 max-md:whitespace-normal max-md:text-left max-md:px-0 max-md:py-1 max-md:before:content-[attr(data-label)] max-md:before:w-20 max-md:before:shrink-0 max-md:before:text-ink-sub max-md:break-keep max-md:wrap-anywhere text-right text-ink-strong"
                 >
                   {row.amountText}
                 </TableCell>
               )}
               <TableCell
                 data-label={headers.status}
-                className="max-md:flex max-md:gap-3 max-md:whitespace-normal max-md:text-left max-md:px-0 max-md:py-1 max-md:before:content-[attr(data-label)] max-md:before:w-20 max-md:before:shrink-0 max-md:before:text-ink-sub text-center"
+                className="max-md:flex max-md:gap-3 max-md:whitespace-normal max-md:text-left max-md:px-0 max-md:py-1 max-md:before:content-[attr(data-label)] max-md:before:w-20 max-md:before:shrink-0 max-md:before:text-ink-sub max-md:break-keep max-md:wrap-anywhere text-center"
               >
                 {renderStatus(row)}
               </TableCell>

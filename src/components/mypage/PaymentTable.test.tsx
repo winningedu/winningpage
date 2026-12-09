@@ -99,6 +99,18 @@ describe("PaymentTable 모바일 카드", () => {
     expect(container.innerHTML).not.toMatch(/(^|[\s"])sm:/);
   });
 
+  it("카드 값은 break-keep 과 wrap-anywhere 로 줄바꿈된다", () => {
+    const { container } = renderTable();
+    const cells = Array.from(container.querySelectorAll("tbody td"));
+    for (const cell of cells) {
+      expect(cell).toHaveClass("max-md:break-keep", "max-md:wrap-anywhere");
+    }
+    expect(screen.getByText(/성장설계 정기 구독/).closest("td")).toHaveClass(
+      "max-md:break-keep",
+      "max-md:wrap-anywhere",
+    );
+  });
+
   it("클릭과 Enter, Space 로 선택하고 tabIndex 를 유지한다", () => {
     const { container, onSelect } = renderTable();
     const row = container.querySelector("tbody tr") as HTMLElement;
