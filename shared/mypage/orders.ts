@@ -59,6 +59,7 @@ export const myOrder = z.object({
   id: z.string(),
   order_name: z.string().nullable(),
   amount: z.number(),
+  created_at: z.string(),
   paid_at: z.string().nullable(),
   status: z.string(),
   approval_status: z.string(),
