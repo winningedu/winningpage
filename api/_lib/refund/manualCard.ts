@@ -6,6 +6,7 @@ import { COMPLETE_REFUND_CODE } from "../../../shared/payment/complete-refund.js
 import {
   MANUAL_REFUND_CODE,
   manualRefundRowSchema,
+  manualRefundStoredRowSchema,
 } from "../../../shared/refund/manual.js";
 import type { Json } from "../../../src/types/database.types.js";
 import {
@@ -61,6 +62,34 @@ const IN_PROGRESS_TOSS_CODES = new Set([
 
 const unknownOutcome = (message: string) =>
   new ProblemError(502, message, MANUAL_REFUND_CODE.TOSS_OUTCOME_UNKNOWN);
+
+// 처리 중으로 남은 줄을 저장된 내용 그대로 다시 보낸다. 같은 창 키라 토스 Idempotency-Key 가 같고, 이미 이 창의 취소가 있으면 취소를 다시 보내지 않고 그 취소로 확정한다.
+export async function resumeManualCardRefund(
+  clients: { admin: unknown; user: unknown },
+  windowKey: string,
+) {
+  const { data, error } = await manualRpc(
+    clients.user,
+    "fn_manual_refund_resume",
+    { p_window_key: windowKey },
+  );
+  if (error) throwManualRpcError(error);
+  const row = manualRefundStoredRowSchema.parse(data);
+  return completeManualCardRefund(clients, {
+    orderId: row.order_id,
+    windowKey,
+    amount: row.amount,
+    reason: row.reason,
+    refundAccount:
+      row.refund_bank && row.refund_account && row.refund_holder
+        ? {
+            bank: row.refund_bank,
+            accountNumber: row.refund_account,
+            holder: row.refund_holder,
+          }
+        : undefined,
+  });
+}
 
 export async function completeManualCardRefund(
   clients: { admin: unknown; user: unknown },

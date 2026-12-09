@@ -15,12 +15,14 @@ import {
   manualRefundOrderQuery,
   manualRefundQuoteQuery,
   manualRefundRowSchema,
+  manualRefundWindowParams,
 } from "../../../shared/refund/manual.js";
 import { admin, userClient } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
+import { resumeManualCardRefund } from "../../_lib/refund/manualCard.js";
 import { manualRefundQuote } from "../../_lib/refund/manualQuote.js";
 import { reserveManualRefund } from "../../_lib/refund/manualRefund.js";
 import { manualRpc, throwManualRpcError } from "../../_lib/refund/manualRpc.js";
@@ -116,4 +118,19 @@ export const manualRefunds = adminFactory
       return c.json(manualRefundRowOf(data) satisfies ManualRefundRow);
     },
   )
-  .all("/:id/cash-complete", methodNotAllowed("POST"));
+  .all("/:id/cash-complete", methodNotAllowed("POST"))
+  // POST /:windowKey/resume: 처리 중으로 남은 카드 줄을 저장된 내용과 같은 창 키로 결제사에 다시 요청한다(REV-01#17). 결제사 Idempotency-Key 와 확정 함수가 같은 창 키로 되풀이를 막아 따로 멱등 키를 받지 않는다.
+  .post(
+    "/:windowKey/resume",
+    editGuard,
+    validate("param", manualRefundWindowParams),
+    async (c) => {
+      const { windowKey } = c.req.valid("param");
+      const row = await resumeManualCardRefund(
+        { admin: c.var.supabaseAdmin, user: userClient(c) },
+        windowKey,
+      );
+      return c.json({ ...row, source: "manual" } satisfies ManualRefundRow);
+    },
+  )
+  .all("/:windowKey/resume", methodNotAllowed("POST"));
