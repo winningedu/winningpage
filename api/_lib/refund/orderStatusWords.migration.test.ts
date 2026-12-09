@@ -219,3 +219,83 @@ describe("fn_my_order_status", () => {
     expect(sql).not.toMatch(/^\s*(insert|update|delete)\b/im);
   });
 });
+
+describe("처리 중 수동처리 다시 시도와 실패로 닫기", () => {
+  const sql = migration("_manual_refund_resume_close.sql");
+  const EDIT_GUARD =
+    /if not public\.fn_admin_can\('refundRequests', 'edit'\) then\s+raise exception 'not_authorized' using errcode = '42501';/;
+
+  test("처리 중 줄이 마지막으로 받은 결제사 답을 담는 칸을 더한다", () => {
+    expect(sql).toMatch(
+      /alter table public\.manual_refunds add column last_toss_reply jsonb;/,
+    );
+  });
+
+  test("결제사 답 기록은 처리 중 줄에만 하고 환불 처리 권한(edit)을 본다", () => {
+    const body = functionBody(sql, "fn_manual_refund_record_reply");
+    expect(body).toMatch(
+      /fn_manual_refund_record_reply\(p_window_key text, p_reply jsonb\) returns public\.manual_refunds/,
+    );
+    expect(body).toMatch(EDIT_GUARD);
+    expect(body).toContain(
+      "pg_advisory_xact_lock(hashtextextended(v_order_id, 100))",
+    );
+    expect(body).toContain("set last_toss_reply = p_reply");
+    expect(body).toContain("using errcode = 'WC154'");
+  });
+
+  test("다시 시도는 저장된 처리 중 줄을 그대로 돌려주고 환불 처리 권한(edit)을 본다", () => {
+    const body = functionBody(sql, "fn_manual_refund_resume");
+    expect(body).toMatch(
+      /fn_manual_refund_resume\(p_window_key text\) returns public\.manual_refunds/,
+    );
+    expect(body).toMatch(EDIT_GUARD);
+    expect(body).toContain("using errcode = 'WC153'");
+    expect(body).toMatch(/v_row\.status <> 'processing'[\s\S]*'WC154'/);
+    expect(body).toContain("return v_row;");
+  });
+
+  test("조회로 확인한 뒤 실패로 닫기는 처리 중 줄만 닫고 결제사가 처리 중이라고 답한 줄은 닫지 않는다", () => {
+    const body = functionBody(sql, "fn_manual_refund_fail_after_lookup");
+    expect(body).toMatch(
+      /fn_manual_refund_fail_after_lookup\(p_window_key text\) returns public\.manual_refunds/,
+    );
+    expect(body).toMatch(EDIT_GUARD);
+    expect(body).toContain(
+      "pg_advisory_xact_lock(hashtextextended(v_order_id, 100))",
+    );
+    expect(body).toContain("set status = 'failed'");
+    expect(body).toMatch(
+      /last_toss_reply ->> 'code'\) in \('IDEMPOTENT_REQUEST_PROCESSING', 'ALREADY_PROCESSING_REQUEST', 'ALREADY_REFUNDING_PAYMENT', 'PROVIDER_ERROR'\)[\s\S]*errcode = 'WC158'/,
+    );
+  });
+
+  test("세 함수는 로그인한 관리자가 부르고 anon 은 막는다", () => {
+    for (const signature of [
+      "fn_manual_refund_record_reply(text, jsonb)",
+      "fn_manual_refund_resume(text)",
+      "fn_manual_refund_fail_after_lookup(text)",
+    ]) {
+      const escaped = signature.replace(/[().]/g, "\\$&");
+      expect(sql).toMatch(
+        new RegExp(
+          `^revoke all on function public\\.${escaped} from public;$`,
+          "m",
+        ),
+      );
+      expect(sql).toMatch(
+        new RegExp(
+          `^revoke all on function public\\.${escaped} from anon;$`,
+          "m",
+        ),
+      );
+      expect(sql).toMatch(
+        new RegExp(
+          `^grant execute on function public\\.${escaped} to authenticated;$`,
+          "m",
+        ),
+      );
+    }
+    expect(sql).not.toMatch(/^\s*(insert|delete)\b/im);
+  });
+});
