@@ -69,10 +69,12 @@ function Seed() {
     updateFormData,
     updateAgreements,
     updateVerification,
+    setBirthDate,
   } = useSignup();
   // biome-ignore lint/correctness/useExhaustiveDependencies: 처음 한 번만 채운다
   useEffect(() => {
     setMemberType("student");
+    setBirthDate("20120305");
     updateFormData({
       name: "홍길동",
       phone: "010-1234-5678",
@@ -237,7 +239,7 @@ describe("Under14Form 유출 비밀번호", () => {
     expect(screen.queryByText(PWNED_MESSAGE)).toBeNull();
   });
 
-  it("가입 완료를 서버 라우트 본문으로 보내고 생년월일과 성별은 보내지 않는다", async () => {
+  it("가입 완료를 서버 라우트 본문으로 보내고 학생 생년월일은 보내되 성별은 보내지 않는다", async () => {
     const input = renderForm();
 
     fireEvent.change(input, { target: { value: PASSWORD } });
@@ -249,8 +251,23 @@ describe("Under14Form 유출 비밀번호", () => {
       memberType: "student",
       email: "a@example.com",
     });
-    expect(body).not.toHaveProperty("birthDate");
+    expect(body.birthDate).toBe("2012-03-05");
     expect(body).not.toHaveProperty("gender");
+  });
+
+  it("서버가 생년월일 누락으로 거절하면 입력 단계로 돌아가라고 안내한다", async () => {
+    mocks.completeProfile.mockResolvedValue({
+      kind: "rejected",
+      message: "birth_date_required",
+    });
+    const input = renderForm();
+
+    fireEvent.change(input, { target: { value: PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+
+    expect(
+      await screen.findByText("생년월일 입력 단계로 돌아가 주세요."),
+    ).toBeTruthy();
   });
 });
 

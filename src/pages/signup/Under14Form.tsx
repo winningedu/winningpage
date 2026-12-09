@@ -123,11 +123,11 @@ function getSignupRpcMessage(raw?: string) {
     return "본인 인증을 위한 정보 수집 동의가 필요합니다.";
   }
 
-  // T8(QA 2026-08-22): 이 화면은 생년월일·성별을 보내지 않는다(PASS 값이 정본이라
-  // RPC가 identity_verifications에서 직접 읽는다) — 그래도 서버 스키마가 최신이
-  // 아닌 배포이거나 예외적인 경합을 대비해 메시지를 함께 둔다.
+  // T8(QA 2026-08-22): 이 화면은 학생 생년월일만 보내고 성별은 보내지 않는다.
+  // 서버가 생년월일 누락으로 거절하면 입력 단계로 돌려보낸다. invalid_gender 등은 서버 스키마가
+  // 최신이 아닌 배포를 대비해 메시지를 함께 둔다.
   if (message.includes("birth_date_required")) {
-    return "생년월일 확인에 실패했습니다. 본인확인을 다시 진행해 주세요.";
+    return "생년월일 입력 단계로 돌아가 주세요.";
   }
   if (message.includes("invalid_gender")) {
     return "성별 값이 올바르지 않습니다. 본인확인을 다시 진행해 주세요.";
@@ -272,6 +272,7 @@ export default function Under14Form() {
     setLinkCode,
     setSignupCompleted,
     endKakao,
+    birthDate,
   } = useSignup();
   // 카카오 값은 임시 보관 쿠키에서 받는다. 받아 채우기 전(waiting)에는 폼을 그리지 않는다.
   const { kakaoLocked, waiting, exitKakao, exitingKakao } = useKakaoPrefill();
@@ -623,8 +624,9 @@ export default function Under14Form() {
         guardianPhone: normalizePhone(formData.guardianPhone),
         guardianConsent: formData.guardianConsent,
         identityRequestId: verification.pass.requestId ?? "",
-        // T8(QA 2026-08-22): birthDate/gender는 보내지 않는다, RPC가
-        // identity_verifications에서 PASS 값을 직접 읽어 정본으로 쓴다.
+        // T8(QA 2026-08-22): PASS는 법정대리인의 본인확인이라 학생 생년월일의 정본이 아니다.
+        // 학생 생년월일은 StudentBirth에서 입력한 값을 보내고, 성별은 이 화면이 받지 않아 보내지 않는다.
+        birthDate: `${birthDate.slice(0, 4)}-${birthDate.slice(4, 6)}-${birthDate.slice(6, 8)}`,
         // orgCode는 선택 칸이다. exactOptionalPropertyTypes
         // 하에서는 undefined 값을 명시적으로 넣는 것도 금지라 키 자체를 조건부로 스프레드한다
         // (인자 생략이 명시적 null과 런타임에서 동일하다).
