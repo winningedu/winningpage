@@ -517,4 +517,42 @@ select pg_temp.message_of($f$select public.complete_signup_profile(
 reset role;
 select pg_temp.expect_text('학부모 가입은 생년월일을 저장한다', :'got' || ':' || (select birth_date::text from public.profiles where id = :'bd_sp'), 'ok:1985-03-04');
 
+-- ---------------------------------------------------------------------
+-- 18. complete_signup_profile 의 나이 검증: 법정대리인 가입은 만 14세 미만 날짜만, 본인확인 없는 가입은 만 14세 이상 날짜만.
+-- ---------------------------------------------------------------------
+insert into fx values ('u14-adult', pg_temp.mk_user('sp-u14-adult@t.local', 'student', 'Asia/Seoul'));
+select pg_temp.mk_guardian_iv('sp-rid-adult');
+select v as u14_adult from fx where k = 'u14-adult' \gset
+select pg_temp.as_user(:'u14_adult');
+set local role authenticated;
+select pg_temp.u14_signup_sql('sp-u14-adult@t.local', 'sp-rid-adult', '1990-01-01', null) as q \gset
+select pg_temp.message_of(:'q') as got \gset
+reset role;
+select pg_temp.expect_text('법정대리인 가입에 성인 생년월일을 보내면 거절한다', :'got', 'P0001:birth_date_not_under14');
+select pg_temp.expect_text('거절된 가입은 본인확인을 소비하지 않는다(성인 날짜)',
+  (select (consumed_at is null)::text from public.identity_verifications where request_id = 'sp-rid-adult'), 'true');
+
+-- 오늘 기준 정확히 만 14세가 된 날짜도 만 14세 미만이 아니다.
+select pg_temp.as_user(:'u14_adult');
+set local role authenticated;
+select pg_temp.u14_signup_sql('sp-u14-adult@t.local', 'sp-rid-adult', (public.fn_local_date(now(), 'Asia/Seoul') - interval '14 years')::date::text, null) as q \gset
+select pg_temp.message_of(:'q') as got \gset
+reset role;
+select pg_temp.expect_text('법정대리인 가입에 오늘 만 14세가 된 날짜를 보내면 거절한다', :'got', 'P0001:birth_date_not_under14');
+
+-- 본인확인 없이 가입하는 학생이 만 14세 미만 날짜를 보내면 거절한다(identity_not_verified).
+insert into fx values ('kid-noiv', pg_temp.mk_user('sp-kid-noiv@t.local', 'student', 'Asia/Seoul'));
+select v as kid_noiv from fx where k = 'kid-noiv' \gset
+select pg_temp.as_user(:'kid_noiv');
+set local role authenticated;
+select pg_temp.message_of($f$select public.complete_signup_profile(
+  p_name => 'kid', p_username => 'sp-kid-noiv@t.local', p_phone => '010-5555-0002', p_email => 'sp-kid-noiv@t.local',
+  p_region => '서울', p_school_type => '중학교', p_school_name => 'sp-school',
+  p_member_type => 'student', p_terms_service_agreed => true, p_privacy_required_agreed => true,
+  p_identity_required_agreed => true, p_privacy_optional_agreed => false,
+  p_marketing_agreed => false, p_ads_agreed => false, p_birth_date => (current_date - interval '10 years')::date,
+  p_gender => '남', p_org_code => '')$f$) as got \gset
+reset role;
+select pg_temp.expect_text('본인확인 없이 만 14세 미만 학생이 가입하면 거절한다', :'got', 'P0001:identity_not_verified');
+
 rollback;

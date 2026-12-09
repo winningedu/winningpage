@@ -205,8 +205,6 @@ declare
   v_iv_id          uuid;
   v_iv_purpose     text;
   v_iv_under14     boolean;
-  v_iv_birth_date  date;
-  v_iv_gender      text;
   v_iv_mobile      text;
   v_under14        boolean := false;
   v_birth_date     date;
@@ -309,6 +307,10 @@ begin
   v_birth_date := p_birth_date;
   v_gender     := nullif(trim(coalesce(p_gender, '')), '');
 
+  -- 회원 시간대(D5): 가입 때 브라우저가 signUp 메타데이터에 실어 보낸 값. 없거나 틀리면 열 기본값과 같은 기본 시간대.
+  -- 만 나이 검증이 먼저 쓰므로 여기서 정한다. 충돌 갱신(재호출, dev 의 handle_new_user 가 먼저 만든 행)은 time_zone 을 건드리지 않는다.
+  v_time_zone := coalesce(public.fn_signup_time_zone(v_user_id), 'Asia/Seoul'); -- tz-literal-ok: D1 열 기본값과 같은 기본 시간대
+
   -- ── 소속 코드 (2026-09-22, tenants 전환) ────────────────────────
   -- p_org_code 는 이제 8자 tenant 코드다(fn_generate_tenant_code 출력 형식).
   -- 값이 있으면 fn_resolve_tenant_code 가 정규화,조회,레이트리밋(WC068)을
@@ -338,8 +340,8 @@ begin
 
   -- ── 법정대리인 본인확인 (만 14세 미만) ──────────────────────────
   if v_identity_rid <> '' then
-    select id, purpose, is_under14, birth_date, gender, mobile
-      into v_iv_id, v_iv_purpose, v_iv_under14, v_iv_birth_date, v_iv_gender, v_iv_mobile
+    select id, purpose, is_under14, mobile
+      into v_iv_id, v_iv_purpose, v_iv_under14, v_iv_mobile
     from public.identity_verifications
     where request_id = v_identity_rid
       and status = 'verified'
@@ -368,6 +370,11 @@ begin
     -- 성별은 이 화면이 보내지 않으므로 요구하지 않는다.
     if v_birth_date is null then
       raise exception 'birth_date_required';
+    end if;
+
+    -- 법정대리인이 가입시키는 학생은 만 14세 미만이다. 성인 날짜를 보내 본인 결제를 여는 길을 막는다(나이는 회원 시간대의 오늘로 센다).
+    if public.fn_age_14_reached(v_birth_date, public.fn_local_date(now(), v_time_zone)) then
+      raise exception 'birth_date_not_under14';
     end if;
 
     -- 법정대리인(학부모) 번호도 PASS 콜백이 저장한 mobile_no가 정본이다 - 있으면
@@ -412,6 +419,12 @@ begin
 
     if v_gender is null then
       raise exception 'gender_required';
+    end if;
+
+    -- 만 14세 미만 학생은 법정대리인 본인확인으로만 가입한다(fn_student_signup 과 같은 규칙, 나이는 회원 시간대의 오늘로 센다).
+    if v_member_type = 'student'
+       and not public.fn_age_14_reached(v_birth_date, public.fn_local_date(now(), v_time_zone)) then
+      raise exception 'identity_not_verified';
     end if;
   end if;
 
@@ -508,10 +521,6 @@ begin
     raise exception 'member_type_locked' using errcode = 'WC102';
   end if;
   perform set_config('app.member_type_set_via_rpc', 'on', true);
-
-  -- 회원 시간대(D5): 가입 때 브라우저가 signUp 메타데이터에 실어 보낸 값. 없거나 틀리면 열 기본값과 같은 기본 시간대.
-  -- 충돌 갱신(재호출, dev 의 handle_new_user 가 먼저 만든 행)은 time_zone 을 건드리지 않는다.
-  v_time_zone := coalesce(public.fn_signup_time_zone(v_user_id), 'Asia/Seoul'); -- tz-literal-ok: D1 열 기본값과 같은 기본 시간대
 
   insert into public.profiles (
     id, name, username, phone, email, region,
