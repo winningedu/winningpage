@@ -85,7 +85,10 @@ function LocationProbe() {
   );
 }
 
-function renderTab(orders: Record<string, unknown>[] = [ORDER]) {
+function renderTab(
+  orders: Record<string, unknown>[] = [ORDER],
+  loadError = false,
+) {
   return render(
     <QueryClientProvider
       client={
@@ -93,7 +96,7 @@ function renderTab(orders: Record<string, unknown>[] = [ORDER]) {
       }
     >
       <MemoryRouter>
-        <PaymentsTab orders={orders as never} />
+        <PaymentsTab orders={orders as never} loadError={loadError} />
         <LocationProbe />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -140,6 +143,21 @@ describe("PaymentsTab 신청자와 결제담당 이름", () => {
 
 // 동의만 한 주문. 근거 callmentor-notes/decisions.md "2026-12-04 위닝 3차 답변 반영" 1-1 (가), (나):
 // 동의 뒤 학생 신청 내역은 "학부모 동의 완료, 결제하기"이고 학생이 결제 화면에서 결제한다.
+describe("PaymentsTab 읽기 실패", () => {
+  it("결제 내역을 못 읽으면 빈 상태 대신 오류 안내를 보여준다", () => {
+    renderTab([], true);
+
+    expect(
+      screen.getByText(
+        "결제 내역을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("아직 신청한 서비스가 없어요"),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe("PaymentsTab 동의만 한 주문", () => {
   const CONSENTED = {
     ...ORDER,

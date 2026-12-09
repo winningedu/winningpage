@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import PaymentDetailModal from "@/components/mypage/PaymentDetailModal";
 import PaymentStatusBadge from "@/components/mypage/PaymentStatusBadge";
+import PaymentsLoadError from "@/components/mypage/PaymentsLoadError";
 import PaymentTable from "@/components/mypage/PaymentTable";
 import {
   formatApprovedAt,
@@ -124,6 +125,8 @@ type Refund = {
 type ParentPaymentsTabProps = {
   orders?: Order[];
   refunds?: Refund[];
+  // 결제 내역 읽기 실패. 켜지면 빈 내역 안내 대신 오류 안내를 그린다.
+  loadError?: boolean;
   // 상위(MyPage)가 가진 데이터(orders·refunds·탭 배지) 재조회 — 모달 액션 후
   // 아래 refreshAll 이 자체 pending 목록과 함께 호출한다.
   onRefresh?: () => void;
@@ -132,6 +135,7 @@ type ParentPaymentsTabProps = {
 export default function ParentPaymentsTab({
   orders = [],
   refunds = [],
+  loadError = false,
   onRefresh,
 }: ParentPaymentsTabProps) {
   const [detailOrder, setDetailOrder] = useState<Order | null>(null);
@@ -268,42 +272,48 @@ export default function ParentPaymentsTab({
         <h2 className="text-[1.5rem] font-semibold leading-[1.3] tracking-[-0.03rem] text-ink">
           지난 결제내역
         </h2>
-        <PaymentTable
-          headers={TABLE_HEADERS}
-          emptyText="결제 내역이 없습니다."
-          rows={rows}
-          onSelect={(row) => {
-            if (row.kind === "account") setAccountRequest(row.raw as Refund);
-            else if (row.kind === "refund")
-              setApprovalRequest(row.raw as Refund);
-            else if (row.kind === "pending")
-              setEnrollmentRequest(row.raw as Order);
-            else setDetailOrder(row.raw as Order);
-          }}
-          renderStatus={(row) => {
-            // 신규 카피, 위닝 확인 필요.
-            if (row.kind === "account")
+        {loadError && <PaymentsLoadError />}
+        {!(loadError && rows.length === 0) && (
+          <PaymentTable
+            headers={TABLE_HEADERS}
+            emptyText="결제 내역이 없습니다."
+            rows={rows}
+            onSelect={(row) => {
+              if (row.kind === "account") setAccountRequest(row.raw as Refund);
+              else if (row.kind === "refund")
+                setApprovalRequest(row.raw as Refund);
+              else if (row.kind === "pending")
+                setEnrollmentRequest(row.raw as Order);
+              else setDetailOrder(row.raw as Order);
+            }}
+            renderStatus={(row) => {
+              // 신규 카피, 위닝 확인 필요.
+              if (row.kind === "account")
+                return (
+                  <PaymentStatusBadge
+                    status="refund_approval_pending"
+                    label="환불계좌 입력 필요"
+                  />
+                );
+              if (row.kind === "refund")
+                return <PaymentStatusBadge status="refund_approval_pending" />;
+              if (row.kind === "pending")
+                return (
+                  <PaymentStatusBadge
+                    status={resolvePendingOrderStatus(
+                      row.raw as Order,
+                      "parent",
+                    )}
+                  />
+                );
               return (
                 <PaymentStatusBadge
-                  status="refund_approval_pending"
-                  label="환불계좌 입력 필요"
+                  status={resolveParentOrderStatus(row.raw as Order, refunds)}
                 />
               );
-            if (row.kind === "refund")
-              return <PaymentStatusBadge status="refund_approval_pending" />;
-            if (row.kind === "pending")
-              return (
-                <PaymentStatusBadge
-                  status={resolvePendingOrderStatus(row.raw as Order, "parent")}
-                />
-              );
-            return (
-              <PaymentStatusBadge
-                status={resolveParentOrderStatus(row.raw as Order, refunds)}
-              />
-            );
-          }}
-        />
+            }}
+          />
+        )}
       </section>
 
       <PaymentDetailModal

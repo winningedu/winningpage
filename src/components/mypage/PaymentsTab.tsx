@@ -4,6 +4,7 @@ import { useAuth } from "@/context/AuthProvider";
 import { useMyProfile, useStudentParent } from "@/lib/mypage/hooks";
 import PaymentDetailModal from "./PaymentDetailModal";
 import PaymentStatusBadge from "./PaymentStatusBadge";
+import PaymentsLoadError from "./PaymentsLoadError";
 import PaymentTable from "./PaymentTable";
 import {
   formatApprovedAt,
@@ -86,12 +87,15 @@ function resolveStudentStatus(order: Order, refunds: Refund[]) {
 type PaymentsTabProps = {
   orders?: Order[];
   refunds?: Refund[];
+  // 결제 내역 읽기 실패. 켜지면 빈 상태 대신 오류 안내를 그린다.
+  loadError?: boolean;
   onRefundSubmitted?: () => void;
 };
 
 export default function PaymentsTab({
   orders = [],
   refunds = [],
+  loadError = false,
   onRefundSubmitted,
 }: PaymentsTabProps) {
   const [detailOrder, setDetailOrder] = useState<Order | null>(null);
@@ -125,39 +129,43 @@ export default function PaymentsTab({
         신청 내역
       </h2>
 
-      <PaymentTable
-        headers={STUDENT_HEADERS}
-        showAmount={false}
-        emptyText="아직 신청한 서비스가 없어요"
-        rows={orders.map((o) => ({
-          key: o.id,
-          idFull: o.id,
-          idText: formatOrderId(o.id),
-          // 결제 전 건은 승인일시가 없다 — 신청 시각(created_at)이 이 표의 축이다.
-          dateText: formatApprovedAt(o.created_at || o.paid_at),
-          productText: formatProductNames(o),
-          ...(o.is_fake_entitlement && { note: "(개발용)" }),
-          raw: o,
-        }))}
-        onSelect={(row) => {
-          const order = row.raw as Order;
-          // 학부모가 동의한 주문은 배지 문구("결제하기") 그대로 학생 결제 화면으로 간다.
-          if (
-            order.status === "pending" &&
-            resolvePendingOrderStatus(order, "student") ===
-              "student_consent_pay"
-          ) {
-            navigate(`/checkout?order=${encodeURIComponent(order.id)}`);
-            return;
-          }
-          setDetailOrder(order);
-        }}
-        renderStatus={(row) => (
-          <PaymentStatusBadge
-            status={resolveStudentStatus(row.raw as Order, refunds)}
-          />
-        )}
-      />
+      {loadError ? (
+        <PaymentsLoadError />
+      ) : (
+        <PaymentTable
+          headers={STUDENT_HEADERS}
+          showAmount={false}
+          emptyText="아직 신청한 서비스가 없어요"
+          rows={orders.map((o) => ({
+            key: o.id,
+            idFull: o.id,
+            idText: formatOrderId(o.id),
+            // 결제 전 건은 승인일시가 없다 — 신청 시각(created_at)이 이 표의 축이다.
+            dateText: formatApprovedAt(o.created_at || o.paid_at),
+            productText: formatProductNames(o),
+            ...(o.is_fake_entitlement && { note: "(개발용)" }),
+            raw: o,
+          }))}
+          onSelect={(row) => {
+            const order = row.raw as Order;
+            // 학부모가 동의한 주문은 배지 문구("결제하기") 그대로 학생 결제 화면으로 간다.
+            if (
+              order.status === "pending" &&
+              resolvePendingOrderStatus(order, "student") ===
+                "student_consent_pay"
+            ) {
+              navigate(`/checkout?order=${encodeURIComponent(order.id)}`);
+              return;
+            }
+            setDetailOrder(order);
+          }}
+          renderStatus={(row) => (
+            <PaymentStatusBadge
+              status={resolveStudentStatus(row.raw as Order, refunds)}
+            />
+          )}
+        />
+      )}
 
       <PaymentDetailModal
         open={!!detailOrder}

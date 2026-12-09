@@ -70,7 +70,7 @@ const CHILDREN = {
   ],
 };
 
-function renderTab(orders: Record<string, unknown>[] = []) {
+function renderTab(orders: Record<string, unknown>[] = [], loadError = false) {
   return render(
     <QueryClientProvider
       client={
@@ -78,7 +78,7 @@ function renderTab(orders: Record<string, unknown>[] = []) {
       }
     >
       <MemoryRouter>
-        <ParentPaymentsTab orders={orders as never} />
+        <ParentPaymentsTab orders={orders as never} loadError={loadError} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -130,6 +130,23 @@ describe("ParentPaymentsTab 결제 요청 목록", () => {
     expect(
       await screen.findByText("결제 내역이 없습니다."),
     ).toBeInTheDocument();
+  });
+});
+
+describe("ParentPaymentsTab 읽기 실패", () => {
+  it("결제 내역을 못 읽으면 빈 내역 안내 대신 오류 안내를 보여준다", async () => {
+    mocks.get.mockImplementation(async (path: string) => {
+      if (path === "mypage/children") return CHILDREN;
+      return { items: [] };
+    });
+    renderTab([], true);
+
+    expect(
+      await screen.findByText(
+        "결제 내역을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("결제 내역이 없습니다.")).not.toBeInTheDocument();
   });
 });
 
