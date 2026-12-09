@@ -68,7 +68,7 @@ export default function ProfileField({
       <div
         className={
           stackBelowSm
-            ? "flex flex-col gap-2 sm:flex-row sm:items-center"
+            ? "flex flex-col gap-2 sm:flex-row sm:items-start"
             : "flex items-center gap-2"
         }
         {...(children ? { role: "group", "aria-labelledby": labelId } : {})}
