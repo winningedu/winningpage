@@ -94,8 +94,8 @@ export const schoolStudentBody = z
     agreePrivacyAdditional: flag,
   })
   .superRefine((value, context) => {
-    // 본인확인(14세 미만)이 없으면 생년월일과 성별이 정본이라 필수다.
-    if (value.identityRequestId) return;
+    // 본인확인(PASS)은 법정대리인(성인)의 것이라 학생의 생년월일과 성별을 대신하지 못한다(fn_student_signup 도 늘 폼 값을 받는다).
+    // 그래서 본인확인 여부와 관계없이 생년월일과 성별은 필수다.
     for (const field of ["birthDate", "gender"] as const) {
       if (value[field] === null) {
         context.addIssue({ code: "custom", path: [field], message: INVALID });

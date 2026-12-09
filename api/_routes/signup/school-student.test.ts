@@ -236,12 +236,10 @@ describe("POST /api/signup/school-student", () => {
     expect(signupCalls).toHaveLength(1);
   });
 
-  test("본인 번호가 없는 가입(14세 미만)도 phone, birthDate, gender 없이 형식 검사를 통과한다", async () => {
+  test("본인 번호가 없는 가입(14세 미만)도 phone 없이 형식 검사를 통과한다", async () => {
     happyPath();
-    const { phone, birthDate, gender, ...rest } = BODY;
+    const { phone, ...rest } = BODY;
     void phone;
-    void birthDate;
-    void gender;
 
     const r = await post({
       ...rest,
@@ -252,6 +250,30 @@ describe("POST /api/signup/school-student", () => {
 
     expect(r.status).toBe(200);
   });
+
+  // 본인확인 PASS 는 법정대리인(성인)의 것이라 학생의 생년월일과 성별을 대신하지 못한다. 만 14세 미만 가입도 폼 값이 필수다.
+  test.each(["birthDate", "gender"])(
+    "본인확인(14세 미만) 가입도 %s 가 없으면 400 VALIDATION 이고 가입 확정을 부르지 않는다",
+    async (field) => {
+      happyPath();
+      const { [field as "birthDate" | "gender"]: omitted, ...rest } = BODY;
+      void omitted;
+
+      const r = await post({
+        ...rest,
+        guardianPhone: "010-9999-0000",
+        guardianConsent: true,
+        identityRequestId: "req-1",
+      });
+
+      expect(r.status).toBe(400);
+      expect(r.body).toMatchObject({
+        code: "VALIDATION_FAILED",
+        errors: [{ path: field }],
+      });
+      expect(kit.state.events).not.toContain("rpc:fn_student_signup");
+    },
+  );
 
   test("번호 인증 사전 조회 없이 가입 확정(DB)이 번호 인증을 판정한다", async () => {
     happyPath();
