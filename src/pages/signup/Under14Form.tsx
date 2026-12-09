@@ -130,6 +130,10 @@ function getSignupRpcMessage(raw?: string) {
     // 신규 카피, 승인 필요
     return "생년월일 입력 단계로 돌아가 주세요.";
   }
+  if (message.includes("birth_date_not_under14")) {
+    // 신규 카피, 승인 필요
+    return "학생 생년월일이 만 14세 미만이 아닙니다. 생년월일을 다시 확인하고 생년월일 입력 단계로 돌아가 주세요.";
+  }
   if (message.includes("invalid_gender")) {
     return "성별 값이 올바르지 않습니다. 본인확인을 다시 진행해 주세요.";
   }

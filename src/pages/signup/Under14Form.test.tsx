@@ -290,6 +290,23 @@ describe("Under14Form 유출 비밀번호", () => {
       await screen.findByText("생년월일 입력 단계로 돌아가 주세요."),
     ).toBeTruthy();
   });
+
+  it("서버가 만 14세 이상 생년월일로 거절하면 생년월일을 다시 확인하고 입력 단계로 돌아가라고 안내한다", async () => {
+    mocks.completeProfile.mockResolvedValue({
+      kind: "rejected",
+      message: "birth_date_not_under14",
+    });
+    const input = renderForm();
+
+    fireEvent.change(input, { target: { value: PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+
+    expect(
+      await screen.findByText(
+        "학생 생년월일이 만 14세 미만이 아닙니다. 생년월일을 다시 확인하고 생년월일 입력 단계로 돌아가 주세요.",
+      ),
+    ).toBeTruthy();
+  });
 });
 
 const KAKAO_PENDING = {
