@@ -199,6 +199,26 @@ describe("ProfileTab 생년월일 입력", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("프로필의 회원 유형이 학생이 아니면 isParent, isTeacher 가 거짓이어도 입력 칸이 없다", async () => {
+    mocks.get.mockImplementation(async (path: string) =>
+      path === "mypage/profile"
+        ? { ...PROFILE, member_type: "teacher" }
+        : GET_BY_PATH[path],
+    );
+    renderTab();
+
+    await waitFor(() =>
+      expect(mocks.get).toHaveBeenCalledWith(
+        "mypage/profile",
+        expect.anything(),
+      ),
+    );
+    await screen.findByDisplayValue("김학생");
+    expect(
+      screen.queryByLabelText("생년월일", { selector: "input" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("올바른 날짜를 저장하면 birth_date 만 보내고 읽기 전용으로 바뀐다", async () => {
     renderTab();
 

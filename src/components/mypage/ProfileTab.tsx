@@ -393,12 +393,9 @@ export default function ProfileTab({
     });
   }
 
-  // 값이 없는 학생에게만 입력 칸을 연다(읽기 전에는 비어 있는지 알 수 없어 열지 않는다).
+  // 값이 없는 학생(프로필의 member_type)에게만 입력 칸을 연다(읽기 전에는 알 수 없어 열지 않는다).
   const canEnterBirthDate =
-    !isParent &&
-    !isTeacher &&
-    profileQuery.data !== undefined &&
-    !form.birth_date;
+    profileQuery.data?.member_type === "student" && !form.birth_date;
   // 입력 가능한 마지막 날은 회원 시간대의 어제다(서버도 오늘 이후는 거절한다).
   const birthDateMax = timeZone
     ? addDaysYmd(ymdIn(new Date(), timeZone), -1)
