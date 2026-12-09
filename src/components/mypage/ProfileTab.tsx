@@ -175,6 +175,8 @@ export default function ProfileTab({
   const [timeZone, setTimeZone] = useState("");
   const [timeZoneDraft, setTimeZoneDraft] = useState("");
   const [savingTimeZone, setSavingTimeZone] = useState(false);
+  const [birthDateDraft, setBirthDateDraft] = useState("");
+  const [savingBirthDate, setSavingBirthDate] = useState(false);
   const [toggles, setToggles] = useState({
     marketing_agreed: false,
     ads_agreed: false,
@@ -313,6 +315,23 @@ export default function ProfileTab({
     }
   }
 
+  // 생년월일은 비어 있을 때 한 번만 넣는다. 저장하면 서버가 값을 잠근다.
+  async function saveBirthDate() {
+    setSavingBirthDate(true);
+    try {
+      await updateProfile.mutateAsync({ birth_date: birthDateDraft });
+    } catch (error) {
+      console.error("생년월일 저장 실패:", error);
+      setErrorMsg("저장에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+      return;
+    } finally {
+      setSavingBirthDate(false);
+    }
+    setErrorMsg("");
+    updateForm("birth_date", birthDateDraft);
+    window.dispatchEvent(new Event("winning-profile-updated"));
+  }
+
   async function saveTimeZone() {
     if (!isValidTimeZone(timeZoneDraft)) {
       setErrorMsg("시간대를 다시 선택해 주세요.");
@@ -348,6 +367,13 @@ export default function ProfileTab({
       },
     });
   }
+
+  // 값이 없는 학생에게만 입력 칸을 연다(읽기 전에는 비어 있는지 알 수 없어 열지 않는다).
+  const canEnterBirthDate =
+    !isParent &&
+    !isTeacher &&
+    profileQuery.data !== undefined &&
+    !form.birth_date;
 
   const schoolSummary =
     [form.school_name, form.school_type].filter(Boolean).join(" · ") || "-";
@@ -407,6 +433,43 @@ export default function ProfileTab({
 
       {/* 생년월일 · 성별 — 이름과 같은 이유로 읽기 전용, 값이 없으면 행 자체를
           렌더하지 않는다(폴백 문구 금지 — 데이터 없으면 렌더 안 함). */}
+      {canEnterBirthDate && (
+        <div id="birth-date" className="mb-5 scroll-mt-24">
+          <ProfileField
+            label="생년월일"
+            stackBelowSm
+            actions={
+              <button
+                type="button"
+                onClick={saveBirthDate}
+                disabled={savingBirthDate || !birthDateDraft}
+                className="h-13 w-full shrink-0 whitespace-nowrap rounded-xl border border-line px-4 text-sm text-ink transition hover:bg-surface-card disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+              >
+                생년월일 저장
+              </button>
+            }
+          >
+            <div className="min-w-0 flex-1">
+              <input
+                type="date"
+                aria-label="생년월일"
+                value={birthDateDraft}
+                onChange={(e) => setBirthDateDraft(e.target.value)}
+                className="h-13 w-full rounded-xl border border-line px-4 text-base text-ink outline-hidden focus:border-primary"
+              />
+              {/* 신규 카피, 승인 필요 */}
+              <p className="mt-2 break-keep text-[0.75rem] leading-[1.4] text-ink-sub">
+                생년월일이 없으면 만 14세 이상인지 확인할 수 없어 본인 명의로
+                결제할 수 없어요.
+              </p>
+              {/* 신규 카피, 승인 필요 */}
+              <p className="mt-1 break-keep text-[0.75rem] leading-[1.4] text-ink-sub">
+                한 번 저장하면 바꿀 수 없어요. 정확히 입력해 주세요.
+              </p>
+            </div>
+          </ProfileField>
+        </div>
+      )}
       {form.birth_date && (
         <ProfileField
           label="생년월일"
