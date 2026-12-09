@@ -120,6 +120,11 @@ const RPC_ERRORS: Record<string, RpcProblem> = {
     message:
       "학부모 명의 계좌는 결제사 취소로 처리할 수 없습니다. 현금 환급으로 처리해 주세요.",
   },
+  WC157: {
+    status: 409,
+    code: "WC157",
+    message: "이용권이 남은 항목이 없어 법정대리인 취소를 할 수 없습니다.",
+  },
 };
 
 export function throwManualRpcError(error: { code?: string }): never {
