@@ -1,6 +1,24 @@
 -- 학생 결제 나이 확인: 만 14세 미만 학생과 생년월일이 없는 학생은 본인 명의로 결제하지 못한다.
 -- 근거: docs/현황/parent-student-payment/decisions.md "(2) 학생 결제" (2)-1. 만 14세는 생일 당일부터이고, 나이는 학생에게 저장된 시간대(profiles.time_zone)의 오늘로 센다.
 
+-- 만 14세가 됐는가. 생일 당일부터이고, 2월 29일생은 평년에 3월 1일부터다(민법 제160조 제3항).
+-- 생일 + 14년 은 윤년 생일을 평년 2월 28일로 당겨 하루 일찍 열리므로, 기준일 - 14년 이 생일 이후가 아닌지로 비교한다.
+create or replace function public.fn_age_14_reached(p_birth date, p_on date)
+returns boolean
+language sql
+immutable
+set search_path to 'public', 'pg_temp'
+as $$
+  select p_birth <= (p_on - interval '14 years')::date;
+$$;
+
+comment on function public.fn_age_14_reached(date, date) is '기준일(p_on)에 만 14세가 됐는가. 생일 당일부터, 2월 29일생은 평년 3월 1일부터. 둘 중 하나가 null 이면 null.';
+
+revoke all on function public.fn_age_14_reached(date, date) from public;
+revoke all on function public.fn_age_14_reached(date, date) from anon;
+revoke all on function public.fn_age_14_reached(date, date) from authenticated;
+grant execute on function public.fn_age_14_reached(date, date) to service_role;
+
 -- 학생이 본인 명의로 결제할 수 있는가. 생년월일이나 시간대나 프로필이 없으면 false 다(기본 시간대로 대신하지 않는다).
 create or replace function public.fn_student_can_pay_alone(p_student_id uuid)
 returns boolean
@@ -22,7 +40,7 @@ begin
   end if;
 
   -- 생일 당일부터 만 14세다. 알 수 없는 시간대 이름은 profiles_time_zone_valid 검사가 이미 막는다.
-  return (v_birth + interval '14 years')::date <= public.fn_local_date(now(), v_tz);
+  return public.fn_age_14_reached(v_birth, public.fn_local_date(now(), v_tz));
 end;
 $$;
 

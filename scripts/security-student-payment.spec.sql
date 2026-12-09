@@ -404,4 +404,13 @@ select pg_temp.expect_text('생년월일만 보내면 성별은 비어 있고 �
   (select birth_date::text || ':' || coalesce(gender, '-') from public.profiles where id = (select v from fx where k = 'u14-birth-only')),
   '2018-05-06:-');
 
+-- ---------------------------------------------------------------------
+-- 15. 만 14세 계산: 생일 당일부터, 2월 29일생은 평년에 3월 1일부터(민법 제160조 제3항).
+-- ---------------------------------------------------------------------
+select pg_temp.expect_text('2월 29일생은 평년 2월 28일에 만 14세 전', public.fn_age_14_reached('2012-02-29', '2026-02-28')::text, 'false');
+select pg_temp.expect_text('2월 29일생은 평년 3월 1일에 만 14세', public.fn_age_14_reached('2012-02-29', '2026-03-01')::text, 'true');
+select pg_temp.expect_text('2월 29일생은 윤년 2월 29일에 만 14세', public.fn_age_14_reached('2012-02-29', '2026-02-28'::date + 365 * 2 + 1)::text, 'true');
+select pg_temp.expect_text('생일 하루 전은 만 14세 전', public.fn_age_14_reached('2012-05-06', '2026-05-05')::text, 'false');
+select pg_temp.expect_text('생일 당일은 만 14세', public.fn_age_14_reached('2012-05-06', '2026-05-06')::text, 'true');
+
 rollback;
