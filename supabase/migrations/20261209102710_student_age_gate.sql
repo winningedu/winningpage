@@ -19,6 +19,68 @@ revoke all on function public.fn_age_14_reached(date, date) from anon;
 revoke all on function public.fn_age_14_reached(date, date) from authenticated;
 grant execute on function public.fn_age_14_reached(date, date) to service_role;
 
+-- 생년월일 첫 입력 규칙을 DB 가 지킨다. profiles 는 본인 행 UPDATE 가 열려 있어 REST 로 바로 고칠 수 있으므로 라우트 검사만으로는 막지 못한다.
+-- 비어 있던 생년월일에 값이 들어갈 때, 로그인 세션(관리자 제외)은 학생이어야 하고(WC160), 날짜는 회원 시간대의 오늘보다 앞서야 하고(WC159),
+-- 법정대리인 본인확인(under14_guardian)이 있으면 그 확인 날짜에 만 14세 미만이어야 한다(WC161). 이미 값이 있는 변경 잠금은 그대로다.
+-- 가입 RPC(complete_signup_profile)는 member_type 게이트(app.member_type_set_via_rpc)를 열어 두므로 이 검사를 건너뛴다(가입 RPC 가 스스로 검증한다).
+-- service_role 과 관리자는 20260825093331 의 예외 원칙대로 이 게이트를 타지 않는다.
+create or replace function public.fn_profiles_lock_identity_fields()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+declare
+  v_verified_at timestamptz;
+begin
+  if auth.role() = 'authenticated' and not public.is_admin() then
+    if old.name is not null and new.name is distinct from old.name then
+      raise exception using errcode = 'P0001',
+        message = '이름, 생년월일, 성별은 변경할 수 없습니다.';
+    end if;
+
+    if old.birth_date is not null and new.birth_date is distinct from old.birth_date then
+      raise exception using errcode = 'P0001',
+        message = '이름, 생년월일, 성별은 변경할 수 없습니다.';
+    end if;
+
+    if old.gender is not null and new.gender is distinct from old.gender then
+      raise exception using errcode = 'P0001',
+        message = '이름, 생년월일, 성별은 변경할 수 없습니다.';
+    end if;
+
+    if old.birth_date is null and new.birth_date is not null
+       and coalesce(current_setting('app.member_type_set_via_rpc', true), '') <> 'on' then
+      if new.member_type is distinct from 'student' then
+        raise exception using errcode = 'WC160',
+          message = 'birth_date_student_only';
+      end if;
+
+      if new.birth_date >= public.fn_local_date(now(), new.time_zone) then
+        raise exception using errcode = 'WC159',
+          message = 'birth_date_not_past';
+      end if;
+
+      select max(iv.verified_at) into v_verified_at
+        from public.identity_verifications iv
+       where iv.user_id = new.id
+         and iv.purpose = 'under14_guardian'
+         and iv.status = 'verified';
+
+      if v_verified_at is not null
+         and public.fn_age_14_reached(new.birth_date, public.fn_local_date(v_verified_at, new.time_zone)) then
+        raise exception using errcode = 'WC161',
+          message = 'birth_date_not_under14';
+      end if;
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+comment on function public.fn_profiles_lock_identity_fields() is '20260825093331 profiles.name/birth_date/gender 변경 잠금 트리거 함수. 20261209102710 에서 비어 있던 생년월일의 첫 입력 규칙을 더했다(학생만 WC160, 오늘보다 앞선 날짜 WC159, 법정대리인 본인확인이 있으면 그 날짜에 만 14세 미만 WC161). 가입 RPC, service_role, 관리자는 예외.';
+
 -- 학생이 본인 명의로 결제할 수 있는가. 생년월일이나 시간대나 프로필이 없으면 false 다(기본 시간대로 대신하지 않는다).
 create or replace function public.fn_student_can_pay_alone(p_student_id uuid)
 returns boolean

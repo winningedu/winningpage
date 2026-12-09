@@ -422,4 +422,99 @@ select pg_temp.expect_text(
 );
 select pg_temp.expect_text('fn_consent_enrollment 는 authenticated 가 실행할 수 있다', has_function_privilege('authenticated', 'public.fn_consent_enrollment(text)', 'execute')::text, 'true');
 
+-- ---------------------------------------------------------------------
+-- 17. 생년월일 첫 입력 규칙은 DB 가 지킨다(트리거 fn_profiles_lock_identity_fields). REST 로 profiles 를 직접 고쳐도 같다.
+--     비어 있던 생년월일에 값이 들어갈 때, 관리자와 서비스 롤이 아닌 로그인 세션은 학생이어야 하고(WC160), 날짜는 오늘보다 앞서야 하고(WC159),
+--     법정대리인 본인확인(under14_guardian)이 있으면 그 확인 날짜에 만 14세 미만이어야 한다(WC161).
+-- ---------------------------------------------------------------------
+-- 앞 절의 가입 RPC 가 같은 트랜잭션에 남긴 게이트 표시를 지운다(실제 REST 요청은 요청마다 트랜잭션이 따로다).
+select set_config('app.member_type_set_via_rpc', '', true);
+
+create function pg_temp.as_role(p_uid uuid, p_role text) returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', p_role)::text, true);
+  perform set_config('request.jwt.claim.sub', p_uid::text, true);
+  perform set_config('request.jwt.claim.role', p_role, true);
+end $$;
+
+grant execute on function pg_temp.as_role(uuid, text) to authenticated;
+grant execute on function pg_temp.expect_text(text, text, text) to authenticated;
+
+-- 본인 행의 생년월일을 직접 UPDATE 해 나는 SQLSTATE. 오류가 없으면 'ok'.
+create function pg_temp.set_birth_state(p_id uuid, p_birth date) returns text
+language plpgsql as $$
+begin
+  update public.profiles set birth_date = p_birth where id = p_id;
+  return 'ok';
+exception when others then
+  return sqlstate;
+end $$;
+grant execute on function pg_temp.set_birth_state(uuid, date) to authenticated;
+
+insert into fx values ('bd-parent', pg_temp.mk_user('bd-parent@t.local', 'parent', 'Asia/Seoul'));
+insert into fx values ('bd-plain', pg_temp.mk_user('bd-plain@t.local', 'student', 'Asia/Seoul'));
+insert into fx values ('bd-guard', pg_temp.mk_user('bd-guard@t.local', 'student', 'Asia/Seoul'));
+insert into fx values ('bd-guard2', pg_temp.mk_user('bd-guard2@t.local', 'student', 'Asia/Seoul'));
+insert into fx values ('bd-admin', pg_temp.mk_user('bd-admin@t.local', 'parent', 'Asia/Seoul'));
+update public.profiles set role = 'admin' where id = (select v from fx where k = 'bd-admin');
+insert into public.identity_verifications (request_id, purpose, status, is_under14, birth_date, gender, mobile, verified_at, expires_at, user_id)
+select 'sp-bd-' || k, 'under14_guardian', 'verified', false, date '1980-05-06', '1', '01070000002', now() - interval '1 minute', now() + interval '1 hour', v
+  from fx where k in ('bd-guard', 'bd-guard2');
+
+select v as bd_parent from fx where k = 'bd-parent' \gset
+select v as bd_plain from fx where k = 'bd-plain' \gset
+select v as bd_guard from fx where k = 'bd-guard' \gset
+select v as bd_guard2 from fx where k = 'bd-guard2' \gset
+select v as bd_admin from fx where k = 'bd-admin' \gset
+select public.fn_local_date(now(), 'Asia/Seoul') as seoul_today \gset
+
+set local role authenticated;
+select pg_temp.as_role(:'bd_parent', 'authenticated');
+select pg_temp.set_birth_state(:'bd_parent', '2000-01-01') as got \gset
+select pg_temp.expect_text('학생이 아닌 프로필의 생년월일 첫 입력', :'got', 'WC160');
+
+select pg_temp.as_role(:'bd_plain', 'authenticated');
+select pg_temp.set_birth_state(:'bd_plain', :'seoul_today') as got \gset
+select pg_temp.expect_text('오늘 날짜의 생년월일', :'got', 'WC159');
+select pg_temp.set_birth_state(:'bd_plain', (:'seoul_today'::date + 1)) as got \gset
+select pg_temp.expect_text('내일 날짜의 생년월일', :'got', 'WC159');
+select pg_temp.set_birth_state(:'bd_plain', '2010-01-01') as got \gset
+select pg_temp.expect_text('올바른 생년월일 첫 입력', :'got', 'ok');
+select pg_temp.set_birth_state(:'bd_plain', '2009-01-01') as got \gset
+select pg_temp.expect_text('이미 있는 생년월일은 바꿀 수 없다(기존 잠금)', :'got', 'P0001');
+
+select pg_temp.as_role(:'bd_guard', 'authenticated');
+select pg_temp.set_birth_state(:'bd_guard', '1990-01-01') as got \gset
+select pg_temp.expect_text('법정대리인 가입 학생이 성인 날짜를 넣으면 거절', :'got', 'WC161');
+select pg_temp.set_birth_state(:'bd_guard', (:'seoul_today'::date - interval '14 years')::date) as got \gset
+select pg_temp.expect_text('법정대리인 가입 학생이 만 14세가 된 날짜를 넣으면 거절', :'got', 'WC161');
+select pg_temp.set_birth_state(:'bd_guard', (:'seoul_today'::date - interval '10 years')::date) as got \gset
+select pg_temp.expect_text('법정대리인 가입 학생이 만 14세 미만 날짜를 넣으면 통과', :'got', 'ok');
+
+select pg_temp.as_role(:'bd_admin', 'authenticated');
+select pg_temp.set_birth_state(:'bd_admin', (:'seoul_today'::date + 1)) as got \gset
+select pg_temp.expect_text('관리자는 이 규칙을 타지 않는다', :'got', 'ok');
+reset role;
+
+select pg_temp.as_role(:'bd_guard2', 'service_role');
+select pg_temp.set_birth_state(:'bd_guard2', '1990-01-01') as got \gset
+select pg_temp.expect_text('서비스 롤은 이 규칙을 타지 않는다', :'got', 'ok');
+
+-- 가입 RPC(complete_signup_profile)가 같은 UPDATE 경로로 생년월일을 넣는 학부모 가입은 통과한다.
+insert into fx values ('bd-signup-parent', pg_temp.mk_user('bd-sp@t.local', 'parent', 'Asia/Seoul'));
+select v as bd_sp from fx where k = 'bd-signup-parent' \gset
+insert into public.phone_verifications (phone, code_hash, purpose, verified_at, expires_at)
+values ('01055550001', 'x', 'parent_signup', now(), now() + interval '1 hour');
+select pg_temp.as_user(:'bd_sp');
+set local role authenticated;
+select pg_temp.message_of($f$select public.complete_signup_profile(
+  p_name => 'bd-sp', p_username => 'bd-sp@t.local', p_phone => '010-5555-0001', p_email => 'bd-sp@t.local',
+  p_region => '', p_school_type => '', p_school_name => '',
+  p_member_type => 'parent', p_terms_service_agreed => true, p_privacy_required_agreed => true,
+  p_identity_required_agreed => false, p_privacy_optional_agreed => false,
+  p_marketing_agreed => false, p_ads_agreed => false, p_birth_date => '1985-03-04'::date, p_gender => '여', p_org_code => '')$f$) as got \gset
+reset role;
+select pg_temp.expect_text('학부모 가입은 생년월일을 저장한다', :'got' || ':' || (select birth_date::text from public.profiles where id = :'bd_sp'), 'ok:1985-03-04');
+
 rollback;
