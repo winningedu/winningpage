@@ -11639,6 +11639,10 @@ export type Database = {
           term_used: number;
         }[];
       };
+      fn_test_payment_held: {
+        Args: { p_is_test_payment: boolean };
+        Returns: boolean;
+      };
       fn_usable_coupons:
         | {
             Args: { p_student_profile_id?: string; p_subtotal?: number };
