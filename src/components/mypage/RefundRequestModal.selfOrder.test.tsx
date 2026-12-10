@@ -147,4 +147,13 @@ describe("RefundRequestModal 학생 본인 결제 가상계좌 주문", () => {
     await screen.findByLabelText("단순 변심");
     expect(screen.queryByPlaceholderText("예금주명")).not.toBeInTheDocument();
   });
+
+  it("안내 문구가 학부모 확인이 아니라 바로 접수된다고 알려준다", async () => {
+    renderModal(SELF_ORDER);
+    await screen.findByLabelText("단순 변심");
+    expect(screen.queryByText(/학부모님이 하셨어요/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText("환불 요청을 보내면 바로 접수돼요."),
+    ).toBeInTheDocument();
+  });
 });

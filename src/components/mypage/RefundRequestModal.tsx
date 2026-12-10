@@ -507,7 +507,9 @@ export default function RefundRequestModal({
       // 학생 모드 안내(3967:3561 실측) — 결제 주체가 학부모라는 사실과 요청이
       // 어디로 가는지를 먼저 알려준다. 학부모 모드는 부제가 없다.
       subtitle={
-        asStudent ? (
+        asStudent && order?.approval_method === "self" ? (
+          <>환불 요청을 보내면 바로 접수돼요.</>
+        ) : asStudent ? (
           <>
             결제는 {parentName ? `${parentName} ` : ""}학부모님이 하셨어요. 환불
             요청을 보내면 학부모님이 확인 후 환불을 진행합니다.
