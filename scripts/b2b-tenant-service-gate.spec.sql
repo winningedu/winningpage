@@ -428,7 +428,11 @@ select pg_temp.expect_int('student_enrollments 를 참조하는 외래키는 stu
   (select count(*) from pg_constraint
     where contype = 'f' and confrelid = 'public.student_enrollments'::regclass
       and conrelid <> 'public.student_extra_classes'::regclass), 0);
-select pg_temp.expect_int('student_extra_classes 의 student_enrollments 외래키는 cascade 하나다',
+select pg_temp.expect_int('student_extra_classes 의 student_enrollments 외래키는 하나뿐이다',
+  (select count(*) from pg_constraint
+    where contype = 'f' and confrelid = 'public.student_enrollments'::regclass
+      and conrelid = 'public.student_extra_classes'::regclass), 1);
+select pg_temp.expect_int('그 하나는 on delete cascade 다',
   (select count(*) from pg_constraint
     where contype = 'f' and confrelid = 'public.student_enrollments'::regclass
       and conrelid = 'public.student_extra_classes'::regclass and confdeltype = 'c'), 1);
