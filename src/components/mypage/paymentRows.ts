@@ -188,13 +188,14 @@ const STATUS_GROUP: Record<string, number> = {
   refund_partial: 3,
 };
 
-// 상태 묶음 순으로 정렬한다. 같은 묶음 안의 순서는 입력 순서를 지킨다(Array.sort 는 안정 정렬).
-export function sortByStatusGroup<T>(
-  items: readonly T[],
-  statusOf: (item: T) => string,
-): T[] {
+// 상태 묶음 순, 같은 묶음은 신청일(created_at) 최신순으로 정렬한다. 모르는 상태 키는 종료 묶음이다.
+// 신청일이 같거나 없으면 입력 순서를 지킨다(Array.sort 는 안정 정렬).
+export function sortByStatusGroup<
+  T extends { created_at?: string | null | undefined },
+>(items: readonly T[], statusOf: (item: T) => string): T[] {
   const group = (item: T) => STATUS_GROUP[statusOf(item)] ?? 4;
-  return [...items].sort((a, b) => group(a) - group(b));
+  const time = (item: T) => Date.parse(item.created_at ?? "") || 0;
+  return [...items].sort((a, b) => group(a) - group(b) || time(b) - time(a));
 }
 
 // refund 행의 quote(jsonb 산정 라인 배열, unknown)에서 대상 상품명들을 뽑아

@@ -293,4 +293,52 @@ describe("sortByStatusGroup", () => {
       "refund_completed",
     ]);
   });
+
+  it("같은 묶음 안에서는 신청일 최신순이다", () => {
+    const rows = [
+      { status: "paid", created_at: "2026-11-01T00:00:00Z", name: "old" },
+      {
+        status: "refund_partial",
+        created_at: "2026-12-01T00:00:00Z",
+        name: "new",
+      },
+      {
+        status: "parent_student_paid",
+        created_at: "2026-11-15T00:00:00Z",
+        name: "mid",
+      },
+    ];
+    expect(sortByStatusGroup(rows, statusOf).map((r) => r.name)).toEqual([
+      "new",
+      "mid",
+      "old",
+    ]);
+  });
+
+  it("신청일이 같으면 입력 순서를 지킨다", () => {
+    const at = "2026-12-01T00:00:00Z";
+    const rows = [
+      { status: "paid", created_at: at, name: "a" },
+      { status: "paid", created_at: at, name: "b" },
+      { status: "paid", created_at: at, name: "c" },
+    ];
+    expect(sortByStatusGroup(rows, statusOf).map((r) => r.name)).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+  });
+
+  it("모르는 상태 키는 던지지 않고 맨 뒤(종료 묶음)에 놓는다", () => {
+    const rows = [
+      { status: "something_new", created_at: "2026-12-05T00:00:00Z" },
+      { status: "refund_completed", created_at: "2026-12-01T00:00:00Z" },
+      { status: "paid", created_at: "2026-11-01T00:00:00Z" },
+    ];
+    expect(sortByStatusGroup(rows, statusOf).map(statusOf)).toEqual([
+      "paid",
+      "something_new",
+      "refund_completed",
+    ]);
+  });
 });
