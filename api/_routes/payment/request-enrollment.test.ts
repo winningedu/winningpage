@@ -194,3 +194,56 @@ describe("Hono 규칙이 강제하는 차이", () => {
     expect(response.headers.get("allow")).toBe("POST");
   });
 });
+
+// (1)-2, (2)-1: 만 14세 이상 학생은 학부모 연결 없이 본인이 사서 낸다. 나이 확인의 정본은 fn_request_enrollment(WC044)다.
+describe("학생 본인 결제 주문(selfPurchase)", () => {
+  const self = requestEnrollmentScenarios.find(
+    (scenario) =>
+      scenario.name === "수량을 생략하면 1 이고 금액은 서버가 다시 계산한다",
+  );
+  if (!self) throw new Error("기준 시나리오가 없다");
+  const scenario = {
+    ...self,
+    body: { items: [{ id: "p1" }], selfPurchase: true },
+  };
+
+  test("학부모 연결을 읽지 않고 학부모 없는 주문을 만든다", async () => {
+    const kit = newKit();
+    scenario.setup(kit);
+    applyEnv(kit);
+    kit.state.rows.parent_child_links = () => null;
+    const actual = await requestScenario(
+      app,
+      "/api/request-enrollment",
+      scenario,
+    );
+    expect(actual.status).toBe(200);
+    expect(actual.body).toMatchObject({ parentName: null });
+    expect(kit.state.reads.map((r) => r.table)).not.toContain(
+      "parent_child_links",
+    );
+    expect(
+      kit.rpcCalls.find((call) => call.name === "fn_request_enrollment")?.args,
+    ).toMatchObject({
+      p_student_profile_id: "student-1",
+      p_parent_profile_id: null,
+    });
+  });
+
+  test("만 14세 미만이거나 생년월일이 없으면 403 STUDENT_AGE_NOT_ELIGIBLE", async () => {
+    const kit = newKit();
+    scenario.setup(kit);
+    applyEnv(kit);
+    kit.state.rpc.fn_request_enrollment = () => ({
+      data: null,
+      error: { code: "WC044", message: "x" },
+    });
+    const actual = await requestScenario(
+      app,
+      "/api/request-enrollment",
+      scenario,
+    );
+    expect(actual.status).toBe(403);
+    expect(actual.body).toMatchObject({ code: "STUDENT_AGE_NOT_ELIGIBLE" });
+  });
+});
