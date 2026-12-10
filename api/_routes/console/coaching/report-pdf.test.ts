@@ -142,6 +142,7 @@ beforeEach(() => {
       f,
     );
   kit.state.rows.classes = () => [];
+  kit.state.rows.student_extra_classes = () => [];
   kit.state.rows.teachers = (f) =>
     matchRows(
       [
@@ -266,6 +267,33 @@ describe("POST /api/console/coaching/report-pdf", () => {
     expect(await r.json()).toMatchObject({ code: "NOT_FOUND" });
     expect(auditRows()).toEqual([]);
     expect(kit.render).not.toHaveBeenCalled();
+  });
+
+  test("a homeroom of an extra class of the student gets the PDF, a teacher with neither class is 404", async () => {
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            student_id: S2,
+            school_year: 2026,
+            class_id: "c-A",
+          },
+        ],
+        f,
+      );
+    const ok = await post({ studentId: S2 });
+    expect(ok.status).toBe(200);
+    expect(auditRows()).toHaveLength(1);
+
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-Z"],
+      teacher_id: "t1",
+    });
+    const denied = await post({ studentId: S2 }, { as: "json" });
+    expect(denied.status).toBe(404);
+    expect(auditRows()).toHaveLength(1);
   });
 
   test("a student without a stored diagnosis report is 404 NO_REPORT", async () => {

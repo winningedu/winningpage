@@ -31,7 +31,9 @@ async function setFlag(
 ) {
   const actor = c.var.consoleActor;
   const admin = c.var.supabaseAdmin;
-  await requireScopedEnrollment(admin, actor, studentId);
+  await requireScopedEnrollment(admin, actor, studentId, {
+    includeExtra: true,
+  });
 
   if (flagging) {
     // 이미 지정돼 있으면 행을 그대로 둔다. 중복 오류를 삼키지 않고 충돌 자체를 무시한다.

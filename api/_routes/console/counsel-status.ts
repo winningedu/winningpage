@@ -40,7 +40,9 @@ export const counselStatus = consoleFactory
     const admin = c.var.supabaseAdmin;
     const { studentId, status: next } = c.req.valid("json");
 
-    const enrollment = await requireScopedEnrollment(admin, actor, studentId);
+    const enrollment = await requireScopedEnrollment(admin, actor, studentId, {
+      includeExtra: true,
+    });
     if (
       !enrollment.grade ||
       !(ADMISSION_GRADES as readonly string[]).includes(enrollment.grade)

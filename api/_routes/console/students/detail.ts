@@ -13,8 +13,10 @@ import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import {
   loadClassIndex,
   loadHomeroomName,
+  loadTenant,
   readAll,
 } from "../../../_lib/console/directory.js";
+import { loadExtraClasses } from "../../../_lib/console/extraClasses.js";
 import {
   loadServiceSummaries,
   serviceFlags,
@@ -61,7 +63,9 @@ export const studentsDetail = consoleFactory
     const admin = c.var.supabaseAdmin;
     const { studentId } = c.req.valid("query");
 
-    const current = await requireScopedEnrollment(admin, actor, studentId);
+    const current = await requireScopedEnrollment(admin, actor, studentId, {
+      includeExtra: true,
+    });
 
     const [
       rows,
@@ -72,6 +76,7 @@ export const studentsDetail = consoleFactory
       summaries,
       flags,
       homeroomName,
+      extraLinks,
     ] = await Promise.all([
       readAll<EnrollmentRow>(
         admin,
@@ -107,6 +112,9 @@ export const studentsDetail = consoleFactory
         "student_id",
       ),
       loadHomeroomName(admin, actor.tenantId, current.class_id),
+      loadTenant(admin, actor.tenantId).then(({ schoolYear }) =>
+        loadExtraClasses(admin, actor.tenantId, schoolYear, [studentId]),
+      ),
     ]);
     const profile = profiles[0];
     const slotOf = (r: Omit<EnrollmentRow, "school_year">) => {
@@ -137,8 +145,17 @@ export const studentsDetail = consoleFactory
         : null,
       lastSeenAt: profile?.last_seen_at ?? null,
       flagged: flags.length > 0,
-      enrollment: { ...slotOf(current), homeroomName },
+      enrollment: {
+        ...slotOf(current),
+        classId: current.class_id,
+        homeroomName,
+      },
       summaries,
+      canManageExtraClasses: actor.kind !== "homeroom" && !actor.readOnly,
+      extraClasses: extraLinks.flatMap((l) => {
+        const cls = classes.get(l.class_id);
+        return cls ? [{ classId: cls.id, className: cls.name }] : [];
+      }),
       history: [...rows]
         .sort((a, b) => b.school_year - a.school_year)
         .map((r) => ({ schoolYear: r.school_year, ...slotOf(r) })),

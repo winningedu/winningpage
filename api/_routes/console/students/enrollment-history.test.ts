@@ -216,6 +216,33 @@ describe("GET /api/console/students/enrollment-history", () => {
     }
   });
 
+  test("a homeroom whose only link is the student's extra class gets 404, an admin still reads", async () => {
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            student_id: "s2",
+            school_year: 2026,
+            class_id: "c-A",
+          },
+        ],
+        f,
+      );
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-A"],
+    });
+
+    expect(await get({ studentId: "s2" })).toMatchObject({
+      status: 404,
+      body: { code: "NOT_FOUND" },
+    });
+
+    kit.state.actor = schoolAdminActor();
+    expect((await get({ studentId: "s2" })).status).toBe(200);
+  });
+
   test("a school admin cannot read another tenant's student (404)", async () => {
     expect((await get({ studentId: "s4" })).status).toBe(404);
   });

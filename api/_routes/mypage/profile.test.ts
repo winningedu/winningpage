@@ -104,7 +104,7 @@ describe("GET /api/mypage/profile", () => {
 });
 
 describe("PATCH /api/mypage/profile", () => {
-  test("받은 칸만 id 와 updated_at 을 붙여 본인 행에 upsert 한다", async () => {
+  test("받은 칸과 updated_at 만 본인 행에 update 한다", async () => {
     const r = await call("PATCH", {
       school_type: "고등학교",
       school_name: "다라고",
@@ -112,15 +112,25 @@ describe("PATCH /api/mypage/profile", () => {
 
     expect(r.status).toBe(200);
     expect(r.body).toEqual({ school_type: "고등학교", school_name: "다라고" });
-    const upsert = kit.calls[0]?.chain.find(([m]) => m === "upsert");
-    expect(upsert?.[1][0]).toMatchObject({
-      id: ME,
+    const update = kit.calls[0]?.chain.find(([m]) => m === "update");
+    expect(update?.[1][0]).toMatchObject({
       school_type: "고등학교",
       school_name: "다라고",
     });
-    expect(upsert?.[1][0]).toHaveProperty("updated_at");
-    expect(upsert?.[1][1]).toEqual({ onConflict: "id" });
+    expect(update?.[1][0]).toHaveProperty("updated_at");
+    expect(update?.[1][0]).not.toHaveProperty("id");
+    expect(kit.calls[0]?.chain).toContainEqual(["eq", ["id", ME]]);
+    expect(kit.calls[0]?.chain).toContainEqual(["select", ["id"]]);
     expect(kit.calls[0]?.token).toBe(GOOD_TOKEN);
+  });
+
+  test("고친 행이 없으면 404 NOT_FOUND 다", async () => {
+    kit.writes.profiles = { data: [], error: null };
+
+    const r = await call("PATCH", { school_name: "x" });
+
+    expect(r.status).toBe(404);
+    expect(r.body).toMatchObject({ code: "NOT_FOUND" });
   });
 
   test("본문의 id 나 role 같은 다른 칸은 400 이고 저장하지 않는다", async () => {
@@ -153,9 +163,8 @@ describe("PATCH /api/mypage/profile", () => {
     });
 
     expect(r.status).toBe(200);
-    const upsert = kit.calls[0]?.chain.find(([m]) => m === "upsert");
-    expect(upsert?.[1][0]).toMatchObject({
-      id: ME,
+    const update = kit.calls[0]?.chain.find(([m]) => m === "update");
+    expect(update?.[1][0]).toMatchObject({
       marketing_agreed: false,
       time_zone: "America/New_York",
     });
@@ -185,9 +194,9 @@ describe("PATCH /api/mypage/profile 생년월일", () => {
       error: null,
     };
   };
-  const upserts = () =>
+  const updates = () =>
     kit.calls.flatMap((call) =>
-      call.chain.filter(([method]) => method === "upsert"),
+      call.chain.filter(([method]) => method === "update"),
     );
 
   test("학생이고 생년월일이 비어 있으면 저장한다(저장 전에 본인 행을 읽는다)", async () => {
@@ -198,8 +207,7 @@ describe("PATCH /api/mypage/profile 생년월일", () => {
     expect(r.status).toBe(200);
     expect(r.body).toEqual({ birth_date: "2010-03-04" });
     expect(kit.calls[0]?.chain).toContainEqual(["eq", ["id", ME]]);
-    expect(upserts()[0]?.[1][0]).toMatchObject({
-      id: ME,
+    expect(updates()[0]?.[1][0]).toMatchObject({
       birth_date: "2010-03-04",
     });
   });
@@ -211,7 +219,7 @@ describe("PATCH /api/mypage/profile 생년월일", () => {
 
     expect(r.status).toBe(409);
     expect(r.body).toMatchObject({ code: "BIRTH_DATE_LOCKED" });
-    expect(upserts()).toEqual([]);
+    expect(updates()).toEqual([]);
   });
 
   test("학생이 아니면 403 NOT_STUDENT 이고 저장하지 않는다", async () => {
@@ -221,7 +229,7 @@ describe("PATCH /api/mypage/profile 생년월일", () => {
 
     expect(r.status).toBe(403);
     expect(r.body).toMatchObject({ code: "NOT_STUDENT" });
-    expect(upserts()).toEqual([]);
+    expect(updates()).toEqual([]);
   });
 
   test("프로필 행이 없으면 403 NOT_STUDENT 다", async () => {
@@ -242,7 +250,7 @@ describe("PATCH /api/mypage/profile 생년월일", () => {
       const today = await call("PATCH", { birth_date: "2026-12-10" });
       expect(today.status).toBe(400);
       expect(today.body).toMatchObject({ code: "VALIDATION_FAILED" });
-      expect(upserts()).toEqual([]);
+      expect(updates()).toEqual([]);
 
       const yesterday = await call("PATCH", { birth_date: "2026-12-09" });
       expect(yesterday.status).toBe(200);

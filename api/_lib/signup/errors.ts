@@ -101,6 +101,8 @@ const VALIDATION_FIELD: Record<string, string> = {
   invalid_gender: "gender",
   gender_required: "gender",
   birth_date_required: "birthDate",
+  birth_date_not_past: "birthDate",
+  birth_date_not_under14: "birthDate",
   phone_required: "phone",
   invalid_guardian_relation: "guardianRelation",
   guardian_phone_required: "guardianPhone",

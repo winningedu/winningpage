@@ -38,7 +38,9 @@ export const coachingService = consoleFactory
     if (!viewerZone) throw new TimeZoneRequiredError();
 
     const { studentId, service } = c.req.valid("query");
-    const enrollment = await requireScopedEnrollment(admin, actor, studentId);
+    const enrollment = await requireScopedEnrollment(admin, actor, studentId, {
+      includeExtra: true,
+    });
 
     const used =
       (await loadServiceUsage(admin, [studentId])).get(studentId) ?? [];

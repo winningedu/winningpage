@@ -173,6 +173,7 @@ beforeEach(() => {
   kit.state.rows.goal_daily_records = () => [];
   kit.state.rows.student_flags = () => [];
   kit.state.rows.roster_pending_students = () => [];
+  kit.state.rows.student_extra_classes = () => [];
 });
 
 type Item = { studentId: string; displayName: string };
@@ -236,6 +237,7 @@ describe("GET /api/console/students", () => {
       classId: "c-A",
       className: "3",
       number: 7,
+      extraClasses: [],
       services: {
         diagnosis: true,
         goal: true,
@@ -1221,5 +1223,79 @@ describe("GET /api/console/students special students", () => {
         (i) => i.studentId,
       ),
     ).toEqual(["s1"]);
+  });
+});
+
+describe("GET /api/console/students extra classes", () => {
+  const extra = (student_id: string, class_id: string) => ({
+    tenant_id: "tenant-1",
+    school_year: 2026,
+    student_id,
+    class_id,
+  });
+  const homeroomOf = (...class_ids: string[]) =>
+    schoolAdminActor({ kind: "homeroom", class_ids });
+
+  test("a homeroom with only an extra class sees the student once, with the primary class and the extra class names", async () => {
+    kit.state.actor = homeroomOf("c-G");
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows([extra("s1", "c-G")], f);
+
+    const r = await get();
+
+    expect(studentListResponseSchema.safeParse(r.body).success).toBe(true);
+    expect(ids(r)).toEqual(["s3", "s1"]);
+    expect(items(r).find((i) => i.studentId === "s1")).toMatchObject({
+      grade: "고2",
+      classId: "c-A",
+      className: "3",
+      number: 7,
+      extraClasses: [{ classId: "c-G", className: "1" }],
+    });
+  });
+
+  test("canEdit is false for a homeroom's extra-only student, true for a primary student and for a school admin", async () => {
+    kit.state.actor = homeroomOf("c-G");
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows([extra("s1", "c-G")], f);
+    const canEdit = (r: { body: unknown }) =>
+      Object.fromEntries(
+        items(r).map((i) => [
+          i.studentId,
+          (i as { canEdit?: boolean }).canEdit,
+        ]),
+      );
+
+    expect(canEdit(await get())).toEqual({ s3: true, s1: false });
+    kit.state.actor = schoolAdminActor();
+    expect(canEdit(await get())).toMatchObject({ s1: true, s3: true });
+  });
+
+  test("classId and groupId filters match the primary or an extra class, and scopeTotal equals the distinct students", async () => {
+    kit.state.actor = homeroomOf("c-A", "c-G");
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows([extra("s1", "c-G"), extra("s3", "c-A")], f);
+
+    const all = await get();
+    const byExtra = await get({ classId: "c-G" });
+    const byGroup = await get({ groupId: "g-1" });
+
+    expect(ids(all)).toEqual(["s3", "s2", "s1"]);
+    expect(all.body).toMatchObject({ total: 3, scopeTotal: 3 });
+    expect(ids(byExtra)).toEqual(["s3", "s1"]);
+    expect(byExtra.body).toMatchObject({ total: 2, scopeTotal: 3 });
+    expect(ids(byGroup)).toEqual(["s3", "s1"]);
+  });
+
+  test("an extra-only student appears once across pages", async () => {
+    kit.state.actor = homeroomOf("c-G");
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows([extra("s1", "c-G"), extra("s2", "c-G")], f);
+
+    const p1 = await get({ pageSize: "2", page: "1" });
+    const p2 = await get({ pageSize: "2", page: "2" });
+
+    expect([...ids(p1), ...ids(p2)]).toEqual(["s3", "s2", "s1"]);
+    expect(p2.body).toMatchObject({ total: 3, scopeTotal: 3, pageCount: 2 });
   });
 });

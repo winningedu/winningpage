@@ -240,7 +240,7 @@ describe("ImportSetupPage 그룹 삭제 막힘", () => {
     expect(await screen.findByText("A레벨 그룹을 지울 수 없어요")).toBeTruthy();
     expect(
       screen.getByText(
-        "소속 학생이 26명 있어 지울 수 없어요. 학생정보편집에서 학생의 그룹을 먼저 바꿔 주세요",
+        "소속 학생이 26명 있어 지울 수 없어요. 학생정보편집에서 학생의 그룹을 먼저 바꿔 주세요. 추가 반으로만 속한 학생은 학생 관리에서 추가 반을 빼 주세요",
       ),
     ).toBeTruthy();
     expect(

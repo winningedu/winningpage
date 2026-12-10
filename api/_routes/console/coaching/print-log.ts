@@ -29,7 +29,9 @@ export const coachingPrintLog = consoleFactory
   .post("/", guard, validate("json", printLogRequestSchema), async (c) => {
     const actor = c.var.consoleActor;
     const { studentId } = c.req.valid("json");
-    await requireScopedEnrollment(c.var.supabaseAdmin, actor, studentId);
+    await requireScopedEnrollment(c.var.supabaseAdmin, actor, studentId, {
+      includeExtra: true,
+    });
 
     await writeConsoleAuditLog(
       { ...c.var, console: actor },

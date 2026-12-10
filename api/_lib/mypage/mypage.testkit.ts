@@ -89,6 +89,29 @@ export function createUserClient(token: string) {
           call.chain.push(["upsert", args]);
           return kit.writes[table] ?? OK;
         },
+        // update(...).eq(...).select(...) 를 await 한다. 정하지 않으면 한 행을 고친 것으로 돌려준다.
+        update: (...args: unknown[]) => {
+          call.chain.push(["update", args]);
+          const write = {
+            eq: (...eqArgs: unknown[]) => {
+              call.chain.push(["eq", eqArgs]);
+              return write;
+            },
+            select: (...selectArgs: unknown[]) => {
+              call.chain.push(["select", selectArgs]);
+              return write;
+            },
+            // biome-ignore lint/suspicious/noThenProperty: Supabase 쿼리 빌더처럼 await 할 수 있어야 한다.
+            then: (
+              resolve: (value: Result) => unknown,
+              reject?: (reason: unknown) => unknown,
+            ) =>
+              Promise.resolve(
+                kit.writes[table] ?? { data: [{ id: ME }], error: null },
+              ).then(resolve, reject),
+          };
+          return write;
+        },
       };
       return builder;
     },

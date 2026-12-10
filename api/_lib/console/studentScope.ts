@@ -12,6 +12,11 @@ import {
   readAll,
 } from "./directory.js";
 import { gradeFilterMatches } from "./enrollmentInput.js";
+import {
+  loadExtraClasses,
+  loadStudentIdsWithExtraIn,
+  readByStudentChunks,
+} from "./extraClasses.js";
 import { assertInScope, outOfScope, scopeQuery } from "./scope.js";
 import type { ConsoleActor } from "./types.js";
 
@@ -23,6 +28,13 @@ export interface ScopedStudent {
   groupId: string | null;
   groupName: string | null;
   number: number | null;
+  /** includeExtra 를 켰을 때만 있다. 그 학년도 추가 반의 학급 id 전부. */
+  extraClassIds?: string[];
+}
+
+/** includeExtra: 담임 범위와 학급 거름에 추가 반을 함께 본다(기본 꺼짐). */
+export interface ExtraOption {
+  includeExtra?: boolean | undefined;
 }
 
 export interface StudentFilter {
@@ -47,9 +59,11 @@ export async function loadScopedStudents(
   admin: SupabaseClient,
   actor: ConsoleActor,
   filter: StudentFilter = {},
+  options: ExtraOption = {},
 ): Promise<ScopedStudent[]> {
   const { schoolYear } = await loadTenant(admin, actor.tenantId);
-  const [rows, classes] = await Promise.all([
+  const includeExtra = options.includeExtra === true;
+  const [primaryRows, classes, extraOnlyIds] = await Promise.all([
     readAll<EnrollmentRow>(
       admin,
       "student_enrollments",
@@ -60,7 +74,48 @@ export async function loadScopedStudents(
           .eq("status", "active"),
     ),
     loadClassIndex(admin, actor.tenantId),
+    includeExtra && actor.kind === "homeroom"
+      ? loadStudentIdsWithExtraIn(
+          admin,
+          actor.tenantId,
+          schoolYear,
+          actor.classIds,
+        )
+      : Promise.resolve([]),
   ]);
+
+  let rows = primaryRows;
+  let extraByStudent = new Map<string, string[]>();
+  if (includeExtra) {
+    const known = new Set(primaryRows.map((r) => r.student_id));
+    const missing = extraOnlyIds.filter((id) => !known.has(id));
+    const extraRows = await readByStudentChunks(missing, (chunk) =>
+      readAll<EnrollmentRow>(
+        admin,
+        "student_enrollments",
+        "student_id, grade, class_id, number",
+        (q) =>
+          q
+            .eq("tenant_id", actor.tenantId)
+            .eq("school_year", schoolYear)
+            .eq("status", "active")
+            .in("student_id", chunk),
+      ),
+    );
+    rows = [...primaryRows, ...extraRows];
+    const links = await loadExtraClasses(
+      admin,
+      actor.tenantId,
+      schoolYear,
+      rows.map((r) => r.student_id),
+    );
+    extraByStudent = new Map();
+    for (const link of links) {
+      const list = extraByStudent.get(link.student_id) ?? [];
+      list.push(link.class_id);
+      extraByStudent.set(link.student_id, list);
+    }
+  }
 
   const students: ScopedStudent[] = [];
   for (const row of rows) {
@@ -68,8 +123,19 @@ export async function loadScopedStudents(
     if (!row.grade || !cls) continue;
     if (filter.grades && !filter.grades.includes(row.grade)) continue;
     if (!gradeFilterMatches(filter.grade, row.grade, cls.grade)) continue;
-    if (filter.classId && cls.id !== filter.classId) continue;
-    if (filter.groupId && cls.groupId !== filter.groupId) continue;
+    const extraClassIds = extraByStudent.get(row.student_id) ?? [];
+    if (
+      filter.classId &&
+      cls.id !== filter.classId &&
+      !extraClassIds.includes(filter.classId)
+    )
+      continue;
+    if (
+      filter.groupId &&
+      cls.groupId !== filter.groupId &&
+      !extraClassIds.some((id) => classes.get(id)?.groupId === filter.groupId)
+    )
+      continue;
     students.push({
       studentId: row.student_id,
       grade: row.grade,
@@ -78,6 +144,7 @@ export async function loadScopedStudents(
       groupId: cls.groupId,
       groupName: cls.groupName,
       number: row.number,
+      ...(includeExtra ? { extraClassIds } : {}),
     });
   }
   students.sort(
@@ -96,6 +163,7 @@ export async function requireScopedEnrollment(
   admin: SupabaseClient,
   actor: ConsoleActor,
   studentId: string,
+  options: ExtraOption = {},
 ): Promise<ScopedEnrollment> {
   const { schoolYear } = await loadTenant(admin, actor.tenantId);
   const [enrollment] = await readAll<ScopedEnrollment>(
@@ -111,6 +179,13 @@ export async function requireScopedEnrollment(
   );
   // 학적이 없는 경우도 범위 밖과 같은 404 다(다른 기관의 id 가 있는지 알려 주지 않는다).
   if (!enrollment) throw outOfScope();
+  if (options.includeExtra && actor.kind === "homeroom") {
+    const links = await loadExtraClasses(admin, actor.tenantId, schoolYear, [
+      studentId,
+    ]);
+    if (links.some((l) => actor.classIds.includes(l.class_id)))
+      return enrollment;
+  }
   assertInScope(actor, {
     tenantId: actor.tenantId,
     classId: enrollment.class_id,

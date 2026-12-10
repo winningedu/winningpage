@@ -141,6 +141,7 @@ beforeEach(() => {
       f,
     );
   for (const table of EMPTY_TABLES) kit.state.rows[table] = () => [];
+  kit.state.rows.student_extra_classes = () => [];
   kit.state.rows.diagnosis_attempts = (f) =>
     matchRows(
       [
@@ -268,6 +269,57 @@ describe("GET /api/console/service-status (diagnosis)", () => {
         (i) => i.studentId,
       ),
     ).toEqual(["s1"]);
+  });
+
+  test("a homeroom sees a student of another class once when the own class is that student's extra class", async () => {
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            school_year: 2026,
+            student_id: "s4",
+            class_id: "c-A",
+          },
+        ],
+        f,
+      );
+
+    const res = await get();
+
+    const body = res.body as { total: number; items: { studentId: string }[] };
+    expect(body.total).toBe(3);
+    expect(body.items.map((i) => i.studentId)).toEqual(["s1", "s2", "s4"]);
+  });
+
+  test("a classId filter by the extra class returns the student, a homeroom with neither class gets none", async () => {
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            school_year: 2026,
+            student_id: "s4",
+            class_id: "c-A",
+          },
+        ],
+        f,
+      );
+    kit.state.actor = schoolAdminActor();
+
+    const filtered = await get({ classId: "c-A" });
+    expect(
+      (filtered.body as { items: { studentId: string }[] }).items.map(
+        (i) => i.studentId,
+      ),
+    ).toEqual(["s1", "s2", "s4"]);
+
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-none"],
+    });
+    const none = await get();
+    expect((none.body as { total: number }).total).toBe(0);
   });
 
   test("a non-homeroom actor's q matches only the exact full name (decision 61), a homeroom keeps the partial match", async () => {

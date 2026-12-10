@@ -148,6 +148,7 @@ beforeEach(() => {
   kit.state.rows.inquiry_sessions = () => [];
   kit.state.rows.diagnosis_reports = () => [];
   kit.state.rows.student_flags = () => [];
+  kit.state.rows.student_extra_classes = () => [];
   kit.state.rows.teacher_class_assignments = () => [];
   kit.state.rows.teachers = () => [];
   kit.state.rpc.fn_tenant_usage_state = (args) => ({
@@ -186,6 +187,22 @@ describe("GET /api/console/students/detail", () => {
       ],
     });
     expect(studentDetailResponseSchema.safeParse(r.body).success).toBe(true);
+  });
+
+  test("enrollment carries the primary class id and null when the student has no class", async () => {
+    expect((await get()).body).toMatchObject({
+      enrollment: { classId: "c-A" },
+    });
+
+    kit.state.rows.student_enrollments = (f) =>
+      matchRows(
+        ENROLLMENTS.map((e) => ({ ...e, class_id: null })),
+        f,
+      );
+
+    expect((await get()).body).toMatchObject({
+      enrollment: { classId: null, className: null },
+    });
   });
 
   test("opening a student writes a view record to the access log", async () => {
@@ -420,5 +437,105 @@ describe("GET /api/console/students/detail", () => {
         inquiry: null,
       },
     });
+  });
+
+  test("a homeroom teacher whose class is only an extra class of the student opens the detail", async () => {
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-B"],
+    });
+    expect((await get({ studentId: "s1" })).status).toBe(404);
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            student_id: "s1",
+            school_year: 2026,
+            class_id: "c-B",
+          },
+        ],
+        f,
+      );
+
+    const r = await get({ studentId: "s1" });
+
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ studentId: "s1" });
+  });
+
+  test("extraClasses lists the extra class names while homeroomName stays the primary class homeroom, even for an extra-class homeroom teacher", async () => {
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-B"],
+    });
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            student_id: "s1",
+            school_year: 2026,
+            class_id: "c-B",
+          },
+        ],
+        f,
+      );
+    kit.state.rows.teacher_class_assignments = (f) =>
+      matchRows(
+        [
+          { tenant_id: "tenant-1", class_id: "c-A", teacher_id: "t1" },
+          { tenant_id: "tenant-1", class_id: "c-B", teacher_id: "t2" },
+        ],
+        f,
+      );
+    kit.state.rows.teachers = (f) =>
+      matchRows(
+        [
+          { id: "t1", tenant_id: "tenant-1", name: "박지훈" },
+          { id: "t2", tenant_id: "tenant-1", name: "최다은" },
+        ],
+        f,
+      );
+
+    const r = await get({ studentId: "s1" });
+
+    expect(r.body).toMatchObject({
+      enrollment: { className: "3", homeroomName: "박지훈" },
+      extraClasses: [{ classId: "c-B", className: "5" }],
+    });
+    expect(studentDetailResponseSchema.safeParse(r.body).success).toBe(true);
+  });
+
+  test("a student without extra classes has an empty extraClasses and the same primary fields", async () => {
+    const r = await get();
+
+    expect(r.body).toMatchObject({
+      extraClasses: [],
+      enrollment: { className: "3", number: 7 },
+      history: [{ schoolYear: 2026 }, { schoolYear: 2025 }],
+    });
+  });
+
+  test("canManageExtraClasses is true for a school admin and a writable HQ proxy, false for a homeroom teacher and a read-only proxy", async () => {
+    const flag = async () =>
+      (await get()).body as { canManageExtraClasses: boolean };
+    expect((await flag()).canManageExtraClasses).toBe(true);
+
+    kit.state.actor = schoolAdminActor({
+      kind: "hq_proxy",
+      teacher_id: null,
+      proxy_session_id: "proxy-1",
+    });
+    kit.state.rows.proxy_sessions = () => ({ reason: "support" });
+    expect((await flag()).canManageExtraClasses).toBe(true);
+    kit.state.rows.proxy_sessions = () => ({ reason: "read_only" });
+    expect((await flag()).canManageExtraClasses).toBe(false);
+
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-A"],
+    });
+    expect((await flag()).canManageExtraClasses).toBe(false);
   });
 });

@@ -7672,6 +7672,56 @@ export type Database = {
           },
         ];
       };
+      student_extra_classes: {
+        Row: {
+          class_id: string;
+          created_at: string;
+          created_by: string;
+          school_year: number;
+          student_id: string;
+          tenant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          class_id: string;
+          created_at?: string;
+          created_by: string;
+          school_year: number;
+          student_id: string;
+          tenant_id: string;
+        };
+        Update: {
+          class_id?: string;
+          created_at?: string;
+          created_by?: string;
+          school_year?: number;
+          student_id?: string;
+          tenant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "student_extra_classes_class_tenant_year_fkey";
+            columns: ["class_id", "tenant_id", "school_year"];
+            isOneToOne: false;
+            referencedRelation: "classes";
+            referencedColumns: ["id", "tenant_id", "school_year"];
+          },
+          {
+            foreignKeyName: "student_extra_classes_enrollment_fkey";
+            columns: ["student_id", "school_year"];
+            isOneToOne: false;
+            referencedRelation: "student_enrollments";
+            referencedColumns: ["student_id", "school_year"];
+          },
+          {
+            foreignKeyName: "student_extra_classes_tenant_id_fkey";
+            columns: ["tenant_id"];
+            isOneToOne: false;
+            referencedRelation: "tenants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       student_flags: {
         Row: {
           created_at: string;
@@ -9879,6 +9929,24 @@ export type Database = {
           enrollment_id: string;
           version: number;
         }[];
+      };
+      fn_extra_class_add: {
+        Args: {
+          p_actor: string;
+          p_class: string;
+          p_student: string;
+          p_tenant: string;
+        };
+        Returns: boolean;
+      };
+      fn_extra_class_remove: {
+        Args: {
+          p_actor: string;
+          p_class: string;
+          p_student: string;
+          p_tenant: string;
+        };
+        Returns: boolean;
       };
       fn_finalize_paid_order: {
         Args: {
