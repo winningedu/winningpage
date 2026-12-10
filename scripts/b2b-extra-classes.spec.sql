@@ -364,4 +364,33 @@ select pg_temp.expect_text('service_role 에는 모든 권한, 추가 반 함수
   || ':' || has_function_privilege('service_role', 'public.fn_extra_class_add(uuid, uuid, uuid, uuid)', 'execute')::text,
   'true:false:false:true');
 
+-- ---------------------------------------------------------------------
+-- 학년도 넘기기: 진급한 학생의 새 학년도 학적에는 추가 반이 없고 지난 학년도 추가 반은 그대로 남는다
+-- fn_school_year_rollover 는 진급 학생의 새 학년도 학적 행을 주 학급 없이 새로 insert 하고(추가 반을 옮기지 않는다),
+-- 지난 학년도 행은 건드리지 않는다. 졸업 학생은 지난 학년도 행의 status 가 바뀌어 정리 트리거가 추가 반을 비운다.
+-- 마지막에 두는 것은 이 호출이 기관의 올해 학년도를 바꿔 pg_temp.year() 를 쓰는 앞 단언을 깨기 때문이다.
+-- ---------------------------------------------------------------------
+create temp table y0 as select pg_temp.year() as y;
+insert into cls values ('g3a', public.fn_class_ensure(pg_temp.fx('ta'), pg_temp.year(), '고3', null, '1'));
+insert into fx values ('s10', pg_temp.mk_user('tx-s10@t.local')), ('s11', pg_temp.mk_user('tx-s11@t.local'));
+select pg_temp.enroll('s10', '고1', 'g1a');
+select pg_temp.enroll('s11', '고3', 'g3a');
+select pg_temp.expect_bool('s10 추가(진급할 학생)', pg_temp.add_extra('s10', 'g1b'), true);
+select pg_temp.expect_bool('s11 추가(졸업할 학생)', pg_temp.add_extra('s11', 'multi'), true);
+select public.fn_school_year_rollover(pg_temp.fx('ta'), (select y + 1 from y0), '[]', pg_temp.fx('actor'));
+select pg_temp.expect_int('진급한 s10 의 새 학년도 학적이 생겼다',
+  (select count(*) from public.student_enrollments
+    where student_id = pg_temp.fx('s10') and school_year = (select y + 1 from y0) and grade = '고2' and class_id is null), 1);
+select pg_temp.expect_int('진급한 s10 의 새 학년도에는 추가 반이 없다',
+  (select count(*) from public.student_extra_classes
+    where student_id = pg_temp.fx('s10') and school_year = (select y + 1 from y0)), 0);
+select pg_temp.expect_int('진급한 s10 의 지난 학년도 추가 반은 그대로 남는다',
+  (select count(*) from public.student_extra_classes
+    where student_id = pg_temp.fx('s10') and school_year = (select y from y0)), 1);
+select pg_temp.expect_int('졸업한 s11 의 지난 학년도 추가 반은 비워진다',
+  (select count(*) from public.student_extra_classes where student_id = pg_temp.fx('s11')), 0);
+select pg_temp.expect_text('졸업으로 비워진 반의 이력은 넘기기를 부른 주체의 requested_by 로 남는다',
+  (select count(*) || ':' || bool_and(requested_by = pg_temp.fx('actor'))::text
+     from public.enrollment_changes where student_id = pg_temp.fx('s11') and kind = 'extra_remove'), '1:true');
+
 rollback;
