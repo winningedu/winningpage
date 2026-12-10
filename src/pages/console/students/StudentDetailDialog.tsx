@@ -26,6 +26,7 @@ import Notice from "../Notice";
 import { slotLabel } from "../slotLabel";
 import { useGradeLabel } from "../useConsoleMe";
 import { CONSOLE_LIST_KEY } from "../usePagedList";
+import ExtraClassesSection from "./ExtraClassesSection";
 import { SERVICES } from "./services";
 import type { ServiceKey } from "./types";
 
@@ -157,6 +158,7 @@ export default function StudentDetailDialog({
                 </TableBody>
               </Table>
             </Block>
+            <ExtraClassesSection extraClasses={detail.extraClasses} />
             <Block title="서비스 이용">
               <Table>
                 <TableHeader>
