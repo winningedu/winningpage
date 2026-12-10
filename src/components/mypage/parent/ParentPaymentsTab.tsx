@@ -73,6 +73,8 @@ type Order = {
   max_refund_amount?: number;
   approval_status?: string;
   approval_method?: string;
+  // pending-orders 응답의 자녀 본인 결제 가능 여부. 결제 요청 확인 모달이 [동의] 노출에 쓴다.
+  student_can_pay_alone?: boolean;
   reject_reason?: string | null;
   student_profile_id?: string;
   created_at?: string;

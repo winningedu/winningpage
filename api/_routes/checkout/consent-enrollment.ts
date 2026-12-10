@@ -6,8 +6,9 @@
 // fn_consent_enrollment 는 auth.uid() = 주문의 학부모인지 직접 검사하는 SECURITY DEFINER 함수라 service_role 이 아니라 호출자 토큰의 클라이언트로 부른다.
 // 멱등 키는 받지 않는다: 돈, 쿠폰, 이용 횟수를 바꾸지 않고(쿠폰은 동의 때 붙이지 않는다) 같은 호출을 한 번 더 하면 RPC 가 WC023 으로 막는다.
 //
-//   200 { items }   400 VALIDATION_FAILED   401 UNAUTHENTICATED   403 NOT_ORDER_PARENT   404 ORDER_NOT_FOUND
-//   405 METHOD_NOT_ALLOWED   409 ORDER_NOT_PENDING   500
+//   200 { items }   400 VALIDATION_FAILED   401 UNAUTHENTICATED   403 NOT_ORDER_PARENT, STUDENT_AGE_NOT_ELIGIBLE   404 ORDER_NOT_FOUND
+//   405 METHOD_NOT_ALLOWED   409 ORDER_NOT_PENDING, PARENT_LINK_REMOVED   500
+// STUDENT_AGE_NOT_ELIGIBLE: 학생이 만 14세 미만이거나 생년월일이 없다(fn_student_can_pay_alone). 학부모는 반려하고 직접 결제한다.
 
 import type { z } from "zod";
 import {

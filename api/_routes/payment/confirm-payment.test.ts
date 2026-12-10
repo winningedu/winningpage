@@ -10,7 +10,7 @@
 //   5. 405 에 Allow 헤더가 붙는다. 본문 모양이 틀리면(문자열이 아닌 id 등) 400 VALIDATION_FAILED 다.
 //   6. 처리하지 못한 예외의 500 바디는 예외 원문 대신 고정 문구다. 서버 설정 오류는 공통 500 문구다.
 //   7. (2단계, 학생 결제) X-Time-Zone 이 없으면 400 TIME_ZONE_REQUIRED 이고, 있으면 토스 승인 전에 결제자 profiles.time_zone 을 덮어쓴다(이전 기록에 없는 profiles 쓰기 한 번). 이전 기록과 비교할 때는 이 쓰기만 뺀다.
-//   8. (2단계) 승인 방식이 동의만 함인 주문은 학생만, 그 밖의 주문은 학생이 아닌 사람만 결제한다(403 PAYER_MISMATCH). 동의만 함 주문은 학부모 연결이 해제됐으면 409 PARENT_LINK_REMOVED 다. 둘 다 토스 호출 전이다.
+//   8. (2단계) 승인 방식이 동의만 함인 주문은 학생만, 그 밖의 주문은 학생이 아닌 사람만 결제한다(403 PAYER_MISMATCH). 동의만 함 주문은 학부모 연결이 해제됐으면 409 PARENT_LINK_REMOVED 다. 학생이 만 14세 미만이거나 생년월일이 없으면(fn_student_can_pay_alone) 403 STUDENT_AGE_NOT_ELIGIBLE 이다. 모두 토스 호출 전이다.
 
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -327,6 +327,10 @@ describe("학생 결제는 승인 방식과 결제자를 맞춰 본다", () => {
       ...over,
     });
     kit.state.rpc.fn_is_linked_pair = () => ({ data: true, error: null });
+    kit.state.rpc.fn_student_can_pay_alone = () => ({
+      data: true,
+      error: null,
+    });
   };
 
   const finalized = (kit: PaymentKit) =>
@@ -375,6 +379,54 @@ describe("학생 결제는 승인 방식과 결제자를 맞춰 본다", () => {
     expect(actual.body).toMatchObject({ code: "PARENT_LINK_REMOVED" });
     expect(hoisted.toss).not.toHaveBeenCalled();
     expect(finalized(kit)).toBe(false);
+  });
+
+  test("만 14세 미만이거나 생년월일이 없는 학생(DB 확인이 false)이면 403 STUDENT_AGE_NOT_ELIGIBLE 이고 토스를 부르지 않는다", async () => {
+    const kit = newKit();
+    setupOrder(kit, "student-1", {});
+    kit.state.rpc.fn_student_can_pay_alone = () => ({
+      data: false,
+      error: null,
+    });
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(403);
+    expect(actual.body).toMatchObject({ code: "STUDENT_AGE_NOT_ELIGIBLE" });
+    expect(
+      kit.rpcCalls.find((call) => call.name === "fn_student_can_pay_alone")
+        ?.args,
+    ).toEqual({ p_student_id: "student-1" });
+    expect(hoisted.toss).not.toHaveBeenCalled();
+    expect(finalized(kit)).toBe(false);
+    expect(
+      kit.rpcCalls.some((call) => call.name === "fn_claim_order_payment"),
+    ).toBe(false);
+  });
+
+  test("나이 확인 RPC 가 실패하면 결제를 막고 토스를 부르지 않는다", async () => {
+    const kit = newKit();
+    setupOrder(kit, "student-1", {});
+    kit.state.rpc.fn_student_can_pay_alone = () => ({
+      data: null,
+      error: new Error("rpc down"),
+    });
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(500);
+    expect(hoisted.toss).not.toHaveBeenCalled();
+  });
+
+  test("학부모 결제 주문은 나이를 확인하지 않는다", async () => {
+    const kit = newKit();
+    setupOrder(kit, "parent-1", {
+      approval_method: "parent_pays",
+      user_id: "parent-1",
+    });
+    applyEnv(kit);
+    await requestScenario(app, "/api/confirm-payment", first);
+    expect(
+      kit.rpcCalls.some((call) => call.name === "fn_student_can_pay_alone"),
+    ).toBe(false);
   });
 
   test("학부모 결제 주문은 주문의 결제자(user_id)인 학부모만 결제한다", async () => {

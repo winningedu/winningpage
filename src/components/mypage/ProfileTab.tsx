@@ -6,11 +6,12 @@
 
 import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import CatchAllTenantField from "@/components/enrollment/CatchAllTenantField";
 import ChangeRequestSection from "@/components/enrollment/ChangeRequestSection";
 import type { MyEnrollmentState } from "@/components/enrollment/useMyEnrollment";
 import { site } from "@/config/site";
+import { ApiError } from "@/lib/http/client";
 import { useKakaoStatus } from "@/lib/kakao/api";
 import { KAKAO_COPY } from "@/lib/kakao/copy";
 import {
@@ -23,9 +24,14 @@ import {
   useUpdateProfile,
 } from "@/lib/mypage/hooks";
 import { linkCodeLabel } from "@/lib/parentLink";
+import { addDaysYmd, ymdIn } from "@/lib/time/day";
 import { isValidTimeZone } from "@/lib/time/zone";
 import type { Tables } from "@/types/database.types";
-import type { UpdateProfileBody } from "../../../shared/mypage/profile.js";
+import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import {
+  PROFILE_CODE,
+  type UpdateProfileBody,
+} from "../../../shared/mypage/profile.js";
 import ChangeEmailModal from "./ChangeEmailModal";
 import ChangePasswordModal from "./ChangePasswordModal";
 import ChangePhoneModal from "./ChangePhoneModal";
@@ -109,6 +115,22 @@ function timeZoneOptions(current: string): string[] {
   return [...names].sort();
 }
 
+// 신규 카피, 승인 필요
+const BIRTH_DATE_PAST_ONLY = "생년월일은 오늘 이전 날짜로 입력해 주세요.";
+
+// 생년월일 저장 거절 사유별 안내. 신규 카피, 승인 필요
+function birthDateErrorMessage(error: unknown) {
+  const code = error instanceof ApiError ? error.code : "";
+  if (code === PROFILE_CODE.BIRTH_DATE_LOCKED)
+    return "이미 저장된 생년월일이 있어요. 화면을 새로 고쳐 확인해 주세요.";
+  if (code === PROFILE_CODE.NOT_STUDENT)
+    return "학생 계정만 생년월일을 입력할 수 있어요.";
+  if (code === PROFILE_CODE.BIRTH_DATE_NOT_UNDER14)
+    return "법정대리인 본인확인을 마친 학생이라 만 14세 미만이 되는 생년월일만 입력할 수 있어요.";
+  if (code === PROBLEM_CODE.VALIDATION_FAILED) return BIRTH_DATE_PAST_ONLY;
+  return "저장에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+}
+
 function cleanText(value: unknown) {
   return String(value || "").trim();
 }
@@ -175,6 +197,8 @@ export default function ProfileTab({
   const [timeZone, setTimeZone] = useState("");
   const [timeZoneDraft, setTimeZoneDraft] = useState("");
   const [savingTimeZone, setSavingTimeZone] = useState(false);
+  const [birthDateDraft, setBirthDateDraft] = useState("");
+  const [savingBirthDate, setSavingBirthDate] = useState(false);
   const [toggles, setToggles] = useState({
     marketing_agreed: false,
     ads_agreed: false,
@@ -313,6 +337,28 @@ export default function ProfileTab({
     }
   }
 
+  // 생년월일은 비어 있을 때 한 번만 넣는다. 저장하면 서버가 값을 잠근다.
+  async function saveBirthDate() {
+    // 오늘은 회원 시간대로 센다(서버도 같은 기준으로 다시 본다).
+    if (birthDateDraft >= ymdIn(new Date(), timeZone)) {
+      setErrorMsg(BIRTH_DATE_PAST_ONLY);
+      return;
+    }
+    setSavingBirthDate(true);
+    try {
+      await updateProfile.mutateAsync({ birth_date: birthDateDraft });
+    } catch (error) {
+      console.error("생년월일 저장 실패:", error);
+      setErrorMsg(birthDateErrorMessage(error));
+      return;
+    } finally {
+      setSavingBirthDate(false);
+    }
+    setErrorMsg("");
+    updateForm("birth_date", birthDateDraft);
+    window.dispatchEvent(new Event("winning-profile-updated"));
+  }
+
   async function saveTimeZone() {
     if (!isValidTimeZone(timeZoneDraft)) {
       setErrorMsg("시간대를 다시 선택해 주세요.");
@@ -348,6 +394,20 @@ export default function ProfileTab({
       },
     });
   }
+
+  // 값이 없는 학생(프로필의 member_type)에게만 입력 칸을 연다(읽기 전에는 알 수 없어 열지 않는다).
+  const canEnterBirthDate =
+    profileQuery.data?.member_type === "student" && !form.birth_date;
+  // 입력 가능한 마지막 날은 회원 시간대의 어제다(서버도 오늘 이후는 거절한다).
+  const birthDateMax = timeZone
+    ? addDaysYmd(ymdIn(new Date(), timeZone), -1)
+    : undefined;
+  // 결제 요청 화면의 안내 링크(#birth-date)로 들어오면 입력 칸이 그려진 뒤 그 자리로 내려간다.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!canEnterBirthDate || hash !== "#birth-date") return;
+    document.getElementById("birth-date")?.scrollIntoView({ block: "center" });
+  }, [canEnterBirthDate, hash]);
 
   const schoolSummary =
     [form.school_name, form.school_type].filter(Boolean).join(" · ") || "-";
@@ -407,6 +467,52 @@ export default function ProfileTab({
 
       {/* 생년월일 · 성별 — 이름과 같은 이유로 읽기 전용, 값이 없으면 행 자체를
           렌더하지 않는다(폴백 문구 금지 — 데이터 없으면 렌더 안 함). */}
+      {canEnterBirthDate && (
+        <div id="birth-date" className="mb-5 scroll-mt-24">
+          <ProfileField
+            label="생년월일"
+            stackBelowSm
+            actions={
+              <button
+                type="button"
+                onClick={saveBirthDate}
+                disabled={savingBirthDate || !birthDateDraft || !timeZone}
+                className="h-13 w-full shrink-0 whitespace-nowrap rounded-xl border border-line px-4 text-sm text-ink transition hover:bg-surface-card disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+              >
+                {/* 신규 카피, 승인 필요 */}
+                생년월일 저장
+              </button>
+            }
+          >
+            <div className="min-w-0 flex-1">
+              <input
+                type="date"
+                aria-label="생년월일"
+                max={birthDateMax}
+                aria-describedby="birth-date-notice birth-date-warning"
+                value={birthDateDraft}
+                onChange={(e) => setBirthDateDraft(e.target.value)}
+                className="h-13 w-full rounded-xl border border-line px-4 text-base text-ink outline-hidden focus:border-primary"
+              />
+              {/* 신규 카피, 승인 필요 */}
+              <p
+                id="birth-date-notice"
+                className="mt-2 break-keep text-[0.75rem] leading-[1.4] text-ink-sub"
+              >
+                생년월일이 없으면 만 14세 이상인지 확인할 수 없어 본인 명의로
+                결제할 수 없어요.
+              </p>
+              {/* 신규 카피, 승인 필요 */}
+              <p
+                id="birth-date-warning"
+                className="mt-1 break-keep text-[0.75rem] leading-[1.4] text-ink-sub"
+              >
+                한 번 저장하면 바꿀 수 없어요. 정확히 입력해 주세요.
+              </p>
+            </div>
+          </ProfileField>
+        </div>
+      )}
       {form.birth_date && (
         <ProfileField
           label="생년월일"
