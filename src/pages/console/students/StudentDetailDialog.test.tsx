@@ -174,6 +174,22 @@ describe("추가 반 구역", () => {
       expect(names).toEqual(["반 선택", "6반", "특강반"]);
     });
 
+    it("기본 반은 이름이 아니라 id로 빼서 이름과 그룹이 같은 다학년 반은 후보에 남는다", async () => {
+      stubApi({
+        [DETAIL_URL]: { body: manageDetail },
+        [CLASSES_URL]: {
+          body: {
+            classes: [klass("c3", "3", "고2"), klass("cm", "3", null)],
+          },
+        },
+      });
+      renderDialog();
+      await screen.findByRole("option", { name: "3반" });
+      const options = screen.getAllByRole("option");
+      expect(options.map((o) => o.textContent)).toEqual(["반 선택", "3반"]);
+      expect(options[1]?.getAttribute("value")).toBe("cm");
+    });
+
     it("후보가 없으면 더할 수 있는 반이 없다고 알린다", async () => {
       stubApi({
         [DETAIL_URL]: { body: manageDetail },

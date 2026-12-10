@@ -11,7 +11,7 @@ import { extraClassResponseSchema } from "../../../../shared/console/students/ex
 import Chip from "../Chip";
 import FilterSelect from "../FilterSelect";
 import { useToast } from "../Toast";
-import { type ClassOption, studentClassesOf, useClasses } from "../useClasses";
+import { studentClassesOf, useClasses } from "../useClasses";
 import { CONSOLE_LIST_KEY } from "../usePagedList";
 
 interface ExtraClass {
@@ -21,8 +21,7 @@ interface ExtraClass {
 
 interface PrimarySlot {
   grade: string | null;
-  groupName: string | null;
-  className: string | null;
+  classId: string | null;
 }
 
 interface AddCallbacks {
@@ -82,13 +81,11 @@ function AddExtraClass({
   };
   if (!classes.data) return null;
   const taken = new Set(extraClasses.map((c) => c.classId));
-  const isPrimary = (c: ClassOption) =>
-    c.name === primary.className && c.groupName === primary.groupName;
   const candidates = studentClassesOf(
     classes.data,
     primary.grade ?? "",
     "",
-  ).filter((c) => !isPrimary(c) && !taken.has(c.id));
+  ).filter((c) => c.id !== primary.classId && !taken.has(c.id));
   if (candidates.length === 0)
     return (
       <p className="text-app-label text-ink-sub">{NO_CANDIDATE_MESSAGE}</p>
