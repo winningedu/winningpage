@@ -496,6 +496,8 @@ const detail = {
   joinedAt: "2026-03-02T12:00:00Z",
   lastSeenAt: null,
   flagged: false,
+  extraClasses: [],
+  canManageExtraClasses: false,
   summaries: {
     diagnosis: "학교생활 준비도 71",
     goal: null,
