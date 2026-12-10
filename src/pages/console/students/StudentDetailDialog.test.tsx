@@ -263,5 +263,25 @@ describe("추가 반 구역", () => {
       fireEvent.click(await screen.findByRole("button", { name: "빼기" }));
       expect(await screen.findByText("학생을 찾지 못했어요")).toBeTruthy();
     });
+
+    it("더하기를 두 번 눌러도 요청은 한 번만 보내고 성공 뒤 선택을 비운다", async () => {
+      const calls = stubApi({
+        [DETAIL_URL]: { body: manageDetail },
+        [CLASSES_URL]: {
+          body: { classes: [klass("c3", "3", "고2"), klass("c5", "5", "고2")] },
+        },
+        [ADD_URL]: { body: { changed: true } },
+      });
+      renderDialog();
+      await screen.findByRole("option", { name: "5반" });
+      const select = screen.getByLabelText("추가할 반") as HTMLSelectElement;
+      fireEvent.change(select, { target: { value: "c5" } });
+      const button = screen.getByRole("button", { name: "추가" });
+      fireEvent.click(button);
+      fireEvent.click(button);
+      await waitFor(() => expect(select.value).toBe(""));
+      expect(calls.filter((c) => c.key === ADD_URL)).toHaveLength(1);
+      expect((button as HTMLButtonElement).disabled).toBe(true);
+    });
   });
 });

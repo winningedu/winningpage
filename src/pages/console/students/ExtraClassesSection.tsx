@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
@@ -56,11 +56,26 @@ function AddExtraClass({
 }: {
   primary: PrimarySlot;
   extraClasses: ExtraClass[];
-  onAdd: (classId: string) => void;
+  onAdd: (
+    classId: string,
+    callbacks: { onSuccess: () => void; onSettled: () => void },
+  ) => void;
   pending: boolean;
 }) {
   const classes = useClasses();
   const [classId, setClassId] = useState("");
+  // 상태가 다시 그려지기 전에 들어오는 두 번째 클릭을 막는다.
+  const submitting = useRef(false);
+  const submit = () => {
+    if (submitting.current) return;
+    submitting.current = true;
+    onAdd(classId, {
+      onSuccess: () => setClassId(""),
+      onSettled: () => {
+        submitting.current = false;
+      },
+    });
+  };
   if (!classes.data) return null;
   const taken = new Set(extraClasses.map((c) => c.classId));
   const isPrimary = (c: ClassOption) =>
@@ -94,7 +109,7 @@ function AddExtraClass({
       <Button
         type="button"
         disabled={!classId || pending}
-        onClick={() => onAdd(classId)}
+        onClick={submit}
         className="h-10 rounded-lg px-5 text-app-label font-semibold disabled:opacity-40"
       >
         추가
@@ -184,7 +199,7 @@ export default function ExtraClassesSection({
           primary={primary}
           extraClasses={extraClasses}
           pending={add.isPending}
-          onAdd={(classId) => add.mutate(classId)}
+          onAdd={(classId, callbacks) => add.mutate(classId, callbacks)}
         />
       )}
       <Dialog
