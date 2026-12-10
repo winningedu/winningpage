@@ -35,10 +35,10 @@ import RefundAccountFields from "./RefundAccountFields";
 // 카드 부분취소·계좌 환불을 토스로 일원화하면서(api/_routes/complete-refund.ts) 가상
 // 계좌 결제 건은 이 계좌가 없으면 실제로 환급할 방법이 없어졌다 — 그래서
 // **학부모(결제자) 역할 + 가상계좌 결제 건에 한해** 다시 필수로 받는다
-// (2026-08-22, 환불 갭 해결 확정 설계). 학생 화면(asStudent)에는 여전히
-// 노출하지 않는다 — 학생은 금액도 못 보는 화면이라(2026-08-13 확정) 계좌
-// 정보를 물을 대상이 아니다. 학생이 신청한 건은 학부모가 승인할 때
-// (RefundApprovalModal) 계좌를 받는다.
+// (2026-08-22, 환불 갭 해결 확정 설계). 학생 화면(asStudent)에는 노출하지
+// 않고, 학생이 신청한 건은 학부모가 승인할 때(RefundApprovalModal) 계좌를
+// 받는다. 예외는 학생 본인 결제(approval_method='self') 가상계좌 건이다.
+// 결제자가 학생이라 학생이 계좌를 넣는다(decisions (2)-5, 2026-12-10).
 
 const ETC_REASON = "기타 사유 (직접 입력)";
 
