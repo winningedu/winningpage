@@ -145,6 +145,7 @@ beforeEach(() => {
       f,
     );
   kit.state.rows.class_groups = () => [];
+  kit.state.rows.student_extra_classes = () => [];
   kit.state.rows.profiles = (f) =>
     matchRows(
       [
@@ -307,6 +308,34 @@ describe("GET /api/console/coaching/service", () => {
       code: "SERVICE_NOT_USED",
       detail: "이용 중인 서비스가 아닙니다.",
     });
+  });
+
+  test("a homeroom of an extra class of the student opens the service detail, a teacher with neither class is 404", async () => {
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            student_id: "s1",
+            school_year: 2026,
+            class_id: "c-Q",
+          },
+        ],
+        f,
+      );
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-Q"],
+      teacher_id: "t",
+    });
+    expect((await get({ studentId: "s1", service: "goal" })).status).toBe(200);
+
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-Z"],
+      teacher_id: "t",
+    });
+    expect((await get({ studentId: "s1", service: "goal" })).status).toBe(404);
   });
 
   test("goal: metrics, the 14 day table and the counsel point", async () => {
