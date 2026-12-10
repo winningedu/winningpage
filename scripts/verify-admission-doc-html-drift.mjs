@@ -54,18 +54,21 @@ const DEFAULT_KEYS_FILE = fileURLToPath(
   new URL("../.dev-keys.json", import.meta.url),
 );
 const TABLE = "admission_university_resources";
-const CATEGORY_KEYS = Object.keys(HWP_SECTION_HTML_KEYS);
+const CATEGORY_KEYS = /** @type {SectionKey[]} */ (
+  Object.keys(HWP_SECTION_HTML_KEYS)
+);
 const MAX_DIFF_SAMPLES = 30;
 
 /**
  * admission_university_resources 조회 행. 동적 select(columns)라
- * supabase-js가 이 쿼리 결과를 GenericStringError로 추론한다. dot 접근하는
- * university_name만 선언하고, 카테고리별 html/json 컬럼은 전부 동적 키
- * (row[key])로만 접근하므로(noImplicitAny 꺼짐) 별도 선언 없이 암시적
- * any로 통과한다.
+ * supabase-js가 이 쿼리 결과를 GenericStringError로 추론하므로 조회하는
+ * 컬럼을 선언한다.
  */
+/** @typedef {import("../src/lib/admissionDoc.ts").SectionKey} SectionKey */
+/** @typedef {Exclude<`${SectionKey}_html`, "recruitment_quota_html"> | "recruitment_result_html"} HtmlColumn */
+/** @typedef {`${SectionKey}_json`} JsonColumn */
 /** @typedef {import("../src/types/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
-/** @typedef {Pick<ResourceTableRow, "university_name">} ResourceRow */
+/** @typedef {Pick<ResourceTableRow, "university_name" | HtmlColumn | JsonColumn>} ResourceRow */
 
 // CLI 인자는 직접 실행(isMainModule) 분기 안에서만 파싱해 함수 인자로
 // 넘긴다 — runDriftVerification은 export된 함수라 다른 스크립트가
@@ -73,6 +76,7 @@ const MAX_DIFF_SAMPLES = 30;
 // 즉시 호출해서 그 호출자의 process.argv에 이 스크립트가 모르는 플래그가
 // 있으면 import 시점에 그대로 throw했다(2026-08-06 build-admission-html-
 // golden.mjs 사고와 동일 유형 — 내가 이 파일을 만들면서도 반복했다).
+/** @param {string | undefined} keysFileOverride */
 async function resolveCredentials(keysFileOverride) {
   const envUrl = process.env.SEED_SUPABASE_URL;
   const envKey = process.env.SEED_SECRET_KEY;
@@ -80,7 +84,9 @@ async function resolveCredentials(keysFileOverride) {
 
   const keysFile =
     keysFileOverride || process.env.SEED_KEYS_FILE || DEFAULT_KEYS_FILE;
-  const raw = JSON.parse(await readFile(keysFile, "utf-8"));
+  const raw = /** @type {{ name: string, api_key: string }[]} */ (
+    JSON.parse(await readFile(keysFile, "utf-8"))
+  );
   const serviceEntry = raw.find((entry) => entry.name === "service_role");
   if (!serviceEntry)
     throw new Error(`${keysFile}에서 service_role 키를 찾을 수 없습니다.`);
@@ -121,14 +127,15 @@ export async function runDriftVerification({
 
   let total = 0;
   let matched = 0;
+  /** @type {{ university: string, key: SectionKey, reason: string | undefined }[]} */
   const mismatches = [];
 
   (rows || []).forEach((row) => {
     CATEGORY_KEYS.forEach((key) => {
-      const htmlKey = HWP_SECTION_HTML_KEYS[key];
-      const jsonKey = HWP_SECTION_JSON_KEYS[key];
+      const htmlKey = /** @type {HtmlColumn} */ (HWP_SECTION_HTML_KEYS[key]);
+      const jsonKey = /** @type {JsonColumn} */ (HWP_SECTION_JSON_KEYS[key]);
       const storedHtml = clean(row[htmlKey]);
-      const doc = row[jsonKey];
+      const doc = /** @type {{ blocks?: unknown } | null} */ (row[jsonKey]);
       const hasDoc = Boolean(
         doc && Array.isArray(doc.blocks) && doc.blocks.length,
       );
@@ -148,12 +155,16 @@ export async function runDriftVerification({
       }
 
       total += 1;
+      /** @type {{ ok: boolean, reason?: string }} */
       let comparison;
       try {
         const rendered = renderDocToHtml(doc, key);
         comparison = compareStoredHtmlEquivalence(rendered, storedHtml);
       } catch (err) {
-        comparison = { ok: false, reason: `예외: ${err.message}` };
+        comparison = {
+          ok: false,
+          reason: `예외: ${/** @type {Error} */ (err).message}`,
+        };
       }
 
       if (comparison.ok) {

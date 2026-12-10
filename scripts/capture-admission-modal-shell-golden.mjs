@@ -60,8 +60,10 @@ const SLICE_END = ") : null}";
 
 // ── 1. 모달 JSX 영역 기계 슬라이스 ─────────────────────────────────────
 
+/** @param {string} sourceText */
 function sliceModalRegion(sourceText) {
   const lines = sourceText.split("\n");
+  /** @type {number[]} */
   const starts = [];
   lines.forEach((line, idx) => {
     if (line.trim() === SLICE_START) starts.push(idx);
@@ -72,10 +74,11 @@ function sliceModalRegion(sourceText) {
         "리팩터로 앵커가 사라졌다면 AdmissionGuidelines.modalShell.test.tsx의 슬라이스 규칙 주석을 읽고 앵커를 복원하라.",
     );
   }
-  const start = starts[0];
-  const indent = lines[start].slice(
+  const start = /** @type {number} */ (starts[0]);
+  const startText = /** @type {string} */ (lines[start]);
+  const indent = startText.slice(
     0,
-    lines[start].length - lines[start].trimStart().length,
+    startText.length - startText.trimStart().length,
   );
   let end = -1;
   for (let i = start + 1; i < lines.length; i += 1) {
@@ -97,9 +100,12 @@ function sliceModalRegion(sourceText) {
 }
 
 // 파일 머리의 import 문을 통째로 모은다(다중 라인 지원).
+/** @param {string} sourceText */
 function collectImportStatements(sourceText) {
   const lines = sourceText.split("\n");
+  /** @type {string[]} */
   const statements = [];
+  /** @type {string | null} */
   let buffer = null;
   for (const line of lines) {
     if (buffer === null && !line.startsWith("import ")) {
@@ -116,12 +122,14 @@ function collectImportStatements(sourceText) {
   return statements;
 }
 
+/** @param {string} statement */
 function bindingsOf(statement) {
   // "import type { X } from ..." 의 선행 type 키워드는 바인딩 이름이 아니다.
   const clause = statement
     .slice("import".length, statement.lastIndexOf(" from "))
     .trim()
     .replace(/^type\s+/, "");
+  /** @type {string[]} */
   const names = [];
   const braceStart = clause.indexOf("{");
   const head = (braceStart === -1 ? clause : clause.slice(0, braceStart))
@@ -136,12 +144,13 @@ function bindingsOf(statement) {
       .filter(Boolean)
       .forEach((piece) => {
         const parts = piece.split(/\s+as\s+/);
-        names.push((parts[1] || parts[0]).trim());
+        names.push(/** @type {string} */ (parts[1] || parts[0]).trim());
       });
   }
   return names.filter(Boolean);
 }
 
+/** @param {string} sourceText */
 function buildHarnessSource(sourceText) {
   const { text: slice, startLine, endLine } = sliceModalRegion(sourceText);
   const imports = collectImportStatements(sourceText).filter((statement) =>
@@ -188,6 +197,7 @@ ${slice}
 // 에러 없이 body가 빈 채로 조용히 끝난다 — 가장 잡기 어려운 실패 형태다).
 // 그래서 이 함수는 **번들(파일 쓰기)까지만** 하고 import()는 하지 않는다 —
 // 실제 import()는 호출부(renderAllCases)가 jsdom 설치 **후**에 한다.
+/** @param {string} harnessSource */
 async function buildHarnessBundle(harnessSource) {
   const stamp = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const harnessPath = path.join(
@@ -251,21 +261,26 @@ async function buildHarnessBundle(harnessSource) {
 // 게이트"로 변질된다. 껍데기 골든의 관심사가 아니므로 <style> 본문은
 // sha256 로 접는다 — 내용이 바뀌면 해시가 바뀌므로 민감도는 유지된다.
 
+/** @param {string} html */
 function foldStyleBodies(html) {
-  return html.replace(/<style>([\s\S]*?)<\/style>/g, (_all, body) => {
-    const sha = crypto
-      .createHash("sha256")
-      .update(body)
-      .digest("hex")
-      .slice(0, 16);
-    return `<style>[folded len=${body.length} sha256=${sha}]</style>`;
-  });
+  return html.replace(
+    /<style>([\s\S]*?)<\/style>/g,
+    (/** @type {string} */ _all, /** @type {string} */ body) => {
+      const sha = crypto
+        .createHash("sha256")
+        .update(body)
+        .digest("hex")
+        .slice(0, 16);
+      return `<style>[folded len=${body.length} sha256=${sha}]</style>`;
+    },
+  );
 }
 
 // Base UI Dialog Portal/Popup의 React useId 기반 순번 id(`_r_0_`, `_r_1_`, ...
 // 실측 확인)를 플레이스홀더로 접는다 — 렌더 호출 누적 횟수와 무관하게
 // 비교되도록. src/pages/AdmissionGuidelines.modalShell.test.tsx의
 // normalizeDynamicIds와 반드시 동일하게 유지한다.
+/** @param {string} html */
 function normalizeDynamicIds(html) {
   return html.replace(/id="_r_\d+_"/g, 'id="[id]"');
 }
@@ -414,6 +429,7 @@ const CASES = {
   },
 };
 
+/** @param {string} sourceText */
 async function renderAllCases(sourceText) {
   const { source, startLine, endLine, importCount } =
     buildHarnessSource(sourceText);
@@ -428,7 +444,9 @@ async function renderAllCases(sourceText) {
   // @testing-library/react의 act()가 "이건 테스트 환경이다"로 인식하도록.
   // 이게 없으면 Base UI 내부 상태 전이가 act() 경고 없이도 불완전하게 남을
   // 수 있다(실측 확인 — 이 플래그 없이도 렌더 자체는 되지만, 안전하게 켠다).
-  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  /** @type {typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }} */ (
+    globalThis
+  ).IS_REACT_ACT_ENVIRONMENT = true;
   try {
     // 번들 import()는 반드시 jsdom 설치 **후** — 위 buildHarnessBundle 주석
     // "⚠" 참고.
@@ -437,6 +455,7 @@ async function renderAllCases(sourceText) {
     const { render, cleanup, act } = await import("@testing-library/react");
     const React = (await import("react")).default;
 
+    /** @type {Record<string, string>} */
     const rendered = {};
     for (const [name, props] of Object.entries(CASES)) {
       render(React.createElement(Harness, props));
@@ -461,6 +480,7 @@ async function renderAllCases(sourceText) {
 
 // ── 4. 모드별 진입점 ───────────────────────────────────────────────────
 
+/** @param {string | null | undefined} rev */
 function readSourceAt(rev) {
   if (!rev) return fs.readFileSync(PAGE_PATH, "utf8");
   return execFileSync("git", ["show", `${rev}:${PAGE_REL}`], {
@@ -469,6 +489,7 @@ function readSourceAt(rev) {
   });
 }
 
+/** @param {string} rev */
 function gitRevParse(rev) {
   return execFileSync("git", ["rev-parse", rev], {
     cwd: REPO_ROOT,
@@ -476,6 +497,7 @@ function gitRevParse(rev) {
   }).trim();
 }
 
+/** @param {string | null | undefined} rev */
 async function capture(rev) {
   const sourceText = readSourceAt(rev);
   const { rendered, startLine, endLine } = await renderAllCases(sourceText);
@@ -516,8 +538,15 @@ async function capture(rev) {
 // 브라우저 캡처 골든 대조. 새 캡처 JSON 을 인자로 받아 케이스별로
 // outerHTML 문자열 완전 일치 + 프록시 실측 수치 일치를 본다. 읽기 전용 —
 // 아무 파일도 쓰지 않는다.
+/** @param {string} capturedPath */
 function compareBrowser(capturedPath) {
+  /** @type {{ name: string, pass: boolean, detail: string }[]} */
   const results = [];
+  /**
+   * @param {string} name
+   * @param {boolean} pass
+   * @param {string} detail
+   */
   const record = (name, pass, detail) => results.push({ name, pass, detail });
 
   if (!fs.existsSync(BROWSER_FIXTURE)) {
@@ -596,7 +625,7 @@ async function main() {
 
   const browserIdx = argv.indexOf("--browser");
   if (browserIdx !== -1) {
-    compareBrowser(argv[browserIdx + 1]);
+    compareBrowser(/** @type {string} */ (argv[browserIdx + 1]));
     return;
   }
 

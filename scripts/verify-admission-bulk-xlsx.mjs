@@ -45,7 +45,12 @@ const JSON_COLUMNS = Object.values(HWP_SECTION_JSON_KEYS);
 // admissionBulkXlsx.js는 CATEGORY_KEYS를 export하지 않는다 —
 // HWP_SECTION_JSON_KEYS의 키가 곧 6개 raw 카테고리 컬럼명과 같다
 // (admissionDoc.js 참고).
-const CATEGORY_RAW_KEYS = Object.keys(HWP_SECTION_JSON_KEYS);
+/** @typedef {import("../src/lib/admissionDoc.ts").SectionKey} SectionKey */
+/** @typedef {import("../src/lib/admissionDoc.ts").AdmissionDoc} AdmissionDoc */
+/** @typedef {{ chips: { label?: string, value?: string }[] }} ChipsCell */
+const CATEGORY_RAW_KEYS = /** @type {SectionKey[]} */ (
+  Object.keys(HWP_SECTION_JSON_KEYS)
+);
 
 /**
  * admission_university_resources 조회 행. 동적 select(selectColumns)라
@@ -67,6 +72,10 @@ const CATEGORY_RAW_KEYS = Object.keys(HWP_SECTION_JSON_KEYS);
 let failCount = 0;
 let passCount = 0;
 
+/**
+ * @param {string} name
+ * @param {() => void} fn
+ */
 function check(name, fn) {
   try {
     fn();
@@ -74,10 +83,14 @@ function check(name, fn) {
     console.log(`PASS - ${name}`);
   } catch (err) {
     failCount += 1;
-    console.log(`FAIL - ${name}: ${err.message}`);
+    console.log(`FAIL - ${name}: ${/** @type {Error} */ (err).message}`);
   }
 }
 
+/**
+ * @param {unknown} condition
+ * @param {string} message
+ */
 function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
@@ -101,11 +114,15 @@ function at(arr, index, label) {
   return value;
 }
 
-function docHasBlocks(doc) {
+/** @param {unknown} value */
+function docHasBlocks(value) {
+  const doc = /** @type {AdmissionDoc | null | undefined} */ (value);
   return Boolean(doc && Array.isArray(doc.blocks) && doc.blocks.length);
 }
 
-function hasChipsBlocks(doc) {
+/** @param {unknown} value */
+function hasChipsBlocks(value) {
+  const doc = /** @type {AdmissionDoc | null | undefined} */ (value);
   if (!doc || !Array.isArray(doc.blocks)) return false;
   return doc.blocks.some(
     (block) =>
@@ -114,16 +131,20 @@ function hasChipsBlocks(doc) {
       block.rows.some((row) =>
         row.some(
           (cell) =>
-            cell && typeof cell === "object" && Array.isArray(cell.chips),
+            cell &&
+            typeof cell === "object" &&
+            Array.isArray(/** @type {{ chips?: unknown }} */ (cell).chips),
         ),
       ),
   );
 }
 
+/** @param {string} keysFile */
 async function resolveCredentials(keysFile) {
   const envUrl = process.env.SEED_SUPABASE_URL;
   const envKey = process.env.SEED_SECRET_KEY;
   if (envUrl && envKey) return { url: envUrl, serviceKey: envKey };
+  /** @type {{ name: string, api_key: string }[]} */
   const raw = JSON.parse(await readFile(keysFile, "utf-8"));
   const serviceEntry = raw.find((entry) => entry.name === "service_role");
   if (!serviceEntry)
@@ -134,10 +155,12 @@ async function resolveCredentials(keysFile) {
   };
 }
 
+/** @param {ResourceRow[]} dbRows */
 function buildExistingRowsMap(dbRows) {
   const map = new Map();
   dbRows.forEach((row) => {
     const key = `${row.admission_year}::${row.university_key}`;
+    /** @type {{ id: ResourceRow["id"] } & Record<string, unknown>} */
     const entry = { id: row.id };
     JSON_COLUMNS.forEach((col) => {
       entry[col] = row[col];
@@ -165,15 +188,31 @@ function buildExistingRowsMap(dbRows) {
 // 전용 비교용이다(예: 열/행이 통째로 하나 빠져도 stableStringifyDoc은
 // 당연히 잡지만, 이 함수는 그 실패를 "몇 번째 칩이 다른가"까지 바로
 // 보여준다).
-function extractChipsSequence(doc) {
+/** @param {unknown} value */
+function extractChipsSequence(value) {
+  const doc = /** @type {AdmissionDoc | null | undefined} */ (value);
+  /**
+   * @type {{
+   *   blockIdx: number,
+   *   rowIdx: number,
+   *   cellIdx: number,
+   *   chipIdx: number,
+   *   label: string | null,
+   *   value: string | null,
+   * }[]}
+   */
   const sequence = [];
   if (!doc || !Array.isArray(doc.blocks)) return sequence;
   doc.blocks.forEach((block, blockIdx) => {
     if (block.kind !== "table" || !Array.isArray(block.rows)) return;
     block.rows.forEach((row, rowIdx) => {
       row.forEach((cell, cellIdx) => {
-        if (cell && typeof cell === "object" && Array.isArray(cell.chips)) {
-          cell.chips.forEach((chip, chipIdx) => {
+        if (
+          cell &&
+          typeof cell === "object" &&
+          Array.isArray(/** @type {ChipsCell} */ (cell).chips)
+        ) {
+          /** @type {ChipsCell} */ (cell).chips.forEach((chip, chipIdx) => {
             sequence.push({
               blockIdx,
               rowIdx,
@@ -190,6 +229,7 @@ function extractChipsSequence(doc) {
   return sequence;
 }
 
+/** @param {XLSX.WorkBook} workbook */
 function roundTripWorkbook(workbook) {
   const buffer = XLSX.write(workbook, { bookType: "xlsx", type: "buffer" });
   return XLSX.read(buffer, { type: "buffer" });
@@ -236,6 +276,7 @@ async function getNotNullColumnsFromSchema() {
     );
   }
   const body = afterStart.slice(0, endIdx);
+  /** @type {string[]} */
   const notNullColumns = [];
   body.split("\n").forEach((line) => {
     const trimmed = line.trim();
@@ -261,7 +302,12 @@ async function getNotNullColumnsFromSchema() {
 // 이게 실제 upsert 동작과 같다: 키가 없으면 DB 기본값/기존 값에
 // 위임되고, 키가 있는데 값이 null이면 그 즉시 upsert가 제약 위반으로
 // 실패한다(2026-08-10 결함이 정확히 이 케이스였다).
+/**
+ * @param {Record<string, unknown>[]} rows
+ * @param {string[]} notNullColumns
+ */
 function assertNotNullColumnsSatisfied(rows, notNullColumns) {
+  /** @type {string[]} */
   const violations = [];
   rows.forEach((row, idx) => {
     notNullColumns.forEach((col) => {
@@ -393,6 +439,7 @@ async function main() {
         parsedRows.map((r) => [`${r.admission_year}::${r.university_key}`, r]),
       );
       let regeneratedCount = 0;
+      /** @type {string[]} */
       const regeneratedDetails = [];
       dbRows.forEach((original) => {
         const key = `${original.admission_year}::${original.university_key}`;
@@ -545,13 +592,13 @@ async function main() {
           !("selection_method_html" in payload),
         "잘린 카테고리(selection_method)의 json/html이 payload에 그대로 남음",
       );
-      [
+      /** @type {SectionKey[]} */ ([
         "previous_year_changes",
         "minimum_requirements",
         "exam_schedule",
         "school_record_method",
         "recruitment_quota",
-      ].forEach((sectionKey) => {
+      ]).forEach((sectionKey) => {
         const jsonCol = HWP_SECTION_JSON_KEYS[sectionKey];
         assert(
           jsonCol in payload && payload[jsonCol],

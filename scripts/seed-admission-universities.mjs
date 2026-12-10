@@ -37,6 +37,7 @@ const DEFAULT_KEYS_FILE =
 // golden.mjs 사고와 동일 유형 결함 정리 — 이 파일은 원래 isMainModule
 // 가드조차 없이 파일 하단에서 main()을 무조건 실행했다. import만 해도
 // 실제 Supabase 호출을 시도할 뻔한 상태였다).
+/** @type {{ "dry-run"?: boolean, "keys-file"?: string }} */
 let args = {};
 
 // ---------------------------------------------------------------------
@@ -125,7 +126,9 @@ async function resolveCredentials() {
 
   const keysFile =
     args["keys-file"] || process.env.SEED_KEYS_FILE || DEFAULT_KEYS_FILE;
-  const raw = JSON.parse(await readFile(keysFile, "utf-8"));
+  const raw = /** @type {{ name: string, api_key: string }[]} */ (
+    JSON.parse(await readFile(keysFile, "utf-8"))
+  );
   const serviceEntry = raw.find((entry) => entry.name === "service_role");
   if (!serviceEntry) {
     throw new Error(`${keysFile}에서 service_role 키를 찾을 수 없습니다.`);
@@ -149,15 +152,21 @@ async function main() {
 
   const rows = await parseUniversitySource();
 
-  const byRegion = rows.reduce((acc, r) => {
-    acc[r.region] = (acc[r.region] || 0) + 1;
-    return acc;
-  }, {});
-  const byGroup = rows.reduce((acc, r) => {
-    const key = r.special_group || "none";
-    acc[key] = (acc[key] || 0) + 1;
-    return acc;
-  }, {});
+  const byRegion = rows.reduce(
+    (acc, r) => {
+      acc[r.region] = (acc[r.region] || 0) + 1;
+      return acc;
+    },
+    /** @type {Record<string, number>} */ ({}),
+  );
+  const byGroup = rows.reduce(
+    (acc, r) => {
+      const key = r.special_group || "none";
+      acc[key] = (acc[key] || 0) + 1;
+      return acc;
+    },
+    /** @type {Record<string, number>} */ ({}),
+  );
 
   console.log(`파싱 결과: 총 ${rows.length}행`);
   console.log("region별 분포:", byRegion);
