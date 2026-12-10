@@ -173,6 +173,31 @@ export function resolvePendingOrderStatus(
   return viewer === "parent" ? "parent_consented" : "student_consent_pay";
 }
 
+// 결제 내역 목록의 상태 묶음(소유자 결정 2026-12-10). 1 할 일, 2 진행 중, 3 완료, 4 종료.
+const STATUS_GROUP: Record<string, number> = {
+  enrollment_requested: 1,
+  enrollment_approved: 1,
+  pending: 1,
+  student_consent_pay: 1,
+  refund_approval_pending: 1,
+  refund_requested: 2,
+  refund_processing: 2,
+  refund_waiting: 2,
+  paid: 3,
+  parent_student_paid: 3,
+  refund_partial: 3,
+};
+
+// 상태 묶음 순, 같은 묶음은 신청일(created_at) 최신순으로 정렬한다. 모르는 상태 키는 종료 묶음이다.
+// 신청일이 같거나 없으면 입력 순서를 지킨다(Array.sort 는 안정 정렬).
+export function sortByStatusGroup<
+  T extends { created_at?: string | null | undefined },
+>(items: readonly T[], statusOf: (item: T) => string): T[] {
+  const group = (item: T) => STATUS_GROUP[statusOf(item)] ?? 4;
+  const time = (item: T) => Date.parse(item.created_at ?? "") || 0;
+  return [...items].sort((a, b) => group(a) - group(b) || time(b) - time(a));
+}
+
 // refund 행의 quote(jsonb 산정 라인 배열, unknown)에서 대상 상품명들을 뽑아
 // ", " 로 이어 붙인다. order_item_ids 가 비어 있으면(주문 전체 환불) 상품명
 // 표기가 필요 없으므로 null을 돌려준다 — 호출부는 order_name 등 기존 표기로

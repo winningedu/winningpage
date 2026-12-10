@@ -12,6 +12,7 @@ import {
   refundTargetNames,
   resolveParentOrderStatus,
   resolvePendingOrderStatus,
+  sortByStatusGroup,
 } from "@/components/mypage/paymentRows";
 import ReceiptModal from "@/components/mypage/ReceiptModal";
 import RefundNoticeModal from "@/components/mypage/RefundNoticeModal";
@@ -165,7 +166,10 @@ export default function ParentPaymentsTab({
     enabled: !!uid,
     refetchOnWindowFocus: false,
   });
-  const pendingOrders = pending.data?.items ?? [];
+  // 상태 묶음 순, 같은 묶음은 신청일 최신순(소유자 결정 2026-12-10). 출처별 구역 순서는 그대로 두고 구역 안에서만 정렬한다.
+  const pendingOrders = sortByStatusGroup(pending.data?.items ?? [], (o) =>
+    resolvePendingOrderStatus(o, "parent"),
+  );
 
   // 자녀 이름은 GET /api/mypage/children(fn_parent_children, sql/73)으로만 얻을 수 있다.
   const children = useMyChildren(!!uid);
@@ -187,14 +191,21 @@ export default function ParentPaymentsTab({
 
   // 자녀가 보낸 환불 요청 — 학부모 본인 신청은 제약상 즉시 approved 라
   // 이 목록에 남지 않는다(refund_requests_parent_auto_approve_check).
-  const refundRequests = refunds.filter(
-    (r) => r.approval_status === "requested",
+  const refundRequests = sortByStatusGroup(
+    refunds.filter((r) => r.approval_status === "requested"),
+    () => "refund_approval_pending",
   );
 
   // 시스템이 만든 환불 신청(승인)에 학부모가 환불계좌를 넣어야 관리자가 처리한다(사용자 결정 2026-12-07). 할 일이라 맨 위에 둔다.
-  const accountRequests = refunds.filter((r) => r.needs_refund_account);
+  const accountRequests = sortByStatusGroup(
+    refunds.filter((r) => r.needs_refund_account),
+    () => "refund_approval_pending",
+  );
 
-  const historyOrders = orders.filter((o) => o.status !== "pending");
+  const historyOrders = sortByStatusGroup(
+    orders.filter((o) => o.status !== "pending"),
+    (o) => resolveParentOrderStatus(o, refunds),
+  );
 
   function handleRequestRefund() {
     const target = detailOrder;

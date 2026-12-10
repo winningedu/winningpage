@@ -239,3 +239,36 @@ describe("PaymentsTab 학생 본인 주문", () => {
     expect(screen.queryByText(/학부모님이 하셨어요/)).not.toBeInTheDocument();
   });
 });
+
+// 정렬(소유자 결정 2026-12-10): 상태 묶음 순, 같은 묶음은 신청일 최신순. 서버는 신청일 최신순으로만 준다.
+describe("PaymentsTab 정렬", () => {
+  it("상태 묶음 순으로 놓고 같은 묶음 안에서는 신청일 최신순이다", () => {
+    const order = (name: string, createdAt: string, extra = {}) => ({
+      ...ORDER,
+      id: `order_${name}`,
+      order_name: name,
+      created_at: createdAt,
+      ...extra,
+    });
+    const { container } = renderTab([
+      order("ended-newest", "2026-12-05T00:00:00Z", {
+        status: "refunded",
+        status_word: "환불 완료",
+      }),
+      order("done", "2026-12-04T00:00:00Z", {
+        status: "paid",
+        status_word: "결제 완료",
+        approval_status: "approved",
+      }),
+      order("todo-old", "2026-11-01T00:00:00Z"),
+      order("todo-new", "2026-12-01T00:00:00Z"),
+    ]);
+
+    const text = container.textContent ?? "";
+    const position = (name: string) => text.indexOf(name);
+    expect(position("todo-new")).toBeGreaterThan(-1);
+    expect(position("todo-new")).toBeLessThan(position("todo-old"));
+    expect(position("todo-old")).toBeLessThan(position("done"));
+    expect(position("done")).toBeLessThan(position("ended-newest"));
+  });
+});
