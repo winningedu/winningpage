@@ -148,6 +148,43 @@ describe("GET /context", () => {
     },
   );
 
+  // 결제자 휴대폰을 읽지 못하면 비어 있는 값으로 속이지 않고 컨텍스트 전체를 500 으로 돌려준다.
+  test.each([
+    ["orders", { orders: () => ({ data: null, error: { code: "XX000" } }) }],
+    [
+      "profiles",
+      {
+        orders: () => ({ data: { user_id: "u-payer" }, error: null }),
+        profiles: () => ({ data: null, error: { code: "XX000" } }),
+      },
+    ],
+  ])(
+    "휴대폰을 읽는 %s 조회가 실패하면 500 이고 휴대폰 칸을 비워 내리지 않는다",
+    async (_table, failing) => {
+      const { payer_phone: _omit, ...fromDb } = CONTEXT;
+      rpcs.fn_manual_refund_context = () => ({
+        data: {
+          ...fromDb,
+          student_paid: true,
+          refund_account_hint: {
+            bank: "신한",
+            account: "110123456789",
+            holder: "김학부모",
+            parent_named: true,
+          },
+        },
+        error: null,
+      });
+      tables = failing;
+      setup();
+
+      const r = await get();
+
+      expect(r.status).toBe(500);
+      expect(r.body).not.toHaveProperty("payer_phone");
+    },
+  );
+
   test("메뉴 권한이 없으면 403 이고 함수를 부르지 않는다", async () => {
     setup(null);
     const r = await get();
