@@ -263,7 +263,7 @@ describe("RefundRequestModal 학부모 명의 계좌", () => {
 
     expect(
       await screen.findByText(
-        "학생 명의 계좌가 없다는 선택은 학생이 결제한 가상계좌 주문에만 할 수 있습니다.",
+        "학생 명의 계좌가 없다는 선택은 학생이 결제한 가상계좌 주문에만 할 수 있어요.",
       ),
     ).toBeInTheDocument();
   });

@@ -11,7 +11,7 @@
 //
 // ⚠ 시안(3661:4082 외)에 있는 배지는 결제완료 / 입금대기 / 환불 진행 중 3종뿐이다.
 // 아래 나머지(환불 요청 대기 · 환불 반려 · 환불완료 · 다른 상품으로 결제됨)는
-// 시안에 없는 상태라 신규 카피다 — 승인 필요.
+// 시안에 없는 상태다.
 const STATUS_STYLES: Record<string, { label: string; cls: string }> = {
   // ── 학부모 "결제 내역" 어휘 (3967:3944 실측) ──────────────────────────
   paid: { label: "결제 완료", cls: "bg-[#e9f4ff] text-accent" },
@@ -68,7 +68,6 @@ const STATUS_STYLES: Record<string, { label: string; cls: string }> = {
   refund_completed: { label: "환불 완료", cls: "bg-[#e3f3e8] text-[#2e7d4f]" },
   // v10 구성서비스 단위 부분해지 완료 — 주문은 아직 살아있으므로(status
   // 'paid') 종결 톤인 refund_completed(초록)과 구분해 진행 계열 파랑으로 둔다.
-  // ⚠ 신규 카피 — 승인 필요.
   refund_partial: { label: "일부 환불", cls: "bg-[#e9f4ff] text-accent" },
   // 서버 상태 말(fn_my_order_status)이 정하는 끝난 상태. 신규 카피는 서버 말 그대로다.
   refund_waiting: { label: "환불 대기", cls: "bg-performance-tag text-gold" },

@@ -238,13 +238,13 @@ export default function ChangeEmailModal({
               : "변경이 완료됐어요"}
           </h2>
           {pendingOldConfirm ? (
-            // ⚠ 신규 카피 — 승인 필요. "Secure email change"가 켜져 있을 때만 나온다.
+            // "Secure email change"가 켜져 있을 때만 나온다.
             <p className="mt-4 break-keep text-[0.875rem] leading-[1.6] text-ink-sub">
               보안 설정 때문에 기존 이메일로도 확인 메일이 갔어요.
               <br />그 메일까지 확인해야 변경이 완료돼요.
             </p>
           ) : (
-            // ⚠ 신규 카피 — 승인 필요. 재로그인을 강제하는 이유는 relogin 주석 참고.
+            // 재로그인을 강제하는 이유는 relogin 주석 참고.
             <p className="mt-4 break-keep text-[0.875rem] leading-[1.6] text-ink-sub">
               보안을 위해 새 이메일로 다시 로그인해주세요.
             </p>
@@ -371,7 +371,7 @@ export default function ChangeEmailModal({
             </div>
           </label>
 
-          {/* ⚠ 시안에 없는 필드 — 승인 필요. 추가한 이유는 sendCode 의 본인 확인 주석 참고. */}
+          {/* 시안에 없는 필드다. 추가한 이유는 sendCode 의 본인 확인 주석 참고. */}
           <label className="mt-5 block">
             <span className="text-[0.8125rem] font-semibold text-ink">
               현재 비밀번호

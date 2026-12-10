@@ -169,7 +169,7 @@ describe("RefundRequestModal 서버 경로", () => {
     renderModal();
 
     expect(
-      await screen.findByText("결제가 확인된 주문만 환불 신청할 수 있습니다."),
+      await screen.findByText("결제가 확인된 주문만 환불 신청할 수 있어요."),
     ).toBeInTheDocument();
   });
 
@@ -197,7 +197,7 @@ describe("RefundRequestModal 서버 경로", () => {
     await submit();
 
     expect(
-      await screen.findByText("이미 처리 중인 환불 신청이 있습니다."),
+      await screen.findByText("이미 처리 중인 환불 신청이 있어요."),
     ).toBeInTheDocument();
     expect(onStaleData).toHaveBeenCalled();
     expect(onSubmitted).not.toHaveBeenCalled();
@@ -213,7 +213,7 @@ describe("RefundRequestModal 서버 경로", () => {
 
     expect(
       await screen.findByText(
-        "환불 신청에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+        "환불 신청에 실패했어요. 잠시 후 다시 시도해 주세요.",
       ),
     ).toBeInTheDocument();
   });
