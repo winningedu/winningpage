@@ -382,7 +382,7 @@ export default function ServiceCatalog({
                 // 함께 옮긴 클래스(이 button 하위 전부, 같은 전환점을 쓰던 항목들):
                 //   행 박스 min-h-0 · gap-4 · p-5 / 좌측 그룹 gap-3 / 체크박스 h-6 w-6 +
                 //   체크 아이콘 0.9375rem / 라벨 text-[1.5rem] leading-7.75 +
-                //   라벨 표현 전환(shortLabel↔상품명 전문) / '추천' 배지 inline-block /
+                //   라벨 표현 전환(shortLabel↔상품명 전문) /
                 //   금액 블록 w-auto + leading-7.75 / 정가 취소선 20px w400 lh28 /
                 //   금액 한 줄 표현(hidden)↔배지·금액 분리 표현(flex).
                 // 라벨만 옮기고 금액을 sm 에 두면 같은 행에서 폭을 나눠 쓰는 두 블록의 크기가
@@ -500,24 +500,12 @@ export default function ServiceCatalog({
                             {product.name}
                           </span>
                         </span>
-                        {/* '추천' 배지는 1280·1920 시안에만 있고 390 시안(1882-16307, 1882-16017)
-                      에는 0건이라 1023 이하에서 숨긴다(노출 전환점도 라벨과 한 세트로
-                      sm → lg 로 옮겼다 — 배지 타이포는 BP 고정 16px 이라 13px 라벨 옆에
-                      남겨 두면 배지가 라벨보다 큰 위계 역전이 생기고, 390 확정 표현에는
-                      애초에 배지가 없다). 배지 개수는 BP 별로 다르다 —
-                      1920 은 1882-10810 이 2건, 3408-4832 가 3건이고 1280(1882-15190,
-                      1882-15614)은 3건이다. 어느 상품에 붙는지는 시안이 아니라 DB
-                      (products.recommended)가 정본이라 개수 차이는 코드에 반영하지 않는다. */}
-                        {/* 배지 타이포는 시안 인벤토리대로 16px w500 #ffffff
-                      (rem: 16px = 1rem). 기존 11px w700 은 시안에 없는 값이다.
-                      base 값은 부모가 hidden lg:inline-block 이라 렌더되지 않는다.
-                      (참고: 시안 텍스트 3408:4945 의 폭 28px 은 CJK 2자 × 14px 에 더
-                      가까워 14px 일 여지가 있으나, 같은 프레임의 텍스트 노드들이
-                      고정 크기로 리사이즈돼 있어 폭/높이로는 판정이 불가하다 →
-                      REST 스타일 실측인 인벤토리 값 16px 을 따른다.) */}
-                        {/* MyPage 수준 통일, 사용자 확정 2026-08-19(7f072f45) — 16px → 12px. */}
+                        {/* '추천' 배지는 모든 폭에서 보인다(사용자 결정 2026-12-11, 폰에서
+                      기능을 숨기는 것은 계약 공백). 390 시안에는 배지가 없다. 어느 상품에
+                      붙는지는 시안이 아니라 DB(products.recommended)가 정본이다. */}
+                        {/* 배지 크기는 MyPage 수준 통일, 사용자 확정 2026-08-19(7f072f45), 12px. */}
                         {product.recommended && (
-                          <span className="hidden shrink-0 rounded-md bg-accent px-2 py-0.5 text-[0.75rem] font-medium text-white @4xl:inline-block">
+                          <span className="inline-block shrink-0 rounded-md bg-accent px-2 py-0.5 text-[0.75rem] font-medium text-white">
                             추천
                           </span>
                         )}

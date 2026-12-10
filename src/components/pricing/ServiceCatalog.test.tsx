@@ -236,3 +236,15 @@ describe("ServiceCatalog locked", () => {
     }
   });
 });
+
+describe("ServiceCatalog 추천 배지", () => {
+  it("추천 상품의 배지는 좁은 폭에서도 숨기지 않고, 추천이 아닌 상품에는 없다", () => {
+    const plain = product("p1", "일반 상품");
+    const picked = { ...product("p2", "추천 상품"), recommended: true };
+    renderCatalog([group("goal", "위닝 목표관리", [plain, picked])]);
+    const badges = screen.getAllByText("추천");
+    expect(badges).toHaveLength(1);
+    expect(badges[0]).not.toHaveClass("hidden");
+    expect(badges[0]).toHaveClass("inline-block");
+  });
+});
