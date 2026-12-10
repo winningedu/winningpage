@@ -20,6 +20,7 @@ import type {
   RefundDetail,
 } from "../../../../shared/refund/contract.js";
 import { toastSuccess } from "../shared/adminToast";
+import { callConfirmNotice } from "./cashRefundNotice";
 import { completeManualCashRefund } from "./manualRefundApi";
 import {
   completeCardRefund,
@@ -287,8 +288,8 @@ function ApproveForm({
         </div>
         {cashOnly && (
           <p className="text-sm text-muted-foreground">
-            학부모 명의 계좌로 받는 환불이라 토스 자동 환불이 되지 않습니다.
-            계좌의 예금주를 확인하고 현금 환급으로 송금해 주세요.
+            학부모 명의 계좌로 받는 환불이라 토스 자동 환불이 되지 않습니다.{" "}
+            {callConfirmNotice(detail.payer_phone)}
           </p>
         )}
         {error && <p className="text-sm text-destructive">{error}</p>}

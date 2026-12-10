@@ -273,8 +273,28 @@ describe("학부모 명의 계좌 신청", () => {
     ).not.toBeInTheDocument();
   });
 
+  test("환불 금액 계산 창은 결제한 학생 휴대폰이 없으면 없다고 안내한다", async () => {
+    detail = { ...DETAIL, account_parent_named: true, payer_phone: null };
+    renderActions("request", { id: 7, status: "approved" });
+
+    fireEvent.click(screen.getByRole("button", { name: "환불처리" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "환불 금액 계산",
+    });
+
+    expect(
+      await within(dialog).findByText(
+        "학부모 명의 계좌로 받는 환불이라 토스 자동 환불이 되지 않습니다. 송금 전에 결제한 학생에게 통화해 계좌를 확인해 주세요. 회원 정보에 휴대폰이 없습니다. 송금 내역에 통화 확인 시각을 같이 적어 주세요.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   test("환불 금액 계산 창은 카드 환불 선택을 없애고 현금 환급만 안내한다", async () => {
-    detail = { ...DETAIL, account_parent_named: true };
+    detail = {
+      ...DETAIL,
+      account_parent_named: true,
+      payer_phone: "010-1234-5678",
+    };
     renderActions("request", { id: 7, status: "approved" });
 
     fireEvent.click(screen.getByRole("button", { name: "환불처리" }));
@@ -290,7 +310,7 @@ describe("학부모 명의 계좌 신청", () => {
     ).not.toBeInTheDocument();
     expect(
       within(dialog).getByText(
-        "학부모 명의 계좌로 받는 환불이라 토스 자동 환불이 되지 않습니다. 계좌의 예금주를 확인하고 현금 환급으로 송금해 주세요.",
+        "학부모 명의 계좌로 받는 환불이라 토스 자동 환불이 되지 않습니다. 송금 전에 결제한 학생 휴대폰(010-1234-5678)으로 통화해 계좌를 확인해 주세요. 송금 내역에 통화 확인 시각을 같이 적어 주세요.",
       ),
     ).toBeInTheDocument();
 
