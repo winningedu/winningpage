@@ -3,21 +3,23 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useRef, useState } from "react";
+import type { z } from "zod";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { ApiError, api } from "@/lib/http/client";
+import type { studentDetailResponseSchema } from "../../../../shared/console/students/detail.js";
 import { extraClassResponseSchema } from "../../../../shared/console/students/extra-classes.js";
 import Chip from "../Chip";
 import FilterSelect from "../FilterSelect";
 import { useToast } from "../Toast";
 import { studentClassesOf, useClasses } from "../useClasses";
 import { CONSOLE_LIST_KEY } from "../usePagedList";
+import { NO_NUMBER_LABEL } from "./studentLabel";
 
-interface ExtraClass {
-  classId: string;
-  className: string;
-}
+type ExtraClass = z.output<
+  typeof studentDetailResponseSchema
+>["extraClasses"][number];
 
 interface PrimarySlot {
   grade: string | null;
@@ -44,7 +46,6 @@ interface ExtraClassesSectionProps {
 }
 
 const EMPTY_MESSAGE = "추가 반이 없어요";
-const NUMBER_MISSING = "번호 미입력";
 const ADD_LABEL = "추가할 반";
 const SELECT_PLACEHOLDER = "반 선택";
 const NO_CANDIDATE_MESSAGE = "더할 수 있는 반이 없어요";
@@ -180,7 +181,7 @@ export default function ExtraClassesSection({
                 <span className="wrap-anywhere">{c.className}반</span>
               </Chip>
               <span className="text-app-caption text-ink-sub">
-                {NUMBER_MISSING}
+                {NO_NUMBER_LABEL}
               </span>
               {canManage && (
                 <button
