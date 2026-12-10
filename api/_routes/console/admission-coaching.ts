@@ -63,12 +63,17 @@ export const admissionCoaching = consoleFactory
           schoolYear,
         ),
       ),
-      loadScopedStudents(admin, actor, {
-        grades: ADMISSION_GRADES,
-        grade: query.grade,
-        groupId: query.groupId || undefined,
-        classId: query.classId || undefined,
-      }),
+      loadScopedStudents(
+        admin,
+        actor,
+        {
+          grades: ADMISSION_GRADES,
+          grade: query.grade,
+          groupId: query.groupId || undefined,
+          classId: query.classId || undefined,
+        },
+        { includeExtra: true },
+      ),
     ]);
     // 학년 없는 다학년 학급에는 중3, 고3 학생이 있을 수 있어 범위 안으로 센다.
     const hasGrade3InScope = scopedClasses.some(

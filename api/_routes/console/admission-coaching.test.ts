@@ -93,6 +93,7 @@ beforeEach(() => {
       f,
     );
   kit.state.rows.class_groups = () => [];
+  kit.state.rows.student_extra_classes = () => [];
   kit.state.rows.student_enrollments = (f) =>
     matchRows(
       [
@@ -253,6 +254,61 @@ describe("GET /api/console/admission-coaching", () => {
       items: [],
       hasGrade3InScope: false,
     });
+  });
+
+  test("a homeroom whose class is only an extra class of a grade-3 student sees that student once", async () => {
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-2"],
+    });
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            school_year: 2026,
+            student_id: "s1",
+            class_id: "c-2",
+          },
+        ],
+        f,
+      );
+
+    const res = await get();
+
+    const body = res.body as { total: number; items: { studentId: string }[] };
+    expect(body.total).toBe(1);
+    expect(body.items.map((i) => i.studentId)).toEqual(["s1"]);
+  });
+
+  test("a classId filter by the extra class returns the student, a homeroom with neither class gets none", async () => {
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            school_year: 2026,
+            student_id: "s4",
+            class_id: "c-3",
+          },
+        ],
+        f,
+      );
+    kit.state.actor = schoolAdminActor();
+
+    const filtered = await get({ classId: "c-3" });
+    expect(
+      (filtered.body as { items: { studentId: string }[] }).items.map(
+        (i) => i.studentId,
+      ),
+    ).toEqual(["s4", "s1", "s2"]);
+
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-none"],
+    });
+    const none = await get();
+    expect((none.body as { total: number }).total).toBe(0);
   });
 
   test("a grade-3 class with no students still counts as in scope", async () => {
