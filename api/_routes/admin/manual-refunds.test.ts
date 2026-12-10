@@ -74,6 +74,7 @@ const CONTEXT = {
   student_paid: false,
   refund_account_hint: null,
   has_live_pass: true,
+  payer_phone: null,
   items: [{ order_item_id: 11, name: "성장설계", live: true, revoked: false }],
 };
 
@@ -104,6 +105,48 @@ describe("GET /context", () => {
       { name: "fn_manual_refund_context", args: { p_order_id: "ORD-1" } },
     ]);
   });
+
+  // 학생이 결제한 주문을 학부모 명의 계좌로 환불받는 현금 전용 건은 송금 전에 결제한 학생에게 전화로 확인한다. 그때만 휴대폰을 내려준다.
+  test.each([
+    [
+      { student_paid: true, parent_named: true },
+      "010-1234-5678",
+      "010-1234-5678",
+    ],
+    [{ student_paid: true, parent_named: true }, null, null],
+    [{ student_paid: true, parent_named: false }, "010-1234-5678", null],
+    [{ student_paid: false, parent_named: true }, "010-1234-5678", null],
+  ])(
+    "payer_phone 은 %o, 결제자 휴대폰 %s 에서 %s 다",
+    async (flags, phone, expected) => {
+      const { payer_phone: _omit, ...fromDb } = CONTEXT;
+      rpcs.fn_manual_refund_context = () => ({
+        data: {
+          ...fromDb,
+          student_paid: flags.student_paid,
+          refund_account_hint: {
+            bank: "신한",
+            account: "110123456789",
+            holder: "김학부모",
+            parent_named: flags.parent_named,
+          },
+        },
+        error: null,
+      });
+      tables = {
+        orders: () => ({ data: { user_id: "u-payer" }, error: null }),
+        profiles: () => ({ data: { phone }, error: null }),
+      };
+      setup();
+
+      const r = await get();
+
+      expect(r.status).toBe(200);
+      expect(manualRefundContextSchema.parse(r.body).payer_phone).toBe(
+        expected,
+      );
+    },
+  );
 
   test("메뉴 권한이 없으면 403 이고 함수를 부르지 않는다", async () => {
     setup(null);
