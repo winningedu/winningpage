@@ -152,6 +152,20 @@ select pg_temp.expect_text(
 );
 select pg_temp.expect_text('학생 명의 계좌', (select account_parent_named::text from public.refund_requests where order_id = 'sf-order-2'), 'false');
 
+-- 8-1) 남의 본인 주문에는 환불 신청도 환불계좌 입력도 못 한다.
+select pg_temp.as_user((select v from fx where k = 'kid'));
+select pg_temp.expect_text(
+  '다른 학생의 환불 신청',
+  pg_temp.state_of($$select public.fn_request_refund('sf-order-2', '변심', '신한', '999999999', '남')$$),
+  'WC005'
+);
+select pg_temp.expect_text(
+  '다른 학생의 환불계좌 입력',
+  pg_temp.state_of(format($f$select public.fn_set_system_refund_account(%s, '신한', '999999999', '남')$f$, (select id from public.refund_requests where order_id = 'sf-order-2'))),
+  'WC027'
+);
+select pg_temp.expect_text('계좌는 그대로', (select refund_account from public.refund_requests where order_id = 'sf-order-2'), '110123456789');
+
 -- 9) 동의만 함은 닫혔다(WC162).
 select pg_temp.as_user((select v from fx where k = 'parent'));
 select pg_temp.expect_text('새 동의', pg_temp.state_of($$select public.fn_consent_enrollment('sf-order-1')$$), 'WC162');

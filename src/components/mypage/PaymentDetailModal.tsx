@@ -72,7 +72,7 @@ function formatApprovedAtDetail(
   return `${y}. ${m}. ${day}. ${hh}:${mm}`;
 }
 
-// 결제자는 결제한 사람(orders.user_id)이다. 동의만 한 주문(consent_only)은 학생, 학부모 결제 주문은 학부모다.
+// 결제자는 결제한 사람(orders.user_id)이다. 동의만 한 주문(consent_only)과 학생이 본인 이름으로 결제한 주문(self)은 학생, 학부모 결제 주문은 학부모다.
 // 승인된 결제나 발급된 가상계좌가 있기 전에는 아직 정해지지 않았으니 "-"다(동의 전 user_id 는 학부모다).
 function payerText(
   order: {
@@ -83,7 +83,11 @@ function payerText(
   parentName?: string,
 ) {
   if (!order.paid_at && !order.virtual_account) return "-";
-  if (order.approval_method === "consent_only") return "본인";
+  if (
+    order.approval_method === "consent_only" ||
+    order.approval_method === "self"
+  )
+    return "본인";
   return parentName ? `${parentName} 학부모님` : "학부모님";
 }
 
@@ -96,7 +100,7 @@ type PaymentOrder = {
   vat?: number | string | null;
   amount: number;
   reject_reason?: string | null;
-  // parent_pays 학부모 결제, consent_only 학부모가 동의만 하고 학생이 결제.
+  // parent_pays 학부모 결제, consent_only 학부모가 동의만 하고 학생이 결제, self 만 14세 이상 학생이 본인 이름으로 결제.
   approval_method?: string | null;
   virtual_account?: VirtualAccountInfo | null;
   order_items?: {

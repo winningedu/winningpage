@@ -74,6 +74,21 @@ describe("학생 상세의 결제자", () => {
     expect(payerValue()).toHaveTextContent("본인");
   });
 
+  it("학생이 본인 이름으로 결제한 주문(self)은 본인으로 보인다", () => {
+    render(
+      <PaymentDetailModal
+        open
+        asStudent
+        order={{ ...PAID, approval_method: "self" }}
+        status="paid"
+        parentName="김부모"
+        onClose={() => {}}
+      />,
+    );
+
+    expect(payerValue()).toHaveTextContent("본인");
+  });
+
   it("입금 대기 중인 가상계좌 주문도 발급된 계좌가 있으면 결제자를 보인다", () => {
     render(
       <PaymentDetailModal
