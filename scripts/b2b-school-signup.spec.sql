@@ -702,6 +702,18 @@ select pg_temp.expect_msg('같은 본인확인은 한 번만', $$select pg_temp.
 select pg_temp.mk_iv('rid-72', p_gender => '2');
 select pg_temp.go14(72, 'rid-72', '{"gender": "남"}');
 select pg_temp.expect_text('PASS 성별 코드는 학생 성별에 쓰이지 않는다', (select gender from public.profiles where email = 'go72@example.com'), '남');
+select pg_temp.mk_iv('rid-87');
+select pg_temp.expect_msg('14세 미만 가입의 미래 생년월일은 거절', $$
+  select pg_temp.go14(87, 'rid-87', jsonb_build_object('birth_date', public.fn_local_date(now(), 'Asia/Seoul') + 1))
+$$, 'P0001', 'birth_date_not_past');
+select pg_temp.expect_msg('14세 미만 가입의 오늘 생년월일은 거절', $$
+  select pg_temp.go14(87, 'rid-87', jsonb_build_object('birth_date', public.fn_local_date(now(), 'Asia/Seoul')))
+$$, 'P0001', 'birth_date_not_past');
+select pg_temp.expect_msg('14세 미만 가입에 성인 생년월일은 거절', $$
+  select pg_temp.go14(87, 'rid-87', '{"birth_date": "1990-01-01"}')
+$$, 'P0001', 'birth_date_not_under14');
+select pg_temp.expect_text('거절된 가입은 본인확인을 소비하지 않는다',
+  (select (consumed_at is null)::text from public.identity_verifications where request_id = 'rid-87'), 'true');
 select pg_temp.mk_iv('rid-83');
 select pg_temp.expect_msg('14세 미만도 생년월일 필수', $$select pg_temp.go14(83, 'rid-83', '{"birth_date": null}')$$, 'P0001', 'birth_date_required');
 select pg_temp.mk_iv('rid-84');

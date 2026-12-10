@@ -2,12 +2,14 @@
 // Authorization: Bearer <access_token>
 //
 // 마이페이지 "내 정보" 화면의 본인 프로필 읽기와 일부 칸 저장. 계약은 shared/mypage/profile.ts 다.
-// 예전 브라우저 코드(supabase.from("profiles") select, upsert)와 같은 범위를 서버로 옮겼다.
-//   - 호출자 토큰의 클라이언트(createSupabaseUserClient)로 불러 profiles RLS(profiles_select_own, profiles_update_own,
-//     profiles_insert_own)와 이름, 소속 잠금 트리거가 그대로 판정한다. 대상 행은 늘 토큰의 사용자이고 본문으로 id 를 받지 않는다.
+// 예전 브라우저 코드(supabase.from("profiles") select, upsert)를 서버로 옮겼고, 저장은 이미 있는 본인 행의 update 다.
+//   - 호출자 토큰의 클라이언트(createSupabaseUserClient)로 불러 profiles RLS(profiles_select_own, profiles_update_own)와
+//     이름, 소속 잠금 트리거가 그대로 판정한다. 대상 행은 늘 토큰의 사용자이고 본문으로 id 를 받지 않는다.
+//   - 저장은 INSERT 를 하지 않는다. 행은 가입 함수가 만든다.
 //
 //   GET   200 본인 행(화면용 칸만)   404 NOT_FOUND   500
 //   PATCH 200 저장한 칸              400 VALIDATION_FAILED(허용 밖 칸, 빈 본문, 올바르지 않은 시간대, 오늘 이후의 생년월일)
+//                                    404 NOT_FOUND(본인 행이 없다)
 //                                    403 NOT_STUDENT(생년월일은 학생만)   409 BIRTH_DATE_LOCKED(이미 값이 있음)
 //                                    400 BIRTH_DATE_NOT_UNDER14(법정대리인 본인확인으로 가입한 학생에게 맞지 않는 날짜)   500
 // 생년월일은 학생이 비어 있을 때 한 번만 넣는다. 저장 전에 본인 행(member_type, birth_date, time_zone)을 읽어 가리고,
@@ -115,9 +117,9 @@ export const profile = userFactory
         );
       }
     }
-    const { error } = await client.from("profiles").upsert(
-      {
-        id: c.var.user.id,
+    const { data: saved, error } = await client
+      .from("profiles")
+      .update({
         updated_at: new Date().toISOString(),
         // 빠진 칸은 키를 빼서 그 칸을 건드리지 않는다.
         ...(body.school_type !== undefined && {
@@ -134,11 +136,12 @@ export const profile = userFactory
         ...(body.birth_date !== undefined && {
           birth_date: body.birth_date,
         }),
-      },
-      { onConflict: "id" },
-    );
+      })
+      .eq("id", c.var.user.id)
+      .select("id");
     // DB 트리거(fn_profiles_lock_identity_fields)가 생년월일 첫 입력 규칙을 마지막으로 지킨다. 라우트 검사를 거치지 않은 경쟁에도 같은 거절을 준다.
     if (error) throw birthDateProblem(error.code) ?? error;
+    if (!saved?.length) throw notFound("프로필");
     return c.json(body satisfies z.output<typeof updateProfileResponse>);
   })
   .all("/", methodNotAllowed("GET", "PATCH"));
