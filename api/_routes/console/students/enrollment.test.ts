@@ -241,6 +241,35 @@ describe("PATCH /api/console/students/enrollment", () => {
     expect(state.inserts).toEqual([]);
   });
 
+  test("a homeroom whose only link is the student's extra class is refused (404, no RPC, no log), an admin still edits", async () => {
+    state.tables.student_enrollments?.push({
+      student_id: "student-7",
+      tenant_id: "tenant-1",
+      school_year: 2026,
+      class_id: "class-Z",
+      version: 1,
+    });
+    state.tables.student_extra_classes = [
+      {
+        tenant_id: "tenant-1",
+        student_id: "student-7",
+        school_year: 2026,
+        class_id: "class-A",
+      },
+    ];
+    const body = { ...BODY, studentId: "student-7", expectedVersion: 1 };
+
+    const refused = await patch(body);
+
+    expect(refused.status).toBe(404);
+    expect(updateCall()).toBeUndefined();
+    expect(state.inserts).toEqual([]);
+
+    state.actor = SCHOOL_ADMIN;
+    expect((await patch(body)).status).toBe(200);
+    expect(updateCall()).toBeDefined();
+  });
+
   test("homeroom cannot move a student into a class outside own classes (404, no RPC, no log)", async () => {
     const result = await patch({ ...BODY, classId: "class-Z" });
 

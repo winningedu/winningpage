@@ -320,6 +320,30 @@ describe("GET /api/console/students/history", () => {
     ]);
   });
 
+  test("a homeroom does not see a student whose only link is an extra class, an admin still does", async () => {
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            student_id: "s3",
+            school_year: 2026,
+            class_id: "c-A",
+          },
+        ],
+        f,
+      );
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-A"],
+    });
+
+    expect(ids(await get())).toEqual(["s2", "s1"]);
+
+    kit.state.actor = schoolAdminActor();
+    expect(ids(await get())).toContain("s3");
+  });
+
   test("pageSize and page slice the list", async () => {
     const r = await get({ pageSize: "3", page: "2" });
     expect(ids(r)).toEqual(["s4"]);

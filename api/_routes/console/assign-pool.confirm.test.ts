@@ -78,6 +78,29 @@ describe("POST /api/console/assign-pool", () => {
     expect(confirmArgs[0]?.p_allowed_class_ids).toEqual(["c-A"]);
   });
 
+  test("an extra class link widens nothing: the RPC gets only the homeroom's own class ids", async () => {
+    kit.state.rows.student_extra_classes = () => [
+      {
+        tenant_id: "tenant-1",
+        student_id: "s1",
+        school_year: 2026,
+        class_id: "c-A",
+      },
+    ];
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-A"],
+    });
+
+    await post({ studentId: "s1", expectedVersion: 2 });
+
+    expect(confirmArgs).toHaveLength(1);
+    expect(confirmArgs[0]?.p_allowed_class_ids).toEqual(["c-A"]);
+    expect(
+      kit.state.reads.some((r) => r.table === "student_extra_classes"),
+    ).toBe(false);
+  });
+
   test("an already confirmed student is a no-op success without an audit row", async () => {
     kit.state.rpc.fn_enrollment_confirm = () => ({
       data: [{ enrollment_id: "enr-1", version: 5, changed: false }],
