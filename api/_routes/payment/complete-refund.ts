@@ -336,7 +336,7 @@ export const completeRefund = createAdminApp()
       }
 
       // 학부모 명의 계좌로 받는 신청은 토스가 예금주와 구매자명을 대조해 거절하므로 토스를 부르지 않는다. 어드민이 현금 환급(fn_start_cash_refund)으로 처리한다.
-      // 시스템 신청은 학부모 이름으로 만들어 학부모 계좌가 결제자 계좌일 수 있어 토스에 보낸다. 거절되면 아래에서 그 답을 남겨 현금 환급으로 넘긴다.
+      // 시스템 신청은 결제한 회원(orders.user_id)의 이름으로 만들어(20261208070832_auto_cancel_refund_payer.sql) 학부모 계좌가 결제자 계좌일 수 있어 토스에 보낸다. 거절되면 아래에서 그 답을 남겨 현금 환급으로 넘긴다.
       if (
         refundRequest.account_parent_named &&
         !refundRequest.created_by_system
