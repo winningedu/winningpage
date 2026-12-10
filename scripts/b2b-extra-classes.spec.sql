@@ -237,4 +237,34 @@ select pg_temp.upd('s5', 'status = ''graduated'', graduated_at = now()');
 select pg_temp.expect_int('졸업하면 추가 반이 모두 빠진다', pg_temp.n_extra('s5'), 0);
 select pg_temp.expect_int('졸업으로 빠진 반의 이력', pg_temp.n_hist('s5', 'extra_remove'), 1);
 
+-- ---------------------------------------------------------------------
+-- 소속 변경과 소속 해제: 학적 행이 지워지면서 추가 반도 함께 사라진다
+-- ---------------------------------------------------------------------
+insert into fx values ('s7', pg_temp.mk_user('tx-s7@t.local')), ('s8', pg_temp.mk_user('tx-s8@t.local'));
+update public.profiles set tenant_id = pg_temp.fx('ta') where id in (pg_temp.fx('s7'), pg_temp.fx('s8'));
+select pg_temp.enroll('s7', '고1', 'g1a');
+select pg_temp.enroll('s8', '고1', 'g1a');
+select pg_temp.expect_bool('s7 추가', pg_temp.add_extra('s7', 'multi'), true);
+select pg_temp.expect_bool('s8 추가', pg_temp.add_extra('s8', 'multi'), true);
+select pg_temp.expect_int('s7 은 추가 반 하나', pg_temp.n_extra('s7'), 1);
+
+select public.fn_admin_move_student_tenant(pg_temp.fx('actor'), pg_temp.fx('s7'), pg_temp.fx('tb'), '고2', null, '3반', 7::smallint);
+select pg_temp.expect_int('기관을 옮기면 추가 반이 없다', pg_temp.n_extra('s7'), 0);
+
+-- 소속 해제는 members 편집 권한이 있는 어드민 로그인으로만 부를 수 있다.
+insert into fx values ('adm', pg_temp.mk_user('tx-adm@t.local'));
+insert into public.admin_resources (key, group_title, label, sort_order, is_active)
+  values ('members', '회원 관리', '회원 관리', 100, true)
+  on conflict (key) do nothing;
+insert into public.admin_members (profile_id, status) values (pg_temp.fx('adm'), 'active');
+insert into public.admin_member_permissions (profile_id, resource_key, level)
+  values (pg_temp.fx('adm'), 'members', 'edit');
+select set_config('request.jwt.claims',
+  json_build_object('sub', pg_temp.fx('adm'), 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claim.sub', pg_temp.fx('adm')::text, true);
+select public.fn_admin_set_profile_tenant(pg_temp.fx('s8'), null);
+select set_config('request.jwt.claims', '', true);
+select set_config('request.jwt.claim.sub', '', true);
+select pg_temp.expect_int('소속을 해제하면 추가 반이 없다', pg_temp.n_extra('s8'), 0);
+
 rollback;
