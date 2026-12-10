@@ -457,7 +457,11 @@ export const students = consoleFactory
           weeklyGoalLevel: weeklyGoalLevel(extras.rates.get(e.student_id)),
           specialReasons: extras.reasonsOf(e.student_id),
           // 학적 수정 API 가 허용하는 행위자만(담임, 학교 관리자, 읽기 전용이 아닌 본사 대행). 읽기 전용 대행은 쓰기가 403 이다.
-          canEdit: !actor.readOnly,
+          // 담임은 주 학급 학생만 고칠 수 있고, 추가 반으로만 맡은 학생은 보기만 한다.
+          canEdit:
+            !actor.readOnly &&
+            (actor.kind !== "homeroom" ||
+              (e.class_id !== null && actor.classIds.includes(e.class_id))),
           enrollmentVersion: e.version,
         };
       }),

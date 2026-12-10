@@ -1253,4 +1253,21 @@ describe("GET /api/console/students extra classes", () => {
       extraClasses: [{ classId: "c-G", className: "1" }],
     });
   });
+
+  test("canEdit is false for a homeroom's extra-only student, true for a primary student and for a school admin", async () => {
+    kit.state.actor = homeroomOf("c-G");
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows([extra("s1", "c-G")], f);
+    const canEdit = (r: { body: unknown }) =>
+      Object.fromEntries(
+        items(r).map((i) => [
+          i.studentId,
+          (i as { canEdit?: boolean }).canEdit,
+        ]),
+      );
+
+    expect(canEdit(await get())).toEqual({ s3: true, s1: false });
+    kit.state.actor = schoolAdminActor();
+    expect(canEdit(await get())).toMatchObject({ s1: true, s3: true });
+  });
 });
