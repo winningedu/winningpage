@@ -603,4 +603,26 @@ select pg_temp.expect_text('학부모가 법정대리인 본인확인을 보내�
 select pg_temp.expect_text('거절된 학부모 가입은 본인확인을 소비하지 않는다',
   (select (consumed_at is null)::text from public.identity_verifications where request_id = 'sp-rid-parent'), 'true');
 
+-- ---------------------------------------------------------------------
+-- 21. 브라우저 롤은 profiles 에 직접 INSERT 하지 못한다. 행은 가입 함수(security definer)와 service_role 만 만든다.
+-- ---------------------------------------------------------------------
+insert into fx values ('rest-insert', gen_random_uuid());
+select v as rest_insert from fx where k = 'rest-insert' \gset
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at, raw_app_meta_data, raw_user_meta_data)
+values (:'rest_insert', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'sp-rest@t.local', 'x', now(), now(), '{}', '{}');
+select format($f$insert into public.profiles (id, name, role, email, member_type, birth_date)
+  values (%L, 'x', 'user', 'sp-rest@t.local', 'student', date '1990-01-01')$f$, :'rest_insert') as q \gset
+select pg_temp.as_user(:'rest_insert');
+set local role authenticated;
+select pg_temp.message_of(:'q') as got \gset
+reset role;
+select pg_temp.expect_text('프로필이 없는 새 계정의 직접 INSERT 는 거절', split_part(:'got', ':', 1), '42501');
+select pg_temp.expect_text('거절된 INSERT 는 행을 남기지 않는다',
+  (select count(*)::text from public.profiles where id = :'rest_insert'), '0');
+select pg_temp.expect_text('anon 과 authenticated 는 profiles INSERT 권한이 없고 본인 INSERT 정책도 없다',
+  has_table_privilege('anon', 'public.profiles', 'insert')::text
+  || ':' || has_table_privilege('authenticated', 'public.profiles', 'insert')::text
+  || ':' || (select count(*) from pg_policies where schemaname = 'public' and tablename = 'profiles' and policyname = 'profiles_insert_own'),
+  'false:false:0');
+
 rollback;

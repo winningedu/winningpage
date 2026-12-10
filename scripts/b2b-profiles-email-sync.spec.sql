@@ -184,7 +184,7 @@ select pg_temp.as_none();
 select pg_temp.expect_text('이미 NULL 인 email 을 NULL 로 쓰기 통과',
   (select coalesce(email, '(null)') from public.profiles where id = pg_temp.fx('tch')), '(null)');
 
--- INSERT 도 같은 잠금을 탄다(profiles_insert_own).
+-- 브라우저 롤은 profiles INSERT 권한이 없어 다른 주소를 넣을 길이 없다(20261210112621). 행은 가입 함수가 만든다.
 insert into fx values ('noprof', gen_random_uuid());
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password,
@@ -199,7 +199,7 @@ set local role authenticated;
 select pg_temp.expect_error('다른 주소로 profiles INSERT 거부',
   format($f$insert into public.profiles (id, name, role, email) values (%L, 'x', 'user', 'pes-else@t.local')$f$,
     pg_temp.fx('noprof')),
-  'WC106');
+  '42501');
 reset role;
 select pg_temp.as_none();
 
