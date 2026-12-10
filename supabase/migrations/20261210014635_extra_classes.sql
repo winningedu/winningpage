@@ -250,3 +250,49 @@ $$;
 
 revoke all on function public.fn_class_delete(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.fn_class_delete(uuid, uuid) to service_role;
+
+-- 그룹 삭제(WC086)의 재학생 수에 추가 반을 더한다. 주 학급이나 추가 반이 그룹의 올해 학급에 있는 재학생을 한 번씩만 센다.
+create or replace function public.fn_group_soft_delete(p_group uuid, p_actor uuid, p_tenant uuid)
+returns void
+language plpgsql
+security definer
+set search_path to 'public', 'pg_temp'
+as $$
+#variable_conflict use_column
+declare
+  v_group public.class_groups;
+  v_active integer;
+begin
+  select * into v_group from public.class_groups g where g.id = p_group for update;
+  if not found or v_group.tenant_id <> p_tenant then
+    raise exception 'class group not found' using errcode = 'WC087';
+  end if;
+  if v_group.deleted_at is not null then
+    return;
+  end if;
+
+  select count(*) into v_active
+    from (
+      select e.student_id
+        from public.student_enrollments e
+        join public.classes c on c.id = e.class_id
+        join public.tenants t on t.id = c.tenant_id and t.school_year = c.school_year
+       where c.group_id = p_group and e.status = 'active'
+      union
+      select x.student_id
+        from public.student_extra_classes x
+        join public.student_enrollments e on e.student_id = x.student_id and e.school_year = x.school_year
+        join public.classes c on c.id = x.class_id
+        join public.tenants t on t.id = c.tenant_id and t.school_year = c.school_year
+       where c.group_id = p_group and e.status = 'active'
+    ) s;
+  if v_active > 0 then
+    raise exception 'class group still has active students' using errcode = 'WC086', detail = v_active::text;
+  end if;
+
+  update public.class_groups g set deleted_at = now() where g.id = p_group;
+end;
+$$;
+
+revoke all on function public.fn_group_soft_delete(uuid, uuid, uuid) from public, anon, authenticated;
+grant execute on function public.fn_group_soft_delete(uuid, uuid, uuid) to service_role;

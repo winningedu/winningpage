@@ -283,4 +283,24 @@ select pg_temp.expect_bool('추가 반을 모두 빼면 같은 반이 지워진�
 select pg_temp.expect_int('빈 반은 삭제된다',
   (select count(*) from public.fn_class_delete(pg_temp.cls('multi2'), pg_temp.fx('ta'))), 1);
 
+-- ---------------------------------------------------------------------
+-- 그룹 삭제: WC086 의 재학생 수는 주 학급이나 추가 반이 그룹에 있는 학생을 한 번씩만 센다
+-- ---------------------------------------------------------------------
+insert into public.class_groups (tenant_id, name) values (pg_temp.fx('ta'), 'XG');
+create temp table grp as select id from public.class_groups where tenant_id = pg_temp.fx('ta') and name = 'XG';
+insert into cls values
+  ('gm', public.fn_class_ensure(pg_temp.fx('ta'), pg_temp.year(), null, (select id from grp), 'GM')),
+  ('gn', public.fn_class_ensure(pg_temp.fx('ta'), pg_temp.year(), null, (select id from grp), 'GN'));
+-- s1: 주 학급 GM 과 추가 반 GN 이 모두 그룹 안(한 명으로 센다), s6: 추가 반 GN 만 그룹 안
+select pg_temp.upd('s1', format('class_id = %L', pg_temp.cls('gm')));
+select pg_temp.expect_bool('s1 추가 반 GN', pg_temp.add_extra('s1', 'gn'), true);
+select pg_temp.expect_bool('s6 추가 반 GN', pg_temp.add_extra('s6', 'gn'), true);
+select pg_temp.expect_detail('그룹 삭제는 주 학급과 추가 반의 학생을 한 번씩 세어 WC086 으로 막는다',
+  format('select public.fn_group_soft_delete(%L, %L, %L)', (select id from grp), pg_temp.fx('actor'), pg_temp.fx('ta')),
+  'WC086', '2');
+select pg_temp.expect_bool('s6 의 추가 반 GN 을 뺀다', pg_temp.rm_extra('s6', 'gn'), true);
+select pg_temp.expect_detail('추가 반 학생이 빠지면 주 학급의 s1 한 명만 센다',
+  format('select public.fn_group_soft_delete(%L, %L, %L)', (select id from grp), pg_temp.fx('actor'), pg_temp.fx('ta')),
+  'WC086', '1');
+
 rollback;
