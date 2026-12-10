@@ -159,7 +159,7 @@ export const refundRequests = adminFactory
         .maybeSingle(),
       db
         .from("profiles")
-        .select("id, name")
+        .select("id, name, phone")
         .in("id", [request.user_id, request.student_profile_id]),
     ]);
     if (order.error) throw new Error("orders read failed");
@@ -178,6 +178,10 @@ export const refundRequests = adminFactory
       ...rest,
       payer_name: nameOf(user_id),
       student_name: nameOf(student_profile_id),
+      // 결제한 학생에게 전화로 계좌를 확인하는 학부모 명의 신청에만 휴대폰을 내려준다.
+      payer_phone: request.account_parent_named
+        ? (names.data?.find((profile) => profile.id === user_id)?.phone ?? null)
+        : null,
       // 시스템이 만든 늦은 승인 환불은 결제수단과 상관없이 토스가 취소 불가라고 답하기 전까지 토스 취소로만 돌려준다(fn_start_cash_refund WC132 와 같은 판정).
       card_only: created_by_system === true && card_cancel_refused_at === null,
       order: order.data ?? null,
