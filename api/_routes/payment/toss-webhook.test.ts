@@ -101,6 +101,45 @@ describe("이전 핸들러와 같은 결과", () => {
   );
 });
 
+// 가상계좌 입금 확인도 확정 RPC 로 주문을 paid 로 바꾸므로, 승인 때와 같은 규칙으로 테스트 키 결제를 표시한다.
+describe("테스트 키 입금 확인 표시", () => {
+  const sample = tossWebhookScenarios.find(
+    (scenario) =>
+      scenario.name ===
+      "입금 확인(paid 전이)은 한 트랜잭션 RPC 로 확정하고 권한을 준다",
+  );
+  if (!sample) throw new Error("기준 시나리오가 없다");
+
+  const finalizeArgsWith = async (secretKey: string) => {
+    const kit = newKit();
+    sample.setup(kit);
+    kit.env.TOSS_SECRET_KEY = secretKey;
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/toss-webhook", {
+      ...sample,
+      headers: FROM_TOSS,
+    });
+    expect(actual.status).toBe(200);
+    const call = kit.rpcCalls.find(
+      (rpc) => rpc.name === "fn_finalize_paid_order",
+    );
+    if (!call) throw new Error("확정 RPC 가 불리지 않았다");
+    return call.args as Record<string, unknown>;
+  };
+
+  test("test_ 키면 확정 RPC 에 p_is_test_payment=true 를 넘긴다", async () => {
+    expect((await finalizeArgsWith("test_sk_sandbox")).p_is_test_payment).toBe(
+      true,
+    );
+  });
+
+  test("라이브 키면 표시를 넘기지 않아 기존 호출과 같다", async () => {
+    expect(await finalizeArgsWith("live_sk_real")).not.toHaveProperty(
+      "p_is_test_payment",
+    );
+  });
+});
+
 describe("Hono 규칙이 강제하는 차이", () => {
   const sample = tossWebhookScenarios.find(
     (scenario) =>

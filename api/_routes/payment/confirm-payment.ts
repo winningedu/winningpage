@@ -46,6 +46,7 @@ import {
   type LateApprovalPayment,
   refundLateApproval,
 } from "../../_lib/payment/lateApproval.js";
+import { isTossTestKey } from "../../_lib/payment/tossTestKey.js";
 import { cancelUnpaidVirtualAccount } from "../../_lib/payment/virtualAccountCancel.js";
 import {
   type GrantProgramAccessOptions,
@@ -875,6 +876,9 @@ export const confirmPayment = userFactory
               // 있어도 되살려야 한다(재구매) true. 운영자 제재
               // (access_status='suspended')는 이 경로에서도 유지된다(RPC 내부 위임).
               p_restore_revoked: true,
+              // 테스트 키 승인은 같은 트랜잭션에서 is_test_payment 로 표시한다.
+              // 라이브 키는 인자를 생략해 기존 호출과 같다(SQL 기본값 false).
+              ...(isTossTestKey(secretKey) ? { p_is_test_payment: true } : {}),
             });
 
           if (finalizeError || !finalizeResult?.ok) {
