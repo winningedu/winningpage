@@ -391,7 +391,11 @@ describe("학생 결제는 승인 방식과 결제자를 맞춰 본다", () => {
     applyEnv(kit);
     const actual = await requestScenario(app, "/api/confirm-payment", first);
     expect(actual.status).toBe(403);
-    expect(actual.body).toMatchObject({ code: "STUDENT_AGE_NOT_ELIGIBLE" });
+    expect(actual.body).toMatchObject({
+      code: "STUDENT_AGE_NOT_ELIGIBLE",
+      detail:
+        "만 14세 미만이거나 생년월일이 없는 학생은 본인 명의로 결제할 수 없어요.",
+    });
     expect(
       kit.rpcCalls.find((call) => call.name === "fn_student_can_pay_alone")
         ?.args,

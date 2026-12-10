@@ -115,10 +115,9 @@ function timeZoneOptions(current: string): string[] {
   return [...names].sort();
 }
 
-// 신규 카피, 승인 필요
 const BIRTH_DATE_PAST_ONLY = "생년월일은 오늘 이전 날짜로 입력해 주세요.";
 
-// 생년월일 저장 거절 사유별 안내. 신규 카피, 승인 필요
+// 생년월일 저장 거절 사유별 안내.
 function birthDateErrorMessage(error: unknown) {
   const code = error instanceof ApiError ? error.code : "";
   if (code === PROFILE_CODE.BIRTH_DATE_LOCKED)
@@ -128,7 +127,7 @@ function birthDateErrorMessage(error: unknown) {
   if (code === PROFILE_CODE.BIRTH_DATE_NOT_UNDER14)
     return "법정대리인 본인확인을 마친 학생이라 만 14세 미만이 되는 생년월일만 입력할 수 있어요.";
   if (code === PROBLEM_CODE.VALIDATION_FAILED) return BIRTH_DATE_PAST_ONLY;
-  return "저장에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+  return "저장하지 못했어요. 잠시 후 다시 시도해 주세요.";
 }
 
 function cleanText(value: unknown) {
@@ -479,7 +478,6 @@ export default function ProfileTab({
                 disabled={savingBirthDate || !birthDateDraft || !timeZone}
                 className="h-13 w-full shrink-0 whitespace-nowrap rounded-xl border border-line px-4 text-sm text-ink transition hover:bg-surface-card disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               >
-                {/* 신규 카피, 승인 필요 */}
                 생년월일 저장
               </button>
             }
@@ -494,7 +492,6 @@ export default function ProfileTab({
                 onChange={(e) => setBirthDateDraft(e.target.value)}
                 className="h-13 w-full rounded-xl border border-line px-4 text-base text-ink outline-hidden focus:border-primary"
               />
-              {/* 신규 카피, 승인 필요 */}
               <p
                 id="birth-date-notice"
                 className="mt-2 break-keep text-[0.75rem] leading-[1.4] text-ink-sub"
@@ -502,7 +499,6 @@ export default function ProfileTab({
                 생년월일이 없으면 만 14세 이상인지 확인할 수 없어 본인 명의로
                 결제할 수 없어요.
               </p>
-              {/* 신규 카피, 승인 필요 */}
               <p
                 id="birth-date-warning"
                 className="mt-1 break-keep text-[0.75rem] leading-[1.4] text-ink-sub"

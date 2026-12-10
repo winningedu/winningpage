@@ -150,7 +150,9 @@ describe("StudentCheckout", () => {
     expect(await screen.findByText("목표관리 1개월")).toBeInTheDocument();
     expect(screen.getAllByText("10,000원").length).toBeGreaterThan(0);
     expect(
-      screen.getByText(/법정대리인의 동의 없이 결제한 경우/),
+      screen.getByText(
+        "미성년자가 법정대리인의 동의 없이 결제하면 학생 본인 또는 법정대리인이 이 결제를 취소할 수 있어요.",
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText("쿠폰 선택")).not.toBeInTheDocument();
   });
@@ -268,7 +270,7 @@ describe("StudentCheckout 학생 본인 주문", () => {
       await screen.findByRole("button", { name: /10,000원 결제하기/ }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/법정대리인의 동의 없이 결제한 경우/),
+      screen.getByText(/법정대리인의 동의 없이 결제하면/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/쿠폰/)).not.toBeInTheDocument();
   });

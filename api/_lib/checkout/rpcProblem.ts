@@ -65,7 +65,7 @@ export const CONSENT_PROBLEMS: RpcProblemTable = {
   WC044: {
     status: 403,
     message:
-      "만 14세 미만이거나 생년월일이 없는 학생은 본인 명의로 결제할 수 없습니다. 요청을 반려하고 직접 결제해 주세요.",
+      "만 14세 미만이거나 생년월일이 없는 학생은 본인 명의로 결제할 수 없어요. 요청을 반려하고 직접 결제해 주세요.",
     code: CHECKOUT_CODE.STUDENT_AGE_NOT_ELIGIBLE,
   },
 };
