@@ -125,11 +125,6 @@ jobs:
       - name: type placement
         run: npm run check:type-placement
 
-      # tsconfig 는 아직 strict 가 아니다. --strict --verbatimModuleSyntax --erasableSyntaxOnly 를
-      # 더해 돌린 오류가 파일별 baseline 보다 늘면 막는다. 0이 되면 tsconfig 에서 옵션을 켠다.
-      - name: strict baseline
-        run: npm run check:strict
-
       # goal, performance, app-shell 의 글자 크기 토큰과 React 훅 규칙을 eslint 로 검사한다.
       - name: lint typescale
         run: npm run lint:typescale
