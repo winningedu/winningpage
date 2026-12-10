@@ -94,6 +94,8 @@ export interface SiteConfig {
     businessType?: string;
     mailOrderNo?: string;
     supportChannelLabel?: string;
+    // 푸터에 보이는 고객센터 전화번호. 없으면 그리지 않는다(tel, centerTel 과 달리 전화 상담 버튼은 켜지 않는다).
+    supportTel?: string;
     tel?: string;
     centerTel?: string;
     kakao?: string;
@@ -260,6 +262,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       bizRegNo: "783-81-04298",
       patentNo: "10-3038224",
       businessType: "소프트웨어 사업자",
+      supportTel: "070-7854-8910",
       address:
         "세종특별자치시 마음안1로 61, 404-B호 (고운동, 세종 리치먼드힐2 타운하우스)",
       // 결정 1(2026-11-05): 스쿨멘토도 위닝에듀 카카오 채널을 쓴다(온라인문의 메뉴 유지).
