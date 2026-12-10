@@ -96,6 +96,8 @@ export interface SiteConfig {
     supportChannelLabel?: string;
     // 푸터에 보이는 고객센터 전화번호. 없으면 그리지 않는다(tel, centerTel 과 달리 전화 상담 버튼은 켜지 않는다).
     supportTel?: string;
+    // 푸터에 mailto 링크로 보이는 고객문의 이메일. 없으면 그리지 않는다.
+    supportEmail?: string;
     tel?: string;
     centerTel?: string;
     kakao?: string;
@@ -263,6 +265,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       patentNo: "10-3038224",
       businessType: "소프트웨어 사업자",
       supportTel: "070-7854-8910",
+      supportEmail: "official@winningedu.com",
       address:
         "세종특별자치시 마음안1로 61, 404-B호 (고운동, 세종 리치먼드힐2 타운하우스)",
       // 스쿨멘토는 자체 카카오 채널 @schoolmentor 를 쓴다(결정 2026-11-26, 링크 확정 2026-12-11).
