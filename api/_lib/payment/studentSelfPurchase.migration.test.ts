@@ -129,10 +129,13 @@ describe("student_self_purchase 마이그레이션", () => {
   test.each(CHANGED)(
     "%s 는 직전 본문에서 본인 결제 부분만 바뀐다",
     (name, suffix, patches) => {
-      const expected = patches.reduce((text, [from, to]) => {
-        expect(text).toContain(from);
-        return text.replace(from, () => to);
-      }, functionBody(read(suffix), name));
+      const expected = patches.reduce(
+        (text, [from, to]) => {
+          expect(text).toContain(from);
+          return text.replace(from, () => to);
+        },
+        functionBody(read(suffix), name),
+      );
 
       // 옛 본문 주석의 긴 줄표는 새 파일에 쓸 수 없어 쉼표로 바뀐다.
       expect(functionBody(sql, name)).toBe(
