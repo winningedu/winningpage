@@ -207,6 +207,16 @@ describe("GET /api/console/groups", () => {
     });
   });
 
+  test("reads extra classes ordered by student then class, never by the missing id column", async () => {
+    await get();
+
+    expect(
+      kit.state.orders
+        .filter((o) => o.table === "student_extra_classes")
+        .map((o) => o.column),
+    ).toEqual(["student_id", "class_id"]);
+  });
+
   test("a homeroom teacher is refused (403)", async () => {
     kit.state.actor = schoolAdminActor({
       kind: "homeroom",
