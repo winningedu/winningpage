@@ -219,7 +219,9 @@ export default function RefundRequestModal({
   const showAccountFields =
     isVirtualAccountOrder && (!asStudent || order?.approval_method === "self");
   const canChooseParentNamed =
-    isVirtualAccountOrder && order?.approval_method === "consent_only";
+    isVirtualAccountOrder &&
+    (order?.approval_method === "consent_only" ||
+      order?.approval_method === "self");
   const parentNamed = canChooseParentNamed && accountParentNamed;
 
   // 열릴 때마다 산정을 새로 받는다. 회차 소비·기간 경과는 시간이 지나면
