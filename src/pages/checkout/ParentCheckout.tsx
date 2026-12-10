@@ -29,6 +29,7 @@ import {
 import { supabase } from "@/lib/supabase";
 import { ANONYMOUS, getTossPayments } from "@/lib/toss";
 import { CHECKOUT_CODE } from "../../../shared/checkout/codes.js";
+import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import {
   useAgreePaymentTerms,
   useCouponByCode,
@@ -42,6 +43,7 @@ import {
   PAYER_NAME_MISSING_TEXT,
   PAYMENT_TERM_CODES,
   SECTION_HEADING,
+  TIME_ZONE_REQUIRED_TEXT,
 } from "./CheckoutShared";
 import { useEnrollmentOrder } from "./useEnrollmentOrder";
 import { usePaymentAgreementHistory } from "./usePaymentAgreementHistory";
@@ -205,6 +207,7 @@ function mapCheckoutError(err: unknown) {
   if (code === CHECKOUT_CODE.ORDER_NOT_FOUND) return LOAD_FAILED_TEXT;
   if (code === CHECKOUT_CODE.PAYMENT_IN_PROGRESS)
     return PAYMENT_IN_PROGRESS_TEXT;
+  if (code === PROBLEM_CODE.TIME_ZONE_REQUIRED) return TIME_ZONE_REQUIRED_TEXT;
   return GENERIC_FAIL_TEXT;
 }
 

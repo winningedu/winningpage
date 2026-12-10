@@ -37,6 +37,7 @@ const KEY = "5b3f0f6e-6d3f-4a43-8d5f-0f2c1b0f9a11";
 const AUTH = {
   authorization: `Bearer ${GOOD_TOKEN}`,
   "idempotency-key": KEY,
+  "x-time-zone": "Europe/Paris", // tz-literal-ok: 테스트가 보내는 브라우저 시간대 값
 };
 const BODY = { originalOrderId: "o1", productIds: ["p1", "p2"] };
 
@@ -71,9 +72,22 @@ describe("POST /api/checkout/parent-create-enrollment", () => {
     expect(kit.adminCalls).toEqual([]);
   });
 
+  test("X-Time-Zone 이 없으면 400 TIME_ZONE_REQUIRED 이고 키도 RPC 도 건드리지 않는다", async () => {
+    const r = await call("POST", BODY, {
+      authorization: `Bearer ${GOOD_TOKEN}`,
+      "idempotency-key": KEY,
+    });
+
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: "TIME_ZONE_REQUIRED" });
+    expect(kit.calls).toEqual([]);
+    expect(kit.adminCalls).toEqual([]);
+  });
+
   test("Idempotency-Key 가 없으면 400 IDEMPOTENCY_KEY_REQUIRED 이고 주문을 만들지 않는다", async () => {
     const r = await call("POST", BODY, {
       authorization: `Bearer ${GOOD_TOKEN}`,
+      "x-time-zone": AUTH["x-time-zone"],
     });
 
     expect(r.status).toBe(400);

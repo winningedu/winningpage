@@ -230,6 +230,21 @@ describe("학생 본인 결제 주문(selfPurchase)", () => {
     });
   });
 
+  test("X-Time-Zone 이 없으면 400 TIME_ZONE_REQUIRED 이고 주문을 만들지 않는다", async () => {
+    const kit = newKit();
+    scenario.setup(kit);
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/request-enrollment", {
+      ...scenario,
+      headers: { "x-time-zone": "" },
+    });
+    expect(actual.status).toBe(400);
+    expect(actual.body).toMatchObject({ code: "TIME_ZONE_REQUIRED" });
+    expect(kit.rpcCalls.map((call) => call.name)).not.toContain(
+      "fn_request_enrollment",
+    );
+  });
+
   test("만 14세 미만이거나 생년월일이 없으면 403 STUDENT_AGE_NOT_ELIGIBLE", async () => {
     const kit = newKit();
     scenario.setup(kit);

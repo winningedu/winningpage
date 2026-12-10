@@ -561,6 +561,25 @@ describe("StudentEnrollmentRequest 학생 본인 결제", () => {
     },
   );
 
+  it("주문 생성이 TIME_ZONE_REQUIRED 로 막히면 시간대 안내를 보이고 결제 화면으로 가지 않는다", async () => {
+    mocks.post.mockRejectedValue(
+      new ApiError({
+        status: 400,
+        code: "TIME_ZONE_REQUIRED",
+        detail: "서버 원문",
+      }),
+    );
+    await pay();
+
+    expect(await screen.findByText("결제를 시작하지 못했어요.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "시간대를 확인할 수 없어요. 페이지를 새로 고친 뒤 다시 시도해 주세요.",
+      ),
+    ).toBeTruthy();
+    expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
   it("결제 방법 확인에 실패하면 결제도 요청도 열지 않고 다시 시도를 보인다", async () => {
     mocks.eligibility.mockRejectedValue(new Error("boom"));
     renderPage();

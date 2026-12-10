@@ -31,6 +31,10 @@ export const PAY_METHODS: {
 export const PAYER_NAME_MISSING_TEXT =
   "결제자 이름이 없어 결제할 수 없습니다. 내 정보에서 이름을 확인해 주세요.";
 
+// 서버가 X-Time-Zone 헤더가 없다는 이유로 결제 진입 전에 돌려주는 TIME_ZONE_REQUIRED 의 안내 문구.
+export const TIME_ZONE_REQUIRED_TEXT =
+  "시간대를 확인할 수 없어요. 페이지를 새로 고친 뒤 다시 시도해 주세요.";
+
 export const SECTION_HEADING =
   "text-[1.5rem] font-semibold leading-[1.3] tracking-[-0.02em] text-ink";
 

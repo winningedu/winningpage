@@ -345,6 +345,10 @@ describe("ParentCheckout 서버 호출", () => {
     ["NOT_ORDER_PARENT", "학부모 본인만 진행할 수 있는 결제 요청이에요."],
     ["ORDER_NOT_PENDING", "이미 처리된 결제 요청입니다."],
     ["ORDER_NOT_FOUND", "결제 요청 정보를 불러오지 못했습니다."],
+    [
+      "TIME_ZONE_REQUIRED",
+      "시간대를 확인할 수 없어요. 페이지를 새로 고친 뒤 다시 시도해 주세요.",
+    ],
     ["INTERNAL_ERROR", "결제요청에 실패했습니다."],
   ])(
     "수락이 %s 로 실패하면 안내 문구를 보이고 결제창을 열지 않는다",
