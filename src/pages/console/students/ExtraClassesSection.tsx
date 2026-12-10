@@ -1,17 +1,94 @@
 // W6a 학생 상세의 추가 반 구역(QA 65). 추가 반을 칩으로 보여주고, 관리 권한이 있으면 더하고 뺀다.
 
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { X } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { api } from "@/lib/http/client";
+import { extraClassResponseSchema } from "../../../../shared/console/students/extra-classes.js";
 import Chip from "../Chip";
+import FilterSelect from "../FilterSelect";
+import { useToast } from "../Toast";
+import { useClasses } from "../useClasses";
+import { CONSOLE_LIST_KEY } from "../usePagedList";
+
+interface ExtraClass {
+  classId: string;
+  className: string;
+}
 
 interface ExtraClassesSectionProps {
-  extraClasses: { classId: string; className: string }[];
+  studentId: string;
+  extraClasses: ExtraClass[];
+  canManage: boolean;
 }
 
 const EMPTY_MESSAGE = "추가 반이 없어요";
 const NUMBER_MISSING = "번호 미입력";
+const ADD_LABEL = "추가할 반";
+const SELECT_PLACEHOLDER = "반 선택";
+
+function AddExtraClass({
+  onAdd,
+  pending,
+}: {
+  onAdd: (classId: string) => void;
+  pending: boolean;
+}) {
+  const classes = useClasses();
+  const [classId, setClassId] = useState("");
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <div className="min-w-[10rem] flex-1">
+        <FilterSelect
+          variant="stacked"
+          label={ADD_LABEL}
+          value={classId}
+          options={[
+            { value: "", label: SELECT_PLACEHOLDER },
+            ...(classes.data ?? []).map((c) => ({
+              value: c.id,
+              label: `${c.name}반`,
+            })),
+          ]}
+          onChange={setClassId}
+        />
+      </div>
+      <Button
+        type="button"
+        disabled={!classId || pending}
+        onClick={() => onAdd(classId)}
+        className="h-10 rounded-lg px-5 text-app-label font-semibold disabled:opacity-40"
+      >
+        추가
+      </Button>
+    </div>
+  );
+}
 
 export default function ExtraClassesSection({
+  studentId,
   extraClasses,
+  canManage,
 }: ExtraClassesSectionProps) {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const add = useMutation({
+    mutationFn: (classId: string) =>
+      api
+        .post("console/students/extra-classes", {
+          json: { studentId, classId },
+        })
+        .json(extraClassResponseSchema),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["console", "student-detail", studentId],
+      });
+      void queryClient.invalidateQueries({ queryKey: CONSOLE_LIST_KEY });
+      toast.show({ tone: "Success", message: "추가 반을 더했어요" });
+    },
+  });
+
   return (
     <section className="flex flex-col gap-2">
       <h3 className="text-app-body font-semibold text-ink-strong">추가 반</h3>
@@ -27,9 +104,24 @@ export default function ExtraClassesSection({
               <span className="text-app-caption text-ink-sub">
                 {NUMBER_MISSING}
               </span>
+              {canManage && (
+                <button
+                  type="button"
+                  aria-label={`추가 반 ${c.className} 빼기`}
+                  className="flex size-6 items-center justify-center text-ink-sub"
+                >
+                  <X aria-hidden className="size-[0.875rem]" />
+                </button>
+              )}
             </li>
           ))}
         </ul>
+      )}
+      {canManage && (
+        <AddExtraClass
+          pending={add.isPending}
+          onAdd={(classId) => add.mutate(classId)}
+        />
       )}
     </section>
   );

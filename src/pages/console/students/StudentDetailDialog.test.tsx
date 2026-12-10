@@ -1,7 +1,7 @@
 // W6a 학생 상세의 추가 반 구역(QA 65). 보기, 더하기, 빼기, 오류 문구를 창을 통해 검증한다.
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -103,5 +103,47 @@ describe("추가 반 구역", () => {
     expect(screen.queryByText("추가 반이 없어요")).toBeNull();
     expect(screen.queryByRole("button", { name: /빼기/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "추가" })).toBeNull();
+  });
+
+  describe("관리 권한이 있을 때", () => {
+    const klass = (id: string, name: string, grade: string | null) => ({
+      id,
+      grade,
+      groupId: null,
+      groupName: null,
+      name,
+      hasHomeroom: true,
+    });
+    const manageDetail = { ...baseDetail, canManageExtraClasses: true };
+    const CLASSES_URL = "GET /api/console/classes";
+    const ADD_URL = "POST /api/console/students/extra-classes";
+
+    it("반을 골라 더하면 요청을 보내고 상세를 다시 읽어 새 칩을 보인다", async () => {
+      let extras: { classId: string; className: string }[] = [];
+      const calls = stubApi({
+        [DETAIL_URL]: () => ({
+          body: { ...manageDetail, extraClasses: extras },
+        }),
+        [CLASSES_URL]: {
+          body: { classes: [klass("c3", "3", "고2"), klass("c5", "5", "고2")] },
+        },
+        [ADD_URL]: () => {
+          extras = [{ classId: "c5", className: "5" }];
+          return { body: { changed: true } };
+        },
+      });
+      renderDialog();
+      const select = await screen.findByLabelText("추가할 반");
+      await screen.findByRole("option", { name: "5반" });
+      fireEvent.change(select, { target: { value: "c5" } });
+      fireEvent.click(screen.getByRole("button", { name: "추가" }));
+      expect(
+        await screen.findByRole("button", { name: "추가 반 5 빼기" }),
+      ).toBeTruthy();
+      expect(calls.find((c) => c.key === ADD_URL)?.body).toEqual({
+        studentId: "s1",
+        classId: "c5",
+      });
+    });
   });
 });

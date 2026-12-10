@@ -158,7 +158,11 @@ export default function StudentDetailDialog({
                 </TableBody>
               </Table>
             </Block>
-            <ExtraClassesSection extraClasses={detail.extraClasses} />
+            <ExtraClassesSection
+              studentId={studentId}
+              extraClasses={detail.extraClasses}
+              canManage={detail.canManageExtraClasses}
+            />
             <Block title="서비스 이용">
               <Table>
                 <TableHeader>
