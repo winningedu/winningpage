@@ -187,10 +187,15 @@ select pg_temp.expect_error('다른 기관의 같은 학년 반은 추가 거부
   $$select pg_temp.add_extra('s2', 'b1')$$, 'WC081');
 select pg_temp.expect_error('다른 기관의 다른 학년 반은 추가 거부(WC081)',
   $$select pg_temp.add_extra('s2', 'b2')$$, 'WC081');
-select pg_temp.expect_int('다른 기관 반 추가는 행을 남기지 않는다',
-  (select count(*) from public.student_extra_classes where class_id in (pg_temp.cls('b1'), pg_temp.cls('b2'))), 0);
-select pg_temp.expect_int('다른 기관 반 추가는 이력도 남기지 않는다',
-  (select count(*) from public.enrollment_changes where to_class_id in (pg_temp.cls('b1'), pg_temp.cls('b2'))), 0);
+-- 같은 기관이어도 학생 학적과 다른 학년도의 반은 같은 WC081 로 막는다
+insert into cls values
+  ('old', public.fn_class_ensure(pg_temp.fx('ta'), pg_temp.year() - 1, '고1', null, '1'));
+select pg_temp.expect_error('같은 기관의 다른 학년도 반은 추가 거부(WC081)',
+  $$select pg_temp.add_extra('s2', 'old')$$, 'WC081');
+select pg_temp.expect_int('다른 기관이나 다른 학년도 반 추가는 행을 남기지 않는다',
+  (select count(*) from public.student_extra_classes where class_id in (pg_temp.cls('b1'), pg_temp.cls('b2'), pg_temp.cls('old'))), 0);
+select pg_temp.expect_int('다른 기관이나 다른 학년도 반 추가는 이력도 남기지 않는다',
+  (select count(*) from public.enrollment_changes where to_class_id in (pg_temp.cls('b1'), pg_temp.cls('b2'), pg_temp.cls('old'))), 0);
 
 -- ---------------------------------------------------------------------
 -- 제거: 지울 때만 이력, 없으면 false
@@ -236,7 +241,6 @@ select pg_temp.expect_int('추가 반이 주 학급이 되면 추가 반이 비�
 select pg_temp.expect_int('주 학급이 된 추가 반은 extra_remove 이력이 남는다', pg_temp.n_hist('s1', 'extra_remove'), 1);
 
 -- 교사가 추가 반을 주 학급으로 바꿔 그 추가 반이 빠지면 이력에 요청자와 결정자, 결정 교사가 같은 값으로 남는다
--- (대행 세션은 같은 fn_console_actor 호출의 proxy_session_id 를 같은 방식으로 채운다)
 insert into fx values ('tch', pg_temp.mk_user('tx-teacher@t.local')), ('s9', pg_temp.mk_user('tx-s9@t.local'));
 insert into public.teachers (tenant_id, name, phone, role, login_id, profile_id)
   values (pg_temp.fx('ta'), '추가반교사', '01066660001', 'homeroom', 'TXAAAAAABCDEFG', pg_temp.fx('tch'));
@@ -249,6 +253,27 @@ select pg_temp.expect_text('교사가 추가 반을 주 학급으로 바꾸면 e
           || ':' || (decided_teacher_id = (select id from public.teachers where profile_id = pg_temp.fx('tch')))::text
           || ':' || (proxy_session_id is null)::text
      from public.enrollment_changes where student_id = pg_temp.fx('s9') and kind = 'extra_remove'),
+  'true:true:true:true');
+
+-- 대행 세션 중 어드민이 바꾸면 이력에 대행 세션이 채워지고 결정 교사는 비어 있다(같은 fn_console_actor 호출)
+insert into fx values ('padm', pg_temp.mk_user('tx-padm@t.local')), ('s20', pg_temp.mk_user('tx-s20@t.local'));
+update public.profiles set role = 'admin' where id = pg_temp.fx('padm');
+insert into public.admin_resources (key, group_title, label, sort_order, is_active)
+  values ('teacherConsoleProxy', '서비스 관리', '교사 콘솔 대리 접속', 603, true)
+  on conflict (key) do nothing;
+insert into public.admin_members (profile_id, status) values (pg_temp.fx('padm'), 'active');
+insert into public.admin_member_permissions (profile_id, resource_key, level)
+  values (pg_temp.fx('padm'), 'teacherConsoleProxy', 'edit');
+create temp table psess as select public.fn_proxy_start(pg_temp.fx('padm'), pg_temp.fx('ta'), 'admin_absent') as id;
+select pg_temp.enroll('s20', '고1', 'g1a');
+select pg_temp.expect_bool('s20 추가', pg_temp.add_extra('s20', 'g1b'), true);
+update public.student_enrollments set class_id = pg_temp.cls('g1b'), updated_by = pg_temp.fx('padm')
+ where student_id = pg_temp.fx('s20') and school_year = pg_temp.year();
+select pg_temp.expect_text('대행 중 추가 반을 주 학급으로 바꾸면 extra_remove 이력에 대행 세션이 남는다',
+  (select (requested_by = pg_temp.fx('padm'))::text || ':' || (decided_by = pg_temp.fx('padm'))::text
+          || ':' || (decided_teacher_id is null)::text
+          || ':' || (proxy_session_id = (select id from psess))::text
+     from public.enrollment_changes where student_id = pg_temp.fx('s20') and kind = 'extra_remove'),
   'true:true:true:true');
 
 -- 주 학급이 비면 모두 빠진다
