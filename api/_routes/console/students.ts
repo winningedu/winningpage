@@ -284,11 +284,19 @@ export const students = consoleFactory
     const keyOf = (r: EnrollmentRow | PendingRow) =>
       isEnrollment(r) ? r.student_id : r.id;
     const passes = (x: PassInput) =>
-      gradeFilterMatches(
+      // 주 학급에서 맞지 않아도 추가 반의 학년이 맞으면 보인다.
+      (gradeFilterMatches(
         grade,
         x.grade,
         x.classId ? classes.get(x.classId)?.grade : undefined,
-      ) &&
+      ) ||
+        (x.extraClassIds ?? []).some((id) =>
+          gradeFilterMatches(
+            grade,
+            classes.get(id)?.grade ?? null,
+            classes.get(id)?.grade,
+          ),
+        )) &&
       // 주 학급이나 추가 반 어느 쪽이든 맞으면 보인다.
       (!classId ||
         x.classId === classId ||

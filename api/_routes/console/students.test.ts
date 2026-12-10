@@ -1307,6 +1307,49 @@ describe("GET /api/console/students extra classes", () => {
     expect(ids(byGroup)).toEqual(["s3", "s1"]);
   });
 
+  test("grade=mixed with a mixed class id lists a student who belongs to that class only as an extra class", async () => {
+    kit.state.rows.classes = (f) =>
+      matchRows(
+        [
+          {
+            id: "c-A",
+            tenant_id: "tenant-1",
+            school_year: 2026,
+            grade: "고2",
+            group_id: null,
+            name: "3",
+          },
+          {
+            id: "c-M",
+            tenant_id: "tenant-1",
+            school_year: 2026,
+            grade: null,
+            group_id: null,
+            name: "다학년",
+          },
+        ],
+        f,
+      );
+    kit.state.actor = homeroomOf("c-M");
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows([extra("s1", "c-M")], f);
+
+    const r = await get({ grade: "mixed", classId: "c-M" });
+
+    expect(ids(r)).toEqual(["s1"]);
+  });
+
+  test("a concrete grade filter also matches a student through an extra class of that grade, and primary-only matching is unchanged", async () => {
+    kit.state.actor = homeroomOf("c-A", "c-G");
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows([extra("s1", "c-G")], f);
+
+    // s1 는 고2 학급의 학생이고 추가 반 c-G 는 고1 이다.
+    expect(ids(await get({ grade: "고1" }))).toEqual(["s3", "s1"]);
+    expect(ids(await get({ grade: "고2" }))).toEqual(["s2", "s1"]);
+    expect(ids(await get({ grade: "고3" }))).toEqual([]);
+  });
+
   test("an extra-only student appears once across pages", async () => {
     kit.state.actor = homeroomOf("c-G");
     kit.state.rows.student_extra_classes = (f) =>
