@@ -46,11 +46,16 @@ export const serviceStatus = consoleFactory
 
     // 기관 읽기(orgType)는 학생 읽기와 서로 필요하지 않아 함께 시작한다.
     const [students, { orgType }] = await Promise.all([
-      loadScopedStudents(admin, actor, {
-        grade: query.grade || undefined,
-        groupId: query.groupId || undefined,
-        classId: query.classId || undefined,
-      }),
+      loadScopedStudents(
+        admin,
+        actor,
+        {
+          grade: query.grade || undefined,
+          groupId: query.groupId || undefined,
+          classId: query.classId || undefined,
+        },
+        { includeExtra: true },
+      ),
       loadTenant(admin, actor.tenantId),
     ]);
     const ids = students.map((s) => s.studentId);
