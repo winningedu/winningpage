@@ -98,8 +98,8 @@ describe("추가 반 구역", () => {
       },
     });
     renderDialog();
-    expect(await screen.findByText("5반")).toBeTruthy();
-    expect(screen.getByText("7반")).toBeTruthy();
+    expect(await screen.findByText("추가 반 5")).toBeTruthy();
+    expect(screen.getByText("추가 반 7")).toBeTruthy();
     expect(screen.getAllByText("번호 미입력")).toHaveLength(2);
     expect(screen.queryByText("추가 반이 없어요")).toBeNull();
     expect(screen.queryByRole("button", { name: /빼기/ })).toBeNull();
