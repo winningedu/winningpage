@@ -17,8 +17,8 @@ import { CHECKOUT_CODE } from "../../../../shared/checkout/codes.js";
 // 영원히 남거나 둘 중 하나). 서버에는 이미 fn_respond_enrollment(p_approve
 // =false)가 있어서 화면만 붙였다. 노출 문구는 전부 신규 카피 — 승인 필요.
 //
-// 버튼은 [닫기|반려|결제]가 기본이다. 학부모가 결제 없이 동의만 하는 길(1-1 (가))이 생겨, 승인 전 주문에는 [동의]가 더해지고
-// 동의만 한 주문(approval_method='consent_only')은 학생만 결제하므로 [결제]가 빠진다(반려는 그대로 된다). 서버가
+// 버튼은 [닫기|반려|결제]다. 학부모 동의만 함은 닫았다(decisions (2)-6). 이미 동의한 주문(approval_method='consent_only')은
+// 학생만 결제하므로 [결제]가 빠진다(반려는 그대로 된다). 서버가
 // sql/86 부터 반려를 approved 건까지 허용해서(수락은 했지만 아직 결제 전),
 // 화면에서 분기해 숨길 이유가 없어졌다. 반려 사유는 서버가 필수로 요구한다
 // (WC025) — 자녀가 왜 반려됐는지 알아야 다시 신청할 수 있기 때문이다.
@@ -33,9 +33,6 @@ const RESPOND_ERROR_TEXT: Record<string, string> = {
   [CHECKOUT_CODE.PAYMENT_IN_PROGRESS]:
     "학생이 지금 결제하고 있어 반려할 수 없습니다.",
 };
-// 신규 카피, 승인 필요.
-const CONSENT_UNAVAILABLE_TEXT =
-  "자녀가 만 14세 미만이거나 생년월일을 입력하지 않았으면 동의만 할 수 없어요. 직접 결제해 주세요.";
 const RESPOND_UNKNOWN_ERROR_TEXT =
   "처리에 실패했습니다. 잠시 후 다시 시도해 주세요.";
 
@@ -46,8 +43,6 @@ type EnrollmentOrder = {
   approval_status?: string;
   approval_method?: string;
   student_profile_id?: string;
-  // 자녀가 만 14세 이상이라 본인 명의로 결제할 수 있는지(pending-orders 응답). 거짓이면 [동의]를 숨긴다.
-  student_can_pay_alone?: boolean;
   order_items?: {
     name: string;
     list_price?: number;
@@ -123,10 +118,6 @@ export default function EnrollmentRequestModal({
 
   if (!open || !order) return null;
 
-  const canConsent = order.approval_status === "requested";
-  const consentBlockedByAge =
-    canConsent && order.student_can_pay_alone === false;
-
   return (
     <MyPageModalShell
       open={open}
@@ -176,19 +167,6 @@ export default function EnrollmentRequestModal({
                 variant: "destructive-outline",
                 onClick: () => setRejecting(true),
               },
-              ...(canConsent && !consentBlockedByAge
-                ? [
-                    {
-                      key: "consent",
-                      label: "동의",
-                      variant: "primary" as const,
-                      onClick: () =>
-                        navigate(
-                          `/checkout?order=${encodeURIComponent(order.id)}&consent=1`,
-                        ),
-                    },
-                  ]
-                : []),
               ...(order.approval_method === "consent_only"
                 ? []
                 : [
@@ -215,12 +193,6 @@ export default function EnrollmentRequestModal({
             fallbackName={order.order_name ?? undefined}
           />
         </div>
-
-        {consentBlockedByAge && !rejecting && (
-          <p className="mt-4 break-keep text-[0.8125rem] leading-5 text-ink-sub">
-            {CONSENT_UNAVAILABLE_TEXT}
-          </p>
-        )}
 
         {rejecting && (
           <RejectReasonField

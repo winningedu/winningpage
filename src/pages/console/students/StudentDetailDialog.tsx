@@ -28,6 +28,7 @@ import { useGradeLabel } from "../useConsoleMe";
 import { CONSOLE_LIST_KEY } from "../usePagedList";
 import ExtraClassesSection from "./ExtraClassesSection";
 import { SERVICES } from "./services";
+import { NO_NUMBER_LABEL } from "./studentLabel";
 import type { ServiceKey } from "./types";
 
 interface StudentDetailDialogProps {
@@ -121,6 +122,7 @@ export default function StudentDetailDialog({
             <p className="break-words text-app-label text-ink-sub">
               {[
                 slotLabel(detail.enrollment, gradeLabel),
+                detail.enrollment.number === null && NO_NUMBER_LABEL,
                 detail.enrollment.homeroomName &&
                   `담임 선생님 ${detail.enrollment.homeroomName}`,
                 detail.lastSeenAt &&
@@ -151,7 +153,7 @@ export default function StudentDetailDialog({
                       </TableCell>
                       <TableCell>{h.className && `${h.className}반`}</TableCell>
                       <TableCell>
-                        {h.number !== null && `${h.number}번`}
+                        {h.number === null ? NO_NUMBER_LABEL : `${h.number}번`}
                       </TableCell>
                     </TableRow>
                   ))}

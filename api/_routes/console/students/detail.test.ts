@@ -507,6 +507,50 @@ describe("GET /api/console/students/detail", () => {
     expect(studentDetailResponseSchema.safeParse(r.body).success).toBe(true);
   });
 
+  describe("history numbers", () => {
+    const numbers = (body: unknown) =>
+      (body as { history: { number: number | null }[] }).history.map(
+        (h) => h.number,
+      );
+
+    test("a homeroom teacher reaching the student only through an extra class sees no number in any history row", async () => {
+      kit.state.actor = schoolAdminActor({
+        kind: "homeroom",
+        class_ids: ["c-B"],
+      });
+      kit.state.rows.student_extra_classes = (f) =>
+        matchRows(
+          [
+            {
+              tenant_id: "tenant-1",
+              student_id: "s1",
+              school_year: 2026,
+              class_id: "c-B",
+            },
+          ],
+          f,
+        );
+
+      const r = await get({ studentId: "s1" });
+
+      expect(r.status).toBe(200);
+      expect(numbers(r.body)).toEqual([null, null]);
+    });
+
+    test("a homeroom teacher of the primary class keeps the history numbers", async () => {
+      kit.state.actor = schoolAdminActor({
+        kind: "homeroom",
+        class_ids: ["c-A"],
+      });
+
+      expect(numbers((await get({ studentId: "s1" })).body)).toEqual([7, 4]);
+    });
+
+    test("a school admin keeps the history numbers", async () => {
+      expect(numbers((await get({ studentId: "s1" })).body)).toEqual([7, 4]);
+    });
+  });
+
   test("a student without extra classes has an empty extraClasses and the same primary fields", async () => {
     const r = await get();
 

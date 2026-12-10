@@ -178,7 +178,7 @@ export default function ExtraClassesSection({
           {extraClasses.map((c) => (
             <li key={c.classId} className="inline-flex items-center gap-1.5">
               <Chip tone="Neutral">
-                <span className="wrap-anywhere">{c.className}반</span>
+                <span className="wrap-anywhere">{`추가 반 ${c.className}`}</span>
               </Chip>
               <span className="text-app-caption text-ink-sub">
                 {NO_NUMBER_LABEL}

@@ -11,6 +11,7 @@ import { parentCreateEnrollment } from "./parent-create-enrollment.js";
 import { paymentAgreement } from "./payment-agreement.js";
 import { purchasedProducts } from "./purchased-products.js";
 import { respondEnrollment } from "./respond-enrollment.js";
+import { selfPurchase } from "./self-purchase.js";
 import { usableCoupons } from "./usable-coupons.js";
 
 export const checkout = userFactory
@@ -24,4 +25,5 @@ export const checkout = userFactory
   .route("/payment-agreement", paymentAgreement)
   .route("/purchased-products", purchasedProducts)
   .route("/respond-enrollment", respondEnrollment)
+  .route("/self-purchase", selfPurchase)
   .route("/usable-coupons", usableCoupons);

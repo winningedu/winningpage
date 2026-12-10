@@ -193,3 +193,82 @@ describe("PaymentsTab 동의만 한 주문", () => {
     expect(screen.getByText("결제 대기")).toBeInTheDocument();
   });
 });
+
+// 학생 본인 결제 주문(approval_method='self'). decisions (1)-2, (2)-5: 학생이 결제자라 결제자 화면을 그대로 쓴다.
+describe("PaymentsTab 학생 본인 주문", () => {
+  const SELF = {
+    ...ORDER,
+    approval_status: "approved",
+    approval_method: "self",
+  };
+  const SELF_PAID = {
+    ...SELF,
+    status: "paid",
+    status_word: "결제 완료",
+    paid_at: "2026-11-02T01:00:00Z",
+    max_refund_amount: 1000,
+  };
+
+  it("결제 전 주문은 결제 대기로 보이고 누르면 학생 결제 화면으로 간다", () => {
+    renderTab([SELF]);
+    expect(screen.getByText("결제 대기")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("위닝 목표관리"));
+
+    expect(screen.getByTestId("location")).toHaveTextContent(
+      "/checkout?order=order_1_abc",
+    );
+  });
+
+  it("결제한 주문은 결제 상세 내역과 영수증을 보여준다", async () => {
+    renderTab([SELF_PAID]);
+    fireEvent.click(screen.getByText("위닝 목표관리"));
+
+    expect(await screen.findByText("결제 상세 내역")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "영수증 보기" }));
+    expect(
+      await screen.findByRole("dialog", { name: /영수증/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("환불은 학부모 확인 안내 없이 본인이 바로 신청한다", async () => {
+    renderTab([SELF_PAID]);
+    fireEvent.click(screen.getByText("위닝 목표관리"));
+    fireEvent.click(await screen.findByRole("button", { name: "환불 신청" }));
+
+    expect(await screen.findByText("환불을 신청할게요")).toBeInTheDocument();
+    expect(screen.queryByText(/학부모님이 하셨어요/)).not.toBeInTheDocument();
+  });
+});
+
+// 정렬(소유자 결정 2026-12-10): 상태 묶음 순, 같은 묶음은 신청일 최신순. 서버는 신청일 최신순으로만 준다.
+describe("PaymentsTab 정렬", () => {
+  it("상태 묶음 순으로 놓고 같은 묶음 안에서는 신청일 최신순이다", () => {
+    const order = (name: string, createdAt: string, extra = {}) => ({
+      ...ORDER,
+      id: `order_${name}`,
+      order_name: name,
+      created_at: createdAt,
+      ...extra,
+    });
+    const { container } = renderTab([
+      order("ended-newest", "2026-12-05T00:00:00Z", {
+        status: "refunded",
+        status_word: "환불 완료",
+      }),
+      order("done", "2026-12-04T00:00:00Z", {
+        status: "paid",
+        status_word: "결제 완료",
+        approval_status: "approved",
+      }),
+      order("todo-old", "2026-11-01T00:00:00Z"),
+      order("todo-new", "2026-12-01T00:00:00Z"),
+    ]);
+
+    const text = container.textContent ?? "";
+    const position = (name: string) => text.indexOf(name);
+    expect(position("todo-new")).toBeGreaterThan(-1);
+    expect(position("todo-new")).toBeLessThan(position("todo-old"));
+    expect(position("todo-old")).toBeLessThan(position("done"));
+    expect(position("done")).toBeLessThan(position("ended-newest"));
+  });
+});

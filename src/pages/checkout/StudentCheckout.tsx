@@ -18,7 +18,7 @@ import {
 } from "./CheckoutShared";
 import { usePaymentAgreementHistory } from "./usePaymentAgreementHistory";
 
-// 학생 결제 화면(/checkout?order=<id>, 학생 로그인). 학부모가 동의만 한 주문(approval_method='consent_only')을 학생이 결제한다.
+// 학생 결제 화면(/checkout?order=<id>, 학생 로그인). 본인 주문(approval_method='self')과 학부모가 동의만 한 주문('consent_only')을 학생이 결제한다.
 // 근거 callmentor-notes/decisions.md "2026-12-04 위닝 3차 답변 반영" 1-1:
 //   (나) "동의된 주문을 학생이 결제 화면에서 결제하는 길. 결제 약관 동의는 결제하는 학생이 한다."
 //   (마) "학생 결제 화면에는 쿠폰을 두지 않는다(금액은 학부모가 동의한 요청 금액 그대로)."
@@ -33,6 +33,9 @@ const REJECTED_TEXT = "학부모가 이 결제 요청을 반려했어요.";
 const WAITING_PARENT_TEXT = "학부모 동의를 기다리고 있어요.";
 const ALREADY_PROCESSED_TEXT = "이미 처리된 결제 요청입니다.";
 const GENERIC_FAIL_TEXT = "결제요청에 실패했습니다.";
+
+// 학생이 결제자인 주문: 학부모 없이 만든 본인 주문과, 닫기 전에 동의만 함으로 승인된 주문(decisions parent-student-payment (1)-2, (2)-6).
+const STUDENT_PAYS = ["self", "consent_only"];
 
 function errorMessage(err: unknown) {
   return err instanceof Error ? err.message : err;
@@ -83,7 +86,10 @@ export default function StudentCheckout({ orderId }: { orderId: string }) {
   if (order.approval_status === "requested") {
     return <OrderNotActionable text={WAITING_PARENT_TEXT} />;
   }
-  if (order.status !== "pending" || order.approval_method !== "consent_only") {
+  if (
+    order.status !== "pending" ||
+    !STUDENT_PAYS.includes(order.approval_method)
+  ) {
     return <OrderNotActionable text={ALREADY_PROCESSED_TEXT} />;
   }
 

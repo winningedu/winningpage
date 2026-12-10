@@ -11,6 +11,7 @@ import { dateOf } from "../date";
 import EmptyMessage from "../EmptyMessage";
 import FilterSelect from "../FilterSelect";
 import PageHeader from "../PageHeader";
+import { NO_NUMBER_LABEL } from "../students/studentLabel";
 import type { ChipTone, GradeLabeler } from "../types";
 import { useConsoleMe, useGradeLabel } from "../useConsoleMe";
 import CoachingRadar, { axisStatusText } from "./CoachingRadar";
@@ -158,7 +159,12 @@ export function StudentCard({ data }: { data: Coaching }) {
   const gradeLabel = useGradeLabel();
   const { student } = data;
   const signal = SIGNAL[data.signal];
-  const meta = studentClassText(student, gradeLabel);
+  const meta = [
+    studentClassText(student, gradeLabel),
+    student.number === null && NO_NUMBER_LABEL,
+  ]
+    .filter(Boolean)
+    .join(" ");
   return (
     <section className={CARD} aria-label="학생 정보">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">

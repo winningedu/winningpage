@@ -88,6 +88,8 @@ describe("POST /api/checkout/consent-enrollment", () => {
   test.each([
     ["WC021", 404, "ORDER_NOT_FOUND"],
     ["WC022", 403, "NOT_ORDER_PARENT"],
+    // decisions (2)-6 "동의만 함을 닫는다": fn_consent_enrollment 는 새 동의를 WC162 로 거절한다.
+    ["WC162", 409, "CONSENT_CLOSED"],
     ["WC023", 409, "ORDER_NOT_PENDING"],
     ["WC040", 409, "ORDER_NOT_PENDING"],
     ["WC042", 409, "PARENT_LINK_REMOVED"],

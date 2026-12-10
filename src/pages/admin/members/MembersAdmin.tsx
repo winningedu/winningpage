@@ -1262,8 +1262,20 @@ function ServicesPane({ accesses }: { accesses: ProgramAccessRow[] }) {
   );
 }
 
-// viewerId — 지금 보고 있는 회원. 이 도메인은 **학부모가 학생의 서비스를 결제**하고
-// (orders_user_id_is_parent_check: CHECK (user_id = parent_profile_id)) 그 주문이
+// 학부모가 없는 주문은 학생 본인 결제라 학생이 결제자다.
+function payRole(
+  order: {
+    parent_profile_id?: string | null | undefined;
+    student_profile_id?: string | null | undefined;
+  },
+  viewerId: PayPaneProps["viewerId"],
+) {
+  const payerId = order.parent_profile_id || order.student_profile_id;
+  if (payerId !== viewerId) return "이용자";
+  return order.student_profile_id === viewerId ? "본인 결제" : "결제자";
+}
+
+// viewerId — 지금 보고 있는 회원. **학부모가 학생의 서비스를 결제**하거나 학생이 본인 결제를 하고, 그 주문이
 // 누구를 위한 것인지는 student_profile_id 가 들고 있다. 그래서 같은 주문이 학부모
 // 상세에도, 학생 상세에도 나온다 — 어느 쪽으로 보고 있는지를 「구분」열로 드러내지
 // 않으면 "내가 결제한 것"과 "나를 위해 결제된 것"이 구별되지 않는다.
@@ -1360,11 +1372,7 @@ function PayPane({ orders, refunds, summary, viewerId }: PayPaneProps) {
                     {order.order_name || "-"}
                   </TableCell>
                   <TableCell className="px-4 py-3">
-                    {order.parent_profile_id === viewerId
-                      ? order.student_profile_id === viewerId
-                        ? "본인 결제"
-                        : "결제자"
-                      : "이용자"}
+                    {payRole(order, viewerId)}
                   </TableCell>
                   <TableCell className="px-4 py-3">
                     {order.method || "-"}

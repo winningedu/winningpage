@@ -111,9 +111,39 @@ describe("loadScopedStudents includeExtra", () => {
       studentId: "s-other",
       classId: "c2",
       grade: "중1",
-      number: 2,
+      number: null,
       extraClassIds: ["c1"],
     });
+  });
+
+  test("a student in the teacher's own primary class keeps the number even with an extra class", async () => {
+    const admin = fakeAdmin(world([extraRow("s-own", "c2")]));
+
+    const students = await loadScopedStudents(
+      admin,
+      HOMEROOM,
+      {},
+      { includeExtra: true },
+    );
+
+    expect(students).toHaveLength(1);
+    expect(students[0]).toMatchObject({ studentId: "s-own", number: 1 });
+  });
+
+  test("an admin sees the primary number of a student who has extra classes", async () => {
+    const admin = fakeAdmin(world([extraRow("s-other", "c1")]));
+
+    const students = await loadScopedStudents(
+      admin,
+      { ...HOMEROOM, kind: "school_admin", classIds: [] },
+      {},
+      { includeExtra: true },
+    );
+
+    expect(students.map((s) => [s.studentId, s.number])).toEqual([
+      ["s-own", 1],
+      ["s-other", 2],
+    ]);
   });
 
   test("a classId filter matches the primary or an extra class", async () => {
@@ -224,7 +254,21 @@ describe("requireScopedEnrollment includeExtra", () => {
       { includeExtra: true },
     );
 
-    expect(enrollment).toMatchObject({ student_id: "s-other", class_id: "c2" });
+    expect(enrollment).toMatchObject({
+      student_id: "s-other",
+      class_id: "c2",
+      number: null,
+    });
+  });
+
+  test("keeps the number when the student's primary class is the teacher's own", async () => {
+    const admin = fakeAdmin(world([extraRow("s-own", "c2")]));
+
+    const enrollment = await requireScopedEnrollment(admin, HOMEROOM, "s-own", {
+      includeExtra: true,
+    });
+
+    expect(enrollment.number).toBe(1);
   });
 
   test("refuses with 404 when neither the primary nor an extra class is the teacher's", async () => {
@@ -265,6 +309,6 @@ describe("requireScopedEnrollment includeExtra", () => {
       { includeExtra: true },
     );
 
-    expect(enrollment.student_id).toBe("s-other");
+    expect(enrollment).toMatchObject({ student_id: "s-other", number: 2 });
   });
 });

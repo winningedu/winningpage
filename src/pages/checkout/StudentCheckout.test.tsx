@@ -257,3 +257,19 @@ describe("StudentCheckout", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+// decisions parent-student-payment (1)-2, (2)-6: 학부모 없이 만든 본인 주문(self)도 이 화면에서 결제하고, 미성년자 취소 고지를 보인다.
+describe("StudentCheckout 학생 본인 주문", () => {
+  it("self 주문은 고지와 결제 버튼을 보인다", async () => {
+    serve({ ...ORDER, approval_method: "self" });
+    renderCheckout();
+
+    expect(
+      await screen.findByRole("button", { name: /10,000원 결제하기/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/법정대리인의 동의 없이 결제한 경우/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/쿠폰/)).not.toBeInTheDocument();
+  });
+});

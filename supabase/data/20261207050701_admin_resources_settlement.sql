@@ -17,3 +17,8 @@ on conflict (key) do nothing;
 
 -- 3) 실행 후 확인 (읽기 전용): 두 행이 환불 처리 대장과 같은 group_title 로 있어야 한다
 select key, group_title, label, sort_order, is_active from public.admin_resources where key in ('refundLedger', 'dailySettlement', 'monthlySettlement') order by sort_order;
+
+-- 실행 기록
+-- 2026-12-08 dev gjowqdiopinhixfivnkx: dailySettlement 766, monthlySettlement 767 두 행을 넣음.
+-- 2026-12-09 Winning prod ykrpjcsubmbenfcnwlzd: 두 행 0개에서 dailySettlement 766, monthlySettlement 767 두 행을 넣음, 재실행해도 변화 없음.
+-- 2026-12-09 Schoolmentor prod aalujumpwlnwlemnqrus: 두 행 0개에서 dailySettlement 766, monthlySettlement 767 두 행을 넣음, 재실행해도 변화 없음.

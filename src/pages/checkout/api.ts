@@ -11,7 +11,6 @@ import type { z } from "zod";
 import { ApiError, api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
 import { agreePaymentTermsResponse } from "../../../shared/checkout/agree-payment-terms.js";
-import { consentEnrollmentResponse } from "../../../shared/checkout/consent-enrollment.js";
 import {
   type couponByCodeBody,
   couponByCodeResponse,
@@ -23,6 +22,7 @@ import {
 } from "../../../shared/checkout/parent-create-enrollment.js";
 import { paymentAgreementResponse } from "../../../shared/checkout/payment-agreement.js";
 import { purchasedProductsResponse } from "../../../shared/checkout/purchased-products.js";
+import { selfPurchaseResponse } from "../../../shared/checkout/self-purchase.js";
 import { usableCouponsResponse } from "../../../shared/checkout/usable-coupons.js";
 import {
   type requestEnrollmentBody,
@@ -63,6 +63,17 @@ export function purchasedProductsQuery() {
       api
         .get("checkout/purchased-products", { signal })
         .json(purchasedProductsResponse),
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** 로그인한 학생이 본인 명의로 결제할 수 있는지(만 14세 이상). */
+export function selfPurchaseQuery() {
+  return queryOptions({
+    queryKey: ["checkout", "self-purchase"],
+    queryFn: ({ signal }) =>
+      api.get("checkout/self-purchase", { signal }).json(selfPurchaseResponse),
     gcTime: 0,
     refetchOnWindowFocus: false,
   });
@@ -113,16 +124,6 @@ export function useAgreePaymentTerms() {
   return useMutation({
     mutationFn: () =>
       api.post("checkout/agree-payment-terms").json(agreePaymentTermsResponse),
-  });
-}
-
-/** 학부모가 결제 없이 동의만 한다. 돈, 쿠폰을 바꾸지 않아 멱등 키가 없다(같은 호출을 한 번 더 하면 서버가 이미 처리됨으로 막는다). */
-export function useConsentEnrollment() {
-  return useMutation({
-    mutationFn: (orderId: string) =>
-      api
-        .post("checkout/consent-enrollment", { json: { orderId } })
-        .json(consentEnrollmentResponse),
   });
 }
 

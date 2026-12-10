@@ -163,6 +163,7 @@ const STATUS_REFUNDED = "refunded";
 const APPROVAL_APPROVED = "approved";
 // orders.approval_method. consent_only 는 학부모가 결제 없이 동의만 한 주문이라 학생만 결제한다(fn_consent_enrollment).
 const APPROVAL_METHOD_CONSENT_ONLY = "consent_only";
+const APPROVAL_METHOD_SELF = "self";
 
 // 토스 "이미 처리된 결제" 계열 오류 코드. 정확한 코드명이 SDK 버전에 따라
 // 갈릴 수 있어 접두어로도 잡는다, 이 경우는 우리 쪽 실패가 아니라 이전 시도가
@@ -540,16 +541,20 @@ export const confirmPayment = userFactory
           }
           // 결제자와 승인 방식 맞추기. 근거 callmentor-notes/decisions.md "2026-12-04 위닝 3차 답변 반영" 1-1 (마):
           // "\"동의만 함\" 주문은 학생만 결제한다. 학부모가 직접 내려면 반려한 뒤 학생이 다시 요청하게 한다. 서버는 결제 승인 때 결제자를 승인 방식과 맞춰 본다."
-          // 동의만 함 주문은 학생만, 그 밖의 주문(학부모 결제)은 학생이 아닌 사람만 결제한다.
+          // 동의만 함 주문과 학생 본인 주문(학부모 없음)은 학생만, 그 밖의 주문(학부모 결제)은 학생이 아닌 사람만 결제한다.
           const consentOnly =
             order.approval_method === APPROVAL_METHOD_CONSENT_ONLY;
+          const studentPays =
+            consentOnly || order.approval_method === APPROVAL_METHOD_SELF;
           const payerIsStudent = userId === order.student_profile_id;
-          if (consentOnly !== payerIsStudent) {
+          if (studentPays !== payerIsStudent) {
             throw new ProblemError(
               403,
               consentOnly
                 ? "학부모 동의가 끝난 주문은 학생만 결제할 수 있습니다."
-                : "학생이 결제할 수 없는 주문입니다.",
+                : studentPays
+                  ? "학생 본인 주문은 학생만 결제할 수 있어요."
+                  : "학생이 결제할 수 없는 주문입니다.",
               CODE.PAYER_MISMATCH,
             );
           }
@@ -581,7 +586,9 @@ export const confirmPayment = userFactory
                 CODE.PARENT_LINK_REMOVED,
               );
             }
+          }
 
+          if (studentPays) {
             // 학생이 본인 명의로 결제하려면 만 14세 이상이어야 한다(생일 당일부터, 학생 시간대의 오늘). 나이 계산은 DB 함수가 한다.
             // 동의 때 막았더라도 그 뒤 생년월일, 시간대가 바뀌었을 수 있어 결제 승인 때 한 번 더 본다. 토스 호출 전이다.
             const { data: canPayAlone, error: ageError } =

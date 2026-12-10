@@ -55,6 +55,33 @@ export type ScopedEnrollment = EnrollmentRow;
 /** 입시를 앞둔 학년(W10 대상). */
 export const ADMISSION_GRADES = ["중3", "고3"] as const;
 
+/**
+ * 담임이 주 학급이 아니라 추가 반으로만 맡은 학생인가. 이 담임에게는 주 학급의 번호를 보여 주지 않는다(추가 반은 번호를 받지 않는다).
+ * 관리자와 대행은 항상 false 라 주 학급 번호를 그대로 본다.
+ */
+export function reachedOnlyViaExtra(
+  actor: ConsoleActor,
+  primaryClassId: string | null,
+): boolean {
+  return (
+    actor.kind === "homeroom" &&
+    (primaryClassId === null || !actor.classIds.includes(primaryClassId))
+  );
+}
+
+/** 담임이 추가 반으로만 맡은 학생이면 주 학급 번호를 null 로, 아니면 그대로 준다. */
+export function visibleNumber(
+  actor: ConsoleActor,
+  primaryClassId: string | null,
+  number: number | null,
+): number | null {
+  return reachedOnlyViaExtra(actor, primaryClassId) ? null : number;
+}
+
+/**
+ * 범위 안 학생을 학년, 그룹, 반, 번호 순으로 준다.
+ * 담임이 추가 반으로만 맡은 학생은 `number` 가 null 이다. 실제 번호가 필요한 코드는 DB 를 직접 읽어야 한다.
+ */
 export async function loadScopedStudents(
   admin: SupabaseClient,
   actor: ConsoleActor,
@@ -143,7 +170,7 @@ export async function loadScopedStudents(
       className: cls.name,
       groupId: cls.groupId,
       groupName: cls.groupName,
-      number: row.number,
+      number: visibleNumber(actor, row.class_id, row.number),
       ...(includeExtra ? { extraClassIds } : {}),
     });
   }
@@ -158,7 +185,10 @@ export async function loadScopedStudents(
   return students;
 }
 
-/** 범위 안이면 학적을 돌려주고, 학적이 없거나 범위 밖이면 404 NOT_FOUND 를 던진다(Hono 라우트용). */
+/**
+ * 범위 안이면 학적을 돌려주고, 학적이 없거나 범위 밖이면 404 NOT_FOUND 를 던진다(Hono 라우트용).
+ * 담임이 추가 반으로만 맡은 학생은 `number` 가 null 이다. 실제 번호가 필요한 코드는 DB 를 직접 읽어야 한다.
+ */
 export async function requireScopedEnrollment(
   admin: SupabaseClient,
   actor: ConsoleActor,
@@ -184,7 +214,10 @@ export async function requireScopedEnrollment(
       studentId,
     ]);
     if (links.some((l) => actor.classIds.includes(l.class_id)))
-      return enrollment;
+      return {
+        ...enrollment,
+        number: visibleNumber(actor, enrollment.class_id, enrollment.number),
+      };
   }
   assertInScope(actor, {
     tenantId: actor.tenantId,

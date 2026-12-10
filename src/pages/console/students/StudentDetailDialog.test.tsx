@@ -78,6 +78,52 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+describe("번호가 비어 있을 때", () => {
+  it("머리말에 번호 미입력을 보인다", async () => {
+    stubApi({
+      [DETAIL_URL]: {
+        body: {
+          ...baseDetail,
+          enrollment: { ...baseDetail.enrollment, number: null },
+        },
+      },
+    });
+    renderDialog();
+    expect(
+      await screen.findByText(/2학년 3반, 번호 미입력, 담임 선생님 박지훈/),
+    ).toBeTruthy();
+  });
+
+  it("이력 표의 번호 칸에 번호 미입력을 보인다", async () => {
+    stubApi({
+      [DETAIL_URL]: {
+        body: {
+          ...baseDetail,
+          history: [
+            {
+              schoolYear: 2026,
+              grade: "고2",
+              groupName: null,
+              className: "3",
+              number: null,
+            },
+            {
+              schoolYear: 2025,
+              grade: "고1",
+              groupName: null,
+              className: "5",
+              number: 4,
+            },
+          ],
+        },
+      },
+    });
+    renderDialog();
+    expect(await screen.findByText("번호 미입력")).toBeTruthy();
+    expect(screen.getByText("4번")).toBeTruthy();
+  });
+});
+
 describe("추가 반 구역", () => {
   it("추가 반이 없으면 안내 문구를 보인다", async () => {
     stubApi({ [DETAIL_URL]: { body: baseDetail } });
@@ -98,8 +144,8 @@ describe("추가 반 구역", () => {
       },
     });
     renderDialog();
-    expect(await screen.findByText("5반")).toBeTruthy();
-    expect(screen.getByText("7반")).toBeTruthy();
+    expect(await screen.findByText("추가 반 5")).toBeTruthy();
+    expect(screen.getByText("추가 반 7")).toBeTruthy();
     expect(screen.getAllByText("번호 미입력")).toHaveLength(2);
     expect(screen.queryByText("추가 반이 없어요")).toBeNull();
     expect(screen.queryByRole("button", { name: /빼기/ })).toBeNull();

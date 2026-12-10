@@ -39,6 +39,9 @@ import {
   isQaAccount,
   QA_ACCOUNT_RESTRICTED_CODE,
 } from "../../_lib/qaAccount.js";
+import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
+
+type SupabaseAdmin = ReturnType<typeof createSupabaseAdmin>;
 
 // products 테이블에서 조회한 행 중 이 라우트가 실제로 읽는 필드만 담는다.
 interface ProductRecord {
@@ -81,6 +84,40 @@ const failed = (status: number, message = FAILED_MESSAGE) =>
 
 // 돈이 바뀌는 쓰기는 아니지만 결제 요청(주문)을 만들고 학부모에게 알림이 가므로 멱등 키를 건다(소유자 결정 S3, B4).
 // 같은 키 재요청은 첫 응답을 돌려줘 주문이 둘 생기지 않는다. 열린 요청 중복은 DB 함수(WC043)가 둘째 줄로 막는다.
+// 학부모 연결 재조회. 본문의 parentProfileId 는 신뢰하지 않고 받지도 않는다.
+async function findLinkedParent(
+  supabaseAdmin: SupabaseAdmin,
+  studentId: string,
+) {
+  const { data: link, error: linkError } = await supabaseAdmin
+    .from("parent_child_links")
+    .select("parent_id")
+    .eq("student_id", studentId)
+    .eq("status", "approved")
+    .limit(1)
+    .maybeSingle();
+
+  if (linkError) {
+    console.error("parent_child_links 조회 오류:", linkError);
+    throw failed(500);
+  }
+  if (!link?.parent_id) {
+    throw new ProblemError(
+      409,
+      NO_LINKED_PARENT_MESSAGE,
+      CODE.NO_LINKED_PARENT,
+    );
+  }
+
+  // 연결된 학부모 이름 조회(QA F2, 2026-08-27). 완료 화면에 표시만 하는 부가 정보라 조회가 실패해도 본 요청을 막지 않고 null 로 내려보낸다.
+  const { data: parentProfile } = await supabaseAdmin
+    .from("profiles")
+    .select("name")
+    .eq("id", link.parent_id)
+    .maybeSingle();
+  return { id: link.parent_id, name: parentProfile?.name ?? null };
+}
+
 const guard = user({
   unhandledMessage: FAILED_MESSAGE,
   logLabel: "request-enrollment",
@@ -157,34 +194,11 @@ export const requestEnrollment = userFactory
         );
       }
 
-      // 학부모 연결 재조회. 본문의 parentProfileId 는 신뢰하지 않고 받지도 않는다.
-      const { data: link, error: linkError } = await supabaseAdmin
-        .from("parent_child_links")
-        .select("parent_id")
-        .eq("student_id", studentId)
-        .eq("status", "approved")
-        .limit(1)
-        .maybeSingle();
-
-      if (linkError) {
-        console.error("parent_child_links 조회 오류:", linkError);
-        throw failed(500);
-      }
-      if (!link?.parent_id) {
-        throw new ProblemError(
-          409,
-          NO_LINKED_PARENT_MESSAGE,
-          CODE.NO_LINKED_PARENT,
-        );
-      }
-
-      // 연결된 학부모 이름 조회(QA F2, 2026-08-27). 완료 화면에 표시만 하는 부가 정보라 조회가 실패해도 본 요청을 막지 않고 null 로 내려보낸다.
-      const { data: parentProfile } = await supabaseAdmin
-        .from("profiles")
-        .select("name")
-        .eq("id", link.parent_id)
-        .maybeSingle();
-      const parentName = parentProfile?.name ?? null;
+      // 본인 결제 주문은 학부모가 없다. 쿠폰도 붙지 않는다. 나이 확인은 fn_request_enrollment 가 주문을 만들며 한다.
+      const selfPurchase = c.req.valid("json").selfPurchase === true;
+      const parent = selfPurchase
+        ? null
+        : await findLinkedParent(supabaseAdmin, studentId);
 
       // 상품 조회(서버 신뢰 가격). is_orderable 은 셀프서브 결제 카탈로그 전용 게이트다.
       // is_active(판매 중)와 별개로 학생 수강신청 흐름에서 제외할 상품을 막는다.
@@ -244,7 +258,8 @@ export const requestEnrollment = userFactory
         {
           p_order_id: orderId,
           p_student_profile_id: studentId,
-          p_parent_profile_id: link.parent_id,
+          // 본인 결제는 null 이다. 타입 생성기는 함수 인자의 null 허용을 표현하지 못한다.
+          p_parent_profile_id: (parent?.id ?? null) as string,
           p_customer_email: customerEmail,
           p_order_name: orderName,
           p_items: products.map((p) => ({
@@ -282,6 +297,13 @@ export const requestEnrollment = userFactory
             400,
             "결제 금액이 올바르지 않습니다.",
             CODE.INVALID_AMOUNT,
+          );
+        }
+        if (rpcError.code === "WC044") {
+          throw new ProblemError(
+            403,
+            "만 14세 미만이거나 생년월일이 없으면 본인 명의로 결제할 수 없어요.",
+            CODE.STUDENT_AGE_NOT_ELIGIBLE,
           );
         }
         if (rpcError.code === "WC067") {
@@ -323,7 +345,7 @@ export const requestEnrollment = userFactory
         listAmount: listTotal,
         discountAmount: Number(row.discount_amount ?? 0),
         amount,
-        parentName,
+        parentName: parent?.name ?? null,
       } satisfies z.output<typeof requestEnrollmentResponse>);
     },
   )

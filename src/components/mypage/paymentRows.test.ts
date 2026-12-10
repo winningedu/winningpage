@@ -10,6 +10,7 @@ import {
   resolveOrderStatus,
   resolveParentOrderStatus,
   resolvePendingOrderStatus,
+  sortByStatusGroup,
 } from "./paymentRows";
 
 describe("getCashReceipt", () => {
@@ -271,5 +272,73 @@ describe("formatOrderListDate", () => {
         created_at: "2026-12-01T00:00:00Z",
       }),
     ).toBe("2026/12/01");
+  });
+});
+
+// 결제 내역 목록 정렬(소유자 결정 2026-12-10): 상태 묶음 순, 같은 묶음은 신청일(created_at) 최신순.
+describe("sortByStatusGroup", () => {
+  const statusOf = (row: { status: string }) => row.status;
+
+  it("할 일, 진행 중, 완료, 종료 묶음 순으로 놓는다", () => {
+    const rows = [
+      { status: "refund_completed", created_at: "2026-12-01T00:00:00Z" },
+      { status: "paid", created_at: "2026-12-01T00:00:00Z" },
+      { status: "refund_requested", created_at: "2026-12-01T00:00:00Z" },
+      { status: "enrollment_requested", created_at: "2026-12-01T00:00:00Z" },
+    ];
+    expect(sortByStatusGroup(rows, statusOf).map(statusOf)).toEqual([
+      "enrollment_requested",
+      "refund_requested",
+      "paid",
+      "refund_completed",
+    ]);
+  });
+
+  it("같은 묶음 안에서는 신청일 최신순이다", () => {
+    const rows = [
+      { status: "paid", created_at: "2026-11-01T00:00:00Z", name: "old" },
+      {
+        status: "refund_partial",
+        created_at: "2026-12-01T00:00:00Z",
+        name: "new",
+      },
+      {
+        status: "parent_student_paid",
+        created_at: "2026-11-15T00:00:00Z",
+        name: "mid",
+      },
+    ];
+    expect(sortByStatusGroup(rows, statusOf).map((r) => r.name)).toEqual([
+      "new",
+      "mid",
+      "old",
+    ]);
+  });
+
+  it("신청일이 같으면 입력 순서를 지킨다", () => {
+    const at = "2026-12-01T00:00:00Z";
+    const rows = [
+      { status: "paid", created_at: at, name: "a" },
+      { status: "paid", created_at: at, name: "b" },
+      { status: "paid", created_at: at, name: "c" },
+    ];
+    expect(sortByStatusGroup(rows, statusOf).map((r) => r.name)).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+  });
+
+  it("모르는 상태 키는 던지지 않고 맨 뒤(종료 묶음)에 놓는다", () => {
+    const rows = [
+      { status: "something_new", created_at: "2026-12-05T00:00:00Z" },
+      { status: "refund_completed", created_at: "2026-12-01T00:00:00Z" },
+      { status: "paid", created_at: "2026-11-01T00:00:00Z" },
+    ];
+    expect(sortByStatusGroup(rows, statusOf).map(statusOf)).toEqual([
+      "paid",
+      "something_new",
+      "refund_completed",
+    ]);
   });
 });
