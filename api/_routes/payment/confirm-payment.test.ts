@@ -416,6 +416,46 @@ describe("학생 결제는 승인 방식과 결제자를 맞춰 본다", () => {
     expect(hoisted.toss).not.toHaveBeenCalled();
   });
 
+  // (1)-2 학생 본인 주문: 학부모가 없다. (2)-1 나이 확인은 그대로 건다.
+  const selfOrder = { approval_method: "self", parent_profile_id: null };
+
+  test("본인 결제 주문은 학부모 연결 없이 학생 결제를 승인한다", async () => {
+    const kit = newKit();
+    setupOrder(kit, "student-1", selfOrder);
+    kit.state.rpc.fn_is_linked_pair = () => ({ data: false, error: null });
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(200);
+    expect(finalized(kit)).toBe(true);
+    expect(kit.rpcCalls.map((call) => call.name)).not.toContain(
+      "fn_is_linked_pair",
+    );
+  });
+
+  test("본인 결제 주문도 만 14세 확인에 걸리면 403 STUDENT_AGE_NOT_ELIGIBLE 이고 토스를 부르지 않는다", async () => {
+    const kit = newKit();
+    setupOrder(kit, "student-1", selfOrder);
+    kit.state.rpc.fn_student_can_pay_alone = () => ({
+      data: false,
+      error: null,
+    });
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(403);
+    expect(actual.body).toMatchObject({ code: "STUDENT_AGE_NOT_ELIGIBLE" });
+    expect(hoisted.toss).not.toHaveBeenCalled();
+  });
+
+  test("본인 결제 주문을 다른 사람이 결제하려 하면 403 PAYER_MISMATCH 이고 토스를 부르지 않는다", async () => {
+    const kit = newKit();
+    setupOrder(kit, "parent-1", selfOrder);
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(403);
+    expect(actual.body).toMatchObject({ code: "PAYER_MISMATCH" });
+    expect(hoisted.toss).not.toHaveBeenCalled();
+  });
+
   test("학부모 결제 주문은 나이를 확인하지 않는다", async () => {
     const kit = newKit();
     setupOrder(kit, "parent-1", {
