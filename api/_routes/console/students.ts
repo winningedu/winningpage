@@ -67,6 +67,14 @@ type PendingRow = Pick<
   "id" | "name" | "grade" | "class_id" | "number"
 >;
 
+/** 목록 거름이 보는 한 줄. extraClassIds 는 재학생만 갖는다. */
+interface PassInput {
+  grade: string | null;
+  classId: string | null;
+  name: string;
+  extraClassIds?: string[];
+}
+
 const COLUMNS = "student_id, grade, class_id, number, version";
 const PENDING_COLUMNS = "id, name, grade, class_id, number";
 
@@ -270,12 +278,7 @@ export const students = consoleFactory
       "student_id" in r;
     const keyOf = (r: EnrollmentRow | PendingRow) =>
       isEnrollment(r) ? r.student_id : r.id;
-    const passes = (x: {
-      grade: string | null;
-      classId: string | null;
-      name: string;
-      extraClassIds?: string[];
-    }) =>
+    const passes = (x: PassInput) =>
       gradeFilterMatches(
         grade,
         x.grade,
