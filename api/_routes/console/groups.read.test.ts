@@ -24,10 +24,12 @@ import { app } from "../app.js";
 const route = { app, path: "/api/console/groups" };
 const get = () => callRoute(route, { method: "GET" });
 
+let studentSeq = 0;
 const enrollment = (
   classId: string | null,
   over: Record<string, unknown> = {},
 ) => ({
+  student_id: `s-${++studentSeq}`,
   tenant_id: "tenant-1",
   school_year: 2026,
   status: "active",
@@ -35,7 +37,24 @@ const enrollment = (
   ...over,
 });
 
+const extra = (
+  studentId: string,
+  classId: string,
+  over: Record<string, unknown> = {},
+) => ({
+  student_id: studentId,
+  class_id: classId,
+  tenant_id: "tenant-1",
+  school_year: 2026,
+  ...over,
+});
+
+const withExtras = (rows: Record<string, unknown>[]) => {
+  kit.state.rows.student_extra_classes = (f) => matchRows(rows, f);
+};
+
 beforeEach(() => {
+  studentSeq = 0;
   kit.state = createKitState();
   kit.state.actor = schoolAdminActor();
   kit.state.rows.tenants = () => ({ school_year: 2026, org_type: "학원" });
@@ -97,6 +116,7 @@ beforeEach(() => {
       ],
       f,
     );
+  withExtras([]);
 });
 
 describe("GET /api/console/groups", () => {
@@ -109,6 +129,20 @@ describe("GET /api/console/groups", () => {
     expect(r.body).toEqual({
       groups: [
         { id: "g-a", name: "A레벨", studentCount: 3 },
+        { id: "g-b", name: "B레벨", studentCount: 0 },
+      ],
+    });
+  });
+
+  test("counts a student whose only link to the group is an extra class", async () => {
+    // s-6 is a primary student of the ungrouped class c-none
+    withExtras([extra("s-6", "c-a1")]);
+
+    const r = await get();
+
+    expect(r.body).toEqual({
+      groups: [
+        { id: "g-a", name: "A레벨", studentCount: 4 },
         { id: "g-b", name: "B레벨", studentCount: 0 },
       ],
     });
