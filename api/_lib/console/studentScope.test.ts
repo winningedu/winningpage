@@ -187,6 +187,24 @@ describe("loadScopedStudents includeExtra", () => {
     expect(otherGrade).toEqual([]);
   });
 
+  test("grade=mixed with a mixed class id keeps a student who belongs to that class only as an extra class, and without the option stays hidden", async () => {
+    const tables = world([extraRow("s-other", "c1")]);
+    tables.classes = [
+      { ...klass("c1", "다학년"), grade: null },
+      klass("c2", "2반"),
+    ];
+    const admin = fakeAdmin(tables);
+    const filter = { grade: "mixed", classId: "c1" };
+
+    const withExtra = await loadScopedStudents(admin, HOMEROOM, filter, {
+      includeExtra: true,
+    });
+    const without = await loadScopedStudents(admin, HOMEROOM, filter);
+
+    expect(withExtra.map((s) => s.studentId)).toEqual(["s-other", "s-own"]);
+    expect(without.map((s) => s.studentId)).toEqual(["s-own"]);
+  });
+
   test("without the option the result is the same as before and carries no extra field", async () => {
     const admin = fakeAdmin(world([extraRow("s-other", "c1")]));
 
