@@ -180,3 +180,48 @@ $$;
 
 revoke all on function public.fn_extra_class_remove(uuid, uuid, uuid, uuid) from public, anon, authenticated;
 grant execute on function public.fn_extra_class_remove(uuid, uuid, uuid, uuid) to service_role;
+
+-- 학적이 바뀌어 맞지 않게 된 추가 반을 비운다. 주 학급이 비거나 졸업하면 모두, 아니면 새 주 학급과 같은 반과
+-- 학년이 비어 있지 않은데 학생 학년과 다른 반만 지운다. 지운 반마다 extra_remove 이력을 남긴다(주체는 updated_by,
+-- 학년은 바뀐 뒤 학년). 학년도 넘기기와 소속 변경은 학적 행을 새로 만들거나 지우는 것이라 이 트리거를 타지 않는다.
+create or replace function public.fn_extra_class_cleanup()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'public', 'pg_temp'
+as $$
+begin
+  with gone as (
+    delete from public.student_extra_classes x
+     using public.classes c
+     where c.id = x.class_id
+       and x.student_id = new.student_id and x.school_year = new.school_year
+       and (new.class_id is null
+            or new.status = 'graduated'
+            or x.class_id = new.class_id
+            or (c.grade is not null and c.grade is distinct from new.grade))
+    returning x.tenant_id, x.class_id
+  )
+  insert into public.enrollment_changes (
+    tenant_id, student_id, school_year, kind, status,
+    from_grade, from_class_id,
+    requested_by, decided_by, decided_at
+  )
+  select g.tenant_id, new.student_id, new.school_year, 'extra_remove', 'applied',
+         new.grade, g.class_id,
+         new.updated_by, new.updated_by, now()
+    from gone g;
+  return null;
+end;
+$$;
+
+revoke all on function public.fn_extra_class_cleanup() from public, anon, authenticated;
+grant execute on function public.fn_extra_class_cleanup() to service_role;
+
+create trigger trg_student_enrollments_extra_class_cleanup
+  after update of class_id, grade, status on public.student_enrollments
+  for each row
+  when (old.class_id is distinct from new.class_id
+        or old.grade is distinct from new.grade
+        or old.status is distinct from new.status)
+  execute function public.fn_extra_class_cleanup();

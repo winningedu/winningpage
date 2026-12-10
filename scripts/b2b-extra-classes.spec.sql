@@ -195,4 +195,46 @@ select pg_temp.expect_text('제거 이력은 지운 반을 from_class_id 에 둔
 select pg_temp.expect_bool('이미 없으면 changed false(오류 없음)', pg_temp.rm_extra('s2', 'multi'), false);
 select pg_temp.expect_int('없는 것을 지워도 이력은 늘지 않는다', pg_temp.n_hist('s2', 'extra_remove'), 1);
 
+-- ---------------------------------------------------------------------
+-- 정리: 학년이 맞지 않게 바뀌면, 추가 반이 주 학급이 되면, 주 학급이 비거나 졸업하면 비운다
+-- ---------------------------------------------------------------------
+create function pg_temp.upd(p_student text, p_set text) returns void language plpgsql as $$
+begin
+  execute format('update public.student_enrollments set %s, updated_by = %L where student_id = %L and school_year = %s',
+    p_set, pg_temp.fx('actor'), pg_temp.fx(p_student), pg_temp.year());
+end $$;
+
+-- 다학년 주 학급의 학생 학년이 바뀌면 학년이 맞지 않는 반만 빠진다
+select pg_temp.enroll('s6', '고1', 'multi');
+select pg_temp.expect_bool('s6 추가 1', pg_temp.add_extra('s6', 'g1b'), true);
+select pg_temp.expect_bool('s6 추가 2(다학년)', pg_temp.add_extra('s6', 'multi2'), true);
+select pg_temp.upd('s6', $$grade = '고2'$$);
+select pg_temp.expect_text('학년이 바뀌면 맞지 않는 반만 빠지고 다학년 반은 남는다',
+  (select string_agg(c.name, ',' order by c.name) from public.student_extra_classes x join public.classes c on c.id = x.class_id
+    where x.student_id = pg_temp.fx('s6')), 'M2');
+select pg_temp.expect_text('학년 때문에 빠진 반은 이력에 학년과 함께 남는다',
+  (select count(*) || ':' || bool_and(from_class_id = pg_temp.cls('g1b'))::text || ':' || min(from_grade) || ':' || bool_and(reason is null)::text
+     from public.enrollment_changes where student_id = pg_temp.fx('s6') and kind = 'extra_remove'), '1:true:고2:true');
+
+-- 추가 반이 주 학급이 되면 그 추가 반은 빠진다
+select pg_temp.expect_int('s1 은 추가 반 g1b 를 가졌다', pg_temp.n_extra('s1'), 1);
+select pg_temp.upd('s1', format('class_id = %L', pg_temp.cls('g1b')));
+select pg_temp.expect_int('추가 반이 주 학급이 되면 추가 반이 비워진다', pg_temp.n_extra('s1'), 0);
+select pg_temp.expect_int('주 학급이 된 추가 반은 extra_remove 이력이 남는다', pg_temp.n_hist('s1', 'extra_remove'), 1);
+
+-- 주 학급이 비면 모두 빠진다
+select pg_temp.expect_bool('s2 추가 1', pg_temp.add_extra('s2', 'multi'), true);
+select pg_temp.expect_bool('s2 추가 2', pg_temp.add_extra('s2', 'multi2'), true);
+select pg_temp.upd('s2', 'class_id = null');
+select pg_temp.expect_int('주 학급이 비면 추가 반이 모두 빠진다', pg_temp.n_extra('s2'), 0);
+select pg_temp.expect_int('빠진 반마다 이력이 하나씩(이전 제거 1 + 2)', pg_temp.n_hist('s2', 'extra_remove'), 3);
+
+-- 졸업하면 모두 빠진다
+insert into public.student_enrollments (tenant_id, student_id, school_year, grade, class_id, updated_by)
+  values (pg_temp.fx('ta'), pg_temp.fx('s5'), pg_temp.year(), '고1', pg_temp.cls('g1a'), pg_temp.fx('actor'));
+select pg_temp.expect_bool('s5 추가', pg_temp.add_extra('s5', 'multi'), true);
+select pg_temp.upd('s5', 'status = ''graduated'', graduated_at = now()');
+select pg_temp.expect_int('졸업하면 추가 반이 모두 빠진다', pg_temp.n_extra('s5'), 0);
+select pg_temp.expect_int('졸업으로 빠진 반의 이력', pg_temp.n_hist('s5', 'extra_remove'), 1);
+
 rollback;
