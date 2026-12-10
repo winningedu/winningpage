@@ -87,7 +87,9 @@ export const memos = consoleFactory
         PROBLEM_CODE.FORBIDDEN,
       );
     }
-    await requireScopedEnrollment(admin, actor, studentId);
+    await requireScopedEnrollment(admin, actor, studentId, {
+      includeExtra: true,
+    });
     const { schoolYear } = await loadTenant(admin, actor.tenantId);
 
     const { error } = await admin.from("teacher_memos").insert({
