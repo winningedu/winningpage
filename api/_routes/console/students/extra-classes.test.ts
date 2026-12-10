@@ -134,6 +134,7 @@ describe("POST /api/console/students/extra-classes", () => {
     ["WC116", 400, "EXTRA_CLASS_IS_PRIMARY"],
     ["WC117", 400, "EXTRA_CLASS_GRADE_MISMATCH"],
     ["WC081", 404, "NOT_FOUND"],
+    ["23503", 400, "INVALID_CLASS"],
   ])(
     "rpc error %s becomes %i %s and nothing is audited",
     async (sqlState, status, code) => {
