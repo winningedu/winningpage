@@ -11,7 +11,6 @@ import type { z } from "zod";
 import { ApiError, api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
 import { agreePaymentTermsResponse } from "../../../shared/checkout/agree-payment-terms.js";
-import { consentEnrollmentResponse } from "../../../shared/checkout/consent-enrollment.js";
 import {
   type couponByCodeBody,
   couponByCodeResponse,
@@ -125,16 +124,6 @@ export function useAgreePaymentTerms() {
   return useMutation({
     mutationFn: () =>
       api.post("checkout/agree-payment-terms").json(agreePaymentTermsResponse),
-  });
-}
-
-/** 학부모가 결제 없이 동의만 한다. 돈, 쿠폰을 바꾸지 않아 멱등 키가 없다(같은 호출을 한 번 더 하면 서버가 이미 처리됨으로 막는다). */
-export function useConsentEnrollment() {
-  return useMutation({
-    mutationFn: (orderId: string) =>
-      api
-        .post("checkout/consent-enrollment", { json: { orderId } })
-        .json(consentEnrollmentResponse),
   });
 }
 

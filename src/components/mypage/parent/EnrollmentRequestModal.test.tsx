@@ -138,24 +138,30 @@ describe("EnrollmentRequestModal 반려", () => {
   });
 });
 
-// 근거 callmentor-notes/decisions.md "2026-12-04 위닝 3차 답변 반영" 1-1 (가), (마): 학부모는 결제 없이 동의만 할 수 있고,
-// 동의한 주문은 학생만 결제하므로 학부모에게는 결제 버튼이 없다. 동의 뒤에도 반려는 할 수 있다.
-describe("EnrollmentRequestModal 동의", () => {
-  it("승인 전 주문에는 동의 버튼이 있고 누르면 동의 화면으로 간다", () => {
-    renderModal(vi.fn(), {
-      ...ORDER,
-      approval_status: "requested",
-      approval_method: "parent_pays",
-    });
+// decisions (2)-6(2026-12-10): 학부모 동의만 함은 닫았다. 학부모는 반려하거나 직접 결제한다.
+// 이미 동의한 주문(consent_only)은 학생만 결제하므로 결제 버튼이 없고 반려는 할 수 있다.
+describe("EnrollmentRequestModal 동의 폐지", () => {
+  it.each([true, false])(
+    "승인 전 주문은 자녀 본인 결제 가능 여부(%s)와 상관없이 닫기, 반려, 결제만 있다",
+    (student_can_pay_alone) => {
+      renderModal(vi.fn(), {
+        ...ORDER,
+        approval_status: "requested",
+        approval_method: "parent_pays",
+        student_can_pay_alone,
+      });
 
-    fireEvent.click(screen.getByRole("button", { name: "동의" }));
+      expect(
+        screen.queryByRole("button", { name: "동의" }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/생년월일/)).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "닫기" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "반려" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "결제" })).toBeInTheDocument();
+    },
+  );
 
-    expect(screen.getByTestId("location")).toHaveTextContent(
-      "/checkout?order=o1&consent=1",
-    );
-  });
-
-  it("동의한 주문은 결제 버튼과 동의 버튼이 없고 반려는 할 수 있다", () => {
+  it("이미 동의한 주문은 결제 버튼이 없고 반려는 할 수 있다", () => {
     renderModal(vi.fn(), {
       ...ORDER,
       approval_status: "approved",
@@ -165,66 +171,6 @@ describe("EnrollmentRequestModal 동의", () => {
     expect(
       screen.queryByRole("button", { name: "결제" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "동의" }),
-    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "반려" })).toBeInTheDocument();
-  });
-
-  it("자녀가 본인 결제할 수 없으면 동의 버튼을 숨기고 생년월일 안내를 보이며 닫기 반려 결제는 그대로다", () => {
-    renderModal(vi.fn(), {
-      ...ORDER,
-      approval_status: "requested",
-      approval_method: "parent_pays",
-      student_can_pay_alone: false,
-    });
-
-    expect(
-      screen.queryByRole("button", { name: "동의" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "자녀가 만 14세 미만이거나 생년월일을 입력하지 않았으면 동의만 할 수 없어요. 직접 결제해 주세요.",
-      ),
-    ).toBeVisible();
-    expect(screen.getByRole("button", { name: "닫기" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "반려" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "결제" })).toBeInTheDocument();
-  });
-
-  it("자녀가 본인 결제할 수 있으면 동의 버튼이 있고 안내는 없다", () => {
-    renderModal(vi.fn(), {
-      ...ORDER,
-      approval_status: "requested",
-      approval_method: "parent_pays",
-      student_can_pay_alone: true,
-    });
-
-    expect(screen.getByRole("button", { name: "동의" })).toBeInTheDocument();
-    expect(screen.queryByText(/생년월일/)).not.toBeInTheDocument();
-  });
-
-  it("이미 수락한 주문은 본인 결제 불가여도 생년월일 안내를 보이지 않는다", () => {
-    renderModal(vi.fn(), {
-      ...ORDER,
-      approval_status: "approved",
-      approval_method: "parent_pays",
-      student_can_pay_alone: false,
-    });
-
-    expect(screen.queryByText(/생년월일/)).not.toBeInTheDocument();
-  });
-
-  it("학부모가 직접 결제하려고 수락한 주문은 결제 버튼이 그대로다", () => {
-    renderModal(vi.fn(), {
-      ...ORDER,
-      approval_status: "approved",
-      approval_method: "parent_pays",
-    });
-
-    expect(screen.getByRole("button", { name: "결제" })).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "동의" }),
-    ).not.toBeInTheDocument();
   });
 });

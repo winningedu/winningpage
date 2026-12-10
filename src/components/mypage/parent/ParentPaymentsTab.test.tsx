@@ -197,26 +197,6 @@ describe("ParentPaymentsTab 동의만 한 주문", () => {
   });
 });
 
-// 자녀가 본인 결제할 수 없는 요청은 pending-orders 의 student_can_pay_alone 이 모달까지 전달되어 동의 버튼이 없다.
-describe("ParentPaymentsTab 본인 결제 불가 자녀", () => {
-  it("student_can_pay_alone 이 거짓이면 요청 확인 모달에 동의 버튼이 없다", async () => {
-    mocks.get.mockImplementation(async (path: string) => {
-      if (path === "mypage/pending-orders")
-        return { items: [{ ...PENDING, student_can_pay_alone: false }] };
-      if (path === "mypage/children") return CHILDREN;
-      throw new Error(`unexpected ${path}`);
-    });
-    renderTab();
-
-    fireEvent.click(await screen.findByText(/위닝 목표관리/));
-
-    expect(await screen.findByText(/생년월일/)).toBeVisible();
-    expect(
-      screen.queryByRole("button", { name: "동의" }),
-    ).not.toBeInTheDocument();
-  });
-});
-
 // 학생이 결제한 가상계좌 주문에서 학생 명의 계좌가 없다고 표시한 환불 요청은 목록에서 알아볼 수 있다.
 describe("ParentPaymentsTab 환불 요청 목록", () => {
   const REFUND = {

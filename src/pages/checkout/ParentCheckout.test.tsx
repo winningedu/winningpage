@@ -148,15 +148,13 @@ describe("ParentCheckout 결제창 주문명", () => {
   });
 });
 
-describe("ParentCheckout consent 진입", () => {
-  it("consent=1 이면 결제 화면이 아니라 동의 화면으로 간다(이 주문은 이미 수락돼 동의할 일이 없다는 안내)", () => {
+// decisions (2)-6(2026-12-10): 동의 화면은 없다. 옛 주소(consent=1)는 결제 화면으로 연다.
+describe("ParentCheckout 옛 consent 주소", () => {
+  it("consent=1 이어도 결제 화면을 연다", () => {
     renderCheckout("/checkout?order=o1&consent=1");
 
     expect(
-      screen.getByText("이미 처리된 결제 요청입니다."),
+      screen.getByRole("button", { name: /결제하기$/ }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /결제하기$/ }),
-    ).not.toBeInTheDocument();
   });
 });
