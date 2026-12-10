@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   post: vi.fn(),
   session: true,
   getPurchased: vi.fn(),
+  eligibility: vi.fn(),
+  navigate: vi.fn(),
   services: [] as unknown[],
   entitlementCalls: [] as string[],
 }));
@@ -19,7 +21,7 @@ vi.mock("@/config/site", () => ({ site: mocks.site }));
 vi.mock("react-router", async () => {
   const { createElement } = await import("react");
   return {
-    useNavigate: () => vi.fn(),
+    useNavigate: () => mocks.navigate,
     Link: ({ to, children }: { to: string; children: unknown }) =>
       createElement("a", { href: to }, children as never),
   };
@@ -36,7 +38,11 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: {
     get: (...args: unknown[]) => ({
       json: async (schema: { parse: (value: unknown) => unknown }) =>
-        schema.parse(await mocks.getPurchased(...args)),
+        schema.parse(
+          args[0] === "checkout/self-purchase"
+            ? await mocks.eligibility()
+            : await mocks.getPurchased(...args),
+        ),
     }),
     post: (...args: unknown[]) => ({
       json: async (schema: { parse: (value: unknown) => unknown }) =>
@@ -102,6 +108,9 @@ beforeEach(() => {
   mocks.services = [];
   mocks.getPurchased.mockReset();
   mocks.getPurchased.mockResolvedValue({ items: [] });
+  mocks.eligibility.mockReset();
+  mocks.eligibility.mockResolvedValue({ eligible: false });
+  mocks.navigate.mockReset();
   mocks.addons = [
     addon("suhaeng", "위닝 수행평가"),
     addon("inquiry", "위닝 심화탐구"),
@@ -145,7 +154,7 @@ describe("StudentEnrollmentRequest 추가 이용권", () => {
     fireEvent.click(plus);
     fireEvent.click(plus);
     expect(screen.getAllByText("4,000원").length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: "결제 요청" }));
+    fireEvent.click(await screen.findByRole("button", { name: "결제 요청" }));
     await waitFor(() => expect(mocks.post).toHaveBeenCalled());
     expect(mocks.post).toHaveBeenCalledWith(
       "request-enrollment",
@@ -187,7 +196,7 @@ describe("StudentEnrollmentRequest 추가 이용권", () => {
         name: "위닝 수행평가 추가 수량 늘리기",
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "결제 요청" }));
+    fireEvent.click(await screen.findByRole("button", { name: "결제 요청" }));
     expect(
       await screen.findByText(
         "이용 중인 서비스의 추가 이용권만 요청할 수 있어요.",
@@ -205,7 +214,7 @@ describe("StudentEnrollmentRequest 학부모 미연결 모달 코드 명칭", ()
         name: "위닝 수행평가 추가 수량 늘리기",
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "결제 요청" }));
+    fireEvent.click(await screen.findByRole("button", { name: "결제 요청" }));
     return screen.findByText(/아직 연결된 학부모 계정이 없어요/);
   }
 
@@ -292,7 +301,7 @@ describe("StudentEnrollmentRequest 요청 실패 분기", () => {
         name: "위닝 수행평가 추가 수량 늘리기",
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "결제 요청" }));
+    fireEvent.click(await screen.findByRole("button", { name: "결제 요청" }));
   }
 
   const fail = (status: number | null, code: string) =>
@@ -349,7 +358,7 @@ describe("StudentEnrollmentRequest 요청 실패 분기", () => {
       amount: 2000,
       parentName: null,
     });
-    fireEvent.click(screen.getByRole("button", { name: "결제 요청" }));
+    fireEvent.click(await screen.findByRole("button", { name: "결제 요청" }));
     await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(2));
 
     const keys = mocks.post.mock.calls.map(
@@ -366,7 +375,7 @@ describe("StudentEnrollmentRequest 요청 실패 분기", () => {
     await submit();
     await screen.findByText("결제요청에 실패했습니다.");
     fireEvent.click(screen.getByRole("button", { name: "확인" }));
-    fireEvent.click(screen.getByRole("button", { name: "결제 요청" }));
+    fireEvent.click(await screen.findByRole("button", { name: "결제 요청" }));
     await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(2));
 
     const keys = mocks.post.mock.calls.map(
@@ -430,5 +439,104 @@ describe("StudentEnrollmentRequest 생년월일 안내", () => {
     );
     await Promise.resolve();
     expect(screen.queryByText(/생년월일을 입력한 뒤에/)).toBeNull();
+  });
+});
+
+// decisions parent-student-payment (2)-1, (1)-2, (2)-4: 만 14세 이상 학생은 학부모 연결 없이 본인 명의로 바로 결제한다.
+describe("StudentEnrollmentRequest 학생 본인 결제", () => {
+  const ORDER = {
+    orderId: "order_self_1",
+    orderName: "x",
+    listAmount: 2000,
+    discountAmount: 0,
+    amount: 2000,
+    parentName: null,
+  };
+
+  beforeEach(() => {
+    mocks.eligibility.mockResolvedValue({ eligible: true });
+    mocks.parentLink = null;
+  });
+
+  async function pay() {
+    renderPage();
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "위닝 수행평가 추가 수량 늘리기",
+      }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "결제하기" }));
+  }
+
+  it("결제 요청 버튼과 학부모 결제 안내를 보이지 않는다", async () => {
+    await pay();
+
+    expect(screen.queryByRole("button", { name: "결제 요청" })).toBeNull();
+    expect(screen.queryByText(/회원연결된 부모님이/)).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "결제할 서비스를 선택해주세요" }),
+    ).toBeTruthy();
+  });
+
+  it("학부모 연결 없이 selfPurchase 주문을 만들고 그 주문의 결제 화면으로 간다", async () => {
+    mocks.post.mockResolvedValue(ORDER);
+    await pay();
+
+    await waitFor(() =>
+      expect(mocks.navigate).toHaveBeenCalledWith(
+        "/checkout?order=order_self_1",
+      ),
+    );
+    expect(mocks.post.mock.calls[0]?.[1]).toMatchObject({
+      json: {
+        selfPurchase: true,
+        items: [{ id: "suhaeng-extra", quantity: 1 }],
+      },
+    });
+    expect(screen.queryByText(/아직 연결된 학부모 계정이 없어요/)).toBeNull();
+  });
+
+  it.each([
+    [409, "ADDON_REQUIRES_LIVE_GRANT", /추가 이용권만 결제할 수 있어요/],
+    [403, "STUDENT_AGE_NOT_ELIGIBLE", /서버 원문/],
+    [500, "ENROLLMENT_REQUEST_FAILED", /^잠시 후 다시 시도해 주세요\.$/],
+  ])(
+    "주문 생성 실패(%s %s)는 결제 실패 안내를 보인다",
+    async (status, code, body) => {
+      mocks.post.mockRejectedValue(
+        new ApiError({ status, code, detail: "서버 원문" }),
+      );
+      await pay();
+
+      expect(
+        await screen.findByText("결제를 시작하지 못했습니다."),
+      ).toBeTruthy();
+      expect(screen.getByText(body)).toBeTruthy();
+      expect(mocks.navigate).not.toHaveBeenCalled();
+    },
+  );
+
+  it("결제 방법 확인에 실패하면 결제도 요청도 열지 않고 다시 시도를 보인다", async () => {
+    mocks.eligibility.mockRejectedValue(new Error("boom"));
+    renderPage();
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "위닝 수행평가 추가 수량 늘리기",
+      }),
+    );
+
+    expect(
+      await screen.findByText(/결제 방법을 확인하지 못했습니다/),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "결제 요청" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "결제하기" })).toBeNull();
+
+    mocks.eligibility.mockResolvedValue({ eligible: true });
+    // 첫 "다시 시도"가 결제 방법 확인의 것이다(뒤의 것은 요금 정보 안내).
+    const [retry] = screen.getAllByRole("button", { name: "다시 시도" });
+    fireEvent.click(retry as HTMLElement);
+    expect(
+      await screen.findByRole("button", { name: "결제하기" }),
+    ).toBeTruthy();
   });
 });

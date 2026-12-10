@@ -23,6 +23,7 @@ import {
 } from "../../../shared/checkout/parent-create-enrollment.js";
 import { paymentAgreementResponse } from "../../../shared/checkout/payment-agreement.js";
 import { purchasedProductsResponse } from "../../../shared/checkout/purchased-products.js";
+import { selfPurchaseResponse } from "../../../shared/checkout/self-purchase.js";
 import { usableCouponsResponse } from "../../../shared/checkout/usable-coupons.js";
 import {
   type requestEnrollmentBody,
@@ -63,6 +64,17 @@ export function purchasedProductsQuery() {
       api
         .get("checkout/purchased-products", { signal })
         .json(purchasedProductsResponse),
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** 로그인한 학생이 본인 명의로 결제할 수 있는지(만 14세 이상). */
+export function selfPurchaseQuery() {
+  return queryOptions({
+    queryKey: ["checkout", "self-purchase"],
+    queryFn: ({ signal }) =>
+      api.get("checkout/self-purchase", { signal }).json(selfPurchaseResponse),
     gcTime: 0,
     refetchOnWindowFocus: false,
   });

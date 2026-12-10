@@ -15,9 +15,14 @@ import {
   useMatchedTenantIds,
   useProducts,
 } from "@/lib/products";
+import { CHECKOUT_CODE } from "../../../shared/checkout/codes.js";
 import { REQUEST_ENROLLMENT_CODE } from "../../../shared/payment/request-enrollment.js";
 import AddonSection from "./AddonSection";
-import { purchasedProductsQuery, useRequestEnrollment } from "./api";
+import {
+  purchasedProductsQuery,
+  selfPurchaseQuery,
+  useRequestEnrollment,
+} from "./api";
 
 // 부산캠퍼스 특가(2026-09-01, supabase/migrations/20260901050445) 학생당 1회
 // 구매 제한 — 서버는 WC066 으로 이미 막지만(fn_request_enrollment), UX상
@@ -26,6 +31,10 @@ import { purchasedProductsQuery, useRequestEnrollment } from "./api";
 // 유일해 그 값으로 그룹을 식별한다(다른 서비스와 충돌 없음).
 const BUSAN_9900_SERVICE_KEY = "special";
 
+// 만 14세 이상 학생(decisions parent-student-payment (2)-1)에게는 같은 화면이 본인 결제 화면이다. 주문을 만들고 /checkout?order=<id> 에서
+// 토스를 연다(학부모 연결, 동의 없음). 그 밖의 학생은 아래의 결제 요청 흐름 그대로다. 어느 쪽인지는 서버(GET /api/checkout/self-purchase)가 정하고,
+// 못 읽으면 어느 버튼도 보이지 않는다.
+//
 // 학생 — 결제 요청(수강신청) 화면. Figma 실측 재작업(2026-08-12b, 팀 리드가
 // get_design_context 로 직접 뽑은 전문 기준 — 이전 라운드는 Figma 접근 없이
 // 산문 설명만으로 만들어져 폐기됐다). 3921:7066(선택) / 3921:7480(학부모
@@ -84,6 +93,16 @@ const failModalBody = () => (
 const GENERIC_SUBMIT_FAIL = {
   title: "결제요청에 실패했습니다.",
   body: "잠시 후 다시 시도해 주세요.",
+};
+
+// 본인 결제 주문을 만들지 못한 경우. 신규 문구(사용자 승인 대기).
+const SELF_FAIL = {
+  title: "결제를 시작하지 못했습니다.",
+  body: GENERIC_SUBMIT_FAIL.body,
+};
+const SELF_ADDON_FAIL = {
+  title: SELF_FAIL.title,
+  body: "이용 중인 서비스의 추가 이용권만 결제할 수 있어요.",
 };
 
 // 이용권이 없는 서비스의 추가 이용권을 요청한 경우(409 addon_requires_live_grant).
@@ -150,6 +169,11 @@ export default function StudentEnrollmentRequest() {
   // 토큰으로 읽어 RLS 가 그대로 적용된다. 서버(fn_request_enrollment WC066)가 정본이고
   // 이건 UX 전용이라 읽기가 실패하면 감추지 않는다.
   const requestEnrollment = useRequestEnrollment();
+  const selfPurchase = useQuery({
+    ...selfPurchaseQuery(),
+    enabled: Boolean(user),
+  });
+  const paysSelf = selfPurchase.data?.eligible === true;
   // 생년월일이 비어 있으면 학부모가 동의만으로 승인하지 못한다. 읽기 전이나 실패 때는 안내하지 않는다.
   const profile = useMyProfile(Boolean(user));
   const missingBirthDate =
@@ -279,7 +303,18 @@ export default function StudentEnrollmentRequest() {
   async function handleSubmit() {
     if (!canSubmit || !user) return;
     setSubmitting(true);
+    // id 만 보낸다, parentProfileId, 금액류는 서버가 신뢰하지 않고 무시한다
+    // (api/_routes/payment/request-enrollment.ts 신뢰 경계 주석 참고).
+    const items = [
+      ...selectedItems.map((i) => ({ id: i.id })),
+      ...addonItems.map((i) => ({ id: i.id, quantity: i.quantity })),
+    ];
     try {
+      if (paysSelf) {
+        await startSelfPayment(items);
+        return;
+      }
+
       // 학부모 연결 판정 — 버튼은 처음부터 비활성화하지 않는다(시안 B는 "시도 후
       // 실패" 모달이다, 팀 리드 지시). 연결이 없으면 여기서 모달을 띄우고 중단한다.
       // (서버도 같은 판정을 다시 한다 — 이 클라이언트 조회는 UX 용이고, 신뢰
@@ -296,16 +331,9 @@ export default function StudentEnrollmentRequest() {
         return;
       }
 
-      // id 만 보낸다, parentProfileId, 금액류는 서버가 신뢰하지 않고 무시한다
-      // (api/_routes/payment/request-enrollment.ts 신뢰 경계 주석 참고).
       let created: Awaited<ReturnType<typeof requestEnrollment.mutateAsync>>;
       try {
-        created = await requestEnrollment.mutateAsync({
-          items: [
-            ...selectedItems.map((i) => ({ id: i.id })),
-            ...addonItems.map((i) => ({ id: i.id, quantity: i.quantity })),
-          ],
-        });
+        created = await requestEnrollment.mutateAsync({ items });
       } catch (error) {
         const code = error instanceof ApiError ? error.code : "";
         if (code === REQUEST_ENROLLMENT_CODE.NO_LINKED_PARENT) {
@@ -328,6 +356,31 @@ export default function StudentEnrollmentRequest() {
       });
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  // 본인 결제: 주문을 만들고 결제 화면으로 간다. 약관 동의, 미성년자 취소 고지, 토스 결제창은 그 화면(StudentCheckout)이 맡는다.
+  async function startSelfPayment(items: { id: string; quantity?: number }[]) {
+    try {
+      const created = await requestEnrollment.mutateAsync({
+        items,
+        selfPurchase: true,
+      });
+      navigate(`/checkout?order=${created.orderId}`);
+    } catch (error) {
+      const code = error instanceof ApiError ? error.code : "";
+      if (code === REQUEST_ENROLLMENT_CODE.ADDON_REQUIRES_LIVE_GRANT) {
+        setSubmitError(SELF_ADDON_FAIL);
+      } else if (
+        error instanceof ApiError &&
+        code === CHECKOUT_CODE.STUDENT_AGE_NOT_ELIGIBLE
+      ) {
+        // 화면을 연 뒤 생년월일이나 시간대가 바뀐 경우다. 서버 문구를 보이고 버튼을 다시 판정한다.
+        setSubmitError({ title: SELF_FAIL.title, body: error.detail });
+        void selfPurchase.refetch();
+      } else {
+        setSubmitError(SELF_FAIL);
+      }
     }
   }
 
@@ -422,7 +475,9 @@ export default function StudentEnrollmentRequest() {
               MyPage 헤더 위계와 통일하기 위해 반응형 확대를 의도적으로 제거함
               (사용자 확정, 시안 그대로가 아님). */}
           <h1 className="mt-3 text-[2rem] font-semibold leading-[1.3] tracking-[-0.02em] text-[#1e293b]">
-            결제 요청할 서비스를 선택해주세요
+            {paysSelf
+              ? "결제할 서비스를 선택해주세요"
+              : "결제 요청할 서비스를 선택해주세요"}
           </h1>
         </section>
 
@@ -439,6 +494,22 @@ export default function StudentEnrollmentRequest() {
               >
                 생년월일 입력하러 가기
               </Link>
+            </div>
+          )}
+
+          {selfPurchase.isError && (
+            // 신규 카피, 승인 필요
+            <div className="mb-6 rounded-2xl border border-error/30 bg-white p-6 text-center">
+              <p className="text-sm font-bold text-error">
+                결제 방법을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.
+              </p>
+              <button
+                type="button"
+                onClick={() => void selfPurchase.refetch()}
+                className="mt-4 rounded-lg border border-line px-5 py-2.5 text-sm font-medium text-ink transition hover:bg-surface-card"
+              >
+                다시 시도
+              </button>
             </div>
           )}
 
@@ -508,22 +579,34 @@ export default function StudentEnrollmentRequest() {
                 </dd>
               </div>
             </dl>
-            <p className="text-[0.75rem] leading-4 text-ink-sub sm:ml-auto sm:text-right">
-              결제요청을 하고 회원연결된 부모님이 결제를 완료하여야 서비스를
-              이용할 수 있습니다
-            </p>
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={!canSubmit}
-              className={`w-full shrink-0 rounded-xl py-3.5 text-[0.875rem] font-semibold leading-5 transition sm:w-auto sm:px-8 ${
-                canSubmit
-                  ? "bg-primary text-white hover:brightness-125"
-                  : "cursor-not-allowed border border-line bg-surface-card text-ink"
-              }`}
-            >
-              {submitting ? "요청하는 중…" : "결제 요청"}
-            </button>
+            {selfPurchase.data?.eligible === false && (
+              <p className="text-[0.75rem] leading-4 text-ink-sub sm:ml-auto sm:text-right">
+                결제요청을 하고 회원연결된 부모님이 결제를 완료하여야 서비스를
+                이용할 수 있습니다
+              </p>
+            )}
+            {selfPurchase.data && (
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={!canSubmit}
+                className={`w-full shrink-0 rounded-xl py-3.5 text-[0.875rem] font-semibold leading-5 transition sm:w-auto sm:px-8 ${
+                  paysSelf ? "sm:ml-auto " : ""
+                }${
+                  canSubmit
+                    ? "bg-primary text-white hover:brightness-125"
+                    : "cursor-not-allowed border border-line bg-surface-card text-ink"
+                }`}
+              >
+                {paysSelf
+                  ? submitting
+                    ? "결제 준비 중…"
+                    : "결제하기"
+                  : submitting
+                    ? "요청하는 중…"
+                    : "결제 요청"}
+              </button>
+            )}
           </div>
         </div>
       )}
