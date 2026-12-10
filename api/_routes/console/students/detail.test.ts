@@ -447,4 +447,47 @@ describe("GET /api/console/students/detail", () => {
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ studentId: "s1" });
   });
+
+  test("extraClasses lists the extra class names while homeroomName stays the primary class homeroom, even for an extra-class homeroom teacher", async () => {
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-B"],
+    });
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            student_id: "s1",
+            school_year: 2026,
+            class_id: "c-B",
+          },
+        ],
+        f,
+      );
+    kit.state.rows.teacher_class_assignments = (f) =>
+      matchRows(
+        [
+          { tenant_id: "tenant-1", class_id: "c-A", teacher_id: "t1" },
+          { tenant_id: "tenant-1", class_id: "c-B", teacher_id: "t2" },
+        ],
+        f,
+      );
+    kit.state.rows.teachers = (f) =>
+      matchRows(
+        [
+          { id: "t1", tenant_id: "tenant-1", name: "박지훈" },
+          { id: "t2", tenant_id: "tenant-1", name: "최다은" },
+        ],
+        f,
+      );
+
+    const r = await get({ studentId: "s1" });
+
+    expect(r.body).toMatchObject({
+      enrollment: { className: "3", homeroomName: "박지훈" },
+      extraClasses: [{ classId: "c-B", className: "5" }],
+    });
+    expect(studentDetailResponseSchema.safeParse(r.body).success).toBe(true);
+  });
 });

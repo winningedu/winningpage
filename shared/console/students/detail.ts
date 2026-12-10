@@ -21,6 +21,9 @@ export const studentDetailResponseSchema = z.object({
   lastSeenAt: z.string().nullable(),
   flagged: z.boolean(),
   enrollment: slotSchema.extend({ homeroomName: z.string().nullable() }),
+  extraClasses: z.array(
+    z.object({ classId: z.string(), className: z.string() }),
+  ),
   summaries: z.record(serviceKeySchema, z.string().nullable()),
   history: z.array(slotSchema.extend({ schoolYear: z.number() })),
   services: z.record(serviceKeySchema, z.boolean()),
