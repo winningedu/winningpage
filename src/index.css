@@ -1117,13 +1117,21 @@ body {
   margin: 0.75rem;
 }
 
-/* 하단 고정 결제 바(data-pay-bar)가 있으면 탭으로 옮긴 초점이 바 밑에 숨지 않게 한다. */
-html:has([data-pay-bar]) {
+/* 하단 고정 결제 바(data-pay-bar)가 실제로 보이고 고정일 때만, 탭으로 옮긴 초점이
+   바 밑에 숨지 않게 한다. "always" 는 모든 폭에서 보이는 바, "sm" 은 sm 이상에서만
+   보이는 바다. 높이 30rem 이하에서는 두 바 모두 static 이라 여백을 주지 않는다. */
+html:has([data-pay-bar="always"]) {
   scroll-padding-bottom: 13rem;
 }
 
 @media (min-width: 40rem) {
   html:has([data-pay-bar]) {
     scroll-padding-bottom: 6rem;
+  }
+}
+
+@media (max-height: 30rem) {
+  html:has([data-pay-bar]) {
+    scroll-padding-bottom: auto;
   }
 }

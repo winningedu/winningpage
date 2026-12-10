@@ -555,7 +555,7 @@ export default function StudentEnrollmentRequest() {
           판매가/할인/총액 dl + 버튼)을 유지한다. */}
       {hasSelection && (
         <div
-          data-pay-bar
+          data-pay-bar="always"
           className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white shadow-[0_-0.375rem_1.5rem_rgba(13,27,42,0.08)] [@media(max-height:30rem)]:static"
         >
           <div className="mx-auto flex w-full max-w-content flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">

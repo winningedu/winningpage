@@ -351,7 +351,7 @@ export default function PricingSelling({
       {/* 하단 플로팅 결제바 — sm 이상 전용(모바일은 위 인플로우 요약 블록이 대체한다). */}
       {selectedItems.length > 0 && (
         <div
-          data-pay-bar
+          data-pay-bar="sm"
           className="fixed inset-x-0 bottom-0 z-40 hidden bg-surface-info shadow-[0_-0.375rem_1.5rem_rgba(13,27,42,0.08)] sm:block [@media(max-height:30rem)]:static"
         >
           {/* 요약 바 내부 컨테이너는 본문 컨테이너(:134)와 **폭 토큰 `max-w-content` +
