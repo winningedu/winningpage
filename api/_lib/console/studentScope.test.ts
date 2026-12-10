@@ -2,7 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, test } from "vitest";
-import { loadScopedStudents } from "./studentScope.js";
+import { loadScopedStudents, requireScopedEnrollment } from "./studentScope.js";
 import type { ConsoleActor } from "./types.js";
 
 type Row = Record<string, unknown>;
@@ -182,5 +182,61 @@ describe("loadScopedStudents includeExtra", () => {
       ["s-own", []],
       ["s-other", ["c1"]],
     ]);
+  });
+});
+
+describe("requireScopedEnrollment includeExtra", () => {
+  test("allows a teacher who only has the student as an extra class", async () => {
+    const admin = fakeAdmin(world([extraRow("s-other", "c1")]));
+
+    const enrollment = await requireScopedEnrollment(
+      admin,
+      HOMEROOM,
+      "s-other",
+      { includeExtra: true },
+    );
+
+    expect(enrollment).toMatchObject({ student_id: "s-other", class_id: "c2" });
+  });
+
+  test("refuses with 404 when neither the primary nor an extra class is the teacher's", async () => {
+    const admin = fakeAdmin(world([extraRow("s-other", "c3")]));
+
+    await expect(
+      requireScopedEnrollment(admin, HOMEROOM, "s-other", {
+        includeExtra: true,
+      }),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
+  test("without the option an extra-only teacher is still refused", async () => {
+    const admin = fakeAdmin(world([extraRow("s-other", "c1")]));
+
+    await expect(
+      requireScopedEnrollment(admin, HOMEROOM, "s-other"),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
+  test("an extra row of another school year grants nothing", async () => {
+    const admin = fakeAdmin(world([extraRow("s-other", "c1", 2025)]));
+
+    await expect(
+      requireScopedEnrollment(admin, HOMEROOM, "s-other", {
+        includeExtra: true,
+      }),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
+  test("an admin is unaffected", async () => {
+    const admin = fakeAdmin(world());
+
+    const enrollment = await requireScopedEnrollment(
+      admin,
+      { ...HOMEROOM, kind: "school_admin", classIds: [] },
+      "s-other",
+      { includeExtra: true },
+    );
+
+    expect(enrollment.student_id).toBe("s-other");
   });
 });

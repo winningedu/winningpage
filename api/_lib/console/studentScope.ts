@@ -158,6 +158,7 @@ export async function requireScopedEnrollment(
   admin: SupabaseClient,
   actor: ConsoleActor,
   studentId: string,
+  options: ExtraOption = {},
 ): Promise<ScopedEnrollment> {
   const { schoolYear } = await loadTenant(admin, actor.tenantId);
   const [enrollment] = await readAll<ScopedEnrollment>(
@@ -173,6 +174,13 @@ export async function requireScopedEnrollment(
   );
   // 학적이 없는 경우도 범위 밖과 같은 404 다(다른 기관의 id 가 있는지 알려 주지 않는다).
   if (!enrollment) throw outOfScope();
+  if (options.includeExtra && actor.kind === "homeroom") {
+    const links = await loadExtraClasses(admin, actor.tenantId, schoolYear, [
+      studentId,
+    ]);
+    if (links.some((l) => actor.classIds.includes(l.class_id)))
+      return enrollment;
+  }
   assertInScope(actor, {
     tenantId: actor.tenantId,
     classId: enrollment.class_id,
