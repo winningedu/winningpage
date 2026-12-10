@@ -28,6 +28,7 @@ const RUN_TAG = `rv10-${Date.now().toString(36)}`;
 
 function loadEnv() {
   const raw = readFileSync(`${REPO_ROOT}.env.local`, "utf8");
+  /** @type {Record<string, string>} */
   const env = {};
   for (const line of raw.split("\n")) {
     if (!line.includes("=") || line.trim().startsWith("#")) continue;
@@ -38,9 +39,11 @@ function loadEnv() {
 }
 
 const env = loadEnv();
-const SUPABASE_URL = env.SUPABASE_URL;
-const SECRET_KEY = env.SUPABASE_SECRET_KEY;
-const PUBLISHABLE_KEY = env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const SUPABASE_URL = /** @type {string} */ (env.SUPABASE_URL);
+const SECRET_KEY = /** @type {string} */ (env.SUPABASE_SECRET_KEY);
+const PUBLISHABLE_KEY = /** @type {string} */ (
+  env.VITE_SUPABASE_PUBLISHABLE_KEY
+);
 
 const ref = SUPABASE_URL?.match(/https:\/\/([a-z0-9]+)\./)?.[1];
 if (ref !== EXPECTED_REF) {
@@ -52,6 +55,10 @@ console.log(`[env] dev DB ref 확인: ${ref}`);
 const admin = createClient(SUPABASE_URL, SECRET_KEY);
 
 let failures = 0;
+/**
+ * @param {string} name
+ * @param {unknown} cond
+ */
 function check(name, cond, detail = "") {
   if (cond) {
     console.log(`[PASS] ${name}`);
@@ -90,6 +97,10 @@ function check(name, cond, detail = "") {
 /** @type {{ userIds: string[], orderIds: string[] }} */
 const cleanup = { userIds: [], orderIds: [] };
 
+/**
+ * @param {string} label
+ * @param {string} memberType
+ */
 async function mkUser(label, memberType) {
   const email = `${RUN_TAG}-${label}@winning.test`;
   const { data, error } = await admin.auth.admin.createUser({
@@ -111,6 +122,12 @@ async function mkUser(label, memberType) {
   return { id, email };
 }
 
+/**
+ * @param {string} orderId
+ * @param {{ id: string, email: string }} parent
+ * @param {{ id: string, email: string }} student
+ * @param {string[]} slugs
+ */
 async function mkPaidOrder(orderId, parent, student, slugs) {
   const { data: products, error: prodErr } = await admin
     .from("products")
@@ -175,6 +192,7 @@ async function mkPaidOrder(orderId, parent, student, slugs) {
   return { amount, products };
 }
 
+/** @param {string} email */
 async function mintSession(email) {
   const glRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/generate_link`, {
     method: "POST",
@@ -214,6 +232,11 @@ async function mintSession(email) {
 // 사용자 자격으로 rpc 호출 — fn_refund_quote 는 auth.uid() 소유권 검사를 하므로
 // service role(무 auth 컨텍스트)로 부르면 WC005 가 난다. 기대값 산정은 화면과
 // 같은 자격(당사자 세션)으로 불러야 한다.
+/**
+ * @param {string} email
+ * @param {string} fn
+ * @param {Record<string, unknown>} args
+ */
 async function rpcAsUser(email, fn, args) {
   const { accessToken } = await mintSession(email);
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
@@ -238,6 +261,10 @@ async function rpcAsUser(email, fn, args) {
 }
 
 // 흐름마다 완전히 새 컨텍스트 — storageState 공유 금지(세션별 격리 원칙).
+/**
+ * @param {import("playwright").Browser} browser
+ * @param {string} email
+ */
 async function freshPage(browser, email) {
   const { storageKey, storageVal } = await mintSession(email);
   const context = await browser.newContext({
@@ -245,12 +272,16 @@ async function freshPage(browser, email) {
   });
   await context.addInitScript(
     ([k, v]) => window.localStorage.setItem(k, v),
-    [storageKey, storageVal],
+    /** @type {[string, string]} */ ([storageKey, storageVal]),
   );
   const page = await context.newPage();
   return { context, page };
 }
 
+/**
+ * @param {import("playwright").Page} page
+ * @param {string} orderId
+ */
 async function openRefundModalFromHistory(page, orderId) {
   // 결제 탭은 쿼리스트링으로 직접 진입한다 — MyPageTabs 는 role="tab" 없는
   // Link 라 getByRole('tab') 로는 잡히지 않는다(useMyPageTab 의 ?tab= 지원).
@@ -497,7 +528,10 @@ try {
       `[cleanup] 완료 — orders=${cleanup.orderIds.length}, users=${cleanup.userIds.length}`,
     );
   } catch (e) {
-    console.error(`[cleanup] 실패 — 수동 확인 필요(${RUN_TAG}):`, e.message);
+    console.error(
+      `[cleanup] 실패 — 수동 확인 필요(${RUN_TAG}):`,
+      /** @type {Error} */ (e).message,
+    );
   }
 }
 

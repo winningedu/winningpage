@@ -34,7 +34,12 @@ import path from "node:path";
 // CLI 인자
 // ---------------------------------------------------------------------------
 
+/** @typedef {{ path: string, size: number, updatedAt: string | null }} StorageFile */
+/** @typedef {{ name: string, id: string | null, metadata?: { size?: number } | null, updated_at?: string | null, created_at?: string | null }} ListedObject */
+/** @typedef {{ definitions?: Record<string, { properties?: Record<string, { type?: string, format?: string }> }> }} OpenApiSpec */
+
 const args = process.argv.slice(2);
+/** @param {string} name */
 function argValue(name) {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : null;
@@ -78,12 +83,20 @@ for (const b of BUCKETS) {
 // env 로딩 (seed-from-dev.mjs와 동일 방식)
 // ---------------------------------------------------------------------------
 
+/**
+ * @param {string} file
+ */
 function readEnvFile(file) {
+  /** @type {Record<string, string>} */
   const env = {};
   const raw = readFileSync(path.resolve(file), "utf8");
   for (const line of raw.split("\n")) {
     const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
-    if (m) env[m[1]] = (m[2] ?? "").replace(/^["']|["']$/g, "");
+    if (m)
+      env[/** @type {string} */ (m[1])] = (m[2] ?? "").replace(
+        /^["']|["']$/g,
+        "",
+      );
   }
   const url = env.SUPABASE_URL || env.VITE_SUPABASE_URL;
   const key = env.SUPABASE_SECRET_KEY;
@@ -102,7 +115,13 @@ const JSON_HEADERS = { ...HEADERS, "Content-Type": "application/json" };
 
 const LIST_PAGE = 1000;
 
+/**
+ * @param {string} bucket
+ * @param {string} [prefix]
+ * @returns {Promise<StorageFile[]>}
+ */
 async function listBucket(bucket, prefix = "") {
+  /** @type {StorageFile[]} */
   const out = [];
   for (let offset = 0; ; offset += LIST_PAGE) {
     const res = await fetch(
@@ -125,7 +144,7 @@ async function listBucket(bucket, prefix = "") {
     const objs = await res.json();
     if (!Array.isArray(objs))
       throw new Error(`${bucket} 리스팅 응답이 배열이 아님(${prefix || "/"})`);
-    for (const o of objs) {
+    for (const o of /** @type {ListedObject[]} */ (objs)) {
       const p = prefix ? `${prefix}/${o.name}` : o.name;
       if (o.id === null)
         out.push(...(await listBucket(bucket, p))); // 폴더
@@ -155,7 +174,8 @@ const ABS_URL_RE =
 async function fetchTableSpecs() {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/`, { headers: HEADERS });
   if (!res.ok) throw new Error(`OpenAPI 스펙 조회 실패: HTTP ${res.status}`);
-  const spec = await res.json();
+  const spec = /** @type {OpenApiSpec} */ (await res.json());
+  /** @type {{ name: string, cols: string[] }[]} */
   const tables = [];
   for (const [name, def] of Object.entries(spec.definitions ?? {})) {
     const cols = Object.entries(def.properties ?? {})
@@ -170,6 +190,10 @@ async function fetchTableSpecs() {
 }
 
 // row 값(중첩 JSON 포함)에서 문자열을 전부 뽑아 참조 후보로 넘긴다.
+/**
+ * @param {unknown} value
+ * @param {string[]} out
+ */
 function collectStrings(value, out) {
   if (typeof value === "string") out.push(value);
   else if (Array.isArray(value)) for (const v of value) collectStrings(v, out);
@@ -180,9 +204,14 @@ function collectStrings(value, out) {
 // pathIndex: 실파일 경로 → 그 경로를 가진 버킷 목록. bare path(버킷 상대경로)
 // 참조는 정규식 추측 대신 실파일 목록과의 정확 대조로 인정한다 —
 // performance_attachments.storage_path 같은 컬럼이 여기에 걸린다.
+/**
+ * @param {string} str
+ * @param {Set<string>} refs
+ * @param {Map<string, string[]>} pathIndex
+ */
 function scanString(str, refs, pathIndex) {
   for (const m of str.matchAll(ABS_URL_RE)) {
-    let p = m[2];
+    let p = /** @type {string} */ (m[2]);
     try {
       p = decodeURIComponent(p);
     } catch {}
@@ -207,8 +236,13 @@ function scanString(str, refs, pathIndex) {
 
 const SCAN_PAGE = 1000;
 
+/**
+ * @param {Map<string, string[]>} pathIndex
+ */
 async function collectRefs(pathIndex) {
+  /** @type {Set<string>} */
   const refs = new Set();
+  /** @type {string[]} */
   const failedTables = [];
   const tables = await fetchTableSpecs();
   for (const { name, cols } of tables) {
@@ -222,13 +256,14 @@ async function collectRefs(pathIndex) {
         );
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const rows = await res.json();
+        /** @type {string[]} */
         const strings = [];
         collectStrings(rows, strings);
         for (const s of strings) scanString(s, refs, pathIndex);
         if (rows.length < SCAN_PAGE) break;
       }
     } catch (e) {
-      console.error(`✗ ${name} 스캔 실패: ${e.message}`);
+      console.error(`✗ ${name} 스캔 실패: ${/** @type {Error} */ (e).message}`);
       failedTables.push(name);
     }
   }
@@ -241,6 +276,10 @@ async function collectRefs(pathIndex) {
 
 const REMOVE_BATCH = 1000; // Storage API remove 배치 상한
 
+/**
+ * @param {string} bucket
+ * @param {string[]} paths
+ */
 async function removeObjects(bucket, paths) {
   for (let i = 0; i < paths.length; i += REMOVE_BATCH) {
     const batch = paths.slice(i, i + REMOVE_BATCH);
@@ -257,6 +296,9 @@ async function removeObjects(bucket, paths) {
   }
 }
 
+/**
+ * @param {number} bytes
+ */
 function fmtMB(bytes) {
   return `${(bytes / 1024 / 1024).toFixed(1)}MB`;
 }
@@ -267,14 +309,16 @@ async function main() {
   );
 
   // 리스팅은 참조 대조용으로 3개 버킷 전부 — 삭제 후보는 BUCKETS만.
+  /** @type {Map<string, StorageFile[]>} */
   const filesByBucket = new Map();
+  /** @type {Map<string, string[]>} */
   const pathIndex = new Map();
   for (const bucket of ALL_BUCKETS) {
     const files = await listBucket(bucket);
     filesByBucket.set(bucket, files);
     for (const f of files) {
       if (!pathIndex.has(f.path)) pathIndex.set(f.path, []);
-      pathIndex.get(f.path).push(bucket);
+      /** @type {string[]} */ (pathIndex.get(f.path)).push(bucket);
     }
   }
 
@@ -299,7 +343,7 @@ async function main() {
     totalDeletableSize = 0;
 
   for (const bucket of BUCKETS) {
-    const files = filesByBucket.get(bucket);
+    const files = /** @type {StorageFile[]} */ (filesByBucket.get(bucket));
     const orphans = files.filter(
       (f) =>
         !refs.has(`${bucket}/${f.path}`) && !KEEP.has(`${bucket}/${f.path}`),

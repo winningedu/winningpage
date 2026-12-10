@@ -64,6 +64,7 @@ const YEAR_MODE = "prefer2026";
 // ---------------------------------------------------------------------
 async function loadEnvLocal() {
   const raw = await readFile(ENV_LOCAL_FILE, "utf-8");
+  /** @type {Record<string, string>} */
   const env = {};
   for (const line of raw.split("\n")) {
     const trimmed = line.trim();
@@ -77,7 +78,13 @@ async function loadEnvLocal() {
   return env;
 }
 
+/**
+ * @template T
+ * @param {T[]} arr
+ * @param {number} size
+ */
 function chunk(arr, size) {
+  /** @type {T[][]} */
   const out = [];
   for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
   return out;
@@ -86,15 +93,17 @@ function chunk(arr, size) {
 // --cut-type jungsi | --cut-type=jungsi 를 읽는다. 지정하지 않으면 기존
 // 동작(normal/special 동시 백필) 그대로다 — 기본값을 바꾸면 이 스크립트를
 // 손 안 대고 재실행해 온 팀장 습관이 조용히 다른 결과를 낸다.
+/** @param {string[]} argv */
 function parseCutTypeArg(argv) {
   for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
+    const arg = /** @type {string} */ (argv[i]);
     if (arg === "--cut-type") return argv[i + 1] ?? null;
     if (arg.startsWith("--cut-type=")) return arg.slice("--cut-type=".length);
   }
   return null;
 }
 
+/** @param {Parameters<typeof fetchBackfillSourceRows>[0]} supabase */
 async function runNormalSpecialBackfill(supabase) {
   console.log(
     `[1/4] admission_results 소스 행 읽는 중(yearMode=${YEAR_MODE})...`,
@@ -121,6 +130,7 @@ async function runNormalSpecialBackfill(supabase) {
 
 // jungsi(정시) 백필 — QA3 §9-5 결정3. percentile 기준, yearMode 없음(최신
 // result_year 우선을 함수 안에서 자동 판정한다).
+/** @param {Parameters<typeof fetchJungsiBackfillSourceRows>[0]} supabase */
 async function runJungsiBackfill(supabase) {
   console.log("[1/4] admission_results 소스 행 읽는 중(percentile 기준)...");
   const sourceRows = await fetchJungsiBackfillSourceRows(supabase, (p) => {
@@ -167,6 +177,7 @@ async function main() {
 
   const supabase = createClient(supabaseUrl, secretKey);
 
+  /** @type {(Awaited<ReturnType<typeof runNormalSpecialBackfill>>[number] | Awaited<ReturnType<typeof runJungsiBackfill>>[number])[]} */
   const payloads =
     cutType === "jungsi"
       ? await runJungsiBackfill(supabase)
@@ -184,7 +195,9 @@ async function main() {
   for (let i = 0; i < chunks.length; i += 1) {
     const { error } = await supabase
       .from(GOAL_CUTS_TABLE)
-      .upsert(chunks[i], { onConflict: GOAL_CUTS_CONFLICT });
+      .upsert(/** @type {typeof payloads} */ (chunks[i]), {
+        onConflict: GOAL_CUTS_CONFLICT,
+      });
     if (error) {
       errorCount += 1;
       console.error(`  청크 ${i + 1}/${chunks.length} 실패: ${error.message}`);
@@ -192,7 +205,7 @@ async function main() {
     }
     okChunks += 1;
     console.log(
-      `  청크 ${i + 1}/${chunks.length} 성공 (${chunks[i].length}행)`,
+      `  청크 ${i + 1}/${chunks.length} 성공 (${/** @type {typeof payloads} */ (chunks[i]).length}행)`,
     );
   }
 

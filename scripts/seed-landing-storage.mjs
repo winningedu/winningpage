@@ -70,13 +70,15 @@ const LOCAL_PREFIX = "/images/landing/";
 
 /**
  * DB_TARGETS 5개 테이블의 조회 행. 동적 select(`id, ${column}`)라
- * supabase-js가 이 쿼리 결과를 GenericStringError로 추론한다. dot 접근하는
- * id만 선언하고, 대상 URL 컬럼은 동적 키(row[column])로만 접근하므로
- * (noImplicitAny 꺼짐) 별도 선언 없이 암시적 any로 통과한다. 5개 테이블 중
+ * supabase-js가 이 쿼리 결과를 GenericStringError로 추론해서 직접 선언한다.
+ * 대상 URL 컬럼은 동적 키(row[column])로만 접근한다. 5개 테이블 중
  * banners.id만 생성 타입에서 number이고 나머지 4개는 string이라 union으로 둔다
  * (실제 사용처는 템플릿 리터럴과 .eq() 인자뿐이라 어느 쪽이든 문제 없다).
- * @typedef {{ id: import("../src/types/database.types.ts").Tables<"banners">["id"] | import("../src/types/database.types.ts").Tables<"home_side_banners">["id"] }} UrlColumnRow
+ * @typedef {{ id: import("../src/types/database.types.ts").Tables<"banners">["id"] | import("../src/types/database.types.ts").Tables<"home_side_banners">["id"], [column: string]: string | number }} UrlColumnRow
  */
+/** @typedef {{ localPath: string, absPath: string, key: string }} UploadFile */
+/** @typedef {import("@supabase/supabase-js").SupabaseClient} Supabase */
+/** @typedef {typeof import("sharp").default | null} Sharp */
 
 const rootDir = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -123,6 +125,9 @@ async function confirmProd() {
 // ---------------------------------------------------------------------
 // 업로드 대상 수집: { localPath('/images/landing/...'), absPath, key('landing/...') }
 // ---------------------------------------------------------------------
+/**
+ * @param {string} dir
+ */
 async function listPngs(dir) {
   const entries = await readdir(dir, { withFileTypes: true });
   return entries
@@ -131,7 +136,12 @@ async function listPngs(dir) {
 }
 
 async function collectFiles() {
+  /** @type {UploadFile[]} */
   const files = [];
+  /**
+   * @param {string} relLocal
+   * @param {string} key
+   */
   const add = (relLocal, key) => {
     files.push({
       localPath: LOCAL_PREFIX + relLocal,
@@ -168,7 +178,10 @@ async function collectFiles() {
     for (const name of await listPngs(
       path.join(landingDir, `mentors/${sub}`),
     )) {
-      const slug = MENTOR_SLUGS[path.basename(name, ".png")];
+      const slug =
+        MENTOR_SLUGS[
+          /** @type {keyof typeof MENTOR_SLUGS} */ (path.basename(name, ".png"))
+        ];
       if (!slug) {
         throw new Error(
           `MENTOR_SLUGS에 없는 멘토 파일: mentors/${sub}/${name} — 매핑 추가 필요`,
@@ -195,6 +208,10 @@ async function loadSharp() {
   }
 }
 
+/**
+ * @param {Sharp} sharp
+ * @param {string} absPath
+ */
 async function prepareBuffer(sharp, absPath) {
   const original = await readFile(absPath);
   if (!sharp) return original;
@@ -228,7 +245,13 @@ async function prepareBuffer(sharp, absPath) {
 // ---------------------------------------------------------------------
 // 업로드 + publicUrl 수집
 // ---------------------------------------------------------------------
+/**
+ * @param {Supabase} supabase
+ * @param {Sharp} sharp
+ * @param {UploadFile[]} files
+ */
 async function uploadAll(supabase, sharp, files) {
+  /** @type {Record<string, string>} */
   const urlMap = {}; // localPath → publicUrl
   let uploaded = 0;
   let skipped = 0;
@@ -271,6 +294,11 @@ async function uploadAll(supabase, sharp, files) {
 // ---------------------------------------------------------------------
 // DB URL 교체 — 반드시 like '/images/landing/%' 가드 (dry-run 기본)
 // ---------------------------------------------------------------------
+/**
+ * @param {Supabase} supabase
+ * @param {Record<string, string>} urlMap
+ * @param {boolean} applyDb
+ */
 async function updateDb(supabase, urlMap, applyDb) {
   for (const { table, columns } of DB_TARGETS) {
     for (const column of columns) {
@@ -294,7 +322,7 @@ async function updateDb(supabase, urlMap, applyDb) {
 
       let updated = 0;
       for (const row of typedRows) {
-        const publicUrl = urlMap[row[column]];
+        const publicUrl = urlMap[/** @type {string} */ (row[column])];
         if (!publicUrl) {
           console.warn(
             `  [warn] 매핑 없음 — ${table}#${row.id} ${column}=${row[column]} (건너뜀)`,

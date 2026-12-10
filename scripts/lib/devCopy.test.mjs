@@ -120,7 +120,7 @@ describe("orderTables", () => {
 // revoked_at이 null이고 (expires_at이 null이거나 now보다 미래).
 describe("filterLiveGrants", () => {
   const now = new Date("2026-10-23T00:00:00Z");
-  const grant = (id, over = {}) => ({
+  const grant = (/** @type {string} */ id, over = {}) => ({
     id,
     revoked_at: null,
     expires_at: null,
@@ -176,7 +176,7 @@ describe("nullDanglingRefs", () => {
       order_item_id: null,
       program_key: "target",
     });
-    expect(out[1].revoked_by).toBe("qa-1");
+    expect(out[1]?.revoked_by).toBe("qa-1");
     expect(rows[0]?.order_id).toBe("o-1");
   });
 });
@@ -318,7 +318,7 @@ describe("detachPaymentGrants", () => {
       "promotion",
       "qa",
     ]);
-    expect(out[1].granted_by_actor).toBe("a-1");
+    expect(out[1]?.granted_by_actor).toBe("a-1");
     expect(rows[0]?.granted_by).toBe("payment");
   });
 });

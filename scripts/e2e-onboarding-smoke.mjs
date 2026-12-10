@@ -30,6 +30,7 @@ const EXPECTED_REF = "gjowqdiopinhixfivnkx";
 
 function loadEnv() {
   const raw = readFileSync(`${REPO_ROOT}.env.local`, "utf8");
+  /** @type {Record<string, string>} */
   const env = {};
   for (const line of raw.split("\n")) {
     if (!line.includes("=") || line.trim().startsWith("#")) continue;
@@ -40,9 +41,11 @@ function loadEnv() {
 }
 
 const env = loadEnv();
-const SUPABASE_URL = env.SUPABASE_URL;
-const SECRET_KEY = env.SUPABASE_SECRET_KEY;
-const PUBLISHABLE_KEY = env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const SUPABASE_URL = /** @type {string} */ (env.SUPABASE_URL);
+const SECRET_KEY = /** @type {string} */ (env.SUPABASE_SECRET_KEY);
+const PUBLISHABLE_KEY = /** @type {string} */ (
+  env.VITE_SUPABASE_PUBLISHABLE_KEY
+);
 
 const refMatch = SUPABASE_URL.match(/https:\/\/([a-z0-9]+)\./);
 const ref = refMatch?.[1];
@@ -137,20 +140,25 @@ async function assertNotOnboardedYet() {
 // 3) Playwright — 7단계 완주
 // ---------------------------------------------------------------------------
 
+/**
+ * @param {{ storageKey: string, storageVal: string }} session
+ */
 async function runOnboarding({ storageKey, storageVal }) {
   const browser = await chromium.launch();
   // 새 격리 컨텍스트 — storageState 공유 금지(세션별 격리 정책).
   const context = await browser.newContext();
 
   await context.addInitScript(
+    /** @param {[string, string]} entry */
     ([key, val]) => {
       window.localStorage.setItem(key, val);
     },
-    [storageKey, storageVal],
+    /** @type {[string, string]} */ ([storageKey, storageVal]),
   );
 
   const page = await context.newPage();
 
+  /** @type {{ status: number, body: unknown } | null} */
   let intakeResponse = null;
   page.on("response", async (response) => {
     if (response.url().includes("/api/goal/intake")) {
@@ -166,6 +174,7 @@ async function runOnboarding({ storageKey, storageVal }) {
     }
   });
 
+  /** @param {string} name */
   async function shot(name) {
     await page
       .screenshot({ path: `${SHOT_DIR}/${name}.png`, fullPage: true })
@@ -265,6 +274,9 @@ async function runOnboarding({ storageKey, storageVal }) {
   }
 }
 
+/**
+ * @param {import("playwright").Page} page
+ */
 async function clickNext(page) {
   const nextButton = page.getByRole("button", { name: "다음" });
   await nextButton.waitFor({ state: "visible" });
@@ -281,6 +293,12 @@ async function clickNext(page) {
   await nextButton.click();
 }
 
+/**
+ * @param {import("playwright").Page} page
+ * @param {"upper" | "lower"} target
+ * @param {string} universityName
+ * @param {string} departmentName
+ */
 async function selectUniversity(page, target, universityName, departmentName) {
   const input = page.locator(`#university-select-${target}`);
   await input.click();

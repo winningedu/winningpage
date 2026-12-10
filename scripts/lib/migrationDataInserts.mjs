@@ -7,11 +7,11 @@
 // 처리한다. 허용 목록과 예외 파일은 없다.
 
 // 지운 구간의 줄바꿈은 남겨 둬서 위반의 줄 번호가 원본과 어긋나지 않게 한다.
-function keepNewlines(text) {
+function keepNewlines(/** @type {string} */ text) {
   return text.replace(/[^\n]/g, "");
 }
 
-function stripLineComments(sql) {
+function stripLineComments(/** @type {string} */ sql) {
   return sql.replace(/--[^\n]*/g, "");
 }
 
@@ -22,6 +22,7 @@ function stripLineComments(sql) {
 //
 // do $$ ... end $$; 블록은 여기서 제거하지 않는다 — DO 블록 안의 문은
 // 마이그레이션이 직접 실행하므로 검사 대상이다.
+/** @param {string} sql */
 export function stripFunctionBodies(sql) {
   const withoutComments = stripLineComments(sql);
   return withoutComments.replace(
@@ -34,6 +35,7 @@ const NAME = String.raw`((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_
 
 // kind별 패턴. update는 DDL의 on update / for update / before update on 과
 // 구분하려고 "update <table> [alias] set" 꼴만 잡는다.
+/** @type {[kind: string, regex: RegExp][]} */
 const PATTERNS = [
   [
     "insert",
@@ -60,22 +62,24 @@ const PATTERNS = [
 
 // public. 접두어는 떼어내 스키마 접두어 없는 이름과 같은 값으로 취급하고,
 // 다른 스키마(auth./storage.)는 접두어를 붙인 그대로 둔다.
-function normalizeTable(raw) {
+function normalizeTable(/** @type {string} */ raw) {
   const name = raw.toLowerCase().replaceAll('"', "");
   return name.startsWith("public.") ? name.slice("public.".length) : name;
 }
 
 // 함수 본문을 제거한 뒤 데이터 문을 찾아 { kind, table, line } 배열로
 // 돌려준다(줄 번호 오름차순).
+/** @param {string} sql */
 export function findDataStatements(sql) {
   const stripped = stripFunctionBodies(sql);
+  /** @type {{ kind: string, table: string, line: number, index: number }[]} */
   const found = [];
   for (const [kind, regex] of PATTERNS) {
     for (const match of stripped.matchAll(regex)) {
       const line = stripped.slice(0, match.index).split("\n").length;
       found.push({
         kind,
-        table: normalizeTable(match[1]),
+        table: normalizeTable(/** @type {string} */ (match[1])),
         line,
         index: match.index,
       });
@@ -87,6 +91,10 @@ export function findDataStatements(sql) {
 }
 
 // 마이그레이션 파일 하나를 검사한다. 모든 파일이 대상이다.
+/**
+ * @param {string} fileName
+ * @param {string} sql
+ */
 export function checkMigrationFile(fileName, sql) {
   return { violations: findDataStatements(sql) };
 }
