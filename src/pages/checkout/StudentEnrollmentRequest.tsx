@@ -174,7 +174,7 @@ export default function StudentEnrollmentRequest() {
     enabled: Boolean(user),
   });
   const paysSelf = selfPurchase.data?.eligible === true;
-  // 생년월일이 비어 있으면 학부모가 동의만으로 승인하지 못한다. 읽기 전이나 실패 때는 안내하지 않는다.
+  // 생년월일이 비어 있으면 서버가 만 14세 이상인지 확인할 수 없어 학생 혼자 결제하지 못한다. 읽기 전이나 실패 때는 안내하지 않는다.
   const profile = useMyProfile(Boolean(user));
   const missingBirthDate =
     profile.data !== undefined && profile.data.birth_date === null;
@@ -483,10 +483,10 @@ export default function StudentEnrollmentRequest() {
 
         <div className="mx-auto w-full max-w-content px-5 pb-40 pt-10 sm:px-8">
           {missingBirthDate && (
-            // 신규 카피, 승인 필요
             <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-line bg-surface-card px-5 py-4 text-[0.875rem] leading-[1.5] text-ink sm:flex-row sm:items-center sm:justify-between">
               <p className="break-keep">
-                생년월일을 입력한 뒤에야 학부모님이 동의만으로 승인할 수 있어요.
+                생년월일을 입력하면 만 14세 이상은 학부모 연결 없이 바로 결제할
+                수 있어요.
               </p>
               <Link
                 to="/mypage?tab=profile#birth-date"

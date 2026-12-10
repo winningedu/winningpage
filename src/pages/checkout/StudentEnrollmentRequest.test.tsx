@@ -419,7 +419,11 @@ describe("StudentEnrollmentRequest 생년월일 안내", () => {
     mockProfile(null);
     renderPage();
 
-    expect(await screen.findByText(/생년월일을 입력한 뒤에/)).toBeTruthy();
+    expect(
+      await screen.findByText(
+        /생년월일을 입력하면 만 14세 이상은 학부모 연결 없이 바로 결제할 수 있어요/,
+      ),
+    ).toBeTruthy();
     expect(
       screen
         .getByRole("link", { name: "생년월일 입력하러 가기" })
@@ -438,7 +442,11 @@ describe("StudentEnrollmentRequest 생년월일 안내", () => {
       ),
     );
     await Promise.resolve();
-    expect(screen.queryByText(/생년월일을 입력한 뒤에/)).toBeNull();
+    expect(
+      screen.queryByText(
+        /생년월일을 입력하면 만 14세 이상은 학부모 연결 없이 바로 결제할 수 있어요/,
+      ),
+    ).toBeNull();
   });
 });
 
