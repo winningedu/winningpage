@@ -2,9 +2,62 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { USAGE_GUIDE_PATH } from "@/components/premium/premiumRoutesPaths";
+import type { ServiceGroup } from "@/lib/products";
+
+const mocks = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  services: [] as ServiceGroup[],
+  matchedIds: [] as string[],
+  loading: false,
+  error: null as Error | null,
+}));
+
+vi.mock("react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react-router")>()),
+  useNavigate: () => mocks.navigate,
+}));
+vi.mock("@/lib/products", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/products")>()),
+  useProducts: () => ({
+    services: mocks.services,
+    loading: mocks.loading,
+    error: mocks.error,
+  }),
+  useMatchedTenantIds: () => ({ ids: mocks.matchedIds, loaded: true }),
+}));
+
 import ServiceOfferPage from "./ServiceOfferPage";
+
+function group(products: Partial<ServiceGroup["products"][number]>[]) {
+  return {
+    key: "package",
+    name: "패키지",
+    desc: "",
+    order: 1,
+    products: products.map((p, i) => ({
+      id: `p${i}`,
+      name: `상품${i}`,
+      listPrice: 0,
+      price: 0,
+      badge: null,
+      recommended: false,
+      isOrderable: true,
+      tenantId: null,
+      saleEndsAt: null,
+      ...p,
+    })),
+  } as ServiceGroup;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.services = [];
+  mocks.matchedIds = [];
+  mocks.loading = false;
+  mocks.error = null;
+});
 
 function renderPage() {
   return render(
@@ -56,6 +109,29 @@ describe("ServiceOfferPage", () => {
 
     fireEvent.keyDown(card, { key: "a" });
     expect(card).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("소속기관 한정 상품이 있으면 카드에 상품명과 서버 가격을 보인다", () => {
+    mocks.matchedIds = ["t1"];
+    mocks.services = [
+      group([
+        { id: "common", name: "공용 상품", price: 1000, tenantId: null },
+        {
+          id: "org",
+          name: "부산용 서비스 패키지",
+          price: 5500,
+          tenantId: "t1",
+        },
+      ]),
+    ];
+    renderPage();
+    const card = screen.getByRole("radio");
+
+    expect(card).toHaveTextContent("부산용 서비스 패키지");
+    expect(card).toHaveTextContent("이용료5,500원");
+    expect(card).not.toHaveTextContent("별도문의");
+    expect(card).not.toHaveTextContent("[교육기관 패키지] 개인 이용권");
+    expect(screen.getByText("5,500원")).toHaveClass("font-bold");
   });
 
   it("도입 상담 박스는 같은 탭에서 이용안내로 가는 링크 하나다", () => {
