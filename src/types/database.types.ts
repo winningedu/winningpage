@@ -4894,7 +4894,7 @@ export type Database = {
           order_name: string | null;
           paid_at: string | null;
           paid_recorded_at: string | null;
-          parent_profile_id: string;
+          parent_profile_id: string | null;
           payment_key: string | null;
           payment_started_at: string | null;
           raw: Json | null;
@@ -4923,7 +4923,7 @@ export type Database = {
           order_name?: string | null;
           paid_at?: string | null;
           paid_recorded_at?: string | null;
-          parent_profile_id: string;
+          parent_profile_id: string | null;
           payment_key?: string | null;
           payment_started_at?: string | null;
           raw?: Json | null;
@@ -4951,7 +4951,7 @@ export type Database = {
           order_name?: string | null;
           paid_at?: string | null;
           paid_recorded_at?: string | null;
-          parent_profile_id?: string;
+          parent_profile_id?: string | null;
           payment_key?: string | null;
           payment_started_at?: string | null;
           raw?: Json | null;
@@ -6708,7 +6708,7 @@ export type Database = {
           order_item_id: number | null;
           order_item_ids: number[] | null;
           order_name: string | null;
-          parent_profile_id: string;
+          parent_profile_id: string | null;
           policy_code: string | null;
           processed_by: string | null;
           quote: Json | null;
@@ -6750,7 +6750,7 @@ export type Database = {
           order_item_id?: number | null;
           order_item_ids?: number[] | null;
           order_name?: string | null;
-          parent_profile_id: string;
+          parent_profile_id: string | null;
           policy_code?: string | null;
           processed_by?: string | null;
           quote?: Json | null;
@@ -6791,7 +6791,7 @@ export type Database = {
           order_item_id?: number | null;
           order_item_ids?: number[] | null;
           order_name?: string | null;
-          parent_profile_id?: string;
+          parent_profile_id?: string | null;
           policy_code?: string | null;
           processed_by?: string | null;
           quote?: Json | null;
