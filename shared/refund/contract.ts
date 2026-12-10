@@ -113,6 +113,8 @@ export const refundCashPendingListSchema = z.object({
       program_name: text,
       refund_amount: z.number(),
       processed_at: text,
+      /** 학부모 명의 계좌로 받는 건이다. 원천 테이블의 account_parent_named 다. */
+      account_parent_named: z.boolean(),
     }),
   ),
 });
