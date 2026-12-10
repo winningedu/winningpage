@@ -39,6 +39,7 @@ import { serviceStatus } from "./service-status.js";
 import { studentsDetail } from "./students/detail.js";
 import { studentsEnrollment } from "./students/enrollment.js";
 import { studentsEnrollmentHistory } from "./students/enrollment-history.js";
+import { studentsExtraClassesDelete } from "./students/extra-classes/delete.js";
 import { studentsExtraClasses } from "./students/extra-classes.js";
 import { studentsFlag } from "./students/flag.js";
 import { studentsHistory } from "./students/history.js";
@@ -98,6 +99,7 @@ export const consoleApp = consoleFactory
   .route("/students/enrollment", studentsEnrollment)
   .route("/students/enrollment-history", studentsEnrollmentHistory)
   .route("/students/extra-classes", studentsExtraClasses)
+  .route("/students/extra-classes/delete", studentsExtraClassesDelete)
   .route("/students/flag", studentsFlag)
   .route("/students/history", studentsHistory)
   .route("/teachers/accounts", teachersAccounts)
