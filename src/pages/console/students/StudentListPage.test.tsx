@@ -510,6 +510,7 @@ const detail = {
     grade: "고2",
     groupName: null,
     className: "3",
+    classId: "c3",
     number: 1,
     homeroomName: "박지훈",
   },

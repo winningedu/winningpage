@@ -20,7 +20,10 @@ export const studentDetailResponseSchema = z.object({
   joinedAt: z.string().nullable(),
   lastSeenAt: z.string().nullable(),
   flagged: z.boolean(),
-  enrollment: slotSchema.extend({ homeroomName: z.string().nullable() }),
+  enrollment: slotSchema.extend({
+    classId: z.string().nullable(),
+    homeroomName: z.string().nullable(),
+  }),
   extraClasses: z.array(
     z.object({ classId: z.string(), className: z.string() }),
   ),

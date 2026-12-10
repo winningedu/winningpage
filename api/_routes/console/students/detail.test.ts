@@ -189,6 +189,22 @@ describe("GET /api/console/students/detail", () => {
     expect(studentDetailResponseSchema.safeParse(r.body).success).toBe(true);
   });
 
+  test("enrollment carries the primary class id and null when the student has no class", async () => {
+    expect((await get()).body).toMatchObject({
+      enrollment: { classId: "c-A" },
+    });
+
+    kit.state.rows.student_enrollments = (f) =>
+      matchRows(
+        ENROLLMENTS.map((e) => ({ ...e, class_id: null })),
+        f,
+      );
+
+    expect((await get()).body).toMatchObject({
+      enrollment: { classId: null, className: null },
+    });
+  });
+
   test("opening a student writes a view record to the access log", async () => {
     await get();
 

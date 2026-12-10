@@ -145,7 +145,11 @@ export const studentsDetail = consoleFactory
         : null,
       lastSeenAt: profile?.last_seen_at ?? null,
       flagged: flags.length > 0,
-      enrollment: { ...slotOf(current), homeroomName },
+      enrollment: {
+        ...slotOf(current),
+        classId: current.class_id,
+        homeroomName,
+      },
       summaries,
       canManageExtraClasses: actor.kind !== "homeroom" && !actor.readOnly,
       extraClasses: extraLinks.flatMap((l) => {
