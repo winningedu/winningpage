@@ -44,7 +44,7 @@ import {
   resolveThresholds,
   specialReasonsOf,
 } from "../../_lib/console/special.js";
-import { reachedOnlyViaExtra } from "../../_lib/console/studentScope.js";
+import { visibleNumber } from "../../_lib/console/studentScope.js";
 import type { ServiceKey } from "../../_lib/console/types.js";
 import { consoleAuth } from "../../_lib/hono/console.js";
 import { consoleFactory } from "../../_lib/hono/factory.js";
@@ -228,9 +228,10 @@ export const students = consoleFactory
         ),
     );
     // 추가 반으로만 맡은 학생은 주 학급 번호를 담임에게 보이지 않는다(번호 미입력으로 보인다).
-    const current = [...primary, ...extraOnly].map((e) =>
-      reachedOnlyViaExtra(actor, e.class_id) ? { ...e, number: null } : e,
-    );
+    const current = [...primary, ...extraOnly].map((e) => ({
+      ...e,
+      number: visibleNumber(actor, e.class_id, e.number),
+    }));
     const extraClassIdsOf = new Map<string, string[]>();
     for (const link of await loadExtraClasses(
       admin,
