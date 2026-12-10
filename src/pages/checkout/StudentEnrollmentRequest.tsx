@@ -17,6 +17,7 @@ import {
   useProducts,
 } from "@/lib/products";
 import { CHECKOUT_CODE } from "../../../shared/checkout/codes.js";
+import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import { REQUEST_ENROLLMENT_CODE } from "../../../shared/payment/request-enrollment.js";
 import AddonSection from "./AddonSection";
 import {
@@ -24,6 +25,7 @@ import {
   selfPurchaseQuery,
   useRequestEnrollment,
 } from "./api";
+import { TIME_ZONE_REQUIRED_TEXT } from "./CheckoutShared";
 
 // 부산캠퍼스 특가(2026-09-01, supabase/migrations/20260901050445) 학생당 1회
 // 구매 제한 — 서버는 WC066 으로 이미 막지만(fn_request_enrollment), UX상
@@ -99,6 +101,10 @@ const GENERIC_SUBMIT_FAIL = {
 const SELF_FAIL = {
   title: "결제를 시작하지 못했어요.",
   body: GENERIC_SUBMIT_FAIL.body,
+};
+const SELF_TIME_ZONE_FAIL = {
+  title: SELF_FAIL.title,
+  body: TIME_ZONE_REQUIRED_TEXT,
 };
 const SELF_ADDON_FAIL = {
   title: SELF_FAIL.title,
@@ -363,6 +369,8 @@ export default function StudentEnrollmentRequest() {
       const code = error instanceof ApiError ? error.code : "";
       if (code === REQUEST_ENROLLMENT_CODE.ADDON_REQUIRES_LIVE_GRANT) {
         setSubmitError(SELF_ADDON_FAIL);
+      } else if (code === PROBLEM_CODE.TIME_ZONE_REQUIRED) {
+        setSubmitError(SELF_TIME_ZONE_FAIL);
       } else if (
         error instanceof ApiError &&
         code === CHECKOUT_CODE.STUDENT_AGE_NOT_ELIGIBLE
