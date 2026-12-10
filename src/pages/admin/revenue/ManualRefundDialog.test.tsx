@@ -392,6 +392,35 @@ describe("수동처리 창 환불 방법", () => {
     ).not.toBeInTheDocument();
   });
 
+  test.each([
+    [
+      "010-1234-5678",
+      "학부모 명의 계좌로 받는 환불이라 토스 자동 환불이 되지 않습니다. 송금 전에 결제한 학생 휴대폰(010-1234-5678)으로 통화해 계좌를 확인해 주세요. 송금 내역에 통화 확인 시각을 같이 적어 주세요.",
+    ],
+    [
+      null,
+      "학부모 명의 계좌로 받는 환불이라 토스 자동 환불이 되지 않습니다. 송금 전에 결제한 학생에게 통화해 계좌를 확인해 주세요. 회원 정보에 휴대폰이 없습니다. 송금 내역에 통화 확인 시각을 같이 적어 주세요.",
+    ],
+  ])(
+    "현금 전용 안내가 결제한 학생 휴대폰 %s 로 통화 확인을 안내한다",
+    async (phone, notice) => {
+      context = {
+        ...CONTEXT,
+        student_paid: true,
+        payer_phone: phone,
+        refund_account_hint: {
+          bank: "88",
+          account: "110123456",
+          holder: "학부모",
+          parent_named: true,
+        },
+      };
+      renderDialog();
+
+      expect(await screen.findByText(notice)).toBeInTheDocument();
+    },
+  );
+
   test("가상계좌 주문의 카드 환불은 환불 계좌를 힌트로 채워 받고 비어 있으면 처리하지 않는다", async () => {
     context = {
       ...CONTEXT,
