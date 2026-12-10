@@ -267,3 +267,79 @@ describe("ParentPaymentsTab 환불 요청 목록", () => {
     expect(screen.queryByText(/학부모 명의 계좌/)).not.toBeInTheDocument();
   });
 });
+
+// 정렬(소유자 결정 2026-12-10): 출처별 구역(환불계좌, 환불 요청, 결제 요청, 지난 결제)은 그대로 두고,
+// 각 구역 안에서 상태 묶음 순, 같은 묶음은 신청일 최신순이다. 서버는 신청일 최신순으로만 준다.
+describe("ParentPaymentsTab 정렬", () => {
+  const history = (name: string, createdAt: string, extra = {}) => ({
+    id: `order_${name}`,
+    order_name: name,
+    amount: 1000,
+    status: "paid",
+    status_word: "결제 완료",
+    approval_status: "approved",
+    approval_method: "parent_pays",
+    created_at: createdAt,
+    ...extra,
+  });
+  const positionsIn = (text: string, names: string[]) =>
+    names.map((name) => text.indexOf(name));
+
+  it("지난 결제 구역은 상태 묶음 순, 같은 묶음은 신청일 최신순이다", async () => {
+    const { container } = renderTab([
+      history("ended", "2026-12-05T00:00:00Z", {
+        status_word: "환불 완료",
+        status: "refunded",
+      }),
+      history("done-new", "2026-12-04T00:00:00Z"),
+      history("refunding", "2026-12-03T00:00:00Z", {
+        status_word: "환불 대기",
+      }),
+      history("done-old", "2026-11-01T00:00:00Z"),
+    ]);
+    await screen.findByText(/김자녀 · /);
+
+    const [refunding, doneNew, doneOld, ended] = positionsIn(
+      container.textContent ?? "",
+      ["refunding", "done-new", "done-old", "ended"],
+    );
+    expect(refunding).toBeGreaterThan(-1);
+    expect(refunding).toBeLessThan(doneNew as number);
+    expect(doneNew).toBeLessThan(doneOld as number);
+    expect(doneOld).toBeLessThan(ended as number);
+  });
+
+  it("결제 요청 구역도 신청일 최신순이고 지난 결제 구역보다 앞에 둔다", async () => {
+    mocks.get.mockImplementation(async (path: string) => {
+      if (path === "mypage/pending-orders")
+        return {
+          items: [
+            {
+              ...PENDING,
+              id: "order_p_old",
+              order_name: "pending-old",
+              created_at: "2026-10-01T00:00:00Z",
+            },
+            {
+              ...PENDING,
+              id: "order_p_new",
+              order_name: "pending-new",
+              created_at: "2026-12-01T00:00:00Z",
+            },
+          ],
+        };
+      if (path === "mypage/children") return CHILDREN;
+      throw new Error(`unexpected ${path}`);
+    });
+    const { container } = renderTab([history("done", "2026-12-04T00:00:00Z")]);
+    await screen.findByText(/pending-new/);
+
+    const [pNew, pOld, done] = positionsIn(container.textContent ?? "", [
+      "pending-new",
+      "pending-old",
+      "done",
+    ]);
+    expect(pNew).toBeLessThan(pOld as number);
+    expect(pOld).toBeLessThan(done as number);
+  });
+});
