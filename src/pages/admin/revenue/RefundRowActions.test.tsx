@@ -226,6 +226,38 @@ describe("학부모 명의 계좌 신청", () => {
     ).toBeInTheDocument();
   });
 
+  test("상세에 결제한 학생 휴대폰이 보인다", async () => {
+    detail = {
+      ...DETAIL,
+      account_parent_named: true,
+      payer_phone: "010-1234-5678",
+    };
+    renderActions("request", { id: 7, status: "approved" });
+
+    fireEvent.click(screen.getByRole("button", { name: "상세" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "환불 신청 상세",
+    });
+
+    expect(
+      await within(dialog).findByText("결제한 학생 휴대폰"),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText("010-1234-5678")).toBeInTheDocument();
+  });
+
+  test("결제한 학생 휴대폰이 없으면 상세에 없음으로 보인다", async () => {
+    detail = { ...DETAIL, account_parent_named: true, payer_phone: null };
+    renderActions("request", { id: 7, status: "approved" });
+
+    fireEvent.click(screen.getByRole("button", { name: "상세" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "환불 신청 상세",
+    });
+
+    await within(dialog).findByText("결제한 학생 휴대폰");
+    expect(within(dialog).getByText("없음")).toBeInTheDocument();
+  });
+
   test("학생 명의 계좌 신청의 상세에는 그 줄이 없다", async () => {
     detail = { ...DETAIL, account_parent_named: false };
     renderActions("request", { id: 7, status: "approved" });
