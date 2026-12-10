@@ -95,7 +95,7 @@ const GENERIC_SUBMIT_FAIL = {
   body: "잠시 후 다시 시도해 주세요.",
 };
 
-// 본인 결제 주문을 만들지 못한 경우. 신규 문구(사용자 승인 대기).
+// 본인 결제 주문을 만들지 못한 경우.
 const SELF_FAIL = {
   title: "결제를 시작하지 못했어요.",
   body: GENERIC_SUBMIT_FAIL.body,
@@ -498,7 +498,6 @@ export default function StudentEnrollmentRequest() {
           )}
 
           {selfPurchase.isError && (
-            // 신규 카피, 승인 필요
             <div className="mb-6 rounded-2xl border border-error/30 bg-white p-6 text-center">
               <p className="text-sm font-bold text-error">
                 결제 방법을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.

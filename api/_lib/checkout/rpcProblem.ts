@@ -50,7 +50,7 @@ export const CONSENT_PROBLEMS: RpcProblemTable = {
   WC162: {
     status: 409,
     message:
-      "학부모 동의 방식은 종료됐어요. 요청을 반려하거나 직접 결제해 주세요.",
+      "학부모 동의만으로 승인하는 방식은 이제 쓸 수 없어요. 요청을 반려하거나 직접 결제해 주세요.",
     code: CHECKOUT_CODE.CONSENT_CLOSED,
   },
   WC021: NOT_FOUND,
