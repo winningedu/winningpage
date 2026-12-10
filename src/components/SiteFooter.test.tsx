@@ -53,7 +53,7 @@ const SCHOOLMENTOR_ADDRESS = "주소: 세종특별자치시 마음안1로 61, 40
 const COMPANY_LINES = [
   "(운영위탁) 상호명: 주식회사 위닝로직 | 대표: 강원석 | 소프트웨어 사업자",
   "사업자 등록번호: 783-81-04298 | 특허등록: 10-3038224",
-  `${SCHOOLMENTOR_ADDRESS} | 고객센터: 070-7854-8910`,
+  `${SCHOOLMENTOR_ADDRESS} | 고객센터: 070-7854-8910 | 이메일: official@winningedu.com`,
 ];
 
 function expectCommonFooterContent(footer: HTMLElement) {
@@ -222,6 +222,26 @@ describe("SiteFooter - 위닝", () => {
   });
 });
 
+describe("SiteFooter - 고객 문의 이메일", () => {
+  it("스쿨멘토는 이메일을 mailto 링크로 보인다", () => {
+    siteState.key = "schoolmentor";
+    renderFooter();
+
+    const link = screen.getByRole("link", { name: "official@winningedu.com" });
+    expect(link).toHaveAttribute("href", "mailto:official@winningedu.com");
+    expect(link.parentElement).toHaveClass("whitespace-nowrap");
+  });
+
+  it("위닝은 이메일을 보이지 않는다", () => {
+    siteState.key = "winning";
+    renderFooter();
+    const footer = screen.getByRole("contentinfo");
+
+    expect(footer.querySelector('a[href^="mailto:"]')).not.toBeInTheDocument();
+    expect(within(footer).queryByText(/이메일/)).not.toBeInTheDocument();
+  });
+});
+
 describe("SiteFooter - 위닝 SNS 아이콘", () => {
   beforeEach(() => {
     siteState.key = "winning";
@@ -378,7 +398,8 @@ describe("SiteFooter - 스쿨멘토 SNS 아이콘", () => {
         footer.querySelector(`[aria-label="${label}"]`),
       ).not.toBeInTheDocument();
     }
-    expect(within(footer).getAllByRole("link")).toHaveLength(2);
+    // 이메일 링크 1개와 약관 링크 2개.
+    expect(within(footer).getAllByRole("link")).toHaveLength(3);
   });
 
   it("약관 링크 묶음의 구조와 클래스는 기존 그대로다", () => {

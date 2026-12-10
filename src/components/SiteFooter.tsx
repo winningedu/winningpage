@@ -181,6 +181,17 @@ export default function SiteFooter() {
       </p>
       <p>
         <PipeItems items={addressItems} />
+        {company.supportEmail && (
+          <>
+            {" | "}
+            <span className="whitespace-nowrap">
+              이메일:{" "}
+              <a href={`mailto:${company.supportEmail}`}>
+                {company.supportEmail}
+              </a>
+            </span>
+          </>
+        )}
       </p>
     </div>
   );

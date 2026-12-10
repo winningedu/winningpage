@@ -43,6 +43,7 @@ describe("site — winning", () => {
     const { site } = await loadSite("winning");
 
     expect(site.company.supportTel).toBeUndefined();
+    expect(site.company.supportEmail).toBeUndefined();
     expect(site.company.name).toBe("주식회사 위닝에듀");
     expect(site.company.ceo).toBe("강원석");
     expect(site.company.corpRegNo).toBe("180111-0161411");
@@ -117,6 +118,7 @@ describe("site — schoolmentor", () => {
     expect(site.company.businessType).toBe("소프트웨어 사업자");
     // 푸터 고객센터 전화번호(카드사 심사 요건). tel, centerTel 은 프리미엄 전화 상담 버튼을 켜므로 쓰지 않는다.
     expect(site.company.supportTel).toBe("070-7854-8910");
+    expect(site.company.supportEmail).toBe("official@winningedu.com");
     expect(site.company.mailOrderNo).toBeUndefined();
     expect(site.company.supportChannelLabel).toBeUndefined();
     expect(site.company.tel).toBeUndefined();
