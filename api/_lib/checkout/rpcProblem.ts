@@ -47,6 +47,11 @@ export const RESPOND_PROBLEMS: RpcProblemTable = {
 
 /** fn_consent_enrollment: 주문 없음, 학부모 아님, 이미 처리됨(승인 축, 주문 상태 축), 연결 해제, 학생이 만 14세 미만이거나 생년월일이 없음. 앞의 코드는 fn_respond_enrollment 와 같다. */
 export const CONSENT_PROBLEMS: RpcProblemTable = {
+  WC162: {
+    status: 409,
+    message: "학부모 동의 방식은 종료되었습니다. 요청을 반려하거나 직접 결제해 주세요.",
+    code: CHECKOUT_CODE.CONSENT_CLOSED,
+  },
   WC021: NOT_FOUND,
   WC022: NOT_PARENT,
   WC023: NOT_PENDING,
