@@ -49,10 +49,11 @@ const SOCIAL_LABELS = [
 ];
 
 // 시안(운영위탁 줄 세 개)과 글자 그대로 같아야 한다.
+const SCHOOLMENTOR_ADDRESS = "주소: 세종특별자치시 마음안1로 61, 404-B호";
 const COMPANY_LINES = [
   "(운영위탁) 상호명: 주식회사 위닝로직 | 대표: 강원석 | 소프트웨어 사업자",
   "사업자 등록번호: 783-81-04298 | 특허등록: 10-3038224",
-  "주소: 세종특별자치시 마음안1로 61, 404-B호",
+  `${SCHOOLMENTOR_ADDRESS} | 고객센터: 070-7854-8910`,
 ];
 
 function expectCommonFooterContent(footer: HTMLElement) {
@@ -146,8 +147,8 @@ describe("SiteFooter - 스쿨멘토", () => {
     for (const item of [...nameLine.children, ...registrationLine.children]) {
       expect(item).toHaveClass("whitespace-nowrap");
     }
-    // 항목이 없는 주소 줄은 단어 중간이 아니라 띄어쓰기에서만 끊긴다.
-    const addressLine = within(footer).getByText(COMPANY_LINES[2] as string);
+    // 주소 항목은 단어 중간이 아니라 띄어쓰기에서만 끊긴다.
+    const addressLine = within(footer).getByText(SCHOOLMENTOR_ADDRESS);
     expect(addressLine.closest(".break-keep")).not.toBeNull();
 
     for (const name of ["개인정보처리방침", "이용약관"]) {
@@ -167,6 +168,17 @@ const WINNING_LINES = [
 describe("SiteFooter - 위닝", () => {
   beforeEach(() => {
     siteState.key = "winning";
+  });
+
+  it("고객센터 전화번호 줄은 없고 온라인고객센터 카카오 채널 문구만 있다", () => {
+    renderFooter();
+    const footer = screen.getByRole("contentinfo");
+
+    expect(within(footer).queryByText(/고객센터: \d/)).not.toBeInTheDocument();
+    expect(within(footer).queryByText(/070-7854-8910/)).not.toBeInTheDocument();
+    expect(
+      within(footer).getByText("온라인고객센터 : 카카오 채널 '위닝에듀'"),
+    ).toBeInTheDocument();
   });
 
   it("시안 줄을 보이고 호스팅 제공자 줄, 법인등록번호, 운영위탁은 없다", () => {

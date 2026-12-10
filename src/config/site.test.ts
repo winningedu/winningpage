@@ -42,6 +42,7 @@ describe("site — winning", () => {
   it("company에 사업자 정보 전체 필드를 담는다", async () => {
     const { site } = await loadSite("winning");
 
+    expect(site.company.supportTel).toBeUndefined();
     expect(site.company.name).toBe("주식회사 위닝에듀");
     expect(site.company.ceo).toBe("강원석");
     expect(site.company.corpRegNo).toBe("180111-0161411");
@@ -101,7 +102,7 @@ describe("site — schoolmentor", () => {
     expect(site.favicon.svg).toBeUndefined();
   });
 
-  it("company는 필수 필드에 푸터용 특허번호와 사업 유형만 더하고 통신판매업, 고객센터, 연락처는 없다", async () => {
+  it("company는 필수 필드에 푸터용 특허번호와 사업 유형만 더하고 통신판매업, 고객센터 채널, 연락처는 없고 푸터 고객센터 전화번호만 있다", async () => {
     const { site } = await loadSite("schoolmentor");
 
     expect(site.company.name).toBe("주식회사 위닝로직");
@@ -114,6 +115,8 @@ describe("site — schoolmentor", () => {
     // 푸터 시안(운영위탁 줄)에 특허등록과 사업 유형이 들어가 추가한 필드다.
     expect(site.company.patentNo).toBe("10-3038224");
     expect(site.company.businessType).toBe("소프트웨어 사업자");
+    // 푸터 고객센터 전화번호(카드사 심사 요건). tel, centerTel 은 프리미엄 전화 상담 버튼을 켜므로 쓰지 않는다.
+    expect(site.company.supportTel).toBe("070-7854-8910");
     expect(site.company.mailOrderNo).toBeUndefined();
     expect(site.company.supportChannelLabel).toBeUndefined();
     expect(site.company.tel).toBeUndefined();
