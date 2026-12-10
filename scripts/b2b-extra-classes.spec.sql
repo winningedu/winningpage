@@ -235,6 +235,22 @@ select pg_temp.upd('s1', format('class_id = %L', pg_temp.cls('g1b')));
 select pg_temp.expect_int('추가 반이 주 학급이 되면 추가 반이 비워진다', pg_temp.n_extra('s1'), 0);
 select pg_temp.expect_int('주 학급이 된 추가 반은 extra_remove 이력이 남는다', pg_temp.n_hist('s1', 'extra_remove'), 1);
 
+-- 교사가 추가 반을 주 학급으로 바꿔 그 추가 반이 빠지면 이력에 요청자와 결정자, 결정 교사가 같은 값으로 남는다
+-- (대행 세션은 같은 fn_console_actor 호출의 proxy_session_id 를 같은 방식으로 채운다)
+insert into fx values ('tch', pg_temp.mk_user('tx-teacher@t.local')), ('s9', pg_temp.mk_user('tx-s9@t.local'));
+insert into public.teachers (tenant_id, name, phone, role, login_id, profile_id)
+  values (pg_temp.fx('ta'), '추가반교사', '01066660001', 'homeroom', 'TXAAAAAABCDEFG', pg_temp.fx('tch'));
+select pg_temp.enroll('s9', '고1', 'g1a');
+select pg_temp.expect_bool('s9 추가', pg_temp.add_extra('s9', 'g1b'), true);
+update public.student_enrollments set class_id = pg_temp.cls('g1b'), updated_by = pg_temp.fx('tch')
+ where student_id = pg_temp.fx('s9') and school_year = pg_temp.year();
+select pg_temp.expect_text('교사가 추가 반을 주 학급으로 바꾸면 extra_remove 이력에 교사 주체가 남는다',
+  (select (requested_by = pg_temp.fx('tch'))::text || ':' || (decided_by = pg_temp.fx('tch'))::text
+          || ':' || (decided_teacher_id = (select id from public.teachers where profile_id = pg_temp.fx('tch')))::text
+          || ':' || (proxy_session_id is null)::text
+     from public.enrollment_changes where student_id = pg_temp.fx('s9') and kind = 'extra_remove'),
+  'true:true:true:true');
+
 -- 주 학급이 비면 모두 빠진다
 select pg_temp.expect_bool('s2 추가 1', pg_temp.add_extra('s2', 'multi'), true);
 select pg_temp.expect_bool('s2 추가 2', pg_temp.add_extra('s2', 'multi2'), true);

@@ -197,7 +197,11 @@ language plpgsql
 security definer
 set search_path to 'public', 'pg_temp'
 as $$
+declare
+  v_teacher uuid;
+  v_proxy uuid;
 begin
+  select a.teacher_id, a.proxy_session_id into v_teacher, v_proxy from public.fn_console_actor(new.updated_by) a;
   with gone as (
     delete from public.student_extra_classes x
      using public.classes c
@@ -212,11 +216,11 @@ begin
   insert into public.enrollment_changes (
     tenant_id, student_id, school_year, kind, status,
     from_grade, from_class_id,
-    requested_by, decided_by, decided_at
+    requested_by, decided_by, decided_teacher_id, proxy_session_id, decided_at
   )
   select g.tenant_id, new.student_id, new.school_year, 'extra_remove', 'applied',
          new.grade, g.class_id,
-         new.updated_by, new.updated_by, now()
+         new.updated_by, new.updated_by, v_teacher, v_proxy, now()
     from gone g;
   return null;
 end;
