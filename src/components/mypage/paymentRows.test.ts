@@ -10,6 +10,7 @@ import {
   resolveOrderStatus,
   resolveParentOrderStatus,
   resolvePendingOrderStatus,
+  sortByStatusGroup,
 } from "./paymentRows";
 
 describe("getCashReceipt", () => {
@@ -271,5 +272,25 @@ describe("formatOrderListDate", () => {
         created_at: "2026-12-01T00:00:00Z",
       }),
     ).toBe("2026/12/01");
+  });
+});
+
+// 결제 내역 목록 정렬(소유자 결정 2026-12-10): 상태 묶음 순, 같은 묶음은 신청일(created_at) 최신순.
+describe("sortByStatusGroup", () => {
+  const statusOf = (row: { status: string }) => row.status;
+
+  it("할 일, 진행 중, 완료, 종료 묶음 순으로 놓는다", () => {
+    const rows = [
+      { status: "refund_completed", created_at: "2026-12-01T00:00:00Z" },
+      { status: "paid", created_at: "2026-12-01T00:00:00Z" },
+      { status: "refund_requested", created_at: "2026-12-01T00:00:00Z" },
+      { status: "enrollment_requested", created_at: "2026-12-01T00:00:00Z" },
+    ];
+    expect(sortByStatusGroup(rows, statusOf).map(statusOf)).toEqual([
+      "enrollment_requested",
+      "refund_requested",
+      "paid",
+      "refund_completed",
+    ]);
   });
 });
