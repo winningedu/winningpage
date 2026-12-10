@@ -139,6 +139,52 @@ describe("ServiceCatalog 주문 불가 상품", () => {
   });
 });
 
+describe("ServiceCatalog 가격 표시", () => {
+  const priced = (badge: string | null, listPrice: number, price: number) =>
+    group("goal", "위닝 목표관리", [
+      { ...product("g1", "[1개월] 목표"), listPrice, price, badge },
+    ]);
+
+  it("배지 글이 있어도 할인율은 정가와 판매가로 계산해 보인다", () => {
+    renderCatalog([priced("약 11% 할인", 40000, 36000)]);
+    expect(screen.queryByText(/11%/)).not.toBeInTheDocument();
+    expect(screen.getByRole("radio")).toHaveTextContent("10% 할인");
+    expect(screen.getByRole("radio")).toHaveTextContent("10%할인");
+  });
+
+  it("계산한 할인율이 없으면 배지 글을 보인다", () => {
+    renderCatalog([priced("회원가입 시 1회 무료", 10000, 10000)]);
+    expect(screen.getByRole("radio")).toHaveTextContent("회원가입 시 1회 무료");
+  });
+
+  it("라디오 이름에 정가와 판매가 라벨이 들어간다", () => {
+    renderCatalog([priced(null, 40000, 36000)]);
+    expect(
+      screen.getByRole("radio", { name: /정가\s*40,000원.*판매가\s*36,000원/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("서비스 제목 단계는 기본 h2 이고 headingLevel={3} 이면 h3 이다", () => {
+    renderCatalog([priced(null, 40000, 36000)]);
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
+      "위닝 목표관리",
+    );
+    render(
+      <MemoryRouter>
+        <ServiceCatalog
+          services={[priced(null, 40000, 36000)]}
+          selected={{}}
+          onToggle={() => {}}
+          headingLevel={3}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(
+      "위닝 목표관리",
+    );
+  });
+});
+
 describe("ServiceCatalog 서비스 설명", () => {
   it("설명의 줄바꿈을 화면에서도 줄로 나눈다", () => {
     const goal = {
@@ -147,5 +193,58 @@ describe("ServiceCatalog 서비스 설명", () => {
     } as ServiceGroup;
     renderCatalog([goal]);
     expect(screen.getByText(/첫 문장\./)).toHaveClass("whitespace-pre-line");
+  });
+});
+
+describe("ServiceCatalog locked", () => {
+  const goal = group("goal", "위닝 목표관리", [
+    product("g1", "[1개월] 목표"),
+    product("g2", "[3개월] 목표"),
+  ]);
+
+  function renderLocked() {
+    const onToggle = vi.fn();
+    render(
+      <MemoryRouter>
+        <ServiceCatalog
+          services={[goal]}
+          selected={{ goal: "g1" }}
+          onToggle={onToggle}
+          locked
+        />
+      </MemoryRouter>,
+    );
+    return onToggle;
+  }
+
+  it("잠기면 화살표와 Escape 에 포커스 이동도 기본 동작 차단도 하지 않는다", () => {
+    const onToggle = renderLocked();
+    const first = screen.getByRole("radio", { name: /1개월/ });
+    first.focus();
+
+    expect(fireEvent.keyDown(first, { key: "ArrowDown" })).toBe(true);
+    expect(fireEvent.keyDown(first, { key: "Escape" })).toBe(true);
+
+    expect(first).toHaveFocus();
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it("잠기면 라디오가 aria-disabled 로 알려진다", () => {
+    renderLocked();
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).toHaveAttribute("aria-disabled", "true");
+    }
+  });
+});
+
+describe("ServiceCatalog 추천 배지", () => {
+  it("추천 상품의 배지는 좁은 폭에서도 숨기지 않고, 추천이 아닌 상품에는 없다", () => {
+    const plain = product("p1", "일반 상품");
+    const picked = { ...product("p2", "추천 상품"), recommended: true };
+    renderCatalog([group("goal", "위닝 목표관리", [plain, picked])]);
+    const badges = screen.getAllByText("추천");
+    expect(badges).toHaveLength(1);
+    expect(badges[0]).not.toHaveClass("hidden");
+    expect(badges[0]).toHaveClass("inline-block");
   });
 });

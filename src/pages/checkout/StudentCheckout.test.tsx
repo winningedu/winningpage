@@ -118,7 +118,7 @@ function serve(
 ) {
   mocks.get.mockImplementation(async (path: string) => {
     if (path === "mypage/profile") return profile;
-    return { order, items: [ITEM] };
+    return { order, items: [ITEM], coupon_discount_amount: 0 };
   });
 }
 
@@ -155,6 +155,24 @@ describe("StudentCheckout", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText("쿠폰 선택")).not.toBeInTheDocument();
+  });
+
+  it("금액 요약은 정가 합계, 장기이용 할인, 총 결제 금액을 보인다", async () => {
+    renderCheckout();
+
+    expect(await screen.findByText("장기이용 할인")).toBeInTheDocument();
+    expect(screen.getByText("정가 합계")).toBeInTheDocument();
+    expect(screen.getByText("-2,000원")).toBeInTheDocument();
+    expect(screen.queryByText("장기이용 할인 금액")).not.toBeInTheDocument();
+  });
+
+  it("할인이 0원이면 할인 줄과 정가 합계를 감춘다", async () => {
+    serve({ ...ORDER, list_amount: 10000, discount_amount: 0 });
+    renderCheckout();
+
+    expect(await screen.findByText("총 결제 금액")).toBeInTheDocument();
+    expect(screen.queryByText(/장기이용 할인/)).not.toBeInTheDocument();
+    expect(screen.queryByText("정가 합계")).not.toBeInTheDocument();
   });
 
   it("결제하기는 주문 금액 그대로 토스 결제창을 연다", async () => {

@@ -5,7 +5,7 @@
 // 읽기는 service_role 이 아니라 호출자 토큰의 클라이언트로 해 orders, order_items 의 RLS 가 그대로 적용된다.
 // 주문이 없거나 RLS 로 안 보이면 같은 404 다. 진입 가능 여부(status, approval_status)는 화면이 판정한다.
 //
-//   200 { order, items }   400 VALIDATION_FAILED   401 UNAUTHENTICATED   404 ORDER_NOT_FOUND   500
+//   200 { order, items, coupon_discount_amount }   400 VALIDATION_FAILED   401 UNAUTHENTICATED   404 ORDER_NOT_FOUND   500
 
 import type { z } from "zod";
 import { CHECKOUT_CODE } from "../../../shared/checkout/codes.js";
@@ -53,7 +53,19 @@ export const checkoutOrder = userFactory
       .eq("order_id", orderId);
     if (itemsError) throw itemsError;
 
-    return c.json({ order, items } satisfies z.output<
+    // 취소되지 않은 쿠폰 사용 내역의 합. 승인된 주문의 discount_amount 에서 쿠폰분을 가르는 데 쓴다.
+    const { data: redemptions, error: redemptionsError } = await db
+      .from("coupon_redemptions")
+      .select("discount_amount")
+      .eq("order_id", orderId)
+      .is("voided_at", null);
+    if (redemptionsError) throw redemptionsError;
+    const coupon_discount_amount = (redemptions ?? []).reduce(
+      (sum, r) => sum + r.discount_amount,
+      0,
+    );
+
+    return c.json({ order, items, coupon_discount_amount } satisfies z.output<
       typeof checkoutOrderResponse
     >);
   })

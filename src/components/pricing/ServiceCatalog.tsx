@@ -2,8 +2,9 @@ import { ChevronRight } from "lucide-react";
 import { Fragment, type KeyboardEvent } from "react";
 import { Link } from "react-router";
 import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
-import { formatKRW } from "@/data/pricingCatalog";
 import type { ServiceGroup, ServiceProduct } from "@/lib/products";
+import { ListPrice, SalePrice } from "./PriceText";
+import { discountPercent } from "./price";
 
 /** 서비스별 단일 선택: { [serviceKey]: productId } */
 type ServiceCatalogSelection = Record<string, string>;
@@ -37,6 +38,10 @@ interface ServiceCatalogProps {
    * 무관하게 해당 서비스 블록 하단에 표시한다. 생략하면 렌더하지 않는다.
    */
   serviceNotices?: Partial<Record<string, string>>;
+  /** 서비스 제목 단계. 위에 h2 가 있는 화면은 3 을 넘긴다. 기본 2. */
+  headingLevel?: 2 | 3;
+  /** 선택을 바꿀 수 없는 상태(결제 진행 중). 키보드 핸들러가 아무 것도 하지 않는다. */
+  locked?: boolean;
 }
 
 // products.service_key, 서비스 상세 페이지 라우트.
@@ -84,7 +89,10 @@ export default function ServiceCatalog({
   showDetailLinks = false,
   planNotice,
   serviceNotices,
+  headingLevel = 2,
+  locked = false,
 }: ServiceCatalogProps) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   // org 한정 상품(부산캠퍼스 특가 등) 카드의 "구성: ..." 문구용 — bundle_items를
   // 조회해 라벨·수량을 만든다(useBundleCompositionMap, mypage/bundleComposition.ts와
   // 공유). 훅은 최상위에서만 호출해야 하므로 아래 서비스/상품 순회 루프 밖에서
@@ -108,6 +116,7 @@ export default function ServiceCatalog({
     products: ServiceProduct[],
     currentIndex: number,
   ) {
+    if (locked) return;
     // Escape = 그룹 선택 해제. 마우스는 재클릭으로 토글 해제가 되지만(아래 role="radio"
     // 주석 참고) 화살표 키는 "이동=선택"이라 키보드만 쓰는 사용자는 그룹 안에서 선택을
     // 완전히 뺄 방법이 없었다 — 그 격차를 메운다. preventDefault 도 실제로 해제를 수행했을
@@ -159,7 +168,9 @@ export default function ServiceCatalog({
   }
 
   return (
-    <>
+    // 폭이 다른 칸(요금 화면, 학부모 결제의 왼쪽 칸)에 들어가므로 배치는 화면 폭이
+    // 아니라 이 칸의 폭(@4xl)으로 바꾼다.
+    <div className="@container">
       {services.map((service) => {
         // noUncheckedIndexedAccess — Record 인덱싱은 항상 `| undefined`다. 아래에서
         // 두 번(조건문·Link to) 다시 인덱싱하면 그 사이 좁혀진 타입이 유지되지 않아
@@ -185,12 +196,12 @@ export default function ServiceCatalog({
               {/* id는 아래 플랜 목록 radiogroup의 aria-labelledby 대상이다 —
               서비스명을 그룹 라벨로 그대로 재사용해 별도 시각적 라벨을 추가하지
               않아도 스크린리더가 "N개 중 M번째, [서비스명] 라디오 버튼"으로 읽는다. */}
-              <h2
+              <Heading
                 id={`plan-group-label-${service.key}`}
                 className="text-[1.5rem] font-semibold leading-[1.3] tracking-[-0.02em] text-ink"
               >
                 {service.name}
-              </h2>
+              </Heading>
               {/* 390 시안(1882-16307, 프레임 1882:16340)의 이 줄은 자식이 정확히 둘이다 —
               서비스명 텍스트(w96) + 8px 뒤 '자세히보기' 텍스트(x104 w52 h17). 셰브론
               아이콘이 없다. 반대로 1920 시안(1882-10810)과 1280 시안(1882-15190,
@@ -330,11 +341,16 @@ export default function ServiceCatalog({
                 const shortLabel = (product.name.match(/^\[[^\]]*\]/) || [
                   product.name,
                 ])[0];
-                // 390 시안은 '약 11%할인 80,000원' 처럼 한 줄 단일 텍스트다. DB badge
-                // ('약 11% 할인')의 '%' 뒤 공백이 시안에 없으므로 표시 시점에만 지운다.
-                const compactBadge = product.badge
-                  ? product.badge.replace(/%\s+할인/, "%할인")
-                  : "";
+                // 할인율은 정가와 판매가로만 계산한다. 계산값이 없는 상품만 DB 배지 글을
+                // 보인다(예: '회원가입 시 1회 무료').
+                const percent =
+                  product.price == null
+                    ? null
+                    : discountPercent(Number(product.listPrice), product.price);
+                const compactLabel =
+                  percent === null ? product.badge : `${percent}%할인`;
+                const wideLabel =
+                  percent === null ? product.badge : `${percent}% 할인`;
                 // 플랜 행 390 시안 실측(1882:16346 metadata 재확인 — 행 outer
                 // Frame 1597883375(1882:16346) = 310×64 / inner Frame 1597883431(1882:16347)
                 // = 280×40 at x=15,y=12, gap 20):
@@ -366,7 +382,7 @@ export default function ServiceCatalog({
                 // 함께 옮긴 클래스(이 button 하위 전부, 같은 전환점을 쓰던 항목들):
                 //   행 박스 min-h-0 · gap-4 · p-5 / 좌측 그룹 gap-3 / 체크박스 h-6 w-6 +
                 //   체크 아이콘 0.9375rem / 라벨 text-[1.5rem] leading-7.75 +
-                //   라벨 표현 전환(shortLabel↔상품명 전문) / '추천' 배지 inline-block /
+                //   라벨 표현 전환(shortLabel↔상품명 전문) /
                 //   금액 블록 w-auto + leading-7.75 / 정가 취소선 20px w400 lh28 /
                 //   금액 한 줄 표현(hidden)↔배지·금액 분리 표현(flex).
                 // 라벨만 옮기고 금액을 sm 에 두면 같은 행에서 폭을 나눠 쓰는 두 블록의 크기가
@@ -396,6 +412,7 @@ export default function ServiceCatalog({
                       // 반영하므로 AT 에 거짓 정보를 주지 않는다.
                       role="radio"
                       aria-checked={isSelected}
+                      aria-disabled={locked || undefined}
                       // 주문 불가(products.is_orderable=false) 상품은 카드를 흐리게 보이되
                       // 선택은 막는다. 서버 게이트(request-enrollment, fn_parent_create_
                       // enrollment)가 정본이고 이건 표시 전용이다.
@@ -410,7 +427,7 @@ export default function ServiceCatalog({
                           index,
                         )
                       }
-                      className={`flex min-h-16 w-full items-center justify-between gap-5 rounded-2xl border p-2.75 text-left transition lg:min-h-0 lg:gap-4 lg:p-5 ${
+                      className={`flex min-h-16 w-full items-center justify-between gap-5 rounded-2xl border p-2.75 text-left transition @4xl:min-h-0 @4xl:gap-4 @4xl:p-5 ${
                         !product.isOrderable
                           ? "cursor-not-allowed border-line bg-white opacity-50"
                           : isSelected
@@ -418,7 +435,7 @@ export default function ServiceCatalog({
                             : "border-line bg-white hover:border-ink-sub"
                       }`}
                     >
-                      <span className="flex min-w-0 items-center gap-2 lg:gap-3">
+                      <span className="flex min-w-0 items-center gap-2 @4xl:gap-3">
                         {/* 인디케이터 — 정사각 체크박스(rounded-md + 흰 체크 글리프)가 아니라
                       원형 라디오(rounded-full + 내부 dot)다. 시각도 role="radio" 의미론과
                       맞춘 것이다 — 체크박스 모양은 "여러 개 고를 수 있다"는 낡은
@@ -443,14 +460,14 @@ export default function ServiceCatalog({
                       여백이 나면 오히려 정상 라디오 모양이다) — outer 대비 50%
                       비율(8/16, 12/24)로 두 밴드 동일 비율을 유지했다. */}
                         <span
-                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition lg:h-6 lg:w-6 ${
+                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition @4xl:h-6 @4xl:w-6 ${
                             isSelected
                               ? "border-accent bg-white"
                               : "border-line bg-white"
                           }`}
                         >
                           {isSelected && (
-                            <span className="h-2 w-2 rounded-full bg-accent lg:h-3 lg:w-3" />
+                            <span className="h-2 w-2 rounded-full bg-accent @4xl:h-3 @4xl:w-3" />
                           )}
                         </span>
                         {/* 1023 이하는 대괄호 구간만(shortLabel), lg 이상은 상품명 전문
@@ -478,29 +495,17 @@ export default function ServiceCatalog({
                       156px 대비 최장 라벨이 13px에서 112.8px(여유 43px)이라 14px로
                       올려도(≈121.5px) 예산 안에 그대로 들어간다. */}
                         <span className="break-keep text-[0.875rem] font-medium leading-5 tracking-[-0.02em] text-ink">
-                          <span className="lg:hidden">{shortLabel}</span>
-                          <span className="hidden lg:inline">
+                          <span className="@4xl:hidden">{shortLabel}</span>
+                          <span className="hidden @4xl:inline">
                             {product.name}
                           </span>
                         </span>
-                        {/* '추천' 배지는 1280·1920 시안에만 있고 390 시안(1882-16307, 1882-16017)
-                      에는 0건이라 1023 이하에서 숨긴다(노출 전환점도 라벨과 한 세트로
-                      sm → lg 로 옮겼다 — 배지 타이포는 BP 고정 16px 이라 13px 라벨 옆에
-                      남겨 두면 배지가 라벨보다 큰 위계 역전이 생기고, 390 확정 표현에는
-                      애초에 배지가 없다). 배지 개수는 BP 별로 다르다 —
-                      1920 은 1882-10810 이 2건, 3408-4832 가 3건이고 1280(1882-15190,
-                      1882-15614)은 3건이다. 어느 상품에 붙는지는 시안이 아니라 DB
-                      (products.recommended)가 정본이라 개수 차이는 코드에 반영하지 않는다. */}
-                        {/* 배지 타이포는 시안 인벤토리대로 16px w500 #ffffff
-                      (rem: 16px = 1rem). 기존 11px w700 은 시안에 없는 값이다.
-                      base 값은 부모가 hidden lg:inline-block 이라 렌더되지 않는다.
-                      (참고: 시안 텍스트 3408:4945 의 폭 28px 은 CJK 2자 × 14px 에 더
-                      가까워 14px 일 여지가 있으나, 같은 프레임의 텍스트 노드들이
-                      고정 크기로 리사이즈돼 있어 폭/높이로는 판정이 불가하다 →
-                      REST 스타일 실측인 인벤토리 값 16px 을 따른다.) */}
-                        {/* MyPage 수준 통일, 사용자 확정 2026-08-19(7f072f45) — 16px → 12px. */}
+                        {/* '추천' 배지는 모든 폭에서 보인다(사용자 결정 2026-12-11, 폰에서
+                      기능을 숨기는 것은 계약 공백). 390 시안에는 배지가 없다. 어느 상품에
+                      붙는지는 시안이 아니라 DB(products.recommended)가 정본이다. */}
+                        {/* 배지 크기는 MyPage 수준 통일, 사용자 확정 2026-08-19(7f072f45), 12px. */}
                         {product.recommended && (
-                          <span className="hidden shrink-0 rounded-md bg-accent px-2 py-0.5 text-[0.75rem] font-medium text-white lg:inline-block">
+                          <span className="inline-block shrink-0 rounded-md bg-accent px-2 py-0.5 text-[0.75rem] font-medium text-white">
                             추천
                           </span>
                         )}
@@ -511,7 +516,7 @@ export default function ServiceCatalog({
                     으로 줄면서 더는 큰 글자를 위한 여유 lh(1.9375rem)가 필요 없어져
                     lg:leading-7.75 는 제거했다(MyPage 수준 통일, 사용자 확정
                     2026-08-19, 7f072f45). */}
-                      <span className="flex w-31.5 shrink-0 flex-col items-end leading-5 lg:w-auto">
+                      <span className="flex w-31.5 shrink-0 flex-col items-end leading-5 @4xl:w-auto">
                         {/* 정가 취소선 — 390 12px w500 lh20 #d7d7d7 ls-0.24 /
                       1920 20px w400 lh28 #d9d9d9 ls-0.4.
                       #d9d9d9 는 토큰이 없어 가장 가까운 line(#d7d7d7, 차이 2)로 쓴다 —
@@ -524,9 +529,10 @@ export default function ServiceCatalog({
                         {/* MyPage 수준 통일, 사용자 확정 2026-08-19(7f072f45) — 반응형 확대 제거,
                       7f072f45의 취소선 span과 동일 위계. */}
                         {hasDiscount && (
-                          <span className="text-[0.75rem] font-medium tracking-[-0.02em] text-line line-through">
-                            {formatKRW(product.listPrice)}
-                          </span>
+                          <ListPrice
+                            amount={Number(product.listPrice)}
+                            className="text-[0.75rem] font-medium tracking-[-0.02em] text-line line-through"
+                          />
                         )}
                         {/* 1023 이하(390 확정 표현): 할인 라벨과 금액이 한 줄 단일 텍스트
                       ('약 11%할인 80,000원').
@@ -547,25 +553,25 @@ export default function ServiceCatalog({
                       유지한다. 바로 위 주석의 126px 예산 계산(14px면 최장 문구가
                       ≈132px로 넘침)이 그대로 걸리는 유일한 span이라, 여기만 올리면
                       2줄로 접혀 행 높이가 깨진다. */}
-                        <span className="text-[0.8125rem] font-medium tracking-[-0.02em] text-ink lg:hidden">
-                          {compactBadge
-                            ? `${compactBadge} ${formatKRW(product.price)}`
-                            : formatKRW(product.price)}
+                        <span className="text-[0.8125rem] font-medium tracking-[-0.02em] text-ink @4xl:hidden">
+                          {compactLabel && `${compactLabel} `}
+                          <SalePrice amount={Number(product.price)} />
                         </span>
                         {/* MyPage 수준 통일, 사용자 확정 2026-08-19(7f072f45) — lg 전용
                       배지・판매가를 390 한 줄 표현과 같은 위계로 내렸다. 기존 24px는
                       7f072f45 폐기 이전 확대 규약의 잔존값이었다.
                       QA 행238 — lg 컬럼은 폭 제약(w-31.5)이 없는 auto 폭이라(위 button
                       주석 참고) 라벨과 함께 14px로 올려도 줄바꿈 위험이 없다. */}
-                        <span className="hidden items-center gap-2 lg:flex">
-                          {product.badge && (
+                        <span className="hidden items-center gap-2 @4xl:flex">
+                          {wideLabel && (
                             <span className="text-[0.875rem] font-medium tracking-[-0.02em] text-primary">
-                              {product.badge}
+                              {wideLabel}
                             </span>
                           )}
-                          <span className="text-[0.875rem] font-medium tracking-[-0.02em] text-ink">
-                            {formatKRW(product.price)}
-                          </span>
+                          <SalePrice
+                            amount={Number(product.price)}
+                            className="text-[0.875rem] font-medium tracking-[-0.02em] text-ink"
+                          />
                         </span>
                       </span>
                     </button>
@@ -618,6 +624,6 @@ export default function ServiceCatalog({
           </section>
         );
       })}
-    </>
+    </div>
   );
 }

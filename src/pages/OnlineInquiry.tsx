@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import kakaoChatPhone from "@/assets/inquiry/kakao-chat-phone.png";
 import kakaoLogo from "@/assets/inquiry/kakao-logo.png";
+import { site } from "@/config/site";
 import { COMPANY } from "@/data/company";
 import { appSettingBoolQuery } from "@/lib/admission/appSetting";
 import { trackEvent } from "@/lib/analytics";
@@ -51,11 +52,13 @@ export default function OnlineInquiry() {
         </h1>
 
         <div className="mx-auto mt-14 flex max-w-[54rem] flex-col items-center gap-8 lg:max-w-none lg:flex-row lg:justify-center">
-          <img
-            src={kakaoChatPhone}
-            alt="위닝에듀 카카오톡 채널 상담 화면 예시"
-            className="w-[15rem] shrink-0 sm:w-[18rem] lg:w-[21.8125rem]"
-          />
+          {site.key === "winning" ? (
+            <img
+              src={kakaoChatPhone}
+              alt={`${site.brandName} 카카오톡 채널 상담 화면 예시`}
+              className="w-[15rem] shrink-0 sm:w-[18rem] lg:w-[21.8125rem]"
+            />
+          ) : null}
 
           <div className="flex w-full max-w-[28rem] flex-col items-center gap-8 lg:max-w-[45.5rem] lg:items-start">
             <div className="grid w-full grid-cols-1 gap-8 sm:grid-cols-2">
@@ -102,8 +105,8 @@ export default function OnlineInquiry() {
                   </span>
                 </a>
                 <p className="text-xs font-medium text-[#2f2f2f]">
-                  버튼을 누르면 위닝에듀 카카오톡 채널 채팅창이 새 창으로
-                  열립니다.
+                  버튼을 누르면 {site.brandName} 카카오톡 채널 채팅창이 새
+                  창으로 열립니다.
                 </p>
                 {boardOpen ? (
                   <p className="break-keep text-sm font-medium text-[#2f2f2f]">

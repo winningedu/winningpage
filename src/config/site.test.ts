@@ -221,12 +221,15 @@ describe("site - 숨길 프로그램 플래그", () => {
 });
 
 describe("site - 카카오 채널 주소", () => {
-  it("스쿨멘토는 위닝과 같은 카카오 채널 주소를 써서 온라인문의 메뉴가 남는다", async () => {
+  it("스쿨멘토는 위닝과 다른 자체 카카오 채널 주소를 쓴다", async () => {
     const winning = (await loadSite("winning")).site;
     const schoolmentor = (await loadSite("schoolmentor")).site;
 
     expect(winning.company.kakaoChannelUrl).toBeTruthy();
     expect(schoolmentor.company.kakaoChannelUrl).toBe(
+      "https://pf.kakao.com/_xfvZvX",
+    );
+    expect(schoolmentor.company.kakaoChannelUrl).not.toBe(
       winning.company.kakaoChannelUrl,
     );
   });

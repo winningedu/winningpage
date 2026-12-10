@@ -1,6 +1,5 @@
 import { Check, ChevronDown } from "lucide-react";
 import {
-  type KeyboardEvent,
   type ReactNode,
   useCallback,
   useEffect,
@@ -8,10 +7,11 @@ import {
   useState,
 } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import checkboxUnselected from "@/assets/checkout/checkbox-24.svg";
-import checkboxSelected from "@/assets/checkout/checkbox-24-selected.svg";
-import sectionArrow from "@/assets/checkout/section-arrow-38.svg";
 import ConfirmModal from "@/components/checkout/ConfirmModal";
+import PriceSummary from "@/components/pricing/PriceSummary";
+import { ListPrice, SalePrice } from "@/components/pricing/PriceText";
+import { cartTotals } from "@/components/pricing/price";
+import ServiceCatalog from "@/components/pricing/ServiceCatalog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { site } from "@/config/site";
 import { formatKRW, SERVICE_NOTICES } from "@/data/pricingCatalog";
@@ -29,6 +29,7 @@ import {
 import { supabase } from "@/lib/supabase";
 import { ANONYMOUS, getTossPayments } from "@/lib/toss";
 import { CHECKOUT_CODE } from "../../../shared/checkout/codes.js";
+import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import {
   useAgreePaymentTerms,
   useCouponByCode,
@@ -42,6 +43,7 @@ import {
   PAYER_NAME_MISSING_TEXT,
   PAYMENT_TERM_CODES,
   SECTION_HEADING,
+  TIME_ZONE_REQUIRED_TEXT,
 } from "./CheckoutShared";
 import { useEnrollmentOrder } from "./useEnrollmentOrder";
 import { usePaymentAgreementHistory } from "./usePaymentAgreementHistory";
@@ -68,7 +70,7 @@ interface SelectedItem {
   serviceKey: string;
   serviceName: string;
   name: string;
-  listPrice: number;
+  listPrice: ServiceProduct["listPrice"];
   price: number;
 }
 
@@ -205,6 +207,7 @@ function mapCheckoutError(err: unknown) {
   if (code === CHECKOUT_CODE.ORDER_NOT_FOUND) return LOAD_FAILED_TEXT;
   if (code === CHECKOUT_CODE.PAYMENT_IN_PROGRESS)
     return PAYMENT_IN_PROGRESS_TEXT;
+  if (code === PROBLEM_CODE.TIME_ZONE_REQUIRED) return TIME_ZONE_REQUIRED_TEXT;
   return GENERIC_FAIL_TEXT;
 }
 
@@ -238,6 +241,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
     orderItems,
     orderError,
     orderLoading,
+    couponDiscountAmount,
     isResume,
     approvedOrder,
     setApprovedOrder,
@@ -336,51 +340,6 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
     });
   }
 
-  // Escape = 그룹 선택 해제, 화살표 = 이동+선택 — StudentEnrollmentRequest.tsx
-  // handleRadioKeyDown 과 동일 규약(그쪽 주석 참고, 반복 설명하지 않는다).
-  function handleRadioKeyDown(
-    e: KeyboardEvent<HTMLButtonElement>,
-    serviceKey: string,
-    products: ServiceProduct[],
-    currentIndex: number,
-  ) {
-    // toggle 과 동일하게 승인 후에는 카탈로그를 잠근다(BLOCK 1).
-    if (approvedOrder) return;
-    if (e.key === "Escape") {
-      if (!(serviceKey in selected)) return;
-      e.preventDefault();
-      setSelected((prev) => {
-        const next = { ...prev };
-        delete next[serviceKey];
-        return next;
-      });
-      return;
-    }
-
-    let delta = 0;
-    if (e.key === "ArrowDown" || e.key === "ArrowRight") delta = 1;
-    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") delta = -1;
-    else return;
-    e.preventDefault();
-
-    // 주문 불가 상품(isOrderable=false)은 선택도 포커스도 받지 못하므로 건너뛴다.
-    // 한 바퀴를 돌아도 주문 가능 상품이 없으면 아무것도 하지 않는다.
-    let nextIndex = currentIndex;
-    for (let step = 0; step < products.length; step += 1) {
-      nextIndex = (nextIndex + delta + products.length) % products.length;
-      if (products[nextIndex]?.isOrderable) break;
-      if (step === products.length - 1) return;
-    }
-    const nextProduct = products[nextIndex];
-    if (!nextProduct) return;
-    setSelected((prev) => ({ ...prev, [serviceKey]: nextProduct.id }));
-
-    const group = e.currentTarget.closest('[role="radiogroup"]');
-    const nextEl =
-      group?.querySelectorAll<HTMLElement>('[role="radio"]')[nextIndex];
-    nextEl?.focus();
-  }
-
   const selectedItems = useMemo(() => {
     const items: SelectedItem[] = [];
     visibleServices.forEach((service) => {
@@ -389,14 +348,14 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
       const product = service.products.find((p) => p.id === pid);
       // 주문 불가 상품은 원 주문 프리필로 selected 에 들어와도 결제 항목과 합계에
       // 넣지 않는다(missingOrderItem 이 그 경우를 결제 차단으로 알린다).
-      if (!product?.isOrderable) return;
+      if (!product?.isOrderable || product.price == null) return;
       items.push({
         id: product.id,
         serviceKey: service.key,
         serviceName: service.name,
         name: product.name,
-        listPrice: product.listPrice ?? 0,
-        price: product.price ?? 0,
+        listPrice: product.listPrice,
+        price: product.price,
       });
     });
     return items;
@@ -465,19 +424,21 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
     );
   }, [isResume, productsLoading, orgCodesLoaded, orderItems, visibleServices]);
 
-  const selectedListTotal = useMemo(
+  const {
+    listTotal: selectedListTotal,
+    saleTotal: selectedSubtotal,
+    productDiscount: selectedDiscount,
+  } = useMemo(
     () =>
-      selectedItems.reduce(
-        (s, i) => s + Number(i.listPrice || i.price || 0),
-        0,
+      cartTotals(
+        selectedItems.map((i) => ({
+          listPrice: i.listPrice,
+          price: i.price,
+          quantity: 1,
+        })),
       ),
     [selectedItems],
   );
-  const selectedSubtotal = useMemo(
-    () => selectedItems.reduce((s, i) => s + Number(i.price || 0), 0),
-    [selectedItems],
-  );
-  const selectedDiscount = Math.max(0, selectedListTotal - selectedSubtotal);
 
   // 쿠폰 목록 — subtotal 은 요청 시점 amount(쿠폰 미적용, Baseline fn_respond_enrollment
   // 주석 "v_subtotal := v_order.amount"). 서버(/api/checkout/usable-coupons)가 p_student_profile_id 와
@@ -537,11 +498,22 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
   const displayListAmount = hasChanged
     ? selectedListTotal
     : (order?.list_amount ?? 0);
+  // 재개 모드는 order.discount_amount 에 쿠폰이 이미 들어 있어 서버가 준 쿠폰 합으로 가른다.
+  // 방금 승인한 주문은 order 가 승인 전 값이라, 쿠폰 할인을 확정 금액과의 차이로 구해 서버가 뺀
+  // 쿠폰(skipped_coupon_ids)이 쿠폰 줄에 남지 않게 한다.
   const displayDiscountAmount = hasChanged
     ? selectedDiscount
-    : (order?.discount_amount ?? 0);
+    : isResume
+      ? Math.max(0, (order?.discount_amount ?? 0) - couponDiscountAmount)
+      : (order?.discount_amount ?? 0);
+  const displayCouponDiscount = isResume
+    ? couponDiscountAmount
+    : approvedOrder && !hasChanged
+      ? Math.max(0, (order?.amount ?? 0) - approvedOrder.amount)
+      : couponDiscount;
 
   function toggleCoupon(id: string) {
+    if (approvedOrder) return;
     setAmountMismatch(false);
     setSelectedCouponIds((prev) => {
       const next = new Set(prev);
@@ -566,7 +538,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
   }
 
   async function applyCouponCode() {
-    if (!order) return;
+    if (!order || approvedOrder) return;
     const code = couponCode.trim();
     if (!code) return;
 
@@ -869,13 +841,15 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
                           </div>
                           <div className="flex shrink-0 flex-col items-end">
                             {hasDiscount && (
-                              <span className="text-[0.75rem] font-medium leading-5 tracking-[-0.02em] text-line line-through">
-                                {formatKRW(item.list_price * item.quantity)}
-                              </span>
+                              <ListPrice
+                                amount={item.list_price * item.quantity}
+                                className="text-[0.75rem] font-medium leading-5 tracking-[-0.02em] text-line"
+                              />
                             )}
-                            <span className="text-[0.8125rem] font-medium leading-5 tracking-[-0.02em] text-ink">
-                              {formatKRW(item.price * item.quantity)}
-                            </span>
+                            <SalePrice
+                              amount={item.price * item.quantity}
+                              className="text-[0.8125rem] font-medium leading-5 tracking-[-0.02em] text-ink"
+                            />
                           </div>
                         </div>
                       </div>
@@ -902,133 +876,16 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
                   </div>
                 )}
 
-                {!productsLoading &&
-                  !productsError &&
-                  visibleServices.map((service) => (
-                    <div key={service.key} className="mb-10 last:mb-0">
-                      <div className="flex items-center gap-3">
-                        <h3
-                          id={`plan-group-label-${service.key}`}
-                          className="text-[1.375rem] font-semibold leading-5 tracking-[-0.02em] text-ink"
-                        >
-                          {service.name}
-                        </h3>
-                        <img
-                          src={sectionArrow}
-                          alt=""
-                          aria-hidden="true"
-                          className="h-6 w-5.75"
-                        />
-                      </div>
-                      {service.desc && (
-                        <p className="mt-1 w-full text-[0.875rem] font-medium leading-[1.4] text-ink-sub">
-                          {service.desc}
-                        </p>
-                      )}
-
-                      <div
-                        role="radiogroup"
-                        aria-labelledby={`plan-group-label-${service.key}`}
-                        className="mt-6 space-y-2"
-                      >
-                        {service.products.map((product, index) => {
-                          const isSelected =
-                            selected[service.key] === product.id;
-                          const hasDiscount =
-                            Number(product.listPrice) > Number(product.price);
-                          const hasSelectionInGroup = Boolean(
-                            selected[service.key],
-                          );
-                          const isRovingTabStop = hasSelectionInGroup
-                            ? isSelected
-                            : index ===
-                              service.products.findIndex((p) => p.isOrderable);
-                          const discountPct = hasDiscount
-                            ? Math.round(
-                                (1 -
-                                  Number(product.price) /
-                                    Number(product.listPrice)) *
-                                  100,
-                              )
-                            : 0;
-
-                          return (
-                            // biome-ignore lint/a11y/useSemanticElements: handleRadioKeyDown이 구현한 roving tabindex + 방향키 이동 라디오그룹이다(StudentEnrollmentRequest.tsx와 동일 규약).
-                            <button
-                              type="button"
-                              key={product.id}
-                              role="radio"
-                              aria-checked={isSelected}
-                              disabled={!product.isOrderable}
-                              tabIndex={isRovingTabStop ? 0 : -1}
-                              onClick={() => toggle(service.key, product.id)}
-                              onKeyDown={(e) =>
-                                handleRadioKeyDown(
-                                  e,
-                                  service.key,
-                                  service.products,
-                                  index,
-                                )
-                              }
-                              className={`flex w-full items-center justify-between gap-4 rounded-2xl border border-line bg-white px-4 py-4 text-left transition ${
-                                product.isOrderable
-                                  ? "hover:border-ink-sub"
-                                  : "cursor-not-allowed opacity-50"
-                              }`}
-                            >
-                              <span className="flex min-w-0 flex-1 items-center gap-3">
-                                <img
-                                  src={
-                                    isSelected
-                                      ? checkboxSelected
-                                      : checkboxUnselected
-                                  }
-                                  alt=""
-                                  aria-hidden="true"
-                                  className="size-6 shrink-0"
-                                />
-                                <span className="break-keep text-[1rem] font-medium leading-[1.3] tracking-[-0.02em] text-ink">
-                                  {product.name}
-                                </span>
-                                {product.recommended && (
-                                  <span className="flex h-5.5 shrink-0 items-center justify-center rounded-md bg-primary px-2 text-[0.75rem] font-medium text-white">
-                                    추천
-                                  </span>
-                                )}
-                              </span>
-
-                              <span className="flex shrink-0 flex-col items-end gap-1">
-                                {hasDiscount ? (
-                                  <>
-                                    <span className="whitespace-nowrap text-[0.875rem] font-normal tracking-[-0.02em] text-line">
-                                      {formatKRW(product.listPrice)}
-                                    </span>
-                                    <span className="flex items-center gap-2">
-                                      <span className="whitespace-nowrap text-[0.75rem] font-medium text-error">
-                                        {discountPct}% 할인
-                                      </span>
-                                      <span className="whitespace-nowrap text-[1rem] font-medium tracking-[-0.02em] text-ink">
-                                        {formatKRW(product.price)}
-                                      </span>
-                                    </span>
-                                  </>
-                                ) : (
-                                  <span className="whitespace-nowrap text-[1rem] font-medium tracking-[-0.02em] text-ink">
-                                    {formatKRW(product.price)}
-                                  </span>
-                                )}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {SERVICE_NOTICES[service.key] && (
-                        <p className="mt-3 text-[0.8125rem] font-medium leading-5 text-ink-sub">
-                          {SERVICE_NOTICES[service.key]}
-                        </p>
-                      )}
-                    </div>
-                  ))}
+                {!productsLoading && !productsError && (
+                  <ServiceCatalog
+                    services={visibleServices}
+                    selected={selected}
+                    onToggle={toggle}
+                    locked={Boolean(approvedOrder)}
+                    serviceNotices={SERVICE_NOTICES}
+                    headingLevel={3}
+                  />
+                )}
               </>
             )}
           </section>
@@ -1123,6 +980,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
                 <div className="flex gap-2">
                   <input
                     value={couponCode}
+                    disabled={Boolean(approvedOrder)}
                     onChange={(e) => {
                       setCouponCode(e.target.value);
                       setCodeFeedback(null);
@@ -1134,6 +992,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
                   <button
                     type="button"
                     onClick={applyCouponCode}
+                    disabled={Boolean(approvedOrder)}
                     className="h-11 shrink-0 rounded-lg border border-line px-5 text-[0.875rem] font-medium leading-5 text-ink transition hover:bg-surface-card"
                   >
                     적용
@@ -1188,7 +1047,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
                           <button
                             type="button"
                             key={c.id}
-                            disabled={!eligible}
+                            disabled={!eligible || Boolean(approvedOrder)}
                             onClick={() => toggleCoupon(c.id)}
                             className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition ${
                               isSelected
@@ -1243,6 +1102,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
                     <div className="mt-2 text-right">
                       <button
                         type="button"
+                        disabled={Boolean(approvedOrder)}
                         onClick={() => {
                           setAmountMismatch(false);
                           setSelectedCouponIds(new Set());
@@ -1268,38 +1128,12 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
 
             <div>
               <h3 className={`mb-4 ${SECTION_HEADING}`}>결제 금액</h3>
-              <dl className="space-y-3 text-[0.875rem] font-medium leading-5 text-ink">
-                {/* ⚠ 신규 카피 — 승인 필요. 레이블 "판매가"→"정가 합계"
-                    (약관 제33조의2 ③ 3호 — displayListAmount가 개별 정가의
-                    합계임을 레이블에서 드러낸다). */}
-                <div className="flex justify-between">
-                  <dt>정가 합계</dt>
-                  <dd>{formatKRW(displayListAmount)}</dd>
-                </div>
-                {/* ⚠ 신규 카피 — 승인 필요. 레이블 "할인 금액"→"장기이용 할인
-                    금액" (약관 제33조의2 ③ 4호 — 상품 자체 장기이용 할인임을
-                    명시해 아래 쿠폰 할인과 구분한다). */}
-                <div className="flex justify-between">
-                  <dt>장기이용 할인 금액</dt>
-                  <dd className="text-primary">
-                    {displayDiscountAmount > 0
-                      ? `-${formatKRW(displayDiscountAmount)}`
-                      : formatKRW(0)}
-                  </dd>
-                </div>
-                {couponDiscount > 0 && (
-                  <div className="flex justify-between">
-                    <dt>쿠폰 할인 금액</dt>
-                    <dd className="text-primary">
-                      -{formatKRW(couponDiscount)}
-                    </dd>
-                  </div>
-                )}
-                <div className="flex justify-between border-t border-line pt-3 text-[1rem] font-semibold leading-[1.4]">
-                  <dt>총 결제 금액</dt>
-                  <dd>{formatKRW(displayAmount)}</dd>
-                </div>
-              </dl>
+              <PriceSummary
+                listTotal={displayListAmount}
+                productDiscount={displayDiscountAmount}
+                couponDiscount={displayCouponDiscount}
+                total={displayAmount}
+              />
 
               {/* ⚠ 신규 카피 — 승인 필요. 약관 제33조의2 ③ 2호 — 개별 정가가
                   부분해지 환불 산정 기준임을 결제 이전 화면에 고지. */}

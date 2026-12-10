@@ -130,9 +130,40 @@ export const refundRequests = adminFactory
       .order("processed_at", { ascending: true });
     if (error) throw new Error("cash pending read failed");
     // source 는 gen:types 를 다시 돌리기 전까지 생성 타입의 대장 뷰에 없어 zod 로 검증해 모양을 정한다.
+    const rows = (data ?? []) as { id: number; source: string }[];
+    // 대장 뷰에는 계좌 명의가 없어 원천 테이블에서 읽는다. 두 원천의 id 는 겹칠 수 있어 따로 읽는다.
+    const parentNamedIds = async (
+      table: "refund_requests" | "manual_refunds",
+      source: string,
+    ) => {
+      const ids = rows
+        .filter((row) => row.source === source)
+        .map((row) => row.id);
+      if (ids.length === 0) return new Set<number>();
+      const named = await c.var.supabaseAdmin
+        .from(table)
+        .select("id, account_parent_named")
+        .in("id", ids);
+      if (named.error) throw new Error(`${table} read failed`);
+      return new Set(
+        (named.data ?? [])
+          .filter((row) => row.account_parent_named)
+          .map((row) => row.id),
+      );
+    };
+    const [requestNamed, manualNamed] = await Promise.all([
+      parentNamedIds("refund_requests", "request"),
+      parentNamedIds("manual_refunds", "manual"),
+    ]);
     return c.json(
       refundCashPendingListSchema.parse({
-        items: data ?? [],
+        items: rows.map((row) => ({
+          ...row,
+          account_parent_named: (row.source === "manual"
+            ? manualNamed
+            : requestNamed
+          ).has(row.id),
+        })),
       }) satisfies RefundCashPendingList,
     );
   })

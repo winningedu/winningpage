@@ -80,7 +80,11 @@ describe("GET /api/checkout/order", () => {
     const r = await call("GET");
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ order: ORDER, items: [ITEM] });
+    expect(r.body).toEqual({
+      order: ORDER,
+      items: [ITEM],
+      coupon_discount_amount: 0,
+    });
     expect(kit.calls).toEqual([
       {
         token: GOOD_TOKEN,
@@ -109,7 +113,42 @@ describe("GET /api/checkout/order", () => {
           ["eq", ["order_id", "o1"]],
         ],
       },
+      {
+        token: GOOD_TOKEN,
+        kind: "from",
+        name: "coupon_redemptions",
+        chain: [
+          ["select", ["discount_amount"]],
+          ["eq", ["order_id", "o1"]],
+          ["is", ["voided_at", null]],
+        ],
+      },
     ]);
+  });
+
+  test("취소되지 않은 쿠폰 사용 내역의 할인액 합을 coupon_discount_amount 로 준다", async () => {
+    kit.rows.orders = { data: ORDER, error: null };
+    kit.rows.order_items = { data: [ITEM], error: null };
+    kit.rows.coupon_redemptions = {
+      data: [{ discount_amount: 700 }, { discount_amount: 300 }],
+      error: null,
+    };
+
+    const r = await call("GET");
+
+    expect(r.status).toBe(200);
+    expect(r.body.coupon_discount_amount).toBe(1000);
+  });
+
+  test("쿠폰 사용 내역 읽기 오류는 500 이다", async () => {
+    kit.rows.orders = { data: ORDER, error: null };
+    kit.rows.order_items = { data: [ITEM], error: null };
+    kit.rows.coupon_redemptions = {
+      data: null,
+      error: pgError("XX000", "boom"),
+    };
+
+    expect((await call("GET")).status).toBe(500);
   });
 
   test("주문이 없거나 RLS 로 안 보이면 404 ORDER_NOT_FOUND 이고 상품은 읽지 않는다", async () => {

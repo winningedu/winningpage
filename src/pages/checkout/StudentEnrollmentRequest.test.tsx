@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AddonProduct } from "@/lib/products";
 
@@ -202,6 +208,39 @@ describe("StudentEnrollmentRequest 추가 이용권", () => {
         "이용 중인 서비스의 추가 이용권만 요청할 수 있어요.",
       ),
     ).toBeTruthy();
+  });
+});
+
+describe("StudentEnrollmentRequest 하단 요약", () => {
+  async function pickTwo() {
+    mocks.addons = [{ ...addon("suhaeng", "위닝 수행평가"), price: 1500 }];
+    renderPage();
+    const plus = await screen.findByRole("button", {
+      name: "위닝 수행평가 추가 수량 늘리기",
+    });
+    fireEvent.click(plus);
+    return plus;
+  }
+  const bar = () => {
+    const element = document.querySelector<HTMLElement>("[data-pay-bar]");
+    if (!element) throw new Error("no pay bar");
+    return within(element);
+  };
+
+  it("할인 줄 이름이 장기이용 할인이고 정가 합계는 두지 않는다", async () => {
+    await pickTwo();
+    expect(bar().getByText("장기이용 할인")).toBeTruthy();
+    expect(bar().getByText("-500원")).toBeTruthy();
+    expect(bar().queryByText("할인 금액")).toBeNull();
+    expect(bar().queryByText("정가 합계")).toBeNull();
+  });
+
+  it("수량을 올리면 총 결제 금액이 단가만큼 늘어난다", async () => {
+    const plus = await pickTwo();
+    expect(bar().getByText("1,500원")).toBeTruthy();
+    fireEvent.click(plus);
+    expect(bar().getByText("3,000원")).toBeTruthy();
+    expect(bar().getByText("-1,000원")).toBeTruthy();
   });
 });
 
@@ -521,6 +560,25 @@ describe("StudentEnrollmentRequest 학생 본인 결제", () => {
       expect(mocks.navigate).not.toHaveBeenCalled();
     },
   );
+
+  it("주문 생성이 TIME_ZONE_REQUIRED 로 막히면 시간대 안내를 보이고 결제 화면으로 가지 않는다", async () => {
+    mocks.post.mockRejectedValue(
+      new ApiError({
+        status: 400,
+        code: "TIME_ZONE_REQUIRED",
+        detail: "서버 원문",
+      }),
+    );
+    await pay();
+
+    expect(await screen.findByText("결제를 시작하지 못했어요.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "시간대를 확인할 수 없어요. 페이지를 새로 고친 뒤 다시 시도해 주세요.",
+      ),
+    ).toBeTruthy();
+    expect(mocks.navigate).not.toHaveBeenCalled();
+  });
 
   it("결제 방법 확인에 실패하면 결제도 요청도 열지 않고 다시 시도를 보인다", async () => {
     mocks.eligibility.mockRejectedValue(new Error("boom"));

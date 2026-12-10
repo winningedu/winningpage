@@ -140,6 +140,37 @@ describe("PricingSelling parent viewer", () => {
   });
 });
 
+describe("PricingSelling 금액 용어", () => {
+  it("요약과 고정 바가 정가 합계, 장기이용 할인을 빼기 기호와 함께 보인다", () => {
+    renderPricing();
+
+    fireEvent.click(firstRadio());
+
+    expect(screen.queryByText(/총 판매가|총 할인/)).not.toBeInTheDocument();
+    expect(screen.getAllByText("정가 합계")).toHaveLength(2);
+    expect(screen.getAllByText("장기이용 할인")).toHaveLength(2);
+    expect(screen.getAllByText("-20,000원")).toHaveLength(2);
+    expect(document.querySelector("[data-pay-bar]")).toHaveTextContent(
+      "-20,000원",
+    );
+  });
+});
+
+describe("PricingSelling 고정 바 스크롤 여백", () => {
+  // 이 바는 sm 이상에서만 보인다. CSS(src/index.css)가 값으로 구분해 모바일에는
+  // 하단 여백을 주지 않는다(jsdom 은 CSS 를 계산하지 못해 속성 값만 확인한다).
+  it("데스크톱 전용 고정 바는 sm 값으로 표시한다", () => {
+    renderPricing();
+
+    fireEvent.click(firstRadio());
+
+    expect(document.querySelector("[data-pay-bar]")).toHaveAttribute(
+      "data-pay-bar",
+      "sm",
+    );
+  });
+});
+
 describe("PricingSelling 콜멘토 제공 예정", () => {
   it("콜멘토는 안내 문구와 함께 보이지만 선택해도 결제하기 버튼이 생기지 않는다", () => {
     renderPricing();

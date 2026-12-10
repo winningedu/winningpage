@@ -22,6 +22,7 @@ import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { cancelVirtualAccountAfterClose } from "../../_lib/payment/virtualAccountCancel.js";
 import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
+import { TimeZoneRequiredError } from "../../_lib/timeZone.js";
 
 const guard = user({
   unhandledMessage: "상품 변경 결제 요청을 만들지 못했습니다.",
@@ -34,6 +35,11 @@ export const parentCreateEnrollment = userFactory
   .post(
     "/",
     guard,
+    // 새 주문은 곧바로 토스 결제창으로 가고 결제 확정(confirm-payment)이 시간대를 요구한다. 멱등 키를 쓰기 전에 걸러 400 이 키에 묶이지 않게 한다.
+    async (c, next) => {
+      if (!c.var.timeZone) throw new TimeZoneRequiredError();
+      await next();
+    },
     idempotency(),
     validate("json", parentCreateEnrollmentBody),
     async (c) => {

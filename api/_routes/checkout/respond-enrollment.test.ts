@@ -37,6 +37,11 @@ const KEY = "5b3f0f6e-6d3f-4a43-8d5f-0f2c1b0f9a11";
 const AUTH = {
   authorization: `Bearer ${GOOD_TOKEN}`,
   "idempotency-key": KEY,
+  "x-time-zone": "Europe/Paris", // tz-literal-ok: 테스트가 보내는 브라우저 시간대 값
+};
+const NO_ZONE = {
+  authorization: `Bearer ${GOOD_TOKEN}`,
+  "idempotency-key": KEY,
 };
 const APPROVE = { orderId: "o1", approve: true, couponIds: ["c1", "c2"] };
 const REJECT = { orderId: "o1", approve: false, rejectReason: "잘못 신청" };
@@ -106,6 +111,25 @@ describe("POST /api/checkout/respond-enrollment", () => {
         chain: [],
       },
     ]);
+  });
+
+  test("수락은 X-Time-Zone 이 없으면 400 TIME_ZONE_REQUIRED 이고 RPC 를 부르지 않는다", async () => {
+    const r = await call("POST", APPROVE, NO_ZONE);
+
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: "TIME_ZONE_REQUIRED" });
+    expect(kit.calls).toEqual([]);
+  });
+
+  test("반려는 X-Time-Zone 이 없어도 처리한다", async () => {
+    kit.rpc.fn_respond_enrollment = {
+      data: [{ ...ROW, approval_status: "rejected", status: "canceled" }],
+      error: null,
+    };
+
+    const r = await call("POST", REJECT, NO_ZONE);
+
+    expect(r.status).toBe(200);
   });
 
   test("반려는 사유를 넘기고 쿠폰 인자는 넘기지 않는다", async () => {

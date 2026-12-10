@@ -40,6 +40,7 @@ import {
   QA_ACCOUNT_RESTRICTED_CODE,
 } from "../../_lib/qaAccount.js";
 import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
+import { TimeZoneRequiredError } from "../../_lib/timeZone.js";
 
 type SupabaseAdmin = ReturnType<typeof createSupabaseAdmin>;
 
@@ -134,6 +135,10 @@ export const requestEnrollment = userFactory
       const { supabaseAdmin, user: me } = c.var;
       const studentId = me.id;
       const customerEmail = me.email ?? null;
+      // 본인 결제는 이 주문으로 토스 결제창까지 간다. 결제 확정(confirm-payment)이 시간대를 요구하므로 주문을 만들기 전에 먼저 막는다.
+      if (c.req.valid("json").selfPurchase === true && !c.var.timeZone) {
+        throw new TimeZoneRequiredError();
+      }
       const rawItems = c.req.valid("json").items ?? [];
 
       const requested = rawItems

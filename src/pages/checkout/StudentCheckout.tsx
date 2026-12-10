@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import PriceSummary from "@/components/pricing/PriceSummary";
 import { site } from "@/config/site";
 import { formatKRW } from "@/data/pricingCatalog";
 import { useTermsDocs } from "@/hooks/useTermsDocs";
@@ -248,24 +249,11 @@ export default function StudentCheckout({ orderId }: { orderId: string }) {
 
         <section>
           <h2 className={`mb-4 ${SECTION_HEADING}`}>결제 금액</h2>
-          <dl className="space-y-3 text-[0.875rem] font-medium leading-5 text-ink">
-            <div className="flex justify-between">
-              <dt>정가 합계</dt>
-              <dd>{formatKRW(order.list_amount)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt>장기이용 할인 금액</dt>
-              <dd className="text-primary">
-                {order.discount_amount > 0
-                  ? `-${formatKRW(order.discount_amount)}`
-                  : formatKRW(0)}
-              </dd>
-            </div>
-            <div className="flex justify-between border-t border-line pt-3 text-[1rem] font-semibold leading-[1.4]">
-              <dt>총 결제 금액</dt>
-              <dd>{formatKRW(order.amount)}</dd>
-            </div>
-          </dl>
+          <PriceSummary
+            listTotal={order.list_amount}
+            productDiscount={order.discount_amount}
+            total={order.amount}
+          />
 
           <p className="mt-3 text-[0.75rem] font-normal leading-[1.4] text-ink-sub">
             {MINOR_NOTICE_TEXT}

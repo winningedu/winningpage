@@ -58,7 +58,11 @@ beforeEach(() => {
 
 describe("useEnrollmentOrder", () => {
   it("주문 id 로 결제 요청을 읽고 읽는 동안은 loading 이다", async () => {
-    mocks.get.mockResolvedValue({ order: ORDER, items: [ITEM] });
+    mocks.get.mockResolvedValue({
+      order: ORDER,
+      items: [ITEM],
+      coupon_discount_amount: 0,
+    });
 
     const { result } = renderHook(() => useEnrollmentOrder("o1"), { wrapper });
 
@@ -79,6 +83,7 @@ describe("useEnrollmentOrder", () => {
     mocks.get.mockResolvedValue({
       order: { ...ORDER, approval_status: "approved" },
       items: [ITEM],
+      coupon_discount_amount: 0,
     });
 
     const { result } = renderHook(() => useEnrollmentOrder("o1"), { wrapper });
@@ -95,6 +100,7 @@ describe("useEnrollmentOrder", () => {
     mocks.get.mockResolvedValue({
       order: { ...ORDER, status: "paid" },
       items: [ITEM],
+      coupon_discount_amount: 0,
     });
 
     const { result } = renderHook(() => useEnrollmentOrder("o1"), { wrapper });
@@ -114,6 +120,7 @@ describe("useEnrollmentOrder", () => {
         approval_method: "consent_only",
       },
       items: [ITEM],
+      coupon_discount_amount: 0,
     });
 
     const { result } = renderHook(() => useEnrollmentOrder("o1"), { wrapper });
@@ -136,7 +143,11 @@ describe("useEnrollmentOrder", () => {
   });
 
   it("setApprovedOrder 로 수락 결과를 캐시한다", async () => {
-    mocks.get.mockResolvedValue({ order: ORDER, items: [ITEM] });
+    mocks.get.mockResolvedValue({
+      order: ORDER,
+      items: [ITEM],
+      coupon_discount_amount: 0,
+    });
     const { result } = renderHook(() => useEnrollmentOrder("o1"), { wrapper });
     await waitFor(() => expect(result.current.orderLoading).toBe(false));
 

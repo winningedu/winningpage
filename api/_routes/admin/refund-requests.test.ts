@@ -462,6 +462,48 @@ describe("읽기", () => {
     ]);
   });
 
+  test("GET /cash-pending 은 줄마다 학부모 명의 계좌 여부를 원천별로 붙인다", async () => {
+    tables = {
+      admin_refund_ledger: ok([
+        {
+          id: 7,
+          source: "request",
+          student_name: "QA학생",
+          program_name: "[이용권] 학습진단",
+          refund_amount: 8000,
+          processed_at: "2026-12-02T00:00:00Z",
+        },
+        {
+          id: 7,
+          source: "manual",
+          student_name: "QA학생",
+          program_name: "[이용권] 성장설계",
+          refund_amount: 5000,
+          processed_at: "2026-12-03T00:00:00Z",
+        },
+      ]),
+      refund_requests: ok([{ id: 7, account_parent_named: true }]),
+      manual_refunds: ok([{ id: 7, account_parent_named: false }]),
+    };
+    const admin = setup("view");
+
+    const r = await callRoute(route("/cash-pending"));
+
+    expect(r.status).toBe(200);
+    expect(
+      refundCashPendingListSchema
+        .parse(r.body)
+        .items.map((item) => [item.source, item.id, item.account_parent_named]),
+    ).toEqual([
+      ["request", 7, true],
+      ["manual", 7, false],
+    ]);
+    const requests = admin.queries.find((q) => q.table === "refund_requests");
+    expect(requests && argsOf(requests, "in")).toEqual(["id", [7]]);
+    const manuals = admin.queries.find((q) => q.table === "manual_refunds");
+    expect(manuals && argsOf(manuals, "in")).toEqual(["id", [7]]);
+  });
+
   test("GET /badge 는 접수와 검토중 건수를 센다", async () => {
     tables = { refund_requests: () => ({ count: 3, error: null }) };
     const admin = setup("view");

@@ -3,12 +3,13 @@ import {
   computeDiscountBreakdown,
   type DiscountOrderInput,
 } from "@/components/mypage/paymentRows";
+import PriceSummary from "@/components/pricing/PriceSummary";
 import { formatKRW } from "@/data/pricingCatalog";
 import { useBundleCompositionMap } from "./bundleComposition";
 
 // 영수증형 금액 구조 — Carbon Design System의 order summary 템플릿 패턴을 따른다:
-// "결제 항목" 섹션 → "할인" 섹션(없으면 통째로 생략) → 굵은 구분선 → 원금/할인액
-// 총합/합계 요약 블록. EnrollmentRequestModal과 PaymentDetailModal이 공유한다 —
+// "결제 항목" 섹션, "할인" 섹션(없으면 통째로 생략), 굵은 구분선, 금액 요약
+// (PriceSummary) 순서다. EnrollmentRequestModal과 PaymentDetailModal이 공유한다.
 // 두 화면이 각자 만들면 같은 주문이 서로 다른 레이아웃으로 보일 수 있다.
 
 type OrderAmountBreakdownProps = {
@@ -79,8 +80,15 @@ export default function OrderAmountBreakdown({
   amount,
   fallbackName,
 }: OrderAmountBreakdownProps) {
-  const { listAmount, itemRows, discountRows, couponRows, discountTotal } =
-    computeDiscountBreakdown(order);
+  const {
+    listAmount,
+    itemRows,
+    discountRows,
+    couponRows,
+    discountTotal,
+    productDiscount,
+    couponSum,
+  } = computeDiscountBreakdown(order);
 
   const hasDiscount = discountTotal > 0;
 
@@ -133,17 +141,12 @@ export default function OrderAmountBreakdown({
       )}
 
       <div className="mt-4 border-t-2 border-ink-strong/15 pt-3">
-        {hasDiscount && (
-          <>
-            <Row label="원금" value={formatKRW(listAmount)} />
-            <Row
-              label="할인액 총합"
-              value={`-${formatKRW(discountTotal)}`}
-              emphasize
-            />
-          </>
-        )}
-        <Row label="합계" value={formatKRW(amount)} bold />
+        <PriceSummary
+          listTotal={listAmount}
+          productDiscount={productDiscount}
+          couponDiscount={couponSum}
+          total={amount}
+        />
       </div>
     </div>
   );
