@@ -179,4 +179,20 @@ select pg_temp.expect_error('올해 학적이 없는 학생은 추가 거부(WC0
 select pg_temp.expect_int('거부된 추가는 행을 남기지 않는다',
   (select count(*) from public.student_extra_classes where student_id in (pg_temp.fx('s3'), pg_temp.fx('s4'), pg_temp.fx('s5'))), 0);
 
+-- ---------------------------------------------------------------------
+-- 제거: 지울 때만 이력, 없으면 false
+-- ---------------------------------------------------------------------
+create function pg_temp.rm_extra(p_student text, p_class text) returns boolean
+language sql as $$
+  select public.fn_extra_class_remove(pg_temp.fx(p_student), pg_temp.cls(p_class), pg_temp.fx('actor'), pg_temp.fx('ta'))
+$$;
+select pg_temp.expect_bool('제거 첫 호출은 changed true', pg_temp.rm_extra('s2', 'multi'), true);
+select pg_temp.expect_int('제거하면 행이 없다', pg_temp.n_extra('s2'), 0);
+select pg_temp.expect_int('제거 이력 하나', pg_temp.n_hist('s2', 'extra_remove'), 1);
+select pg_temp.expect_text('제거 이력은 지운 반을 from_class_id 에 둔다',
+  (select (from_class_id = pg_temp.cls('multi'))::text || ':' || status from public.enrollment_changes
+    where student_id = pg_temp.fx('s2') and kind = 'extra_remove'), 'true:applied');
+select pg_temp.expect_bool('이미 없으면 changed false(오류 없음)', pg_temp.rm_extra('s2', 'multi'), false);
+select pg_temp.expect_int('없는 것을 지워도 이력은 늘지 않는다', pg_temp.n_hist('s2', 'extra_remove'), 1);
+
 rollback;

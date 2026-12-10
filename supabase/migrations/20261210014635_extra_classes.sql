@@ -128,3 +128,55 @@ grant execute on function public.fn_extra_class_valid() to service_role;
 create trigger trg_student_extra_classes_valid
   before insert on public.student_extra_classes
   for each row execute function public.fn_extra_class_valid();
+
+-- 추가 반 하나를 지운다. 잠금 순서는 추가와 같다. 실제로 지웠을 때만 이력을 남기고 true, 없으면 false.
+create or replace function public.fn_extra_class_remove(p_student uuid, p_class uuid, p_actor uuid, p_tenant uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path to 'public', 'pg_temp'
+as $$
+#variable_conflict use_column
+declare
+  v_year integer;
+  v_enr public.student_enrollments;
+  v_teacher uuid;
+  v_proxy uuid;
+  v_rows integer;
+begin
+  select t.school_year into v_year from public.tenants t where t.id = p_tenant for share;
+  if v_year is null then
+    raise exception 'enrollment not found' using errcode = 'WC081';
+  end if;
+
+  select e.* into v_enr
+    from public.student_enrollments e
+   where e.student_id = p_student and e.tenant_id = p_tenant and e.school_year = v_year
+     for update;
+  if not found then
+    raise exception 'enrollment not found' using errcode = 'WC081';
+  end if;
+
+  delete from public.student_extra_classes x
+   where x.student_id = p_student and x.school_year = v_year and x.class_id = p_class;
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    return false;
+  end if;
+
+  select a.teacher_id, a.proxy_session_id into v_teacher, v_proxy from public.fn_console_actor(p_actor) a;
+  insert into public.enrollment_changes (
+    tenant_id, student_id, school_year, kind, status,
+    from_grade, from_class_id,
+    requested_by, decided_by, decided_teacher_id, proxy_session_id, decided_at
+  ) values (
+    p_tenant, p_student, v_year, 'extra_remove', 'applied',
+    v_enr.grade, p_class,
+    p_actor, p_actor, v_teacher, v_proxy, now()
+  );
+  return true;
+end;
+$$;
+
+revoke all on function public.fn_extra_class_remove(uuid, uuid, uuid, uuid) from public, anon, authenticated;
+grant execute on function public.fn_extra_class_remove(uuid, uuid, uuid, uuid) to service_role;
