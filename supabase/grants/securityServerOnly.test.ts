@@ -93,3 +93,65 @@ describe("직접 입력 활동 120개 한도는 DB 트리거가 센다", () => {
     );
   });
 });
+
+// 학생 추가 반(QA65). 동작은 scripts/b2b-extra-classes.spec.sql 이 CI 로컬 DB 에서 본다.
+describe("student_extra_classes 는 서버 전용이다", () => {
+  const extra = fs.readFileSync(
+    path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      "../migrations/20261210014635_extra_classes.sql",
+    ),
+    "utf8",
+  );
+
+  test("RLS 를 켜고 정책 없이 anon, authenticated 권한을 회수하고 service_role 만 접근한다", () => {
+    expect(extra).toContain(
+      "alter table public.student_extra_classes enable row level security;",
+    );
+    expect(extra).not.toMatch(
+      /create policy [^;]* on public\.student_extra_classes/,
+    );
+    expect(extra).toContain(
+      "revoke all on table public.student_extra_classes from anon;",
+    );
+    expect(extra).toContain(
+      "revoke all on table public.student_extra_classes from authenticated;",
+    );
+    expect(extra).toContain(
+      "grant all on table public.student_extra_classes to service_role;",
+    );
+  });
+
+  test("다른 서버 전용 표와 같이 QA 관리자 쓰기 차단 트리거를 단다", () => {
+    expect(extra).toContain(
+      "create or replace trigger trg_qa_admin_write_block before insert or delete or update on public.student_extra_classes for each statement execute function public.fn_block_qa_admin_write();",
+    );
+  });
+
+  test("반 FK 는 cascade 가 없고 학적 FK 만 cascade 다", () => {
+    expect(extra).toMatch(
+      /foreign key \(class_id, tenant_id, school_year\) references public\.classes \(id, tenant_id, school_year\),/,
+    );
+    expect(extra).toContain(
+      "references public.student_enrollments (student_id, school_year) on delete cascade",
+    );
+  });
+
+  test.each([
+    "fn_extra_class_add(uuid, uuid, uuid, uuid)",
+    "fn_extra_class_remove(uuid, uuid, uuid, uuid)",
+  ])("%s 는 service_role 만 실행한다", (fn) => {
+    expect(extra).toContain(
+      `revoke all on function public.${fn} from public, anon, authenticated;`,
+    );
+    expect(extra).toContain(
+      `grant execute on function public.${fn} to service_role;`,
+    );
+  });
+
+  test("학생 본인 정책은 extra_add, extra_remove 이력을 제외한다", () => {
+    expect(extra).toContain(
+      "using (student_id = auth.uid() and kind <> all (array['extra_add', 'extra_remove']));",
+    );
+  });
+});

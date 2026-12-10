@@ -69,6 +69,7 @@ const student = (n: number, over: Record<string, unknown> = {}) => ({
   groupName: null,
   className: "3",
   number: n,
+  extraClasses: [] as { classId: string; className: string }[],
   services: n === 1 ? allServices : noServices,
   serviceCount: n === 1 ? 6 : 0,
   urgency: n === 1 ? "mid" : null,
@@ -495,6 +496,8 @@ const detail = {
   joinedAt: "2026-03-02T12:00:00Z",
   lastSeenAt: null,
   flagged: false,
+  extraClasses: [],
+  canManageExtraClasses: false,
   summaries: {
     diagnosis: "학교생활 준비도 71",
     goal: null,
@@ -507,6 +510,7 @@ const detail = {
     grade: "고2",
     groupName: null,
     className: "3",
+    classId: "c3",
     number: 1,
     homeroomName: "박지훈",
   },
@@ -729,6 +733,69 @@ describe("QA 50 이름 옆 학년, 반 바꾸기 아이콘", () => {
 
     await screen.findByText("김서연");
     expect(screen.getAllByRole("button", { name: EDIT_NAME })).toHaveLength(1);
+  });
+});
+
+describe("QA65 추가 반 표시", () => {
+  const extras = [{ classId: "c5", className: "5" }];
+
+  afterEach(() => {
+    window.innerWidth = 1024;
+  });
+
+  it("표에서 추가 반이 있는 학생은 기본 반 표시와 추가 반 칩, 번호 미입력을 보인다", async () => {
+    stubPage({
+      [LIST_URL]: {
+        body: listBody([student(1, { extraClasses: extras }), student(2)]),
+      },
+    });
+    renderRoutes(routes, "/teacher/students");
+
+    const row = (await screen.findByText("김서연")).closest(
+      "tr",
+    ) as HTMLElement;
+    expect(within(row).getByText("기본 반")).toBeTruthy();
+    expect(within(row).getByText("추가 반 5")).toBeTruthy();
+    expect(within(row).getByText("번호 미입력")).toBeTruthy();
+    const plain = screen.getByText("이서준").closest("tr") as HTMLElement;
+    expect(within(plain).queryByText("기본 반")).toBeNull();
+    expect(
+      within(plain.parentElement as HTMLElement).getAllByText(/^추가 반/),
+    ).toHaveLength(1);
+  });
+
+  it("카드에서도 같은 표시를 보이고 추가 반이 없는 학생은 보이지 않는다", async () => {
+    window.innerWidth = 500;
+    stubPage({
+      [LIST_URL]: {
+        body: listBody([student(1, { extraClasses: extras }), student(2)]),
+      },
+    });
+    renderRoutes(routes, "/teacher/students");
+
+    const card = (await screen.findByText("김서연")).closest(
+      "li",
+    ) as HTMLElement;
+    expect(within(card).getByText("기본 반")).toBeTruthy();
+    expect(within(card).getByText("추가 반 5")).toBeTruthy();
+    expect(within(card).getByText("번호 미입력")).toBeTruthy();
+    const plain = screen.getByText("이서준").closest("li") as HTMLElement;
+    expect(within(plain).queryByText("기본 반")).toBeNull();
+    expect(within(plain).queryByText(/^추가 반/)).toBeNull();
+    expect(within(plain).queryByText(/번호 미입력/)).toBeNull();
+  });
+
+  it("추가 반으로만 속한 학생 줄(canEdit false)에는 편집 버튼이 없다", async () => {
+    stubPage({
+      [LIST_URL]: {
+        body: listBody([student(1, { extraClasses: extras, canEdit: false })]),
+      },
+    });
+    renderRoutes(routes, "/teacher/students");
+
+    await screen.findByText("김서연");
+    expect(screen.queryByRole("button", { name: EDIT_NAME })).toBeNull();
+    expect(screen.getByText("추가 반 5")).toBeTruthy();
   });
 });
 

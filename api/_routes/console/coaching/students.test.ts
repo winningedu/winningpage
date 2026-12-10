@@ -85,6 +85,7 @@ beforeEach(() => {
       f,
     );
   kit.state.rows.class_groups = () => [];
+  kit.state.rows.student_extra_classes = () => [];
   kit.state.rows.profiles = (f) =>
     matchRows(
       [
@@ -162,6 +163,50 @@ describe("GET /api/console/coaching/students", () => {
     expect(body.students.map((s) => [s.studentId, s.name])).toEqual([
       ["s3", "이서준"],
     ]);
+  });
+
+  test("a homeroom whose class is only an extra class of a student sees that student once", async () => {
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-B"],
+    });
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            school_year: 2026,
+            student_id: "s1",
+            class_id: "c-B",
+          },
+        ],
+        f,
+      );
+    const body = await ok();
+    expect(body.students.map((s) => [s.studentId, s.classId])).toEqual([
+      ["s1", "c-A"],
+      ["s3", "c-B"],
+    ]);
+  });
+
+  test("a homeroom with neither a primary nor an extra class sees no student", async () => {
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-none"],
+    });
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            school_year: 2026,
+            student_id: "s1",
+            class_id: "c-B",
+          },
+        ],
+        f,
+      );
+    expect((await ok()).students).toEqual([]);
   });
 
   test("the first student to open is the first one who uses both the diagnosis and the goal service, else the first student", async () => {

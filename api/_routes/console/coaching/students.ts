@@ -38,7 +38,12 @@ export const coachingStudents = consoleFactory
       const actor = c.var.consoleActor;
       const admin = c.var.supabaseAdmin;
 
-      const scoped = await loadScopedStudents(admin, actor);
+      const scoped = await loadScopedStudents(
+        admin,
+        actor,
+        {},
+        { includeExtra: true },
+      );
       // q 는 실명으로 이름을 가리기 전에 서버에서 거른다.
       const q = c.req.valid("query").q?.trim().toLowerCase();
       const ids = scoped.map((s) => s.studentId);

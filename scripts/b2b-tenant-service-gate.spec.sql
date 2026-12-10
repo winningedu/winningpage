@@ -418,11 +418,24 @@ select pg_temp.expect_text('join: 옮긴 뒤 서비스는 outside_period 로 막
   (select s.deny_reason from public.fn_tenant_usage_state(pg_temp.fx('cj4'), 'selfeval') s), 'outside_period');
 
 -- ---------------------------------------------------------------------
--- 기타 학적 행을 지워도 되는지: student_enrollments.id 를 가리키는 외래키가 없어야 한다(결정 98.11)
--- 생기면 이 스펙이 깨져 fn_catch_all_join_tenant 의 삭제를 다시 따져 보게 된다.
+-- 기타 학적 행을 지워도 되는지: student_enrollments 를 가리키는 외래키는 알려진 하나뿐이어야 한다(결정 98.11)
+-- 알려진 하나: student_extra_classes(student_id, school_year) on delete cascade (QA65, 2026-12-10 다시 따져 봄).
+-- 기관을 옮기며 fn_catch_all_join_tenant 가 기타 학적 행을 지우면 추가 반도 함께 지워져 새 기관에서 추가 반 없이 시작한다.
+-- 이것이 의도한 동작이다(scripts/b2b-extra-classes.spec.sql '기관을 옮기면 추가 반이 없다', '소속을 해제하면 추가 반이 없다').
+-- 이 밖의 외래키가 생기면 이 스펙이 깨져 fn_catch_all_join_tenant 의 삭제를 다시 따져 보게 된다.
 -- ---------------------------------------------------------------------
-select pg_temp.expect_int('student_enrollments 를 참조하는 외래키가 없다',
-  (select count(*) from pg_constraint where contype = 'f' and confrelid = 'public.student_enrollments'::regclass), 0);
+select pg_temp.expect_int('student_enrollments 를 참조하는 외래키는 student_extra_classes 것뿐이다',
+  (select count(*) from pg_constraint
+    where contype = 'f' and confrelid = 'public.student_enrollments'::regclass
+      and conrelid <> 'public.student_extra_classes'::regclass), 0);
+select pg_temp.expect_int('student_extra_classes 의 student_enrollments 외래키는 하나뿐이다',
+  (select count(*) from pg_constraint
+    where contype = 'f' and confrelid = 'public.student_enrollments'::regclass
+      and conrelid = 'public.student_extra_classes'::regclass), 1);
+select pg_temp.expect_int('그 하나는 on delete cascade 다',
+  (select count(*) from pg_constraint
+    where contype = 'f' and confrelid = 'public.student_enrollments'::regclass
+      and conrelid = 'public.student_extra_classes'::regclass and confdeltype = 'c'), 1);
 
 -- ---------------------------------------------------------------------
 -- 실패 횟수 제한은 사용자별 잠금 안에서 센다(동시 요청이 같은 횟수를 보고 모두 통과하지 못하게)

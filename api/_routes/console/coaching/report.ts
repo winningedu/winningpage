@@ -421,7 +421,9 @@ export const coachingReport = consoleFactory
     const actor = c.var.consoleActor;
     const admin = c.var.supabaseAdmin;
     const { studentId, service, itemId, period } = c.req.valid("query");
-    await requireScopedEnrollment(admin, actor, studentId);
+    await requireScopedEnrollment(admin, actor, studentId, {
+      includeExtra: true,
+    });
 
     const used =
       (await loadServiceUsage(admin, [studentId])).get(studentId) ?? [];

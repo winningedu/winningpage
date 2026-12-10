@@ -177,7 +177,9 @@ export const coachingReportPdf = consoleFactory
       );
     }
 
-    await requireScopedEnrollment(admin, actor, studentId);
+    await requireScopedEnrollment(admin, actor, studentId, {
+      includeExtra: true,
+    });
     const used =
       (await loadServiceUsage(admin, [studentId])).get(studentId) ?? [];
     const report = used.includes("diagnosis")

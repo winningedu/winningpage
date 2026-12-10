@@ -23,6 +23,11 @@ import {
   readAll,
 } from "../../_lib/console/directory.js";
 import { gradeFilterMatches } from "../../_lib/console/enrollmentInput.js";
+import {
+  loadExtraClasses,
+  loadStudentIdsWithExtraIn,
+  readByStudentChunks,
+} from "../../_lib/console/extraClasses.js";
 import { rateBucket } from "../../_lib/console/goalRate.js";
 import { loadGoalStatus } from "../../_lib/console/goalStatus.js";
 import {
@@ -61,6 +66,14 @@ type PendingRow = Pick<
   Tables<"roster_pending_students">,
   "id" | "name" | "grade" | "class_id" | "number"
 >;
+
+/** 목록 거름이 보는 한 줄. extraClassIds 는 재학생만 갖는다. */
+interface PassInput {
+  grade: string | null;
+  classId: string | null;
+  name: string;
+  extraClassIds?: string[];
+}
 
 const COLUMNS = "student_id, grade, class_id, number, version";
 const PENDING_COLUMNS = "id, name, grade, class_id, number";
@@ -175,7 +188,7 @@ export const students = consoleFactory
     if (thresholdRead.error) throw new Error("tenant threshold lookup failed");
     const thresholds = resolveThresholds(thresholdRead.data);
     // 가입 전 명단 줄은 학년도만 있으면 읽을 수 있어 재학생 읽기와 함께 시작한다.
-    const [current, pendingAll] = await Promise.all([
+    const [primary, pendingAll, extraOnlyIds] = await Promise.all([
       readAll<EnrollmentRow>(admin, "student_enrollments", COLUMNS, (query) =>
         scopeQuery(query, actor, { classColumn: "class_id" })
           .eq("school_year", schoolYear)
@@ -191,7 +204,41 @@ export const students = consoleFactory
             schoolYear,
           ),
       ),
+      // 담임은 추가 반으로만 맡은 학생도 본다. 그 학생의 학적(주 학급)은 담당 학급 밖이라 따로 읽는다.
+      actor.kind === "homeroom"
+        ? loadStudentIdsWithExtraIn(
+            admin,
+            actor.tenantId,
+            schoolYear,
+            actor.classIds,
+          )
+        : Promise.resolve([]),
     ]);
+    const known = new Set(primary.map((e) => e.student_id));
+    const extraOnly = await readByStudentChunks(
+      extraOnlyIds.filter((id) => !known.has(id)),
+      (chunk) =>
+        readAll<EnrollmentRow>(admin, "student_enrollments", COLUMNS, (query) =>
+          query
+            .eq("tenant_id", actor.tenantId)
+            .eq("school_year", schoolYear)
+            .eq("status", "active")
+            .in("student_id", chunk),
+        ),
+    );
+    const current = [...primary, ...extraOnly];
+    const extraClassIdsOf = new Map<string, string[]>();
+    for (const link of await loadExtraClasses(
+      admin,
+      actor.tenantId,
+      schoolYear,
+      current.map((e) => e.student_id),
+    )) {
+      extraClassIdsOf.set(link.student_id, [
+        ...(extraClassIdsOf.get(link.student_id) ?? []),
+        link.class_id,
+      ]);
+    }
     const profiles = await loadProfiles(
       admin,
       current.map((e) => e.student_id),
@@ -231,19 +278,20 @@ export const students = consoleFactory
       "student_id" in r;
     const keyOf = (r: EnrollmentRow | PendingRow) =>
       isEnrollment(r) ? r.student_id : r.id;
-    const passes = (x: {
-      grade: string | null;
-      classId: string | null;
-      name: string;
-    }) =>
+    const passes = (x: PassInput) =>
       gradeFilterMatches(
         grade,
         x.grade,
         x.classId ? classes.get(x.classId)?.grade : undefined,
       ) &&
-      (!classId || x.classId === classId) &&
+      // 주 학급이나 추가 반 어느 쪽이든 맞으면 보인다.
+      (!classId ||
+        x.classId === classId ||
+        x.extraClassIds?.includes(classId) === true) &&
       (!groupId ||
-        (x.classId !== null && classes.get(x.classId)?.groupId === groupId)) &&
+        [x.classId, ...(x.extraClassIds ?? [])].some(
+          (id) => id !== null && classes.get(id)?.groupId === groupId,
+        )) &&
       (!q || nameMatchesQuery(actor, x.name, q));
     const compareRows = (
       a: EnrollmentRow | PendingRow,
@@ -258,7 +306,12 @@ export const students = consoleFactory
       (a.number ?? 100) - (b.number ?? 100) ||
       keyOf(a).localeCompare(keyOf(b));
     const matches = current.filter((e) =>
-      passes({ grade: e.grade, classId: e.class_id, name: nameOf(e) }),
+      passes({
+        grade: e.grade,
+        classId: e.class_id,
+        name: nameOf(e),
+        extraClassIds: extraClassIdsOf.get(e.student_id) ?? [],
+      }),
     );
     matches.sort(compareRows);
 
@@ -369,6 +422,7 @@ export const students = consoleFactory
             classId: e.class_id,
             className: pendingClass?.name ?? null,
             number: e.number,
+            extraClasses: [],
             services: serviceFlags([]),
             serviceCount: 0,
             urgency: null,
@@ -391,6 +445,14 @@ export const students = consoleFactory
           classId: e.class_id,
           className: cls?.name ?? null,
           number: e.number,
+          extraClasses: (extraClassIdsOf.get(e.student_id) ?? []).flatMap(
+            (id) => {
+              const extraClass = classes.get(id);
+              return extraClass
+                ? [{ classId: id, className: extraClass.name }]
+                : [];
+            },
+          ),
           services: serviceFlags(used),
           serviceCount: used.length,
           urgency: extras.diagnosis.get(e.student_id)?.urgency ?? null,
@@ -398,7 +460,11 @@ export const students = consoleFactory
           weeklyGoalLevel: weeklyGoalLevel(extras.rates.get(e.student_id)),
           specialReasons: extras.reasonsOf(e.student_id),
           // 학적 수정 API 가 허용하는 행위자만(담임, 학교 관리자, 읽기 전용이 아닌 본사 대행). 읽기 전용 대행은 쓰기가 403 이다.
-          canEdit: !actor.readOnly,
+          // 담임은 주 학급 학생만 고칠 수 있고, 추가 반으로만 맡은 학생은 보기만 한다.
+          canEdit:
+            !actor.readOnly &&
+            (actor.kind !== "homeroom" ||
+              (e.class_id !== null && actor.classIds.includes(e.class_id))),
           enrollmentVersion: e.version,
         };
       }),

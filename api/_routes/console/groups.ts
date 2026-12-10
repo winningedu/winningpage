@@ -1,6 +1,8 @@
 // GET /api/console/groups
-//   그룹 목록(W11). { groups: [{ id, name, studentCount }] }. studentCount 는 올해 학급의 재학생 수로
-//   fn_group_soft_delete 가 막는 기준과 같다. 삭제된 그룹은 빼고 이름순이다.
+//   그룹 목록(W11). { groups: [{ id, name, studentCount }] }. studentCount 는 올해 재학생 중 주 학급이나
+//   추가 반(student_extra_classes) 이 그 그룹의 학급인 학생 수로, 한 학생은 그룹마다 한 번만 세며
+//   fn_group_soft_delete 가 막는 기준과 같다. 주 학급은 한 그룹, 추가 반은 다른 그룹이어도 두 그룹에 각각 센다.
+//   삭제된 그룹은 빼고 이름순이다.
 // POST /api/console/groups  { name }
 //
 // 그룹 만들기(W11). 학교 관리자와 본사 대행만, 기관은 행위자에서 정한다.
@@ -33,7 +35,7 @@ export const groups = consoleFactory
     const actor = c.var.consoleActor;
     const admin = c.var.supabaseAdmin;
     const { schoolYear } = await loadTenant(admin, actor.tenantId);
-    const [groupRows, classes, enrollments] = await Promise.all([
+    const [groupRows, classes, enrollments, extraClasses] = await Promise.all([
       readAll<Pick<Tables<"class_groups">, "id" | "name" | "deleted_at">>(
         admin,
         "class_groups",
@@ -46,22 +48,36 @@ export const groups = consoleFactory
         "id, group_id",
         (q) => q.eq("tenant_id", actor.tenantId).eq("school_year", schoolYear),
       ),
-      readAll<Pick<Tables<"student_enrollments">, "class_id">>(
+      readAll<Pick<Tables<"student_enrollments">, "class_id" | "student_id">>(
         admin,
         "student_enrollments",
-        "class_id",
+        "class_id, student_id",
         (q) =>
           q
             .eq("tenant_id", actor.tenantId)
             .eq("school_year", schoolYear)
             .eq("status", "active"),
       ),
+      readAll<Pick<Tables<"student_extra_classes">, "class_id" | "student_id">>(
+        admin,
+        "student_extra_classes",
+        "class_id, student_id",
+        (q) => q.eq("tenant_id", actor.tenantId).eq("school_year", schoolYear),
+      ),
     ]);
     const groupOfClass = new Map(classes.map((cls) => [cls.id, cls.group_id]));
-    const counts = new Map<string, number>();
-    for (const e of enrollments) {
-      const groupId = e.class_id ? groupOfClass.get(e.class_id) : null;
-      if (groupId) counts.set(groupId, (counts.get(groupId) ?? 0) + 1);
+    const students = new Map<string, Set<string>>();
+    const add = (classId: string | null, studentId: string) => {
+      const groupId = classId ? groupOfClass.get(classId) : null;
+      if (!groupId) return;
+      const set = students.get(groupId) ?? new Set<string>();
+      set.add(studentId);
+      students.set(groupId, set);
+    };
+    for (const e of enrollments) add(e.class_id, e.student_id);
+    const active = new Set(enrollments.map((e) => e.student_id));
+    for (const x of extraClasses) {
+      if (active.has(x.student_id)) add(x.class_id, x.student_id);
     }
     return c.json({
       groups: groupRows
@@ -69,7 +85,7 @@ export const groups = consoleFactory
         .map((g) => ({
           id: g.id,
           name: g.name,
-          studentCount: counts.get(g.id) ?? 0,
+          studentCount: students.get(g.id)?.size ?? 0,
         }))
         .sort((a, b) => a.name.localeCompare(b.name, "ko")),
     } satisfies z.output<typeof groupsResponseSchema>);

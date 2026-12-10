@@ -20,8 +20,10 @@ export const gradeClassOf = (
     gradeLabel,
   );
 
+export const NO_NUMBER_LABEL = "번호 미입력";
+
 export const numberOf = (row: StudentRow): string =>
-  row.number === null ? "번호 미입력" : `${row.number}번`;
+  row.number === null ? NO_NUMBER_LABEL : `${row.number}번`;
 
 /** 2026-03-02 를 2026.03.02 로. */
 export const joinedLabel = (joinedAt: string | null): string =>

@@ -138,7 +138,7 @@ export default function GroupManager() {
               </DialogTitle>
               <p className="text-app-body text-ink-strong">
                 {blocked
-                  ? `소속 학생이 ${target.studentCount}명 있어 지울 수 없어요. 학생정보편집에서 학생의 그룹을 먼저 바꿔 주세요`
+                  ? `소속 학생이 ${target.studentCount}명 있어 지울 수 없어요. 학생정보편집에서 학생의 그룹을 먼저 바꿔 주세요. 추가 반으로만 속한 학생은 학생 관리에서 추가 반을 빼 주세요`
                   : "소속 학생이 없는 그룹이에요. 삭제하면 학생정보편집, 담당반배정, 필터의 보기에서 빠져요"}
               </p>
               <div className="flex justify-end gap-2">

@@ -12,6 +12,7 @@ import Chip from "../Chip";
 import NameCell from "../NameCell";
 import { useGradeLabel } from "../useConsoleMe";
 import EditIconButton from "./EditIconButton";
+import { BaseClassMark, ExtraClassLines } from "./ExtraClasses";
 import RateCell from "./RateCell";
 import ServiceIcons from "./ServiceIcons";
 import SpecialReasons from "./SpecialReasons";
@@ -87,10 +88,14 @@ export default function StudentTable({
                 )}
               </TableCell>
               <TableCell>
-                <span className="flex items-center gap-2 text-app-label text-ink">
-                  <span>{gradeClassOf(row, academy, gradeLabel)}</span>
-                  <span aria-hidden className="h-3 w-px bg-border" />
-                  <span>{numberOf(row)}</span>
+                <span className="flex flex-col items-start gap-1">
+                  <span className="flex items-center gap-2 text-app-label text-ink">
+                    <span>{gradeClassOf(row, academy, gradeLabel)}</span>
+                    <span aria-hidden className="h-3 w-px bg-border" />
+                    <span>{numberOf(row)}</span>
+                    <BaseClassMark row={row} />
+                  </span>
+                  <ExtraClassLines row={row} />
                 </span>
               </TableCell>
               <TableCell>

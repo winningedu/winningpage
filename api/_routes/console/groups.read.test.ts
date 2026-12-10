@@ -24,10 +24,12 @@ import { app } from "../app.js";
 const route = { app, path: "/api/console/groups" };
 const get = () => callRoute(route, { method: "GET" });
 
+let studentSeq = 0;
 const enrollment = (
   classId: string | null,
   over: Record<string, unknown> = {},
 ) => ({
+  student_id: `s-${++studentSeq}`,
   tenant_id: "tenant-1",
   school_year: 2026,
   status: "active",
@@ -35,7 +37,24 @@ const enrollment = (
   ...over,
 });
 
+const extra = (
+  studentId: string,
+  classId: string,
+  over: Record<string, unknown> = {},
+) => ({
+  student_id: studentId,
+  class_id: classId,
+  tenant_id: "tenant-1",
+  school_year: 2026,
+  ...over,
+});
+
+const withExtras = (rows: Record<string, unknown>[]) => {
+  kit.state.rows.student_extra_classes = (f) => matchRows(rows, f);
+};
+
 beforeEach(() => {
+  studentSeq = 0;
   kit.state = createKitState();
   kit.state.actor = schoolAdminActor();
   kit.state.rows.tenants = () => ({ school_year: 2026, org_type: "학원" });
@@ -97,6 +116,7 @@ beforeEach(() => {
       ],
       f,
     );
+  withExtras([]);
 });
 
 describe("GET /api/console/groups", () => {
@@ -111,6 +131,79 @@ describe("GET /api/console/groups", () => {
         { id: "g-a", name: "A레벨", studentCount: 3 },
         { id: "g-b", name: "B레벨", studentCount: 0 },
       ],
+    });
+  });
+
+  test("counts a student whose only link to the group is an extra class", async () => {
+    // s-6 is a primary student of the ungrouped class c-none
+    withExtras([extra("s-6", "c-a1")]);
+
+    const r = await get();
+
+    expect(r.body).toEqual({
+      groups: [
+        { id: "g-a", name: "A레벨", studentCount: 4 },
+        { id: "g-b", name: "B레벨", studentCount: 0 },
+      ],
+    });
+  });
+
+  test("counts a student once when the primary and an extra class are in the same group", async () => {
+    // s-1 is primary in c-a1; the extra c-a2 is the same group
+    withExtras([extra("s-1", "c-a2")]);
+
+    const r = await get();
+
+    expect(r.body).toMatchObject({
+      groups: [{ id: "g-a", studentCount: 3 }, { id: "g-b" }],
+    });
+  });
+
+  test("counts a student in each group when the primary and the extra class are in different groups", async () => {
+    kit.state.rows.classes = (f) =>
+      matchRows(
+        [
+          {
+            id: "c-a1",
+            tenant_id: "tenant-1",
+            school_year: 2026,
+            group_id: "g-a",
+          },
+          {
+            id: "c-b1",
+            tenant_id: "tenant-1",
+            school_year: 2026,
+            group_id: "g-b",
+          },
+        ],
+        f,
+      );
+    kit.state.rows.student_enrollments = (f) =>
+      matchRows([enrollment("c-a1"), enrollment("c-b1")], f);
+    withExtras([extra("s-1", "c-b1")]);
+
+    const r = await get();
+
+    expect(r.body).toEqual({
+      groups: [
+        { id: "g-a", name: "A레벨", studentCount: 1 },
+        { id: "g-b", name: "B레벨", studentCount: 2 },
+      ],
+    });
+  });
+
+  test("ignores extra classes of inactive students and of other years", async () => {
+    // s-4 graduated, s-5 is a 2025 row
+    withExtras([
+      extra("s-4", "c-a1"),
+      extra("s-5", "c-a1", { school_year: 2025 }),
+      extra("s-6", "c-a1", { tenant_id: "tenant-2" }),
+    ]);
+
+    const r = await get();
+
+    expect(r.body).toMatchObject({
+      groups: [{ id: "g-a", studentCount: 3 }, { id: "g-b" }],
     });
   });
 

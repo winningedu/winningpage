@@ -68,6 +68,10 @@ const studentRowSchema = z.object({
   classId: z.string().nullable(),
   className: z.string().nullable(),
   number: z.number().nullable(),
+  /** 주 학급 밖의 추가 반. 없으면 빈 배열. */
+  extraClasses: z.array(
+    z.object({ classId: z.string(), className: z.string() }),
+  ),
   services: z.record(serviceKeySchema, z.boolean()),
   serviceCount: z.number(),
   urgency: urgencySchema.nullable(),

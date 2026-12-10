@@ -135,6 +135,7 @@ beforeEach(() => {
       f,
     );
   kit.state.rows.teacher_memos = (f) => matchRows(MEMOS, f);
+  kit.state.rows.student_extra_classes = () => [];
 });
 
 describe("GET /api/console/memos", () => {
@@ -162,6 +163,37 @@ describe("GET /api/console/memos", () => {
         canDelete: false,
       }),
     ]);
+  });
+
+  test("a homeroom of an extra class of the student reads only the current school year memos like a primary homeroom, a teacher with neither class is 404", async () => {
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            student_id: "s2",
+            school_year: 2026,
+            class_id: "c-A",
+          },
+        ],
+        f,
+      );
+    kit.state.rows.teacher_memos = (f) =>
+      matchRows(
+        [...MEMOS, memo({ id: "m9", student_id: "s2", school_year: 2025 })],
+        f,
+      );
+
+    expect((await memosOf({ studentId: "s2" })).map((m) => m.id)).toEqual([
+      "m4",
+    ]);
+
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-Z"],
+      teacher_id: "t-home",
+    });
+    expect((await get({ studentId: "s2" })).status).toBe(404);
   });
 
   test("a homeroom does not see memos of a past school year", async () => {
@@ -288,6 +320,45 @@ describe("POST /api/console/memos", () => {
     const r = await post(body({ studentId: "s2" }));
     expect(r.status).toBe(404);
     expect(r.body).toMatchObject({ code: "NOT_FOUND" });
+    expect(kit.state.inserts).toEqual([]);
+  });
+
+  test("a homeroom of an extra class of the student writes a memo for the current school year, a teacher with neither class is 404 and writes nothing", async () => {
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            student_id: "s2",
+            school_year: 2026,
+            class_id: "c-A",
+          },
+        ],
+        f,
+      );
+    kit.state.rows.teacher_memos = (f) =>
+      matchRows(
+        [memo({ id: "new", student_id: "s2", body: "오늘 상담 내용" })],
+        f,
+      );
+
+    const r = await post(body({ studentId: "s2" }));
+    expect(r.status).toBe(200);
+    expect(
+      kit.state.inserts.find((i) => i.table === "teacher_memos")?.row,
+    ).toMatchObject({
+      student_id: "s2",
+      author_teacher_id: "t-home",
+      school_year: 2026,
+    });
+
+    kit.state.inserts.length = 0;
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-Z"],
+      teacher_id: "t-home",
+    });
+    expect((await post(body({ studentId: "s2" }))).status).toBe(404);
     expect(kit.state.inserts).toEqual([]);
   });
 

@@ -4,6 +4,7 @@ import Chip from "../Chip";
 import NameCell from "../NameCell";
 import { useGradeLabel } from "../useConsoleMe";
 import EditIconButton from "./EditIconButton";
+import { BaseClassMark, ExtraClassLines } from "./ExtraClasses";
 import RateCell from "./RateCell";
 import ServiceIcons from "./ServiceIcons";
 import SpecialReasons from "./SpecialReasons";
@@ -53,9 +54,11 @@ export default function StudentCards({
                   className="flex flex-col gap-1 text-left"
                 >
                   <NameCell name={row.displayName} />
-                  <span className="text-app-caption text-ink">
+                  <span className="flex flex-wrap items-center gap-2 text-app-caption text-ink">
                     {`${gradeClassOf(row, academy, gradeLabel)} ${numberOf(row)}`}
+                    <BaseClassMark row={row} />
                   </span>
+                  <ExtraClassLines row={row} />
                   <span className="text-app-caption text-ink-sub">
                     {joinedLabel(row.joinedAt)}
                   </span>
