@@ -157,10 +157,17 @@ function serve({
   profile = PROFILE as Record<string, unknown>,
   order = ORDER,
   item = ITEM,
+  couponDiscountAmount = 0,
 } = {}) {
   mocks.get.mockImplementation(async (path: string) => {
     if (path === "mypage/profile") return profile;
-    if (path === "checkout/order") return { order, items: [item] };
+    if (path === "checkout/order") {
+      return {
+        order,
+        items: [item],
+        coupon_discount_amount: couponDiscountAmount,
+      };
+    }
     if (path === "checkout/usable-coupons") {
       return { items: coupons, stackable: { c1: false } };
     }
@@ -228,7 +235,7 @@ describe("ParentCheckout 서버 호출", () => {
         });
       }
       if (path === "checkout/payment-agreement") return { agreed: true };
-      return { order: ORDER, items: [ITEM] };
+      return { order: ORDER, items: [ITEM], coupon_discount_amount: 0 };
     });
     renderCheckout();
 
@@ -460,6 +467,10 @@ describe("ParentCheckout 서버 호출", () => {
 describe("ParentCheckout 상품 목록과 금액 요약", () => {
   const summaryTerms = () =>
     screen.getAllByRole("term").map((term) => term.textContent);
+  const summaryRows = () =>
+    screen
+      .getAllByRole("term")
+      .map((term) => [term.textContent, term.nextElementSibling?.textContent]);
 
   it("할인이 없으면 총 결제 금액만 보인다", async () => {
     serve();
@@ -479,6 +490,29 @@ describe("ParentCheckout 상품 목록과 금액 요약", () => {
       "장기이용 할인",
       "쿠폰 할인",
       "총 결제 금액",
+    ]);
+  });
+
+  it("재개 화면은 이미 적용된 쿠폰을 장기이용 할인과 따로 보인다", async () => {
+    serve({
+      order: {
+        ...ORDER,
+        approval_status: "approved",
+        list_amount: 12000,
+        discount_amount: 3000,
+        amount: 9000,
+      },
+      item: { ...ITEM, list_price: 12000 },
+      couponDiscountAmount: 1000,
+    });
+    renderCheckout();
+    await payButton();
+
+    expect(summaryRows()).toEqual([
+      ["정가 합계", "12,000원"],
+      ["장기이용 할인", "-2,000원"],
+      ["쿠폰 할인", "-1,000원"],
+      ["총 결제 금액", "9,000원"],
     ]);
   });
 

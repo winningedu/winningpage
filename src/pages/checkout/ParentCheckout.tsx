@@ -238,6 +238,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
     orderItems,
     orderError,
     orderLoading,
+    couponDiscountAmount,
     isResume,
     approvedOrder,
     setApprovedOrder,
@@ -494,9 +495,15 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
   const displayListAmount = hasChanged
     ? selectedListTotal
     : (order?.list_amount ?? 0);
+  // 재개 모드는 order.discount_amount 에 쿠폰이 이미 들어 있어 서버가 준 쿠폰 합으로 가른다.
   const displayDiscountAmount = hasChanged
     ? selectedDiscount
-    : (order?.discount_amount ?? 0);
+    : isResume
+      ? Math.max(0, (order?.discount_amount ?? 0) - couponDiscountAmount)
+      : (order?.discount_amount ?? 0);
+  const displayCouponDiscount = isResume
+    ? couponDiscountAmount
+    : couponDiscount;
 
   function toggleCoupon(id: string) {
     setAmountMismatch(false);
@@ -1113,7 +1120,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
               <PriceSummary
                 listTotal={displayListAmount}
                 productDiscount={displayDiscountAmount}
-                couponDiscount={couponDiscount}
+                couponDiscount={displayCouponDiscount}
                 total={displayAmount}
               />
 

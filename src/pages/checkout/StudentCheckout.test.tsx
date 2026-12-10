@@ -118,7 +118,7 @@ function serve(
 ) {
   mocks.get.mockImplementation(async (path: string) => {
     if (path === "mypage/profile") return profile;
-    return { order, items: [ITEM] };
+    return { order, items: [ITEM], coupon_discount_amount: 0 };
   });
 }
 

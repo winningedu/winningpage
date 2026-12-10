@@ -74,6 +74,7 @@ export function useEnrollmentOrder(orderId: string) {
     order,
     orderItems,
     orderError,
+    couponDiscountAmount: query.data?.coupon_discount_amount ?? 0,
     orderLoading: query.isPending,
     isResume,
     approvedOrder: respondedOrder ?? resumedOrder,
