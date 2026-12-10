@@ -303,4 +303,36 @@ select pg_temp.expect_detail('추가 반 학생이 빠지면 주 학급의 s1 �
   format('select public.fn_group_soft_delete(%L, %L, %L)', (select id from grp), pg_temp.fx('actor'), pg_temp.fx('ta')),
   'WC086', '1');
 
+-- ---------------------------------------------------------------------
+-- RLS: 학생은 추가 반 이력을 읽지 못하고, 테이블은 anon, authenticated 가 건드리지 못한다
+-- ---------------------------------------------------------------------
+insert into public.enrollment_changes (tenant_id, student_id, school_year, kind, status)
+  values (pg_temp.fx('ta'), pg_temp.fx('s1'), pg_temp.year(), 'admin_direct', 'applied');
+select pg_temp.expect_int('기준: s1 의 extra 이력은 서버 쪽에 있다',
+  (select count(*) from public.enrollment_changes where student_id = pg_temp.fx('s1') and kind like 'extra\_%'), 3);
+grant execute on function pg_temp.expect_error(text, text, text) to anon, authenticated;
+grant execute on function pg_temp.expect_int(text, bigint, bigint) to authenticated;
+select set_config('request.jwt.claim.sub', pg_temp.fx('s1')::text, true);
+set local role authenticated;
+select pg_temp.expect_int('학생 s1 은 extra_add, extra_remove 이력을 읽지 못한다',
+  (select count(*) from public.enrollment_changes where kind like 'extra\_%'), 0);
+select pg_temp.expect_int('학생 s1 은 다른 kind 의 본인 이력은 그대로 읽는다',
+  (select count(*) from public.enrollment_changes where kind = 'admin_direct'), 1);
+select pg_temp.expect_error('authenticated 는 추가 반 테이블을 읽지 못한다',
+  $$select count(*) from public.student_extra_classes$$, '42501');
+select pg_temp.expect_error('authenticated 는 추가 반 테이블에 쓰지 못한다',
+  $$insert into public.student_extra_classes (tenant_id, student_id, school_year, class_id, created_by)
+    select tenant_id, student_id, school_year, class_id, student_id from public.student_extra_classes limit 1$$, '42501');
+reset role;
+set local role anon;
+select pg_temp.expect_error('anon 은 추가 반 테이블을 읽지 못한다',
+  $$select count(*) from public.student_extra_classes$$, '42501');
+reset role;
+select pg_temp.expect_text('service_role 에는 모든 권한, 추가 반 함수 실행도 service_role 만',
+  has_table_privilege('service_role', 'public.student_extra_classes', 'select,insert,update,delete')::text
+  || ':' || has_function_privilege('authenticated', 'public.fn_extra_class_add(uuid, uuid, uuid, uuid)', 'execute')::text
+  || ':' || has_function_privilege('anon', 'public.fn_extra_class_remove(uuid, uuid, uuid, uuid)', 'execute')::text
+  || ':' || has_function_privilege('service_role', 'public.fn_extra_class_add(uuid, uuid, uuid, uuid)', 'execute')::text,
+  'true:false:false:true');
+
 rollback;

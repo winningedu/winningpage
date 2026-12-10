@@ -30,6 +30,8 @@ revoke all on table public.student_extra_classes from anon;
 revoke all on table public.student_extra_classes from authenticated;
 grant all on table public.student_extra_classes to service_role;
 
+create or replace trigger trg_qa_admin_write_block before insert or delete or update on public.student_extra_classes for each statement execute function public.fn_block_qa_admin_write();
+
 -- 추가 반 이력 kind 를 더한다.
 alter table public.enrollment_changes drop constraint enrollment_changes_kind_check;
 alter table public.enrollment_changes
@@ -296,3 +298,9 @@ $$;
 
 revoke all on function public.fn_group_soft_delete(uuid, uuid, uuid) from public, anon, authenticated;
 grant execute on function public.fn_group_soft_delete(uuid, uuid, uuid) to service_role;
+
+-- 학생 본인은 추가 반 이력(extra_add, extra_remove)을 읽지 못한다. 교사와 관리자는 서버를 통해 읽는다.
+drop policy enrollment_changes_select_own on public.enrollment_changes;
+create policy enrollment_changes_select_own on public.enrollment_changes
+  for select to authenticated
+  using (student_id = auth.uid() and kind <> all (array['extra_add', 'extra_remove']));
