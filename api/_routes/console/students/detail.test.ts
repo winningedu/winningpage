@@ -148,6 +148,7 @@ beforeEach(() => {
   kit.state.rows.inquiry_sessions = () => [];
   kit.state.rows.diagnosis_reports = () => [];
   kit.state.rows.student_flags = () => [];
+  kit.state.rows.student_extra_classes = () => [];
   kit.state.rows.teacher_class_assignments = () => [];
   kit.state.rows.teachers = () => [];
   kit.state.rpc.fn_tenant_usage_state = (args) => ({
@@ -420,5 +421,30 @@ describe("GET /api/console/students/detail", () => {
         inquiry: null,
       },
     });
+  });
+
+  test("a homeroom teacher whose class is only an extra class of the student opens the detail", async () => {
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-B"],
+    });
+    expect((await get({ studentId: "s1" })).status).toBe(404);
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            student_id: "s1",
+            school_year: 2026,
+            class_id: "c-B",
+          },
+        ],
+        f,
+      );
+
+    const r = await get({ studentId: "s1" });
+
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ studentId: "s1" });
   });
 });

@@ -61,7 +61,9 @@ export const studentsDetail = consoleFactory
     const admin = c.var.supabaseAdmin;
     const { studentId } = c.req.valid("query");
 
-    const current = await requireScopedEnrollment(admin, actor, studentId);
+    const current = await requireScopedEnrollment(admin, actor, studentId, {
+      includeExtra: true,
+    });
 
     const [
       rows,
