@@ -12,6 +12,7 @@ import {
   formatProductNames,
   resolveOrderStatus,
   resolvePendingOrderStatus,
+  sortByStatusGroup,
 } from "./paymentRows";
 import ReceiptModal from "./ReceiptModal";
 import RefundNoticeModal from "./RefundNoticeModal";
@@ -146,7 +147,10 @@ export default function PaymentsTab({
           headers={STUDENT_HEADERS}
           showAmount={false}
           emptyText="아직 신청한 서비스가 없어요"
-          rows={orders.map((o) => ({
+          // 상태 묶음 순, 같은 묶음은 신청일 최신순. 서버는 신청일 최신순으로만 준다.
+          rows={sortByStatusGroup(orders, (o) =>
+            resolveStudentStatus(o, refunds),
+          ).map((o) => ({
             key: o.id,
             idFull: o.id,
             idText: formatOrderId(o.id),
