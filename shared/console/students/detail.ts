@@ -24,6 +24,7 @@ export const studentDetailResponseSchema = z.object({
   extraClasses: z.array(
     z.object({ classId: z.string(), className: z.string() }),
   ),
+  canManageExtraClasses: z.boolean(),
   summaries: z.record(serviceKeySchema, z.string().nullable()),
   history: z.array(slotSchema.extend({ schoolYear: z.number() })),
   services: z.record(serviceKeySchema, z.boolean()),

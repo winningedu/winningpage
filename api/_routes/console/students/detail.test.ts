@@ -490,4 +490,36 @@ describe("GET /api/console/students/detail", () => {
     });
     expect(studentDetailResponseSchema.safeParse(r.body).success).toBe(true);
   });
+
+  test("a student without extra classes has an empty extraClasses and the same primary fields", async () => {
+    const r = await get();
+
+    expect(r.body).toMatchObject({
+      extraClasses: [],
+      enrollment: { className: "3", number: 7 },
+      history: [{ schoolYear: 2026 }, { schoolYear: 2025 }],
+    });
+  });
+
+  test("canManageExtraClasses is true for a school admin and a writable HQ proxy, false for a homeroom teacher and a read-only proxy", async () => {
+    const flag = async () =>
+      (await get()).body as { canManageExtraClasses: boolean };
+    expect((await flag()).canManageExtraClasses).toBe(true);
+
+    kit.state.actor = schoolAdminActor({
+      kind: "hq_proxy",
+      teacher_id: null,
+      proxy_session_id: "proxy-1",
+    });
+    kit.state.rows.proxy_sessions = () => ({ reason: "support" });
+    expect((await flag()).canManageExtraClasses).toBe(true);
+    kit.state.rows.proxy_sessions = () => ({ reason: "read_only" });
+    expect((await flag()).canManageExtraClasses).toBe(false);
+
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-A"],
+    });
+    expect((await flag()).canManageExtraClasses).toBe(false);
+  });
 });

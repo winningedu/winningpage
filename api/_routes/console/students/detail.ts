@@ -147,6 +147,7 @@ export const studentsDetail = consoleFactory
       flagged: flags.length > 0,
       enrollment: { ...slotOf(current), homeroomName },
       summaries,
+      canManageExtraClasses: actor.kind !== "homeroom" && !actor.readOnly,
       extraClasses: extraLinks.flatMap((l) => {
         const cls = classes.get(l.class_id);
         return cls ? [{ classId: cls.id, className: cls.name }] : [];
