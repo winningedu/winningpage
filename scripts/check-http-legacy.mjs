@@ -18,6 +18,17 @@ import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
+/**
+ * @typedef {{ hono: boolean }} RuleContext
+ * @typedef {{
+ *   scope: string,
+ *   match: (call: ts.CallExpression, sf: ts.SourceFile, ctx: RuleContext) => boolean,
+ *   exempt?: RegExp,
+ * }} Rule
+ * @typedef {Record<string, { line: number, text: string }[]>} FileHits
+ * @typedef {Record<string, Record<string, number>>} Counts
+ */
+
 const BASELINE_PATH = "scripts/http-legacy.baseline.json";
 
 const CATEGORIES = [
@@ -41,14 +52,20 @@ const NOT_DB_RECEIVER =
   /^(Array|Buffer|Object|String|Set|Map|Promise|(U|Ui|I)nt(8|16|32)(Clamped)?Array|Float(32|64)Array|BigU?Int64Array)$/;
 const WRITE_METHODS = ["insert", "update", "upsert", "delete"];
 
+/**
+ * @param {ts.Node} node
+ * @param {(node: ts.Node) => void} fn
+ */
 function visit(node, fn) {
   fn(node);
   ts.forEachChild(node, (c) => visit(c, fn));
 }
 
 // X.from(...) 뒤에 이어 붙은 메서드 이름들
+/** @param {ts.CallExpression} call */
 function chainMethods(call) {
   const out = [];
+  /** @type {ts.Node} */
   let cur = call;
   while (
     ts.isPropertyAccessExpression(cur.parent) &&
@@ -62,6 +79,10 @@ function chainMethods(call) {
   return out;
 }
 
+/**
+ * @param {ts.CallExpression} call
+ * @param {ts.SourceFile} sf
+ */
 function isBrowserDb(call, sf) {
   const callee = call.expression;
   if (!ts.isPropertyAccessExpression(callee)) return false;
@@ -73,13 +94,21 @@ function isBrowserDb(call, sf) {
   const methods = chainMethods(call);
   return (
     methods.some((m) => m === "select" || WRITE_METHODS.includes(m)) ||
-    ts.isStringLiteralLike(call.arguments[0])
+    ts.isStringLiteralLike(/** @type {ts.Expression} */ (call.arguments[0]))
   );
 }
 
 // 호출을 감싼 함수의 매개변수 이름인지 본다.
+/**
+ * @param {string} name
+ * @param {ts.CallExpression} call
+ */
 function isParameter(name, call) {
-  for (let n = call.parent; n !== undefined; n = n.parent) {
+  for (
+    let n = /** @type {ts.Node | undefined} */ (call.parent);
+    n !== undefined;
+    n = n.parent
+  ) {
     if (
       ts.isFunctionLike(n) &&
       n.parameters.some((p) => ts.isIdentifier(p.name) && p.name.text === name)
@@ -92,9 +121,15 @@ function isParameter(name, call) {
 
 // 식별자 인수는 같은 파일 안 선언(호출보다 앞선 것 중 마지막)의 초기값 글자로 푼다.
 // 매개변수이거나 문자열, 템플릿 리터럴로 풀리지 않으면 null(어디로 가는지 모름).
+/**
+ * @param {ts.Expression} arg
+ * @param {ts.CallExpression} call
+ * @param {ts.SourceFile} sf
+ */
 function argText(arg, call, sf) {
   if (!ts.isIdentifier(arg)) return arg.getText(sf);
   if (isParameter(arg.text, call)) return null;
+  /** @type {string | null} */
   let resolved = null;
   visit(sf, (d) => {
     if (
@@ -114,6 +149,10 @@ function argText(arg, call, sf) {
   return resolved;
 }
 
+/**
+ * @param {ts.CallExpression} call
+ * @param {ts.SourceFile} sf
+ */
 function isLegacyFetch(call, sf) {
   const callee = call.expression.getText(sf);
   if (callee === "apiFetch") return true;
@@ -127,6 +166,10 @@ function isLegacyFetch(call, sf) {
 const RESPONSE_RECEIVER = /^(res|response|resp)$|Res$/;
 
 // res.status(N).json(...) 형태의 응답 쓰기 호출을 읽는다. 응답 호출이 아니면 null.
+/**
+ * @param {ts.CallExpression} call
+ * @param {ts.SourceFile} sf
+ */
 function responseCall(call, sf) {
   const callee = call.expression;
   if (!ts.isPropertyAccessExpression(callee)) return null;
@@ -135,6 +178,7 @@ function responseCall(call, sf) {
   // 인수 없는 json()은 fetch Response 본문 읽기다
   if (method === "json" && call.arguments.length === 0) return null;
   let obj = callee.expression;
+  /** @type {string | null} */
   let status = null;
   while (
     ts.isCallExpression(obj) &&
@@ -157,6 +201,10 @@ function responseCall(call, sf) {
 // Hono 컨텍스트 응답 c.json(body, status), c.text(text, status) 를 읽는다. 응답 호출이 아니면 null.
 const HONO_CONTEXT = /^(c|ctx|context)$/;
 
+/**
+ * @param {ts.CallExpression} call
+ * @param {ts.SourceFile} sf
+ */
 function honoResponseCall(call, sf) {
   const callee = call.expression;
   if (!ts.isPropertyAccessExpression(callee)) return null;
@@ -173,6 +221,11 @@ function honoResponseCall(call, sf) {
 }
 
 // 객체 리터럴 인수에 이름이 names 중 하나인 멤버가 있는지 본다.
+/**
+ * @param {ts.Expression | undefined} arg
+ * @param {ts.SourceFile} sf
+ * @param {string[]} names
+ */
 function hasMember(arg, sf, names) {
   if (arg === undefined || !ts.isObjectLiteralExpression(arg)) return false;
   return arg.properties.some(
@@ -183,11 +236,17 @@ function hasMember(arg, sf, names) {
 }
 
 // 상태 코드 글자가 400 이상 숫자이거나 숫자가 아니면 오류로 본다(상태 없음은 성공).
+/** @param {string | null} status */
 function isErrorStatus(status) {
   if (status === null) return false;
   return /^\d+$/.test(status) ? Number(status) >= 400 : true;
 }
 
+/**
+ * @param {ts.CallExpression} call
+ * @param {ts.SourceFile} sf
+ * @param {RuleContext} ctx
+ */
 function isLegacyError(call, sf, ctx) {
   if (ctx.hono) {
     // Hono 파일의 오류는 problemResponse 나 ProblemError 로 낸다. c.json 의 error, detail 바디와 c.text 오류는 옛 모양이다.
@@ -224,6 +283,11 @@ function isLegacyError(call, sf, ctx) {
 }
 
 // 성공 본문(.json, 오류 상태 아님)에 ok 멤버가 있는지 본다.
+/**
+ * @param {ts.CallExpression} call
+ * @param {ts.SourceFile} sf
+ * @param {RuleContext} ctx
+ */
 function isOkSuccess(call, sf, ctx) {
   if (ctx.hono) {
     const h = honoResponseCall(call, sf);
@@ -243,6 +307,7 @@ function isOkSuccess(call, sf, ctx) {
   );
 }
 
+/** @type {Record<string, Rule>} */
 const RULES = {
   browserDb: { scope: "src", match: isBrowserDb },
   legacyFetch: {
@@ -264,6 +329,10 @@ const RULES = {
 };
 
 // Hono 앱이나 미들웨어를 쓰는 파일: api/_lib/hono/ 안, 또는 api/_routes/ 에서 hono 나 _lib/hono/ 를 import 하는 파일.
+/**
+ * @param {string} file
+ * @param {string} text
+ */
 function isHonoFile(file, text) {
   if (file.startsWith("api/_lib/hono/")) return true;
   if (!file.startsWith("api/_routes/")) return false;
@@ -271,6 +340,7 @@ function isHonoFile(file, text) {
 }
 
 // Hono 진입 함수: export default { fetch: app.fetch } (객체 리터럴의 fetch 속성).
+/** @param {ts.Node} node */
 function isFetchObjectDefaultExport(node) {
   return (
     ts.isExportAssignment(node) &&
@@ -284,6 +354,10 @@ function isFetchObjectDefaultExport(node) {
   );
 }
 
+/**
+ * @param {string} file
+ * @param {string} text
+ */
 function analyze(file, text) {
   const sf = ts.createSourceFile(
     file,
@@ -294,6 +368,7 @@ function analyze(file, text) {
   );
   const side = file.startsWith("src/") ? "src" : "api";
   const ctx = { hono: isHonoFile(file, text) };
+  /** @type {FileHits} */
   const found = {};
   let callsDefineHandler = false;
   visit(sf, (node) => {
@@ -320,6 +395,10 @@ const STANDALONE_ENDPOINT =
   /^api\/([^_/][^/]*|cron\/[^/]+|performance\/[^/]+)\.ts$/;
 
 // 매니페스트의 import("./x.js") 지정자를 api/_routes/x.ts 경로로 바꾼다.
+/**
+ * @param {string} root
+ * @param {string} manifest
+ */
 function manifestTargets(root, manifest) {
   let text;
   try {
@@ -328,6 +407,7 @@ function manifestTargets(root, manifest) {
     return [];
   }
   const sf = ts.createSourceFile(manifest, text, ts.ScriptTarget.Latest, true);
+  /** @type {string[]} */
   const targets = [];
   visit(sf, (node) => {
     if (
@@ -343,6 +423,7 @@ function manifestTargets(root, manifest) {
   return targets;
 }
 
+/** @param {string} root */
 export function scan(root) {
   const files = execFileSync("git", ["ls-files"], {
     cwd: root,
@@ -360,6 +441,7 @@ export function scan(root) {
         !/^api\/(router|app)(-\d+)?\.ts$/.test(f),
     ),
   ]);
+  /** @type {Record<string, FileHits>} */
   const hits = {};
   for (const file of files) {
     const { found, callsDefineHandler } = analyze(
@@ -374,6 +456,10 @@ export function scan(root) {
   return hits;
 }
 
+/**
+ * @param {string} root
+ * @returns {Counts}
+ */
 function readBaseline(root) {
   try {
     return JSON.parse(readFileSync(join(root, BASELINE_PATH), "utf8"));
@@ -383,11 +469,13 @@ function readBaseline(root) {
 }
 
 // 파일별 적중 목록을 {파일: {분류: 수}} 로 줄인다(0인 항목 제외, 파일명 정렬).
+/** @param {Record<string, FileHits>} hits */
 function toCounts(hits) {
+  /** @type {Counts} */
   const counts = {};
   for (const file of Object.keys(hits).sort()) {
     for (const category of CATEGORIES) {
-      const n = hits[file][category]?.length ?? 0;
+      const n = /** @type {FileHits} */ (hits[file])[category]?.length ?? 0;
       if (n === 0) continue;
       counts[file] ??= {};
       counts[file][category] = n;

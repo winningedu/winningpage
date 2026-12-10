@@ -28,20 +28,33 @@ const STRICT_FLAGS = [
   "--erasableSyntaxOnly",
 ];
 
+/** @typedef {{ file: string, line: number, code: string, text: string }} TscError */
+/** @typedef {Record<string, Record<string, number>>} Counts */
+
 const tsc = createRequire(import.meta.url).resolve("typescript/bin/tsc");
 
 // 프로젝트 하나를 돌려 {오류 목록} 을 돌려준다. 오류 한 줄: 파일(줄,열): error TSxxxx: 메시지
+/**
+ * @param {string} root
+ * @param {string} project
+ */
 function runProject(root, project) {
   const r = spawnSync(
     process.execPath,
     [tsc, "--noEmit", "--pretty", "false", "-p", project, ...STRICT_FLAGS],
     { cwd: root, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 },
   );
+  /** @type {TscError[]} */
   const errors = [];
   for (const line of `${r.stdout}${r.stderr}`.split("\n")) {
     const m = /^(.+?)\((\d+),\d+\): error (TS\d+): (.*)$/.exec(line);
     if (m) {
-      errors.push({ file: m[1], line: Number(m[2]), code: m[3], text: m[4] });
+      // 정규식이 맞으면 캡처 그룹 네 개가 모두 있다.
+      const [, file, row, code, text] =
+        /** @type {[string, string, string, string, string]} */ (
+          /** @type {unknown} */ (m)
+        );
+      errors.push({ file, line: Number(row), code, text });
     } else if (/^error (TS\d+): /.test(line)) {
       errors.push({
         file: "(전역)",
@@ -54,7 +67,9 @@ function runProject(root, project) {
   return errors;
 }
 
+/** @param {string} root */
 export function scan(root) {
+  /** @type {Record<string, TscError[]>} */
   const result = {};
   for (const project of PROJECTS) {
     if (!existsSync(join(root, project))) continue;
@@ -64,11 +79,15 @@ export function scan(root) {
 }
 
 // {프로젝트: 오류 목록} 을 {프로젝트: {파일: 수}} 로 줄인다(0인 항목 제외, 정렬).
+/** @param {Record<string, TscError[]>} result */
 function toCounts(result) {
+  /** @type {Counts} */
   const counts = {};
   for (const project of Object.keys(result).sort()) {
+    /** @type {Record<string, number>} */
     const byFile = {};
-    for (const e of result[project]) byFile[e.file] = (byFile[e.file] ?? 0) + 1;
+    for (const e of /** @type {TscError[]} */ (result[project]))
+      byFile[e.file] = (byFile[e.file] ?? 0) + 1;
     const sorted = Object.fromEntries(
       Object.entries(byFile).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
     );
@@ -77,6 +96,10 @@ function toCounts(result) {
   return counts;
 }
 
+/**
+ * @param {string} root
+ * @returns {Counts}
+ */
 function readBaseline(root) {
   try {
     return JSON.parse(readFileSync(join(root, BASELINE_PATH), "utf8"));
@@ -127,6 +150,7 @@ function main() {
       }
     }
   }
+  /** @type {Record<string, number>} */
   const byCode = {};
   let total = 0;
   for (const errors of Object.values(result)) {

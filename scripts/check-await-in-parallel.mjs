@@ -29,12 +29,17 @@ const EXEMPT = [
   /^e2e\//,
 ];
 
+/**
+ * @param {ts.Node} node
+ * @param {(node: ts.Node) => void} fn
+ */
 function visit(node, fn) {
   fn(node);
   ts.forEachChild(node, (c) => visit(c, fn));
 }
 
 // Promise.all([...]) 의 호출 대상 배열이면 true
+/** @param {ts.ArrayLiteralExpression} node */
 function isCombinatorArray(node) {
   const call = node.parent;
   if (!ts.isCallExpression(call) || call.arguments[0] !== node) return false;
@@ -48,6 +53,7 @@ function isCombinatorArray(node) {
 }
 
 // await 에서 위로 올라가며 함수 경계 전에 combinator 배열을 만나는지 본다.
+/** @param {ts.AwaitExpression} await_ */
 function insideCombinatorArray(await_) {
   for (let n = await_.parent; n; n = n.parent) {
     if (ts.isFunctionLike(n)) return false;
@@ -56,6 +62,7 @@ function insideCombinatorArray(await_) {
   return false;
 }
 
+/** @param {string} root */
 export function scan(root) {
   const files = execFileSync("git", ["ls-files"], {
     cwd: root,
@@ -65,6 +72,7 @@ export function scan(root) {
     .filter((f) => /^(api|src|shared)\//.test(f))
     .filter((f) => /\.(ts|tsx|js|mjs)$/.test(f))
     .filter((f) => !EXEMPT.some((re) => re.test(f)));
+  /** @type {{ file: string, line: number }[]} */
   const hits = [];
   for (const file of files) {
     const text = readFileSync(join(root, file), "utf8");

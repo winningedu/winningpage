@@ -7,9 +7,15 @@ import ParentCheckout from "./ParentCheckout";
 
 const mocks = vi.hoisted(() => ({
   requestPayment: vi.fn(),
+  orderName: "테스트 주문",
 }));
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+
+vi.mock("@/config/site", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/config/site")>();
+  return { ...original, site: { ...original.site, brandName: "스쿨멘토" } };
+});
 
 // 재개 모드(수락 완료, 결제만 남음)로 고정해 쿠폰과 카탈로그 조회를 건너뛴다.
 vi.mock("./useEnrollmentOrder", () => {
@@ -18,7 +24,9 @@ vi.mock("./useEnrollmentOrder", () => {
       id: "o1",
       status: "pending",
       approval_status: "approved",
-      order_name: "테스트 주문",
+      get order_name() {
+        return mocks.orderName;
+      },
       list_amount: 10000,
       discount_amount: 0,
       amount: 10000,
@@ -89,6 +97,7 @@ function renderCheckout(entry = "/checkout/parent?order=o1") {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.orderName = "테스트 주문";
   mocks.requestPayment.mockResolvedValue(undefined);
 });
 
@@ -120,6 +129,21 @@ describe("ParentCheckout 결제 시작 이벤트", () => {
     });
     expect(vi.mocked(trackEvent).mock.invocationCallOrder[0]).toBeLessThan(
       mocks.requestPayment.mock.invocationCallOrder[0] as number,
+    );
+  });
+});
+
+describe("ParentCheckout 결제창 주문명", () => {
+  it("주문명이 비어 있으면 현재 사이트 이름으로 채운다", async () => {
+    mocks.orderName = "";
+    renderCheckout();
+
+    fireEvent.click(screen.getByRole("button", { name: "신용/체크카드" }));
+    fireEvent.click(screen.getByRole("button", { name: /결제하기$/ }));
+
+    await waitFor(() => expect(mocks.requestPayment).toHaveBeenCalled());
+    expect(mocks.requestPayment).toHaveBeenCalledWith(
+      expect.objectContaining({ orderName: "스쿨멘토 서비스" }),
     );
   });
 });

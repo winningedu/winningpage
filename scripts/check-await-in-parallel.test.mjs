@@ -10,6 +10,7 @@ const script = join(
   "check-await-in-parallel.mjs",
 );
 
+/** @type {string} */
 let root;
 
 beforeEach(() => {
@@ -22,6 +23,10 @@ afterEach(() => {
 });
 
 // 픽스처 파일을 쓰고 git에 올린다(스크립트는 git ls-files 로 대상을 고른다).
+/**
+ * @param {string} path
+ * @param {string} content
+ */
 function put(path, content) {
   const full = join(root, path);
   mkdirSync(dirname(full), { recursive: true });
@@ -29,6 +34,7 @@ function put(path, content) {
   execFileSync("git", ["add", path], { cwd: root });
 }
 
+/** @param {...string} args */
 function run(...args) {
   const r = spawnSync("node", [script, "--root", root, ...args], {
     encoding: "utf8",

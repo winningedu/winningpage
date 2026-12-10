@@ -149,6 +149,7 @@ describe("실제 저장소 회귀", () => {
   );
 
   it("모든 마이그레이션 파일에 함수 본문 밖 데이터 문이 없다", () => {
+    /** @type {Record<string, ReturnType<typeof checkMigrationFile>["violations"]>} */
     const violationsByFile = {};
     for (const file of readdirSync(migrationsDir).filter((f) =>
       f.endsWith(".sql"),

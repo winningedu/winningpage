@@ -125,6 +125,7 @@ export default function SiteFooter() {
     company.supportChannelLabel
       ? `온라인고객센터 : ${company.supportChannelLabel}`
       : undefined,
+    company.supportTel ? `고객센터: ${company.supportTel}` : undefined,
   ];
 
   const legalLinks = (

@@ -46,6 +46,12 @@ import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
+/** @typedef {{ line: number, text: string }} Hit */
+/** @typedef {Map<string, ts.SourceFile>} ParsedFiles */
+/** @typedef {Map<string, Map<string, Set<string>>>} Importers */
+/** @typedef {Record<string, Record<string, Hit[]>>} Hits */
+/** @typedef {Record<string, Record<string, number>>} Counts */
+
 const BASELINE_PATH = "scripts/type-placement.baseline.json";
 
 const CATEGORIES = [
@@ -68,6 +74,10 @@ const EXEMPT = [
   /\/fixtures\//,
 ];
 
+/**
+ * @param {string} file
+ * @param {string} text
+ */
 function parse(file, text) {
   return ts.createSourceFile(
     file,
@@ -78,11 +88,19 @@ function parse(file, text) {
   );
 }
 
+/**
+ * @param {ts.Node} node
+ * @param {(node: ts.Node) => void} fn
+ */
 function visit(node, fn) {
   fn(node);
   ts.forEachChild(node, (c) => visit(c, fn));
 }
 
+/**
+ * @param {ts.Node} node
+ * @param {ts.SourceFile} sf
+ */
 function lineOf(node, sf) {
   return sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
 }
@@ -95,6 +113,10 @@ const SRC_SUFFIX = /(Request|Response|Body|Payload|Query|Params|Dto)$/;
 const CONTRACT_FILE = /^(api|queries)\.ts$|Api\.ts$|Payload/;
 
 // 파일에서 손으로 쓴 타입 이름이 위반인지 가르는 규칙을 고른다. 대상이 아니면 null.
+/**
+ * @param {string} file
+ * @returns {((name: string) => boolean) | null}
+ */
 function contractNameRule(file) {
   if (file === "src/types/database.types.ts") return null;
   if (file.startsWith("shared/")) return () => true;
@@ -107,9 +129,15 @@ function contractNameRule(file) {
   return null;
 }
 
+/**
+ * @param {ts.SourceFile} sf
+ * @param {string} file
+ * @returns {Hit[]}
+ */
 function handContractType(sf, file) {
   const isViolation = contractNameRule(file);
   if (isViolation === null) return [];
+  /** @type {Hit[]} */
   const hits = [];
   for (const node of sf.statements) {
     const isHand =
@@ -122,10 +150,17 @@ function handContractType(sf, file) {
   return hits;
 }
 
+/**
+ * @param {ts.Node} node
+ * @returns {node is ts.InterfaceDeclaration | ts.TypeAliasDeclaration}
+ */
 const isTypeDecl = (node) =>
   ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node);
 
 // import, export 선언(재수출 포함), 타입 선언, 빈 문장은 런타임 문이 아니다.
+/**
+ * @param {ts.Node} node
+ */
 const isRuntimeStatement = (node) =>
   !(
     ts.isImportDeclaration(node) ||
@@ -134,7 +169,12 @@ const isRuntimeStatement = (node) =>
     isTypeDecl(node)
   );
 
+/**
+ * @param {ts.SourceFile} sf
+ * @returns {Hit[]}
+ */
 function lateTypeDecl(sf) {
+  /** @type {Hit[]} */
   const hits = [];
   let seenRuntime = false;
   for (const node of sf.statements) {
@@ -149,6 +189,11 @@ function lateTypeDecl(sf) {
 const EXTENSIONS = [".ts", ".tsx"];
 
 // import 지정자를 추적 파일 경로로 푼다. 상대 경로와 @/ 별칭만 본다. 못 찾으면 null.
+/**
+ * @param {string} from
+ * @param {string} spec
+ * @param {Set<string>} tracked
+ */
 function resolveImport(from, spec, tracked) {
   let base;
   if (spec.startsWith("@/")) base = posix.join("src", spec.slice(2));
@@ -163,6 +208,9 @@ function resolveImport(from, spec, tracked) {
   return candidates.find((c) => tracked.has(c)) ?? null;
 }
 
+/**
+ * @param {ts.HasModifiers} node
+ */
 const hasExportModifier = (node) =>
   ts.getModifiers(node)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) ??
   false;
@@ -170,6 +218,9 @@ const hasExportModifier = (node) =>
 const ZOD_DERIVED = /\bz\.(output|input|infer)\b/;
 
 // 파일이 export 한 타입 선언 이름과 줄. export { A } 로 따로 내보낸 것도 포함한다.
+/**
+ * @param {ts.SourceFile} sf
+ */
 function exportedTypes(sf) {
   const decls = sf.statements.filter(isTypeDecl);
   const named = new Set();
@@ -190,18 +241,30 @@ function exportedTypes(sf) {
     .map((d) => ({ name: d.name.text, line: lineOf(d, sf) }));
 }
 
+/**
+ * @param {ts.SourceFile} sf
+ */
 const isZodContractFile = (sf) =>
   sf.statements.some(
     (n) => ts.isTypeAliasDeclaration(n) && ZOD_DERIVED.test(n.type.getText(sf)),
   );
 
+/**
+ * @param {string} file
+ */
 const isTypesHome = (file) =>
   posix.basename(file) === "types.ts" ||
   file.startsWith("shared/") ||
   file === "src/types/database.types.ts";
 
 // 파일별로 가져온 이름을 {대상 파일: Set(이름)} 로 모은다.
+/**
+ * @param {string} file
+ * @param {ts.SourceFile} sf
+ * @param {Set<string>} tracked
+ */
 function importedNames(file, sf, tracked) {
+  /** @type {Map<string, Set<string>>} */
   const out = new Map();
   for (const node of sf.statements) {
     if (!ts.isImportDeclaration(node)) continue;
@@ -220,8 +283,13 @@ function importedNames(file, sf, tracked) {
 }
 
 // 선언 파일 -> 이름 -> 그 이름을 가져오는 다른 파일 집합
+/**
+ * @param {ParsedFiles} parsed
+ * @returns {Importers}
+ */
 function buildImporters(parsed) {
   const tracked = new Set(parsed.keys());
+  /** @type {Importers} */
   const importers = new Map();
   for (const [file, sf] of parsed) {
     for (const [target, names] of importedNames(file, sf, tracked)) {
@@ -240,8 +308,16 @@ function buildImporters(parsed) {
 
 // 파일이 그 타입을 자기 선언 밖에서 가리키는지 본다(다른 타입의 멤버, 함수 표기, extends 등).
 // 자기 선언 안에서만 가리키는 재귀는 쓰는 것으로 치지 않는다.
+/**
+ * @param {ts.SourceFile} sf
+ * @param {string} name
+ */
 function usedInOwnFile(sf, name) {
   let used = false;
+  /**
+   * @param {ts.Node} node
+   * @param {boolean} insideOwn
+   */
   const walk = (node, insideOwn) => {
     if (used) return;
     const own = insideOwn || (isTypeDecl(node) && node.name.text === name);
@@ -263,7 +339,14 @@ function usedInOwnFile(sf, name) {
 }
 
 // export 한 타입 중 가져오는 파일 수가 test(n, 타입 이름, 파일) 을 만족하는 것을 파일별로 모은다.
+/**
+ * @param {ParsedFiles} parsed
+ * @param {Importers} importers
+ * @param {(file: string, sf: ts.SourceFile) => boolean} skip
+ * @param {(count: number, name: string, sf: ts.SourceFile) => boolean} test
+ */
 function exportedTypeHits(parsed, importers, skip, test) {
+  /** @type {Map<string, Hit[]>} */
   const hits = new Map();
   for (const [file, sf] of parsed) {
     if (skip(file, sf)) continue;
@@ -281,6 +364,10 @@ function exportedTypeHits(parsed, importers, skip, test) {
   return hits;
 }
 
+/**
+ * @param {ParsedFiles} parsed
+ * @param {Importers} importers
+ */
 const sharedTypeOutsideTypesFile = (parsed, importers) =>
   exportedTypeHits(
     parsed,
@@ -291,6 +378,10 @@ const sharedTypeOutsideTypesFile = (parsed, importers) =>
 
 // shared/, zod 계약 파일, 생성 파일 밖에서 export 한 타입을 다른 파일 하나만 가져오면 그 파일 안으로 옮긴다.
 // 선언한 파일도 그 타입을 쓰면 쓰는 곳이 둘이라 대상이 아니다(옮기면 원래 파일이 다시 가져와야 한다).
+/**
+ * @param {ParsedFiles} parsed
+ * @param {Importers} importers
+ */
 const singleUseExportedType = (parsed, importers) =>
   exportedTypeHits(
     parsed,
@@ -305,7 +396,11 @@ const singleUseExportedType = (parsed, importers) =>
 const API_ROOTS = new Set(["api", "ky"]);
 
 // 괄호, await, !, as 를 벗기고 호출 체인을 따라 내려가 뿌리 식별자와 호출한 메서드 이름들을 모은다.
+/**
+ * @param {ts.Expression} expr
+ */
 function chainInfo(expr) {
+  /** @type {string[]} */
   const methods = [];
   let node = expr;
   for (;;) {
@@ -332,12 +427,22 @@ function chainInfo(expr) {
   return { root: ts.isIdentifier(node) ? node.text : null, methods };
 }
 
+/**
+ * @param {ts.Expression} node
+ * @returns {ts.Expression}
+ */
 const unwrapParens = (node) =>
   ts.isParenthesizedExpression(node) ? unwrapParens(node.expression) : node;
 
 // 브라우저 API 응답은 .json(schema) 로 파싱한다. 인수 없는 .json(), 타입 인수 .json<T>(), 응답에 바로 건 as 단언을 센다.
+/**
+ * @param {ts.SourceFile} sf
+ * @param {string} file
+ * @returns {Hit[]}
+ */
 function untypedApiParse(sf, file) {
   if (!file.startsWith("src/")) return [];
+  /** @type {Hit[]} */
   const hits = [];
   visit(sf, (node) => {
     if (
@@ -372,7 +477,12 @@ function untypedApiParse(sf, file) {
 }
 
 // 함수, 메서드, 블록 안에서 선언한 interface 와 type.
+/**
+ * @param {ts.SourceFile} sf
+ * @returns {Hit[]}
+ */
 function localTypeDecl(sf) {
+  /** @type {Hit[]} */
   const hits = [];
   visit(sf, (node) => {
     if (
@@ -388,7 +498,12 @@ function localTypeDecl(sf) {
 }
 
 // type X = { ... } 형태의 객체 리터럴 별칭. 객체 타입은 interface 로 쓴다.
+/**
+ * @param {ts.SourceFile} sf
+ * @returns {Hit[]}
+ */
 function objectTypeAlias(sf) {
+  /** @type {Hit[]} */
   const hits = [];
   visit(sf, (node) => {
     if (ts.isTypeAliasDeclaration(node) && ts.isTypeLiteralNode(node.type)) {
@@ -402,7 +517,11 @@ const MAX_INLINE_MEMBERS = 3;
 
 // 인라인 객체 타입이 매개변수, 반환 타입, 변수 타입 표기, 제네릭 인수 자리에 있는지 본다.
 // 유니온, 교차, 배열, 괄호는 건너뛰고 본다.
+/**
+ * @param {ts.TypeLiteralNode} literal
+ */
 function inTypePosition(literal) {
+  /** @type {ts.TypeNode} */
   let child = literal;
   let parent = literal.parent;
   while (
@@ -429,6 +548,9 @@ function inTypePosition(literal) {
   return false;
 }
 
+/**
+ * @param {ts.Node} node
+ */
 const insideTypeDecl = (node) => {
   for (let n = node.parent; n !== undefined; n = n.parent) {
     if (isTypeDecl(n)) return true;
@@ -437,7 +559,12 @@ const insideTypeDecl = (node) => {
 };
 
 // 멤버가 4개 이상인 인라인 객체 타입. 이름 붙인 interface 로 뺀다.
+/**
+ * @param {ts.SourceFile} sf
+ * @returns {Hit[]}
+ */
 function longInlineObjectType(sf) {
+  /** @type {Hit[]} */
   const hits = [];
   visit(sf, (node) => {
     if (
@@ -456,6 +583,10 @@ function longInlineObjectType(sf) {
 }
 
 // types.ts 는 타입만 둔다. 런타임 문(상수, 함수, enum 등)은 문장마다 센다.
+/**
+ * @param {ts.SourceFile} sf
+ * @param {string} file
+ */
 function runtimeInTypesFile(sf, file) {
   if (posix.basename(file) !== "types.ts") return [];
   return sf.statements
@@ -463,6 +594,7 @@ function runtimeInTypesFile(sf, file) {
     .map((node) => ({ line: lineOf(node, sf), text: "런타임 문" }));
 }
 
+/** @type {Record<string, (sf: ts.SourceFile, file: string) => Hit[]>} */
 const SYNTAX_RULES = {
   handContractType,
   lateTypeDecl,
@@ -482,6 +614,9 @@ const DOMAIN_ROOTS = [
   "api/_routes/",
 ];
 
+/**
+ * @param {string} file
+ */
 function domainOf(file) {
   const root = DOMAIN_ROOTS.find((r) => file.startsWith(r));
   if (root === undefined) return null;
@@ -491,8 +626,12 @@ function domainOf(file) {
 }
 
 // 다른 도메인의 types.ts 에서 가져오는 import 선언(선언마다 1).
+/**
+ * @param {ParsedFiles} parsed
+ */
 function crossDomainTypesImport(parsed) {
   const tracked = new Set(parsed.keys());
+  /** @type {Map<string, Hit[]>} */
   const hits = new Map();
   for (const [file, sf] of parsed) {
     const mine = domainOf(file);
@@ -517,6 +656,10 @@ function crossDomainTypesImport(parsed) {
   return hits;
 }
 
+/**
+ * @param {string} root
+ * @returns {Hits}
+ */
 export function scan(root) {
   const files = execFileSync("git", ["ls-files"], {
     cwd: root,
@@ -535,8 +678,10 @@ export function scan(root) {
     singleUseExportedType: singleUseExportedType(parsed, importers),
     crossDomainTypesImport: crossDomainTypesImport(parsed),
   };
+  /** @type {Hits} */
   const hits = {};
   for (const [file, sf] of parsed) {
+    /** @type {Record<string, Hit[]>} */
     const found = {};
     for (const [category, rule] of Object.entries(SYNTAX_RULES)) {
       const list = rule(sf, file);
@@ -551,6 +696,10 @@ export function scan(root) {
   return hits;
 }
 
+/**
+ * @param {string} root
+ * @returns {Counts}
+ */
 function readBaseline(root) {
   try {
     return JSON.parse(readFileSync(join(root, BASELINE_PATH), "utf8"));
@@ -560,11 +709,17 @@ function readBaseline(root) {
 }
 
 // 파일별 적중 목록을 {파일: {분류: 수}} 로 줄인다(0인 항목 제외, 파일명 정렬).
+/**
+ * @param {Hits} hits
+ */
 function toCounts(hits) {
+  /** @type {Counts} */
   const counts = {};
   for (const file of Object.keys(hits).sort()) {
     for (const category of CATEGORIES) {
-      const n = hits[file][category]?.length ?? 0;
+      const n =
+        /** @type {Record<string, Hit[]>} */ (hits[file])[category]?.length ??
+        0;
       if (n === 0) continue;
       counts[file] ??= {};
       counts[file][category] = n;

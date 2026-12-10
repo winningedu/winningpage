@@ -1,6 +1,12 @@
 import { type KeyboardEvent, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { USAGE_GUIDE_PATH } from "@/components/premium/premiumRoutesPaths";
+import { formatKRW } from "@/data/pricingCatalog";
+import {
+  filterOrgProducts,
+  useMatchedTenantIds,
+  useProducts,
+} from "@/lib/products";
 import {
   AccessLogIcon,
   ArrowRightIcon,
@@ -138,7 +144,22 @@ function Lines({ lines }: { lines: string[] }) {
 
 export default function ServiceOfferPage() {
   const [selected, setSelected] = useState(false);
-  const toggle = () => setSelected((prev) => !prev);
+  // 소속기관 한정 상품(products.tenant_id)이 있으면 그 상품명과 서버 가격을 카드에 보인다.
+  // 로딩, 오류, 비로그인, 매칭 없음이면 undefined 라 기존 "별도문의" 카드 그대로다.
+  const { services, loading, error } = useProducts();
+  const { ids: matchedTenantIds } = useMatchedTenantIds();
+  const orgProduct =
+    loading || error
+      ? undefined
+      : filterOrgProducts(services, matchedTenantIds)
+          .flatMap((service) => service.products)
+          .find((product) => product.tenantId);
+  // 가격이 보이면 카드는 신청 화면으로 가는 진입점이고, 아니면 시안처럼 선택을 켜고 끈다.
+  const toggle = () => {
+    if (orgProduct) navigate("/checkout");
+    else setSelected((prev) => !prev);
+  };
+  const navigate = useNavigate();
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === " " || e.key === "Enter") {
       e.preventDefault();
@@ -212,7 +233,7 @@ export default function ServiceOfferPage() {
               </span>
               <div>
                 <div className="text-base font-bold">
-                  [교육기관 패키지] 개인 이용권
+                  {orgProduct?.name ?? "[교육기관 패키지] 개인 이용권"}
                 </div>
                 <div className="mt-1.5 text-[0.88rem] font-extrabold">
                   교육기관과의 협약기간 이후에는 개인별로 선택하여 연속이용도
@@ -221,7 +242,14 @@ export default function ServiceOfferPage() {
               </div>
             </div>
             <div className="text-[0.95rem] font-light whitespace-nowrap lg:text-right">
-              이용료<span className="ml-2.5 font-light">별도문의</span>
+              이용료
+              {orgProduct ? (
+                <span className="ml-2.5 font-bold">
+                  {formatKRW(orgProduct.price)}
+                </span>
+              ) : (
+                <span className="ml-2.5 font-light">별도문의</span>
+              )}
             </div>
           </div>
 

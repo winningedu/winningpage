@@ -41,6 +41,10 @@ import {
   syncTargets,
 } from "./lib/devCopy.mjs";
 
+/** @typedef {Record<string, unknown>} Row */
+/** @typedef {{ profile_id: string, program_key: string, granted_by: string, revoked_at: string | null, expires_at: string | null }} GrantRow */
+/** @typedef {{ schema: string, table: string, name: string, generated: boolean, serial: boolean }} ColumnRow */
+
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
@@ -76,6 +80,7 @@ const QA_EMAIL_SQL = "lower(email) like '%@winning.test'";
 const PAGE = 2000;
 const MAX_BUFFER = 1024 * 1024 * 1024;
 
+/** @param {string} name */
 function readDevUrl(name) {
   let raw;
   try {
@@ -83,10 +88,15 @@ function readDevUrl(name) {
   } catch {
     return null;
   }
+  /** @type {Record<string, string>} */
   const env = {};
   for (const line of raw.split("\n")) {
     const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
-    if (m) env[m[1]] = (m[2] ?? "").replace(/^["']|["']$/g, "");
+    if (m)
+      env[/** @type {string} */ (m[1])] = (m[2] ?? "").replace(
+        /^["']|["']$/g,
+        "",
+      );
   }
   const url = env.SUPABASE_URL || env.VITE_SUPABASE_URL;
   return url ? { url, source: name } : null;
@@ -102,7 +112,8 @@ function loadDevProject() {
         "dev URL만 담은 .env.seed.local을 만들면 .env.local을 건드리지 않아도 된다.",
     );
   }
-  const ref = new URL(found.url).hostname.split(".")[0];
+  // split 결과에는 원소가 항상 하나 이상 있다.
+  const ref = /** @type {string} */ (new URL(found.url).hostname.split(".")[0]);
   return { ref, source: found.source };
 }
 
@@ -117,6 +128,10 @@ function localContainer() {
 }
 
 // dev: 읽기 전용. 결과는 json 컬럼 하나(j)로 받는다.
+/**
+ * @param {string} ref
+ * @param {string} sql
+ */
 function queryDev(ref, sql) {
   const out = execFileSync(
     "supabase",
@@ -127,15 +142,30 @@ function queryDev(ref, sql) {
       stdio: ["ignore", "pipe", "ignore"],
     },
   );
-  return JSON.parse(out.slice(out.indexOf("{"))).rows;
+  return /** @type {{ rows: [{ j: unknown }] }} */ (
+    JSON.parse(out.slice(out.indexOf("{")))
+  ).rows;
 }
 
+/** @param {string} select */
 const asJson = (select) =>
   `select coalesce(json_agg(t), '[]'::json) as j from (${select}) t`;
 
-const devRows = (ref, select) => queryDev(ref, asJson(select))[0].j;
+/**
+ * @template [T=Row]
+ * @param {string} ref
+ * @param {string} select
+ * @returns {T[]}
+ */
+const devRows = (ref, select) =>
+  /** @type {T[]} */ (queryDev(ref, asJson(select))[0].j);
 
 // 로컬: superuser(supabase_admin)로 스택의 DB 컨테이너에 직접 연결한다.
+/**
+ * @param {string} container
+ * @param {string} sql
+ * @param {string[]} [args]
+ */
 function runLocal(container, sql, args = []) {
   return execFileSync(
     "docker",
@@ -157,8 +187,16 @@ function runLocal(container, sql, args = []) {
   );
 }
 
+/**
+ * @template [T=Row]
+ * @param {string} container
+ * @param {string} select
+ * @returns {T[]}
+ */
 const localRows = (container, select) =>
-  JSON.parse(runLocal(container, asJson(select), ["-At"]).trim());
+  /** @type {T[]} */ (
+    JSON.parse(runLocal(container, asJson(select), ["-At"]).trim())
+  );
 
 const CATALOG_TABLES_SQL = `
   select c.relname as name from pg_class c
@@ -189,21 +227,34 @@ const CATALOG_COLUMNS_SQL = `
     and a.attnum > 0 and not a.attisdropped
   order by n.nspname, c.relname, a.attnum`;
 
+/** @param {ColumnRow[]} rows */
 function groupColumns(rows) {
+  /** @type {Map<string, ColumnRow[]>} */
   const byTable = new Map();
   for (const r of rows) {
     const key = `${r.schema}.${r.table}`;
     if (!byTable.has(key)) byTable.set(key, []);
-    byTable.get(key).push(r);
+    /** @type {ColumnRow[]} */ (byTable.get(key)).push(r);
   }
   return byTable;
 }
 
+/** @param {unknown} v */
 const lit = (v) => `'${String(v).replace(/'/g, "''")}'`;
 
+/**
+ * @template [T=Row]
+ * @param {string} ref
+ * @param {string} schema
+ * @param {string} table
+ * @param {string} [where]
+ * @returns {T[]}
+ */
 function fetchTableRows(ref, schema, table, where = "true") {
+  /** @type {T[]} */
   const rows = [];
   for (let offset = 0; ; offset += PAGE) {
+    /** @type {T[]} */
     const page = devRows(
       ref,
       `select * from ${schema}."${table}" where ${where} order by ctid limit ${PAGE} offset ${offset}`,
@@ -217,8 +268,13 @@ async function main() {
   const planOnly = process.argv.includes("--plan");
   const dev = loadDevProject();
 
-  const tables = devRows(dev.ref, CATALOG_TABLES_SQL).map((r) => r.name);
-  const fks = devRows(dev.ref, CATALOG_FKS_SQL);
+  const tables = /** @type {{ name: string }[]} */ (
+    devRows(dev.ref, CATALOG_TABLES_SQL)
+  ).map((r) => r.name);
+  const fks =
+    /** @type {{ child: string, parent: string, columns: string[] }[]} */ (
+      devRows(dev.ref, CATALOG_FKS_SQL)
+    );
   const { included, excluded } = classifyTables({
     tables,
     fks,
@@ -236,6 +292,10 @@ async function main() {
   const container = localContainer();
   const devCols = groupColumns(devRows(dev.ref, CATALOG_COLUMNS_SQL));
   const localCols = groupColumns(localRows(container, CATALOG_COLUMNS_SQL));
+  /**
+   * @param {string} schema
+   * @param {string} table
+   */
   const colsFor = (schema, table) => {
     const key = `${schema}.${table}`;
     if (!localCols.has(key))
@@ -245,13 +305,23 @@ async function main() {
         name: c.name,
         generated: c.generated,
       })),
-      localCols.get(key).map((c) => ({ name: c.name, generated: c.generated })),
+      /** @type {ColumnRow[]} */ (localCols.get(key)).map((c) => ({
+        name: c.name,
+        generated: c.generated,
+      })),
     );
   };
 
   const excludedSet = new Set(excluded);
+  /** @type {string[]} */
   const statements = [];
+  /** @type {{ schema: string, table: string, count: number }[]} */
   const loaded = [];
+  /**
+   * @param {string} schema
+   * @param {string} table
+   * @param {Row[]} rows
+   */
   const queueRows = (schema, table, rows) => {
     for (let i = 0; i < rows.length; i += PAGE) {
       statements.push(
@@ -277,8 +347,11 @@ async function main() {
   }
 
   // 2) QA 계정 - auth 행은 비밀번호 해시까지 SQL 로 그대로 복사한다
-  const authUsers = fetchTableRows(dev.ref, "auth", "users", QA_EMAIL_SQL);
+  const authUsers = /** @type {{ id: string }[]} */ (
+    fetchTableRows(dev.ref, "auth", "users", QA_EMAIL_SQL)
+  );
   const qaIds = new Set(authUsers.map((u) => u.id));
+  /** @param {string} col */
   const inQa = (col) =>
     `${col} in (${[...qaIds].map(lit).join(", ") || "null"})`;
   queueRows("auth", "users", authUsers);
@@ -287,6 +360,10 @@ async function main() {
     "identities",
     fetchTableRows(dev.ref, "auth", "identities", inQa("user_id")),
   );
+  /**
+   * @param {string} table
+   * @param {string} where
+   */
   const qaPart = (table, where) =>
     nullDanglingRefs(
       fetchTableRows(dev.ref, "public", table, where),
@@ -303,11 +380,13 @@ async function main() {
   const grants = detachPaymentGrants(
     nullDanglingRefs(
       filterLiveGrants(
-        fetchTableRows(
-          dev.ref,
-          "public",
-          "program_access_grants",
-          inQa("profile_id"),
+        /** @type {GrantRow[]} */ (
+          fetchTableRows(
+            dev.ref,
+            "public",
+            "program_access_grants",
+            inQa("profile_id"),
+          )
         ),
         new Date(),
       ),
@@ -321,11 +400,13 @@ async function main() {
     "parent_child_links",
     nullDanglingRefs(
       filterQaLinks(
-        fetchTableRows(
-          dev.ref,
-          "public",
-          "parent_child_links",
-          inQa("parent_id"),
+        /** @type {{ parent_id: string, student_id: string }[]} */ (
+          fetchTableRows(
+            dev.ref,
+            "public",
+            "parent_child_links",
+            inQa("parent_id"),
+          )
         ),
         qaIds,
       ),
@@ -347,8 +428,7 @@ async function main() {
 
   // 4) identity/serial 시퀀스를 적재된 최댓값 뒤로 맞춘다
   const seqSql = loaded.flatMap(({ schema, table }) =>
-    localCols
-      .get(`${schema}.${table}`)
+    /** @type {ColumnRow[]} */ (localCols.get(`${schema}.${table}`))
       .filter((c) => c.serial)
       .map(
         (c) =>

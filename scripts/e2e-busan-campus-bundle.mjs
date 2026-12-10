@@ -28,6 +28,7 @@ const RUN_TAG = `busan-${Date.now().toString(36)}`;
 
 function loadEnv() {
   const raw = readFileSync(`${REPO_ROOT}.env.local`, "utf8");
+  /** @type {Record<string, string>} */
   const env = {};
   for (const line of raw.split("\n")) {
     if (!line.includes("=") || line.trim().startsWith("#")) continue;
@@ -38,9 +39,11 @@ function loadEnv() {
 }
 
 const env = loadEnv();
-const SUPABASE_URL = env.SUPABASE_URL;
-const SECRET_KEY = env.SUPABASE_SECRET_KEY;
-const PUBLISHABLE_KEY = env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const SUPABASE_URL = /** @type {string} */ (env.SUPABASE_URL);
+const SECRET_KEY = /** @type {string} */ (env.SUPABASE_SECRET_KEY);
+const PUBLISHABLE_KEY = /** @type {string} */ (
+  env.VITE_SUPABASE_PUBLISHABLE_KEY
+);
 
 const host = SUPABASE_URL ? new URL(SUPABASE_URL).hostname : "";
 if (!(host === "127.0.0.1" || host === "localhost")) {
@@ -57,7 +60,12 @@ console.log(
 const admin = createClient(SUPABASE_URL, SECRET_KEY);
 
 let failures = 0;
+/** @type {[status: string, name: string, detail?: string][]} */
 const results = [];
+/**
+ * @param {string} name
+ * @param {unknown} cond
+ */
 function check(name, cond, detail = "") {
   if (cond) {
     results.push(["PASS", name]);
@@ -73,6 +81,15 @@ function check(name, cond, detail = "") {
 // 정리 대상 레지스트리
 // ---------------------------------------------------------------------------
 /**
+ * @typedef {{ id: string, email: string }} QaUser
+ * @typedef {{
+ *   id: string,
+ *   slug: string,
+ *   service_key: string,
+ *   name: string,
+ *   list_price: number,
+ *   price: number,
+ * }} Product
  * @typedef {{
  *   userIds: string[],
  *   orderIds: string[],
@@ -94,6 +111,11 @@ const cleanup = {
   productPatches: [], // { table, match, restore }
 };
 
+/**
+ * @param {string} label
+ * @param {string} memberType
+ * @param {string} [orgCode]
+ */
 async function mkUser(label, memberType, orgCode) {
   const email = `${RUN_TAG}-${label}@winning.test`;
   const { data, error } = await admin.auth.admin.createUser({
@@ -116,6 +138,10 @@ async function mkUser(label, memberType, orgCode) {
   return { id, email };
 }
 
+/**
+ * @param {QaUser} parent
+ * @param {QaUser} student
+ */
 async function linkPair(parent, student) {
   const { data, error } = await admin
     .from("parent_child_links")
@@ -132,6 +158,7 @@ async function linkPair(parent, student) {
   cleanup.linkIds.push(data.id);
 }
 
+/** @param {string} email */
 async function mintSession(email) {
   const glRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/generate_link`, {
     method: "POST",
@@ -170,6 +197,11 @@ async function mintSession(email) {
   };
 }
 
+/**
+ * @param {string} email
+ * @param {string} fn
+ * @param {Record<string, unknown>} args
+ */
 async function rpcAsUser(email, fn, args) {
   const { accessToken } = await mintSession(email);
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
@@ -194,6 +226,10 @@ async function rpcAsUser(email, fn, args) {
 }
 
 // 흐름마다 완전히 새 컨텍스트 — storageState 공유 금지(세션별 격리 원칙).
+/**
+ * @param {import("playwright").Browser} browser
+ * @param {string} email
+ */
 async function freshPage(browser, email) {
   const { storageVal } = await mintSession(email);
   const context = await browser.newContext({
@@ -201,7 +237,7 @@ async function freshPage(browser, email) {
   });
   await context.addInitScript(
     ([k, v]) => window.localStorage.setItem(k, v),
-    [storageKey, storageVal],
+    /** @type {[string, string]} */ ([storageKey, storageVal]),
   );
   const page = await context.newPage();
   return { context, page };
@@ -210,6 +246,7 @@ async function freshPage(browser, email) {
 // ---------------------------------------------------------------------------
 // DB helper — 상품 조회
 // ---------------------------------------------------------------------------
+/** @param {string} slug */
 async function getProduct(slug) {
   const { data, error } = await admin
     .from("products")
@@ -222,6 +259,12 @@ async function getProduct(slug) {
   return data;
 }
 
+/**
+ * @param {string} orderId
+ * @param {QaUser} student
+ * @param {QaUser} parent
+ * @param {Product} product
+ */
 async function requestEnrollment(orderId, student, parent, product) {
   return admin.rpc("fn_request_enrollment", {
     p_order_id: orderId,
@@ -245,6 +288,10 @@ async function requestEnrollment(orderId, student, parent, product) {
   });
 }
 
+/**
+ * @param {string} orderId
+ * @param {QaUser} parent
+ */
 async function approveAndPay(orderId, parent) {
   const { error: respErr } = await rpcAsUser(
     parent.email,
@@ -999,7 +1046,7 @@ try {
       (await completedSection.count()) === 0,
     );
 
-    function cardFor(serviceName) {
+    function cardFor(/** @type {string} */ serviceName) {
       return page
         .getByRole("heading", { name: serviceName, exact: true })
         .locator(
@@ -1469,7 +1516,7 @@ try {
       `count=${goalHeadingCount}`,
     );
 
-    function cardFor21(serviceName) {
+    function cardFor21(/** @type {string} */ serviceName) {
       return page
         .getByRole("heading", { name: serviceName, exact: true })
         .locator(
@@ -1612,7 +1659,10 @@ try {
       `[cleanup] 완료 — orders=${cleanup.orderIds.length}, coupons=${cleanup.couponIds.length}, links=${cleanup.linkIds.length}, users=${cleanup.userIds.length}`,
     );
   } catch (e) {
-    console.error(`[cleanup] 실패 — 수동 확인 필요(${RUN_TAG}):`, e.message);
+    console.error(
+      `[cleanup] 실패 — 수동 확인 필요(${RUN_TAG}):`,
+      /** @type {Error} */ (e).message,
+    );
   }
 }
 

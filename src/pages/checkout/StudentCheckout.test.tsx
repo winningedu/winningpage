@@ -16,6 +16,11 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
+vi.mock("@/config/site", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/config/site")>();
+  return { ...original, site: { ...original.site, brandName: "스쿨멘토" } };
+});
+
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
   api: {
@@ -173,6 +178,18 @@ describe("StudentCheckout", () => {
     await waitFor(() => expect(mocks.requestPayment).toHaveBeenCalled());
     expect(mocks.requestPayment).toHaveBeenCalledWith(
       expect.objectContaining({ customerName: "김학생" }),
+    );
+  });
+
+  it("주문명이 비어 있으면 결제창 주문명은 현재 사이트 이름을 쓴다", async () => {
+    serve({ ...ORDER, order_name: "" });
+    renderCheckout();
+
+    fireEvent.click(await screen.findByRole("button", { name: /결제하기$/ }));
+
+    await waitFor(() => expect(mocks.requestPayment).toHaveBeenCalled());
+    expect(mocks.requestPayment).toHaveBeenCalledWith(
+      expect.objectContaining({ orderName: "스쿨멘토 서비스" }),
     );
   });
 
