@@ -1,21 +1,15 @@
 -- 테스트 결제 격리(소유자 결정 2026-12-10, 2026-12-11).
 -- 스쿨멘토 운영은 라이브 키를 붙이기 전까지 토스 테스트 키로 결제한다. 2026-12-11 에 테스트 카드 결제가 실제 이용권을 만들었다.
 -- 설정 test_payments_sandbox 가 켜진 곳에서는 테스트 키로 낸 결제가 이용권도, 매출과 정산 집계도 만들지 않는다. 주문은 paid 로 남는다.
--- 설정은 기본 꺼짐이라 개발과 위닝 운영은 지금과 같다. 켜는 값 쓰기는 이 파일이 아니라 소유자 승인 뒤 데이터 SQL 로 한다.
+-- 설정 행과 기존 테스트 결제 백필은 데이터라 이 파일이 아니라 supabase/data/20261210212500_test_payment_sandbox.sql 에 있다(마이그레이션에는 데이터 문을 두지 않는다).
+-- 설정 행이 없으면 꺼짐으로 읽으므로 개발과 위닝 운영은 지금과 같다. 켜는 값 쓰기는 소유자 승인 뒤 데이터 SQL 로 한다.
 -- 라이브 키로 바꿀 때는 설정을 끄면 된다. 이미 만든 테스트 주문은 표시가 남아 있어 따로 지울 것이 없다(설정을 끄면 매출에 다시 잡히므로 끄기 전에 소유자와 확인한다).
 
 -- 1. 주문 표시. 서버가 테스트 키(test_ 로 시작)로 승인한 주문에 확정과 같은 트랜잭션에서 true 를 쓴다.
 alter table public.orders add column is_test_payment boolean not null default false;
 comment on column public.orders.is_test_payment is '토스 테스트 키(test_ 로 시작)로 승인한 주문. fn_finalize_paid_order 가 확정과 같은 트랜잭션에서 쓴다. 설정 test_payments_sandbox 가 켜진 곳에서는 이 주문에 이용권을 주지 않고 매출, 정산 집계에서 뺀다.';
 
--- 2. 이미 들어온 테스트 결제 표시. 토스 공용 테스트 상점 아이디(mId)가 raw 최상위에 저장돼 있다(confirm-payment, toss-webhook 모두 토스 응답을 그대로 raw 에 쓴다).
-update public.orders set is_test_payment = true where raw ->> 'mId' = 'tvivarepublica';
-
--- 3. 설정 행. 모양은 signup_enabled 와 같다(value 는 jsonb 불리언). 기본 꺼짐.
-insert into public.app_settings (key, value) values ('test_payments_sandbox', 'false'::jsonb)
-on conflict (key) do nothing;
-
--- 4. 보류 판정. 주문 표시와 설정이 둘 다 참일 때만 참이다. 값이 없거나 null 이면 거짓이라 기존 동작을 바꾸지 않는다.
+-- 2. 보류 판정. 주문 표시와 설정이 둘 다 참일 때만 참이다. 값이 없거나 null 이면 거짓이라 기존 동작을 바꾸지 않는다.
 -- SECURITY INVOKER 다(anon 이 실행하는 SECURITY DEFINER 를 막는 scripts/check-function-grants.sql 규칙). app_settings 는 공개 읽기 정책이 있고 서버 키는 RLS 를 거치지 않는다.
 create or replace function public.fn_test_payment_held(p_is_test_payment boolean) returns boolean
 language sql stable
@@ -28,7 +22,7 @@ revoke all on function public.fn_test_payment_held(boolean) from public;
 revoke all on function public.fn_test_payment_held(boolean) from anon;
 grant execute on function public.fn_test_payment_held(boolean) to authenticated, service_role;
 
--- 5. 주문 확정. 인자 p_is_test_payment 를 더한다(기본 false). 새 인자가 있는 같은 이름 함수가 겹쳐 모호해지지 않게 옛 시그니처를 먼저 지운다.
+-- 3. 주문 확정. 인자 p_is_test_payment 를 더한다(기본 false). 새 인자가 있는 같은 이름 함수가 겹쳐 모호해지지 않게 옛 시그니처를 먼저 지운다.
 -- 주문 UPDATE 와 이용권 부여가 한 트랜잭션이라 "paid 인데 표시가 없는" 주문이 생기지 않는다.
 drop function public.fn_finalize_paid_order(text, text, text, text, timestamp with time zone, jsonb, numeric, boolean, boolean);
 
@@ -99,7 +93,7 @@ ALTER FUNCTION "public"."fn_finalize_paid_order"("p_order_id" "text", "p_status"
 REVOKE ALL ON FUNCTION "public"."fn_finalize_paid_order"("p_order_id" "text", "p_status" "text", "p_payment_key" "text", "p_method" "text", "p_paid_at" timestamp with time zone, "p_raw" "jsonb", "p_confirm_amount" numeric, "p_require_pending_or_failed" boolean, "p_restore_revoked" boolean, "p_is_test_payment" boolean) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."fn_finalize_paid_order"("p_order_id" "text", "p_status" "text", "p_payment_key" "text", "p_method" "text", "p_paid_at" timestamp with time zone, "p_raw" "jsonb", "p_confirm_amount" numeric, "p_require_pending_or_failed" boolean, "p_restore_revoked" boolean, "p_is_test_payment" boolean) TO "service_role";
 
--- 6. 이용권 부여. 직전 정의(20261207010616_student_payment_consent.sql)에서 결제자와 승인 확인 바로 뒤에 보류 분기만 더했다.
+-- 4. 이용권 부여. 직전 정의(20261207010616_student_payment_consent.sql)에서 결제자와 승인 확인 바로 뒤에 보류 분기만 더했다.
 -- 프로그램 이용권을 주문으로 만드는 곳은 이 함수 하나다(번들 분기 포함). 쿠폰만의 부여는 결제가 없어 이 함수를 지나지 않는다.
 create or replace function "public"."fn_grant_program_access_for_order"("p_order_id" "text", "p_user_id" "uuid", "p_paid_at" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_restore_revoked" boolean DEFAULT false) RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
@@ -453,7 +447,7 @@ end;
 $$;
 
 
--- 7. 매출 상세 뷰. 직전 정의(20261209070512_revenue_view_status_word_per_order.sql)에서 item_base 에 보류 주문 제외 조건만 더했다.
+-- 5. 매출 상세 뷰. 직전 정의(20261209070512_revenue_view_status_word_per_order.sql)에서 item_base 에 보류 주문 제외 조건만 더했다.
 -- fn_settlement_days 와 fn_hq_b2c_summary 가 이 뷰를 읽어 함께 빠진다. 칸 목록과 순서는 그대로다.
 CREATE OR REPLACE VIEW "public"."admin_revenue_items" WITH ("security_invoker"='on') AS
  WITH "item_base" AS (
@@ -577,7 +571,7 @@ CREATE OR REPLACE VIEW "public"."admin_revenue_items" WITH ("security_invoker"='
            FROM "public"."refund_requests" "sr"
           WHERE (("sr"."order_id" = "a"."order_id") AND "sr"."created_by_system"))));
 
--- 8. 환불 처리 대장. 직전 정의(20261208065937_refund_ledger_manual.sql)에서 두 원천의 WHERE 에 보류 주문 제외만 더했다.
+-- 6. 환불 처리 대장. 직전 정의(20261208065937_refund_ledger_manual.sql)에서 두 원천의 WHERE 에 보류 주문 제외만 더했다.
 -- 보류 주문은 매출에 없으니 환불만 정산에 남지 않게 한다. fn_settlement_days 가 이 뷰의 환불을 모은다.
 CREATE OR REPLACE VIEW "public"."admin_refund_ledger" WITH ("security_invoker"='on') AS
  SELECT "r"."id",
@@ -639,7 +633,7 @@ UNION ALL
      LEFT JOIN "public"."tenants" "tenant" ON (("tenant"."id" = COALESCE("student"."tenant_id", "payer"."tenant_id"))))
   WHERE (("m"."status" = ANY (ARRAY['completed'::"text", 'cash_pending'::"text"])) AND (NOT "public"."fn_test_payment_held"("o"."is_test_payment")));
 
--- 9. 본사 추이의 결제 주문 수. 직전 정의(20261123153447_utc_drop_legacy_kst.sql)에서 paid 조건에 보류 주문 제외만 더했다.
+-- 7. 본사 추이의 결제 주문 수. 직전 정의(20261123153447_utc_drop_legacy_kst.sql)에서 paid 조건에 보류 주문 제외만 더했다.
 CREATE OR REPLACE FUNCTION "public"."fn_hq_trend_buckets"("p_from" "date", "p_to" "date", "p_grain" "text", "p_mau_mode" "text", "p_include_internal" boolean, "p_tz" "text") RETURNS TABLE("bucket_start" "date", "bucket_end" "date", "signups" bigint, "signups_by_member_type" "jsonb", "paid_orders" bigint)
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_temp'

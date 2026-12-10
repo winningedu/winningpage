@@ -109,8 +109,12 @@ language sql as $$
   select coalesce(sum(paid_amount), 0) from public.fn_settlement_days('Asia/Seoul', null, null)
 $$;
 
--- 1) 설정 행은 기본 꺼짐이다.
+-- 1) 설정 행이 없으면 꺼짐이다. 설정 행은 마이그레이션이 아니라 supabase/data/20261210212500_test_payment_sandbox.sql 이 만든다.
+select pg_temp.expect_text('행 없음: 표시된 주문도 보류하지 않는다', public.fn_test_payment_held(true)::text, 'false');
+insert into public.app_settings (key, value) values ('test_payments_sandbox', 'false'::jsonb)
+on conflict (key) do nothing;
 select pg_temp.expect_text('설정 기본값', (select value::text from public.app_settings where key = 'test_payments_sandbox'), 'false');
+select pg_temp.expect_text('꺼짐: 표시된 주문도 보류하지 않는다', public.fn_test_payment_held(true)::text, 'false');
 
 -- 2) 설정이 꺼져 있으면 테스트 키 주문도 지금처럼 이용권을 주고 매출에 잡힌다.
 create temp table base (k text primary key, v numeric);
@@ -190,9 +194,9 @@ select pg_temp.expect_text('꺼짐으로 되돌림: 추이의 결제 주문 수�
 select pg_temp.expect_text('꺼짐으로 되돌림: 대장에도 다시 있다', (select count(*)::text from public.admin_refund_ledger where order_id = 'sb-o2'), '1');
 select pg_temp.expect_text('꺼짐으로 되돌림: 부여 함수는 이용권을 준다', public.fn_grant_program_access_for_order('sb-o2', (select v from fx where k = 's2'), now()) -> 'granted' ->> 0, 'sb-target');
 
--- 8) 이미 쌓인 테스트 결제 표시(마이그레이션 백필과 같은 식): 토스 공용 테스트 상점 아이디가 raw 최상위에 있는 주문.
+-- 8) 이미 쌓인 테스트 결제 표시(데이터 SQL 의 백필과 같은 식): 토스 공용 테스트 상점 아이디가 raw 최상위에 있는 주문.
 update public.orders set raw = '{"mId": "tvivarepublica"}'::jsonb where id = 'sb-o3';
-update public.orders set is_test_payment = true where raw ->> 'mId' = 'tvivarepublica';
+update public.orders set is_test_payment = true where raw ->> 'mId' = 'tvivarepublica' and not is_test_payment;
 select pg_temp.expect_text('백필 대상', (select is_test_payment::text from public.orders where id = 'sb-o3'), 'true');
 
 rollback;

@@ -110,7 +110,7 @@ describe("테스트 키 입금 확인 표시", () => {
   );
   if (!sample) throw new Error("기준 시나리오가 없다");
 
-  async function finalizeArgsWith(secretKey: string) {
+  const finalizeArgsWith = async (secretKey: string) => {
     const kit = newKit();
     sample.setup(kit);
     kit.env.TOSS_SECRET_KEY = secretKey;
@@ -125,7 +125,7 @@ describe("테스트 키 입금 확인 표시", () => {
     );
     if (!call) throw new Error("확정 RPC 가 불리지 않았다");
     return call.args as Record<string, unknown>;
-  }
+  };
 
   test("test_ 키면 확정 RPC 에 p_is_test_payment=true 를 넘긴다", async () => {
     expect((await finalizeArgsWith("test_sk_sandbox")).p_is_test_payment).toBe(
