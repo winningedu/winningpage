@@ -238,6 +238,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
     orderItems,
     orderError,
     orderLoading,
+    couponDiscountAmount,
     isResume,
     approvedOrder,
     setApprovedOrder,
@@ -494,11 +495,22 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
   const displayListAmount = hasChanged
     ? selectedListTotal
     : (order?.list_amount ?? 0);
+  // 재개 모드는 order.discount_amount 에 쿠폰이 이미 들어 있어 서버가 준 쿠폰 합으로 가른다.
+  // 방금 승인한 주문은 order 가 승인 전 값이라, 쿠폰 할인을 확정 금액과의 차이로 구해 서버가 뺀
+  // 쿠폰(skipped_coupon_ids)이 쿠폰 줄에 남지 않게 한다.
   const displayDiscountAmount = hasChanged
     ? selectedDiscount
-    : (order?.discount_amount ?? 0);
+    : isResume
+      ? Math.max(0, (order?.discount_amount ?? 0) - couponDiscountAmount)
+      : (order?.discount_amount ?? 0);
+  const displayCouponDiscount = isResume
+    ? couponDiscountAmount
+    : approvedOrder && !hasChanged
+      ? Math.max(0, (order?.amount ?? 0) - approvedOrder.amount)
+      : couponDiscount;
 
   function toggleCoupon(id: string) {
+    if (approvedOrder) return;
     setAmountMismatch(false);
     setSelectedCouponIds((prev) => {
       const next = new Set(prev);
@@ -523,7 +535,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
   }
 
   async function applyCouponCode() {
-    if (!order) return;
+    if (!order || approvedOrder) return;
     const code = couponCode.trim();
     if (!code) return;
 
@@ -965,6 +977,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
                 <div className="flex gap-2">
                   <input
                     value={couponCode}
+                    disabled={Boolean(approvedOrder)}
                     onChange={(e) => {
                       setCouponCode(e.target.value);
                       setCodeFeedback(null);
@@ -976,6 +989,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
                   <button
                     type="button"
                     onClick={applyCouponCode}
+                    disabled={Boolean(approvedOrder)}
                     className="h-11 shrink-0 rounded-lg border border-line px-5 text-[0.875rem] font-medium leading-5 text-ink transition hover:bg-surface-card"
                   >
                     적용
@@ -1030,7 +1044,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
                           <button
                             type="button"
                             key={c.id}
-                            disabled={!eligible}
+                            disabled={!eligible || Boolean(approvedOrder)}
                             onClick={() => toggleCoupon(c.id)}
                             className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition ${
                               isSelected
@@ -1085,6 +1099,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
                     <div className="mt-2 text-right">
                       <button
                         type="button"
+                        disabled={Boolean(approvedOrder)}
                         onClick={() => {
                           setAmountMismatch(false);
                           setSelectedCouponIds(new Set());
@@ -1113,7 +1128,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
               <PriceSummary
                 listTotal={displayListAmount}
                 productDiscount={displayDiscountAmount}
-                couponDiscount={couponDiscount}
+                couponDiscount={displayCouponDiscount}
                 total={displayAmount}
               />
 

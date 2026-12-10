@@ -157,10 +157,17 @@ function serve({
   profile = PROFILE as Record<string, unknown>,
   order = ORDER,
   item = ITEM,
+  couponDiscountAmount = 0,
 } = {}) {
   mocks.get.mockImplementation(async (path: string) => {
     if (path === "mypage/profile") return profile;
-    if (path === "checkout/order") return { order, items: [item] };
+    if (path === "checkout/order") {
+      return {
+        order,
+        items: [item],
+        coupon_discount_amount: couponDiscountAmount,
+      };
+    }
     if (path === "checkout/usable-coupons") {
       return { items: coupons, stackable: { c1: false } };
     }
@@ -228,7 +235,7 @@ describe("ParentCheckout 서버 호출", () => {
         });
       }
       if (path === "checkout/payment-agreement") return { agreed: true };
-      return { order: ORDER, items: [ITEM] };
+      return { order: ORDER, items: [ITEM], coupon_discount_amount: 0 };
     });
     renderCheckout();
 
@@ -460,6 +467,10 @@ describe("ParentCheckout 서버 호출", () => {
 describe("ParentCheckout 상품 목록과 금액 요약", () => {
   const summaryTerms = () =>
     screen.getAllByRole("term").map((term) => term.textContent);
+  const summaryRows = () =>
+    screen
+      .getAllByRole("term")
+      .map((term) => [term.textContent, term.nextElementSibling?.textContent]);
 
   it("할인이 없으면 총 결제 금액만 보인다", async () => {
     serve();
@@ -480,6 +491,120 @@ describe("ParentCheckout 상품 목록과 금액 요약", () => {
       "쿠폰 할인",
       "총 결제 금액",
     ]);
+  });
+
+  it("재개 화면은 이미 적용된 쿠폰을 장기이용 할인과 따로 보인다", async () => {
+    serve({
+      order: {
+        ...ORDER,
+        approval_status: "approved",
+        list_amount: 12000,
+        discount_amount: 3000,
+        amount: 9000,
+      },
+      item: { ...ITEM, list_price: 12000 },
+      couponDiscountAmount: 1000,
+    });
+    renderCheckout();
+    await payButton();
+
+    expect(summaryRows()).toEqual([
+      ["정가 합계", "12,000원"],
+      ["장기이용 할인", "-2,000원"],
+      ["쿠폰 할인", "-1,000원"],
+      ["총 결제 금액", "9,000원"],
+    ]);
+  });
+
+  it("수락 뒤에는 다른 쿠폰을 눌러도 쿠폰 줄과 총액이 그대로다", async () => {
+    serve({
+      coupons: [
+        COUPON,
+        {
+          ...COUPON,
+          id: "c2",
+          title: "추가 쿠폰",
+          discount_amount: 2000,
+        },
+      ],
+    });
+    mocks.post.mockResolvedValue(RESPONDED);
+    renderCheckout();
+    fireEvent.click(await screen.findByText("신규 쿠폰"));
+    fireEvent.click(await payButton());
+    await waitFor(() => expect(mocks.requestPayment).toHaveBeenCalled());
+
+    fireEvent.click(screen.getByText("추가 쿠폰"));
+
+    expect(summaryRows()).toEqual([
+      ["정가 합계", "10,000원"],
+      ["쿠폰 할인", "-1,000원"],
+      ["총 결제 금액", "9,000원"],
+    ]);
+  });
+
+  it("수락 뒤에는 쿠폰 코드를 적용해도 아무것도 바뀌지 않는다", async () => {
+    serve();
+    mocks.post.mockResolvedValue(RESPONDED);
+    renderCheckout();
+    fireEvent.click(await screen.findByText("신규 쿠폰"));
+    fireEvent.click(await payButton());
+    await waitFor(() => expect(mocks.requestPayment).toHaveBeenCalled());
+    mocks.post.mockClear();
+    mocks.post.mockResolvedValue({
+      items: [
+        { ...COUPON, id: "c3", title: "코드 쿠폰", discount_amount: 2000 },
+      ],
+    });
+
+    fireEvent.change(screen.getByPlaceholderText("쿠폰 코드 입력"), {
+      target: { value: "CODE" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "적용" }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect(summaryRows()).toEqual([
+      ["정가 합계", "10,000원"],
+      ["쿠폰 할인", "-1,000원"],
+      ["총 결제 금액", "9,000원"],
+    ]);
+  });
+
+  it("수락 뒤에도 금액 변경 안내는 쿠폰을 눌러도 사라지지 않고, 서버가 뺀 쿠폰은 쿠폰 줄에서 빠진다", async () => {
+    serve({
+      coupons: [
+        COUPON,
+        {
+          ...COUPON,
+          id: "c2",
+          title: "추가 쿠폰",
+          discount_amount: 2000,
+        },
+      ],
+    });
+    mocks.post.mockResolvedValue({
+      items: [
+        {
+          ...RESPONDED.items[0],
+          amount: 10000,
+          discount_amount: 0,
+          applied_coupon_ids: [],
+          skipped_coupon_ids: ["c1"],
+        },
+      ],
+    });
+    renderCheckout();
+    fireEvent.click(await screen.findByText("신규 쿠폰"));
+    fireEvent.click(await payButton());
+    const notice =
+      "결제 금액이 변경되었습니다. 쿠폰 적용 내용을 다시 확인해 주세요.";
+    expect(await screen.findByText(notice)).toBeVisible();
+
+    fireEvent.click(screen.getByText("추가 쿠폰"));
+
+    expect(screen.getByText(notice)).toBeVisible();
+    expect(summaryRows()).toEqual([["총 결제 금액", "10,000원"]]);
   });
 
   it("수락 뒤에는 상품을 눌러도 선택이 바뀌지 않는다", async () => {

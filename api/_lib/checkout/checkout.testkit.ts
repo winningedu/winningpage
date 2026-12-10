@@ -58,6 +58,10 @@ export function createUserClient(token: string) {
           call.chain.push(["eq", args]);
           return builder;
         },
+        is: (...args: unknown[]) => {
+          call.chain.push(["is", args]);
+          return builder;
+        },
         in: (...args: unknown[]) => {
           call.chain.push(["in", args]);
           return builder;

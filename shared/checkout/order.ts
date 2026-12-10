@@ -28,4 +28,6 @@ export const checkoutOrderResponse = z.looseObject({
       service_key: z.string().nullable(),
     }),
   ),
+  // 취소되지 않은 쿠폰 사용 내역의 할인액 합. order.discount_amount 는 승인 뒤 상품 할인 + 쿠폰 할인이다.
+  coupon_discount_amount: z.number(),
 });
