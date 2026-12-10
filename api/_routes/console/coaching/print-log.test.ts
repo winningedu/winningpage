@@ -56,6 +56,7 @@ beforeEach(() => {
       ],
       f,
     );
+  kit.state.rows.student_extra_classes = () => [];
 });
 
 describe("POST /api/console/coaching/print-log", () => {
@@ -91,6 +92,31 @@ describe("POST /api/console/coaching/print-log", () => {
     };
     kit.state.rows.proxy_sessions = () => ({ reason: "read_only" });
     expect((await post({ studentId: "s1" })).status).toBe(200);
+  });
+
+  test("a homeroom of an extra class of the student writes the print record, a teacher with neither class is 404", async () => {
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            student_id: "s2",
+            school_year: 2026,
+            class_id: "c-A",
+          },
+        ],
+        f,
+      );
+    expect((await post({ studentId: "s2" })).status).toBe(200);
+    expect(kit.state.inserts).toHaveLength(1);
+
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-Z"],
+      teacher_id: "t-home",
+    });
+    expect((await post({ studentId: "s2" })).status).toBe(404);
+    expect(kit.state.inserts).toHaveLength(1);
   });
 
   test("a student out of scope is 404 NOT_FOUND and leaves no record", async () => {
