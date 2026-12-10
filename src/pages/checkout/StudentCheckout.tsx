@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { site } from "@/config/site";
 import { formatKRW } from "@/data/pricingCatalog";
 import { useTermsDocs } from "@/hooks/useTermsDocs";
 import { trackEvent } from "@/lib/analytics";
@@ -135,7 +136,7 @@ export default function StudentCheckout({ orderId }: { orderId: string }) {
       const commonPaymentParams = {
         amount: { currency: "KRW" as const, value: Number(order.amount) },
         orderId: order.id,
-        orderName: order.order_name || "위닝에듀 서비스",
+        orderName: order.order_name || `${site.brandName} 서비스`,
         successUrl: `${window.location.origin}/payment/success`,
         failUrl: `${window.location.origin}/payment/fail`,
         customerEmail: user?.email ?? null,
