@@ -6,7 +6,7 @@ import { useState } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
-import { api } from "@/lib/http/client";
+import { ApiError, api } from "@/lib/http/client";
 import { extraClassResponseSchema } from "../../../../shared/console/students/extra-classes.js";
 import Chip from "../Chip";
 import FilterSelect from "../FilterSelect";
@@ -37,6 +37,16 @@ const NUMBER_MISSING = "번호 미입력";
 const ADD_LABEL = "추가할 반";
 const SELECT_PLACEHOLDER = "반 선택";
 const NO_CANDIDATE_MESSAGE = "더할 수 있는 반이 없어요";
+const FAILED_MESSAGE = "추가 반을 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요";
+const ERROR_MESSAGES: Record<string, string> = {
+  EXTRA_CLASS_NEEDS_PRIMARY: "반 배정이 없는 학생은 추가 반을 더할 수 없어요",
+  EXTRA_CLASS_IS_PRIMARY: "기본 반과 같은 반은 더할 수 없어요",
+  EXTRA_CLASS_GRADE_MISMATCH: "학년이 맞지 않는 반이에요",
+  NOT_FOUND: "학생을 찾지 못했어요",
+};
+
+const failureMessage = (error: unknown) =>
+  (error instanceof ApiError && ERROR_MESSAGES[error.code]) || FAILED_MESSAGE;
 
 function AddExtraClass({
   primary,
@@ -119,6 +129,8 @@ export default function ExtraClassesSection({
       refresh();
       toast.show({ tone: "Success", message: "추가 반을 더했어요" });
     },
+    onError: (error) =>
+      toast.show({ tone: "Error", message: failureMessage(error) }),
   });
   const remove = useMutation({
     mutationFn: (classId: string) =>
@@ -131,6 +143,10 @@ export default function ExtraClassesSection({
       setRemoving(null);
       refresh();
       toast.show({ tone: "Success", message: "추가 반에서 뺐어요" });
+    },
+    onError: (error) => {
+      setRemoving(null);
+      toast.show({ tone: "Error", message: failureMessage(error) });
     },
   });
 

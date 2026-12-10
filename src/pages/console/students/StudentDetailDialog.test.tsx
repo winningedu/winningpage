@@ -11,7 +11,7 @@ vi.mock("@/lib/supabase", () => ({
 }));
 
 import { ToastProvider } from "../Toast";
-import { homeroomMe, stubApi } from "../testUtils";
+import { homeroomMe, problem, stubApi } from "../testUtils";
 import { ConsoleMeContext } from "../useConsoleMe";
 import StudentDetailDialog from "./StudentDetailDialog";
 
@@ -207,6 +207,61 @@ describe("추가 반 구역", () => {
         studentId: "s1",
         classId: "c5",
       });
+    });
+
+    it.each([
+      [
+        409,
+        "EXTRA_CLASS_NEEDS_PRIMARY",
+        "반 배정이 없는 학생은 추가 반을 더할 수 없어요",
+      ],
+      [400, "EXTRA_CLASS_IS_PRIMARY", "기본 반과 같은 반은 더할 수 없어요"],
+      [400, "EXTRA_CLASS_GRADE_MISMATCH", "학년이 맞지 않는 반이에요"],
+      [404, "NOT_FOUND", "학생을 찾지 못했어요"],
+      [
+        500,
+        "INTERNAL",
+        "추가 반을 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요",
+      ],
+    ])(
+      "더하기가 %i %s 로 실패하면 문구를 보인다",
+      async (status, code, message) => {
+        stubApi({
+          [DETAIL_URL]: { body: manageDetail },
+          [CLASSES_URL]: {
+            body: {
+              classes: [klass("c3", "3", "고2"), klass("c5", "5", "고2")],
+            },
+          },
+          [ADD_URL]: problem(status, code, "서버 문구"),
+        });
+        renderDialog();
+        await screen.findByRole("option", { name: "5반" });
+        fireEvent.change(screen.getByLabelText("추가할 반"), {
+          target: { value: "c5" },
+        });
+        fireEvent.click(screen.getByRole("button", { name: "추가" }));
+        expect(await screen.findByText(message)).toBeTruthy();
+      },
+    );
+
+    it("빼기가 실패해도 같은 문구를 보인다", async () => {
+      stubApi({
+        [DETAIL_URL]: {
+          body: {
+            ...manageDetail,
+            extraClasses: [{ classId: "c5", className: "5" }],
+          },
+        },
+        [CLASSES_URL]: { body: { classes: [klass("c3", "3", "고2")] } },
+        [DELETE_URL]: problem(404, "NOT_FOUND"),
+      });
+      renderDialog();
+      fireEvent.click(
+        await screen.findByRole("button", { name: "추가 반 5 빼기" }),
+      );
+      fireEvent.click(await screen.findByRole("button", { name: "빼기" }));
+      expect(await screen.findByText("학생을 찾지 못했어요")).toBeTruthy();
     });
   });
 });
