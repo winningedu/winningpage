@@ -187,6 +187,11 @@ describe("GET /api/console/coaching/students", () => {
       ["s1", "c-A"],
       ["s3", "c-B"],
     ]);
+    // 추가 반으로만 보이는 s1 은 번호를 받지 않고, 담당 학급의 s3 는 실제 번호를 갖는다.
+    expect(body.students.map((s) => [s.studentId, s.number])).toEqual([
+      ["s1", null],
+      ["s3", 1],
+    ]);
   });
 
   test("a homeroom with neither a primary nor an extra class sees no student", async () => {

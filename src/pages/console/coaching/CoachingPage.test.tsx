@@ -372,6 +372,25 @@ describe("W9 개인종합코칭 기본", () => {
     expect(screen.getByText("진로 연결도 60점")).toBeTruthy();
   });
 
+  it("번호가 없는 학생은 학생 정보에 번호 미입력으로 보인다", async () => {
+    stubPage({
+      "GET /api/console/coaching?studentId=s2": {
+        body: coaching({
+          student: {
+            ...coaching().student,
+            id: "s2",
+            name: "이서준",
+            number: null,
+          },
+        }),
+      },
+    });
+
+    renderRoutes(routes, "/teacher/coaching?studentId=s2");
+
+    expect(await screen.findByText("2학년 3반 번호 미입력")).toBeTruthy();
+  });
+
   it("학생 칸을 바꾸면 그 학생을 읽고 주소를 바꾼다", async () => {
     const calls = stubPage({
       "GET /api/console/coaching?studentId=s2": {

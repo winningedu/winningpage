@@ -287,9 +287,15 @@ describe("GET /api/console/service-status (diagnosis)", () => {
 
     const res = await get();
 
-    const body = res.body as { total: number; items: { studentId: string }[] };
+    const body = res.body as {
+      total: number;
+      items: { studentId: string; number: number | null }[];
+    };
     expect(body.total).toBe(3);
     expect(body.items.map((i) => i.studentId)).toEqual(["s1", "s2", "s4"]);
+    // s4 는 추가 반으로만 보이므로 번호가 없다. 담당 학급의 s1 은 실제 번호를 갖는다.
+    expect(body.items.find((i) => i.studentId === "s4")?.number).toBeNull();
+    expect(body.items.find((i) => i.studentId === "s1")?.number).not.toBeNull();
   });
 
   test("a classId filter by the extra class returns the student, a homeroom with neither class gets none", async () => {
