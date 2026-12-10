@@ -8,3 +8,8 @@ update public.teacher_memos m
   from public.tenants t
  where t.id = m.tenant_id
    and m.school_year is null;
+
+-- 실행 기록 (2026-12-10)
+-- dev gjowqdiopinhixfivnkx: NULL 0건, 바꿀 행 없음.
+-- Winning prod ykrpjcsubmbenfcnwlzd: NULL 2건, school_year 2026 으로 2건 채움, 재실행해도 변화 없음.
+-- Schoolmentor prod aalujumpwlnwlemnqrus: NULL 2건, school_year 2026 으로 2건 채움, 재실행해도 변화 없음.
