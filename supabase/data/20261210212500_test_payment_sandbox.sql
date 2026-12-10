@@ -29,3 +29,8 @@ select
   (select count(*) from public.orders where is_test_payment) as flagged_orders;
 
 -- 실행 기록
+-- 2026-12-11 Schoolmentor prod aalujumpwlnwlemnqrus: 실행 전 setting_rows 0, test_mid_orders 3.
+--   소유자 승인으로 이 파일과 켜기(update public.app_settings set value = 'true'::jsonb where key = 'test_payments_sandbox')를
+--   한 트랜잭션으로 실행. 실행 후 확인은 켜기 전에 돌아 setting_value "false", unflagged_test_mid_orders 0, flagged_orders 3.
+--   커밋 뒤 읽기 전용 재확인: setting_value true, flagged_orders 3(그중 paid 2). 다시 실행은 하지 않았다.
+-- dev gjowqdiopinhixfivnkx, Winning prod ykrpjcsubmbenfcnwlzd: 실행하지 않음. 설정 행이 없어 격리는 꺼진 상태다.
