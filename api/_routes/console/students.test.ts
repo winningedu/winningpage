@@ -1262,7 +1262,7 @@ describe("GET /api/console/students extra classes", () => {
       Object.fromEntries(
         items(r).map((i) => [
           i.studentId,
-          (i as { number: number | null }).number,
+          (i as unknown as { number: number | null }).number,
         ]),
       );
 
