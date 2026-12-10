@@ -1,11 +1,12 @@
 -- 목적: 위닝 약관 2026-11-03 묶음 9종을 public.terms 에 문서 그대로 넣는다.
---   기존 켜진 행 14개의 (code, version) 은 그대로 두고 title 과 content 만 바꾼다(term_id 가 같아 동의 기록이 유효하다).
+--   기존 켜진 행 9개의 (code, version) 은 그대로 두고 title 과 content 만 바꾼다(term_id 가 같아 동의 기록이 유효하다).
 --   refund_notice, refund_policy 는 건드리지 않는다.
+--   가입약관의 절에서 오던 student_privacy, student_identity, student_marketing, parent_privacy, parent_marketing 은 넣지 않는다. 11/03 문서의 절에는 현재 본문의 채널별 수신 동의, 야간(21시~08시) 광고 별도 동의, 철회 방법이 없어서 현재 본문을 유지한다(소유자 결정 2026-12-11).
 --
 -- 근거: 소유자 결정(2026-11-26) "고객이 쓴 문서 그대로 반영, 사이트가 문서를 따른다".
 -- 원본 문서(~/Downloads, 파일명 끝은 모두 _최종_20261103.docx):
---   ★1_학생회원가입약관                      student_service v1 (전문), student_privacy (1-2), student_identity (1-3), student_marketing (4-1)
---   ★2_학부모회원가입약관                    parent_service v1 (전문), parent_privacy (1-2), parent_marketing (선택 동의의 마케팅 절)
+--   ★1_학생회원가입약관                      student_service v1 (전문)
+--   ★2_학부모회원가입약관                    parent_service v1 (전문)
 --   ★3_동의서1_필수_개인정보수집이용         privacy_additional v1
 --   ★4_동의서2_필수_서비스이용동의서         service_consent v1
 --   ★5_동의서3_선택_합격사례학습후기홍보     student_promotion v1
@@ -16,7 +17,6 @@
 -- 본문 변환: 문단은 한 줄씩(앞뒤 공백 제거), 문서에 글자로 적힌 글머리표는 그대로 둔다. 자동 번호는 I., II. 로 적는다.
 --   2열 표는 '- 항목: 값'(머리글 행 생략), 3열 표는 '- 행 이름' 아래 각 열을 가운뎃점 줄('열 이름: 값')로 적는다.
 --   연속 빈 줄은 하나로 줄인다. 문서 첫 줄(문서 제목)은 title 로 옮기고 content 에서 뺀다.
---   절(1-2 등) 행은 절 제목에서 번호를 뺀 것이 title 이다.
 -- 문자: 저장소 파일에 쓸 수 없는 문자는 {{MD}} chr(183), {{RA}} chr(8594), {{EM}} chr(8212), {{LD}} chr(8220), {{RD}} chr(8221),
 --   {{LS}} chr(8216), {{RS}} chr(8217) 자리표시자로 적고 replace 로 되돌린다. DB 에는 문서 글자 그대로 들어간다.
 --
@@ -26,17 +26,12 @@
 --
 -- 실행 전 조회:
 --   select code, version, is_active, title, length(content) as len
---     from public.terms where code in ('service_fulltext', 'student_service', 'student_privacy', 'student_identity', 'student_marketing', 'parent_service', 'parent_privacy', 'parent_marketing', 'privacy_policy', 'privacy_additional', 'service_consent', 'student_promotion', 'payment_terms', 'payment_consent')
+--     from public.terms where code in ('service_fulltext', 'student_service', 'parent_service', 'privacy_policy', 'privacy_additional', 'service_consent', 'student_promotion', 'payment_terms', 'payment_consent')
 --    order by code, version;
 -- 실행 후 확인(같은 조회):
 --   service_fulltext v5: 켜짐 상태 그대로, length(content) 22916
 --   student_service v1: 켜짐 상태 그대로, length(content) 4788
---   student_privacy v1: 켜짐 상태 그대로, length(content) 111
---   student_identity v1: 켜짐 상태 그대로, length(content) 160
---   student_marketing v1: 켜짐 상태 그대로, length(content) 152
 --   parent_service v1: 켜짐 상태 그대로, length(content) 2137
---   parent_privacy v1: 켜짐 상태 그대로, length(content) 71
---   parent_marketing v1: 켜짐 상태 그대로, length(content) 96
 --   privacy_policy v1: 켜짐 상태 그대로, length(content) 9281
 --   privacy_additional v1: 켜짐 상태 그대로, length(content) 1074
 --   service_consent v1: 켜짐 상태 그대로, length(content) 2426
@@ -507,23 +502,6 @@ II. 만 14세 미만 학생회원 가입 (법정대리인 동의)
 만 14세 미만 학생회원에게는 본인 명의 결제 절차를 제공하지 않습니다. 유료서비스 결제는 학부모회원과 결제 매칭을 거쳐 법정대리인(학부모회원) 계정의 명의로만 진행되며, 환불 등 결제 관련 권리는 결제한 학부모회원에게 귀속됩니다.
 부칙
 본 약관은 2026년 9월 1일부터 시행합니다. 본 약관에서 정하지 않은 사항은 위닝에듀 서비스 이용약관, 개인정보처리방침 및 개별 동의서에 따릅니다.$t$, '{{MD}}', chr(183)), '{{RA}}', chr(8594))),
-    ('student_privacy', 'v1', replace($t$개인정보 수집{{MD}}이용 동의$t$, '{{MD}}', chr(183)),
-     replace($t$목적 : 회원 식별{{MD}}관리, 서비스 제공
-항목 : 아이디, 이름, 비밀번호, 생년월일, E-mail, 학교, 학년, 주소, 본인인증정보
-보유기간 : 회원 탈퇴 시까지
--개인정보 수집{{MD}}이용에 동의합니다.$t$, '{{MD}}', chr(183))),
-    ('student_identity', 'v1', $t$본인인증 정보 처리 동의$t$,
-     replace($t$목적 : 실명확인{{MD}}본인확인, 만 14세 이상 여부 확인, 부정이용 방지
-항목 : 이름, 생년월일, 성별, 내{{MD}}외국인 구분, 휴대폰번호, 통신사, 연계정보(CI), 중복가입확인정보(DI)
-처리위탁 : 토스페이먼츠, NICE
-보유기간 : 회원 탈퇴 시까지
--본인인증 정보 처리에 동의합니다.$t$, '{{MD}}', chr(183))),
-    ('student_marketing', 'v1', replace($t$마케팅{{MD}}광고성 정보 수신 동의 (선택)$t$, '{{MD}}', chr(183)),
-     replace($t$목적 : 신규 프로그램{{MD}}서비스 안내, 이벤트{{MD}}혜택{{MD}}할인 정보 제공, 입시 일정{{MD}}설명회 안내
-보유기간 : 회원 탈퇴 시 또는 수신 동의 철회 시까지
--문자메시지(SMS/MMS) 이메일, 카카오 알림톡{{MD}}친구톡 수신
--전화(TM) 안내 수신
--앱 푸시 알림 수신 (앱 출시 시)$t$, '{{MD}}', chr(183))),
     ('parent_service', 'v1', $t$위닝에듀 학부모회원 가입약관$t$,
      replace($t$본 약관은 위닝에듀 학부모회원가입 시 확인{{MD}}동의하는 사항과, 자녀(학생회원)와의 계정 연동 절차를 정합니다. 본 약관은 위닝에듀 서비스 이용약관, 개인정보처리방침, 학생회원가입약관과 함께 적용됩니다. 학부모회원은 만 19세 이상 성인을 전제로 하며, 자녀(학생회원)와는 별도의 독립 계정으로 가입합니다. 연동 없이도 학부모회원 계정 자체는 이용할 수 있습니다. 다만 학부모회원은 자녀와의 연동 여부와 관계없이 (1) 학습진단서비스와 성장설계서비스를 유료로 결제한 경우 해당 서비스를 이용할 수 있습니다(서비스 이용약관 제6조 제4항).
 1. 필수 동의 (회원가입 시)
@@ -580,15 +558,6 @@ II. 만 14세 미만 학생회원 가입 (법정대리인 동의)
 -앱 푸시 알림 수신
 부칙
 본 약관은 2026년 9월 1일부터 시행합니다. 본 약관에서 정하지 않은 사항은 위닝에듀 서비스 이용약관, 개인정보처리방침, 학생회원가입약관 및 개별 동의서에 따릅니다.$t$, '{{MD}}', chr(183))),
-    ('parent_privacy', 'v1', replace($t$개인정보 수집{{MD}}이용 동의$t$, '{{MD}}', chr(183)),
-     replace($t$목적 : 회원 식별{{MD}}관리, 서비스 제공
-항목 : 아이디, 이름, 비밀번호, 생년월일, 본인인증정보
-보유기간 : 회원 탈퇴 시까지$t$, '{{MD}}', chr(183))),
-    ('parent_marketing', 'v1', replace($t$마케팅{{MD}}광고성 정보 수신 동의 (선택)$t$, '{{MD}}', chr(183)),
-     replace($t$보유기간은 회원 탈퇴 시 또는 수신 동의 철회 시까지 입니다.
--문자메시지(SMS/MMS) 이메일, 카카오 알림톡{{MD}}친구톡 수신
--전화(TM) 안내 수신
--앱 푸시 알림 수신$t$, '{{MD}}', chr(183))),
     ('privacy_policy', 'v1', $t$위닝에듀 개인정보처리방침$t$,
      replace(replace(replace($t$주식회사 위닝에듀(이하 {{LD}}회사{{RD}})는 개인정보 보호법 등 관계법령을 준수하며, 이용자의 개인정보를 보호하기 위해 다음과 같이 개인정보처리방침을 수립{{MD}}운영합니다. 본 방침은 위닝에듀 서비스 이용약관, 학생회원{{MD}}학부모회원 가입약관 및 개별 동의서와 함께 적용됩니다.
 1. 수집하는 개인정보 항목 및 이용 목적
