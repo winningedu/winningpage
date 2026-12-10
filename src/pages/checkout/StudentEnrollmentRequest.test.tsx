@@ -474,7 +474,7 @@ describe("StudentEnrollmentRequest 학생 본인 결제", () => {
     expect(screen.queryByRole("button", { name: "결제 요청" })).toBeNull();
     expect(screen.queryByText(/회원연결된 부모님이/)).toBeNull();
     expect(
-      screen.getByRole("heading", { name: "결제할 서비스를 선택해주세요" }),
+      screen.getByRole("heading", { name: "결제할 서비스를 선택해 주세요" }),
     ).toBeTruthy();
   });
 
@@ -508,9 +508,7 @@ describe("StudentEnrollmentRequest 학생 본인 결제", () => {
       );
       await pay();
 
-      expect(
-        await screen.findByText("결제를 시작하지 못했습니다."),
-      ).toBeTruthy();
+      expect(await screen.findByText("결제를 시작하지 못했어요.")).toBeTruthy();
       expect(screen.getByText(body)).toBeTruthy();
       expect(mocks.navigate).not.toHaveBeenCalled();
     },
@@ -526,7 +524,7 @@ describe("StudentEnrollmentRequest 학생 본인 결제", () => {
     );
 
     expect(
-      await screen.findByText(/결제 방법을 확인하지 못했습니다/),
+      await screen.findByText(/결제 방법을 확인하지 못했어요/),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "결제 요청" })).toBeNull();
     expect(screen.queryByRole("button", { name: "결제하기" })).toBeNull();

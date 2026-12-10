@@ -13,7 +13,7 @@ import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 
 const guard = user({
-  unhandledMessage: "결제 방법을 확인하지 못했습니다.",
+  unhandledMessage: "결제 방법을 확인하지 못했어요.",
   logLabel: "checkout/self-purchase",
   headers: { "Cache-Control": "no-store" },
 });

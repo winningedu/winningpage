@@ -97,7 +97,7 @@ const GENERIC_SUBMIT_FAIL = {
 
 // 본인 결제 주문을 만들지 못한 경우. 신규 문구(사용자 승인 대기).
 const SELF_FAIL = {
-  title: "결제를 시작하지 못했습니다.",
+  title: "결제를 시작하지 못했어요.",
   body: GENERIC_SUBMIT_FAIL.body,
 };
 const SELF_ADDON_FAIL = {
@@ -476,7 +476,7 @@ export default function StudentEnrollmentRequest() {
               (사용자 확정, 시안 그대로가 아님). */}
           <h1 className="mt-3 text-[2rem] font-semibold leading-[1.3] tracking-[-0.02em] text-[#1e293b]">
             {paysSelf
-              ? "결제할 서비스를 선택해주세요"
+              ? "결제할 서비스를 선택해 주세요"
               : "결제 요청할 서비스를 선택해주세요"}
           </h1>
         </section>
@@ -501,7 +501,7 @@ export default function StudentEnrollmentRequest() {
             // 신규 카피, 승인 필요
             <div className="mb-6 rounded-2xl border border-error/30 bg-white p-6 text-center">
               <p className="text-sm font-bold text-error">
-                결제 방법을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.
+                결제 방법을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.
               </p>
               <button
                 type="button"

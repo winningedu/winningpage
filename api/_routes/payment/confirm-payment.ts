@@ -553,7 +553,7 @@ export const confirmPayment = userFactory
               consentOnly
                 ? "학부모 동의가 끝난 주문은 학생만 결제할 수 있습니다."
                 : studentPays
-                  ? "학생 본인 주문은 학생만 결제할 수 있습니다."
+                  ? "학생 본인 주문은 학생만 결제할 수 있어요."
                   : "학생이 결제할 수 없는 주문입니다.",
               CODE.PAYER_MISMATCH,
             );
