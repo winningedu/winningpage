@@ -192,6 +192,11 @@ function CashPendingList({ onChanged }: { onChanged: () => void }) {
             <p className="text-sm">
               {item.student_name}, {item.program_name},{" "}
               {formatWon(item.refund_amount)}
+              {item.account_parent_named && (
+                <span className="ml-2 text-muted-foreground">
+                  학부모 명의 계좌
+                </span>
+              )}
             </p>
             <div className="flex gap-2">
               <Input

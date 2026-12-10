@@ -457,6 +457,45 @@ describe("현금 환불 완료 처리", () => {
     ).toBeInTheDocument();
   });
 
+  test("완료 처리 대기 목록은 학부모 명의 계좌 줄에만 학부모 명의 계좌라고 보인다", async () => {
+    http.get.mockImplementation((path: string) => ({
+      json: async () =>
+        path.endsWith("/cash-pending")
+          ? {
+              items: [
+                {
+                  ...CASH_ITEMS[0],
+                  source: "request",
+                  account_parent_named: true,
+                },
+                {
+                  ...CASH_ITEMS[0],
+                  source: "manual",
+                  account_parent_named: false,
+                },
+              ],
+            }
+          : { ...DETAIL, status: "cash_pending" },
+    }));
+    renderActions("ledger", { id: 7, status: "cash_pending" });
+
+    fireEvent.click(screen.getByRole("button", { name: "완료 처리" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "환불 금액 계산",
+    });
+    const list = await within(dialog).findByRole("region", {
+      name: "현금 환불 완료 처리 대기",
+    });
+    const rows = await within(list).findAllByRole("listitem");
+
+    expect(rows).toHaveLength(2);
+    const [named, plain] = rows as [HTMLElement, HTMLElement];
+    expect(within(named).getByText("학부모 명의 계좌")).toBeInTheDocument();
+    expect(
+      within(plain).queryByText("학부모 명의 계좌"),
+    ).not.toBeInTheDocument();
+  });
+
   test("대장의 현금처리중 줄은 완료 처리로 창을 열고 송금 증빙이 비면 막는다", async () => {
     detail = { ...DETAIL, status: "cash_pending" };
     const onChanged = renderActions("ledger", {
