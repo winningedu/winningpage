@@ -193,3 +193,49 @@ describe("PaymentsTab 동의만 한 주문", () => {
     expect(screen.getByText("결제 대기")).toBeInTheDocument();
   });
 });
+
+// 학생 본인 결제 주문(approval_method='self'). decisions (1)-2, (2)-5: 학생이 결제자라 결제자 화면을 그대로 쓴다.
+describe("PaymentsTab 학생 본인 주문", () => {
+  const SELF = {
+    ...ORDER,
+    approval_status: "approved",
+    approval_method: "self",
+  };
+  const SELF_PAID = {
+    ...SELF,
+    status: "paid",
+    status_word: "결제 완료",
+    paid_at: "2026-11-02T01:00:00Z",
+    max_refund_amount: 1000,
+  };
+
+  it("결제 전 주문은 결제 대기로 보이고 누르면 학생 결제 화면으로 간다", () => {
+    renderTab([SELF]);
+    expect(screen.getByText("결제 대기")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("위닝 목표관리"));
+
+    expect(screen.getByTestId("location")).toHaveTextContent(
+      "/checkout?order=order_1_abc",
+    );
+  });
+
+  it("결제한 주문은 결제 상세 내역과 영수증을 보여준다", async () => {
+    renderTab([SELF_PAID]);
+    fireEvent.click(screen.getByText("위닝 목표관리"));
+
+    expect(await screen.findByText("결제 상세 내역")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "영수증 보기" }));
+    expect(
+      await screen.findByRole("dialog", { name: /영수증/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("환불은 학부모 확인 안내 없이 본인이 바로 신청한다", async () => {
+    renderTab([SELF_PAID]);
+    fireEvent.click(screen.getByText("위닝 목표관리"));
+    fireEvent.click(await screen.findByRole("button", { name: "환불 신청" }));
+
+    expect(await screen.findByText("환불을 신청할게요")).toBeInTheDocument();
+    expect(screen.queryByText(/학부모님이 하셨어요/)).not.toBeInTheDocument();
+  });
+});
