@@ -296,6 +296,45 @@ describe("결제 때 시간대 저장", () => {
   });
 });
 
+// 테스트 키(test_ 로 시작)로 승인한 주문은 확정과 같은 트랜잭션에서 is_test_payment 로 표시한다.
+// 스쿨멘토 운영은 라이브 키를 붙이기 전까지 테스트 키라, 서버 설정(test_payments_sandbox)이 켜져 있으면 이 표시가 이용권과 매출을 막는다.
+describe("테스트 키 결제 표시", () => {
+  const first = confirmPaymentScenarios.find(
+    (scenario) =>
+      scenario.name ===
+      "카드 승인 성공은 한 트랜잭션 RPC 로 확정하고 권한을 준다",
+  );
+  if (!first) throw new Error("기준 시나리오가 없다");
+
+  function finalizeArgs(kit: PaymentKit) {
+    const call = kit.rpcCalls.find(
+      (rpc) => rpc.name === "fn_finalize_paid_order",
+    );
+    if (!call) throw new Error("확정 RPC 가 불리지 않았다");
+    return call.args as Record<string, unknown>;
+  }
+
+  test("test_ 로 시작하는 시크릿 키면 확정 RPC 에 p_is_test_payment=true 를 넘긴다", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    kit.env.TOSS_SECRET_KEY = "test_sk_sandbox";
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(200);
+    expect(finalizeArgs(kit).p_is_test_payment).toBe(true);
+  });
+
+  test("라이브 키면 표시를 넘기지 않아 기존 호출과 같다", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    kit.env.TOSS_SECRET_KEY = "live_sk_real";
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(200);
+    expect(finalizeArgs(kit)).not.toHaveProperty("p_is_test_payment");
+  });
+});
+
 // 학생 결제. 근거 callmentor-notes/decisions.md "2026-12-04 위닝 3차 답변 반영" 1-1 (마): "\"동의만 함\" 주문은 학생만 결제한다. ... 서버는 결제 승인 때 결제자를 승인 방식과 맞춰 본다. ... 결제 승인 때 학부모 연결이 해제됐으면 결제를 막는다."
 describe("학생 결제는 승인 방식과 결제자를 맞춰 본다", () => {
   const first = confirmPaymentScenarios.find(

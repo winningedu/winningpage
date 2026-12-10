@@ -50,6 +50,7 @@ import {
   isPermanentDbError,
   refundLateApproval,
 } from "../../_lib/payment/lateApproval.js";
+import { isTossTestKey } from "../../_lib/payment/tossTestKey.js";
 import { cancelUnpaidVirtualAccount } from "../../_lib/payment/virtualAccountCancel.js";
 import {
   type GrantProgramAccessResult,
@@ -422,6 +423,8 @@ export const tossWebhook = publicFactory
             p_require_pending_or_failed: false,
             // 새 입금이 확인된 전이만 회수된 권한을 되살릴 수 있다.
             p_restore_revoked: true,
+            // 테스트 키 입금 확인은 승인 때와 같이 is_test_payment 로 표시한다.
+            ...(isTossTestKey(secretKey) ? { p_is_test_payment: true } : {}),
           });
         const finalizeResult = rpcResult as {
           ok: boolean;

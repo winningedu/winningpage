@@ -4889,6 +4889,7 @@ export type Database = {
           customer_email: string;
           discount_amount: number;
           id: string;
+          is_test_payment: boolean;
           list_amount: number;
           method: string | null;
           order_name: string | null;
@@ -4918,6 +4919,7 @@ export type Database = {
           customer_email: string;
           discount_amount?: number;
           id: string;
+          is_test_payment?: boolean;
           list_amount?: number;
           method?: string | null;
           order_name?: string | null;
@@ -4946,6 +4948,7 @@ export type Database = {
           customer_email?: string;
           discount_amount?: number;
           id?: string;
+          is_test_payment?: boolean;
           list_amount?: number;
           method?: string | null;
           order_name?: string | null;
@@ -9951,6 +9954,7 @@ export type Database = {
       fn_finalize_paid_order: {
         Args: {
           p_confirm_amount?: number;
+          p_is_test_payment?: boolean;
           p_method: string;
           p_order_id: string;
           p_paid_at: string;
@@ -11634,6 +11638,10 @@ export type Database = {
           term_resets_on: string;
           term_used: number;
         }[];
+      };
+      fn_test_payment_held: {
+        Args: { p_is_test_payment: boolean };
+        Returns: boolean;
       };
       fn_usable_coupons:
         | {
