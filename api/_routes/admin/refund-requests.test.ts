@@ -305,6 +305,49 @@ describe("읽기", () => {
     });
   });
 
+  // 학부모 명의 계좌로 받는 환불은 송금 전에 결제한 학생에게 전화로 확인한다. 휴대폰은 그 경우에만 내려준다.
+  test.each([
+    [true, "010-1234-5678", "010-1234-5678"],
+    [true, null, null],
+    [false, "010-1234-5678", null],
+  ])(
+    "GET /:id 의 payer_phone 은 학부모 명의 %s, 결제자 휴대폰 %s 에서 %s 다",
+    async (parentNamed, phone, expected) => {
+      tables = {
+        refund_requests: ok({
+          id: 7,
+          order_id: "o1",
+          order_name: "[이용권] 학습진단",
+          amount: 8000,
+          reason: "단순 변심",
+          status: "approved",
+          approval_status: "approved",
+          reject_reason: null,
+          created_at: "2026-12-01T00:00:00Z",
+          user_id: "u-payer",
+          student_profile_id: "u-student",
+          account_parent_named: parentNamed,
+        }),
+        orders: ok({
+          list_amount: 10000,
+          discount_amount: 2000,
+          amount: 8000,
+          paid_at: "2026-11-30T00:00:00Z",
+        }),
+        profiles: ok([
+          { id: "u-payer", name: "QA학생", phone },
+          { id: "u-student", name: "QA학생", phone: "010-0000-0000" },
+        ]),
+      };
+      setup("view");
+
+      const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+      expect(r.status).toBe(200);
+      expect(refundDetailSchema.parse(r.body).payer_phone).toBe(expected);
+    },
+  );
+
   // 시스템이 만든 늦은 승인 환불은 결제수단(카드, 간편결제, 계좌이체, 가상계좌)과 상관없이 토스 취소로만 돌려준다(사용자 결정 2026-12-07, REV-01-2#7).
   // 토스가 취소 불가라고 답하기 전에는 현금 환급을 보이지 않는다.
   test.each([

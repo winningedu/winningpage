@@ -75,6 +75,8 @@ export const manualRefundContextSchema = z.object({
   student_paid: z.boolean(),
   refund_account_hint: refundAccountHintSchema.nullable(),
   has_live_pass: z.boolean(),
+  /** 결제한 회원의 회원 정보 휴대폰이다. 학생이 결제하고 학부모 명의 계좌로 받는 현금 전용 건에서만 채운다(DB 함수가 아니라 API 가 profiles 에서 읽어 붙인다). */
+  payer_phone: text,
   items: z.array(contextItemSchema),
 });
 
