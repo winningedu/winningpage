@@ -40,6 +40,8 @@ interface ServiceCatalogProps {
   serviceNotices?: Partial<Record<string, string>>;
   /** 서비스 제목 단계. 위에 h2 가 있는 화면은 3 을 넘긴다. 기본 2. */
   headingLevel?: 2 | 3;
+  /** 선택을 바꿀 수 없는 상태(결제 진행 중). 키보드 핸들러가 아무 것도 하지 않는다. */
+  locked?: boolean;
 }
 
 // products.service_key, 서비스 상세 페이지 라우트.
@@ -88,6 +90,7 @@ export default function ServiceCatalog({
   planNotice,
   serviceNotices,
   headingLevel = 2,
+  locked = false,
 }: ServiceCatalogProps) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   // org 한정 상품(부산캠퍼스 특가 등) 카드의 "구성: ..." 문구용 — bundle_items를
@@ -113,6 +116,7 @@ export default function ServiceCatalog({
     products: ServiceProduct[],
     currentIndex: number,
   ) {
+    if (locked) return;
     // Escape = 그룹 선택 해제. 마우스는 재클릭으로 토글 해제가 되지만(아래 role="radio"
     // 주석 참고) 화살표 키는 "이동=선택"이라 키보드만 쓰는 사용자는 그룹 안에서 선택을
     // 완전히 뺄 방법이 없었다 — 그 격차를 메운다. preventDefault 도 실제로 해제를 수행했을
@@ -408,6 +412,7 @@ export default function ServiceCatalog({
                       // 반영하므로 AT 에 거짓 정보를 주지 않는다.
                       role="radio"
                       aria-checked={isSelected}
+                      aria-disabled={locked || undefined}
                       // 주문 불가(products.is_orderable=false) 상품은 카드를 흐리게 보이되
                       // 선택은 막는다. 서버 게이트(request-enrollment, fn_parent_create_
                       // enrollment)가 정본이고 이건 표시 전용이다.

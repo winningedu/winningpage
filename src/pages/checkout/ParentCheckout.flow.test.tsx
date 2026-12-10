@@ -495,6 +495,23 @@ describe("ParentCheckout 상품 목록과 금액 요약", () => {
     expect(screen.getByRole("radio", { name: /상품 p2/ })).not.toBeChecked();
   });
 
+  it("수락 뒤에는 화살표와 Escape 를 눌러도 선택과 포커스가 그대로다", async () => {
+    serve();
+    mocks.post.mockResolvedValue(RESPONDED);
+    renderCheckout();
+    fireEvent.click(await payButton());
+    await waitFor(() => expect(mocks.requestPayment).toHaveBeenCalled());
+    const first = screen.getByRole("radio", { name: /상품 p1/ });
+    first.focus();
+
+    expect(fireEvent.keyDown(first, { key: "ArrowDown" })).toBe(true);
+    expect(fireEvent.keyDown(first, { key: "Escape" })).toBe(true);
+
+    expect(first).toBeChecked();
+    expect(first).toHaveFocus();
+    expect(screen.getByRole("radio", { name: /상품 p2/ })).not.toBeChecked();
+  });
+
   it("재개 화면의 주문 상품은 정가와 판매가를 화면낭독기에 구분해 알린다", async () => {
     serve({
       order: { ...ORDER, approval_status: "approved" },

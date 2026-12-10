@@ -866,6 +866,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
                     services={visibleServices}
                     selected={selected}
                     onToggle={toggle}
+                    locked={Boolean(approvedOrder)}
                     serviceNotices={SERVICE_NOTICES}
                     headingLevel={3}
                   />

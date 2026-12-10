@@ -195,3 +195,44 @@ describe("ServiceCatalog 서비스 설명", () => {
     expect(screen.getByText(/첫 문장\./)).toHaveClass("whitespace-pre-line");
   });
 });
+
+describe("ServiceCatalog locked", () => {
+  const goal = group("goal", "위닝 목표관리", [
+    product("g1", "[1개월] 목표"),
+    product("g2", "[3개월] 목표"),
+  ]);
+
+  function renderLocked() {
+    const onToggle = vi.fn();
+    render(
+      <MemoryRouter>
+        <ServiceCatalog
+          services={[goal]}
+          selected={{ goal: "g1" }}
+          onToggle={onToggle}
+          locked
+        />
+      </MemoryRouter>,
+    );
+    return onToggle;
+  }
+
+  it("잠기면 화살표와 Escape 에 포커스 이동도 기본 동작 차단도 하지 않는다", () => {
+    const onToggle = renderLocked();
+    const first = screen.getByRole("radio", { name: /1개월/ });
+    first.focus();
+
+    expect(fireEvent.keyDown(first, { key: "ArrowDown" })).toBe(true);
+    expect(fireEvent.keyDown(first, { key: "Escape" })).toBe(true);
+
+    expect(first).toHaveFocus();
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it("잠기면 라디오가 aria-disabled 로 알려진다", () => {
+    renderLocked();
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).toHaveAttribute("aria-disabled", "true");
+    }
+  });
+});
