@@ -35,10 +35,12 @@ if (!committedPath || !generatedPath) {
   process.exit(1);
 }
 
+/** @param {string} content */
 function stripLeadingAutoGenComment(content) {
   return content.replace(/^\/\/ 자동 생성[^\n]*\n/, "");
 }
 
+/** @param {string} content */
 function stripInternalSupabaseBlock(content) {
   // 선행 주석 줄(있으면) + __InternalSupabase: { ... }; 블록 전체를 제거한다.
   // 정확한 들여쓰기·주석 유무·PostgrestVersion 값에 기대지 않는다.
@@ -48,6 +50,7 @@ function stripInternalSupabaseBlock(content) {
   );
 }
 
+/** @param {string} content */
 function normalize(content) {
   let result = content.replace(/\r\n/g, "\n");
   result = stripLeadingAutoGenComment(result);
@@ -55,6 +58,10 @@ function normalize(content) {
   return `${result.trimEnd()}\n`;
 }
 
+/**
+ * @param {string} content
+ * @param {string} referenceFilePath
+ */
 function formatWithBiome(content, referenceFilePath) {
   return execFileSync(
     "npx",
@@ -91,7 +98,8 @@ try {
   });
 } catch (error) {
   // diff는 차이가 있으면 exit 1로 죽는다 — stdout에 unified diff가 담겨 있다.
-  diffOutput = typeof error.stdout === "string" ? error.stdout : String(error);
+  const { stdout } = /** @type {{ stdout?: unknown }} */ (error);
+  diffOutput = typeof stdout === "string" ? stdout : String(error);
 }
 
 const diffLines = diffOutput.split("\n").slice(0, 40).join("\n");

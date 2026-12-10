@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..");
 const biome = join(repo, "node_modules/.bin/biome");
 
+/** @type {string} */
 let root;
 
 beforeEach(() => {
@@ -28,6 +29,7 @@ afterEach(() => {
 });
 
 // 저장소 biome.json 으로 픽스처 한 파일을 lint 해 종료 코드와 출력을 돌려준다.
+/** @param {Record<string, string>} files */
 function lint(files) {
   for (const [name, text] of Object.entries(files)) {
     writeFileSync(join(root, "src", name), text);

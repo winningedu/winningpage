@@ -16,6 +16,7 @@ const script = join(
   "check-type-placement.mjs",
 );
 
+/** @type {string} */
 let root;
 
 beforeEach(() => {
@@ -28,6 +29,10 @@ afterEach(() => {
 });
 
 // 픽스처 파일을 쓰고 git에 올린다(스크립트는 git ls-files 로 대상을 고른다).
+/**
+ * @param {string} path
+ * @param {string} content
+ */
 function put(path, content) {
   const full = join(root, path);
   mkdirSync(dirname(full), { recursive: true });
@@ -35,6 +40,9 @@ function put(path, content) {
   execFileSync("git", ["add", path], { cwd: root });
 }
 
+/**
+ * @param {...string} args
+ */
 function run(...args) {
   const r = spawnSync("node", [script, "--root", root, ...args], {
     encoding: "utf8",
@@ -42,6 +50,9 @@ function run(...args) {
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 }
 
+/**
+ * @param {Record<string, Record<string, number>>} obj
+ */
 function setBaseline(obj) {
   mkdirSync(join(root, "scripts"), { recursive: true });
   writeFileSync(
@@ -51,6 +62,9 @@ function setBaseline(obj) {
 }
 
 // --update 로 baseline을 만들어 파일별 분류 수를 읽는다.
+/**
+ * @returns {Record<string, Record<string, number>>}
+ */
 function counts() {
   expect(run("--update").code).toBe(0);
   return JSON.parse(
@@ -59,7 +73,11 @@ function counts() {
 }
 
 // 한 분류만 남긴 파일별 수.
+/**
+ * @param {string} category
+ */
 function countsOf(category) {
+  /** @type {Record<string, Record<string, number>>} */
   const out = {};
   for (const [file, c] of Object.entries(counts())) {
     if (c[category] !== undefined) out[file] = { [category]: c[category] };
@@ -326,6 +344,7 @@ describe("check-type-placement sharedTypeOutsideTypesFile", () => {
     });
   });
 
+  /** @param {string} spec */
   const importA = (spec) =>
     `import type { A } from "${spec}";\nexport const v: A = x;\n`;
 
@@ -637,6 +656,7 @@ describe("check-type-placement runtimeInTypesFile", () => {
 
 describe("check-type-placement crossDomainTypesImport", () => {
   const types = "export interface A {\n  a: 1;\n}\n";
+  /** @param {string} spec */
   const imp = (spec) =>
     `import type { A } from "${spec}";\nexport const v: A = x;\n`;
 
@@ -684,6 +704,7 @@ describe("check-type-placement crossDomainTypesImport", () => {
 
 describe("check-type-placement singleUseExportedType", () => {
   const decl = "export interface A {\n  a: 1;\n}\n";
+  /** @param {string} spec */
   const imp = (spec) =>
     `import type { A } from "${spec}";\nexport const v: A = x;\n`;
 

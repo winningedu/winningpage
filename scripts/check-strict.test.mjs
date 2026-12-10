@@ -27,6 +27,7 @@ const TSCONFIG = {
   include: ["src"],
 };
 
+/** @type {string} */
 let root;
 
 beforeEach(() => {
@@ -39,12 +40,17 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
+/**
+ * @param {string} path
+ * @param {string} content
+ */
 function put(path, content) {
   const full = join(root, path);
   mkdirSync(dirname(full), { recursive: true });
   writeFileSync(full, content);
 }
 
+/** @param {...string} args */
 function run(...args) {
   const r = spawnSync("node", [script, "--root", root, ...args], {
     encoding: "utf8",
@@ -52,6 +58,7 @@ function run(...args) {
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 }
 
+/** @param {Record<string, Record<string, number>>} obj */
 function setBaseline(obj) {
   put("scripts/strict.baseline.json", `${JSON.stringify(obj, null, 2)}\n`);
 }

@@ -40,6 +40,7 @@ const supabase = createClient(LEGACY_URL, LEGACY_SERVICE_ROLE_KEY, {
 
 const TABLES = ["students", "conversations", "assessment_reports"];
 
+/** @param {string} table */
 async function countTable(table) {
   const { count, error } = await supabase
     .from(table)

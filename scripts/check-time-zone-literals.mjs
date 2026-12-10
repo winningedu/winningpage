@@ -43,11 +43,13 @@ const EXEMPT = [
 // 파일명 앞 14자리 시각이 이 값 이하면 건너뛰고, 이후 마이그레이션만 검사한다.
 const APPLIED_MIGRATION_CUTOFF = "20261123153447";
 
+/** @param {string} file */
 function isAppliedMigration(file) {
   const m = /^supabase\/migrations\/(\d{14})/.exec(file);
   return m !== null && (m[1] ?? "") <= APPLIED_MIGRATION_CUTOFF;
 }
 
+/** @param {string} root */
 export function scan(root) {
   const files = execFileSync("git", ["ls-files"], {
     cwd: root,
@@ -58,6 +60,7 @@ export function scan(root) {
     .filter((f) => /\.(ts|tsx|mjs|js|sql)$/.test(f))
     .filter((f) => !EXEMPT.some((re) => re.test(f)))
     .filter((f) => !isAppliedMigration(f));
+  /** @type {Record<string, { line: number, text: string }[]>} */
   const hits = {};
   for (const file of files) {
     const lines = readFileSync(join(root, file), "utf8").split("\n");
@@ -74,6 +77,10 @@ export function scan(root) {
   return hits;
 }
 
+/**
+ * @param {string} root
+ * @returns {Record<string, number>}
+ */
 function readBaseline(root) {
   try {
     return JSON.parse(readFileSync(join(root, BASELINE_PATH), "utf8"));
@@ -94,7 +101,7 @@ function main() {
     const counts = Object.fromEntries(
       Object.keys(hits)
         .sort()
-        .map((f) => [f, hits[f].length]),
+        .map((f) => [f, /** @type {unknown[]} */ (hits[f]).length]),
     );
     mkdirSync(dirname(join(root, BASELINE_PATH)), { recursive: true });
     writeFileSync(
