@@ -234,6 +234,7 @@ describe("추가 반 구역", () => {
       ],
       [400, "EXTRA_CLASS_IS_PRIMARY", "기본 반과 같은 반은 더할 수 없어요"],
       [400, "EXTRA_CLASS_GRADE_MISMATCH", "학년이 맞지 않는 반이에요"],
+      [400, "INVALID_CLASS", "선택한 반을 찾을 수 없어요"],
       [404, "NOT_FOUND", "학생을 찾지 못했어요"],
       [
         500,

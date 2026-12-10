@@ -53,6 +53,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   EXTRA_CLASS_NEEDS_PRIMARY: "반 배정이 없는 학생은 추가 반을 더할 수 없어요",
   EXTRA_CLASS_IS_PRIMARY: "기본 반과 같은 반은 더할 수 없어요",
   EXTRA_CLASS_GRADE_MISMATCH: "학년이 맞지 않는 반이에요",
+  INVALID_CLASS: "선택한 반을 찾을 수 없어요",
   NOT_FOUND: "학생을 찾지 못했어요",
 };
 
