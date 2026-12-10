@@ -25,6 +25,18 @@ interface PrimarySlot {
   className: string | null;
 }
 
+interface AddCallbacks {
+  onSuccess: () => void;
+  onSettled: () => void;
+}
+
+interface AddExtraClassProps {
+  primary: PrimarySlot;
+  extraClasses: ExtraClass[];
+  onAdd: (classId: string, callbacks: AddCallbacks) => void;
+  pending: boolean;
+}
+
 interface ExtraClassesSectionProps {
   studentId: string;
   primary: PrimarySlot;
@@ -53,15 +65,7 @@ function AddExtraClass({
   extraClasses,
   onAdd,
   pending,
-}: {
-  primary: PrimarySlot;
-  extraClasses: ExtraClass[];
-  onAdd: (
-    classId: string,
-    callbacks: { onSuccess: () => void; onSettled: () => void },
-  ) => void;
-  pending: boolean;
-}) {
+}: AddExtraClassProps) {
   const classes = useClasses();
   const [classId, setClassId] = useState("");
   // 상태가 다시 그려지기 전에 들어오는 두 번째 클릭을 막는다.
