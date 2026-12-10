@@ -385,7 +385,7 @@ export default function PricingSelling({
                   <p className="text-[1rem] font-medium leading-5.5 text-ink">
                     {PRICE_LABELS.productDiscount}
                   </p>
-                  {/* 할인 값 색 — 1280 시안(1882:15190) 실측 #013262 = primary 다. */}
+                  {/* 할인 값 색: 1280 시안(1882:15190) 실측 #013262 = primary 다. */}
                   <p className="mt-1 text-[1rem] font-semibold leading-[1.4] text-primary">
                     -{formatKRW(productDiscount)}
                   </p>
