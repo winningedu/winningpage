@@ -140,6 +140,22 @@ describe("PricingSelling parent viewer", () => {
   });
 });
 
+describe("PricingSelling 금액 용어", () => {
+  it("요약과 고정 바가 정가 합계, 장기이용 할인을 빼기 기호와 함께 보인다", () => {
+    renderPricing();
+
+    fireEvent.click(firstRadio());
+
+    expect(screen.queryByText(/총 판매가|총 할인/)).not.toBeInTheDocument();
+    expect(screen.getAllByText("정가 합계")).toHaveLength(2);
+    expect(screen.getAllByText("장기이용 할인")).toHaveLength(2);
+    expect(screen.getAllByText("-20,000원")).toHaveLength(2);
+    expect(document.querySelector("[data-pay-bar]")).toHaveTextContent(
+      "-20,000원",
+    );
+  });
+});
+
 describe("PricingSelling 콜멘토 제공 예정", () => {
   it("콜멘토는 안내 문구와 함께 보이지만 선택해도 결제하기 버튼이 생기지 않는다", () => {
     renderPricing();
