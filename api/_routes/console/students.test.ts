@@ -173,6 +173,7 @@ beforeEach(() => {
   kit.state.rows.goal_daily_records = () => [];
   kit.state.rows.student_flags = () => [];
   kit.state.rows.roster_pending_students = () => [];
+  kit.state.rows.student_extra_classes = () => [];
 });
 
 type Item = { studentId: string; displayName: string };
@@ -236,6 +237,7 @@ describe("GET /api/console/students", () => {
       classId: "c-A",
       className: "3",
       number: 7,
+      extraClasses: [],
       services: {
         diagnosis: true,
         goal: true,
@@ -1221,5 +1223,34 @@ describe("GET /api/console/students special students", () => {
         (i) => i.studentId,
       ),
     ).toEqual(["s1"]);
+  });
+});
+
+describe("GET /api/console/students extra classes", () => {
+  const extra = (student_id: string, class_id: string) => ({
+    tenant_id: "tenant-1",
+    school_year: 2026,
+    student_id,
+    class_id,
+  });
+  const homeroomOf = (...class_ids: string[]) =>
+    schoolAdminActor({ kind: "homeroom", class_ids });
+
+  test("a homeroom with only an extra class sees the student once, with the primary class and the extra class names", async () => {
+    kit.state.actor = homeroomOf("c-G");
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows([extra("s1", "c-G")], f);
+
+    const r = await get();
+
+    expect(studentListResponseSchema.safeParse(r.body).success).toBe(true);
+    expect(ids(r)).toEqual(["s3", "s1"]);
+    expect(items(r).find((i) => i.studentId === "s1")).toMatchObject({
+      grade: "고2",
+      classId: "c-A",
+      className: "3",
+      number: 7,
+      extraClasses: [{ classId: "c-G", className: "1" }],
+    });
   });
 });
