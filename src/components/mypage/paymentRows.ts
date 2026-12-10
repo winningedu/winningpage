@@ -2,6 +2,7 @@
 // 학부모 결제 내역(parent/ParentPaymentsTab)이 같은 규칙을 써야 한다.
 // 두 화면이 각자 구현하면 같은 주문이 서로 다른 배지·다른 주문번호로 보인다.
 
+import { PRICE_LABELS } from "@/components/pricing/price";
 import { formatKRW } from "@/data/pricingCatalog";
 import type { CashReceiptInfo } from "@/hooks/usePaymentConfirmation";
 import { formatDate } from "@/lib/time/format";
@@ -304,7 +305,7 @@ export function computeDiscountBreakdown(order: DiscountOrderInput) {
     }
     if (residual > 0) {
       discountRows.push({
-        label: "할인 금액",
+        label: PRICE_LABELS.productDiscount,
         amountText: `-${formatKRW(residual)}`,
       });
     }
@@ -312,7 +313,7 @@ export function computeDiscountBreakdown(order: DiscountOrderInput) {
     // 항목 합(itemDiscountSum) > discount_amount 기반 productDiscount 인
     // 비정상 케이스 — 정합 우선으로 통합 한 줄 폴백.
     discountRows.push({
-      label: "할인 금액",
+      label: PRICE_LABELS.productDiscount,
       amountText: `-${formatKRW(productDiscount)}`,
     });
   }
@@ -349,7 +350,9 @@ export function computeDiscountBreakdown(order: DiscountOrderInput) {
     couponRows,
     // discountRows+couponRows 금액의 합 — 표시 행들과 항상 정합한다(문자열
     // amountText 파싱 대신 couponSum+productDiscount 원본 숫자로 계산).
-    // OrderAmountBreakdown의 "할인액 총합" 행이 이 값을 그대로 쓴다.
     discountTotal: couponSum + productDiscount,
+    // OrderAmountBreakdown 의 요약(PriceSummary)이 나눠 보인다.
+    productDiscount,
+    couponSum,
   };
 }

@@ -4,6 +4,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  computeDiscountBreakdown,
   formatApprovedAt,
   formatOrderListDate,
   getCashReceipt,
@@ -340,5 +341,21 @@ describe("sortByStatusGroup", () => {
       "something_new",
       "refund_completed",
     ]);
+  });
+});
+
+describe("computeDiscountBreakdown 요약 값", () => {
+  it("남는 상품 할인은 장기이용 할인 줄이고, 상품 할인과 쿠폰 합을 나눠 준다", () => {
+    const breakdown = computeDiscountBreakdown({
+      list_amount: 20000,
+      discount_amount: 5000,
+      coupon_redemptions: [{ discount_amount: 3000 }],
+    });
+
+    expect(breakdown.discountRows).toEqual([
+      { label: "장기이용 할인", amountText: "-2,000원" },
+    ]);
+    expect(breakdown.productDiscount).toBe(2000);
+    expect(breakdown.couponSum).toBe(3000);
   });
 });
