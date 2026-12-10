@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
+import PriceSummary from "@/components/pricing/PriceSummary";
+import { cartTotals, PRICE_LABELS } from "@/components/pricing/price";
 import ServiceCatalog from "@/components/pricing/ServiceCatalog";
 import {
   formatKRW,
@@ -159,15 +161,9 @@ export default function PricingSelling({
     return items;
   }, [visibleServices, selected]);
 
-  const totalPrice = selectedItems.reduce(
-    (sum, it) => sum + Number(it.price || 0),
-    0,
+  const { listTotal, saleTotal, productDiscount } = cartTotals(
+    selectedItems.map((item) => ({ ...item, quantity: 1 })),
   );
-  const listTotal = selectedItems.reduce(
-    (sum, it) => sum + Number(it.listPrice || it.price || 0),
-    0,
-  );
-  const discountTotal = listTotal - totalPrice;
 
   async function goCheckout() {
     // 학부모 뷰는 결제 버튼 자체를 렌더하지 않지만(아래 JSX 참고), 방어적으로도
@@ -316,7 +312,7 @@ export default function PricingSelling({
         </div>
 
         {/* 모바일 결제 요약 (시안 1882-16017) — 390 시안은 하단 고정 바가 아니라 마지막 서비스
-            섹션 아래에 붙는 문서 흐름 밴드다. 3행(총 판매가/총 할인금액/총 결제금액) + 풀폭 CTA.
+            섹션 아래에 붙는 문서 흐름 밴드다. 금액 요약(PriceSummary) + 풀폭 CTA.
             뷰포트 좌우를 꽉 채우는 밴드라 콘텐츠 컨테이너 밖(main 직속)에 둔다.
             내부 좌우 패딩은 위 콘텐츠 컨테이너의 모바일 패딩과 같은 px-5(1.25rem)로 맞춰
             390에서 행이 콘텐츠 컬럼과 정렬되게 한다(sm 이상은 hidden 이라 base 값만 쓰인다). */}
@@ -327,35 +323,11 @@ export default function PricingSelling({
           // (sm+ 고정 바의 총 할인금액도 1280 시안 실측 #013262 확인 후 primary 로 정정해
           //  두 요약 UI 의 색 역할이 이제 일치한다 — :587 주석 참고.)
           <div className="bg-surface-info px-5 py-7 sm:hidden">
-            <dl className="space-y-2.5 text-[0.875rem]">
-              <div className="flex items-baseline justify-between gap-4">
-                {/* 390 요약 밴드(1882:16017)는 스타일 인벤토리에 항목이 없어 크기(14px)는
-                    현행을 유지하고, 시안 규약에서 확실히 벗어난 것만 되돌린다:
-                    값 색 ink-title(#181d24) → ink(#525252, 시안 본문 기본색). */}
-                <dt className="font-medium text-ink-sub">총 판매가</dt>
-                <dd className="font-bold text-ink">{formatKRW(listTotal)}</dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="font-medium text-ink-sub">총 할인 금액</dt>
-                {/* 390 시안(1882-16017)만 할인금액에 마이너스 부호가 붙는다('-273,600원').
-                    요약 바를 실제로 그린 sm 이상 시안은 1280 = 1882-15190 과
-                    1920 = 3408-4832 이고 둘 다 '151,400원' 처럼 부호 없이 표기하므로
-                    아래 고정 바는 현행 유지. (1882-10810 에는 요약 바 자체가 없다 —
-                    '총 판매가'·'총 할인금액' 문자열이 0건이라 근거로 쓸 수 없다.) */}
-                <dd className="font-bold text-primary">
-                  {discountTotal > 0
-                    ? `-${formatKRW(discountTotal)}`
-                    : formatKRW(0)}
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="font-medium text-ink-sub">총 결제 금액</dt>
-                {/* w900 은 시안 무게 범위(w400~w700) 밖이라 w700 으로 내린다. */}
-                <dd className="text-[1rem] font-bold text-primary">
-                  {formatKRW(totalPrice)}
-                </dd>
-              </div>
-            </dl>
+            <PriceSummary
+              listTotal={listTotal}
+              productDiscount={productDiscount}
+              total={saleTotal}
+            />
             {viewer === "parent" ? (
               // 학부모 뷰는 결제 버튼 대신 안내 문구를 같은 자리에 보여준다
               // (팀 리드 결정, 2026-09-28 — 요금표 열람은 허용하되 결제 진입은
@@ -369,7 +341,7 @@ export default function PricingSelling({
                 onClick={goCheckout}
                 className="mt-5 w-full rounded-lg bg-accent py-3.5 text-[0.9375rem] font-bold text-white transition hover:brightness-95"
               >
-                {formatKRW(totalPrice)} 결제하기
+                {formatKRW(saleTotal)} 결제하기
               </button>
             )}
           </div>
@@ -378,7 +350,10 @@ export default function PricingSelling({
 
       {/* 하단 플로팅 결제바 — sm 이상 전용(모바일은 위 인플로우 요약 블록이 대체한다). */}
       {selectedItems.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-40 hidden bg-surface-info shadow-[0_-0.375rem_1.5rem_rgba(13,27,42,0.08)] sm:block">
+        <div
+          data-pay-bar="sm"
+          className="fixed inset-x-0 bottom-0 z-40 hidden bg-surface-info shadow-[0_-0.375rem_1.5rem_rgba(13,27,42,0.08)] sm:block [@media(max-height:30rem)]:static"
+        >
           {/* 요약 바 내부 컨테이너는 본문 컨테이너(:134)와 **폭 토큰 `max-w-content` +
               좌우 패딩 `px-5 sm:px-8`** 이 같아야 한다 — 클래스 문자열 전체가 같은 것은
               아니다(이쪽은 flex/items-center/justify-between/gap-6/py-5 가 더 붙고, 본문은
@@ -399,21 +374,23 @@ export default function PricingSelling({
                   위계(text-[1rem] font-semibold)로 내렸다. */}
               <div className="text-center">
                 <p className="text-[1rem] font-medium leading-5.5 text-ink">
-                  총 판매가
+                  {PRICE_LABELS.listTotal}
                 </p>
                 <p className="mt-1 text-[1rem] font-semibold leading-[1.4] text-ink">
                   {formatKRW(listTotal)}
                 </p>
               </div>
-              <div className="text-center">
-                <p className="text-[1rem] font-medium leading-5.5 text-ink">
-                  총 할인 금액
-                </p>
-                {/* 총 할인금액 값 색 — 1280 시안(1882:15190) 실측 #013262 = primary 다. */}
-                <p className="mt-1 text-[1rem] font-semibold leading-[1.4] text-primary">
-                  {formatKRW(discountTotal)}
-                </p>
-              </div>
+              {productDiscount > 0 && (
+                <div className="text-center">
+                  <p className="text-[1rem] font-medium leading-5.5 text-ink">
+                    {PRICE_LABELS.productDiscount}
+                  </p>
+                  {/* 할인 값 색: 1280 시안(1882:15190) 실측 #013262 = primary 다. */}
+                  <p className="mt-1 text-[1rem] font-semibold leading-[1.4] text-primary">
+                    -{formatKRW(productDiscount)}
+                  </p>
+                </div>
+              )}
             </div>
             {viewer === "parent" ? (
               // 학부모 뷰는 결제 버튼 대신 안내 문구를 같은 자리에 보여준다
@@ -430,7 +407,7 @@ export default function PricingSelling({
                 onClick={goCheckout}
                 className="shrink-0 rounded-lg bg-accent px-8 py-3.5 text-[0.875rem] font-semibold leading-[1.25rem] tracking-[-0.02em] text-white shadow-[0_0.625rem_1.625rem_rgba(11,132,253,0.28)] transition hover:brightness-95"
               >
-                {formatKRW(totalPrice)} 결제하기
+                {formatKRW(saleTotal)} 결제하기
               </button>
             )}
           </div>

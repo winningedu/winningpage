@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import successCheck from "@/assets/checkout/success-check-60.svg";
 import ConfirmModal from "@/components/checkout/ConfirmModal";
+import { cartTotals, PRICE_LABELS } from "@/components/pricing/price";
 import ServiceCatalog from "@/components/pricing/ServiceCatalog";
 import { useAuth } from "@/context/AuthProvider";
 import { formatKRW, SERVICE_NOTICES } from "@/data/pricingCatalog";
@@ -283,16 +284,10 @@ export default function StudentEnrollmentRequest() {
     return items;
   }, [visibleServices, selected]);
 
-  const listTotal =
-    selectedItems.reduce((s, i) => s + Number(i.listPrice || i.price || 0), 0) +
-    addonItems.reduce(
-      (s, i) => s + Number(i.listPrice || i.price || 0) * i.quantity,
-      0,
-    );
-  const subtotal =
-    selectedItems.reduce((s, i) => s + Number(i.price || 0), 0) +
-    addonItems.reduce((s, i) => s + Number(i.price || 0) * i.quantity, 0);
-  const discountTotal = listTotal - subtotal;
+  const { saleTotal, productDiscount } = cartTotals([
+    ...selectedItems.map((item) => ({ ...item, quantity: 1 })),
+    ...addonItems,
+  ]);
 
   const hasSelection = selectedItems.length > 0 || addonItems.length > 0;
   const canSubmit = hasSelection && !submitting;
@@ -559,19 +554,26 @@ export default function StudentEnrollmentRequest() {
           범위 밖). 기존 구현의 톤(ParentCheckout.jsx 결제 금액 섹션과 동일한
           판매가/할인/총액 dl + 버튼)을 유지한다. */}
       {hasSelection && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white shadow-[0_-0.375rem_1.5rem_rgba(13,27,42,0.08)]">
+        <div
+          data-pay-bar="always"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white shadow-[0_-0.375rem_1.5rem_rgba(13,27,42,0.08)] [@media(max-height:30rem)]:static"
+        >
           <div className="mx-auto flex w-full max-w-content flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
             <dl className="flex items-center gap-6 text-[0.875rem] font-medium leading-5 text-ink">
-              {discountTotal > 0 && (
+              {productDiscount > 0 && (
                 <div>
-                  <dt className="text-ink-sub">할인 금액</dt>
-                  <dd className="text-primary">-{formatKRW(discountTotal)}</dd>
+                  <dt className="text-ink-sub">
+                    {PRICE_LABELS.productDiscount}
+                  </dt>
+                  <dd className="text-primary">
+                    -{formatKRW(productDiscount)}
+                  </dd>
                 </div>
               )}
               <div>
-                <dt className="text-ink-sub">총 결제 금액</dt>
+                <dt className="text-ink-sub">{PRICE_LABELS.total}</dt>
                 <dd className="text-[1.125rem] font-semibold">
-                  {formatKRW(subtotal)}
+                  {formatKRW(saleTotal)}
                 </dd>
               </div>
             </dl>
