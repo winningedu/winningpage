@@ -179,6 +179,19 @@ select pg_temp.expect_error('올해 학적이 없는 학생은 추가 거부(WC0
 select pg_temp.expect_int('거부된 추가는 행을 남기지 않는다',
   (select count(*) from public.student_extra_classes where student_id in (pg_temp.fx('s3'), pg_temp.fx('s4'), pg_temp.fx('s5'))), 0);
 
+-- 다른 기관의 반은 학년이 같든 다르든 존재 자체를 알리지 않고 같은 WC081(404)로 막는다
+insert into cls values
+  ('b1', public.fn_class_ensure(pg_temp.fx('tb'), (select school_year from public.tenants where code = 'TXBBBBBB'), '고1', null, '1')),
+  ('b2', public.fn_class_ensure(pg_temp.fx('tb'), (select school_year from public.tenants where code = 'TXBBBBBB'), '고2', null, '1'));
+select pg_temp.expect_error('다른 기관의 같은 학년 반은 추가 거부(WC081)',
+  $$select pg_temp.add_extra('s2', 'b1')$$, 'WC081');
+select pg_temp.expect_error('다른 기관의 다른 학년 반은 추가 거부(WC081)',
+  $$select pg_temp.add_extra('s2', 'b2')$$, 'WC081');
+select pg_temp.expect_int('다른 기관 반 추가는 행을 남기지 않는다',
+  (select count(*) from public.student_extra_classes where class_id in (pg_temp.cls('b1'), pg_temp.cls('b2'))), 0);
+select pg_temp.expect_int('다른 기관 반 추가는 이력도 남기지 않는다',
+  (select count(*) from public.enrollment_changes where to_class_id in (pg_temp.cls('b1'), pg_temp.cls('b2'))), 0);
+
 -- ---------------------------------------------------------------------
 -- 제거: 지울 때만 이력, 없으면 false
 -- ---------------------------------------------------------------------

@@ -116,7 +116,12 @@ begin
   if new.class_id = v_enr.class_id then
     raise exception 'extra class is the primary class' using errcode = 'WC116';
   end if;
-  select c.grade into v_grade from public.classes c where c.id = new.class_id;
+  -- 다른 기관이나 다른 학년도의 반은 존재 여부와 학년을 알리지 않고 없는 것과 같게 WC081 로 막는다.
+  select c.grade into v_grade from public.classes c
+   where c.id = new.class_id and c.tenant_id = new.tenant_id and c.school_year = new.school_year;
+  if not found then
+    raise exception 'class not found' using errcode = 'WC081';
+  end if;
   if v_grade is not null and v_grade is distinct from v_enr.grade then
     raise exception 'extra class grade does not match the student grade' using errcode = 'WC117';
   end if;
