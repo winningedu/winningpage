@@ -1270,4 +1270,32 @@ describe("GET /api/console/students extra classes", () => {
     kit.state.actor = schoolAdminActor();
     expect(canEdit(await get())).toMatchObject({ s1: true, s3: true });
   });
+
+  test("classId and groupId filters match the primary or an extra class, and scopeTotal equals the distinct students", async () => {
+    kit.state.actor = homeroomOf("c-A", "c-G");
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows([extra("s1", "c-G"), extra("s3", "c-A")], f);
+
+    const all = await get();
+    const byExtra = await get({ classId: "c-G" });
+    const byGroup = await get({ groupId: "g-1" });
+
+    expect(ids(all)).toEqual(["s3", "s2", "s1"]);
+    expect(all.body).toMatchObject({ total: 3, scopeTotal: 3 });
+    expect(ids(byExtra)).toEqual(["s3", "s1"]);
+    expect(byExtra.body).toMatchObject({ total: 2, scopeTotal: 3 });
+    expect(ids(byGroup)).toEqual(["s3", "s1"]);
+  });
+
+  test("an extra-only student appears once across pages", async () => {
+    kit.state.actor = homeroomOf("c-G");
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows([extra("s1", "c-G"), extra("s2", "c-G")], f);
+
+    const p1 = await get({ pageSize: "2", page: "1" });
+    const p2 = await get({ pageSize: "2", page: "2" });
+
+    expect([...ids(p1), ...ids(p2)]).toEqual(["s3", "s2", "s1"]);
+    expect(p2.body).toMatchObject({ total: 3, scopeTotal: 3, pageCount: 2 });
+  });
 });
