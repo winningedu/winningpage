@@ -134,6 +134,21 @@ describe("ServiceOfferPage", () => {
     expect(screen.getByText("5,500원")).toHaveClass("font-bold");
   });
 
+  it("가격이 보일 때 카드를 누르면 신청 화면으로 가고 선택 토글은 하지 않는다", () => {
+    mocks.matchedIds = ["t1"];
+    mocks.services = [group([{ name: "부산용", price: 5500, tenantId: "t1" }])];
+    renderPage();
+    const card = screen.getByRole("radio");
+
+    fireEvent.click(card);
+    fireEvent.keyDown(card, { key: "Enter" });
+    fireEvent.keyDown(card, { key: " " });
+
+    expect(mocks.navigate).toHaveBeenCalledTimes(3);
+    expect(mocks.navigate).toHaveBeenCalledWith("/checkout");
+    expect(card).toHaveAttribute("aria-checked", "false");
+  });
+
   it("소속기관 한정 상품이 보이지 않으면 기존 별도문의 카드를 유지한다", () => {
     const orgGroup = group([
       { id: "org", name: "부산용 서비스 패키지", price: 5500, tenantId: "t1" },

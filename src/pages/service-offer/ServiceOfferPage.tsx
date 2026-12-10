@@ -1,5 +1,5 @@
 import { type KeyboardEvent, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { USAGE_GUIDE_PATH } from "@/components/premium/premiumRoutesPaths";
 import { formatKRW } from "@/data/pricingCatalog";
 import {
@@ -154,7 +154,12 @@ export default function ServiceOfferPage() {
       : filterOrgProducts(services, matchedTenantIds)
           .flatMap((service) => service.products)
           .find((product) => product.tenantId);
-  const toggle = () => setSelected((prev) => !prev);
+  // 가격이 보이면 카드는 신청 화면으로 가는 진입점이고, 아니면 시안처럼 선택을 켜고 끈다.
+  const toggle = () => {
+    if (orgProduct) navigate("/checkout");
+    else setSelected((prev) => !prev);
+  };
+  const navigate = useNavigate();
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === " " || e.key === "Enter") {
       e.preventDefault();
