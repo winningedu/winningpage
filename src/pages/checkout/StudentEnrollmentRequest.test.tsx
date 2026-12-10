@@ -176,7 +176,7 @@ describe("StudentEnrollmentRequest 추가 이용권", () => {
       }),
     );
     const notice = screen.getByText(
-      "결제요청을 하고 회원연결된 부모님이 결제를 완료하여야 서비스를 이용할 수 있습니다",
+      "결제 요청을 보내고 연결된 학부모님이 결제를 마쳐야 서비스를 이용할 수 있어요.",
     );
     const button = screen.getByRole("button", { name: "결제 요청" });
     expect(button.parentElement?.contains(notice)).toBe(true);
@@ -333,7 +333,7 @@ describe("StudentEnrollmentRequest 요청 실패 분기", () => {
   ])("그 밖의 실패(%s %s)는 범용 실패 안내를 보인다", async (status, code) => {
     fail(status, code);
     await submit();
-    expect(await screen.findByText("결제요청에 실패했습니다.")).toBeTruthy();
+    expect(await screen.findByText("결제 요청에 실패했어요.")).toBeTruthy();
   });
 
   it("로그인 세션이 없으면 서버를 부르지 않고 미연결 모달을 띄운다", async () => {
@@ -348,7 +348,7 @@ describe("StudentEnrollmentRequest 요청 실패 분기", () => {
   it("실패한 같은 요청을 다시 보내면 같은 키이고, 성공한 뒤에는 새 키다", async () => {
     fail(null, "NETWORK");
     await submit();
-    await screen.findByText("결제요청에 실패했습니다.");
+    await screen.findByText("결제 요청에 실패했어요.");
     fireEvent.click(screen.getByRole("button", { name: "확인" }));
     mocks.post.mockResolvedValue({
       orderId: "order_1",
@@ -373,7 +373,7 @@ describe("StudentEnrollmentRequest 요청 실패 분기", () => {
   it("서버 응답(5xx)을 받은 뒤 다시 보내면 새 키를 쓴다", async () => {
     fail(500, "ENROLLMENT_REQUEST_FAILED");
     await submit();
-    await screen.findByText("결제요청에 실패했습니다.");
+    await screen.findByText("결제 요청에 실패했어요.");
     fireEvent.click(screen.getByRole("button", { name: "확인" }));
     fireEvent.click(await screen.findByRole("button", { name: "결제 요청" }));
     await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(2));
