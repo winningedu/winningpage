@@ -13,6 +13,7 @@ import checkboxSelected from "@/assets/checkout/checkbox-24-selected.svg";
 import sectionArrow from "@/assets/checkout/section-arrow-38.svg";
 import ConfirmModal from "@/components/checkout/ConfirmModal";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { site } from "@/config/site";
 import { formatKRW, SERVICE_NOTICES } from "@/data/pricingCatalog";
 import { useTermsDocs } from "@/hooks/useTermsDocs";
 import { trackEvent } from "@/lib/analytics";
@@ -189,8 +190,8 @@ function mergeStackable(
 // buildOrderName 과 동일 규칙(첫 상품명 + 2개 이상이면 " 외 N건"). 원 주문의
 // order_name 을 그대로 쓰면 실제로 결제하는 상품과 결제창 표기가 달라진다.
 function buildOrderNameFromItems(items: SelectedItem[]) {
-  if (items.length === 0) return "위닝에듀 서비스";
-  const first = items[0]!.name || "위닝에듀 서비스";
+  if (items.length === 0) return `${site.brandName} 서비스`;
+  const first = items[0]!.name || `${site.brandName} 서비스`;
   return items.length === 1 ? first : `${first} 외 ${items.length - 1}건`;
 }
 
@@ -757,7 +758,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
         orderId: result.order_id || orderId,
         orderName: hasChanged
           ? buildOrderNameFromItems(selectedItems)
-          : order.order_name || "위닝에듀 서비스",
+          : order.order_name || `${site.brandName} 서비스`,
         successUrl: `${window.location.origin}/payment/success`,
         failUrl: `${window.location.origin}/payment/fail`,
         customerEmail: user?.email ?? null,
