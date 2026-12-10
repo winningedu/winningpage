@@ -160,6 +160,7 @@ export default function StudentDetailDialog({
             </Block>
             <ExtraClassesSection
               studentId={studentId}
+              primary={detail.enrollment}
               extraClasses={detail.extraClasses}
               canManage={detail.canManageExtraClasses}
             />

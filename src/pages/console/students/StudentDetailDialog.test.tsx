@@ -145,5 +145,41 @@ describe("추가 반 구역", () => {
         classId: "c5",
       });
     });
+
+    it("후보는 기본 반, 이미 더한 반, 학년이 다른 반을 빼고 다학년 반은 넣는다", async () => {
+      stubApi({
+        [DETAIL_URL]: {
+          body: {
+            ...manageDetail,
+            extraClasses: [{ classId: "c5", className: "5" }],
+          },
+        },
+        [CLASSES_URL]: {
+          body: {
+            classes: [
+              klass("c3", "3", "고2"),
+              klass("c5", "5", "고2"),
+              klass("c6", "6", "고2"),
+              klass("c7", "7", "고1"),
+              klass("cm", "특강", null),
+            ],
+          },
+        },
+      });
+      renderDialog();
+      await screen.findByRole("option", { name: "6반" });
+      const names = screen.getAllByRole("option").map((o) => o.textContent);
+      expect(names).toEqual(["반 선택", "6반", "특강반"]);
+    });
+
+    it("후보가 없으면 더할 수 있는 반이 없다고 알린다", async () => {
+      stubApi({
+        [DETAIL_URL]: { body: manageDetail },
+        [CLASSES_URL]: { body: { classes: [klass("c3", "3", "고2")] } },
+      });
+      renderDialog();
+      expect(await screen.findByText("더할 수 있는 반이 없어요")).toBeTruthy();
+      expect(screen.queryByLabelText("추가할 반")).toBeNull();
+    });
   });
 });

@@ -9,7 +9,7 @@ import { extraClassResponseSchema } from "../../../../shared/console/students/ex
 import Chip from "../Chip";
 import FilterSelect from "../FilterSelect";
 import { useToast } from "../Toast";
-import { useClasses } from "../useClasses";
+import { type ClassOption, studentClassesOf, useClasses } from "../useClasses";
 import { CONSOLE_LIST_KEY } from "../usePagedList";
 
 interface ExtraClass {
@@ -17,8 +17,15 @@ interface ExtraClass {
   className: string;
 }
 
+interface PrimarySlot {
+  grade: string | null;
+  groupName: string | null;
+  className: string | null;
+}
+
 interface ExtraClassesSectionProps {
   studentId: string;
+  primary: PrimarySlot;
   extraClasses: ExtraClass[];
   canManage: boolean;
 }
@@ -27,16 +34,34 @@ const EMPTY_MESSAGE = "추가 반이 없어요";
 const NUMBER_MISSING = "번호 미입력";
 const ADD_LABEL = "추가할 반";
 const SELECT_PLACEHOLDER = "반 선택";
+const NO_CANDIDATE_MESSAGE = "더할 수 있는 반이 없어요";
 
 function AddExtraClass({
+  primary,
+  extraClasses,
   onAdd,
   pending,
 }: {
+  primary: PrimarySlot;
+  extraClasses: ExtraClass[];
   onAdd: (classId: string) => void;
   pending: boolean;
 }) {
   const classes = useClasses();
   const [classId, setClassId] = useState("");
+  if (!classes.data) return null;
+  const taken = new Set(extraClasses.map((c) => c.classId));
+  const isPrimary = (c: ClassOption) =>
+    c.name === primary.className && c.groupName === primary.groupName;
+  const candidates = studentClassesOf(
+    classes.data,
+    primary.grade ?? "",
+    "",
+  ).filter((c) => !isPrimary(c) && !taken.has(c.id));
+  if (candidates.length === 0)
+    return (
+      <p className="text-app-label text-ink-sub">{NO_CANDIDATE_MESSAGE}</p>
+    );
   return (
     <div className="flex flex-wrap items-end gap-2">
       <div className="min-w-[10rem] flex-1">
@@ -46,9 +71,9 @@ function AddExtraClass({
           value={classId}
           options={[
             { value: "", label: SELECT_PLACEHOLDER },
-            ...(classes.data ?? []).map((c) => ({
+            ...candidates.map((c) => ({
               value: c.id,
-              label: `${c.name}반`,
+              label: `${c.groupName ? `${c.groupName} ` : ""}${c.name}반`,
             })),
           ]}
           onChange={setClassId}
@@ -68,6 +93,7 @@ function AddExtraClass({
 
 export default function ExtraClassesSection({
   studentId,
+  primary,
   extraClasses,
   canManage,
 }: ExtraClassesSectionProps) {
@@ -119,6 +145,8 @@ export default function ExtraClassesSection({
       )}
       {canManage && (
         <AddExtraClass
+          primary={primary}
+          extraClasses={extraClasses}
           pending={add.isPending}
           onAdd={(classId) => add.mutate(classId)}
         />
