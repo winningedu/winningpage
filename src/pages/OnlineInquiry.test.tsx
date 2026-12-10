@@ -7,9 +7,22 @@ import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 
 const mocks = vi.hoisted(() => ({
   setting: null as unknown,
+  siteKey: "winning" as "winning" | "schoolmentor",
   get: vi.fn(),
 }));
 
+vi.mock("@/config/site", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/config/site")>();
+  return {
+    ...actual,
+    site: Object.create(actual.site, {
+      key: { get: () => mocks.siteKey },
+      brandName: {
+        get: () => (mocks.siteKey === "winning" ? "위닝에듀" : "스쿨멘토"),
+      },
+    }),
+  };
+});
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
@@ -27,6 +40,7 @@ const BOARD_LINE =
   "게시판에 남긴 문의는 답변이 등록되면 알림톡으로 알려 드려요.";
 
 beforeEach(() => {
+  mocks.siteKey = "winning";
   mocks.get.mockReset();
   mocks.get.mockImplementation((path: string) => ({
     json: async () =>
@@ -57,6 +71,32 @@ describe("OnlineInquiry", () => {
     expect(trackEvent).toHaveBeenCalledWith("kakao_inquiry_click", {
       location: "online_inquiry",
     });
+  });
+
+  it("위닝에듀에서는 위닝에듀 문구와 채팅 화면 예시 이미지를 보여 준다", () => {
+    renderPage();
+
+    expect(
+      screen.getByText(
+        "버튼을 누르면 위닝에듀 카카오톡 채널 채팅창이 새 창으로 열립니다.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByAltText("위닝에듀 카카오톡 채널 상담 화면 예시"),
+    ).toBeInTheDocument();
+  });
+
+  it("스쿨멘토에서는 위닝에듀 이름과 채팅 화면 예시 이미지를 보여 주지 않는다", () => {
+    mocks.siteKey = "schoolmentor";
+    renderPage();
+
+    expect(
+      screen.getByText(
+        "버튼을 누르면 스쿨멘토 카카오톡 채널 채팅창이 새 창으로 열립니다.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(document.body.textContent).not.toContain("위닝에듀");
   });
 
   it("출시 스위치가 true 면 알림톡 안내 한 줄과 아래 게시판을 그린다", async () => {
