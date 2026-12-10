@@ -60,6 +60,7 @@ beforeEach(() => {
   });
   kit.state.rows.tenants = () => ({ school_year: 2026, org_type: "학교" });
   kit.state.rows.student_enrollments = (f) => matchRows(ENROLLMENTS, f);
+  kit.state.rows.student_extra_classes = () => [];
 });
 
 describe("POST /api/console/students/flag", () => {
@@ -123,6 +124,31 @@ describe("POST /api/console/students/flag", () => {
     expect(missing.status).toBe(400);
     expect(missing.body).toMatchObject({ code: "VALIDATION_FAILED" });
     expect((await call("DELETE", "")).status).toBe(400);
+  });
+
+  test("a homeroom of an extra class of the student flags and unflags, a teacher with neither class is 404", async () => {
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            student_id: "s2",
+            school_year: 2026,
+            class_id: "c-A",
+          },
+        ],
+        f,
+      );
+
+    expect((await call("POST", "s2")).status).toBe(200);
+    expect((await call("DELETE", "s2")).status).toBe(200);
+
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-Z"],
+      teacher_id: "teacher-9",
+    });
+    expect((await call("POST", "s2")).status).toBe(404);
   });
 
   test("a failing audit write fails the request", async () => {
