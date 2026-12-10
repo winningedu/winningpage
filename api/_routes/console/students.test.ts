@@ -1249,9 +1249,29 @@ describe("GET /api/console/students extra classes", () => {
       grade: "고2",
       classId: "c-A",
       className: "3",
-      number: 7,
+      number: null,
       extraClasses: [{ classId: "c-G", className: "1" }],
     });
+  });
+
+  test("the number is hidden only for the extra-only student; a primary student and a school admin see the real number", async () => {
+    // s2 (3반 1번) is primary for a c-A homeroom, s1 (3반 7번) is reached through c-G only for a c-G homeroom.
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows([extra("s1", "c-G")], f);
+    const numbers = (r: { body: unknown }) =>
+      Object.fromEntries(
+        items(r).map((i) => [
+          i.studentId,
+          (i as { number: number | null }).number,
+        ]),
+      );
+
+    kit.state.actor = homeroomOf("c-G");
+    expect(numbers(await get()).s1).toBeNull();
+    kit.state.actor = homeroomOf("c-A", "c-G");
+    expect(numbers(await get())).toMatchObject({ s1: 7, s2: 1 });
+    kit.state.actor = schoolAdminActor();
+    expect(numbers(await get()).s1).toBe(7);
   });
 
   test("canEdit is false for a homeroom's extra-only student, true for a primary student and for a school admin", async () => {
@@ -1295,7 +1315,8 @@ describe("GET /api/console/students extra classes", () => {
     const p1 = await get({ pageSize: "2", page: "1" });
     const p2 = await get({ pageSize: "2", page: "2" });
 
-    expect([...ids(p1), ...ids(p2)]).toEqual(["s3", "s2", "s1"]);
+    // 번호가 숨겨진 두 학생은 번호 없이 id 순이다.
+    expect([...ids(p1), ...ids(p2)]).toEqual(["s3", "s1", "s2"]);
     expect(p2.body).toMatchObject({ total: 3, scopeTotal: 3, pageCount: 2 });
   });
 });
