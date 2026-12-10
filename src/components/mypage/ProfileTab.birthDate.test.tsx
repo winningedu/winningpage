@@ -265,7 +265,7 @@ describe("ProfileTab 생년월일 입력", () => {
     ["NOT_STUDENT", 403, /학생 계정만/],
     ["VALIDATION_FAILED", 400, /오늘 이전 날짜/],
     ["BIRTH_DATE_NOT_UNDER14", 400, /만 14세 미만/],
-    ["INTERNAL_ERROR", 500, /저장에 실패했습니다/],
+    ["INTERNAL_ERROR", 500, /저장하지 못했어요/],
   ])(
     "서버가 %s 로 거절하면 한글 안내를 보이고 입력 칸을 남긴다",
     async (code, status, message) => {

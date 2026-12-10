@@ -74,10 +74,10 @@ const BUSAN_9900_SERVICE_KEY = "special";
 // (주의: 팀 리드가 저해상도 스크린샷으로 "여러 옵션"이라 오독해 앞서 다르게
 // 지시했었다 — 정본은 "여러 플랜"이다, 이번 실측으로 정정.)
 const SINGLE_PLAN_NOTICE =
-  "한 서비스 내에서 여러 플랜을 동시 선택할 수 없어요. 하나의 플랜만 선택 가능합니다.";
+  "한 서비스 안에서 여러 플랜을 함께 고를 수 없어요. 플랜은 하나만 선택할 수 있어요.";
 
 // 학부모 미연결 실패 모달(시안 3921:7480) 본문 — 시안 원문 그대로(3줄 줄바꿈
-// 유지). 제목의 시안 오타 "실패했습니다.," → "실패했습니다."로 정정(사용자 확정).
+// 유지). 제목의 시안 오타(마침표 뒤 쉼표)는 정정했다(사용자 확정).
 const failModalBody = () => (
   <>
     아직 연결된 학부모 계정이 없어요.
@@ -88,14 +88,13 @@ const failModalBody = () => (
   </>
 );
 
-// 서버 제출 실패(학부모 미연결 이외의 사유) — 제목은 기존 승인 문구
-// ("결제요청에 실패했습니다.") 재사용. 본문은 신규 문구(사용자 승인 대기).
+// 서버 제출 실패(학부모 미연결 이외의 사유). 제목은 학부모 미연결 모달과 같다.
 const GENERIC_SUBMIT_FAIL = {
-  title: "결제요청에 실패했습니다.",
+  title: "결제 요청에 실패했어요.",
   body: "잠시 후 다시 시도해 주세요.",
 };
 
-// 본인 결제 주문을 만들지 못한 경우. 신규 문구(사용자 승인 대기).
+// 본인 결제 주문을 만들지 못한 경우.
 const SELF_FAIL = {
   title: "결제를 시작하지 못했어요.",
   body: GENERIC_SUBMIT_FAIL.body,
@@ -106,15 +105,13 @@ const SELF_ADDON_FAIL = {
 };
 
 // 이용권이 없는 서비스의 추가 이용권을 요청한 경우(409 addon_requires_live_grant).
-// 신규 문구(사용자 승인 대기).
 const ADDON_REQUIRES_GRANT_FAIL = {
   title: GENERIC_SUBMIT_FAIL.title,
   body: "이용 중인 서비스의 추가 이용권만 요청할 수 있어요.",
 };
 
 // WC043(fn_request_enrollment 의 중복 open 요청 게이트, sql/71) 응답 —
-// 같은 학생·학부모 쌍에 이미 응답 대기 중인 요청이 있다는 뜻이다. 신규
-// 문구(사용자 승인 대기).
+// 같은 학생, 학부모 쌍에 이미 응답 대기 중인 요청이 있다는 뜻이다.
 const DUPLICATE_REQUEST_FAIL = {
   title: "이미 진행 중인 결제 요청이 있어요.",
   body: "학부모님의 확인을 기다리고 있어요. 마이페이지에서 요청 현황을 확인해 주세요.",
@@ -174,7 +171,7 @@ export default function StudentEnrollmentRequest() {
     enabled: Boolean(user),
   });
   const paysSelf = selfPurchase.data?.eligible === true;
-  // 생년월일이 비어 있으면 학부모가 동의만으로 승인하지 못한다. 읽기 전이나 실패 때는 안내하지 않는다.
+  // 생년월일이 비어 있으면 서버가 만 14세 이상인지 확인할 수 없어 학생 혼자 결제하지 못한다. 읽기 전이나 실패 때는 안내하지 않는다.
   const profile = useMyProfile(Boolean(user));
   const missingBirthDate =
     profile.data !== undefined && profile.data.birth_date === null;
@@ -483,10 +480,10 @@ export default function StudentEnrollmentRequest() {
 
         <div className="mx-auto w-full max-w-content px-5 pb-40 pt-10 sm:px-8">
           {missingBirthDate && (
-            // 신규 카피, 승인 필요
             <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-line bg-surface-card px-5 py-4 text-[0.875rem] leading-[1.5] text-ink sm:flex-row sm:items-center sm:justify-between">
               <p className="break-keep">
-                생년월일을 입력한 뒤에야 학부모님이 동의만으로 승인할 수 있어요.
+                생년월일을 입력하면 만 14세 이상은 학부모 연결 없이 바로 결제할
+                수 있어요.
               </p>
               <Link
                 to="/mypage?tab=profile#birth-date"
@@ -498,7 +495,6 @@ export default function StudentEnrollmentRequest() {
           )}
 
           {selfPurchase.isError && (
-            // 신규 카피, 승인 필요
             <div className="mb-6 rounded-2xl border border-error/30 bg-white p-6 text-center">
               <p className="text-sm font-bold text-error">
                 결제 방법을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.
@@ -515,14 +511,14 @@ export default function StudentEnrollmentRequest() {
 
           {loading && (
             <div className="rounded-2xl border border-line bg-white p-10 text-center text-sm font-bold text-ink-sub">
-              요금 정보를 불러오는 중입니다.
+              요금 정보를 불러오는 중이에요.
             </div>
           )}
 
           {!loading && hasNoServices && (
             <div className="rounded-2xl border border-error/30 bg-white p-10 text-center">
               <p className="text-sm font-bold text-error">
-                요금 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.
+                요금 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
               </p>
               <button
                 type="button"
@@ -581,8 +577,8 @@ export default function StudentEnrollmentRequest() {
             </dl>
             {selfPurchase.data?.eligible === false && (
               <p className="text-[0.75rem] leading-4 text-ink-sub sm:ml-auto sm:text-right">
-                결제요청을 하고 회원연결된 부모님이 결제를 완료하여야 서비스를
-                이용할 수 있습니다
+                결제 요청을 보내고 연결된 학부모님이 결제를 마쳐야 서비스를
+                이용할 수 있어요.
               </p>
             )}
             {selfPurchase.data && (
@@ -614,7 +610,7 @@ export default function StudentEnrollmentRequest() {
       {/* 화면 2 — 실패 모달(시안 3921:7480) */}
       {showFailModal && (
         <ConfirmModal
-          title="결제요청에 실패했습니다."
+          title="결제 요청에 실패했어요."
           onClose={() => setShowFailModal(false)}
         >
           {failModalBody()}

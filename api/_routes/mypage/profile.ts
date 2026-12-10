@@ -5,7 +5,7 @@
 // 예전 브라우저 코드(supabase.from("profiles") select, upsert)를 서버로 옮겼고, 저장은 이미 있는 본인 행의 update 다.
 //   - 호출자 토큰의 클라이언트(createSupabaseUserClient)로 불러 profiles RLS(profiles_select_own, profiles_update_own)와
 //     이름, 소속 잠금 트리거가 그대로 판정한다. 대상 행은 늘 토큰의 사용자이고 본문으로 id 를 받지 않는다.
-//   - 저장은 INSERT 를 하지 않는다. 행은 가입 함수가 만든다.
+//   - 브라우저 롤은 profiles INSERT 권한이 없다. 행은 가입 함수가 만든다.
 //
 //   GET   200 본인 행(화면용 칸만)   404 NOT_FOUND   500
 //   PATCH 200 저장한 칸              400 VALIDATION_FAILED(허용 밖 칸, 빈 본문, 올바르지 않은 시간대, 오늘 이후의 생년월일)

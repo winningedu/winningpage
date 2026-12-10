@@ -35,7 +35,10 @@ export default function RefundDetailDialog({
             ?.label ?? detail.status,
         ],
         ...(detail.account_parent_named
-          ? ([["계좌 명의", "학부모 명의 계좌"]] as [string, string][])
+          ? ([
+              ["계좌 명의", "학부모 명의 계좌"],
+              ["결제한 학생 휴대폰", detail.payer_phone ?? "없음"],
+            ] as [string, string][])
           : []),
         ...(detail.status === "rejected"
           ? ([["반려사유", detail.reject_reason ?? ""]] as [string, string][])

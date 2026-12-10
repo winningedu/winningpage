@@ -97,8 +97,9 @@ select pg_temp.expect_bool('스위치 행이 없으면 QA 계정도 false',
   public.fn_is_qa_account((select v from fx where k = 'qa_student')), false);
 select pg_temp.expect_ok('스위치 행이 없으면 QA 관리자의 UPDATE 가 된다', (select v from fx where k = 'qa_admin'),
   $q$update public.profiles set address = 'x' where false$q$);
-select pg_temp.expect_ok('스위치 행이 없으면 QA 관리자의 INSERT 가 된다', (select v from fx where k = 'qa_admin'),
-  $q$insert into public.profiles (id, name) select gen_random_uuid(), 'x' where false$q$);
+-- profiles INSERT 는 브라우저 롤에 권한이 없어 QA 여부와 스위치에 관계없이 막힌다(20261210112621).
+select pg_temp.expect_error('스위치 행이 없어도 브라우저의 profiles INSERT 는 거절', (select v from fx where k = 'qa_admin'),
+  $q$insert into public.profiles (id, name) select gen_random_uuid(), 'x' where false$q$, '42501');
 insert into public.app_settings (key, value) values ('qa_account_guard_enabled', 'false'::jsonb);
 select pg_temp.expect_bool('스위치가 false 이면 QA 계정도 false',
   public.fn_is_qa_account((select v from fx where k = 'qa_student')), false);
@@ -133,7 +134,7 @@ select pg_temp.expect_error('QA 관리자의 UPDATE 차단', (select v from fx w
 select pg_temp.expect_error('QA 관리자의 DELETE 차단', (select v from fx where k = 'qa_admin'),
   $q$delete from public.profiles where false$q$, 'WC104');
 select pg_temp.expect_error('QA 관리자의 INSERT 차단', (select v from fx where k = 'qa_admin'),
-  $q$insert into public.profiles (id, name) select gen_random_uuid(), 'x' where false$q$, 'WC104');
+  $q$insert into public.profiles (id, name) select gen_random_uuid(), 'x' where false$q$, '42501');
 select pg_temp.expect_ok('QA 관리자의 SELECT 는 된다', (select v from fx where k = 'qa_admin'),
   $q$select count(*) from public.profiles$q$);
 

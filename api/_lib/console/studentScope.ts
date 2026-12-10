@@ -149,8 +149,19 @@ export async function loadScopedStudents(
     const cls = row.class_id ? classes.get(row.class_id) : undefined;
     if (!row.grade || !cls) continue;
     if (filter.grades && !filter.grades.includes(row.grade)) continue;
-    if (!gradeFilterMatches(filter.grade, row.grade, cls.grade)) continue;
     const extraClassIds = extraByStudent.get(row.student_id) ?? [];
+    // 주 학급에서 맞지 않아도 추가 반의 학년이 맞으면 보인다.
+    if (
+      !gradeFilterMatches(filter.grade, row.grade, cls.grade) &&
+      !extraClassIds.some((id) =>
+        gradeFilterMatches(
+          filter.grade,
+          classes.get(id)?.grade ?? null,
+          classes.get(id)?.grade,
+        ),
+      )
+    )
+      continue;
     if (
       filter.classId &&
       cls.id !== filter.classId &&

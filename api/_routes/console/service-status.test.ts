@@ -400,6 +400,80 @@ describe("GET /api/console/service-status (diagnosis)", () => {
     expect((outside.body as { items: unknown[] }).items).toEqual([]);
   });
 
+  test("grade=mixed with the mixed class as classId lists a student whose primary class has a concrete grade and who joins that class only as an extra class", async () => {
+    const baseClasses = kit.state.rows.classes;
+    kit.state.rows.classes = (f) => [
+      ...((baseClasses?.(f) ?? []) as unknown[]),
+      ...matchRows(
+        [
+          {
+            id: "c-M",
+            tenant_id: "tenant-1",
+            school_year: 2026,
+            grade: null,
+            group_id: null,
+            name: "다",
+          },
+        ],
+        f,
+      ),
+    ];
+    kit.state.rows.student_enrollments = (f) =>
+      matchRows(
+        [
+          { ...enrollment("s4", "c-B", 1), grade: "중3" },
+          { ...enrollment("s6", "c-B", 2), grade: "중3" },
+        ],
+        f,
+      );
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        ["s4", "s6"].map((student) => ({
+          tenant_id: "tenant-1",
+          school_year: 2026,
+          student_id: student,
+          class_id: "c-M",
+        })),
+        f,
+      );
+    kit.state.rows.profiles = (f) =>
+      matchRows(
+        [
+          { id: "s4", name: "강호준", time_zone: "Asia/Seoul" },
+          { id: "s6", name: "한유진", time_zone: "Asia/Seoul" },
+        ],
+        f,
+      );
+    // s4 만 목표 기록이 있다. s6 은 같은 추가 반이지만 서비스 기록이 없어 빠진다.
+    kit.state.rows.goal_students = (f) =>
+      matchRows(
+        [
+          {
+            profile_id: "s4",
+            study_schedule: {},
+            ideal_university: "",
+            ideal_department: "",
+            min_university: "",
+            min_department: "",
+          },
+        ],
+        f,
+      );
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-M"],
+    });
+
+    const res = await get({ service: "goal", grade: "mixed", classId: "c-M" });
+
+    expect(res.status).toBe(200);
+    expect(
+      (res.body as { items: { studentId: string }[] }).items.map(
+        (i) => i.studentId,
+      ),
+    ).toEqual(["s4"]);
+  });
+
   test("pages the list and reports the page count", async () => {
     kit.state.actor = schoolAdminActor();
 

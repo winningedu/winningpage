@@ -50,7 +50,7 @@ export const CONSENT_PROBLEMS: RpcProblemTable = {
   WC162: {
     status: 409,
     message:
-      "학부모 동의 방식은 종료됐어요. 요청을 반려하거나 직접 결제해 주세요.",
+      "학부모 동의만으로 승인하는 방식은 이제 쓸 수 없어요. 요청을 반려하거나 직접 결제해 주세요.",
     code: CHECKOUT_CODE.CONSENT_CLOSED,
   },
   WC021: NOT_FOUND,
@@ -65,7 +65,7 @@ export const CONSENT_PROBLEMS: RpcProblemTable = {
   WC044: {
     status: 403,
     message:
-      "만 14세 미만이거나 생년월일이 없는 학생은 본인 명의로 결제할 수 없습니다. 요청을 반려하고 직접 결제해 주세요.",
+      "만 14세 미만이거나 생년월일이 없는 학생은 본인 명의로 결제할 수 없어요. 요청을 반려하고 직접 결제해 주세요.",
     code: CHECKOUT_CODE.STUDENT_AGE_NOT_ELIGIBLE,
   },
 };

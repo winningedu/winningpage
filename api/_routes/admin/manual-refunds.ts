@@ -2,6 +2,7 @@
 // 요청 검증과 응답 모양은 shared/refund/manual.ts 를 따른다. DB 함수는 auth.uid() 로 is_admin() 과 처리자를 보므로 관리자 본인 토큰 클라이언트로 부른다.
 // 권한: 메뉴 refundRequests, 환불 창이 쓰는 DB 함수가 edit 를 보므로 모든 라우트가 edit 다(REV-01#19).
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   refundCashCompleteBody,
   refundIdParams,
@@ -19,6 +20,7 @@ import {
   manualRefundStoredRowSchema,
   manualRefundWindowParams,
 } from "../../../shared/refund/manual.js";
+import type { Database } from "../../../src/types/database.types.js";
 import { admin, userClient } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";
@@ -48,6 +50,24 @@ const maskAccount = (account: string | null) =>
     ? null
     : `****${account.length > 4 ? account.slice(-4) : ""}`;
 
+// 주문을 결제한 회원(orders.user_id)의 회원 정보 휴대폰. 개인정보라 로그에 남기지 않는다.
+const payerPhoneOf = async (db: SupabaseClient<Database>, orderId: string) => {
+  const order = await db
+    .from("orders")
+    .select("user_id")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (order.error) throw new Error("orders read failed");
+  if (!order.data) return null;
+  const profile = await db
+    .from("profiles")
+    .select("phone")
+    .eq("id", order.data.user_id)
+    .maybeSingle();
+  if (profile.error) throw new Error("profiles read failed");
+  return profile.data?.phone ?? null;
+};
+
 export const manualRefunds = adminFactory
   .createApp()
   // GET /context?orderId=: 환불 창이 여는 순간에 읽는 값(최대 환불 금액, 시간대, 이용권이 남은 항목).
@@ -62,9 +82,18 @@ export const manualRefunds = adminFactory
         { p_order_id: orderId },
       );
       if (error) throwManualRpcError(error);
-      return c.json(
-        manualRefundContextSchema.parse(data) satisfies ManualRefundContext,
-      );
+      const context = manualRefundContextSchema
+        .omit({ payer_phone: true })
+        .parse(data);
+      // 학생이 결제하고 학부모 명의 계좌로 받는 현금 전용 건만 송금 전에 결제한 학생에게 전화로 확인하므로 그때만 휴대폰을 읽는다.
+      const cashOnly =
+        context.student_paid && context.refund_account_hint?.parent_named;
+      return c.json({
+        ...context,
+        payer_phone: cashOnly
+          ? await payerPhoneOf(c.var.supabaseAdmin, orderId)
+          : null,
+      } satisfies ManualRefundContext);
     },
   )
   .all("/context", methodNotAllowed("GET"))
