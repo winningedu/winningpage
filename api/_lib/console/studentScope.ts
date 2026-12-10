@@ -130,7 +130,12 @@ export async function loadScopedStudents(
       !extraClassIds.includes(filter.classId)
     )
       continue;
-    if (filter.groupId && cls.groupId !== filter.groupId) continue;
+    if (
+      filter.groupId &&
+      cls.groupId !== filter.groupId &&
+      !extraClassIds.some((id) => classes.get(id)?.groupId === filter.groupId)
+    )
+      continue;
     students.push({
       studentId: row.student_id,
       grade: row.grade,

@@ -129,6 +129,34 @@ describe("loadScopedStudents includeExtra", () => {
     expect(students.map((s) => s.studentId)).toEqual(["s-own", "s-other"]);
   });
 
+  test("a groupId filter matches an extra class's group only with includeExtra, and grade stays primary-only", async () => {
+    const tables = world([extraRow("s-other", "c1")]);
+    tables.classes = [
+      { ...klass("c1", "1반"), group_id: "g1" },
+      { ...klass("c2", "2반"), group_id: "g2" },
+    ];
+    const admin = fakeAdmin(tables);
+    const ADMIN = { ...HOMEROOM, classIds: ["c1", "c2"] };
+
+    const withExtra = await loadScopedStudents(
+      admin,
+      ADMIN,
+      { groupId: "g1" },
+      { includeExtra: true },
+    );
+    const without = await loadScopedStudents(admin, ADMIN, { groupId: "g1" });
+    const otherGrade = await loadScopedStudents(
+      admin,
+      ADMIN,
+      { groupId: "g1", grade: "고1" },
+      { includeExtra: true },
+    );
+
+    expect(withExtra.map((s) => s.studentId)).toEqual(["s-own", "s-other"]);
+    expect(without.map((s) => s.studentId)).toEqual(["s-own"]);
+    expect(otherGrade).toEqual([]);
+  });
+
   test("without the option the result is the same as before and carries no extra field", async () => {
     const admin = fakeAdmin(world([extraRow("s-other", "c1")]));
 
