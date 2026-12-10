@@ -55,6 +55,20 @@ export type ScopedEnrollment = EnrollmentRow;
 /** 입시를 앞둔 학년(W10 대상). */
 export const ADMISSION_GRADES = ["중3", "고3"] as const;
 
+/**
+ * 담임이 주 학급이 아니라 추가 반으로만 맡은 학생인가. 이 담임에게는 주 학급의 번호를 보여 주지 않는다(추가 반은 번호를 받지 않는다).
+ * 관리자와 대행은 항상 false 라 주 학급 번호를 그대로 본다.
+ */
+export function reachedOnlyViaExtra(
+  actor: ConsoleActor,
+  primaryClassId: string | null,
+): boolean {
+  return (
+    actor.kind === "homeroom" &&
+    (primaryClassId === null || !actor.classIds.includes(primaryClassId))
+  );
+}
+
 export async function loadScopedStudents(
   admin: SupabaseClient,
   actor: ConsoleActor,
@@ -143,7 +157,7 @@ export async function loadScopedStudents(
       className: cls.name,
       groupId: cls.groupId,
       groupName: cls.groupName,
-      number: row.number,
+      number: reachedOnlyViaExtra(actor, row.class_id) ? null : row.number,
       ...(includeExtra ? { extraClassIds } : {}),
     });
   }
@@ -184,7 +198,9 @@ export async function requireScopedEnrollment(
       studentId,
     ]);
     if (links.some((l) => actor.classIds.includes(l.class_id)))
-      return enrollment;
+      return reachedOnlyViaExtra(actor, enrollment.class_id)
+        ? { ...enrollment, number: null }
+        : enrollment;
   }
   assertInScope(actor, {
     tenantId: actor.tenantId,
