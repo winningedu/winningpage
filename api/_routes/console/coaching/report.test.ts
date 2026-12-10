@@ -143,6 +143,7 @@ beforeEach(() => {
       f,
     );
   kit.state.rows.class_groups = () => [];
+  kit.state.rows.student_extra_classes = () => [];
   kit.state.rows.profiles = (f) =>
     matchRows(
       [
@@ -251,6 +252,53 @@ describe("GET /api/console/coaching/report", () => {
     expect(r.status).toBe(404);
     expect(r.body).toMatchObject({ code: "NOT_FOUND" });
     expect(audits()).toEqual([]);
+  });
+
+  test("a homeroom of an extra class of the student opens the report, a teacher with neither class is 404 and leaves no record", async () => {
+    kit.state.rows.diagnosis_reports = (f) =>
+      matchRows(
+        [
+          {
+            attempt_id: "d1",
+            profile_id: "s1",
+            created_at: "2026-03-10",
+            diagnosed_at: "2026-03-10T00:00:00Z",
+            schema_version: SCHEMA_VERSION,
+            payload: storedV3(),
+            snapshot: {},
+          },
+        ],
+        f,
+      );
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            student_id: "s1",
+            school_year: 2026,
+            class_id: "c-Q",
+          },
+        ],
+        f,
+      );
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-Q"],
+      teacher_id: "t",
+    });
+    const ok = await get({ studentId: "s1", service: "diagnosis" });
+    expect(ok.status).toBe(200);
+    expect(audits()).toHaveLength(1);
+
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-Z"],
+      teacher_id: "t",
+    });
+    const denied = await get({ studentId: "s1", service: "diagnosis" });
+    expect(denied.status).toBe(404);
+    expect(audits()).toHaveLength(1);
   });
 
   test("diagnosis: the stored v3 row the student view draws, and one report_view record", async () => {
