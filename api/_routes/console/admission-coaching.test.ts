@@ -276,9 +276,13 @@ describe("GET /api/console/admission-coaching", () => {
 
     const res = await get();
 
-    const body = res.body as { total: number; items: { studentId: string }[] };
+    const body = res.body as {
+      total: number;
+      items: { studentId: string; number: number | null }[];
+    };
     expect(body.total).toBe(1);
     expect(body.items.map((i) => i.studentId)).toEqual(["s1"]);
+    expect(body.items[0]?.number).toBeNull();
   });
 
   test("a classId filter by the extra class returns the student, a homeroom with neither class gets none", async () => {

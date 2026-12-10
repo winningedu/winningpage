@@ -346,6 +346,7 @@ describe("GET /api/console/coaching", () => {
     expect(coachingResponseSchema.parse(r.body).student).toMatchObject({
       className: "4",
       homeroomName: "최민수",
+      number: null,
     });
 
     kit.state.actor = schoolAdminActor({
