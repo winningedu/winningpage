@@ -225,3 +225,28 @@ create trigger trg_student_enrollments_extra_class_cleanup
         or old.grade is distinct from new.grade
         or old.status is distinct from new.status)
   execute function public.fn_extra_class_cleanup();
+
+-- 빈 반 삭제(20261124011354_class_delete_if_empty.sql)에 추가 반을 더한다. 추가 반으로 쓰는 학생이 있는 반은
+-- 주 학급 학생이 없어도 지우지 않는다(추가 반 FK 는 cascade 가 없어 지우려 하면 오류가 나므로, 오류 대신 같은 빈 결과로 막는다).
+create or replace function public.fn_class_delete(p_class_id uuid, p_tenant uuid)
+returns table (id uuid, grade text, name text)
+language plpgsql
+security definer
+set search_path to 'public', 'pg_temp'
+as $$
+begin
+  perform 1 from public.classes c where c.id = p_class_id and c.tenant_id = p_tenant for update;
+  return query
+    delete from public.classes c
+     where c.id = p_class_id
+       and c.tenant_id = p_tenant
+       and not exists (select 1 from public.student_enrollments e where e.class_id = c.id)
+       and not exists (select 1 from public.student_extra_classes x where x.class_id = c.id)
+       and not exists (select 1 from public.roster_pending_students p where p.class_id = c.id)
+       and not exists (select 1 from public.teacher_class_assignments a where a.class_id = c.id)
+    returning c.id, c.grade, c.name;
+end;
+$$;
+
+revoke all on function public.fn_class_delete(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.fn_class_delete(uuid, uuid) to service_role;

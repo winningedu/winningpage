@@ -267,4 +267,20 @@ select set_config('request.jwt.claims', '', true);
 select set_config('request.jwt.claim.sub', '', true);
 select pg_temp.expect_int('소속을 해제하면 추가 반이 없다', pg_temp.n_extra('s8'), 0);
 
+-- ---------------------------------------------------------------------
+-- 반 삭제: 추가 반만 가진 반도 지울 수 없다
+-- ---------------------------------------------------------------------
+select pg_temp.expect_int('multi2 는 s6 의 추가 반이다(주 학급으로 가진 학생은 없다)',
+  (select count(*) from public.student_extra_classes where class_id = pg_temp.cls('multi2')), 1);
+select pg_temp.expect_int('주 학급 학적이 없는 반이다',
+  (select count(*) from public.student_enrollments where class_id = pg_temp.cls('multi2')), 0);
+select pg_temp.expect_int('추가 반만 가진 반은 삭제가 막혀 빈 결과를 돌려준다',
+  (select count(*) from public.fn_class_delete(pg_temp.cls('multi2'), pg_temp.fx('ta'))), 0);
+select pg_temp.expect_int('막힌 반은 그대로 남는다',
+  (select count(*) from public.classes where id = pg_temp.cls('multi2')), 1);
+select pg_temp.expect_bool('추가 반을 모두 빼면 같은 반이 지워진다',
+  pg_temp.rm_extra('s6', 'multi2'), true);
+select pg_temp.expect_int('빈 반은 삭제된다',
+  (select count(*) from public.fn_class_delete(pg_temp.cls('multi2'), pg_temp.fx('ta'))), 1);
+
 rollback;
