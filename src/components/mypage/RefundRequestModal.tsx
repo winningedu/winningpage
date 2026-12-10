@@ -215,8 +215,9 @@ export default function RefundRequestModal({
   const orderId = order?.id;
   const virtualAccount = order?.virtual_account ?? null;
   const isVirtualAccountOrder = Boolean(virtualAccount);
-  // 계좌 필드는 학부모(asStudent=false) + 가상계좌 결제 건에서만 필요하다.
-  const showAccountFields = !asStudent && isVirtualAccountOrder;
+  // 계좌 필드는 학부모(asStudent=false) + 가상계좌 결제 건, 그리고 학생이 본인 이름으로 결제한(self) 가상계좌 건에서만 필요하다.
+  const showAccountFields =
+    isVirtualAccountOrder && (!asStudent || order?.approval_method === "self");
   const canChooseParentNamed =
     isVirtualAccountOrder && order?.approval_method === "consent_only";
   const parentNamed = canChooseParentNamed && accountParentNamed;
