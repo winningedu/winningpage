@@ -3,7 +3,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useState } from "react";
+import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { api } from "@/lib/http/client";
 import { extraClassResponseSchema } from "../../../../shared/console/students/extra-classes.js";
 import Chip from "../Chip";
@@ -99,6 +101,13 @@ export default function ExtraClassesSection({
 }: ExtraClassesSectionProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const [removing, setRemoving] = useState<ExtraClass | null>(null);
+  const refresh = () => {
+    void queryClient.invalidateQueries({
+      queryKey: ["console", "student-detail", studentId],
+    });
+    void queryClient.invalidateQueries({ queryKey: CONSOLE_LIST_KEY });
+  };
   const add = useMutation({
     mutationFn: (classId: string) =>
       api
@@ -107,11 +116,21 @@ export default function ExtraClassesSection({
         })
         .json(extraClassResponseSchema),
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["console", "student-detail", studentId],
-      });
-      void queryClient.invalidateQueries({ queryKey: CONSOLE_LIST_KEY });
+      refresh();
       toast.show({ tone: "Success", message: "추가 반을 더했어요" });
+    },
+  });
+  const remove = useMutation({
+    mutationFn: (classId: string) =>
+      api
+        .post("console/students/extra-classes/delete", {
+          json: { studentId, classId },
+        })
+        .json(extraClassResponseSchema),
+    onSuccess: () => {
+      setRemoving(null);
+      refresh();
+      toast.show({ tone: "Success", message: "추가 반에서 뺐어요" });
     },
   });
 
@@ -134,6 +153,7 @@ export default function ExtraClassesSection({
                 <button
                   type="button"
                   aria-label={`추가 반 ${c.className} 빼기`}
+                  onClick={() => setRemoving(c)}
                   className="flex size-6 items-center justify-center text-ink-sub"
                 >
                   <X aria-hidden className="size-[0.875rem]" />
@@ -151,6 +171,42 @@ export default function ExtraClassesSection({
           onAdd={(classId) => add.mutate(classId)}
         />
       )}
+      <Dialog
+        open={removing !== null}
+        onOpenChange={(open) => !open && setRemoving(null)}
+      >
+        <DialogContentBox
+          showCloseButton={false}
+          overlayClassName="bg-black/40 supports-backdrop-filter:backdrop-blur-none"
+          className="gap-5 rounded-2xl px-5 pt-7 pb-6 shadow-popover ring-0 sm:max-w-[27.5rem]"
+        >
+          {removing && (
+            <>
+              <DialogTitle className="break-words text-app-dialog-title font-semibold tracking-[-0.02em] text-ink-strong">
+                {removing.className}반을 추가 반에서 뺄까요?
+              </DialogTitle>
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setRemoving(null)}
+                  className="h-10 rounded-lg border-line px-5 text-app-label font-semibold text-primary"
+                >
+                  취소
+                </Button>
+                <Button
+                  type="button"
+                  disabled={remove.isPending}
+                  onClick={() => remove.mutate(removing.classId)}
+                  className="h-10 rounded-lg bg-error px-5 text-app-label font-semibold text-primary-foreground disabled:opacity-40"
+                >
+                  빼기
+                </Button>
+              </div>
+            </>
+          )}
+        </DialogContentBox>
+      </Dialog>
     </section>
   );
 }

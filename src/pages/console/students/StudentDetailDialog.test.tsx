@@ -116,6 +116,7 @@ describe("추가 반 구역", () => {
     });
     const manageDetail = { ...baseDetail, canManageExtraClasses: true };
     const CLASSES_URL = "GET /api/console/classes";
+    const DELETE_URL = "POST /api/console/students/extra-classes/delete";
     const ADD_URL = "POST /api/console/students/extra-classes";
 
     it("반을 골라 더하면 요청을 보내고 상세를 다시 읽어 새 칩을 보인다", async () => {
@@ -180,6 +181,32 @@ describe("추가 반 구역", () => {
       renderDialog();
       expect(await screen.findByText("더할 수 있는 반이 없어요")).toBeTruthy();
       expect(screen.queryByLabelText("추가할 반")).toBeNull();
+    });
+
+    it("빼기는 확인을 거친 뒤에만 요청하고 목록을 다시 읽는다", async () => {
+      let extras = [{ classId: "c5", className: "5" }];
+      const calls = stubApi({
+        [DETAIL_URL]: () => ({
+          body: { ...manageDetail, extraClasses: extras },
+        }),
+        [CLASSES_URL]: { body: { classes: [klass("c3", "3", "고2")] } },
+        [DELETE_URL]: () => {
+          extras = [];
+          return { body: { changed: true } };
+        },
+      });
+      renderDialog();
+      fireEvent.click(
+        await screen.findByRole("button", { name: "추가 반 5 빼기" }),
+      );
+      expect(await screen.findByText("5반을 추가 반에서 뺄까요?")).toBeTruthy();
+      expect(calls.some((c) => c.key === DELETE_URL)).toBe(false);
+      fireEvent.click(screen.getByRole("button", { name: "빼기" }));
+      expect(await screen.findByText("추가 반이 없어요")).toBeTruthy();
+      expect(calls.find((c) => c.key === DELETE_URL)?.body).toEqual({
+        studentId: "s1",
+        classId: "c5",
+      });
     });
   });
 });
