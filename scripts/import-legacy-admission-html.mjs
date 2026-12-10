@@ -61,26 +61,27 @@ import {
 import { HWP_SECTION_HTML_KEYS } from "../src/lib/admissionParsing.js";
 
 /** @typedef {import("../src/lib/admissionDoc.ts").AdmissionDoc} AdmissionDoc */
+/** @typedef {import("../src/lib/admissionDoc.ts").SectionKey} SectionKey */
 
 /**
  * admission_university_resources 조회 행. 동적 select라 supabase-js가
  * 이 쿼리 결과를 GenericStringError로 추론한다. dot 접근하는 컬럼만
  * 선언하고, 카테고리별 html/json 컬럼은 전부 동적 키(row[key])로만
- * 접근하므로(noImplicitAny 꺼짐) 별도 선언 없이 암시적 any로 통과한다.
+ * 접근하므로 별도 선언 없이 unknown 인덱스로 둔다.
  */
 /** @typedef {import("../src/types/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
-/** @typedef {Pick<ResourceTableRow, "id" | "university_name" | "detail_status" | "updated_at">} ResourceRow */
+/** @typedef {Pick<ResourceTableRow, "id" | "university_name" | "detail_status" | "updated_at"> & Record<string, unknown>} ResourceRow */
 
 /**
  * importCell(admissionHtmlImport.ts)의 반환 판별합집합을 로컬로 재선언한다.
  * 원본 함수에 반환 타입 주석이 없어 skip/needsReview 분기의 classification이
  * string으로 widen되며 판별 유니온이 깨진다(src/ 수정 금지 제약이라 원본은
  * 못 고친다) — 호출부에서 캐스트로 원래 의도한 판별 유니온을 복원한다.
- * @typedef {
- *   | { classification: "skip" }
- *   | { classification: "imported", doc: AdmissionDoc, candidateName: string }
- *   | { classification: "needsReview", reason: string, kind: string, doc?: AdmissionDoc }
- * } ImportCellResult
+ * @typedef {(
+ *   { classification: "skip" } |
+ *   { classification: "imported", doc: AdmissionDoc, candidateName: string } |
+ *   { classification: "needsReview", reason: string, kind: string, doc?: AdmissionDoc }
+ * )} ImportCellResult
  */
 
 const DEV_PROJECT_REF = "gjowqdiopinhixfivnkx";
@@ -95,6 +96,17 @@ const TABLE = "admission_university_resources";
 // golden.mjs와 동일한 사고 유형 — 그쪽을 고치며 발견해 여기도 함께 고친다).
 // resolveCredentials/main/runRestore는 이 변수를 클로저로 참조하고,
 // main()이 실행 시작 시 실제 값을 채워 넣는다.
+/**
+ * @type {{
+ *   apply?: boolean,
+ *   "keys-file"?: string,
+ *   category?: string,
+ *   university?: string,
+ *   limit?: string,
+ *   "backup-file"?: string,
+ *   restore?: string,
+ * }}
+ */
 let args = {};
 
 // -----------------------------------------------------------------------
@@ -112,6 +124,7 @@ async function resolveCredentials() {
         "설정하거나 --keys-file <path>를 지정하세요.",
     );
   }
+  /** @type {{ name: string, api_key: string }[]} */
   const raw = JSON.parse(await readFile(keysFile, "utf-8"));
   const serviceEntry = raw.find((entry) => entry.name === "service_role");
   if (!serviceEntry)
@@ -128,6 +141,7 @@ async function buildTimestampedBackupPath() {
   return `${DEFAULT_BACKUP_DIR}/admission-doc-import-backup-${stamp}.json`;
 }
 
+/** @param {string} path */
 async function assertBackupFileDoesNotExist(path) {
   try {
     await access(path);
@@ -160,9 +174,9 @@ async function main() {
     },
   }).values;
 
-  const targetCategories = args.category
-    ? [args.category]
-    : SUPPORTED_CATEGORY_KEYS;
+  const targetCategories = /** @type {SectionKey[]} */ (
+    args.category ? [args.category] : SUPPORTED_CATEGORY_KEYS
+  );
   targetCategories.forEach((key) => {
     if (!SUPPORTED_CATEGORY_KEYS.includes(key)) {
       throw new Error(
@@ -221,18 +235,39 @@ async function main() {
   console.log(`처리 대상: ${rows.length}행`);
 
   console.log("\n=== 3) 계산/분류(임포트 시도 + DOM 동형성 검증) ===");
-  const stats = Object.fromEntries(
-    targetCategories.map((key) => [
-      key,
-      { imported: 0, needsReview: 0, skip: 0, byCandidate: {} },
-    ]),
+  const stats = /**
+   * @type {Record<SectionKey, {
+   *   imported: number,
+   *   needsReview: number,
+   *   skip: number,
+   *   byCandidate: Record<string, number>,
+   * }>}
+   */ (
+    Object.fromEntries(
+      targetCategories.map((key) => [
+        key,
+        { imported: 0, needsReview: 0, skip: 0, byCandidate: {} },
+      ]),
+    )
   );
-  const needsReviewSamples = Object.fromEntries(
-    targetCategories.map((key) => [key, []]),
-  );
+  const needsReviewSamples =
+    /** @type {Record<SectionKey, { university: string, kind: string, reason: string }[]>} */ (
+      /** @type {unknown} */ (
+        Object.fromEntries(targetCategories.map((key) => [key, []]))
+      )
+    );
+  /**
+   * @type {{
+   *   id: ResourceRow["id"],
+   *   universityName: string,
+   *   updatedAt: ResourceRow["updated_at"],
+   *   patch: Record<string, unknown>,
+   * }[]}
+   */
   const rowPatches = [];
 
   rows.forEach((row) => {
+    /** @type {Record<string, unknown>} */
     const patch = {};
     let hasChange = false;
 
@@ -286,6 +321,7 @@ async function main() {
   // .admission-modal-body .admission-minimum-table 등의 nth-child 폭 CSS가
   // 지금 적용되지 않고 있다. 임포트된 doc을 렌더하면 접미어가 붙어 그 CSS가
   // 새로 적용된다 — "표면 포맷 차이"가 아니라 실제 표 레이아웃 변화다.
+  /** @type {SectionKey[]} */
   const TABLE_CLASS_SUFFIX_IMPACT_CATEGORIES = [
     "minimum_requirements",
     "exam_schedule",
@@ -393,7 +429,9 @@ async function main() {
         importCell(key, dbHtml, row)
       );
       if (expected.classification !== "imported") return;
-      const actualDoc = row[HWP_SECTION_JSON_KEYS[key]];
+      const actualDoc = /** @type {AdmissionDoc | null | undefined} */ (
+        row[HWP_SECTION_JSON_KEYS[key]]
+      );
       if (
         !actualDoc ||
         stableStringifyDoc(actualDoc) !== stableStringifyDoc(expected.doc)
@@ -413,8 +451,13 @@ async function main() {
 // 되돌린다. 백업은 항상 조회 즉시(적용 이전) 찍히므로, 이 파일로 복원하면
 // 이번 --apply가 쓰기 전 상태로 정확히 돌아간다.
 // -----------------------------------------------------------------------
+/**
+ * @param {import("@supabase/supabase-js").SupabaseClient} supabase
+ * @param {string} backupPath
+ */
 async function runRestore(supabase, backupPath) {
   console.log(`=== 백업 복원: ${backupPath} ===`);
+  /** @type {ResourceRow[]} */
   const backupRows = JSON.parse(await readFile(backupPath, "utf-8"));
   console.log(`백업 행 수: ${backupRows.length}`);
 
@@ -429,6 +472,7 @@ async function runRestore(supabase, backupPath) {
   let restored = 0;
   const failed = [];
   for (const row of backupRows) {
+    /** @type {Record<string, unknown>} */
     const patch = {};
     Object.values(HWP_SECTION_JSON_KEYS).forEach((jsonCol) => {
       patch[jsonCol] = row[jsonCol] ?? null;

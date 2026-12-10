@@ -61,24 +61,24 @@ const TABLE = "admission_university_resources";
 
 /**
  * admission_university_resources 조회 행. 동적 select라 supabase-js가
- * 이 쿼리 결과를 GenericStringError로 추론한다. dot 접근하는 컬럼만 선언하고,
- * html 컬럼들은 전부 동적 키(row[col])로만 접근하므로(noImplicitAny 꺼짐)
- * 별도 선언 없이 암시적 any로 통과한다.
+ * 이 쿼리 결과를 GenericStringError로 추론한다. dot 접근하는 컬럼과
+ * 동적 키(row[col])로 접근하는 html 컬럼만 선언한다.
  * region은 생성 타입에서 non-null(string)이라 기존 로컬 typedef(string | null)를
  * 정본에 맞춰 좁혔다 — 이 파일은 row.region을 dot 접근하지 않는다.
  */
 /** @typedef {import("../src/types/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
-/** @typedef {Pick<ResourceTableRow, "id" | "university_name" | "campus" | "region">} ResourceRow */
+/** @typedef {Pick<ResourceTableRow, "id" | "university_name" | "campus" | "region" | HtmlColumn>} ResourceRow */
+/** @typedef {typeof CATEGORY_HTML_KEY[keyof typeof CATEGORY_HTML_KEY]} HtmlColumn */
 
 // 카테고리 key -> DB html 컬럼 매핑. load-admission-content.mjs와 동일.
-const CATEGORY_HTML_KEY = {
+const CATEGORY_HTML_KEY = /** @type {const} */ ({
   previous_year_changes: "previous_year_changes_html",
   selection_method: "selection_method_html",
   minimum_requirements: "minimum_requirements_html",
   exam_schedule: "exam_schedule_html",
   school_record_method: "school_record_method_html",
   recruitment_quota: "recruitment_result_html",
-};
+});
 const CATEGORY_KEYS = Object.keys(CATEGORY_HTML_KEY);
 const HTML_COLUMNS = Object.values(CATEGORY_HTML_KEY);
 
@@ -86,6 +86,7 @@ const HTML_COLUMNS = Object.values(CATEGORY_HTML_KEY);
 // 재사용하려고 import만 하는 호출자가 여기 없는 플래그를 쓰면 import
 // 시점에 그대로 throw하던 결함(2026-08-06 build-admission-html-golden.mjs
 // 사고와 동일 유형)을 막는다.
+/** @type {{ apply?: boolean, "keys-file"?: string, category?: string, "sample-count"?: string, "backup-file"?: string }} */
 let args = {};
 
 // -----------------------------------------------------------------------
@@ -98,6 +99,7 @@ async function resolveCredentials() {
 
   const keysFile =
     args["keys-file"] || process.env.SEED_KEYS_FILE || DEFAULT_KEYS_FILE;
+  /** @type {{ name: string, api_key: string }[]} */
   const raw = JSON.parse(await readFile(keysFile, "utf-8"));
   const serviceEntry = raw.find((entry) => entry.name === "service_role");
   if (!serviceEntry)
@@ -117,6 +119,7 @@ async function buildTimestampedBackupPath() {
   return `${DEFAULT_BACKUP_DIR}/admission-html-backup-${stamp}.json`;
 }
 
+/** @param {string} path */
 async function assertBackupFileDoesNotExist(path) {
   try {
     await access(path);
@@ -141,10 +144,16 @@ const KOR_ALNUM = "[가-힣A-Za-z0-9]";
 // 표기를 명시하는 유일한 위치라서, 여기서만 구분자 글자 자체를 바꾼다.
 const BADGE_SPAN_RE =
   /(<span class="admission-minimum-badge[^"]*">)([\s\S]*?)(<\/span>)/g;
+/** @param {string | null | undefined} html */
 export function normalizeBadgeSeparators(html) {
   return String(html || "").replace(
     BADGE_SPAN_RE,
-    (_match, open, inner, close) => {
+    (
+      /** @type {string} */ _match,
+      /** @type {string} */ open,
+      /** @type {string} */ inner,
+      /** @type {string} */ close,
+    ) => {
       const normalizedInner = inner.replace(
         new RegExp(`\\s*${MIDDLE_DOT}\\s*`, "g"),
         "/",
@@ -170,6 +179,7 @@ const LEAD_SPACE_RE = new RegExp(
   `(${KOR_ALNUM})\\s+${MIDDLE_DOT}(?=${KOR_ALNUM})`,
   "g",
 );
+/** @param {string | null | undefined} html */
 export function normalizeGeneralDotSpacing(html) {
   return String(html || "")
     .replace(TRAIL_SPACE_RE, `$1${MIDDLE_DOT}`)
@@ -177,6 +187,7 @@ export function normalizeGeneralDotSpacing(html) {
 }
 
 // (b-4-a) 이중 이스케이프 엔티티 정리. 안정될 때까지 반복(&amp;amp;amp; 같은 3중도 처리).
+/** @param {string | null | undefined} html */
 export function normalizeDoubleEscapedEntities(html) {
   let prev;
   let current = String(html || "");
@@ -188,6 +199,7 @@ export function normalizeDoubleEscapedEntities(html) {
 }
 
 // (b-4-b) 제어문자(tab/lf/cr 제외) 제거.
+/** @param {string | null | undefined} html */
 export function stripControlChars(html) {
   // biome-ignore lint/suspicious/noControlCharactersInRegex: 제어문자 자체를 걸러내는 정규식이라 의도된 사용이다.
   return String(html || "").replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "");
@@ -196,6 +208,7 @@ export function stripControlChars(html) {
 // (b-4-c) 연속 공백 3개 이상만 1개로 축소. 2개 공백은 Figma 실측 노트(1882:4934
 // "전형방법" 컬럼 "서류 100(4배수)  1단계성적 70 + 면접 30"처럼 의도된 구간 표시일
 // 수 있어 건드리지 않는다.
+/** @param {string | null | undefined} html */
 export function collapseExcessiveSpaces(html) {
   return String(html || "").replace(/ {3,}/g, " ");
 }
@@ -205,6 +218,7 @@ export function collapseExcessiveSpaces(html) {
 // 없음) 존재 자체가 파이프라인 일관성 누락이다 — 무조건 제거 대상.
 const SCHOOL_RECORD_LEAK_RE =
   /^\s*<div class="admission-hwp-section-title">[^<]*<\/div>\s*/;
+/** @param {string | null | undefined} html */
 export function stripSchoolRecordMethodLeak(html) {
   return String(html || "").replace(SCHOOL_RECORD_LEAK_RE, "");
 }
@@ -225,6 +239,7 @@ const PUA_RANGES = [
   [0xf0000, 0xffffd], // Supplementary Private Use Area-A
   [0x100000, 0x10fffd], // Supplementary Private Use Area-B
 ];
+/** @param {number} cp */
 function isPuaCodePoint(cp) {
   return PUA_RANGES.some(([lo, hi]) => cp >= lo && cp <= hi);
 }
@@ -234,6 +249,7 @@ const KNOWN_PUA_MAP = {
 };
 
 // 판별 가능한(①②로 확인된) PUA 문자만 치환. 나머지는 손대지 않는다.
+/** @param {string | null | undefined} html */
 export function replaceKnownPuaChars(html) {
   let value = String(html || "");
   for (const [puaChar, replacement] of Object.entries(KNOWN_PUA_MAP)) {
@@ -243,6 +259,7 @@ export function replaceKnownPuaChars(html) {
 }
 
 // 판별된(①②) PUA 문자가 몇 개 있었는지 카운트(치환 전 원본 기준).
+/** @param {string | null | undefined} html */
 export function countKnownPuaChars(html) {
   const text = String(html || "");
   let count = 0;
@@ -253,11 +270,12 @@ export function countKnownPuaChars(html) {
 }
 
 // 남은(판별 불가) PUA 문자 탐지 — 보고 전용, 절대 치환하지 않는다.
+/** @param {string | null | undefined} html */
 export function detectUnresolvedPuaChars(html) {
   const text = String(html || "");
   let count = 0;
   for (const ch of text) {
-    if (isPuaCodePoint(ch.codePointAt(0))) count += 1;
+    if (isPuaCodePoint(/** @type {number} */ (ch.codePointAt(0)))) count += 1;
   }
   return count;
 }
@@ -268,9 +286,11 @@ export function detectUnresolvedPuaChars(html) {
 // 문자열이 아니다(예: "수능 최저학력기준 없음"). 진짜 빈 껍데기가 나온다면 그것은
 // "정상적인 데이터 없음" 케이스가 아니라 파싱 결손을 의미할 가능성이 높아, 자동으로
 // html을 비워 "-" 표시로 만드는 것보다 수동 확인이 더 안전하다.
+/** @param {string | null | undefined} html */
 export function detectEmptyShellTables(html) {
   const text = String(html || "");
   const tableMatches = [...text.matchAll(/<table[^>]*>([\s\S]*?)<\/table>/g)];
+  /** @type {string[]} */
   const shells = [];
   tableMatches.forEach((m) => {
     const tableInner = m[1] ?? "";
@@ -294,6 +314,7 @@ export function detectEmptyShellTables(html) {
 // (c) 재파싱 필요 legacy 구조 탐지(수정 대상 아님, 보고 전용).
 const LEGACY_RECRUIT_TABLE_RE = /\badmission-recruit-table\b/;
 const NORMALIZED_RECRUIT_TABLE_RE = /\badmission-normalized-recruit-table\b/;
+/** @param {string | null | undefined} html */
 export function isLegacyRecruitTable(html) {
   const text = String(html || "");
   return (
@@ -306,6 +327,10 @@ export function isLegacyRecruitTable(html) {
 // 컬럼 하나에 적용하는 전체 파이프라인(순서 중요: 배지 슬래시 변환을 먼저 해야
 // 배지 안의 ·가 일반 간격 정규화 대상에서 자연히 제외된다).
 // -----------------------------------------------------------------------
+/**
+ * @param {string | null | undefined} html
+ * @param {string} htmlColumn
+ */
 export function normalizeHtmlValue(html, htmlColumn) {
   let value = String(html || "");
   if (!value) return value;
@@ -322,6 +347,12 @@ export function normalizeHtmlValue(html, htmlColumn) {
   return value;
 }
 
+/**
+ * @param {string} _original
+ * @param {string} once
+ * @param {string} htmlColumn
+ * @param {string} context
+ */
 function assertIdempotent(_original, once, htmlColumn, context) {
   const twice = normalizeHtmlValue(once, htmlColumn);
   if (twice !== once) {
@@ -384,7 +415,11 @@ async function main() {
     );
   }
   const targetColumns = targetCategory
-    ? [CATEGORY_HTML_KEY[targetCategory]]
+    ? [
+        CATEGORY_HTML_KEY[
+          /** @type {keyof typeof CATEGORY_HTML_KEY} */ (targetCategory)
+        ],
+      ]
     : HTML_COLUMNS;
 
   console.log(
@@ -416,8 +451,11 @@ async function main() {
   /** @type {Record<string, ChangeEntry[]>} */
   const changesByColumn = Object.fromEntries(HTML_COLUMNS.map((c) => [c, []]));
   let puaResolvedCount = 0;
+  /** @type {{ id: string, label: string, column: string, count: number }[]} */
   const puaUnresolvedFindings = [];
+  /** @type {{ id: string, label: string, column: string, reasons: string[] }[]} */
   const emptyShellFindings = [];
+  /** @type {{ id: string, label: string, column: string }[]} */
   const legacyRecruitFindings = [];
 
   typedRows.forEach((row) => {
@@ -575,7 +613,10 @@ async function main() {
   if (verifyError) throw new Error(`재감사 조회 실패: ${verifyError.message}`);
 
   let residual = 0;
-  verifyRows.forEach((row) => {
+  const typedVerifyRows = /** @type {ResourceRow[]} */ (
+    /** @type {unknown} */ (verifyRows)
+  );
+  typedVerifyRows.forEach((row) => {
     targetColumns.forEach((col) => {
       const original = row[col] || "";
       if (!original) return;
@@ -599,6 +640,11 @@ async function main() {
 // 뱉는다(예: 공백 1개 제거). 그래서 끝쪽은 맞추려 하지 않고, 변경 시작점 기준
 // 고정 폭 윈도우만 보여준다 — 정확한 diff가 아니라 "어디가 왜 바뀌었는지 눈으로
 // 확인"하기 위한 용도이므로 충분하다.
+/**
+ * @param {string} before
+ * @param {string} after
+ * @param {number} [context]
+ */
 function diffSnippet(before, after, context = 30) {
   let start = 0;
   const minLen = Math.min(before.length, after.length);

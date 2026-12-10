@@ -104,6 +104,21 @@ const DIFF_CONTEXT = 200;
 // 조용히 스킵되는 회귀) 그 자체를 실패로 간주한다.
 const MIN_COMPARED_CELLS = 2481;
 
+/** @typedef {import("../src/lib/admissionDoc.js").SectionKey} SectionKey */
+/** @typedef {import("./build-admission-html-golden.mjs").GoldenEntry} GoldenEntry */
+/**
+ * @typedef {{
+ *   key: string,
+ *   reason: string,
+ *   expectedBytes: number,
+ *   actualBytes: number | null,
+ *   rendered?: string,
+ * }} HashMismatch
+ */
+
+/** @type {Record<string, { sha256: string, bytes: number }>} */
+const goldenCells = golden.cells;
+
 async function loadFullCacheIfPresent() {
   try {
     const raw = await readFile(FULL_CACHE_PATH, "utf-8");
@@ -117,6 +132,10 @@ async function loadFullCacheIfPresent() {
 // 접근이 오프셋 한 칸 밀림으로 끝까지 전부 다르다고 보고하므로, 앞쪽
 // 공통 접두사가 갈리는 지점 기준 고정 폭 윈도우만 보여준다(정확한 diff가
 // 아니라 "어디가 왜 깨졌는지 눈으로 확인"하는 용도로 충분하다).
+/**
+ * @param {string} before
+ * @param {string} after
+ */
 function diffSnippet(before, after, context = DIFF_CONTEXT) {
   const a = String(before || "");
   const b = String(after || "");
@@ -135,12 +154,15 @@ export async function runDocEquivalenceVerification({ verbose = true } = {}) {
   const currentFullGolden = buildGolden();
   const currentHashGolden = buildHashGolden(currentFullGolden);
 
-  const goldenKeys = Object.keys(golden.cells);
+  const goldenKeys = Object.keys(goldenCells);
   const total = goldenKeys.length;
+  /** @type {HashMismatch[]} */
   const mismatches = [];
 
   goldenKeys.forEach((key) => {
-    const expected = golden.cells[key];
+    const expected = /** @type {{ sha256: string, bytes: number }} */ (
+      goldenCells[key]
+    );
     const actual = currentHashGolden.cells[key];
 
     if (!actual) {
@@ -165,7 +187,7 @@ export async function runDocEquivalenceVerification({ verbose = true } = {}) {
   });
 
   const newKeys = Object.keys(currentHashGolden.cells).filter(
-    (key) => !(key in golden.cells),
+    (key) => !(key in goldenCells),
   );
 
   const matched = total - mismatches.length;
@@ -195,7 +217,8 @@ export async function runDocEquivalenceVerification({ verbose = true } = {}) {
 
       for (const m of mismatches) {
         if (shown >= MAX_DIFF_SAMPLES) break;
-        const [universityName, category, pathName] = m.key.split("|");
+        const [universityName, category, pathName] =
+          /** @type {[string, string, keyof GoldenEntry]} */ (m.key.split("|"));
         console.error(
           `  - ${m.key}: ${m.reason} (기존 ${m.expectedBytes}자 → 현재 ${m.actualBytes ?? 0}자)`,
         );
@@ -241,6 +264,15 @@ const isSectionKey = (key) => Object.hasOwn(HWP_SECTION_JSON_KEYS, key);
 const CATEGORY_KEYS = Object.keys(HWP_SECTION_HTML_KEYS).filter(isSectionKey);
 const GATE_A2_PATHS = ["rawSectionHtml", "hwpCategoryHtml"];
 
+/**
+ * @param {string} pathName
+ * @returns {(
+ *   value: unknown,
+ *   sectionKey: SectionKey,
+ *   row: object,
+ *   universityName: string,
+ * ) => ReturnType<typeof buildRawSectionDoc>}
+ */
 function docBuilderForPath(pathName) {
   if (pathName === "rawSectionHtml") return buildRawSectionDoc;
   if (pathName === "hwpCategoryHtml") {
@@ -253,20 +285,25 @@ function docBuilderForPath(pathName) {
 }
 
 export async function runGateA2Verification({ verbose = true } = {}) {
-  const universityNames = Object.keys(admissionHwpSections);
+  const universityNames = /** @type {(keyof typeof admissionHwpSections)[]} */ (
+    Object.keys(admissionHwpSections)
+  );
+  /** @type {HashMismatch[]} */
   const mismatches = [];
   let total = 0;
   let matched = 0;
 
   universityNames.forEach((universityName) => {
-    const row = admissionHwpSections[universityName];
+    const row = /** @type {Partial<Record<SectionKey, string>>} */ (
+      admissionHwpSections[universityName]
+    );
     CATEGORY_KEYS.forEach((key) => {
       const raw = clean(row[key]);
       if (!raw) return;
 
       GATE_A2_PATHS.forEach((pathName) => {
         const cellKey = buildCellKey(universityName, key, pathName);
-        const expected = golden.cells[cellKey];
+        const expected = goldenCells[cellKey];
         if (!expected) return; // 골든에 없는 셀(빈 출력 등)은 비교 대상 아님 — Gate A가 이미 다룬다.
         total += 1;
 
@@ -286,7 +323,7 @@ export async function runGateA2Verification({ verbose = true } = {}) {
         if (error) {
           mismatches.push({
             key: cellKey,
-            reason: `렌더링 오류: ${error.message}`,
+            reason: `렌더링 오류: ${/** @type {Error} */ (error).message}`,
             expectedBytes: expected.bytes,
             actualBytes: null,
           });
@@ -327,7 +364,8 @@ export async function runGateA2Verification({ verbose = true } = {}) {
       console.error(`[doc-equivalence] Gate A2 불일치 ${mismatches.length}건:`);
       const fullCache = await loadFullCacheIfPresent();
       mismatches.slice(0, MAX_DIFF_SAMPLES).forEach((m) => {
-        const [universityName, category, pathName] = m.key.split("|");
+        const [universityName, category, pathName] =
+          /** @type {[string, string, keyof GoldenEntry]} */ (m.key.split("|"));
         console.error(
           `  - ${m.key}: ${m.reason} (기존 ${m.expectedBytes}자 → 현재 ${m.actualBytes ?? 0}자)`,
         );
@@ -387,6 +425,7 @@ const VOID_ELEMENTS = new Set([
   "wbr",
 ]);
 
+/** @param {string} str */
 function decodeEntities(str) {
   return String(str)
     .replace(/&lt;/g, "<")
@@ -397,13 +436,15 @@ function decodeEntities(str) {
     .replace(/&amp;/g, "&");
 }
 
+/** @param {string} attrString */
 function parseAttributeString(attrString) {
+  /** @type {MiniElementNode["attributes"]} */
   const attrs = [];
   const re =
     /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*(?:=\s*("([^"]*)"|'([^']*)'|[^\s"'=<>`]+))?/g;
   let m = re.exec(attrString);
   while (m) {
-    const name = m[1];
+    const name = /** @type {string} */ (m[1]);
     let value = "";
     if (m[2] !== undefined)
       value = m[3] !== undefined ? m[3] : m[4] !== undefined ? m[4] : m[2];
@@ -429,6 +470,10 @@ function parseAttributeString(attrString) {
  * @typedef {MiniLeafNode | MiniElementNode} MiniAnyNode
  */
 
+/**
+ * @param {string} tagName
+ * @param {MiniElementNode["attributes"]} attrs
+ */
 function makeElementNode(tagName, attrs) {
   const node = {
     nodeType: 1,
@@ -444,7 +489,10 @@ function makeElementNode(tagName, attrs) {
   return /** @type {MiniElementNode} */ (node);
 }
 
-/** @returns {MiniLeafNode} */
+/**
+ * @param {string} text
+ * @returns {MiniLeafNode}
+ */
 function makeTextNode(text) {
   return { nodeType: 3, textContent: decodeEntities(text) };
 }
@@ -454,6 +502,7 @@ function makeCommentNode() {
   return { nodeType: 8, textContent: "" };
 }
 
+/** @param {string} html */
 function parseMiniHtml(html) {
   const root = makeElementNode("body", []);
   const stack = [root];
@@ -514,7 +563,9 @@ function parseMiniHtml(html) {
             "정규식 캡처 그룹이 비어있음(openMatch[1]) — 예상치 못한 상태",
           );
         }
-        const attrs = parseAttributeString(openMatch[2]);
+        const attrs = parseAttributeString(
+          /** @type {string} */ (openMatch[2]),
+        );
         const selfClose = Boolean(openMatch[3]);
         const el = makeElementNode(tagName, attrs);
         top().childNodes.push(el);
@@ -538,6 +589,7 @@ function parseMiniHtml(html) {
 }
 
 class MiniDOMParser {
+  /** @param {string} html */
   parseFromString(html) {
     return parseMiniHtml(html);
   }
@@ -581,6 +633,7 @@ async function loadAdmissionSectionView() {
 // 허용 diff 2종: HTML 미러 렌더러만 내는 빈 admission-result-note /
 // admission-recruit-legend div(둘 다 자식 엘리먼트 없이 텍스트도 빈
 // 상태일 때만 — 실제 문구가 있는 note는 그대로 비교 대상이다).
+/** @param {MiniElementNode} node */
 function isAllowedEmptyDiffNode(node) {
   if (node.nodeType !== 1) return false;
   if (node.tagName.toLowerCase() !== "div") return false;
@@ -596,6 +649,7 @@ function isAllowedEmptyDiffNode(node) {
   return normalizeWhitespaceText(node.textContent) === "";
 }
 
+/** @param {string} text */
 function normalizeWhitespaceText(text) {
   return String(text || "")
     .replace(/\s+/g, " ")
@@ -605,6 +659,10 @@ function normalizeWhitespaceText(text) {
 // Gate B 불일치 리포트용 — recruitment_quota의 <pre> 원문처럼 셀 하나가
 // 수만 자인 경우 reason 문자열에 통째로 박히면 콘솔 로그가 읽을 수 없게
 // 길어진다. 앞뒤 100자만 남기고 가운데를 생략 표시한다.
+/**
+ * @param {string} text
+ * @param {number} [context]
+ */
 function truncateForReport(text, context = 100) {
   const s = String(text ?? "");
   if (s.length <= context * 2) return s;
@@ -613,7 +671,16 @@ function truncateForReport(text, context = 100) {
 
 // 공백 정규화(빈 텍스트 노드/주석 무시, 텍스트는 trim+공백 압축) + 허용
 // diff 2종 제거를 동시에 적용해 "의미 있는" 자식만 남긴다.
+/**
+ * @typedef {{ kind: "text", text: string }} TextChild
+ * @typedef {{ kind: "element", node: MiniElementNode }} ElementChild
+ * @typedef {TextChild | ElementChild} SignificantChild
+ * @typedef {{ ok: boolean, reason?: string, path?: string }} CompareResult
+ */
+
+/** @param {MiniElementNode} node */
 function collectSignificantChildren(node) {
+  /** @type {SignificantChild[]} */
   const result = [];
   node.childNodes.forEach((child) => {
     if (child.nodeType === 8) return;
@@ -623,8 +690,9 @@ function collectSignificantChildren(node) {
       return;
     }
     if (child.nodeType === 1) {
-      if (isAllowedEmptyDiffNode(child)) return;
-      result.push({ kind: "element", node: child });
+      const element = /** @type {MiniElementNode} */ (child);
+      if (isAllowedEmptyDiffNode(element)) return;
+      result.push({ kind: "element", node: element });
     }
   });
   return result;
@@ -633,7 +701,9 @@ function collectSignificantChildren(node) {
 // class는 토큰 집합(순서 무관), 그 외 속성은 이름을 대소문자 무관으로 맞춘
 // 뒤 값을 그대로 비교한다(react-dom SSR의 rowSpan→rowspan 케이싱 차이 등을
 // 무해하게 흡수 — HTML 속성명은 원래 대소문자 무관이다).
+/** @param {MiniElementNode} node */
 function normalizeAttrs(node) {
+  /** @type {Record<string, string>} */
   const attrs = {};
   node.attributes.forEach((a) => {
     const name = a.name.toLowerCase();
@@ -646,6 +716,12 @@ function normalizeAttrs(node) {
   return attrs;
 }
 
+/**
+ * @param {MiniElementNode} a
+ * @param {MiniElementNode} b
+ * @param {string} pathLabel
+ * @returns {CompareResult}
+ */
 function compareElementNodes(a, b, pathLabel) {
   const tagA = a.tagName.toLowerCase();
   const tagB = b.tagName.toLowerCase();
@@ -681,8 +757,8 @@ function compareElementNodes(a, b, pathLabel) {
     };
   }
   for (let i = 0; i < childrenA.length; i += 1) {
-    const ca = childrenA[i];
-    const cb = childrenB[i];
+    const ca = /** @type {SignificantChild} */ (childrenA[i]);
+    const cb = /** @type {SignificantChild} */ (childrenB[i]);
     if (ca.kind !== cb.kind) {
       return {
         ok: false,
@@ -691,16 +767,21 @@ function compareElementNodes(a, b, pathLabel) {
       };
     }
     if (ca.kind === "text") {
-      if (ca.text !== cb.text) {
+      const { text } = /** @type {TextChild} */ (cb);
+      if (ca.text !== text) {
         return {
           ok: false,
-          reason: `${nextPath} idx=${i} 텍스트 불일치: "${truncateForReport(ca.text)}" vs "${truncateForReport(cb.text)}"`,
+          reason: `${nextPath} idx=${i} 텍스트 불일치: "${truncateForReport(ca.text)}" vs "${truncateForReport(text)}"`,
           path: nextPath,
         };
       }
       continue;
     }
-    const childResult = compareElementNodes(ca.node, cb.node, nextPath);
+    const childResult = compareElementNodes(
+      ca.node,
+      /** @type {ElementChild} */ (cb).node,
+      nextPath,
+    );
     if (!childResult.ok) return childResult;
   }
 
@@ -710,6 +791,11 @@ function compareElementNodes(a, b, pathLabel) {
 // 두 HTML 문자열(React 프래그먼트 출력 vs HTML 미러 출력)을 형제 목록으로
 // 비교한다 — AdmissionSectionView가 <>제목div, wrap div</>인 프래그먼트를
 // 반환하므로 단일 루트가 아니다.
+/**
+ * @param {string} htmlReact
+ * @param {string} htmlMirror
+ * @returns {CompareResult}
+ */
 function compareHtmlFragments(htmlReact, htmlMirror) {
   const treeReact = parseMiniHtml(htmlReact);
   const treeMirror = parseMiniHtml(htmlMirror);
@@ -724,8 +810,8 @@ function compareHtmlFragments(htmlReact, htmlMirror) {
     };
   }
   for (let i = 0; i < childrenReact.length; i += 1) {
-    const ca = childrenReact[i];
-    const cb = childrenMirror[i];
+    const ca = /** @type {SignificantChild} */ (childrenReact[i]);
+    const cb = /** @type {SignificantChild} */ (childrenMirror[i]);
     if (ca.kind !== cb.kind) {
       return {
         ok: false,
@@ -734,16 +820,21 @@ function compareHtmlFragments(htmlReact, htmlMirror) {
       };
     }
     if (ca.kind === "text") {
-      if (ca.text !== cb.text) {
+      const { text } = /** @type {TextChild} */ (cb);
+      if (ca.text !== text) {
         return {
           ok: false,
-          reason: `최상위 idx=${i} 텍스트 불일치: "${truncateForReport(ca.text)}" vs "${truncateForReport(cb.text)}"`,
+          reason: `최상위 idx=${i} 텍스트 불일치: "${truncateForReport(ca.text)}" vs "${truncateForReport(text)}"`,
           path: "/",
         };
       }
       continue;
     }
-    const result = compareElementNodes(ca.node, cb.node, "");
+    const result = compareElementNodes(
+      ca.node,
+      /** @type {ElementChild} */ (cb).node,
+      "",
+    );
     if (!result.ok) return result;
   }
   return { ok: true };
@@ -756,22 +847,28 @@ export async function runGateBVerification({ verbose = true } = {}) {
   );
 
   const AdmissionSectionView = await loadAdmissionSectionView();
-  const universityNames = Object.keys(admissionHwpSections);
+  const universityNames = /** @type {(keyof typeof admissionHwpSections)[]} */ (
+    Object.keys(admissionHwpSections)
+  );
+  /** @type {{ key: string, reason?: string | undefined, path?: string | undefined }[]} */
   const mismatches = [];
   let total = 0;
   let matched = 0;
 
   universityNames.forEach((universityName) => {
-    const row = admissionHwpSections[universityName];
+    const row = /** @type {Partial<Record<SectionKey, string>>} */ (
+      admissionHwpSections[universityName]
+    );
     CATEGORY_KEYS.forEach((key) => {
       const raw = clean(row[key]);
       if (!raw) return;
 
       GATE_A2_PATHS.forEach((pathName) => {
         const cellKey = buildCellKey(universityName, key, pathName);
-        if (!golden.cells[cellKey]) return; // Gate A2와 동일 코퍼스 범위(빈 출력 제외)
+        if (!goldenCells[cellKey]) return; // Gate A2와 동일 코퍼스 범위(빈 출력 제외)
         total += 1;
 
+        /** @type {CompareResult} */
         let comparison;
         try {
           const doc = docBuilderForPath(pathName)(
@@ -790,7 +887,11 @@ export async function runGateBVerification({ verbose = true } = {}) {
           );
           comparison = compareHtmlFragments(htmlReact, htmlMirror);
         } catch (err) {
-          comparison = { ok: false, reason: `예외: ${err.message}`, path: "/" };
+          comparison = {
+            ok: false,
+            reason: `예외: ${/** @type {Error} */ (err).message}`,
+            path: "/",
+          };
         }
 
         if (comparison.ok) {

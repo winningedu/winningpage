@@ -108,17 +108,22 @@ import { runDocEquivalenceVerification } from "./verify-admission-doc-equivalenc
 
 /**
  * admission_university_resources 조회 행. 동적 select라 supabase-js가
- * 이 쿼리 결과를 GenericStringError로 추론한다. dot 접근하는 컬럼만 선언하고,
- * 카테고리별 raw/html/json 컬럼은 전부 동적 키(row[key])로만 접근하므로
- * (noImplicitAny 꺼짐) 별도 선언 없이 암시적 any로 통과한다.
+ * 이 쿼리 결과를 GenericStringError로 추론하므로 조회하는 컬럼을 선언한다.
  * region은 생성 타입에서 non-null(string)이라 기존 로컬 typedef(string | null)를
  * 정본에 맞춰 좁혔다 — 이 파일에서는 dbRow.region을 그대로 읽어 옮길 뿐이라
  * 문제 없다.
  */
 /** @typedef {import("../src/types/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
+/** @typedef {import("../src/lib/admissionDoc.ts").SectionKey} SectionKey */
+/** @typedef {Exclude<`${SectionKey}_html`, "recruitment_quota_html"> | "recruitment_result_html"} HtmlColumn */
+/** @typedef {`${SectionKey}_json`} JsonColumn */
 /**
- * @typedef {Pick<ResourceTableRow, "id" | "university_name" | "university_key" | "admission_year" | "region" | "is_active" | "detail_status">} ResourceRow
+ * @typedef {Pick<ResourceTableRow, "id" | "university_name" | "university_key" | "admission_year" | "region" | "is_active" | "detail_status" | SectionKey | HtmlColumn | JsonColumn>} ResourceRow
  */
+// 번들 JSON은 대학마다 없는 컬럼이 있다.
+/** @typedef {Partial<Record<SectionKey | HtmlColumn | "detail_status" | "hwp_source_name", string>>} HwpRow */
+/** @typedef {"preserved" | "generated" | "empty"} HtmlSource */
+/** @typedef {"preserved" | "imported-from-html" | "generated-from-raw" | "regressionSkipped" | "empty" | "skip" | "needsReview" | "invalid" | "exception"} JsonSource */
 
 /**
  * importCell(admissionHtmlImport.ts)의 반환 판별합집합을 로컬로 재선언한다.
@@ -137,10 +142,22 @@ const DEFAULT_KEYS_FILE =
   "/private/tmp/claude-501/-Users-hyunsoo-uwellnow-winningpage/7d913b11-451e-4002-a293-f999f0a2dad9/scratchpad/dev-keys.json";
 const TABLE = "admission_university_resources";
 
+/**
+ * @type {{
+ *   apply?: boolean | undefined,
+ *   "dry-run"?: boolean | undefined,
+ *   "force-regenerate"?: boolean | undefined,
+ *   "ignore-regression"?: boolean | undefined,
+ *   "keys-file"?: string | undefined,
+ *   "admission-year"?: string | undefined,
+ *   "skip-equivalence-check"?: boolean | undefined,
+ * }}
+ */
 let args = {};
 
 // 카테고리 key -> DB html 컬럼 매핑. 페이지의 INFO_SECTIONS(AdmissionGuidelines.jsx)
 // 정의와 동일하다.
+/** @type {Record<SectionKey, HtmlColumn>} */
 const CATEGORY_HTML_KEY = {
   previous_year_changes: "previous_year_changes_html",
   selection_method: "selection_method_html",
@@ -149,11 +166,14 @@ const CATEGORY_HTML_KEY = {
   school_record_method: "school_record_method_html",
   recruitment_quota: "recruitment_result_html",
 };
-const CATEGORY_KEYS = Object.keys(CATEGORY_HTML_KEY);
+const CATEGORY_KEYS = /** @type {SectionKey[]} */ (
+  Object.keys(CATEGORY_HTML_KEY)
+);
 
 // *_json 컬럼 매핑 — recruitment_quota만 html 쪽이 recruitment_result_html로
 // 어긋나 있을 뿐, json은 6개 전부 `<rawKey>_json` 접미어로 통일이다(sql/47 정본,
 // 구 sql/43 — origin/dev와 번호 충돌해 2026-08-06 재번호).
+/** @type {Record<SectionKey, JsonColumn>} */
 const CATEGORY_JSON_KEY = {
   previous_year_changes: "previous_year_changes_json",
   selection_method: "selection_method_json",
@@ -170,7 +190,9 @@ async function resolveCredentials() {
 
   const keysFile =
     args["keys-file"] || process.env.SEED_KEYS_FILE || DEFAULT_KEYS_FILE;
-  const raw = JSON.parse(await readFile(keysFile, "utf-8"));
+  const raw = /** @type {{ name: string, api_key: string }[]} */ (
+    JSON.parse(await readFile(keysFile, "utf-8"))
+  );
   const serviceEntry = raw.find((entry) => entry.name === "service_role");
   if (!serviceEntry)
     throw new Error(`${keysFile}에서 service_role 키를 찾을 수 없습니다.`);
@@ -209,6 +231,14 @@ async function resolveCredentials() {
 // 줄었는지 본다. 줄었으면 덮어쓰지 않고 기존 값을 보존한다
 // (jsonSource='regressionSkipped'). ignoreRegression이 true면 이 검사를
 // 건너뛴다(forceRegenerate와는 독립된 플래그 — 파일 최상단 정책 설명 참고).
+/**
+ * @param {SectionKey} sectionKey
+ * @param {HwpRow} hwpRow
+ * @param {ResourceRow} dbRow
+ * @param {string} universityName
+ * @param {boolean | undefined} forceRegenerate
+ * @param {boolean | undefined} ignoreRegression
+ */
 function buildCategoryContent(
   sectionKey,
   hwpRow,
@@ -221,9 +251,12 @@ function buildCategoryContent(
   const jsonKey = CATEGORY_JSON_KEY[sectionKey];
   const existingHtml = clean(hwpRow?.[htmlKey]) || clean(dbRow?.[htmlKey]);
   const rawText = clean(hwpRow?.[sectionKey]) || clean(dbRow?.[sectionKey]);
-  const existingDoc = dbRow?.[jsonKey] || null;
+  const existingDoc = /** @type {AdmissionDoc | null} */ (
+    /** @type {unknown} */ (dbRow?.[jsonKey] || null)
+  );
 
   let html;
+  /** @type {HtmlSource} */
   let htmlSource;
   if (existingHtml) {
     html = existingHtml;
@@ -245,13 +278,16 @@ function buildCategoryContent(
       html,
       htmlSource,
       doc: undefined,
-      jsonSource: "preserved",
+      jsonSource: /** @type {JsonSource} */ ("preserved"),
       jsonDetail: undefined,
     };
   }
 
+  /** @type {AdmissionDoc | undefined} */
   let candidate;
+  /** @type {JsonSource | undefined} */
   let jsonSource;
+  /** @type {string | undefined} */
   let jsonDetail;
 
   if (existingHtml) {
@@ -265,7 +301,7 @@ function buildCategoryContent(
       );
     } catch (err) {
       jsonSource = "exception";
-      jsonDetail = err.message;
+      jsonDetail = /** @type {Error} */ (err).message;
       result = null;
     }
     if (result) {
@@ -289,7 +325,7 @@ function buildCategoryContent(
       );
     } catch (err) {
       jsonSource = "exception";
-      jsonDetail = err.message;
+      jsonDetail = /** @type {Error} */ (err).message;
     }
     if (generated) {
       const { ok, errors } = validateAdmissionDoc(generated);
@@ -401,7 +437,9 @@ async function main() {
 
   console.log("\n=== 2) university_name 매칭 + payload 계산 ===");
   const admissionYear = Number(args["admission-year"]);
-  const universityNames = Object.keys(admissionHwpSections);
+  const universityNames = /** @type {(keyof typeof admissionHwpSections)[]} */ (
+    Object.keys(admissionHwpSections)
+  );
 
   const { url, serviceKey } = await resolveCredentials();
   if (!url.includes(DEV_PROJECT_REF)) {
@@ -437,7 +475,9 @@ async function main() {
     /** @type {unknown} */ (existingRows)
   );
 
+  /** @type {Map<string, ResourceRow>} */
   const exactMap = new Map();
+  /** @type {Map<string, ResourceRow>} */
   const normalizedMap = new Map();
   (typedExistingRows || []).forEach((row) => {
     exactMap.set(row.university_name, row);
@@ -445,6 +485,7 @@ async function main() {
     if (!normalizedMap.has(key)) normalizedMap.set(key, row);
   });
 
+  /** @type {string[]} */
   const matchFailures = [];
   const categoryStats = Object.fromEntries(
     CATEGORY_KEYS.map((key) => [key, { preserved: 0, generated: 0, empty: 0 }]),
@@ -465,10 +506,13 @@ async function main() {
       },
     ]),
   );
+  /** @type {{ universityName: string, key: SectionKey, source: JsonSource, detail: string | undefined }[]} */
   const jsonFailures = [];
+  /** @type {Record<string, unknown>[]} */
   const payloads = [];
 
   universityNames.forEach((universityName) => {
+    /** @type {HwpRow} */
     const hwpRow = admissionHwpSections[universityName];
     const dbRow =
       exactMap.get(universityName) ||
@@ -478,6 +522,7 @@ async function main() {
       return;
     }
 
+    /** @type {Record<string, unknown>} */
     const payload = {
       admission_year: admissionYear,
       university_name: dbRow.university_name,

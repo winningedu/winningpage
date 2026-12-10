@@ -4,18 +4,10 @@
   // sql/ 폐기)을 따라가지 못한 채 죽은 스크립트가 2026-09-01 첫 야간 DB 감사에서야
   // 드러났다. 이 파일로 CI(type-check.yml)에서 scripts/도 tsc --noEmit 대상에 넣는다.
   //
-  // 1차 편입 시점에는 strictNullChecks 계열 4개를 껐다(전체 238건 중 162건이 이
-  // 계열이라 우선 나머지 실제 타입 오류만 고쳐 들여왔다). 2차(이 커밋)에서
-  // 계열을 켜 기본 tsconfig와 동일한 엄격도로 맞췄다(156건 정리).
+  // 루트 strict 를 그대로 이어받아 scripts/ 도 같은 엄격도로 검사한다.
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    // 루트가 strict 를 켰지만 scripts 는 아직 깨끗하지 않다(위 오류 수는 npx tsc -p tsconfig.scripts.json --strict 로 센다). 이전 엄격도를 그대로 둔다.
-    "strict": false,
-    "strictNullChecks": true,
-    "strictBindCallApply": true,
-    "strictPropertyInitialization": true,
-    "noImplicitThis": true,
-    "alwaysStrict": true,
+    "strict": true,
     "noEmit": true
   },
   "include": ["scripts/**/*.mjs", "scripts/**/*.ts"],

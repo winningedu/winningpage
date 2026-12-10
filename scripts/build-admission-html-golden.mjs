@@ -81,7 +81,19 @@ const DEFAULT_FULL_OUT_PATH = path.join(
   REPO_ROOT,
   ".golden-cache/admission-html-golden.full.json",
 );
-const CATEGORY_KEYS = Object.keys(HWP_SECTION_HTML_KEYS);
+/** @typedef {import("../src/lib/admissionDoc.js").SectionKey} SectionKey */
+/**
+ * @typedef {{
+ *   rawSectionHtml: string,
+ *   hwpCategoryHtml: string,
+ *   recruitmentResultHtml?: string,
+ * }} GoldenEntry
+ * @typedef {Record<string, Record<string, GoldenEntry>>} FullGolden
+ */
+
+const CATEGORY_KEYS = /** @type {SectionKey[]} */ (
+  Object.keys(HWP_SECTION_HTML_KEYS)
+);
 export const GOLDEN_PATHS = [
   "rawSectionHtml",
   "hwpCategoryHtml",
@@ -90,15 +102,22 @@ export const GOLDEN_PATHS = [
 
 // 대학명 → 카테고리 → 경로 3단 중첩 객체 생성(전문, 로컬 캐시 전용).
 export function buildGolden() {
+  /** @type {FullGolden} */
   const golden = {};
-  const universityNames = Object.keys(admissionHwpSections);
+  const universityNames = /** @type {(keyof typeof admissionHwpSections)[]} */ (
+    Object.keys(admissionHwpSections)
+  );
 
   universityNames.forEach((universityName) => {
-    const row = admissionHwpSections[universityName];
+    const row = /** @type {Partial<Record<SectionKey, string>>} */ (
+      admissionHwpSections[universityName]
+    );
+    /** @type {Record<string, GoldenEntry>} */
     const perUniversity = {};
 
     CATEGORY_KEYS.forEach((key) => {
       const raw = clean(row[key]);
+      /** @type {GoldenEntry} */
       const entry = {
         rawSectionHtml: buildRawSectionHtml(raw, key, row, universityName),
         hwpCategoryHtml: buildHwpCategoryHtml(key, raw, row, universityName),
@@ -117,10 +136,16 @@ export function buildGolden() {
 
 // scripts/verify-admission-doc-equivalence.mjs와 반드시 동일한 키 규칙을
 // 써야 한다 — 둘 중 하나만 바뀌면 모든 셀이 "cell missing"으로 오탐한다.
+/**
+ * @param {string} universityName
+ * @param {string} category
+ * @param {string} pathName
+ */
 export function buildCellKey(universityName, category, pathName) {
   return `${universityName}|${category}|${pathName}`;
 }
 
+/** @param {unknown} value */
 export function hashString(value) {
   return createHash("sha256")
     .update(String(value ?? ""), "utf-8")
@@ -128,7 +153,9 @@ export function hashString(value) {
 }
 
 // 전문(buildGolden 결과) → 커밋 대상 해시 골든. 빈 문자열 출력은 제외한다.
+/** @param {FullGolden} fullGolden */
 export function buildHashGolden(fullGolden) {
+  /** @type {Record<string, { sha256: string, bytes: number }>} */
   const cells = {};
   let cellCount = 0;
 
@@ -175,6 +202,10 @@ function assertIdempotent() {
   }
 }
 
+/**
+ * @param {string} filePath
+ * @param {unknown} data
+ */
 async function writeJson(filePath, data) {
   await mkdir(path.dirname(filePath), { recursive: true });
   await writeFile(filePath, `${JSON.stringify(data, null, 2)}\n`, "utf-8");

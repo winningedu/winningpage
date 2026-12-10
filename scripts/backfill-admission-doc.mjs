@@ -71,7 +71,9 @@ const DEFAULT_BACKUP_DIR = "/Users/hyunsoo/uwellnow/.admission-doc-backups";
 const TABLE = "admission_university_resources";
 const BACKFILL_GENERATOR_TAG = "backfill-admission-doc@phase3";
 
-const CATEGORY_KEYS = Object.keys(HWP_SECTION_JSON_KEYS);
+const CATEGORY_KEYS = /** @type {SectionKey[]} */ (
+  Object.keys(HWP_SECTION_JSON_KEYS)
+);
 const HTML_COLUMNS_BY_KEY = HWP_SECTION_HTML_KEYS;
 const JSON_COLUMNS_BY_KEY = HWP_SECTION_JSON_KEYS;
 
@@ -80,6 +82,17 @@ const JSON_COLUMNS_BY_KEY = HWP_SECTION_JSON_KEYS;
 // (classifyCell 등)를 재사용하려고 import만 하는 호출자가 여기 없는 플래그를
 // 쓰면 import 시점에 그대로 throw했다(2026-08-06 build-admission-html-
 // golden.mjs 사고와 동일 유형 — 잔여 5개 파일을 한 번에 정리하며 고친다).
+/**
+ * @type {{
+ *   apply?: boolean,
+ *   "keys-file"?: string,
+ *   category?: string,
+ *   university?: string,
+ *   limit?: string,
+ *   "backup-file"?: string,
+ *   restore?: string,
+ * }}
+ */
 let args = {};
 
 // -----------------------------------------------------------------------
@@ -97,6 +110,7 @@ async function resolveCredentials() {
         "설정하거나 --keys-file <path>를 지정하세요.",
     );
   }
+  /** @type {{ name: string, api_key: string }[]} */
   const raw = JSON.parse(await readFile(keysFile, "utf-8"));
   const serviceEntry = raw.find((entry) => entry.name === "service_role");
   if (!serviceEntry)
@@ -117,7 +131,7 @@ async function buildTimestampedBackupPath() {
   return `${DEFAULT_BACKUP_DIR}/admission-doc-backup-${stamp}.json`;
 }
 
-async function assertBackupFileDoesNotExist(path) {
+async function assertBackupFileDoesNotExist(/** @type {string} */ path) {
   try {
     await access(path);
   } catch {
@@ -140,12 +154,12 @@ async function assertBackupFileDoesNotExist(path) {
  * admission_university_resources 조회 행. 동적 select 컬럼 목록(baseColumns
  * + jsonColumns) 때문에 supabase-js가 이 쿼리의 결과 타입을 추론하지 못해
  * GenericStringError로 떨어진다. 실제로 dot 접근하는 컬럼만 명시하고, 카테고리별
- * raw/html/json 컬럼은 전부 동적 키(row[key] 형태)로만 접근하므로 별도 선언 없이도
- * (인덱스 시그니처가 없는 한) 암시적 any로 통과한다 — noImplicitAny가 꺼져 있다.
+ * raw/html/json 컬럼은 전부 동적 키(row[key] 형태)로만 접근하므로 인덱스
+ * 시그니처(unknown)로 둔다.
  */
 /** @typedef {import("../src/types/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
 /**
- * @typedef {Pick<ResourceTableRow, "id" | "university_name" | "university_key" | "campus" | "detail_status" | "updated_at">} ResourceRow
+ * @typedef {Pick<ResourceTableRow, "id" | "university_name" | "university_key" | "campus" | "detail_status" | "updated_at"> & Record<string, unknown>} ResourceRow
  */
 
 // legacy-html 분류 시 만드는 doc — RawHtmlBlock으로 저장 html을 무손실 보존한다.
@@ -167,6 +181,14 @@ export function buildCuratedHtmlDoc(sectionKey, html) {
 }
 
 // 셀 하나(대학×카테고리) 분류. 반환: null(컬럼 미기록) | { doc, classification }
+/**
+ * @param {unknown} rawValue
+ * @param {unknown} htmlValue
+ * @param {SectionKey} sectionKey
+ * @param {object | null} row
+ * @param {string} universityName
+ * @returns {{ doc: AdmissionDoc, classification: "parser" | "legacy-html" } | null}
+ */
 export function classifyCell(
   rawValue,
   htmlValue,
@@ -201,6 +223,12 @@ export function classifyCell(
 // 멱등 assert: 같은 입력으로 doc을 2회 생성해 stableStringifyDoc(generatedAt
 // 제외 직렬화)이 동일해야 한다. 위반 시 즉시 throw — doc 생성이 비결정적
 // 이면 이후 모든 안전장치(재감사 등)가 무의미해진다.
+/**
+ * @param {string} rawText
+ * @param {SectionKey} sectionKey
+ * @param {object | null} row
+ * @param {string} universityName
+ */
 function assertGenerationIdempotent(rawText, sectionKey, row, universityName) {
   const once = stableStringifyDoc(
     buildRawSectionDoc(rawText, sectionKey, row, universityName),
@@ -250,12 +278,17 @@ async function main() {
     },
   }).values;
 
-  if (args.category && !CATEGORY_KEYS.includes(args.category)) {
+  if (
+    args.category &&
+    !(/** @type {string[]} */ (CATEGORY_KEYS).includes(args.category))
+  ) {
     throw new Error(
       `알 수 없는 --category: ${args.category} (허용: ${CATEGORY_KEYS.join(", ")})`,
     );
   }
-  const targetCategories = args.category ? [args.category] : CATEGORY_KEYS;
+  const targetCategories = args.category
+    ? [/** @type {SectionKey} */ (args.category)]
+    : CATEGORY_KEYS;
   const limit = args.limit ? Number(args.limit) : null;
 
   const { url, serviceKey } = await resolveCredentials();
@@ -352,13 +385,22 @@ async function main() {
     CATEGORY_KEYS.map((key) => [key, { parser: 0, "legacy-html": 0, skip: 0 }]),
   );
   const samples = Object.fromEntries(
-    CATEGORY_KEYS.map((key) => [key, { parser: [], "legacy-html": [] }]),
+    CATEGORY_KEYS.map((key) => [
+      key,
+      {
+        parser: /** @type {string[]} */ ([]),
+        "legacy-html": /** @type {string[]} */ ([]),
+      },
+    ]),
   );
+  /** @type {{ university: string, category: SectionKey, errors: string[] }[]} */
   const validationFailures = [];
   // 행별 payload — { id, updatedAt, patch:{ [jsonColumn]: doc } }
+  /** @type {{ id: ResourceRow["id"], universityName: string, updatedAt: string, patch: Record<string, AdmissionDoc> }[]} */
   const rowPatches = [];
 
   rows.forEach((row) => {
+    /** @type {Record<string, AdmissionDoc>} */
     const patch = {};
     let hasChange = false;
 
@@ -539,7 +581,9 @@ async function main() {
         row.university_name,
       );
       const jsonCol = JSON_COLUMNS_BY_KEY[key];
-      const actualDoc = row[jsonCol];
+      const actualDoc = /** @type {AdmissionDoc | null | undefined} */ (
+        row[jsonCol]
+      );
 
       if (!expected) return; // 컬럼 미기록 대상은 재감사하지 않는다(적용 단계에서 애초에 안 건드림)
       if (!actualDoc) return; // 검증 실패로 payload 제외된 셀 — validationFailures에서 이미 보고됨
@@ -559,6 +603,10 @@ async function main() {
 // -----------------------------------------------------------------------
 // --restore: 백업 파일에 기록된 *_json 값으로 되돌린다.
 // -----------------------------------------------------------------------
+/**
+ * @param {import("@supabase/supabase-js").SupabaseClient} supabase
+ * @param {string} backupPath
+ */
 async function runRestore(supabase, backupPath) {
   console.log(`=== 백업 복원: ${backupPath} ===`);
   const backupRows = JSON.parse(await readFile(backupPath, "utf-8"));
@@ -575,6 +623,7 @@ async function runRestore(supabase, backupPath) {
   let restored = 0;
   const failed = [];
   for (const row of backupRows) {
+    /** @type {Record<string, unknown>} */
     const patch = {};
     CATEGORY_KEYS.forEach((key) => {
       patch[JSON_COLUMNS_BY_KEY[key]] = row[JSON_COLUMNS_BY_KEY[key]] ?? null;

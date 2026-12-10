@@ -56,16 +56,29 @@ import {
 
 /**
  * admission_university_resources 조회 행. 동적 select라 supabase-js가
- * 이 쿼리 결과를 GenericStringError로 추론한다. dot 접근하는 컬럼만 선언하고,
- * 카테고리별 raw/html 컬럼은 전부 동적 키(row[key])로만 접근하므로
- * (noImplicitAny 꺼짐) 별도 선언 없이 암시적 any로 통과한다.
+ * 이 쿼리 결과를 GenericStringError로 추론하므로 조회하는 컬럼을 선언한다.
  */
+/** @typedef {import("../src/lib/admissionDoc.ts").SectionKey} SectionKey */
+/** @typedef {Exclude<`${SectionKey}_html`, "recruitment_quota_html"> | "recruitment_result_html"} HtmlColumn */
+// 번들 JSON은 대학마다 없는 컬럼이 있다.
+/** @typedef {Partial<Record<SectionKey | HtmlColumn | "detail_status" | "hwp_source_name", string>>} HwpRow */
 /** @typedef {import("../src/types/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
-/** @typedef {Pick<ResourceTableRow, "id" | "university_name" | "university_key" | "detail_status">} ResourceRow */
+/** @typedef {Pick<ResourceTableRow, "id" | "university_name" | "university_key" | "detail_status" | SectionKey | HtmlColumn>} ResourceRow */
+/**
+ * @typedef {{
+ *   universityName: string,
+ *   category: string,
+ *   matchedText: string,
+ *   classification: "defect" | "false-positive",
+ *   context: string,
+ * }} MaskedTokenFinding
+ */
 
 const DEV_PROJECT_REF = "gjowqdiopinhixfivnkx";
 const TABLE = "admission_university_resources";
-const CATEGORY_KEYS = Object.keys(HWP_SECTION_HTML_KEYS);
+const CATEGORY_KEYS = /** @type {SectionKey[]} */ (
+  Object.keys(HWP_SECTION_HTML_KEYS)
+);
 const HTML_COLUMNS = Object.values(HWP_SECTION_HTML_KEYS);
 
 const MASKED_TOKEN_RE = /undefined|NaN|\[object Object\]|null\s*null/gi;
@@ -83,6 +96,14 @@ const MASKED_TOKEN_SAMPLE_LIMIT = 10;
 // 재사용하려고 import만 하는 호출자가 여기 없는 플래그를 쓰면 import
 // 시점에 그대로 throw하던 결함(2026-08-06 build-admission-html-golden.mjs
 // 사고와 동일 유형)을 막는다.
+/**
+ * @type {{
+ *   "bundle-only"?: boolean | undefined,
+ *   "keys-file"?: string | undefined,
+ *   "admission-year"?: string | undefined,
+ *   json?: string | undefined,
+ * }}
+ */
 let args = {};
 
 // -----------------------------------------------------------------------
@@ -101,7 +122,9 @@ async function resolveCredentials() {
         "--bundle-only 플래그를 사용하세요.",
     );
   }
-  const raw = JSON.parse(await readFile(keysFile, "utf-8"));
+  const raw = /** @type {{ name: string, api_key: string }[]} */ (
+    JSON.parse(await readFile(keysFile, "utf-8"))
+  );
   const serviceEntry = raw.find((entry) => entry.name === "service_role");
   if (!serviceEntry)
     throw new Error(`${keysFile}에서 service_role 키를 찾을 수 없습니다.`);
@@ -117,6 +140,7 @@ async function resolveCredentials() {
 
 // 항목 4: class="..." 속성 안의 클래스명을 문서 단위로 1회씩만 집계한다
 // (같은 문서에 같은 클래스가 여러 번 나와도 문서 수는 1로 카운트).
+/** @param {unknown} html */
 function collectClassesInDoc(html) {
   const classes = new Set();
   const text = String(html || "");
@@ -134,6 +158,7 @@ function collectClassesInDoc(html) {
 
 // 항목 6: 저장 html 자체가 admission-table-wrap을 2회 이상 포함하면(모달이
 // 씌우는 바깥 wrap과 별개로 문서 내부에서 이미 중첩) 이중 중첩으로 판정한다.
+/** @param {unknown} html */
 export function countTableWrapOccurrences(html) {
   const text = String(html || "");
   const matches = text.match(TABLE_WRAP_CLASS_RE);
@@ -141,6 +166,7 @@ export function countTableWrapOccurrences(html) {
 }
 
 // 항목 5: 마스킹 패턴 원본 매칭 건수(치환 전 값 기준).
+/** @param {unknown} html */
 export function countMaskedTokenMatches(html) {
   const text = String(html || "");
   const matches = text.match(MASKED_TOKEN_RE);
@@ -149,6 +175,7 @@ export function countMaskedTokenMatches(html) {
 
 // 항목 7: 매칭된 문자열이 대소문자까지 정확히 진짜 결함 패턴인지 판별.
 // 그 외(대소문자 변형 등)는 정규식이 gi 플래그를 쓰는 탓에 걸린 오탐이다.
+/** @param {unknown} matchedText */
 export function classifyMaskedTokenMatch(matchedText) {
   return REAL_DEFECT_RE.test(String(matchedText || ""))
     ? "defect"
@@ -160,6 +187,13 @@ export function classifyMaskedTokenMatch(matchedText) {
 // 저장된(최종) html은 이미 치환이 끝난 상태라 여기서 세면 항상 0이다 —
 // 가려진 결함을 드러내려면 그 직전 단계인 buildSmartRawHtml(raw, key,
 // row, name)의 출력(치환 전)에서 매칭 지점을 전부 모아야 한다.
+/**
+ * @param {unknown} raw
+ * @param {string} key
+ * @param {object | null} row
+ * @param {string} universityName
+ * @returns {MaskedTokenFinding[]}
+ */
 export function collectMaskedTokenFindings(raw, key, row, universityName) {
   let html;
   try {
@@ -168,6 +202,7 @@ export function collectMaskedTokenFindings(raw, key, row, universityName) {
     return [];
   }
   const text = String(html || "");
+  /** @type {MaskedTokenFinding[]} */
   const findings = [];
   // matchAll은 넘겨받은 정규식을 내부적으로 복제해 순회하므로, MASKED_TOKEN_RE가
   // 다른 함수(match만 쓰는 곳)와 lastIndex를 공유할 걱정이 없다.
@@ -190,6 +225,13 @@ export function collectMaskedTokenFindings(raw, key, row, universityName) {
 }
 
 // 항목 3: 현행 파서가 저장 html을 재생성하는지 여부.
+/**
+ * @param {unknown} raw
+ * @param {string} key
+ * @param {object | null} row
+ * @param {string} universityName
+ * @param {unknown} storedHtml
+ */
 export function regeneratesToStoredHtml(
   raw,
   key,
@@ -210,6 +252,10 @@ export function regeneratesToStoredHtml(
 // 카테고리 6종 × 문서 집합(코퍼스) 하나에 대해 6개 지표를 전부 계산한다.
 // corpus: [{ raw, html, row, universityName }]  (카테고리별로 미리 걸러서 전달)
 // -----------------------------------------------------------------------
+/**
+ * @param {SectionKey} key
+ * @param {CorpusEntry[]} docs
+ */
 function measureCategory(key, docs) {
   const stats = {
     key,
@@ -224,6 +270,7 @@ function measureCategory(key, docs) {
     doubleNestedDocs: 0,
   };
   const classDocCount = new Map();
+  /** @type {MaskedTokenFinding[]} */
   const maskedTokenFindings = [];
 
   docs.forEach(({ raw, html, row, universityName }) => {
@@ -299,20 +346,24 @@ function req(record, key) {
 }
 
 /**
- * @typedef {{ raw: unknown, html: unknown, row: unknown, universityName: string }} CorpusEntry
+ * @typedef {{ raw: unknown, html: unknown, row: object, universityName: string }} CorpusEntry
  */
 
 function buildBundleCorpus() {
-  const universityNames = Object.keys(admissionHwpSections);
-  /** @type {Record<string, CorpusEntry[]>} */
-  const corpusByCategory = Object.fromEntries(
-    CATEGORY_KEYS.map((key) => [key, []]),
+  const universityNames = /** @type {(keyof typeof admissionHwpSections)[]} */ (
+    Object.keys(admissionHwpSections)
+  );
+  const corpusByCategory = /** @type {Record<SectionKey, CorpusEntry[]>} */ (
+    Object.fromEntries(
+      CATEGORY_KEYS.map((key) => [key, /** @type {CorpusEntry[]} */ ([])]),
+    )
   );
 
   universityNames.forEach((universityName) => {
+    /** @type {HwpRow} */
     const row = admissionHwpSections[universityName];
     CATEGORY_KEYS.forEach((key) => {
-      const htmlKey = HWP_SECTION_HTML_KEYS[key];
+      const htmlKey = /** @type {HtmlColumn} */ (HWP_SECTION_HTML_KEYS[key]);
       req(corpusByCategory, key).push({
         raw: row[key],
         html: row[htmlKey],
@@ -328,6 +379,7 @@ function buildBundleCorpus() {
 // -----------------------------------------------------------------------
 // 코퍼스 빌드 — DB(admission_university_resources)
 // -----------------------------------------------------------------------
+/** @param {number} admissionYear */
 async function buildDbCorpus(admissionYear) {
   const { url, serviceKey } = await resolveCredentials();
   if (!url.includes(DEV_PROJECT_REF)) {
@@ -356,13 +408,14 @@ async function buildDbCorpus(admissionYear) {
     /** @type {unknown} */ (rows)
   );
 
-  /** @type {Record<string, CorpusEntry[]>} */
-  const corpusByCategory = Object.fromEntries(
-    CATEGORY_KEYS.map((key) => [key, []]),
+  const corpusByCategory = /** @type {Record<SectionKey, CorpusEntry[]>} */ (
+    Object.fromEntries(
+      CATEGORY_KEYS.map((key) => [key, /** @type {CorpusEntry[]} */ ([])]),
+    )
   );
   (typedRows || []).forEach((row) => {
     CATEGORY_KEYS.forEach((key) => {
-      const htmlKey = HWP_SECTION_HTML_KEYS[key];
+      const htmlKey = /** @type {HtmlColumn} */ (HWP_SECTION_HTML_KEYS[key]);
       req(corpusByCategory, key).push({
         raw: row[key],
         html: row[htmlKey],
@@ -378,6 +431,10 @@ async function buildDbCorpus(admissionYear) {
 // -----------------------------------------------------------------------
 // 출력
 // -----------------------------------------------------------------------
+/**
+ * @param {string} source
+ * @param {ReturnType<typeof measureCategory>[]} results
+ */
 function printReport(source, results) {
   console.log(`=== 대입모집요강 구조화 전환 범위 실측 (${source}) ===\n`);
 
