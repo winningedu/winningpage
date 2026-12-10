@@ -54,13 +54,11 @@ export const memos = consoleFactory
     ]);
     const visible = rows
       .filter((r) => r.hidden_at === null)
-      .filter((r) => {
-        // 학년도 값을 채우기 전 행(NULL)은 현재 학년도로 읽는다.
-        const year = r.school_year ?? schoolYear;
-        return actor.kind === "homeroom"
-          ? year === schoolYear
-          : year < schoolYear || isMemoAuthor(r, actor);
-      })
+      .filter((r) =>
+        actor.kind === "homeroom"
+          ? r.school_year === schoolYear
+          : r.school_year < schoolYear || isMemoAuthor(r, actor),
+      )
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
     const names = await loadAuthorNames(
       admin,

@@ -170,12 +170,6 @@ describe("GET /api/console/memos", () => {
     expect(ids).not.toContain("m8");
   });
 
-  test("a memo not yet stamped with a school year counts as the current year", async () => {
-    kit.state.rows.teacher_memos = (f) =>
-      matchRows([memo({ id: "old", school_year: null })], f);
-    expect((await memosOf()).map((m) => m.id)).toEqual(["old"]);
-  });
-
   test("opening the list leaves a view audit record and a failing audit write fails the request", async () => {
     const r = await get();
     expect(r.status).toBe(200);

@@ -117,13 +117,13 @@ insert into fx select 'px2', id from public.proxy_sessions where admin_profile_i
 
 create function pg_temp.memo(p_student text, p_body text, p_request uuid default gen_random_uuid(), p_tenant text default 'ta') returns void
 language sql as $$
-  insert into public.teacher_memos (tenant_id, student_id, author_teacher_id, body, request_id)
-  values (pg_temp.fx(p_tenant), pg_temp.fx(p_student), pg_temp.fx('teacher'), p_body, p_request)
+  insert into public.teacher_memos (tenant_id, student_id, author_teacher_id, body, request_id, school_year)
+  values (pg_temp.fx(p_tenant), pg_temp.fx(p_student), pg_temp.fx('teacher'), p_body, p_request, 2026)
 $$;
 create function pg_temp.pmemo(p_student text, p_session text, p_body text, p_request uuid default gen_random_uuid(), p_tenant text default 'ta') returns void
 language sql as $$
-  insert into public.teacher_memos (tenant_id, student_id, proxy_session_id, body, request_id)
-  values (pg_temp.fx(p_tenant), pg_temp.fx(p_student), pg_temp.fx(p_session), p_body, p_request)
+  insert into public.teacher_memos (tenant_id, student_id, proxy_session_id, body, request_id, school_year)
+  values (pg_temp.fx(p_tenant), pg_temp.fx(p_student), pg_temp.fx(p_session), p_body, p_request, 2026)
 $$;
 
 -- 저장: 본문 검사와 요청 키
@@ -146,11 +146,11 @@ select pg_temp.expect_ok('다른 대행 세션은 같은 요청 키를 쓸 수 �
 select pg_temp.expect_ok('교사도 같은 요청 키를 쓸 수 있다',
   $$select pg_temp.memo('stu', '교사 입력', '00000000-0000-0000-0000-0000000000b1')$$);
 select pg_temp.expect_error('작성자가 둘 다 비면 거부',
-  $$insert into public.teacher_memos (tenant_id, student_id, body, request_id)
-    values (pg_temp.fx('ta'), pg_temp.fx('stu'), 'x', gen_random_uuid())$$, '23514');
+  $$insert into public.teacher_memos (tenant_id, student_id, body, request_id, school_year)
+    values (pg_temp.fx('ta'), pg_temp.fx('stu'), 'x', gen_random_uuid(), 2026)$$, '23514');
 select pg_temp.expect_error('작성자가 둘 다 있으면 거부',
-  $$insert into public.teacher_memos (tenant_id, student_id, author_teacher_id, proxy_session_id, body, request_id)
-    values (pg_temp.fx('ta'), pg_temp.fx('stu'), pg_temp.fx('teacher'), pg_temp.fx('px1'), 'x', gen_random_uuid())$$, '23514');
+  $$insert into public.teacher_memos (tenant_id, student_id, author_teacher_id, proxy_session_id, body, request_id, school_year)
+    values (pg_temp.fx('ta'), pg_temp.fx('stu'), pg_temp.fx('teacher'), pg_temp.fx('px1'), 'x', gen_random_uuid(), 2026)$$, '23514');
 select pg_temp.expect_error('메모가 있는 대행 세션 삭제 거부',
   $$delete from public.proxy_sessions where id = pg_temp.fx('px1')$$, '23503');
 
@@ -166,8 +166,8 @@ reset role;
 set local role authenticated;
 select pg_temp.expect_error('authenticated 는 teacher_memos 조회 불가', $$select count(*) from public.teacher_memos$$, '42501');
 select pg_temp.expect_error('authenticated 는 teacher_memos 저장 불가',
-  $$insert into public.teacher_memos (tenant_id, student_id, author_teacher_id, body, request_id)
-    values (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'x', gen_random_uuid())$$, '42501');
+  $$insert into public.teacher_memos (tenant_id, student_id, author_teacher_id, body, request_id, school_year)
+    values (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'x', gen_random_uuid(), 2026)$$, '42501');
 reset role;
 
 -- 보관: 졸업 1년이 지난 학생의 메모만 지운다(학적은 2년)
