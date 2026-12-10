@@ -26,6 +26,7 @@ import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { cancelVirtualAccountAfterClose } from "../../_lib/payment/virtualAccountCancel.js";
 import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
+import { TimeZoneRequiredError } from "../../_lib/timeZone.js";
 
 const guard = user({
   unhandledMessage: "결제 요청에 응답하지 못했습니다.",
@@ -42,6 +43,8 @@ export const respondEnrollment = userFactory
     validate("json", respondEnrollmentBody),
     async (c) => {
       const { orderId, approve, couponIds, rejectReason } = c.req.valid("json");
+      // 수락한 주문은 곧바로 토스 결제창으로 가고 결제 확정(confirm-payment)이 시간대를 요구한다. 쿠폰을 확정하기 전에 막는다. 반려는 결제로 이어지지 않아 거르지 않는다.
+      if (approve && !c.var.timeZone) throw new TimeZoneRequiredError();
 
       const { data, error } = await createSupabaseUserClient(c.var.token).rpc(
         "fn_respond_enrollment",
