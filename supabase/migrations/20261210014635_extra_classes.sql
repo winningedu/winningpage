@@ -89,3 +89,42 @@ $$;
 
 revoke all on function public.fn_extra_class_add(uuid, uuid, uuid, uuid) from public, anon, authenticated;
 grant execute on function public.fn_extra_class_add(uuid, uuid, uuid, uuid) to service_role;
+
+-- 추가 반 검증. 올해 학적이 재학 중이고 주 학급이 있어야 하고(WC115), 주 학급과 달라야 하고(WC116),
+-- 반의 학년이 비어 있거나(다학년) 학생 학년과 같아야 한다(WC117, fn_class_grade_match 와 같은 규칙).
+create or replace function public.fn_extra_class_valid()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'public', 'pg_temp'
+as $$
+declare
+  v_enr public.student_enrollments;
+  v_grade text;
+begin
+  select e.* into v_enr
+    from public.student_enrollments e
+   where e.student_id = new.student_id and e.school_year = new.school_year;
+  if not found or v_enr.tenant_id <> new.tenant_id then
+    raise exception 'enrollment not found' using errcode = 'WC081';
+  end if;
+  if v_enr.status <> 'active' or v_enr.class_id is null then
+    raise exception 'extra class needs an active primary class' using errcode = 'WC115';
+  end if;
+  if new.class_id = v_enr.class_id then
+    raise exception 'extra class is the primary class' using errcode = 'WC116';
+  end if;
+  select c.grade into v_grade from public.classes c where c.id = new.class_id;
+  if v_grade is not null and v_grade is distinct from v_enr.grade then
+    raise exception 'extra class grade does not match the student grade' using errcode = 'WC117';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.fn_extra_class_valid() from public, anon, authenticated;
+grant execute on function public.fn_extra_class_valid() to service_role;
+
+create trigger trg_student_extra_classes_valid
+  before insert on public.student_extra_classes
+  for each row execute function public.fn_extra_class_valid();

@@ -158,4 +158,25 @@ select pg_temp.expect_bool('추가 두 번째 호출은 changed false', pg_temp.
 select pg_temp.expect_int('추가 두 번 해도 행은 하나', pg_temp.n_extra('s1'), 1);
 select pg_temp.expect_int('추가 두 번 해도 extra_add 이력은 하나', pg_temp.n_hist('s1', 'extra_add'), 1);
 
+-- ---------------------------------------------------------------------
+-- 검증: 학년, 주 학급과 같은 반, 주 학급 없음
+-- ---------------------------------------------------------------------
+select pg_temp.enroll('s2', '고1', 'g1a');
+select pg_temp.expect_error('다른 학년의 반은 추가 거부(WC117)',
+  $$select pg_temp.add_extra('s2', 'g2a')$$, 'WC117');
+select pg_temp.expect_bool('다학년 반은 추가 가능', pg_temp.add_extra('s2', 'multi'), true);
+select pg_temp.expect_error('주 학급과 같은 반은 추가 거부(WC116)',
+  $$select pg_temp.add_extra('s2', 'g1a')$$, 'WC116');
+select pg_temp.enroll('s3', '고1', null);
+select pg_temp.expect_error('미배정 학생은 추가 거부(WC115)',
+  $$select pg_temp.add_extra('s3', 'g1b')$$, 'WC115');
+insert into public.student_enrollments (tenant_id, student_id, school_year, grade, class_id, status, graduated_at)
+  values (pg_temp.fx('ta'), pg_temp.fx('s4'), pg_temp.year(), '고1', pg_temp.cls('g1a'), 'graduated', now());
+select pg_temp.expect_error('졸업한 학생은 추가 거부(WC115)',
+  $$select pg_temp.add_extra('s4', 'g1b')$$, 'WC115');
+select pg_temp.expect_error('올해 학적이 없는 학생은 추가 거부(WC081)',
+  $$select pg_temp.add_extra('s5', 'g1b')$$, 'WC081');
+select pg_temp.expect_int('거부된 추가는 행을 남기지 않는다',
+  (select count(*) from public.student_extra_classes where student_id in (pg_temp.fx('s3'), pg_temp.fx('s4'), pg_temp.fx('s5'))), 0);
+
 rollback;
