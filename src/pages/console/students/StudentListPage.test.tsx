@@ -779,7 +779,7 @@ describe("QA65 추가 반 표시", () => {
     const plain = screen.getByText("이서준").closest("li") as HTMLElement;
     expect(within(plain).queryByText("기본 반")).toBeNull();
     expect(within(plain).queryByText(/^추가 반/)).toBeNull();
-    expect(within(plain).getByText(/번호 미입력/)).toBeTruthy();
+    expect(within(plain).queryByText(/번호 미입력/)).toBeNull();
   });
 
   it("추가 반으로만 속한 학생 줄(canEdit false)에는 편집 버튼이 없다", async () => {
