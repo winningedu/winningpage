@@ -599,7 +599,7 @@ export const confirmPayment = userFactory
             if (canPayAlone !== true) {
               throw new ProblemError(
                 403,
-                "만 14세 미만이거나 생년월일이 없는 학생은 본인 명의로 결제할 수 없습니다.",
+                "만 14세 미만이거나 생년월일이 없는 학생은 본인 명의로 결제할 수 없어요.",
                 CODE.STUDENT_AGE_NOT_ELIGIBLE,
               );
             }

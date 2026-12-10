@@ -106,6 +106,19 @@ describe("POST /api/checkout/consent-enrollment", () => {
     expect(r.body.code).toBe(code);
   });
 
+  test("RPC WC044 의 안내 문구는 해요체다", async () => {
+    kit.rpc.fn_consent_enrollment = {
+      data: null,
+      error: pgError("WC044", "x"),
+    };
+
+    const r = await call("POST");
+
+    expect(r.body.detail).toBe(
+      "만 14세 미만이거나 생년월일이 없는 학생은 본인 명의로 결제할 수 없어요. 요청을 반려하고 직접 결제해 주세요.",
+    );
+  });
+
   test("POST 가 아니면 405 와 Allow", async () => {
     const r = await call("GET");
 
