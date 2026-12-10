@@ -20,6 +20,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 
 import { Toaster, toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
+import { callConfirmNotice } from "./cashRefundNotice";
 import RefundRowActions from "./RefundRowActions";
 
 const DETAIL = {
@@ -437,6 +438,25 @@ describe("환불 금액 계산 창", () => {
 });
 
 describe("현금 환불 완료 처리", () => {
+  test("완료 처리 대기 목록 안내에 학부모 명의 계좌 송금 전 통화 확인 문장이 붙는다", async () => {
+    detail = { ...DETAIL, status: "cash_pending" };
+    renderActions("ledger", { id: 7, status: "cash_pending" });
+
+    fireEvent.click(screen.getByRole("button", { name: "완료 처리" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "환불 금액 계산",
+    });
+    const list = await within(dialog).findByRole("region", {
+      name: "현금 환불 완료 처리 대기",
+    });
+
+    expect(
+      within(list).getByText(
+        "현금 환불 완료 처리 대기 목록에서 송금 증빙을 적고 완료 처리해 주세요. 학부모 명의 계좌로 보내는 건은 송금 전에 결제한 학생과 통화해 계좌를 확인하고, 송금 내역에 통화 확인 시각을 같이 적어 주세요.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   test("대장의 현금처리중 줄은 완료 처리로 창을 열고 송금 증빙이 비면 막는다", async () => {
     detail = { ...DETAIL, status: "cash_pending" };
     const onChanged = renderActions("ledger", {
@@ -502,7 +522,7 @@ describe("현금 환불 완료 처리", () => {
     ).not.toBeInTheDocument();
     expect(
       within(dialog).getByText(
-        "현금 환불 완료 처리 대기 목록에서 송금 증빙을 적고 완료 처리해 주세요.",
+        "현금 환불 완료 처리 대기 목록에서 송금 증빙을 적고 완료 처리해 주세요. 학부모 명의 계좌로 보내는 건은 송금 전에 결제한 학생과 통화해 계좌를 확인하고, 송금 내역에 통화 확인 시각을 같이 적어 주세요.",
       ),
     ).toBeInTheDocument();
 
@@ -776,6 +796,28 @@ describe("토스 취소로만 돌려주는 시스템 환불 신청", () => {
 
     expect(
       await within(dialog).findByLabelText("현금 환급 (수기 송금)"),
+    ).toBeInTheDocument();
+  });
+
+  test("토스가 거절한 시스템 환불의 학부모 명의 계좌 건은 학생 휴대폰이 든 통화 확인 안내가 보인다", async () => {
+    detail = {
+      ...DETAIL,
+      account_parent_named: true,
+      created_by_system: true,
+      card_only: false,
+      payer_phone: "010-1234-5678",
+    };
+    renderActions("request", { id: 7, status: "approved" });
+
+    fireEvent.click(screen.getByRole("button", { name: "환불처리" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "환불 금액 계산",
+    });
+
+    expect(
+      await within(dialog).findByText(
+        new RegExp(callConfirmNotice("010-1234-5678").replace(/[()]/g, "\\$&")),
+      ),
     ).toBeInTheDocument();
   });
 });

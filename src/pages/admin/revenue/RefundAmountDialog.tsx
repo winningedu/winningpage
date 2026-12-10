@@ -179,7 +179,9 @@ function CashPendingList({ onChanged }: { onChanged: () => void }) {
     <section aria-label="현금 환불 완료 처리 대기" className="grid gap-2">
       <h3 className="text-sm font-semibold">현금 환불 완료 처리 대기</h3>
       <p className="text-sm text-muted-foreground">
-        현금 환불 완료 처리 대기 목록에서 송금 증빙을 적고 완료 처리해 주세요.
+        현금 환불 완료 처리 대기 목록에서 송금 증빙을 적고 완료 처리해 주세요.{" "}
+        학부모 명의 계좌로 보내는 건은 송금 전에 결제한 학생과 통화해 계좌를
+        확인하고, 송금 내역에 통화 확인 시각을 같이 적어 주세요.
       </p>
       <ul className="grid gap-3">
         {items?.map((item) => (
