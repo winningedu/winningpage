@@ -63,4 +63,98 @@ describe("POST /api/console/students/extra-classes", () => {
       }),
     ]);
   });
+
+  test("a replay returns { changed: false } with 200 and writes no second audit row", async () => {
+    const answers = [true, false];
+    kit.state.rpc.fn_extra_class_add = () => ({
+      data: answers.shift(),
+      error: null,
+    });
+
+    const first = await post(BODY);
+    const second = await post(BODY);
+
+    expect(first).toMatchObject({ status: 200, body: { changed: true } });
+    expect(second).toMatchObject({ status: 200, body: { changed: false } });
+    expect(audits()).toHaveLength(1);
+  });
+
+  test("an HQ proxy session with write access may add", async () => {
+    kit.state.actor = schoolAdminActor({
+      kind: "hq_proxy",
+      proxy_session_id: "proxy-1",
+    });
+
+    expect((await post(BODY)).status).toBe(200);
+  });
+
+  test("a homeroom teacher is refused (403) and the rpc is not called", async () => {
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: [CLASS],
+    });
+
+    expect((await post(BODY)).status).toBe(403);
+    expect(kit.state.events).not.toContain("rpc:fn_extra_class_add");
+  });
+
+  test("a read-only HQ proxy session is refused (403 READ_ONLY_PROXY) and the rpc is not called", async () => {
+    kit.state.actor = schoolAdminActor({
+      kind: "hq_proxy",
+      proxy_session_id: "proxy-1",
+    });
+    kit.state.rows.proxy_sessions = () => ({ reason: "read_only" });
+
+    expect(await post(BODY)).toMatchObject({
+      status: 403,
+      body: { code: "READ_ONLY_PROXY" },
+    });
+    expect(kit.state.events).not.toContain("rpc:fn_extra_class_add");
+  });
+
+  test("rejects a missing or non-uuid studentId or classId with 400", async () => {
+    for (const body of [
+      {},
+      { studentId: STUDENT },
+      { classId: CLASS },
+      { studentId: "s1", classId: CLASS },
+      { studentId: STUDENT, classId: 3 },
+      null,
+    ]) {
+      expect(await post(body)).toMatchObject({
+        status: 400,
+        body: { code: "VALIDATION_FAILED" },
+      });
+    }
+    expect(kit.state.events).not.toContain("rpc:fn_extra_class_add");
+  });
+
+  test.each([
+    ["WC115", 409, "EXTRA_CLASS_NEEDS_PRIMARY"],
+    ["WC116", 400, "EXTRA_CLASS_IS_PRIMARY"],
+    ["WC117", 400, "EXTRA_CLASS_GRADE_MISMATCH"],
+    ["WC081", 404, "NOT_FOUND"],
+  ])(
+    "rpc error %s becomes %i %s and nothing is audited",
+    async (sqlState, status, code) => {
+      kit.state.rpc.fn_extra_class_add = () => ({
+        data: null,
+        error: { code: sqlState, message: "x" },
+      });
+
+      expect(await post(BODY)).toMatchObject({ status, body: { code } });
+      expect(audits()).toEqual([]);
+    },
+  );
+
+  test("an unknown rpc error is 500 and nothing is audited", async () => {
+    kit.state.rpc.fn_extra_class_add = () => ({
+      data: null,
+      error: { message: "down" },
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect((await post(BODY)).status).toBe(500);
+    expect(audits()).toEqual([]);
+  });
 });

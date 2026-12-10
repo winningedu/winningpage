@@ -1,4 +1,4 @@
-// 학적 RPC(WC077 에서 WC087, WC094, WC096, WC098, WC099, WC103, WC105, WC068, 40P01, 55P03, 57014, 외래키 23503, 22023, 23514)의 에러를 코드가 붙은 HTTP 에러로 바꾼다.
+// 학적 RPC(WC077 에서 WC087, WC094, WC096, WC098, WC099, WC103, WC105, WC115 에서 WC117, WC068, 40P01, 55P03, 57014, 외래키 23503, 22023, 23514)의 에러를 코드가 붙은 HTTP 에러로 바꾼다.
 // 코드는 supabase/migrations 의 b2b_student_enrollments, b2b_enrollment_change_requests,
 // b2b_school_year_rollover 가 정한다.
 
@@ -124,6 +124,22 @@ const MAPPED: Record<string, Mapped> = {
     status: 403,
     code: "QA_ACCOUNT_RESTRICTED",
     message: QA_ACCOUNT_MESSAGE,
+  },
+  // 학생의 추가 반(fn_extra_class_add 와 검증 트리거): WC115 재학 중이 아니거나 주 학급이 없음, WC116 주 학급과 같음, WC117 학년이 맞지 않음.
+  WC115: {
+    status: 409,
+    code: "EXTRA_CLASS_NEEDS_PRIMARY",
+    message: "반이 정해진 재학생만 추가 반을 정할 수 있어요.",
+  },
+  WC116: {
+    status: 400,
+    code: "EXTRA_CLASS_IS_PRIMARY",
+    message: "학생의 원래 반과 같은 반은 추가 반으로 정할 수 없어요.",
+  },
+  WC117: {
+    status: 400,
+    code: "EXTRA_CLASS_GRADE_MISMATCH",
+    message: "이 반은 학생의 학년과 맞지 않아요.",
   },
   // 학기 중 명단 적용이 기다리는 사이 학년도가 넘어갔다(fn_roster_midyear 가 40001 을 던진다).
   "40001": {
