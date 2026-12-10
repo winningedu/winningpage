@@ -25,7 +25,10 @@ import {
   loadServiceUsage,
   SERVICE_KEYS,
 } from "../../../_lib/console/serviceUsage.js";
-import { requireScopedEnrollment } from "../../../_lib/console/studentScope.js";
+import {
+  reachedOnlyViaExtra,
+  requireScopedEnrollment,
+} from "../../../_lib/console/studentScope.js";
 import type { ServiceKey } from "../../../_lib/console/types.js";
 import { consoleAuth } from "../../../_lib/hono/console.js";
 import { consoleFactory } from "../../../_lib/hono/factory.js";
@@ -123,7 +126,7 @@ export const studentsDetail = consoleFactory
         grade: r.grade,
         groupName: cls?.groupName ?? null,
         className: cls?.name ?? null,
-        number: r.number,
+        number: reachedOnlyViaExtra(actor, current.class_id) ? null : r.number,
       };
     };
 
