@@ -155,10 +155,12 @@ function serve({
   agreed = true,
   coupons = [COUPON],
   profile = PROFILE as Record<string, unknown>,
+  order = ORDER,
+  item = ITEM,
 } = {}) {
   mocks.get.mockImplementation(async (path: string) => {
     if (path === "mypage/profile") return profile;
-    if (path === "checkout/order") return { order: ORDER, items: [ITEM] };
+    if (path === "checkout/order") return { order, items: [item] };
     if (path === "checkout/usable-coupons") {
       return { items: coupons, stackable: { c1: false } };
     }
@@ -364,7 +366,7 @@ describe("ParentCheckout 서버 호출", () => {
     );
     renderCheckout();
     await screen.findByText("신규 쿠폰");
-    fireEvent.click(await screen.findByText("상품 p2"));
+    fireEvent.click(await screen.findByRole("radio", { name: /상품 p2/ }));
 
     fireEvent.click(await payButton());
 
@@ -434,7 +436,7 @@ describe("ParentCheckout 서버 호출", () => {
     });
     renderCheckout();
     await screen.findByText("신규 쿠폰");
-    fireEvent.click(await screen.findByText("상품 p2"));
+    fireEvent.click(await screen.findByRole("radio", { name: /상품 p2/ }));
 
     fireEvent.click(await payButton());
 
@@ -452,5 +454,56 @@ describe("ParentCheckout 서버 호출", () => {
         orderId: "o2",
       }),
     );
+  });
+});
+
+describe("ParentCheckout 상품 목록과 금액 요약", () => {
+  const summaryTerms = () =>
+    screen.getAllByRole("term").map((term) => term.textContent);
+
+  it("할인이 없으면 총 결제 금액만 보인다", async () => {
+    serve();
+    renderCheckout();
+    await payButton();
+
+    expect(summaryTerms()).toEqual(["총 결제 금액"]);
+  });
+
+  it("할인과 쿠폰은 공통 용어로 보인다", async () => {
+    serve({ order: { ...ORDER, list_amount: 12000, discount_amount: 2000 } });
+    renderCheckout();
+    fireEvent.click(await screen.findByText("신규 쿠폰"));
+
+    expect(summaryTerms()).toEqual([
+      "정가 합계",
+      "장기이용 할인",
+      "쿠폰 할인",
+      "총 결제 금액",
+    ]);
+  });
+
+  it("수락 뒤에는 상품을 눌러도 선택이 바뀌지 않는다", async () => {
+    serve();
+    mocks.post.mockResolvedValue(RESPONDED);
+    renderCheckout();
+    fireEvent.click(await payButton());
+    await waitFor(() => expect(mocks.requestPayment).toHaveBeenCalled());
+
+    fireEvent.click(screen.getByRole("radio", { name: /상품 p2/ }));
+
+    expect(screen.getByRole("radio", { name: /상품 p1/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /상품 p2/ })).not.toBeChecked();
+  });
+
+  it("재개 화면의 주문 상품은 정가와 판매가를 화면낭독기에 구분해 알린다", async () => {
+    serve({
+      order: { ...ORDER, approval_status: "approved" },
+      item: { ...ITEM, list_price: 12000 },
+    });
+    renderCheckout();
+    await payButton();
+
+    expect(document.querySelector("s")).toHaveTextContent("정가 12,000원");
+    expect(screen.getByText("판매가")).toHaveClass("sr-only");
   });
 });
