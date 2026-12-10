@@ -1,0 +1,186 @@
+// 학생 범위 읽기 계약: 추가 반(includeExtra)을 켜면 담임은 추가 반 학생도 한 번씩 보고, 끄면 지금과 같다.
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { describe, expect, test } from "vitest";
+import { loadScopedStudents } from "./studentScope.js";
+import type { ConsoleActor } from "./types.js";
+
+type Row = Record<string, unknown>;
+type Tables = Record<string, Row[]>;
+
+/** eq, in, order, range, maybeSingle 만 흉내 내는 메모리 클라이언트. 필터는 행에 그대로 적용한다. */
+function fakeAdmin(tables: Tables): SupabaseClient {
+  const from = (table: string) => {
+    const filters: ((row: Row) => boolean)[] = [];
+    let window: [number, number] | null = null;
+    const run = () => {
+      const rows = (tables[table] ?? []).filter((r) =>
+        filters.every((f) => f(r)),
+      );
+      return window ? rows.slice(window[0], window[1] + 1) : rows;
+    };
+    const q = {
+      select: () => q,
+      eq: (col: string, v: unknown) => {
+        filters.push((r) => r[col] === v);
+        return q;
+      },
+      in: (col: string, vs: unknown[]) => {
+        filters.push((r) => vs.includes(r[col]));
+        return q;
+      },
+      order: () => q,
+      range: (a: number, b: number) => {
+        window = [a, b];
+        return q;
+      },
+      maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
+      // biome-ignore lint/suspicious/noThenProperty: Supabase 쿼리 빌더처럼 await 할 수 있어야 한다.
+      then: (resolve: (v: unknown) => unknown) =>
+        resolve({ data: run(), error: null }),
+    };
+    return q;
+  };
+  return { from } as unknown as SupabaseClient;
+}
+
+const HOMEROOM: ConsoleActor = {
+  kind: "homeroom",
+  tenantId: "t1",
+  teacherId: "teacher-1",
+  classIds: ["c1"],
+  proxySessionId: null,
+  mustChangePassword: false,
+  loginId: "kim01",
+  readOnly: false,
+};
+
+const klass = (id: string, name: string) => ({
+  id,
+  tenant_id: "t1",
+  school_year: 2026,
+  grade: "중1",
+  group_id: null,
+  name,
+});
+
+function world(extra: Row[] = []): Tables {
+  const enroll = (student_id: string, class_id: string, number: number) => ({
+    id: `e-${student_id}`,
+    tenant_id: "t1",
+    student_id,
+    school_year: 2026,
+    status: "active",
+    grade: "중1",
+    class_id,
+    number,
+  });
+  return {
+    tenants: [{ id: "t1", school_year: 2026, time_zone: "Asia/Seoul" }],
+    classes: [klass("c1", "1반"), klass("c2", "2반")],
+    class_groups: [],
+    student_enrollments: [enroll("s-own", "c1", 1), enroll("s-other", "c2", 2)],
+    student_extra_classes: extra,
+  };
+}
+
+const extraRow = (
+  student_id: string,
+  class_id: string,
+  school_year = 2026,
+) => ({
+  tenant_id: "t1",
+  student_id,
+  school_year,
+  class_id,
+});
+
+describe("loadScopedStudents includeExtra", () => {
+  test("a homeroom with only an extra class sees the student once with the primary class data", async () => {
+    const admin = fakeAdmin(world([extraRow("s-other", "c1")]));
+
+    const students = await loadScopedStudents(
+      admin,
+      HOMEROOM,
+      {},
+      { includeExtra: true },
+    );
+
+    expect(students.map((s) => s.studentId)).toEqual(["s-own", "s-other"]);
+    expect(students[1]).toMatchObject({
+      studentId: "s-other",
+      classId: "c2",
+      grade: "중1",
+      number: 2,
+      extraClassIds: ["c1"],
+    });
+  });
+
+  test("a classId filter matches the primary or an extra class", async () => {
+    const admin = fakeAdmin(world([extraRow("s-other", "c1")]));
+
+    const students = await loadScopedStudents(
+      admin,
+      { ...HOMEROOM, classIds: ["c1", "c2"] },
+      { classId: "c1" },
+      { includeExtra: true },
+    );
+
+    expect(students.map((s) => s.studentId)).toEqual(["s-own", "s-other"]);
+  });
+
+  test("without the option the result is the same as before and carries no extra field", async () => {
+    const admin = fakeAdmin(world([extraRow("s-other", "c1")]));
+
+    const students = await loadScopedStudents(admin, HOMEROOM);
+
+    expect(students.map((s) => s.studentId)).toEqual(["s-own"]);
+    expect(students[0]).not.toHaveProperty("extraClassIds");
+  });
+
+  test("a student whose primary and extra classes are both the teacher's appears once", async () => {
+    const admin = fakeAdmin(
+      world([extraRow("s-own", "c1"), extraRow("s-own", "c2")]),
+    );
+
+    const students = await loadScopedStudents(
+      admin,
+      HOMEROOM,
+      {},
+      { includeExtra: true },
+    );
+
+    expect(students).toHaveLength(1);
+    expect(students[0]?.extraClassIds).toEqual(["c1", "c2"]);
+  });
+
+  test("an extra row of another school year grants nothing", async () => {
+    const admin = fakeAdmin(world([extraRow("s-other", "c1", 2025)]));
+
+    const students = await loadScopedStudents(
+      admin,
+      HOMEROOM,
+      {},
+      { includeExtra: true },
+    );
+
+    expect(students.map((s) => s.studentId)).toEqual(["s-own"]);
+    expect(students[0]?.extraClassIds).toEqual([]);
+  });
+
+  test("an admin is unscoped and still gets extraClassIds", async () => {
+    const admin = fakeAdmin(world([extraRow("s-other", "c1")]));
+
+    const students = await loadScopedStudents(
+      admin,
+      { ...HOMEROOM, kind: "school_admin", classIds: [] },
+      {},
+      { includeExtra: true },
+    );
+
+    expect(students.map((s) => [s.studentId, s.extraClassIds])).toEqual([
+      ["s-own", []],
+      ["s-other", ["c1"]],
+    ]);
+  });
+});
