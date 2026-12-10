@@ -159,6 +159,7 @@ beforeEach(() => {
       f,
     );
   kit.state.rows.class_groups = () => [];
+  kit.state.rows.student_extra_classes = () => [];
   kit.state.rows.profiles = (f) =>
     matchRows(
       [
@@ -303,6 +304,54 @@ describe("GET /api/console/coaching", () => {
     const own = await get({ studentId: "s1" });
     expect(own.status).toBe(200);
     expect(coachingResponseSchema.parse(own.body).student.name).toBe("김서연");
+    expect((await get({ studentId: "s2" })).status).toBe(404);
+  });
+
+  test("a homeroom of an extra class of the student opens it and sees the primary class homeroom name, a teacher with neither class is 404", async () => {
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            student_id: "s2",
+            school_year: 2026,
+            class_id: "c-A",
+          },
+        ],
+        f,
+      );
+    kit.state.rows.teacher_class_assignments = (f) =>
+      matchRows(
+        [
+          { class_id: "c-A", teacher_id: "t1", tenant_id: "tenant-1" },
+          { class_id: "c-B", teacher_id: "t2", tenant_id: "tenant-1" },
+        ],
+        f,
+      );
+    kit.state.rows.teachers = (f) =>
+      matchRows(
+        [
+          { id: "t1", name: "박지훈", tenant_id: "tenant-1" },
+          { id: "t2", name: "최민수", tenant_id: "tenant-1" },
+        ],
+        f,
+      );
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-A"],
+    });
+
+    const r = await get({ studentId: "s2" });
+    expect(r.status).toBe(200);
+    expect(coachingResponseSchema.parse(r.body).student).toMatchObject({
+      className: "4",
+      homeroomName: "최민수",
+    });
+
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-Z"],
+    });
     expect((await get({ studentId: "s2" })).status).toBe(404);
   });
 

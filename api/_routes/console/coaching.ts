@@ -52,7 +52,9 @@ export const coaching = consoleFactory
     if (!viewerZone) throw new TimeZoneRequiredError();
 
     const { studentId } = c.req.valid("query");
-    const enrollment = await requireScopedEnrollment(admin, actor, studentId);
+    const enrollment = await requireScopedEnrollment(admin, actor, studentId, {
+      includeExtra: true,
+    });
 
     const [classes, names, usage, homeroomName] = await Promise.all([
       loadClassIndex(admin, actor.tenantId),
