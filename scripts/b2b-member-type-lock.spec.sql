@@ -148,15 +148,16 @@ reset role;
 select pg_temp.expect_text('거부 후 member_type 그대로',
   (select member_type from public.profiles where id = pg_temp.fx('diff')), 'student');
 
--- 3e. 같은 유형으로 다시 부르는 것(가입 완료 재실행)은 통과하고 다른 열도 갱신된다
+-- 3e. 같은 유형으로 다시 부르는 것(가입 완료 재실행)은 아무것도 쓰지 않고 성공을 돌려준다
 select pg_temp.as_user(pg_temp.fx('same'));
 set local role authenticated;
 select pg_temp.signup_sql('mtl-same@t.local', 'mentor', 'mtl-again') as q \gset
-:q ;
+:q \gset
 reset role;
-select pg_temp.expect_text('같은 유형 재호출 시 다른 열 갱신',
-  (select school_name || ':' || member_type from public.profiles where id = pg_temp.fx('same')),
-  'mtl-again:mentor');
+select pg_temp.expect_text('같은 유형 재호출은 성공', (:'complete_signup_profile'::jsonb) ->> 'ok', 'true');
+select pg_temp.expect_text('같은 유형 재호출은 열을 바꾸지 않는다',
+  (select coalesce(school_name, '-') || ':' || member_type from public.profiles where id = pg_temp.fx('same')),
+  '-:mentor');
 
 -- 3b. 어드민 세션(is_admin)은 직접 고칠 수 있다
 select pg_temp.as_user(pg_temp.fx('adm'));

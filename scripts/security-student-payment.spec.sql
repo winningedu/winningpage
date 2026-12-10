@@ -352,8 +352,8 @@ language sql as $$
 $$;
 grant execute on function pg_temp.u14_signup_sql(text, text, text, text) to authenticated;
 
-insert into fx values ('u14-form', pg_temp.mk_user('sp-u14-form@t.local', 'student', 'Asia/Seoul'));
-insert into fx values ('u14-none', pg_temp.mk_user('sp-u14-none@t.local', 'student', 'Asia/Seoul'));
+insert into fx values ('u14-form', pg_temp.mk_user('sp-u14-form@t.local', null, 'Asia/Seoul'));
+insert into fx values ('u14-none', pg_temp.mk_user('sp-u14-none@t.local', null, 'Asia/Seoul'));
 select pg_temp.mk_guardian_iv('sp-rid-form');
 select pg_temp.mk_guardian_iv('sp-rid-none');
 
@@ -393,7 +393,7 @@ select pg_temp.expect_text('거절된 가입은 본인확인을 소비하지 않
   (select (consumed_at is null)::text from public.identity_verifications where request_id = 'sp-rid-none'), 'true');
 
 -- 생년월일만 보내고 성별은 보내지 않아도 가입된다(이 화면은 성별을 보내지 않는다).
-insert into fx values ('u14-birth-only', pg_temp.mk_user('sp-u14-bo@t.local', 'student', 'Asia/Seoul'));
+insert into fx values ('u14-birth-only', pg_temp.mk_user('sp-u14-bo@t.local', null, 'Asia/Seoul'));
 select pg_temp.mk_guardian_iv('sp-rid-bo');
 select pg_temp.as_user((select v from fx where k = 'u14-birth-only'));
 set local role authenticated;
@@ -502,7 +502,7 @@ select pg_temp.set_birth_state(:'bd_guard2', '1990-01-01') as got \gset
 select pg_temp.expect_text('서비스 롤은 이 규칙을 타지 않는다', :'got', 'ok');
 
 -- 가입 RPC(complete_signup_profile)가 같은 UPDATE 경로로 생년월일을 넣는 학부모 가입은 통과한다.
-insert into fx values ('bd-signup-parent', pg_temp.mk_user('bd-sp@t.local', 'parent', 'Asia/Seoul'));
+insert into fx values ('bd-signup-parent', pg_temp.mk_user('bd-sp@t.local', null, 'Asia/Seoul'));
 select v as bd_sp from fx where k = 'bd-signup-parent' \gset
 insert into public.phone_verifications (phone, code_hash, purpose, verified_at, expires_at)
 values ('01055550001', 'x', 'parent_signup', now(), now() + interval '1 hour');
@@ -520,7 +520,7 @@ select pg_temp.expect_text('학부모 가입은 생년월일을 저장한다', :
 -- ---------------------------------------------------------------------
 -- 18. complete_signup_profile 의 나이 검증: 법정대리인 가입은 만 14세 미만 날짜만, 본인확인 없는 가입은 만 14세 이상 날짜만.
 -- ---------------------------------------------------------------------
-insert into fx values ('u14-adult', pg_temp.mk_user('sp-u14-adult@t.local', 'student', 'Asia/Seoul'));
+insert into fx values ('u14-adult', pg_temp.mk_user('sp-u14-adult@t.local', null, 'Asia/Seoul'));
 select pg_temp.mk_guardian_iv('sp-rid-adult');
 select v as u14_adult from fx where k = 'u14-adult' \gset
 select pg_temp.as_user(:'u14_adult');
@@ -541,7 +541,7 @@ reset role;
 select pg_temp.expect_text('법정대리인 가입에 오늘 만 14세가 된 날짜를 보내면 거절한다', :'got', 'P0001:birth_date_not_under14');
 
 -- 본인확인 없이 가입하는 학생이 만 14세 미만 날짜를 보내면 거절한다(identity_not_verified).
-insert into fx values ('kid-noiv', pg_temp.mk_user('sp-kid-noiv@t.local', 'student', 'Asia/Seoul'));
+insert into fx values ('kid-noiv', pg_temp.mk_user('sp-kid-noiv@t.local', null, 'Asia/Seoul'));
 select v as kid_noiv from fx where k = 'kid-noiv' \gset
 select pg_temp.as_user(:'kid_noiv');
 set local role authenticated;
@@ -554,5 +554,64 @@ select pg_temp.message_of($f$select public.complete_signup_profile(
   p_gender => '남', p_org_code => '')$f$) as got \gset
 reset role;
 select pg_temp.expect_text('본인확인 없이 만 14세 미만 학생이 가입하면 거절한다', :'got', 'P0001:identity_not_verified');
+
+-- ---------------------------------------------------------------------
+-- 19. 가입을 마친 회원(member_type 있음)의 같은 유형 재호출은 아무것도 쓰지 않고 첫 호출과 같은 모양의 응답을 돌려준다.
+-- ---------------------------------------------------------------------
+create function pg_temp.re_signup_sql(p_email text, p_type text, p_phone text, p_rid text, p_birth text) returns text
+language sql as $$
+  select format($f$select public.complete_signup_profile(
+    p_name => %1$L, p_username => %1$L, p_phone => %3$L, p_email => %1$L,
+    p_region => '서울', p_school_type => '중학교', p_school_name => 'sp-re-school',
+    p_member_type => %2$L, p_terms_service_agreed => true, p_privacy_required_agreed => true,
+    p_identity_required_agreed => true, p_privacy_optional_agreed => false,
+    p_marketing_agreed => false, p_ads_agreed => false, p_guardian_phone => '010-0000-0000',
+    p_guardian_consent => true, p_identity_request_id => %4$L, p_birth_date => %5$L::date,
+    p_gender => '남', p_org_code => '')$f$, p_email, p_type, p_phone, p_rid, p_birth)
+$$;
+grant execute on function pg_temp.re_signup_sql(text, text, text, text, text) to authenticated;
+
+-- 19-1. 법정대리인 본인확인으로 가입해 생년월일이 빈 학생이 본인확인 없이 성인 날짜로 다시 불러도 아무것도 바뀌지 않는다.
+insert into fx values ('re-null', pg_temp.mk_user('sp-re-null@t.local', 'student', 'Asia/Seoul'));
+select v as re_null from fx where k = 're-null' \gset
+insert into public.identity_verifications (request_id, purpose, status, is_under14, birth_date, gender, mobile, verified_at, expires_at, consumed_at, user_id)
+values ('sp-rid-re-null', 'under14_guardian', 'verified', false, date '1980-05-06', '1', '01070000001', now() - interval '1 day', now() - interval '23 hours', now() - interval '1 day', :'re_null');
+insert into public.phone_verifications (phone, code_hash, purpose, verified_at, expires_at)
+values ('01055550003', 'x', 'signup', now(), now() + interval '1 hour');
+select ctid::text as re_ctid from public.profiles where id = :'re_null' \gset
+select pg_temp.as_user(:'re_null');
+set local role authenticated;
+select pg_temp.message_of(pg_temp.re_signup_sql('sp-re-null@t.local', 'student', '010-5555-0003', '', '1990-01-01')) as got \gset
+reset role;
+select pg_temp.expect_text('생년월일이 빈 학생의 재호출은 성공', :'got', 'ok');
+select pg_temp.expect_text('재호출은 프로필 행을 쓰지 않는다',
+  (select (ctid::text = :'re_ctid')::text || ':' || coalesce(birth_date::text, '-') from public.profiles where id = :'re_null'), 'true:-');
+select pg_temp.expect_text('재호출 뒤에도 본인 결제 불가', public.fn_student_can_pay_alone(:'re_null')::text, 'false');
+select pg_temp.expect_text('재호출은 문자 인증을 소비하지 않고 약관 이력과 연결코드를 만들지 않는다',
+  (select (consumed_at is null)::text from public.phone_verifications where phone = '01055550003')
+  || ':' || (select count(*) from public.user_term_agreements where user_id = :'re_null')
+  || ':' || (select count(*) from public.student_link_codes where student_id = :'re_null'),
+  'true:0:0');
+
+-- 19-2. 인증을 이미 소비한 정상 재시도는 첫 응답과 같은 응답을 받고 프로필은 하나다.
+insert into fx values ('re-retry', pg_temp.mk_user('sp-re-retry@t.local', null, 'Asia/Seoul'));
+select v as re_retry from fx where k = 're-retry' \gset
+select pg_temp.mk_guardian_iv('sp-rid-retry');
+insert into public.phone_verifications (phone, code_hash, purpose, verified_at, expires_at)
+values ('01055550004', 'x', 'signup', now(), now() + interval '1 hour');
+select pg_temp.re_signup_sql('sp-re-retry@t.local', 'student', '010-5555-0004', 'sp-rid-retry', '2018-05-06') as q \gset
+select pg_temp.as_user(:'re_retry');
+set local role authenticated;
+:q \gset
+reset role;
+select :'complete_signup_profile' as first_response \gset
+select ctid::text as re_ctid from public.profiles where id = :'re_retry' \gset
+set local role authenticated;
+:q \gset
+reset role;
+select pg_temp.expect_text('재시도 응답은 첫 응답과 같다', :'complete_signup_profile', :'first_response');
+select pg_temp.expect_text('재시도 응답의 법정대리인 가입 표시', (:'first_response'::jsonb) ->> 'under14', 'true');
+select pg_temp.expect_text('재시도 뒤 프로필은 하나이고 다시 쓰지 않았다',
+  (select count(*) || ':' || bool_and(ctid::text = :'re_ctid') from public.profiles where email = 'sp-re-retry@t.local'), '1:true');
 
 rollback;
