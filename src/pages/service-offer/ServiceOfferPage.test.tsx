@@ -134,6 +134,44 @@ describe("ServiceOfferPage", () => {
     expect(screen.getByText("5,500원")).toHaveClass("font-bold");
   });
 
+  it("소속기관 한정 상품이 보이지 않으면 기존 별도문의 카드를 유지한다", () => {
+    const orgGroup = group([
+      { id: "org", name: "부산용 서비스 패키지", price: 5500, tenantId: "t1" },
+    ]);
+    const cases: [string, () => void][] = [
+      [
+        "소속 불일치",
+        () => {
+          mocks.matchedIds = ["other"];
+        },
+      ],
+      [
+        "조회 오류",
+        () => {
+          mocks.error = new Error("fail");
+        },
+      ],
+      [
+        "로딩 중",
+        () => {
+          mocks.loading = true;
+        },
+      ],
+    ];
+    for (const [, setup] of cases) {
+      mocks.services = [orgGroup];
+      mocks.matchedIds = ["t1"];
+      mocks.error = null;
+      mocks.loading = false;
+      setup();
+      const { unmount } = renderPage();
+      const card = screen.getByRole("radio");
+      expect(card).toHaveTextContent("[교육기관 패키지] 개인 이용권");
+      expect(card).toHaveTextContent("별도문의");
+      unmount();
+    }
+  });
+
   it("도입 상담 박스는 같은 탭에서 이용안내로 가는 링크 하나다", () => {
     renderPage();
     const link = screen.getByRole("link", { name: /도입 상담 문의/ });

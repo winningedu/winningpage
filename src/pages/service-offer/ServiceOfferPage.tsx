@@ -146,11 +146,14 @@ export default function ServiceOfferPage() {
   const [selected, setSelected] = useState(false);
   // 소속기관 한정 상품(products.tenant_id)이 있으면 그 상품명과 서버 가격을 카드에 보인다.
   // 로딩, 오류, 비로그인, 매칭 없음이면 undefined 라 기존 "별도문의" 카드 그대로다.
-  const { services } = useProducts();
+  const { services, loading, error } = useProducts();
   const { ids: matchedTenantIds } = useMatchedTenantIds();
-  const orgProduct = filterOrgProducts(services, matchedTenantIds)
-    .flatMap((service) => service.products)
-    .find((product) => product.tenantId);
+  const orgProduct =
+    loading || error
+      ? undefined
+      : filterOrgProducts(services, matchedTenantIds)
+          .flatMap((service) => service.products)
+          .find((product) => product.tenantId);
   const toggle = () => setSelected((prev) => !prev);
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === " " || e.key === "Enter") {
