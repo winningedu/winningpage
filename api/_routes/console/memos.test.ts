@@ -135,6 +135,7 @@ beforeEach(() => {
       f,
     );
   kit.state.rows.teacher_memos = (f) => matchRows(MEMOS, f);
+  kit.state.rows.student_extra_classes = () => [];
 });
 
 describe("GET /api/console/memos", () => {
@@ -162,6 +163,37 @@ describe("GET /api/console/memos", () => {
         canDelete: false,
       }),
     ]);
+  });
+
+  test("a homeroom of an extra class of the student reads only the current school year memos like a primary homeroom, a teacher with neither class is 404", async () => {
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            student_id: "s2",
+            school_year: 2026,
+            class_id: "c-A",
+          },
+        ],
+        f,
+      );
+    kit.state.rows.teacher_memos = (f) =>
+      matchRows(
+        [...MEMOS, memo({ id: "m9", student_id: "s2", school_year: 2025 })],
+        f,
+      );
+
+    expect((await memosOf({ studentId: "s2" })).map((m) => m.id)).toEqual([
+      "m4",
+    ]);
+
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-Z"],
+      teacher_id: "t-home",
+    });
+    expect((await get({ studentId: "s2" })).status).toBe(404);
   });
 
   test("a homeroom does not see memos of a past school year", async () => {

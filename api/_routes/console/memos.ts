@@ -44,7 +44,9 @@ export const memos = consoleFactory
     const actor = c.var.consoleActor;
     const admin = c.var.supabaseAdmin;
     const { studentId } = c.req.valid("query");
-    await requireScopedEnrollment(admin, actor, studentId);
+    await requireScopedEnrollment(admin, actor, studentId, {
+      includeExtra: true,
+    });
 
     const [rows, { schoolYear }] = await Promise.all([
       readMemos(admin, (q) =>
