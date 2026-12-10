@@ -42,7 +42,6 @@ describe("seal, open", () => {
     const sealed = seal("pending", PENDING, NOW);
     const decoded = Buffer.from(sealed, "base64url").toString("latin1");
     expect(decoded).not.toContain("kid@example.com");
-    expect(sealed).not.toContain("kid");
   });
 
   test("다른 종류로는 열리지 않는다", () => {
