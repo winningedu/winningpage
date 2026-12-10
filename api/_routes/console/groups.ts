@@ -16,7 +16,12 @@ import {
 } from "../../../shared/console/groups.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
-import { loadTenant, readAll } from "../../_lib/console/directory.js";
+import {
+  loadTenant,
+  readAll,
+  readQuery,
+} from "../../_lib/console/directory.js";
+import { fetchAllRows } from "../../_lib/console/paging.js";
 import { consoleAuth } from "../../_lib/hono/console.js";
 import { consoleFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
@@ -58,11 +63,18 @@ export const groups = consoleFactory
             .eq("school_year", schoolYear)
             .eq("status", "active"),
       ),
-      readAll<Pick<Tables<"student_extra_classes">, "class_id" | "student_id">>(
-        admin,
-        "student_extra_classes",
-        "class_id, student_id",
-        (q) => q.eq("tenant_id", actor.tenantId).eq("school_year", schoolYear),
+      // 키가 (학생, 학년도, 학급)이라 id 열이 없어 readAll 의 기본 정렬을 쓰지 않고 두 열로 정렬한다.
+      fetchAllRows<
+        Pick<Tables<"student_extra_classes">, "class_id" | "student_id">
+      >((from, to) =>
+        readQuery<
+          Pick<Tables<"student_extra_classes">, "class_id" | "student_id">
+        >(admin, "student_extra_classes", "class_id, student_id")
+          .eq("tenant_id", actor.tenantId)
+          .eq("school_year", schoolYear)
+          .order("student_id")
+          .order("class_id")
+          .range(from, to),
       ),
     ]);
     const groupOfClass = new Map(classes.map((cls) => [cls.id, cls.group_id]));
