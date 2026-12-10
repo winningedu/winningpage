@@ -613,4 +613,21 @@ describe("Under14Form 카카오 모드", () => {
       await screen.findByText("이미 가입에 사용된 전화번호입니다."),
     ).toBeTruthy();
   });
+
+  it("서버가 오늘 이후의 생년월일로 거절하면 생년월일을 다시 확인하고 입력 단계로 돌아가라고 안내한다", async () => {
+    mocks.completeProfile.mockResolvedValue({
+      kind: "rejected",
+      message: "birth_date_not_past",
+    });
+    const input = renderForm();
+
+    fireEvent.change(input, { target: { value: PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+
+    expect(
+      await screen.findByText(
+        "생년월일은 오늘보다 앞선 날짜여야 합니다. 생년월일 입력 단계로 돌아가 주세요.",
+      ),
+    ).toBeTruthy();
+  });
 });

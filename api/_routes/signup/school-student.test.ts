@@ -491,6 +491,8 @@ describe("POST /api/signup/school-student", () => {
     ["P0001", "identity_purpose_mismatch", 400, "IDENTITY_REQUIRED", undefined],
     ["P0001", "guardian_age", 400, "IDENTITY_REQUIRED", undefined],
     ["P0001", "birth_date_required", 400, "VALIDATION", "birthDate"],
+    ["P0001", "birth_date_not_past", 400, "VALIDATION", "birthDate"],
+    ["P0001", "birth_date_not_under14", 400, "VALIDATION", "birthDate"],
     [
       "P0001",
       "guardian_consent_required",

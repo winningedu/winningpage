@@ -614,4 +614,31 @@ select pg_temp.expect_text('재시도 응답의 법정대리인 가입 표시', 
 select pg_temp.expect_text('재시도 뒤 프로필은 하나이고 다시 쓰지 않았다',
   (select count(*) || ':' || bool_and(ctid::text = :'re_ctid') from public.profiles where email = 'sp-re-retry@t.local'), '1:true');
 
+-- ---------------------------------------------------------------------
+-- 20. 법정대리인 본인확인 가입은 학생만, 생년월일은 회원 시간대의 오늘보다 앞서야 한다.
+-- ---------------------------------------------------------------------
+insert into fx values ('u14-future', pg_temp.mk_user('sp-u14-future@t.local', null, 'Asia/Seoul'));
+select v as u14_future from fx where k = 'u14-future' \gset
+select pg_temp.mk_guardian_iv('sp-rid-future');
+select pg_temp.u14_signup_sql('sp-u14-future@t.local', 'sp-rid-future', (public.fn_local_date(now(), 'Asia/Seoul') + 1)::text, null) as q \gset
+select pg_temp.as_user(:'u14_future');
+set local role authenticated;
+select pg_temp.message_of(:'q') as got \gset
+reset role;
+select pg_temp.expect_text('법정대리인 가입의 미래 생년월일은 거절한다', :'got', 'P0001:birth_date_not_past');
+
+insert into fx values ('iv-parent', pg_temp.mk_user('sp-iv-parent@t.local', null, 'Asia/Seoul'));
+select v as iv_parent from fx where k = 'iv-parent' \gset
+select pg_temp.mk_guardian_iv('sp-rid-parent');
+insert into public.phone_verifications (phone, code_hash, purpose, verified_at, expires_at)
+values ('01055550005', 'x', 'parent_signup', now(), now() + interval '1 hour');
+select pg_temp.re_signup_sql('sp-iv-parent@t.local', 'parent', '010-5555-0005', 'sp-rid-parent', '2018-05-06') as q \gset
+select pg_temp.as_user(:'iv_parent');
+set local role authenticated;
+select pg_temp.message_of(:'q') as got \gset
+reset role;
+select pg_temp.expect_text('학부모가 법정대리인 본인확인을 보내면 거절한다', :'got', 'P0001:identity_purpose_mismatch');
+select pg_temp.expect_text('거절된 학부모 가입은 본인확인을 소비하지 않는다',
+  (select (consumed_at is null)::text from public.identity_verifications where request_id = 'sp-rid-parent'), 'true');
+
 rollback;
