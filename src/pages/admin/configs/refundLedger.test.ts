@@ -117,7 +117,11 @@ test("대장 뷰는 완료 건과 현금처리중 건만 싣고 security_invoker
   // REV-04#1: 완료 건과 진행 중(현금처리중) 건을 함께 모은다.
   expect(viewBody).toContain(`WITH ("security_invoker"='on')`);
   expect(viewBody).toMatch(
-    /WHERE \("r"\."status" = ANY \(ARRAY\['completed'::"text", 'cash_pending'::"text"\]\)\)/,
+    /WHERE \(\("r"\."status" = ANY \(ARRAY\['completed'::"text", 'cash_pending'::"text"\]\)\)/,
+  );
+  // 테스트 결제 격리: 보류된 테스트 주문의 환불은 대장에서 뺀다.
+  expect(viewBody).toContain(
+    'NOT "public"."fn_test_payment_held"("o"."is_test_payment")',
   );
 });
 
