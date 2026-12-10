@@ -72,6 +72,7 @@ beforeEach(() => {
   kit.state.rows.classes = (f) =>
     matchRows([cls("c-3", "고3"), cls("c-4", "고3"), cls("c-x", "고3")], f);
   kit.state.rows.class_groups = () => [];
+  kit.state.rows.student_extra_classes = () => [];
   kit.state.rpc.fn_set_counsel_status = (args) => {
     setCalls.push(args);
     return { data: [setResult], error: null };
@@ -79,6 +80,34 @@ beforeEach(() => {
 });
 
 describe("PUT /api/console/counsel-status", () => {
+  test("a homeroom of an extra class of the student sets the status, a teacher with neither class is 404", async () => {
+    kit.state.rows.student_extra_classes = (f) =>
+      matchRows(
+        [
+          {
+            tenant_id: "tenant-1",
+            student_id: "s2",
+            school_year: 2026,
+            class_id: "c-3",
+          },
+        ],
+        f,
+      );
+
+    const ok = await put({ studentId: "s2", status: "scheduled" });
+    expect(ok.status).toBe(200);
+    expect(setCalls).toHaveLength(1);
+
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-Z"],
+      teacher_id: "teacher-9",
+    });
+    const denied = await put({ studentId: "s2", status: "scheduled" });
+    expect(denied.status).toBe(404);
+    expect(setCalls).toHaveLength(1);
+  });
+
   test("a homeroom sets the status of a grade-3 student of own class for the current school year and an audit record is written", async () => {
     const r = await put({ studentId: "s1", status: "scheduled" });
 
