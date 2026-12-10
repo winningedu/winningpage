@@ -67,3 +67,9 @@ Repo-specific facts and exceptions. General placement and naming rules live in t
 - Calendar dates an operator types (coupon end, banner window, contract) stay `date`.
 - Use `src/lib/time/` (TS, shared with `api/`) and the DB helpers `fn_local_date`, `fn_day_start`, `fn_add_months`.
 - Never hardcode a zone. `npm run check:time-zone` enforces it against `scripts/time-zone-literals.baseline.json`, which the coordinator shrinks to zero. A line that truly needs a literal carries `tz-literal-ok: <reason>`. Migrations at or before `20261123153447` (the squashed baseline) are already applied, so the check skips them; later migrations are scanned.
+
+## Copy tone (owner decision 2026-12-10)
+
+- Student, parent, teacher, and school-admin screens use 해요체. Mixed forms ("저장하지 못했습니다. 다시 시도해 주세요.") count as wrong and become 해요체.
+- Out of scope: hq-admin screens, diagnosis report sentences (src/lib/diagnosis-v3, generated from xlsx), landing testimonial quotes, alimtalk templates (new templates only use 해요체), terms and notices, supabase/data FAQ, AI-generated text.
+- Never fix copy repo-wide in one PR. A PR that touches a file fixes that file's in-scope copy.
