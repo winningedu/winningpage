@@ -151,3 +151,32 @@ test("일부 조회가 실패하면 서버 안내가 토스트로, 배너는 rol
     1,
   );
 });
+
+// 학생 본인 결제 주문(parent_profile_id 없음)은 학생 상세에서 "본인 결제"다. decisions (1)-2.
+test("학부모 없는 본인 주문은 구분이 본인 결제다", async () => {
+  mockServer({
+    "admin/members/p-student/orders": {
+      items: [
+        {
+          id: "order_self",
+          status: "paid",
+          order_name: "위닝 목표관리",
+          amount: 1000,
+          list_amount: 1000,
+          discount_amount: 0,
+          method: "카드",
+          paid_at: "2026-12-10T00:00:00Z",
+          created_at: "2026-12-10T00:00:00Z",
+          student_profile_id: "p-student",
+          parent_profile_id: null,
+        },
+      ],
+    },
+  });
+  await openDetail();
+  fireEvent.click(await screen.findByRole("tab", { name: "결제내역" }));
+
+  const region = await screen.findByRole("region", { name: "결제 내역" });
+  expect(within(region).getByText("본인 결제")).toBeInTheDocument();
+  expect(within(region).queryByText("이용자")).not.toBeInTheDocument();
+});

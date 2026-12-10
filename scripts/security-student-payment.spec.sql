@@ -89,43 +89,37 @@ begin
     from public.products p where p.slug = 'sp-goal-1m';
 end $$;
 
+-- 동의만 함은 2026-12-10 에 닫혔다(decisions (2)-6). 이미 동의한 주문의 모양을 직접 만들어 그 분기를 계속 확인한다.
+create function pg_temp.consented(p_order_id text) returns void
+language plpgsql as $$
+begin
+  update public.orders
+     set approval_status = 'approved', approval_method = 'consent_only', responded_at = now(),
+         consented_by = parent_profile_id, consented_at = now(), user_id = student_profile_id
+   where id = p_order_id;
+end $$;
+
 select pg_temp.mk_request('sp-order-1');
 select pg_temp.mk_request('sp-order-2');
 
 -- 1) 기존 모양 주문은 학부모 결제다.
 select pg_temp.expect_text('기본 승인 방식', (select approval_method from public.orders where id = 'sp-order-1'), 'parent_pays');
 
--- 2) 학부모가 아닌 사람은 동의할 수 없다(WC022).
-select pg_temp.as_user((select v from fx where k = 'other'));
-select pg_temp.expect_text('학부모 아닌 사람의 동의', pg_temp.state_of($$select public.fn_consent_enrollment('sp-order-1')$$), 'WC022');
-
--- 3) 학부모의 동의: 승인, 방식, 동의자, 동의 시각을 남기고 결제자(user_id)를 학생으로 바꾼다. 금액과 쿠폰은 그대로다.
+-- 2) 새 동의는 받지 않는다(WC162). 주문은 요청 상태 그대로다.
 select pg_temp.as_user((select v from fx where k = 'parent'));
-select public.fn_consent_enrollment('sp-order-1');
-select pg_temp.expect_text('동의 뒤 승인 상태', (select approval_status from public.orders where id = 'sp-order-1'), 'approved');
-select pg_temp.expect_text('동의 뒤 승인 방식', (select approval_method from public.orders where id = 'sp-order-1'), 'consent_only');
-select pg_temp.expect_text('동의한 학부모', (select (consented_by = (select v from fx where k = 'parent'))::text from public.orders where id = 'sp-order-1'), 'true');
-select pg_temp.expect_text('동의 시각', (select (consented_at is not null)::text from public.orders where id = 'sp-order-1'), 'true');
-select pg_temp.expect_text('결제자는 학생', (select (user_id = student_profile_id)::text from public.orders where id = 'sp-order-1'), 'true');
-select pg_temp.expect_text('금액은 그대로', (select amount::text from public.orders where id = 'sp-order-1'), '25000');
-
--- 4) 같은 주문에 다시 동의할 수 없다(WC023).
-select pg_temp.expect_text('두 번째 동의', pg_temp.state_of($$select public.fn_consent_enrollment('sp-order-1')$$), 'WC023');
+select pg_temp.expect_text('학부모의 새 동의', pg_temp.state_of($$select public.fn_consent_enrollment('sp-order-1')$$), 'WC162');
+select pg_temp.expect_text('거절한 주문은 요청 상태 그대로', (select approval_status || '/' || approval_method from public.orders where id = 'sp-order-1'), 'requested/parent_pays');
+select pg_temp.consented('sp-order-1');
 
 -- 5) 동의 뒤에도 학부모는 반려할 수 있다.
 select public.fn_respond_enrollment('sp-order-1', false, '마음이 바뀜');
 select pg_temp.expect_text('동의 뒤 반려', (select approval_status from public.orders where id = 'sp-order-1'), 'rejected');
 
--- 6) 연결이 해제됐으면 동의할 수 없다(WC042).
-update public.parent_child_links set status = 'rejected' where parent_id = (select v from fx where k = 'parent');
-select pg_temp.expect_text('연결 해제 뒤 동의', pg_temp.state_of($$select public.fn_consent_enrollment('sp-order-2')$$), 'WC042');
-update public.parent_child_links set status = 'approved' where parent_id = (select v from fx where k = 'parent');
-
 -- 7) 결제자 제약: 동의만 함이 아닌 주문의 user_id 를 학생으로 바꿀 수 없다.
 select pg_temp.expect_text('학부모 결제 주문의 학생 user_id', pg_temp.state_of($$update public.orders set user_id = student_profile_id where id = 'sp-order-2'$$), '23514');
 
 -- 8) 학생 결제: 동의한 주문을 학생이 결제자로 부여한다. 하루 경계는 결제한 사람(학생)의 시간대다.
-select public.fn_consent_enrollment('sp-order-2');
+select pg_temp.consented('sp-order-2');
 update public.orders set status = 'paid', paid_at = '2026-12-07T01:00:00Z' where id = 'sp-order-2';
 select pg_temp.expect_text(
   '학부모를 결제자로 넣으면 막힌다',
@@ -163,8 +157,8 @@ select pg_temp.expect_text(
 select pg_temp.mk_request('sp-order-3');
 select pg_temp.mk_request('sp-order-4');
 select pg_temp.as_user((select v from fx where k = 'parent'));
-select public.fn_consent_enrollment('sp-order-3');
-select public.fn_consent_enrollment('sp-order-4');
+select pg_temp.consented('sp-order-3');
+select pg_temp.consented('sp-order-4');
 
 create temp table started (k text primary key, ts timestamptz);
 insert into started
@@ -216,8 +210,8 @@ select pg_temp.expect_text(
 select pg_temp.mk_request('sp-order-7');
 select pg_temp.mk_request('sp-order-8');
 select pg_temp.as_user((select v from fx where k = 'parent'));
-select public.fn_consent_enrollment('sp-order-7');
-select public.fn_consent_enrollment('sp-order-8');
+select pg_temp.consented('sp-order-7');
+select pg_temp.consented('sp-order-8');
 update public.orders set status = 'paid', paid_at = '2026-12-07T01:00:00Z', raw = '{"virtualAccount": {"bank": "신한"}}'::jsonb where id = 'sp-order-7';
 update public.orders set status = 'paid', paid_at = '2026-12-07T01:00:00Z', raw = '{}'::jsonb where id = 'sp-order-8';
 select public.fn_grant_program_access_for_order('sp-order-7', (select v from fx where k = 'student'), '2026-12-07T01:00:00Z');
@@ -289,38 +283,6 @@ select pg_temp.expect_text('프로필 id 가 null', public.fn_student_can_pay_al
 select pg_temp.expect_text('만 14세 확인은 authenticated 가 실행할 수 없다', has_function_privilege('authenticated', 'public.fn_student_can_pay_alone(uuid)', 'execute')::text, 'false');
 select pg_temp.expect_text('만 14세 확인은 anon 이 실행할 수 없다', has_function_privilege('anon', 'public.fn_student_can_pay_alone(uuid)', 'execute')::text, 'false');
 select pg_temp.expect_text('만 14세 확인은 service_role 이 실행할 수 있다', has_function_privilege('service_role', 'public.fn_student_can_pay_alone(uuid)', 'execute')::text, 'true');
-
--- 13) 동의만 함은 만 14세 미만과 생년월일 없는 학생의 주문에는 막힌다(WC044). 거절하면 주문은 그대로 요청 상태다.
-create function pg_temp.mk_kid_request(p_order_id text, p_student_key text) returns void
-language plpgsql as $$
-declare
-  v_parent uuid := (select v from fx where k = 'parent');
-  v_student uuid := (select v from fx where k = p_student_key);
-begin
-  insert into public.parent_child_links (parent_id, student_id, status, responded_at)
-  values (v_parent, v_student, 'approved', now())
-  on conflict do nothing;
-  insert into public.orders (
-    id, user_id, status, order_name, list_amount, discount_amount, amount, customer_email,
-    student_profile_id, parent_profile_id
-  ) values (
-    p_order_id, v_parent, 'pending', p_order_id, 25000, 0, 25000, 'spec@test.local', v_student, v_parent
-  );
-end $$;
-
-select pg_temp.mk_kid_request('sp-order-9', 'age-under-10');
-select pg_temp.mk_kid_request('sp-order-10', 'age-no-birth');
-select pg_temp.mk_kid_request('sp-order-11', 'age-14-yesterday');
-select pg_temp.mk_kid_request('sp-order-12', 'age-14-tomorrow');
-select pg_temp.as_user((select v from fx where k = 'parent'));
-select pg_temp.expect_text('만 14세 미만 학생 주문의 동의', pg_temp.state_of($$select public.fn_consent_enrollment('sp-order-9')$$), 'WC044');
-select pg_temp.expect_text('생년월일 없는 학생 주문의 동의', pg_temp.state_of($$select public.fn_consent_enrollment('sp-order-10')$$), 'WC044');
-select pg_temp.expect_text('생일 하루 전 학생 주문의 동의', pg_temp.state_of($$select public.fn_consent_enrollment('sp-order-12')$$), 'WC044');
-select pg_temp.expect_text('거절한 주문은 요청 상태 그대로', (select approval_status || '/' || approval_method from public.orders where id = 'sp-order-9'), 'requested/parent_pays');
-select pg_temp.expect_text('만 14세 지난 학생 주문의 동의', pg_temp.state_of($$select public.fn_consent_enrollment('sp-order-11')$$), 'ok');
--- 만 14세 미만 학생의 주문도 학부모가 반려하는 길은 그대로 열려 있다.
-select public.fn_respond_enrollment('sp-order-9', false, '직접 결제');
-select pg_temp.expect_text('만 14세 미만 학생 주문의 반려', (select approval_status from public.orders where id = 'sp-order-9'), 'rejected');
 
 -- ---------------------------------------------------------------------
 -- 14. 위닝 가입 완료(complete_signup_profile): 만 14세 미만의 PASS 는 법정대리인(성인)의 것이다.

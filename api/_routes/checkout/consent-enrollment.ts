@@ -7,7 +7,8 @@
 // 멱등 키는 받지 않는다: 돈, 쿠폰, 이용 횟수를 바꾸지 않고(쿠폰은 동의 때 붙이지 않는다) 같은 호출을 한 번 더 하면 RPC 가 WC023 으로 막는다.
 //
 //   200 { items }   400 VALIDATION_FAILED   401 UNAUTHENTICATED   403 NOT_ORDER_PARENT, STUDENT_AGE_NOT_ELIGIBLE   404 ORDER_NOT_FOUND
-//   405 METHOD_NOT_ALLOWED   409 ORDER_NOT_PENDING, PARENT_LINK_REMOVED   500
+//   405 METHOD_NOT_ALLOWED   409 ORDER_NOT_PENDING, PARENT_LINK_REMOVED, CONSENT_CLOSED   500
+// 2026-12-10 decisions (2)-6 "동의만 함을 닫는다": 새 동의는 모두 CONSENT_CLOSED 다. 이미 동의한 주문의 결제와 이력은 그대로다.
 // STUDENT_AGE_NOT_ELIGIBLE: 학생이 만 14세 미만이거나 생년월일이 없다(fn_student_can_pay_alone). 학부모는 반려하고 직접 결제한다.
 
 import type { z } from "zod";

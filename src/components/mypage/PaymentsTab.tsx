@@ -13,6 +13,7 @@ import {
   resolveOrderStatus,
   resolvePendingOrderStatus,
 } from "./paymentRows";
+import ReceiptModal from "./ReceiptModal";
 import RefundNoticeModal from "./RefundNoticeModal";
 import RefundRequestModal from "./RefundRequestModal";
 
@@ -77,6 +78,11 @@ type Refund = {
   created_at?: string;
 };
 
+// 학생이 학부모 연결 없이 직접 만든 주문.
+function isSelfOrder(order: Order | null) {
+  return order?.approval_method === "self";
+}
+
 // 학부모 배지 상태 매핑 재사용(위 파일 상단 주석 참고). order.status==='pending'
 // (아직 학부모 승인/거절 전, 결제 자체가 시작되지 않음)만 학생 고유 분기다.
 function resolveStudentStatus(order: Order, refunds: Refund[]) {
@@ -103,6 +109,8 @@ export default function PaymentsTab({
   const [detailOrder, setDetailOrder] = useState<Order | null>(null);
   const [refundOrder, setRefundOrder] = useState<Order | null>(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
+  const [noticeAsStudent, setNoticeAsStudent] = useState(true);
+  const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
   const navigate = useNavigate();
   // 세션은 AuthProvider(전역 단일 구독)에서 읽는다(명세 B-3 §4).
   const { userId: uid } = useAuth();
@@ -150,11 +158,12 @@ export default function PaymentsTab({
           }))}
           onSelect={(row) => {
             const order = row.raw as Order;
-            // 학부모가 동의한 주문은 배지 문구("결제하기") 그대로 학생 결제 화면으로 간다.
+            // 학생이 결제할 주문(본인 주문, 학부모가 동의한 주문)은 학생 결제 화면으로 간다.
             if (
               order.status === "pending" &&
-              resolvePendingOrderStatus(order, "student") ===
-                "student_consent_pay"
+              (isSelfOrder(order) ||
+                resolvePendingOrderStatus(order, "student") ===
+                  "student_consent_pay")
             ) {
               navigate(`/checkout?order=${encodeURIComponent(order.id)}`);
               return;
@@ -172,7 +181,12 @@ export default function PaymentsTab({
       <PaymentDetailModal
         open={!!detailOrder}
         order={detailOrder}
-        asStudent
+        // 본인 주문은 학생이 결제자라 결제자 화면(금액, 영수증, 바로 환불)을 쓴다.
+        asStudent={!isSelfOrder(detailOrder)}
+        onViewReceipt={() => {
+          setReceiptOrder(detailOrder);
+          setDetailOrder(null);
+        }}
         studentName={names.student}
         parentName={names.parent}
         {...(detailOrderStatus && { status: detailOrderStatus })}
@@ -191,11 +205,12 @@ export default function PaymentsTab({
       <RefundRequestModal
         open={!!refundOrder}
         order={refundOrder}
-        // 학생 요청 모드 — 금액을 숨기고 문구를 "요청"으로 바꾼다(3967:3561).
-        asStudent
+        // 학생 요청 모드 — 금액을 숨기고 문구를 "요청"으로 바꾼다(3967:3561). 본인 주문은 결제자 모드다.
+        asStudent={!isSelfOrder(refundOrder)}
         parentName={names.parent}
         onClose={() => setRefundOrder(null)}
         onSubmitted={() => {
+          setNoticeAsStudent(!isSelfOrder(refundOrder));
           setRefundOrder(null);
           setNoticeOpen(true);
           onRefundSubmitted?.();
@@ -205,9 +220,15 @@ export default function PaymentsTab({
         {...(onRefundSubmitted && { onStaleData: onRefundSubmitted })}
       />
 
+      <ReceiptModal
+        open={!!receiptOrder}
+        order={receiptOrder}
+        onClose={() => setReceiptOrder(null)}
+      />
+
       <RefundNoticeModal
         open={noticeOpen}
-        asStudent
+        asStudent={noticeAsStudent}
         parentName={names.parent}
         onClose={() => setNoticeOpen(false)}
       />

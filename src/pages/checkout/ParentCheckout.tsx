@@ -43,7 +43,6 @@ import {
   PAYMENT_TERM_CODES,
   SECTION_HEADING,
 } from "./CheckoutShared";
-import ParentConsent from "./ParentConsent";
 import { useEnrollmentOrder } from "./useEnrollmentOrder";
 import { usePaymentAgreementHistory } from "./usePaymentAgreementHistory";
 
@@ -1366,9 +1365,5 @@ export default function ParentCheckout() {
   const orderId = searchParams.get("order");
 
   if (!orderId) return <ApprovalOnlyGate />;
-  // 학부모가 결제 없이 동의만 하는 길(EnrollmentRequestModal 의 [동의])이다.
-  if (searchParams.get("consent") === "1") {
-    return <ParentConsent orderId={orderId} />;
-  }
   return <EnrollmentCheckout orderId={orderId} />;
 }
