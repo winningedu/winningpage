@@ -9,3 +9,8 @@ select 'products', group_title, '상품관리', 769, true
 from public.admin_resources
 where key = 'coupons'
 on conflict (key) do nothing;
+
+-- 실행 기록
+-- 2026-12-08 dev gjowqdiopinhixfivnkx: products 769 한 행을 넣음.
+-- 2026-12-09 Winning prod ykrpjcsubmbenfcnwlzd: 행 0개에서 products 769 한 행을 넣음, 재실행해도 변화 없음.
+-- 2026-12-09 Schoolmentor prod aalujumpwlnwlemnqrus: 행 0개에서 products 769 한 행을 넣음, 재실행해도 변화 없음.

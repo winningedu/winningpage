@@ -15,3 +15,8 @@ on conflict (key) do update set value = excluded.value, updated_at = now()
 
 -- 3) 실행 후 확인 (읽기 전용): 1행이고 value 가 IANA 시간대 이름 문자열이어야 한다
 select key, value, jsonb_typeof(value) as value_type from public.app_settings where key = 'settlement_time_zone';
+
+-- 실행 기록
+-- 2026-12-08 dev gjowqdiopinhixfivnkx: 행 0개에서 "Asia/Seoul" 1행을 넣음.
+-- 2026-12-09 Winning prod ykrpjcsubmbenfcnwlzd: 행 0개에서 "Asia/Seoul" 1행을 넣음, 재실행해도 updated_at 그대로.
+-- 2026-12-09 Schoolmentor prod aalujumpwlnwlemnqrus: 행 0개에서 "Asia/Seoul" 1행을 넣음, 재실행해도 updated_at 그대로.
