@@ -151,7 +151,7 @@ describe("RefundApprovalModal 서버 경로", () => {
     fireEvent.click(await screen.findByRole("button", { name: "환불 승인" }));
 
     expect(
-      await screen.findByText("이미 응답한 환불 요청입니다."),
+      await screen.findByText("이미 응답한 환불 요청이에요."),
     ).toBeInTheDocument();
     expect(onResponded).not.toHaveBeenCalled();
   });
@@ -166,7 +166,7 @@ describe("RefundApprovalModal 서버 경로", () => {
 
     expect(
       await screen.findByText(
-        "처리에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+        "처리에 실패했어요. 잠시 후 다시 시도해 주세요.",
       ),
     ).toBeInTheDocument();
   });
