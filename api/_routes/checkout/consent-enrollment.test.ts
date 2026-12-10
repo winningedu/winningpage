@@ -106,6 +106,19 @@ describe("POST /api/checkout/consent-enrollment", () => {
     expect(r.body.code).toBe(code);
   });
 
+  test("RPC WC162 의 안내 문구는 동의만으로 승인하는 방식을 쉬운 말로 닫는다", async () => {
+    kit.rpc.fn_consent_enrollment = {
+      data: null,
+      error: pgError("WC162", "x"),
+    };
+
+    const r = await call("POST");
+
+    expect(r.body.detail).toBe(
+      "학부모 동의만으로 승인하는 방식은 이제 쓸 수 없어요. 요청을 반려하거나 직접 결제해 주세요.",
+    );
+  });
+
   test("RPC WC044 의 안내 문구는 해요체다", async () => {
     kit.rpc.fn_consent_enrollment = {
       data: null,
