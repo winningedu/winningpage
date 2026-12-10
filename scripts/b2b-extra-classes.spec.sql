@@ -1,0 +1,161 @@
+-- =====================================================================
+-- 학생 추가 반(student_extra_classes) SQL 스펙 (QA65)
+--
+-- 실행: 마이그레이션이 전부 적용된 스택에서
+--   psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/b2b-extra-classes.spec.sql
+--
+-- 전체가 한 트랜잭션이고 마지막에 ROLLBACK 한다. 어떤 데이터도 남기지
+-- 않는다. 단언 실패는 예외로 터져 psql 이 비정상 종료(ON_ERROR_STOP)한다.
+-- =====================================================================
+begin;
+
+create function pg_temp.expect_ok(t text, p_sql text) returns void
+language plpgsql as $$
+begin
+  execute p_sql;
+  raise notice '[PASS] % 성공', t;
+end $$;
+
+-- 주어진 SQL 이 want 로 지정한 SQLSTATE 로 실패하는지 단언한다.
+create function pg_temp.expect_error(t text, p_sql text, want text) returns void
+language plpgsql as $$
+declare
+  v_state text;
+begin
+  begin
+    execute p_sql;
+  exception when others then
+    get stacked diagnostics v_state = returned_sqlstate;
+    if v_state is distinct from want then
+      raise exception '[FAIL] %: sqlstate %, want %', t, v_state, want;
+    end if;
+    raise notice '[PASS] % = %', t, want;
+    return;
+  end;
+  raise exception '[FAIL] %: 예외가 나지 않았다, want %', t, want;
+end $$;
+
+-- 주어진 SQL 이 want 로 실패하고 DETAIL 이 want_detail 인지 단언한다.
+create function pg_temp.expect_detail(t text, p_sql text, want text, want_detail text) returns void
+language plpgsql as $$
+declare
+  v_state text;
+  v_detail text;
+begin
+  begin
+    execute p_sql;
+  exception when others then
+    get stacked diagnostics v_state = returned_sqlstate, v_detail = pg_exception_detail;
+    if v_state is distinct from want or v_detail is distinct from want_detail then
+      raise exception '[FAIL] %: sqlstate %, detail %, want % / %', t, v_state, v_detail, want, want_detail;
+    end if;
+    raise notice '[PASS] % = % (%)', t, want, want_detail;
+    return;
+  end;
+  raise exception '[FAIL] %: 예외가 나지 않았다, want %', t, want;
+end $$;
+
+create function pg_temp.expect_text(t text, got text, want text) returns void
+language plpgsql as $$
+begin
+  if got is distinct from want then
+    raise exception '[FAIL] %: got %, want %', t, got, want;
+  end if;
+  raise notice '[PASS] % = %', t, want;
+end $$;
+
+create function pg_temp.expect_int(t text, got bigint, want bigint) returns void
+language plpgsql as $$
+begin
+  if got is distinct from want then
+    raise exception '[FAIL] %: got %, want %', t, got, want;
+  end if;
+  raise notice '[PASS] % = %', t, want;
+end $$;
+
+create function pg_temp.expect_bool(t text, got boolean, want boolean) returns void
+language plpgsql as $$
+begin
+  if got is distinct from want then
+    raise exception '[FAIL] %: got %, want %', t, got, want;
+  end if;
+  raise notice '[PASS] % = %', t, want;
+end $$;
+
+create function pg_temp.mk_user(p_email text) returns uuid
+language plpgsql as $$
+declare
+  v_id uuid := gen_random_uuid();
+begin
+  insert into auth.users (
+    id, instance_id, aud, role, email, encrypted_password,
+    created_at, updated_at, raw_app_meta_data, raw_user_meta_data
+  ) values (
+    v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+    p_email, 'x', now(), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
+  );
+  insert into public.profiles (id, name, role, email, member_type)
+  values (v_id, p_email, 'user', p_email, 'student')
+  on conflict (id) do nothing;
+  insert into public.student_profiles (profile_id, grade) values (v_id, '고1');
+  return v_id;
+end $$;
+
+create temp table fx (k text primary key, v uuid);
+insert into public.tenants (code, name, region, org_type, tier)
+  values ('TXAAAAAA', 'tx-a', '서울', '사기업', 'B'),
+         ('TXBBBBBB', 'tx-b', '서울', '사기업', 'B');
+insert into fx select 'ta', id from public.tenants where code = 'TXAAAAAA';
+insert into fx select 'tb', id from public.tenants where code = 'TXBBBBBB';
+insert into fx values
+  ('s1', pg_temp.mk_user('tx-s1@t.local')), ('s2', pg_temp.mk_user('tx-s2@t.local')),
+  ('s3', pg_temp.mk_user('tx-s3@t.local')), ('s4', pg_temp.mk_user('tx-s4@t.local')),
+  ('s5', pg_temp.mk_user('tx-s5@t.local')), ('s6', pg_temp.mk_user('tx-s6@t.local')),
+  ('actor', pg_temp.mk_user('tx-actor@t.local'));
+create function pg_temp.fx(p_k text) returns uuid language sql as $$ select v from fx where k = p_k $$;
+
+create function pg_temp.year() returns integer language sql as $$
+  select school_year from public.tenants where code = 'TXAAAAAA'
+$$;
+
+create temp table cls (k text primary key, v uuid);
+insert into cls values
+  ('g1a', public.fn_class_ensure(pg_temp.fx('ta'), pg_temp.year(), '고1', null, '1')),
+  ('g1b', public.fn_class_ensure(pg_temp.fx('ta'), pg_temp.year(), '고1', null, '2')),
+  ('g2a', public.fn_class_ensure(pg_temp.fx('ta'), pg_temp.year(), '고2', null, '1')),
+  ('multi', public.fn_class_ensure(pg_temp.fx('ta'), pg_temp.year(), null, null, 'M1')),
+  ('multi2', public.fn_class_ensure(pg_temp.fx('ta'), pg_temp.year(), null, null, 'M2'));
+create function pg_temp.cls(p_k text) returns uuid language sql as $$ select v from cls where k = p_k $$;
+
+-- 학적 직접 insert 헬퍼(학생 s 의 올해 주 학급)
+create function pg_temp.enroll(p_student text, p_grade text, p_class text)
+returns void language plpgsql as $$
+begin
+  insert into public.student_enrollments (tenant_id, student_id, school_year, grade, class_id, updated_by)
+  values (pg_temp.fx('ta'), pg_temp.fx(p_student), pg_temp.year(), p_grade,
+    case when p_class is not null then pg_temp.cls(p_class) end, pg_temp.fx('actor'));
+end $$;
+
+create function pg_temp.add_extra(p_student text, p_class text) returns boolean
+language sql as $$
+  select public.fn_extra_class_add(pg_temp.fx(p_student), pg_temp.cls(p_class), pg_temp.fx('actor'), pg_temp.fx('ta'))
+$$;
+create function pg_temp.n_extra(p_student text) returns bigint language sql as $$
+  select count(*) from public.student_extra_classes where student_id = pg_temp.fx(p_student)
+$$;
+create function pg_temp.n_hist(p_student text, p_kind text) returns bigint language sql as $$
+  select count(*) from public.enrollment_changes where student_id = pg_temp.fx(p_student) and kind = p_kind
+$$;
+
+select pg_temp.enroll('s1', '고1', 'g1a');
+
+-- ---------------------------------------------------------------------
+-- 추가: 두 번 눌러도 행 하나, 이력 하나
+-- ---------------------------------------------------------------------
+select pg_temp.expect_bool('추가 첫 호출은 changed true', pg_temp.add_extra('s1', 'g1b'), true);
+select pg_temp.expect_bool('추가 두 번째 호출은 changed false', pg_temp.add_extra('s1', 'g1b'), false);
+select pg_temp.expect_int('추가 두 번 해도 행은 하나', pg_temp.n_extra('s1'), 1);
+select pg_temp.expect_int('추가 두 번 해도 extra_add 이력은 하나', pg_temp.n_hist('s1', 'extra_add'), 1);
+
+rollback;
