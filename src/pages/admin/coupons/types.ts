@@ -1,4 +1,8 @@
-import type { FoundGroup, FoundUser } from "#shared/coupon/contract.js";
+import type {
+  CouponScopeType,
+  FoundGroup,
+  FoundUser,
+} from "#shared/coupon/contract.js";
 
 // 신규 등록/수정 폼 로컬 상태, NULLABLE_KEYS 필드는 `${key}_mode` 3상태 컨트롤과
 // 짝을 이룬다(NullableField 참고). discount_amount 등 숫자 필드는 입력 중 빈 문자열도
@@ -17,6 +21,8 @@ export interface CouponSectionProps<F extends CouponForm = CouponForm> {
 
 // 자동발급 쿠폰 화면(CPN-03)의 폼. 빈 문자열은 아직 고르거나 넣지 않은 것이다.
 export interface AutoCouponForm extends CouponForm {
+  // 발행 대상(CPN-03#3). 생일과 30일 이후는 고를 수 있지만 아직 저장하지 못한다.
+  issue_condition: "signup" | "first_order" | "birthday" | "after_30_days";
   // 사용 기한: 발급일부터 N일(days)과 제한 없음(none).
   expiry: "" | "days" | "none";
   valid_days: string;
@@ -37,6 +43,13 @@ export interface CouponForm {
   // 비율 할인의 최대 할인 금액. 빈 문자열이면 넣지 않은 것(위 끝 없음)이다.
   max_discount_amount: number | string;
   min_amount: number | string;
+  // 쿠폰 적용 범위(CPN-02#7). 고른 범위의 목록만 저장한다.
+  scope_type: CouponScopeType;
+  scope_category_keys: string[];
+  scope_product_ids: string[];
+  // 적용 제외 상품(CPN-02#8): 지정 안 함(none)과 상품 지정(pick).
+  excluded_mode: "none" | "pick";
+  excluded_product_ids: string[];
   // 지정 발행의 발행 대상(CPN-02#3). 빈 문자열이면 고르지 않았거나 대상을 두지 않는 쿠폰이다.
   target_type: "" | "all" | "group" | "customer";
   // 특정 그룹에서 고른 소속들. 다른 대상을 골라도 남겨 두고 저장할 때만 뺀다.

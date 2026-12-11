@@ -42,7 +42,7 @@ describe("CouponList", () => {
     expect(screen.getByText("보유 쿠폰 2장")).toBeTruthy();
     expect(screen.getByText("학부모 쿠폰")).toBeTruthy();
     expect(screen.getByText("2027.01.31까지")).toBeTruthy();
-    expect(screen.getByText("최소 결제 금액에 미치지 않습니다.")).toBeTruthy();
+    expect(screen.getByText("최소 결제 금액에 미치지 않아요.")).toBeTruthy();
   });
 
   it("쿠폰을 누르면 id 로 알리고, 사용할 수 없는 쿠폰은 누를 수 없다", () => {

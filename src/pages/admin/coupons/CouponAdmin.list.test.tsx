@@ -486,6 +486,7 @@ test.each([
 // CPN-01#7. 받는 고객을 보인다. 자동으로 들어가는 조건이 있으면 그 조건을, 아니면 대상 범위를 보인다.
 test.each([
   ["가입하면 들어가는 쿠폰", { grant_on_signup: true }, "신규 회원 가입 고객"],
+  ["첫 주문에 들어가는 쿠폰", { grant_on_first_order: true }, "첫 주문 완료"],
   ["누구나 쓰는 쿠폰", { grant_type: "auto" }, "전체 고객"],
   ["골라서 주는 쿠폰", {}, "특정 고객"],
   ["한 소속의 쿠폰", { grant_type: "auto", tenant_id: "t1" }, "가나학원"],

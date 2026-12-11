@@ -515,6 +515,7 @@ export const products = adminFactory
         is_recommended: body.is_recommended,
         display_starts_on: body.display_starts_on,
         display_ends_on: body.display_ends_on,
+        tenant_id: body.tenant_id,
         ...termColumns(body.validity, body.session_quota),
         base_monthly_price: needsBaseMonthlyPrice(
           body.validity.unit,
@@ -710,6 +711,7 @@ export const products = adminFactory
           display_starts_on: body.display_starts_on,
           display_ends_on: body.display_ends_on,
           base_monthly_price: longTerm ? body.base_monthly_price : null,
+          ...(body.tenant_id !== undefined && { tenant_id: body.tenant_id }),
         })
         .eq("id", id)
         .select(PRODUCT_COLUMNS)

@@ -193,3 +193,27 @@ test("조회가 실패하면 표 대신 오류 문구를 보이고 가짜 행을
   ).toBeVisible();
   await waitFor(() => expect(screen.queryAllByRole("row")).toHaveLength(0));
 });
+
+// PRD-01#2.6: 목록 판의 두 단 구조("서비스" 아래 "ㄴ" 하위 항목)는 따르지 않는다.
+test("왼쪽 목록은 패키지 카테고리까지 카테고리만 한 단으로 늘어놓는다", async () => {
+  on(
+    "GET",
+    "admin/products",
+    listBody({
+      categories: [
+        ...categories,
+        { key: "package", name: "패키지", description: null },
+      ],
+    }),
+  );
+  renderProducts();
+  const nav = await screen.findByRole("navigation", { name: "카테고리" });
+  await within(nav).findByRole("button", { name: "패키지" });
+
+  expect(within(nav).getAllByRole("list")).toHaveLength(1);
+  expect(
+    within(nav)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent),
+  ).toEqual(["전체", "성장설계", "심화탐구", "빈 카테고리", "패키지"]);
+});
