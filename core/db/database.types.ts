@@ -1592,6 +1592,43 @@ export type Database = {
           },
         ];
       };
+      coupon_codes: {
+        Row: {
+          code: string;
+          coupon_id: string;
+          created_at: string;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          coupon_id: string;
+          created_at?: string;
+          id?: string;
+        };
+        Update: {
+          code?: string;
+          coupon_id?: string;
+          created_at?: string;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "coupon_codes_coupon_id_fkey";
+            columns: ["coupon_id"];
+            isOneToOne: false;
+            referencedRelation: "coupon_wallet_state";
+            referencedColumns: ["coupon_id"];
+          },
+          {
+            foreignKeyName: "coupon_codes_coupon_id_fkey";
+            columns: ["coupon_id"];
+            isOneToOne: false;
+            referencedRelation: "coupons";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       coupon_grants: {
         Row: {
           coupon_id: string;
@@ -1643,6 +1680,7 @@ export type Database = {
       };
       coupon_redemptions: {
         Row: {
+          code_id: string | null;
           coupon_id: string;
           created_at: string;
           discount_amount: number;
@@ -1655,6 +1693,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          code_id?: string | null;
           coupon_id: string;
           created_at?: string;
           discount_amount: number;
@@ -1666,6 +1705,7 @@ export type Database = {
           voided_at?: string | null;
         };
         Update: {
+          code_id?: string | null;
           coupon_id?: string;
           created_at?: string;
           discount_amount?: number;
@@ -1677,6 +1717,13 @@ export type Database = {
           voided_at?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "coupon_redemptions_code_id_fkey";
+            columns: ["code_id"];
+            isOneToOne: false;
+            referencedRelation: "coupon_codes";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "coupon_redemptions_coupon_id_fkey";
             columns: ["coupon_id"];
@@ -1741,6 +1788,7 @@ export type Database = {
       coupons: {
         Row: {
           code: string | null;
+          code_shape: string | null;
           created_at: string;
           discount_amount: number | null;
           discount_rate: number | null;
@@ -1776,6 +1824,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           code?: string | null;
+          code_shape?: string | null;
           created_at?: string;
           discount_amount?: number | null;
           discount_rate?: number | null;
@@ -1810,6 +1859,7 @@ export type Database = {
         };
         Update: {
           code?: string | null;
+          code_shape?: string | null;
           created_at?: string;
           discount_amount?: number | null;
           discount_rate?: number | null;
@@ -12127,6 +12177,7 @@ export type Database = {
       fn_void_coupon_redemption: {
         Args: { p_reason?: string; p_redemption_id: number };
         Returns: {
+          code_id: string | null;
           coupon_id: string;
           created_at: string;
           discount_amount: number;
