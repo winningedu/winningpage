@@ -380,21 +380,23 @@ export default function CouponList() {
                                   아니면 "눌렀는데 아무도 없는" 빈 화면이거나,
                                   발급 시 WC004 로만 실패하는 버튼이 된다, 아예
                                   그리지 않는다. */}
-                          {(row.grant_type === "granted" ||
-                            grantedCouponIds.has(row.id)) && (
-                            <Button
-                              type="button"
-                              onClick={() =>
-                                navigate(`${COUPONS_PATH}/${row.id}/grants`)
-                              }
-                              aria-label={GRANTS_ACTION_LABEL ?? undefined}
-                              variant="ghost"
-                              size="icon"
-                              className="text-muted-foreground"
-                            >
-                              <Users size={17} />
-                            </Button>
-                          )}
+                          {/* 임시저장 쿠폰은 발급할 수 없다(CPN-01#12). */}
+                          {status !== "draft" &&
+                            (row.grant_type === "granted" ||
+                              grantedCouponIds.has(row.id)) && (
+                              <Button
+                                type="button"
+                                onClick={() =>
+                                  navigate(`${COUPONS_PATH}/${row.id}/grants`)
+                                }
+                                aria-label={GRANTS_ACTION_LABEL ?? undefined}
+                                variant="ghost"
+                                size="icon"
+                                className="text-muted-foreground"
+                              >
+                                <Users size={17} />
+                              </Button>
+                            )}
                         </div>
                       </TableCell>
                     </TableRow>
