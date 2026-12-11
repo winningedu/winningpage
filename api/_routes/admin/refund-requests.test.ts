@@ -1151,7 +1151,8 @@ describe("읽기", () => {
       .filter((q) => q.table === "refund_requests")
       .map((q) => argsOf(q, "in")?.[1] as string[]);
     expect(statuses).toHaveLength(1);
-    expect(new Set(statuses[0]).size).toBe(statuses[0].length);
+    const listed = statuses[0] ?? [];
+    expect(new Set(listed).size).toBe(listed.length);
     // 대장 배지는 신청 내역 상태와 겹치지 않는 대장 쪽 현금처리중만 센다.
     expect(
       admin.queries
