@@ -1,7 +1,7 @@
 // 환불 신청 상태의 화면 라벨, 상태별 처리 버튼, 환불 금액 계산 창의 금액과 제출 검증.
 // 상태 값은 shared/refund/contract.ts 의 refundStatusSchema(DB CHECK)와 같다. 라벨은 기획(REV-02#3, REV-04#5)을 따른다.
 
-import type { RefundDetail } from "../../../../shared/refund/contract.js";
+import type { RefundDetail } from "#shared/refund/contract.js";
 
 export type RefundAction = "start_review" | "approve" | "reject" | "process";
 

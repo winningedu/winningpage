@@ -1,11 +1,11 @@
 import { useId, useState } from "react";
+import { STUDENT_PROFILE_TEXT_MAX } from "#shared/student-profile/contract.js";
 import GradeLockNote from "@/components/enrollment/GradeLockNote";
 import { useGradeLock } from "@/components/enrollment/useGradeLock";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ymdIn } from "@/lib/time/day";
 import { browserTimeZone } from "@/lib/time/zone";
-import { STUDENT_PROFILE_TEXT_MAX } from "../../../../shared/student-profile/contract.js";
 import type { ProfileSavePayload, ProfileValues } from "../types";
 import {
   GRADES,

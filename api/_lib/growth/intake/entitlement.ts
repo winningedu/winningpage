@@ -2,7 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
-import type { surveyEntitlementSchema } from "../../../../shared/growth/survey.js";
+import type { surveyEntitlementSchema } from "#shared/growth/survey.js";
 import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
 import {
   findProgramAccessRow,

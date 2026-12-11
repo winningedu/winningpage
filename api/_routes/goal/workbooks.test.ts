@@ -6,7 +6,7 @@ import {
   workbookDeleteResponse,
   workbookResponse,
   workbooksListResponse,
-} from "../../../shared/goal/workbooks.js";
+} from "#shared/goal/workbooks.js";
 
 const repo = vi.hoisted(() => ({
   openGoalSession: vi.fn(),

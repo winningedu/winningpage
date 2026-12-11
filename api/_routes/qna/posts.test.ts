@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { QNA_PAGE_SIZE } from "../../../shared/qna/posts.js";
+import { QNA_PAGE_SIZE } from "#shared/qna/posts.js";
 import {
   callQna,
   createQnaFake,

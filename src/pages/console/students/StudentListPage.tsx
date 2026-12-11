@@ -3,13 +3,13 @@
 
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useIsMobile } from "@/hooks/use-mobile";
 import {
   type StudentListResponse,
   studentListResponseSchema,
-} from "../../../../shared/console/students.js";
+} from "#shared/console/students.js";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { MIXED_GRADE, primaryClass } from "../classLabel";
 import EmptyMessage from "../EmptyMessage";
 import LoadMore from "../LoadMore";

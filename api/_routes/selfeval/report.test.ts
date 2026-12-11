@@ -2,7 +2,7 @@
 // 소유자 한정, 완료 세션 조건, 멱등 재요청, 실패가 최종 저장을 건드리지 않는 응답 모양을 확인한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { reportResponseSchema } from "../../../shared/selfeval/report.js";
+import { reportResponseSchema } from "#shared/selfeval/report.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import { sampleInput } from "../../_lib/selfeval/report/sample.testkit.js";
 

@@ -13,7 +13,7 @@ vi.mock("@/lib/time/zone", async (orig) => ({
   browserTimeZone: () => "Asia/Seoul",
 }));
 
-import type { ConsoleMe } from "../../../../shared/console/me.js";
+import type { ConsoleMe } from "#shared/console/me.js";
 import {
   homeroomMe,
   problem,

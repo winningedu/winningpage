@@ -3,12 +3,12 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { api } from "@/lib/http/client";
 import {
   type ConnectPreviewResult,
   connectPreviewResponseSchema,
-} from "../../../../shared/console/teachers/connect-preview.js";
+} from "#shared/console/teachers/connect-preview.js";
+import { Button } from "@/components/ui/button";
+import { api } from "@/lib/http/client";
 import FilterSelect from "../FilterSelect";
 import TextField from "../TextField";
 import { useGroups } from "../useGroups";

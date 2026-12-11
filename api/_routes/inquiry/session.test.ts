@@ -1,7 +1,7 @@
 // POST /api/inquiry/session 의 이용 게이트와 새 세션 생성 전 한도 확인(Hono 라우트를 루트 앱으로 부른다).
 // 스쿨멘토에서 막히면 기존 코드(403 NO_ENTITLEMENT, 429 QUOTA_EXHAUSTED)에 tenantReason 이 더해진다.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sessionResponse } from "../../../shared/inquiry/session.js";
+import { sessionResponse } from "#shared/inquiry/session.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 
 const mocks = vi.hoisted(() => ({

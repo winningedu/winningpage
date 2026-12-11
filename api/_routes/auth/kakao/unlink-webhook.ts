@@ -9,7 +9,7 @@
 //   401 UNAUTHENTICATED(헤더가 없거나 틀림), 500 INTERNAL_ERROR(KAKAO_ADMIN_KEY 없음)
 
 import type { Context } from "hono";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { auditKakaoLink, hashKakaoId } from "../../../_lib/auth/kakao/audit.js";
 import { requireEnv } from "../../../_lib/auth/kakao/env.js";
 import { deleteLinkByKakaoId } from "../../../_lib/auth/kakao/links.js";

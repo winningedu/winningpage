@@ -24,7 +24,7 @@ import {
   SELFEVAL_OPS_ERROR,
   type SelfevalRecoverResult,
   selfevalRecoverBody,
-} from "../../../shared/selfeval-ops/contract.js";
+} from "#shared/selfeval-ops/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";

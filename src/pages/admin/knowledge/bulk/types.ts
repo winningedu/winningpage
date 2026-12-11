@@ -1,4 +1,4 @@
-import type { DedupeResult } from "../../../../../shared/knowledge/contract.js";
+import type { DedupeResult } from "#shared/knowledge/contract.js";
 
 export type DedupeMap = ReadonlyMap<number, DedupeResult>;
 

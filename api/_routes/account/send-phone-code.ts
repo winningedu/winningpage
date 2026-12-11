@@ -29,7 +29,7 @@ import {
   sendPhoneCodeBody,
   sendPhoneCodePurposeSchema,
   type sendPhoneCodeResponseSchema,
-} from "../../../shared/account/send-phone-code.js";
+} from "#shared/account/send-phone-code.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

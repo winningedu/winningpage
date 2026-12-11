@@ -43,11 +43,11 @@ import type { z } from "zod";
 import {
   type EvaluateBodyInput,
   evaluateResponse,
-} from "../../../shared/performance/evaluate.js";
+} from "#shared/performance/evaluate.js";
 import {
   type FinalizeBodyInput,
   finalizeResponse,
-} from "../../../shared/performance/finalize.js";
+} from "#shared/performance/finalize.js";
 import { api } from "../http/client";
 import { entitlementDeniedMessage } from "../tenantBlock";
 import {

@@ -1,6 +1,6 @@
 // W9a 학습진단 상세 창의 내용. 서비스 상세(serviceDetail.ts)의 학습진단 창이 이 한 곳에서 받아 쓴다.
 
-import type { DiagnosisBar } from "../../../shared/console/coaching/service.js";
+import type { DiagnosisBar } from "#shared/console/coaching/service.js";
 import {
   AREAS,
   P1_CODES,

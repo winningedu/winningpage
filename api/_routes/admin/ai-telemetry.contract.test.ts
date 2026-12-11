@@ -9,7 +9,7 @@ import {
   pricingSavedSchema,
   pricingSchema,
   summarySchema,
-} from "../../../shared/ai-telemetry/contract.js";
+} from "#shared/ai-telemetry/contract.js";
 import {
   callRoute,
   createAdminFake,

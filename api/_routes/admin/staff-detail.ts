@@ -8,11 +8,8 @@
 //   관리자 한 명의 개별 권한(덮어쓰기)을 통째로 바꾼다. 옛 화면처럼 지우고 다시 넣는다(두 단계라 원자적이지 않다). granted_by 는 채우지 않는다.
 // 둘 다 최고 관리자 전용이다.
 
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import type {
-  DirectoryRow,
-  PermissionItem,
-} from "../../../shared/staff/contract.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
+import type { DirectoryRow, PermissionItem } from "#shared/staff/contract.js";
 import {
   permissionItemsBody,
   type SavedItems,
@@ -20,7 +17,7 @@ import {
   type StaffDetail,
   staffPatchBody,
   staffProfileParams,
-} from "../../../shared/staff/detail.js";
+} from "#shared/staff/detail.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

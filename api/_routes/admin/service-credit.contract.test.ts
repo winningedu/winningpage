@@ -6,7 +6,7 @@ import {
   adjustBody,
   adjustResultSchema,
   serviceCreditSummarySchema,
-} from "../../../shared/service-credit/contract.js";
+} from "#shared/service-credit/contract.js";
 import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));

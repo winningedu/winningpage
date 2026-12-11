@@ -2,7 +2,7 @@
 
 import type { ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { SectionPermissionDeniedError } from "../adminPermission.js";
 import { CONFIG_ERROR_RESPONSE_MESSAGE } from "../httpResponse.js";
 import { QaBlockedError } from "../qaAccount.js";

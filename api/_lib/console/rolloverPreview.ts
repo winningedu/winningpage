@@ -27,7 +27,7 @@ import {
   type PreviewRow,
   type PreviewSlot,
   ROLLOVER_GRADES,
-} from "../../../shared/console/school-year/rollover/preview.js";
+} from "#shared/console/school-year/rollover/preview.js";
 import { normalizeClassName } from "./className.js";
 import { consoleMaskName, consoleNamesMasked } from "./maskName.js";
 

@@ -1,4 +1,4 @@
-import { programEntryResponse } from "../../shared/mypage/program-entry.js";
+import { programEntryResponse } from "#shared/mypage/program-entry.js";
 import { api } from "./http/client";
 import { supabase } from "./supabase";
 

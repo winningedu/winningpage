@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   backfillApplyResponse,
   backfillPreviewResponse,
-} from "../../../../shared/goal/admin-cuts.js";
+} from "#shared/goal/admin-cuts.js";
 import { seedAdmin } from "../../../_lib/admin-sections/sectionTestKit.js";
 import {
   createKitState,

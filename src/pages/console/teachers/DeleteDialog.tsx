@@ -2,11 +2,11 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
-import { api } from "@/lib/http/client";
 import {
   type DeleteRequest,
   deleteResponseSchema,
-} from "../../../../shared/console/teachers/delete.js";
+} from "#shared/console/teachers/delete.js";
+import { api } from "@/lib/http/client";
 import Notice from "../Notice";
 import { failureMessage, type TeacherSummary } from "./roster";
 import TeacherDialog, {

@@ -1,15 +1,15 @@
 // W15 판정 이름과 적용(청크 전송). 서버 판정 9종의 화면 이름, 오류 여부와 20행씩 나눠 보내는 적용 순서를 둔다.
 
-import { api } from "@/lib/http/client";
 import {
   type ImportMode,
   type ImportRequest,
   importResponseSchema,
-} from "../../../../shared/console/teachers/import.js";
+} from "#shared/console/teachers/import.js";
 import type {
   ImportReason,
   ImportVerdict,
-} from "../../../../shared/console/teachers/import-preview.js";
+} from "#shared/console/teachers/import-preview.js";
+import { api } from "@/lib/http/client";
 import { failureMessage } from "./roster";
 import type { IssuedRow, TeacherFileRow } from "./types";
 

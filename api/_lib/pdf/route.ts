@@ -16,11 +16,11 @@
 // 진입 함수 api/report-pdf.ts 가 이 앱을 루트 앱에 붙인다. 파일을 따로 두는 것은 Chromium 메모리를 다른 핸들러와 나누지 않기 위해서다.
 
 import type { Context } from "hono";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   REPORT_PDF_ERROR,
   reportPdfBody,
-} from "../../../shared/report-pdf/contract.js";
+} from "#shared/report-pdf/contract.js";
 import { publicFactory } from "../hono/factory.js";
 import { methodNotAllowed, problemResponse } from "../hono/problem.js";
 import { publicRoute } from "../hono/public.js";

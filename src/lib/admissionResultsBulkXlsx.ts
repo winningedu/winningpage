@@ -39,7 +39,7 @@
 // =====================================================================
 
 import * as XLSX from "xlsx";
-import type { ResultRow } from "../../shared/admission/resultRow.js";
+import type { ResultRow } from "#shared/admission/resultRow.js";
 
 import { clean } from "./admissionParsing.js";
 

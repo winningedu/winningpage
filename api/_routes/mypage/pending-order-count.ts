@@ -8,7 +8,7 @@
 //   200 { count }   401 UNAUTHENTICATED   500
 
 import type { z } from "zod";
-import type { pendingOrderCountResponse } from "../../../shared/mypage/pending-order-count.js";
+import type { pendingOrderCountResponse } from "#shared/mypage/pending-order-count.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

@@ -4,6 +4,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import type { z } from "zod";
+import {
+  KAKAO_INTENT,
+  KAKAO_PENDING_MODE,
+  KAKAO_RESULT,
+  kakaoIntentSchema,
+  kakaoResultSchema,
+} from "#shared/auth/kakao.js";
 import { useSignup } from "@/context/SignupContext";
 import { useToast } from "@/context/ToastContext";
 import { useKakaoPending, useKakaoSessionExchange } from "@/lib/kakao/api";
@@ -12,13 +19,6 @@ import {
   kakaoSignupPath,
   takeKakaoReturn,
 } from "@/lib/kakao/flow";
-import {
-  KAKAO_INTENT,
-  KAKAO_PENDING_MODE,
-  KAKAO_RESULT,
-  kakaoIntentSchema,
-  kakaoResultSchema,
-} from "../../../shared/auth/kakao.js";
 
 type KakaoIntent = z.output<typeof kakaoIntentSchema>;
 type KakaoResult = z.output<typeof kakaoResultSchema>;

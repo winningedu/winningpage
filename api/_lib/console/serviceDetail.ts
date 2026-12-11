@@ -1,7 +1,7 @@
 // W9a 서비스 상세 창의 내용. 서비스마다 모양을 맞춰 화면이 한 가지로 그린다.
 // 지표(metrics), 표(table), 상담 포인트(points)만 쓰고, 없는 자료는 그 칸을 만들지 않는다.
 
-import type { ServiceDetail } from "../../../shared/console/coaching/service.js";
+import type { ServiceDetail } from "#shared/console/coaching/service.js";
 import { AXIS_NAMES } from "../growth/axes.js";
 import type { buildCoaching } from "./coachingBuild.js";
 import { diagnosisDetail } from "./diagnosisDetail.js";

@@ -6,12 +6,12 @@
 // 권한: 학교 관리자 또는 본사 대행.
 
 import type { z } from "zod";
-import { TEACHER_ERROR } from "../../../../shared/console/contract.js";
+import { TEACHER_ERROR } from "#shared/console/contract.js";
 import {
   reissueRequestSchema,
   type reissueResponseSchema,
-} from "../../../../shared/console/teachers/reissue.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
+} from "#shared/console/teachers/reissue.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   reissueTeacherAccount,
   teacherProblem,

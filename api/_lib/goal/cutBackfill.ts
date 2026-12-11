@@ -3,7 +3,7 @@
 // 같은 소스 조회와 집계를 쓴다(로직을 두 곳에 복제하지 않는다).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { GoalBackfillYearMode } from "../../../shared/goal/admin-cuts.js";
+import type { GoalBackfillYearMode } from "#shared/goal/admin-cuts.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import {
   computeGoalCutBackfill,

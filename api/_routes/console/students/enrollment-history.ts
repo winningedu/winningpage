@@ -8,7 +8,7 @@ import type { z } from "zod";
 import {
   enrollmentHistoryQuerySchema,
   type enrollmentHistoryResponseSchema,
-} from "../../../../shared/console/students/enrollment-history.js";
+} from "#shared/console/students/enrollment-history.js";
 import type { Tables } from "../../../../src/types/database.types.js";
 import {
   loadClassIndex,

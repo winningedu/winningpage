@@ -2,7 +2,7 @@
 // 코드가 인정 조건을 확인해 selfeval_record_links 에 저장한다. 이용 횟수는 차감하지 않는다.
 
 import type { z } from "zod";
-import type { pickListResponseSchema } from "../../../../shared/selfeval/pick.js";
+import type { pickListResponseSchema } from "#shared/selfeval/pick.js";
 import { type Db, insertModelLinks, loadRecordLinks } from "../db.js";
 import { mergeNewModelLinks } from "../linkEdit.js";
 import {

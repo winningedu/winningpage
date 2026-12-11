@@ -2,7 +2,7 @@
 // 핵심 활동은 "이번에 쓰는 과목의 기록"이어야 한다는 규칙을 서버에서도 강제한다(No.7, No.33).
 
 import type { z } from "zod";
-import type { pickListResponseSchema } from "../../../shared/selfeval/pick.js";
+import type { pickListResponseSchema } from "#shared/selfeval/pick.js";
 import {
   CANDIDATE_LIMIT,
   FALLBACK_SELECT_COUNT,

@@ -10,17 +10,17 @@
 //
 // 타입은 types.ts 에 있고 이 파일이 다시 내보낸다. 화면은 이 파일 하나만 import 한다.
 
-import { assetsResponse } from "../../../shared/inquiry/assets.js";
-import { evaluateResponse } from "../../../shared/inquiry/evaluate-report.js";
-import { finalizeResponse } from "../../../shared/inquiry/finalize.js";
-import { planReportResponse } from "../../../shared/inquiry/plan-report.js";
-import { recommendResponse } from "../../../shared/inquiry/recommend-topics.js";
+import { assetsResponse } from "#shared/inquiry/assets.js";
+import { evaluateResponse } from "#shared/inquiry/evaluate-report.js";
+import { finalizeResponse } from "#shared/inquiry/finalize.js";
+import { planReportResponse } from "#shared/inquiry/plan-report.js";
+import { recommendResponse } from "#shared/inquiry/recommend-topics.js";
 import {
   reportsDetailResponse,
   reportsListResponse,
-} from "../../../shared/inquiry/reports.js";
-import { sessionResponse } from "../../../shared/inquiry/session.js";
-import { submissionResponse } from "../../../shared/inquiry/submission.js";
+} from "#shared/inquiry/reports.js";
+import { sessionResponse } from "#shared/inquiry/session.js";
+import { submissionResponse } from "#shared/inquiry/submission.js";
 import { requestJson } from "../selfeval/request";
 import type {
   AssetsBody,

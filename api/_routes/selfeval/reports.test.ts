@@ -10,8 +10,8 @@ import {
   test,
   vi,
 } from "vitest";
-import { entryResponseSchema } from "../../../shared/selfeval/reports.js";
-import { sessionDetailResponseSchema } from "../../../shared/selfeval/session.js";
+import { entryResponseSchema } from "#shared/selfeval/reports.js";
+import { sessionDetailResponseSchema } from "#shared/selfeval/session.js";
 import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({

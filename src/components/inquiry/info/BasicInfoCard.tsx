@@ -1,7 +1,7 @@
 import { useId } from "react";
+import { AREA_LABELS, AREAS } from "#shared/inquiry/contract.js";
 import { Input } from "@/components/ui/input";
 import type { GradeLabel, Semester } from "@/lib/inquiry/types";
-import { AREA_LABELS, AREAS } from "../../../../shared/inquiry/contract.js";
 import type { InfoForm, InfoFormErrors } from "../types";
 import {
   CARD,

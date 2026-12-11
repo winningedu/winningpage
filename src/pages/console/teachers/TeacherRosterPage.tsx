@@ -5,6 +5,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
+import { listResponseSchema } from "#shared/console/teachers/list.js";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -16,7 +17,6 @@ import {
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import { listResponseSchema } from "../../../../shared/console/teachers/list.js";
 import Chip from "../Chip";
 import EmptyMessage from "../EmptyMessage";
 import FilterSelect from "../FilterSelect";

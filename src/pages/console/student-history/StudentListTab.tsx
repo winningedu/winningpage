@@ -3,6 +3,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
+import {
+  type StudentItem,
+  studentHistoryResponseSchema,
+} from "#shared/console/students/history.js";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -13,10 +17,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
-import {
-  type StudentItem,
-  studentHistoryResponseSchema,
-} from "../../../../shared/console/students/history.js";
 import EmptyMessage from "../EmptyMessage";
 import LoadMore from "../LoadMore";
 import NameCell from "../NameCell";

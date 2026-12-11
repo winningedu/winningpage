@@ -1,16 +1,16 @@
 // 가입 화면들이 서버와 주고받는 호출 모음. 요청, 응답 계약은 shared/signup/*.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ApiError, api } from "@/lib/http/client";
-import { kakaoSignupExit, signUpWithKakao } from "@/lib/kakao/api";
-import { signupWelcomeResponseSchema } from "../../../shared/account/signup-welcome.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import { signupWelcomeResponseSchema } from "#shared/account/signup-welcome.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   type CompleteProfileBody,
   completeProfileResponseSchema,
   SIGNUP_PROFILE_ERROR,
-} from "../../../shared/signup/complete-profile.js";
-import { profileStatusResponseSchema } from "../../../shared/signup/profile-status.js";
+} from "#shared/signup/complete-profile.js";
+import { profileStatusResponseSchema } from "#shared/signup/profile-status.js";
+import { ApiError, api } from "@/lib/http/client";
+import { kakaoSignupExit, signUpWithKakao } from "@/lib/kakao/api";
 
 /**
  * 가입 완료 결과. rejected 의 message 는 화면이 문구를 고를 때 부분 문자열로 찾는 값이다

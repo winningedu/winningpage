@@ -23,8 +23,8 @@
 //
 // goal-admin 앱의 리셋 버튼 UI 는 GoalStudentsAdmin 이 이 엔드포인트를 부른다.
 
-import { resetStudentBody } from "../../../../shared/goal/admin-students.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
+import { resetStudentBody } from "#shared/goal/admin-students.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { admin } from "../../../_lib/hono/admin.js";
 import { adminFactory } from "../../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";

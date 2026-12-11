@@ -1,7 +1,7 @@
 // 콘솔 읽기 목록 공용 도우미. 범위 안의 행을 끝까지 읽은 뒤 서버에서 이름을 가리고 나눈다.
 // Supabase(max_rows 1000)는 한 번에 1000행까지만 주므로 range 로 이어 읽는다.
 
-import type { PageQuery } from "../../../shared/console/students.js";
+import type { PageQuery } from "#shared/console/students.js";
 
 interface Paged<T> {
   total: number;

@@ -57,7 +57,7 @@ import {
   type gradesListResponse,
   gradeUpdateBody,
   type gradeWriteResponse,
-} from "../../../shared/goal/grades.js";
+} from "#shared/goal/grades.js";
 import { buildGoalDirectionReport } from "../../_lib/goal/directionReport.js";
 import { goalFail } from "../../_lib/goal/problem.js";
 import {

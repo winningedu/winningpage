@@ -1,14 +1,14 @@
 // 매출 및 결제 화면의 데이터 호출. 브라우저에서 supabase 를 직접 읽지 않고 /api/admin/revenue 로만 읽는다.
 
 import { queryOptions } from "@tanstack/react-query";
-import { api } from "@/lib/http/client";
 import {
   type RevenueQueryInput,
   type RevenueRow,
   revenueResponseSchema,
-} from "../../../../shared/revenue/contract.js";
-import { revenuePendingSchema } from "../../../../shared/revenue/pending.js";
-import { revenueServicesSchema } from "../../../../shared/revenue/services.js";
+} from "#shared/revenue/contract.js";
+import { revenuePendingSchema } from "#shared/revenue/pending.js";
+import { revenueServicesSchema } from "#shared/revenue/services.js";
+import { api } from "@/lib/http/client";
 
 export type { RevenueRow };
 

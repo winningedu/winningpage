@@ -8,7 +8,7 @@ import type { z } from "zod";
 import {
   serviceStatusQuerySchema,
   type serviceStatusResponseSchema,
-} from "../../../shared/console/service-status.js";
+} from "#shared/console/service-status.js";
 import { ymdIn } from "../../../src/lib/time/day.js";
 import { loadProfileNames, loadTenant } from "../../_lib/console/directory.js";
 import {

@@ -12,8 +12,8 @@ import {
   type KnowledgeTextField,
   MAX_DEDUPE_ITEMS,
   type NearMatch,
-} from "../../../shared/knowledge/contract.js";
-import type { DedupeBody } from "../../../shared/knowledge/request.js";
+} from "#shared/knowledge/contract.js";
+import type { DedupeBody } from "#shared/knowledge/request.js";
 
 export {
   BULK_KNOWLEDGE_TYPES,

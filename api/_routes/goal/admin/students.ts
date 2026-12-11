@@ -17,8 +17,8 @@ import {
   goalStudentParams,
   goalStudentsQuery,
   type goalStudentsResponse,
-} from "../../../../shared/goal/admin-students.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
+} from "#shared/goal/admin-students.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { getSchoolCutType } from "../../../../src/lib/goal/calc/index.js";
 import { ymdIn } from "../../../../src/lib/time/day.js";
 import { SECTION_PAGE_SIZE } from "../../../_lib/admin-sections/registry.js";

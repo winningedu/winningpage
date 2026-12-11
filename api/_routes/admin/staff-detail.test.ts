@@ -1,11 +1,8 @@
 // GET, PATCH /api/admin/staff/:profileId 계약 검증. 최고 관리자 전용 메뉴(adminMembers)다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { directoryRowSchema } from "../../../shared/staff/contract.js";
-import {
-  staffDetailSchema,
-  staffPatchBody,
-} from "../../../shared/staff/detail.js";
+import { directoryRowSchema } from "#shared/staff/contract.js";
+import { staffDetailSchema, staffPatchBody } from "#shared/staff/detail.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,

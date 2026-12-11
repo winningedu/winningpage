@@ -1,12 +1,12 @@
 import { useEffect, useMemo } from "react";
 import type { z } from "zod";
+import type { footerOperatorImagesItem } from "#shared/site/footer-operator-images.js";
 import { useAuth } from "@/context/AuthProvider";
 import {
   useFooterOperatorImages,
   useMatchedTenantIdList,
   useQueryErrorLog,
 } from "@/lib/site/hooks";
-import type { footerOperatorImagesItem } from "../../shared/site/footer-operator-images.js";
 
 export interface FooterOperatorImage {
   imageUrl: string;

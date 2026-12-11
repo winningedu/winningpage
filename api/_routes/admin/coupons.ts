@@ -22,7 +22,7 @@ import {
   rowIdParams,
   type UserSearch,
   userSearchQuery,
-} from "../../../shared/coupon/contract.js";
+} from "#shared/coupon/contract.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import {
   GRANT_ERRORS,

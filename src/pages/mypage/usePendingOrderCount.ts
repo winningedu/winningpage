@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { pendingOrderCountResponse } from "#shared/mypage/pending-order-count.js";
 import { api } from "@/lib/http/client";
-import { pendingOrderCountResponse } from "../../../shared/mypage/pending-order-count.js";
 import type { SessionUser } from "./useMyPageProfile";
 
 // 결제 대기 주문 건수, 주문 목록 조회는 paid/waiting_deposit 만 읽으므로

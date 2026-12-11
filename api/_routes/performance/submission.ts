@@ -73,7 +73,7 @@ import {
   type submissionFormResponse,
   submissionQuery,
   type submissionSaveResponse,
-} from "../../../shared/performance/submission.js";
+} from "#shared/performance/submission.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";

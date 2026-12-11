@@ -4,11 +4,8 @@
 // 하루의 경계는 보는 사람의 시간대(X-Time-Zone)다. 시간대가 없으면 400.
 
 import type { z } from "zod";
-import {
-  boardViewBody,
-  type boardViewResponse,
-} from "../../../shared/board/rows.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import { boardViewBody, type boardViewResponse } from "#shared/board/rows.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { createSupabaseViewerClient } from "../../_lib/board/viewerClient.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

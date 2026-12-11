@@ -13,7 +13,7 @@ import {
   LINK_CODE_ERROR,
   type linkCodeResponse,
   type reissueLinkCodeResponse,
-} from "../../../shared/mypage/link-code.js";
+} from "#shared/mypage/link-code.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

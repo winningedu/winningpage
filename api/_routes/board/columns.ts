@@ -2,7 +2,7 @@
 // RLS 거울: "Public can read active galleries", galleries_public_read (is_active = true 행만 anon) (supabase/migrations/20261123153447_utc_drop_legacy_kst.sql). 로그인 없이 읽고 활성 행만 준다. 관리자가 보던 비활성 행은 더 이상 이 화면에 나오지 않는다.
 
 import type { z } from "zod";
-import type { columnsResponse } from "../../../shared/board/columns.js";
+import type { columnsResponse } from "#shared/board/columns.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

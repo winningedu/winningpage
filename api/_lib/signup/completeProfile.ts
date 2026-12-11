@@ -6,7 +6,7 @@ import type { z } from "zod";
 import {
   type completeProfileBody,
   SIGNUP_PROFILE_ERROR,
-} from "../../../shared/signup/complete-profile.js";
+} from "#shared/signup/complete-profile.js";
 import { ProblemError } from "../hono/problem.js";
 import { createSupabaseUserClient } from "../supabaseUser.js";
 

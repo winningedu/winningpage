@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import type { MyChild } from "../../../../shared/mypage/children.js";
+import type { MyChild } from "#shared/mypage/children.js";
 import ChildCard from "./ChildCard";
 
 // 서비스 행마다 리포트 링크가 붙는지 검증한다(QA 시트 행210, 시안 3754-6765).

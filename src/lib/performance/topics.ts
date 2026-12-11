@@ -29,7 +29,7 @@ import type { z } from "zod";
 import {
   type RecommendTopicsBodyInput,
   recommendTopicsResponse,
-} from "../../../shared/performance/recommend-topics.js";
+} from "#shared/performance/recommend-topics.js";
 import { api } from "../http/client";
 import {
   entitlementDeniedMessage,

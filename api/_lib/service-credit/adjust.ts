@@ -8,7 +8,7 @@
 //     넣는다(DB 함수 fn_admin_deduct_service_credit, advisory 잠금 101 안에서).
 
 import type { z } from "zod";
-import type { adjustBody } from "../../../shared/service-credit/contract.js";
+import type { adjustBody } from "#shared/service-credit/contract.js";
 import { addMonthsIn, dayStartUtc, ymdIn } from "../../../src/lib/time/day.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { SERVICE_CREDIT_PROGRAMS } from "./programs.js";

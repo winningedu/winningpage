@@ -14,7 +14,7 @@ import type { z } from "zod";
 import {
   surveySearchQuery,
   type surveySearchResponse,
-} from "../../../shared/growth/survey-search.js";
+} from "#shared/growth/survey-search.js";
 import { searchSurveyNames } from "../../_lib/growth/surveySearch.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

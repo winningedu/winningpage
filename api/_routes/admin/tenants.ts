@@ -16,7 +16,7 @@ import {
   TENANT_PROBLEM_CODE,
   type TenantList,
   type TenantRow,
-} from "../../../shared/tenants/contract.js";
+} from "#shared/tenants/contract.js";
 import { SITES } from "../../../src/config/sites.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import { admin, userClient } from "../../_lib/hono/admin.js";

@@ -2,8 +2,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Context } from "hono";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import { SECTION_ERROR } from "../../../shared/sections/contract.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
+import { SECTION_ERROR } from "#shared/sections/contract.js";
 import { ProblemError } from "../hono/problem.js";
 import { RouteParamError } from "../hono/routeParam.js";
 import { VALIDATION_FAILED_MESSAGE } from "../httpResponse.js";

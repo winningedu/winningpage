@@ -2,7 +2,7 @@
 // 경계는 예전 tenants select RLS 와 같은 tenants 보기 권한이다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { tenantOptionsSchema } from "../../../shared/tenant-options/contract.js";
+import { tenantOptionsSchema } from "#shared/tenant-options/contract.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,

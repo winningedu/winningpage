@@ -6,6 +6,14 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
+import {
+  type AdmissionItem,
+  admissionResponseSchema,
+} from "#shared/console/admission-coaching.js";
+import {
+  type CounselStatus,
+  counselStatusResponseSchema,
+} from "#shared/console/counsel-status.js";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -17,14 +25,6 @@ import {
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { api } from "@/lib/http/client";
-import {
-  type AdmissionItem,
-  admissionResponseSchema,
-} from "../../../../shared/console/admission-coaching.js";
-import {
-  type CounselStatus,
-  counselStatusResponseSchema,
-} from "../../../../shared/console/counsel-status.js";
 import Chip from "../Chip";
 import { isAcademyOrg } from "../classLabel";
 import { dateOf } from "../date";

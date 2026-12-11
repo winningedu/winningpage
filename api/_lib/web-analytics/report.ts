@@ -6,8 +6,8 @@
 import type {
   WebAnalyticsRange,
   WebAnalyticsReport,
-} from "../../../shared/web-analytics/contract.js";
-import { WEB_ANALYTICS_EVENTS } from "../../../shared/web-analytics/events.js";
+} from "#shared/web-analytics/contract.js";
+import { WEB_ANALYTICS_EVENTS } from "#shared/web-analytics/events.js";
 import { dayRangeUtc } from "../../../src/lib/time/day.js";
 import { outboundFetch } from "../outbound.js";
 import { getEnv } from "../supabaseAdmin.js";

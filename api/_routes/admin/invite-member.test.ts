@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   inviteResultSchema,
   needsConfirmExtraSchema,
-} from "../../../shared/invite-member/contract.js";
+} from "#shared/invite-member/contract.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,

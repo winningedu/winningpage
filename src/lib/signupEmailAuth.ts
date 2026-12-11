@@ -41,7 +41,7 @@ import {
   EMAIL_STATE_ERROR,
   EMAIL_STATE_RATE_LIMITED_MESSAGE,
   emailStateResponseSchema,
-} from "../../shared/signup/email-state.js";
+} from "#shared/signup/email-state.js";
 import { clearAllDrafts } from "./diagnosisDraft";
 import { ApiError, api } from "./http/client";
 import { supabase } from "./supabase";

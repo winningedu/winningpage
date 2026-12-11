@@ -4,6 +4,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { studentDetailResponseSchema } from "#shared/console/students/detail.js";
+import { flagResponseSchema } from "#shared/console/students/flag.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
@@ -18,8 +20,6 @@ import {
 } from "@/components/ui/table";
 import { api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import { studentDetailResponseSchema } from "../../../../shared/console/students/detail.js";
-import { flagResponseSchema } from "../../../../shared/console/students/flag.js";
 import { daysAgoText } from "../date";
 import { CONSOLE_BASE } from "../menu";
 import Notice from "../Notice";

@@ -2,7 +2,7 @@
 // 계정이 있는 교사만, 학교 관리자 먼저 이어서 학년과 반 순으로 싣는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { accountsResponseSchema } from "../../../../shared/console/teachers/accounts.js";
+import { accountsResponseSchema } from "#shared/console/teachers/accounts.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {

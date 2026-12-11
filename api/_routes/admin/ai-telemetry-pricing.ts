@@ -11,7 +11,7 @@
 import {
   type PricingSaved,
   pricingBody,
-} from "../../../shared/ai-telemetry/contract.js";
+} from "#shared/ai-telemetry/contract.js";
 import { AI_MODEL_PRICING_SETTING_KEY } from "../../_lib/ai/telemetry/pricing.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";

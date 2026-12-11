@@ -2,7 +2,7 @@
 // 브라우저는 이 이름을 만들지 않는다(서버가 정하고 돌려준다).
 
 import type { Context } from "hono";
-import { UPLOAD_ERROR } from "../../../shared/uploads/preview.js";
+import { UPLOAD_ERROR } from "#shared/uploads/preview.js";
 import { uploadRulesFor } from "../admin-sections/uploadRules.js";
 import { ProblemError } from "../hono/problem.js";
 import { RouteParamError } from "../hono/routeParam.js";

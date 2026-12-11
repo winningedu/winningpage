@@ -13,7 +13,7 @@ import type { z } from "zod";
 import {
   schoolStudentBody,
   type schoolStudentResponseSchema,
-} from "../../../shared/signup/school-student.js";
+} from "#shared/signup/school-student.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

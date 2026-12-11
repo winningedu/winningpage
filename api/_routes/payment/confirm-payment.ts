@@ -31,7 +31,7 @@ import {
   CONFIRM_PAYMENT_CODE,
   confirmPaymentBody,
   type confirmPaymentResponse,
-} from "../../../shared/payment/confirm-payment.js";
+} from "#shared/payment/confirm-payment.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";
 import {

@@ -69,7 +69,7 @@ vi.mock("../../_lib/goal/repo.js", () => ({
   },
 }));
 
-import { reportResponse } from "../../../shared/goal/report.js";
+import { reportResponse } from "#shared/goal/report.js";
 import { snapshotBounds } from "../../_lib/goal/growthReport.js";
 import { callGoal } from "../../_lib/goal/route.testkit.js";
 

@@ -14,7 +14,7 @@ import {
   type SettlementMonthlyResponse,
   settlementCloseParams,
   settlementDailyQuery,
-} from "../../../shared/revenue/settlement.js";
+} from "#shared/revenue/settlement.js";
 import { addDaysYmd, ymdIn } from "../../../src/lib/time/day.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";

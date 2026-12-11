@@ -1,16 +1,16 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { z } from "zod";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
+import {
+  type confirmPaymentBody,
+  confirmPaymentResponse,
+} from "#shared/payment/confirm-payment.js";
 import { trackEvent } from "@/lib/analytics";
 import { clearCart } from "@/lib/cart";
 import { ApiError, api, hasSession } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
 import { queryClient } from "@/lib/queryClient";
-import { PROBLEM_CODE } from "../../shared/http/codes.js";
-import {
-  type confirmPaymentBody,
-  confirmPaymentResponse,
-} from "../../shared/payment/confirm-payment.js";
 
 // 결제 수단별 정보. 계약(shared/payment/confirm-payment.ts)의 승인 응답에서 뽑는다.
 // 가상계좌 refundReceiveAccount 는 결제 시점에 구매자가 미리 입력한 환불계좌다(토스 결제위젯이 요청하도록

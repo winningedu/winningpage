@@ -2,7 +2,7 @@
 // 값이 기록에서 왔는지(record), 학생이 쓴 것인지(student)는 서버가 결정론으로 가른다.
 
 import type { z } from "zod";
-import type { analyzeRunResponse } from "../../../../shared/selfeval/analyze.js";
+import type { analyzeRunResponse } from "#shared/selfeval/analyze.js";
 import { classifyFieldSources, mergeStudentEdits } from "../analysisSources.js";
 import { detectConflicts, resolveConflict } from "../conflict.js";
 import {

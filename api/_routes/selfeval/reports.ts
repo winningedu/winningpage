@@ -24,10 +24,10 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
-import { SELFEVAL_ERROR } from "../../../shared/selfeval/contract.js";
-import type { entryResponseSchema } from "../../../shared/selfeval/reports.js";
-import { reportsQuery } from "../../../shared/selfeval/reports.js";
-import type { sessionDetailResponseSchema } from "../../../shared/selfeval/session.js";
+import { SELFEVAL_ERROR } from "#shared/selfeval/contract.js";
+import type { entryResponseSchema } from "#shared/selfeval/reports.js";
+import { reportsQuery } from "#shared/selfeval/reports.js";
+import type { sessionDetailResponseSchema } from "#shared/selfeval/session.js";
 import { completePlanItemFromProgram } from "../../_lib/growth/plan/complete.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

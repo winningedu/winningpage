@@ -1,6 +1,6 @@
 // api/growth/collect 가 쓰는 DB 조회와 갱신 보조. 핸들러에서 분리한 얇은 계층이다.
 
-import type { AggregateInput } from "../../../../shared/growth/collect.js";
+import type { AggregateInput } from "#shared/growth/collect.js";
 import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
 import { must } from "../../db/must.js";
 import type { Db } from "../../types.js";

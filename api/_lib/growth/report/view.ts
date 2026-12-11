@@ -2,7 +2,7 @@
 // api/_routes/growth/reports.ts 가 행을 읽어 이 모듈로 응답 본문을 만든다.
 
 import type { z } from "zod";
-import type { lastTerminalSchema } from "../../../../shared/growth/reports.js";
+import type { lastTerminalSchema } from "#shared/growth/reports.js";
 import type { Tables } from "../../../../src/types/database.types.js";
 import { AXES, AXIS_NAMES, weakestAxis } from "../axes.js";
 import { type OverviewInput, overviewCards } from "../sections.js";

@@ -101,7 +101,7 @@ import type { z } from "zod";
 import {
   analyzeGuideBody,
   type analyzeGuideResponse,
-} from "../../../shared/performance/analyze-guide.js";
+} from "#shared/performance/analyze-guide.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
 import { callVision, PERFORMANCE_MODEL } from "../../_lib/ai/gemini.js";

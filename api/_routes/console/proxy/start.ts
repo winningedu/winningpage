@@ -5,12 +5,12 @@
 // 읽기 전용 사유는 view 권한으로도 연다(결정 116, Q10). fn_console_actor 와 같은 술어다.
 
 import type { z } from "zod";
-import { CONSOLE_ERROR } from "../../../../shared/console/contract.js";
+import { CONSOLE_ERROR } from "#shared/console/contract.js";
 import {
   proxyStartRequestSchema,
   type proxyStartResponseSchema,
-} from "../../../../shared/console/proxy/start.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
+} from "#shared/console/proxy/start.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import {
   hasProxyEditPermission,

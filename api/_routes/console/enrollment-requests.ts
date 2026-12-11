@@ -7,7 +7,7 @@ import type { z } from "zod";
 import {
   requestsQuerySchema,
   type requestsResponseSchema,
-} from "../../../shared/console/enrollment-requests.js";
+} from "#shared/console/enrollment-requests.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import type { Tables } from "../../../src/types/database.types.js";

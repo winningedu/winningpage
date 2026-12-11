@@ -6,7 +6,7 @@
 // 계약은 shared/diagnosis/student-name.ts.
 
 import type { z } from "zod";
-import type { studentNameResponse } from "../../../shared/diagnosis/student-name.js";
+import type { studentNameResponse } from "#shared/diagnosis/student-name.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

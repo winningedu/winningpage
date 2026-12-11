@@ -9,7 +9,7 @@ import type {
   ConsoleClass,
   ConsoleMe,
   meResponseSchema,
-} from "../../../shared/console/me.js";
+} from "#shared/console/me.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { RpcError } from "../../_lib/console/teacherAccounts.js";
 import { consoleAuth } from "../../_lib/hono/console.js";

@@ -28,7 +28,7 @@ import {
   LOOKUP_CHILD_CODE,
   lookupChildBody,
   type lookupChildResponse,
-} from "../../../shared/account/lookup-child.js";
+} from "#shared/account/lookup-child.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import {

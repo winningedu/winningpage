@@ -26,7 +26,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-import { selfevalSessionsPage } from "../../../shared/selfeval-session/contract.js";
+import { selfevalSessionsPage } from "#shared/selfeval-session/contract.js";
 import { app } from "../app.js";
 
 const handler = { app, path: "/api/admin/selfeval-sessions" };

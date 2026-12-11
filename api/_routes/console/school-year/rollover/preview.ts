@@ -9,7 +9,7 @@
 import {
   MAX_ROWS,
   previewRequestSchema,
-} from "../../../../../shared/console/school-year/rollover/preview.js";
+} from "#shared/console/school-year/rollover/preview.js";
 import type { Tables } from "../../../../../src/types/database.types.js";
 import {
   loadClassIndex,

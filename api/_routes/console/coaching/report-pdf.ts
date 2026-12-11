@@ -9,11 +9,11 @@
 // 진입 함수 api/report-pdf.ts 가 이 앱을 루트 앱에 붙인다(Chromium 메모리 분리와 60초 한도, vercel.json rewrite).
 // 오류 모양과 한도는 api/_lib/pdf/route.ts 와 같다: 폼 요청은 HTML 오류 페이지, 그 밖은 problem.
 
-import { coachingReportPdfBodySchema } from "../../../../shared/console/coaching/report-pdf.js";
-import { COACHING_ERROR } from "../../../../shared/console/contract.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
-import { zodIssuesToErrors } from "../../../../shared/http/problem.js";
-import { REPORT_PDF_ERROR } from "../../../../shared/report-pdf/contract.js";
+import { coachingReportPdfBodySchema } from "#shared/console/coaching/report-pdf.js";
+import { COACHING_ERROR } from "#shared/console/contract.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
+import { zodIssuesToErrors } from "#shared/http/problem.js";
+import { REPORT_PDF_ERROR } from "#shared/report-pdf/contract.js";
 import { ymdIn } from "../../../../src/lib/time/day.js";
 import { isValidTimeZone } from "../../../../src/lib/time/zone.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";

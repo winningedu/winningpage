@@ -6,7 +6,7 @@ import {
   analysisSchema,
   generationReportViewSchema,
   verificationReportViewSchema,
-} from "../../../shared/selfeval/session.js";
+} from "#shared/selfeval/session.js";
 import type { QuotaSnapshot } from "../serviceAccess.js";
 import { tenantReasonExtra } from "../tenantUsage.js";
 import { MAX_REGENERATIONS } from "./constants.js";

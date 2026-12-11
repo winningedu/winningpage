@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sessionBasicsSchema } from "../../../shared/selfeval/session.js";
+import { sessionBasicsSchema } from "#shared/selfeval/session.js";
 import {
   applySessionPatch,
   buildSessionPatch,

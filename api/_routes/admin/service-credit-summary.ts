@@ -15,7 +15,7 @@ import {
   SERVICE_CREDIT_ERROR,
   type ServiceCreditSummary,
   summaryQuery,
-} from "../../../shared/service-credit/contract.js";
+} from "#shared/service-credit/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

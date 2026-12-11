@@ -2,7 +2,7 @@
 // 담당 학급마다 한 줄, 담임 없는 학급은 teacher null, 학교 관리자만 읽는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { listResponseSchema } from "../../../../shared/console/teachers/list.js";
+import { listResponseSchema } from "#shared/console/teachers/list.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {

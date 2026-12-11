@@ -15,7 +15,7 @@ import type { z } from "zod";
 import {
   consentEnrollmentBody,
   type consentEnrollmentResponse,
-} from "../../../shared/checkout/consent-enrollment.js";
+} from "#shared/checkout/consent-enrollment.js";
 import {
   CONSENT_PROBLEMS,
   rpcProblem,

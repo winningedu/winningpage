@@ -3,7 +3,7 @@
 
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createFactory } from "hono/factory";
-import type { AdminAuditAction } from "../../../shared/access-log/contract.js";
+import type { AdminAuditAction } from "#shared/access-log/contract.js";
 import type { readEffectivePermissions } from "../adminPermission.js";
 import type { ResolvedConsoleActor } from "../console/actor.js";
 import type { UserEnv } from "../types.js";

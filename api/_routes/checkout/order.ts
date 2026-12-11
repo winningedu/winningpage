@@ -8,11 +8,11 @@
 //   200 { order, items, coupon_discount_amount }   400 VALIDATION_FAILED   401 UNAUTHENTICATED   404 ORDER_NOT_FOUND   500
 
 import type { z } from "zod";
-import { CHECKOUT_CODE } from "../../../shared/checkout/codes.js";
+import { CHECKOUT_CODE } from "#shared/checkout/codes.js";
 import {
   checkoutOrderQuery,
   type checkoutOrderResponse,
-} from "../../../shared/checkout/order.js";
+} from "#shared/checkout/order.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

@@ -50,11 +50,11 @@
 // _lib/growth/report/advance 에, 판단 로직은 _lib/growth/report/reportBody 에 있고 거기서 검증한다.
 
 import type { z } from "zod";
-import { GROWTH_ERROR } from "../../../shared/growth/contract.js";
+import { GROWTH_ERROR } from "#shared/growth/contract.js";
 import {
   reportStepBody,
   type stepResponseSchema,
-} from "../../../shared/growth/report.js";
+} from "#shared/growth/report.js";
 import { callStructured } from "../../_lib/ai/gemini.js";
 import { advanceStep } from "../../_lib/growth/report/advance.js";
 import {

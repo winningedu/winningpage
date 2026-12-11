@@ -2,7 +2,7 @@
 // 생성 성공이 첫 차감 시점이다. 재생성은 최대 3회이고, 기존 생성본이 있을 때만 횟수를 올린다.
 
 import type { z } from "zod";
-import type { writeGenerateResponse } from "../../../../shared/selfeval/write.js";
+import type { writeGenerateResponse } from "#shared/selfeval/write.js";
 import { MAX_REGENERATIONS } from "../constants.js";
 import {
   type Db,

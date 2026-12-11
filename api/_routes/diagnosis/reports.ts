@@ -9,7 +9,7 @@ import type { z } from "zod";
 import {
   reportsQuery,
   type reportsResponse,
-} from "../../../shared/diagnosis/reports.js";
+} from "#shared/diagnosis/reports.js";
 import { canReadDiagnosisReports } from "../../_lib/diagnosis/reportAccess.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

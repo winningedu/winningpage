@@ -1,13 +1,13 @@
 // 지식 DB 엑셀 일괄 등록 화면의 판단 순수 함수. 컴포넌트(BulkPanel.tsx)는
 // 상태와 호출 순서만 들고, 무엇을 반영할지는 여기서 정한다.
 
+import type { KnowledgeBulkInput } from "#shared/knowledge/request.js";
 import {
   type BulkKnowledgeType,
   type DedupeItem,
   type DedupeResult,
   KNOWLEDGE_TEXT_FIELDS,
 } from "../../../../../api/_lib/knowledge/dedupe.js";
-import type { KnowledgeBulkInput } from "../../../../../shared/knowledge/request.js";
 import type { KnowledgeParseResult } from "./types";
 
 export type BulkRequest = KnowledgeBulkInput;

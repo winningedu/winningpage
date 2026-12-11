@@ -13,7 +13,7 @@ import {
   createGroupRequestSchema,
   type createGroupResponseSchema,
   type groupsResponseSchema,
-} from "../../../shared/console/groups.js";
+} from "#shared/console/groups.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
 import {

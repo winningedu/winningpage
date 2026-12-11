@@ -4,8 +4,8 @@ import {
   CREATE_SERVICE_TICKET_CODE,
   createServiceTicketBody,
   type createServiceTicketResponse,
-} from "../../../shared/account/create-service-ticket.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+} from "#shared/account/create-service-ticket.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

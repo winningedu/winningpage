@@ -11,6 +11,14 @@ import {
   useParams,
   useSearchParams,
 } from "react-router";
+import type { MemberRow } from "#shared/members/contract.js";
+import type {
+  MemberLinks,
+  MemberMessages,
+  MemberOrders,
+  MemberRefunds,
+  MemberServices,
+} from "#shared/members/detail.js";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card as UiCard } from "@/components/ui/card";
@@ -71,14 +79,6 @@ import { useUnsavedGuard } from "@/pages/admin/shared/useUnsavedGuard";
 import MoveStudentForm, {
   type MoveTarget,
 } from "@/pages/admin/tenants/MoveStudentForm";
-import type { MemberRow } from "../../../../shared/members/contract";
-import type {
-  MemberLinks,
-  MemberMessages,
-  MemberOrders,
-  MemberRefunds,
-  MemberServices,
-} from "../../../../shared/members/detail";
 
 interface PayPaneProps {
   orders: OrderRow[];

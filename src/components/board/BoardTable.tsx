@@ -1,7 +1,6 @@
 import { Link } from "react-router";
-
+import type { BoardRow } from "#shared/board/rows.js";
 import Chip from "@/components/Chip";
-import type { BoardRow } from "../../../shared/board/rows.js";
 
 interface BoardTableProps {
   /** **현재 페이지에 표시할 행만** 넘긴다(= paginate() 의 pageRows). raw supabase row 그대로. */

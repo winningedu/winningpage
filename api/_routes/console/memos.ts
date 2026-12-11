@@ -9,14 +9,14 @@
 // 같은 내용이면 저장된 메모를 그대로 돌려주고 감사 로그는 더하지 않으며, 내용이 다르면 422 IDEMPOTENCY_KEY_MISMATCH 다(Idempotency-Key 와 같은 규칙). 범위 밖 학생은 404.
 
 import type { z } from "zod";
-import { MEMO_ERROR } from "../../../shared/console/contract.js";
+import { MEMO_ERROR } from "#shared/console/contract.js";
 import {
   memoSaveRequestSchema,
   type memoSaveResponseSchema,
   memosQuerySchema,
   type memosResponseSchema,
-} from "../../../shared/console/memos.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+} from "#shared/console/memos.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
 import { loadTenant } from "../../_lib/console/directory.js";
 import { requireScopedEnrollment } from "../../_lib/console/studentScope.js";

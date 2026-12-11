@@ -3,6 +3,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { z } from "zod";
+import { numberTakenSchema } from "#shared/console/contract.js";
+import {
+  type decideRequestSchema,
+  decideResponseSchema,
+} from "#shared/console/enrollment-requests/decide.js";
+import {
+  type PendingRequest,
+  requestsResponseSchema,
+} from "#shared/console/enrollment-requests.js";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -15,15 +24,6 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ApiError, api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import { numberTakenSchema } from "../../../../shared/console/contract.js";
-import {
-  type decideRequestSchema,
-  decideResponseSchema,
-} from "../../../../shared/console/enrollment-requests/decide.js";
-import {
-  type PendingRequest,
-  requestsResponseSchema,
-} from "../../../../shared/console/enrollment-requests.js";
 import Chip from "../Chip";
 import { PENDING_COUNT_KEY } from "../ConsoleLayout";
 import EmptyMessage from "../EmptyMessage";

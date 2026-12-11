@@ -31,7 +31,7 @@ import {
   type planTasksListResponse,
   planTasksQuery,
   planTaskUpdateBody,
-} from "../../../shared/goal/plan-tasks.js";
+} from "#shared/goal/plan-tasks.js";
 import { goalFail } from "../../_lib/goal/problem.js";
 import {
   buildPlanTaskPayload,

@@ -1,7 +1,7 @@
 // POST /api/console/proxy/start 계약 검증. 관리자 클라이언트는 createSupabaseAdmin 모킹으로 바꿔 끼운다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { proxyStartResponseSchema } from "../../../../shared/console/proxy/start.js";
+import { proxyStartResponseSchema } from "#shared/console/proxy/start.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 
 const state = vi.hoisted(() => ({

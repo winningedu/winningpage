@@ -10,7 +10,7 @@ import type { z } from "zod";
 import {
   decideRequestSchema,
   type decideResponseSchema,
-} from "../../../../shared/console/enrollment-requests/decide.js";
+} from "#shared/console/enrollment-requests/decide.js";
 import { allInOrder } from "../../../../src/lib/concurrency/allInOrder.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { loadSlotLabel } from "../../../_lib/console/directory.js";

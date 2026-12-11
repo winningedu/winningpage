@@ -21,7 +21,7 @@ vi.mock("../../_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: () => null,
 }));
 
-import { titlesResponse } from "../../../shared/knowledge-item/contract.js";
+import { titlesResponse } from "#shared/knowledge-item/contract.js";
 import { app } from "../app.js";
 
 const handler = { app, path: "/api/admin/knowledge-items/titles" };

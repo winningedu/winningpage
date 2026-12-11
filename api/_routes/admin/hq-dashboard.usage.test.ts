@@ -2,7 +2,7 @@
 // 이번 달, 이번 학기 쓴 횟수와 한도 다 쓴 학생 수. 수치는 fn_hq_tenant_usage 가 정본이다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { hqUsageSchema } from "../../../shared/hq-dashboard/contract.js";
+import { hqUsageSchema } from "#shared/hq-dashboard/contract.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,

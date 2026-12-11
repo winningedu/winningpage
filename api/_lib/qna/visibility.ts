@@ -2,7 +2,7 @@
 // 목록에서는 비밀글도 실제 제목과 자물쇠를 보이고, 미게시 글은 작성자 본인에게만 내려간다(라우트가 거른다).
 // 응답으로 나가는 모양은 이 파일이 만든다. author_id, 관리자 칸, 가리기 전 원문은 여기서 골라 담지 않으므로 응답에 실리지 않는다.
 
-import type { QnaPostDetail, QnaPostList } from "../../../shared/qna/posts.js";
+import type { QnaPostDetail, QnaPostList } from "#shared/qna/posts.js";
 import { maskName } from "../console/maskName.js";
 import type { QnaAttachment, QnaPost } from "./types.js";
 

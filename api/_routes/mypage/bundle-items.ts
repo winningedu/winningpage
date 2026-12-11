@@ -11,7 +11,7 @@ import type { z } from "zod";
 import {
   bundleItemsQuery,
   type bundleItemsResponse,
-} from "../../../shared/mypage/bundle-items.js";
+} from "#shared/mypage/bundle-items.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

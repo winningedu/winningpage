@@ -1,7 +1,7 @@
 // POST /api/console/proxy/end 계약 검증. 관리자 클라이언트는 createSupabaseAdmin 모킹으로 바꿔 끼운다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { proxyEndResponseSchema } from "../../../../shared/console/proxy/end.js";
+import { proxyEndResponseSchema } from "#shared/console/proxy/end.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 
 const state = vi.hoisted(() => ({

@@ -16,7 +16,7 @@ import {
   CONSULT_REQUEST_ERROR,
   createConsultRequestBody,
   type createConsultRequestResponseSchema,
-} from "../../../shared/apply/create-consult-request.js";
+} from "#shared/apply/create-consult-request.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { notifyConsultReceived } from "../../_lib/consult/notify.js";
 import { USAGE_GUIDE_SERVICE_OPTIONS } from "../../_lib/consult/usageGuideServices.js";

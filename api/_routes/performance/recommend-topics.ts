@@ -60,7 +60,7 @@ import type { z } from "zod";
 import {
   recommendTopicsBody,
   type recommendTopicsResponse,
-} from "../../../shared/performance/recommend-topics.js";
+} from "#shared/performance/recommend-topics.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";

@@ -1,13 +1,13 @@
 import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
+import { MENTOR_APPLICATION_STATUS_OPTIONS } from "#shared/mentor-application/status.js";
 import { ApiError } from "@/lib/http/client";
 import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
 import { normalizeArray } from "@/pages/admin/shared/csvExport";
 import { ActionButton, Field, Select } from "@/pages/admin/shared/formFields";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
-import { MENTOR_APPLICATION_STATUS_OPTIONS } from "../../../../shared/mentor-application/status.js";
 import {
   reportMentorError,
   useLoadErrorToast,

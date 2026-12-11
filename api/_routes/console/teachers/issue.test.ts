@@ -1,7 +1,7 @@
 // POST /api/console/teachers/issue 계약 검증(W16b). 가짜 service_role 클라이언트는 consoleTestKit.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { issueResponseSchema } from "../../../../shared/console/teachers/issue.js";
+import { issueResponseSchema } from "#shared/console/teachers/issue.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {

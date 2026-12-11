@@ -6,6 +6,19 @@ import {
 } from "@tanstack/react-query";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import * as XLSX from "xlsx";
+import {
+  type ActiveYearInput,
+  activeYearSchema,
+  type GuidelinesBulkInput,
+  guidelinesBulkSchema,
+  RESULTS_BULK_MAX_ITEMS,
+  RESULTS_PAGE_SIZE,
+  type ResultsBulkInput,
+  type ResultsRowsQueryInput,
+  resultsBulkSchema,
+  resultsCountSchema,
+  resultsRowsSchema,
+} from "#shared/admission/contract.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -30,19 +43,6 @@ import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
 import { pad2, triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
-import {
-  type ActiveYearInput,
-  activeYearSchema,
-  type GuidelinesBulkInput,
-  guidelinesBulkSchema,
-  RESULTS_BULK_MAX_ITEMS,
-  RESULTS_PAGE_SIZE,
-  type ResultsBulkInput,
-  type ResultsRowsQueryInput,
-  resultsBulkSchema,
-  resultsCountSchema,
-  resultsRowsSchema,
-} from "../../../../shared/admission/contract.js";
 import { chunkItemsBySize } from "./chunkItems";
 
 interface AdmissionListSummaryProps {

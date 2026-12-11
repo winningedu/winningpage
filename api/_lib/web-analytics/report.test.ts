@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, expectTypeOf, test, vi } from "vitest";
 const track = vi.hoisted(() => vi.fn());
 vi.mock("@vercel/analytics", () => ({ track }));
 
-import { WEB_ANALYTICS_EVENTS } from "../../../shared/web-analytics/events.js";
+import { WEB_ANALYTICS_EVENTS } from "#shared/web-analytics/events.js";
 import {
   type AnalyticsEventMap,
   trackEvent,

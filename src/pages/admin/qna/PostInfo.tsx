@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
-import { formatDateTime } from "@/lib/time/format";
-import { Field, Select } from "@/pages/admin/shared/formFields";
-import type { AdminQnaDetail } from "../../../../shared/qna/admin.js";
+import type { AdminQnaDetail } from "#shared/qna/admin.js";
 import {
   KIND_LABEL,
   ORG_TYPE_LABEL,
   STATUS_LABEL,
-} from "../../../../shared/qna/labels.js";
-import { QNA_INTRO_STATUSES } from "../../../../shared/qna/posts.js";
+} from "#shared/qna/labels.js";
+import { QNA_INTRO_STATUSES } from "#shared/qna/posts.js";
+import { formatDateTime } from "@/lib/time/format";
+import { Field, Select } from "@/pages/admin/shared/formFields";
 import { useQnaAssignees } from "./api";
 import Section from "./Section";
 import UnpublishButton from "./UnpublishButton";

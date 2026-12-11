@@ -5,7 +5,7 @@
 
 import { createHash } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { MAX_PASSWORD_LENGTH } from "../../../shared/auth/login.js";
+import { MAX_PASSWORD_LENGTH } from "#shared/auth/login.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { getEnv } from "../supabaseAdmin.js";
 

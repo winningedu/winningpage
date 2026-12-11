@@ -2,7 +2,7 @@
 // 목표 실행률 평균(goalRate.ts 계산, 달성율이 없는 학생은 뺌, 결정 62).
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { hqTenantsSchema } from "../../../shared/hq-dashboard/contract.js";
+import { hqTenantsSchema } from "#shared/hq-dashboard/contract.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,

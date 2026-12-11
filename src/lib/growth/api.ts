@@ -15,19 +15,19 @@ import {
   collectSummaryResponseSchema,
   extractResponseSchema,
   uploadUrlResponseSchema,
-} from "../../../shared/growth/collect.js";
-import { planResponseSchema } from "../../../shared/growth/plan.js";
-import { planItemResponseSchema } from "../../../shared/growth/plan-item.js";
-import { stepResponseSchema } from "../../../shared/growth/report.js";
+} from "#shared/growth/collect.js";
+import { planResponseSchema } from "#shared/growth/plan.js";
+import { planItemResponseSchema } from "#shared/growth/plan-item.js";
+import { stepResponseSchema } from "#shared/growth/report.js";
 import {
   childReportsListResponseSchema,
   reportDetailResponseSchema,
   reportsListResponseSchema,
-} from "../../../shared/growth/reports.js";
+} from "#shared/growth/reports.js";
 import {
   surveyBootstrapResponseSchema,
   surveySaveResponseSchema,
-} from "../../../shared/growth/survey.js";
+} from "#shared/growth/survey.js";
 import { requestJson } from "./request";
 import type {
   ChildReportsList,

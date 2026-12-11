@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { useState } from "react";
+import type {
+  SettlementDailyQuery,
+  SettlementDay,
+} from "#shared/revenue/settlement.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -22,10 +26,6 @@ import { ActionButton, Field, Select } from "@/pages/admin/shared/formFields";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import type {
-  SettlementDailyQuery,
-  SettlementDay,
-} from "../../../../shared/revenue/settlement.js";
 import { closeSettlement, settlementDailyQuery, settlementKeys } from "./api";
 
 // ---------------------------------------------------------------------------

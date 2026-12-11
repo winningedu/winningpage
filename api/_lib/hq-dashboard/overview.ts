@@ -3,7 +3,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
-import type { hqTenantRowSchema } from "../../../shared/hq-dashboard/contract.js";
+import type { hqTenantRowSchema } from "#shared/hq-dashboard/contract.js";
 import type { Database } from "../../../src/types/database.types.js";
 import { loadGoalStatus } from "../console/goalStatus.js";
 import { fetchAllRows } from "../console/paging.js";

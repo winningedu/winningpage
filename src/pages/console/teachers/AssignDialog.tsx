@@ -4,12 +4,12 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { api } from "@/lib/http/client";
 import {
   type AssignmentsRequest,
   assignmentsResponseSchema,
-} from "../../../../shared/console/teachers/assignments.js";
+} from "#shared/console/teachers/assignments.js";
+import { Button } from "@/components/ui/button";
+import { api } from "@/lib/http/client";
 import Notice from "../Notice";
 import { useGradeLabel, useIsAcademy } from "../useConsoleMe";
 import { useGroups } from "../useGroups";

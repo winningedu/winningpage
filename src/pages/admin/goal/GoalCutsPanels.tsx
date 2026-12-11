@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type ChangeEvent, useRef, useState } from "react";
 import * as XLSX from "xlsx";
+import type { GoalBackfillYearMode } from "#shared/goal/admin-cuts.js";
 import { Button } from "@/components/ui/button";
 import {
   TableBody,
@@ -22,7 +23,6 @@ import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
 import { pad2, triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
-import type { GoalBackfillYearMode } from "../../../../shared/goal/admin-cuts";
 import {
   applyBackfill,
   type BackfillPreview,

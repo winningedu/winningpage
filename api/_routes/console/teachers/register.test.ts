@@ -1,7 +1,7 @@
 // POST /api/console/teachers/register 계약 검증(W14b). 가짜 service_role 클라이언트는 consoleTestKit.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { registerResponseSchema } from "../../../../shared/console/teachers/register.js";
+import { registerResponseSchema } from "#shared/console/teachers/register.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {

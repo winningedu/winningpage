@@ -3,7 +3,7 @@
 // 선점하면 claimed_at 에 시각을 넣고, 신선한 선점이 있으면 다른 요청은 잡지 못한다.
 // 단계 예산보다 오래된 선점은 중단된 요청으로 보고 다시 잡을 수 있다. 끝내면 claimed_at 을 비운다.
 
-import { reportPayloadSchema } from "../../../../shared/selfeval/report.js";
+import { reportPayloadSchema } from "#shared/selfeval/report.js";
 import type { Tables } from "../../../../src/types/database.types.js";
 import { must } from "../../db/must.js";
 import type { Db } from "../../types.js";

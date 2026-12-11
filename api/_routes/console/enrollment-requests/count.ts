@@ -4,7 +4,7 @@
 // 학교 관리자와 본사 대행은 기관 전체를 센다. 숫자만 돌려주므로 감사 로그는 남기지 않는다.
 
 import type { z } from "zod";
-import type { countResponseSchema } from "../../../../shared/console/enrollment-requests/count.js";
+import type { countResponseSchema } from "#shared/console/enrollment-requests/count.js";
 import { consoleAuth } from "../../../_lib/hono/console.js";
 import { consoleFactory } from "../../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../../_lib/hono/problem.js";

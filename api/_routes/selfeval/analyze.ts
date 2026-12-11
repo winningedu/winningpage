@@ -21,9 +21,9 @@ import type { z } from "zod";
 import type {
   analyzeEditResponse,
   analyzeRunResponse,
-} from "../../../shared/selfeval/analyze.js";
-import { analyzeBody } from "../../../shared/selfeval/analyze.js";
-import { SELFEVAL_ERROR } from "../../../shared/selfeval/contract.js";
+} from "#shared/selfeval/analyze.js";
+import { analyzeBody } from "#shared/selfeval/analyze.js";
+import { SELFEVAL_ERROR } from "#shared/selfeval/contract.js";
 import { callStructured } from "../../_lib/ai/gemini.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

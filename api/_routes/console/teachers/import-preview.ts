@@ -8,7 +8,7 @@ import type { z } from "zod";
 import {
   importPreviewRequestSchema,
   type importPreviewResponseSchema,
-} from "../../../../shared/console/teachers/import-preview.js";
+} from "#shared/console/teachers/import-preview.js";
 import { previewTeacherImport } from "../../../_lib/console/teacherImport.js";
 import { consoleAuth } from "../../../_lib/hono/console.js";
 import { consoleFactory } from "../../../_lib/hono/factory.js";

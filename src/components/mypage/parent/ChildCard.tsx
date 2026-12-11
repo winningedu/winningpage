@@ -20,7 +20,7 @@
 //    수락 전(pending)에는 볼 것이 없으므로 카드 전체가 안내 문구로 대체된다.
 
 import { Link } from "react-router";
-import type { MyChild } from "../../../../shared/mypage/children.js";
+import type { MyChild } from "#shared/mypage/children.js";
 import { lastUsableDay } from "../../../lib/time/format";
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover";
 

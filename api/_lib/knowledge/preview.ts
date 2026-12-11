@@ -7,8 +7,8 @@ import {
   SEARCH_PREVIEW_MAX_LIMIT,
   type SearchPreviewItem,
   type SearchPreviewMode,
-} from "../../../shared/knowledge/contract.js";
-import type { SearchPreviewBody } from "../../../shared/knowledge/request.js";
+} from "#shared/knowledge/contract.js";
+import type { SearchPreviewBody } from "#shared/knowledge/request.js";
 import {
   buildKnowledgeKeywordQueryFor,
   getBaseGradeForRpc,

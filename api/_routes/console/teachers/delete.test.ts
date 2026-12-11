@@ -1,7 +1,7 @@
 // POST /api/console/teachers/delete 계약 검증. DB 삭제를 먼저 커밋하고 Auth 사용자 삭제는 그 뒤에 한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { deleteResponseSchema } from "../../../../shared/console/teachers/delete.js";
+import { deleteResponseSchema } from "#shared/console/teachers/delete.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {

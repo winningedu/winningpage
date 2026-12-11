@@ -1,6 +1,7 @@
 // 환불 신청 반려(REV-02#6). 반려 사유를 묻고 기본 글은 "환불 규정에 부합하지 않음"이다. 비우면 서버가 "사유 미입력"으로 저장한다.
 
 import { useState } from "react";
+import { REJECT_REASON_MAX } from "#shared/refund/contract.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,7 +12,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { REJECT_REASON_MAX } from "../../../../shared/refund/contract.js";
 
 interface RefundRejectDialogProps {
   pending: boolean;

@@ -16,8 +16,8 @@ import {
   type AccessLogPage,
   accessLogsQuery,
   accessLogWriteBody,
-} from "../../../shared/access-log/contract.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+} from "#shared/access-log/contract.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import {
   actionsOfKind,

@@ -21,12 +21,12 @@
 
 import crypto from "node:crypto";
 import type { z } from "zod";
-import { MENTOR_APPLY_ERROR } from "../../../shared/apply/mentor-apply.js";
+import { MENTOR_APPLY_ERROR } from "#shared/apply/mentor-apply.js";
 import {
   mentorApplyUploadUrlBody,
   type mentorApplyUploadUrlResponseSchema,
   UPLOAD_URL_ERROR,
-} from "../../../shared/apply/mentor-apply-upload-url.js";
+} from "#shared/apply/mentor-apply-upload-url.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

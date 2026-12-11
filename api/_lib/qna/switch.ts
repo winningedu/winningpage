@@ -2,7 +2,7 @@
 // 행이 없거나 boolean 이 아니면 닫힘이다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { QNA_ERROR } from "../../../shared/qna/posts.js";
+import { QNA_ERROR } from "#shared/qna/posts.js";
 import { ProblemError } from "../hono/problem.js";
 import { qnaDbError } from "./dbError.js";
 

@@ -1,6 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router";
+import {
+  type MyServiceGrant,
+  myServiceGrantsResponse,
+} from "#shared/mypage/service-grants.js";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { siteWording } from "@/config/wording";
 import { useAuth } from "@/context/AuthProvider";
@@ -18,10 +22,6 @@ import {
   SURVEY_REPORT_PATH,
 } from "@/lib/renewalSurvey";
 import { lastUsableDay } from "@/lib/time/format";
-import {
-  type MyServiceGrant,
-  myServiceGrantsResponse,
-} from "../../../shared/mypage/service-grants.js";
 import MyPageModalShell from "./MyPageModalShell";
 import ModalFooter from "./modal/ModalFooter";
 import ServiceCard from "./ServiceCard";

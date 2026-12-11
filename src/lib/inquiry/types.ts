@@ -4,7 +4,7 @@
 export type {
   AssetsBody,
   AssetsResponse,
-} from "../../../shared/inquiry/assets.js";
+} from "#shared/inquiry/assets.js";
 export type {
   ActivityFields,
   Area,
@@ -43,35 +43,35 @@ export type {
   SubmissionSections,
   SubmissionView,
   TopicView,
-} from "../../../shared/inquiry/contract.js";
+} from "#shared/inquiry/contract.js";
 export type {
   EvaluateBody,
   EvaluateResponse,
-} from "../../../shared/inquiry/evaluate-report.js";
+} from "#shared/inquiry/evaluate-report.js";
 export type {
   FinalizeBody,
   FinalizeResponse,
-} from "../../../shared/inquiry/finalize.js";
+} from "#shared/inquiry/finalize.js";
 export type {
   PlanReportBody,
   PlanReportResponse,
-} from "../../../shared/inquiry/plan-report.js";
+} from "#shared/inquiry/plan-report.js";
 export type {
   RecommendBody,
   RecommendResponse,
-} from "../../../shared/inquiry/recommend-topics.js";
+} from "#shared/inquiry/recommend-topics.js";
 export type {
   ReportsDetailResponse,
   ReportsListResponse,
-} from "../../../shared/inquiry/reports.js";
+} from "#shared/inquiry/reports.js";
 export type {
   SessionBody,
   SessionResponse,
-} from "../../../shared/inquiry/session.js";
+} from "#shared/inquiry/session.js";
 export type {
   SubmissionBody,
   SubmissionResponse,
-} from "../../../shared/inquiry/submission.js";
+} from "#shared/inquiry/submission.js";
 
 /** 빈틈 후보(No.34, 35). source 는 어느 답변에서 나온 추정인지. */
 export interface GapCandidate {

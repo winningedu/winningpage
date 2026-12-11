@@ -1,10 +1,7 @@
 import { useState } from "react";
+import { type AdminQnaDetail, QNA_MEMO_MAX } from "#shared/qna/admin.js";
 import { Textarea } from "@/components/ui/textarea";
 import { ActionButton } from "@/pages/admin/shared/formFields";
-import {
-  type AdminQnaDetail,
-  QNA_MEMO_MAX,
-} from "../../../../shared/qna/admin.js";
 import Section from "./Section";
 import { useRunAction } from "./useRunAction";
 

@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   refundCashCompleteBody,
   refundIdParams,
-} from "../../../shared/refund/contract.js";
+} from "#shared/refund/contract.js";
 import {
   type ManualRefundContext,
   type ManualRefundQuote,
@@ -19,7 +19,7 @@ import {
   manualRefundRowSchema,
   manualRefundStoredRowSchema,
   manualRefundWindowParams,
-} from "../../../shared/refund/manual.js";
+} from "#shared/refund/manual.js";
 import type { Database } from "../../../src/types/database.types.js";
 import { admin, userClient } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";

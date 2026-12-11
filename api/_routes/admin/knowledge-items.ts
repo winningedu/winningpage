@@ -6,7 +6,7 @@ import {
   TITLES_SEARCH_LIMIT,
   type TitlesResponse,
   titlesQuery,
-} from "../../../shared/knowledge-item/contract.js";
+} from "#shared/knowledge-item/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

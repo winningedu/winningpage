@@ -7,7 +7,7 @@ import {
   pickListResponseSchema,
   pickManualResponseSchema,
   pickSelectResponseSchema,
-} from "../../../shared/selfeval/pick.js";
+} from "#shared/selfeval/pick.js";
 import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
 
 const m = vi.hoisted(() => ({

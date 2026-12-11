@@ -8,7 +8,7 @@ import {
   grantListSchema,
   redemptionListSchema,
   userSearchSchema,
-} from "../../../shared/coupon/contract.js";
+} from "#shared/coupon/contract.js";
 import {
   argsOf,
   callRoute,

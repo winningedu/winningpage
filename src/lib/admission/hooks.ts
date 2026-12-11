@@ -6,7 +6,7 @@ import {
   guidelineResourceIndexResponse,
   guidelineResourceResponse,
   guidelineUniversitiesResponse,
-} from "../../../shared/admission-public/guidelines.js";
+} from "#shared/admission-public/guidelines.js";
 import {
   type DepartmentIndexRow,
   resultDepartmentsResponse,
@@ -14,15 +14,15 @@ import {
   resultTrendingResponse,
   resultUniversitiesResponse,
   type UniversityIndexRow,
-} from "../../../shared/admission-public/results.js";
+} from "#shared/admission-public/results.js";
 import {
   activeYearResponse,
   type PUBLIC_SETTING_KEYS,
-} from "../../../shared/admission-public/settings.js";
+} from "#shared/admission-public/settings.js";
 import {
   universityDepartmentsResponse,
   universitySearchResponse,
-} from "../../../shared/admission-public/university-search.js";
+} from "#shared/admission-public/university-search.js";
 import {
   type AdmissionResultRow,
   collectFallbackAdmissionTracks,

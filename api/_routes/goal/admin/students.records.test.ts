@@ -2,7 +2,7 @@
 // 구 RLS: goal_daily_records 는 is_winning_admin() 읽기만 있었다(goal_daily_records_admin_select).
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { goalRecordsResponse } from "../../../../shared/goal/admin-students.js";
+import { goalRecordsResponse } from "#shared/goal/admin-students.js";
 import { seedAdmin } from "../../../_lib/admin-sections/sectionTestKit.js";
 import {
   createKitState,

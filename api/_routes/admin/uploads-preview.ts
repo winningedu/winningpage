@@ -6,7 +6,7 @@
 import {
   type UploadPreview,
   uploadPreviewBody,
-} from "../../../shared/uploads/preview.js";
+} from "#shared/uploads/preview.js";
 import { uploadRulesFor } from "../../_lib/admin-sections/uploadRules.js";
 import {
   parseTempName,

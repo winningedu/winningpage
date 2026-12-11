@@ -1,7 +1,7 @@
 // POST /api/console/assign-pool 계약 검증. 확인 필요 학생을 확인하면 미배정 목록에서 빠진다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { assignPoolConfirmResponseSchema } from "../../../shared/console/assign-pool.js";
+import { assignPoolConfirmResponseSchema } from "#shared/console/assign-pool.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {

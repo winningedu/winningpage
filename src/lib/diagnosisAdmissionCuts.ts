@@ -27,11 +27,11 @@
  */
 
 import type { z } from "zod";
-import { ADMISSION_FETCH_ERROR } from "@/data/diagnosisScoringTable.js";
 import {
   type admissionCut,
   admissionCutsResponse,
-} from "../../shared/diagnosis/admission-cuts.js";
+} from "#shared/diagnosis/admission-cuts.js";
+import { ADMISSION_FETCH_ERROR } from "@/data/diagnosisScoringTable.js";
 import { api } from "./http/client";
 
 export { ADMISSION_FETCH_ERROR };

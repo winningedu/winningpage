@@ -2,7 +2,7 @@
 // 매출 목록(루트 경로)은 api/_routes/admin/revenue.ts 가 맡는다. 응답 모양은 shared/revenue/services.ts 를 따른다.
 // products 가 정본이라 활성 상품의 service_key 를 중복 없이 { key, label } 로 돌려준다. 권한: 메뉴 revenue view.
 
-import type { RevenueServices } from "../../../shared/revenue/services.js";
+import type { RevenueServices } from "#shared/revenue/services.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

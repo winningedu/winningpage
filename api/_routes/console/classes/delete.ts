@@ -8,7 +8,7 @@ import type { z } from "zod";
 import {
   deleteRequestSchema,
   type deleteResponseSchema,
-} from "../../../../shared/console/classes/delete.js";
+} from "#shared/console/classes/delete.js";
 import type { Tables } from "../../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { consoleAuth } from "../../../_lib/hono/console.js";

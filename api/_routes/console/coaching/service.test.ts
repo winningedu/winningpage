@@ -1,7 +1,7 @@
 // GET /api/console/coaching/service 계약 검증(W9a 서비스 상세 창). 서비스마다 같은 모양, 범위는 코칭 조회와 같다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { coachingServiceResponseSchema } from "../../../../shared/console/coaching/service.js";
+import { coachingServiceResponseSchema } from "#shared/console/coaching/service.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {

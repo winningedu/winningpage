@@ -21,12 +21,12 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
-import type { reportResponseSchema } from "../../../shared/selfeval/report.js";
+import type { reportResponseSchema } from "#shared/selfeval/report.js";
 import {
   type ReportViewShape,
   reportBody,
   reportQuery,
-} from "../../../shared/selfeval/report.js";
+} from "#shared/selfeval/report.js";
 import { callStructured } from "../../_lib/ai/gemini.js";
 import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";
 import { userFactory } from "../../_lib/hono/factory.js";

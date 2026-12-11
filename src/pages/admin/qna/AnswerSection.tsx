@@ -1,13 +1,10 @@
 import { useState } from "react";
+import type { AdminQnaDetail, QnaAnswerNotice } from "#shared/qna/admin.js";
+import { QNA_BODY_MAX } from "#shared/qna/posts.js";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDateTime } from "@/lib/time/format";
 import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
 import { ActionButton } from "@/pages/admin/shared/formFields";
-import type {
-  AdminQnaDetail,
-  QnaAnswerNotice,
-} from "../../../../shared/qna/admin.js";
-import { QNA_BODY_MAX } from "../../../../shared/qna/posts.js";
 import { useQnaAnswer } from "./api";
 import Section from "./Section";
 import { reportSaveError } from "./useRunAction";

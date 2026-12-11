@@ -14,9 +14,9 @@
 //   (api/_routes/lookup-child.js 주석). 그래서 학부모 가입 직후 세션을 유지해야 한다 —
 //   가입 후 signOut 하면 이 화면에서 not_authenticated로 떨어진다.
 
-import { lookupChildResponse } from "../../shared/account/lookup-child.js";
-import { approvedParentLinkResponse } from "../../shared/mypage/approved-parent-link.js";
-import { requestParentLinkResponse } from "../../shared/mypage/parent-link.js";
+import { lookupChildResponse } from "#shared/account/lookup-child.js";
+import { approvedParentLinkResponse } from "#shared/mypage/approved-parent-link.js";
+import { requestParentLinkResponse } from "#shared/mypage/parent-link.js";
 import { site } from "../config/site";
 import { ApiError, api, hasSession } from "./http/client";
 

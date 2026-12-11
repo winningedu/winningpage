@@ -15,8 +15,8 @@ import {
   type ResultsRows,
   resultsBulkBody,
   resultsRowsQuery,
-} from "../../../shared/admission/contract.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+} from "#shared/admission/contract.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { ADMISSION_RESULT_COLUMNS } from "../../_lib/admission/resultColumns.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";

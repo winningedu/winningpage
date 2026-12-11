@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
+import {
+  type GraduateItem,
+  graduatesResponseSchema,
+} from "#shared/console/graduates.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -13,10 +17,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
-import {
-  type GraduateItem,
-  graduatesResponseSchema,
-} from "../../../../shared/console/graduates.js";
 import FilterSelect from "../FilterSelect";
 import LoadMore from "../LoadMore";
 import NameCell from "../NameCell";

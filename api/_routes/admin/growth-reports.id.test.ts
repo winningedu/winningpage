@@ -16,7 +16,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => kit.admin,
 }));
 
-import { growthReport } from "../../../shared/growth-report/contract.js";
+import { growthReport } from "#shared/growth-report/contract.js";
 import { app } from "../app.js";
 
 const handler = { app, path: "/api/admin/growth-reports/:id" };

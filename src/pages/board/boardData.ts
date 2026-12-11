@@ -1,5 +1,5 @@
+import type { BoardRow } from "#shared/board/rows.js";
 import { formatDate } from "@/lib/time/format";
-import type { BoardRow } from "../../../shared/board/rows.js";
 
 export type { BoardRow };
 

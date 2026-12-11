@@ -21,7 +21,7 @@ import {
   type assignPoolConfirmResponseSchema,
   assignPoolQuerySchema,
   type assignPoolResponseSchema,
-} from "../../../shared/console/assign-pool.js";
+} from "#shared/console/assign-pool.js";
 import type { Database, Tables } from "../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
 import {

@@ -5,7 +5,7 @@
 // 응답 200 { name } (shared/student-profile/contract.ts), 없거나 비면 null. 읽기만 하므로 HEAD 도 GET 과 같다.
 
 import type { z } from "zod";
-import type { studentNameResponse } from "../../../shared/student-profile/contract.js";
+import type { studentNameResponse } from "#shared/student-profile/contract.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

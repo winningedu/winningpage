@@ -5,7 +5,7 @@
 // 권한: 학교 관리자 또는 본사 대행.
 
 import type { z } from "zod";
-import type { unissuedResponseSchema } from "../../../../shared/console/teachers/unissued.js";
+import type { unissuedResponseSchema } from "#shared/console/teachers/unissued.js";
 import { loadTeacherDirectory } from "../../../_lib/console/teacherDirectory.js";
 import { consoleAuth } from "../../../_lib/hono/console.js";
 import { consoleFactory } from "../../../_lib/hono/factory.js";

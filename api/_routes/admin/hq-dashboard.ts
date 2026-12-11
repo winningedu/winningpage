@@ -41,8 +41,8 @@ import {
   loginsQuery,
   periodQuery,
   statsQuery,
-} from "../../../shared/hq-dashboard/contract.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+} from "#shared/hq-dashboard/contract.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import { addDaysYmd } from "../../../src/lib/time/day.js";
 import type { Database } from "../../../src/types/database.types.js";

@@ -2,7 +2,7 @@
 // 교사 정보는 있고 계정이 없는 담임만, 전화번호는 뒷 네 자리만 싣는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { unissuedResponseSchema } from "../../../../shared/console/teachers/unissued.js";
+import { unissuedResponseSchema } from "#shared/console/teachers/unissued.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {

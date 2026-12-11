@@ -12,7 +12,7 @@
 //   쓰기는 관리자 본인 토큰 클라이언트로 한다. 변경 이력 트리거(fn_log_settings_change)가 auth.uid() 를 변경자로 남기고 RLS 가 메뉴 권한이다.
 // 권한: 관리자 + 메뉴 tenants(GET view, 쓰기 edit).
 
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   patchTenantBody,
   putServiceSettingBody,
@@ -23,7 +23,7 @@ import {
   type TenantSaved,
   tenantIdParams,
   usageDefaultsSchema,
-} from "../../../shared/tenants/detail.js";
+} from "#shared/tenants/detail.js";
 import { admin, userClient } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import {

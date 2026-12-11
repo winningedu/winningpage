@@ -40,7 +40,7 @@ import {
   runResponse,
   runsResponse,
   sweepResponse,
-} from "../../../shared/knowledge-eval/contract.js";
+} from "#shared/knowledge-eval/contract.js";
 import { app } from "../app.js";
 
 const handler = { app, path: "/api/admin/knowledge-eval" };

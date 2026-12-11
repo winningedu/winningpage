@@ -1,7 +1,7 @@
 // GET /api/console/service-status 계약 검증(W8 서비스별 현황표). 고른 서비스를 쓰는 학생만, 담임은 담당 학급의 실명, 관리자는 전교의 가린 이름.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { serviceStatusResponseSchema } from "../../../shared/console/service-status.js";
+import { serviceStatusResponseSchema } from "#shared/console/service-status.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {

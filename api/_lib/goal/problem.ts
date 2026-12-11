@@ -3,8 +3,8 @@
 // code 는 reason 이 있으면 그 대문자, 미결제 403 은 NO_ENTITLEMENT, 나머지는 상태별 공통 코드다.
 
 import type { Context } from "hono";
-import { GOAL_ERROR } from "../../../shared/goal/contract.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import { GOAL_ERROR } from "#shared/goal/contract.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { problemResponse } from "../hono/problem.js";
 import { PAID_MESSAGE } from "./repo.js";
 

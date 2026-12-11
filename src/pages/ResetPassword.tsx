@@ -23,6 +23,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
+import { adminActivationSchema } from "#shared/admin-me/contract.js";
 import {
   AuthLayout,
   AuthTitle,
@@ -38,7 +39,6 @@ import {
   PWNED_PASSWORD_MESSAGE,
 } from "@/lib/pwnedPassword";
 import { supabase } from "@/lib/supabase";
-import { adminActivationSchema } from "../../shared/admin-me/contract.js";
 
 const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/;
 // 이메일 링크 클릭 → 이 페이지 로드 → Supabase가 세션을 만드는 데 걸리는 시간을

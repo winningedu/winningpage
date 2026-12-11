@@ -20,9 +20,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Context } from "hono";
 import type { z } from "zod";
-import type { planTaskSchema } from "../../../shared/goal/plan-tasks.js";
-import type { goalTargets } from "../../../shared/goal/student.js";
-import type { workbookSchema } from "../../../shared/goal/workbooks.js";
+import type { planTaskSchema } from "#shared/goal/plan-tasks.js";
+import type { goalTargets } from "#shared/goal/student.js";
+import type { workbookSchema } from "#shared/goal/workbooks.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import { addDaysYmd, dayStartUtc, ymdIn } from "../../../src/lib/time/day.js";
 import {

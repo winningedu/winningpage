@@ -39,7 +39,7 @@ import {
   TOSS_WEBHOOK_CODE,
   tossWebhookBody,
   type tossWebhookResponse,
-} from "../../../shared/payment/toss-webhook.js";
+} from "#shared/payment/toss-webhook.js";
 import type { Json } from "../../../src/types/database.types.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

@@ -12,10 +12,10 @@ import {
   inquiryReportSchema,
   performanceReportSchema,
   type ReportView,
-} from "../../../../shared/console/coaching/report.js";
-import type { ServiceKey } from "../../../../shared/console/coaching.js";
-import { COACHING_ERROR } from "../../../../shared/console/contract.js";
-import { reportPayloadSchema } from "../../../../shared/selfeval/report.js";
+} from "#shared/console/coaching/report.js";
+import type { ServiceKey } from "#shared/console/coaching.js";
+import { COACHING_ERROR } from "#shared/console/contract.js";
+import { reportPayloadSchema } from "#shared/selfeval/report.js";
 import { diagnosisV3DocumentSchema } from "../../../../src/lib/diagnosis-v3/document.js";
 import { SCHEMA_VERSION } from "../../../../src/lib/diagnosis-v3/version.js";
 import { ymdIn } from "../../../../src/lib/time/day.js";

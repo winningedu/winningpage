@@ -5,7 +5,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { VercelRequest } from "@vercel/node";
-import type { AdminAuditAction } from "../../../shared/access-log/contract.js";
+import type { AdminAuditAction } from "#shared/access-log/contract.js";
 import { resolvePermissionKey } from "../adminPermission.js";
 import { scheduleAfterResponse } from "../afterResponse.js";
 

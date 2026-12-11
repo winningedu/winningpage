@@ -9,7 +9,7 @@ import type { z } from "zod";
 import {
   graduatesQuerySchema,
   type graduatesResponseSchema,
-} from "../../../shared/console/graduates.js";
+} from "#shared/console/graduates.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import {
   loadClassIndex,

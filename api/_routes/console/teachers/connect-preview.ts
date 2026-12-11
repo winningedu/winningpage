@@ -9,7 +9,7 @@ import type { z } from "zod";
 import {
   connectPreviewQuerySchema,
   type connectPreviewResponseSchema,
-} from "../../../../shared/console/teachers/connect-preview.js";
+} from "#shared/console/teachers/connect-preview.js";
 import type { Tables } from "../../../../src/types/database.types.js";
 import { normalizeClassName } from "../../../_lib/console/className.js";
 import {

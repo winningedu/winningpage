@@ -4,7 +4,7 @@ import type { z } from "zod";
 import type {
   openReportSchema,
   surveyBootstrapResponseSchema,
-} from "../../../../shared/growth/survey.js";
+} from "#shared/growth/survey.js";
 import {
   autoFilledFromActivities,
   initialStudentProfileFromGoal,

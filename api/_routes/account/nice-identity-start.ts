@@ -36,7 +36,7 @@ import {
   NICE_IDENTITY_START_MESSAGE,
   niceIdentityStartRequestSchema,
   type niceIdentityStartResponseSchema,
-} from "../../../shared/account/nice-identity-start.js";
+} from "#shared/account/nice-identity-start.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { errorMessage, readErrorProp } from "../../_lib/account/niceError.js";
 import { publicFactory } from "../../_lib/hono/factory.js";

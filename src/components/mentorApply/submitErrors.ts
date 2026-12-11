@@ -1,8 +1,8 @@
 // 멘토 지원서 제출 3단계(업로드 주소 발급, Storage 업로드, 제출) 중 어디서 왜 실패했는지 폼이 읽는 모양.
 // 서버 실패는 problem 이다. code 가 reason, detail 이 화면 문구, 확장 멤버 field 와 retry_after 가 항목과 대기 시간이다.
 
+import { mentorApplyProblemExtraSchema } from "#shared/apply/mentor-apply.js";
 import { ApiError } from "@/lib/http/client";
-import { mentorApplyProblemExtraSchema } from "../../../shared/apply/mentor-apply.js";
 
 interface SubmitStepResult {
   detail?: string | undefined;

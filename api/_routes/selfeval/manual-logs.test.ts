@@ -7,7 +7,7 @@ import {
   manualLogsListResponseSchema,
   manualLogsMemoResponseSchema,
   manualLogsUploadResponseSchema,
-} from "../../../shared/selfeval/manual-logs.js";
+} from "#shared/selfeval/manual-logs.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import type { MemoRow } from "../../_lib/selfeval/manualLogsRun.js";
 

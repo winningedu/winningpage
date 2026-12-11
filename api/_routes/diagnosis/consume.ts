@@ -32,8 +32,8 @@ import {
   DIAGNOSIS_CONSUME_CODE,
   diagnosisConsumeBody,
   type diagnosisConsumeResponse,
-} from "../../../shared/diagnosis/consume.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+} from "#shared/diagnosis/consume.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

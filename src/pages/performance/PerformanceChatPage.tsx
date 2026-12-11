@@ -10,6 +10,12 @@ import {
 } from "react";
 import { useParams } from "react-router";
 import type { z } from "zod";
+import type { finalizeResponse } from "#shared/performance/finalize.js";
+import {
+  type SessionBodyInput,
+  type sessionSchema,
+  sessionWriteResponse,
+} from "#shared/performance/session.js";
 import AiLoadingBubble from "@/components/performance/chat/AiLoadingBubble";
 import ChatTimeline, {
   type PerformanceChatMessage,
@@ -61,12 +67,6 @@ import {
   entitlementDeniedMessage,
   type TenantBlockReason,
 } from "@/lib/tenantBlock";
-import type { finalizeResponse } from "../../../shared/performance/finalize.js";
-import {
-  type SessionBodyInput,
-  type sessionSchema,
-  sessionWriteResponse,
-} from "../../../shared/performance/session.js";
 
 type PerformanceSession = z.output<typeof sessionSchema>;
 type ResumedSessionDetail = Awaited<ReturnType<typeof fetchSessionDetail>>;

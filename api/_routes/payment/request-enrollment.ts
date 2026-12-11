@@ -25,7 +25,7 @@ import {
   REQUEST_ENROLLMENT_CODE,
   requestEnrollmentBody,
   type requestEnrollmentResponse,
-} from "../../../shared/payment/request-enrollment.js";
+} from "#shared/payment/request-enrollment.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";
 import {

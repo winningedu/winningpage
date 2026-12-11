@@ -7,7 +7,7 @@ import type { z } from "zod";
 import {
   studentDetailQuerySchema,
   type studentDetailResponseSchema,
-} from "../../../../shared/console/students/detail.js";
+} from "#shared/console/students/detail.js";
 import type { Database, Tables } from "../../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import {

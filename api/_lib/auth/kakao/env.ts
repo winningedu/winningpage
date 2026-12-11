@@ -1,7 +1,7 @@
 // 카카오 로그인 서버 설정. 값은 환경변수에서만 읽는다(두 사이트가 Vercel 프로젝트마다 다른 카카오 앱을 쓴다).
 // 없거나 틀리면 기본값 없이 500 INTERNAL_ERROR 이고, 서버 로그에 변수 이름만 남긴다(값은 남기지 않는다).
 
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { ProblemError } from "../../hono/problem.js";
 import { CONFIG_ERROR_RESPONSE_MESSAGE } from "../../httpResponse.js";
 import { getEnv } from "../../supabaseAdmin.js";

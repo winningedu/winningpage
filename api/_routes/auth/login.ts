@@ -13,7 +13,7 @@ import {
   LOGIN_ERROR,
   loginBody,
   type loginResponseSchema,
-} from "../../../shared/auth/login.js";
+} from "#shared/auth/login.js";
 import { attemptLogin, createLoginAuthClient } from "../../_lib/auth/login.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

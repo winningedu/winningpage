@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   adminActivationSchema,
   adminPermissionsSchema,
-} from "../../../shared/admin-me/contract.js";
+} from "#shared/admin-me/contract.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,

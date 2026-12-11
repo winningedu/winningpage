@@ -8,7 +8,7 @@ import type { z } from "zod";
 import {
   studentHistoryQuerySchema,
   type studentHistoryResponseSchema,
-} from "../../../../shared/console/students/history.js";
+} from "#shared/console/students/history.js";
 import type { Tables } from "../../../../src/types/database.types.js";
 import {
   compareClassName,

@@ -7,7 +7,7 @@ import type { z } from "zod";
 import {
   admissionCutsQuery,
   type admissionCutsResponse,
-} from "../../../shared/diagnosis/admission-cuts.js";
+} from "#shared/diagnosis/admission-cuts.js";
 import { pickLatestCut } from "../../_lib/diagnosis/admissionCuts.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

@@ -1,7 +1,7 @@
 // GET, POST /api/admin/sections/:key 계약 검증.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { sectionListSchema } from "../../../shared/sections/contract.js";
+import { sectionListSchema } from "#shared/sections/contract.js";
 import { SECTIONS } from "../../_lib/admin-sections/registry.js";
 import {
   createSectionAdmin,

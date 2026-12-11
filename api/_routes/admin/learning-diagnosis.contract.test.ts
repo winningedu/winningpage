@@ -6,7 +6,7 @@ import {
   optionListSchema,
   programListSchema,
   questionListSchema,
-} from "../../../shared/learning-diagnosis/contract.js";
+} from "#shared/learning-diagnosis/contract.js";
 import {
   callRoute,
   createAdminFake,

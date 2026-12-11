@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { ConsoleClass } from "../../../shared/console/me.js";
+import type { ConsoleClass } from "#shared/console/me.js";
 import {
   classLabel,
   gradeLabel,

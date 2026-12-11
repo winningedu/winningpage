@@ -44,7 +44,7 @@ import {
   RESET_PASSWORD_ERROR,
   resetPasswordByPhoneBody,
   type resetPasswordResponseSchema,
-} from "../../../shared/account/reset-password-by-phone.js";
+} from "#shared/account/reset-password-by-phone.js";
 import { createLoginAuthClient } from "../../_lib/auth/login.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

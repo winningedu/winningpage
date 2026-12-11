@@ -1,11 +1,11 @@
-import type { MockSubjectState } from "@/context/GoalOnboardingContext";
 import type {
   GoalDailyRecord,
   GoalProbsBlock,
   GoalRecordCooldown,
   GoalRecordSummary,
   GoalTomorrowTargets,
-} from "../../../shared/goal/daily-record.js";
+} from "#shared/goal/daily-record.js";
+import type { MockSubjectState } from "@/context/GoalOnboardingContext";
 import type { TenantBlockReason } from "../tenantBlock";
 
 // 내신 섹션 상태 — 고정 4회차 체크박스 방식(구)에서 "마지막 시험 1개 선택 + 그

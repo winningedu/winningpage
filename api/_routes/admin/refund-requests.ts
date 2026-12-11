@@ -15,7 +15,7 @@ import {
   refundIdParams,
   refundRowSchema,
   refundTransitionBody,
-} from "../../../shared/refund/contract.js";
+} from "#shared/refund/contract.js";
 import { admin, userClient } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";

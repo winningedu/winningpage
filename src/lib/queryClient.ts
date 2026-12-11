@@ -11,8 +11,8 @@ import type { z } from "zod";
 import {
   SESSION_CHECK_CODE,
   sessionCheckResponse,
-} from "../../shared/account/session-check.js";
-import { bootstrapResponse } from "../../shared/performance/bootstrap.js";
+} from "#shared/account/session-check.js";
+import { bootstrapResponse } from "#shared/performance/bootstrap.js";
 import { fetchEntitlement } from "./entitlement";
 import {
   fetchGoalPlanTasks,

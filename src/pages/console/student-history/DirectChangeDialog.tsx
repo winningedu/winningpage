@@ -4,16 +4,16 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { z } from "zod";
+import { schoolYearResponseSchema } from "#shared/console/school-year.js";
+import {
+  enrollmentRequestSchema,
+  enrollmentResponseSchema,
+} from "#shared/console/students/enrollment.js";
+import type { StudentItem } from "#shared/console/students/history.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { ApiError, api } from "@/lib/http/client";
-import { schoolYearResponseSchema } from "../../../../shared/console/school-year.js";
-import {
-  enrollmentRequestSchema,
-  enrollmentResponseSchema,
-} from "../../../../shared/console/students/enrollment.js";
-import type { StudentItem } from "../../../../shared/console/students/history.js";
 import {
   CONFLICT_MESSAGE,
   NUMBER_INVALID_MESSAGE,

@@ -7,6 +7,9 @@
     "node": "26.x"
   },
   "type": "module",
+  "imports": {
+    "#shared/*": "./shared/*"
+  },
   "scripts": {
     "dev": "vite",
     "// dev:api": "api/ 서버리스 함수 담당(3000). 브라우저는 여기가 아니라 vite(5173)로 붙는다 — vite.config.js가 /api/* 만 이쪽으로 프록시한다. 예전에는 vercel dev 하나만 띄우고 3000으로 접속했는데, 그러면 모든 모듈·HMR 요청이 vercel HTTP 레이어를 한 번 더 타서 화면 뜨는 데만 수십 초가 걸린다. API를 안 부르는 작업이면 이 프로세스는 띄우지 않아도 된다.",

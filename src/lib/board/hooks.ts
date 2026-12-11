@@ -8,17 +8,17 @@ import {
   admissionCaseResponse,
   admissionCasesResponse,
   specialHighschoolCasesResponse,
-} from "../../../shared/board/admission-cases.js";
+} from "#shared/board/admission-cases.js";
 import {
   columnCategoriesResponse,
   columnResponse,
   columnsResponse,
-} from "../../../shared/board/columns.js";
+} from "#shared/board/columns.js";
 import {
   type BoardTable,
   boardRowsResponse,
   boardViewResponse,
-} from "../../../shared/board/rows.js";
+} from "#shared/board/rows.js";
 import { ApiError, api } from "../http/client";
 import { useQueryErrorLog } from "../site/hooks";
 import { browserTimeZone, isValidTimeZone } from "../time/zone";

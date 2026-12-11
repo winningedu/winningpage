@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   roleSchema,
   roleWithPermissionsSchema,
-} from "../../../shared/roles/contract.js";
+} from "#shared/roles/contract.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,

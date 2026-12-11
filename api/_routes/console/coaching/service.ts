@@ -9,8 +9,8 @@ import type { z } from "zod";
 import {
   coachingServiceQuerySchema,
   type coachingServiceResponseSchema,
-} from "../../../../shared/console/coaching/service.js";
-import { COACHING_ERROR } from "../../../../shared/console/contract.js";
+} from "#shared/console/coaching/service.js";
+import { COACHING_ERROR } from "#shared/console/contract.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { buildCoaching } from "../../../_lib/console/coachingBuild.js";
 import { loadReportRows } from "../../../_lib/console/reportList.js";

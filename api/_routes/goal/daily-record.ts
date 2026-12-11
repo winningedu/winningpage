@@ -31,7 +31,7 @@ import {
   dailyRecordBody,
   type dailyRecordGetResponse,
   type dailyRecordPostResponse,
-} from "../../../shared/goal/daily-record.js";
+} from "#shared/goal/daily-record.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import {
   addDaysYMD,

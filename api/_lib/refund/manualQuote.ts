@@ -5,7 +5,7 @@ import { z } from "zod";
 import {
   type ManualRefundQuote,
   manualRefundContextSchema,
-} from "../../../shared/refund/manual.js";
+} from "#shared/refund/manual.js";
 import { dayStartUtc } from "../../../src/lib/time/day.js";
 import { throwManualRpcError } from "./manualRpc.js";
 import type { UserDb } from "./types.js";

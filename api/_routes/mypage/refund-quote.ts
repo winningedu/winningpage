@@ -13,7 +13,7 @@ import {
   refundQuoteLines,
   refundQuoteQuery,
   type refundQuoteResponse,
-} from "../../../shared/mypage/refund.js";
+} from "#shared/mypage/refund.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

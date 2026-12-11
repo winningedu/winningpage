@@ -9,8 +9,8 @@ import type { z } from "zod";
 import {
   admissionQuerySchema,
   type admissionResponseSchema,
-} from "../../../shared/console/admission-coaching.js";
-import type { CounselStatus } from "../../../shared/console/counsel-status.js";
+} from "#shared/console/admission-coaching.js";
+import type { CounselStatus } from "#shared/console/counsel-status.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { loadDiagnosisStatus } from "../../_lib/console/diagnosisStatus.js";
 import {

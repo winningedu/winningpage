@@ -89,7 +89,7 @@ import type { z } from "zod";
 import {
   evaluateBody,
   type evaluateResponse,
-} from "../../../shared/performance/evaluate.js";
+} from "#shared/performance/evaluate.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";

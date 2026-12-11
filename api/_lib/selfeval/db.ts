@@ -4,7 +4,7 @@
 import {
   MANUAL_ACTIVITY_ERROR,
   MANUAL_ACTIVITY_LIMIT_MESSAGE,
-} from "../../../shared/growth/manual-activity.js";
+} from "#shared/growth/manual-activity.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { must, mustHave } from "../db/must.js";
 import { ProblemError } from "../hono/problem.js";

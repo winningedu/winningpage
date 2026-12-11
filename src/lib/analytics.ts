@@ -1,6 +1,6 @@
 import { type BeforeSendEvent, track } from "@vercel/analytics";
-import { WEB_ANALYTICS_EVENTS } from "../../shared/web-analytics/events.js";
-import type { AnalyticsService } from "../../shared/web-analytics/types.js";
+import { WEB_ANALYTICS_EVENTS } from "#shared/web-analytics/events.js";
+import type { AnalyticsService } from "#shared/web-analytics/types.js";
 
 // 이벤트 이름별 props 타입. props가 없는 이벤트는 undefined.
 // props는 최대 2개, 값은 고정 유니온 문자열만 허용한다(자유 텍스트와 개인정보 금지).

@@ -7,6 +7,11 @@
 import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
+import {
+  PROFILE_CODE,
+  type UpdateProfileBody,
+} from "#shared/mypage/profile.js";
 import CatchAllTenantField from "@/components/enrollment/CatchAllTenantField";
 import ChangeRequestSection from "@/components/enrollment/ChangeRequestSection";
 import type { MyEnrollmentState } from "@/components/enrollment/useMyEnrollment";
@@ -27,11 +32,6 @@ import { linkCodeLabel } from "@/lib/parentLink";
 import { addDaysYmd, ymdIn } from "@/lib/time/day";
 import { isValidTimeZone } from "@/lib/time/zone";
 import type { Tables } from "@/types/database.types";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import {
-  PROFILE_CODE,
-  type UpdateProfileBody,
-} from "../../../shared/mypage/profile.js";
 import ChangeEmailModal from "./ChangeEmailModal";
 import ChangePasswordModal from "./ChangePasswordModal";
 import ChangePhoneModal from "./ChangePhoneModal";

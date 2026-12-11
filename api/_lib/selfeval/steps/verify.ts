@@ -3,7 +3,7 @@
 // 검증 실패는 차감을 되돌린다(명세 No.16, No.81). 되돌린 뒤 재검증이 성공하면 다시 차감한다.
 
 import type { z } from "zod";
-import type { verifyResponse } from "../../../../shared/selfeval/verify.js";
+import type { verifyResponse } from "#shared/selfeval/verify.js";
 import { type Db, loadReports, loadSessionActivities } from "../db.js";
 import { plainText } from "../editLink.js";
 import { loadEvidenceRows } from "../evidenceDb.js";

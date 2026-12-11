@@ -8,6 +8,10 @@ import {
   useSearchParams,
 } from "react-router";
 import {
+  type StatusItem,
+  serviceStatusResponseSchema,
+} from "#shared/console/service-status.js";
+import {
   Table,
   TableBody,
   TableCell,
@@ -17,10 +21,6 @@ import {
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import {
-  type StatusItem,
-  serviceStatusResponseSchema,
-} from "../../../../shared/console/service-status.js";
 import { classLabel, sortClasses } from "../classLabel";
 import { dotDate } from "../date";
 import EmptyMessage from "../EmptyMessage";

@@ -24,7 +24,7 @@ import {
   type Grain,
   MAU_MODES,
   type MauMode,
-} from "../../../../shared/hq-dashboard/contract.js";
+} from "#shared/hq-dashboard/contract.js";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 

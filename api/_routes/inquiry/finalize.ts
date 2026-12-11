@@ -20,8 +20,8 @@
 // 판단은 _lib/inquiry/finalizeFlow.ts 에서 검증한다.
 
 import { z } from "zod";
-import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
-import type { FinalizeResponse } from "../../../shared/inquiry/finalize.js";
+import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
+import type { FinalizeResponse } from "#shared/inquiry/finalize.js";
 import { completePlanItemFromProgram } from "../../_lib/growth/plan/complete.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

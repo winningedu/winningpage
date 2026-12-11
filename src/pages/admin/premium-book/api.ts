@@ -1,13 +1,13 @@
 // 프리미엄 책자 화면의 서버 호출. 응답 모양은 서버와 같은 계약(shared/premium-book/contract.ts)의 zod 로 검증하고, 조회는 react-query 키로 묶는다.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/http/client";
 import {
   type ApplyInput,
   type PageInput,
   pageListSchema,
   pageSchema,
-} from "../../../../shared/premium-book/contract.js";
+} from "#shared/premium-book/contract.js";
+import { api } from "@/lib/http/client";
 /** 서버가 받는 두 컬럼. 이미지는 임시 읽기 URL 이어도 되고 서버가 저장 때 공개 URL 로 바꾼다. */
 export type PagePayload = PageInput;
 

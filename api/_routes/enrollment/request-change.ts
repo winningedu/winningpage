@@ -8,7 +8,7 @@ import type { z } from "zod";
 import {
   requestChangeBody,
   type requestChangeResponse,
-} from "../../../shared/enrollment/request-change.js";
+} from "#shared/enrollment/request-change.js";
 import { normalizeClassName } from "../../_lib/console/className.js";
 import { enrollmentRpcProblem } from "../../_lib/console/enrollmentErrors.js";
 import {
