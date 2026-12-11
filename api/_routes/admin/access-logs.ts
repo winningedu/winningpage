@@ -287,7 +287,8 @@ export const accessLogs = adminFactory
         c.var.supabaseAdmin,
         profileId,
         body.resourceKey,
-        "download",
+        // 쿠폰 코드 내려받기는 쿠폰 메뉴 수정 권한자만 한다(CPN-05#4).
+        body.resourceKey === "coupons" ? "edit" : "download",
         c.var.effectivePermissions,
       ))
     ) {
