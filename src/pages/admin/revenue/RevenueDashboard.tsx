@@ -110,8 +110,8 @@ export default function RevenueDashboard({
     ...(openSettlementDays === undefined
       ? []
       : [{ title: "일일정산 미마감 건", count: openSettlementDays }]),
-    { title: "환불 승인·검토 대기", count: pending.approvalWaiting },
-    { title: "환불 처리 대기 (승인 완료분)", count: pending.processWaiting },
+    { title: "환불 승인/검토 대기", count: pending.approvalWaiting },
+    { title: "환불처리 대기 (승인/현금)", count: pending.processWaiting },
   ];
 
   // 개인정보가 없는 합계 표라 개인정보 반출 게이트를 타지 않는다.
