@@ -1,8 +1,10 @@
 -- 환불 산정을 약관 Ver11 로 맞춘다(REV-01-2#6). fn_refund_quote 의 최신 정의(20261211053656_split_refund_paid_share.sql)에서 바꾼다.
 -- 1) 기간제의 경과일은 부여 시작이 아니라 이용 개시 시점(first_accessed_at, 별표 1)부터 센다. 7일 청약철회는 지금처럼 공급일부터다.
--- 소유자, 권한, 주석은 create or replace 가 그대로 둔다.
+-- 2) p_grant_ids 로 패키지의 구성(부여)을 골라 환불한다. 인자가 늘어 옛 시그니처를 지우고 권한을 다시 준다.
 
-CREATE OR REPLACE FUNCTION "public"."fn_refund_quote"("p_order_id" "text", "p_order_item_ids" bigint[] DEFAULT NULL::bigint[], "p_company_fault" boolean DEFAULT false, "p_at" timestamp with time zone DEFAULT "now"()) RETURNS TABLE("order_id" "text", "gross_amount" integer, "refund_amount" integer, "fee_amount" integer, "started" boolean, "needs_review" boolean, "policy_code" "text", "lines" "jsonb", "scope" "text", "terms_version" "text", "within_withdrawal" boolean, "company_fault" boolean, "bundle_return_amount" integer, "coupon_restore" boolean)
+drop function if exists public.fn_refund_quote(text, bigint[], boolean, timestamptz);
+
+CREATE OR REPLACE FUNCTION "public"."fn_refund_quote"("p_order_id" "text", "p_order_item_ids" bigint[] DEFAULT NULL::bigint[], "p_company_fault" boolean DEFAULT false, "p_at" timestamp with time zone DEFAULT "now"(), "p_grant_ids" uuid[] DEFAULT NULL::uuid[]) RETURNS TABLE("order_id" "text", "gross_amount" integer, "refund_amount" integer, "fee_amount" integer, "started" boolean, "needs_review" boolean, "policy_code" "text", "lines" "jsonb", "scope" "text", "terms_version" "text", "within_withdrawal" boolean, "company_fault" boolean, "bundle_return_amount" integer, "coupon_restore" boolean)
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_temp'
     AS $$
@@ -10,6 +12,7 @@ declare
   v_order        public.orders;
   v_caller       uuid := auth.uid();
   v_items        bigint[];
+  v_grants       uuid[];       -- 환불할 구성(부여). 없으면 대상 항목의 모든 구성
   v_scope        text;
   v_sum_list     bigint := 0;   -- 정가 합계액(주문의 모든 order_items, 회수 라인 포함)
   v_grant_count  integer := 0;  -- 대상 라인 수
@@ -99,6 +102,27 @@ begin
     end if;
   end if;
 
+  -- 구성 선택(REV-01-2#6) - 고른 항목의 살아있는 부여만 고르고, 고른 항목마다 구성이 하나는 있어야 한다.
+  if p_grant_ids is not null then
+    select array_agg(distinct x) into v_grants from unnest(p_grant_ids) x;
+    if v_grants is null or v_items is null
+       or exists (
+         select 1 from unnest(v_grants) x
+          where not exists (
+            select 1 from public.program_access_grants pg
+             where pg.id = x and pg.order_id = p_order_id and pg.revoked_at is null
+               and pg.order_item_id = any(v_items)))
+       or exists (
+         select 1 from unnest(v_items) x
+          where not exists (
+            select 1 from public.program_access_grants pg
+             where pg.order_item_id = x and pg.id = any(v_grants))) then
+      raise exception 'refund_items_invalid'
+        using errcode = 'WC060',
+              detail  = format('order_id=%s grants=%s - 고른 항목의 살아있는 구성이 아니다', p_order_id, p_grant_ids);
+    end if;
+  end if;
+
   select count(*) into v_live_count
     from public.program_access_grants pg
    where pg.order_id = p_order_id and pg.revoked_at is null
@@ -117,7 +141,8 @@ begin
           and not (pg.paid_amount = 0
                 and exists (select 1 from public.order_items gi
                              where gi.id = pg.order_item_id and gi.list_price > 0))
-          and not (pg.order_item_id = any(v_items))
+          and not (pg.order_item_id = any(v_items)
+                   and (v_grants is null or pg.id = any(v_grants)))
      ) then
     v_items := null;
   end if;
@@ -147,7 +172,8 @@ begin
      and not (pg.paid_amount = 0
                 and exists (select 1 from public.order_items gi
                              where gi.id = pg.order_item_id and gi.list_price > 0))
-     and (v_items is null or pg.order_item_id = any(v_items));
+     and (v_items is null or pg.order_item_id = any(v_items))
+     and (v_grants is null or pg.id = any(v_grants));
 
   for g in
     select pg.id, pg.program_key, pg.product_slug, pg.paid_amount,
@@ -163,6 +189,7 @@ begin
                 and exists (select 1 from public.order_items gi
                              where gi.id = pg.order_item_id and gi.list_price > 0))
        and (v_items is null or pg.order_item_id = any(v_items))
+       and (v_grants is null or pg.id = any(v_grants))
      order by pg.id
   loop
     v_idx := v_idx + 1;
@@ -420,3 +447,7 @@ begin
     v_restore;
 end;
 $$;
+comment on function public.fn_refund_quote(text, bigint[], boolean, timestamptz, uuid[]) is '약관 제33조의1~3 환불 산정 정본. 안분결제액(제33조의2 ⑤)에 구성마다 기간 계단(②), 회차(⑧), 장기할인 재산정(⑪)을 적용한다. 기간제 경과일은 이용 개시 시점(first_accessed_at)부터, 청약철회 7일은 공급일부터 센다. p_order_item_ids 로 항목을, p_grant_ids 로 그 항목의 구성을 골라 부분 산정한다. 동시결제 조건부 할인 반환금은 빼지 않는다. 응답 lines 는 order_item_id 로 합친 줄이다. 정가가 있는 항목의 증정(paid_amount 0) 부여는 산정에서 뺀다. 소유권 WC005, 결제 상태 WC006, 대상 항목 검증 WC060, 구매자 시간대 없음 WC010.';
+
+revoke all on function public.fn_refund_quote(text, bigint[], boolean, timestamptz, uuid[]) from public, anon;
+grant execute on function public.fn_refund_quote(text, bigint[], boolean, timestamptz, uuid[]) to authenticated, service_role;

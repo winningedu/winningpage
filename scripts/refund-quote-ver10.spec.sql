@@ -803,6 +803,54 @@ begin
   perform pg_temp.expect_text('U4 구성별 판정', (q.lines -> 0 ->> 'policy_code'), 'mixed');
 end $$;
 
+-- ---------------------------------------------------------------------
+-- REV-01-2#6, #10: 패키지의 구성(부여) 단위 환불
+-- ---------------------------------------------------------------------
+create function pg_temp.grant_of(p_order_id text, p_program text) returns uuid
+language sql as $$
+  select g.id from public.program_access_grants g
+   where g.order_id = p_order_id and g.program_key = p_program;
+$$;
+
+do $$
+declare
+  q record;
+  v_item bigint := pg_temp.item_id('zt-u4', 'zt-pack');
+  v_a uuid := pg_temp.grant_of('zt-u4', 'zt-a');
+  v_b uuid := pg_temp.grant_of('zt-u4', 'zt-b');
+begin
+  perform pg_temp.as_user((select id from public.profiles where email = 'admin@t.local'));
+
+  select * into q from public.fn_refund_quote('zt-u4', array[v_item], false, '2026-06-09 10:00+09', array[v_b]);
+  perform pg_temp.expect_int('U5 미개시 구성만: 안분결제액 전액', q.refund_amount, 28000);
+  perform pg_temp.expect_text('U5 scope', q.scope, 'items');
+  perform pg_temp.expect_int('U5 반환금 차감 없음', q.bundle_return_amount, 0);
+  perform pg_temp.expect_bool('U5 쿠폰 복원 없음', q.coupon_restore, false);
+  perform pg_temp.expect_text('U5 구성 판정', q.lines -> 0 ->> 'policy_code', 'before_start');
+
+  select * into q from public.fn_refund_quote('zt-u4', array[v_item], false, '2026-06-09 10:00+09', array[v_a]);
+  perform pg_temp.expect_int('U5 개시한 구성만: 안분결제액의 2/3', q.refund_amount, 28000);
+  perform pg_temp.expect_text('U5 개시한 구성 판정', q.lines -> 0 ->> 'policy_code', 'period_tier');
+
+  select * into q from public.fn_refund_quote('zt-u4', array[v_item], false, '2026-06-09 10:00+09', array[v_a, v_b]);
+  perform pg_temp.expect_text('U5 구성 모두면 주문 전체', q.scope, 'order');
+  perform pg_temp.expect_int('U5 구성 모두', q.refund_amount, 56000);
+
+  begin
+    perform * from public.fn_refund_quote('zt-u4', array[v_item], false, '2026-06-09 10:00+09',
+                                          array[pg_temp.grant_of('zt-u2', 'zt-target')]);
+    raise exception '[FAIL] U5 다른 주문의 구성이 거부되지 않았다';
+  exception when sqlstate 'WC060' then
+    raise notice '[PASS] U5 다른 주문의 구성 WC060';
+  end;
+  begin
+    perform * from public.fn_refund_quote('zt-u4', array[v_item], false, '2026-06-09 10:00+09', '{}'::uuid[]);
+    raise exception '[FAIL] U5 빈 구성 선택이 거부되지 않았다';
+  exception when sqlstate 'WC060' then
+    raise notice '[PASS] U5 빈 구성 선택 WC060';
+  end;
+end $$;
+
 do $$ begin raise notice '=== refund-quote-ver10.spec: 전체 통과 ==='; end $$;
 
 rollback;
