@@ -158,9 +158,9 @@ export const COUPON_STATUS_LABEL: Record<CouponStatus, string> = {
 };
 
 // 발행대상 칸(CPN-01#7)의 대상 글.
-export const SIGNUP_RECIPIENT_TEXT = "신규 회원 가입 고객";
-export const ALL_RECIPIENT_TEXT = "전체 고객";
-export const SPECIFIC_RECIPIENT_TEXT = "특정 고객";
+const SIGNUP_RECIPIENT_TEXT = "신규 회원 가입 고객";
+const ALL_RECIPIENT_TEXT = "전체 고객";
+const SPECIFIC_RECIPIENT_TEXT = "특정 고객";
 
 // 자동으로 들어가는 조건이 있으면 그 조건을, 아니면 대상 범위를 보인다.
 // 소속 제한 쿠폰의 소속 이름을 모르면 아무것도 보이지 않는다.
@@ -259,7 +259,7 @@ export function dateTimeText(value: string | null | undefined) {
 }
 
 // NULL = 무기한,무제한 규약을 목록에서 표기. 값이 있으면 그대로, NULL 이면 ∞.
-export function nullableText(
+function nullableText(
   value: number | string | null | undefined,
   suffix = "",
 ) {
