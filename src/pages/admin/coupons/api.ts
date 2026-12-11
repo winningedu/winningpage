@@ -9,6 +9,7 @@ import {
   couponSchema,
   grantListSchema,
   grantResultSchema,
+  groupSearchSchema,
   type ReasonInput,
   redemptionListSchema,
   redemptionResultSchema,
@@ -39,6 +40,7 @@ export const couponKeys = {
   grants: (couponId: string) =>
     [...couponKeys.all, "grants", couponId] as const,
   userSearch: (q: string) => [...couponKeys.all, "user-search", q] as const,
+  groupSearch: (q: string) => [...couponKeys.all, "group-search", q] as const,
 };
 
 export function useCouponList() {
@@ -139,6 +141,18 @@ export function useUserSearch(q: string | null) {
           signal,
         })
         .json(userSearchSchema),
+  });
+}
+
+/** 특정 그룹 검색. q 가 빈 문자열이면 요청하지 않는다. */
+export function useGroupSearch(q: string) {
+  return useQuery({
+    queryKey: couponKeys.groupSearch(q),
+    enabled: q !== "",
+    queryFn: ({ signal }) =>
+      api
+        .get("admin/coupons/group-search", { searchParams: { q }, signal })
+        .json(groupSearchSchema),
   });
 }
 

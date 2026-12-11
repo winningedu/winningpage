@@ -1,9 +1,11 @@
 import { useId } from "react";
 import { TARGET_LABEL, TARGET_OPTIONS } from "@/pages/admin/coupons/copy";
+import GroupPicker from "@/pages/admin/coupons/form/GroupPicker";
 import type { CouponSectionProps } from "@/pages/admin/coupons/types";
 
 // 지정 발행 쿠폰의 발행 대상(CPN-02#3).
-export default function TargetSection({ form, patch }: CouponSectionProps) {
+export default function TargetSection(props: CouponSectionProps) {
+  const { form, patch } = props;
   const name = useId();
 
   return (
@@ -26,6 +28,7 @@ export default function TargetSection({ form, patch }: CouponSectionProps) {
           </label>
         ))}
       </div>
+      {form.target_type === "group" && <GroupPicker {...props} />}
     </fieldset>
   );
 }

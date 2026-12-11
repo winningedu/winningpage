@@ -153,6 +153,17 @@ export function customerLine(customer: {
   return customer.phone ? `${name} | ${customer.phone}` : name;
 }
 
+/** 발행 대상 검색(CPN-02-1)의 이름들. */
+export const TARGET_SEARCH_TEXT = {
+  group: "특정 그룹",
+  picked: "고른 그룹",
+  more: "그룹 더 고르기",
+};
+/** 그룹 한 줄 "코드 | 기관 이름"(CPN-02-1#1.3). */
+export function groupLine(group: { code: string; name: string }) {
+  return `${group.code} | ${group.name}`;
+}
+
 export const USER_SEARCH_PLACEHOLDER = "이메일로 검색";
 // 이미 발급된 사용자를 검색 결과에서 표시하는 자리. 발급 버튼 자리에 체크
 // 아이콘을 두고(버튼 없음) 이 문구를 title/aria-label 로 붙인다.

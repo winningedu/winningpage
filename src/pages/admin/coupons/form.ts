@@ -77,6 +77,7 @@ export function emptyForm(): CouponForm {
     max_discount_amount: "",
     min_amount: 0,
     target_type: "",
+    target_groups: [],
     // DB DEFAULT 와 같은 값으로 시작한다(sql/55 0-e절), 신규 쿠폰은
     // 조건형이 기본이고, 발급형은 명시적으로 골라야 한다.
     grant_type: "auto",
@@ -155,7 +156,10 @@ function targetPayload(form: CouponForm) {
   if (form.target_type === "") return {};
   return {
     target_type: form.target_type,
-    target_tenant_ids: null,
+    target_tenant_ids:
+      form.target_type === "group"
+        ? form.target_groups.map((group) => group.id)
+        : null,
     target_customer_id: null,
   };
 }
@@ -179,6 +183,17 @@ function isQuantity(value: number | string) {
 
 // 지정 발행 화면에서 등록과 임시저장을 막는 칸과 그 칸 아래에 알릴 글(CPN-02#10).
 export function designatedErrors(form: CouponForm): CouponFormErrors {
+  const errors = settingErrors(form);
+
+  // 대상을 고르면 그 대상이 있어야 한다.
+  if (form.target_type === "group" && form.target_groups.length === 0)
+    errors.target_groups = "특정 그룹 항목을 입력해주세요.";
+
+  return errors;
+}
+
+// 지정 발행과 자동발급이 함께 쓰는 칸의 검사.
+function settingErrors(form: CouponForm): CouponFormErrors {
   const errors: CouponFormErrors = {};
   const amountKey =
     form.discount_type === "rate" ? "discount_rate" : "discount_amount";
@@ -214,7 +229,7 @@ export function designatedErrors(form: CouponForm): CouponFormErrors {
 export function autoErrors(
   form: AutoCouponForm,
 ): CouponFormErrors<AutoCouponForm> {
-  const errors: CouponFormErrors<AutoCouponForm> = designatedErrors(form);
+  const errors: CouponFormErrors<AutoCouponForm> = settingErrors(form);
 
   if (form.expiry === "") errors.expiry = "사용 기한 항목을 입력해주세요.";
   else if (form.expiry === "days") errors.expiry = UNSUPPORTED_TEXT;
