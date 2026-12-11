@@ -742,6 +742,67 @@ begin
   perform pg_temp.expect_bool('U1 7일 청약철회는 공급일부터', q.within_withdrawal, false);
 end $$;
 
+-- ---------------------------------------------------------------------
+-- Ver11 제33조의1 ②, 제33조의2: 1개월 초과 과정의 그 달 계단과 남은 달, 1개월 과정의 계단, 패키지 통째 환불
+-- ---------------------------------------------------------------------
+insert into public.products
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months, session_quota, validity_days) values
+  ('zt', 'spec', 'goal-3m', 'zt-goal-3m', 'zt-target', 30000, 30000, 3, null, null);
+
+do $$
+declare
+  p uuid; s uuid;
+  q record;
+begin
+  p := pg_temp.mk_user('u2-p@t.local', 'user', 'parent');
+  s := pg_temp.mk_user('u2-s@t.local', 'user', 'student');
+  perform pg_temp.mk_order('zt-u2', p, s,
+    '[{"slug":"zt-goal-3m","list":30000,"price":30000}]', 0, '2026-06-01 10:00+09');
+  perform pg_temp.access_at('zt-u2', 'zt-goal-3m', '2026-06-01 10:00+09');
+  p := pg_temp.mk_user('u3-p@t.local', 'user', 'parent');
+  s := pg_temp.mk_user('u3-s@t.local', 'user', 'student');
+  perform pg_temp.mk_order('zt-u3', p, s,
+    '[{"slug":"zt-goal-1m","list":25000,"price":25000}]', 0, '2026-06-01 10:00+09');
+  perform pg_temp.access_at('zt-u3', 'zt-goal-1m', '2026-06-01 10:00+09');
+  perform pg_temp.as_user((select id from public.profiles where email = 'admin@t.local'));
+
+  -- 둘째 달 1/3 경과 전: 그 달 2/3(6,667)에 남은 한 달 10,000.
+  select * into q from public.fn_refund_quote('zt-u2', null, false, '2026-07-05 10:00+09');
+  perform pg_temp.expect_int('U2 그 달 1/3 전 + 남은 달', q.refund_amount, 16667);
+  select * into q from public.fn_refund_quote('zt-u2', null, false, '2026-07-13 10:00+09');
+  perform pg_temp.expect_int('U2 그 달 1/2 전 + 남은 달', q.refund_amount, 15000);
+  select * into q from public.fn_refund_quote('zt-u2', null, false, '2026-07-20 10:00+09');
+  perform pg_temp.expect_int('U2 그 달 1/2 뒤는 남은 달만', q.refund_amount, 10000);
+
+  -- 1개월 과정: 1/2 경과 전 1/2, 그 뒤 0.
+  select * into q from public.fn_refund_quote('zt-u3', null, false, '2026-06-13 10:00+09');
+  perform pg_temp.expect_int('U3 1/2 전', q.refund_amount, 12500);
+  select * into q from public.fn_refund_quote('zt-u3', null, false, '2026-06-20 10:00+09');
+  perform pg_temp.expect_int('U3 1/2 뒤', q.refund_amount, 0);
+end $$;
+
+-- 패키지(zt-a 60,000 / zt-b 40,000, 판매가 80,000, 쿠폰 10,000)를 통째로 환불하면 구성마다 센 금액의 합이고 반환금은 빼지 않는다
+-- (REV-01-2#6). 쿠폰 몫은 구성 개별 정가 비율이라 안분결제액은 42,000 / 28,000 이다.
+do $$
+declare
+  p uuid; s uuid;
+  q record;
+begin
+  p := pg_temp.mk_user('u4-p@t.local', 'user', 'parent');
+  s := pg_temp.mk_user('u4-s@t.local', 'user', 'student');
+  perform pg_temp.mk_order('zt-u4', p, s,
+    '[{"slug":"zt-pack","list":100000,"price":80000}]', 30000, '2026-06-01 10:00+09');
+  update public.program_access_grants set first_accessed_at = '2026-06-01 10:00+09'
+   where order_id = 'zt-u4' and program_key = 'zt-a';
+  perform pg_temp.as_user((select id from public.profiles where email = 'admin@t.local'));
+
+  -- zt-a 개시 뒤 1/3 전: 42,000 x 2/3 = 28,000, zt-b 미개시 전액 28,000.
+  select * into q from public.fn_refund_quote('zt-u4', null, false, '2026-06-09 10:00+09');
+  perform pg_temp.expect_int('U4 패키지 통째 = 구성 합', q.refund_amount, 56000);
+  perform pg_temp.expect_int('U4 반환금 차감 없음', q.bundle_return_amount, 0);
+  perform pg_temp.expect_text('U4 구성별 판정', (q.lines -> 0 ->> 'policy_code'), 'mixed');
+end $$;
+
 do $$ begin raise notice '=== refund-quote-ver10.spec: 전체 통과 ==='; end $$;
 
 rollback;
