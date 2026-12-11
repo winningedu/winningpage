@@ -64,6 +64,33 @@ const tenantChips = () =>
     (chip) => chip.textContent,
   );
 
+const posted = () =>
+  callsTo("POST", "admin/products/packages").map((call) => call.options.json);
+
+const change = (label: string, value: string) =>
+  fireEvent.change(input(label), { target: { value } });
+
+// 필수 칸을 모두 채운다. 심화탐구를 먼저 고르고 성장설계를 증정으로 넣는다.
+function fillPackage() {
+  change("카테고리(필수)", "growth");
+  change(
+    "패키지 상품명(필수)",
+    "부산캠퍼스 특별할인 학습관리 서비스(1개월이용권)",
+  );
+  change("정상가(원) (필수)", "9900");
+  change("판매가격(원) (필수)", "9900");
+  fireEvent.click(components());
+  pick("심화탐구 단품");
+  pick("성장설계 1개월");
+  const inquiry = component("심화탐구 단품");
+  type(inquiry, "이용기간(개월)", "1");
+  type(inquiry, "횟수", "2");
+  type(inquiry, "개별 정가(원) (필수)", "5000");
+  const growth = component("성장설계 1개월");
+  type(growth, "횟수", "1");
+  type(growth, "개별 정가(원) (필수)", "0");
+}
+
 async function openForm() {
   const view = renderProducts("/admin/products/new-package");
   await screen.findByRole("heading", { name: "패키지 상품" });
@@ -302,6 +329,48 @@ describe("패키지 상품 등록 화면", () => {
     await waitFor(() =>
       expect(scopeInput()).toHaveAttribute("aria-expanded", "false"),
     );
+  });
+
+  test("등록하면 고른 순서의 구성과 전체 노출, 추천배지 OFF 로 저장하고 목록으로 간다", async () => {
+    on("POST", "admin/products/packages", productRow({ is_bundle: true }));
+    const { router } = await openForm();
+    fillPackage();
+    fireEvent.click(screen.getByRole("button", { name: "등록" }));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/admin/products"),
+    );
+    expect(await screen.findByText("저장 완료")).toBeInTheDocument();
+    expect(posted()).toEqual([
+      {
+        id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        category_key: "growth",
+        name: "부산캠퍼스 특별할인 학습관리 서비스(1개월이용권)",
+        summary: "",
+        list_price: 9900,
+        price: 9900,
+        tenant_id: null,
+        display_starts_on: null,
+        display_ends_on: null,
+        status: "selling",
+        is_recommended: false,
+        components: [
+          {
+            product_id: "00000000-0000-4000-8000-000000000004",
+            program_key: "inquiry",
+            duration_months: 1,
+            session_quota: 2,
+            list_price: 5000,
+          },
+          {
+            product_id: "00000000-0000-4000-8000-000000000001",
+            program_key: "growth",
+            duration_months: null,
+            session_quota: 1,
+            list_price: 0,
+          },
+        ],
+      },
+    ]);
   });
 
   test("view 권한이면 입력이 잠기고 등록 버튼이 없다", async () => {

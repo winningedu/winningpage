@@ -7,6 +7,7 @@ import {
   adminProductSchema,
   type categoryCreateBody,
   type categoryUpdateBody,
+  type packageCreateBody,
   productCategorySchema,
   type productCreateBody,
   productListSchema,
@@ -25,6 +26,7 @@ type CategoryCreateInput = z.input<typeof categoryCreateBody>;
 type CategoryUpdateInput = z.input<typeof categoryUpdateBody>;
 type ProductUpdateInput = z.input<typeof productUpdateBody>;
 type ProductCreateInput = z.input<typeof productCreateBody>;
+type PackageCreateInput = z.input<typeof packageCreateBody>;
 
 const productKeys = {
   all: ["admin", "products"] as const,
@@ -84,6 +86,19 @@ export function useCreateProduct() {
   return useMutation({
     mutationFn: (payload: ProductCreateInput) =>
       api.post("admin/products", { json: payload }).json(adminProductSchema),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: productKeys.list() }),
+  });
+}
+
+/** 패키지 상품 등록. 본문의 id 가 같으면 서버가 상품을 하나만 만든다. */
+export function useCreatePackage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: PackageCreateInput) =>
+      api
+        .post("admin/products/packages", { json: payload })
+        .json(adminProductSchema),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: productKeys.list() }),
   });

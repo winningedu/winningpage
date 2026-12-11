@@ -10,6 +10,7 @@ import {
 import {
   type AdminProduct,
   type ProductCategory,
+  useCreatePackage,
   useProductList,
 } from "@/pages/admin/products/api";
 import {
@@ -19,9 +20,12 @@ import {
   StatusSelect,
 } from "@/pages/admin/products/commonFields";
 import PackageComponentPicker from "@/pages/admin/products/PackageComponentPicker";
+import { packageBody } from "@/pages/admin/products/packageForm";
 import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
 import TenantScopeField from "@/pages/admin/products/TenantScopeField";
 import type { ComponentDraft } from "@/pages/admin/products/types";
+import { reportAdminError } from "@/pages/admin/shared/adminErrors";
+import { toastSuccess } from "@/pages/admin/shared/adminToast";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 
 // 패키지 상품 등록(PRD-04). 카테고리 선택지는 목록 조회 결과에서 읽는다.
@@ -67,9 +71,39 @@ function PackageForm({
   const [price, setPrice] = useState("");
   const [status, setStatus] = useState<ProductStatus>("selling");
   const [recommended, setRecommended] = useState<boolean | null>(null);
+  const create = useCreatePackage();
+  // 화면을 연 동안 같은 id 라 다시 눌러도 상품이 두 개 생기지 않는다.
+  const [id] = useState(() => crypto.randomUUID());
+
+  function register(event: React.FormEvent) {
+    event.preventDefault();
+    const body = packageBody({
+      name,
+      summary,
+      custom,
+      tenantId,
+      startsOn,
+      endsOn,
+      components,
+      listPrice,
+      price,
+      status,
+      recommended,
+    });
+    create.mutate(
+      { ...body, id, category_key: categoryKey },
+      {
+        onSuccess: () => {
+          toastSuccess("저장 완료");
+          navigate(PRODUCTS_PATH);
+        },
+        onError: (error: Error) => reportAdminError("상품 저장 실패", error),
+      },
+    );
+  }
 
   return (
-    <form noValidate className="bg-white p-6 shadow-sm">
+    <form noValidate onSubmit={register} className="bg-white p-6 shadow-sm">
       <h1 className="text-xl font-semibold">패키지 상품</h1>
 
       <fieldset
