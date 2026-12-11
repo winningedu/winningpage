@@ -111,7 +111,8 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
   const [bank, setBank] = useState(hint?.bank ?? "");
   const [accountNumber, setAccountNumber] = useState(hint?.account ?? "");
   const [holder, setHolder] = useState(hint?.holder ?? "");
-  const needsAccount = method === "card" && context.is_virtual_account;
+  // 현금 환급은 송금할 계좌를 꼭 받고(REV-01-2#7), 카드 환불은 가상계좌 결제에서만 받는다.
+  const needsAccount = method === "cash" || context.is_virtual_account;
   const [adjusted, setAdjusted] = useState(false);
   const [finalText, setFinalText] = useState("");
   const [requestDate, setRequestDate] = useState(

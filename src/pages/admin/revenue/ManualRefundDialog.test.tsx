@@ -390,12 +390,34 @@ describe("수동처리 창 환불 방법", () => {
       screen.getByRole("radio", { name: "현금 환급 (수기 송금)" }),
     );
     fireEvent.click(await approveButton());
+    expect(
+      await screen.findByText("환불 계좌 정보를 모두 입력해주세요."),
+    ).toBeVisible();
+    expect(http.post).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("환불 은행"), {
+      target: { value: "88" },
+    });
+    fireEvent.change(screen.getByLabelText("환불 계좌번호"), {
+      target: { value: "110-123-456" },
+    });
+    fireEvent.change(screen.getByLabelText("예금주"), {
+      target: { value: "홍길동" },
+    });
+    fireEvent.click(await approveButton());
 
     await waitFor(() => expect(http.post).toHaveBeenCalled());
     expect(http.post).toHaveBeenCalledWith(
       "admin/manual-refunds",
       expect.objectContaining({
-        json: expect.objectContaining({ method: "cash" }),
+        json: expect.objectContaining({
+          method: "cash",
+          refundAccount: {
+            bank: "88",
+            accountNumber: "110123456",
+            holder: "홍길동",
+          },
+        }),
       }),
     );
     expect(await toastTitle()).toHaveTextContent(

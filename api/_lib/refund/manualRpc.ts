@@ -25,6 +25,11 @@ const RPC_ERRORS: Record<string, RpcProblem> = {
     code: "WC130",
     message: "송금증 또는 송금 내역을 입력해주세요.",
   },
+  WC058: {
+    status: 400,
+    code: "WC058",
+    message: "환불 계좌 정보를 모두 입력해주세요.",
+  },
   WC141: {
     status: 409,
     code: "WC141",
