@@ -15,12 +15,18 @@ import {
 } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import {
+  MIN_SALE_PRICE,
+  needsBaseMonthlyPrice,
+  salePrice,
+} from "#core/product/price.js";
+import {
   type adminProductSchema,
   categoryCreateBody,
   categoryKeyParams,
   categoryUpdateBody,
   PRODUCT_ERROR,
   type productCategorySchema,
+  productCreateBody,
   productIdParams,
   type productListSchema,
   productUpdateBody,
@@ -74,6 +80,27 @@ const productUpdateGuard = admin({
   unhandledMessage: "상품을 고치지 못했어요.",
   logLabel: "[admin/products/id]",
 });
+
+const productCreateGuard = admin({
+  permission: { key: "products", level: "edit" },
+  unhandledMessage: "상품을 등록하지 못했어요.",
+  logLabel: "[admin/products]",
+});
+
+// 판매가 계산은 core 에 있어 shared 계약이 아니라 여기서 하한과 기준 월 정가를 건다.
+const productCreateRequest = productCreateBody
+  .refine(
+    ({ list_price, discount_rate }) =>
+      discount_rate === null ||
+      salePrice(list_price, discount_rate) >= MIN_SALE_PRICE,
+    { path: ["discount_rate"] },
+  )
+  .refine(
+    ({ validity, discount_rate, base_monthly_price }) =>
+      !needsBaseMonthlyPrice(validity.unit, discount_rate) ||
+      base_monthly_price !== null,
+    { path: ["base_monthly_price"] },
+  );
 
 const duplicateCategory = () =>
   new ProblemError(
@@ -132,7 +159,115 @@ export const products = adminFactory
       items,
     } satisfies ProductList);
   })
-  .all("/", methodNotAllowed("GET"))
+  // POST / { id, category_key, name, ... }: 단일 상품을 만든다. 서비스 이름, 설명, 정렬값은 카테고리에서 서버가 붙인다.
+  //   멱등: 자원 키는 화면이 만든 id 다(products 기본 키). 같은 내용을 다시 보내면 만들어 둔 상품을 돌려주고, 다른 내용이면 409 PRODUCT_KEY_CONFLICT 다.
+  //   돈, 이용횟수, 쿠폰을 바꾸지 않아 Idempotency-Key 헤더는 쓰지 않는다.
+  .post(
+    "/",
+    productCreateGuard,
+    validate("json", productCreateRequest),
+    async (c) => {
+      const body = c.req.valid("json");
+      const db = c.var.supabaseAdmin;
+      const [sibling, category] = await Promise.all([
+        db
+          .from("products")
+          .select("service_name, service_desc, service_sort_order, program_key")
+          .eq("service_key", body.category_key),
+        db
+          .from("product_categories")
+          .select("name, description")
+          .eq("key", body.category_key)
+          .limit(1),
+      ]);
+      if (sibling.error) throw new Error("products read failed");
+      if (category.error) throw new Error("product_categories read failed");
+      const existing = sibling.data?.[0];
+      const fresh = category.data?.[0];
+      const serviceName = existing?.service_name ?? fresh?.name;
+      if (serviceName === undefined) throw notFound("카테고리");
+      // 결제 부여는 products.program_key 를 읽는다. 화면에는 고르는 칸이 없어 같은 카테고리 상품의 값을 잇고,
+      // 하나로 정해지지 않으면 팔 수 있는 상태로 만들지 않는다(팔리면 이용권이 나가지 않는다).
+      const programKeys = [
+        ...new Set(
+          (sibling.data ?? []).flatMap((item) => item.program_key ?? []),
+        ),
+      ];
+      const programKey = programKeys.length === 1 ? programKeys[0] : null;
+      if (programKey === null && body.status === "selling") {
+        throw new ProblemError(
+          409,
+          "이 카테고리는 어느 서비스의 이용권인지 정해지지 않아 판매 중으로 등록할 수 없어요. 결제 마감이나 숨김으로 등록해 주세요.",
+          PRODUCT_ERROR.PRODUCT_PROGRAM_UNKNOWN,
+        );
+      }
+
+      // 다시 보낸 요청이 만들어 둔 행과 같은지 비교하는 값이다.
+      const content = {
+        service_key: body.category_key,
+        name: body.name,
+        badge: body.summary ?? null,
+        list_price: body.list_price,
+        price: salePrice(body.list_price, body.discount_rate),
+        is_active: body.status !== "hidden",
+        is_orderable: body.status === "selling",
+        is_recommended: body.is_recommended,
+        display_starts_on: body.display_starts_on,
+        display_ends_on: body.display_ends_on,
+        duration_months:
+          body.validity.unit === "month" ? body.validity.value : null,
+        session_quota: body.session_quota,
+        validity_days:
+          body.validity.unit === "day" ? body.validity.value : null,
+        base_monthly_price: needsBaseMonthlyPrice(
+          body.validity.unit,
+          body.discount_rate,
+        )
+          ? body.base_monthly_price
+          : null,
+      };
+      const { data, error } = await db
+        .from("products")
+        .insert({
+          ...content,
+          id: body.id,
+          slug: body.id,
+          service_name: serviceName,
+          service_desc: existing
+            ? existing.service_desc
+            : (fresh?.description ?? null),
+          service_sort_order: existing?.service_sort_order,
+          program_key: programKey,
+        })
+        .select(PRODUCT_COLUMNS)
+        .single();
+      if (error?.code === "23505") {
+        const made = await db
+          .from("products")
+          .select(
+            `${PRODUCT_COLUMNS}, badge, display_starts_on, display_ends_on, duration_months, session_quota, validity_days, base_monthly_price`,
+          )
+          .eq("id", body.id)
+          .maybeSingle();
+        if (made.error || !made.data) throw new Error("products read failed");
+        const row = made.data;
+        const same = Object.entries(content).every(
+          ([key, value]) => row[key as keyof typeof content] === value,
+        );
+        if (!same) {
+          throw new ProblemError(
+            409,
+            "이미 다른 내용으로 등록한 상품이에요. 목록에서 확인해 주세요.",
+            PRODUCT_ERROR.PRODUCT_KEY_CONFLICT,
+          );
+        }
+        return c.json(toAdminProduct(row, false) satisfies AdminProduct, 201);
+      }
+      if (error) throw new Error("products insert failed");
+      return c.json(toAdminProduct(data, false) satisfies AdminProduct, 201);
+    },
+  )
+  .all("/", methodNotAllowed("GET", "POST"))
   // POST /categories { name, description? }: 새 카테고리를 product_categories 에 만든다. 키는 서버가 만든 uuid 다.
   //   이름이 products.service_name 이나 product_categories.name 과 같으면 409 PRODUCT_CATEGORY_DUPLICATE 다.
   //   멱등: 자원 키는 이름이다(product_categories.name 의 UNIQUE). 같은 이름으로 다시 보내면 409 로 막혀 두 행이 생기지 않는다.
