@@ -5,6 +5,9 @@ export const COPY_SOURCE_PARAM = "from";
 
 // 지정 발행 쿠폰 등록(CPN-02)과 수정(CPN-04) 화면. 새 창으로 연다.
 export const NEW_DESIGNATED_PATH = `${COUPONS_PATH}/new/designated`;
+export function designatedEditPath(id: string) {
+  return `${COUPONS_PATH}/${id}/designated`;
+}
 export function openInNewWindow(path: string) {
   window.open(path, "_blank", "noopener,noreferrer");
 }

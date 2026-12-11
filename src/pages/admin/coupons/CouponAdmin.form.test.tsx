@@ -888,6 +888,35 @@ test.each([
   );
 });
 
+test.each([
+  ["지정 발행", {}, true],
+  ["자동발급", { grant_type: "auto" }, false],
+  ["코드 발행", { code: "WIN-AAAA-BBBB" }, false],
+])(
+  "임시저장 중인 %s 쿠폰의 수정은 그 종류의 화면을 연다",
+  async (_kind, over, opensWindow) => {
+    on("GET", "admin/coupons", listBody({ items: [{ ...draftRow, ...over }] }));
+    on("GET", "admin/coupons/c1", { ...draftRow, ...over });
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    const { router } = renderCoupons();
+    await screen.findByText("회원가입 감사 쿠폰");
+
+    press("수정");
+
+    if (opensWindow) {
+      expect(open).toHaveBeenCalledWith(
+        "/admin/coupons/c1/designated",
+        "_blank",
+        "noopener,noreferrer",
+      );
+      expect(router.state.location.pathname).toBe("/admin/coupons");
+    } else {
+      expect(open).not.toHaveBeenCalled();
+      expect(router.state.location.pathname).toBe("/admin/coupons/c1/edit");
+    }
+  },
+);
+
 test("코드 발행 쿠폰을 고르면 지금의 등록 폼이 열린다", async () => {
   const { router } = renderCoupons("/admin/coupons");
   const list = await openTypeList();

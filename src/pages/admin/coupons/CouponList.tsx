@@ -43,7 +43,12 @@ import {
   TITLE,
   usageText,
 } from "@/pages/admin/coupons/copy";
-import { COPY_SOURCE_PARAM, COUPONS_PATH } from "@/pages/admin/coupons/paths";
+import {
+  COPY_SOURCE_PARAM,
+  COUPONS_PATH,
+  designatedEditPath,
+  openInNewWindow,
+} from "@/pages/admin/coupons/paths";
 import { couponStatus } from "@/pages/admin/coupons/status";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastError, toastSuccess } from "@/pages/admin/shared/adminToast";
@@ -77,6 +82,14 @@ export default function CouponList() {
   const [searchText, setSearchText] = useState("");
   const [keyword, setKeyword] = useState("");
   const endCoupon = useEndCoupon();
+
+  // 지정 발행 쿠폰은 새 창의 수정 화면(CPN-04#1)에서 고친다. 자동발급과 코드 발행 쿠폰의
+  // 화면은 아직 없어 지금의 폼에서 고친다.
+  function openEdit(row: CouponRow) {
+    if (row.grant_type === "granted" && !row.code)
+      openInNewWindow(designatedEditPath(row.id));
+    else navigate(`${COUPONS_PATH}/${row.id}/edit`);
+  }
 
   // 되돌릴 수 없어 확인 창을 거친다(CPN-01#14).
   async function handleEnd(row: CouponRow) {
@@ -315,9 +328,7 @@ export default function CouponList() {
                               type="button"
                               variant="outline"
                               size="sm"
-                              onClick={() =>
-                                navigate(`${COUPONS_PATH}/${row.id}/edit`)
-                              }
+                              onClick={() => openEdit(row)}
                             >
                               {EDIT_ACTION_LABEL}
                             </Button>
