@@ -7,7 +7,11 @@ import {
 } from "react";
 import { useLocation } from "react-router";
 import { Button } from "@/components/ui/button";
-import { claimAutoReload, hasAutoReloaded } from "@/lib/version/reloadGuard";
+import {
+  claimAutoReload,
+  hasAutoReloaded,
+  ONCE_PER_SESSION,
+} from "@/lib/version/reloadGuard";
 import { isReloadUnsafePath } from "@/lib/version/unsafeRoutes";
 import type { VersionChecker } from "@/lib/version/versionChecker";
 
@@ -47,7 +51,7 @@ export default function VersionUpdateGate({
       queryClient.isMutating() === 0 &&
       !isReloadUnsafePath(navigation.pathname) &&
       !isReloadUnsafePath(pathname) &&
-      !hasAutoReloaded(pendingId, Number.POSITIVE_INFINITY);
+      !hasAutoReloaded(pendingId, ONCE_PER_SESSION);
     setNavigation({ pathname, reloadId: canReload ? pendingId : null });
   }
 
@@ -55,7 +59,7 @@ export default function VersionUpdateGate({
   useEffect(() => {
     if (reloadId === null) return;
     // 기록에 실패하면 반복을 막을 수 없으므로 새로고침하지 않고 화면을 그린다.
-    if (claimAutoReload(reloadId, Number.POSITIVE_INFINITY) === "claimed") {
+    if (claimAutoReload(reloadId, ONCE_PER_SESSION) === "claimed") {
       reload();
     } else {
       setNavigation((current) => ({ ...current, reloadId: null }));

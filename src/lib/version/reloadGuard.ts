@@ -3,6 +3,8 @@ export type ReloadClaim = "claimed" | "blocked" | "unavailable";
 
 const KEY = "vite-preload-error-reloaded";
 const PRELOAD_WINDOW_MS = 60_000;
+// 새 버전 새로고침은 같은 id 로 한 탭에서 한 번만 한다.
+export const ONCE_PER_SESSION = Number.POSITIVE_INFINITY;
 
 // 저장값은 { 대상: 새로고침 시각 } 이다. sessionStorage 접근이 막히면 던진다.
 function readRecords(): Record<string, number> {

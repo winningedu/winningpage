@@ -32,7 +32,7 @@ const ReactQueryDevtools = lazy(() =>
 // 배포 직후 옛 번들을 연 채로 lazy 라우트에 들어가면 이미 사라진 해시 청크를 받으려다
 // "Failed to fetch dynamically imported module …/assets/PerformanceAppLayout-xxxx.js"로
 // 화면이 죽는다(QA 시트 행 247, dev 배포 재현). Vite는 이 실패를 window에
-// `vite:preloadError`로 알리므로 새로고침해 새 index.html·청크를 받는다(반복 방지는 reloadGuard).
+// `vite:preloadError`로 알리므로 새로고침해 새 index.html과 청크를 받는다(반복 방지는 reloadGuard).
 window.addEventListener("vite:preloadError", (event) => {
   handlePreloadError(event);
 });
