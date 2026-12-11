@@ -140,6 +140,26 @@ select pg_temp.log('view', interval '1 day');
 insert into public.admin_access_logs (actor_email, action, resource_key, reason, created_at)
   values ('t23-hq@t.local', 'download', 't23.hq', 't23 legacy hq', now() - interval '3 years');
 
+-- 권한 변경 내역은 3년 보관한다(감사 설계 v9 F). 같은 행을 25개월(남음)과 37개월(지워짐) 두 벌 넣는다.
+create temp table keep3y (resource_key text, action text);
+insert into keep3y values
+  ('adminRoles', 'create'), ('adminRoles', 'update'), ('adminRoles', 'delete'), ('adminRoles', 'settings_change'),
+  ('adminMembers', 'create'), ('adminMembers', 'update'), ('adminMembers', 'settings_change'),
+  ('console.teachers', 'account_issue'), ('console.teachers', 'account_reissue'),
+  ('console.teachers', 'account_status'), ('console.teachers', 'account_delete'),
+  ('console.teachers', 'teacher_import'), ('console.teachers', 'update'),
+  ('console.teacher_assignments', 'update'),
+  ('schoolYear', 'update');
+-- 위 조건에 없는 열람 행은 지금처럼 2년이다.
+create temp table keep2y (resource_key text, action text);
+insert into keep2y values
+  ('adminRoles', 'view'), ('adminMembers', 'view'), ('console.teachers', 'view'),
+  ('console.teacher_assignments', 'view'), ('schoolYear', 'view');
+insert into public.admin_access_logs (actor_login_id, actor_kind, action, resource_key, created_at)
+  select 't23-keep', 'hq', k.action, k.resource_key, now() - a.age
+    from (select * from keep3y union all select * from keep2y) k
+   cross join (values (interval '25 months'), (interval '37 months')) a (age);
+
 -- 로그인 기록(profile_login_slots): slot_start 가 지금보다 2년 넘게 앞선 행만 지운다. 순간 기준이라 시간대가 없다.
 insert into public.profile_login_slots (profile_id, slot_start) values
   (pg_temp.fx('active'), now() - interval '3 years'),
@@ -226,6 +246,19 @@ select pg_temp.expect_int('6개월 된 member_purge 보존', pg_temp.logs_n('mem
 
 select pg_temp.expect_int('옛 본사 행은 3년이 지나도 보존',
   (select count(*) from public.admin_access_logs where resource_key = 't23.hq' and actor_kind is null), 1);
+
+create function pg_temp.keep_n(p_key text, p_action text, p_old boolean) returns bigint
+language sql as $$
+  select count(*) from public.admin_access_logs
+   where actor_login_id = 't23-keep' and resource_key = p_key and action = p_action
+     and (created_at < now() - interval '3 years') = p_old
+$$;
+select pg_temp.expect_int(resource_key || ' ' || action || ' 25개월 보존',
+  pg_temp.keep_n(resource_key, action, false), 1) from keep3y;
+select pg_temp.expect_int(resource_key || ' ' || action || ' 37개월 삭제',
+  pg_temp.keep_n(resource_key, action, true), 0) from keep3y;
+select pg_temp.expect_int(resource_key || ' ' || action || ' 25개월 삭제',
+  pg_temp.keep_n(resource_key, action, false), 0) from keep2y;
 
 select pg_temp.expect_int('2년보다 오래된 로그인 칸 삭제',
   (select count(*) from public.profile_login_slots where profile_id = pg_temp.fx('active')
