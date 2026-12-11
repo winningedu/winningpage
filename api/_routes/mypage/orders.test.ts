@@ -43,7 +43,7 @@ const ORDER_COLUMNS =
   "id, order_name, amount, paid_at, status, approval_status, approval_method, reject_reason, method, created_at, vat:raw->>vat, card:raw->card, virtual_account:raw->virtualAccount, easy_pay:raw->easyPay, cash_receipt:raw->cashReceipt, approved_at:raw->>approvedAt, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title)), user_id";
 
 const REFUND_COLUMNS =
-  "id, order_id, order_name, amount, gross_amount, reason, status, approval_status, student_profile_id, created_at, quote, order_item_ids, terms_version, account_parent_named, created_by_system, refund_bank, refund_account_rejected_at";
+  "id, order_id, order_name, amount, gross_amount, reason, status, approval_status, student_profile_id, created_at, quote, order_item_ids, terms_version, account_parent_named, created_by_system, refund_bank, refund_account_rejected_at, user_id, parent_profile_id";
 
 const ORDER = {
   id: "order_1_abc",
@@ -131,7 +131,7 @@ describe("GET /api/mypage/orders", () => {
     expect(r.body).toEqual({
       orders: [{ ...ORDER, ...STATUS_FIELDS }],
       refunds: [
-        { ...REFUND, needs_refund_account: false, account_rejected: false },
+        { ...REFUND, needs_refund_account: false, account_rejected: false, can_reapply: false },
       ],
     });
     expect(kit.calls).toEqual([
@@ -388,4 +388,48 @@ describe("GET /api/mypage/orders", () => {
     expect(r.status).toBe(405);
     expect(r.res.headers.get("allow")).toBe("GET, HEAD");
   });
+
+  test.each([
+    ["결제한 사람의 반려한 시스템 신청", { user_id: ME }, [], true],
+    ["학부모의 반려한 시스템 신청", { parent_profile_id: ME }, [], true],
+    ["결제하지 않은 신청 학생", {}, [], false],
+    ["고객이 낸 반려 신청", { user_id: ME, created_by_system: false }, [], false],
+    ["반려가 아닌 신청", { user_id: ME, status: "completed" }, [], false],
+    [
+      "같은 주문에 새 시스템 신청이 있는 경우",
+      { user_id: ME },
+      [{ id: 8, status: "approved" }],
+      false,
+    ],
+    [
+      "같은 주문의 더 새 반려 신청이 있는 경우",
+      { user_id: ME },
+      [{ id: 8, status: "rejected" }],
+      false,
+    ],
+  ])("REV-02#1: %s 의 can_reapply", async (_label, patch, newer, expected) => {
+    const base = {
+      ...REFUND,
+      created_by_system: true,
+      status: "rejected",
+      user_id: "payer",
+      parent_profile_id: "parent",
+      refund_bank: null,
+      refund_account_rejected_at: null,
+    };
+    kit.rows.orders = { data: [], error: null };
+    kit.rows.refund_requests = {
+      data: [...newer.map((row) => ({ ...base, ...patch, ...row })), { ...base, ...patch }],
+      error: null,
+    };
+
+    const r = await call("GET");
+
+    expect(r.status).toBe(200);
+    const mine = r.body.refunds.find((row: { id: number }) => row.id === 7);
+    expect(mine.can_reapply).toBe(expected);
+    expect(mine).not.toHaveProperty("user_id");
+    expect(mine).not.toHaveProperty("parent_profile_id");
+  });
 });
+

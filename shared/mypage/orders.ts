@@ -116,6 +116,8 @@ export const myRefund = z.object({
   needs_refund_account: z.boolean(),
   /** 토스가 넣은 계좌를 거절해 결제한 사람이 다시 넣어야 한다. */
   account_rejected: z.boolean(),
+  /** 반려한 자동 취소 실패 신청을 보는 사람(결제한 사람, 학부모)이 다시 신청할 수 있다. */
+  can_reapply: z.boolean(),
 });
 
 export const myOrdersResponse = z.looseObject({
