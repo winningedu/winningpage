@@ -96,6 +96,7 @@ function mockApi() {
   }));
 }
 
+import { Toaster, toast } from "@/components/ui/toast";
 import { revenueConfigs } from "@/pages/admin/configs/revenue";
 import { choosePeriod } from "@/pages/admin/revenue/periodPicker.testkit";
 import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
@@ -114,6 +115,7 @@ function renderWith() {
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <RevenueAdmin />
+        <Toaster />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -132,6 +134,7 @@ const TABLE_LABEL = "매출 및 결제 목록을 불러오는 중입니다.";
 const CARDS_LABEL = "매출 요약을 불러오는 중입니다.";
 
 afterEach(() => {
+  toast.close();
   cleanup();
   get.mockReset();
   downloadCsv.mockReset();
@@ -416,6 +419,12 @@ test("엑셀에는 결제자 다음 칸에 가린 연락처가 나가고 번호�
   });
   fireEvent.click(within(dialog).getByRole("button", { name: "확인" }));
   await waitFor(() => expect(downloadCsv).toHaveBeenCalled());
+  // REV-01#18.5
+  expect(
+    await screen.findByText(
+      "CSV 파일이 다운로드되었습니다. (Excel에서 바로 열 수 있습니다)",
+    ),
+  ).toBeInTheDocument();
 
   const [, items, columns] = downloadCsv.mock.calls[0] as [
     string,

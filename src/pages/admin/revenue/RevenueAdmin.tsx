@@ -40,7 +40,7 @@ import { revenueExportRow } from "@/pages/admin/revenue/revenueExport";
 import SalesDetailDialog from "@/pages/admin/revenue/SalesDetailDialog";
 import { settlementBadgeQuery } from "@/pages/admin/settlement/api";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
-import { toastWarning } from "@/pages/admin/shared/adminToast";
+import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
 import { downloadCsv } from "@/pages/admin/shared/csvExport";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { useCanEditMenu } from "@/pages/admin/shared/sectionEditAccess";
@@ -283,6 +283,9 @@ export default function RevenueAdmin() {
       `매출및결제_${periodFrom}_${periodTo}.csv`,
       detailRows.map(revenueExportRow),
       REVENUE_EXPORT_COLUMNS,
+    );
+    toastSuccess(
+      "CSV 파일이 다운로드되었습니다. (Excel에서 바로 열 수 있습니다)",
     );
   }
 
