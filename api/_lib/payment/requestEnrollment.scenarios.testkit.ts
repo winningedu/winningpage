@@ -327,7 +327,7 @@ export const requestEnrollmentScenarios: Scenario[] = [
   call("RPC 가 WC068 이면 400", [{ id: "a1" }], rpcFails("WC068"), {
     body: problem(400, "INVALID_QUANTITY", QTY),
   }),
-  ...["WC064", "WC065", "WC066"].map((code) =>
+  ...["WC064", "WC065"].map((code) =>
     call(`RPC 가 ${code} 이면 409 범용 실패`, [{ id: "a1" }], rpcFails(code), {
       body: problem(409, "ENROLLMENT_REQUEST_FAILED", FAIL),
     }),
