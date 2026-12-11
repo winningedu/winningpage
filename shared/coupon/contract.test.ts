@@ -146,6 +146,43 @@ describe("couponSaveBody", () => {
   });
 });
 
+// CPN-02#7, #8: 적용 범위 셋 중 하나와 적용 제외 상품.
+describe("couponSaveBody 적용 범위", () => {
+  const PRODUCT = "7f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";
+
+  test("범위 종류, 고른 카테고리와 상품, 적용 제외 상품을 저장한다", () => {
+    const parsed = couponSaveBody.parse({
+      ...PAYLOAD,
+      scope_type: "category",
+      scope_category_keys: ["goal"],
+      scope_product_ids: [],
+      excluded_product_ids: [PRODUCT],
+    });
+    expect(parsed).toMatchObject({
+      scope_type: "category",
+      scope_category_keys: ["goal"],
+      excluded_product_ids: [PRODUCT],
+    });
+    expect(
+      couponSaveBody.safeParse({ ...PAYLOAD, scope_type: "brand" }).success,
+    ).toBe(false);
+  });
+
+  test("특정 카테고리와 특정 상품은 고른 것이 없으면 거부한다", () => {
+    const category = couponSaveBody.safeParse({
+      ...PAYLOAD,
+      scope_type: "category",
+      scope_category_keys: [],
+    });
+    expect(category.error?.issues[0]?.path).toEqual(["scope_category_keys"]);
+    const product = couponSaveBody.safeParse({
+      ...PAYLOAD,
+      scope_type: "product",
+    });
+    expect(product.error?.issues[0]?.path).toEqual(["scope_product_ids"]);
+  });
+});
+
 describe("작은 요청 스키마", () => {
   test("발급은 uuid userId", () => {
     expect(grantBody.safeParse({ userId: "x" }).success).toBe(false);
@@ -187,6 +224,10 @@ describe("응답 스키마", () => {
       is_draft: false,
       ended_at: null,
       tenant_id: null,
+      scope_type: "all",
+      scope_category_keys: [],
+      scope_product_ids: [],
+      excluded_product_ids: [],
     };
     expect(
       couponListSchema.parse({
@@ -228,6 +269,10 @@ describe("응답 스키마", () => {
       is_draft: false,
       ended_at: null,
       tenant_id: null,
+      scope_type: "all",
+      scope_category_keys: [],
+      scope_product_ids: [],
+      excluded_product_ids: [],
     };
     expect(
       couponListSchema.parse({

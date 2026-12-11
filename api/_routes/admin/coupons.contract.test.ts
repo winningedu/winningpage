@@ -58,6 +58,10 @@ const COUPON = {
   valid_until: "2026-12-31",
   max_uses_per_user: null,
   max_redemptions: null,
+  scope_type: "all",
+  scope_category_keys: [],
+  scope_product_ids: [],
+  excluded_product_ids: [],
   org_code: null,
   created_at: "2026-11-01T00:00:00.000Z",
 };

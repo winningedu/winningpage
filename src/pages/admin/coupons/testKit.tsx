@@ -28,6 +28,10 @@ export const couponRow = {
   is_draft: false,
   ended_at: null,
   tenant_id: null,
+  scope_type: "all",
+  scope_category_keys: [],
+  scope_product_ids: [],
+  excluded_product_ids: [],
   code: null,
   created_at: "2026-08-01T00:00:00Z",
 };

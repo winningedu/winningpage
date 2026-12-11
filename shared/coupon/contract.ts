@@ -6,7 +6,14 @@ import {
   couponBenefitRow,
 } from "#shared/coupon/benefit.js";
 import { couponIssueFields, couponIssueRow } from "#shared/coupon/issue.js";
-import { couponScopeFields, couponScopeRow } from "#shared/coupon/scope.js";
+import {
+  couponScopeFields,
+  couponScopeRow,
+  hasScopeCategories,
+  hasScopeProducts,
+  SCOPE_CATEGORY_ISSUE,
+  SCOPE_PRODUCT_ISSUE,
+} from "#shared/coupon/scope.js";
 import {
   couponTargetFields,
   couponTargetRow,
@@ -16,6 +23,8 @@ import {
 import { positiveIntId, uuidId } from "#shared/http/params.js";
 
 export { COUPON_DISCOUNT_TYPES } from "#shared/coupon/benefit.js";
+export type { CouponScopeType } from "#shared/coupon/scope.js";
+export { COUPON_SCOPE_TYPES } from "#shared/coupon/scope.js";
 export { COUPON_GRANT_TYPES } from "#shared/coupon/target.js";
 
 export type CouponErrorCode = (typeof COUPON_ERROR)[keyof typeof COUPON_ERROR];
@@ -94,6 +103,8 @@ export const couponSaveBody = z
     ended_at: z.unknown().optional(),
   })
   .refine(isTenantAllowed, TENANT_ISSUE)
+  .refine(hasScopeCategories, SCOPE_CATEGORY_ISSUE)
+  .refine(hasScopeProducts, SCOPE_PRODUCT_ISSUE)
   .transform(
     ({
       id: _id,
