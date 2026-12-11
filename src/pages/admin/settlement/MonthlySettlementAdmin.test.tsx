@@ -80,6 +80,18 @@ beforeEach(() => {
 });
 
 describe("MonthlySettlementAdmin", () => {
+  // REV-07#1.6
+  test("설명 문구가 실 납부금액과 환불의 합계 자료라고 보인다", async () => {
+    renderMonthly();
+    await screen.findByText("2026-11");
+
+    const note = screen.getByText(/실 납부금액 합계/);
+    expect(note).toHaveTextContent("환불은 환불 처리 대장의 합계");
+    expect(note).toHaveTextContent(
+      "회계상 수익 금액이 아니라, 회계 담당이 수익을 정할 때 쓰는 결제와 환불의 합계 자료",
+    );
+  });
+
   test("칸 순서대로 달마다 줄을 그리고 검색, 필터, 편집 조작은 없다", async () => {
     renderMonthly();
     await screen.findByText("2026-11");
