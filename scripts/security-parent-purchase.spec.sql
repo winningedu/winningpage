@@ -239,4 +239,40 @@ set local session_replication_role = origin;
 select pg_temp.expect_text('학부모만 기관에 속함', pg_temp.buy('parent', 'child', array['pp-org']), 'ok');
 select pg_temp.expect_text('판매 종료 상품', pg_temp.buy('parent', 'child', array['pp-ended']), 'WC065');
 
+-- 9) 결제 claim, 부여, 환불은 기존 경로 그대로다. 본인 구매는 학부모가 결제자이자 이용자이고, 자녀용은 학부모가 결제자다.
+select pg_temp.expect_text('본인 주문 생성', pg_temp.make('pay_self', 'parent', 'parent', array['pp-diagnose-1m']), 'ok');
+select pg_temp.expect_text('본인 주문을 자녀가 claim', public.fn_claim_order_payment((select order_id from made where n = 'pay_self'), (select v from fx where k = 'child')) ->> 'reason', 'payer_mismatch');
+select pg_temp.expect_text('본인 주문을 학부모가 claim', public.fn_claim_order_payment((select order_id from made where n = 'pay_self'), (select v from fx where k = 'parent')) ->> 'ok', 'true');
+select pg_temp.expect_text('자녀용 주문을 학부모가 claim', public.fn_claim_order_payment((select order_id from made where n = 'kid'), (select v from fx where k = 'parent')) ->> 'ok', 'true');
+select pg_temp.expect_text('자녀용 주문을 자녀가 claim', public.fn_claim_order_payment((select order_id from made where n = 'kid_coupon'), (select v from fx where k = 'child')) ->> 'reason', 'payer_mismatch');
+
+update public.orders set status = 'paid', paid_at = now(), raw = '{}'::jsonb where id in (select order_id from made where n in ('pay_self', 'kid'));
+select pg_temp.expect_text('본인 주문 부여', public.fn_grant_program_access_for_order((select order_id from made where n = 'pay_self'), (select v from fx where k = 'parent'), now()) ->> 'ok', 'true');
+select pg_temp.expect_text(
+  '부여는 학부모 프로필에 생긴다',
+  (select count(*)::text from public.program_access_grants g
+    where g.order_id = (select order_id from made where n = 'pay_self') and g.profile_id = (select v from fx where k = 'parent')),
+  '1'
+);
+select pg_temp.expect_text('자녀용 주문 부여', public.fn_grant_program_access_for_order((select order_id from made where n = 'kid'), (select v from fx where k = 'parent'), now()) ->> 'ok', 'true');
+select pg_temp.expect_text(
+  '자녀용 부여는 자녀 프로필에 생긴다',
+  (select count(*)::text from public.program_access_grants g
+    where g.order_id = (select order_id from made where n = 'kid') and g.profile_id = (select v from fx where k = 'child')),
+  '1'
+);
+
+select pg_temp.as_user((select v from fx where k = 'parent'));
+select pg_temp.expect_text('학부모의 본인 주문 환불 신청', pg_temp.state_of(format($f$select public.fn_request_refund(%L, '변심')$f$, (select order_id from made where n = 'pay_self'))), 'ok');
+select pg_temp.expect_text(
+  '본인 주문 환불은 즉시 승인',
+  (select approval_status from public.refund_requests r where r.order_id = (select order_id from made where n = 'pay_self') order by r.created_at desc limit 1),
+  'approved'
+);
+select pg_temp.expect_text('학부모의 자녀용 주문 환불 신청', pg_temp.state_of(format($f$select public.fn_request_refund(%L, '변심')$f$, (select order_id from made where n = 'kid'))), 'ok');
+
+-- 10) 권한: 로그인하지 않은 호출은 함수에 닿지 못한다.
+select pg_temp.expect_text('anon 실행 권한', has_function_privilege('anon', 'public.fn_parent_create_purchase(uuid, jsonb, uuid[])', 'execute')::text, 'false');
+select pg_temp.expect_text('authenticated 실행 권한', has_function_privilege('authenticated', 'public.fn_parent_create_purchase(uuid, jsonb, uuid[])', 'execute')::text, 'true');
+
 rollback;
