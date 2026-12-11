@@ -1580,12 +1580,20 @@ export function AdminSectionRoute({ section }: { section: string }) {
     });
   }
 
+  // REV-01#18: 파일을 내려받은 뒤 알린다.
+  function toastDownloaded() {
+    toastSuccess(
+      "CSV 파일이 다운로드되었습니다. (Excel에서 바로 열 수 있습니다)",
+    );
+  }
+
   async function downloadExcel() {
     const filename = `${config.title}_${ymdIn(new Date(), browserTimeZone())}.csv`;
 
     // 전량 로드 탭은 화면 rows가 곧 전체다 — 기존 경로 그대로.
     if (!config.serverPaginate) {
       downloadCsv(filename, filteredRows, columnsOf(config));
+      toastDownloaded();
       return;
     }
 
@@ -1638,6 +1646,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
     closeNote();
     setExporting(null);
     downloadCsvText(filename, csvHeader(columnsOf(config)), parts.join("\n"));
+    toastDownloaded();
   }
 
   // 사이드바/탑바는 AdminLayout(부모 라우트, <Outlet/> 을 감싸는 영속 셸)이 그린다 —
