@@ -9,9 +9,11 @@ import type { Database } from "#core/db/database.types.js";
 import {
   REFUND_BADGE_STATUSES,
   type RefundBadge,
+  type RefundCashAccount,
   type RefundCashPendingList,
   type RefundDetail,
   type RefundRow,
+  refundCashAccountParams,
   refundCashBody,
   refundCashCompleteBody,
   refundCashPendingListSchema,
@@ -177,6 +179,14 @@ const editGuard = admin({
   logLabel: "[admin/refund-requests]",
 });
 
+// 가리지 않은 계좌번호를 여는 길이라 접근 기록에 마스킹 해제로 남긴다(REV-01-2#8, REV-01#16.3).
+const accountGuard = admin({
+  permission: { key: "refundRequests" },
+  audit: { action: "unmask" },
+  unhandledMessage: "계좌번호를 불러오지 못했어요.",
+  logLabel: "[admin/refund-requests/cash-pending/account]",
+});
+
 export const refundRequests = adminFactory
   .createApp()
   // GET /badge: 메뉴 배지 건수(REV-01#2, 접수 또는 검토중).
@@ -218,6 +228,26 @@ export const refundRequests = adminFactory
     );
   })
   .all("/cash-pending", methodNotAllowed("GET"))
+  .get(
+    "/cash-pending/:source/:id/account",
+    accountGuard,
+    validate("param", refundCashAccountParams),
+    async (c) => {
+      const { source, id } = c.req.valid("param");
+      const { data, error } = await c.var.supabaseAdmin
+        .from(CASH_SOURCE_TABLES[source])
+        .select("refund_account")
+        .eq("id", id)
+        .eq("status", "cash_pending")
+        .maybeSingle();
+      if (error) throw new Error("cash account read failed");
+      if (!data?.refund_account) throw notFound("환불 계좌");
+      return c.json({
+        refund_account: data.refund_account,
+      } satisfies RefundCashAccount);
+    },
+  )
+  .all("/cash-pending/:source/:id/account", methodNotAllowed("GET"))
   // GET /:id: 환불 금액 계산 창과 환불 신청 상세가 쓰는 한 건. 결제자, 이용 학생 이름과 주문의 정상가, 할인, 판매가를 붙인다.
   .get("/:id", viewGuard, validate("param", refundIdParams), async (c) => {
     const db = c.var.supabaseAdmin;

@@ -17,6 +17,9 @@ const toss = vi.hoisted(() => ({
 
 vi.mock("../../_lib/tossFetch.js", () => ({ tossFetch: toss.fetch }));
 
+// setup 파일이 감사 적재를 막아 두므로, 마스킹 해제 기록을 보는 이 파일은 실제 모듈을 쓴다.
+vi.unmock("../../_lib/accessLog/adminWrite.js");
+
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
   user: null as unknown,
@@ -939,5 +942,47 @@ describe("읽기", () => {
     setup(null);
     const r = await callRoute(route("/badge"));
     expect(r.status).toBe(403);
+  });
+});
+
+describe("현금 환불 대기 줄의 가리지 않은 계좌번호(REV-01-2#8, REV-01#16.3)", () => {
+  const get = () => callRoute(route("/cash-pending/manual/3/account"));
+  const seed = () => {
+    tables = {
+      manual_refunds: ok({ refund_account: "110123456789" }),
+      admin_access_logs: ok(null),
+    };
+    return setup("view");
+  };
+
+  test("현금 환불 대기 줄의 계좌번호를 준다", async () => {
+    const admin = seed();
+
+    const r = await get();
+
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ refund_account: "110123456789" });
+    const query = admin.queries.find((q) => q.table === "manual_refunds");
+    expect(query?.calls.filter((c) => c.method === "eq")).toHaveLength(2);
+  });
+
+  test("열람은 마스킹 해제(unmask)로 남고 기록에 번호는 없다", async () => {
+    const admin = seed();
+
+    await get();
+
+    const logged = () =>
+      admin.queries.find((q) => q.table === "admin_access_logs");
+    await vi.waitFor(() => expect(logged()).toBeDefined());
+    const row = logged()?.calls.find((c) => c.method === "insert")?.args[0];
+    expect(row).toMatchObject({
+      action: "unmask",
+      resource_key: "refundRequests",
+      meta: {
+        targetId: "3",
+        route: "/api/admin/refund-requests/cash-pending/manual/3/account",
+      },
+    });
+    expect(JSON.stringify(row)).not.toContain("6789");
   });
 });

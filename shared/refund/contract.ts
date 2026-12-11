@@ -133,6 +133,18 @@ export const refundDetailSchema = z.object({
 });
 
 /** 현금 환불 완료 처리 대기 목록(REV-01-2#8). 처리일이 이른 것부터. */
+// 완료 대기 줄 하나의 가리지 않은 계좌번호(REV-01-2#8). 두 원천의 id 는 겹칠 수 있어 출처를 같이 받는다.
+export const refundCashAccountParams = z.object({
+  source: z.enum(["request", "manual"]),
+  id: z.coerce.number().int().positive(),
+});
+
+export const refundCashAccountSchema = z.object({
+  refund_account: z.string(),
+});
+
+export type RefundCashAccount = z.output<typeof refundCashAccountSchema>;
+
 export const refundCashPendingListSchema = z.object({
   items: z.array(
     z.object({
