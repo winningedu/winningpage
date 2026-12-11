@@ -27,8 +27,9 @@ const route = { app, path: "/api/admin/roles/:id/permissions" };
 
 const P = "11111111-1111-4111-8111-111111111111";
 const REASON = "권한 조정";
+// REV-01#18: 다운로드는 조회와 따로 주는 권한 단계라 그대로 저장돼야 한다.
 const ITEMS = [
-  { resourceKey: "members", level: "view" },
+  { resourceKey: "members", level: "download" },
   { resourceKey: "tenants", level: "edit" },
 ];
 
@@ -98,7 +99,7 @@ describe("PUT /api/admin/roles/:id/permissions", () => {
       {
         table: "admin_role_permissions",
         row: [
-          { role_id: P, resource_key: "members", level: "view" },
+          { role_id: P, resource_key: "members", level: "download" },
           { role_id: P, resource_key: "tenants", level: "edit" },
         ],
       },

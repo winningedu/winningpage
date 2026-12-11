@@ -15,6 +15,7 @@ import type {
   AdminActivation,
   AdminPermissions,
 } from "#shared/admin-me/contract.js";
+import { isAdminLevel } from "#shared/admin-permission/menu.js";
 
 const permissionsGuard = admin({
   permission: "none",
@@ -47,7 +48,7 @@ export const me = adminFactory
       const key = String(row.resource_key || "");
       const level = String(row.level || "");
       // none 은 판정 함수가 이미 빼지만 방어적으로 거른다.
-      if (key && (level === "view" || level === "edit")) {
+      if (key && isAdminLevel(level)) {
         permissions[key] = level;
       }
     }

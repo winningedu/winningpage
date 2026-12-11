@@ -273,6 +273,20 @@ describe("contentSummary 관리자 계정과 권한 행", () => {
     );
   });
 
+  // REV-01#18: 다운로드는 조회와 따로 주는 권한 단계다.
+  test("다운로드 단계로 바꾼 것은 다운로드 가능으로 보인다", () => {
+    expect(
+      summary("adminMembers", "update", {
+        status: 200,
+        target: staffTarget,
+        before: { items: [{ resourceKey: "revenue", level: "view" }] },
+        after: { items: [{ resourceKey: "revenue", level: "download" }] },
+      }),
+    ).toBe(
+      "관리자 관리 (대상 김관리(kim@example.com), 매출 및 결제 읽기 전용에서 다운로드 가능으로)",
+    );
+  });
+
   test("권한 묶음 삭제는 지운 이름과 항목을 이전 값으로 보인다", () => {
     expect(
       summary("adminRoles", "delete", {

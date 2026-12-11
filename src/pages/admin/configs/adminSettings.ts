@@ -59,10 +59,11 @@ export const ADMIN_MEMBER_STATUS_OPTIONS: FieldOption[] = [
   { value: "suspended", label: "정지" },
 ];
 
-// 접근 수준 3종 — admin_role_permissions.level / admin_member_permissions.level
+// 접근 수준 4종. admin_role_permissions.level / admin_member_permissions.level
 // CHECK 값과 1:1 이다. 라벨은 기획 문서의 어휘를 그대로 쓴다.
 export const ADMIN_PERMISSION_LEVEL_OPTIONS: FieldOption[] = [
   { value: "edit", label: "수정 가능" },
+  { value: "download", label: "다운로드 가능" },
   { value: "view", label: "읽기 전용" },
   { value: "none", label: "접근 불가" },
 ];

@@ -50,7 +50,7 @@ export const roles = adminFactory
       items: (roleRows.data ?? []).map(
         (role): RoleWithPermissions => ({
           ...role,
-          // DB 의 level 열은 edit, view, none 만 받는다(권한 단계 CHECK).
+          // DB 의 level 열은 edit, download, view, none 만 받는다(권한 단계 CHECK).
           permissions: toItems(
             byRole.get(role.id) ?? [],
           ) as RoleWithPermissions["permissions"],

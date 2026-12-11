@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { RefreshCw, UserPlus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router";
+import { type AdminLevel, levelAllows } from "#shared/admin-permission/menu.js";
+import type { StaffListItem } from "#shared/staff/contract.js";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +16,7 @@ import {
 } from "@/components/ui/table";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { reportAdminError } from "@/pages/admin/shared/adminErrors";
-import { ActionButton } from "@/pages/admin/shared/formFields";
+import { ActionButton, Select } from "@/pages/admin/shared/formFields";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import { useKeywordParam } from "@/pages/admin/shared/useKeywordParam";
 import { fetchStaffList, staffKeys } from "@/pages/admin/staff/api";
@@ -49,6 +51,23 @@ interface AdminMembersAdminProps {
   config: { title: string; searchPlaceholder: string; [key: string]: unknown };
 }
 
+// 가려 보는 단계. 아래 단계는 위 단계를 포함하므로 다운로드 가능에는 수정 가능도 들어온다.
+const PERMISSION_FILTERS: { value: AdminLevel; label: string }[] = [
+  { value: "download", label: "다운로드 가능" },
+  { value: "edit", label: "수정 가능" },
+];
+
+/** menu 나 need 중 하나만 골라도 걸러진다. 둘 다 비면 거르지 않는다. */
+function holdsPermission(row: StaffListItem, menu: string, need: string) {
+  if (!menu && !need) return true;
+  const wanted = PERMISSION_FILTERS.find((f) => f.value === need)?.value;
+  return row.permissions.some(
+    (item) =>
+      (!menu || item.resourceKey === menu) &&
+      levelAllows(item.level, wanted ?? "view"),
+  );
+}
+
 export default function AdminMembersAdmin({ config }: AdminMembersAdminProps) {
   return (
     <Routes>
@@ -66,6 +85,8 @@ function MemberList({ config }: AdminMembersAdminProps) {
   const navigate = useNavigate();
   const [keyword, setKeyword] = useKeywordParam();
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [menuFilter, setMenuFilter] = useState("");
+  const [levelFilter, setLevelFilter] = useState("");
 
   // 목록, 권한 묶음, 메뉴 목록은 한 응답으로 온다. 상세 새로고침도 같은 응답을 쓴다.
   const list = useQuery({
@@ -80,13 +101,15 @@ function MemberList({ config }: AdminMembersAdminProps) {
 
   const filteredRows = useMemo(() => {
     const q = keyword.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((row) =>
-      `${row.member_name || ""} ${row.department || ""} ${row.member_email || ""}`
-        .toLowerCase()
-        .includes(q),
+    return rows.filter(
+      (row) =>
+        holdsPermission(row, menuFilter, levelFilter) &&
+        (!q ||
+          `${row.member_name || ""} ${row.department || ""} ${row.member_email || ""}`
+            .toLowerCase()
+            .includes(q)),
     );
-  }, [rows, keyword]);
+  }, [rows, keyword, menuFilter, levelFilter]);
 
   return (
     <div>
@@ -103,6 +126,34 @@ function MemberList({ config }: AdminMembersAdminProps) {
           </Button>
 
           <div className="flex items-center gap-2">
+            <div className="w-44">
+              <Select
+                value={menuFilter}
+                onChange={setMenuFilter}
+                aria-label="메뉴 필터"
+              >
+                <option value="">전체 메뉴</option>
+                {list.data?.resources.map((resource) => (
+                  <option key={resource.key} value={resource.key}>
+                    {resource.label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="w-40">
+              <Select
+                value={levelFilter}
+                onChange={setLevelFilter}
+                aria-label="권한 필터"
+              >
+                <option value="">전체 권한</option>
+                {PERMISSION_FILTERS.map((filter) => (
+                  <option key={filter.value} value={filter.value}>
+                    {filter.label}
+                  </option>
+                ))}
+              </Select>
+            </div>
             <div className="flex items-center">
               <Input
                 value={keyword}

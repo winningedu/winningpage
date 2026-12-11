@@ -5,6 +5,7 @@ import {
   ADMIN_LEVELS,
   ADMIN_MENU_KEYS,
   isAdminLevel,
+  levelAllows,
 } from "#shared/admin-permission/menu.js";
 
 describe("ADMIN_MENU_KEYS", () => {
@@ -24,16 +25,31 @@ describe("ADMIN_MENU_KEYS", () => {
 });
 
 describe("ADMIN_LEVELS", () => {
-  test("view 와 edit 두 단계다", () => {
-    expect(ADMIN_LEVELS).toEqual(["view", "edit"]);
+  // REV-01#18: 다운로드는 조회와 따로 권한으로 막을 수 있다(No.2).
+  test("조회, 다운로드, 수정 세 단계이고 뒤 단계가 앞 단계를 포함한다", () => {
+    expect(ADMIN_LEVELS).toEqual(["view", "download", "edit"]);
   });
 
-  test("isAdminLevel 은 두 값만 받는다", () => {
-    expect(["view", "edit", "none", ""].map(isAdminLevel)).toEqual([
+  test("isAdminLevel 은 세 값만 받는다", () => {
+    expect(["view", "download", "edit", "none", ""].map(isAdminLevel)).toEqual([
+      true,
       true,
       true,
       false,
       false,
     ]);
+  });
+
+  test.each([
+    ["view", [true, false, false]],
+    ["download", [true, true, false]],
+    ["edit", [true, true, true]],
+    ["none", [false, false, false]],
+    ["", [false, false, false]],
+    [undefined, [false, false, false]],
+  ])("%s 권한이 view, download, edit 요구를 채우는가", (have, expected) => {
+    expect(ADMIN_LEVELS.map((need) => levelAllows(have, need))).toEqual(
+      expected,
+    );
   });
 });
