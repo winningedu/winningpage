@@ -88,4 +88,24 @@ select pg_temp.expect_text('REV-01#12.9: 입금되면 결제완료로 입금한 
      from public.admin_revenue_items where order_id = 'rvp-wait'),
   '결제완료/true');
 
+-- ---------------------------------------------------------------------
+-- 끝난 주문에 늦게 온 결제 (REV-06#1.8, 캐논 REV-매출과-환불-관리.md:938)
+-- ---------------------------------------------------------------------
+-- 반려한 주문에 늦게 승인된 결제를 토스가 취소했다. 결제는 결제일에, 취소는 대장에 올라간 날에 센다.
+select pg_temp.mk_order('rvp-late', 'canceled', '{}'::jsonb, '2020-06-01 03:00:00+00');
+update public.orders set approval_status = 'rejected', reject_reason = '거절' where id = 'rvp-late';
+select public.fn_record_auto_cancel('rvp-late', '2020-06-05 03:00:00+00'::timestamptz, '카드', '{}'::jsonb, '{}'::jsonb);
+
+select pg_temp.expect_text('REV-06#1.8: 끝난 주문의 늦은 결제는 결제일에 매출 줄로 나온다',
+  (select (paid_at = '2020-06-05 03:00:00+00'::timestamptz)::text || '/' || list_amount || '/' || discount_amount || '/' || paid_amount
+     from public.admin_revenue_items where order_id = 'rvp-late'),
+  'true/40000/10000/30000');
+
+select pg_temp.expect_text('REV-06#1.8: 늦은 결제의 자동 취소는 환불 대장에 올라간 날로 센다',
+  (select (processed_at >= now() - interval '1 minute')::text || '/' || status || '/' || refund_amount
+     from public.admin_refund_ledger where order_id = 'rvp-late'),
+  'true/completed/30000');
+
+select pg_temp.expect_text('REV-06#1.8: 결제대기 뷰에는 끝난 주문이 들지 않는다', pg_temp.pending_ids(), 'none');
+
 rollback;

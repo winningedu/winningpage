@@ -294,6 +294,33 @@ test("REV-01#6.8: 환불 막대는 결제한 날이 아니라 대장에 올라�
   ]);
 });
 
+test("REV-06#1.8: 끝난 주문의 늦은 결제는 결제일에 세고 그 자동 취소는 대장에 올라간 날에 센다", () => {
+  const trend = buildDailyTrend(
+    [row({ paid_at: "2026-08-05T05:00:00Z", paid_amount: 300 })],
+    [refund({ refund_amount: 300, processed_at: "2026-08-20T05:00:00Z" })],
+    SEOUL,
+  );
+  const overview = buildOverview(
+    [
+      row({
+        paid_at: "2026-08-05T05:00:00Z",
+        paid_amount: 300,
+        net_amount: 300,
+      }),
+    ],
+    [refund({ refund_amount: 300, processed_at: "2026-08-20T05:00:00Z" })],
+    "2026-08-31",
+    SEOUL,
+  );
+
+  expect(trend).toEqual([
+    { ymd: "2026-08-05", paid: 300, refund: 0 },
+    { ymd: "2026-08-20", paid: 0, refund: 300 },
+  ]);
+  expect(overview.find((card) => card.key === "sales")?.month).toBe(300);
+  expect(overview.find((card) => card.key === "refund")?.month).toBe(300);
+});
+
 test("REV-01#6.8: 결제일시가 없는 행은 추이에서 제외한다", () => {
   expect(buildDailyTrend([row({ paid_at: null })], [], SEOUL)).toEqual([]);
 });
