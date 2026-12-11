@@ -125,18 +125,19 @@ describe("filterOrgProducts 노출 마감 일자", () => {
     process.env.TZ = timeZone;
     rows.current = [
       { ...row("past", true), tenant_id: "t1", display_ends_on: "2026-12-09" },
-      { ...row("next", true), tenant_id: "t1", display_ends_on: "2026-12-12" },
+      { ...row("next", true), tenant_id: "t1", display_ends_on: "2026-12-13" },
       { ...row("none", true), tenant_id: "t1", display_ends_on: null },
       // 두 시간대에서 지났는지가 갈리는 날짜다.
-      { ...row("edge", true), tenant_id: "t1", display_ends_on: "2026-12-10" },
+      { ...row("edge", true), tenant_id: "t1", display_ends_on: "2026-12-11" },
     ];
     const { result } = renderHook(() => useProducts(), {
       wrapper: QueryTestProvider,
     });
     await waitFor(() => expect(result.current.loading).toBe(false));
-    // 2026-12-11 05:00 UTC. 키리티마티는 12월 11일, 파고파고는 12월 10일이다.
+    // 2026-12-11 10:30 UTC. 키리티마티는 12월 12일, 파고파고는 12월 10일이라
+    // edge 의 마감 일자 당일(정본 미정)에 걸리지 않는다.
     vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-12-11T05:00:00Z"));
+    vi.setSystemTime(new Date("2026-12-11T10:30:00Z"));
     return filterOrgProducts(result.current.services, ["t1"]).flatMap((s) =>
       s.products.map((p) => p.id),
     );
