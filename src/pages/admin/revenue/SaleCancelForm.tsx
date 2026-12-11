@@ -1,0 +1,81 @@
+// 매출취소 입력(REV-05#5). 주문 전체를 취소한다. 결제사에는 취소를 보내지 않는다.
+
+import { useId, useState } from "react";
+import {
+  SALE_ADJUST_TYPES,
+  type SaleTarget,
+} from "#shared/sales-adjustment/contract.js";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { formatMoney } from "@/pages/admin/revenue/format";
+import SaleTargetInfo from "@/pages/admin/revenue/SaleTargetInfo";
+import { Field, Select } from "@/pages/admin/shared/formFields";
+
+interface SaleCancelFormProps {
+  target: SaleTarget;
+  /** 같은 주문의 매출 줄 전부. */
+  lines: SaleTarget[];
+}
+
+export default function SaleCancelForm({ target, lines }: SaleCancelFormProps) {
+  const [type, setType] = useState("특수사항");
+  const [processor, setProcessor] = useState("");
+  const [detail, setDetail] = useState("");
+  const [refundNeeded, setRefundNeeded] = useState(false);
+  const refundHelpId = useId();
+  const amount = lines.reduce((sum, line) => sum + line.paid_amount, 0);
+
+  return (
+    <div>
+      <SaleTargetInfo
+        orderId={target.order_id}
+        approveNo={target.approve_no}
+        studentName={target.student_name}
+        program={lines.map((line) => line.item_name).join(", ")}
+        paidAt={target.paid_at}
+        amount={amount}
+      />
+      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+        <Field label="취소 금액">
+          <Input value={formatMoney(amount)} readOnly />
+        </Field>
+        <Field label="취소 유형">
+          <Select value={type} onChange={setType} aria-label="취소 유형">
+            {SALE_ADJUST_TYPES.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="처리자">
+          <Input
+            value={processor}
+            onChange={(event) => setProcessor(event.target.value)}
+          />
+        </Field>
+      </div>
+      <Field label="세부 내용">
+        <Textarea
+          rows={3}
+          value={detail}
+          onChange={(event) => setDetail(event.target.value)}
+        />
+      </Field>
+      <label className="mt-4 flex items-center gap-2 text-sm font-medium">
+        <input
+          type="checkbox"
+          checked={refundNeeded}
+          onChange={(event) => setRefundNeeded(event.target.checked)}
+          aria-describedby={refundHelpId}
+          className="h-4 w-4 accent-primary"
+        />
+        고객에게 환불이 필요한가요?
+      </label>
+      <p id={refundHelpId} className="mt-1 text-xs text-muted-foreground">
+        체크하면 완료 후 자동으로 환불처리 화면으로 이동해 이어서 처리할 수
+        있습니다.
+      </p>
+    </div>
+  );
+}

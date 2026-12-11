@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { SaleTarget } from "#shared/sales-adjustment/contract.js";
 import SaleAdjustForm from "@/pages/admin/revenue/SaleAdjustForm";
+import SaleCancelForm from "@/pages/admin/revenue/SaleCancelForm";
 import SaleTargetSearch from "@/pages/admin/revenue/SaleTargetSearch";
 import { ActionButton } from "@/pages/admin/shared/formFields";
 
@@ -48,6 +49,12 @@ export default function SalesAdjustAdmin() {
             key={selection.target.order_item_id}
             target={selection.target}
             onClose={reset}
+          />
+        ) : selection?.kind === "cancel" ? (
+          <SaleCancelForm
+            key={selection.target.order_id}
+            target={selection.target}
+            lines={selection.lines}
           />
         ) : (
           <ActionButton

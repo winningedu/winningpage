@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import {
+  SALE_ADJUST_TYPES,
   type SaleTarget,
   saleAdjustmentBody,
 } from "#shared/sales-adjustment/contract.js";
@@ -17,8 +18,6 @@ import {
 } from "@/pages/admin/revenue/salesAdjustApi";
 import { toastSuccess } from "@/pages/admin/shared/adminToast";
 import { ActionButton, Field, Select } from "@/pages/admin/shared/formFields";
-
-const TYPES = ["특수사항", "기타사항", "업무실수"];
 
 interface SaleAdjustFormProps {
   target: SaleTarget;
@@ -80,7 +79,7 @@ export default function SaleAdjustForm({
       <div className="mb-4 grid gap-3 sm:grid-cols-2">
         <Field label="조정 유형">
           <Select value={type} onChange={setType} aria-label="조정 유형">
-            {TYPES.map((name) => (
+            {SALE_ADJUST_TYPES.map((name) => (
               <option key={name} value={name}>
                 {name}
               </option>

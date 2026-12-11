@@ -20,7 +20,10 @@ const TARGET_QUERY_MESSAGE = "이름, 주문번호 또는 승인번호를 입력
 
 const ADJUST_INPUT_MESSAGE = "조정 후 금액과 세부 내용을 입력해주세요.";
 
-const adjustType = z.enum(["특수사항", "기타사항", "업무실수"]);
+/** 조정 유형과 취소 유형이 같은 목록을 쓴다(REV-05#3.2, #5.2). */
+export const SALE_ADJUST_TYPES = ["특수사항", "기타사항", "업무실수"] as const;
+
+const adjustType = z.enum(SALE_ADJUST_TYPES);
 
 /** 대상 조회(REV-05#2). */
 export const saleTargetQuery = z.object({

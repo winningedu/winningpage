@@ -320,3 +320,50 @@ describe("처리 칸 취소", () => {
     expect(http.post).not.toHaveBeenCalled();
   });
 });
+
+const LINES = [
+  TARGET,
+  {
+    ...TARGET,
+    order_item_id: 12,
+    item_name: "[이용권] 성장설계",
+    paid_amount: 18000,
+  },
+];
+
+describe("매출취소 입력", () => {
+  test("주문 전체의 대상 정보와 취소 칸을 보이고 취소 금액은 고칠 수 없다", async () => {
+    targets = LINES;
+    renderScreen();
+
+    await pick("매출취소", 1);
+
+    const area = screen.getByRole("region", { name: "처리 내용 입력" });
+    for (const text of [
+      "주문번호ORD-1",
+      "승인번호30123456",
+      "수강자명김학생",
+      "프로그램[이용권] 학습진단, [이용권] 성장설계",
+      `결제일시${formatDateTime(TARGET.paid_at)}`,
+      "실납부금액108,000원",
+    ]) {
+      expect(area).toHaveTextContent(text);
+    }
+    expect(textbox("취소 금액")).toHaveValue("108,000원");
+    expect(textbox("취소 금액")).toHaveAttribute("readonly");
+    expect(
+      within(processArea().getByRole("combobox", { name: "취소 유형" }))
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["특수사항", "기타사항", "업무실수"]);
+    expect(textbox("처리자")).toHaveValue("");
+    expect(textbox("세부 내용")).toHaveValue("");
+    const refund = processArea().getByRole("checkbox", {
+      name: "고객에게 환불이 필요한가요?",
+    });
+    expect(refund).not.toBeChecked();
+    expect(refund).toHaveAccessibleDescription(
+      "체크하면 완료 후 자동으로 환불처리 화면으로 이동해 이어서 처리할 수 있습니다.",
+    );
+  });
+});
