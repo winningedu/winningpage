@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import LateCompensationSection from "@/pages/admin/revenue/LateCompensationSection";
 import RefundMemoField from "@/pages/admin/revenue/RefundMemoField";
 import { refundDetailQuery } from "@/pages/admin/revenue/refundApi";
 import {
@@ -76,6 +77,14 @@ export default function RefundDetailDialog({
             </div>
           ))}
         </dl>
+        {detail?.late_compensation && (
+          <LateCompensationSection
+            refundRequestId={refundRequestId}
+            late={detail.late_compensation}
+            completed={detail.status === "completed"}
+            canEdit={canEdit}
+          />
+        )}
         {detail && (
           <RefundMemoField
             refundRequestId={refundRequestId}

@@ -20,6 +20,12 @@ import {
   refundAmountProblem,
 } from "#api/_lib/refund/amountProblem.js";
 import { withdrawalRefundDueDate } from "#api/_lib/refund/dueDate.js";
+import {
+  lateCompensationAt,
+  lateCompensationRecordSchema,
+  lateCompensationRoute,
+  maskAccount,
+} from "#api/_lib/refund/lateCompensation.js";
 import { readProviderBalance } from "#api/_lib/refund/manualCard.js";
 import { readRequestPassUsage } from "#api/_lib/refund/passUsage.js";
 import type { Database } from "#core/db/database.types.js";
@@ -27,19 +33,24 @@ import { ymdIn } from "#core/time/day.js";
 import {
   REFUND_BADGE_STATUSES,
   type RefundBadge,
+  type RefundCardPaidOn,
   type RefundCashAccount,
   type RefundCashExport,
   type RefundCashPendingList,
   type RefundDetail,
+  type RefundLateCompensationSent,
   type RefundLedgerCorrection,
   type RefundMemo,
   type RefundRow,
+  refundCardPaidOnBody,
+  refundCardPaidOnSchema,
   refundCashAccountParams,
   refundCashBody,
   refundCashCompleteBody,
   refundCashExportSchema,
   refundCashPendingListSchema,
   refundIdParams,
+  refundLateCompensationBody,
   refundLedgerCorrectBody,
   refundLedgerCorrectionSchema,
   refundMemoBody,
@@ -64,6 +75,42 @@ interface RpcProblem {
   status: 400 | 403 | 404 | 409;
   code: string;
   message: string;
+}
+
+function lateNotApplicable(): ProblemError {
+  return new ProblemError(
+    409,
+    "자동 취소에 실패한 신청에서 결제수단과 시간대를 아는 건만 지연배상금을 셉니다.",
+    "LATE_COMPENSATION_NOT_APPLICABLE",
+  );
+}
+
+function lateSent(): ProblemError {
+  return new ProblemError(
+    409,
+    "이미 지연배상금을 보낸 기록이 있습니다.",
+    "LATE_COMPENSATION_SENT",
+  );
+}
+
+/** 지연배상금을 쓰기 전에 신청과 주문의 결제수단, 결제 시각을 읽는다. 없는 신청은 404 다. */
+async function readLateTarget(db: SupabaseClient<Database>, id: number) {
+  const { data: request, error } = await db
+    .from("refund_requests")
+    .select(
+      "id, created_by_system, status, order_id, user_id, amount, completed_at, card_bill_paid_on, late_compensation",
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error("refund_requests read failed");
+  if (!request) throw notFound("환불 신청");
+  const order = await db
+    .from("orders")
+    .select("method, paid_at")
+    .eq("id", request.order_id)
+    .maybeSingle();
+  if (order.error) throw new Error("orders read failed");
+  return { request, order: order.data };
 }
 
 /** 현금 환급을 시작할 수 있는 상태다(fn_start_cash_refund 의 WC036 판정과 같다). */
@@ -326,7 +373,7 @@ export const refundRequests = adminFactory
     const { data: request, error } = await db
       .from("refund_requests")
       .select(
-        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, requested_by, student_profile_id, account_parent_named, quoted_amount, adjust_reason, card_sent_amount, order_item_ids, created_by_system, card_cancel_refused_at, refund_account_rejected_at, refund_account_rejections, toss_cancel, refund_bank, refund_account, refund_holder, admin_memo, within_withdrawal",
+        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, requested_by, student_profile_id, account_parent_named, quoted_amount, adjust_reason, card_sent_amount, order_item_ids, created_by_system, card_cancel_refused_at, refund_account_rejected_at, refund_account_rejections, toss_cancel, refund_bank, refund_account, refund_holder, admin_memo, within_withdrawal, completed_at, card_bill_paid_on, late_compensation",
       )
       .eq("id", id)
       .maybeSingle();
@@ -334,10 +381,13 @@ export const refundRequests = adminFactory
     if (!request) throw notFound("환불 신청");
 
     // 결제한 사람은 주문의 user_id 라 신청자와 다를 수 있어 주문을 먼저 읽고 이름을 읽는다(REV-02-1#1).
+    const sentRecord = lateCompensationRecordSchema.safeParse(
+      request.late_compensation,
+    );
     const orderRead = await db
       .from("orders")
       .select(
-        "user_id, list_amount, discount_amount, amount, paid_at, payment_key",
+        "user_id, list_amount, discount_amount, amount, paid_at, payment_key, method",
       )
       .eq("id", request.order_id)
       .maybeSingle();
@@ -351,6 +401,7 @@ export const refundRequests = adminFactory
             request.user_id,
             request.student_profile_id,
             orderRead.data?.user_id,
+            sentRecord.data?.by,
           ].filter((profileId): profileId is string => Boolean(profileId)),
         ),
       db.rpc("fn_refund_max_amount", { p_order_id: request.order_id }),
@@ -379,6 +430,9 @@ export const refundRequests = adminFactory
       refund_account,
       refund_holder,
       within_withdrawal,
+      completed_at,
+      card_bill_paid_on,
+      late_compensation: _lateRecord,
       ...rest
     } = request;
     // 요청일은 신청한 순간을 결제한 사람의 시간대로 자른 날이다(REV-01-2#6). 시간대를 모르면 기한을 세지 않는다.
@@ -407,8 +461,24 @@ export const refundRequests = adminFactory
     const {
       payment_key = null,
       user_id: orderPayerId,
+      method: orderMethod = null,
       ...orderAmounts
     } = order.data ?? {};
+    // 지연배상금은 시스템이 만든 신청에서만 세고, 시간대나 결제수단을 모르면 세지 않는다(REV-02#1.17, #1.18).
+    const late =
+      created_by_system && payerZone && order.data?.paid_at
+        ? lateCompensationAt(
+            {
+              method: orderMethod,
+              paidAt: order.data.paid_at,
+              completedAt: completed_at ?? null,
+              cardPaidOn: card_bill_paid_on ?? null,
+              zone: payerZone,
+              now: new Date(),
+            },
+            request.amount,
+          )
+        : null;
     return c.json({
       ...rest,
       // "환불 금액" 줄은 약관 기준 금액이고 창에서 조정한 금액은 따로 싣는다(REV-01-2#5, #6).
@@ -449,6 +519,29 @@ export const refundRequests = adminFactory
         within_withdrawal && payerZone
           ? withdrawalRefundDueDate(ymdIn(rest.created_at, payerZone))
           : null,
+      late_compensation: late
+        ? {
+            route: late.route,
+            due_date: late.dueOn,
+            card_paid_on: late.cardPaidOn,
+            late_days: sentRecord.data?.late_days ?? late.lateDays,
+            amount: sentRecord.data?.amount ?? late.amount,
+            counted_through:
+              sentRecord.data?.counted_through ?? late.countedThrough,
+            sent: sentRecord.data
+              ? {
+                  amount: sentRecord.data.amount,
+                  late_days: sentRecord.data.late_days,
+                  counted_through: sentRecord.data.counted_through,
+                  sent_at: sentRecord.data.sent_at,
+                  bank: sentRecord.data.bank,
+                  account_masked: maskAccount(sentRecord.data.account),
+                  holder: sentRecord.data.holder,
+                  by_name: nameOf(sentRecord.data.by),
+                }
+              : null,
+          }
+        : null,
     } satisfies RefundDetail);
   })
   .all("/:id", methodNotAllowed("GET"))
@@ -490,6 +583,128 @@ export const refundRequests = adminFactory
     },
   )
   .all("/:id/memo", methodNotAllowed("PATCH"))
+  // PATCH /:id/card-paid-on { date }: 카드와 간편결제 건에서 결제한 사람이 카드 대금을 낸 날을 달력 날짜로 저장한다(REV-02#1.18).
+  // 값을 덮어쓰므로 같은 요청을 다시 보내도 결과가 같다. 송금 기록을 남긴 뒤에는 일수가 굳어 있어 조건부 갱신이 비고 409 다.
+  .patch(
+    "/:id/card-paid-on",
+    editGuard,
+    validate("param", refundIdParams),
+    validate("json", refundCardPaidOnBody),
+    async (c) => {
+      const db = c.var.supabaseAdmin;
+      const { id } = c.req.valid("param");
+      const { date } = c.req.valid("json");
+      const { request, order } = await readLateTarget(db, id);
+      if (
+        !request.created_by_system ||
+        lateCompensationRoute(order?.method ?? null) !== "card"
+      ) {
+        throw lateNotApplicable();
+      }
+      const { data, error } = await db
+        .from("refund_requests")
+        .update({ card_bill_paid_on: date })
+        .eq("id", id)
+        .eq("created_by_system", true)
+        .is("late_compensation", null)
+        .select("id, card_bill_paid_on")
+        .maybeSingle();
+      if (error) throw new Error("refund card_bill_paid_on update failed");
+      if (!data) throw lateSent();
+      return c.json(
+        refundCardPaidOnSchema.parse(data) satisfies RefundCardPaidOn,
+      );
+    },
+  )
+  .all("/:id/card-paid-on", methodNotAllowed("PATCH"))
+  // POST /:id/late-compensation { bank, account, holder }: 회사 계좌에서 지연배상금을 보냈다고 남긴다(REV-02#1.18).
+  // 환불이 아니라 따로 보내는 돈이라 환불 요청, 토스 취소, 대장 줄을 만들지 않고 신청 행에만 한 번 쓴다.
+  // 금액과 일수는 서버가 지금 다시 세고, 읽은 뒤 다른 요청이 먼저 썼으면 조건부 갱신이 비어 409 다.
+  .post(
+    "/:id/late-compensation",
+    editGuard,
+    idempotency(),
+    validate("param", refundIdParams),
+    validate("json", refundLateCompensationBody),
+    async (c) => {
+      const db = c.var.supabaseAdmin;
+      const { id } = c.req.valid("param");
+      const body = c.req.valid("json");
+      const adminId = c.var.userId as string;
+      const { request, order } = await readLateTarget(db, id);
+      if (!request.created_by_system || !order?.paid_at) {
+        throw lateNotApplicable();
+      }
+      if (request.status !== "completed") {
+        throw new ProblemError(
+          409,
+          "환급을 마친 신청에만 지연배상금을 남길 수 있습니다.",
+          "REFUND_NOT_COMPLETED",
+        );
+      }
+      if (request.late_compensation !== null) throw lateSent();
+      const people = await db
+        .from("profiles")
+        .select("id, name, time_zone")
+        .in("id", [request.user_id, adminId]);
+      if (people.error) throw new Error("profiles read failed");
+      const zone = people.data?.find(
+        (profile) => profile.id === request.user_id,
+      )?.time_zone;
+      if (!zone) throw lateNotApplicable();
+      const now = new Date();
+      const late = lateCompensationAt(
+        {
+          method: order.method,
+          paidAt: order.paid_at,
+          completedAt: request.completed_at,
+          cardPaidOn: request.card_bill_paid_on,
+          zone,
+          now,
+        },
+        request.amount,
+      );
+      if (!late) throw lateNotApplicable();
+      if (late.lateDays === 0) {
+        throw new ProblemError(
+          409,
+          "보낼 지연배상금이 없습니다.",
+          "LATE_COMPENSATION_NONE",
+        );
+      }
+      const record = {
+        amount: late.amount,
+        late_days: late.lateDays,
+        counted_through: late.countedThrough,
+        sent_at: now.toISOString(),
+        ...body,
+        by: adminId,
+      };
+      const { data, error } = await db
+        .from("refund_requests")
+        .update({ late_compensation: record })
+        .eq("id", id)
+        .eq("status", "completed")
+        .eq("created_by_system", true)
+        .is("late_compensation", null)
+        .select("id")
+        .maybeSingle();
+      if (error) throw new Error("refund late_compensation update failed");
+      if (!data) throw lateSent();
+      return c.json({
+        amount: record.amount,
+        late_days: record.late_days,
+        counted_through: record.counted_through,
+        sent_at: record.sent_at,
+        bank: record.bank,
+        account_masked: maskAccount(record.account),
+        holder: record.holder,
+        by_name:
+          people.data?.find((profile) => profile.id === adminId)?.name ?? null,
+      } satisfies RefundLateCompensationSent);
+    },
+  )
+  .all("/:id/late-compensation", methodNotAllowed("POST"))
   // POST /:id/transition { action, reason? }: 검토 시작, 승인, 반려(REV-02#5, #6).
   .post(
     "/:id/transition",
