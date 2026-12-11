@@ -25,7 +25,9 @@ export default function OperationSection({
       />
       <Field
         label="총 발행 수량"
-        type="number"
+        // number 칸은 틀린 글자를 빈 값으로 넘겨 한도 없음으로 저장된다.
+        type="text"
+        inputMode="numeric"
         placeholder="무제한"
         value={form.max_redemptions}
         error={errors.max_redemptions}

@@ -215,7 +215,7 @@ test.each(["0", "1.5"])(
   async (value) => {
     await openCreate();
     fillRequired();
-    fireEvent.change(screen.getByRole("spinbutton", { name: "총 발행 수량" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "총 발행 수량" }), {
       target: { value },
     });
 
@@ -574,7 +574,7 @@ test("운영 설정은 날짜로 고르는 사용 시작일과 종료일, 비우
     expect(operation.getByLabelText(label)).toHaveAttribute("type", "date");
   }
   expect(
-    operation.getByRole("spinbutton", { name: "총 발행 수량" }),
+    operation.getByRole("textbox", { name: "총 발행 수량" }),
   ).toHaveAttribute("placeholder", "무제한");
 });
 
@@ -679,7 +679,7 @@ test("사용 시작일이 종료일보다 늦으면 종료일 칸을 짚어 알�
   expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
 });
 
-test.each(["0", "1.5", "-3"])(
+test.each(["0", "1.5", "-3", "1e", "열"])(
   "총 발행 수량이 %s 이면 그 칸을 짚어 알리고 등록을 막는다",
   async (value) => {
     await fillDesignated();
@@ -687,9 +687,7 @@ test.each(["0", "1.5", "-3"])(
 
     press("등록");
 
-    expect(
-      screen.getByRole("spinbutton", { name: "총 발행 수량" }),
-    ).toHaveAccessibleDescription(
+    expect(screen.getByLabelText("총 발행 수량")).toHaveAccessibleDescription(
       "총 발행 수량은 1 이상의 정수만 넣어 주세요.",
     );
     expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
@@ -842,8 +840,8 @@ test("임시저장한 지정 발행 쿠폰의 수정 화면은 같은 묶음 셋
   ).toHaveValue(40000);
   expect(screen.getByLabelText("사용 시작일")).toHaveValue("2026-12-01");
   expect(screen.getByLabelText("사용 종료일")).toHaveValue("2026-12-31");
-  expect(screen.getByRole("spinbutton", { name: "총 발행 수량" })).toHaveValue(
-    100,
+  expect(screen.getByRole("textbox", { name: "총 발행 수량" })).toHaveValue(
+    "100",
   );
 });
 

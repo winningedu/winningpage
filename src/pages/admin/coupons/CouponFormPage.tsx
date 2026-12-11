@@ -562,7 +562,9 @@ function CouponFormView({
               {key === "max_redemptions" && (
                 <span className="block w-40">
                   <Input
-                    type="number"
+                    // number 칸은 틀린 글자를 빈 값으로 넘겨 한도 없음으로 저장된다.
+                    type="text"
+                    inputMode="numeric"
                     aria-label={FIELD_LABEL.max_redemptions}
                     placeholder="무제한"
                     value={form.max_redemptions}
