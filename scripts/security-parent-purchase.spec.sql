@@ -286,8 +286,9 @@ select pg_temp.expect_text('판매 종료 상품', pg_temp.buy('parent', 'child'
 
 -- 노출 마감 일자는 신청하는 학부모의 시간대 오늘과 비교한다: 어제까지면 WC065, 오늘까지면 당일이라 막지 않는다.
 insert into public.products
-  (service_key, service_name, name, slug, program_key, list_price, price, duration_months, display_ends_on)
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months, display_starts_on, display_ends_on)
 select 'growth', 'spec', v.slug, v.slug, 'growth', 30000, 30000, 1,
+       public.fn_local_date(now(), (select pr.time_zone from public.profiles pr where pr.id = (select f.v from fx f where f.k = 'parent'))) + v.days - 30,
        public.fn_local_date(now(), (select pr.time_zone from public.profiles pr where pr.id = (select f.v from fx f where f.k = 'parent'))) + v.days
   from (values ('pp-display-past', -1), ('pp-display-today', 0)) as v(slug, days);
 select pg_temp.expect_text('노출 마감 일자가 지난 상품', pg_temp.buy('parent', 'child', array['pp-display-past']), 'WC065');
