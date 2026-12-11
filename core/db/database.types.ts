@@ -6997,6 +6997,7 @@ export type Database = {
           approval_responded_at: string | null;
           approval_status: string;
           bundle_return_amount: number | null;
+          card_bill_paid_on: string | null;
           card_cancel_refused_at: string | null;
           card_sent_amount: number | null;
           cash_pending_at: string | null;
@@ -7007,6 +7008,7 @@ export type Database = {
           created_by_system: boolean;
           gross_amount: number | null;
           id: number;
+          late_compensation: Json | null;
           needs_review: boolean;
           order_id: string;
           order_item_id: number | null;
@@ -7044,6 +7046,7 @@ export type Database = {
           approval_responded_at?: string | null;
           approval_status: string;
           bundle_return_amount?: number | null;
+          card_bill_paid_on?: string | null;
           card_cancel_refused_at?: string | null;
           card_sent_amount?: number | null;
           cash_pending_at?: string | null;
@@ -7054,6 +7057,7 @@ export type Database = {
           created_by_system?: boolean;
           gross_amount?: number | null;
           id?: never;
+          late_compensation?: Json | null;
           needs_review?: boolean;
           order_id: string;
           order_item_id?: number | null;
@@ -7090,6 +7094,7 @@ export type Database = {
           approval_responded_at?: string | null;
           approval_status?: string;
           bundle_return_amount?: number | null;
+          card_bill_paid_on?: string | null;
           card_cancel_refused_at?: string | null;
           card_sent_amount?: number | null;
           cash_pending_at?: string | null;
@@ -7100,6 +7105,7 @@ export type Database = {
           created_by_system?: boolean;
           gross_amount?: number | null;
           id?: never;
+          late_compensation?: Json | null;
           needs_review?: boolean;
           order_id?: string;
           order_item_id?: number | null;
@@ -9218,6 +9224,7 @@ export type Database = {
           admin_memo: string | null;
           completed_at: string | null;
           id: number | null;
+          late_compensation: Json | null;
           order_id: string | null;
           org_code: string | null;
           paid_amount: number | null;
@@ -9778,6 +9785,7 @@ export type Database = {
           approval_responded_at: string | null;
           approval_status: string;
           bundle_return_amount: number | null;
+          card_bill_paid_on: string | null;
           card_cancel_refused_at: string | null;
           card_sent_amount: number | null;
           cash_pending_at: string | null;
@@ -9788,6 +9796,7 @@ export type Database = {
           created_by_system: boolean;
           gross_amount: number | null;
           id: number;
+          late_compensation: Json | null;
           needs_review: boolean;
           order_id: string;
           order_item_id: number | null;
@@ -9850,6 +9859,7 @@ export type Database = {
           approval_responded_at: string | null;
           approval_status: string;
           bundle_return_amount: number | null;
+          card_bill_paid_on: string | null;
           card_cancel_refused_at: string | null;
           card_sent_amount: number | null;
           cash_pending_at: string | null;
@@ -9860,6 +9870,7 @@ export type Database = {
           created_by_system: boolean;
           gross_amount: number | null;
           id: number;
+          late_compensation: Json | null;
           needs_review: boolean;
           order_id: string;
           order_item_id: number | null;
@@ -10060,6 +10071,7 @@ export type Database = {
           approval_responded_at: string | null;
           approval_status: string;
           bundle_return_amount: number | null;
+          card_bill_paid_on: string | null;
           card_cancel_refused_at: string | null;
           card_sent_amount: number | null;
           cash_pending_at: string | null;
@@ -10070,6 +10082,7 @@ export type Database = {
           created_by_system: boolean;
           gross_amount: number | null;
           id: number;
+          late_compensation: Json | null;
           needs_review: boolean;
           order_id: string;
           order_item_id: number | null;
@@ -10115,6 +10128,7 @@ export type Database = {
           approval_responded_at: string | null;
           approval_status: string;
           bundle_return_amount: number | null;
+          card_bill_paid_on: string | null;
           card_cancel_refused_at: string | null;
           card_sent_amount: number | null;
           cash_pending_at: string | null;
@@ -10125,6 +10139,7 @@ export type Database = {
           created_by_system: boolean;
           gross_amount: number | null;
           id: number;
+          late_compensation: Json | null;
           needs_review: boolean;
           order_id: string;
           order_item_id: number | null;
@@ -11180,6 +11195,7 @@ export type Database = {
           approval_responded_at: string | null;
           approval_status: string;
           bundle_return_amount: number | null;
+          card_bill_paid_on: string | null;
           card_cancel_refused_at: string | null;
           card_sent_amount: number | null;
           cash_pending_at: string | null;
@@ -11190,6 +11206,7 @@ export type Database = {
           created_by_system: boolean;
           gross_amount: number | null;
           id: number;
+          late_compensation: Json | null;
           needs_review: boolean;
           order_id: string;
           order_item_id: number | null;
@@ -11498,6 +11515,7 @@ export type Database = {
           approval_responded_at: string | null;
           approval_status: string;
           bundle_return_amount: number | null;
+          card_bill_paid_on: string | null;
           card_cancel_refused_at: string | null;
           card_sent_amount: number | null;
           cash_pending_at: string | null;
@@ -11508,6 +11526,7 @@ export type Database = {
           created_by_system: boolean;
           gross_amount: number | null;
           id: number;
+          late_compensation: Json | null;
           needs_review: boolean;
           order_id: string;
           order_item_id: number | null;
@@ -11621,6 +11640,7 @@ export type Database = {
           approval_responded_at: string | null;
           approval_status: string;
           bundle_return_amount: number | null;
+          card_bill_paid_on: string | null;
           card_cancel_refused_at: string | null;
           card_sent_amount: number | null;
           cash_pending_at: string | null;
@@ -11631,6 +11651,7 @@ export type Database = {
           created_by_system: boolean;
           gross_amount: number | null;
           id: number;
+          late_compensation: Json | null;
           needs_review: boolean;
           order_id: string;
           order_item_id: number | null;
@@ -11702,6 +11723,7 @@ export type Database = {
           approval_responded_at: string | null;
           approval_status: string;
           bundle_return_amount: number | null;
+          card_bill_paid_on: string | null;
           card_cancel_refused_at: string | null;
           card_sent_amount: number | null;
           cash_pending_at: string | null;
@@ -11712,6 +11734,7 @@ export type Database = {
           created_by_system: boolean;
           gross_amount: number | null;
           id: number;
+          late_compensation: Json | null;
           needs_review: boolean;
           order_id: string;
           order_item_id: number | null;
@@ -11941,6 +11964,7 @@ export type Database = {
           approval_responded_at: string | null;
           approval_status: string;
           bundle_return_amount: number | null;
+          card_bill_paid_on: string | null;
           card_cancel_refused_at: string | null;
           card_sent_amount: number | null;
           cash_pending_at: string | null;
@@ -11951,6 +11975,7 @@ export type Database = {
           created_by_system: boolean;
           gross_amount: number | null;
           id: number;
+          late_compensation: Json | null;
           needs_review: boolean;
           order_id: string;
           order_item_id: number | null;
@@ -12002,6 +12027,7 @@ export type Database = {
           approval_responded_at: string | null;
           approval_status: string;
           bundle_return_amount: number | null;
+          card_bill_paid_on: string | null;
           card_cancel_refused_at: string | null;
           card_sent_amount: number | null;
           cash_pending_at: string | null;
@@ -12012,6 +12038,7 @@ export type Database = {
           created_by_system: boolean;
           gross_amount: number | null;
           id: number;
+          late_compensation: Json | null;
           needs_review: boolean;
           order_id: string;
           order_item_id: number | null;
@@ -12083,6 +12110,7 @@ export type Database = {
           approval_responded_at: string | null;
           approval_status: string;
           bundle_return_amount: number | null;
+          card_bill_paid_on: string | null;
           card_cancel_refused_at: string | null;
           card_sent_amount: number | null;
           cash_pending_at: string | null;
@@ -12093,6 +12121,7 @@ export type Database = {
           created_by_system: boolean;
           gross_amount: number | null;
           id: number;
+          late_compensation: Json | null;
           needs_review: boolean;
           order_id: string;
           order_item_id: number | null;
