@@ -127,14 +127,13 @@ export function useUsableCoupons(
   });
 }
 
-/** 주문을 만들기 전에 쓸 수 있는 쿠폰. 장바구니 합계와 자녀 id 로 읽는다. enabled 가 false 면 읽지 않는다. */
+/** 주문을 만들기 전에 쓸 수 있는 쿠폰. 장바구니 합계와 자녀 id 로 읽는다. cart 가 null 이면 읽지 않는다. */
 export function usePurchaseCoupons(
-  cart: { subtotal: number; studentProfileId: string },
-  enabled: boolean,
+  cart: { subtotal: number; studentProfileId: string } | null,
 ) {
   return useQuery({
     queryKey: ["checkout", "purchase-coupons", cart],
-    queryFn: enabled
+    queryFn: cart
       ? ({ signal }) =>
           api
             .get("checkout/usable-coupons", {

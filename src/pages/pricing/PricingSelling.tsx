@@ -206,8 +206,12 @@ export default function PricingSelling({
     ReadonlySet<string>
   >(new Set());
   const purchaseCoupons = usePurchaseCoupons(
-    { subtotal: saleTotal, studentProfileId: buyerChild?.student_profile_id },
-    buyerChild !== null && saleTotal > 0,
+    buyerChild && saleTotal > 0
+      ? {
+          subtotal: saleTotal,
+          studentProfileId: buyerChild.student_profile_id,
+        }
+      : null,
   );
   const stackableById = purchaseCoupons.data?.stackable ?? {};
   const couponRows = useMemo(

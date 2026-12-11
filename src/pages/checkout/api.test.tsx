@@ -129,8 +129,7 @@ describe("usePurchaseCoupons", () => {
   it("주문 없이 합계와 자녀 id 로 쓸 수 있는 쿠폰을 읽는다", async () => {
     mocks.get.mockResolvedValue({ items: [], stackable: {} });
     const { result } = renderHook(
-      () =>
-        usePurchaseCoupons({ subtotal: 5000, studentProfileId: "c1" }, true),
+      () => usePurchaseCoupons({ subtotal: 5000, studentProfileId: "c1" }),
       { wrapper },
     );
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -146,12 +145,8 @@ describe("usePurchaseCoupons", () => {
     });
   });
 
-  it("enabled 가 false 면 읽지 않는다", () => {
-    renderHook(
-      () =>
-        usePurchaseCoupons({ subtotal: 5000, studentProfileId: "c1" }, false),
-      { wrapper },
-    );
+  it("cart 가 null 이면 읽지 않는다", () => {
+    renderHook(() => usePurchaseCoupons(null), { wrapper });
     expect(mocks.get).not.toHaveBeenCalled();
   });
 });
