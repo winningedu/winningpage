@@ -11,7 +11,7 @@
 // 결제자가 아닌 학생에게는 결제 금액을 주지 않는다(학생 화면 금액 비표시 정책이 그대로다).
 // 읽기만 하므로 Idempotency-Key 를 받지 않는다.
 //
-//   200 { orderId, productNames, paidAmount, paidAt, usagePeriod, payerName, terms }   400 VALIDATION_FAILED   401 UNAUTHENTICATED   404 ORDER_NOT_FOUND   405 METHOD_NOT_ALLOWED   500
+//   200 { orderId, productNames, paidAmount, paidAt, usagePeriods, payerName, terms }   400 VALIDATION_FAILED   401 UNAUTHENTICATED   404 ORDER_NOT_FOUND   405 METHOD_NOT_ALLOWED   500
 
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -28,6 +28,7 @@ import {
 interface GrantPeriod {
   starts_at: string;
   expires_at: string | null;
+  programs: { name: string };
 }
 
 interface AgreedTerms {
@@ -42,24 +43,6 @@ const guard = user({
   logLabel: "checkout/order-contract",
   headers: { "Cache-Control": "no-store" },
 });
-
-// 가장 이른 시작과 가장 늦은 끝. 끝이 없는 기록이 하나라도 있으면 끝은 없다.
-function usagePeriodOf(grants: GrantPeriod[]) {
-  const [first, ...rest] = grants;
-  if (!first) return null;
-  let startsAt = first.starts_at;
-  let expiresAt = first.expires_at;
-  for (const grant of rest) {
-    if (grant.starts_at < startsAt) startsAt = grant.starts_at;
-    if (expiresAt !== null) {
-      expiresAt =
-        grant.expires_at === null || grant.expires_at > expiresAt
-          ? grant.expires_at
-          : expiresAt;
-    }
-  }
-  return { startsAt, expiresAt };
-}
 
 export const orderContract = userFactory
   .createApp()
@@ -101,9 +84,11 @@ export const orderContract = userFactory
         .maybeSingle(),
       admin
         .from("program_access_grants")
-        .select("starts_at, expires_at")
+        .select("starts_at, expires_at, programs!inner(name)")
         .eq("order_id", orderId)
-        .is("revoked_at", null),
+        .is("revoked_at", null)
+        .order("program_key")
+        .overrideTypes<GrantPeriod[], { merge: false }>(),
       agreements
         .order("agreed_at", { ascending: false })
         .limit(1)
@@ -123,7 +108,11 @@ export const orderContract = userFactory
       productNames: (items.data ?? []).map((item) => item.name),
       paidAmount: order.paid_at && !hideAmount ? order.amount : null,
       paidAt: order.paid_at,
-      usagePeriod: usagePeriodOf((grants.data ?? []) as GrantPeriod[]),
+      usagePeriods: (grants.data ?? []).map((grant) => ({
+        name: grant.programs.name,
+        startsAt: grant.starts_at,
+        expiresAt: grant.expires_at,
+      })),
       payerName: payer.data?.name ?? null,
       terms,
     } satisfies z.output<typeof orderContractResponse>);

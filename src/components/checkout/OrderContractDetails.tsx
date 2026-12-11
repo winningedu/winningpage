@@ -21,6 +21,7 @@ interface Row {
 const WITHDRAWAL_NOTICE =
   "청약철회와 환불은 결제 약관의 환불 규정에 따라 처리됩니다.";
 
+// 만료 시각은 배타 상한이라 마지막 이용일로 바꿔 보인다.
 function usageText(period: { startsAt: string; expiresAt: string | null }) {
   const start = formatDate(period.startsAt);
   return period.expiresAt
@@ -42,8 +43,18 @@ export default function OrderContractDetails({ orderId }: { orderId: string }) {
     });
   if (data.paidAt)
     rows.push({ label: "결제 일시", value: formatDateTime(data.paidAt) });
-  if (data.usagePeriod)
-    rows.push({ label: "이용 기간", value: usageText(data.usagePeriod) });
+  if (data.usagePeriods.length > 0) {
+    // 서비스가 하나면 기간만, 여럿이면 서비스 이름과 함께 한 줄씩 보인다.
+    const named = data.usagePeriods.length > 1;
+    rows.push({
+      label: "이용 기간",
+      value: data.usagePeriods.map((period) => (
+        <span key={`${period.name} ${period.startsAt}`} className="block">
+          {named ? `${period.name} ${usageText(period)}` : usageText(period)}
+        </span>
+      )),
+    });
+  }
   if (data.payerName) rows.push({ label: "결제자", value: data.payerName });
   if (data.terms) {
     const text = `${data.terms.title} ${data.terms.version}`;
