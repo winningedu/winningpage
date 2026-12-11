@@ -84,12 +84,21 @@ create function public.fn_order_paid_split(p_order_id text)
     from share s
 $$;
 
+-- 이용기간과 횟수가 함께 있는 부여의 달력 이용기간 끝과 이용 시작 기한(PRD-04#10.5, 10.7). 그 밖의 부여는 NULL.
+alter table public.program_access_grants add column period_ends_at timestamptz;
+alter table public.program_access_grants add column start_deadline_at timestamptz;
+comment on column public.program_access_grants.period_ends_at is
+  '달력으로 센 이용기간의 끝. 뒤에 사는 기간 구성은 이때부터 센다(PRD-04#10.5).';
+comment on column public.program_access_grants.start_deadline_at is
+  '이 시각 전에 이용을 시작해야 남은 횟수를 계속 쓴다. 시작하지 않으면 이때 끝난다(PRD-04#10.7).';
+
 -- 4. 부여 한 건의 시작과 끝. 단일 상품과 패키지 구성이 같은 규칙을 쓴다.
 -- p_new_order 가 아니면(스냅숏이 없는 옛 주문) 남은 기간 뒤에 시작해 개월이나 일수를 더하던 대로 둔다.
 create function public.fn_entitlement_window(
   p_profile uuid, p_program_key text, p_anchor timestamptz, p_tz text,
   p_months integer, p_sessions integer, p_validity_days integer, p_new_order boolean, p_addon boolean,
-  out starts_at timestamptz, out expires_at timestamptz)
+  out starts_at timestamptz, out expires_at timestamptz,
+  out period_ends_at timestamptz, out start_deadline_at timestamptz)
     language plpgsql stable
     set search_path to 'public', 'pg_temp'
     as $$
@@ -106,7 +115,7 @@ begin
 
   -- 추가 이용권은 기존 부여 만료 뒤로 미루지 않고 결제일에 시작한다.
   -- 새 주문의 이용기간과 횟수가 함께 있는 구성도 남은 기간과 상관없이 결제한 날에 시작한다(PRD-04#10.5).
-  select case when p_addon or (p_new_order and p_months is not null and p_sessions is not null) then p_anchor else greatest(p_anchor, max(g.expires_at)) end
+  select case when p_addon or (p_new_order and p_months is not null and p_sessions is not null) then p_anchor else greatest(p_anchor, max(coalesce(g.period_ends_at, g.expires_at))) end
     into starts_at
     from public.program_access_grants g
    where g.profile_id  = p_profile
@@ -125,6 +134,14 @@ begin
       v_same_day := v_same_day + 1;
     end if;
     expires_at := public.fn_day_start(v_same_day, p_tz);
+    -- 기간과 횟수 구성: 이용기간 끝과 결제일에 30일을 더한 날 중 늦은 날 안에 시작해야 한다(PRD-04#10.7).
+    if p_sessions is not null then
+      period_ends_at    := expires_at;
+      start_deadline_at := greatest(
+        period_ends_at,
+        public.fn_day_start(public.fn_local_date(p_anchor, p_tz) + 31, p_tz));
+      expires_at        := start_deadline_at;
+    end if;
     return;
   end if;
 
@@ -150,6 +167,8 @@ declare
   v_tz           text;
   v_start        timestamptz;
   v_expires      timestamptz;
+  v_period_ends  timestamptz;
+  v_deadline     timestamptz;
   v_key          text;
   v_item_count   int    := 0;
   v_inserted     int    := 0;
@@ -332,7 +351,8 @@ begin
           continue;
         end if;
 
-        select w.starts_at, w.expires_at into v_start, v_expires
+        select w.starts_at, w.expires_at, w.period_ends_at, w.start_deadline_at
+          into v_start, v_expires, v_period_ends, v_deadline
           from public.fn_entitlement_window(
                  v_order.student_profile_id, v_bundle.program_key, v_anchor, v_tz,
                  v_bundle.duration_months, v_bundle.session_quota, v_bundle.validity_days,
@@ -341,7 +361,7 @@ begin
         insert into public.program_access_grants (
           profile_id, program_key, order_id, order_item_id,
           product_id, product_slug, granted_by,
-          granted_months, granted_sessions, paid_amount, starts_at, expires_at,
+          granted_months, granted_sessions, paid_amount, starts_at, expires_at, period_ends_at, start_deadline_at,
           validity_days
         ) values (
           v_order.student_profile_id, v_bundle.program_key, p_order_id, v_item.order_item_id,
@@ -349,7 +369,7 @@ begin
           v_bundle.duration_months, v_bundle.session_quota,
           (select s.paid_amount from public.fn_order_paid_split(p_order_id) s
             where s.order_item_id = v_item.order_item_id and s.program_key = v_bundle.program_key),
-          v_start, v_expires,
+          v_start, v_expires, v_period_ends, v_deadline,
           v_bundle.validity_days
         );
         v_inserted := v_inserted + 1;
@@ -408,7 +428,8 @@ begin
       continue;
     end if;
 
-    select w.starts_at, w.expires_at into v_start, v_expires
+    select w.starts_at, w.expires_at, w.period_ends_at, w.start_deadline_at
+          into v_start, v_expires, v_period_ends, v_deadline
       from public.fn_entitlement_window(
              v_order.student_profile_id, v_item.program_key, v_anchor, v_tz,
              v_item.duration_months, v_item.session_quota, v_item.validity_days,
@@ -417,7 +438,7 @@ begin
     insert into public.program_access_grants (
       profile_id, program_key, order_id, order_item_id,
       product_id, product_slug, granted_by,
-      granted_months, granted_sessions, paid_amount, starts_at, expires_at,
+      granted_months, granted_sessions, paid_amount, starts_at, expires_at, period_ends_at, start_deadline_at,
       validity_days
     ) values (
       v_order.student_profile_id, v_item.program_key, p_order_id, v_item.order_item_id,
@@ -425,7 +446,7 @@ begin
       v_item.duration_months, v_item.session_quota * coalesce(v_item.quantity, 1),
       (select s.paid_amount from public.fn_order_paid_split(p_order_id) s
         where s.order_item_id = v_item.order_item_id and s.program_key = v_item.program_key),
-      v_start, v_expires,
+      v_start, v_expires, v_period_ends, v_deadline,
       v_item.validity_days
     );
     v_inserted := v_inserted + 1;

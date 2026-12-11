@@ -246,4 +246,20 @@ select pg_temp.grant_order('ent-count-2', '2026-01-25 10:00');
 select pg_temp.expect_text('PRD-04#10.5 기간만 있는 구성은 남은 이용권 유효기간이 끝난 때부터',
   pg_temp.grant_of('ent-count-2', 'ent-a'), '1/- 2026-02-20 00:00~2026-03-20 00:00');
 
+-- ---------------------------------------------------------------------
+-- PRD-04#10.7 기간과 횟수 구성은 달력의 이용기간 끝과 결제일에 30일을 더한 날 중 늦은 날 안에 시작해야 한다.
+-- ---------------------------------------------------------------------
+insert into pg_temp.ent_student values ('late', pg_temp.mk_student('late'));
+select pg_temp.mk_order('ent-late-0', (select v from ent_student where k = 'late'), array['ent-count']);
+select pg_temp.grant_order('ent-late-0', '2026-01-31 10:00');
+-- 달력의 1개월은 2월 말일까지, 결제일에 30일을 더한 날은 3월 2일이다.
+select pg_temp.expect_text('PRD-04#10.7 시작 기한은 늦은 날',
+  pg_temp.grant_of('ent-late-0', 'ent-a'), '1/2 2026-01-31 00:00~2026-03-03 00:00');
+
+-- PRD-04#10.5 이용기간만 있는 구성은 기간과 횟수 구성이 달력의 이용기간 끝에 끝난 것으로 센다.
+select pg_temp.mk_order('ent-late-1', (select v from ent_student where k = 'late'), array['ent-month']);
+select pg_temp.grant_order('ent-late-1', '2026-02-10 10:00');
+select pg_temp.expect_text('PRD-04#10.5 기간만 있는 구성은 달력의 이용기간 끝부터',
+  pg_temp.grant_of('ent-late-1', 'ent-a'), '1/- 2026-03-01 00:00~2026-04-01 00:00');
+
 rollback;
