@@ -936,17 +936,6 @@ export const SECTIONS = {
       "status",
     ],
   }),
-  enrollments: section({
-    table: "enrollments",
-    ...OPS_ALL,
-    listTable: "admin_enrollment_entries",
-    order: "created_at",
-    readOnly: true,
-    noCreate: true,
-    listOnlyColumns: ["payment_method", "approval_no", "source"],
-    columns: [],
-    writable: [],
-  }),
   refunds: section({
     table: "refunds",
     ...OPS_ALL,

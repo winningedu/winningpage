@@ -238,7 +238,6 @@ interface AdminSectionConfig {
   knowledgeBulk?: boolean;
   knowledgeSearchPreview?: boolean;
   excel?: boolean;
-  hideReset?: boolean;
   sensitiveDownload?: boolean;
   confirmBeforeSave?: string;
   noCreate?: boolean;
@@ -442,7 +441,6 @@ const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
     ],
   },
   // 회원관리 — 상세(6탭)가 QA 182의 「고객조회상담」을 통째로 흡수했다.
-  // 수강 신청 내역은 결제 원장이라 매출·결제관리로 옮겼다.
   {
     title: "회원관리",
     items: [
@@ -458,10 +456,7 @@ const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
   {
     title: "매출·결제관리",
     items: [
-      // 납부상태·수강료·감면액·납부액 컬럼을 가진 사실상 결제 원장이라 회원관리가
-      // 아니라 여기 둔다 — 회원 상세의 결제내역 탭과 역할이 겹치는 것도 피한다.
       { key: "revenue", label: "매출/환불 관리" },
-      { key: "enrollments", label: "수강 신청 내역" },
       // 「매출 조정」·「매출 정산」·「일일정산」은 2026-08-23 에 없앴다.
       // 셋 다 운영자가 손으로 적는 수기 장부였고, 앞의 둘은 화면이 그리던 컬럼이
       // 실제 payments 스키마에 아예 없어 빈 화면으로 떠 있었다. 실제 결제
@@ -1183,22 +1178,8 @@ export function AdminSectionRoute({ section }: { section: string }) {
     ? LIST_SUMMARY_REGISTRY[config.listSummaryKey]
     : null;
 
-  // 목록 상단 드롭다운(config.listFilter)의 선택지 — 불러온 행의 실제 값에서
-  // 중복을 걷어내 만든다(QA 227). 빈 값은 선택지가 될 수 없어 뺀다.
-  const listFilterOptions = useMemo(() => {
-    const key = config.listFilter?.key;
-    if (!key) return [];
-    // 선택지를 정해 둔 목록은 불러온 행과 관계없이 그대로 쓴다.
-    if (config.listFilter?.options) return config.listFilter.options;
-    const seen = new Set<string>();
-    for (const row of rows) {
-      const value = String(row[key] ?? "").trim();
-      if (value) seen.add(value);
-    }
-    return [...seen]
-      .sort((a, b) => a.localeCompare(b, "ko"))
-      .map((value) => ({ value, label: value }));
-  }, [rows, config.listFilter]);
+  // 목록 상단 드롭다운(config.listFilter)의 선택지.
+  const listFilterOptions = config.listFilter?.options ?? [];
 
   // 실제로 적용할 필터값. 지금 선택지에 없는 값은 무시한다(QA 227) — 메뉴를 옮기면
   // 선택지가 통째로 달라지는데 이전 선택이 살아 있으면 새 목록이 0건으로 보인다.
@@ -1728,17 +1709,15 @@ export function AdminSectionRoute({ section }: { section: string }) {
             <div className="mb-6 bg-white px-6 py-5 shadow-sm">
               <div className="flex items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  {!config.hideReset && (
-                    <Button
-                      variant="outline"
-                      size="lg"
-                      type="button"
-                      onClick={loadRows}
-                    >
-                      <RefreshCw size={14} />
-                      초기화
-                    </Button>
-                  )}
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    type="button"
+                    onClick={loadRows}
+                  >
+                    <RefreshCw size={14} />
+                    초기화
+                  </Button>
 
                   {(config.excel ||
                     ["members", "refunds"].includes(activeKey)) && (

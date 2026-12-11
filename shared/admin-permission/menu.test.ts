@@ -16,6 +16,10 @@ describe("ADMIN_MENU_KEYS", () => {
     expect(ADMIN_MENU_KEYS).toContain("qnaPosts");
   });
 
+  test("REV-01#1.10: 구 메뉴 수강 신청 내역의 키 enrollments 가 없다", () => {
+    expect(ADMIN_MENU_KEYS as readonly string[]).not.toContain("enrollments");
+  });
+
   test("별칭 메뉴와 대상 메뉴가 함께 있다", () => {
     expect(ADMIN_MENU_KEYS).toEqual(
       expect.arrayContaining(["memberPurge", "memberPurgeLogs", "tenants"]),

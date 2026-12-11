@@ -156,6 +156,18 @@ describe("AdminSidebar 하위 경로", () => {
   });
 });
 
+describe("결제 쪽 메뉴", () => {
+  it("REV-01#1.6: 구 메뉴 수강 신청 내역은 권한 행이 남아 있어도 보이지 않는다", async () => {
+    state.allowed = new Set(["revenue", "enrollments"]);
+    renderShell("/admin/revenue");
+
+    await screen.findByRole("link", { name: "매출/환불 관리" });
+    expect(
+      screen.queryByRole("link", { name: "수강 신청 내역" }),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe("AdminSidebar 메뉴", () => {
   it("메뉴 항목은 링크이고 현재 섹션에만 aria-current 가 붙는다", async () => {
     renderShell("/admin/banners");

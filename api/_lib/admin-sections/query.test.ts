@@ -57,10 +57,10 @@ describe("buildListQuery", () => {
   });
 
   test("목록은 listTable 에서 읽는다", () => {
-    const db = createSectionDb({ admin_enrollment_entries: [] });
+    const db = createSectionDb({ admin_refund_request_entries: [] });
     const admin = createSectionAdmin(createKitState(), db);
-    buildListQuery(admin as never, SECTIONS.enrollments);
-    expect(db.calls[0]?.table).toBe("admin_enrollment_entries");
+    buildListQuery(admin as never, SECTIONS.refundRequests);
+    expect(db.calls[0]?.table).toBe("admin_refund_request_entries");
   });
 
   test("정렬: orderBy 배열, 고정 구분 기본, order 컬럼 순", () => {

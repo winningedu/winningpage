@@ -45,13 +45,13 @@ beforeEach(() => {
 
 describe("GET /api/admin/sections/:key/:id", () => {
   test("table 에서 한 행을 읽는다(listTable 이 아니라)", async () => {
-    seedAdmin(kit.state, "view", "enrollments");
-    kit.db.tables.enrollments = [{ id: "7", school_name: "한빛" }];
-    kit.db.tables.admin_enrollment_entries = [];
-    const r = await call("GET", "enrollments", "7");
+    seedAdmin(kit.state, "view", "refundRequests");
+    kit.db.tables.refund_requests = [{ id: "7", reason: "단순 변심" }];
+    kit.db.tables.admin_refund_request_entries = [];
+    const r = await call("GET", "refundRequests", "7");
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ id: "7", school_name: "한빛" });
-    expect(kit.db.calls[0]?.table).toBe("enrollments");
+    expect(r.body).toMatchObject({ id: "7", reason: "단순 변심" });
+    expect(kit.db.calls[0]?.table).toBe("refund_requests");
   });
 
   test("없으면 404 NOT_FOUND", async () => {
