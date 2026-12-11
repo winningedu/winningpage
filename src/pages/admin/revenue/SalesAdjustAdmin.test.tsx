@@ -2,12 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  fireEvent,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
@@ -131,4 +126,26 @@ describe("대상 조회", () => {
       within(row).getByRole("button", { name: "매출취소" }),
     ).toBeInTheDocument();
   });
+});
+
+describe("대상 선택", () => {
+  const pick = async (name: "매출조정" | "매출취소") => {
+    search("김학생");
+    fireEvent.click(within(await resultTable()).getByRole("button", { name }));
+  };
+
+  test.each(["매출조정", "매출취소"] as const)(
+    "이미 취소한 건의 %s 를 누르면 안내하고 처리 칸을 열지 않는다",
+    async (name) => {
+      targets = [{ ...TARGET, cancelled: true }];
+      renderScreen();
+
+      await pick(name);
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "이미 취소된 매출 건입니다.",
+      );
+      expect(screen.queryByRole("textbox", { name: "세부 내용" })).toBeNull();
+    },
+  );
 });

@@ -32,20 +32,26 @@ const COLUMNS = [
 export default function SaleTargetSearch() {
   const [typed, setTyped] = useState("");
   const [keyword, setKeyword] = useState("");
-  const [blank, setBlank] = useState(false);
+  const [notice, setNotice] = useState("");
   const query = useQuery(saleTargetsQuery(keyword));
-  const message = blank
-    ? "이름, 주문번호 또는 승인번호를 입력해주세요."
-    : query.error
+  const message =
+    notice ||
+    (query.error
       ? query.error instanceof ApiError
         ? query.error.detail
         : "대상을 조회하지 못했어요."
-      : "";
+      : "");
+
+  function pick(target: SaleTarget) {
+    setNotice(target.cancelled ? "이미 취소된 매출 건입니다." : "");
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
     const next = typed.trim();
-    setBlank(next === "");
+    setNotice(
+      next === "" ? "이름, 주문번호 또는 승인번호를 입력해주세요." : "",
+    );
     if (next === "") return;
     // 같은 검색어를 다시 누르면 새로 읽는다.
     if (next === keyword) void query.refetch();
@@ -76,12 +82,18 @@ export default function SaleTargetSearch() {
           label="대상을 조회하는 중입니다."
         />
       )}
-      {query.data && <TargetTable targets={query.data} />}
+      {query.data && <TargetTable targets={query.data} onPick={pick} />}
     </section>
   );
 }
 
-function TargetTable({ targets }: { targets: SaleTarget[] }) {
+function TargetTable({
+  targets,
+  onPick,
+}: {
+  targets: SaleTarget[];
+  onPick: (target: SaleTarget) => void;
+}) {
   return (
     <div className="mt-4">
       <AdminTableFrame label="대상 조회 결과" className="min-w-[55rem]">
@@ -123,8 +135,18 @@ function TargetTable({ targets }: { targets: SaleTarget[] }) {
                 </TableCell>
                 <TableCell className="px-3 py-3">
                   <div className="flex gap-2">
-                    <ActionButton variant="light">매출조정</ActionButton>
-                    <ActionButton variant="light">매출취소</ActionButton>
+                    <ActionButton
+                      variant="light"
+                      onClick={() => onPick(target)}
+                    >
+                      매출조정
+                    </ActionButton>
+                    <ActionButton
+                      variant="light"
+                      onClick={() => onPick(target)}
+                    >
+                      매출취소
+                    </ActionButton>
                   </div>
                 </TableCell>
               </TableRow>
