@@ -46,6 +46,7 @@ import {
   refundCashExportSchema,
   refundCashPendingListSchema,
   refundDetailSchema,
+  refundLedgerCorrectionSchema,
   refundRowSchema,
 } from "#shared/refund/contract.js";
 
@@ -428,6 +429,7 @@ describe("읽기", () => {
         admin_memo: null,
       }),
       orders: ok({
+        user_id: "u-payer",
         list_amount: 10000,
         discount_amount: 2000,
         amount: 8000,
@@ -458,6 +460,41 @@ describe("읽기", () => {
     });
   });
 
+  // REV-02-1#1.2: 신청자(이름과 학생 또는 학부모)와 결제한 사람(이름)을 따로 싣는다.
+  test.each([
+    ["u-parent", "parent", "QA학부모"],
+    ["u-student", "student", "QA학생"],
+  ])(
+    "GET /:id 는 신청자 %s 를 %s 로, 주문을 결제한 사람을 따로 싣는다(REV-02-1#1.2)",
+    async (requestedBy, role) => {
+      tables = {
+        refund_requests: ok({
+          ...DETAIL,
+          user_id: requestedBy,
+          requested_by: requestedBy,
+          student_profile_id: "u-student",
+          parent_profile_id: "u-parent",
+        }),
+        orders: ok({ ...DETAIL_ORDER, user_id: "u-payer" }),
+        profiles: ok([
+          { id: "u-parent", name: "QA학부모" },
+          { id: "u-student", name: "QA학생" },
+          { id: "u-payer", name: "QA결제자" },
+        ]),
+      };
+      setup("view");
+
+      const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+      expect(r.status).toBe(200);
+      expect(refundDetailSchema.parse(r.body)).toMatchObject({
+        requester_name: requestedBy === "u-parent" ? "QA학부모" : "QA학생",
+        requester_role: role,
+        payer_name: "QA결제자",
+      });
+    },
+  );
+
   // 2026-12-03T15:30:00Z 는 서울에서 12월 4일(금) 00:30 이다.
   test.each([
     [true, "Asia/Seoul", "2026-12-09"],
@@ -482,6 +519,28 @@ describe("읽기", () => {
       expect(refundDetailSchema.parse(r.body).refund_due_date).toBe(due);
     },
   );
+
+  // 반려해도 환급 기한은 멈추지 않는다(REV-02#1.13). 기한은 신청한 날에서만 센다.
+  test("GET /:id 의 환급 기한은 반려한 신청도 같다(REV-02#1.13)", async () => {
+    tables = {
+      refund_requests: ok({
+        ...DETAIL,
+        status: "rejected",
+        reject_reason: "계좌 확인이 안 되었어요.",
+        created_at: "2026-12-03T15:30:00Z",
+        within_withdrawal: true,
+      }),
+      orders: ok(DETAIL_ORDER),
+      profiles: ok([
+        { id: "u-payer", name: "QA학부모", time_zone: "Asia/Seoul" },
+      ]),
+    };
+    setup("view");
+
+    const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+    expect(refundDetailSchema.parse(r.body).refund_due_date).toBe("2026-12-09");
+  });
 
   // 창을 다시 열면 "환불 금액" 줄은 약관 기준 금액이고, 조정한 금액과 사유는 따로 온다(REV-01-2#5, #6).
   test.each([
@@ -1363,5 +1422,88 @@ describe("PATCH /:id/memo (REV-02-1#2)", () => {
     expect(admin.queries.map((query) => query.table)).not.toContain(
       "refund_requests",
     );
+  });
+});
+
+describe("POST /cash-pending/:source/:id/correct", () => {
+  const post = (body: unknown, source = "request", id = "7") =>
+    callRoute(route("/cash-pending/:source/:id/correct"), {
+      method: "POST",
+      query: { source, id },
+      body,
+    });
+
+  test("사유와 함께 관리자 토큰으로 정정 함수를 부르고 정정 줄 id 를 돌려준다(REV-04#8.4)", async () => {
+    rpcs.fn_correct_refund_ledger_line = () => ({ data: 31, error: null });
+    setup();
+
+    const r = await post({ reason: "  송금하지 못함  " });
+
+    expect(r.status).toBe(200);
+    expect(refundLedgerCorrectionSchema.parse(r.body)).toEqual({ id: 31 });
+    expect(userRecorder.rpcCalls).toEqual([
+      {
+        name: "fn_correct_refund_ledger_line",
+        args: { p_source: "request", p_id: 7, p_reason: "송금하지 못함" },
+      },
+    ]);
+  });
+
+  test("수동처리 줄도 같은 함수로 정정한다", async () => {
+    rpcs.fn_correct_refund_ledger_line = () => ({ data: 32, error: null });
+    setup();
+
+    const r = await post({ reason: "계좌 오류" }, "manual", "9");
+
+    expect(r.status).toBe(200);
+    expect(userRecorder.rpcCalls[0]?.args).toEqual({
+      p_source: "manual",
+      p_id: 9,
+      p_reason: "계좌 오류",
+    });
+  });
+
+  test("사유가 비면 400 이고 함수를 부르지 않는다", async () => {
+    setup();
+
+    const r = await post({ reason: "   " });
+
+    expect(r.status).toBe(400);
+    expect(JSON.stringify(r.body)).toContain("정정 사유를 입력해주세요.");
+    expect(userRecorder.rpcCalls).toHaveLength(0);
+  });
+
+  test("처리완료이거나 이미 정정한 줄은 409 WC036 이다(REV-04#8.3)", async () => {
+    rpcs.fn_correct_refund_ledger_line = () => ({
+      data: null,
+      error: { code: "WC036" },
+    });
+    setup();
+
+    const r = await post({ reason: "송금하지 못함" });
+
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("WC036");
+  });
+
+  test("환불처리 권한이 없으면 403 이고 함수를 부르지 않는다(REV-04#8.4)", async () => {
+    setup("view");
+
+    const r = await post({ reason: "송금하지 못함" });
+
+    expect(r.status).toBe(403);
+    expect(userRecorder.rpcCalls).toHaveLength(0);
+  });
+
+  test("DB 가 권한이 없다고 답하면 403 이다", async () => {
+    rpcs.fn_correct_refund_ledger_line = () => ({
+      data: null,
+      error: { code: "42501" },
+    });
+    setup();
+
+    const r = await post({ reason: "송금하지 못함" });
+
+    expect(r.status).toBe(403);
   });
 });

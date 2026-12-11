@@ -249,6 +249,13 @@ begin
   perform pg_temp.mk_order('zt-t10b', p, s,
     '[{"slug":"zt-suhaeng-1","list":3500,"price":3500}]', 0, '2026-08-04 10:00+09');
 
+  -- REV-01-2#6.11 - 1회권을 쓴 뒤(t6a)와 쓰기 전(t6b, 기간 안).
+  p := pg_temp.mk_user('t6a-p@t.local', 'user', 'parent');
+  s := pg_temp.mk_user('t6a-s@t.local', 'user', 'student');
+  perform pg_temp.mk_order('zt-t6a', p, s,
+    '[{"slug":"zt-suhaeng-1","list":3500,"price":3500}]', 0, '2026-08-31 10:00+09');
+  perform pg_temp.consume('zt-t6a', 'zt-suhaeng-1', 1);
+
   p := pg_temp.mk_user('t11a-p@t.local', 'user', 'parent');
   s := pg_temp.mk_user('t11a-s@t.local', 'user', 'student');
   perform pg_temp.mk_order('zt-t11a', p, s,
@@ -285,6 +292,15 @@ begin
   perform pg_temp.mk_order('zt-w2', p, s,
     '[{"slug":"zt-pack","list":100000,"price":80000},{"slug":"zt-pc","list":100000,"price":100000}]',
     40000, '2026-08-31 10:00+09');
+
+  -- REV-01-2#6.27: 구성 둘인 패키지 한 줄. 상품 할인만 있고 쿠폰은 없다(안분결제액 a 48,000 / b 32,000).
+  p := pg_temp.mk_user('w3-p@t.local', 'user', 'parent');
+  s := pg_temp.mk_user('w3-s@t.local', 'user', 'student');
+  perform pg_temp.mk_order('zt-w3', p, s,
+    '[{"slug":"zt-pack","list":100000,"price":80000}]', 20000, '2026-08-31 10:00+09');
+  update public.program_access_grants
+     set first_accessed_at = starts_at + interval '1 hour'
+   where order_id = 'zt-w3' and program_key = 'zt-a';
 
   p := pg_temp.mk_user('t14-p@t.local', 'user', 'parent');
   s := pg_temp.mk_user('t14-s@t.local', 'user', 'student');
@@ -407,6 +423,16 @@ begin
   perform pg_temp.expect_int('T10 만료 전', q.refund_amount, 3500);
   perform pg_temp.expect_text('T10 만료 전 policy', q.policy_code, 'before_start');
 
+  -- T10a: 이용권 유효기간은 구매일부터 30일이다(REV-01-2#6.11, 제33조의1 ⑥, PRD-04#10). 결제한 날 2026-08-04에 30일을 더한 2026-09-03까지 쓰고 끝나는 시각은 그다음 날 0시다(구매자 시간대 Asia/Seoul).
+  perform pg_temp.expect_bool('T10a 유효기간 끝은 구매일 + 30일',
+    (select g.expires_at = '2026-09-04 00:00+09'::timestamptz
+       from public.program_access_grants g where g.order_id = 'zt-t10b'), true);
+
+  -- T10b: 1회권은 이용 개시 전까지만 철회한다. 쓰기 전 전액(T10 만료 전), 쓴 뒤 0(제33조의1 ④).
+  select * into q from public.fn_refund_quote('zt-t6a', null, false, c_at);
+  perform pg_temp.expect_int('T10b 1회권 사용 후', q.refund_amount, 0);
+  perform pg_temp.expect_text('T10b 1회권 사용 후 policy', q.policy_code, 'single_use_closed');
+
   -- T11 — suhaeng-6 2회 사용: 기간 내 ceil(13,500×4/6)=9,000 / 만료 후 0.
   select * into q from public.fn_refund_quote('zt-t11a', null, false, c_at);
   perform pg_temp.expect_int('T11 기간 내', q.refund_amount, 9000);
@@ -442,6 +468,13 @@ begin
   select * into q from public.fn_refund_quote('zt-w2',
     array[pg_temp.item_id('zt-w2', 'zt-pack')], false, c_at);
   perform pg_temp.expect_int('T13b 구성 하나만 남으면 그 구성의 몫만', q.refund_amount, 42000);
+
+  -- T13c: 이용을 시작한 구성(a)이 있는 패키지를 통째로 환불하면 구성마다 센 금액을 더하고 반환금은 빼지 않는다(REV-01-2#6.27).
+  --        a(안분결제액 48,000, 1개월 계단 1/3 전)는 ceil(48,000 x 2/3) = 32,000, b(미개시)는 안분결제액 32,000 전액이다.
+  select * into q from public.fn_refund_quote('zt-w3', null, false, c_at);
+  perform pg_temp.expect_int('T13c 패키지 통째 환불은 구성 금액의 합', q.refund_amount, 64000);
+  perform pg_temp.expect_int('T13c 반환금은 빼지 않는다', q.bundle_return_amount, 0);
+  perform pg_temp.expect_text('T13c scope', q.scope, 'order');
 
   -- T13 — 정가 0 라인: free_item 0원, 나머지가 안분 전액.
   select * into q from public.fn_refund_quote('zt-t13', null, false, c_at);

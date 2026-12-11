@@ -9,6 +9,7 @@ import { entitlementPreview } from "#api/_routes/checkout/entitlement-preview.js
 import { checkoutOrder } from "#api/_routes/checkout/order.js";
 import { orderContract } from "#api/_routes/checkout/order-contract.js";
 import { parentCreateEnrollment } from "#api/_routes/checkout/parent-create-enrollment.js";
+import { parentPurchase } from "#api/_routes/checkout/parent-purchase.js";
 import { paymentAgreement } from "#api/_routes/checkout/payment-agreement.js";
 import { respondEnrollment } from "#api/_routes/checkout/respond-enrollment.js";
 import { selfPurchase } from "#api/_routes/checkout/self-purchase.js";
@@ -23,6 +24,7 @@ export const checkout = userFactory
   .route("/order", checkoutOrder)
   .route("/order-contract", orderContract)
   .route("/parent-create-enrollment", parentCreateEnrollment)
+  .route("/parent-purchase", parentPurchase)
   .route("/payment-agreement", paymentAgreement)
   .route("/respond-enrollment", respondEnrollment)
   .route("/self-purchase", selfPurchase)

@@ -11,9 +11,15 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
+
+const zone = vi.hoisted(() => ({ current: "Asia/Seoul" }));
+vi.mock("#core/time/zone.js", () => ({
+  browserTimeZone: () => zone.current,
+}));
 
 import { revenueConfigs } from "@/pages/admin/configs/revenue";
+import { formatValue } from "@/pages/admin/shared/csvExport";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../../..");
 const MIGRATIONS = path.join(REPO_ROOT, "supabase/migrations");
@@ -192,12 +198,74 @@ test("REV-04#2: 대장 칸이 번호부터 상태까지 차례로 있다", () =>
   ]);
 });
 
-test("REV-04#5: 대장 상태 라벨은 처리완료와 현금처리중이다", () => {
+test("REV-04#5, REV-04#8.3: 대장 상태 라벨은 처리완료, 현금처리중, 정정이다", () => {
   const status = ledger.columns.find((column) => column.key === "status");
   expect(status?.options).toEqual([
     { value: "completed", label: "처리완료" },
     { value: "cash_pending", label: "현금처리중" },
+    { value: "corrected", label: "정정" },
   ]);
+});
+
+// 정정 함수의 가장 나중 정의 본문(CREATE 부터 첫 $; 까지).
+const correctionStart = sql.lastIndexOf(
+  "create or replace function public.fn_correct_refund_ledger_line(",
+);
+const correctionFn =
+  correctionStart < 0
+    ? ""
+    : sql.slice(correctionStart, sql.indexOf("$;", correctionStart));
+
+test("REV-04#8.3: 현금처리중 줄 하나에 음수 정정 줄 하나만 더할 수 있고 신청은 승인으로 돌아간다", () => {
+  expect(correctionFn).not.toBe("");
+  // 행을 잠근 뒤 현금처리중인지 보고, 아니면(처리완료, 이미 정정) WC036 으로 막는다. 정정 줄은 한 번에 하나다.
+  expect(correctionFn).toMatch(/for update/);
+  expect(correctionFn).toMatch(/status\s*(<>|!=)\s*'cash_pending'/);
+  expect(correctionFn).toContain("WC036");
+  expect(correctionFn).toMatch(/insert into public\.refund_ledger_corrections/);
+  // 신청에서 온 줄이면 그 신청은 승인으로 돌아가 다시 환불처리할 수 있다.
+  expect(correctionFn).toMatch(
+    /update public\.refund_requests[\s\S]*?set status\s*=\s*'approved'/,
+  );
+  // 정정한 줄은 완료 처리 대상이 아니다: 수동처리 줄은 현금처리중이 아닌 정정 상태로 옮긴다.
+  expect(correctionFn).toMatch(
+    /update public\.manual_refunds[\s\S]*?set status\s*=\s*'corrected'/,
+  );
+});
+
+test("REV-04#8.3: 대장 뷰가 원래 줄(정정)과 음수 정정 줄을 함께 싣는다", () => {
+  expect(viewBody).toContain('"public"."refund_ledger_corrections"');
+  expect(viewBody).toMatch(/'corrected'::"text" AS "status"/);
+  expect(viewBody).toMatch(/-\s*"c"\."amount" AS "refund_amount"/);
+  // 원래 줄은 올라간 날과 금액을 그대로 둔다.
+  expect(viewBody).toContain('"c"."original_processed_at" AS "processed_at"');
+});
+
+test("REV-04#8.3: 정정 줄 표는 서버 함수만 쓰고 관리자는 읽기만 한다", () => {
+  expect(sql).toMatch(
+    /create table public\.refund_ledger_corrections[\s\S]*?\);/,
+  );
+  expect(sql).toMatch(
+    /grant select on table public\.refund_ledger_corrections to authenticated/,
+  );
+  expect(sql).not.toMatch(
+    /grant (insert|update|delete|all)[^;]*on table public\.refund_ledger_corrections to authenticated/,
+  );
+});
+
+test("REV-04#8.4: 환불처리 권한이 있는 관리자만, 사유를 꼭 받고, 처리한 사람과 시각을 남긴다", () => {
+  expect(correctionFn).toContain("fn_admin_can('refundRequests', 'edit')");
+  expect(correctionFn).toContain("errcode = '42501'");
+  expect(correctionFn).toMatch(
+    /btrim\(coalesce\(p_reason[\s\S]*?errcode = '22023'/,
+  );
+  const ddlStart = sql.indexOf("create table public.refund_ledger_corrections");
+  const ddl = sql.slice(ddlStart, sql.indexOf(");", ddlStart));
+  expect(ddl).toMatch(/reason text not null check/);
+  expect(ddl).toMatch(/corrected_by uuid/);
+  expect(ddl).toMatch(
+    /created_at timestamp with time zone not null default now\(\)/,
+  );
 });
 
 test("REV-04#4: 처리일 늦은 순이고 수강자명과 프로그램으로 찾는다", () => {
@@ -253,4 +321,29 @@ test("REV-02#8: 환불 신청 내역 다운로드도 대장과 같은 게이트�
   // 신청자, 사유, 환불 계좌번호가 파일로 나간다. 규칙은 REV-01#18과 같다.
   expect(requests.excel).toBe(true);
   expect(requests.sensitiveDownload).toBe(true);
+});
+
+// REV-04#2.3: 처리일 칸은 대장에 올라간 시각의 날짜를 보는 관리자의 시간대로 보인다.
+// 올라간 시각은 현금처리중으로 올린 때가 먼저라 완료 처리해도 바뀌지 않는다.
+test("REV-04#2.3: 처리일은 올라간 시각을 보는 관리자 시간대의 날짜로 보인다", () => {
+  const column = ledger.columns.find((c) => c.key === "processed_at") as {
+    type?: string;
+  };
+  // 2026-12-01T16:00:00Z 는 서울에서 12월 2일 01:00, 로스앤젤레스에서 12월 1일 08:00 이다.
+  zone.current = "Asia/Seoul";
+  expect(formatValue("2026-12-01T16:00:00Z", column.type)).toBe("2026-12-02");
+  zone.current = "America/Los_Angeles";
+  expect(formatValue("2026-12-01T16:00:00Z", column.type)).toBe("2026-12-01");
+});
+
+test("REV-04#2.3: 처리일은 현금처리중으로 올린 시각을 먼저 쓰고 완료 처리가 덮지 않는다", () => {
+  // 온라인 신청 줄과 수동처리 줄 모두 cash_pending_at 이 먼저, 없을 때만 completed_at 이다.
+  expect(
+    viewBody.match(
+      /COALESCE\("[rm]"\."cash_pending_at", "[rm]"\."completed_at"\) AS "processed_at"/g,
+    ),
+  ).toHaveLength(2);
+  expect(sql).not.toMatch(
+    /cash_pending_at\s*=\s*(now\(\)|null)[^;]*where[^;]*status\s*=\s*'cash_pending'/i,
+  );
 });

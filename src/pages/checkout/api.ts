@@ -19,6 +19,10 @@ import {
   type parentCreateEnrollmentBody,
   parentCreateEnrollmentResponse,
 } from "#shared/checkout/parent-create-enrollment.js";
+import {
+  type parentPurchaseBody,
+  parentPurchaseResponse,
+} from "#shared/checkout/parent-purchase.js";
 import { paymentAgreementResponse } from "#shared/checkout/payment-agreement.js";
 import { selfPurchaseResponse } from "#shared/checkout/self-purchase.js";
 import { usableCouponsResponse } from "#shared/checkout/usable-coupons.js";
@@ -123,6 +127,29 @@ export function useUsableCoupons(
   });
 }
 
+/** 주문을 만들기 전에 쓸 수 있는 쿠폰. 장바구니 합계와 자녀 id 로 읽는다. cart 가 null 이면 읽지 않는다. */
+export function usePurchaseCoupons(
+  cart: { subtotal: number; studentProfileId: string } | null,
+) {
+  return useQuery({
+    queryKey: ["checkout", "purchase-coupons", cart],
+    queryFn: cart
+      ? ({ signal }) =>
+          api
+            .get("checkout/usable-coupons", {
+              searchParams: {
+                subtotal: cart.subtotal,
+                studentProfileId: cart.studentProfileId,
+              },
+              signal,
+            })
+            .json(usableCouponsResponse)
+      : skipToken,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
+
 /** 입력한 쿠폰 코드 조회. 읽기만 해서 키가 없다. */
 export function useCouponByCode() {
   return useMutation({
@@ -156,6 +183,29 @@ export function useParentCreateEnrollment() {
       } catch (error) {
         // 서버는 5xx 도 끝난 결과로 24시간 저장해 같은 키에 그대로 돌려준다. 응답을 받았으면 키를 풀어
         // 다시 시도가 라우트를 다시 돌게 한다(상태 검사가 두 번째 줄이다). 응답을 못 받은 재전송만 같은 키다.
+        if (error instanceof ApiError && error.status !== null) done();
+        throw error;
+      }
+    },
+  });
+}
+
+const parentPurchaseKey = idempotencyKey();
+
+/** 학부모가 본인 또는 연결된 자녀 몫으로 직접 주문을 만든다. 응답을 못 받은 재전송만 같은 키이고, 서버 응답을 받은 뒤에는 새 키다. */
+export function useParentPurchase() {
+  return useMutation({
+    mutationFn: async (json: z.input<typeof parentPurchaseBody>) => {
+      const path = "checkout/parent-purchase";
+      const { headers, done } = parentPurchaseKey.start(path, json);
+      try {
+        const result = await api
+          .post(path, { json, headers })
+          .json(parentPurchaseResponse);
+        done();
+        return result;
+      } catch (error) {
+        // 서버는 5xx 도 끝난 결과로 저장해 같은 키에 돌려준다. 응답을 받았으면 키를 풀고, 못 받은 재전송만 같은 키를 쓴다.
         if (error instanceof ApiError && error.status !== null) done();
         throw error;
       }

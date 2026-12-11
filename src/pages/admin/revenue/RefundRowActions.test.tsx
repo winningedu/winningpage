@@ -22,6 +22,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get: http.get, post: http.post, patch: http.patch },
 }));
 
+import { formatDateTime } from "#core/time/format.js";
 import { Toaster, toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
 import { callConfirmNotice } from "@/pages/admin/revenue/cashRefundNotice";
@@ -220,6 +221,29 @@ describe("환불 신청 목록 줄", () => {
     ]) {
       expect(await within(dialog).findByText(text)).toBeInTheDocument();
     }
+  });
+});
+
+describe("환불 신청 상세 항목(REV-02-1#1.2)", () => {
+  test("신청일시, 신청자(이름과 학생 또는 학부모), 결제한 사람이 따로 보인다", async () => {
+    detail = {
+      ...DETAIL,
+      requester_name: "QA학부모",
+      requester_role: "parent",
+      payer_name: "QA결제자",
+    };
+    renderActions("request", { id: 7, status: "approved" });
+
+    fireEvent.click(screen.getByRole("button", { name: "상세" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "환불 신청 상세",
+    });
+
+    const cellOf = async (label: string) =>
+      (await within(dialog).findByText(label)).nextElementSibling?.textContent;
+    expect(await cellOf("신청일시")).toBe(formatDateTime(DETAIL.created_at));
+    expect(await cellOf("신청자")).toBe("QA학부모 (학부모)");
+    expect(await cellOf("결제한 사람")).toBe("QA결제자");
   });
 });
 
@@ -1017,4 +1041,98 @@ describe("신청 상세의 관리자 메모", () => {
       expect(dialog.queryByRole("button", { name: "저장" })).toBeNull();
     },
   );
+});
+
+describe("현금처리중 줄 정정(REV-04#8)", () => {
+  const CASH_LINE = { id: 7, source: "request", status: "cash_pending" };
+
+  test("현금처리중 줄에만 정정 버튼이 있고 처리완료와 정정 줄에는 없다", () => {
+    renderActions("ledger", CASH_LINE);
+    expect(screen.getByRole("button", { name: "정정" })).toBeInTheDocument();
+  });
+
+  test.each([
+    ["처리완료", { id: 7, source: "request", status: "completed" }],
+    ["정정한 원래 줄", { id: 3, source: "corrected", status: "corrected" }],
+    ["음수 정정 줄", { id: 3, source: "correction", status: "corrected" }],
+  ])("%s 에는 정정과 완료 처리가 없다", (_name, row) => {
+    renderActions("ledger", row);
+
+    expect(
+      screen.queryByRole("button", { name: "정정" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "완료 처리" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "상세" })).toBeInTheDocument();
+  });
+
+  test("환불처리 권한이 없으면 정정 버튼이 없다", () => {
+    renderActions("ledger", CASH_LINE, false);
+
+    expect(
+      screen.queryByRole("button", { name: "정정" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("사유가 비면 막고, 사유를 적으면 줄의 원천과 id 로 정정을 보낸다", async () => {
+    http.post.mockImplementation(() => ({ json: async () => ({ id: 31 }) }));
+    const onChanged = renderActions("ledger", {
+      id: 7,
+      source: "manual",
+      status: "cash_pending",
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "정정" }));
+    const dialog = await screen.findByRole("dialog", { name: "대장 줄 정정" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "정정하기" }));
+    expect(
+      await within(dialog).findByText("정정 사유를 입력해주세요."),
+    ).toBeInTheDocument();
+    expect(http.post).not.toHaveBeenCalled();
+
+    fireEvent.change(
+      within(dialog).getByRole("textbox", { name: "정정 사유" }),
+      {
+        target: { value: "송금하지 못함" },
+      },
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "정정하기" }));
+
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(http.post).toHaveBeenCalledWith(
+      "admin/refund-requests/cash-pending/manual/7/correct",
+      expect.objectContaining({ json: { reason: "송금하지 못함" } }),
+    );
+    expect(await toastTitle()).toHaveTextContent("대장 줄을 정정했습니다.");
+  });
+
+  test("이미 처리한 줄이면 실패를 알리고 창을 닫지 않는다", async () => {
+    http.post.mockImplementation(() => ({
+      json: async () => {
+        throw new ApiError({
+          status: 409,
+          code: "WC036",
+          detail: "지금 상태에서는 이 처리를 할 수 없습니다.",
+        });
+      },
+    }));
+    const onChanged = renderActions("ledger", CASH_LINE);
+
+    fireEvent.click(screen.getByRole("button", { name: "정정" }));
+    const dialog = await screen.findByRole("dialog", { name: "대장 줄 정정" });
+    fireEvent.change(
+      within(dialog).getByRole("textbox", { name: "정정 사유" }),
+      {
+        target: { value: "송금하지 못함" },
+      },
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "정정하기" }));
+
+    expect(await toastTitle()).toHaveTextContent("대장 줄 정정 실패");
+    expect(onChanged).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("dialog", { name: "대장 줄 정정" }),
+    ).toBeInTheDocument();
+  });
 });

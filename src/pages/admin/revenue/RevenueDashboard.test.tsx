@@ -148,7 +148,7 @@ test("차트 범례는 파랑 매출(원)과 빨강 환불(원)이다", () => {
   );
 });
 
-// REV-01#8.1. 매출조정/매출취소 검토중 줄은 그 원장(REV-05)이 생기기 전까지 그리지 않는다.
+// REV-01#8.1.
 test("처리 필요 항목의 환불 두 줄은 정본의 이름으로 보인다", () => {
   renderDashboard();
 
@@ -166,6 +166,21 @@ test("처리 필요 항목은 0건이면 완료, 1건 이상이면 대기로 보
   const done = screen.getByText("환불처리 대기 (승인/현금)").closest("div");
   expect(done).toHaveTextContent("완료");
   expect(done).not.toHaveTextContent("없음");
+});
+
+// REV-01#8.2. 결재를 두지 않아(REV-05#4) 검토중이 없으므로 매출조정/매출취소 검토중은 늘 0건(완료)이다.
+test("처리 필요 항목에 매출조정/매출취소 검토중이 0건 완료로 보이고 이동은 매출조정/매출취소 화면으로 간다", () => {
+  renderDashboard();
+
+  const item = screen
+    .getByText("매출조정/매출취소 검토중")
+    .closest("div") as HTMLElement;
+  expect(item).toHaveTextContent("완료");
+  fireEvent.click(within(item).getByRole("button", { name: "이동" }));
+
+  expect(screen.getByLabelText("현재 주소")).toHaveTextContent(
+    "/admin/salesAdjust",
+  );
 });
 
 // REV-01#8.5. 환불처리 대기 건의 "환불처리" 버튼은 환불 신청 내역에 있다(REV-02#6).

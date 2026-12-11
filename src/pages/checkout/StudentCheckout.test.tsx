@@ -153,7 +153,7 @@ function serve(
   });
 }
 
-function renderCheckout() {
+function renderCheckout(payerIsParent = false) {
   render(
     <MemoryRouter initialEntries={["/checkout?order=o1"]}>
       <QueryClientProvider
@@ -161,7 +161,7 @@ function renderCheckout() {
           new QueryClient({ defaultOptions: { queries: { retry: false } } })
         }
       >
-        <StudentCheckout orderId="o1" />
+        <StudentCheckout orderId="o1" payerIsParent={payerIsParent} />
       </QueryClientProvider>
     </MemoryRouter>,
   );
@@ -186,6 +186,15 @@ describe("StudentCheckout", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText("쿠폰 선택")).not.toBeInTheDocument();
+  });
+
+  it("학부모가 결제자면 미성년자 취소 고지를 보이지 않는다", async () => {
+    renderCheckout(true);
+
+    expect(await screen.findByText("목표관리 1개월")).toBeInTheDocument();
+    expect(
+      screen.queryByText(/미성년자가 법정대리인의 동의 없이/),
+    ).not.toBeInTheDocument();
   });
 
   // 만료 시각(2027-01-08 0시)은 배타 상한이라 마지막 이용일은 그 전날이다(PRD-04#10.6).

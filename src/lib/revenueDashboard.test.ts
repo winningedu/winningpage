@@ -356,3 +356,23 @@ test("명단이 비어도 두 줄은 0건 0원으로 그린다", () => {
     { label: "매출취소", count: 0, amount: 0 },
   ]);
 });
+
+// REV-01#6.13, #6.14. 할인금액은 정상가에서 고객 결제금액을 뺀 값이고, 순매출은 실 납부금액에서 환불금액을 뺀 값이다.
+test("선택기간 할인금액은 정상가에서 결제금액을 뺀 값이고 순매출은 매출에서 환불을 뺀 값이다", () => {
+  const rows = [
+    // 상품 자체 할인 10000과 쿠폰 할인 5000이 함께 든 줄.
+    row({ list_amount: 100000, discount_amount: 15000, paid_amount: 85000 }),
+    row({ list_amount: 50000, discount_amount: 0, paid_amount: 50000 }),
+  ];
+
+  const kpis = buildRevenueKpis(rows, [refund({ refund_amount: 30000 })]);
+  const value = (key: string) =>
+    kpis.find((kpi) => kpi.key === key)?.value ?? Number.NaN;
+
+  expect(kpis.find((kpi) => kpi.key === "discount")?.label).toBe(
+    "선택기간 할인금액",
+  );
+  expect(value("discount")).toBe(value("sales") - value("paid"));
+  expect(value("net")).toBe(value("paid") - value("refund"));
+  expect(value("net")).toBe(105000);
+});
