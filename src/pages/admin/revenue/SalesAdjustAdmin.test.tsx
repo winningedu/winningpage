@@ -308,6 +308,10 @@ describe("매출조정 등록", () => {
         "매출 조정이 등록되어 매출 내역과 조정 등록 명단에 반영되었습니다.",
       ),
     ).toBeInTheDocument();
+    // 명단을 다시 읽어야 방금 건이 올라온다(REV-05#4.1).
+    await waitFor(() =>
+      expect(getCalls("admin/sales-adjustments")).toHaveLength(2),
+    );
     expect(http.post).toHaveBeenCalledExactlyOnceWith(
       "admin/sales-adjustments",
       {
@@ -471,6 +475,9 @@ describe("매출취소 등록", () => {
     expect(
       processArea().queryByRole("textbox", { name: "세부 내용" }),
     ).toBeNull();
+    await waitFor(() =>
+      expect(getCalls("admin/sales-adjustments/cancellations")).toHaveLength(2),
+    );
   });
 
   test("취소를 누르면 적은 내용을 버리고 칸을 닫는다", async () => {
@@ -550,6 +557,9 @@ async function listRows(name: string, rows: number) {
   );
   return within(region).getAllByRole("row");
 }
+
+const getCalls = (path: string) =>
+  http.get.mock.calls.filter(([called]) => called === path);
 
 const headers = (row: HTMLElement) =>
   within(row)
