@@ -118,12 +118,12 @@ async function settlementTimeZone(db: Db): Promise<string> {
   return tz;
 }
 
-function dayStatus(
-  row: SettlementDayRow,
-  today: string,
-): SettlementDay["status"] {
-  if (row.closed_at) return "closed";
-  return row.settlement_date >= today ? "in_progress" : "open";
+function toSettlementDay(row: SettlementDayRow, today: string): SettlementDay {
+  return {
+    ...row,
+    status: row.closed_at ? "closed" : "open",
+    closable: !row.closed_at && row.settlement_date < today,
+  };
 }
 
 export const settlements = adminFactory
@@ -142,12 +142,8 @@ export const settlements = adminFactory
       if (error) throw new Error("settlement days read failed");
       const today = ymdIn(new Date(), tz);
       const items = ((data ?? []) as SettlementDayRow[])
-        .map((row) => ({ ...row, status: dayStatus(row, today) }))
-        .filter(
-          (row) =>
-            !query.status ||
-            (query.status === "closed") === (row.status === "closed"),
-        )
+        .map((row) => toSettlementDay(row, today))
+        .filter((row) => !query.status || query.status === row.status)
         .sort((a, b) => b.settlement_date.localeCompare(a.settlement_date));
       return c.json({ items } satisfies SettlementDailyResponse);
     },
@@ -202,7 +198,11 @@ export const settlements = adminFactory
       }
       const [row] = (data ?? []) as SettlementDayRow[];
       if (!row) throw new Error("settlement close returned no row");
-      return c.json({ ...row, status: "closed" } satisfies SettlementDay);
+      return c.json({
+        ...row,
+        status: "closed",
+        closable: false,
+      } satisfies SettlementDay);
     },
   )
   .all("/daily/:date/close", methodNotAllowed("POST"));

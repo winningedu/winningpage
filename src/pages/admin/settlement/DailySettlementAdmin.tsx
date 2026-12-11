@@ -73,7 +73,6 @@ const CSV_COLUMNS = [
 const STATUS_LABEL: Record<SettlementDay["status"], string> = {
   closed: "마감완료",
   open: "미마감",
-  in_progress: "진행중",
 };
 
 export default function DailySettlementAdmin() {
@@ -251,7 +250,7 @@ export default function DailySettlementAdmin() {
                         {STATUS_LABEL[row.status]}
                       </TableCell>
                       <TableCell className="px-3 py-3">
-                        {canEdit && row.status === "open" && (
+                        {canEdit && row.closable && (
                           <ActionButton
                             disabled={close.isPending}
                             onClick={() => close.mutate(row.settlement_date)}

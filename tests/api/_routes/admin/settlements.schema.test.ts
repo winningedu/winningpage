@@ -72,6 +72,12 @@ describe("fn_settlement_days", () => {
     expect(fn).toContain("public.fn_local_date(l.processed_at, p_tz)");
   });
 
+  test("결제일의 마감에 들어간 결제는 저장된 날이 아니라 결제일에 남는다", () => {
+    expect(lastFunction("fn_settlement_days")).toMatch(
+      /c\.closed_at >= coalesce\(o\.paid_recorded_at, i\.paid_at\)/,
+    );
+  });
+
   test("결제가 저장된 날은 주문의 paid_recorded_at 을 시간대로 자른 날이고, 없으면 결제일이다", () => {
     expect(fn).toContain("join public.orders o on o.id = i.order_id");
     expect(fn).toMatch(
@@ -129,7 +135,10 @@ describe("orders.paid_recorded_at", () => {
       /alter table public\.orders\s+add column paid_recorded_at timestamp with time zone/,
     );
     const fnText = lastFunction("fn_orders_stamp_paid_recorded_at");
-    expect(fnText).toContain("new.paid_recorded_at := now()");
+    // 마감과 겹친 결제가 빠지지 않게, 마감이 끝나기를 기다린 뒤의 시각을 찍는다.
+    expect(fnText).toMatch(
+      /pg_advisory_xact_lock_shared\(hashtextextended\('settlement_closing', 0\)\);\s+new\.paid_recorded_at := clock_timestamp\(\);/,
+    );
     expect(fnText).toContain("old.paid_at is not null");
     expect(sql).toMatch(
       /create or replace trigger trg_orders_stamp_paid_recorded_at before insert or update of paid_at on public\.orders for each row execute function public\.fn_orders_stamp_paid_recorded_at\(\)/,
