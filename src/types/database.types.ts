@@ -1691,10 +1691,12 @@ export type Database = {
           discount_amount: number | null;
           discount_rate: number | null;
           discount_type: string;
+          ended_at: string | null;
           grant_on_signup: boolean;
           grant_type: string;
           id: string;
           is_active: boolean;
+          is_draft: boolean;
           max_discount_amount: number | null;
           max_redemptions: number | null;
           max_uses_per_user: number | null;
@@ -1714,10 +1716,12 @@ export type Database = {
           discount_amount?: number | null;
           discount_rate?: number | null;
           discount_type?: string;
+          ended_at?: string | null;
           grant_on_signup?: boolean;
           grant_type?: string;
           id?: string;
           is_active?: boolean;
+          is_draft?: boolean;
           max_discount_amount?: number | null;
           max_redemptions?: number | null;
           max_uses_per_user?: number | null;
@@ -1736,10 +1740,12 @@ export type Database = {
           discount_amount?: number | null;
           discount_rate?: number | null;
           discount_type?: string;
+          ended_at?: string | null;
           grant_on_signup?: boolean;
           grant_type?: string;
           id?: string;
           is_active?: boolean;
+          is_draft?: boolean;
           max_discount_amount?: number | null;
           max_redemptions?: number | null;
           max_uses_per_user?: number | null;
