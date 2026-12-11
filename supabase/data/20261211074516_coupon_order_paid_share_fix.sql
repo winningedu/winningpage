@@ -141,3 +141,12 @@ update public.program_access_grants g
 returning t.order_id, t.order_item_id, t.program_key, t.before_amount, t.after_amount;
 
 commit;
+
+-- 실행 기록
+-- 2026-12-11 dev(gjowqdiopinhixfivnkx): 대상 주문 0건, exit 0, 바뀐 행 없음.
+-- 2026-12-11 Winning prod(ykrpjcsubmbenfcnwlzd), 소유자 승인 뒤: rollback 시험에서 8행 확인, 운영 값 그대로였음.
+--   commit 실행: 스냅숏 3행(317 단일, 323 과 325 target 정가 360000, 90000), 결제액 8행.
+--   315 mentor 50000 > 47006, 316 suhaeng 3500 > 3291, 317 target 30000 > 28204 (합 78501 / 결제 78500)
+--   322 mentor 50000 > 49469, 323 target 216000 > 212171, 324 suhaeng 42000 > 41362 (합 303002 / 결제 303000)
+--   325 target 81000 > 76715, 326 suhaeng 13500 > 12786 (합 89501 / 결제 89500)
+--   다시 실행: 0행, exit 0.
