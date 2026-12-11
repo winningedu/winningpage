@@ -144,4 +144,22 @@ describe("단일 상품 등록 화면", () => {
     expect(input("카테고리(필수)")).toBeValid();
     expect(sentBodies()).toEqual([]);
   });
+  test("상태는 세 값 드롭다운이고 처음 값은 판매 중이며 고른 값을 보낸다", async () => {
+    on("POST", "admin/products", productRow());
+    await openForm();
+    const status = input("상태 (판매 중이 기본)") as HTMLSelectElement;
+    expect([...status.options].map((o) => o.textContent)).toEqual([
+      "판매 중",
+      "제공 예정",
+      "숨김",
+    ]);
+    expect(status).toHaveDisplayValue("판매 중");
+
+    fillRequired();
+    fill("상태 (판매 중이 기본)", "payment_closed");
+    register();
+
+    await waitFor(() => expect(sentBodies()).toHaveLength(1));
+    expect(sentBodies()[0]).toMatchObject({ status: "payment_closed" });
+  });
 });

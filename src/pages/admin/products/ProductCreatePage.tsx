@@ -12,6 +12,14 @@ import { toastSuccess } from "@/pages/admin/shared/adminToast";
 import { type ProductCategory, useCreateProduct, useProductList } from "./api";
 import { PRODUCTS_PATH } from "./paths";
 
+const STATUS_OPTIONS = [
+  { value: "selling", label: "판매 중" },
+  { value: "payment_closed", label: "제공 예정" },
+  { value: "hidden", label: "숨김" },
+] as const;
+
+type ProductStatus = (typeof STATUS_OPTIONS)[number]["value"];
+
 type RequiredField = "category" | "name" | "listPrice";
 type FieldErrors = Partial<Record<RequiredField, string>>;
 
@@ -84,6 +92,7 @@ function ProductCreateForm({ categories }: { categories: ProductCategory[] }) {
   const [name, setName] = useState("");
   const [summary, setSummary] = useState("");
   const [listPrice, setListPrice] = useState("");
+  const [status, setStatus] = useState<ProductStatus>("selling");
   const [errors, setErrors] = useState<FieldErrors>({});
 
   function register(event: React.FormEvent) {
@@ -105,7 +114,7 @@ function ProductCreateForm({ categories }: { categories: ProductCategory[] }) {
         list_price: price,
         // 할인율이 아직 없어 판매가는 정상가와 같다.
         price,
-        status: "selling",
+        status,
         is_recommended: false,
         display_starts_on: null,
         display_ends_on: null,
@@ -174,6 +183,20 @@ function ProductCreateForm({ categories }: { categories: ProductCategory[] }) {
             onChange={(event) => setListPrice(event.target.value)}
           />
           <FieldError field="listPrice" errors={errors} />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="product-status">상태 (판매 중이 기본)</Label>
+          <NativeSelect
+            id="product-status"
+            value={status}
+            onChange={(event) => setStatus(event.target.value as ProductStatus)}
+          >
+            {STATUS_OPTIONS.map((option) => (
+              <NativeSelectOption key={option.value} value={option.value}>
+                {option.label}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
         </div>
       </div>
 
