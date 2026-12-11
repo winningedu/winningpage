@@ -34,7 +34,7 @@ export const usableCoupons = userFactory
     const { data, error } = await db.rpc("fn_usable_coupons", {
       p_subtotal: subtotal,
       ...(studentProfileId ? { p_student_profile_id: studentProfileId } : {}),
-      ...(orderId ? { p_order_id: orderId } : {}),
+      p_order_id: orderId ?? null,
     });
     if (error) throw error;
 

@@ -142,7 +142,7 @@ describe("GET /api/checkout/usable-coupons", () => {
     expect(r.body).toEqual({ items: [COUPON_ROW], stackable: {} });
   });
 
-  test("주문이 아직 없으면 orderId 없이도 읽고 주문 id 인자를 넘기지 않는다", async () => {
+  test("주문이 아직 없으면 orderId 없이도 읽고 주문 id 인자는 null 로 넘겨 인자 3개짜리 함수를 고른다", async () => {
     kit.rpc.fn_usable_coupons = { data: [ROW], error: null };
     kit.rows.coupons = { data: [], error: null };
 
@@ -153,6 +153,7 @@ describe("GET /api/checkout/usable-coupons", () => {
     expect(kit.calls[0]?.args).toEqual({
       p_subtotal: 10000,
       p_student_profile_id: "s1",
+      p_order_id: null,
     });
   });
 
