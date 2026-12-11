@@ -595,6 +595,8 @@ describe("POST /api/admin/products", () => {
     list_price: 18000,
     price: 18000,
     badge: null,
+    display_starts_on: null,
+    display_ends_on: null,
   });
 
   test("같은 id 로 같은 내용을 다시 보내면 만들어 둔 상품을 201 로 돌려준다", async () => {
@@ -611,5 +613,47 @@ describe("POST /api/admin/products", () => {
     const r = await post(body({ price: 9000 }));
     expect(r.status).toBe(409);
     expect(problemCode(r.body)).toBe("PRODUCT_KEY_CONFLICT");
+  });
+
+  test("시작 일자와 마감 일자를 함께 보내면 날짜 그대로 저장한다", async () => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    const r = await post(
+      body({
+        display_starts_on: "2026-12-01",
+        display_ends_on: "2026-12-31",
+      }),
+    );
+    expect(r.status).toBe(201);
+    expect(insertedRow(admin)).toMatchObject({
+      display_starts_on: "2026-12-01",
+      display_ends_on: "2026-12-31",
+    });
+  });
+
+  test("노출 기간을 비우면 두 일자를 null 로 저장한다", async () => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    await post(body());
+    expect(insertedRow(admin)).toMatchObject({
+      display_starts_on: null,
+      display_ends_on: null,
+    });
+  });
+
+  test.each([
+    ["시작 일자만", { display_starts_on: "2026-12-01" }],
+    ["마감 일자만", { display_ends_on: "2026-12-31" }],
+    [
+      "마감이 시작보다 이른 기간",
+      { display_starts_on: "2026-12-31", display_ends_on: "2026-12-01" },
+    ],
+    ["정상가보다 큰 판매가", { price: 20000 }],
+  ])("%s 은 400 이고 쓰지 않는다", async (_label, patch) => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    const r = await post(body(patch));
+    expect(r.status).toBe(400);
+    expect(insertedRow(admin)).toBeUndefined();
   });
 });

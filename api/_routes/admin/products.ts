@@ -178,6 +178,8 @@ export const products = adminFactory
         is_active: body.status !== "hidden",
         is_orderable: body.status === "selling",
         is_recommended: body.is_recommended,
+        display_starts_on: body.display_starts_on,
+        display_ends_on: body.display_ends_on,
       };
       const { data, error } = await db
         .from("products")
@@ -196,7 +198,9 @@ export const products = adminFactory
       if (error?.code === "23505") {
         const made = await db
           .from("products")
-          .select(`${PRODUCT_COLUMNS}, badge`)
+          .select(
+            `${PRODUCT_COLUMNS}, badge, display_starts_on, display_ends_on`,
+          )
           .eq("id", body.id)
           .maybeSingle();
         if (made.error || !made.data) throw new Error("products read failed");

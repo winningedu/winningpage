@@ -40,20 +40,39 @@ export const productIdParams = z.object({ id: uuidId });
 // products.list_price, price 가 담기는 int4 상한이다.
 const won = z.number().int().min(0).max(2_147_483_647);
 
+const calendarDate = z.iso.date().nullable().default(null);
+
 /**
  * 단일 상품 등록 본문. id 는 화면이 만드는 uuid 이고 다시 보내도 같은 상품이 되는 자원 키다.
  * 상태는 판매 중, 결제를 막고 보이기만 하는 값, 숨김 셋이다.
+ * 노출 기간은 비워 두거나 시작 일자와 마감 일자를 함께 넣는다.
  */
-export const productCreateBody = z.object({
-  id: uuidId,
-  category_key: z.string().min(1),
-  name: z.string().trim().min(1).max(100),
-  summary: optionalText,
-  list_price: won,
-  price: won,
-  status: z.enum(["selling", "payment_closed", "hidden"]),
-  is_recommended: z.boolean().default(false),
-});
+export const productCreateBody = z
+  .object({
+    id: uuidId,
+    category_key: z.string().min(1),
+    name: z.string().trim().min(1).max(100),
+    summary: optionalText,
+    list_price: won,
+    price: won,
+    status: z.enum(["selling", "payment_closed", "hidden"]),
+    is_recommended: z.boolean().default(false),
+    display_starts_on: calendarDate,
+    display_ends_on: calendarDate,
+  })
+  .refine((body) => body.price <= body.list_price, { path: ["price"] })
+  .refine(
+    (body) =>
+      (body.display_starts_on === null) === (body.display_ends_on === null),
+    { path: ["display_ends_on"] },
+  )
+  .refine(
+    (body) =>
+      body.display_starts_on === null ||
+      body.display_ends_on === null ||
+      body.display_starts_on <= body.display_ends_on,
+    { path: ["display_ends_on"] },
+  );
 
 /** 상품 하나 수정 본문. 지금은 추천 배지만 바꾼다. */
 export const productUpdateBody = z.object({ is_recommended: z.boolean() });
