@@ -18,7 +18,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get: http.get, post: http.post },
 }));
 
-import { formatDateTime } from "#core/time/format.js";
+import { formatDate, formatDateTime } from "#core/time/format.js";
 import { Toaster, toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
 import SalesAdjustAdmin from "@/pages/admin/revenue/SalesAdjustAdmin";
@@ -535,5 +535,83 @@ describe("환불이 필요한 매출취소", () => {
     expect(screen.queryByText(MOVE_MESSAGE)).toBeNull();
     expect(screen.queryByRole("dialog", { name: "환불 금액 계산" })).toBeNull();
     expect(screen.queryByText(/수동처리/)).toBeNull();
+  });
+});
+
+const cells = (row: HTMLElement) =>
+  within(row)
+    .getAllByRole("cell")
+    .map((cell) => cell.textContent);
+
+async function listRows(name: string, rows: number) {
+  const region = screen.getByRole("region", { name });
+  await waitFor(() =>
+    expect(within(region).getAllByRole("row")).toHaveLength(rows + 1),
+  );
+  return within(region).getAllByRole("row");
+}
+
+const headers = (row: HTMLElement) =>
+  within(row)
+    .getAllByRole("columnheader")
+    .map((cell) => cell.textContent);
+
+const ADJUSTMENT = {
+  id: 1,
+  order_id: "ORD-1",
+  student_name: "김학생",
+  adjust_type: "업무실수",
+  before_paid: 90000,
+  after_paid: 100000,
+  detail: "금액 정정",
+  processor_name: "박담당",
+  created_at: "2026-12-11T02:00:00+00:00",
+};
+
+describe("조정 등록 명단", () => {
+  test("조정 건을 칸마다 보이고 차액은 늘면 초록, 줄면 빨강이다", async () => {
+    adjustments = [
+      ADJUSTMENT,
+      { ...ADJUSTMENT, id: 2, after_paid: 80000, student_name: null },
+    ];
+    renderScreen();
+
+    expect(
+      screen.getByRole("heading", { name: "조정 등록 명단" }),
+    ).toBeInTheDocument();
+    const [head, up, down] = (await listRows("조정 등록 명단", 2)) as [
+      HTMLElement,
+      HTMLElement,
+      HTMLElement,
+    ];
+    expect(headers(head)).toEqual([
+      "번호",
+      "조정일",
+      "주문번호",
+      "수강자명",
+      "조정유형",
+      "조정 전",
+      "조정 후",
+      "차액",
+      "세부 내용",
+      "처리자",
+      "상태",
+    ]);
+    expect(cells(up)).toEqual([
+      "1",
+      formatDate(ADJUSTMENT.created_at),
+      "ORD-1",
+      "김학생",
+      "업무실수",
+      "90,000원",
+      "100,000원",
+      "+10,000원",
+      "금액 정정",
+      "박담당",
+      "반영완료",
+    ]);
+    expect(within(up).getByText("+10,000원")).toHaveClass("text-green-600");
+    expect(cells(down)[3]).toBe("-");
+    expect(within(down).getByText("-10,000원")).toHaveClass("text-red-600");
   });
 });

@@ -6,6 +6,7 @@ import type { SaleTarget } from "#shared/sales-adjustment/contract.js";
 import RefundAmountDialog from "@/pages/admin/revenue/RefundAmountDialog";
 import SaleAdjustForm from "@/pages/admin/revenue/SaleAdjustForm";
 import SaleCancelForm from "@/pages/admin/revenue/SaleCancelForm";
+import { SaleAdjustmentList } from "@/pages/admin/revenue/SalesAdjustLists";
 import SaleTargetSearch from "@/pages/admin/revenue/SaleTargetSearch";
 import { refreshSales } from "@/pages/admin/revenue/salesAdjustApi";
 import { ActionButton } from "@/pages/admin/shared/formFields";
@@ -83,6 +84,7 @@ export default function SalesAdjustAdmin() {
           onChanged={() => void refreshSales(queryClient)}
         />
       )}
+      <SaleAdjustmentList />
     </div>
   );
 }

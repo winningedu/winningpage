@@ -4,6 +4,7 @@ import { type QueryClient, queryOptions } from "@tanstack/react-query";
 import {
   type SaleAdjustmentBody,
   type SaleCancellationBody,
+  saleAdjustmentListSchema,
   saleAdjustmentSchema,
   saleCancellationSchema,
   saleTargetListSchema,
@@ -41,6 +42,13 @@ export const refreshSales = (client: QueryClient) =>
       client.invalidateQueries({ queryKey }),
     ),
   );
+
+/** 조정 등록 명단(REV-05#7). */
+export const saleAdjustmentsQuery = queryOptions({
+  queryKey: [...saleAdjustKeys.all, "adjustments"],
+  queryFn: async ({ signal }) =>
+    (await api.get(BASE, { signal }).json(saleAdjustmentListSchema)).items,
+});
 
 const adjustKey = idempotencyKey();
 
