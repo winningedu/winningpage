@@ -31,6 +31,11 @@ import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
 import { useUnsavedGuard } from "@/pages/admin/shared/useUnsavedGuard";
 
+interface DesignatedCouponViewProps {
+  id?: string;
+  initial: () => CouponForm;
+}
+
 // 지정 발행 쿠폰 등록(new/designated)과 수정(:id/designated). 목록에서 새 창으로 연다.
 // 수정은 임시저장 중인 쿠폰만 연다(CPN-01#13, CPN-04#1).
 export default function DesignatedCouponPage() {
@@ -55,11 +60,6 @@ export default function DesignatedCouponPage() {
   return (
     <DesignatedCouponView key={id} id={id} initial={() => rowToForm(row)} />
   );
-}
-
-interface DesignatedCouponViewProps {
-  id?: string;
-  initial: () => CouponForm;
 }
 
 function DesignatedCouponView({ id, initial }: DesignatedCouponViewProps) {

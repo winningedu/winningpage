@@ -1,19 +1,22 @@
 // 쿠폰 관리 API 계약. 서버(api/_routes/admin/coupons.ts)는 요청 스키마로 검증하고, 브라우저(src/pages/admin/coupons/api.ts)는 응답 스키마로 검증한다.
 
 import { z } from "zod";
-import { positiveIntId, uuidId } from "#shared/http/params.js";
-import { couponBenefitFields, couponBenefitRow } from "./benefit.js";
-import { couponIssueFields, couponIssueRow } from "./issue.js";
-import { couponScopeFields, couponScopeRow } from "./scope.js";
+import {
+  couponBenefitFields,
+  couponBenefitRow,
+} from "#shared/coupon/benefit.js";
+import { couponIssueFields, couponIssueRow } from "#shared/coupon/issue.js";
+import { couponScopeFields, couponScopeRow } from "#shared/coupon/scope.js";
 import {
   couponTargetFields,
   couponTargetRow,
   isTenantAllowed,
   TENANT_ISSUE,
-} from "./target.js";
+} from "#shared/coupon/target.js";
+import { positiveIntId, uuidId } from "#shared/http/params.js";
 
-export { COUPON_DISCOUNT_TYPES } from "./benefit.js";
-export { COUPON_GRANT_TYPES } from "./target.js";
+export { COUPON_DISCOUNT_TYPES } from "#shared/coupon/benefit.js";
+export { COUPON_GRANT_TYPES } from "#shared/coupon/target.js";
 
 export type CouponErrorCode = (typeof COUPON_ERROR)[keyof typeof COUPON_ERROR];
 
