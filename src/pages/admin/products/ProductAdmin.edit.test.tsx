@@ -75,7 +75,7 @@ test("등록은 고른 값을 PATCH 로 보내고 알림, 목록 재조회 뒤 �
   fireEvent.click(screen.getByRole("button", { name: "등록" }));
 
   await waitFor(() => expect(callsTo("PATCH", SINGLE_PATCH)).toHaveLength(1));
-  expect(callsTo("PATCH", SINGLE_PATCH)[0]?.options.json).toEqual({
+  expect(callsTo("PATCH", SINGLE_PATCH)[0]?.options.json).toMatchObject({
     is_recommended: false,
   });
   await waitFor(() =>

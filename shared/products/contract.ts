@@ -55,6 +55,11 @@ const productValidity = z.object({
   value: positiveInt.nullable(),
 });
 
+const productName = z.string().trim().min(1).max(100);
+
+// 판매 중, 결제를 막고 보이기만 하는 값, 숨김.
+const productStatus = z.enum(["selling", "payment_closed", "hidden"]);
+
 /**
  * 단일 상품 등록 본문. id 는 화면이 만드는 uuid 이고 다시 보내도 같은 상품이 되는 자원 키다.
  * 상태는 판매 중, 결제를 막고 보이기만 하는 값, 숨김 셋이다.
@@ -66,14 +71,14 @@ export const productCreateBody = z
   .object({
     id: uuidId,
     category_key: z.string().min(1),
-    name: z.string().trim().min(1).max(100),
+    name: productName,
     summary: optionalText,
     list_price: won,
     // 할인율 %. null 은 할인 없음이다. 판매가는 보내지 않고 서버가 계산한다.
     discount_rate: z.number().int().min(1).max(99).nullable(),
     // 장기이용 할인 상품의 기준 월 정가. 그 밖의 상품은 보내도 저장하지 않는다.
     base_monthly_price: positiveInt.nullable().default(null),
-    status: z.enum(["selling", "payment_closed", "hidden"]),
+    status: productStatus,
     is_recommended: z.boolean().default(false),
     display_starts_on: calendarDate,
     display_ends_on: calendarDate,
@@ -100,8 +105,22 @@ export const productCreateBody = z
     { path: ["display_ends_on"] },
   );
 
-/** 상품 하나 수정 본문. 지금은 추천 배지만 바꾼다. */
-export const productUpdateBody = z.object({ is_recommended: z.boolean() });
+/**
+ * 단일 상품 수정 본문(PRD-03#2). 화면의 칸을 모두 보낸다.
+ * pricing, terms 가 null 이면 저장된 정상가와 판매가, 유효기간과 횟수를 그대로 둔다.
+ */
+export const productUpdateBody = z.object({
+  name: productName,
+  summary: optionalText.unwrap(),
+  status: productStatus,
+  is_recommended: z.boolean(),
+  display_starts_on: z.iso.date().nullable(),
+  display_ends_on: z.iso.date().nullable(),
+  // 장기이용 할인 상품의 기준 월 정가. 그 밖의 상품은 보내도 저장하지 않는다.
+  base_monthly_price: positiveInt.nullable(),
+  pricing: z.null(),
+  terms: z.null(),
+});
 
 // ---------------------------------------------------------------------------
 // 응답

@@ -346,7 +346,10 @@ export const products = adminFactory
     },
   )
   .all("/categories/:key", methodNotAllowed("PATCH"))
-  // PATCH /:id { is_recommended }: 상품 하나의 추천 배지를 바꾼다. 같은 값을 다시 보내도 결과가 같다.
+  // PATCH /:id { name, summary, status, ..., pricing, terms }: 단일 상품을 고친다(PRD-03#2).
+  //   멱등: 자원 키는 상품 id 이고 값을 정하는 갱신이라 같은 요청을 다시 보내도 결과가 같다. 동시에 고치면 나중 요청이 남는다.
+  //   products 한 행만 쓴다. 주문과 이용권은 산 때의 조건을 따로 갖고 있어 고친 값은 그 뒤에 사는 사람에게만 쓴다(PRD-03#4.2).
+  //   서비스 값(service_key, program_key, slug)은 쓰지 않는다.
   .patch(
     "/:id",
     productUpdateGuard,
@@ -354,10 +357,20 @@ export const products = adminFactory
     validate("json", productUpdateBody),
     async (c) => {
       const { id } = c.req.valid("param");
+      const body = c.req.valid("json");
       const db = c.var.supabaseAdmin;
       const updated = await db
         .from("products")
-        .update({ is_recommended: c.req.valid("json").is_recommended })
+        .update({
+          name: body.name,
+          badge: body.summary,
+          is_active: body.status !== "hidden",
+          is_orderable: body.status === "selling",
+          is_recommended: body.is_recommended,
+          display_starts_on: body.display_starts_on,
+          display_ends_on: body.display_ends_on,
+          base_monthly_price: body.base_monthly_price,
+        })
         .eq("id", id)
         .select(PRODUCT_COLUMNS)
         .maybeSingle();

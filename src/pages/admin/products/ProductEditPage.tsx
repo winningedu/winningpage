@@ -54,7 +54,21 @@ function ProductEditForm({ product }: { product: AdminProduct }) {
 
   function save() {
     update.mutate(
-      { is_recommended: recommended },
+      {
+        name: product.name,
+        summary: product.badge,
+        status: !product.is_active
+          ? "hidden"
+          : product.is_orderable
+            ? "selling"
+            : "payment_closed",
+        is_recommended: recommended,
+        display_starts_on: product.display_starts_on,
+        display_ends_on: product.display_ends_on,
+        base_monthly_price: product.base_monthly_price,
+        pricing: null,
+        terms: null,
+      },
       {
         onSuccess: () => {
           toastSuccess("저장 완료");

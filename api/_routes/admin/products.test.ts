@@ -433,8 +433,61 @@ describe("PATCH /api/admin/products/categories/:key", () => {
 
 describe("PATCH /api/admin/products/:id", () => {
   const url = { app, path: "/api/admin/products/:id" };
-  const patch = (body: unknown = { is_recommended: true }, id = PRODUCT_ID) =>
+  // 수정 화면이 보내는 본문. pricing, terms 가 null 이면 저장된 값을 그대로 둔다.
+  const edited = (change: Record<string, unknown> = {}) => ({
+    name: "목표관리 1개월",
+    summary: null,
+    status: "selling",
+    is_recommended: true,
+    display_starts_on: null,
+    display_ends_on: null,
+    base_monthly_price: null,
+    pricing: null,
+    terms: null,
+    ...change,
+  });
+  const patch = (body: unknown = edited(), id = PRODUCT_ID) =>
     callRoute(url, { method: "PATCH", body, query: { id } });
+  const writes = (admin: ReturnType<typeof setup>) =>
+    admin.queries.flatMap((q) =>
+      ["insert", "update", "upsert", "delete"].flatMap((method) => {
+        const args = argsOf(q, method);
+        return args ? [{ table: q.table, method, value: args[0] }] : [];
+      }),
+    );
+
+  // PRD-03#4.2: 팔린 상품을 고쳐도 주문과 이용권(산 때의 조건)은 건드리지 않는다.
+  test("고친 값은 products 한 행에만 쓰고 보내지 않은 가격과 이용 조건은 두어 둔다", async () => {
+    tables.products = ok(row());
+    const admin = setup("edit");
+    const r = await patch(
+      edited({
+        name: "목표관리 새 이름",
+        summary: "  10% 할인 ",
+        status: "hidden",
+        is_recommended: false,
+        display_starts_on: "2026-12-01",
+        display_ends_on: "2026-12-31",
+      }),
+    );
+    expect(r.status).toBe(200);
+    expect(writes(admin)).toEqual([
+      {
+        table: "products",
+        method: "update",
+        value: {
+          name: "목표관리 새 이름",
+          badge: "10% 할인",
+          is_active: false,
+          is_orderable: false,
+          is_recommended: false,
+          display_starts_on: "2026-12-01",
+          display_ends_on: "2026-12-31",
+          base_monthly_price: null,
+        },
+      },
+    ]);
+  });
 
   test("view 권한으로는 403 FORBIDDEN 이고 쓰지 않는다", async () => {
     const admin = setup("view");
@@ -457,7 +510,9 @@ describe("PATCH /api/admin/products/:id", () => {
     });
     expect(r.body).not.toHaveProperty("service_desc");
     const query = firstQuery(admin, "products");
-    expect(argsOf(query, "update")).toEqual([{ is_recommended: true }]);
+    expect(argsOf(query, "update")?.[0]).toMatchObject({
+      is_recommended: true,
+    });
     expect(argsOf(query, "eq")).toEqual(["id", PRODUCT_ID]);
   });
 
@@ -483,8 +538,10 @@ describe("PATCH /api/admin/products/:id", () => {
   );
 
   test.each([
-    ["불리언이 아닌 값", { is_recommended: "yes" }],
+    ["불리언이 아닌 값", edited({ is_recommended: "yes" })],
     ["빈 본문", {}],
+    ["상태가 없는 본문", edited({ status: undefined })],
+    ["빈 상품명", edited({ name: " " })],
   ])("%s 이면 400 VALIDATION_FAILED 이고 쓰지 않는다", async (_l, body) => {
     const admin = setup("edit");
     const r = await patch(body);
@@ -495,7 +552,7 @@ describe("PATCH /api/admin/products/:id", () => {
 
   test("uuid 가 아닌 id 는 400 VALIDATION_FAILED 이다", async () => {
     setup("edit");
-    const r = await patch({ is_recommended: true }, "x");
+    const r = await patch(edited(), "x");
     expect(r.status).toBe(400);
     expect(problemCode(r.body)).toBe("VALIDATION_FAILED");
   });
