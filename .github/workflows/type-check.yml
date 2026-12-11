@@ -127,6 +127,10 @@ jobs:
       - name: type placement
         run: pnpm check:type-placement
 
+      # supabase/setup-cli 의 version 이 package.json 의 supabase 와 같은지 검사한다.
+      - name: supabase cli pin
+        run: pnpm check:supabase-cli-pin
+
       # goal, performance, app-shell 의 글자 크기 토큰과 React 훅 규칙을 eslint 로 검사한다.
       - name: lint typescale
         run: pnpm lint:typescale

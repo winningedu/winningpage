@@ -33,8 +33,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # CLI 버전은 pnpm-lock.yaml 의 supabase 에서 읽는다(로컬 pnpm exec supabase 와 같은 버전).
+      # setup-cli v3 는 pnpm 12 의 pnpm-lock.yaml(YAML 문서 2개)을 읽지 못해 latest 를 설치한다.
+      # 그래서 version 을 여기 고정한다. package.json 의 supabase 와 같아야 하며
+      # check:supabase-cli-pin 이 검사한다.
       - uses: supabase/setup-cli@v3
+        with:
+          version: 2.122.0
       - run: supabase --version
 
       # PROJECT_REF 미설정 상태로 link를 시도하면 조용히 엉뚱한(빈) ref로
