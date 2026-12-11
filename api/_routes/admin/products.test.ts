@@ -656,4 +656,19 @@ describe("POST /api/admin/products", () => {
     expect(r.status).toBe(400);
     expect(insertedRow(admin)).toBeUndefined();
   });
+  test.each([
+    ["payment_closed", true, false],
+    ["hidden", false, false],
+  ])(
+    "상태 %s 는 is_active %s, is_orderable %s 로 저장한다",
+    async (status, isActive, isOrderable) => {
+      tables.products = productsTable();
+      const admin = setup("edit");
+      await post(body({ status }));
+      expect(insertedRow(admin)).toMatchObject({
+        is_active: isActive,
+        is_orderable: isOrderable,
+      });
+    },
+  );
 });
