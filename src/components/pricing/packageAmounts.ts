@@ -1,9 +1,9 @@
+import type { PackageGroup } from "@/components/pricing/types";
 import {
   formatBundleQuantity,
   PROGRAM_KEY_LABELS,
   useBundleItems,
-} from "@/components/mypage/bundleComposition";
-import type { PackageGroup } from "@/components/pricing/types";
+} from "@/lib/bundleComposition";
 
 interface PackageCartLine {
   productId: string | null;

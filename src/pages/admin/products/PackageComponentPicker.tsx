@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { PROGRAM_KEY_LABELS } from "@/components/mypage/bundleComposition";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PROGRAM_KEY_LABELS } from "@/lib/bundleComposition";
 import type { AdminProduct } from "@/pages/admin/products/api";
 import { FieldError, fieldProps } from "@/pages/admin/products/commonFields";
 import { componentFieldId } from "@/pages/admin/products/packageForm";
